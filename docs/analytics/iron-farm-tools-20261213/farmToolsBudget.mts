@@ -4,7 +4,8 @@
 // Usage (repo root): npx tsx docs/analytics/iron-farm-tools-20261213/farmToolsBudget.mts <map.fmg>
 import { readFileSync } from "node:fs";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
-import { getCultivatedHectaresByMarket, getFarmToolsMonthlyOrder, getFarmToolsDemandByMarket } from "../../../src/extensions/economy/generators/farmToolsDemand";
+import { getCultivatedHectaresByMarket } from "../../../src/extensions/economy/generators/farmToolsDemand";
+import { getFarmToolsDemandByMarket, getFarmToolsMonthlyOrder } from "../../../src/extensions/economy/generators/farmToolsOrder";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";
 const host = createNodeSimulationHost();
 const bytes = readFileSync(process.argv[2]);

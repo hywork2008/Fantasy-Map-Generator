@@ -4,7 +4,8 @@
 // cost, budget) by buyer (farm, state, industry, ironware); the farms' year so far (`farmToolsYear`) and each closed
 // year read before the yearly settlement (option P1, docs/plan/iron-distribution.md §5 J-1.5); and every recorded flow
 // of the watched goods (`setGoodFlowObserver`), by good, direction, category and market; and the smiths' last production
-// cycle for the watched goods by market (`aggregateProductionDiagnostics`: constraints, lots made, craft hands); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
+// cycle for the watched goods by market (`aggregateProductionDiagnostics`: constraints, lots made, craft hands); the farm
+// families' town budget for goods, their purse and the Tools price by market (`ruralBudget`, option B1, §5 J-1.7); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
 // cultivated-area-weighted labour coverage (`getCropLaborCoverage`), and the harvest proxy
 // Σ cultivated ha × yield kg/ha × coverage. That probe's header:
 // Where the Iron Ore trade takes ore and why it piles in markets without a smelter (docs/plan/iron-supply.md §26.18).
@@ -34,6 +35,8 @@ import {
 import { getMineRequiredWorkers } from "../../../src/extensions/economy/generators/mineOperations";
 import { setTradeStageObserver } from "../../../src/extensions/economy/generators/tradeStageObserver";
 import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
+import { getRuralGoodsBudgetLeft } from "../../../src/extensions/economy/generators/foodProcessingLedger";
+import { getRuralHouseholdWealth } from "../../../src/extensions/economy/generators/householdWealth";
 import { aggregateProductionDiagnostics } from "../../../src/extensions/economy/generators/productionDiagnostics";
 import { getUrbanCraftCapacityRecords } from "../../../src/extensions/economy/generators/urbanCraftCapacity";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";
@@ -241,6 +244,21 @@ const farms = () => {
   );
   const closed = farmYearClosed;
   farmYearClosed = {};
+  // Option B1 (§5 J-1.7): the farm families pay for their tools from their month's town budget. By market at the
+  // month's end: [goods part of the coming month's town budget (getRuralGoodsBudgetLeft), rural purse, Tools price].
+  const toolsGood = getGoods().find(good => good.name === "Tools");
+  const ruralBudget = Object.fromEntries(
+    getMarkets()
+      .filter(Boolean)
+      .map(market => [
+        market!.i,
+        [
+          round(getRuralGoodsBudgetLeft(market!), 2),
+          round(getRuralHouseholdWealth(market!), 2),
+          round(toolsGood ? (market!.goods[toolsGood.i]?.price ?? 0) : 0, 3)
+        ]
+      ])
+  );
   // The smiths' last production cycle by market for the watched goods: each planner/execution row's constraints, the
   // count of evaluations and the lots made, with the market's craft hands (workforce, charged, unused points).
   const production: Record<number, unknown> = {};
@@ -265,7 +283,7 @@ const farms = () => {
   }
   const flowOut = Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, round(v, 3)]));
   flows = {};
-  return { farms: out, toolBuys: tools, farmYear, farmYearClosed: closed, flows: flowOut, production };
+  return { farms: out, toolBuys: tools, farmYear, farmYearClosed: closed, ruralBudget, flows: flowOut, production };
 };
 const works = () => {
   const deposits = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));

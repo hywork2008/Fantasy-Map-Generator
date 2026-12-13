@@ -31,8 +31,8 @@ import { Markets } from "./markets-generator";
 
 /**
  * Rural technology investment: each year the share of their tools the farms bought that year (their
- * monthly purchases from the market treasury, settleIronwareBuyers) moves the market's farm tool
- * stock, which adds field labour where short (agriculturalLandUse.ts, docs/plan/iron-distribution.md §5 J-1.4-J-1.5).
+ * monthly purchases from the farm families' town budget, settleIronwareBuyers) moves the market's farm tool
+ * stock, which adds field labour where short (agriculturalLandUse.ts, docs/plan/iron-distribution.md §5 J-1.4-J-1.7).
  * States separately fund a slower, State-treasury-financed layer (stateAgriculturalProductivity)
  * and water works. Water works persist in independent irrigation, flood-protection, and field-drainage columns.
  * See docs/plan/rural-agtech-investment.md.

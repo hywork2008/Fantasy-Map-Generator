@@ -54,6 +54,7 @@ import {
   debitRuralHouseholdWealth,
   getUrbanHouseholdSpendable,
   openRuralTownBudget,
+  peekRuralTownGoodsBudget,
   recordRuralTownGoodsPaid
 } from "./householdWealth";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
@@ -797,6 +798,15 @@ export function getHouseholdGoodsPurses(
     rural: openRuralTownBudget(market),
     ruralPeople: known ? known.ruralPeople : getMarketRuralPopulation(world, market.i)
   };
+}
+
+/**
+ * What the market's farm families have left this month for the goods they buy in town (HouseholdGoodsPurses.rural),
+ * without opening the month's budget: for an estimate made before they buy, such as their tools in the smiths' floor
+ * (farmToolsOrder.ts, docs/plan/iron-distribution.md §5 J-1.7).
+ */
+export function getRuralGoodsBudgetLeft(market: Market): number {
+  return peekRuralTownGoodsBudget(market);
 }
 
 /**

@@ -5,10 +5,11 @@
  *    `fmg-shipyard-nails-first` on both buy only what is left once the market's yards' next draws are kept, so the yards
  *    are served first (docs/plan/shipyard-nails-supply.md §12).
  *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
- *    same way (docs/plan/iron-supply.md §18.3 option K). The farms buy their tools in the same month from the
- *    market treasury, a twelfth of their land's yearly wear (farmToolsDemand.ts); when the stock is short the town
- *    and the farms share it by what each asks, since the smiths sell to both (docs/plan/iron-distribution.md §5
- *    J-1.5 option P1). The farms' asked and bought sets add up to the year's farm tool stock (agTechInvestment.ts).
+ *    same way (docs/plan/iron-supply.md §18.3 option K). The farm families buy their tools in the same month from
+ *    their month's town budget, as they buy their nails, a twelfth of their land's yearly wear (farmToolsDemand.ts,
+ *    docs/plan/iron-distribution.md §5 J-1.7 option B1); when the stock is short the town and the farms share it by
+ *    what each asks, since the smiths sell to both (§5 J-1.5 option P1). The farms' asked and bought sets add up to
+ *    the year's farm tool stock (agTechInvestment.ts).
  *  - Horseshoes and Harnesses: the state buys shoes and harness for the grown horses with a twelfth of its yearly farm
  *    budget, split across its markets by their horses, the shoes first (horseIronwareBudget.ts; harness:
  *    docs/plan/arms-stockpile.md §4.3). The farm budget is the one the state's agricultural investment spends
@@ -21,13 +22,13 @@
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
-import { postBurgCash, postMarketCash, postStateCash } from "./accounts";
+import { postBurgCash, postStateCash } from "./accounts";
 import { getGoodDemandCalibration, TOWN_AND_COUNTRY_HOUSEHOLD_GOODS } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { getCultivatedHectaresByMarket, getFarmToolsMonthlyOrder } from "./farmToolsDemand";
+import { getCultivatedHectaresByMarket } from "./farmToolsDemand";
+import { getFarmToolsMonthlyOrder } from "./farmToolsOrder";
 import "./farmToolsFloor";
 import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingLedger";
-import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
@@ -62,24 +63,20 @@ export function getStateHorseIronwareYearCost(): Map<number, number> {
 }
 
 /**
- * The market's farm families buy `requested` units of a household good from what the market can spare, at the market's
- * price, out of their month's town budget, as they buy their cauldrons (ironwareHouseholds.ts).
+ * The market's farm families buy `requested` units of a good from what the market can spare, at the market's price,
+ * out of their month's town budget, as they buy their cauldrons (ironwareHouseholds.ts); returns the units bought.
  */
-function buyFarmShare(
-  market: MarketList[number],
-  goodId: number,
-  farmPeople: number,
-  requested: number,
-  spare: number
-): void {
+function buyFarmShare(market: MarketList[number], goodId: number, requested: number, spare: number): number {
   const marketGood = market.goods[goodId];
   const units = Math.min(requested, spare);
-  if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return;
-  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: farmPeople });
+  if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return 0;
+  // Only the countryside pays, so its head count only has to be above zero for it to take the whole bill.
+  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: 1 });
   const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
-  if (!(bought > 0)) return;
+  if (!(bought > 0)) return 0;
   setStock(marketGood, goodId, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
   recordGoodFlow({ direction: "sink", category: "householdFood", goodId, units: bought, marketId: market.i });
+  return bought;
 }
 
 export function settleIronwareBuyers(): void {
@@ -132,25 +129,11 @@ export function settleIronwareBuyers(): void {
         }
       }
       if (farmOrder.requested > 0 && farmOrder.budget > 0) {
-        const treasury = market.marketTreasury ?? { balance: 0 };
-        const { units, cost } = Markets.consumeForMarketInvestment(
-          market.i,
-          good.i,
-          farmOrder.requested,
-          Math.min(farmOrder.budget, Math.max(0, treasury.balance))
-        );
-        if (cost > 0) {
-          postMarketCash(treasury, -cost, "agTech.purchase");
-          market.marketTreasury = treasury;
-        }
+        const units = buyFarmShare(market, good.i, farmOrder.requested, spare());
         if (market.farmToolsYear) market.farmToolsYear[1] = rn(market.farmToolsYear[1] + units, 6);
       }
       // The farm families' share: the floor's head count over the town's (getMarketBuyerFactor), as the smiths make it.
-      if (country) {
-        const farmPeople =
-          laborPeople(townPopulation.get(market.i) ?? 0, rate) * Math.max(0, getMarketBuyerFactor(market) - 1);
-        buyFarmShare(market, good.i, farmPeople, lots.farm, spare());
-      }
+      if (country) buyFarmShare(market, good.i, lots.farm, spare());
     }
   }
 

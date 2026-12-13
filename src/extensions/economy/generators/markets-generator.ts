@@ -64,7 +64,7 @@ import {
 import { laborPeople } from "./craftScale";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import { ExportStaging } from "./exportStaging";
-import { getFarmToolsDemandByMarket } from "./farmToolsDemand";
+import { getFarmToolsDemandByMarket } from "./farmToolsOrder";
 import { withRegionalDemandShareCache } from "./faunaPopulation";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import {

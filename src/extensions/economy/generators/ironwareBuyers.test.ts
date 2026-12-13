@@ -9,6 +9,7 @@ vi.mock("./footwearDemand", async importOriginal => ({
 vi.mock("./householdWealth", async importOriginal => ({
   ...(await importOriginal<typeof import("./householdWealth")>()),
   openRuralTownBudget: () => farms.purse,
+  peekRuralTownGoodsBudget: () => farms.purse,
   recordRuralTownGoodsPaid: () => undefined,
   debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
     const paid = Math.min(farms.purse, amount);
@@ -58,6 +59,8 @@ const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 function setup(stateTreasury: number): void {
   clearHorseIronwareBudget();
   clearFarmToolsFloor();
+  farms.purse = 0;
+  farms.paid = 0;
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
   worldContext.populationRate = 1000;
@@ -180,7 +183,7 @@ describe("ironwareBuyers town tools", () => {
     setCultivatedArea(new Float32Array([600000, 600000]));
     const market = getMarkets()[0];
     market.goods[TOOLS_ID].stock = 10;
-    market.marketTreasury = { balance: 1e6 };
+    farms.purse = 1e6;
     const townAsks = (laborPeople(200, 1000) * getTownToolsSetsPerPerson()) / 12;
     const farmAsks = (1200000 * getFarmToolSetsPerHectare()) / 12;
     expect(townAsks + farmAsks).toBeGreaterThan(10);
@@ -191,6 +194,8 @@ describe("ironwareBuyers town tools", () => {
     const [asked, bought] = market.farmToolsYear!;
     expect(asked).toBeCloseTo(farmAsks, 4);
     expect(bought).toBeCloseTo((10 * farmAsks) / (townAsks + farmAsks), 3);
+    // The farm families pay from their town budget (§5 J-1.7 option B1).
+    expect(farms.paid).toBeCloseTo(bought * 14, 1);
   });
 
   it("has the smiths make the farms' tools as well as the town's (iron-distribution.md §5 J-1.6 step 1)", () => {
@@ -198,7 +203,7 @@ describe("ironwareBuyers town tools", () => {
     town.population = 200;
     setCultivatedArea(new Float32Array([600000, 600000]));
     const market = getMarkets()[0];
-    market.marketTreasury = { balance: 1e6 };
+    farms.purse = 1e6;
     const people = laborPeople(200, 1000);
     const farmSetsYear = 1200000 * getFarmToolSetsPerHectare();
     const row = getGoodDemandCalibration("Tools")!;

@@ -548,16 +548,24 @@ export function getRuralTownSpend(market: Market): number {
  */
 export function openRuralTownBudget(market: Market): number {
   const ledger = market.foodLedger;
+  if (ledger && ledger.ruralTownBudget === undefined && getMarketSettings().ruralTownSpending === "need") {
+    ledger.ruralTownBudget = getRuralTownSpend(market);
+    ledger.ruralTownGoodsPaid = 0;
+  }
+  return peekRuralTownGoodsBudget(market);
+}
+
+/**
+ * What openRuralTownBudget would return now, without opening the month's budget: for an estimate made before the
+ * households buy, such as the farms' tools in the smiths' floor (farmToolsDemand.ts).
+ */
+export function peekRuralTownGoodsBudget(market: Market): number {
+  const ledger = market.foodLedger;
   const goodsShare = 1 - getMarketSettings().ruralTownPaymentShare;
   if (ledger?.ruralTownBudget !== undefined)
     return Math.max(0, ledger.ruralTownBudget * goodsShare - (ledger.ruralTownGoodsPaid ?? 0));
   const budget = getRuralTownSpend(market);
-  if (ledger && getMarketSettings().ruralTownSpending === "need") {
-    ledger.ruralTownBudget = budget;
-    ledger.ruralTownGoodsPaid = 0;
-    return budget * goodsShare;
-  }
-  return budget;
+  return ledger && getMarketSettings().ruralTownSpending === "need" ? budget * goodsShare : budget;
 }
 
 /** Records what the household goods took of this month's town budget. */

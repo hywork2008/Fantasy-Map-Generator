@@ -1,0 +1,1713 @@
+{
+ "2101": {
+  "s2-6": {
+   "mineCrew": 0.497,
+   "smelterCrew": 0.47,
+   "poured": 51.5,
+   "orePile": [
+    36,
+    29,
+    38
+   ],
+   "ingotPile": [
+    468,
+    631,
+    366
+   ],
+   "meanEmpty": 0.117,
+   "short": 0,
+   "dealtIntoNoIron": 43.9,
+   "noIronStock": 42.0
+  },
+  "s5": {
+   "mineCrew": 0.492,
+   "smelterCrew": 0.465,
+   "poured": 52.6,
+   "orePile": [
+    35,
+    35,
+    17
+   ],
+   "ingotPile": [
+    449,
+    585,
+    353
+   ],
+   "meanEmpty": 0.149,
+   "short": 0,
+   "dealtIntoNoIron": 43.6,
+   "noIronStock": 47.1,
+   "flowsYear3": {
+    "Iron Ingot|sink|exportDeparture": 45.3,
+    "Iron Ingot|sink|recipeInput": 80.8,
+    "Iron Ingot|source|importArrival": 53.1,
+    "Iron Ingot|source|smelterSupply": 52.6,
+    "Iron Ore|sink|exportDeparture": 1.6,
+    "Iron Ore|sink|smelting": 65.7,
+    "Iron Ore|source|importArrival": 1.6,
+    "Iron Ore|source|mineSupply": 64.1,
+    "Nails|sink|exportDeparture": 4.9,
+    "Nails|sink|householdFood": 126.0,
+    "Nails|sink|marketInvestment": 37.7,
+    "Nails|sink|shipbuilding": 3.4,
+    "Nails|source|burgCraft": 167.4,
+    "Nails|source|importArrival": 4.8,
+    "Nails|transfer|burgShelfMade": 167.4,
+    "Tools|sink|burgDemand": 0.4,
+    "Tools|sink|exportDeparture": 2.1,
+    "Tools|sink|marketInvestment": 87.5,
+    "Tools|sink|recipeInput": 0.4,
+    "Tools|source|burgCraft": 88.0,
+    "Tools|source|importArrival": 2.2,
+    "Tools|transfer|burgShelfMade": 91.9,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 3.9
+   },
+   "smelterStockMonths": 5.09,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8928,
+    "13": 0.8928,
+    "24": 0.7929,
+    "25": 0.7929,
+    "36": 0.7182
+   },
+   "lowestStock36": [
+    10,
+    0.6723
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      133653.2,
+      12.32
+     ],
+     [
+      66707.1,
+      12.99
+     ],
+     [
+      66743.0,
+      10.15
+     ]
+    ],
+    "industry": [
+     [
+      52.4,
+      1.93
+     ],
+     [
+      33.1,
+      0.1
+     ],
+     [
+      33.1,
+      1.3
+     ]
+    ],
+    "ironware": [
+     [
+      1181.5,
+      1019.71
+     ],
+     [
+      1135.4,
+      927.96
+     ],
+     [
+      1254.3,
+      1035.66
+     ]
+    ],
+    "other": [
+     [
+      1191.4,
+      5.24
+     ],
+     [
+      1026.6,
+      7.94
+     ],
+     [
+      803.4,
+      3.22
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1531.4,
+      437.2
+     ],
+     [
+      1667.7,
+      378.6
+     ],
+     [
+      1668.6,
+      427.3
+     ],
+     [
+      139.2,
+      49.4
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2217,
+    "coverage": 0.9864,
+    "harvestT": 2473713,
+    "hectares": 8343410,
+    "adults": 2712
+   },
+   "tools": {
+    "emptyShare": 0.328,
+    "priceRatio": 1.606
+   },
+   "stockByMarket36": {
+    "1": 0.7067,
+    "2": 0.7723,
+    "3": 0.6944,
+    "4": 0.6808,
+    "5": 0.7861,
+    "6": 0.7278,
+    "7": 0.6945,
+    "8": 0.6892,
+    "9": 0.7874,
+    "10": 0.6723,
+    "11": 0.6998,
+    "12": 0.7594,
+    "13": 0.7508,
+    "14": 0.7156,
+    "15": 0.7192,
+    "16": 0.7943
+   },
+   "harvestByMarket": {
+    "1": 163051,
+    "2": 157197,
+    "3": 105872,
+    "4": 219607,
+    "5": 99834,
+    "6": 136616,
+    "7": 227080,
+    "8": 153032,
+    "9": 168633,
+    "10": 244466,
+    "11": 112621,
+    "12": 56578,
+    "13": 266733,
+    "14": 186626,
+    "15": 25826,
+    "16": 149940
+   }
+  },
+  "b5": {
+   "mineCrew": 0.698,
+   "smelterCrew": 0.686,
+   "poured": 93.0,
+   "orePile": [
+    41,
+    46,
+    42
+   ],
+   "ingotPile": [
+    274,
+    581,
+    401
+   ],
+   "meanEmpty": 0.157,
+   "short": 0,
+   "dealtIntoNoIron": 64.4,
+   "noIronStock": 63.2,
+   "flowsYear3": {
+    "Charcoal|sink|burgDemand": 0.0,
+    "Charcoal|sink|exportDeparture": 0.4,
+    "Charcoal|sink|recipeInput": 34.3,
+    "Charcoal|sink|smelting": 132.9,
+    "Charcoal|source|burgCraft": 99.0,
+    "Charcoal|source|importArrival": 4.6,
+    "Charcoal|source|smelterSupply": 72.9,
+    "Charcoal|transfer|burgShelfMade": 291.8,
+    "Charcoal|transfer|burgShelfUse": 192.9,
+    "Iron Ingot|sink|exportDeparture": 69.2,
+    "Iron Ingot|sink|recipeInput": 112.9,
+    "Iron Ingot|source|importArrival": 73.2,
+    "Iron Ingot|source|smelterSupply": 93.0,
+    "Iron Ore|sink|exportDeparture": 1.8,
+    "Iron Ore|sink|smelting": 116.3,
+    "Iron Ore|source|importArrival": 1.8,
+    "Iron Ore|source|mineSupply": 115.9,
+    "Nails|sink|exportDeparture": 3.9,
+    "Nails|sink|householdFood": 123.1,
+    "Nails|sink|marketInvestment": 38.1,
+    "Nails|sink|shipbuilding": 3.0,
+    "Nails|source|burgCraft": 170.6,
+    "Nails|source|importArrival": 4.2,
+    "Nails|transfer|burgShelfMade": 170.6,
+    "Tools|sink|burgDemand": 0.4,
+    "Tools|sink|exportDeparture": 5.8,
+    "Tools|sink|householdFood": 52.1,
+    "Tools|sink|marketInvestment": 103.8,
+    "Tools|sink|recipeInput": 0.6,
+    "Tools|source|burgCraft": 158.0,
+    "Tools|source|importArrival": 6.3,
+    "Tools|transfer|burgShelfMade": 161.9,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 3.9
+   },
+   "smelterStockMonths": 3.9,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.9173,
+    "13": 0.9173,
+    "24": 0.8369,
+    "25": 0.8369,
+    "36": 0.7741
+   },
+   "lowestStock36": [
+    11,
+    0.62
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      133653.2,
+      18.86
+     ],
+     [
+      66707.1,
+      31.71
+     ],
+     [
+      66743.3,
+      57.62
+     ]
+    ],
+    "industry": [
+     [
+      52.4,
+      7.7
+     ],
+     [
+      33.1,
+      15.43
+     ],
+     [
+      33.1,
+      9.4
+     ]
+    ],
+    "ironware": [
+     [
+      883.7,
+      880.1
+     ],
+     [
+      1055.3,
+      1055.27
+     ],
+     [
+      1109.8,
+      1109.79
+     ]
+    ],
+    "other": [
+     [
+      1179.9,
+      36.51
+     ],
+     [
+      981.0,
+      62.5
+     ],
+     [
+      799.8,
+      69.36
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1531.4,
+      687.2
+     ],
+     [
+      1667.7,
+      635.4
+     ],
+     [
+      1668.6,
+      634.7
+     ],
+     [
+      139.1,
+      51.9
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2179,
+    "coverage": 0.9885,
+    "harvestT": 2477377,
+    "hectares": 8343231,
+    "adults": 2712
+   },
+   "tools": {
+    "emptyShare": 0.389,
+    "priceRatio": 1.281
+   },
+   "stockByMarket36": {
+    "1": 0.7369,
+    "2": 0.8686,
+    "3": 0.8874,
+    "4": 0.7736,
+    "5": 0.7105,
+    "6": 0.6974,
+    "7": 0.7134,
+    "8": 0.8178,
+    "9": 0.9207,
+    "10": 0.7176,
+    "11": 0.62,
+    "12": 0.799,
+    "13": 0.8275,
+    "14": 0.7186,
+    "15": 0.8226,
+    "16": 0.7466
+   },
+   "harvestByMarket": {
+    "1": 163179,
+    "2": 157263,
+    "3": 106357,
+    "4": 220752,
+    "5": 99726,
+    "6": 136585,
+    "7": 227116,
+    "8": 153137,
+    "9": 169398,
+    "10": 245437,
+    "11": 112540,
+    "12": 56618,
+    "13": 266830,
+    "14": 186627,
+    "15": 25868,
+    "16": 149944
+   }
+  }
+ },
+ "2103": {
+  "s2-6": {
+   "mineCrew": 0.697,
+   "smelterCrew": 0.991,
+   "poured": 61.4,
+   "orePile": [
+    107,
+    87,
+    100
+   ],
+   "ingotPile": [
+    143,
+    152,
+    110
+   ],
+   "meanEmpty": 0.313,
+   "short": 7,
+   "dealtIntoNoIron": 29.1,
+   "noIronStock": 26.0
+  },
+  "s5": {
+   "mineCrew": 0.571,
+   "smelterCrew": 0.955,
+   "poured": 61.2,
+   "orePile": [
+    134,
+    153,
+    97
+   ],
+   "ingotPile": [
+    158,
+    150,
+    95
+   ],
+   "meanEmpty": 0.263,
+   "short": 9,
+   "dealtIntoNoIron": 33.6,
+   "noIronStock": 30.6,
+   "flowsYear3": {
+    "Iron Ingot|sink|exportDeparture": 28.3,
+    "Iron Ingot|sink|recipeInput": 77.4,
+    "Iron Ingot|source|importArrival": 40.9,
+    "Iron Ingot|source|smelterSupply": 61.2,
+    "Iron Ingot|source|stapleImport": 1.3,
+    "Iron Ore|sink|exportDeparture": 6.4,
+    "Iron Ore|sink|smelting": 76.5,
+    "Iron Ore|source|importArrival": 6.8,
+    "Iron Ore|source|mineSupply": 71.4,
+    "Nails|sink|exportDeparture": 42.5,
+    "Nails|sink|householdFood": 123.2,
+    "Nails|sink|marketInvestment": 52.4,
+    "Nails|sink|shipbuilding": 0.9,
+    "Nails|source|burgCraft": 177.7,
+    "Nails|source|importArrival": 44.8,
+    "Nails|transfer|burgShelfMade": 177.7,
+    "Tools|sink|burgDemand": 0.5,
+    "Tools|sink|exportDeparture": 5.8,
+    "Tools|sink|marketInvestment": 93.1,
+    "Tools|sink|recipeInput": 1.0,
+    "Tools|source|burgCraft": 95.2,
+    "Tools|source|importArrival": 5.1,
+    "Tools|transfer|burgShelfMade": 100.4,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 5.2
+   },
+   "smelterStockMonths": 1.12,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8842,
+    "13": 0.8842,
+    "24": 0.7073,
+    "25": 0.7073,
+    "36": 0.7014
+   },
+   "lowestStock36": [
+    20,
+    0.6459
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      176073.1,
+      5.29
+     ],
+     [
+      87936.8,
+      2.37
+     ],
+     [
+      87839.4,
+      2.98
+     ]
+    ],
+    "industry": [
+     [
+      48.2,
+      4.59
+     ],
+     [
+      25.5,
+      2.72
+     ],
+     [
+      28.7,
+      0.82
+     ]
+    ],
+    "ironware": [
+     [
+      1205.5,
+      1082.93
+     ],
+     [
+      1156.8,
+      985.31
+     ],
+     [
+      1300.4,
+      1102.49
+     ]
+    ],
+    "other": [
+     [
+      1856.7,
+      8.82
+     ],
+     [
+      1456.2,
+      10.62
+     ],
+     [
+      1292.4,
+      10.36
+     ]
+    ],
+    "farmMonthly": [
+     [
+      2017.5,
+      460.4
+     ],
+     [
+      2198.4,
+      402.2
+     ],
+     [
+      2196.0,
+      457.6
+     ],
+     [
+      183.2,
+      69.9
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 3043,
+    "coverage": 0.9898,
+    "harvestT": 3932113,
+    "hectares": 10980931,
+    "adults": 4348
+   },
+   "tools": {
+    "emptyShare": 0.447,
+    "priceRatio": 1.652
+   },
+   "stockByMarket36": {
+    "1": 0.6581,
+    "2": 0.7201,
+    "3": 0.7231,
+    "4": 0.6816,
+    "5": 0.7087,
+    "6": 0.6697,
+    "7": 0.6743,
+    "8": 0.708,
+    "9": 0.6509,
+    "10": 0.7229,
+    "11": 0.6807,
+    "12": 0.6787,
+    "13": 0.7632,
+    "14": 0.6775,
+    "15": 0.6879,
+    "16": 0.6921,
+    "17": 0.6927,
+    "18": 0.712,
+    "19": 0.7682,
+    "20": 0.6459,
+    "21": 0.6525,
+    "22": 0.657,
+    "23": 0.684,
+    "24": 0.6673,
+    "25": 0.7282,
+    "26": 0.711,
+    "27": 0.85,
+    "28": 0.85,
+    "29": 0.8821
+   },
+   "harvestByMarket": {
+    "1": 120563,
+    "2": 97128,
+    "3": 108106,
+    "4": 236074,
+    "5": 103615,
+    "6": 223816,
+    "7": 121446,
+    "8": 150169,
+    "9": 66972,
+    "10": 48398,
+    "11": 52907,
+    "12": 154707,
+    "13": 334216,
+    "14": 199755,
+    "15": 197751,
+    "16": 257873,
+    "17": 94969,
+    "18": 174273,
+    "19": 170401,
+    "20": 55600,
+    "21": 229364,
+    "22": 111359,
+    "23": 142188,
+    "24": 92544,
+    "25": 99863,
+    "26": 98443,
+    "27": 31131,
+    "28": 35740,
+    "29": 122742
+   }
+  },
+  "b5": {
+   "mineCrew": 0.574,
+   "smelterCrew": 0.955,
+   "poured": 57.5,
+   "orePile": [
+    110,
+    178,
+    115
+   ],
+   "ingotPile": [
+    140,
+    250,
+    70
+   ],
+   "meanEmpty": 0.294,
+   "short": 4,
+   "dealtIntoNoIron": 27.5,
+   "noIronStock": 33.5,
+   "flowsYear3": {
+    "Charcoal|sink|burgDemand": 1.8,
+    "Charcoal|sink|exportDeparture": 13.0,
+    "Charcoal|sink|recipeInput": 47.1,
+    "Charcoal|sink|smelting": 94.9,
+    "Charcoal|source|burgCraft": 120.0,
+    "Charcoal|source|importArrival": 19.0,
+    "Charcoal|source|smelterSupply": 13.5,
+    "Charcoal|transfer|burgShelfMade": 334.2,
+    "Charcoal|transfer|burgShelfUse": 214.3,
+    "Iron Ingot|sink|exportDeparture": 30.9,
+    "Iron Ingot|sink|recipeInput": 110.6,
+    "Iron Ingot|source|importArrival": 42.8,
+    "Iron Ingot|source|smelterSupply": 57.5,
+    "Iron Ingot|source|stapleImport": 36.0,
+    "Iron Ingot|transfer|military": 0.0,
+    "Iron Ore|sink|exportDeparture": 5.9,
+    "Iron Ore|sink|smelting": 71.9,
+    "Iron Ore|source|importArrival": 7.6,
+    "Iron Ore|source|mineSupply": 64.9,
+    "Nails|sink|exportDeparture": 30.3,
+    "Nails|sink|householdFood": 114.7,
+    "Nails|sink|marketInvestment": 49.8,
+    "Nails|sink|shipbuilding": 2.7,
+    "Nails|source|burgCraft": 185.0,
+    "Nails|source|importArrival": 32.5,
+    "Nails|transfer|burgShelfMade": 185.0,
+    "Tools|sink|burgDemand": 0.5,
+    "Tools|sink|exportDeparture": 7.4,
+    "Tools|sink|householdFood": 44.9,
+    "Tools|sink|marketInvestment": 120.2,
+    "Tools|sink|recipeInput": 1.1,
+    "Tools|source|burgCraft": 169.0,
+    "Tools|source|importArrival": 6.9,
+    "Tools|transfer|burgShelfMade": 174.0,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 5.0
+   },
+   "smelterStockMonths": 0.9,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8873,
+    "13": 0.8873,
+    "24": 0.7112,
+    "25": 0.7112,
+    "36": 0.7083
+   },
+   "lowestStock36": [
+    25,
+    0.6141
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      176073.1,
+      5.29
+     ],
+     [
+      87936.2,
+      2.48
+     ],
+     [
+      87823.9,
+      24.05
+     ]
+    ],
+    "industry": [
+     [
+      48.2,
+      6.53
+     ],
+     [
+      25.5,
+      3.96
+     ],
+     [
+      28.7,
+      3.16
+     ]
+    ],
+    "ironware": [
+     [
+      942.8,
+      932.21
+     ],
+     [
+      896.9,
+      896.93
+     ],
+     [
+      1333.6,
+      1333.55
+     ]
+    ],
+    "other": [
+     [
+      1882.5,
+      42.66
+     ],
+     [
+      1507.1,
+      49.25
+     ],
+     [
+      1453.8,
+      81.38
+     ]
+    ],
+    "farmMonthly": [
+     [
+      2017.5,
+      502.0
+     ],
+     [
+      2198.4,
+      397.2
+     ],
+     [
+      2195.6,
+      508.3
+     ],
+     [
+      183.2,
+      37.6
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 3039,
+    "coverage": 0.9903,
+    "harvestT": 3933394,
+    "hectares": 10979087,
+    "adults": 4348
+   },
+   "tools": {
+    "emptyShare": 0.373,
+    "priceRatio": 1.435
+   },
+   "stockByMarket36": {
+    "1": 0.7157,
+    "2": 0.7415,
+    "3": 0.8876,
+    "4": 0.7211,
+    "5": 0.7344,
+    "6": 0.6219,
+    "7": 0.6262,
+    "8": 0.7342,
+    "9": 0.643,
+    "10": 0.7492,
+    "11": 0.6401,
+    "12": 0.7194,
+    "13": 0.7975,
+    "14": 0.7015,
+    "15": 0.6954,
+    "16": 0.6652,
+    "17": 0.6811,
+    "18": 0.6387,
+    "19": 0.7582,
+    "20": 0.6153,
+    "21": 0.6909,
+    "22": 0.6246,
+    "23": 0.7102,
+    "24": 0.6168,
+    "25": 0.6141,
+    "26": 0.6285,
+    "27": 0.85,
+    "28": 0.85,
+    "29": 0.85
+   },
+   "harvestByMarket": {
+    "1": 120970,
+    "2": 97177,
+    "3": 108769,
+    "4": 236076,
+    "5": 103697,
+    "6": 223635,
+    "7": 121404,
+    "8": 150168,
+    "9": 66972,
+    "10": 48406,
+    "11": 52915,
+    "12": 154711,
+    "13": 334302,
+    "14": 199789,
+    "15": 197629,
+    "16": 258117,
+    "17": 95017,
+    "18": 174214,
+    "19": 170524,
+    "20": 55596,
+    "21": 229349,
+    "22": 111353,
+    "23": 142381,
+    "24": 92561,
+    "25": 99665,
+    "26": 98384,
+    "27": 31129,
+    "28": 35740,
+    "29": 122744
+   }
+  }
+ },
+ "2104": {
+  "s2-6": {
+   "mineCrew": 0.622,
+   "smelterCrew": 0.691,
+   "poured": 65.4,
+   "orePile": [
+    196,
+    240,
+    196
+   ],
+   "ingotPile": [
+    380,
+    628,
+    325
+   ],
+   "meanEmpty": 0.183,
+   "short": 3,
+   "dealtIntoNoIron": 47.1,
+   "noIronStock": 43.3
+  },
+  "s5": {
+   "mineCrew": 0.698,
+   "smelterCrew": 0.751,
+   "poured": 79.0,
+   "orePile": [
+    180,
+    238,
+    223
+   ],
+   "ingotPile": [
+    370,
+    477,
+    344
+   ],
+   "meanEmpty": 0.2,
+   "short": 4,
+   "dealtIntoNoIron": 46.9,
+   "noIronStock": 42.5,
+   "flowsYear3": {
+    "Iron Ingot|sink|exportDeparture": 55.1,
+    "Iron Ingot|sink|recipeInput": 97.4,
+    "Iron Ingot|source|importArrival": 63.2,
+    "Iron Ingot|source|smelterSupply": 79.0,
+    "Iron Ingot|transfer|military": 0.0,
+    "Iron Ore|sink|exportDeparture": 12.7,
+    "Iron Ore|sink|smelting": 98.7,
+    "Iron Ore|source|importArrival": 10.6,
+    "Iron Ore|source|mineSupply": 99.5,
+    "Nails|sink|exportDeparture": 42.7,
+    "Nails|sink|householdFood": 135.9,
+    "Nails|sink|marketInvestment": 54.0,
+    "Nails|sink|shipbuilding": 1.8,
+    "Nails|source|burgCraft": 194.2,
+    "Nails|source|importArrival": 46.3,
+    "Nails|transfer|burgShelfMade": 194.2,
+    "Tools|sink|burgDemand": 0.5,
+    "Tools|sink|exportDeparture": 5.6,
+    "Tools|sink|marketInvestment": 111.5,
+    "Tools|sink|recipeInput": 0.3,
+    "Tools|source|burgCraft": 112.5,
+    "Tools|source|importArrival": 5.4,
+    "Tools|transfer|burgShelfMade": 117.3,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 4.8
+   },
+   "smelterStockMonths": 2.67,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8881,
+    "13": 0.8881,
+    "24": 0.7904,
+    "25": 0.7904,
+    "36": 0.7101
+   },
+   "lowestStock36": [
+    26,
+    0.6331
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      168903.9,
+      14.78
+     ],
+     [
+      84310.8,
+      10.49
+     ],
+     [
+      84256.1,
+      7.96
+     ]
+    ],
+    "industry": [
+     [
+      55.2,
+      7.68
+     ],
+     [
+      34.4,
+      2.16
+     ],
+     [
+      35.6,
+      1.34
+     ]
+    ],
+    "ironware": [
+     [
+      1403.8,
+      1237.68
+     ],
+     [
+      1570.8,
+      1317.85
+     ],
+     [
+      1583.8,
+      1319.75
+     ]
+    ],
+    "other": [
+     [
+      1896.5,
+      3.85
+     ],
+     [
+      1608.3,
+      8.67
+     ],
+     [
+      1524.0,
+      8.77
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1935.4,
+      491.3
+     ],
+     [
+      2107.8,
+      500.2
+     ],
+     [
+      2106.4,
+      536.4
+     ],
+     [
+      175.6,
+      86.2
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2922,
+    "coverage": 0.9823,
+    "harvestT": 3450418,
+    "hectares": 10532266,
+    "adults": 3851
+   },
+   "tools": {
+    "emptyShare": 0.44,
+    "priceRatio": 1.571
+   },
+   "stockByMarket36": {
+    "1": 0.8528,
+    "2": 0.6992,
+    "3": 0.6823,
+    "4": 0.6639,
+    "5": 0.7297,
+    "6": 0.7365,
+    "7": 0.7143,
+    "8": 0.7023,
+    "9": 0.6709,
+    "10": 0.6811,
+    "11": 0.7147,
+    "12": 0.7276,
+    "13": 0.7818,
+    "14": 0.7298,
+    "15": 0.7408,
+    "16": 0.6763,
+    "17": 0.7261,
+    "18": 0.7241,
+    "19": 0.7102,
+    "20": 0.6801,
+    "21": 0.6663,
+    "22": 0.7189,
+    "23": 0.6978,
+    "24": 0.78,
+    "25": 0.7204,
+    "26": 0.6331,
+    "27": 0.69
+   },
+   "harvestByMarket": {
+    "1": 78254,
+    "2": 354721,
+    "3": 101797,
+    "4": 48597,
+    "5": 106009,
+    "6": 85473,
+    "7": 85946,
+    "8": 48408,
+    "9": 137763,
+    "10": 202398,
+    "11": 33382,
+    "12": 92639,
+    "13": 63710,
+    "14": 78009,
+    "15": 307332,
+    "16": 91524,
+    "17": 202224,
+    "18": 193727,
+    "19": 96178,
+    "20": 82299,
+    "21": 114405,
+    "22": 156919,
+    "23": 126571,
+    "24": 97185,
+    "25": 92901,
+    "26": 78160,
+    "27": 293887
+   }
+  },
+  "b5": {
+   "mineCrew": 0.87,
+   "smelterCrew": 0.981,
+   "poured": 126.0,
+   "orePile": [
+    185,
+    252,
+    220
+   ],
+   "ingotPile": [
+    199,
+    372,
+    449
+   ],
+   "meanEmpty": 0.263,
+   "short": 6,
+   "dealtIntoNoIron": 60.0,
+   "noIronStock": 52.5,
+   "flowsYear3": {
+    "Charcoal|sink|burgDemand": 0.2,
+    "Charcoal|sink|exportDeparture": 6.9,
+    "Charcoal|sink|recipeInput": 37.2,
+    "Charcoal|sink|smelting": 176.2,
+    "Charcoal|source|burgCraft": 122.4,
+    "Charcoal|source|importArrival": 9.4,
+    "Charcoal|source|smelterSupply": 91.7,
+    "Charcoal|transfer|burgShelfMade": 348.4,
+    "Charcoal|transfer|burgShelfUse": 226.2,
+    "Iron Ingot|sink|exportDeparture": 70.0,
+    "Iron Ingot|sink|recipeInput": 125.9,
+    "Iron Ingot|source|importArrival": 75.9,
+    "Iron Ingot|source|smelterSupply": 126.0,
+    "Iron Ore|sink|exportDeparture": 13.8,
+    "Iron Ore|sink|smelting": 157.5,
+    "Iron Ore|source|importArrival": 11.5,
+    "Iron Ore|source|mineSupply": 157.2,
+    "Nails|sink|exportDeparture": 38.8,
+    "Nails|sink|householdFood": 133.1,
+    "Nails|sink|marketInvestment": 54.1,
+    "Nails|sink|shipbuilding": 0.9,
+    "Nails|source|burgCraft": 191.4,
+    "Nails|source|importArrival": 40.9,
+    "Nails|transfer|burgShelfMade": 191.4,
+    "Tools|sink|burgDemand": 0.5,
+    "Tools|sink|exportDeparture": 16.7,
+    "Tools|sink|householdFood": 55.1,
+    "Tools|sink|marketInvestment": 120.9,
+    "Tools|sink|recipeInput": 0.5,
+    "Tools|source|burgCraft": 181.5,
+    "Tools|source|importArrival": 17.5,
+    "Tools|transfer|burgShelfMade": 185.4,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 3.9
+   },
+   "smelterStockMonths": 1.55,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8933,
+    "13": 0.8933,
+    "24": 0.804,
+    "25": 0.804,
+    "36": 0.732
+   },
+   "lowestStock36": [
+    16,
+    0.6141
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      168903.9,
+      14.21
+     ],
+     [
+      84306.7,
+      24.64
+     ],
+     [
+      84244.9,
+      32.72
+     ]
+    ],
+    "industry": [
+     [
+      55.2,
+      10.0
+     ],
+     [
+      34.4,
+      13.14
+     ],
+     [
+      35.6,
+      15.45
+     ]
+    ],
+    "ironware": [
+     [
+      1095.6,
+      1076.24
+     ],
+     [
+      1386.6,
+      1380.34
+     ],
+     [
+      1342.5,
+      1333.64
+     ]
+    ],
+    "other": [
+     [
+      1840.3,
+      54.17
+     ],
+     [
+      1613.7,
+      102.1
+     ],
+     [
+      1508.8,
+      69.51
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1935.4,
+      559.9
+     ],
+     [
+      2107.7,
+      629.7
+     ],
+     [
+      2106.1,
+      685.0
+     ],
+     [
+      175.6,
+      28.9
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2909,
+    "coverage": 0.9834,
+    "harvestT": 3452641,
+    "hectares": 10530839,
+    "adults": 3851
+   },
+   "tools": {
+    "emptyShare": 0.398,
+    "priceRatio": 1.276
+   },
+   "stockByMarket36": {
+    "1": 0.9442,
+    "2": 0.7434,
+    "3": 0.8195,
+    "4": 0.7479,
+    "5": 0.8017,
+    "6": 0.6403,
+    "7": 0.7653,
+    "8": 0.8073,
+    "9": 0.6874,
+    "10": 0.7629,
+    "11": 0.69,
+    "12": 0.6188,
+    "13": 0.8067,
+    "14": 0.8017,
+    "15": 0.8426,
+    "16": 0.6141,
+    "17": 0.6141,
+    "18": 0.6572,
+    "19": 0.7792,
+    "20": 0.6466,
+    "21": 0.6405,
+    "22": 0.653,
+    "23": 0.6141,
+    "24": 0.6141,
+    "25": 0.6141,
+    "26": 0.6206,
+    "27": 0.783
+   },
+   "harvestByMarket": {
+    "1": 78251,
+    "2": 354757,
+    "3": 102316,
+    "4": 48995,
+    "5": 106202,
+    "6": 85448,
+    "7": 86150,
+    "8": 48700,
+    "9": 137788,
+    "10": 202377,
+    "11": 33444,
+    "12": 92620,
+    "13": 63708,
+    "14": 78320,
+    "15": 307387,
+    "16": 91521,
+    "17": 202189,
+    "18": 193635,
+    "19": 96275,
+    "20": 82312,
+    "21": 114407,
+    "22": 156913,
+    "23": 126581,
+    "24": 96937,
+    "25": 92916,
+    "26": 78165,
+    "27": 294327
+   }
+  }
+ },
+ "2113": {
+  "s2-6": {
+   "mineCrew": 0.655,
+   "smelterCrew": 0.712,
+   "poured": 81.0,
+   "orePile": [
+    80,
+    214,
+    129
+   ],
+   "ingotPile": [
+    156,
+    583,
+    535
+   ],
+   "meanEmpty": 0.209,
+   "short": 3,
+   "dealtIntoNoIron": 45.5,
+   "noIronStock": 47.8
+  },
+  "s5": {
+   "mineCrew": 0.606,
+   "smelterCrew": 0.623,
+   "poured": 74.5,
+   "orePile": [
+    81,
+    255,
+    81
+   ],
+   "ingotPile": [
+    143,
+    647,
+    466
+   ],
+   "meanEmpty": 0.263,
+   "short": 5,
+   "dealtIntoNoIron": 47.5,
+   "noIronStock": 44.9,
+   "flowsYear3": {
+    "Iron Ingot|sink|exportDeparture": 49.4,
+    "Iron Ingot|sink|navyExport": 0.7,
+    "Iron Ingot|sink|recipeInput": 101.3,
+    "Iron Ingot|source|importArrival": 62.8,
+    "Iron Ingot|source|smelterSupply": 74.5,
+    "Iron Ingot|transfer|military": 0.0,
+    "Iron Ore|sink|exportDeparture": 1.8,
+    "Iron Ore|sink|smelting": 91.0,
+    "Iron Ore|source|importArrival": 1.0,
+    "Iron Ore|source|mineSupply": 77.2,
+    "Nails|sink|exportDeparture": 34.7,
+    "Nails|sink|householdFood": 143.9,
+    "Nails|sink|marketInvestment": 48.2,
+    "Nails|sink|shipbuilding": 2.5,
+    "Nails|source|burgCraft": 191.9,
+    "Nails|source|importArrival": 37.9,
+    "Nails|transfer|burgShelfMade": 191.9,
+    "Tools|sink|burgDemand": 0.4,
+    "Tools|sink|exportDeparture": 3.6,
+    "Tools|sink|marketInvestment": 113.8,
+    "Tools|sink|recipeInput": 0.3,
+    "Tools|source|burgCraft": 114.1,
+    "Tools|source|importArrival": 3.8,
+    "Tools|transfer|burgShelfMade": 119.8,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 5.7
+   },
+   "smelterStockMonths": 4.55,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.889,
+    "13": 0.889,
+    "24": 0.7907,
+    "25": 0.7907,
+    "36": 0.7106
+   },
+   "lowestStock36": [
+    22,
+    0.6503
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      164036.6,
+      11.75
+     ],
+     [
+      81917.0,
+      12.88
+     ],
+     [
+      81901.8,
+      14.0
+     ]
+    ],
+    "industry": [
+     [
+      36.4,
+      4.4
+     ],
+     [
+      24.1,
+      1.44
+     ],
+     [
+      25.8,
+      0.34
+     ]
+    ],
+    "ironware": [
+     [
+      1341.1,
+      1219.47
+     ],
+     [
+      1511.7,
+      1242.1
+     ],
+     [
+      1619.8,
+      1343.1
+     ]
+    ],
+    "other": [
+     [
+      1835.4,
+      9.48
+     ],
+     [
+      1560.3,
+      16.15
+     ],
+     [
+      1376.7,
+      7.83
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1994.5,
+      518.4
+     ],
+     [
+      2173.2,
+      507.9
+     ],
+     [
+      2172.9,
+      558.5
+     ],
+     [
+      181.3,
+      82.9
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2946,
+    "coverage": 0.9864,
+    "harvestT": 3880106,
+    "hectares": 10865738,
+    "adults": 4316
+   },
+   "tools": {
+    "emptyShare": 0.397,
+    "priceRatio": 1.551
+   },
+   "stockByMarket36": {
+    "1": 0.686,
+    "2": 0.7925,
+    "3": 0.705,
+    "4": 0.6998,
+    "5": 0.7557,
+    "6": 0.7232,
+    "7": 0.7262,
+    "8": 0.75,
+    "9": 0.6923,
+    "10": 0.7093,
+    "11": 0.7488,
+    "12": 0.6973,
+    "13": 0.7016,
+    "14": 0.688,
+    "15": 0.7287,
+    "16": 0.6822,
+    "17": 0.7998,
+    "18": 0.6676,
+    "19": 0.6659,
+    "20": 0.6758,
+    "21": 0.6752,
+    "22": 0.6503,
+    "23": 0.6928,
+    "24": 0.6812,
+    "25": 0.8438
+   },
+   "harvestByMarket": {
+    "1": 26692,
+    "2": 449732,
+    "3": 118174,
+    "4": 198462,
+    "5": 113043,
+    "6": 66874,
+    "7": 111683,
+    "8": 136177,
+    "9": 266998,
+    "10": 112196,
+    "11": 188289,
+    "12": 384911,
+    "13": 158647,
+    "14": 207709,
+    "15": 10306,
+    "16": 182081,
+    "17": 81214,
+    "18": 97369,
+    "19": 206316,
+    "20": 196187,
+    "21": 154344,
+    "22": 75626,
+    "23": 202314,
+    "24": 13703,
+    "25": 121060
+   }
+  },
+  "b5": {
+   "mineCrew": 0.707,
+   "smelterCrew": 0.842,
+   "poured": 104.7,
+   "orePile": [
+    91,
+    273,
+    98
+   ],
+   "ingotPile": [
+    98,
+    435,
+    314
+   ],
+   "meanEmpty": 0.282,
+   "short": 7,
+   "dealtIntoNoIron": 67.6,
+   "noIronStock": 63.0,
+   "flowsYear3": {
+    "Charcoal|sink|burgDemand": 0.5,
+    "Charcoal|sink|exportDeparture": 8.4,
+    "Charcoal|sink|recipeInput": 42.6,
+    "Charcoal|sink|smelting": 134.6,
+    "Charcoal|source|burgCraft": 146.9,
+    "Charcoal|source|importArrival": 13.1,
+    "Charcoal|source|smelterSupply": 31.3,
+    "Charcoal|transfer|burgShelfMade": 386.2,
+    "Charcoal|transfer|burgShelfUse": 240.2,
+    "Iron Ingot|sink|exportDeparture": 68.8,
+    "Iron Ingot|sink|recipeInput": 132.3,
+    "Iron Ingot|source|importArrival": 85.6,
+    "Iron Ingot|source|smelterSupply": 104.7,
+    "Iron Ingot|transfer|military": 0.0,
+    "Iron Ore|sink|exportDeparture": 7.9,
+    "Iron Ore|sink|smelting": 131.0,
+    "Iron Ore|source|importArrival": 7.9,
+    "Iron Ore|source|mineSupply": 116.5,
+    "Nails|sink|exportDeparture": 28.5,
+    "Nails|sink|householdFood": 149.8,
+    "Nails|sink|marketInvestment": 48.3,
+    "Nails|sink|shipbuilding": 3.7,
+    "Nails|source|burgCraft": 191.1,
+    "Nails|source|importArrival": 25.4,
+    "Nails|transfer|burgShelfMade": 191.1,
+    "Tools|sink|burgDemand": 0.4,
+    "Tools|sink|exportDeparture": 13.6,
+    "Tools|sink|householdFood": 58.3,
+    "Tools|sink|marketInvestment": 130.2,
+    "Tools|sink|recipeInput": 0.5,
+    "Tools|source|burgCraft": 190.0,
+    "Tools|source|importArrival": 12.8,
+    "Tools|transfer|burgShelfMade": 194.5,
+    "Tools|transfer|burgShelfUnsold": 0.0,
+    "Tools|transfer|burgShelfUse": 4.5
+   },
+   "smelterStockMonths": 1.94,
+   "farmStock": {
+    "1": -1.0,
+    "12": 0.8881,
+    "13": 0.8881,
+    "24": 0.7934,
+    "25": 0.7934,
+    "36": 0.7221
+   },
+   "lowestStock36": [
+    11,
+    0.6141
+   ],
+   "toolBuys": {
+    "state": [
+     [
+      164036.6,
+      16.19
+     ],
+     [
+      81909.8,
+      64.14
+     ],
+     [
+      81903.0,
+      53.76
+     ]
+    ],
+    "industry": [
+     [
+      36.4,
+      8.28
+     ],
+     [
+      24.1,
+      5.69
+     ],
+     [
+      25.8,
+      7.89
+     ]
+    ],
+    "ironware": [
+     [
+      1019.3,
+      1012.68
+     ],
+     [
+      1383.8,
+      1383.75
+     ],
+     [
+      1431.9,
+      1431.87
+     ]
+    ],
+    "other": [
+     [
+      1820.8,
+      60.71
+     ],
+     [
+      1655.1,
+      86.09
+     ],
+     [
+      1427.5,
+      68.75
+     ]
+    ],
+    "farmMonthly": [
+     [
+      1994.5,
+      507.2
+     ],
+     [
+      2173.0,
+      558.5
+     ],
+     [
+      2172.9,
+      691.8
+     ],
+     [
+      181.3,
+      52.6
+     ]
+    ]
+   },
+   "farms": {
+    "labour": 2943,
+    "coverage": 0.9869,
+    "harvestT": 3881161,
+    "hectares": 10865812,
+    "adults": 4316
+   },
+   "tools": {
+    "emptyShare": 0.326,
+    "priceRatio": 1.164
+   },
+   "stockByMarket36": {
+    "1": 0.7082,
+    "2": 0.7869,
+    "3": 0.8626,
+    "4": 0.7973,
+    "5": 0.7139,
+    "6": 0.7496,
+    "7": 0.6885,
+    "8": 0.8129,
+    "9": 0.7919,
+    "10": 0.8442,
+    "11": 0.6141,
+    "12": 0.6318,
+    "13": 0.6416,
+    "14": 0.7206,
+    "15": 0.7264,
+    "16": 0.696,
+    "17": 0.6847,
+    "18": 0.6141,
+    "19": 0.6141,
+    "20": 0.8059,
+    "21": 0.7179,
+    "22": 0.6406,
+    "23": 0.6992,
+    "24": 0.6235,
+    "25": 0.6729
+   },
+   "harvestByMarket": {
+    "1": 26791,
+    "2": 449756,
+    "3": 118207,
+    "4": 198512,
+    "5": 113025,
+    "6": 66887,
+    "7": 111670,
+    "8": 136168,
+    "9": 267458,
+    "10": 113112,
+    "11": 188242,
+    "12": 383906,
+    "13": 158637,
+    "14": 207706,
+    "15": 10306,
+    "16": 182151,
+    "17": 81175,
+    "18": 97360,
+    "19": 206294,
+    "20": 196881,
+    "21": 154339,
+    "22": 75581,
+    "23": 202288,
+    "24": 13685,
+    "25": 121027
+   }
+  }
+ }
+}

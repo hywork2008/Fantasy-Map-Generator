@@ -3639,7 +3639,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           {
             id: "settleIronwareBuyers",
-            moves: ["goods", "market", "burg", "state"],
+            moves: ["goods", "market", "burg", "ruralHousehold", "state"],
             run: () => settleIronwareBuyers()
           },
           {
