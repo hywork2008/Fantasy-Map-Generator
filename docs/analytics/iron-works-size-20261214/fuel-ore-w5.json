@@ -1,0 +1,202 @@
+{
+ "2101": {
+  "total": {
+   "cap": 135.1,
+   "oreHeld": 18.8,
+   "fuelHeld": 0.0,
+   "smelted": 116.3
+  },
+  "largest": {
+   "21": {
+    "cap": 27.8,
+    "oreHeld": 12.8,
+    "fuelHeld": 0.0,
+    "smelted": 15.0,
+    "market": 5,
+    "ironYr": 360
+   },
+   "23": {
+    "cap": 17.4,
+    "oreHeld": 0.0,
+    "fuelHeld": 0.0,
+    "smelted": 17.4,
+    "market": 5,
+    "ironYr": 225
+   },
+   "6": {
+    "cap": 17.7,
+    "oreHeld": 3.2,
+    "fuelHeld": 0.0,
+    "smelted": 14.5,
+    "market": 16,
+    "ironYr": 225
+   },
+   "24": {
+    "cap": 12.1,
+    "oreHeld": 0.0,
+    "fuelHeld": 0.0,
+    "smelted": 12.1,
+    "market": 16,
+    "ironYr": 180
+   },
+   "4": {
+    "cap": 5.0,
+    "oreHeld": 0.0,
+    "fuelHeld": 0.0,
+    "smelted": 5.0,
+    "market": 3,
+    "ironYr": 180
+   }
+  }
+ },
+ "2103": {
+  "total": {
+   "cap": 117.3,
+   "oreHeld": 37.8,
+   "fuelHeld": 7.6,
+   "smelted": 71.9
+  },
+  "largest": {
+   "11": {
+    "cap": 25.2,
+    "oreHeld": 21.4,
+    "fuelHeld": 3.8,
+    "smelted": 0.0,
+    "market": 28,
+    "ironYr": 720
+   },
+   "30": {
+    "cap": 13.3,
+    "oreHeld": 8.5,
+    "fuelHeld": 0.0,
+    "smelted": 4.8,
+    "market": 25,
+    "ironYr": 360
+   },
+   "6": {
+    "cap": 6.2,
+    "oreHeld": 2.2,
+    "fuelHeld": 0.0,
+    "smelted": 4.0,
+    "market": 13,
+    "ironYr": 180
+   },
+   "23": {
+    "cap": 15.0,
+    "oreHeld": 0.8,
+    "fuelHeld": 0.0,
+    "smelted": 14.2,
+    "market": 3,
+    "ironYr": 180
+   },
+   "25": {
+    "cap": 6.3,
+    "oreHeld": 3.2,
+    "fuelHeld": 0.0,
+    "smelted": 3.1,
+    "market": 13,
+    "ironYr": 180
+   }
+  }
+ },
+ "2104": {
+  "total": {
+   "cap": 182.3,
+   "oreHeld": 15.7,
+   "fuelHeld": 9.1,
+   "smelted": 157.5
+  },
+  "largest": {
+   "34": {
+    "cap": 44.3,
+    "oreHeld": 0.0,
+    "fuelHeld": 0.0,
+    "smelted": 44.3,
+    "market": 1,
+    "ironYr": 720
+   },
+   "33": {
+    "cap": 19.2,
+    "oreHeld": 14.9,
+    "fuelHeld": 4.2,
+    "smelted": 0.0,
+    "market": 26,
+    "ironYr": 540
+   },
+   "23": {
+    "cap": 30.0,
+    "oreHeld": 0.3,
+    "fuelHeld": 0.0,
+    "smelted": 29.7,
+    "market": 15,
+    "ironYr": 360
+   },
+   "4": {
+    "cap": 15.0,
+    "oreHeld": 0.1,
+    "fuelHeld": 0.0,
+    "smelted": 14.9,
+    "market": 24,
+    "ironYr": 180
+   },
+   "30": {
+    "cap": 6.0,
+    "oreHeld": 0.0,
+    "fuelHeld": 0.0,
+    "smelted": 6.0,
+    "market": 1,
+    "ironYr": 180
+   }
+  }
+ },
+ "2113": {
+  "total": {
+   "cap": 144.5,
+   "oreHeld": 13.4,
+   "fuelHeld": 0.0,
+   "smelted": 131.0
+  },
+  "largest": {
+   "23": {
+    "cap": 34.3,
+    "oreHeld": 5.7,
+    "fuelHeld": 0.0,
+    "smelted": 28.6,
+    "market": 2,
+    "ironYr": 900
+   },
+   "4": {
+    "cap": 12.7,
+    "oreHeld": 1.3,
+    "fuelHeld": 0.0,
+    "smelted": 11.4,
+    "market": 25,
+    "ironYr": 540
+   },
+   "30": {
+    "cap": 5.8,
+    "oreHeld": 0.7,
+    "fuelHeld": 0.0,
+    "smelted": 5.1,
+    "market": 25,
+    "ironYr": 540
+   },
+   "6": {
+    "cap": 15.0,
+    "oreHeld": 2.2,
+    "fuelHeld": 0.0,
+    "smelted": 12.8,
+    "market": 5,
+    "ironYr": 180
+   },
+   "11": {
+    "cap": 7.4,
+    "oreHeld": 2.0,
+    "fuelHeld": 0.0,
+    "smelted": 5.4,
+    "market": 11,
+    "ironYr": 180
+   }
+  }
+ }
+}

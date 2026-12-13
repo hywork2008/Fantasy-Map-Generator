@@ -3,7 +3,8 @@
 // (`setExtractionObserver`: each smelter's month of capacity, processing factor and, for its iron ore, the gate, ore
 // and charcoal stock, capacity and charcoal bounds, ore drawn; each mine's crew, extraction factors, gate, requested
 // and supplied ore, haulage to its town), Wood among the watched goods, each market's centre town and place every month,
-// and each iron smelter's capacity terms (`annualCapacityTons`, the worked part, the deposit's iron,
+// each iron smelter's real crew and the furnaces' Wood bids by market
+// ([units asked, affordable at base value], §5 J-1.6 step 2 options W1a and L2a), and each iron smelter's capacity terms (`annualCapacityTons`, the worked part, the deposit's iron,
 // water power, technology, tools investment, Metallurgy guild bonus, crew), so the ore a furnace could smelt can be split
 // by every factor of `getProcessingFactor()`. That probe's header:
 // Farm tool stock and field labour with the iron flows (docs/plan/iron-distribution.md §5 J-1.4, case F-farm).
@@ -43,7 +44,11 @@ import {
 import { getMineRequiredWorkers } from "../../../src/extensions/economy/generators/mineOperations";
 import { setExtractionObserver } from "../../../src/extensions/economy/generators/extractionObserver";
 import { getGuildBonus } from "../../../src/extensions/economy/generators/guildKnowledge";
-import { getSmelterWorkedCapacityTons } from "../../../src/extensions/economy/generators/smelterOperations";
+import {
+  getSmelterCrewPeople,
+  getSmelterWorkedCapacityTons
+} from "../../../src/extensions/economy/generators/smelterOperations";
+import { SmelterOreDemand } from "../../../src/extensions/economy/generators/smelterOreDemand";
 import { getMineExtractionFactor } from "../../../src/extensions/economy/generators/mineOperations";
 import { setTradeStageObserver } from "../../../src/extensions/economy/generators/tradeStageObserver";
 import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
@@ -374,6 +379,8 @@ const works = () => {
       inv: round(smelter.toolsInvestmentStock ?? 0, 3),
       guild: round(getGuildBonus(smelter.burgId, "metallurgy"), 3),
       dep: smelter.depositId,
+      // Real crew (option W1a counts the iron by hearths) and the market's Wood bids (option L2a, §5 J-1.6 step 2).
+      crewPeople: round(getSmelterCrewPeople(smelter, deposits.get(smelter.depositId)), 1),
       ingotRatioHired: round(
         getHiringPriceRatio(smelter.priceRatioMonths, ironIngot.i, getMarketPriceRatio(smelter.marketId, ironIngot)),
         3
@@ -410,7 +417,17 @@ const works = () => {
   }
   const roundAll = (table: Record<number, number>) =>
     Object.fromEntries(Object.entries(table).map(([k, v]) => [k, round(v)]));
-  return { smelters, mines, ore, poured: roundAll(poured), smelted: roundAll(smelted) };
+  const wood = getGoods().find(good => good.name === "Wood");
+  const woodBids: Record<number, [number, number]> = {};
+  if (wood)
+    for (const marketId of SmelterOreDemand.getMarketIds()) {
+      const bids = SmelterOreDemand.getBids(marketId, wood.i);
+      if (!bids.length) continue;
+      const units = bids.reduce((sum, bid) => sum + bid.units, 0);
+      const stock = getMarkets().find(market => market?.i === marketId)?.goods[wood.i]?.stock ?? 0;
+      woodBids[marketId] = [round(units), round(SmelterOreDemand.getAffordableDemand(marketId, wood.i, stock, wood.value))];
+    }
+  return { smelters, mines, ore, woodBids, poured: roundAll(poured), smelted: roundAll(smelted) };
 };
 
 // Each market's centre town and place, every month: markets founded after the header (§5 J-1.6 step 2).

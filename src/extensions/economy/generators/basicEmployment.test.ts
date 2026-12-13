@@ -15,7 +15,8 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
-import { reconcileAnnualBasicEmploymentWorkers } from "./basicEmployment";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { reconcileAnnualBasicEmploymentWorkers, reviewExtractionCrews } from "./basicEmployment";
 
 describe("reconcileAnnualBasicEmploymentWorkers", () => {
   beforeEach(() => {
@@ -24,6 +25,7 @@ describe("reconcileAnnualBasicEmploymentWorkers", () => {
 
   afterEach(() => {
     worldContext.populationRate = undefined as never;
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     clearEconomyContext();
   });
 
@@ -84,11 +86,61 @@ describe("reconcileAnnualBasicEmploymentWorkers", () => {
     expect(getMineOperations()[0].workers).toBeCloseTo(12.5, 5);
   });
 
+  it("reviews the mines' crews every extractionCrewReviewMonths months (iron-distribution.md §5 J-1.6 step 2)", () => {
+    setBurgs({ maleAdults: 100, femaleAdults: 100 });
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "bandedIron",
+        primaryCommodity: "iron",
+        commodities: ["iron"],
+        yields: [{ commodity: "iron", reserveTons: 100, annualCapacityTons: 120 }],
+        richness: 5,
+        depth: "surface",
+        accessibility: 1,
+        discovered: true,
+        exhausted: false
+      }
+    ]);
+    setMineOperations([
+      {
+        i: 1,
+        depositId: 1,
+        burgId: 1,
+        marketId: 1,
+        workers: 4,
+        technology: 1,
+        drainage: 1,
+        fuelAccess: 1,
+        annualOutputTons: {},
+        active: true
+      }
+    ]);
+
+    // Every second month: month 5 is skipped, month 6 moves the crew by the same step as the yearly review.
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, extractionCrewReviewMonths: 2 });
+    reviewExtractionCrews(5);
+    expect(getMineOperations()[0].workers).toBe(4);
+    reviewExtractionCrews(6);
+    expect(getMineOperations()[0].workers).toBeCloseTo(12.5, 5);
+
+    // Every month by default.
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    reviewExtractionCrews(7);
+    expect(getMineOperations()[0].workers).toBeCloseTo(21, 5);
+  });
+
   it("allocates the shared Burg adult pool to the smelter before the mine, in real crews", () => {
-    // With no Goods catalogue the crews fall to their floors: a mine of 4 people (0.004 points at
-    // 1,000 people a point) and a smelter of 8 (0.008); 0.01 points of adults cannot man both.
+    // With no Goods catalogue the mine's crew falls to its floor of 4 people (0.004 points at 1,000
+    // people a point). The smelter's 96 t of iron a year takes 96 / 13.5 water-blown hearths of 4
+    // people (docs/plan/iron-distribution.md §5 J-1.6 step 2, option W1a): 28.44 people. Adults for
+    // the smelter and half the mine cannot man both.
     worldContext.populationRate = 1000;
-    setBurgs({ maleAdults: 0.005, femaleAdults: 0.005 });
+    const smelterPoints = ((120 * 0.8) / 13.5) * 4 * 0.001;
+    const adults = smelterPoints + 0.002;
+    setBurgs({ maleAdults: adults / 2, femaleAdults: adults / 2 });
     setMineralDeposits([
       {
         i: 1,

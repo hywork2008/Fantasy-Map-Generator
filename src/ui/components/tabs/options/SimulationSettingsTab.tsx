@@ -1513,6 +1513,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.extractionCrewReviewMonthsTip")}>
+            <td />
+            <td>{t("simulation.extractionCrewReviewMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="extractionCrewReviewMonths"
+                min={MARKET_SETTING_LIMITS.extractionCrewReviewMonths.min}
+                max={MARKET_SETTING_LIMITS.extractionCrewReviewMonths.max}
+                step={MARKET_SETTING_LIMITS.extractionCrewReviewMonths.step}
+                value={marketSettings.extractionCrewReviewMonths}
+                onChange={v => updateMarketSetting("extractionCrewReviewMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.smelterHiringBasisTip")}>
             <td />
             <td>
@@ -3654,6 +3668,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.metalMaxTradeDays.step}
                 value={marketSettings.metalMaxTradeDays}
                 onChange={v => updateMarketSetting("metalMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.charcoalMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.charcoalMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="charcoalMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.charcoalMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.charcoalMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.charcoalMaxTradeDays.step}
+                value={marketSettings.charcoalMaxTradeDays}
+                onChange={v => updateMarketSetting("charcoalMaxTradeDays", v)}
               />
             </td>
           </tr>

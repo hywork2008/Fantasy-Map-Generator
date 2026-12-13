@@ -276,6 +276,10 @@ export function getGoodMaxTradeDurationDays(
   // (docs/plan/iron-supply.md §26.5 option R4).
   if (isUnperishableMetal(good)) return Number.POSITIVE_INFINITY;
 
+  // Charcoal crumbles in the cart and was coaled near the furnace that burnt it: no further than the
+  // `charcoalMaxTradeDays` journey (docs/plan/iron-distribution.md §5 J-1.6 step 2, option L2a).
+  if (good.name.toLowerCase() === "charcoal") return Math.min(densityLimit, getMarketSettings().charcoalMaxTradeDays);
+
   if (good.tags.includes("stapleFood")) {
     // Dry-stored staples (grain: ~1 year shelf life) aren't decay-limited by elapsed transit time
     // on either leg — the density cap above represents "worth the wagon" bulk-transport

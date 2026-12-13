@@ -18,6 +18,8 @@ export interface SmelterOreBid {
  * floor wherever a mine put out more than 15 t, the mines laid off, and no market bought Ore from a
  * treeless mining district. Each furnace also states what it can pay (§12.4 option H): an ironmaster bought
  * ore at what the bar iron fetched, less the charcoal, and no dearer.
+ * The furnaces' Wood bids sit beside the Ore bids, in the same form: the cordwood they would coal at the works
+ * for a full month (docs/plan/iron-distribution.md §5 J-1.6 step 2, option L2a).
  * SmelterOperations replaces it after each month's smelting; the pricing and the inter-market trade
  * read it. Not saved: after a load it is empty until the next month's smelting.
  */

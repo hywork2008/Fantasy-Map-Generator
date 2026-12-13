@@ -15,6 +15,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { type AdministrationEmploymentRecord, getAdministrationRequiredWorkers } from "./administrationEmployment";
 import {
   getRequiredDwellings,
@@ -113,47 +114,8 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
     });
   }
 
-  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
-  // The share each deposit's smelter hires, which caps its mine's ore crew (`mineHiringBasis` `smelterCap`).
-  const smelterShareByDeposit = new Map<number, number>();
-  // Resource operations retain their physical site, but their labor comes from the whole market.
-  // Refining precedes extraction because an Ore buffer is useful while a zero-worker smelter
-  // blocks every downstream metal Good.
-  for (const smelter of getSmelterOperations()) {
-    if (!smelter.active || !smelter.burgId || !smelter.marketId) continue;
-    const hiringShare = getSmelterHiringShare(smelter, depositsById.get(smelter.depositId));
-    smelterShareByDeposit.set(smelter.depositId, hiringShare);
-    pushMarketWorkforceSlot(marketWorkforceSlots, smelter.marketId, {
-      burgId: smelter.burgId,
-      ...crewSlot(
-        getSmelterRequiredWorkers(smelter),
-        peopleToPoints(getSmelterCrewPeople(smelter, depositsById.get(smelter.depositId)), populationRate),
-        () => smelter.workers,
-        value => {
-          smelter.workers = value;
-        },
-        hiringShare
-      )
-    });
-  }
-
-  for (const mine of getMineOperations()) {
-    // A debug-pinned crew neither changes nor draws on the market's adults (simulation-debug-commands.md §3.3).
-    if (!mine.active || !mine.burgId || !mine.marketId || mine.debugPin?.workers) continue;
-    const deposit = depositsById.get(mine.depositId);
-    if (!deposit) continue;
-    pushMarketWorkforceSlot(marketWorkforceSlots, mine.marketId, {
-      burgId: mine.burgId,
-      ...crewSlot(
-        getMineRequiredWorkers(deposit),
-        peopleToPoints(getMineEmploymentPeople(deposit, mine), populationRate),
-        () => mine.workers,
-        value => {
-          mine.workers = value;
-        },
-        getMineHiringShare(mine, deposit, smelterShareByDeposit.get(mine.depositId))
-      )
-    });
+  for (const [marketId, slots] of collectExtractionSlots(populationRate)) {
+    for (const slot of slots) pushMarketWorkforceSlot(marketWorkforceSlots, marketId, slot);
   }
 
   for (const quarry of getQuarryOperations()) {
@@ -329,6 +291,106 @@ export function getTradeWorkersByBurg(): Map<number, number> {
  */
 export function getStrategicIndustryWorkersByBurg(): Map<number, number> {
   return getStrategicOccupationWorkersByBurg(STRATEGIC_INDUSTRY_OCCUPATIONS);
+}
+
+/**
+ * The market workforce slots of the mines and smelters (docs/plan/urban-employment-demand.md §3.2): each site's
+ * crew in population points, hired at its hiring share. Refining precedes extraction because an Ore buffer is
+ * useful while a zero-worker smelter blocks every downstream metal Good.
+ */
+function collectExtractionSlots(populationRate: number): Map<number, MarketWorkforceSlot[]> {
+  const slotsByMarket = new Map<number, MarketWorkforceSlot[]>();
+  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  // The share each deposit's smelter hires, which caps its mine's ore crew (`mineHiringBasis` `smelterCap`).
+  const smelterShareByDeposit = new Map<number, number>();
+  // Resource operations retain their physical site, but their labor comes from the whole market.
+  // Refining precedes extraction because an Ore buffer is useful while a zero-worker smelter
+  // blocks every downstream metal Good.
+  for (const smelter of getSmelterOperations()) {
+    if (!smelter.active || !smelter.burgId || !smelter.marketId) continue;
+    const hiringShare = getSmelterHiringShare(smelter, depositsById.get(smelter.depositId));
+    smelterShareByDeposit.set(smelter.depositId, hiringShare);
+    pushMarketWorkforceSlot(slotsByMarket, smelter.marketId, {
+      burgId: smelter.burgId,
+      ...crewSlot(
+        getSmelterRequiredWorkers(smelter),
+        peopleToPoints(getSmelterCrewPeople(smelter, depositsById.get(smelter.depositId)), populationRate),
+        () => smelter.workers,
+        value => {
+          smelter.workers = value;
+        },
+        hiringShare
+      )
+    });
+  }
+
+  for (const mine of getMineOperations()) {
+    // A debug-pinned crew neither changes nor draws on the market's adults (simulation-debug-commands.md §3.3).
+    if (!mine.active || !mine.burgId || !mine.marketId || mine.debugPin?.workers) continue;
+    const deposit = depositsById.get(mine.depositId);
+    if (!deposit) continue;
+    pushMarketWorkforceSlot(slotsByMarket, mine.marketId, {
+      burgId: mine.burgId,
+      ...crewSlot(
+        getMineRequiredWorkers(deposit),
+        peopleToPoints(getMineEmploymentPeople(deposit, mine), populationRate),
+        () => mine.workers,
+        value => {
+          mine.workers = value;
+        },
+        getMineHiringShare(mine, deposit, smelterShareByDeposit.get(mine.depositId))
+      )
+    });
+  }
+  return slotsByMarket;
+}
+
+/**
+ * Adults each town's own slots (administration, quarries, Volcanic Ash works, construction) hold now, read
+ * without reconciling them: the monthly crew review of the mines and smelters takes the market's adults that
+ * the yearly reconciliation left (`reviewExtractionCrews()`). Mirrors the slots' `getWorkers` in
+ * `reconcileAnnualBasicEmploymentWorkers()`.
+ */
+function getLocalWorkersByBurg(populationRate: number): Map<number, number> {
+  const burgs = getWorldContext().pack.burgs;
+  const workersByBurg = new Map<number, number>();
+  const add = (burgId: number, workers: number) => {
+    if (!(workers > 0)) return;
+    workersByBurg.set(burgId, (workersByBurg.get(burgId) ?? 0) + workers);
+  };
+  for (const record of getAdministrationEmployment()) add(record.burgId, record.workers);
+  for (const quarry of getQuarryOperations()) {
+    if (!quarry.active || !quarry.burgId) continue;
+    const required = getQuarryRequiredWorkers(quarry);
+    add(quarry.burgId, quarry.quarryWorkers * crewScale(required, peopleToPoints(required, populationRate)));
+  }
+  for (const works of getVolcanicOperations()) {
+    if (works.active && works.burgId) add(works.burgId, works.volcanicWorkers);
+  }
+  for (const construction of getConstructionOperations()) {
+    if (!construction.active || !construction.burgId) continue;
+    const burg = burgs[construction.burgId];
+    if (!burg || burg.removed || burg.group === "fort") continue;
+    add(construction.burgId, (construction.masonWorkers ?? 0) + (construction.carpenterWorkers ?? 0));
+  }
+  return workersByBurg;
+}
+
+/**
+ * Reviews the mines' and smelters' crews against the market's adults, every `extractionCrewReviewMonths`
+ * months (docs/plan/iron-distribution.md §5 J-1.6 step 2), by the market rule of the yearly reconciliation.
+ * Reviewed only with the year, a mine that cut its crew for a glut kept it cut for a year after its ore ran out,
+ * and hired again a year late. The towns' own slots and the employment summary stay yearly.
+ */
+export function reviewExtractionCrews(monthIndex: number): void {
+  const interval = Math.max(1, Math.round(getMarketSettings().extractionCrewReviewMonths));
+  if (monthIndex % interval !== 0) return;
+  const burgs = getWorldContext().pack.burgs;
+  const populationRate = Math.max(0, getWorldContext().populationRate ?? 0) || 1;
+  const localWorkersByBurg = getLocalWorkersByBurg(populationRate);
+  for (const [marketId, slots] of collectExtractionSlots(populationRate)) {
+    reconcileSlots(slots, getMarketAdults(marketId, burgs, localWorkersByBurg));
+  }
 }
 
 /**

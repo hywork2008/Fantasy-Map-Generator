@@ -4,7 +4,8 @@ Months FROM..TO (default 25..36) of worksSizeProbe.mts output. For each iron sme
 iron ore a month (`ironYr`/12) is followed down to the ore it smelted: smelter stopped, site and technology factors
 (water power x technology x tools investment x guild, capped at 1), crew, charcoal bound, market ore. The mines on
 the same deposits: iron ore a month, extraction factor, ore supplied and gates.
-Usage (repo root): python3 size.py <raw dir> <prefix> <seed>... [--from 25 --to 36] > size-<prefix>.json
+With --no-water (runs after option W1a, §5 J-1.6 step 2), water power is no factor of the processing.
+Usage (repo root): python3 size.py <raw dir> <prefix> <seed>... [--from 25 --to 36] [--no-water] > size-<prefix>.json
 """
 import collections
 import json
@@ -16,6 +17,9 @@ if "--from" in args:
     i = args.index("--from"); lo = int(args[i + 1]); del args[i:i + 2]
 if "--to" in args:
     i = args.index("--to"); hi = int(args[i + 1]); del args[i:i + 2]
+no_water = "--no-water" in args
+if no_water:
+    args.remove("--no-water")
 raw, prefix, seeds = args[0], args[1], args[2:]
 out = {}
 for seed in seeds:
@@ -40,11 +44,11 @@ for seed in seeds:
                 row["stopped"] += d / n
                 gates[(o or {}).get("stop", "noObservation")] += 1
                 continue
-            nocrew = min(1, s["wp"] * s["tech"] * (1 + 0.3 * s["inv"]) * s["guild"])
+            nocrew = min(1, (1 if no_water else s["wp"]) * s["tech"] * (1 + 0.3 * s["inv"]) * s["guild"])
             crew = min(1, s["workers"] / s["required"]) if s["required"] else 1
             pf = o["pf"]
             row["site"] += d * (1 - nocrew) / n
-            row["water"] += d * (1 - min(1, s["wp"])) / n
+            row["water"] += 0 if no_water else d * (1 - min(1, s["wp"])) / n
             row["crew"] += d * (nocrew - pf) / n
             cap = o["capT"]
             bound = min(cap, o["charT"])

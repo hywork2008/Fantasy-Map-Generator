@@ -12,6 +12,7 @@ import {
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
   getSimulationMonth,
+  getSimulationYear,
   getStrategicLaborMarkets,
   getStrategicProcurementOrders,
   getWorldContext,
@@ -34,6 +35,7 @@ import { yieldToHost } from "@/simulation/ports";
 import { postBurgCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
+import { reviewExtractionCrews } from "./basicEmployment";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
@@ -3251,6 +3253,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             run: () => {
               if (MineOperations.reanchorOperations()) SmelterOperations.generate();
             }
+          },
+          {
+            // Monthly, not with the year: a mine that cut its crew for a glut hired again a year late
+            // (docs/plan/iron-distribution.md §5 J-1.6 step 2).
+            id: "reviewExtractionCrews",
+            run: () => reviewExtractionCrews(getSimulationYear() * 12 + getSimulationMonth())
           },
           {
             id: "MineOperations.produceMonth",

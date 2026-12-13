@@ -665,11 +665,25 @@ export type MarketSettings = {
    */
   metalMaxTradeDays: number;
   /**
+   * Longest journey in days Charcoal is carried between markets (docs/plan/iron-distribution.md §5 J-1.6 step 2,
+   * option L2a). Charcoal crumbles in the cart: an ironmaster sought not to carry it more than five miles (King, A
+   * Gazetteer of the British Iron Industry), the Wealden furnaces coaled within three miles, and ten miles (16 km)
+   * was a long haul even in 19th-century North America. 16 km is about half a day by cart, so at the default no
+   * charcoal goes between markets; the furnaces buy Wood and coal it at the works instead.
+   */
+  charcoalMaxTradeDays: number;
+  /**
    * Months of prices the annual crew review of mines, smelters and quarries hires at: the mean price ÷ base value
    * of the last this many production months (docs/plan/iron-supply.md §26.11). 1 is the earlier rule, the price of
    * the month the review falls in.
    */
   extractionHiringPriceMonths: number;
+  /**
+   * Months between the reviews of the mines' and smelters' crews (docs/plan/iron-distribution.md §5 J-1.6 step 2).
+   * Reviewed only with the year, a mine that cut its crew for a glut of ore kept it cut for a year after its ore ran
+   * out and its price rose to 2.4–2.7 times its value, and hired again a year late. The yearly review is not kept.
+   */
+  extractionCrewReviewMonths: number;
   /**
    * What a smelter's annual crew review looks at (docs/plan/iron-supply.md §26.13). `stockMonths`: the months of
    * demand its market's ingots stand at; `price`: the ingots' price ÷ base value (§26.8), which follows the units
@@ -1019,7 +1033,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
   metalMaxTradeDays: 90,
+  charcoalMaxTradeDays: 0.5,
   extractionHiringPriceMonths: 6,
+  extractionCrewReviewMonths: 1,
   smelterHiringBasis: "stockMonths",
   smelterHiringStockMonths: 2,
   smelterHiringFloorStockMonths: 6,
@@ -1203,7 +1219,9 @@ export const MARKET_SETTING_LIMITS = {
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   metalMaxTradeDays: { min: 25, max: 150, step: 5 },
+  charcoalMaxTradeDays: { min: 0.5, max: 5, step: 0.5 },
   extractionHiringPriceMonths: { min: 1, max: 12, step: 1 },
+  extractionCrewReviewMonths: { min: 1, max: 6, step: 1 },
   smelterHiringStockMonths: { min: 0.5, max: 12, step: 0.5 },
   smelterHiringFloorStockMonths: { min: 1, max: 36, step: 1 },
   mineHiringStockMonths: { min: 0.5, max: 12, step: 0.5 },
@@ -1751,7 +1769,9 @@ function readMarketSettings(stored: string | null): MarketSettings {
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
+    charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", parsed.charcoalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", parsed.extractionHiringPriceMonths),
+    extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", parsed.extractionCrewReviewMonths),
     smelterHiringBasis: hiringBasisMode(parsed.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
     smelterHiringStockMonths: clamp("smelterHiringStockMonths", parsed.smelterHiringStockMonths),
     smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", parsed.smelterHiringFloorStockMonths),
@@ -1982,7 +2002,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
+    charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", next.charcoalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", next.extractionHiringPriceMonths),
+    extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", next.extractionCrewReviewMonths),
     smelterHiringBasis: hiringBasisMode(next.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
     smelterHiringStockMonths: clamp("smelterHiringStockMonths", next.smelterHiringStockMonths),
     smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", next.smelterHiringFloorStockMonths),

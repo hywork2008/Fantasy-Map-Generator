@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import type { Good } from "./goodsGeneratorTypes";
-import { estimateSpeculativeTrade, getRouteFreightModeFactor, getTransportCost } from "./tradeOpportunityEstimator";
+import {
+  estimateSpeculativeTrade,
+  getGoodMaxTradeDurationDays,
+  getRouteFreightModeFactor,
+  getTransportCost,
+  isGoodTradePermitted
+} from "./tradeOpportunityEstimator";
 
 describe("estimateSpeculativeTrade", () => {
   it("admits a hundredth-unit military shipment when it is a valid retail lot", () => {
@@ -124,5 +131,23 @@ describe("getTransportCost", () => {
       10
     );
     expect(getTransportCost(100, good)).toBeCloseTo(road, 10);
+  });
+});
+
+describe("Charcoal journey limit (iron-distribution.md §5 J-1.6 step 2, option L2a)", () => {
+  const charcoal = { i: 3, name: "Charcoal", tags: ["fuel"], value: 3, unit: "sack", icon: "", color: "" } as Good;
+  const land = [{ type: "land" as const }];
+
+  afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
+
+  it("keeps Charcoal off any journey longer than half a day by default", () => {
+    expect(getGoodMaxTradeDurationDays(charcoal, land)).toBe(0.5);
+    expect(isGoodTradePermitted(charcoal, 1, land)).toBe(false);
+  });
+
+  it("follows the charcoalMaxTradeDays setting", () => {
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, charcoalMaxTradeDays: 2 });
+    expect(isGoodTradePermitted(charcoal, 1, land)).toBe(true);
+    expect(isGoodTradePermitted(charcoal, 3, land)).toBe(false);
   });
 });

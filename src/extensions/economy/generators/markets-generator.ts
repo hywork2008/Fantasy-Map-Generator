@@ -3395,7 +3395,8 @@ export class MarketsModule {
    * docs/plan/iron-supply.md §11.5 option F): without it the Ore a furnace drew was demand nowhere, its
    * price sat at the floor, the mines laid off and no market bought Ore from a treeless district.
    * Capped at what the furnaces can pay (§12.4 option H): uncapped, the Ore rose to twice its value and
-   * above what its Ingot fetched.
+   * above what its Ingot fetched. The furnaces' Wood bids come the same way (docs/plan/iron-distribution.md §5
+   * J-1.6 step 2, option L2a).
    */
   private addSmelterOreDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
     const goodsById = new Map(goods.map(good => [good.i, good]));
