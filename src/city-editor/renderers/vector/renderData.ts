@@ -185,7 +185,12 @@ export interface VectorRenderData {
   monasteries?: Monastery[];
   /** The generated castle as the castle kit's parts (castle overhaul C6), its court at `baseMeters`; its raised
    * pieces, curtain and gate give way to it in 3D. */
-  castle?: { input: CastleKitInput; baseMeters: number; terrace?: Point[] };
+  castle?: {
+    input: CastleKitInput;
+    baseMeters: number;
+    terrace?: Point[];
+    innerTerrace?: { ring: Point[]; topMeters: number };
+  };
   /** A trading post's palisaded court as the castle kit's timber parts (docs/plan/ce-meshless-burg-group-generation.md
    * G5), its court at `baseMeters`; its feature's raised pieces give way to it. */
   stockade?: { input: CastleKitInput; baseMeters: number };
@@ -1500,6 +1505,18 @@ export function vectorRenderData(
       capColor: "#cfc3a8"
     });
     cuts.push({ ring: castle.terrace, level: castle.baseMeters });
+  }
+  if (castle?.innerTerrace) {
+    const top = castle.innerTerrace.topMeters - 0.02,
+      bottom = castle.baseMeters - 0.3;
+    prisms.push({
+      id: `${CASTLE_FEATURE_ID}:inner-terrace`,
+      ring: castle.innerTerrace.ring,
+      bottom: castle.innerTerrace.ring.map(() => bottom),
+      top: castle.innerTerrace.ring.map(() => top),
+      sideColor: STONE_COLOR,
+      capColor: "#dfd5bc"
+    });
   }
   cutIndex = undefined;
   let terrainMesh: VectorRenderData["terrain"], contours: ContourLine[] | undefined;

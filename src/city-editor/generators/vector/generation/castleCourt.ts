@@ -7,6 +7,7 @@ import {
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import type { Point } from "@/city-editor/types/primitives";
+import type { FortMultiWardPlan } from "./fortCurtain";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
 const COURT_WALK_METERS = 2;
@@ -52,14 +53,28 @@ export function fitVectorCastlePlan(
     /** Where a motte-and-bailey's motte is seated, given where it stands in the court (P9h-2: at the bailey's edge,
      * its ditch and the bailey's joined in a figure of eight); absent or undefined leaves it there. */
     motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined;
+    /** Two-tier inner/outer ward layout for large forts (Phase F2). */
+    fortMultiWard?: FortMultiWardPlan;
   }
 ): FortressPlan {
-  widenOuterWard(plan, ring);
+  if (options.fortMultiWard) {
+    const mw = options.fortMultiWard;
+    const existingInner = plan.ramparts.find(r => r.kind === "inner_wall");
+    if (existingInner) existingInner.polygon = mw.innerRing;
+    else plan.ramparts.push({ kind: "inner_wall", polygon: mw.innerRing, strokeWidth: options.wallWidthMeters });
+    plan.courtyards.push({ polygon: mw.innerRing, texture: "stone" });
+  } else {
+    widenOuterWard(plan, ring);
+  }
   const inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
     wall = options.wallWidthMeters / 2 + COURT_WALK_METERS,
     court = safeOffset(inner ?? ring, -wall);
   flankGate(plan, ring, gatePoint);
-  const wardGate = inner ? innerWardGate(plan, inner, gatePoint) : undefined;
+  const wardGate = options.fortMultiWard
+    ? applyMultiWardGateAndTowers(plan, ring, options.fortMultiWard)
+    : inner
+      ? innerWardGate(plan, inner, gatePoint)
+      : undefined;
   if (options.artillery)
     for (const tower of plan.towers)
       if (
@@ -125,7 +140,137 @@ export function fitVectorCastlePlan(
   }
   plan.buildings = fitted;
   addCurtainRanges(plan, court, wardGate ? [gatePoint, wardGate.at] : [gatePoint], kept, courtSide);
+  if (options.fortMultiWard) {
+    addOuterWardRanges(plan, ring, options.fortMultiWard, gatePoint, kept, wall);
+  }
   return plan;
+}
+
+/** Configure the inner gate and corner drum towers for a multi-ward fort (Phase F2). */
+function applyMultiWardGateAndTowers(plan: FortressPlan, outerRing: Point[], multiWard: FortMultiWardPlan) {
+  const inner = multiWard.innerRing;
+  // Keep outer-curtain corner towers and gate flankers; drop any stale template inner-ring towers.
+  plan.towers = plan.towers.filter(
+    t =>
+      outerRing.some(p => Math.hypot(p[0] - t.point[0], p[1] - t.point[1]) < 1e-6) ||
+      outerRing.some((a, i) => distanceToSegment(t.point, a, outerRing[(i + 1) % outerRing.length]) < 1)
+  );
+
+  const side = inner
+      .map((a, i) => ({ a, b: inner[(i + 1) % inner.length] }))
+      .sort(
+        (p, q) => distanceToSegment(multiWard.innerGate, p.a, p.b) - distanceToSegment(multiWard.innerGate, q.a, q.b)
+      )[0],
+    length = Math.hypot(side.b[0] - side.a[0], side.b[1] - side.a[1]) || 1,
+    along: Point = [(side.b[0] - side.a[0]) / length, (side.b[1] - side.a[1]) / length],
+    centre = polygonCentroid(inner);
+  let inward: Point = [-along[1], along[0]];
+  if ((centre[0] - multiWard.innerGate[0]) * inward[0] + (centre[1] - multiWard.innerGate[1]) * inward[1] < 0)
+    inward = [-inward[0], -inward[1]];
+
+  const towerRadius = 3.4;
+  for (const pt of inner) {
+    const alongDist = Math.abs(
+      (pt[0] - multiWard.innerGate[0]) * along[0] + (pt[1] - multiWard.innerGate[1]) * along[1]
+    );
+    const acrossDist = Math.abs(
+      (pt[0] - multiWard.innerGate[0]) * inward[0] + (pt[1] - multiWard.innerGate[1]) * inward[1]
+    );
+    if (alongDist < WARD_GATE.width / 2 + towerRadius && acrossDist <= towerRadius) continue;
+    if (plan.towers.some(t => Math.hypot(t.point[0] - pt[0], t.point[1] - pt[1]) < (t.radius ?? 3.5) + towerRadius + 1))
+      continue;
+    plan.towers.push({ kind: "drum_tower", point: pt, radius: towerRadius });
+  }
+
+  plan.defensiveGates = plan.defensiveGates.filter(d => d.kind !== "simple_gate");
+  plan.defensiveGates.push({ kind: "simple_gate", innerGate: multiWard.innerGate });
+
+  const w = WARD_GATE.clearWidth / 2;
+  const passage: Point[] = [
+    [multiWard.innerGate[0] - along[0] * w, multiWard.innerGate[1] - along[1] * w],
+    [multiWard.innerGate[0] + along[0] * w, multiWard.innerGate[1] + along[1] * w],
+    [
+      multiWard.innerGate[0] + along[0] * w + inward[0] * WARD_GATE.clearDepth,
+      multiWard.innerGate[1] + along[1] * w + inward[1] * WARD_GATE.clearDepth
+    ],
+    [
+      multiWard.innerGate[0] - along[0] * w + inward[0] * WARD_GATE.clearDepth,
+      multiWard.innerGate[1] - along[1] * w + inward[1] * WARD_GATE.clearDepth
+    ]
+  ];
+  return { at: multiWard.innerGate, passage };
+}
+
+/** Place barracks ranges along the outer curtain inside the outer ward, clear of gates, ramp, and inner ward. */
+function addOuterWardRanges(
+  plan: FortressPlan,
+  outerRing: Point[],
+  multiWard: FortMultiWardPlan,
+  outerGate: Point,
+  kept: Point[][],
+  wallInset: number
+) {
+  const outerCourt = safeOffset(outerRing, -wallInset);
+  if (!outerCourt) return;
+  const innerRing = multiWard.innerRing;
+  const innerExclusion = safeOffset(innerRing, 3.5) ?? innerRing;
+  const rampPadded = (() => {
+    const r = multiWard.innerRamp;
+    const dx = r.to[0] - r.from[0];
+    const dy = r.to[1] - r.from[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const mid: Point = [(r.from[0] + r.to[0]) / 2, (r.from[1] + r.to[1]) / 2];
+    return createRotatedRect(mid, len + 4, r.widthMeters + 4, Math.atan2(uy, ux));
+  })();
+
+  const outerArea = Math.abs(polygonArea(outerCourt));
+  const outerKept: Point[][] = [innerExclusion, rampPadded, ...kept];
+  let builtOuter = 0;
+  const maxOuterBuilt = outerArea * 0.4;
+  const sign = polygonArea(outerCourt) < 0 ? 1 : -1;
+  let n = 0;
+
+  for (let i = 0; i < outerCourt.length && builtOuter < maxOuterBuilt; i++) {
+    const a = outerCourt[i],
+      b = outerCourt[(i + 1) % outerCourt.length],
+      length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < RANGE_DEPTH_METERS * 2) continue;
+    const along: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length],
+      inward: Point = [-along[1] * sign, along[0] * sign],
+      run = Math.min(RANGE_LENGTH_METERS, length * 0.45),
+      angle = Math.atan2(along[1], along[0]);
+    for (
+      let s = RANGE_DEPTH_METERS + run / 2;
+      s + run / 2 <= length - RANGE_DEPTH_METERS;
+      s += run + RANGE_GAP_METERS
+    ) {
+      if (builtOuter >= maxOuterBuilt) break;
+      const at: Point = [
+          a[0] + along[0] * s + inward[0] * (RANGE_DEPTH_METERS / 2 + 0.2),
+          a[1] + along[1] * s + inward[1] * (RANGE_DEPTH_METERS / 2 + 0.2)
+        ],
+        polygon = createRotatedRect(at, run, RANGE_DEPTH_METERS, angle);
+      if (
+        [outerGate, multiWard.innerGate].some(
+          g => Math.hypot(at[0] - g[0], at[1] - g[1]) < GATE_CLEARANCE_METERS + run / 2
+        )
+      )
+        continue;
+      if (!polygon.every(p => pointInPolygon(p, outerCourt)) || polygon.some(p => pointInPolygon(p, innerRing)))
+        continue;
+      const tooCloseToInner =
+        polygon.some(p =>
+          innerRing.some((q, k) => distanceToSegment(p, q, innerRing[(k + 1) % innerRing.length]) < 3.5)
+        ) ||
+        innerRing.some(p => polygon.some((q, k) => distanceToSegment(p, q, polygon[(k + 1) % polygon.length]) < 3.5));
+      if (tooCloseToInner || outerKept.some(k => convexOverlap(polygon, k))) continue;
+      outerKept.push(polygon);
+      builtOuter += Math.abs(polygonArea(polygon));
+      plan.buildings.push({ id: `curtain-range-outer-${++n}`, kind: "barracks", polygon, roofStyle: "lean_to" });
+    }
+  }
 }
 
 /** Ranges of service buildings against the curtain's inner face, clear of the gate, till the court is built enough. */

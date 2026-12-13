@@ -25,6 +25,8 @@ export interface KitWall {
   thicknessMeters: number;
   heightMeters: number;
   material: KitMaterial;
+  /** Ground under its foot above the assembly's (an elevated inner ward). */
+  baseMeters?: number;
   /**
    * Where another wall's walk joins this one from outside (a town wall meeting the castle's curtain): the parapet and
    * merlons are left out over `widthMeters` centred on `at`, so the two walks run into each other.
@@ -69,6 +71,8 @@ export interface KitGate {
   wallHeightMeters: number;
   wallThicknessMeters: number;
   material: KitMaterial;
+  /** Ground under its foot above the assembly's (an elevated inner ward gate). */
+  baseMeters?: number;
 }
 export interface KitOutwork {
   kind: "barbican" | "ravelin";
@@ -91,6 +95,7 @@ export interface KitBridge {
   to: KitPoint;
   toMeters: number;
   widthMeters: number;
+  material?: KitMaterial;
 }
 export interface CastleKitInput {
   id: string;
@@ -123,8 +128,8 @@ export function createCastleAssembly(input: CastleKitInput): CityStructureMeshes
   if (input.motte) motte(kit, input.motte);
   for (const bastion of input.bastions) bastionPart(kit, bastion);
   for (const outwork of input.outworks) outworkPart(kit, outwork);
-  for (const wall of input.walls) wallPart(kit, wall, input.inside, input.gates);
-  for (const gate of input.gates) gatePart(kit, gate);
+  for (const wall of input.walls) raised(kit, wall.baseMeters, () => wallPart(kit, wall, input.inside, input.gates));
+  for (const gate of input.gates) raised(kit, gate.baseMeters, () => gatePart(kit, gate));
   for (const tower of input.towers) raised(kit, tower.baseMeters, () => towerPart(kit, tower));
   for (const building of input.buildings) raised(kit, building.baseMeters, () => buildingPart(kit, building));
   for (const bridge of input.bridges ?? []) bridgePart(kit, bridge);
@@ -253,7 +258,10 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
       .map(g => ({ g, s: (g.at[0] - a[0]) * ux + (g.at[1] - a[1]) * uz }))
       .filter(
         ({ g, s }) =>
-          s > 0 && s < length && Math.abs(-(g.at[0] - a[0]) * uz + (g.at[1] - a[1]) * ux) < wall.thicknessMeters
+          Math.abs((g.baseMeters ?? 0) - (wall.baseMeters ?? 0)) < 0.5 &&
+          s > 0 &&
+          s < length &&
+          Math.abs(-(g.at[0] - a[0]) * uz + (g.at[1] - a[1]) * ux) < wall.thicknessMeters
       )
       .sort((p, q) => p.s - q.s);
     let from = 0;
@@ -742,6 +750,25 @@ function bridgePart(kit: ModelKit, b: KitBridge) {
       b.fromMeters + rise * t,
       b.from[1] + dz * t + across[1] * side
     ];
+  if (b.material === "stone") {
+    const deck = kit.box("ramp-deck", mid(0.5), [length, 0.4, b.widthMeters], STONE);
+    deck.rotation.set(0, yaw, pitch);
+    const steps = Math.max(2, Math.ceil(run / 2));
+    const segLen = run / steps + 0.05;
+    for (let i = 0; i < steps; i++) {
+      const tm = (i + 0.5) / steps;
+      const [x, y, z] = mid(tm);
+      const h = Math.max(0.2, y - (b.fromMeters - 0.5));
+      const support = kit.box("ramp-wall", [x, b.fromMeters - 0.5 + h / 2, z], [segLen, h, b.widthMeters], STONE);
+      support.rotation.y = yaw;
+    }
+    for (const side of [-1, 1]) {
+      const [x, y, z] = mid(0.5, (side * (b.widthMeters - 0.45)) / 2);
+      const parapet = kit.box("ramp-parapet", [x, y + 0.5, z], [length, 1.0, 0.45], STONE);
+      parapet.rotation.set(0, yaw, pitch);
+    }
+    return;
+  }
   const deck = kit.box("bridge-deck", mid(0.5), [length, BRIDGE.deck, b.widthMeters], "oak");
   deck.rotation.set(0, yaw, pitch);
   for (const side of [-1, 1]) {

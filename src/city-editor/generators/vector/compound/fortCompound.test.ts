@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { createCastleAssembly } from "@/buildings/fortresses/castleKit";
 import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID, vectorCastleGlacis } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  vectorCastleAssembly,
+  vectorCastleGlacis
+} from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
@@ -91,7 +96,8 @@ describe("fort compound (docs/plan/ce-meshless-burg-group-generation.md G2)", ()
       expect(vectorRenderData(doc).castle).toBeDefined();
       const camp = Object.values(doc.placements).filter(p => p.modelId.startsWith("compound-"));
       expect(camp.every(p => p.building?.provenance === "bv")).toBe(true);
-      if (population >= 400)
+      const coreTarget = u.compound!.entries.reduce((sum, e) => sum + e.housed, 0);
+      if (population >= 400 && castle.housed < coreTarget)
         expect(camp.filter(p => p.modelId === "compound-facility.barracks").length).toBeGreaterThan(0);
     },
     240000
@@ -358,4 +364,122 @@ describe("fort freeform curtain and area scaling (docs/plan/ce-meshless-fort-str
     }
     expectFortClearOfLandform(doc, "cliff-crag");
   }, 240000);
+});
+
+describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F2)", () => {
+  it.each([
+    [400, "fort-400", "natural", "highMedieval"],
+    [400, "f2-steep", "steep-hill", "highMedieval"],
+    [1000, "f2-1000", "cliff-crag", "highMedieval"],
+    [600, "f2-conc", "natural", "lateMedieval"]
+  ] as const)(
+    "generates two-tier inner/outer wards, stone ramp and inner terrace for fort(%i, %s, %s, %s)",
+    (population, seed, terrain, historicalPeriod) => {
+      const { doc } = fort(population, seed, false, {
+        historicalPeriod,
+        castle: { position: "auto", size: "auto", siteTerrain: terrain }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+
+      const assembly = vectorCastleAssembly(doc);
+      expect(assembly).toBeDefined();
+      expect(assembly!.input.walls).toHaveLength(2);
+      expect(assembly!.input.walls[0].baseMeters ?? 0).toBe(0);
+      const innerRise = assembly!.input.walls[1].baseMeters!;
+      expect(innerRise).toBeGreaterThanOrEqual(3);
+      expect(innerRise).toBeLessThanOrEqual(8);
+
+      expect(assembly!.input.gates).toHaveLength(2);
+      expect(assembly!.input.gates[0].baseMeters ?? 0).toBe(0);
+      expect(assembly!.input.gates[1].baseMeters).toBe(innerRise);
+
+      expect(assembly!.input.bridges).toHaveLength(1);
+      expect(assembly!.input.bridges![0]).toMatchObject({
+        fromMeters: 0,
+        toMeters: innerRise,
+        material: "stone"
+      });
+      expect(assembly!.innerTerrace).toBeDefined();
+      expect(assembly!.innerTerrace!.topMeters).toBeCloseTo(assembly!.baseMeters + innerRise, 4);
+
+      const innerBuildings = assembly!.input.buildings.filter(b => b.baseMeters === innerRise);
+      const outerBuildings = assembly!.input.buildings.filter(b => (b.baseMeters ?? 0) === 0);
+      expect(innerBuildings.length).toBeGreaterThan(0);
+      expect(outerBuildings.length).toBeGreaterThan(0);
+
+      const rd = vectorRenderData(doc);
+      expect(rd.prisms?.some(p => p.id === `${CASTLE_FEATURE_ID}:inner-terrace`)).toBe(true);
+      const kit3d = createCastleAssembly(assembly!.input);
+      expect(kit3d.group.children.length).toBeGreaterThan(0);
+
+      if (terrain === "steep-hill" || terrain === "cliff-crag") {
+        expectFortClearOfLandform(doc, terrain);
+      }
+    },
+    240000
+  );
+
+  it("generates a multi-ward FMG fort when historicalPeriod is highMedieval", () => {
+    const descriptor = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+    Object.assign(descriptor.burg, {
+      group: "fort",
+      population: 600,
+      walls: false,
+      citadel: false,
+      plaza: false,
+      temple: true,
+      port: false
+    });
+    descriptor.burg.dwellings = Math.ceil(600 / 4.5);
+    descriptor.historicalPeriod = "highMedieval";
+    const settings: GenerationSettings = {
+        ...defaultGenerationSettings(),
+        ...vectorHandoffSettings(descriptor),
+        population: defaultPopulationSettings(600),
+        historicalPeriod: "highMedieval",
+        castle: { position: "auto", size: "auto", siteTerrain: "steep-hill" },
+        descriptor
+      },
+      editorInput = { seed: "fmg-f2", settings, frame, lotOccupancy: 1 },
+      request = vectorCityRequest(
+        editorInput,
+        {
+          ...defaultVectorCityChoices(editorInput),
+          seed: "fmg-f2",
+          targetPopulation: 600,
+          mode: "medieval-facilities"
+        },
+        () => {
+          throw new Error("editor input expected");
+        }
+      ),
+      doc = dispatchVectorGeneration(request.source, request.task).document;
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+    const assembly = vectorCastleAssembly(doc)!;
+    expect(assembly.input.walls).toHaveLength(2);
+    expect(assembly.input.walls[1].baseMeters).toBeGreaterThanOrEqual(5);
+    expect(vectorRenderData(doc).prisms?.some(p => p.id === `${CASTLE_FEATURE_ID}:inner-terrace`)).toBe(true);
+  }, 240000);
+
+  it.each([
+    [180, "f2-single-small", "low-hill", "highMedieval"],
+    [400, "f2-single-roman", "low-hill", "classicalAntiquity"],
+    [500, "f2-single-bastion", "natural", "ageOfExploration"]
+  ] as const)(
+    "keeps a single-ward layout for fort(%i, %s, %s, %s)",
+    (population, seed, terrain, historicalPeriod) => {
+      const { doc } = fort(population, seed, false, {
+        historicalPeriod,
+        castle: { position: "auto", size: "auto", siteTerrain: terrain }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      const assembly = vectorCastleAssembly(doc)!;
+      expect(assembly.input.walls).toHaveLength(1);
+      expect(assembly.innerTerrace).toBeUndefined();
+      expect(assembly.input.bridges ?? []).toHaveLength(0);
+    },
+    240000
+  );
 });

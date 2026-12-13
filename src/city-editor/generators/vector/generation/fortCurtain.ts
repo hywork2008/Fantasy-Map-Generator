@@ -1,8 +1,9 @@
-import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { pointInPolygon, polygonArea, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { ResolvedCastleSiteTerrain } from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
@@ -32,6 +33,19 @@ export interface FortCurtainPlan {
   targetPrecinctAreaM2: number;
   /** Curtain inset from precinct boundary (m). */
   insetMeters: number;
+}
+
+export const MULTI_WARD_MIN_GARRISON = 300;
+const SINGLE_WARD_ONLY_STYLES = new Set([
+  "ancient-castra",
+  "late-roman-walled-town",
+  "motte-bailey",
+  "bastion-citadel"
+]);
+
+/** Whether a fort of `castleStyle` and `garrison` uses a multi-ward (inner + outer ward) layout (Phase F2). */
+export function supportsFortMultiWard(castleStyle: string, garrison: number): boolean {
+  return garrison >= MULTI_WARD_MIN_GARRISON && !SINGLE_WARD_ONLY_STYLES.has(castleStyle);
 }
 
 const DEFAULT_INSET_METERS = 8;
@@ -154,6 +168,10 @@ export function resolveFortCurtainPlan(options: FortCurtainPlanOptions): FortCur
     else if (r < 0.74) shapeKind = "trapezoid";
     else if (r < 0.88) shapeKind = "castrum-rect";
     else shapeKind = options.garrison >= 350 ? "octagon" : "heptagon";
+  }
+
+  if (supportsFortMultiWard(options.castleStyle, options.garrison)) {
+    mode = "multi-ward";
   }
 
   return {
@@ -384,5 +402,215 @@ export function buildFortCurtainPolygon(
   return {
     outer: normalizePolygon(rectLocal(baseRadius, Math.min(maxAspect, 1.4)), center, targetAreaM2, angle),
     holes: []
+  };
+}
+
+export interface FortMultiWardPlan {
+  layout: "concentric" | "bailey-and-keep";
+  /** Closed curtain centerline ring of the inner ward (CCW). */
+  innerRing: Point[];
+  /** Elevation rise of the inner ward above the outer ward floor (3.0–8.0 m). */
+  innerWardRiseMeters: number;
+  /** Gate point on the inner ward curtain facing the outer gate. */
+  innerGate: Point;
+  /** Connecting stair/ramp from the outer ward floor up to the inner gate. */
+  innerRamp: {
+    from: Point;
+    to: Point;
+    widthMeters: number;
+    polygon: Point[];
+  };
+}
+
+/**
+ * Build a two-tier multi-ward layout (inner ward + outer ward with an elevation step of 3–8 m and a connecting stone
+ * stair/ramp) inside `outerRing` (docs/plan/ce-meshless-fort-structure-and-relief.md §3.3, Phase F2).
+ */
+export function buildFortMultiWardPlan(
+  outerRing: Point[],
+  outerGate: Point,
+  options: {
+    seed: string;
+    terrain: ResolvedCastleSiteTerrain;
+    castleStyle: string;
+    wallWidthMeters?: number;
+  }
+): FortMultiWardPlan | undefined {
+  const outerArea = Math.abs(regionArea({ outer: outerRing, holes: [] }));
+  const outerSide = Math.sqrt(outerArea);
+  if (outerArea < 4000 || outerSide < 60) return undefined;
+
+  const rng = makeRng(`${options.seed}:fort:multiWard`);
+  const wallWidth = options.wallWidthMeters ?? 4.2;
+  const rawRise =
+    options.terrain === "steep-hill" || options.terrain === "cliff-crag"
+      ? 5.0 + rng() * 3.0
+      : options.terrain === "low-hill"
+        ? 4.0 + rng() * 2.0
+        : 3.0 + rng() * 2.0;
+  const innerWardRiseMeters = Math.round(rawRise * 10) / 10;
+
+  let safeOuter: Point[] | undefined;
+  for (const band of [Math.max(10, Math.min(18, outerSide * 0.14)), 10]) {
+    try {
+      const candidate = offsetRing(outerRing, -band);
+      if (candidate.length >= 4 && simpleContour(candidate, true)) {
+        safeOuter = candidate;
+        break;
+      }
+    } catch {
+      // try smaller band
+    }
+  }
+  if (!safeOuter) return undefined;
+
+  const insideRing = (candidate: Point[], container: Point[]) => {
+    if (!candidate.every(p => pointInPolygon(p, container))) return false;
+    for (let i = 0; i < candidate.length; i++) {
+      const a = candidate[i];
+      const b = candidate[(i + 1) % candidate.length];
+      for (let j = 0; j < container.length; j++) {
+        if (segmentsIntersect(a, b, container[j], container[(j + 1) % container.length])) return false;
+      }
+    }
+    return true;
+  };
+
+  let layout: FortMultiWardPlan["layout"] = "bailey-and-keep";
+  let innerRaw: Point[] | undefined;
+  if (options.castleStyle === "concentric") {
+    layout = "concentric";
+    const wardBand = Math.min(24, Math.max(12, outerSide * 0.17));
+    try {
+      const candidate = offsetRing(outerRing, -wardBand);
+      if (candidate.length >= 4 && simpleContour(candidate, true)) innerRaw = candidate;
+    } catch {
+      innerRaw = undefined;
+    }
+    innerRaw ??= safeOuter;
+  } else {
+    const center = polygonCentroid(outerRing);
+    const awayDist = distance(center, outerGate) || 1;
+    const away: Point = [(center[0] - outerGate[0]) / awayDist, (center[1] - outerGate[1]) / awayDist];
+    const scale = 0.54 + rng() * 0.08;
+    for (let shift = outerSide * 0.35; shift >= 0; shift -= 2) {
+      const shifted = outerRing.map(
+        p =>
+          [
+            center[0] + away[0] * shift + (p[0] - center[0]) * scale,
+            center[1] + away[1] * shift + (p[1] - center[1]) * scale
+          ] as Point
+      );
+      if (insideRing(shifted, safeOuter)) {
+        innerRaw = shifted;
+        break;
+      }
+    }
+    if (!innerRaw) {
+      const wardBand = Math.min(24, Math.max(12, outerSide * 0.18));
+      try {
+        const candidate = offsetRing(outerRing, -wardBand);
+        if (candidate.length >= 4 && simpleContour(candidate, true)) innerRaw = candidate;
+      } catch {
+        innerRaw = undefined;
+      }
+      innerRaw ??= safeOuter;
+    }
+  }
+
+  const innerRing = ensureCcw(innerRaw);
+  if (innerRing.length < 4 || !simpleContour(innerRing, true)) return undefined;
+  if (Math.abs(regionArea({ outer: innerRing, holes: [] })) < 600) return undefined;
+
+  let innerCourt: Point[];
+  try {
+    innerCourt = offsetRing(innerRing, -(wallWidth / 2 + 2));
+  } catch {
+    return undefined;
+  }
+  if (innerCourt.length < 3 || !simpleContour(innerCourt, true)) return undefined;
+  if (Math.abs(regionArea({ outer: innerCourt, holes: [] })) < 250) return undefined;
+
+  for (const p of innerRing) {
+    let minDist = Infinity;
+    for (let i = 0; i < outerRing.length; i++) {
+      minDist = Math.min(minDist, pointSegmentDistance(p, outerRing[i], outerRing[(i + 1) % outerRing.length]));
+    }
+    if (minDist < 8) return undefined;
+  }
+
+  const edges = innerRing.map((a, i) => {
+    const b = innerRing[(i + 1) % innerRing.length];
+    return { a, b, len: distance(a, b) };
+  });
+  const candidateEdges = edges.some(e => e.len >= 12) ? edges.filter(e => e.len >= 12) : edges;
+  let bestGate: { point: Point; a: Point; b: Point; dist: number } | undefined;
+  for (const { a, b, len } of candidateEdges) {
+    if (len < 1e-6) continue;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const tRaw = ((outerGate[0] - a[0]) * dx + (outerGate[1] - a[1]) * dy) / (len * len);
+    const t = Math.max(0.3, Math.min(0.7, tRaw));
+    const point: Point = [a[0] + dx * t, a[1] + dy * t];
+    const d = distance(point, outerGate);
+    if (!bestGate || d < bestGate.dist) bestGate = { point, a, b, dist: d };
+  }
+  if (!bestGate) return undefined;
+
+  const innerGate = bestGate.point;
+  const edgeLen = distance(bestGate.a, bestGate.b) || 1;
+  const along: Point = [(bestGate.b[0] - bestGate.a[0]) / edgeLen, (bestGate.b[1] - bestGate.a[1]) / edgeLen];
+  const innerCenter = polygonCentroid(innerRing);
+  let outward: Point = [-along[1], along[0]];
+  if ((innerGate[0] - innerCenter[0]) * outward[0] + (innerGate[1] - innerCenter[1]) * outward[1] < 0) {
+    outward = [-outward[0], -outward[1]];
+  }
+
+  let rayHit: number | undefined;
+  for (let i = 0; i < outerRing.length; i++) {
+    const c = outerRing[i];
+    const d = outerRing[(i + 1) % outerRing.length];
+    const e: Point = [d[0] - c[0], d[1] - c[1]];
+    const denom = outward[0] * e[1] - outward[1] * e[0];
+    if (Math.abs(denom) < 1e-9) continue;
+    const w: Point = [c[0] - innerGate[0], c[1] - innerGate[1]];
+    const t = (w[0] * e[1] - w[1] * e[0]) / denom;
+    const u = (w[0] * outward[1] - w[1] * outward[0]) / denom;
+    if (t > 1e-4 && u >= 0 && u <= 1 && (rayHit === undefined || t < rayHit)) {
+      rayHit = t;
+    }
+  }
+  if (rayHit === undefined) return undefined;
+
+  const desiredRun = Math.min(26, Math.max(10, innerWardRiseMeters / 0.25));
+  const maxRun = Math.max(0, rayHit - 5.5);
+  const run = Math.min(desiredRun, maxRun);
+  if (run < 5) return undefined;
+
+  const rampTo = innerGate;
+  const rampFrom: Point = [innerGate[0] + outward[0] * run, innerGate[1] + outward[1] * run];
+  if (!pointInPolygon(rampFrom, outerRing) || pointInPolygon(rampFrom, innerRing)) return undefined;
+
+  const widthMeters = 4.5;
+  const halfW = widthMeters / 2;
+  const perp: Point = [-outward[1] * halfW, outward[0] * halfW];
+  const polygon: Point[] = [
+    [rampFrom[0] + perp[0], rampFrom[1] + perp[1]],
+    [rampTo[0] + perp[0], rampTo[1] + perp[1]],
+    [rampTo[0] - perp[0], rampTo[1] - perp[1]],
+    [rampFrom[0] - perp[0], rampFrom[1] - perp[1]]
+  ];
+
+  return {
+    layout,
+    innerRing,
+    innerWardRiseMeters,
+    innerGate,
+    innerRamp: {
+      from: rampFrom,
+      to: rampTo,
+      widthMeters,
+      polygon
+    }
   };
 }

@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
 import {
   buildFortCurtainPolygon,
+  buildFortMultiWardPlan,
   type FortCurtainShapeKind,
   fortAreaFallbackSequence,
   fortTargetCurtainArea,
   fortTargetPrecinctArea,
-  resolveFortCurtainPlan
+  MULTI_WARD_MIN_GARRISON,
+  resolveFortCurtainPlan,
+  supportsFortMultiWard
 } from "./fortCurtain";
 
 function isNonSquare(ring: Point[]): boolean {
@@ -60,13 +65,14 @@ describe("fortCurtain continuous area scaling and freeform polygons (Phase F1)",
 
     const steep = resolveFortCurtainPlan({
       seed: "f1-steep",
-      garrison: 500,
+      garrison: 250,
       terrain: "steep-hill",
       historicalPeriod: "lateMedieval",
       castleStyle: "concentric",
       hasExistingRelief: true
     });
     expect(steep.mode).toBe("terrain-hugging");
+    expect(["ridge", "crag-spur", "contour"]).toContain(steep.shapeKind);
 
     const flat = resolveFortCurtainPlan({
       seed: "f1-flat",
@@ -128,6 +134,63 @@ describe("fortCurtain continuous area scaling and freeform polygons (Phase F1)",
       expect(isNonSquare(curtain)).toBe(true);
       const court = offsetRing(curtain, -4.5);
       expect(simpleContour(court, true)).toBe(true);
+    }
+  });
+
+  it("enables multi-ward mode at garrison >= 300 except single-ward historical exceptions", () => {
+    expect(supportsFortMultiWard("norman-keep", MULTI_WARD_MIN_GARRISON - 1)).toBe(false);
+    expect(supportsFortMultiWard("norman-keep", MULTI_WARD_MIN_GARRISON)).toBe(true);
+    expect(supportsFortMultiWard("concentric", 600)).toBe(true);
+    expect(supportsFortMultiWard("ancient-castra", 500)).toBe(false);
+    expect(supportsFortMultiWard("late-roman-walled-town", 500)).toBe(false);
+    expect(supportsFortMultiWard("motte-bailey", 500)).toBe(false);
+    expect(supportsFortMultiWard("bastion-citadel", 500)).toBe(false);
+
+    const mwPlan = resolveFortCurtainPlan({
+      seed: "mw-plan",
+      garrison: 450,
+      terrain: "steep-hill",
+      historicalPeriod: "highMedieval",
+      castleStyle: "norman-keep"
+    });
+    expect(mwPlan.mode).toBe("multi-ward");
+  });
+
+  it("builds concentric and bailey-and-keep multi-ward plans with 3..8 m elevation steps and connecting ramps", () => {
+    const outerPrecinct = buildFortCurtainPolygon([0, 0], 22000, 0.3, "mw-outer", "ridge", { insetMeters: 8 });
+    const outerRing = offsetRing(outerPrecinct.outer, -8);
+    const outerGate: Point = [(outerRing[0][0] + outerRing[1][0]) / 2, (outerRing[0][1] + outerRing[1][1]) / 2];
+
+    for (const [castleStyle, terrain, expectedLayout, minRise] of [
+      ["concentric", "natural", "concentric", 3.0],
+      ["norman-keep", "steep-hill", "bailey-and-keep", 5.0],
+      ["norman-keep", "cliff-crag", "bailey-and-keep", 5.0]
+    ] as const) {
+      const mw = buildFortMultiWardPlan(outerRing, outerGate, {
+        seed: `mw-${castleStyle}-${terrain}`,
+        terrain,
+        castleStyle
+      });
+      expect(mw).toBeDefined();
+      expect(mw!.layout).toBe(expectedLayout);
+      expect(mw!.innerWardRiseMeters).toBeGreaterThanOrEqual(minRise);
+      expect(mw!.innerWardRiseMeters).toBeLessThanOrEqual(8.0);
+      expect(simpleContour(mw!.innerRing, true)).toBe(true);
+      for (const p of mw!.innerRing) {
+        expect(pointInPolygon(p, outerRing)).toBe(true);
+        const edgeDist = Math.min(
+          ...outerRing.map((a, i) => pointSegmentDistance(p, a, outerRing[(i + 1) % outerRing.length]))
+        );
+        expect(edgeDist).toBeGreaterThanOrEqual(8);
+      }
+      const gateDist = Math.min(
+        ...mw!.innerRing.map((a, i) =>
+          pointSegmentDistance(mw!.innerGate, a, mw!.innerRing[(i + 1) % mw!.innerRing.length])
+        )
+      );
+      expect(gateDist).toBeLessThan(1e-5);
+      expect(pointInPolygon(mw!.innerRamp.from, outerRing)).toBe(true);
+      expect(pointInPolygon(mw!.innerRamp.from, mw!.innerRing)).toBe(false);
     }
   });
 });

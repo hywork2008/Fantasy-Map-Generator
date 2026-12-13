@@ -33,7 +33,14 @@ import { castleAssemblyInput, MOTTE_BRIDGE_METERS, MOTTE_SUMMIT_SHARE, motteBrid
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
-import { buildFortCurtainPolygon, fortAreaFallbackSequence, resolveFortCurtainPlan } from "./fortCurtain";
+import {
+  buildFortCurtainPolygon,
+  buildFortMultiWardPlan,
+  type FortMultiWardPlan,
+  fortAreaFallbackSequence,
+  resolveFortCurtainPlan,
+  supportsFortMultiWard
+} from "./fortCurtain";
 import { CART_GRADE, gradedRoute, roundCorners } from "./reliefRoutes";
 
 export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
@@ -1734,7 +1741,7 @@ function layVectorCastleWorks(
   const relief = built.environment?.relief;
   if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
   raiseCastlePlatform(built, settings);
-  const { plan } = vectorCastlePlan(
+  const { plan, multiWard } = vectorCastlePlan(
       built,
       settings,
       ring,
@@ -1757,6 +1764,40 @@ function layVectorCastleWorks(
       });
   };
   for (const c of plan.courtyards) piece("ground", c.polygon, 0.05, "#cfc3a8");
+  if (multiWard) {
+    piece("ground", multiWard.innerRing, multiWard.innerWardRiseMeters, "#dfd5bc");
+    piece("structure", multiWard.innerRamp.polygon, Math.max(1, multiWard.innerWardRiseMeters * 0.5), "#b8ae96");
+    const inner = multiWard.innerRing;
+    const gateHalf = 2.25;
+    for (let i = 0; i < inner.length; i++) {
+      const a = inner[i];
+      const b = inner[(i + 1) % inner.length];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) continue;
+      if (pointSegmentDistance(multiWard.innerGate, a, b) < 0.5) {
+        const s = ((multiWard.innerGate[0] - a[0]) * dx + (multiWard.innerGate[1] - a[1]) * dy) / len;
+        const ux = dx / len;
+        const uy = dy / len;
+        for (const [s0, s1] of [
+          [0, s - gateHalf],
+          [s + gateHalf, len]
+        ]) {
+          if (s1 - s0 >= 0.5) {
+            piece(
+              "structure",
+              strip([a[0] + ux * s0, a[1] + uy * s0], [a[0] + ux * s1, a[1] + uy * s1], 3.0),
+              12 + multiWard.innerWardRiseMeters,
+              "#777167"
+            );
+          }
+        }
+      } else {
+        piece("structure", strip(a, b, 3.0), 12 + multiWard.innerWardRiseMeters, "#777167");
+      }
+    }
+  }
   let keepKept = false;
   for (const b of plan.buildings) {
     const before = pieces.length;
@@ -1819,12 +1860,27 @@ function vectorCastlePlan(
   motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined
 ) {
   const styled = vectorCastleProfile(doc, settings, apart),
-    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
-    plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
-      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
-      artillery: styled.replaced,
-      ...(motteAt ? { motteAt } : {})
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile);
+  let multiWard: FortMultiWardPlan | undefined;
+  if (settings.settlement === "fort" && supportsFortMultiWard(styled.profile.style, settings.castle?.garrison ?? 0)) {
+    const landformPart = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    const terrain =
+      landformPart?.kind === "castle-landform"
+        ? landformPart.variant
+        : resolveCastleSiteTerrain(doc, settings, "interior", { isMotte: false, hasExistingProminentHill: false });
+    multiWard = buildFortMultiWardPlan(ring, gatePoint, {
+      seed: settings.seed,
+      terrain,
+      castleStyle: styled.profile.style,
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS
     });
+  }
+  const plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
+    wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+    artillery: styled.replaced,
+    ...(motteAt ? { motteAt } : {}),
+    ...(multiWard ? { fortMultiWard: multiWard } : {})
+  });
   if (styled.profile.style === "classic") {
     const form =
         settings.castle?.form ?? (makeRng(`${settings.seed}:castle:shape`)() < 0.6 ? "keep-bailey" : "courtyard"),
@@ -1840,7 +1896,7 @@ function vectorCastlePlan(
       plan.courtyards = [{ polygon: layout.court, texture: "earth" }];
     }
   }
-  return { plan, styled };
+  return { plan, styled, multiWard };
 }
 
 /** The style builders' building kinds for the classic castle's parts (the mesh editor's keep is 16 m, its wings 7 m). */
@@ -2092,7 +2148,7 @@ function laidCastlePlan(doc: VectorCityDocument) {
     mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
     platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID),
     // The motte stands where the generation seated it: its mound's centre.
-    { plan } = vectorCastlePlan(
+    { plan, multiWard } = vectorCastlePlan(
       doc,
       settings,
       ring,
@@ -2100,7 +2156,7 @@ function laidCastlePlan(doc: VectorCityDocument) {
       integrated || settings.castle.placement === "detached",
       mound?.kind === "mound" ? () => mound.center : undefined
     );
-  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform };
+  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard };
 }
 
 /** The buildings of a castle its people sleep in: barracks, service ranges, halls and palace wings, a Japanese
@@ -2200,12 +2256,17 @@ function castleApproachLeg(
  * the castle is not the generation's own (its curtain edited by hand) or its gate is gone. `baseMeters` is the level of
  * its court; a motte's summit stands on the raised ground, so the mound itself is not drawn.
  */
-export function vectorCastleAssembly(
-  doc: VectorCityDocument
-): { input: CastleKitInput; baseMeters: number; terrace?: Point[] } | undefined {
+export function vectorCastleAssembly(doc: VectorCityDocument):
+  | {
+      input: CastleKitInput;
+      baseMeters: number;
+      terrace?: Point[];
+      innerTerrace?: { ring: Point[]; topMeters: number };
+    }
+  | undefined {
   const laid = laidCastlePlan(doc);
   if (!laid) return undefined;
-  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform } = laid;
+  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard } = laid;
   const terrain = vectorTerrain(doc),
     // Keep the foundation terrace strictly under the castle's outer curtain wall so surrounding ascent roads
     // never clip or bury under an oversized precinct plinth.
@@ -2242,6 +2303,15 @@ export function vectorCastleAssembly(
     wallJunctions =
       integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined,
     townWallWidthMeters = wallJunctions ? townWallWidthNear(doc, wallJunctions[0]) : undefined;
+  const innerTerraceRing = multiWard
+    ? (() => {
+        try {
+          return offsetRing(multiWard.innerRing, CASTLE_WALL_METERS / 2);
+        } catch {
+          return multiWard.innerRing;
+        }
+      })()
+    : undefined;
   return {
     baseMeters,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
@@ -2252,6 +2322,9 @@ export function vectorCastleAssembly(
       : range && !mound && range.high - range.low > 0.1
         ? { terrace: curtainBase }
         : {}),
+    ...(multiWard && innerTerraceRing
+      ? { innerTerrace: { ring: innerTerraceRing, topMeters: baseMeters + multiWard.innerWardRiseMeters } }
+      : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],
@@ -2262,6 +2335,16 @@ export function vectorCastleAssembly(
         : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
       ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
+      ...(multiWard
+        ? {
+            innerWardRiseMeters: multiWard.innerWardRiseMeters,
+            innerRamp: {
+              from: multiWard.innerRamp.from,
+              to: multiWard.innerRamp.to,
+              widthMeters: multiWard.innerRamp.widthMeters
+            }
+          }
+        : {}),
       // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
       // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
       precinct: site

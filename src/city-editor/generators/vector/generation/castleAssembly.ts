@@ -72,9 +72,14 @@ export interface CastleAssemblyOptions {
    * Points on the castle's outer curtain where the town wall meets it. No tower stands there: the curtain's parapet is
    * left out over the town wall's width (`walkOpenings`), so the town wall's walk runs onto the castle's.
    */
+  /** Points on the castle's outer curtain where the town wall meets it. */
   wallJunctions?: Point[];
   /** The town wall's thickness at `wallJunctions` (default `TOWN_WALL_METERS`). */
   townWallWidthMeters?: number;
+  /** Elevation rise of an elevated inner ward above the outer ward floor (Phase F2). */
+  innerWardRiseMeters?: number;
+  /** Connecting stone stair/ramp from the outer ward floor up to the inner gate (Phase F2). */
+  innerRamp?: { from: Point; to: Point; widthMeters: number };
 }
 
 /**
@@ -103,6 +108,9 @@ export function castleAssemblyInput(
     summit = options.motteSummitMeters ?? options.motteHeightMeters ?? 0,
     onMotte = (p: Point) =>
       !!motteCentre && Math.hypot(p[0] - motteCentre[0], p[1] - motteCentre[1]) < motteRadius * 0.6;
+  const innerRise = options.innerWardRiseMeters ?? 0;
+  const inInner = (p: Point) =>
+    !!inner && (pointInPolygon(p, inner) || inner.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5));
   const line = options.curtainLine ?? ring;
   const walls: CastleKitInput["walls"] = [
     {
@@ -118,8 +126,9 @@ export function castleAssemblyInput(
       line: inner.map(g),
       closed: true,
       thicknessMeters: thickness,
-      heightMeters: curtainHeight + INNER_WALL_RISE_METERS,
-      material
+      heightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + INNER_WALL_RISE_METERS,
+      material,
+      ...(innerRise > 0 ? { baseMeters: innerRise } : {})
     });
   const towers: KitTower[] = [],
     bastions: CastleKitInput["bastions"] = [];
@@ -136,13 +145,15 @@ export function castleAssemblyInput(
           : t.kind === "drum_tower"
             ? "drum"
             : "square";
-    const up = kind === "watch" && onMotte(t.point) ? summit : 0;
+    const onInnerTower = innerRise > 0 && inInner(t.point);
+    const up = onInnerTower ? innerRise : kind === "watch" && onMotte(t.point) ? summit : 0;
     towers.push({
       kind,
       at: g(t.point),
       radiusMeters: t.radius ?? 3.5,
       heightMeters:
-        TOWER_HEIGHT[kind] + (inner && kind === "drum" && inner.some(p => p === t.point) ? INNER_WALL_RISE_METERS : 0),
+        TOWER_HEIGHT[kind] +
+        (onInnerTower ? 1 : inner && kind === "drum" && inner.some(p => p === t.point) ? INNER_WALL_RISE_METERS : 0),
       ...(up ? { baseMeters: up } : {})
     });
   }
@@ -159,7 +170,9 @@ export function castleAssemblyInput(
   const buildings: KitBuilding[] = plan.buildings.map(b => {
     const outline = b.polygon.map(g),
       height = BUILDING_HEIGHT[b.kind] ?? 9,
-      range = b.id.startsWith("curtain-range-");
+      range = b.id.startsWith("curtain-range-"),
+      onInnerWard = innerRise > 0 && inInner(polygonCentroid(b.polygon)),
+      baseObj = onInnerWard ? { baseMeters: innerRise } : {};
     if (b.kind === "main_keep" && plan.style === "motte-bailey")
       return {
         kind: "timber-keep",
@@ -169,24 +182,26 @@ export function castleAssemblyInput(
         ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
       };
     if (b.kind === "main_keep" || b.kind === "small_keep")
-      return { kind: "keep", outline, heightMeters: height, roof: "battlements" };
+      return { kind: "keep", outline, heightMeters: height, roof: "battlements", ...baseObj };
     if (range) {
+      const targetRing = onInnerWard && inner ? inner : ring;
       // Its roof rises to the curtain behind it: the ring point nearest its middle.
       const c = polygonCentroid(b.polygon),
-        nearest = ring.reduce(
+        nearest = targetRing.reduce(
           (best, a, i) => {
-            const p = nearestOnSegment(c, a, ring[(i + 1) % ring.length]);
+            const p = nearestOnSegment(c, a, targetRing[(i + 1) % targetRing.length]);
             const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
             return d < best.d ? { p, d } : best;
           },
-          { p: ring[0], d: Infinity }
+          { p: targetRing[0], d: Infinity }
         ).p;
       return {
         kind: b.kind === "barracks" ? "barracks" : "service",
         outline,
         heightMeters: height,
         roof: "lean-to",
-        highSide: g(nearest)
+        highSide: g(nearest),
+        ...baseObj
       };
     }
     return {
@@ -202,7 +217,8 @@ export function castleAssemblyInput(
                 : "service",
       outline,
       heightMeters: height,
-      roof: "gable"
+      roof: "gable",
+      ...baseObj
     };
   });
   // The gate on the curtain's nearest side.
@@ -249,9 +265,10 @@ export function castleAssemblyInput(
       at: g(wardGate),
       wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
       widthMeters: GATE_WIDTH_METERS,
-      wallHeightMeters: curtainHeight + INNER_WALL_RISE_METERS,
+      wallHeightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + INNER_WALL_RISE_METERS,
       wallThicknessMeters: thickness,
-      material
+      material,
+      ...(innerRise > 0 ? { baseMeters: innerRise } : {})
     });
   }
   // An outwork before the gate (a barbican, a bastioned castle's ravelin): a forecourt walled round from the gate out
@@ -289,11 +306,33 @@ export function castleAssemblyInput(
     ];
   });
 
-  // The motte's flying bridge from the bailey to its summit's edge (P9h-2).
+  // The motte's flying bridge or the outer-to-inner ward connecting stair/ramp (Phase F2).
   const bridge = motteBridge(plan),
-    bridges: KitBridge[] = bridge
-      ? [{ from: g(bridge.from), fromMeters: 0, to: g(bridge.to), toMeters: summit, widthMeters: MOTTE_BRIDGE_METERS }]
-      : [];
+    bridges: KitBridge[] = [
+      ...(bridge
+        ? [
+            {
+              from: g(bridge.from),
+              fromMeters: 0,
+              to: g(bridge.to),
+              toMeters: summit,
+              widthMeters: MOTTE_BRIDGE_METERS
+            }
+          ]
+        : []),
+      ...(options.innerRamp && innerRise > 0
+        ? [
+            {
+              from: g(options.innerRamp.from),
+              fromMeters: 0,
+              to: g(options.innerRamp.to),
+              toMeters: innerRise,
+              widthMeters: options.innerRamp.widthMeters,
+              material
+            }
+          ]
+        : [])
+    ];
   return {
     id: options.id,
     inside,
