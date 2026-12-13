@@ -230,88 +230,74 @@ function cellWorldPoint(grid: FortHeightGrid, c: number, r: number): Point {
   return [grid.origin[0] + c * grid.spacingMeters, grid.origin[1] + r * grid.spacingMeters];
 }
 
-function segmentToGridBounds(grid: FortHeightGrid, a: Point, b: Point): [Point, Point] | undefined {
-  const minX = grid.origin[0];
-  const minY = grid.origin[1];
-  const maxX = minX + (grid.columns - 1) * grid.spacingMeters;
-  const maxY = minY + (grid.rows - 1) * grid.spacingMeters;
-  let t0 = 0;
-  let t1 = 1;
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  for (const [p, q] of [
-    [-dx, a[0] - minX],
-    [dx, maxX - a[0]],
-    [-dy, a[1] - minY],
-    [dy, maxY - a[1]]
-  ]) {
-    if (Math.abs(p) < 1e-9) {
-      if (q < 0) return undefined;
-    } else {
-      const r = q / p;
-      if (p < 0) {
-        if (r > t1) return undefined;
-        if (r > t0) t0 = r;
-      } else {
-        if (r < t0) return undefined;
-        if (r < t1) t1 = r;
-      }
-    }
-  }
-  return [
-    [a[0] + t0 * dx, a[1] + t0 * dy],
-    [a[0] + t1 * dx, a[1] + t1 * dy]
-  ];
+/** Fast deterministic 2D value noise in [-1, 1] evaluated purely in world meters (resolution-invariant). */
+function valueNoise2d(x: number, y: number, seed: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const hash = (gx: number, gy: number) => {
+    let h = (Math.imul(gx, 374761393) + Math.imul(gy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 2147483647.5 - 1;
+  };
+  const a = hash(ix, iy);
+  const b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1);
+  const d = hash(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-function traceMeanderingSpine(
-  grid: FortHeightGrid,
-  fromPt: Point,
-  toPt: Point,
-  meander: number,
-  rng: () => number
-): number[] {
-  const [sc, sr] = worldToCell(grid, fromPt);
-  const [ec, er] = worldToCell(grid, toPt);
-  const endIdx = er * grid.columns + ec;
-  const count = grid.columns * grid.rows;
-  const used = new Uint8Array(count);
-  let curC = sc;
-  let curR = sr;
-  let cur = curR * grid.columns + curC;
-  used[cur] = 1;
-  const spine: number[] = [cur];
-  const maxSteps = (grid.columns + grid.rows) * 3;
-  const bendThreshold = clamp(meander, 0, 0.45);
+/** Two-octave smooth world-space fBm in [-1, 1] for organic domain warping without grid-aligned bumps. */
+function fbm2d(x: number, y: number, wavelengthMeters: number, seed: number): number {
+  const inv = 1 / Math.max(12, wavelengthMeters);
+  const n0 = valueNoise2d(x * inv, y * inv, seed);
+  const n1 = valueNoise2d(x * inv * 2.03 + 17.3, y * inv * 2.03 - 9.1, seed ^ 0x5bf03635);
+  return (n0 + 0.35 * n1) / 1.35;
+}
 
-  for (let step = 0; cur !== endIdx && step < maxSteps; step++) {
-    let bestC = -1;
-    let bestR = -1;
-    let bestScore = Infinity;
-    for (const [dc, dr] of NEIGHBORS_8) {
-      const nc = curC + dc;
-      const nr = curR + dr;
-      if (nc < 0 || nc >= grid.columns || nr < 0 || nr >= grid.rows) continue;
-      const nIdx = nr * grid.columns + nc;
-      if (used[nIdx]) continue;
-      const ddx = ec - nc;
-      const ddy = er - nr;
-      let distSq = ddx * ddx + ddy * ddy;
-      if (rng() < bendThreshold) distSq *= 0.35;
-      if (distSq < bestScore) {
-        bestScore = distSq;
-        bestC = nc;
-        bestR = nr;
-      }
-    }
-    if (bestC < 0) break;
-    curC = bestC;
-    curR = bestR;
-    cur = curR * grid.columns + curC;
-    used[cur] = 1;
-    spine.push(cur);
+/** Build a smooth resolution-invariant meandering polyline in world meters between `fromPt` and `toPt`. */
+function buildMeanderingPolyline(fromPt: Point, toPt: Point, meander: number, rng: () => number): Point[] {
+  const dx = toPt[0] - fromPt[0];
+  const dy = toPt[1] - fromPt[1];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-3) return [fromPt];
+  const nx = -dy / len;
+  const ny = dx / len;
+  const amp = len * clamp(meander, 0, 0.45) * 0.42;
+  const phase1 = rng() * Math.PI * 2;
+  const phase2 = rng() * Math.PI * 2;
+  const sign1 = rng() < 0.5 ? 1 : -1;
+  const segments = Math.max(6, Math.min(18, Math.round(len / 95)));
+  const pts: Point[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const envelope = Math.sin(t * Math.PI);
+    const offset =
+      amp * envelope * (sign1 * 0.72 * Math.sin(t * Math.PI * 2 + phase1) + 0.28 * Math.sin(t * Math.PI * 4 + phase2));
+    pts.push([fromPt[0] + dx * t + nx * offset, fromPt[1] + dy * t + ny * offset]);
   }
-  return spine;
+  return pts;
+}
+
+function pointToPolylineDistance(pt: Point, pts: readonly Point[]): number {
+  if (pts.length === 1) return Math.hypot(pt[0] - pts[0][0], pt[1] - pts[0][1]);
+  let bestSq = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const lenSq = dx * dx + dy * dy;
+    const t = lenSq > 1e-9 ? clamp(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq, 0, 1) : 0;
+    const px = a[0] + dx * t - pt[0];
+    const py = a[1] + dy * t - pt[1];
+    const dSq = px * px + py * py;
+    if (dSq < bestSq) bestSq = dSq;
+  }
+  return Math.sqrt(bestSq);
 }
 
 function rasterizePolylineSpine(grid: FortHeightGrid, points: readonly Point[]): number[] {
@@ -335,6 +321,10 @@ function rasterizePolylineSpine(grid: FortHeightGrid, points: readonly Point[]):
   return spine;
 }
 
+/**
+ * Smooth, resolution-invariant hill/pit using world-space continuous distance with low-frequency domain warping.
+ * Avoids the grid-axis octagonal ripples and cumulative jitter bumps caused by square-grid BFS flood-fill.
+ */
 function addRadialBlob(
   grid: FortHeightGrid,
   center: Point,
@@ -343,94 +333,85 @@ function addRadialBlob(
   jitter: number,
   rng: () => number
 ): void {
-  const [sc, sr] = worldToCell(grid, center);
-  const clampedPt = cellWorldPoint(grid, sc, sr);
-  const outsideDist = Math.hypot(center[0] - clampedPt[0], center[1] - clampedPt[1]);
-  const radiusCells = Math.max(1.5, radiusMeters / grid.spacingMeters);
-  const startAmp = signedMeters * Math.exp(-outsideDist / Math.max(1, radiusMeters * 0.45));
-  if (Math.abs(startAmp) < 0.05) return;
+  const radius = Math.max(20, radiusMeters);
+  const seed = Math.floor(rng() * 0x7fffffff);
+  const warpAmp = radius * 0.28 * clamp(jitter, 0, 0.8);
+  const warpWave = Math.max(70, radius * 1.15);
+  const cut = radius * 1.95;
+  const bound = cut + warpAmp;
 
-  const count = grid.columns * grid.rows;
-  const visited = new Uint8Array(count);
-  const amp = new Float32Array(count);
-  const queue = new Int32Array(count);
-  let head = 0;
-  let tail = 0;
+  const cols = grid.columns;
+  const rows = grid.rows;
+  const c0 = clamp(Math.floor((center[0] - bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
+  const c1 = clamp(Math.ceil((center[0] + bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
+  const r0 = clamp(Math.floor((center[1] - bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+  const r1 = clamp(Math.ceil((center[1] + bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
 
-  const seedIdx = sr * grid.columns + sc;
-  visited[seedIdx] = 1;
-  amp[seedIdx] = startAmp;
-  queue[tail++] = seedIdx;
-  grid.elevations[seedIdx] += startAmp;
-
-  const decayScale = 1 / (radiusCells * 0.45);
-  while (head < tail) {
-    const q = queue[head++];
-    const qc = q % grid.columns;
-    const qr = (q - qc) / grid.columns;
-    const qAmp = amp[q];
-    for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-      const nc = qc + dc;
-      const nr = qr + dr;
-      if (nc < 0 || nc >= grid.columns || nr < 0 || nr >= grid.rows) continue;
-      const nb = nr * grid.columns + nc;
-      if (visited[nb]) continue;
-      visited[nb] = 1;
-      const jit = 1 + (rng() - 0.5) * jitter;
-      const nextAmp = qAmp * Math.exp(-stepDist * decayScale) * jit;
-      if (Math.abs(nextAmp) < 0.08) continue;
-      amp[nb] = nextAmp;
-      grid.elevations[nb] += nextAmp;
-      queue[tail++] = nb;
+  for (let r = r0; r <= r1; r++) {
+    const y = grid.origin[1] + r * grid.spacingMeters;
+    for (let c = c0; c <= c1; c++) {
+      const x = grid.origin[0] + c * grid.spacingMeters;
+      const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
+      const wy = warpAmp > 0 ? y + fbm2d(x + 311.7, y - 197.3, warpWave, seed ^ 0x27d4eb2d) * warpAmp : y;
+      const d = Math.hypot(wx - center[0], wy - center[1]);
+      if (d >= cut) continue;
+      const u = d / radius;
+      const profile = (1 - smoothstep(d / cut)) * Math.exp(-0.55 * u * u);
+      grid.elevations[r * cols + c] += signedMeters * profile;
     }
   }
 }
 
-function propagateFromSpine(
+/**
+ * Smooth, resolution-invariant ridge or valley band evaluated from a world-space polyline with domain warping.
+ * Coarse and fine lattices evaluate the exact same world geometry so residuals remain clean and bump-free.
+ */
+function applySpineBand(
   grid: FortHeightGrid,
-  spine: readonly number[],
+  polyline: readonly Point[],
   signedMeters: number,
   widthMeters: number,
   jitterRange: number,
-  rng: () => number
+  rng: () => number,
+  falloffPower = 0.65
 ): void {
-  if (!spine.length) return;
-  const count = grid.columns * grid.rows;
-  const visited = new Uint8Array(count);
-  const amp = new Float32Array(count);
-  const queue = new Int32Array(count);
-  let head = 0;
-  let tail = 0;
-  const widthCells = Math.max(1.2, widthMeters / grid.spacingMeters);
-  const decayScale = 1 / (widthCells * 0.48);
+  if (!polyline.length) return;
+  const width = Math.max(20, widthMeters);
+  const seed = Math.floor(rng() * 0x7fffffff);
+  const warpAmp = width * 0.28 * clamp(jitterRange, 0, 0.8);
+  const warpWave = Math.max(85, width * 1.25);
+  const cut = width * 2.0;
+  const bound = cut + warpAmp;
 
-  for (const idx of spine) {
-    if (visited[idx]) continue;
-    visited[idx] = 1;
-    const v = signedMeters * (1 + (rng() - 0.5) * jitterRange);
-    amp[idx] = v;
-    grid.elevations[idx] += v;
-    queue[tail++] = idx;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of polyline) {
+    if (p[0] < minX) minX = p[0];
+    if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1];
+    if (p[1] > maxY) maxY = p[1];
   }
 
-  while (head < tail) {
-    const q = queue[head++];
-    const qc = q % grid.columns;
-    const qr = (q - qc) / grid.columns;
-    const qAmp = amp[q];
-    for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-      const nc = qc + dc;
-      const nr = qr + dr;
-      if (nc < 0 || nc >= grid.columns || nr < 0 || nr >= grid.rows) continue;
-      const nb = nr * grid.columns + nc;
-      if (visited[nb]) continue;
-      visited[nb] = 1;
-      const jit = 1 + (rng() - 0.5) * jitterRange;
-      const nextAmp = qAmp * Math.exp(-stepDist * decayScale) * jit;
-      if (Math.abs(nextAmp) < 0.08) continue;
-      amp[nb] = nextAmp;
-      grid.elevations[nb] += nextAmp;
-      queue[tail++] = nb;
+  const cols = grid.columns;
+  const rows = grid.rows;
+  const c0 = clamp(Math.floor((minX - bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
+  const c1 = clamp(Math.ceil((maxX + bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
+  const r0 = clamp(Math.floor((minY - bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+  const r1 = clamp(Math.ceil((maxY + bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+
+  for (let r = r0; r <= r1; r++) {
+    const y = grid.origin[1] + r * grid.spacingMeters;
+    for (let c = c0; c <= c1; c++) {
+      const x = grid.origin[0] + c * grid.spacingMeters;
+      const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
+      const wy = warpAmp > 0 ? y + fbm2d(x + 211.1, y - 347.9, warpWave, seed ^ 0x165667b1) * warpAmp : y;
+      const d = pointToPolylineDistance([wx, wy], polyline);
+      if (d >= cut) continue;
+      const u = d / width;
+      const profile = (1 - smoothstep(d / cut)) * Math.exp(-falloffPower * u * u);
+      grid.elevations[r * cols + c] += signedMeters * profile;
     }
   }
 }
@@ -494,67 +475,63 @@ export function applyFortTerrainOp(grid: FortHeightGrid, op: FortTerrainOp, rng:
       addRadialBlob(grid, op.center, -Math.abs(op.depthMeters), op.radiusMeters ?? 110, op.jitter ?? 0.3, rng);
       return;
     case "range": {
-      const clipped = segmentToGridBounds(grid, op.from, op.to);
-      if (!clipped) return;
-      const spine = traceMeanderingSpine(grid, clipped[0], clipped[1], op.meander ?? 0.16, rng);
-      propagateFromSpine(grid, spine, op.heightMeters, op.widthMeters ?? 120, 0.25, rng);
-      if (op.prominences !== false && spine.length >= 4) {
-        const intervalCells = Math.max(
-          2,
-          Math.round((op.prominenceIntervalMeters ?? 110) / Math.max(1, grid.spacingMeters))
-        );
-        const spurSteps = Math.max(2, Math.round((op.widthMeters ?? 120) / Math.max(1, grid.spacingMeters)));
-        for (let k = intervalCells; k < spine.length - 1; k += intervalCells) {
-          let cur = spine[k];
-          for (let s = 0; s < spurSteps; s++) {
-            const cc = cur % cols;
-            const cr = (cur - cc) / cols;
-            let lowestNb = -1;
-            let lowestH = Infinity;
-            for (const [dc, dr] of NEIGHBORS_8) {
-              const nc = cc + dc;
-              const nr = cr + dr;
-              if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
-              const nb = nr * cols + nc;
-              if (elev[nb] < lowestH) {
-                lowestH = elev[nb];
-                lowestNb = nb;
-              }
-            }
-            if (lowestNb < 0 || lowestH >= elev[cur]) break;
-            elev[lowestNb] = (elev[cur] * 2 + elev[lowestNb]) / 3;
-            cur = lowestNb;
-          }
+      const spinePts = buildMeanderingPolyline(op.from, op.to, op.meander ?? 0.16, rng);
+      const width = op.widthMeters ?? 120;
+      applySpineBand(grid, spinePts, op.heightMeters, width, 0.32, rng, 0.65);
+      if (op.prominences !== false && spinePts.length >= 4) {
+        // Add smooth branching side spurs in world space instead of 1-cell jagged writes.
+        const interval = Math.max(120, op.prominenceIntervalMeters ?? width * 1.4);
+        let acc = 0;
+        let sideSign = rng() < 0.5 ? 1 : -1;
+        for (let i = 1; i < spinePts.length - 1; i++) {
+          const prev = spinePts[i - 1];
+          const cur = spinePts[i];
+          const segLen = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
+          acc += segLen;
+          if (acc < interval) continue;
+          acc = 0;
+          const next = spinePts[i + 1];
+          const tx = next[0] - prev[0];
+          const ty = next[1] - prev[1];
+          const tLen = Math.hypot(tx, ty) || 1;
+          const nx = (-ty / tLen) * sideSign;
+          const ny = (tx / tLen) * sideSign;
+          sideSign = -sideSign;
+          const spurLen = width * (0.9 + rng() * 0.5);
+          const angleJitter = (rng() - 0.5) * 0.5;
+          const cs = Math.cos(angleJitter);
+          const sn = Math.sin(angleJitter);
+          const sx = nx * cs - ny * sn;
+          const sy = nx * sn + ny * cs;
+          const spurEnd: Point = [cur[0] + sx * spurLen, cur[1] + sy * spurLen];
+          applySpineBand(grid, [cur, spurEnd], op.heightMeters * 0.34, width * 0.58, 0.25, rng, 0.72);
         }
       }
       return;
     }
     case "trough": {
-      let spine: number[] = [];
-      if (op.points && op.points.length >= 2) {
-        spine = rasterizePolylineSpine(grid, op.points);
-      } else {
-        const clipped = segmentToGridBounds(grid, op.from, op.to);
-        if (clipped) spine = traceMeanderingSpine(grid, clipped[0], clipped[1], op.meander ?? 0.14, rng);
-      }
-      if (!spine.length) return;
-      propagateFromSpine(grid, spine, -Math.abs(op.depthMeters), op.widthMeters ?? 90, 0.2, rng);
+      const spinePts =
+        op.points && op.points.length >= 2
+          ? op.points
+          : buildMeanderingPolyline(op.from, op.to, op.meander ?? 0.14, rng);
+      if (spinePts.length < 2) return;
+      applySpineBand(grid, spinePts, -Math.abs(op.depthMeters), op.widthMeters ?? 90, 0.24, rng, 0.8);
       if (op.monotonicDownstream) {
-        let floor = elev[spine[0]];
-        for (let i = 1; i < spine.length; i++) {
-          const idx = spine[i];
-          if (elev[idx] > floor) elev[idx] = floor;
-          else floor = elev[idx];
+        const spine = rasterizePolylineSpine(grid, spinePts);
+        if (spine.length >= 2) {
+          let floor = elev[spine[0]];
+          for (let i = 1; i < spine.length; i++) {
+            const idx = spine[i];
+            if (elev[idx] > floor) elev[idx] = floor;
+            else floor = elev[idx];
+          }
         }
       }
       return;
     }
     case "gorge": {
-      const clipped = segmentToGridBounds(grid, op.from, op.to);
-      if (!clipped) return;
-      const spine = traceMeanderingSpine(grid, clipped[0], clipped[1], op.meander ?? 0.1, rng);
-      if (!spine.length) return;
-      const spinePts = spine.map(idx => cellWorldPoint(grid, idx % cols, Math.floor(idx / cols)));
+      const spinePts = buildMeanderingPolyline(op.from, op.to, op.meander ?? 0.1, rng);
+      if (!spinePts.length) return;
       const half = Math.max(grid.spacingMeters * 0.6, op.widthMeters * 0.5);
       const steep = clamp(op.wallSteepness ?? 1.4, 0.6, 3.0);
       const wallSpan = half * (1 + 1.2 / steep);
@@ -576,18 +553,7 @@ export function applyFortTerrainOp(grid: FortHeightGrid, op: FortTerrainOp, rng:
       for (let r = r0; r <= r1; r++) {
         for (let c = c0; c <= c1; c++) {
           const pt = cellWorldPoint(grid, c, r);
-          let bestD = Infinity;
-          for (let i = 1; i < spinePts.length; i++) {
-            const a = spinePts[i - 1];
-            const b = spinePts[i];
-            const dx = b[0] - a[0];
-            const dy = b[1] - a[1];
-            const lenSq = dx * dx + dy * dy;
-            const t = lenSq > 1e-9 ? clamp(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq, 0, 1) : 0;
-            const d = Math.hypot(pt[0] - a[0] - dx * t, pt[1] - a[1] - dy * t);
-            if (d < bestD) bestD = d;
-          }
-          if (spinePts.length === 1) bestD = Math.hypot(pt[0] - spinePts[0][0], pt[1] - spinePts[0][1]);
+          const bestD = pointToPolylineDistance(pt, spinePts);
           if (bestD >= wallSpan) continue;
           const profile = bestD <= half ? 1 : 1 - smoothstep((bestD - half) / Math.max(1, wallSpan - half));
           elev[r * cols + c] -= depth * profile;
@@ -819,18 +785,20 @@ export function buildTwoTierFortLattices(input: TwoTierFortTerrainInput): TwoTie
   const edgeMaskCells = input.fineEdgeMaskCells ?? FORT_FINE_EDGE_MASK_CELLS;
   const townSpanMeters = Math.min(input.rangeExtentMeters, Math.max(1200, input.townExtentMeters * 1.5));
 
+  // Use the exact same op seed on both coarse and fine tiers so world-space ridges/hills align identically and
+  // `fine - coarse` captures pure high-resolution detail without shifted double-bumps or border cliff artifacts.
   let coarse: VectorReliefLatticePart | undefined;
   if (!input.fineOnly) {
     const coarseSpan = Math.max(input.rangeExtentMeters, townSpanMeters) + Math.max(0, input.coarsePadMeters ?? 0);
     const coarseGrid = createFortHeightGrid(input.center, coarseSpan, coarseSize);
-    applyFortTerrainOps(coarseGrid, input.ops, `${input.seed}:coarse`);
+    applyFortTerrainOps(coarseGrid, input.ops, input.seed);
     applyFortTerrainErosion(coarseGrid, { hydroIterations: 0, thermalIterations: 1, ...(input.erosion ?? {}) });
     input.postErode?.(coarseGrid, "coarse");
     coarse = gridToLatticePart(coarseGrid);
   }
 
   const fineGrid = createFortHeightGrid(input.center, townSpanMeters, fineSize);
-  applyFortTerrainOps(fineGrid, input.ops, `${input.seed}:fine`);
+  applyFortTerrainOps(fineGrid, input.ops, input.seed);
   applyFortTerrainErosion(fineGrid, input.erosion);
   input.postErode?.(fineGrid, "fine");
 

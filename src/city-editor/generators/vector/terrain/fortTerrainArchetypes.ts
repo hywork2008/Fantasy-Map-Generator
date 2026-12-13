@@ -179,6 +179,8 @@ export interface FortArchetypePlanInput {
   seed: string;
   center: Point;
   townSpanMeters: number;
+  /** Full map generation range (m) so macro ranges and valleys span the entire CE map without ending in flat edges. */
+  rangeExtentMeters?: number;
   riverLines?: readonly Point[][];
   seaAzimuthRadians?: number;
   riverAzimuthRadians?: number;
@@ -222,6 +224,7 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
   const rng = makeRng(`${input.seed}:fort-terrain:plan:${input.archetype}`);
   const hScale = input.heightScale ?? 1;
   const span = Math.max(800, input.townSpanMeters);
+  const macroSpan = Math.max(span, Math.min(input.rangeExtentMeters ?? span, 3400));
   const mirrorX = rng() < 0.5 ? 1 : -1;
   const defaultAz = input.seaAzimuthRadians ?? input.riverAzimuthRadians ?? rng.range(0, Math.PI * 2);
   const orientation =
@@ -231,7 +234,9 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
         ? input.riverAzimuthRadians + rng.range(-0.2, 0.2)
         : rng.range(0, Math.PI * 2);
   const { pt, dir } = makeTransform(input.center, orientation, mirrorX, span);
+  const { pt: ptMacro } = makeTransform(input.center, orientation, mirrorX, macroSpan);
   const m = (v: number) => v * span;
+  const mMacro = (v: number) => v * macroSpan;
   const z = (v: number) => v * hScale;
 
   const ops: FortTerrainOp[] = [];
@@ -246,106 +251,135 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
 
   switch (input.archetype) {
     case "spur-fort": {
-      const massifH = z(rng.range(34, 44));
-      const spurH = z(rng.range(34, 44));
+      const massifH = z(rng.range(36, 46));
+      const spurH = z(rng.range(32, 42));
       ops.push(
+        // Broad macro mountain massif across the full map behind the spur.
         {
           kind: "range",
-          from: pt(-0.42, -0.34),
-          to: pt(0.32, -0.26),
+          from: ptMacro(-0.52, -0.32),
+          to: ptMacro(0.52, -0.24),
           heightMeters: massifH,
-          widthMeters: m(0.13),
-          meander: 0.18
+          widthMeters: mMacro(0.16),
+          meander: 0.2
         },
+        // Distant opposing hills across the valley so the outer map stays mountainous.
         {
           kind: "range",
-          from: pt(0, -0.26),
+          from: ptMacro(-0.5, 0.4),
+          to: ptMacro(0.5, 0.36),
+          heightMeters: massifH * 0.58,
+          widthMeters: mMacro(0.15),
+          meander: 0.22
+        },
+        // Prominent fortified spur jutting out into the valley.
+        {
+          kind: "range",
+          from: pt(0, -0.35),
           to: pt(0.03, 0.14),
           heightMeters: spurH * 0.85,
-          widthMeters: m(0.072),
-          meander: 0.12
+          widthMeters: m(0.115),
+          meander: 0.12,
+          prominences: false
         },
-        { kind: "hill", center: pt(0.02, 0.06), heightMeters: z(18), radiusMeters: m(0.068), jitter: 0.2 },
+        { kind: "hill", center: pt(0.02, 0.08), heightMeters: z(16), radiusMeters: m(0.1), jitter: 0.2 },
+        // Deep flanking valleys carving the spur sides out to the outer map.
         {
           kind: "trough",
-          from: pt(-0.17, -0.14),
-          to: pt(-0.13, 0.42),
-          depthMeters: z(24),
-          widthMeters: m(0.082),
-          meander: 0.14
+          from: ptMacro(-0.22, -0.14),
+          to: ptMacro(-0.18, 0.52),
+          depthMeters: z(22),
+          widthMeters: m(0.11),
+          meander: 0.16
         },
         {
           kind: "trough",
-          from: pt(0.17, -0.14),
-          to: pt(0.13, 0.42),
-          depthMeters: z(24),
-          widthMeters: m(0.082),
-          meander: 0.14
+          from: ptMacro(0.22, -0.14),
+          to: ptMacro(0.18, 0.52),
+          depthMeters: z(22),
+          widthMeters: m(0.11),
+          meander: 0.16
         },
         {
           kind: "gorge",
-          from: pt(-0.12, -0.16),
-          to: pt(0.12, -0.16),
-          depthMeters: z(14),
-          widthMeters: m(0.045),
-          wallSteepness: 1.9
+          from: pt(-0.14, -0.16),
+          to: pt(0.14, -0.16),
+          depthMeters: z(13),
+          widthMeters: m(0.055),
+          wallSteepness: 1.8
         },
-        { kind: "hill", center: pt(-0.34, 0.28), heightMeters: z(12), radiusMeters: m(0.11) },
-        { kind: "hill", center: pt(0.35, 0.24), heightMeters: z(11), radiusMeters: m(0.1) },
-        { kind: "ridgeSharpen", exponent: 1.55, valleyFlatten: 0.3, thresholdRatio: 0.38 }
+        { kind: "ridgeSharpen", exponent: 1.5, valleyFlatten: 0.28, thresholdRatio: 0.4 }
       );
       break;
     }
     case "summit-crag": {
       const peakH = z(rng.range(42, 54));
       const a0 = rng.range(0, (Math.PI * 2) / 3);
-      const radPt = (a: number, r: number): Point => pt(Math.cos(a) * r, Math.sin(a) * r);
+      const radPt = (a: number, r: number): Point => ptMacro(Math.cos(a) * r, Math.sin(a) * r);
       ops.push(
-        { kind: "hill", center: pt(0.02, -0.02), heightMeters: peakH, radiusMeters: m(0.085), jitter: 0.22 },
-        { kind: "hill", center: pt(0.01, 0), heightMeters: z(18), radiusMeters: m(0.048), jitter: 0.14 },
+        // Outer mountain ring spanning the full map.
+        {
+          kind: "range",
+          from: ptMacro(-0.52, -0.38),
+          to: ptMacro(0.48, -0.32),
+          heightMeters: z(28),
+          widthMeters: mMacro(0.15),
+          meander: 0.22
+        },
+        {
+          kind: "range",
+          from: ptMacro(-0.48, 0.36),
+          to: ptMacro(0.52, 0.42),
+          heightMeters: z(26),
+          widthMeters: mMacro(0.15),
+          meander: 0.22
+        },
+        // Central isolated crag summit and broad radiating buttresses.
+        { kind: "hill", center: pt(0.02, -0.02), heightMeters: peakH, radiusMeters: m(0.13), jitter: 0.22 },
         {
           kind: "range",
           from: pt(0, 0),
-          to: radPt(a0, 0.36),
+          to: radPt(a0, 0.48),
+          heightMeters: z(18),
+          widthMeters: m(0.11),
+          meander: 0.18,
+          prominences: false
+        },
+        {
+          kind: "range",
+          from: pt(0, 0),
+          to: radPt(a0 + 2.1, 0.48),
           heightMeters: z(16),
-          widthMeters: m(0.065),
-          meander: 0.16
+          widthMeters: m(0.105),
+          meander: 0.18,
+          prominences: false
         },
         {
           kind: "range",
           from: pt(0, 0),
-          to: radPt(a0 + 2.1, 0.38),
-          heightMeters: z(14),
-          widthMeters: m(0.062),
-          meander: 0.18
-        },
-        {
-          kind: "range",
-          from: pt(0, 0),
-          to: radPt(a0 + 4.2, 0.35),
-          heightMeters: z(13),
-          widthMeters: m(0.06),
-          meander: 0.17
+          to: radPt(a0 + 4.2, 0.48),
+          heightMeters: z(15),
+          widthMeters: m(0.1),
+          meander: 0.18,
+          prominences: false
         },
         {
           kind: "trough",
-          from: pt(-0.38, 0.2),
-          to: pt(0.38, 0.22),
+          from: ptMacro(-0.5, 0.22),
+          to: ptMacro(0.5, 0.24),
           depthMeters: z(20),
-          widthMeters: m(0.082),
+          widthMeters: m(0.11),
           meander: 0.18
         },
         {
           kind: "trough",
-          from: pt(-0.36, -0.24),
-          to: pt(0.36, -0.2),
+          from: ptMacro(-0.5, -0.24),
+          to: ptMacro(0.5, -0.2),
           depthMeters: z(18),
-          widthMeters: m(0.08),
+          widthMeters: m(0.11),
           meander: 0.18
         },
-        { kind: "hill", center: pt(-0.32, 0.04), heightMeters: z(14), radiusMeters: m(0.1) },
-        { kind: "hill", center: pt(0.34, -0.06), heightMeters: z(13), radiusMeters: m(0.095) },
-        { kind: "ridgeSharpen", exponent: 1.7, valleyFlatten: 0.35, thresholdRatio: 0.35 }
+        { kind: "ridgeSharpen", exponent: 1.6, valleyFlatten: 0.32, thresholdRatio: 0.38 }
       );
       erosion = { ...erosion, hydroIterations: 3, hydroStrength: 0.55, talusSlope: 1.55 };
       break;
@@ -353,49 +387,53 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
     case "ridge-crest": {
       const mainH = z(rng.range(40, 52));
       ops.push(
+        // Sweeping main mountain spine across the entire map.
         {
           kind: "range",
-          from: pt(-0.46, -0.1),
-          to: pt(0.46, 0.08),
+          from: ptMacro(-0.54, -0.14),
+          to: ptMacro(0.54, 0.1),
           heightMeters: mainH,
-          widthMeters: m(0.085),
+          widthMeters: m(0.13),
           meander: 0.2,
-          prominenceIntervalMeters: m(0.11)
+          prominenceIntervalMeters: mMacro(0.16)
         },
+        // Secondary cross-ridge connecting into the distant uplands.
         {
           kind: "range",
-          from: pt(-0.3, 0.28),
-          to: pt(0.3, -0.26),
-          heightMeters: mainH * 0.65,
-          widthMeters: m(0.075),
-          meander: 0.18
+          from: ptMacro(-0.36, 0.44),
+          to: ptMacro(0.36, -0.42),
+          heightMeters: mainH * 0.62,
+          widthMeters: m(0.12),
+          meander: 0.18,
+          prominences: false
         },
-        { kind: "hill", center: pt(-0.08, -0.01), heightMeters: z(16), radiusMeters: m(0.058), jitter: 0.2 },
+        { kind: "hill", center: pt(-0.06, -0.01), heightMeters: z(14), radiusMeters: m(0.095), jitter: 0.2 },
+        // Broad parallel valleys on both sides of the spine.
         {
           kind: "trough",
-          from: pt(-0.44, -0.22),
-          to: pt(0.44, -0.18),
-          depthMeters: z(24),
-          widthMeters: m(0.085),
-          meander: 0.15
+          from: ptMacro(-0.52, -0.26),
+          to: ptMacro(0.52, -0.2),
+          depthMeters: z(22),
+          widthMeters: m(0.115),
+          meander: 0.16
         },
         {
           kind: "trough",
-          from: pt(-0.44, 0.22),
-          to: pt(0.44, 0.2),
-          depthMeters: z(24),
-          widthMeters: m(0.085),
-          meander: 0.15
+          from: ptMacro(-0.52, 0.26),
+          to: ptMacro(0.52, 0.22),
+          depthMeters: z(22),
+          widthMeters: m(0.115),
+          meander: 0.16
         },
         {
           kind: "gorge",
-          from: pt(0.12, -0.1),
-          to: pt(0.12, 0.12),
+          from: pt(0.14, -0.12),
+          to: pt(0.14, 0.14),
           depthMeters: z(11),
-          widthMeters: m(0.045),
+          widthMeters: m(0.052),
           wallSteepness: 1.8
         },
-        { kind: "ridgeSharpen", exponent: 1.65, valleyFlatten: 0.32, thresholdRatio: 0.38 }
+        { kind: "ridgeSharpen", exponent: 1.55, valleyFlatten: 0.3, thresholdRatio: 0.4 }
       );
       erosion = { ...erosion, talusSlope: 1.55 };
       break;
@@ -403,91 +441,101 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
     case "mountain-pass": {
       const wallH = z(rng.range(46, 58));
       ops.push(
+        // Twin full-map mountain walls flanking the pass.
         {
           kind: "range",
-          from: pt(-0.46, -0.26),
-          to: pt(0.46, -0.22),
+          from: ptMacro(-0.54, -0.28),
+          to: ptMacro(0.54, -0.24),
           heightMeters: wallH,
-          widthMeters: m(0.12),
-          meander: 0.16
+          widthMeters: mMacro(0.15),
+          meander: 0.18
         },
-        { kind: "hill", center: pt(-0.18, -0.3), heightMeters: z(20), radiusMeters: m(0.11) },
         {
           kind: "range",
-          from: pt(-0.46, 0.26),
-          to: pt(0.46, 0.24),
+          from: ptMacro(-0.54, 0.28),
+          to: ptMacro(0.54, 0.26),
           heightMeters: wallH * 0.92,
-          widthMeters: m(0.12),
-          meander: 0.16
+          widthMeters: mMacro(0.15),
+          meander: 0.18
         },
-        { kind: "hill", center: pt(0.2, 0.3), heightMeters: z(18), radiusMeters: m(0.11) },
+        // Central pass gorge cutting through the entire map.
         {
           kind: "gorge",
-          from: pt(-0.5, 0),
-          to: pt(0.5, 0.03),
-          depthMeters: z(28),
-          widthMeters: m(0.062),
-          wallSteepness: 2.0,
-          meander: 0.12
+          from: ptMacro(-0.55, 0),
+          to: ptMacro(0.55, 0.03),
+          depthMeters: z(26),
+          widthMeters: m(0.08),
+          wallSteepness: 1.9,
+          meander: 0.14
         },
-        { kind: "hill", center: pt(0, -0.11), heightMeters: z(28), radiusMeters: m(0.068), jitter: 0.2 },
+        // Commanding mid-slope rock shelf overlooking the pass.
+        { kind: "hill", center: pt(0, -0.11), heightMeters: z(26), radiusMeters: m(0.105), jitter: 0.2 },
         {
           kind: "trough",
-          from: pt(0.04, 0.44),
+          from: ptMacro(0.04, 0.5),
           to: pt(0.02, 0.04),
           depthMeters: z(14),
-          widthMeters: m(0.072),
-          meander: 0.12
+          widthMeters: m(0.095),
+          meander: 0.14
         },
-        { kind: "ridgeSharpen", exponent: 1.55, valleyFlatten: 0.3, thresholdRatio: 0.4 }
+        { kind: "ridgeSharpen", exponent: 1.5, valleyFlatten: 0.28, thresholdRatio: 0.42 }
       );
       break;
     }
     case "river-bend": {
       const bluffH = z(rng.range(30, 40));
-      const outerH = z(rng.range(32, 42));
+      const outerH = z(rng.range(34, 44));
       ops.push(
+        // Outer canyon wall across the full map opposite the fort bank.
         {
           kind: "range",
-          from: pt(-0.46, 0.34),
-          to: pt(0.46, 0.28),
+          from: ptMacro(-0.54, 0.34),
+          to: ptMacro(0.54, 0.28),
           heightMeters: outerH,
-          widthMeters: m(0.12),
+          widthMeters: mMacro(0.15),
           meander: 0.18
         },
-        { kind: "hill", center: pt(0, -0.16), heightMeters: bluffH, radiusMeters: m(0.092), jitter: 0.24 },
-        { kind: "hill", center: pt(-0.28, -0.3), heightMeters: z(18), radiusMeters: m(0.11) },
-        { kind: "hill", center: pt(0.3, -0.26), heightMeters: z(16), radiusMeters: m(0.1) },
+        // Backland upland range behind the river-bend bluff.
+        {
+          kind: "range",
+          from: ptMacro(-0.52, -0.36),
+          to: ptMacro(0.52, -0.32),
+          heightMeters: outerH * 0.72,
+          widthMeters: mMacro(0.15),
+          meander: 0.2
+        },
+        // Inner meander bluff commanding the river crossing.
+        { kind: "hill", center: pt(0, -0.16), heightMeters: bluffH, radiusMeters: m(0.13), jitter: 0.22 },
         {
           kind: "trough",
-          from: pt(-0.22, -0.44),
+          from: ptMacro(-0.24, -0.5),
           to: pt(-0.08, -0.02),
           depthMeters: z(13),
-          widthMeters: m(0.068),
-          meander: 0.15
+          widthMeters: m(0.09),
+          meander: 0.16
         },
         {
           kind: "trough",
-          from: pt(0.24, -0.42),
+          from: ptMacro(0.26, -0.48),
           to: pt(0.1, 0),
           depthMeters: z(13),
-          widthMeters: m(0.068),
-          meander: 0.15
+          widthMeters: m(0.09),
+          meander: 0.16
         }
       );
       if (!input.riverLines?.length) {
-        const course = buildSynthesizedRiverCourse(pt, rng);
+        const course = buildSynthesizedRiverCourse(ptMacro, rng);
         ops.push({
           kind: "trough",
           from: course[0],
           to: course[course.length - 1],
           points: course,
           depthMeters: z(20),
-          widthMeters: m(0.085),
+          widthMeters: m(0.1),
           monotonicDownstream: true
         });
       }
-      ops.push({ kind: "ridgeSharpen", exponent: 1.45, valleyFlatten: 0.32, thresholdRatio: 0.42 });
+      ops.push({ kind: "ridgeSharpen", exponent: 1.4, valleyFlatten: 0.3, thresholdRatio: 0.44 });
       erosion = { ...erosion, talusSlope: 1.35 };
       break;
     }
@@ -495,33 +543,40 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
       const scarpH = z(rng.range(36, 48));
       const downhill = dir(1, 0);
       ops.push(
+        // Full-map cuesta / fault escarpment dropping from the upland plateau to the lowland plain.
         {
           kind: "escarpment",
           origin: pt(0.06, 0),
           downhill,
           heightMeters: scarpH,
-          cliffRunMeters: Math.max(18, m(0.02)),
-          gentleRunMeters: m(0.3),
-          wobbleMeters: m(0.025)
+          cliffRunMeters: Math.max(22, m(0.026)),
+          gentleRunMeters: mMacro(0.38),
+          wobbleMeters: m(0.03)
         },
-        { kind: "hill", center: pt(-0.02, 0), heightMeters: z(16), radiusMeters: m(0.068), jitter: 0.2 },
-        { kind: "hill", center: pt(-0.24, -0.24), heightMeters: z(15), radiusMeters: m(0.12) },
-        { kind: "hill", center: pt(-0.26, 0.24), heightMeters: z(14), radiusMeters: m(0.11) },
-        { kind: "hill", center: pt(0.3, 0.22), heightMeters: z(9), radiusMeters: m(0.1) },
+        // Rolling upland ridges behind the cliff rim across the full map.
+        {
+          kind: "range",
+          from: ptMacro(-0.46, -0.46),
+          to: ptMacro(-0.22, 0.46),
+          heightMeters: z(20),
+          widthMeters: mMacro(0.16),
+          meander: 0.2
+        },
+        { kind: "hill", center: pt(-0.02, 0), heightMeters: z(14), radiusMeters: m(0.105), jitter: 0.2 },
         {
           kind: "trough",
-          from: pt(-0.28, -0.08),
-          to: pt(0.24, -0.11),
-          depthMeters: z(18),
-          widthMeters: m(0.062),
+          from: ptMacro(-0.34, -0.1),
+          to: ptMacro(0.32, -0.14),
+          depthMeters: z(17),
+          widthMeters: m(0.085),
           meander: 0.14
         },
         {
           kind: "trough",
-          from: pt(-0.28, 0.08),
-          to: pt(0.24, 0.11),
-          depthMeters: z(18),
-          widthMeters: m(0.062),
+          from: ptMacro(-0.34, 0.1),
+          to: ptMacro(0.32, 0.14),
+          depthMeters: z(17),
+          widthMeters: m(0.085),
           meander: 0.14
         }
       );
@@ -532,75 +587,76 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
       const capeH = z(rng.range(34, 46));
       const seaward = dir(1, 0);
       ops.push(
+        // Coastal headland ridge extending from the inland massif out to the sea cliff.
         {
           kind: "range",
-          from: pt(-0.38, 0),
+          from: ptMacro(-0.52, 0),
           to: pt(0.18, 0.02),
           heightMeters: capeH,
-          widthMeters: m(0.09),
-          meander: 0.14
+          widthMeters: m(0.135),
+          meander: 0.15
         },
-        { kind: "hill", center: pt(0.06, 0), heightMeters: z(18), radiusMeters: m(0.072), jitter: 0.22 },
+        { kind: "hill", center: pt(0.06, 0), heightMeters: z(16), radiusMeters: m(0.11), jitter: 0.2 },
         {
           kind: "escarpment",
           origin: pt(0.18, 0),
           downhill: seaward,
           heightMeters: z(28),
-          cliffRunMeters: Math.max(18, m(0.02)),
-          gentleRunMeters: m(0.24),
-          wobbleMeters: m(0.022)
+          cliffRunMeters: Math.max(20, m(0.024)),
+          gentleRunMeters: mMacro(0.32),
+          wobbleMeters: m(0.026)
         },
         {
           kind: "gorge",
-          from: pt(-0.14, -0.18),
-          to: pt(-0.14, 0.18),
-          depthMeters: z(16),
-          widthMeters: m(0.05),
+          from: pt(-0.14, -0.2),
+          to: pt(-0.14, 0.2),
+          depthMeters: z(15),
+          widthMeters: m(0.058),
           wallSteepness: 1.8
         },
         {
           kind: "trough",
-          from: pt(-0.22, -0.34),
-          to: pt(0.26, -0.18),
-          depthMeters: z(20),
-          widthMeters: m(0.085),
-          meander: 0.14
+          from: ptMacro(-0.28, -0.38),
+          to: ptMacro(0.34, -0.22),
+          depthMeters: z(18),
+          widthMeters: m(0.105),
+          meander: 0.15
         },
         {
           kind: "trough",
-          from: pt(-0.22, 0.34),
-          to: pt(0.26, 0.18),
-          depthMeters: z(20),
-          widthMeters: m(0.085),
-          meander: 0.14
+          from: ptMacro(-0.28, 0.38),
+          to: ptMacro(0.34, 0.22),
+          depthMeters: z(18),
+          widthMeters: m(0.105),
+          meander: 0.15
         },
-        { kind: "ridgeSharpen", exponent: 1.5, valleyFlatten: 0.3, thresholdRatio: 0.4 }
+        { kind: "ridgeSharpen", exponent: 1.45, valleyFlatten: 0.28, thresholdRatio: 0.42 }
       );
       erosion = { ...erosion, talusSlope: 1.5 };
       break;
     }
     case "lowland-moated": {
-      const ringH = z(rng.range(12, 18));
-      const ringR = 0.4;
+      const ringH = z(rng.range(14, 22));
+      const ringR = 0.42;
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3 + rng.range(-0.2, 0.2);
         const r = ringR + rng.range(-0.04, 0.04);
         ops.push({
           kind: "hill",
-          center: pt(Math.cos(a) * r, Math.sin(a) * r),
+          center: ptMacro(Math.cos(a) * r, Math.sin(a) * r),
           heightMeters: ringH * rng.range(0.75, 1.15),
-          radiusMeters: m(0.14),
-          jitter: 0.35
+          radiusMeters: mMacro(0.16),
+          jitter: 0.3
         });
       }
       ops.push(
-        { kind: "hill", center: pt(0, 0), heightMeters: z(4), radiusMeters: m(0.09), jitter: 0.15 },
+        { kind: "hill", center: pt(0, 0), heightMeters: z(4), radiusMeters: m(0.12), jitter: 0.15 },
         {
           kind: "trough",
-          from: pt(-0.46, 0.14),
-          to: pt(0.46, -0.12),
+          from: ptMacro(-0.5, 0.14),
+          to: ptMacro(0.5, -0.12),
           depthMeters: z(7),
-          widthMeters: m(0.085),
+          widthMeters: m(0.11),
           meander: 0.24
         },
         { kind: "smooth", iterations: 1, weight: 0.35 }
@@ -714,6 +770,7 @@ export function buildFortStrongholdLattices(input: FortStrongholdLatticesInput):
     seed: input.seed,
     center: input.center,
     townSpanMeters,
+    rangeExtentMeters: input.rangeExtentMeters,
     riverLines: input.riverLines,
     seaAzimuthRadians: input.seaAzimuthRadians,
     riverAzimuthRadians: input.riverAzimuthRadians,
