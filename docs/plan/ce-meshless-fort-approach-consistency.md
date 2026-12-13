@@ -229,7 +229,7 @@ B3〜B5 のために、外バービカンの置き方を「`outerAbutment` か�
 | --- | --- | --- |
 | A0: 検査を先に作る | `verifyFortApproach` と一斉検査のスクリプトを作り、今の違反数を記録する（`docs/analytics/` の記録 md） | 不具合 1〜5 がそれぞれ違反として数えられる。**完了（2026-12-13、§14）** |
 | A1: 2D と 3D を一本にする | `resolveFortGateWorks` を作り、2D に橋・外バービカンを描く | `approach-2d3d-mismatch` が 0。**完了（2026-12-13、§15）** |
-| A2: バービカンの置き方 | §8 の手順で外バービカンを置き直す。`lipMargin` によるすき間をなくす | B1〜B8 の違反が、地形に起因しないものについて 0 |
+| A2: バービカンの置き方 | §8 の手順で外バービカンを置き直す。`lipMargin` によるすき間をなくす | B1〜B8 の違反が、地形に起因しないものについて 0。**完了（2026-12-13、§16）** |
 | A3: 前面の地形と城門の向き | §6 の首の堀・門前の平場を地形の部品に足し、城門を進入方向に置く。`fromMeters` の決め方を H2 に合わせる | H1〜H5 と `approach-gate-off-sector` の違反が 0 |
 | A4: 組み合わせ表と替える順 | §5 の表・解決の順・替える順・診断・設定パネルの表示（日本語・英語の文言）を入れる | `approach-incompatible-combination` が 0。替えた時に診断が出る |
 | A5: 仕上げ | 一斉検査で全違反 0、代表の組み合わせの撮影確認、設計書 1 §4.1 の表から本書へのリンク | 一斉検査で 0 件、撮影確認で人の了承 |
@@ -294,3 +294,58 @@ A0 と同じ条件の 105 本で、§9 `approach-2d3d-mismatch` は 72 本から
 `barbican-moat`・`crag-viaduct`・`barbican-flat`・`stone-bridge-moat` の 4 本の 2D を、城門の周り 80 m で描いて確かめた。2D に橋（石の甲板と城門前の跳ね橋）と外バービカン（通り口の開いた囲い）が出る。外バービカンが堀の縁から離れて立つこと（B1・B2）と、`barbican-flat` で道が外門を出てすぐ曲がること（B4）も 2D で見えるようになった。
 
 次は A2（バービカンの置き方）。
+
+## 16. A2 の結果（2026-12-13）
+
+### 変えたこと
+
+[fortApproach.ts](../../src/city-editor/generators/vector/generation/fortApproach.ts) の `buildFortApproachPlan`:
+
+- 外バービカンの場所を、橋（`viaduct`）を作る前に決めるようにした。
+- 橋頭堡型（`kind: "barbican-gate"`、`barbican-moat`・`crag-viaduct`）は、堀の外側の縁（城門から `lipMargin + 堀の幅`）に内側の面を置く。橋の外端（`stoneFrom`）はその内門になり、橋は縁からさらに 2.5 m 外の地面ではなく、バービカンの中に下りる（B1・B2）。`outerAbutment` はバービカンの外門になる。
+- 奥行は、城門から出る道の直線区間（`straightMeters`）から、外門の先の直線 `BARBICAN_EXIT_STRAIGHT_METERS`（6 m）を引いた所までに詰める（B4・B8）。最小の奥行 `BARBICAN_MIN_DEPTH_METERS`（6 m）を切る時は置かず、今までどおり `missing` に `barbican` を入れる。前庭型（`forecourt`、`barbican-flat`）も同じ規則にした（今までは直線区間の 1 m 手前まで伸びた）。
+- ほかの道の中心線から 3 m 以内に入るバービカンは置かない（`polygonClearOfRoads`、B5）。今までは中心線と交わるかだけを見ていた。
+- `crag-viaduct` の橋の長さは、直線区間からバービカンと外門の先の分（12 m）を引いた残りで決める。
+- `barbican-moat` の城門から出る道の直線区間の目安（`desiredApproachStraightMeters`）を 30 m から 36 m にした。幅 16 m までの堀の縁に 9 m のバービカンを置き、その先を 6 m 真っすぐにするため。
+
+[castleAssembly.ts](../../src/city-editor/generators/vector/generation/castleAssembly.ts) の `resolveFortGateWorks`:
+
+- 様式のバービカンは、城門から出る道（`approachLine`、新しい引数）の外門より先の部分が近づく時は奥行を詰め、詰め切れなければ置かない。崖の登城路が城門の前でつづら折りに戻ってきて、バービカンを横切っていた（B3・B5）。
+
+検査（`validation/fortApproach.ts`）の直し:
+
+- 道の同じ点が続く所（長さ 0 の区間）の向きを 90° と測っていたので外した。範囲の端にちょうど接するだけの区間も外した。
+
+### 一斉検査
+
+記録は [ce-meshless-fort-approach-a2-20261213.json](../analytics/ce-meshless-fort-approach-a2-20261213.json)（59 KB、SHA-256 `077e5593b33004b7494196218488f46dfa0404fb202b980d01eeecde756922a8`）。A0 と同じ条件の 105 本。
+
+| 規則 | A0 | A1 | A2 |
+| --- | --- | --- | --- |
+| B1 バービカンと堀の縁のすき間 | 38 | 38 | 0 |
+| B2 回り込み | 38 | 38 | 0 |
+| B3 通り口 | 11 | 11 | 0 |
+| B4 外門の先の道 | 35 | 35 | 0 |
+| B5 道との重なり | 1 | 1 | 0 |
+| B7 バービカンの向き | 9 | 9 | 0 |
+| B6 持ち上がったバービカン | 39 | 39 | 39 |
+| H5 入口の段差 | 44 | 44 | 43 |
+| H2 橋の外端の高さ | 14 | 14 | 14 |
+| H3 橋の勾配 | 3 | 3 | 3 |
+| §6 城門の向き | 18 | 18 | 18 |
+| §5.1 成り立たない組み合わせ | 12 | 12 | 12 |
+| §9 2D と 3D | 72 | 0 | 0 |
+| 違反 0 件の砦 | 9 | 28 | 39 |
+
+- 外バービカンは、`barbican-moat`・`crag-viaduct`・`barbican-flat` の 55 本すべてで置けた（`missing` の `barbican` は 0 本）。様式のバービカンは `graded-ramp` の 1 本で、道が戻ってくるため置かなくなった。
+- seed を 8 本（280 本）にしても、B1〜B5・B7 は 0 本。残る違反は、B6・H5・H2・H3・§6 がすべて丘・崖（`low-hill`・`steep-hill`・`cliff-crag`）の砦、§5.1 が成り立たない組み合わせを明示した砦で、`natural` の砦の違反は §5.1 だけだった。これらは A3・A4 で直す。
+
+### 単体テスト
+
+`fortCompound.test.ts` の城門アプローチ 6 型の生成テストに、B1〜B5・B7 の違反が 0 件であることを足した。
+
+### 目で見た確認
+
+`barbican-moat`・`crag-viaduct`・`barbican-flat` の 3 本の 2D を城門の周り 90 m で描いた。橋頭堡型のバービカンは橋の外端に接し、道は外門から真っすぐ出てから曲がる。2D には堀が描かれない（地形の土工は地面の起伏としてだけ出る）ので、堀の縁との接し方は検査の数で確かめた。3D の撮影は A5 で行う。
+
+次は A3（城門の前の地形と城門の向き）。

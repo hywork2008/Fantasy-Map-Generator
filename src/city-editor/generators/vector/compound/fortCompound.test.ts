@@ -530,7 +530,10 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
       const drawn = vectorRenderData(doc, "housing")
         .surfaces.filter(s => s.id.startsWith(CASTLE_FEATURE_ID) && s.kind !== "road" && s.pieceRole !== "ground")
         .flatMap(s => s.polygons);
-      expect(verifyFortApproach(doc, drawn).filter(v => v.rule === "§9")).toEqual([]);
+      const violations = verifyFortApproach(doc, drawn);
+      expect(violations.filter(v => v.rule === "§9")).toEqual([]);
+      // The barbican closes the way in and the road runs straight through it (fort approach consistency §8, A2).
+      expect(violations.filter(v => ["B1", "B2", "B3", "B4", "B5", "B7"].includes(v.rule))).toEqual([]);
       const model = createCastleAssembly(assembly!.input);
       expect(model.pickables.length).toBeGreaterThan(0);
       model.dispose();

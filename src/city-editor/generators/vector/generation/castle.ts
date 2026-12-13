@@ -2626,6 +2626,15 @@ function castleApproachLeg(
   return { towards: [gatePoint[0] + ux * 10, gatePoint[1] + uy * 10], straightMeters };
 }
 
+/** The castle's approach road as points from its gate outward. */
+function castleApproachLineFromGate(approach: VectorPath | undefined, gatePoint: Point): Point[] | undefined {
+  if (!approach) return undefined;
+  const points = samplePath(approach).map(s => s.point);
+  return points.length > 1 && distance(points.at(-1)!, gatePoint) < distance(points[0], gatePoint)
+    ? points.reverse()
+    : points;
+}
+
 /**
  * Plan the fort/castle gate approach corridor, gorge/moat ditch, Corvin-style viaduct + drawbridge, and outer
  * barbican consistently across generation, glacis reservation, road rendering, forest clearing, and 3D assembly
@@ -2845,8 +2854,10 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
   const approachOptions = approachLeg
       ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
       : {},
+    approachLine = castleApproachLineFromGate(doc.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint),
     gateWorks = resolveFortGateWorks(plan, ring, gatePoint, {
       ...approachOptions,
+      ...(approachLine ? { approachLine } : {}),
       precinct: site,
       ...(approachPlan ? { approachPlan } : {})
     }),
@@ -2879,9 +2890,8 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...(fortFacilities ? { fortFacilities } : {}),
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(curtainLine ? { curtainLine } : {}),
-      ...(approachLeg
-        ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
-        : {}),
+      ...approachOptions,
+      ...(approachLine ? { approachLine } : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
       ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
       ...(multiWard

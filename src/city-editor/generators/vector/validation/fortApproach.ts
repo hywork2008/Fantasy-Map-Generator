@@ -191,7 +191,8 @@ function segmentsBetween(line: Point[], from: number, to: number): { a: Point; b
   let s = 0;
   for (let i = 1; i < line.length; i++) {
     const l = dist(line[i - 1], line[i]);
-    if (s + l > from && s < to) out.push({ a: line[i - 1], b: line[i], s });
+    // A repeated sample has no heading of its own; a segment meeting the range at its end only is not in it.
+    if (l > 1e-6 && s + l > from + 0.05 && s < to - 0.05) out.push({ a: line[i - 1], b: line[i], s });
     s += l;
   }
   return out;

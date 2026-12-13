@@ -76,6 +76,9 @@ export interface CastleAssemblyOptions {
   approachTowards?: Point;
   /** Straight length of the castle's approach from the gate before it turns: the outwork ends within it. */
   approachStraightMeters?: number;
+  /** The castle's approach road from the gate outward: a style outwork keeps off its course beyond the outer passage
+   * (a road winding back past the gate, fort approach consistency B3, B5). */
+  approachLine?: Point[];
   /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
   motteSummitMeters?: number;
   /**
@@ -475,13 +478,35 @@ export function resolveFortGateWorks(
   plan: FortressPlan,
   ring: Point[],
   gatePoint: Point,
-  options: Pick<CastleAssemblyOptions, "approachTowards" | "approachStraightMeters" | "precinct" | "approachPlan">
+  options: Pick<
+    CastleAssemblyOptions,
+    "approachTowards" | "approachStraightMeters" | "precinct" | "approachPlan" | "approachLine"
+  >
 ): FortGateWorks {
   const approach = options.approachPlan;
   const along = options.approachTowards
       ? unitTo(gatePoint, options.approachTowards)
       : unitTo(polygonCentroid(ring), gatePoint),
     across: Point = [-along[1], along[0]];
+  // The approach road beyond `depth` from the gate (its course after the outer passage) keeps its strip off the outwork.
+  const line = options.approachLine ?? [];
+  const clearOfRoadBeyond = (outline: Point[], depth: number) => {
+    let walked = 0;
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i];
+      walked += distance(a, b);
+      if (walked <= depth + GATE_WIDTH_METERS) continue;
+      if (pointInPolygon(b, outline)) return false;
+      for (let k = 0; k < outline.length; k++)
+        if (
+          distance(nearestOnSegment(b, outline[k], outline[(k + 1) % outline.length]), b) <
+          GATE_WIDTH_METERS / 2 + 0.5
+        )
+          return false;
+    }
+    return true;
+  };
   // The approach's own works take the gate: the style's barbican is not raised before them as well.
   const suppressStyleBarbican = !!approach && (!!approach.viaduct || !!approach.outerBarbican);
   const outworks: FortGateOutwork[] = suppressStyleBarbican
@@ -503,8 +528,9 @@ export function resolveFortGateWorks(
         let depth =
           options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
         const fits = (s: number) =>
-          !options.precinct ||
-          [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
+          (!options.precinct ||
+            [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5))) &&
+          clearOfRoadBeyond([at(0, half), at(s, half), at(s, -half), at(0, -half)], s);
         while (depth >= 3 && !fits(depth)) depth -= 0.5;
         if (depth < 3 || half < 2 || !fits(depth)) return [];
         return [

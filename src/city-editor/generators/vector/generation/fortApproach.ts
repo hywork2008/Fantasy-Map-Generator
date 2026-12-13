@@ -13,6 +13,12 @@ export const APPROACH_RESERVE_WIDTH_RANGE = { min: 16, max: 24 } as const;
 export const VIADUCT_PIER_PENETRATION_METERS = 2.5;
 export const WALL_SKIRT_MIN_PENETRATION_METERS = 2.0;
 export const WALL_SKIRT_MAX_METERS = 36;
+/** The road keeps straight this far beyond a barbican's outer passage before it turns (fort approach consistency B4). */
+export const BARBICAN_EXIT_STRAIGHT_METERS = 6;
+/** The shallowest barbican worth raising: shallower, none is laid (B8). */
+export const BARBICAN_MIN_DEPTH_METERS = 6;
+/** A barbican keeps this far from any other road's centre line: half a road's width and a margin (B5). */
+const BARBICAN_ROAD_CLEAR_METERS = 3.0;
 /** How far apart a curtain stretch's ground is read for its skirt. */
 const SEGMENT_SKIRT_STEP_METERS = 4;
 
@@ -151,7 +157,8 @@ export function desiredApproachStraightMeters(mode: ResolvedFortApproachMode | u
     case "crag-viaduct":
       return 34;
     case "barbican-moat":
-      return 30;
+      // The lip of a ditch up to 16 m wide, a 9 m barbican on it and the road's straight run beyond (B4, B8).
+      return 36;
     case "drawbridge-moat":
     case "stone-bridge-moat":
       return 22;
@@ -408,6 +415,26 @@ function polygonClearOfObstacles(
   return true;
 }
 
+/** Whether `outline` keeps `BARBICAN_ROAD_CLEAR_METERS` from every road's centre line: no road's strip lies on it. */
+function polygonClearOfRoads(outline: Point[], roads: readonly Point[][]): boolean {
+  for (const road of roads)
+    for (let i = 1; i < road.length; i++) {
+      const r0 = road[i - 1],
+        r1 = road[i];
+      for (let k = 0; k < outline.length; k++) {
+        const a = outline[k],
+          b = outline[(k + 1) % outline.length];
+        if (
+          pointSegmentDistance(r0, a, b) < BARBICAN_ROAD_CLEAR_METERS ||
+          pointSegmentDistance(r1, a, b) < BARBICAN_ROAD_CLEAR_METERS ||
+          pointSegmentDistance(a, r0, r1) < BARBICAN_ROAD_CLEAR_METERS
+        )
+          return false;
+      }
+    }
+  return true;
+}
+
 /**
  * Build the geometric plan for the fort's gate approach corridor, ditch/ravine, viaduct + drawbridge, and outer
  * barbican (design doc 1 §4.1.1, §4.2, §8 (3)).
@@ -444,9 +471,11 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
   if (bridgeMode) {
     if (input.mode === "crag-viaduct") {
       const targetSpan = clamp(24 + rng() * 12, 20, 36);
+      // A bridgehead barbican and the road's straight run beyond it take their share of the straight leg (B4, B8).
+      const reserve = spec.hasOuterBarbican ? BARBICAN_MIN_DEPTH_METERS + BARBICAN_EXIT_STRAIGHT_METERS : 0;
       const avail =
         input.straightMeters >= 20
-          ? Math.max(18, input.straightMeters - 2)
+          ? Math.max(18, input.straightMeters - 2 - reserve)
           : Math.max(10, Math.min(input.totalApproachMeters - 1, input.straightMeters));
       bridgeLen = clamp(Math.min(targetSpan, avail), 10, 45);
       ditchWidth = clamp(bridgeLen - 5.0, Math.min(18, Math.max(6, bridgeLen - 4.0)), 40);
@@ -540,6 +569,38 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     }
   }
 
+  // The outer barbican (fort approach consistency §8): its depth is what the straight leg leaves short of the road's
+  // straight run beyond its outer passage (B4, B8). A bridgehead stands on the ditch's far lip, so the bridge lands in
+  // it and no way runs round it to the bridge (B1, B2); a forecourt stands against the gate.
+  const straightEnd = input.straightMeters - BARBICAN_EXIT_STRAIGHT_METERS;
+  let bridgeOuter = outerAbutment;
+  let barbicanSite: { kind: FortApproachOuterBarbican["kind"]; outline: Point[]; start: Point; end: Point } | undefined;
+  if (input.mode === "barbican-flat") {
+    const depth = Math.min(12, straightEnd);
+    if (depth >= BARBICAN_MIN_DEPTH_METERS) {
+      const end: Point = [input.gatePoint[0] + outward[0] * depth, input.gatePoint[1] + outward[1] * depth];
+      const outline = orientedRect(input.gatePoint, outward, 0, depth, 6.0);
+      if (polygonClearOfObstacles(outline, otherRoads, waterPolys) && polygonClearOfRoads(outline, otherRoads))
+        barbicanSite = { kind: "forecourt", outline, start: input.gatePoint, end };
+    }
+  } else if (spec.hasOuterBarbican) {
+    const startDist =
+      ditch && bridgeMode && bridgeLen >= 10 && !skipForSkew
+        ? lipMargin + ditchWidth
+        : distance(input.gatePoint, outerAbutment);
+    const depth = Math.min(input.mode === "barbican-moat" ? 9 : 6, straightEnd - startDist);
+    const halfW = input.mode === "barbican-moat" ? 6.0 : 4.8;
+    if (depth >= BARBICAN_MIN_DEPTH_METERS) {
+      const start: Point = [input.gatePoint[0] + outward[0] * startDist, input.gatePoint[1] + outward[1] * startDist];
+      const end: Point = [start[0] + outward[0] * depth, start[1] + outward[1] * depth];
+      const outline = orientedRect(start, outward, 0, depth, halfW);
+      if (polygonClearOfObstacles(outline, otherRoads, waterPolys) && polygonClearOfRoads(outline, otherRoads)) {
+        barbicanSite = { kind: "barbican-gate", outline, start, end };
+        bridgeOuter = start;
+      }
+    }
+  }
+
   let viaduct: FortApproachViaduct | undefined;
   if (bridgeMode && bridgeLen >= 10) {
     const drawbridgeLen =
@@ -551,12 +612,12 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
         ? [input.gatePoint[0] + outward[0] * drawbridgeLen, input.gatePoint[1] + outward[1] * drawbridgeLen]
         : undefined;
     const drawbridgeTo: Point | undefined = drawbridgeLen > 0 ? input.gatePoint : undefined;
-    const stoneFrom = outerAbutment;
+    const stoneFrom = bridgeOuter;
     const stoneTo = drawbridgeFrom ?? input.gatePoint;
 
     const stoneRun = distance(stoneFrom, stoneTo);
     const toMeters = input.gateLevelMeters;
-    const outerGround = input.groundAt(outerAbutment);
+    const outerGround = input.groundAt(bridgeOuter);
     const fromMeters = Math.max(
       input.gateLevelMeters - Math.min(2.5, stoneRun * 0.08),
       Math.min(input.gateLevelMeters, outerGround)
@@ -566,14 +627,14 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     for (let i = 0; i <= 6; i++) {
       const t = i / 6;
       const sample: Point = [
-        input.gatePoint[0] + (outerAbutment[0] - input.gatePoint[0]) * t,
-        input.gatePoint[1] + (outerAbutment[1] - input.gatePoint[1]) * t
+        input.gatePoint[0] + (bridgeOuter[0] - input.gatePoint[0]) * t,
+        input.gatePoint[1] + (bridgeOuter[1] - input.gatePoint[1]) * t
       ];
       const h = input.groundAt(sample);
       if (Number.isFinite(h)) minGround = Math.min(minGround, h);
     }
     const pierFloorMeters = (Number.isFinite(minGround) ? minGround : toMeters) - VIADUCT_PIER_PENETRATION_METERS;
-    const spanLen = distance(input.gatePoint, outerAbutment);
+    const spanLen = distance(input.gatePoint, bridgeOuter);
     const cutStart = Math.min(0.8, spanLen * 0.1);
     const cutEnd = Math.max(cutStart + 1, spanLen - 0.8);
     const cutout: VectorPolygon = {
@@ -597,40 +658,23 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
   }
 
   let outerBarbican: FortApproachOuterBarbican | undefined;
-  if (input.mode === "barbican-flat") {
-    const depth = clamp(Math.min(12, Math.max(6, input.straightMeters - 1)), 6, 13);
-    const endPoint: Point = [input.gatePoint[0] + outward[0] * depth, input.gatePoint[1] + outward[1] * depth];
-    outerAbutment = endPoint;
-    const outline = orientedRect(input.gatePoint, outward, 0, depth, 6.0);
-    if (polygonClearOfObstacles(outline, otherRoads, waterPolys)) {
-      const baseMeters = input.gateLevelMeters;
-      outerBarbican = {
-        kind: "forecourt",
-        outline,
-        passages: [input.gatePoint, endPoint],
-        widthMeters: 4.5,
-        baseMeters,
-        skirtMeters: computeFoundationSkirtDepth(outline, baseMeters, input.groundAt, 2.5)
-      };
-    }
-  } else if (spec.hasOuterBarbican) {
-    const depth = input.mode === "barbican-moat" ? 9 : 6;
-    const halfW = input.mode === "barbican-moat" ? 6.0 : 4.8;
-    const startPt = outerAbutment;
-    const endPt: Point = [startPt[0] + outward[0] * depth, startPt[1] + outward[1] * depth];
-    const outline = orientedRect(startPt, outward, 0, depth, halfW);
-    if (polygonClearOfObstacles(outline, otherRoads, waterPolys)) {
-      const baseMeters = viaduct ? viaduct.fromMeters : input.groundAt(startPt);
-      outerBarbican = {
-        kind: "barbican-gate",
-        outline,
-        passages: [startPt, endPt],
-        widthMeters: 4.5,
-        baseMeters,
-        skirtMeters: computeFoundationSkirtDepth(outline, baseMeters, input.groundAt, 2.5)
-      };
-      outerAbutment = endPt;
-    }
+  if (barbicanSite) {
+    // A forecourt's floor is the gate's sill; a bridgehead's the bridge's outer end, or its own ground with no bridge.
+    const baseMeters =
+      barbicanSite.kind === "forecourt"
+        ? input.gateLevelMeters
+        : viaduct && bridgeOuter === barbicanSite.start
+          ? viaduct.fromMeters
+          : input.groundAt(barbicanSite.start);
+    outerBarbican = {
+      kind: barbicanSite.kind,
+      outline: barbicanSite.outline,
+      passages: [barbicanSite.start, barbicanSite.end],
+      widthMeters: 4.5,
+      baseMeters,
+      skirtMeters: computeFoundationSkirtDepth(barbicanSite.outline, baseMeters, input.groundAt, 2.5)
+    };
+    outerAbutment = barbicanSite.end;
   }
 
   const missing: FortApproachPart[] = [];
