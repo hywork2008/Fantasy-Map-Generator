@@ -75,6 +75,12 @@
 | **`polygonal`（多角形・長方形）** | `natural` / `low-hill`、古代ローマ風・中世平城・近世稜堡 | 4〜8 角形（長方形・台形・五〜八角形）。ローマ砦風の長方形や稜堡式の星形・多角形を含む |
 | **`multi-ward`（複郭：内郭＋外郭）** | 中〜大規模（目安 `garrison >= 300`）、または段差のある地形 | 最も高い位置に**内郭（Inner Ward / 本丸）**を置き、一段低い平坦面または外周に**外郭（Outer Ward / 二の丸）**を接続・包囲させる |
 
+実装上の扱い（2026-12-13）:
+
+- 形状モード `FortCurtainPlan.mode` は外郭の城壁の形の系統で、`terrain-hugging` と `polygonal` の 2 つである。複郭は、どちらの外郭の内側にも内郭を置く構成として `supportsFortMultiWard` で別に決める。丘の砦は複郭でも外郭は `terrain-hugging` のままとする。
+- `terrain-hugging` では、敷地に起伏（`doc.environment.relief`）が既にある時に地形を読む。尾根形（`ridge`）・岩山形（`crag-spur`）は尾根の向き（両側への落ち込みが最も小さい軸）に長軸を合わせ、岩山形の細い先端を落ち込みの大きい側へ向ける。各頂点は、中心から `4.5 m` 下がる崖縁（尾根の肩）へ半分だけ寄せる（`fortRidgeBearing`、`buildFortCurtainPolygon` の `hugTerrain`）。等高線形（`contour`）は崖縁をそのままなぞる。
+- 起伏が無い敷地では読む地形が無いため、型紙の形で城壁を描き、後から城の丘（`castle-landform` の `summitPolygon`）を城壁の形に合わせて作る。
+
 ### 3.2 敷地面積の動的決定
 
 固定 4 段階（`tiny`〜`large`、上限 18,000 m²）を、必要収容人数から算出する連続的な目標面積へ拡張する。

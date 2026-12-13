@@ -6,6 +6,7 @@ import { widthAt } from "@/city-editor/generators/vector/geometry/network";
 import { indexedContains, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorShipFootprint } from "@/city-editor/generators/vector/harbor";
 import { gallowsMound, windmillSweep } from "@/city-editor/generators/vector/landmark";
 import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
@@ -13,6 +14,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
 import type { VectorPolygon, VectorSite } from "@/city-editor/types/vector/generation";
 import type { VectorHarborPlan } from "@/city-editor/types/vector/harbor";
+import { unpinched } from "./forest";
 import { generationFingerprint } from "./generationFingerprint";
 import { allocateVectorResidents, vectorFabricDwellings, vectorPlacementDwellings } from "./urbanCapacity";
 import { vectorUrbanFingerprint } from "./urbanState";
@@ -153,9 +155,15 @@ function insideIntervals(s: VectorSegment, h: number): [number, number][] {
 /**
  * A path cut to the square: a closed path or preset whole if any of it lies inside, an open road its longest piece
  * inside, its segments keeping their ids (`kept` records the part of each), a river whole. Undefined: none of it
- * inside. Whole: the path itself, with `kept` left empty.
+ * inside. Whole: the path itself, with `kept` left empty. A road that leaves the map and comes back keeps the piece
+ * holding the most anchors in `pinned` (a kept feature's way in, a gate's road), the longest of those.
  */
-function cropPath(path: VectorPath, h: number, kept: Kept): VectorPath | undefined {
+function cropPath(
+  path: VectorPath,
+  h: number,
+  kept: Kept,
+  pinned: readonly CurveAnchor[] = []
+): VectorPath | undefined {
   // A river runs on whole: its bed falls along its whole course (`vectorTerrain`), which a cut would raise.
   if (path.role === "river") return path;
   const inside = (p: Point) => Math.abs(p[0]) <= h && Math.abs(p[1]) <= h;
@@ -196,7 +204,10 @@ function cropPath(path: VectorPath, h: number, kept: Kept): VectorPath | undefin
       }
       return n + l;
     }, 0);
-  const best = pieces.sort((x, y) => length(y) - length(x))[0];
+  const holds = (piece: Piece[]) =>
+      pinned.filter(a => piece.some(s => s.id === a.segmentId && a.t >= s.kept[0] - 1e-9 && a.t <= s.kept[1] + 1e-9))
+        .length,
+    best = pieces.sort((x, y) => holds(y) - holds(x) || length(y) - length(x))[0];
   if (!best || length(best) < 1) return undefined;
   // A sliver of a segment left at either end would fold the path's band at the bend before it: the piece ends at that
   // segment's start instead.
@@ -260,7 +271,13 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
       const points = recordPoints(value);
       return points.length > 0 && !points.some(inside);
     },
-    clip = (polygons: VectorPolygon[]) => regionBoolean(polygons, [square], "intersection");
+    clip = (polygons: VectorPolygon[]) => regionBoolean(polygons, [square], "intersection"),
+    // A field or wood running out across the map's edge and back is cut into an outline that meets itself on the edge:
+    // it is split at the pinch, and any sliver left unsimple goes, as when the zones were laid (`raiseVectorLandUse`).
+    clipSimple = (polygons: VectorPolygon[]) =>
+      clip(polygons)
+        .flatMap(unpinched)
+        .filter(r => regionArea(r) >= 1 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true)));
   // The ground and the waters were laid on the generation range, and are read on it.
   doc.frame.rangeExtentMeters = doc.frame.extentMeters;
   doc.frame.extentMeters = map;
@@ -280,14 +297,22 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     }
   }
   // Paths, and the anchors on them.
-  const kept = new Map<string, Kept>();
+  const kept = new Map<string, Kept>(),
+    // A kept feature's way in joins its road where the cut keeps it, its connector ending there; a gate keeps the
+    // road through it (a castle's approach winding off the map and back keeps its gate's end).
+    pinned = new Map<string, CurveAnchor[]>(),
+    pin = (a: CurveAnchor) => pinned.set(a.pathId, [...(pinned.get(a.pathId) ?? []), a]);
+  for (const [id, f] of Object.entries(doc.environment?.features ?? {})) if (!removedFeatures.has(id)) pin(f.access);
+  for (const gate of Object.values(doc.connections.gates))
+    for (const a of doc.connections.nodes[gate.nodeId]?.anchors ?? [])
+      if (a.pathId !== gate.wallPathId && doc.paths[a.pathId]?.role === "road") pin(a);
   for (const [id, path] of Object.entries(doc.paths)) {
     if (featurePaths.has(id)) {
       delete doc.paths[id];
       continue;
     }
     const k: Kept = new Map(),
-      cut = cropPath(path, h, k);
+      cut = cropPath(path, h, k, pinned.get(id));
     if (!cut) delete doc.paths[id];
     else {
       doc.paths[id] = cut;
@@ -576,14 +601,14 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
           delete env.ferries[id];
         else f.farInFrame &&= Math.max(Math.abs(f.farLanding[0]), Math.abs(f.farLanding[1])) <= h - 1;
     if (env.forest) {
-      const regions = clip(env.forest.regions);
+      const regions = clipSimple(env.forest.regions);
       env.forest = { ...env.forest, regions, areaM2: regions.reduce((n, r) => n + regionArea(r), 0) };
     }
     if (env.landUse)
       env.landUse = {
         ...env.landUse,
         zones: env.landUse.zones.map(z => {
-          const regions = clip(z.regions);
+          const regions = clipSimple(z.regions);
           return { ...z, regions, areaM2: regions.reduce((n, r) => n + regionArea(r), 0) };
         }),
         // A furlong's strips are kept whole: one across the edge goes.

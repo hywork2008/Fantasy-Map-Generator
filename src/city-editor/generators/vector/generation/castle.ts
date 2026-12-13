@@ -369,7 +369,8 @@ export function reserveVectorCastle(
       buildFortCurtainPolygon(center, areaM2, angle, settings.seed, fortPlan.shapeKind, {
         insetMeters: castleCurtainInset(doc, settings, false, square(center, Math.sqrt(areaM2), angle).outer),
         bastioned: castleStyle === "bastion-citadel",
-        height
+        height,
+        hugTerrain: fortPlan.mode === "terrain-hugging"
       });
     const hubClearOf = (site: VectorPolygon, margin: number) => {
       let ring = roundedOffsetRing(site.outer, margin);
@@ -1618,19 +1619,30 @@ function ascentRoute(
   // rather than falling back to the straight climb below.
   const routeOpts = { bounds };
   stripDepth = distance(start, out) - 1;
-  // Where no way keeps off the ditch's strip, the road takes one across it: the ditch is then dug shorter.
-  for (const offDitch of ditchBefore ? [true, false] : [false]) {
+  // A gentle cart grade first; where none winds around, a steeper stepped ascent (up to 35%) that still avoids the
+  // castle. The ditch the approach mode is chosen for outranks the gentler grade by a step: a road keeping off its strip
+  // at 22% comes before a cart road across it, and a road crosses the strip (the ditch then dug shorter) only where none
+  // at that grade keeps off it.
+  const CART = { grade: CART_GRADE, cells: [8, 12] },
+    STEPPED = { grade: 0.22, cells: [10] },
+    STEEP = { grade: 0.35, cells: [10] },
+    passes = ditchBefore
+      ? [
+          { ...CART, offDitch: true },
+          { ...STEPPED, offDitch: true },
+          { ...CART, offDitch: false },
+          { ...STEPPED, offDitch: false },
+          { ...STEEP, offDitch: true },
+          { ...STEEP, offDitch: false }
+        ]
+      : [CART, STEPPED, STEEP].map(p => ({ ...p, offDitch: false }));
+  for (const { grade, cells, offDitch } of passes) {
     keepOffDitch = offDitch;
-    for (const cell of [8, 12]) {
-      const route = gradedRoute(out, target, height, blocked, crossesRoute, half, CART_GRADE, cell, [], routeOpts);
-      if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
+    for (const cell of cells) {
+      const route = gradedRoute(out, target, height, blocked, crossesRoute, half, grade, cell, [], routeOpts);
+      if (route && route.length >= 2)
+        return [start, ...roundCorners(simplifyFreehand(route, grade === CART_GRADE ? cell * 0.6 : 6), cell)];
     }
-  }
-  keepOffDitch = false;
-  // If a gentle cart grade cannot wind around, allow a steeper stepped ascent (up to 35%) that still avoids the castle.
-  for (const grade of [0.22, 0.35]) {
-    const route = gradedRoute(out, target, height, blocked, crosses, half, grade, 10, [], routeOpts);
-    if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, 6), 10)];
   }
   return [start, out, target];
 }

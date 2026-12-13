@@ -592,6 +592,27 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
     expect(plan!.ditch).toBeDefined();
   }, 240000);
 
+  it.each([
+    // A field running off the map and back was cut into an outline meeting itself on the map's edge (`land-use`).
+    ["dome", "steep-hill", "auto", 80, "probe-steep-hill-auto-1"],
+    // The castle's road wound off the map and back: the crop kept the longer piece, not the castle's way in.
+    ["slope", "steep-hill", "barbican-moat", 300, "probe-steep-hill-barbican-moat-2"],
+    // The approach itself wound off the map and back: the crop kept the piece without the gate (`gate-access`).
+    ["valley", "cliff-crag", "crag-viaduct", 1000, "probe-cliff-crag-crag-viaduct-4"]
+  ] as const)(
+    "cuts a %s-relief %s fort (%s, %d people) to its map with its land use, way in and gate intact",
+    (elevationPreset, siteTerrain, approachMode, population, seed) => {
+      const { doc } = fort(population, seed, false, {
+        elevationPreset,
+        elevationRelief: 30,
+        castle: { position: "auto", size: "auto", siteTerrain, approachMode }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(vectorFortApproachPlan(doc)!.missing).toEqual([]);
+    },
+    240000
+  );
+
   it("auto-selects and generates crag-viaduct on cliff-crag when approachMode is auto", () => {
     const seed =
       Array.from({ length: 20 }, (_, i) => `f3-auto-${i}`).find(

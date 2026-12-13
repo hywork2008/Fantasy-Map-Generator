@@ -10,7 +10,15 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 
-export type FortCurtainMode = "terrain-hugging" | "polygonal" | "multi-ward";
+/**
+ * How the fort's outer curtain takes its shape (docs/plan/ce-meshless-fort-structure-and-relief.md §3.1):
+ * - `terrain-hugging`: a hill or crag fort's wall follows the ground it stands on (`buildFortCurtainPolygon`'s
+ *   `hugTerrain`): turned along a ridge and drawn in to its brow where relief is already laid; where none is, the
+ *   castle's hill is raised to the wall's shape afterwards (`castle-landform`'s `summitPolygon`).
+ * - `polygonal`: a geometric plan (rectangle, trapezoid, regular or irregular polygon, bastioned trace) on any ground.
+ * A multi-ward fort (§3.1's third row) is either, with an inner ward inside its outer curtain (`supportsFortMultiWard`).
+ */
+export type FortCurtainMode = "terrain-hugging" | "polygonal";
 
 export type FortCurtainShapeKind =
   | "ridge"
@@ -170,10 +178,6 @@ export function resolveFortCurtainPlan(options: FortCurtainPlanOptions): FortCur
     else shapeKind = options.garrison >= 350 ? "octagon" : "heptagon";
   }
 
-  if (supportsFortMultiWard(options.castleStyle, options.garrison)) {
-    mode = "multi-ward";
-  }
-
   return {
     mode,
     shapeKind,
@@ -245,6 +249,66 @@ export interface FortCurtainPolygonOptions {
   insetMeters?: number;
   bastioned?: boolean;
   height?: (p: Point) => number;
+  /** A `terrain-hugging` curtain: with `height`, the shape is turned along the ground's ridge and drawn to its brow. */
+  hugTerrain?: boolean;
+}
+
+/** How far below the fort's centre the ground must fall to mark the brow its wall keeps to (as `contour`'s). */
+const BROW_DROP_METERS = 4.5;
+/** Least fall across the site for the ground to set the wall's lie: below it the site reads as flat. */
+const MIN_RELIEF_METERS = 1.5;
+const READING_DIRECTIONS = 16;
+
+/**
+ * The lie of the ground about `center` within `radius`: the bearing of its ridge (the axis it falls least along, both
+ * ways), pointed to the end that falls further, a spur's tip. Undefined where the ground is too flat to read.
+ */
+export function fortRidgeBearing(center: Point, radius: number, height: (p: Point) => number): number | undefined {
+  const top = height(center);
+  const drops = Array.from({ length: READING_DIRECTIONS }, (_, i) => {
+    const a = (i * Math.PI * 2) / READING_DIRECTIONS;
+    // The nearer ring catches a brow inside the site; the farther its fall beyond.
+    return Math.max(
+      top - height([center[0] + Math.cos(a) * radius * 0.6, center[1] + Math.sin(a) * radius * 0.6]),
+      top - height([center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius])
+    );
+  });
+  if (Math.max(...drops) - Math.min(...drops) < MIN_RELIEF_METERS) return undefined;
+  const half = READING_DIRECTIONS / 2;
+  let best = 0;
+  for (let i = 1; i < half; i++) if (drops[i] + drops[i + half] < drops[best] + drops[best + half]) best = i;
+  const end = drops[best + half] > drops[best] ? best + half : best;
+  return (end * Math.PI * 2) / READING_DIRECTIONS;
+}
+
+/**
+ * Draw each vertex of a local (unrotated) outline toward the brow where the ground falls `BROW_DROP_METERS` below the
+ * centre along its bearing: halfway, within 0.7–1.3 of its own reach, so the template's character stays. A bearing
+ * with no brow in reach keeps its vertex.
+ */
+function drawToBrow(local: Point[], center: Point, angle: number, height: (p: Point) => number): Point[] {
+  const top = height(center),
+    c = Math.cos(angle),
+    s = Math.sin(angle);
+  return local.map(([x, y]) => {
+    const r = Math.hypot(x, y);
+    if (r < 1e-6) return [x, y] as Point;
+    const ux = x / r,
+      uy = y / r,
+      wx = ux * c - uy * s,
+      wy = ux * s + uy * c,
+      step = Math.max(2, r * 0.05);
+    let brow: number | undefined;
+    for (let probe = r * 0.6; probe <= r * 1.4 + 1e-6; probe += step) {
+      if (top - height([center[0] + wx * probe, center[1] + wy * probe]) > BROW_DROP_METERS) {
+        brow = probe;
+        break;
+      }
+    }
+    if (brow === undefined) return [x, y] as Point;
+    const reach = Math.max(r * 0.7, Math.min(r * 1.3, (r + brow) / 2));
+    return [ux * reach, uy * reach] as Point;
+  });
 }
 
 /**
@@ -254,12 +318,13 @@ export interface FortCurtainPolygonOptions {
 export function buildFortCurtainPolygon(
   center: Point,
   targetAreaM2: number,
-  angle: number,
+  bearing: number,
   seed: string,
   kind: FortCurtainShapeKind,
   options: FortCurtainPolygonOptions = {}
 ): VectorPolygon {
   const rng = makeRng(`${seed}:fort:poly:${kind}`);
+  let angle = bearing;
   const inset = options.insetMeters ?? DEFAULT_INSET_METERS;
   const baseRadius = Math.sqrt(targetAreaM2 / Math.PI);
   const maxAspect = Math.max(1.25, targetAreaM2 / (inset * 2 + 26) ** 2);
@@ -268,6 +333,9 @@ export function buildFortCurtainPolygon(
   if (effectiveKind === "contour" && !options.height) {
     effectiveKind = "crag-spur";
   }
+  // A terrain-hugging wall lies along the ground's ridge, its narrow end (a spur's, +X) toward the end that falls away.
+  const hug = options.hugTerrain && options.height ? options.height : undefined;
+  if (hug && effectiveKind !== "contour") angle = fortRidgeBearing(center, baseRadius, hug) ?? angle;
 
   let local: Point[];
   switch (effectiveKind) {
@@ -358,7 +426,7 @@ export function buildFortCurtainPolygon(
       const sy = 1 / sx;
       local = Array.from({ length: n }, (_, i) => {
         const a = (i * Math.PI * 2) / n + (rng() - 0.5) * 0.18;
-        // Narrower toward the approach (+X) and broader toward the cliff flank (-X).
+        // Narrower toward the spur's tip (+X, away from the approach's side) and broader toward its neck (-X).
         const taper = 1 - 0.16 * Math.cos(a);
         const r = baseRadius * taper * (0.84 + rng() * 0.32);
         return [Math.cos(a) * r * sx, Math.sin(a) * r * sy] as Point;
@@ -393,6 +461,10 @@ export function buildFortCurtainPolygon(
     }
   }
 
+  if (hug && effectiveKind !== "contour") {
+    const hugging = normalizePolygon(drawToBrow(local, center, angle, hug), center, targetAreaM2, angle);
+    if (isValidFortPrecinct(hugging, inset)) return { outer: hugging, holes: [] };
+  }
   const candidate = normalizePolygon(local, center, targetAreaM2, angle);
   if (isValidFortPrecinct(candidate, inset)) return { outer: candidate, holes: [] };
 

@@ -116,6 +116,45 @@ describe("fortCurtain continuous area scaling and freeform polygons (Phase F1)",
     "irregular-poly"
   ];
 
+  it("lays a terrain-hugging curtain along the ground's ridge and keeps a flat site's template", () => {
+    // A ridge running at 1.0 rad, falling 0.3 m a metre to its flanks and gently toward its far (+) end.
+    const ridge = 1.0,
+      along = ([x, y]: Point) => x * Math.cos(ridge) + y * Math.sin(ridge),
+      across = ([x, y]: Point) => -x * Math.sin(ridge) + y * Math.cos(ridge),
+      height = (p: Point) => 40 - 0.3 * Math.abs(across(p)) - 0.04 * along(p);
+    const axis = (ring: Point[]) => {
+      const cx = ring.reduce((n, p) => n + p[0], 0) / ring.length,
+        cy = ring.reduce((n, p) => n + p[1], 0) / ring.length;
+      let xx = 0,
+        yy = 0,
+        xy = 0;
+      for (const [x, y] of ring) {
+        xx += (x - cx) ** 2;
+        yy += (y - cy) ** 2;
+        xy += (x - cx) * (y - cy);
+      }
+      return 0.5 * Math.atan2(2 * xy, xx - yy);
+    };
+    for (const kind of ["ridge", "crag-spur"] as const) {
+      const poly = buildFortCurtainPolygon([0, 0], 9000, -0.6, `hug-${kind}`, kind, {
+        insetMeters: 8,
+        height,
+        hugTerrain: true
+      });
+      const off = Math.abs(((axis(poly.outer) - ridge + Math.PI / 2) % Math.PI) - Math.PI / 2);
+      expect(off, kind).toBeLessThan(0.3);
+      expect(Math.abs(regionArea(poly))).toBeGreaterThan(9000 * 0.95);
+    }
+    const flat = buildFortCurtainPolygon([0, 0], 9000, -0.6, "hug-flat", "ridge", {
+      insetMeters: 8,
+      height: () => 12,
+      hugTerrain: true
+    });
+    expect(flat.outer).toEqual(
+      buildFortCurtainPolygon([0, 0], 9000, -0.6, "hug-flat", "ridge", { insetMeters: 8 }).outer
+    );
+  });
+
   it.each(allKinds)("builds a valid non-square %s polygon with clean inset curtain and court", kind => {
     const height = ([x, y]: Point) => Math.max(0, 15 - Math.hypot(x * 0.8, y * 1.1) * 0.12);
     for (const area of [2800, 12000, 35000]) {
@@ -153,7 +192,8 @@ describe("fortCurtain continuous area scaling and freeform polygons (Phase F1)",
       historicalPeriod: "highMedieval",
       castleStyle: "norman-keep"
     });
-    expect(mwPlan.mode).toBe("multi-ward");
+    // A multi-ward fort's outer curtain keeps its own shape family: a hill fort's still hugs its hill.
+    expect(mwPlan.mode).toBe("terrain-hugging");
   });
 
   it("builds concentric and bailey-and-keep multi-ward plans with 3..8 m elevation steps and connecting ramps", () => {
