@@ -123,6 +123,8 @@
 | **`barbican-flat`**（城壁・バービカン・平地） | `natural` / `low-hill` | 堀を持たない平地・緩斜面で、城壁前面に張り出したバービカン（外門＋囲壁前庭）で進入路を屈曲させる |
 | **`graded-ramp`**（丘陵・登城路） | `low-hill` / `steep-hill` | 斜面を切通し・つづら折りで登る石畳の登城路（内郭・外郭の段丘型に適合） |
 
+> 2026-12-13 追記: 立地地形と城門アプローチの組み合わせの可否（成り立たない組み合わせを明示した時は、城門アプローチを替えて診断 `castle-approach-incompatible` を出す）、城門の前の平場と城門の向き、橋の高さの規則、バービカンの型と置き方、2D と 3D の一致、自動検査 `verifyFortApproach` は [ce-meshless-fort-approach-consistency.md](ce-meshless-fort-approach-consistency.md) で定めた。上の表の「明示指定時は必ず出し続け」は、その組み合わせ表（同書 §5.1）で成り立つ組み合わせに限る。
+
 ### 4.1.1 入口アプローチ敷地の先行確保（Approach Reserve）
 
 平地・丘陵・断崖を問わず城の入口パターンを柔軟に切り替えられるよう、**城門前面（外側方向）に十分な広さの入口専用敷地（`approachReserve`）を骨格生成時に先行予約する**。

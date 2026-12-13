@@ -35,11 +35,12 @@ export type FortApproachViolationCode =
   | "approach-barbican-road-overlap"
   | "approach-barbican-raised"
   | "approach-barbican-skew"
+  | "approach-road-along-curtain"
   | "approach-2d3d-mismatch";
 
 export interface FortApproachViolation {
   code: FortApproachViolationCode;
-  /** The rule of the design doc: H1–H5, B1–B7, §5.1, §6, §9. */
+  /** The rule of the design doc: H1–H5, B1–B7, R1, §5.1, §6, §9. */
   rule: string;
   /** The structure it is found on: `bridge`, `barbican:<i>`, `gate`. */
   subject: string;
@@ -65,6 +66,11 @@ export const FORT_APPROACH_LIMITS = {
   footRangeMeters: 1.5,
   skirtMeters: 2.5,
   axisDegrees: 10,
+  /** R1: the stretch of the approach road from the gate that passes through the gatehouse and along nothing else. */
+  gateReachMeters: 8,
+  /** R1: the road's edge keeps at least this off the curtain's face; a longer run within it is a road along the wall. */
+  curtainClearMeters: 0.5,
+  curtainRunMeters: 1,
   drawnShare: 0.6
 } as const;
 
@@ -411,6 +417,39 @@ export function checkFortApproach(g: FortApproachGeometry): FortApproachViolatio
     );
     if (skew > L.axisDegrees)
       out.push({ code: "approach-barbican-skew", rule: "B7", subject, measured: skew, limit: L.axisDegrees });
+  }
+
+  // R1: the approach road leaves the gate and keeps off the curtain: it does not run along the wall's foot.
+  {
+    const curtainLine = closedRing(g.curtain.line),
+      reach = g.curtain.halfWidthMeters + half + L.curtainClearMeters;
+    let station = 0,
+      along = 0,
+      first: Point | undefined;
+    for (let i = 1; i < approachLine.length; i++) {
+      const a = approachLine[i - 1],
+        b = approachLine[i],
+        l = dist(a, b),
+        steps = Math.max(1, Math.ceil(l));
+      for (let k = 0; k < steps; k++) {
+        const t = (k + 0.5) / steps,
+          p: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (station + l * t > L.gateReachMeters && nearestOnPolyline(p, curtainLine).dist < reach) {
+          along += l / steps;
+          first ??= p;
+        }
+      }
+      station += l;
+    }
+    if (along > L.curtainRunMeters)
+      out.push({
+        code: "approach-road-along-curtain",
+        rule: "R1",
+        subject: "road",
+        ...(first ? { at: first } : {}),
+        measured: along,
+        limit: L.curtainRunMeters
+      });
   }
 
   // §9: the 2D view draws what the 3D view raises.

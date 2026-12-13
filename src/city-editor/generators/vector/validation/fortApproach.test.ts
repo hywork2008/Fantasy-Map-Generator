@@ -76,6 +76,23 @@ describe("checkFortApproach (docs/plan/ce-meshless-fort-approach-consistency.md 
     expect(checkFortApproach(bridgehead())).toEqual([]);
   });
 
+  it("finds an approach road running along the curtain's foot (R1)", () => {
+    const along = checkFortApproach(
+      bridgehead({
+        approach: {
+          line: [
+            [0, 0],
+            [0, 3],
+            [-25, 3]
+          ],
+          widthMeters: 4
+        }
+      })
+    ).filter(v => v.rule === "R1");
+    expect(along).toHaveLength(1);
+    expect(along[0].measured).toBeGreaterThan(15);
+  });
+
   it("finds the way round a barbican standing off the lip (B1, B2)", () => {
     // The plan's outer barbican begins `lipMargin` (2.5 m) beyond the ditch: a strip to walk round it.
     const codes = checkFortApproach(bridgehead({}, 17)).map(v => v.rule);

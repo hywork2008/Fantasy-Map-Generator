@@ -1483,16 +1483,20 @@ export function applyCastleSiteLandform(
         seed: settings.seed
       })
     : undefined;
-  const front = frontMode
-    ? {
-        lengthMeters: Math.min(
-          desiredApproachStraightMeters(frontMode) - FRONT_EXIT_ON_SLOPE_METERS,
-          footWidth * FRONT_MAX_FOOT_SHARE
-        ),
-        halfWidthMeters: FORT_APPROACH_SPECS[frontMode].reserveWidthMeters / 2 + 4,
-        origin: gateSide!.mid
-      }
-    : undefined;
+  // A ramp climbs the landform's own ridge (§6): its gate takes only the ground its gatehouse's barbican stands on,
+  // not a level neck out from the hill, which stood out of the slope as a block the winding road never used.
+  const front = !frontMode
+    ? undefined
+    : frontMode === "graded-ramp"
+      ? { ...RAMP_FRONT, origin: gateSide!.mid }
+      : {
+          lengthMeters: Math.min(
+            desiredApproachStraightMeters(frontMode) - FRONT_EXIT_ON_SLOPE_METERS,
+            footWidth * FRONT_MAX_FOOT_SHARE
+          ),
+          halfWidthMeters: FORT_APPROACH_SPECS[frontMode].reserveWidthMeters / 2 + 4,
+          origin: gateSide!.mid
+        };
 
   const part = {
     kind: "castle-landform" as const,
@@ -1525,6 +1529,10 @@ export function applyCastleSiteLandform(
   }
 }
 
+/** How far an ascent road's centre line keeps from the curtain's outer face: half a road and a margin. Within it the
+ * road ran along the curtain's foot, under the wall in 3D and across it in 2D (fort approach consistency §19). */
+const ASCENT_CURTAIN_CLEAR_METERS = 4;
+
 /**
  * A cart road up to a castle apart from its town (§4.3, C7): from its gate to the road it is reached from, by the
  * natural relief's grade-costed search (`gradedRoute`), winding up the hill in hairpins where it must. The straight
@@ -1542,7 +1550,10 @@ function ascentRoute(
   localWindow = false,
   /** The approach crosses a ditch dug square before the gate (`planFortApproach`): the road winding on from the
    * straight leg's end must not turn back into its strip, or the ditch has no length left to dig beside the bridge. */
-  ditchBefore = false
+  ditchBefore = false,
+  /** How far inside the precinct its curtain stands, where it is not `curtainInsetMeters` (a fort's approach passes the
+   * curtain's inset and a margin there, for the straight leg's reach). */
+  curtainMeters = curtainInsetMeters
 ): Point[] {
   const height = vectorGroundNow(doc),
     water = allVectorWater(doc),
@@ -1553,7 +1564,10 @@ function ascentRoute(
     // rather than cutting across the castle or burying under its terrace.
     castleBody = (() => {
       try {
-        return offsetRing(precinct, -Math.max(0.5, curtainInsetMeters - CASTLE_WALL_METERS / 2 - 2));
+        return offsetRing(
+          precinct,
+          -Math.max(0.5, curtainMeters - CASTLE_WALL_METERS / 2 - ASCENT_CURTAIN_CLEAR_METERS)
+        );
       } catch {
         return precinct;
       }
@@ -1598,13 +1612,14 @@ function ascentRoute(
     return x1 >= bounds[0] && x0 <= bounds[2] && y1 >= bounds[1] && y0 <= bounds[3];
   };
 
-  const localLines = [
-      ...Object.values(doc.paths)
-        .filter(p => p.role === "river" || p.role === "wall")
-        .map(p => samplePath(p).map(s => s.point)),
-      [...castleBody, castleBody[0]]
-    ].filter(inBounds),
-    crosses = segmentCrossingIndex(localLines);
+  const outerLines = Object.values(doc.paths)
+      .filter(p => p.role === "river" || p.role === "wall")
+      .map(p => samplePath(p).map(s => s.point))
+      .filter(inBounds),
+    localLines = [...outerLines, [...castleBody, castleBody[0]]].filter(inBounds),
+    crosses = segmentCrossingIndex(localLines),
+    // The straight leg leaves the gate through the castle's own ground: it crosses the body's edge by design.
+    crossesLeg = segmentCrossingIndex(outerLines);
   const localWater = water.filter(w => inBounds(w.outer));
   const localWalls = walls.filter(w => inBounds(w.outer));
   const otherFeatures = Object.values(doc.environment?.features ?? {})
@@ -1641,7 +1656,7 @@ function ascentRoute(
   if (outMeters > minOut) {
     for (let d = outMeters; d >= minOut; d = Math.max(minOut, d - 4)) {
       const candidate: Point = [start[0] + normal[0] * d, start[1] + normal[1] * d];
-      if (!baseBlocked(candidate) && !crosses(start, candidate)) {
+      if (!baseBlocked(candidate) && !crossesLeg(start, candidate)) {
         out = candidate;
         break;
       }
@@ -1753,6 +1768,9 @@ function settleCastleFront(part: VectorReliefCastleLandformPart, curtainInsetMet
   };
 }
 
+/** A ramp's gate's level ground beyond the precinct's edge (`graded-ramp`, §6): the curtain's inset and this hold the
+ * style's barbican before the gate. */
+const RAMP_FRONT = { lengthMeters: 10, halfWidthMeters: 8 };
 /** The share of a landform's foot its level ground before the gate may take; the rest falls to the plain. */
 const FRONT_MAX_FOOT_SHARE = 0.6;
 /** How much of the road's straight leg from the gate already runs down the slope beyond the level ground: the last
@@ -2061,7 +2079,8 @@ export function raiseVectorCastle(
                       fullInset + 6,
                       outDist,
                       settings.settlement === "fort",
-                      !!plannedApproachMode && FORT_APPROACH_SPECS[plannedApproachMode].ditchWidthMeters > 0
+                      !!plannedApproachMode && FORT_APPROACH_SPECS[plannedApproachMode].ditchWidthMeters > 0,
+                      fullInset
                     );
                   }
                   return straightExitRoute(start, target, desiredStraight);
