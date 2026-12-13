@@ -57,7 +57,12 @@ import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city-editor/types/contracts/siteConfig";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { ElevationPreset, SettlementGroup } from "@/city-editor/types/generationSettings";
+import {
+  type ElevationPreset,
+  FORT_TERRAIN_SETTINGS,
+  type FortTerrainSetting,
+  type SettlementGroup
+} from "@/city-editor/types/generationSettings";
 import type { TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
@@ -246,6 +251,19 @@ export function createVectorCitySettingsPanel(
         else delete s().terrainField;
       },
       v => (v ? v : text("noLandform"))
+    )
+  );
+  // Broad stronghold terrain around a `fort` settlement (ce-meshless-fort-stronghold-terrain.md §6.2).
+  const fortTerrainControl = add(
+    select<FortTerrainSetting>(
+      "fortTerrain",
+      FORT_TERRAIN_SETTINGS,
+      () => s().fortTerrain ?? "auto",
+      v => {
+        if (v === "auto") delete s().fortTerrain;
+        else s().fortTerrain = v;
+      },
+      v => text(`fortTerrains.${v}`)
     )
   );
   const reliefScale = document.createElement("input");
@@ -828,6 +846,9 @@ export function createVectorCitySettingsPanel(
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
+    // The settlement group as generated (plan §4.3 (2)): a fort chosen is its castle whatever the citadel flag.
+    const group = resolveVectorSettlementGroup(s()),
+      fort = chosenSettlementGroup(s()) === "fort";
     for (const c of [
       coast,
       ...rivers,
@@ -840,7 +861,18 @@ export function createVectorCitySettingsPanel(
       biome
     ])
       (c.element as HTMLSelectElement).disabled = fixedSite;
-    (reliefControl.element as HTMLInputElement).disabled ||= (s().elevationPreset ?? "flat") === "flat";
+    const isFortGroup = group === "fort";
+    (fortTerrainControl.element as HTMLSelectElement).disabled = !isFortGroup;
+    fortTerrainControl.element.title = isFortGroup ? text("fortTerrainHint") : text("fortTerrainOnlyForFort");
+    const fortStrongholdActive =
+      isFortGroup &&
+      (s().fortTerrain ?? "auto") !== "off" &&
+      ((s().fortTerrain !== undefined && s().fortTerrain !== "auto") ||
+        !s().terrainField?.template ||
+        s().terrainField?.template === "cells");
+    (reliefControl.element as HTMLInputElement).disabled = fortStrongholdActive
+      ? false
+      : fixedSite || (s().elevationPreset ?? "flat") === "flat";
     // A river's form is chosen once the river is.
     const count = riverSettings(s().config).length;
     (rivers[1].element as HTMLSelectElement).disabled ||= count < 1;
@@ -851,9 +883,6 @@ export function createVectorCitySettingsPanel(
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
-    // The settlement group as generated (plan §4.3 (2)): a fort chosen is its castle whatever the citadel flag.
-    const group = resolveVectorSettlementGroup(s()),
-      fort = chosenSettlementGroup(s()) === "fort";
     // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag), and for a fort.
     const citadel = fort || (s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true);
     for (const c of castleControls) (c.element as HTMLSelectElement).disabled = !citadel;

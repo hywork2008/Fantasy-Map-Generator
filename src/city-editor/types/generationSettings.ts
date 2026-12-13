@@ -32,6 +32,11 @@ export const FORT_TERRAIN_ARCHETYPES = [
 
 export type FortTerrainArchetype = (typeof FORT_TERRAIN_ARCHETYPES)[number];
 export type FortTerrainSetting = "auto" | "off" | FortTerrainArchetype;
+export const FORT_TERRAIN_SETTINGS = ["auto", "off", ...FORT_TERRAIN_ARCHETYPES] as const;
+
+export function isFortTerrainSetting(value: unknown): value is FortTerrainSetting {
+  return typeof value === "string" && (FORT_TERRAIN_SETTINGS as readonly string[]).includes(value);
+}
 
 /** Skeleton-first wall shape families (§4.3). `bastioned` needs the age of exploration or later. */
 export type WallShape = "organic" | "round" | "oval" | "square" | "polygon" | "bastioned";

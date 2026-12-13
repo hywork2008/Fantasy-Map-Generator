@@ -155,6 +155,28 @@ describe("share codec", () => {
     expect(decodeShare(encodeShare(broken))).toBeNull();
   });
 
+  it("preserves valid fortTerrain values and ignores invalid ones in City Editor share links (Phase T5)", () => {
+    for (const fortTerrain of ["spur-fort", "off", "auto"] as const) {
+      const share = buildShare({
+        seed: `fort-${fortTerrain}`,
+        grid: "hex",
+        size: "micro",
+        settings: { config: DEFAULT_SITE_CONFIG, fortTerrain }
+      });
+      expect(decodeShare(encodeShare(share))?.settings.fortTerrain).toBe(fortTerrain);
+    }
+    const base = buildShare({
+      seed: "fort-bad",
+      grid: "hex",
+      size: "micro",
+      settings: { config: DEFAULT_SITE_CONFIG }
+    });
+    const invalid = { ...base, settings: { ...base.settings, fortTerrain: "volcano-lair" } };
+    const decoded = decodeShare(encodeShare(invalid));
+    expect(decoded).not.toBeNull();
+    expect(decoded?.settings.fortTerrain).toBeUndefined();
+  });
+
   it("compresses and restores the exact input mesh and failed checkpoint", () => {
     const input = createGridDocument({ size: "micro", grid: "voronoi", seed: "original-grid" });
     const share = buildShare({

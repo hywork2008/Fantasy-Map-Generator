@@ -242,4 +242,32 @@ describe("fortTerrainArchetypes (Phase T2)", () => {
     const dummy: [Point, VectorPolygon] | undefined = undefined;
     expect(dummy).toBeUndefined();
   });
+
+  it("follows §6.1 interaction matrix across fortTerrain, elevationPreset, terrainField, approachMode and siteTerrain", () => {
+    // 1. `fortTerrain: "off"` always suppresses broad stronghold terrain.
+    expect(resolveFortTerrainArchetype({ seed: "m1", fortTerrain: "off", elevationPreset: "valley" })).toBeUndefined();
+    // 2. Explicit `terrainField.template` (except `"cells"`) suppresses `"auto"` stronghold terrain, whereas explicit archetype overrides.
+    expect(resolveFortTerrainArchetype({ seed: "m2", fortTerrain: "auto", terrainTemplate: "crag" })).toBeUndefined();
+    expect(resolveFortTerrainArchetype({ seed: "m2", fortTerrain: "spur-fort", terrainTemplate: "crag" })).toBe(
+      "spur-fort"
+    );
+    expect(resolveFortTerrainArchetype({ seed: "m2", fortTerrain: "auto", terrainTemplate: "cells" })).toBeDefined();
+    // 3. Explicit `elevationPreset` filters compatible archetypes while macro-composing.
+    expect(["escarpment-edge", "spur-fort", "coastal-headland"]).toContain(
+      resolveFortTerrainArchetype({ seed: "m3", fortTerrain: "auto", elevationPreset: "slope" })
+    );
+    expect(["summit-crag", "ridge-crest", "spur-fort"]).toContain(
+      resolveFortTerrainArchetype({ seed: "m4", fortTerrain: "auto", elevationPreset: "dome" })
+    );
+    expect(["lowland-moated", "summit-crag"]).toContain(
+      resolveFortTerrainArchetype({ seed: "m5", fortTerrain: "auto", elevationPreset: "basin" })
+    );
+    // 4. Explicit `castle.siteTerrain: "low-hill"` and `"cliff-crag"` align with compatible archetypes.
+    expect(["spur-fort", "escarpment-edge", "river-bend", "lowland-moated"]).toContain(
+      resolveFortTerrainArchetype({ seed: "m6", fortTerrain: "auto", siteTerrain: "low-hill" })
+    );
+    expect(resolveFortTerrainArchetype({ seed: "m7", fortTerrain: "auto", siteTerrain: "cliff-crag" })).not.toBe(
+      "lowland-moated"
+    );
+  });
 });

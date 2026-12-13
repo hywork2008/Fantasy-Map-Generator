@@ -108,7 +108,8 @@ function validateShare(value: unknown): VectorShare | null {
           "port",
           "wallCoast",
           "settlement",
-          "settlementGroup"
+          "settlementGroup",
+          "fortTerrain"
         ].includes(k)
     ) ||
     typeof s.seed !== "string" ||

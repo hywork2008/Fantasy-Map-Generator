@@ -86,6 +86,8 @@ export interface VectorGenerationSettings {
   /** The resolved settlement group (docs/plan/ce-meshless-burg-group-generation.md §4.1). A fort writes
    * `settlement: "fort"` beside it, and a document with that alone reads as a fort. */
   settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
+  /** Broad stronghold terrain archetype selection persisted on fort generation (Phase T5). */
+  fortTerrain?: import("@/city-editor/types/generationSettings").FortTerrainSetting;
   /** A wet town moat round the outer wall, bridged on every road (P4c-2). */
   townMoat?: boolean;
   innerWall?: { share: number; state: "standing" | "razed"; order?: "outer-first" | "inner-first" };

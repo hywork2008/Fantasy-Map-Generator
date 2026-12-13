@@ -144,9 +144,11 @@ export function resolveFortTerrainArchetype(input: FortArchetypeResolveInput): F
     weights = retainOnly(weights, new Set(["lowland-moated", "summit-crag"]));
   }
 
-  // Narrow by explicit CastleSiteTerrain (§3.2).
+  // Narrow by explicit CastleSiteTerrain (§3.2 / §6.1).
   if (input.siteTerrain === "steep-hill" || input.siteTerrain === "cliff-crag") {
     delete weights["lowland-moated"];
+  } else if (input.siteTerrain === "low-hill") {
+    weights = retainOnly(weights, new Set(["spur-fort", "escarpment-edge", "river-bend", "lowland-moated"]));
   } else if (input.siteTerrain === "natural") {
     weights = retainOnly(weights, new Set(["lowland-moated", "escarpment-edge", "river-bend"]));
   }

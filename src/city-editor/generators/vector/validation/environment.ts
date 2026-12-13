@@ -408,12 +408,20 @@ function validVectorRelief(r: unknown): boolean {
         return false;
     }
     if ((part as { kind: string }).kind === "lattice") {
-      const l = part as { columns: unknown; rows: unknown; elevationsMeters: unknown; spacingMeters: unknown };
+      const l = part as {
+        origin: unknown;
+        columns: unknown;
+        rows: unknown;
+        elevationsMeters: unknown;
+        spacingMeters: unknown;
+      };
       if (
+        !reliefPoint(l.origin) ||
         !Number.isInteger(l.columns) ||
         !Number.isInteger(l.rows) ||
         (l.columns as number) < 2 ||
         (l.rows as number) < 2 ||
+        (l.columns as number) * (l.rows as number) > 65536 ||
         !finite(l.spacingMeters) ||
         (l.spacingMeters as number) <= 0 ||
         !Array.isArray(l.elevationsMeters) ||

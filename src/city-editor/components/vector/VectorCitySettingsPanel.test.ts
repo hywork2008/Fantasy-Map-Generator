@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
@@ -10,16 +11,21 @@ import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generat
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { createVectorCitySettingsPanel } from "./VectorCitySettingsPanel";
 
-const mount = () => {
+const mount = (descriptor?: BurgSiteDescriptor) => {
   const root = document.createElement("div"),
     panel = document.createElement("div");
   root.append(panel);
   document.body.append(root);
   const input: VectorEditorGenerationInput = {
       seed: "settings",
-      settings: { ...defaultGenerationSettings(), population: defaultPopulationSettings(3000) },
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(3000),
+        ...(descriptor ? { descriptor } : {})
+      },
       frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 }
     },
     history = new VectorDocumentHistory(createVectorDocument()),
@@ -255,6 +261,60 @@ describe("meshless city settings without the mesh editor", () => {
       expect(ui.input.settings.settlementGroup).toBeUndefined();
     } finally {
       ui.dispose();
+    }
+  });
+
+  it("enables fortTerrain and Relief scale only for fort settlements and supports FMG-linked forts (Phase T5)", () => {
+    const ui = mount();
+    try {
+      const fortSelect = ui.field<HTMLSelectElement>("fortTerrain");
+      const reliefInput = ui.field<HTMLInputElement>("elevationRelief");
+      expect(fortSelect.options).toHaveLength(10);
+      expect(fortSelect.disabled).toBe(true);
+      expect(fortSelect.value).toBe("auto");
+      expect(reliefInput.disabled).toBe(true);
+
+      // Selecting `fort` unlocks `fortTerrain` and `elevationRelief` even when `elevationPreset === "flat"`.
+      ui.pick("settlementGroup", "fort");
+      expect(fortSelect.disabled).toBe(false);
+      expect(reliefInput.disabled).toBe(false);
+
+      ui.pick("fortTerrain", "spur-fort");
+      expect(ui.input.settings.fortTerrain).toBe("spur-fort");
+
+      ui.pick("elevationRelief", "3");
+      expect(ui.input.settings.elevationRelief).toBe(3);
+
+      // `fortTerrain: "off"` with flat preset disables `elevationRelief`.
+      ui.pick("fortTerrain", "off");
+      expect(ui.input.settings.fortTerrain).toBe("off");
+      expect(reliefInput.disabled).toBe(true);
+
+      // Explicit landform template overrides `fortTerrain: "auto"`, disabling `elevationRelief`, while explicit archetype re-enables it.
+      ui.pick("fortTerrain", "auto");
+      expect(ui.input.settings.fortTerrain).toBeUndefined();
+      expect(reliefInput.disabled).toBe(false);
+      ui.pick("landform", "crag");
+      expect(reliefInput.disabled).toBe(true);
+      ui.pick("fortTerrain", "ridge-crest");
+      expect(reliefInput.disabled).toBe(false);
+    } finally {
+      ui.dispose();
+    }
+
+    // FMG-linked fort keeps `elevationPreset`/`landform` disabled while keeping `fortTerrain` and `elevationRelief` active.
+    const linkedDescriptor = {
+      ...(fixture.descriptor as unknown as BurgSiteDescriptor),
+      burg: { ...(fixture.descriptor as unknown as BurgSiteDescriptor).burg, group: "fort" }
+    };
+    const linkedUi = mount(linkedDescriptor);
+    try {
+      expect(linkedUi.field<HTMLSelectElement>("elevationPreset").disabled).toBe(true);
+      expect(linkedUi.field<HTMLSelectElement>("landform").disabled).toBe(true);
+      expect(linkedUi.field<HTMLSelectElement>("fortTerrain").disabled).toBe(false);
+      expect(linkedUi.field<HTMLInputElement>("elevationRelief").disabled).toBe(false);
+    } finally {
+      linkedUi.dispose();
     }
   });
 });

@@ -108,4 +108,4 @@ export type {
   WallShape,
   WallShapeChoice
 } from "./generationSettings";
-export { FORT_TERRAIN_ARCHETYPES } from "./generationSettings";
+export { FORT_TERRAIN_ARCHETYPES, FORT_TERRAIN_SETTINGS, isFortTerrainSetting } from "./generationSettings";

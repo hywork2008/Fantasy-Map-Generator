@@ -114,7 +114,7 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       !keys(
         g.settings,
         "seed,roadWidthMeters,clearanceMeters,branches,wall",
-        "wallSides,wallMaterial,wallTowerSpacingMeters,innerWall,wallShare,townMoat,layout,castle,port,wallCoast,settlement,settlementGroup"
+        "wallSides,wallMaterial,wallTowerSpacingMeters,innerWall,wallShare,townMoat,layout,castle,port,wallCoast,settlement,settlementGroup,fortTerrain"
       ) ||
       typeof g.settings.seed !== "string" ||
       g.settings.seed.length > 256 ||

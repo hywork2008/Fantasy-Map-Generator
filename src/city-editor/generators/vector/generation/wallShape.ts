@@ -7,6 +7,7 @@ import { portTargets } from "@/city-editor/generators/site/siteConfig";
 import { compoundCoreTarget } from "@/city-editor/generators/vector/compound/support";
 import { WALL_TOWER_SPACING_RANGE, wallTowerSpacingMeters } from "@/city-editor/generators/wallTowerSpacing";
 import type { GenerationSettings, WallShape } from "@/city-editor/types/generation";
+import { isFortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { unitBastionedTownArea } from "./bastions";
@@ -70,6 +71,7 @@ export function vectorWallChoice(
     | "castle"
     | "plotFabric"
     | "settlementGroup"
+    | "fortTerrain"
     | "mode"
   >,
   seed: string,
@@ -90,6 +92,7 @@ export function vectorWallChoice(
   | "wallCoast"
   | "settlement"
   | "settlementGroup"
+  | "fortTerrain"
   | "wallShare"
 > {
   const resolved = resolveEffectiveLayout(settings.layout ?? settings.config.layout, extentMeters, seed),
@@ -115,6 +118,7 @@ export function vectorWallChoice(
         position: castle.position === "auto" ? "central" : castle.position,
         garrison: compoundCoreTarget("fort", population)
       },
+      ...(settings.fortTerrain ? { fortTerrain: settings.fortTerrain } : {}),
       ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   }
@@ -243,6 +247,7 @@ export function vectorWallSettings(
       | "wallCoast"
       | "settlement"
       | "settlementGroup"
+      | "fortTerrain"
       | "wallShare"
     >
   >
@@ -315,6 +320,7 @@ export function vectorWallSettings(
           ? s.settlement === "fort"
           : s.settlement === undefined &&
             (!COMPOUND_SETTLEMENT_GROUPS.has(s.settlementGroup) || s.wall === "none")))) &&
+    (s.fortTerrain === undefined || (isFortTerrainSetting(s.fortTerrain) && s.settlement === "fort")) &&
     (s.townMoat === undefined || (typeof s.townMoat === "boolean" && s.wall !== "none")) &&
     (s.port === undefined || typeof s.port === "boolean") &&
     (s.wallCoast === undefined || (["seaWall", "open", "opening"].includes(s.wallCoast) && s.wall !== "none")) &&
