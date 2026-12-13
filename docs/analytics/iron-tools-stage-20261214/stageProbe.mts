@@ -3,13 +3,17 @@
 // every market's iron tools share (`getIronToolsDemandShareForMarket`), the month's iron goods demand by good
 // (`getIronwareTradeDemandByMarket`, towns, farm families, households and the states' horse goods), the farms' Tools
 // order (`getFarmToolsDemandByMarket`), the farm tool stock (`agTechStock`), and every recorded sink of the iron goods
-// (`setGoodFlowObserver`) by good and category.
+// (`setGoodFlowObserver`) by good and category; and by market and state, the cultivated hectares, the field labour
+// needed (`getFarmLaborRequired`) and the cultivated-weighted farm tool stock the fields feel (`resolveAgTechStockByCell`,
+// option T1, §5 J-1.8).
 // Usage (repo root): npx tsx <this> <map.fmg> <out.jsonl> <months>
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../../../src/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { getFarmToolsDemandByMarket } from "../../../src/extensions/economy/generators/farmToolsOrder";
 import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
+import { getCultivatedArea, getFarmLaborRequired, getMarketCellColumn } from "../../../src/extensions/economy/economyContext";
+import { resolveAgTechStockByCell } from "../../../src/extensions/economy/generators/developmentPotential";
 import { getIronToolsDemandShareForMarket } from "../../../src/extensions/economy/generators/ironToolsDemand";
 import { getIronwareTradeDemandByMarket } from "../../../src/extensions/economy/generators/ironwareTradeDemand";
 import { getTechnologyStage, IRON_TOOLS_TECHNOLOGY_ID, isTechnologyAtLeast } from "../../../src/generators/technologyProgress";
@@ -57,6 +61,21 @@ for (let month = 1; month <= months; month++) {
       stage: getTechnologyStage(IRON_TOOLS_TECHNOLOGY_ID, state.i),
       ironNeighbours: (state.neighbors ?? []).filter((n: number) => n && isTechnologyAtLeast(IRON_TOOLS_TECHNOLOGY_ID, n, "adopted"))
     }));
+  const area = getCultivatedArea();
+  const labour = getFarmLaborRequired();
+  const column = getMarketCellColumn();
+  const cellStock = resolveAgTechStockByCell(area.length);
+  const cellState = pack.cells?.state ?? [];
+  const fields: Record<string, Record<string, [number, number, number]>> = {};
+  for (let cell = 0; cell < area.length; cell++) {
+    const ha = area[cell] || 0;
+    if (!(ha > 0) || !column[cell]) continue;
+    const byState = (fields[column[cell]] ??= {});
+    const entry = (byState[cellState[cell] ?? 0] ??= [0, 0, 0]);
+    entry[0] += ha;
+    entry[1] += labour[cell] || 0;
+    entry[2] += ha * cellStock[cell];
+  }
   const demand = getIronwareTradeDemandByMarket();
   const farm = tools ? getFarmToolsDemandByMarket(tools) : new Map();
   const markets = getMarkets()
@@ -74,7 +93,13 @@ for (let month = 1; month <= months; month++) {
         demand: Object.fromEntries([...(demand.get(market.i) ?? new Map())].map(([id, u]) => [nameOf.get(id), round(u, 4)])),
         farmTools: round(farm.get(market.i) ?? 0, 4),
         farmToolStock: market.agTechStock === undefined ? null : round(market.agTechStock),
-        sinks: sinks[market.i] ?? {}
+        sinks: sinks[market.i] ?? {},
+        fields: Object.fromEntries(
+          Object.entries(fields[market.i] ?? {}).map(([state, [ha, need, stock]]) => [
+            state,
+            { ha: round(ha, 0), labour: round(need, 1), stock: round(stock / ha) }
+          ])
+        )
       };
     });
   appendFileSync(output, `${JSON.stringify({ month, year: sim?.currentYear, states, markets })}\n`);

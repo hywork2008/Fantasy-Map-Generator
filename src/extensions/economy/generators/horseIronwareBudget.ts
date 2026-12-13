@@ -19,7 +19,7 @@ import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
-import { getIronToolsDemandShareForState } from "./ironToolsDemand";
+import { getIronToolsDemandShareForState } from "./ironToolsShare";
 import { customerBuyPrice } from "./marketPricing";
 
 /** A market's month of one horse good: what its horses wear out, what the budget buys, and the price paid. */

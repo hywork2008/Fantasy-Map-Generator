@@ -9,6 +9,8 @@
  * purchase all follow it: the towns' nails and tools (getTownIronwareMonthlyLots), the households' cauldrons and
  * militia arms and the smiths' floor (getAnnualLotsPerTownPerson), the farms' tools (getFarmToolsMonthlyOrder) and the
  * states' horseshoes and harness (getHorseMarketsByState). Not the armies' arms nor the states' public farm works.
+ * The farm tools' shortfall labour takes each cell's state share (developmentPotential.ts, §5 J-1.8 option T1).
+ * The stage and state shares are in ironToolsShare.ts; this module keeps each market's.
  */
 
 import {
@@ -17,26 +19,9 @@ import {
   getSimulationYear,
   getWorldContext
 } from "@/extensions/economy/economyContext";
-import { getPeriodStartStage, getTechnologyStage, IRON_TOOLS_TECHNOLOGY_ID } from "@/generators/technologyProgress";
-import type { TechnologyStage } from "@/generators/technologyTypes";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { setIronToolsShareProvider } from "./craftDemandCalibration";
-
-export function getIronToolsDemandShareForStage(stage: TechnologyStage): number {
-  if (stage === "adopted" || stage === "diffused") return 1;
-  const settings = getMarketSettings();
-  if (stage === "demonstrated") return Math.max(0, Math.min(1, settings.ironToolsDemonstratedDemandShare));
-  if (stage === "known") return Math.max(0, Math.min(1, settings.ironToolsKnownDemandShare));
-  return 0;
-}
-
-/** The share for a state's people; state 0 (no state) reads the map's period. */
-export function getIronToolsDemandShareForState(stateId: number): number {
-  const stage = stateId
-    ? getTechnologyStage(IRON_TOOLS_TECHNOLOGY_ID, stateId)
-    : getPeriodStartStage(IRON_TOOLS_TECHNOLOGY_ID);
-  return getIronToolsDemandShareForStage(stage);
-}
+import { getIronToolsDemandShareForState } from "./ironToolsShare";
 
 /** Each market's share, kept for the month. */
 let cache: { key: string; byMarket: Map<number, number> } | undefined;
