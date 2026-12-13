@@ -1,6 +1,7 @@
 import { type BuildingGeometry, createRotatedRect, offsetPolygon } from "@/city-editor/generators/castleLayoutBuilder";
 import { pointInPolygon, polygonArea, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
+import { Heap } from "@/city-editor/generators/vector/geometry/heap";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
@@ -384,7 +385,33 @@ export interface FortWardLayoutInput {
   gatePoints: FortWardGateInput[];
   buildableCourt: Point[];
   exclusionPolygons?: Point[][];
+  /**
+   * Where the ward's way from its gate must reach, kept open before any building is placed (design doc 1 §5.2): the
+   * foot of the inner ward's way up in an outer ward, the court's middle in a single ward.
+   */
+  circulationGoals?: Point[];
 }
+
+/** A way kept open through a ward from its gate (design doc 1 §5.2 「城内通路」): no building stands on it. */
+export interface FortWardWay {
+  wardId: "inner" | "outer";
+  /** Centreline from the gate to its goal. */
+  line: Point[];
+  widthMeters: number;
+  /** The ground it keeps: a strip along each leg of `line`. */
+  strips: Point[][];
+}
+
+/** A ward's way is as wide as its gate's passage (`fort.gatehouse.*`): a cart, or a column of men four abreast. */
+export const FORT_WAY_WIDTH_METERS = 4.5;
+/** A foot and pack way's width, where a ward is too narrow for a cart's. */
+export const FORT_NARROW_WAY_WIDTH_METERS = 3;
+/** How far past the buildable court, over the walk along the curtain's foot, a ward's way may run. */
+const WAY_WALK_METERS = 1.5;
+/** The lattice a ward's way is searched on. */
+const WAY_CELL_METERS = 2;
+/** How far from a gate or goal its way may start or end, where the point itself is built over or walled off. */
+const WAY_SNAP_METERS = 10;
 
 export interface PlacedFortFacility {
   id: string;
@@ -411,7 +438,10 @@ export interface FortFacilityLayoutResult {
   gatehouseCapacity: number;
   castleHoused: number;
   overflowPopulation: number;
+  /** The open training yard, kept before the barracks are filled (design doc 1 §5.2). */
   trainingYard?: Point[];
+  /** The ways kept open from each ward's gate (design doc 1 §5.2). */
+  circulation: FortWardWay[];
 }
 
 function safeInset(ring: Point[], meters: number): Point[] | undefined {
@@ -475,6 +505,152 @@ function gateInwardAndClearance(ring: Point[], gatePoint: Point): FortWardGateIn
   return { point: gatePoint, inward, clearancePolygon };
 }
 
+/** Where the outer ward's way meets the inner ward's way up: just past its foot, beyond its kept ground. */
+function rampFootGoal(mw: FortMultiWardPlan): Point {
+  const r = mw.innerRamp,
+    len = Math.hypot(r.from[0] - r.to[0], r.from[1] - r.to[1]) || 1,
+    away = 2 + FORT_WAY_WIDTH_METERS / 2 + 0.5;
+  return [r.from[0] + ((r.from[0] - r.to[0]) / len) * away, r.from[1] + ((r.from[1] - r.to[1]) / len) * away];
+}
+
+/**
+ * The way through a ward's court from `from` to `to`, `width` wide, round `obstacles`: a lattice search, its route
+ * pulled taut where the court is open. Its ends snap to the nearest open ground within WAY_SNAP_METERS; undefined
+ * where none joins them.
+ */
+export function fortWardWay(
+  court: Point[],
+  from: Point,
+  to: Point,
+  obstacles: readonly Point[][],
+  width = FORT_WAY_WIDTH_METERS
+): Point[] | undefined {
+  const half = width / 2,
+    box = polyAABB(court),
+    cell = WAY_CELL_METERS,
+    nx = Math.max(1, Math.ceil((box.maxX - box.minX) / cell) + 1),
+    ny = Math.max(1, Math.ceil((box.maxY - box.minY) / cell) + 1),
+    at = (i: number): Point => [box.minX + (i % nx) * cell, box.minY + Math.floor(i / nx) * cell],
+    boxes = obstacles.map(polyAABB),
+    state = new Uint8Array(nx * ny), // 0 unknown, 1 open, 2 closed
+    openAt = (p: Point) =>
+      pointInPolygon(p, court) &&
+      !obstacles.some(
+        (o, k) =>
+          p[0] >= boxes[k].minX - half &&
+          p[0] <= boxes[k].maxX + half &&
+          p[1] >= boxes[k].minY - half &&
+          p[1] <= boxes[k].maxY + half &&
+          (pointInPolygon(p, o) || distToRing(p, o) < half)
+      ),
+    open = (i: number) => {
+      if (!state[i]) state[i] = openAt(at(i)) ? 1 : 2;
+      return state[i] === 1;
+    },
+    snap = (p: Point): number | undefined => {
+      const cx = Math.round((p[0] - box.minX) / cell),
+        cy = Math.round((p[1] - box.minY) / cell),
+        reach = Math.ceil(WAY_SNAP_METERS / cell);
+      let best: number | undefined,
+        bestD = Infinity;
+      for (let dy = -reach; dy <= reach; dy++)
+        for (let dx = -reach; dx <= reach; dx++) {
+          const x = cx + dx,
+            y = cy + dy;
+          if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
+          const i = y * nx + x,
+            d = Math.hypot(at(i)[0] - p[0], at(i)[1] - p[1]);
+          if (d <= WAY_SNAP_METERS && d < bestD && open(i)) {
+            best = i;
+            bestD = d;
+          }
+        }
+      return best;
+    };
+  const start = snap(from),
+    goal = snap(to);
+  if (start === undefined || goal === undefined) return undefined;
+  const cost = new Float64Array(nx * ny).fill(Number.POSITIVE_INFINITY),
+    previous = new Int32Array(nx * ny).fill(-1),
+    done = new Uint8Array(nx * ny),
+    queue = new Heap(),
+    g = at(goal),
+    guess = (i: number) => Math.hypot(at(i)[0] - g[0], at(i)[1] - g[1]);
+  cost[start] = 0;
+  queue.push(start, 0);
+  for (let i = queue.pop(); i !== undefined; i = queue.pop()) {
+    if (done[i]) continue;
+    done[i] = 1;
+    if (i === goal) break;
+    const x = i % nx,
+      y = Math.floor(i / nx);
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const X = x + dx,
+          Y = y + dy;
+        if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
+        const j = Y * nx + X;
+        if (done[j] || !open(j)) continue;
+        // A diagonal step needs both its sides open, so the way never squeezes between two corners.
+        if (dx && dy && (!open(y * nx + X) || !open(Y * nx + x))) continue;
+        const c = cost[i] + Math.hypot(dx, dy) * cell;
+        if (c < cost[j]) {
+          cost[j] = c;
+          previous[j] = i;
+          queue.push(j, c + guess(j));
+        }
+      }
+  }
+  if (!done[goal]) return undefined;
+  const cells: Point[] = [];
+  for (let i = goal; i !== -1; i = previous[i]) cells.push(at(i));
+  cells.reverse();
+  // Pulled taut: each leg runs on to the farthest point it sees across open ground.
+  const sees = (a: Point, b: Point) => {
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1);
+    for (let k = 1; k < steps; k++)
+      if (!openAt([a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps])) return false;
+    return true;
+  };
+  const line: Point[] = [cells[0]];
+  for (let k = 0; k < cells.length - 1; ) {
+    let far = k + 1;
+    for (let j = cells.length - 1; j > far; j--)
+      if (sees(cells[k], cells[j])) {
+        far = j;
+        break;
+      }
+    line.push(cells[far]);
+    k = far;
+  }
+  return [
+    from,
+    ...line,
+    ...(Math.hypot(to[0] - line.at(-1)![0], to[1] - line.at(-1)![1]) > 0.5 && sees(line.at(-1)!, to) ? [to] : [])
+  ];
+}
+
+/** The ground a way keeps: a strip `width` wide along each leg, overlapping at its bends. */
+export function fortWayStrips(line: readonly Point[], width = FORT_WAY_WIDTH_METERS): Point[][] {
+  const strips: Point[][] = [];
+  for (let k = 1; k < line.length; k++) {
+    const a = line[k - 1],
+      b = line[k],
+      len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 0.2) continue;
+    strips.push(
+      createRotatedRect(
+        [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+        len + width,
+        width,
+        Math.atan2(b[1] - a[1], b[0] - a[0])
+      )
+    );
+  }
+  return strips;
+}
+
 /**
  * Construct spatial ward inputs matching Design Doc 1 §5.1 from resolved curtain & multi-ward geometry.
  */
@@ -509,7 +685,8 @@ export function buildFortWardInputs(options: {
         curtainEdgeSegments: extractCurtainEdges(outerCourt),
         gatePoints: [gateInwardAndClearance(options.outerRing, options.outerGate)],
         buildableCourt: outerCourt,
-        exclusionPolygons: [innerExclusion, ...rampBoxes]
+        exclusionPolygons: [innerExclusion, ...rampBoxes],
+        circulationGoals: [rampFootGoal(mw)]
       }
     ];
   }
@@ -523,7 +700,8 @@ export function buildFortWardInputs(options: {
       curtainEdgeSegments: extractCurtainEdges(singleCourt),
       gatePoints: [gateInwardAndClearance(options.outerRing, options.outerGate)],
       buildableCourt: singleCourt,
-      exclusionPolygons: options.mottePolygon ? [options.mottePolygon] : []
+      exclusionPolygons: options.mottePolygon ? [options.mottePolygon] : [],
+      circulationGoals: [polygonCentroid(singleCourt)]
     }
   ];
 }
@@ -791,6 +969,28 @@ export function layoutFortFacilities(input: LayoutFortFacilitiesInput): FortFaci
       rawGridCache: new Map(),
       sortedGridCache: new Map()
     });
+  }
+
+  // The ways through each ward from its gate (design doc 1 §5.2): kept before any building is placed, so none stands
+  // across the way from the outer gate to the inner ward's way up, or to the court's middle.
+  const circulation: FortWardWay[] = [];
+  for (const w of wards) {
+    const ws = wardStates.get(w)!,
+      gate = w.gatePoints[0];
+    if (!gate) continue;
+    // The way may run along the curtain's foot, over the walk round the court (a Roman fort's road under its
+    // rampart); where the ward is too narrow for a cart's way it is a narrower foot and pack way.
+    const ground = safeInset(ws.court, WAY_WALK_METERS) ?? ws.court;
+    for (const goal of w.circulationGoals ?? [])
+      for (const width of [FORT_WAY_WIDTH_METERS, FORT_NARROW_WAY_WIDTH_METERS]) {
+        const line = fortWardWay(ground, gate.point, goal, w.exclusionPolygons ?? [], width);
+        if (!line) continue;
+        const strips = fortWayStrips(line, width);
+        circulation.push({ wardId: w.wardId, line, widthMeters: width, strips });
+        for (const poly of strips) ws.occupied.push({ poly, box: polyAABB(poly) });
+        break;
+      }
+    ws.staticOccupiedCount = ws.occupied.length;
   }
 
   // Step A: Gatehouse capacity is integral to outer/inner defensive gates (§2.2, §3.1).
@@ -1070,6 +1270,22 @@ export function layoutFortFacilities(input: LayoutFortFacilitiesInput): FortFaci
   };
 
   const primaryWard = outerWard ?? innerWard;
+  // The training yard (design doc 1 §5.2): an open square kept by the primary ward's way, before the barracks fill the
+  // court, nearest its middle where it fits.
+  const ySide = target >= 350 ? 14 : 10;
+  let trainingYard: Point[] | undefined;
+  {
+    const ws = wardStates.get(primaryWard)!,
+      angle = rng() * 0.2;
+    for (const c of getSortedCandidates(ws, "center", 3)) {
+      const yard = createRotatedRect(c.pt, ySide, ySide, angle);
+      if (canPlaceInWard(primaryWard, yard, 0.5)) {
+        trainingYard = yard;
+        ws.occupied.push({ poly: yard, box: polyAABB(yard) });
+        break;
+      }
+    }
+  }
   const curtainStoreys = target >= 350 ? 3 : 2;
   if (target > 80) {
     placeCurtainRuns(primaryWard, 2, curtainStoreys, 1.5);
@@ -1185,18 +1401,12 @@ export function layoutFortFacilities(input: LayoutFortFacilitiesInput): FortFaci
     }
   }
 
-  // Compute an approximate open training-yard box near the primary ward's center if clear of buildings.
-  const yardWard = primaryWard;
-  const yc = polygonCentroid(yardWard.buildableCourt);
-  const ySide = target >= 350 ? 14 : 10;
-  const yardCandidate = createRotatedRect(yc, ySide, ySide, rng() * 0.2);
-  const trainingYard = canPlaceInWard(yardWard, yardCandidate, 0.5) ? yardCandidate : undefined;
-
   return {
     facilities,
     gatehouseCapacity,
     castleHoused: housedSoFar,
     overflowPopulation: Math.max(0, target - housedSoFar),
-    ...(trainingYard ? { trainingYard } : {})
+    ...(trainingYard ? { trainingYard } : {}),
+    circulation
   };
 }

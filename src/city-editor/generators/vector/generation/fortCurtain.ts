@@ -519,6 +519,11 @@ export const INNER_RAMP_MAX_GRADE = 0.2;
 /** The least rise between the wards (§3.3): a ward whose way up cannot climb it even by steps is no ward apart. */
 const MIN_INNER_RISE_METERS = 3;
 const INNER_RAMP_WIDTH_METERS = 4.5;
+/**
+ * The ground kept between the way up and the outer curtain, past its whole length (design doc 1 §5.2): first a cart's
+ * way round it, then a foot and pack way; with neither, the way up is laid as before.
+ */
+const INNER_RAMP_PASS_METERS = [7.5, 6, 0] as const;
 
 /** A rectangle of `width` along `a`–`b`, lengthened `pad` at both ends and widened `pad` either side. */
 function stripRect(a: Point, b: Point, width: number, pad = 0): Point[] {
@@ -692,7 +697,6 @@ export function buildFortMultiWardPlan(
   // longest makes the gentlest climb.
   const halfW = INNER_RAMP_WIDTH_METERS / 2,
     innerClear = wallWidth / 2 + halfW + 0.5,
-    outerClear = wallWidth / 2 + halfW + 1.5,
     landingAt: Point = [innerGate[0] + outward[0] * innerClear, innerGate[1] + outward[1] * innerClear],
     wantedRun = innerWardRiseMeters / INNER_RAMP_EASY_GRADE,
     ringDistance = (p: Point, ring: Point[]) => {
@@ -700,37 +704,51 @@ export function buildFortMultiWardPlan(
       for (let i = 0; i < ring.length; i++)
         d = Math.min(d, pointSegmentDistance(p, ring[i], ring[(i + 1) % ring.length]));
       return d;
-    },
-    clearAt = (p: Point, fromInner: number) =>
-      pointInPolygon(p, outerRing) &&
-      !pointInPolygon(p, innerRing) &&
-      ringDistance(p, outerRing) >= outerClear &&
-      ringDistance(p, innerRing) >= fromInner,
-    /** How far a climb from `head` reaches along `dir` before it meets a curtain, in whole metres up to `wantedRun`. */
-    reach = (head: Point, dir: Point, fromInner: (t: number) => number) => {
-      let run = 0;
-      for (let t = 1; t <= wantedRun; t++) {
-        if (!clearAt([head[0] + dir[0] * t, head[1] + dir[1] * t], fromInner(t))) break;
-        run = t;
-      }
-      return run;
     };
-  const climbs: { from: Point; to: Point; run: number }[] = [];
-  // Square to the gate: it leaves the curtain, so only its foot need stand clear of it.
-  const square = reach(innerGate, outward, t => Math.min(innerClear, t));
-  climbs.push({
-    to: innerGate,
-    from: [innerGate[0] + outward[0] * square, innerGate[1] + outward[1] * square],
-    run: square
-  });
-  if (clearAt(landingAt, innerClear - 0.5))
-    for (const sign of [1, -1]) {
-      const dir: Point = [along[0] * sign, along[1] * sign],
-        run = reach(landingAt, dir, () => innerClear - 0.5);
-      climbs.push({ to: landingAt, from: [landingAt[0] + dir[0] * run, landingAt[1] + dir[1] * run], run });
+  /** The climbs that leave `pass` metres of the outer ward open between them and the outer curtain. */
+  const climbsKeeping = (pass: number) => {
+    const outerClear = wallWidth / 2 + halfW + 1.5 + pass,
+      clearAt = (p: Point, fromInner: number) =>
+        pointInPolygon(p, outerRing) &&
+        !pointInPolygon(p, innerRing) &&
+        ringDistance(p, outerRing) >= outerClear &&
+        ringDistance(p, innerRing) >= fromInner,
+      /** How far a climb from `head` reaches along `dir` before it meets a curtain, in whole metres up to `wantedRun`. */
+      reach = (head: Point, dir: Point, fromInner: (t: number) => number) => {
+        let run = 0;
+        for (let t = 1; t <= wantedRun; t++) {
+          if (!clearAt([head[0] + dir[0] * t, head[1] + dir[1] * t], fromInner(t))) break;
+          run = t;
+        }
+        return run;
+      };
+    const climbs: { from: Point; to: Point; run: number }[] = [];
+    // Square to the gate: it leaves the curtain, so only its foot need stand clear of it.
+    const square = reach(innerGate, outward, t => Math.min(innerClear, t));
+    climbs.push({
+      to: innerGate,
+      from: [innerGate[0] + outward[0] * square, innerGate[1] + outward[1] * square],
+      run: square
+    });
+    if (clearAt(landingAt, innerClear - 0.5))
+      for (const sign of [1, -1]) {
+        const dir: Point = [along[0] * sign, along[1] * sign],
+          run = reach(landingAt, dir, () => innerClear - 0.5);
+        climbs.push({ to: landingAt, from: [landingAt[0] + dir[0] * run, landingAt[1] + dir[1] * run], run });
+      }
+    return climbs.reduce((a, b) => (b.run > a.run + 0.5 ? b : a));
+  };
+  // A way up whose foot stands against the outer curtain cuts the outer ward in two, and its foot is reached from
+  // one side only: the widest pass that still leaves a climb a ward's rise is kept.
+  let best: { from: Point; to: Point; run: number } | undefined;
+  for (const pass of INNER_RAMP_PASS_METERS) {
+    const climb = climbsKeeping(pass);
+    if (climb.run >= 5 && Math.floor(climb.run * STAIR_GRADE * 10) / 10 >= MIN_INNER_RISE_METERS) {
+      best = climb;
+      break;
     }
-  const best = climbs.reduce((a, b) => (b.run > a.run + 0.5 ? b : a));
-  if (best.run < 5) return undefined;
+  }
+  if (!best) return undefined;
   // A climb steeper than a flight of steps lowers the inner ward to what its steps climb, while it stays a ward apart.
   const rise = Math.min(innerWardRiseMeters, Math.floor(best.run * STAIR_GRADE * 10) / 10);
   if (rise < MIN_INNER_RISE_METERS) return undefined;

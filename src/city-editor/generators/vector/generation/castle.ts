@@ -2078,6 +2078,11 @@ function layVectorCastleWorks(
   }
   let keepKept = false;
   if (fortFacilities) {
+    // The ways kept through the wards and the training yard: beaten ground no building stands on.
+    for (const way of fortFacilities.circulation)
+      for (const strip of way.strips)
+        piece("ground", strip, way.wardId === "inner" && multiWard ? multiWard.innerWardRiseMeters : 0.06, "#c9b994");
+    if (fortFacilities.trainingYard) piece("ground", fortFacilities.trainingYard, 0.06, "#c4b48c");
     const motteSlope = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
     const motteCentre = motteSlope && polygonCentroid(motteSlope);
     for (const f of fortFacilities.facilities) {

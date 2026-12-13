@@ -665,6 +665,16 @@ describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshl
       expect(layout).toBeDefined();
       expect(layout!.overflowPopulation).toBe(0);
       expect(layout!.castleHoused).toBeGreaterThanOrEqual(population);
+      // The ways from each gate and the training yard are kept before any building is set (design doc 1 §5.2).
+      const wards = new Set(layout!.facilities.map(f => f.wardId));
+      expect(layout!.circulation.some(w => w.wardId === (wards.has("outer") ? "outer" : "inner"))).toBe(true);
+      expect(layout!.trainingYard).toBeDefined();
+      const kept = [...layout!.circulation.flatMap(w => w.strips), layout!.trainingYard!].map(outer => ({
+        outer,
+        holes: []
+      }));
+      for (const f of layout!.facilities)
+        expect(regionsOverlap([{ outer: f.footprint, holes: [] }], kept, 0.25), f.id).toBe(false);
 
       const campEntries = doc.urban!.compound!.entries.filter(e => e.role === "camp");
       expect(campEntries).toHaveLength(0);
