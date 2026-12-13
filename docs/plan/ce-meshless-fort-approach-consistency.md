@@ -228,7 +228,7 @@ B3〜B5 のために、外バービカンの置き方を「`outerAbutment` か�
 | 段階 | 内容 | 完了の条件 |
 | --- | --- | --- |
 | A0: 検査を先に作る | `verifyFortApproach` と一斉検査のスクリプトを作り、今の違反数を記録する（`docs/analytics/` の記録 md） | 不具合 1〜5 がそれぞれ違反として数えられる。**完了（2026-12-13、§14）** |
-| A1: 2D と 3D を一本にする | `resolveFortGateWorks` を作り、2D に橋・外バービカンを描く | `approach-2d3d-mismatch` が 0 |
+| A1: 2D と 3D を一本にする | `resolveFortGateWorks` を作り、2D に橋・外バービカンを描く | `approach-2d3d-mismatch` が 0。**完了（2026-12-13、§15）** |
 | A2: バービカンの置き方 | §8 の手順で外バービカンを置き直す。`lipMargin` によるすき間をなくす | B1〜B8 の違反が、地形に起因しないものについて 0 |
 | A3: 前面の地形と城門の向き | §6 の首の堀・門前の平場を地形の部品に足し、城門を進入方向に置く。`fromMeters` の決め方を H2 に合わせる | H1〜H5 と `approach-gate-off-sector` の違反が 0 |
 | A4: 組み合わせ表と替える順 | §5 の表・解決の順・替える順・診断・設定パネルの表示（日本語・英語の文言）を入れる | `approach-incompatible-combination` が 0。替えた時に診断が出る |
@@ -269,3 +269,28 @@ B3〜B5 のために、外バービカンの置き方を「`outerAbutment` か�
 - `steep-hill`・`cliff-crag` はどの城門アプローチでも全数が違反。H2（橋の外端が地面に合わない）と B6・H5（バービカンが斜面で持ち上がる）が主で、§6 の地形の形がまだ無いことによる。
 
 次は A1（2D と 3D を一本にする）。
+
+## 15. A1 の結果（2026-12-13）
+
+### 変えたこと
+
+- 城門の前の構造物を決める関数 `resolveFortGateWorks(plan, ring, gatePoint, options)` を [castleAssembly.ts](../../src/city-editor/generators/vector/generation/castleAssembly.ts) に置いた。平面の座標と絶対の高さで、外構（`FortGateOutwork`、城門アプローチの外バービカンは `source: "plan"`、様式のバービカン・ラヴリンは `source: "style"`）と城門アプローチの橋（`FortGateBridge`、石の部分と跳ね橋）を返す。様式のバービカンを消す判定（`suppressStyleBarbican`）もここに移した。
+- 3D の `castleAssemblyInput` は、この結果を城の部品の座標（`toGround`）と城の床からの高さに直すだけにした。3D の形は変わらない。
+- `vectorCastleAssembly` の戻り値に `gateWorks`（上の結果）を足した。
+- 2D は [castleGateWorks.ts](../../src/city-editor/renderers/vector/castleGateWorks.ts) の `castleGateWorkSurfaces` で `gateWorks` を描く（`renderData.ts`）。外構は中庭（`gate-work-court`）と、通り口を開けた厚さ 1.6 m の壁（`gate-work`）。橋は石（`viaduct`・`stone-arch`）と木（`drawbridge`）で色を分けた甲板。どれも `hidden3d` で、3D は城の部品が描く。
+- 生成（`layVectorCastleWorks`）は、様式の外構を城の地物の部品（`feature:castle:piece:*`）に入れるのをやめた。外構は堀の向こう、城の敷地の外に立つことがあり、部品は敷地の中に限られるため。
+- 2026-12-13 より前に保存した文書は、様式の外構を城の部品として持っている。2D はその部品を描かず、`gateWorks` を描く。部品を見分けるため、`vectorCastleAssembly` は城門アプローチを除いて求めた様式の外構の輪郭（`legacyOutworkOutlines`）も返し、頂点がすべて `0.05 m` 以内で重なる部品を外す（`isLegacyOutworkPiece`）。
+
+### 一斉検査
+
+A0 と同じ条件の 105 本で、§9 `approach-2d3d-mismatch` は 72 本から 0 本になった。ほかの違反の数は A0 と同じ（B1・B2 各 38 本、B4 35 本、B6 39 本、H5 44 本、H2 14 本、§6 18 本、§5.1 12 本など）。違反 0 件の砦は 9 本から 28 本になった。
+
+### 単体テスト
+
+`fortCompound.test.ts` の城門アプローチ 6 型の生成テストに、2D の城の面で `verifyFortApproach` の §9 が 0 件であることを足した。
+
+### 目で見た確認
+
+`barbican-moat`・`crag-viaduct`・`barbican-flat`・`stone-bridge-moat` の 4 本の 2D を、城門の周り 80 m で描いて確かめた。2D に橋（石の甲板と城門前の跳ね橋）と外バービカン（通り口の開いた囲い）が出る。外バービカンが堀の縁から離れて立つこと（B1・B2）と、`barbican-flat` で道が外門を出てすぐ曲がること（B4）も 2D で見えるようになった。
+
+次は A2（バービカンの置き方）。

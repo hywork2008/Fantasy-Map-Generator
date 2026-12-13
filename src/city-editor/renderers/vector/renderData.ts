@@ -61,6 +61,7 @@ import type { VectorStage } from "@/city-editor/types/vector/urban";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { growthRandom } from "@/utils/urbanMorphology";
+import { castleGateWorkSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
@@ -1490,6 +1491,24 @@ export function vectorRenderData(
   const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
     stockade = surfaces.some(s => s.id === STOCKADE_FEATURE_ID) ? vectorStockadeAssembly(doc) : undefined,
     castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
+  if (castle) {
+    // The works before the gate are drawn from what the kit raises (fort approach consistency §9); a document saved
+    // with the style's outwork among the castle's pieces leaves that piece out.
+    for (let i = surfaces.length - 1; i >= 0; i--) {
+      const s = surfaces[i];
+      if (
+        s.featureKind === "castle" &&
+        s.pieceRole === "structure" &&
+        s.polygons.length === 1 &&
+        isLegacyOutworkPiece(s.polygons[0].outer, castle.legacyOutworkOutlines)
+      ) {
+        surfaces.splice(i, 1);
+        const prism = prisms.findIndex(p => p.id === s.id);
+        if (prism >= 0) prisms.splice(prism, 1);
+      }
+    }
+    for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
+  }
   // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
   // cut down to it where the ground rises above it (natural relief §5.5). Added before the terrain mesh is sampled so
   // the ground lattice cuts down cleanly beneath the court.

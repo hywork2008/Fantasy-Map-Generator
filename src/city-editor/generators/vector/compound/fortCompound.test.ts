@@ -20,6 +20,7 @@ import { regionArea, regionsOverlap } from "@/city-editor/generators/vector/geom
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { verifyFortApproach } from "@/city-editor/generators/vector/validation/fortApproach";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { vectorRoadRibbons } from "@/city-editor/renderers/vector/roadRibbons";
 import type { CastleSiteTerrain, ResolvedFortApproachMode } from "@/city-editor/types/castle";
@@ -525,6 +526,11 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
 
       const assembly = vectorCastleAssembly(doc);
       expect(assembly).toBeDefined();
+      // The 2D view draws the bridge and outworks the 3D kit raises (fort approach consistency §9).
+      const drawn = vectorRenderData(doc, "housing")
+        .surfaces.filter(s => s.id.startsWith(CASTLE_FEATURE_ID) && s.kind !== "road" && s.pieceRole !== "ground")
+        .flatMap(s => s.polygons);
+      expect(verifyFortApproach(doc, drawn).filter(v => v.rule === "§9")).toEqual([]);
       const model = createCastleAssembly(assembly!.input);
       expect(model.pickables.length).toBeGreaterThan(0);
       model.dispose();

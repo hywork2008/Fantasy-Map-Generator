@@ -351,61 +351,19 @@ export function castleAssemblyInput(
       ...(innerRise > 0 ? { baseMeters: innerRise } : {})
     });
   }
-  // An outwork before the gate (a barbican, a bastioned castle's ravelin): a forecourt walled round from the gate out
-  // along the road, as deep and as wide as the style drew it, with a passage at each end, so the road runs through it.
-  const along = options.approachTowards
-      ? unitTo(gatePoint, options.approachTowards)
-      : unitTo(polygonCentroid(ring), gatePoint),
-    across: Point = [-along[1], along[0]];
-  const suppressStyleBarbican =
-    !!options.approachPlan && (!!options.approachPlan.viaduct || !!options.approachPlan.outerBarbican);
-  const outworks: KitOutwork[] = suppressStyleBarbican
-    ? []
-    : plan.defensiveGates.flatMap(d => {
-        if (!d.polygon || d.kind !== "barbican") return [];
-        const reach = Math.max(
-            ...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])
-          ),
-          half = Math.max(
-            ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
-          ),
-          at = (s: number, t: number): Point => [
-            gatePoint[0] + along[0] * s + across[0] * t,
-            gatePoint[1] + along[1] * s + across[1] * t
-          ];
-        // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
-        // Also stop short of where the approach turns so the road exits cleanly through the outer passage.
-        let depth =
-          options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
-        const fits = (s: number) =>
-          !options.precinct ||
-          [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
-        while (depth >= 3 && !fits(depth)) depth -= 0.5;
-        if (depth < 3 || half < 2 || !fits(depth)) return [];
-        return [
-          {
-            kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
-            outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)].map(g),
-            passages: [g(gatePoint), g(at(depth, 0))],
-            widthMeters: GATE_WIDTH_METERS
-          }
-        ];
-      });
-  if (options.approachPlan?.outerBarbican) {
-    const ob = options.approachPlan.outerBarbican;
-    outworks.push({
-      kind: "barbican",
-      outline: ob.outline.map(g),
-      passages: ob.passages.map(g),
-      widthMeters: ob.widthMeters,
-      baseMeters: ob.baseMeters - base,
-      skirtMeters: ob.skirtMeters
-    });
-  }
+  // The works before the gate, as the 2D view draws them too (fort approach consistency §9).
+  const gateWorks = resolveFortGateWorks(plan, ring, gatePoint, options);
+  const outworks: KitOutwork[] = gateWorks.outworks.map(o => ({
+    kind: o.kind,
+    outline: o.outline.map(g),
+    passages: o.passages.map(g),
+    widthMeters: o.widthMeters,
+    ...(o.baseMeters !== undefined ? { baseMeters: o.baseMeters - base } : {}),
+    ...(o.skirtMeters !== undefined ? { skirtMeters: o.skirtMeters } : {})
+  }));
 
   // The motte's flying bridge, outer-to-inner ward ramp (Phase F2), and fort approach viaduct/drawbridge (Phase F3).
   const bridge = motteBridge(plan),
-    viaduct = options.approachPlan?.viaduct,
     bridges: KitBridge[] = [
       ...(bridge
         ? [
@@ -443,34 +401,16 @@ export function castleAssemblyInput(
               : [])
           ]
         : []),
-      ...(viaduct
-        ? [
-            {
-              kind: viaduct.kind,
-              from: g(viaduct.stoneFrom),
-              fromMeters: viaduct.fromMeters - base,
-              to: g(viaduct.stoneTo),
-              toMeters: viaduct.toMeters - base,
-              widthMeters: viaduct.widthMeters,
-              material: "stone" as const,
-              pierFloorMeters: viaduct.pierFloorMeters - base
-            },
-            ...(viaduct.drawbridgeFrom && viaduct.drawbridgeTo
-              ? [
-                  {
-                    kind: "drawbridge" as const,
-                    from: g(viaduct.drawbridgeFrom),
-                    fromMeters: viaduct.toMeters - base,
-                    to: g(viaduct.drawbridgeTo),
-                    toMeters: viaduct.toMeters - base,
-                    widthMeters: viaduct.widthMeters,
-                    material: "timber" as const,
-                    pierFloorMeters: viaduct.pierFloorMeters - base
-                  }
-                ]
-              : [])
-          ]
-        : [])
+      ...gateWorks.bridges.map(span => ({
+        kind: span.kind,
+        from: g(span.from),
+        fromMeters: span.fromMeters - base,
+        to: g(span.to),
+        toMeters: span.toMeters - base,
+        widthMeters: span.widthMeters,
+        material: span.material,
+        pierFloorMeters: span.pierFloorMeters - base
+      }))
     ];
   return {
     id: options.id,
@@ -493,6 +433,132 @@ export function castleAssemblyInput(
         }
       : {})
   };
+}
+
+/** An outwork before the castle's gate, in plan coordinates: its inner passage first, then the outer. */
+export interface FortGateOutwork {
+  kind: "barbican" | "ravelin";
+  /** `plan`: the gate approach's outer barbican; `style`: the castle style's barbican or ravelin. */
+  source: "plan" | "style";
+  outline: Point[];
+  passages: Point[];
+  widthMeters: number;
+  /** Its foot in absolute metres, where the approach plan sets it; absent: the castle's court. */
+  baseMeters?: number;
+  skirtMeters?: number;
+}
+
+/** A span of the gate approach's bridge, in plan coordinates and absolute metres: outer end first. */
+export interface FortGateBridge {
+  kind: "viaduct" | "stone-arch" | "drawbridge";
+  from: Point;
+  fromMeters: number;
+  to: Point;
+  toMeters: number;
+  widthMeters: number;
+  material: "stone" | "timber";
+  pierFloorMeters: number;
+}
+
+export interface FortGateWorks {
+  outworks: FortGateOutwork[];
+  bridges: FortGateBridge[];
+}
+
+/**
+ * The works before a castle's gate (docs/plan/ce-meshless-fort-approach-consistency.md §9): the gate approach's bridge
+ * and outer barbican where its plan lays them, else the style's barbican or ravelin as a forecourt walled round from the
+ * gate out along the road. The 3D kit (`castleAssemblyInput`) and the 2D view draw these and nothing else, so the two
+ * views show the same works.
+ */
+export function resolveFortGateWorks(
+  plan: FortressPlan,
+  ring: Point[],
+  gatePoint: Point,
+  options: Pick<CastleAssemblyOptions, "approachTowards" | "approachStraightMeters" | "precinct" | "approachPlan">
+): FortGateWorks {
+  const approach = options.approachPlan;
+  const along = options.approachTowards
+      ? unitTo(gatePoint, options.approachTowards)
+      : unitTo(polygonCentroid(ring), gatePoint),
+    across: Point = [-along[1], along[0]];
+  // The approach's own works take the gate: the style's barbican is not raised before them as well.
+  const suppressStyleBarbican = !!approach && (!!approach.viaduct || !!approach.outerBarbican);
+  const outworks: FortGateOutwork[] = suppressStyleBarbican
+    ? []
+    : plan.defensiveGates.flatMap(d => {
+        if (!d.polygon || d.kind !== "barbican") return [];
+        const reach = Math.max(
+            ...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])
+          ),
+          half = Math.max(
+            ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
+          ),
+          at = (s: number, t: number): Point => [
+            gatePoint[0] + along[0] * s + across[0] * t,
+            gatePoint[1] + along[1] * s + across[1] * t
+          ];
+        // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
+        // Also stop short of where the approach turns so the road exits cleanly through the outer passage.
+        let depth =
+          options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
+        const fits = (s: number) =>
+          !options.precinct ||
+          [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
+        while (depth >= 3 && !fits(depth)) depth -= 0.5;
+        if (depth < 3 || half < 2 || !fits(depth)) return [];
+        return [
+          {
+            kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
+            source: "style" as const,
+            outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)],
+            passages: [gatePoint, at(depth, 0)],
+            widthMeters: GATE_WIDTH_METERS
+          }
+        ];
+      });
+  if (approach?.outerBarbican) {
+    const ob = approach.outerBarbican;
+    outworks.push({
+      kind: "barbican",
+      source: "plan",
+      outline: ob.outline,
+      passages: ob.passages,
+      widthMeters: ob.widthMeters,
+      baseMeters: ob.baseMeters,
+      skirtMeters: ob.skirtMeters
+    });
+  }
+  const viaduct = approach?.viaduct,
+    bridges: FortGateBridge[] = viaduct
+      ? [
+          {
+            kind: viaduct.kind,
+            from: viaduct.stoneFrom,
+            fromMeters: viaduct.fromMeters,
+            to: viaduct.stoneTo,
+            toMeters: viaduct.toMeters,
+            widthMeters: viaduct.widthMeters,
+            material: "stone",
+            pierFloorMeters: viaduct.pierFloorMeters
+          },
+          ...(viaduct.drawbridgeFrom && viaduct.drawbridgeTo
+            ? [
+                {
+                  kind: "drawbridge" as const,
+                  from: viaduct.drawbridgeFrom,
+                  fromMeters: viaduct.toMeters,
+                  to: viaduct.drawbridgeTo,
+                  toMeters: viaduct.toMeters,
+                  widthMeters: viaduct.widthMeters,
+                  material: "timber" as const,
+                  pierFloorMeters: viaduct.pierFloorMeters
+                }
+              ]
+            : [])
+        ]
+      : [];
+  return { outworks, bridges };
 }
 
 /** Whether `p` lies inside `ring` and at least `margin` from its edge. */

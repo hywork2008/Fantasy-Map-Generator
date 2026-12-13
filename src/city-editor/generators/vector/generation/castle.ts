@@ -29,7 +29,14 @@ import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/
 import type { VectorFeature } from "@/city-editor/types/vector/environment";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorReliefCastleLandformPart } from "@/city-editor/types/vector/relief";
-import { castleAssemblyInput, MOTTE_BRIDGE_METERS, MOTTE_SUMMIT_SHARE, motteBridge } from "./castleAssembly";
+import {
+  castleAssemblyInput,
+  type FortGateWorks,
+  MOTTE_BRIDGE_METERS,
+  MOTTE_SUMMIT_SHARE,
+  motteBridge,
+  resolveFortGateWorks
+} from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
@@ -2120,17 +2127,8 @@ function layVectorCastleWorks(
       t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
     );
   const towersKept = pieces.length - beforeTowers;
-  // The gate's outwork as the 3D draws it (the kit's forecourt along the castle's road), not the style's template.
-  const approachLeg = castleApproachLeg(built.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint),
-    { outworks } = castleAssemblyInput(plan, ring, gatePoint, {
-      id: CASTLE_FEATURE_ID,
-      toGround: p => p,
-      precinct: feature.boundary.outer,
-      ...(approachLeg
-        ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
-        : {})
-    });
-  for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
+  // The works before the gate are not pieces: they may stand beyond the precinct, over the ditch, and the 2D view
+  // draws them from the same `resolveFortGateWorks` as the 3D kit (`vectorCastleAssembly`'s `gateWorks`).
   // The timber bridge from the bailey up to the motte's summit (natural relief §2.2, P9h-2).
   const bridge = motteBridge(plan);
   if (bridge) piece("structure", strip(bridge.from, bridge.to, MOTTE_BRIDGE_METERS), 1, "#7a5f43");
@@ -2766,6 +2764,13 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       baseMeters: number;
       terrace?: Point[];
       innerTerrace?: { ring: Point[]; topMeters: number };
+      /** The works before the gate in plan coordinates, as the kit raises them (fort approach consistency §9). */
+      gateWorks: FortGateWorks;
+      /**
+       * The style's outworks as documents saved before 2026-12-13 hold them among the castle's pieces: the 2D view
+       * leaves those pieces out and draws `gateWorks` instead.
+       */
+      legacyOutworkOutlines: Point[][];
     }
   | undefined {
   const laid = laidCastlePlan(doc);
@@ -2837,8 +2842,22 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
         }
       })()
     : undefined;
+  const approachOptions = approachLeg
+      ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
+      : {},
+    gateWorks = resolveFortGateWorks(plan, ring, gatePoint, {
+      ...approachOptions,
+      precinct: site,
+      ...(approachPlan ? { approachPlan } : {})
+    }),
+    legacyOutworkOutlines = resolveFortGateWorks(plan, ring, gatePoint, {
+      ...approachOptions,
+      precinct: site
+    }).outworks.map(o => o.outline);
   return {
     baseMeters,
+    gateWorks,
+    legacyOutworkOutlines,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
     ...(platform?.kind === "platform"
       ? platform.edge === "cliff"
