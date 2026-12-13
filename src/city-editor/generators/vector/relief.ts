@@ -18,6 +18,7 @@ import type {
 import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
 import { buildFortStrongholdLattices, resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
+import { rockMassHeight } from "./terrain/rockMass";
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */
 
@@ -153,7 +154,9 @@ function castleLandformBodyHeight(part: VectorReliefCastleLandformPart, point: P
   return part.riseMeters * (1 - smoothstep(t));
 }
 
+/** One additive part's height at `point`. A rock mass adds nothing: it is composed by `max` (`naturalReliefHeight`). */
 export function reliefPartHeight(part: VectorReliefPart, point: Point): number {
+  if (part.kind === "rock-mass") return 0;
   if (part.kind === "preset") return presetHeight(part, point);
   if (part.kind === "lattice") return latticeHeight(part, point);
   if (part.kind === "castle-landform") return castleLandformHeight(part, point);
@@ -241,20 +244,30 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
   return height;
 }
 
+/**
+ * Natural ground at `point`: the sum of the additive parts, then each rock mass taken where it stands higher
+ * (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6.2).
+ */
+export function naturalReliefHeight(parts: readonly VectorReliefPart[], point: Point): number {
+  let natural = 0;
+  for (const part of parts) if (part.kind !== "rock-mass") natural += reliefPartHeight(part, point);
+  for (const part of parts) if (part.kind === "rock-mass") natural = rockMassHeight(part, natural, point);
+  return natural;
+}
+
 /** The natural ground and earthworks as a function of the point. */
 export function reliefHeightFunction(relief: VectorRelief): (point: Point) => number {
   const parts = relief.parts,
     earthworks = relief.earthworks;
   return point => {
-    let natural = 0;
-    for (const part of parts) natural += reliefPartHeight(part, point);
+    const natural = naturalReliefHeight(parts, point);
     return earthworks.length ? earthworkHeight(earthworks, natural, point) : natural;
   };
 }
 
 /** Natural ground alone, before the earthworks. */
 export function naturalHeightFunction(relief: VectorRelief): (point: Point) => number {
-  return point => relief.parts.reduce((sum, part) => sum + reliefPartHeight(part, point), 0);
+  return point => naturalReliefHeight(relief.parts, point);
 }
 
 function hashSeed(text: string): number {

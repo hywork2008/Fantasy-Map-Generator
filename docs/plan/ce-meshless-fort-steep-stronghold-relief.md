@@ -1,8 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0 完了）
-- 状態: 設計確定・H0 完了（§17）・H1 以降は未実装
+- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0・H1 完了）
+- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 以降は未実装
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -469,7 +469,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | 段階 | 内容 | 主な対象 | 完了の基準 |
 | --- | --- | --- | --- |
 | **H0** | 計測の拡張とベースライン | [fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts)・[fortReliefH0Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH0Audit.cli.test.ts) | §12 の指標で現行の 8 アーキタイプ × 3 シードを計測し、記録を `docs/analytics/` に残す。**完了（2026-12-14、§17）** |
-| **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込 |
+| **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込。**完了（2026-12-14、§18）** |
 | **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 108 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す |
 | **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する |
 | **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる |
@@ -528,3 +528,50 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 5. **守られた方位の割合**: 今の `defensibleArcShare` は判定が緩く、断崖の割合と食い違う。H2 からは `cliffArcShare` を併せて合格基準に使う。
 
 次は **H1**（`rock-mass` の部品と `max` 合成）。
+
+---
+
+## 18. H1 の結果（2026-12-14）
+
+### 実装
+
+| 変更 | 内容 |
+| --- | --- |
+| 型（[relief.ts](../../src/city-editor/types/vector/relief.ts)） | 岩体 `VectorReliefRockMassPart`（`kind: "rock-mass"`）と面の型 `VectorRockFace`（`cliff`・`steep`・`slope`）を §6.1 のとおり追加し、`VectorReliefPart` に加えた |
+| 高さの評価（新設 [rockMass.ts](../../src/city-editor/generators/vector/terrain/rockMass.ts) の `rockMassHeight`） | 頂部（`brow` の内側は `summitMeters`）、辺ごとの面、段丘、登り口、乱れを評価する。詳しくは下の箇条書き |
+| 合成（[relief.ts](../../src/city-editor/generators/vector/relief.ts)） | `naturalReliefHeight` を新設した。加える部品の和を先に求め、そのあと岩体を「高い方」で重ねる。`naturalHeightFunction`・`reliefHeightFunction` はこれを使い、門前土工はその上にかかる。`reliefPartHeight` は岩体に対して 0 を返すので、和の部品を個別に読む既存の呼び出し（`civic.ts`）は変わらない |
+| 平行移動（[fortStrongholdSite.ts](../../src/city-editor/generators/vector/terrain/fortStrongholdSite.ts)） | `shiftFortRelief` が岩体の `brow`・段丘・登り口も動かす |
+| 検証（[environment.ts](../../src/city-editor/generators/vector/validation/environment.ts)） | `validVectorRelief` に岩体の検査（`validRockMass`・`validRockFace`）を追加した。上限は §6.4 のとおり。登り口は 4 本・64 点まで、`gradePercent` は 0 を超え 100 以下 |
+
+`rockMassHeight` の評価の詳細は次のとおり。
+
+- **辺ごとの面**: 面の種類が変わる所は、外周に沿って前後 10 m で混ぜる（`FACE_BLEND_METERS`）。
+- **登り口**: 線の始点から `gradePercent` で下り、横は 1:1 で下る。頂部より高くはならない。
+- **乱れ**: 崖縁は内側にだけ下がる（波長 14 m）。面の凹凸は崖縁と崖の下端で 0 になり、頂部と地面とのつながりを崩さない。どちらも外周に沿って周期的で、継ぎ目がない。
+- **早めの除外**: 外接矩形と、面が届く最大の距離（落差 × 係数 ＋ 固定分）で、遠い点を早めに除外する。
+
+保存の経路について: 文書の保存と読込は `validateVectorDocument` を通るので、検証を足せば足りた。共有レシピ（`share.ts`）は地形を運ばないため、変更は要らなかった。
+
+### 検証
+
+- **単体テスト**: [rockMass.test.ts](../../src/city-editor/generators/vector/terrain/rockMass.test.ts) の 9 件。確かめた事柄は次のとおり。
+  - 頂部が平ら。
+  - 崖の傾きと崖錐。
+  - 辺ごとの面と、その混ぜ合わせ。
+  - 登り口の勾配と横の 1:1。
+  - 段丘。
+  - 崖縁が内側にだけ下がること、乱れが毎回同じになること。
+  - 「高い方」の合成と門前土工。
+  - 評価の速度。
+  - 文書の検証、保存と読込、平行移動、不正な値の拒否。
+- **関連テスト**: `relief.test.ts`・`terrain.test.ts`・`fortStrongholdSite.test.ts`・`castle.test.ts` を合わせた 5 ファイル 48 件がすべて合格した。岩体を持たない文書の地形は変わらない。
+- **評価の速度**（96 点の崖縁、辺の一部が `steep`、登り口と乱れあり、100 万回の平均）:
+  - 岩体から ±150 m の範囲で 1.22 µs、±400 m の範囲で 0.22 µs。目標の 2 µs 以内に収まった。
+  - テストの上限は、遅い CI を見込んで 4 µs とした。
+
+### H2 へ引き継ぐ事柄
+
+1. **H0 の観測 2**: 今の城の立地地形 `castle-landform` を、岩体に置き換えるか残すかを、H2 で設計図を組み立てる時に決める。
+2. **段丘の扱い**: 岩体の段丘は既定の面（`defaultFace`）で下がる。段丘ごとの面が要るかどうかは、H2 で複郭の設計図を作る時に判断する。
+
+次は **H2**（比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種）。

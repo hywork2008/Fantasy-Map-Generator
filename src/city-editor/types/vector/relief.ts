@@ -58,11 +58,47 @@ export interface VectorReliefCastleLandformPart {
   front?: { lengthMeters: number; halfWidthMeters: number; origin?: Point };
 }
 
+/**
+ * How a rock mass falls from its brow to the ground (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6.3).
+ * `cliff`: a face at `batterDegrees` from the horizontal, its lowest `talusDropShare` of the drop eased out over
+ * `talusRunMeters` of scree; `steep`: one even slope; `slope`: a smooth fall over `runMeters`.
+ */
+export type VectorRockFace =
+  | { kind: "cliff"; batterDegrees: number; talusRunMeters: number; talusDropShare: number }
+  | { kind: "steep"; slopeDegrees: number }
+  | { kind: "slope"; runMeters: number };
+
+/**
+ * A natural rock mass: a level summit inside its brow, falling to the ground by the faces of its edges
+ * (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6). It is not added to the other parts: the ground is the
+ * higher of the two, so its summit stays level whatever lies under it.
+ */
+export interface VectorReliefRockMassPart {
+  kind: "rock-mass";
+  id: string;
+  /** The summit's brow (cliff top): a closed ring of 3 to 96 points. */
+  brow: Point[];
+  /** Absolute summit level. */
+  summitMeters: number;
+  /** Lower level shoulders (a lower ward's ground), each falling by `defaultFace` from its own brow. At most 3. */
+  terraces?: { brow: Point[]; levelMeters: number }[];
+  /** Faces of runs of the brow's edges: edge `i` runs from `brow[i]` to `brow[i + 1]`, `from..to` inclusive, wrapping
+   * when `from > to`. Edges no run names fall by `defaultFace`. */
+  faces: { from: number; to: number; face: VectorRockFace }[];
+  defaultFace: VectorRockFace;
+  /** Ways up: along each line, from its first point at the brow outward, the summit falls at `gradePercent`, its sides
+   * at 1:1, wherever the faces would fall faster. */
+  access?: { line: Point[]; widthMeters: number; gradePercent: number }[];
+  /** Seeded roughness: the brow recedes inward by up to `browMeters`, the faces vary by up to `faceMeters`. */
+  roughness?: { browMeters: number; faceMeters: number; seed: number };
+}
+
 export type VectorReliefPart =
   | PointTerrainPart
   | VectorReliefPresetPart
   | VectorReliefLatticePart
-  | VectorReliefCastleLandformPart;
+  | VectorReliefCastleLandformPart
+  | VectorReliefRockMassPart;
 
 /**
  * Earth people moved: they change the ground (§4.1). A motte is a flat-topped cone; a ditch a trench of

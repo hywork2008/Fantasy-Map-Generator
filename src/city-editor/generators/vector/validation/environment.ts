@@ -353,6 +353,89 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
 const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const reliefPoint = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(finite);
 /** Shape check of the natural relief: bounded part and earthwork lists of finite numbers. */
+const reliefRing = (v: unknown, max: number) =>
+  Array.isArray(v) && v.length >= 3 && v.length <= max && v.every(reliefPoint);
+
+function validRockFace(v: unknown): boolean {
+  if (!record(v)) return false;
+  if (v.kind === "cliff")
+    return (
+      finite(v.batterDegrees) &&
+      (v.batterDegrees as number) >= 30 &&
+      (v.batterDegrees as number) < 90 &&
+      finite(v.talusRunMeters) &&
+      (v.talusRunMeters as number) >= 0 &&
+      finite(v.talusDropShare) &&
+      (v.talusDropShare as number) >= 0 &&
+      (v.talusDropShare as number) <= 0.9
+    );
+  if (v.kind === "steep")
+    return finite(v.slopeDegrees) && (v.slopeDegrees as number) >= 5 && (v.slopeDegrees as number) < 90;
+  return v.kind === "slope" && finite(v.runMeters) && (v.runMeters as number) > 0;
+}
+
+/** A rock mass (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6.4): 96 brow points, 3 terraces at most. */
+function validRockMass(part: unknown): boolean {
+  if (!record(part)) return false;
+  const brow = part.brow;
+  if (typeof part.id !== "string" || !reliefRing(brow, 96) || !finite(part.summitMeters)) return false;
+  const edges = (brow as unknown[]).length;
+  if (!validRockFace(part.defaultFace) || !Array.isArray(part.faces) || part.faces.length > edges) return false;
+  for (const f of part.faces as unknown[])
+    if (
+      !record(f) ||
+      !Number.isInteger(f.from) ||
+      !Number.isInteger(f.to) ||
+      (f.from as number) < 0 ||
+      (f.to as number) < 0 ||
+      (f.from as number) >= edges ||
+      (f.to as number) >= edges ||
+      !validRockFace(f.face)
+    )
+      return false;
+  if (part.terraces !== undefined) {
+    if (!Array.isArray(part.terraces) || part.terraces.length > 3) return false;
+    for (const t of part.terraces as unknown[])
+      if (
+        !record(t) ||
+        !reliefRing(t.brow, 96) ||
+        !finite(t.levelMeters) ||
+        (t.levelMeters as number) > (part.summitMeters as number)
+      )
+        return false;
+  }
+  if (part.access !== undefined) {
+    if (!Array.isArray(part.access) || part.access.length > 4) return false;
+    for (const a of part.access as unknown[])
+      if (
+        !record(a) ||
+        !Array.isArray(a.line) ||
+        a.line.length < 2 ||
+        a.line.length > 64 ||
+        !a.line.every(reliefPoint) ||
+        !finite(a.widthMeters) ||
+        (a.widthMeters as number) <= 0 ||
+        !finite(a.gradePercent) ||
+        (a.gradePercent as number) <= 0 ||
+        (a.gradePercent as number) > 100
+      )
+        return false;
+  }
+  if (part.roughness !== undefined) {
+    const r = part.roughness;
+    if (
+      !record(r) ||
+      !finite(r.browMeters) ||
+      !finite(r.faceMeters) ||
+      !finite(r.seed) ||
+      (r.browMeters as number) < 0 ||
+      (r.faceMeters as number) < 0
+    )
+      return false;
+  }
+  return true;
+}
+
 function validVectorRelief(r: unknown): boolean {
   if (!record(r)) return false;
   const v = r as Record<string, unknown>;
@@ -372,8 +455,10 @@ function validVectorRelief(r: unknown): boolean {
     "noise",
     "preset",
     "lattice",
-    "castle-landform"
+    "castle-landform",
+    "rock-mass"
   ];
+  if ((v.parts as unknown[]).filter(p => record(p) && p.kind === "rock-mass").length > 4) return false;
   for (const part of v.parts as unknown[]) {
     if (!record(part) || !kinds.includes((part as { kind: string }).kind)) return false;
     const text = JSON.stringify(part);
@@ -407,6 +492,7 @@ function validVectorRelief(r: unknown): boolean {
       )
         return false;
     }
+    if ((part as { kind: string }).kind === "rock-mass" && !validRockMass(part)) return false;
     if ((part as { kind: string }).kind === "lattice") {
       const l = part as {
         origin: unknown;

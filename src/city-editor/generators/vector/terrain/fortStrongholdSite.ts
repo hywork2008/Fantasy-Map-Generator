@@ -95,7 +95,7 @@ export function hasFortStrongholdRelief(doc: Pick<VectorCityDocument, "environme
   return parts.some(p => p.kind === "lattice" && p.columns >= FORT_FINE_GRID_SIZE && p.rows >= FORT_FINE_GRID_SIZE);
 }
 
-/** Translate every lattice `origin` and preset `center` in `relief` by `shift`. */
+/** Translate every lattice `origin`, preset `center` and rock mass in `relief` by `shift`. */
 export function shiftFortRelief(relief: VectorRelief, shift: Point): VectorRelief {
   if (Math.abs(shift[0]) < 1e-9 && Math.abs(shift[1]) < 1e-9) return relief;
   return {
@@ -111,6 +111,15 @@ export function shiftFortRelief(relief: VectorRelief, shift: Point): VectorRelie
         return {
           ...part,
           center: [part.center[0] + shift[0], part.center[1] + shift[1]]
+        };
+      }
+      if (part.kind === "rock-mass") {
+        const move = (p: Point): Point => [p[0] + shift[0], p[1] + shift[1]];
+        return {
+          ...part,
+          brow: part.brow.map(move),
+          ...(part.terraces ? { terraces: part.terraces.map(t => ({ ...t, brow: t.brow.map(move) })) } : {}),
+          ...(part.access ? { access: part.access.map(a => ({ ...a, line: a.line.map(move) })) } : {})
         };
       }
       return part;
