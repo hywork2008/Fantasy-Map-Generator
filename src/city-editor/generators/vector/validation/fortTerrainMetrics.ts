@@ -4,7 +4,7 @@ import { CART_GRADE } from "@/city-editor/generators/vector/generation/reliefRou
 import { vectorTownExtent } from "@/city-editor/generators/vector/generation/townExtent";
 import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { vectorGroundNow, vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -376,5 +376,176 @@ export function evaluateFortTerrainMetrics(doc: VectorCityDocument): FortTerrain
     approachMeanGrade,
     withinCartGrade: !approach || approachMaxGrade <= CART_GRADE * 1.15,
     ...field
+  };
+}
+
+/** Grade above which a probe step counts as cliff (60°) in the steep-stronghold metrics (H0, steep-stronghold-relief §12). */
+const CLIFF_GRADE = Math.tan((60 * Math.PI) / 180);
+/** Grade above which a probe step counts as steep ground (45°). */
+const STEEP_GRADE = 1;
+/** Pack-animal track grade used only to bucket the approach in the H0 metrics; routing adopts it in H4 (§8.1). */
+const MULE_GRADE_PROBE = 0.18;
+/** Cart grade with the tolerance `withinCartGrade` already allows. */
+const CART_GRADE_PROBE = CART_GRADE * 1.15;
+
+/** Height and steepness of the stronghold against its foot hub (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §3.2, §12). */
+export interface StrongholdReliefMetrics {
+  /** Mean summit elevation minus the ground at the foot hub (`doc.site.center`). */
+  castleRiseMeters: number;
+  castleHubDistanceMeters: number;
+  /** Tallest continuous drop steeper than 60° on any of 32 rays out from the castle edge. */
+  maxCliffMeters: number;
+  /** Tallest continuous drop steeper than 45° on the same rays. */
+  maxSteepDropMeters: number;
+  /** Share of rays carrying a cliff (60°) at least 8 m tall within 200 m of the castle edge. */
+  cliffArcShare: number;
+  /** Area share steeper than 45° / 60° within `radiusMeters` of the castle centre. */
+  steepShare45: number;
+  steepShare60: number;
+  radiusMeters: number;
+}
+
+export interface StrongholdReliefSampleOptions {
+  castleRing?: Point[];
+  radiusMeters?: number;
+  /** Raster spacing of the area shares (m). */
+  stepMeters?: number;
+}
+
+/** Measure the stronghold rise over its hub, its cliffs along 32 rays, and the steep area share around it. */
+export function sampleStrongholdReliefMetrics(
+  heightAt: (p: Point) => number,
+  castleCenter: Point,
+  hub: Point,
+  options: StrongholdReliefSampleOptions = {}
+): StrongholdReliefMetrics {
+  const ring = options.castleRing && options.castleRing.length >= 3 ? options.castleRing : undefined;
+  const summit = [heightAt(castleCenter), ...(ring ?? []).map(p => heightAt(p))];
+  const summitMean = summit.reduce((s, v) => s + v, 0) / summit.length;
+
+  const RAYS = 32;
+  const REACH = 200;
+  let maxCliff = 0;
+  let maxSteep = 0;
+  let cliffRays = 0;
+  for (let k = 0; k < RAYS; k++) {
+    const a = (k * Math.PI * 2) / RAYS;
+    const dir: Point = [Math.cos(a), Math.sin(a)];
+    const edge = ring ? (rayRingExitRadius(ring, castleCenter, dir) ?? 25) : 25;
+    const start = Math.max(0, edge - 10);
+    let prev = heightAt([castleCenter[0] + dir[0] * start, castleCenter[1] + dir[1] * start]);
+    let cliffRun = 0;
+    let steepRun = 0;
+    let rayCliff = 0;
+    for (let s = start + 1; s <= edge + REACH; s++) {
+      const h = heightAt([castleCenter[0] + dir[0] * s, castleCenter[1] + dir[1] * s]);
+      const drop = prev - h;
+      cliffRun = drop >= CLIFF_GRADE ? cliffRun + drop : 0;
+      steepRun = drop >= STEEP_GRADE ? steepRun + drop : 0;
+      rayCliff = Math.max(rayCliff, cliffRun);
+      maxSteep = Math.max(maxSteep, steepRun);
+      prev = h;
+    }
+    maxCliff = Math.max(maxCliff, rayCliff);
+    if (rayCliff >= 8) cliffRays++;
+  }
+
+  const radius = Math.max(20, options.radiusMeters ?? 300);
+  const step = Math.max(1, options.stepMeters ?? 3);
+  const n = Math.floor((radius * 2) / step) + 1;
+  const elev = new Float64Array(n * n);
+  const x0 = castleCenter[0] - radius;
+  const y0 = castleCenter[1] - radius;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) elev[r * n + c] = heightAt([x0 + c * step, y0 + r * step]);
+  let inside = 0;
+  let over45 = 0;
+  let over60 = 0;
+  for (let r = 1; r < n - 1; r++)
+    for (let c = 1; c < n - 1; c++) {
+      if (Math.hypot(x0 + c * step - castleCenter[0], y0 + r * step - castleCenter[1]) > radius) continue;
+      const i = r * n + c;
+      const grade = Math.hypot(elev[i + 1] - elev[i - 1], elev[i + n] - elev[i - n]) / (2 * step);
+      inside++;
+      if (grade >= STEEP_GRADE) over45++;
+      if (grade >= CLIFF_GRADE) over60++;
+    }
+
+  return {
+    castleRiseMeters: summitMean - heightAt(hub),
+    castleHubDistanceMeters: Math.hypot(castleCenter[0] - hub[0], castleCenter[1] - hub[1]),
+    maxCliffMeters: maxCliff,
+    maxSteepDropMeters: maxSteep,
+    cliffArcShare: cliffRays / RAYS,
+    steepShare45: inside ? over45 / inside : 0,
+    steepShare60: inside ? over60 / inside : 0,
+    radiusMeters: radius
+  };
+}
+
+/** Lengths of the castle approach by the grade class a road of that steepness needs (§8.1). */
+export interface AccessRouteMetrics {
+  accessRouteLengthMeters: number;
+  cartMeters: number;
+  muleMeters: number;
+  stairMeters: number;
+}
+
+/** Bucket a sampled line into cart (≤ 11.5%), mule-track (≤ 18%) and stair lengths by its grade every ~2 m. */
+export function accessRouteMetrics(line: readonly Point[], heightAt: (p: Point) => number): AccessRouteMetrics {
+  const out: AccessRouteMetrics = { accessRouteLengthMeters: 0, cartMeters: 0, muleMeters: 0, stairMeters: 0 };
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1];
+    const b = line[i];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(1, Math.ceil(length / 2));
+    let prev = heightAt(a);
+    for (let s = 1; s <= steps; s++) {
+      const h = heightAt([a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps]);
+      const run = length / steps;
+      const grade = run > 1e-9 ? Math.abs(h - prev) / run : 0;
+      out.accessRouteLengthMeters += run;
+      if (grade <= CART_GRADE_PROBE) out.cartMeters += run;
+      else if (grade <= MULE_GRADE_PROBE) out.muleMeters += run;
+      else out.stairMeters += run;
+      prev = h;
+    }
+  }
+  return out;
+}
+
+/**
+ * The steep-stronghold metrics of a generated fort document (H0 baseline). Rise, cliffs and steep shares read the
+ * finished ground without the earthworks (no platform, ditch or mound), so a dug ditch is not counted as a cliff;
+ * `maxCliffWithEarthworksMeters` and the approach read the finished ground with them.
+ */
+export function evaluateStrongholdReliefMetrics(
+  doc: VectorCityDocument
+): StrongholdReliefMetrics & AccessRouteMetrics & { maxCliffWithEarthworksMeters: number } {
+  const relief = doc.environment?.relief;
+  const hasRelief = !!relief && (relief.parts.length > 0 || relief.earthworks.length > 0);
+  const heightAt = hasRelief ? vectorTerrain(doc).heightAt : () => 0;
+  // The finished ground (rivers' valleys and the shore included) without the earthworks.
+  const naturalAt =
+    relief && doc.environment
+      ? vectorGroundNow({ ...doc, environment: { ...doc.environment, relief: { ...relief, earthworks: [] } } })
+      : heightAt;
+  const curtainPath = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  const castleFeature = doc.environment?.features[CASTLE_FEATURE_ID];
+  const castleRing = curtainPath
+    ? samplePath(curtainPath).map(s => s.point)
+    : castleFeature?.boundary.outer.length
+      ? castleFeature.boundary.outer
+      : undefined;
+  const hub = doc.site?.center ?? [0, 0];
+  const castleCenter = castleRing && castleRing.length >= 3 ? polygonCentroid(castleRing) : hub;
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  const ringOption = castleRing ? { castleRing } : {};
+  return {
+    ...sampleStrongholdReliefMetrics(naturalAt, castleCenter, hub, ringOption),
+    maxCliffWithEarthworksMeters: sampleStrongholdReliefMetrics(heightAt, castleCenter, hub, {
+      ...ringOption,
+      radiusMeters: 20
+    }).maxCliffMeters,
+    ...accessRouteMetrics(approach ? samplePath(approach).map(s => s.point) : [], heightAt)
   };
 }

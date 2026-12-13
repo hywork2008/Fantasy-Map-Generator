@@ -1,7 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 状態: 設計案（§16 の判断 1〜6 が確定待ち・未実装）
+- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0 完了）
+- 状態: 設計確定・H0 完了（§17）・H1 以降は未実装
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -467,7 +468,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 
 | 段階 | 内容 | 主な対象 | 完了の基準 |
 | --- | --- | --- | --- |
-| **H0** | 計測の拡張とベースライン | `fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts` | §12 の指標で現行の 8 アーキタイプ × 3 シードを計測し、記録を `docs/analytics/` に残す |
+| **H0** | 計測の拡張とベースライン | [fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts)・[fortReliefH0Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH0Audit.cli.test.ts) | §12 の指標で現行の 8 アーキタイプ × 3 シードを計測し、記録を `docs/analytics/` に残す。**完了（2026-12-14、§17）** |
 | **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込 |
 | **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 108 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す |
 | **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する |
@@ -477,9 +478,11 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 
 ---
 
-## 16. 確定待ちの判断
+## 16. 確定した判断（2026-12-14）
 
-| # | 判断 | 推す案 | ほかの案 |
+判断 1〜6 は、すべて推した案 A で確定した。
+
+| # | 判断 | 確定した案 | 採らなかった案 |
 | --- | --- | --- | --- |
 | 1 | 断崖の表し方 | **A: 解析部品 `rock-mass` を新設し、`max` で合成する** | B: 細かい格子を 129×129 にし、崖の区間だけ侵食を止める（JSON が約 4 倍、崖の縁は約 9 m 間隔のまま） |
 | 2 | 比高の段階を利用者が選べるようにするか | **A: `fortRelief`（`auto`・`hill`・`upland`・`mountain`、既定 `auto`）を足す** | B: 設定は足さず `Relief scale` だけで調整する（自動抽選で山岳が出ても、利用者が丘に固定できない） |
@@ -488,4 +491,40 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | 5 | 山岳の登城路 | **A: 車道は門前台地まで、そこから騾馬道・石段** | B: 城門まで車道で登らせる（高さ 300 m で約 3 km のつづら折りになり、地図に収まらない例が出る） |
 | 6 | 自動抽選の既定の段階 | **A: §7.2 の重み（高地が中心、山岳は 2〜7 割）** | B: 既定は高地に固定し、山岳は明示した時だけ |
 
-判断が確定したら、次は **H0**（計測の拡張とベースライン）に進む。
+---
+
+## 17. H0 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-relief-h0-20261214.md](../analytics/ce-meshless-fort-relief-h0-20261214.md)（全量 JSON 26 KB、SHA-256 `7f755f0563d316dfbc779a724dc9989b60d15f56cbb108697a5b4ad4de1adf1a`）。
+
+### 実装
+
+[fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts) に次の関数を追加した。
+
+| 関数 | 内容 |
+| --- | --- |
+| `sampleStrongholdReliefMetrics` | 城の比高 `castleRiseMeters`、断崖 `maxCliffMeters`（60°）と急斜面 `maxSteepDropMeters`（45°）の高さ、断崖の方位割合 `cliffArcShare`、45°・60° を超える面積 `steepShare45`・`steepShare60` |
+| `accessRouteMetrics` | 登城路を勾配で車道・騾馬道・石段に分けた長さ |
+| `evaluateStrongholdReliefMetrics` | 生成した文書から上の 2 つを測る。門前土工を除いた地面で測る |
+
+単体テスト 3 件を [fortTerrainMetrics.test.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.test.ts) に追加した（片側が断崖の台地、なだらかな丘、勾配の分類）。
+
+計測は [fortReliefH0Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH0Audit.cli.test.ts) で行う（環境変数 `CE_FORT_RELIEF_H0_OUT`）。
+
+### ベースライン（8 アーキタイプ × 3 シード、`Relief scale` 1）
+
+- **城の比高**: 平均 3.7〜67.7 m。高地の基準 70 m に届いたのは 24 本中 3 本。
+- **断崖（60°）**: 平均 0〜24.4 m。30 m 以上は 1 本。
+- **45° を超える面積**: 平均 0〜3.1%。
+- **山岳の段階**: 基準に届いた例はない。
+- **既存の検査**: 生成エラー・文書の検証・城門アプローチ・`wallWaterViolations` はすべて 0 件。
+
+### 後の段階へ引き継ぐ事柄
+
+1. **城が麓より低い例**: `summit-crag` で、城が麓の街道交点より 48.8 m 低い例があった。H3 で設計図を先に決めることで解消を確かめる。
+2. **`castle-landform` の扱い**: 全例に城の立地地形 `castle-landform` が入っており、計測した断崖の多くはこれによる。H1・H2 で、`rock-mass` に置き換えるかどうかを決める。
+3. **海岸の砦の城門アプローチ**: `coastal-headland` では城門アプローチの形が得られず、`checkFortApproach` が検査していない。H4 で原因を調べる。
+4. **登城路の勾配の測り方**: 今は地面に沿って測るため、橋・堀を渡る区間を石段として数えている。H4 で道の路面に沿って測るように直す。
+5. **守られた方位の割合**: 今の `defensibleArcShare` は判定が緩く、断崖の割合と食い違う。H2 からは `cliffArcShare` を併せて合格基準に使う。
+
+次は **H1**（`rock-mass` の部品と `max` 合成）。

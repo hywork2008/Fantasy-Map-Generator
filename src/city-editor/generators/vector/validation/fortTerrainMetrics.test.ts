@@ -5,7 +5,12 @@ import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import { evaluateFortTerrainMetrics, sampleTerrainFieldMetrics } from "./fortTerrainMetrics";
+import {
+  accessRouteMetrics,
+  evaluateFortTerrainMetrics,
+  sampleStrongholdReliefMetrics,
+  sampleTerrainFieldMetrics
+} from "./fortTerrainMetrics";
 
 describe("fortTerrainMetrics (Phase T0)", () => {
   it("reports zero relief, prominence, entropy, valley density and defensibility on flat ground", () => {
@@ -122,5 +127,51 @@ describe("fortTerrainMetrics (Phase T0)", () => {
     expect(m.totalReliefMeters).toBeGreaterThan(20);
     expect(m.castlePresent).toBe(true);
     expect(doc.environment?.relief?.parts.some(p => p.kind === "lattice" && p.columns >= 65)).toBe(true);
+  });
+});
+
+describe("stronghold relief metrics (steep-stronghold H0)", () => {
+  // A mesa 120 m high with a 40 m summit radius: an 80° cliff on its west half, a 20% slope on its east half.
+  const mesa = ([x, y]: [number, number]) => {
+    const d = Math.max(0, Math.hypot(x, y) - 40);
+    const fall = x < 0 ? d * Math.tan((80 * Math.PI) / 180) : d * 0.2;
+    return Math.max(0, 120 - fall);
+  };
+
+  it("measures the rise over the hub, the cliff height and the cliff arc on a half-cliffed mesa", () => {
+    const m = sampleStrongholdReliefMetrics(mesa, [0, 0], [-500, 0], { radiusMeters: 250, stepMeters: 2 });
+    expect(m.castleRiseMeters).toBeCloseTo(120, 0);
+    expect(m.maxCliffMeters).toBeGreaterThan(110);
+    expect(m.cliffArcShare).toBeGreaterThan(0.4);
+    expect(m.cliffArcShare).toBeLessThan(0.6);
+    expect(m.steepShare60).toBeGreaterThan(0);
+    expect(m.steepShare45).toBeGreaterThanOrEqual(m.steepShare60);
+  });
+
+  it("finds no cliff on a gentle dome", () => {
+    const m = sampleStrongholdReliefMetrics(
+      ([x, y]) => 40 * Math.exp(-(x * x + y * y) / (200 * 200)),
+      [0, 0],
+      [300, 0]
+    );
+    expect(m.maxCliffMeters).toBe(0);
+    expect(m.cliffArcShare).toBe(0);
+    expect(m.steepShare45).toBe(0);
+  });
+
+  it("buckets an approach into cart, mule-track and stair lengths by grade", () => {
+    const heightAt = ([x]: [number, number]) =>
+      x <= 100 ? x * 0.05 : x <= 200 ? 5 + (x - 100) * 0.15 : 20 + (x - 200) * 0.5;
+    const m = accessRouteMetrics(
+      [
+        [0, 0],
+        [300, 0]
+      ],
+      heightAt
+    );
+    expect(m.accessRouteLengthMeters).toBeCloseTo(300, 5);
+    expect(m.cartMeters).toBeCloseTo(100, 5);
+    expect(m.muleMeters).toBeCloseTo(100, 5);
+    expect(m.stairMeters).toBeCloseTo(100, 5);
   });
 });
