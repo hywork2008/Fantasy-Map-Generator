@@ -16,12 +16,8 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
-import {
-  getSmelterHiringShare,
-  getSmelterRequiredWorkers,
-  recordSmelterIngotStock,
-  SmelterOperations
-} from "./smelterOperations";
+import { recordStockDemand } from "./mineOperations";
+import { getSmelterHiringShare, getSmelterRequiredWorkers, SmelterOperations } from "./smelterOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
 
 describe("SmelterOperationsModule", () => {
@@ -569,11 +565,10 @@ describe("SmelterOperationsModule", () => {
     setIngots(20, 10, 1.6);
     expect(getSmelterHiringShare(smelter, deposit)).toBe(1);
     // The review hires at the mean of the recorded months: (60 + 90) ÷ (10 + 10) = 7.5 months, half-way down.
-    const prices = [{ goodId: 2, weight: 1, ratio: 1 }];
     setIngots(60, 10, 4);
-    recordSmelterIngotStock(smelter, prices);
+    recordStockDemand(smelter, [2]);
     setIngots(90, 10, 4);
-    recordSmelterIngotStock(smelter, prices);
+    recordStockDemand(smelter, [2]);
     setIngots(0, 10, 4);
     expect(getSmelterHiringShare(smelter, deposit)).toBeCloseTo(0.625);
   });

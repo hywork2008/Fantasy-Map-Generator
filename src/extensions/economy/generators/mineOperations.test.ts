@@ -35,6 +35,7 @@ import {
   MineOperations,
   recordHiringPrices
 } from "./mineOperations";
+import { SmelterOreDemand } from "./smelterOreDemand";
 import { getTransportCost } from "./tradeOpportunityEstimator";
 
 describe("MineOperationsModule", () => {
@@ -85,6 +86,7 @@ describe("MineOperationsModule", () => {
   });
 
   it("keeps its whole crew while ore sells at its worth, lays off in a glut, and stops when nothing sells", () => {
+    setMarketSettings({ mineHiringBasis: "price" });
     const deposit = {
       yields: [
         { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
@@ -109,7 +111,7 @@ describe("MineOperationsModule", () => {
   });
 
   it("hires at the mean price of the last extractionHiringPriceMonths it recorded, not this month's", () => {
-    setMarketSettings({ extractionHiringPriceMonths: 2 });
+    setMarketSettings({ extractionHiringPriceMonths: 2, mineHiringBasis: "price" });
     const deposit = { yields: [{ commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 }] };
     const market = getMarkets()[0];
     const mine: { marketId: number; priceRatioMonths?: Record<number, number[]> } = { marketId: 1 };
@@ -126,6 +128,31 @@ describe("MineOperationsModule", () => {
     market.goods[1] = { stock: 0, price: 0.03 };
     expect(getMineHiringShare(mine, deposit)).toBeCloseTo(0.7, 6);
     expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(0);
+  });
+
+  it("hires for ore by the months of demand its market holds, not its price (iron-supply.md §26.15)", () => {
+    setMarketSettings({ mineHiringBasis: "stockMonths", mineHiringStockMonths: 2, mineHiringFloorStockMonths: 6 });
+    const deposit = {
+      yields: [
+        { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
+        { commodity: "silver" as const, reserveTons: 10, annualCapacityTons: 10 }
+      ]
+    };
+    const market = getMarkets()[0];
+    // Lead ore (300 of the 500 output value) at its worth but 12 months of demand in stock: down to the floor.
+    // Silver ore at half its worth with none in stock keeps its whole share.
+    market.goods[1] = { stock: 120, price: 3 };
+    market.goods[2] = { stock: 0, price: 10 };
+    market.rawGoodDemand = { 1: 10 };
+    const mine = { marketId: 1 };
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * 0.25 + 200) / 500, 6);
+    // Furnaces that smelt 40 a month (they ask for twice that in stock) make it 3 months: the whole crew. The
+    // pricing demand, which counts the Ore the trade took, no longer adds to it.
+    SmelterOreDemand.update(new Map([[1, new Map([[1, [{ units: 80, pricePerUnit: 3 }]]])]]));
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * (1 - 0.75 / 4) + 200) / 500, 6);
+    SmelterOreDemand.clear();
+    setMarketSettings({ mineHiringBasis: "price" });
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 + 200 * 0.5) / 500, 6);
   });
 
   it("creates an accessible operation and supplies every co-product to its market", () => {
@@ -529,6 +556,7 @@ describe("MineOperationsModule", () => {
   });
 
   it("digs whatever the site's accessibility and judges its ore net of the carting to town (iron-supply.md §21)", () => {
+    setMarketSettings({ mineHiringBasis: "price" });
     worldContext.distanceScale = 1;
     worldContext.pack.burgs = [{ i: 0 }, { i: 1, cell: 0, x: 100, y: 0, market: 1 }] as never;
     const ore = getGoods()[0];

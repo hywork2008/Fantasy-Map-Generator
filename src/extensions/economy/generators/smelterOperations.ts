@@ -18,7 +18,7 @@ import { getGuildBonus } from "./guildKnowledge";
 import { Markets } from "./markets-generator";
 import { getIngotGoodName, type MineralDeposit, ORE_COMMODITIES, type OreCommodity } from "./mineralResources";
 import { SMELTER_EMPLOYMENT_BASE_PEOPLE, type SmelterOperation } from "./smelterOperationsTypes";
-import { type SmelterOreBid, SmelterOreDemand } from "./smelterOreDemand";
+import { MARKET_SMELTING_STOCK_SHARE, type SmelterOreBid, SmelterOreDemand } from "./smelterOreDemand";
 
 export type { SmelterOperation } from "./smelterOperationsTypes";
 export {
@@ -38,16 +38,17 @@ import {
   getExtractionCrewPeople,
   getHiringShareAtPrices,
   getMarketPriceRatio,
+  getStockMonths,
+  getStockMonthsHiringShare,
   type HiringPrice,
-  MINE_MIN_HIRING_SHARE,
   MODERN_ALLOY_COMMODITIES,
-  recordHiringPrices
+  recordHiringPrices,
+  recordStockDemand
 } from "./mineOperations";
 import { nominal } from "./moneyScale";
 
 const DEFAULT_SMELTING_YIELD = 0.8;
 const DEFAULT_SECURITY_INVESTMENT = 0;
-const MARKET_SMELTING_STOCK_SHARE = 0.5;
 /**
  * Medieval ore reduction requires charcoal both as furnace fuel and as the reducing agent. Per
  * tonne of ore: precious-metal ore is counted in kg (goodUnits.ts), the furnace still in tonnes.
@@ -165,76 +166,30 @@ export function getSmelterPriceHiringShare(
 }
 
 /**
- * Adds this month's stock and pricing demand of each ingot the furnace smelts at its market to
- * `smelter.ingotStockMonths`, keeping the last `extractionHiringPriceMonths` (docs/plan/iron-supply.md §26.13).
- */
-export function recordSmelterIngotStock(
-  smelter: Pick<SmelterOperation, "marketId" | "ingotStockMonths">,
-  prices: HiringPrice[]
-): void {
-  if (!prices.length) return;
-  const months = getMarketSettings().extractionHiringPriceMonths;
-  const market = Markets.get(smelter.marketId);
-  const history: Record<number, Array<[number, number]>> = {};
-  for (const { goodId } of prices) {
-    const entry: [number, number] = [
-      Math.max(0, market?.goods?.[goodId]?.stock ?? 0),
-      Math.max(0, market?.rawGoodDemand?.[goodId] ?? 0)
-    ];
-    history[goodId] = [...(smelter.ingotStockMonths?.[goodId] ?? []), entry].slice(-months);
-  }
-  smelter.ingotStockMonths = history;
-}
-
-/**
- * Months of demand the furnace's market holds in an ingot: the mean stock over the mean pricing demand of the
- * months it recorded, or of now when it has none. Infinity for stock without demand, 0 for no stock.
- */
-export function getSmelterStockMonths(
-  smelter: Pick<SmelterOperation, "marketId" | "ingotStockMonths">,
-  goodId: number
-): number {
-  const recorded = smelter.ingotStockMonths?.[goodId]?.slice(-getMarketSettings().extractionHiringPriceMonths);
-  const market = Markets.get(smelter.marketId);
-  const months: Array<[number, number]> = recorded?.length
-    ? recorded
-    : [[market?.goods?.[goodId]?.stock ?? 0, market?.rawGoodDemand?.[goodId] ?? 0]];
-  const stock = months.reduce((sum, [value]) => sum + value, 0);
-  const demand = months.reduce((sum, [, value]) => sum + value, 0);
-  if (!(stock > 0)) return 0;
-  return demand > 0 ? stock / demand : Number.POSITIVE_INFINITY;
-}
-
-/**
- * Share of its crew a furnace keeps when its market holds `stockMonths` of demand in its ingots: all of it up to
- * `smelterHiringStockMonths`, `MINE_MIN_HIRING_SHARE` from `smelterHiringFloorStockMonths`, a straight line between.
- */
-export function getStockMonthsHiringShare(stockMonths: number): number {
-  const { smelterHiringStockMonths: full, smelterHiringFloorStockMonths } = getMarketSettings();
-  const floor = Math.max(full + 0.5, smelterHiringFloorStockMonths);
-  if (stockMonths <= full) return 1;
-  if (stockMonths >= floor) return MINE_MIN_HIRING_SHARE;
-  return 1 - ((1 - MINE_MIN_HIRING_SHARE) * (stockMonths - full)) / (floor - full);
-}
-
-/**
  * Share of its crew a furnace keeps hired. With `smelterHiringBasis` `stockMonths` (docs/plan/iron-supply.md
- * §26.13): by the months of demand its market holds in each ingot it smelts (`getSmelterStockMonths()`), weighted
+ * §26.13): by the months of demand its market holds in each ingot it smelts (`getStockMonths()`), weighted
  * by the ingot value it smelts (`getStockMonthsHiringShare()`). The price of ingots follows the units sold, not
  * the stock, so hiring by price kept the crews of the big piling markets and cut those of the small markets that
  * fed the far ones (§26.12). With `price`: `getSmelterPriceHiringShare()` (§26.8).
  */
 export function getSmelterHiringShare(
-  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths" | "ingotStockMonths">,
+  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths" | "stockDemandMonths">,
   deposit: Pick<MineralDeposit, "yields"> | undefined
 ): number {
-  if (getMarketSettings().smelterHiringBasis === "price") return getSmelterPriceHiringShare(smelter, deposit);
+  const settings = getMarketSettings();
+  if (settings.smelterHiringBasis === "price") return getSmelterPriceHiringShare(smelter, deposit);
   const prices = getSmelterHiringPrices(smelter, deposit);
   let base = 0;
   let kept = 0;
   for (const price of prices) {
     base += price.weight;
-    kept += price.weight * getStockMonthsHiringShare(getSmelterStockMonths(smelter, price.goodId));
+    kept +=
+      price.weight *
+      getStockMonthsHiringShare(
+        getStockMonths(smelter, price.goodId),
+        settings.smelterHiringStockMonths,
+        settings.smelterHiringFloorStockMonths
+      );
   }
   return base > 0 ? kept / base : 1;
 }
@@ -271,7 +226,7 @@ export class SmelterOperationsModule {
         ...(previous?.heldIngots ? { heldIngots: previous.heldIngots } : {}),
         // A furnace that stays put keeps the prices it has hired at; a moved one starts from its new market's.
         ...(previous?.priceRatioMonths && !relocated ? { priceRatioMonths: previous.priceRatioMonths } : {}),
-        ...(previous?.ingotStockMonths && !relocated ? { ingotStockMonths: previous.ingotStockMonths } : {}),
+        ...(previous?.stockDemandMonths && !relocated ? { stockDemandMonths: previous.stockDemandMonths } : {}),
         smeltingYield: previous?.smeltingYield ?? DEFAULT_SMELTING_YIELD,
         annualCapacityTons,
         // A newly built or relocated smelter staffs up immediately; annual reconciliation
@@ -388,7 +343,10 @@ export class SmelterOperationsModule {
       if (!smelter.active) continue;
       const prices = getSmelterHiringPrices(smelter, depositsById.get(smelter.depositId));
       recordHiringPrices(smelter, prices);
-      recordSmelterIngotStock(smelter, prices);
+      recordStockDemand(
+        smelter,
+        prices.map(price => price.goodId)
+      );
     }
 
     const observe = getExtractionObserver()?.smelter;

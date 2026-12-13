@@ -19,9 +19,16 @@ import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
-import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import {
+  getMinedGoodName,
+  type MineOperation,
+  type MineralCommodity,
+  type MineralDeposit,
+  ORE_COMMODITIES
+} from "./mineralResources";
 import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
 import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
+import { SmelterOreDemand } from "./smelterOreDemand";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
 import { getTransportCost } from "./tradeOpportunityEstimator";
@@ -274,6 +281,81 @@ export function getHiringShareAtPrices(
   return atPrice > 0 || keepSkeletonCrew ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
 }
 
+/** Months of [market stock, pricing demand] by Good id an operation recorded (docs/plan/iron-supply.md §26.13). */
+export type StockDemandMonths = Record<number, Array<[number, number]>>;
+
+/** A good's monthly demand at a market that the stock is measured against: its pricing demand by default. */
+export type StockDemandOf = (marketId: number, goodId: number) => number;
+
+const getPricingDemand: StockDemandOf = (marketId, goodId) =>
+  Math.max(0, Markets.get(marketId)?.rawGoodDemand?.[goodId] ?? 0);
+
+/**
+ * An Ore's monthly demand at a market: what its furnaces would smelt in a month at their crews
+ * (`SmelterOreDemand.getMonthlyUse()`), or its pricing demand where no furnace takes it. The pricing demand holds
+ * only the Ore the furnaces still lack beyond the stock, and the Ore the trade took: counted in, the Ore carried off
+ * to markets that piled it unsmelted kept the mines at full crews (docs/plan/iron-supply.md §26.15).
+ */
+export const getOreStockDemand: StockDemandOf = (marketId, goodId) =>
+  SmelterOreDemand.getMonthlyUse(marketId, goodId) || getPricingDemand(marketId, goodId);
+
+/**
+ * Adds this month's market stock and monthly demand (`demandOf`, the pricing demand `market.rawGoodDemand` by
+ * default) of each good to `operation.stockDemandMonths`, keeping the last `extractionHiringPriceMonths`
+ * (docs/plan/iron-supply.md §26.13).
+ */
+export function recordStockDemand(
+  operation: { marketId: number; stockDemandMonths?: StockDemandMonths },
+  goodIds: number[],
+  demandOf: StockDemandOf = getPricingDemand
+): void {
+  if (!goodIds.length) return;
+  const months = getMarketSettings().extractionHiringPriceMonths;
+  const market = Markets.get(operation.marketId);
+  const history: StockDemandMonths = {};
+  for (const goodId of goodIds) {
+    const entry: [number, number] = [
+      Math.max(0, market?.goods?.[goodId]?.stock ?? 0),
+      demandOf(operation.marketId, goodId)
+    ];
+    history[goodId] = [...(operation.stockDemandMonths?.[goodId] ?? []), entry].slice(-months);
+  }
+  operation.stockDemandMonths = history;
+}
+
+/**
+ * Months of demand an operation's market holds in a good: the mean stock over the mean demand of the months it
+ * recorded (`recordStockDemand()`), or of now (`demandOf`) when it has none. 0 for no stock. Stock without demand
+ * is infinite months when recorded; with no month recorded it is 0, as nothing is known yet (the furnaces' Ore
+ * demand is not saved, and the crew review on loading a map would otherwise lay off every mine).
+ */
+export function getStockMonths(
+  operation: { marketId: number; stockDemandMonths?: StockDemandMonths },
+  goodId: number,
+  demandOf: StockDemandOf = getPricingDemand
+): number {
+  const recorded = operation.stockDemandMonths?.[goodId]?.slice(-getMarketSettings().extractionHiringPriceMonths);
+  const months: Array<[number, number]> = recorded?.length
+    ? recorded
+    : [[Markets.get(operation.marketId)?.goods?.[goodId]?.stock ?? 0, demandOf(operation.marketId, goodId)]];
+  const stock = months.reduce((sum, [value]) => sum + value, 0);
+  const demand = months.reduce((sum, [, value]) => sum + value, 0);
+  if (!(stock > 0)) return 0;
+  if (demand > 0) return stock / demand;
+  return recorded?.length ? Number.POSITIVE_INFINITY : 0;
+}
+
+/**
+ * Share of its crew an operation keeps when its market holds `stockMonths` of demand in its good: all of it up to
+ * `fullMonths`, `MINE_MIN_HIRING_SHARE` from `floorMonths`, a straight line between (docs/plan/iron-supply.md §26.13).
+ */
+export function getStockMonthsHiringShare(stockMonths: number, fullMonths: number, floorMonths: number): number {
+  const floor = Math.max(fullMonths + 0.5, floorMonths);
+  if (stockMonths <= fullMonths) return 1;
+  if (stockMonths >= floor) return MINE_MIN_HIRING_SHARE;
+  return 1 - ((1 - MINE_MIN_HIRING_SHARE) * (stockMonths - fullMonths)) / (floor - fullMonths);
+}
+
 /** The goods a mine hires its crew for, weighted by output value, at their pithead prices this month. */
 export function getMineHiringPrices(
   operation: Pick<MineOperation, "marketId" | "burgId">,
@@ -294,6 +376,15 @@ export function getMineHiringPrices(
   return prices;
 }
 
+/** The ore goods (`ORE_COMMODITIES`, smelted into ingots) among the goods a mine hires its crew for. */
+export function getMineOreGoodIds(deposit: Pick<MineralDeposit, "yields">): number[] {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  return deposit.yields
+    .filter(yieldInfo => (ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity))
+    .map(yieldInfo => goodsByName.get(getMinedGoodName(yieldInfo.commodity))?.i)
+    .filter((goodId): goodId is number => goodId !== undefined);
+}
+
 /**
  * Share of its crew a mine keeps hired at its market's prices: price ÷ base value, weighted by
  * output value, between `MINE_MIN_HIRING_SHARE` and 1. Mines worked to the market — when ore would
@@ -303,12 +394,38 @@ export function getMineHiringPrices(
  * idle: coal piled at the pithead was not dug further (§19). Prices are taken at the pithead, net of
  * the carting to the town (`getMineHeadPriceRatio`), and averaged over the months the mine recorded
  * (`getHiringPriceRatio()`).
+ *
+ * With `mineHiringBasis` `stockMonths` (docs/plan/iron-supply.md §26.15) the ores it digs (`getMineOreGoodIds()`)
+ * count instead by the months of demand their market holds (`getStockMonths()` against `getOreStockDemand()`,
+ * `getStockMonthsHiringShare()` at
+ * `mineHiringStockMonths` and `mineHiringFloorStockMonths`): like ingots (§26.12), ore's price follows the units
+ * sold, not the stock. An ore that does not sell at its pithead still adds nothing.
  */
 export function getMineHiringShare(
-  operation: Pick<MineOperation, "marketId" | "burgId" | "priceRatioMonths">,
+  operation: Pick<MineOperation, "marketId" | "burgId" | "priceRatioMonths" | "stockDemandMonths">,
   deposit: Pick<MineralDeposit, "yields" | "cell">
 ): number {
-  return getHiringShareAtPrices(operation, getMineHiringPrices(operation, deposit));
+  const prices = getMineHiringPrices(operation, deposit);
+  const settings = getMarketSettings();
+  if (settings.mineHiringBasis === "price") return getHiringShareAtPrices(operation, prices);
+  const ores = new Set(getMineOreGoodIds(deposit));
+  let base = 0;
+  let kept = 0;
+  for (const price of prices) {
+    const ratio = getHiringPriceRatio(operation.priceRatioMonths, price.goodId, price.ratio);
+    base += price.weight;
+    if (ratio <= EXTRACTION_UNSOLD_PRICE_RATIO) continue;
+    const share = ores.has(price.goodId)
+      ? getStockMonthsHiringShare(
+          getStockMonths(operation, price.goodId, getOreStockDemand),
+          settings.mineHiringStockMonths,
+          settings.mineHiringFloorStockMonths
+        )
+      : Math.min(1, ratio);
+    kept += price.weight * share;
+  }
+  if (!(base > 0)) return 1;
+  return kept > 0 ? Math.max(MINE_MIN_HIRING_SHARE, kept / base) : 0;
 }
 
 /**
@@ -705,8 +822,9 @@ export class MineOperationsModule {
     for (const deposit of depositsById.values()) this.replenishRenewableYields(deposit);
     for (const operation of getMineOperations()) {
       const deposit = depositsById.get(operation.depositId);
-      if (operation.active && deposit && !deposit.exhausted)
-        recordHiringPrices(operation, getMineHiringPrices(operation, deposit));
+      if (!operation.active || !deposit || deposit.exhausted) continue;
+      recordHiringPrices(operation, getMineHiringPrices(operation, deposit));
+      recordStockDemand(operation, getMineOreGoodIds(deposit), getOreStockDemand);
     }
 
     const observe = getExtractionObserver()?.mine;

@@ -146,6 +146,8 @@ import {
   HERD_OFFTAKE_SPREAD_MODES,
   type HeirlessEstateMode,
   type HerdOfftakeSpreadMode,
+  HIRING_BASIS_MODES,
+  type HiringBasisMode,
   HOUSEHOLD_GOOD_VALUE_MODES,
   HOUSEHOLD_GOODS_PAYMENT_MODES,
   type HouseholdGoodsPaymentMode,
@@ -190,8 +192,6 @@ import {
   type SaltImportMode,
   SHEEP_TARGET_RANGE_MODES,
   type SheepTargetRangeMode,
-  SMELTER_HIRING_BASIS_MODES,
-  type SmelterHiringBasisMode,
   STATE_BUDGET_INCOME_MODES,
   STATE_RESERVE_FLOOR_MODES,
   type StateBudgetIncomeMode,
@@ -1523,12 +1523,12 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={e =>
                   setMarketSettingsState(
                     setMarketSettings({
-                      smelterHiringBasis: e.target.value as SmelterHiringBasisMode
+                      smelterHiringBasis: e.target.value as HiringBasisMode
                     })
                   )
                 }
               >
-                {SMELTER_HIRING_BASIS_MODES.map(mode => (
+                {HIRING_BASIS_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.smelterHiringBasis_${mode}`)}
                   </option>
@@ -1561,6 +1561,59 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.smelterHiringFloorStockMonths.step}
                 value={marketSettings.smelterHiringFloorStockMonths}
                 onChange={v => updateMarketSetting("smelterHiringFloorStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineHiringBasisTip")}>
+            <td />
+            <td>
+              <label htmlFor="mineHiringBasis">{t("simulation.mineHiringBasis")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="mineHiringBasis"
+                value={marketSettings.mineHiringBasis}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      mineHiringBasis: e.target.value as HiringBasisMode
+                    })
+                  )
+                }
+              >
+                {HIRING_BASIS_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.mineHiringBasis_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineHiringStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.mineHiringStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="mineHiringStockMonths"
+                min={MARKET_SETTING_LIMITS.mineHiringStockMonths.min}
+                max={MARKET_SETTING_LIMITS.mineHiringStockMonths.max}
+                step={MARKET_SETTING_LIMITS.mineHiringStockMonths.step}
+                value={marketSettings.mineHiringStockMonths}
+                onChange={v => updateMarketSetting("mineHiringStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineHiringFloorStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.mineHiringFloorStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="mineHiringFloorStockMonths"
+                min={MARKET_SETTING_LIMITS.mineHiringFloorStockMonths.min}
+                max={MARKET_SETTING_LIMITS.mineHiringFloorStockMonths.max}
+                step={MARKET_SETTING_LIMITS.mineHiringFloorStockMonths.step}
+                value={marketSettings.mineHiringFloorStockMonths}
+                onChange={v => updateMarketSetting("mineHiringFloorStockMonths", v)}
               />
             </td>
           </tr>

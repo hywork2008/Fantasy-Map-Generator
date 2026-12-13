@@ -1,0 +1,390 @@
+{
+ "2101": {
+  "mp": {
+   "mineCrew": 0.497,
+   "smelterCrew": 0.367,
+   "poured": 53.7,
+   "orePile": [
+    78,
+    154,
+    229
+   ],
+   "ingotPile": [
+    483,
+    767,
+    564
+   ],
+   "meanEmpty": 0.106,
+   "short": 0,
+   "dealtIntoNoIron": 44.2,
+   "noIronStock": 44.3
+  },
+  "m2-6": {
+   "mineCrew": 0.636,
+   "smelterCrew": 0.417,
+   "poured": 62.4,
+   "orePile": [
+    110,
+    249,
+    215
+   ],
+   "ingotPile": [
+    545,
+    905,
+    740
+   ],
+   "meanEmpty": 0.126,
+   "short": 0,
+   "dealtIntoNoIron": 46.3,
+   "noIronStock": 41.3
+  },
+  "m3-12": {
+   "mineCrew": 0.625,
+   "smelterCrew": 0.327,
+   "poured": 50.1,
+   "orePile": [
+    110,
+    263,
+    211
+   ],
+   "ingotPile": [
+    545,
+    866,
+    570
+   ],
+   "meanEmpty": 0.146,
+   "short": 0,
+   "dealtIntoNoIron": 45.5,
+   "noIronStock": 45.5
+  },
+  "m6-24": {
+   "mineCrew": 0.627,
+   "smelterCrew": 0.336,
+   "poured": 53.1,
+   "orePile": [
+    110,
+    259,
+    189
+   ],
+   "ingotPile": [
+    545,
+    873,
+    576
+   ],
+   "meanEmpty": 0.125,
+   "short": 0,
+   "dealtIntoNoIron": 46.4,
+   "noIronStock": 43.0
+  },
+  "u2-6": {
+   "mineCrew": 0.629,
+   "smelterCrew": 0.431,
+   "poured": 63.0,
+   "orePile": [
+    110,
+    246,
+    212
+   ],
+   "ingotPile": [
+    545,
+    877,
+    744
+   ],
+   "meanEmpty": 0.128,
+   "short": 0,
+   "dealtIntoNoIron": 45.7,
+   "noIronStock": 43.0
+  }
+ },
+ "2103": {
+  "mp": {
+   "mineCrew": 0.561,
+   "smelterCrew": 0.9,
+   "poured": 63.2,
+   "orePile": [
+    148,
+    133,
+    99
+   ],
+   "ingotPile": [
+    185,
+    127,
+    104
+   ],
+   "meanEmpty": 0.266,
+   "short": 6,
+   "dealtIntoNoIron": 32.8,
+   "noIronStock": 30.8
+  },
+  "m2-6": {
+   "mineCrew": 0.798,
+   "smelterCrew": 0.886,
+   "poured": 65.3,
+   "orePile": [
+    192,
+    218,
+    234
+   ],
+   "ingotPile": [
+    180,
+    196,
+    137
+   ],
+   "meanEmpty": 0.226,
+   "short": 5,
+   "dealtIntoNoIron": 34.7,
+   "noIronStock": 33.2
+  },
+  "m3-12": {
+   "mineCrew": 0.769,
+   "smelterCrew": 0.888,
+   "poured": 65.3,
+   "orePile": [
+    192,
+    235,
+    230
+   ],
+   "ingotPile": [
+    180,
+    183,
+    122
+   ],
+   "meanEmpty": 0.216,
+   "short": 5,
+   "dealtIntoNoIron": 36.1,
+   "noIronStock": 35.1
+  },
+  "m6-24": {
+   "mineCrew": 0.769,
+   "smelterCrew": 0.882,
+   "poured": 66.2,
+   "orePile": [
+    192,
+    240,
+    217
+   ],
+   "ingotPile": [
+    180,
+    194,
+    122
+   ],
+   "meanEmpty": 0.214,
+   "short": 5,
+   "dealtIntoNoIron": 36.4,
+   "noIronStock": 35.1
+  },
+  "u2-6": {
+   "mineCrew": 0.755,
+   "smelterCrew": 0.883,
+   "poured": 64.8,
+   "orePile": [
+    185,
+    171,
+    169
+   ],
+   "ingotPile": [
+    180,
+    131,
+    114
+   ],
+   "meanEmpty": 0.238,
+   "short": 4,
+   "dealtIntoNoIron": 33.1,
+   "noIronStock": 30.6
+  }
+ },
+ "2104": {
+  "mp": {
+   "mineCrew": 0.663,
+   "smelterCrew": 0.674,
+   "poured": 66.3,
+   "orePile": [
+    251,
+    511,
+    573
+   ],
+   "ingotPile": [
+    404,
+    668,
+    396
+   ],
+   "meanEmpty": 0.147,
+   "short": 1,
+   "dealtIntoNoIron": 47.0,
+   "noIronStock": 48.1
+  },
+  "m2-6": {
+   "mineCrew": 0.889,
+   "smelterCrew": 0.652,
+   "poured": 62.2,
+   "orePile": [
+    344,
+    783,
+    1723
+   ],
+   "ingotPile": [
+    452,
+    559,
+    283
+   ],
+   "meanEmpty": 0.167,
+   "short": 1,
+   "dealtIntoNoIron": 46.6,
+   "noIronStock": 50.3
+  },
+  "m3-12": {
+   "mineCrew": 0.895,
+   "smelterCrew": 0.657,
+   "poured": 62.6,
+   "orePile": [
+    348,
+    788,
+    1626
+   ],
+   "ingotPile": [
+    452,
+    569,
+    252
+   ],
+   "meanEmpty": 0.173,
+   "short": 2,
+   "dealtIntoNoIron": 45.4,
+   "noIronStock": 47.7
+  },
+  "m6-24": {
+   "mineCrew": 0.898,
+   "smelterCrew": 0.66,
+   "poured": 64.8,
+   "orePile": [
+    349,
+    782,
+    1528
+   ],
+   "ingotPile": [
+    452,
+    578,
+    339
+   ],
+   "meanEmpty": 0.182,
+   "short": 3,
+   "dealtIntoNoIron": 44.7,
+   "noIronStock": 49.2
+  },
+  "u2-6": {
+   "mineCrew": 0.726,
+   "smelterCrew": 0.657,
+   "poured": 60.9,
+   "orePile": [
+    336,
+    724,
+    922
+   ],
+   "ingotPile": [
+    452,
+    556,
+    238
+   ],
+   "meanEmpty": 0.159,
+   "short": 1,
+   "dealtIntoNoIron": 45.6,
+   "noIronStock": 46.6
+  }
+ },
+ "2113": {
+  "mp": {
+   "mineCrew": 0.684,
+   "smelterCrew": 0.682,
+   "poured": 86.1,
+   "orePile": [
+    91,
+    260,
+    249
+   ],
+   "ingotPile": [
+    150,
+    721,
+    690
+   ],
+   "meanEmpty": 0.205,
+   "short": 4,
+   "dealtIntoNoIron": 47.8,
+   "noIronStock": 47.4
+  },
+  "m2-6": {
+   "mineCrew": 0.906,
+   "smelterCrew": 0.669,
+   "poured": 86.3,
+   "orePile": [
+    128,
+    346,
+    666
+   ],
+   "ingotPile": [
+    206,
+    771,
+    769
+   ],
+   "meanEmpty": 0.188,
+   "short": 3,
+   "dealtIntoNoIron": 45.5,
+   "noIronStock": 45.1
+  },
+  "m3-12": {
+   "mineCrew": 0.911,
+   "smelterCrew": 0.669,
+   "poured": 86.3,
+   "orePile": [
+    128,
+    346,
+    685
+   ],
+   "ingotPile": [
+    206,
+    771,
+    769
+   ],
+   "meanEmpty": 0.188,
+   "short": 3,
+   "dealtIntoNoIron": 45.5,
+   "noIronStock": 45.1
+  },
+  "m6-24": {
+   "mineCrew": 0.911,
+   "smelterCrew": 0.669,
+   "poured": 86.3,
+   "orePile": [
+    128,
+    346,
+    686
+   ],
+   "ingotPile": [
+    206,
+    771,
+    769
+   ],
+   "meanEmpty": 0.188,
+   "short": 3,
+   "dealtIntoNoIron": 45.5,
+   "noIronStock": 45.1
+  },
+  "u2-6": {
+   "mineCrew": 0.775,
+   "smelterCrew": 0.667,
+   "poured": 86.8,
+   "orePile": [
+    128,
+    319,
+    210
+   ],
+   "ingotPile": [
+    206,
+    771,
+    765
+   ],
+   "meanEmpty": 0.192,
+   "short": 3,
+   "dealtIntoNoIron": 45.7,
+   "noIronStock": 44.9
+  }
+ }
+}

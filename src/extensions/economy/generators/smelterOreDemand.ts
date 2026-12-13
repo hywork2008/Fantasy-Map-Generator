@@ -1,5 +1,8 @@
 import { LAPLACE_PRICE_SMOOTHING } from "./marketPricing";
 
+/** Share of its market's Ore (and Charcoal) stock a furnace draws in a month: it keeps twice a month's use. */
+export const MARKET_SMELTING_STOCK_SHARE = 0.5;
+
 /** One furnace's Ore need: the stock it needs and the most it would pay for a unit of the Ore. */
 export interface SmelterOreBid {
   units: number;
@@ -34,6 +37,16 @@ class SmelterOreDemandModule {
   /** The furnaces' bids for one Ore in one market. */
   getBids(marketId: number, goodId: number): readonly SmelterOreBid[] {
     return this.bidsByMarket.get(marketId)?.get(goodId) ?? [];
+  }
+
+  /**
+   * The Ore the market's furnaces would smelt in a month at the crews they have: the stock they ask for times the
+   * share of it they draw (docs/plan/iron-supply.md §26.15).
+   */
+  getMonthlyUse(marketId: number, goodId: number): number {
+    return (
+      this.getBids(marketId, goodId).reduce((sum, bid) => sum + Math.max(0, bid.units), 0) * MARKET_SMELTING_STOCK_SHARE
+    );
   }
 
   /** Ore good ids the market's furnaces ask for. */

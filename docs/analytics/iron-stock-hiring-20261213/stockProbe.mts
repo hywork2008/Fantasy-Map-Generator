@@ -1,7 +1,7 @@
 // Smelter crews by ingot stock months against by price (docs/plan/iron-supply.md §26.13). Copied from
 // iron-pile-20261213/pileProbe.mts (each day, whether a market's Iron Ingot and Nails stock is empty; each month,
 // stocks, prices, trade gates of those goods, the iron smelters' and mines' crews and hiring shares, the ingots poured
-// and ore smelted) and adds each smelter's months of demand in its market's ingots (`getSmelterStockMonths()`).
+// and ore smelted) and adds each smelter's months of demand in its market's ingots (`getStockMonths()`).
 // Market settings are merged from the JSON in the environment variable PROBE_MARKET_SETTINGS.
 // Usage (repo root): npx tsx <this> <map.fmg> <out.jsonl> <months>
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,10 +9,9 @@ import { getWorldContext } from "../../../src/extensions/economy/context/economy
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { getMineOperations, getMineralDeposits, getSmelterOperations } from "../../../src/extensions/economy/economyContext";
 import { Markets } from "../../../src/extensions/economy/generators/markets-generator";
-import { getHiringPriceRatio, getMarketPriceRatio, getMineHiringShare } from "../../../src/extensions/economy/generators/mineOperations";
+import { getHiringPriceRatio, getMarketPriceRatio, getMineHiringShare, getStockMonths } from "../../../src/extensions/economy/generators/mineOperations";
 import {
   getSmelterHiringShare,
-  getSmelterStockMonths,
   getSmelterRequiredWorkers
 } from "../../../src/extensions/economy/generators/smelterOperations";
 import { getMineRequiredWorkers } from "../../../src/extensions/economy/generators/mineOperations";
@@ -126,7 +125,7 @@ const works = () => {
       required: round(getSmelterRequiredWorkers(smelter)),
       hiringShare: round(getSmelterHiringShare(smelter, deposits.get(smelter.depositId)), 3),
       ingotRatio: round(getMarketPriceRatio(smelter.marketId, ironIngot), 3),
-      stockMonths: round(Math.min(999, getSmelterStockMonths(smelter, ironIngot.i)), 2),
+      stockMonths: round(Math.min(999, getStockMonths(smelter, ironIngot.i)), 2),
       ingotRatioHired: round(
         getHiringPriceRatio(smelter.priceRatioMonths, ironIngot.i, getMarketPriceRatio(smelter.marketId, ironIngot)),
         3
