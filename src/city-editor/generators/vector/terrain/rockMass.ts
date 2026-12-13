@@ -11,8 +11,8 @@ const FACE_BLEND_METERS = 10;
 const BROW_WAVELENGTH_METERS = 14;
 /** Wavelength (m) of the faces' roughness, along the perimeter and outward. */
 const FACE_WAVELENGTH_METERS = 9;
-/** An access way's sides fall at 1:1. */
-const ACCESS_SIDE_GRADE = 1;
+/** A cut through rock over an access way has sides at 1:1. */
+const CUT_SIDE_GRADE = 1;
 const DEG = Math.PI / 180;
 
 interface Ring {
@@ -29,9 +29,13 @@ interface Ring {
 
 interface Access {
   line: Point[];
+  /** Level at the line's first point. */
+  start: number;
   cum: number[];
   half: number;
   grade: number;
+  /** Fall of the fill beside the way per metre out. */
+  side: number;
   box: [number, number, number, number];
 }
 
@@ -95,7 +99,12 @@ function ring(points: Point[], level: number, faceOf: number[]): Ring {
 function compile(part: VectorReliefRockMassPart): Compiled {
   let c = COMPILED.get(part);
   if (c) return c;
-  const faces: VectorRockFace[] = [part.defaultFace, ...part.faces.map(f => f.face)];
+  const terraces = part.terraces ?? [],
+    faces: VectorRockFace[] = [
+      part.defaultFace,
+      ...part.faces.map(f => f.face),
+      ...terraces.map(t => t.face ?? part.defaultFace)
+    ];
   const n = part.brow.length;
   const faceOf = new Array<number>(n).fill(0);
   part.faces.forEach((run, k) => {
@@ -118,14 +127,18 @@ function compile(part: VectorReliefRockMassPart): Compiled {
     reachFixed,
     rings: [
       ring(part.brow, part.summitMeters, faceOf),
-      ...(part.terraces ?? []).map(t => ring(t.brow, t.levelMeters, new Array<number>(t.brow.length).fill(0)))
+      ...terraces.map((t, k) =>
+        ring(t.brow, t.levelMeters, new Array<number>(t.brow.length).fill(t.face ? part.faces.length + 1 + k : 0))
+      )
     ],
     faces,
     access: (part.access ?? []).map(a => ({
       line: a.line,
+      start: Math.min(part.summitMeters, a.startMeters ?? part.summitMeters),
       cum: cumulative(a.line, false),
       half: a.widthMeters / 2,
       grade: a.gradePercent / 100,
+      side: Math.tan(Math.min(80, Math.max(10, a.sideDegrees ?? 45)) * DEG),
       box: box(a.line)
     })),
     brow: Math.max(0, part.roughness?.browMeters ?? 0),
@@ -203,7 +216,7 @@ function nearestOnRing(r: Ring, p: Point): { signed: number; at: number; edge: n
     if (ay > py !== b[1] > py && px < (dx * (py - ay)) / dy + ax) inside = !inside;
     const len2 = dx * dx + dy * dy;
     let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    t = Math.max(0, Math.min(1, t));
     const ex = px - ax - dx * t,
       ey = py - ay - dy * t,
       d2 = ex * ex + ey * ey;
@@ -249,33 +262,49 @@ function ringHeight(c: Compiled, r: Ring, ground: number, p: Point): number {
   return r.level - Math.min(drop, Math.max(0, fallen));
 }
 
-function accessHeight(c: Compiled, a: Access, ground: number, p: Point): number {
-  const drop = c.summit - ground;
-  if (drop <= 0 || boxDistance(a.box, p) > a.half + drop / ACCESS_SIDE_GRADE) return -Infinity;
+/**
+ * Where a way up passes: its own level along the line, the distance off its side or past its ends, and whether the
+ * point lies behind its first point (where the way comes out of the summit or a terrace, not out of the ground).
+ */
+function accessReach(a: Access, p: Point): { level: number; off: number; behind: boolean } {
   let best = Infinity,
-    along = 0;
+    along = 0,
+    behind = false;
   for (let i = 0; i + 1 < a.line.length; i++) {
     const s = a.line[i],
       t = a.line[i + 1],
       dx = t[0] - s[0],
       dy = t[1] - s[1],
       len2 = dx * dx + dy * dy,
-      k = len2 ? Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / len2)) : 0,
+      raw = len2 ? ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / len2 : 0,
+      k = Math.max(0, Math.min(1, raw)),
       d = Math.hypot(p[0] - s[0] - dx * k, p[1] - s[1] - dy * k);
     if (d < best) {
       best = d;
       along = a.cum[i] + k * (a.cum[i + 1] - a.cum[i]);
+      behind = i === 0 && raw < 0;
     }
   }
-  return c.summit - along * a.grade - Math.max(0, best - a.half) * ACCESS_SIDE_GRADE;
+  return { level: a.start - along * a.grade, off: Math.max(0, best - a.half), behind };
 }
 
 /** The ground at `point` with the rock mass: the higher of `ground` and the mass. */
 export function rockMassHeight(part: VectorReliefRockMassPart, ground: number, point: Point): number {
   const c = compile(part);
-  let height = ground;
-  for (const r of c.rings) height = Math.max(height, ringHeight(c, r, ground, point));
-  // A way up fills the faces where it would stand higher than they do, never above the summit.
-  for (const a of c.access) height = Math.max(height, Math.min(c.summit, accessHeight(c, a, ground, point)));
-  return height;
+  let rock = -Infinity,
+    fill = -Infinity,
+    cut = Infinity;
+  for (const r of c.rings) rock = Math.max(rock, ringHeight(c, r, ground, point));
+  for (const a of c.access) {
+    // Past this the way neither stands over the ground nor runs under any rock.
+    const reach = Math.max(a.start, c.summit) - ground;
+    if (reach <= 0 || boxDistance(a.box, point) > a.half + reach / Math.min(a.side, CUT_SIDE_GRADE)) continue;
+    const { level, off, behind } = accessReach(a, point);
+    // A way up fills the faces beside it, its flanks at `side`, where it would stand higher than they do, never above
+    // the summit, and is cut through rock that would stand over it (the faces' roughness) with sides at 1:1. Behind
+    // its first point it fills nothing: a cone there would bury the cliffs around the summit it leaves.
+    if (!behind) fill = Math.max(fill, level - off * a.side);
+    cut = Math.min(cut, level + off * CUT_SIDE_GRADE);
+  }
+  return Math.max(ground, Math.min(rock, cut), fill);
 }

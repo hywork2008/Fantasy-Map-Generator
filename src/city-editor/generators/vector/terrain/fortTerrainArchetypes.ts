@@ -217,6 +217,16 @@ function buildSynthesizedRiverCourse(pt: (lx: number, ly: number) => Point, rng:
 }
 
 /**
+ * The T-design plan a steep landform (steep-stronghold-relief §7.2) borrows until the stronghold blueprint replaces
+ * this builder in the generation flow (H3).
+ */
+function legacyPlanArchetype(archetype: FortTerrainArchetype): FortTerrainArchetype {
+  if (archetype === "cuesta-crest") return "escarpment-edge";
+  if (archetype === "crag-and-tail" || archetype === "mesa" || archetype === "pinnacle") return "summit-crag";
+  return archetype;
+}
+
+/**
  * Construct the procedural `FortTerrainOp[]` recipe and erosion settings for one of the 8 archetypes (§4.4),
  * calibrated to match standard relief bounds at `heightScale = 1` and incorporate river valleys.
  */
@@ -249,7 +259,7 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
     thermalTransfer: 0.3
   };
 
-  switch (input.archetype) {
+  switch (legacyPlanArchetype(input.archetype)) {
     case "spur-fort": {
       const massifH = z(rng.range(36, 46));
       const spurH = z(rng.range(32, 42));

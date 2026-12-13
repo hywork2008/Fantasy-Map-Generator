@@ -80,15 +80,17 @@ export interface VectorReliefRockMassPart {
   brow: Point[];
   /** Absolute summit level. */
   summitMeters: number;
-  /** Lower level shoulders (a lower ward's ground), each falling by `defaultFace` from its own brow. At most 3. */
-  terraces?: { brow: Point[]; levelMeters: number }[];
+  /** Lower level shoulders (a lower ward's ground), each falling by its `face` (`defaultFace` where absent) from its
+   * own brow. At most 3. */
+  terraces?: { brow: Point[]; levelMeters: number; face?: VectorRockFace }[];
   /** Faces of runs of the brow's edges: edge `i` runs from `brow[i]` to `brow[i + 1]`, `from..to` inclusive, wrapping
    * when `from > to`. Edges no run names fall by `defaultFace`. */
   faces: { from: number; to: number; face: VectorRockFace }[];
   defaultFace: VectorRockFace;
-  /** Ways up: along each line, from its first point at the brow outward, the summit falls at `gradePercent`, its sides
-   * at 1:1, wherever the faces would fall faster. */
-  access?: { line: Point[]; widthMeters: number; gradePercent: number }[];
+  /** Ways up: along each line, from its first point outward, the ground falls from `startMeters` (the summit where
+   * absent; a terrace's level for a way from a terrace) at `gradePercent`, its sides at `sideDegrees` (45 where
+   * absent: a spur's natural flanks are gentler), wherever the faces would fall faster. */
+  access?: { line: Point[]; widthMeters: number; gradePercent: number; startMeters?: number; sideDegrees?: number }[];
   /** Seeded roughness: the brow recedes inward by up to `browMeters`, the faces vary by up to `faceMeters`. */
   roughness?: { browMeters: number; faceMeters: number; seed: number };
 }

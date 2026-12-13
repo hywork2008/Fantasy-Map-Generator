@@ -787,7 +787,11 @@
           "river-bend": "蛇行河川の曲流半島",
           "escarpment-edge": "断層崖・河岸段丘",
           "coastal-headland": "海食崖・岬の突端",
-          "lowland-moated": "低地・水堀の要害"
+          "lowland-moated": "低地・水堀の要害",
+          "crag-and-tail": "岩峰と尾",
+          "cuesta-crest": "ケスタの頂（片側の断崖）",
+          "mesa": "断崖に囲まれた台地",
+          "pinnacle": "孤立した岩塔"
         },
         "river2": "川2",
         "walls": "市壁",

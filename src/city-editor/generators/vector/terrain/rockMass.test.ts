@@ -87,6 +87,31 @@ describe("rock mass (steep-stronghold H1)", () => {
     expect(rockMassHeight(part, 0, [0, 0])).toBe(150);
   });
 
+  it("starts a way at its own level, keeps its flanks at sideDegrees, and buries no cliff behind its start (H2)", () => {
+    const line: Point[] = [
+      [-30, 0],
+      [-400, 0]
+    ];
+    const part = mass({
+      access: [{ line, widthMeters: 6, gradePercent: 20, startMeters: 100, sideDegrees: 30 }]
+    });
+    expect(rockMassHeight(part, 0, [-80, 0])).toBeCloseTo(100 - 0.2 * 50, 6);
+    expect(rockMassHeight(part, 0, [-80, 13])).toBeCloseTo(90 - 10 * Math.tan(Math.PI / 6), 6);
+    // Behind the way's first point the cliff on the summit's south side is the cliff's alone.
+    const cliffOnly = rockMassHeight(mass(), 0, [-20, -40]);
+    expect(rockMassHeight(part, 0, [-20, -40])).toBeCloseTo(cliffOnly, 6);
+    // A terrace with its own face falls by it, not by the default face.
+    const terrace = { brow: SQUARE.map(([x, y]) => [x + 60, y] as Point), levelMeters: 120 },
+      slope = { kind: "slope", runMeters: 200 } as const;
+    const byDefault = mass({ terraces: [terrace], faces: [{ from: 0, to: 3, face: CLIFF }], defaultFace: slope }),
+      byOwn = mass({
+        terraces: [{ ...terrace, face: CLIFF }],
+        faces: [{ from: 0, to: 3, face: CLIFF }],
+        defaultFace: slope
+      });
+    expect(rockMassHeight(byOwn, 0, [100, 0])).toBeLessThan(rockMassHeight(byDefault, 0, [100, 0]) - 20);
+  });
+
   it("holds a lower terrace beside the summit at its own level", () => {
     const part = mass({
       terraces: [

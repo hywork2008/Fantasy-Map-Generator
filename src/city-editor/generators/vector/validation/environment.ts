@@ -400,7 +400,8 @@ function validRockMass(part: unknown): boolean {
         !record(t) ||
         !reliefRing(t.brow, 96) ||
         !finite(t.levelMeters) ||
-        (t.levelMeters as number) > (part.summitMeters as number)
+        (t.levelMeters as number) > (part.summitMeters as number) ||
+        (t.face !== undefined && !validRockFace(t.face))
       )
         return false;
   }
@@ -417,7 +418,11 @@ function validRockMass(part: unknown): boolean {
         (a.widthMeters as number) <= 0 ||
         !finite(a.gradePercent) ||
         (a.gradePercent as number) <= 0 ||
-        (a.gradePercent as number) > 100
+        (a.gradePercent as number) > 100 ||
+        (a.startMeters !== undefined &&
+          (!finite(a.startMeters) || (a.startMeters as number) > (part.summitMeters as number))) ||
+        (a.sideDegrees !== undefined &&
+          (!finite(a.sideDegrees) || (a.sideDegrees as number) < 10 || (a.sideDegrees as number) > 80))
       )
         return false;
   }

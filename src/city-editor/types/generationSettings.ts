@@ -27,10 +27,19 @@ export const FORT_TERRAIN_ARCHETYPES = [
   "river-bend",
   "escarpment-edge",
   "coastal-headland",
-  "lowland-moated"
+  "lowland-moated",
+  // Steep landforms of docs/plan/ce-meshless-fort-steep-stronghold-relief.md §7.2.
+  "crag-and-tail",
+  "cuesta-crest",
+  "mesa",
+  "pinnacle"
 ] as const;
 
 export type FortTerrainArchetype = (typeof FORT_TERRAIN_ARCHETYPES)[number];
+
+/** How high a fort's stronghold stands over its foot (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.1). */
+export const FORT_RELIEF_CLASSES = ["hill", "upland", "mountain"] as const;
+export type FortReliefClass = (typeof FORT_RELIEF_CLASSES)[number];
 export type FortTerrainSetting = "auto" | "off" | FortTerrainArchetype;
 export const FORT_TERRAIN_SETTINGS = ["auto", "off", ...FORT_TERRAIN_ARCHETYPES] as const;
 

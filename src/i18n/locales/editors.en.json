@@ -788,7 +788,11 @@
           "river-bend": "River bend",
           "escarpment-edge": "Escarpment edge",
           "coastal-headland": "Coastal headland",
-          "lowland-moated": "Lowland moated"
+          "lowland-moated": "Lowland moated",
+          "crag-and-tail": "Crag and tail",
+          "cuesta-crest": "Cuesta crest",
+          "mesa": "Mesa",
+          "pinnacle": "Pinnacle"
         },
         "walls": "City walls",
         "citadel": "Citadel",

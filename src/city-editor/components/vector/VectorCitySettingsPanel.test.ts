@@ -269,7 +269,7 @@ describe("meshless city settings without the mesh editor", () => {
     try {
       const fortSelect = ui.field<HTMLSelectElement>("fortTerrain");
       const reliefInput = ui.field<HTMLInputElement>("elevationRelief");
-      expect(fortSelect.options).toHaveLength(10);
+      expect(fortSelect.options).toHaveLength(14);
       expect(fortSelect.disabled).toBe(true);
       expect(fortSelect.value).toBe("auto");
       expect(reliefInput.disabled).toBe(true);
