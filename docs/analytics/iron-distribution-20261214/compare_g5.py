@@ -2,13 +2,21 @@
 ore smelted, ingots poured, ingots used by the smiths and taken in by trade, the smiths' Tools and Nails stops on
 materials, Iron Ingot deals, the share of market-days with no Iron Ingot / Nails / Tools, the Tools made, the smelters'
 crew share and the stock in the smelter markets against the rest.
-Usage (repo root): python3 compare_g5.py <x5 raw dir> <g5 raw dir> <seed>...
+Usage (repo root): python3 compare_g5.py <x5 raw dir> <g5 raw dir> [--old x5] [--new g5] <seed>...
 """
 import collections
 import json
 import sys
 
-old_dir, new_dir, seeds = sys.argv[1], sys.argv[2], sys.argv[3:]
+old_dir, new_dir, rest = sys.argv[1], sys.argv[2], sys.argv[3:]
+prefixes = {"--old": "x5", "--new": "g5"}
+seeds = []
+while rest:
+    if rest[0] in prefixes:
+        prefixes[rest[0]] = rest[1]
+        rest = rest[2:]
+    else:
+        seeds.append(rest.pop(0))
 
 
 def summary(path):
@@ -52,8 +60,8 @@ def summary(path):
 result = {}
 for seed in seeds:
     result[seed] = {
-        "x5": summary(f"{old_dir}/x5-{seed}.jsonl"),
-        "g5": summary(f"{new_dir}/g5-{seed}.jsonl"),
+        prefixes["--old"]: summary(f"{old_dir}/{prefixes['--old']}-{seed}.jsonl"),
+        prefixes["--new"]: summary(f"{new_dir}/{prefixes['--new']}-{seed}.jsonl"),
     }
 json.dump(result, sys.stdout, indent=1)
 print()

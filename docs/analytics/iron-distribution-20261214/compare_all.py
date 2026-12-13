@@ -3,13 +3,21 @@
 units, the stock and mean price over value, the units used (every sink but the departures to other markets) and made
 (every source but the arrivals). Writes all goods per map, and prints the totals and the goods whose empty share or use
 moved most.
-Usage (repo root): python3 compare_all.py <raw dir> <out.json> <seed>...
+Usage (repo root): python3 compare_all.py <raw dir> <out.json> [--before ab] [--after aa] <seed>...
 """
 import collections
 import json
 import sys
 
-raw, out_path, seeds = sys.argv[1], sys.argv[2], sys.argv[3:]
+raw, out_path, rest = sys.argv[1], sys.argv[2], sys.argv[3:]
+prefixes = {"--before": "ab", "--after": "aa"}
+seeds = []
+while rest:
+    if rest[0] in prefixes:
+        prefixes[rest[0]] = rest[1]
+        rest = rest[2:]
+    else:
+        seeds.append(rest.pop(0))
 TRADE = {"exportDeparture", "importArrival"}
 
 
@@ -45,8 +53,8 @@ def summary(path):
 
 result = {}
 for seed in seeds:
-    before = summary(f"{raw}/ab-{seed}.jsonl")
-    after = summary(f"{raw}/aa-{seed}.jsonl")
+    before = summary(f"{raw}/{prefixes['--before']}-{seed}.jsonl")
+    after = summary(f"{raw}/{prefixes['--after']}-{seed}.jsonl")
     result[seed] = {"before": before, "after": after}
     b, a = before["goods"], after["goods"]
     names = sorted(set(b) | set(a))

@@ -1,0 +1,170 @@
+{
+ "2101": {
+  "x5": {
+   "oreSmelted": 140.89,
+   "importArrival": 76.98,
+   "smelterSupply": 112.71,
+   "recipeInput": 114.04,
+   "toolsMade": 161.58,
+   "materialStops": 577.67,
+   "ingotDeals": 7.83,
+   "ingotDealUnits": 74.48,
+   "stockOtherMarkets": 67.59,
+   "stockSmelterMarkets": 287.56,
+   "smelterCrewShare": 0.84,
+   "emptyShare": {
+    "Iron Ingot": 0.121,
+    "Iron Ore": 0.663,
+    "Tools": 0.378,
+    "Nails": 0.01
+   }
+  },
+  "h5": {
+   "oreSmelted": 143.93,
+   "importArrival": 90.07,
+   "smelterSupply": 115.15,
+   "recipeInput": 123.34,
+   "toolsMade": 173.15,
+   "materialStops": 383.58,
+   "ingotDeals": 6.75,
+   "ingotDealUnits": 81.25,
+   "stockOtherMarkets": 128.01,
+   "stockSmelterMarkets": 294.97,
+   "smelterCrewShare": 0.84,
+   "emptyShare": {
+    "Iron Ore": 0.676,
+    "Tools": 0.374,
+    "Iron Ingot": 0.075,
+    "Nails": 0.031
+   }
+  }
+ },
+ "2103": {
+  "x5": {
+   "oreSmelted": 89.7,
+   "importArrival": 43.4,
+   "smelterSupply": 71.76,
+   "recipeInput": 98.09,
+   "toolsMade": 152.34,
+   "materialStops": 2020.0,
+   "ingotDeals": 6.33,
+   "ingotDealUnits": 32.19,
+   "stockOtherMarkets": 22.88,
+   "stockSmelterMarkets": 93.29,
+   "smelterCrewShare": 0.96,
+   "emptyShare": {
+    "Iron Ingot": 0.259,
+    "Iron Ore": 0.161,
+    "Tools": 0.347,
+    "Nails": 0.16,
+    "Wood": 0.068,
+    "Charcoal": 0.029
+   }
+  },
+  "h5": {
+   "oreSmelted": 103.05,
+   "importArrival": 58.45,
+   "smelterSupply": 82.44,
+   "recipeInput": 99.4,
+   "toolsMade": 157.1,
+   "materialStops": 2080.75,
+   "ingotDeals": 7.92,
+   "ingotDealUnits": 56.16,
+   "stockOtherMarkets": 35.88,
+   "stockSmelterMarkets": 258.48,
+   "smelterCrewShare": 0.92,
+   "emptyShare": {
+    "Iron Ingot": 0.232,
+    "Tools": 0.344,
+    "Nails": 0.125,
+    "Iron Ore": 0.158,
+    "Wood": 0.069,
+    "Charcoal": 0.037
+   }
+  }
+ },
+ "2104": {
+  "x5": {
+   "oreSmelted": 151.11,
+   "importArrival": 87.64,
+   "smelterSupply": 120.88,
+   "recipeInput": 132.43,
+   "toolsMade": 193.52,
+   "materialStops": 748.33,
+   "ingotDeals": 12.5,
+   "ingotDealUnits": 77.68,
+   "stockSmelterMarkets": 322.33,
+   "stockOtherMarkets": 64.83,
+   "smelterCrewShare": 0.91,
+   "emptyShare": {
+    "Tools": 0.355,
+    "Iron Ore": 0.297,
+    "Iron Ingot": 0.146,
+    "Charcoal": 0.037,
+    "Wood": 0.036,
+    "Nails": 0.026
+   }
+  },
+  "h5": {
+   "oreSmelted": 171.21,
+   "importArrival": 116.45,
+   "smelterSupply": 136.97,
+   "recipeInput": 140.52,
+   "toolsMade": 204.27,
+   "materialStops": 756.92,
+   "ingotDeals": 16.83,
+   "ingotDealUnits": 108.43,
+   "stockSmelterMarkets": 275.97,
+   "stockOtherMarkets": 126.47,
+   "smelterCrewShare": 0.99,
+   "emptyShare": {
+    "Tools": 0.374,
+    "Iron Ore": 0.268,
+    "Iron Ingot": 0.106,
+    "Nails": 0.049,
+    "Charcoal": 0.037,
+    "Wood": 0.037
+   }
+  }
+ },
+ "2113": {
+  "x5": {
+   "oreSmelted": 140.86,
+   "importArrival": 84.87,
+   "smelterSupply": 112.47,
+   "recipeInput": 133.23,
+   "toolsMade": 191.91,
+   "materialStops": 976.33,
+   "ingotDeals": 10.0,
+   "ingotDealUnits": 68.3,
+   "stockOtherMarkets": 65.25,
+   "stockSmelterMarkets": 485.64,
+   "smelterCrewShare": 0.78,
+   "emptyShare": {
+    "Nails": 0.102,
+    "Iron Ore": 0.353,
+    "Tools": 0.327,
+    "Iron Ingot": 0.169
+   }
+  },
+  "h5": {
+   "oreSmelted": 178.74,
+   "importArrival": 136.95,
+   "smelterSupply": 142.76,
+   "recipeInput": 145.11,
+   "toolsMade": 211.38,
+   "materialStops": 699.58,
+   "ingotDeals": 13.75,
+   "ingotDealUnits": 120.96,
+   "stockOtherMarkets": 135.58,
+   "stockSmelterMarkets": 434.61,
+   "smelterCrewShare": 0.85,
+   "emptyShare": {
+    "Iron Ingot": 0.081,
+    "Nails": 0.046,
+    "Tools": 0.245,
+    "Iron Ore": 0.35
+   }
+  }
+ }
+}

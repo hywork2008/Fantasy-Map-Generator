@@ -3811,15 +3811,21 @@ export class MarketsModule {
 
     // Speculation moves goods by supply alone. Luxuries under the value demand travel only where a
     // town budget asks for them, so stock no buyer wants stops piling up in the import markets.
-    if (!opportunities.length && !(ctx.luxuryBudgets && isLuxuryDemandGood(good))) {
+    // It skips only the importers an ordinary opportunity already serves: judged for the whole good, one
+    // small ordinary pair anywhere, often never struck, stopped the good's speculation over the map, and
+    // the reserve for cargo on the way (option R2) made such pairs every month, so the wine and silver
+    // speculation carried stopped (docs/plan/iron-distribution.md §5 J-1.6 step 3, option S1).
+    if (!(ctx.luxuryBudgets && isLuxuryDemandGood(good))) {
+      const ordinaryCount = opportunities.length;
       this.addSpeculativeGlobalTradeOpportunities({
         good,
         populationByMarket,
         travelRoutes,
         mapDiagonal,
-        opportunities
+        opportunities,
+        servedImporters: new Set(opportunities.map(opportunity => opportunity.importer.i))
       });
-      for (const opportunity of opportunities)
+      for (const opportunity of opportunities.slice(ordinaryCount))
         observe?.({
           stage: "speculative",
           goodId: good.i,
@@ -4236,13 +4242,16 @@ export class MarketsModule {
     populationByMarket,
     travelRoutes,
     mapDiagonal,
-    opportunities
+    opportunities,
+    servedImporters
   }: {
     good: Good;
     populationByMarket: number[];
     travelRoutes: Record<number, Record<number, MarketTradeRoute>>;
     mapDiagonal: number;
     opportunities: MarketTradeOpportunity[];
+    /** Importers an ordinary opportunity of the good already serves: no speculation goes there. */
+    servedImporters: ReadonlySet<number>;
   }): void {
     const markets = getMarkets();
     for (const exporter of markets) {
@@ -4263,7 +4272,7 @@ export class MarketsModule {
       );
 
       for (const importer of markets) {
-        if (importer.i === exporter.i) continue;
+        if (importer.i === exporter.i || servedImporters.has(importer.i)) continue;
         const route = routes[importer.i];
         if (
           !route ||
