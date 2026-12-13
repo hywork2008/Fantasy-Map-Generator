@@ -218,5 +218,43 @@ describe("fortApproach (Phase F3)", () => {
       seed: "skew-test"
     });
     expect(plan.viaduct).toBeUndefined();
+    // No bridge, no ditch: the road never runs into a ditch it cannot cross.
+    expect(plan.ditch).toBeUndefined();
+  });
+
+  it("stops the gorge short of the approach road's own course where it turns along the curtain beyond the bridge", () => {
+    const base = {
+      mode: "crag-viaduct" as const,
+      gatePoint: [0, 0] as [number, number],
+      outward: [1, 0] as [number, number],
+      straightMeters: 36,
+      totalApproachMeters: 120,
+      gateLevelMeters: 24,
+      curtainHalfSpanMeters: 40,
+      groundAt: ([x]: [number, number]) => (x <= 5 ? 24 : 18),
+      seed: "corvin-turn"
+    };
+    const straight = buildFortApproachPlan(base);
+    expect(straight.ditch).toBeDefined();
+    const reach = distance(straight.viaduct!.stoneFrom, base.gatePoint);
+    // The road leaves the bridge's outer end and doubles back along the castle, 10 m off the gorge's centre line.
+    const ditchX = (straight.ditch!.line[0][0] + straight.ditch!.line[1][0]) / 2;
+    const turned = buildFortApproachPlan({
+      ...base,
+      approachLine: [
+        [0, 0],
+        [reach + 2, 0],
+        [reach + 2, 12],
+        [ditchX + straight.ditch!.widthMeters / 2 + 1, 14],
+        [ditchX + straight.ditch!.widthMeters / 2 + 1, 60]
+      ]
+    });
+    const halfReach = (plan: typeof straight) => Math.max(...plan.ditch!.line.map(p => Math.abs(p[1])));
+    expect(halfReach(straight)).toBeGreaterThan(14);
+    expect(turned.ditch).toBeDefined();
+    const [a, b] = turned.ditch!.line;
+    // Its far end on the turned side stays short of the road; the other side keeps its full reach.
+    expect(Math.max(a[1], b[1])).toBeLessThan(12);
+    expect(-Math.min(a[1], b[1])).toBeCloseTo(halfReach(straight), 6);
   });
 });

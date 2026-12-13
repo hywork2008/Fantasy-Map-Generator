@@ -177,6 +177,27 @@ describe("castlePlacementMode and castle site terrain", () => {
     }
   });
 
+  it("keeps a town castle's low hill in or on the town wall gentle (16–32 m foot, 5–8 m rise), unlike a fort's", () => {
+    for (const mode of ["inner-wall", "interior"] as const) {
+      const input = syntheticVectorInput(`gentle-${mode}`, 220, false, false, [], 2.5, "straight", 1600);
+      const doc = generateVectorSkeleton(input, {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: `gentle-${mode}`,
+        wall: "organic",
+        castle: { position: "auto", size: "small", placementMode: mode, siteTerrain: "low-hill" }
+      }).document;
+      expect(doc.generation?.settings.castle?.placement, `mode=${mode}`).toBe(mode);
+      const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+      expect(landform?.kind, `mode=${mode}`).toBe("castle-landform");
+      if (landform?.kind !== "castle-landform") continue;
+      const foot = landform.baseRadiusMeters - landform.summitRadiusMeters;
+      expect(foot, `mode=${mode}`).toBeGreaterThanOrEqual(16 - 1e-9);
+      expect(foot, `mode=${mode}`).toBeLessThanOrEqual(32 + 1e-9);
+      expect(landform.riseMeters, `mode=${mode}`).toBeGreaterThanOrEqual(5);
+      expect(landform.riseMeters, `mode=${mode}`).toBeLessThanOrEqual(8);
+    }
+  });
+
   it("fits detached steep-hill castles to irregular hilltop polygons, keeps terrace under the curtain, and routes approach clear of the castle", () => {
     const input = syntheticVectorInput("steep-hill-1", 220, false, false, [], 2.5, "straight", 1600);
     input.context.historicalPeriod = "highMedieval";

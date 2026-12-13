@@ -70,7 +70,7 @@ describe("approach roads wind up relief too steep for carts (natural relief §6.
     expect(route.at(-1)).toEqual([300, 120]);
   });
 
-  it("evaluates terrain lazily only within a local window rather than scanning the whole map", () => {
+  it("fills the whole map's lattice lazily, only where the search reaches", () => {
     let heightCalls = 0;
     let blockedCalls = 0;
     const route = gradedRoute(
@@ -88,7 +88,7 @@ describe("approach roads wind up relief too steep for carts (natural relief §6.
       1200
     );
     expect(route).toBeDefined();
-    // Full 2400 m x 2400 m map at 8 m step would be 90,601 cells; local lazy search touches only a tiny fraction.
+    // The full 2400 m x 2400 m map at 8 m step is 90,601 cells; the lazy search touches only a tiny fraction.
     expect(heightCalls).toBeLessThan(2500);
     expect(blockedCalls).toBeLessThan(2500);
   });

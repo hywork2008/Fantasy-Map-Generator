@@ -205,11 +205,11 @@ export function gradedRoute(
     rawMaxX = Math.max(rawMaxX, options.bounds[2]);
     rawMaxY = Math.max(rawMaxY, options.bounds[3]);
   } else {
-    const pad = Math.max(250, Math.hypot(to[0] - from[0], to[1] - from[1]) * 1.15);
-    rawMinX -= pad;
-    rawMinY -= pad;
-    rawMaxX += pad;
-    rawMaxY += pad;
+    // Without a window the lattice is the whole map, as it always was: callers that ask for none keep their routes.
+    rawMinX = -half;
+    rawMinY = -half;
+    rawMaxX = half;
+    rawMaxY = half;
   }
 
   const fullN = Math.floor((2 * half) / CELL_METERS) + 1;
@@ -236,8 +236,9 @@ export function gradedRoute(
   const heightOf = (cell: number, x: number, y: number): number => {
     let h = heights[cell];
     if (Number.isNaN(h)) {
-      h = heightAt(pointOf(x, y));
-      heights[cell] = h;
+      heights[cell] = heightAt(pointOf(x, y));
+      // Read back the stored (single-precision) height, as the eager lattice did, so grades compare alike.
+      h = heights[cell];
     }
     return h;
   };
@@ -427,40 +428,19 @@ export function rerouteApproachesOnRelief(
       before = path.source;
     if (steepest(line.slice(0, cut + 1).concat([join]), heightAt) <= REROUTE_GRADE) continue;
     // A lattice fine enough to find the way, then coarser ones whose hairpins leave room for the road's width.
+    // The whole map's lattice, uncapped: a town's approaches are found as they always were (the lattice is only filled
+    // where the search reaches).
     for (const cell of [8, 12, 16]) {
-      const starts = edgeStarts(from, half, cell);
-      const pts = [from, to, ...starts.map(s => s.point)];
-      const pad = Math.max(180, Math.hypot(to[0] - from[0], to[1] - from[1]) * 0.45);
-      const bounds: [number, number, number, number] = [
-        Math.max(-half, Math.min(...pts.map(p => p[0])) - pad),
-        Math.max(-half, Math.min(...pts.map(p => p[1])) - pad),
-        Math.min(half, Math.max(...pts.map(p => p[0])) + pad),
-        Math.min(half, Math.max(...pts.map(p => p[1])) + pad)
-      ];
-      const localWater = water.filter(w => {
-        let minX = Infinity,
-          minY = Infinity,
-          maxX = -Infinity,
-          maxY = -Infinity;
-        for (const p of w.outer) {
-          if (p[0] < minX) minX = p[0];
-          if (p[0] > maxX) maxX = p[0];
-          if (p[1] < minY) minY = p[1];
-          if (p[1] > maxY) maxY = p[1];
-        }
-        return maxX >= bounds[0] && minX <= bounds[2] && maxY >= bounds[1] && minY <= bounds[3];
-      });
       const route = gradedRoute(
         from,
         to,
         heightAt,
-        p => containsRegion(localWater, p),
+        p => containsRegion(water, p),
         crosses,
         half,
         CART_GRADE,
         cell,
-        starts,
-        { bounds, maxExpansions: 30_000 }
+        edgeStarts(from, half, cell)
       );
       if (!route || route.length < 2) continue;
       // Approaches that wind into one another near the town would enter it through one gap in its wall: the way

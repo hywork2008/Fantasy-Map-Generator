@@ -216,6 +216,8 @@ export interface BuildFortApproachPlanInput {
   hasWetMoat?: boolean;
   waterPolygons?: readonly VectorPolygon[];
   otherRoadLines?: readonly Point[][];
+  /** The castle's own approach road from the gate outward: its course beyond the bridge must not run into the ditch. */
+  approachLine?: readonly Point[];
   riverLines?: readonly Point[][];
   historicalPeriod?: string;
   seed: string;
@@ -437,8 +439,35 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
           input.gatePoint[1] + outward[1] * Math.min(12, Math.max(4, input.straightMeters))
         ];
 
+  // A bridge whose crossing of a river is more skewed than the period allows is not built (src/utils/bridgeSkewPolicy.ts):
+  // then neither is the ditch it would span, so the road never runs into a ditch without a bridge.
+  let skipForSkew = false;
+  if (bridgeMode && bridgeLen >= 10 && input.riverLines?.length) {
+    const skew = approachRiverSkewDegrees(outerAbutment, input.gatePoint, input.riverLines);
+    const limit = resolveBridgeSkewLimit(input.historicalPeriod, undefined, "stone");
+    if (skew !== undefined && skew > limit) skipForSkew = true;
+  }
+
+  // The approach road's course beyond the bridge's outer end: the ditch stops short of it as of any other road.
+  const bridgeReach = distance(input.gatePoint, outerAbutment);
+  const approachBeyond = (() => {
+    const line = input.approachLine ?? [];
+    if (line.length < 2) return [];
+    const fromGate =
+      distance(line[0], input.gatePoint) <= distance(line[line.length - 1], input.gatePoint)
+        ? line
+        : [...line].reverse();
+    let walked = 0;
+    for (let i = 1; i < fromGate.length; i++) {
+      walked += distance(fromGate[i - 1], fromGate[i]);
+      if (walked > bridgeReach + 1) return fromGate.slice(i);
+    }
+    return [];
+  })();
+  const ditchObstacles = approachBeyond.length >= 2 ? [...otherRoads, approachBeyond] : otherRoads;
+
   let ditch: FortApproachDitch | undefined;
-  if (bridgeMode && !input.hasWetMoat && bridgeLen >= 10) {
+  if (bridgeMode && !skipForSkew && !input.hasWetMoat && bridgeLen >= 10) {
     const ditchCenter: Point = [
       input.gatePoint[0] + outward[0] * (lipMargin + ditchWidth / 2),
       input.gatePoint[1] + outward[1] * (lipMargin + ditchWidth / 2)
@@ -447,7 +476,7 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     const clipSide = (dirSign: 1 | -1) => {
       for (let h = targetHalfLen; h >= 6; h -= 2) {
         const end: Point = [ditchCenter[0] + across[0] * dirSign * h, ditchCenter[1] + across[1] * dirSign * h];
-        if (lineClearOfObstacles([ditchCenter, end], ditchWidth / 2 + 1.5, otherRoads, waterPolys)) return h;
+        if (lineClearOfObstacles([ditchCenter, end], ditchWidth / 2 + 1.5, ditchObstacles, waterPolys)) return h;
       }
       return 0;
     };
@@ -515,13 +544,6 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
       outer: orientedRect(input.gatePoint, outward, cutStart, cutEnd, (spec.bridgeWidthMeters + 3.0) / 2),
       holes: []
     };
-
-    let skipForSkew = false;
-    if (input.riverLines?.length) {
-      const skew = approachRiverSkewDegrees(stoneFrom, input.gatePoint, input.riverLines);
-      const limit = resolveBridgeSkewLimit(input.historicalPeriod, undefined, "stone");
-      if (skew !== undefined && skew > limit) skipForSkew = true;
-    }
 
     if (!skipForSkew) {
       viaduct = {

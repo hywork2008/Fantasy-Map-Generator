@@ -1279,38 +1279,45 @@ export function applyCastleSiteLandform(
   const waterClear = clearanceToPolys(allVectorWater(doc));
   if (Number.isFinite(waterClear)) footWidth = Math.min(footWidth, waterClear - 4);
 
+  // A fort's hill is sized against its surroundings (docs/plan/ce-meshless-fort-structure-and-relief.md §4.3, F0); a
+  // town's castle keeps its own rules: only a detached castle keeps roads off its foot, and one in or on the town wall
+  // keeps a gentle 16–32 m foot.
+  const isFort = settings.settlement === "fort";
   // Keep non-castle roads (suburban approaches and town streets) strictly outside the castle's hill/cliff foot.
   let roadClear = Infinity;
-  for (const road of Object.values(doc.paths)) {
-    if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
-    const halfWidth = Math.max(road.width.leftMeters, road.width.rightMeters);
-    const pts = samplePath(road).map(s => s.point);
-    for (const p of pts) roadClear = Math.min(roadClear, summitEdgeDist(p) - halfWidth);
-    if (summitPolygon) {
-      for (let i = 1; i < pts.length; i++) {
-        for (let k = 0; k < summitPolygon.length; k++) {
-          const sa = summitPolygon[k],
-            sb = summitPolygon[(k + 1) % summitPolygon.length];
-          if (segmentsIntersect(pts[i - 1], pts[i], sa, sb)) roadClear = Math.min(roadClear, -halfWidth);
+  if (isFort || mode === "detached")
+    for (const road of Object.values(doc.paths)) {
+      if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
+      const halfWidth = Math.max(road.width.leftMeters, road.width.rightMeters);
+      const pts = samplePath(road).map(s => s.point);
+      for (const p of pts) roadClear = Math.min(roadClear, summitEdgeDist(p) - halfWidth);
+      if (summitPolygon) {
+        for (let i = 1; i < pts.length; i++) {
+          for (let k = 0; k < summitPolygon.length; k++) {
+            const sa = summitPolygon[k],
+              sb = summitPolygon[(k + 1) % summitPolygon.length];
+            if (segmentsIntersect(pts[i - 1], pts[i], sa, sb)) roadClear = Math.min(roadClear, -halfWidth);
+          }
+          for (const s of summitPolygon)
+            roadClear = Math.min(roadClear, pointSegmentDistance(s, pts[i - 1], pts[i]) - halfWidth);
         }
-        for (const s of summitPolygon)
-          roadClear = Math.min(roadClear, pointSegmentDistance(s, pts[i - 1], pts[i]) - halfWidth);
+      } else {
+        for (let i = 1; i < pts.length; i++)
+          roadClear = Math.min(
+            roadClear,
+            pointSegmentDistance(center, pts[i - 1], pts[i]) - summitRadiusMeters - halfWidth
+          );
       }
-    } else {
-      for (let i = 1; i < pts.length; i++)
-        roadClear = Math.min(
-          roadClear,
-          pointSegmentDistance(center, pts[i - 1], pts[i]) - summitRadiusMeters - halfWidth
-        );
     }
-  }
   if (Number.isFinite(roadClear)) footWidth = Math.min(footWidth, roadClear - 4);
 
-  const otherFeatures = Object.values(doc.environment?.features ?? {})
-    .filter(f => f.id !== CASTLE_FEATURE_ID)
-    .map(f => f.boundary);
-  const featureClear = clearanceToPolys(otherFeatures);
-  if (Number.isFinite(featureClear)) footWidth = Math.min(footWidth, featureClear - 4);
+  if (isFort) {
+    const otherFeatures = Object.values(doc.environment?.features ?? {})
+      .filter(f => f.id !== CASTLE_FEATURE_ID)
+      .map(f => f.boundary);
+    const featureClear = clearanceToPolys(otherFeatures);
+    if (Number.isFinite(featureClear)) footWidth = Math.min(footWidth, featureClear - 4);
+  }
 
   if (mode === "detached") {
     const wall = doc.paths["auto-wall"];
@@ -1319,21 +1326,26 @@ export function applyCastleSiteLandform(
       : doc.site.domain;
     const townClear = clearanceToPolys(townPolys);
     if (Number.isFinite(townClear)) footWidth = Math.min(footWidth, townClear - 4);
-  } else if (mode === "interior") {
+  } else if (isFort && mode === "interior") {
+    // A fort's hill stands clear of the meeting of its roads.
     const centerClear = summitEdgeDist(doc.site.center);
     const hubMargin = settings.roadWidthMeters / 2 + settings.clearanceMeters + 6;
     if (Number.isFinite(centerClear)) footWidth = Math.min(footWidth, centerClear - hubMargin);
-  } else {
-    // Wall-integrated low hill stays gentle so the wall junction does not shear.
+  } else if (isFort) {
     footWidth = Math.min(footWidth, 32);
+  } else {
+    // A town castle's low hill in or on the town wall stays gentle so the wall junction does not shear.
+    footWidth = Math.max(16, Math.min(footWidth, 32));
   }
   if (footWidth <= 8) return;
   const baseRadiusMeters = summitRadiusMeters + footWidth;
 
   let riseMeters: number;
   const isWallIntegrated = mode === "inner-wall" || mode === "outer-wall" || mode === "straddling";
-  if (isWallIntegrated && variant === "low-hill") {
-    riseMeters = Math.min(5 + rng() * 3, footWidth * 0.3);
+  // A fort's gentle hill is a wall-integrated one only; a town castle's is any not detached (as before forts).
+  if ((isFort ? isWallIntegrated : mode !== "detached") && variant === "low-hill") {
+    riseMeters = 5 + rng() * 3;
+    if (isFort) riseMeters = Math.min(riseMeters, footWidth * 0.3);
   } else if (variant === "low-hill") {
     riseMeters = Math.min(9 + rng() * 5, footWidth * 0.3);
   } else if (variant === "steep-hill") {
@@ -1397,7 +1409,9 @@ function ascentRoute(
   /** The castle's precinct: the road leaves its gate square to the side it opens on. */
   precinct: Point[],
   curtainInsetMeters: number,
-  outMeters = curtainInsetMeters + 6
+  outMeters = curtainInsetMeters + 6,
+  /** Search a window around the castle and its road (a fort) instead of the whole map (a town's detached castle). */
+  localWindow = false
 ): Point[] {
   const height = vectorGroundNow(doc),
     water = allVectorWater(doc),
@@ -1431,12 +1445,14 @@ function ascentRoute(
   const probeOut: Point = [start[0] + normal[0] * maxExt, start[1] + normal[1] * maxExt];
   const pts = [start, target, probeOut, ...precinct];
   const pad = Math.max(90, Math.min(220, distance(probeOut, target) * 0.9 + 60));
-  const bounds: [number, number, number, number] = [
-    Math.max(-half, Math.min(...pts.map(p => p[0])) - pad),
-    Math.max(-half, Math.min(...pts.map(p => p[1])) - pad),
-    Math.min(half, Math.max(...pts.map(p => p[0])) + pad),
-    Math.min(half, Math.max(...pts.map(p => p[1])) + pad)
-  ];
+  const bounds: [number, number, number, number] = localWindow
+    ? [
+        Math.max(-half, Math.min(...pts.map(p => p[0])) - pad),
+        Math.max(-half, Math.min(...pts.map(p => p[1])) - pad),
+        Math.min(half, Math.max(...pts.map(p => p[0])) + pad),
+        Math.min(half, Math.max(...pts.map(p => p[1])) + pad)
+      ]
+    : [-half, -half, half, half];
   const inBounds = (pts2: readonly Point[]) => {
     let x0 = Infinity,
       y0 = Infinity,
@@ -1483,7 +1499,9 @@ function ascentRoute(
       }
     }
   }
-  const routeOpts = { bounds, maxExpansions: 12_000 };
+  // The window bounds the search; within it the search is not cut short, so a winding way up a crag is still found
+  // rather than falling back to the straight climb below.
+  const routeOpts = { bounds };
   for (const cell of [8, 12]) {
     const route = gradedRoute(out, target, height, blocked, crosses, half, CART_GRADE, cell, [], routeOpts);
     if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
@@ -1791,7 +1809,15 @@ export function raiseVectorCastle(
                         Math.max(fullInset + 6, distance(start, target) * 0.72)
                       )
                     );
-                    return ascentRoute(doc, start, target, site.outer, fullInset + 6, outDist);
+                    return ascentRoute(
+                      doc,
+                      start,
+                      target,
+                      site.outer,
+                      fullInset + 6,
+                      outDist,
+                      settings.settlement === "fort"
+                    );
                   }
                   return straightExitRoute(start, target, desiredStraight);
                 }
@@ -2574,6 +2600,7 @@ export function vectorFortApproachPlan(
     hasWetMoat,
     waterPolygons: allVectorWater(doc),
     otherRoadLines,
+    approachLine: approachSamples.map(s => s.point),
     riverLines,
     historicalPeriod: doc.context.historicalPeriod,
     seed: settings.seed
