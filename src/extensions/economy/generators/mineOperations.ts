@@ -189,12 +189,16 @@ export const MODERN_DEMAND_GATED_COMMODITIES = new Set<MineralCommodity>([
 ]);
 
 /**
- * Technology a State adopts (`GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM`) before its works part nickel from the iron of a
- * laterite: nickel was first isolated in 1751 and smelted from laterites from the 1870s, the age of the alloy steels
- * that use it (Stainless Steel needs the same technology). Before it the laterite is worked as iron ore and its nickel
- * stays in the iron (docs/plan/iron-supply.md §26.22).
+ * Technology a State adopts (`GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM`) before its works part an alloy metal
+ * (`SEPARATED_ALLOY_COMMODITIES`) from the iron of its ore: nickel was first isolated in 1751 and smelted from
+ * laterites from the 1870s, chromium isolated in 1797 and made as ferrochrome from the 1890s, the age of the alloy
+ * steels that use them (Stainless Steel needs the same technology). Before it a laterite or a chromite is worked as
+ * iron ore (docs/plan/iron-supply.md §26.22, §26.23).
  */
-export const NICKEL_SEPARATION_TECHNOLOGY = "modernSteelmaking";
+export const ALLOY_SEPARATION_TECHNOLOGY = "modernSteelmaking";
+
+/** Alloy metals a State's works leave unparted from the iron until it adopts `ALLOY_SEPARATION_TECHNOLOGY`. */
+export const SEPARATED_ALLOY_COMMODITIES: ReadonlySet<string> = new Set(["nickel", "chromium"]);
 
 /** The State of the town a mine or furnace works for, or 0. */
 export function getWorksStateId(burgId: number): number {
@@ -202,16 +206,16 @@ export function getWorksStateId(burgId: number): number {
 }
 
 /**
- * The yields a State's mines dig and its furnaces smelt apart: all of them, less nickel until the State adopts
- * `NICKEL_SEPARATION_TECHNOLOGY`.
+ * The yields a State's mines dig and its furnaces smelt apart: all of them, less nickel and chromium until the State
+ * adopts `ALLOY_SEPARATION_TECHNOLOGY`.
  */
 export function getWorkedYields<T extends Pick<MineralYield, "commodity">>(
   yields: readonly T[],
   stateId: number
 ): readonly T[] {
-  if (!yields.some(yieldInfo => yieldInfo.commodity === "nickel")) return yields;
-  if (isTechnologyAtLeast(NICKEL_SEPARATION_TECHNOLOGY, stateId, GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM)) return yields;
-  return yields.filter(yieldInfo => yieldInfo.commodity !== "nickel");
+  if (!yields.some(yieldInfo => SEPARATED_ALLOY_COMMODITIES.has(yieldInfo.commodity))) return yields;
+  if (isTechnologyAtLeast(ALLOY_SEPARATION_TECHNOLOGY, stateId, GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM)) return yields;
+  return yields.filter(yieldInfo => !SEPARATED_ALLOY_COMMODITIES.has(yieldInfo.commodity));
 }
 
 /** Market price ÷ (base value × priceLevel) of a good, or 1 when the market has not priced it yet. */

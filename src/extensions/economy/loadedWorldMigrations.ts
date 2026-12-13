@@ -67,6 +67,7 @@ import {
 } from "./generators/goods-generator";
 import { MetallurgWork } from "./generators/metallurgWork";
 import { MineOperations } from "./generators/mineOperations";
+import { migrateDepositYieldScales } from "./generators/mineralResources";
 import { migrateLegacyPlayerGrainInventory } from "./generators/playerCommerce";
 import { getSaltworksOwner } from "./generators/saltOwnership";
 import { migrateLegacyGrainInventory } from "./generators/stapleCropInventory";
@@ -244,6 +245,8 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
     version: 1,
     run: () => MineOperations.openKnownSurfaceDeposits() > 0
   },
+  // docs/plan/iron-supply.md §26.23: a laterite's nickel and a chromite's iron at their ores' grades.
+  depositYieldScale: { id: "economy.depositYieldScale", version: 1, run: migrateDepositYieldScales },
   metallurgUnitScale: {
     id: "economy.metallurgUnitScale",
     version: 1,

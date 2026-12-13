@@ -9,7 +9,7 @@
   ],
   "checkpoints": {
     "day-0": {
-      "digest": "b1edca92aa7631b5c8a5f4761ead2f0be65d545dddd1f1178cc96c37cf01cf5d",
+      "digest": "b39084e052bc216f36802bcf69d102b3779d07e6fa4caf90241f41affacf9b85",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -21,7 +21,7 @@
         "world.mapId": "70af88dd071991ac3297f03b36900117511d6d06b47e4bd8b6b35b8f0fc10094",
         "world.nameBases": "7be72da0dd382da71c27a92efec958a9c0d97e7093a82a54a80e1dbfc0d0fb54",
         "world.notes": "366b26a5666dcc7364f785166adb0724f03313b47b9557dc0cd9d2e6ff73b01f",
-        "world.options": "64013ae72fce61656781372868db70c6806db3e1a6b9c52fb65f29d5fd7f9f9f",
+        "world.options": "c67c4247f88ee1a588d351614c862a91312e2809c5647680e5ed066f9f19b0eb",
         "world.pack.burgs": "a79c964a7ab6136f2b50ea2b2d57d4e7fdebfa31d678a54c8f3bcdf783ff68fa",
         "world.pack.cells": "c69180674748b4b100287142ed7e117f33c1643b9de209a396611e898f56da26",
         "world.pack.cultures": "5cca90374e4b2ff843a9f210f829b0a62454fde93e161744d12832a7f3d71d5a",
@@ -56,7 +56,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "e143dd8eb206d07e962a19994050bc80970bef77b905ae0cd33bda6cdf28eb3b",
-        "simulation.extensions.economy": "4b995ba68d5b2f72a0a572d1d35802b98aa37b04fb7ed44f48c8ed60f33c2523",
+        "simulation.extensions.economy": "9f2a577e46072acf86f8f35d1655bb3f5f2872b24f7f81a740d112e0e969b8b0",
         "simulation.extensions.nobility": "312e13194da15e8bbad19d418b9907c532466e0d2a49f83d415a3aab64637369",
         "simulation.extensions.shipbuilding": "1c237df6b22a591bf8d89f51470247e5e60ce7f6dda4b0ba322feecf7d94a292",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",
@@ -78,7 +78,7 @@
       }
     },
     "day-30": {
-      "digest": "b40c79438d7fe8e0541da7e45fbac26ed1812464787207ea106f3c8a94c343ac",
+      "digest": "1796992dc1d55c4d0d0a3f615d8e327433726599b84fbc2d37790cb2e39d325b",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -90,7 +90,7 @@
         "world.mapId": "70af88dd071991ac3297f03b36900117511d6d06b47e4bd8b6b35b8f0fc10094",
         "world.nameBases": "7be72da0dd382da71c27a92efec958a9c0d97e7093a82a54a80e1dbfc0d0fb54",
         "world.notes": "366b26a5666dcc7364f785166adb0724f03313b47b9557dc0cd9d2e6ff73b01f",
-        "world.options": "64013ae72fce61656781372868db70c6806db3e1a6b9c52fb65f29d5fd7f9f9f",
+        "world.options": "c67c4247f88ee1a588d351614c862a91312e2809c5647680e5ed066f9f19b0eb",
         "world.pack.burgs": "0ae699d3cb0347513d493884d3dc8fe349064d2a043863516959989af14d1c35",
         "world.pack.cells": "612e2cb3a69e3f65104f690e167abe17e7f13af9a107aa95ddd9d750c6920c83",
         "world.pack.cultures": "5cca90374e4b2ff843a9f210f829b0a62454fde93e161744d12832a7f3d71d5a",
@@ -125,7 +125,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "8c2bd54d0c137f60a8ba238d863476d2fc95c47bc0efc62a8ff802c3167ceb03",
-        "simulation.extensions.economy": "192fbb4f5d4007a354abc860fe17306478bdd96d8b1654ea7614d0da88cc7f5a",
+        "simulation.extensions.economy": "2ab53dd775cdfc110d202c2a9822d49d407e7704e9c7f31486e19f779b50acc3",
         "simulation.extensions.nobility": "8cea0e114322bec9158776827954743715d495a3b6392ffade280cb9fba3c5cc",
         "simulation.extensions.shipbuilding": "83938578b6415cf21ab2147a96a1da1a03e70bae8dd974f8b0f9c98a5228505e",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",
@@ -148,7 +148,7 @@
       }
     },
     "day-365": {
-      "digest": "5ee5fa4ea5a90da300bbcb8ceae23bcccd02565283856cce0ef7aec798f40467",
+      "digest": "c812fa039d472e6a75a0f794b5c37df1c426bbf6bc89595e274e020170678b3d",
       "sections": {
         "world.biomesData": "0ac90fa3970f313e47520e60fe7abdf1d513605d20455b24c660d75fa16b8368",
         "world.distanceScale": "3803459424d54fcdc72fff573b8484c68ec7186f2e1d75d070855a3a5b3d093a",
@@ -160,7 +160,7 @@
         "world.mapId": "70af88dd071991ac3297f03b36900117511d6d06b47e4bd8b6b35b8f0fc10094",
         "world.nameBases": "7be72da0dd382da71c27a92efec958a9c0d97e7093a82a54a80e1dbfc0d0fb54",
         "world.notes": "366b26a5666dcc7364f785166adb0724f03313b47b9557dc0cd9d2e6ff73b01f",
-        "world.options": "64013ae72fce61656781372868db70c6806db3e1a6b9c52fb65f29d5fd7f9f9f",
+        "world.options": "c67c4247f88ee1a588d351614c862a91312e2809c5647680e5ed066f9f19b0eb",
         "world.pack.burgs": "1625ab898844924a9fa5c924776f680808c7ecb347219330cdc7f9e9cd121c16",
         "world.pack.cells": "94c6d3a9fe78a69d7f8434cb079015bff5f8d24a6b243fdd30defa8e51d02d2d",
         "world.pack.cultures": "5cca90374e4b2ff843a9f210f829b0a62454fde93e161744d12832a7f3d71d5a",
@@ -195,7 +195,7 @@
         "simulation.currentYear": "0087cf99a4636ebd9a0f66eaf98fde8bca977e2a274bc832cc903c3561735e9d",
         "simulation.era": "003b6f53971aa2f083d73cfde10a1b5c9db7b61fcb6d3ccaa0b19aca86fdab84",
         "simulation.extensions.characters": "fa0a73ddbf0d6dec3822b6d077f83142a53e82d6e39f660643c872284c1eb6c5",
-        "simulation.extensions.economy": "0510cd80c6b299ed9a4425e923595d89481d802210672086edf26a4f7fa6b143",
+        "simulation.extensions.economy": "39fa8d0259f738d130631b19a46970199eeabe8adfe089faf6bda880207f10a1",
         "simulation.extensions.nobility": "142db2e3ab9d288626c60d0d7f21f715cd463333b2084dade5d8adfee1d2a0c6",
         "simulation.extensions.shipbuilding": "024d330d4b13125cd3cbe0e8ddb4d08b957c4a719642ed2fcc0a4eb44e95f4b3",
         "simulation.frontier": "23a38db257a8e2a3da0352b1d676617c73fc5bcf6174ca9f958b677d203f5693",

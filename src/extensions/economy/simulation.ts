@@ -1923,8 +1923,11 @@ function register(api: SimulationExtensionAPI): () => void {
     settleStartProvisioning();
     // Iron long known in settled land, opened once on worlds saved before docs/plan/iron-supply.md I1.
     const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
+    // Before the furnaces are rebuilt, so they take the rescaled ores' capacity (docs/plan/iron-supply.md §26.23).
+    const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
     if (
       openedKnownDeposits ||
+      rescaledDeposits ||
       MineOperations.reanchorOperations() ||
       (!getSmelterOperations().length && getMineOperations().length)
     ) {
@@ -2703,7 +2706,12 @@ function register(api: SimulationExtensionAPI): () => void {
       Goods.sync();
       Markets.initializeMarketPrices();
     }
-    if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
+    const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
+    if (
+      rescaledDeposits ||
+      MineOperations.reanchorOperations() ||
+      (!getSmelterOperations().length && getMineOperations().length)
+    ) {
       SmelterOperations.generate();
     }
     // No refreshEconomyForGunpowderEra() here: it used to regenerate every market and run a production

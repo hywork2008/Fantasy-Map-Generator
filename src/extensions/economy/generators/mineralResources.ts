@@ -87,7 +87,16 @@ const DISTRICT_PROFILES: readonly DistrictProfile[] = [
   // Alloying minerals for stainless steel and other corrosion-resistant steels. They remain
   // separate districts so a mine advertises the actual ore it can supply instead of every iron
   // deposit unrealistically producing all alloying elements.
-  { type: "chromite", provinces: ["orogen", "shield"], primary: "chromium", commodities: ["chromium", "iron"] },
+  // Chromite ore holds about twice as much chromium as iron by weight (FeCr2O4 is 46% Cr, 25% Fe), so its
+  // iron is half its chromium (10 t against 20 t a year at richness 1), not the 45 t a secondary yield
+  // would give (docs/plan/iron-supply.md §26.23).
+  {
+    type: "chromite",
+    provinces: ["orogen", "shield"],
+    primary: "chromium",
+    commodities: ["chromium", "iron"],
+    yieldScale: { iron: 0.056 }
+  },
   // A laterite holds about 1-3% nickel against 15-50% iron, so its nickel is a twentieth of its iron
   // (2.24 t against 45 t a year at richness 1), not the 16 t against 45 t a primary yield would give
   // (docs/plan/iron-supply.md §26.22).
@@ -554,6 +563,34 @@ export const MineralResources = new MineralResourcesModule();
 /** Share of its base capacity a commodity yields in a district: the profile's own, else 1 for the primary, 0.25 for the rest. */
 function getYieldScale(profile: DistrictProfile, commodity: MineralCommodity, primary: MineralCommodity): number {
   return profile.yieldScale?.[commodity] ?? (commodity === primary ? 1 : 0.25);
+}
+
+/**
+ * Rescales the yields of saved deposits whose district profile has since gained a `yieldScale`
+ * (docs/plan/iron-supply.md §26.23): a laterite's nickel and a chromite's iron were generated at the
+ * default share (1 for the primary, 0.25 for the rest). Capacity and the reserve left both scale, so
+ * the mine life is kept. A yield whose capacity is already nearer the new share than the default (a
+ * map generated after the change) is left alone. Returns true when a deposit changed.
+ */
+export function migrateDepositYieldScales(): boolean {
+  let changed = false;
+  for (const deposit of getMineralDeposits()) {
+    const profile = DISTRICT_PROFILES.find(candidate => candidate.type === deposit.type);
+    if (!profile?.yieldScale || !(deposit.richness > 0)) continue;
+    for (const yieldInfo of deposit.yields) {
+      const scale = profile.yieldScale[yieldInfo.commodity];
+      if (scale === undefined) continue;
+      const defaultScale = yieldInfo.commodity === deposit.primaryCommodity ? 1 : 0.25;
+      const savedScale =
+        yieldInfo.annualCapacityTons / (BASE_ANNUAL_CAPACITY_TONS[yieldInfo.commodity] * deposit.richness);
+      if (Math.abs(savedScale - scale) <= Math.abs(savedScale - defaultScale)) continue;
+      const factor = scale / defaultScale;
+      yieldInfo.annualCapacityTons = Math.max(0.1, Math.round(yieldInfo.annualCapacityTons * factor * 100) / 100);
+      yieldInfo.reserveTons = Math.max(0, Math.round(yieldInfo.reserveTons * factor * 100) / 100);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /** Mine life (years of capacity) a debug deposit gets: the middle of generation's 60..249. */

@@ -127,14 +127,16 @@ export function getSmelterCrewPeople(
     // Precious-metal ore at coin value: the furnace crew does not grow with the metal's worth.
     if (!ore || !ingot || !(totalOre > 0) || getGoodUnitsPerTon(ore) !== 1) continue;
     const perOreTon = smelter.smeltingYield * ingot.value - ore.value - CHARCOAL_PER_ORE_TON * (charcoal?.value ?? 0);
-    annualValueAdded += smelter.annualCapacityTons * (yieldInfo.annualCapacityTons / totalOre) * perOreTon;
+    annualValueAdded +=
+      getSmelterWorkedCapacityTons(smelter, deposit) * (yieldInfo.annualCapacityTons / totalOre) * perOreTon;
   }
   return Math.max(SMELTER_EMPLOYMENT_BASE_PEOPLE, getExtractionCrewPeople(annualValueAdded));
 }
 
 /**
  * The yields of its deposit a furnace smelts apart (`getWorkedYields()`, by the State of its town): a laterite's
- * nickel stays in the iron until that State adopts `NICKEL_SEPARATION_TECHNOLOGY`. Without a town, all of them.
+ * nickel and a chromite's chromium stay unparted until that State adopts `ALLOY_SEPARATION_TECHNOLOGY`. Without a
+ * town, all of them.
  */
 function getSmelterWorkedYields(
   smelter: Partial<Pick<SmelterOperation, "burgId">>,
@@ -142,6 +144,28 @@ function getSmelterWorkedYields(
 ): readonly MineralDeposit["yields"][number][] {
   const yields = deposit?.yields ?? [];
   return smelter.burgId === undefined ? yields : getWorkedYields(yields, getWorksStateId(smelter.burgId));
+}
+
+/**
+ * The part of a furnace's capacity (`annualCapacityTons`, built for all its deposit's ores) that smelts the ores it
+ * works apart (`getSmelterWorkedYields()`). The ore it leaves unparted takes none: a chromite's iron is a third of
+ * its ore, so a furnace that gave the chromium's share to the iron would bid for three times its mine's iron ore
+ * (docs/plan/iron-supply.md §26.23).
+ */
+export function getSmelterWorkedCapacityTons(
+  smelter: Pick<SmelterOperation, "annualCapacityTons"> & Partial<Pick<SmelterOperation, "burgId">>,
+  deposit: Pick<MineralDeposit, "yields"> | undefined
+): number {
+  const isOre = (yieldInfo: { commodity: string }) =>
+    (ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity);
+  const allOre = (deposit?.yields ?? [])
+    .filter(isOre)
+    .reduce((sum, yieldInfo) => sum + yieldInfo.annualCapacityTons, 0);
+  if (!(allOre > 0)) return smelter.annualCapacityTons;
+  const workedOre = getSmelterWorkedYields(smelter, deposit)
+    .filter(isOre)
+    .reduce((sum, yieldInfo) => sum + yieldInfo.annualCapacityTons, 0);
+  return smelter.annualCapacityTons * (workedOre / allOre);
 }
 
 /** The ingots a furnace hires its crew for, weighted by the ingot value it smelts, at its market's prices this month. */
@@ -410,7 +434,7 @@ export class SmelterOperationsModule {
       const slag = goodsByName.get(SLAG_GOOD_NAME);
 
       const processingFactor = this.getProcessingFactor(smelter);
-      const monthlyCapacity = (smelter.annualCapacityTons * processingFactor) / 12;
+      const monthlyCapacity = (getSmelterWorkedCapacityTons(smelter, deposit) * processingFactor) / 12;
       if (observation) {
         observation.monthlyCapacityTons = monthlyCapacity;
         observation.processingFactor = processingFactor;
@@ -627,7 +651,7 @@ export class SmelterOperationsModule {
         this.isOreCommodity(yieldInfo.commodity)
       );
       const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
-      const monthlyCapacity = (smelter.annualCapacityTons * this.getProcessingFactor(smelter)) / 12;
+      const monthlyCapacity = (getSmelterWorkedCapacityTons(smelter, deposit) * this.getProcessingFactor(smelter)) / 12;
       if (!(totalAnnualOreCapacity > 0) || !(monthlyCapacity > 0)) continue;
       const smelted = new Set(this.getIngotSales(smelter, oreYields, goodsByName).smeltedOreGoodIds);
       const smeltedYields = oreYields.filter(yieldInfo => {
@@ -795,7 +819,7 @@ export class SmelterOperationsModule {
     );
     if (!(totalAnnualOreCapacity > 0)) return 0;
     return (
-      (smelter.annualCapacityTons *
+      (getSmelterWorkedCapacityTons(smelter, deposit) *
         this.getProcessingFactor(smelter) *
         (yieldInfo.annualCapacityTons / totalAnnualOreCapacity)) /
       12

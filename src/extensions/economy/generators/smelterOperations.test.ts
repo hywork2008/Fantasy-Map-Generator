@@ -450,6 +450,22 @@ describe("SmelterOperationsModule", () => {
       expect(SmelterOreDemand.getAffordableDemand(1, 1, 2, 2)).toBeCloseTo(12.5, 5);
     });
 
+    it("gives a chromite's iron only its own share of the furnace until chromium is parted (iron-supply.md §26.23)", () => {
+      const deposit = getMineralDeposits()[0];
+      deposit.type = "chromite";
+      deposit.primaryCommodity = "chromium";
+      deposit.commodities = ["chromium", "iron"];
+      deposit.yields = [
+        { commodity: "chromium", reserveTons: 100, annualCapacityTons: 80 },
+        { commodity: "iron", reserveTons: 100, annualCapacityTons: 40 }
+      ];
+      SmelterOperations.generate();
+
+      // Built for 120 t of ore a year; the 40 t of iron is a month of 3.3 t, 6.7 t on hand.
+      expect(getSmelterOperations()[0].annualCapacityTons).toBe(120);
+      expect(oreUnits()).toBeCloseTo(20 / 3, 5);
+    });
+
     it("asks for no Ore where the furnace can coal nothing or its ingot does not sell", () => {
       getMarkets()[0].goods[3].stock = 0;
       SmelterOperations.generate();

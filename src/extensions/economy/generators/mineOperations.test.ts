@@ -22,6 +22,7 @@ import { type MineMonthObservation, setExtractionObserver } from "./extractionOb
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import {
+  ALLOY_SEPARATION_TECHNOLOGY,
   EXTRACTION_OUTPUT_PER_WORKER_IN_WAGE_YEARS,
   getMineDrainageFactor,
   getMineDrainageRequirement,
@@ -34,7 +35,6 @@ import {
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
   MineOperations,
-  NICKEL_SEPARATION_TECHNOLOGY,
   recordHiringPrices
 } from "./mineOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
@@ -887,7 +887,7 @@ describe("MineOperationsModule", () => {
       expect(getMineHiringPrices(mine, deposit).map(price => price.goodId)).toEqual([1]);
 
       setTechnologyProgressForTests([
-        { technologyId: NICKEL_SEPARATION_TECHNOLOGY, scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
+        { technologyId: ALLOY_SEPARATION_TECHNOLOGY, scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
       ]);
       MineOperations.produceMonth();
       expect(market.goods[2]?.stock).toBeGreaterThan(0);
