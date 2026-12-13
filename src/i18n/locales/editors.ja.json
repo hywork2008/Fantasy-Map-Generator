@@ -809,6 +809,16 @@
           "steep-hill": "急峻な丘",
           "cliff-crag": "崖・岩山"
         },
+        "castleApproachMode": "城門アプローチ",
+        "castleApproachModes": {
+          "auto": "自動",
+          "crag-viaduct": "断崖高架橋＋跳ね橋（コルヴィン城型）",
+          "drawbridge-moat": "外堀＋跳ね橋",
+          "stone-bridge-moat": "外堀＋固定石橋",
+          "barbican-moat": "外堀＋外バービカン",
+          "barbican-flat": "平地バービカン前庭",
+          "graded-ramp": "丘陵・登城路"
+        },
         "castlePosition": "城の位置",
         "castlePositions": {
           "auto": "自動",

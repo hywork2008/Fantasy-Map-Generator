@@ -185,20 +185,24 @@ describe("meshless city settings without the mesh editor", () => {
     try {
       expect(ui.field<HTMLSelectElement>("castlePlacementMode").disabled).toBe(true);
       expect(ui.field<HTMLSelectElement>("castleSiteTerrain").disabled).toBe(true);
+      expect(ui.field<HTMLSelectElement>("castleApproachMode").disabled).toBe(true);
       ui.pick("citadel", "true");
       ui.pick("walls", "true");
       ui.pick("castlePlacementMode", "detached");
       ui.pick("castleSiteTerrain", "cliff-crag");
+      ui.pick("castleApproachMode", "crag-viaduct");
       ui.pick("castleSize", "small");
       ui.pick("castleMoat", "true");
       expect(ui.input.settings.castle).toMatchObject({
         placementMode: "detached",
         siteTerrain: "cliff-crag",
+        approachMode: "crag-viaduct",
         size: "small"
       });
       expect(ui.input.settings.moats?.castle).toBe(true);
       ui.pick("castlePlacementMode", "auto");
       ui.pick("castleSiteTerrain", "auto");
+      ui.pick("castleApproachMode", "auto");
       ui.pick("castleMoat", "false");
       const skeleton = generateVectorSkeleton(vectorInputFromEditor(ui.input), {
         ...DEFAULT_VECTOR_GENERATION,

@@ -25,7 +25,11 @@ import {
   withPortTargets
 } from "@/city-editor/generators/site/siteConfig";
 import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
-import { chosenSettlementGroup, MAX_CASTLE_RISE_METERS } from "@/city-editor/generators/vector/generation/castleChoice";
+import {
+  chosenSettlementGroup,
+  FORT_APPROACH_MODES,
+  MAX_CASTLE_RISE_METERS
+} from "@/city-editor/generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import {
   VECTOR_FACILITY_KINDS,
@@ -485,6 +489,15 @@ export function createVectorCitySettingsPanel(
         () => castleOf().siteTerrain ?? "auto",
         v => (s().castle = { ...castleOf(), siteTerrain: v }),
         v => text(`castleSiteTerrains.${v}`)
+      )
+    ),
+    add(
+      select(
+        "castleApproachMode",
+        FORT_APPROACH_MODES,
+        () => castleOf().approachMode ?? "auto",
+        v => (s().castle = { ...castleOf(), approachMode: v }),
+        v => text(`castleApproachModes.${v}`)
       )
     ),
     add(

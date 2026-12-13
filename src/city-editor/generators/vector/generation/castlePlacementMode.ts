@@ -151,7 +151,7 @@ export interface CastleSiteTerrainResolveOptions {
  */
 export function resolveCastleSiteTerrain(
   doc: Pick<VectorCityDocument, "site" | "environment">,
-  settings: Pick<VectorGenerationSettings, "seed" | "castle">,
+  settings: Pick<VectorGenerationSettings, "seed" | "castle" | "settlement">,
   mode: ResolvedCastlePlacementMode,
   options: CastleSiteTerrainResolveOptions = {}
 ): ResolvedCastleSiteTerrain {
@@ -159,10 +159,20 @@ export function resolveCastleSiteTerrain(
   // Decision 2 (案A): explicit selection always applies even on flat elevation.
   if (explicit && explicit !== "auto") return explicit;
 
+  if (!options.isMotte) {
+    if (settings.castle?.approachMode === "crag-viaduct") return "cliff-crag";
+    if (settings.castle?.approachMode === "graded-ramp") {
+      return isWallIntegratedPlacement(mode) ? "low-hill" : "steep-hill";
+    }
+  }
+
   // Auto stays natural on standalone flat elevation, on motte-bailey, or when existing relief already has a hill.
   if (!allowsAutoCastleLandform(doc) || options.isMotte || options.hasExistingProminentHill) return "natural";
 
   const rng = makeRng(`${settings.seed}:castle:siteTerrain`);
+  if (settings.settlement === "fort") {
+    return drawWeighted(rng, { "low-hill": 35, "steep-hill": 30, "cliff-crag": 20, natural: 15 });
+  }
   if (mode === "detached") {
     return drawWeighted(rng, { "low-hill": 40, "steep-hill": 30, "cliff-crag": 20, natural: 10 });
   }

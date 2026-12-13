@@ -1,5 +1,6 @@
 import { clipPolylineToExterior, clipPolylineToInterior } from "@/city-editor/generators/concealStreets";
 import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
+import { CASTLE_FEATURE_ID, castleApproachBridgeCutout } from "@/city-editor/generators/vector/generation/castle";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -54,6 +55,7 @@ export function vectorRoadRibbons(
       stoneRoads: "unknown" as const
     };
   const water = allVectorWater(doc).map(p => p.outer),
+    approachCutout = castleApproachBridgeCutout(doc),
     hidden = new Set(doc.environment?.hidden ?? []),
     owned = new Set(doc.urban?.ownedPaths ?? []),
     wall = townCircuits(doc)
@@ -62,9 +64,16 @@ export function vectorRoadRibbons(
       .find(p => p && pathIsClosed(p)),
     wallRing = wall ? samplePath(wall).map(s => s.point) : null,
     ribbons: RoadRibbon[] = [];
-  const emit = (line: Point[], widthMeters: number, place: RoadPlace, lane: boolean) => {
+  const emit = (
+    line: Point[],
+    widthMeters: number,
+    place: RoadPlace,
+    lane: boolean,
+    extraCutouts: readonly Point[][] = []
+  ) => {
     if (!(widthMeters > 0) || line.length < 2) return;
-    for (const run of dryRuns(line, water))
+    const cuts = extraCutouts.length ? [...water, ...extraCutouts] : water;
+    for (const run of dryRuns(line, cuts))
       if (run.length >= 2)
         ribbons.push({
           centerline: run.map(p => [p[0], p[1]] as const),
@@ -76,12 +85,13 @@ export function vectorRoadRibbons(
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" || hidden.has(path.id) || !include(path.id)) continue;
     const line = samplePath(path).map(s => s.point),
-      width = path.width.leftMeters + path.width.rightMeters;
-    if (owned.has(path.id)) emit(line, width, "street", true);
+      width = path.width.leftMeters + path.width.rightMeters,
+      extraCutouts = approachCutout && path.id === `${CASTLE_FEATURE_ID}:approach` ? [approachCutout.outer] : [];
+    if (owned.has(path.id)) emit(line, width, "street", true, extraCutouts);
     else if (wallRing) {
-      for (const part of clipPolylineToExterior(line, wallRing)) emit(part, width, "highway", false);
-      for (const part of clipPolylineToInterior(line, wallRing)) emit(part, width, "arterial", false);
-    } else emit(line, width, "arterial", false);
+      for (const part of clipPolylineToExterior(line, wallRing)) emit(part, width, "highway", false, extraCutouts);
+      for (const part of clipPolylineToInterior(line, wallRing)) emit(part, width, "arterial", false, extraCutouts);
+    } else emit(line, width, "arterial", false, extraCutouts);
   }
   for (const district of Object.values(doc.fabric?.districts ?? {}).filter(d => include(`${d.id}~s`)))
     for (let i = 0; i < district.streets.widths.length; i++)

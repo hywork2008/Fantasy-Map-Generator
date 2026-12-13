@@ -70,4 +70,88 @@ describe("castle kit (castle overhaul C5)", () => {
     const far = { thicknessMeters: 2.9, walkOpenings: [{ at: [10, 5] as [number, number], widthMeters: 3.6 }] };
     expect(parapetRuns(0, 20, [0, 0], 1, 0, 20, far)).toEqual([[0, 20]]);
   });
+
+  it("builds deeply grounded viaduct piers, drawbridges, outer barbicans and foundation skirts (Phase F3)", () => {
+    const model = createCastleAssembly({
+      id: "corvin-kit-test",
+      inside: [0, 0],
+      walls: [
+        {
+          line: [
+            [-12, -12],
+            [12, -12],
+            [12, 12],
+            [-12, 12]
+          ],
+          closed: true,
+          thicknessMeters: 2.8,
+          heightMeters: 10,
+          material: "stone",
+          skirtMeters: 6
+        }
+      ],
+      towers: [{ kind: "drum", at: [12, -12], radiusMeters: 3.5, heightMeters: 14, skirtMeters: 7.5 }],
+      bastions: [],
+      buildings: [],
+      gates: [
+        {
+          at: [0, -12],
+          wallAngle: 0,
+          widthMeters: 4.5,
+          wallHeightMeters: 10,
+          wallThicknessMeters: 2.8,
+          material: "stone",
+          skirtMeters: 6
+        }
+      ],
+      outworks: [
+        {
+          kind: "barbican",
+          outline: [
+            [-4, -40],
+            [4, -40],
+            [4, -46],
+            [-4, -46]
+          ],
+          passages: [
+            [0, -40],
+            [0, -46]
+          ],
+          widthMeters: 4.5,
+          baseMeters: -1.5,
+          skirtMeters: 5
+        }
+      ],
+      bridges: [
+        {
+          kind: "viaduct",
+          from: [0, -40],
+          fromMeters: -1.5,
+          to: [0, -17],
+          toMeters: 0,
+          widthMeters: 4.2,
+          material: "stone",
+          pierFloorMeters: -14
+        },
+        {
+          kind: "drawbridge",
+          from: [0, -17],
+          fromMeters: 0,
+          to: [0, -12],
+          toMeters: 0,
+          widthMeters: 4.2,
+          material: "timber",
+          pierFloorMeters: -14
+        }
+      ]
+    });
+    const box = bounds(model.group);
+    expect(box.min.y).toBeLessThanOrEqual(-13.9);
+    expect(model.pickables.some(m => m.name === "curtain-skirt")).toBe(true);
+    expect(model.pickables.some(m => m.name === "tower-skirt")).toBe(true);
+    expect(model.pickables.some(m => m.name === "viaduct-pier")).toBe(true);
+    expect(model.pickables.some(m => m.name === "drawbridge-deck")).toBe(true);
+    expect(model.pickables.some(m => m.name === "drawbridge-chain")).toBe(true);
+    model.dispose();
+  });
 });

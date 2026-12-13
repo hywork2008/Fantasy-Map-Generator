@@ -1,7 +1,15 @@
-import type { CastleKitInput, KitBridge, KitBuilding, KitPoint, KitTower } from "@/buildings/fortresses/castleKit";
+import type {
+  CastleKitInput,
+  KitBridge,
+  KitBuilding,
+  KitOutwork,
+  KitPoint,
+  KitTower
+} from "@/buildings/fortresses/castleKit";
 import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
+import type { FortApproachPlan } from "./fortApproach";
 
 /** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions, and a
  * concentric castle's outer curtain stands at town-wall height (8 m) beneath its taller inner curtain. */
@@ -80,6 +88,14 @@ export interface CastleAssemblyOptions {
   innerWardRiseMeters?: number;
   /** Connecting stone stair/ramp from the outer ward floor up to the inner gate (Phase F2). */
   innerRamp?: { from: Point; to: Point; widthMeters: number };
+  /** Foundation skirt depth below outer curtain walls and gate (Phase F3). */
+  wallSkirtMeters?: number;
+  /** Foundation skirt depth per outer tower position (Phase F3). */
+  towerSkirtMeters?: (point: Point) => number | undefined;
+  /** Planned gate approach structures: viaduct, drawbridge, and outer barbican (Phase F3). */
+  approachPlan?: FortApproachPlan;
+  /** Absolute ground elevation of the assembly's base (Phase F3). */
+  baseMeters?: number;
 }
 
 /**
@@ -112,13 +128,15 @@ export function castleAssemblyInput(
   const inInner = (p: Point) =>
     !!inner && (pointInPolygon(p, inner) || inner.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5));
   const line = options.curtainLine ?? ring;
+  const base = options.baseMeters ?? 0;
   const walls: CastleKitInput["walls"] = [
     {
       line: line.map(g),
       closed: !options.curtainLine,
       thicknessMeters: thickness,
       heightMeters: curtainHeight,
-      material
+      material,
+      ...(options.wallSkirtMeters && options.wallSkirtMeters > 0 ? { skirtMeters: options.wallSkirtMeters } : {})
     }
   ];
   if (inner)
@@ -147,6 +165,7 @@ export function castleAssemblyInput(
             : "square";
     const onInnerTower = innerRise > 0 && inInner(t.point);
     const up = onInnerTower ? innerRise : kind === "watch" && onMotte(t.point) ? summit : 0;
+    const skirt = onInnerTower ? undefined : options.towerSkirtMeters?.(t.point);
     towers.push({
       kind,
       at: g(t.point),
@@ -154,7 +173,8 @@ export function castleAssemblyInput(
       heightMeters:
         TOWER_HEIGHT[kind] +
         (onInnerTower ? 1 : inner && kind === "drum" && inner.some(p => p === t.point) ? INNER_WALL_RISE_METERS : 0),
-      ...(up ? { baseMeters: up } : {})
+      ...(up ? { baseMeters: up } : {}),
+      ...(skirt && skirt > 0 ? { skirtMeters: skirt } : {})
     });
   }
   // Where the town wall meets the castle's outer curtain, its walk runs onto the curtain's: the curtain's parapet is
@@ -242,7 +262,8 @@ export function castleAssemblyInput(
       widthMeters: GATE_WIDTH_METERS,
       wallHeightMeters: curtainHeight,
       wallThicknessMeters: thickness,
-      material
+      material,
+      ...(options.wallSkirtMeters && options.wallSkirtMeters > 0 ? { skirtMeters: options.wallSkirtMeters } : {})
     }
   ];
   // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
@@ -277,37 +298,55 @@ export function castleAssemblyInput(
       ? unitTo(gatePoint, options.approachTowards)
       : unitTo(polygonCentroid(ring), gatePoint),
     across: Point = [-along[1], along[0]];
-  const outworks: CastleKitInput["outworks"] = plan.defensiveGates.flatMap(d => {
-    if (!d.polygon || d.kind !== "barbican") return [];
-    const reach = Math.max(...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])),
-      half = Math.max(
-        ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
-      ),
-      at = (s: number, t: number): Point => [
-        gatePoint[0] + along[0] * s + across[0] * t,
-        gatePoint[1] + along[1] * s + across[1] * t
-      ];
-    // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
-    // Also stop short of where the approach turns so the road exits cleanly through the outer passage.
-    let depth =
-      options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
-    const fits = (s: number) =>
-      !options.precinct ||
-      [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
-    while (depth >= 3 && !fits(depth)) depth -= 0.5;
-    if (depth < 3 || half < 2 || !fits(depth)) return [];
-    return [
-      {
-        kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
-        outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)].map(g),
-        passages: [g(gatePoint), g(at(depth, 0))],
-        widthMeters: GATE_WIDTH_METERS
-      }
-    ];
-  });
+  const suppressStyleBarbican =
+    !!options.approachPlan && (!!options.approachPlan.viaduct || !!options.approachPlan.outerBarbican);
+  const outworks: KitOutwork[] = suppressStyleBarbican
+    ? []
+    : plan.defensiveGates.flatMap(d => {
+        if (!d.polygon || d.kind !== "barbican") return [];
+        const reach = Math.max(
+            ...d.polygon.map(p => (p[0] - gatePoint[0]) * along[0] + (p[1] - gatePoint[1]) * along[1])
+          ),
+          half = Math.max(
+            ...d.polygon.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
+          ),
+          at = (s: number, t: number): Point => [
+            gatePoint[0] + along[0] * s + across[0] * t,
+            gatePoint[1] + along[1] * s + across[1] * t
+          ];
+        // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
+        // Also stop short of where the approach turns so the road exits cleanly through the outer passage.
+        let depth =
+          options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
+        const fits = (s: number) =>
+          !options.precinct ||
+          [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));
+        while (depth >= 3 && !fits(depth)) depth -= 0.5;
+        if (depth < 3 || half < 2 || !fits(depth)) return [];
+        return [
+          {
+            kind: plan.style === "bastion-citadel" ? ("ravelin" as const) : ("barbican" as const),
+            outline: [at(0, half), at(depth, half), at(depth, -half), at(0, -half)].map(g),
+            passages: [g(gatePoint), g(at(depth, 0))],
+            widthMeters: GATE_WIDTH_METERS
+          }
+        ];
+      });
+  if (options.approachPlan?.outerBarbican) {
+    const ob = options.approachPlan.outerBarbican;
+    outworks.push({
+      kind: "barbican",
+      outline: ob.outline.map(g),
+      passages: ob.passages.map(g),
+      widthMeters: ob.widthMeters,
+      baseMeters: ob.baseMeters - base,
+      skirtMeters: ob.skirtMeters
+    });
+  }
 
-  // The motte's flying bridge or the outer-to-inner ward connecting stair/ramp (Phase F2).
+  // The motte's flying bridge, outer-to-inner ward ramp (Phase F2), and fort approach viaduct/drawbridge (Phase F3).
   const bridge = motteBridge(plan),
+    viaduct = options.approachPlan?.viaduct,
     bridges: KitBridge[] = [
       ...(bridge
         ? [
@@ -330,6 +369,34 @@ export function castleAssemblyInput(
               widthMeters: options.innerRamp.widthMeters,
               material
             }
+          ]
+        : []),
+      ...(viaduct
+        ? [
+            {
+              kind: viaduct.kind,
+              from: g(viaduct.stoneFrom),
+              fromMeters: viaduct.fromMeters - base,
+              to: g(viaduct.stoneTo),
+              toMeters: viaduct.toMeters - base,
+              widthMeters: viaduct.widthMeters,
+              material: "stone" as const,
+              pierFloorMeters: viaduct.pierFloorMeters - base
+            },
+            ...(viaduct.drawbridgeFrom && viaduct.drawbridgeTo
+              ? [
+                  {
+                    kind: "drawbridge" as const,
+                    from: g(viaduct.drawbridgeFrom),
+                    fromMeters: viaduct.toMeters - base,
+                    to: g(viaduct.drawbridgeTo),
+                    toMeters: viaduct.toMeters - base,
+                    widthMeters: viaduct.widthMeters,
+                    material: "timber" as const,
+                    pierFloorMeters: viaduct.pierFloorMeters - base
+                  }
+                ]
+              : [])
           ]
         : [])
     ];

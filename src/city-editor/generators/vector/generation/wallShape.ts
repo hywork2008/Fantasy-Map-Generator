@@ -13,6 +13,7 @@ import { unitBastionedTownArea } from "./bastions";
 import {
   CASTLE_PLACEMENT_MODES,
   CASTLE_SITE_TERRAINS,
+  FORT_APPROACH_MODES,
   MAX_CASTLE_RISE_METERS,
   RESOLVED_CASTLE_PLACEMENT_MODES,
   vectorCastleChoice,
@@ -267,6 +268,7 @@ export function vectorWallSettings(
             "relationship",
             "placementMode",
             "siteTerrain",
+            "approachMode",
             "form",
             "ground",
             "groundRiseMeters",
@@ -282,6 +284,8 @@ export function vectorWallSettings(
           (CASTLE_PLACEMENT_MODES as readonly string[]).includes(s.castle.placementMode)) &&
         (s.castle.siteTerrain === undefined ||
           (CASTLE_SITE_TERRAINS as readonly string[]).includes(s.castle.siteTerrain)) &&
+        (s.castle.approachMode === undefined ||
+          (FORT_APPROACH_MODES as readonly string[]).includes(s.castle.approachMode)) &&
         (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
         (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
         (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&

@@ -27,6 +27,8 @@ export interface KitWall {
   material: KitMaterial;
   /** Ground under its foot above the assembly's (an elevated inner ward). */
   baseMeters?: number;
+  /** Foundation skirt depth extending downward below `y = 0` so walls never float on slopes (Phase F3). */
+  skirtMeters?: number;
   /**
    * Where another wall's walk joins this one from outside (a town wall meeting the castle's curtain): the parapet and
    * merlons are left out over `widthMeters` centred on `at`, so the two walks run into each other.
@@ -45,6 +47,8 @@ export interface KitTower {
   heightMeters: number;
   /** Ground under its foot above the assembly's (a tower on a motte). */
   baseMeters?: number;
+  /** Foundation skirt depth extending downward below `y = 0` so towers never float on slopes (Phase F3). */
+  skirtMeters?: number;
 }
 export interface KitBastion {
   /** Tip, right shoulder, right flank, left flank, left shoulder (`createBastionPolygon`); the gorge closes the flanks. */
@@ -73,6 +77,8 @@ export interface KitGate {
   material: KitMaterial;
   /** Ground under its foot above the assembly's (an elevated inner ward gate). */
   baseMeters?: number;
+  /** Foundation skirt depth extending downward below `y = 0` (Phase F3). */
+  skirtMeters?: number;
 }
 export interface KitOutwork {
   kind: "barbican" | "ravelin";
@@ -81,6 +87,10 @@ export interface KitOutwork {
   /** Openings on its walls: the inner (at the castle gate) first, then the outer. */
   passages: readonly KitPoint[];
   widthMeters: number;
+  /** Ground under its foot relative to the castle assembly origin (Phase F3). */
+  baseMeters?: number;
+  /** Foundation skirt depth below its foot (Phase F3). */
+  skirtMeters?: number;
 }
 export interface KitMotte {
   center: KitPoint;
@@ -88,7 +98,7 @@ export interface KitMotte {
   summitRadiusMeters: number;
   heightMeters: number;
 }
-/** A timber bridge on trestles from `from` (at its height) up to `to` (at its height): a motte's flying bridge. */
+/** A bridge or ramp from `from` (at `fromMeters`) up/across to `to` (at `toMeters`). */
 export interface KitBridge {
   from: KitPoint;
   fromMeters: number;
@@ -96,6 +106,10 @@ export interface KitBridge {
   toMeters: number;
   widthMeters: number;
   material?: KitMaterial;
+  /** Structural variant: ramp (default), tall Corvin-style viaduct, stone arch bridge, or drawbridge (Phase F3). */
+  kind?: "ramp" | "viaduct" | "stone-arch" | "drawbridge";
+  /** Foundation elevation of viaduct/abutment piers below `y = 0` of assembly (Phase F3). */
+  pierFloorMeters?: number;
 }
 export interface CastleKitInput {
   id: string;
@@ -127,7 +141,7 @@ export function createCastleAssembly(input: CastleKitInput): CityStructureMeshes
   const kit = new ModelKit(`castle-${input.id}`, { earth: 0x8a7a58 });
   if (input.motte) motte(kit, input.motte);
   for (const bastion of input.bastions) bastionPart(kit, bastion);
-  for (const outwork of input.outworks) outworkPart(kit, outwork);
+  for (const outwork of input.outworks) raised(kit, outwork.baseMeters, () => outworkPart(kit, outwork));
   for (const wall of input.walls) raised(kit, wall.baseMeters, () => wallPart(kit, wall, input.inside, input.gates));
   for (const gate of input.gates) raised(kit, gate.baseMeters, () => gatePart(kit, gate));
   for (const tower of input.towers) raised(kit, tower.baseMeters, () => towerPart(kit, tower));
@@ -253,6 +267,19 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
       uz = (b[1] - a[1]) / length,
       // Left of a→b is outward when the castle's inside lies to the right.
       leftOut = -uz * (inside[0] - a[0]) + ux * (inside[1] - a[1]) < 0 ? 1 : -1;
+    if (wall.skirtMeters && wall.skirtMeters > 0) {
+      strip(
+        kit,
+        "curtain-skirt",
+        a,
+        b,
+        wall.thicknessMeters + 0.9,
+        -wall.skirtMeters,
+        wall.skirtMeters + 0.1,
+        STONE,
+        wall.thicknessMeters + 0.8
+      );
+    }
     // A gate on this stretch leaves its passage open; the gate part spans it.
     const cuts = gates
       .map(g => ({ g, s: (g.at[0] - a[0]) * ux + (g.at[1] - a[1]) * uz }))
@@ -321,6 +348,15 @@ function gatePart(kit: ModelKit, gate: KitGate) {
         surface
       );
     mesh.rotation.y = angle;
+    if (gate.skirtMeters && gate.skirtMeters > 0) {
+      const skirtMesh = kit.box(
+        "gate-skirt",
+        [gate.at[0] + ux * s, -gate.skirtMeters / 2, gate.at[1] + uz * s],
+        [pier + 0.5, gate.skirtMeters + 0.1, depth + 0.5],
+        STONE
+      );
+      skirtMesh.rotation.y = angle;
+    }
   }
   const over = kit.box(
     "gate-chamber",
@@ -341,7 +377,17 @@ function gatePart(kit: ModelKit, gate: KitGate) {
 function towerPart(kit: ModelKit, tower: KitTower) {
   const [x, z] = tower.at,
     r = tower.radiusMeters,
-    h = tower.heightMeters;
+    h = tower.heightMeters,
+    skirt = tower.skirtMeters ?? 0;
+  if (skirt > 0) {
+    if (tower.kind === "square") {
+      kit.box("tower-skirt", [x, -skirt / 2, z], [r * 2.15, skirt + 0.1, r * 2.15], STONE);
+    } else if (tower.kind === "watch") {
+      kit.box("tower-skirt", [x, -skirt / 2, z], [r * 1.7, skirt + 0.1, r * 1.7], STONE);
+    } else {
+      kit.cylinder("tower-skirt", [x, -skirt / 2, z], r * 1.18, skirt + 0.1, STONE, r * 1.07, 24);
+    }
+  }
   switch (tower.kind) {
     case "watch": {
       // Four posts, a fighting platform with its breastwork and a pent roof.
@@ -504,13 +550,21 @@ function outworkPart(kit: ModelKit, outwork: KitOutwork) {
         widthMeters: outwork.widthMeters,
         wallHeightMeters: style.height,
         wallThicknessMeters: style.thickness,
-        material: style.material
+        material: style.material,
+        ...(outwork.skirtMeters ? { skirtMeters: outwork.skirtMeters } : {})
       };
     });
   const centre: KitPoint = [o.reduce((n, p) => n + p[0], 0) / o.length, o.reduce((n, p) => n + p[1], 0) / o.length];
   wallPart(
     kit,
-    { line: o, closed: true, thicknessMeters: style.thickness, heightMeters: style.height, material: style.material },
+    {
+      line: o,
+      closed: true,
+      thicknessMeters: style.thickness,
+      heightMeters: style.height,
+      material: style.material,
+      ...(outwork.skirtMeters ? { skirtMeters: outwork.skirtMeters } : {})
+    },
     centre,
     gates
   );
@@ -750,6 +804,80 @@ function bridgePart(kit: ModelKit, b: KitBridge) {
       b.fromMeters + rise * t,
       b.from[1] + dz * t + across[1] * side
     ];
+  if (b.kind === "viaduct" || b.kind === "stone-arch") {
+    const deck = kit.box(
+      "viaduct-deck",
+      [mid(0.5)[0], mid(0.5)[1] - 0.32, mid(0.5)[2]],
+      [length, 0.65, b.widthMeters],
+      STONE
+    );
+    deck.rotation.set(0, yaw, pitch);
+    for (const side of [-1, 1]) {
+      const [x, y, z] = mid(0.5, (side * (b.widthMeters - 0.42)) / 2);
+      const parapet = kit.box("viaduct-parapet", [x, y + 0.52, z], [length, 1.05, 0.42], STONE);
+      parapet.rotation.set(0, yaw, pitch);
+    }
+    const floorY = b.pierFloorMeters ?? Math.min(b.fromMeters, b.toMeters) - 6;
+    const spans = b.kind === "viaduct" ? Math.max(2, Math.round(run / 6.5)) : Math.max(1, Math.round(run / 7.5));
+    for (let i = 0; i <= spans; i++) {
+      const t = i / spans;
+      const [x, deckY, z] = mid(t);
+      const pierH = Math.max(1.0, deckY - 0.1 - floorY);
+      const pierLen = i === 0 || i === spans ? 2.0 : 1.5;
+      kit.box("viaduct-pier", [x, floorY + pierH / 2, z], [pierLen, pierH, b.widthMeters + 0.35], STONE).rotation.y =
+        yaw;
+      const footH = pierH * 0.35;
+      kit.box(
+        "viaduct-pier-foot",
+        [x, floorY + footH / 2, z],
+        [pierLen + 0.5, footH, b.widthMeters + 0.85],
+        STONE
+      ).rotation.y = yaw;
+    }
+    for (let i = 0; i < spans; i++) {
+      const t0 = (i + 0.2) / spans;
+      const t1 = (i + 0.8) / spans;
+      for (const th of [t0, t1]) {
+        const [x, deckY, z] = mid(th);
+        kit.box(
+          "viaduct-arch",
+          [x, deckY - 1.15, z],
+          [Math.max(1.0, (run / spans) * 0.35), 1.4, b.widthMeters - 0.1],
+          STONE
+        ).rotation.y = yaw;
+      }
+    }
+    return;
+  }
+  if (b.kind === "drawbridge") {
+    const drawW = b.widthMeters * 0.92;
+    const deck = kit.box(
+      "drawbridge-deck",
+      [mid(0.5)[0], mid(0.5)[1] - 0.13, mid(0.5)[2]],
+      [length, 0.26, drawW],
+      "oak"
+    );
+    deck.rotation.set(0, yaw, pitch);
+    for (const side of [-1, 1]) {
+      const [x, y, z] = mid(0.5, (side * (drawW - 0.18)) / 2);
+      const rail = kit.box("drawbridge-rail", [x, y + 0.22, z], [length, 0.35, 0.18], "oak");
+      rail.rotation.set(0, yaw, pitch);
+      const outerPt = mid(0.25, side * drawW * 0.42);
+      const gatePt = mid(0.98, side * drawW * 0.42);
+      kit.beam("drawbridge-chain", outerPt, [gatePt[0], gatePt[1] + 4.0, gatePt[2]], 0.08, "iron");
+    }
+    if (b.pierFloorMeters !== undefined) {
+      const [x, deckY, z] = mid(0);
+      const pierH = Math.max(1.0, deckY - 0.1 - b.pierFloorMeters);
+      kit.box(
+        "drawbridge-abutment",
+        [x, b.pierFloorMeters + pierH / 2, z],
+        [2.0, pierH, b.widthMeters + 0.35],
+        STONE
+      ).rotation.y = yaw;
+    }
+    return;
+  }
   if (b.material === "stone") {
     const deck = kit.box("ramp-deck", mid(0.5), [length, 0.4, b.widthMeters], STONE);
     deck.rotation.set(0, yaw, pitch);

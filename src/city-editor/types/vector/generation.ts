@@ -71,6 +71,8 @@ export interface VectorGenerationSettings {
     placementMode?: import("@/city-editor/types/castle").CastlePlacementMode;
     /** Local natural landform built for the castle site. Absent is `auto`. */
     siteTerrain?: import("@/city-editor/types/castle").CastleSiteTerrain;
+    /** Gate approach pattern for forts and terrain-castles (Phase F3). Absent is `auto`. */
+    approachMode?: import("@/city-editor/types/castle").FortApproachMode;
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
     garrison?: number;
     /** Resolved castle placement written back after generation so restyling and 3D stay consistent. */

@@ -1,0 +1,588 @@
+import { pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { distance } from "@/city-editor/generators/vector/geometry/network";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
+import type { CastleSiteTerrain, FortApproachMode, ResolvedFortApproachMode } from "@/city-editor/types/castle";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
+
+export const APPROACH_RESERVE_DEPTH_RANGE = { min: 25, max: 55 } as const;
+export const APPROACH_RESERVE_WIDTH_RANGE = { min: 16, max: 24 } as const;
+export const VIADUCT_PIER_PENETRATION_METERS = 2.5;
+export const WALL_SKIRT_MIN_PENETRATION_METERS = 2.0;
+export const WALL_SKIRT_MAX_METERS = 36;
+
+export interface FortApproachSpec {
+  reserveDepthMeters: number;
+  reserveWidthMeters: number;
+  ditchWidthMeters: number;
+  ditchDepthMeters: number;
+  bridgeLengthMeters: number;
+  bridgeWidthMeters: number;
+  drawbridgeLengthMeters: number;
+  hasOuterBarbican: boolean;
+}
+
+export const FORT_APPROACH_SPECS: Readonly<Record<ResolvedFortApproachMode, FortApproachSpec>> = {
+  "crag-viaduct": {
+    reserveDepthMeters: 46,
+    reserveWidthMeters: 22,
+    ditchWidthMeters: 22,
+    ditchDepthMeters: 12,
+    bridgeLengthMeters: 28,
+    bridgeWidthMeters: 4.2,
+    drawbridgeLengthMeters: 5.0,
+    hasOuterBarbican: true
+  },
+  "drawbridge-moat": {
+    reserveDepthMeters: 34,
+    reserveWidthMeters: 20,
+    ditchWidthMeters: 13,
+    ditchDepthMeters: 4.5,
+    bridgeLengthMeters: 18,
+    bridgeWidthMeters: 4.0,
+    drawbridgeLengthMeters: 5.0,
+    hasOuterBarbican: false
+  },
+  "stone-bridge-moat": {
+    reserveDepthMeters: 32,
+    reserveWidthMeters: 18,
+    ditchWidthMeters: 13,
+    ditchDepthMeters: 4.5,
+    bridgeLengthMeters: 18,
+    bridgeWidthMeters: 4.2,
+    drawbridgeLengthMeters: 0,
+    hasOuterBarbican: false
+  },
+  "barbican-moat": {
+    reserveDepthMeters: 46,
+    reserveWidthMeters: 22,
+    ditchWidthMeters: 13,
+    ditchDepthMeters: 4.5,
+    bridgeLengthMeters: 18,
+    bridgeWidthMeters: 4.2,
+    drawbridgeLengthMeters: 4.5,
+    hasOuterBarbican: true
+  },
+  "barbican-flat": {
+    reserveDepthMeters: 30,
+    reserveWidthMeters: 20,
+    ditchWidthMeters: 0,
+    ditchDepthMeters: 0,
+    bridgeLengthMeters: 0,
+    bridgeWidthMeters: 4.2,
+    drawbridgeLengthMeters: 0,
+    hasOuterBarbican: true
+  },
+  "graded-ramp": {
+    reserveDepthMeters: 36,
+    reserveWidthMeters: 18,
+    ditchWidthMeters: 0,
+    ditchDepthMeters: 0,
+    bridgeLengthMeters: 0,
+    bridgeWidthMeters: 4.0,
+    drawbridgeLengthMeters: 0,
+    hasOuterBarbican: false
+  }
+};
+
+export interface ResolveFortApproachInput {
+  explicit?: FortApproachMode;
+  terrain: Exclude<CastleSiteTerrain, "auto">;
+  isFort: boolean;
+  isMotte: boolean;
+  hasMoat: boolean;
+  seed: string;
+}
+
+function drawWeighted<T extends string>(rng: ReturnType<typeof makeRng>, weights: Record<T, number>): T {
+  const entries = (Object.entries(weights) as [T, number][]).filter(([, w]) => w > 0);
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  if (total <= 0) return entries[0]?.[0] ?? (Object.keys(weights)[0] as T);
+  let pick = rng() * total;
+  for (const [key, weight] of entries) {
+    pick -= weight;
+    if (pick <= 0) return key;
+  }
+  return entries[entries.length - 1][0];
+}
+
+/**
+ * Resolve the gate approach mode for forts and terrain-sited castles (design doc 1 §4.1).
+ * Explicit modes are always honored regardless of terrain or seed.
+ */
+export function resolveFortApproachMode(input: ResolveFortApproachInput): ResolvedFortApproachMode | undefined {
+  if (input.explicit && input.explicit !== "auto") {
+    return input.explicit;
+  }
+  if (!input.isFort || input.isMotte) return undefined;
+
+  const rng = makeRng(`${input.seed}:fort:approachMode`);
+  if (input.terrain === "cliff-crag") {
+    return drawWeighted(rng, { "crag-viaduct": 65, "graded-ramp": 20, "barbican-moat": 15 });
+  }
+  if (input.terrain === "steep-hill") {
+    return drawWeighted(rng, { "crag-viaduct": 35, "graded-ramp": 40, "barbican-moat": 25 });
+  }
+  if (input.terrain === "low-hill") {
+    return drawWeighted(rng, {
+      "graded-ramp": 30,
+      "drawbridge-moat": 20,
+      "stone-bridge-moat": 20,
+      "barbican-moat": 15,
+      "barbican-flat": input.hasMoat ? 0 : 15
+    });
+  }
+  return drawWeighted(rng, {
+    "drawbridge-moat": 30,
+    "stone-bridge-moat": 30,
+    "barbican-moat": 20,
+    "barbican-flat": input.hasMoat ? 0 : 20
+  });
+}
+
+/** Target initial straight approach distance (m) leaving the gate so bridges/barbicans clear turns cleanly. */
+export function desiredApproachStraightMeters(mode: ResolvedFortApproachMode | undefined): number {
+  switch (mode) {
+    case "crag-viaduct":
+      return 34;
+    case "barbican-moat":
+      return 30;
+    case "drawbridge-moat":
+    case "stone-bridge-moat":
+      return 22;
+    case "barbican-flat":
+      return 18;
+    case "graded-ramp":
+      return 14;
+    default:
+      return 0;
+  }
+}
+
+export interface FortApproachDitch {
+  line: Point[];
+  widthMeters: number;
+  floorWidthMeters: number;
+  floorMeters: number;
+  depthMeters: number;
+  footprint: VectorPolygon;
+}
+
+export interface FortApproachViaduct {
+  kind: "viaduct" | "stone-arch";
+  stoneFrom: Point;
+  stoneTo: Point;
+  drawbridgeFrom?: Point;
+  drawbridgeTo?: Point;
+  fromMeters: number;
+  toMeters: number;
+  widthMeters: number;
+  pierFloorMeters: number;
+  cutout: VectorPolygon;
+}
+
+export interface FortApproachOuterBarbican {
+  kind: "barbican-gate" | "forecourt";
+  outline: Point[];
+  passages: [Point, Point];
+  widthMeters: number;
+  baseMeters: number;
+  skirtMeters: number;
+}
+
+export interface FortApproachPlan {
+  mode: ResolvedFortApproachMode;
+  gatePoint: Point;
+  outward: Point;
+  outerAbutment: Point;
+  reserve: VectorPolygon;
+  ditch?: FortApproachDitch;
+  viaduct?: FortApproachViaduct;
+  outerBarbican?: FortApproachOuterBarbican;
+}
+
+export interface BuildFortApproachPlanInput {
+  mode: ResolvedFortApproachMode;
+  gatePoint: Point;
+  outward: Point;
+  straightMeters: number;
+  totalApproachMeters: number;
+  gateLevelMeters: number;
+  curtainHalfSpanMeters: number;
+  groundAt: (point: Point) => number;
+  hasWetMoat?: boolean;
+  waterPolygons?: readonly VectorPolygon[];
+  otherRoadLines?: readonly Point[][];
+  riverLines?: readonly Point[][];
+  historicalPeriod?: string;
+  seed: string;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function orientedRect(origin: Point, along: Point, s0: number, s1: number, halfWidth: number): Point[] {
+  const across: Point = [-along[1], along[0]];
+  const pt = (s: number, t: number): Point => [
+    origin[0] + along[0] * s + across[0] * t,
+    origin[1] + along[1] * s + across[1] * t
+  ];
+  return [pt(s0, -halfWidth), pt(s1, -halfWidth), pt(s1, halfWidth), pt(s0, halfWidth)];
+}
+
+/**
+ * Skew angle (0° = perpendicular crossing) between the bridge span `[from, to]` and any intersected river segment.
+ */
+export function approachRiverSkewDegrees(from: Point, to: Point, riverLines: readonly Point[][]): number | undefined {
+  const bx = to[0] - from[0];
+  const by = to[1] - from[1];
+  const bLen = Math.hypot(bx, by);
+  if (bLen < 1e-6) return undefined;
+  let worstSkew: number | undefined;
+  for (const line of riverLines) {
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1];
+      const b = line[i];
+      if (!segmentsIntersect(from, to, a, b)) continue;
+      const rx = b[0] - a[0];
+      const ry = b[1] - a[1];
+      const rLen = Math.hypot(rx, ry);
+      if (rLen < 1e-6) continue;
+      const nx = -ry / rLen;
+      const ny = rx / rLen;
+      const cosSkew = Math.min(1, Math.abs((bx * nx + by * ny) / bLen));
+      const skew = (Math.acos(cosSkew) * 180) / Math.PI;
+      worstSkew = worstSkew === undefined ? skew : Math.max(worstSkew, skew);
+    }
+  }
+  return worstSkew;
+}
+
+/**
+ * Sample lowest terrain around curtain/tower vertices and outer offsets, returning a masonry skirt depth so walls
+ * and towers stay firmly grounded below steep slopes and cliff lips (design doc 1 §4.3).
+ */
+export function computeFoundationSkirtDepth(
+  points: readonly Point[],
+  baseMeters: number,
+  groundAt: (point: Point) => number,
+  outwardOffsetMeters = 3.0
+): number {
+  if (!points.length) return WALL_SKIRT_MIN_PENETRATION_METERS;
+  let minGround = Infinity;
+  const sample = (pt: Point) => {
+    const h = groundAt(pt);
+    if (Number.isFinite(h)) minGround = Math.min(minGround, h);
+  };
+
+  if (points.length === 1) {
+    const center = points[0];
+    sample(center);
+    for (let k = 0; k < 8; k++) {
+      const ang = (k * Math.PI) / 4;
+      sample([center[0] + Math.cos(ang) * outwardOffsetMeters, center[1] + Math.sin(ang) * outwardOffsetMeters]);
+    }
+  } else {
+    let cx = 0;
+    let cy = 0;
+    for (const p of points) {
+      cx += p[0];
+      cy += p[1];
+      sample(p);
+    }
+    cx /= points.length;
+    cy /= points.length;
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i];
+      const b = points[(i + 1) % points.length];
+      const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      sample(mid);
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      if (len > 1e-6) {
+        let nx = -dy / len;
+        let ny = dx / len;
+        if (nx * (mid[0] - cx) + ny * (mid[1] - cy) < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        sample([mid[0] + nx * outwardOffsetMeters, mid[1] + ny * outwardOffsetMeters]);
+      }
+    }
+  }
+
+  if (!Number.isFinite(minGround)) return WALL_SKIRT_MIN_PENETRATION_METERS;
+  const depth = Math.max(WALL_SKIRT_MIN_PENETRATION_METERS, baseMeters - minGround + 2.5);
+  return Math.min(WALL_SKIRT_MAX_METERS, depth);
+}
+
+function lineClearOfObstacles(
+  line: readonly Point[],
+  halfBufferMeters: number,
+  otherRoadLines: readonly Point[][],
+  waterPolygons: readonly VectorPolygon[]
+): boolean {
+  const [a, b] = line;
+  if (!a || !b) return false;
+  for (const road of otherRoadLines) {
+    for (let i = 1; i < road.length; i++) {
+      const r0 = road[i - 1];
+      const r1 = road[i];
+      if (segmentsIntersect(a, b, r0, r1)) return false;
+      if (
+        pointSegmentDistance(a, r0, r1) < halfBufferMeters ||
+        pointSegmentDistance(b, r0, r1) < halfBufferMeters ||
+        pointSegmentDistance(r0, a, b) < halfBufferMeters ||
+        pointSegmentDistance(r1, a, b) < halfBufferMeters
+      ) {
+        return false;
+      }
+    }
+  }
+  if (waterPolygons.length) {
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const pt: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (waterPolygons.some(w => pointInPolygon(pt, w.outer))) return false;
+    }
+  }
+  return true;
+}
+
+function polygonClearOfObstacles(
+  outline: Point[],
+  otherRoadLines: readonly Point[][],
+  waterPolygons: readonly VectorPolygon[]
+): boolean {
+  const poly: VectorPolygon = { outer: outline, holes: [] };
+  if (waterPolygons.length && regionsOverlap([poly], [...waterPolygons], 0.25)) return false;
+  for (const road of otherRoadLines) {
+    for (let i = 1; i < road.length; i++) {
+      const r0 = road[i - 1];
+      const r1 = road[i];
+      if (pointInPolygon(r0, outline) || pointInPolygon(r1, outline)) return false;
+      for (let k = 0; k < outline.length; k++) {
+        if (segmentsIntersect(r0, r1, outline[k], outline[(k + 1) % outline.length])) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Build the geometric plan for the fort's gate approach corridor, ditch/ravine, viaduct + drawbridge, and outer
+ * barbican (design doc 1 §4.1.1, §4.2, §8 (3)).
+ */
+export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortApproachPlan {
+  const spec = FORT_APPROACH_SPECS[input.mode];
+  const rng = makeRng(`${input.seed}:fort:approachPlan:${input.mode}`);
+  const len = Math.hypot(input.outward[0], input.outward[1]) || 1;
+  const outward: Point = [input.outward[0] / len, input.outward[1] / len];
+  const across: Point = [-outward[1], outward[0]];
+
+  const reserveDepth = clamp(
+    spec.reserveDepthMeters,
+    APPROACH_RESERVE_DEPTH_RANGE.min,
+    APPROACH_RESERVE_DEPTH_RANGE.max
+  );
+  const reserveHalfWidth =
+    clamp(spec.reserveWidthMeters, APPROACH_RESERVE_WIDTH_RANGE.min, APPROACH_RESERVE_WIDTH_RANGE.max) / 2;
+  const reserve: VectorPolygon = {
+    outer: orientedRect(input.gatePoint, outward, 0, reserveDepth, reserveHalfWidth),
+    holes: []
+  };
+
+  const waterPolys = input.waterPolygons ?? [];
+  const otherRoads = input.otherRoadLines ?? [];
+  const bridgeMode =
+    input.mode === "crag-viaduct" ||
+    input.mode === "drawbridge-moat" ||
+    input.mode === "stone-bridge-moat" ||
+    input.mode === "barbican-moat";
+
+  let ditchWidth = 0;
+  let bridgeLen = 0;
+  if (bridgeMode) {
+    if (input.mode === "crag-viaduct") {
+      const targetSpan = clamp(24 + rng() * 12, 20, 36);
+      const avail =
+        input.straightMeters >= 20
+          ? Math.max(18, input.straightMeters - 2)
+          : Math.max(10, Math.min(input.totalApproachMeters - 1, input.straightMeters));
+      bridgeLen = clamp(Math.min(targetSpan, avail), 10, 45);
+      ditchWidth = clamp(bridgeLen - 5.0, Math.min(18, Math.max(6, bridgeLen - 4.0)), 40);
+    } else {
+      const targetWidth = clamp(11 + rng() * 4, 10, 16);
+      const maxWidth =
+        input.straightMeters >= 18
+          ? targetWidth
+          : Math.max(6, Math.min(targetWidth, Math.min(input.totalApproachMeters - 1, input.straightMeters) - 4));
+      ditchWidth = clamp(maxWidth, 6, 16);
+      bridgeLen = ditchWidth + 5.0;
+    }
+  }
+
+  const lipMargin = 2.5;
+  let outerAbutment: Point =
+    bridgeLen >= 10
+      ? [
+          input.gatePoint[0] + outward[0] * (lipMargin + ditchWidth + lipMargin),
+          input.gatePoint[1] + outward[1] * (lipMargin + ditchWidth + lipMargin)
+        ]
+      : [
+          input.gatePoint[0] + outward[0] * Math.min(12, Math.max(4, input.straightMeters)),
+          input.gatePoint[1] + outward[1] * Math.min(12, Math.max(4, input.straightMeters))
+        ];
+
+  let ditch: FortApproachDitch | undefined;
+  if (bridgeMode && !input.hasWetMoat && bridgeLen >= 10) {
+    const ditchCenter: Point = [
+      input.gatePoint[0] + outward[0] * (lipMargin + ditchWidth / 2),
+      input.gatePoint[1] + outward[1] * (lipMargin + ditchWidth / 2)
+    ];
+    const targetHalfLen = clamp(input.curtainHalfSpanMeters * 0.85, 16, 36);
+    const clipSide = (dirSign: 1 | -1) => {
+      for (let h = targetHalfLen; h >= 6; h -= 2) {
+        const end: Point = [ditchCenter[0] + across[0] * dirSign * h, ditchCenter[1] + across[1] * dirSign * h];
+        if (lineClearOfObstacles([ditchCenter, end], ditchWidth / 2 + 1.5, otherRoads, waterPolys)) return h;
+      }
+      return 0;
+    };
+    const halfNeg = clipSide(-1);
+    const halfPos = clipSide(1);
+    if (halfNeg >= 6 && halfPos >= 6) {
+      const p0: Point = [ditchCenter[0] - across[0] * halfNeg, ditchCenter[1] - across[1] * halfNeg];
+      const p1: Point = [ditchCenter[0] + across[0] * halfPos, ditchCenter[1] + across[1] * halfPos];
+      const depthMeters = input.mode === "crag-viaduct" ? clamp(10 + rng() * 6, 8, 18) : clamp(4 + rng() * 2, 3.5, 6);
+      const rimLevel = Math.min(input.gateLevelMeters, input.groundAt(ditchCenter));
+      const floorMeters = rimLevel - depthMeters;
+      const floorWidthMeters = Math.min(ditchWidth - 1, Math.max(2, ditchWidth * 0.48));
+      const footprint: VectorPolygon = {
+        outer: orientedRect(ditchCenter, across, -halfNeg - 2, halfPos + 2, ditchWidth / 2 + 2),
+        holes: []
+      };
+      ditch = {
+        line: [p0, p1],
+        widthMeters: ditchWidth,
+        floorWidthMeters,
+        floorMeters,
+        depthMeters,
+        footprint
+      };
+    }
+  }
+
+  let viaduct: FortApproachViaduct | undefined;
+  if (bridgeMode && bridgeLen >= 10) {
+    const drawbridgeLen =
+      spec.drawbridgeLengthMeters > 0
+        ? Math.min(clamp(spec.drawbridgeLengthMeters, 4, 6), Math.max(3, bridgeLen - 3.5))
+        : 0;
+    const drawbridgeFrom: Point | undefined =
+      drawbridgeLen > 0
+        ? [input.gatePoint[0] + outward[0] * drawbridgeLen, input.gatePoint[1] + outward[1] * drawbridgeLen]
+        : undefined;
+    const drawbridgeTo: Point | undefined = drawbridgeLen > 0 ? input.gatePoint : undefined;
+    const stoneFrom = outerAbutment;
+    const stoneTo = drawbridgeFrom ?? input.gatePoint;
+
+    const stoneRun = distance(stoneFrom, stoneTo);
+    const toMeters = input.gateLevelMeters;
+    const outerGround = input.groundAt(outerAbutment);
+    const fromMeters = Math.max(
+      input.gateLevelMeters - Math.min(2.5, stoneRun * 0.08),
+      Math.min(input.gateLevelMeters, outerGround)
+    );
+
+    let minGround = ditch ? ditch.floorMeters : Infinity;
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      const sample: Point = [
+        input.gatePoint[0] + (outerAbutment[0] - input.gatePoint[0]) * t,
+        input.gatePoint[1] + (outerAbutment[1] - input.gatePoint[1]) * t
+      ];
+      const h = input.groundAt(sample);
+      if (Number.isFinite(h)) minGround = Math.min(minGround, h);
+    }
+    const pierFloorMeters = (Number.isFinite(minGround) ? minGround : toMeters) - VIADUCT_PIER_PENETRATION_METERS;
+    const spanLen = distance(input.gatePoint, outerAbutment);
+    const cutStart = Math.min(0.8, spanLen * 0.1);
+    const cutEnd = Math.max(cutStart + 1, spanLen - 0.8);
+    const cutout: VectorPolygon = {
+      outer: orientedRect(input.gatePoint, outward, cutStart, cutEnd, (spec.bridgeWidthMeters + 3.0) / 2),
+      holes: []
+    };
+
+    let skipForSkew = false;
+    if (input.riverLines?.length) {
+      const skew = approachRiverSkewDegrees(stoneFrom, input.gatePoint, input.riverLines);
+      const limit = resolveBridgeSkewLimit(input.historicalPeriod, undefined, "stone");
+      if (skew !== undefined && skew > limit) skipForSkew = true;
+    }
+
+    if (!skipForSkew) {
+      viaduct = {
+        kind: input.mode === "stone-bridge-moat" ? "stone-arch" : "viaduct",
+        stoneFrom,
+        stoneTo,
+        ...(drawbridgeFrom && drawbridgeTo ? { drawbridgeFrom, drawbridgeTo } : {}),
+        fromMeters,
+        toMeters,
+        widthMeters: spec.bridgeWidthMeters,
+        pierFloorMeters,
+        cutout
+      };
+    }
+  }
+
+  let outerBarbican: FortApproachOuterBarbican | undefined;
+  if (input.mode === "barbican-flat") {
+    const depth = clamp(Math.min(12, Math.max(6, input.straightMeters - 1)), 6, 13);
+    const endPoint: Point = [input.gatePoint[0] + outward[0] * depth, input.gatePoint[1] + outward[1] * depth];
+    outerAbutment = endPoint;
+    const outline = orientedRect(input.gatePoint, outward, 0, depth, 6.0);
+    if (polygonClearOfObstacles(outline, otherRoads, waterPolys)) {
+      const baseMeters = input.gateLevelMeters;
+      outerBarbican = {
+        kind: "forecourt",
+        outline,
+        passages: [input.gatePoint, endPoint],
+        widthMeters: 4.5,
+        baseMeters,
+        skirtMeters: computeFoundationSkirtDepth(outline, baseMeters, input.groundAt, 2.5)
+      };
+    }
+  } else if (spec.hasOuterBarbican) {
+    const depth = input.mode === "barbican-moat" ? 9 : 6;
+    const halfW = input.mode === "barbican-moat" ? 6.0 : 4.8;
+    const startPt = outerAbutment;
+    const endPt: Point = [startPt[0] + outward[0] * depth, startPt[1] + outward[1] * depth];
+    const outline = orientedRect(startPt, outward, 0, depth, halfW);
+    if (polygonClearOfObstacles(outline, otherRoads, waterPolys)) {
+      const baseMeters = viaduct ? viaduct.fromMeters : input.groundAt(startPt);
+      outerBarbican = {
+        kind: "barbican-gate",
+        outline,
+        passages: [startPt, endPt],
+        widthMeters: 4.5,
+        baseMeters,
+        skirtMeters: computeFoundationSkirtDepth(outline, baseMeters, input.groundAt, 2.5)
+      };
+      outerAbutment = endPt;
+    }
+  }
+
+  return {
+    mode: input.mode,
+    gatePoint: input.gatePoint,
+    outward,
+    outerAbutment,
+    reserve,
+    ...(ditch ? { ditch } : {}),
+    ...(viaduct ? { viaduct } : {}),
+    ...(outerBarbican ? { outerBarbican } : {})
+  };
+}

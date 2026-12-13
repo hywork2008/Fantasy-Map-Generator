@@ -809,6 +809,16 @@
           "steep-hill": "Steep hill",
           "cliff-crag": "Cliff / crag"
         },
+        "castleApproachMode": "Castle approach",
+        "castleApproachModes": {
+          "auto": "Automatic",
+          "crag-viaduct": "Crag viaduct & drawbridge",
+          "drawbridge-moat": "Moat & drawbridge",
+          "stone-bridge-moat": "Moat & stone bridge",
+          "barbican-moat": "Moat & outer barbican",
+          "barbican-flat": "Flat barbican forecourt",
+          "graded-ramp": "Graded ascent road"
+        },
         "castlePosition": "Castle position",
         "castlePositions": {
           "auto": "Automatic",

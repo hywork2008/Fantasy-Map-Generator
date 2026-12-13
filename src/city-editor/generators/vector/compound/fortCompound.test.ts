@@ -7,10 +7,12 @@ import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import {
   CASTLE_FEATURE_ID,
   vectorCastleAssembly,
-  vectorCastleGlacis
+  vectorCastleGlacis,
+  vectorFortApproachPlan
 } from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import { resolveFortApproachMode } from "@/city-editor/generators/vector/generation/fortApproach";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
@@ -18,7 +20,8 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
-import type { CastleSiteTerrain } from "@/city-editor/types/castle";
+import { vectorRoadRibbons } from "@/city-editor/renderers/vector/roadRibbons";
+import type { CastleSiteTerrain, ResolvedFortApproachMode } from "@/city-editor/types/castle";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
@@ -394,12 +397,12 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
       expect(assembly!.input.gates[0].baseMeters ?? 0).toBe(0);
       expect(assembly!.input.gates[1].baseMeters).toBe(innerRise);
 
-      expect(assembly!.input.bridges).toHaveLength(1);
-      expect(assembly!.input.bridges![0]).toMatchObject({
-        fromMeters: 0,
-        toMeters: innerRise,
-        material: "stone"
-      });
+      expect(assembly!.input.bridges!.length).toBeGreaterThanOrEqual(1);
+      expect(
+        assembly!.input.bridges!.some(
+          b => !b.kind && b.fromMeters === 0 && b.toMeters === innerRise && b.material === "stone"
+        )
+      ).toBe(true);
       expect(assembly!.innerTerrace).toBeDefined();
       expect(assembly!.innerTerrace!.topMeters).toBeCloseTo(assembly!.baseMeters + innerRise, 4);
 
@@ -478,8 +481,124 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
       const assembly = vectorCastleAssembly(doc)!;
       expect(assembly.input.walls).toHaveLength(1);
       expect(assembly.innerTerrace).toBeUndefined();
-      expect(assembly.input.bridges ?? []).toHaveLength(0);
+      expect((assembly.input.bridges ?? []).some(b => !b.kind)).toBe(false);
     },
     240000
   );
+});
+
+describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F3)", () => {
+  it.each([
+    ["crag-viaduct", 220, "f3-crag-viaduct", "cliff-crag"],
+    ["drawbridge-moat", 120, "f3-drawbridge-moat", "natural"],
+    ["stone-bridge-moat", 120, "f3-stone-moat", "natural"],
+    ["barbican-moat", 180, "f3-barbican-moat", "low-hill"],
+    ["barbican-flat", 120, "f3-barbican-flat", "natural"],
+    ["graded-ramp", 180, "f3-graded-ramp", "steep-hill"]
+  ] as readonly [ResolvedFortApproachMode, number, string, CastleSiteTerrain][])(
+    "generates explicit approach mode %s cleanly with approach reserve and finite 3D assembly",
+    (mode, population, seed, terrain) => {
+      const { doc } = fort(population, seed, false, {
+        forestSettings: { mode: "surroundings", density: 0.6 },
+        castle: { position: "auto", size: "auto", siteTerrain: terrain, approachMode: mode }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+
+      const plan = vectorFortApproachPlan(doc);
+      expect(plan).toBeDefined();
+      expect(plan!.mode).toBe(mode);
+
+      // Reserve corridor and ditch footprint stay inside glacis and free of camp placements and trees.
+      expect(vectorCastleGlacis(doc).length).toBeGreaterThan(0);
+      const excludePolys = [plan!.reserve, ...(plan!.ditch ? [plan!.ditch.footprint] : [])];
+      for (const placement of Object.values(doc.placements)) {
+        expect(regionsOverlap([placement.site], excludePolys, 0.25), `placement=${placement.id}`).toBe(false);
+      }
+      if (doc.environment?.forest?.regions.length) {
+        expect(regionsOverlap(doc.environment.forest.regions, excludePolys, 0.25)).toBe(false);
+      }
+
+      const assembly = vectorCastleAssembly(doc);
+      expect(assembly).toBeDefined();
+      const model = createCastleAssembly(assembly!.input);
+      expect(model.pickables.length).toBeGreaterThan(0);
+      model.dispose();
+
+      if (mode === "crag-viaduct") {
+        expect(assembly!.input.walls[0].skirtMeters).toBeGreaterThanOrEqual(2);
+        expect(assembly!.input.towers.some(t => (t.skirtMeters ?? 0) >= 2)).toBe(true);
+
+        const approachDitch = doc.environment?.relief?.earthworks.find(
+          w => w.kind === "ditch" && w.id === `${CASTLE_FEATURE_ID}:approach-ditch`
+        );
+        expect(approachDitch).toBeDefined();
+        expect(plan!.ditch!.depthMeters).toBeGreaterThanOrEqual(8);
+        expect(plan!.ditch!.depthMeters).toBeLessThanOrEqual(18);
+
+        const bridges = assembly!.input.bridges ?? [];
+        const viaductBridge = bridges.find(b => b.kind === "viaduct");
+        const drawBridge = bridges.find(b => b.kind === "drawbridge");
+        expect(viaductBridge).toBeDefined();
+        expect(drawBridge).toBeDefined();
+        expect(viaductBridge!.pierFloorMeters! + assembly!.baseMeters).toBeLessThanOrEqual(
+          plan!.ditch!.floorMeters - 2.0 + 0.05
+        );
+
+        // No ground-draped approach road strip beneath the viaduct gorge span.
+        const ribbons = vectorRoadRibbons(doc).ribbons;
+        expect(ribbons.length).toBeGreaterThan(0);
+        if (plan!.viaduct) {
+          const midCut: [number, number] = [
+            (plan!.viaduct.stoneFrom[0] + plan!.viaduct.stoneTo[0]) / 2,
+            (plan!.viaduct.stoneFrom[1] + plan!.viaduct.stoneTo[1]) / 2
+          ];
+          for (const r of ribbons) {
+            for (let i = 1; i < r.centerline.length; i++) {
+              const segMid: [number, number] = [
+                (r.centerline[i - 1][0] + r.centerline[i][0]) / 2,
+                (r.centerline[i - 1][1] + r.centerline[i][1]) / 2
+              ];
+              expect(distance(segMid, midCut)).toBeGreaterThan(1.5);
+            }
+          }
+        }
+      } else if (mode === "drawbridge-moat" || mode === "barbican-moat") {
+        expect(assembly!.input.bridges?.some(b => b.kind === "drawbridge")).toBe(true);
+        if (mode === "barbican-moat") {
+          expect(assembly!.input.outworks.length).toBeGreaterThan(0);
+        }
+      } else if (mode === "stone-bridge-moat") {
+        expect(assembly!.input.bridges?.some(b => b.kind === "stone-arch")).toBe(true);
+      } else if (mode === "barbican-flat") {
+        expect(assembly!.input.outworks.length).toBeGreaterThan(0);
+      }
+    },
+    240000
+  );
+
+  it("auto-selects and generates crag-viaduct on cliff-crag when approachMode is auto", () => {
+    const seed =
+      Array.from({ length: 20 }, (_, i) => `f3-auto-${i}`).find(
+        s =>
+          resolveFortApproachMode({
+            explicit: "auto",
+            terrain: "cliff-crag",
+            isFort: true,
+            isMotte: false,
+            hasMoat: false,
+            seed: s
+          }) === "crag-viaduct"
+      ) ?? "f3-auto-0";
+    const { doc } = fort(220, seed, false, {
+      castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag" }
+    });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    const plan = vectorFortApproachPlan(doc);
+    expect(plan?.mode).toBe("crag-viaduct");
+    expect(doc.environment?.relief?.earthworks.some(w => w.id === `${CASTLE_FEATURE_ID}:approach-ditch`)).toBe(true);
+    const assembly = vectorCastleAssembly(doc)!;
+    expect(assembly.input.bridges?.some(b => b.kind === "viaduct")).toBe(true);
+    expect(assembly.input.bridges?.some(b => b.kind === "drawbridge")).toBe(true);
+  }, 240000);
 });

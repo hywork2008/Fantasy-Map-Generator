@@ -1,4 +1,10 @@
-import type { CastlePlacementMode, CastleSiteTerrain, ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
+import type {
+  CastlePlacementMode,
+  CastleSiteTerrain,
+  FortApproachMode,
+  ResolvedCastlePlacementMode,
+  ResolvedFortApproachMode
+} from "@/city-editor/types/castle";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorGenerationSettings, VectorSite } from "@/city-editor/types/vector/generation";
 
@@ -17,6 +23,15 @@ export const CASTLE_SITE_TERRAINS: readonly CastleSiteTerrain[] = [
   "steep-hill",
   "cliff-crag"
 ];
+export const RESOLVED_FORT_APPROACH_MODES: readonly ResolvedFortApproachMode[] = [
+  "crag-viaduct",
+  "drawbridge-moat",
+  "stone-bridge-moat",
+  "barbican-moat",
+  "barbican-flat",
+  "graded-ramp"
+];
+export const FORT_APPROACH_MODES: readonly FortApproachMode[] = ["auto", ...RESOLVED_FORT_APPROACH_MODES];
 
 /**
  * A feature an FMG city has by its burg's flags, as the mesh editor's programme reads them (`siteToProgram`); a
@@ -52,6 +67,7 @@ export function vectorCastleChoice(
     ...(c.relationship && c.relationship !== "auto" ? { relationship: c.relationship } : {}),
     ...(c.placementMode && c.placementMode !== "auto" ? { placementMode: c.placementMode } : {}),
     ...(c.siteTerrain && c.siteTerrain !== "auto" ? { siteTerrain: c.siteTerrain } : {}),
+    ...(c.approachMode && c.approachMode !== "auto" ? { approachMode: c.approachMode } : {}),
     ...(c.form && c.form !== "auto" ? { form: c.form } : {}),
     ...(c.ground === "cliff" || c.ground === "slope" ? { ground: c.ground } : {}),
     ...(c.groundRiseMeters !== undefined && Number.isFinite(c.groundRiseMeters)

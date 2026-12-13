@@ -15,6 +15,7 @@ import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { castleApproachExclusion } from "./castle";
 import { vectorSiteBiome } from "./housingCulture";
 import { vectorApproachBands } from "./suburbs";
 
@@ -149,7 +150,13 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
     },
     { bands } = vectorApproachBands(doc),
     glacis = Math.max(STANDARD_GLACIS_METERS, ...bands.map(b => b.clearance)),
-    keepOut: VectorPolygon[] = [...doc.site.domain, ...townLand, ...allVectorWater(doc), ...featureReservations(doc)],
+    keepOut: VectorPolygon[] = [
+      ...doc.site.domain,
+      ...townLand,
+      ...allVectorWater(doc),
+      ...featureReservations(doc),
+      ...castleApproachExclusion(doc)
+    ],
     corridors: VectorPolygon[] = [
       ...Object.values(doc.paths).flatMap(p =>
         p.role === "road"
