@@ -257,7 +257,7 @@ import { choosePaymentTerms } from "./tradePaymentTerms";
 import { calculateRouteDurationDays, getRouteDistanceKm, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { maxWaitDaysForRoute } from "./tradeSailSchedule";
-import { getSeaFreightObserver, getTradeStageObserver } from "./tradeStageObserver";
+import { getSeaFreightObserver, getTradeReserveObserver, getTradeStageObserver } from "./tradeStageObserver";
 import {
   buildTransportRoom,
   ownLandRoomSlots,
@@ -3577,6 +3577,7 @@ export class MarketsModule {
     } = ctx;
     const minUnit = getMarketTradeMinimumUnits(good);
     const observe = getTradeStageObserver();
+    const observeReserve = getTradeReserveObserver();
     const cargo = getTradeCargo(good);
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both
     // ends, and send an agent (long-distance-merchant-reach-capital.md §4.3).
@@ -3600,6 +3601,7 @@ export class MarketsModule {
       const reserve = demand * (1 + tradeReserveFactor) * wartimeTradeReserveMultiplier(warIntensity, good);
 
       const marketGood = this.getMarketGood(market, good);
+      observeReserve?.({ goodId: good.i, marketId: market.i, reserve, stock: marketGood.stock });
       if (marketGood.stock > reserve) {
         exporters.push({ market, reserve });
       } else if (marketGood.stock < reserve) {
