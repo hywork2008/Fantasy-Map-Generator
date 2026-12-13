@@ -15,6 +15,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
@@ -33,6 +34,7 @@ import {
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
   MineOperations,
+  NICKEL_SEPARATION_TECHNOLOGY,
   recordHiringPrices
 } from "./mineOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
@@ -844,6 +846,55 @@ describe("MineOperationsModule", () => {
       expect(worldContext.pack.cells.routes[0]).toBeDefined();
       expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
     });
+  });
+
+  it("digs a laterite as iron ore until its State adopts nickel separation (iron-supply.md §26.22)", () => {
+    setGoods([
+      { i: 1, name: "Iron Ore", tags: ["ore"], value: 2, unit: "wagon", icon: "iron", color: "#555" },
+      { i: 2, name: "Nickel Ore", tags: ["ore"], value: 8, unit: "wagon", icon: "nickel", color: "#879" }
+    ]);
+    // getWorksStateId() reads the town at its id, 1.
+    worldContext.pack.burgs[1] = { ...worldContext.pack.burgs[0], state: 1 } as never;
+    const market = getMarkets()[0];
+    market.goods = {};
+    market.rawGoodDemand = { 1: 10, 2: 10 };
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "nickelLaterite",
+        primaryCommodity: "nickel",
+        commodities: ["nickel", "iron"],
+        yields: [
+          { commodity: "nickel", reserveTons: 500, annualCapacityTons: 12 },
+          { commodity: "iron", reserveTons: 5000, annualCapacityTons: 240 }
+        ],
+        richness: 1,
+        depth: "surface",
+        accessibility: 1,
+        discovered: false,
+        exhausted: false
+      }
+    ]);
+    MineOperations.generate();
+    const [mine] = getMineOperations();
+    const deposit = getMineralDeposits()[0];
+    try {
+      MineOperations.produceMonth();
+      expect(market.goods[1]?.stock).toBeGreaterThan(0);
+      expect(market.goods[2]?.stock ?? 0).toBe(0);
+      expect(getMineHiringPrices(mine, deposit).map(price => price.goodId)).toEqual([1]);
+
+      setTechnologyProgressForTests([
+        { technologyId: NICKEL_SEPARATION_TECHNOLOGY, scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
+      ]);
+      MineOperations.produceMonth();
+      expect(market.goods[2]?.stock).toBeGreaterThan(0);
+      expect(getMineHiringPrices(mine, deposit).map(price => price.goodId)).toEqual([2, 1]);
+    } finally {
+      setTechnologyProgressForTests([]);
+    }
   });
 
   it("caps zero-demand modern minerals at a 1-unit discovery sample", () => {

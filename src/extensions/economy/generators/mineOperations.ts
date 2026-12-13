@@ -9,6 +9,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { Routes } from "@/generators/routes-generator";
+import { isTechnologyAtLeast } from "@/generators/technologyProgress";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { isMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
@@ -17,6 +18,7 @@ import { getExtractionObserver, type MineMonthObservation } from "./extractionOb
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
+import { GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM } from "./goodTechnologyUnlocks";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
 import {
@@ -24,6 +26,7 @@ import {
   type MineOperation,
   type MineralCommodity,
   type MineralDeposit,
+  type MineralYield,
   ORE_COMMODITIES
 } from "./mineralResources";
 import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
@@ -122,7 +125,8 @@ export const MINE_MIN_CREW_PEOPLE = 4;
  */
 export function getMineEmploymentPeople(
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility" | "yields">,
-  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage">
+  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage"> &
+    Partial<Pick<MineOperation, "burgId">>
 ): number {
   const fullStaffFactor = operation
     ? getMineExtractionFactor({ ...operation, workers: getMineRequiredWorkers(deposit) }, deposit)
@@ -130,7 +134,11 @@ export function getMineEmploymentPeople(
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
   let annualValue = 0;
   let preciousMetalPeople = 0;
-  for (const yieldInfo of deposit.yields) {
+  const yields =
+    operation?.burgId === undefined
+      ? deposit.yields
+      : getWorkedYields(deposit.yields, getWorksStateId(operation.burgId));
+  for (const yieldInfo of yields) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
     if (!good || !isGoodEnabled(good)) continue;
     const unitsPerTon = getGoodUnitsPerTon(good);
@@ -179,6 +187,32 @@ export const MODERN_DEMAND_GATED_COMMODITIES = new Set<MineralCommodity>([
   "chromium",
   "molybdenum"
 ]);
+
+/**
+ * Technology a State adopts (`GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM`) before its works part nickel from the iron of a
+ * laterite: nickel was first isolated in 1751 and smelted from laterites from the 1870s, the age of the alloy steels
+ * that use it (Stainless Steel needs the same technology). Before it the laterite is worked as iron ore and its nickel
+ * stays in the iron (docs/plan/iron-supply.md §26.22).
+ */
+export const NICKEL_SEPARATION_TECHNOLOGY = "modernSteelmaking";
+
+/** The State of the town a mine or furnace works for, or 0. */
+export function getWorksStateId(burgId: number): number {
+  return getWorldContext().pack.burgs?.[burgId]?.state ?? 0;
+}
+
+/**
+ * The yields a State's mines dig and its furnaces smelt apart: all of them, less nickel until the State adopts
+ * `NICKEL_SEPARATION_TECHNOLOGY`.
+ */
+export function getWorkedYields<T extends Pick<MineralYield, "commodity">>(
+  yields: readonly T[],
+  stateId: number
+): readonly T[] {
+  if (!yields.some(yieldInfo => yieldInfo.commodity === "nickel")) return yields;
+  if (isTechnologyAtLeast(NICKEL_SEPARATION_TECHNOLOGY, stateId, GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM)) return yields;
+  return yields.filter(yieldInfo => yieldInfo.commodity !== "nickel");
+}
 
 /** Market price ÷ (base value × priceLevel) of a good, or 1 when the market has not priced it yet. */
 export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "value">): number {
@@ -364,7 +398,7 @@ export function getMineHiringPrices(
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
   const haulageKm = getMineHaulageKm(operation, deposit);
   const prices: HiringPrice[] = [];
-  for (const yieldInfo of deposit.yields) {
+  for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
     if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
     prices.push({
@@ -860,7 +894,7 @@ export class MineOperationsModule {
       const haulageKm = getMineHaulageKm(operation, deposit);
       let haulage = 0;
 
-      for (const yieldInfo of deposit.yields) {
+      for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
         if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) {
           yields?.push({

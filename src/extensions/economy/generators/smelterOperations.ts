@@ -40,6 +40,8 @@ import {
   getMarketPriceRatio,
   getStockMonths,
   getStockMonthsHiringShare,
+  getWorkedYields,
+  getWorksStateId,
   type HiringPrice,
   MODERN_ALLOY_COMMODITIES,
   recordHiringPrices,
@@ -108,12 +110,12 @@ export function getSmelterRequiredWorkers(smelter: Pick<SmelterOperation, "annua
  * farm-labour-calibration.md §14).
  */
 export function getSmelterCrewPeople(
-  smelter: Pick<SmelterOperation, "annualCapacityTons" | "smeltingYield">,
+  smelter: Pick<SmelterOperation, "annualCapacityTons" | "smeltingYield"> & Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
 ): number {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
   const charcoal = goodsByName.get(CHARCOAL_GOOD_NAME);
-  const oreYields = (deposit?.yields ?? []).filter(yieldInfo =>
+  const oreYields = getSmelterWorkedYields(smelter, deposit).filter(yieldInfo =>
     (ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity)
   );
   const totalOre = oreYields.reduce((sum, yieldInfo) => sum + yieldInfo.annualCapacityTons, 0);
@@ -130,14 +132,26 @@ export function getSmelterCrewPeople(
   return Math.max(SMELTER_EMPLOYMENT_BASE_PEOPLE, getExtractionCrewPeople(annualValueAdded));
 }
 
+/**
+ * The yields of its deposit a furnace smelts apart (`getWorkedYields()`, by the State of its town): a laterite's
+ * nickel stays in the iron until that State adopts `NICKEL_SEPARATION_TECHNOLOGY`. Without a town, all of them.
+ */
+function getSmelterWorkedYields(
+  smelter: Partial<Pick<SmelterOperation, "burgId">>,
+  deposit: Pick<MineralDeposit, "yields"> | undefined
+): readonly MineralDeposit["yields"][number][] {
+  const yields = deposit?.yields ?? [];
+  return smelter.burgId === undefined ? yields : getWorkedYields(yields, getWorksStateId(smelter.burgId));
+}
+
 /** The ingots a furnace hires its crew for, weighted by the ingot value it smelts, at its market's prices this month. */
 export function getSmelterHiringPrices(
-  smelter: Pick<SmelterOperation, "marketId">,
+  smelter: Pick<SmelterOperation, "marketId"> & Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
 ): HiringPrice[] {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
   const prices: HiringPrice[] = [];
-  for (const yieldInfo of deposit?.yields ?? []) {
+  for (const yieldInfo of getSmelterWorkedYields(smelter, deposit)) {
     if (!(ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity)) continue;
     const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
     if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
@@ -159,7 +173,7 @@ export function getSmelterHiringPrices(
  * (`getProcessingFactor()`), so a crew cut at a low price cuts the ingots it pours.
  */
 export function getSmelterPriceHiringShare(
-  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths">,
+  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths"> & Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
 ): number {
   return getHiringShareAtPrices(smelter, getSmelterHiringPrices(smelter, deposit));
@@ -173,7 +187,8 @@ export function getSmelterPriceHiringShare(
  * fed the far ones (§26.12). With `price`: `getSmelterPriceHiringShare()` (§26.8).
  */
 export function getSmelterHiringShare(
-  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths" | "stockDemandMonths">,
+  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths" | "stockDemandMonths"> &
+    Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
 ): number {
   const settings = getMarketSettings();
@@ -290,7 +305,9 @@ export class SmelterOperationsModule {
       const eligibleSmelters = getSmelterOperations().flatMap(smelter => {
         const deposit = depositsById.get(smelter.depositId);
         const market = marketsById.get(smelter.marketId);
-        const yieldInfo = deposit?.yields.find(yieldCandidate => yieldCandidate.commodity === commodity);
+        const yieldInfo = getSmelterWorkedYields(smelter, deposit).find(
+          yieldCandidate => yieldCandidate.commodity === commodity
+        );
         if (
           !smelter.active ||
           !deposit ||
@@ -376,7 +393,9 @@ export class SmelterOperationsModule {
 
       const effectiveSecurity = this.settleSecurityUpkeep(smelter);
 
-      const oreYields = deposit.yields.filter(yieldInfo => this.isOreCommodity(yieldInfo.commodity));
+      const oreYields = getSmelterWorkedYields(smelter, deposit).filter(yieldInfo =>
+        this.isOreCommodity(yieldInfo.commodity)
+      );
       const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
       if (!totalAnnualOreCapacity) {
         stop("noOreYield");
@@ -604,7 +623,9 @@ export class SmelterOperationsModule {
       const mine = minesByDeposit.get(smelter.depositId);
       const market = Markets.get(smelter.marketId);
       if (!smelter.active || !deposit || deposit.exhausted || !mine?.active || !market) continue;
-      const oreYields = deposit.yields.filter(yieldInfo => this.isOreCommodity(yieldInfo.commodity));
+      const oreYields = getSmelterWorkedYields(smelter, deposit).filter(yieldInfo =>
+        this.isOreCommodity(yieldInfo.commodity)
+      );
       const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
       const monthlyCapacity = (smelter.annualCapacityTons * this.getProcessingFactor(smelter)) / 12;
       if (!(totalAnnualOreCapacity > 0) || !(monthlyCapacity > 0)) continue;
@@ -766,11 +787,11 @@ export class SmelterOperationsModule {
 
   private getMonthlyOreCapacity(
     smelter: SmelterOperation,
-    deposit: { yields: readonly { commodity: string; annualCapacityTons: number }[] },
+    deposit: Pick<MineralDeposit, "yields">,
     yieldInfo: { annualCapacityTons: number }
   ): number {
     const totalAnnualOreCapacity = this.getAnnualCapacity(
-      deposit.yields.filter(candidate => this.isOreCommodity(candidate.commodity))
+      getSmelterWorkedYields(smelter, deposit).filter(candidate => this.isOreCommodity(candidate.commodity))
     );
     if (!(totalAnnualOreCapacity > 0)) return 0;
     return (
