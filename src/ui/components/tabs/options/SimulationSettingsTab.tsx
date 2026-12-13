@@ -1767,6 +1767,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.farmToolKgPerHectareTip")}>
+            <td />
+            <td>{t("simulation.farmToolKgPerHectare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="farmToolKgPerHectare"
+                min={MARKET_SETTING_LIMITS.farmToolKgPerHectare.min}
+                max={MARKET_SETTING_LIMITS.farmToolKgPerHectare.max}
+                step={MARKET_SETTING_LIMITS.farmToolKgPerHectare.step}
+                value={marketSettings.farmToolKgPerHectare}
+                onChange={v => updateMarketSetting("farmToolKgPerHectare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.farmToolShortfallLabourTip")}>
+            <td />
+            <td>{t("simulation.farmToolShortfallLabour")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="farmToolShortfallLabour"
+                min={MARKET_SETTING_LIMITS.farmToolShortfallLabour.min}
+                max={MARKET_SETTING_LIMITS.farmToolShortfallLabour.max}
+                step={MARKET_SETTING_LIMITS.farmToolShortfallLabour.step}
+                value={marketSettings.farmToolShortfallLabour}
+                onChange={v => updateMarketSetting("farmToolShortfallLabour", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.townToolsKgPerPersonTip")}>
             <td />
             <td>{t("simulation.townToolsKgPerPerson")}</td>

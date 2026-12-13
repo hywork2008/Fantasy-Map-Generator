@@ -1,0 +1,70 @@
+map market empty cultureType biome livelihood townPeople ironTools
+2103 24 0.72 Naval Temperate deciduous forest agriculture 24607 diffused
+2113 24 0.63 Generic Temperate coniferous forest agriculture 3930 diffused
+2103 2 0.61 River Flooded forest & riparian woodland agriculture 42660 diffused
+2103 26 0.58 Generic Xeric shrubland agriculture 18867 diffused
+2104 21 0.53 Nomadic Grassland agriculture 27796 diffused
+2113 1 0.51 Naval Temperate rainforest agriculture 20969 diffused
+2103 1 0.42 Generic Flooded forest & riparian woodland agriculture 63412 diffused
+2113 15 0.41 Generic Temperate deciduous forest agriculture 4159 diffused
+2103 21 0.39 River Temperate rainforest agriculture 69349 diffused
+2104 11 0.37 Nomadic Temperate rainforest agriculture 23766 diffused
+2103 14 0.35 Generic Temperate rainforest agriculture 76678 diffused
+2104 8 0.31 Generic Temperate rainforest agriculture 47902 diffused
+2103 9 0.29 Nomadic Temperate deciduous forest agriculture 28667 diffused
+2113 13 0.28 Generic Temperate deciduous forest agriculture 36868 locked
+2103 10 0.27 River Flooded forest & riparian woodland agriculture 33440 diffused
+2104 16 0.26 Nomadic Temperate deciduous forest agriculture 19063 diffused
+2113 21 0.25 Generic Temperate rainforest agriculture 49544 diffused
+2101 15 0.24 Generic Central European great forest agriculture 8569 diffused
+2103 12 0.24 Generic Central European great forest agriculture 69058 diffused
+2104 12 0.24 Nomadic Temperate rainforest agriculture 47863 diffused
+2113 22 0.24 Generic Grassland agriculture 4218 diffused
+2103 6 0.23 Generic Temperate rainforest agriculture 77653 diffused
+2103 7 0.23 Generic Temperate rainforest agriculture 51286 diffused
+2113 16 0.22 Generic Temperate rainforest agriculture 75123 diffused
+2104 9 0.21 Nomadic Mediterranean woodland & scrub agriculture 52028 diffused
+2104 14 0.2 Generic Flooded forest & riparian woodland agriculture 60702 diffused
+2101 12 0.19 Naval Temperate rainforest agriculture 22905 diffused
+2104 20 0.19 Nomadic Temperate rainforest agriculture 19933 diffused
+2113 6 0.19 Generic Temperate rainforest agriculture 23356 diffused
+2103 15 0.18 Nomadic Temperate deciduous forest agriculture 34911 diffused
+2104 6 0.18 Nomadic Temperate rainforest agriculture 39045 diffused
+2103 4 0.17 Naval Temperate deciduous forest agriculture 79351 diffused
+2104 19 0.17 Nomadic Temperate rainforest agriculture 32636 diffused
+2103 18 0.16 Generic Central European great forest agriculture 86461 diffused
+2101 8 0.15 Generic Temperate rainforest agriculture 56122 diffused
+2101 11 0.15 Nomadic Temperate deciduous forest agriculture 28747 diffused
+2113 14 0.15 Generic Mediterranean woodland & scrub agriculture 35460 diffused
+2103 5 0.14 Nomadic Temperate rainforest agriculture 43858 diffused
+2103 11 0.14 Generic Temperate rainforest agriculture 25442 diffused
+2113 3 0.14 Generic Temperate rainforest agriculture 59118 diffused
+2113 19 0.14 Hunting Temperate deciduous forest agriculture 44905 diffused
+2101 1 0.13 Naval Temperate rainforest agriculture 60195 diffused
+2101 9 0.13 Naval Flooded forest & riparian woodland agriculture 73182 diffused
+2101 4 0.12 Generic Temperate rainforest agriculture 79348 diffused
+2103 20 0.12 Nomadic Temperate deciduous forest agriculture 9302 diffused
+2113 18 0.12 Generic Central European great forest agriculture 27577 locked
+2104 7 0.1 Nomadic Temperate rainforest agriculture 49515 diffused
+2113 20 0.1 Hunting Temperate deciduous forest agriculture 59447 diffused
+2104 4 0.09 Generic Temperate rainforest agriculture 34120 diffused
+2104 5 0.09 Nomadic Temperate rainforest agriculture 61677 diffused
+2113 4 0.09 Generic Temperate rainforest agriculture 53987 diffused
+2104 3 0.07 Generic Flooded forest & riparian woodland agriculture 98544 diffused
+2113 9 0.07 Generic Flooded forest & riparian woodland agriculture 105661 diffused
+2101 6 0.06 Generic Temperate rainforest agriculture 46842 diffused
+2104 23 0.06 Nomadic Mediterranean woodland & scrub agriculture 29283 diffused
+2101 7 0.04 Nomadic Temperate rainforest agriculture 100024 diffused
+2101 14 0.04 Naval Temperate rainforest agriculture 62058 diffused
+2104 22 0.04 Nomadic Grassland agriculture 24569 diffused
+2101 10 0.03 Generic Temperate rainforest agriculture 72983 diffused
+2113 17 0.01 Generic Central European great forest agriculture 25534 diffused
+2104 27 0.0 Generic Temperate coniferous forest agriculture 132245 diffused
+2113 7 0.0 Generic Temperate deciduous forest agriculture 51781 diffused
+
+by culture type: markets, mean empty, short (>=0.3)
+River 3 0.423 2
+Naval 7 0.27 2
+Generic 32 0.201 6
+Nomadic 18 0.187 2
+Hunting 2 0.12 0

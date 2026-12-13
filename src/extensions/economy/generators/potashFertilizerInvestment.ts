@@ -27,7 +27,7 @@ import { Markets } from "./markets-generator";
  * See docs/plan/fallow-reduction-fertilizer-rotation.md §4.
  */
 
-/** calibration TBD — smaller than TARGET_TOOLS_PER_HECTARE(0.02); a bulky, low-K-content wood-ash product. */
+/** calibration TBD — a bulky, low-K-content wood-ash product. */
 export const TARGET_POTASH_PER_HECTARE = 0.006;
 /** Same treasury-priority tier as FertilizerInvestment/NitrogenFertilizerInvestment. */
 export const POTASH_BUDGET_SHARE_OF_TREASURY = 0.12;

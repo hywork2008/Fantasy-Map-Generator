@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
 import type { WorldContext } from "@/extensions/hostCore";
 import {
-  AGTECH_NO_DRAFT_EFFECT_SHARE,
-  AGTECH_YIELD_BONUS_MAX,
   type AgriculturalConditions,
   ANNUAL_SOWN_SHARE,
   advanceAgriculturalSoils,
@@ -180,48 +178,25 @@ describe("agricultural land use", () => {
     expect(after.farmLaborRequired[1]).toBeGreaterThan(before.farmLaborRequired[1]);
   });
 
-  it("matches the no-argument call when agTechStockByCell is omitted (back-compat)", () => {
+  it("treats an omitted farm tool stock as a full one (docs/plan/iron-distribution.md §5 J-1.4)", () => {
     const world = createWorld();
     const withoutArg = calculateAgriculturalLandProfile(world);
-    const withZeroStock = calculateAgriculturalLandProfile(world, new Float32Array(2));
+    const withFullStock = calculateAgriculturalLandProfile(world, new Float32Array([1, 1]));
 
-    expect(withZeroStock.yieldPerArea).toEqual(withoutArg.yieldPerArea);
-    expect(withZeroStock.farmLaborRequired).toEqual(withoutArg.farmLaborRequired);
+    expect(withFullStock.yieldPerArea).toEqual(withoutArg.yieldPerArea);
+    expect(withFullStock.farmLaborRequired).toEqual(withoutArg.farmLaborRequired);
   });
 
-  it("raises yield and lowers required farm labour with rural technology investment", () => {
-    // Both cells share biomeCode 1 ("forest", no draft animal), so full agTechStock on cell 1
-    // lands at the no-draft-animal share of the maximum bonus (AGTECH_NO_DRAFT_EFFECT_SHARE).
+  it("raises field labour, not yield, where the farm tools run short", () => {
     const world = createWorld();
     const baseline = calculateAgriculturalLandProfile(world);
-    const withAgTech = calculateAgriculturalLandProfile(world, new Float32Array([0, 1]));
+    const shortTools = calculateAgriculturalLandProfile(world, new Float32Array([1, 0]));
 
-    const expectedYieldMultiplier = 1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE;
-    expect(withAgTech.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * expectedYieldMultiplier, 4);
-    // Fields are sized to the staple need, so a better yield needs fewer of them and less labour;
-    // the spare adults herd or craft instead (wet-region-pastoral-economy.md §2.3).
-    expect(withAgTech.cultivatedArea[1]).toBeLessThan(baseline.cultivatedArea[1]);
-    expect(withAgTech.farmLaborRequired[1]).toBeLessThan(baseline.farmLaborRequired[1]);
-
-    // Cell 0's agTechStockByCell entry is 0, so it is untouched by the other cell's investment.
-    expect(withAgTech.yieldPerArea[0]).toBe(baseline.yieldPerArea[0]);
-  });
-
-  it("reaches the full technology bonus only where a draft animal's biome is present", () => {
-    // Cell 0: biomeCode 0 -> "grassland" (Cattle/Horses biomeOutputByTag, draft-capable).
-    // Cell 1: biomeCode 1 -> "forest" only (no draft animal).
-    const world = createWorld();
-    world.biomesData.habitability = [80, 80];
-    world.biomesData.tags = [["grassland"], ["forest"]];
-    world.pack.cells.biomeCode = new Uint8Array([0, 1]);
-
-    const baseline = calculateAgriculturalLandProfile(world);
-    const withAgTech = calculateAgriculturalLandProfile(world, new Float32Array([1, 1]));
-
-    const fullBonusMultiplier = 1 + AGTECH_YIELD_BONUS_MAX;
-    const partialBonusMultiplier = 1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE;
-    expect(withAgTech.yieldPerArea[0]).toBeCloseTo(baseline.yieldPerArea[0] * fullBonusMultiplier, 4);
-    expect(withAgTech.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * partialBonusMultiplier, 4);
+    // Short tools cost days, not grain a hectare: the harvest falls only once the hands run out.
+    expect(shortTools.yieldPerArea).toEqual(baseline.yieldPerArea);
+    expect(shortTools.farmLaborRequired[1]).toBeGreaterThan(baseline.farmLaborRequired[1]);
+    // Cell 0 holds its tools, so it is untouched by the other cell's shortfall.
+    expect(shortTools.farmLaborRequired[0]).toBe(baseline.farmLaborRequired[0]);
   });
 
   it("raises yield with State-funded infrastructure, independent of market-level agTech", () => {
@@ -231,8 +206,7 @@ describe("agricultural land use", () => {
     const withBoth = calculateAgriculturalLandProfile(world, new Float32Array([0, 1]), new Float32Array([0, 1]));
 
     const stateBonusMultiplier = 1 + STATE_YIELD_BONUS_MAX;
-    const combinedMultiplier =
-      (1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE) * (1 + STATE_YIELD_BONUS_MAX);
+    const combinedMultiplier = 1 + STATE_YIELD_BONUS_MAX;
     expect(withStateOnly.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * stateBonusMultiplier, 4);
     expect(withBoth.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * combinedMultiplier, 4);
     // State infrastructure raises yield only, so the same people need proportionally fewer fields.
@@ -261,10 +235,7 @@ describe("agricultural land use", () => {
     );
 
     const fertilizerBonusMultiplier = 1 + PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX;
-    const combinedMultiplier =
-      (1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE) *
-      (1 + STATE_YIELD_BONUS_MAX) *
-      fertilizerBonusMultiplier;
+    const combinedMultiplier = (1 + STATE_YIELD_BONUS_MAX) * fertilizerBonusMultiplier;
     expect(withFertilizer.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * fertilizerBonusMultiplier, 4);
     expect(withAll.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * combinedMultiplier, 4);
     // Yield-only, like State infrastructure: no labor-savings or draft-animal gating.
@@ -316,10 +287,7 @@ describe("agricultural land use", () => {
 
     const nitrogenBonusMultiplier = 1 + NITROGEN_FERTILIZER_YIELD_BONUS_MAX;
     const combinedMultiplier =
-      (1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE) *
-      (1 + STATE_YIELD_BONUS_MAX) *
-      (1 + PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX) *
-      nitrogenBonusMultiplier;
+      (1 + STATE_YIELD_BONUS_MAX) * (1 + PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX) * nitrogenBonusMultiplier;
     expect(withNitrogen.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * nitrogenBonusMultiplier, 4);
     expect(withAll.yieldPerArea[1]).toBeCloseTo(baseline.yieldPerArea[1] * combinedMultiplier, 4);
     // Yield-only, like Phosphate Fertilizer: no labor-savings or draft-animal gating.
@@ -372,7 +340,6 @@ describe("agricultural land use", () => {
 
     const potashBonusMultiplier = 1 + POTASH_FERTILIZER_YIELD_BONUS_MAX;
     const combinedMultiplier =
-      (1 + AGTECH_YIELD_BONUS_MAX * AGTECH_NO_DRAFT_EFFECT_SHARE) *
       (1 + STATE_YIELD_BONUS_MAX) *
       (1 + PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX) *
       (1 + NITROGEN_FERTILIZER_YIELD_BONUS_MAX) *

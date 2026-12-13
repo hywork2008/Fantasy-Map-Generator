@@ -1925,6 +1925,7 @@ function register(api: SimulationExtensionAPI): () => void {
     const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
     // Before the furnaces are rebuilt, so they take the rescaled ores' capacity (docs/plan/iron-supply.md §26.23).
     const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
+    runLoadedWorldMigration("farmToolStock");
     if (
       openedKnownDeposits ||
       rescaledDeposits ||
@@ -2707,6 +2708,7 @@ function register(api: SimulationExtensionAPI): () => void {
       Markets.initializeMarketPrices();
     }
     const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
+    runLoadedWorldMigration("farmToolStock");
     if (
       rescaledDeposits ||
       MineOperations.reanchorOperations() ||

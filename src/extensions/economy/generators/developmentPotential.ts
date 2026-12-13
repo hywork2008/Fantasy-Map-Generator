@@ -96,6 +96,7 @@ import {
   reconcileForestClearanceForAgriculture,
   WORKABLE_DAYS_PER_ADULT
 } from "./agriculturalLandUse";
+import { FULL_FARM_TOOL_STOCK, getFarmToolStock } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { calculateHerdDietShare, getMeatSoldShare } from "./herdDiet";
 import { calculateDesiredPastureAreaHectares, getHusbandryWorkerFactor, isGrazedLivestockGood } from "./husbandry";
@@ -111,20 +112,20 @@ function meatSoldShareByCell(): (cellId: number) => number {
 }
 
 /**
- * Broadcasts each Market's agTechStock (docs/plan/rural-agtech-investment.md) to its cells so
- * calculateAgriculturalLandProfile can stay Market-unaware. Cells with no market yet (fresh
- * territory, or economy not producing) resolve to 0, matching the function's untouched default.
+ * Broadcasts each Market's farm tool stock (agTechStock, docs/plan/iron-distribution.md §5 J-1.4) to
+ * its cells so calculateAgriculturalLandProfile can stay Market-unaware. Cells with no market yet
+ * (fresh territory, or economy not producing) resolve to a full stock, matching the function's default.
  */
 function resolveAgTechStockByCell(cellCount: number): Float32Array {
-  const stockByCell = new Float32Array(cellCount);
+  const stockByCell = new Float32Array(cellCount).fill(FULL_FARM_TOOL_STOCK);
   const marketCellColumn = getMarketCellColumn();
   if (!marketCellColumn.length) return stockByCell;
 
-  const stockByMarketId = new Map(getMarkets().map(market => [market.i, market.agTechStock ?? 0]));
+  const stockByMarketId = new Map(getMarkets().map(market => [market.i, getFarmToolStock(market)]));
   for (let cellId = 0; cellId < cellCount; cellId++) {
     const marketId = marketCellColumn[cellId];
     if (!marketId) continue;
-    stockByCell[cellId] = stockByMarketId.get(marketId) ?? 0;
+    stockByCell[cellId] = stockByMarketId.get(marketId) ?? FULL_FARM_TOOL_STOCK;
   }
   return stockByCell;
 }

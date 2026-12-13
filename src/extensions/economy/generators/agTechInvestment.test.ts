@@ -54,7 +54,7 @@ describe("AgTechInvestmentModule", () => {
 
   afterEach(() => clearEconomyContext());
 
-  it("draws the market's own Tools stock (its cash stays in the economy) and raises agTechStock", () => {
+  it("draws the market's own Tools stock (its cash stays in the economy) and keeps a new market's tools full", () => {
     setMarkets([
       {
         i: 1,
@@ -69,8 +69,9 @@ describe("AgTechInvestmentModule", () => {
     AgTechInvestment.settleAnnual();
 
     const market = getMarkets()[0];
-    expect(market.agTechStock).toBeGreaterThan(0);
-    expect(market.agTechStock).toBeLessThanOrEqual(AGTECH_ADOPTION_RATE + 1e-6);
+    // A market with no tool stock yet starts with its fields tooled (iron-distribution.md §5 J-1.4),
+    // and buying the year's wear keeps it full.
+    expect(market.agTechStock).toBe(1);
     // The market buys from its own stock: the price it pays comes back to its own cash.
     expect(market.marketTreasury?.balance).toBe(1000);
     expect(market.goods[TOOLS_ID].stock).toBeLessThan(100);
@@ -112,8 +113,9 @@ describe("AgTechInvestmentModule", () => {
 
     const market = getMarkets()[0];
     expect(market.marketTreasury?.balance).toBeGreaterThanOrEqual(0);
-    expect(market.agTechStock).toBeGreaterThan(0);
-    expect(market.agTechStock).toBeLessThan(AGTECH_ADOPTION_RATE);
+    // The year's wear is only partly replaced, so the full stock falls, by less than the adoption rate.
+    expect(market.agTechStock).toBeLessThan(1);
+    expect(market.agTechStock).toBeGreaterThan(1 - AGTECH_ADOPTION_RATE);
   });
 
   it("decays existing agTechStock toward zero once a market has no cultivated land", () => {

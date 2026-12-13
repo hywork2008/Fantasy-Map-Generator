@@ -1,5 +1,6 @@
 import { getGoods, getMarkets, getSaltworks, getWorldContext } from "@/extensions/economy/economyContext";
 import { isRepairAtVersion, markRepairAtVersion } from "@/simulation/loadRepairs";
+import { migrateFarmToolStock } from "./generators/farmToolsDemand";
 import {
   migrateAlloySteelGoods,
   migrateBarillaGood,
@@ -247,6 +248,8 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   },
   // docs/plan/iron-supply.md §26.23: a laterite's nickel and a chromite's iron at their ores' grades.
   depositYieldScale: { id: "economy.depositYieldScale", version: 1, run: migrateDepositYieldScales },
+  // docs/plan/iron-distribution.md §5 J-1.4: agTechStock is the farm tool stock, full at the start.
+  farmToolStock: { id: "economy.farmToolStock", version: 1, run: migrateFarmToolStock },
   metallurgUnitScale: {
     id: "economy.metallurgUnitScale",
     version: 1,

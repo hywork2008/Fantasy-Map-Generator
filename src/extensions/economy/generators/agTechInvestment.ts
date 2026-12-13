@@ -21,10 +21,11 @@ import { postMarketCash, postStateCash } from "./accounts";
 import {
   AGTECH_ADOPTION_RATE,
   AGTECH_BUDGET_SHARE_OF_TREASURY,
+  getFarmToolSetsPerHectare,
+  getFarmToolStock,
   STATE_ADOPTION_RATE,
   STATE_BUDGET_SHARE_OF_TREASURY,
-  STATE_TARGET_TOOLS_PER_HECTARE,
-  TARGET_TOOLS_PER_HECTARE
+  STATE_TARGET_TOOLS_PER_HECTARE
 } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getStateHorseIronwareYearCost } from "./ironwareBuyers";
@@ -79,7 +80,7 @@ export class AgTechInvestmentModule {
 
     for (const market of getMarkets()) {
       const cultivatedHectares = cultivatedHectaresByMarket.get(market.i) ?? 0;
-      const previousStock = market.agTechStock ?? 0;
+      const previousStock = getFarmToolStock(market);
 
       if (cultivatedHectares <= 0) {
         // No farmland to invest in; let existing adoption decay toward 0 rather than freezing it.
@@ -87,7 +88,7 @@ export class AgTechInvestmentModule {
         continue;
       }
 
-      const requestedUnits = cultivatedHectares * TARGET_TOOLS_PER_HECTARE;
+      const requestedUnits = cultivatedHectares * getFarmToolSetsPerHectare();
       const treasury = market.marketTreasury ?? { balance: 0 };
       const budget = Math.max(0, treasury.balance) * AGTECH_BUDGET_SHARE_OF_TREASURY;
 

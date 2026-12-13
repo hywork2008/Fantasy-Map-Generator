@@ -41,6 +41,7 @@ import {
   reportMarketTreasuryGone,
   setRuralHouseholdCash
 } from "./accounts";
+import { getFarmToolStock } from "./farmToolsDemand";
 import { reportGranary } from "./granaryMoves";
 import { getLivestockLotLedger } from "./livestockLots";
 import { parishPurseKey } from "./lordsDues";
@@ -383,7 +384,6 @@ export function reportMarketHoldingsGone(market: Market, channel: string): void 
 }
 
 const STOCK_FIELDS = [
-  "agTechStock",
   "fertilizerStock",
   "nitrogenFertilizerStock",
   "potashFertilizerStock",
@@ -441,6 +441,9 @@ export function absorbMarketHoldings(from: Market, into: Market, cancelled = noC
     });
   }
   for (const field of STOCK_FIELDS) if (from[field]) into[field] = (into[field] ?? 0) + (from[field] ?? 0);
+  // The farm tool stock is a share of the tools the fields need, so the joined fields hold the mean.
+  if (from.agTechStock !== undefined || into.agTechStock !== undefined)
+    into.agTechStock = rn((getFarmToolStock(from) + getFarmToolStock(into)) / 2, 4);
 
   if (from.foodLedger) {
     if (into.foodLedger) {
