@@ -3,7 +3,7 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { isPointTerrainPart, partHeightAt } from "@/city-editor/generators/terrainField/parts";
 import { templateParts } from "@/city-editor/generators/terrainField/templates";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { FortTerrainArchetype } from "@/city-editor/types/generationSettings";
+import type { FortReliefClass, FortTerrainArchetype } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { PointTerrainPart, TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -17,8 +17,13 @@ import type {
 } from "@/city-editor/types/vector/relief";
 import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
-import { buildFortStrongholdLattices, resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
+import { resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
 import { rockMassHeight } from "./terrain/rockMass";
+import type { StrongholdBlueprint } from "./terrain/strongholdBlueprint";
+import { buildStrongholdRelief } from "./terrain/strongholdRelief";
+
+/** A fort's curtain radius when its caller does not size it: a small castle's. */
+const DEFAULT_FORT_CASTLE_RADIUS_METERS = 32;
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */
 
@@ -426,9 +431,10 @@ export function fmgRelief(
   };
 }
 
-function fmgStrongholdReliefScale(base: VectorRelief): number {
+/** The relief class an FMG city's own heights give its stronghold (§10.2, the T design's scale bounds). */
+function fmgStrongholdReliefClass(base: VectorRelief): FortReliefClass | undefined {
   const lattice = base.parts.find((p): p is VectorReliefLatticePart => p.kind === "lattice");
-  if (!lattice?.elevationsMeters.length) return 1;
+  if (!lattice?.elevationsMeters.length) return undefined;
   let minE = Infinity;
   let maxE = -Infinity;
   let sum = 0;
@@ -439,23 +445,33 @@ function fmgStrongholdReliefScale(base: VectorRelief): number {
   }
   const mean = sum / lattice.elevationsMeters.length;
   const span = maxE - minE;
-  if (mean >= 350 || span >= 80) return 1.15;
-  if (mean < 100 && span < 25) return 0.65;
-  return 0.95;
+  if (mean >= 350 || span >= 80) return "mountain";
+  if (mean < 100 && span < 25) return "hill";
+  return "upland";
 }
 
 export interface FortStrongholdReliefResult {
   relief: VectorRelief;
   archetype: FortTerrainArchetype;
-  townSpanMeters: number;
+  /** Where the castle stands, how high and how it is reached, decided before the ground (§7.3). */
+  blueprint: StrongholdBlueprint;
   computeMs: number;
   totalJsonChars: number;
 }
 
+export interface FortStrongholdReliefOptions {
+  baseFmgRelief?: VectorRelief;
+  castleStyle?: string;
+  /** Radius the castle's curtain reaches from its centre; its brow stands a little outside. */
+  castleRadiusMeters?: number;
+  /** Whether the castle has an outer ward (a lower terrace on the way up). */
+  multiWard?: boolean;
+}
+
 /**
- * Build broad stronghold `VectorRelief` for CE meshless `fort` settlements (docs/plan/ce-meshless-fort-stronghold-terrain.md).
- * Produces either a standalone two-tier (`33x33` + `65x65`) lattice relief (optionally combined with an explicit
- * `elevationPreset`) or a zero-mean, edge-masked `65x65` residual overlaid onto an existing FMG `17x17` relief.
+ * Build the stronghold `VectorRelief` of a CE meshless `fort` (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
+ * §7.1): the blueprint first, then the soft massif in the two-tier lattices, then the rock mass over it. Over an FMG
+ * city the massif is a zero-mean residual on the map's 17x17 lattice (§10.2); an `elevationPreset` stays under it.
  */
 export function fortStrongholdRelief(
   doc: VectorCityDocument,
@@ -470,10 +486,14 @@ export function fortStrongholdRelief(
     | "descriptor"
   >,
   seedText: string,
-  options: { baseFmgRelief?: VectorRelief; castleStyle?: string } = {}
+  options: FortStrongholdReliefOptions = {}
 ): FortStrongholdReliefResult | undefined {
   const riverLines = Object.values(doc.paths)
     .filter(p => p.role === "river")
+    .map(p => samplePath(p).map(s => s.point))
+    .filter(pts => pts.length >= 2);
+  const roadLines = Object.values(doc.paths)
+    .filter(p => p.role === "road")
     .map(p => samplePath(p).map(s => s.point))
     .filter(pts => pts.length >= 2);
   const seaPolygons = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
@@ -493,76 +513,57 @@ export function fortStrongholdRelief(
 
   const baseFmg =
     options.baseFmgRelief ?? (doc.environment?.relief?.source === "fmg" ? doc.environment.relief : undefined);
-  const fmgOverlay = !!baseFmg;
   const center = doc.site?.center ?? [0, 0];
   const townExtentMeters = vectorTownExtent(doc);
   const rangeExtentMeters = doc.frame.rangeExtentMeters ?? doc.frame.extentMeters;
-  const standaloneInland = !settings.descriptor && !fmgOverlay && riverLines.length === 0 && seaPolygons.length === 0;
 
-  const built = buildFortStrongholdLattices({
-    seed: seedText,
-    archetype,
-    center,
-    rangeExtentMeters,
-    townExtentMeters,
-    elevationRelief: settings.elevationRelief,
-    fmgScaleFactor: fmgOverlay ? fmgStrongholdReliefScale(baseFmg) : 1,
-    riverLines,
-    seaPolygons,
-    seaAzimuthRadians: seaAzimuth(doc),
-    riverAzimuthRadians: riverAzimuth(doc),
-    fmgOverlay,
-    ...(standaloneInland ? { coarsePadMeters: 700 } : {})
-  });
-
-  if (fmgOverlay && baseFmg) {
-    const parts: VectorReliefPart[] = [...baseFmg.parts, ...built.lattices.parts, ...built.noiseParts];
-    return {
-      relief: {
-        ...baseFmg,
-        parts
-      },
-      archetype,
-      townSpanMeters: built.lattices.townSpanMeters,
-      computeMs: built.lattices.computeMs,
-      totalJsonChars: built.lattices.totalJsonChars
-    };
-  }
-
-  const seed = hashSeed(`fort-relief:${seedText}`);
-  const parts: VectorReliefPart[] = [];
+  const baseParts: VectorReliefPart[] = baseFmg ? [...baseFmg.parts] : [];
   const preset = settings.elevationPreset ?? "flat";
-  if (preset !== "flat") {
-    const extent = townExtentMeters;
-    const amplitude = presetAmplitude(extent, settings.elevationRelief);
+  if (!baseFmg && preset !== "flat") {
     const rotation = elevationRotationDegrees(settings.elevationRotation);
     const azimuth =
       rotation !== undefined
         ? (rotation * Math.PI) / 180
         : (seaAzimuth(doc) ?? riverAzimuth(doc) ?? ((hashSeed(seedText) % 360) * Math.PI) / 180);
-    parts.push({
+    baseParts.push({
       kind: "preset",
       preset,
       center,
       azimuthRadians: azimuth,
-      halfMeters: extent / 2,
-      amplitudeMeters: amplitude
+      halfMeters: townExtentMeters / 2,
+      amplitudeMeters: presetAmplitude(townExtentMeters, settings.elevationRelief)
     });
   }
-  parts.push(...built.lattices.parts, ...built.noiseParts);
+
+  const built = buildStrongholdRelief({
+    seed: seedText,
+    archetype,
+    ...(baseFmg ? { reliefClass: fmgStrongholdReliefClass(baseFmg) } : {}),
+    hub: center,
+    townExtentMeters,
+    rangeExtentMeters,
+    castleRadiusMeters: options.castleRadiusMeters ?? DEFAULT_FORT_CASTLE_RADIUS_METERS,
+    multiWard: options.multiWard,
+    elevationRelief: settings.elevationRelief,
+    seaPolygons,
+    riverLines,
+    roadLines,
+    riverPolygons: (doc.site?.water ?? []).filter(w => w.riverPathId).flatMap(w => w.polygons),
+    baseParts,
+    ...(baseParts.length ? { baseHeightAt: (p: Point) => naturalReliefHeight(baseParts, p) } : {}),
+    overlay: !!baseFmg
+  });
 
   return {
     relief: {
-      version: 1,
-      source: settings.descriptor ? "fmg" : "settings",
-      seed,
-      parts,
-      earthworks: []
+      ...built.relief,
+      source: baseFmg || settings.descriptor ? "fmg" : "settings",
+      ...(baseFmg ? { seed: baseFmg.seed } : {})
     },
     archetype,
-    townSpanMeters: built.lattices.townSpanMeters,
-    computeMs: built.lattices.computeMs,
-    totalJsonChars: built.lattices.totalJsonChars
+    blueprint: built.blueprint,
+    computeMs: built.computeMs,
+    totalJsonChars: built.totalJsonChars
   };
 }
 

@@ -16,6 +16,7 @@ import {
   CLIFF_TALUS_SHARE,
   FORT_RELIEF_CLASS_SPECS,
   resolveFortReliefClass,
+  STRONGHOLD_ROCK_ID,
   type StrongholdBlueprint
 } from "./strongholdBlueprint";
 
@@ -25,6 +26,21 @@ const LAND_DATUM_METERS = 2;
 const ACCESS_WIDTH_METERS = 10;
 /** Landforms whose mount stands steeper than its class: a lone crag, a tower of rock, a table among cliffs. */
 const COMPACT_MOUNT: Partial<Record<FortTerrainArchetype, number>> = { pinnacle: 0.5, "summit-crag": 0.6, mesa: 0.6 };
+/** Heights of the ranges behind the castle and across the valley, as shares of the rise. */
+const RANGE_SHARES: Record<FortReliefClass, [[number, number], [number, number]]> = {
+  hill: [
+    [0.4, 0.7],
+    [0.2, 0.4]
+  ],
+  upland: [
+    [0.6, 0.85],
+    [0.3, 0.5]
+  ],
+  mountain: [
+    [0.6, 0.85],
+    [0.3, 0.5]
+  ]
+};
 /** How far the soft ground under the brow may stand over the cliff's foot before the massif is rebuilt lower. */
 const MASSIF_TOLERANCE_METERS = 3;
 /** Width a soft range takes per metre of its height: its flanks stay near 30°, leaving the steep ground to the rock. */
@@ -43,6 +59,21 @@ export interface StrongholdReliefInput {
   elevationRelief?: number;
   seaPolygons?: readonly VectorPolygon[];
   riverLines?: readonly Point[][];
+  /** The rivers' water surfaces (`StrongholdBlueprintInput.riverPolygons`). */
+  riverPolygons?: readonly VectorPolygon[];
+  /** The roads already laid, which the castle keeps clear of (`StrongholdBlueprintInput.roadLines`). */
+  roadLines?: readonly Point[][];
+  /**
+   * Parts the stronghold stands on, kept first in the relief: an `elevationPreset`'s macro form, or an FMG city's
+   * 17x17 lattice (§10.2). Their height is read by `baseHeightAt` (this module cannot import the relief composer).
+   */
+  baseParts?: readonly VectorReliefPart[];
+  baseHeightAt?: (p: Point) => number;
+  /**
+   * Over an FMG city's own heights (§10.2): the massif is a zero-mean residual in the fine lattice alone, tapered to
+   * nothing at its edge, so the map's heights stay the band the town lies in.
+   */
+  overlay?: boolean;
 }
 
 export interface StrongholdReliefResult {
@@ -111,15 +142,22 @@ function massifOps(
       meander: 0.12,
       prominences: false
     });
-  if (b.reliefClass !== "hill" && b.archetype !== "lowland-moated") {
-    // Ranges behind the castle, and lower ones across the valley, so the foot hub lies in a valley among heights. A
-    // way up that leaves away from the hub runs where the range behind would stand, so that range is left out.
-    const behind = at(b.castlePoint, away, distance * 0.8),
+  {
+    // Ranges behind the castle, and lower ones across the valley, so the foot hub lies in a valley among heights; a
+    // lowland moat's plain only rolls. A way up that leaves away from the hub runs where the range behind would
+    // stand, so that range is left out.
+    const lowland = b.archetype === "lowland-moated",
+      [behindShare, acrossShare] = RANGE_SHARES[b.reliefClass],
+      behind = at(b.castlePoint, away, distance * 0.8),
       across = at(b.hub, away + Math.PI, distance * 1.3),
       side = away + Math.PI / 2,
       tailAway = Math.abs(Math.atan2(Math.sin(b.accessBearing - away), Math.cos(b.accessBearing - away))) < Math.PI / 2,
-      behindHeight = Math.min(spec.massifMax, b.summitRise * rng.range(0.6, 0.85)),
-      acrossHeight = Math.min(spec.massifMax, b.summitRise * rng.range(0.3, 0.5));
+      behindHeight = lowland
+        ? rng.range(6, 14)
+        : Math.min(spec.massifMax, b.summitRise * rng.range(behindShare[0], behindShare[1])),
+      acrossHeight = lowland
+        ? rng.range(4, 10)
+        : Math.min(spec.massifMax, b.summitRise * rng.range(acrossShare[0], acrossShare[1]));
     if (!tailAway)
       ops.push({
         kind: "range",
@@ -138,6 +176,8 @@ function massifOps(
       meander: 0.22
     });
   }
+  // The rivers' troughs come after the smoothing, which would lift their beds again where a range crosses them.
+  ops.push({ kind: "smooth", iterations: 1, weight: 0.3 });
   for (const line of riverLines)
     if (line.length >= 2)
       ops.push({
@@ -149,7 +189,6 @@ function massifOps(
         widthMeters: 80,
         monotonicDownstream: true
       });
-  ops.push({ kind: "smooth", iterations: 1, weight: 0.3 });
   return ops;
 }
 
@@ -199,13 +238,15 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
         talusSlope: 1.2,
         thermalTransfer: 0.3
       },
+      ...(input.overlay ? { fineOnly: true, zeroMeanFine: true } : {}),
       postErode: grid => {
-        shiftGridMin(grid, LAND_DATUM_METERS);
+        if (!input.overlay) shiftGridMin(grid, LAND_DATUM_METERS);
         clampSea(grid, sea);
       }
     });
-    const soft: VectorReliefPart[] = [...lattices.parts, noise],
-      ground = (p: Point) => soft.reduce((sum, part) => sum + softHeight(part, p), 0),
+    const own: VectorReliefPart[] = [...lattices.parts, noise],
+      soft: VectorReliefPart[] = [...(input.baseParts ?? []), ...own],
+      ground = (p: Point) => (input.baseHeightAt?.(p) ?? 0) + own.reduce((sum, part) => sum + softHeight(part, p), 0),
       hub = ground(input.hub);
     return { soft, hub, overBrow: Math.max(...blueprint.brow.map(p => ground(p) - hub)) };
   };
@@ -221,7 +262,7 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
     summitMeters = hubMeters + blueprint.summitRise;
   const rock: VectorReliefRockMassPart = {
     kind: "rock-mass",
-    id: "fort:stronghold-rock",
+    id: STRONGHOLD_ROCK_ID,
     brow: blueprint.brow,
     summitMeters,
     ...(blueprint.terraces.length

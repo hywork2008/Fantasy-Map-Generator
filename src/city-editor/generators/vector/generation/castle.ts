@@ -26,7 +26,9 @@ import { invalidateVectorTerrain, vectorGroundNow, vectorTerrain } from "@/city-
 import {
   evaluateFortStrongholdSite,
   FORT_STRONGHOLD_WATER_CLEARANCE_METERS,
-  hasFortStrongholdRelief
+  type FortStrongholdCandidate,
+  hasFortStrongholdRelief,
+  strongholdRock
 } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import { resolveFortTerrainArchetype } from "@/city-editor/generators/vector/terrain/fortTerrainArchetypes";
 import type {
@@ -83,6 +85,8 @@ import { vectorTownExtent } from "./townExtent";
 export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
 
 /** The mesh editor's castle moat (`circuits.ts`: 8 m). */
+/** A stronghold blueprint's site outranks every site the terrain search rates. */
+const BLUEPRINT_SITE_SCORE = 1e6;
 const CASTLE_MOAT_METERS = 8;
 export type CastleSize = "tiny" | "small" | "standard" | "large";
 /** The mesh editor's target precinct per size (`castlePlacement.ts`). */
@@ -586,8 +590,30 @@ export function reserveVectorCastle(
     const hubMargin = settings.roadWidthMeters / 2 + settings.clearanceMeters + 2;
     const townHalf = townExtentMeters / 2 - 20;
     const waterClearances = hasStronghold && nonRiverWater.length ? [FORT_STRONGHOLD_WATER_CLEARANCE_METERS, 2] : [2];
-    const topStronghold =
-      hasStronghold && strongholdEval?.candidates.length ? strongholdEval.candidates.slice(0, 28) : [];
+    // The stronghold's blueprint stood its rock where the castle goes (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
+    // §7.1): its summit is tried first, the curtain turned to the way up, before any site the search finds.
+    const rock = hasStronghold ? strongholdRock(doc) : undefined;
+    const rockCandidate: FortStrongholdCandidate[] = [];
+    if (rock && height) {
+      const point = polygonCentroid(rock.brow),
+        exit = rock.access?.[0]?.line[0],
+        bearing = exit ? Math.atan2(exit[1] - point[1], exit[0] - point[0]) : 0;
+      rockCandidate.push({
+        point,
+        elevationMeters: rock.summitMeters,
+        prominenceMeters: rock.summitMeters - height(hub),
+        internalRangeMeters: 0,
+        defensibleArcShare: 1,
+        bestApproachAngle: bearing,
+        ridgeBearing: bearing,
+        commandScore: 0,
+        score: BLUEPRINT_SITE_SCORE
+      });
+    }
+    const topStronghold = [
+      ...rockCandidate,
+      ...(hasStronghold && strongholdEval?.candidates.length ? strongholdEval.candidates.slice(0, 28) : [])
+    ];
 
     // Try full target area across stronghold peak candidates first, then radial domain/outer sweep,
     // before ever shrinking `areaM2` to a smaller fallback size.
@@ -608,7 +634,10 @@ export function reserveVectorCastle(
                   sameBankAsHub(cand.point) &&
                   !regionsOverlap([site], blocked, 1e-5) &&
                   !regionsOverlap([site], avoid, 1e-5);
-                if (!inDomain && (!inTownHalf || doc.site.kind === "fmg")) continue;
+                // A blueprint's site may stand off an FMG city's land, as the outer sweep's may: the ground was
+                // built for it there.
+                const blueprint = cand.score === BLUEPRINT_SITE_SCORE;
+                if (!inDomain && (!inTownHalf || (doc.site.kind === "fmg" && !blueprint))) continue;
                 if (!clearOfNonRiverWater(site, waterClear)) continue;
                 if (!hubClearOf(site, hubMargin) || !roadGapOk(site, minRoadGap)) continue;
                 const candScore = cand.score + (inDomain ? 1.5 : 0);
@@ -1475,6 +1504,8 @@ export function applyCastleSiteLandform(
   const explicitSite = settings.castle.siteTerrain;
   let variant: ResolvedCastleSiteTerrain;
   if (stronghold) {
+    // A stronghold's rock is the castle's landform (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §19).
+    if (strongholdRock(doc)) return;
     if (isMotte || explicitSite === "natural") return;
     if (explicitSite && explicitSite !== "auto") {
       variant = explicitSite;

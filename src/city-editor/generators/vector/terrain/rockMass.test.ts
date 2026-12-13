@@ -5,7 +5,6 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorRelief, VectorReliefRockMassPart } from "@/city-editor/types/vector/relief";
-import { shiftFortRelief } from "./fortStrongholdSite";
 import { rockMassHeight } from "./rockMass";
 
 /** A 60 m square summit centred on the origin, counter-clockwise: edge 0 south, 1 east, 2 north, 3 west. */
@@ -204,7 +203,7 @@ describe("rock mass (steep-stronghold H1)", () => {
     expect(microseconds).toBeLessThan(4);
   });
 
-  it("passes the document check, survives a save and load, and moves with the relief", () => {
+  it("passes the document check and survives a save and load", () => {
     const doc = createVectorDocument("rock", 1200),
       part = mass({
         faces: [{ from: 3, to: 0, face: { kind: "steep", slopeDegrees: 55 } }],
@@ -242,10 +241,6 @@ describe("rock mass (steep-stronghold H1)", () => {
       [-150, 1]
     ] as Point[])
       expect(vectorTerrain(loaded).heightAt(p)).toBeCloseTo(vectorTerrain(doc).heightAt(p), 9);
-
-    const moved = shiftFortRelief(doc.environment.relief!, [100, -50]);
-    expect(naturalHeightFunction(moved)([100, -50])).toBe(150);
-    expect(naturalHeightFunction(moved)([150, -50])).toBe(130);
 
     const bad = (mutate: (p: VectorReliefRockMassPart) => void) => {
       const broken = structuredClone(doc);

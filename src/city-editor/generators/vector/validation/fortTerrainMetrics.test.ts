@@ -124,7 +124,8 @@ describe("fortTerrainMetrics (Phase T0)", () => {
     const doc = dispatchVectorGeneration(req.source, { ...req.task, landUse: false }).document;
     const m = evaluateFortTerrainMetrics(doc);
     expect(m.hasRelief).toBe(true);
-    expect(m.totalReliefMeters).toBeGreaterThan(20);
+    // The seed draws a lowland moat: a plain that rolls a few metres around its castle's low mound.
+    expect(m.totalReliefMeters).toBeGreaterThan(5);
     expect(m.castlePresent).toBe(true);
     expect(doc.environment?.relief?.parts.some(p => p.kind === "lattice" && p.columns >= 65)).toBe(true);
   });

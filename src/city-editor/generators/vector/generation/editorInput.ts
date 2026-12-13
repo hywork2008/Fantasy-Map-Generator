@@ -18,18 +18,8 @@ import {
 } from "@/city-editor/generators/vector/compound/support";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
-import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import {
-  applyFortStrongholdRelief,
-  reliefHeightFunction,
-  settingsRelief
-} from "@/city-editor/generators/vector/relief";
-import {
-  computeStrongholdOriginShift,
-  evaluateFortStrongholdSite,
-  shiftFortRelief
-} from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
+import { applyFortStrongholdRelief, settingsRelief } from "@/city-editor/generators/vector/relief";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -46,7 +36,7 @@ import {
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
-import { fortTargetPrecinctArea } from "./fortCurtain";
+import { fortTargetPrecinctArea, supportsFortMultiWard } from "./fortCurtain";
 import { fortifyVectorInput } from "./fortress";
 import { vectorGrowthBudget } from "./growthPlan";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
@@ -56,7 +46,6 @@ import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { isRoadsideVillagePlan, resolveVectorSettlementGroup, usesCompoundEngine } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
-import { vectorTownExtent } from "./townExtent";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
 import { layVillageStreet, villageHalfExtentMeters, villageReachMeters } from "./villagePlan";
 import { isVectorWallShape, vectorBastionCount, vectorWallAreaShare, vectorWallChoice } from "./wallShape";
@@ -103,6 +92,9 @@ const CIVIC_LAND_FACTOR = 1.5;
  * user fixed keeps a camp (docs/plan/ce-meshless-fort-structure-and-relief.md §6.2): one sized to its garrison houses
  * them all within its curtain. */
 const FORT_CAMP_LAND_M2_PER_PERSON = 25;
+/** How far a fort's curtain reaches from its centre, per metre of its precinct's side: a square's half diagonal and a
+ * little for an irregular trace. The stronghold's brow is drawn around it. */
+const STRONGHOLD_CURTAIN_REACH = 0.72;
 
 /** The standalone default uses native input geometry, never a mesh or a legacy city conversion. */
 /** The land block a religious house takes: its precinct (about 4,000–5,600 m²) with its street verges. */
@@ -403,57 +395,29 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const applyRelief = (doc: VectorCityDocument, rerouteRoads = true) => {
     if (fort) {
       const castleStyle = vectorCastleProfile(doc, { castle: wall.castle, settlement: "fort" }, false).profile.style;
-      const stronghold = applyFortStrongholdRelief(doc, settings, seed, { castleStyle });
+      // The blueprint stands the castle where its brow takes the curtain: a square of the precinct's area reaches
+      // `STRONGHOLD_CURTAIN_REACH` of its side from its centre (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
+      // §7.3). The ground is built to it, so nothing is searched for or shifted afterwards (§4.1, §7.4).
+      const precinctM2 = fortPrecinctM2 || (castleSize ? castleSizeArea(castleSize) : 2200);
+      const stronghold = applyFortStrongholdRelief(doc, settings, seed, {
+        castleStyle,
+        castleRadiusMeters: Math.max(24, Math.sqrt(precinctM2) * STRONGHOLD_CURTAIN_REACH),
+        multiWard: supportsFortMultiWard(castleStyle, garrison ?? 100)
+      });
       if (stronghold) {
-        if (!settings.descriptor && doc.site) {
-          const siteCenter = doc.site.center;
-          const townExtentMeters = vectorTownExtent(doc);
-          const fortRadius = Math.max(24, Math.sqrt(Math.max(castleM2, 2200) / Math.PI));
-          const siteRadius = Math.max(
-            60,
-            ...doc.site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1])))
-          );
-          const riverLines = Object.values(doc.paths)
-            .filter(p => p.role === "river")
-            .map(p => samplePath(p).map(s => s.point))
-            .filter(pts => pts.length >= 2);
-          const seaPolygons = (doc.site.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
-          const hasWater = riverLines.length > 0 || seaPolygons.length > 0;
-          const heightAt = reliefHeightFunction(stronghold.relief);
-          const siteEval = evaluateFortStrongholdSite({
-            heightAt,
-            center: siteCenter,
-            townExtentMeters,
-            fortRadiusMeters: fortRadius,
-            archetype: stronghold.archetype,
-            seaPolygons,
-            riverLines,
-            mustKeepSameBank: riverLines.length > 0,
-            ...(hasWater
-              ? { minHubDistanceMeters: fortRadius + 30 }
-              : { maxSearchRadiusMeters: Math.min(townExtentMeters * 0.25, 220) }),
-            frameHalfMeters: townExtentMeters / 2
+        if (!settings.descriptor && doc.site && rerouteRoads) {
+          const siteCenter = doc.site.center,
+            siteRadius = Math.max(
+              60,
+              ...doc.site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1])))
+            ),
+            b = stronghold.blueprint,
+            browReach = Math.max(...b.brow.map(p => Math.hypot(p[0] - b.castlePoint[0], p[1] - b.castlePoint[1])));
+          rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
+            avoidZone: { center: b.castlePoint, radiusMeters: browReach + 24 },
+            boundsPadMeters: 280,
+            maxExpansions: 45_000
           });
-          let summitTarget = siteEval.best?.point;
-          if (!hasWater && siteEval.best) {
-            const shifted = computeStrongholdOriginShift(
-              siteEval.best,
-              siteCenter,
-              fortRadius,
-              siteRadius,
-              heightAt,
-              stronghold.archetype
-            );
-            doc.environment!.relief = shiftFortRelief(stronghold.relief, shifted.shift);
-            summitTarget = shifted.shiftedBest;
-          }
-          if (rerouteRoads) {
-            rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
-              ...(summitTarget ? { avoidZone: { center: summitTarget, radiusMeters: fortRadius + 24 } } : {}),
-              boundsPadMeters: 280,
-              maxExpansions: 45_000
-            });
-          }
         }
         return;
       }

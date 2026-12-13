@@ -17,13 +17,12 @@ import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteD
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorRelief } from "@/city-editor/types/vector/relief";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import {
   evaluateFortStrongholdSite,
   FORT_STRONGHOLD_WATER_CLEARANCE_METERS,
   hasFortStrongholdRelief,
-  shiftFortRelief
+  strongholdRock
 } from "./fortStrongholdSite";
 import { FORT_COARSE_GRID_SIZE, FORT_FINE_GRID_SIZE } from "./fortTerrain";
 
@@ -134,42 +133,10 @@ describe("fortStrongholdSite unit evaluation (Phase T3)", () => {
     expect(res.best!.point[0]).toBeLessThan(120);
     expect(res.best!.prominenceMeters).toBeLessThan(10);
   });
-
-  it("shifts lattice origins and preset centers cleanly without mutating the input relief", () => {
-    const relief: VectorRelief = {
-      version: 1,
-      source: "settings",
-      seed: 1,
-      parts: [
-        {
-          kind: "lattice",
-          origin: [-500, -500],
-          spacingMeters: 20,
-          columns: 10,
-          rows: 10,
-          elevationsMeters: Array(100).fill(5)
-        },
-        {
-          kind: "preset",
-          preset: "slope",
-          center: [0, 0],
-          azimuthRadians: 0,
-          halfMeters: 400,
-          amplitudeMeters: 10
-        },
-        { kind: "noise", amplitudeMeters: 1.5, wavelengthMeters: 48, octaves: 2, seed: 2 }
-      ],
-      earthworks: []
-    };
-    const shifted = shiftFortRelief(relief, [-80, 45]);
-    expect(shifted.parts[0].kind === "lattice" && shifted.parts[0].origin).toEqual([-580, -455]);
-    expect(shifted.parts[1].kind === "preset" && shifted.parts[1].center).toEqual([-80, 45]);
-    expect(relief.parts[0].kind === "lattice" && relief.parts[0].origin).toEqual([-500, -500]);
-  });
 });
 
 describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
-  it("generates default standalone inland fort on broad 2-tier stronghold terrain with summit detour and crag crown", () => {
+  it("generates a standalone inland fort on the blueprint rock over two-tier stronghold terrain with a summit detour", () => {
     const doc = runStandaloneFort("t3-inland-spur", 250, { fortTerrain: "spur-fort" });
     expect(validateVectorDocument(doc)).toEqual([]);
     expect(doc.urban!.report.unplacedPopulation).toBe(0);
@@ -178,17 +145,19 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     const parts = doc.environment?.relief?.parts ?? [];
     expect(parts.some(p => p.kind === "lattice" && p.columns === FORT_COARSE_GRID_SIZE)).toBe(true);
     expect(parts.some(p => p.kind === "lattice" && p.columns === FORT_FINE_GRID_SIZE)).toBe(true);
-    const crown = parts.find(p => p.kind === "castle-landform");
-    expect(crown?.kind).toBe("castle-landform");
-    if (crown?.kind === "castle-landform") {
-      expect(["cliff-crag", "steep-hill"]).toContain(crown.variant);
-    }
+    // The blueprint's rock is the castle's landform (steep-stronghold §19): no castle-landform is added, and the castle
+    // stands on the rock's summit, where the blueprint put it, well above the hub (H3).
+    expect(parts.some(p => p.kind === "castle-landform")).toBe(false);
+    const rock = strongholdRock(doc)!;
+    expect(rock).toBeDefined();
 
     const castle = doc.environment!.features[CASTLE_FEATURE_ID];
     expect(castle).toBeDefined();
     const ground = vectorTerrain(doc).heightAt;
     const centroid = polygonCentroid(castle.boundary.outer);
-    expect(ground(centroid)).toBeGreaterThan(ground(doc.site!.center) + 2);
+    const rockCentre = polygonCentroid(rock.brow);
+    expect(Math.hypot(centroid[0] - rockCentre[0], centroid[1] - rockCentre[1])).toBeLessThan(10);
+    expect(ground(centroid)).toBeGreaterThan(ground(doc.site!.center) + 20);
 
     // Arterial imported roads detour off the summit castle precinct; castle approach road reaches the fort.
     expect(doc.paths[`${CASTLE_FEATURE_ID}:approach`]).toBeDefined();
@@ -307,18 +276,16 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     expect(flatDoc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
   });
 
-  it("honors explicit castle.siteTerrain cliff-crag on stronghold relief and omits crown for lowland-moated or natural", () => {
+  it("stands an explicit cliff-crag on the stronghold rock and adds no crown for lowland-moated or natural", () => {
     const cragDoc = runStandaloneFort("t3-explicit-crag", 250, {
       fortTerrain: "summit-crag",
       castle: { siteTerrain: "cliff-crag" }
     });
     expect(validateVectorDocument(cragDoc)).toEqual([]);
-    const cragPart = cragDoc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-    expect(cragPart?.kind).toBe("castle-landform");
-    if (cragPart?.kind === "castle-landform") {
-      expect(cragPart.variant).toBe("cliff-crag");
-      expect(cragPart.riseMeters).toBeGreaterThanOrEqual(10);
-    }
+    // The stronghold's rock stands for the crag the setting asks for (steep-stronghold §19).
+    expect(cragDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
+    const cragRock = strongholdRock(cragDoc)!;
+    expect(cragRock.summitMeters - vectorTerrain(cragDoc).heightAt(cragDoc.site!.center)).toBeGreaterThanOrEqual(10);
 
     const naturalDoc = runStandaloneFort("t3-explicit-natural", 250, {
       fortTerrain: "summit-crag",

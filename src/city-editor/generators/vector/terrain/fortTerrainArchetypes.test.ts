@@ -14,7 +14,8 @@ import { FORT_TERRAIN_ARCHETYPES, type FortTerrainArchetype } from "@/city-edito
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
-import { FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS, resolveFortTerrainArchetype } from "./fortTerrainArchetypes";
+import { resolveFortTerrainArchetype } from "./fortTerrainArchetypes";
+import { STRONGHOLD_MAX_RISE_METERS } from "./strongholdBlueprint";
 
 function makeCoastDoc(seed: string): ReturnType<typeof createVectorDocument> {
   const doc = createVectorDocument(seed, 1200);
@@ -182,16 +183,15 @@ describe("fortTerrainArchetypes (Phase T2)", () => {
     const endH = rLatAt(riverPts[riverPts.length - 1]);
     expect(endH).toBeLessThanOrEqual(startH + 2);
 
-    // `elevationRelief = 8` clamps total lattice relief <= 110 m (§4.6).
+    // `elevationRelief = 8` raises the castle until the cap on its rise holds it (steep-stronghold §5.2): no clamp of
+    // the whole relief any more.
     const scaled = fortStrongholdRelief(
       createVectorDocument("t2-scale-8", 2400),
       { fortTerrain: "summit-crag", elevationRelief: 8 },
       "t2-scale-8"
     )!;
-    const fine = scaled.relief.parts.filter((p): p is VectorReliefLatticePart => p.kind === "lattice");
-    const fineOnlyAt = reliefHeightFunction({ ...scaled.relief, parts: fine });
-    const mScaled = sampleTerrainFieldMetrics(fineOnlyAt, [0, 0], 1200);
-    expect(mScaled.totalReliefMeters).toBeLessThanOrEqual(FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS + 2);
+    expect(scaled.blueprint.capped).toBe(true);
+    expect(scaled.blueprint.summitRise).toBeLessThanOrEqual(STRONGHOLD_MAX_RISE_METERS);
 
     // `frameScale` invariance: changing `extentMeters` while preserving `townExtentMeters` & `rangeExtentMeters` gives identical lattices.
     const d1 = createVectorDocument("t2-fs", 1200);

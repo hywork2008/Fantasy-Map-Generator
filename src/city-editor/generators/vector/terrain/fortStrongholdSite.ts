@@ -6,8 +6,9 @@ import type { FortTerrainArchetype } from "@/city-editor/types/generationSetting
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorRelief } from "@/city-editor/types/vector/relief";
+import type { VectorReliefRockMassPart } from "@/city-editor/types/vector/relief";
 import { FORT_FINE_GRID_SIZE } from "./fortTerrain";
+import { STRONGHOLD_ROCK_ID } from "./strongholdBlueprint";
 
 /** Minimum horizontal clearance (m) from non-river water edges (leaves safety margin above CS 2.0 m rule). */
 export const FORT_STRONGHOLD_WATER_CLEARANCE_METERS = 6;
@@ -81,13 +82,6 @@ function crossesRiver(a: Point, b: Point, riverLines: readonly Point[][]): boole
   return false;
 }
 
-function angularDiff(a: number, b: number): number {
-  let d = (a - b) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  if (d < -Math.PI) d += Math.PI * 2;
-  return Math.abs(d);
-}
-
 /** Whether a document already carries broad CE stronghold terrain lattices (at least 65x65 fine grid). */
 export function hasFortStrongholdRelief(doc: Pick<VectorCityDocument, "environment">): boolean {
   const parts = doc.environment?.relief?.parts;
@@ -95,36 +89,10 @@ export function hasFortStrongholdRelief(doc: Pick<VectorCityDocument, "environme
   return parts.some(p => p.kind === "lattice" && p.columns >= FORT_FINE_GRID_SIZE && p.rows >= FORT_FINE_GRID_SIZE);
 }
 
-/** Translate every lattice `origin`, preset `center` and rock mass in `relief` by `shift`. */
-export function shiftFortRelief(relief: VectorRelief, shift: Point): VectorRelief {
-  if (Math.abs(shift[0]) < 1e-9 && Math.abs(shift[1]) < 1e-9) return relief;
-  return {
-    ...relief,
-    parts: relief.parts.map(part => {
-      if (part.kind === "lattice") {
-        return {
-          ...part,
-          origin: [part.origin[0] + shift[0], part.origin[1] + shift[1]]
-        };
-      }
-      if (part.kind === "preset") {
-        return {
-          ...part,
-          center: [part.center[0] + shift[0], part.center[1] + shift[1]]
-        };
-      }
-      if (part.kind === "rock-mass") {
-        const move = (p: Point): Point => [p[0] + shift[0], p[1] + shift[1]];
-        return {
-          ...part,
-          brow: part.brow.map(move),
-          ...(part.terraces ? { terraces: part.terraces.map(t => ({ ...t, brow: t.brow.map(move) })) } : {}),
-          ...(part.access ? { access: part.access.map(a => ({ ...a, line: a.line.map(move) })) } : {})
-        };
-      }
-      return part;
-    })
-  };
+/** The stronghold's rock mass (`buildStrongholdRelief`): the summit the castle is built on. */
+export function strongholdRock(doc: Pick<VectorCityDocument, "environment">): VectorReliefRockMassPart | undefined {
+  const part = doc.environment?.relief?.parts.find(p => p.kind === "rock-mass" && p.id === STRONGHOLD_ROCK_ID);
+  return part?.kind === "rock-mass" ? part : undefined;
 }
 
 /**
@@ -470,76 +438,4 @@ export function evaluateFortStrongholdSite(input: FortStrongholdSiteInput): Fort
     best: chosen[0],
     candidates: chosen
   };
-}
-
-/**
- * Find the natural valley / footslope hub beside `best` along its approach direction and compute the
- * translation vector that brings that hub to `center` (for standalone inland forts, §10 Decision 7).
- */
-export function computeStrongholdOriginShift(
-  best: FortStrongholdCandidate,
-  center: Point,
-  fortRadiusMeters: number,
-  siteRadiusMeters: number,
-  heightAt: (p: Point) => number,
-  archetype?: FortTerrainArchetype
-): { shift: Point; shiftedBest: Point; valleyHub: Point } {
-  const minFoot = Math.max(fortRadiusMeters + 38, Math.min(siteRadiusMeters * 0.58, fortRadiusMeters + 55));
-  const maxFoot = Math.max(
-    minFoot + 16,
-    Math.min(Math.max(siteRadiusMeters * 0.92, fortRadiusMeters + 60), fortRadiusMeters + 108)
-  );
-  const lowland = archetype === "lowland-moated";
-
-  let bestHub: Point = [
-    best.point[0] + Math.cos(best.bestApproachAngle) * ((minFoot + maxFoot) / 2),
-    best.point[1] + Math.sin(best.bestApproachAngle) * ((minFoot + maxFoot) / 2)
-  ];
-  let bestScore = -Infinity;
-
-  const angleOffsetsDeg = [0, -15, 15, -30, 30, -45, 45];
-  const distSteps = 4;
-  for (const deg of angleOffsetsDeg) {
-    const rad = best.bestApproachAngle + (deg * Math.PI) / 180;
-    const ux = Math.cos(rad);
-    const uy = Math.sin(rad);
-    for (let s = 0; s <= distSteps; s++) {
-      const dist = minFoot + ((maxFoot - minFoot) * s) / distSteps;
-      const cand: Point = [best.point[0] + ux * dist, best.point[1] + uy * dist];
-      const h = heightAt(cand);
-      const drop = best.elevationMeters - h;
-      const gradeFromBest = Math.abs(drop) / Math.max(1, dist);
-      // Check local ground flatness around candidate hub (+/-12 m).
-      const localSlope = Math.max(
-        Math.abs(heightAt([cand[0] + 12, cand[1]]) - heightAt([cand[0] - 12, cand[1]])) / 24,
-        Math.abs(heightAt([cand[0], cand[1] + 12]) - heightAt([cand[0], cand[1] - 12])) / 24
-      );
-      const dropScore = lowland
-        ? -Math.abs(drop) * 0.8
-        : drop >= 14 && drop <= 46
-          ? 20 - Math.abs(drop - 30) * 0.3
-          : drop > 46
-            ? 14 - (drop - 46) * 0.7
-            : drop * 1.1;
-      const gradePenalty = gradeFromBest > 0.14 ? (gradeFromBest - 0.14) * 140 : gradeFromBest * 15;
-      const alignBonus = 4 * (1 - angularDiff(rad, best.bestApproachAngle) / (Math.PI / 4));
-      const score = dropScore - gradePenalty - localSlope * 40 + alignBonus;
-      if (score > bestScore) {
-        bestScore = score;
-        bestHub = cand;
-      }
-    }
-  }
-
-  let shiftX = center[0] - bestHub[0];
-  let shiftY = center[1] - bestHub[1];
-  const shiftMag = Math.hypot(shiftX, shiftY);
-  if (shiftMag > 340) {
-    const scale = 340 / shiftMag;
-    shiftX *= scale;
-    shiftY *= scale;
-  }
-  const shift: Point = [shiftX, shiftY];
-  const shiftedBest: Point = [best.point[0] + shift[0], best.point[1] + shift[1]];
-  return { shift, shiftedBest, valleyHub: bestHub };
 }

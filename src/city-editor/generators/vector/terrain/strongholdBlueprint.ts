@@ -11,6 +11,10 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorRockFace } from "@/city-editor/types/vector/relief";
 
+/** Id of the rock mass a stronghold's castle stands on (`buildStrongholdRelief`). */
+export const STRONGHOLD_ROCK_ID = "fort:stronghold-rock";
+/** Room between the castle's precinct and a road: the gate's approach ground and the road's half width. */
+const ROAD_CLEARANCE_METERS = 50;
 /** Height a cart road climbs from the foot hub to the gate plateau at most (§8.3). */
 export const CART_LEG_MAX_RISE_METERS = 160;
 /** Height pack tracks and stairs climb from the gate plateau to the castle at most (§8.3). */
@@ -179,6 +183,10 @@ export interface StrongholdBlueprintInput {
   elevationRelief?: number;
   seaPolygons?: readonly VectorPolygon[];
   riverLines?: readonly Point[][];
+  /** The rivers' water surfaces, which the castle keeps clear of as it does of their lines (an FMG river is wide). */
+  riverPolygons?: readonly VectorPolygon[];
+  /** The roads already laid: the castle keeps its precinct and its gate's approach ground off them. */
+  roadLines?: readonly Point[][];
 }
 
 const TAU = Math.PI * 2;
@@ -323,7 +331,9 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     scale = Math.min(8, Math.max(1, input.elevationRelief ?? 1)),
     lowland = archetype === "lowland-moated",
     sea = input.seaPolygons ?? [],
-    rivers = input.riverLines ?? [];
+    rivers = input.riverLines ?? [],
+    roads = input.roadLines ?? [],
+    riverWater = input.riverPolygons ?? [];
 
   // Rise: the class's draw times the relief multiplier, held under the cap and the climb the ways up allow (§5.2, §8.3).
   const asked = lowland ? rng.range(2, 8) * scale : rng.range(spec.rise[0], spec.rise[1]) * scale,
@@ -371,7 +381,13 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   // rule, in order of preference, else the one that broke the fewest.
   const start = rng.range(0, TAU),
     offsets = accessOffsets(archetype, reliefClass),
-    distances = [0.5, 0.25, 0.75, 0, 1].map(t => spec.distance[0] + (spec.distance[1] - spec.distance[0]) * t);
+    // A broad brow (a mesa's, a large castle's) reaches past the class's distances: it stands off the hub farther,
+    // after them, rather than bury it.
+    clearOfHub = reach + summitRise * 0.6 + 20,
+    distances = [
+      ...[0.5, 0.25, 0.75, 0, 1].map(t => spec.distance[0] + (spec.distance[1] - spec.distance[0]) * t),
+      ...(clearOfHub > spec.distance[1] ? [clearOfHub, clearOfHub * 1.2] : [])
+    ];
   // The hub must stay off the rock: outside its faces, and beside the ramp, which falls 1:1 to either side.
   const covers = (castle: Point, access: number): boolean => {
     const dx = hub[0] - castle[0],
@@ -392,8 +408,10 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         toHub = bearing + Math.PI;
       if (!inTown(castle)) continue;
       const castleBroken =
-        (nearWater(castle, reach + WATER_CLEARANCE_METERS, sea, rivers) ? 2 : 0) +
-        (crossesRiver(hub, castle, rivers) ? 2 : 0);
+        (nearWater(castle, reach + WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers) ? 2 : 0) +
+        (crossesRiver(hub, castle, rivers) ? 2 : 0) +
+        // The town's roads keep clear of the precinct by its gate's approach ground; they are not moved on an FMG city.
+        (nearWater(castle, input.castleRadiusMeters + ROAD_CLEARANCE_METERS, [], roads) ? 1 : 0);
       for (const [oi, offset] of offsets.entries()) {
         const access = toHub + offset,
           end = at(castle, access, reach + tailLength);

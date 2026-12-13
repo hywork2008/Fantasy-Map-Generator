@@ -1,8 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0・H1 完了）
-- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 以降は未実装
+- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H3 完了）
+- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 以降は未実装
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -473,7 +473,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | **H0** | 計測の拡張とベースライン | [fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts)・[fortReliefH0Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH0Audit.cli.test.ts) | §12 の指標で現行の 8 アーキタイプ × 3 シードを計測し、記録を `docs/analytics/` に残す。**完了（2026-12-14、§17）** |
 | **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込。**完了（2026-12-14、§18）** |
 | **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 102 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す（結果は §19） |
-| **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する |
+| **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する。**完了（2026-12-14、§20）** |
 | **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる |
 | **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない |
 | **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内 |
@@ -664,4 +664,41 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 4. **新しい 4 種の自動抽選**: 自動抽選の重み（§7.2）にはまだ入れない。旧来の組み立てで読み替えた形が自動で出るのを避けるためで、H3 で新しい流れと一緒に入れる。明示して選んだ時は、H3 までは読み替えた旧来の形になる。
 5. **FMG 由来の砦（§10.2）の段階**: FMG の標高から段階を決める処理は、生成の流れを差し替える H3 で入れる。
 
-次は **H3**（生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止）。
+## 20. H3 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-relief-h3-20261214.md](../analytics/ce-meshless-fort-relief-h3-20261214.md)（全量 JSON 24 KB）。
+
+### 実装
+
+| 変更 | 内容 |
+| --- | --- |
+| 生成の流れ（[editorInput.ts](../../src/city-editor/generators/vector/generation/editorInput.ts)） | 砦の地形は `applyFortStrongholdRelief` だけで作る。城の半径（区画の面積の平方根 × 0.72、`STRONGHOLD_CURTAIN_REACH`）と複郭かどうか（`supportsFortMultiWard`）を設計図に渡す。地形を作った後の要害地点の探索（`evaluateFortStrongholdSite`）と原点ずらしはやめた。単独の砦では、崖縁の届く距離 ＋ 24 m の円を避けて街道を引き直す（`rerouteApproachesOnRelief` の `avoidZone`） |
+| 地形の入口（[relief.ts](../../src/city-editor/generators/vector/relief.ts)） | `fortStrongholdRelief` が `buildStrongholdRelief` を呼ぶ。結果（`FortStrongholdReliefResult`）は設計図（`blueprint`）を返す。`elevationPreset` の形、または FMG の 17×17 の格子を土台の部品（`baseParts`）として先頭に置く |
+| FMG 由来の砦（§10.2） | 段階は `fmgStrongholdReliefClass` が FMG の格子から決める（平均 350 m 以上か高低差 80 m 以上は山岳、平均 100 m 未満かつ高低差 25 m 未満は丘、ほかは高地）。山塊は細かい格子の平均 0 の差分だけにして（`overlay`）、FMG の高さの帯を保つ。比高は FMG の土台を含む地面から数えるので、二重に高くならない |
+| 城の配置（[castle.ts](../../src/city-editor/generators/vector/generation/castle.ts)） | 岩体（`strongholdRock`）があれば、崖縁の重心を最優先の候補（`BLUEPRINT_SITE_SCORE`）とし、登り口の方へ向ける。この候補は FMG の町の範囲（`site.domain`）の外でも置ける。岩体がある時は城の立地地形 `castle-landform` を作らない（§19 の決めた事柄 2） |
+| 設計図（[strongholdBlueprint.ts](../../src/city-editor/generators/vector/terrain/strongholdBlueprint.ts)） | 城の位置の規則を 3 つ足した。既にある道から城の半径 ＋ 50 m 離す（`roadLines`、FMG の道は動かせないため）。川の水面の多角形（`riverPolygons`）からも離す。崖縁が段階の距離より広い時は、麓の街道交点を覆わない距離も試す |
+| 山塊（[strongholdRelief.ts](../../src/city-editor/generators/vector/terrain/strongholdRelief.ts)） | 背後と谷の向かいの山並みを全段階に置く（丘は比高の 0.4〜0.7 倍と 0.2〜0.4 倍、`lowland-moated` は 6〜14 m と 4〜10 m のうねり）。川の谷は平滑化の後に掘り、川床が下流へ下がり続けるようにした |
+| 自動抽選（[fortTerrainArchetypes.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.ts)） | 内陸の重み（`ARCHETYPE_WEIGHTS_INLAND`）を §7.2 の値にし、新しい 4 種を入れた。川と海の組み合わせ表は H4 で直す |
+| 削除 | 旧来の組み立て（`buildFortArchetypePlan`・`legacyPlanArchetype`・`buildFortStrongholdLattices`）、110 m の上限 `FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS`・門の上限 `FORT_STRONGHOLD_MAX_GATE_RELIEF_METERS`、原点ずらし（`computeStrongholdOriginShift`・`shiftFortRelief`）、`fmgStrongholdReliefScale` |
+
+### 計測（45 本: 15 通り × 3 シード、`frameScale` 1・2）
+
+[fortReliefH3Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH3Audit.cli.test.ts) で、単独（内陸 10 通り）・川・海・FMG（平ら・起伏）の各経路を生成の流れ全体で測った。
+
+- **城の位置**: 生成できた 44 本の全件で、城が岩体の上に建った（城の区画のうち崖縁の内側の割合 0.95 以上、城と崖縁の重心の距離 21.3 m 以下）。
+- **`frameScale` 1・2**: 44 本の全件で、地形の部品が一致し、城の重心のずれは 0 m だった。
+- **文書の検証・水中の城壁（`wallWaterViolations`）**: 全件で 0 件。
+- **生成時間**: 町全体で平均 169 ms、最大 494 ms。
+- **生成できなかった 1 本**: 川の 1 本（`h3-river-river-bend-250-2`）が道の帯の裏返り（`width-fold`）で止まった。H2 のコミットでも同じシードで止まるので、H3 の変更によるものではない。
+
+単独で組み立てる H2 の監査も再実行した。4 指標とも満たす本数は、丘 28/33（`lowland-moated` を除く）、高地 23/33、山岳 25/33 で、H2 の時（丘 27/33、高地 23/33、山岳 25/33）から下がっていない。
+
+### H4 へ引き継ぐ事柄
+
+1. **川と海の自動抽選**: `river-bend`・`coastal-headland` を含む組み合わせ表に、新しい 4 種を入れる。
+2. **登城路**: 設計図の登り口（`access`）に沿う登城路はまだ無い。単独の砦は崖縁を避けて街道を引き直すだけで、FMG の砦は街道を引き直さない。
+3. **複郭の外郭**: FMG の複郭の試験では、外郭の城壁の高さの差（`walls[1].baseMeters`）がまだ門前土工（`laidCastleSiteTerrain`）の 5〜8 m で決まる。設計図の外郭の段丘（`lower-ward`）に合わせる。
+4. **`width-fold`**: 川を渡る道の形で `pathSurface` が裏返る例を、道の経路を作り直す時に調べる。
+5. **FMG の町の範囲**: 設計図の城は FMG の町の範囲（`site.domain`）の外に建つことがある。小さな町の範囲（半径 235 m など）では、段階の距離（200〜400 m）に城が収まらないためである。外に建つ城の扱い（範囲を広げるか、段階を下げるか）は H6 の総合検証で決める。
+
+次は **H4**（登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘）。
