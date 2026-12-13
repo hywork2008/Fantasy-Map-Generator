@@ -8,7 +8,8 @@ import { URBAN_DWELLING_SIZE } from "@/utils/urbanDwellings";
 export const COMPOUND_SUPPORT_HUTS: Readonly<
   Record<"fort" | "monastery" | "caravanserai" | "trading_post", { max: number; share: number }>
 > = {
-  fort: { max: 4, share: 0.08 },
+  // Default 0 support huts outside forts so military garrison stays inside the enclosure (design doc 1 §6.1, §8 (1)).
+  fort: { max: 0, share: 0 },
   monastery: { max: 8, share: 0.08 },
   caravanserai: { max: 4, share: 0.06 },
   trading_post: { max: 6, share: 0.08 }

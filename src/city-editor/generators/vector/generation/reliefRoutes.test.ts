@@ -69,4 +69,48 @@ describe("approach roads wind up relief too steep for carts (natural relief §6.
     expect(route[0]).toEqual([-300, 120]);
     expect(route.at(-1)).toEqual([300, 120]);
   });
+
+  it("evaluates terrain lazily only within a local window rather than scanning the whole map", () => {
+    let heightCalls = 0;
+    let blockedCalls = 0;
+    const route = gradedRoute(
+      [0, 0],
+      [80, 0],
+      () => {
+        heightCalls++;
+        return 0;
+      },
+      () => {
+        blockedCalls++;
+        return false;
+      },
+      () => false,
+      1200
+    );
+    expect(route).toBeDefined();
+    // Full 2400 m x 2400 m map at 8 m step would be 90,601 cells; local lazy search touches only a tiny fraction.
+    expect(heightCalls).toBeLessThan(2500);
+    expect(blockedCalls).toBeLessThan(2500);
+  });
+
+  it("aborts unroutable cliff searches within maxExpansions without exploring the full map", () => {
+    let heightCalls = 0;
+    const route = gradedRoute(
+      [0, 0],
+      [120, 0],
+      ([x]) => {
+        heightCalls++;
+        return x >= 60 ? 80 : 0;
+      },
+      () => false,
+      () => false,
+      1200,
+      CART_GRADE,
+      8,
+      [],
+      { maxExpansions: 500 }
+    );
+    expect(route).toBeUndefined();
+    expect(heightCalls).toBeLessThan(2000);
+  });
 });

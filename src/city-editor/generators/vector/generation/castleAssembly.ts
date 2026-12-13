@@ -10,6 +10,7 @@ import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder"
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 import type { FortApproachPlan } from "./fortApproach";
+import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFacilities";
 
 /** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions, and a
  * concentric castle's outer curtain stands at town-wall height (8 m) beneath its taller inner curtain. */
@@ -96,6 +97,8 @@ export interface CastleAssemblyOptions {
   approachPlan?: FortApproachPlan;
   /** Absolute ground elevation of the assembly's base (Phase F3). */
   baseMeters?: number;
+  /** Planned interior military facilities for forts (Phase F4). */
+  fortFacilities?: FortFacilityLayoutResult;
 }
 
 /**
@@ -187,60 +190,108 @@ export function castleAssemblyInput(
         .map(at => ({ at, widthMeters: width }));
     if (openings.length) walls[0] = { ...walls[0], walkOpenings: openings };
   }
-  const buildings: KitBuilding[] = plan.buildings.map(b => {
-    const outline = b.polygon.map(g),
-      height = BUILDING_HEIGHT[b.kind] ?? 9,
-      range = b.id.startsWith("curtain-range-"),
-      onInnerWard = innerRise > 0 && inInner(polygonCentroid(b.polygon)),
-      baseObj = onInnerWard ? { baseMeters: innerRise } : {};
-    if (b.kind === "main_keep" && plan.style === "motte-bailey")
-      return {
-        kind: "timber-keep",
-        outline,
-        heightMeters: MOTTE_KEEP_HEIGHT_METERS,
-        roof: "timber-deck",
-        ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
-      };
-    if (b.kind === "main_keep" || b.kind === "small_keep")
-      return { kind: "keep", outline, heightMeters: height, roof: "battlements", ...baseObj };
-    if (range) {
-      const targetRing = onInnerWard && inner ? inner : ring;
-      // Its roof rises to the curtain behind it: the ring point nearest its middle.
-      const c = polygonCentroid(b.polygon),
-        nearest = targetRing.reduce(
-          (best, a, i) => {
-            const p = nearestOnSegment(c, a, targetRing[(i + 1) % targetRing.length]);
-            const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
-            return d < best.d ? { p, d } : best;
-          },
-          { p: targetRing[0], d: Infinity }
-        ).p;
-      return {
-        kind: b.kind === "barracks" ? "barracks" : "service",
-        outline,
-        heightMeters: height,
-        roof: "lean-to",
-        highSide: g(nearest),
-        ...baseObj
-      };
-    }
-    return {
-      kind:
-        b.kind === "great_hall"
-          ? "hall"
-          : b.kind === "chapel"
-            ? "chapel"
-            : b.kind === "palace_wing"
-              ? "residence"
-              : b.kind === "barracks"
-                ? "barracks"
-                : "service",
-      outline,
-      heightMeters: height,
-      roof: "gable",
-      ...baseObj
-    };
-  });
+  const buildings: KitBuilding[] = options.fortFacilities
+    ? options.fortFacilities.facilities.map(f => {
+        const outline = f.footprint.map(g);
+        const spec = FORT_FACILITY_CATALOG[f.fortFacilityId];
+        if (plan.style === "motte-bailey" && f.fortFacilityId === "fort.keep-tower.small" && onMotte(f.center)) {
+          return {
+            kind: "timber-keep",
+            outline,
+            heightMeters: MOTTE_KEEP_HEIGHT_METERS,
+            roof: "timber-deck",
+            ...(summit ? { baseMeters: summit } : {}),
+            fortFacilityId: f.fortFacilityId,
+            skirtMeters: f.foundationSkirtMeters
+          };
+        }
+        const kind: KitBuilding["kind"] =
+          f.fortFacilityId === "fort.officers-hall"
+            ? "hall"
+            : f.fortFacilityId === "fort.chapel"
+              ? "chapel"
+              : f.fortFacilityId.startsWith("fort.keep-tower.")
+                ? "keep"
+                : spec.legacyKind === "barracks"
+                  ? "barracks"
+                  : "service";
+        const roof: KitBuilding["roof"] =
+          f.roof === "chapel"
+            ? "gable"
+            : f.roof === "well"
+              ? "well"
+              : f.roof === "lean-to"
+                ? "lean-to"
+                : f.roof === "battlements"
+                  ? "battlements"
+                  : "gable";
+        return {
+          kind,
+          outline,
+          heightMeters: f.heightMeters,
+          roof,
+          ...(roof === "lean-to" && f.highSide ? { highSide: g(f.highSide) } : {}),
+          ...(f.elevationMeters > 0 ? { baseMeters: f.elevationMeters } : {}),
+          fortFacilityId: f.fortFacilityId,
+          skirtMeters: f.foundationSkirtMeters,
+          bodyColor: f.bodyColor,
+          roofColor: f.roofColor
+        };
+      })
+    : plan.buildings.map(b => {
+        const outline = b.polygon.map(g),
+          height = BUILDING_HEIGHT[b.kind] ?? 9,
+          range = b.id.startsWith("curtain-range-"),
+          onInnerWard = innerRise > 0 && inInner(polygonCentroid(b.polygon)),
+          baseObj = onInnerWard ? { baseMeters: innerRise } : {};
+        if (b.kind === "main_keep" && plan.style === "motte-bailey")
+          return {
+            kind: "timber-keep",
+            outline,
+            heightMeters: MOTTE_KEEP_HEIGHT_METERS,
+            roof: "timber-deck",
+            ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
+          };
+        if (b.kind === "main_keep" || b.kind === "small_keep")
+          return { kind: "keep", outline, heightMeters: height, roof: "battlements", ...baseObj };
+        if (range) {
+          const targetRing = onInnerWard && inner ? inner : ring;
+          // Its roof rises to the curtain behind it: the ring point nearest its middle.
+          const c = polygonCentroid(b.polygon),
+            nearest = targetRing.reduce(
+              (best, a, i) => {
+                const p = nearestOnSegment(c, a, targetRing[(i + 1) % targetRing.length]);
+                const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+                return d < best.d ? { p, d } : best;
+              },
+              { p: targetRing[0], d: Infinity }
+            ).p;
+          return {
+            kind: b.kind === "barracks" ? "barracks" : "service",
+            outline,
+            heightMeters: height,
+            roof: "lean-to",
+            highSide: g(nearest),
+            ...baseObj
+          };
+        }
+        return {
+          kind:
+            b.kind === "great_hall"
+              ? "hall"
+              : b.kind === "chapel"
+                ? "chapel"
+                : b.kind === "palace_wing"
+                  ? "residence"
+                  : b.kind === "barracks"
+                    ? "barracks"
+                    : "service",
+          outline,
+          heightMeters: height,
+          roof: "gable",
+          ...baseObj
+        };
+      });
   // The gate on the curtain's nearest side.
   const gateIndex = line.reduce(
       (best, a, i) => {

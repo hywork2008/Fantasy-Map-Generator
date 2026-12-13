@@ -106,12 +106,15 @@ export async function dispatchVectorGenerationAsync(
       ? generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, { urbanFollows: true }).document
       : source;
   const settings = task.kind === "city" ? task.urban : task.settings;
-  const document =
-    vectorGenerationEngine(skeleton, task) === "compound"
-      ? generateVectorCompound(skeleton, compoundSettings(skeleton, task, settings), {
-          timings: run.timings,
-          landUse: task.landUse
-        })
-      : await generateVectorUrbanAsync(skeleton, settings, plan, undefined, urbanRun(run, task.landUse));
+  let document: VectorCityDocument;
+  if (vectorGenerationEngine(skeleton, task) === "compound") {
+    run.progress?.("facilities");
+    document = generateVectorCompound(skeleton, compoundSettings(skeleton, task, settings), {
+      timings: run.timings,
+      landUse: task.landUse
+    });
+  } else {
+    document = await generateVectorUrbanAsync(skeleton, settings, plan, undefined, urbanRun(run, task.landUse));
+  }
   return { document, stages: [] };
 }

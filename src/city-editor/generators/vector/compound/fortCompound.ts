@@ -1,4 +1,8 @@
-import { CASTLE_FEATURE_ID, vectorCastleQuarters } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  vectorCastleQuarters,
+  vectorFortFacilityLayout
+} from "@/city-editor/generators/vector/generation/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorUrbanCompoundEntry } from "@/city-editor/types/vector/urban";
@@ -12,8 +16,10 @@ export const BARRACKS_M2_PER_SOLDIER = 12;
 export const CAMP_BARRACKS_CAPACITY = 24;
 export const CAMP_TENT_CAPACITY = 8;
 
-/** The people a castle quarters (plan §5.2.1 (b), step 3): its quarters' floor at 12 m² a soldier. */
+/** The people a castle quarters: uses the fort interior facility layout when present, else quarters floor at 12 m²/soldier. */
 export function vectorCastleCapacity(doc: VectorCityDocument): number | undefined {
+  const fortLayout = vectorFortFacilityLayout(doc);
+  if (fortLayout) return fortLayout.castleHoused;
   const quarters = vectorCastleQuarters(doc);
   return quarters && Math.floor((quarters.areaM2 * quarters.storeys) / BARRACKS_M2_PER_SOLDIER);
 }
@@ -46,27 +52,32 @@ export function planVectorFort(doc: VectorCityDocument, context: VectorCompoundC
   } else reasons.push("fort-castle-unplaced");
   // Step 4: the camp, a barrack for every two dozen and a tent for the last few; camp streets are laid into the land
   // beside the roads while it wants more frontage than the roads give.
-  const placementIds: string[] = [],
-    barracks = barracksAsset(),
-    ground = campGround(doc, gate);
-  for (let n = 0; left > 0; n++) {
-    const placed = placeInCamp(doc, context.settings, ground, [
-      ...(left > CAMP_TENT_CAPACITY ? [{ id: `compound:camp:barracks:${n}`, asset: barracks }] : []),
-      { id: `compound:camp:tent:${n}`, asset: TENT }
-    ]);
-    if (!placed) break;
-    const room = placed.id.includes(":barracks:") ? CAMP_BARRACKS_CAPACITY : CAMP_TENT_CAPACITY,
-      housed = Math.min(left, room);
-    entries.push({ id: placed.id, role: "camp", capacity: room, housed });
-    placementIds.push(placed.id);
-    left -= housed;
+  const placementIds: string[] = [];
+  let pathIds: string[] = [];
+  let huts: string[] = [];
+  if (left > 0 || context.supportDwellings > 0) {
+    const barracks = barracksAsset(),
+      ground = campGround(doc, gate);
+    pathIds = ground.streets;
+    for (let n = 0; left > 0; n++) {
+      const placed = placeInCamp(doc, context.settings, ground, [
+        ...(left > CAMP_TENT_CAPACITY ? [{ id: `compound:camp:barracks:${n}`, asset: barracks }] : []),
+        { id: `compound:camp:tent:${n}`, asset: TENT }
+      ]);
+      if (!placed) break;
+      const room = placed.id.includes(":barracks:") ? CAMP_BARRACKS_CAPACITY : CAMP_TENT_CAPACITY,
+        housed = Math.min(left, room);
+      entries.push({ id: placed.id, role: "camp", capacity: room, housed });
+      placementIds.push(placed.id);
+      left -= housed;
+    }
+    // The support huts before the gate (default 0 for forts unless requested, plan §6.1 / §8 (1)).
+    huts = placeSupportHuts(doc, context.settings, context.supportDwellings, gate, ground.land);
   }
-  // The support huts before the gate (plan §4.0 (2) 4).
-  const huts = placeSupportHuts(doc, context.settings, context.supportDwellings, gate, ground.land);
   if (left > 0) reasons.push("compound-camp-room");
   return {
     placementIds: [...placementIds, ...huts],
-    pathIds: ground.streets,
+    pathIds,
     entries,
     districts: [compoundSupportDistrict(doc)],
     reasons

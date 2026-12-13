@@ -154,7 +154,10 @@ const settings = { ...DEFAULT_VECTOR_URBAN, mode: "medieval-facilities" as const
 describe("compound engine skeleton (docs/plan/ce-meshless-burg-group-generation.md G0)", () => {
   it("sizes the support huts by the group's monotone share", () => {
     expect([0, 56, 57, 112, 113, 225, 1000].map(n => compoundSupportDwellings("fort", n))).toEqual([
-      0, 0, 1, 1, 2, 4, 4
+      0, 0, 0, 0, 0, 0, 0
+    ]);
+    expect([0, 56, 57, 112, 113, 225, 1000].map(n => compoundSupportDwellings("monastery", n))).toEqual([
+      0, 0, 1, 1, 2, 4, 8
     ]);
     expect(compoundSupportDwellings("monastery", 800)).toBe(8);
     expect(compoundSupportDwellings("caravanserai", 800)).toBe(4);

@@ -273,13 +273,12 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
     });
     const wall = vectorWallChoice(settings, seed, "highMedieval");
-    // Its garrison is every person but the four huts' before its gate (docs/plan/ce-meshless-burg-group-generation.md
-    // §5.2.1 (b)).
+    // Its garrison is every person in the fort with zero default support huts before its gate (design doc 1 §6.1).
     expect(wall).toMatchObject({
       wall: "none",
       settlement: "fort",
       settlementGroup: "fort",
-      castle: { position: "central", garrison: 282 }
+      castle: { position: "central", garrison: 300 }
     });
     // An FMG fort is read from its burg group, its citadel flag or not; a larger walled town is no fort.
     expect(vectorFortChoice({ ...settings, descriptor: { burg: { group: "fort", citadel: false } } as never })).toBe(

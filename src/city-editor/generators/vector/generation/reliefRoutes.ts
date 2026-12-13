@@ -61,10 +61,10 @@ function binsOf(a: Point, b: Point): string[] {
   return keys;
 }
 
-/** Whether a straight step crosses one of the rivers' lines; bins keep each test to the segments near the step. */
-function riverCrossing(rivers: Point[][]): (a: Point, b: Point) => boolean {
+/** Whether a straight step crosses one of the given polylines; 32 m bins keep each test local. */
+export function segmentCrossingIndex(lines: Point[][]): (a: Point, b: Point) => boolean {
   const bins = new Map<string, [Point, Point][]>();
-  for (const line of rivers)
+  for (const line of lines)
     for (let k = 1; k < line.length; k++)
       for (const key of binsOf(line[k - 1], line[k])) {
         const list = bins.get(key) ?? [];
@@ -165,9 +165,16 @@ class Heap {
   }
 }
 
+export interface GradedRouteOptions {
+  /** Local search bounding box [minX, minY, maxX, maxY] clamped to [-half, +half]. */
+  bounds?: readonly [number, number, number, number];
+  /** Maximum A* state expansions before aborting an unroutable search. */
+  maxExpansions?: number;
+}
+
 /**
- * A cart road from `from` to `to` on the lattice: each step's cost is its length, more where it climbs near the
- * limit, and a step steeper than the limit is not taken. Undefined when no such way exists.
+ * A cart road from `from` to `to` on a local lattice window: each step's cost is its length, more where it climbs near
+ * the limit, and a step steeper than the limit is not taken. Undefined when no such way exists.
  */
 export function gradedRoute(
   from: Point,
@@ -179,72 +186,125 @@ export function gradedRoute(
   limit = CART_GRADE,
   CELL_METERS = 8,
   /** Other places the road may start from instead of `from`, each at a cost in metres of road. */
-  starts: readonly { point: Point; cost: number }[] = []
+  starts: readonly { point: Point; cost: number }[] = [],
+  options?: GradedRouteOptions
 ): Point[] | undefined {
-  const n = Math.floor((2 * half) / CELL_METERS) + 1,
-    origin = -half,
-    index = (x: number, y: number) => y * n + x,
-    pointOf = (x: number, y: number): Point => [origin + x * CELL_METERS, origin + y * CELL_METERS],
+  let rawMinX = Math.min(from[0], to[0]);
+  let rawMinY = Math.min(from[1], to[1]);
+  let rawMaxX = Math.max(from[0], to[0]);
+  let rawMaxY = Math.max(from[1], to[1]);
+  for (const s of starts) {
+    if (s.point[0] < rawMinX) rawMinX = s.point[0];
+    if (s.point[1] < rawMinY) rawMinY = s.point[1];
+    if (s.point[0] > rawMaxX) rawMaxX = s.point[0];
+    if (s.point[1] > rawMaxY) rawMaxY = s.point[1];
+  }
+  if (options?.bounds) {
+    rawMinX = Math.min(rawMinX, options.bounds[0]);
+    rawMinY = Math.min(rawMinY, options.bounds[1]);
+    rawMaxX = Math.max(rawMaxX, options.bounds[2]);
+    rawMaxY = Math.max(rawMaxY, options.bounds[3]);
+  } else {
+    const pad = Math.max(250, Math.hypot(to[0] - from[0], to[1] - from[1]) * 1.15);
+    rawMinX -= pad;
+    rawMinY -= pad;
+    rawMaxX += pad;
+    rawMaxY += pad;
+  }
+
+  const fullN = Math.floor((2 * half) / CELL_METERS) + 1;
+  const ix0 = Math.max(0, Math.min(fullN - 2, Math.floor((rawMinX + half) / CELL_METERS)));
+  const iy0 = Math.max(0, Math.min(fullN - 2, Math.floor((rawMinY + half) / CELL_METERS)));
+  const ix1 = Math.max(ix0 + 1, Math.min(fullN - 1, Math.ceil((rawMaxX + half) / CELL_METERS)));
+  const iy1 = Math.max(iy0 + 1, Math.min(fullN - 1, Math.ceil((rawMaxY + half) / CELL_METERS)));
+
+  const nx = ix1 - ix0 + 1,
+    ny = iy1 - iy0 + 1,
+    originX = -half + ix0 * CELL_METERS,
+    originY = -half + iy0 * CELL_METERS,
+    index = (x: number, y: number) => y * nx + x,
+    pointOf = (x: number, y: number): Point => [originX + x * CELL_METERS, originY + y * CELL_METERS],
     cellOf = (p: Point): [number, number] => [
-      Math.min(n - 1, Math.max(0, Math.round((p[0] - origin) / CELL_METERS))),
-      Math.min(n - 1, Math.max(0, Math.round((p[1] - origin) / CELL_METERS)))
+      Math.min(nx - 1, Math.max(0, Math.round((p[0] - originX) / CELL_METERS))),
+      Math.min(ny - 1, Math.max(0, Math.round((p[1] - originY) / CELL_METERS)))
     ];
-  const heights = new Float32Array(n * n),
-    walls = new Uint8Array(n * n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const p = pointOf(x, y);
-      heights[index(x, y)] = heightAt(p);
-      walls[index(x, y)] = blocked(p) ? 1 : 0;
+
+  const cellCount = nx * ny,
+    heights = new Float32Array(cellCount).fill(Number.NaN),
+    // 0 = unknown, 1 = open, 2 = blocked
+    walls = new Uint8Array(cellCount);
+  const heightOf = (cell: number, x: number, y: number): number => {
+    let h = heights[cell];
+    if (Number.isNaN(h)) {
+      h = heightAt(pointOf(x, y));
+      heights[cell] = h;
     }
+    return h;
+  };
+  const isBlocked = (cell: number, x: number, y: number): boolean => {
+    let w = walls[cell];
+    if (w === 0) {
+      w = blocked(pointOf(x, y)) ? 2 : 1;
+      walls[cell] = w;
+    }
+    return w === 2;
+  };
+
   const [tx, ty] = cellOf(to),
     goal = index(tx, ty),
+    [fx, fy] = cellOf(from),
+    fromCell = index(fx, fy),
     origins = new Map<number, { point: Point; cost: number }>();
+  walls[fromCell] = 1;
   for (const start of [{ point: from, cost: 0 }, ...starts]) {
     const [x, y] = cellOf(start.point),
       cell = index(x, y);
-    if (cell === index(...cellOf(from))) walls[cell] = 0;
-    else if (walls[cell]) continue;
+    if (cell !== fromCell && isBlocked(cell, x, y)) continue;
     if ((origins.get(cell)?.cost ?? Number.POSITIVE_INFINITY) > start.cost) origins.set(cell, start);
   }
-  walls[goal] = 0;
+  walls[goal] = 1;
+
   // A state is a cell and the heading it was entered by; each step turns at most 90°, so a hairpin is two right-angle
   // bends a lattice step apart, with room between its legs for the road's width.
   const H = MOVES.length,
-    cost = new Float32Array(n * n * H).fill(Number.POSITIVE_INFINITY),
-    previous = new Int32Array(n * n * H).fill(-1),
-    done = new Uint8Array(n * n * H),
+    cost = new Float32Array(cellCount * H).fill(Number.POSITIVE_INFINITY),
+    previous = new Int32Array(cellCount * H).fill(-1),
+    done = new Uint8Array(cellCount * H),
     heap = new Heap(),
-    guess = (x: number, y: number) => Math.hypot(x - tx, y - ty) * CELL_METERS;
+    guess = (x: number, y: number) => Math.hypot(x - tx, y - ty) * CELL_METERS,
+    maxExpansions = options?.maxExpansions ?? cellCount * H;
   for (const [cell, start] of origins)
     for (let h = 0; h < H; h++) {
       const state = cell * H + h;
       cost[state] = start.cost;
-      heap.push(state, start.cost + guess(cell % n, Math.floor(cell / n)));
+      heap.push(state, start.cost + guess(cell % nx, Math.floor(cell / nx)));
     }
-  let reached = -1;
+  let reached = -1,
+    expansions = 0;
   for (let current = heap.pop(); current !== undefined; current = heap.pop()) {
     if (done[current]) continue;
     done[current] = 1;
+    if (++expansions > maxExpansions) break;
     const cell = Math.floor(current / H),
       heading = current % H;
     if (cell === goal) {
       reached = current;
       break;
     }
-    const cx = cell % n,
-      cy = Math.floor(cell / n);
+    const cx = cell % nx,
+      cy = Math.floor(cell / nx),
+      ch = heightOf(cell, cx, cy);
     for (const turn of TURNS) {
       const h = (heading + turn + H) % H,
         [dx, dy] = MOVES[h],
         x = cx + dx,
         y = cy + dy;
-      if (x < 0 || y < 0 || x >= n || y >= n) continue;
+      if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
       const next = index(x, y),
         state = next * H + h;
-      if (done[state] || walls[next]) continue;
+      if (done[state] || isBlocked(next, x, y)) continue;
       const length = Math.hypot(dx, dy) * CELL_METERS,
-        grade = Math.abs(heights[next] - heights[cell]) / length;
+        grade = Math.abs(heightOf(next, x, y) - ch) / length;
       // A sharp bend's own step may cross the fall line (the hairpin's turn, built up on its outer side); any other step
       // keeps to the cart's grade.
       if (grade > (Math.abs(turn) >= 3 ? limit * HAIRPIN_GRADE_FACTOR : limit)) continue;
@@ -267,7 +327,7 @@ export function gradedRoute(
   const cells: Point[] = [];
   for (let k = reached; k !== -1; k = previous[k]) {
     const cell = Math.floor(k / H);
-    cells.push(pointOf(cell % n, Math.floor(cell / n)));
+    cells.push(pointOf(cell % nx, Math.floor(cell / nx)));
   }
   cells.reverse();
   let first = reached;
@@ -335,7 +395,7 @@ export function rerouteApproachesOnRelief(
     rivers = Object.values(doc.paths)
       .filter(p => p.role === "river")
       .map(p => samplePath(p).map(s => s.point)),
-    crosses = riverCrossing(rivers),
+    crosses = segmentCrossingIndex(rivers),
     half = doc.frame.extentMeters / 2,
     relaid: string[] = [],
     /** The re-laid ways so far, near the town: another approach keeps apart from them (P8i-2). */
@@ -368,16 +428,39 @@ export function rerouteApproachesOnRelief(
     if (steepest(line.slice(0, cut + 1).concat([join]), heightAt) <= REROUTE_GRADE) continue;
     // A lattice fine enough to find the way, then coarser ones whose hairpins leave room for the road's width.
     for (const cell of [8, 12, 16]) {
+      const starts = edgeStarts(from, half, cell);
+      const pts = [from, to, ...starts.map(s => s.point)];
+      const pad = Math.max(180, Math.hypot(to[0] - from[0], to[1] - from[1]) * 0.45);
+      const bounds: [number, number, number, number] = [
+        Math.max(-half, Math.min(...pts.map(p => p[0])) - pad),
+        Math.max(-half, Math.min(...pts.map(p => p[1])) - pad),
+        Math.min(half, Math.max(...pts.map(p => p[0])) + pad),
+        Math.min(half, Math.max(...pts.map(p => p[1])) + pad)
+      ];
+      const localWater = water.filter(w => {
+        let minX = Infinity,
+          minY = Infinity,
+          maxX = -Infinity,
+          maxY = -Infinity;
+        for (const p of w.outer) {
+          if (p[0] < minX) minX = p[0];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[1] > maxY) maxY = p[1];
+        }
+        return maxX >= bounds[0] && minX <= bounds[2] && maxY >= bounds[1] && minY <= bounds[3];
+      });
       const route = gradedRoute(
         from,
         to,
         heightAt,
-        p => containsRegion(water, p),
+        p => containsRegion(localWater, p),
         crosses,
         half,
         CART_GRADE,
         cell,
-        edgeStarts(from, half, cell)
+        starts,
+        { bounds, maxExpansions: 30_000 }
       );
       if (!route || route.length < 2) continue;
       // Approaches that wind into one another near the town would enter it through one gap in its wall: the way

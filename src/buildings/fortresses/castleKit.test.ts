@@ -154,4 +154,65 @@ describe("castle kit (castle overhaul C5)", () => {
     expect(model.pickables.some(m => m.name === "drawbridge-chain")).toBe(true);
     model.dispose();
   });
+
+  it("draws fallback fort interior facility massings with foundation skirts, roofs and +Z doors (Phase F4)", () => {
+    const model = createCastlePart({
+      id: "fort-fallback-facilities",
+      buildings: [
+        {
+          kind: "barracks",
+          outline: [
+            [-15, -5],
+            [15, -5],
+            [15, 6],
+            [-15, 6]
+          ],
+          heightMeters: 13.5,
+          roof: "gable",
+          fortFacilityId: "fort.barracks.large",
+          skirtMeters: 2.0,
+          bodyColor: "#9c9284",
+          roofColor: "#4e5861"
+        },
+        {
+          kind: "chapel",
+          outline: [
+            [20, -4],
+            [32, -4],
+            [32, 3],
+            [20, 3]
+          ],
+          heightMeters: 12.5,
+          roof: "gable",
+          fortFacilityId: "fort.chapel",
+          skirtMeters: 2.0,
+          bodyColor: "#aba496",
+          roofColor: "#4e5861"
+        },
+        {
+          kind: "service",
+          outline: [
+            [-28, -3],
+            [-23, -3],
+            [-23, 2],
+            [-28, 2]
+          ],
+          heightMeters: 4.5,
+          roof: "well",
+          fortFacilityId: "fort.well-cistern",
+          skirtMeters: 2.0,
+          bodyColor: "#7f7b74",
+          roofColor: "#6e4c36"
+        }
+      ]
+    });
+    const box = bounds(model.group);
+    expect(box.min.y).toBeLessThanOrEqual(-1.95);
+    expect(model.pickables.some(m => m.name === "fort-skirt")).toBe(true);
+    expect(model.pickables.some(m => m.name === "fort-door")).toBe(true);
+    expect(model.pickables.some(m => m.name === "chapel-spire")).toBe(true);
+    expect(model.pickables.some(m => m.name === "well-curb")).toBe(true);
+    expect(model.pickables.some(m => m.name === "well-roof")).toBe(true);
+    model.dispose();
+  });
 });

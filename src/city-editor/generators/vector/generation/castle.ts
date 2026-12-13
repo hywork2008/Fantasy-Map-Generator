@@ -2,7 +2,7 @@ import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
 import { layoutCastleOnRing } from "@/city-editor/generators/castleLayout";
 import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "@/city-editor/generators/castlePatterns";
-import { pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { pointInPolygon, polygonArea, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
@@ -48,7 +48,13 @@ import {
   resolveFortCurtainPlan,
   supportsFortMultiWard
 } from "./fortCurtain";
-import { CART_GRADE, gradedRoute, roundCorners } from "./reliefRoutes";
+import {
+  buildFortWardInputs,
+  FORT_FACILITY_CATALOG,
+  type FortFacilityLayoutResult,
+  layoutFortFacilities
+} from "./fortFacilities";
+import { CART_GRADE, gradedRoute, roundCorners, segmentCrossingIndex } from "./reliefRoutes";
 
 export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
 
@@ -1393,7 +1399,7 @@ function ascentRoute(
   curtainInsetMeters: number,
   outMeters = curtainInsetMeters + 6
 ): Point[] {
-  const height = vectorTerrain(doc).heightAt,
+  const height = vectorGroundNow(doc),
     water = allVectorWater(doc),
     walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
@@ -1406,15 +1412,7 @@ function ascentRoute(
       } catch {
         return precinct;
       }
-    })(),
-    lines = [
-      ...Object.values(doc.paths)
-        .filter(p => p.role === "river" || p.role === "wall")
-        .map(p => samplePath(p).map(s => s.point)),
-      [...castleBody, castleBody[0]]
-    ],
-    crosses = (a: Point, b: Point) =>
-      lines.some(line => line.slice(1).some((q, k) => segmentsIntersect(a, b, line[k], q)));
+    })();
   // The road leaves the gate square to the curtain, out across the castle's precinct, before it winds (a gate's road
   // runs straight through its passage).
   const centre: Point = [
@@ -1427,12 +1425,47 @@ function ascentRoute(
     length = distance(side.a, side.b) || 1;
   let normal: Point = [-(side.b[1] - side.a[1]) / length, (side.b[0] - side.a[0]) / length];
   if (normal[0] * (start[0] - centre[0]) + normal[1] * (start[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
+
+  const half = doc.frame.extentMeters / 2;
+  const maxExt = Math.max(outMeters, curtainInsetMeters + 6);
+  const probeOut: Point = [start[0] + normal[0] * maxExt, start[1] + normal[1] * maxExt];
+  const pts = [start, target, probeOut, ...precinct];
+  const pad = Math.max(90, Math.min(220, distance(probeOut, target) * 0.9 + 60));
+  const bounds: [number, number, number, number] = [
+    Math.max(-half, Math.min(...pts.map(p => p[0])) - pad),
+    Math.max(-half, Math.min(...pts.map(p => p[1])) - pad),
+    Math.min(half, Math.max(...pts.map(p => p[0])) + pad),
+    Math.min(half, Math.max(...pts.map(p => p[1])) + pad)
+  ];
+  const inBounds = (pts2: readonly Point[]) => {
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (const p of pts2) {
+      if (p[0] < x0) x0 = p[0];
+      if (p[0] > x1) x1 = p[0];
+      if (p[1] < y0) y0 = p[1];
+      if (p[1] > y1) y1 = p[1];
+    }
+    return x1 >= bounds[0] && x0 <= bounds[2] && y1 >= bounds[1] && y0 <= bounds[3];
+  };
+
+  const localLines = [
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "river" || p.role === "wall")
+        .map(p => samplePath(p).map(s => s.point)),
+      [...castleBody, castleBody[0]]
+    ].filter(inBounds),
+    crosses = segmentCrossingIndex(localLines);
+  const localWater = water.filter(w => inBounds(w.outer));
+  const localWalls = walls.filter(w => inBounds(w.outer));
   const otherFeatures = Object.values(doc.environment?.features ?? {})
-    .filter(f => f.id !== CASTLE_FEATURE_ID)
+    .filter(f => f.id !== CASTLE_FEATURE_ID && inBounds(f.boundary.outer))
     .map(f => f.boundary);
   const blocked = (p: Point) =>
-    containsRegion(water, p) ||
-    containsRegion(walls, p) ||
+    containsRegion(localWater, p) ||
+    containsRegion(localWalls, p) ||
     containsRegion(otherFeatures, p) ||
     pointInPolygon(p, castleBody);
   const minOut = Math.max(4, curtainInsetMeters + 2);
@@ -1450,13 +1483,14 @@ function ascentRoute(
       }
     }
   }
+  const routeOpts = { bounds, maxExpansions: 12_000 };
   for (const cell of [8, 12]) {
-    const route = gradedRoute(out, target, height, blocked, crosses, doc.frame.extentMeters / 2, CART_GRADE, cell);
+    const route = gradedRoute(out, target, height, blocked, crosses, half, CART_GRADE, cell, [], routeOpts);
     if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
   }
   // If a gentle cart grade cannot wind around, allow a steeper stepped ascent (up to 35%) that still avoids the castle.
   for (const grade of [0.22, 0.35]) {
-    const route = gradedRoute(out, target, height, blocked, crosses, doc.frame.extentMeters / 2, grade, 10);
+    const route = gradedRoute(out, target, height, blocked, crosses, half, grade, 10, [], routeOpts);
     if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, 6), 10)];
   }
   return [start, out, target];
@@ -1811,13 +1845,15 @@ function layVectorCastleWorks(
   if (!curtain || !gate) return;
   // The style's works stand on the whole curtain, the town wall's stretch of it included, fitted to its court (C4).
   const sampled = fullCurtain ?? samplePath(curtain).map(s => s.point),
-    ring = distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled,
+    ring = (distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled).filter(
+      (p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6
+    ),
     gatePoint = evaluateAnchor(curtain, gate.anchor);
   // The castle's earthworks are laid anew: its platform first, which the motte and the ditches then stand on and cut.
   const relief = built.environment?.relief;
   if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
   raiseCastlePlatform(built, settings);
-  const { plan, multiWard } = vectorCastlePlan(
+  const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,
       settings,
       ring,
@@ -1875,12 +1911,28 @@ function layVectorCastleWorks(
     }
   }
   let keepKept = false;
-  for (const b of plan.buildings) {
-    const before = pieces.length;
-    // A motte's keep is a timber tower on the mound, not a stone great tower.
-    const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
-    piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
-    if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
+  if (fortFacilities) {
+    const motteSlope = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
+    const motteCentre = motteSlope && polygonCentroid(motteSlope);
+    for (const f of fortFacilities.facilities) {
+      const before = pieces.length;
+      const isMotteKeep =
+        plan.style === "motte-bailey" &&
+        f.fortFacilityId === "fort.keep-tower.small" &&
+        !!motteCentre &&
+        distance(f.center, motteCentre) < 4;
+      const height = isMotteKeep ? 12 : f.heightMeters + f.elevationMeters;
+      piece("structure", f.footprint, height, isMotteKeep ? "#7a5f43" : f.bodyColor);
+      if (f.fortFacilityId.startsWith("fort.keep-tower.") && pieces.length > before) keepKept = true;
+    }
+  } else {
+    for (const b of plan.buildings) {
+      const before = pieces.length;
+      // A motte's keep is a timber tower on the mound, not a stone great tower.
+      const height = plan.style === "motte-bailey" && b.kind === "main_keep" ? 12 : (BUILDING_HEIGHT[b.kind] ?? 9);
+      piece("structure", b.polygon, height, plan.style === "motte-bailey" ? "#7a5f43" : "#8e887e");
+      if (b.kind === "main_keep" && pieces.length > before) keepKept = true;
+    }
   }
   const beforeTowers = pieces.length;
   for (const t of plan.towers)
@@ -1957,7 +2009,38 @@ function vectorCastlePlan(
     ...(motteAt ? { motteAt } : {}),
     ...(multiWard ? { fortMultiWard: multiWard } : {})
   });
-  if (styled.profile.style === "classic") {
+  let fortFacilities: FortFacilityLayoutResult | undefined;
+  if (settings.settlement === "fort") {
+    const wallWidthMeters = styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS;
+    const motteSlope = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon;
+    const motteCentre = motteSlope && polygonCentroid(motteSlope);
+    const motteRadius =
+      motteSlope && motteCentre ? Math.max(...motteSlope.map(p => distance(p, motteCentre))) * MOTTE_SUMMIT_SHARE : 0;
+    const wards = buildFortWardInputs({
+      outerRing: ring,
+      outerGate: gatePoint,
+      wallWidthMeters,
+      ...(multiWard ? { multiWard } : {}),
+      ...(motteSlope ? { mottePolygon: motteSlope } : {})
+    });
+    const featureBoundary = doc.environment?.features[CASTLE_FEATURE_ID]?.boundary.outer;
+    fortFacilities = layoutFortFacilities({
+      wards,
+      targetCapacity: settings.castle?.garrison ?? 0,
+      seed: settings.seed,
+      hasInnerGate: !!multiWard || !!plan.defensiveGates.some(d => d.kind === "simple_gate" && d.innerGate),
+      ...(motteCentre
+        ? { motteSummitKeep: { center: motteCentre, elevationMeters: 0, radiusMeters: motteRadius } }
+        : {}),
+      ...(featureBoundary ? { outerBoundary: featureBoundary } : {})
+    });
+    plan.buildings = fortFacilities.facilities.map(f => ({
+      id: f.id,
+      kind: FORT_FACILITY_CATALOG[f.fortFacilityId].legacyKind,
+      polygon: f.footprint,
+      roofStyle: f.roof === "lean-to" ? "lean_to" : "gable"
+    }));
+  } else if (styled.profile.style === "classic") {
     const form =
         settings.castle?.form ?? (makeRng(`${settings.seed}:castle:shape`)() < 0.6 ? "keep-bailey" : "courtyard"),
       layout = layoutCastleOnRing(ring, gatePoint, { id: CASTLE_FEATURE_ID, form, parts: [] }, 8);
@@ -1972,7 +2055,7 @@ function vectorCastlePlan(
       plan.courtyards = [{ polygon: layout.court, texture: "earth" }];
     }
   }
-  return { plan, styled, multiWard };
+  return { plan, styled, multiWard, fortFacilities };
 }
 
 /** The style builders' building kinds for the classic castle's parts (the mesh editor's keep is 16 m, its wings 7 m). */
@@ -2201,10 +2284,7 @@ export function restyleVectorCastle(doc: VectorCityDocument, style: string): Vec
   return next;
 }
 
-/** The castle's plan laid out again from the document as `raiseVectorCastle` laid it (C6): the same curtain, gate,
- * style and fitting, not saved. Absent when the castle is not the generation's own (its curtain edited by hand) or its
- * gate is gone. */
-function laidCastlePlan(doc: VectorCityDocument) {
+function computeLaidCastlePlan(doc: VectorCityDocument) {
   const feature = doc.environment?.features[CASTLE_FEATURE_ID],
     settings = doc.generation?.settings,
     curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
@@ -2224,7 +2304,7 @@ function laidCastlePlan(doc: VectorCityDocument) {
     mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
     platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID),
     // The motte stands where the generation seated it: its mound's centre.
-    { plan, multiWard } = vectorCastlePlan(
+    { plan, multiWard, fortFacilities } = vectorCastlePlan(
       doc,
       settings,
       ring,
@@ -2232,7 +2312,61 @@ function laidCastlePlan(doc: VectorCityDocument) {
       integrated || settings.castle.placement === "detached",
       mound?.kind === "mound" ? () => mound.center : undefined
     );
-  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard };
+  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities };
+}
+
+type LaidCastlePlanResult = ReturnType<typeof computeLaidCastlePlan>;
+const laidCastlePlanCache = new WeakMap<VectorCityDocument, { key: string; value: LaidCastlePlanResult }>();
+
+function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID];
+  const settings = doc.generation?.settings;
+  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  const gate = curtain ? Object.values(doc.connections.gates).find(g => g.wallPathId === curtain.id) : undefined;
+  const relief = doc.environment?.relief;
+  const earthworks = relief?.earthworks ?? [];
+  const mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
+  const platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID);
+  const landform = relief?.parts.find(p => p.kind === "castle-landform");
+  return [
+    doc.revision,
+    curtain?.id ?? "",
+    curtain?.revision ?? "",
+    curtain?.origin ?? "",
+    gate?.id ?? "",
+    gate?.anchor.segmentId ?? "",
+    gate?.anchor.t ?? "",
+    feature?.boundary.outer.length ?? 0,
+    settings?.seed ?? "",
+    settings?.settlement ?? "",
+    settings?.castle?.style ?? "",
+    settings?.castle?.garrison ?? "",
+    settings?.castle?.placement ?? "",
+    settings?.castle?.moat ?? "",
+    settings?.castle?.form ?? "",
+    landform?.kind === "castle-landform" ? landform.variant : "",
+    relief?.parts.length ?? 0,
+    earthworks.length,
+    mound?.kind === "mound" ? mound.center.join(",") : "",
+    platform?.kind === "platform" ? platform.levelMeters : ""
+  ].join("|");
+}
+
+/** The castle's plan laid out again from the document as `raiseVectorCastle` laid it (C6): the same curtain, gate,
+ * style and fitting, not saved. Absent when the castle is not the generation's own (its curtain edited by hand) or its
+ * gate is gone. */
+function laidCastlePlan(doc: VectorCityDocument): LaidCastlePlanResult {
+  const key = laidCastlePlanCacheKey(doc);
+  const hit = laidCastlePlanCache.get(doc);
+  if (hit && hit.key === key) return hit.value;
+  const value = computeLaidCastlePlan(doc);
+  laidCastlePlanCache.set(doc, { key, value });
+  return value;
+}
+
+/** Planned fort interior facilities layout for housing capacity, 2D plan, and 3D assembly (Phase F4). */
+export function vectorFortFacilityLayout(doc: VectorCityDocument): FortFacilityLayoutResult | undefined {
+  return laidCastlePlan(doc)?.fortFacilities;
 }
 
 /** The buildings of a castle its people sleep in: barracks, service ranges, halls and palace wings, a Japanese
@@ -2474,7 +2608,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
   | undefined {
   const laid = laidCastlePlan(doc);
   if (!laid) return undefined;
-  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard } = laid;
+  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities } = laid;
   const terrain = vectorTerrain(doc),
     // Keep the foundation terrace strictly under the castle's outer curtain wall so surrounding ascent roads
     // never clip or bury under an oversized precinct plinth.
@@ -2550,6 +2684,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...(wallSkirtMeters !== undefined ? { wallSkirtMeters } : {}),
       ...(towerSkirtMeters ? { towerSkirtMeters } : {}),
       ...(approachPlan ? { approachPlan } : {}),
+      ...(fortFacilities ? { fortFacilities } : {}),
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(curtainLine ? { curtainLine } : {}),
       ...(approachLeg

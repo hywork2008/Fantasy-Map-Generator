@@ -60,11 +60,18 @@ export interface KitBuilding {
   /** A rectangle: its first side runs along the building's length. */
   outline: readonly KitPoint[];
   heightMeters: number;
-  roof: "gable" | "lean-to" | "battlements" | "timber-deck";
+  roof: "gable" | "lean-to" | "battlements" | "timber-deck" | "well";
   /** For a lean-to: the side its roof rises to (the curtain it stands against). */
   highSide?: KitPoint;
   /** Ground under its foot above the assembly's (a keep on a motte). */
   baseMeters?: number;
+  /** Fort interior facility catalog ID for Phase F5 drop-in replacement (Phase F4). */
+  fortFacilityId?: string;
+  /** Foundation skirt depth extending below `y = 0` (Phase F4, Design Doc 2 §4.2 & §5). */
+  skirtMeters?: number;
+  /** Optional fallback hex color strings for body and roof (Phase F4, Design Doc 2 §5). */
+  bodyColor?: string;
+  roofColor?: string;
 }
 export interface KitGate {
   at: KitPoint;
@@ -594,6 +601,21 @@ const WALL_SURFACE: Record<KitBuilding["kind"], Surface> = {
   service: "plaster"
 };
 
+const FORT_BODY_SURFACE: Readonly<Record<string, Surface>> = {
+  "#8e887e": "pewter",
+  "#9c9284": STONE,
+  "#7a654d": "earth",
+  "#aba496": "plaster",
+  "#7f7b74": "pewter"
+};
+
+const FORT_ROOF_SURFACE: Readonly<Record<string, Surface>> = {
+  "#7d4a3a": "tile",
+  "#4e5861": "iron",
+  "#6e4c36": "oak",
+  "#767067": "pewter"
+};
+
 function buildingPart(kit: ModelKit, building: KitBuilding) {
   if (building.outline.length !== 4) {
     prism(kit, "castle-building", building.outline, 0, building.heightMeters, WALL_SURFACE[building.kind]);
@@ -601,14 +623,61 @@ function buildingPart(kit: ModelKit, building: KitBuilding) {
   }
   const { centre, length, depth, angle } = frame(building.outline),
     h = building.heightMeters,
-    wall = WALL_SURFACE[building.kind];
-  kit.box(`castle-${building.kind}`, [centre[0], h / 2, centre[1]], [length, h, depth], wall).rotation.y = -angle;
-  const ux = Math.cos(angle),
+    wall = building.bodyColor
+      ? (FORT_BODY_SURFACE[building.bodyColor] ?? WALL_SURFACE[building.kind])
+      : WALL_SURFACE[building.kind],
+    roofSurface = building.roofColor ? (FORT_ROOF_SURFACE[building.roofColor] ?? "tile") : "tile",
+    ux = Math.cos(angle),
     uz = Math.sin(angle);
   const corner = (sx: number, sz: number): KitPoint => [
     centre[0] + (ux * sx * length) / 2 - (uz * sz * depth) / 2,
     centre[1] + (uz * sx * length) / 2 + (ux * sz * depth) / 2
   ];
+  if (building.skirtMeters && building.skirtMeters > 0) {
+    kit.box(
+      "fort-skirt",
+      [centre[0], -building.skirtMeters / 2, centre[1]],
+      [length + 0.3, building.skirtMeters + 0.1, depth + 0.3],
+      "pewter"
+    ).rotation.y = -angle;
+  }
+  if (building.roof === "well") {
+    const curbW = Math.min(length, 2.8);
+    const curbD = Math.min(depth, 2.8);
+    kit.box("well-curb", [centre[0], 0.55, centre[1]], [curbW, 1.1, curbD], wall).rotation.y = -angle;
+    const postH = Math.max(1.2, h - 1.3 - 0.9);
+    for (const [sx, sz] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1]
+    ] as const) {
+      const px = centre[0] + ux * sx * (curbW * 0.42) - uz * sz * (curbD * 0.42);
+      const pz = centre[1] + uz * sx * (curbW * 0.42) + ux * sz * (curbD * 0.42);
+      kit.box("well-post", [px, 1.0 + postH / 2, pz], [0.22, postH, 0.22], "oak").rotation.y = -angle;
+    }
+    kit.cylinder(
+      "well-roof",
+      [centre[0], h - 0.65, centre[1]],
+      Math.min(length, depth) * 0.45,
+      1.3,
+      roofSurface,
+      0.05,
+      4
+    ).rotation.y = -angle + Math.PI / 4;
+    return;
+  }
+  kit.box(`castle-${building.kind}`, [centre[0], h / 2, centre[1]], [length, h, depth], wall).rotation.y = -angle;
+  if (building.fortFacilityId) {
+    const doorH = Math.min(2.6, Math.max(1.8, h * 0.55));
+    const doorW = Math.min(2.2, Math.max(1.0, length * 0.28));
+    kit.box(
+      "fort-door",
+      [centre[0] - uz * (depth / 2 + 0.02), doorH / 2, centre[1] + ux * (depth / 2 + 0.02)],
+      [doorW, doorH, 0.14],
+      "dark"
+    ).rotation.y = -angle;
+  }
   switch (building.roof) {
     case "battlements": {
       const c = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
@@ -649,7 +718,7 @@ function buildingPart(kit: ModelKit, building: KitBuilding) {
         )
       );
       geometry.computeVertexNormals();
-      const roof = kit.add("lean-to-roof", geometry, "tile");
+      const roof = kit.add("lean-to-roof", geometry, roofSurface);
       roof.position.set(centre[0], 0, centre[1]);
       roof.rotation.y = -angle;
       // Gable ends under the slope.
@@ -739,17 +808,24 @@ function buildingPart(kit: ModelKit, building: KitBuilding) {
         )
       );
       geometry.computeVertexNormals();
-      const roof = kit.add(
-        "gable-roof",
-        geometry,
-        building.kind === "chapel" || building.kind === "hall" ? "tile" : "tile"
-      );
+      const roof = kit.add("gable-roof", geometry, roofSurface);
       roof.position.set(centre[0], 0, centre[1]);
       roof.rotation.y = -angle;
       if (building.kind === "chapel") {
-        // A bell-cote over the west gable.
+        // A bell-cote over the west gable, plus a slender ridge spire for fallback chapel massing.
         const west = corner(-1, 0);
         kit.box("bell-cote", [west[0], h + rise + 1.2, west[1]], [1.2, 2.4, 1.6], STONE).rotation.y = -angle;
+        if (building.fortFacilityId) {
+          kit.cylinder(
+            "chapel-spire",
+            [centre[0], h + rise + 2.0, centre[1]],
+            0.9,
+            4.0,
+            roofSurface,
+            0.08,
+            4
+          ).rotation.y = -angle + Math.PI / 4;
+        }
       }
     }
   }

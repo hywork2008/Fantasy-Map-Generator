@@ -8,7 +8,8 @@ import {
   CASTLE_FEATURE_ID,
   vectorCastleAssembly,
   vectorCastleGlacis,
-  vectorFortApproachPlan
+  vectorFortApproachPlan,
+  vectorFortFacilityLayout
 } from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
@@ -601,4 +602,87 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
     expect(assembly.input.bridges?.some(b => b.kind === "viaduct")).toBe(true);
     expect(assembly.input.bridges?.some(b => b.kind === "drawbridge")).toBe(true);
   }, 240000);
+});
+
+describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F4)", () => {
+  it.each([
+    [10, "f4-int-10", "low-hill", "highMedieval"],
+    [80, "f4-int-80", "natural", "highMedieval"],
+    [250, "f4-int-250", "cliff-crag", "highMedieval"],
+    [400, "f4-int-400", "steep-hill", "highMedieval"],
+    [1000, "f4-int-1000", "natural", "lateMedieval"],
+    [400, "f4-int-roman", "low-hill", "classicalAntiquity"],
+    [500, "f4-int-bastion", "natural", "ageOfExploration"],
+    [120, "f4-int-motte", "natural", "earlyMedieval"]
+  ] as const)(
+    "houses 100%% of fort(%i, %s, %s, %s) inside castle with 0 camp buildings and 0 support huts",
+    (population, seed, siteTerrain, historicalPeriod) => {
+      const { doc } = fort(population, seed, false, {
+        historicalPeriod,
+        castle: { position: "auto", size: "auto", siteTerrain }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+      expect(doc.urban!.report.housingBuildings).toBe(0);
+      expect(doc.urban!.report.assignedPopulation).toBe(0);
+
+      const layout = vectorFortFacilityLayout(doc);
+      expect(layout).toBeDefined();
+      expect(layout!.overflowPopulation).toBe(0);
+      expect(layout!.castleHoused).toBeGreaterThanOrEqual(population);
+
+      const campEntries = doc.urban!.compound!.entries.filter(e => e.role === "camp");
+      expect(campEntries).toHaveLength(0);
+      expect(Object.keys(doc.placements).some(id => id.startsWith("compound:camp:"))).toBe(false);
+      expect(Object.keys(doc.paths).some(id => id.startsWith("compound:camp-street:"))).toBe(false);
+
+      const assembly = vectorCastleAssembly(doc)!;
+      expect(assembly.input.buildings.length).toBeGreaterThan(0);
+      expect(assembly.input.buildings.every(b => !!b.fortFacilityId && (b.skirtMeters ?? 0) >= 2)).toBe(true);
+      const model = createCastleAssembly(assembly.input);
+      expect(model.pickables.length).toBeGreaterThan(0);
+      model.dispose();
+    },
+    240000
+  );
+
+  it("spills into exterior camp only as a safety valve when fort size is forced too small (design doc 1 §6.2)", () => {
+    const { doc } = fort(800, "f4-overflow", false, {
+      historicalPeriod: "highMedieval",
+      castle: { position: "auto", size: "small", siteTerrain: "steep-hill" }
+    });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+    const layout = vectorFortFacilityLayout(doc)!;
+    expect(layout.overflowPopulation).toBeGreaterThan(0);
+    expect(doc.urban!.compound!.entries.some(e => e.role === "camp")).toBe(true);
+    expectFortClearOfLandform(doc, "steep-hill");
+  }, 240000);
+
+  it("generates browser-default fort (population 5000 with default rivers) well under 3 s without hanging", () => {
+    const settings: GenerationSettings = {
+      ...defaultGenerationSettings(),
+      settlementGroup: "fort",
+      population: defaultPopulationSettings(5000)
+    };
+    const editorInput = { seed: "fort-b", settings, frame, lotOccupancy: 1 };
+    const request = vectorCityRequest(
+      editorInput,
+      { ...defaultVectorCityChoices(editorInput), seed: "fort-b", targetPopulation: 5000, mode: "medieval-facilities" },
+      () => {
+        throw new Error("editor input expected");
+      }
+    );
+    const t0 = performance.now();
+    const doc = dispatchVectorGeneration(request.source, { ...request.task, landUse: false }).document;
+    const elapsedMs = performance.now() - t0;
+
+    expect(elapsedMs).toBeLessThan(3000);
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+    const layout = vectorFortFacilityLayout(doc)!;
+    expect(layout.facilities.length).toBeGreaterThan(10);
+    expect(layout.castleHoused).toBeGreaterThan(2000);
+    expect(doc.urban!.compound!.entries.some(e => e.role === "camp")).toBe(true);
+  });
 });
