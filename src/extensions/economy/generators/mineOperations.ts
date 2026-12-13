@@ -400,14 +400,21 @@ export function getMineOreGoodIds(deposit: Pick<MineralDeposit, "yields">): numb
  * `getStockMonthsHiringShare()` at
  * `mineHiringStockMonths` and `mineHiringFloorStockMonths`): like ingots (§26.12), ore's price follows the units
  * sold, not the stock. An ore that does not sell at its pithead still adds nothing.
+ *
+ * With `smelterCap` (§26.19) the ores count by price, but for no more than `smelterShare`, the share of its crew the
+ * smelter on the mine's deposit hires (`getSmelterHiringShare()`): a furnace cut for its piling ingots smelted less
+ * ore, and the mine dug on and sent it off to markets that piled it unsmelted (§26.16). Without a smelter, by price.
  */
 export function getMineHiringShare(
   operation: Pick<MineOperation, "marketId" | "burgId" | "priceRatioMonths" | "stockDemandMonths">,
-  deposit: Pick<MineralDeposit, "yields" | "cell">
+  deposit: Pick<MineralDeposit, "yields" | "cell">,
+  smelterShare?: number
 ): number {
   const prices = getMineHiringPrices(operation, deposit);
   const settings = getMarketSettings();
-  if (settings.mineHiringBasis === "price") return getHiringShareAtPrices(operation, prices);
+  const capped = settings.mineHiringBasis === "smelterCap" && smelterShare !== undefined;
+  if (settings.mineHiringBasis === "price" || (settings.mineHiringBasis === "smelterCap" && !capped))
+    return getHiringShareAtPrices(operation, prices);
   const ores = new Set(getMineOreGoodIds(deposit));
   let base = 0;
   let kept = 0;
@@ -415,13 +422,15 @@ export function getMineHiringShare(
     const ratio = getHiringPriceRatio(operation.priceRatioMonths, price.goodId, price.ratio);
     base += price.weight;
     if (ratio <= EXTRACTION_UNSOLD_PRICE_RATIO) continue;
-    const share = ores.has(price.goodId)
-      ? getStockMonthsHiringShare(
-          getStockMonths(operation, price.goodId, getOreStockDemand),
-          settings.mineHiringStockMonths,
-          settings.mineHiringFloorStockMonths
-        )
-      : Math.min(1, ratio);
+    const share = !ores.has(price.goodId)
+      ? Math.min(1, ratio)
+      : capped
+        ? Math.min(1, ratio, smelterShare ?? 1)
+        : getStockMonthsHiringShare(
+            getStockMonths(operation, price.goodId, getOreStockDemand),
+            settings.mineHiringStockMonths,
+            settings.mineHiringFloorStockMonths
+          );
     kept += price.weight * share;
   }
   if (!(base > 0)) return 1;

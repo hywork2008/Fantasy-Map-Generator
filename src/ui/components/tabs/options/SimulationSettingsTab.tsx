@@ -172,7 +172,9 @@ import {
   MERCHANT_PROFIT_USES,
   type MerchantProductionOrderMode,
   type MerchantProfitUse,
+  MINE_HIRING_BASIS_MODES,
   MINE_ROYALTY_OWNER_MODES,
+  type MineHiringBasisMode,
   type MineRoyaltyOwnerMode,
   PEAT_CUT_PLAN_MODES,
   type PeatCutPlanMode,
@@ -1576,12 +1578,12 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={e =>
                   setMarketSettingsState(
                     setMarketSettings({
-                      mineHiringBasis: e.target.value as HiringBasisMode
+                      mineHiringBasis: e.target.value as MineHiringBasisMode
                     })
                   )
                 }
               >
-                {HIRING_BASIS_MODES.map(mode => (
+                {MINE_HIRING_BASIS_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.mineHiringBasis_${mode}`)}
                   </option>

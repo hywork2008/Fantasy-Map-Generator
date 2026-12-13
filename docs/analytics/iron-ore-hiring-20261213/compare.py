@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 source = open(os.path.join(HERE, "..", "iron-pile-20261213", "pile.py")).read()
 exec(source[: source.rindex("main()")])  # summarize(), load() and the constants, without running pile.py
 
-RUNS = ("mp", "m2-6", "m3-12", "m6-24", "u2-6")
+RUNS = ("mp", "m2-6", "m3-12", "m6-24", "u2-6", "c2-6")
 
 
 def share(items):

@@ -155,6 +155,26 @@ describe("MineOperationsModule", () => {
     expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 + 200 * 0.5) / 500, 6);
   });
 
+  it("caps its ore crew at the share its deposit's smelter hires (iron-supply.md §26.19)", () => {
+    setMarketSettings({ mineHiringBasis: "smelterCap" });
+    const deposit = {
+      yields: [
+        { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
+        { commodity: "silver" as const, reserveTons: 10, annualCapacityTons: 10 }
+      ]
+    };
+    const market = getMarkets()[0];
+    // Both ores at their worth; the smelter hires 0.4 of its crew: the mine hires 0.4 of its own.
+    market.goods[1] = { stock: 0, price: 3 };
+    market.goods[2] = { stock: 0, price: 20 };
+    const mine = { marketId: 1 };
+    expect(getMineHiringShare(mine, deposit, 0.4)).toBeCloseTo(0.4, 6);
+    // Below the cap the price decides, and without a smelter the price alone.
+    market.goods[1] = { stock: 0, price: 1.5 };
+    expect(getMineHiringShare(mine, deposit, 0.6)).toBeCloseTo((300 * 0.5 + 200 * 0.6) / 500, 6);
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * 0.5 + 200) / 500, 6);
+  });
+
   it("creates an accessible operation and supplies every co-product to its market", () => {
     // Precious metals are counted in kg on the market, reserves in tonnes (goodUnits.ts).
     getGoods()[1].unit = "kg";

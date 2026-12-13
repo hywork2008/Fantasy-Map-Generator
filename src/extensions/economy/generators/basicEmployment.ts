@@ -114,11 +114,15 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
   }
 
   const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  // The share each deposit's smelter hires, which caps its mine's ore crew (`mineHiringBasis` `smelterCap`).
+  const smelterShareByDeposit = new Map<number, number>();
   // Resource operations retain their physical site, but their labor comes from the whole market.
   // Refining precedes extraction because an Ore buffer is useful while a zero-worker smelter
   // blocks every downstream metal Good.
   for (const smelter of getSmelterOperations()) {
     if (!smelter.active || !smelter.burgId || !smelter.marketId) continue;
+    const hiringShare = getSmelterHiringShare(smelter, depositsById.get(smelter.depositId));
+    smelterShareByDeposit.set(smelter.depositId, hiringShare);
     pushMarketWorkforceSlot(marketWorkforceSlots, smelter.marketId, {
       burgId: smelter.burgId,
       ...crewSlot(
@@ -128,7 +132,7 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
         value => {
           smelter.workers = value;
         },
-        getSmelterHiringShare(smelter, depositsById.get(smelter.depositId))
+        hiringShare
       )
     });
   }
@@ -147,7 +151,7 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
         value => {
           mine.workers = value;
         },
-        getMineHiringShare(mine, deposit)
+        getMineHiringShare(mine, deposit, smelterShareByDeposit.get(mine.depositId))
       )
     });
   }
