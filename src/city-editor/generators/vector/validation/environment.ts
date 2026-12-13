@@ -395,7 +395,15 @@ function validVectorRelief(r: unknown): boolean {
           (!Array.isArray(c.summitPolygon) ||
             c.summitPolygon.length < 3 ||
             c.summitPolygon.length > 64 ||
-            !c.summitPolygon.every(reliefPoint)))
+            !c.summitPolygon.every(reliefPoint))) ||
+        (c.front !== undefined &&
+          (!record(c.front) ||
+            !finite((c.front as Record<string, unknown>).lengthMeters) ||
+            !finite((c.front as Record<string, unknown>).halfWidthMeters) ||
+            ((c.front as Record<string, number>).lengthMeters as number) <= 0 ||
+            ((c.front as Record<string, number>).halfWidthMeters as number) <= 0 ||
+            ((c.front as Record<string, unknown>).origin !== undefined &&
+              !reliefPoint((c.front as Record<string, unknown>).origin))))
       )
         return false;
     }

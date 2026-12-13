@@ -71,6 +71,54 @@ function latticeHeight(part: VectorReliefLatticePart, point: Point): number {
 }
 
 function castleLandformHeight(part: VectorReliefCastleLandformPart, point: Point): number {
+  const body = castleLandformBodyHeight(part, point);
+  return part.front ? Math.max(body, castleLandformFrontHeight(part, part.front, point)) : body;
+}
+
+/** Distance from `point` to the landform's summit plateau: 0 on it. */
+function castleSummitDistance(part: VectorReliefCastleLandformPart, point: Point): number {
+  if (part.summitPolygon && part.summitPolygon.length >= 3) {
+    if (pointInRing(point, part.summitPolygon)) return 0;
+    return distanceToLine(point, part.summitPolygon, true);
+  }
+  return Math.max(0, Math.hypot(point[0] - part.center[0], point[1] - part.center[1]) - part.summitRadiusMeters);
+}
+
+/**
+ * The level ground before a castle's gate (fort approach consistency §6): at the summit's height along the approach
+ * axis for `lengthMeters` beyond the gate's side (`origin`; the summit's edge where absent), then falling to the foot
+ * over what is left of the foot's span; to either side it falls as the landform's flanks do (a crag's as cliffs).
+ */
+function castleLandformFrontHeight(
+  part: VectorReliefCastleLandformPart,
+  front: NonNullable<VectorReliefCastleLandformPart["front"]>,
+  point: Point
+): number {
+  const origin = front.origin ?? part.center,
+    dx = point[0] - origin[0],
+    dy = point[1] - origin[1],
+    ux = Math.cos(part.approachRadians),
+    uy = Math.sin(part.approachRadians);
+  const along = dx * ux + dy * uy;
+  if (along <= 0) return 0;
+  const lateral = Math.abs(dx * uy - dy * ux),
+    footSpan = Math.max(1e-6, part.baseRadiusMeters - part.summitRadiusMeters),
+    // Measured from the gate's side where it is known: a summit drawn inside the precinct takes none of it.
+    reach = front.origin ? along : castleSummitDistance(part, point),
+    endRun = Math.max(4, footSpan - front.lengthMeters),
+    sideRun =
+      part.variant === "cliff-crag"
+        ? Math.min(footSpan, Math.max(8, part.riseMeters * 0.4))
+        : Math.max(6, footSpan * 0.6),
+    tEnd = reach <= front.lengthMeters ? 0 : (reach - front.lengthMeters) / endRun,
+    tSide = lateral <= front.halfWidthMeters ? 0 : (lateral - front.halfWidthMeters) / sideRun;
+  if (tEnd >= 1 || tSide >= 1) return 0;
+  // Down from its end the road runs on: an even fall (steepest 1.2 × rise / run against a smoothstep's 1.5 ×), eased
+  // only a little into the plateau and the plain.
+  return part.riseMeters * (0.6 * (1 - tEnd) + 0.4 * (1 - smoothstep(tEnd))) * (1 - smoothstep(tSide));
+}
+
+function castleLandformBodyHeight(part: VectorReliefCastleLandformPart, point: Point): number {
   const dx = point[0] - part.center[0],
     dy = point[1] - part.center[1];
   const footSpan = Math.max(1e-6, part.baseRadiusMeters - part.summitRadiusMeters);

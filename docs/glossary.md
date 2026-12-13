@@ -135,3 +135,4 @@
 | `FortApproachPlan`（`approachPlan`） | 城門アプローチの計画 | アプローチ計画 | 城門アプローチの堀・橋・外バービカンの形と高さ |
 | `outerBarbican`（`FortApproachOuterBarbican`） | 外バービカン | 堀外バービカン、橋頭堡 | 城門アプローチの計画が置くバービカン。`kind` が `"barbican-gate"` は橋頭堡型、`"forecourt"` は前庭型 |
 | `outerAbutment` | 橋の外端 | 進入起点、橋台 | 城門アプローチの橋が外側の地面に着く点 |
+| `front`（`VectorReliefCastleLandformPart`） | 城門の前の平場 | 首の堀の尾根（`neck`）、門前の平場（`apron`） | 砦の城の立地地形の部品が、城門から進入方向へ頂上の高さのまま伸ばす平らな地面。堀・橋・外バービカンがその上に立つ |

@@ -573,6 +573,22 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
   // straight run beyond its outer passage (B4, B8). A bridgehead stands on the ditch's far lip, so the bridge lands in
   // it and no way runs round it to the bridge (B1, B2); a forecourt stands against the gate.
   const straightEnd = input.straightMeters - BARBICAN_EXIT_STRAIGHT_METERS;
+  // The approach road's course beyond `reach` from the gate: a barbican keeps off it as off any other road, or a road
+  // winding back past the gate would run across its walls (B3, B5).
+  const approachFrom = (reach: number): Point[][] => {
+    const line = input.approachLine ?? [];
+    if (line.length < 2) return [];
+    const fromGate =
+      distance(line[0], input.gatePoint) <= distance(line[line.length - 1], input.gatePoint)
+        ? line
+        : [...line].reverse();
+    let walked = 0;
+    for (let i = 1; i < fromGate.length; i++) {
+      walked += distance(fromGate[i - 1], fromGate[i]);
+      if (walked > reach) return [fromGate.slice(i)].filter(l => l.length >= 2);
+    }
+    return [];
+  };
   let bridgeOuter = outerAbutment;
   let barbicanSite: { kind: FortApproachOuterBarbican["kind"]; outline: Point[]; start: Point; end: Point } | undefined;
   if (input.mode === "barbican-flat") {
@@ -580,10 +596,14 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     if (depth >= BARBICAN_MIN_DEPTH_METERS) {
       const end: Point = [input.gatePoint[0] + outward[0] * depth, input.gatePoint[1] + outward[1] * depth];
       const outline = orientedRect(input.gatePoint, outward, 0, depth, 6.0);
-      if (polygonClearOfObstacles(outline, otherRoads, waterPolys) && polygonClearOfRoads(outline, otherRoads))
+      if (
+        polygonClearOfObstacles(outline, otherRoads, waterPolys) &&
+        polygonClearOfRoads(outline, [...otherRoads, ...approachFrom(depth + BARBICAN_ROAD_CLEAR_METERS + 1)])
+      )
         barbicanSite = { kind: "forecourt", outline, start: input.gatePoint, end };
     }
-  } else if (spec.hasOuterBarbican) {
+  } else if (spec.hasOuterBarbican && (!bridgeMode || !!ditch || !!input.hasWetMoat)) {
+    // A bridgehead stands on a ditch's lip: with no ditch dug it would stand alone in the field (B1).
     const startDist =
       ditch && bridgeMode && bridgeLen >= 10 && !skipForSkew
         ? lipMargin + ditchWidth
@@ -594,7 +614,13 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
       const start: Point = [input.gatePoint[0] + outward[0] * startDist, input.gatePoint[1] + outward[1] * startDist];
       const end: Point = [start[0] + outward[0] * depth, start[1] + outward[1] * depth];
       const outline = orientedRect(start, outward, 0, depth, halfW);
-      if (polygonClearOfObstacles(outline, otherRoads, waterPolys) && polygonClearOfRoads(outline, otherRoads)) {
+      if (
+        polygonClearOfObstacles(outline, otherRoads, waterPolys) &&
+        polygonClearOfRoads(outline, [
+          ...otherRoads,
+          ...approachFrom(startDist + depth + BARBICAN_ROAD_CLEAR_METERS + 1)
+        ])
+      ) {
         barbicanSite = { kind: "barbican-gate", outline, start, end };
         bridgeOuter = start;
       }

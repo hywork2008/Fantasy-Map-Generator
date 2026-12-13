@@ -47,6 +47,15 @@ export interface VectorReliefCastleLandformPart {
   approachRadians: number;
   /** Optional polygonal cliff/ridge summit outline matched to an irregular terrain-hugging curtain wall. */
   summitPolygon?: Point[];
+  /**
+   * Level ground before the gate (docs/plan/ce-meshless-fort-approach-consistency.md §6): the summit carried out along
+   * `approachRadians` for `lengthMeters`, `halfWidthMeters` either side of the axis, so the gate approach's ditch,
+   * bridge and barbican stand at the gate's level; beyond, it falls to the foot. A spur's neck on a steep hill or a crag,
+   * an apron on a low hill. `origin`, the middle of the precinct side the gate opens on, carries the axis and starts the
+   * length (where absent the axis runs through the landform's centre and the length starts at the summit's edge).
+   * Absent in documents saved before it.
+   */
+  front?: { lengthMeters: number; halfWidthMeters: number; origin?: Point };
 }
 
 export type VectorReliefPart =

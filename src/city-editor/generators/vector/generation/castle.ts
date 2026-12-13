@@ -1465,7 +1465,34 @@ export function applyCastleSiteLandform(
     .filter(q => !wallRing || !pointInPolygon(q, wallRing))
     .sort((a, b) => distance(a, center) - distance(b, center))[0];
   const approachTarget = nearestRoadPoint ?? hub;
-  const approachRadians = Math.atan2(approachTarget[1] - center[1], approachTarget[0] - center[0]);
+  // A fort's gate opens on the precinct side facing that road (`raiseVectorCastle`): its ridge or level ground runs out
+  // square from that side, so the gate faces the way up (fort approach consistency §6).
+  const gateSide = isFort && !isWallIntegrated ? precinctSideFacing(site.outer, approachTarget) : undefined;
+  const approachRadians = gateSide
+    ? Math.atan2(gateSide.normal[1], gateSide.normal[0])
+    : Math.atan2(approachTarget[1] - center[1], approachTarget[0] - center[0]);
+  // The level ground the gate approach's ditch, bridge and barbican stand on (§6): as long as the road's straight leg
+  // from the gate, leaving the rest of the foot to fall to the plain.
+  const frontMode = gateSide
+    ? resolveFortApproachMode({
+        explicit: settings.castle.approachMode,
+        terrain: variant,
+        isFort,
+        isMotte,
+        hasMoat: !!settings.castle.moat,
+        seed: settings.seed
+      })
+    : undefined;
+  const front = frontMode
+    ? {
+        lengthMeters: Math.min(
+          desiredApproachStraightMeters(frontMode) - FRONT_EXIT_ON_SLOPE_METERS,
+          footWidth * FRONT_MAX_FOOT_SHARE
+        ),
+        halfWidthMeters: FORT_APPROACH_SPECS[frontMode].reserveWidthMeters / 2 + 4,
+        origin: gateSide!.mid
+      }
+    : undefined;
 
   const part = {
     kind: "castle-landform" as const,
@@ -1475,7 +1502,8 @@ export function applyCastleSiteLandform(
     baseRadiusMeters,
     riseMeters,
     approachRadians,
-    ...(summitPolygon ? { summitPolygon } : {})
+    ...(summitPolygon ? { summitPolygon } : {}),
+    ...(front && front.lengthMeters > 4 ? { front } : {})
   };
 
   if (!doc.environment) doc.environment = { features: {}, hidden: [] };
@@ -1707,6 +1735,76 @@ export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
 /** Minimum curtain side length for an open town-side curtain so a gate and barbican clear the town-wall junctions. */
 const MIN_OPEN_GATE_SIDE_METERS = 24;
 
+/**
+ * Start a fort's level ground before its gate at the gate's curtain, not the precinct's edge (§6, H5): the precinct's
+ * margin before the gate would otherwise fall away from the summit under the gate's barbican. Its far end stays where
+ * it was laid. Before the road is laid, so it is routed on that ground.
+ */
+function settleCastleFront(part: VectorReliefCastleLandformPart, curtainInsetMeters: number) {
+  const side = part.front?.origin;
+  if (!part.front || !side) return;
+  part.front = {
+    ...part.front,
+    lengthMeters: part.front.lengthMeters + curtainInsetMeters,
+    origin: [
+      side[0] - Math.cos(part.approachRadians) * curtainInsetMeters,
+      side[1] - Math.sin(part.approachRadians) * curtainInsetMeters
+    ]
+  };
+}
+
+/** The share of a landform's foot its level ground before the gate may take; the rest falls to the plain. */
+const FRONT_MAX_FOOT_SHARE = 0.6;
+/** How much of the road's straight leg from the gate already runs down the slope beyond the level ground: the last
+ * metres of the exit straight beyond a barbican (B8) need no level ground, and the descent gains that length. */
+const FRONT_EXIT_ON_SLOPE_METERS = 4;
+
+/**
+ * The side of a closed precinct `facingSide` opens a gate on towards `towards`, with its outward normal: a fort's
+ * landform runs its level ground out square from it (fort approach consistency §6).
+ */
+function precinctSideFacing(precinct: Point[], towards: Point): { mid: Point; normal: Point } {
+  const mid = facingSide(precinct, towards),
+    centre: Point = [
+      precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
+      precinct.reduce((n, p) => n + p[1], 0) / precinct.length
+    ],
+    i = precinct.findIndex(
+      (a, k) =>
+        distance(mid, [
+          (a[0] + precinct[(k + 1) % precinct.length][0]) / 2,
+          (a[1] + precinct[(k + 1) % precinct.length][1]) / 2
+        ]) < 1e-9
+    ),
+    a = precinct[i],
+    b = precinct[(i + 1) % precinct.length],
+    length = distance(a, b) || 1;
+  let normal: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+  if (normal[0] * (mid[0] - centre[0]) + normal[1] * (mid[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
+  return { mid, normal };
+}
+
+/** The precinct side whose outward normal is nearest `radians`: where a fort's landform faces its gate (§6). */
+function precinctSideToward(precinct: Point[], radians: number): Point {
+  const centre: Point = [
+    precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
+    precinct.reduce((n, p) => n + p[1], 0) / precinct.length
+  ];
+  let best: { mid: Point; score: number } | undefined;
+  for (let i = 0; i < precinct.length; i++) {
+    const a = precinct[i],
+      b = precinct[(i + 1) % precinct.length],
+      length = distance(a, b);
+    if (length < 1e-6) continue;
+    const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let normal: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+    if (normal[0] * (mid[0] - centre[0]) + normal[1] * (mid[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
+    const score = normal[0] * Math.cos(radians) + normal[1] * Math.sin(radians) + length * 1e-6;
+    if (!best || score > best.score) best = { mid, score };
+  }
+  return best?.mid ?? centre;
+}
+
 /** The middle of the side of `precinct` (or an open curtain line) that faces `towards`: a gate there opens square to its side. */
 function facingSide(precinct: Point[], towards: Point, open = false): Point {
   const centre: Point = [
@@ -1842,8 +1940,15 @@ export function raiseVectorCastle(
   const landformPart = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   const hasCastleLandform = landformPart?.kind === "castle-landform";
   const useAscent = detached || (settings.settlement === "fort" && hasCastleLandform);
+  // The bearing a fort's landform faces its gate on (§6), where it was raised for the gate approach.
+  const landformFront =
+    settings.settlement === "fort" && landformPart?.kind === "castle-landform" && landformPart.front
+      ? landformPart.approachRadians
+      : undefined;
   const baseInset = castleCurtainInset(doc, settings, !!integrated || detached, site.outer);
   const plannedStyle = vectorCastleProfile(doc, settings, !!integrated || detached).profile.style;
+  if (landformFront !== undefined && !integrated)
+    settleCastleFront(landformPart as VectorReliefCastleLandformPart, baseInset);
   const plannedTerrain = laidCastleSiteTerrain(doc);
   const plannedApproachMode = !integrated
     ? resolveFortApproachMode({
@@ -1925,11 +2030,15 @@ export function raiseVectorCastle(
           // The gate opens in the middle of the side facing its road, clear of the corner towers (castle overhaul C4).
           ...(midGate
             ? {
-                gateNear: facingSide(
-                  integrated ? integrated.curtain : site.outer,
-                  near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
-                  !!integrated
-                )
+                // A fort's landform faces its gate side (§6): the gate opens there whichever road is tried.
+                gateNear:
+                  landformFront && !integrated
+                    ? precinctSideToward(site.outer, landformFront)
+                    : facingSide(
+                        integrated ? integrated.curtain : site.outer,
+                        near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
+                        !!integrated
+                      )
               }
             : {}),
           ...(needCustomApproach && !straightAscent
@@ -2596,6 +2705,15 @@ function castleApproachLeg(
             sl = Math.hypot(sx, sy);
           if (sl <= 1e-6) continue;
           if ((sx * ux + sy * uy) / sl < 0.995) break;
+          // Straight as the sampled course below counts it: within 0.25 m of the first segment's line, so a barbican
+          // laid square along it still has the road through both its passages (B3).
+          const across = (q: Point) => Math.abs((q[0] - ordered[0].from[0]) * -uy + (q[1] - ordered[0].from[1]) * ux),
+            a0 = across(ordered[i].from),
+            a1 = across(ordered[i].to);
+          if (a1 > 0.25) {
+            if (a1 > a0) straightMeters += (sl * Math.max(0, 0.25 - a0)) / (a1 - a0);
+            break;
+          }
           straightMeters += sl;
         }
         return { towards: [gatePoint[0] + ux * 10, gatePoint[1] + uy * 10], straightMeters };
