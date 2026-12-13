@@ -13,6 +13,7 @@
   | --- | --- |
   | `docs/analytics/raw/iron-tools-stage-20261214/maps/world-3002.fmg` | `02d0e84962510cd800e487d7f874d020056f5cbd78b4a960ea0c58d9a22db3db` |
   | `docs/analytics/raw/iron-tools-stage-20261214/stage-3002.jsonl` | `a891af9b2a4a33b530034a630d2bd50ec4e254d6f255b7ab7e0e103efcb6f958` |
+| `docs/analytics/raw/iron-tools-stage-20261214/iron-samples-3002.ndjson`（§5、sim の項目 `iron`） | `3c3f2b4137a53e0674d1be54bed19a84fe42f9b10fc54e7a353f60ee5befc09f` |
 | `docs/analytics/raw/iron-tools-stage-20261214/stage-3002-t1.jsonl`（§4、案T1 の後） | `a68735f563e11f0ba28efcb2813749e5c4dbd4e2032d7290546ec38c6b9adb22` |
 
 ## 2. 結果
@@ -54,3 +55,25 @@ iron-distribution.md §5 J-1.8 の案T1（農具の不足の損に、セルの�
 - `locked` の国の畑は損を受けず、`known` の国の畑は不足の1/10 だけ受ける。
 - 市場4 には国に属さないセル（耕地17.8万 ha）があり、時代の始まりの段階（倍率1）で読むので、市場の蓄えのまま損を受ける。そこに住む人の文化は見ていない。
 - 鉄の品の需要と市場の蓄えは、§2 とほぼ同じ（市場5 の蓄えが 0.851 → 0.854）。
+
+## 5. 案D3 の物差しの動作確認（2026-12-14）
+
+iron-distribution.md §5 J-1.9 の物差し（sim の項目 `iron` と `npm run iron:metric`）を、同じ地図で確かめた。
+
+- 走らせ方: `FMG_CONFLICT_AUTONOMY=peace npm run sim -- <world-3002.fmg> --months 14 --sample-every-months 1 --samples <out> --sample-detail iron --world-setting fmg-caravan-raids=off`（約34秒）。
+- `--metric emptyDays`: 14サンプル、鉄の製錬所の無い市場5、空の割合0.929、足りない市場5。この地図には鉄の製錬所が1つも無く、どの市場も延べ棒がほとんど無い。
+- `--metric loss`（年、14サンプルの平均）:
+
+  | 項目 | 値 |
+  | --- | ---: |
+  | 耕地 | 434万 ha |
+  | 畑の手間 | 1億5,934万人日 |
+  | 増えた手間 | 230万人日（1.44%） |
+  | 平年の収穫 | 130万 t |
+  | 減った収穫 | 3,002 t（0.23%） |
+  | 増えた手間の値 | 36,486 |
+  | 減った収穫の値 | 6,515 |
+  | 損の合計 | 43,001 |
+
+- 市場ごとの損は、9,237〜11,297（市場1・2・3・5）と、エルフの国の市場4 の2,303。市場4 の損は国に属さないセルの分で、エルフの国の畑には損が無い（案T1）。
+- 空の日の物差しは、延べ棒が無い地図のすべての市場を「足りない」と数えるが、損の物差しでは、14か月の時点の損は畑の手間の1〜2% にとどまる。農具の蓄えが年ごとに下がるので、損はこれから増える。

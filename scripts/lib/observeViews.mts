@@ -15,6 +15,7 @@ import { poolBalance } from "../../src/extensions/economy/generators/personalCas
  */
 import type { WorldContext } from "../../src/context/worldContext";
 import { collectFarmlandSnapshot } from "../../src/services/farmlandObservation";
+import { observeIronShortfall } from "../../src/extensions/economy/generators/ironShortfallObservation";
 import { getCultivatedArea } from "../../src/extensions/economy/context/agriculture";
 import { getEconomySlice, isEconomyContextReady } from "../../src/extensions/economy/context/economyApi";
 import {
@@ -75,9 +76,9 @@ import { approachProfiles, CARGO_CLASSES, cargoClassOf } from "../../src/service
 import { APPROACH_ANNUAL_RETENTION, burgApproachPrior, burgApproachProfiles } from "../../src/extensions/economy/generators/approachLedger";
 
 export const SAMPLE_VERSION = 1;
-export const SAMPLE_DETAILS = ["burgs", "routes", "approaches", "corridors", "markets", "wealth", "luxury", "trade", "farmland"] as const;
+export const SAMPLE_DETAILS = ["burgs", "routes", "approaches", "corridors", "markets", "wealth", "luxury", "trade", "farmland", "iron"] as const;
 export type SampleDetail = (typeof SAMPLE_DETAILS)[number];
-const DEFAULT_SAMPLE_DETAILS = SAMPLE_DETAILS.filter(detail => detail !== "farmland");
+const DEFAULT_SAMPLE_DETAILS = SAMPLE_DETAILS.filter(detail => detail !== "farmland" && detail !== "iron");
 
 export { CARGO_CLASSES, cargoClassOf, type CargoClass } from "../../src/services/approachProfile";
 
@@ -247,6 +248,8 @@ export function createObserveViews(getWorld: () => WorldContext, clock: () => Ob
     if (details.includes("luxury")) out.luxury = luxury();
     if (details.includes("trade")) out.trade = trade();
     if (details.includes("farmland")) out.farmland = farmland();
+    // The iron shortfall's loss and the iron goods' stock (docs/plan/iron-distribution.md §5 J-1 option D3).
+    if (details.includes("iron")) out.iron = economy() ? observeIronShortfall() : null;
     return out;
   }
 

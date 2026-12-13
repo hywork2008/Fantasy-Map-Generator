@@ -27,7 +27,8 @@
  * --hash       print the golden digest of the result (same hash as `npm run test:sim-golden`).
  * --sample-every-months N   advance in N-month strides and append an observatory sample per stride
  *              to --samples (docs/plan/approach-traffic-observatory.md §6); same strides as sim:server.
- * --sample-detail burgs,routes,approaches,corridors,markets,wealth,luxury,trade   limit the sample (default: all)
+ * --sample-detail burgs,routes,approaches,corridors,markets,wealth,luxury,trade,farmland,iron   limit the sample
+ *                            (default: all but farmland and iron; iron: the iron shortfall's loss, npm run iron:metric)
  * --money-flows f.ndjson   with --sample-every-months: per stride, the change of every money stock
  *              attributed to the tick step that made it (docs/plan/initial-wealth-calibration.md §5.1)
  * --settlement-reports f.ndjson   one line per economy settlement (MonthlySettlementReport,
