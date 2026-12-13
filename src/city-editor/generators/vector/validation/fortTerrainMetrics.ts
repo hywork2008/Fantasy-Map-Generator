@@ -1,0 +1,380 @@
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { CART_GRADE } from "@/city-editor/generators/vector/generation/reliefRoutes";
+import { vectorTownExtent } from "@/city-editor/generators/vector/generation/townExtent";
+import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+
+/** Quantitative terrain, stronghold-site, and approach-road metrics for CE meshless forts (Phase T0). */
+export interface FortTerrainMetrics {
+  hasRelief: boolean;
+  partKinds: string[];
+  reliefJsonChars: number;
+  spanMeters: number;
+  minElevationMeters: number;
+  maxElevationMeters: number;
+  totalReliefMeters: number;
+  elevationStdMeters: number;
+  castlePresent: boolean;
+  castleCenter: Point;
+  summitMeanMeters: number;
+  summitReliefMeters: number;
+  prominenceMeters: number;
+  defensibleArcShare: number;
+  steepArcShare: number;
+  aspectEntropy: number;
+  slopedCellShare: number;
+  steepCellShare: number;
+  valleyDensity: number;
+  ridgeCellShare: number;
+  localPeakCount: number;
+  approachPresent: boolean;
+  approachLengthMeters: number;
+  approachMaxGrade: number;
+  approachMeanGrade: number;
+  withinCartGrade: boolean;
+}
+
+export interface TerrainFieldSampleOptions {
+  castleCenter?: Point;
+  castleRing?: Point[];
+  nonRiverWater?: VectorPolygon[];
+  gridSize?: number;
+}
+
+export type TerrainFieldMetrics = Omit<
+  FortTerrainMetrics,
+  | "hasRelief"
+  | "partKinds"
+  | "reliefJsonChars"
+  | "castlePresent"
+  | "approachPresent"
+  | "approachLengthMeters"
+  | "approachMaxGrade"
+  | "approachMeanGrade"
+  | "withinCartGrade"
+>;
+
+function rayRingExitRadius(ring: Point[], origin: Point, dir: Point): number | undefined {
+  let best: number | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const ex = b[0] - a[0];
+    const ey = b[1] - a[1];
+    const denom = dir[0] * ey - dir[1] * ex;
+    if (Math.abs(denom) < 1e-9) continue;
+    const wx = a[0] - origin[0];
+    const wy = a[1] - origin[1];
+    const t = (wx * ey - wy * ex) / denom;
+    const s = (wx * dir[1] - wy * dir[0]) / denom;
+    if (t > 1e-6 && s >= 0 && s <= 1 && (best === undefined || t < best)) best = t;
+  }
+  return best;
+}
+
+/**
+ * Sample terrain roughness, aspect entropy, D8 valley density, ridge share, peak count, and local stronghold
+ * defensibility from an elevation callback over a square domain of `spanMeters` around `center`.
+ */
+export function sampleTerrainFieldMetrics(
+  heightAt: (p: Point) => number,
+  center: Point,
+  spanMeters: number,
+  options: TerrainFieldSampleOptions = {}
+): TerrainFieldMetrics {
+  const n = Math.max(9, Math.round(options.gridSize ?? 41));
+  const count = n * n;
+  const safeSpan = Math.max(80, spanMeters);
+  const step = safeSpan / (n - 1);
+  const minX = center[0] - safeSpan / 2;
+  const minY = center[1] - safeSpan / 2;
+
+  const elev = new Float64Array(count);
+  let minE = Infinity;
+  let maxE = -Infinity;
+  let sumE = 0;
+  for (let r = 0; r < n; r++) {
+    const y = minY + r * step;
+    for (let c = 0; c < n; c++) {
+      const x = minX + c * step;
+      const h = heightAt([x, y]);
+      const idx = r * n + c;
+      elev[idx] = h;
+      if (h < minE) minE = h;
+      if (h > maxE) maxE = h;
+      sumE += h;
+    }
+  }
+  const meanE = sumE / count;
+  let varSum = 0;
+  for (let i = 0; i < count; i++) {
+    const d = elev[i] - meanE;
+    varSum += d * d;
+  }
+  const elevationStdMeters = Math.sqrt(varSum / count);
+
+  const aspectBins = new Float64Array(8);
+  let interiorCount = 0;
+  let slopedCells = 0;
+  let steepCells = 0;
+  let ridgeCells = 0;
+  const rawPeaks: { idx: number; x: number; y: number; h: number }[] = [];
+
+  for (let r = 1; r < n - 1; r++) {
+    for (let c = 1; c < n - 1; c++) {
+      interiorCount++;
+      const idx = r * n + c;
+      const h = elev[idx];
+      const dzdx = (elev[idx + 1] - elev[idx - 1]) / (2 * step);
+      const dzdy = (elev[(r + 1) * n + c] - elev[(r - 1) * n + c]) / (2 * step);
+      const slope = Math.hypot(dzdx, dzdy);
+      if (slope >= 0.03) {
+        slopedCells++;
+        const ang = (Math.atan2(-dzdy, -dzdx) + Math.PI * 2) % (Math.PI * 2);
+        const bin = Math.floor(ang / (Math.PI / 4)) % 8;
+        aspectBins[bin]++;
+      }
+      if (slope >= 0.28) steepCells++;
+
+      let nbSum = 0;
+      let nbMin = Infinity;
+      let nbMax = -Infinity;
+      let isMax = true;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nh = elev[(r + dr) * n + (c + dc)];
+          nbSum += nh;
+          if (nh < nbMin) nbMin = nh;
+          if (nh > nbMax) nbMax = nh;
+          if (nh > h) isMax = false;
+        }
+      }
+      const nbMean = nbSum / 8;
+      if (h - nbMean >= 0.4 && nbMax - nbMin >= 0.5) ridgeCells++;
+      if (isMax && h - nbMean > 0.05) {
+        const px = minX + c * step;
+        const py = minY + r * step;
+        let ringSum = 0;
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          ringSum += heightAt([px + Math.cos(a) * 60, py + Math.sin(a) * 60]);
+        }
+        if (h - ringSum / 8 >= 3.0) rawPeaks.push({ idx, x: px, y: py, h });
+      }
+    }
+  }
+
+  rawPeaks.sort((a, b) => b.h - a.h);
+  const peaks: typeof rawPeaks = [];
+  for (const p of rawPeaks) {
+    if (peaks.every(q => Math.hypot(p.x - q.x, p.y - q.y) >= 45)) peaks.push(p);
+  }
+
+  let aspectEntropy = 0;
+  if (slopedCells > 0) {
+    let hEnt = 0;
+    for (let b = 0; b < 8; b++) {
+      if (aspectBins[b] <= 0) continue;
+      const p = aspectBins[b] / slopedCells;
+      hEnt -= p * Math.log(p);
+    }
+    aspectEntropy = hEnt / Math.log(8);
+  }
+
+  // D8 steepest-descent flow accumulation for valley density.
+  const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => elev[b] - elev[a]);
+  const flow = new Float64Array(count).fill(1);
+  const maxUp = Float64Array.from(elev);
+  for (const idx of order) {
+    const r = Math.floor(idx / n);
+    const c = idx % n;
+    const h = elev[idx];
+    let bestNb = -1;
+    let bestScore = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      const nr = r + dr;
+      if (nr < 0 || nr >= n) continue;
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nc = c + dc;
+        if (nc < 0 || nc >= n) continue;
+        const nb = nr * n + nc;
+        const drop = h - elev[nb];
+        if (drop <= 1e-6) continue;
+        const distFactor = dr !== 0 && dc !== 0 ? Math.SQRT2 : 1;
+        const slope = drop / distFactor;
+        if (slope > bestScore) {
+          bestScore = slope;
+          bestNb = nb;
+        }
+      }
+    }
+    if (bestNb >= 0) {
+      flow[bestNb] += flow[idx];
+      if (maxUp[idx] > maxUp[bestNb]) maxUp[bestNb] = maxUp[idx];
+    }
+  }
+  const flowThreshold = Math.max(8, Math.floor(count * 0.015));
+  let valleyCells = 0;
+  for (let i = 0; i < count; i++) {
+    if (flow[i] >= flowThreshold && maxUp[i] - elev[i] >= 0.5) valleyCells++;
+  }
+
+  // Stronghold summit, prominence, and 16-bearing defensible arc share around castleCenter.
+  const castleCenter = options.castleCenter ?? center;
+  const castleRing = options.castleRing;
+  const summitSamples: number[] = [];
+  if (castleRing && castleRing.length >= 3) {
+    summitSamples.push(heightAt(castleCenter));
+    for (const p of castleRing) summitSamples.push(heightAt(p));
+  } else {
+    summitSamples.push(heightAt(castleCenter));
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      summitSamples.push(heightAt([castleCenter[0] + Math.cos(a) * 25, castleCenter[1] + Math.sin(a) * 25]));
+    }
+  }
+  const summitMin = Math.min(...summitSamples);
+  const summitMax = Math.max(...summitSamples);
+  const summitMeanMeters = summitSamples.reduce((s, v) => s + v, 0) / summitSamples.length;
+  const summitReliefMeters = summitMax - summitMin;
+
+  let ringSum = 0;
+  let ringSamples = 0;
+  for (const radius of [60, 120, 180]) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12;
+      ringSum += heightAt([castleCenter[0] + Math.cos(a) * radius, castleCenter[1] + Math.sin(a) * radius]);
+      ringSamples++;
+    }
+  }
+  const ringMeanMeters = ringSum / ringSamples;
+  const prominenceMeters = summitMeanMeters - ringMeanMeters;
+
+  const nonRiverWater = options.nonRiverWater ?? [];
+  let defensibleArcs = 0;
+  let steepArcs = 0;
+  for (let k = 0; k < 16; k++) {
+    const a = (k * Math.PI) / 8;
+    const dir: Point = [Math.cos(a), Math.sin(a)];
+    const rawEdge = castleRing && castleRing.length >= 3 ? rayRingExitRadius(castleRing, castleCenter, dir) : undefined;
+    const edgeDist = rawEdge !== undefined ? Math.min(110, Math.max(15, rawEdge)) : 25;
+    let steep = false;
+    let deepOrWater = false;
+    for (const r of [
+      Math.max(35, edgeDist + 10),
+      Math.max(55, edgeDist + 25),
+      Math.max(75, edgeDist + 40),
+      Math.max(90, edgeDist + 55)
+    ]) {
+      const pt: Point = [castleCenter[0] + dir[0] * r, castleCenter[1] + dir[1] * r];
+      if (nonRiverWater.length > 0 && containsRegion(nonRiverWater, pt)) {
+        deepOrWater = true;
+      }
+      const drop = summitMeanMeters - heightAt(pt);
+      const grade = drop / Math.max(12, r - edgeDist);
+      if (grade >= 0.28) steep = true;
+      if (drop >= 10) deepOrWater = true;
+    }
+    if (steep) steepArcs++;
+    if (steep || deepOrWater) defensibleArcs++;
+  }
+
+  return {
+    spanMeters: safeSpan,
+    minElevationMeters: minE,
+    maxElevationMeters: maxE,
+    totalReliefMeters: maxE - minE,
+    elevationStdMeters,
+    castleCenter,
+    summitMeanMeters,
+    summitReliefMeters,
+    prominenceMeters,
+    defensibleArcShare: defensibleArcs / 16,
+    steepArcShare: steepArcs / 16,
+    aspectEntropy,
+    slopedCellShare: interiorCount > 0 ? slopedCells / interiorCount : 0,
+    steepCellShare: interiorCount > 0 ? steepCells / interiorCount : 0,
+    valleyDensity: valleyCells / count,
+    ridgeCellShare: interiorCount > 0 ? ridgeCells / interiorCount : 0,
+    localPeakCount: peaks.length
+  };
+}
+
+/** Measure baseline terrain, stronghold, and approach-road metrics on a generated vector fort document. */
+export function evaluateFortTerrainMetrics(doc: VectorCityDocument): FortTerrainMetrics {
+  const relief = doc.environment?.relief;
+  const hasRelief = !!relief && (relief.parts.length > 0 || relief.earthworks.length > 0);
+  const partKinds = relief ? relief.parts.map(p => p.kind) : [];
+  const reliefJsonChars = relief ? JSON.stringify(relief).length : 0;
+  const heightAt = hasRelief ? vectorTerrain(doc).heightAt : () => 0;
+
+  const castleFeature = doc.environment?.features[CASTLE_FEATURE_ID];
+  const curtainPath = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  const castleRing = curtainPath
+    ? samplePath(curtainPath).map(s => s.point)
+    : castleFeature?.boundary.outer.length
+      ? castleFeature.boundary.outer
+      : undefined;
+  const castleCenter =
+    castleRing && castleRing.length >= 3 ? polygonCentroid(castleRing) : (doc.site?.center ?? [0, 0]);
+  const nonRiverWater = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
+  const spanMeters = Math.max(800, Math.min(vectorTownExtent(doc) * 1.25, doc.frame.extentMeters));
+
+  const field = sampleTerrainFieldMetrics(heightAt, doc.site?.center ?? [0, 0], spanMeters, {
+    castleCenter,
+    ...(castleRing ? { castleRing } : {}),
+    nonRiverWater
+  });
+
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  let approachLengthMeters = 0;
+  let approachMaxGrade = 0;
+  let approachMeanGrade = 0;
+  if (approach) {
+    const samples = samplePath(approach);
+    let weightedAbsGrade = 0;
+    if (samples.length >= 2) {
+      let anchorPt = samples[0].point;
+      let anchorDist = samples[0].distance;
+      let anchorH = heightAt(anchorPt);
+      for (let i = 1; i < samples.length; i++) {
+        const pt = samples[i].point;
+        const d = samples[i].distance;
+        const seg = d - anchorDist;
+        if (seg >= 2 || i === samples.length - 1) {
+          if (seg > 0.25) {
+            const h = heightAt(pt);
+            const g = Math.abs(h - anchorH) / seg;
+            if (g > approachMaxGrade) approachMaxGrade = g;
+            weightedAbsGrade += Math.abs(h - anchorH);
+            anchorPt = pt;
+            anchorDist = d;
+            anchorH = h;
+          }
+        }
+      }
+      approachLengthMeters = samples.at(-1)!.distance;
+      if (approachLengthMeters > 1e-6) approachMeanGrade = weightedAbsGrade / approachLengthMeters;
+    }
+  }
+
+  return {
+    hasRelief,
+    partKinds,
+    reliefJsonChars,
+    castlePresent: !!castleFeature,
+    approachPresent: !!approach,
+    approachLengthMeters,
+    approachMaxGrade,
+    approachMeanGrade,
+    withinCartGrade: !approach || approachMaxGrade <= CART_GRADE * 1.15,
+    ...field
+  };
+}

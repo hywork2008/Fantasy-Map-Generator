@@ -353,7 +353,7 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
 
 | Phase | 内容 | 主な対象ファイル（予定） | 完了基準 |
 | --- | --- | --- | --- |
-| **T0** | **地形評価ハーネスと指標計測の整備** | `src/city-editor/generators/vector/validation/` 配下（新規計測テスト） | 現在の `fort`（平地・`preset`）の比高・防御方位率・谷密度・`verifyFortApproach()`・テスト監査上の `wallWaterViolations`・生成時間を数値でベースライン計測できる |
+| **T0** | **地形評価ハーネスと指標計測の整備** | `src/city-editor/generators/vector/validation/` 配下（`fortTerrainMetrics.ts`・`fortTerrainMetrics.test.ts`・`fortTerrainAudit.cli.test.ts`） | 現在の `fort`（平地・`preset`）の比高・防御方位率・谷密度・`verifyFortApproach()`・テスト監査上の `wallWaterViolations`・生成時間を数値でベースライン計測できる。**完了（2026-12-14、§11）** |
 | **T1** | **FMG 方式 CE スケール地形生成器コア＋軽量侵食パス＋2 段格子生成** | `src/city-editor/generators/vector/terrain/fortTerrain.ts`（新規） | `33×33`（粗）＋外周 `0 m` 減衰付き `65×65`（細）の純粋関数生成器が完成し、`FortTerrainOp` と `partHeightAt()` ラスタライズ案を比較評価した上で、決定論性・計算時間 `< 12 ms`・合計 JSON 長 `< 45 KB` を単体テストで確認 |
 | **T2** | **8 種アーキタイプ＋河川/海岸/FMG 統合＋最終手段判定ゲート** | `fortTerrain.ts`・`relief.ts` | 8 種アーキタイプと環境統合（河川・海岸・FMG `17×17` 上への平均 0 細格子重畳）を実装し、§7.1 の **40 本（8 種 × 5 シード）**評価で Go/No-Go を判定 |
 | **T-DEM** | *（T2 が No-Go の場合のみ発動）* **実在 DEM パッチ抽出とサンプラ実装** | `scripts/`（オフライン抽出）・`src/city-editor/data/`・`fortTerrain.ts` | 公開 DEM 15〜20 パッチからの変換・回転反転合成アダプタが 2 段格子規約の `VectorReliefLatticePart` を返し、§7.1 基準を満たす |
@@ -396,3 +396,20 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
    - **案 A（確定・採用）**: **水系先行＋川なし時は格子原点の平行移動＋幹線街道の山頂回避迂回**。`plainSite()` / `vectorInputFromDescriptor()` で河川・海岸を先に確定してから 2 段地形を生成し、川・海岸が無いときは最適要害点 `bestSite` が `doc.site.center` に一致するよう格子 `origin` を平行移動した上で幹線街道を麓の谷・鞍部へ迂回させる（川・海岸あり時は格子を動かさず水系と整合する岸・岬で探索）。
    - **案 B**: 地形を完全に先に固定し、街道交点 `valleyHub` を新設して `doc.site.center` から全面分離する。
    - *採用理由*: `doc.site.center` に依存する城予約・地図切り抜き・既存不変条件への波及を最小限に抑えつつ、実コードの `plainSite()` → `applyRelief()` → `rerouteApproachesOnRelief()` の順序と川筋 `trough` 統合を破綻なく繋げるため。
+
+---
+
+## 11. T0 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-terrain-t0-20261214.md](../analytics/ce-meshless-fort-terrain-t0-20261214.md)（全量 JSON 32 KB、SHA-256 `d66f562a34cdebe80841815e6fe1821adbadb90bd0a2de1441d5375337e61096`）。
+
+- **実装**:
+  - 指標計算モジュール [fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts)（`sampleTerrainFieldMetrics` / `evaluateFortTerrainMetrics`）、単体テスト [fortTerrainMetrics.test.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.test.ts)、および `CE_FORT_TERRAIN_OUT` で起動するベースライン監査 [fortTerrainAudit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortTerrainAudit.cli.test.ts) を整備した。
+- **ベースライン計測（11 プロファイル × 3 シード＝33 本、`landUse: false`、合計 17,711 ms）**:
+  - `default-flat-inland`: `partKinds: []`、`prominenceMeters` 平均 `0.000 m`、`valleyDensity` `0.000`、`defensibleArcShare` `0.167`（門前堀のみ）、生成中央値 `66 ms`。
+  - `preset-slope` / `dome` / `valley` / `basin`: 12 本中計 15 件の `checkFortApproach` 違反、`preset-slope` の斜面方位エントロピーは `0.273` と単調。
+  - `explicit-steep-hill` / `cliff-crag`: 局所隆起のみで `valleyDensity = 0.000`。
+  - `template-spur` / `crag`: 地形テンプレートが城から外れるため `prominenceMeters` 平均 `3.770 / 5.065 m`、アプローチ違反計 7 件。
+  - 全 33 本で生成エラー 0 件、`validateVectorDocument` 違反 0 件、CS 監査 `wallWaterViolations` 0 件を確認した。
+
+次は **Phase T1**（`src/city-editor/generators/vector/terrain/fortTerrain.ts` の 2 段格子生成器コアおよび軽量水理・熱侵食パスの実装）。
