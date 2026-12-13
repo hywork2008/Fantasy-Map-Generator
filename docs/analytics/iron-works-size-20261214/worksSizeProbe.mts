@@ -2,7 +2,8 @@
 // Copied from iron-farm-tools-20261213/farmToolProbe.mts, adding the works' own monthly observations
 // (`setExtractionObserver`: each smelter's month of capacity, processing factor and, for its iron ore, the gate, ore
 // and charcoal stock, capacity and charcoal bounds, ore drawn; each mine's crew, extraction factors, gate, requested
-// and supplied ore) and each iron smelter's capacity terms (`annualCapacityTons`, the worked part, the deposit's iron,
+// and supplied ore, haulage to its town), Wood among the watched goods, each market's centre town and place every month,
+// and each iron smelter's capacity terms (`annualCapacityTons`, the worked part, the deposit's iron,
 // water power, technology, tools investment, Metallurgy guild bonus, crew), so the ore a furnace could smelt can be split
 // by every factor of `getProcessingFactor()`. That probe's header:
 // Farm tool stock and field labour with the iron flows (docs/plan/iron-distribution.md §5 J-1.4, case F-farm).
@@ -76,7 +77,7 @@ applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: 0, ...JSON.parse(process.env.PROBE_MARKET_SETTINGS || "{}") });
 
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
-const watched = ["Iron Ingot", "Nails", "Iron Ore", "Tools", "Charcoal"].map(name => getGoods().find(good => good.name === name)!);
+const watched = ["Iron Ingot", "Nails", "Iron Ore", "Tools", "Charcoal", "Wood"].map(name => getGoods().find(good => good.name === name)!);
 const nameOf = new Map(watched.map(good => [good.i, good.name]));
 type TradeRow = {
   n: number;
@@ -209,6 +210,7 @@ setExtractionObserver({
         ? Object.fromEntries(Object.entries(observation.factors).map(([k, v]) => [k, round(v, 3)]))
         : undefined,
       ef: round(observation.extractionFactor ?? 0, 3),
+      km: round(observation.haulageKm ?? 0, 1),
       ...(iron
         ? {
             gate: iron.gate,
@@ -411,6 +413,16 @@ const works = () => {
   return { smelters, mines, ore, poured: roundAll(poured), smelted: roundAll(smelted) };
 };
 
+// Each market's centre town and place, every month: markets founded after the header (§5 J-1.6 step 2).
+const marketPlaces = () =>
+  Object.fromEntries(
+    getMarkets()
+      .filter(Boolean)
+      .map(market => {
+        const burg = pack.burgs[market!.centerBurgId];
+        return [market!.i, [burg?.name, Math.round(burg?.x ?? 0), Math.round(burg?.y ?? 0)]];
+      })
+  );
 const sim = host.simulation as any;
 let wroteHeader = false;
 writeFileSync(output, "");
@@ -461,7 +473,7 @@ for (let month = 1; month <= months; month++) {
   );
   appendFileSync(
     output,
-    `${JSON.stringify({ month, days, markets, emptyDays, trade: tradeOut, ...works(), smelterObs, mineObs, ...farms() })}\n`
+    `${JSON.stringify({ month, days, markets, emptyDays, trade: tradeOut, ...works(), smelterObs, mineObs, marketPlaces: marketPlaces(), ...farms() })}\n`
   );
   console.error(`[farm] month ${month}`);
   toolBuys = {};
