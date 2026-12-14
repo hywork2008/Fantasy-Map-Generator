@@ -42,6 +42,7 @@ import type { VectorFeature } from "@/city-editor/types/vector/environment";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorReliefCastleLandformPart, VectorReliefRockMassPart } from "@/city-editor/types/vector/relief";
 import {
+  type CastleAssemblyOptions,
   castleAssemblyInput,
   type FortGateWorks,
   MOTTE_BRIDGE_METERS,
@@ -52,7 +53,22 @@ import {
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
-import { isCastleTierId } from "./castleTiers";
+import {
+  castleTierBoundary,
+  castleTierLevelAt,
+  castleTierRoles,
+  castleTierWorks,
+  placeCastleComponents,
+  planCastleTiers,
+  tierStairFootprint
+} from "./castleTierPlan";
+import {
+  type CastleTier,
+  castleTierId,
+  castleTiersFromEarthworks,
+  isCastleTierId,
+  withCastleTierEarthworks
+} from "./castleTiers";
 import {
   approachFallbackChain,
   buildFortApproachPlan,
@@ -73,6 +89,7 @@ import {
   buildFortMultiWardPlan,
   type FortMultiWardPlan,
   fortAreaFallbackSequence,
+  fortTargetCurtainArea,
   resolveFortCurtainPlan,
   supportsFortMultiWard
 } from "./fortCurtain";
@@ -337,6 +354,160 @@ export function castleLandformFootprint(landform: VectorReliefCastleLandformPart
  * (the land front), inside the town wall and clear of water, roads, walls and the civic precinct. A detached
  * castle outside the town is not sited: the meshless site holds the town alone.
  */
+/**
+ * The castle's tiers saved as its platforms (stepped castle §5.4), or taken away where it has none: the relief is
+ * replaced, not changed in place, as an earlier pass's document may share it.
+ */
+function setCastleTiers(doc: VectorCityDocument, tiers: CastleTier[] | undefined) {
+  const relief = doc.environment?.relief;
+  if (!relief || (!tiers?.length && !relief.earthworks.some(w => isCastleTierId(w.id)))) return;
+  doc.environment = {
+    ...doc.environment!,
+    relief: { ...relief, earthworks: withCastleTierEarthworks(relief.earthworks, tiers ?? []) }
+  };
+  invalidateVectorTerrain(doc);
+}
+
+/**
+ * A fort's precinct stepped down its rock's way up (stepped castle §3.2, §4.3, P3): the summit's floor is `site`'s court
+ * (the precinct inset by the curtain's), and the tiers `planCastleTiers` lays below it along the rock's access lines
+ * meet it. The curtain runs round the floors' outline (`steppedCastleCurtain`), the precinct the curtain's inset beyond
+ * it. The most tiers first, then fewer, for the caller to try in turn. Tiers apart (a corridor between) are not laid
+ * yet: the tiers stop where no floor holds. None where the summit alone is all the class asks for.
+ */
+function steppedFortSites(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  site: VectorPolygon,
+  rock: VectorReliefRockMassPart,
+  court: ReturnType<typeof vectorTerrain>
+): { site: VectorPolygon; tiers: CastleTier[] }[] {
+  const reliefClass = doc.context.fortStronghold?.reliefClass;
+  if (!reliefClass || !rock.access?.length || site.holes.length) return [];
+  const inset = castleCurtainInset(doc, settings, false, site.outer);
+  let tiers: CastleTier[];
+  try {
+    const summit = offsetRing(site.outer, -inset),
+      range = court.groundRange(summit);
+    tiers = planCastleTiers({
+      summit: {
+        outline: summit,
+        levelMeters: Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS)
+      },
+      spine: [polygonCentroid(summit), ...rock.access.flatMap(a => a.line)],
+      ground: court.heightAt,
+      blocked: p => court.waterAt(p) !== null,
+      reliefClass,
+      on: "rock",
+      targetAreaM2: fortTargetCurtainArea(settings.castle?.garrison ?? 100),
+      corridors: false,
+      minHalfWidthMeters: CASTLE_WALL_METERS / 2 + STEPPED_COURT_HALF_METERS,
+      edgeMarginMeters: STEPPED_TOWER_REACH_METERS
+    }).tiers;
+  } catch {
+    return [];
+  }
+  const out: { site: VectorPolygon; tiers: CastleTier[] }[] = [];
+  for (let count = tiers.length; count >= 2; count--) {
+    const roles = castleTierRoles(count),
+      named = tiers.slice(0, count).map((t, i) => ({ ...t, role: roles[i], id: castleTierId(t.n, roles[i]) })),
+      curtain = steppedCastleCurtain(named);
+    if (!curtain) continue;
+    // The precinct: the summit's, and the inset's breadth round each tier below it.
+    let precinct: VectorPolygon[] = [site];
+    try {
+      for (const t of named.slice(1)) {
+        const rounded = roundedOffsetRing(t.outline, inset),
+          reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
+        precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
+      }
+    } catch {
+      continue;
+    }
+    if (precinct.length !== 1 || precinct[0].holes.length) continue;
+    const outer = precinct[0].outer.filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 0.05);
+    if (outer.length < 3 || !simpleContour(outer, true)) continue;
+    if (outer.length > 512 || !curtain.every(p => pointInPolygon(p, outer))) continue;
+    out.push({ site: { outer, holes: [] }, tiers: named });
+  }
+  return out;
+}
+
+/**
+ * A stepped castle's curtain (stepped castle §6.3): the outline of its tiers' floors, one simple ring; nothing where
+ * they do not make one.
+ */
+export function steppedCastleCurtain(tiers: readonly CastleTier[]): Point[] | undefined {
+  // One tier at a time: the clipper merges the shapes of two operands, not those within one. Where two tiers meet, a
+  // seam a few centimetres wide over their shared edge joins them: the edge's points are only nearly on both.
+  const seams = tiers.slice(1).flatMap(lower => {
+    const upper = tiers.find(t => t.n === lower.n - 1),
+      edge = upper && castleTierBoundary(upper, lower);
+    return edge ? edge.slice(1).map((b, i) => seam(edge[i], b)) : [];
+  });
+  let union: VectorPolygon[] = [];
+  try {
+    for (const t of tiers) union = regionBoolean(union, [{ outer: t.outline, holes: [] }], "union");
+    for (const ring of seams) if (ring) union = regionBoolean(union, [{ outer: ring, holes: [] }], "union");
+  } catch {
+    return undefined;
+  }
+  if (union.length !== 1 || union[0].holes.length) return undefined;
+  const ring = curtainCourse(union[0].outer);
+  return ring.length >= 3 && ring.length <= 512 && simpleContour(ring, true) ? ring : undefined;
+}
+
+/**
+ * A ring a wall's band can follow (`buildPathSurface`): no stretch shorter than `CURTAIN_MIN_EDGE_METERS`, no corner
+ * sharper than `CURTAIN_SHARPEST_RADIANS`, no point on a straight line; the tiers' seams leave such.
+ */
+function curtainCourse(ring: Point[]): Point[] {
+  const out = ring.slice();
+  for (let changed = true; changed && out.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < out.length && out.length > 3; i++) {
+      const a = out[(i + out.length - 1) % out.length],
+        p = out[i],
+        b = out[(i + 1) % out.length],
+        u: Point = [p[0] - a[0], p[1] - a[1]],
+        v: Point = [b[0] - p[0], b[1] - p[1]],
+        lu = Math.hypot(u[0], u[1]),
+        lv = Math.hypot(v[0], v[1]),
+        turn = lu && lv ? Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))) : Math.PI,
+        off = lu + lv > 0 ? pointSegmentDistance(p, a, b) : 0;
+      if (lu < CURTAIN_MIN_EDGE_METERS || turn > CURTAIN_SHARPEST_RADIANS || off < 0.15) {
+        out.splice(i, 1);
+        changed = true;
+        i--;
+      }
+    }
+  }
+  return out;
+}
+const CURTAIN_MIN_EDGE_METERS = 1.5;
+const CURTAIN_SHARPEST_RADIANS = (150 * Math.PI) / 180;
+
+/** A strip `TIER_SEAM_METERS` either side of `a`–`b`, past its ends as far. */
+function seam(a: Point, b: Point): Point[] | undefined {
+  const d = distance(a, b);
+  if (d < 1e-6) return undefined;
+  const u: Point = [((b[0] - a[0]) / d) * TIER_SEAM_METERS, ((b[1] - a[1]) / d) * TIER_SEAM_METERS],
+    n: Point = [-u[1], u[0]];
+  return [
+    [a[0] - u[0] - n[0], a[1] - u[1] - n[1]],
+    [b[0] + u[0] - n[0], b[1] + u[1] - n[1]],
+    [b[0] + u[0] + n[0], b[1] + u[1] + n[1]],
+    [a[0] - u[0] + n[0], a[1] - u[1] + n[1]]
+  ];
+}
+const TIER_SEAM_METERS = 0.05;
+
+/** How far a tower on a stepped castle's curtain stands out past its tier's edge. */
+const STEPPED_TOWER_REACH_METERS = 5;
+
+/** Half a stepped castle's narrowest court, between its walls' inner faces. */
+const STEPPED_COURT_HALF_METERS = 6;
+
 export function reserveVectorCastle(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
@@ -512,9 +683,16 @@ export function reserveVectorCastle(
       }
       return !pointInPolygon(hub, ring);
     };
-    const commitFort = (site: VectorPolygon, scoreValue: number | undefined, roadGap: number) => {
+    const commitFort = (
+      site: VectorPolygon,
+      scoreValue: number | undefined,
+      roadGap: number,
+      /** A stepped castle's tiers (stepped castle §4, P3): saved as the castle's platforms, the summit's included. */
+      tiers?: CastleTier[]
+    ) => {
       if (!options.dryRun) {
         doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+        setCastleTiers(doc, tiers);
         // The streets laid after the castle keep off its approach ground too, as the roads it was sited by do.
         const keepOut = roadGap > 0 ? keepOutRing(site, roadGap - 1) : undefined;
         if (keepOut) options.approachKeepOut?.({ outer: keepOut, holes: [] });
@@ -596,6 +774,30 @@ export function reserveVectorCastle(
     // The stronghold's blueprint stood its rock where the castle goes (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
     // §7.1): its summit is tried first, the curtain turned to the way up, before any site the search finds.
     const rock = hasStronghold ? strongholdRock(doc) : undefined;
+    // The ground the tiers are laid on: the castle's own earthworks (an earlier pass's tiers) left out.
+    const court =
+      rock && doc.environment?.relief
+        ? vectorTerrain({
+            ...doc,
+            environment: {
+              ...doc.environment,
+              relief: {
+                ...doc.environment.relief,
+                earthworks: doc.environment.relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID)
+              }
+            }
+          })
+        : undefined;
+    const stepped = new Map<string, { site: VectorPolygon; tiers: CastleTier[] }[]>(),
+      steppedSites = (site: VectorPolygon) => {
+        const key = JSON.stringify(site.outer);
+        let found = stepped.get(key);
+        if (!found) {
+          found = rock && court ? steppedFortSites(doc, settings, site, rock, court) : [];
+          stepped.set(key, found);
+        }
+        return found;
+      };
     const rockCandidate: FortStrongholdCandidate[] = [];
     if (rock && height) {
       const point = polygonCentroid(rock.brow),
@@ -625,7 +827,7 @@ export function reserveVectorCastle(
       for (const minRoadGap of roadGaps) {
         if (topStronghold.length && height) {
           for (const waterClear of waterClearances) {
-            let bestStronghold: { site: VectorPolygon; score: number } | undefined;
+            let bestStronghold: { site: VectorPolygon; score: number; tiers?: CastleTier[] } | undefined;
             for (const cand of topStronghold) {
               const candAngles = [cand.ridgeBearing ?? cand.bestApproachAngle, cand.bestApproachAngle + Math.PI / 2];
               // On the blueprint's rock the curtain keeps to the brow first (§9), else the precinct's own shapes. A
@@ -647,11 +849,24 @@ export function reserveVectorCastle(
                         : undefined
                     )
                   : undefined;
-              const shapes = [
-                ...(browSite ? [{ site: browSite, bonus: 0.5 }] : []),
-                ...candAngles.map(angle => ({ site: makeFortSite(cand.point, areaM2, angle), bonus: 0 }))
-              ];
-              for (const { site, bonus } of shapes) {
+              const plain: { site: VectorPolygon; bonus: number; tiers?: CastleTier[] }[] = [
+                  ...(browSite ? [{ site: browSite, bonus: 0.5 }] : []),
+                  ...candAngles.map(angle => ({ site: makeFortSite(cand.point, areaM2, angle), bonus: 0 }))
+                ],
+                // On the blueprint's rock the castle steps down its way up (stepped castle §3.2, §4.3): the precinct
+                // with its tiers first, the most that fit, then the summit alone.
+                shapes =
+                  rock && court && cand.score === BLUEPRINT_SITE_SCORE
+                    ? plain.flatMap(shape => [
+                        ...steppedSites(shape.site).map(v => ({
+                          site: v.site,
+                          bonus: shape.bonus + 0.75,
+                          tiers: v.tiers
+                        })),
+                        shape
+                      ])
+                    : plain;
+              for (const { site, bonus, tiers } of shapes) {
                 const inDomain = fits(site);
                 const inTownHalf =
                   !walls.length &&
@@ -664,15 +879,18 @@ export function reserveVectorCastle(
                 const blueprint = cand.score === BLUEPRINT_SITE_SCORE;
                 if (!inDomain && (!inTownHalf || (doc.site.kind === "fmg" && !blueprint))) continue;
                 if (!clearOfNonRiverWater(site, waterClear)) continue;
-                if (!hubClearOf(site, hubMargin) || !roadGapOk(site, minRoadGap)) continue;
+                // A stepped castle's lowest tier stands on its way up, nearer the roads below: its gate's approach is
+                // laid along that way, so the roads only keep off the precinct itself.
+                const gap = tiers ? 0 : minRoadGap;
+                if (!hubClearOf(site, hubMargin) || !roadGapOk(site, gap)) continue;
                 const candScore = cand.score + (inDomain ? 1.5 : 0) + bonus;
                 if (!bestStronghold || candScore > bestStronghold.score) {
-                  bestStronghold = { site, score: candScore };
+                  bestStronghold = { site, score: candScore, ...(tiers ? { tiers } : {}) };
                 }
               }
             }
             if (bestStronghold) {
-              return commitFort(bestStronghold.site, bestStronghold.score, minRoadGap);
+              return commitFort(bestStronghold.site, bestStronghold.score, minRoadGap, bestStronghold.tiers);
             }
           }
         }
@@ -2184,6 +2402,64 @@ function strongholdAccessKind(rock: VectorReliefRockMassPart, height: (p: Point)
 }
 
 /** Points along the ramps' course every `step` metres from `from` on, with how far along it each lies. */
+/**
+ * The ground a castle that blocked the town's streets leaves for the next pass (`CastleBlockedError`): its precinct,
+ * or for a stepped castle its tiers below the summit alone (stepped castle §3.2), so the next pass may still stand
+ * the castle on its rock's summit, flat.
+ */
+export function castleSiteToAvoid(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  site: VectorPolygon
+): VectorPolygon {
+  const tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []);
+  if (tiers.length < 2) return site;
+  try {
+    const summit = roundedOffsetRing(tiers[0].outline, castleCurtainInset(doc, settings, false, tiers[0].outline) + 2),
+      below = regionBoolean(
+        [site],
+        [{ outer: summit.length >= 3 ? summit : tiers[0].outline, holes: [] }],
+        "difference"
+      );
+    return below.reduce((a, b) => (regionArea(b) > regionArea(a) ? b : a), below[0] ?? site);
+  } catch {
+    return site;
+  }
+}
+
+/** The point of the lowest tier farthest from the summit: where its gate opens, down the way up. */
+function lowestTierEnd(tiers: CastleTier[]): Point | undefined {
+  if (tiers.length < 2) return undefined;
+  const summit = polygonCentroid(tiers[0].outline),
+    lowest = tiers.reduce((a, b) => (b.levelMeters < a.levelMeters ? b : a));
+  return lowest.outline.reduce((a, b) => (distance(b, summit) > distance(a, summit) ? b : a));
+}
+
+/** The way up from where it leaves `precinct` (a stepped castle's tiers stand on its head), or as it is. */
+function wayUpBeyond(way: StrongholdWayUp, precinct: Point[]): StrongholdWayUp {
+  let walked = 0;
+  for (let i = 1; i < way.course.length; i++) {
+    const a = way.course[i - 1],
+      b = way.course[i],
+      length = distance(a, b);
+    for (let t = 0; t <= length; t += 2) {
+      const p: Point = [a[0] + ((b[0] - a[0]) * t) / length, a[1] + ((b[1] - a[1]) * t) / length];
+      if (pointInPolygon(p, precinct) || ringDistance(p, precinct) < WAY_BEYOND_PRECINCT_METERS) continue;
+      const course = [p, ...way.course.slice(i)].filter((q, k, all) => k === 0 || distance(q, all[k - 1]) > 0.5);
+      if (course.length < 2) return way;
+      return { ...way, course, tailLeaveFrom: Math.max(0, way.tailLeaveFrom - walked - t) };
+    }
+    walked += length;
+  }
+  return way;
+}
+
+/** How far past a stepped castle's precinct its way up is taken up again. */
+const WAY_BEYOND_PRECINCT_METERS = 6;
+
+const ringDistance = (p: Point, ring: readonly Point[]) =>
+  Math.min(...ring.map((a, i) => pointSegmentDistance(p, a, ring[(i + 1) % ring.length])));
+
 function courseSamples(course: Point[], from: number, step: number): { point: Point; at: number; index: number }[] {
   const out: { point: Point; at: number; index: number }[] = [];
   let walked = 0;
@@ -2502,7 +2778,16 @@ export function raiseVectorCastle(
       .slice(0, 6);
   // A castle on the town wall (§4.2): the wall runs round its curtain on the field side, so its own curtain is the
   // town side alone, and its moat runs along that side, stopping short of the town wall at both ends.
-  const fullCurtain = offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer)),
+  // A stepped castle's curtain runs round its tiers' floors (stepped castle §6.3), not its precinct's inset.
+  const steppedCurtain =
+      settings.settlement === "fort"
+        ? steppedCastleCurtain(castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []))
+        : undefined,
+    fullCurtain = steppedCurtain ?? offsetRing(site.outer, -castleCurtainInset(doc, settings, true, site.outer)),
+    // A stepped castle's gate opens from its lowest tier, at its far end down the way up (stepped castle §3.2).
+    steppedGate = steppedCurtain
+      ? lowestTierEnd(castleTiersFromEarthworks(doc.environment!.relief!.earthworks))
+      : undefined,
     townWall = doc.paths["auto-wall"],
     townSide =
       townWall &&
@@ -2573,7 +2858,12 @@ export function raiseVectorCastle(
     // A stronghold's ascent leaves its rock at the ramp's foot: the road it joins is the one nearest there.
     rock = !integrated && settings.settlement === "fort" ? strongholdRock(doc) : undefined,
     mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - STRONGHOLD_MAP_MARGIN_METERS,
-    wayUp = rock ? strongholdWayUp(rock, vectorGroundNow(doc), mapHalf) : undefined,
+    fullWayUp = rock ? strongholdWayUp(rock, vectorGroundNow(doc), mapHalf) : undefined,
+    // A stepped castle stands on its way up's head (stepped castle §3.3): the road climbs to its lowest gate alone.
+    wayUp =
+      fullWayUp && castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []).length
+        ? wayUpBeyond(fullWayUp, site.outer)
+        : fullWayUp,
     reachedFrom = wayUp?.leave ?? center,
     outsideNear = (road: VectorPath): Point | undefined =>
       samplePath(road)
@@ -2633,15 +2923,17 @@ export function raiseVectorCastle(
             ...(near ? { accessNear: near } : {}),
             ...(midGate
               ? {
-                  gateNear: wayUp
-                    ? precinctSideToward(site.outer, wayUp.bearing)
-                    : landformFront && !integrated
-                      ? precinctSideToward(site.outer, landformFront)
-                      : facingSide(
-                          integrated ? integrated.curtain : site.outer,
-                          near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
-                          !!integrated
-                        )
+                  gateNear: steppedGate
+                    ? steppedGate
+                    : wayUp
+                      ? precinctSideToward(site.outer, wayUp.bearing)
+                      : landformFront && !integrated
+                        ? precinctSideToward(site.outer, landformFront)
+                        : facingSide(
+                            integrated ? integrated.curtain : site.outer,
+                            near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
+                            !!integrated
+                          )
                 }
               : {}),
             ...(needCustomApproach && !straightAscent
@@ -2694,6 +2986,7 @@ export function raiseVectorCastle(
                 }
               : {}),
             curtainInsetMeters: baseInset,
+            ...(steppedCurtain && !integrated ? { curtainRing: steppedCurtain } : {}),
             ...(integrated ? { integrated } : {})
           },
           CASTLE_FEATURE_ID
@@ -2772,7 +3065,7 @@ export function raiseVectorCastle(
         const gatePoint = evaluateAnchor(curtainPath, gate.anchor);
         const leg = castleApproachLeg(approachPath, gatePoint);
         const outward: Point = leg ? [leg.towards[0] - gatePoint[0], leg.towards[1] - gatePoint[1]] : [1, 0];
-        const gateLevelMeters = castleCurtainBaseLevel(candidateBuilt, candidateSettings, cleanRing);
+        const gateLevelMeters = castleCurtainBaseLevel(candidateBuilt, candidateSettings, cleanRing, gatePoint);
         const moatPath = candidateBuilt.paths[`${CASTLE_FEATURE_ID}:moat`];
         const moatObstacle = moatPath
           ? {
@@ -2905,6 +3198,7 @@ function layVectorCastleWorks(
   if (relief)
     relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
   if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
+  else rampCastleGateTier(built, gatePoint);
   const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,
       settings,
@@ -2913,7 +3207,10 @@ function layVectorCastleWorks(
       !!fullCurtain || detached,
       settings.castle.moat ? undefined : motteSeat(built, ring, gatePoint, !!fullCurtain)
     ),
-    inside = (polygon: Point[]) => polygon.every(p => containsRegion([feature.boundary], p));
+    // Wholly within: a stepped castle's precinct has bays a piece's corners alone do not tell.
+    inside = (polygon: Point[]) =>
+      polygon.every(p => containsRegion([feature.boundary], p)) &&
+      !regionsExceed([{ outer: polygon, holes: [] }], [feature.boundary], 1e-5);
   const pieces: VectorFeature["pieces"] = [];
   const piece = (role: VectorFeature["pieces"][number]["role"], polygon: Point[], height: number, color: string) => {
     const ring = polygon.filter((p, i) => distance(p, polygon[(i + polygon.length - 1) % polygon.length]) > 1e-3);
@@ -3038,9 +3335,15 @@ function vectorCastlePlan(
   motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined
 ) {
   const styled = vectorCastleProfile(doc, settings, apart),
-    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile);
+    styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile),
+    // A stepped castle's tiers are its wards (stepped castle §9.2): no inner ward is raised within them.
+    tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []);
   let multiWard: FortMultiWardPlan | undefined;
-  if (settings.settlement === "fort" && supportsFortMultiWard(styled.profile.style, settings.castle?.garrison ?? 0)) {
+  if (
+    settings.settlement === "fort" &&
+    !tiers.length &&
+    supportsFortMultiWard(styled.profile.style, settings.castle?.garrison ?? 0)
+  ) {
     const terrain = laidCastleSiteTerrain(doc, settings);
     multiWard = buildFortMultiWardPlan(ring, gatePoint, {
       seed: settings.seed,
@@ -3081,6 +3384,7 @@ function vectorCastlePlan(
         : {}),
       ...(featureBoundary ? { outerBoundary: featureBoundary } : {})
     });
+    if (tiers.length) fortFacilities = facilitiesOnTiers(fortFacilities, tiers, ring, gatePoint);
     plan.buildings = fortFacilities.facilities.map(f => ({
       id: f.id,
       kind: FORT_FACILITY_CATALOG[f.fortFacilityId].legacyKind,
@@ -3104,6 +3408,83 @@ function vectorCastlePlan(
   }
   return { plan, styled, multiWard, fortFacilities };
 }
+
+/**
+ * A stepped castle's buildings (stepped castle §6.1, P3): the facilities the ward layout chose, each set again on its
+ * tier's floor within the curtain (`placeCastleComponents`), standing at its tier's level over the gate's. What no tier
+ * holds is left out; the ward's ways and training yard, laid for one floor, are not kept.
+ */
+function facilitiesOnTiers(
+  layout: FortFacilityLayoutResult,
+  tiers: CastleTier[],
+  ring: Point[],
+  gatePoint: Point
+): FortFacilityLayoutResult {
+  const base = castleTierLevelAt(tiers, gatePoint),
+    inside = layout.facilities.filter(f => FORT_FACILITY_CATALOG[f.fortFacilityId].category !== "approach"),
+    spine = tiers.map(t => polygonCentroid(t.outline)),
+    { placed } = placeCastleComponents(
+      tiers,
+      inside.map(f => ({ id: f.id, kind: f.fortFacilityId, widthMeters: f.widthMeters, depthMeters: f.depthMeters })),
+      {
+        insetMeters: CASTLE_WALL_METERS / 2 + 1.5,
+        gapMeters: 1.5,
+        spine: spine.length > 1 ? spine : [spine[0], gatePoint],
+        court: ring,
+        stepMeters: 2.5,
+        // The flights of steps between the tiers, and the passage in from the gate.
+        keepClear: [
+          ...castleTierWorks(tiers, ring).stairs.map(tierStairFootprint),
+          square(gatePoint, GATE_PASSAGE_CLEAR_METERS, 0).outer
+        ]
+      }
+    );
+  const facilities = layout.facilities.flatMap(f => {
+    if (!inside.includes(f)) return [f];
+    const at = placed.find(p => p.id === f.id);
+    if (!at) return [];
+    const [a, b] = at.footprint,
+      centre = polygonCentroid(at.footprint),
+      // Its roof rises to the curtain nearest it.
+      highSide =
+        f.highSide &&
+        ring
+          .map((p, i) => nearestPointOnSegment(centre, p, ring[(i + 1) % ring.length]))
+          .reduce((best, p) => (distance(p, centre) < distance(best, centre) ? p : best));
+    return [
+      {
+        ...f,
+        center: centre,
+        facingRadians: Math.atan2(b[1] - a[1], b[0] - a[0]),
+        footprint: at.footprint,
+        elevationMeters: (tiers.find(t => t.n === at.tier)?.levelMeters ?? base) - base,
+        ...(highSide ? { highSide } : {})
+      }
+    ];
+  });
+  const dropped = inside.filter(f => !placed.some(p => p.id === f.id)),
+    unplacedOnTiers = dropped.map(f => f.fortFacilityId),
+    // The garrison the dropped buildings would have housed goes to the camp outside (design doc 1 §6.2).
+    lost = dropped.reduce((n, f) => n + f.capacity, 0),
+    result: FortFacilityLayoutResult = {
+      ...layout,
+      facilities,
+      castleHoused: layout.castleHoused - lost,
+      overflowPopulation: layout.overflowPopulation + lost,
+      circulation: [],
+      ...(unplacedOnTiers.length ? { unplacedOnTiers } : {})
+    };
+  delete result.trainingYard;
+  return result;
+}
+
+const nearestPointOnSegment = (p: Point, a: Point, b: Point): Point => {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    l = dx * dx + dy * dy,
+    t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+  return [a[0] + dx * t, a[1] + dy * t];
+};
 
 /** The style builders' building kinds for the classic castle's parts (the mesh editor's keep is 16 m, its wings 7 m). */
 const CLASSIC_PART_KIND = {
@@ -3238,6 +3619,44 @@ const CASTLE_RISE_METERS = 12;
  * castle's road climbs to its gate on an earth ramp at the cart grade, or as steep as the road's length needs. The
  * mesh editor levels the castle's highest cell the same way; on a level site it raises it 12 m.
  */
+/**
+ * A stepped castle's road up to its gate (stepped castle §7): the tier the gate opens from falls along the approach to
+ * the ground before it, an earth ramp, as a flat castle's platform does (`raiseCastlePlatform`).
+ */
+function rampCastleGateTier(doc: VectorCityDocument, gatePoint: Point) {
+  const relief = doc.environment?.relief,
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  if (!relief || !approach) return;
+  const tiers = castleTiersFromEarthworks(relief.earthworks),
+    level = castleTierLevelAt(tiers, gatePoint),
+    gateTier = tiers.find(t => t.levelMeters === level);
+  if (!gateTier) return;
+  const line = samplePath(approach).map(q => q.point),
+    ground = vectorTerrain(doc).heightAt,
+    climb = level - Math.min(...line.map(ground), level),
+    length = line.slice(1).reduce((n, p, i) => n + distance(line[i], p), 0),
+    run = Math.max(10, Math.min(climb / CART_GRADE, length - CASTLE_CURTAIN_INSET_METERS));
+  // The ramp's line as far as it falls, and no finer than a metre: every height on the map reads it.
+  const ramp: Point[] = [line[0]];
+  for (let i = 1, walked = 0; i < line.length && walked < run + RAMP_LINE_SPARE_METERS; i++) {
+    walked += distance(line[i - 1], line[i]);
+    ramp.push(line[i]);
+  }
+  const coarse = simplifyFreehand(ramp, 1);
+  relief.earthworks = relief.earthworks.map(w =>
+    w.kind === "platform" && w.id === gateTier.id
+      ? { ...w, ramp: coarse.length >= 2 ? coarse : ramp, rampRunMeters: run }
+      : w
+  );
+  invalidateVectorTerrain(doc);
+}
+
+/** The ground kept open inside a stepped castle's gate, a square this wide. */
+const GATE_PASSAGE_CLEAR_METERS = 10;
+
+/** How far past its run a ramp's line is kept. */
+const RAMP_LINE_SPARE_METERS = 10;
+
 function raiseCastlePlatform(doc: VectorCityDocument, settings: VectorGenerationSettings) {
   const ground = settings.castle?.ground,
     feature = doc.environment?.features[CASTLE_FEATURE_ID];
@@ -3536,8 +3955,12 @@ function castleApproachLineFromGate(approach: VectorPath | undefined, gatePoint:
 function castleCurtainBaseLevel(
   doc: VectorCityDocument,
   _settings: VectorGenerationSettings | undefined,
-  ring: Point[]
+  ring: Point[],
+  /** A stepped castle's gate: its level is the floor of the tier it opens from (stepped castle §3.4). */
+  gatePoint?: Point
 ): number {
+  const tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []);
+  if (tiers.length) return gatePoint ? castleTierLevelAt(tiers, gatePoint) : Math.min(...tiers.map(t => t.levelMeters));
   let curtainBase = ring;
   try {
     curtainBase = offsetRing(ring, CASTLE_WALL_METERS / 2);
@@ -3631,7 +4054,7 @@ export function vectorFortApproachPlan(
     ? { ...doc, environment: { ...doc.environment!, relief: baseRelief } }
     : doc;
   const baseTerrain = vectorTerrain(baseDoc);
-  const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring);
+  const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring, gatePoint);
 
   const curtainHalfSpanMeters = Math.sqrt(Math.abs(polygonArea(ring))) / 2 || 25;
   const otherRoadLines = Object.values(doc.paths)
@@ -3718,8 +4141,11 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       }
     })(),
     range = courtTerrain.relief ? courtTerrain.groundRange(curtainBase) : undefined;
+  // A stepped castle stands on its tiers (stepped castle §10.1): its base is the gate's tier, each part at its own.
+  const tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []);
   let baseMeters = 0;
-  if (platform?.kind === "platform") baseMeters = platform.levelMeters;
+  if (tiers.length) baseMeters = castleTierLevelAt(tiers, gatePoint);
+  else if (platform?.kind === "platform") baseMeters = platform.levelMeters;
   else if (range) {
     if (mound && courtRelief) {
       // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
@@ -3746,11 +4172,24 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
           outward: Point = pointInPolygon([mid[0] + normal[0], mid[1] + normal[1]], ring)
             ? [-normal[0], -normal[1]]
             : normal;
-        return computeSegmentSkirtDepth(a, b, outward, baseMeters, terrain.heightAt, CASTLE_WALL_METERS / 2 + 3);
+        return computeSegmentSkirtDepth(
+          a,
+          b,
+          outward,
+          tiers.length ? castleTierLevelAt(tiers, mid) : baseMeters,
+          terrain.heightAt,
+          CASTLE_WALL_METERS / 2 + 3
+        );
       }
     : undefined;
   const towerSkirtMeters = needSkirt
-    ? (point: Point) => computeFoundationSkirtDepth([point], baseMeters, terrain.heightAt, 4.0)
+    ? (point: Point) =>
+        computeFoundationSkirtDepth(
+          [point],
+          tiers.length ? castleTierLevelAt(tiers, point) : baseMeters,
+          terrain.heightAt,
+          4.0
+        )
     : undefined;
   // The road leaving the gate: its outwork lies along the road's initial straight leg and ends before it turns.
   const approachLeg = castleApproachLeg(doc.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint);
@@ -3792,13 +4231,16 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
     gateWorks,
     legacyOutworkOutlines,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
-    ...(platform?.kind === "platform"
-      ? platform.edge === "cliff"
-        ? { terrace: curtainBase }
-        : {}
-      : range && !mound && range.high - range.low > 0.1
-        ? { terrace: curtainBase }
-        : {}),
+    // A stepped castle's tiers are the ground's own platforms.
+    ...(tiers.length
+      ? {}
+      : platform?.kind === "platform"
+        ? platform.edge === "cliff"
+          ? { terrace: curtainBase }
+          : {}
+        : range && !mound && range.high - range.low > 0.1
+          ? { terrace: curtainBase }
+          : {}),
     ...(multiWard && innerTerraceRing
       ? { innerTerrace: { ring: innerTerraceRing, topMeters: baseMeters + multiWard.innerWardRiseMeters } }
       : {}),
@@ -3810,6 +4252,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...(towerSkirtMeters ? { towerSkirtMeters } : {}),
       ...(approachPlan ? { approachPlan } : {}),
       ...(fortFacilities ? { fortFacilities } : {}),
+      ...(tiers.length ? { tiers: castleKitTiers(tiers, ring, baseMeters) } : {}),
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(curtainLine ? { curtainLine } : {}),
       ...approachOptions,
@@ -3832,6 +4275,26 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
       precinct: site
     })
+  };
+}
+
+/** A stepped castle's tiers for its kit (stepped castle §6.3, §7): each floor over the base, and where they meet. */
+function castleKitTiers(
+  tiers: CastleTier[],
+  ring: Point[],
+  baseMeters: number
+): NonNullable<CastleAssemblyOptions["tiers"]> {
+  const works = castleTierWorks(tiers, ring);
+  return {
+    levelAt: p => castleTierLevelAt(tiers, p) - baseMeters,
+    works: {
+      breastworks: works.breastworks.map(b => ({ ...b, levelMeters: b.levelMeters - baseMeters })),
+      stairs: works.stairs.map(st => ({
+        ...st,
+        fromMeters: st.fromMeters - baseMeters,
+        toMeters: st.toMeters - baseMeters
+      }))
+    }
   };
 }
 
@@ -3971,7 +4434,7 @@ function raiseCastleDitches(
       const ring = (
         distance(sampledCurtain[0], sampledCurtain.at(-1)!) < 1e-6 ? sampledCurtain.slice(0, -1) : sampledCurtain
       ).filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6);
-      const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring);
+      const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring, gatePoint);
 
       let styleReach = 0;
       let styleHalfW = 0;

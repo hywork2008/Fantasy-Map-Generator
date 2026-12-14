@@ -6,6 +6,7 @@ import { polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { castleTiersFromEarthworks } from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
@@ -154,7 +155,9 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     const castle = doc.environment!.features[CASTLE_FEATURE_ID];
     expect(castle).toBeDefined();
     const ground = vectorTerrain(doc).heightAt;
-    const centroid = polygonCentroid(castle.boundary.outer);
+    // A stepped castle's summit stands on the rock; its tiers below step down the way up (stepped castle §3.2).
+    const tiers = castleTiersFromEarthworks(doc.environment!.relief!.earthworks);
+    const centroid = polygonCentroid(tiers.length ? tiers[0].outline : castle.boundary.outer);
     const rockCentre = polygonCentroid(rock.brow);
     expect(Math.hypot(centroid[0] - rockCentre[0], centroid[1] - rockCentre[1])).toBeLessThan(10);
     expect(ground(centroid)).toBeGreaterThan(ground(doc.site!.center) + 20);

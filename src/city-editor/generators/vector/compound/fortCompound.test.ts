@@ -384,9 +384,10 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
   ] as const)(
     "generates two-tier inner/outer wards, stone ramp and inner terrace for fort(%i, %s, %s, %s)",
     (population, seed, terrain, historicalPeriod) => {
+      // The flat castle's two wards (Phase F2): a fort on a stronghold's rock is stepped instead (stepped castle §9.2).
       const { doc } = fort(population, seed, false, {
         historicalPeriod,
-        ...(terrain === "steep-hill" || terrain === "cliff-crag" ? { fortTerrain: "off" as const } : {}),
+        fortTerrain: "off",
         castle: { position: "auto", size: "auto", siteTerrain: terrain }
       });
       expect(validateVectorDocument(doc)).toEqual([]);
@@ -448,6 +449,7 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
         ...vectorHandoffSettings(descriptor),
         population: defaultPopulationSettings(600),
         historicalPeriod: "highMedieval",
+        fortTerrain: "off",
         castle: { position: "auto", size: "auto", siteTerrain: "steep-hill" },
         descriptor
       },
@@ -482,6 +484,7 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
     (population, seed, terrain, historicalPeriod) => {
       const { doc } = fort(population, seed, false, {
         historicalPeriod,
+        fortTerrain: "off",
         castle: { position: "auto", size: "auto", siteTerrain: terrain }
       });
       expect(validateVectorDocument(doc)).toEqual([]);
@@ -697,8 +700,10 @@ describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshl
   ] as const)(
     "houses 100%% of fort(%i, %s, %s, %s) inside castle with 0 camp buildings and 0 support huts",
     (population, seed, siteTerrain, historicalPeriod) => {
+      // A flat castle's ways and training yard (design doc 1 §5.2); a stepped castle's tiers are tested apart.
       const { doc } = fort(population, seed, false, {
         historicalPeriod,
+        fortTerrain: "off",
         castle: { position: "auto", size: "auto", siteTerrain }
       });
       expect(validateVectorDocument(doc)).toEqual([]);

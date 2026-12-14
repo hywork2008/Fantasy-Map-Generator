@@ -37,6 +37,9 @@ export interface VectorFeatureDraft {
   integrated?: { curtain: Point[]; sharedWallId: string; moat?: Point[] };
   /** How far a castle's curtain stands inside its boundary: 8 m unless its works need more (a bastioned citadel). */
   curtainInsetMeters?: number;
+  /** The curtain's ring where it is not the precinct inset by `curtainInsetMeters` (a stepped castle's tiers' floors,
+   * docs/plan/ce-meshless-fort-stepped-castle.md §6.3). */
+  curtainRing?: Point[];
   /** A castle's gate opens on its curtain nearest this point (the middle of the side facing its road). */
   gateNear?: Point;
   /** The road is joined where it passes nearest this point (a castle apart: its nearest stretch outside the town). */
@@ -187,7 +190,7 @@ export function buildVectorFeature(
   let approachStart = entrance;
   if (draft.kind === "castle" || draft.kind === "bastion") {
     const inset = Math.max(draft.curtainInsetMeters ?? 8, draft.moatWidthMeters + 6),
-      ring = offsetRing(f.boundary.outer, -inset);
+      ring = draft.curtainRing ?? offsetRing(f.boundary.outer, -inset);
     if (
       ring.length < 3 ||
       Math.abs(regionArea({ outer: ring, holes: [] })) < 60 ||

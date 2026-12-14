@@ -58,6 +58,15 @@ export interface CastleTierPlanInput {
   on: "rock" | "soft";
   /** The curtain's target area (`fortTargetCurtainArea`): tiers are added to reach it, past the class's least count. */
   targetAreaM2: number;
+  /** Whether tiers apart may be joined by a corridor (default); without, the tiers stop where no floor holds. */
+  corridors?: boolean;
+  /** The narrowest a tier may be either side of the spine (default 5 m): room for the curtain's inset and a court. */
+  minHalfWidthMeters?: number;
+  /**
+   * How far past a tier's edge its ground is read too (default none): the towers on its curtain stand out over the
+   * slope by about their radius, on the floor's footing.
+   */
+  edgeMarginMeters?: number;
 }
 
 export interface CastleTierLink {
@@ -211,7 +220,8 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     },
     [leastCount, mostCount] = CASTLE_TIER_COUNT[input.reliefClass],
     climbLimit = CASTLE_INNER_CLIMB_MAX_METERS[input.reliefClass],
-    summitRing = input.summit.outline;
+    summitRing = input.summit.outline,
+    minHalf = Math.max(HALF_WIDTH_MIN_METERS, input.minHalfWidthMeters ?? 0);
   const summitGround = groundSamples(summitRing).map(ground),
     tiers: Omit<CastleTier, "id" | "role">[] = [
       {
@@ -243,15 +253,26 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
   const floorOf = (from: number, to: number, half: number, above: number, joined: boolean) => {
     const band = strip(spine, from, to, half);
     if (!band) return undefined;
-    let piece: { outer: Point[] } | undefined;
-    try {
-      piece = largestPiece(regionBoolean([{ outer: band, holes: [] }], taken, "difference"));
-    } catch {
-      return undefined;
-    }
+    // The tiers above are taken from it only where it reaches into them (the summit, a fold of the spine): a strip
+    // that meets the last tier at their shared cross-section alone is its own floor.
+    const reaches = groundSamples(band).some(p =>
+      taken.some(t => pointInPolygon(p, t.outer) && distanceToRing(p, t.outer) > 0.05)
+    );
+    let piece: { outer: Point[] } | undefined = { outer: band };
+    if (reaches)
+      try {
+        piece = largestPiece(regionBoolean([{ outer: band, holes: [] }], taken, "difference"));
+      } catch {
+        return undefined;
+      }
     if (!piece || piece.outer.length < 3) return undefined;
     const ring = piece.outer,
-      points = groundSamples(ring);
+      margin = input.edgeMarginMeters ?? 0,
+      wide = margin > 0 ? strip(spine, from, to, half + margin) : undefined,
+      points = [
+        ...groundSamples(ring),
+        ...(wide ? groundSamples(wide).filter(p => !taken.some(t => pointInPolygon(p, t.outer))) : [])
+      ];
     if (input.blocked && points.some(input.blocked)) return undefined;
     const heights = points.map(ground),
       floor = tierFloor({ low: Math.min(...heights), high: Math.max(...heights) }, input.on);
@@ -284,7 +305,7 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     // On gentle ground the stretch reaches on until it falls a step, rather than leave a corridor.
     let band: { to: number; floor: Exclude<ReturnType<typeof floorOf>, "gentle" | undefined> } | undefined;
     for (let to = start + BAND_MIN_METERS; to <= spine.length; to += SPINE_STEP_METERS) {
-      const f = floorOf(start, to, HALF_WIDTH_MIN_METERS, last.levelMeters, touching);
+      const f = floorOf(start, to, minHalf, last.levelMeters, touching);
       if (f && f !== "gentle") band = { to, floor: f };
       else if (band) break;
       if (to >= start + (f === "gentle" ? BAND_GENTLE_MAX_METERS : BAND_MAX_METERS)) break;
@@ -292,7 +313,11 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     if (!band) {
       // No floor here: the spine runs on as a corridor, while the tier above is no more than a corridor's climb up.
       const next = start + CORRIDOR_GAP_METERS;
-      if (next >= spine.length || last.levelMeters - ground(pointAt(spine, next)) > TIER_CORRIDOR_RISE_METERS) {
+      if (
+        input.corridors === false ||
+        next >= spine.length ||
+        last.levelMeters - ground(pointAt(spine, next)) > TIER_CORRIDOR_RISE_METERS
+      ) {
         stop = next >= spine.length ? "spine" : "ground";
         break;
       }
@@ -302,7 +327,7 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     }
     // Widen across the spine while the floor holds.
     let best = band.floor;
-    for (let half = HALF_WIDTH_MIN_METERS + 1; half <= HALF_WIDTH_MAX_METERS; half++) {
+    for (let half = minHalf + 1; half <= Math.max(minHalf, HALF_WIDTH_MAX_METERS); half++) {
       const f = floorOf(start, band.to, half, last.levelMeters, touching);
       if (!f || f === "gentle") break;
       best = f;
@@ -460,9 +485,21 @@ const distanceToRing = (p: Point, ring: readonly Point[]) => {
 export function placeCastleComponents(
   tiers: readonly CastleTier[],
   components: readonly CastleComponent[],
-  options: { insetMeters: number; gapMeters: number; spine: readonly Point[] }
+  options: {
+    insetMeters: number;
+    gapMeters: number;
+    spine: readonly Point[];
+    /** The court inside the curtain: a building keeps `insetMeters` within it too. */
+    court?: readonly Point[];
+    /** The lattice candidates are tried on (default 2 m). */
+    stepMeters?: number;
+    /** Convex ground no building may take (a flight of steps, the gate's passage). */
+    keepClear?: readonly Point[][];
+  }
 ): { placed: PlacedCastleComponent[]; unplaced: string[] } {
-  const floors = new Map(tiers.map(t => [t.n, t.outline]));
+  const floors = new Map(tiers.map(t => [t.n, t.outline])),
+    court = options.court,
+    step = options.stepMeters ?? 2;
   const spine = spineOf(options.spine as Point[]),
     alongSpine = (c: Point) => {
       let best = { d: Infinity, angle: 0 };
@@ -475,8 +512,26 @@ export function placeCastleComponents(
       }
       return best.angle;
     };
+  // Each floor's lattice once, nearest the walls first: a building takes the first point it fits on, against them.
+  const lattices = new Map<number, { p: Point; d: number }[]>();
+  const latticeOf = (n: number, floor: Point[]) => {
+    let lattice = lattices.get(n);
+    if (lattice) return lattice;
+    const xs = floor.map(p => p[0]),
+      ys = floor.map(p => p[1]);
+    lattice = [];
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += step)
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += step) {
+        const p: Point = [x, y];
+        if (!pointInPolygon(p, floor) || (court && !pointInPolygon(p, court as Point[]))) continue;
+        lattice.push({ p, d: Math.min(distanceToRing(p, floor), court ? distanceToRing(p, court) : Infinity) });
+      }
+    lattice.sort((a, b) => a.d - b.d);
+    lattices.set(n, lattice);
+    return lattice;
+  };
   const placed: PlacedCastleComponent[] = [],
-    clear: Point[][] = [],
+    clear: Point[][] = [...(options.keepClear ?? [])],
     unplaced: string[] = [];
   const order = [...components].sort((a, b) => b.widthMeters * b.depthMeters - a.widthMeters * a.depthMeters);
   for (const c of order) {
@@ -484,38 +539,27 @@ export function placeCastleComponents(
     for (const n of tierOrder(c.kind, tiers)) {
       const floor = floors.get(n);
       if (!floor) continue;
-      const centre = polygonCentroid(floor),
-        angle = alongSpine(centre),
-        xs = floor.map(p => p[0]),
-        ys = floor.map(p => p[1]);
-      let best: { footprint: Point[]; score: number } | undefined;
-      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 2)
-        for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2) {
-          const p: Point = [x, y];
-          if (
-            !pointInPolygon(p, floor) ||
-            distanceToRing(p, floor) < options.insetMeters + Math.min(c.widthMeters, c.depthMeters) / 2
-          )
-            continue;
-          for (const turn of [0, Math.PI / 2]) {
-            const footprint = rect(p, angle + turn, c.widthMeters, c.depthMeters);
-            if (!within(footprint, floor, options.insetMeters)) continue;
-            const padded = rect(
+      const angle = alongSpine(polygonCentroid(floor)),
+        reach = options.insetMeters + Math.min(c.widthMeters, c.depthMeters) / 2;
+      for (const { p, d } of latticeOf(n, floor)) {
+        if (d < reach) continue;
+        for (const turn of [0, Math.PI / 2]) {
+          const footprint = rect(p, angle + turn, c.widthMeters, c.depthMeters),
+            padded = rect(
               p,
               angle + turn,
               c.widthMeters + options.gapMeters * 2,
               c.depthMeters + 2 * options.gapMeters
             );
-            if (clear.some(o => convexOverlap(padded, o))) continue;
-            // Against the walls: the nearer its side to the floor's edge, the better.
-            const score = distanceToRing(p, floor) - Math.min(c.widthMeters, c.depthMeters) / 2;
-            if (!best || score < best.score) best = { footprint, score };
-          }
+          if (clear.some(o => convexOverlap(padded, o))) continue;
+          if (!within(footprint, floor, options.insetMeters)) continue;
+          if (court && !within(footprint, court, options.insetMeters)) continue;
+          done = { id: c.id, tier: n, footprint };
+          break;
         }
-      if (best) {
-        done = { id: c.id, tier: n, footprint: best.footprint };
-        break;
+        if (done) break;
       }
+      if (done) break;
     }
     if (done) {
       placed.push(done);
@@ -528,3 +572,135 @@ export function placeCastleComponents(
 /** The tiers' total floor, m². */
 export const castleTierArea = (tiers: readonly CastleTier[]) =>
   tiers.reduce((n, t) => n + regionArea({ outer: t.outline, holes: [] }), 0);
+
+/** The floor's level at `p`: the tier it stands on, else the nearest. */
+export function castleTierLevelAt(tiers: readonly CastleTier[], p: Point): number {
+  const on = tiers.find(t => pointInPolygon(p, t.outline));
+  if (on) return on.levelMeters;
+  let best = tiers[0];
+  let distance = Infinity;
+  for (const t of tiers) {
+    const d = distanceToRing(p, t.outline);
+    if (d < distance) {
+      distance = d;
+      best = t;
+    }
+  }
+  return best?.levelMeters ?? 0;
+}
+
+/**
+ * Where two touching tiers meet (§6.3, §7): the longest run of the lower tier's outline that lies on the upper's,
+ * or nothing for tiers apart.
+ */
+export function castleTierBoundary(upper: CastleTier, lower: CastleTier): Point[] | undefined {
+  const ring = lower.outline,
+    on = ring.map(p => distanceToRing(p, upper.outline) < 0.05);
+  if (!on.some(Boolean) || on.every(Boolean)) return undefined;
+  // Runs of shared vertices, read round the ring from a vertex off the boundary.
+  const startAt = on.indexOf(false),
+    runs: Point[][] = [];
+  let run: Point[] = [];
+  for (let k = 1; k <= ring.length; k++) {
+    const i = (startAt + k) % ring.length;
+    if (on[i]) run.push(ring[i]);
+    else if (run.length) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length) runs.push(run);
+  const length = (line: Point[]) =>
+    line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
+  const best = runs.filter(r => r.length >= 2).sort((a, b) => length(b) - length(a))[0];
+  return best && length(best) > 1 ? best : undefined;
+}
+
+/** A breastwork along a stepped castle's tier edge, and the flight of steps up to it (§7). */
+export const TIER_BREASTWORK = { heightMeters: 3, thicknessMeters: 1.2 };
+export const TIER_STAIR = { widthMeters: 3, grade: 0.7, openingMeters: 5 };
+
+export interface CastleTierWorks {
+  /** Along each upper tier's edge over the lower, within the curtain, open where the steps come up. */
+  breastworks: { line: Point[]; levelMeters: number }[];
+  /** From the lower tier's floor (`from`) up to the upper's edge (`to`). */
+  stairs: { from: Point; to: Point; fromMeters: number; toMeters: number }[];
+}
+
+/**
+ * Where touching tiers meet within the curtain `ring` (§6.3, §7): a breastwork on the upper tier's edge either side
+ * of a stairhead at its middle, and a flight of steps from there down into the lower tier toward its middle at
+ * `TIER_STAIR.grade`. Levels are absolute.
+ */
+export function castleTierWorks(tiers: readonly CastleTier[], ring: readonly Point[]): CastleTierWorks {
+  const works: CastleTierWorks = { breastworks: [], stairs: [] };
+  for (const lower of tiers.slice(1)) {
+    const upper = tiers.find(t => t.n === lower.n - 1),
+      edge = upper && castleTierBoundary(upper, lower);
+    if (!upper || !edge) continue;
+    const inner = edge.filter(p => pointInPolygon(p, ring as Point[]));
+    if (inner.length < 2) continue;
+    const lengths = inner.map((p, i) => (i ? Math.hypot(p[0] - inner[i - 1][0], p[1] - inner[i - 1][1]) : 0)),
+      total = lengths.reduce((n, d) => n + d, 0);
+    if (total < TIER_STAIR.openingMeters + 2) continue;
+    const along = (d: number): Point => {
+      let walked = 0;
+      for (let i = 1; i < inner.length; i++) {
+        if (walked + lengths[i] >= d) {
+          const t = (d - walked) / (lengths[i] || 1);
+          return [
+            inner[i - 1][0] + (inner[i][0] - inner[i - 1][0]) * t,
+            inner[i - 1][1] + (inner[i][1] - inner[i - 1][1]) * t
+          ];
+        }
+        walked += lengths[i];
+      }
+      return inner.at(-1)!;
+    };
+    const slice = (from: number, to: number): Point[] => {
+      const out: Point[] = [along(from)];
+      let walked = 0;
+      for (let i = 1; i < inner.length; i++) {
+        walked += lengths[i];
+        if (walked > from && walked < to) out.push(inner[i]);
+      }
+      out.push(along(to));
+      return out;
+    };
+    const head = along(total / 2),
+      half = TIER_STAIR.openingMeters / 2;
+    for (const part of [slice(0, total / 2 - half), slice(total / 2 + half, total)])
+      if (part.length >= 2 && Math.hypot(part[0][0] - part.at(-1)![0], part[0][1] - part.at(-1)![1]) > 1)
+        works.breastworks.push({ line: part, levelMeters: upper.levelMeters });
+    const centre = polygonCentroid(lower.outline),
+      dx = centre[0] - head[0],
+      dy = centre[1] - head[1],
+      d = Math.hypot(dx, dy) || 1,
+      run = Math.abs(upper.levelMeters - lower.levelMeters) / TIER_STAIR.grade + 1;
+    works.stairs.push({
+      from: [head[0] + (dx / d) * run, head[1] + (dy / d) * run],
+      to: head,
+      fromMeters: lower.levelMeters,
+      toMeters: upper.levelMeters
+    });
+  }
+  return works;
+}
+
+/** The ground a flight of steps takes, its width and a landing at either end: kept clear of buildings. */
+export function tierStairFootprint(stair: { from: Point; to: Point }): Point[] {
+  const dx = stair.to[0] - stair.from[0],
+    dy = stair.to[1] - stair.from[1],
+    d = Math.hypot(dx, dy) || 1,
+    u: Point = [dx / d, dy / d],
+    n: Point = [-u[1], u[0]],
+    w = TIER_STAIR.widthMeters / 2 + 1,
+    a: Point = [stair.from[0] - u[0] * 3, stair.from[1] - u[1] * 3],
+    b: Point = [stair.to[0] + u[0] * 3, stair.to[1] + u[1] * 3];
+  return [
+    [a[0] - n[0] * w, a[1] - n[1] * w],
+    [b[0] - n[0] * w, b[1] - n[1] * w],
+    [b[0] + n[0] * w, b[1] + n[1] * w],
+    [a[0] + n[0] * w, a[1] + n[1] * w]
+  ];
+}

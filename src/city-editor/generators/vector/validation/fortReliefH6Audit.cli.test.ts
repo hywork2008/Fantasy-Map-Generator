@@ -36,6 +36,7 @@ import {
 } from "@/city-editor/generators/vector/generation/castleTierPlan";
 import {
   castleTierProblems,
+  castleTiersFromEarthworks,
   foundationHeightMeters,
   TIER_MIN_AREA_M2,
   withCastleTierEarthworks
@@ -89,6 +90,8 @@ const TARGETS: Record<
   mountain: { rise: [150, 320], cliff: 80, steep: [0.08, 0.25], arc: [0.5, 0.9] }
 };
 
+/** How far from an open wall's end the tower where the curtain steps stands over its foot. */
+const TIER_TOWER_REACH_METERS = 4;
 /** Stepped-castle targets of each class (stepped castle §4.2, §11): tiers, and the climb from the gate to the summit. */
 const TIER_TARGETS: Record<FortReliefClass, { tiers: [number, number]; innerClimb: number }> = {
   hill: { tiers: [1, 2], innerClimb: 15 },
@@ -389,12 +392,18 @@ function measureTiers(
 ): void {
   const assembly = vectorCastleAssembly(doc);
   if (!assembly) return;
-  const base = assembly.baseMeters,
-    top = assembly.innerTerrace?.topMeters ?? base,
+  // A stepped castle (P3) stands on its saved tiers; a flat one on its court, with a raised inner ward or not.
+  const tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []),
+    base = assembly.baseMeters,
+    top = tiers.length ? Math.max(...tiers.map(t => t.levelMeters)) : (assembly.innerTerrace?.topMeters ?? base),
     { input } = assembly;
-  row.tierCount = assembly.innerTerrace ? 2 : 1;
+  row.tierCount = tiers.length || (assembly.innerTerrace ? 2 : 1);
   row.castleInnerClimbMeters = r1(top - base);
-  row.maxTierStepMeters = r1(top - base);
+  row.maxTierStepMeters = r1(
+    tiers.length
+      ? Math.max(0, ...tiers.slice(1).map((t, i) => Math.abs(tiers[i].levelMeters - t.levelMeters)))
+      : top - base
+  );
   const skirts = [
     ...input.walls.flatMap(w => [w.skirtMeters ?? 0, ...(w.segmentSkirtMeters ?? [])]),
     ...input.towers.map(t => t.skirtMeters ?? 0),
@@ -421,7 +430,15 @@ function measureTiers(
     row.maxFoundationMeters = r1(
       Math.max(
         0,
-        ...input.walls.map(w => foot(w.baseMeters, along(w.line, w.closed))),
+        // An open wall's ends meet the tower where the curtain steps to the next tier (stepped castle §6.3).
+        ...input.walls.map(w => {
+          const points = along(w.line, w.closed),
+            ends = w.closed ? [] : [plan(w.line[0]), plan(w.line.at(-1)!)];
+          return foot(
+            w.baseMeters,
+            points.filter(p => ends.every(e => Math.hypot(p[0] - e[0], p[1] - e[1]) > TIER_TOWER_REACH_METERS))
+          );
+        }),
         ...input.towers.map(t =>
           foot(
             t.baseMeters,
@@ -445,7 +462,11 @@ function measureTiers(
     row.courtFillMeters = r1(Math.max(0, base - Math.min(...grounds)));
   }
   const garrison = doc.generation?.settings.castle?.garrison;
-  if (assembly.innerTerrace && garrison)
+  if (tiers.length > 1 && garrison)
+    row.summitAreaShare = r3(
+      Math.abs(regionArea({ outer: tiers[0].outline, holes: [] })) / fortTargetCurtainArea(garrison)
+    );
+  else if (assembly.innerTerrace && garrison)
     row.summitAreaShare = r3(
       Math.abs(regionArea({ outer: assembly.innerTerrace.ring, holes: [] })) / fortTargetCurtainArea(garrison)
     );
@@ -472,6 +493,33 @@ function measureTierPlan(doc: VectorCityDocument, row: H6Case): void {
     assembly = vectorCastleAssembly(doc),
     garrison = doc.generation?.settings.castle?.garrison;
   if (!rock || !summary || !relief || !curtain || !assembly || !garrison) return;
+  // Built on its tiers (P3): what was built, not a dry run.
+  const built = castleTiersFromEarthworks(relief.earthworks);
+  if (built.length) {
+    const layout = vectorFortFacilityLayout(doc),
+      [least, most] = CASTLE_TIER_COUNT[summary.reliefClass],
+      total = castleTierArea(built);
+    row.plan = {
+      tierCount: built.length,
+      roles: built.map(t => t.role),
+      stop: "built",
+      innerClimbMeters: r1(Math.max(...built.map(t => t.levelMeters)) - assembly.baseMeters),
+      maxStepMeters: row.maxTierStepMeters ?? 0,
+      corridors: 0,
+      smallTiers: built.filter(t => Math.abs(regionArea({ outer: t.outline, holes: [] })) < TIER_MIN_AREA_M2[t.role])
+        .length,
+      summitShareOfTiers: r3(Math.abs(regionArea({ outer: built[0].outline, holes: [] })) / total),
+      areaOfTarget: r3(total / fortTargetCurtainArea(garrison)),
+      problems: castleTierProblems(relief.earthworks, (a, b, minArea) =>
+        regionsOverlap([{ outer: a, holes: [] }], [{ outer: b, holes: [] }], minArea)
+      ),
+      components: (layout?.facilities.length ?? 0) + (layout?.unplacedOnTiers?.length ?? 0),
+      unplaced: layout?.unplacedOnTiers ?? [],
+      meetsTierCount: built.length >= least && built.length <= most,
+      ms: 0
+    };
+    return;
+  }
   const t0 = performance.now(),
     court = vectorTerrain({
       ...doc,
@@ -569,8 +617,12 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     const natural = naturalHeightFunction(relief);
     row.guardedArcShare = r3(guardedArcShare(rock.brow, polygonCentroid(rock.brow), natural));
     if (castle) {
-      const area = Math.abs(regionArea(castle.boundary)),
-        onRock = regionBoolean([castle.boundary], [{ outer: rock.brow, holes: [] }], "intersection");
+      // A stepped castle's tiers below the summit stand on its way up, off the brow by design (stepped castle §3.2): its
+      // summit's floor is what must stand on the rock.
+      const tiers = castleTiersFromEarthworks(relief.earthworks),
+        held = tiers.length > 1 ? { outer: tiers[0].outline, holes: [] } : castle.boundary,
+        area = Math.abs(regionArea(held)),
+        onRock = regionBoolean([held], [{ outer: rock.brow, holes: [] }], "intersection");
       row.castleOnRockShare = r3(onRock.reduce((sum, p) => sum + Math.abs(regionArea(p)), 0) / area);
     }
   }

@@ -442,6 +442,8 @@ export interface FortFacilityLayoutResult {
   trainingYard?: Point[];
   /** The ways kept open from each ward's gate (design doc 1 §5.2). */
   circulation: FortWardWay[];
+  /** A stepped castle's facilities no tier's floor held (docs/plan/ce-meshless-fort-stepped-castle.md §6.1). */
+  unplacedOnTiers?: FortFacilityId[];
 }
 
 function safeInset(ring: Point[], meters: number): Point[] | undefined {

@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-15（§14 の判断 1〜4 を推した案 A で確定。外部レビューの指摘を §16 のとおり反映）
-- 状態: P0〜P2 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1 の記録](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)、[P2 の記録](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)）。P2 の段の計画は計測で試しただけで、生成への組み込みは P3 で行う。次は P3
+- 状態: P0〜P3 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md) の記録）。岩体の砦は、条件が合えば段の上に建つ。次は P4
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。地形の組み立て（設計図・岩体・山塊）はそのまま使う
 - 関連設計書:
@@ -458,7 +458,20 @@ P2 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p2-202
 - 段の計画を生成に入れるには、外周の城壁を段の外形の和にする処理（§6.3）が要る。そのため、組み込みは P3 で城壁と一緒に行う。
 - P2 の前の調査で、川・海・FMG の地形で城の床と岩体の頂部がずれる原因が分かった。仕上がった地面（`vectorTerrain`）で、海岸の仕上げ（`coast.shape`）と川の谷の岸が、岩体の頂部まで削っていた。これは S 設計 H6 の残った不具合 2 と同じ原因で、本書の段階とは分けて直す。
 
-次は **P3**（段の計画の生成への組み込み、城壁と段の間の通り道）。
+P3 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p3-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)）。
+
+- 段の計画を区画の選定（`reserveVectorCastle`）に組み込んだ。段は城の `platform` として保存する。
+- 外周の城壁は、段の床の外形の和にした（`steppedCastleCurtain`）。城門は最も低い段に開く。
+- 3D では、外周の城壁を段ごとに区切り、境に塔を置く。段の境には胸壁と石段を置く（`castleTierWorks`）。
+- 施設は、段の床に置き直す（`facilitiesOnTiers`）。
+- 114 本の監査で、66 本が段の上に建った。生成エラー、文書の検証の違反、城門アプローチの違反、`wallWaterViolations` は、どれも 0 件だった。
+- 山岳で 3 段になったのは 10 本だけだった。今の主郭が面積の目標をすべて持つためで、P4 で崖縁を主郭の大きさにして直す。
+- P3 で入れなかったもの:
+  - 通路（`corridor`）でつなぐ離れた段と翼壁。生成では `corridors: false` とした。P4 で城を斜面の下へ延ばす時に入れる。
+  - 段ごとの城内の通路と練兵場。
+  - 2D の描き分け（P5）。
+
+次は **P4**（設計図の背骨の向きの規則と、城を斜面の下へ延ばす処理）。
 
 ### P0 を始める時の手がかり
 

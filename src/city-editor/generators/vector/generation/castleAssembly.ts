@@ -10,6 +10,7 @@ import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder"
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import type { Point } from "@/city-editor/types/primitives";
+import { type CastleTierWorks, TIER_BREASTWORK, TIER_STAIR } from "./castleTierPlan";
 import type { FortApproachPlan } from "./fortApproach";
 import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFacilities";
 
@@ -104,7 +105,19 @@ export interface CastleAssemblyOptions {
   baseMeters?: number;
   /** Planned interior military facilities for forts (Phase F4). */
   fortFacilities?: FortFacilityLayoutResult;
+  /**
+   * A stepped castle's tiers (docs/plan/ce-meshless-fort-stepped-castle.md §6.3, §7): the floor's level over the base
+   * at a plan point, and each pair of touching tiers' meeting, where a breastwork runs along the upper tier's edge and a
+   * flight of steps climbs to it from the lower.
+   */
+  tiers?: {
+    levelAt: (p: Point) => number;
+    /** `castleTierWorks`, its levels over the base. */
+    works: CastleTierWorks;
+  };
 }
+/** A tower where the curtain steps from one tier to the next, unless one stands this near. */
+const TIER_TOWER_CLEARANCE_METERS = 6;
 
 /**
  * The kit's input for a castle plan (castle overhaul C5, §7.2): the plan's curtain, towers, bastions, buildings, gate
@@ -135,7 +148,7 @@ export function castleAssemblyInput(
   const innerRise = options.innerWardRiseMeters ?? 0;
   const inInner = (p: Point) =>
     !!inner && (pointInPolygon(p, inner) || inner.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5));
-  const line = options.curtainLine ?? ring;
+  const line = options.curtainLine ?? (options.tiers ? splitAtTiers(ring, options.tiers.levelAt) : ring);
   const base = options.baseMeters ?? 0;
   // Each stretch's skirt reaches as deep as its own foot falls (design doc 1 §4.3).
   const stretchSkirt = (i: number) => options.wallSkirtMeters?.(line[i], line[(i + 1) % line.length]) ?? 0,
@@ -143,16 +156,35 @@ export function castleAssemblyInput(
       ? Array.from({ length: options.curtainLine ? line.length - 1 : line.length }, (_, i) => stretchSkirt(i))
       : [],
     deepestSkirt = stretchSkirts.length ? Math.max(...stretchSkirts) : 0;
-  const walls: CastleKitInput["walls"] = [
-    {
-      line: line.map(g),
-      closed: !options.curtainLine,
-      thicknessMeters: thickness,
-      heightMeters: curtainHeight,
-      material,
-      ...(deepestSkirt > 0 ? { skirtMeters: deepestSkirt, segmentSkirtMeters: stretchSkirts } : {})
-    }
-  ];
+  const levelAt = options.tiers?.levelAt,
+    curtainRuns = levelAt && !options.curtainLine ? tierRuns(line, levelAt) : undefined;
+  const walls: CastleKitInput["walls"] =
+    curtainRuns && curtainRuns.length > 1
+      ? // A stepped castle's curtain stands on each tier's floor in turn (段違いの城壁, §6.3).
+        curtainRuns.map(run => {
+          const skirts = run.edges.map(i => stretchSkirts[i] ?? 0),
+            deepest = Math.max(0, ...skirts);
+          return {
+            line: [...run.edges.map(i => line[i]), line[(run.edges.at(-1)! + 1) % line.length]].map(g),
+            closed: false,
+            thicknessMeters: thickness,
+            heightMeters: curtainHeight,
+            material,
+            ...(run.level ? { baseMeters: run.level } : {}),
+            ...(deepest > 0 ? { skirtMeters: deepest, segmentSkirtMeters: skirts } : {})
+          };
+        })
+      : [
+          {
+            line: line.map(g),
+            closed: !options.curtainLine,
+            thicknessMeters: thickness,
+            heightMeters: curtainHeight,
+            material,
+            ...(curtainRuns?.[0]?.level ? { baseMeters: curtainRuns[0].level } : {}),
+            ...(deepestSkirt > 0 ? { skirtMeters: deepestSkirt, segmentSkirtMeters: stretchSkirts } : {})
+          }
+        ];
   if (inner)
     walls.push({
       line: inner.map(g),
@@ -178,7 +210,8 @@ export function castleAssemblyInput(
             ? "drum"
             : "square";
     const onInnerTower = innerRise > 0 && inInner(t.point);
-    const up = onInnerTower ? innerRise : kind === "watch" && onMotte(t.point) ? summit : 0;
+    const up =
+      (onInnerTower ? innerRise : kind === "watch" && onMotte(t.point) ? summit : 0) + (levelAt?.(t.point) ?? 0);
     const skirt = onInnerTower ? undefined : options.towerSkirtMeters?.(t.point);
     towers.push({
       kind,
@@ -191,6 +224,38 @@ export function castleAssemblyInput(
       ...(skirt && skirt > 0 ? { skirtMeters: skirt } : {})
     });
   }
+  // A stepped castle: a tower where the curtain steps from one tier to the next, standing on the upper (§6.3); a
+  // breastwork along each upper tier's edge within the curtain, open where the steps from the lower come up (§7).
+  if (curtainRuns && curtainRuns.length > 1 && !timber)
+    for (const [k, run] of curtainRuns.entries()) {
+      const next = curtainRuns[(k + 1) % curtainRuns.length],
+        at = line[next.edges[0]],
+        ground = g(at);
+      if (towers.some(t => Math.hypot(t.at[0] - ground[0], t.at[1] - ground[1]) < TIER_TOWER_CLEARANCE_METERS))
+        continue;
+      // It rises from the lower tier past the upper's wall: the step is its own height, not a plinth under it.
+      const foot = Math.min(run.level, next.level),
+        step = Math.abs(run.level - next.level),
+        skirt = options.towerSkirtMeters?.(at) ?? 0;
+      towers.push({
+        kind: "square",
+        at: ground,
+        radiusMeters: 3.5,
+        heightMeters: TOWER_HEIGHT.square + step,
+        ...(foot ? { baseMeters: foot } : {}),
+        ...(skirt > 0 ? { skirtMeters: skirt } : {})
+      });
+    }
+  for (const work of options.tiers?.works.breastworks ?? [])
+    walls.push({
+      line: work.line.map(g),
+      closed: false,
+      thicknessMeters: TIER_BREASTWORK.thicknessMeters,
+      heightMeters: TIER_BREASTWORK.heightMeters,
+      material,
+      ...(work.levelMeters ? { baseMeters: work.levelMeters } : {})
+    });
+  const tierStairs = options.tiers?.works.stairs ?? [];
   // Where the town wall meets the castle's outer curtain, its walk runs onto the curtain's: the curtain's parapet is
   // left out over the town wall's width, with no tower between them. A junction at a tower meets the tower instead.
   if (!timber && plan.style !== "bastion-citadel" && options.wallJunctions?.length) {
@@ -242,7 +307,7 @@ export function castleAssemblyInput(
           heightMeters: f.heightMeters,
           roof,
           ...(roof === "lean-to" && f.highSide ? { highSide: g(f.highSide) } : {}),
-          ...(f.elevationMeters > 0 ? { baseMeters: f.elevationMeters } : {}),
+          ...(f.elevationMeters !== 0 ? { baseMeters: f.elevationMeters } : {}),
           fortFacilityId: f.fortFacilityId,
           skirtMeters: f.foundationSkirtMeters,
           bodyColor: f.bodyColor,
@@ -325,6 +390,7 @@ export function castleAssemblyInput(
       wallHeightMeters: curtainHeight,
       wallThicknessMeters: thickness,
       material,
+      ...(levelAt?.(gatePoint) ? { baseMeters: levelAt(gatePoint) } : {}),
       ...(stretchSkirts[gateIndex] > 0 ? { skirtMeters: stretchSkirts[gateIndex] } : {})
     }
   ];
@@ -404,6 +470,15 @@ export function castleAssemblyInput(
               : [])
           ]
         : []),
+      ...tierStairs.map(stair => ({
+        kind: "stair" as const,
+        from: g(stair.from),
+        fromMeters: stair.fromMeters,
+        to: g(stair.to),
+        toMeters: stair.toMeters,
+        widthMeters: TIER_STAIR.widthMeters,
+        material
+      })),
       ...gateWorks.bridges.map(span => ({
         kind: span.kind,
         from: g(span.from),
@@ -436,6 +511,63 @@ export function castleAssemblyInput(
         }
       : {})
   };
+}
+
+/**
+ * `ring` with a point wherever it passes from one tier's floor to another's (stepped castle §6.3): each stretch of the
+ * curtain then stands on one floor, and the kit steps it there (`tierRuns`). Only the kit's line: the document's curtain keeps its own points.
+ */
+function splitAtTiers(ring: readonly Point[], levelAt: (p: Point) => number): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      n = Math.max(1, Math.ceil(distance(a, b) / 0.5)),
+      at = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    out.push(a);
+    let last = levelAt(a),
+      lastT = 0;
+    for (let k = 1; k <= n; k++) {
+      const t = k / n,
+        level = levelAt(at(t));
+      if (level !== last) {
+        // Where the floor under it changes, to a centimetre.
+        let lo = lastT,
+          hi = t;
+        while ((hi - lo) * distance(a, b) > 0.01) {
+          const mid = (lo + hi) / 2;
+          if (levelAt(at(mid)) === last) lo = mid;
+          else hi = mid;
+        }
+        const cut = at((lo + hi) / 2);
+        if (distance(cut, a) > 0.05 && distance(cut, b) > 0.05) out.push(cut);
+        last = level;
+      }
+      lastT = t;
+    }
+  }
+  return out;
+}
+
+/**
+ * The closed curtain `line` cut where the tier under it changes (stepped castle §6.3): runs of its edges, each by the
+ * level under its middle, the first starting where the level changes. One run where it stands on one tier.
+ */
+function tierRuns(line: readonly Point[], levelAt: (p: Point) => number): { edges: number[]; level: number }[] {
+  const levels = line.map((a, i) => {
+      const b = line[(i + 1) % line.length];
+      return Math.round(levelAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) * 100) / 100;
+    }),
+    start = levels.findIndex((l, i) => l !== levels[(i + levels.length - 1) % levels.length]);
+  if (start < 0) return [{ edges: line.map((_, i) => i), level: levels[0] ?? 0 }];
+  const runs: { edges: number[]; level: number }[] = [];
+  for (let k = 0; k < line.length; k++) {
+    const i = (start + k) % line.length,
+      last = runs.at(-1);
+    if (last && last.level === levels[i]) last.edges.push(i);
+    else runs.push({ edges: [i], level: levels[i] });
+  }
+  return runs;
 }
 
 /** An outwork before the castle's gate, in plan coordinates: its inner passage first, then the outer. */

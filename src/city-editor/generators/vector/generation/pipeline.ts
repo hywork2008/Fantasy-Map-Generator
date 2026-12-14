@@ -66,6 +66,7 @@ import {
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,
   castleLandformFootprint,
+  castleSiteToAvoid,
   detachedVectorCastleSite,
   integratedVectorCastleSite,
   raiseVectorCastle,
@@ -1749,7 +1750,7 @@ function skeleton(
   if (route.unreachable.some(i => i < required)) {
     const castleSite = doc.regions[CASTLE_SITE_ID];
     throw castleSite
-      ? new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes })
+      ? new CastleBlockedError(castleSiteToAvoid(doc, settings, { outer: castleSite.outer, holes: castleSite.holes }))
       : new Error("fixed-port-unreachable");
   }
   for (const i of route.unreachable)
@@ -1888,7 +1889,9 @@ function skeleton(
     // A castle that no road reaches from its gate (apart on a height, or on a bastioned trace whose town side is
     // all bastion) is sought elsewhere, or in the town, in the next pass (C7; 2026-11-27).
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
-      throw new CastleBlockedError({ outer: castleSite.outer, holes: castleSite.holes });
+      throw new CastleBlockedError(
+        castleSiteToAvoid(doc, settings, { outer: castleSite.outer, holes: castleSite.holes })
+      );
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }

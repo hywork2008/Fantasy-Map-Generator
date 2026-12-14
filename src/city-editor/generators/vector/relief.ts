@@ -201,15 +201,32 @@ function platformHeight(e: Extract<VectorEarthwork, { kind: "platform" }>, groun
   if (point[0] < box[0] - reach || point[1] < box[1] - reach) return ground;
   if (point[0] > box[2] + reach || point[1] > box[3] + reach) return ground;
   if (pointInRing(point, e.outline)) return e.levelMeters;
-  const d = distanceToLine(point, e.outline, true),
-    onRamp =
+  const d = distanceToLine(point, e.outline, true);
+  // Past every run the edge has, the ramp's line need not be read (it is long where a road winds up to the platform).
+  if (d >= reach) return ground;
+  const onRamp =
       !!e.ramp &&
       e.ramp.length >= 2 &&
       e.rampRunMeters !== undefined &&
+      nearRampBox(e.ramp, point) &&
       distanceToLine(point, e.ramp, false) < PLATFORM_RAMP_HALF_METERS,
     run = onRamp ? e.rampRunMeters! : e.edge === "slope" ? e.runMeters : 0;
   if (d >= run) return ground;
   return e.levelMeters + (ground - e.levelMeters) * (d / Math.max(1e-6, run));
+}
+
+const RAMP_BOUNDS = new WeakMap<readonly Point[], [number, number, number, number]>();
+/** Whether `point` lies within a ramp's half width of its line's bounding box. */
+function nearRampBox(ramp: readonly Point[], point: Point): boolean {
+  let box = RAMP_BOUNDS.get(ramp);
+  if (!box) {
+    const xs = ramp.map(p => p[0]),
+      ys = ramp.map(p => p[1]);
+    box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    RAMP_BOUNDS.set(ramp, box);
+  }
+  const h = PLATFORM_RAMP_HALF_METERS;
+  return point[0] >= box[0] - h && point[1] >= box[1] - h && point[0] <= box[2] + h && point[1] <= box[3] + h;
 }
 
 function pointInRing(point: Point, ring: readonly Point[]): boolean {
