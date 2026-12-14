@@ -87,8 +87,32 @@
 - 貧しい家の量（`fmg-town-ale-poor-liters`）を固定の値でなく、所得に応じて変えるかを決める（§4-6）。
 - `householdGoodsPayment` pay の今の動きは、町ごとの財布で飲む量が決まる（[town-ale-20261215.md](../analytics/town-ale-20261215.md) §7）。E3 で財布を分けると、この動きも変わる。
 
-## 6. 決めること
+## 6. 決定と作業の記録
 
-1. E1 の帳簿のサービス業の比を、史料の推論（職人1人に1〜1.5人）で置くか。
-2. 表示用の帳簿（`getBurgEmploymentComposition()`）を直すか、E1 の帳簿に置き換えるか。
-3. 史料の時代を1300年前後に合わせるか。地図生成の設定 Historical period で変えるか。
+ユーザーの決定（2026-12-15）:
+
+1. 職人1人を支える働き手は、史料からの推論（1〜1.5人）とし、シミュレーション設定で変えられるようにする。
+2. 表示用の帳簿（`getBurgEmploymentComposition()`）を直す。
+3. 経済の史料は1300年ごろに合わせる。Historical period とは別の設定で、ほかの年代も選べるようにする。
+   - Historical period の新しい地図での既定を Late Medieval にする（以前は Age of Exploration）。
+   - 地図の年（Year and era の year）は、Historical period の年の範囲から選ぶ。
+
+### E1 で行ったこと（2026-12-15）
+
+- 設定（ワールドの設定、Simulation 設定の画面の手工業の欄）:
+  - 職人1人を支える働き手（`fmg-craft-service-ratio`、新しい地図での既定 1.25、0〜3）。
+  - 経済の史料の年代（`fmg-economy-source-era`、既定 `c1300`）。`c1300` は黒死病の前（貧しい家25〜45%、日雇いの働く日 年約200日）、`c1400` は1350〜1500年（10〜30%、年約130日）。値は `ECONOMY_SOURCE_TARGETS`（townEmploymentSettings.ts）。今は帳簿に目安として添えるだけで、計算には使わない。E2・E3 で使う。
+- 表示用の帳簿を直した（burgEmploymentComposition.ts）。
+  - 基盤産業を、職人の人手と同じ数え方の部門ごとの値（`getBasicWorkersBreakdownByBurg()`、craftWorkforce.ts）にした。`getBasicWorkersByBurg()` の値は変わらない。
+  - 交易と造船の材料の職（LaborMarket）は指数なので、働き手に数えない。
+  - 職人が支える働き手（`craftServices` = 職人 × 比）を足し、残りを仕事の無い大人とした。
+  - 前のサービスの需要（`serviceEmploymentDemand`）は megacity の受け入れのために残し、帳簿では表示だけにした。
+- Historical period:
+  - 新しい地図での既定を `lateMedieval` にした（optionDefaults.ts）。保存した地図の値が壊れている時の置き換えも、この既定になる。
+  - 時代ごとの年の範囲 `HISTORICAL_PERIOD_YEARS`（historicalPeriod.ts）を足した。鍵をかけていなければ、新しい地図の年をこの範囲から選ぶ（generationPrepare.ts）。
+  - 範囲は選択肢の表示の年による（Late Medieval は1300〜1500）。表示に年の無い後の時代は [child-labour-history.md](child-labour-history.md) §3 の年と、1880〜1910・1910〜1950・1950〜2000 とした。Classical Antiquity は年が負にならないよう1〜250とした。
+- 計測: 記録 [town-employment-20261215.md](../analytics/town-employment-20261215.md) §6。仕事の無い大人は、市場の労働力の33〜41%だった。
+
+## 7. 次に進める作業
+
+E2: 町の職人の量が史料（人口1,000あたり約140）の約4割にとどまる理由を調べる。町の金庫・需要・目標・材料のどれで止まるかを、町ごと・品ごとに見る。

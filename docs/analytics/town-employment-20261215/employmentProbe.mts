@@ -5,7 +5,7 @@
 // household wealth and treasury.
 // Rows: { month, towns: [[burgId, population, adults, householdCare, marketLaborForce, administration, mining,
 // smelting, quarrying, construction, trade, strategicIndustry, craft, serviceDemand, residual, craftWorkforce,
-// craftUsed, householdWealth, treasury]] }. Units are population points (burg.population) unless the ledger says
+// craftUsed, householdWealth, treasury, craftServices, marketUnemployment]] } (the last two since the ledger's E1 fix). Units are population points (burg.population) unless the ledger says
 // otherwise.
 // Peace, no caravan raids, normal weather. Market settings from PROBE_MARKET_SETTINGS, world settings from
 // PROBE_WORLD_SETTINGS.
@@ -68,7 +68,9 @@ for (let month = 1; month <= months; month++) {
         workforce,
         used,
         getHouseholdWealth(burg.i),
-        burg.treasury ?? 0
+        burg.treasury ?? 0,
+        c.craftServices ?? 0,
+        c.marketUnemployment
       ].map(value => round(value))
     );
   }

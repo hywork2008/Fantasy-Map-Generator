@@ -1,0 +1,262 @@
+{
+ "2101": {
+  "month12": {
+   "craftServicesPer1000": 98.1,
+   "withoutWorkShareOfMarketLabour": 0.325,
+   "overAssignedTowns": 0,
+   "townUnemploymentQuantiles[10,50,90]": [
+    0.156,
+    0.352,
+    0.578
+   ],
+   "towns": 384,
+   "people": 922,
+   "per1000People": {
+    "adults": 465.9,
+    "householdCare": 142.0,
+    "marketLaborForce": 324.1,
+    "administration": 11.9,
+    "mining": 10.2,
+    "smelting": 1.5,
+    "quarrying": 0.1,
+    "construction": 18.8,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 78.5,
+    "serviceDemand": 86.0,
+    "residual": 104.8,
+    "craftWorkforce": 460.7,
+    "craftUsed": 59.4
+   },
+   "craftUsedShare": 0.129,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.09,
+    0.114,
+    0.128,
+    0.147,
+    0.167
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 155,
+     "people": 78,
+     "usedShare": 0.114,
+     "wealthPerPerson": 437.0
+    },
+    "1-5": {
+     "towns": 179,
+     "people": 468,
+     "usedShare": 0.138,
+     "wealthPerPerson": 618.3
+    },
+    "5-20": {
+     "towns": 50,
+     "people": 376,
+     "usedShare": 0.121,
+     "wealthPerPerson": 530.1
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ },
+ "2103": {
+  "month12": {
+   "craftServicesPer1000": 91.8,
+   "withoutWorkShareOfMarketLabour": 0.407,
+   "overAssignedTowns": 1,
+   "townUnemploymentQuantiles[10,50,90]": [
+    0.172,
+    0.399,
+    0.642
+   ],
+   "towns": 692,
+   "people": 1296,
+   "per1000People": {
+    "adults": 473.8,
+    "householdCare": 142.0,
+    "marketLaborForce": 331.8,
+    "administration": 5.1,
+    "mining": 5.9,
+    "smelting": 2.1,
+    "quarrying": 0.4,
+    "construction": 18.9,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 73.5,
+    "serviceDemand": 73.7,
+    "residual": 133.8,
+    "craftWorkforce": 482.9,
+    "craftUsed": 54.6
+   },
+   "craftUsedShare": 0.113,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.064,
+    0.095,
+    0.125,
+    0.151,
+    0.189
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 333,
+     "people": 157,
+     "usedShare": 0.118,
+     "wealthPerPerson": 276.5
+    },
+    "1-5": {
+     "towns": 290,
+     "people": 667,
+     "usedShare": 0.127,
+     "wealthPerPerson": 428.7
+    },
+    "5-20": {
+     "towns": 69,
+     "people": 471,
+     "usedShare": 0.091,
+     "wealthPerPerson": 550.2
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ },
+ "2104": {
+  "month12": {
+   "craftServicesPer1000": 87.4,
+   "withoutWorkShareOfMarketLabour": 0.395,
+   "overAssignedTowns": 0,
+   "townUnemploymentQuantiles[10,50,90]": [
+    0.081,
+    0.383,
+    0.58
+   ],
+   "towns": 655,
+   "people": 1356,
+   "per1000People": {
+    "adults": 468.0,
+    "householdCare": 141.8,
+    "marketLaborForce": 326.2,
+    "administration": 7.9,
+    "mining": 11.2,
+    "smelting": 2.9,
+    "quarrying": 0.1,
+    "construction": 19.0,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 69.8,
+    "serviceDemand": 81.7,
+    "residual": 127.7,
+    "craftWorkforce": 462.1,
+    "craftUsed": 53.5
+   },
+   "craftUsedShare": 0.116,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.074,
+    0.096,
+    0.127,
+    0.154,
+    0.208
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 283,
+     "people": 135,
+     "usedShare": 0.127,
+     "wealthPerPerson": 302.8
+    },
+    "1-5": {
+     "towns": 301,
+     "people": 673,
+     "usedShare": 0.129,
+     "wealthPerPerson": 507.2
+    },
+    "5-20": {
+     "towns": 68,
+     "people": 477,
+     "usedShare": 0.095,
+     "wealthPerPerson": 438.8
+    },
+    "20-": {
+     "towns": 3,
+     "people": 72,
+     "usedShare": 0.104,
+     "wealthPerPerson": 605.9
+    }
+   }
+  }
+ },
+ "2113": {
+  "month12": {
+   "craftServicesPer1000": 98.5,
+   "withoutWorkShareOfMarketLabour": 0.362,
+   "overAssignedTowns": 1,
+   "townUnemploymentQuantiles[10,50,90]": [
+    0.13,
+    0.321,
+    0.563
+   ],
+   "towns": 567,
+   "people": 1191,
+   "per1000People": {
+    "adults": 466.6,
+    "householdCare": 141.6,
+    "marketLaborForce": 325.0,
+    "administration": 5.0,
+    "mining": 5.1,
+    "smelting": 2.0,
+    "quarrying": 0.4,
+    "construction": 18.9,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 78.8,
+    "serviceDemand": 68.1,
+    "residual": 115.9,
+    "craftWorkforce": 477.2,
+    "craftUsed": 54.0
+   },
+   "craftUsedShare": 0.113,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.056,
+    0.104,
+    0.133,
+    0.155,
+    0.194
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 241,
+     "people": 117,
+     "usedShare": 0.135,
+     "wealthPerPerson": 530.9
+    },
+    "1-5": {
+     "towns": 270,
+     "people": 660,
+     "usedShare": 0.124,
+     "wealthPerPerson": 562.9
+    },
+    "5-20": {
+     "towns": 56,
+     "people": 414,
+     "usedShare": 0.089,
+     "wealthPerPerson": 549.0
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ }
+}

@@ -3,12 +3,15 @@ import {
   clearEconomyContext,
   initEconomyContext,
   setBasicEmploymentSummary,
-  setConstructionOperations
+  setConstructionOperations,
+  setCraftEmploymentRecords,
+  setQuarryOperations
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { formatEmploymentCompositionSummary, getBurgEmploymentComposition } from "./burgEmploymentComposition";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
+import type { QuarryOperation } from "./quarryOperationsTypes";
 
 describe("getBurgEmploymentComposition", () => {
   beforeEach(() => {
@@ -94,6 +97,18 @@ describe("getBurgEmploymentComposition", () => {
     expect(composition!.housingGap).toBeGreaterThan(0.5);
     expect(composition!.residual).toBeGreaterThan(0);
     expect(composition!.recommendedFocus).toMatch(/Construction/i);
+  });
+
+  it("counts quarry crews in population points and the craftsmen's service workers", () => {
+    // 2,000 quarrymen at 1,000 people a point are 2 points, not 2,000 workers in an 80-adult town.
+    setQuarryOperations([{ i: 1, burgId: 1, marketId: 1, quarryWorkers: 2000, active: true } as QuarryOperation]);
+    setCraftEmploymentRecords([{ burgId: 1, workers: 8 }]);
+    const composition = getBurgEmploymentComposition(1)!;
+    expect(composition.quarrying).toBe(2);
+    expect(composition.craftServices).toBe(10);
+    expect(composition.assignedMarket).toBe(20);
+    expect(composition.residual).toBeCloseTo(composition.marketLaborForce - 20, 2);
+    expect(composition.sourceEra).toBe("c1300");
   });
 
   it("formats a short summary for the editor", () => {

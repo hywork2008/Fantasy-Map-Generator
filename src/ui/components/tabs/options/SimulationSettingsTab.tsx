@@ -250,6 +250,15 @@ import {
   TOWN_ALE_TAXED_SHARE_LIMITS,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
 } from "@/simulation/townAleSettings";
+import {
+  CRAFT_SERVICE_RATIO_LIMITS,
+  ECONOMY_SOURCE_ERAS,
+  type EconomySourceEra,
+  getCraftServiceRatio,
+  getEconomySourceEra,
+  setCraftServiceRatio,
+  setEconomySourceEra
+} from "@/simulation/townEmploymentSettings";
 import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "@/simulation/townMeadSettings";
 import { getTownSoapKilograms, setTownSoapKilograms, TOWN_SOAP_KG_LIMITS } from "@/simulation/townSoapSettings";
 import {
@@ -308,6 +317,8 @@ export const SimulationSettingsTab: React.FC = () => {
     if (Number.isFinite(number)) setMarketSettingsState(setMarketSettings({ [key]: number }));
   };
   const [craftEmploymentShare, setCraftEmploymentShareState] = useState(getCraftEmploymentShare);
+  const [craftServiceRatio, setCraftServiceRatioState] = useState(getCraftServiceRatio);
+  const [economySourceEra, setEconomySourceEraState] = useState(getEconomySourceEra);
   const [treelessTownAleWoodland, setTreelessTownAleWoodlandState] = useState(getTreelessTownAleWoodland);
   const [townAleTaxedShare, setTownAleTaxedShareState] = useState(getTownAleTaxedShare);
   const [townAlePoorLiters, setTownAlePoorLitersState] = useState(getTownAlePoorLiters);
@@ -4891,6 +4902,42 @@ export const SimulationSettingsTab: React.FC = () => {
                   if (Number.isFinite(share)) setCraftEmploymentShareState(setCraftEmploymentShare(share));
                 }}
               />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.craftServiceRatioTip")}>
+            <td />
+            <td>{t("simulation.craftServiceRatio")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="craftServiceRatio"
+                min={CRAFT_SERVICE_RATIO_LIMITS.min}
+                max={CRAFT_SERVICE_RATIO_LIMITS.max}
+                step={CRAFT_SERVICE_RATIO_LIMITS.step}
+                value={craftServiceRatio}
+                onChange={v => {
+                  const ratio = Number(v);
+                  if (Number.isFinite(ratio)) setCraftServiceRatioState(setCraftServiceRatio(ratio));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.economySourceEraTip")}>
+            <td />
+            <td>
+              <label htmlFor="economySourceEra">{t("simulation.economySourceEra")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="economySourceEra"
+                value={economySourceEra}
+                onChange={e => setEconomySourceEraState(setEconomySourceEra(e.target.value as EconomySourceEra))}
+              >
+                {ECONOMY_SOURCE_ERAS.map(era => (
+                  <option key={era} value={era}>
+                    {t(`simulation.economySourceEra_${era}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
           <tr data-tip={t("simulation.treelessTownAleWoodlandTip")}>

@@ -992,7 +992,7 @@
       "laborResidual": "Labor residual",
       "laborResidualTip": "Labor: adult ledger — household care (non-market) is excluded from unemployment. Residual > 0 means market jobs could expand.",
       "marketUnemployment": "Market unemployment",
-      "marketUnemploymentTip": "Labor: estimated market unemployment among adults after household care and assigned work (not a census; display model).",
+      "marketUnemploymentTip": "Labor: adults without work after household care, the basic industries, the craftsmen and the trade, carrying, labour, service and church workers they support (Service workers per craftsman, Simulation settings). In population points; not a census, display model.",
       "employmentFocus": "Employment focus",
       "employmentFocusTip": "Labor: suggested sector to grow when residual labor remains (housing gap, services, trade, craft, …).",
       "laborLedger": "Labor ledger",

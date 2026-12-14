@@ -12,7 +12,7 @@ import sys
 
 COLS = (
     "burgId population adults householdCare marketLaborForce administration mining smelting quarrying construction "
-    "trade strategicIndustry craft serviceDemand residual craftWorkforce craftUsed householdWealth treasury"
+    "trade strategicIndustry craft serviceDemand residual craftWorkforce craftUsed householdWealth treasury craftServices marketUnemployment"
 ).split()
 C = {name: k for k, name in enumerate(COLS)}
 SIZES = ((0, 1), (1, 5), (5, 20), (20, 1e9))
@@ -38,7 +38,19 @@ def month_summary(towns):
         }
     shares = sorted(t[C["craftUsed"]] / t[C["craftWorkforce"]] for t in towns if t[C["craftWorkforce"]] > 0)
     q = lambda p: round(shares[min(len(shares) - 1, int(p * len(shares)))], 3) if shares else None  # noqa: E731
+    extra = {}
+    if len(towns[0]) > C["marketUnemployment"]:
+        mlf = sum(t[C["marketLaborForce"]] for t in towns)
+        without = sum(max(0, t[C["residual"]]) for t in towns)
+        u = sorted(t[C["marketUnemployment"]] for t in towns)
+        extra = {
+            "craftServicesPer1000": round(sum(t[C["craftServices"]] for t in towns) / pop * 1000, 1),
+            "withoutWorkShareOfMarketLabour": round(without / mlf, 3) if mlf else None,
+            "overAssignedTowns": sum(1 for t in towns if t[C["residual"]] < -0.5),
+            "townUnemploymentQuantiles[10,50,90]": [round(u[min(len(u) - 1, int(p * len(u)))], 3) for p in (0.1, 0.5, 0.9)],
+        }
     return {
+        **extra,
         "towns": len(towns),
         "people": round(pop),
         "per1000People": per1000,

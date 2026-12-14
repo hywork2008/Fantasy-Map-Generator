@@ -9,6 +9,7 @@ import {
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { getBurgEmploymentComposition } from "@/extensions/economy/generators/burgEmploymentComposition";
+import { getBasicWorkersBreakdownByBurg } from "@/extensions/economy/generators/craftWorkforce";
 import {
   type StateEmploymentOverviewRow,
   setStateEmploymentOverviewState
@@ -121,10 +122,11 @@ export function refreshStateEmploymentOverview(): void {
     }
   }
 
+  const basicByBurg = getBasicWorkersBreakdownByBurg(burgs);
   // Urban ledger: burgEmploymentComposition.ts, the same source Employment Overview reads per-Burg.
   for (const burg of burgs) {
     if (!burg?.i || burg.removed || !burg.state || !burg.demographics) continue;
-    const composition = getBurgEmploymentComposition(burg.i);
+    const composition = getBurgEmploymentComposition(burg.i, basicByBurg);
     if (!composition) continue;
     const accumulator = getAccumulator(burg.state);
     accumulator.urbanPopulation += composition.marketLaborForce;

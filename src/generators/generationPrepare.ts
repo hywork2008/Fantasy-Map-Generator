@@ -22,6 +22,7 @@ import { takeGenerationReports } from "@/simulation/viewPort";
 import { fixedGenerationValues, generationRequestStore } from "@/state/generationRequestStore";
 import { locked, readStoredOption, writeStoredOption } from "@/state/optionLocks";
 import type { Grid } from "@/types/Grid";
+import { HISTORICAL_PERIOD_YEARS } from "@/types/historicalPeriod";
 import type { BurgGroup } from "@/types/models";
 import type { InitialSettlementPattern } from "@/types/WorldState";
 import { gauss, generateSeed, P, rand, rn, rw, safeParseJSON } from "@/utils";
@@ -263,7 +264,11 @@ function randomInitialSettlementPattern(): InitialSettlementPattern {
 
 function generateEra(): void {
   const store = generationRequestStore.getState();
-  if (!readStoredOption("year")) store.setRequests({ year: rand(100, 2000) });
+  // The starting year falls within the map's historical period (HISTORICAL_PERIOD_YEARS).
+  if (!readStoredOption("year")) {
+    const [first, last] = HISTORICAL_PERIOD_YEARS[store.historicalPeriod] ?? HISTORICAL_PERIOD_YEARS.lateMedieval;
+    store.setRequests({ year: rand(first, last) });
+  }
   if (!readStoredOption("era"))
     store.setRequests({
       era: `${Names.getBaseShort(P(0.7) ? 1 : rand(worldContext.nameBases.length))} Era`

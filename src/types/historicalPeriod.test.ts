@@ -9,7 +9,12 @@ import { bridgeSkewLimitForTier, bridgeSkewTierForPeriod } from "@/utils/bridgeS
 import { defaultGunpowderEraEnabled } from "@/utils/gunpowderEra";
 import { riverBridgeTechnology } from "@/utils/riverCrossing";
 import { residentialStoreys, supportsUrbanMorphology } from "@/utils/urbanMorphology";
-import { HISTORICAL_PERIODS, historicalPeriodIndex, isHistoricalPeriod } from "./historicalPeriod";
+import {
+  HISTORICAL_PERIOD_YEARS,
+  HISTORICAL_PERIODS,
+  historicalPeriodIndex,
+  isHistoricalPeriod
+} from "./historicalPeriod";
 
 const ANTIQUITY = ["classicalAntiquity", "lateAntiquity"] as const;
 
@@ -85,5 +90,17 @@ describe("antiquity roads, armies and bridges", () => {
   it("lets Roman insulae rise higher under population pressure", () => {
     expect(residentialStoreys("classicalAntiquity").maximum).toBe(5);
     expect(residentialStoreys("earlyMedieval").maximum).toBe(3);
+  });
+
+  it("gives every period a starting-year range in order", () => {
+    let previousStart = Number.NEGATIVE_INFINITY;
+    for (const period of HISTORICAL_PERIODS) {
+      const [first, last] = HISTORICAL_PERIOD_YEARS[period];
+      expect(first).toBeGreaterThanOrEqual(1);
+      expect(last).toBeGreaterThan(first);
+      expect(first).toBeGreaterThan(previousStart);
+      previousStart = first;
+    }
+    expect(HISTORICAL_PERIOD_YEARS.lateMedieval).toEqual([1300, 1500]);
   });
 });

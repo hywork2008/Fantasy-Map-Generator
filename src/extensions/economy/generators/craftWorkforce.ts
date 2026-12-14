@@ -43,6 +43,18 @@ export function getChildLabourEquivalent(): number {
   return CHILD_LABOUR_EQUIVALENT[getWorldContext().options.historicalPeriod ?? "highMedieval"] ?? 0;
 }
 
+/** A Burg's basic-industry workers by sector, in population points (getBasicWorkersBreakdownByBurg). */
+export interface BasicWorkersBreakdown {
+  administration: number;
+  /** Quarries and Volcanic Ash works. */
+  quarrying: number;
+  construction: number;
+  /** The Burg's share of its market's mine crews. */
+  mining: number;
+  /** The Burg's share of its market's smelter crews. */
+  smelting: number;
+}
+
 /**
  * Population points each Burg already gives to its basic industries (docs/plan/
  * child-labour-history.md §5-2): administration, quarries, Volcanic Ash works and construction
@@ -52,29 +64,63 @@ export function getChildLabourEquivalent(): number {
  * taken.
  */
 export function getBasicWorkersByBurg(burgs: readonly (Burg | undefined)[]): Map<number, number> {
+  return collectBasicWorkers(burgs).total;
+}
+
+/**
+ * The same workers by sector, for the towns' employment ledger (burgEmploymentComposition.ts,
+ * docs/plan/town-employment-and-poor.md E1). The sectors of a Burg add up to its
+ * getBasicWorkersByBurg value.
+ */
+export function getBasicWorkersBreakdownByBurg(
+  burgs: readonly (Burg | undefined)[]
+): Map<number, BasicWorkersBreakdown> {
+  return collectBasicWorkers(burgs).bySector;
+}
+
+function collectBasicWorkers(burgs: readonly (Burg | undefined)[]): {
+  total: Map<number, number>;
+  bySector: Map<number, BasicWorkersBreakdown>;
+} {
   const local = new Map<number, number>();
-  const add = (burgId: number | undefined, workers: number | undefined) => {
+  const bySector = new Map<number, BasicWorkersBreakdown>();
+  const sectorOf = (burgId: number): BasicWorkersBreakdown => {
+    const known = bySector.get(burgId);
+    if (known) return known;
+    const row = { administration: 0, quarrying: 0, construction: 0, mining: 0, smelting: 0 };
+    bySector.set(burgId, row);
+    return row;
+  };
+  const add = (
+    burgId: number | undefined,
+    workers: number | undefined,
+    sector: "administration" | "quarrying" | "construction"
+  ) => {
     if (!burgId || !(workers && workers > 0)) return;
     local.set(burgId, (local.get(burgId) ?? 0) + workers);
+    sectorOf(burgId)[sector] += workers;
   };
   // Quarry and Volcanic Ash crews count people, mine and smelter crews their required-workers
   // unit; reconcileAnnualBasicEmploymentWorkers() reads them as points the same way.
   const populationRate = Math.max(0, getWorldContext().populationRate ?? 0) || 1;
-  for (const record of getAdministrationEmployment()) add(record.burgId, record.workers);
+  for (const record of getAdministrationEmployment()) add(record.burgId, record.workers, "administration");
   for (const quarry of getQuarryOperations()) {
-    if (quarry.active) add(quarry.burgId, peopleToPoints(quarry.quarryWorkers, populationRate));
+    if (quarry.active) add(quarry.burgId, peopleToPoints(quarry.quarryWorkers, populationRate), "quarrying");
   }
   for (const works of getVolcanicOperations()) {
-    if (works.active) add(works.burgId, peopleToPoints(works.volcanicWorkers, populationRate));
+    if (works.active) add(works.burgId, peopleToPoints(works.volcanicWorkers, populationRate), "quarrying");
   }
   for (const construction of getConstructionOperations()) {
     if (!construction.active) continue;
-    add(construction.burgId, (construction.masonWorkers ?? 0) + (construction.carpenterWorkers ?? 0));
+    add(construction.burgId, (construction.masonWorkers ?? 0) + (construction.carpenterWorkers ?? 0), "construction");
   }
 
   const marketWorkers = new Map<number, number>();
-  const addMarket = (marketId: number, points: number) => {
-    if (points > 0) marketWorkers.set(marketId, (marketWorkers.get(marketId) ?? 0) + points);
+  const marketSmelting = new Map<number, number>();
+  const addMarket = (marketId: number, points: number, smelting: boolean) => {
+    if (!(points > 0)) return;
+    marketWorkers.set(marketId, (marketWorkers.get(marketId) ?? 0) + points);
+    if (smelting) marketSmelting.set(marketId, (marketSmelting.get(marketId) ?? 0) + points);
   };
   const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
   for (const smelter of getSmelterOperations()) {
@@ -83,13 +129,13 @@ export function getBasicWorkersByBurg(burgs: readonly (Burg | undefined)[]): Map
       getSmelterCrewPeople(smelter, depositsById.get(smelter.depositId)),
       populationRate
     );
-    addMarket(smelter.marketId, smelter.workers * crewScale(getSmelterRequiredWorkers(smelter), crewPoints));
+    addMarket(smelter.marketId, smelter.workers * crewScale(getSmelterRequiredWorkers(smelter), crewPoints), true);
   }
   for (const mine of getMineOperations()) {
     const deposit = depositsById.get(mine.depositId);
     if (!mine.active || !mine.burgId || !mine.marketId || !deposit) continue;
     const crewPoints = peopleToPoints(getMineEmploymentPeople(deposit, mine), populationRate);
-    addMarket(mine.marketId, mine.workers * crewScale(getMineRequiredWorkers(deposit), crewPoints));
+    addMarket(mine.marketId, mine.workers * crewScale(getMineRequiredWorkers(deposit), crewPoints), false);
   }
   const spareAdults = new Map<number, number>();
   const spareByMarket = new Map<number, number>();
@@ -100,15 +146,20 @@ export function getBasicWorkersByBurg(burgs: readonly (Burg | undefined)[]): Map
     spareByMarket.set(burg.market, (spareByMarket.get(burg.market) ?? 0) + spare);
   }
 
-  const basic = new Map(local);
+  const total = new Map(local);
   for (const burg of burgs) {
     const burgId = burg?.i;
     const spare = burgId ? spareAdults.get(burgId) : undefined;
     if (!burgId || !burg.market || !spare) continue;
     const share = spare / (spareByMarket.get(burg.market) ?? spare);
-    basic.set(burgId, (basic.get(burgId) ?? 0) + (marketWorkers.get(burg.market) ?? 0) * share);
+    const workers = marketWorkers.get(burg.market) ?? 0;
+    total.set(burgId, (total.get(burgId) ?? 0) + workers * share);
+    const smelting = (marketSmelting.get(burg.market) ?? 0) * share;
+    const row = sectorOf(burgId);
+    row.smelting += smelting;
+    row.mining += workers * share - smelting;
   }
-  return basic;
+  return { total, bySector };
 }
 
 /**
