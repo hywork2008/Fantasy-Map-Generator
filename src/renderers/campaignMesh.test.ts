@@ -378,4 +378,30 @@ describe("draped lines", () => {
     expect(Math.min(...ys)).toBeCloseTo(CAMPAIGN_LINE_LIFT * 0.1, 6);
     expect(river.positions.length / 6).toBe(8);
   });
+
+  it("assigns full-map UVs matching the satellite texture orientation", () => {
+    const mesh = build({
+      graphWidth: 100,
+      graphHeight: 80,
+      centerX: 50,
+      centerY: 40,
+      kmPerPx: 10,
+      footDays: 1,
+      footKmPerDay: 10
+    });
+    const { uvs, vertexCount } = mesh.ground;
+    expect(uvs.length).toBe(vertexCount * 2);
+    // Window spans [49, 51] x [39, 41]; map top (y=0) maps to v=1.
+    expect(uvs[0]).toBeCloseTo(49 / 100, 5);
+    expect(uvs[1]).toBeCloseTo(1 - 39 / 80, 5);
+    expect(uvs[2]).toBeCloseTo(51 / 100, 5);
+    expect(uvs[3]).toBeCloseTo(1 - 39 / 80, 5);
+    expect(uvs[4]).toBeCloseTo(49 / 100, 5);
+    expect(uvs[5]).toBeCloseTo(1 - 41 / 80, 5);
+    expect(uvs[6]).toBeCloseTo(51 / 100, 5);
+    expect(uvs[7]).toBeCloseTo(1 - 41 / 80, 5);
+
+    const skipped = build({ skipGround: true });
+    expect(skipped.ground.uvs.length).toBe(0);
+  });
 });

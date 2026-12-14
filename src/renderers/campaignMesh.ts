@@ -162,6 +162,7 @@ export interface CampaignRing {
 export interface CampaignGround {
   positions: Float32Array;
   colors: Float32Array;
+  uvs: Float32Array;
   indices: Uint32Array;
   vertexCount: number;
 }
@@ -323,7 +324,13 @@ export function buildCampaignMesh(input: CampaignBuildInput): CampaignMeshBuild 
   const packSpacing = input.packSpacingPx > 0 ? input.packSpacingPx : input.gridSpacingPx;
   // Another layer (terrain tiles) draws the ground: keep only lines, markers and camera.
   const ground = input.skipGround
-    ? { positions: new Float32Array(0), colors: new Float32Array(0), indices: new Uint32Array(0), vertexCount: 0 }
+    ? {
+        positions: new Float32Array(0),
+        colors: new Float32Array(0),
+        uvs: new Float32Array(0),
+        indices: new Uint32Array(0),
+        vertexCount: 0
+      }
     : buildGround(input, xs, ys);
   assertGroundFacesUp(ground);
 
@@ -353,6 +360,7 @@ function buildGround(input: CampaignBuildInput, xs: readonly number[], ys: reado
   const vertexCount = samplesX * samplesY;
   const positions = new Float32Array(vertexCount * 3);
   const colors = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
   const lookup = new CellLookup(input.cells, input.packSpacingPx > 0 ? input.packSpacingPx : input.gridSpacingPx);
   const water = parseColor(input.waterColor, [0.27, 0.43, 0.67]);
   const neutral = parseColor(input.neutralLandColor ?? NEUTRAL_LAND, [0.72, 0.64, 0.48]);
@@ -371,6 +379,8 @@ function buildGround(input: CampaignBuildInput, xs: readonly number[], ys: reado
       positions[index * 3] = mapX - input.graphWidth / 2;
       positions[index * 3 + 1] = Number.isFinite(height) ? height : 0;
       positions[index * 3 + 2] = mapY - input.graphHeight / 2;
+      uvs[index * 2] = mapX / input.graphWidth;
+      uvs[index * 2 + 1] = 1 - mapY / input.graphHeight;
       const color = input.waterAt
         ? coastColor(input.waterAt(mapX, mapY), lookup, mapX, mapY, input, water, neutral)
         : vertexColor(lookup.cellAt(mapX, mapY), input, water, neutral);
@@ -400,7 +410,7 @@ function buildGround(input: CampaignBuildInput, xs: readonly number[], ys: reado
     }
   }
 
-  return { positions, colors, indices, vertexCount };
+  return { positions, colors, uvs, indices, vertexCount };
 }
 
 /** Lambert term from a light in the north-west, 45° up, on the sampled height grid. */

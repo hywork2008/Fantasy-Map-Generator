@@ -32,6 +32,7 @@ import { layerIsOn } from "@/runtime/layerVisibility";
 import {
   buildCampaignMesh,
   CAMPAIGN_LINE_LIFT,
+  CAMPAIGN_MAX_SAMPLES_PER_SIDE,
   type CampaignBuildInput,
   type CampaignCellInput,
   type CampaignFocus,
@@ -1953,12 +1954,11 @@ class ThreeDModule {
     }
 
     if (!this.isMeshBuildCurrent(requestId)) return;
-    this.disposeCampaignGroup();
     if (this.campaignMeshEnabled()) {
-      this.erosionBakeActive = Boolean(this.options.erosion && this.erosionBakeData);
-      this.createCampaignMesh();
+      await this.createCampaignMesh(requestId);
       return;
     }
+    this.disposeCampaignGroup();
     this.disposeTerrainTiles();
     this.markCampaignCanvas(false);
 
@@ -2004,43 +2004,8 @@ class ThreeDModule {
     }
     if (previousTexture && previousTexture !== this.texture && !preserveTerrainOverlays) previousTexture.dispose();
 
-    let bakeResult: ErosionBake.ErosionBakeResult | null = null;
-    if ((this.options.erosion || useSatellite) && !this.options.isGlobe) {
-      // The old mapping silently amplified the selected mesh detail (1024 -> 2048 bake,
-      // 2048 -> 4096 bake). The bake has a synchronous CPU post-process, so that amplification
-      // can monopolize the UI thread after entering viewMesh from the hybrid renderer.
-      const baseBakeResolution = Math.max(512, Math.min(this.options.erosionDetail, 2048));
-      const satelliteBakeResolution =
-        this.options.resolutionScale >= 8192 ? 8192 : this.options.resolutionScale >= 4096 ? 2048 : 1024;
-      const desiredBakeResolution = useSatellite
-        ? Math.max(baseBakeResolution, satelliteBakeResolution)
-        : baseBakeResolution;
-      // WebGPURenderer exposes no public max-texture-size query (WebGLRenderer's
-      // `capabilities.maxTextureSize` has no equivalent); 8192 is safely below the texture
-      // dimension limit on both the WebGPU and WebGL2-fallback backends.
-      const maxBakeResolution = 8192;
-
-      bakeResult = await ErosionBake.bake(this.Renderer!, {
-        strength: this.options.erosion ? this.options.erosionStrength : 0,
-        riverDepth: this.options.erosion ? this.options.erosionRiverDepth : 0,
-        octaves: this.options.erosion ? this.options.erosionOctaves : 1,
-        bakeResolution: Math.min(desiredBakeResolution, maxBakeResolution)
-      });
-      if (!this.isMeshBuildCurrent(requestId)) return;
-      if (!bakeResult && this.options.erosion) {
-        console.warn("3D erosion bake failed, falling back to standard mesh");
-        tip(i18n.t("messages.threeD.erosionUnsupported"), false, "warn", 4000);
-        this.options.erosion = false;
-        document.dispatchEvent(new CustomEvent("fmg:sync-erosion-ui"));
-      }
-    }
-
-    this.erosionBakeActive = Boolean(bakeResult) && Boolean(this.options.erosion);
-    this.erosionBakeData = bakeResult;
-    if (!useSatellite) {
-      disposeSatelliteTexture();
-      disposeRiverFlowTexture();
-    }
+    const { current, bakeResult } = await this.bakeTerrainErosion(useSatellite, requestId);
+    if (!current) return;
 
     if (this.geometry) this.geometry.dispose();
     this.removeTerrainMesh(previousMaterial);
@@ -2602,9 +2567,74 @@ class ThreeDModule {
     this.campaignGroup = undefined;
   }
 
+  private async bakeTerrainErosion(
+    useSatellite: boolean,
+    requestId: number
+  ): Promise<{ current: boolean; bakeResult: ErosionBake.ErosionBakeResult | null }> {
+    let bakeResult: ErosionBake.ErosionBakeResult | null = null;
+    if ((this.options.erosion || useSatellite) && !this.options.isGlobe) {
+      // The old mapping silently amplified the selected mesh detail (1024 -> 2048 bake,
+      // 2048 -> 4096 bake). The bake has a synchronous CPU post-process, so that amplification
+      // can monopolize the UI thread after entering viewMesh from the hybrid renderer.
+      const baseBakeResolution = Math.max(512, Math.min(this.options.erosionDetail, 2048));
+      const satelliteBakeResolution =
+        this.options.resolutionScale >= 8192 ? 8192 : this.options.resolutionScale >= 4096 ? 2048 : 1024;
+      const desiredBakeResolution = useSatellite
+        ? Math.max(baseBakeResolution, satelliteBakeResolution)
+        : baseBakeResolution;
+      // WebGPURenderer exposes no public max-texture-size query (WebGLRenderer's
+      // `capabilities.maxTextureSize` has no equivalent); 8192 is safely below the texture
+      // dimension limit on both the WebGPU and WebGL2-fallback backends.
+      const maxBakeResolution = 8192;
+
+      bakeResult = await ErosionBake.bake(this.Renderer!, {
+        strength: this.options.erosion ? this.options.erosionStrength : 0,
+        riverDepth: this.options.erosion ? this.options.erosionRiverDepth : 0,
+        octaves: this.options.erosion ? this.options.erosionOctaves : 1,
+        bakeResolution: Math.min(desiredBakeResolution, maxBakeResolution)
+      });
+      if (!this.isMeshBuildCurrent(requestId)) return { current: false, bakeResult: null };
+      if (!bakeResult && this.options.erosion) {
+        console.warn("3D erosion bake failed, falling back to standard mesh");
+        tip(i18n.t("messages.threeD.erosionUnsupported"), false, "warn", 4000);
+        this.options.erosion = false;
+        document.dispatchEvent(new CustomEvent("fmg:sync-erosion-ui"));
+      }
+    }
+
+    this.erosionBakeActive = Boolean(bakeResult) && Boolean(this.options.erosion);
+    this.erosionBakeData = bakeResult;
+    if (!useSatellite) {
+      disposeSatelliteTexture();
+      disposeRiverFlowTexture();
+    }
+    return { current: true, bakeResult };
+  }
+
   /** Window mesh, cell borders, and the rivers, routes, regiments, and burgs inside it. No deck.gl capture. */
-  private createCampaignMesh(): void {
+  private async createCampaignMesh(requestId: number): Promise<void> {
     if (!this.scene || !this.campaignFocus) return;
+    const sceneOnly = this.options.sceneOnly;
+    const useSatellite = Boolean(
+      this.options.satellite && !this.options.isGlobe && !this.options.wireframe && !sceneOnly
+    );
+
+    const { current, bakeResult } = await this.bakeTerrainErosion(useSatellite, requestId);
+    if (!current || !this.campaignMeshEnabled() || !this.campaignFocus) return;
+
+    let satelliteTexture: THREE.Texture | null = null;
+    if (useSatellite && bakeResult) {
+      satelliteTexture = await generateSatelliteTexture(this.Renderer!, bakeResult, {
+        scale: this.options.scale,
+        maxOutput: Math.max(512, Math.min(this.options.resolutionScale, 8192))
+      });
+      if (!this.isMeshBuildCurrent(requestId) || !this.campaignMeshEnabled() || !this.campaignFocus) return;
+      if (!satelliteTexture) {
+        console.warn("Satellite terrain texture generation failed; rendering the campaign mesh with vertex colors");
+      }
+    }
+
+    this.disposeCampaignGroup();
     this.deleteLabels();
     this.cancelTerrainOverlayBuild();
     this.deleteFloatingRoutes();
@@ -2618,23 +2648,44 @@ class ThreeDModule {
     this.geometry = undefined;
     if (this.waterMesh) this.waterMesh.visible = false;
 
-    const source = this.campaignBuildInput(this.campaignFocus);
+    // Real-DEM terrain tiles use their own vertex-colored heights; yield to the window mesh
+    // when the user explicitly requests eroded terrain or the satellite texture.
+    const disableTiles = this.erosionBakeActive || Boolean(satelliteTexture);
+    if (disableTiles) this.disposeTerrainTiles();
+
+    const source = this.campaignBuildInput(this.campaignFocus, Boolean(satelliteTexture));
     const built = buildCampaignMesh(source);
     const spacing = source.packSpacingPx > 0 ? source.packSpacingPx : 1;
 
-    this.material = new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      wireframe: Boolean(this.options.wireframe)
-    });
+    if (satelliteTexture) {
+      const mat = new MeshLambertNodeMaterial();
+      mat.map = satelliteTexture;
+      this.applyWaterAnimation(mat, generateRiverFlowTexture());
+      this.material = mat;
+    } else {
+      this.material = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        wireframe: Boolean(this.options.wireframe)
+      });
+    }
     this.geometry = new THREE.BufferGeometry();
     this.geometry.setAttribute("position", new THREE.BufferAttribute(built.ground.positions, 3));
-    this.geometry.setAttribute("color", new THREE.BufferAttribute(built.ground.colors, 3));
+    if (!satelliteTexture) {
+      this.geometry.setAttribute("color", new THREE.BufferAttribute(built.ground.colors, 3));
+    }
+    this.geometry.setAttribute("uv", new THREE.BufferAttribute(built.ground.uvs, 2));
     this.geometry.setIndex(new THREE.BufferAttribute(built.ground.indices, 1));
     this.geometry.computeVertexNormals();
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.name = "campaign-ground";
+    if (satelliteTexture) {
+      this.mesh.castShadow = true;
+      this.mesh.receiveShadow = true;
+    }
+    this.mesh.visible = !sceneOnly;
     this.scene.add(this.mesh);
     this.mesh.updateMatrixWorld();
+    if (satelliteTexture) this.startWaterAnimation();
 
     const group = new THREE.Group();
     group.name = "campaign-window";
@@ -2650,7 +2701,7 @@ class ThreeDModule {
     }
 
     this.applyCampaignCamera(built.camera);
-    if (this.syncTerrainTiles()) this.mesh.visible = false;
+    if (!disableTiles && this.syncTerrainTiles()) this.mesh.visible = false;
     this.scaleCampaignMarkers();
     this.markCampaignCanvas(true, built.ground.vertexCount);
     this.render();
@@ -2861,7 +2912,8 @@ class ThreeDModule {
     focus: CampaignFocus,
     burgs: CampaignBuildInput["burgs"],
     rivers: CampaignBuildInput["rivers"],
-    gridSpacingPx: number
+    gridSpacingPx: number,
+    useSatellite: boolean
   ): Pick<
     CampaignBuildInput,
     | "heightAt"
@@ -2881,8 +2933,8 @@ class ThreeDModule {
     const geo = worldContext.options?.earthRegion;
     this.localTerrainStats = null;
     this.valleyStats = null;
-    const bilinear = () => this.cellValleyInput(kmPerPx, focus, rivers, gridSpacingPx, tuning);
-    if (!geo || tuning.source === "cells") return bilinear();
+    const bilinear = () => this.cellValleyInput(kmPerPx, focus, rivers, gridSpacingPx, tuning, useSatellite);
+    if (!geo || tuning.source === "cells" || this.erosionBakeActive) return bilinear();
     // Field from tiles: the base is the region raster only, so japan-local/ is not read at all.
     // Decided by the tuning alone, so the prefecture manifests are never fetched in this mode.
     const fromTiles = tuning.source === "dem" && tuning.tiles.enabled && tuning.tiles.fieldSource === "tiles";
@@ -2987,7 +3039,7 @@ class ThreeDModule {
       sampleStepKm: outerStepKm,
       rings: clampRings(contact ? tuning.contact.rings : tuning.rings),
       maxSamplesPerSide: tuning.maxSamplesPerSide,
-      hillshade: tuning.hillshade,
+      hillshade: useSatellite ? false : tuning.hillshade,
       footDays: tuning.footDays,
       rivers: field?.rivers ?? realRivers ?? rivers,
       // CAMPAIGN_LINE_LIFT (0.75) becomes 15 m above the DEM; lines bend every 250 m with the ground.
@@ -3008,14 +3060,27 @@ class ThreeDModule {
     focus: CampaignFocus,
     rivers: CampaignBuildInput["rivers"],
     gridSpacingPx: number,
-    tuning: ReturnType<typeof getLocalTerrainTuning>
+    tuning: ReturnType<typeof getLocalTerrainTuning>,
+    useSatellite: boolean
   ): Pick<
     CampaignBuildInput,
     "heightAt" | "rivers" | "sampleStepKm" | "rings" | "maxSamplesPerSide" | "hillshade" | "drapeStepPx"
   > {
+    if (this.erosionBakeActive) {
+      const bakeStepPx =
+        Math.max(worldContext.graphWidth, worldContext.graphHeight) / Math.max(1, this.options.erosionDetail);
+      return {
+        heightAt: (x: number, y: number) => this.sampleTerrainHeight(x, y),
+        rivers,
+        sampleStepKm: kmPerPx > 0 ? bakeStepPx * kmPerPx : undefined,
+        maxSamplesPerSide: Math.max(CAMPAIGN_MAX_SAMPLES_PER_SIDE, Math.min(this.options.erosionDetail, 512)),
+        hillshade: !useSatellite,
+        drapeStepPx: Math.max(bakeStepPx, 0.25)
+      };
+    }
     const flat = { heightAt: (x: number, y: number) => this.sampleTerrainHeight(x, y), rivers };
     const valley = tuning.valley;
-    if (!valley.enabled || this.erosionBakeActive || !(kmPerPx > 0)) return flat;
+    if (!valley.enabled || !(kmPerPx > 0)) return flat;
     const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
     const worldPerMeter = this.options.scale / 82 ** exponent;
     if (!(worldPerMeter > 0)) return flat;
@@ -3038,7 +3103,7 @@ class ThreeDModule {
       sampleStepKm: (tuning.stepKm ?? 1) * 2,
       rings: tuning.rings.map(ring => ({ halfKm: ring.halfKm, stepKm: Math.max(0.5, ring.stepKm * 2) })),
       maxSamplesPerSide: tuning.maxSamplesPerSide,
-      hillshade: tuning.hillshade,
+      hillshade: useSatellite ? false : tuning.hillshade,
       // Lines bend with the valley walls instead of cutting under them.
       drapeStepPx: 0.25 / kmPerPx
     };
@@ -3200,7 +3265,7 @@ class ThreeDModule {
     return null;
   }
 
-  private campaignBuildInput(focus: CampaignFocus): CampaignBuildInput {
+  private campaignBuildInput(focus: CampaignFocus, useSatellite = false): CampaignBuildInput {
     const kmPerPx = kmPerMapPixel(worldContext.distanceScale, mapSetting("distanceUnit") || "km");
     const graphWidth = worldContext.graphWidth;
     const graphHeight = worldContext.graphHeight;
@@ -3241,7 +3306,7 @@ class ThreeDModule {
       kmPerPx,
       gridSpacingPx,
       packSpacingPx,
-      ...this.campaignTerrainInput(kmPerPx, focus, burgs, rivers, gridSpacingPx),
+      ...this.campaignTerrainInput(kmPerPx, focus, burgs, rivers, gridSpacingPx, useSatellite),
 
       waterColor: this.options.waterColor,
       stateColors,
