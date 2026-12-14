@@ -144,6 +144,7 @@ import {
   expectedWorkerPoints,
   getOccupationalRow,
   getOccupationalRowForGood,
+  OCCUPATIONAL_CALIBRATION,
   type OccupationalCalibrationRow,
   type OccupationalPool
 } from "./occupationalCalibration";
@@ -483,6 +484,8 @@ export interface ManufactureCapEvent {
   materials: number;
   /** Lots made (0 when it failed). */
   made: number;
+  /** Labour points a lot took (NaN when it failed before the labour was known). */
+  laborPerLot: number;
   reason: ProductionConstraint | null;
 }
 
@@ -503,6 +506,12 @@ export interface BurgProductionEndEvent {
   treasury: number;
   /** Calibrated lots still unmade, by good id. Read only. */
   remainingCalibratedLots: ReadonlyMap<number, number>;
+  /** The calibrated lots the month began with, by good id: [lots, the authored floor before the reserve, reserve factor, ordered lots]. */
+  calibratedTargets: ReadonlyMap<number, readonly [number, number, number, number]>;
+  /** The urban table's expected craft workers (population points), by pool; guild crafts only. */
+  expectedByPool: ReadonlyMap<OccupationalPool, number>;
+  /** The month's planning and execution diagnostics. Read only. */
+  diagnostics: ProductionCycleDiagnostic | undefined;
 }
 
 let burgProductionEndObserver: ((event: BurgProductionEndEvent) => void) | null = null;
@@ -623,17 +632,33 @@ export class ProductionModule {
     // Book credit tides the workshops over the months the purse is low (craftCredit.ts).
     const creditDrawn = drawCraftCredit(burg);
     const treasuryAtStart = burg.treasury ?? 0;
+    const startLots = burgProductionEndObserver ? new Map(state.remainingCalibratedLots) : null;
     const craftWorkersUsed = this.runWorkerLoop(cycle.index, state);
-    burgProductionEndObserver?.({
-      burgId: burg.i ?? 0,
-      marketId: market.i,
-      workforce: state.workforce,
-      used: craftWorkersUsed.total,
-      creditDrawn,
-      treasuryAtStart,
-      treasury: burg.treasury ?? 0,
-      remainingCalibratedLots: state.remainingCalibratedLots
-    });
+    if (burgProductionEndObserver && startLots) {
+      const calibratedTargets = new Map<number, readonly [number, number, number, number]>();
+      for (const [goodId, lots] of startLots) {
+        const [floor, reserve] = state.calibratedTargetTrace?.get(goodId) ?? [lots, 1];
+        calibratedTargets.set(goodId, [lots, floor, reserve, state.orderedCalibratedLots.get(goodId) ?? 0]);
+      }
+      const populationRate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
+      const expectedArgs = this.getExpectedWorkerArgs(state, populationRate);
+      const expectedByPool = new Map<OccupationalPool, number>();
+      for (const row of OCCUPATIONAL_CALIBRATION)
+        if (row.guildDomain) expectedByPool.set(row.pool, expectedWorkerPoints({ ...expectedArgs, row }));
+      burgProductionEndObserver({
+        burgId: burg.i ?? 0,
+        marketId: market.i,
+        workforce: state.workforce,
+        used: craftWorkersUsed.total,
+        creditDrawn,
+        treasuryAtStart,
+        treasury: burg.treasury ?? 0,
+        remainingCalibratedLots: state.remainingCalibratedLots,
+        calibratedTargets,
+        expectedByPool,
+        diagnostics: state.productionDiagnostics
+      });
+    }
     recordUrbanCraftCapacity(
       burg.i,
       market.i,
@@ -1012,10 +1037,13 @@ export class ProductionModule {
     population: number,
     index: ProductionIndex,
     marketId: number
-  ): Pick<BurgProductionState, "remainingCalibratedLots" | "orderedCalibratedLots"> {
+  ): Pick<BurgProductionState, "remainingCalibratedLots" | "orderedCalibratedLots" | "calibratedTargetTrace"> {
     const remainingCalibratedLots = new Map<number, number>();
     const orderedCalibratedLots = new Map<number, number>();
-    if (!getEconomyCalibrationState().applyCalibration) return { remainingCalibratedLots, orderedCalibratedLots };
+    // Observation only: the floor before the reserve throttle, and the throttle.
+    const calibratedTargetTrace = burgProductionEndObserver ? new Map<number, [number, number]>() : undefined;
+    if (!getEconomyCalibrationState().applyCalibration)
+      return { remainingCalibratedLots, orderedCalibratedLots, calibratedTargetTrace };
 
     // A cartwright's order is made on top of the authored floor: Harnesses' floor covers only the
     // cavalry's, so the smiths could not make the fittings the carts went without (§10.12).
@@ -1091,7 +1119,9 @@ export class ProductionModule {
           marketLots = floor;
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
         }
-        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        calibratedTargetTrace?.set(good.i, [lots, reserve]);
+        lots *= reserve;
       } else if (lots > 0) {
         // Apply the same 3-month reserve throttle to fixture-based calibrated goods (e.g. Paper, Lime)
         // so recipe-derived goods do not accumulate unboundedly when downstream demand is tiny.
@@ -1102,7 +1132,9 @@ export class ProductionModule {
           capital,
           market
         });
-        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        calibratedTargetTrace?.set(good.i, [lots, reserve]);
+        lots *= reserve;
       }
       // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
       // (docs/plan/merchant-production-orders.md §2.3).
@@ -1117,7 +1149,7 @@ export class ProductionModule {
       remainingCalibratedLots.set(good.i, Math.max(0, lots) + ordered);
       if (ordered > 0) orderedCalibratedLots.set(good.i, ordered);
     }
-    return { remainingCalibratedLots, orderedCalibratedLots };
+    return { remainingCalibratedLots, orderedCalibratedLots, calibratedTargetTrace };
   }
 
   private getUrbanPopulationOfMarket(marketId: number): number {
@@ -1715,7 +1747,13 @@ export class ProductionModule {
       (smithingProgram?.outputMultiplier ?? 1);
     const physicalRecipe = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
     // Observation only: the lots each cap left (setManufactureCapObserver).
-    const caps = { labour: Number.NaN, target: maxYield, funds: Number.POSITIVE_INFINITY, materials: Number.NaN };
+    const caps = {
+      labour: Number.NaN,
+      target: maxYield,
+      funds: Number.POSITIVE_INFINITY,
+      materials: Number.NaN,
+      laborPerLot: Number.NaN
+    };
     const observeCaps = (made: number, reason: ProductionConstraint | null) =>
       manufactureCapObserver?.({
         burgId: state.burg.i ?? 0,
@@ -1738,6 +1776,7 @@ export class ProductionModule {
     const laborPerLot = baseLaborPerLot / (physicalRecipe ? outputMultiplier : 1);
     const desiredLots = laborBudget / laborPerLot;
     caps.labour = desiredLots;
+    caps.laborPerLot = laborPerLot;
     let actualYield = Math.min(desiredLots, maxYield);
     // A State's military order is made on the town's own money and bought by the State from the market
     // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
@@ -3154,6 +3193,8 @@ type BurgProductionState = {
   remainingCalibratedLots: Map<number, number>;
   /** The part of remainingCalibratedLots' seed that is ordered work on top of the authored floor. */
   orderedCalibratedLots: ReadonlyMap<number, number>;
+  /** Observation only (setBurgProductionEndObserver): good id → [floor lots before the reserve, reserve factor]. */
+  calibratedTargetTrace?: ReadonlyMap<number, readonly [number, number]>;
 };
 
 type DemandEffect = { multiplier: number; category: DemandCategory | null };
