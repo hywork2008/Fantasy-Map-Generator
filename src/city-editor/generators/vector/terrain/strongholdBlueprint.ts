@@ -13,6 +13,20 @@ import type { VectorRockFace } from "@/city-editor/types/vector/relief";
 
 /** Id of the rock mass a stronghold's castle stands on (`buildStrongholdRelief`). */
 export const STRONGHOLD_ROCK_ID = "fort:stronghold-rock";
+/** Grade of the ramp from the summit's brow down onto the lower ward (a flight of steps). */
+const WARD_RAMP_GRADE = 0.35;
+/** Length of a switchback's leg (§8.2). */
+const SWITCHBACK_LEG_METERS = 100;
+/** The most a switchback's leg turns from the way's bearing. */
+const SWITCHBACK_MAX_DEGREES = 75;
+/** How far short of the town's square's edge a way up keeps. */
+const SWITCHBACK_EDGE_METERS = 30;
+/**
+ * Between two legs a switchback runs this far straight down the bearing: a landing that keeps the legs apart at the
+ * turn, so the cut of one leg does not undercut the other (the two would meet at a sharp hairpin, a step of the
+ * grade times twice the distance from the apex).
+ */
+const SWITCHBACK_LANDING_METERS = 30;
 /** Room between the castle's precinct and a road: the gate's approach ground and the road's half width. */
 const ROAD_CLEARANCE_METERS = 50;
 /** Height a cart road climbs from the foot hub to the gate plateau at most (§8.3). */
@@ -64,7 +78,8 @@ export const FORT_RELIEF_CLASS_SPECS: Readonly<Record<FortReliefClass, FortRelie
     cliff: [8, 30],
     cliffShare: [0.3, 0.6],
     distance: [120, 250],
-    tailGrade: 0.12,
+    // A cart road climbs a hill's ramp; a mule track an upland's; a mountain's is a walk with flights of stairs (§8.1).
+    tailGrade: 0.1,
     plateauDrop: [0, 0],
     batterDegrees: 70,
     spurFlankDegrees: 44,
@@ -76,7 +91,7 @@ export const FORT_RELIEF_CLASS_SPECS: Readonly<Record<FortReliefClass, FortRelie
     cliff: [30, 100],
     cliffShare: [0.35, 0.65],
     distance: [200, 400],
-    tailGrade: 0.2,
+    tailGrade: 0.18,
     plateauDrop: [10, 30],
     batterDegrees: 78,
     spurFlankDegrees: 33,
@@ -297,6 +312,48 @@ function nearWater(p: Point, clearance: number, sea: readonly VectorPolygon[], r
   return false;
 }
 
+/** How far a way may run from `p` along `bearing` and stay on the town's square, a margin short of its edge. */
+function roomAlong(p: Point, bearing: number, townHalf: number): number {
+  const edge = townHalf - SWITCHBACK_EDGE_METERS,
+    c = Math.cos(bearing),
+    s = Math.sin(bearing);
+  let room = Infinity;
+  if (Math.abs(c) > 1e-9) room = Math.min(room, ((c > 0 ? edge : -edge) - p[0]) / c);
+  if (Math.abs(s) > 1e-9) room = Math.min(room, ((s > 0 ? edge : -edge) - p[1]) / s);
+  return Math.max(0, room);
+}
+
+/**
+ * A way of `run` metres from `start` down `bearing`: straight where `room` holds it, else legs of
+ * `SWITCHBACK_LEG_METERS` turned to either side of the bearing alternately, as far as makes their progress down it
+ * the room there is (at most `SWITCHBACK_MAX_DEGREES`). The first leg is half as long, so the legs swing about the axis;
+ * a landing down the bearing joins each leg to the next.
+ */
+export function switchbackLine(start: Point, bearing: number, run: number, room: number): Point[] {
+  if (run <= room + 1e-6) return [start, at(start, bearing, run)];
+  const turn = Math.min(SWITCHBACK_MAX_DEGREES * DEG, Math.acos(Math.max(0, room) / run)),
+    line: Point[] = [start];
+  let left = run,
+    leg = SWITCHBACK_LEG_METERS / 2,
+    side = 1,
+    p = start;
+  while (left > 1e-6) {
+    const length = Math.min(leg, left);
+    p = at(p, bearing + side * turn, length);
+    line.push(p);
+    left -= length;
+    side = -side;
+    leg = SWITCHBACK_LEG_METERS;
+    if (left > 1e-6) {
+      const landing = Math.min(SWITCHBACK_LANDING_METERS, left);
+      p = at(p, bearing, landing);
+      line.push(p);
+      left -= landing;
+    }
+  }
+  return line;
+}
+
 function crossesRiver(a: Point, b: Point, rivers: readonly Point[][]): boolean {
   return rivers.some(line => line.some((p, i) => i > 0 && segmentsIntersect(a, b, line[i - 1], p)));
 }
@@ -368,7 +425,8 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         );
   const wardDrop = input.multiWard ? (reliefClass === "hill" ? 5 : reliefClass === "upland" ? 10 : 15) : 0;
   const tailGrade = archetype === "crag-and-tail" ? spec.tailGrade * 0.75 : spec.tailGrade,
-    wardLength = input.multiWard ? 30 : 0,
+    // The lower ward is reached from the summit's brow by its own ramp, as steep as a flight of steps (§9).
+    wardLength = input.multiWard ? Math.max(30, wardDrop / WARD_RAMP_GRADE + 8) : 0,
     plateauLength = plateauDrop > 0 ? 70 : 0,
     tailLength = (summitRise - wardDrop) / tailGrade + wardLength + plateauLength;
 
@@ -400,6 +458,20 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       height = Math.max(0, summitRise - tailGrade * Math.max(0, along - reach - flat));
     return lateral < ACCESS_HALF_WIDTH_METERS + height + 15;
   };
+  // The way up from the brow to the foot: the lower ward's ramp and the ward, then the climbs to the gate plateau and
+  // from it to the foot, which must find room on the town's square, in switchbacks if need be (§8.2).
+  const plateauRun = plateauDrop > 0 ? Math.max(0, plateauDrop - wardDrop) / tailGrade : 0,
+    footRun = (plateauDrop > 0 ? summitRise - plateauDrop : summitRise - wardDrop) / tailGrade,
+    tailFits = (castle: Point, access: number) => {
+      const head = at(castle, access, reach + wardLength),
+        edge = townHalf - SWITCHBACK_EDGE_METERS;
+      return (
+        Math.abs(head[0]) <= edge &&
+        Math.abs(head[1]) <= edge &&
+        roomAlong(head, access, townHalf) >=
+          (plateauRun + footRun) * Math.cos(SWITCHBACK_MAX_DEGREES * DEG) + plateauLength
+      );
+    };
   let best: { castle: Point; access: number; broken: number; rank: number } | undefined;
   for (const [di, distance] of distances.entries())
     for (let k = 0; k < 16; k++) {
@@ -419,6 +491,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
           castleBroken +
           (covers(castle, access) ? 2 : 0) +
           (inRange(end) ? 0 : 1) +
+          (tailFits(castle, access) ? 0 : 1) +
           (crossesRiver(at(castle, access, reach), end, rivers) ? 1 : 0) +
           (sea.length &&
           [0.33, 0.66, 1].some(t => containsRegion(sea as VectorPolygon[], at(castle, access, reach + tailLength * t)))
@@ -490,29 +563,37 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       // A lower ward is a ledge under the summit's cliffs: it falls as they do, not as a skirt down to the valley.
       ...(lowland ? {} : { face: cliff })
     });
+    access.push({
+      line: [at(castlePoint, accessBearing, s), at(castlePoint, accessBearing, s + wardDrop / WARD_RAMP_GRADE)],
+      startRise: summitRise,
+      gradePercent: WARD_RAMP_GRADE * 100
+    });
     s += wardLength;
     level = summitRise - wardDrop;
   }
+  // Where the way up has reached: on the axis down to the plateau's climb, which may swing off it in switchbacks.
+  let cursor = at(castlePoint, accessBearing, s);
   if (plateauDrop > 0) {
     const plateauLevel = summitRise - plateauDrop,
       run = Math.max(0, (level - plateauLevel) / tailGrade);
-    if (run > 1)
-      access.push({
-        line: [at(castlePoint, accessBearing, s), at(castlePoint, accessBearing, s + run)],
-        startRise: level,
-        gradePercent: tailGrade * 100
-      });
-    s += run;
+    if (run > 1) {
+      // The climb to the plateau takes its share of the room down the bearing, the plateau and the tail the rest.
+      const room = roomAlong(cursor, accessBearing, townHalf) - plateauLength,
+        line = switchbackLine(cursor, accessBearing, run, (room * run * tailGrade) / Math.max(1e-9, level));
+      access.push({ line, startRise: level, gradePercent: tailGrade * 100 });
+      cursor = line[line.length - 1];
+    }
     terraces.push({
       role: "gate-plateau",
-      brow: rect(at(castlePoint, accessBearing, s + plateauLength / 2), accessBearing, plateauLength, 45),
+      brow: rect(at(cursor, accessBearing, plateauLength / 2), accessBearing, plateauLength, 45),
       levelMeters: plateauLevel
     });
-    s += plateauLength;
+    cursor = at(cursor, accessBearing, plateauLength);
     level = plateauLevel;
   }
+  // The tail to the foot runs straight where the town has room for it, else in switchbacks across the slope (§8.2).
   access.push({
-    line: [at(castlePoint, accessBearing, s), at(castlePoint, accessBearing, s + level / tailGrade)],
+    line: switchbackLine(cursor, accessBearing, level / tailGrade, roomAlong(cursor, accessBearing, townHalf)),
     startRise: level,
     gradePercent: tailGrade * 100
   });

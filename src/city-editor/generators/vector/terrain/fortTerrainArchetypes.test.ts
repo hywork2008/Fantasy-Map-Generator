@@ -253,17 +253,17 @@ describe("fortTerrainArchetypes (Phase T2)", () => {
     );
     expect(resolveFortTerrainArchetype({ seed: "m2", fortTerrain: "auto", terrainTemplate: "cells" })).toBeDefined();
     // 3. Explicit `elevationPreset` filters compatible archetypes while macro-composing.
-    expect(["escarpment-edge", "spur-fort", "coastal-headland"]).toContain(
+    expect(["escarpment-edge", "spur-fort", "coastal-headland", "cuesta-crest"]).toContain(
       resolveFortTerrainArchetype({ seed: "m3", fortTerrain: "auto", elevationPreset: "slope" })
     );
-    expect(["summit-crag", "ridge-crest", "spur-fort"]).toContain(
+    expect(["summit-crag", "ridge-crest", "spur-fort", "crag-and-tail", "pinnacle"]).toContain(
       resolveFortTerrainArchetype({ seed: "m4", fortTerrain: "auto", elevationPreset: "dome" })
     );
-    expect(["lowland-moated", "summit-crag"]).toContain(
+    expect(["lowland-moated", "summit-crag", "pinnacle"]).toContain(
       resolveFortTerrainArchetype({ seed: "m5", fortTerrain: "auto", elevationPreset: "basin" })
     );
     // 4. Explicit `castle.siteTerrain: "low-hill"` and `"cliff-crag"` align with compatible archetypes.
-    expect(["spur-fort", "escarpment-edge", "river-bend", "lowland-moated"]).toContain(
+    expect(["spur-fort", "escarpment-edge", "river-bend", "crag-and-tail", "lowland-moated"]).toContain(
       resolveFortTerrainArchetype({ seed: "m6", fortTerrain: "auto", siteTerrain: "low-hill" })
     );
     expect(resolveFortTerrainArchetype({ seed: "m7", fortTerrain: "auto", siteTerrain: "cliff-crag" })).not.toBe(

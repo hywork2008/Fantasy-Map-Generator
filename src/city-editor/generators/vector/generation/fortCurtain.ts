@@ -491,6 +491,60 @@ export function buildFortCurtainPolygon(
   };
 }
 
+/** How far inside a stronghold's brow the curtain's outer face stands: room for its footing on the rock (§9). */
+export const BROW_CURTAIN_SETBACK_METERS = 3;
+/** Shortest side a brow-following curtain keeps: its towers stand at the corners. */
+const BROW_CURTAIN_MIN_SIDE_METERS = 10;
+/** Largest precinct a brow-following curtain may take, per square metre the castle asked for: a broad rock (a mesa)
+ * holds a castle on part of it, not a curtain round the whole. */
+const BROW_CURTAIN_MAX_AREA_SHARE = 1.8;
+
+/**
+ * A precinct whose curtain keeps to a stronghold's brow (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9):
+ * its outer face `BROW_CURTAIN_SETBACK_METERS` inside the cliff's top, its corners thinned to sides of at least
+ * `BROW_CURTAIN_MIN_SIDE_METERS`. Undefined where the brow would take too large a precinct or none valid.
+ */
+export function buildBrowCurtainPolygon(
+  brow: Point[],
+  targetAreaM2: number,
+  insetMeters: number,
+  wallMeters: number,
+  /** The gate's side: there the curtain stands back from the brow by `depthMeters`, leaving the summit before the
+   * gate to its approach (a neck's ditch, a barbican, a viaduct's abutment). */
+  front?: { bearing: number; depthMeters: number }
+): VectorPolygon | undefined {
+  const centre = polygonCentroid(brow),
+    ring = ensureCcw(
+      front
+        ? brow.map(p => {
+            const dx = p[0] - centre[0],
+              dy = p[1] - centre[1],
+              r = Math.hypot(dx, dy) || 1,
+              facing = Math.cos(Math.atan2(dy, dx) - front.bearing);
+            // Back along the gate's side, most at its middle, none beyond 60° of it.
+            const back = facing > 0.5 ? front.depthMeters * ((facing - 0.5) / 0.5) : 0,
+              keep = Math.max(r * 0.35, r - back) / r;
+            return [centre[0] + dx * keep, centre[1] + dy * keep] as Point;
+          })
+        : brow
+    );
+  let outer: Point[];
+  try {
+    // The curtain's centre line stands `insetMeters` inside the precinct's edge, its outer face half a wall nearer.
+    outer = offsetRing(ring, insetMeters - wallMeters / 2 - BROW_CURTAIN_SETBACK_METERS);
+  } catch {
+    return undefined;
+  }
+  const kept: Point[] = [];
+  for (const p of outer)
+    if (!kept.length || distance(p, kept[kept.length - 1]) >= BROW_CURTAIN_MIN_SIDE_METERS) kept.push(p);
+  while (kept.length > 3 && distance(kept[0], kept[kept.length - 1]) < BROW_CURTAIN_MIN_SIDE_METERS) kept.pop();
+  const area = Math.abs(regionArea({ outer: kept, holes: [] }));
+  if (area > targetAreaM2 * BROW_CURTAIN_MAX_AREA_SHARE || area < targetAreaM2 * 0.6) return undefined;
+  const candidate = ensureCcw(kept);
+  return isValidFortPrecinct(candidate, insetMeters) ? { outer: candidate, holes: [] } : undefined;
+}
+
 export interface FortMultiWardPlan {
   layout: "concentric" | "bailey-and-keep";
   /** Closed curtain centerline ring of the inner ward (CCW). */

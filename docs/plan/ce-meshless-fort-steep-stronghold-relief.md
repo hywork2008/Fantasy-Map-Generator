@@ -1,8 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H3 完了）
-- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 以降は未実装
+- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H4 完了）
+- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 完了（§21）・H5 以降は未実装
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -474,7 +474,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込。**完了（2026-12-14、§18）** |
 | **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 102 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す（結果は §19） |
 | **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する。**完了（2026-12-14、§20）** |
-| **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる |
+| **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる。**完了（2026-12-14、§21）** |
 | **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない |
 | **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内 |
 
@@ -702,3 +702,49 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 5. **FMG の町の範囲**: 設計図の城は FMG の町の範囲（`site.domain`）の外に建つことがある。小さな町の範囲（半径 235 m など）では、段階の距離（200〜400 m）に城が収まらないためである。外に建つ城の扱い（範囲を広げるか、段階を下げるか）は H6 の総合検証で決める。
 
 次は **H4**（登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘）。
+
+---
+
+## 21. H4 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-relief-h4-20261214.md](../analytics/ce-meshless-fort-relief-h4-20261214.md)（全量 JSON 38 KB）。
+
+### 実装
+
+| 変更 | 内容 |
+| --- | --- |
+| 登り口の線（[strongholdBlueprint.ts](../../src/city-editor/generators/vector/terrain/strongholdBlueprint.ts)） | 尾の勾配（`tailGrade`）を丘 10%・高地 18%・山岳 28% にした（§8.1 の車道・騾馬道・石段の徒歩道）。外郭の段丘へは頂部から 35% の坂（`WARD_RAMP_GRADE`）で下りる |
+| つづら折り（`switchbackLine`） | 門前台地への登りと尾は、町の四角に収まらない時、方位の左右へ最大 75° 振った 100 m の区間（`SWITCHBACK_LEG_METERS`）を交互に置く。区間の間には方位に沿った 30 m の踊り場（`SWITCHBACK_LANDING_METERS`）を挟む。踊り場が無いと、ヘアピンの内側で隣の区間の切り通しが削り合い、数 m の段差ができる |
+| 城の位置の規則（`tailFits`） | 外郭の段丘の先が町の四角に入り、その先に、門前台地と尾を 75° のつづら折りで下りるだけの奥行きがあること |
+| 登城路（[castle.ts](../../src/city-editor/generators/vector/generation/castle.ts) の `strongholdAscentRoute`） | 門から城壁に直角に出て、頂部を渡って登り口の線を下りる。尾の途中で、地面が道の高さまで上がった所（`strongholdWayUp`）から、`gradedRoute` で麓の街道へ下りる。勾配は車道 10% → 騾馬道 18% → 徒歩 35% の順に試す。格子の一歩は 4 m おきに地面を読み、60% を超える段差を渡らない。経路を直線化して崖の角を切った時は、直線化を弱める |
+| 道の帯の検査（`approachFolds`） | 登城路の線は全体を 6 m の半径で丸め、帯が裏返る（`width-fold`・`self-intersection`）時はその案を捨てる |
+| 地図の端 | 登城路は町を切り抜く地図（`cropVectorCityToMap`）の内側だけを通る。外へ出ると、切り抜きで城ごと消えるためである |
+| 城門アプローチ（[fortApproach.ts](../../src/city-editor/generators/vector/generation/fortApproach.ts)） | 自動の時、登り口の地形（`StrongholdAccessKind`）で型を引く。崖縁から 40 m 下りた所の左右 30 m を読み、両側が 18 m を超えて落ちれば細い岩稜（`ridge`、`crag-viaduct` 75・`graded-ramp` 25）、両側とも 6 m 未満なら尾・背面（`tail`、`graded-ramp` 70・`barbican-moat` 30）、ほかは首の鞍部（`neck`、`crag-viaduct` 45・`barbican-moat` 40・`graded-ramp` 15） |
+| 城壁の崖縁追従（[fortCurtain.ts](../../src/city-editor/generators/vector/generation/fortCurtain.ts) の `buildBrowCurtainPolygon`） | 設計図の岩の上では、城壁の外面を崖縁から 3 m 内側（`BROW_CURTAIN_SETBACK_METERS`）に置く形を最初に試す。門の側は城門アプローチの奥行き（`reserveDepthMeters`）だけ崖縁から下げ、首の堀・バービカン・高架の橋台を頂部に置く。区画が求めた面積の 1.8 倍を超える時と、二郭の城は従来の形にする |
+| 門の位置（`precinctSideToward`） | 辺の外向きを区画の巻き方で決める。崖縁に沿う区画は門の側が凹むので、重心からの向きでは外向きを取り違えるためである |
+| 組み合わせ表（[fortTerrainArchetypes.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.ts)） | 川・海・川と海の重みに新しい 4 種を入れた。`elevationPreset` の絞り込みは `valley` に `mesa`、`slope` に `cuesta-crest`、`dome` に `crag-and-tail`・`pinnacle`、`basin` に `pinnacle` を足した。`siteTerrain: "low-hill"` には `crag-and-tail`、`approachMode: "crag-viaduct"` には `mesa`・`pinnacle` を足した。岩体が無い時の城の立地地形（`applyCastleSiteLandform`）にも 4 種を入れた |
+| 計測（[fortReliefH4Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH4Audit.cli.test.ts)） | 登城路のつながり・勾配の内訳・崖を登る所・崖縁沿いの城壁・城門アプローチの違反を測る |
+
+### 計測（45 本: 15 通り × 3 シード）
+
+- **登城路**: 生成できた 44 本の全件でつながった。道の種類の長さの割合は、車道 49%・騾馬道 33%・歩く道 12%・石段 4%。長さは平均 1,040 m、最長 2,131 m で、§8.3 の予算 2.5 km 以内。
+- **崖を登る所**: 2 本に残った。海の 1 本と FMG・平らの 1 本で、門から 62 m の、頂部から登り口へ渡る所。
+- **城門アプローチ**: 違反 0 件。`fortApproachAudit.cli.test.ts` の 105 本でも違反 0 件。
+- **文書の検証・水中の城壁（`wallWaterViolations`）**: 全件で 0 件。
+- **生成時間**: 平均 253 ms、最大 1,134 ms。
+- **生成できなかった 1 本**: H3 と同じ `h3-river-river-bend-250-2`（`width-fold`）。
+- **単独の地形（H2 の監査）**: 4 指標とも満たす本数は、丘 27/33・高地 27/33・山岳 28/33。H3 の時は 28/33・23/33・25/33。
+
+### H5 以降へ引き継ぐ事柄
+
+1. **複郭の外郭の段丘**: 二郭の城は、まだ外郭の段丘（`lower-ward`）に外郭を置かない。
+   - 崖縁に沿う区画は頂部だけを囲むので、二郭の城では従来の形にしている。
+   - 頂部と段丘を合わせた輪郭を外郭にし、内郭を頂部の崖縁に沿わせるには、`buildFortMultiWardPlan` に内郭の輪郭を渡せるようにする。
+   - FMG の複郭の試験の `walls[1].baseMeters` は、引き続き門前土工で決まる。
+2. **崖縁沿いの城壁の割合**: 崖縁に沿ったのは 3 本。設計図の崖縁は城の半径に 6 m の余裕を足して描くので、崖縁の内側は求めた区画の 1.7〜2.5 倍になる。
+   - 崖縁を区画に合わせて狭くするか、城の区画を崖縁まで広げるかを H6 で決める。
+3. **門の前の崖**: 頂部から登り口へ渡る所に、崖を登る段差が 2 本残る。H5 の描画の細分の時に、登り口の始まりの断面を確かめる。
+4. **`width-fold`**: `h3-river-river-bend-250-2` は、取り込んだ街道 `fmg-road:4:3` が 180° 折り返す 3 点のまま広場の配置（`vectorCivicOffset`）に届いて止まる。取り込みの `importedRoad` の折り返しの除去（`withoutSpikes`）を通れば直る形なので、後の段階のどこかで元の形に戻っている。
+5. **FMG の町の範囲**: §20 の 5 のとおり、H6 で決める。
+
+次は **H5**（描画: 3D の崖の細分、2D の崖記号、樹木の除外）。

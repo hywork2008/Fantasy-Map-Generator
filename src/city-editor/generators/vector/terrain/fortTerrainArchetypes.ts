@@ -29,29 +29,46 @@ const ARCHETYPE_WEIGHTS_INLAND: Partial<Record<FortTerrainArchetype, number>> = 
   "lowland-moated": 10
 };
 
+/**
+ * By a river the incised bend and the pass lead; a tuff plateau cut by the river (`mesa`), a crag with its tail and a
+ * cuesta's scarp over the valley follow (§7.2, §10.1).
+ */
 const ARCHETYPE_WEIGHTS_RIVER: Partial<Record<FortTerrainArchetype, number>> = {
-  "river-bend": 27,
-  "mountain-pass": 21,
-  "spur-fort": 18,
-  "escarpment-edge": 14,
-  "summit-crag": 10,
+  "river-bend": 24,
+  "mountain-pass": 17,
+  "spur-fort": 14,
+  "escarpment-edge": 10,
+  "summit-crag": 7,
+  "crag-and-tail": 7,
+  "cuesta-crest": 5,
+  mesa: 4,
+  pinnacle: 2,
   "lowland-moated": 10
 };
 
+/** On a coast the headland leads; a sea crag with its tail, a cuesta's scarp and a stack follow (§7.2, §10.1). */
 const ARCHETYPE_WEIGHTS_COAST: Partial<Record<FortTerrainArchetype, number>> = {
-  "coastal-headland": 38,
-  "escarpment-edge": 22,
-  "spur-fort": 18,
-  "summit-crag": 12,
+  "coastal-headland": 32,
+  "escarpment-edge": 16,
+  "spur-fort": 14,
+  "summit-crag": 9,
+  "crag-and-tail": 7,
+  "cuesta-crest": 6,
+  mesa: 3,
+  pinnacle: 3,
   "lowland-moated": 10
 };
 
 const ARCHETYPE_WEIGHTS_RIVER_COAST: Partial<Record<FortTerrainArchetype, number>> = {
-  "coastal-headland": 30,
-  "river-bend": 25,
-  "escarpment-edge": 18,
-  "spur-fort": 12,
-  "summit-crag": 5,
+  "coastal-headland": 26,
+  "river-bend": 21,
+  "escarpment-edge": 14,
+  "spur-fort": 10,
+  "crag-and-tail": 6,
+  "cuesta-crest": 5,
+  "summit-crag": 4,
+  mesa: 3,
+  pinnacle: 1,
   "lowland-moated": 10
 };
 
@@ -121,20 +138,23 @@ export function resolveFortTerrainArchetype(input: FortArchetypeResolveInput): F
 
   // Filter by explicit ElevationPreset compatibility (§6.1).
   if (input.elevationPreset === "valley") {
-    weights = retainOnly(weights, new Set(["mountain-pass", "river-bend", "spur-fort"]));
+    weights = retainOnly(weights, new Set(["mountain-pass", "river-bend", "spur-fort", "mesa"]));
   } else if (input.elevationPreset === "slope") {
-    weights = retainOnly(weights, new Set(["escarpment-edge", "spur-fort", "coastal-headland"]));
+    weights = retainOnly(weights, new Set(["escarpment-edge", "spur-fort", "coastal-headland", "cuesta-crest"]));
   } else if (input.elevationPreset === "dome") {
-    weights = retainOnly(weights, new Set(["summit-crag", "ridge-crest", "spur-fort"]));
+    weights = retainOnly(weights, new Set(["summit-crag", "ridge-crest", "spur-fort", "crag-and-tail", "pinnacle"]));
   } else if (input.elevationPreset === "basin") {
-    weights = retainOnly(weights, new Set(["lowland-moated", "summit-crag"]));
+    weights = retainOnly(weights, new Set(["lowland-moated", "summit-crag", "pinnacle"]));
   }
 
   // Narrow by explicit CastleSiteTerrain (§3.2 / §6.1).
   if (input.siteTerrain === "steep-hill" || input.siteTerrain === "cliff-crag") {
     delete weights["lowland-moated"];
   } else if (input.siteTerrain === "low-hill") {
-    weights = retainOnly(weights, new Set(["spur-fort", "escarpment-edge", "river-bend", "lowland-moated"]));
+    weights = retainOnly(
+      weights,
+      new Set(["spur-fort", "escarpment-edge", "river-bend", "crag-and-tail", "lowland-moated"])
+    );
   } else if (input.siteTerrain === "natural") {
     weights = retainOnly(weights, new Set(["lowland-moated", "escarpment-edge", "river-bend"]));
   }
@@ -143,7 +163,7 @@ export function resolveFortTerrainArchetype(input: FortArchetypeResolveInput): F
   if (input.approachMode === "crag-viaduct") {
     weights = retainOnly(
       weights,
-      new Set(["spur-fort", "ridge-crest", "summit-crag", "escarpment-edge", "coastal-headland"])
+      new Set(["spur-fort", "ridge-crest", "summit-crag", "escarpment-edge", "coastal-headland", "mesa", "pinnacle"])
     );
   } else if (input.approachMode === "graded-ramp") {
     delete weights["lowland-moated"];
