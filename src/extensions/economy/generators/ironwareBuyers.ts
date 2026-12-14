@@ -37,7 +37,7 @@ import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { setStock } from "./stockMoves";
-import { recordTownToolsPurchase } from "./townToolStock";
+import { observeTownToolsPurchase, recordTownToolsPurchase } from "./townToolStock";
 
 type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 
@@ -108,6 +108,8 @@ export function settleIronwareBuyers(): void {
       let requested = lots.town;
       const townAsked = lots.town;
       let townBought = 0;
+      let townStock = 0;
+      let townFarmAsked = 0;
       if (kept > 0) requested = Math.min(requested, spare());
       let farmOrder = { requested: 0, budget: 0 };
       if (name === "Tools") {
@@ -118,12 +120,16 @@ export function settleIronwareBuyers(): void {
           market.farmToolsYear = [rn(year[0] + farmOrder.requested, 6), year[1]];
         }
         // A short stock is shared by what the town and the farms ask.
+        townStock = spare();
+        townFarmAsked = farmOrder.requested;
         const asked = requested + farmOrder.requested;
         const share = asked > 0 ? Math.min(1, spare() / asked) : 1;
         requested *= share;
         farmOrder = { ...farmOrder, requested: farmOrder.requested * share };
       }
       const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
+      const treasury = town.treasury ?? 0;
+      const afterStock = requested;
       if (requested > 0 && price > 0) {
         const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
         if (budget > 0) {
@@ -133,7 +139,19 @@ export function settleIronwareBuyers(): void {
         }
       }
       // The town's own tools, asked before a short stock is shared with the farms, move its tool stock.
-      if (name === "Tools") recordTownToolsPurchase(market, townAsked, townBought);
+      if (name === "Tools") {
+        recordTownToolsPurchase(market, townAsked, townBought);
+        observeTownToolsPurchase({
+          marketId: market.i,
+          asked: townAsked,
+          farmAsked: townFarmAsked,
+          stock: townStock,
+          afterStock,
+          treasury,
+          price,
+          bought: townBought
+        });
+      }
       if (farmOrder.requested > 0 && farmOrder.budget > 0) {
         const units = buyFarmShare(market, good.i, farmOrder.requested, spare());
         if (market.farmToolsYear) market.farmToolsYear[1] = rn(market.farmToolsYear[1] + units, 6);

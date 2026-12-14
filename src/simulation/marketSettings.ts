@@ -412,6 +412,16 @@ export type MarketSettings = {
    * (docs/plan/iron-distribution.md §5 J-1.10 option F-town; model, no source).
    */
   townToolShortfallTechnique: number;
+  /**
+   * Months of the town's and farms' Tools a market holds at world birth, as the start grain (docs/plan/iron-distribution.md
+   * §5 J-1.11; model).
+   */
+  startToolsStockMonths: number;
+  /**
+   * Share of a state's start treasury the start Tools of its markets may be worth; a state that cannot pay the whole
+   * gets the share it can (docs/plan/iron-distribution.md §5 J-1.11; model, no source).
+   */
+  startToolsTreasuryShare: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
   townLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
@@ -963,6 +973,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   townToolsKgPerPerson: 0.8,
   townToolShortfallLabour: 0.5,
   townToolShortfallTechnique: 0.5,
+  startToolsStockMonths: 12,
+  startToolsTreasuryShare: 0.5,
   townLeadKgPerPerson: 0.1,
   townPewterKgPerPerson: 0.02,
   armsKgPerSoldier: 10,
@@ -1180,6 +1192,8 @@ export const MARKET_SETTING_LIMITS = {
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   townToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
   townToolShortfallTechnique: { min: 0, max: 1, step: 0.05 },
+  startToolsStockMonths: { min: 0, max: 36, step: 1 },
+  startToolsTreasuryShare: { min: 0, max: 5, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
@@ -1708,6 +1722,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     townToolShortfallLabour: clamp("townToolShortfallLabour", parsed.townToolShortfallLabour),
     townToolShortfallTechnique: clamp("townToolShortfallTechnique", parsed.townToolShortfallTechnique),
+    startToolsStockMonths: clamp("startToolsStockMonths", parsed.startToolsStockMonths),
+    startToolsTreasuryShare: clamp("startToolsTreasuryShare", parsed.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
@@ -1949,6 +1965,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     townToolShortfallLabour: clamp("townToolShortfallLabour", next.townToolShortfallLabour),
     townToolShortfallTechnique: clamp("townToolShortfallTechnique", next.townToolShortfallTechnique),
+    startToolsStockMonths: clamp("startToolsStockMonths", next.startToolsStockMonths),
+    startToolsTreasuryShare: clamp("startToolsTreasuryShare", next.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),

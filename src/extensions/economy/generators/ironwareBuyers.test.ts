@@ -57,6 +57,7 @@ import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareB
 import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { planStartToolsStock, seedStartToolsStock } from "./startToolsStock";
 
 const HORSESHOES_ID = 1;
 const TOOLS_ID = 2;
@@ -206,6 +207,23 @@ describe("ironwareBuyers town tools", () => {
     const [townAsked, townBought] = market.townToolsYear!;
     expect(townAsked).toBeCloseTo(townAsks, 4);
     expect(townBought).toBeCloseTo((10 * townAsks) / (townAsks + farmAsks), 3);
+  });
+
+  it("opens with a year of the town's and farms' tools, the share its state's treasury pays (iron-distribution.md §5 J-1.11)", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 2;
+    const townAsks = (laborPeople(2, 1000) * getTownToolsSetsPerPerson()) / 12;
+    const farmAsks = (100 * getFarmToolSetsPerHectare()) / 12;
+    const asked = 12 * (townAsks + farmAsks);
+    const cost = asked * 14;
+    // A treasury that pays the whole within the default share (0.5) gets the whole year.
+    state().treasury = 4 * cost;
+    getMarkets()[0].goods[TOOLS_ID].stock = 0;
+    const plan = seedStartToolsStock()!;
+    expect(plan.asked.get(1)).toBeCloseTo(asked, 6);
+    expect(getMarkets()[0].goods[TOOLS_ID].stock).toBeCloseTo(asked, 3);
+    // A treasury worth the whole cost pays half of it.
+    state().treasury = cost;
+    expect(planStartToolsStock()!.seeded.get(1)).toBeCloseTo(asked / 2, 6);
   });
 
   it("has the smiths make the farms' tools as well as the town's (iron-distribution.md §5 J-1.6 step 1)", () => {

@@ -1,0 +1,287 @@
+{
+ "toolsValue": 14,
+ "defaultShare": 0.5,
+ "states": [
+  {
+   "i": 4,
+   "name": "Marxzel",
+   "treasury": 3133.8,
+   "treasuryOverCost": 2.152
+  },
+  {
+   "i": 6,
+   "name": "Kera",
+   "treasury": 7101.3,
+   "treasuryOverCost": 1.826
+  },
+  {
+   "i": 2,
+   "name": "Tusuvanmaa",
+   "treasury": 10469.2,
+   "treasuryOverCost": 2.032
+  },
+  {
+   "i": 16,
+   "name": "Ouri",
+   "treasury": 309.5,
+   "treasuryOverCost": 2.72
+  },
+  {
+   "i": 18,
+   "name": "Obyhapia",
+   "treasury": 1100.3,
+   "treasuryOverCost": 2.166
+  },
+  {
+   "i": 21,
+   "name": "Metabathakia",
+   "treasury": 5617,
+   "treasuryOverCost": 3.919
+  },
+  {
+   "i": 1,
+   "name": "Vehjia",
+   "treasury": 2791.3,
+   "treasuryOverCost": 1.269
+  },
+  {
+   "i": 11,
+   "name": "Malmaa",
+   "treasury": 2950.7,
+   "treasuryOverCost": 1.726
+  },
+  {
+   "i": 17,
+   "name": "Savia",
+   "treasury": 871.1,
+   "treasuryOverCost": 0.92
+  },
+  {
+   "i": 12,
+   "name": "Lezorantlo",
+   "treasury": 8254.5,
+   "treasuryOverCost": 2.136
+  },
+  {
+   "i": 22,
+   "name": "Bisujsvaria",
+   "treasury": 27395,
+   "treasuryOverCost": 3.57
+  },
+  {
+   "i": 7,
+   "name": "Lutia",
+   "treasury": 1943.3,
+   "treasuryOverCost": 1.351
+  },
+  {
+   "i": 8,
+   "name": "Finha",
+   "treasury": 4265.5,
+   "treasuryOverCost": 2.243
+  },
+  {
+   "i": 15,
+   "name": "Ourenas",
+   "treasury": 835.6,
+   "treasuryOverCost": 1.071
+  },
+  {
+   "i": 3,
+   "name": "Eselia",
+   "treasury": 1242.2,
+   "treasuryOverCost": 1.129
+  },
+  {
+   "i": 14,
+   "name": "Lemesjar",
+   "treasury": 1610.8,
+   "treasuryOverCost": 1.878
+  },
+  {
+   "i": 23,
+   "name": "Rybchkia",
+   "treasury": 27280.7,
+   "treasuryOverCost": 2.81
+  },
+  {
+   "i": 13,
+   "name": "Kiszentia",
+   "treasury": 1086.5,
+   "treasuryOverCost": 1.856
+  },
+  {
+   "i": 10,
+   "name": "Kishalia",
+   "treasury": 1860.5,
+   "treasuryOverCost": 1.432
+  },
+  {
+   "i": 20,
+   "name": "Hamaa",
+   "treasury": 989.9,
+   "treasuryOverCost": 1.174
+  },
+  {
+   "i": 5,
+   "name": "Ramokia",
+   "treasury": 11807.5,
+   "treasuryOverCost": 2.484
+  },
+  {
+   "i": 24,
+   "name": "Rivemi",
+   "treasury": 6483.6,
+   "treasuryOverCost": 2.536
+  },
+  {
+   "i": 19,
+   "name": "Tarling",
+   "treasury": 3404.6,
+   "treasuryOverCost": 1.941
+  },
+  {
+   "i": 9,
+   "name": "Hatia",
+   "treasury": 6312.4,
+   "treasuryOverCost": 1.714
+  }
+ ],
+ "markets": [
+  {
+   "i": 1,
+   "asked": 106.6,
+   "stockAfterLoad": 106.35
+  },
+  {
+   "i": 2,
+   "asked": 461.9,
+   "stockAfterLoad": 461.89
+  },
+  {
+   "i": 3,
+   "asked": 237.8,
+   "stockAfterLoad": 169.33
+  },
+  {
+   "i": 4,
+   "asked": 122.5,
+   "stockAfterLoad": 81.13
+  },
+  {
+   "i": 5,
+   "asked": 180.9,
+   "stockAfterLoad": 180.92
+  },
+  {
+   "i": 6,
+   "asked": 97,
+   "stockAfterLoad": 97.02
+  },
+  {
+   "i": 7,
+   "asked": 158.8,
+   "stockAfterLoad": 126.1
+  },
+  {
+   "i": 8,
+   "asked": 112.6,
+   "stockAfterLoad": 76.29
+  },
+  {
+   "i": 9,
+   "asked": 147.8,
+   "stockAfterLoad": 147.79
+  },
+  {
+   "i": 10,
+   "asked": 236.2,
+   "stockAfterLoad": 234.12
+  },
+  {
+   "i": 11,
+   "asked": 54.1,
+   "stockAfterLoad": 51.09
+  },
+  {
+   "i": 12,
+   "asked": 116.3,
+   "stockAfterLoad": 90
+  },
+  {
+   "i": 13,
+   "asked": 76.4,
+   "stockAfterLoad": 76.44
+  },
+  {
+   "i": 14,
+   "asked": 181.8,
+   "stockAfterLoad": 126.42
+  },
+  {
+   "i": 15,
+   "asked": 366.8,
+   "stockAfterLoad": 365.12
+  },
+  {
+   "i": 16,
+   "asked": 67.9,
+   "stockAfterLoad": 67.85
+  },
+  {
+   "i": 17,
+   "asked": 167.5,
+   "stockAfterLoad": 167.52
+  },
+  {
+   "i": 18,
+   "asked": 187.5,
+   "stockAfterLoad": 187.5
+  },
+  {
+   "i": 19,
+   "asked": 125.3,
+   "stockAfterLoad": 121.59
+  },
+  {
+   "i": 20,
+   "asked": 80.5,
+   "stockAfterLoad": 80.51
+  },
+  {
+   "i": 21,
+   "asked": 103.9,
+   "stockAfterLoad": 103.91
+  },
+  {
+   "i": 22,
+   "asked": 109.2,
+   "stockAfterLoad": 109.15
+  },
+  {
+   "i": 23,
+   "asked": 112.1,
+   "stockAfterLoad": 112.1
+  },
+  {
+   "i": 24,
+   "asked": 95.1,
+   "stockAfterLoad": 95.11
+  },
+  {
+   "i": 25,
+   "asked": 74.6,
+   "stockAfterLoad": 74.61
+  },
+  {
+   "i": 26,
+   "asked": 63.7,
+   "stockAfterLoad": 63.71
+  },
+  {
+   "i": 27,
+   "asked": 456,
+   "stockAfterLoad": 399.56
+  }
+ ]
+}

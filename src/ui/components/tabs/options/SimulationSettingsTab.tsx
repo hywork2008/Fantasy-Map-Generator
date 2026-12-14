@@ -1879,6 +1879,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.startToolsStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.startToolsStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="startToolsStockMonths"
+                min={MARKET_SETTING_LIMITS.startToolsStockMonths.min}
+                max={MARKET_SETTING_LIMITS.startToolsStockMonths.max}
+                step={MARKET_SETTING_LIMITS.startToolsStockMonths.step}
+                value={marketSettings.startToolsStockMonths}
+                onChange={v => updateMarketSetting("startToolsStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.startToolsTreasuryShareTip")}>
+            <td />
+            <td>{t("simulation.startToolsTreasuryShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="startToolsTreasuryShare"
+                min={MARKET_SETTING_LIMITS.startToolsTreasuryShare.min}
+                max={MARKET_SETTING_LIMITS.startToolsTreasuryShare.max}
+                step={MARKET_SETTING_LIMITS.startToolsTreasuryShare.step}
+                value={marketSettings.startToolsTreasuryShare}
+                onChange={v => updateMarketSetting("startToolsTreasuryShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.armsKgPerSoldierTip")}>
             <td />
             <td>{t("simulation.armsKgPerSoldier")}</td>

@@ -47,6 +47,36 @@ export function getTownToolTechniqueMultiplier(feltStock: number): number {
   return Math.max(0, 1 - Math.min(1, Math.max(0, getMarketSettings().townToolShortfallTechnique)) * shortfall);
 }
 
+/** A town's month of Tools, from the order to the purchase (settleIronwareBuyers), for observation. */
+export interface TownToolsPurchaseEvent {
+  marketId: number;
+  /** Sets the town asked. */
+  asked: number;
+  /** Sets the farms asked in the same month. */
+  farmAsked: number;
+  /** The market's stock the town and the farms could share. */
+  stock: number;
+  /** The town's sets after a short stock was shared with the farms. */
+  afterStock: number;
+  /** The town's treasury before the purchase. */
+  treasury: number;
+  /** The town's buying price a set. */
+  price: number;
+  /** Sets bought. */
+  bought: number;
+}
+
+let purchaseObserver: ((event: TownToolsPurchaseEvent) => void) | null = null;
+
+/** Observation only (docs/analytics): sees each town's month of Tools. */
+export function setTownToolsPurchaseObserver(observer: ((event: TownToolsPurchaseEvent) => void) | null): void {
+  purchaseObserver = observer;
+}
+
+export function observeTownToolsPurchase(event: TownToolsPurchaseEvent): void {
+  purchaseObserver?.(event);
+}
+
 /** Adds a month's town Tools asked and bought to the market's year. */
 export function recordTownToolsPurchase(
   market: { townToolsYear?: [number, number] },
