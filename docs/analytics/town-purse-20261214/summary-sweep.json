@@ -1,0 +1,578 @@
+{
+ "2101": {
+  "tc": {
+   "y1": {
+    "townMonths": 4542,
+    "emptyLeaving": 1265,
+    "emptyShare": 0.279,
+    "leftAll": 271383,
+    "leftAllByEmptyShare": 0.812,
+    "leftTools": 235.8,
+    "monthEndOverComfortable[empty,others]": [
+     0.131,
+     0.842
+    ],
+    "meanMonthlyTreasury": 194512,
+    "meanMonthlyConsignedOwed": 55222,
+    "meanMarketCash": 52187,
+    "meanLendable": 50521,
+    "surplusShareToMarkets": 123592,
+    "claimsAtYearEnd": {
+     "craft": 57934,
+     "ruralGoods": 82672,
+     "ruralGrain": 16804,
+     "salt": 844
+    }
+   },
+   "y2": {
+    "townMonths": 4610,
+    "emptyLeaving": 1531,
+    "emptyShare": 0.332,
+    "leftAll": 291065,
+    "leftAllByEmptyShare": 0.872,
+    "leftTools": 1208.8,
+    "monthEndOverComfortable[empty,others]": [
+     0.05,
+     1.055
+    ],
+    "meanMonthlyTreasury": 324605,
+    "meanMonthlyConsignedOwed": 118138,
+    "meanMarketCash": 5822,
+    "meanLendable": 4414,
+    "surplusShareToMarkets": 270130,
+    "claimsAtYearEnd": {
+     "craft": 92709,
+     "ruralGoods": 214245,
+     "ruralGrain": 15186,
+     "salt": 1820
+    }
+   },
+   "y3": {
+    "townMonths": 4633,
+    "emptyLeaving": 1342,
+    "emptyShare": 0.29,
+    "leftAll": 271690,
+    "leftAllByEmptyShare": 0.873,
+    "leftTools": 1173.7,
+    "monthEndOverComfortable[empty,others]": [
+     0.058,
+     1.061
+    ],
+    "meanMonthlyTreasury": 356397,
+    "meanMonthlyConsignedOwed": 180606,
+    "meanMarketCash": 3019,
+    "meanLendable": 1772,
+    "surplusShareToMarkets": 301861,
+    "claimsAtYearEnd": {
+     "craft": 147810,
+     "ruralGoods": 343021,
+     "ruralGrain": 6003,
+     "salt": 375
+    }
+   }
+  },
+  "tm": {
+   "y1": {
+    "townMonths": 4542,
+    "emptyLeaving": 1231,
+    "emptyShare": 0.271,
+    "leftAll": 263715,
+    "leftAllByEmptyShare": 0.807,
+    "leftTools": 232.8,
+    "monthEndOverComfortable[empty,others]": [
+     0.123,
+     0.859
+    ],
+    "meanMonthlyTreasury": 153898,
+    "meanMonthlyConsignedOwed": 40882,
+    "meanMarketCash": 57138,
+    "meanLendable": 55424,
+    "surplusShareToMarkets": 191839,
+    "claimsAtYearEnd": {
+     "craft": 55758,
+     "ruralGoods": 45285,
+     "ruralGrain": 7334,
+     "salt": 1924
+    }
+   },
+   "y2": {
+    "townMonths": 4610,
+    "emptyLeaving": 1376,
+    "emptyShare": 0.298,
+    "leftAll": 270330,
+    "leftAllByEmptyShare": 0.849,
+    "leftTools": 1126.4,
+    "monthEndOverComfortable[empty,others]": [
+     0.047,
+     1.085
+    ],
+    "meanMonthlyTreasury": 173618,
+    "meanMonthlyConsignedOwed": 43717,
+    "meanMarketCash": 29107,
+    "meanLendable": 25875,
+    "surplusShareToMarkets": 425855,
+    "claimsAtYearEnd": {
+     "craft": 55461,
+     "ruralGoods": 61979,
+     "ruralGrain": 3754,
+     "salt": 1404
+    }
+   },
+   "y3": {
+    "townMonths": 4633,
+    "emptyLeaving": 1288,
+    "emptyShare": 0.278,
+    "leftAll": 264263,
+    "leftAllByEmptyShare": 0.847,
+    "leftTools": 1178.5,
+    "monthEndOverComfortable[empty,others]": [
+     0.046,
+     1.076
+    ],
+    "meanMonthlyTreasury": 171810,
+    "meanMonthlyConsignedOwed": 54147,
+    "meanMarketCash": 39692,
+    "meanLendable": 37191,
+    "surplusShareToMarkets": 469249,
+    "claimsAtYearEnd": {
+     "craft": 60939,
+     "ruralGoods": 69356,
+     "ruralGrain": 684,
+     "salt": 1711
+    }
+   }
+  }
+ },
+ "2103": {
+  "tc": {
+   "y1": {
+    "townMonths": 8249,
+    "emptyLeaving": 2531,
+    "emptyShare": 0.307,
+    "leftAll": 516424,
+    "leftAllByEmptyShare": 0.794,
+    "leftTools": 210.7,
+    "monthEndOverComfortable[empty,others]": [
+     0.128,
+     0.741
+    ],
+    "meanMonthlyTreasury": 227451,
+    "meanMonthlyConsignedOwed": 74313,
+    "meanMarketCash": 58854,
+    "meanLendable": 52828,
+    "surplusShareToMarkets": 163681,
+    "claimsAtYearEnd": {
+     "craft": 93389,
+     "ruralGoods": 160739,
+     "ruralGrain": 57191,
+     "salt": 3552
+    }
+   },
+   "y2": {
+    "townMonths": 8308,
+    "emptyLeaving": 3016,
+    "emptyShare": 0.363,
+    "leftAll": 529034,
+    "leftAllByEmptyShare": 0.881,
+    "leftTools": 2279.2,
+    "monthEndOverComfortable[empty,others]": [
+     0.057,
+     0.908
+    ],
+    "meanMonthlyTreasury": 402019,
+    "meanMonthlyConsignedOwed": 164942,
+    "meanMarketCash": 2559,
+    "meanLendable": 561,
+    "surplusShareToMarkets": 397617,
+    "claimsAtYearEnd": {
+     "craft": 131789,
+     "ruralGoods": 320299,
+     "ruralGrain": 64690,
+     "salt": 2578
+    }
+   },
+   "y3": {
+    "townMonths": 8354,
+    "emptyLeaving": 2665,
+    "emptyShare": 0.319,
+    "leftAll": 501637,
+    "leftAllByEmptyShare": 0.842,
+    "leftTools": 2047.7,
+    "monthEndOverComfortable[empty,others]": [
+     0.058,
+     0.956
+    ],
+    "meanMonthlyTreasury": 461246,
+    "meanMonthlyConsignedOwed": 234206,
+    "meanMarketCash": 3757,
+    "meanLendable": 1624,
+    "surplusShareToMarkets": 462962,
+    "claimsAtYearEnd": {
+     "craft": 194832,
+     "ruralGoods": 471869,
+     "ruralGrain": 92494,
+     "salt": 2484
+    }
+   }
+  },
+  "tm": {
+   "y1": {
+    "townMonths": 8249,
+    "emptyLeaving": 2369,
+    "emptyShare": 0.287,
+    "leftAll": 489550,
+    "leftAllByEmptyShare": 0.778,
+    "leftTools": 196.6,
+    "monthEndOverComfortable[empty,others]": [
+     0.12,
+     0.732
+    ],
+    "meanMonthlyTreasury": 174830,
+    "meanMonthlyConsignedOwed": 58612,
+    "meanMarketCash": 63464,
+    "meanLendable": 56964,
+    "surplusShareToMarkets": 242194,
+    "claimsAtYearEnd": {
+     "craft": 93113,
+     "ruralGoods": 90947,
+     "ruralGrain": 37366,
+     "salt": 6779
+    }
+   },
+   "y2": {
+    "townMonths": 8308,
+    "emptyLeaving": 2774,
+    "emptyShare": 0.334,
+    "leftAll": 517315,
+    "leftAllByEmptyShare": 0.854,
+    "leftTools": 2312.7,
+    "monthEndOverComfortable[empty,others]": [
+     0.054,
+     1.001
+    ],
+    "meanMonthlyTreasury": 195611,
+    "meanMonthlyConsignedOwed": 80531,
+    "meanMarketCash": 19843,
+    "meanLendable": 11804,
+    "surplusShareToMarkets": 558304,
+    "claimsAtYearEnd": {
+     "craft": 99629,
+     "ruralGoods": 129139,
+     "ruralGrain": 47209,
+     "salt": 7105
+    }
+   },
+   "y3": {
+    "townMonths": 8354,
+    "emptyLeaving": 2553,
+    "emptyShare": 0.306,
+    "leftAll": 493762,
+    "leftAllByEmptyShare": 0.813,
+    "leftTools": 2316.5,
+    "monthEndOverComfortable[empty,others]": [
+     0.062,
+     0.994
+    ],
+    "meanMonthlyTreasury": 199293,
+    "meanMonthlyConsignedOwed": 99571,
+    "meanMarketCash": 46222,
+    "meanLendable": 39984,
+    "surplusShareToMarkets": 642190,
+    "claimsAtYearEnd": {
+     "craft": 132455,
+     "ruralGoods": 179583,
+     "ruralGrain": 79412,
+     "salt": 5690
+    }
+   }
+  }
+ },
+ "2104": {
+  "tc": {
+   "y1": {
+    "townMonths": 7849,
+    "emptyLeaving": 2299,
+    "emptyShare": 0.293,
+    "leftAll": 455803,
+    "leftAllByEmptyShare": 0.745,
+    "leftTools": 214.3,
+    "monthEndOverComfortable[empty,others]": [
+     0.13,
+     0.768
+    ],
+    "meanMonthlyTreasury": 244964,
+    "meanMonthlyConsignedOwed": 58644,
+    "meanMarketCash": 69513,
+    "meanLendable": 63850,
+    "surplusShareToMarkets": 158299,
+    "claimsAtYearEnd": {
+     "craft": 74961,
+     "ruralGoods": 132747,
+     "ruralGrain": 40546,
+     "salt": 3062
+    }
+   },
+   "y2": {
+    "townMonths": 7861,
+    "emptyLeaving": 2777,
+    "emptyShare": 0.353,
+    "leftAll": 481300,
+    "leftAllByEmptyShare": 0.808,
+    "leftTools": 1839.1,
+    "monthEndOverComfortable[empty,others]": [
+     0.063,
+     0.941
+    ],
+    "meanMonthlyTreasury": 407408,
+    "meanMonthlyConsignedOwed": 142739,
+    "meanMarketCash": 4120,
+    "meanLendable": 1683,
+    "surplusShareToMarkets": 408284,
+    "claimsAtYearEnd": {
+     "craft": 97988,
+     "ruralGoods": 281827,
+     "ruralGrain": 54281,
+     "salt": 1898
+    }
+   },
+   "y3": {
+    "townMonths": 7873,
+    "emptyLeaving": 2289,
+    "emptyShare": 0.291,
+    "leftAll": 448309,
+    "leftAllByEmptyShare": 0.785,
+    "leftTools": 1745.3,
+    "monthEndOverComfortable[empty,others]": [
+     0.072,
+     0.996
+    ],
+    "meanMonthlyTreasury": 500112,
+    "meanMonthlyConsignedOwed": 188932,
+    "meanMarketCash": 5494,
+    "meanLendable": 3505,
+    "surplusShareToMarkets": 503398,
+    "claimsAtYearEnd": {
+     "craft": 131507,
+     "ruralGoods": 353871,
+     "ruralGrain": 52938,
+     "salt": 1638
+    }
+   }
+  },
+  "tm": {
+   "y1": {
+    "townMonths": 7849,
+    "emptyLeaving": 2180,
+    "emptyShare": 0.278,
+    "leftAll": 436833,
+    "leftAllByEmptyShare": 0.729,
+    "leftTools": 169.4,
+    "monthEndOverComfortable[empty,others]": [
+     0.129,
+     0.77
+    ],
+    "meanMonthlyTreasury": 195133,
+    "meanMonthlyConsignedOwed": 45861,
+    "meanMarketCash": 75328,
+    "meanLendable": 69279,
+    "surplusShareToMarkets": 228288,
+    "claimsAtYearEnd": {
+     "craft": 75402,
+     "ruralGoods": 66199,
+     "ruralGrain": 30701,
+     "salt": 4783
+    }
+   },
+   "y2": {
+    "townMonths": 7861,
+    "emptyLeaving": 2384,
+    "emptyShare": 0.303,
+    "leftAll": 430575,
+    "leftAllByEmptyShare": 0.753,
+    "leftTools": 1659.9,
+    "monthEndOverComfortable[empty,others]": [
+     0.063,
+     1.005
+    ],
+    "meanMonthlyTreasury": 206513,
+    "meanMonthlyConsignedOwed": 53470,
+    "meanMarketCash": 25859,
+    "meanLendable": 16950,
+    "surplusShareToMarkets": 574429,
+    "claimsAtYearEnd": {
+     "craft": 69118,
+     "ruralGoods": 77017,
+     "ruralGrain": 36322,
+     "salt": 5591
+    }
+   },
+   "y3": {
+    "townMonths": 7873,
+    "emptyLeaving": 2154,
+    "emptyShare": 0.274,
+    "leftAll": 437909,
+    "leftAllByEmptyShare": 0.714,
+    "leftTools": 1702.7,
+    "monthEndOverComfortable[empty,others]": [
+     0.06,
+     0.989
+    ],
+    "meanMonthlyTreasury": 210746,
+    "meanMonthlyConsignedOwed": 63947,
+    "meanMarketCash": 75563,
+    "meanLendable": 65828,
+    "surplusShareToMarkets": 710583,
+    "claimsAtYearEnd": {
+     "craft": 78104,
+     "ruralGoods": 94244,
+     "ruralGrain": 39760,
+     "salt": 4441
+    }
+   }
+  }
+ },
+ "2113": {
+  "tc": {
+   "y1": {
+    "townMonths": 6782,
+    "emptyLeaving": 1798,
+    "emptyShare": 0.265,
+    "leftAll": 390619,
+    "leftAllByEmptyShare": 0.725,
+    "leftTools": 269.5,
+    "monthEndOverComfortable[empty,others]": [
+     0.168,
+     0.803
+    ],
+    "meanMonthlyTreasury": 268562,
+    "meanMonthlyConsignedOwed": 72180,
+    "meanMarketCash": 67820,
+    "meanLendable": 63870,
+    "surplusShareToMarkets": 186680,
+    "claimsAtYearEnd": {
+     "craft": 82952,
+     "ruralGoods": 111383,
+     "ruralGrain": 56245,
+     "salt": 5569
+    }
+   },
+   "y2": {
+    "townMonths": 6805,
+    "emptyLeaving": 2244,
+    "emptyShare": 0.33,
+    "leftAll": 449320,
+    "leftAllByEmptyShare": 0.782,
+    "leftTools": 1813.0,
+    "monthEndOverComfortable[empty,others]": [
+     0.083,
+     1.046
+    ],
+    "meanMonthlyTreasury": 434840,
+    "meanMonthlyConsignedOwed": 152562,
+    "meanMarketCash": 10666,
+    "meanLendable": 8627,
+    "surplusShareToMarkets": 403978,
+    "claimsAtYearEnd": {
+     "craft": 116843,
+     "ruralGoods": 264607,
+     "ruralGrain": 10339,
+     "salt": 157
+    }
+   },
+   "y3": {
+    "townMonths": 6817,
+    "emptyLeaving": 1948,
+    "emptyShare": 0.286,
+    "leftAll": 397059,
+    "leftAllByEmptyShare": 0.782,
+    "leftTools": 1627.9,
+    "monthEndOverComfortable[empty,others]": [
+     0.07,
+     1.018
+    ],
+    "meanMonthlyTreasury": 495790,
+    "meanMonthlyConsignedOwed": 208654,
+    "meanMarketCash": 15975,
+    "meanLendable": 14276,
+    "surplusShareToMarkets": 480294,
+    "claimsAtYearEnd": {
+     "craft": 153952,
+     "ruralGoods": 382475,
+     "ruralGrain": 6385,
+     "salt": 1324
+    }
+   }
+  },
+  "tm": {
+   "y1": {
+    "townMonths": 6782,
+    "emptyLeaving": 1729,
+    "emptyShare": 0.255,
+    "leftAll": 378209,
+    "leftAllByEmptyShare": 0.714,
+    "leftTools": 293.1,
+    "monthEndOverComfortable[empty,others]": [
+     0.158,
+     0.801
+    ],
+    "meanMonthlyTreasury": 201227,
+    "meanMonthlyConsignedOwed": 52473,
+    "meanMarketCash": 76619,
+    "meanLendable": 71925,
+    "surplusShareToMarkets": 289862,
+    "claimsAtYearEnd": {
+     "craft": 80669,
+     "ruralGoods": 48926,
+     "ruralGrain": 48369,
+     "salt": 9384
+    }
+   },
+   "y2": {
+    "townMonths": 6805,
+    "emptyLeaving": 2036,
+    "emptyShare": 0.299,
+    "leftAll": 413368,
+    "leftAllByEmptyShare": 0.75,
+    "leftTools": 1668.4,
+    "monthEndOverComfortable[empty,others]": [
+     0.088,
+     1.014
+    ],
+    "meanMonthlyTreasury": 208764,
+    "meanMonthlyConsignedOwed": 63892,
+    "meanMarketCash": 46385,
+    "meanLendable": 39849,
+    "surplusShareToMarkets": 602991,
+    "claimsAtYearEnd": {
+     "craft": 84515,
+     "ruralGoods": 93408,
+     "ruralGrain": 8918,
+     "salt": 10377
+    }
+   },
+   "y3": {
+    "townMonths": 6817,
+    "emptyLeaving": 1832,
+    "emptyShare": 0.269,
+    "leftAll": 385343,
+    "leftAllByEmptyShare": 0.724,
+    "leftTools": 1510.6,
+    "monthEndOverComfortable[empty,others]": [
+     0.076,
+     1.008
+    ],
+    "meanMonthlyTreasury": 211538,
+    "meanMonthlyConsignedOwed": 80919,
+    "meanMarketCash": 65815,
+    "meanLendable": 60537,
+    "surplusShareToMarkets": 681593,
+    "claimsAtYearEnd": {
+     "craft": 97832,
+     "ruralGoods": 127238,
+     "ruralGrain": 14240,
+     "salt": 9285
+    }
+   }
+  }
+ }
+}

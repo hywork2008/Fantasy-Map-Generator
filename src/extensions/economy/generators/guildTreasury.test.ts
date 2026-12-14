@@ -305,4 +305,52 @@ describe("GuildTreasuryModule", () => {
       expect(burg.treasury).toBe(1);
     });
   });
+
+  describe("settleMonthly()", () => {
+    // comfortable level = population(2) * balanced profile's burgTreasuryPerPopulation(15) = 30;
+    // the balanced profile sends 10% of the surplus to the State.
+    beforeEach(() => {
+      worldContext.options = { economyStartMode: "balanced" } as typeof worldContext.options;
+    });
+
+    function seedRichTown() {
+      const burg = {
+        i: 1,
+        cell: 0,
+        x: 0,
+        y: 0,
+        market: 1,
+        state: 1,
+        population: 2,
+        treasury: 130
+      } as unknown as PackedGraph["burgs"][number];
+      const state = { i: 1, treasury: 0 };
+      worldContext.pack.burgs = [{ i: 0 }, burg] as unknown as PackedGraph["burgs"];
+      worldContext.pack.states = [{ i: 0 }, state] as unknown as PackedGraph["states"];
+      setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: {}, marketTreasury: { balance: 0 } }]);
+      Markets.sync();
+      return { burg, state };
+    }
+
+    it("moves the surplus above the comfortable level to the market and State with townSurplusSweep monthly", () => {
+      setMarketSettings({ townSurplusSweep: "monthly" });
+      const { burg, state } = seedRichTown();
+
+      GuildTreasury.settleMonthly();
+
+      expect(burg.treasury).toBe(30);
+      expect(Markets.get(1)?.marketTreasury?.balance).toBe(90);
+      expect(state.treasury).toBe(10);
+    });
+
+    it("leaves the town's treasury for the year's close with townSurplusSweep annual", () => {
+      setMarketSettings({ townSurplusSweep: "annual" });
+      const { burg } = seedRichTown();
+
+      GuildTreasury.settleMonthly();
+
+      expect(burg.treasury).toBe(130);
+      expect(Markets.get(1)?.marketTreasury?.balance).toBe(0);
+    });
+  });
 });

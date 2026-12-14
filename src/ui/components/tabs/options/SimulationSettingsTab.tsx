@@ -199,6 +199,8 @@ import {
   type StateBudgetIncomeMode,
   type StateReserveFloorMode,
   setMarketSettings,
+  TOWN_SURPLUS_SWEEP_MODES,
+  type TownSurplusSweepMode,
   URBAN_HARVEST_HELP_MODES,
   type UrbanHarvestHelpMode,
   WAX_SURPLUS_MODES,
@@ -4940,6 +4942,31 @@ export const SimulationSettingsTab: React.FC = () => {
                   if (Number.isFinite(months)) setCraftCreditMonthsState(setCraftCreditMonths(months));
                 }}
               />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townSurplusSweepTip")}>
+            <td />
+            <td>
+              <label htmlFor="townSurplusSweep">{t("simulation.townSurplusSweep")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="townSurplusSweep"
+                value={marketSettings.townSurplusSweep}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      townSurplusSweep: e.target.value as TownSurplusSweepMode
+                    })
+                  )
+                }
+              >
+                {TOWN_SURPLUS_SWEEP_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.townSurplusSweep_${mode}`)}
+                  </option>
+                ))}
+              </select>
             </td>
           </tr>
           <tr data-tip={t("simulation.raisinStorageLossTip")}>

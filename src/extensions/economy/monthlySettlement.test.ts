@@ -27,6 +27,7 @@ const MONTHLY_ORDER = [
   "InnStays.settleMonthly",
   "spendUrbanHouseholdSurplus",
   "spendRuralHouseholdsInTowns",
+  "GuildTreasury.settleMonthly",
   "Markets.settleCraftConsignments",
   "settleCraftCredit",
   "MerchantTradeCapital.settleCapitalAccounts",

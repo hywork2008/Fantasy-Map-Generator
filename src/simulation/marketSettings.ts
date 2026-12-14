@@ -112,6 +112,9 @@ export type PeatCutPlanMode = (typeof PEAT_CUT_PLAN_MODES)[number];
 /** What guilds do with their treasury beyond their working capital (docs/plan/guild-spending.md). */
 export const GUILD_SURPLUS_USE_MODES = ["spend", "keep"] as const;
 export type GuildSurplusUseMode = (typeof GUILD_SURPLUS_USE_MODES)[number];
+/** How often a town's treasury above its comfortable level goes to its market and State (docs/plan/town-purse-intra-month.md). */
+export const TOWN_SURPLUS_SWEEP_MODES = ["annual", "monthly"] as const;
+export type TownSurplusSweepMode = (typeof TOWN_SURPLUS_SWEEP_MODES)[number];
 /** How much cheese a dairy cell makes for its market (docs/plan/dairy-supply-use.md §3.1). */
 export const CELL_CHEESE_SALE_MODES = ["demandGap", "allMilk", "fixedShare"] as const;
 export type CellCheeseSaleMode = (typeof CELL_CHEESE_SALE_MODES)[number];
@@ -797,6 +800,8 @@ export type MarketSettings = {
   peatCutPlan: PeatCutPlanMode;
   /** `spend`: guilds spend part of their treasury above the working reserve on their town's households each month; `keep`: they keep it. */
   guildSurplusUse: GuildSurplusUseMode;
+  /** `annual`: a town's treasury above its comfortable level goes to its market and State at the year's close; `monthly`: each month, before the market settles its consignments. */
+  townSurplusSweep: TownSurplusSweepMode;
   cellCheeseSale: CellCheeseSaleMode;
   ruralDairyUse: RuralDairyUseMode;
   dairyDemand: DairyDemandMode;
@@ -1096,6 +1101,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fuelPriceElasticity: 4,
   peatCutPlan: "yearlyAverage",
   guildSurplusUse: "spend",
+  townSurplusSweep: "annual",
   cellCheeseSale: "allMilk",
   ruralDairyUse: "eat",
   dairyDemand: "tradition",
@@ -1477,6 +1483,10 @@ const guildSurplusUseMode = (value: unknown): GuildSurplusUseMode =>
   GUILD_SURPLUS_USE_MODES.includes(value as GuildSurplusUseMode)
     ? (value as GuildSurplusUseMode)
     : DEFAULT_MARKET_SETTINGS.guildSurplusUse;
+const townSurplusSweepMode = (value: unknown): TownSurplusSweepMode =>
+  TOWN_SURPLUS_SWEEP_MODES.includes(value as TownSurplusSweepMode)
+    ? (value as TownSurplusSweepMode)
+    : DEFAULT_MARKET_SETTINGS.townSurplusSweep;
 
 const candleDemandMode = (value: unknown): CandleDemandMode =>
   CANDLE_DEMAND_MODES.includes(value as CandleDemandMode)
@@ -1849,6 +1859,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     fuelPriceElasticity: clamp("fuelPriceElasticity", parsed.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(parsed.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(parsed.guildSurplusUse),
+    townSurplusSweep: townSurplusSweepMode(parsed.townSurplusSweep),
     cellCheeseSale: cellCheeseSaleMode(parsed.cellCheeseSale),
     ruralDairyUse: ruralDairyUseMode(parsed.ruralDairyUse),
     dairyDemand: dairyDemandMode(parsed.dairyDemand),
@@ -2088,6 +2099,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     fuelPriceElasticity: clamp("fuelPriceElasticity", next.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(next.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(next.guildSurplusUse),
+    townSurplusSweep: townSurplusSweepMode(next.townSurplusSweep),
     cellCheeseSale: cellCheeseSaleMode(next.cellCheeseSale),
     ruralDairyUse: ruralDairyUseMode(next.ruralDairyUse),
     dairyDemand: dairyDemandMode(next.dairyDemand),

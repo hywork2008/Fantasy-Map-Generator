@@ -75,7 +75,37 @@
 
 工房の利益（`payWorkshopProfit()`、craftCredit.ts）で町の金庫から出る分が、町の側では `craftCredit.repay` の区分で記帳されている（craftCredit.ts:142）。町の家の側は `craft.workshopProfit`。このため、町の `craftCredit.repay` の出（2101 の3年目に 15.7 万）は、市場の `craftCredit.repay` の入り（597）と合わない。計算は変わらないが、帳簿で掛けの返しと工房の利益の区別がつかない。直していない。
 
-## 6. 全量出力
+## 6. 毎月の剰余の移し（P2、2026-12-14）
+
+[town-purse-intra-month.md](../plan/town-purse-intra-month.md) §6 の候補1（ユーザーの決定）。町の剰余の移しの間隔（`townSurplusSweep`、新しい地図での既定は `annual`）を `monthly` にして、§1 と同じ4枚・設定・36か月で走らせ、年1回（tc・mc）と比べた（I44）。
+
+- コード: 設定 `townSurplusSweep` を足した（marketSettings.ts）。`monthly` では、`GuildTreasury.settleMonthly()`（guildTreasury.ts）が月の精算の `spendRuralHouseholdsInTowns` の後、`Markets.settleCraftConsignments` の前（monthlySettlement.ts）に、`settleAnnual()` と同じ移しをする。年の締めの移しはしない。`annual` は今までと同じ。
+- 実行: 設定に `"townSurplusSweep":"monthly"` を足し、町ごと（接頭辞 tm、318〜851秒）と市場の現金（接頭辞 mm、318〜845秒）。
+- 集計: `python3 docs/analytics/town-purse-20261214/compareSweep.py <raw> tc mc tm mm 2101 2103 2104 2113` → [summary-sweep.json](town-purse-20261214/summary-sweep.json)、`analyzeOwed.py <raw> tm ...` → [summary-tm-owed.json](town-purse-20261214/summary-tm-owed.json)。
+
+結果（3年目、年1回 → 毎月）:
+
+| 地図 | 空になって目標を残した町・月 | 作り残した目標（全部の品） | 鍛冶の Tools の作り残し（組） | 市場の現金の月平均 | 市場の貸せる金の月平均 | 年末の未払いの委託の代金（`craft`） | 年末の未払いの羊毛などの代金（`ruralGoods`） |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2101 | 1,342 → 1,288（−4%） | 271,690 → 264,263（−3%） | 1,174 → 1,179 | 3.0k → 39.7k | 1.8k → 37.2k | 148k → 61k | 343k → 69k |
+| 2103 | 2,665 → 2,553（−4%） | 501,637 → 493,762（−2%） | 2,048 → 2,317 | 3.8k → 46.2k | 1.6k → 40.0k | 195k → 132k | 472k → 180k |
+| 2104 | 2,289 → 2,154（−6%） | 448,309 → 437,909（−2%） | 1,745 → 1,703 | 5.5k → 75.6k | 3.5k → 65.8k | 132k → 78k | 354k → 94k |
+| 2113 | 1,948 → 1,832（−6%） | 397,059 → 385,343（−3%） | 1,628 → 1,511 | 16.0k → 65.8k | 14.3k → 60.5k | 154k → 98k | 382k → 127k |
+
+| 地図 | 空の町・月の生産の時の未払いの代金 ÷ 月の払い（中央値） | （月末の金庫 + 未払いの代金）÷ 快適な水準（空になる町、中央値） | 空の月のうち市場に貸せる金が無くて借りられなかった割合 | 月の75%以上空の町 |
+| --- | --- | --- | --- | --- |
+| 2101 | 1.83 → 0.13 | 0.26 → 0.06 | 73% → 61% | 86 → 87 |
+| 2103 | 2.11 → 0.35 | 0.38 → 0.12 | 76% → 57% | 160 → 175 |
+| 2104 | 1.20 → 0.10 | 0.28 → 0.08 | 75% → 56% | 147 → 150 |
+| 2113 | 1.32 → 0.18 | 0.32 → 0.12 | 73% → 55% | 114 → 115 |
+
+- 市場の現金は 4〜14 倍、貸せる金は 4〜25 倍になり、市場の払えない借りは委託の代金で 32〜59%、羊毛などの代金で 62〜80% 減った。市場は月のうちに代金を払えるようになった。
+- 空になる町の未払いの代金は、月の払いの 1.2〜2.1 倍から 0.1〜0.35 倍に減った。代金の遅れはほぼ消えた。
+- それでも、空になる町・月は 4〜6% しか減らず、続けて空になる町の数も変わらない。鍛冶の Tools の作り残しも変わらない（−7%〜+13%）。
+- 代金を受け取っても、空になる町の月末の金庫と未払いの代金の合計は快適な水準の 6〜12% しかない。§3 で「代金を受け取っていれば月の払いに足りた」と見たのは、その月の払いの話で、受け取った代金は次の生産の払いで尽きる。空になる町は、作る品の払い（材料と賃金）が売りの入りより大きく、代金の遅れでなく稼ぎの不足で空になる。
+- 町の金庫の月平均の合計は、快適な水準を超える分が毎月移るので、半分ほどになった（2101 の3年目で 35.6万 → 17.2万）。
+
+## 7. 全量出力
 
 docs/analytics/raw/town-purse-20261214/（Git 管理外）。
 
@@ -93,3 +123,11 @@ docs/analytics/raw/town-purse-20261214/（Git 管理外）。
 | tc-2103.jsonl | d02c7c674cdbf9da25b21a79e11ca2b6b81da095ad5ca4274632dc350def32ea |
 | tc-2104.jsonl | 35239e1bbdedc85461211dc6b8cb4fc7d195d0537e1d12a58d573b53dfe4d015 |
 | tc-2113.jsonl | 9f066b19aba68ebab27bb5d33b23b401b055da273a0071fa7a7ebfbb000b9ed5 |
+| tm-2101.jsonl | 9ba4edfe69593694f7658b8676c3a9abbf981da47097d9beaaf4dd35df263f14 |
+| tm-2103.jsonl | f03fc383a11b38244ebd009ea5a5473edb9f27da9954f0a88c2e139423f17e0a |
+| tm-2104.jsonl | 961dae4adf4b1f33ba7819883a88c6ebe7dec0824c05ec6bdc11c6fba518e7ce |
+| tm-2113.jsonl | ec1e69f76f545b5fe88941c7edce74e714ec567300fd88bd1ca69e5edbef70b4 |
+| mm-2101.jsonl | 90149ce9181dcaf701cbfd9020b96e42c637be73c296ce674d044fa4785199c7 |
+| mm-2103.jsonl | 6a290c52a14f0484eebfffa8e18213e4473fc92af33d4ab22d878d503c1a11dc |
+| mm-2104.jsonl | feb2ba459fd50cc63f100bb4d7272b85303c25bd5ce07d83e4078008e6ab13e6 |
+| mm-2113.jsonl | 9c7f7ff837c01ad1879aa1c2e4ba8e3135e49a34c47b38c6642d6b03cc33f3f3 |
