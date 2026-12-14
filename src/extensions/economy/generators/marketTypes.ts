@@ -135,6 +135,14 @@ export interface Market {
    */
   farmToolsYear?: [number, number];
   /**
+   * Town tool stock, 0..1: the share of the craftsmen's tools the town holds, an EWMA of each year's share of its Tools
+   * it could buy. Adds craft labour and slows the guilds' technique gain where short (townToolStock.ts). Undefined is a
+   * full stock (docs/plan/iron-distribution.md §5 J-1.10 option F-town).
+   */
+  townToolStock?: number;
+  /** The town's Tools this year so far, [sets asked, sets bought] (settleIronwareBuyers); settled into townToolStock. */
+  townToolsYear?: [number, number];
+  /**
    * 0..1 saturating EWMA of annual Phosphate Fertilizer purchase coverage across this market's
    * cultivated land. Separate account/stock from agTechStock (Tools). Feeds yieldPerArea in
    * agriculturalLandUse.ts. Undefined (pre-slice saves, or a market with no cultivated land yet)

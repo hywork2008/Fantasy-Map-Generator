@@ -4,8 +4,8 @@
  *  - emptyDays (default until the calibration order of §5 J-1.3 is done, §5 J-1.1): the share of samples in which a
  *    market without an iron furnace had no Iron Ingot, averaged over those markets, and the markets short of it (a
  *    share of 0.3 or more). Read at the samples, so sample often (--sample-every-months 1) for a fair share of days.
- *  - loss: the loss the iron shortfall makes, a year, averaged over the samples: each loss in its own unit and the
- *    priced total (ironShortfallObservation.ts).
+ *  - loss: the loss the iron shortfall makes, a year, averaged over the samples: each loss in its own unit (the farms'
+ *    field days and harvest, the towns' craft days) and the priced total (ironShortfallObservation.ts).
  *
  * Usage: npm run iron:metric -- <samples.ndjson> [more.ndjson] [--metric emptyDays|loss] [--from YYYY-MM] [--json out.json]
  */
@@ -13,7 +13,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import type {
   IronFarmLoss,
-  IronShortfallObservation
+  IronShortfallObservation,
+  IronTownLoss
 } from "../src/extensions/economy/generators/ironShortfallObservation";
 
 const METRICS = ["emptyDays", "loss"] as const;
@@ -93,12 +94,16 @@ function loss(samples: Sample[]) {
     "harvestLossValue"
   ];
   const farm = Object.fromEntries(keys.map(key => [key, 0])) as Record<keyof IronFarmLoss, number>;
+  const townKeys: (keyof IronTownLoss)[] = ["craftDays", "extraCraftDays", "extraCraftDaysValue"];
+  const town = Object.fromEntries(townKeys.map(key => [key, 0])) as Record<keyof IronTownLoss, number>;
   let lossValue = 0;
   const byMarket = new Map<number, number>();
   for (const sample of samples) {
     const total = sample.iron?.total;
     if (!total) continue;
     for (const key of keys) farm[key] += total.farm[key] / samples.length;
+    // Samples taken before option F-town (§5 J-1.10) carry no town loss.
+    for (const key of townKeys) town[key] += (total.town?.[key] ?? 0) / samples.length;
     lossValue += total.lossValue / samples.length;
     for (const market of sample.iron?.markets ?? [])
       byMarket.set(market.marketId, (byMarket.get(market.marketId) ?? 0) + market.lossValue / samples.length);
@@ -108,6 +113,8 @@ function loss(samples: Sample[]) {
     farm: Object.fromEntries(keys.map(key => [key, round(farm[key], 1)])),
     extraFieldDaysShare: round(farm.fieldDays > 0 ? farm.extraFieldDays / farm.fieldDays : 0, 4),
     harvestLossShare: round(farm.harvestTonnes > 0 ? farm.harvestLossTonnes / farm.harvestTonnes : 0, 4),
+    town: Object.fromEntries(townKeys.map(key => [key, round(town[key], 1)])),
+    extraCraftDaysShare: round(town.craftDays > 0 ? town.extraCraftDays / town.craftDays : 0, 4),
     byMarket: Object.fromEntries([...byMarket].map(([id, value]) => [id, round(value, 1)]))
   };
 }
@@ -130,7 +137,8 @@ for (const file of files) {
     const row = result as ReturnType<typeof loss>;
     console.log(
       `${basename(file)}: ${samples.length} samples, loss ${row.lossValue} a year (field days +${row.farm.extraFieldDays} = ${round(row.extraFieldDaysShare * 100, 2)}%, ` +
-        `harvest −${row.farm.harvestLossTonnes} t = ${round(row.harvestLossShare * 100, 2)}%)`
+        `harvest −${row.farm.harvestLossTonnes} t = ${round(row.harvestLossShare * 100, 2)}%, ` +
+        `craft days +${row.town.extraCraftDays} = ${round(row.extraCraftDaysShare * 100, 2)}%)`
     );
   }
 }

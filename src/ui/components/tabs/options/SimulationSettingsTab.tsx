@@ -1851,6 +1851,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.townToolShortfallLabourTip")}>
+            <td />
+            <td>{t("simulation.townToolShortfallLabour")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townToolShortfallLabour"
+                min={MARKET_SETTING_LIMITS.townToolShortfallLabour.min}
+                max={MARKET_SETTING_LIMITS.townToolShortfallLabour.max}
+                step={MARKET_SETTING_LIMITS.townToolShortfallLabour.step}
+                value={marketSettings.townToolShortfallLabour}
+                onChange={v => updateMarketSetting("townToolShortfallLabour", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townToolShortfallTechniqueTip")}>
+            <td />
+            <td>{t("simulation.townToolShortfallTechnique")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townToolShortfallTechnique"
+                min={MARKET_SETTING_LIMITS.townToolShortfallTechnique.min}
+                max={MARKET_SETTING_LIMITS.townToolShortfallTechnique.max}
+                step={MARKET_SETTING_LIMITS.townToolShortfallTechnique.step}
+                value={marketSettings.townToolShortfallTechnique}
+                onChange={v => updateMarketSetting("townToolShortfallTechnique", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.armsKgPerSoldierTip")}>
             <td />
             <td>{t("simulation.armsKgPerSoldier")}</td>

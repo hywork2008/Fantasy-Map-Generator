@@ -28,6 +28,7 @@ import {
 import { isGoodEnabled } from "./goods-generator";
 import { getStateHorseIronwareYearCost } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
+import { settleTownToolStock } from "./townToolStock";
 
 /**
  * Rural technology investment: each year the share of their tools the farms bought that year (their
@@ -48,6 +49,8 @@ export class AgTechInvestmentModule {
   /** Runs at most once per simulation year; must be called before DevelopmentPotential.updateAnnualAgriculture(). */
   settleAnnual(): boolean {
     if (!settleAnnualOnce(ANNUAL_GATE.agTech)) return false;
+    // The towns' tools settle with the farms' (iron-distribution.md §5 J-1.10 option F-town).
+    settleTownToolStock();
 
     const toolsGood = getGoods().find(good => good.name === "Tools");
     if (!toolsGood || !isGoodEnabled(toolsGood)) return true;

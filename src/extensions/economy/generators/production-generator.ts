@@ -229,6 +229,7 @@ import {
   SOFT_SOAP,
   WHITE_SOAP
 } from "./townSoap";
+import { getFeltTownToolStock, getTownToolOutputMultiplier } from "./townToolStock";
 import { TradeSecurity } from "./tradeSecurity";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { recordUrbanCraftCapacity } from "./urbanCraftCapacity";
@@ -1641,7 +1642,10 @@ export class ProductionModule {
     const technologyBonus =
       domain === "textiles" && state.burg.state ? getMechanizedTextilesOutputMultiplier(state.burg.state) : 1;
     const discontentMultiplier = getDiscontentLaborMultiplier(state.burg.discontent);
+    // A short town tool stock makes every craft lot take more labour (iron-distribution.md §5 J-1.10 option F-town).
+    const townToolMultiplier = getTownToolOutputMultiplier(getFeltTownToolStock(state.market.i, state.burg.state ?? 0));
     const outputMultiplier =
+      townToolMultiplier *
       cultureModifier *
       guildBonus *
       technologyBonus *

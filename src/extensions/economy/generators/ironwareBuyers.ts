@@ -9,7 +9,7 @@
  *    their month's town budget, as they buy their nails, a twelfth of their land's yearly wear (farmToolsDemand.ts,
  *    docs/plan/iron-distribution.md §5 J-1.7 option B1); when the stock is short the town and the farms share it by
  *    what each asks, since the smiths sell to both (§5 J-1.5 option P1). The farms' asked and bought sets add up to
- *    the year's farm tool stock (agTechInvestment.ts).
+ *    the year's farm tool stock (agTechInvestment.ts), the town's to its town tool stock (townToolStock.ts, §5 J-1.10).
  *  - Horseshoes and Harnesses: the state buys shoes and harness for the grown horses with a twelfth of its yearly farm
  *    budget, split across its markets by their horses, the shoes first (horseIronwareBudget.ts; harness:
  *    docs/plan/arms-stockpile.md §4.3). The farm budget is the one the state's agricultural investment spends
@@ -37,6 +37,7 @@ import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { setStock } from "./stockMoves";
+import { recordTownToolsPurchase } from "./townToolStock";
 
 type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 
@@ -105,6 +106,8 @@ export function settleIronwareBuyers(): void {
         name === "Nails" && nailsFirst ? (ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0) : 0;
       const spare = () => Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept);
       let requested = lots.town;
+      const townAsked = lots.town;
+      let townBought = 0;
       if (kept > 0) requested = Math.min(requested, spare());
       let farmOrder = { requested: 0, budget: 0 };
       if (name === "Tools") {
@@ -124,10 +127,13 @@ export function settleIronwareBuyers(): void {
       if (requested > 0 && price > 0) {
         const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
         if (budget > 0) {
-          const { cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
+          const { units, cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
           if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+          townBought = units;
         }
       }
+      // The town's own tools, asked before a short stock is shared with the farms, move its tool stock.
+      if (name === "Tools") recordTownToolsPurchase(market, townAsked, townBought);
       if (farmOrder.requested > 0 && farmOrder.budget > 0) {
         const units = buyFarmShare(market, good.i, farmOrder.requested, spare());
         if (market.farmToolsYear) market.farmToolsYear[1] = rn(market.farmToolsYear[1] + units, 6);

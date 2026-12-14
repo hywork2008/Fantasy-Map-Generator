@@ -58,6 +58,7 @@ import {
 import { getLordPurses } from "./rightsOwnership";
 import { transferStapleCropShare } from "./stapleCropInventory";
 import { reportStockGone, setStock } from "./stockMoves";
+import { getTownToolStock } from "./townToolStock";
 
 /**
  * Claims that stopped being claims because debtor and creditor became one market, by kind (the regeneration check's
@@ -448,6 +449,13 @@ export function absorbMarketHoldings(from: Market, into: Market, cancelled = noC
   // The farm tool stock is a share of the tools the fields need, so the joined fields hold the mean.
   if (from.agTechStock !== undefined || into.agTechStock !== undefined)
     into.agTechStock = rn((getFarmToolStock(from) + getFarmToolStock(into)) / 2, 4);
+  if (from.townToolsYear) {
+    const year = into.townToolsYear ?? [0, 0];
+    into.townToolsYear = [year[0] + from.townToolsYear[0], year[1] + from.townToolsYear[1]];
+  }
+  // As the farm tool stock: the joined towns hold the mean (townToolStock.ts).
+  if (from.townToolStock !== undefined || into.townToolStock !== undefined)
+    into.townToolStock = rn((getTownToolStock(from) + getTownToolStock(into)) / 2, 4);
 
   if (from.foodLedger) {
     if (into.foodLedger) {

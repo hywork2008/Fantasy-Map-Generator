@@ -202,7 +202,10 @@ describe("ironwareBuyers town tools", () => {
     expect(asked).toBeCloseTo(farmAsks, 4);
     expect(bought).toBeCloseTo((10 * farmAsks) / (townAsks + farmAsks), 3);
     // The farm families pay from their town budget (§5 J-1.7 option B1).
-    expect(farms.paid).toBeCloseTo(bought * 14, 1);
+    expect(farms.paid).toBeCloseTo(bought * 14, 1); // The town's own share moves its town tool stock (§5 J-1.10 option F-town).
+    const [townAsked, townBought] = market.townToolsYear!;
+    expect(townAsked).toBeCloseTo(townAsks, 4);
+    expect(townBought).toBeCloseTo((10 * townAsks) / (townAsks + farmAsks), 3);
   });
 
   it("has the smiths make the farms' tools as well as the town's (iron-distribution.md §5 J-1.6 step 1)", () => {

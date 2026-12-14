@@ -16,6 +16,7 @@ import { AGTECH_ADOPTION_RATE, AgTechInvestment, STATE_ADOPTION_RATE } from "./a
 import { getFarmToolStock } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
+import { getTownToolOutputMultiplier, getTownToolTechniqueMultiplier } from "./townToolStock";
 
 const TOOLS_ID = 1;
 
@@ -54,6 +55,26 @@ describe("AgTechInvestmentModule", () => {
   });
 
   afterEach(() => clearEconomyContext());
+
+  it("moves the town tool stock by the share of the year's tools the town bought (iron-distribution.md §5 J-1.10)", () => {
+    setMarkets([
+      { i: 1, centerBurgId: 1, color: "#111", goods: {}, townToolsYear: [4, 1] },
+      { i: 2, centerBurgId: 1, color: "#222", goods: {}, townToolStock: 0.5 }
+    ]);
+    Markets.sync();
+
+    AgTechInvestment.settleAnnual();
+
+    const [bought, idle] = getMarkets();
+    expect(bought.townToolStock).toBeCloseTo(1 - AGTECH_ADOPTION_RATE + 0.25 * AGTECH_ADOPTION_RATE, 4);
+    expect(bought.townToolsYear).toBeUndefined();
+    // A year with nothing asked leaves the stock.
+    expect(idle.townToolStock).toBe(0.5);
+    // Half the tools: a lot takes 1.25 times the labour, the guilds gain technique at 0.75 the rate (b = e = 0.5).
+    expect(getTownToolOutputMultiplier(0.5)).toBeCloseTo(1 / 1.25, 10);
+    expect(getTownToolTechniqueMultiplier(0.5)).toBeCloseTo(0.75, 10);
+    expect(getTownToolOutputMultiplier(1)).toBe(1);
+  });
 
   it("moves the farm tool stock by the share of the year's tools the farms bought (iron-distribution.md §5 J-1.5)", () => {
     setMarkets([

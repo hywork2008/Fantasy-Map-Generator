@@ -402,6 +402,16 @@ export type MarketSettings = {
   ironToolsDemonstratedDemandShare: number;
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
   townToolsKgPerPerson: number;
+  /**
+   * Extra craft labour a lot takes with no town tools, a share of the labour with a full town tool stock; scaled by the
+   * missing share of the stock (docs/plan/iron-distribution.md §5 J-1.10 option F-town; model, no source).
+   */
+  townToolShortfallLabour: number;
+  /**
+   * Share by which an empty town tool stock slows the guilds' technique gain; scaled by the missing share of the stock
+   * (docs/plan/iron-distribution.md §5 J-1.10 option F-town; model, no source).
+   */
+  townToolShortfallTechnique: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
   townLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
@@ -951,6 +961,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ironToolsKnownDemandShare: 0.1,
   ironToolsDemonstratedDemandShare: 0.35,
   townToolsKgPerPerson: 0.8,
+  townToolShortfallLabour: 0.5,
+  townToolShortfallTechnique: 0.5,
   townLeadKgPerPerson: 0.1,
   townPewterKgPerPerson: 0.02,
   armsKgPerSoldier: 10,
@@ -1166,6 +1178,8 @@ export const MARKET_SETTING_LIMITS = {
   ironToolsKnownDemandShare: { min: 0, max: 1, step: 0.05 },
   ironToolsDemonstratedDemandShare: { min: 0, max: 1, step: 0.05 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
+  townToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
+  townToolShortfallTechnique: { min: 0, max: 1, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
@@ -1692,6 +1706,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
       parsed.ironToolsDemonstratedDemandShare
     ),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
+    townToolShortfallLabour: clamp("townToolShortfallLabour", parsed.townToolShortfallLabour),
+    townToolShortfallTechnique: clamp("townToolShortfallTechnique", parsed.townToolShortfallTechnique),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
@@ -1931,6 +1947,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ironToolsKnownDemandShare: clamp("ironToolsKnownDemandShare", next.ironToolsKnownDemandShare),
     ironToolsDemonstratedDemandShare: clamp("ironToolsDemonstratedDemandShare", next.ironToolsDemonstratedDemandShare),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
+    townToolShortfallLabour: clamp("townToolShortfallLabour", next.townToolShortfallLabour),
+    townToolShortfallTechnique: clamp("townToolShortfallTechnique", next.townToolShortfallTechnique),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),

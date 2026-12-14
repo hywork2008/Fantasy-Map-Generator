@@ -7,8 +7,9 @@
  *  - farms (option F-farm): the field work-days a short farm tool stock adds (getFarmToolLabourMultiplier), priced at
  *    the subsistence wage, and the harvest those days leave unworked where the village lacks the hands
  *    (cropLaborCoverage), priced at the staple's price.
- * The towns' tools, the ships' and the houses' nails add their losses here when options F-town, F-ship and F-house
- * give them one.
+ *  - towns (option F-town, §5 J-1.10): the craft work-days a short town tool stock adds (getTownToolOutputMultiplier),
+ *    read on the year's craft employment (CraftDomainEmploymentRecord), priced at the subsistence wage.
+ * The houses' nails add their loss here when option F-house gives them one (option F-ship was dropped, §5 J-1.10).
  *
  * Yearly rates at the current fields and stock. The harvest lost is read on the year: the extra days are taken off the
  * year's unworked days, though the shortage falls in the peak months (getCropLaborCoverageByCell), so it is an estimate.
@@ -17,13 +18,14 @@
 
 import { getCropLaborCoverage, getCultivatedArea, getFarmLaborRequired, getYieldPerArea } from "../context/agriculture";
 import { getMarketCellColumn } from "../context/cellTables";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getCraftDomainEmploymentRecords, getGoods, getMarkets, getWorldContext } from "../economyContext";
 import { getFarmToolLabourMultiplier, WORKABLE_DAYS_PER_ADULT } from "./agriculturalLandUse";
 import { resolveAgTechStockByCell } from "./developmentPotential";
 import { getStapleFoodGood } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { getIngotGoodName, getOreAndIngotWorksByMarket } from "./mineralResources";
 import { getSubsistenceWage } from "./subsistenceWage";
+import { getFeltTownToolStock, getTownToolOutputMultiplier, getTownToolStock } from "./townToolStock";
 
 /** The name the ore and ingot works carry for Iron Ingot (getOreAndIngotWorksByMarket). */
 const IRON_INGOT_WORKS_NAME = getIngotGoodName("iron");
@@ -48,6 +50,15 @@ export interface IronFarmLoss {
   harvestLossValue: number;
 }
 
+export interface IronTownLoss {
+  /** Craft work-days a year at the year's craft employment. */
+  craftDays: number;
+  /** Of those, the days the short town tool stock adds. */
+  extraCraftDays: number;
+  /** The extra days at the subsistence wage. */
+  extraCraftDaysValue: number;
+}
+
 export interface IronShortfallMarket {
   marketId: number;
   /** Whether the market has a furnace pouring Iron Ingot. */
@@ -55,13 +66,16 @@ export interface IronShortfallMarket {
   /** Stock of each iron good (IRON_YARDSTICK_GOODS), by name. */
   stock: Record<string, number>;
   farm: IronFarmLoss;
+  /** The town tool stock (Market.townToolStock). */
+  townToolStock: number;
+  town: IronTownLoss;
   /** All losses priced. */
   lossValue: number;
 }
 
 export interface IronShortfallObservation {
   markets: IronShortfallMarket[];
-  total: { farm: IronFarmLoss; lossValue: number };
+  total: { farm: IronFarmLoss; town: IronTownLoss; lossValue: number };
 }
 
 function emptyFarmLoss(): IronFarmLoss {
@@ -76,8 +90,12 @@ function emptyFarmLoss(): IronFarmLoss {
   };
 }
 
-function addFarmLoss(into: IronFarmLoss, from: IronFarmLoss): void {
-  for (const key of Object.keys(into) as (keyof IronFarmLoss)[]) into[key] += from[key];
+function emptyTownLoss(): IronTownLoss {
+  return { craftDays: 0, extraCraftDays: 0, extraCraftDaysValue: 0 };
+}
+
+function addLoss<T extends object>(into: T, from: T): void {
+  for (const key of Object.keys(into) as (keyof T)[]) (into[key] as number) += from[key] as number;
 }
 
 /**
@@ -118,9 +136,24 @@ export function observeIronShortfall(): IronShortfallObservation {
     farms.set(marketId, farm);
   }
 
+  // Town craft work-days: the craft employment (labour points) of each town, by its market, with the stock it feels.
+  const towns = new Map<number, IronTownLoss>();
+  const burgs = world.pack.burgs ?? [];
+  for (const record of getCraftDomainEmploymentRecords()) {
+    const burg = burgs[record.burgId];
+    if (!burg?.i || burg.removed || !burg.market || !(record.workers > 0)) continue;
+    const craftDays = record.workers * populationRate * WORKABLE_DAYS_PER_ADULT;
+    const kept = getTownToolOutputMultiplier(getFeltTownToolStock(burg.market, burg.state ?? 0));
+    const town = towns.get(burg.market) ?? emptyTownLoss();
+    town.craftDays += craftDays;
+    // The work done is the labour times the multiplier kept; the rest is the extra the short stock asks.
+    town.extraCraftDays += craftDays * (1 - kept);
+    towns.set(burg.market, town);
+  }
+
   const staple = getStapleFoodGood();
   const works = getOreAndIngotWorksByMarket();
-  const total = { farm: emptyFarmLoss(), lossValue: 0 };
+  const total = { farm: emptyFarmLoss(), town: emptyTownLoss(), lossValue: 0 };
   const markets: IronShortfallMarket[] = [];
   const goodIds = new Map(getGoods().map(good => [good.name, good.i]));
   for (const market of getMarkets()) {
@@ -131,7 +164,9 @@ export function observeIronShortfall(): IronShortfallObservation {
     const staplePrice = (staple && market.goods[staple.i]?.price) || staple?.value || 0;
     farm.extraFieldDaysValue = farm.extraFieldDays * dayWage;
     farm.harvestLossValue = ((farm.harvestLossTonnes * 1000) / WAIN_KG) * staplePrice;
-    const lossValue = farm.extraFieldDaysValue + farm.harvestLossValue;
+    const town = towns.get(market.i) ?? emptyTownLoss();
+    town.extraCraftDaysValue = town.extraCraftDays * dayWage;
+    const lossValue = farm.extraFieldDaysValue + farm.harvestLossValue + town.extraCraftDaysValue;
     const stock: Record<string, number> = {};
     for (const name of IRON_YARDSTICK_GOODS) {
       const id = goodIds.get(name);
@@ -142,9 +177,12 @@ export function observeIronShortfall(): IronShortfallObservation {
       ironWorks: works.get(market.i)?.has(IRON_INGOT_WORKS_NAME) ?? false,
       stock,
       farm,
+      townToolStock: getTownToolStock(market),
+      town,
       lossValue
     });
-    addFarmLoss(total.farm, farm);
+    addLoss(total.farm, farm);
+    addLoss(total.town, town);
     total.lossValue += lossValue;
   }
   return { markets, total };
