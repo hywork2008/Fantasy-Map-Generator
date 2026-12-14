@@ -482,6 +482,27 @@ export function sampleStrongholdReliefMetrics(
   };
 }
 
+/**
+ * Share of 32 bearings out of the brow that fall 20 m or more over their first 20 m (45°): the sides no one walks up
+ * (`guardedArcShare`, docs/plan/ce-meshless-fort-steep-stronghold-relief.md §19 decided 1). `defensibleArcShare`
+ * saturates on a tall stronghold (a 10 m drop within 90 m holds even on the way up), so this reads the guarded sides
+ * where it cannot.
+ */
+export function guardedArcShare(brow: readonly Point[], center: Point, heightAt: (p: Point) => number): number {
+  const RAYS = 32,
+    region = [{ outer: [...brow], holes: [] }];
+  let guarded = 0;
+  for (let k = 0; k < RAYS; k++) {
+    const a = (k * Math.PI * 2) / RAYS,
+      dir: Point = [Math.cos(a), Math.sin(a)];
+    let edge = 0;
+    while (edge < 400 && containsRegion(region, [center[0] + dir[0] * edge, center[1] + dir[1] * edge])) edge++;
+    const at = (d: number) => heightAt([center[0] + dir[0] * d, center[1] + dir[1] * d]);
+    if (at(edge) - at(edge + 20) >= 20) guarded++;
+  }
+  return guarded / RAYS;
+}
+
 /** Lengths of the castle approach by the grade class a road of that steepness needs (§8.1). */
 export interface AccessRouteMetrics {
   accessRouteLengthMeters: number;

@@ -176,6 +176,8 @@ export interface StrongholdBlueprint {
   cliffMeters: number;
   /** True when the relief multiplier asked for more rise than the caps allow (`fort-relief-capped`). */
   capped: boolean;
+  /** The rise the class and the relief multiplier asked for, before the caps (`summitRise` where not capped). */
+  askedRise: number;
   brow: Point[];
   faces: { from: number; to: number; face: VectorRockFace }[];
   terraces: StrongholdTerrace[];
@@ -607,6 +609,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     summitRise,
     cliffMeters,
     capped,
+    askedRise: asked,
     brow,
     faces,
     terraces,

@@ -20,7 +20,7 @@ import { readMaxPatchesPreference } from "@/city-editor/services/browserPreferen
 import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationStage } from "@/city-editor/types/generation";
-import { isFortTerrainSetting } from "@/city-editor/types/generationSettings";
+import { isFortReliefSetting, isFortTerrainSetting } from "@/city-editor/types/generationSettings";
 import { isBurialCultureProfile } from "@/data/burialCultures";
 import { isCivilizationContext } from "@/data/civilizationTraditions";
 import { editorText } from "@/i18n/editorMessages";
@@ -609,6 +609,7 @@ function asSettings(raw: unknown): Omit<GenerationSettings, "descriptor"> | null
     settings.elevationPreset = raw.elevationPreset;
   if (isFiniteNumber(raw.elevationRelief)) settings.elevationRelief = elevationReliefScale(raw.elevationRelief);
   if (isFortTerrainSetting(raw.fortTerrain)) settings.fortTerrain = raw.fortTerrain;
+  if (isFortReliefSetting(raw.fortRelief)) settings.fortRelief = raw.fortRelief;
   if (isFiniteNumber(raw.elevationRotation))
     settings.elevationRotation = elevationRotationDegrees(raw.elevationRotation);
   if (isFiniteNumber(raw.riverDropMeters)) settings.riverDropMeters = riverDropMeters(raw.riverDropMeters);

@@ -8,6 +8,7 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
   accessRouteMetrics,
   evaluateFortTerrainMetrics,
+  guardedArcShare,
   sampleStrongholdReliefMetrics,
   sampleTerrainFieldMetrics
 } from "./fortTerrainMetrics";
@@ -147,6 +148,16 @@ describe("stronghold relief metrics (steep-stronghold H0)", () => {
     expect(m.cliffArcShare).toBeLessThan(0.6);
     expect(m.steepShare60).toBeGreaterThan(0);
     expect(m.steepShare45).toBeGreaterThanOrEqual(m.steepShare60);
+  });
+
+  it("counts the guarded half of the half-cliffed mesa, not its 20% way up (H6 guardedArcShare)", () => {
+    const brow = Array.from({ length: 64 }, (_, i): [number, number] => [
+      40 * Math.cos((i / 64) * Math.PI * 2),
+      40 * Math.sin((i / 64) * Math.PI * 2)
+    ]);
+    const share = guardedArcShare(brow, [0, 0], mesa);
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.6);
   });
 
   it("finds no cliff on a gentle dome", () => {

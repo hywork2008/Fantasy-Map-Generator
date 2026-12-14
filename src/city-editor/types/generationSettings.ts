@@ -40,6 +40,13 @@ export type FortTerrainArchetype = (typeof FORT_TERRAIN_ARCHETYPES)[number];
 /** How high a fort's stronghold stands over its foot (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.1). */
 export const FORT_RELIEF_CLASSES = ["hill", "upland", "mountain"] as const;
 export type FortReliefClass = (typeof FORT_RELIEF_CLASSES)[number];
+/** The relief class asked for: `auto` draws it from the landform, or an FMG city's own heights (§5.1). */
+export type FortReliefSetting = "auto" | FortReliefClass;
+export const FORT_RELIEF_SETTINGS = ["auto", ...FORT_RELIEF_CLASSES] as const;
+
+export function isFortReliefSetting(value: unknown): value is FortReliefSetting {
+  return typeof value === "string" && (FORT_RELIEF_SETTINGS as readonly string[]).includes(value);
+}
 export type FortTerrainSetting = "auto" | "off" | FortTerrainArchetype;
 export const FORT_TERRAIN_SETTINGS = ["auto", "off", ...FORT_TERRAIN_ARCHETYPES] as const;
 
@@ -116,6 +123,9 @@ export interface GenerationSettings {
   elevationRotation?: number;
   /** Broad stronghold terrain archetype for CE meshless `fort` settlements (`"auto"` by default on fort). */
   fortTerrain?: FortTerrainSetting;
+  /** How high a fort's stronghold stands (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §13); absent is
+   * `auto`. Read only where `fortTerrain` builds the stronghold's ground. */
+  fortRelief?: FortReliefSetting;
   /**
    * How many metres the 3D river surface sits below the land it touches.
    * Unset is 1, the flat-map gap. A value as large as the land puts the river at 0 m.

@@ -9,7 +9,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { it } from "vitest";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
-import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
 import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
 import { buildStrongholdRelief } from "@/city-editor/generators/vector/terrain/strongholdRelief";
 import {
@@ -21,7 +20,7 @@ import {
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { validateVectorDocument } from "./document";
-import { sampleStrongholdReliefMetrics, sampleTerrainFieldMetrics } from "./fortTerrainMetrics";
+import { guardedArcShare, sampleStrongholdReliefMetrics, sampleTerrainFieldMetrics } from "./fortTerrainMetrics";
 
 const OUT = process.env.CE_FORT_RELIEF_H2_OUT;
 const SEEDS = Number(process.env.CE_FORT_RELIEF_H2_SEEDS ?? 3);
@@ -85,29 +84,6 @@ interface H2Case {
   meetsCliff: boolean;
   meetsSteep: boolean;
   meetsArc: boolean;
-}
-
-/**
- * Share of 32 bearings out of the brow that fall at 45° or more over their first 20 m: the sides no one walks up.
- * `defensibleArcShare` saturates on a tall stronghold (a 10 m drop within 90 m holds even on the way up), so this
- * reads the guarded sides where it cannot.
- */
-function guardedArcShare(brow: Point[], center: Point, heightAt: (p: Point) => number): number {
-  const RAYS = 32;
-  let guarded = 0;
-  for (let k = 0; k < RAYS; k++) {
-    const a = (k * Math.PI * 2) / RAYS,
-      dir: Point = [Math.cos(a), Math.sin(a)];
-    let edge = 0;
-    while (
-      edge < 400 &&
-      containsRegion([{ outer: brow, holes: [] }], [center[0] + dir[0] * edge, center[1] + dir[1] * edge])
-    )
-      edge++;
-    const at = (d: number) => heightAt([center[0] + dir[0] * d, center[1] + dir[1] * d]);
-    if (at(edge) - at(edge + 20) >= 20) guarded++;
-  }
-  return guarded / RAYS;
 }
 
 /** Steepest grade every 4 m along the blueprint's ways up. */

@@ -285,10 +285,32 @@ describe("meshless city settings without the mesh editor", () => {
       ui.pick("elevationRelief", "3");
       expect(ui.input.settings.elevationRelief).toBe(3);
 
+      // The stronghold's relief class (steep-stronghold §13) goes with the stronghold terrain, and the rise the last
+      // generation built is shown under `Relief scale`, with the cap where it held.
+      const reliefClass = ui.field<HTMLSelectElement>("fortRelief");
+      expect(reliefClass.disabled).toBe(false);
+      ui.pick("fortRelief", "mountain");
+      expect(ui.input.settings.fortRelief).toBe("mountain");
+      const built = structuredClone(ui.history.document);
+      built.context.fortStronghold = {
+        reliefClass: "mountain",
+        archetype: "spur-fort",
+        castleRiseMeters: 320,
+        askedRiseMeters: 690.4
+      };
+      ui.history.commit(built, "generate");
+      ui.pick("fortRelief", "auto");
+      expect(ui.input.settings.fortRelief).toBeUndefined();
+      const note = reliefInput.parentElement!.querySelector<HTMLElement>("[data-fort-relief-rise]")!;
+      expect(note.hidden).toBe(false);
+      expect(note.textContent).toContain("320");
+      expect(note.textContent).toContain("690");
+
       // `fortTerrain: "off"` with flat preset disables `elevationRelief`.
       ui.pick("fortTerrain", "off");
       expect(ui.input.settings.fortTerrain).toBe("off");
       expect(reliefInput.disabled).toBe(true);
+      expect(reliefClass.disabled).toBe(true);
 
       // Explicit landform template overrides `fortTerrain: "auto"`, disabling `elevationRelief`, while explicit archetype re-enables it.
       ui.pick("fortTerrain", "auto");

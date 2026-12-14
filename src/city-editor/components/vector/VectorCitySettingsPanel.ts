@@ -59,7 +59,9 @@ import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
   type ElevationPreset,
+  FORT_RELIEF_SETTINGS,
   FORT_TERRAIN_SETTINGS,
+  type FortReliefSetting,
   type FortTerrainSetting,
   type SettlementGroup
 } from "@/city-editor/types/generationSettings";
@@ -266,6 +268,19 @@ export function createVectorCitySettingsPanel(
       v => text(`fortTerrains.${v}`)
     )
   );
+  // How high the stronghold stands (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §13, decision 2).
+  const fortReliefControl = add(
+    select<FortReliefSetting>(
+      "fortRelief",
+      FORT_RELIEF_SETTINGS,
+      () => s().fortRelief ?? "auto",
+      v => {
+        if (v === "auto") delete s().fortRelief;
+        else s().fortRelief = v;
+      },
+      v => text(`fortReliefs.${v}`)
+    )
+  );
   const reliefScale = document.createElement("input");
   reliefScale.type = "number";
   reliefScale.min = String(ELEVATION_RELIEF_MIN);
@@ -281,6 +296,11 @@ export function createVectorCitySettingsPanel(
     changed();
   });
   row("elevationRelief", reliefScale);
+  // The castle's rise the last generation built, and whether the caps held it (plan §5.2).
+  const reliefNote = document.createElement("small");
+  reliefNote.dataset.fortReliefRise = "";
+  reliefNote.style.cssText = "display:block;opacity:0.8";
+  reliefScale.parentElement!.append(reliefNote);
   const reliefControl = add({ element: reliefScale, sync: () => (reliefScale.value = reliefValue()) });
   // The compass bearings the approaches of a standalone site come in from (the mesh editor's manual far ends); empty
   // leaves them to the seed. An FMG city keeps its own roads.
@@ -873,6 +893,18 @@ export function createVectorCitySettingsPanel(
     (reliefControl.element as HTMLInputElement).disabled = fortStrongholdActive
       ? false
       : fixedSite || (s().elevationPreset ?? "flat") === "flat";
+    (fortReliefControl.element as HTMLSelectElement).disabled = !fortStrongholdActive;
+    fortReliefControl.element.title = isFortGroup ? text("fortReliefHint") : text("fortTerrainOnlyForFort");
+    const built = fortStrongholdActive ? read().context.fortStronghold : undefined;
+    reliefNote.hidden = !built;
+    reliefNote.textContent = built
+      ? built.askedRiseMeters !== undefined
+        ? editorText("cityEditor.vector.settings.fortReliefRiseCapped", {
+            value0: Math.round(built.castleRiseMeters),
+            value1: Math.round(built.askedRiseMeters)
+          })
+        : editorText("cityEditor.vector.settings.fortReliefRise", { value0: Math.round(built.castleRiseMeters) })
+      : "";
     // A river's form is chosen once the river is.
     const count = riverSettings(s().config).length;
     (rivers[1].element as HTMLSelectElement).disabled ||= count < 1;

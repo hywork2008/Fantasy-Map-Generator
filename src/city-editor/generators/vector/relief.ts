@@ -478,6 +478,7 @@ export function fortStrongholdRelief(
   settings: Pick<
     GenerationSettings,
     | "fortTerrain"
+    | "fortRelief"
     | "elevationPreset"
     | "elevationRelief"
     | "elevationRotation"
@@ -538,7 +539,13 @@ export function fortStrongholdRelief(
   const built = buildStrongholdRelief({
     seed: seedText,
     archetype,
-    ...(baseFmg ? { reliefClass: fmgStrongholdReliefClass(baseFmg) } : {}),
+    // The class asked for wins; an FMG city's own heights give it otherwise (§5.1).
+    reliefClass:
+      settings.fortRelief && settings.fortRelief !== "auto"
+        ? settings.fortRelief
+        : baseFmg
+          ? fmgStrongholdReliefClass(baseFmg)
+          : undefined,
     hub: center,
     townExtentMeters,
     rangeExtentMeters,
@@ -567,7 +574,8 @@ export function fortStrongholdRelief(
   };
 }
 
-/** Attach `fortStrongholdRelief(...)` onto `doc.environment.relief` when resolved. */
+/** Attach `fortStrongholdRelief(...)` onto `doc.environment.relief` when resolved, and say on the document how high
+ * its stronghold stands (`context.fortStronghold`, §13). */
 export function applyFortStrongholdRelief(
   doc: VectorCityDocument,
   settings: Parameters<typeof fortStrongholdRelief>[1],
@@ -579,6 +587,14 @@ export function applyFortStrongholdRelief(
   doc.environment = {
     ...(doc.environment ?? { features: {}, hidden: [] }),
     relief: result.relief
+  };
+  const b = result.blueprint,
+    m1 = (v: number) => Math.round(v * 10) / 10;
+  doc.context.fortStronghold = {
+    reliefClass: b.reliefClass,
+    archetype: result.archetype,
+    castleRiseMeters: m1(b.summitRise),
+    ...(b.capped ? { askedRiseMeters: m1(b.askedRise) } : {})
   };
   return result;
 }

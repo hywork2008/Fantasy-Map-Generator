@@ -192,6 +192,7 @@ describe("fortTerrainArchetypes (Phase T2)", () => {
     )!;
     expect(scaled.blueprint.capped).toBe(true);
     expect(scaled.blueprint.summitRise).toBeLessThanOrEqual(STRONGHOLD_MAX_RISE_METERS);
+    expect(scaled.blueprint.askedRise).toBeGreaterThan(scaled.blueprint.summitRise);
 
     // `frameScale` invariance: changing `extentMeters` while preserving `townExtentMeters` & `rangeExtentMeters` gives identical lattices.
     const d1 = createVectorDocument("t2-fs", 1200);
@@ -232,6 +233,16 @@ describe("fortTerrainArchetypes (Phase T2)", () => {
     const fineMean = fine.elevationsMeters.reduce((s, v) => s + v, 0) / fine.elevationsMeters.length;
     expect(Math.abs(fineMean)).toBeLessThan(0.5);
     expect(validateVectorDocument(doc)).toEqual([]);
+    // The map's heights (a mean over 350 m) make it a mountain; the document says how high it was built (§13).
+    expect(res.blueprint.reliefClass).toBe("mountain");
+    expect(doc.context.fortStronghold).toEqual({
+      reliefClass: "mountain",
+      archetype: "ridge-crest",
+      castleRiseMeters: Math.round(res.blueprint.summitRise * 10) / 10
+    });
+    // A class asked for wins over the one the map's heights give (§5.1, decision 2).
+    const asked = fortStrongholdRelief(doc, { fortTerrain: "ridge-crest", fortRelief: "hill" }, "t2-fmg")!;
+    expect(asked.blueprint.reliefClass).toBe("hill");
 
     // Also verifies `elevationPreset` macro composition retains a `preset` part alongside lattices.
     const macroDoc = createVectorDocument("t2-macro", 2400);

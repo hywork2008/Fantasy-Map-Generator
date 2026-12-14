@@ -18,6 +18,7 @@ import { ringInside, verifyWallGapSurface } from "@/city-editor/generators/vecto
 import { type PathSurface, pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { FORT_RELIEF_CLASSES, FORT_TERRAIN_ARCHETYPES } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type {
   CurveAnchor,
@@ -104,6 +105,17 @@ function segment(v: unknown, legacy = false): v is VectorSegment {
 }
 
 /** Requested mesh-editor settings: plain finite JSON within a small budget, never an FMG descriptor. */
+function fortStrongholdSummary(value: unknown): boolean {
+  const rise = (v: unknown) => finite(v) && (v as number) >= 0 && (v as number) <= 2000;
+  return (
+    record(value) &&
+    keys(value, ["reliefClass", "archetype", "castleRiseMeters"], ["askedRiseMeters"]) &&
+    (FORT_RELIEF_CLASSES as readonly unknown[]).includes(value.reliefClass) &&
+    (FORT_TERRAIN_ARCHETYPES as readonly unknown[]).includes(value.archetype) &&
+    rise(value.castleRiseMeters) &&
+    (value.askedRiseMeters === undefined || rise(value.askedRiseMeters))
+  );
+}
 function requestedSettings(value: unknown): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.hasOwn(value, "descriptor")) return false;
   let budget = 4000;
@@ -258,8 +270,9 @@ export function validateVectorDocument(
         ? []
         : legacy
           ? ["bridgeSkewTier"]
-          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit", "settlementGroup"]
+          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit", "settlementGroup", "fortStronghold"]
     ) ||
+    (value.context.fortStronghold !== undefined && !fortStrongholdSummary(value.context.fortStronghold)) ||
     (value.context.settlementGroup !== undefined && !isResolvedSettlementGroup(value.context.settlementGroup)) ||
     (value.context.frameScale !== undefined &&
       (!finite(value.context.frameScale) || (value.context.frameScale as number) < 1)) ||

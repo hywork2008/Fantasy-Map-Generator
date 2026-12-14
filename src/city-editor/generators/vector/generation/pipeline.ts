@@ -934,6 +934,16 @@ function skeleton(
     before = new Set(Object.keys(doc.paths)),
     center = doc.site!.center;
   const diagnostics: VectorGeneration["diagnostics"] = [];
+  // A stronghold asked higher than its ways up can climb stands at the cap, and says so
+  // (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.2).
+  const stronghold = doc.context.fortStronghold;
+  if (stronghold?.askedRiseMeters !== undefined)
+    diagnostics.push({
+      code: "fort-relief-capped",
+      entityId: "fort-stronghold",
+      severity: "warning",
+      reason: `${stronghold.reliefClass}/${Math.round(stronghold.askedRiseMeters)}/${Math.round(stronghold.castleRiseMeters)}`
+    });
   /** A skeleton for the compound engine (docs/plan/ce-meshless-burg-group-generation.md §4.0): the castle, roads and
    * waters of a fort without the town's dressing. */
   const compound = isCompoundSkeleton(settings);

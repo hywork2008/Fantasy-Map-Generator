@@ -236,6 +236,9 @@ export function gradedRoute(
     cost = new Float32Array(cellCount * H).fill(Number.POSITIVE_INFINITY),
     previous = new Int32Array(cellCount * H).fill(-1),
     done = new Uint8Array(cellCount * H),
+    // `crosses` of each step out of a cell, read once: up to nine headings come into a cell and try the same step
+    // (0 = unknown, 1 = clear, 2 = crosses). A caller's test is fixed for the search, so this changes no route.
+    stepCrosses = new Uint8Array(cellCount * H),
     heap = new Heap(),
     guess = (x: number, y: number) => Math.hypot(x - tx, y - ty) * CELL_METERS,
     maxExpansions = options?.maxExpansions ?? cellCount * H;
@@ -274,7 +277,9 @@ export function gradedRoute(
       // A sharp bend's own step may cross the fall line (the hairpin's turn, built up on its outer side); any other step
       // keeps to the cart's grade.
       if (grade > (Math.abs(turn) >= 3 ? limit * HAIRPIN_GRADE_FACTOR : limit)) continue;
-      if (crosses(pointOf(cx, cy), pointOf(x, y))) continue;
+      const step = cell * H + h;
+      if (stepCrosses[step] === 0) stepCrosses[step] = crosses(pointOf(cx, cy), pointOf(x, y)) ? 2 : 1;
+      if (stepCrosses[step] === 2) continue;
       const c =
         cost[current] +
         length *

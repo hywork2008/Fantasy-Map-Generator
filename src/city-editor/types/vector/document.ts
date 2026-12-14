@@ -132,6 +132,16 @@ export interface VectorPlacement {
 }
 
 /** Saved geometry ledger. No editable cell mesh or render-time generation. */
+/** A fort's stronghold as its ground was built (`StrongholdBlueprint`). */
+export interface VectorFortStrongholdSummary {
+  reliefClass: import("@/city-editor/types/generationSettings").FortReliefClass;
+  archetype: import("@/city-editor/types/generationSettings").FortTerrainArchetype;
+  /** Summit over the foot hub as the blueprint set it (`castleRiseMeters`). */
+  castleRiseMeters: number;
+  /** The rise the class and `Relief scale` asked for, where the caps held it lower (`fort-relief-capped`). */
+  askedRiseMeters?: number;
+}
+
 export interface VectorCityDocument {
   format: "fmg-vector-city";
   version: 8;
@@ -157,6 +167,9 @@ export interface VectorCityDocument {
     /** The settlement group the city was generated as (docs/plan/ce-meshless-burg-group-generation.md §4.1); the
      * group chosen, `auto` included, stays in `requestedSettings`. */
     settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
+    /** The stronghold a fort's ground was built for (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.2,
+     * §13), shown beside its `Relief scale`. Absent: no stronghold ground. */
+    fortStronghold?: VectorFortStrongholdSummary;
     /** Mesh-editor generation settings the city was requested with (native v8), without the FMG descriptor,
      * which the site keeps. Kept as given, so settings meshless cannot generate yet are shown, not lost. */
     requestedSettings?: Omit<import("@/city-editor/types/generation").GenerationSettings, "descriptor">;

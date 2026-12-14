@@ -1,8 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H5 完了）
-- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 完了（§21）・H5 完了（§22）・H6 は未実装
+- 改訂日: 2026-12-15（§16 の判断 1〜6 を推した案で確定、H0〜H5 完了、H6 実施中）
+- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 完了（§21）・H5 完了（§22）・H6 実施中（§23、設定・UI・i18n と総合検証の 1 回目まで）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -476,7 +476,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する。**完了（2026-12-14、§20）** |
 | **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる。**完了（2026-12-14、§21）** |
 | **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない。**完了（2026-12-14、§22。3D の目視は H6 へ）** |
-| **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内 |
+| **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内。**実施中（2026-12-15、§23。設定・UI・i18n と総合検証の 1 回目は済み。§3.2 の地形の基準と残った不具合が未了）** |
 
 ---
 
@@ -785,3 +785,59 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 6. **`width-fold`**: §21 の 4 のとおり。
 
 次は **H6**（設定・UI・i18n と総合検証）。
+
+---
+
+## 23. H6 の結果（2026-12-15、実施中）
+
+記録は [ce-meshless-fort-relief-h6-20261215.md](../analytics/ce-meshless-fort-relief-h6-20261215.md)（全量 JSON 104 KB）。
+
+### 実装
+
+| 変更 | 内容 |
+| --- | --- |
+| 段階の設定（[generationSettings.ts](../../src/city-editor/types/generationSettings.ts)） | 比高の段階 `fortRelief`（`FortReliefSetting` = `"auto"`・`hill`・`upland`・`mountain`、新しい地図での既定値 `"auto"`）を `GenerationSettings` に足した。読込（[incomingCity.ts](../../src/city-editor/services/io/incomingCity.ts)）は `isFortReliefSetting` で検査する |
+| 段階の決め方（[relief.ts](../../src/city-editor/generators/vector/relief.ts)） | §5.1 の順のとおり、明示した段階が FMG の標高から決まる段階（`fmgStrongholdReliefClass`）より勝つ |
+| 文書に残す要害（`context.fortStronghold`、[document.ts](../../src/city-editor/types/vector/document.ts)） | `applyFortStrongholdRelief` が、段階・アーキタイプ・設計図の比高（`castleRiseMeters`）と、上限で丸めた時は倍率が求めた比高（`askedRiseMeters`）を書く。文書の検証（`fortStrongholdSummary`）を足した。設計図に `askedRise` を足した |
+| 上限の診断（[pipeline.ts](../../src/city-editor/generators/vector/generation/pipeline.ts)） | `askedRiseMeters` がある時、骨格の生成が診断 `fort-relief-capped`（`reason` は「段階/求めた比高/実際の比高」）を出す |
+| 設定パネル（[VectorCitySettingsPanel.ts](../../src/city-editor/components/vector/VectorCitySettingsPanel.ts)） | 「砦の地形」（`fortTerrain`）の下に「砦の比高」（`fortRelief`）を置いた。砦の要害地形を作る時だけ使える。`Relief scale` 欄の下に、直前に生成した城の比高と、上限で丸めた時はその旨を表示する |
+| i18n（`editors.{ja,en}.json`） | `fortRelief`・`fortReliefHint`・`fortReliefs`（4 種）・`fortReliefRise`・`fortReliefRiseCapped` を足した。新しいアーキタイプ 4 種の名前は H2 で足してある |
+| 守られた方位の指標（[fortTerrainMetrics.ts](../../src/city-editor/generators/vector/validation/fortTerrainMetrics.ts)） | §19 の決めた事柄 1 のとおり、`guardedArcShare` を H2 の監査から移した |
+| 生成時間（[reliefRoutes.ts](../../src/city-editor/generators/vector/generation/reliefRoutes.ts)・[castle.ts](../../src/city-editor/generators/vector/generation/castle.ts)） | `gradedRoute` が一歩ごとの `crosses` の結果を覚える。登城路（`strongholdAscentRoute`）は地面の読みを 0.25 m の格子で覚え、`raiseVectorCastle` は同じ門から同じ街道への登城路を 1 回だけ探す。§22 の引き継ぎ 4 の 94 s の例が 5.1 s になった |
+| 計測（[fortReliefH6Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH6Audit.cli.test.ts)） | 生成の流れ全体で、§3.2 の地形と共通の基準、段階の設定、上限の診断、`frameScale` 1・2、予算を測る |
+
+共有レシピについて: §13 は「共有レシピ（`decodeVectorShare`）に `fortRelief` を足す」としたが、足さなかった。レシピの入力の文書（`recipe.input`）が地形（`environment.relief`）と、求めた設定（`context.requestedSettings`、`fortRelief` を含む）を既に運ぶので、骨格の設定（`VectorGenerationSettings`）に足しても読む所が無いためである。
+
+### 計測（114 本）
+
+- **共通の基準**: 生成エラー・文書の検証・城門アプローチ・`wallWaterViolations` はすべて 0 件。`fortApproachAudit.cli.test.ts` の 105 本も違反 0 件。登城路は全件でつながった。`frameScale` 1・2 の 43 本は地形と城の位置が一致した。
+- **予算**: 生成時間の中央値 327 ms（最大 3.2 s）、`VectorRelief` の JSON は最大 28.4 KB、3D の地面は最大 1,331,403 floats（`RENDER_BUDGET` の 74%）。
+- **段階の設定**: 明示した段階は 84 本の全件で守られた。上限で丸めた 13 本の全件で `fort-relief-capped` が出た。
+- **§3.2 の地形の基準**（`Relief scale` 1、84 本）: 4 指標とも満たすのは、丘 14/28、高地 12/28、山岳 11/28。外れの多くは `steepShare45` と `guardedArcShare` の上回りで、詳しくは記録を見る。
+- **描画時間**: 中央値 650 ms、最大 2.4 s で、H5 と同じ程度。細分の閾値は変えていない。
+
+### §20〜§22 の引き継ぎの扱い
+
+| 引き継ぎ | 扱い |
+| --- | --- |
+| §19・満たさなかった例（`steepShare45` の不足） | 生成の流れ全体では、不足より上回りが多い（下の判断待ち 1） |
+| §20 の 5・§21 の 5（FMG の町の範囲） | 範囲は広げない。設計図の城は 114 本中 110 本で町の範囲（`site.domain`）の外に建ち、町の範囲の外であることによる生成・検証・監査の不具合は出ていない（城が岩体から外れた 4 本のうち 2 本は範囲の外、2 本は範囲の中の別の地点に建った） |
+| §21 の 2（崖縁沿いの城壁の割合） | 未着手 |
+| §22 の 1（3D の目視） | 未着手 |
+| §22 の 2（描画時間） | 予算の判定は満たす。細分の閾値は変えていない |
+| §22 の 3（岩の近くの急斜面の森林） | 未着手 |
+| §22 の 4（生成時間） | 直した（上の表） |
+| §22 の 5（`Relief scale` 3 の城の位置） | 確かめた。`Relief scale` 3 の 28 本中 1 本（`escarpment-edge`）で城が岩体から外れた |
+| §21 の 4（`width-fold`） | H6 の 114 本では出なかった |
+
+### 残った不具合
+
+1. **城が岩体から外れる（114 本中 4 本）**: 登り口の尾が地図の端で切れ、その高さから街道へ降りる道が見つからないと、どの城門アプローチの型でも城が建たず、岩体から離れた別の地点に城が建つ。設計図（`buildStrongholdBlueprint`）が、尾の終わりから麓までを地図の内側で降りられるかを確かめていないためである。
+2. **海の砦の比高が設計図の半分以下（`coastal-headland` の 4 本）**: 原因は未調査。
+3. **登城路の崖**: 45° を超える段差が、`Relief scale` 1 で 86 本中 8 本、3 で 28 本中 19 本に残る。
+
+### 判断待ちの事柄
+
+1. **`steepShare45` と `guardedArcShare` の範囲**: 生成の流れ全体では、断崖の長い地形で `steepShare45` が、登り口が 1 方位だけの地形で `guardedArcShare` が、範囲の上限を超える。どちらも景観の目標（§3.1）には反しない。推す案は、2 つを合否の基準から外して参考値にし、断崖の高さ（`maxCliffMeters`）・比高・登城路のつながりで判定する案である。もう 1 つの案は、範囲の上限を、測った値に合わせて広げる案（丘の `steepShare45` は 9% まで、高地・山岳の `guardedArcShare` は 0.97 まで）。
+
+次は **H6 の続き**: 残った不具合 1・2 の修正、判断待ち 1 の決定、3D の目視、崖縁沿いの城壁の割合、岩の近くの森林。

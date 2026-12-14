@@ -2252,7 +2252,9 @@ function strongholdAscentRoute(
   precinct: Point[],
   way: StrongholdWayUp,
   brow: Point[],
-  straightMeters: number
+  straightMeters: number,
+  /** Ground already read on this document, by quarter-metre key (`probe`). */
+  probed = new Map<number, number>()
 ): Point[] {
   // The road leaves the gate square to the curtain (a gate's road runs straight through its passage), then crosses the
   // rock's top to the head of the ramps.
@@ -2305,13 +2307,24 @@ function strongholdAscentRoute(
     above = downTo(samples[0]),
     nearAbove = (p: Point) => above.some((a, i) => i > 0 && pointSegmentDistance(p, above[i - 1], a) < 8),
     crossesLine = segmentCrossingIndex([...lines, [...precinct, precinct[0]], [start, ...above], way.course]),
+    // The probes of a step are read again by the step back, by the next grade's search on the same lattice and by the
+    // next road tried from the gate: each point's ground is read once (to a quarter metre).
+    probe = (p: Point) => {
+      const key = (Math.round(p[0] * 4) + 2 ** 20) * 2 ** 21 + Math.round(p[1] * 4) + 2 ** 20;
+      let h = probed.get(key);
+      if (h === undefined) {
+        h = height(p);
+        probed.set(key, h);
+      }
+      return h;
+    },
     // A lattice step reads the ground at its ends alone: one over a ramp's flank, a terrace's edge or the scree under
     // a cliff is read between them too, and not taken where any stretch of it is steeper than a flight of steps.
     tooSteep = (a: Point, b: Point) => {
       const steps = Math.ceil(distance(a, b) / STEP_PROBE_METERS);
-      let last = height(a);
+      let last = probe(a);
       for (let k = 1; k <= steps; k++) {
-        const h = height([a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps]);
+        const h = probe([a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps]);
         if (Math.abs(h - last) > (distance(a, b) / steps) * STEP_PROBE_GRADE) return true;
         last = h;
       }
@@ -2331,7 +2344,7 @@ function strongholdAscentRoute(
   // A cart road, else a mule track, else a walk (§8.1).
   for (const grade of [CART_GRADE, 0.18, 0.35])
     for (const cell of grade < 0.3 ? [12, 8] : [8]) {
-      const route = gradedRoute(samples[0].point, target, height, blocked, crosses, half, grade, cell, starts, {
+      const route = gradedRoute(samples[0].point, target, probe, blocked, crosses, half, grade, cell, starts, {
         bounds,
         maxExpansions: 40_000
       });
@@ -2576,6 +2589,10 @@ export function raiseVectorCastle(
           .slice(0, 4)
       : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
 
+  // The ascent from a gate to a road is the same for every approach mode and every road tried from that gate: each mode
+  // builds on a clone of the same document. Found once (the search over a tall rock takes a second or more).
+  const ascents = new Map<string, Point[]>(),
+    groundProbes = new WeakMap<VectorCityDocument, Map<number, number>>();
   const buildForMode = (
     baseDoc: VectorCityDocument,
     modeSettings: VectorGenerationSettings,
@@ -2630,16 +2647,27 @@ export function raiseVectorCastle(
               ? {
                   approachVia: (start: Point, target: Point) => {
                     const fullInset = castleCurtainInset(baseDoc, modeSettings, true, site.outer);
-                    if (useAscent && wayUp)
-                      return strongholdAscentRoute(
-                        baseDoc,
-                        start,
-                        target,
-                        site.outer,
-                        wayUp,
-                        rock!.brow,
-                        Math.max(fullInset + 6, desiredStraight)
-                      );
+                    if (useAscent && wayUp) {
+                      const straight = Math.max(fullInset + 6, desiredStraight),
+                        key = [...start, ...target, straight].map(v => v.toFixed(3)).join(",");
+                      let ascent = ascents.get(key);
+                      if (!ascent) {
+                        const probed = groundProbes.get(baseDoc) ?? new Map<number, number>();
+                        groundProbes.set(baseDoc, probed);
+                        ascent = strongholdAscentRoute(
+                          baseDoc,
+                          start,
+                          target,
+                          site.outer,
+                          wayUp,
+                          rock!.brow,
+                          straight,
+                          probed
+                        );
+                        ascents.set(key, ascent);
+                      }
+                      return ascent.map(p => [p[0], p[1]] as Point);
+                    }
                     if (useAscent) {
                       const outDist = Math.max(
                         fullInset + 6,

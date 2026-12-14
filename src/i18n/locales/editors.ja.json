@@ -777,6 +777,16 @@
         "fortTerrain": "砦の地形",
         "fortTerrainHint": "砦（fort）の周囲 1〜2 km に生成する天然の要害地形を選びます。「自動」は川・海岸・城様式に合わせて地形を抽選し、「なし（平地）」は広域要害地形を無効化します。",
         "fortTerrainOnlyForFort": "この設定は集落群が「砦（fort）」のときに有効になります。",
+        "fortRelief": "砦の比高",
+        "fortReliefHint": "砦の城が麓の街道交点からどれだけ高く建つかを選びます。「自動」は地形（FMG の町では周りの標高）に合わせて抽選します。「砦の地形」で要害地形を作る時だけ使います。",
+        "fortReliefs": {
+          "auto": "自動",
+          "hill": "丘（25〜70 m）",
+          "upland": "高地（70〜160 m）",
+          "mountain": "山岳（150〜320 m）"
+        },
+        "fortReliefRise": "生成した城の比高 約 {{value0}} m",
+        "fortReliefRiseCapped": "生成した城の比高 約 {{value0}} m（上限。倍率では約 {{value1}} m）",
         "fortTerrains": {
           "auto": "自動",
           "off": "なし（平地）",
