@@ -12,7 +12,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getHouseholdHoneyKilograms } from "@/simulation/householdHoneySettings";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getRaisinStorageLoss } from "@/simulation/raisinStorageSettings";
-import { getTreelessTownAleWoodland } from "@/simulation/townAleSettings";
+import { getBlendedTownAleLiters, getTreelessTownAleWoodland } from "@/simulation/townAleSettings";
 import { getTownMeadLiters } from "@/simulation/townMeadSettings";
 import { getSeasonalTemperatureOffset } from "@/utils/seasonUtils";
 import { postBurgCash, postMarketCash } from "./accounts";
@@ -352,7 +352,8 @@ function calculateAleDemand(
     getTreelessTownAleWoodland(),
     {
       baseline: ALE_TARGETS.baselineLitersPerAdultYear,
-      urban: ALE_TARGETS.urbanLitersPerAdultYear
+      // The taxed households drink the full town ale, the poor about the country level.
+      urban: getBlendedTownAleLiters(ALE_TARGETS.urbanLitersPerAdultYear)
     }
   );
 

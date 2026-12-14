@@ -240,8 +240,14 @@ import {
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
 import {
+  getTownAlePoorLiters,
+  getTownAleTaxedShare,
   getTreelessTownAleWoodland,
+  setTownAlePoorLiters,
+  setTownAleTaxedShare,
   setTreelessTownAleWoodland,
+  TOWN_ALE_POOR_LITERS_LIMITS,
+  TOWN_ALE_TAXED_SHARE_LIMITS,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
 } from "@/simulation/townAleSettings";
 import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "@/simulation/townMeadSettings";
@@ -303,6 +309,8 @@ export const SimulationSettingsTab: React.FC = () => {
   };
   const [craftEmploymentShare, setCraftEmploymentShareState] = useState(getCraftEmploymentShare);
   const [treelessTownAleWoodland, setTreelessTownAleWoodlandState] = useState(getTreelessTownAleWoodland);
+  const [townAleTaxedShare, setTownAleTaxedShareState] = useState(getTownAleTaxedShare);
+  const [townAlePoorLiters, setTownAlePoorLitersState] = useState(getTownAlePoorLiters);
   const [householdHoneyKilograms, setHouseholdHoneyKilogramsState] = useState(getHouseholdHoneyKilograms);
   const [townMeadLiters, setTownMeadLitersState] = useState(getTownMeadLiters);
   const [townSoapKilograms, setTownSoapKilogramsState] = useState(getTownSoapKilograms);
@@ -4898,6 +4906,40 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={v => {
                   const share = Number(v) / 100;
                   if (Number.isFinite(share)) setTreelessTownAleWoodlandState(setTreelessTownAleWoodland(share));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townAleTaxedShareTip")}>
+            <td />
+            <td>{t("simulation.townAleTaxedShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townAleTaxedShare"
+                min={TOWN_ALE_TAXED_SHARE_LIMITS.min * 100}
+                max={TOWN_ALE_TAXED_SHARE_LIMITS.max * 100}
+                step={TOWN_ALE_TAXED_SHARE_LIMITS.step * 100}
+                value={Math.round(townAleTaxedShare * 100)}
+                onChange={v => {
+                  const share = Number(v) / 100;
+                  if (Number.isFinite(share)) setTownAleTaxedShareState(setTownAleTaxedShare(share));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townAlePoorLitersTip")}>
+            <td />
+            <td>{t("simulation.townAlePoorLiters")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townAlePoorLiters"
+                min={TOWN_ALE_POOR_LITERS_LIMITS.min}
+                max={TOWN_ALE_POOR_LITERS_LIMITS.max}
+                step={TOWN_ALE_POOR_LITERS_LIMITS.step}
+                value={townAlePoorLiters}
+                onChange={v => {
+                  const liters = Number(v);
+                  if (Number.isFinite(liters)) setTownAlePoorLitersState(setTownAlePoorLiters(liters));
                 }}
               />
             </td>

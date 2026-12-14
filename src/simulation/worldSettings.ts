@@ -37,6 +37,10 @@ export const WORLD_SETTING_KEYS = [
   "fmg-craft-employment-share",
   /** Woodland share for the full town ale; treeless lands drink whey (docs/plan/low-habitability-site-bonus.md §4). */
   "fmg-treeless-town-ale-woodland",
+  /** Share of town households drinking the full town ale; the rest drink the poor litres (docs/plan/town-purse-intra-month.md P5). */
+  "fmg-town-ale-taxed-share",
+  /** Ale a poor town adult drinks in a year (town-purse-intra-month.md P5). */
+  "fmg-town-ale-poor-liters",
   /** Honey a person eats in a year (docs/plan/honey-forage-lands.md §6). */
   "fmg-household-honey-kg",
   /** Mead a town adult drinks in a year outside the wine country (docs/plan/mead.md §3). */

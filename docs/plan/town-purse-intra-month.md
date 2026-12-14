@@ -136,9 +136,41 @@
 - Martin, A. L., *Alcohol, Sex, and Gender in Late Medieval and Early Modern Europe* — https://eclass.uoa.gr/modules/document/file.php/ARCH1064/Martin%20A.%20Lynn,%20Alcohol,%20Sex%20and%20Gender%20in%20Late%20Medieval%20and%20Early%20Modern%20Europe.pdf
 - Cornell, M., "So how much ale did a medieval peasant actually drink?"（2022） — https://zythophile.co.uk/2022/07/12/so-how-much-ale-did-a-medieval-peasant-actually-drink-much-much-less-than-you-think/
 
+ユーザーの決定（2026-12-15）: 候補3を入れる。Tools の作り残しの校正は、エールの校正が終わるまで待つ。エールの生産を需要に合わせて落とし、減った分の人手と穀物が経済にどう効くかを見る。
+
+### P5: 町のエールの需要を税を払う家と貧しい家に分ける（2026-12-15）
+
+- 設定（ワールドの設定、Simulation 設定の画面）:
+  - 満額を飲む町の家の割合（`fmg-town-ale-taxed-share`、新しい地図での既定 0.4、0〜1）。この割合の家は、`ALE_TARGETS.urbanLitersPerAdultYear`（300 L）を飲む。1 は以前の決まりである。
+  - 貧しい町の家のエール（`fmg-town-ale-poor-liters`、既定 60 L、0〜300）。
+  - 町の大人1人・年の量は 0.4 × 300 + 0.6 × 60 = 156 L で、今の52%になる（`getBlendedTownAleLiters()`、townAleSettings.ts）。ワインの産地と木の無い土地では、この量から農村の 48 L へ寄せる（`getTownAleLitersPerAdultYear()`）。
+- 醸造の量、醸造用の穀物の買い（`brewingGrainDemand`）、樽の下限（`floorFromHouseholdDrinks`）は前からエールの需要に従う。新しい仕組みは足していない。
+- golden を書き直した。browser と node の比較は、以前からの0日目・30日目の `simulation.extensions.economy` だけが食い違う。365日目は一致する（P4 で出た `simulation.military` の食い違いは出ない）。
+- 計測: 記録 [town-ale-20261215.md](../analytics/town-ale-20261215.md)。4枚・36か月。`townTreasury` と `pay` のそれぞれで、以前の 300 L と比べた。
+
+結果（3年目。townTreasury、300 L → 156 L）:
+
+1. Beer の需要は41〜48%、造った量は39〜47%減った。飲まれた割合は83〜91%から90〜96%に上がった。飲まれた量の目安は、大人1人・年約140〜150 L である。
+2. 醸造の人手は職人の賃金の約4%しかない。町はもともと職人の人手の11〜13%しか使っていない。浮いた人手は経済にほとんど効かない。
+3. 穀物の収穫は減らない。農村の作付けは地域の表（cropAcreageShares.ts）で決まり、需要に従わない。
+   - 市場が村から買う量は、1年目に18〜20%、3年目に1〜10%減った。
+   - 売れ残った収穫（`unsoldHarvest`）は7〜20%増えた。売れ残った分は、蓄えられずに無くなる。
+   - Barley の値段は、1年目に約6%下がり、3年目はほぼ同じである。農家の入りは3年目に −3〜+1% である。
+4. 空になった町・月は、1年目に42〜61%、3年目に8〜46%減った。人の数は変わらない。
+5. pay では、飲まれた割合は26〜37%から29〜41%にしか上がらない。造った量と飲まれた量がほぼ等しく、飲まれる量は家が払える額で決まっていると見られる。目安は大人1人・年約46〜64 L である。
+6. 2101 だけ、3年目に穀物の輸入が40%増え、町の食べ物の満たされた割合が 99.95% から 98.8% に下がった。醸造の分が市場の穀物の買いの上限（`brewingPurchaseCap`）から抜けたためと見られる。確かめていない。
+
 ## 6. 次に進める作業
+
+エールの需要を減らしても、浮く町の人手は小さく、穀物の収穫は変わらない。市場が買わなかった穀物は無くなるだけである。「エールの生産を減らす → 穀物の生産を減らす → 浮いた土地と人手を何に使うか」を経済に表すには、新しい仕組みが要る。
 
 決めること:
 
-1. 候補3の案（町のエールの需要を課税される層と貧しい層に分ける）を入れるか。入れるなら、分ける割合と貧しい層の量を設定にし、`townTreasury` と `pay` の両方で4枚を計測する。見るのは、飲まれたエール、町の家の収入と支出、空になる町・月、町の人の数である。
-2. 鉄の計画（[iron-distribution.md](iron-distribution.md)）の Tools の作り残しの校正を、`townTreasury` の既定で再開するか。今回のプローブは Tools の作り残しを数えていない。再開するなら、まず iron-distribution.md の計測で比べる。
+1. 農村の作付けか人手を、市場が買う量に応じて動かす仕組みを作るか。作るなら、先に史料を調べて設計書を書く。
+   - 案A: 醸造の穀物（Barley・Oats）の作付けを、前の年に市場が買った割合に合わせて、ほかの作物・牧草（Fodder）・休閑へ移す。史料の候補は、黒死病の後の大麦の作付けの増え方（Campbell の demesne の記録）である。
+   - 案B: 売れ残った収穫を農家の蓄え（`ruralHouseholdFoodStock`）・家畜の餌・次の年の売りに回す。作付けは変えない。
+   - 案C: 今のまま。売れ残りは無くなるものとして、エールの校正を続ける。
+2. pay で飲まれる量が家の払える額で決まる理由を調べるか。調べるなら、家計がエールに払う額の決まり（`householdGoodsPayment` pay の予算の分け方）を追う。
+3. 2101 の町の食べ物の不足（P5 結果6）を、醸造の分を除いた穀物の買いの上限で確かめるか。
+
+Tools の作り残しの校正（[iron-distribution.md](iron-distribution.md)）は、エールの校正が終わるまで待つ。

@@ -1,0 +1,2482 @@
+{
+ "2101": {
+  "y1": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     122862,
+     118918,
+     108032,
+     212100
+    ],
+    "beerCost[materials,wages,reuse]": [
+     143358,
+     4168,
+     4277
+    ],
+    "barrelsMade": 278987,
+    "craftWagesAll": 115608,
+    "craftMaterialsAll": 526493,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4716,
+     638,
+     414,
+     117733
+    ],
+    "townTreasuryYearEnd": 151528,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     531063,
+     76037,
+     55221,
+     48471
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     284815,
+     0,
+     212100
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.799,
+     "Barrels": 0.08,
+     "Barley": 0.914,
+     "Wheat": 1.218,
+     "Rye": 0.914,
+     "Oats": 0.863,
+     "Bread": 0.115,
+     "Flour": 0.163
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1597052,
+      1668430
+     ],
+     "burg": [
+      1565192,
+      1630516
+     ],
+     "market": [
+      2996272,
+      3106222
+     ],
+     "state": [
+      263998,
+      300679
+     ],
+     "guild": [
+      55526,
+      43122
+     ]
+    },
+    "people[towns,country]": [
+     921.746,
+     5712931.32
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     82027,
+     79365,
+     46486,
+     111001
+    ],
+    "beerCost[materials,wages,reuse]": [
+     89717,
+     2752,
+     2956
+    ],
+    "barrelsMade": 140105,
+    "craftWagesAll": 108081,
+    "craftMaterialsAll": 482221,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4715,
+     629,
+     212,
+     108074
+    ],
+    "townTreasuryYearEnd": 153594,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     445800,
+     70496,
+     62124,
+     43363
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     252925,
+     0,
+     111001
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 2.009,
+     "Barrels": 0.067,
+     "Barley": 0.866,
+     "Wheat": 1.154,
+     "Rye": 0.866,
+     "Oats": 0.818,
+     "Bread": 0.111,
+     "Flour": 0.154
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1524185,
+      1604247
+     ],
+     "burg": [
+      1525394,
+      1588652
+     ],
+     "market": [
+      2886529,
+      2968828
+     ],
+     "state": [
+      266287,
+      303130
+     ],
+     "guild": [
+      58723,
+      44063
+     ]
+    },
+    "people[towns,country]": [
+     921.708,
+     5712931.18
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Boots": -1587,
+     "Beer": -1416,
+     "Barrels": -1276,
+     "Leather Goods": -1081,
+     "Nails": -837,
+     "Cloth": -467,
+     "Cauldrons": -275,
+     "Wool Garments": -178
+    },
+    "craftUnitsByGood": {
+     "Barrels": -138882,
+     "Beer": -40836,
+     "Leather Goods": -11336,
+     "Boots": 8641,
+     "Candles": 275,
+     "Nails": -214,
+     "Mead": 183,
+     "Ceramics": 163
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.goodsRepay": -49079,
+     "ruralHousehold|rural.grainRepay": -44934,
+     "ruralHousehold|rural.goodsPurchase": 43561,
+     "ruralHousehold|burg.demandPurchase": 21162,
+     "ruralHousehold|heating.ruralFuel": -21113,
+     "ruralHousehold|household.ruralInTowns": 20178,
+     "ruralHousehold|food.farmgate": -16505,
+     "ruralHousehold|household.marketWages": 13167
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -98746,
+     "burg|craft.ingredients": 44276,
+     "burg|household.urbanSpend": 34723,
+     "burg|craft.sales": 33663,
+     "burg|guild.surplusShare": -16592,
+     "burg|craftCredit.repay": 11035,
+     "burg|craft.wages": 7527,
+     "burg|burg.demandPurchase": -5998
+    },
+    "flows": {
+     "source|ruralHarvest|Chicken": 219942,
+     "sink|householdFood|Chicken": 217901,
+     "transfer|burgShelfMade|Barrels": -138882,
+     "source|burgCraft|Barrels": -116603,
+     "sink|recipeInput|Barrels": -97723,
+     "source|ruralHarvest|Fodder": -85927,
+     "sink|livestockFeed|Fodder": -66761,
+     "source|burgCraft|Beer": -40836,
+     "transfer|burgShelfMade|Beer": -40836,
+     "sink|householdFood|Beer": -39553,
+     "source|burgCraft|Flour": 22683,
+     "transfer|burgShelfUse|Barrels": -22279
+    }
+   }
+  },
+  "y2": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     92920,
+     88954,
+     117827,
+     206780
+    ],
+    "beerCost[materials,wages,reuse]": [
+     93125,
+     3173,
+     3614
+    ],
+    "barrelsMade": 63350,
+    "craftWagesAll": 116514,
+    "craftMaterialsAll": 401281,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4831,
+     650,
+     182,
+     106175
+    ],
+    "townTreasuryYearEnd": 159300,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     534160,
+     138632,
+     240832,
+     108362
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     263295,
+     21604,
+     206780
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.498,
+     "Barrels": 0.157,
+     "Barley": 0.901,
+     "Wheat": 1.202,
+     "Rye": 0.901,
+     "Oats": 0.851,
+     "Bread": 0.1,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1189687,
+      1212874
+     ],
+     "burg": [
+      1444927,
+      1437155
+     ],
+     "market": [
+      2806999,
+      2780950
+     ],
+     "state": [
+      441641,
+      422111
+     ],
+     "guild": [
+      34296,
+      33999
+     ]
+    },
+    "people[towns,country]": [
+     928.789,
+     5728302.8
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     55205,
+     53673,
+     55955,
+     109627
+    ],
+    "beerCost[materials,wages,reuse]": [
+     54082,
+     1896,
+     2140
+    ],
+    "barrelsMade": 44223,
+    "craftWagesAll": 114828,
+    "craftMaterialsAll": 362396,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4827,
+     642,
+     95,
+     107337
+    ],
+    "townTreasuryYearEnd": 161349,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     488645,
+     140275,
+     273836,
+     89617
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     219434,
+     17218,
+     109627
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9995
+    ],
+    "meanPrices": {
+     "Beer": 1.493,
+     "Barrels": 0.119,
+     "Barley": 0.901,
+     "Wheat": 1.202,
+     "Rye": 0.901,
+     "Oats": 0.851,
+     "Bread": 0.104,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1165341,
+      1184898
+     ],
+     "burg": [
+      1371903,
+      1364148
+     ],
+     "market": [
+      2664436,
+      2652734
+     ],
+     "state": [
+      433290,
+      416520
+     ],
+     "guild": [
+      35055,
+      36286
+     ]
+    },
+    "people[towns,country]": [
+     928.196,
+     5729060.26
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1277,
+     "Leather Goods": -214,
+     "Barrels": -161,
+     "Boots": -150,
+     "Undyed Wool Garments": -138,
+     "Wool Garments": 123,
+     "Horseshoes": 122,
+     "Cloth": 113
+    },
+    "craftUnitsByGood": {
+     "Beer": -37715,
+     "Barrels": -19127,
+     "Leather Goods": -4045,
+     "Ceramics": -338,
+     "Boots": -222,
+     "Candles": -90,
+     "Tallow Candles": 89,
+     "Mead": 87
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.goodsRepay": -31875,
+     "ruralHousehold|rural.goodsPurchase": 28248,
+     "ruralHousehold|food.farmgate": -25313,
+     "ruralHousehold|burg.demandPurchase": 19367,
+     "ruralHousehold|household.marketWages": 14202,
+     "ruralHousehold|household.ruralInTowns": 4818,
+     "ruralHousehold|heating.ruralFuel": -3833,
+     "ruralHousehold|lords.rent": 2775
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -90129,
+     "burg|craft.ingredients": 38885,
+     "burg|craftCredit.repay": 31401,
+     "burg|craft.sales": 16509,
+     "burg|household.urbanSpend": 9495,
+     "burg|guild.poorRelief": -7034,
+     "burg|guild.surplusShare": 3217,
+     "burg|craft.wages": 1686
+    },
+    "flows": {
+     "sink|householdFood|Chicken": 61726,
+     "source|ruralHarvest|Chicken": 54215,
+     "source|burgCraft|Beer": -37715,
+     "transfer|burgShelfMade|Beer": -37715,
+     "sink|householdFood|Beer": -35281,
+     "source|ruralHarvest|Fodder": -26997,
+     "sink|recipeInput|Oats": -20835,
+     "transfer|burgShelfMade|Barrels": -19127,
+     "source|burgCraft|Barrels": -18721,
+     "source|burgCraft|Flour": -16738,
+     "sink|livestockFeed|Fodder": -14544,
+     "sink|recipeInput|Barley": -14490
+    }
+   }
+  },
+  "y3": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     75445,
+     75528,
+     130661,
+     206189
+    ],
+    "beerCost[materials,wages,reuse]": [
+     71957,
+     2470,
+     2943
+    ],
+    "barrelsMade": 41622,
+    "craftWagesAll": 113710,
+    "craftMaterialsAll": 342576,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4917,
+     640,
+     204,
+     94471
+    ],
+    "townTreasuryYearEnd": 159078,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     519051,
+     125100,
+     260511,
+     154125
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     276666,
+     31591,
+     206189
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9889
+    ],
+    "meanPrices": {
+     "Beer": 1.411,
+     "Barrels": 0.163,
+     "Barley": 0.894,
+     "Wheat": 1.191,
+     "Rye": 0.894,
+     "Oats": 0.844,
+     "Bread": 0.061,
+     "Flour": 0.159
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1225226,
+      1218284
+     ],
+     "burg": [
+      1339270,
+      1339492
+     ],
+     "market": [
+      2654494,
+      2632798
+     ],
+     "state": [
+      434646,
+      433401
+     ],
+     "guild": [
+      31835,
+      31465
+     ]
+    },
+    "people[towns,country]": [
+     935.798,
+     5751183.14
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     45019,
+     44780,
+     63926,
+     108706
+    ],
+    "beerCost[materials,wages,reuse]": [
+     42421,
+     1484,
+     1732
+    ],
+    "barrelsMade": 31898,
+    "craftWagesAll": 111775,
+    "craftMaterialsAll": 309994,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     4911,
+     633,
+     131,
+     93066
+    ],
+    "townTreasuryYearEnd": 157713,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     474495,
+     100977,
+     285210,
+     132672
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     232344,
+     28007,
+     108706
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9845
+    ],
+    "meanPrices": {
+     "Beer": 1.417,
+     "Barrels": 0.131,
+     "Barley": 0.887,
+     "Wheat": 1.182,
+     "Rye": 0.887,
+     "Oats": 0.838,
+     "Bread": 0.063,
+     "Flour": 0.158
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1217319,
+      1203216
+     ],
+     "burg": [
+      1280193,
+      1283828
+     ],
+     "market": [
+      2537625,
+      2517719
+     ],
+     "state": [
+      450355,
+      446218
+     ],
+     "guild": [
+      29842,
+      30458
+     ]
+    },
+    "people[towns,country]": [
+     934.617,
+     5751563.52
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -986,
+     "Horseshoes": -382,
+     "Garments": -215,
+     "Wool Cloth": -205,
+     "Wool Garments": 137,
+     "Harnesses": -119,
+     "Boots": 97,
+     "Leather Goods": -84
+    },
+    "craftUnitsByGood": {
+     "Beer": -30426,
+     "Barrels": -9725,
+     "Boots": 2459,
+     "Leather Goods": -1619,
+     "Wine": 188,
+     "Horseshoes": -163,
+     "Candles": -110,
+     "Shield": 75
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|food.farmgate": -24664,
+     "ruralHousehold|burg.demandPurchase": 20069,
+     "ruralHousehold|household.marketWages": 11718,
+     "ruralHousehold|rural.goodsRepay": 9857,
+     "ruralHousehold|foodProcessing.householdBuy": -7884,
+     "ruralHousehold|household.statePay": 6043,
+     "ruralHousehold|salt.householdBuy": -3684,
+     "ruralHousehold|rural.goodsPurchase": -3387
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -40994,
+     "burg|craft.ingredients": 32582,
+     "burg|craftCredit.repay": 20606,
+     "burg|craft.sales": -17591,
+     "burg|guild.poorRelief": -17405,
+     "burg|household.urbanSpend": 17375,
+     "burg|guild.surplusShare": -8302,
+     "burg|burg.demandPurchase": 5064
+    },
+    "flows": {
+     "sink|householdFood|Chicken": 66986,
+     "source|ruralHarvest|Chicken": 65956,
+     "sink|householdFood|Flour": -37868,
+     "source|burgCraft|Flour": -37104,
+     "sink|householdFood|Beer": -30748,
+     "source|burgCraft|Beer": -30426,
+     "transfer|burgShelfMade|Beer": -30426,
+     "sink|livestockFeed|Fodder": -24664,
+     "source|ruralHarvest|Fodder": -20981,
+     "sink|recipeInput|Oats": -15690,
+     "sink|lordHousehold|Fodder": 13472,
+     "sink|recipeInput|Barrels": -12510
+    }
+   }
+  }
+ },
+ "2103": {
+  "y1": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     106568,
+     98775,
+     180223,
+     259109
+    ],
+    "beerCost[materials,wages,reuse]": [
+     121161,
+     3462,
+     3740
+    ],
+    "barrelsMade": 341932,
+    "craftWagesAll": 153293,
+    "craftMaterialsAll": 695837,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7041,
+     862,
+     905,
+     271053
+    ],
+    "townTreasuryYearEnd": 186318,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     746672,
+     171160,
+     87270,
+     74468
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     451281,
+     0,
+     259109
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9991
+    ],
+    "meanPrices": {
+     "Beer": 1.599,
+     "Barrels": 0.082,
+     "Barley": 0.905,
+     "Wheat": 1.206,
+     "Rye": 0.905,
+     "Oats": 0.855,
+     "Bread": 0.108,
+     "Flour": 0.161
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2234842,
+      2125490
+     ],
+     "burg": [
+      1932068,
+      2052724
+     ],
+     "market": [
+      4042480,
+      4250159
+     ],
+     "state": [
+      726871,
+      754254
+     ],
+     "guild": [
+      67657,
+      55883
+     ]
+    },
+    "people[towns,country]": [
+     1296.215,
+     9153407.06
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     75972,
+     71442,
+     90186,
+     141739
+    ],
+    "beerCost[materials,wages,reuse]": [
+     81501,
+     2442,
+     2750
+    ],
+    "barrelsMade": 187541,
+    "craftWagesAll": 142784,
+    "craftMaterialsAll": 653487,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7040,
+     845,
+     666,
+     268670
+    ],
+    "townTreasuryYearEnd": 192323,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     643881,
+     157667,
+     92039,
+     65603
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     396208,
+     0,
+     141739
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9989
+    ],
+    "meanPrices": {
+     "Beer": 1.719,
+     "Barrels": 0.071,
+     "Barley": 0.861,
+     "Wheat": 1.148,
+     "Rye": 0.861,
+     "Oats": 0.813,
+     "Bread": 0.105,
+     "Flour": 0.153
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2133738,
+      2041971
+     ],
+     "burg": [
+      1885650,
+      2000301
+     ],
+     "market": [
+      3876654,
+      4051965
+     ],
+     "state": [
+      711454,
+      742589
+     ],
+     "guild": [
+      67825,
+      54448
+     ]
+    },
+    "people[towns,country]": [
+     1296.065,
+     9153407.44
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Boots": -4188,
+     "Barrels": -1435,
+     "Leather Goods": -1128,
+     "Beer": -1020,
+     "Cloth": -717,
+     "Nails": -492,
+     "Horseshoes": -475,
+     "Garments": -182
+    },
+    "craftUnitsByGood": {
+     "Barrels": -154391,
+     "Beer": -30596,
+     "Leather Goods": -7869,
+     "Wine": 625,
+     "Boots": 607,
+     "Mead": 267,
+     "Candles": 257,
+     "Tallow Candles": 215
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.grainRepay": -65776,
+     "ruralHousehold|burg.demandPurchase": 53633,
+     "ruralHousehold|rural.goodsPurchase": 31867,
+     "ruralHousehold|rural.goodsRepay": -29496,
+     "ruralHousehold|heating.ruralFuel": -18266,
+     "ruralHousehold|food.farmgate": -17623,
+     "ruralHousehold|lords.rent": 15466,
+     "ruralHousehold|household.ruralInTowns": 10706
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -99938,
+     "burg|craft.ingredients": 42353,
+     "burg|craft.sales": 34718,
+     "burg|household.urbanSpend": 26556,
+     "burg|guild.surplusShare": -15556,
+     "burg|craftCredit.repay": 13569,
+     "burg|craft.wages": 10511,
+     "burg|guild.poorRelief": -5523
+    },
+    "flows": {
+     "source|ruralHarvest|Chicken": 247407,
+     "sink|householdFood|Chicken": 241213,
+     "transfer|burgShelfMade|Barrels": -154391,
+     "source|burgCraft|Barrels": -147990,
+     "sink|recipeInput|Barrels": -118921,
+     "source|ruralHarvest|Fodder": -37854,
+     "source|burgCraft|Beer": -30596,
+     "transfer|burgShelfMade|Beer": -30596,
+     "sink|householdFood|Beer": -27333,
+     "sink|lordHousehold|Fodder": -25442,
+     "sink|recipeInput|Wheat": -17828,
+     "source|ruralHarvest|Wine": -12097
+    }
+   }
+  },
+  "y2": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     77803,
+     73369,
+     172913,
+     246282
+    ],
+    "beerCost[materials,wages,reuse]": [
+     78530,
+     2633,
+     2805
+    ],
+    "barrelsMade": 110908,
+    "craftWagesAll": 154192,
+    "craftMaterialsAll": 549537,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7163,
+     871,
+     544,
+     241247
+    ],
+    "townTreasuryYearEnd": 189818,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     766646,
+     339965,
+     339196,
+     216592
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     398123,
+     48696,
+     246282
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9899
+    ],
+    "meanPrices": {
+     "Beer": 1.31,
+     "Barrels": 0.139,
+     "Barley": 0.893,
+     "Wheat": 1.19,
+     "Rye": 0.893,
+     "Oats": 0.843,
+     "Bread": 0.106,
+     "Flour": 0.159
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1671490,
+      1714987
+     ],
+     "burg": [
+      1912652,
+      1909153
+     ],
+     "market": [
+      4046497,
+      4017596
+     ],
+     "state": [
+      1100136,
+      1068611
+     ],
+     "guild": [
+      31511,
+      34300
+     ]
+    },
+    "people[towns,country]": [
+     1302.175,
+     9181036.17
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     47371,
+     44974,
+     91829,
+     136803
+    ],
+    "beerCost[materials,wages,reuse]": [
+     45894,
+     1600,
+     1702
+    ],
+    "barrelsMade": 80299,
+    "craftWagesAll": 152308,
+    "craftMaterialsAll": 506292,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7158,
+     863,
+     432,
+     229170
+    ],
+    "townTreasuryYearEnd": 196018,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     705824,
+     304256,
+     377918,
+     162004
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     332337,
+     33383,
+     136803
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9875
+    ],
+    "meanPrices": {
+     "Beer": 1.299,
+     "Barrels": 0.114,
+     "Barley": 0.89,
+     "Wheat": 1.187,
+     "Rye": 0.89,
+     "Oats": 0.841,
+     "Bread": 0.108,
+     "Flour": 0.158
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1588277,
+      1627010
+     ],
+     "burg": [
+      1850098,
+      1846403
+     ],
+     "market": [
+      3822889,
+      3801843
+     ],
+     "state": [
+      1005175,
+      985449
+     ],
+     "guild": [
+      35296,
+      37708
+     ]
+    },
+    "people[towns,country]": [
+     1301.249,
+     9180059.13
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1032,
+     "Boots": -744,
+     "Horseshoes": 557,
+     "Leather Goods": -273,
+     "Barrels": -253,
+     "Linen Garments": -197,
+     "Harnesses": -174,
+     "Garments": -165
+    },
+    "craftUnitsByGood": {
+     "Barrels": -30610,
+     "Beer": -30433,
+     "Leather Goods": -5094,
+     "Boots": -3357,
+     "Horseshoes": 282,
+     "Charcoal": 191,
+     "Tools": 158,
+     "Preserved food": 151
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.goodsRepay": -57176,
+     "ruralHousehold|rural.goodsPurchase": 48653,
+     "ruralHousehold|burg.demandPurchase": 32810,
+     "ruralHousehold|household.statePay": -32006,
+     "ruralHousehold|rural.grainRepay": -17632,
+     "ruralHousehold|salt.householdBuy": 15667,
+     "ruralHousehold|salt.ruralReceivable": 15531,
+     "ruralHousehold|food.farmgate": -13138
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -170544,
+     "burg|craft.sales": 80327,
+     "burg|craft.ingredients": 43248,
+     "burg|craftCredit.repay": 34446,
+     "burg|guild.poorRelief": 22913,
+     "burg|freight.townCargo": -7419,
+     "burg|household.urbanSpend": 6313,
+     "burg|guild.surplusShare": -4767
+    },
+    "flows": {
+     "source|ruralHarvest|Fodder": -56449,
+     "sink|householdFood|Flour": -42365,
+     "source|burgCraft|Flour": -41049,
+     "transfer|burgShelfMade|Barrels": -30610,
+     "source|burgCraft|Beer": -30433,
+     "transfer|burgShelfMade|Beer": -30433,
+     "sink|householdFood|Beer": -28395,
+     "sink|livestockFeed|Fodder": -22187,
+     "source|burgCraft|Barrels": -20884,
+     "sink|householdFood|Chicken": 20160,
+     "sink|recipeInput|Barrels": -18672,
+     "source|mineSupply|Salt": -18271
+    }
+   }
+  },
+  "y3": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     71870,
+     70402,
+     203161,
+     273563
+    ],
+    "beerCost[materials,wages,reuse]": [
+     69739,
+     2373,
+     2658
+    ],
+    "barrelsMade": 85953,
+    "craftWagesAll": 143497,
+    "craftMaterialsAll": 461562,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7250,
+     822,
+     576,
+     250610
+    ],
+    "townTreasuryYearEnd": 184150,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     844998,
+     295943,
+     400718,
+     260064
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     483436,
+     53925,
+     273563
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9673
+    ],
+    "meanPrices": {
+     "Beer": 1.244,
+     "Barrels": 0.121,
+     "Barley": 0.876,
+     "Wheat": 1.168,
+     "Rye": 0.876,
+     "Oats": 0.827,
+     "Bread": 0.087,
+     "Flour": 0.156
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1683685,
+      1674034
+     ],
+     "burg": [
+      1831148,
+      1836816
+     ],
+     "market": [
+      3788046,
+      3724992
+     ],
+     "state": [
+      862594,
+      884935
+     ],
+     "guild": [
+      32557,
+      30264
+     ]
+    },
+    "people[towns,country]": [
+     1307.068,
+     9217048.49
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     42683,
+     42734,
+     102930,
+     145664
+    ],
+    "beerCost[materials,wages,reuse]": [
+     41433,
+     1405,
+     1587
+    ],
+    "barrelsMade": 52643,
+    "craftWagesAll": 139870,
+    "craftMaterialsAll": 435718,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7249,
+     813,
+     517,
+     238433
+    ],
+    "townTreasuryYearEnd": 190749,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     811125,
+     261255,
+     439088,
+     213548
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     423335,
+     47494,
+     145664
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9543
+    ],
+    "meanPrices": {
+     "Beer": 1.236,
+     "Barrels": 0.096,
+     "Barley": 0.861,
+     "Wheat": 1.147,
+     "Rye": 0.861,
+     "Oats": 0.812,
+     "Bread": 0.086,
+     "Flour": 0.153
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1622022,
+      1609931
+     ],
+     "burg": [
+      1777395,
+      1782664
+     ],
+     "market": [
+      3601577,
+      3543597
+     ],
+     "state": [
+      773554,
+      791003
+     ],
+     "guild": [
+      35104,
+      33063
+     ]
+    },
+    "people[towns,country]": [
+     1304.226,
+     9214119.13
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Boots": -2313,
+     "Beer": -968,
+     "Horseshoes": 800,
+     "Garments": -302,
+     "Barrels": -275,
+     "Cloth": -203,
+     "Undyed Wool Cloth": 168,
+     "Wool Garments": -167
+    },
+    "craftUnitsByGood": {
+     "Barrels": -33310,
+     "Beer": -29187,
+     "Boots": -7226,
+     "Leather Goods": 1992,
+     "Horseshoes": 458,
+     "Oil": 77,
+     "Vinegar": 67,
+     "Wine": 64
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|household.statePay": -38378,
+     "ruralHousehold|salt.ruralReceivable": 30722,
+     "ruralHousehold|salt.householdBuy": 28137,
+     "ruralHousehold|rural.goodsRepay": -28002,
+     "ruralHousehold|household.marketWages": 21895,
+     "ruralHousehold|salt.livestock": -14800,
+     "ruralHousehold|rural.goodsPurchase": 10854,
+     "ruralHousehold|rural.grainRepay": -10640
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -76499,
+     "burg|craft.ingredients": 25846,
+     "burg|craftCredit.repay": 23527,
+     "burg|craft.sales": 20340,
+     "burg|household.urbanSpend": 4263,
+     "burg|craft.wages": 3627,
+     "burg|stipend.provinceLord": 2690,
+     "burg|burg.demandPurchase": -2311
+    },
+    "flows": {
+     "sink|householdFood|Flour": -60292,
+     "source|burgCraft|Flour": -59561,
+     "sink|householdFood|Chicken": 48253,
+     "source|ruralHarvest|Chicken": 42798,
+     "sink|livestockFeed|Salt": 34600,
+     "transfer|burgShelfMade|Barrels": -33310,
+     "sink|livestockFeed|Fodder": -32209,
+     "source|burgCraft|Barrels": -30414,
+     "source|burgCraft|Beer": -29187,
+     "transfer|burgShelfMade|Beer": -29187,
+     "sink|householdFood|Beer": -27668,
+     "sink|recipeInput|Oats": -20581
+    }
+   }
+  }
+ },
+ "2104": {
+  "y1": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     123538,
+     115161,
+     195492,
+     289834
+    ],
+    "beerCost[materials,wages,reuse]": [
+     143251,
+     4045,
+     4338
+    ],
+    "barrelsMade": 354299,
+    "craftWagesAll": 148601,
+    "craftMaterialsAll": 674408,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7117,
+     834,
+     776,
+     230353
+    ],
+    "townTreasuryYearEnd": 198297,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     760768,
+     178468,
+     117967,
+     71268
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     455145,
+     0,
+     289834
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.666,
+     "Barrels": 0.095,
+     "Barley": 0.906,
+     "Wheat": 1.209,
+     "Rye": 0.906,
+     "Oats": 0.856,
+     "Bread": 0.111,
+     "Flour": 0.161
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2219798,
+      2115460
+     ],
+     "burg": [
+      1953175,
+      2079720
+     ],
+     "market": [
+      4067759,
+      4303399
+     ],
+     "state": [
+      714568,
+      738523
+     ],
+     "guild": [
+      68557,
+      56567
+     ]
+    },
+    "people[towns,country]": [
+     1356.296,
+     8105533.66
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     87959,
+     82574,
+     94574,
+     156328
+    ],
+    "beerCost[materials,wages,reuse]": [
+     95831,
+     2840,
+     3142
+    ],
+    "barrelsMade": 191054,
+    "craftWagesAll": 140485,
+    "craftMaterialsAll": 645639,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7117,
+     826,
+     486,
+     204831
+    ],
+    "townTreasuryYearEnd": 202858,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     643373,
+     170087,
+     130648,
+     62748
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     397327,
+     0,
+     156328
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.794,
+     "Barrels": 0.076,
+     "Barley": 0.863,
+     "Wheat": 1.15,
+     "Rye": 0.863,
+     "Oats": 0.815,
+     "Bread": 0.108,
+     "Flour": 0.153
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2083237,
+      2006829
+     ],
+     "burg": [
+      1913437,
+      2035422
+     ],
+     "market": [
+      3928640,
+      4116379
+     ],
+     "state": [
+      725191,
+      749602
+     ],
+     "guild": [
+      69591,
+      55561
+     ]
+    },
+    "people[towns,country]": [
+     1356.234,
+     8105533.92
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Boots": -2985,
+     "Barrels": -1531,
+     "Beer": -1205,
+     "Cloth": -605,
+     "Leather Goods": -468,
+     "Nails": -428,
+     "Undyed Wool Cloth": -249,
+     "Undyed Wool Garments": -170
+    },
+    "craftUnitsByGood": {
+     "Barrels": -163244,
+     "Beer": -35579,
+     "Boots": 5162,
+     "Leather Goods": 4350,
+     "Wine": 1781,
+     "Candles": 330,
+     "Mead": 299,
+     "Raisins": 136
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.grainRepay": -75510,
+     "ruralHousehold|rural.goodsRepay": -45251,
+     "ruralHousehold|household.ruralInTowns": 32038,
+     "ruralHousehold|heating.ruralFuel": -31135,
+     "ruralHousehold|burg.demandPurchase": 28288,
+     "ruralHousehold|rural.goodsPurchase": 24126,
+     "ruralHousehold|lords.rent": 20894,
+     "ruralHousehold|food.farmgate": -18351
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -101191,
+     "burg|craft.sales": 37599,
+     "burg|household.urbanSpend": 31134,
+     "burg|craft.ingredients": 28771,
+     "burg|craftCredit.repay": 22688,
+     "burg|guild.surplusShare": -16668,
+     "burg|craft.wages": 8116,
+     "burg|household.ruralTownDues": -8009
+    },
+    "flows": {
+     "source|ruralHarvest|Chicken": 278496,
+     "sink|householdFood|Chicken": 274390,
+     "transfer|burgShelfMade|Barrels": -163244,
+     "source|burgCraft|Barrels": -156829,
+     "sink|recipeInput|Barrels": -117527,
+     "source|ruralHarvest|Fodder": -49051,
+     "sink|lordHousehold|Fodder": -46931,
+     "source|burgCraft|Beer": -35579,
+     "transfer|burgShelfMade|Beer": -35579,
+     "sink|householdFood|Beer": -32588,
+     "source|burgCraft|Flour": -23007,
+     "sink|recipeInput|Wheat": -19620
+    }
+   }
+  },
+  "y2": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     100533,
+     96334,
+     165122,
+     261456
+    ],
+    "beerCost[materials,wages,reuse]": [
+     103556,
+     3475,
+     3854
+    ],
+    "barrelsMade": 83720,
+    "craftWagesAll": 146803,
+    "craftMaterialsAll": 542670,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7172,
+     829,
+     457,
+     205489
+    ],
+    "townTreasuryYearEnd": 200160,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     863168,
+     291752,
+     327718,
+     167708
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     440719,
+     29195,
+     261456
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     0.9996,
+     0.9912
+    ],
+    "meanPrices": {
+     "Beer": 1.372,
+     "Barrels": 0.169,
+     "Barley": 0.896,
+     "Wheat": 1.195,
+     "Rye": 0.896,
+     "Oats": 0.847,
+     "Bread": 0.1,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1601040,
+      1666601
+     ],
+     "burg": [
+      1942332,
+      1940469
+     ],
+     "market": [
+      4096782,
+      4034421
+     ],
+     "state": [
+      980140,
+      950089
+     ],
+     "guild": [
+      34945,
+      34825
+     ]
+    },
+    "people[towns,country]": [
+     1350.185,
+     8132719.27
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     58305,
+     56694,
+     89378,
+     146073
+    ],
+    "beerCost[materials,wages,reuse]": [
+     57516,
+     2014,
+     2260
+    ],
+    "barrelsMade": 59036,
+    "craftWagesAll": 143051,
+    "craftMaterialsAll": 487113,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7168,
+     808,
+     317,
+     193059
+    ],
+    "townTreasuryYearEnd": 202462,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     779463,
+     262831,
+     373227,
+     124049
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     363147,
+     19568,
+     146073
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     0.9997,
+     0.9908
+    ],
+    "meanPrices": {
+     "Beer": 1.373,
+     "Barrels": 0.14,
+     "Barley": 0.896,
+     "Wheat": 1.195,
+     "Rye": 0.896,
+     "Oats": 0.847,
+     "Bread": 0.101,
+     "Flour": 0.159
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1565181,
+      1608635
+     ],
+     "burg": [
+      1850954,
+      1851350
+     ],
+     "market": [
+      3872808,
+      3829682
+     ],
+     "state": [
+      928684,
+      905421
+     ],
+     "guild": [
+      38236,
+      39300
+     ]
+    },
+    "people[towns,country]": [
+     1349.548,
+     8132717.7
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1461,
+     "Boots": -1217,
+     "Garments": 390,
+     "Undyed Wool Cloth": -324,
+     "Wool Garments": -314,
+     "Horseshoes": -198,
+     "Barrels": -195,
+     "Harnesses": -191
+    },
+    "craftUnitsByGood": {
+     "Beer": -42228,
+     "Barrels": -24684,
+     "Boots": -7684,
+     "Leather Goods": -4484,
+     "Preserved food": 256,
+     "Ceramics": -222,
+     "Wine": 193,
+     "Sword": -103
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|burg.demandPurchase": 39714,
+     "ruralHousehold|rural.goodsRepay": -37509,
+     "ruralHousehold|rural.goodsPurchase": 27169,
+     "ruralHousehold|food.farmgate": -19626,
+     "ruralHousehold|household.marketWages": 18743,
+     "ruralHousehold|rural.grainRepay": -16583,
+     "ruralHousehold|foodProcessing.householdBuy": -7208,
+     "ruralHousehold|lords.rent": 6058
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -145757,
+     "burg|craft.ingredients": 55556,
+     "burg|craft.sales": 43943,
+     "burg|craftCredit.repay": 34297,
+     "burg|guild.poorRelief": 11137,
+     "burg|guild.surplusShare": 5020,
+     "burg|freight.townCargo": -4216,
+     "burg|craft.wages": 3753
+    },
+    "flows": {
+     "source|burgCraft|Beer": -42228,
+     "transfer|burgShelfMade|Beer": -42228,
+     "sink|householdFood|Beer": -39640,
+     "sink|householdFood|Flour": -34792,
+     "sink|livestockFeed|Salt": -33312,
+     "source|burgCraft|Flour": -33016,
+     "sink|recipeInput|Oats": -24776,
+     "transfer|burgShelfMade|Barrels": -24684,
+     "sink|recipeInput|Barrels": -22652,
+     "source|burgCraft|Barrels": -21537,
+     "sink|householdFood|Chicken": 20568,
+     "sink|recipeInput|Leather": -19282
+    }
+   }
+  },
+  "y3": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     89303,
+     88317,
+     195897,
+     284214
+    ],
+    "beerCost[materials,wages,reuse]": [
+     87499,
+     3007,
+     3462
+    ],
+    "barrelsMade": 77175,
+    "craftWagesAll": 135949,
+    "craftMaterialsAll": 446602,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7215,
+     782,
+     496,
+     183074
+    ],
+    "townTreasuryYearEnd": 203315,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     823062,
+     302790,
+     367787,
+     225742
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     485339,
+     44972,
+     284214
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9737
+    ],
+    "meanPrices": {
+     "Beer": 1.289,
+     "Barrels": 0.161,
+     "Barley": 0.878,
+     "Wheat": 1.17,
+     "Rye": 0.878,
+     "Oats": 0.829,
+     "Bread": 0.072,
+     "Flour": 0.156
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1636624,
+      1626862
+     ],
+     "burg": [
+      1836134,
+      1832979
+     ],
+     "market": [
+      3747781,
+      3677359
+     ],
+     "state": [
+      740522,
+      759586
+     ],
+     "guild": [
+      35693,
+      33771
+     ]
+    },
+    "people[towns,country]": [
+     1346.489,
+     8167170.52
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     55446,
+     55472,
+     96311,
+     151783
+    ],
+    "beerCost[materials,wages,reuse]": [
+     54978,
+     1872,
+     2094
+    ],
+    "barrelsMade": 73717,
+    "craftWagesAll": 134317,
+    "craftMaterialsAll": 409016,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     7212,
+     773,
+     434,
+     176220
+    ],
+    "townTreasuryYearEnd": 209676,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     805009,
+     295430,
+     390593,
+     172410
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     422687,
+     32460,
+     151783
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9742
+    ],
+    "meanPrices": {
+     "Beer": 1.313,
+     "Barrels": 0.131,
+     "Barley": 0.877,
+     "Wheat": 1.168,
+     "Rye": 0.877,
+     "Oats": 0.828,
+     "Bread": 0.076,
+     "Flour": 0.156
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1651077,
+      1633691
+     ],
+     "burg": [
+      1785058,
+      1777844
+     ],
+     "market": [
+      3663374,
+      3626300
+     ],
+     "state": [
+      705571,
+      717251
+     ],
+     "guild": [
+      35362,
+      34713
+     ]
+    },
+    "people[towns,country]": [
+     1344.83,
+     8167170.99
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1135,
+     "Boots": -1023,
+     "Horseshoes": 819,
+     "Leather Goods": -310,
+     "Wool Garments": -235,
+     "Nails": 187,
+     "Harnesses": -147,
+     "Wool Cloth": -117
+    },
+    "craftUnitsByGood": {
+     "Beer": -33857,
+     "Leather Goods": -8533,
+     "Boots": -6125,
+     "Barrels": -3459,
+     "Horseshoes": 355,
+     "Mead": 276,
+     "Candles": 128,
+     "Charcoal": 128
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|household.marketWages": 19174,
+     "ruralHousehold|rural.goodsPurchase": 18876,
+     "ruralHousehold|household.statePay": -13906,
+     "ruralHousehold|foodProcessing.householdBuy": -10619,
+     "ruralHousehold|rural.goodsRepay": -7286,
+     "ruralHousehold|food.farmgate": 5753,
+     "ruralHousehold|food.ruralRetail": 4920,
+     "ruralHousehold|household.ruralInTowns": -4822
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -57205,
+     "burg|craft.ingredients": 37589,
+     "burg|craftCredit.repay": 14876,
+     "burg|household.urbanSpend": 8439,
+     "burg|guild.surplusShare": 5147,
+     "burg|guild.poorRelief": -5039,
+     "burg|town.works": -3669,
+     "burg|craft.sales": 3602
+    },
+    "flows": {
+     "source|ruralHarvest|Chicken": 105317,
+     "sink|householdFood|Chicken": 104269,
+     "sink|householdFood|Flour": -83786,
+     "source|burgCraft|Flour": -81901,
+     "source|burgCraft|Beer": -33857,
+     "transfer|burgShelfMade|Beer": -33857,
+     "sink|householdFood|Beer": -32844,
+     "source|ruralHarvest|Fodder": -20543,
+     "sink|recipeInput|Oats": -18873,
+     "sink|recipeInput|Leather": -17971,
+     "sink|spoilage|Leather": 17080,
+     "source|containerReturn|Barrels": 15932
+    }
+   }
+  }
+ },
+ "2113": {
+  "y1": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     135660,
+     130608,
+     136652,
+     248309
+    ],
+    "beerCost[materials,wages,reuse]": [
+     152634,
+     4506,
+     4786
+    ],
+    "barrelsMade": 354514,
+    "craftWagesAll": 155064,
+    "craftMaterialsAll": 707902,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6495,
+     873,
+     552,
+     239931
+    ],
+    "townTreasuryYearEnd": 193008,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     712626,
+     161193,
+     49840,
+     67603
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     417131,
+     0,
+     248309
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.735,
+     "Barrels": 0.101,
+     "Barley": 0.901,
+     "Wheat": 1.201,
+     "Rye": 0.901,
+     "Oats": 0.851,
+     "Bread": 0.107,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2327846,
+      2401637
+     ],
+     "burg": [
+      2069536,
+      2158903
+     ],
+     "market": [
+      4152439,
+      4315396
+     ],
+     "state": [
+      808836,
+      820075
+     ],
+     "guild": [
+      74511,
+      58852
+     ]
+    },
+    "people[towns,country]": [
+     1190.706,
+     9076429.66
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     94677,
+     91580,
+     61620,
+     134249
+    ],
+    "beerCost[materials,wages,reuse]": [
+     103597,
+     3095,
+     3338
+    ],
+    "barrelsMade": 202465,
+    "craftWagesAll": 145449,
+    "craftMaterialsAll": 662381,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6495,
+     860,
+     334,
+     234573
+    ],
+    "townTreasuryYearEnd": 202813,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     604123,
+     147916,
+     53940,
+     59294
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     365879,
+     0,
+     134249
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     1.0
+    ],
+    "meanPrices": {
+     "Beer": 1.918,
+     "Barrels": 0.074,
+     "Barley": 0.858,
+     "Wheat": 1.143,
+     "Rye": 0.858,
+     "Oats": 0.81,
+     "Bread": 0.104,
+     "Flour": 0.152
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      2210480,
+      2309431
+     ],
+     "burg": [
+      2026009,
+      2105570
+     ],
+     "market": [
+      4000605,
+      4134432
+     ],
+     "state": [
+      773970,
+      790886
+     ],
+     "guild": [
+      78679,
+      60558
+     ]
+    },
+    "people[towns,country]": [
+     1190.593,
+     9076429.96
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Boots": -3326,
+     "Beer": -1411,
+     "Barrels": -1397,
+     "Leather Goods": -1200,
+     "Nails": -691,
+     "Cloth": -550,
+     "Undyed Wool Cloth": -289,
+     "Wool Cloth": -197
+    },
+    "craftUnitsByGood": {
+     "Barrels": -152049,
+     "Beer": -40983,
+     "Leather Goods": -8586,
+     "Boots": 5132,
+     "Wine": -859,
+     "Tallow Candles": 188,
+     "Mead": 186,
+     "Nails": -142
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.goodsRepay": -57303,
+     "ruralHousehold|rural.grainRepay": -56464,
+     "ruralHousehold|rural.goodsPurchase": 43634,
+     "ruralHousehold|household.ruralInTowns": 37345,
+     "ruralHousehold|food.farmgate": -30020,
+     "ruralHousehold|burg.demandPurchase": 25994,
+     "ruralHousehold|heating.ruralFuel": -25554,
+     "ruralHousehold|household.marketWages": 17293
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -126187,
+     "burg|craft.sales": 53252,
+     "burg|craft.ingredients": 45522,
+     "burg|household.urbanSpend": 34929,
+     "burg|craftCredit.repay": 17604,
+     "burg|guild.surplusShare": -15557,
+     "burg|craft.wages": 9615,
+     "burg|household.ruralTownDues": -9336
+    },
+    "flows": {
+     "source|ruralHarvest|Chicken": 294317,
+     "sink|householdFood|Chicken": 290482,
+     "transfer|burgShelfMade|Barrels": -152049,
+     "source|burgCraft|Barrels": -142769,
+     "sink|recipeInput|Barrels": -119590,
+     "source|burgCraft|Beer": -40983,
+     "transfer|burgShelfMade|Beer": -40983,
+     "sink|householdFood|Beer": -39028,
+     "sink|lordHousehold|Fodder": -26507,
+     "source|ruralHarvest|Fodder": -22451,
+     "sink|recipeInput|Wheat": -16548,
+     "source|ruralHarvest|Wine": -12317
+    }
+   }
+  },
+  "y2": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     96768,
+     91994,
+     135633,
+     227627
+    ],
+    "beerCost[materials,wages,reuse]": [
+     101871,
+     3343,
+     3584
+    ],
+    "barrelsMade": 143870,
+    "craftWagesAll": 153534,
+    "craftMaterialsAll": 570641,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6532,
+     862,
+     317,
+     227268
+    ],
+    "townTreasuryYearEnd": 196003,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     690779,
+     264715,
+     340976,
+     173549
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     359963,
+     36722,
+     227627
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9972
+    ],
+    "meanPrices": {
+     "Beer": 1.476,
+     "Barrels": 0.123,
+     "Barley": 0.901,
+     "Wheat": 1.201,
+     "Rye": 0.901,
+     "Oats": 0.851,
+     "Bread": 0.096,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1732601,
+      1793432
+     ],
+     "burg": [
+      1949151,
+      1946156
+     ],
+     "market": [
+      3876202,
+      3821220
+     ],
+     "state": [
+      951312,
+      938717
+     ],
+     "guild": [
+      44702,
+      44589
+     ]
+    },
+    "people[towns,country]": [
+     1193.776,
+     9103645.6
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     57492,
+     54922,
+     71469,
+     126390
+    ],
+    "beerCost[materials,wages,reuse]": [
+     61730,
+     1996,
+     2081
+    ],
+    "barrelsMade": 106954,
+    "craftWagesAll": 153255,
+    "craftMaterialsAll": 532341,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6531,
+     861,
+     178,
+     221178
+    ],
+    "townTreasuryYearEnd": 203455,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     613149,
+     241088,
+     384143,
+     123972
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     302658,
+     22563,
+     126390
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9953
+    ],
+    "meanPrices": {
+     "Beer": 1.472,
+     "Barrels": 0.103,
+     "Barley": 0.9,
+     "Wheat": 1.2,
+     "Rye": 0.9,
+     "Oats": 0.85,
+     "Bread": 0.097,
+     "Flour": 0.16
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1697058,
+      1731685
+     ],
+     "burg": [
+      1869924,
+      1869282
+     ],
+     "market": [
+      3747646,
+      3693039
+     ],
+     "state": [
+      954289,
+      939893
+     ],
+     "guild": [
+      48070,
+      49281
+     ]
+    },
+    "people[towns,country]": [
+     1193.654,
+     9103645.53
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1347,
+     "Boots": 804,
+     "Barrels": -304,
+     "Leather Goods": -168,
+     "Garments": 157,
+     "Linen Garments": 147,
+     "Cloth": 140,
+     "Undyed Wool Garments": -125
+    },
+    "craftUnitsByGood": {
+     "Beer": -39276,
+     "Barrels": -36917,
+     "Boots": 4289,
+     "Leather Goods": -3983,
+     "Ceramics": 124,
+     "Tallow Candles": 118,
+     "Wine": 116,
+     "Arrows": 73
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|rural.goodsPurchase": 40774,
+     "ruralHousehold|rural.goodsRepay": -37304,
+     "ruralHousehold|burg.demandPurchase": 37298,
+     "ruralHousehold|food.farmgate": -35298,
+     "ruralHousehold|household.marketWages": 21516,
+     "ruralHousehold|household.ruralInTowns": 16736,
+     "ruralHousehold|rural.grainRepay": -10774,
+     "ruralHousehold|foodProcessing.householdBuy": -10670
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -131231,
+     "burg|craft.sales": 44976,
+     "burg|craftCredit.repay": 38641,
+     "burg|craft.ingredients": 38299,
+     "burg|guild.poorRelief": 7990,
+     "burg|household.ruralTownDues": -4184,
+     "burg|guild.surplusShare": 2823,
+     "burg|household.urbanSpend": 2658
+    },
+    "flows": {
+     "sink|lordHousehold|Fodder": -41368,
+     "source|burgCraft|Beer": -39276,
+     "transfer|burgShelfMade|Beer": -39276,
+     "sink|householdFood|Beer": -37072,
+     "transfer|burgShelfMade|Barrels": -36917,
+     "sink|recipeInput|Barrels": -33620,
+     "source|burgCraft|Barrels": -32550,
+     "source|ruralHarvest|Fodder": -28875,
+     "sink|recipeInput|Oats": -20540,
+     "source|mineSupply|Salt": 15690,
+     "source|burgCraft|Flour": -15079,
+     "sink|recipeInput|Barley": -14886
+    }
+   }
+  },
+  "y3": {
+   "p0": {
+    "beer[made,drunk,unmet,demand]": [
+     80245,
+     80773,
+     164620,
+     245392
+    ],
+    "beerCost[materials,wages,reuse]": [
+     78664,
+     2670,
+     3012
+    ],
+    "barrelsMade": 102583,
+    "craftWagesAll": 146110,
+    "craftMaterialsAll": 479573,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6639,
+     833,
+     272,
+     223996
+    ],
+    "townTreasuryYearEnd": 196949,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     706335,
+     233227,
+     386735,
+     217714
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     402366,
+     49424,
+     245392
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9771
+    ],
+    "meanPrices": {
+     "Beer": 1.309,
+     "Barrels": 0.102,
+     "Barley": 0.884,
+     "Wheat": 1.178,
+     "Rye": 0.884,
+     "Oats": 0.835,
+     "Bread": 0.068,
+     "Flour": 0.157
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1707149,
+      1704943
+     ],
+     "burg": [
+      1856836,
+      1855889
+     ],
+     "market": [
+      3649753,
+      3615170
+     ],
+     "state": [
+      935793,
+      935780
+     ],
+     "guild": [
+      46053,
+      44710
+     ]
+    },
+    "people[towns,country]": [
+     1197.808,
+     9138453.71
+    ]
+   },
+   "p1": {
+    "beer[made,drunk,unmet,demand]": [
+     48299,
+     48307,
+     85562,
+     133869
+    ],
+    "beerCost[materials,wages,reuse]": [
+     47787,
+     1620,
+     1774
+    ],
+    "barrelsMade": 76879,
+    "craftWagesAll": 145958,
+    "craftMaterialsAll": 462631,
+    "towns[workforce,used,emptyLeaving,leftAll]": [
+     6633,
+     834,
+     235,
+     213714
+    ],
+    "townTreasuryYearEnd": 196291,
+    "grain[bought,imported,unsoldHarvest,spoiled]": [
+     693977,
+     241175,
+     418140,
+     168891
+    ],
+    "grainMeanMonthly[granary,overflow,brewingDemand]": [
+     351462,
+     37605,
+     133869
+    ],
+    "food[ruralSupplied/need,urbanSupplied/need]": [
+     1.0,
+     0.9775
+    ],
+    "meanPrices": {
+     "Beer": 1.328,
+     "Barrels": 0.096,
+     "Barley": 0.879,
+     "Wheat": 1.171,
+     "Rye": 0.879,
+     "Oats": 0.83,
+     "Bread": 0.069,
+     "Flour": 0.156
+    },
+    "money[in,out]": {
+     "ruralHousehold": [
+      1759773,
+      1749043
+     ],
+     "burg": [
+      1803065,
+      1810229
+     ],
+     "market": [
+      3648408,
+      3616773
+     ],
+     "state": [
+      938211,
+      935136
+     ],
+     "guild": [
+      42122,
+      41814
+     ]
+    },
+    "people[towns,country]": [
+     1197.214,
+     9138214.32
+    ]
+   },
+   "change": {
+    "craftWagesByGood": {
+     "Beer": -1051,
+     "Boots": 928,
+     "Horseshoes": 213,
+     "Barrels": -199,
+     "Leather Goods": 191,
+     "Undyed Wool Cloth": -142,
+     "Garments": 120,
+     "Linen Garments": -105
+    },
+    "craftUnitsByGood": {
+     "Beer": -31946,
+     "Barrels": -25703,
+     "Boots": 6722,
+     "Leather Goods": 5457,
+     "Mead": 161,
+     "Horseshoes": 116,
+     "Preserved food": -85,
+     "Ceramics": 75
+    },
+    "ruralHouseholdNetByChannel": {
+     "ruralHousehold|household.marketWages": 43268,
+     "ruralHousehold|rural.goodsRepay": 24693,
+     "ruralHousehold|salt.ruralReceivable": -22780,
+     "ruralHousehold|foodProcessing.householdBuy": -20029,
+     "ruralHousehold|rural.goodsPurchase": -16198,
+     "ruralHousehold|salt.livestock": 11475,
+     "ruralHousehold|food.farmgate": 10888,
+     "ruralHousehold|burg.demandPurchase": 10513
+    },
+    "burgNetByChannel": {
+     "burg|craft.consignmentSettle": -57264,
+     "burg|craftCredit.repay": 36178,
+     "burg|household.urbanSpend": 22854,
+     "burg|craft.ingredients": 16941,
+     "burg|guild.poorRelief": -10169,
+     "burg|craft.sales": -9263,
+     "burg|guild.surplusShare": -5006,
+     "burg|town.works": -4770
+    },
+    "flows": {
+     "sink|lordHousehold|Fodder": -99425,
+     "sink|householdFood|Flour": -62495,
+     "source|burgCraft|Flour": -52405,
+     "source|ruralHarvest|Fodder": -52380,
+     "sink|householdFood|Chicken": 34519,
+     "source|ruralHarvest|Chicken": 34327,
+     "sink|householdFood|Beer": -32466,
+     "source|burgCraft|Beer": -31946,
+     "transfer|burgShelfMade|Beer": -31946,
+     "transfer|burgShelfMade|Barrels": -25703,
+     "source|burgCraft|Barrels": -24514,
+     "sink|livestockFeed|Fodder": 19492
+    }
+   }
+  }
+ }
+}
