@@ -1,8 +1,8 @@
 # CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
 
 - 作成日: 2026-12-14
-- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H4 完了）
-- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 完了（§21）・H5 以降は未実装
+- 改訂日: 2026-12-14（§16 の判断 1〜6 を推した案で確定、H0〜H5 完了）
+- 状態: 設計確定・H0 完了（§17）・H1 完了（§18）・H2 完了（§19）・H3 完了（§20）・H4 完了（§21）・H5 完了（§22）・H6 は未実装
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
@@ -475,7 +475,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 | **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 102 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す（結果は §19） |
 | **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する。**完了（2026-12-14、§20）** |
 | **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる。**完了（2026-12-14、§21）** |
-| **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない |
+| **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない。**完了（2026-12-14、§22。3D の目視は H6 へ）** |
 | **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内 |
 
 ---
@@ -748,3 +748,40 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 5. **FMG の町の範囲**: §20 の 5 のとおり、H6 で決める。
 
 次は **H5**（描画: 3D の崖の細分、2D の崖記号、樹木の除外）。
+
+---
+
+## 22. H5 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-relief-h5-20261214.md](../analytics/ce-meshless-fort-relief-h5-20261214.md)（全量 JSON 23 KB）。
+
+### 実装
+
+| 変更 | 内容 |
+| --- | --- |
+| 3D の崖の細分（[renderData.ts](../../src/city-editor/renderers/vector/renderData.ts)） | 岩体（`rock-mass`）がある時、自然の地面が 1.5 を超える傾き（`CLIFF_CELL_GRADE`）で横切る格子の升を、建物の切り土と同じ仕組み（`refined`）で約 1 m まで細かくする。細かくした升の点は、補間ではなくその場の傾きで土と岩の色を決める |
+| 2D の等高線と崖記号（[renderData.ts](../../src/city-editor/renderers/vector/renderData.ts)・[documentSvg.ts](../../src/city-editor/renderers/vector/documentSvg.ts)） | 崖の升とその隣の升では等高線の点を省き、線を分ける。代わりに、頂部と段丘の崖縁に沿って 4 m おきに、外へ向かう短いけば（`cliffHachures`）を描く。けばは、8 m 外で 4 m 以上下がる所だけに置き、下がる高さに応じて 2.5〜12 m の長さにする |
+| 樹木の除外（新設 [steepGround.ts](../../src/city-editor/generators/vector/terrain/steepGround.ts) の `vectorSteepGround`） | 岩体の面の帯を作る。崖縁の重心から各点を通る向きに、地面が 45°（`STEEP_GROUND_GRADE`）より緩むまで外へ読む。登り口の線は区間ごとに左右を読み、盛り土の脇の斜面も帯に入れる。頂部の平らな所は帯の穴にする |
+| 森林への適用 | 周りの森林（`raiseVectorForest`、[forest.ts](../../src/city-editor/generators/vector/generation/forest.ts)）は、田畑に加えてこの帯も除く。景観の森林（`rebuildVectorLandscape`、[landscape.ts](../../src/city-editor/generators/vector/landscape.ts)）は、この帯を障害物に加える |
+| 計測（[fortReliefH5Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortReliefH5Audit.cli.test.ts)） | 地面の頂点数、崖の上の等高線、崖記号、45° を超える所の森林、描画時間を測る |
+
+### 計測（46 本: 23 通り × 2 シード、`Relief scale` 1・3）
+
+- **3D の地面**: 頂点数の最大は 371,176（座標 1,113,528 floats）で、`RENDER_BUDGET`（1,800,000）の 62% に収まった。細分の前の最大は 215,401。
+- **2D の等高線**: 崖の上の等高線の点は、21.5%（H5 の前、シード 0 の 22 本）から 0.13% に減った。崖記号は 9,634 本。
+- **森林**: 岩の重心から 500 m 四方で、45° を超える所の森林は 9.1% から 4.2% に減った。
+- **描画時間**: 平均 838 ms、最大 2,072 ms（H5 の前は平均 361 ms、最大 585 ms）。
+- **目視**:
+  - 2D: `summit-crag`（`Relief scale` 3）で、崖縁の崖記号・森林の抜けた面・つづら折りの登城路を確かめた。
+  - 3D: 目視していない。
+
+### H6 へ引き継ぐ事柄
+
+1. **3D の目視**: 崖の縁の鋭さと岩の色を、CE の 3D 表示で確かめる。
+2. **描画時間**: 細分で描画時間が倍ほどになった（最大 2.1 s）。H6 の予算の判定で、細分の閾値（`CLIFF_CELL_GRADE`）と細かさ（約 1 m）を見直す。
+3. **岩の近くの急斜面の森林**: `cuesta-crest`・`escarpment-edge` では、崖縁から 200 m ほどの急斜面に森林が残る（岩の近くの 11〜24%）。岩体の面の帯の外にあり、原因は未特定である。
+4. **生成時間**: `Relief scale` 3 で 1 分を超える例がある（`pinnacle` 94 s、`escarpment-edge` 59 s）。H5 の前のコードでも同じ構成で 19.5 s かかっており、H5 の変更によるものではない。
+5. **`Relief scale` 3 の城の位置**: `pinnacle`（`Relief scale` 3、シード 0）で、城が岩から離れた所に建った。H4 の監査は `Relief scale` 1 だけだったので、H6 の総合検証で `Relief scale` 3 も確かめる。
+6. **`width-fold`**: §21 の 4 のとおり。
+
+次は **H6**（設定・UI・i18n と総合検証）。

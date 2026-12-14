@@ -146,6 +146,8 @@ export interface VectorRenderData {
   nodes: { id: string; position: Point }[];
   warnings: string[];
   contours?: ContourLine[];
+  /** Short strokes down a stronghold's cliffs from their brow, drawn in place of the contours there (§11.2). */
+  cliffHachures?: [Point, Point][];
   groundCutouts?: VectorPolygon[];
   landscapeTrees?: (VectorLandscapeTree & { elevationMeters: number })[];
   /** Wells and public basins drawn as the mesh editor's BV waterworks in 3D. */
@@ -224,6 +226,8 @@ const CISTERN_CURB_METERS = 0.6;
 const PLOT_WALL_METERS = { height: 1.1, width: 0.25 };
 /** A quay's stone face reaches this far below its top: past the deepest bed beside it (P8i-3). */
 const QUAY_FACE_DEPTH_METERS = 12;
+/** A lattice cell the natural ground falls across steeper than this (rise over run) is a cliff's, refined (§11.1). */
+const CLIFF_CELL_GRADE = 1.5;
 
 /**
  * A burgage street block's plots as surfaces (plan §5.4, B4): the yards as one ground (every plot, the vacant ones as
@@ -539,6 +543,42 @@ function strip(points: Point[], width: number): VectorPolygon[] {
 /** Adopted geometry only. The same clipped surfaces feed screen SVG, exports and 3D. */
 /** A building's access point further than this from its footprint is no street before its door (§5.1). */
 const STREET_REACH_METERS = 6;
+
+/** Spacing of the hachures along a brow, and the least fall below it that draws one. */
+const HACHURE_SPACING_METERS = 4;
+const HACHURE_MIN_DROP_METERS = 4;
+
+/**
+ * Hachures down each rock's cliffs (§11.2): every `HACHURE_SPACING_METERS` along its summit's and terraces' brows, a
+ * stroke outward where the ground falls at least `HACHURE_MIN_DROP_METERS` within 8 m, longer for a higher fall.
+ */
+function strongholdCliffHachures(doc: VectorCityDocument, height: (p: Point) => number): [Point, Point][] {
+  const out: [Point, Point][] = [];
+  for (const part of doc.environment?.relief?.parts ?? []) {
+    if (part.kind !== "rock-mass") continue;
+    for (const brow of [part.brow, ...(part.terraces ?? []).map(t => t.brow)]) {
+      const centre = polygonCentroid(brow);
+      for (let i = 0; i < brow.length; i++) {
+        const a = brow[i],
+          b = brow[(i + 1) % brow.length],
+          length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (length < 1e-6) continue;
+        let n: Point = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
+        const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (n[0] * (mid[0] - centre[0]) + n[1] * (mid[1] - centre[1]) < 0) n = [-n[0], -n[1]];
+        for (let t = HACHURE_SPACING_METERS / 2; t < length; t += HACHURE_SPACING_METERS) {
+          const p: Point = [a[0] + ((b[0] - a[0]) * t) / length, a[1] + ((b[1] - a[1]) * t) / length],
+            top = height([p[0] - n[0] * 3, p[1] - n[1] * 3]),
+            drop = top - height([p[0] + n[0] * 8, p[1] + n[1] * 8]);
+          if (drop < HACHURE_MIN_DROP_METERS) continue;
+          const reach = Math.min(12, 2.5 + drop * 0.12);
+          out.push([p, [p[0] + n[0] * reach, p[1] + n[1] * reach]]);
+        }
+      }
+    }
+  }
+  return out;
+}
 
 export function vectorRenderData(
   source: VectorCityDocument,
@@ -1538,7 +1578,9 @@ export function vectorRenderData(
     });
   }
   cutIndex = undefined;
-  let terrainMesh: VectorRenderData["terrain"], contours: ContourLine[] | undefined;
+  let terrainMesh: VectorRenderData["terrain"],
+    contours: ContourLine[] | undefined,
+    cliffHachures: [Point, Point][] | undefined;
   if (terrain.hasRelief) {
     // Fine enough for a motte or a castle hill: about 4 m in a town frame, no more than 385² vertices, with cells
     // straddling building/yard/castle/street cuts refined to ~1 m so coarse triangles never drape over levelled ground
@@ -1569,12 +1611,38 @@ export function vectorRenderData(
       naturalY[Math.min(count, Math.max(0, y)) * grid + Math.min(count, Math.max(0, x))];
     // Earth on gentle ground, grey rock on natural slopes steeper than 1:1 (§7.1). Using the natural slope avoids
     // painting vertical cut edges around buildings and yards as bare rock.
+    const earthOrRock = (slope: number) => {
+      const rock = Math.min(1, Math.max(0, (slope - 0.7) / 0.5));
+      return [0.925 + (0.55 - 0.925) * rock, 0.902 + (0.54 - 0.902) * rock, 0.851 + (0.52 - 0.851) * rock];
+    };
     for (let y = 0; y <= count; y++)
-      for (let x = 0; x <= count; x++) {
-        const slope = Math.hypot(natAt(x + 1, y) - natAt(x - 1, y), natAt(x, y + 1) - natAt(x, y - 1)) / (2 * step),
-          rock = Math.min(1, Math.max(0, (slope - 0.7) / 0.5));
-        colors.push(0.925 + (0.55 - 0.925) * rock, 0.902 + (0.54 - 0.902) * rock, 0.851 + (0.52 - 0.851) * rock);
-      }
+      for (let x = 0; x <= count; x++)
+        colors.push(
+          ...earthOrRock(Math.hypot(natAt(x + 1, y) - natAt(x - 1, y), natAt(x, y + 1) - natAt(x, y - 1)) / (2 * step))
+        );
+    // A stronghold's cliffs (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §11.1): a cell its natural ground
+    // falls across steeper than `CLIFF_CELL_GRADE` is refined like a cut, so the brow and the cliff's foot stand sharp
+    // rather than drape over the lattice's spacing; its finer points take their own colour from the slope there.
+    const cliffs =
+      terrain.relief && (doc.environment?.relief?.parts ?? []).some(part => part.kind === "rock-mass")
+        ? new Uint8Array(count * count)
+        : undefined;
+    if (cliffs)
+      for (let y = 0; y < count; y++)
+        for (let x = 0; x < count; x++) {
+          const i00 = y * grid + x,
+            n00 = naturalY[i00],
+            n10 = naturalY[i00 + 1],
+            n01 = naturalY[i00 + grid],
+            n11 = naturalY[i00 + grid + 1];
+          if (Math.max(n00, n10, n01, n11) - Math.min(n00, n10, n01, n11) > step * CLIFF_CELL_GRADE)
+            cliffs[y * count + x] = 1;
+        }
+    const slopeAt = (p: Point) =>
+      Math.hypot(
+        terrain.heightAt([p[0] + 1, p[1]]) - terrain.heightAt([p[0] - 1, p[1]]),
+        terrain.heightAt([p[0], p[1] + 1]) - terrain.heightAt([p[0], p[1] - 1])
+      ) / 2;
     const sub = terrain.relief ? Math.max(2, Math.min(4, Math.ceil(step / 1))) : 1,
       refined = new Uint8Array(count * count);
     if (sub > 1) {
@@ -1588,6 +1656,7 @@ export function vectorRenderData(
             c11 = cutDepth[i00 + grid + 1];
           if (Math.max(c00, c10, c01, c11) - Math.min(c00, c10, c01, c11) > 0.15) mark[y * count + x] = 1;
         }
+      if (cliffs) for (let i = 0; i < mark.length; i++) if (cliffs[i]) mark[i] = 1;
       for (let y = 0; y < count; y++)
         for (let x = 0; x < count; x++) {
           if (!mark[y * count + x]) continue;
@@ -1660,6 +1729,10 @@ export function vectorRenderData(
             else if (sy === sub && snapBottom) h = y01 + (y11 - y01) * tx;
             else h = groundAt([px, py]) - 0.01;
             points.push([px, h, py]);
+            if (cliffs?.[y * count + x]) {
+              colors.push(...earthOrRock(slopeAt([px, py])));
+              continue;
+            }
             const w00 = (1 - tx) * (1 - ty),
               w10 = tx * (1 - ty),
               w01 = (1 - tx) * ty,
@@ -1701,6 +1774,34 @@ export function vectorRenderData(
       },
       Math.max(5, (high - low) / 50)
     );
+    if (cliffs) {
+      // Over a cliff the contours crowd into a dark band: they are left out there, and the cliff drawn by its
+      // hachures instead (§11.2).
+      const onCliff = (p: Point) => {
+        const x = Math.floor((p[0] - originX) / step),
+          y = Math.floor((p[1] - originY) / step);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const cx = x + dx,
+              cy = y + dy;
+            if (cx >= 0 && cy >= 0 && cx < count && cy < count && cliffs[cy * count + cx]) return true;
+          }
+        return false;
+      };
+      contours = contours.flatMap(line => {
+        const runs: ContourLine[] = [];
+        let run: Point[] = [];
+        for (const p of line.points) {
+          if (onCliff(p)) {
+            if (run.length >= 2) runs.push({ elevation: line.elevation, points: run });
+            run = [];
+          } else run.push(p);
+        }
+        if (run.length >= 2) runs.push({ elevation: line.elevation, points: run });
+        return runs;
+      });
+      cliffHachures = strongholdCliffHachures(doc, terrain.heightAt);
+    }
   }
   if (terrain.relief) {
     // A harbour's quays, yards and piers lie level at their quay's height over the water (§5.6, P8i-3); its ships
@@ -1964,6 +2065,7 @@ export function vectorRenderData(
     nodes: nodes.map(n => ({ id: n.id, position: n.position })),
     warnings,
     contours,
+    ...(cliffHachures?.length ? { cliffHachures } : {}),
     groundCutouts: [
       ...Object.values(doc.environment?.defenses ?? {}).flatMap(p => p.ditches.flatMap(d => d.region)),
       ...(doc.environment?.harbor?.navigation.water ?? [])

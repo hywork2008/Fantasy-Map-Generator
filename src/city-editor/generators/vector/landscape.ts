@@ -5,6 +5,7 @@ import { polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geo
 import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 import { type LandscapeClimate, treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { vectorSteepGround } from "@/city-editor/generators/vector/terrain/steepGround";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -68,7 +69,9 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
       .map(r => ({ outer: r.outer, holes: r.holes })),
     ...landscape.parks.flatMap(p => p.lawns),
     ...landscape.cemeteries.map(c => ({ outer: c.boundary, holes: [] })),
-    ...landscape.farmSources.filter(f => f.locked).map(f => f.polygon)
+    ...landscape.farmSources.filter(f => f.locked).map(f => f.polygon),
+    // No wood on a rock's cliffs and faces over 45° (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9).
+    ...vectorSteepGround(doc)
   ];
   const regions =
     treeBiomeForClimate(landscape.context) === "none"

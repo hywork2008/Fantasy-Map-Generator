@@ -76,6 +76,20 @@ export function renderVectorDocument(
           "data-vector-contour": String(contour.elevation)
         })
       );
+    // A stronghold's cliffs: hachures down from their brow, where the contours are left out (steep-stronghold §11.2).
+    if (data.cliffHachures?.length)
+      group.append(
+        element("path", {
+          d: data.cliffHachures.map(([a, b]) => `M${a[0]} ${-a[1]} L${b[0]} ${-b[1]}`).join(" "),
+          fill: "none",
+          stroke: "#5f5446",
+          "stroke-opacity": ".8",
+          "stroke-width": ".7",
+          "stroke-linecap": "round",
+          "pointer-events": "none",
+          "data-vector-cliff-hachures": ""
+        })
+      );
     if (lastGround) lastGround.after(group);
     else svg.insertBefore(group, svg.firstChild!.nextSibling);
   };
@@ -120,7 +134,7 @@ export function renderVectorDocument(
     if (surface.kind === "feature" && ["farm", "forest", "landscape"].includes(surface.featureKind ?? ""))
       lastGround = drawn;
   }
-  if (data.contours?.length) drawContours();
+  if (data.contours?.length || data.cliffHachures?.length) drawContours();
   // A placed landmark's schematic art over its footprint, as the mesh editor draws it (P9k-3).
   const placed = document.environment?.placedLandmarks;
   for (const instance of Object.values(placed?.instances ?? {})) {

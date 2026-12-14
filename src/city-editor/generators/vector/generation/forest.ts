@@ -9,6 +9,7 @@ import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { landUseRegions } from "@/city-editor/generators/vector/landUse";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { vectorSteepGround } from "@/city-editor/generators/vector/terrain/steepGround";
 import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
@@ -222,9 +223,10 @@ export function raiseVectorForest(doc: VectorCityDocument): VectorCityDocument {
   const settings = vectorForestSettings(doc);
   if (settings?.mode !== "surroundings" || !doc.site) return doc;
   if (!vectorTreesGrow(doc)) return doc;
+  // No wood on a rock's cliffs and faces over 45° (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9).
   const countryside = vectorCountryside(doc),
-    farmed = landUseRegions(doc, ["arable", "meadow", "pasture"]),
-    regions = (farmed.length ? regionBoolean(countryside, farmed, "difference") : countryside).filter(
+    bare = [...landUseRegions(doc, ["arable", "meadow", "pasture"]), ...vectorSteepGround(doc)],
+    regions = (bare.length ? regionBoolean(countryside, bare, "difference") : countryside).filter(
       r => regionArea(r) >= MIN_REGION_M2 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))
     );
   if (!regions.length) return doc;
