@@ -1,0 +1,754 @@
+{
+ "2101": {
+  "y1": {
+   "emptyLeaving": {
+    "n": 1265,
+    "owedAtProductionOverMonthlySpend": [
+     0.003,
+     0.141,
+     0.385
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.358,
+     0.985
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.001,
+     0.034,
+     0.081
+    ],
+    "monthEndOverComfortable": [
+     0.07,
+     0.131,
+     0.318
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.112,
+     0.192,
+     0.503
+    ],
+    "sumOwedAtMonthEnd": 71850,
+    "sumMonthEnd": 154660
+   },
+   "others": {
+    "n": 3277,
+    "owedAtProductionOverMonthlySpend": [
+     0.0,
+     0.757,
+     3.08
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.031,
+     0.466
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.0,
+     0.165,
+     0.55
+    ],
+    "monthEndOverComfortable": [
+     0.728,
+     0.842,
+     1.041
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.805,
+     1.089,
+     1.61
+    ],
+    "sumOwedAtMonthEnd": 590818,
+    "sumMonthEnd": 2179486
+   }
+  },
+  "y2": {
+   "emptyLeaving": {
+    "n": 1531,
+    "owedAtProductionOverMonthlySpend": [
+     0.169,
+     0.482,
+     0.979
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.462,
+     1.465,
+     4.603
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.019,
+     0.049,
+     0.147
+    ],
+    "monthEndOverComfortable": [
+     0.024,
+     0.05,
+     0.137
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.059,
+     0.137,
+     0.31
+    ],
+    "sumOwedAtMonthEnd": 127244,
+    "sumMonthEnd": 77196
+   },
+   "others": {
+    "n": 3079,
+    "owedAtProductionOverMonthlySpend": [
+     0.928,
+     2.589,
+     4.913
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.132,
+     0.413,
+     0.801
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.264,
+     0.615,
+     1.056
+    ],
+    "monthEndOverComfortable": [
+     0.832,
+     1.055,
+     1.436
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.272,
+     1.771,
+     2.503
+    ],
+    "sumOwedAtMonthEnd": 1290407,
+    "sumMonthEnd": 3818060
+   }
+  },
+  "y3": {
+   "emptyLeaving": {
+    "n": 1342,
+    "owedAtProductionOverMonthlySpend": [
+     0.776,
+     1.827,
+     3.324
+    ],
+    "owedAtProductionOverStartTreasury": [
+     1.436,
+     3.766,
+     9.459
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.055,
+     0.164,
+     0.331
+    ],
+    "monthEndOverComfortable": [
+     0.027,
+     0.058,
+     0.129
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.116,
+     0.263,
+     0.494
+    ],
+    "sumOwedAtMonthEnd": 225035,
+    "sumMonthEnd": 73438
+   },
+   "others": {
+    "n": 3291,
+    "owedAtProductionOverMonthlySpend": [
+     1.776,
+     4.009,
+     7.698
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.234,
+     0.641,
+     1.411
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.429,
+     0.893,
+     1.562
+    ],
+    "monthEndOverComfortable": [
+     0.824,
+     1.061,
+     1.495
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.47,
+     2.136,
+     3.015
+    ],
+    "sumOwedAtMonthEnd": 1942231,
+    "sumMonthEnd": 4203325
+   }
+  }
+ },
+ "2103": {
+  "y1": {
+   "emptyLeaving": {
+    "n": 2531,
+    "owedAtProductionOverMonthlySpend": [
+     0.022,
+     0.336,
+     1.053
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.01,
+     0.751,
+     2.001
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.01,
+     0.071,
+     0.212
+    ],
+    "monthEndOverComfortable": [
+     0.069,
+     0.128,
+     0.282
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.136,
+     0.276,
+     0.659
+    ],
+    "sumOwedAtMonthEnd": 241156,
+    "sumMonthEnd": 262419
+   },
+   "others": {
+    "n": 5718,
+    "owedAtProductionOverMonthlySpend": [
+     0.0,
+     0.335,
+     2.661
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.003,
+     0.534
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.0,
+     0.099,
+     0.539
+    ],
+    "monthEndOverComfortable": [
+     0.572,
+     0.741,
+     0.891
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.719,
+     0.888,
+     1.36
+    ],
+    "sumOwedAtMonthEnd": 650601,
+    "sumMonthEnd": 2466999
+   }
+  },
+  "y2": {
+   "emptyLeaving": {
+    "n": 3016,
+    "owedAtProductionOverMonthlySpend": [
+     0.212,
+     0.807,
+     2.332
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.564,
+     2.119,
+     6.937
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.019,
+     0.084,
+     0.401
+    ],
+    "monthEndOverComfortable": [
+     0.022,
+     0.057,
+     0.141
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.059,
+     0.199,
+     0.641
+    ],
+    "sumOwedAtMonthEnd": 401560,
+    "sumMonthEnd": 146094
+   },
+   "others": {
+    "n": 5292,
+    "owedAtProductionOverMonthlySpend": [
+     0.915,
+     2.614,
+     4.761
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.154,
+     0.541,
+     1.129
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.246,
+     0.647,
+     1.083
+    ],
+    "monthEndOverComfortable": [
+     0.606,
+     0.909,
+     1.143
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.154,
+     1.64,
+     2.189
+    ],
+    "sumOwedAtMonthEnd": 1577743,
+    "sumMonthEnd": 4678135
+   }
+  },
+  "y3": {
+   "emptyLeaving": {
+    "n": 2665,
+    "owedAtProductionOverMonthlySpend": [
+     0.828,
+     2.113,
+     4.752
+    ],
+    "owedAtProductionOverStartTreasury": [
+     1.362,
+     4.115,
+     12.762
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.043,
+     0.232,
+     0.69
+    ],
+    "monthEndOverComfortable": [
+     0.022,
+     0.058,
+     0.136
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.098,
+     0.378,
+     0.891
+    ],
+    "sumOwedAtMonthEnd": 558905,
+    "sumMonthEnd": 125477
+   },
+   "others": {
+    "n": 5689,
+    "owedAtProductionOverMonthlySpend": [
+     1.467,
+     3.739,
+     7.225
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.241,
+     0.75,
+     1.592
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.362,
+     0.885,
+     1.449
+    ],
+    "monthEndOverComfortable": [
+     0.561,
+     0.956,
+     1.197
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.307,
+     1.924,
+     2.643
+    ],
+    "sumOwedAtMonthEnd": 2251563,
+    "sumMonthEnd": 5409473
+   }
+  }
+ },
+ "2104": {
+  "y1": {
+   "emptyLeaving": {
+    "n": 2299,
+    "owedAtProductionOverMonthlySpend": [
+     0.001,
+     0.168,
+     0.678
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.399,
+     1.5
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.001,
+     0.038,
+     0.139
+    ],
+    "monthEndOverComfortable": [
+     0.069,
+     0.13,
+     0.31
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.118,
+     0.246,
+     0.56
+    ],
+    "sumOwedAtMonthEnd": 170922,
+    "sumMonthEnd": 253489
+   },
+   "others": {
+    "n": 5550,
+    "owedAtProductionOverMonthlySpend": [
+     0.0,
+     0.21,
+     2.157
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.002,
+     0.353
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.0,
+     0.043,
+     0.392
+    ],
+    "monthEndOverComfortable": [
+     0.609,
+     0.768,
+     0.924
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.717,
+     0.85,
+     1.258
+    ],
+    "sumOwedAtMonthEnd": 532806,
+    "sumMonthEnd": 2686075
+   }
+  },
+  "y2": {
+   "emptyLeaving": {
+    "n": 2777,
+    "owedAtProductionOverMonthlySpend": [
+     0.131,
+     0.619,
+     1.767
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.408,
+     1.525,
+     4.314
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.013,
+     0.072,
+     0.255
+    ],
+    "monthEndOverComfortable": [
+     0.024,
+     0.063,
+     0.147
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.069,
+     0.205,
+     0.448
+    ],
+    "sumOwedAtMonthEnd": 379361,
+    "sumMonthEnd": 168134
+   },
+   "others": {
+    "n": 5084,
+    "owedAtProductionOverMonthlySpend": [
+     0.791,
+     2.139,
+     4.536
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.14,
+     0.4,
+     0.926
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.222,
+     0.517,
+     1.018
+    ],
+    "monthEndOverComfortable": [
+     0.638,
+     0.941,
+     1.151
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.04,
+     1.58,
+     2.246
+    ],
+    "sumOwedAtMonthEnd": 1333506,
+    "sumMonthEnd": 4720763
+   }
+  },
+  "y3": {
+   "emptyLeaving": {
+    "n": 2289,
+    "owedAtProductionOverMonthlySpend": [
+     0.274,
+     1.202,
+     3.435
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.675,
+     2.364,
+     6.693
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.019,
+     0.141,
+     0.434
+    ],
+    "monthEndOverComfortable": [
+     0.025,
+     0.072,
+     0.142
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.079,
+     0.278,
+     0.618
+    ],
+    "sumOwedAtMonthEnd": 475104,
+    "sumMonthEnd": 143461
+   },
+   "others": {
+    "n": 5584,
+    "owedAtProductionOverMonthlySpend": [
+     1.145,
+     3.127,
+     6.939
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.173,
+     0.558,
+     1.272
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.28,
+     0.688,
+     1.358
+    ],
+    "monthEndOverComfortable": [
+     0.737,
+     0.996,
+     1.289
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.182,
+     1.883,
+     2.793
+    ],
+    "sumOwedAtMonthEnd": 1792084,
+    "sumMonthEnd": 5857886
+   }
+  }
+ },
+ "2113": {
+  "y1": {
+   "emptyLeaving": {
+    "n": 1798,
+    "owedAtProductionOverMonthlySpend": [
+     0.0,
+     0.173,
+     0.631
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.429,
+     1.297
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.0,
+     0.04,
+     0.141
+    ],
+    "monthEndOverComfortable": [
+     0.087,
+     0.168,
+     0.352
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.139,
+     0.284,
+     0.659
+    ],
+    "sumOwedAtMonthEnd": 124793,
+    "sumMonthEnd": 214507
+   },
+   "others": {
+    "n": 4984,
+    "owedAtProductionOverMonthlySpend": [
+     0.0,
+     0.308,
+     2.455
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.0,
+     0.008,
+     0.471
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.0,
+     0.112,
+     0.534
+    ],
+    "monthEndOverComfortable": [
+     0.669,
+     0.803,
+     0.971
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.772,
+     0.959,
+     1.47
+    ],
+    "sumOwedAtMonthEnd": 741370,
+    "sumMonthEnd": 3008241
+   }
+  },
+  "y2": {
+   "emptyLeaving": {
+    "n": 2244,
+    "owedAtProductionOverMonthlySpend": [
+     0.149,
+     0.598,
+     1.642
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.426,
+     1.515,
+     4.257
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.017,
+     0.088,
+     0.321
+    ],
+    "monthEndOverComfortable": [
+     0.033,
+     0.084,
+     0.165
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.077,
+     0.213,
+     0.545
+    ],
+    "sumOwedAtMonthEnd": 260790,
+    "sumMonthEnd": 128869
+   },
+   "others": {
+    "n": 4561,
+    "owedAtProductionOverMonthlySpend": [
+     0.726,
+     2.41,
+     4.3
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.099,
+     0.445,
+     0.839
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.207,
+     0.583,
+     1.03
+    ],
+    "monthEndOverComfortable": [
+     0.738,
+     1.046,
+     1.447
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.185,
+     1.763,
+     2.447
+    ],
+    "sumOwedAtMonthEnd": 1569953,
+    "sumMonthEnd": 5089207
+   }
+  },
+  "y3": {
+   "emptyLeaving": {
+    "n": 1948,
+    "owedAtProductionOverMonthlySpend": [
+     0.392,
+     1.318,
+     3.33
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.805,
+     2.929,
+     8.13
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.025,
+     0.184,
+     0.532
+    ],
+    "monthEndOverComfortable": [
+     0.025,
+     0.07,
+     0.148
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     0.071,
+     0.315,
+     0.753
+    ],
+    "sumOwedAtMonthEnd": 322641,
+    "sumMonthEnd": 95771
+   },
+   "others": {
+    "n": 4869,
+    "owedAtProductionOverMonthlySpend": [
+     1.158,
+     3.415,
+     6.568
+    ],
+    "owedAtProductionOverStartTreasury": [
+     0.145,
+     0.611,
+     1.288
+    ],
+    "owedAtMonthEndOverComfortable": [
+     0.313,
+     0.771,
+     1.324
+    ],
+    "monthEndOverComfortable": [
+     0.717,
+     1.018,
+     1.516
+    ],
+    "monthEndPlusOwedOverComfortable": [
+     1.291,
+     1.994,
+     2.791
+    ],
+    "sumOwedAtMonthEnd": 2181204,
+    "sumMonthEnd": 5853710
+   }
+  }
+ }
+}

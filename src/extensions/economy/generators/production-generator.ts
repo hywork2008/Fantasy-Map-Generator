@@ -467,6 +467,55 @@ export function solveRuralBudgetScale(openBudget: number, entries: readonly Rura
   return scale;
 }
 
+/** A manufacture's lots after each cap (executeManufacture), for observation; `materials` is NaN where not checked. */
+export interface ManufactureCapEvent {
+  burgId: number;
+  marketId: number;
+  goodId: number;
+  /** Lots the labour offered makes. */
+  labour: number;
+  /** Lots the action allows (the calibrated target left, the recipe's yield). */
+  target: number;
+  /** Lots the town's purse pays at the planned cost; infinite with no cost. */
+  funds: number;
+  /** Lots the market's inputs allow, before the fresh cost check. */
+  materials: number;
+  /** Lots made (0 when it failed). */
+  made: number;
+  reason: ProductionConstraint | null;
+}
+
+let manufactureCapObserver: ((event: ManufactureCapEvent) => void) | null = null;
+
+/** A town's month of production at its end, for observation. */
+export interface BurgProductionEndEvent {
+  burgId: number;
+  marketId: number;
+  /** Craft workforce and the points used, in labour points. */
+  workforce: number;
+  used: number;
+  /** Craft credit the town drew before production (drawCraftCredit). */
+  creditDrawn: number;
+  /** The town's treasury when production began, after the credit. */
+  treasuryAtStart: number;
+  /** The town's treasury after the month's production. */
+  treasury: number;
+  /** Calibrated lots still unmade, by good id. Read only. */
+  remainingCalibratedLots: ReadonlyMap<number, number>;
+}
+
+let burgProductionEndObserver: ((event: BurgProductionEndEvent) => void) | null = null;
+
+/** Observation only (docs/analytics): sees each town's month of production at its end. */
+export function setBurgProductionEndObserver(observer: ((event: BurgProductionEndEvent) => void) | null): void {
+  burgProductionEndObserver = observer;
+}
+
+/** Observation only (docs/analytics): sees each manufacture's caps. */
+export function setManufactureCapObserver(observer: ((event: ManufactureCapEvent) => void) | null): void {
+  manufactureCapObserver = observer;
+}
+
 export class ProductionModule {
   /** Burg population points per market, counted once a production cycle. */
   private urbanPopulationByMarket: Map<number, number> | null = null;
@@ -571,8 +620,19 @@ export class ProductionModule {
       )
     );
     // Book credit tides the workshops over the months the purse is low (craftCredit.ts).
-    drawCraftCredit(burg);
+    const creditDrawn = drawCraftCredit(burg);
+    const treasuryAtStart = burg.treasury ?? 0;
     const craftWorkersUsed = this.runWorkerLoop(cycle.index, state);
+    burgProductionEndObserver?.({
+      burgId: burg.i ?? 0,
+      marketId: market.i,
+      workforce: state.workforce,
+      used: craftWorkersUsed.total,
+      creditDrawn,
+      treasuryAtStart,
+      treasury: burg.treasury ?? 0,
+      remainingCalibratedLots: state.remainingCalibratedLots
+    });
     recordUrbanCraftCapacity(
       burg.i,
       market.i,
@@ -1653,8 +1713,20 @@ export class ProductionModule {
       discontentMultiplier *
       (smithingProgram?.outputMultiplier ?? 1);
     const physicalRecipe = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
+    // Observation only: the lots each cap left (setManufactureCapObserver).
+    const caps = { labour: Number.NaN, target: maxYield, funds: Number.POSITIVE_INFINITY, materials: Number.NaN };
+    const observeCaps = (made: number, reason: ProductionConstraint | null) =>
+      manufactureCapObserver?.({
+        burgId: state.burg.i ?? 0,
+        marketId: state.market.i,
+        goodId: good.i,
+        ...caps,
+        made,
+        reason
+      });
     const failed = (reason: ProductionConstraint) => {
       recordProductionDiagnostic(state.productionDiagnostics, "execution", good.i, [reason]);
+      observeCaps(0, reason);
       return { yieldLots: 0, laborUsed: 0 };
     };
     if (!(outputMultiplier > 0)) return failed("productivity");
@@ -1664,6 +1736,7 @@ export class ProductionModule {
     const baseLaborPerLot = applyCalibration ? Math.max(1e-9, laborPointsForLots(good.name, 1, populationRate)) : 1;
     const laborPerLot = baseLaborPerLot / (physicalRecipe ? outputMultiplier : 1);
     const desiredLots = laborBudget / laborPerLot;
+    caps.labour = desiredLots;
     let actualYield = Math.min(desiredLots, maxYield);
     // A State's military order is made on the town's own money and bought by the State from the market
     // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
@@ -1698,6 +1771,7 @@ export class ProductionModule {
     const costPerLot = ingredientCostPerUnit + wageCostPerLot;
     if (costPerLot > 0) {
       const affordableYield = Math.max(0, availableFunds) / costPerLot;
+      caps.funds = affordableYield;
       actualYield = Math.min(actualYield, affordableYield);
     }
     // A cask goes out full and must come back before it is filled again: the market's empties and
@@ -1745,6 +1819,7 @@ export class ProductionModule {
           const fromMarket = Math.max(0, lots * ingredient.amount - (state.inventory[ingredient.goodId] || 0));
           return total + fromMarket * Markets.quoteMarket(state.market, ingredient.goodId, state.burg.i).buyPrice;
         }, 0);
+      caps.materials = actualYield;
       const cost = freshCost(actualYield);
       if (cost > Math.max(0, availableFunds) && cost > 0) actualYield *= Math.max(0, availableFunds) / cost;
       if (actualYield <= 0.001) return failed(cost > 0 && !(availableFunds > 0) ? "funds" : "materials");
@@ -1752,6 +1827,7 @@ export class ProductionModule {
     if (actualYield <= 0.001)
       return failed(costPerLot > 0 && availableFunds / costPerLot <= 0.001 ? "funds" : "outputTarget");
     const laborUsed = actualYield * laborPerLot;
+    observeCaps(actualYield, null);
 
     // Physical recipes improve work speed, never create material through an output bonus.
     const produced = physicalRecipe ? actualYield : rn(actualYield * outputMultiplier, 2);

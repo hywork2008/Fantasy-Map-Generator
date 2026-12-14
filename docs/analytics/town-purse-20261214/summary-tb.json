@@ -1,0 +1,2517 @@
+{
+ "2101": {
+  "months": 36,
+  "years": {
+   "y1": {
+    "townMonths": 4542,
+    "emptyLeaving": {
+     "n": 1265,
+     "spentOverMonthlySpend": [
+      0.238,
+      0.505,
+      1.759
+     ],
+     "startOverMonthlySpend": [
+      0.236,
+      0.504,
+      1.759
+     ],
+     "monthEndOverComfortable": [
+      0.07,
+      0.131,
+      0.318
+     ],
+     "drawnShare": 0.009,
+     "unusedShareOfWorkforce": 0.961,
+     "leftAll": 220441.8,
+     "credit": {
+      "noLendable": 0.637,
+      "treasuryAtLeastSpend": 0.314,
+      "noSpendYet": 0.04,
+      "drawn": 0.009
+     }
+    },
+    "others": {
+     "n": 3277,
+     "spentOverMonthlySpend": [
+      1.022,
+      1.333,
+      2.407
+     ],
+     "startOverMonthlySpend": [
+      4.785,
+      6.874,
+      10.069
+     ],
+     "monthEndOverComfortable": [
+      0.728,
+      0.842,
+      1.041
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.854,
+     "leftAll": 50941.4,
+     "credit": {
+      "treasuryAtLeastSpend": 0.893,
+      "noSpendYet": 0.102,
+      "noLendable": 0.004,
+      "drawn": 0.001
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 906,
+      "emptyLeavingShare": 0.032,
+      "leftByEmptyShare": 0.097
+     },
+     "1": {
+      "townMonths": 910,
+      "emptyLeavingShare": 0.014,
+      "leftByEmptyShare": 0.068
+     },
+     "2": {
+      "townMonths": 908,
+      "emptyLeavingShare": 0.806,
+      "leftByEmptyShare": 0.982
+     },
+     "3": {
+      "townMonths": 909,
+      "emptyLeavingShare": 0.451,
+      "leftByEmptyShare": 0.915
+     },
+     "4": {
+      "townMonths": 909,
+      "emptyLeavingShare": 0.089,
+      "leftByEmptyShare": 0.529
+     }
+    },
+    "sizeCuts": [
+     0.546,
+     0.997,
+     2.17,
+     4.281
+    ],
+    "emptyTowns": {
+     "towns": 384,
+     "everEmptyLeaving": 176,
+     "chronic": 75,
+     "chronicShareOfEmptyMonths": 0.643
+    },
+    "madeByEmpty": {
+     "Beer": 0.902,
+     "Preserved food": 0.042,
+     "Boots": 0.036,
+     "Candles": 0.003,
+     "Barrels": 0.003,
+     "Garments": 0.002,
+     "Leather Goods": 0.002,
+     "Cloth": 0.002
+    },
+    "madeByAll": {
+     "Beer": 0.442,
+     "Boots": 0.303,
+     "Leather Goods": 0.071,
+     "Preserved food": 0.064,
+     "Candles": 0.04,
+     "Barrels": 0.013,
+     "Mead": 0.009,
+     "Garments": 0.008
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.732,
+     "noLendable": 0.18,
+     "noSpendYet": 0.085,
+     "drawn": 0.004
+    }
+   },
+   "y2": {
+    "townMonths": 4610,
+    "emptyLeaving": {
+     "n": 1531,
+     "spentOverMonthlySpend": [
+      0.124,
+      0.33,
+      0.715
+     ],
+     "startOverMonthlySpend": [
+      0.123,
+      0.33,
+      0.714
+     ],
+     "monthEndOverComfortable": [
+      0.024,
+      0.05,
+      0.137
+     ],
+     "drawnShare": 0.006,
+     "unusedShareOfWorkforce": 0.978,
+     "leftAll": 253837.9,
+     "credit": {
+      "noLendable": 0.815,
+      "treasuryAtLeastSpend": 0.168,
+      "atCeiling": 0.01,
+      "drawn": 0.006,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 3079,
+     "spentOverMonthlySpend": [
+      0.858,
+      0.982,
+      1.132
+     ],
+     "startOverMonthlySpend": [
+      4.084,
+      6.241,
+      8.873
+     ],
+     "monthEndOverComfortable": [
+      0.832,
+      1.055,
+      1.436
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.851,
+     "leftAll": 37227.5,
+     "credit": {
+      "treasuryAtLeastSpend": 0.986,
+      "noLendable": 0.013,
+      "drawn": 0.001,
+      "noSpendYet": 0.001
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 922,
+      "emptyLeavingShare": 0.104,
+      "leftByEmptyShare": 0.254
+     },
+     "1": {
+      "townMonths": 921,
+      "emptyLeavingShare": 0.034,
+      "leftByEmptyShare": 0.179
+     },
+     "2": {
+      "townMonths": 918,
+      "emptyLeavingShare": 0.753,
+      "leftByEmptyShare": 0.979
+     },
+     "3": {
+      "townMonths": 926,
+      "emptyLeavingShare": 0.653,
+      "leftByEmptyShare": 0.962
+     },
+     "4": {
+      "townMonths": 923,
+      "emptyLeavingShare": 0.117,
+      "leftByEmptyShare": 0.678
+     }
+    },
+    "sizeCuts": [
+     0.551,
+     0.989,
+     2.164,
+     4.116
+    ],
+    "emptyTowns": {
+     "towns": 386,
+     "everEmptyLeaving": 183,
+     "chronic": 108,
+     "chronicShareOfEmptyMonths": 0.796
+    },
+    "madeByEmpty": {
+     "Beer": 0.834,
+     "Boots": 0.081,
+     "Preserved food": 0.033,
+     "Garments": 0.013,
+     "Candles": 0.009,
+     "Cloth": 0.007,
+     "Leather Goods": 0.004,
+     "Wine": 0.002
+    },
+    "madeByAll": {
+     "Beer": 0.455,
+     "Boots": 0.326,
+     "Leather Goods": 0.057,
+     "Candles": 0.037,
+     "Garments": 0.034,
+     "Tools": 0.012,
+     "Wool Garments": 0.009,
+     "Tallow Candles": 0.009
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.714,
+     "noLendable": 0.279,
+     "atCeiling": 0.003,
+     "drawn": 0.003,
+     "noSpendYet": 0.001
+    }
+   },
+   "y3": {
+    "townMonths": 4633,
+    "emptyLeaving": {
+     "n": 1342,
+     "spentOverMonthlySpend": [
+      0.224,
+      0.506,
+      0.92
+     ],
+     "startOverMonthlySpend": [
+      0.219,
+      0.5,
+      0.912
+     ],
+     "monthEndOverComfortable": [
+      0.027,
+      0.058,
+      0.129
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.977,
+     "leftAll": 237242.7,
+     "credit": {
+      "noLendable": 0.727,
+      "treasuryAtLeastSpend": 0.221,
+      "atCeiling": 0.05,
+      "drawn": 0.001,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 3291,
+     "spentOverMonthlySpend": [
+      0.774,
+      0.944,
+      1.091
+     ],
+     "startOverMonthlySpend": [
+      4.237,
+      6.365,
+      9.318
+     ],
+     "monthEndOverComfortable": [
+      0.824,
+      1.061,
+      1.495
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.855,
+     "leftAll": 34447.5,
+     "credit": {
+      "treasuryAtLeastSpend": 0.99,
+      "noLendable": 0.009,
+      "noSpendYet": 0.0,
+      "drawn": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 924,
+      "emptyLeavingShare": 0.035,
+      "leftByEmptyShare": 0.124
+     },
+     "1": {
+      "townMonths": 929,
+      "emptyLeavingShare": 0.023,
+      "leftByEmptyShare": 0.151
+     },
+     "2": {
+      "townMonths": 925,
+      "emptyLeavingShare": 0.621,
+      "leftByEmptyShare": 0.962
+     },
+     "3": {
+      "townMonths": 928,
+      "emptyLeavingShare": 0.647,
+      "leftByEmptyShare": 0.973
+     },
+     "4": {
+      "townMonths": 927,
+      "emptyLeavingShare": 0.124,
+      "leftByEmptyShare": 0.729
+     }
+    },
+    "sizeCuts": [
+     0.55,
+     0.977,
+     2.125,
+     4.12
+    ],
+    "emptyTowns": {
+     "towns": 387,
+     "everEmptyLeaving": 171,
+     "chronic": 86,
+     "chronicShareOfEmptyMonths": 0.706
+    },
+    "madeByEmpty": {
+     "Beer": 0.83,
+     "Boots": 0.087,
+     "Preserved food": 0.032,
+     "Garments": 0.015,
+     "Cloth": 0.008,
+     "Candles": 0.007,
+     "Furs": 0.003,
+     "Tools": 0.003
+    },
+    "madeByAll": {
+     "Beer": 0.455,
+     "Boots": 0.334,
+     "Leather Goods": 0.05,
+     "Garments": 0.035,
+     "Candles": 0.035,
+     "Tools": 0.017,
+     "Tallow Candles": 0.011,
+     "Mead": 0.01
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.767,
+     "noLendable": 0.217,
+     "atCeiling": 0.014,
+     "drawn": 0.001,
+     "noSpendYet": 0.0
+    }
+   }
+  },
+  "markets": [
+   [
+    1,
+    203317,
+    203317,
+    0,
+    16
+   ],
+   [
+    2,
+    191877,
+    191877,
+    0,
+    16
+   ],
+   [
+    3,
+    140136,
+    140136,
+    0,
+    16
+   ],
+   [
+    4,
+    61885,
+    54219,
+    4,
+    16
+   ],
+   [
+    5,
+    5387,
+    3521,
+    15,
+    16
+   ],
+   [
+    6,
+    1735,
+    0,
+    16,
+    16
+   ],
+   [
+    7,
+    1632,
+    0,
+    16,
+    16
+   ],
+   [
+    8,
+    1558,
+    0,
+    16,
+    16
+   ],
+   [
+    9,
+    1520,
+    0,
+    16,
+    16
+   ],
+   [
+    10,
+    1472,
+    0,
+    16,
+    16
+   ],
+   [
+    11,
+    2417,
+    1004,
+    15,
+    16
+   ],
+   [
+    12,
+    13312,
+    12176,
+    13,
+    16
+   ],
+   [
+    13,
+    16605,
+    15521,
+    12,
+    16
+   ],
+   [
+    14,
+    23521,
+    20739,
+    13,
+    16
+   ],
+   [
+    15,
+    14064,
+    12959,
+    13,
+    16
+   ],
+   [
+    16,
+    1389,
+    0,
+    16,
+    16
+   ],
+   [
+    17,
+    1385,
+    0,
+    16,
+    16
+   ],
+   [
+    18,
+    1357,
+    0,
+    16,
+    16
+   ],
+   [
+    19,
+    1328,
+    0,
+    16,
+    16
+   ],
+   [
+    20,
+    1299,
+    0,
+    16,
+    16
+   ],
+   [
+    21,
+    1301,
+    0,
+    16,
+    16
+   ],
+   [
+    22,
+    1308,
+    0,
+    16,
+    16
+   ],
+   [
+    23,
+    1294,
+    0,
+    16,
+    16
+   ],
+   [
+    24,
+    5016,
+    3744,
+    15,
+    16
+   ],
+   [
+    25,
+    4872,
+    3633,
+    15,
+    16
+   ],
+   [
+    26,
+    10122,
+    9050,
+    13,
+    16
+   ],
+   [
+    27,
+    3213,
+    1812,
+    14,
+    16
+   ],
+   [
+    28,
+    1289,
+    0,
+    16,
+    16
+   ],
+   [
+    29,
+    1286,
+    0,
+    16,
+    16
+   ],
+   [
+    30,
+    1281,
+    0,
+    16,
+    16
+   ],
+   [
+    31,
+    1279,
+    0,
+    16,
+    16
+   ],
+   [
+    32,
+    1247,
+    0,
+    16,
+    16
+   ],
+   [
+    33,
+    1233,
+    0,
+    16,
+    16
+   ],
+   [
+    34,
+    1237,
+    0,
+    16,
+    16
+   ],
+   [
+    35,
+    1226,
+    0,
+    16,
+    16
+   ],
+   [
+    36,
+    7940,
+    6764,
+    14,
+    16
+   ]
+  ]
+ },
+ "2103": {
+  "months": 36,
+  "years": {
+   "y1": {
+    "townMonths": 8249,
+    "emptyLeaving": {
+     "n": 2531,
+     "spentOverMonthlySpend": [
+      0.275,
+      0.584,
+      1.21
+     ],
+     "startOverMonthlySpend": [
+      0.274,
+      0.58,
+      1.206
+     ],
+     "monthEndOverComfortable": [
+      0.069,
+      0.128,
+      0.282
+     ],
+     "drawnShare": 0.009,
+     "unusedShareOfWorkforce": 0.957,
+     "leftAll": 409919.0,
+     "credit": {
+      "noLendable": 0.655,
+      "treasuryAtLeastSpend": 0.307,
+      "noSpendYet": 0.027,
+      "drawn": 0.009,
+      "atCeiling": 0.001
+     }
+    },
+    "others": {
+     "n": 5718,
+     "spentOverMonthlySpend": [
+      1.093,
+      1.509,
+      2.461
+     ],
+     "startOverMonthlySpend": [
+      3.427,
+      5.606,
+      8.241
+     ],
+     "monthEndOverComfortable": [
+      0.572,
+      0.741,
+      0.891
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.864,
+     "leftAll": 106504.9,
+     "credit": {
+      "treasuryAtLeastSpend": 0.888,
+      "noSpendYet": 0.109,
+      "noLendable": 0.003,
+      "drawn": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1648,
+      "emptyLeavingShare": 0.05,
+      "leftByEmptyShare": 0.134
+     },
+     "1": {
+      "townMonths": 1647,
+      "emptyLeavingShare": 0.053,
+      "leftByEmptyShare": 0.225
+     },
+     "2": {
+      "townMonths": 1648,
+      "emptyLeavingShare": 0.53,
+      "leftByEmptyShare": 0.902
+     },
+     "3": {
+      "townMonths": 1653,
+      "emptyLeavingShare": 0.609,
+      "leftByEmptyShare": 0.921
+     },
+     "4": {
+      "townMonths": 1653,
+      "emptyLeavingShare": 0.291,
+      "leftByEmptyShare": 0.707
+     }
+    },
+    "sizeCuts": [
+     0.37,
+     0.772,
+     1.469,
+     3.092
+    ],
+    "emptyTowns": {
+     "towns": 692,
+     "everEmptyLeaving": 388,
+     "chronic": 131,
+     "chronicShareOfEmptyMonths": 0.544
+    },
+    "madeByEmpty": {
+     "Beer": 0.837,
+     "Boots": 0.075,
+     "Preserved food": 0.048,
+     "Candles": 0.006,
+     "Leather Goods": 0.006,
+     "Barrels": 0.005,
+     "Garments": 0.004,
+     "Cloth": 0.004
+    },
+    "madeByAll": {
+     "Beer": 0.409,
+     "Boots": 0.321,
+     "Leather Goods": 0.072,
+     "Preserved food": 0.068,
+     "Candles": 0.04,
+     "Barrels": 0.013,
+     "Smoked Cheese": 0.009,
+     "Mead": 0.007
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.71,
+     "noLendable": 0.203,
+     "noSpendYet": 0.084,
+     "drawn": 0.003,
+     "atCeiling": 0.0
+    }
+   },
+   "y2": {
+    "townMonths": 8308,
+    "emptyLeaving": {
+     "n": 3016,
+     "spentOverMonthlySpend": [
+      0.112,
+      0.366,
+      0.821
+     ],
+     "startOverMonthlySpend": [
+      0.112,
+      0.363,
+      0.807
+     ],
+     "monthEndOverComfortable": [
+      0.022,
+      0.057,
+      0.141
+     ],
+     "drawnShare": 0.008,
+     "unusedShareOfWorkforce": 0.971,
+     "leftAll": 466300.9,
+     "credit": {
+      "noLendable": 0.803,
+      "treasuryAtLeastSpend": 0.181,
+      "drawn": 0.008,
+      "atCeiling": 0.006,
+      "noSpendYet": 0.002
+     }
+    },
+    "others": {
+     "n": 5292,
+     "spentOverMonthlySpend": [
+      0.864,
+      0.999,
+      1.138
+     ],
+     "startOverMonthlySpend": [
+      2.976,
+      4.492,
+      6.627
+     ],
+     "monthEndOverComfortable": [
+      0.606,
+      0.909,
+      1.143
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.856,
+     "leftAll": 62733.4,
+     "credit": {
+      "treasuryAtLeastSpend": 0.98,
+      "noLendable": 0.019,
+      "drawn": 0.001,
+      "noSpendYet": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1658,
+      "emptyLeavingShare": 0.112,
+      "leftByEmptyShare": 0.368
+     },
+     "1": {
+      "townMonths": 1662,
+      "emptyLeavingShare": 0.083,
+      "leftByEmptyShare": 0.434
+     },
+     "2": {
+      "townMonths": 1661,
+      "emptyLeavingShare": 0.526,
+      "leftByEmptyShare": 0.929
+     },
+     "3": {
+      "townMonths": 1665,
+      "emptyLeavingShare": 0.699,
+      "leftByEmptyShare": 0.949
+     },
+     "4": {
+      "townMonths": 1662,
+      "emptyLeavingShare": 0.394,
+      "leftByEmptyShare": 0.865
+     }
+    },
+    "sizeCuts": [
+     0.372,
+     0.776,
+     1.472,
+     3.095
+    ],
+    "emptyTowns": {
+     "towns": 696,
+     "everEmptyLeaving": 409,
+     "chronic": 202,
+     "chronicShareOfEmptyMonths": 0.758
+    },
+    "madeByEmpty": {
+     "Beer": 0.737,
+     "Boots": 0.143,
+     "Preserved food": 0.034,
+     "Garments": 0.02,
+     "Candles": 0.014,
+     "Cloth": 0.013,
+     "Wine": 0.01,
+     "Leather Goods": 0.009
+    },
+    "madeByAll": {
+     "Beer": 0.412,
+     "Boots": 0.34,
+     "Leather Goods": 0.074,
+     "Candles": 0.052,
+     "Garments": 0.032,
+     "Cloth": 0.011,
+     "Preserved food": 0.011,
+     "Wine": 0.009
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.69,
+     "noLendable": 0.304,
+     "drawn": 0.003,
+     "atCeiling": 0.002,
+     "noSpendYet": 0.001
+    }
+   },
+   "y3": {
+    "townMonths": 8354,
+    "emptyLeaving": {
+     "n": 2665,
+     "spentOverMonthlySpend": [
+      0.187,
+      0.471,
+      0.915
+     ],
+     "startOverMonthlySpend": [
+      0.184,
+      0.465,
+      0.911
+     ],
+     "monthEndOverComfortable": [
+      0.022,
+      0.058,
+      0.136
+     ],
+     "drawnShare": 0.003,
+     "unusedShareOfWorkforce": 0.972,
+     "leftAll": 422614.7,
+     "credit": {
+      "noLendable": 0.764,
+      "treasuryAtLeastSpend": 0.215,
+      "atCeiling": 0.017,
+      "drawn": 0.003,
+      "noSpendYet": 0.002
+     }
+    },
+    "others": {
+     "n": 5689,
+     "spentOverMonthlySpend": [
+      0.814,
+      0.967,
+      1.114
+     ],
+     "startOverMonthlySpend": [
+      3.119,
+      4.925,
+      7.488
+     ],
+     "monthEndOverComfortable": [
+      0.561,
+      0.956,
+      1.197
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.857,
+     "leftAll": 79022.3,
+     "credit": {
+      "treasuryAtLeastSpend": 0.984,
+      "noLendable": 0.015,
+      "noSpendYet": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1667,
+      "emptyLeavingShare": 0.11,
+      "leftByEmptyShare": 0.293
+     },
+     "1": {
+      "townMonths": 1674,
+      "emptyLeavingShare": 0.093,
+      "leftByEmptyShare": 0.368
+     },
+     "2": {
+      "townMonths": 1668,
+      "emptyLeavingShare": 0.415,
+      "leftByEmptyShare": 0.863
+     },
+     "3": {
+      "townMonths": 1674,
+      "emptyLeavingShare": 0.588,
+      "leftByEmptyShare": 0.932
+     },
+     "4": {
+      "townMonths": 1671,
+      "emptyLeavingShare": 0.389,
+      "leftByEmptyShare": 0.847
+     }
+    },
+    "sizeCuts": [
+     0.377,
+     0.786,
+     1.464,
+     3.073
+    ],
+    "emptyTowns": {
+     "towns": 698,
+     "everEmptyLeaving": 396,
+     "chronic": 160,
+     "chronicShareOfEmptyMonths": 0.656
+    },
+    "madeByEmpty": {
+     "Beer": 0.726,
+     "Boots": 0.148,
+     "Preserved food": 0.034,
+     "Garments": 0.024,
+     "Wine": 0.016,
+     "Cloth": 0.015,
+     "Candles": 0.011,
+     "Leather Goods": 0.005
+    },
+    "madeByAll": {
+     "Beer": 0.399,
+     "Boots": 0.362,
+     "Leather Goods": 0.063,
+     "Candles": 0.048,
+     "Garments": 0.034,
+     "Tools": 0.012,
+     "Cloth": 0.011,
+     "Preserved food": 0.01
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.739,
+     "noLendable": 0.254,
+     "atCeiling": 0.005,
+     "drawn": 0.001,
+     "noSpendYet": 0.001
+    }
+   }
+  },
+  "markets": [
+   [
+    1,
+    230930,
+    230930,
+    0,
+    26
+   ],
+   [
+    2,
+    211525,
+    211525,
+    0,
+    26
+   ],
+   [
+    3,
+    155494,
+    155485,
+    1,
+    26
+   ],
+   [
+    4,
+    80315,
+    30883,
+    10,
+    26
+   ],
+   [
+    5,
+    15197,
+    4926,
+    23,
+    26
+   ],
+   [
+    6,
+    2012,
+    0,
+    26,
+    26
+   ],
+   [
+    7,
+    1929,
+    0,
+    26,
+    26
+   ],
+   [
+    8,
+    1877,
+    0,
+    26,
+    26
+   ],
+   [
+    9,
+    1811,
+    0,
+    26,
+    26
+   ],
+   [
+    10,
+    1768,
+    0,
+    26,
+    26
+   ],
+   [
+    11,
+    1706,
+    0,
+    26,
+    26
+   ],
+   [
+    12,
+    1684,
+    188,
+    24,
+    26
+   ],
+   [
+    13,
+    4497,
+    2371,
+    24,
+    26
+   ],
+   [
+    14,
+    4788,
+    2218,
+    24,
+    26
+   ],
+   [
+    15,
+    1635,
+    0,
+    26,
+    26
+   ],
+   [
+    16,
+    1604,
+    0,
+    26,
+    26
+   ],
+   [
+    17,
+    1565,
+    0,
+    26,
+    26
+   ],
+   [
+    18,
+    1530,
+    0,
+    26,
+    26
+   ],
+   [
+    19,
+    1516,
+    0,
+    26,
+    26
+   ],
+   [
+    20,
+    2307,
+    0,
+    26,
+    26
+   ],
+   [
+    21,
+    1478,
+    0,
+    26,
+    26
+   ],
+   [
+    22,
+    2431,
+    0,
+    26,
+    26
+   ],
+   [
+    23,
+    3856,
+    0,
+    26,
+    26
+   ],
+   [
+    24,
+    3506,
+    2142,
+    25,
+    29
+   ],
+   [
+    25,
+    9282,
+    4883,
+    25,
+    29
+   ],
+   [
+    26,
+    13606,
+    6104,
+    24,
+    29
+   ],
+   [
+    27,
+    3516,
+    2147,
+    28,
+    29
+   ],
+   [
+    28,
+    1420,
+    0,
+    29,
+    29
+   ],
+   [
+    29,
+    1410,
+    0,
+    29,
+    29
+   ],
+   [
+    30,
+    1414,
+    0,
+    29,
+    29
+   ],
+   [
+    31,
+    1397,
+    0,
+    29,
+    29
+   ],
+   [
+    32,
+    1375,
+    0,
+    29,
+    29
+   ],
+   [
+    33,
+    1361,
+    0,
+    29,
+    29
+   ],
+   [
+    34,
+    1357,
+    0,
+    29,
+    29
+   ],
+   [
+    35,
+    1356,
+    0,
+    29,
+    29
+   ],
+   [
+    36,
+    7587,
+    6352,
+    25,
+    29
+   ]
+  ]
+ },
+ "2104": {
+  "months": 36,
+  "years": {
+   "y1": {
+    "townMonths": 7849,
+    "emptyLeaving": {
+     "n": 2299,
+     "spentOverMonthlySpend": [
+      0.282,
+      0.612,
+      1.386
+     ],
+     "startOverMonthlySpend": [
+      0.282,
+      0.609,
+      1.379
+     ],
+     "monthEndOverComfortable": [
+      0.069,
+      0.13,
+      0.31
+     ],
+     "drawnShare": 0.01,
+     "unusedShareOfWorkforce": 0.958,
+     "leftAll": 339552.1,
+     "credit": {
+      "noLendable": 0.621,
+      "treasuryAtLeastSpend": 0.341,
+      "noSpendYet": 0.029,
+      "drawn": 0.01
+     }
+    },
+    "others": {
+     "n": 5550,
+     "spentOverMonthlySpend": [
+      1.096,
+      1.458,
+      2.478
+     ],
+     "startOverMonthlySpend": [
+      3.894,
+      6.515,
+      9.289
+     ],
+     "monthEndOverComfortable": [
+      0.609,
+      0.768,
+      0.924
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.87,
+     "leftAll": 116251.2,
+     "credit": {
+      "treasuryAtLeastSpend": 0.885,
+      "noSpendYet": 0.11,
+      "noLendable": 0.003,
+      "drawn": 0.001
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1566,
+      "emptyLeavingShare": 0.02,
+      "leftByEmptyShare": 0.044
+     },
+     "1": {
+      "townMonths": 1570,
+      "emptyLeavingShare": 0.049,
+      "leftByEmptyShare": 0.231
+     },
+     "2": {
+      "townMonths": 1572,
+      "emptyLeavingShare": 0.64,
+      "leftByEmptyShare": 0.885
+     },
+     "3": {
+      "townMonths": 1570,
+      "emptyLeavingShare": 0.514,
+      "leftByEmptyShare": 0.822
+     },
+     "4": {
+      "townMonths": 1571,
+      "emptyLeavingShare": 0.24,
+      "leftByEmptyShare": 0.678
+     }
+    },
+    "sizeCuts": [
+     0.427,
+     0.9,
+     1.627,
+     3.245
+    ],
+    "emptyTowns": {
+     "towns": 655,
+     "everEmptyLeaving": 339,
+     "chronic": 135,
+     "chronicShareOfEmptyMonths": 0.62
+    },
+    "madeByEmpty": {
+     "Beer": 0.866,
+     "Boots": 0.06,
+     "Preserved food": 0.044,
+     "Garments": 0.005,
+     "Candles": 0.004,
+     "Leather Goods": 0.004,
+     "Cloth": 0.004,
+     "Barrels": 0.002
+    },
+    "madeByAll": {
+     "Beer": 0.453,
+     "Boots": 0.291,
+     "Preserved food": 0.069,
+     "Leather Goods": 0.063,
+     "Candles": 0.031,
+     "Mead": 0.009,
+     "Barrels": 0.009,
+     "Jewelry": 0.008
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.726,
+     "noLendable": 0.184,
+     "noSpendYet": 0.086,
+     "drawn": 0.004
+    }
+   },
+   "y2": {
+    "townMonths": 7861,
+    "emptyLeaving": {
+     "n": 2777,
+     "spentOverMonthlySpend": [
+      0.155,
+      0.445,
+      0.807
+     ],
+     "startOverMonthlySpend": [
+      0.154,
+      0.444,
+      0.806
+     ],
+     "monthEndOverComfortable": [
+      0.024,
+      0.063,
+      0.147
+     ],
+     "drawnShare": 0.012,
+     "unusedShareOfWorkforce": 0.974,
+     "leftAll": 388767.6,
+     "credit": {
+      "noLendable": 0.807,
+      "treasuryAtLeastSpend": 0.175,
+      "drawn": 0.012,
+      "atCeiling": 0.005,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 5084,
+     "spentOverMonthlySpend": [
+      0.846,
+      0.976,
+      1.12
+     ],
+     "startOverMonthlySpend": [
+      3.17,
+      5.122,
+      8.067
+     ],
+     "monthEndOverComfortable": [
+      0.638,
+      0.941,
+      1.151
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.861,
+     "leftAll": 92532.1,
+     "credit": {
+      "treasuryAtLeastSpend": 0.982,
+      "noLendable": 0.018,
+      "drawn": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1572,
+      "emptyLeavingShare": 0.076,
+      "leftByEmptyShare": 0.175
+     },
+     "1": {
+      "townMonths": 1565,
+      "emptyLeavingShare": 0.063,
+      "leftByEmptyShare": 0.208
+     },
+     "2": {
+      "townMonths": 1579,
+      "emptyLeavingShare": 0.594,
+      "leftByEmptyShare": 0.848
+     },
+     "3": {
+      "townMonths": 1571,
+      "emptyLeavingShare": 0.607,
+      "leftByEmptyShare": 0.857
+     },
+     "4": {
+      "townMonths": 1574,
+      "emptyLeavingShare": 0.424,
+      "leftByEmptyShare": 0.838
+     }
+    },
+    "sizeCuts": [
+     0.426,
+     0.899,
+     1.614,
+     3.243
+    ],
+    "emptyTowns": {
+     "towns": 656,
+     "everEmptyLeaving": 347,
+     "chronic": 202,
+     "chronicShareOfEmptyMonths": 0.813
+    },
+    "madeByEmpty": {
+     "Beer": 0.797,
+     "Boots": 0.106,
+     "Preserved food": 0.03,
+     "Garments": 0.017,
+     "Cloth": 0.01,
+     "Wine": 0.007,
+     "Candles": 0.006,
+     "Leather Goods": 0.004
+    },
+    "madeByAll": {
+     "Beer": 0.472,
+     "Boots": 0.316,
+     "Leather Goods": 0.058,
+     "Garments": 0.032,
+     "Candles": 0.03,
+     "Preserved food": 0.013,
+     "Cloth": 0.009,
+     "Tallow Candles": 0.008
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.697,
+     "noLendable": 0.297,
+     "drawn": 0.004,
+     "atCeiling": 0.002,
+     "noSpendYet": 0.0
+    }
+   },
+   "y3": {
+    "townMonths": 7873,
+    "emptyLeaving": {
+     "n": 2289,
+     "spentOverMonthlySpend": [
+      0.212,
+      0.559,
+      0.954
+     ],
+     "startOverMonthlySpend": [
+      0.212,
+      0.556,
+      0.949
+     ],
+     "monthEndOverComfortable": [
+      0.025,
+      0.072,
+      0.142
+     ],
+     "drawnShare": 0.009,
+     "unusedShareOfWorkforce": 0.976,
+     "leftAll": 352120.1,
+     "credit": {
+      "noLendable": 0.753,
+      "treasuryAtLeastSpend": 0.225,
+      "atCeiling": 0.012,
+      "drawn": 0.009,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 5584,
+     "spentOverMonthlySpend": [
+      0.802,
+      0.949,
+      1.109
+     ],
+     "startOverMonthlySpend": [
+      4.026,
+      6.068,
+      9.15
+     ],
+     "monthEndOverComfortable": [
+      0.737,
+      0.996,
+      1.289
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.86,
+     "leftAll": 96188.6,
+     "credit": {
+      "treasuryAtLeastSpend": 0.982,
+      "noLendable": 0.018,
+      "drawn": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1573,
+      "emptyLeavingShare": 0.064,
+      "leftByEmptyShare": 0.116
+     },
+     "1": {
+      "townMonths": 1575,
+      "emptyLeavingShare": 0.036,
+      "leftByEmptyShare": 0.089
+     },
+     "2": {
+      "townMonths": 1575,
+      "emptyLeavingShare": 0.41,
+      "leftByEmptyShare": 0.777
+     },
+     "3": {
+      "townMonths": 1574,
+      "emptyLeavingShare": 0.501,
+      "leftByEmptyShare": 0.827
+     },
+     "4": {
+      "townMonths": 1576,
+      "emptyLeavingShare": 0.442,
+      "leftByEmptyShare": 0.867
+     }
+    },
+    "sizeCuts": [
+     0.427,
+     0.902,
+     1.591,
+     3.22
+    ],
+    "emptyTowns": {
+     "towns": 657,
+     "everEmptyLeaving": 304,
+     "chronic": 147,
+     "chronicShareOfEmptyMonths": 0.711
+    },
+    "madeByEmpty": {
+     "Beer": 0.797,
+     "Boots": 0.103,
+     "Preserved food": 0.031,
+     "Garments": 0.02,
+     "Cloth": 0.009,
+     "Wine": 0.009,
+     "Candles": 0.005,
+     "Leather Goods": 0.004
+    },
+    "madeByAll": {
+     "Beer": 0.462,
+     "Boots": 0.32,
+     "Leather Goods": 0.054,
+     "Garments": 0.035,
+     "Candles": 0.031,
+     "Tools": 0.014,
+     "Preserved food": 0.011,
+     "Cloth": 0.009
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.762,
+     "noLendable": 0.232,
+     "atCeiling": 0.004,
+     "drawn": 0.003,
+     "noSpendYet": 0.0
+    }
+   }
+  },
+  "markets": [
+   [
+    1,
+    268203,
+    268203,
+    0,
+    27
+   ],
+   [
+    2,
+    236029,
+    236029,
+    0,
+    27
+   ],
+   [
+    3,
+    180833,
+    180833,
+    0,
+    27
+   ],
+   [
+    4,
+    89419,
+    50338,
+    10,
+    27
+   ],
+   [
+    5,
+    31327,
+    18313,
+    20,
+    27
+   ],
+   [
+    6,
+    8460,
+    6192,
+    25,
+    27
+   ],
+   [
+    7,
+    3323,
+    0,
+    27,
+    27
+   ],
+   [
+    8,
+    2230,
+    0,
+    27,
+    27
+   ],
+   [
+    9,
+    2148,
+    7,
+    26,
+    27
+   ],
+   [
+    10,
+    2069,
+    0,
+    27,
+    27
+   ],
+   [
+    11,
+    2019,
+    15,
+    26,
+    27
+   ],
+   [
+    12,
+    8100,
+    6266,
+    24,
+    27
+   ],
+   [
+    13,
+    9599,
+    6858,
+    22,
+    27
+   ],
+   [
+    14,
+    14953,
+    6843,
+    21,
+    27
+   ],
+   [
+    15,
+    3547,
+    1450,
+    23,
+    27
+   ],
+   [
+    16,
+    2020,
+    84,
+    26,
+    27
+   ],
+   [
+    17,
+    1914,
+    0,
+    27,
+    27
+   ],
+   [
+    18,
+    1852,
+    0,
+    27,
+    27
+   ],
+   [
+    19,
+    1819,
+    0,
+    27,
+    27
+   ],
+   [
+    20,
+    1812,
+    0,
+    27,
+    27
+   ],
+   [
+    21,
+    1768,
+    0,
+    27,
+    27
+   ],
+   [
+    22,
+    1797,
+    0,
+    27,
+    27
+   ],
+   [
+    23,
+    1779,
+    0,
+    27,
+    27
+   ],
+   [
+    24,
+    6580,
+    4959,
+    24,
+    27
+   ],
+   [
+    25,
+    6057,
+    4428,
+    24,
+    27
+   ],
+   [
+    26,
+    12506,
+    7221,
+    23,
+    27
+   ],
+   [
+    27,
+    6210,
+    4434,
+    24,
+    27
+   ],
+   [
+    28,
+    2499,
+    744,
+    26,
+    27
+   ],
+   [
+    29,
+    1765,
+    0,
+    27,
+    27
+   ],
+   [
+    30,
+    1736,
+    0,
+    27,
+    27
+   ],
+   [
+    31,
+    1729,
+    0,
+    27,
+    27
+   ],
+   [
+    32,
+    1729,
+    0,
+    27,
+    27
+   ],
+   [
+    33,
+    1685,
+    0,
+    27,
+    27
+   ],
+   [
+    34,
+    1664,
+    0,
+    27,
+    27
+   ],
+   [
+    35,
+    1625,
+    0,
+    27,
+    27
+   ],
+   [
+    36,
+    26728,
+    25237,
+    21,
+    27
+   ]
+  ]
+ },
+ "2113": {
+  "months": 36,
+  "years": {
+   "y1": {
+    "townMonths": 6782,
+    "emptyLeaving": {
+     "n": 1798,
+     "spentOverMonthlySpend": [
+      0.302,
+      0.638,
+      1.723
+     ],
+     "startOverMonthlySpend": [
+      0.302,
+      0.633,
+      1.712
+     ],
+     "monthEndOverComfortable": [
+      0.087,
+      0.168,
+      0.352
+     ],
+     "drawnShare": 0.016,
+     "unusedShareOfWorkforce": 0.953,
+     "leftAll": 283340.5,
+     "credit": {
+      "noLendable": 0.611,
+      "treasuryAtLeastSpend": 0.338,
+      "noSpendYet": 0.035,
+      "drawn": 0.016
+     }
+    },
+    "others": {
+     "n": 4984,
+     "spentOverMonthlySpend": [
+      1.081,
+      1.438,
+      2.439
+     ],
+     "startOverMonthlySpend": [
+      3.865,
+      5.499,
+      8.129
+     ],
+     "monthEndOverComfortable": [
+      0.669,
+      0.803,
+      0.971
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.854,
+     "leftAll": 107278.9,
+     "credit": {
+      "treasuryAtLeastSpend": 0.893,
+      "noSpendYet": 0.101,
+      "noLendable": 0.005,
+      "drawn": 0.001
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1354,
+      "emptyLeavingShare": 0.076,
+      "leftByEmptyShare": 0.211
+     },
+     "1": {
+      "townMonths": 1356,
+      "emptyLeavingShare": 0.049,
+      "leftByEmptyShare": 0.235
+     },
+     "2": {
+      "townMonths": 1359,
+      "emptyLeavingShare": 0.687,
+      "leftByEmptyShare": 0.977
+     },
+     "3": {
+      "townMonths": 1355,
+      "emptyLeavingShare": 0.405,
+      "leftByEmptyShare": 0.832
+     },
+     "4": {
+      "townMonths": 1358,
+      "emptyLeavingShare": 0.108,
+      "leftByEmptyShare": 0.392
+     }
+    },
+    "sizeCuts": [
+     0.433,
+     0.931,
+     1.862,
+     3.459
+    ],
+    "emptyTowns": {
+     "towns": 567,
+     "everEmptyLeaving": 261,
+     "chronic": 109,
+     "chronicShareOfEmptyMonths": 0.63
+    },
+    "madeByEmpty": {
+     "Beer": 0.867,
+     "Boots": 0.06,
+     "Preserved food": 0.042,
+     "Candles": 0.005,
+     "Garments": 0.004,
+     "Leather Goods": 0.004,
+     "Raisins": 0.004,
+     "Barrels": 0.004
+    },
+    "madeByAll": {
+     "Beer": 0.364,
+     "Boots": 0.346,
+     "Leather Goods": 0.086,
+     "Preserved food": 0.064,
+     "Candles": 0.053,
+     "Barrels": 0.014,
+     "Garments": 0.008,
+     "Mead": 0.007
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.746,
+     "noLendable": 0.166,
+     "noSpendYet": 0.084,
+     "drawn": 0.005
+    }
+   },
+   "y2": {
+    "townMonths": 6805,
+    "emptyLeaving": {
+     "n": 2244,
+     "spentOverMonthlySpend": [
+      0.183,
+      0.461,
+      0.888
+     ],
+     "startOverMonthlySpend": [
+      0.182,
+      0.453,
+      0.885
+     ],
+     "monthEndOverComfortable": [
+      0.033,
+      0.084,
+      0.165
+     ],
+     "drawnShare": 0.008,
+     "unusedShareOfWorkforce": 0.966,
+     "leftAll": 351303.9,
+     "credit": {
+      "noLendable": 0.778,
+      "treasuryAtLeastSpend": 0.205,
+      "drawn": 0.008,
+      "atCeiling": 0.008,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 4561,
+     "spentOverMonthlySpend": [
+      0.819,
+      0.972,
+      1.134
+     ],
+     "startOverMonthlySpend": [
+      3.325,
+      5.249,
+      7.394
+     ],
+     "monthEndOverComfortable": [
+      0.738,
+      1.046,
+      1.447
+     ],
+     "drawnShare": 0.001,
+     "unusedShareOfWorkforce": 0.85,
+     "leftAll": 98015.9,
+     "credit": {
+      "treasuryAtLeastSpend": 0.984,
+      "noLendable": 0.014,
+      "drawn": 0.001,
+      "noSpendYet": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1348,
+      "emptyLeavingShare": 0.12,
+      "leftByEmptyShare": 0.342
+     },
+     "1": {
+      "townMonths": 1371,
+      "emptyLeavingShare": 0.063,
+      "leftByEmptyShare": 0.256
+     },
+     "2": {
+      "townMonths": 1364,
+      "emptyLeavingShare": 0.648,
+      "leftByEmptyShare": 0.967
+     },
+     "3": {
+      "townMonths": 1361,
+      "emptyLeavingShare": 0.573,
+      "leftByEmptyShare": 0.882
+     },
+     "4": {
+      "townMonths": 1361,
+      "emptyLeavingShare": 0.244,
+      "leftByEmptyShare": 0.633
+     }
+    },
+    "sizeCuts": [
+     0.436,
+     0.931,
+     1.854,
+     3.473
+    ],
+    "emptyTowns": {
+     "towns": 568,
+     "everEmptyLeaving": 294,
+     "chronic": 150,
+     "chronicShareOfEmptyMonths": 0.746
+    },
+    "madeByEmpty": {
+     "Beer": 0.757,
+     "Boots": 0.131,
+     "Preserved food": 0.029,
+     "Garments": 0.02,
+     "Candles": 0.013,
+     "Cloth": 0.012,
+     "Wine": 0.009,
+     "Leather Goods": 0.009
+    },
+    "madeByAll": {
+     "Boots": 0.363,
+     "Beer": 0.361,
+     "Leather Goods": 0.088,
+     "Candles": 0.062,
+     "Garments": 0.035,
+     "Cloth": 0.013,
+     "Preserved food": 0.011,
+     "Tools": 0.009
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.727,
+     "noLendable": 0.266,
+     "drawn": 0.004,
+     "atCeiling": 0.003,
+     "noSpendYet": 0.0
+    }
+   },
+   "y3": {
+    "townMonths": 6817,
+    "emptyLeaving": {
+     "n": 1948,
+     "spentOverMonthlySpend": [
+      0.248,
+      0.489,
+      0.967
+     ],
+     "startOverMonthlySpend": [
+      0.247,
+      0.485,
+      0.961
+     ],
+     "monthEndOverComfortable": [
+      0.025,
+      0.07,
+      0.148
+     ],
+     "drawnShare": 0.008,
+     "unusedShareOfWorkforce": 0.971,
+     "leftAll": 310387.7,
+     "credit": {
+      "noLendable": 0.734,
+      "treasuryAtLeastSpend": 0.23,
+      "atCeiling": 0.027,
+      "drawn": 0.008,
+      "noSpendYet": 0.001
+     }
+    },
+    "others": {
+     "n": 4869,
+     "spentOverMonthlySpend": [
+      0.815,
+      0.964,
+      1.118
+     ],
+     "startOverMonthlySpend": [
+      3.437,
+      5.384,
+      8.572
+     ],
+     "monthEndOverComfortable": [
+      0.717,
+      1.018,
+      1.516
+     ],
+     "drawnShare": 0.0,
+     "unusedShareOfWorkforce": 0.85,
+     "leftAll": 86671.4,
+     "credit": {
+      "treasuryAtLeastSpend": 0.984,
+      "noLendable": 0.015,
+      "drawn": 0.0,
+      "noSpendYet": 0.0
+     }
+    },
+    "bySizeQuintile": {
+     "0": {
+      "townMonths": 1363,
+      "emptyLeavingShare": 0.139,
+      "leftByEmptyShare": 0.354
+     },
+     "1": {
+      "townMonths": 1362,
+      "emptyLeavingShare": 0.05,
+      "leftByEmptyShare": 0.178
+     },
+     "2": {
+      "townMonths": 1363,
+      "emptyLeavingShare": 0.511,
+      "leftByEmptyShare": 0.947
+     },
+     "3": {
+      "townMonths": 1364,
+      "emptyLeavingShare": 0.483,
+      "leftByEmptyShare": 0.879
+     },
+     "4": {
+      "townMonths": 1365,
+      "emptyLeavingShare": 0.246,
+      "leftByEmptyShare": 0.684
+     }
+    },
+    "sizeCuts": [
+     0.439,
+     0.935,
+     1.85,
+     3.472
+    ],
+    "emptyTowns": {
+     "towns": 569,
+     "everEmptyLeaving": 283,
+     "chronic": 114,
+     "chronicShareOfEmptyMonths": 0.642
+    },
+    "madeByEmpty": {
+     "Beer": 0.766,
+     "Boots": 0.122,
+     "Preserved food": 0.031,
+     "Garments": 0.019,
+     "Cloth": 0.014,
+     "Candles": 0.012,
+     "Wine": 0.007,
+     "Leather Goods": 0.006
+    },
+    "madeByAll": {
+     "Boots": 0.364,
+     "Beer": 0.359,
+     "Leather Goods": 0.084,
+     "Candles": 0.07,
+     "Garments": 0.037,
+     "Cloth": 0.014,
+     "Tools": 0.012,
+     "Preserved food": 0.009
+    },
+    "credit": {
+     "treasuryAtLeastSpend": 0.769,
+     "noLendable": 0.221,
+     "atCeiling": 0.008,
+     "drawn": 0.002,
+     "noSpendYet": 0.0
+    }
+   }
+  },
+  "markets": [
+   [
+    1,
+    260853,
+    260853,
+    0,
+    25
+   ],
+   [
+    2,
+    247118,
+    247118,
+    0,
+    25
+   ],
+   [
+    3,
+    193753,
+    193724,
+    0,
+    25
+   ],
+   [
+    4,
+    70334,
+    46473,
+    10,
+    25
+   ],
+   [
+    5,
+    14815,
+    2986,
+    23,
+    25
+   ],
+   [
+    6,
+    1647,
+    1,
+    24,
+    25
+   ],
+   [
+    7,
+    1600,
+    0,
+    25,
+    25
+   ],
+   [
+    8,
+    1548,
+    0,
+    25,
+    25
+   ],
+   [
+    9,
+    1723,
+    218,
+    24,
+    25
+   ],
+   [
+    10,
+    2120,
+    73,
+    24,
+    25
+   ],
+   [
+    11,
+    2383,
+    266,
+    24,
+    25
+   ],
+   [
+    12,
+    15949,
+    14730,
+    19,
+    25
+   ],
+   [
+    13,
+    23828,
+    22633,
+    17,
+    25
+   ],
+   [
+    14,
+    28991,
+    23290,
+    18,
+    25
+   ],
+   [
+    15,
+    11698,
+    10417,
+    20,
+    25
+   ],
+   [
+    16,
+    10521,
+    8582,
+    22,
+    25
+   ],
+   [
+    17,
+    5298,
+    4046,
+    23,
+    25
+   ],
+   [
+    18,
+    4430,
+    3191,
+    23,
+    25
+   ],
+   [
+    19,
+    3366,
+    0,
+    25,
+    25
+   ],
+   [
+    20,
+    1637,
+    0,
+    25,
+    25
+   ],
+   [
+    21,
+    1224,
+    0,
+    25,
+    25
+   ],
+   [
+    22,
+    1247,
+    0,
+    25,
+    25
+   ],
+   [
+    23,
+    3246,
+    0,
+    25,
+    25
+   ],
+   [
+    24,
+    32509,
+    31369,
+    20,
+    25
+   ],
+   [
+    25,
+    34331,
+    32175,
+    20,
+    25
+   ],
+   [
+    26,
+    34376,
+    30319,
+    19,
+    25
+   ],
+   [
+    27,
+    25613,
+    24433,
+    20,
+    25
+   ],
+   [
+    28,
+    17784,
+    16633,
+    22,
+    25
+   ],
+   [
+    29,
+    13062,
+    11926,
+    22,
+    25
+   ],
+   [
+    30,
+    7474,
+    6347,
+    22,
+    25
+   ],
+   [
+    31,
+    5664,
+    4254,
+    23,
+    25
+   ],
+   [
+    32,
+    3870,
+    0,
+    25,
+    25
+   ],
+   [
+    33,
+    1156,
+    0,
+    25,
+    25
+   ],
+   [
+    34,
+    1147,
+    0,
+    25,
+    25
+   ],
+   [
+    35,
+    1138,
+    0,
+    25,
+    25
+   ],
+   [
+    36,
+    46090,
+    45231,
+    18,
+    25
+   ]
+  ]
+ }
+}
