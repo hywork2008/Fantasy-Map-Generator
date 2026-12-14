@@ -27,6 +27,7 @@ import {
   vectorCastleAssembly,
   vectorFortApproachPlan
 } from "@/city-editor/generators/vector/generation/castle";
+import { foundationHeightMeters } from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { fortTargetCurtainArea } from "@/city-editor/generators/vector/generation/fortCurtain";
@@ -292,7 +293,10 @@ interface H6Case {
   /** From the ascent's foot (where it meets the road) up to the gate's level. */
   castleOuterClimbMeters?: number;
   maxTierStepMeters?: number;
-  /** The tallest masonry under the castle: the court's terrace face or a part's skirt. */
+  /**
+   * The tallest stone under a part of the castle (stepped castle §5.2, P1): from its floor to the lowest natural ground at
+   * its foot (`foundationHeightMeters`), along its walls and under its towers, gates and buildings.
+   */
   maxFoundationMeters?: number;
   /** The court's terrace face above the finished ground. */
   maxTerraceMeters?: number;
@@ -361,7 +365,40 @@ function measureTiers(
   ];
   row.maxSkirtMeters = r1(Math.max(0, ...skirts));
   row.maxTerraceMeters = r1(assembly.terrace ? Math.max(0, ...assembly.terrace.map(p => base - height(p))) : 0);
-  row.maxFoundationMeters = Math.max(row.maxSkirtMeters, row.maxTerraceMeters);
+  if (natural) {
+    const plan = (p: readonly [number, number]): Point => [p[0], -p[1]],
+      foot = (level: number | undefined, points: Point[]) =>
+        foundationHeightMeters(base + (level ?? 0), points.map(natural)),
+      along = (line: readonly (readonly [number, number])[], closed: boolean): Point[] =>
+        line.flatMap((p, i) => {
+          if (i === line.length - 1 && !closed) return [plan(p)];
+          const q = line[(i + 1) % line.length],
+            n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / STEP_METERS));
+          return Array.from(
+            { length: n },
+            (_, k): Point => plan([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n])
+          );
+        });
+    row.maxFoundationMeters = r1(
+      Math.max(
+        0,
+        ...input.walls.map(w => foot(w.baseMeters, along(w.line, w.closed))),
+        ...input.towers.map(t =>
+          foot(
+            t.baseMeters,
+            Array.from({ length: 8 }, (_, k) =>
+              plan([
+                t.at[0] + Math.cos((k * Math.PI) / 4) * t.radiusMeters,
+                t.at[1] + Math.sin((k * Math.PI) / 4) * t.radiusMeters
+              ])
+            )
+          )
+        ),
+        ...input.gates.map(g => foot(g.baseMeters, [plan(g.at)])),
+        ...input.buildings.map(b => foot(b.baseMeters, b.outline.map(plan)))
+      )
+    );
+  }
   const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
   if (curtain && natural) {
     const grounds = ringOf(curtain).map(natural);

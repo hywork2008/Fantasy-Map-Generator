@@ -52,6 +52,7 @@ import {
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
+import { isCastleTierId } from "./castleTiers";
 import {
   approachFallbackChain,
   buildFortApproachPlan,
@@ -2899,8 +2900,11 @@ function layVectorCastleWorks(
     gatePoint = evaluateAnchor(curtain, gate.anchor);
   // The castle's earthworks are laid anew: its platform first, which the motte and the ditches then stand on and cut.
   const relief = built.environment?.relief;
-  if (relief) relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID);
-  raiseCastlePlatform(built, settings);
+  // A stepped castle's tiers are its ground, not its works (stepped castle §5.4): they stay through a restyle, and the
+  // castle stands on them rather than on a platform of its own.
+  if (relief)
+    relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
+  if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
   const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,
       settings,
@@ -3393,7 +3397,12 @@ function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
     relief?.parts.length ?? 0,
     earthworks.length,
     mound?.kind === "mound" ? mound.center.join(",") : "",
-    platform?.kind === "platform" ? platform.levelMeters : ""
+    platform?.kind === "platform" ? platform.levelMeters : "",
+    // A stepped castle's tiers (stepped castle §5.4): a tier raised or lowered lays the castle out anew.
+    earthworks
+      .filter(w => w.kind === "platform" && isCastleTierId(w.id))
+      .map(w => `${w.id}@${w.kind === "platform" ? w.levelMeters : ""}`)
+      .join(",")
   ].join("|");
 }
 

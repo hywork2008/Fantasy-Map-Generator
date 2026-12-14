@@ -102,6 +102,9 @@ export type VectorReliefPart =
   | VectorReliefCastleLandformPart
   | VectorReliefRockMassPart;
 
+/** What a platform's edge shows (stepped castle §5.4): dressed stone, the rock cut back, or an earth bank. */
+export type VectorEarthworkFace = "masonry" | "rock" | "earth";
+
 /**
  * Earth people moved: they change the ground (§4.1). A motte is a flat-topped cone; a ditch a trench of
  * level floor with sloping sides along a line or ring; a platform the level ground of a castle (P9h-2).
@@ -122,6 +125,8 @@ export type VectorEarthwork =
        * ramp, whatever its edge. */
       ramp?: Point[];
       rampRunMeters?: number;
+      /** What its edge shows (a stepped castle's tier, §5.4); without it a cliff is rock and a slope earth. */
+      face?: VectorEarthworkFace;
     }
   | {
       kind: "mound";

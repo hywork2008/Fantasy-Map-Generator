@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-15（§14 の判断 1〜4 を推した案 A で確定。外部レビューの指摘を §16 のとおり反映）
-- 状態: P0 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)）。次は P1
+- 状態: P0・P1 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1 の記録](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)）。次は P2
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。地形の組み立て（設計図・岩体・山塊）はそのまま使う
 - 関連設計書:
@@ -202,7 +202,10 @@ interface CastleTier {
 - 切り土の深さ（`high − levelMeters`）は、岩の上で 8 m、柔らかい地面で 3 m まで（`TIER_MAX_CUT_METERS`）。
 - 盛り土・基壇の高さ（`levelMeters − low`）は、擁壁で 10 m、塔・建物の基壇で 14 m まで（`TIER_MAX_FILL_METERS`）。
 - 両方を満たす高さが無い時は、外形を狭めるか、段を 2 つに分ける。
-- 床の種類 `bed` は、切り土が深い時は `rock-cut`、盛り土が深い時は `podium`、どちらも浅い時は `levelled` とする。
+- 両方を満たす高さの中では、地面の高低の中ほどを採る（P1 の `tierFloor`）。切り土の上限は盛り土の上限より浅いので、中ほどが切り土の上限より低い時は、床を上限まで上げる。
+- 床の種類 `bed` は、切り土・盛り土の両方が 1.2 m（`TIER_SHALLOW_METERS`）以下なら `levelled`、盛り土が深い時は `podium`、切り土が深い時（同じ深さの時を含む。床を先に掘り、掘った土で盛る）は `rock-cut` とする。柔らかい地面の深い切り土は法面で地面へ戻るので、`rock-cut` でなく `levelled` とする（P1 の `tierBed`）。
+- 1 つの床で収まらない地面の高低は、擁壁で接する段の差（12 m）以下の等しい高さの帯に分け、帯ごとに床を決める（P1 の `splitTierRange`）。
+- **土台の高さの数え方**（P1 で確定）: 土台の高さは、部品の床から部品の足元（城壁の線の上、塔の外周、門、建物の外形）の土工の前の地面（`naturalHeightFunction`）の最も低い所までとする（`foundationHeightMeters`）。3D の裾（`skirtMeters`。城壁の外面から 3 m 先まで地面を読み、地面へ 2.5 m 埋める）は数えない。裾は地中に埋まるか岩の崖面に沿う物で、見える石積みではないためである。P0 で上限を超えた 48 本はすべて裾が原因で、足元で数えると 6 本（すべて FMG の地形）になった。
 
 今の `CASTLE_MAX_CUT_METERS`（1.2 m）は、平地の城（1 段）にだけ残す。
 
@@ -385,7 +388,7 @@ S 設計 H6 の監査（`fortReliefH6Audit.cli.test.ts`）に、次の指標を�
 | 城の中で登る高さ | `castleInnerClimbMeters` | 段階の上限（§4.2）以内 |
 | 城の外で登る高さ | `castleOuterClimbMeters` | 登城路の予算（S 設計 §8.3）以内 |
 | 接する段の差の最大 | `maxTierStepMeters` | 12 m 以下（通路でつなぐ段は 40 m 以下、`maxCorridorRiseMeters`） |
-| 基壇・擁壁の高さの最大 | `maxFoundationMeters` | 14 m 以下 |
+| 基壇・擁壁の高さの最大 | `maxFoundationMeters` | 14 m 以下。部品の足元の土工の前の地面から数え、裾は数えない（§5.2） |
 | 主郭の床の広さの割合 | `summitAreaShare` | 城壁の内側の面積の目標の 25〜45%（2 段以上の時） |
 | 診断 `fort-castle-unreachable` | — | 0 件 |
 | 3D の城の部品の floats | `castleRenderFloats` | 城の部品の今の最大の 2 倍以内。`RENDER_BUDGET`（1,800,000）は地面の格子（`terrainFloats`）の予算で、城の部品はこれとは別に数える |
@@ -444,7 +447,11 @@ S 設計 §3.2 の共通基準（城門アプローチの違反 0 件、`wallWat
 | **P5** | 3D（基壇・擁壁・石段の部品、段違いの城壁）と 2D | `castleKit.ts`・`castleAssembly.ts`・`documentSvg.ts`・`renderData.ts` | 3D と 2D の目視で、図（§1.4）の形が見える。`RENDER_BUDGET` 内 |
 | **P6** | 総合検証と S 設計 H6 への反映 | 監査一式、`fortApproachAudit.cli.test.ts` | §11 と S 設計 §3.2 の共通基準をすべて満たす |
 
-P0 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p0-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)）。次は **P1**（段の型・土台の上限・`platform` の `face`）。P0 の計測で、基壇・擁壁の上限（14 m）を超える 48 本はすべて部品の裾（`skirtMeters`）が原因と分かったので、P1 で裾を土台に数えるかを決める。
+P0 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p0-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)）。
+
+P1 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p1-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)）。段の型と規則は `generation/castleTiers.ts`、`platform` の `face` は `types/vector/relief.ts`、段の検査は `validation/environment.ts` の `validVectorRelief`（`castleTierProblems`）にある。城の作り直し（`layVectorCastleWorks`）が段の土工を残すことと、`laidCastlePlanCacheKey` が段の id と高さを読むことも、P1 で入れた。土台の高さの数え方は §5.2 のとおり確定した。
+
+次は **P2**（背骨と段の外形、構成要素の段への割り当て）。P2 の前に、P0 の記録の「読み取れること」4（川・海・FMG の地形で、城の床と岩体の頂部の高さがずれる）の原因を調べる。
 
 ### P0 を始める時の手がかり
 

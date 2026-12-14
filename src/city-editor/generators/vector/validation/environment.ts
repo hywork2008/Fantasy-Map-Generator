@@ -4,6 +4,7 @@ import { validateVectorCommerce } from "@/city-editor/generators/vector/commerce
 import { validateVectorDefenses } from "@/city-editor/generators/vector/defense";
 import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
+import { castleTierProblems } from "@/city-editor/generators/vector/generation/castleTiers";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
@@ -24,6 +25,7 @@ import { validateVectorPlacedLandmarks } from "@/city-editor/generators/vector/p
 import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { VECTOR_FEATURE_KINDS } from "@/city-editor/types/vector/environment";
+import type { VectorEarthwork } from "@/city-editor/types/vector/relief";
 import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { validateVectorLandscape } from "./landscape";
 
@@ -548,7 +550,8 @@ function validVectorRelief(r: unknown): boolean {
         (w.runMeters as number) < 0 ||
         (w.ramp !== undefined &&
           (!Array.isArray(w.ramp) || w.ramp.length < 2 || w.ramp.length > 4096 || !w.ramp.every(reliefPoint))) ||
-        (w.rampRunMeters !== undefined && (!finite(w.rampRunMeters) || (w.rampRunMeters as number) < 0))
+        (w.rampRunMeters !== undefined && (!finite(w.rampRunMeters) || (w.rampRunMeters as number) < 0)) ||
+        (w.face !== undefined && !["masonry", "rock", "earth"].includes(w.face as string))
       )
         return false;
     } else if (w.kind === "ditch") {
@@ -567,5 +570,10 @@ function validVectorRelief(r: unknown): boolean {
         return false;
     } else return false;
   }
-  return true;
+  // A stepped castle's tiers (stepped castle §5.4): their ids, order and roles, and floors that neither overlap nor
+  // leave a sliver of natural ground between them.
+  const tierProblems = castleTierProblems(v.earthworks as VectorEarthwork[], (a, b, minArea) =>
+    regionsOverlap([{ outer: a, holes: [] }], [{ outer: b, holes: [] }], minArea)
+  );
+  return tierProblems.length === 0;
 }
