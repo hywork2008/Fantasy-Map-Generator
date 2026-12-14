@@ -6,19 +6,30 @@
  * check, the wall over water (`wallWaterViolations`), the cap diagnostic (`fort-relief-capped`), the budgets (time,
  * relief JSON, 3D ground floats) and, at `Relief scale` 1, the same ground and castle at `frameScale` 2.
  * Runs only when `CE_FORT_RELIEF_H6_OUT` is set; `CE_FORT_RELIEF_H6_SEEDS` sets the seeds per case (default 2).
+ *
+ * The stepped-castle metrics (docs/plan/ce-meshless-fort-stepped-castle.md §11, stage P0) are read from the castle as the
+ * 3D view raises it (`vectorCastleAssembly`): its tiers, the climbs inside and outside it, its foundations and the
+ * floats of its kit parts.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type * as THREE from "three";
 import { it } from "vitest";
+import { createCastleAssembly } from "@/buildings/fortresses/castleKit";
 import gothengsfeld from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import hrafjorni from "@/city-editor/data/fixtures/hrafjorni-shore-corner-20261130.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID, vectorFortApproachPlan } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  vectorCastleAssembly,
+  vectorFortApproachPlan
+} from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import { fortTargetCurtainArea } from "@/city-editor/generators/vector/generation/fortCurtain";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
@@ -26,6 +37,10 @@ import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vecto
 import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
+import {
+  CART_LEG_MAX_RISE_METERS,
+  FOOT_LEG_MAX_RISE_METERS
+} from "@/city-editor/generators/vector/terrain/strongholdBlueprint";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
@@ -54,6 +69,21 @@ const TARGETS: Record<
   upland: { rise: [70, 160], cliff: 30, steep: [0.04, 0.15], arc: [0.4, 0.85] },
   mountain: { rise: [150, 320], cliff: 80, steep: [0.08, 0.25], arc: [0.5, 0.9] }
 };
+
+/** Stepped-castle targets of each class (stepped castle §4.2, §11): tiers, and the climb from the gate to the summit. */
+const TIER_TARGETS: Record<FortReliefClass, { tiers: [number, number]; innerClimb: number }> = {
+  hill: { tiers: [1, 2], innerClimb: 15 },
+  upland: { tiers: [2, 5], innerClimb: 60 },
+  mountain: { tiers: [3, 7], innerClimb: 120 }
+};
+/** The ascent's budget outside the castle (steep stronghold §8.3): the cart road's and the mule track's rise. */
+const OUTER_CLIMB_BUDGET = CART_LEG_MAX_RISE_METERS + FOOT_LEG_MAX_RISE_METERS;
+/** Adjacent tiers' step against a retaining wall, and through a corridor (stepped castle §4.2). */
+const MAX_TIER_STEP = 12;
+/** Tallest podium or retaining wall (stepped castle §5.2). */
+const MAX_FOUNDATION = 14;
+/** Summit's share of the curtain's target area, with two tiers or more (stepped castle §6.2). */
+const SUMMIT_SHARE: [number, number] = [0.25, 0.45];
 
 type Route = "standalone" | "river" | "coast" | "fmg-flat" | "fmg-relief";
 
@@ -255,11 +285,106 @@ interface H6Case {
   /** `frameScale` 2 gives the same relief parts and castle (seed 0 at `Relief scale` 1 only). */
   frameScaleSameRelief?: boolean;
   frameScaleCastleShiftMeters?: number;
+  /** Stepped castle §11 (P0 baseline of the flat castle): the court's tiers, one, or two with a raised inner ward. */
+  tierCount?: number;
+  /** From the gate's level up to the highest tier's floor. */
+  castleInnerClimbMeters?: number;
+  /** From the ascent's foot (where it meets the road) up to the gate's level. */
+  castleOuterClimbMeters?: number;
+  maxTierStepMeters?: number;
+  /** The tallest masonry under the castle: the court's terrace face or a part's skirt. */
+  maxFoundationMeters?: number;
+  /** The court's terrace face above the finished ground. */
+  maxTerraceMeters?: number;
+  /** The tallest skirt of a wall, tower, gate, building or outwork. */
+  maxSkirtMeters?: number;
+  /** The natural ground above (cut) and below (fill) the court's floor along the curtain's foot (stepped castle §5.2). */
+  courtCutMeters?: number;
+  courtFillMeters?: number;
+  /** The highest tier's area over the curtain's target area (`fortTargetCurtainArea`), with two tiers or more. */
+  summitAreaShare?: number;
+  /** Diagnostic `fort-castle-unreachable` (stepped castle §8.3). */
+  unreachableDiagnostic: boolean;
+  /** The castle kit's vertex floats (positions), apart from the ground's `RENDER_BUDGET`. */
+  castleRenderFloats?: number;
+  meetsTierCount?: boolean;
+  meetsInnerClimb?: boolean;
+  meetsOuterClimb?: boolean;
+  meetsTierStep?: boolean;
+  meetsFoundation?: boolean;
+  meetsSummitShare?: boolean;
 }
 
 function castleCentre(doc: VectorCityDocument): Point | undefined {
   const castle = doc.environment?.features[CASTLE_FEATURE_ID];
   return castle ? polygonCentroid(castle.boundary.outer) : undefined;
+}
+
+const ringOf = (path: Parameters<typeof samplePath>[0]): Point[] => {
+  const pts = samplePath(path).map(s => s.point);
+  return pts.length > 1 && Math.hypot(pts[0][0] - pts.at(-1)![0], pts[0][1] - pts.at(-1)![1]) < 1e-6
+    ? pts.slice(0, -1)
+    : pts;
+};
+
+/** Vertex floats (positions) of every mesh in `group`. */
+function meshFloats(group: THREE.Object3D): number {
+  let floats = 0;
+  group.traverse(o => {
+    const position = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry.getAttribute("position") : undefined;
+    if (position) floats += position.count * 3;
+  });
+  return floats;
+}
+
+/** Stepped castle §11 on the castle as `vectorCastleAssembly` raises it (P0: the flat castle's baseline). */
+function measureTiers(
+  doc: VectorCityDocument,
+  row: H6Case,
+  height: (p: Point) => number,
+  natural: ((p: Point) => number) | undefined
+): void {
+  const assembly = vectorCastleAssembly(doc);
+  if (!assembly) return;
+  const base = assembly.baseMeters,
+    top = assembly.innerTerrace?.topMeters ?? base,
+    { input } = assembly;
+  row.tierCount = assembly.innerTerrace ? 2 : 1;
+  row.castleInnerClimbMeters = r1(top - base);
+  row.maxTierStepMeters = r1(top - base);
+  const skirts = [
+    ...input.walls.flatMap(w => [w.skirtMeters ?? 0, ...(w.segmentSkirtMeters ?? [])]),
+    ...input.towers.map(t => t.skirtMeters ?? 0),
+    ...input.gates.map(g => g.skirtMeters ?? 0),
+    ...input.buildings.map(b => b.skirtMeters ?? 0),
+    ...input.outworks.map(o => o.skirtMeters ?? 0)
+  ];
+  row.maxSkirtMeters = r1(Math.max(0, ...skirts));
+  row.maxTerraceMeters = r1(assembly.terrace ? Math.max(0, ...assembly.terrace.map(p => base - height(p))) : 0);
+  row.maxFoundationMeters = Math.max(row.maxSkirtMeters, row.maxTerraceMeters);
+  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  if (curtain && natural) {
+    const grounds = ringOf(curtain).map(natural);
+    row.courtCutMeters = r1(Math.max(0, Math.max(...grounds) - base));
+    row.courtFillMeters = r1(Math.max(0, base - Math.min(...grounds)));
+  }
+  const garrison = doc.generation?.settings.castle?.garrison;
+  if (assembly.innerTerrace && garrison)
+    row.summitAreaShare = r3(
+      Math.abs(regionArea({ outer: assembly.innerTerrace.ring, holes: [] })) / fortTargetCurtainArea(garrison)
+    );
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    gate = curtain ? Object.values(doc.connections.gates).find(g => g.wallPathId === curtain.id) : undefined;
+  if (approach && gate && curtain) {
+    const at = evaluateAnchor(curtain, gate.anchor),
+      line = samplePath(approach).map(s => s.point),
+      [a, b] = [line[0], line.at(-1)!],
+      foot = Math.hypot(a[0] - at[0], a[1] - at[1]) > Math.hypot(b[0] - at[0], b[1] - at[1]) ? a : b;
+    row.castleOuterClimbMeters = r1(base - height(foot));
+  }
+  const model = createCastleAssembly(input);
+  row.castleRenderFloats = meshFloats(model.group);
+  model.dispose();
 }
 
 function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
@@ -301,6 +426,7 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     validationErrors: validateVectorDocument(doc).length,
     wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
     diagnostics,
+    unreachableDiagnostic: diagnostics.includes("fort-castle-unreachable"),
     generateMs: Math.round(ms),
     reliefJsonChars: relief ? JSON.stringify(relief).length : 0,
     terrainFloats: mesh ? mesh.points.length * 3 : 0,
@@ -315,6 +441,18 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
         onRock = regionBoolean([castle.boundary], [{ outer: rock.brow, holes: [] }], "intersection");
       row.castleOnRockShare = r3(onRock.reduce((sum, p) => sum + Math.abs(regionArea(p)), 0) / area);
     }
+  }
+  if (castle) measureTiers(doc, row, height, relief ? naturalHeightFunction(relief) : undefined);
+  if (summary && rock && castle && row.tierCount !== undefined) {
+    const t = TIER_TARGETS[summary.reliefClass];
+    row.meetsTierCount = row.tierCount >= t.tiers[0] && row.tierCount <= t.tiers[1];
+    row.meetsInnerClimb = (row.castleInnerClimbMeters ?? 0) <= t.innerClimb;
+    if (row.castleOuterClimbMeters !== undefined)
+      row.meetsOuterClimb = row.castleOuterClimbMeters <= OUTER_CLIMB_BUDGET;
+    row.meetsTierStep = (row.maxTierStepMeters ?? 0) <= MAX_TIER_STEP;
+    row.meetsFoundation = (row.maxFoundationMeters ?? 0) <= MAX_FOUNDATION;
+    if (row.summitAreaShare !== undefined)
+      row.meetsSummitShare = row.summitAreaShare >= SUMMIT_SHARE[0] && row.summitAreaShare <= SUMMIT_SHARE[1];
   }
   if (summary && spec.relief === 1 && summary.archetype !== "lowland-moated") {
     const t = TARGETS[summary.reliefClass];
@@ -354,6 +492,48 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     if (a && b) row.frameScaleCastleShiftMeters = r1(Math.hypot(a[0] - b[0], a[1] - b[1]));
   }
   return row;
+}
+
+const stat = (vs: number[]) =>
+  vs.length ? { min: Math.min(...vs), median: r1(median(vs)), max: Math.max(...vs) } : undefined;
+
+/** Stepped castle §11 over the forts on a rock mass, by relief class (P0 baseline). */
+function steppedSummary(cases: H6Case[]) {
+  const onRock = cases.filter(c => c.rock && c.castle && c.reliefClass && c.tierCount !== undefined);
+  const count = (rows: H6Case[], key: keyof H6Case) => ({
+    judged: rows.filter(c => c[key] !== undefined).length,
+    met: rows.filter(c => c[key] === true).length
+  });
+  return {
+    castleOffRock: cases.filter(c => c.rock && (c.castleOnRockShare ?? 0) < 0.9).length,
+    unreachableDiagnostics: cases.filter(c => c.unreachableDiagnostic).length,
+    maxCastleRenderFloats: Math.max(0, ...cases.map(c => c.castleRenderFloats ?? 0)),
+    byClass: (["hill", "upland", "mountain"] as const).map(cls => {
+      const rows = onRock.filter(c => c.reliefClass === cls),
+        values = (key: keyof H6Case) => rows.map(c => c[key]).filter((v): v is number => typeof v === "number");
+      return {
+        reliefClass: cls,
+        cases: rows.length,
+        tierCounts: Object.fromEntries(
+          [...new Set(rows.map(c => c.tierCount!))].sort().map(n => [n, rows.filter(c => c.tierCount === n).length])
+        ),
+        tierCount: count(rows, "meetsTierCount"),
+        innerClimb: count(rows, "meetsInnerClimb"),
+        outerClimb: count(rows, "meetsOuterClimb"),
+        tierStep: count(rows, "meetsTierStep"),
+        foundation: count(rows, "meetsFoundation"),
+        summitShare: count(rows, "meetsSummitShare"),
+        castleInnerClimbMeters: stat(values("castleInnerClimbMeters")),
+        castleOuterClimbMeters: stat(values("castleOuterClimbMeters")),
+        maxFoundationMeters: stat(values("maxFoundationMeters")),
+        maxTerraceMeters: stat(values("maxTerraceMeters")),
+        maxSkirtMeters: stat(values("maxSkirtMeters")),
+        courtCutMeters: stat(values("courtCutMeters")),
+        courtFillMeters: stat(values("courtFillMeters")),
+        castleRenderFloats: stat(values("castleRenderFloats"))
+      };
+    })
+  };
 }
 
 const median = (vs: number[]) => {
@@ -421,7 +601,8 @@ it.skipIf(!OUT)(
       maxTerrainFloats: Math.max(0, ...cases.map(c => c.terrainFloats)),
       overRenderBudget: cases.filter(c => c.terrainFloats > RENDER_BUDGET).length,
       medianRenderMs: Math.round(median(cases.map(c => c.renderMs))),
-      maxRenderMs: Math.max(0, ...cases.map(c => c.renderMs))
+      maxRenderMs: Math.max(0, ...cases.map(c => c.renderMs)),
+      stepped: steppedSummary(cases)
     };
     mkdirSync(dirname(OUT!), { recursive: true });
     writeFileSync(OUT!, `${JSON.stringify({ summary, failures, cases }, null, 1)}\n`);

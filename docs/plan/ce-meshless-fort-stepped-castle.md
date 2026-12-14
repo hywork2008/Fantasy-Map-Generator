@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-15（§14 の判断 1〜4 を推した案 A で確定。外部レビューの指摘を §16 のとおり反映）
-- 状態: 設計確定・未実装（次は P0）
+- 状態: P0 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)）。次は P1
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。地形の組み立て（設計図・岩体・山塊）はそのまま使う
 - 関連設計書:
@@ -444,7 +444,7 @@ S 設計 §3.2 の共通基準（城門アプローチの違反 0 件、`wallWat
 | **P5** | 3D（基壇・擁壁・石段の部品、段違いの城壁）と 2D | `castleKit.ts`・`castleAssembly.ts`・`documentSvg.ts`・`renderData.ts` | 3D と 2D の目視で、図（§1.4）の形が見える。`RENDER_BUDGET` 内 |
 | **P6** | 総合検証と S 設計 H6 への反映 | 監査一式、`fortApproachAudit.cli.test.ts` | §11 と S 設計 §3.2 の共通基準をすべて満たす |
 
-次は **P0**（計測の拡張とベースライン）。
+P0 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p0-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)）。次は **P1**（段の型・土台の上限・`platform` の `face`）。P0 の計測で、基壇・擁壁の上限（14 m）を超える 48 本はすべて部品の裾（`skirtMeters`）が原因と分かったので、P1 で裾を土台に数えるかを決める。
 
 ### P0 を始める時の手がかり
 
