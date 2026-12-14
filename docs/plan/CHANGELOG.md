@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-15
+
+- docs/plan/ce-meshless-fort-stepped-castle.md - CE meshless の砦（`fort`）の城を 1 枚の平面（区画の高さ `baseMeters` と平場 `platform` が 1 つ）で建てるため、比高の高低差のすべてを城の外の登城路が受け持ち、登り口の尾が地図の端で切れると城が岩体から外れる（[ce-meshless-fort-steep-stronghold-relief.md](ce-meshless-fort-steep-stronghold-relief.md) §23 の残った不具合 1）課題に対し、城を立体で構築する設計書（設計確定・未実装）。頂部から城門へ下る背骨（`CastleSpine`）に沿って並ぶ段（`CastleTier`：主郭・二の郭・外郭・門郭、段の差 2.5〜12 m）、構成要素ごとの土台（`CastleFoundation`：岩の切り出し・切り土・基壇・擁壁、切り土 3〜8 m・盛り土 10〜14 m まで）、段の間の通り道（`CastleTierLink`：坂・石段・門の通路）、段違い・傾斜の城壁と翼壁、`platform` の土工としての段の保存と `face` の追加、背骨の向きの規則 `gateReachable` と「門郭を下げる → 背骨を曲げる → 石段 → 段階を下げる」の順で城を斜面の下へ延ばす不具合 1 の直し方、3D の基壇・擁壁・石段の部品と 2D の描き方、計測の指標、段階 P0〜P6 と判断 4 点（2026-12-15 に推した案で確定）を定める。S 設計の §9 を置き換える
+
 2026-12-14
 
 - docs/plan/ce-meshless-fort-steep-stronghold-relief.md - CE meshless の砦（`fort`）の要害地形（`fortStrongholdRelief`）が丘陵程度のなだらかな地形しか作らない原因（アーキタイプの山の高さ 30〜54 m、格子ごとに高低差を 110 m へ縮める `FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS`、`Relief scale` を弱める係数 0.65、約 19 m 間隔の格子と熱侵食、勾配 14% の登り口必須と麓までの高低差 14〜46 m を好む探索、未使用の 80 m 上限、地形を作ってから地点を探す順序）を実測とともに記録し、城の位置・頂部の高さ・断崖と登り口の方位を先に決める要害の設計図（`StrongholdBlueprint`）、柔らかい格子に重ねて `max` で合成する岩体の部品（`rock-mass`）、比高の段階（`FortReliefClass`：丘・高地・山岳、城の比高の基準 25〜320 m）、新しいアーキタイプ 4 種（`crag-and-tail`・`cuesta-crest`・`mesa`・`pinnacle`）、車道・騾馬道・石段を組み合わせる登城路と予算、崖縁に沿う城壁・段丘の複郭・門前台地の軍営、3D の崖の細分と 2D の崖記号、計測の指標と合格基準、段階 H0〜H6 と確定待ちの判断 6 点を定める設計書（未実装）。[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md) の §4.4・§4.6・§5.2・§5.3 を置き換える

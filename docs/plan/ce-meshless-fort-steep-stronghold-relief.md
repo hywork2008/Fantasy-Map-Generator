@@ -6,6 +6,7 @@
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
 - 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
 - 関連設計書:
+  - 城を立体で構築する（段状の城、本書の §9 を置き換える）: [ce-meshless-fort-stepped-castle.md](./ce-meshless-fort-stepped-castle.md)
   - 城門アプローチと高さの規則 H1〜H6・B1〜B8: [ce-meshless-fort-approach-consistency.md](./ce-meshless-fort-approach-consistency.md)
   - 砦の構造・高低差: [ce-meshless-fort-structure-and-relief.md](./ce-meshless-fort-structure-and-relief.md)
   - 自然な起伏の基盤（`VectorRelief`）: [ce-meshless-natural-relief.md](./ce-meshless-natural-relief.md)
@@ -832,7 +833,7 @@ T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）
 
 ### 残った不具合
 
-1. **城が岩体から外れる（114 本中 4 本）**: 登り口の尾が地図の端で切れ、その高さから街道へ降りる道が見つからないと、どの城門アプローチの型でも城が建たず、岩体から離れた別の地点に城が建つ。設計図（`buildStrongholdBlueprint`）が、尾の終わりから麓までを地図の内側で降りられるかを確かめていないためである。
+1. **城が岩体から外れる（114 本中 4 本）**: 登り口の尾が地図の端で切れ、その高さから街道へ降りる道が見つからないと、どの城門アプローチの型でも城が建たず、岩体から離れた別の地点に城が建つ。設計図（`buildStrongholdBlueprint`）が、尾の終わりから麓までを地図の内側で降りられるかを確かめていないためである。直し方は、城を立体で構築する別の設計書 [ce-meshless-fort-stepped-castle.md](./ce-meshless-fort-stepped-castle.md) の §8 で定める（城を斜面の下へ延ばし、高低差の一部を城の中で受け持つ）。
 2. **海の砦の比高が設計図の半分以下（`coastal-headland` の 4 本）**: 原因は未調査。
 3. **登城路の崖**: 45° を超える段差が、`Relief scale` 1 で 86 本中 8 本、3 で 28 本中 19 本に残る。
 
