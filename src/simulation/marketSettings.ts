@@ -61,6 +61,13 @@ export type CraftSalePaymentMode = (typeof CRAFT_SALE_PAYMENT_MODES)[number];
  */
 export const HOUSEHOLD_GOODS_PAYMENT_MODES = ["free", "pay"] as const;
 export type HouseholdGoodsPaymentMode = (typeof HOUSEHOLD_GOODS_PAYMENT_MODES)[number];
+/**
+ * With `householdGoodsPayment` free, who pays the towns for the consigned goods the households took: `townTreasury`,
+ * the treasuries of the towns whose households took them, as far as they hold it; `none`, nobody, and the consigning
+ * towns are not paid (docs/plan/town-purse-intra-month.md §5 P4).
+ */
+export const FREE_GOODS_TOWN_PAYMENT_MODES = ["townTreasury", "none"] as const;
+export type FreeGoodsTownPaymentMode = (typeof FREE_GOODS_TOWN_PAYMENT_MODES)[number];
 
 /**
  * When a market repays the farms the grain it bought on credit (docs/plan/grain-quarter-day-payment.md):
@@ -319,6 +326,7 @@ export type MarketSettings = {
   hayPayment: HayPaymentMode;
   craftSalePayment: CraftSalePaymentMode;
   householdGoodsPayment: HouseholdGoodsPaymentMode;
+  freeGoodsTownPayment: FreeGoodsTownPaymentMode;
   grainRepayment: GrainRepaymentMode;
   grainPurchaseCap: GrainPurchaseCapMode;
   grainArbitrage: GrainArbitrageMode;
@@ -944,6 +952,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   hayPayment: "onCredit",
   craftSalePayment: "consignment",
   householdGoodsPayment: "free",
+  freeGoodsTownPayment: "townTreasury",
   grainRepayment: "quarterDays",
   grainPurchaseCap: "harvestBridge",
   grainArbitrage: "merchants",
@@ -1357,6 +1366,11 @@ const householdGoodsPaymentMode = (value: unknown): HouseholdGoodsPaymentMode =>
     ? (value as HouseholdGoodsPaymentMode)
     : DEFAULT_MARKET_SETTINGS.householdGoodsPayment;
 
+const freeGoodsTownPaymentMode = (value: unknown): FreeGoodsTownPaymentMode =>
+  FREE_GOODS_TOWN_PAYMENT_MODES.includes(value as FreeGoodsTownPaymentMode)
+    ? (value as FreeGoodsTownPaymentMode)
+    : DEFAULT_MARKET_SETTINGS.freeGoodsTownPayment;
+
 const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
   GRAIN_ARBITRAGE_MODES.includes(value as GrainArbitrageMode)
     ? (value as GrainArbitrageMode)
@@ -1695,6 +1709,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     hayPayment: hayPaymentMode(parsed.hayPayment),
     craftSalePayment: craftSalePaymentMode(parsed.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(parsed.householdGoodsPayment),
+    freeGoodsTownPayment: freeGoodsTownPaymentMode(parsed.freeGoodsTownPayment),
     grainRepayment: grainRepaymentMode(parsed.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(parsed.grainPurchaseCap),
     grainArbitrage: grainArbitrageMode(parsed.grainArbitrage),
@@ -1942,6 +1957,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     hayPayment: hayPaymentMode(next.hayPayment),
     craftSalePayment: craftSalePaymentMode(next.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(next.householdGoodsPayment),
+    freeGoodsTownPayment: freeGoodsTownPaymentMode(next.freeGoodsTownPayment),
     grainRepayment: grainRepaymentMode(next.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(next.grainPurchaseCap),
     grainArbitrage: grainArbitrageMode(next.grainArbitrage),

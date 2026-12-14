@@ -94,6 +94,8 @@ import {
   type FodderValueMode,
   type FootwearDemandMode,
   type ForestTarKilnMode,
+  FREE_GOODS_TOWN_PAYMENT_MODES,
+  type FreeGoodsTownPaymentMode,
   FUEL_CHOICE_MODES,
   type FuelChoiceMode,
   GRAIN_ARBITRAGE_MODES,
@@ -1655,6 +1657,31 @@ export const SimulationSettingsTab: React.FC = () => {
                 {HOUSEHOLD_GOODS_PAYMENT_MODES.map(mode => (
                   <option key={mode} value={mode}>
                     {t(`simulation.householdGoodsPayment_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.freeGoodsTownPaymentTip")}>
+            <td />
+            <td>
+              <label htmlFor="freeGoodsTownPayment">{t("simulation.freeGoodsTownPayment")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="freeGoodsTownPayment"
+                value={marketSettings.freeGoodsTownPayment}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      freeGoodsTownPayment: e.target.value as FreeGoodsTownPaymentMode
+                    })
+                  )
+                }
+              >
+                {FREE_GOODS_TOWN_PAYMENT_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.freeGoodsTownPayment_${mode}`)}
                   </option>
                 ))}
               </select>

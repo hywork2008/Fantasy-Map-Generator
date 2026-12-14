@@ -15,7 +15,7 @@ import { getRaisinStorageLoss } from "@/simulation/raisinStorageSettings";
 import { getTreelessTownAleWoodland } from "@/simulation/townAleSettings";
 import { getTownMeadLiters } from "@/simulation/townMeadSettings";
 import { getSeasonalTemperatureOffset } from "@/utils/seasonUtils";
-import { postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import {
   getAleDemandMultiplier,
@@ -24,7 +24,7 @@ import {
   getTownAleLitersPerAdultYear
 } from "./aleDemand";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
-import { releaseConsignedUnpaid } from "./craftConsignment";
+import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
 import {
@@ -855,6 +855,47 @@ export function payForHouseholdGoods(
   return short ? Math.min(units, paid / price) : units;
 }
 
+/**
+ * Households took `units` of a good from the market's stock without paying (`householdGoodsPayment` free). Consigned
+ * goods leave stock first. With `freeGoodsTownPayment` townTreasury, the treasuries of the market's towns pay the
+ * market for the consigned units taken, at the market's price, shared by their people (`townsOnly`: by the towns'
+ * people alone, as the ale is theirs; otherwise the rural share is not paid), each as far as it holds the money. The
+ * households' other spending goes into their own town's treasury (spendUrbanHouseholdSurplus), so without this the
+ * towns that brewed were never paid for the ale the others drank, and middling brewing towns ran dry
+ * (docs/plan/town-purse-intra-month.md §5 P3, P4). The paid units become what the market owes the consigning towns;
+ * the rest leaves the consignment unpaid.
+ */
+function settleFreeConsignedTaken(market: Market, goodId: number, units: number, price: number, townsOnly: boolean) {
+  let paidUnits = 0;
+  if (getMarketSettings().freeGoodsTownPayment === "townTreasury" && price > 0) {
+    const consigned = Object.values(market.marketTreasury?.craftConsigned?.[goodId] ?? {}).reduce(
+      (total, row) => total + row[0],
+      0
+    );
+    const taken = Math.min(units, consigned);
+    const towns =
+      taken > 0 ? getWorldContext().pack.burgs.filter(burg => burg.i && !burg.removed && burg.market === market.i) : [];
+    const townPeople = towns.reduce((total, burg) => total + getBurgPeople(burg.population), 0);
+    const people = townsOnly ? townPeople : getMarketPeople(market);
+    if (taken > 0 && people > 0) {
+      let paid = 0;
+      for (const burg of towns) {
+        const bill = rn((taken * price * getBurgPeople(burg.population)) / people, 2);
+        const amount = rn(Math.min(bill, Math.max(0, burg.treasury ?? 0)), 2);
+        if (!(amount > 0)) continue;
+        postBurgCash(burg, -amount, "household.freeGoodsTown");
+        paid += amount;
+      }
+      if (paid > 0) {
+        market.marketTreasury ??= { balance: 0 };
+        postMarketCash(market.marketTreasury, rn(paid, 2), "household.freeGoodsTown");
+        paidUnits = claimConsignedSold(market, goodId, Math.min(taken, paid / price));
+      }
+    }
+  }
+  if (units > paidUnits) releaseConsignedUnpaid(market, goodId, units - paidUnits);
+}
+
 /** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
 function drawHouseholdDemand(
   market: Market,
@@ -882,8 +923,15 @@ function drawHouseholdDemand(
       marketGood?.price ?? 0,
       goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName)
     );
-  // Taken without payment, the towns' consigned goods bring in nothing to pay them with.
-  else if (consumed > 0) releaseConsignedUnpaid(market, good.i, consumed);
+  // Taken without payment: the takers' towns may pay for the consigned goods (freeGoodsTownPayment).
+  else if (consumed > 0)
+    settleFreeConsignedTaken(
+      market,
+      good.i,
+      consumed,
+      marketGood?.price ?? 0,
+      goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName)
+    );
   if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.householdDraw");
   if (consumed > 0) {
     recordGoodFlow({
@@ -942,7 +990,7 @@ function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | n
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
     if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true);
-    else releaseConsignedUnpaid(market, good.i, consumed);
+    else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, true);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.yardBirds");
     recordGoodFlow({
@@ -981,7 +1029,7 @@ function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoods
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
     if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false);
-    else releaseConsignedUnpaid(market, good.i, consumed);
+    else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, false);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.secondaryPreserved");
     recordGoodFlow({

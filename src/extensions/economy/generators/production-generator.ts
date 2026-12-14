@@ -3734,10 +3734,11 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
                 c.production.recordServiceEmployment(built(c), burgId, "textiles", points)
               )
           },
-          // The households pay only with the `householdGoodsPayment` setting on "pay".
+          // The households pay only with the `householdGoodsPayment` setting on "pay"; with "free" their towns may
+          // pay for the consigned goods they took (`freeGoodsTownPayment`).
           {
             id: "settleFoodProcessingHouseholds",
-            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            moves: ["goods", "market", "burg", "urbanHousehold", "ruralHousehold"],
             run: () => settleFoodProcessingHouseholds()
           },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).

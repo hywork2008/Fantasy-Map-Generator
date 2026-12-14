@@ -1,6 +1,6 @@
 # 町の金庫の月の途中の不足
 
-状態: 2026-12-14 設計。[iron-distribution.md](iron-distribution.md) §5 J-1.11 から切り出した（ユーザーの決定）。§5 P1 の町ごとの調べを終えた（I43）。§6 の候補1（毎月の剰余の移し）を入れて計測し（P2、I44）、既定を毎月にした。P3（空になる町の稼ぎ）を調べ、原因が家計の品の代金の既定と分かった（I45）。§6 の決めることを待つ。
+状態: 2026-12-14 設計。[iron-distribution.md](iron-distribution.md) §5 J-1.11 から切り出した（ユーザーの決定）。§5 P1 の町ごとの調べを終えた（I43）。§6 の候補1（毎月の剰余の移し）を入れて計測し（P2、I44）、既定を毎月にした。P3（空になる町の稼ぎ）を調べ、原因が家計の品の代金の既定と分かった（I45）。家計がただで取った委託の品の代金を町の金庫が払う形を入れて既定にし（P4、I46）、エールの需要の史料を調べた（§6）。
 
 ## 1. 背景
 
@@ -89,12 +89,56 @@
 4. ほかの町も Beer では損をしている（入りは払いの8〜16%）が、Boots などで稼ぐ。Beer の払いの割合が大きい中くらいの町が、続けて空になる。
 5. `householdGoodsPayment` pay では、空になる町・月が77〜85%減り、作り残した目標は42〜64%減った。続けて空になる町は4〜21町になる。町の人の数は0.5〜1.1%多い。代わりに、飲まれたエールは需要の79〜84%から26〜37%に減った（11月の計測の11〜21%よりは多い）。
 
+ユーザーの決定（2026-12-14）: 勧めのとおり、候補3を調べ、その間は候補2で町の赤字を止める。
+
+### P4: 家計がただで取った品の代金を町の金庫が払う（2026-12-14）
+
+- 設定: 家計がただで取った品の町の払い（`freeGoodsTownPayment`、marketSettings.ts）。
+  - `townTreasury`（新しい地図での既定）: `householdGoodsPayment` free の時、家計が市場の在庫から代金を払わずに取った品のうち委託の分を、市場の町の金庫が市場の値段で払う。
+    - 町の人の数で分ける。エール・ミード・石鹸は町の人だけで分け、ほかの品の農村の人の分は払わない。
+    - 町ごとに金庫にある分だけ払う（`settleFreeConsignedTaken()`、foodProcessingLedger.ts、区分 `household.freeGoodsTown`）。
+    - 払われた分は、市場が委託した町に負う代金（`craft` の claim、`claimConsignedSold()`、craftConsignment.ts）にし、その月の委託の精算で払う。払えなかった分は、今までどおり払わずに委託から外す。
+  - `none`: 以前の決まり。
+- 根拠: free では、町の家の支出（`spendUrbanHouseholdSurplus`）は自分の町の金庫にまとめて入る。ほかの町の家が飲んだエールの代金は、醸造した町に入らなかった（P3）。
+- 月の精算の手順 `settleFoodProcessingHouseholds` の moves に町の金庫（`burg`）を足した。
+- golden を書き直した。browser と node の比較は、以前から0日目と30日目の `simulation.extensions.economy` で食い違っている。この既定では、365日目にも `simulation.military` で食い違う（以前は一致していた）。各環境の golden とは一致する。原因は調べていない。
+- 計測: 記録 [town-earnings-20261214.md](../analytics/town-earnings-20261214.md) §5。
+
+結果（3年目、free の今までの形 → townTreasury）:
+
+1. 空になって目標を残した町・月は 34〜58%、作り残した目標は 30〜54% 減った。続けて空になる町は 87〜175 町から 8〜62 町になった。
+2. 飲まれたエールは需要の 79〜84% から 83〜91% に増えた。醸造する町に代金が入り、Beer を作り続けられる。
+3. 町の人の数は 0.5〜0.8% 多い。
+4. 残る続けて空になる町は、職人の品では黒字で、ほかの出入りで赤字になる。町の家が飲んだエールの代金を払う分と見られる（町ごとに区分を分けて数えていない）。
+
+### 候補3: 町のエールの需要の史料（2026-12-14）
+
+今の町のエールの需要は、町の全員に成人1人・年300 L（`ALE_TARGETS.urbanLitersPerAdultYear`、foodLots.ts）である。根拠は、15〜16世紀の低地地方（Unger 2004）と、醸造する家の1日2パイント（Bennett 1996）である。1300年前後のイングランドの町の史料は、この量が町の一部の家の量であることを示す。
+
+- 町の人の過半は、貧しくて動産税（lay subsidy）を払わなかった（Rigby。Hull では1332年に家の約半分、Warwick も多くが課税されない）。課税の基準があるので、国の全体でも家の3分の2〜4分の3は課税されない（Briggs、Campbell と Bartley による）。
+- 黒死病の前の人の多い時代、エールは貧しい者にはまれなぜいたくで、中くらいの農民にも時々の楽しみだった（A. Lynn Martin）。1日1ガロン前後は、黒死病の後の時代と、裕福な家・修道院・働き手への支給の量である。
+- 1300年のイングランドの麦芽の量からは、町と農村を合わせて成人1人・年約70 Lになる（Cornell 2022、Slavin による。`baselineLitersPerAdultYear` の根拠）。
+- 11月の調べ（[household-income-20261106.md](../analytics/household-income-20261106.md) §3.2）では、成人300 L を史料の値段で買うと、日雇いの家族の収入の55%、職人の家族の26%になる。
+
+案: 町のエールの需要を、課税される層（町の人のおよそ3分の1〜半分）と貧しい層に分ける。
+
+- 課税される層は 300 L のままとする。貧しい層は、農村と同じ程度（48〜70 L）とする。
+- 町の全体では、成人1人・年 130〜185 L になり、今の 43〜62% になる。
+- 需要が減ると、`householdGoodsPayment` pay でも飲まれる割合が上がる見込みである。11月と今回の pay では、飲まれた量は成人1人・年約 80〜110 L にあたる。
+- 割合と量は史料の幅で、確かな値ではない。
+
+出典:
+
+- Rigby, S. H., "Urban Society in Early Fourteenth-Century England: The Evidence of the Lay Subsidies" — https://www.academia.edu/39715808/Urban_Society_in_Early_Fourteenth_Century_England_The_Evidence_of_the_Lay_Subsidies
+- Briggs, C., "Material inequalities in England, c.1290–c.1340" — https://library.oapen.org/bitstream/handle/20.500.12657/104769/1/44809.pdf
+- Victoria County History, "The borough of Warwick: Economic and social history to 1545" — https://www.british-history.ac.uk/vch/warks/vol8/pp480-489
+- Hull（1332年の課税） — http://www.augnet.org/en/history/places/4213-england/4209-england-hull/
+- Martin, A. L., *Alcohol, Sex, and Gender in Late Medieval and Early Modern Europe* — https://eclass.uoa.gr/modules/document/file.php/ARCH1064/Martin%20A.%20Lynn,%20Alcohol,%20Sex%20and%20Gender%20in%20Late%20Medieval%20and%20Early%20Modern%20Europe.pdf
+- Cornell, M., "So how much ale did a medieval peasant actually drink?"（2022） — https://zythophile.co.uk/2022/07/12/so-how-much-ale-did-a-medieval-peasant-actually-drink-much-much-less-than-you-think/
+
 ## 6. 次に進める作業
 
-決めること: 家計が代金を払わずに飲むエールの費用を、誰が持つか。候補:
+決めること:
 
-1. `householdGoodsPayment` の既定を `pay` に戻す: 空になる町はほとんど無くなる。飲まれるエールは需要の3割前後に減る。[market-goods-settlement.md](market-goods-settlement.md) §3.1 の決定（2026-11-06）を開き直すことになる。
-2. `free` のまま、家計が飲んだ委託の Beer の代金を、飲んだ家計の町の金庫が市場に払う: 今の `free` では、町の家の支出（`household.urbanSpend`）はその家の町の金庫にまとめて入り、エールを作った町には入らない。飲んだ町の金庫から作った町へ代金を移せば、エールの量は今のまま、Beer を作る町の赤字が消える。町の金庫の払える額を超える時の扱いを決める必要がある。
-3. 町の家計の収入とエールの値段の釣り合いを、史料と比べて見直す（market-goods-settlement.md §4 の未確定事項）。エールの値段（今は市場で1.85〜2.13）は主食と比べて史料の約1.7倍で、エールの需要（成人300 L）は余裕のある家の量である（[household-income-20261106.md](../analytics/household-income-20261106.md)）。釣り合えば、1の `pay` でエールが飲まれる。
-
-勧め: 3を先に調べ、その間は2で町の赤字を止める。1は、11月の決定の理由（エールが飲まれない）が今も残るので、勧めない。決まれば、4枚で計測し、空になる町・月と、鍛冶の Tools の作り残し（[iron-distribution.md](iron-distribution.md)）を比べる。
+1. 候補3の案（町のエールの需要を課税される層と貧しい層に分ける）を入れるか。入れるなら、分ける割合と貧しい層の量を設定にし、`townTreasury` と `pay` の両方で4枚を計測する。見るのは、飲まれたエール、町の家の収入と支出、空になる町・月、町の人の数である。
+2. 鉄の計画（[iron-distribution.md](iron-distribution.md)）の Tools の作り残しの校正を、`townTreasury` の既定で再開するか。今回のプローブは Tools の作り残しを数えていない。再開するなら、まず iron-distribution.md の計測で比べる。
