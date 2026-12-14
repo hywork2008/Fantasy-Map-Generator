@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-15（§14 の判断 1〜4 を推した案 A で確定。外部レビューの指摘を §16 のとおり反映）
-- 状態: P0・P1 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1 の記録](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)）。次は P2
+- 状態: P0〜P2 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1 の記録](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)、[P2 の記録](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)）。P2 の段の計画は計測で試しただけで、生成への組み込みは P3 で行う。次は P3
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。地形の組み立て（設計図・岩体・山塊）はそのまま使う
 - 関連設計書:
@@ -441,8 +441,8 @@ S 設計 §3.2 の共通基準（城門アプローチの違反 0 件、`wallWat
 | --- | --- | --- | --- |
 | **P0** | 計測の拡張とベースライン | `fortReliefH6Audit.cli.test.ts` | §11 の指標で今の平面の城を計測し、記録を `docs/analytics/` に残す |
 | **P1** | 段の型・土台の上限・`platform` の `face` | 新設 `castleTiers.ts`・`types/vector/relief.ts`・`validation/environment.ts` | 単体テストで、段の床の高さ（§5.2）、段の分割、保存と読込を確かめる |
-| **P2** | 背骨と段の外形、構成要素の段への割り当て | `castleTiers.ts`・`castle.ts`・`fortCurtain.ts` | 山岳の砦で 3〜7 段ができ、建物がすべて床に収まる |
-| **P3** | 城壁（外周・段の境・翼壁）と段の間の通り道 | `fortCurtain.ts`・`castle.ts` | `checkFortApproach` の違反 0 件、`wallWaterViolations === 0` |
+| **P2** | 背骨と段の外形、構成要素の段への割り当て | `castleTiers.ts`・`castleTierPlan.ts`（新設） | 山岳の砦で 3〜7 段ができ、建物がすべて床に収まる（監査で今の城に試しに段を足して測る） |
+| **P3** | 段の計画の生成への組み込み（段の `platform` の保存、区画）、城壁（外周・段の境・翼壁）と段の間の通り道 | `castle.ts`・`fortCurtain.ts`・`castleTierPlan.ts` | 岩体の砦が段の上に建つ。`checkFortApproach` の違反 0 件、`wallWaterViolations === 0`、文書の検証の違反 0 件 |
 | **P4** | 設計図の背骨の向きの規則と、城を斜面の下へ延ばす処理（§8） | `strongholdBlueprint.ts`・`castle.ts` | S 設計 H6 の 114 本で、城が岩体から外れる例が 0 件 |
 | **P5** | 3D（基壇・擁壁・石段の部品、段違いの城壁）と 2D | `castleKit.ts`・`castleAssembly.ts`・`documentSvg.ts`・`renderData.ts` | 3D と 2D の目視で、図（§1.4）の形が見える。`RENDER_BUDGET` 内 |
 | **P6** | 総合検証と S 設計 H6 への反映 | 監査一式、`fortApproachAudit.cli.test.ts` | §11 と S 設計 §3.2 の共通基準をすべて満たす |
@@ -451,7 +451,14 @@ P0 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p0-202
 
 P1 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p1-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)）。段の型と規則は `generation/castleTiers.ts`、`platform` の `face` は `types/vector/relief.ts`、段の検査は `validation/environment.ts` の `validVectorRelief`（`castleTierProblems`）にある。城の作り直し（`layVectorCastleWorks`）が段の土工を残すことと、`laidCastlePlanCacheKey` が段の id と高さを読むことも、P1 で入れた。土台の高さの数え方は §5.2 のとおり確定した。
 
-次は **P2**（背骨と段の外形、構成要素の段への割り当て）。P2 の前に、P0 の記録の「読み取れること」4（川・海・FMG の地形で、城の床と岩体の頂部の高さがずれる）の原因を調べる。
+P2 は完了した（2026-12-15、記録 [ce-meshless-fort-stepped-castle-p2-20261215.md](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)）。
+
+- 段の計画 `planCastleTiers` と構成要素の配置 `placeCastleComponents` を、`generation/castleTierPlan.ts` に入れた。
+- 監査で今の城に段を足して試した。山岳 37 本のうち 35 本で 3 段ができ、全 37 本で建物がすべて床に収まった。段が作れなかった 2 本は、城が岩体から外れた例である。
+- 段の計画を生成に入れるには、外周の城壁を段の外形の和にする処理（§6.3）が要る。そのため、組み込みは P3 で城壁と一緒に行う。
+- P2 の前の調査で、川・海・FMG の地形で城の床と岩体の頂部がずれる原因が分かった。仕上がった地面（`vectorTerrain`）で、海岸の仕上げ（`coast.shape`）と川の谷の岸が、岩体の頂部まで削っていた。これは S 設計 H6 の残った不具合 2 と同じ原因で、本書の段階とは分けて直す。
+
+次は **P3**（段の計画の生成への組み込み、城壁と段の間の通り道）。
 
 ### P0 を始める時の手がかり
 

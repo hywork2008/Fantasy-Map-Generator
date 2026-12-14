@@ -25,15 +25,33 @@ import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import {
   CASTLE_FEATURE_ID,
   vectorCastleAssembly,
-  vectorFortApproachPlan
+  vectorFortApproachPlan,
+  vectorFortFacilityLayout
 } from "@/city-editor/generators/vector/generation/castle";
-import { foundationHeightMeters } from "@/city-editor/generators/vector/generation/castleTiers";
+import {
+  CASTLE_TIER_COUNT,
+  castleTierArea,
+  placeCastleComponents,
+  planCastleTiers
+} from "@/city-editor/generators/vector/generation/castleTierPlan";
+import {
+  castleTierProblems,
+  foundationHeightMeters,
+  TIER_MIN_AREA_M2,
+  withCastleTierEarthworks
+} from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { fortTargetCurtainArea } from "@/city-editor/generators/vector/generation/fortCurtain";
+import { FORT_FACILITY_CATALOG } from "@/city-editor/generators/vector/generation/fortFacilities";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
-import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
@@ -317,6 +335,27 @@ interface H6Case {
   meetsTierStep?: boolean;
   meetsFoundation?: boolean;
   meetsSummitShare?: boolean;
+  /** Stepped castle P2: the tiers `planCastleTiers` lays down the rock's way up below the castle as it stands (a dry
+   * run; the castle is not built on them yet). */
+  plan?: {
+    tierCount: number;
+    roles: string[];
+    stop: string;
+    innerClimbMeters: number;
+    maxStepMeters: number;
+    corridors: number;
+    /** Tiers smaller than their role's least floor (§4.2). */
+    smallTiers: number;
+    /** The summit's share of all the tiers' floor. */
+    summitShareOfTiers: number;
+    /** All the tiers' floor over the curtain's target area. */
+    areaOfTarget: number;
+    problems: string[];
+    components: number;
+    unplaced: string[];
+    meetsTierCount: boolean;
+    ms: number;
+  };
 }
 
 function castleCentre(doc: VectorCityDocument): Point | undefined {
@@ -424,6 +463,62 @@ function measureTiers(
   model.dispose();
 }
 
+/** Stepped castle P2 dry run: the tiers down the rock's way up, and the castle's buildings placed on them. */
+function measureTierPlan(doc: VectorCityDocument, row: H6Case): void {
+  const rock = strongholdRock(doc),
+    summary = doc.context.fortStronghold,
+    relief = doc.environment?.relief,
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    assembly = vectorCastleAssembly(doc),
+    garrison = doc.generation?.settings.castle?.garrison;
+  if (!rock || !summary || !relief || !curtain || !assembly || !garrison) return;
+  const t0 = performance.now(),
+    court = vectorTerrain({
+      ...doc,
+      environment: {
+        ...doc.environment!,
+        relief: { ...relief, earthworks: relief.earthworks.filter(w => !w.id.startsWith(CASTLE_FEATURE_ID)) }
+      }
+    }),
+    ring = ringOf(curtain),
+    target = fortTargetCurtainArea(garrison),
+    plan = planCastleTiers({
+      summit: { outline: ring, levelMeters: assembly.baseMeters },
+      spine: [polygonCentroid(ring), ...(rock.access ?? []).flatMap(a => a.line)],
+      ground: court.heightAt,
+      blocked: p => court.waterAt(p) !== null,
+      reliefClass: summary.reliefClass,
+      on: "rock",
+      targetAreaM2: target
+    }),
+    components = (vectorFortFacilityLayout(doc)?.facilities ?? [])
+      .filter(f => FORT_FACILITY_CATALOG[f.fortFacilityId].category !== "approach")
+      .map(f => ({ id: f.id, kind: f.fortFacilityId, widthMeters: f.widthMeters, depthMeters: f.depthMeters })),
+    placing = placeCastleComponents(plan.tiers, components, { insetMeters: 3.6, gapMeters: 1.5, spine: plan.spine }),
+    ms = performance.now() - t0,
+    [least, most] = CASTLE_TIER_COUNT[summary.reliefClass],
+    total = castleTierArea(plan.tiers);
+  row.plan = {
+    tierCount: plan.tiers.length,
+    roles: plan.tiers.map(t => t.role),
+    stop: plan.stop,
+    innerClimbMeters: r1(plan.tiers[0].levelMeters - plan.tiers.at(-1)!.levelMeters),
+    maxStepMeters: r1(Math.max(0, ...plan.links.map(l => l.stepMeters))),
+    corridors: plan.links.filter(l => !l.touching).length,
+    smallTiers: plan.tiers.filter(t => Math.abs(regionArea({ outer: t.outline, holes: [] })) < TIER_MIN_AREA_M2[t.role])
+      .length,
+    summitShareOfTiers: r3(Math.abs(regionArea({ outer: plan.tiers[0].outline, holes: [] })) / total),
+    areaOfTarget: r3(total / target),
+    problems: castleTierProblems(withCastleTierEarthworks(relief.earthworks, plan.tiers), (a, b, minArea) =>
+      regionsOverlap([{ outer: a, holes: [] }], [{ outer: b, holes: [] }], minArea)
+    ),
+    components: components.length,
+    unplaced: placing.unplaced.map(id => components.find(c => c.id === id)!.kind),
+    meetsTierCount: plan.tiers.length >= least && plan.tiers.length <= most,
+    ms: Math.round(ms)
+  };
+}
+
 function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
   const { doc, ms } = generateFort(spec, seed, 1);
   const relief = doc.environment?.relief,
@@ -480,6 +575,7 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     }
   }
   if (castle) measureTiers(doc, row, height, relief ? naturalHeightFunction(relief) : undefined);
+  if (castle && rock) measureTierPlan(doc, row);
   if (summary && rock && castle && row.tierCount !== undefined) {
     const t = TIER_TARGETS[summary.reliefClass];
     row.meetsTierCount = row.tierCount >= t.tiers[0] && row.tierCount <= t.tiers[1];
@@ -541,7 +637,35 @@ function steppedSummary(cases: H6Case[]) {
     judged: rows.filter(c => c[key] !== undefined).length,
     met: rows.filter(c => c[key] === true).length
   });
+  const planned = onRock.filter(c => c.plan);
   return {
+    plan: (["hill", "upland", "mountain"] as const).map(cls => {
+      const rows = planned.filter(c => c.reliefClass === cls);
+      return {
+        reliefClass: cls,
+        cases: rows.length,
+        tierCount: rows.filter(c => c.plan!.meetsTierCount).length,
+        tierCounts: Object.fromEntries(
+          [...new Set(rows.map(c => c.plan!.tierCount))]
+            .sort()
+            .map(n => [n, rows.filter(c => c.plan!.tierCount === n).length])
+        ),
+        allPlaced: rows.filter(c => !c.plan!.unplaced.length).length,
+        unplaced: rows.reduce((n, c) => n + c.plan!.unplaced.length, 0),
+        components: rows.reduce((n, c) => n + c.plan!.components, 0),
+        withProblems: rows.filter(c => c.plan!.problems.length).length,
+        withCorridors: rows.filter(c => c.plan!.corridors).length,
+        withSmallTiers: rows.filter(c => c.plan!.smallTiers).length,
+        stops: Object.fromEntries(
+          [...new Set(rows.map(c => c.plan!.stop))].map(s => [s, rows.filter(c => c.plan!.stop === s).length])
+        ),
+        innerClimbMeters: stat(rows.map(c => c.plan!.innerClimbMeters)),
+        maxStepMeters: stat(rows.map(c => c.plan!.maxStepMeters)),
+        summitShareOfTiers: stat(rows.map(c => c.plan!.summitShareOfTiers)),
+        areaOfTarget: stat(rows.map(c => c.plan!.areaOfTarget)),
+        ms: stat(rows.map(c => c.plan!.ms))
+      };
+    }),
     castleOffRock: cases.filter(c => c.rock && (c.castleOnRockShare ?? 0) < 0.9).length,
     unreachableDiagnostics: cases.filter(c => c.unreachableDiagnostic).length,
     maxCastleRenderFloats: Math.max(0, ...cases.map(c => c.castleRenderFloats ?? 0)),
