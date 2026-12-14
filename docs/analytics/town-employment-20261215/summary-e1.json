@@ -1,0 +1,450 @@
+{
+ "2101": {
+  "month12": {
+   "towns": 384,
+   "people": 922,
+   "per1000People": {
+    "adults": 465.9,
+    "householdCare": 142.0,
+    "marketLaborForce": 324.1,
+    "administration": 11.9,
+    "mining": 544.5,
+    "smelting": 22.4,
+    "quarrying": 144.0,
+    "construction": 18.8,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 78.5,
+    "serviceDemand": 86.0,
+    "residual": -603.3,
+    "craftWorkforce": 460.7,
+    "craftUsed": 59.4
+   },
+   "craftUsedShare": 0.129,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.09,
+    0.114,
+    0.128,
+    0.147,
+    0.167
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 155,
+     "people": 78,
+     "usedShare": 0.114,
+     "wealthPerPerson": 437.0
+    },
+    "1-5": {
+     "towns": 179,
+     "people": 468,
+     "usedShare": 0.138,
+     "wealthPerPerson": 618.3
+    },
+    "5-20": {
+     "towns": 50,
+     "people": 376,
+     "usedShare": 0.121,
+     "wealthPerPerson": 530.1
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  },
+  "month24": {
+   "towns": 386,
+   "people": 928,
+   "per1000People": {
+    "adults": 475.9,
+    "householdCare": 145.1,
+    "marketLaborForce": 330.6,
+    "administration": 12.0,
+    "mining": 496.5,
+    "smelting": 20.0,
+    "quarrying": 146.9,
+    "construction": 18.7,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 82.8,
+    "serviceDemand": 87.1,
+    "residual": -554.3,
+    "craftWorkforce": 471.3,
+    "craftUsed": 57.2
+   },
+   "craftUsedShare": 0.121,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.092,
+    0.105,
+    0.121,
+    0.144,
+    0.156
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 155,
+     "people": 78,
+     "usedShare": 0.116,
+     "wealthPerPerson": 417.2
+    },
+    "1-5": {
+     "towns": 181,
+     "people": 473,
+     "usedShare": 0.127,
+     "wealthPerPerson": 519.0
+    },
+    "5-20": {
+     "towns": 50,
+     "people": 377,
+     "usedShare": 0.116,
+     "wealthPerPerson": 490.9
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ },
+ "2103": {
+  "month12": {
+   "towns": 692,
+   "people": 1296,
+   "per1000People": {
+    "adults": 473.8,
+    "householdCare": 142.0,
+    "marketLaborForce": 331.8,
+    "administration": 5.1,
+    "mining": 319.6,
+    "smelting": 15.0,
+    "quarrying": 562.5,
+    "construction": 18.9,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 73.5,
+    "serviceDemand": 73.7,
+    "residual": -765.2,
+    "craftWorkforce": 482.9,
+    "craftUsed": 54.6
+   },
+   "craftUsedShare": 0.113,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.064,
+    0.095,
+    0.125,
+    0.151,
+    0.189
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 333,
+     "people": 157,
+     "usedShare": 0.118,
+     "wealthPerPerson": 276.5
+    },
+    "1-5": {
+     "towns": 290,
+     "people": 667,
+     "usedShare": 0.127,
+     "wealthPerPerson": 428.7
+    },
+    "5-20": {
+     "towns": 69,
+     "people": 471,
+     "usedShare": 0.091,
+     "wealthPerPerson": 550.2
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  },
+  "month24": {
+   "towns": 696,
+   "people": 1301,
+   "per1000People": {
+    "adults": 482.0,
+    "householdCare": 144.9,
+    "marketLaborForce": 337.1,
+    "administration": 5.1,
+    "mining": 290.8,
+    "smelting": 16.5,
+    "quarrying": 626.7,
+    "construction": 18.8,
+    "trade": 62.5,
+    "strategicIndustry": 37.5,
+    "craft": 77.1,
+    "serviceDemand": 72.3,
+    "residual": -800.2,
+    "craftWorkforce": 488.2,
+    "craftUsed": 52.1
+   },
+   "craftUsedShare": 0.107,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.027,
+    0.087,
+    0.113,
+    0.146,
+    0.175
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 336,
+     "people": 160,
+     "usedShare": 0.105,
+     "wealthPerPerson": 303.8
+    },
+    "1-5": {
+     "towns": 293,
+     "people": 681,
+     "usedShare": 0.11,
+     "wealthPerPerson": 372.0
+    },
+    "5-20": {
+     "towns": 67,
+     "people": 460,
+     "usedShare": 0.102,
+     "wealthPerPerson": 580.4
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ },
+ "2104": {
+  "month12": {
+   "towns": 655,
+   "people": 1356,
+   "per1000People": {
+    "adults": 468.0,
+    "householdCare": 141.8,
+    "marketLaborForce": 326.2,
+    "administration": 7.9,
+    "mining": 405.6,
+    "smelting": 19.5,
+    "quarrying": 338.5,
+    "construction": 19.0,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 69.8,
+    "serviceDemand": 81.7,
+    "residual": -638.6,
+    "craftWorkforce": 462.1,
+    "craftUsed": 53.5
+   },
+   "craftUsedShare": 0.116,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.074,
+    0.096,
+    0.127,
+    0.154,
+    0.208
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 283,
+     "people": 135,
+     "usedShare": 0.127,
+     "wealthPerPerson": 302.8
+    },
+    "1-5": {
+     "towns": 301,
+     "people": 673,
+     "usedShare": 0.129,
+     "wealthPerPerson": 507.2
+    },
+    "5-20": {
+     "towns": 68,
+     "people": 477,
+     "usedShare": 0.095,
+     "wealthPerPerson": 438.8
+    },
+    "20-": {
+     "towns": 3,
+     "people": 72,
+     "usedShare": 0.104,
+     "wealthPerPerson": 605.9
+    }
+   }
+  },
+  "month24": {
+   "towns": 656,
+   "people": 1349,
+   "per1000People": {
+    "adults": 477.9,
+    "householdCare": 145.1,
+    "marketLaborForce": 333.0,
+    "administration": 7.9,
+    "mining": 326.1,
+    "smelting": 18.5,
+    "quarrying": 515.1,
+    "construction": 19.0,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 73.6,
+    "serviceDemand": 82.4,
+    "residual": -731.7,
+    "craftWorkforce": 474.5,
+    "craftUsed": 49.5
+   },
+   "craftUsedShare": 0.104,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.073,
+    0.091,
+    0.12,
+    0.143,
+    0.176
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 284,
+     "people": 135,
+     "usedShare": 0.121,
+     "wealthPerPerson": 308.0
+    },
+    "1-5": {
+     "towns": 300,
+     "people": 668,
+     "usedShare": 0.115,
+     "wealthPerPerson": 502.7
+    },
+    "5-20": {
+     "towns": 69,
+     "people": 478,
+     "usedShare": 0.086,
+     "wealthPerPerson": 415.3
+    },
+    "20-": {
+     "towns": 3,
+     "people": 68,
+     "usedShare": 0.095,
+     "wealthPerPerson": 805.9
+    }
+   }
+  }
+ },
+ "2113": {
+  "month12": {
+   "towns": 567,
+   "people": 1191,
+   "per1000People": {
+    "adults": 466.6,
+    "householdCare": 141.6,
+    "marketLaborForce": 325.0,
+    "administration": 5.0,
+    "mining": 341.6,
+    "smelting": 16.6,
+    "quarrying": 689.2,
+    "construction": 18.9,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 78.8,
+    "serviceDemand": 68.1,
+    "residual": -926.6,
+    "craftWorkforce": 477.2,
+    "craftUsed": 54.0
+   },
+   "craftUsedShare": 0.113,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.056,
+    0.104,
+    0.133,
+    0.155,
+    0.194
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 241,
+     "people": 117,
+     "usedShare": 0.135,
+     "wealthPerPerson": 530.9
+    },
+    "1-5": {
+     "towns": 270,
+     "people": 660,
+     "usedShare": 0.124,
+     "wealthPerPerson": 562.9
+    },
+    "5-20": {
+     "towns": 56,
+     "people": 414,
+     "usedShare": 0.089,
+     "wealthPerPerson": 549.0
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  },
+  "month24": {
+   "towns": 568,
+   "people": 1193,
+   "per1000People": {
+    "adults": 475.2,
+    "householdCare": 144.4,
+    "marketLaborForce": 330.7,
+    "administration": 5.1,
+    "mining": 350.1,
+    "smelting": 17.4,
+    "quarrying": 824.5,
+    "construction": 18.9,
+    "trade": 63.6,
+    "strategicIndustry": 36.4,
+    "craft": 84.2,
+    "serviceDemand": 76.0,
+    "residual": -1071.0,
+    "craftWorkforce": 483.5,
+    "craftUsed": 57.2
+   },
+   "craftUsedShare": 0.118,
+   "craftUsedShareQuantiles[10,25,50,75,90]": [
+    0.059,
+    0.102,
+    0.135,
+    0.161,
+    0.179
+   ],
+   "bySize": {
+    "0-1": {
+     "towns": 240,
+     "people": 116,
+     "usedShare": 0.133,
+     "wealthPerPerson": 559.2
+    },
+    "1-5": {
+     "towns": 273,
+     "people": 670,
+     "usedShare": 0.128,
+     "wealthPerPerson": 449.7
+    },
+    "5-20": {
+     "towns": 55,
+     "people": 407,
+     "usedShare": 0.097,
+     "wealthPerPerson": 572.3
+    },
+    "20-": {
+     "towns": 0,
+     "people": 0,
+     "usedShare": null,
+     "wealthPerPerson": 0.0
+    }
+   }
+  }
+ }
+}
