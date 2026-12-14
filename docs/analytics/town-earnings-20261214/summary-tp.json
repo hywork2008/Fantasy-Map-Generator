@@ -1,0 +1,5810 @@
+{
+ "2101": {
+  "y1": {
+   "townMonths": 4542,
+   "emptyLeaving": 414,
+   "leftAll": 117733,
+   "townPeopleAtYearEnd": 921.746,
+   "emptyTownMonths": {
+    "pay": 111204,
+    "earn": 138603,
+    "earnOverPay": 1.246,
+    "goods": {
+     "Beer": {
+      "payShare": 0.919,
+      "made": 83364,
+      "costPerUnit[materials,wages,reuse]": [
+       1.155,
+       0.033,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.721,
+      "guildSharePerUnit": 0.362,
+      "consignmentRevenuePerUnit": 1.662,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.301,
+       0.699,
+       0.535
+      ],
+      "earnOverPay": 1.147
+     },
+     "Boots": {
+      "payShare": 0.054,
+      "made": 6372,
+      "costPerUnit[materials,wages,reuse]": [
+       0.764,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.496,
+      "guildSharePerUnit": 0.051,
+      "consignmentRevenuePerUnit": 1.346,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.225,
+       0.775,
+       0.954
+      ],
+      "earnOverPay": 1.72
+     },
+     "Leather Goods": {
+      "payShare": 0.006,
+      "made": 1644,
+      "costPerUnit[materials,wages,reuse]": [
+       0.359,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.45,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 0.389,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.0,
+       1.0,
+       2.109
+      ],
+      "earnOverPay": 2.037
+     },
+     "Raisins": {
+      "payShare": 0.005,
+      "made": 91,
+      "costPerUnit[materials,wages,reuse]": [
+       6.409,
+       0.03,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 7.813,
+      "guildSharePerUnit": 1.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.003,
+       0.997,
+       0.0
+      ],
+      "earnOverPay": 0.004
+     },
+     "Garments": {
+      "payShare": 0.002,
+      "made": 3,
+      "costPerUnit[materials,wages,reuse]": [
+       22.428,
+       54.788,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 163.919,
+      "guildSharePerUnit": 22.72,
+      "consignmentRevenuePerUnit": 196.462,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.363,
+       0.637,
+       0.64
+      ],
+      "earnOverPay": 2.399
+     },
+     "Cloth": {
+      "payShare": 0.002,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       7.548,
+       44.918,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 100.536,
+      "guildSharePerUnit": 9.89,
+      "consignmentRevenuePerUnit": 111.788,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.256,
+       0.076,
+       0.104
+      ],
+      "earnOverPay": 0.712
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 535222,
+    "earn": 876528,
+    "earnOverPay": 1.638,
+    "goods": {
+     "Boots": {
+      "payShare": 0.471,
+      "made": 310717,
+      "costPerUnit[materials,wages,reuse]": [
+       0.632,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.431,
+      "guildSharePerUnit": 0.047,
+      "consignmentRevenuePerUnit": 1.243,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.47,
+       0.53,
+       0.517
+      ],
+      "earnOverPay": 1.623
+     },
+     "Leather Goods": {
+      "payShare": 0.183,
+      "made": 278505,
+      "costPerUnit[materials,wages,reuse]": [
+       0.308,
+       0.045,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.376,
+      "guildSharePerUnit": 0.025,
+      "consignmentRevenuePerUnit": 0.353,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.319,
+       0.681,
+       0.661
+      ],
+      "earnOverPay": 1.003
+     },
+     "Beer": {
+      "payShare": 0.093,
+      "made": 39499,
+      "costPerUnit[materials,wages,reuse]": [
+       1.191,
+       0.036,
+       0.03
+      ],
+      "cashSaleRevenuePerUnit": 1.525,
+      "guildSharePerUnit": 0.276,
+      "consignmentRevenuePerUnit": 1.562,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.16,
+       0.84,
+       1.086
+      ],
+      "earnOverPay": 1.545
+     },
+     "Tallow Candles": {
+      "payShare": 0.031,
+      "made": 6533,
+      "costPerUnit[materials,wages,reuse]": [
+       2.515,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.246,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.335,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.362,
+       0.638,
+       0.632
+      ],
+      "earnOverPay": 1.824
+     },
+     "Candles": {
+      "payShare": 0.028,
+      "made": 1983,
+      "costPerUnit[materials,wages,reuse]": [
+       7.584,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 21.506,
+      "guildSharePerUnit": 7.427,
+      "consignmentRevenuePerUnit": 29.189,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.495,
+       0.505,
+       0.495
+      ],
+      "earnOverPay": 3.298
+     },
+     "Wool Cloth": {
+      "payShare": 0.019,
+      "made": 49,
+      "costPerUnit[materials,wages,reuse]": [
+       161.937,
+       47.565,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 206.673,
+      "guildSharePerUnit": 14.559,
+      "consignmentRevenuePerUnit": 185.35,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.302,
+       0.611,
+       0.224
+      ],
+      "earnOverPay": 0.496
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 5,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 7130,
+    "earn": 10131,
+    "earnOverPay": 1.421,
+    "goods": {
+     "Beer": {
+      "payShare": 0.737,
+      "made": 4703,
+      "costPerUnit[materials,wages,reuse]": [
+       1.046,
+       0.033,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.789,
+      "guildSharePerUnit": 0.384,
+      "consignmentRevenuePerUnit": 1.641,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.258,
+       0.742,
+       0.687
+      ],
+      "earnOverPay": 1.422
+     },
+     "Boots": {
+      "payShare": 0.133,
+      "made": 840,
+      "costPerUnit[materials,wages,reuse]": [
+       0.946,
+       0.187,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.553,
+      "guildSharePerUnit": 0.037,
+      "consignmentRevenuePerUnit": 1.487,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.464,
+       0.536,
+       0.531
+      ],
+      "earnOverPay": 1.334
+     },
+     "Leather Goods": {
+      "payShare": 0.035,
+      "made": 498,
+      "costPerUnit[materials,wages,reuse]": [
+       0.453,
+       0.046,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.451,
+      "guildSharePerUnit": 0.034,
+      "consignmentRevenuePerUnit": 0.469,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.378,
+       0.622,
+       0.622
+      ],
+      "earnOverPay": 0.927
+     },
+     "Raisins": {
+      "payShare": 0.035,
+      "made": 38,
+      "costPerUnit[materials,wages,reuse]": [
+       6.468,
+       0.03,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 7.813,
+      "guildSharePerUnit": 1.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.008,
+       0.992,
+       0.0
+      ],
+      "earnOverPay": 0.01
+     },
+     "Wool Cloth": {
+      "payShare": 0.011,
+      "made": 0,
+      "costPerUnit[materials,wages,reuse]": [
+       159.74,
+       49.245,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 216.743,
+      "guildSharePerUnit": 15.936,
+      "consignmentRevenuePerUnit": 198.987,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.487,
+       0.513,
+       0.206
+      ],
+      "earnOverPay": 0.701
+     },
+     "Candles": {
+      "payShare": 0.009,
+      "made": 7,
+      "costPerUnit[materials,wages,reuse]": [
+       8.499,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 24.033,
+      "guildSharePerUnit": 8.519,
+      "consignmentRevenuePerUnit": 35.077,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.404,
+       0.596,
+       0.596
+      ],
+      "earnOverPay": 3.591
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 379,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 639296,
+    "earn": 1004999,
+    "earnOverPay": 1.572,
+    "goods": {
+     "Boots": {
+      "payShare": 0.402,
+      "made": 316249,
+      "costPerUnit[materials,wages,reuse]": [
+       0.634,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.431,
+      "guildSharePerUnit": 0.047,
+      "consignmentRevenuePerUnit": 1.246,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.465,
+       0.535,
+       0.526
+      ],
+      "earnOverPay": 1.626
+     },
+     "Beer": {
+      "payShare": 0.229,
+      "made": 118159,
+      "costPerUnit[materials,wages,reuse]": [
+       1.172,
+       0.034,
+       0.035
+      ],
+      "cashSaleRevenuePerUnit": 1.677,
+      "guildSharePerUnit": 0.343,
+      "consignmentRevenuePerUnit": 1.612,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.256,
+       0.744,
+       0.713
+      ],
+      "earnOverPay": 1.272
+     },
+     "Leather Goods": {
+      "payShare": 0.154,
+      "made": 279651,
+      "costPerUnit[materials,wages,reuse]": [
+       0.308,
+       0.045,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.376,
+      "guildSharePerUnit": 0.025,
+      "consignmentRevenuePerUnit": 0.354,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.317,
+       0.683,
+       0.67
+      ],
+      "earnOverPay": 1.011
+     },
+     "Tallow Candles": {
+      "payShare": 0.026,
+      "made": 6539,
+      "costPerUnit[materials,wages,reuse]": [
+       2.516,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.246,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.338,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.361,
+       0.639,
+       0.639
+      ],
+      "earnOverPay": 1.834
+     },
+     "Candles": {
+      "payShare": 0.024,
+      "made": 1996,
+      "costPerUnit[materials,wages,reuse]": [
+       7.579,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 21.5,
+      "guildSharePerUnit": 7.424,
+      "consignmentRevenuePerUnit": 29.063,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.49,
+       0.51,
+       0.506
+      ],
+      "earnOverPay": 3.321
+     },
+     "Wool Cloth": {
+      "payShare": 0.016,
+      "made": 50,
+      "costPerUnit[materials,wages,reuse]": [
+       161.888,
+       47.533,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 206.516,
+      "guildSharePerUnit": 14.521,
+      "consignmentRevenuePerUnit": 185.338,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.297,
+       0.616,
+       0.239
+      ],
+      "earnOverPay": 0.505
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Beer": 5455,
+    "Jewelry": 4800,
+    "Boots": 4245,
+    "Sculptures": 4145,
+    "Preserved food": 3977,
+    "Wool Cloth": 3930
+   }
+  },
+  "y2": {
+   "townMonths": 4610,
+   "emptyLeaving": 182,
+   "leftAll": 106175,
+   "townPeopleAtYearEnd": 928.789,
+   "aleDrunk": 88954,
+   "aleDrunkShareOfDemand": 0.43,
+   "emptyTownMonths": {
+    "pay": 52362,
+    "earn": 54732,
+    "earnOverPay": 1.045,
+    "goods": {
+     "Beer": {
+      "payShare": 0.827,
+      "made": 39963,
+      "costPerUnit[materials,wages,reuse]": [
+       1.01,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.202,
+      "guildSharePerUnit": 0.148,
+      "consignmentRevenuePerUnit": 1.41,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.243,
+       0.757,
+       0.522
+      ],
+      "earnOverPay": 0.95
+     },
+     "Boots": {
+      "payShare": 0.123,
+      "made": 6517,
+      "costPerUnit[materials,wages,reuse]": [
+       0.822,
+       0.165,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.342,
+      "guildSharePerUnit": 0.012,
+      "consignmentRevenuePerUnit": 1.122,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.289,
+       0.711,
+       0.794
+      ],
+      "earnOverPay": 1.296
+     },
+     "Leather Goods": {
+      "payShare": 0.016,
+      "made": 2371,
+      "costPerUnit[materials,wages,reuse]": [
+       0.32,
+       0.04,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.197,
+      "guildSharePerUnit": 0.001,
+      "consignmentRevenuePerUnit": 0.358,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.067,
+       0.933,
+       1.204
+      ],
+      "earnOverPay": 1.237
+     },
+     "Garments": {
+      "payShare": 0.005,
+      "made": 4,
+      "costPerUnit[materials,wages,reuse]": [
+       27.62,
+       51.649,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 217.077,
+      "guildSharePerUnit": 30.105,
+      "consignmentRevenuePerUnit": 250.709,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.741,
+       0.26,
+       0.377
+      ],
+      "earnOverPay": 3.219
+     },
+     "Cloth": {
+      "payShare": 0.005,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       9.43,
+       42.436,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 131.316,
+      "guildSharePerUnit": 28.055,
+      "consignmentRevenuePerUnit": 173.687,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.202,
+       0.092,
+       0.065
+      ],
+      "earnOverPay": 0.73
+     },
+     "Undyed Wool Garments": {
+      "payShare": 0.004,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       320.418,
+       48.718,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": null,
+      "guildSharePerUnit": null,
+      "consignmentRevenuePerUnit": 379.715,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.0,
+       1.0,
+       0.889
+      ],
+      "earnOverPay": 0.914
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 469102,
+    "earn": 722097,
+    "earnOverPay": 1.539,
+    "goods": {
+     "Boots": {
+      "payShare": 0.451,
+      "made": 328353,
+      "costPerUnit[materials,wages,reuse]": [
+       0.473,
+       0.17,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.084,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 0.976,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.641,
+       0.359,
+       0.345
+      ],
+      "earnOverPay": 1.602
+     },
+     "Leather Goods": {
+      "payShare": 0.15,
+      "made": 266826,
+      "costPerUnit[materials,wages,reuse]": [
+       0.221,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.241,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.239,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.509,
+       0.491,
+       0.48
+      ],
+      "earnOverPay": 0.901
+     },
+     "Beer": {
+      "payShare": 0.121,
+      "made": 52957,
+      "costPerUnit[materials,wages,reuse]": [
+       0.996,
+       0.034,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.254,
+      "guildSharePerUnit": 0.183,
+      "consignmentRevenuePerUnit": 1.393,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.275,
+       0.725,
+       0.829
+      ],
+      "earnOverPay": 1.403
+     },
+     "Tallow Candles": {
+      "payShare": 0.037,
+      "made": 6715,
+      "costPerUnit[materials,wages,reuse]": [
+       2.552,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 4.906,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.188,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.491,
+       0.509,
+       0.508
+      ],
+      "earnOverPay": 1.759
+     },
+     "Garments": {
+      "payShare": 0.032,
+      "made": 194,
+      "costPerUnit[materials,wages,reuse]": [
+       25.427,
+       52.642,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 223.486,
+      "guildSharePerUnit": 39.547,
+      "consignmentRevenuePerUnit": 285.242,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.828,
+       0.172,
+       0.169
+      ],
+      "earnOverPay": 2.987
+     },
+     "Cloth": {
+      "payShare": 0.025,
+      "made": 224,
+      "costPerUnit[materials,wages,reuse]": [
+       8.169,
+       43.692,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 117.935,
+      "guildSharePerUnit": 21.074,
+      "consignmentRevenuePerUnit": 121.276,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.113,
+       0.019,
+       0.021
+      ],
+      "earnOverPay": 0.305
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 2,
+    "treasuryChange": -30,
+    "craftNet": 513,
+    "otherNet": -544,
+    "pay": 2658,
+    "earn": 3171,
+    "earnOverPay": 1.193,
+    "goods": {
+     "Beer": {
+      "payShare": 0.744,
+      "made": 1880,
+      "costPerUnit[materials,wages,reuse]": [
+       0.978,
+       0.034,
+       0.04
+      ],
+      "cashSaleRevenuePerUnit": 1.153,
+      "guildSharePerUnit": 0.083,
+      "consignmentRevenuePerUnit": 1.122,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.194,
+       0.806,
+       0.791
+      ],
+      "earnOverPay": 1.056
+     },
+     "Boots": {
+      "payShare": 0.198,
+      "made": 574,
+      "costPerUnit[materials,wages,reuse]": [
+       0.743,
+       0.174,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.339,
+      "guildSharePerUnit": 0.035,
+      "consignmentRevenuePerUnit": 1.188,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.52,
+       0.48,
+       0.47
+      ],
+      "earnOverPay": 1.367
+     },
+     "Garments": {
+      "payShare": 0.015,
+      "made": 0,
+      "costPerUnit[materials,wages,reuse]": [
+       29.216,
+       53.488,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 226.0,
+      "guildSharePerUnit": 25.678,
+      "consignmentRevenuePerUnit": 263.165,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.827,
+       0.173,
+       0.167
+      ],
+      "earnOverPay": 2.79
+     },
+     "Leather Goods": {
+      "payShare": 0.012,
+      "made": 169,
+      "costPerUnit[materials,wages,reuse]": [
+       0.139,
+       0.045,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": null,
+      "guildSharePerUnit": null,
+      "consignmentRevenuePerUnit": 0.157,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.0,
+       1.0,
+       0.936
+      ],
+      "earnOverPay": 0.8
+     },
+     "Cloth": {
+      "payShare": 0.01,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       9.317,
+       44.391,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 134.911,
+      "guildSharePerUnit": 23.556,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.09,
+       0.0,
+       0.0
+      ],
+      "earnOverPay": 0.226
+     },
+     "Preserved food": {
+      "payShare": 0.005,
+      "made": 37,
+      "costPerUnit[materials,wages,reuse]": [
+       0.29,
+       0.086,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 2.689,
+      "guildSharePerUnit": 0.534,
+      "consignmentRevenuePerUnit": 2.812,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.389,
+       0.611,
+       0.624
+      ],
+      "earnOverPay": 7.446
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 384,
+    "treasuryChange": 7586,
+    "craftNet": 254834,
+    "otherNet": -247248,
+    "pay": 518805,
+    "earn": 773658,
+    "earnOverPay": 1.491,
+    "goods": {
+     "Boots": {
+      "payShare": 0.419,
+      "made": 334296,
+      "costPerUnit[materials,wages,reuse]": [
+       0.48,
+       0.17,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.086,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 0.982,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.634,
+       0.366,
+       0.353
+      ],
+      "earnOverPay": 1.593
+     },
+     "Beer": {
+      "payShare": 0.189,
+      "made": 91039,
+      "costPerUnit[materials,wages,reuse]": [
+       1.003,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.234,
+      "guildSharePerUnit": 0.17,
+      "consignmentRevenuePerUnit": 1.405,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.263,
+       0.737,
+       0.695
+      ],
+      "earnOverPay": 1.209
+     },
+     "Leather Goods": {
+      "payShare": 0.137,
+      "made": 269029,
+      "costPerUnit[materials,wages,reuse]": [
+       0.222,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.241,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.242,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.505,
+       0.495,
+       0.486
+      ],
+      "earnOverPay": 0.905
+     },
+     "Tallow Candles": {
+      "payShare": 0.034,
+      "made": 6737,
+      "costPerUnit[materials,wages,reuse]": [
+       2.558,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 4.906,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.206,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.489,
+       0.511,
+       0.511
+      ],
+      "earnOverPay": 1.76
+     },
+     "Garments": {
+      "payShare": 0.03,
+      "made": 197,
+      "costPerUnit[materials,wages,reuse]": [
+       25.458,
+       52.622,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 223.375,
+      "guildSharePerUnit": 39.426,
+      "consignmentRevenuePerUnit": 283.923,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.826,
+       0.174,
+       0.173
+      ],
+      "earnOverPay": 2.992
+     },
+     "Cloth": {
+      "payShare": 0.023,
+      "made": 228,
+      "costPerUnit[materials,wages,reuse]": [
+       8.194,
+       43.663,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 118.41,
+      "guildSharePerUnit": 21.333,
+      "consignmentRevenuePerUnit": 124.68,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.115,
+       0.02,
+       0.022
+      ],
+      "earnOverPay": 0.314
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Beer": 9865,
+    "Jewelry": 9155,
+    "Boots": 7512,
+    "Sculptures": 6309,
+    "Undyed Wool Cloth": 4708,
+    "Wool Cloth": 3981
+   }
+  },
+  "y3": {
+   "townMonths": 4633,
+   "emptyLeaving": 204,
+   "leftAll": 94471,
+   "townPeopleAtYearEnd": 935.798,
+   "aleDrunk": 75528,
+   "aleDrunkShareOfDemand": 0.366,
+   "emptyTownMonths": {
+    "pay": 46912,
+    "earn": 50864,
+    "earnOverPay": 1.084,
+    "goods": {
+     "Beer": {
+      "payShare": 0.674,
+      "made": 31154,
+      "costPerUnit[materials,wages,reuse]": [
+       0.943,
+       0.033,
+       0.04
+      ],
+      "cashSaleRevenuePerUnit": 1.148,
+      "guildSharePerUnit": 0.145,
+      "consignmentRevenuePerUnit": 1.376,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.321,
+       0.679,
+       0.467
+      ],
+      "earnOverPay": 0.996
+     },
+     "Boots": {
+      "payShare": 0.234,
+      "made": 11733,
+      "costPerUnit[materials,wages,reuse]": [
+       0.779,
+       0.155,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.1,
+      "guildSharePerUnit": 0.004,
+      "consignmentRevenuePerUnit": 0.935,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.372,
+       0.628,
+       0.628
+      ],
+      "earnOverPay": 1.066
+     },
+     "Leather Goods": {
+      "payShare": 0.03,
+      "made": 4941,
+      "costPerUnit[materials,wages,reuse]": [
+       0.248,
+       0.038,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.185,
+      "guildSharePerUnit": 0.004,
+      "consignmentRevenuePerUnit": 0.308,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.24,
+       0.76,
+       0.948
+      ],
+      "earnOverPay": 1.176
+     },
+     "Cloth": {
+      "payShare": 0.011,
+      "made": 10,
+      "costPerUnit[materials,wages,reuse]": [
+       10.207,
+       40.184,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 103.281,
+      "guildSharePerUnit": 17.535,
+      "consignmentRevenuePerUnit": 128.312,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.262,
+       0.115,
+       0.077
+      ],
+      "earnOverPay": 0.732
+     },
+     "Garments": {
+      "payShare": 0.01,
+      "made": 6,
+      "costPerUnit[materials,wages,reuse]": [
+       25.602,
+       49.119,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 181.392,
+      "guildSharePerUnit": 26.733,
+      "consignmentRevenuePerUnit": 198.534,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.706,
+       0.294,
+       0.293
+      ],
+      "earnOverPay": 2.493
+     },
+     "Candles": {
+      "payShare": 0.005,
+      "made": 38,
+      "costPerUnit[materials,wages,reuse]": [
+       6.461,
+       0.022,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.123,
+      "guildSharePerUnit": 5.685,
+      "consignmentRevenuePerUnit": 22.444,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.106,
+       0.894,
+       0.859
+      ],
+      "earnOverPay": 3.268
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 412365,
+    "earn": 634391,
+    "earnOverPay": 1.538,
+    "goods": {
+     "Boots": {
+      "payShare": 0.446,
+      "made": 334287,
+      "costPerUnit[materials,wages,reuse]": [
+       0.385,
+       0.165,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.928,
+      "guildSharePerUnit": 0.003,
+      "consignmentRevenuePerUnit": 0.892,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.71,
+       0.29,
+       0.284
+      ],
+      "earnOverPay": 1.659
+     },
+     "Leather Goods": {
+      "payShare": 0.152,
+      "made": 283287,
+      "costPerUnit[materials,wages,reuse]": [
+       0.181,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.177,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 0.213,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.603,
+       0.397,
+       0.38
+      ],
+      "earnOverPay": 0.847
+     },
+     "Beer": {
+      "payShare": 0.111,
+      "made": 44291,
+      "costPerUnit[materials,wages,reuse]": [
+       0.962,
+       0.033,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.191,
+      "guildSharePerUnit": 0.158,
+      "consignmentRevenuePerUnit": 1.296,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.408,
+       0.592,
+       0.733
+      ],
+      "earnOverPay": 1.39
+     },
+     "Tallow Candles": {
+      "payShare": 0.041,
+      "made": 6568,
+      "costPerUnit[materials,wages,reuse]": [
+       2.535,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 4.72,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.142,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.604,
+       0.396,
+       0.391
+      ],
+      "earnOverPay": 1.746
+     },
+     "Garments": {
+      "payShare": 0.035,
+      "made": 191,
+      "costPerUnit[materials,wages,reuse]": [
+       24.977,
+       51.25,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 208.203,
+      "guildSharePerUnit": 41.911,
+      "consignmentRevenuePerUnit": 251.152,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.864,
+       0.136,
+       0.133
+      ],
+      "earnOverPay": 2.799
+     },
+     "Cloth": {
+      "payShare": 0.027,
+      "made": 220,
+      "costPerUnit[materials,wages,reuse]": [
+       8.01,
+       42.358,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 98.26,
+      "guildSharePerUnit": 15.574,
+      "consignmentRevenuePerUnit": 118.875,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.14,
+       0.007,
+       0.008
+      ],
+      "earnOverPay": 0.292
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 4,
+    "treasuryChange": -909,
+    "craftNet": 1261,
+    "otherNet": -2170,
+    "pay": 4624,
+    "earn": 5885,
+    "earnOverPay": 1.273,
+    "goods": {
+     "Boots": {
+      "payShare": 0.669,
+      "made": 3127,
+      "costPerUnit[materials,wages,reuse]": [
+       0.823,
+       0.166,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.158,
+      "guildSharePerUnit": 0.014,
+      "consignmentRevenuePerUnit": 1.065,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.66,
+       0.34,
+       0.353
+      ],
+      "earnOverPay": 1.153
+     },
+     "Leather Goods": {
+      "payShare": 0.12,
+      "made": 1326,
+      "costPerUnit[materials,wages,reuse]": [
+       0.376,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.499,
+      "guildSharePerUnit": 0.024,
+      "consignmentRevenuePerUnit": 0.397,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.318,
+       0.682,
+       0.701
+      ],
+      "earnOverPay": 1.044
+     },
+     "Garments": {
+      "payShare": 0.046,
+      "made": 3,
+      "costPerUnit[materials,wages,reuse]": [
+       30.065,
+       50.378,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 183.575,
+      "guildSharePerUnit": 20.916,
+      "consignmentRevenuePerUnit": 196.298,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.837,
+       0.163,
+       0.159
+      ],
+      "earnOverPay": 2.298
+     },
+     "Cloth": {
+      "payShare": 0.042,
+      "made": 4,
+      "costPerUnit[materials,wages,reuse]": [
+       10.701,
+       42.332,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 114.571,
+      "guildSharePerUnit": 20.315,
+      "consignmentRevenuePerUnit": 121.66,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.259,
+       0.083,
+       0.064
+      ],
+      "earnOverPay": 0.707
+     },
+     "Preserved food": {
+      "payShare": 0.018,
+      "made": 165,
+      "costPerUnit[materials,wages,reuse]": [
+       0.424,
+       0.083,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 2.393,
+      "guildSharePerUnit": 0.368,
+      "consignmentRevenuePerUnit": 2.734,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.469,
+       0.531,
+       0.567
+      ],
+      "earnOverPay": 5.276
+     },
+     "Undyed Wool Garments": {
+      "payShare": 0.017,
+      "made": 0,
+      "costPerUnit[materials,wages,reuse]": [
+       207.578,
+       55.784,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 291.23,
+      "guildSharePerUnit": 36.115,
+      "consignmentRevenuePerUnit": 336.347,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.454,
+       0.546,
+       0.546
+      ],
+      "earnOverPay": 1.199
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 383,
+    "treasuryChange": 687,
+    "craftNet": 224708,
+    "otherNet": -224021,
+    "pay": 454653,
+    "earn": 679370,
+    "earnOverPay": 1.494,
+    "goods": {
+     "Boots": {
+      "payShare": 0.421,
+      "made": 342892,
+      "costPerUnit[materials,wages,reuse]": [
+       0.395,
+       0.164,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.929,
+      "guildSharePerUnit": 0.003,
+      "consignmentRevenuePerUnit": 0.893,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.699,
+       0.301,
+       0.295
+      ],
+      "earnOverPay": 1.634
+     },
+     "Beer": {
+      "payShare": 0.17,
+      "made": 75424,
+      "costPerUnit[materials,wages,reuse]": [
+       0.954,
+       0.033,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.176,
+      "guildSharePerUnit": 0.153,
+      "consignmentRevenuePerUnit": 1.321,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.372,
+       0.628,
+       0.623
+      ],
+      "earnOverPay": 1.229
+     },
+     "Leather Goods": {
+      "payShare": 0.14,
+      "made": 286901,
+      "costPerUnit[materials,wages,reuse]": [
+       0.181,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.176,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 0.216,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.598,
+       0.402,
+       0.388
+      ],
+      "earnOverPay": 0.853
+     },
+     "Tallow Candles": {
+      "payShare": 0.037,
+      "made": 6579,
+      "costPerUnit[materials,wages,reuse]": [
+       2.539,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 4.722,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.157,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.604,
+       0.396,
+       0.394
+      ],
+      "earnOverPay": 1.75
+     },
+     "Garments": {
+      "payShare": 0.033,
+      "made": 195,
+      "costPerUnit[materials,wages,reuse]": [
+       24.929,
+       51.192,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 207.806,
+      "guildSharePerUnit": 41.779,
+      "consignmentRevenuePerUnit": 248.343,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.86,
+       0.14,
+       0.138
+      ],
+      "earnOverPay": 2.796
+     },
+     "Cloth": {
+      "payShare": 0.025,
+      "made": 227,
+      "costPerUnit[materials,wages,reuse]": [
+       8.063,
+       42.263,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 98.185,
+      "guildSharePerUnit": 15.592,
+      "consignmentRevenuePerUnit": 121.621,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.143,
+       0.011,
+       0.011
+      ],
+      "earnOverPay": 0.305
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Jewelry": 9717,
+    "Beer": 9359,
+    "Sculptures": 7039,
+    "Boots": 6354,
+    "Undyed Wool Cloth": 4978,
+    "Wool Cloth": 4469
+   }
+  }
+ },
+ "2103": {
+  "y1": {
+   "townMonths": 8249,
+   "emptyLeaving": 905,
+   "leftAll": 271053,
+   "townPeopleAtYearEnd": 1296.215,
+   "emptyTownMonths": {
+    "pay": 144417,
+    "earn": 174375,
+    "earnOverPay": 1.207,
+    "goods": {
+     "Beer": {
+      "payShare": 0.693,
+      "made": 84015,
+      "costPerUnit[materials,wages,reuse]": [
+       1.123,
+       0.032,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.653,
+      "guildSharePerUnit": 0.331,
+      "consignmentRevenuePerUnit": 1.775,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.378,
+       0.622,
+       0.399
+      ],
+      "earnOverPay": 1.12
+     },
+     "Boots": {
+      "payShare": 0.209,
+      "made": 36048,
+      "costPerUnit[materials,wages,reuse]": [
+       0.662,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.146,
+      "guildSharePerUnit": 0.014,
+      "consignmentRevenuePerUnit": 1.154,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.2,
+       0.8,
+       0.671
+      ],
+      "earnOverPay": 1.196
+     },
+     "Leather Goods": {
+      "payShare": 0.022,
+      "made": 9133,
+      "costPerUnit[materials,wages,reuse]": [
+       0.307,
+       0.045,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.363,
+      "guildSharePerUnit": 0.005,
+      "consignmentRevenuePerUnit": 0.378,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.015,
+       0.985,
+       1.561
+      ],
+      "earnOverPay": 1.692
+     },
+     "Wine": {
+      "payShare": 0.021,
+      "made": 2335,
+      "costPerUnit[materials,wages,reuse]": [
+       1.283,
+       0.009,
+       0.001
+      ],
+      "cashSaleRevenuePerUnit": 1.166,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.093,
+       0.907,
+       0.0
+      ],
+      "earnOverPay": 0.084
+     },
+     "Cloth": {
+      "payShare": 0.009,
+      "made": 21,
+      "costPerUnit[materials,wages,reuse]": [
+       13.283,
+       45.301,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 124.52,
+      "guildSharePerUnit": 17.602,
+      "consignmentRevenuePerUnit": 160.21,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.303,
+       0.254,
+       0.142
+      ],
+      "earnOverPay": 1.034
+     },
+     "Raisins": {
+      "payShare": 0.007,
+      "made": 232,
+      "costPerUnit[materials,wages,reuse]": [
+       4.486,
+       0.029,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 7.675,
+      "guildSharePerUnit": 0.923,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.02,
+       0.98,
+       0.0
+      ],
+      "earnOverPay": 0.033
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 708498,
+    "earn": 1053751,
+    "earnOverPay": 1.487,
+    "goods": {
+     "Boots": {
+      "payShare": 0.518,
+      "made": 428281,
+      "costPerUnit[materials,wages,reuse]": [
+       0.68,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.459,
+      "guildSharePerUnit": 0.053,
+      "consignmentRevenuePerUnit": 1.187,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.464,
+       0.536,
+       0.465
+      ],
+      "earnOverPay": 1.435
+     },
+     "Leather Goods": {
+      "payShare": 0.187,
+      "made": 356371,
+      "costPerUnit[materials,wages,reuse]": [
+       0.328,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.41,
+      "guildSharePerUnit": 0.027,
+      "consignmentRevenuePerUnit": 0.391,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.247,
+       0.753,
+       0.68
+      ],
+      "earnOverPay": 0.987
+     },
+     "Beer": {
+      "payShare": 0.04,
+      "made": 22553,
+      "costPerUnit[materials,wages,reuse]": [
+       1.189,
+       0.035,
+       0.03
+      ],
+      "cashSaleRevenuePerUnit": 1.704,
+      "guildSharePerUnit": 0.417,
+      "consignmentRevenuePerUnit": 1.562,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.203,
+       0.797,
+       1.204
+      ],
+      "earnOverPay": 1.776
+     },
+     "Candles": {
+      "payShare": 0.039,
+      "made": 4001,
+      "costPerUnit[materials,wages,reuse]": [
+       6.961,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.053,
+      "guildSharePerUnit": 5.527,
+      "consignmentRevenuePerUnit": 19.884,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.357,
+       0.643,
+       0.569
+      ],
+      "earnOverPay": 2.542
+     },
+     "Tallow Candles": {
+      "payShare": 0.023,
+      "made": 5775,
+      "costPerUnit[materials,wages,reuse]": [
+       2.826,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.355,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.337,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.343,
+       0.657,
+       0.629
+      ],
+      "earnOverPay": 1.599
+     },
+     "Cloth": {
+      "payShare": 0.019,
+      "made": 240,
+      "costPerUnit[materials,wages,reuse]": [
+       10.248,
+       44.687,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 124.413,
+      "guildSharePerUnit": 14.593,
+      "consignmentRevenuePerUnit": 145.754,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.422,
+       0.064,
+       0.053
+      ],
+      "earnOverPay": 1.098
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 14,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 23358,
+    "earn": 31421,
+    "earnOverPay": 1.345,
+    "goods": {
+     "Beer": {
+      "payShare": 0.722,
+      "made": 14994,
+      "costPerUnit[materials,wages,reuse]": [
+       1.053,
+       0.034,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.726,
+      "guildSharePerUnit": 0.364,
+      "consignmentRevenuePerUnit": 1.758,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.247,
+       0.753,
+       0.631
+      ],
+      "earnOverPay": 1.365
+     },
+     "Boots": {
+      "payShare": 0.157,
+      "made": 4238,
+      "costPerUnit[materials,wages,reuse]": [
+       0.687,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.433,
+      "guildSharePerUnit": 0.037,
+      "consignmentRevenuePerUnit": 1.245,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.453,
+       0.547,
+       0.341
+      ],
+      "earnOverPay": 1.241
+     },
+     "Leather Goods": {
+      "payShare": 0.031,
+      "made": 1914,
+      "costPerUnit[materials,wages,reuse]": [
+       0.337,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.408,
+      "guildSharePerUnit": 0.033,
+      "consignmentRevenuePerUnit": 0.379,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.23,
+       0.77,
+       0.711
+      ],
+      "earnOverPay": 0.952
+     },
+     "Wine": {
+      "payShare": 0.026,
+      "made": 410,
+      "costPerUnit[materials,wages,reuse]": [
+       1.459,
+       0.009,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.371,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.04,
+       0.96,
+       0.0
+      ],
+      "earnOverPay": 0.037
+     },
+     "Tapestries": {
+      "payShare": 0.01,
+      "made": 4,
+      "costPerUnit[materials,wages,reuse]": [
+       64.889,
+       1.699,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": null,
+      "guildSharePerUnit": null,
+      "consignmentRevenuePerUnit": 84.789,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.0,
+       1.0,
+       0.14
+      ],
+      "earnOverPay": 0.178
+     },
+     "Candles": {
+      "payShare": 0.008,
+      "made": 25,
+      "costPerUnit[materials,wages,reuse]": [
+       7.726,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 15.7,
+      "guildSharePerUnit": 4.216,
+      "consignmentRevenuePerUnit": 18.894,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.297,
+       0.703,
+       0.651
+      ],
+      "earnOverPay": 2.189
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 678,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 829558,
+    "earn": 1196705,
+    "earnOverPay": 1.443,
+    "goods": {
+     "Boots": {
+      "payShare": 0.475,
+      "made": 460091,
+      "costPerUnit[materials,wages,reuse]": [
+       0.679,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.449,
+      "guildSharePerUnit": 0.052,
+      "consignmentRevenuePerUnit": 1.183,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.444,
+       0.556,
+       0.482
+      ],
+      "earnOverPay": 1.419
+     },
+     "Leather Goods": {
+      "payShare": 0.163,
+      "made": 363590,
+      "costPerUnit[materials,wages,reuse]": [
+       0.327,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.41,
+      "guildSharePerUnit": 0.027,
+      "consignmentRevenuePerUnit": 0.391,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.241,
+       0.759,
+       0.702
+      ],
+      "earnOverPay": 1.003
+     },
+     "Beer": {
+      "payShare": 0.134,
+      "made": 91574,
+      "costPerUnit[materials,wages,reuse]": [
+       1.151,
+       0.032,
+       0.035
+      ],
+      "cashSaleRevenuePerUnit": 1.652,
+      "guildSharePerUnit": 0.34,
+      "consignmentRevenuePerUnit": 1.665,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.357,
+       0.643,
+       0.559
+      ],
+      "earnOverPay": 1.249
+     },
+     "Candles": {
+      "payShare": 0.035,
+      "made": 4125,
+      "costPerUnit[materials,wages,reuse]": [
+       6.915,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.041,
+      "guildSharePerUnit": 5.52,
+      "consignmentRevenuePerUnit": 19.547,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.346,
+       0.654,
+       0.6
+      ],
+      "earnOverPay": 2.589
+     },
+     "Tallow Candles": {
+      "payShare": 0.02,
+      "made": 5780,
+      "costPerUnit[materials,wages,reuse]": [
+       2.826,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.351,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.351,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.341,
+       0.659,
+       0.641
+      ],
+      "earnOverPay": 1.617
+     },
+     "Cloth": {
+      "payShare": 0.017,
+      "made": 259,
+      "costPerUnit[materials,wages,reuse]": [
+       10.5,
+       44.731,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 124.449,
+      "guildSharePerUnit": 14.781,
+      "consignmentRevenuePerUnit": 147.748,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.412,
+       0.079,
+       0.06
+      ],
+      "earnOverPay": 1.091
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 20903,
+    "Beer": 10239,
+    "Jewelry": 8643,
+    "Sculptures": 7826,
+    "Tapestries": 7678,
+    "Smoked Cheese": 7353
+   }
+  },
+  "y2": {
+   "townMonths": 8308,
+   "emptyLeaving": 544,
+   "leftAll": 241247,
+   "townPeopleAtYearEnd": 1302.175,
+   "aleDrunk": 73369,
+   "aleDrunkShareOfDemand": 0.298,
+   "emptyTownMonths": {
+    "pay": 75580,
+    "earn": 81575,
+    "earnOverPay": 1.079,
+    "goods": {
+     "Beer": {
+      "payShare": 0.552,
+      "made": 38689,
+      "costPerUnit[materials,wages,reuse]": [
+       1.007,
+       0.034,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.124,
+      "guildSharePerUnit": 0.106,
+      "consignmentRevenuePerUnit": 1.281,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.235,
+       0.765,
+       0.431
+      ],
+      "earnOverPay": 0.757
+     },
+     "Boots": {
+      "payShare": 0.313,
+      "made": 30039,
+      "costPerUnit[materials,wages,reuse]": [
+       0.621,
+       0.167,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.096,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 1.013,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.281,
+       0.719,
+       0.671
+      ],
+      "earnOverPay": 1.253
+     },
+     "Leather Goods": {
+      "payShare": 0.046,
+      "made": 10521,
+      "costPerUnit[materials,wages,reuse]": [
+       0.286,
+       0.042,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.36,
+      "guildSharePerUnit": 0.014,
+      "consignmentRevenuePerUnit": 0.321,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.19,
+       0.81,
+       0.961
+      ],
+      "earnOverPay": 1.148
+     },
+     "Cloth": {
+      "payShare": 0.017,
+      "made": 25,
+      "costPerUnit[materials,wages,reuse]": [
+       9.29,
+       42.056,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 110.08,
+      "guildSharePerUnit": 17.283,
+      "consignmentRevenuePerUnit": 139.526,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.295,
+       0.11,
+       0.106
+      ],
+      "earnOverPay": 0.921
+     },
+     "Garments": {
+      "payShare": 0.014,
+      "made": 14,
+      "costPerUnit[materials,wages,reuse]": [
+       24.933,
+       50.718,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 224.533,
+      "guildSharePerUnit": 35.454,
+      "consignmentRevenuePerUnit": 263.983,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.412,
+       0.588,
+       0.582
+      ],
+      "earnOverPay": 3.252
+     },
+     "Candles": {
+      "payShare": 0.011,
+      "made": 175,
+      "costPerUnit[materials,wages,reuse]": [
+       4.798,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.304,
+      "guildSharePerUnit": 6.584,
+      "consignmentRevenuePerUnit": 17.619,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.161,
+       0.839,
+       0.974
+      ],
+      "earnOverPay": 4.167
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 631002,
+    "earn": 938354,
+    "earnOverPay": 1.487,
+    "goods": {
+     "Boots": {
+      "payShare": 0.507,
+      "made": 434655,
+      "costPerUnit[materials,wages,reuse]": [
+       0.566,
+       0.17,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.118,
+      "guildSharePerUnit": 0.011,
+      "consignmentRevenuePerUnit": 1.047,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.523,
+       0.477,
+       0.467
+      ],
+      "earnOverPay": 1.458
+     },
+     "Leather Goods": {
+      "payShare": 0.176,
+      "made": 351078,
+      "costPerUnit[materials,wages,reuse]": [
+       0.273,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.351,
+      "guildSharePerUnit": 0.016,
+      "consignmentRevenuePerUnit": 0.293,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.364,
+       0.636,
+       0.621
+      ],
+      "earnOverPay": 0.981
+     },
+     "Beer": {
+      "payShare": 0.067,
+      "made": 39114,
+      "costPerUnit[materials,wages,reuse]": [
+       1.011,
+       0.034,
+       0.035
+      ],
+      "cashSaleRevenuePerUnit": 1.179,
+      "guildSharePerUnit": 0.148,
+      "consignmentRevenuePerUnit": 1.325,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.174,
+       0.826,
+       1.06
+      ],
+      "earnOverPay": 1.491
+     },
+     "Garments": {
+      "payShare": 0.031,
+      "made": 247,
+      "costPerUnit[materials,wages,reuse]": [
+       25.825,
+       52.641,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 215.607,
+      "guildSharePerUnit": 31.924,
+      "consignmentRevenuePerUnit": 242.965,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.75,
+       0.25,
+       0.253
+      ],
+      "earnOverPay": 2.844
+     },
+     "Candles": {
+      "payShare": 0.028,
+      "made": 3595,
+      "costPerUnit[materials,wages,reuse]": [
+       4.969,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 15.644,
+      "guildSharePerUnit": 5.434,
+      "consignmentRevenuePerUnit": 20.708,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.437,
+       0.563,
+       0.555
+      ],
+      "earnOverPay": 3.669
+     },
+     "Tallow Candles": {
+      "payShare": 0.026,
+      "made": 5594,
+      "costPerUnit[materials,wages,reuse]": [
+       2.89,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.215,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.246,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.271,
+       0.729,
+       0.724
+      ],
+      "earnOverPay": 1.539
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 14,
+    "treasuryChange": -1123,
+    "craftNet": 6032,
+    "otherNet": -7154,
+    "pay": 11839,
+    "earn": 17871,
+    "earnOverPay": 1.509,
+    "goods": {
+     "Boots": {
+      "payShare": 0.68,
+      "made": 9832,
+      "costPerUnit[materials,wages,reuse]": [
+       0.65,
+       0.169,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.145,
+      "guildSharePerUnit": 0.003,
+      "consignmentRevenuePerUnit": 1.054,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.514,
+       0.486,
+       0.469
+      ],
+      "earnOverPay": 1.322
+     },
+     "Leather Goods": {
+      "payShare": 0.087,
+      "made": 3446,
+      "costPerUnit[materials,wages,reuse]": [
+       0.257,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.349,
+      "guildSharePerUnit": 0.008,
+      "consignmentRevenuePerUnit": 0.299,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.393,
+       0.607,
+       0.6
+      ],
+      "earnOverPay": 1.056
+     },
+     "Cloth": {
+      "payShare": 0.045,
+      "made": 10,
+      "costPerUnit[materials,wages,reuse]": [
+       9.607,
+       43.051,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 117.299,
+      "guildSharePerUnit": 17.459,
+      "consignmentRevenuePerUnit": 143.314,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.492,
+       0.133,
+       0.154
+      ],
+      "earnOverPay": 1.513
+     },
+     "Beer": {
+      "payShare": 0.029,
+      "made": 375,
+      "costPerUnit[materials,wages,reuse]": [
+       0.856,
+       0.028,
+       0.028
+      ],
+      "cashSaleRevenuePerUnit": 1.362,
+      "guildSharePerUnit": 0.294,
+      "consignmentRevenuePerUnit": 1.023,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.053,
+       0.947,
+       0.973
+      ],
+      "earnOverPay": 1.171
+     },
+     "Candles": {
+      "payShare": 0.023,
+      "made": 49,
+      "costPerUnit[materials,wages,reuse]": [
+       5.473,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 21.171,
+      "guildSharePerUnit": 7.803,
+      "consignmentRevenuePerUnit": 26.598,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.412,
+       0.588,
+       0.551
+      ],
+      "earnOverPay": 4.256
+     },
+     "Artworks": {
+      "payShare": 0.016,
+      "made": 12,
+      "costPerUnit[materials,wages,reuse]": [
+       15.154,
+       0.184,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 19.479,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.848,
+       0.152,
+       0.0
+      ],
+      "earnOverPay": 1.077
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 682,
+    "treasuryChange": 4357,
+    "craftNet": 307278,
+    "otherNet": -302922,
+    "pay": 694742,
+    "earn": 1002059,
+    "earnOverPay": 1.442,
+    "goods": {
+     "Boots": {
+      "payShare": 0.483,
+      "made": 454862,
+      "costPerUnit[materials,wages,reuse]": [
+       0.568,
+       0.17,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.116,
+      "guildSharePerUnit": 0.011,
+      "consignmentRevenuePerUnit": 1.044,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.507,
+       0.493,
+       0.481
+      ],
+      "earnOverPay": 1.447
+     },
+     "Leather Goods": {
+      "payShare": 0.163,
+      "made": 358153,
+      "costPerUnit[materials,wages,reuse]": [
+       0.273,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.351,
+      "guildSharePerUnit": 0.016,
+      "consignmentRevenuePerUnit": 0.294,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.358,
+       0.642,
+       0.631
+      ],
+      "earnOverPay": 0.986
+     },
+     "Beer": {
+      "payShare": 0.12,
+      "made": 77428,
+      "costPerUnit[materials,wages,reuse]": [
+       1.01,
+       0.034,
+       0.036
+      ],
+      "cashSaleRevenuePerUnit": 1.147,
+      "guildSharePerUnit": 0.124,
+      "consignmentRevenuePerUnit": 1.314,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.205,
+       0.795,
+       0.746
+      ],
+      "earnOverPay": 1.126
+     },
+     "Garments": {
+      "payShare": 0.029,
+      "made": 259,
+      "costPerUnit[materials,wages,reuse]": [
+       25.802,
+       52.531,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 215.945,
+      "guildSharePerUnit": 32.109,
+      "consignmentRevenuePerUnit": 245.984,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.733,
+       0.267,
+       0.27
+      ],
+      "earnOverPay": 2.866
+     },
+     "Candles": {
+      "payShare": 0.027,
+      "made": 3721,
+      "costPerUnit[materials,wages,reuse]": [
+       4.954,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 15.621,
+      "guildSharePerUnit": 5.424,
+      "consignmentRevenuePerUnit": 20.388,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.424,
+       0.576,
+       0.574
+      ],
+      "earnOverPay": 3.683
+     },
+     "Tallow Candles": {
+      "payShare": 0.024,
+      "made": 5608,
+      "costPerUnit[materials,wages,reuse]": [
+       2.9,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.213,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.257,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.272,
+       0.728,
+       0.727
+      ],
+      "earnOverPay": 1.542
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 31544,
+    "Beer": 14466,
+    "Jewelry": 11622,
+    "Wool Cloth": 8825,
+    "Sculptures": 8658,
+    "Undyed Wool Cloth": 8358
+   }
+  },
+  "y3": {
+   "townMonths": 8354,
+   "emptyLeaving": 576,
+   "leftAll": 250610,
+   "townPeopleAtYearEnd": 1307.068,
+   "aleDrunk": 70402,
+   "aleDrunkShareOfDemand": 0.257,
+   "emptyTownMonths": {
+    "pay": 56478,
+    "earn": 61406,
+    "earnOverPay": 1.087,
+    "goods": {
+     "Beer": {
+      "payShare": 0.626,
+      "made": 34369,
+      "costPerUnit[materials,wages,reuse]": [
+       0.959,
+       0.033,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.101,
+      "guildSharePerUnit": 0.1,
+      "consignmentRevenuePerUnit": 1.146,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.329,
+       0.671,
+       0.332
+      ],
+      "earnOverPay": 0.722
+     },
+     "Boots": {
+      "payShare": 0.264,
+      "made": 22467,
+      "costPerUnit[materials,wages,reuse]": [
+       0.504,
+       0.159,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.927,
+      "guildSharePerUnit": 0.005,
+      "consignmentRevenuePerUnit": 0.851,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.429,
+       0.571,
+       0.642
+      ],
+      "earnOverPay": 1.425
+     },
+     "Leather Goods": {
+      "payShare": 0.026,
+      "made": 5453,
+      "costPerUnit[materials,wages,reuse]": [
+       0.229,
+       0.04,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.313,
+      "guildSharePerUnit": 0.006,
+      "consignmentRevenuePerUnit": 0.227,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.293,
+       0.707,
+       1.362
+      ],
+      "earnOverPay": 1.495
+     },
+     "Cloth": {
+      "payShare": 0.016,
+      "made": 19,
+      "costPerUnit[materials,wages,reuse]": [
+       8.606,
+       40.153,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 88.914,
+      "guildSharePerUnit": 13.873,
+      "consignmentRevenuePerUnit": 147.599,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.334,
+       0.126,
+       0.11
+      ],
+      "earnOverPay": 0.94
+     },
+     "Garments": {
+      "payShare": 0.013,
+      "made": 10,
+      "costPerUnit[materials,wages,reuse]": [
+       23.891,
+       48.113,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 198.781,
+      "guildSharePerUnit": 33.245,
+      "consignmentRevenuePerUnit": 285.258,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.611,
+       0.389,
+       0.42
+      ],
+      "earnOverPay": 3.348
+     },
+     "Candles": {
+      "payShare": 0.008,
+      "made": 96,
+      "costPerUnit[materials,wages,reuse]": [
+       4.846,
+       0.024,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 11.227,
+      "guildSharePerUnit": 3.387,
+      "consignmentRevenuePerUnit": 14.99,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.207,
+       0.793,
+       1.109
+      ],
+      "earnOverPay": 3.893
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 551287,
+    "earn": 818788,
+    "earnOverPay": 1.485,
+    "goods": {
+     "Boots": {
+      "payShare": 0.495,
+      "made": 434952,
+      "costPerUnit[materials,wages,reuse]": [
+       0.464,
+       0.164,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.939,
+      "guildSharePerUnit": 0.006,
+      "consignmentRevenuePerUnit": 0.946,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.666,
+       0.334,
+       0.325
+      ],
+      "earnOverPay": 1.486
+     },
+     "Leather Goods": {
+      "payShare": 0.165,
+      "made": 349620,
+      "costPerUnit[materials,wages,reuse]": [
+       0.22,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.271,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.243,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.483,
+       0.517,
+       0.499
+      ],
+      "earnOverPay": 0.969
+     },
+     "Beer": {
+      "payShare": 0.071,
+      "made": 37501,
+      "costPerUnit[materials,wages,reuse]": [
+       0.981,
+       0.033,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.145,
+      "guildSharePerUnit": 0.143,
+      "consignmentRevenuePerUnit": 1.249,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.318,
+       0.682,
+       0.954
+      ],
+      "earnOverPay": 1.481
+     },
+     "Garments": {
+      "payShare": 0.032,
+      "made": 232,
+      "costPerUnit[materials,wages,reuse]": [
+       25.191,
+       50.763,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 195.299,
+      "guildSharePerUnit": 33.436,
+      "consignmentRevenuePerUnit": 248.314,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.819,
+       0.181,
+       0.177
+      ],
+      "earnOverPay": 2.684
+     },
+     "Tallow Candles": {
+      "payShare": 0.029,
+      "made": 5570,
+      "costPerUnit[materials,wages,reuse]": [
+       2.857,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.088,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.016,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.38,
+       0.62,
+       0.613
+      ],
+      "earnOverPay": 1.525
+     },
+     "Cloth": {
+      "payShare": 0.027,
+      "made": 290,
+      "costPerUnit[materials,wages,reuse]": [
+       10.006,
+       41.943,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 105.005,
+      "guildSharePerUnit": 17.389,
+      "consignmentRevenuePerUnit": 131.071,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.165,
+       0.032,
+       0.031
+      ],
+      "earnOverPay": 0.412
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 21,
+    "treasuryChange": -1117,
+    "craftNet": 4788,
+    "otherNet": -5905,
+    "pay": 10737,
+    "earn": 15525,
+    "earnOverPay": 1.446,
+    "goods": {
+     "Boots": {
+      "payShare": 0.749,
+      "made": 11391,
+      "costPerUnit[materials,wages,reuse]": [
+       0.543,
+       0.164,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.939,
+      "guildSharePerUnit": 0.006,
+      "consignmentRevenuePerUnit": 0.754,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.425,
+       0.575,
+       0.611
+      ],
+      "earnOverPay": 1.217
+     },
+     "Cloth": {
+      "payShare": 0.045,
+      "made": 10,
+      "costPerUnit[materials,wages,reuse]": [
+       9.633,
+       41.353,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 87.373,
+      "guildSharePerUnit": 13.642,
+      "consignmentRevenuePerUnit": 149.763,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.38,
+       0.081,
+       0.084
+      ],
+      "earnOverPay": 0.899
+     },
+     "Leather Goods": {
+      "payShare": 0.043,
+      "made": 1719,
+      "costPerUnit[materials,wages,reuse]": [
+       0.225,
+       0.04,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.397,
+      "guildSharePerUnit": 0.009,
+      "consignmentRevenuePerUnit": 0.273,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.087,
+       0.913,
+       1.161
+      ],
+      "earnOverPay": 1.321
+     },
+     "Garments": {
+      "payShare": 0.035,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       30.416,
+       50.54,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 209.845,
+      "guildSharePerUnit": 29.907,
+      "consignmentRevenuePerUnit": 280.815,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.743,
+       0.257,
+       0.246
+      ],
+      "earnOverPay": 2.781
+     },
+     "Beer": {
+      "payShare": 0.03,
+      "made": 321,
+      "costPerUnit[materials,wages,reuse]": [
+       0.917,
+       0.033,
+       0.04
+      ],
+      "cashSaleRevenuePerUnit": 1.306,
+      "guildSharePerUnit": 0.181,
+      "consignmentRevenuePerUnit": 1.005,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.222,
+       0.778,
+       0.632
+      ],
+      "earnOverPay": 0.934
+     },
+     "Candles": {
+      "payShare": 0.021,
+      "made": 51,
+      "costPerUnit[materials,wages,reuse]": [
+       4.521,
+       0.024,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 10.769,
+      "guildSharePerUnit": 3.285,
+      "consignmentRevenuePerUnit": 12.874,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.294,
+       0.706,
+       0.79
+      ],
+      "earnOverPay": 2.934
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 677,
+    "treasuryChange": -4872,
+    "craftNet": 267632,
+    "otherNet": -272504,
+    "pay": 597028,
+    "earn": 864670,
+    "earnOverPay": 1.448,
+    "goods": {
+     "Boots": {
+      "payShare": 0.469,
+      "made": 446029,
+      "costPerUnit[materials,wages,reuse]": [
+       0.464,
+       0.163,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.939,
+      "guildSharePerUnit": 0.006,
+      "consignmentRevenuePerUnit": 0.946,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.66,
+       0.34,
+       0.334
+      ],
+      "earnOverPay": 1.491
+     },
+     "Leather Goods": {
+      "payShare": 0.154,
+      "made": 353355,
+      "costPerUnit[materials,wages,reuse]": [
+       0.22,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.271,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.242,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.482,
+       0.518,
+       0.509
+      ],
+      "earnOverPay": 0.976
+     },
+     "Beer": {
+      "payShare": 0.125,
+      "made": 71549,
+      "costPerUnit[materials,wages,reuse]": [
+       0.971,
+       0.033,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.123,
+      "guildSharePerUnit": 0.122,
+      "consignmentRevenuePerUnit": 1.225,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.324,
+       0.676,
+       0.657
+      ],
+      "earnOverPay": 1.123
+     },
+     "Garments": {
+      "payShare": 0.03,
+      "made": 237,
+      "costPerUnit[materials,wages,reuse]": [
+       25.034,
+       50.655,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 195.15,
+      "guildSharePerUnit": 33.493,
+      "consignmentRevenuePerUnit": 251.003,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.811,
+       0.189,
+       0.186
+      ],
+      "earnOverPay": 2.709
+     },
+     "Tallow Candles": {
+      "payShare": 0.027,
+      "made": 5601,
+      "costPerUnit[materials,wages,reuse]": [
+       2.859,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.09,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.037,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.379,
+       0.621,
+       0.62
+      ],
+      "earnOverPay": 1.536
+     },
+     "Cloth": {
+      "payShare": 0.026,
+      "made": 299,
+      "costPerUnit[materials,wages,reuse]": [
+       9.93,
+       41.85,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 104.29,
+      "guildSharePerUnit": 17.225,
+      "consignmentRevenuePerUnit": 132.894,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.169,
+       0.037,
+       0.034
+      ],
+      "earnOverPay": 0.427
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 31234,
+    "Beer": 15015,
+    "Jewelry": 11968,
+    "Sculptures": 9290,
+    "Wool Cloth": 9011,
+    "Undyed Wool Cloth": 8475
+   }
+  }
+ },
+ "2104": {
+  "y1": {
+   "townMonths": 7849,
+   "emptyLeaving": 776,
+   "leftAll": 230353,
+   "townPeopleAtYearEnd": 1356.296,
+   "emptyTownMonths": {
+    "pay": 142191,
+    "earn": 172539,
+    "earnOverPay": 1.213,
+    "goods": {
+     "Beer": {
+      "payShare": 0.781,
+      "made": 90870,
+      "costPerUnit[materials,wages,reuse]": [
+       1.153,
+       0.032,
+       0.036
+      ],
+      "cashSaleRevenuePerUnit": 1.673,
+      "guildSharePerUnit": 0.35,
+      "consignmentRevenuePerUnit": 1.73,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.365,
+       0.635,
+       0.433
+      ],
+      "earnOverPay": 1.113
+     },
+     "Boots": {
+      "payShare": 0.152,
+      "made": 24514,
+      "costPerUnit[materials,wages,reuse]": [
+       0.705,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.198,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 1.154,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.248,
+       0.752,
+       0.695
+      ],
+      "earnOverPay": 1.245
+     },
+     "Leather Goods": {
+      "payShare": 0.018,
+      "made": 7223,
+      "costPerUnit[materials,wages,reuse]": [
+       0.316,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.431,
+      "guildSharePerUnit": 0.025,
+      "consignmentRevenuePerUnit": 0.411,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.052,
+       0.948,
+       1.499
+      ],
+      "earnOverPay": 1.768
+     },
+     "Wine": {
+      "payShare": 0.011,
+      "made": 1209,
+      "costPerUnit[materials,wages,reuse]": [
+       1.255,
+       0.009,
+       0.003
+      ],
+      "cashSaleRevenuePerUnit": 1.154,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.111,
+       0.889,
+       0.0
+      ],
+      "earnOverPay": 0.101
+     },
+     "Cloth": {
+      "payShare": 0.005,
+      "made": 13,
+      "costPerUnit[materials,wages,reuse]": [
+       14.097,
+       45.236,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 118.19,
+      "guildSharePerUnit": 13.472,
+      "consignmentRevenuePerUnit": 116.025,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.356,
+       0.193,
+       0.174
+      ],
+      "earnOverPay": 1.049
+     },
+     "Candles": {
+      "payShare": 0.005,
+      "made": 107,
+      "costPerUnit[materials,wages,reuse]": [
+       6.144,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 25.201,
+      "guildSharePerUnit": 9.922,
+      "consignmentRevenuePerUnit": 14.901,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.029,
+       0.971,
+       1.364
+      ],
+      "earnOverPay": 3.412
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 685199,
+    "earn": 1050978,
+    "earnOverPay": 1.534,
+    "goods": {
+     "Boots": {
+      "payShare": 0.497,
+      "made": 402002,
+      "costPerUnit[materials,wages,reuse]": [
+       0.668,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.466,
+      "guildSharePerUnit": 0.039,
+      "consignmentRevenuePerUnit": 1.194,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.475,
+       0.525,
+       0.462
+      ],
+      "earnOverPay": 1.475
+     },
+     "Leather Goods": {
+      "payShare": 0.176,
+      "made": 330158,
+      "costPerUnit[materials,wages,reuse]": [
+       0.321,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.403,
+      "guildSharePerUnit": 0.029,
+      "consignmentRevenuePerUnit": 0.386,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.275,
+       0.725,
+       0.678
+      ],
+      "earnOverPay": 1.02
+     },
+     "Beer": {
+      "payShare": 0.059,
+      "made": 32668,
+      "costPerUnit[materials,wages,reuse]": [
+       1.177,
+       0.034,
+       0.031
+      ],
+      "cashSaleRevenuePerUnit": 1.772,
+      "guildSharePerUnit": 0.411,
+      "consignmentRevenuePerUnit": 1.54,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.243,
+       0.757,
+       1.048
+      ],
+      "earnOverPay": 1.645
+     },
+     "Candles": {
+      "payShare": 0.032,
+      "made": 2945,
+      "costPerUnit[materials,wages,reuse]": [
+       7.437,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.962,
+      "guildSharePerUnit": 5.848,
+      "consignmentRevenuePerUnit": 21.639,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.393,
+       0.607,
+       0.554
+      ],
+      "earnOverPay": 2.606
+     },
+     "Tallow Candles": {
+      "payShare": 0.032,
+      "made": 6671,
+      "costPerUnit[materials,wages,reuse]": [
+       3.22,
+       0.028,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.427,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.523,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.353,
+       0.647,
+       0.639
+      ],
+      "earnOverPay": 1.479
+     },
+     "Cloth": {
+      "payShare": 0.022,
+      "made": 259,
+      "costPerUnit[materials,wages,reuse]": [
+       13.233,
+       44.993,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 119.875,
+      "guildSharePerUnit": 11.905,
+      "consignmentRevenuePerUnit": 129.384,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.408,
+       0.084,
+       0.078
+      ],
+      "earnOverPay": 1.014
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 13,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 20411,
+    "earn": 28196,
+    "earnOverPay": 1.381,
+    "goods": {
+     "Beer": {
+      "payShare": 0.881,
+      "made": 15387,
+      "costPerUnit[materials,wages,reuse]": [
+       1.096,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.639,
+      "guildSharePerUnit": 0.327,
+      "consignmentRevenuePerUnit": 1.641,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.309,
+       0.691,
+       0.62
+      ],
+      "earnOverPay": 1.304
+     },
+     "Boots": {
+      "payShare": 0.067,
+      "made": 1582,
+      "costPerUnit[materials,wages,reuse]": [
+       0.68,
+       0.184,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.603,
+      "guildSharePerUnit": 0.064,
+      "consignmentRevenuePerUnit": 1.38,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.498,
+       0.502,
+       0.423
+      ],
+      "earnOverPay": 1.6
+     },
+     "Leather Goods": {
+      "payShare": 0.013,
+      "made": 704,
+      "costPerUnit[materials,wages,reuse]": [
+       0.325,
+       0.042,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.404,
+      "guildSharePerUnit": 0.034,
+      "consignmentRevenuePerUnit": 0.351,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.295,
+       0.705,
+       0.652
+      ],
+      "earnOverPay": 0.948
+     },
+     "Wine": {
+      "payShare": 0.009,
+      "made": 254,
+      "costPerUnit[materials,wages,reuse]": [
+       0.705,
+       0.009,
+       0.004
+      ],
+      "cashSaleRevenuePerUnit": null,
+      "guildSharePerUnit": null,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "earnOverPay": 0.0
+     },
+     "Candles": {
+      "payShare": 0.004,
+      "made": 8,
+      "costPerUnit[materials,wages,reuse]": [
+       10.907,
+       0.029,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 16.867,
+      "guildSharePerUnit": 3.933,
+      "consignmentRevenuePerUnit": 27.559,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.382,
+       0.618,
+       0.666
+      ],
+      "earnOverPay": 2.268
+     },
+     "Preserved food": {
+      "payShare": 0.004,
+      "made": 185,
+      "costPerUnit[materials,wages,reuse]": [
+       0.297,
+       0.09,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 7.798,
+      "guildSharePerUnit": 2.856,
+      "consignmentRevenuePerUnit": 9.889,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.506,
+       0.494,
+       0.417
+      ],
+      "earnOverPay": 20.862
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 642,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 806979,
+    "earn": 1195322,
+    "earnOverPay": 1.481,
+    "goods": {
+     "Boots": {
+      "payShare": 0.447,
+      "made": 424934,
+      "costPerUnit[materials,wages,reuse]": [
+       0.67,
+       0.178,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.457,
+      "guildSharePerUnit": 0.038,
+      "consignmentRevenuePerUnit": 1.19,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.462,
+       0.538,
+       0.475
+      ],
+      "earnOverPay": 1.46
+     },
+     "Beer": {
+      "payShare": 0.166,
+      "made": 108151,
+      "costPerUnit[materials,wages,reuse]": [
+       1.169,
+       0.033,
+       0.035
+      ],
+      "cashSaleRevenuePerUnit": 1.699,
+      "guildSharePerUnit": 0.366,
+      "consignmentRevenuePerUnit": 1.642,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.336,
+       0.664,
+       0.592
+      ],
+      "earnOverPay": 1.249
+     },
+     "Leather Goods": {
+      "payShare": 0.152,
+      "made": 336678,
+      "costPerUnit[materials,wages,reuse]": [
+       0.32,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.403,
+      "guildSharePerUnit": 0.029,
+      "consignmentRevenuePerUnit": 0.387,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.27,
+       0.73,
+       0.696
+      ],
+      "earnOverPay": 1.036
+     },
+     "Candles": {
+      "payShare": 0.028,
+      "made": 3044,
+      "costPerUnit[materials,wages,reuse]": [
+       7.382,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 18.984,
+      "guildSharePerUnit": 5.864,
+      "consignmentRevenuePerUnit": 21.064,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.38,
+       0.62,
+       0.582
+      ],
+      "earnOverPay": 2.631
+     },
+     "Tallow Candles": {
+      "payShare": 0.027,
+      "made": 6694,
+      "costPerUnit[materials,wages,reuse]": [
+       3.218,
+       0.028,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.426,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.519,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.351,
+       0.649,
+       0.648
+      ],
+      "earnOverPay": 1.489
+     },
+     "Cloth": {
+      "payShare": 0.02,
+      "made": 270,
+      "costPerUnit[materials,wages,reuse]": [
+       13.291,
+       44.997,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 119.696,
+      "guildSharePerUnit": 11.93,
+      "consignmentRevenuePerUnit": 127.701,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.406,
+       0.089,
+       0.082
+      ],
+      "earnOverPay": 1.015
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 29862,
+    "Jewelry": 14887,
+    "Beer": 11491,
+    "Sculptures": 7639,
+    "Preserved food": 6406,
+    "Tapestries": 5883
+   }
+  },
+  "y2": {
+   "townMonths": 7861,
+   "emptyLeaving": 457,
+   "leftAll": 205489,
+   "townPeopleAtYearEnd": 1350.185,
+   "aleDrunk": 96334,
+   "aleDrunkShareOfDemand": 0.368,
+   "emptyTownMonths": {
+    "pay": 80886,
+    "earn": 79971,
+    "earnOverPay": 0.989,
+    "goods": {
+     "Beer": {
+      "payShare": 0.691,
+      "made": 49492,
+      "costPerUnit[materials,wages,reuse]": [
+       1.055,
+       0.035,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.144,
+      "guildSharePerUnit": 0.104,
+      "consignmentRevenuePerUnit": 1.29,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.279,
+       0.721,
+       0.409
+      ],
+      "earnOverPay": 0.75
+     },
+     "Boots": {
+      "payShare": 0.197,
+      "made": 18656,
+      "costPerUnit[materials,wages,reuse]": [
+       0.686,
+       0.168,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.209,
+      "guildSharePerUnit": 0.012,
+      "consignmentRevenuePerUnit": 1.089,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.389,
+       0.611,
+       0.593
+      ],
+      "earnOverPay": 1.309
+     },
+     "Leather Goods": {
+      "payShare": 0.031,
+      "made": 7623,
+      "costPerUnit[materials,wages,reuse]": [
+       0.289,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.346,
+      "guildSharePerUnit": 0.024,
+      "consignmentRevenuePerUnit": 0.288,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.238,
+       0.762,
+       0.926
+      ],
+      "earnOverPay": 1.054
+     },
+     "Cloth": {
+      "payShare": 0.013,
+      "made": 18,
+      "costPerUnit[materials,wages,reuse]": [
+       15.977,
+       42.98,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 104.049,
+      "guildSharePerUnit": 14.704,
+      "consignmentRevenuePerUnit": 110.794,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.188,
+       0.109,
+       0.102
+      ],
+      "earnOverPay": 0.524
+     },
+     "Garments": {
+      "payShare": 0.012,
+      "made": 13,
+      "costPerUnit[materials,wages,reuse]": [
+       22.373,
+       52.53,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 235.894,
+      "guildSharePerUnit": 47.085,
+      "consignmentRevenuePerUnit": 321.999,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.683,
+       0.317,
+       0.336
+      ],
+      "earnOverPay": 3.594
+     },
+     "Jewelry": {
+      "payShare": 0.007,
+      "made": 15,
+      "costPerUnit[materials,wages,reuse]": [
+       39.914,
+       0.097,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 52.45,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 64.992,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.277,
+       0.723,
+       0.36
+      ],
+      "earnOverPay": 0.948
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 612502,
+    "earn": 921882,
+    "earnOverPay": 1.505,
+    "goods": {
+     "Boots": {
+      "payShare": 0.471,
+      "made": 394061,
+      "costPerUnit[materials,wages,reuse]": [
+       0.56,
+       0.172,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.196,
+      "guildSharePerUnit": 0.009,
+      "consignmentRevenuePerUnit": 1.133,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.621,
+       0.379,
+       0.35
+      ],
+      "earnOverPay": 1.558
+     },
+     "Leather Goods": {
+      "payShare": 0.156,
+      "made": 311289,
+      "costPerUnit[materials,wages,reuse]": [
+       0.264,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.3,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.281,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.452,
+       0.548,
+       0.494
+      ],
+      "earnOverPay": 0.895
+     },
+     "Beer": {
+      "payShare": 0.09,
+      "made": 51041,
+      "costPerUnit[materials,wages,reuse]": [
+       1.005,
+       0.034,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.191,
+      "guildSharePerUnit": 0.149,
+      "consignmentRevenuePerUnit": 1.336,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.235,
+       0.765,
+       0.989
+      ],
+      "earnOverPay": 1.486
+     },
+     "Tallow Candles": {
+      "payShare": 0.037,
+      "made": 6274,
+      "costPerUnit[materials,wages,reuse]": [
+       3.567,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.263,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.093,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.372,
+       0.628,
+       0.622
+      ],
+      "earnOverPay": 1.427
+     },
+     "Garments": {
+      "payShare": 0.03,
+      "made": 238,
+      "costPerUnit[materials,wages,reuse]": [
+       24.506,
+       53.131,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 226.736,
+      "guildSharePerUnit": 38.515,
+      "consignmentRevenuePerUnit": 271.929,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.809,
+       0.191,
+       0.186
+      ],
+      "earnOverPay": 3.015
+     },
+     "Cloth": {
+      "payShare": 0.029,
+      "made": 304,
+      "costPerUnit[materials,wages,reuse]": [
+       13.981,
+       43.958,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 119.252,
+      "guildSharePerUnit": 19.739,
+      "consignmentRevenuePerUnit": 128.0,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.161,
+       0.036,
+       0.036
+      ],
+      "earnOverPay": 0.413
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 13,
+    "treasuryChange": -1000,
+    "craftNet": 4041,
+    "otherNet": -5041,
+    "pay": 13467,
+    "earn": 17508,
+    "earnOverPay": 1.3,
+    "goods": {
+     "Boots": {
+      "payShare": 0.694,
+      "made": 8830,
+      "costPerUnit[materials,wages,reuse]": [
+       0.886,
+       0.173,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.295,
+      "guildSharePerUnit": 0.011,
+      "consignmentRevenuePerUnit": 1.189,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.543,
+       0.457,
+       0.425
+      ],
+      "earnOverPay": 1.141
+     },
+     "Leather Goods": {
+      "payShare": 0.077,
+      "made": 3167,
+      "costPerUnit[materials,wages,reuse]": [
+       0.283,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.287,
+      "guildSharePerUnit": 0.021,
+      "consignmentRevenuePerUnit": 0.312,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.382,
+       0.618,
+       0.598
+      ],
+      "earnOverPay": 0.905
+     },
+     "Cloth": {
+      "payShare": 0.036,
+      "made": 8,
+      "costPerUnit[materials,wages,reuse]": [
+       17.071,
+       44.156,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 114.553,
+      "guildSharePerUnit": 16.601,
+      "consignmentRevenuePerUnit": 102.096,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.173,
+       0.037,
+       0.037
+      ],
+      "earnOverPay": 0.385
+     },
+     "Garments": {
+      "payShare": 0.035,
+      "made": 6,
+      "costPerUnit[materials,wages,reuse]": [
+       21.319,
+       53.628,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 268.398,
+      "guildSharePerUnit": 63.298,
+      "consignmentRevenuePerUnit": 323.601,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.782,
+       0.218,
+       0.215
+      ],
+      "earnOverPay": 3.729
+     },
+     "Beer": {
+      "payShare": 0.033,
+      "made": 346,
+      "costPerUnit[materials,wages,reuse]": [
+       1.17,
+       0.036,
+       0.075
+      ],
+      "cashSaleRevenuePerUnit": 1.11,
+      "guildSharePerUnit": 0.106,
+      "consignmentRevenuePerUnit": 1.163,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.631,
+       0.369,
+       0.642
+      ],
+      "earnOverPay": 1.13
+     },
+     "Jewelry": {
+      "payShare": 0.013,
+      "made": 4,
+      "costPerUnit[materials,wages,reuse]": [
+       38.597,
+       0.089,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 46.506,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 65.781,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.402,
+       0.598,
+       0.215
+      ],
+      "earnOverPay": 0.848
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 643,
+    "treasuryChange": 2713,
+    "craftNet": 304421,
+    "otherNet": -301708,
+    "pay": 679920,
+    "earn": 984345,
+    "earnOverPay": 1.448,
+    "goods": {
+     "Boots": {
+      "payShare": 0.434,
+      "made": 403887,
+      "costPerUnit[materials,wages,reuse]": [
+       0.559,
+       0.171,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.195,
+      "guildSharePerUnit": 0.009,
+      "consignmentRevenuePerUnit": 1.129,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.612,
+       0.388,
+       0.36
+      ],
+      "earnOverPay": 1.558
+     },
+     "Beer": {
+      "payShare": 0.162,
+      "made": 100187,
+      "costPerUnit[materials,wages,reuse]": [
+       1.03,
+       0.035,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.166,
+      "guildSharePerUnit": 0.125,
+      "consignmentRevenuePerUnit": 1.323,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.255,
+       0.745,
+       0.704
+      ],
+      "earnOverPay": 1.115
+     },
+     "Leather Goods": {
+      "payShare": 0.143,
+      "made": 315745,
+      "costPerUnit[materials,wages,reuse]": [
+       0.264,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.301,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.281,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.448,
+       0.552,
+       0.503
+      ],
+      "earnOverPay": 0.899
+     },
+     "Tallow Candles": {
+      "payShare": 0.034,
+      "made": 6361,
+      "costPerUnit[materials,wages,reuse]": [
+       3.575,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.288,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.106,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.371,
+       0.629,
+       0.628
+      ],
+      "earnOverPay": 1.436
+     },
+     "Garments": {
+      "payShare": 0.028,
+      "made": 244,
+      "costPerUnit[materials,wages,reuse]": [
+       24.48,
+       53.087,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 226.077,
+      "guildSharePerUnit": 38.259,
+      "consignmentRevenuePerUnit": 274.903,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.803,
+       0.197,
+       0.193
+      ],
+      "earnOverPay": 3.025
+     },
+     "Cloth": {
+      "payShare": 0.027,
+      "made": 314,
+      "costPerUnit[materials,wages,reuse]": [
+       14.018,
+       43.897,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 118.373,
+      "guildSharePerUnit": 19.49,
+      "consignmentRevenuePerUnit": 126.088,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.163,
+       0.04,
+       0.04
+      ],
+      "earnOverPay": 0.42
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 42152,
+    "Jewelry": 18757,
+    "Beer": 15996,
+    "Sculptures": 8946,
+    "Leather Goods": 7177,
+    "Undyed Wool Cloth": 7101
+   }
+  },
+  "y3": {
+   "townMonths": 7873,
+   "emptyLeaving": 496,
+   "leftAll": 183074,
+   "townPeopleAtYearEnd": 1346.489,
+   "aleDrunk": 88317,
+   "aleDrunkShareOfDemand": 0.311,
+   "emptyTownMonths": {
+    "pay": 65737,
+    "earn": 66341,
+    "earnOverPay": 1.009,
+    "goods": {
+     "Beer": {
+      "payShare": 0.672,
+      "made": 41328,
+      "costPerUnit[materials,wages,reuse]": [
+       0.996,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.121,
+      "guildSharePerUnit": 0.106,
+      "consignmentRevenuePerUnit": 1.254,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.479,
+       0.521,
+       0.267
+      ],
+      "earnOverPay": 0.816
+     },
+     "Boots": {
+      "payShare": 0.225,
+      "made": 20370,
+      "costPerUnit[materials,wages,reuse]": [
+       0.572,
+       0.153,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.919,
+      "guildSharePerUnit": 0.001,
+      "consignmentRevenuePerUnit": 0.842,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.364,
+       0.636,
+       0.617
+      ],
+      "earnOverPay": 1.178
+     },
+     "Leather Goods": {
+      "payShare": 0.022,
+      "made": 6185,
+      "costPerUnit[materials,wages,reuse]": [
+       0.195,
+       0.039,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.263,
+      "guildSharePerUnit": 0.012,
+      "consignmentRevenuePerUnit": 0.199,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.093,
+       0.907,
+       1.194
+      ],
+      "earnOverPay": 1.122
+     },
+     "Cloth": {
+      "payShare": 0.016,
+      "made": 18,
+      "costPerUnit[materials,wages,reuse]": [
+       17.671,
+       39.107,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 91.793,
+      "guildSharePerUnit": 11.069,
+      "consignmentRevenuePerUnit": 116.305,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.392,
+       0.123,
+       0.077
+      ],
+      "earnOverPay": 0.792
+     },
+     "Garments": {
+      "payShare": 0.01,
+      "made": 9,
+      "costPerUnit[materials,wages,reuse]": [
+       22.227,
+       49.311,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 229.55,
+      "guildSharePerUnit": 56.297,
+      "consignmentRevenuePerUnit": 248.871,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.546,
+       0.454,
+       0.422
+      ],
+      "earnOverPay": 3.22
+     },
+     "Preserved food": {
+      "payShare": 0.006,
+      "made": 1025,
+      "costPerUnit[materials,wages,reuse]": [
+       0.327,
+       0.079,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 2.462,
+      "guildSharePerUnit": 0.42,
+      "consignmentRevenuePerUnit": 2.943,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.454,
+       0.546,
+       0.526
+      ],
+      "earnOverPay": 6.567
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 520326,
+    "earn": 796678,
+    "earnOverPay": 1.531,
+    "goods": {
+     "Boots": {
+      "payShare": 0.454,
+      "made": 393718,
+      "costPerUnit[materials,wages,reuse]": [
+       0.435,
+       0.165,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.971,
+      "guildSharePerUnit": 0.002,
+      "consignmentRevenuePerUnit": 0.92,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.721,
+       0.279,
+       0.282
+      ],
+      "earnOverPay": 1.599
+     },
+     "Leather Goods": {
+      "payShare": 0.151,
+      "made": 318239,
+      "costPerUnit[materials,wages,reuse]": [
+       0.206,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.236,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.212,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.566,
+       0.434,
+       0.423
+      ],
+      "earnOverPay": 0.904
+     },
+     "Beer": {
+      "payShare": 0.096,
+      "made": 47975,
+      "costPerUnit[materials,wages,reuse]": [
+       0.966,
+       0.033,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.178,
+      "guildSharePerUnit": 0.149,
+      "consignmentRevenuePerUnit": 1.287,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.37,
+       0.63,
+       0.842
+      ],
+      "earnOverPay": 1.465
+     },
+     "Tallow Candles": {
+      "payShare": 0.042,
+      "made": 6038,
+      "costPerUnit[materials,wages,reuse]": [
+       3.614,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.366,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.085,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.512,
+       0.488,
+       0.48
+      ],
+      "earnOverPay": 1.426
+     },
+     "Garments": {
+      "payShare": 0.035,
+      "made": 239,
+      "costPerUnit[materials,wages,reuse]": [
+       25.219,
+       51.285,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 211.207,
+      "guildSharePerUnit": 38.966,
+      "consignmentRevenuePerUnit": 253.352,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.855,
+       0.145,
+       0.142
+      ],
+      "earnOverPay": 2.83
+     },
+     "Cloth": {
+      "payShare": 0.032,
+      "made": 295,
+      "costPerUnit[materials,wages,reuse]": [
+       13.472,
+       42.517,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 108.598,
+      "guildSharePerUnit": 16.956,
+      "consignmentRevenuePerUnit": 120.358,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.176,
+       0.013,
+       0.017
+      ],
+      "earnOverPay": 0.379
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 20,
+    "treasuryChange": -489,
+    "craftNet": 4017,
+    "otherNet": -4506,
+    "pay": 17146,
+    "earn": 21163,
+    "earnOverPay": 1.234,
+    "goods": {
+     "Boots": {
+      "payShare": 0.457,
+      "made": 8785,
+      "costPerUnit[materials,wages,reuse]": [
+       0.735,
+       0.157,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.971,
+      "guildSharePerUnit": 0.001,
+      "consignmentRevenuePerUnit": 0.937,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.507,
+       0.493,
+       0.532
+      ],
+      "earnOverPay": 1.111
+     },
+     "Beer": {
+      "payShare": 0.425,
+      "made": 7189,
+      "costPerUnit[materials,wages,reuse]": [
+       0.94,
+       0.034,
+       0.04
+      ],
+      "cashSaleRevenuePerUnit": 1.13,
+      "guildSharePerUnit": 0.12,
+      "consignmentRevenuePerUnit": 1.275,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.757,
+       0.243,
+       0.214
+      ],
+      "earnOverPay": 1.113
+     },
+     "Cloth": {
+      "payShare": 0.027,
+      "made": 7,
+      "costPerUnit[materials,wages,reuse]": [
+       25.511,
+       41.224,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 81.302,
+      "guildSharePerUnit": 7.531,
+      "consignmentRevenuePerUnit": 107.935,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.487,
+       0.05,
+       0.057
+      ],
+      "earnOverPay": 0.686
+     },
+     "Leather Goods": {
+      "payShare": 0.02,
+      "made": 1406,
+      "costPerUnit[materials,wages,reuse]": [
+       0.201,
+       0.04,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.241,
+      "guildSharePerUnit": 0.012,
+      "consignmentRevenuePerUnit": 0.21,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.271,
+       0.729,
+       0.823
+      ],
+      "earnOverPay": 0.988
+     },
+     "Garments": {
+      "payShare": 0.014,
+      "made": 3,
+      "costPerUnit[materials,wages,reuse]": [
+       20.143,
+       53.536,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 256.765,
+      "guildSharePerUnit": 73.388,
+      "consignmentRevenuePerUnit": 307.12,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.839,
+       0.161,
+       0.168
+      ],
+      "earnOverPay": 3.623
+     },
+     "Preserved food": {
+      "payShare": 0.01,
+      "made": 419,
+      "costPerUnit[materials,wages,reuse]": [
+       0.343,
+       0.08,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 2.589,
+      "guildSharePerUnit": 0.492,
+      "consignmentRevenuePerUnit": 2.768,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.549,
+       0.451,
+       0.502
+      ],
+      "earnOverPay": 6.65
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 637,
+    "treasuryChange": 3600,
+    "craftNet": 272939,
+    "otherNet": -269339,
+    "pay": 568917,
+    "earn": 841856,
+    "earnOverPay": 1.48,
+    "goods": {
+     "Boots": {
+      "payShare": 0.428,
+      "made": 405304,
+      "costPerUnit[materials,wages,reuse]": [
+       0.436,
+       0.165,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.97,
+      "guildSharePerUnit": 0.001,
+      "consignmentRevenuePerUnit": 0.911,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.708,
+       0.292,
+       0.294
+      ],
+      "earnOverPay": 1.589
+     },
+     "Beer": {
+      "payShare": 0.152,
+      "made": 82114,
+      "costPerUnit[materials,wages,reuse]": [
+       0.983,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.151,
+      "guildSharePerUnit": 0.128,
+      "consignmentRevenuePerUnit": 1.28,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.391,
+       0.609,
+       0.608
+      ],
+      "earnOverPay": 1.164
+     },
+     "Leather Goods": {
+      "payShare": 0.14,
+      "made": 323018,
+      "costPerUnit[materials,wages,reuse]": [
+       0.206,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.236,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.211,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.558,
+       0.442,
+       0.436
+      ],
+      "earnOverPay": 0.908
+     },
+     "Tallow Candles": {
+      "payShare": 0.039,
+      "made": 6085,
+      "costPerUnit[materials,wages,reuse]": [
+       3.614,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.367,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.099,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.508,
+       0.492,
+       0.488
+      ],
+      "earnOverPay": 1.434
+     },
+     "Garments": {
+      "payShare": 0.033,
+      "made": 245,
+      "costPerUnit[materials,wages,reuse]": [
+       25.178,
+       51.181,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 211.028,
+      "guildSharePerUnit": 38.914,
+      "consignmentRevenuePerUnit": 252.084,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.843,
+       0.157,
+       0.152
+      ],
+      "earnOverPay": 2.833
+     },
+     "Cloth": {
+      "payShare": 0.03,
+      "made": 306,
+      "costPerUnit[materials,wages,reuse]": [
+       13.449,
+       42.344,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 108.102,
+      "guildSharePerUnit": 16.774,
+      "consignmentRevenuePerUnit": 120.237,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.182,
+       0.019,
+       0.02
+      ],
+      "earnOverPay": 0.395
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 34896,
+    "Jewelry": 20617,
+    "Beer": 15766,
+    "Sculptures": 9054,
+    "Undyed Wool Cloth": 7698,
+    "Tapestries": 7307
+   }
+  }
+ },
+ "2113": {
+  "y1": {
+   "townMonths": 6782,
+   "emptyLeaving": 552,
+   "leftAll": 239931,
+   "townPeopleAtYearEnd": 1190.706,
+   "emptyTownMonths": {
+    "pay": 126209,
+    "earn": 158572,
+    "earnOverPay": 1.256,
+    "goods": {
+     "Beer": {
+      "payShare": 0.847,
+      "made": 90514,
+      "costPerUnit[materials,wages,reuse]": [
+       1.11,
+       0.033,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.63,
+      "guildSharePerUnit": 0.327,
+      "consignmentRevenuePerUnit": 1.644,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.397,
+       0.603,
+       0.459
+      ],
+      "earnOverPay": 1.186
+     },
+     "Boots": {
+      "payShare": 0.095,
+      "made": 13269,
+      "costPerUnit[materials,wages,reuse]": [
+       0.727,
+       0.179,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.367,
+      "guildSharePerUnit": 0.041,
+      "consignmentRevenuePerUnit": 1.266,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.246,
+       0.754,
+       0.691
+      ],
+      "earnOverPay": 1.336
+     },
+     "Leather Goods": {
+      "payShare": 0.015,
+      "made": 5302,
+      "costPerUnit[materials,wages,reuse]": [
+       0.323,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.313,
+      "guildSharePerUnit": 0.027,
+      "consignmentRevenuePerUnit": 0.385,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.028,
+       0.972,
+       1.306
+      ],
+      "earnOverPay": 1.393
+     },
+     "Wine": {
+      "payShare": 0.008,
+      "made": 850,
+      "costPerUnit[materials,wages,reuse]": [
+       1.169,
+       0.009,
+       0.005
+      ],
+      "cashSaleRevenuePerUnit": 2.381,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 3.425,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.005,
+       0.995,
+       0.145
+      ],
+      "earnOverPay": 0.427
+     },
+     "Raisins": {
+      "payShare": 0.005,
+      "made": 217,
+      "costPerUnit[materials,wages,reuse]": [
+       3.107,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 7.227,
+      "guildSharePerUnit": 0.663,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.012,
+       0.988,
+       0.0
+      ],
+      "earnOverPay": 0.028
+     },
+     "Candles": {
+      "payShare": 0.004,
+      "made": 80,
+      "costPerUnit[materials,wages,reuse]": [
+       5.973,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 19.049,
+      "guildSharePerUnit": 6.009,
+      "consignmentRevenuePerUnit": 19.683,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.044,
+       0.956,
+       1.098
+      ],
+      "earnOverPay": 3.741
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 741606,
+    "earn": 1186681,
+    "earnOverPay": 1.6,
+    "goods": {
+     "Boots": {
+      "payShare": 0.5,
+      "made": 449125,
+      "costPerUnit[materials,wages,reuse]": [
+       0.65,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.402,
+      "guildSharePerUnit": 0.056,
+      "consignmentRevenuePerUnit": 1.284,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.476,
+       0.524,
+       0.484
+      ],
+      "earnOverPay": 1.56
+     },
+     "Leather Goods": {
+      "payShare": 0.181,
+      "made": 373808,
+      "costPerUnit[materials,wages,reuse]": [
+       0.316,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.409,
+      "guildSharePerUnit": 0.03,
+      "consignmentRevenuePerUnit": 0.398,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.293,
+       0.707,
+       0.672
+      ],
+      "earnOverPay": 1.075
+     },
+     "Beer": {
+      "payShare": 0.074,
+      "made": 45146,
+      "costPerUnit[materials,wages,reuse]": [
+       1.155,
+       0.035,
+       0.029
+      ],
+      "cashSaleRevenuePerUnit": 1.551,
+      "guildSharePerUnit": 0.339,
+      "consignmentRevenuePerUnit": 1.63,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.167,
+       0.833,
+       1.006
+      ],
+      "earnOverPay": 1.558
+     },
+     "Candles": {
+      "payShare": 0.037,
+      "made": 4205,
+      "costPerUnit[materials,wages,reuse]": [
+       6.558,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 20.476,
+      "guildSharePerUnit": 7.029,
+      "consignmentRevenuePerUnit": 24.728,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.35,
+       0.65,
+       0.587
+      ],
+      "earnOverPay": 3.294
+     },
+     "Tallow Candles": {
+      "payShare": 0.02,
+      "made": 5196,
+      "costPerUnit[materials,wages,reuse]": [
+       2.82,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.546,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.621,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.345,
+       0.655,
+       0.642
+      ],
+      "earnOverPay": 1.713
+     },
+     "Cloth": {
+      "payShare": 0.018,
+      "made": 252,
+      "costPerUnit[materials,wages,reuse]": [
+       9.277,
+       44.56,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 113.982,
+      "guildSharePerUnit": 12.928,
+      "consignmentRevenuePerUnit": 138.004,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.357,
+       0.059,
+       0.056
+      ],
+      "earnOverPay": 0.898
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 6,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 5161,
+    "earn": 6209,
+    "earnOverPay": 1.203,
+    "goods": {
+     "Beer": {
+      "payShare": 0.728,
+      "made": 3635,
+      "costPerUnit[materials,wages,reuse]": [
+       0.962,
+       0.033,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.411,
+      "guildSharePerUnit": 0.251,
+      "consignmentRevenuePerUnit": 1.337,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.28,
+       0.72,
+       0.7
+      ],
+      "earnOverPay": 1.288
+     },
+     "Wine": {
+      "payShare": 0.176,
+      "made": 694,
+      "costPerUnit[materials,wages,reuse]": [
+       1.296,
+       0.009,
+       0.005
+      ],
+      "cashSaleRevenuePerUnit": 2.381,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 3.425,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.006,
+       0.994,
+       0.173
+      ],
+      "earnOverPay": 0.462
+     },
+     "Boots": {
+      "payShare": 0.058,
+      "made": 343,
+      "costPerUnit[materials,wages,reuse]": [
+       0.686,
+       0.188,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.293,
+      "guildSharePerUnit": 0.048,
+      "consignmentRevenuePerUnit": 1.541,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.561,
+       0.439,
+       0.439
+      ],
+      "earnOverPay": 1.602
+     },
+     "Leather Goods": {
+      "payShare": 0.015,
+      "made": 206,
+      "costPerUnit[materials,wages,reuse]": [
+       0.333,
+       0.048,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.377,
+      "guildSharePerUnit": 0.022,
+      "consignmentRevenuePerUnit": 0.327,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.495,
+       0.505,
+       0.505
+      ],
+      "earnOverPay": 0.924
+     },
+     "Tallow Candles": {
+      "payShare": 0.003,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       3.199,
+       0.028,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 6.087,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.659,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.353,
+       0.647,
+       0.647
+      ],
+      "earnOverPay": 1.8
+     },
+     "Undyed Wool Cloth": {
+      "payShare": 0.002,
+      "made": 0,
+      "costPerUnit[materials,wages,reuse]": [
+       111.803,
+       57.042,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 148.222,
+      "guildSharePerUnit": 2.963,
+      "consignmentRevenuePerUnit": 140.645,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.38,
+       0.62,
+       0.437
+      ],
+      "earnOverPay": 0.698
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 561,
+    "treasuryChange": 0,
+    "craftNet": 0,
+    "otherNet": 0,
+    "pay": 862654,
+    "earn": 1339044,
+    "earnOverPay": 1.552,
+    "goods": {
+     "Boots": {
+      "payShare": 0.444,
+      "made": 462051,
+      "costPerUnit[materials,wages,reuse]": [
+       0.652,
+       0.177,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.401,
+      "guildSharePerUnit": 0.056,
+      "consignmentRevenuePerUnit": 1.283,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.47,
+       0.53,
+       0.49
+      ],
+      "earnOverPay": 1.553
+     },
+     "Beer": {
+      "payShare": 0.183,
+      "made": 132025,
+      "costPerUnit[materials,wages,reuse]": [
+       1.13,
+       0.033,
+       0.035
+      ],
+      "cashSaleRevenuePerUnit": 1.621,
+      "guildSharePerUnit": 0.331,
+      "consignmentRevenuePerUnit": 1.646,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.321,
+       0.679,
+       0.639
+      ],
+      "earnOverPay": 1.313
+     },
+     "Leather Goods": {
+      "payShare": 0.158,
+      "made": 378904,
+      "costPerUnit[materials,wages,reuse]": [
+       0.316,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.408,
+      "guildSharePerUnit": 0.03,
+      "consignmentRevenuePerUnit": 0.397,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.289,
+       0.711,
+       0.681
+      ],
+      "earnOverPay": 1.08
+     },
+     "Candles": {
+      "payShare": 0.033,
+      "made": 4283,
+      "costPerUnit[materials,wages,reuse]": [
+       6.548,
+       0.026,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 20.473,
+      "guildSharePerUnit": 7.026,
+      "consignmentRevenuePerUnit": 24.555,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.344,
+       0.656,
+       0.597
+      ],
+      "earnOverPay": 3.301
+     },
+     "Tallow Candles": {
+      "payShare": 0.017,
+      "made": 5211,
+      "costPerUnit[materials,wages,reuse]": [
+       2.818,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.542,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.601,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.344,
+       0.656,
+       0.649
+      ],
+      "earnOverPay": 1.719
+     },
+     "Cloth": {
+      "payShare": 0.016,
+      "made": 260,
+      "costPerUnit[materials,wages,reuse]": [
+       9.275,
+       44.586,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 114.708,
+      "guildSharePerUnit": 13.231,
+      "consignmentRevenuePerUnit": 136.791,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.356,
+       0.061,
+       0.057
+      ],
+      "earnOverPay": 0.903
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 15753,
+    "Jewelry": 13655,
+    "Tapestries": 6911,
+    "Beer": 6371,
+    "Sculptures": 5977,
+    "Perfume": 5441
+   }
+  },
+  "y2": {
+   "townMonths": 6805,
+   "emptyLeaving": 317,
+   "leftAll": 227268,
+   "townPeopleAtYearEnd": 1193.776,
+   "aleDrunk": 91994,
+   "aleDrunkShareOfDemand": 0.404,
+   "emptyTownMonths": {
+    "pay": 70491,
+    "earn": 68346,
+    "earnOverPay": 0.97,
+    "goods": {
+     "Beer": {
+      "payShare": 0.831,
+      "made": 51868,
+      "costPerUnit[materials,wages,reuse]": [
+       1.056,
+       0.035,
+       0.038
+      ],
+      "cashSaleRevenuePerUnit": 1.201,
+      "guildSharePerUnit": 0.142,
+      "consignmentRevenuePerUnit": 1.356,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.422,
+       0.578,
+       0.332
+      ],
+      "earnOverPay": 0.848
+     },
+     "Boots": {
+      "payShare": 0.111,
+      "made": 9175,
+      "costPerUnit[materials,wages,reuse]": [
+       0.679,
+       0.172,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.067,
+      "guildSharePerUnit": 0.016,
+      "consignmentRevenuePerUnit": 1.058,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.485,
+       0.515,
+       0.587
+      ],
+      "earnOverPay": 1.338
+     },
+     "Leather Goods": {
+      "payShare": 0.018,
+      "made": 3909,
+      "costPerUnit[materials,wages,reuse]": [
+       0.278,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.276,
+      "guildSharePerUnit": 0.012,
+      "consignmentRevenuePerUnit": 0.307,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.207,
+       0.793,
+       1.058
+      ],
+      "earnOverPay": 1.191
+     },
+     "Cloth": {
+      "payShare": 0.005,
+      "made": 7,
+      "costPerUnit[materials,wages,reuse]": [
+       9.826,
+       43.652,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 126.535,
+      "guildSharePerUnit": 22.757,
+      "consignmentRevenuePerUnit": 173.901,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.206,
+       0.056,
+       0.053
+      ],
+      "earnOverPay": 0.661
+     },
+     "Garments": {
+      "payShare": 0.005,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       23.365,
+       52.797,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 228.596,
+      "guildSharePerUnit": 43.265,
+      "consignmentRevenuePerUnit": 286.105,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.65,
+       0.35,
+       0.394
+      ],
+      "earnOverPay": 3.432
+     },
+     "Candles": {
+      "payShare": 0.004,
+      "made": 52,
+      "costPerUnit[materials,wages,reuse]": [
+       4.755,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 10.425,
+      "guildSharePerUnit": 2.552,
+      "consignmentRevenuePerUnit": 15.097,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.228,
+       0.772,
+       1.174
+      ],
+      "earnOverPay": 4.207
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 657312,
+    "earn": 981985,
+    "earnOverPay": 1.494,
+    "goods": {
+     "Boots": {
+      "payShare": 0.501,
+      "made": 453895,
+      "costPerUnit[materials,wages,reuse]": [
+       0.555,
+       0.171,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.119,
+      "guildSharePerUnit": 0.021,
+      "consignmentRevenuePerUnit": 1.069,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.61,
+       0.39,
+       0.366
+      ],
+      "earnOverPay": 1.478
+     },
+     "Leather Goods": {
+      "payShare": 0.17,
+      "made": 359491,
+      "costPerUnit[materials,wages,reuse]": [
+       0.268,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.313,
+      "guildSharePerUnit": 0.016,
+      "consignmentRevenuePerUnit": 0.325,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.41,
+       0.59,
+       0.559
+      ],
+      "earnOverPay": 0.999
+     },
+     "Beer": {
+      "payShare": 0.076,
+      "made": 44900,
+      "costPerUnit[materials,wages,reuse]": [
+       1.049,
+       0.034,
+       0.036
+      ],
+      "cashSaleRevenuePerUnit": 1.228,
+      "guildSharePerUnit": 0.166,
+      "consignmentRevenuePerUnit": 1.488,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.316,
+       0.684,
+       0.868
+      ],
+      "earnOverPay": 1.502
+     },
+     "Candles": {
+      "payShare": 0.029,
+      "made": 3901,
+      "costPerUnit[materials,wages,reuse]": [
+       4.796,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 14.827,
+      "guildSharePerUnit": 4.871,
+      "consignmentRevenuePerUnit": 17.573,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.472,
+       0.528,
+       0.536
+      ],
+      "earnOverPay": 3.402
+     },
+     "Garments": {
+      "payShare": 0.028,
+      "made": 235,
+      "costPerUnit[materials,wages,reuse]": [
+       25.679,
+       52.771,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 223.467,
+      "guildSharePerUnit": 37.687,
+      "consignmentRevenuePerUnit": 273.454,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.798,
+       0.202,
+       0.207
+      ],
+      "earnOverPay": 2.995
+     },
+     "Tallow Candles": {
+      "payShare": 0.024,
+      "made": 4941,
+      "costPerUnit[materials,wages,reuse]": [
+       3.185,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.108,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.801,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.474,
+       0.526,
+       0.529
+      ],
+      "earnOverPay": 1.546
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 6,
+    "treasuryChange": -559,
+    "craftNet": 965,
+    "otherNet": -1524,
+    "pay": 7247,
+    "earn": 8213,
+    "earnOverPay": 1.133,
+    "goods": {
+     "Beer": {
+      "payShare": 0.747,
+      "made": 5173,
+      "costPerUnit[materials,wages,reuse]": [
+       0.973,
+       0.034,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.173,
+      "guildSharePerUnit": 0.139,
+      "consignmentRevenuePerUnit": 1.213,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.84,
+       0.16,
+       0.16
+      ],
+      "earnOverPay": 1.127
+     },
+     "Boots": {
+      "payShare": 0.18,
+      "made": 1080,
+      "costPerUnit[materials,wages,reuse]": [
+       1.039,
+       0.171,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.023,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 1.083,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.747,
+       0.253,
+       0.252
+      ],
+      "earnOverPay": 0.857
+     },
+     "Leather Goods": {
+      "payShare": 0.023,
+      "made": 463,
+      "costPerUnit[materials,wages,reuse]": [
+       0.319,
+       0.044,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.287,
+      "guildSharePerUnit": 0.002,
+      "consignmentRevenuePerUnit": 0.297,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.515,
+       0.485,
+       0.601
+      ],
+      "earnOverPay": 0.9
+     },
+     "Garments": {
+      "payShare": 0.01,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       18.198,
+       52.905,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 261.932,
+      "guildSharePerUnit": 78.009,
+      "consignmentRevenuePerUnit": 335.977,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.828,
+       0.171,
+       0.171
+      ],
+      "earnOverPay": 3.858
+     },
+     "Cloth": {
+      "payShare": 0.007,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       7.975,
+       43.66,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 106.73,
+      "guildSharePerUnit": 7.027,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.07,
+       0.0,
+       0.0
+      ],
+      "earnOverPay": 0.145
+     },
+     "Tallow Candles": {
+      "payShare": 0.006,
+      "made": 9,
+      "costPerUnit[materials,wages,reuse]": [
+       4.695,
+       0.029,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.506,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.282,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.6,
+       0.4,
+       0.4
+      ],
+      "earnOverPay": 1.147
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 562,
+    "treasuryChange": 3459,
+    "craftNet": 321558,
+    "otherNet": -318098,
+    "pay": 720556,
+    "earn": 1042118,
+    "earnOverPay": 1.446,
+    "goods": {
+     "Boots": {
+      "payShare": 0.466,
+      "made": 461990,
+      "costPerUnit[materials,wages,reuse]": [
+       0.557,
+       0.171,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.119,
+      "guildSharePerUnit": 0.021,
+      "consignmentRevenuePerUnit": 1.069,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.607,
+       0.393,
+       0.37
+      ],
+      "earnOverPay": 1.478
+     },
+     "Leather Goods": {
+      "payShare": 0.156,
+      "made": 362937,
+      "costPerUnit[materials,wages,reuse]": [
+       0.268,
+       0.043,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.313,
+      "guildSharePerUnit": 0.016,
+      "consignmentRevenuePerUnit": 0.325,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.407,
+       0.593,
+       0.564
+      ],
+      "earnOverPay": 1.001
+     },
+     "Beer": {
+      "payShare": 0.143,
+      "made": 91595,
+      "costPerUnit[materials,wages,reuse]": [
+       1.057,
+       0.035,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.217,
+      "guildSharePerUnit": 0.153,
+      "consignmentRevenuePerUnit": 1.451,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.347,
+       0.653,
+       0.604
+      ],
+      "earnOverPay": 1.151
+     },
+     "Candles": {
+      "payShare": 0.026,
+      "made": 3951,
+      "costPerUnit[materials,wages,reuse]": [
+       4.795,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 14.794,
+      "guildSharePerUnit": 4.853,
+      "consignmentRevenuePerUnit": 17.501,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.468,
+       0.532,
+       0.544
+      ],
+      "earnOverPay": 3.412
+     },
+     "Garments": {
+      "payShare": 0.026,
+      "made": 238,
+      "costPerUnit[materials,wages,reuse]": [
+       25.665,
+       52.771,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 223.379,
+      "guildSharePerUnit": 37.597,
+      "consignmentRevenuePerUnit": 273.707,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.795,
+       0.205,
+       0.211
+      ],
+      "earnOverPay": 3.0
+     },
+     "Tallow Candles": {
+      "payShare": 0.022,
+      "made": 4973,
+      "costPerUnit[materials,wages,reuse]": [
+       3.181,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.092,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 4.8,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.473,
+       0.527,
+       0.533
+      ],
+      "earnOverPay": 1.548
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Boots": 31957,
+    "Jewelry": 20315,
+    "Beer": 12621,
+    "Sculptures": 7296,
+    "Tapestries": 6991,
+    "Leather Goods": 6333
+   }
+  },
+  "y3": {
+   "townMonths": 6817,
+   "emptyLeaving": 272,
+   "leftAll": 223996,
+   "townPeopleAtYearEnd": 1197.808,
+   "aleDrunk": 80773,
+   "aleDrunkShareOfDemand": 0.329,
+   "emptyTownMonths": {
+    "pay": 53288,
+    "earn": 54726,
+    "earnOverPay": 1.027,
+    "goods": {
+     "Beer": {
+      "payShare": 0.789,
+      "made": 40152,
+      "costPerUnit[materials,wages,reuse]": [
+       0.975,
+       0.033,
+       0.039
+      ],
+      "cashSaleRevenuePerUnit": 1.124,
+      "guildSharePerUnit": 0.129,
+      "consignmentRevenuePerUnit": 1.317,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.622,
+       0.378,
+       0.221
+      ],
+      "earnOverPay": 0.946
+     },
+     "Boots": {
+      "payShare": 0.148,
+      "made": 10747,
+      "costPerUnit[materials,wages,reuse]": [
+       0.575,
+       0.159,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.849,
+      "guildSharePerUnit": 0.009,
+      "consignmentRevenuePerUnit": 0.829,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.498,
+       0.502,
+       0.469
+      ],
+      "earnOverPay": 1.106
+     },
+     "Leather Goods": {
+      "payShare": 0.019,
+      "made": 4270,
+      "costPerUnit[materials,wages,reuse]": [
+       0.198,
+       0.04,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.212,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.222,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.193,
+       0.807,
+       0.96
+      ],
+      "earnOverPay": 1.07
+     },
+     "Cloth": {
+      "payShare": 0.007,
+      "made": 8,
+      "costPerUnit[materials,wages,reuse]": [
+       8.281,
+       40.77,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 84.878,
+      "guildSharePerUnit": 10.947,
+      "consignmentRevenuePerUnit": 95.215,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.19,
+       0.156,
+       0.104
+      ],
+      "earnOverPay": 0.53
+     },
+     "Garments": {
+      "payShare": 0.007,
+      "made": 5,
+      "costPerUnit[materials,wages,reuse]": [
+       23.921,
+       49.744,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 236.698,
+      "guildSharePerUnit": 59.983,
+      "consignmentRevenuePerUnit": 302.462,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.78,
+       0.22,
+       0.218
+      ],
+      "earnOverPay": 3.403
+     },
+     "Preserved food": {
+      "payShare": 0.004,
+      "made": 498,
+      "costPerUnit[materials,wages,reuse]": [
+       0.323,
+       0.082,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 2.443,
+      "guildSharePerUnit": 0.415,
+      "consignmentRevenuePerUnit": 2.687,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.567,
+       0.433,
+       0.406
+      ],
+      "earnOverPay": 6.114
+     }
+    }
+   },
+   "otherTownMonths": {
+    "pay": 575445,
+    "earn": 859599,
+    "earnOverPay": 1.494,
+    "goods": {
+     "Boots": {
+      "payShare": 0.487,
+      "made": 452888,
+      "costPerUnit[materials,wages,reuse]": [
+       0.456,
+       0.164,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.907,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.908,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.723,
+       0.277,
+       0.296
+      ],
+      "earnOverPay": 1.493
+     },
+     "Leather Goods": {
+      "payShare": 0.164,
+      "made": 361609,
+      "costPerUnit[materials,wages,reuse]": [
+       0.22,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.252,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.285,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.542,
+       0.458,
+       0.478
+      ],
+      "earnOverPay": 1.045
+     },
+     "Beer": {
+      "payShare": 0.074,
+      "made": 40094,
+      "costPerUnit[materials,wages,reuse]": [
+       0.986,
+       0.033,
+       0.036
+      ],
+      "cashSaleRevenuePerUnit": 1.209,
+      "guildSharePerUnit": 0.173,
+      "consignmentRevenuePerUnit": 1.362,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.464,
+       0.536,
+       0.713
+      ],
+      "earnOverPay": 1.451
+     },
+     "Candles": {
+      "payShare": 0.032,
+      "made": 3856,
+      "costPerUnit[materials,wages,reuse]": [
+       4.809,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 14.166,
+      "guildSharePerUnit": 4.381,
+      "consignmentRevenuePerUnit": 16.516,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.627,
+       0.373,
+       0.383
+      ],
+      "earnOverPay": 3.145
+     },
+     "Garments": {
+      "payShare": 0.03,
+      "made": 220,
+      "costPerUnit[materials,wages,reuse]": [
+       26.592,
+       51.122,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 212.363,
+      "guildSharePerUnit": 39.774,
+      "consignmentRevenuePerUnit": 243.941,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.855,
+       0.145,
+       0.144
+      ],
+      "earnOverPay": 2.788
+     },
+     "Tallow Candles": {
+      "payShare": 0.028,
+      "made": 4848,
+      "costPerUnit[materials,wages,reuse]": [
+       3.259,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.111,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.13,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.622,
+       0.378,
+       0.377
+      ],
+      "earnOverPay": 1.556
+     }
+    }
+   },
+   "chronicTowns": {
+    "towns": 5,
+    "treasuryChange": 125,
+    "craftNet": 441,
+    "otherNet": -316,
+    "pay": 3975,
+    "earn": 4416,
+    "earnOverPay": 1.111,
+    "goods": {
+     "Beer": {
+      "payShare": 0.553,
+      "made": 2219,
+      "costPerUnit[materials,wages,reuse]": [
+       0.918,
+       0.032,
+       0.04
+      ],
+      "cashSaleRevenuePerUnit": 1.255,
+      "guildSharePerUnit": 0.222,
+      "consignmentRevenuePerUnit": 1.58,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.92,
+       0.08,
+       0.087
+      ],
+      "earnOverPay": 1.305
+     },
+     "Boots": {
+      "payShare": 0.391,
+      "made": 1067,
+      "costPerUnit[materials,wages,reuse]": [
+       1.289,
+       0.167,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.986,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 0.897,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.708,
+       0.292,
+       0.284
+      ],
+      "earnOverPay": 0.654
+     },
+     "Garments": {
+      "payShare": 0.015,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       17.554,
+       51.37,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 253.623,
+      "guildSharePerUnit": 79.238,
+      "consignmentRevenuePerUnit": 312.763,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.818,
+       0.183,
+       0.172
+      ],
+      "earnOverPay": 3.79
+     },
+     "Cloth": {
+      "payShare": 0.012,
+      "made": 1,
+      "costPerUnit[materials,wages,reuse]": [
+       8.196,
+       42.955,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 89.491,
+      "guildSharePerUnit": 7.963,
+      "consignmentRevenuePerUnit": null,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.116,
+       0.0,
+       0.0
+      ],
+      "earnOverPay": 0.202
+     },
+     "Leather Goods": {
+      "payShare": 0.011,
+      "made": 108,
+      "costPerUnit[materials,wages,reuse]": [
+       0.35,
+       0.048,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.322,
+      "guildSharePerUnit": 0.004,
+      "consignmentRevenuePerUnit": 0.337,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.878,
+       0.122,
+       0.121
+      ],
+      "earnOverPay": 0.815
+     },
+     "Preserved food": {
+      "payShare": 0.005,
+      "made": 54,
+      "costPerUnit[materials,wages,reuse]": [
+       0.316,
+       0.085,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 1.975,
+      "guildSharePerUnit": 0.221,
+      "consignmentRevenuePerUnit": 2.086,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.701,
+       0.299,
+       0.299
+      ],
+      "earnOverPay": 5.017
+     }
+    }
+   },
+   "otherTowns": {
+    "towns": 564,
+    "treasuryChange": 499,
+    "craftNet": 285133,
+    "otherNet": -284634,
+    "pay": 624758,
+    "earn": 909909,
+    "earnOverPay": 1.456,
+    "goods": {
+     "Boots": {
+      "payShare": 0.459,
+      "made": 462569,
+      "costPerUnit[materials,wages,reuse]": [
+       0.456,
+       0.164,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.906,
+      "guildSharePerUnit": 0.013,
+      "consignmentRevenuePerUnit": 0.906,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.718,
+       0.282,
+       0.3
+      ],
+      "earnOverPay": 1.487
+     },
+     "Leather Goods": {
+      "payShare": 0.153,
+      "made": 365771,
+      "costPerUnit[materials,wages,reuse]": [
+       0.22,
+       0.041,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 0.252,
+      "guildSharePerUnit": 0.015,
+      "consignmentRevenuePerUnit": 0.284,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.538,
+       0.462,
+       0.484
+      ],
+      "earnOverPay": 1.045
+     },
+     "Beer": {
+      "payShare": 0.131,
+      "made": 78026,
+      "costPerUnit[materials,wages,reuse]": [
+       0.982,
+       0.033,
+       0.037
+      ],
+      "cashSaleRevenuePerUnit": 1.156,
+      "guildSharePerUnit": 0.144,
+      "consignmentRevenuePerUnit": 1.35,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.532,
+       0.468,
+       0.477
+      ],
+      "earnOverPay": 1.197
+     },
+     "Candles": {
+      "payShare": 0.03,
+      "made": 3891,
+      "costPerUnit[materials,wages,reuse]": [
+       4.813,
+       0.025,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 14.164,
+      "guildSharePerUnit": 4.378,
+      "consignmentRevenuePerUnit": 16.474,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.624,
+       0.376,
+       0.387
+      ],
+      "earnOverPay": 3.145
+     },
+     "Garments": {
+      "payShare": 0.028,
+      "made": 224,
+      "costPerUnit[materials,wages,reuse]": [
+       26.566,
+       51.09,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 212.718,
+      "guildSharePerUnit": 40.049,
+      "consignmentRevenuePerUnit": 245.633,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.853,
+       0.147,
+       0.146
+      ],
+      "earnOverPay": 2.798
+     },
+     "Tallow Candles": {
+      "payShare": 0.026,
+      "made": 4896,
+      "costPerUnit[materials,wages,reuse]": [
+       3.261,
+       0.027,
+       0.0
+      ],
+      "cashSaleRevenuePerUnit": 5.099,
+      "guildSharePerUnit": 0.0,
+      "consignmentRevenuePerUnit": 5.144,
+      "share[soldForCash,consigned,consignedPaid]": [
+       0.618,
+       0.382,
+       0.381
+      ],
+      "earnOverPay": 1.555
+     }
+    }
+   },
+   "unsoldConsignedWorthAtYearEnd": {
+    "Jewelry": 24614,
+    "Boots": 19152,
+    "Beer": 10172,
+    "Tapestries": 8496,
+    "Sculptures": 8441,
+    "Perfume": 6148
+   }
+  }
+ }
+}

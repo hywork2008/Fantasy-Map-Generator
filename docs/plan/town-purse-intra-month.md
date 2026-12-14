@@ -1,6 +1,6 @@
 # 町の金庫の月の途中の不足
 
-状態: 2026-12-14 設計。[iron-distribution.md](iron-distribution.md) §5 J-1.11 から切り出した（ユーザーの決定）。§5 P1 の町ごとの調べを終えた（I43）。§6 の候補1（毎月の剰余の移し）を入れて計測した（P2、I44）。§6 の決めることを待つ。
+状態: 2026-12-14 設計。[iron-distribution.md](iron-distribution.md) §5 J-1.11 から切り出した（ユーザーの決定）。§5 P1 の町ごとの調べを終えた（I43）。§6 の候補1（毎月の剰余の移し）を入れて計測し（P2、I44）、既定を毎月にした。P3（空になる町の稼ぎ）を調べ、原因が家計の品の代金の既定と分かった（I45）。§6 の決めることを待つ。
 
 ## 1. 背景
 
@@ -62,7 +62,7 @@
 
 ユーザーの決定（2026-12-14）: 旧 §6 の候補1（剰余の移しを毎月にする）で進める。
 
-- 設定: 町の剰余の市場への移し（`townSurplusSweep`、marketSettings.ts）。`annual`（年1回、新しい地図での既定）は今までと同じ。`monthly`（毎月）では、`GuildTreasury.settleMonthly()`（guildTreasury.ts）が月の精算の `spendRuralHouseholdsInTowns` の後、`Markets.settleCraftConsignments` の前（monthlySettlement.ts の `GuildTreasury.settleMonthly`）に、`settleAnnual()` と同じ割合で移す。年の締めの移しはしない。早送り（`applyFastForwardEconomySettlement()`）には入れていない。
+- 設定: 町の剰余の市場への移し（`townSurplusSweep`、marketSettings.ts）。新しい地図での既定は `monthly`（毎月、ユーザーの決定 2026-12-14）。`annual`（年1回）は以前の決まり。`monthly`（毎月）では、`GuildTreasury.settleMonthly()`（guildTreasury.ts）が月の精算の `spendRuralHouseholdsInTowns` の後、`Markets.settleCraftConsignments` の前（monthlySettlement.ts の `GuildTreasury.settleMonthly`）に、`settleAnnual()` と同じ割合で移す。年の締めの移しはしない。早送り（`applyFastForwardEconomySettlement()`）には入れていない。
 - Simulation settings に選択を足した（en・ja）。
 - 計測: P1 と同じ4枚・設定・36か月。記録 [town-purse-20261214.md](../analytics/town-purse-20261214.md) §6。
 
@@ -73,9 +73,28 @@
 3. 空になる町の月末の金庫と未払いの代金の合計は、快適な水準の 6〜12% しかない。P1 の3（代金を受け取っていればその月の払いに足りた）は、その月だけの話で、受け取った代金は次の生産の払いで尽きる。空になる町は、作る品の払い（材料と賃金）が売りの入りより大きく、代金の遅れでなく稼ぎの不足で空になる。
 4. 町の金庫の月平均の合計は半分ほどになった（快適な水準を超える分が毎月移るため）。
 
+ユーザーの決定（2026-12-14）: `townSurplusSweep` の既定を `monthly` にする。golden（`src/simulation/__golden__/`）を書き直した。
+
+### P3: 空になる町の稼ぎ（2026-12-14）
+
+- 観測: 町の工房の品ごとのお金（`setCraftMoneyObserver()`、craftMoneyObserver.ts）と、月の精算の手順ごとの観測（`setSettlementStepObserver()`、settlementSteps.ts）を足した。計算は変えない。
+- プローブ: [craftMoneyProbe.mts](../analytics/town-earnings-20261214/craftMoneyProbe.mts)、[beerTraceProbe.mts](../analytics/town-earnings-20261214/beerTraceProbe.mts)。P1 と同じ4枚・設定・36か月。
+- 記録: [town-earnings-20261214.md](../analytics/town-earnings-20261214.md)。
+
+結果（3年目）:
+
+1. 続けて空になる町（87〜175町）は、職人の品で年に8,700〜20,100の赤字で、その分はほかの出入り（家の支出、救貧の戻りなど）で埋まっている。
+2. 赤字は Beer の分である。Beer は払いの68〜79%を占め、1樽あたり約1.13を払って作る。現金で売れれば1.85〜2.32が入るが、作った量の85〜90%は委託になり、その代金はほとんど払われない（0.0〜0.2%）。Beer の入りは払いの20〜26%しかない。
+3. 委託の Beer は、家計の食べ物の手順（`settleFoodProcessingHouseholds`）で、家計が代金を払わずに飲む（`householdGoodsPayment` free、新しい地図での既定）。そのとき委託から外され（`releaseConsignedUnpaid()`）、町には払われない。この形は [market-goods-settlement.md](market-goods-settlement.md) §3.1 の決定（2026-11-06）による。
+4. ほかの町も Beer では損をしている（入りは払いの8〜16%）が、Boots などで稼ぐ。Beer の払いの割合が大きい中くらいの町が、続けて空になる。
+5. `householdGoodsPayment` pay では、空になる町・月が77〜85%減り、作り残した目標は42〜64%減った。続けて空になる町は4〜21町になる。町の人の数は0.5〜1.1%多い。代わりに、飲まれたエールは需要の79〜84%から26〜37%に減った（11月の計測の11〜21%よりは多い）。
+
 ## 6. 次に進める作業
 
-決めること:
+決めること: 家計が代金を払わずに飲むエールの費用を、誰が持つか。候補:
 
-1. `townSurplusSweep` の既定: 市場の払えない借りは大きく減るが、空になる町・月と Tools の作り残しはほとんど変わらない。既定を `monthly` にするか、`annual` のままにするか。勧め: `monthly`。年の締めにだけ借りが減る形より、市場の帳簿（委託と羊毛などの代金）が月のうちに片付き、ほかの町の金庫を快適な水準に保つ今の決まりの意図にも合う。悪くなった値は見つかっていない。
-2. 次に調べること（P3）: 空になる中くらいの町（作る品の値打ちの73〜86%が Beer）が、なぜ売りの入りより大きく払うのか。Beer の材料（麦芽・穀物）と賃金に対する Beer の売り値、売れる量に対する作る目標の大きさ、委託で売れ残る量を、町ごとに調べる。鉄の計画（[iron-distribution.md](iron-distribution.md)）の Tools の作り残しは、この不足が分かるまで校正を待つ。
+1. `householdGoodsPayment` の既定を `pay` に戻す: 空になる町はほとんど無くなる。飲まれるエールは需要の3割前後に減る。[market-goods-settlement.md](market-goods-settlement.md) §3.1 の決定（2026-11-06）を開き直すことになる。
+2. `free` のまま、家計が飲んだ委託の Beer の代金を、飲んだ家計の町の金庫が市場に払う: 今の `free` では、町の家の支出（`household.urbanSpend`）はその家の町の金庫にまとめて入り、エールを作った町には入らない。飲んだ町の金庫から作った町へ代金を移せば、エールの量は今のまま、Beer を作る町の赤字が消える。町の金庫の払える額を超える時の扱いを決める必要がある。
+3. 町の家計の収入とエールの値段の釣り合いを、史料と比べて見直す（market-goods-settlement.md §4 の未確定事項）。エールの値段（今は市場で1.85〜2.13）は主食と比べて史料の約1.7倍で、エールの需要（成人300 L）は余裕のある家の量である（[household-income-20261106.md](../analytics/household-income-20261106.md)）。釣り合えば、1の `pay` でエールが飲まれる。
+
+勧め: 3を先に調べ、その間は2で町の赤字を止める。1は、11月の決定の理由（エールが飲まれない）が今も残るので、勧めない。決まれば、4枚で計測し、空になる町・月と、鍛冶の Tools の作り残し（[iron-distribution.md](iron-distribution.md)）を比べる。

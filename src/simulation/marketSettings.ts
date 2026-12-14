@@ -1101,7 +1101,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fuelPriceElasticity: 4,
   peatCutPlan: "yearlyAverage",
   guildSurplusUse: "spend",
-  townSurplusSweep: "annual",
+  townSurplusSweep: "monthly",
   cellCheeseSale: "allMilk",
   ruralDairyUse: "eat",
   dairyDemand: "tradition",

@@ -2844,7 +2844,7 @@
     "guildSurplusUse_spend": "Spend",
     "guildSurplusUse_keep": "Keep",
     "townSurplusSweep": "Town surplus to market",
-    "townSurplusSweepTip": "How often a town's treasury above its comfortable level goes to its market and State. Yearly: at the year's close, as before; the market then has little cash through the year and cannot pay the towns for their consigned goods sold, so middling towns run dry in mid-month and their workshops stop. Monthly: each month, after the households' spending and before the market settles its consignments, so the market can pay the towns within the month.",
+    "townSurplusSweepTip": "How often a town's treasury above its comfortable level goes to its market and State. Monthly: each month, after the households' spending and before the market settles its consignments, so the market can pay the towns for their consigned goods sold within the month. Yearly: the former rule, at the year's close; the market then has little cash through the year and its debts to the towns and the farms pile up until the year's close.",
     "townSurplusSweep_annual": "Yearly",
     "townSurplusSweep_monthly": "Monthly",
     "guildSpendRate": "Guild spending a month",

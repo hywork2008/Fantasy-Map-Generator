@@ -61,6 +61,7 @@ import {
   laborPointsForLots,
   recipesForIndustrialDemand
 } from "./craftDemandCalibration";
+import { observeCraftMoney } from "./craftMoneyObserver";
 import { laborPeople } from "./craftScale";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import { ExportStaging } from "./exportStaging";
@@ -2974,6 +2975,7 @@ export class MarketsModule {
           setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
           setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
           recordCraftIncome(burg.i, pay - tax);
+          observeCraftMoney({ kind: "consignmentPay", burgId: burg.i ?? 0, goodId, units, revenue: pay - tax });
           deals.push({
             i: deals.length,
             seller: burg.i!,

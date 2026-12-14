@@ -91,6 +91,7 @@ import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
 // Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
 import "./forgeCharcoalFloor";
+import { hasCraftMoneyObserver, observeCraftMoney } from "./craftMoneyObserver";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
   DEMAND_PRIORITY,
@@ -1953,6 +1954,7 @@ export class ProductionModule {
       producedByproducts.push({ goodId: byproduct.goodId, units });
     }
 
+    let reuseBill = 0;
     if (containerUse) {
       const circulation = ensureContainerCirculation(state.market);
       const filledLots = actualYield * filledPerLot;
@@ -1965,7 +1967,7 @@ export class ProductionModule {
       );
       recordContainerFilling(circulation, containerUse.drink, containerUse.container, filledLots, draw);
       // Washing and mending the empties is the brewer's work, paid to the town's households.
-      const reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
+      reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
       if (reuseBill > 0) {
         postBurgCash(state.burg, -reuseBill, "craft.reuse");
         recordCraftSpend(state.burg.i, reuseBill);
@@ -1982,6 +1984,17 @@ export class ProductionModule {
     }
 
     this.addDemandCoverage(state.demandCoverage, good.i, produced, index.demandCoverageByGood);
+    if (hasCraftMoneyObserver()) {
+      observeCraftMoney({
+        kind: "make",
+        burgId: state.burg.i ?? 0,
+        goodId: good.i,
+        units: produced,
+        materialCost,
+        wages: wageBill,
+        reuse: reuseBill
+      });
+    }
 
     const record: MfgRecord = { goodId: good.i, units: produced, recipe };
     if (producedByproducts.length) record.byproducts = producedByproducts;
@@ -2074,6 +2087,7 @@ export class ProductionModule {
       const consigned = consign
         ? Markets.consign({ burg: state.burg, good, units: units - (deal?.units ?? 0), exactUnits })
         : 0;
+      if (consigned > 0) observeCraftMoney({ kind: "consigned", burgId: state.burg.i ?? 0, goodId, units: consigned });
       recordBurgShelf("burgShelfUnsold", goodId, units - (deal?.units ?? 0) - consigned, state.market.i, state.burg.i);
       if (!deal) continue;
 
@@ -2103,6 +2117,14 @@ export class ProductionModule {
       } else {
         phaseRevenue += revenue;
       }
+      observeCraftMoney({
+        kind: "sale",
+        burgId: state.burg.i ?? 0,
+        goodId,
+        units: deal.units,
+        revenue,
+        guildShare
+      });
       if (state.burg.i && isSmithingWorkshopProductGood(good.name)) {
         SmithingWorkshopAccounting.recordSale(state.burg.i, good.i, deal.units, revenue, guildShare);
       }
