@@ -14,7 +14,7 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { CASTLE_FEATURE_ID, vectorCastleAssembly, vectorFortFacilityLayout } from "./castle";
-import { castleTierLevelAt } from "./castleTierPlan";
+import { castleTierLevelAt, castleTierParent, isMultiBranchCastleTiers } from "./castleTierPlan";
 import { castleTiersFromEarthworks } from "./castleTiers";
 import { dispatchVectorGeneration } from "./dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
@@ -56,11 +56,20 @@ describe("stepped castle on a mountain stronghold (docs/plan/ce-meshless-fort-st
     const tiers = castleTiersFromEarthworks(doc.environment!.relief!.earthworks);
     expect(tiers.length).toBeGreaterThanOrEqual(2);
     expect(tiers[0].role).toBe("summit");
-    expect(tiers.every((t, i) => i === 0 || t.levelMeters < tiers[i - 1].levelMeters)).toBe(true);
+    expect(
+      tiers.every(t => {
+        if (t.n === 0) return true;
+        const parent = castleTierParent(tiers, t);
+        return parent !== undefined && t.levelMeters < parent.levelMeters;
+      })
+    ).toBe(true);
+    expect(isMultiBranchCastleTiers(tiers)).toBe(true);
 
-    // The gate opens from the lowest tier; its approach keeps every rule, and no wall stands in water.
+    // The gate opens from the main spine's lowest gate tier; its approach keeps every rule, and no wall stands in water.
     const assembly = vectorCastleAssembly(doc)!;
-    expect(assembly.baseMeters).toBeCloseTo(Math.min(...tiers.map(t => t.levelMeters)), 6);
+    const gateTiers = tiers.filter(t => t.role === "gate-ward");
+    const gateLevel = Math.min(...(gateTiers.length ? gateTiers : tiers).map(t => t.levelMeters));
+    expect(assembly.baseMeters).toBeCloseTo(gateLevel, 6);
     const geometry = fortApproachGeometry(doc);
     if (geometry) expect(checkFortApproach(geometry)).toEqual([]);
     expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);

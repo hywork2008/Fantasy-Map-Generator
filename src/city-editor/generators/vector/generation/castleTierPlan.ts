@@ -10,8 +10,10 @@ import type { Point } from "@/city-editor/types/primitives";
 import {
   CASTLE_GATE_WARD_TIER_MAX,
   CASTLE_INNER_CLIMB_MAX_METERS,
+  CASTLE_TIER_MAX_COUNT,
   CASTLE_WARD_TIER_MAX,
   type CastleTier,
+  type CastleTierBranch,
   type CastleTierRole,
   castleTierId,
   TIER_CORRIDOR_RISE_METERS,
@@ -49,6 +51,8 @@ export interface CastleTierPlanInput {
   summit: { outline: Point[]; levelMeters: number };
   /** From the summit down to the gate plateau (§3.2). */
   spine: Point[];
+  /** Optional secondary spines down opposite/flank mountain slopes (§3.2, P4b: 0–2 branches). */
+  flankSpines?: Point[][];
   /** The ground before the castle's own earthworks. */
   ground: (p: Point) => number;
   /** Ground a tier may not cover (water). */
@@ -226,6 +230,7 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     tiers: Omit<CastleTier, "id" | "role">[] = [
       {
         n: 0,
+        branch: "main",
         outline: summitRing,
         levelMeters: input.summit.levelMeters,
         bed: tierBed(
@@ -239,127 +244,181 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
   let taken = [{ outer: summitRing, holes: [] as Point[][] }],
     area = Math.abs(polygonArea(summitRing)),
     stop: CastleTierPlan["stop"] = "spine";
-  // Where the spine leaves the summit's ward: the first tier's strip starts a little inside it, so the floor left once
-  // the summit is taken from it meets the summit's outline without a gap.
-  let start = 0;
-  while (start < spine.length && pointInPolygon(pointAt(spine, start), summitRing)) start += SPINE_STEP_METERS;
-  start = Math.max(0, start - SUMMIT_OVERLAP_METERS);
-  let touching = true;
 
-  /**
-   * The floor of the strip from `from` to `to`, `half` wide, less what the tiers above have taken, if it holds and
-   * steps rightly below `above`.
-   */
-  const floorOf = (from: number, to: number, half: number, above: number, joined: boolean) => {
-    const band = strip(spine, from, to, half);
-    if (!band) return undefined;
-    // The tiers above are taken from it only where it reaches into them (the summit, a fold of the spine): a strip
-    // that meets the last tier at their shared cross-section alone is its own floor.
-    const reaches = groundSamples(band).some(p =>
-      taken.some(t => pointInPolygon(p, t.outer) && distanceToRing(p, t.outer) > 0.05)
-    );
-    let piece: { outer: Point[] } | undefined = { outer: band };
-    if (reaches)
-      try {
-        piece = largestPiece(regionBoolean([{ outer: band, holes: [] }], taken, "difference"));
-      } catch {
-        return undefined;
-      }
-    if (!piece || piece.outer.length < 3) return undefined;
-    const ring = piece.outer,
-      margin = input.edgeMarginMeters ?? 0,
-      wide = margin > 0 ? strip(spine, from, to, half + margin) : undefined,
-      points = [
-        ...groundSamples(ring),
-        ...(wide ? groundSamples(wide).filter(p => !taken.some(t => pointInPolygon(p, t.outer))) : [])
-      ];
-    if (input.blocked && points.some(input.blocked)) return undefined;
-    const heights = points.map(ground),
-      floor = tierFloor({ low: Math.min(...heights), high: Math.max(...heights) }, input.on);
-    if (!floor) return undefined;
-    const step = above - floor.levelMeters;
-    if (step < TIER_STEP_METERS.min) return "gentle" as const;
-    if (step > (joined ? TIER_STEP_METERS.max : TIER_CORRIDOR_RISE_METERS)) return undefined;
-    return { ring, floor, step };
-  };
+  /** Walk one spine from the summit, appending tiers to `tiers` / `taken` / `links`. */
+  const growAlong = (
+    sp: Spine,
+    branch: CastleTierBranch,
+    maxNew: number,
+    allowCorridors: boolean,
+    stopAtArea: boolean
+  ): CastleTierPlan["stop"] => {
+    let start = 0;
+    while (start < sp.length && pointInPolygon(pointAt(sp, start), summitRing)) start += SPINE_STEP_METERS;
+    start = Math.max(0, start - SUMMIT_OVERLAP_METERS);
+    let touching = true,
+      parentIdx = 0,
+      added = 0,
+      branchStop: CastleTierPlan["stop"] = "spine";
 
-  while (true) {
-    const last = tiers.at(-1)!;
-    if (tiers.length >= mostCount) {
-      stop = "count";
-      break;
-    }
-    if (input.summit.levelMeters - last.levelMeters >= climbLimit - TIER_STEP_METERS.min) {
-      stop = "climb";
-      break;
-    }
-    if (tiers.length >= leastCount && area >= input.targetAreaM2) {
-      stop = "area";
-      break;
-    }
-    if (start + BAND_MIN_METERS > spine.length) {
-      stop = "spine";
-      break;
-    }
-    // The longest stretch that holds one floor a step below the last.
-    // On gentle ground the stretch reaches on until it falls a step, rather than leave a corridor.
-    let band: { to: number; floor: Exclude<ReturnType<typeof floorOf>, "gentle" | undefined> } | undefined;
-    for (let to = start + BAND_MIN_METERS; to <= spine.length; to += SPINE_STEP_METERS) {
-      const f = floorOf(start, to, minHalf, last.levelMeters, touching);
-      if (f && f !== "gentle") band = { to, floor: f };
-      else if (band) break;
-      if (to >= start + (f === "gentle" ? BAND_GENTLE_MAX_METERS : BAND_MAX_METERS)) break;
-    }
-    if (!band) {
-      // No floor here: the spine runs on as a corridor, while the tier above is no more than a corridor's climb up.
-      const next = start + CORRIDOR_GAP_METERS;
-      if (
-        input.corridors === false ||
-        next >= spine.length ||
-        last.levelMeters - ground(pointAt(spine, next)) > TIER_CORRIDOR_RISE_METERS
-      ) {
-        stop = next >= spine.length ? "spine" : "ground";
+    const floorOf = (from: number, to: number, half: number, above: number, joined: boolean) => {
+      const band = strip(sp, from, to, half);
+      if (!band) return undefined;
+      const reaches = groundSamples(band).some(p =>
+        taken.some(t => pointInPolygon(p, t.outer) && distanceToRing(p, t.outer) > 0.05)
+      );
+      let piece: { outer: Point[] } | undefined = { outer: band };
+      if (reaches)
+        try {
+          piece = largestPiece(regionBoolean([{ outer: band, holes: [] }], taken, "difference"));
+        } catch {
+          return undefined;
+        }
+      if (!piece || piece.outer.length < 3) return undefined;
+      const ring = piece.outer,
+        margin = input.edgeMarginMeters ?? 0,
+        wide = margin > 0 ? strip(sp, from, to, half + margin) : undefined,
+        points = [
+          ...groundSamples(ring),
+          ...(wide ? groundSamples(wide).filter(p => !taken.some(t => pointInPolygon(p, t.outer))) : [])
+        ];
+      if (input.blocked && points.some(input.blocked)) return undefined;
+      const heights = points.map(ground),
+        floor = tierFloor({ low: Math.min(...heights), high: Math.max(...heights) }, input.on);
+      if (!floor) return undefined;
+      const step = above - floor.levelMeters;
+      if (step < TIER_STEP_METERS.min) return "gentle" as const;
+      if (step > (joined ? TIER_STEP_METERS.max : TIER_CORRIDOR_RISE_METERS)) return undefined;
+      return { ring, floor, step };
+    };
+
+    while (true) {
+      const parent = tiers[parentIdx]!;
+      if (added >= maxNew || tiers.length >= CASTLE_TIER_MAX_COUNT) {
+        branchStop = "count";
         break;
       }
-      start = next;
-      touching = false;
-      continue;
-    }
-    // Widen across the spine while the floor holds.
-    let best = band.floor;
-    for (let half = minHalf + 1; half <= Math.max(minHalf, HALF_WIDTH_MAX_METERS); half++) {
-      const f = floorOf(start, band.to, half, last.levelMeters, touching);
-      if (!f || f === "gentle") break;
-      best = f;
-    }
-    const n = tiers.length,
-      piece = { outer: best.ring };
-    // Roles are known once the count is: every tier is first asked for a gate ward's least floor.
-    if (Math.abs(polygonArea(piece.outer)) < TIER_MIN_AREA_M2["gate-ward"]) {
+      if (input.summit.levelMeters - parent.levelMeters >= climbLimit - TIER_STEP_METERS.min) {
+        branchStop = "climb";
+        break;
+      }
+      if (stopAtArea && tiers.length >= leastCount && area >= input.targetAreaM2) {
+        branchStop = "area";
+        break;
+      }
+      if (start + BAND_MIN_METERS > sp.length) {
+        branchStop = "spine";
+        break;
+      }
+      let band: { to: number; floor: Exclude<ReturnType<typeof floorOf>, "gentle" | undefined> } | undefined;
+      for (let to = start + BAND_MIN_METERS; to <= sp.length; to += SPINE_STEP_METERS) {
+        const f = floorOf(start, to, minHalf, parent.levelMeters, touching);
+        if (f && f !== "gentle") band = { to, floor: f };
+        else if (band) break;
+        if (to >= start + (f === "gentle" ? BAND_GENTLE_MAX_METERS : BAND_MAX_METERS)) break;
+      }
+      if (!band) {
+        const next = start + CORRIDOR_GAP_METERS;
+        if (
+          !allowCorridors ||
+          next >= sp.length ||
+          parent.levelMeters - ground(pointAt(sp, next)) > TIER_CORRIDOR_RISE_METERS
+        ) {
+          branchStop = next >= sp.length ? "spine" : "ground";
+          break;
+        }
+        start = next;
+        touching = false;
+        continue;
+      }
+      let best = band.floor;
+      for (let half = minHalf + 1; half <= Math.max(minHalf, HALF_WIDTH_MAX_METERS); half++) {
+        const f = floorOf(start, band.to, half, parent.levelMeters, touching);
+        if (!f || f === "gentle") break;
+        best = f;
+      }
+      const n = tiers.length,
+        piece = { outer: best.ring },
+        minFloor = branch === "main" ? TIER_MIN_AREA_M2["gate-ward"] : TIER_MIN_AREA_M2["lower-ward"];
+      if (Math.abs(polygonArea(piece.outer)) < minFloor) {
+        start = band.to;
+        touching = false;
+        continue;
+      }
+      tiers.push({
+        n,
+        branch,
+        parentN: parent.n,
+        outline: piece.outer,
+        levelMeters: best.floor.levelMeters,
+        bed: best.floor.bed
+      });
+      links.push({
+        upper: parent.n,
+        stepMeters: best.step,
+        touching,
+        kind: touching ? tierStepKind(best.step) : "corridor"
+      });
+      area += Math.abs(polygonArea(piece.outer));
+      try {
+        taken = regionBoolean(taken, [{ outer: piece.outer, holes: [] }], "union");
+      } catch {
+        taken = [...taken, { outer: piece.outer, holes: [] }];
+      }
+      parentIdx = n;
+      added++;
       start = band.to;
-      touching = false;
-      continue;
+      touching = true;
     }
-    tiers.push({ n, outline: piece.outer, levelMeters: best.floor.levelMeters, bed: best.floor.bed });
-    links.push({
-      upper: n - 1,
-      stepMeters: best.step,
-      touching,
-      kind: touching ? tierStepKind(best.step) : "corridor"
-    });
-    area += Math.abs(polygonArea(piece.outer));
-    try {
-      taken = regionBoolean(taken, [{ outer: piece.outer, holes: [] }], "union");
-    } catch {
-      taken = [...taken, { outer: piece.outer, holes: [] }];
-    }
-    start = band.to;
-    touching = true;
+    return branchStop;
+  };
+
+  stop = growAlong(spine, "main", mostCount - 1, input.corridors !== false, true);
+
+  // Secondary spines down opposite / flank slopes (§3.2, §4.1, P4b): up to 3 flank tiers total across 0–2 branches.
+  const flankBranches: readonly CastleTierBranch[] = ["flank-1", "flank-2"];
+  let flankBudget = Math.min(3, CASTLE_TIER_MAX_COUNT - tiers.length);
+  for (const [bi, rawFlank] of (input.flankSpines ?? []).slice(0, 2).entries()) {
+    if (flankBudget <= 0 || rawFlank.length < 2) break;
+    const before = tiers.length;
+    growAlong(spineOf(rawFlank), flankBranches[bi]!, Math.min(2, flankBudget), false, false);
+    flankBudget -= tiers.length - before;
   }
-  const roles = castleTierRoles(tiers.length);
+
+  // Assign roles per branch, then order `n` by role rank (`summit` -> `upper-ward` -> `lower-ward` -> `gate-ward`)
+  // so saved earthworks keep monotonic role ranks (§5.4) even with multiple branches.
+  const mainTiers = tiers.filter(t => (t.branch ?? "main") === "main"),
+    hasFlanks = tiers.length > mainTiers.length,
+    mainRoles = castleTierRoles(mainTiers.length);
+  if (hasFlanks && mainTiers.length >= 2) mainRoles[mainRoles.length - 1] = "gate-ward";
+  const mainRoleByN = new Map(mainTiers.map((t, i) => [t.n, mainRoles[i]!]));
+  const flankIndex = new Map<CastleTierBranch, number>();
+  const roleRank = (r: CastleTierRole) => (r === "summit" ? 0 : r === "upper-ward" ? 1 : r === "lower-ward" ? 2 : 3);
+  const withRoles = tiers.map(t => {
+    const branch = t.branch ?? "main";
+    let role: CastleTierRole;
+    if (branch === "main") role = mainRoleByN.get(t.n) ?? "lower-ward";
+    else {
+      const idx = flankIndex.get(branch) ?? 0;
+      flankIndex.set(branch, idx + 1);
+      role = idx === 0 ? "upper-ward" : "lower-ward";
+    }
+    return { ...t, role };
+  });
+  const ordered = [...withRoles].sort(
+      (a, b) => roleRank(a.role) - roleRank(b.role) || b.levelMeters - a.levelMeters || a.n - b.n
+    ),
+    remap = new Map(ordered.map((t, i) => [t.n, i]));
+  const named: CastleTier[] = ordered.map((t, i) => ({
+    ...t,
+    n: i,
+    id: castleTierId(i, t.role),
+    ...(t.parentN !== undefined ? { parentN: remap.get(t.parentN) } : {})
+  }));
+  const remappedLinks = links.map(l => ({ ...l, upper: remap.get(l.upper) ?? l.upper }));
   return {
-    tiers: tiers.map((t, i) => ({ ...t, role: roles[i], id: castleTierId(t.n, roles[i]) })),
-    links,
+    tiers: named,
+    links: remappedLinks,
     spine: spine.line,
     stop
   };
@@ -401,16 +460,17 @@ export interface PlacedCastleComponent {
   footprint: Point[];
 }
 
-/** The tiers a component is tried on, in order: its roles', then down the spine, then up it. */
-function tierOrder(kind: string, tiers: readonly CastleTier[]): number[] {
+/** The tiers a component is tried on, in order: its roles' (balancing load across branches), then the rest. */
+function tierOrder(kind: string, tiers: readonly CastleTier[], load: ReadonlyMap<number, number>): number[] {
   const roles = PREFERRED.find(p => p.match(kind))?.roles ?? ["upper-ward", "lower-ward"],
-    first = roles.flatMap(r => tiers.filter(t => t.role === r).map(t => t.n)),
-    // A summit-bound building with no ward of its role goes on the summit; the rest go down from their first tier.
+    byLoad = (list: readonly CastleTier[]) =>
+      [...list].sort((a, b) => (load.get(a.n) ?? 0) - (load.get(b.n) ?? 0) || a.n - b.n).map(t => t.n),
+    first = roles.flatMap(r => byLoad(tiers.filter(t => t.role === r))),
     from = first.length ? Math.min(...first) : tiers.length - 1;
   return [
     ...new Set([
       ...first,
-      ...tiers.filter(t => t.n >= from).map(t => t.n),
+      ...byLoad(tiers.filter(t => t.n >= from)),
       ...tiers
         .filter(t => t.n < from)
         .map(t => t.n)
@@ -532,14 +592,25 @@ export function placeCastleComponents(
   };
   const placed: PlacedCastleComponent[] = [],
     clear: Point[][] = [...(options.keepClear ?? [])],
-    unplaced: string[] = [];
+    unplaced: string[] = [],
+    tierLoad = new Map<number, number>();
+  const tierAngle = (n: number, floor: Point[]) => {
+    const tier = tiers.find(t => t.n === n),
+      parent = tier ? castleTierParent(tiers, tier) : undefined;
+    if (parent) {
+      const a = polygonCentroid(parent.outline),
+        b = polygonCentroid(floor);
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1) return Math.atan2(b[1] - a[1], b[0] - a[0]);
+    }
+    return alongSpine(polygonCentroid(floor));
+  };
   const order = [...components].sort((a, b) => b.widthMeters * b.depthMeters - a.widthMeters * a.depthMeters);
   for (const c of order) {
     let done: PlacedCastleComponent | undefined;
-    for (const n of tierOrder(c.kind, tiers)) {
+    for (const n of tierOrder(c.kind, tiers, tierLoad)) {
       const floor = floors.get(n);
       if (!floor) continue;
-      const angle = alongSpine(polygonCentroid(floor)),
+      const angle = tierAngle(n, floor),
         reach = options.insetMeters + Math.min(c.widthMeters, c.depthMeters) / 2;
       for (const { p, d } of latticeOf(n, floor)) {
         if (d < reach) continue;
@@ -564,6 +635,7 @@ export function placeCastleComponents(
     if (done) {
       placed.push(done);
       clear.push(done.footprint);
+      tierLoad.set(done.tier, (tierLoad.get(done.tier) ?? 0) + 1);
     } else unplaced.push(c.id);
   }
   return { placed, unplaced };
@@ -627,6 +699,36 @@ export interface CastleTierWorks {
   stairs: { from: Point; to: Point; fromMeters: number; toMeters: number }[];
 }
 
+/** The upper tier `lower` connects to: explicit `parentN`, else the touching higher tier (highest first). */
+export function castleTierParent(tiers: readonly CastleTier[], lower: CastleTier): CastleTier | undefined {
+  if (lower.n === 0) return undefined;
+  if (lower.parentN !== undefined) return tiers.find(t => t.n === lower.parentN);
+  const higher = tiers
+    .filter(t => t.n !== lower.n && t.levelMeters > lower.levelMeters)
+    .sort((a, b) => a.levelMeters - b.levelMeters);
+  return higher.find(t => castleTierBoundary(t, lower) !== undefined) ?? tiers.find(t => t.n === lower.n - 1);
+}
+
+/** Whether `tiers` spreads across multiple slopes from the summit (two+ branches meeting the summit, §3.2, §11). */
+export function isMultiBranchCastleTiers(tiers: readonly CastleTier[]): boolean {
+  if (tiers.length < 3) return false;
+  const summit = tiers[0];
+  if (tiers.some(t => t.branch && t.branch !== "main")) return true;
+  const summitChildren = tiers.slice(1).filter(t => castleTierBoundary(summit, t) !== undefined);
+  if (summitChildren.length >= 2) return true;
+  const origin = polygonCentroid(summit.outline),
+    bearings = tiers.slice(1).map(t => {
+      const c = polygonCentroid(t.outline);
+      return Math.atan2(c[1] - origin[1], c[0] - origin[0]);
+    });
+  for (let i = 0; i < bearings.length; i++)
+    for (let j = i + 1; j < bearings.length; j++) {
+      const diff = Math.abs(Math.atan2(Math.sin(bearings[i] - bearings[j]), Math.cos(bearings[i] - bearings[j])));
+      if (diff >= (100 * Math.PI) / 180) return true;
+    }
+  return false;
+}
+
 /**
  * Where touching tiers meet within the curtain `ring` (§6.3, §7): a breastwork on the upper tier's edge either side
  * of a stairhead at its middle, and a flight of steps from there down into the lower tier toward its middle at
@@ -635,14 +737,14 @@ export interface CastleTierWorks {
 export function castleTierWorks(tiers: readonly CastleTier[], ring: readonly Point[]): CastleTierWorks {
   const works: CastleTierWorks = { breastworks: [], stairs: [] };
   for (const lower of tiers.slice(1)) {
-    const upper = tiers.find(t => t.n === lower.n - 1),
+    const upper = castleTierParent(tiers, lower),
       edge = upper && castleTierBoundary(upper, lower);
     if (!upper || !edge) continue;
-    const inner = edge.filter(p => pointInPolygon(p, ring as Point[]));
+    const inner = edge.filter(p => pointInPolygon(p, ring as Point[]) || distanceToRing(p, ring) < 1.5);
     if (inner.length < 2) continue;
     const lengths = inner.map((p, i) => (i ? Math.hypot(p[0] - inner[i - 1][0], p[1] - inner[i - 1][1]) : 0)),
       total = lengths.reduce((n, d) => n + d, 0);
-    if (total < TIER_STAIR.openingMeters + 2) continue;
+    if (total < TIER_STAIR.widthMeters + 0.5) continue;
     const along = (d: number): Point => {
       let walked = 0;
       for (let i = 1; i < inner.length; i++) {
@@ -668,10 +770,11 @@ export function castleTierWorks(tiers: readonly CastleTier[], ring: readonly Poi
       return out;
     };
     const head = along(total / 2),
-      half = TIER_STAIR.openingMeters / 2;
-    for (const part of [slice(0, total / 2 - half), slice(total / 2 + half, total)])
-      if (part.length >= 2 && Math.hypot(part[0][0] - part.at(-1)![0], part[0][1] - part.at(-1)![1]) > 1)
-        works.breastworks.push({ line: part, levelMeters: upper.levelMeters });
+      half = Math.min(TIER_STAIR.openingMeters / 2, total / 2);
+    if (total >= TIER_STAIR.openingMeters + 2)
+      for (const part of [slice(0, total / 2 - half), slice(total / 2 + half, total)])
+        if (part.length >= 2 && Math.hypot(part[0][0] - part.at(-1)![0], part[0][1] - part.at(-1)![1]) > 1)
+          works.breastworks.push({ line: part, levelMeters: upper.levelMeters });
     const centre = polygonCentroid(lower.outline),
       dx = centre[0] - head[0],
       dy = centre[1] - head[1],
@@ -694,9 +797,9 @@ export function tierStairFootprint(stair: { from: Point; to: Point }): Point[] {
     d = Math.hypot(dx, dy) || 1,
     u: Point = [dx / d, dy / d],
     n: Point = [-u[1], u[0]],
-    w = TIER_STAIR.widthMeters / 2 + 1,
-    a: Point = [stair.from[0] - u[0] * 3, stair.from[1] - u[1] * 3],
-    b: Point = [stair.to[0] + u[0] * 3, stair.to[1] + u[1] * 3];
+    w = TIER_STAIR.widthMeters / 2 + 0.5,
+    a: Point = [stair.from[0] - u[0] * 1.5, stair.from[1] - u[1] * 1.5],
+    b: Point = [stair.to[0] + u[0] * 1.5, stair.to[1] + u[1] * 1.5];
   return [
     [a[0] - n[0] * w, a[1] - n[1] * w],
     [b[0] - n[0] * w, b[1] - n[1] * w],

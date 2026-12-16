@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-16（山を平らに均すメサ状頂部と片側 1 列配置を改め、山の頂点と両側の斜面に沿って構成要素を段状に配置する方針へ修正。§17 に改訂内容を記録）
-- 状態: P0〜P4a 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)・[P4a](../analytics/ce-meshless-fort-stepped-castle-p4a-20261216.md) の記録）。岩体のメサ化を解消し、114 本すべてで城が岩体の上に建ち、`mesa` 以外の主郭割合が 10〜25% に収まった。次は **P4b**
+- 状態: P0〜P4b 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)・[P4a](../analytics/ce-meshless-fort-stepped-castle-p4a-20261216.md)・[P4b](../analytics/ce-meshless-fort-stepped-castle-p4b-20261216.md) の記録）。岩体のメサ化解消・岩体配置 100%・両斜面への副背骨展開（`multiBranchRate` 87.5%）を達成した。次は **P5**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、岩体と山腹の地形（`strongholdBlueprint.ts`・`strongholdRelief.ts`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。さらに、メサ以外の地形では S 設計の「平らで広い頂部（`brow`）と全周の絶壁」を改め、山の頂点と両側の斜面を残す（§9.1）
 - 関連設計書:
@@ -487,7 +487,13 @@ P4a は完了した（2026-12-16、記録 [ce-meshless-fort-stepped-castle-p4a-2
 - `castle.ts` で主郭を目標面積の 18%（最小 250 m²）とし、岩体候補の優先試行・背骨の曲げ（`bentSpineTowardHub`）・石段徒歩道と自己交差しない直線フォールバック・`fort-castle-unreachable` 最終フォールバックを入れた。
 - H6 監査の 114 本で、城が岩体から外れる例（`castleOffRock`）が **0 本**、`mesa` 以外の主郭割合 10〜25% が **84 / 84（100%）**、段の上に建った城が 88 本（城内高低差最大 48.5 m）となった。生成エラー・検証違反・アプローチ違反・`wallWaterViolations` はすべて 0 件。
 
-次は **P4b**（副背骨による反対側・側面斜面への段・構成要素の展開）。
+P4b は完了した（2026-12-16、記録 [ce-meshless-fort-stepped-castle-p4b-20261216.md](../analytics/ce-meshless-fort-stepped-castle-p4b-20261216.md)）。
+
+- `castleTiers.ts`・`castleTierPlan.ts` に副背骨（`branch`: `"flank-1"` / `"flank-2"`、`parentN`）・木構造の親段探索（`castleTierParent`）・両斜面判定（`isMultiBranchCastleTiers`）・負荷分散による両斜面への建物配置を入れた。
+- `castle.ts` に反対側・側面斜面の副背骨自動抽出（`flankSpinesForRock`）、木構造対応の外周城壁（`steppedCastleCurtain`）、主背骨門郭への城門配置（`lowestTierEnd`）を入れた。
+- H6 監査の 114 本で、両斜面展開の城が **59 本**、対象地形の高地・山岳での `multiBranchRate` が **21 / 24（87.5%）** となり、山岳の 3 段以上も 10 本から **24 本**へ増えた。生成エラー・文書検証違反・アプローチ違反・`wallWaterViolations`・`castleOffRock` はすべて 0 件、`mesa` 以外の主郭割合 10〜25% も 84 / 84（100%）を維持した。
+
+次は **P5**（3D の構成要素ごとの基壇・擁壁・石段・段違いおよび傾斜城壁・自然斜面の温存と、2D の描き分け）。
 
 ### P0 を始める時の手がかり
 

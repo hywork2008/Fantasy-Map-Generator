@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
-import { castleTierRoles, placeCastleComponents, planCastleTiers } from "./castleTierPlan";
+import { castleTierRoles, isMultiBranchCastleTiers, placeCastleComponents, planCastleTiers } from "./castleTierPlan";
 import {
   castleTierProblems,
   TIER_MAX_CUT_METERS,
@@ -182,5 +182,50 @@ describe("stepped castle plan on one tier", () => {
     );
     expect(unplaced).toEqual([]);
     expect(placed.every(p => p.tier === 0)).toBe(true);
+  });
+
+  it("spreads tiers across opposite/flank slopes and balances buildings across branches (P4b §3.2, §6.1)", () => {
+    const summit: Point[] = [
+        [-11, -11],
+        [11, -11],
+        [11, 11],
+        [-11, 11]
+      ],
+      ground = ([x, y]: Point) => 300 - Math.abs(x) * 0.35 - Math.abs(y) * 0.08,
+      plan = planCastleTiers({
+        summit: { outline: summit, levelMeters: 298 },
+        spine: [
+          [0, 0],
+          [110, 0]
+        ],
+        flankSpines: [
+          [
+            [0, 0],
+            [-110, 0]
+          ]
+        ],
+        ground,
+        reliefClass: "mountain",
+        on: "rock",
+        targetAreaM2: 3000
+      });
+    expect(plan.tiers.length).toBeGreaterThanOrEqual(4);
+    expect(isMultiBranchCastleTiers(plan.tiers)).toBe(true);
+    expect(plan.tiers.some(t => t.branch === "flank-1")).toBe(true);
+    expect(plan.tiers.at(-1)!.role).toBe("gate-ward");
+    const { placed, unplaced } = placeCastleComponents(
+      plan.tiers,
+      [
+        { id: "keep", kind: "fort.keep-tower.small", widthMeters: 8, depthMeters: 8 },
+        { id: "b1", kind: "fort.barracks.small", widthMeters: 8, depthMeters: 5 },
+        { id: "b2", kind: "fort.barracks.small", widthMeters: 8, depthMeters: 5 },
+        { id: "b3", kind: "fort.barracks.small", widthMeters: 8, depthMeters: 5 },
+        { id: "b4", kind: "fort.barracks.small", widthMeters: 8, depthMeters: 5 }
+      ],
+      { insetMeters: 1.5, gapMeters: 1, spine: plan.spine }
+    );
+    expect(unplaced).toEqual([]);
+    const flankTierNs = new Set(plan.tiers.filter(t => t.branch === "flank-1").map(t => t.n));
+    expect(placed.some(p => flankTierNs.has(p.tier))).toBe(true);
   });
 });

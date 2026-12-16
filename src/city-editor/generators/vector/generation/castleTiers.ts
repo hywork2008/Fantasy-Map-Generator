@@ -11,16 +11,22 @@ import type { VectorEarthwork, VectorEarthworkFace } from "@/city-editor/types/v
 import { CASTLE_FEATURE_ID } from "./castleIds";
 
 export type CastleTierRole = "summit" | "upper-ward" | "lower-ward" | "gate-ward";
+/** Which spine branch a tier lies on (§3.2, §4.1): main approach spine, or opposite/flank slopes. */
+export type CastleTierBranch = "main" | "flank-1" | "flank-2";
 /** How a tier's floor is made (§4.1, §5.2): cut into rock, levelled with shallow cut and fill, or built up on stone. */
 export type CastleTierBed = "rock-cut" | "levelled" | "podium";
 /** What lies under a tier or a part to meet the ground (§5.1). */
 export type CastleFoundationKind = "rock-cut" | "cut" | "podium" | "retaining-wall";
 
-/** One level floor of the stepped castle (§4.1). `n` counts down the spine from the summit (0). */
+/** One level floor of the stepped castle (§4.1). `n` is 0 at the summit, then main spine, then flank branches. */
 export interface CastleTier {
   id: string;
   n: number;
   role: CastleTierRole;
+  /** Which branch this tier belongs to (omitted means `"main"`). */
+  branch?: CastleTierBranch;
+  /** The upper tier's `n` this tier connects to (`undefined` for the summit). */
+  parentN?: number;
   /** The floor's outline (the curtain's inner face). */
   outline: Point[];
   /** Absolute level of the floor. */
@@ -260,7 +266,7 @@ export function castleTierProblems(
     roles[0] !== "summit" ||
     roles.filter(r => r === "summit").length !== 1 ||
     roles.some((r, i) => i > 0 && rank(r) < rank(roles[i - 1])) ||
-    roles.filter(r => r !== "gate-ward").length > CASTLE_WARD_TIER_MAX ||
+    roles.filter(r => r !== "gate-ward").length > CASTLE_TIER_MAX_COUNT ||
     roles.filter(r => r === "gate-ward").length > CASTLE_GATE_WARD_TIER_MAX
   )
     problems.push("tier-roles");

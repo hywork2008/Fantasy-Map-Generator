@@ -56,8 +56,10 @@ import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
   castleTierBoundary,
   castleTierLevelAt,
+  castleTierParent,
   castleTierRoles,
   castleTierWorks,
+  isMultiBranchCastleTiers,
   placeCastleComponents,
   planCastleTiers,
   tierStairFootprint
@@ -394,6 +396,104 @@ function bentSpineTowardHub(spine: readonly Point[], hub: Point): Point[] | unde
   ];
 }
 
+/**
+ * Find up to two secondary spines descending opposite / flank mountain slopes from the summit (stepped castle §3.2,
+ * P4b): picks bearings whose ground drops smoothly at 12–42° without touching water.
+ */
+function flankSpinesForRock(
+  summit: readonly Point[],
+  mainSpine: readonly Point[],
+  court: ReturnType<typeof vectorTerrain>,
+  archetype?: string
+): Point[][] {
+  if (archetype === "mesa" || archetype === "lowland-moated" || archetype === "pinnacle") return [];
+  if (mainSpine.length < 2) return [];
+  const centre = polygonCentroid(summit as Point[]),
+    summitH = court.heightAt(centre),
+    summitR = Math.max(...summit.map(p => distance(p, centre))),
+    mainBearing = Math.atan2(mainSpine[1][1] - centre[1], mainSpine[1][0] - centre[0]);
+  const probeBearing = (bearing: number): number | undefined => {
+    const ux = Math.cos(bearing),
+      uy = Math.sin(bearing);
+    let prevH = summitH,
+      maxGrade = 0,
+      drops = 0,
+      samples = 0;
+    const startR = summitR + 6;
+    for (let r = startR; r <= startR + 70; r += 10) {
+      const p: Point = [centre[0] + ux * r, centre[1] + uy * r];
+      if (court.waterAt(p) !== null) return undefined;
+      const h = court.heightAt(p);
+      if (r > startR) {
+        const grade = (prevH - h) / 10;
+        if (grade > 0.92) return undefined; // steeper than ~42.5°
+        maxGrade = Math.max(maxGrade, grade);
+        if (grade > 0.08) drops++;
+        samples++;
+      }
+      prevH = h;
+    }
+    const avgGrade = (summitH - prevH) / (startR + 70);
+    if (samples < 3 || drops < 2 || avgGrade < 0.08 || avgGrade > 0.85) return undefined;
+    // Prefer steady natural mountain slopes near 25–35° (~0.5–0.7 grade).
+    return Math.abs(avgGrade - 0.5) + maxGrade * 0.25;
+  };
+  const pickBest = (candidates: number[]) => {
+    let best: { bearing: number; score: number } | undefined;
+    for (const b of candidates) {
+      const score = probeBearing(b);
+      if (score !== undefined && (!best || score < best.score)) best = { bearing: b, score };
+    }
+    return best?.bearing;
+  };
+  const out: Point[][] = [],
+    toLine = (b: number): Point[] => [centre, [centre[0] + Math.cos(b) * 110, centre[1] + Math.sin(b) * 110]];
+  const opp = pickBest([
+    mainBearing + Math.PI,
+    mainBearing + Math.PI + Math.PI / 6,
+    mainBearing + Math.PI - Math.PI / 6
+  ]);
+  if (opp !== undefined) out.push(toLine(opp));
+  const side = pickBest([mainBearing + Math.PI / 2, mainBearing - Math.PI / 2]);
+  if (side !== undefined) out.push(toLine(side));
+  return out;
+}
+
+/** Renumber a subset of tiers (ordered by role rank so saved earthworks keep monotonic roles, §5.4). */
+function renumberTierSubset(subset: readonly CastleTier[]): CastleTier[] {
+  const main = subset.filter(t => (t.branch ?? "main") === "main"),
+    hasFlanks = subset.length > main.length,
+    mainRoles = castleTierRoles(main.length);
+  if (hasFlanks && main.length >= 2) mainRoles[mainRoles.length - 1] = "gate-ward";
+  const mainRoleByOldN = new Map(main.map((t, i) => [t.n, mainRoles[i]!])),
+    flankCount = new Map<string, number>(),
+    roleRank = (r: CastleTier["role"]) => (r === "summit" ? 0 : r === "upper-ward" ? 1 : r === "lower-ward" ? 2 : 3);
+  const withRoles = subset.map(t => {
+    const branch = t.branch ?? "main";
+    let role = t.role;
+    if (branch === "main") role = mainRoleByOldN.get(t.n) ?? "lower-ward";
+    else {
+      const k = flankCount.get(branch) ?? 0;
+      flankCount.set(branch, k + 1);
+      role = k === 0 ? "upper-ward" : "lower-ward";
+    }
+    return { ...t, role };
+  });
+  const ordered = [...withRoles].sort(
+      (a, b) => roleRank(a.role) - roleRank(b.role) || b.levelMeters - a.levelMeters || a.n - b.n
+    ),
+    indexMap = new Map(ordered.map((t, i) => [t.n, i]));
+  return ordered.map((t, i) => {
+    const parentN = t.parentN !== undefined ? indexMap.get(t.parentN) : undefined;
+    return {
+      ...t,
+      n: i,
+      id: castleTierId(i, t.role),
+      ...(parentN !== undefined ? { parentN } : {})
+    };
+  });
+}
+
 function steppedFortSites(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
@@ -402,7 +502,8 @@ function steppedFortSites(
   court: ReturnType<typeof vectorTerrain>,
   hub?: Point
 ): { site: VectorPolygon; tiers: CastleTier[] }[] {
-  const reliefClass = doc.context.fortStronghold?.reliefClass;
+  const reliefClass = doc.context.fortStronghold?.reliefClass,
+    archetype = doc.context.fortStronghold?.archetype;
   if (!reliefClass || !rock.access?.length || site.holes.length) return [];
   const inset = castleCurtainInset(doc, settings, false, site.outer);
   let summit: Point[];
@@ -415,9 +516,36 @@ function steppedFortSites(
   }
   const baseSpine: Point[] = [polygonCentroid(summit), ...rock.access.flatMap(a => a.line)],
     bentSpine = hub ? bentSpineTowardHub(baseSpine, hub) : undefined,
-    spines = bentSpine ? [baseSpine, bentSpine] : [baseSpine];
-  const out: { site: VectorPolygon; tiers: CastleTier[] }[] = [],
+    spines = bentSpine ? [baseSpine, bentSpine] : [baseSpine],
+    flankSpines = flankSpinesForRock(summit, baseSpine, court, archetype);
+  const out: { site: VectorPolygon; tiers: CastleTier[]; multiBranch: boolean }[] = [],
     seen = new Set<string>();
+  const pushSubset = (subset: readonly CastleTier[]) => {
+    if (subset.length < 2) return;
+    const named = renumberTierSubset(subset),
+      curtain = steppedCastleCurtain(named);
+    if (!curtain) return;
+    let precinct: VectorPolygon[] = [site];
+    try {
+      for (const t of named.slice(1)) {
+        const rounded = roundedOffsetRing(t.outline, inset),
+          reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
+        precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
+      }
+    } catch {
+      return;
+    }
+    if (precinct.length !== 1 || precinct[0].holes.length) return;
+    const outer = precinct[0].outer.filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 0.05);
+    if (outer.length < 3 || !simpleContour(outer, true)) return;
+    if (outer.length > 512 || !curtain.every(p => pointInPolygon(p, outer))) return;
+    const multiBranch = isMultiBranchCastleTiers(named),
+      key = `${named.length}:${multiBranch ? 1 : 0}:${Math.round(outer[0][0])},${Math.round(outer[0][1])}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ site: { outer, holes: [] }, tiers: named, multiBranch });
+  };
+
   for (const spine of spines) {
     let tiers: CastleTier[];
     try {
@@ -427,6 +555,7 @@ function steppedFortSites(
           levelMeters: Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS)
         },
         spine,
+        flankSpines,
         ground: court.heightAt,
         blocked: p => court.waterAt(p) !== null,
         reliefClass,
@@ -439,33 +568,16 @@ function steppedFortSites(
     } catch {
       continue;
     }
-    for (let count = tiers.length; count >= 2; count--) {
-      const roles = castleTierRoles(count),
-        named = tiers.slice(0, count).map((t, i) => ({ ...t, role: roles[i], id: castleTierId(t.n, roles[i]) })),
-        curtain = steppedCastleCurtain(named);
-      if (!curtain) continue;
-      // The precinct: the summit's, and the inset's breadth round each tier below it.
-      let precinct: VectorPolygon[] = [site];
-      try {
-        for (const t of named.slice(1)) {
-          const rounded = roundedOffsetRing(t.outline, inset),
-            reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
-          precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
-        }
-      } catch {
-        continue;
-      }
-      if (precinct.length !== 1 || precinct[0].holes.length) continue;
-      const outer = precinct[0].outer.filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 0.05);
-      if (outer.length < 3 || !simpleContour(outer, true)) continue;
-      if (outer.length > 512 || !curtain.every(p => pointInPolygon(p, outer))) continue;
-      const key = `${count}:${Math.round(outer[0][0])},${Math.round(outer[0][1])}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ site: { outer, holes: [] }, tiers: named });
-    }
+    const mainTiers = tiers.filter(t => (t.branch ?? "main") === "main"),
+      flankTiers = tiers.filter(t => (t.branch ?? "main") !== "main");
+    // Try multi-branch configurations first (main + flanks, dropping flanks one by one), then main spine alone.
+    for (let f = flankTiers.length; f >= 1; f--)
+      for (let m = mainTiers.length; m >= 2; m--) pushSubset([...mainTiers.slice(0, m), ...flankTiers.slice(0, f)]);
+    for (let m = mainTiers.length; m >= 2; m--) pushSubset(mainTiers.slice(0, m));
   }
-  return out.sort((a, b) => b.tiers.length - a.tiers.length);
+  return out
+    .sort((a, b) => Number(b.multiBranch) - Number(a.multiBranch) || b.tiers.length - a.tiers.length)
+    .map(({ site: s, tiers }) => ({ site: s, tiers }));
 }
 
 /**
@@ -476,7 +588,7 @@ export function steppedCastleCurtain(tiers: readonly CastleTier[]): Point[] | un
   // One tier at a time: the clipper merges the shapes of two operands, not those within one. Where two tiers meet, a
   // seam a few centimetres wide over their shared edge joins them: the edge's points are only nearly on both.
   const seams = tiers.slice(1).flatMap(lower => {
-    const upper = tiers.find(t => t.n === lower.n - 1),
+    const upper = castleTierParent(tiers, lower),
       edge = upper && castleTierBoundary(upper, lower);
     return edge ? edge.slice(1).map((b, i) => seam(edge[i], b)) : [];
   });
@@ -519,8 +631,8 @@ function curtainCourse(ring: Point[]): Point[] {
   }
   return out;
 }
-const CURTAIN_MIN_EDGE_METERS = 1.5;
-const CURTAIN_SHARPEST_RADIANS = (150 * Math.PI) / 180;
+const CURTAIN_MIN_EDGE_METERS = 2.2;
+const CURTAIN_SHARPEST_RADIANS = (145 * Math.PI) / 180;
 
 /** A strip `TIER_SEAM_METERS` either side of `a`–`b`, past its ends as far. */
 function seam(a: Point, b: Point): Point[] | undefined {
@@ -2486,11 +2598,13 @@ export function castleSiteToAvoid(
   }
 }
 
-/** The point of the lowest tier farthest from the summit: where its gate opens, down the way up. */
+/** The point of the main spine's lowest gate tier farthest from the summit: where its gate opens, down the way up. */
 function lowestTierEnd(tiers: CastleTier[]): Point | undefined {
   if (tiers.length < 2) return undefined;
   const summit = polygonCentroid(tiers[0].outline),
-    lowest = tiers.reduce((a, b) => (b.levelMeters < a.levelMeters ? b : a));
+    gateWards = tiers.filter(t => t.role === "gate-ward"),
+    pool = gateWards.length ? gateWards : tiers.slice(1),
+    lowest = pool.reduce((a, b) => (b.levelMeters < a.levelMeters ? b : a));
   return lowest.outline.reduce((a, b) => (distance(b, summit) > distance(a, summit) ? b : a));
 }
 
@@ -3377,7 +3491,7 @@ function layVectorCastleWorks(
         f.fortFacilityId === "fort.keep-tower.small" &&
         !!motteCentre &&
         distance(f.center, motteCentre) < 4;
-      const height = isMotteKeep ? 12 : f.heightMeters + f.elevationMeters;
+      const height = Math.max(0, Math.min(100, isMotteKeep ? 12 : f.heightMeters + f.elevationMeters));
       piece("structure", f.footprint, height, isMotteKeep ? "#7a5f43" : f.bodyColor);
       if (f.fortFacilityId.startsWith("fort.keep-tower.") && pieces.length > before) keepKept = true;
     }
@@ -3527,8 +3641,8 @@ function facilitiesOnTiers(
       tiers,
       inside.map(f => ({ id: f.id, kind: f.fortFacilityId, widthMeters: f.widthMeters, depthMeters: f.depthMeters })),
       {
-        insetMeters: CASTLE_WALL_METERS / 2 + 1.5,
-        gapMeters: 1.5,
+        insetMeters: CASTLE_WALL_METERS / 2 + 0.8,
+        gapMeters: 1.0,
         spine: spine.length > 1 ? spine : [spine[0], gatePoint],
         court: ring,
         stepMeters: 2.5,
@@ -3729,7 +3843,7 @@ function rampCastleGateTier(doc: VectorCityDocument, gatePoint: Point) {
   if (!relief || !approach) return;
   const tiers = castleTiersFromEarthworks(relief.earthworks),
     level = castleTierLevelAt(tiers, gatePoint),
-    gateTier = tiers.find(t => t.levelMeters === level);
+    gateTier = tiers.find(t => pointInPolygon(gatePoint, t.outline)) ?? tiers.find(t => t.levelMeters === level);
   if (!gateTier) return;
   const line = samplePath(approach).map(q => q.point),
     ground = vectorTerrain(doc).heightAt,

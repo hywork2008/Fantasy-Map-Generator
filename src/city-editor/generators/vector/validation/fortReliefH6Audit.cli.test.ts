@@ -31,6 +31,7 @@ import {
 import {
   CASTLE_TIER_COUNT,
   castleTierArea,
+  isMultiBranchCastleTiers,
   placeCastleComponents,
   planCastleTiers
 } from "@/city-editor/generators/vector/generation/castleTierPlan";
@@ -328,6 +329,8 @@ interface H6Case {
   courtFillMeters?: number;
   /** The highest tier's area over the curtain's target area (`fortTargetCurtainArea`), with two tiers or more. */
   summitAreaShare?: number;
+  /** Whether the castle spreads across multiple slopes from the summit (stepped castle §3.2, §11). */
+  multiBranch?: boolean;
   /** Diagnostic `fort-castle-unreachable` (stepped castle §8.3). */
   unreachableDiagnostic: boolean;
   /** The castle kit's vertex floats (positions), apart from the ground's `RENDER_BUDGET`. */
@@ -461,6 +464,7 @@ function measureTiers(
     row.courtCutMeters = r1(Math.max(0, Math.max(...grounds) - base));
     row.courtFillMeters = r1(Math.max(0, base - Math.min(...grounds)));
   }
+  if (tiers.length > 1) row.multiBranch = isMultiBranchCastleTiers(tiers);
   const garrison = doc.generation?.settings.castle?.garrison;
   if (tiers.length > 1 && garrison)
     row.summitAreaShare = r3(
@@ -721,6 +725,19 @@ function steppedSummary(cases: H6Case[]) {
     castleOffRock: cases.filter(c => c.rock && (c.castleOnRockShare ?? 0) < 0.9).length,
     unreachableDiagnostics: cases.filter(c => c.unreachableDiagnostic).length,
     maxCastleRenderFloats: Math.max(0, ...cases.map(c => c.castleRenderFloats ?? 0)),
+    multiBranchCount: onRock.filter(c => c.multiBranch).length,
+    multiBranchRate: (() => {
+      const eligible = onRock.filter(
+        c =>
+          (c.reliefClass === "upland" || c.reliefClass === "mountain") &&
+          ["summit-crag", "ridge-crest", "spur-fort", "mountain-pass"].includes(c.archetype ?? "")
+      );
+      return {
+        eligible: eligible.length,
+        met: eligible.filter(c => c.multiBranch).length,
+        rate: eligible.length ? r3(eligible.filter(c => c.multiBranch).length / eligible.length) : 0
+      };
+    })(),
     byClass: (["hill", "upland", "mountain"] as const).map(cls => {
       const rows = onRock.filter(c => c.reliefClass === cls),
         values = (key: keyof H6Case) => rows.map(c => c[key]).filter((v): v is number => typeof v === "number");
