@@ -152,7 +152,9 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       // or government hall stands on its plaza (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
       ...(group === "hamlet" ? { plaza: false } : {}),
       ...(group === "capital" ? { capital: true, palace: !vectorFeature(settings, "citadel") } : {}),
-      burial: burial.site
+      // An isolated fort has no parish church or village around it, so it does not place a standalone cemetery
+      // (historical placement: burials belong to a parish churchyard or the castle's own chapel).
+      burial: group === "fort" ? "none" : burial.site
     };
   const frame = settings.population
     ? planPopulation(

@@ -2006,16 +2006,19 @@ function skeleton(
   }
   timed("connections-and-validation/harbor");
   // Watermills on the river banks, after the harbour and the ferries have their shores (P9g-4).
-  const milled = raiseVectorWatermills(doc);
-  doc = milled.document;
-  // A river whose every bank site lies beyond the map's edge takes its mills there (the user's decision 2026-12-05).
-  if (milled.placed < milled.wanted && milled.reason !== "frame")
-    diagnostics.push({
-      code: "watermill-unplaced",
-      entityId: String(milled.wanted - milled.placed),
-      severity: "warning",
-      ...(milled.reason ? { reason: milled.reason } : {})
-    });
+  // An isolated fort compound has no peasant village or grain hinterland to sustain banal river mills.
+  if (settings.settlement !== "fort") {
+    const milled = raiseVectorWatermills(doc);
+    doc = milled.document;
+    // A river whose every bank site lies beyond the map's edge takes its mills there (the user's decision 2026-12-05).
+    if (milled.placed < milled.wanted && milled.reason !== "frame")
+      diagnostics.push({
+        code: "watermill-unplaced",
+        entityId: String(milled.wanted - milled.placed),
+        severity: "warning",
+        ...(milled.reason ? { reason: milled.reason } : {})
+      });
+  }
   // A compound's own engine lays its precinct, inns and works: the town's are never founded (burg-group plan §4.0 (4)).
   if (!compound) {
     // Religious houses take whole land blocks between the streets (P6c), after the harbour has its

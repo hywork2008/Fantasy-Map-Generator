@@ -41,7 +41,7 @@ const box = (center: Point, width: number, height: number) => ({
 
 /** Where a culture buries its dead (the mesh editor's cemetery zoning, `wards.ts`): beside the church, outside the
  * town along an approach road, or on a river bank. */
-export type VectorBurialSite = "churchyard" | "extramural" | "riverbank";
+export type VectorBurialSite = "churchyard" | "extramural" | "riverbank" | "none";
 type CivicOptions = {
   plaza: boolean;
   temple: boolean;
@@ -332,7 +332,7 @@ export function seedVectorCivicCentre(
     ];
   const water = allVectorWater(doc);
   // A cemetery outside the town or on a river bank (P6a); the site grows to take one outside it.
-  if (options.burial && options.burial !== "churchyard") {
+  if (options.burial && options.burial !== "churchyard" && options.burial !== "none") {
     const sited = siteVectorCemetery(
       doc,
       options.burial,

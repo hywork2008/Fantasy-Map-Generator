@@ -204,19 +204,32 @@ function platformHeight(e: Extract<VectorEarthwork, { kind: "platform" }>, groun
   const d = distanceToLine(point, e.outline, true);
   // Past every run the edge has, the ramp's line need not be read (it is long where a road winds up to the platform).
   if (d >= reach) return ground;
-  const onRamp =
-      !!e.ramp &&
-      e.ramp.length >= 2 &&
-      e.rampRunMeters !== undefined &&
-      nearRampBox(e.ramp, point) &&
-      distanceToLine(point, e.ramp, false) < PLATFORM_RAMP_HALF_METERS,
-    run = onRamp ? e.rampRunMeters! : e.edge === "slope" ? e.runMeters : 0;
-  if (d >= run) return ground;
-  return e.levelMeters + (ground - e.levelMeters) * (d / Math.max(1e-6, run));
+  const rampDist =
+    e.ramp && e.ramp.length >= 2 && e.rampRunMeters !== undefined && nearRampBox(e.ramp, point)
+      ? distanceToLine(point, e.ramp, false)
+      : Infinity;
+  let rampLevel = ground;
+  if (rampDist < Infinity && d < e.rampRunMeters!) {
+    const centreLevel = e.levelMeters + (ground - e.levelMeters) * (d / Math.max(1e-6, e.rampRunMeters!));
+    if (rampDist <= PLATFORM_RAMP_HALF_METERS) rampLevel = centreLevel;
+    else {
+      // Ease the ramp's flanks down to the natural ground at a 1:1.5 bank rather than dropping as a vertical wall.
+      const bank = Math.max(4, Math.abs(centreLevel - ground) * 1.5),
+        side = rampDist - PLATFORM_RAMP_HALF_METERS;
+      if (side < bank) rampLevel = centreLevel + (ground - centreLevel) * (side / bank);
+    }
+  }
+  const slopeLevel =
+    e.edge === "slope" && d < e.runMeters
+      ? e.levelMeters + (ground - e.levelMeters) * (d / Math.max(1e-6, e.runMeters))
+      : ground;
+  return rampLevel !== ground ? Math.max(slopeLevel, rampLevel) : slopeLevel;
 }
 
 const RAMP_BOUNDS = new WeakMap<readonly Point[], [number, number, number, number]>();
-/** Whether `point` lies within a ramp's half width of its line's bounding box. */
+/** Maximum lateral distance a ramp's bank may reach past its half width. */
+const PLATFORM_RAMP_BANK_PAD_METERS = 30;
+/** Whether `point` lies within a ramp's half width plus bank of its line's bounding box. */
 function nearRampBox(ramp: readonly Point[], point: Point): boolean {
   let box = RAMP_BOUNDS.get(ramp);
   if (!box) {
@@ -225,7 +238,7 @@ function nearRampBox(ramp: readonly Point[], point: Point): boolean {
     box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     RAMP_BOUNDS.set(ramp, box);
   }
-  const h = PLATFORM_RAMP_HALF_METERS;
+  const h = PLATFORM_RAMP_HALF_METERS + PLATFORM_RAMP_BANK_PAD_METERS;
   return point[0] >= box[0] - h && point[1] >= box[1] - h && point[0] <= box[2] + h && point[1] <= box[3] + h;
 }
 

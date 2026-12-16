@@ -78,12 +78,13 @@ describe("fort compound (docs/plan/ce-meshless-burg-group-generation.md G2)", ()
       expect(doc.fabric).toBeUndefined();
       expect(r.requiredDwellings).toBe(compoundSupportDwellings("fort", population));
       expect(r.housingBuildings).toBeLessThanOrEqual(4);
-      // Its one graveyard stands outside the castle; no plaza or parish church (plan §5.2.1 (c)).
-      expect(Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"))).toEqual(
-        population >= 400 ? ["feature:civic-cemetery"] : expect.any(Array)
-      );
+      // An isolated fort has no plaza, parish church, standalone cemetery, river mills, windmills or gallows.
+      expect(Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"))).toEqual([]);
       expect(doc.environment?.features["feature:civic-church"]).toBeUndefined();
       expect(doc.environment?.features["feature:civic-plaza"]).toBeUndefined();
+      expect(doc.environment?.watermills ?? []).toEqual([]);
+      expect(doc.environment?.landmarks?.windmills ?? []).toEqual([]);
+      expect(doc.environment?.landmarks?.gallows ?? []).toEqual([]);
       expect(Object.keys(doc.environment?.inns ?? [])).toEqual([]);
       expect(Object.values(doc.paths).some(p => p.role === "wall" && !p.id.startsWith(CASTLE_FEATURE_ID))).toBe(false);
       // The castle quarters what its buildings hold; the camp the rest, a barrack or a tent each.

@@ -63,12 +63,17 @@ export function raiseVectorOpenLandmarks(
 ): VectorOpenLandmarksResult {
   const site = doc.site!,
     descriptor = site.descriptor,
+    isIsolatedFort = doc.context.settlementGroup === "fort",
     buildings = getUrbanDwellings(doc.context.targetPopulation ?? 0),
     rivers = Object.values(doc.paths).some(p => p.role === "river" && p.id !== "town-moat"),
-    count = windmillCountFor(buildings, doc.context.historicalPeriod, rivers, descriptor?.economy?.mills?.wind),
+    // An isolated fort has no rural village or judicial town around it: skip windmills and permanent gallows unless
+    // explicitly requested in settings.
+    count = isIsolatedFort
+      ? 0
+      : windmillCountFor(buildings, doc.context.historicalPeriod, rivers, descriptor?.economy?.mills?.wind),
     // A gallows count set in the city settings (0 or 1) overrides the size rule, as in the mesh editor (P9i-2).
     gallowsSet = requestedFacilityCounts(doc.context.requestedSettings).gallows,
-    gallowsWanted = resite ? 0 : (gallowsSet ?? (buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0)),
+    gallowsWanted = resite ? 0 : (gallowsSet ?? (!isIsolatedFort && buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0)),
     keptGallows = resite ? (doc.environment?.landmarks?.gallows ?? []) : [];
   if (resite && doc.environment?.landmarks)
     doc = { ...doc, environment: { ...doc.environment, landmarks: { windmills: [], gallows: keptGallows } } };

@@ -2749,9 +2749,21 @@ function strongholdAscentRoute(
     walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(pathSurface),
-    lines = Object.values(doc.paths)
-      .filter(p => p.role === "river" || p.role === "wall")
-      .map(p => samplePath(p).map(q => q.point)),
+    lines = [
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "river" || p.role === "wall")
+        .map(p => samplePath(p).map(q => q.point)),
+      // Keep the ascent off other roads (except right at `target` where it joins) so it never crosses a road and doubles back.
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "road" && p.id !== `${CASTLE_FEATURE_ID}:approach`)
+        .flatMap(p => {
+          const pts = samplePath(p).map(q => q.point),
+            segs: Point[][] = [];
+          for (let i = 1; i < pts.length; i++)
+            if (distance(pts[i - 1], target) > 14 && distance(pts[i], target) > 14) segs.push([pts[i - 1], pts[i]]);
+          return segs;
+        })
+    ],
     // Above where the tail may be left the road keeps off the ramps it came down; it crosses none of them, nor the gate's
     // leg, nor the precinct.
     above = downTo(samples[0]),
@@ -3044,18 +3056,27 @@ export function raiseVectorCastle(
         ? wayUpBeyond(fullWayUp, site.outer)
         : fullWayUp,
     reachedFrom = wayUp?.leave ?? center,
+    // Distance from a road point to the ramp course (preferring roads met earlier along the way up rather than crossing
+    // a nearby road to reach a distant one).
+    courseProximity = (q: Point) => {
+      if (!wayUp || wayUp.course.length < 2) return distance(q, reachedFrom);
+      let best = Infinity;
+      for (let i = 1; i < wayUp.course.length; i++)
+        best = Math.min(best, pointSegmentDistance(q, wayUp.course[i - 1], wayUp.course[i]));
+      return Math.min(best, distance(q, reachedFrom));
+    },
     outsideNear = (road: VectorPath): Point | undefined =>
       samplePath(road)
         .map(s => s.point)
         .filter(q => !townRing || !pointInPolygon(q, townRing))
         .filter(q => !wayUp || (Math.abs(q[0]) <= mapHalf && Math.abs(q[1]) <= mapHalf))
-        .sort((a, b) => distance(a, reachedFrom) - distance(b, reachedFrom))[0],
+        .sort((a, b) => courseProximity(a) - courseProximity(b))[0],
     tries = useAscent
       ? Object.values(doc.paths)
           .filter(p => p.role === "road")
           .map(p => ({ p, near: outsideNear(p) }))
           .filter(t => t.near)
-          .sort((a, b) => distance(a.near!, reachedFrom) - distance(b.near!, reachedFrom))
+          .sort((a, b) => courseProximity(a.near!) - courseProximity(b.near!))
           .slice(0, 4)
       : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
 
@@ -3837,6 +3858,9 @@ const CASTLE_RISE_METERS = 12;
  * A stepped castle's road up to its gate (stepped castle §7): the tier the gate opens from falls along the approach to
  * the ground before it, an earth ramp, as a flat castle's platform does (`raiseCastlePlatform`).
  */
+/** Maximum length of the earth ramp easing a stepped castle's gate tier down to the natural ground before its gate. */
+const MAX_STEPPED_GATE_RAMP_METERS = 20;
+
 function rampCastleGateTier(doc: VectorCityDocument, gatePoint: Point) {
   const relief = doc.environment?.relief,
     approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
@@ -3847,10 +3871,20 @@ function rampCastleGateTier(doc: VectorCityDocument, gatePoint: Point) {
   if (!gateTier) return;
   const line = samplePath(approach).map(q => q.point),
     ground = vectorTerrain(doc).heightAt,
-    climb = level - Math.min(...line.map(ground), level),
-    length = line.slice(1).reduce((n, p, i) => n + distance(line[i], p), 0),
-    run = Math.max(10, Math.min(climb / CART_GRADE, length - CASTLE_CURTAIN_INSET_METERS));
-  // The ramp's line as far as it falls, and no finer than a metre: every height on the map reads it.
+    length = line.slice(1).reduce((n, p, i) => n + distance(line[i], p), 0);
+  // Only ease the immediate threshold in front of the gate onto the natural slope: carrying a platform ramp down a
+  // long switchback road would raise a vertical wall-like embankment across the mountain.
+  const localPts: Point[] = [line[0]];
+  for (let i = 1, walked = 0; i < line.length && walked < MAX_STEPPED_GATE_RAMP_METERS; i++) {
+    walked += distance(line[i - 1], line[i]);
+    localPts.push(line[i]);
+  }
+  const localClimb = Math.max(0, level - Math.min(...localPts.map(ground), level));
+  if (localClimb < 0.3) return;
+  const run = Math.max(
+    8,
+    Math.min(MAX_STEPPED_GATE_RAMP_METERS, localClimb / CART_GRADE, length - CASTLE_CURTAIN_INSET_METERS)
+  );
   const ramp: Point[] = [line[0]];
   for (let i = 1, walked = 0; i < line.length && walked < run + RAMP_LINE_SPARE_METERS; i++) {
     walked += distance(line[i - 1], line[i]);
