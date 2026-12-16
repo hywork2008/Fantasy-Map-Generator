@@ -94,9 +94,9 @@ const TARGETS: Record<
 const TIER_TOWER_REACH_METERS = 4;
 /** Stepped-castle targets of each class (stepped castle §4.2, §11): tiers, and the climb from the gate to the summit. */
 const TIER_TARGETS: Record<FortReliefClass, { tiers: [number, number]; innerClimb: number }> = {
-  hill: { tiers: [1, 2], innerClimb: 15 },
-  upland: { tiers: [2, 5], innerClimb: 60 },
-  mountain: { tiers: [3, 7], innerClimb: 120 }
+  hill: { tiers: [1, 3], innerClimb: 15 },
+  upland: { tiers: [2, 6], innerClimb: 60 },
+  mountain: { tiers: [3, 9], innerClimb: 120 }
 };
 /** The ascent's budget outside the castle (steep stronghold §8.3): the cart road's and the mule track's rise. */
 const OUTER_CLIMB_BUDGET = CART_LEG_MAX_RISE_METERS + FOOT_LEG_MAX_RISE_METERS;
@@ -104,8 +104,8 @@ const OUTER_CLIMB_BUDGET = CART_LEG_MAX_RISE_METERS + FOOT_LEG_MAX_RISE_METERS;
 const MAX_TIER_STEP = 12;
 /** Tallest podium or retaining wall (stepped castle §5.2). */
 const MAX_FOUNDATION = 14;
-/** Summit's share of the curtain's target area, with two tiers or more (stepped castle §6.2). */
-const SUMMIT_SHARE: [number, number] = [0.25, 0.45];
+/** Summit's share of the curtain's target area, with two tiers or more on non-mesa sites (stepped castle §6.2, §11). */
+const SUMMIT_SHARE: [number, number] = [0.1, 0.25];
 
 type Route = "standalone" | "river" | "coast" | "fmg-flat" | "fmg-relief";
 
@@ -636,7 +636,7 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
       row.meetsOuterClimb = row.castleOuterClimbMeters <= OUTER_CLIMB_BUDGET;
     row.meetsTierStep = (row.maxTierStepMeters ?? 0) <= MAX_TIER_STEP;
     row.meetsFoundation = (row.maxFoundationMeters ?? 0) <= MAX_FOUNDATION;
-    if (row.summitAreaShare !== undefined)
+    if (row.summitAreaShare !== undefined && summary.archetype !== "mesa")
       row.meetsSummitShare = row.summitAreaShare >= SUMMIT_SHARE[0] && row.summitAreaShare <= SUMMIT_SHARE[1];
   }
   if (summary && spec.relief === 1 && summary.archetype !== "lowland-moated") {

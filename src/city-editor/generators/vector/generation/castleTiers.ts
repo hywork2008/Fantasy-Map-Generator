@@ -28,8 +28,8 @@ export interface CastleTier {
   bed: CastleTierBed;
 }
 
-/** Most tiers of one castle (§4.1): wards 1–4 and gate wards 0–3. */
-export const CASTLE_TIER_MAX_COUNT = 7;
+/** Most tiers of one castle (§4.1): summit, main spine wards/gate wards and flank wards. */
+export const CASTLE_TIER_MAX_COUNT = 9;
 export const CASTLE_WARD_TIER_MAX = 4;
 export const CASTLE_GATE_WARD_TIER_MAX = 3;
 /** Adjacent tiers against a retaining wall (§4.2): under the least step the floors merge; the most is the wall's. */
@@ -48,9 +48,9 @@ export const TIER_SHALLOW_METERS = 1.2;
 export const CASTLE_INNER_CLIMB_MAX_METERS: Record<FortReliefClass, number> = { hill: 15, upland: 60, mountain: 120 };
 /** Least floor of each tier (§4.2). */
 export const TIER_MIN_AREA_M2: Record<CastleTierRole, number> = {
-  summit: 600,
-  "upper-ward": 300,
-  "lower-ward": 300,
+  summit: 250,
+  "upper-ward": 200,
+  "lower-ward": 200,
   "gate-ward": 150
 };
 /** Tiers of one castle that come closer than this without touching leave a sliver of natural ground (§5.4). */

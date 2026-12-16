@@ -375,62 +375,97 @@ function setCastleTiers(doc: VectorCityDocument, tiers: CastleTier[] | undefined
  * it. The most tiers first, then fewer, for the caller to try in turn. Tiers apart (a corridor between) are not laid
  * yet: the tiers stop where no floor holds. None where the summit alone is all the class asks for.
  */
+/** Bend the lower part of `spine` toward `hub` by at most 90° (stepped castle §8.3 step 2). */
+function bentSpineTowardHub(spine: readonly Point[], hub: Point): Point[] | undefined {
+  if (spine.length < 2) return undefined;
+  const pivotIdx = Math.min(spine.length - 1, Math.max(1, Math.floor(spine.length / 2))),
+    pivot = spine[pivotIdx],
+    prev = spine[pivotIdx - 1],
+    inBearing = Math.atan2(pivot[1] - prev[1], pivot[0] - prev[0]),
+    toHub = Math.atan2(hub[1] - pivot[1], hub[0] - pivot[0]),
+    diff = Math.atan2(Math.sin(toHub - inBearing), Math.cos(toHub - inBearing));
+  if (Math.abs(diff) < Math.PI / 12) return undefined;
+  const clamped = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, diff)),
+    bentBearing = inBearing + clamped,
+    tailLen = Math.min(180, Math.max(60, distance(pivot, hub) * 0.65));
+  return [
+    ...spine.slice(0, pivotIdx + 1),
+    [pivot[0] + Math.cos(bentBearing) * tailLen, pivot[1] + Math.sin(bentBearing) * tailLen]
+  ];
+}
+
 function steppedFortSites(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
   site: VectorPolygon,
   rock: VectorReliefRockMassPart,
-  court: ReturnType<typeof vectorTerrain>
+  court: ReturnType<typeof vectorTerrain>,
+  hub?: Point
 ): { site: VectorPolygon; tiers: CastleTier[] }[] {
   const reliefClass = doc.context.fortStronghold?.reliefClass;
   if (!reliefClass || !rock.access?.length || site.holes.length) return [];
   const inset = castleCurtainInset(doc, settings, false, site.outer);
-  let tiers: CastleTier[];
+  let summit: Point[];
+  let range: { low: number; high: number };
   try {
-    const summit = offsetRing(site.outer, -inset),
-      range = court.groundRange(summit);
-    tiers = planCastleTiers({
-      summit: {
-        outline: summit,
-        levelMeters: Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS)
-      },
-      spine: [polygonCentroid(summit), ...rock.access.flatMap(a => a.line)],
-      ground: court.heightAt,
-      blocked: p => court.waterAt(p) !== null,
-      reliefClass,
-      on: "rock",
-      targetAreaM2: fortTargetCurtainArea(settings.castle?.garrison ?? 100),
-      corridors: false,
-      minHalfWidthMeters: CASTLE_WALL_METERS / 2 + STEPPED_COURT_HALF_METERS,
-      edgeMarginMeters: STEPPED_TOWER_REACH_METERS
-    }).tiers;
+    summit = offsetRing(site.outer, -inset);
+    range = court.groundRange(summit);
   } catch {
     return [];
   }
-  const out: { site: VectorPolygon; tiers: CastleTier[] }[] = [];
-  for (let count = tiers.length; count >= 2; count--) {
-    const roles = castleTierRoles(count),
-      named = tiers.slice(0, count).map((t, i) => ({ ...t, role: roles[i], id: castleTierId(t.n, roles[i]) })),
-      curtain = steppedCastleCurtain(named);
-    if (!curtain) continue;
-    // The precinct: the summit's, and the inset's breadth round each tier below it.
-    let precinct: VectorPolygon[] = [site];
+  const baseSpine: Point[] = [polygonCentroid(summit), ...rock.access.flatMap(a => a.line)],
+    bentSpine = hub ? bentSpineTowardHub(baseSpine, hub) : undefined,
+    spines = bentSpine ? [baseSpine, bentSpine] : [baseSpine];
+  const out: { site: VectorPolygon; tiers: CastleTier[] }[] = [],
+    seen = new Set<string>();
+  for (const spine of spines) {
+    let tiers: CastleTier[];
     try {
-      for (const t of named.slice(1)) {
-        const rounded = roundedOffsetRing(t.outline, inset),
-          reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
-        precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
-      }
+      tiers = planCastleTiers({
+        summit: {
+          outline: summit,
+          levelMeters: Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS)
+        },
+        spine,
+        ground: court.heightAt,
+        blocked: p => court.waterAt(p) !== null,
+        reliefClass,
+        on: "rock",
+        targetAreaM2: fortTargetCurtainArea(settings.castle?.garrison ?? 100),
+        corridors: false,
+        minHalfWidthMeters: CASTLE_WALL_METERS / 2 + STEPPED_COURT_HALF_METERS,
+        edgeMarginMeters: STEPPED_TOWER_REACH_METERS
+      }).tiers;
     } catch {
       continue;
     }
-    if (precinct.length !== 1 || precinct[0].holes.length) continue;
-    const outer = precinct[0].outer.filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 0.05);
-    if (outer.length < 3 || !simpleContour(outer, true)) continue;
-    if (outer.length > 512 || !curtain.every(p => pointInPolygon(p, outer))) continue;
-    out.push({ site: { outer, holes: [] }, tiers: named });
+    for (let count = tiers.length; count >= 2; count--) {
+      const roles = castleTierRoles(count),
+        named = tiers.slice(0, count).map((t, i) => ({ ...t, role: roles[i], id: castleTierId(t.n, roles[i]) })),
+        curtain = steppedCastleCurtain(named);
+      if (!curtain) continue;
+      // The precinct: the summit's, and the inset's breadth round each tier below it.
+      let precinct: VectorPolygon[] = [site];
+      try {
+        for (const t of named.slice(1)) {
+          const rounded = roundedOffsetRing(t.outline, inset),
+            reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
+          precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
+        }
+      } catch {
+        continue;
+      }
+      if (precinct.length !== 1 || precinct[0].holes.length) continue;
+      const outer = precinct[0].outer.filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 0.05);
+      if (outer.length < 3 || !simpleContour(outer, true)) continue;
+      if (outer.length > 512 || !curtain.every(p => pointInPolygon(p, outer))) continue;
+      const key = `${count}:${Math.round(outer[0][0])},${Math.round(outer[0][1])}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ site: { outer, holes: [] }, tiers: named });
+    }
   }
-  return out;
+  return out.sort((a, b) => b.tiers.length - a.tiers.length);
 }
 
 /**
@@ -793,7 +828,7 @@ export function reserveVectorCastle(
         const key = JSON.stringify(site.outer);
         let found = stepped.get(key);
         if (!found) {
-          found = rock && court ? steppedFortSites(doc, settings, site, rock, court) : [];
+          found = rock && court ? steppedFortSites(doc, settings, site, rock, court, hub) : [];
           stepped.set(key, found);
         }
         return found;
@@ -815,86 +850,110 @@ export function reserveVectorCastle(
         score: BLUEPRINT_SITE_SCORE
       });
     }
-    const topStronghold = [
-      ...rockCandidate,
-      ...(hasStronghold && strongholdEval?.candidates.length ? strongholdEval.candidates.slice(0, 28) : [])
-    ];
+    const otherStronghold =
+        hasStronghold && strongholdEval?.candidates.length ? strongholdEval.candidates.slice(0, 28) : [],
+      strongholdPasses = [
+        ...(rockCandidate.length ? [rockCandidate] : []),
+        ...(otherStronghold.length ? [otherStronghold] : [])
+      ];
 
-    // Try full target area across stronghold peak candidates first, then radial domain/outer sweep,
-    // before ever shrinking `areaM2` to a smaller fallback size.
-    for (const areaM2 of targetAreas) {
-      const side = Math.sqrt(areaM2);
-      for (const minRoadGap of roadGaps) {
-        if (topStronghold.length && height) {
-          for (const waterClear of waterClearances) {
-            let bestStronghold: { site: VectorPolygon; score: number; tiers?: CastleTier[] } | undefined;
-            for (const cand of topStronghold) {
-              const candAngles = [cand.ridgeBearing ?? cand.bestApproachAngle, cand.bestApproachAngle + Math.PI / 2];
-              // On the blueprint's rock the curtain keeps to the brow first (§9), else the precinct's own shapes. A
-              // castle of two wards keeps its own shape: its outer ward is not yet laid on the rock's lower terrace.
-              const browSite =
-                rock &&
-                cand.score === BLUEPRINT_SITE_SCORE &&
-                !supportsFortMultiWard(castleStyle, castle.garrison ?? 100)
-                  ? buildBrowCurtainPolygon(
-                      rock.brow,
-                      areaM2,
-                      castleCurtainInset(doc, settings, false, rock.brow),
-                      CASTLE_WALL_METERS,
-                      plannedApproach
-                        ? {
-                            bearing: cand.bestApproachAngle,
-                            depthMeters: FORT_APPROACH_SPECS[plannedApproach].reserveDepthMeters
-                          }
-                        : undefined
-                    )
-                  : undefined;
-              const plain: { site: VectorPolygon; bonus: number; tiers?: CastleTier[] }[] = [
-                  ...(browSite ? [{ site: browSite, bonus: 0.5 }] : []),
-                  ...candAngles.map(angle => ({ site: makeFortSite(cand.point, areaM2, angle), bonus: 0 }))
-                ],
-                // On the blueprint's rock the castle steps down its way up (stepped castle §3.2, §4.3): the precinct
-                // with its tiers first, the most that fit, then the summit alone.
-                shapes =
-                  rock && court && cand.score === BLUEPRINT_SITE_SCORE
-                    ? plain.flatMap(shape => [
-                        ...steppedSites(shape.site).map(v => ({
-                          site: v.site,
-                          bonus: shape.bonus + 0.75,
-                          tiers: v.tiers
-                        })),
-                        shape
-                      ])
-                    : plain;
-              for (const { site, bonus, tiers } of shapes) {
-                const inDomain = fits(site);
-                const inTownHalf =
-                  !walls.length &&
-                  !site.outer.some(p => Math.abs(p[0]) > townHalf || Math.abs(p[1]) > townHalf) &&
-                  sameBankAsHub(cand.point) &&
-                  !regionsOverlap([site], blocked, 1e-5) &&
-                  !regionsOverlap([site], avoid, 1e-5);
-                // A blueprint's site may stand off an FMG city's land, as the outer sweep's may: the ground was
-                // built for it there.
-                const blueprint = cand.score === BLUEPRINT_SITE_SCORE;
-                if (!inDomain && (!inTownHalf || (doc.site.kind === "fmg" && !blueprint))) continue;
-                if (!clearOfNonRiverWater(site, waterClear)) continue;
-                // A stepped castle's lowest tier stands on its way up, nearer the roads below: its gate's approach is
-                // laid along that way, so the roads only keep off the precinct itself.
-                const gap = tiers ? 0 : minRoadGap;
-                if (!hubClearOf(site, hubMargin) || !roadGapOk(site, gap)) continue;
-                const candScore = cand.score + (inDomain ? 1.5 : 0) + bonus;
-                if (!bestStronghold || candScore > bestStronghold.score) {
-                  bestStronghold = { site, score: candScore, ...(tiers ? { tiers } : {}) };
+    // Try the blueprint rock across every road-gap and water-clearance relaxation before considering off-rock sites
+    // (stepped castle §8.3), and try full target area before ever shrinking `areaM2`.
+    for (const strongholdBatch of strongholdPasses) {
+      for (const areaM2 of targetAreas) {
+        for (const minRoadGap of roadGaps) {
+          if (strongholdBatch.length && height) {
+            for (const waterClear of waterClearances) {
+              let bestStronghold: { site: VectorPolygon; score: number; tiers?: CastleTier[] } | undefined;
+              for (const cand of strongholdBatch) {
+                const candAngles = [cand.ridgeBearing ?? cand.bestApproachAngle, cand.bestApproachAngle + Math.PI / 2];
+                const isBlueprint = rock && cand.score === BLUEPRINT_SITE_SCORE,
+                  archetype = doc.context.fortStronghold?.archetype,
+                  steppedBrow = !!isBlueprint && archetype !== "mesa" && archetype !== "lowland-moated",
+                  // Non-mesa stepped strongholds size the summit ward to 18% of the target curtain area (min 250 m²),
+                  // matching the compact summit brow (stepped castle §6.2, §9.1).
+                  baseInset = isBlueprint ? castleCurtainInset(doc, settings, false, rock.brow) : 0,
+                  summitCourtM2 = Math.max(250, fortTargetCurtainArea(castle.garrison ?? 100) * 0.18),
+                  summitAreaM2 = steppedBrow ? (Math.sqrt(summitCourtM2) + 2 * baseInset) ** 2 : areaM2;
+                const makeBrow = (targetM2: number, withFront: boolean) =>
+                  isBlueprint && (steppedBrow || !supportsFortMultiWard(castleStyle, castle.garrison ?? 100))
+                    ? buildBrowCurtainPolygon(
+                        rock.brow,
+                        targetM2,
+                        baseInset,
+                        CASTLE_WALL_METERS,
+                        withFront && plannedApproach
+                          ? {
+                              bearing: cand.bestApproachAngle,
+                              depthMeters: FORT_APPROACH_SPECS[plannedApproach].reserveDepthMeters
+                            }
+                          : undefined
+                      )
+                    : undefined;
+                const summitBrow = makeBrow(summitAreaM2, !steppedBrow),
+                  summitPlain: { site: VectorPolygon; bonus: number; tiers?: CastleTier[] }[] = [
+                    ...(summitBrow ? [{ site: summitBrow, bonus: 0.5 }] : []),
+                    ...candAngles.map(angle => ({ site: makeFortSite(cand.point, summitAreaM2, angle), bonus: 0 }))
+                  ],
+                  fullBrow = steppedBrow ? makeBrow(areaM2, true) : summitBrow,
+                  fullPlain: { site: VectorPolygon; bonus: number; tiers?: CastleTier[] }[] = steppedBrow
+                    ? [
+                        ...(fullBrow ? [{ site: fullBrow, bonus: 0.25 }] : []),
+                        ...candAngles.map(angle => ({ site: makeFortSite(cand.point, areaM2, angle), bonus: 0 }))
+                      ]
+                    : summitPlain,
+                  // On the blueprint's rock the castle steps down its way up (stepped castle §3.2, §4.3): the compact
+                  // summit with its tiers first, the most that fit, then the summit alone.
+                  shapes =
+                    isBlueprint && court
+                      ? [
+                          ...summitPlain.flatMap(shape =>
+                            steppedSites(shape.site).map(v => ({
+                              site: v.site,
+                              bonus: shape.bonus + 1.0,
+                              tiers: v.tiers
+                            }))
+                          ),
+                          ...summitPlain.map(shape => ({ ...shape, bonus: shape.bonus + 0.1 })),
+                          ...(steppedBrow ? fullPlain : [])
+                        ]
+                      : fullPlain;
+                for (const { site, bonus, tiers } of shapes) {
+                  const blueprint = cand.score === BLUEPRINT_SITE_SCORE;
+                  const inDomain = fits(site);
+                  const inTownHalf =
+                    !walls.length &&
+                    !site.outer.some(p => Math.abs(p[0]) > townHalf || Math.abs(p[1]) > townHalf) &&
+                    (blueprint || sameBankAsHub(cand.point)) &&
+                    !regionsOverlap([site], blocked, 1e-5) &&
+                    !regionsOverlap([site], avoid, 1e-5);
+                  // A blueprint's site may stand off an FMG city's land, as the outer sweep's may: the ground was
+                  // built for it there.
+                  if (!inDomain && (!inTownHalf || (doc.site.kind === "fmg" && !blueprint))) continue;
+                  if (!clearOfNonRiverWater(site, waterClear)) continue;
+                  // A stepped castle's lowest tier stands on its way up, nearer the roads below: its gate's approach is
+                  // laid along that way, so the roads only keep off the precinct itself.
+                  const gap = tiers ? 0 : minRoadGap;
+                  if (!hubClearOf(site, hubMargin) || !roadGapOk(site, gap)) continue;
+                  const candScore = cand.score + (inDomain ? 1.5 : 0) + bonus;
+                  if (!bestStronghold || candScore > bestStronghold.score) {
+                    bestStronghold = { site, score: candScore, ...(tiers ? { tiers } : {}) };
+                  }
                 }
               }
-            }
-            if (bestStronghold) {
-              return commitFort(bestStronghold.site, bestStronghold.score, minRoadGap, bestStronghold.tiers);
+              if (bestStronghold) {
+                return commitFort(bestStronghold.site, bestStronghold.score, minRoadGap, bestStronghold.tiers);
+              }
             }
           }
         }
+      }
+    }
 
+    // Try full target area across radial domain/outer sweep before shrinking `areaM2`.
+    for (const areaM2 of targetAreas) {
+      const side = Math.sqrt(areaM2);
+      for (const minRoadGap of roadGaps) {
         if (plannedTerrain !== "natural") {
           for (const footClearance of [30, 22, 14]) {
             const minR = side * 0.5 + footClearance + 8;
@@ -2618,8 +2677,8 @@ function strongholdAscentRoute(
       nearAbove(p),
     // Leaving the tail further down costs the ramp's own length.
     starts = samples.slice(1).map(q => ({ point: q.point, cost: q.at - samples[0].at }));
-  // A cart road, else a mule track, else a walk (§8.1).
-  for (const grade of [CART_GRADE, 0.18, 0.35])
+  // A cart road, else a mule track, else a walk, else steep stone stairs (§8.1, stepped castle §8.3 step 3).
+  for (const grade of [CART_GRADE, 0.18, 0.35, 0.55])
     for (const cell of grade < 0.3 ? [12, 8] : [8]) {
       const route = gradedRoute(samples[0].point, target, probe, blocked, crosses, half, grade, cell, starts, {
         bounds,
@@ -2635,7 +2694,13 @@ function strongholdAscentRoute(
         if (!approachFolds(line)) return line;
       }
     }
-  return compose([...downTo(nearest).slice(0, -1), nearest.point], [nearest.point, target]);
+  // Fallback (stepped castle §8.3): pick a non-self-intersecting line from the ramp to the target rather than folding
+  // back and forcing the castle off its rock.
+  for (const cand of [...samples].sort((a, b) => distance(a.point, target) - distance(b.point, target))) {
+    const line = compose([...downTo(cand).slice(0, -1), cand.point], [cand.point, target]);
+    if (!approachFolds(line)) return line;
+  }
+  return compose([out], [out, target]);
 }
 
 function precinctSideToward(precinct: Point[], radians: number): Point {
@@ -2887,7 +2952,8 @@ export function raiseVectorCastle(
   const buildForMode = (
     baseDoc: VectorCityDocument,
     modeSettings: VectorGenerationSettings,
-    modeForRun: ResolvedFortApproachMode | undefined
+    modeForRun: ResolvedFortApproachMode | undefined,
+    allowFallbackGate = false
   ): VectorCityDocument | undefined => {
     const origins = new Map(Object.values(baseDoc.paths).map(p => [p.id, p.origin]));
     const desiredStraight = desiredApproachStraightMeters(modeForRun);
@@ -2898,14 +2964,26 @@ export function raiseVectorCastle(
         const approach = candidate.paths[`${CASTLE_FEATURE_ID}:approach`];
         return !!approach && civic.length > 0 && regionsOverlap([pathSurface(approach)], civic, 0.5);
       };
-    const needCustomApproach = useAscent || desiredStraight > baseInset + 6;
+    const needCustomApproach = !allowFallbackGate && (useAscent || desiredStraight > baseInset + 6);
+    const candidateTries = allowFallbackGate
+      ? Object.values(baseDoc.paths)
+          .filter(p => p.role === "road")
+          .map(p => ({ p, near: outsideNear(p) }))
+          .filter(t => t.near)
+          .sort((a, b) => distance(a.near!, reachedFrom) - distance(b.near!, reachedFrom))
+      : tries;
     let built: VectorCityDocument | undefined;
     let fallback: VectorCityDocument | undefined;
-    for (const { p, near, midGate, straightAscent } of [
-      ...tries.map(t => ({ ...t, midGate: true, straightAscent: false })),
-      ...(needCustomApproach ? tries.map(t => ({ ...t, midGate: true, straightAscent: true })) : []),
-      ...(useAscent ? [] : tries.map(t => ({ ...t, midGate: false, straightAscent: false })))
-    ]) {
+    for (const { p, near, midGate, straightAscent } of allowFallbackGate
+      ? [
+          ...candidateTries.map(t => ({ ...t, midGate: true, straightAscent: true })),
+          ...candidateTries.map(t => ({ ...t, midGate: false, straightAscent: true }))
+        ]
+      : [
+          ...candidateTries.map(t => ({ ...t, midGate: true, straightAscent: false })),
+          ...(needCustomApproach ? candidateTries.map(t => ({ ...t, midGate: true, straightAscent: true })) : []),
+          ...(useAscent ? [] : candidateTries.map(t => ({ ...t, midGate: false, straightAscent: false })))
+        ]) {
       if (built) break;
       try {
         built = buildVectorFeature(
@@ -3145,6 +3223,28 @@ export function raiseVectorCastle(
     if (!built) return doc;
     layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
     finalBuilt = built;
+  }
+
+  // Stepped castle §8.3: if no normal ascent reaches the gate on a stronghold rock, keep the castle on its rock with
+  // a direct non-self-intersecting approach and emit `fort-castle-unreachable` rather than moving the castle off rock.
+  if (!finalBuilt && rock) {
+    const fallbackSettings: VectorGenerationSettings = {
+      ...settings,
+      castle: { ...settings.castle, resolvedApproach: "none" }
+    };
+    const fallbackBuilt = buildForMode(structuredClone(doc), fallbackSettings, undefined, true);
+    if (fallbackBuilt) {
+      layVectorCastleWorks(fallbackBuilt, fallbackSettings, undefined, detached, diagnostics);
+      finalBuilt = fallbackBuilt;
+      finalMode = undefined;
+      finalSettings = fallbackSettings;
+      onResolvedApproach?.("none");
+      diagnostics.push({
+        code: "fort-castle-unreachable",
+        entityId: `${CASTLE_FEATURE_ID}:approach`,
+        severity: "warning"
+      });
+    }
   }
 
   if (!finalBuilt) return doc;

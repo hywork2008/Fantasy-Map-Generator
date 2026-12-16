@@ -22,17 +22,17 @@ import {
   tierStepKind
 } from "./castleTiers";
 
-/** How many tiers a castle of each class stands on (§4.1, §11). */
+/** How many tiers one spine of a castle of each class stands on (§4.1, §11). */
 export const CASTLE_TIER_COUNT: Record<FortReliefClass, readonly [number, number]> = {
   hill: [1, 2],
   upland: [2, 5],
   mountain: [3, 7]
 };
-/** A tier's stretch of the spine: at least, and at most (§4.3; one tier holds no more of a long ramp). */
+/** A tier's stretch of the spine: at least, and at most (§4.3; kept compact so tiers follow the mountain's slope). */
 const BAND_MIN_METERS = 8;
-const BAND_MAX_METERS = 60;
+const BAND_MAX_METERS = 32;
 /** On ground too gentle to step a tier down within `BAND_MAX_METERS`, a tier reaches on to this. */
-const BAND_GENTLE_MAX_METERS = 160;
+const BAND_GENTLE_MAX_METERS = 100;
 /** Half the width of a tier across the spine: at least (a gate ward's passage and its walls), and at most. */
 const HALF_WIDTH_MIN_METERS = 5;
 const HALF_WIDTH_MAX_METERS = 30;

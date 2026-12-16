@@ -39,6 +39,16 @@ export const STRONGHOLD_MAX_RISE_METERS = 400;
 const WATER_CLEARANCE_METERS = 6;
 /** The brow stands this far outside the castle's radius: room for the curtain's footing (§7.3). */
 const BROW_MARGIN_METERS = 6;
+/** Stepped castle's summit brow margin (stepped castle §9.1). */
+const STEPPED_BROW_MARGIN_METERS = 4;
+/** Stepped castle's summit share of the full curtain area (stepped castle §6.2, §9.1: 10–25%). */
+const STEPPED_SUMMIT_AREA_SHARE = 0.22;
+/** Minimum radius of a stepped castle's summit precinct before its brow margin (at least 250 m² court + walls). */
+const STEPPED_SUMMIT_MIN_RADIUS_METERS = 15;
+/** Minimum clearance of the stepped castle's lowest gate site from the town square's edge (stepped castle §8.2). */
+const GATE_EDGE_MARGIN_METERS = 60;
+/** Maximum mule-track grade for the coarse gate-reachability check (stepped castle §8.2). */
+const MULE_TRACK_MAX_GRADE = 0.18;
 const BROW_POINTS = 40;
 /** A hill's sides within this of the way up's bearing fall by a bank rather than a cliff. */
 const HILL_BANK_DEGREES = 100;
@@ -236,7 +246,8 @@ function browShape(archetype: FortTerrainArchetype): { stretch: number; axis: nu
 
 /**
  * The face of the brow seen at bearing `theta` from the castle: by the way up (`access`), the hub and the water the
- * landform turns its cliffs to (§7.2).
+ * landform turns its cliffs to (§7.2), while keeping natural slopes (20–38°) on the approach and opposite/flank faces
+ * where stepped tiers descend the mountain (stepped castle §9.1).
  */
 function faceAt(
   archetype: FortTerrainArchetype,
@@ -253,27 +264,27 @@ function faceAt(
   const steep = (deg: number): VectorRockFace => ({ kind: "steep", slopeDegrees: deg });
   switch (archetype) {
     case "spur-fort":
-      return a <= 40 * DEG ? steep(50) : cliff;
+      return a <= 45 * DEG || a >= 150 * DEG ? steep(32) : cliff;
     case "summit-crag":
-      return a <= 30 * DEG ? steep(55) : cliff;
+      return a <= 35 * DEG || a >= 145 * DEG ? steep(32) : cliff;
     case "ridge-crest":
-      return a <= 35 * DEG || a >= 145 * DEG ? steep(55) : cliff;
+      return a <= 40 * DEG || a >= 140 * DEG ? steep(30) : cliff;
     case "mountain-pass":
-      return h <= 80 * DEG ? cliff : a <= 35 * DEG ? steep(45) : steep(50);
+      return h <= 75 * DEG ? cliff : a <= 40 * DEG || a >= 140 * DEG ? steep(30) : steep(45);
     case "river-bend":
-      return w <= 90 * DEG ? cliff : a <= 35 * DEG ? steep(45) : steep(55);
+      return w <= 90 * DEG ? cliff : a <= 40 * DEG || a >= 145 * DEG ? steep(32) : steep(50);
     case "escarpment-edge":
-      return h <= 90 * DEG ? cliff : a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : steep(50);
+      return h <= 90 * DEG ? cliff : a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
     case "coastal-headland":
-      return w <= 120 * DEG ? cliff : a <= 35 * DEG ? steep(45) : steep(55);
+      return w <= 120 * DEG ? cliff : a <= 40 * DEG ? steep(32) : steep(50);
     case "crag-and-tail":
-      return a <= 45 * DEG ? { kind: "slope", runMeters: tailRun } : cliff;
+      return a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : a >= 150 * DEG ? steep(34) : cliff;
     case "cuesta-crest":
-      return a >= 105 * DEG ? cliff : a <= 60 * DEG ? { kind: "slope", runMeters: tailRun } : steep(50);
+      return a >= 110 * DEG ? cliff : a <= 60 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
     case "mesa":
       return a <= 15 * DEG ? steep(50) : cliff;
     case "pinnacle":
-      return a <= 20 * DEG ? steep(60) : cliff;
+      return a <= 25 * DEG ? steep(36) : cliff;
     case "lowland-moated":
       return { kind: "slope", runMeters: 40 };
   }
@@ -282,12 +293,12 @@ function faceAt(
 /** Bearings the way up may leave the castle by, relative to the bearing toward the hub, most wanted first (§7.3). */
 function accessOffsets(archetype: FortTerrainArchetype, reliefClass: FortReliefClass): number[] {
   if (archetype === "escarpment-edge" || archetype === "mountain-pass" || archetype === "cuesta-crest")
-    return [180, 150, -150, 120, -120, 90, -90].map(d => d * DEG);
+    return [180, 150, -150, 120, -120, 90, -90, 60, -60, 30, -30].map(d => d * DEG);
   if (archetype === "lowland-moated") return [0, 30, -30, 60, -60, 90, -90].map(d => d * DEG);
   // A hill's way up is longer than the castle stands from the hub, so it leaves sideways and winds down past it.
-  if (reliefClass === "hill") return [70, -70, 90, -90, 50, -50, 110, -110, 30, -30].map(d => d * DEG);
+  if (reliefClass === "hill") return [70, -70, 90, -90, 50, -50, 110, -110, 30, -30, 0].map(d => d * DEG);
   if (reliefClass === "upland") return [60, -60, 45, -45, 90, -90, 30, -30, 0, 120, -120].map(d => d * DEG);
-  return [100, -100, 120, -120, 80, -80, 140, -140, 60, -60, 160, -160].map(d => d * DEG);
+  return [100, -100, 120, -120, 80, -80, 140, -140, 60, -60, 160, -160, 30, -30, 0].map(d => d * DEG);
 }
 
 function rect(center: Point, bearing: number, length: number, width: number): Point[] {
@@ -360,6 +371,14 @@ function crossesRiver(a: Point, b: Point, rivers: readonly Point[][]): boolean {
   return rivers.some(line => line.some((p, i) => i > 0 && segmentsIntersect(a, b, line[i - 1], p)));
 }
 
+function crossesWaterPolygons(a: Point, b: Point, water: readonly VectorPolygon[]): boolean {
+  return water.some(poly =>
+    [poly.outer, ...poly.holes].some(ring =>
+      ring.some((p, i) => segmentsIntersect(a, b, p, ring[(i + 1) % ring.length]))
+    )
+  );
+}
+
 /** The bearing from `from` toward the nearest point of the water, if there is any. */
 function waterBearing(from: Point, sea: readonly VectorPolygon[], rivers: readonly Point[][]): number | undefined {
   let best = Infinity,
@@ -407,7 +426,13 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         );
 
   const shape = browShape(archetype),
-    baseRadius = (input.castleRadiusMeters + BROW_MARGIN_METERS) * shape.scale,
+    // Non-mesa stepped strongholds size the summit brow for the keep's small summit ward rather than the whole castle,
+    // leaving natural slopes around the peak for the lower tiers (stepped castle §6.2, §9.1).
+    steppedBrow = !lowland && archetype !== "mesa",
+    summitRadius = steppedBrow
+      ? Math.max(STEPPED_SUMMIT_MIN_RADIUS_METERS, input.castleRadiusMeters * Math.sqrt(STEPPED_SUMMIT_AREA_SHARE))
+      : input.castleRadiusMeters,
+    baseRadius = (summitRadius + (steppedBrow ? STEPPED_BROW_MARGIN_METERS : BROW_MARGIN_METERS)) * shape.scale,
     phase1 = rng.range(0, TAU),
     phase2 = rng.range(0, TAU),
     browRadius = (theta: number, axis: number) =>
@@ -473,6 +498,23 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         roomAlong(head, access, townHalf) >=
           (plateauRun + footRun) * Math.cos(SWITCHBACK_MAX_DEGREES * DEG) + plateauLength
       );
+    },
+    // Coarse gate-reachability check (stepped castle §8.2): the expected lowest gate lies at least 60 m inside the
+    // town square, stays clear of non-river water and rivers, and leaves enough run toward the hub at mule-track grade.
+    gateReachable = (castle: Point, access: number) => {
+      const head = at(castle, access, reach),
+        spineLen = Math.min(tailLength, wardLength + (plateauDrop > 0 ? plateauRun + plateauLength * 0.5 : 30)),
+        room = roomAlong(head, access, townHalf),
+        gateDist = Math.min(spineLen, Math.max(0, room - (GATE_EDGE_MARGIN_METERS - SWITCHBACK_EDGE_METERS))),
+        gate = at(castle, access, reach + gateDist),
+        gateEdge = townHalf - GATE_EDGE_MARGIN_METERS;
+      if (Math.abs(gate[0]) > gateEdge || Math.abs(gate[1]) > gateEdge) return false;
+      if (nearWater(gate, WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers)) return false;
+      if (crossesRiver(head, gate, rivers)) return false;
+      const gateRise = Math.max(0, summitRise - (plateauDrop > 0 ? plateauDrop : wardDrop));
+      if (!tailFits(castle, access) && Math.hypot(hub[0] - gate[0], hub[1] - gate[1]) * MULE_TRACK_MAX_GRADE < gateRise)
+        return false;
+      return true;
     };
   let best: { castle: Point; access: number; broken: number; rank: number } | undefined;
   for (const [di, distance] of distances.entries())
@@ -482,10 +524,11 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         toHub = bearing + Math.PI;
       if (!inTown(castle)) continue;
       const castleBroken =
-        (nearWater(castle, reach + WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers) ? 2 : 0) +
-        (crossesRiver(hub, castle, rivers) ? 2 : 0) +
+        (nearWater(castle, reach + WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers) ? 4 : 0) +
+        (crossesRiver(hub, castle, rivers) ? 3 : 0) +
+        (crossesWaterPolygons(hub, castle, riverWater) ? 3 : crossesWaterPolygons(hub, castle, sea) ? 2 : 0) +
         // The town's roads keep clear of the precinct by its gate's approach ground; they are not moved on an FMG city.
-        (nearWater(castle, input.castleRadiusMeters + ROAD_CLEARANCE_METERS, [], roads) ? 1 : 0);
+        (nearWater(castle, summitRadius + ROAD_CLEARANCE_METERS, [], roads) ? 1 : 0);
       for (const [oi, offset] of offsets.entries()) {
         const access = toHub + offset,
           end = at(castle, access, reach + tailLength);
@@ -494,6 +537,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
           (covers(castle, access) ? 2 : 0) +
           (inRange(end) ? 0 : 1) +
           (tailFits(castle, access) ? 0 : 1) +
+          (gateReachable(castle, access) ? 0 : 2) +
           (crossesRiver(at(castle, access, reach), end, rivers) ? 1 : 0) +
           (sea.length &&
           [0.33, 0.66, 1].some(t => containsRegion(sea as VectorPolygon[], at(castle, access, reach + tailLength * t)))
@@ -529,8 +573,9 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     // A hill keeps its cliffs to the far side: the half toward the way up falls by a walkable bank.
     if (reliefClass === "hill" && face.kind === "cliff" && angleDiff(theta, accessBearing) <= HILL_BANK_DEGREES * DEG)
       return { kind: "steep" as const, slopeDegrees: 40 };
-    // On a tall mass a steep side is a rock pitch over a long scree, not one slope from the summit to the valley.
-    if (reliefClass !== "hill" && face.kind === "steep")
+    // On a tall mass a steep pitch (>= 42°) becomes a rock cliff over a long scree; gentler natural slopes (20–38°)
+    // stay smooth slopes so stepped tiers can descend them (stepped castle §9.1).
+    if (reliefClass !== "hill" && face.kind === "steep" && face.slopeDegrees >= 42)
       return {
         kind: "cliff" as const,
         batterDegrees: face.slopeDegrees,
