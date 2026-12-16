@@ -4046,13 +4046,17 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
   if (distance(pts[pts.length - 1], endPt) > 0.5) pts.push(endPt);
   if (pts.length < 2) return;
 
-  const ground = vectorTerrain(doc).heightAt;
-  let heights = pts.map(p => ground(p));
-  // Smooth local terrain bumps along the roadbed while pinning the gate threshold and road junction.
-  for (let pass = 0; pass < 4; pass++) {
+  const ground = vectorTerrain(doc).heightAt,
+    rawHeights = pts.map(p => ground(p));
+  let heights = rawHeights.slice();
+  // Gently smooth local terrain bumps along the roadbed while pinning the ends and clamping deviation from the
+  // natural surface to ±1.2 m so smoothing never carves a deep trench across a ridge or slope.
+  for (let pass = 0; pass < 2; pass++) {
     const next = heights.slice();
-    for (let i = 1; i < heights.length - 1; i++)
-      next[i] = 0.25 * heights[i - 1] + 0.5 * heights[i] + 0.25 * heights[i + 1];
+    for (let i = 1; i < heights.length - 1; i++) {
+      const smoothed = 0.25 * heights[i - 1] + 0.5 * heights[i] + 0.25 * heights[i + 1];
+      next[i] = Math.max(rawHeights[i] - 1.2, Math.min(rawHeights[i] + 1.2, smoothed));
+    }
     heights = next;
   }
   const r2 = (v: number) => Math.round(v * 100) / 100;

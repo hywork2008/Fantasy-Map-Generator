@@ -7,6 +7,8 @@ import { castleTiersFromEarthworks } from "@/city-editor/generators/vector/gener
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { earthworkHeight } from "@/city-editor/generators/vector/relief";
 import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefSetting, FortTerrainSetting } from "@/city-editor/types/generationSettings";
@@ -63,6 +65,48 @@ function generateStandaloneFort(options: {
   return dispatchVectorGeneration(request.source, { ...request.task, landUse: false }).document;
 }
 
+/** Verify every road connects to `feature:castle:approach` (no dangling stubs) and imported roads reach the map edge. */
+function assertRoadsConnectedAndReachEdge(doc: VectorCityDocument): void {
+  const approachId = `${CASTLE_FEATURE_ID}:approach`;
+  const roadIds = new Set(
+    Object.values(doc.paths)
+      .filter(p => p.role === "road")
+      .map(p => p.id)
+  );
+  const adj = new Map<string, Set<string>>();
+  for (const id of roadIds) adj.set(id, new Set());
+  for (const node of Object.values(doc.connections.nodes)) {
+    const incident = node.anchors.map(a => a.pathId).filter(id => roadIds.has(id));
+    for (const a of incident) for (const b of incident) if (a !== b) adj.get(a)!.add(b);
+  }
+  const visited = new Set<string>([approachId]);
+  const queue = [approachId];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    for (const nxt of adj.get(cur) ?? []) {
+      if (!visited.has(nxt)) {
+        visited.add(nxt);
+        queue.push(nxt);
+      }
+    }
+  }
+  const disconnected = [...roadIds].filter(id => !visited.has(id));
+  expect(disconnected).toEqual([]);
+
+  const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2;
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "road" || path.origin !== "imported") continue;
+    const pts = samplePath(path).map(s => s.point);
+    const maxEdge = Math.max(
+      Math.max(Math.abs(pts[0][0]), Math.abs(pts[0][1])),
+      Math.max(Math.abs(pts[pts.length - 1][0]), Math.abs(pts[pts.length - 1][1]))
+    );
+    expect(maxEdge, `${path.id} ${JSON.stringify(pts[0])} -> ${JSON.stringify(pts.at(-1))}`).toBeGreaterThanOrEqual(
+      mapHalf - 40
+    );
+  }
+}
+
 describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terrain-redesign.md)", () => {
   it("reproduces the 7o2luz spur-fort case and measures all five redesign metrics", () => {
     const doc = generateStandaloneFort({
@@ -83,10 +127,19 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     expect(rock).toBeDefined();
     expect(rock?.access ?? []).toEqual([]);
     expect(rock?.accessBearing).toBeTypeOf("number");
-    // R1: confirmed approach gets a road-grade earthwork, leaving zero orphan access cuts.
-    expect(
-      relief?.earthworks.some(w => w.kind === "road-grade" && w.id === `${CASTLE_FEATURE_ID}:approach-grade`)
-    ).toBe(true);
+    // R1: confirmed approach gets a road-grade earthwork, leaving zero orphan access cuts and never carving a deep trench.
+    const roadGrade = relief?.earthworks.find(
+      w => w.kind === "road-grade" && w.id === `${CASTLE_FEATURE_ID}:approach-grade`
+    );
+    expect(roadGrade).toBeDefined();
+    if (roadGrade?.kind === "road-grade") {
+      // Even over a steep knoll or side slope, `road-grade` stays within ±1.5 m of local ground (no sunken canyon cuts).
+      const midIdx = Math.floor(roadGrade.line.length / 2);
+      const localGround = roadGrade.elevationsMeters[midIdx] + 25;
+      expect(
+        Math.abs(earthworkHeight([roadGrade], localGround, roadGrade.line[midIdx]) - localGround)
+      ).toBeLessThanOrEqual(1.5001);
+    }
     expect(metrics.orphanAccessLegs).toBe(0);
     // R1: castle stays anchored on the stronghold rock brow (`castleOffRock === 0`).
     const tiers = castleTiersFromEarthworks(relief?.earthworks ?? []);
@@ -98,9 +151,12 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
     // R2: castle sits near the map centre (`<= 80 m`) when unobstructed by water.
     expect(metrics.castleCenterOffsetMeters).toBeLessThanOrEqual(80);
+    // R3: circular town draft and urban blocks are removed for forts.
+    expect(metrics.hasCircularTownDraft).toBe(false);
+    expect(doc.generation?.blocks).toEqual([]);
+    assertRoadsConnectedAndReachEdge(doc);
     expect(metrics.steepNonApproachRoads).toBeGreaterThanOrEqual(0);
     expect(metrics.steepCampBuildings).toBeGreaterThanOrEqual(0);
-    expect(typeof metrics.hasCircularTownDraft).toBe("boolean");
   });
 
   it("measures redesign metrics across representative fort archetypes", () => {
@@ -121,8 +177,11 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
       expect(rock?.access ?? []).toEqual([]);
       expect(metrics.orphanAccessLegs).toBe(0);
       expect(metrics.castleCenterOffsetMeters).toBeLessThanOrEqual(80);
+      expect(metrics.hasCircularTownDraft).toBe(false);
+      expect(doc.generation?.blocks).toEqual([]);
       expect(validateVectorDocument(doc)).toEqual([]);
       expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
+      assertRoadsConnectedAndReachEdge(doc);
     }
   });
 
@@ -148,6 +207,7 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
       expect(metrics.orphanAccessLegs).toBe(0);
       expect(validateVectorDocument(doc)).toEqual([]);
       expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
+      assertRoadsConnectedAndReachEdge(doc);
     }
   });
 });

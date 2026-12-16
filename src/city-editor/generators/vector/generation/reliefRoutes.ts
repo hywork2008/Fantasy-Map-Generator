@@ -400,12 +400,24 @@ export function rerouteApproachesOnRelief(
     nearTown = (p: Point) => Math.hypot(p[0] - center[0], p[1] - center[1]) <= keepMeters * APPROACH_APART_REACH;
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" || path.origin !== "imported") continue;
-    const line = samplePath(path).map(s => s.point);
-    if (line.length < 2) continue;
+    const rawLine = samplePath(path).map(s => s.point);
+    if (rawLine.length < 2) continue;
+    // Normalize orientation so `line[0]` is always the outer map-edge end and `line.at(-1)` is the inner town end
+    // (`vectorInputFromDescriptor` stores `fmg-road:*` inner-to-outer, while `syntheticVectorInput` stores outer-to-inner).
+    const dFirst = Math.hypot(rawLine[0][0], rawLine[0][1]),
+      dLast = Math.hypot(rawLine[rawLine.length - 1][0], rawLine[rawLine.length - 1][1]),
+      reversed = dFirst < dLast,
+      line = reversed ? [...rawLine].reverse() : rawLine;
     const tooSteep = steepest(line, heightAt) > REROUTE_GRADE;
     const entersAvoid = !!avoidZone && lineEntersZone(line, avoidZone);
     if (!foothillHub && !tooSteep && !entersAvoid) continue;
     if (line.slice(1).some((b, k) => crosses(line[k], b))) continue;
+    // In foothill mode, skip short cut stubs (e.g., river/shore-truncated segments) that do not reach the map edge;
+    // the caller cleans up such unreachable stubs once genuine perimeter approaches are relaid to `foothillHub`.
+    if (foothillHub) {
+      const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2;
+      if (Math.max(Math.abs(line[0][0]), Math.abs(line[0][1])) < mapHalf - 40) continue;
+    }
     // The straight stretch the town grows along is kept; the way beyond it is re-laid.
     const total = line.slice(1).reduce((n, b, k) => n + Math.hypot(b[0] - line[k][0], b[1] - line[k][1]), 0),
       keep = Math.min(keepMeters, total * 0.6);
@@ -552,11 +564,8 @@ export function rerouteApproachesOnRelief(
         )
       )
         continue;
-      path.source = curveSource(
-        roundCorners([...simplifyFreehand(route, cell * 0.6).slice(0, -1), ...kept], cell),
-        "polyline",
-        false
-      );
+      const relaidPts = roundCorners([...simplifyFreehand(route, cell * 0.6).slice(0, -1), ...kept], cell);
+      path.source = curveSource(reversed ? [...relaidPts].reverse() : relaidPts, "polyline", false);
       try {
         pathSurface(path);
         // Wider too: reservations keep a margin off a road's sides, and a bend tighter than that would fold it.

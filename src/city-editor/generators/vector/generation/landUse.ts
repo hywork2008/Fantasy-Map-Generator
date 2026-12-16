@@ -185,9 +185,16 @@ export function raiseVectorLandUse(
   if (!doc.site?.domain.length) return doc;
   const landClass = vectorLandUseClass(doc),
     wooded = vectorForestSettings(doc)?.mode === "surroundings" && vectorTreesGrow(doc),
+    isFort = doc.context.settlementGroup === "fort" || doc.generation?.settings.settlement === "fort",
     base = LAND_USE_REACH[landClass],
     // Woodland asked round the town: the fields reach half as far and the beasts graze the wood (wood-pasture).
-    r = wooded ? { ...base, town: base.town / 2, road: base.road / 2, pasture: 0 } : base,
+    // A fort is a military stronghold rather than a farming town: suppress town-centred farmland so wild mountain
+    // slopes and forest surround the castle (redesign §4.1).
+    r = isFort
+      ? { ...base, town: 0, road: Math.min(base.road, 50), meadowTown: 0, pasture: 0 }
+      : wooded
+        ? { ...base, town: base.town / 2, road: base.road / 2, pasture: 0 }
+        : base,
     countryside = vectorCountryside(doc, townLand);
   if (!countryside.length) return doc;
   const reachable = vectorReachableLand(doc, townCentre(doc)),

@@ -233,6 +233,12 @@ export function generateVectorCompound(
 
   doc.context.targetPopulation = target;
   doc.context.settlementGroup = group;
+  // Fort redesign (§4.1, §8 decision 2A): shrink `site.domain` itself to the compact fort footprint and drop urban
+  // draft blocks so no circular town draft renders on the mountainside.
+  if (group === "fort" && plan.domain?.length) {
+    doc.site.domain = structuredClone(domain);
+    doc.generation = { ...doc.generation, blocks: [] };
+  }
   if (run.landUse !== false) {
     const used = raiseVectorLandUse(doc, domain).environment?.landUse;
     if (used) doc.environment = { features: {}, hidden: [], ...doc.environment, landUse: used };

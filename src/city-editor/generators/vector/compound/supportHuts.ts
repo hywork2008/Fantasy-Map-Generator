@@ -6,7 +6,7 @@ import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import type { LandmarkAsset } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
-import type { VectorBlock } from "@/city-editor/types/vector/generation";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrban, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { COMPOUND_HUT_MODEL_PREFIX } from "../generation/urbanCapacity";
 
@@ -126,10 +126,14 @@ export function placeSupportHuts(
 }
 
 /** The residential district the support huts belong to: the compound's land, the piece holding its centre. */
-export function compoundSupportDistrict(doc: VectorCityDocument): VectorUrban["districts"][number] {
+export function compoundSupportDistrict(
+  doc: VectorCityDocument,
+  domainOverride?: readonly VectorPolygon[]
+): VectorUrban["districts"][number] {
   const site = doc.site!,
+    source = domainOverride?.length ? domainOverride : site.domain,
     piece =
-      site.domain.find(d => pointInPolygon(site.center, d.outer)) ??
-      [...site.domain].sort((a, b) => regionArea(b) - regionArea(a))[0];
+      source.find(d => pointInPolygon(site.center, d.outer)) ??
+      [...source].sort((a, b) => regionArea(b) - regionArea(a))[0];
   return { id: COMPOUND_SUPPORT_DISTRICT_ID, use: "residential", inside: true, polygon: piece };
 }

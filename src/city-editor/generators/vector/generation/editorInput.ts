@@ -16,6 +16,7 @@ import {
   monasteryLandM2,
   tradingPostLandM2
 } from "@/city-editor/generators/vector/compound/support";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -412,20 +413,23 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             browReach = Math.max(...b.brow.map(p => Math.hypot(p[0] - b.castlePoint[0], p[1] - b.castlePoint[1])));
           // Shift the road hub to `foothillHub` while the castle takes the centre (redesign §4.1–4.2).
           doc.site.center = [b.hub[0], b.hub[1]];
-          // Ensure `foothillHub` and the corridor from `castlePoint` to `foothillHub` stay inside one connected
-          // `site.domain` (until R3 replaces the circular domain), so `skeletonRoutes` never sees a disconnected island.
-          const footDisk: VectorPolygon = {
+          // Replace the population-sized circular urban disk with a compact fort domain covering the castle summit,
+          // the descent corridor, and the foothill hub apron (redesign §4.1, §8 decision 2A).
+          const makeDisk = (c: Point, r: number): VectorPolygon => ({
             outer: Array.from({ length: 32 }, (_, i): Point => {
               const a = (i / 32) * Math.PI * 2;
-              return [b.hub[0] + Math.cos(a) * 65, b.hub[1] + Math.sin(a) * 65];
+              return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
             }),
             holes: []
-          };
-          const dx = b.hub[0] - b.castlePoint[0],
+          });
+          const castleDiskRadius = Math.max(browReach + 24, 72),
+            castleDisk = makeDisk(b.castlePoint, castleDiskRadius),
+            footDisk = makeDisk(b.hub, 58),
+            dx = b.hub[0] - b.castlePoint[0],
             dy = b.hub[1] - b.castlePoint[1],
             distToHub = Math.hypot(dx, dy) || 1,
-            nx = (-dy / distToHub) * 45,
-            ny = (dx / distToHub) * 45,
+            nx = (-dy / distToHub) * 42,
+            ny = (dx / distToHub) * 42,
             corridor: VectorPolygon = {
               outer: [
                 [b.castlePoint[0] + nx, b.castlePoint[1] + ny],
@@ -435,16 +439,19 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
               ],
               holes: []
             };
-          const water = allVectorWater(doc),
-            addition = regionBoolean([footDisk], [corridor], "union"),
-            dryAddition = water.length ? regionBoolean(addition, water, "difference") : addition;
-          if (dryAddition.length) {
-            try {
-              const expanded = regionBoolean(doc.site.domain, dryAddition, "union");
-              if (expanded.length && containsRegion(expanded, doc.site.center)) doc.site.domain = expanded;
-            } catch {
-              // keep existing domain if boolean fails
+          const water = allVectorWater(doc);
+          try {
+            const combined = regionBoolean(regionBoolean([castleDisk], [footDisk], "union"), [corridor], "union"),
+              dryCompact = water.length ? regionBoolean(combined, water, "difference") : combined;
+            if (
+              dryCompact.length &&
+              containsRegion(dryCompact, doc.site.center) &&
+              containsRegion(dryCompact, b.castlePoint)
+            ) {
+              doc.site.domain = dryCompact;
             }
+          } catch {
+            // keep existing domain if boolean fails
           }
           if (rerouteRoads) {
             const siteCenter = doc.site.center,
@@ -458,12 +465,39 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
                 browReach + 20,
                 Math.min(distToHub - 55, Math.max(browReach + 30, b.summitRise * 0.45))
               );
-            rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
-              foothillHub: b.hub,
-              avoidZone: { center: b.castlePoint, radiusMeters: avoidRadius },
-              boundsPadMeters: 360,
-              maxExpansions: 55_000
-            });
+            const relaidIds = new Set(
+              rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
+                foothillHub: b.hub,
+                avoidZone: { center: b.castlePoint, radiusMeters: avoidRadius },
+                boundsPadMeters: 360,
+                maxExpansions: 55_000
+              })
+            );
+            // Drop orphaned cross-river / sea-stub imported roads that could not route to `foothillHub`, preventing
+            // dangling road stubs on the far bank or old `[0, 0]`-aimed stubs piercing the castle hill.
+            if (relaidIds.size > 0) {
+              const removed = new Set<string>();
+              for (const path of Object.values(doc.paths)) {
+                if (path.role !== "road" || relaidIds.has(path.id)) continue;
+                if (path.origin !== "imported" && !path.id.startsWith("auto-bridge-road:")) continue;
+                removed.add(path.id);
+              }
+              if (removed.size > 0) {
+                for (const id of removed) delete doc.paths[id];
+                doc.site.fixedPaths = doc.site.fixedPaths.filter(p => !removed.has(p.id));
+                for (const [bid, bridge] of Object.entries(doc.connections.bridges)) {
+                  if (removed.has(bridge.roadPathId)) delete doc.connections.bridges[bid];
+                }
+                for (const [nid, node] of Object.entries(doc.connections.nodes)) {
+                  node.anchors = node.anchors.filter(a => !removed.has(a.pathId));
+                  if (!node.anchors.length) delete doc.connections.nodes[nid];
+                }
+                for (const [eid, edge] of Object.entries(doc.connections.edges)) {
+                  if (removed.has(edge.pathId)) delete doc.connections.edges[eid];
+                }
+                rebuildRoadGraph(doc);
+              }
+            }
           }
         }
         return;

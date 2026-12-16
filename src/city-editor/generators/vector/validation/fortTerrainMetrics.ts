@@ -694,11 +694,13 @@ export function evaluateFortSiteRedesignMetrics(doc: VectorCityDocument): FortSi
     if (Math.hypot(gx, gy) > CAMP_BUILDING_STEEP_GRADE) steepCampBuildings++;
   }
 
-  // 4. Population-sized circular town draft in `site.domain`.
+  // 4. Population-sized circular/oversized town draft in `site.domain`.
   let hasCircularTownDraft = false;
+  let totalDomainArea = 0;
   for (const poly of doc.site?.domain ?? []) {
-    if (poly.outer.length < 16) continue;
     const area = Math.abs(regionArea(poly));
+    totalDomainArea += area;
+    if (poly.outer.length < 16) continue;
     const perim = ringPerimeter(poly.outer);
     if (perim <= 1e-6) continue;
     const circularity = (4 * Math.PI * area) / (perim * perim);
@@ -706,6 +708,13 @@ export function evaluateFortSiteRedesignMetrics(doc: VectorCityDocument): FortSi
     if (circularity >= CIRCULAR_DRAFT_MIN_CIRCULARITY && eqRadius >= CIRCULAR_DRAFT_MIN_RADIUS_METERS) {
       hasCircularTownDraft = true;
       break;
+    }
+  }
+  if (!hasCircularTownDraft && totalDomainArea > 0) {
+    const castleArea = castleFeature ? Math.abs(regionArea(castleFeature.boundary)) : 0;
+    const totalEqRadius = Math.sqrt(totalDomainArea / Math.PI);
+    if (totalEqRadius >= 140 && totalDomainArea > Math.max(45_000, castleArea * 4)) {
+      hasCircularTownDraft = true;
     }
   }
 

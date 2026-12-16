@@ -254,9 +254,15 @@ function pointInRing(point: Point, ring: readonly Point[]): boolean {
 
 const ROAD_GRADE_BOUNDS = new WeakMap<object, [number, number, number, number]>();
 
+/** Maximum bank slope (rise / run) for a `road-grade` earthwork: 1:2 (~26.6°) so road cuts never form cliff walls. */
+const ROAD_GRADE_MAX_BANK_SLOPE = 0.5;
+/** Maximum vertical cut/fill relative to local ground a `road-grade` earthwork may apply (m). */
+const ROAD_GRADE_MAX_CUT_METERS = 1.5;
+
 /**
  * Roadbed grading earthwork along a confirmed road polyline (redesign §4.3): levels the roadbed to the interpolated
- * elevation along `line` within `widthMeters / 2`, and eases cut/fill smoothly back to `ground` over `bankWidthMeters`.
+ * elevation along `line` within `widthMeters / 2` (clamped so it never carves a deep trench into hills), and eases
+ * cut/fill smoothly back to `ground` at no steeper than 1:2 (`ROAD_GRADE_MAX_BANK_SLOPE`).
  */
 function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, ground: number, point: Point): number {
   const n = e.line.length;
@@ -277,8 +283,13 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
     ROAD_GRADE_BOUNDS.set(e, box);
   }
   const half = e.widthMeters / 2,
-    reach = half + e.bankWidthMeters;
-  if (point[0] < box[0] - reach || point[1] < box[1] - reach || point[0] > box[2] + reach || point[1] > box[3] + reach)
+    maxReach = half + Math.max(e.bankWidthMeters, ROAD_GRADE_MAX_CUT_METERS / ROAD_GRADE_MAX_BANK_SLOPE + 4);
+  if (
+    point[0] < box[0] - maxReach ||
+    point[1] < box[1] - maxReach ||
+    point[0] > box[2] + maxReach ||
+    point[1] > box[3] + maxReach
+  )
     return ground;
   let bestDistSq = Infinity,
     bestLevel = ground;
@@ -300,10 +311,16 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
     }
   }
   const d = Math.sqrt(bestDistSq);
-  if (d >= reach) return ground;
-  if (d <= half || e.bankWidthMeters <= 1e-6) return bestLevel;
-  const w = smoothstep((d - half) / e.bankWidthMeters);
-  return bestLevel * (1 - w) + ground * w;
+  // Clamp cut/fill relative to local ground so a road crossing a slope or knoll stays near the surface instead of
+  // carving a canyon trench.
+  const target = Math.max(ground - ROAD_GRADE_MAX_CUT_METERS, Math.min(ground + ROAD_GRADE_MAX_CUT_METERS, bestLevel)),
+    diff = Math.abs(target - ground);
+  if (diff < 1e-4) return ground;
+  const bank = Math.max(e.bankWidthMeters, diff / ROAD_GRADE_MAX_BANK_SLOPE);
+  if (d >= half + bank) return ground;
+  if (d <= half || bank <= 1e-6) return target;
+  const w = smoothstep((d - half) / bank);
+  return target * (1 - w) + ground * w;
 }
 
 /** The ground with the earthworks: platforms level it, mounds raise it (max), road-grades smooth roads, ditches cut it (min) (§4.2). */

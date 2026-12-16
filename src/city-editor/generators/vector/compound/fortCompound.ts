@@ -3,8 +3,11 @@ import {
   vectorCastleQuarters,
   vectorFortFacilityLayout
 } from "@/city-editor/generators/vector/generation/castle";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanCompoundEntry } from "@/city-editor/types/vector/urban";
 import type { VectorCompoundContext, VectorCompoundPlan } from "./pipeline";
 import { campGround, placeInCamp } from "./siting";
@@ -29,6 +32,44 @@ export function vectorCastleCapacity(doc: VectorCityDocument): number | undefine
 const barracksAsset = () => compoundAsset("compound-facility.barracks", "Camp barracks", 18, 8, 9, 3, 2);
 /** A soldiers' tent (`compound-facility.tent`). */
 const TENT = compoundAsset("compound-facility.tent", "Soldiers' tent", 6, 4, 3, 1.5, 1.5);
+
+/**
+ * Compact fort domain enclosing only the castle precinct, any actually placed outer camp/support sites, and a minimal
+ * foothill hub apron (redesign §4.1, §4.4 (4), §8 decision 2A).
+ */
+function fortCompactDomain(doc: VectorCityDocument, placementIds: readonly string[]): VectorPolygon[] | undefined {
+  const castle = doc.environment?.features[CASTLE_FEATURE_ID],
+    pieces: VectorPolygon[] = [];
+  if (castle) pieces.push(castle.boundary);
+  for (const id of placementIds) {
+    const p = doc.placements[id];
+    if (!p) continue;
+    pieces.push(p.site);
+    for (const r of p.building?.reserved ?? []) pieces.push(r);
+    for (const f of p.building?.footprint ?? []) pieces.push(f);
+  }
+  if (!pieces.length) return undefined;
+  if (doc.site) {
+    const c = doc.site.center,
+      apron: VectorPolygon = {
+        outer: Array.from({ length: 24 }, (_, i): Point => {
+          const a = (i / 24) * Math.PI * 2;
+          return [c[0] + Math.cos(a) * 18, c[1] + Math.sin(a) * 18];
+        }),
+        holes: []
+      },
+      water = allVectorWater(doc),
+      dryApron = water.length ? regionBoolean([apron], water, "difference") : [apron];
+    pieces.push(...dryApron);
+  }
+  try {
+    let merged: VectorPolygon[] = [pieces[0]];
+    for (const poly of pieces.slice(1)) merged = regionBoolean(merged, [poly], "union");
+    return merged.length ? merged : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * A fort (plan §5.2.1): the skeleton's castle quarters what its buildings hold, a camp of barracks and tents beside the
@@ -75,11 +116,14 @@ export function planVectorFort(doc: VectorCityDocument, context: VectorCompoundC
     huts = placeSupportHuts(doc, context.settings, context.supportDwellings, gate, ground.land);
   }
   if (left > 0) reasons.push("compound-camp-room");
+  const allPlaced = [...placementIds, ...huts],
+    compactDomain = fortCompactDomain(doc, allPlaced);
   return {
-    placementIds: [...placementIds, ...huts],
+    placementIds: allPlaced,
     pathIds,
     entries,
-    districts: [compoundSupportDistrict(doc)],
+    districts: [compoundSupportDistrict(doc, compactDomain)],
+    ...(compactDomain ? { domain: compactDomain } : {}),
     reasons
   };
 }
