@@ -3,6 +3,7 @@ import { editorOptionText, editorText } from "@/i18n/editorMessages";
 export interface FloatingWindow {
   root: HTMLDivElement;
   content: HTMLDivElement;
+  setCollapsed: (collapsed: boolean) => void;
 }
 let highestPanelZIndex = 10;
 export function bringPanelToFront(panel: HTMLElement): void {
@@ -77,7 +78,7 @@ export function createEditorControls(scope: EditorLifetime) {
     scope.listen(root, "pointerdown", () => bringPanelToFront(root), true);
     scope.listen(root, "focusin", () => bringPanelToFront(root));
     makeWindowDraggable(root, titlebar);
-    return { root, content };
+    return { root, content, setCollapsed };
   }
   function makeButton(value: string, onClick: () => void): HTMLButtonElement {
     const node = document.createElement("button");

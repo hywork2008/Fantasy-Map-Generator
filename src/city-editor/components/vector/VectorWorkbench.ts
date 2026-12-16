@@ -60,7 +60,9 @@ export function createVectorWorkbench(
   /** A fabric street or lane was chosen on the map. */
   onSelectFabricLine?: (id: string) => void,
   /** A non-house map object (facility, plaza, church, monastery, park, bridge, region, etc.) was chosen or cleared. */
-  onSelectObject?: (selection: VectorMapObjectSelection | null) => void
+  onSelectObject?: (selection: VectorMapObjectSelection | null) => void,
+  /** Optional split containers so the host can place the path inspector and object list in their own windows. */
+  containers?: { inspector?: HTMLElement; objects?: HTMLElement }
 ) {
   const read = () => prepareVectorEdit(readCurrent());
   const replaceVectorPath = (doc: VectorCityDocument, path: VectorPath) =>
@@ -75,8 +77,9 @@ export function createVectorWorkbench(
   let drag: { path: VectorPath; index: number; key: "from" | "to" | "control1" | "control2" } | undefined;
   const toolbar = document.createElement("fieldset"),
     inspector = document.createElement("fieldset");
-  toolbar.style.cssText = inspector.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-top:12px";
-  panel.append(toolbar, inspector);
+  toolbar.style.cssText = inspector.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-top:6px";
+  panel.append(toolbar);
+  (containers?.inspector ?? panel).append(inspector);
   const label = (parent: HTMLElement, key: string, input: HTMLElement) => {
     const row = document.createElement("label");
     row.textContent = text(key);
@@ -126,7 +129,7 @@ export function createVectorWorkbench(
   const mode = select(toolbar, "mode", ["corner", "aligned", "symmetric"]);
   const paths = document.createElement("select");
   paths.className = "ce-vector-paths";
-  label(toolbar, "paths", paths);
+  label(containers?.objects ?? toolbar, "paths", paths);
   const hint = document.createElement("p");
   hint.textContent = text("drawingHelp");
   toolbar.append(hint);

@@ -71,7 +71,9 @@ export function createVectorPresentationPanel(
   read: () => VectorCityDocument,
   onSelect?: (id: string) => void,
   /** Awaited before an export or a share: the town's open land being split (ce-meshless-deferred-land-use.md §4.2). */
-  beforeExport: () => Promise<void> = async () => {}
+  beforeExport: () => Promise<void> = async () => {},
+  /** Optional full-viewport container for floating overlay widgets (Performance, Lighting & atmosphere). */
+  overlayHost?: HTMLElement
 ) {
   const box = document.createElement("fieldset"),
     legend = document.createElement("legend"),
@@ -192,10 +194,16 @@ export function createVectorPresentationPanel(
     createFogControls(lighting.fog, listen, relight),
     createSceneryControls(lighting.scenery, listen, relight)
   );
-  display.append(seasonControls.panel, sun);
+  display.append(seasonControls.panel);
+  if (overlayHost) {
+    overlayHost.append(sun);
+    scope.own(() => sun.remove());
+  } else {
+    display.append(sun);
+  }
   // The mesh editor's performance panel on the meshless map and 3D view (P9j-2).
   const performancePanel = mountPerformancePanel({
-    host: box,
+    host: overlayHost ?? box,
     map,
     scope,
     getCity: () => {

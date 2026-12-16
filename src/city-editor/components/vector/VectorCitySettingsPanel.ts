@@ -103,7 +103,11 @@ export function createVectorCitySettingsPanel(
   input: VectorEditorGenerationInput,
   read: () => VectorCityDocument,
   commit: (doc: VectorCityDocument, label: string) => void,
-  changed: () => void
+  changed: () => void,
+  options?: {
+    hideSettlementGroup?: boolean;
+    tabs?: { basic: HTMLElement; terrain: HTMLElement; walls: HTMLElement };
+  }
 ) {
   const details = document.createElement("details"),
     summary = document.createElement("summary"),
@@ -112,7 +116,7 @@ export function createVectorCitySettingsPanel(
   summary.textContent = text("title");
   body.style.cssText = "display:flex;flex-direction:column;gap:6px;margin:10px 0";
   details.append(summary, body);
-  parent.append(details);
+  if (!options?.tabs) parent.append(details);
   const s = (): GenerationSettings => input.settings;
   const row = (key: string, element: HTMLElement) => {
     const label = document.createElement("label");
@@ -928,15 +932,18 @@ export function createVectorCitySettingsPanel(
       // A compound's own engine lays no plaza, parish church or shanty (plan §4.0 (4)).
       compound = usesCompoundEngine(group),
       unused = new Set([...(compound ? COMPOUND_UNUSED : []), ...(wallLess ? WALL_SETTINGS : [])]);
-    for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]")) {
-      const key = element.dataset.citySetting ?? "";
-      if (WALL_SETTINGS.has(key)) element.disabled = fixedSite && key === "walls";
-      if (WALL_SETTINGS.has(key) || COMPOUND_UNUSED.has(key)) element.title = "";
-      if (!unused.has(key)) continue;
-      element.disabled = true;
-      element.title = WALL_SETTINGS.has(key)
-        ? text(village ? "villageUnwalled" : "groupUnwalled")
-        : text("compoundUnused");
+    const roots = options?.tabs ? [options.tabs.basic, options.tabs.terrain, options.tabs.walls] : [body];
+    for (const root of roots) {
+      for (const element of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]")) {
+        const key = element.dataset.citySetting ?? "";
+        if (WALL_SETTINGS.has(key)) element.disabled = fixedSite && key === "walls";
+        if (WALL_SETTINGS.has(key) || COMPOUND_UNUSED.has(key)) element.title = "";
+        if (!unused.has(key)) continue;
+        element.disabled = true;
+        element.title = WALL_SETTINGS.has(key)
+          ? text(village ? "villageUnwalled" : "groupUnwalled")
+          : text("compoundUnused");
+      }
     }
     settlementGroup.element.title =
       s().settlementGroup === undefined
@@ -944,6 +951,51 @@ export function createVectorCitySettingsPanel(
             value0: editorText(`cityEditor.vector.generation.settlementGroupOptions.${group}` as EditorMessageKey)
           })
         : "";
+  }
+  if (options?.hideSettlementGroup) {
+    settlementGroup.element.parentElement!.hidden = true;
+  }
+  if (options?.tabs) {
+    const TERRAIN_KEYS = new Set([
+      "coast",
+      "river1",
+      "river1Form",
+      "river2",
+      "river2Form",
+      "elevationPreset",
+      "landform",
+      "fortTerrain",
+      "fortRelief",
+      "elevationRelief",
+      "approachBearings",
+      "forest",
+      "biome",
+      "port",
+      "portCoast",
+      "portRiver1",
+      "portRiver2"
+    ]);
+    const WALL_CASTLE_KEYS = new Set([
+      ...WALL_SETTINGS,
+      "citadel",
+      "castlePlacement",
+      "castleSiteTerrain",
+      "castleApproach",
+      "castleGroundRise",
+      "castleStyle",
+      "fortApproach",
+      "bastionedTown",
+      "bastionOutworks",
+      "bastionDitch",
+      "bastionStreetPlan",
+      "bastionDimensionPolicy"
+    ]);
+    for (const child of Array.from(body.children)) {
+      const setting = child.querySelector<HTMLElement>("[data-city-setting]")?.dataset.citySetting;
+      if (setting && TERRAIN_KEYS.has(setting)) options.tabs.terrain.append(child);
+      else if (setting && WALL_CASTLE_KEYS.has(setting)) options.tabs.walls.append(child);
+      else options.tabs.basic.append(child);
+    }
   }
   sync();
   return { refresh: sync };

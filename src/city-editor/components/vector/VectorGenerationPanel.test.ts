@@ -461,4 +461,44 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(Object.values(doc.paths).some(p => p.role === "wall")).toBe(false);
     expect(validateVectorDocument(doc)).toEqual([]);
   }, 120000);
+  it("auto-adjusts and clamps target population for fort (max 1000) and burgage-village (max 2000)", () => {
+    const editorInput: VectorEditorGenerationInput = {
+      seed: "pop-cap",
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(5000)
+      },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    };
+    mount(createVectorDocument(), undefined, editorInput);
+    const pop = field("population") as HTMLInputElement;
+    const change = (key: string, value: string) => {
+      field(key).value = value;
+      field(key).dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    expect(pop.value).toBe("5000");
+
+    change("settlementGroup", "fort");
+    expect(pop.value).toBe("350");
+    expect(pop.max).toBe("1000");
+    expect(editorInput.settings.population?.targetPopulation).toBe(350);
+
+    change("population", "1500");
+    expect(pop.value).toBe("1000");
+    expect(editorInput.settings.population?.targetPopulation).toBe(1000);
+
+    change("settlementGroup", "city");
+    expect(pop.max).toBe("");
+    change("population", "5000");
+    expect(pop.value).toBe("5000");
+
+    change("plotFabric", "burgage-village");
+    expect(pop.value).toBe("800");
+    expect(pop.max).toBe("2000");
+    expect(editorInput.settings.population?.targetPopulation).toBe(800);
+
+    change("population", "3500");
+    expect(pop.value).toBe("2000");
+    expect(editorInput.settings.population?.targetPopulation).toBe(2000);
+  });
 });

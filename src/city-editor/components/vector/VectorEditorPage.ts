@@ -76,21 +76,63 @@ export function mountVectorCityEditor(
   scope.own(() => {
     delete root.dataset.documentFormat;
   });
-  const { makeButton } = createEditorControls(scope);
+  const { floatingWindow, makeButton } = createEditorControls(scope);
   const layout = document.createElement("div");
   layout.className = "ce-vector-editor";
-  layout.style.cssText = "display:flex;gap:16px;height:100%;min-height:400px;padding:16px;box-sizing:border-box";
-  const controls = document.createElement("aside");
-  controls.style.cssText = "width:310px;flex-shrink:0;overflow:auto";
-  const heading = document.createElement("h2");
-  heading.textContent = editorText("cityEditor.vector.title");
-  const help = document.createElement("p");
-  help.textContent = editorText("cityEditor.vector.previewHelp");
   const status = document.createElement("output");
-  status.className = "ce-vector-status";
+  status.className = "ce-status ce-vector-status";
   status.setAttribute("aria-live", "polite");
   const map = document.createElement("main");
-  map.style.cssText = "flex:1;min-width:0";
+  map.className = "ce-vector-map";
+  const toolsWindow = floatingWindow("ce-toolbar ce-vector-tools", editorText("cityEditor.messages.tools"));
+  const documentWindow = floatingWindow("ce-document ce-vector-document", editorText("cityEditor.messages.document"));
+  const generateWindow = floatingWindow("ce-generate ce-vector-generate", editorText("cityEditor.messages.generate"));
+  const inspectorWindow = floatingWindow(
+    "ce-inspector ce-vector-inspector",
+    editorText("cityEditor.messages.inspector")
+  );
+  const objectsWindow = floatingWindow("ce-groups", editorText("cityEditor.messages.objects"));
+  const historyWindow = floatingWindow("ce-history", editorText("cityEditor.messages.history"));
+  objectsWindow.setCollapsed(true);
+  historyWindow.setCollapsed(true);
+  inspectorWindow.setCollapsed(true);
+  const createTabDeck = (
+    container: HTMLElement,
+    tabs: readonly { id: string; label: string }[],
+    tabBarClass = "ce-vector-tabs"
+  ) => {
+    const bar = document.createElement("div");
+    bar.className = tabBarClass;
+    bar.setAttribute("role", "tablist");
+    const panels = new Map<string, HTMLDivElement>();
+    const buttons = new Map<string, HTMLButtonElement>();
+    const selectTab = (activeId: string) => {
+      for (const [id, btn] of buttons) {
+        btn.setAttribute("aria-selected", id === activeId ? "true" : "false");
+      }
+      for (const [id, panel] of panels) {
+        panel.hidden = id !== activeId;
+      }
+    };
+    for (const tab of tabs) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.role = "tab";
+      btn.dataset.vectorTab = tab.id;
+      btn.textContent = tab.label;
+      scope.listen(btn, "click", () => selectTab(tab.id));
+      buttons.set(tab.id, btn);
+      bar.append(btn);
+      const panel = document.createElement("div");
+      panel.className = "ce-vector-tabpanel ce-vector-panel-body";
+      panel.dataset.vectorTabPanel = tab.id;
+      panel.setAttribute("role", "tabpanel");
+      panels.set(tab.id, panel);
+    }
+    container.append(bar, ...panels.values());
+    if (tabs.length) selectTab(tabs[0].id);
+    return { panels, selectTab };
+  };
   scope.listen(
     map,
     "wheel",
@@ -153,6 +195,10 @@ export function mountVectorCityEditor(
   let objectPanel: ReturnType<typeof createVectorObjectPanel> | undefined;
   let marketPanel: ReturnType<typeof createVectorMarketAreaPanel> | undefined;
   let shipPanel: ReturnType<typeof createVectorShipPanel> | undefined;
+  const shipsEmptyNote = document.createElement("p");
+  shipsEmptyNote.className = "ce-vector-inspector-empty";
+  shipsEmptyNote.dataset.vectorShipsEmpty = "";
+  shipsEmptyNote.textContent = editorText("cityEditor.vector.ships.errors.ship-harbor-required");
   let ledgerPanel: ReturnType<typeof createVectorLedgerPanel> | undefined;
   let landmarkPanel: ReturnType<typeof createVectorLandmarkPanel> | undefined;
   let housePanel: ReturnType<typeof createVectorFabricHousePanel> | undefined;
@@ -180,6 +226,7 @@ export function mountVectorCityEditor(
     environmentPanel?.refresh();
     marketPanel?.refresh();
     shipPanel?.refresh();
+    shipsEmptyNote.hidden = !!current.environment?.harbor;
     ledgerPanel?.refresh();
     landmarkPanel?.refresh();
     generationPanel?.refresh();
@@ -261,12 +308,17 @@ export function mountVectorCityEditor(
   const back = makeButton(editorText("cityEditor.vector.returnToMesh"), options.returnToMesh);
   back.className = "ce-vector-return";
   const actions = document.createElement("div");
-  actions.style.cssText = "display:flex;flex-direction:column;gap:8px";
-  actions.append(newDocument, sample, undo, redo, file, save, openSimulator, checkComfort, back);
+  actions.className = "ce-vector-panel-actions";
+  actions.append(newDocument, sample, file, save, openSimulator, checkComfort, back);
+  const historyActions = document.createElement("div");
+  historyActions.className = "ce-vector-panel-actions";
+  historyActions.append(undo, redo);
+  historyWindow.content.append(historyActions);
   const release = document.createElement("p");
   release.className = "ce-vector-release-status";
   release.dataset.releaseChannel = VECTOR_RELEASE_CHANNEL;
   release.textContent = editorText("cityEditor.vector.release.preview");
+  release.style.cssText = "margin:0;font-size:10.5px;opacity:0.75";
   // The town's open land, split after the town (ce-meshless-deferred-land-use.md §4.2, §4.3).
   const landUseText = (key: string) => editorText(`cityEditor.vector.landUse.${key}` as EditorMessageKey);
   const landUseBox = document.createElement("fieldset"),
@@ -335,21 +387,30 @@ export function mountVectorCityEditor(
     workbench?.redraw();
     presentation.redraw();
   });
-  controls.append(heading, release, help, actions, landUseBox, status);
+  documentWindow.content.append(actions);
   const viewport = document.createElement("div"),
     threeHost = document.createElement("div");
-  viewport.style.cssText = "flex:1;min-width:0;position:relative";
-  map.style.cssText = "width:100%;height:100%;min-height:300px";
-  threeHost.style.cssText = "width:100%;height:100%;min-height:300px";
+  viewport.className = "ce-vector-viewport";
+  threeHost.className = "ce-vector-three";
   viewport.append(
     map,
     threeHost,
     createModeSwitch(scope, "meshless", () => options.returnToMesh())
   );
-  layout.append(controls, viewport);
+  layout.append(
+    viewport,
+    toolsWindow.root,
+    documentWindow.root,
+    generateWindow.root,
+    inspectorWindow.root,
+    objectsWindow.root,
+    historyWindow.root,
+    status
+  );
   root.append(layout);
   const selectMapObject = (id: string, hint?: { kind?: string; featureKind?: string; pieceRole?: string }) => {
     const doc = session.history.peek();
+    inspectorWindow.setCollapsed(false);
     housePanel?.selectObject(id, hint);
     placementPanel?.select(id);
     objectPanel?.select(id);
@@ -362,13 +423,14 @@ export function mountVectorCityEditor(
   };
   const presentation = createVectorPresentationPanel(
     scope,
-    controls,
+    documentWindow.content,
     map,
     threeHost,
     () => session.history.document,
     id => {
       // Selection reads the current snapshot without copying it (see the block fabric scaling plan, S2.0).
       const doc = session.history.peek();
+      inspectorWindow.setCollapsed(false);
       if (housePanel?.select(id)) {
         workbench?.selectHouse(id);
         return;
@@ -382,8 +444,10 @@ export function mountVectorCityEditor(
         selectMapObject(id);
       }
     },
-    () => landUse.whenLandUseReady()
+    () => landUse.whenLandUseReady(),
+    layout
   );
+  documentWindow.content.append(landUseBox);
   const copyStatus = document.createElement("output"),
     copyList = document.createElement("ul");
   let copyCandidate: VectorCityDocument | undefined;
@@ -411,7 +475,7 @@ export function mountVectorCityEditor(
   };
   scope.own(stopCopy);
   scope.listen(
-    controls,
+    documentWindow.root,
     "click",
     () => {
       if (copyWorker) {
@@ -487,7 +551,17 @@ export function mountVectorCityEditor(
     copyList.replaceChildren();
     copyStatus.textContent = "";
   });
-  controls.append(copyButton, adoptCopy, cancelCopy, restoreCopy, copyStatus, copyList);
+  const legacyMigration = document.createElement("details");
+  legacyMigration.className = "ce-vector-subdetails";
+  legacyMigration.dataset.vectorLegacyMigration = "";
+  const legacyMigrationTitle = document.createElement("summary");
+  legacyMigrationTitle.textContent = editorText("cityEditor.vector.presentation.copyLegacy");
+  const legacyMigrationBody = document.createElement("div");
+  legacyMigrationBody.className = "ce-vector-panel-body";
+  legacyMigrationBody.style.marginTop = "6px";
+  legacyMigrationBody.append(copyButton, adoptCopy, cancelCopy, restoreCopy, copyStatus, copyList);
+  legacyMigration.append(legacyMigrationTitle, legacyMigrationBody);
+  documentWindow.content.append(legacyMigration, release);
   // The city settings are the meshless editor's own: a city opened without the mesh editor's settings starts
   // from the editor defaults (and its FMG site, if linked), so nothing has to be set in the mesh editor first.
   session.generationInput ??= {
@@ -500,9 +574,17 @@ export function mountVectorCityEditor(
     },
     frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 }
   };
+  const genQuickHost = document.createElement("div");
+  generateWindow.content.append(genQuickHost);
+  const genTabs = createTabDeck(generateWindow.content, [
+    { id: "basic", label: "Basic" },
+    { id: "terrain", label: "Terrain" },
+    { id: "walls", label: "Walls" },
+    { id: "advanced", label: "Adv" }
+  ]);
   generationPanel = createVectorGenerationPanel(
     scope,
-    controls,
+    generateWindow.content,
     map,
     () => session.history.document,
     (doc, label) => {
@@ -517,11 +599,15 @@ export function mountVectorCityEditor(
     undefined,
     () => session.history.currentEntryKey,
     session.generationInput,
-    () => session.history.peek()
+    () => session.history.peek(),
+    {
+      quick: genQuickHost,
+      advanced: genTabs.panels.get("advanced")!
+    }
   );
   citySettingsPanel = createVectorCitySettingsPanel(
     scope,
-    controls,
+    generateWindow.content,
     session.generationInput,
     () => session.history.document,
     (doc, label) => {
@@ -529,19 +615,39 @@ export function mountVectorCityEditor(
       session.history.commit(doc, label);
       refresh();
     },
-    () => scope.invalidate("vector-generation-input")
+    () => scope.invalidate("vector-generation-input"),
+    {
+      hideSettlementGroup: true,
+      tabs: {
+        basic: genTabs.panels.get("basic")!,
+        terrain: genTabs.panels.get("terrain")!,
+        walls: genTabs.panels.get("walls")!
+      }
+    }
   );
   // The plot pattern and the settlement group chosen in the generation panel turn the city settings' wall settings on
   // or off; the settlement group chosen in either panel shows in the other (docs/plan/ce-meshless-burg-group-generation.md
   // D3).
-  scope.listen(controls, "change", event => {
+  scope.listen(generateWindow.content, "change", event => {
     const target = event.target as HTMLElement;
     if (["plotFabric", "settlementGroup"].includes(target.dataset?.generationField ?? "")) citySettingsPanel?.refresh();
     if (target.dataset?.citySetting) generationPanel?.syncSettlementGroup();
   });
+  const toolTabs = createTabDeck(
+    toolsWindow.content,
+    [
+      { id: "roads", label: "Roads" },
+      { id: "objects", label: "Objects" },
+      { id: "markets", label: "Markets" },
+      { id: "ships", label: "Ships" },
+      { id: "landmarks", label: "Landmarks" },
+      { id: "ledger", label: "Ledger" }
+    ],
+    "ce-vector-tabs ce-vector-tabs--tools"
+  );
   editPanel = createVectorEditPanel(
     scope,
-    controls,
+    inspectorWindow.content,
     map,
     () => session.history.document,
     () => session.history.currentEntryKey,
@@ -555,14 +661,14 @@ export function mountVectorCityEditor(
   );
   placementPanel = createVectorPlacementPanel(
     scope,
-    controls,
+    inspectorWindow.content,
     () => session.history.document,
     (doc, label) => editPanel!.submit(doc, label),
     () => session.history.peek()
   );
   objectPanel = createVectorObjectPanel(
     scope,
-    controls,
+    toolTabs.panels.get("objects")!,
     map,
     () => session.history.document,
     (doc, label) => {
@@ -573,13 +679,14 @@ export function mountVectorCityEditor(
     },
     () => session.history.peek(),
     id => {
+      inspectorWindow.setCollapsed(false);
       placementPanel?.select(id);
       objectPanel?.select(id);
     }
   );
   housePanel = createVectorFabricHousePanel(
     scope,
-    controls,
+    inspectorWindow.content,
     () => session.history.peek(),
     id => {
       // Detaching keeps every record and capacity; it is committed directly, without regeneration.
@@ -619,7 +726,7 @@ export function mountVectorCityEditor(
   );
   environmentPanel = createVectorEnvironmentPanel(
     scope,
-    controls,
+    inspectorWindow.content,
     map,
     () => session.history.document,
     (doc, label) => editPanel!.submit(doc, label),
@@ -640,7 +747,7 @@ export function mountVectorCityEditor(
   };
   marketPanel = createVectorMarketAreaPanel(
     scope,
-    controls,
+    toolTabs.panels.get("markets")!,
     map,
     () => session.history.document,
     commitBeside,
@@ -648,16 +755,17 @@ export function mountVectorCityEditor(
   );
   shipPanel = createVectorShipPanel(
     scope,
-    controls,
+    toolTabs.panels.get("ships")!,
     map,
     () => session.history.document,
     commitBeside,
     () => session.history.peek()
   );
+  toolTabs.panels.get("ships")!.append(shipsEmptyNote);
   // The Freeform ledger and the landmark tool (P9k-3) stand beside the generated city too.
   ledgerPanel = createVectorLedgerPanel(
     scope,
-    controls,
+    toolTabs.panels.get("ledger")!,
     map,
     () => session.history.document,
     commitBeside,
@@ -665,7 +773,7 @@ export function mountVectorCityEditor(
   );
   landmarkPanel = createVectorLandmarkPanel(
     scope,
-    controls,
+    toolTabs.panels.get("landmarks")!,
     map,
     () => session.history.document,
     commitBeside,
@@ -673,7 +781,7 @@ export function mountVectorCityEditor(
   );
   workbench = createVectorWorkbench(
     scope,
-    controls,
+    toolTabs.panels.get("roads")!,
     map,
     status,
     () => session.history.document,
@@ -683,9 +791,23 @@ export function mountVectorCityEditor(
     },
     doc => presentation.rendered(doc),
     () => session.history.peek(),
-    id => (id ? housePanel?.select(id) : housePanel?.clear()),
-    id => housePanel?.selectLine(id),
-    selection => (selection ? selectMapObject(selection.id, selection) : housePanel?.clear())
+    id => {
+      if (id) inspectorWindow.setCollapsed(false);
+      if (id) housePanel?.select(id);
+      else housePanel?.clear();
+    },
+    id => {
+      inspectorWindow.setCollapsed(false);
+      housePanel?.selectLine(id);
+    },
+    selection => {
+      if (selection) selectMapObject(selection.id, selection);
+      else housePanel?.clear();
+    },
+    {
+      inspector: inspectorWindow.content,
+      objects: objectsWindow.content
+    }
   );
   refresh();
   if (session.history.document.legacyCopy) {

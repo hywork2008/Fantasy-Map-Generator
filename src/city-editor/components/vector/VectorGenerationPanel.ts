@@ -8,6 +8,7 @@ import {
 } from "@/city-editor/generators/compactBlocks";
 import { randomSeed } from "@/city-editor/generators/generation/settings";
 import { vectorCompoundBreakdown } from "@/city-editor/generators/vector/compound/breakdown";
+import { FORT_MAX_POPULATION } from "@/city-editor/generators/vector/generation/castleChoice";
 import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
 import {
   DEFAULT_VECTOR_FRAME_LIMIT,
@@ -34,6 +35,7 @@ import {
 } from "@/city-editor/generators/vector/generation/settlementGroup";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "@/city-editor/generators/vector/generation/urban";
 import { vectorWallShares } from "@/city-editor/generators/vector/generation/urbanCapacity";
+import { VILLAGE_MAX_POPULATION } from "@/city-editor/generators/vector/generation/villagePlan";
 import { VECTOR_WALL_SHAPES, vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
@@ -66,6 +68,10 @@ const text = (key: string) => editorText(`cityEditor.vector.generation.${key}` a
 const FRAME_SCALE_MAX = 8;
 /** The widest generation range in site radii the generation input takes (`frameLimit`). */
 const FRAME_LIMIT_MAX = 40;
+/** Default population chosen when switching to `fort` from a larger urban population. */
+const FORT_DEFAULT_POPULATION = 350;
+/** Default population chosen when switching to `burgage-village` from a larger urban population. */
+const VILLAGE_DEFAULT_POPULATION = 800;
 /** A typed number held to its field's bounds, or the fallback when it is not a number. */
 const clampNumber = (value: string, min: number, max: number, fallback: number) => {
   const n = Number(value);
@@ -84,15 +90,28 @@ export function createVectorGenerationPanel(
   readEntryKey?: () => object,
   editorInput?: VectorEditorGenerationInput,
   /** Read-only current document for display; never mutated. Defaults to a copy. */
-  peek: () => Readonly<VectorCityDocument> = read
+  peek: () => Readonly<VectorCityDocument> = read,
+  /** Optional split containers so the host can place quick controls at the top and advanced controls in a tab. */
+  containers?: { quick?: HTMLElement; advanced?: HTMLElement }
 ) {
   const details = document.createElement("details"),
     summary = document.createElement("summary"),
     body = document.createElement("div"),
+    quickBox = document.createElement("div"),
+    quickActions = document.createElement("div"),
     status = document.createElement("output");
+  quickBox.className = "ce-vector-quick-gen ce-vector-panel-body";
+  quickBox.dataset.vectorGenerationQuick = "";
+  quickActions.className = "ce-vector-quick-actions";
   summary.textContent = text("title");
   details.append(summary, body);
-  parent.append(details);
+  if (containers?.quick) containers.quick.append(quickBox);
+  else parent.append(quickBox);
+  if (containers?.advanced) {
+    containers.advanced.append(body);
+  } else {
+    parent.append(details);
+  }
   // The first generation's worker loads its code while the settings are chosen.
   if (start === startVectorGeneration) prepareVectorGenerationWorker();
   status.className = "ce-vector-generation-status";
@@ -483,7 +502,12 @@ export function createVectorGenerationPanel(
       "population",
       editorInput?.settings.population?.targetPopulation ?? (read().context.targetPopulation || 1000)
     ),
-    laneSpacing = number("laneSpacing", 36),
+    populationCapNote = document.createElement("small");
+  populationCapNote.dataset.populationCapNote = "";
+  populationCapNote.style.cssText = "display:block;opacity:0.75;font-size:10px";
+  populationCapNote.hidden = true;
+  population.after(populationCapNote);
+  const laneSpacing = number("laneSpacing", 36),
     laneWidth = number("laneWidth", 2.4),
     maxLanes = number("maxLanes", 32),
     occupancy = number("lotOccupancy", 100),
@@ -515,7 +539,29 @@ export function createVectorGenerationPanel(
   // without a town wall (plan §4.3 (2)): the wall choice is off, and the city settings learn the pattern and the
   // group, so they turn their wall settings off too. A village's map already reaches as far as its roads run, so it
   // has no multiplier. A compound is generated whole: it has no skeleton of its own (D7).
-  const showGroup = () => {
+  const enforcePopulationCap = (autoAdjust: boolean) => {
+    const isFort = settlementGroup.value === "fort",
+      isVillage = plotFabric.value === "burgage-village",
+      cap = isFort ? FORT_MAX_POPULATION : isVillage ? VILLAGE_MAX_POPULATION : undefined,
+      recommended = isFort ? FORT_DEFAULT_POPULATION : isVillage ? VILLAGE_DEFAULT_POPULATION : undefined;
+    if (cap !== undefined) {
+      population.max = String(cap);
+      const current = Number(population.value);
+      if (Number.isFinite(current) && current > cap) {
+        population.value = String(autoAdjust && recommended !== undefined ? recommended : cap);
+        if (editorInput?.settings.population) {
+          editorInput.settings.population.targetPopulation = Number(population.value);
+        }
+      }
+      populationCapNote.textContent = `max ${cap}`;
+      populationCapNote.hidden = false;
+    } else {
+      population.removeAttribute("max");
+      populationCapNote.hidden = true;
+    }
+  };
+  const showGroup = (autoAdjustPopulation = false) => {
+    enforcePopulationCap(autoAdjustPopulation);
     const village = plotFabric.value === "burgage-village",
       group = resolvedGroup(),
       settings = panelSettings(),
@@ -543,11 +589,14 @@ export function createVectorGenerationPanel(
       editorInput.settings.plotFabric = plotFabric.value as PlotFabric;
       if (settlementGroup.value === "auto") delete editorInput.settings.settlementGroup;
       else editorInput.settings.settlementGroup = settlementGroup.value as SettlementGroup;
+      if (editorInput.settings.population && Number.isFinite(Number(population.value))) {
+        editorInput.settings.population.targetPopulation = Number(population.value);
+      }
     }
   };
-  showGroup();
-  for (const control of [plotFabric, settlementGroup]) scope.listen(control, "change", showGroup);
-  scope.listen(population, "change", showGroup);
+  showGroup(false);
+  for (const control of [plotFabric, settlementGroup]) scope.listen(control, "change", () => showGroup(true));
+  scope.listen(population, "change", () => showGroup(false));
   // Stage timings of the last generation, always kept: shown here and logged to the developer console.
   const timingBox = document.createElement("details"),
     timingSummary = document.createElement("summary"),
@@ -662,7 +711,7 @@ export function createVectorGenerationPanel(
     commit(doc, label);
   });
   adopt.disabled = true;
-  button("cancel", () => {
+  const cancel = button("cancel", () => {
     pending = undefined;
     adopt.disabled = true;
     restore();
@@ -706,20 +755,23 @@ export function createVectorGenerationPanel(
       fail(error);
     }
   });
-  const firstAction = parent.querySelector(":scope > button") ?? details;
-  generateCity.style.cssText = "display:block;width:100%;margin:8px 0";
-  status.style.cssText = "display:block;margin:8px 0";
-  parent.insertBefore(generateCity, firstAction);
-  parent.insertBefore(status, firstAction);
-  parent.insertBefore(timingBox, firstAction);
-  body.append(diagnosticList, gapBox);
+  quickActions.append(generateCity, adopt, cancel);
+  quickBox.append(
+    quickActions,
+    status,
+    settlementGroup.parentElement!,
+    population.parentElement!,
+    plotFabric.parentElement!,
+    seed.parentElement!
+  );
+  body.append(timingBox, diagnosticList, gapBox);
   scope.listen(stage, "change", () => {
     const doc = pending?.stages.find(s => s.id === stage.value)?.document ?? pending?.document ?? read();
     draw(doc);
     showDiagnostics(doc);
     showUrban(doc);
   });
-  scope.listen(body, "input", event => {
+  const clearOnInput = (event: Event) => {
     if (event.target === stage) return;
     scope.invalidate("import");
     scope.invalidate("vector-generation-input");
@@ -727,13 +779,19 @@ export function createVectorGenerationPanel(
     pending = undefined;
     adopt.disabled = true;
     restore();
-  });
+  };
+  scope.listen(body, "input", clearOnInput);
+  scope.listen(quickBox, "input", clearOnInput);
   for (const eventName of ["click", "input"] as const)
     scope.listen(
       parent,
       eventName,
       event => {
-        if (body.contains(event.target as Node) || (event.target as Element).closest?.("[data-vector-presentation]"))
+        if (
+          body.contains(event.target as Node) ||
+          quickBox.contains(event.target as Node) ||
+          (event.target as Element).closest?.("[data-vector-presentation]")
+        )
           return;
         stop();
         pending = undefined;
@@ -804,7 +862,7 @@ export function createVectorGenerationPanel(
         blockScale.value = String(compactBlockScale(doc.urban!.settings));
       settlementGroup.value =
         editorInput?.settings.settlementGroup ?? doc.context.requestedSettings?.settlementGroup ?? "auto";
-      showGroup();
+      showGroup(false);
       stage.disabled = !!doc.generation && doc.generation.inputRevision !== doc.revision;
       status.textContent = doc.generation
         ? doc.generation.inputRevision === doc.revision
@@ -818,7 +876,7 @@ export function createVectorGenerationPanel(
     /** Show the settlement group the city settings chose (plan D3). */
     syncSettlementGroup() {
       settlementGroup.value = editorInput?.settings.settlementGroup ?? "auto";
-      showGroup();
+      showGroup(true);
     }
   };
 }

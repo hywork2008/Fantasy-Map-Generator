@@ -2,10 +2,11 @@
 
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-16（山を平らに均すメサ状頂部と片側 1 列配置を改め、山の頂点と両側の斜面に沿って構成要素を段状に配置する方針へ修正。§17 に改訂内容を記録）
-- 状態: P0〜P4b 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)・[P4a](../analytics/ce-meshless-fort-stepped-castle-p4a-20261216.md)・[P4b](../analytics/ce-meshless-fort-stepped-castle-p4b-20261216.md) の記録）。岩体のメサ化解消・岩体配置 100%・両斜面への副背骨展開（`multiBranchRate` 87.5%）を達成した。次は **P5**
+- 状態: P0〜P4b 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)・[P4a](../analytics/ce-meshless-fort-stepped-castle-p4a-20261216.md)・[P4b](../analytics/ce-meshless-fort-stepped-castle-p4b-20261216.md) の記録）。岩体のメサ化解消・岩体配置 100%・両斜面への副背骨展開（`multiBranchRate` 87.5%）を達成した。次は **P5**（ただし P5 前に [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) による `fort` の城中心配置・円形都市下書き廃止・つづら折り切れ込み廃止を先行適用する案を起票済み）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の城（`feature:castle`）。その配置（`raiseVectorCastle`）、岩体と山腹の地形（`strongholdBlueprint.ts`・`strongholdRelief.ts`）、区画と城壁（`fortCurtain.ts`）、土台と地形の整形（`VectorEarthwork`）、登城路、3D の組み立て（`vectorCastleAssembly`・`castleKit.ts`）、2D の描画
 - 前提の設計書: [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（以下「S 設計」。H0〜H5 完了、H6 実施中）。本書は S 設計の §9（城壁・城内・城外）を置き換え、§23 の「残った不具合 1」（城が岩体から外れる）の直し方を定める。さらに、メサ以外の地形では S 設計の「平らで広い頂部（`brow`）と全周の絶壁」を改め、山の頂点と両側の斜面を残す（§9.1）
 - 関連設計書:
+  - 砦の敷地・中心配置・地形生成の再設計（城中心化・円形都市下書き廃止・未接続つづら折り切れ込み廃止）: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md)
   - 砦の構造・高低差（2 段の複郭 `buildFortMultiWardPlan`）: [ce-meshless-fort-structure-and-relief.md](./ce-meshless-fort-structure-and-relief.md)
   - 城門アプローチと高さの規則 H1〜H6・B1〜B8: [ce-meshless-fort-approach-consistency.md](./ce-meshless-fort-approach-consistency.md)
   - 河川と橋の角度規則: [bridge-skew-policy.md](./bridge-skew-policy.md)
