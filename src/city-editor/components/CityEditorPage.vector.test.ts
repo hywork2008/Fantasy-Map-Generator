@@ -228,4 +228,25 @@ describe("vector share navigation", () => {
     expect(root.querySelectorAll("[data-vector-path]")).toHaveLength(0);
     expect(location.hash).toBe("");
   });
+  it("organizes meshless controls into floating windows with quick generation controls at the top", () => {
+    dispose = mountCityEditor(root);
+    useMeshless();
+    for (const cls of [".ce-toolbar", ".ce-document", ".ce-generate", ".ce-inspector", ".ce-groups", ".ce-history"]) {
+      expect(root.querySelector(`.ce-panel${cls}`)).not.toBeNull();
+    }
+    const gen = root.querySelector(".ce-generate")!;
+    const quick = gen.querySelector("[data-vector-generation-quick]")!;
+    expect(quick.querySelector('[data-generation-action="city"]')).not.toBeNull();
+    expect(quick.querySelector('[data-generation-field="settlementGroup"]')).not.toBeNull();
+    expect(quick.querySelector('[data-generation-field="population"]')).not.toBeNull();
+    expect(quick.querySelector('[data-generation-field="plotFabric"]')).not.toBeNull();
+    expect(quick.querySelector('[data-generation-field="seed"]')).not.toBeNull();
+    // Duplicate settlementGroup in city settings is hidden inside the unified generate window.
+    const dupGroup = gen.querySelector<HTMLElement>('[data-city-setting="settlementGroup"]');
+    expect(dupGroup?.parentElement?.hidden).toBe(true);
+    // Legacy copy buttons are tucked inside a collapsed details block in the document window.
+    const legacy = root.querySelector<HTMLDetailsElement>(".ce-document [data-vector-legacy-migration]");
+    expect(legacy).not.toBeNull();
+    expect(legacy?.open).toBe(false);
+  });
 });
