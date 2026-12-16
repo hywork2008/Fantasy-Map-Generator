@@ -227,7 +227,7 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
   const build = (mountMeters: number) => {
     const lattices = buildTwoTierFortLattices({
       seed: `${input.seed}:stronghold:${input.archetype}`,
-      center: input.hub,
+      center: blueprint.castlePoint,
       rangeExtentMeters: input.rangeExtentMeters,
       townExtentMeters: input.townExtentMeters,
       ops: massifOps(blueprint, input.seed, rivers, mountMeters),
@@ -248,7 +248,7 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
     const own: VectorReliefPart[] = [...lattices.parts, noise],
       soft: VectorReliefPart[] = [...(input.baseParts ?? []), ...own],
       ground = (p: Point) => (input.baseHeightAt?.(p) ?? 0) + own.reduce((sum, part) => sum + softHeight(part, p), 0),
-      hub = ground(input.hub);
+      hub = ground(blueprint.hub);
     return { soft, hub, overBrow: Math.max(...blueprint.brow.map(p => ground(p) - hub)) };
   };
   // The other ops (the tail's shoulder, ranges, erosion) add to the mount under the brow; where they lift it past the

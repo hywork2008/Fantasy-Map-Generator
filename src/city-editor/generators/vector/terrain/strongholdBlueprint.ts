@@ -47,8 +47,6 @@ const STEPPED_SUMMIT_AREA_SHARE = 0.22;
 const STEPPED_SUMMIT_MIN_RADIUS_METERS = 15;
 /** Minimum clearance of the stepped castle's lowest gate site from the town square's edge (stepped castle §8.2). */
 const GATE_EDGE_MARGIN_METERS = 60;
-/** Maximum mule-track grade for the coarse gate-reachability check (stepped castle §8.2). */
-const MULE_TRACK_MAX_GRADE = 0.18;
 const BROW_POINTS = 40;
 /** A hill's sides within this of the way up's bearing fall by a bank rather than a cliff. */
 const HILL_BANK_DEGREES = 100;
@@ -56,8 +54,6 @@ const HILL_BANK_DEGREES = 100;
 const STEEP_SIDE_TALUS_SHARE = 0.5;
 /** Share of a cliff's drop its talus takes (`talusDropShare`). */
 export const CLIFF_TALUS_SHARE = 0.2;
-/** Half the width of the ground each way up keeps (`buildStrongholdRelief` gives the ramp 10 m). */
-const ACCESS_HALF_WIDTH_METERS = 5;
 
 export interface FortReliefClassSpec {
   /** `castleRiseMeters` at relief ×1. */
@@ -214,6 +210,8 @@ export interface StrongholdBlueprintInput {
   riverPolygons?: readonly VectorPolygon[];
   /** The roads already laid: the castle keeps its precinct and its gate's approach ground off them. */
   roadLines?: readonly Point[][];
+  /** Optional upper bound on how far the foothill hub may stand from the castle (m). */
+  maxFoothillDistanceMeters?: number;
 }
 
 const TAU = Math.PI * 2;
@@ -288,17 +286,6 @@ function faceAt(
     case "lowland-moated":
       return { kind: "slope", runMeters: 40 };
   }
-}
-
-/** Bearings the way up may leave the castle by, relative to the bearing toward the hub, most wanted first (§7.3). */
-function accessOffsets(archetype: FortTerrainArchetype, reliefClass: FortReliefClass): number[] {
-  if (archetype === "escarpment-edge" || archetype === "mountain-pass" || archetype === "cuesta-crest")
-    return [180, 150, -150, 120, -120, 90, -90, 60, -60, 30, -30].map(d => d * DEG);
-  if (archetype === "lowland-moated") return [0, 30, -30, 60, -60, 90, -90].map(d => d * DEG);
-  // A hill's way up is longer than the castle stands from the hub, so it leaves sideways and winds down past it.
-  if (reliefClass === "hill") return [70, -70, 90, -90, 50, -50, 110, -110, 30, -30, 0].map(d => d * DEG);
-  if (reliefClass === "upland") return [60, -60, 45, -45, 90, -90, 30, -30, 0, 120, -120].map(d => d * DEG);
-  return [100, -100, 120, -120, 80, -80, 140, -140, 60, -60, 160, -160, 30, -30, 0].map(d => d * DEG);
 }
 
 function rect(center: Point, bearing: number, length: number, width: number): Point[] {
@@ -457,100 +444,105 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     plateauLength = plateauDrop > 0 ? 70 : 0,
     tailLength = (summitRise - wardDrop) / tailGrade + wardLength + plateauLength;
 
-  const townHalf = input.townExtentMeters / 2,
-    rangeHalf = input.rangeExtentMeters / 2;
-  const inTown = (p: Point) => Math.abs(p[0]) <= townHalf - reach - 20 && Math.abs(p[1]) <= townHalf - reach - 20;
-  const inRange = (p: Point) => Math.abs(p[0]) <= rangeHalf - 150 && Math.abs(p[1]) <= rangeHalf - 150;
+  const townHalf = input.townExtentMeters / 2;
+  const inTown = (p: Point, margin = reach + 20) =>
+    Math.abs(p[0]) <= townHalf - margin && Math.abs(p[1]) <= townHalf - margin;
 
-  // Search the castle's bearing from the hub, its distance and the way up's bearing; keep the first that holds every
-  // rule, in order of preference, else the one that broke the fewest.
+  // Castle-centred layout (redesign §4.2): anchor the summit at the map origin (`input.hub`), shifting outward only
+  // when needed to clear water (or existing FMG roads). Then pick the best of 16 bearings for the descent
+  // (`accessBearing`) and foothill hub (`foothillHub`) where external roads converge.
   const start = rng.range(0, TAU),
-    offsets = accessOffsets(archetype, reliefClass),
-    // A broad brow (a mesa's, a large castle's) reaches past the class's distances: it stands off the hub farther,
-    // after them, rather than bury it.
-    clearOfHub = reach + summitRise * 0.6 + 20,
-    distances = [
-      ...[0.5, 0.25, 0.75, 0, 1].map(t => spec.distance[0] + (spec.distance[1] - spec.distance[0]) * t),
-      ...(clearOfHub > spec.distance[1] ? [clearOfHub, clearOfHub * 1.2] : [])
-    ];
-  // The hub must stay off the rock: outside its faces, and beside the ramp, which falls 1:1 to either side.
-  const covers = (castle: Point, access: number): boolean => {
-    const dx = hub[0] - castle[0],
-      dy = hub[1] - castle[1];
-    if (Math.hypot(dx, dy) < reach + summitRise * 0.6 + 10) return true;
-    const along = dx * Math.cos(access) + dy * Math.sin(access),
-      lateral = Math.abs(-dx * Math.sin(access) + dy * Math.cos(access));
-    if (along < reach || along > reach + tailLength) return false;
-    const flat = wardLength + plateauLength,
-      height = Math.max(0, summitRise - tailGrade * Math.max(0, along - reach - flat));
-    return lateral < ACCESS_HALF_WIDTH_METERS + height + 15;
-  };
-  // The way up from the brow to the foot: the lower ward's ramp and the ward, then the climbs to the gate plateau and
-  // from it to the foot, which must find room on the town's square, in switchbacks if need be (§8.2).
-  const plateauRun = plateauDrop > 0 ? Math.max(0, plateauDrop - wardDrop) / tailGrade : 0,
-    footRun = (plateauDrop > 0 ? summitRise - plateauDrop : summitRise - wardDrop) / tailGrade,
-    tailFits = (castle: Point, access: number) => {
-      const head = at(castle, access, reach + wardLength),
-        edge = townHalf - SWITCHBACK_EDGE_METERS;
-      return (
-        Math.abs(head[0]) <= edge &&
-        Math.abs(head[1]) <= edge &&
-        roomAlong(head, access, townHalf) >=
-          (plateauRun + footRun) * Math.cos(SWITCHBACK_MAX_DEGREES * DEG) + plateauLength
-      );
-    },
-    // Coarse gate-reachability check (stepped castle §8.2): the expected lowest gate lies at least 60 m inside the
-    // town square, stays clear of non-river water and rivers, and leaves enough run toward the hub at mule-track grade.
-    gateReachable = (castle: Point, access: number) => {
-      const head = at(castle, access, reach),
-        spineLen = Math.min(tailLength, wardLength + (plateauDrop > 0 ? plateauRun + plateauLength * 0.5 : 30)),
-        room = roomAlong(head, access, townHalf),
-        gateDist = Math.min(spineLen, Math.max(0, room - (GATE_EDGE_MARGIN_METERS - SWITCHBACK_EDGE_METERS))),
-        gate = at(castle, access, reach + gateDist),
-        gateEdge = townHalf - GATE_EDGE_MARGIN_METERS;
-      if (Math.abs(gate[0]) > gateEdge || Math.abs(gate[1]) > gateEdge) return false;
-      if (nearWater(gate, WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers)) return false;
-      if (crossesRiver(head, gate, rivers)) return false;
-      const gateRise = Math.max(0, summitRise - (plateauDrop > 0 ? plateauDrop : wardDrop));
-      if (!tailFits(castle, access) && Math.hypot(hub[0] - gate[0], hub[1] - gate[1]) * MULE_TRACK_MAX_GRADE < gateRise)
-        return false;
-      return true;
-    };
-  let best: { castle: Point; access: number; broken: number; rank: number } | undefined;
-  for (const [di, distance] of distances.entries())
-    for (let k = 0; k < 16; k++) {
-      const bearing = start + (k * TAU) / 16,
-        castle = at(hub, bearing, distance),
-        toHub = bearing + Math.PI;
-      if (!inTown(castle)) continue;
-      const castleBroken =
-        (nearWater(castle, reach + WATER_CLEARANCE_METERS, [...sea, ...riverWater], rivers) ? 4 : 0) +
-        (crossesRiver(hub, castle, rivers) ? 3 : 0) +
-        (crossesWaterPolygons(hub, castle, riverWater) ? 3 : crossesWaterPolygons(hub, castle, sea) ? 2 : 0) +
-        // The town's roads keep clear of the precinct by its gate's approach ground; they are not moved on an FMG city.
-        (nearWater(castle, summitRadius + ROAD_CLEARANCE_METERS, [], roads) ? 1 : 0);
-      for (const [oi, offset] of offsets.entries()) {
-        const access = toHub + offset,
-          end = at(castle, access, reach + tailLength);
-        const broken =
-          castleBroken +
-          (covers(castle, access) ? 2 : 0) +
-          (inRange(end) ? 0 : 1) +
-          (tailFits(castle, access) ? 0 : 1) +
-          (gateReachable(castle, access) ? 0 : 2) +
-          (crossesRiver(at(castle, access, reach), end, rivers) ? 1 : 0) +
-          (sea.length &&
-          [0.33, 0.66, 1].some(t => containsRegion(sea as VectorPolygon[], at(castle, access, reach + tailLength * t)))
-            ? 1
-            : 0);
-        const rank = broken * 1000 + di * 20 + oi;
-        if (!best || rank < best.rank) best = { castle, access, broken, rank };
+    origin = hub,
+    waterPolys = [...sea, ...riverWater],
+    castlePenalty = (castle: Point): number =>
+      (nearWater(castle, reach + WATER_CLEARANCE_METERS, waterPolys, rivers) ? 4 : 0) +
+      (nearWater(castle, summitRadius + ROAD_CLEARANCE_METERS, [], roads) ? 1 : 0);
+
+  // Build candidate castle centres starting at `origin` (0 m offset), expanding radially only if `origin` has conflicts.
+  const castleCandidates: { point: Point; offset: number; broken: number }[] = [];
+  const originBroken = castlePenalty(origin);
+  if (inTown(origin)) castleCandidates.push({ point: origin, offset: 0, broken: originBroken });
+  if (originBroken > 0 || !castleCandidates.length) {
+    for (const r of [35, 65, 95, 130, 175, 225, 280]) {
+      let foundClean = false;
+      for (let k = 0; k < 16; k++) {
+        const bearing = start + (k * TAU) / 16,
+          p = at(origin, bearing, r);
+        if (!inTown(p)) continue;
+        const broken = castlePenalty(p);
+        castleCandidates.push({ point: p, offset: r, broken });
+        if (broken === 0) foundClean = true;
       }
-      if (best?.broken === 0 && best.rank < 1000) break;
+      if (foundClean) break;
     }
-  const castlePoint = best?.castle ?? at(hub, start, spec.distance[0]),
-    accessBearing = best?.access ?? start + Math.PI,
-    hubBearing = Math.atan2(hub[1] - castlePoint[1], hub[0] - castlePoint[0]),
+  }
+  if (!castleCandidates.length) castleCandidates.push({ point: origin, offset: 0, broken: originBroken });
+
+  const plateauRun = plateauDrop > 0 ? Math.max(0, plateauDrop - wardDrop) / tailGrade : 0,
+    minFootDist = Math.max(reach + 85, Math.min(spec.distance[0], townHalf - 70)),
+    maxFootCap = Math.min(townHalf - 55, input.maxFoothillDistanceMeters ?? townHalf - 55),
+    maxFootDist = Math.max(minFootDist, Math.min(maxFootCap, spec.distance[1])),
+    // Prefer the outer foothill distance first so the hub sits cleanly outside the rock mass's lower slope.
+    footDistances = [...new Set([maxFootDist, (minFootDist + maxFootDist) / 2, minFootDist].map(d => Math.round(d)))];
+
+  // Coarse gate-reachability check (stepped castle §8.2): the expected lowest gate lies at least 60 m inside the
+  // town square, stays clear of non-river water and rivers, and leaves enough run toward the foothill hub.
+  const gateReachable = (castle: Point, access: number, foot: Point) => {
+    const head = at(castle, access, reach),
+      spineLen = Math.min(tailLength, wardLength + (plateauDrop > 0 ? plateauRun + plateauLength * 0.5 : 30)),
+      room = roomAlong(head, access, townHalf),
+      gateDist = Math.min(spineLen, Math.max(0, room - (GATE_EDGE_MARGIN_METERS - SWITCHBACK_EDGE_METERS))),
+      gate = at(castle, access, reach + gateDist),
+      gateEdge = townHalf - GATE_EDGE_MARGIN_METERS;
+    if (Math.abs(gate[0]) > gateEdge || Math.abs(gate[1]) > gateEdge) return false;
+    if (nearWater(gate, WATER_CLEARANCE_METERS, waterPolys, rivers)) return false;
+    if (crossesRiver(head, gate, rivers)) return false;
+    const gateRise = Math.max(0, summitRise - (plateauDrop > 0 ? plateauDrop : wardDrop));
+    const roomToFoot = Math.hypot(foot[0] - gate[0], foot[1] - gate[1]);
+    if (roomToFoot < 15 && gateRise > 30) return false;
+    return true;
+  };
+
+  const nearestRoadDist = (p: Point): number => {
+    if (!roads.length) return 0;
+    let best = Infinity;
+    for (const line of roads)
+      for (let i = 1; i < line.length; i++) best = Math.min(best, pointSegmentDistance(p, line[i - 1], line[i]));
+    return Number.isFinite(best) ? best : 0;
+  };
+
+  let best: { castle: Point; foot: Point; access: number; broken: number; rank: number } | undefined;
+  for (const cand of castleCandidates) {
+    const castle = cand.point;
+    for (let k = 0; k < 16; k++) {
+      const access = start + (k * TAU) / 16;
+      for (const [di, footDist] of footDistances.entries()) {
+        const foot = at(castle, access, footDist),
+          head = at(castle, access, reach);
+        const footBroken =
+          (inTown(foot, 50) ? 0 : 2) +
+          (nearWater(foot, WATER_CLEARANCE_METERS + 12, waterPolys, rivers) ? 4 : 0) +
+          (crossesRiver(castle, foot, rivers) ? 3 : 0) +
+          (crossesWaterPolygons(castle, foot, riverWater) ? 3 : crossesWaterPolygons(castle, foot, sea) ? 2 : 0) +
+          (gateReachable(castle, access, foot) ? 0 : 2) +
+          (sea.length &&
+          [0.33, 0.66, 1].some(t =>
+            containsRegion(sea as VectorPolygon[], at(castle, access, reach + (footDist - reach) * t))
+          )
+            ? 1
+            : 0) +
+          (crossesRiver(head, foot, rivers) ? 1 : 0);
+        const broken = cand.broken + footBroken;
+        const roadScore = roads.length ? Math.min(200, nearestRoadDist(foot) * 0.25) : 0;
+        const rank = broken * 10000 + cand.offset * 12 + di * 15 + roadScore;
+        if (!best || rank < best.rank) best = { castle, foot, access, broken, rank };
+      }
+    }
+  }
+  const castlePoint = best?.castle ?? origin,
+    accessBearing = best?.access ?? start,
+    foothillHub = best?.foot ?? at(castlePoint, accessBearing, minFootDist),
+    hubBearing = Math.atan2(foothillHub[1] - castlePoint[1], foothillHub[0] - castlePoint[0]),
     water = sea.length || rivers.length ? waterBearing(castlePoint, sea, rivers) : undefined;
 
   // The brow: the castle's ring and its margin, stretched along the landform's axis, counter-clockwise.
@@ -566,10 +558,18 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       talusRunMeters: Math.round(cliffMeters * 0.6 + 10),
       talusDropShare: CLIFF_TALUS_SHARE
     },
-    tailRun = Math.min(400, Math.max(40, cliffMeters / (tailGrade * 1.5)));
+    footDistActual = Math.hypot(foothillHub[0] - castlePoint[0], foothillHub[1] - castlePoint[1]),
+    // Ensure the rock mass's approach slope reaches natural ground before `foothillHub` so the hub stays off the rock.
+    browClearRun = Math.max(40, footDistActual - browRadius(accessBearing, axis) - 18),
+    tailRun = Math.min(browClearRun, Math.min(400, Math.max(40, cliffMeters / (tailGrade * 1.5)))),
+    minAccessSlopeDeg = Math.min(52, Math.ceil((Math.atan2(summitRise, browClearRun) / DEG) * 1.05));
   const faceOfEdge = brow.map((_, i) => {
     const theta = ((i + 0.5) / BROW_POINTS) * TAU,
-      face = faceAt(archetype, theta, accessBearing, hubBearing, water, cliff, tailRun);
+      rawFace = faceAt(archetype, theta, accessBearing, hubBearing, water, cliff, tailRun),
+      face =
+        !lowland && rawFace.kind === "steep" && angleDiff(theta, accessBearing) <= 50 * DEG
+          ? { kind: "steep" as const, slopeDegrees: Math.max(rawFace.slopeDegrees, minAccessSlopeDeg) }
+          : rawFace;
     // A hill keeps its cliffs to the far side: the half toward the way up falls by a walkable bank.
     if (reliefClass === "hill" && face.kind === "cliff" && angleDiff(theta, accessBearing) <= HILL_BANK_DEGREES * DEG)
       return { kind: "steep" as const, slopeDegrees: 40 };
@@ -617,23 +617,29 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   const cursor = at(castlePoint, accessBearing, s);
   if (plateauDrop > 0) {
     const plateauLevel = summitRise - plateauDrop,
+      platLen = Math.min(plateauLength, 44),
       run = Math.max(0, (level - plateauLevel) / tailGrade),
-      room = Math.max(0, roomAlong(cursor, accessBearing, townHalf) - plateauLength),
-      offset = Math.min(run, room),
-      plateauStart = at(cursor, accessBearing, offset);
+      // Keep the gate plateau well short of `foothillHub` so its eased slope blends into the hillside before the hub.
+      maxOffset = Math.max(
+        0,
+        Math.min(roomAlong(cursor, accessBearing, townHalf) - platLen, footDistActual - s - platLen - 55)
+      ),
+      offset = Math.min(run, maxOffset),
+      plateauStart = at(cursor, accessBearing, offset),
+      remainingToHub = Math.max(20, footDistActual - (s + offset + platLen) - 12);
     terraces.push({
       role: "gate-plateau",
-      brow: rect(at(plateauStart, accessBearing, plateauLength / 2), accessBearing, plateauLength, 45),
+      brow: rect(at(plateauStart, accessBearing, platLen / 2), accessBearing, platLen, 38),
       levelMeters: plateauLevel,
       // Ease the gate plateau's flanks into the natural slope instead of a sharp box cut into the hillside (§4.3).
-      face: { kind: "slope", runMeters: Math.max(30, Math.round(plateauLevel * 1.4)) }
+      face: { kind: "slope", runMeters: Math.max(20, Math.min(remainingToHub, Math.round(plateauLevel * 1.1))) }
     });
   }
 
   return {
     archetype,
     reliefClass,
-    hub,
+    hub: foothillHub,
     castlePoint,
     castleRadiusMeters: input.castleRadiusMeters,
     summitRise,

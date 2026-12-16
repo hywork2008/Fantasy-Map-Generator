@@ -407,19 +407,64 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         multiWard: supportsFortMultiWard(castleStyle, garrison ?? 100)
       });
       if (stronghold) {
-        if (!settings.descriptor && doc.site && rerouteRoads) {
-          const siteCenter = doc.site.center,
-            siteRadius = Math.max(
-              60,
-              ...doc.site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1])))
-            ),
-            b = stronghold.blueprint,
+        if (!settings.descriptor && doc.site) {
+          const b = stronghold.blueprint,
             browReach = Math.max(...b.brow.map(p => Math.hypot(p[0] - b.castlePoint[0], p[1] - b.castlePoint[1])));
-          rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
-            avoidZone: { center: b.castlePoint, radiusMeters: browReach + 24 },
-            boundsPadMeters: 280,
-            maxExpansions: 45_000
-          });
+          // Shift the road hub to `foothillHub` while the castle takes the centre (redesign §4.1–4.2).
+          doc.site.center = [b.hub[0], b.hub[1]];
+          // Ensure `foothillHub` and the corridor from `castlePoint` to `foothillHub` stay inside one connected
+          // `site.domain` (until R3 replaces the circular domain), so `skeletonRoutes` never sees a disconnected island.
+          const footDisk: VectorPolygon = {
+            outer: Array.from({ length: 32 }, (_, i): Point => {
+              const a = (i / 32) * Math.PI * 2;
+              return [b.hub[0] + Math.cos(a) * 65, b.hub[1] + Math.sin(a) * 65];
+            }),
+            holes: []
+          };
+          const dx = b.hub[0] - b.castlePoint[0],
+            dy = b.hub[1] - b.castlePoint[1],
+            distToHub = Math.hypot(dx, dy) || 1,
+            nx = (-dy / distToHub) * 45,
+            ny = (dx / distToHub) * 45,
+            corridor: VectorPolygon = {
+              outer: [
+                [b.castlePoint[0] + nx, b.castlePoint[1] + ny],
+                [b.hub[0] + nx, b.hub[1] + ny],
+                [b.hub[0] - nx, b.hub[1] - ny],
+                [b.castlePoint[0] - nx, b.castlePoint[1] - ny]
+              ],
+              holes: []
+            };
+          const water = allVectorWater(doc),
+            addition = regionBoolean([footDisk], [corridor], "union"),
+            dryAddition = water.length ? regionBoolean(addition, water, "difference") : addition;
+          if (dryAddition.length) {
+            try {
+              const expanded = regionBoolean(doc.site.domain, dryAddition, "union");
+              if (expanded.length && containsRegion(expanded, doc.site.center)) doc.site.domain = expanded;
+            } catch {
+              // keep existing domain if boolean fails
+            }
+          }
+          if (rerouteRoads) {
+            const siteCenter = doc.site.center,
+              siteRadius = Math.max(
+                60,
+                ...doc.site.domain.flatMap(d =>
+                  d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1]))
+                )
+              ),
+              avoidRadius = Math.max(
+                browReach + 20,
+                Math.min(distToHub - 55, Math.max(browReach + 30, b.summitRise * 0.45))
+              );
+            rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
+              foothillHub: b.hub,
+              avoidZone: { center: b.castlePoint, radiusMeters: avoidRadius },
+              boundsPadMeters: 360,
+              maxExpansions: 55_000
+            });
+          }
         }
         return;
       }

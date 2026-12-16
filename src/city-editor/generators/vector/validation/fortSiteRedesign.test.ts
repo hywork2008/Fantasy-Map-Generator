@@ -23,6 +23,7 @@ function generateStandaloneFort(options: {
   fortRelief: FortReliefSetting;
   population: number;
   elevationRelief?: number;
+  route?: "plain" | "river" | "coast";
 }): VectorCityDocument {
   const settings: GenerationSettings = {
     ...defaultGenerationSettings(),
@@ -34,9 +35,15 @@ function generateStandaloneFort(options: {
     elevationRelief: options.elevationRelief ?? 1,
     forestSettings: { version: 1, mode: "surroundings", density: "standard" }
   };
+  const waterPatch =
+    options.route === "river"
+      ? { rivers: ["meander"] }
+      : options.route === "coast"
+        ? { coast: "bay", rivers: [] }
+        : { rivers: [] };
   settings.config = withPortTargets({
     ...settings.config,
-    rivers: [],
+    ...(waterPatch as Partial<GenerationSettings["config"]>),
     features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
   });
   const editorInput = { seed: options.seed, settings, frame: FRAME, lotOccupancy: 1, frameScale: 1 };
@@ -89,7 +96,8 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     expect(onRockShare).toBeGreaterThanOrEqual(0.9);
     expect(validateVectorDocument(doc)).toEqual([]);
     expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
-    expect(Number.isFinite(metrics.castleCenterOffsetMeters)).toBe(true);
+    // R2: castle sits near the map centre (`<= 80 m`) when unobstructed by water.
+    expect(metrics.castleCenterOffsetMeters).toBeLessThanOrEqual(80);
     expect(metrics.steepNonApproachRoads).toBeGreaterThanOrEqual(0);
     expect(metrics.steepCampBuildings).toBeGreaterThanOrEqual(0);
     expect(typeof metrics.hasCircularTownDraft).toBe("boolean");
@@ -111,6 +119,32 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
       expect(doc.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
       expect(doc.paths[`${CASTLE_FEATURE_ID}:approach`]).toBeDefined();
       expect(rock?.access ?? []).toEqual([]);
+      expect(metrics.orphanAccessLegs).toBe(0);
+      expect(metrics.castleCenterOffsetMeters).toBeLessThanOrEqual(80);
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
+    }
+  });
+
+  it("avoids water cleanly on river-bend and coastal-headland forts while keeping wall-water violations at zero (R2)", () => {
+    for (const c of [
+      {
+        seed: "r2-river-bend-0",
+        fortTerrain: "river-bend" as const,
+        fortRelief: "upland" as const,
+        route: "river" as const
+      },
+      {
+        seed: "r2-coastal-headland-0",
+        fortTerrain: "coastal-headland" as const,
+        fortRelief: "upland" as const,
+        route: "coast" as const
+      }
+    ]) {
+      const doc = generateStandaloneFort({ ...c, population: 250 });
+      const metrics = evaluateFortSiteRedesignMetrics(doc);
+      expect(doc.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+      expect(doc.paths[`${CASTLE_FEATURE_ID}:approach`]).toBeDefined();
       expect(metrics.orphanAccessLegs).toBe(0);
       expect(validateVectorDocument(doc)).toEqual([]);
       expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);

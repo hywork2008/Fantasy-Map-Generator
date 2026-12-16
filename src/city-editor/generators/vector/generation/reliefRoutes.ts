@@ -355,6 +355,8 @@ const APPROACH_APART_REACH = 1.3;
 export interface RerouteApproachesOptions {
   /** Optional circular summit/citadel exclusion zone that arterial approaches should detour around. */
   avoidZone?: { center: Point; radiusMeters: number };
+  /** Foothill hub for `fort` settlements: approaches converge here around the massif instead of `[0, 0]` (redesign §4.1). */
+  foothillHub?: Point;
   /** Local A* bounding box padding around `[from, to, center]` when bounded search is desired. */
   boundsPadMeters?: number;
   /** Maximum A* expansions per cell attempt. */
@@ -391,8 +393,10 @@ export function rerouteApproachesOnRelief(
     relaid: string[] = [],
     /** The re-laid ways so far, near the town: another approach keeps apart from them (P8i-2). */
     laidNear: Point[][] = [],
-    center = site.center,
+    center = options?.foothillHub ?? site.center,
     avoidZone = options?.avoidZone,
+    foothillHub = options?.foothillHub,
+    foothillEnds: Point[] = [],
     nearTown = (p: Point) => Math.hypot(p[0] - center[0], p[1] - center[1]) <= keepMeters * APPROACH_APART_REACH;
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" || path.origin !== "imported") continue;
@@ -400,7 +404,7 @@ export function rerouteApproachesOnRelief(
     if (line.length < 2) continue;
     const tooSteep = steepest(line, heightAt) > REROUTE_GRADE;
     const entersAvoid = !!avoidZone && lineEntersZone(line, avoidZone);
-    if (!tooSteep && !entersAvoid) continue;
+    if (!foothillHub && !tooSteep && !entersAvoid) continue;
     if (line.slice(1).some((b, k) => crosses(line[k], b))) continue;
     // The straight stretch the town grows along is kept; the way beyond it is re-laid.
     const total = line.slice(1).reduce((n, b, k) => n + Math.hypot(b[0] - line[k][0], b[1] - line[k][1]), 0),
@@ -420,7 +424,35 @@ export function rerouteApproachesOnRelief(
       before = path.source;
     let kept = [join, ...line.slice(cut + 1)],
       to = join;
-    if (avoidZone && lineEntersZone(kept, avoidZone)) {
+    if (foothillHub) {
+      // Aim the approach to a clear point just outside `foothillHub` on the side facing `from`, keeping off water,
+      // the massif avoidZone, and previously placed foothill endpoints.
+      const baseAngle = Math.atan2(from[1] - foothillHub[1], from[0] - foothillHub[0]),
+        approachRadius = 32;
+      let chosen: Point | undefined;
+      for (let stepDeg = 0; stepDeg <= 180 && !chosen; stepDeg += 20) {
+        const signs = stepDeg === 0 ? [1] : [1, -1];
+        for (const sgn of signs) {
+          const ang = baseAngle + (sgn * stepDeg * Math.PI) / 180,
+            cand: Point = [
+              foothillHub[0] + Math.cos(ang) * approachRadius,
+              foothillHub[1] + Math.sin(ang) * approachRadius
+            ];
+          if (
+            avoidZone &&
+            Math.hypot(cand[0] - avoidZone.center[0], cand[1] - avoidZone.center[1]) < avoidZone.radiusMeters + 6
+          )
+            continue;
+          if (containsRegion(water, cand) || crosses(foothillHub, cand)) continue;
+          if (!containsRegion(site.domain, cand)) continue;
+          if (foothillEnds.some(q => Math.hypot(cand[0] - q[0], cand[1] - q[1]) < 18)) continue;
+          chosen = cand;
+          break;
+        }
+      }
+      to = chosen ?? foothillHub;
+      kept = [to];
+    } else if (avoidZone && lineEntersZone(kept, avoidZone)) {
       const innerEnd = line[line.length - 1];
       const baseRadius = Math.max(24, Math.hypot(innerEnd[0] - center[0], innerEnd[1] - center[1]));
       const baseAngle = Math.atan2(innerEnd[1] - center[1], innerEnd[0] - center[0]);
@@ -452,11 +484,12 @@ export function rerouteApproachesOnRelief(
       }
     }
     const outerStillSteep = steepest(line.slice(0, cut + 1).concat([join]), heightAt) > REROUTE_GRADE;
-    if (!outerStillSteep && !entersAvoid) continue;
+    if (!foothillHub && !outerStillSteep && !entersAvoid) continue;
     const blocked = (p: Point) =>
       containsRegion(water, p) ||
       (!!avoidZone && Math.hypot(p[0] - avoidZone.center[0], p[1] - avoidZone.center[1]) < avoidZone.radiusMeters);
-    const bounded = options?.boundsPadMeters !== undefined || options?.maxExpansions !== undefined || !!avoidZone;
+    const bounded =
+      options?.boundsPadMeters !== undefined || options?.maxExpansions !== undefined || !!avoidZone || !!foothillHub;
     const pad = options?.boundsPadMeters ?? 280;
     const starts = edgeStarts(from, half, 10);
     const xs = [from[0], to[0], center[0], ...starts.map(s => s.point[0])];
@@ -472,18 +505,25 @@ export function rerouteApproachesOnRelief(
           ...(options?.maxExpansions !== undefined ? { maxExpansions: options.maxExpansions } : {})
         }
       : undefined;
-    const attempts: readonly { cell: number; limit: number }[] = bounded
+    const attempts: readonly { cell: number; limit: number }[] = foothillHub
       ? [
-          { cell: 10, limit: CART_GRADE },
-          { cell: 14, limit: CART_GRADE },
-          { cell: 18, limit: CART_GRADE },
-          ...(entersAvoid ? [{ cell: 16, limit: 0.16 }] : [])
-        ]
-      : [
-          { cell: 8, limit: CART_GRADE },
           { cell: 12, limit: CART_GRADE },
-          { cell: 16, limit: CART_GRADE }
-        ];
+          { cell: 16, limit: 0.15 },
+          { cell: 20, limit: 0.18 },
+          { cell: 24, limit: 0.25 }
+        ]
+      : bounded
+        ? [
+            { cell: 10, limit: CART_GRADE },
+            { cell: 14, limit: CART_GRADE },
+            { cell: 18, limit: CART_GRADE },
+            ...(entersAvoid ? [{ cell: 16, limit: 0.16 }] : [])
+          ]
+        : [
+            { cell: 8, limit: CART_GRADE },
+            { cell: 12, limit: CART_GRADE },
+            { cell: 16, limit: CART_GRADE }
+          ];
     // A lattice fine enough to find the way, then coarser ones whose hairpins leave room for the road's width.
     // Unbounded calls keep the whole-map search; stronghold avoidance uses bounded local search.
     for (const { cell, limit } of attempts) {
@@ -504,6 +544,7 @@ export function rerouteApproachesOnRelief(
       // stays straight instead (steep, but its own).
       if (
         !entersAvoid &&
+        !foothillHub &&
         route.some(
           p =>
             nearTown(p) &&
@@ -530,6 +571,7 @@ export function rerouteApproachesOnRelief(
         path.revision++;
         relaid.push(path.id);
         laidNear.push(route.filter(nearTown));
+        if (foothillHub) foothillEnds.push(to);
         break;
       } catch {
         path.source = before;
