@@ -71,7 +71,11 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { validateVectorDocument } from "./document";
 import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
-import { evaluateStrongholdReliefMetrics, guardedArcShare } from "./fortTerrainMetrics";
+import {
+  evaluateFortSiteRedesignMetrics,
+  evaluateStrongholdReliefMetrics,
+  guardedArcShare
+} from "./fortTerrainMetrics";
 
 const OUT = process.env.CE_FORT_RELIEF_H6_OUT;
 const SEEDS = Number(process.env.CE_FORT_RELIEF_H6_SEEDS ?? 2);
@@ -308,6 +312,12 @@ interface H6Case {
   /** `frameScale` 2 gives the same relief parts and castle (seed 0 at `Relief scale` 1 only). */
   frameScaleSameRelief?: boolean;
   frameScaleCastleShiftMeters?: number;
+  /** Fort site & terrain redesign metrics (docs/plan/ce-meshless-fort-site-and-terrain-redesign.md §6). */
+  castleCenterOffsetMeters?: number;
+  orphanAccessLegs: number;
+  steepNonApproachRoads: number;
+  steepCampBuildings: number;
+  hasCircularTownDraft: boolean;
   /** Stepped castle §11 (P0 baseline of the flat castle): the court's tiers, one, or two with a raised inner ward. */
   tierCount?: number;
   /** From the gate's level up to the highest tier's floor. */
@@ -534,9 +544,23 @@ function measureTierPlan(doc: VectorCityDocument, row: H6Case): void {
     }),
     ring = ringOf(curtain),
     target = fortTargetCurtainArea(garrison),
+    summitCenter = polygonCentroid(ring),
+    spine = rock.access?.length
+      ? [summitCenter, ...rock.access.flatMap(a => a.line)]
+      : rock.accessBearing !== undefined
+        ? [
+            summitCenter,
+            ...[100, 200, 300].map(
+              (d): Point => [
+                summitCenter[0] + Math.cos(rock.accessBearing!) * d,
+                summitCenter[1] + Math.sin(rock.accessBearing!) * d
+              ]
+            )
+          ]
+        : [summitCenter],
     plan = planCastleTiers({
       summit: { outline: ring, levelMeters: assembly.baseMeters },
-      spine: [polygonCentroid(ring), ...(rock.access ?? []).flatMap(a => a.line)],
+      spine,
       ground: court.heightAt,
       blocked: p => court.waterAt(p) !== null,
       reliefClass: summary.reliefClass,
@@ -579,6 +603,7 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     height = vectorTerrain(doc).heightAt,
     summary = doc.context.fortStronghold,
     metrics = evaluateStrongholdReliefMetrics(doc),
+    redesign = evaluateFortSiteRedesignMetrics(doc),
     diagnostics = [...new Set((doc.generation?.diagnostics ?? []).map(d => d.code))].sort();
   const t0 = performance.now(),
     data = vectorRenderData(doc),
@@ -614,7 +639,12 @@ function measure(spec: Spec, seed: string, checkFrame: boolean): H6Case {
     generateMs: Math.round(ms),
     reliefJsonChars: relief ? JSON.stringify(relief).length : 0,
     terrainFloats: mesh ? mesh.points.length * 3 : 0,
-    renderMs: Math.round(renderMs)
+    renderMs: Math.round(renderMs),
+    ...(castle ? { castleCenterOffsetMeters: r1(redesign.castleCenterOffsetMeters) } : {}),
+    orphanAccessLegs: redesign.orphanAccessLegs,
+    steepNonApproachRoads: redesign.steepNonApproachRoads,
+    steepCampBuildings: redesign.steepCampBuildings,
+    hasCircularTownDraft: redesign.hasCircularTownDraft
   };
   if (castle && doc.site) row.castleInDomain = containsRegion(doc.site.domain, polygonCentroid(castle.boundary.outer));
   if (rock && relief) {
@@ -832,6 +862,16 @@ it.skipIf(!OUT)(
       overRenderBudget: cases.filter(c => c.terrainFloats > RENDER_BUDGET).length,
       medianRenderMs: Math.round(median(cases.map(c => c.renderMs))),
       maxRenderMs: Math.max(0, ...cases.map(c => c.renderMs)),
+      redesign: {
+        castleCenterOffsetMeters: stat(
+          cases.map(c => c.castleCenterOffsetMeters).filter((v): v is number => typeof v === "number")
+        ),
+        orphanAccessCases: cases.filter(c => c.orphanAccessLegs > 0).length,
+        orphanAccessLegsTotal: cases.reduce((n, c) => n + c.orphanAccessLegs, 0),
+        steepNonApproachRoadCases: cases.filter(c => c.steepNonApproachRoads > 0).length,
+        steepCampBuildingCases: cases.filter(c => c.steepCampBuildings > 0).length,
+        circularTownDraftCases: cases.filter(c => c.hasCircularTownDraft).length
+      },
       stepped: steppedSummary(cases)
     };
     mkdirSync(dirname(OUT!), { recursive: true });

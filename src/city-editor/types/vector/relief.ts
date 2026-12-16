@@ -89,8 +89,11 @@ export interface VectorReliefRockMassPart {
   defaultFace: VectorRockFace;
   /** Ways up: along each line, from its first point outward, the ground falls from `startMeters` (the summit where
    * absent; a terrace's level for a way from a terrace) at `gradePercent`, its sides at `sideDegrees` (45 where
-   * absent: a spur's natural flanks are gentler), wherever the faces would fall faster. */
+   * absent: a spur's natural flanks are gentler), wherever the faces would fall faster. Retained for save
+   * compatibility; newly generated forts omit pre-carved switchback tails (redesign §4.3). */
   access?: { line: Point[]; widthMeters: number; gradePercent: number; startMeters?: number; sideDegrees?: number }[];
+  /** Bearing (radians from +X) down the natural approach spur from the summit brow (redesign R1). */
+  accessBearing?: number;
   /** Seeded roughness: the brow recedes inward by up to `browMeters`, the faces vary by up to `faceMeters`. */
   roughness?: { browMeters: number; faceMeters: number; seed: number };
 }
@@ -150,6 +153,19 @@ export type VectorEarthwork =
       floorMeters: number;
       /** Width of the level floor. */
       floorWidthMeters: number;
+    }
+  | {
+      kind: "road-grade";
+      id: string;
+      ownerId?: string;
+      /** Centreline of the confirmed road that the earthwork grades. */
+      line: Point[];
+      /** Target roadbed elevation (m) at each vertex of `line`. */
+      elevationsMeters: number[];
+      /** Full roadbed width (m). */
+      widthMeters: number;
+      /** Lateral bank width (m) over which cut/fill blends smoothly back into natural ground. */
+      bankWidthMeters: number;
     };
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §8). The ground is a function of the

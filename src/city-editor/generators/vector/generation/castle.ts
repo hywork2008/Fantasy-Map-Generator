@@ -494,6 +494,66 @@ function renumberTierSubset(subset: readonly CastleTier[]): CastleTier[] {
   });
 }
 
+/** Bearing (radians from +X) down a stronghold rock's approach spur (redesign R1). */
+function strongholdAccessBearing(rock: VectorReliefRockMassPart, hub?: Point): number {
+  if (rock.accessBearing !== undefined) return rock.accessBearing;
+  const summit = polygonCentroid(rock.brow),
+    exit = rock.access?.[0]?.line[0];
+  if (exit) return Math.atan2(exit[1] - summit[1], exit[0] - summit[0]);
+  if (hub) return Math.atan2(hub[1] - summit[1], hub[0] - summit[0]);
+  return 0;
+}
+
+/** Point where the ray from `summit` along `bearing` exits `brow`. */
+function browExitPoint(brow: readonly Point[], summit: Point, bearing: number): Point {
+  const dx = Math.cos(bearing),
+    dy = Math.sin(bearing);
+  let bestT = Infinity,
+    bestPt: Point | undefined;
+  for (let i = 0; i < brow.length; i++) {
+    const a = brow[i],
+      b = brow[(i + 1) % brow.length],
+      ex = b[0] - a[0],
+      ey = b[1] - a[1],
+      denom = dx * ey - dy * ex;
+    if (Math.abs(denom) < 1e-9) continue;
+    const wx = a[0] - summit[0],
+      wy = a[1] - summit[1],
+      t = (wx * ey - wy * ex) / denom,
+      s = (wx * dy - wy * dx) / denom;
+    if (t > 1e-6 && s >= -1e-6 && s <= 1 + 1e-6 && t < bestT) {
+      bestT = t;
+      bestPt = [summit[0] + dx * t, summit[1] + dy * t];
+    }
+  }
+  if (bestPt) return bestPt;
+  return brow.reduce((best, p) =>
+    (p[0] - summit[0]) * dx + (p[1] - summit[1]) * dy > (best[0] - summit[0]) * dx + (best[1] - summit[1]) * dy
+      ? p
+      : best
+  );
+}
+
+/** Main stepped-castle spine down a stronghold rock: legacy `rock.access` if present, else natural spur along `accessBearing` (redesign §5). */
+function strongholdSpineLine(rock: VectorReliefRockMassPart, summitCenter: Point, mapHalf?: number): Point[] {
+  if (rock.access?.length) return [summitCenter, ...rock.access.flatMap(a => a.line)];
+  const bearing = strongholdAccessBearing(rock),
+    ux = Math.cos(bearing),
+    uy = Math.sin(bearing),
+    limit = mapHalf !== undefined ? mapHalf - 20 : Infinity,
+    terraces = (rock.terraces ?? [])
+      .map(t => polygonCentroid(t.brow))
+      .sort((a, b) => distance(a, summitCenter) - distance(b, summitCenter)),
+    pts: Point[] = [summitCenter, ...terraces],
+    anchor = pts[pts.length - 1];
+  for (let d = 25; d <= 300; d += 25) {
+    const p: Point = [anchor[0] + ux * d, anchor[1] + uy * d];
+    if (Math.abs(p[0]) > limit || Math.abs(p[1]) > limit) break;
+    pts.push(p);
+  }
+  return pts.filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);
+}
+
 function steppedFortSites(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
@@ -504,7 +564,7 @@ function steppedFortSites(
 ): { site: VectorPolygon; tiers: CastleTier[] }[] {
   const reliefClass = doc.context.fortStronghold?.reliefClass,
     archetype = doc.context.fortStronghold?.archetype;
-  if (!reliefClass || !rock.access?.length || site.holes.length) return [];
+  if (!reliefClass || (!rock.access?.length && rock.accessBearing === undefined) || site.holes.length) return [];
   const inset = castleCurtainInset(doc, settings, false, site.outer);
   let summit: Point[];
   let range: { low: number; high: number };
@@ -514,7 +574,8 @@ function steppedFortSites(
   } catch {
     return [];
   }
-  const baseSpine: Point[] = [polygonCentroid(summit), ...rock.access.flatMap(a => a.line)],
+  const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2,
+    baseSpine: Point[] = strongholdSpineLine(rock, polygonCentroid(summit), mapHalf),
     bentSpine = hub ? bentSpineTowardHub(baseSpine, hub) : undefined,
     spines = bentSpine ? [baseSpine, bentSpine] : [baseSpine],
     flankSpines = flankSpinesForRock(summit, baseSpine, court, archetype);
@@ -948,8 +1009,7 @@ export function reserveVectorCastle(
     const rockCandidate: FortStrongholdCandidate[] = [];
     if (rock && height) {
       const point = polygonCentroid(rock.brow),
-        exit = rock.access?.[0]?.line[0],
-        bearing = exit ? Math.atan2(exit[1] - point[1], exit[0] - point[0]) : 0;
+        bearing = strongholdAccessBearing(rock, hub);
       rockCandidate.push({
         point,
         elevationMeters: rock.summitMeters,
@@ -2477,6 +2537,8 @@ interface StrongholdWayUp {
   bearing: number;
   /** How far along `course` the tail to the foot may first be left: past its head and its first stretch. */
   tailLeaveFrom: number;
+  /** True when the rock has no pre-carved `access` ramps and the ascent routes directly over the natural slope (R1). */
+  natural?: boolean;
 }
 
 /** Room the ascent's road keeps from the edge of the map the town is cut to. */
@@ -2503,7 +2565,27 @@ function strongholdWayUp(
   const access = rock.access ?? [],
     full = access.flatMap(a => a.line).filter((p, i, a) => i === 0 || distance(p, a[i - 1]) > 0.5),
     tailHead = access.at(-1)?.line[0];
-  if (full.length < 2 || !tailHead) return undefined;
+  if (full.length < 2 || !tailHead) {
+    if (rock.accessBearing === undefined) return undefined;
+    const summit = polygonCentroid(rock.brow),
+      bearing = rock.accessBearing,
+      exit = browExitPoint(rock.brow, summit, bearing),
+      clampCoord = (v: number) => Math.max(-mapHalf, Math.min(mapHalf, v)),
+      terraces = (rock.terraces ?? [])
+        .map(t => polygonCentroid(t.brow))
+        .filter(p => Math.abs(p[0]) <= mapHalf && Math.abs(p[1]) <= mapHalf)
+        .sort((a, b) => distance(a, summit) - distance(b, summit)),
+      last = terraces[terraces.length - 1] ?? exit,
+      foot: Point = [clampCoord(last[0] + Math.cos(bearing) * 140), clampCoord(last[1] + Math.sin(bearing) * 140)],
+      course = [exit, ...terraces, foot].filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5);
+    return {
+      course: course.length >= 2 ? course : [exit, foot],
+      leave: course[course.length - 1] ?? foot,
+      bearing,
+      tailLeaveFrom: 0,
+      natural: true
+    };
+  }
   let onTail = false,
     courseLength = 0,
     tailLeaveFrom = Infinity;
@@ -2556,13 +2638,24 @@ const ACCESS_PROBE_SIDE_METERS = 30;
  */
 function strongholdAccessKind(rock: VectorReliefRockMassPart, height: (p: Point) => number): StrongholdAccessKind {
   const line = rock.access?.[0]?.line;
-  if (!line || line.length < 2) return "neck";
-  const [a, b] = line,
-    length = distance(a, b) || 1,
-    ux = (b[0] - a[0]) / length,
-    uy = (b[1] - a[1]) / length,
-    along = Math.min(ACCESS_PROBE_ALONG_METERS, length),
-    p: Point = [a[0] + ux * along, a[1] + uy * along],
+  let a: Point, ux: number, uy: number, along: number;
+  if (line && line.length >= 2) {
+    const [p0, p1] = line,
+      length = distance(p0, p1) || 1;
+    a = p0;
+    ux = (p1[0] - p0[0]) / length;
+    uy = (p1[1] - p0[1]) / length;
+    along = Math.min(ACCESS_PROBE_ALONG_METERS, length);
+  } else if (rock.accessBearing !== undefined) {
+    const summit = polygonCentroid(rock.brow);
+    a = browExitPoint(rock.brow, summit, rock.accessBearing);
+    ux = Math.cos(rock.accessBearing);
+    uy = Math.sin(rock.accessBearing);
+    along = ACCESS_PROBE_ALONG_METERS;
+  } else {
+    return "neck";
+  }
+  const p: Point = [a[0] + ux * along, a[1] + uy * along],
     top = height(p),
     drops = [1, -1].map(
       side => top - height([p[0] - uy * ACCESS_PROBE_SIDE_METERS * side, p[1] + ux * ACCESS_PROBE_SIDE_METERS * side])
@@ -2715,17 +2808,23 @@ function strongholdAscentRoute(
     sideLength = distance(side.a, side.b) || 1;
   let normal: Point = [-(side.b[1] - side.a[1]) / sideLength, (side.b[0] - side.a[0]) / sideLength];
   if (normal[0] * (start[0] - centre[0]) + normal[1] * (start[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
-  const head = way.course[0],
+  const head = way.natural ? target : way.course[0],
     leg = Math.min(straightMeters, Math.max(4, distance(start, head) - 4)),
     out: Point = [start[0] + normal[0] * leg, start[1] + normal[1] * leg],
     downTo = (at: { point: Point; index: number }) =>
-      [out, ...way.course.slice(0, at.index), at.point].filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5),
+      way.natural
+        ? [out]
+        : [out, ...way.course.slice(0, at.index), at.point].filter(
+            (p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.5
+          ),
     // One rounding over the whole way, the turn where the road leaves the ramps included.
     compose = (ramp: Point[], cart: Point[]) => [
       start,
       ...roundCorners([...ramp, ...(cart.length > 1 ? cart.slice(1) : [])], ASCENT_TURN_METERS)
     ];
-  const samples = courseSamples(way.course, way.tailLeaveFrom, RAMP_STEP_METERS),
+  const samples = way.natural
+      ? [{ point: out, at: 0, index: 0 }]
+      : courseSamples(way.course, way.tailLeaveFrom, RAMP_STEP_METERS),
     nearest = samples.reduce((a, b) => (distance(b.point, target) < distance(a.point, target) ? b : a));
   if (distance(nearest.point, target) < 4) return compose([...downTo(nearest).slice(0, -1), target], []);
 
@@ -2738,7 +2837,9 @@ function strongholdAscentRoute(
     ),
     pts = [...samples.map(q => q.point), target],
     // Room to wind in: a road leaving the ramps high above the town needs it to lose its height at a mule's grade.
-    pad = Math.min(400, Math.max(90, (Math.max(...samples.map(q => height(q.point))) - height(target)) / 0.18 / 4)),
+    pad = way.natural
+      ? Math.min(450, Math.max(120, Math.abs(height(out) - height(target)) / 0.18 / 3))
+      : Math.min(400, Math.max(90, (Math.max(...samples.map(q => height(q.point))) - height(target)) / 0.18 / 4)),
     bounds: [number, number, number, number] = [
       Math.max(-mapHalf, Math.min(...pts.map(p => p[0])) - pad),
       Math.max(-mapHalf, Math.min(...pts.map(p => p[1])) - pad),
@@ -2767,8 +2868,14 @@ function strongholdAscentRoute(
     // Above where the tail may be left the road keeps off the ramps it came down; it crosses none of them, nor the gate's
     // leg, nor the precinct.
     above = downTo(samples[0]),
-    nearAbove = (p: Point) => above.some((a, i) => i > 0 && pointSegmentDistance(p, above[i - 1], a) < 8),
-    crossesLine = segmentCrossingIndex([...lines, [...precinct, precinct[0]], [start, ...above], way.course]),
+    nearAbove = (p: Point) =>
+      !way.natural && above.some((a, i) => i > 0 && pointSegmentDistance(p, above[i - 1], a) < 8),
+    crossesLine = segmentCrossingIndex([
+      ...lines,
+      [...precinct, precinct[0]],
+      [start, ...above],
+      ...(way.natural ? [] : [way.course])
+    ]),
     // The probes of a step are read again by the step back, by the next grade's search on the same lattice and by the
     // next road tried from the gate: each point's ground is read once (to a quarter metre).
     probe = (p: Point) => {
@@ -2797,7 +2904,7 @@ function strongholdAscentRoute(
       containsRegion(water, p) ||
       containsRegion(walls, p) ||
       pointInPolygon(p, precinct) ||
-      pointInPolygon(p, brow) ||
+      ((!way.natural || distance(p, out) > 16) && pointInPolygon(p, brow)) ||
       Math.abs(p[0]) > mapHalf ||
       Math.abs(p[1]) > mapHalf ||
       nearAbove(p),
@@ -3434,6 +3541,7 @@ function layVectorCastleWorks(
     relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
   if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
   else rampCastleGateTier(built, gatePoint);
+  gradeCastleApproach(built);
   const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,
       settings,
@@ -3896,6 +4004,67 @@ function rampCastleGateTier(doc: VectorCityDocument, gatePoint: Point) {
       ? { ...w, ramp: coarse.length >= 2 ? coarse : ramp, rampRunMeters: run }
       : w
   );
+  invalidateVectorTerrain(doc);
+}
+
+/** Maximum number of centreline vertices stored on a `road-grade` earthwork. */
+const APPROACH_GRADE_MAX_POINTS = 256;
+/** Target spacing (m) between vertices of a `road-grade` earthwork along the confirmed approach road. */
+const APPROACH_GRADE_STEP_METERS = 8;
+/** Full roadbed width (m) and lateral slope blend width (m) of the post-route approach earthwork (redesign §4.3). */
+const APPROACH_GRADE_WIDTH_METERS = 5.5;
+const APPROACH_GRADE_BANK_METERS = 6;
+
+/**
+ * Apply minimal cut/fill roadbed grading along the confirmed `feature:castle:approach` polyline alone (redesign §4.3).
+ * Never runs on unconfirmed candidate routes, so unused cuts cannot remain on the mountainside.
+ */
+function gradeCastleApproach(doc: VectorCityDocument): void {
+  const relief = doc.environment?.relief,
+    feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  if (!relief || !feature || !approach || !strongholdRock(doc)) return;
+  const raw = samplePath(approach);
+  if (raw.length < 2) return;
+  // Start just outside the castle precinct so the roadbed never disturbs the levelled castle court.
+  let startIdx = 0;
+  while (startIdx < raw.length - 1 && containsRegion([feature.boundary], raw[startIdx].point)) startIdx++;
+  const outside = raw.slice(startIdx);
+  if (outside.length < 2) return;
+  const totalLen = outside[outside.length - 1].distance - outside[0].distance;
+  if (totalLen < 4) return;
+  const step = Math.max(APPROACH_GRADE_STEP_METERS, totalLen / (APPROACH_GRADE_MAX_POINTS - 1)),
+    pts: Point[] = [outside[0].point];
+  let lastDist = outside[0].distance;
+  for (let i = 1; i < outside.length - 1; i++) {
+    if (outside[i].distance - lastDist >= step) {
+      pts.push(outside[i].point);
+      lastDist = outside[i].distance;
+    }
+  }
+  const endPt = outside[outside.length - 1].point;
+  if (distance(pts[pts.length - 1], endPt) > 0.5) pts.push(endPt);
+  if (pts.length < 2) return;
+
+  const ground = vectorTerrain(doc).heightAt;
+  let heights = pts.map(p => ground(p));
+  // Smooth local terrain bumps along the roadbed while pinning the gate threshold and road junction.
+  for (let pass = 0; pass < 4; pass++) {
+    const next = heights.slice();
+    for (let i = 1; i < heights.length - 1; i++)
+      next[i] = 0.25 * heights[i - 1] + 0.5 * heights[i] + 0.25 * heights[i + 1];
+    heights = next;
+  }
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  relief.earthworks.push({
+    kind: "road-grade",
+    id: `${CASTLE_FEATURE_ID}:approach-grade`,
+    ownerId: CASTLE_FEATURE_ID,
+    line: pts,
+    elevationsMeters: heights.map(r2),
+    widthMeters: APPROACH_GRADE_WIDTH_METERS,
+    bankWidthMeters: APPROACH_GRADE_BANK_METERS
+  });
   invalidateVectorTerrain(doc);
 }
 

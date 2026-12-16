@@ -252,7 +252,61 @@ function pointInRing(point: Point, ring: readonly Point[]): boolean {
   return inside;
 }
 
-/** The ground with the earthworks: platforms level it, mounds raise it (max), ditches cut it (min) (§4.2). */
+const ROAD_GRADE_BOUNDS = new WeakMap<object, [number, number, number, number]>();
+
+/**
+ * Roadbed grading earthwork along a confirmed road polyline (redesign §4.3): levels the roadbed to the interpolated
+ * elevation along `line` within `widthMeters / 2`, and eases cut/fill smoothly back to `ground` over `bankWidthMeters`.
+ */
+function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, ground: number, point: Point): number {
+  const n = e.line.length;
+  if (n < 2 || e.elevationsMeters.length !== n) return ground;
+  let box = ROAD_GRADE_BOUNDS.get(e);
+  if (!box) {
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+    for (const [x, y] of e.line) {
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    box = [minX, minY, maxX, maxY];
+    ROAD_GRADE_BOUNDS.set(e, box);
+  }
+  const half = e.widthMeters / 2,
+    reach = half + e.bankWidthMeters;
+  if (point[0] < box[0] - reach || point[1] < box[1] - reach || point[0] > box[2] + reach || point[1] > box[3] + reach)
+    return ground;
+  let bestDistSq = Infinity,
+    bestLevel = ground;
+  const px = point[0],
+    py = point[1];
+  for (let i = 0; i < n - 1; i++) {
+    const a = e.line[i],
+      b = e.line[i + 1],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      lenSq = dx * dx + dy * dy,
+      t = lenSq > 1e-12 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / lenSq)) : 0,
+      ex = px - a[0] - dx * t,
+      ey = py - a[1] - dy * t,
+      dSq = ex * ex + ey * ey;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestLevel = e.elevationsMeters[i] + (e.elevationsMeters[i + 1] - e.elevationsMeters[i]) * t;
+    }
+  }
+  const d = Math.sqrt(bestDistSq);
+  if (d >= reach) return ground;
+  if (d <= half || e.bankWidthMeters <= 1e-6) return bestLevel;
+  const w = smoothstep((d - half) / e.bankWidthMeters);
+  return bestLevel * (1 - w) + ground * w;
+}
+
+/** The ground with the earthworks: platforms level it, mounds raise it (max), road-grades smooth roads, ditches cut it (min) (§4.2). */
 export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural: number, point: Point): number {
   let height = natural;
   for (const e of earthworks) if (e.kind === "platform") height = platformHeight(e, height, point);
@@ -266,6 +320,7 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
         level = d <= e.summitRadiusMeters ? e.summitMeters : e.summitMeters + (levelled - e.summitMeters) * t;
       height = Math.max(height, level);
     }
+  for (const e of earthworks) if (e.kind === "road-grade") height = roadGradeHeight(e, height, point);
   for (const e of earthworks)
     if (e.kind === "ditch") {
       const d = distanceToLine(point, e.line, e.closed),

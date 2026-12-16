@@ -130,18 +130,19 @@ function massifOps(
       ),
       jitter: 0.25
     });
-  const tail = b.access.at(-1);
-  if (tail && base > 2)
+  // Natural approach spur along `accessBearing` (redesign §4.3): a gentle ridge shoulder instead of a pre-carved ramp.
+  if (base > 2) {
+    const spurReach = Math.min(Math.max(distance * 0.85, 160), Math.max(140, b.summitRise * 1.8));
     ops.push({
       kind: "range",
       from: b.castlePoint,
-      to: [(tail.line[0][0] + tail.line[1][0]) / 2, (tail.line[0][1] + tail.line[1][1]) / 2],
-      // Under the ramp's mid level, so the way up rides the shoulder and never meets soft ground above it.
-      heightMeters: Math.min(base * 0.6, tail.startRise * 0.4),
-      widthMeters: 70,
+      to: at(b.castlePoint, b.accessBearing, spurReach),
+      heightMeters: Math.min(base * 0.65, b.summitRise * 0.38),
+      widthMeters: 85,
       meander: 0.12,
       prominences: false
     });
+  }
   {
     // Ranges behind the castle, and lower ones across the valley, so the foot hub lies in a valley among heights; a
     // lowland moat's plain only rolls. A way up that leaves away from the hub runs where the range behind would
@@ -277,13 +278,18 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
     faces: blueprint.faces,
     // Only the terraces fall by the default face: as the flanks of the spur the way up runs down.
     defaultFace: { kind: "steep", slopeDegrees: FORT_RELIEF_CLASS_SPECS[blueprint.reliefClass].spurFlankDegrees },
-    access: blueprint.access.map(a => ({
-      line: a.line,
-      widthMeters: ACCESS_WIDTH_METERS,
-      gradePercent: a.gradePercent,
-      startMeters: hubMeters + a.startRise,
-      sideDegrees: FORT_RELIEF_CLASS_SPECS[blueprint.reliefClass].spurFlankDegrees
-    })),
+    accessBearing: blueprint.accessBearing,
+    ...(blueprint.access.length
+      ? {
+          access: blueprint.access.map(a => ({
+            line: a.line,
+            widthMeters: ACCESS_WIDTH_METERS,
+            gradePercent: a.gradePercent,
+            startMeters: hubMeters + a.startRise,
+            sideDegrees: FORT_RELIEF_CLASS_SPECS[blueprint.reliefClass].spurFlankDegrees
+          }))
+        }
+      : {}),
     ...(blueprint.archetype === "lowland-moated"
       ? {}
       : {

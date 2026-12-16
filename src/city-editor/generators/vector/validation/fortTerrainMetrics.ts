@@ -2,9 +2,11 @@ import { polygonCentroid } from "@/city-editor/generators/geom";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { CART_GRADE } from "@/city-editor/generators/vector/generation/reliefRoutes";
 import { vectorTownExtent } from "@/city-editor/generators/vector/generation/townExtent";
-import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
-import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorGroundNow, vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -568,5 +570,150 @@ export function evaluateStrongholdReliefMetrics(
       radiusMeters: 20
     }).maxCliffMeters,
     ...accessRouteMetrics(approach ? samplePath(approach).map(s => s.point) : [], heightAt)
+  };
+}
+
+/**
+ * Fort site and terrain redesign metrics (docs/plan/ce-meshless-fort-site-and-terrain-redesign.md §6).
+ */
+export interface FortSiteRedesignMetrics {
+  /** Distance of the castle centre from the map origin `[0, 0]` (m). */
+  castleCenterOffsetMeters: number;
+  /** Count of `rock-mass.access` segments not followed by `feature:castle:approach`. */
+  orphanAccessLegs: number;
+  /** Count of non-approach roads (`role === "road"`) crossing slopes steeper than 18%. */
+  steepNonApproachRoads: number;
+  /** Count of outer camp buildings (`urban:compound:camp:*`) standing on slopes steeper than 15%. */
+  steepCampBuildings: number;
+  /** Whether `site.domain` still carries a population-sized circular town draft. */
+  hasCircularTownDraft: boolean;
+}
+
+const NON_APPROACH_ROAD_STEEP_GRADE = 0.18;
+const CAMP_BUILDING_STEEP_GRADE = 0.15;
+const ORPHAN_ACCESS_MIN_SEGMENT_METERS = 4;
+const CIRCULAR_DRAFT_MIN_CIRCULARITY = 0.85;
+const CIRCULAR_DRAFT_MIN_RADIUS_METERS = 120;
+
+function ringPerimeter(ring: readonly Point[]): number {
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    sum += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  return sum;
+}
+
+function polylineDistance(p: Point, line: readonly Point[]): number {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const d = pointSegmentDistance(p, line[i - 1], line[i]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Measure the five fort site/terrain redesign indicators (Phase R0, §6). */
+export function evaluateFortSiteRedesignMetrics(doc: VectorCityDocument): FortSiteRedesignMetrics {
+  const relief = doc.environment?.relief;
+  const hasRelief = !!relief && (relief.parts.length > 0 || relief.earthworks.length > 0);
+  const heightAt = hasRelief ? vectorTerrain(doc).heightAt : () => 0;
+
+  const castleFeature = doc.environment?.features[CASTLE_FEATURE_ID];
+  const curtainPath = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  const castleRing = curtainPath
+    ? samplePath(curtainPath).map(s => s.point)
+    : castleFeature?.boundary.outer.length
+      ? castleFeature.boundary.outer
+      : undefined;
+  const castleCenter = castleRing && castleRing.length >= 3 ? polygonCentroid(castleRing) : undefined;
+  const castleCenterOffsetMeters = castleCenter ? Math.hypot(castleCenter[0], castleCenter[1]) : 0;
+
+  // 1. Orphan rock-mass.access legs: segments outside the castle precinct that the approach road never uses.
+  const rock = strongholdRock(doc);
+  const approachPath = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  const approachLine = approachPath ? samplePath(approachPath).map(s => s.point) : [];
+  let orphanAccessLegs = 0;
+  if (rock?.access?.length) {
+    for (const a of rock.access) {
+      const tol = Math.max(a.widthMeters, 10);
+      for (let i = 1; i < a.line.length; i++) {
+        const p0 = a.line[i - 1];
+        const p1 = a.line[i];
+        if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < ORPHAN_ACCESS_MIN_SEGMENT_METERS) continue;
+        const mid: Point = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+        if (castleFeature && containsRegion([castleFeature.boundary], mid)) continue;
+        if (approachLine.length < 2 || polylineDistance(mid, approachLine) > tol) orphanAccessLegs++;
+      }
+    }
+  }
+
+  // 2. Non-approach roads crossing steep slopes (> 18%), excluding bridge spans.
+  let steepNonApproachRoads = 0;
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "road" || path.id === `${CASTLE_FEATURE_ID}:approach`) continue;
+    const samples = samplePath(path);
+    if (samples.length < 2) continue;
+    const bridges = Object.values(doc.connections.bridges)
+      .filter(b => b.roadPathId === path.id)
+      .map(b => [evaluateAnchor(path, b.from), evaluateAnchor(path, b.to)] as [Point, Point]);
+    const onBridge = (pt: Point) => bridges.some(([a, b]) => pointSegmentDistance(pt, a, b) < 2);
+    let steep = false;
+    let anchorPt = samples[0].point;
+    let anchorDist = samples[0].distance;
+    let anchorH = heightAt(anchorPt);
+    for (let i = 1; i < samples.length; i++) {
+      const pt = samples[i].point;
+      const d = samples[i].distance;
+      const seg = d - anchorDist;
+      if (seg >= 4 || i === samples.length - 1) {
+        const h = heightAt(pt);
+        if (seg >= 2 && !onBridge(anchorPt) && !onBridge(pt)) {
+          if (Math.abs(h - anchorH) / seg > NON_APPROACH_ROAD_STEEP_GRADE) {
+            steep = true;
+            break;
+          }
+        }
+        anchorPt = pt;
+        anchorDist = d;
+        anchorH = h;
+      }
+    }
+    if (steep) steepNonApproachRoads++;
+  }
+
+  // 3. Outer camp buildings standing on slopes steeper than 15%.
+  let steepCampBuildings = 0;
+  const slopeStep = 3;
+  for (const placement of Object.values(doc.placements)) {
+    if (!placement.id.startsWith("urban:compound:camp:")) continue;
+    const [x, y] = placement.position;
+    const gx = (heightAt([x + slopeStep, y]) - heightAt([x - slopeStep, y])) / (2 * slopeStep);
+    const gy = (heightAt([x, y + slopeStep]) - heightAt([x, y - slopeStep])) / (2 * slopeStep);
+    if (Math.hypot(gx, gy) > CAMP_BUILDING_STEEP_GRADE) steepCampBuildings++;
+  }
+
+  // 4. Population-sized circular town draft in `site.domain`.
+  let hasCircularTownDraft = false;
+  for (const poly of doc.site?.domain ?? []) {
+    if (poly.outer.length < 16) continue;
+    const area = Math.abs(regionArea(poly));
+    const perim = ringPerimeter(poly.outer);
+    if (perim <= 1e-6) continue;
+    const circularity = (4 * Math.PI * area) / (perim * perim);
+    const eqRadius = Math.sqrt(area / Math.PI);
+    if (circularity >= CIRCULAR_DRAFT_MIN_CIRCULARITY && eqRadius >= CIRCULAR_DRAFT_MIN_RADIUS_METERS) {
+      hasCircularTownDraft = true;
+      break;
+    }
+  }
+
+  return {
+    castleCenterOffsetMeters,
+    orphanAccessLegs,
+    steepNonApproachRoads,
+    steepCampBuildings,
+    hasCircularTownDraft
   };
 }

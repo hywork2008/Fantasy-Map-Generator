@@ -591,7 +591,8 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     else faces.push({ from: i, to: i, face: faceOfEdge[i] });
   }
 
-  // Terraces and ways up along the access bearing: the lower ward, the gate plateau, then the tail to the foot.
+  // Terraces along the access bearing: optional lower ward and gate plateau. Pre-carved switchback ramps in
+  // `rock-mass.access` are omitted (redesign §4.3); roadbed grading is applied only along the confirmed approach road.
   const exit = browRadius(accessBearing, axis),
     terraces: StrongholdTerrace[] = [],
     access: StrongholdAccessLine[] = [];
@@ -610,40 +611,24 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       // A lower ward is a ledge under the summit's cliffs: it falls as they do, not as a skirt down to the valley.
       ...(lowland ? {} : { face: cliff })
     });
-    access.push({
-      line: [at(castlePoint, accessBearing, s), at(castlePoint, accessBearing, s + wardDrop / WARD_RAMP_GRADE)],
-      startRise: summitRise,
-      gradePercent: WARD_RAMP_GRADE * 100
-    });
     s += wardLength;
     level = summitRise - wardDrop;
   }
-  // Where the way up has reached: on the axis down to the plateau's climb, which may swing off it in switchbacks.
-  let cursor = at(castlePoint, accessBearing, s);
+  const cursor = at(castlePoint, accessBearing, s);
   if (plateauDrop > 0) {
     const plateauLevel = summitRise - plateauDrop,
-      run = Math.max(0, (level - plateauLevel) / tailGrade);
-    if (run > 1) {
-      // The climb to the plateau takes its share of the room down the bearing, the plateau and the tail the rest.
-      const room = roomAlong(cursor, accessBearing, townHalf) - plateauLength,
-        line = switchbackLine(cursor, accessBearing, run, (room * run * tailGrade) / Math.max(1e-9, level));
-      access.push({ line, startRise: level, gradePercent: tailGrade * 100 });
-      cursor = line[line.length - 1];
-    }
+      run = Math.max(0, (level - plateauLevel) / tailGrade),
+      room = Math.max(0, roomAlong(cursor, accessBearing, townHalf) - plateauLength),
+      offset = Math.min(run, room),
+      plateauStart = at(cursor, accessBearing, offset);
     terraces.push({
       role: "gate-plateau",
-      brow: rect(at(cursor, accessBearing, plateauLength / 2), accessBearing, plateauLength, 45),
-      levelMeters: plateauLevel
+      brow: rect(at(plateauStart, accessBearing, plateauLength / 2), accessBearing, plateauLength, 45),
+      levelMeters: plateauLevel,
+      // Ease the gate plateau's flanks into the natural slope instead of a sharp box cut into the hillside (§4.3).
+      face: { kind: "slope", runMeters: Math.max(30, Math.round(plateauLevel * 1.4)) }
     });
-    cursor = at(cursor, accessBearing, plateauLength);
-    level = plateauLevel;
   }
-  // The tail to the foot runs straight where the town has room for it, else in switchbacks across the slope (§8.2).
-  access.push({
-    line: switchbackLine(cursor, accessBearing, level / tailGrade, roomAlong(cursor, accessBearing, townHalf)),
-    startRise: level,
-    gradePercent: tailGrade * 100
-  });
 
   return {
     archetype,

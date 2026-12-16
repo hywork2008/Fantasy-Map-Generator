@@ -428,6 +428,7 @@ function validRockMass(part: unknown): boolean {
       )
         return false;
   }
+  if (part.accessBearing !== undefined && !finite(part.accessBearing)) return false;
   if (part.roughness !== undefined) {
     const r = part.roughness;
     if (
@@ -566,6 +567,23 @@ function validVectorRelief(r: unknown): boolean {
         !finite(w.floorMeters) ||
         !((w.widthMeters as number) > (w.floorWidthMeters as number)) ||
         (w.floorWidthMeters as number) < 0
+      )
+        return false;
+    } else if (w.kind === "road-grade") {
+      if (
+        !Array.isArray(w.line) ||
+        w.line.length < 2 ||
+        w.line.length > 512 ||
+        !w.line.every(reliefPoint) ||
+        !Array.isArray(w.elevationsMeters) ||
+        w.elevationsMeters.length !== w.line.length ||
+        !w.elevationsMeters.every(finite) ||
+        !finite(w.widthMeters) ||
+        (w.widthMeters as number) <= 0 ||
+        (w.widthMeters as number) > 30 ||
+        !finite(w.bankWidthMeters) ||
+        (w.bankWidthMeters as number) < 0 ||
+        (w.bankWidthMeters as number) > 40
       )
         return false;
     } else return false;
