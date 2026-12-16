@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorHandoffSettings, vectorStandaloneSettings } from "./handoffSettings";
 
@@ -43,24 +44,39 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
 });
 
 describe("the settings a standalone city opens the meshless editor with", () => {
-  it("takes compact medium blocks v2, the late medieval period, a citadel and an organic wall", () => {
+  it("takes compact medium blocks v2, the late medieval period, a citadel, an organic wall, fort group and 800 population", () => {
     const settings = defaultGenerationSettings(),
       opened = vectorStandaloneSettings(settings);
     expect(opened).toMatchObject({
       plotFabric: "compact-medium-v2",
       historicalPeriod: "lateMedieval",
-      wallShape: "organic"
+      wallShape: "organic",
+      settlementGroup: "fort",
+      population: { targetPopulation: 800 }
     });
     expect(opened.config?.features.citadel).toBe(true);
     // The other features are kept, and the settings it was given are left alone.
     expect(opened.config?.features.walls).toBe(settings.config.features.walls);
     expect(settings.config.features.citadel).toBe(false);
+    expect(settings.population).toBeUndefined();
   });
 
   it("keeps the meshless settings the user had before switching to the mesh editor and back", () => {
-    const previous = { ...defaultGenerationSettings(), plotFabric: "compact" as const, wallShape: "round" as const };
+    const previous = {
+      ...defaultGenerationSettings(),
+      plotFabric: "compact" as const,
+      wallShape: "round" as const,
+      settlementGroup: "town" as const,
+      population: defaultPopulationSettings(2500)
+    };
     const opened = vectorStandaloneSettings(defaultGenerationSettings(), previous);
-    expect(opened).toMatchObject({ plotFabric: "compact", wallShape: "round", historicalPeriod: undefined });
+    expect(opened).toMatchObject({
+      plotFabric: "compact",
+      wallShape: "round",
+      historicalPeriod: undefined,
+      settlementGroup: "town",
+      population: { targetPopulation: 2500 }
+    });
     expect(opened.config?.features.citadel).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
@@ -44,19 +45,29 @@ export function vectorHandoffSettings(
 }
 
 /**
- * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with (the user's decision
- * 2026-12-08): compact plots on medium blocks v2, the late medieval period, a citadel and an organic town wall.
- * `previous`: the meshless settings of the same city before a switch to the mesh editor, whose four values are kept.
+ * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with:
+ * compact plots on medium blocks v2, the late medieval period, a citadel, an organic town wall,
+ * the `fort` settlement group, and a target population of 800.
+ * `previous`: the meshless settings of the same city before a switch to the mesh editor, whose values are kept.
  */
 export function vectorStandaloneSettings(
   settings: GenerationSettings,
   previous?: GenerationSettings
-): Pick<GenerationSettings, "plotFabric" | "historicalPeriod" | "wallShape" | "config"> {
+): Pick<
+  GenerationSettings,
+  "plotFabric" | "historicalPeriod" | "wallShape" | "settlementGroup" | "population" | "config"
+> {
   const citadel = previous ? previous.config.features.citadel : true;
   return {
     plotFabric: previous ? previous.plotFabric : "compact-medium-v2",
     historicalPeriod: previous ? previous.historicalPeriod : "lateMedieval",
     wallShape: previous ? previous.wallShape : "organic",
+    settlementGroup: previous ? previous.settlementGroup : "fort",
+    population: previous
+      ? previous.population
+        ? { ...previous.population }
+        : undefined
+      : { ...(settings.population ?? defaultPopulationSettings(800)), targetPopulation: 800 },
     config: { ...settings.config, features: { ...settings.config.features, citadel } }
   };
 }
