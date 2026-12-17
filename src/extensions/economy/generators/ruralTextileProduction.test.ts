@@ -14,7 +14,7 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
-import { getGoodDemandCalibration, TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
+import { getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { Markets } from "./markets-generator";
@@ -352,10 +352,7 @@ describe("rural household wool processing", () => {
     expect(produced).toBeGreaterThan(0);
     const clothPerProduct = TEXTILE_RECIPES[product][0][cloth];
     expect(100 - market.goods[byName(cloth).i].stock).toBeCloseTo(produced * clothPerProduct, 8);
-    expect(home.laborUsed).toBeCloseTo(
-      produced * getGoodDemandCalibration(product)!.laborPointsPerLotAtDefaultRate * 1000,
-      8
-    );
+    expect(home.laborUsed).toBeCloseTo(produced * getLaborPointsPerLotAtDefaultRate(product)! * 1000, 8);
     expect(home.purchasedClothSpending).toBeCloseTo(produced * clothPerProduct * 10, 8);
     expect(home.purchasedClothGarments).toBe(home.garments);
     expect(home.purchasedClothBlankets).toBe(home.blankets);
@@ -388,7 +385,11 @@ describe("rural household wool processing", () => {
       .filter(flow => flow.goodId === cloth.i && flow.direction === "sink")
       .reduce((sum, flow) => sum + flow.units, 0);
     expect(woven + 100 - market.goods[cloth.i].stock).toBeCloseTo(consumed, 8);
-    expect(home.laborUsed).toBeCloseTo(home.garments * TAILORING_POINTS_PER_WARDROBE_LOT * 1000 + woven * 259, 8);
+    expect(home.laborUsed).toBeCloseTo(
+      home.garments * getLaborPointsPerLotAtDefaultRate("Wool Garments")! * 1000 +
+        woven * getLaborPointsPerLotAtDefaultRate("Wool Cloth")! * 1000,
+      8
+    );
   });
 
   it("plans tailoring with no raw fiber and limits bought-cloth output by the remaining work and cash", () => {
@@ -753,8 +754,10 @@ describe("rural household wool processing", () => {
     expect(getMarkets()[0].ruralTextileProduction!.laborUsed).toBeLessThanOrEqual(10);
     const home = getMarkets()[0].ruralTextileProduction!;
     expect(home.laborUsed).toBeCloseTo(
-      home.garments * (TAILORING_POINTS_PER_WARDROBE_LOT + 0.259 / 0.9) * 1000 +
-        home.blankets * (0.0151875 + (0.259 * 250) / 0.95 / 4000) * 1000,
+      home.garments *
+        (getLaborPointsPerLotAtDefaultRate("Wool Garments")! + getLaborPointsPerLotAtDefaultRate("Wool Cloth")! / 0.9) *
+        1000 +
+        home.blankets * (0.0151875 + (getLaborPointsPerLotAtDefaultRate("Wool Cloth")! * 250) / 0.95 / 4000) * 1000,
       8
     );
     worldContext.pack.cells.maleAdults[0] = 0.001;

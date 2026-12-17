@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 
 // Wage fixtures below read wageByOccupation as coins per labor point; pin the subsistence wage it
 // scales to 1 so they keep that meaning (docs/plan/craft-wage-subsistence-scale.md).
@@ -19,7 +18,11 @@ import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { createEmptyTechnologySimulationState } from "@/generators/technologyTypes";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { getGoodDemandCalibration, laborPointsForLots } from "./craftDemandCalibration";
+import {
+  getGoodDemandCalibration,
+  getLaborPointsPerLotAtDefaultRate,
+  laborPointsForLots
+} from "./craftDemandCalibration";
 import { smoothCraftWorkers } from "./craftEmployment";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -1072,13 +1075,13 @@ describe("linen clothing preparation", () => {
   });
 
   it.each([
-    [true, "Linen", "Linen Garments", 10, 12, 0.01295],
-    [false, "Linen", "Linen Garments", 10, 12, 0.01295],
-    [true, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000, 0.259],
-    [false, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000, 0.259]
+    [true, "Linen", "Linen Garments", 10, 12],
+    [false, "Linen", "Linen Garments", 10, 12],
+    [true, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000],
+    [false, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000]
   ] as const)(
     "uses calibrated weaving labor for a small wardrobe order, calibration=%s, fabric=%s",
-    (calibrated, fabricName, garmentName, fibreLots, fabricLots, weavingLabor) => {
+    (calibrated, fabricName, garmentName, fibreLots, fabricLots) => {
       setEconomyCalibrationState({ applyCalibration: calibrated });
       const good = (i: number, name: string, value: number): Good => ({
         i,
@@ -1127,7 +1130,8 @@ describe("linen clothing preparation", () => {
       if (calibrated) {
         expect(plan?.action.good.name).toBe(fabricName);
         expect(plan?.workersNeeded).toBeCloseTo(
-          0.1 * TAILORING_POINTS_PER_WARDROBE_LOT + 0.1 * fabricLots * weavingLabor,
+          0.1 * getLaborPointsPerLotAtDefaultRate(garmentName)! +
+            0.1 * fabricLots * getLaborPointsPerLotAtDefaultRate(fabricName)!,
           8
         );
         const weaving = planner.planGoodAction(index, state, linen, 1, 1, 1, { multiplier: 1, category: null });

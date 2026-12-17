@@ -7,7 +7,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
-import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
+import { getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
 import { plainWoolTextileGoods } from "./textileTestGoods";
 import {
   getUrbanCraftCapacityRecords,
@@ -69,7 +69,10 @@ describe("observed urban work budgets", () => {
       const row = getUrbanCraftCapacityRecords()[0];
       const before = structuredClone(getOrCreateUrbanCraftCapacityTable());
       const reference = getUrbanTextileHandworkReference(row)!;
-      expect(reference["Wool Garments:tailoring"]).toBeCloseTo(1 / TAILORING_POINTS_PER_WARDROBE_LOT, 10);
+      expect(reference["Wool Garments:tailoring"]).toBeCloseTo(
+        1 / getLaborPointsPerLotAtDefaultRate("Wool Garments")!,
+        10
+      );
       expect(reference["Wool Garments:fullChain"]).toBeLessThan(reference["Wool Garments:tailoring"]);
       expect(reference["Wool Blankets:fullChain"]).toBeLessThan(reference["Wool Blankets:tailoring"]);
       expect(getOrCreateUrbanCraftCapacityTable()).toEqual(before);

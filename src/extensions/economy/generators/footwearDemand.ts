@@ -92,13 +92,6 @@ export function getRuralChandlerPeople(laborPeople: number, market: Pick<Market,
   return (ruralPeople / 1000) * getMarketSettings().ruralChandlersPerThousand;
 }
 
-/** Work in a lot of Boots at the default rate: a pair a shoemaker a day, or a month (setting `bootsLabor`). */
-export const BOOTS_LABOR_PER_LOT = { perDay: 0.001, legacy: 0.0202 } as const;
-
-export function getBootsLaborPerLot(): number {
-  return BOOTS_LABOR_PER_LOT[getMarketSettings().bootsLabor];
-}
-
 /**
  * Village shoemakers counted in a town: its share of its market's farm people
  * (`laborPeople` × (buyer factor − 1)) at `ruralShoemakersPerThousand`, when everyone buys

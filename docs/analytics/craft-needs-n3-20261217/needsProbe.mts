@@ -13,10 +13,10 @@ import { getMarkets } from "../../../src/extensions/economy/context/trade";
 import {
   GOOD_DEMAND_CALIBRATION,
   getAnnualLotsPerTownPerson,
+  getLaborPointsPerLotAtDefaultRate,
   UNCALIBRATED_LABOR_POINTS_PER_LOT
 } from "../../../src/extensions/economy/generators/craftDemandCalibration";
 import {
-  getBootsLaborPerLot,
   getMarketBuyerFactor,
   getRuralShoemakerPeople
 } from "../../../src/extensions/economy/generators/footwearDemand";
@@ -69,12 +69,12 @@ const marketTownPeople = new Map<number, number>();
 for (const burg of burgs)
   marketTownPeople.set(burg.market, (marketTownPeople.get(burg.market) ?? 0) + Math.max(0, burg.population ?? 0) * rate);
 
-// A labour point at the default rate is 1,000 person-months (craftScale.ts); Boots read the `bootsLabor` setting.
+// A labour point at the default rate is 1,000 person-months (craftScale.ts); the settings set some goods' labour.
 const laborPersonMonthsPerLot: Record<string, number> = {};
 for (const [good, points] of Object.entries(UNCALIBRATED_LABOR_POINTS_PER_LOT)) laborPersonMonthsPerLot[good] = points * 1000;
 for (const row of GOOD_DEMAND_CALIBRATION)
   laborPersonMonthsPerLot[row.goodName] =
-    (row.goodName === "Boots" ? getBootsLaborPerLot() : row.laborPointsPerLotAtDefaultRate) * 1000;
+    (getLaborPointsPerLotAtDefaultRate(row.goodName) ?? row.laborPointsPerLotAtDefaultRate) * 1000;
 
 writeFileSync(
   output,

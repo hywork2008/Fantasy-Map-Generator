@@ -60,8 +60,6 @@ import {
 import {
   BEDDING_CASH_RESERVE_MODES,
   type BeddingCashReserveMode,
-  BOOTS_LABOR_MODES,
-  type BootsLaborMode,
   BYPRODUCT_EXPORT_MODES,
   BYPRODUCT_FARMGATE_MODES,
   BYPRODUCT_PRICING_MODES,
@@ -2710,29 +2708,60 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
-          <tr data-tip={t("simulation.bootsLaborTip")}>
+          <tr data-tip={t("simulation.bootsLaborDaysPerPairTip")}>
             <td />
-            <td>
-              <label htmlFor="bootsLabor">{t("simulation.bootsLabor")}</label>
-            </td>
+            <td>{t("simulation.bootsLaborDaysPerPair")}</td>
             <td colSpan={2}>
-              <select
-                id="bootsLabor"
-                value={marketSettings.bootsLabor}
-                onChange={e =>
-                  setMarketSettingsState(
-                    setMarketSettings({
-                      bootsLabor: e.target.value as BootsLaborMode
-                    })
-                  )
-                }
-              >
-                {BOOTS_LABOR_MODES.map(mode => (
-                  <option key={mode} value={mode}>
-                    {t(`simulation.bootsLabor_${mode}`)}
-                  </option>
-                ))}
-              </select>
+              <SliderInput
+                id="bootsLaborDaysPerPair"
+                min={MARKET_SETTING_LIMITS.bootsLaborDaysPerPair.min}
+                max={MARKET_SETTING_LIMITS.bootsLaborDaysPerPair.max}
+                step={MARKET_SETTING_LIMITS.bootsLaborDaysPerPair.step}
+                value={marketSettings.bootsLaborDaysPerPair}
+                onChange={v => updateMarketSetting("bootsLaborDaysPerPair", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.tailorLaborDaysPerWardrobeTip")}>
+            <td />
+            <td>{t("simulation.tailorLaborDaysPerWardrobe")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="tailorLaborDaysPerWardrobe"
+                min={MARKET_SETTING_LIMITS.tailorLaborDaysPerWardrobe.min}
+                max={MARKET_SETTING_LIMITS.tailorLaborDaysPerWardrobe.max}
+                step={MARKET_SETTING_LIMITS.tailorLaborDaysPerWardrobe.step}
+                value={marketSettings.tailorLaborDaysPerWardrobe}
+                onChange={v => updateMarketSetting("tailorLaborDaysPerWardrobe", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.spinningLaborDaysPerKgTip")}>
+            <td />
+            <td>{t("simulation.spinningLaborDaysPerKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="spinningLaborDaysPerKg"
+                min={MARKET_SETTING_LIMITS.spinningLaborDaysPerKg.min}
+                max={MARKET_SETTING_LIMITS.spinningLaborDaysPerKg.max}
+                step={MARKET_SETTING_LIMITS.spinningLaborDaysPerKg.step}
+                value={marketSettings.spinningLaborDaysPerKg}
+                onChange={v => updateMarketSetting("spinningLaborDaysPerKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.smithIronLaborDaysPerKgTip")}>
+            <td />
+            <td>{t("simulation.smithIronLaborDaysPerKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="smithIronLaborDaysPerKg"
+                min={MARKET_SETTING_LIMITS.smithIronLaborDaysPerKg.min}
+                max={MARKET_SETTING_LIMITS.smithIronLaborDaysPerKg.max}
+                step={MARKET_SETTING_LIMITS.smithIronLaborDaysPerKg.step}
+                value={marketSettings.smithIronLaborDaysPerKg}
+                onChange={v => updateMarketSetting("smithIronLaborDaysPerKg", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.byproductPricingTip")}>

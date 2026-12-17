@@ -2,15 +2,15 @@
  * The work each town craft good's lot costs today, in the units a source counts
  * (docs/plan/labor-per-good.md, N2 of docs/plan/town-employment-and-poor.md §7.3): person-days a lot,
  * a market unit and a kilogram, at the default population rate (a labor point is 1,000 person-months).
- * Reads the authored tables only; no map or simulation.
+ * Reads the authored tables and the default Simulation settings (`getLaborPointsPerLotAtDefaultRate`); no map.
  * Usage: npx tsx scripts/auditLaborPerLot.mts [output.json]
  */
 import { writeFileSync } from "node:fs";
 import {
   GOOD_DEMAND_CALIBRATION,
+  getLaborPointsPerLotAtDefaultRate,
   UNCALIBRATED_LABOR_POINTS_PER_LOT
 } from "../src/extensions/economy/generators/craftDemandCalibration";
-import { BOOTS_LABOR_PER_LOT } from "../src/extensions/economy/generators/footwearDemand";
 import { GOOD_MEASURES } from "../src/extensions/economy/generators/goodMeasureCatalog";
 
 /** craftDemandCalibration.ts CRAFT_WORK_DAYS_PER_MONTH: about 250 working days a year. */
@@ -48,12 +48,7 @@ function row(good: string, table: Row["table"], points: number, sources?: readon
 
 const rows: Row[] = [
   ...GOOD_DEMAND_CALIBRATION.map(r =>
-    row(
-      r.goodName,
-      "calibrated",
-      r.goodName === "Boots" ? BOOTS_LABOR_PER_LOT.perDay : r.laborPointsPerLotAtDefaultRate,
-      r.sources
-    )
+    row(r.goodName, "calibrated", getLaborPointsPerLotAtDefaultRate(r.goodName) ?? r.laborPointsPerLotAtDefaultRate, r.sources)
   ),
   // laborPointsForLots reads the calibrated row first; the fallback table counts only goods without one.
   ...Object.entries(UNCALIBRATED_LABOR_POINTS_PER_LOT)

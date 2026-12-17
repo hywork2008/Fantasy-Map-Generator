@@ -166,8 +166,6 @@ export type RuralTallowCandlesMode = (typeof RURAL_TALLOW_CANDLES_MODES)[number]
  * Work in a lot of Boots: `perDay` about a pair a shoemaker a day; `legacy` a pair a month, as
  * before (docs/plan/footwear-capacity.md §5.1).
  */
-export const BOOTS_LABOR_MODES = ["perDay", "legacy"] as const;
-export type BootsLaborMode = (typeof BOOTS_LABOR_MODES)[number];
 
 /**
  * How the slaughter by-products and the goods the towns buy to a target are priced:
@@ -508,7 +506,21 @@ export type MarketSettings = {
   ruralRestDaysCustom: number;
   /** Most of a town's adults that go out in a harvest or hay month under cornAndHay. */
   urbanHarvestHelpShare: number;
-  bootsLabor: BootsLaborMode;
+  /**
+   * Person-days a kilogram of the smiths' iron goods takes (Tools, Horseshoes, Nails, Cauldrons, Pewter): the smith's
+   * work at a penny a pound, Henry VIII's works 1532-43 (docs/plan/labor-per-good.md §3.1, §8). Pewter is cast; until
+   * a source is found it takes the smiths' rate.
+   */
+  smithIronLaborDaysPerKg: number;
+  /** Tailor-days a wool wardrobe takes: London 1350, a coat 14-18d at 6d a day (labor-per-good.md §3.1, §8). */
+  tailorLaborDaysPerWardrobe: number;
+  /** Shoemaker-days a pair of shoes takes: Bristol 1364 piece rates (labor-per-good.md §4, §8). */
+  bootsLaborDaysPerPair: number;
+  /**
+   * Person-days to prepare (wash, comb or card) and spin a kilogram of fibre, added to the cloth's weaving and
+   * finishing: Datini's process shares on Munro's weaving (labor-per-good.md §6.2). Flax and hemp take the wool's rate.
+   */
+  spinningLaborDaysPerKg: number;
   byproductPricing: ByproductPricingMode;
   rawGoodDemand: RawGoodDemandMode;
   /** Beeswax priced from its stock against the towns' candle targets, or by the legacy rule (docs/plan/wax-pricing.md). */
@@ -1031,7 +1043,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fodderValue: "historical",
   ruralRestDaysCustom: 97,
   urbanHarvestHelpShare: 0.5,
-  bootsLabor: "perDay",
+  smithIronLaborDaysPerKg: 0.325,
+  tailorLaborDaysPerWardrobe: 2.3,
+  bootsLaborDaysPerPair: 0.25,
+  spinningLaborDaysPerKg: 1.2,
   byproductPricing: "stockAndDemand",
   rawGoodDemand: "withProcessingUse",
   beeswaxPricing: "stockAndDemand",
@@ -1212,6 +1227,10 @@ export const MARKET_SETTING_LIMITS = {
   startToolsTreasuryShare: { min: 0, max: 5, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  smithIronLaborDaysPerKg: { min: 0.1, max: 3, step: 0.005 },
+  tailorLaborDaysPerWardrobe: { min: 0.5, max: 10, step: 0.1 },
+  bootsLaborDaysPerPair: { min: 0.1, max: 2, step: 0.05 },
+  spinningLaborDaysPerKg: { min: 0, max: 3, step: 0.05 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
   militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
   armsLifetimeYears: { min: 5, max: 60, step: 1 },
@@ -1513,9 +1532,6 @@ const ruralTallowCandlesMode = (value: unknown): RuralTallowCandlesMode =>
     ? (value as RuralTallowCandlesMode)
     : DEFAULT_MARKET_SETTINGS.ruralTallowCandles;
 
-const bootsLaborMode = (value: unknown): BootsLaborMode =>
-  BOOTS_LABOR_MODES.includes(value as BootsLaborMode) ? (value as BootsLaborMode) : DEFAULT_MARKET_SETTINGS.bootsLabor;
-
 const byproductPricingMode = (
   value: unknown,
   key: "byproductPricing" | "beeswaxPricing" = "byproductPricing"
@@ -1791,7 +1807,10 @@ function readMarketSettings(stored: string | null): MarketSettings {
     fodderValue: fodderValueMode(parsed.fodderValue),
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", parsed.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", parsed.urbanHarvestHelpShare),
-    bootsLabor: bootsLaborMode(parsed.bootsLabor),
+    smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", parsed.smithIronLaborDaysPerKg),
+    tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", parsed.tailorLaborDaysPerWardrobe),
+    bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", parsed.bootsLaborDaysPerPair),
+    spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", parsed.spinningLaborDaysPerKg),
     byproductPricing: byproductPricingMode(parsed.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(parsed.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(parsed.beeswaxPricing, "beeswaxPricing"),
@@ -2036,7 +2055,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     fodderValue: fodderValueMode(next.fodderValue),
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", next.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", next.urbanHarvestHelpShare),
-    bootsLabor: bootsLaborMode(next.bootsLabor),
+    smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", next.smithIronLaborDaysPerKg),
+    tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", next.tailorLaborDaysPerWardrobe),
+    bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", next.bootsLaborDaysPerPair),
+    spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", next.spinningLaborDaysPerKg),
     byproductPricing: byproductPricingMode(next.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(next.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(next.beeswaxPricing, "beeswaxPricing"),

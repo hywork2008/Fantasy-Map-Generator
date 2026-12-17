@@ -10,13 +10,14 @@ import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNES
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
+  BOOTS_PAIRS_PER_LOT,
   CANDLE_KG_PER_LOT,
-  getBootsLaborPerLot,
   getCountrysideAnnualLotsPerPerson,
   getMarketBuyerFactor,
   isCountrysideGood,
   isRuralTallowCandlesHomeDip
 } from "./footwearDemand";
+import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
@@ -307,7 +308,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     annualLotsPerPerson: 0.0125,
     fixtureLotsPerMonth: 9.375,
-    // The default rate; laborPointsForLots reads the setting `bootsLabor` (BOOTS_LABOR_PER_LOT).
+    // The earlier authored rate; laborPointsForLots reads the setting `bootsLaborDaysPerPair`.
     laborPointsPerLotAtDefaultRate: 0.001,
     residualWeight: 0,
     householdPurchase: true,
@@ -806,12 +807,54 @@ export const UNCALIBRATED_LABOR_POINTS_PER_LOT: Readonly<Record<string, number>>
   ...MEDIEVAL_ARMOUR_LABOR
 };
 
+/** Person-days in a labour point at the default rate: 1,000 person-months of craft work. */
+const PERSON_DAYS_PER_LABOR_POINT = 1000 * CRAFT_WORK_DAYS_PER_MONTH;
+/** The smiths' iron goods whose work the setting `smithIronLaborDaysPerKg` sets by weight (labor-per-good.md §8). */
+const SMITH_IRON_GOODS: ReadonlySet<string> = new Set(["Tools", "Horseshoes", "Nails", "Cauldrons", "Pewter"]);
+/** Wardrobe lots the setting `tailorLaborDaysPerWardrobe` sets; a linen wardrobe by its weight against a wool one. */
+const TAILORED_WARDROBE_GOODS: ReadonlySet<string> = new Set([
+  "Garments",
+  "Wool Garments",
+  "Undyed Wool Garments",
+  "Linen Garments"
+]);
+const WARDROBES_PER_LOT = 1000;
+/** Cloth whose fibre is prepared and spun before the weaving its row counts (setting `spinningLaborDaysPerKg`). */
+const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
+  "Cloth",
+  "Wool Cloth",
+  "Undyed Wool Cloth",
+  "Linen",
+  "Fine Wool Cloth",
+  "Scarlet Cloth"
+]);
+
+/**
+ * Labour points a lot of the good takes at the default rate. The Simulation settings set the smiths' iron goods,
+ * the wardrobes' tailoring, the shoes and the spinning (docs/plan/labor-per-good.md §8); for those goods the rows'
+ * `laborPointsPerLotAtDefaultRate` is only the earlier authored value. Undefined for a good without labour.
+ */
+export function getLaborPointsPerLotAtDefaultRate(goodName: string): number | undefined {
+  const settings = getMarketSettings();
+  const kg = GOOD_MEASURES[goodName]?.kg ?? 0;
+  if (goodName === "Boots") return (settings.bootsLaborDaysPerPair * BOOTS_PAIRS_PER_LOT) / PERSON_DAYS_PER_LABOR_POINT;
+  if (SMITH_IRON_GOODS.has(goodName) && kg > 0)
+    return (settings.smithIronLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
+  if (TAILORED_WARDROBE_GOODS.has(goodName) && kg > 0) {
+    const woolWardrobeLotKg = GOOD_MEASURES["Wool Garments"]?.kg || kg;
+    return (
+      (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * (kg / woolWardrobeLotKg)) / PERSON_DAYS_PER_LABOR_POINT
+    );
+  }
+  const authored =
+    getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName];
+  if (authored != null && SPUN_CLOTH_GOODS.has(goodName) && kg > 0)
+    return authored + (settings.spinningLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
+  return authored;
+}
+
 export function laborPointsForLots(goodName: string, lots: number, populationRate: number): number {
-  const row = getGoodDemandCalibration(goodName);
-  const perLot =
-    goodName === "Boots"
-      ? getBootsLaborPerLot()
-      : (row?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName]);
+  const perLot = getLaborPointsPerLotAtDefaultRate(goodName);
   if (perLot == null) return lots;
   const rate = Math.max(1, populationRate);
   return Math.max(0, lots) * perLot * (DEFAULT_PEOPLE_PER_POPULATION_POINT / rate);

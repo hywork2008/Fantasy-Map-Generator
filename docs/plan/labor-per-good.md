@@ -192,7 +192,40 @@ N3 の結果（[craft-needs-n3-20261217.md](../analytics/craft-needs-n3-20261217
 - 値は変えていない。golden（`npm run test:sim-golden -- --env all`）はブラウザ・Node とも0・30・365日が一致し、N3 の観測（world-2101・2113）の町ごとの出力も前と同じだった。
 - まだ表に無いもの: 1ロットの量への直し（ロットの大きさ）は各品の場所に残した。[per-person-needs.md](per-person-needs.md) §7.1 の家具・木の器・寝具の敷布などの耐用年数は、まだ品と需要が無いので、需要を入れる時に表へ足す。樽（飲み物の量から出す）とパン屋・粉屋（穀物の量から出す）は、1人あたりの量でないので表に入れていない。
 
-## 10. 次に進める作業
+## 10. 入れる順
 
-1. §8 の値と、§6.2（紡ぎ）・§6.3（サービスの1回の手間）を設定と一緒に入れる。古着・繕いの手間と、パン・醸造・樽の売る・運ぶ手間の仮の値を決める。
-2. N5: 入れた後に、材料と町の金庫で止まる分を量り（[town-craft-gap-20261215.md](../analytics/town-craft-gap-20261215.md) と同じ観測）、衣服の量を上の端のままにするかを決める。
+§8 の値と §6.2・§6.3 は、互いに独立して確かめられる順に、次の5段で入れる。
+
+| 段 | 入れるもの | 状態 |
+| --- | --- | --- |
+| L1 | 手間の設定: 鍛冶の金物（`smithIronLaborDaysPerKg`、新しい地図での既定 0.325）、仕立て（`tailorLaborDaysPerWardrobe`、2.3）、靴（`bootsLaborDaysPerPair`、0.25）、紡ぎ（`spinningLaborDaysPerKg`、1.2） | 入れた（§10.1・§10.2） |
+| L2 | 靴の市場の農村の分を村の靴屋に回す（§8 の3） | まだ |
+| L3 | 衣服の量: 大人 年0.75着、子ども0.45倍、貧しい家0.4倍（§8 の2、[per-person-needs.md](per-person-needs.md) §7.2） | まだ |
+| L4 | 古着・繕いの手間と、パン・醸造・樽の売る・運ぶ手間（§8 の2・4）。どちらも仮の値の設定を置き、売る・運ぶ手間は作る手間と分ける | まだ |
+| L5 | サービスの1回の手間（§6.3）。職人に掛ける比（`fmg-craft-service-ratio`）を照合の値にする | まだ |
+
+### 10.1 L1 で行ったこと（2026-12-17）
+
+- 1ロットの労働を出す所を `getLaborPointsPerLotAtDefaultRate()`（craftDemandCalibration.ts）にまとめた。`laborPointsForLots()`、農村の家の織物（`getRuralTextileChains()`）、町の織りの能力（urbanCraftCapacity.ts）、校正の画面はこれを読む。
+- 設定（Simulation settings の画面に既定値と一緒に置いた）:
+  - `smithIronLaborDaysPerKg`（0.325）: 道具・蹄鉄・釘・鍋・白鑞の1 kg の人日。
+  - `tailorLaborDaysPerWardrobe`（2.3）: 毛の衣服1着の人日。Garments・Wool Garments・Undyed Wool Garments に使い、Linen Garments は重さの比（2.16 / 4）で少なくする。Fine Wool Garments は今の値のまま。
+  - `bootsLaborDaysPerPair`（0.25）: 靴1足の人日。前の選択（`bootsLabor`、1日1足・1か月1足）は、史料と合わないので選べる形では残さず、この数に置き換えた。
+  - `spinningLaborDaysPerKg`（1.2）: Cloth・Wool Cloth・Undyed Wool Cloth・Linen・Fine Wool Cloth・Scarlet Cloth の1 kg に足す。農村の家の織物の日数にも入る。帆布（Sails）・綱は入れていない。
+- 1ロットの人日は、靴 20足 5人日（前 20.8）、毛の衣服 1,000着 2,300人日（前 6,500）、毛の布 4 t 10,200人日（前 5,400）、鉄の品 100 kg 32.5人日（前 263）、道具 500 kg 163人日（前 52.5）になった。
+
+- 月の決済の手順 `requestMetallurgMaterials` の申告（`moves`）に市場（`market`）を足した。州が市場の在庫から買うと、その市場の金庫に払うのに申告が無く、鍛冶の手間が下がって初めてこの道を通った時に決済の検査（`settlementReport.node.test.ts`）で見つかった。
+- golden（`npm run test:sim-golden -- --env all --update`）を更新した。手間を変えたので結果が変わる。
+
+### 10.2 L1 の後の観測（2026-12-17）
+
+[labor-l1-20261217.md](../analytics/labor-l1-20261217.md) で、L1 の前と後を4枚の地図・12か月で比べた。
+
+- 町の工房の働きは、町の人の点1,000あたり 51〜61 から 30〜33 に、約45%減った。減ったのは皮革（靴）と金属で、作った品の量は変わらない。繊維は紡ぎの分 1.4〜2.2 増えた。工房とサービスの合計は 74〜85 から 53〜58 になり、業種の表（約157）との差は広がった。
+- 農村の家の織物の働いた人手は3〜6%増えた。仕立ての手間が下がった分と紡ぎの手間が打ち消し合う。家で作る衣服と毛布の量はほとんど変わらない。
+- 手間を史料にそろえた分の人数は、L3〜L5 で需要と手間の無かった仕事を足して埋める。
+
+## 11. 次に進める作業
+
+1. L2〜L5 を順に入れる。次は L2（靴の市場の農村の分を村の靴屋に回す）。
+2. N5: 入れた後に、材料と町の金庫で止まる分を量り、衣服の量を上の端のままにするかを決める。

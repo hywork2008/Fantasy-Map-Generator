@@ -13,6 +13,7 @@ import { getTradeWorkersByBurg } from "@/extensions/economy/generators/basicEmpl
 import { getHousingRecipeForBurg } from "@/extensions/economy/generators/constructionEmployment";
 import {
   getCalibratedMonthlyLots,
+  getLaborPointsPerLotAtDefaultRate,
   goodsForDomain,
   laborPointsForLots
 } from "@/extensions/economy/generators/craftDemandCalibration";
@@ -230,7 +231,7 @@ function buildRow(args: {
         return {
           goodName: good.goodName,
           provenanceLots: rn(lots, 4),
-          laborPointsPerLot: good.laborPointsPerLotAtDefaultRate,
+          laborPointsPerLot: getLaborPointsPerLotAtDefaultRate(good.goodName) ?? good.laborPointsPerLotAtDefaultRate,
           authoredLaborPoints: rn(laborPointsForLots(good.goodName, lots, args.rate), 5),
           inlandShare: args.port ? good.portShare : good.inlandShare
         };

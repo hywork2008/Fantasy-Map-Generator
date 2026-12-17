@@ -244,4 +244,9 @@ E2 の続き: §6「雇用を需要から積み上げる方針」を、町の職
 
 - 1人あたりの必要量を、コードの1つの表（`PER_PERSON_NEEDS`、src/data/perPersonNeeds.ts）にまとめた（[labor-per-good.md](labor-per-good.md) §9）。値は変えておらず、golden が一致した。
 
-次に進める作業: [labor-per-good.md](labor-per-good.md) §10 の1（§8 の値と、紡ぎ・サービスの1回の手間を設定と一緒に入れる）。
+### 7.12 手間の設定を入れた（L1、2026-12-17）
+
+- 鍛冶の金物・仕立て・靴・紡ぎの手間を、Simulation settings の設定にして入れた（[labor-per-good.md](labor-per-good.md) §10.1）。
+- 町の工房の働きは約45%減り、工房とサービスの合計は町の人の点1,000あたり 53〜58 になった（[labor-l1-20261217.md](../analytics/labor-l1-20261217.md)）。業種の表との差は、L2〜L5 で需要と手間の無かった仕事を足して埋める。
+
+次に進める作業: [labor-per-good.md](labor-per-good.md) §11 の1（L2: 靴の市場の農村の分を村の靴屋に回す）。
