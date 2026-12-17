@@ -52,6 +52,7 @@ import {
 } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { isCastleOutpostId } from "./castleOutposts";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
   castleTierBoundary,
@@ -3573,7 +3574,8 @@ function layVectorCastleWorks(
   // The castle's earthworks are laid anew: its platform first, which the motte and the ditches then stand on and cut.
   const relief = built.environment?.relief;
   // A stepped castle's tiers are its ground, not its works (stepped castle §5.4): they stay through a restyle, and the
-  // castle stands on them rather than on a platform of its own.
+  // castle stands on them rather than on a platform of its own. Its outposts along the way up are works (scattered
+  // castle §6): they go with the rest and are laid again from the way up.
   if (relief)
     relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
   if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
@@ -4319,6 +4321,11 @@ function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
     // A stepped castle's tiers (stepped castle §5.4): a tier raised or lowered lays the castle out anew.
     earthworks
       .filter(w => w.kind === "platform" && isCastleTierId(w.id))
+      .map(w => `${w.id}@${w.kind === "platform" ? w.levelMeters : ""}`)
+      .join(","),
+    // The scattered castle's outposts (scattered castle §6): one added, taken away or raised lays the castle anew.
+    earthworks
+      .filter(w => w.kind === "platform" && isCastleOutpostId(w.id))
       .map(w => `${w.id}@${w.kind === "platform" ? w.levelMeters : ""}`)
       .join(",")
   ].join("|");

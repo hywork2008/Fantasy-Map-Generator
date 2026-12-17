@@ -4,6 +4,7 @@ import { validateVectorCommerce } from "@/city-editor/generators/vector/commerce
 import { validateVectorDefenses } from "@/city-editor/generators/vector/defense";
 import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
+import { castleOutpostProblems } from "@/city-editor/generators/vector/generation/castleOutposts";
 import { castleTierProblems } from "@/city-editor/generators/vector/generation/castleTiers";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
@@ -23,8 +24,10 @@ import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { validateVectorMonasteries } from "@/city-editor/generators/vector/monastery";
 import { validateVectorPlacedLandmarks } from "@/city-editor/generators/vector/placedLandmarks";
 import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { VECTOR_FEATURE_KINDS } from "@/city-editor/types/vector/environment";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorEarthwork } from "@/city-editor/types/vector/relief";
 import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { validateVectorLandscape } from "./landscape";
@@ -210,7 +213,11 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
     )
       errors.push("environment-terrain");
   }
-  if (e.relief !== undefined && !validVectorRelief(e.relief)) errors.push("environment-relief");
+  if (
+    e.relief !== undefined &&
+    !validVectorRelief(e.relief, doc.site?.water.flatMap(w => (w.riverPathId ? [] : w.polygons)) ?? [])
+  )
+    errors.push("environment-relief");
   for (const [id, f] of Object.entries(e.features))
     try {
       if (
@@ -451,7 +458,8 @@ function validRockMass(part: unknown): boolean {
   return true;
 }
 
-function validVectorRelief(r: unknown): boolean {
+/** `stillWater`: the sea's and lakes' polygons, which a castle's outpost may not stand on (scattered castle §6.1). */
+function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
   if (!record(r)) return false;
   const v = r as Record<string, unknown>;
   if (v.version !== 1 || !["settings", "fmg"].includes(v.source as string) || !finite(v.seed)) return false;
@@ -599,8 +607,14 @@ function validVectorRelief(r: unknown): boolean {
   }
   // A stepped castle's tiers (stepped castle §5.4): their ids, order and roles, and floors that neither overlap nor
   // leave a sliver of natural ground between them.
-  const tierProblems = castleTierProblems(v.earthworks as VectorEarthwork[], (a, b, minArea) =>
-    regionsOverlap([{ outer: a, holes: [] }], [{ outer: b, holes: [] }], minArea)
+  const overlaps = (a: Point[], b: Point[], minArea: number) =>
+    regionsOverlap([{ outer: a, holes: [] }], [{ outer: b, holes: [] }], minArea);
+  if (castleTierProblems(v.earthworks as VectorEarthwork[], overlaps).length) return false;
+  // The scattered castle's outposts (scattered castle §6.1): their ids, floors, overlaps and the sea or a lake under them.
+  return (
+    castleOutpostProblems(v.earthworks as VectorEarthwork[], {
+      overlaps,
+      inStillWater: (outline, minArea) => regionsOverlap([{ outer: outline, holes: [] }], stillWater, minArea)
+    }).length === 0
   );
-  return tierProblems.length === 0;
 }

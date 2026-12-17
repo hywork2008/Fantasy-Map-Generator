@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の散らばった城（N4）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。次は **N4-1**
+- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。次は **N4-2**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ段状の城。登城路（`feature:castle:approach`）、城の組み直し（`layVectorCastleWorks`）、路盤整形（`gradeCastleApproach`）、3D の城の部品（`castleKit.ts`）、2D の描画
 - 親の設計書: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の段階 N4
 - 関連設計書:
@@ -222,7 +222,7 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 | 段階 | 内容 | 主な対象 | 完了の基準 |
 | --- | --- | --- | --- |
 | **N4-0** | 計測: 今の登城路で、§4 の候補が守る区間にいくつ取れるかを数える（生成は変えない） | 新設 `castleOutposts.ts` の候補探索、監査 `fortOutpostN4Audit.cli.test.ts` | 記録を `docs/analytics/` に残し、§3.3 の数と §4 の閾値を確かめる。**2026-12-18 完了**（§11） |
-| **N4-1** | 型・保存・検証: `CastleOutpost`、id、`platform` の土工、`castleOutpostProblems`、城の作り直しとキャッシュの鍵 | `castleOutposts.ts`・`validation/environment.ts`・`castle.ts` | 単体テストで保存と読込、検証、作り直しで同じ出郭になることを確かめる |
+| **N4-1** | 型・保存・検証: `CastleOutpost`、id、`platform` の土工、`castleOutpostProblems`、城の作り直しとキャッシュの鍵 | `castleOutposts.ts`・`validation/environment.ts`・`castle.ts` | 単体テストで保存と読込、検証、作り直しで同じ出郭になることを確かめる。**2026-12-18 完了**（§12） |
 | **N4-2** | 計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外 | `castleOutposts.ts`・`castle.ts`・`forest.ts`・`compound/siting.ts` | 30 枚で §8 の基準（描画以外）を満たし、文書の検証・アプローチ・水域の違反 0 |
 | **N4-3** | 描画: 3D の出郭の部品、2D | `castle.ts`（`vectorCastleAssembly`）・`renderData.ts`・`castleKit.ts`・`documentSvg.ts` | 3D と 2D の目視で、登城路が関門・小郭を順にくぐって主城の城門に至る形が見える |
 | **N4-4** | 総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集 | 監査一式、`fortSiteRedesign.test.ts` | §8 の全基準。再設計書 §9.4 の N4 を実施済みにする |
@@ -255,3 +255,23 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
   - 生成エラー `site-center-water`（`n4-coastal-headland-mountain-1`）は N4 の前から起きる。
 
 次は **N4-1**（型・保存・検証）。
+
+---
+
+## 12. N4-1 の結果（2026-12-18）
+
+型・保存・検証を `generation/castleOutposts.ts` に足した。生成にはまだ組み込んでいない（N4-2）。
+
+- **型**: 出郭（`CastleOutpost`）は §2.2 の案に、id の番号 `k` と床の縁の見え方 `face`（`VectorEarthworkFace`）を足した。`face` は段と同じく床の下の地面の切り土・盛り土から決める（`tierBed`・`castleTierFace`、岩体の上として読む）。
+- **id**: `castleOutpostId`・`parseCastleOutpostId`・`isCastleOutpostId`（接頭辞 `CASTLE_OUTPOST_ID_PREFIX` = `feature:castle:outpost:`）。`k` は 1 桁（出郭は 6 まで）。
+- **計画**: `planCastleOutposts`（候補探索 `searchCastleOutposts` → 選択 `chooseCastleOutposts` → 番号付け `castleOutpostsFromChoice`）。乱数を使わないので、同じ登城路と地形からは同じ出郭になる。丘（`hill`）は空。
+- **保存と読込**: `castleOutpostEarthwork`（`platform`、`edge: "cliff"`、`runMeters: 0`、`ownerId: "feature:castle"`）、`withCastleOutpostEarthworks`（今の出郭を除き、段の床の直後に入れる。§5.1）、`castleOutpostsFromEarthworks`（`atMeters` は床の重心に最も近い登城路の点から求め直す）。
+- **検証**: `castleOutpostProblems` を `validVectorRelief` に足した（違反は今の段と同じく `environment-relief`）。検査は `outpost-id`（形・種類・番号の重なり・`platform` と持ち主）、`outpost-shape`（単純な多角形でない、面積 1 m² 未満）、`outpost-count`（6 を超える）、`outpost-overlap`（段の床・ほかの出郭の床と 0.5 m² を超えて重なる）、`outpost-water`（`doc.site.water` のうち `riverPathId` を持たない水域と 0.5 m² を超えて重なる）。
+- **城の作り直し**: `layVectorCastleWorks` は今のとおり段以外の城の土工を消すので、出郭の土工も部品として消える（コメントで明記）。置き直しは N4-2 で `planCastleOutposts` を入れて行う。
+- **キャッシュ**: `laidCastlePlanCacheKey` に出郭の土工の id と高さを足した。
+- **用語集**: 出郭（`CastleOutpost`）・関門・小郭・物見塔を [docs/glossary.md](../glossary.md) の「CE meshless 城門アプローチ」に足した（§2.2）。
+- **残したもの**: 登城路を利用者が直した時の警告 `castle-outpost-orphan`（§6）は、道が床を通るかの判定を描画（N4-3）と共に入れる。
+
+テスト: `castleOutposts.test.ts`（保存と読込・計画のやり直しで同じ出郭・検証の各コード）、`castleTiers.test.ts`・`document.test.ts`・`fortSiteRedesign.test.ts`・`castle.test.ts` が通る。
+
+次は **N4-2**（計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外）。

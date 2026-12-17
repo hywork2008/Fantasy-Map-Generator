@@ -1,16 +1,36 @@
 /**
- * The scattered castle's outposts along its way up (docs/plan/ce-meshless-fort-scattered-castle.md §2–§4): gates
- * across the road, small wards round it and watch towers beside it, below the main castle's curtain. Pure functions of
- * the way up and the ground; no random draws, so the castle, its tiers and its way up stay as they were.
+ * The scattered castle's outposts along its way up (docs/plan/ce-meshless-fort-scattered-castle.md §2–§4, §6): gates
+ * across the road, small wards round it and watch towers beside it, below the main castle's curtain, and their saved
+ * form, a `platform` earthwork each (`feature:castle:outpost:<k>:<kind>`). Pure functions of the way up and the ground;
+ * no random draws, so the castle, its tiers and its way up stay as they were. A leaf module: the castle's generator, the
+ * document's check and the audits read it.
  */
-import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { FortReliefClass } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
-import { TIER_MAX_CUT_METERS, TIER_MAX_FILL_METERS } from "./castleTiers";
+import type { VectorEarthwork, VectorEarthworkFace } from "@/city-editor/types/vector/relief";
+import { CASTLE_FEATURE_ID } from "./castleIds";
+import { castleTierFace, isCastleTierId, TIER_MAX_CUT_METERS, TIER_MAX_FILL_METERS, tierBed } from "./castleTiers";
 
 export type CastleOutpostKind = "gate" | "ward" | "tower";
+
+/** One outpost of the scattered castle (§2.2): its floor, saved as a `platform`; its walls and gates are laid anew. */
+export interface CastleOutpost {
+  /** `feature:castle:outpost:<k>:<kind>`. */
+  id: string;
+  /** 0 nearest the main castle's gate along the way up, then down it. */
+  k: number;
+  kind: CastleOutpostKind;
+  /** The floor's outline: under a gate's tower, a ward's court, a watch tower's base. */
+  outline: Point[];
+  levelMeters: number;
+  /** Along the way up from the main castle's gate to the road's point nearest the floor; not saved (§2.2). */
+  atMeters: number;
+  /** The floor's edge (§5.1): rock where it is cut, masonry where it is built up, earth where levelled. */
+  face: VectorEarthworkFace;
+}
 
 /** How many outposts each class takes, and how far apart along the way up (§3.3). Hills take none. */
 export const CASTLE_OUTPOST_LIMITS: Record<
@@ -503,4 +523,178 @@ export function chooseCastleOutposts(
     climbShare,
     steepestBetween
   };
+}
+
+const KINDS: readonly CastleOutpostKind[] = ["gate", "ward", "tower"];
+export const CASTLE_OUTPOST_ID_PREFIX = `${CASTLE_FEATURE_ID}:outpost:`;
+
+export function castleOutpostId(k: number, kind: CastleOutpostKind): string {
+  return `${CASTLE_OUTPOST_ID_PREFIX}${k}:${kind}`;
+}
+
+/** The order and kind an outpost's id holds (§6.1), or nothing when `id` is not a well formed outpost's. */
+export function parseCastleOutpostId(id: string): { k: number; kind: CastleOutpostKind } | undefined {
+  if (!id.startsWith(CASTLE_OUTPOST_ID_PREFIX)) return undefined;
+  const [count, kind, ...rest] = id.slice(CASTLE_OUTPOST_ID_PREFIX.length).split(":");
+  if (rest.length || !/^\d$/.test(count ?? "") || !KINDS.includes(kind as CastleOutpostKind)) return undefined;
+  return { k: Number(count), kind: kind as CastleOutpostKind };
+}
+
+export const isCastleOutpostId = (id: string) => id.startsWith(CASTLE_OUTPOST_ID_PREFIX);
+
+/** Along `route` from its start to its point nearest `p`. */
+function alongRoute(route: readonly Point[], p: Point): number {
+  let best = Infinity,
+    at = 0,
+    walked = 0;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1],
+      b = route[i],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      length = Math.hypot(dx, dy);
+    if (length < 1e-9) continue;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (length * length))),
+      d = Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+    if (d < best - 1e-9) {
+      best = d;
+      at = walked + t * length;
+    }
+    walked += length;
+  }
+  return at;
+}
+
+/**
+ * The outposts `choice` took, numbered from the main castle's gate down the way up (§4.4), each floor's face read from
+ * the ground under it (§5.1): `ground` as the outposts were chosen on.
+ */
+export function castleOutpostsFromChoice(choice: CastleOutpostChoice, ground: (p: Point) => number): CastleOutpost[] {
+  return [...choice.outposts]
+    .sort((a, b) => a.fromMeters - b.fromMeters)
+    .map((c, k) => {
+      const heights = lattice(c.outline, 2).map(ground),
+        bed = tierBed(c.levelMeters, { low: Math.min(...heights), high: Math.max(...heights) }, "rock");
+      return {
+        id: castleOutpostId(k, c.kind),
+        k,
+        kind: c.kind,
+        outline: c.outline.map(p => [p[0], p[1]] as Point),
+        levelMeters: c.levelMeters,
+        atMeters: (c.fromMeters + c.toMeters) / 2,
+        face: castleTierFace(bed)
+      };
+    });
+}
+
+/**
+ * The outposts a castle of `reliefClass` takes on its way up (§4): searched, chosen and numbered. The same way up and
+ * ground give the same outposts, so a castle laid anew (`layVectorCastleWorks`) gets back those it had (§6).
+ */
+export function planCastleOutposts(input: CastleOutpostSearchInput, reliefClass: FortReliefClass): CastleOutpost[] {
+  if (!CASTLE_OUTPOST_LIMITS[reliefClass].passes) return [];
+  return castleOutpostsFromChoice(chooseCastleOutposts(searchCastleOutposts(input), input, reliefClass), input.ground);
+}
+
+/** An outpost as its saved `platform` (§2.2, §5.1): a level floor with a hard edge, as a tier's. */
+export function castleOutpostEarthwork(outpost: CastleOutpost): Extract<VectorEarthwork, { kind: "platform" }> {
+  return {
+    kind: "platform",
+    id: castleOutpostId(outpost.k, outpost.kind),
+    ownerId: CASTLE_FEATURE_ID,
+    outline: outpost.outline.map(p => [p[0], p[1]] as Point),
+    levelMeters: outpost.levelMeters,
+    edge: "cliff",
+    runMeters: 0,
+    face: outpost.face
+  };
+}
+
+/**
+ * `earthworks` with the castle's outposts in place of any it held (§5.1): right after the tiers' floors, so where one
+ * meets a tier the tier is not lowered by it, and before the earthworks laid after them.
+ */
+export function withCastleOutpostEarthworks(
+  earthworks: readonly VectorEarthwork[],
+  outposts: readonly CastleOutpost[]
+): VectorEarthwork[] {
+  const kept = earthworks.filter(w => !isCastleOutpostId(w.id)),
+    after = kept.reduce((last, w, i) => (isCastleTierId(w.id) ? i + 1 : last), kept.length);
+  return [
+    ...kept.slice(0, after),
+    ...[...outposts].sort((a, b) => a.k - b.k).map(castleOutpostEarthwork),
+    ...kept.slice(after)
+  ];
+}
+
+/**
+ * The castle's outposts as its saved platforms hold them (§2.2), in order from its gate; each one's place along the way
+ * up read again from `route` (the way up from the main castle's gate). None for a castle saved without.
+ */
+export function castleOutpostsFromEarthworks(
+  earthworks: readonly VectorEarthwork[],
+  route: readonly Point[]
+): CastleOutpost[] {
+  const outposts: CastleOutpost[] = [];
+  for (const w of earthworks) {
+    if (w.kind !== "platform") continue;
+    const parsed = parseCastleOutpostId(w.id);
+    if (!parsed) continue;
+    const outline = w.outline.map(p => [p[0], p[1]] as Point);
+    outposts.push({
+      id: w.id,
+      ...parsed,
+      outline,
+      levelMeters: w.levelMeters,
+      atMeters: alongRoute(route, polygonCentroid(outline)),
+      face: w.face ?? "earth"
+    });
+  }
+  return outposts.sort((a, b) => a.k - b.k);
+}
+
+/** Overlap of an outpost's floor with another floor or with still water past this many m² is an error (§6.1). */
+const OUTPOST_OVERLAP_M2 = 0.5;
+
+/**
+ * What is wrong with the castle's saved outposts (§6.1), as codes; none when they hold or there are none.
+ * `overlaps(a, b)` says whether two floors overlap by more than `minArea` m², `inStillWater(outline)` whether a floor
+ * stands on the sea or a lake (rivers aside, AGENTS.md's waterside rule) — the region booleans the caller has.
+ */
+export function castleOutpostProblems(
+  earthworks: readonly VectorEarthwork[],
+  check: {
+    overlaps: (a: Point[], b: Point[], minArea: number) => boolean;
+    inStillWater?: (outline: Point[], minArea: number) => boolean;
+  }
+): string[] {
+  const problems: string[] = [],
+    seen = new Set<number>(),
+    floors: Point[][] = [];
+  for (const w of earthworks) {
+    if (!isCastleOutpostId(w.id)) continue;
+    const parsed = parseCastleOutpostId(w.id);
+    if (!parsed || w.kind !== "platform" || w.ownerId !== CASTLE_FEATURE_ID || seen.has(parsed.k)) {
+      problems.push("outpost-id");
+      continue;
+    }
+    seen.add(parsed.k);
+    if (!simpleContour(w.outline, true) || Math.abs(polygonArea(w.outline)) < 1) {
+      problems.push("outpost-shape");
+      continue;
+    }
+    floors.push(w.outline);
+  }
+  if (seen.size > CASTLE_OUTPOST_MAX_COUNT) problems.push("outpost-count");
+  if (!floors.length) return [...new Set(problems)];
+  const tiers = earthworks.flatMap(w => (w.kind === "platform" && isCastleTierId(w.id) ? [w.outline] : []));
+  for (let i = 0; i < floors.length; i++) {
+    if (
+      tiers.some(t => check.overlaps(floors[i], t, OUTPOST_OVERLAP_M2)) ||
+      floors.slice(i + 1).some(o => check.overlaps(floors[i], o, OUTPOST_OVERLAP_M2))
+    )
+      problems.push("outpost-overlap");
+    if (check.inStillWater?.(floors[i], OUTPOST_OVERLAP_M2)) problems.push("outpost-water");
+  }
+  return [...new Set(problems)];
 }
