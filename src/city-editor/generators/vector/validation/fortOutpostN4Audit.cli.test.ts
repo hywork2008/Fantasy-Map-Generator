@@ -6,7 +6,9 @@
  *     npx vitest run src/city-editor/generators/vector/validation/fortOutpostN4Audit.cli.test.ts
  *
  * N4-2 (§8): the outposts the generation lays, measured on the generated document (`CE_FORT_OUTPOST_N4_2_OUT`), against
- * the N4-0 record's generation time (`CE_FORT_OUTPOST_N4_BASELINE`, the N4-0 JSON).
+ * the N4-0 record's generation time (`CE_FORT_OUTPOST_N4_BASELINE`, the N4-0 JSON). N4-4 runs the same with the outposts as
+ * they are drawn (§7, N4-3): the gates drawn against those the way up passes, the walls' feet against the ground, the
+ * drawn walls over still water, the `castle-outpost-orphan` warnings and the time to lay them out.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -27,6 +29,10 @@ import {
   chooseCastleOutposts,
   searchCastleOutposts
 } from "@/city-editor/generators/vector/generation/castleOutposts";
+import {
+  castleOutpostWarnings,
+  vectorCastleOutposts
+} from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { castleTiersFromEarthworks } from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
@@ -387,6 +393,30 @@ function measureOutposts(doc: VectorCityDocument) {
   for (const line of wallLines)
     for (const p of everyMetre(line))
       if (stillWater.some(w => pointInPolygon(p, w.outer) && edgeDistance(p, w.outer) > 2)) waterViolations++;
+  // As drawn (N4-3): each gate and ward's gates, the walls' feet on the ground (their footing 0.5 m aside), over water.
+  const t0 = performance.now(),
+    drawn = vectorCastleOutposts(doc),
+    drawMs = Math.round(performance.now() - t0);
+  let drawnGates = 0,
+    wallFloat = 0,
+    wallFloatMax = 0,
+    drawnWaterViolations = 0;
+  for (const { works } of drawn) {
+    drawnGates += works.gates.length;
+    for (const wall of works.walls) {
+      const line = wall.closed ? [...wall.line, wall.line[0]] : wall.line;
+      for (let i = 1; i < line.length; i++)
+        for (const p of everyMetre([line[i - 1], line[i]])) {
+          // Its skirt and footing reach this far down under the stretch.
+          const float = wall.baseMeters - terrain.heightAt(p) - (wall.skirtsMeters[i - 1] ?? 0) - 0.5;
+          if (float > 0) {
+            wallFloat++;
+            wallFloatMax = Math.max(wallFloatMax, float);
+          }
+          if (stillWater.some(w => pointInPolygon(p, w.outer) && edgeDistance(p, w.outer) > 2)) drawnWaterViolations++;
+        }
+    }
+  }
   const geometry = fortApproachGeometry(doc);
   return {
     eligible,
@@ -402,6 +432,12 @@ function measureOutposts(doc: VectorCityDocument) {
     outpostBypassable: bypassable,
     outpostWingClash: wingClash,
     outpostWaterViolations: waterViolations,
+    outpostGatesUndrawn: passes.reduce((n, o) => n + (o.kind === "ward" ? 2 : 1), 0) - drawnGates,
+    outpostWallFloat: wallFloat,
+    outpostWallFloatMaxMeters: Math.round(wallFloatMax * 100) / 100,
+    outpostDrawnWaterViolations: drawnWaterViolations,
+    outpostOrphans: castleOutpostWarnings(doc).length,
+    outpostDrawMs: drawMs,
     validationErrors: validateVectorDocument(doc),
     approachViolations: geometry ? checkFortApproach(geometry).length : 0,
     wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
@@ -410,7 +446,7 @@ function measureOutposts(doc: VectorCityDocument) {
 }
 
 it.skipIf(!OUT_N4_2)(
-  "measures the outposts the generation lays on the way up (scattered castle N4-2)",
+  "measures the outposts the generation lays on the way up and draws (scattered castle N4-2, N4-4)",
   () => {
     const baseline = BASELINE
         ? new Map(
@@ -475,6 +511,12 @@ it.skipIf(!OUT_N4_2)(
         outpostBypassable: measured.reduce((n, r) => n + r.outpostBypassable, 0),
         outpostWingClash: measured.reduce((n, r) => n + r.outpostWingClash, 0),
         outpostWaterViolations: measured.reduce((n, r) => n + r.outpostWaterViolations, 0),
+        outpostGatesUndrawn: measured.reduce((n, r) => n + r.outpostGatesUndrawn, 0),
+        outpostWallFloat: measured.reduce((n, r) => n + r.outpostWallFloat, 0),
+        outpostWallFloatMaxMeters: Math.max(0, ...measured.map(r => r.outpostWallFloatMaxMeters)),
+        outpostDrawnWaterViolations: measured.reduce((n, r) => n + r.outpostDrawnWaterViolations, 0),
+        outpostOrphans: measured.reduce((n, r) => n + r.outpostOrphans, 0),
+        maxOutpostDrawMs: Math.max(0, ...measured.map(r => r.outpostDrawMs)),
         validationErrors: measured.reduce((n, r) => n + r.validationErrors.length, 0),
         validationErrorCodes: [...new Set(measured.flatMap(r => r.validationErrors))],
         approachViolations: measured.reduce((n, r) => n + r.approachViolations, 0),

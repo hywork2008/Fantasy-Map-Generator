@@ -62,6 +62,8 @@ describe("castle outposts drawn (scattered castle N4-3)", () => {
         // Its wall in two runs between the gates, on its floor.
         expect(works.walls).toHaveLength(2);
         for (const w of works.walls) for (const p of w.line) expect(pointInPolygon(p, outpost.outline)).toBe(true);
+        // Each stretch's skirt reaches the ground beside the floor (N4-4).
+        for (const w of works.walls) expect(w.skirtsMeters).toHaveLength(w.line.length - 1);
       }
       if (outpost.kind === "tower") expect(works.towers).toHaveLength(1);
 

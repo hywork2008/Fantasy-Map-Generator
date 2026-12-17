@@ -140,3 +140,6 @@
 | `kind: "gate"`（`CastleOutpost`） | 関門 | 門塔 | 道をまたぐ門塔と左右の袖壁の出郭 |
 | `kind: "ward"`（`CastleOutpost`） | 小郭 | 門の内側の小さな郭 | 道を囲む小さな郭の出郭。入る門と出る門、番所 1 棟 |
 | `kind: "tower"`（`CastleOutpost`） | 物見塔 | 見張り塔 | 道の脇に立つ塔 1 基の出郭。囲いは持たない |
+| `castleOutpostGateWings` | 袖壁 | Wing wall | 関門の門塔から道に直角に左右へ延びる壁。地面が道より 4 m 上がるか 6 m 下がる所まで、または回り込めない急斜面まで届く。地面に沿って段違いに下りる |
+| `CASTLE_OUTPOST_STRETCH`（`searchCastleOutposts` の `stretch`） | 守る区間 | ガード区間 | 登城路のうち出郭を置く区間。城門アプローチの構えの 20 m 先から、城門までの高低差の 35% まで下がる所（450 m まで） |
+| `castle-outpost-orphan`（`castleOutpostWarnings`） | 道から外れた出郭 | — | 利用者が登城路を直し、道が床を通らなくなった関門・小郭。城を作り直すまで門を描かず、警告とする |

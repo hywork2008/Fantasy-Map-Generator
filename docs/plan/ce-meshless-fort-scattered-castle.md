@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の散らばった城（N4）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。N4-3 完了（§14）。次は **N4-4**
+- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。N4-3 完了（§14）。N4-4 完了（§15、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-4-20261218.md)）。**N4 は全段階を終えた**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ段状の城。登城路（`feature:castle:approach`）、城の組み直し（`layVectorCastleWorks`）、路盤整形（`gradeCastleApproach`）、3D の城の部品（`castleKit.ts`）、2D の描画
 - 親の設計書: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の段階 N4
 - 関連設計書:
@@ -226,7 +226,7 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 | **N4-1** | 型・保存・検証: `CastleOutpost`、id、`platform` の土工、`castleOutpostProblems`、城の作り直しとキャッシュの鍵 | `castleOutposts.ts`・`validation/environment.ts`・`castle.ts` | 単体テストで保存と読込、検証、作り直しで同じ出郭になることを確かめる。**2026-12-18 完了**（§12） |
 | **N4-2** | 計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外 | `castleOutposts.ts`・`castle.ts`・`forest.ts`・`compound/siting.ts` | 30 枚で §8 の基準（描画以外）を満たし、文書の検証・アプローチ・水域の違反 0。**2026-12-18 完了**（§13） |
 | **N4-3** | 描画: 3D の出郭の部品、2D | `castle.ts`（`vectorCastleAssembly`）・`renderData.ts`・`castleKit.ts`・`documentSvg.ts` | 3D と 2D の目視で、登城路が関門・小郭を順にくぐって主城の城門に至る形が見える。**2026-12-18 完了**（§14） |
-| **N4-4** | 総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集 | 監査一式、`fortSiteRedesign.test.ts` | §8 の全基準。再設計書 §9.4 の N4 を実施済みにする |
+| **N4-4** | 総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集 | 監査一式、`fortSiteRedesign.test.ts` | §8 の全基準。再設計書 §9.4 の N4 を実施済みにする。**2026-12-18 完了**（§15） |
 
 ---
 
@@ -315,3 +315,26 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 テスト: `castleOutpostWorks.test.ts`（袖壁の段違い、関門・小郭・物見塔の組み直し、道が床を通らない時に門を描かない）、`fortSiteRedesign.test.ts`（生成した山岳の砦で出郭がすべて描かれ、道を動かすと関門・小郭が `castle-outpost-orphan` になる）、`castleOutposts.test.ts`・`castle.test.ts`・`renderData.test.ts`・`sceneLayers.test.ts` が通る。
 
 次は **N4-4**（総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集）。
+
+---
+
+## 15. N4-4 の結果（2026-12-18）
+
+記録は [ce-meshless-fort-scattered-castle-n4-4-20261218.md](../analytics/ce-meshless-fort-scattered-castle-n4-4-20261218.md)。§8 の基準をすべて満たした（山岳 10 / 11、高地 12 / 13、くぐる門の中央値 山岳 6、登る高さの割合の中央値 山岳 0.91、床の食い違い・回り込める関門・水域・文書の検証・城門アプローチ・`wallWaterViolations` すべて 0、生成時間の比の中央値 1.06）。
+
+- **監査**: N4 の監査（`fortOutpostN4Audit.cli.test.ts`）に、描いた出郭の指標を足した。描かれない門（`outpostGatesUndrawn`）、城壁の足元の浮き（`outpostWallFloat`）、描いた城壁の水域（`outpostDrawnWaterViolations`）、警告 `castle-outpost-orphan` の数（`outpostOrphans`）で、すべて 0。H6 の監査（114 本）を N4 の前と比べ、地形・段・城の判定はすべて同じで、生成・描画の時間も変わらなかった。`VectorRelief` の JSON は出郭の床の分だけ増えた（最大 34.9 KB → 41.7 KB、予算 60 KB）。
+- **直したもの**（描画だけ。生成は N4-2 のまま）:
+  - 小郭の城壁が床の縁の近くで最大約 1 m 浮いていた。地形の高さを格子から補間して読むので、盛り土の床の縁の近くは床より低く読めるためである。城壁の区間ごとに下の地面までの深さ（`skirtsMeters`）を求め、壁の裾（`segmentSkirtMeters`）で地面まで下ろす（§7.1）。
+  - つづら折りの小郭で、床の外形の小さな折り返しのため城壁を内側へずらせず、床の縁に置いていた。詰まった角を除いてからずらし、だめなら角を二等分線に沿って動かす（`wardWallRing`）。
+- **目視**: 独立生成の砦 8 枚の 3D 鳥瞰図と 2D で、登城路が関門・小郭を順にくぐって主城の城門に至る形を確かめた（記録 §4）。
+- **用語集**: 袖壁（`castleOutpostGateWings`）・守る区間（`CASTLE_OUTPOST_STRETCH`）・道から外れた出郭（`castle-outpost-orphan`）を [docs/glossary.md](../glossary.md) に足した。
+- **再設計書**: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の N4 を実施済みにした。
+
+### 15.1 残したもの
+
+- **急な区間の登城路**（39 枚中 15 枚、§11）: 城門の下の登城路が石段より急に落ちる。出郭では直らない登城路そのものの不具合で、N4 とは別に扱う。
+- **`castle-outpost-orphan` の表示**: 警告は `castleOutpostWarnings` で読めるが、画面には出していない。
+- **小郭の中の段**: 道の路盤と中庭の床の境が 3D で段に見える所がある（N4 の前から）。
+- 生成エラー `site-center-water`（`n4-coastal-headland-mountain-1`）と、`fortCompound.test.ts` の「`graded-ramp` の城門アプローチ」のテストの失敗は N4 の前から。
+
+次は再設計書 §9.4 の **N5**（3D の描き分け: 急な面を岩の色で塗り、岩の帯の縁を細かい網目で描く）、または §15.1 の急な区間の登城路の直し。

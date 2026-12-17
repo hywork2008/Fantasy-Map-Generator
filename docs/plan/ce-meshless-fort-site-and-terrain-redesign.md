@@ -230,7 +230,7 @@ CE meshless で `settlementGroup === "fort"` を生成した保存データ（`t
 | **N1** | 岩山の形: 崖縁の外に丸い頂（`rock-mass.crown`）を足し、崖を岩の帯と岩棚（`cliff.bandMeters`・`ledgeRunMeters`）に分ける。地形の性格を決める崖（断崖縁の崖、海・川に面する崖、`cuesta-crest` の急崖、`mesa`・`pinnacle`）は一枚壁のまま。段の敷地選びで、両斜面に段を持つ敷地を優先する | 2026-12-17 実施 |
 | N2 | 門前台地（`gate-plateau`）の廃止。登城路の路盤整形（`road-grade`）と最下段の門郭で置き換える | 2026-12-17 実施（§9.6） |
 | N3 | 離れた段をつなぐ通り道（段状の城 §7 の `corridor`）。翼壁で囲む石段・坂を段の間に作る | 2026-12-18 実施（§9.8） |
-| N4 | 散らばった城: 頂の主郭と、登城路沿いの門・小郭・塔を別々の囲いとして置き、登城路が順にくぐる（ホッホオスターヴィッツ型）。1 本の城壁で全体を囲む制約を外す | 設計確定・N4-0 完了（2026-12-18、[ce-meshless-fort-scattered-castle.md](./ce-meshless-fort-scattered-castle.md)。次は N4-1） |
+| N4 | 散らばった城: 頂の主郭と、登城路沿いの門・小郭・塔を別々の囲いとして置き、登城路が順にくぐる（ホッホオスターヴィッツ型）。1 本の城壁で全体を囲む制約を外す | 2026-12-18 実施（[ce-meshless-fort-scattered-castle.md](./ce-meshless-fort-scattered-castle.md) §11〜§15、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-4-20261218.md)） |
 | N5 | 3D の描き分け: 急な面を岩の色で塗り、岩の帯の縁を細かい網目で描く | 未着手 |
 
 N1 の値:

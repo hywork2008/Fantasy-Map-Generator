@@ -7,9 +7,10 @@
  * castle is laid anew.
  */
 import type { CastleKitInput, KitMaterial, KitPoint } from "@/buildings/fortresses/castleKit";
-import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { bufferPolygon, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -71,7 +72,11 @@ export interface CastleOutpostWorks {
   /** A ward's court: its floor inside its wall. */
   court?: Point[];
   /** Each stretch of wall on its own foot: a wing's steps, a ward's two runs between its gates. */
-  walls: { line: Point[]; closed: boolean; baseMeters: number }[];
+  /**
+   * Each stretch of wall on its own foot: a wing's steps, a ward's two runs between its gates. `skirtsMeters[i]` is how
+   * far the ground falls below its foot under `line[i]`–`line[i + 1]` (§7.1: the wall's skirt reaches down to it).
+   */
+  walls: { line: Point[]; closed: boolean; baseMeters: number; skirtsMeters: number[] }[];
   /** `along` is the wall's direction at the gate. */
   gates: { at: Point; along: Point; widthMeters: number; skirtMeters: number }[];
   towers: { at: Point; radiusMeters: number; heightMeters: number }[];
@@ -189,6 +194,39 @@ function ringArc(ring: readonly Point[], from: number, to: number): Point[] {
   return [at(from), ...corners, at(to)];
 }
 
+/** `ring` without corners nearer than `meters` to the last kept one: a strip's notches where its stations bunch. */
+function sparseRing(ring: readonly Point[], meters: number): Point[] {
+  const out: Point[] = [];
+  for (const p of ring) {
+    const last = out.at(-1);
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= meters) out.push([p[0], p[1]]);
+  }
+  while (out.length > 3 && Math.hypot(out[0][0] - out.at(-1)![0], out[0][1] - out.at(-1)![1]) < meters) out.pop();
+  return out;
+}
+
+/**
+ * A ward's wall line (§7.1): its floor's edge `inset` in, so the wall stands on the floor and not half over the drop
+ * beyond it. A floor bent round a hairpin, or notched where the road's stations bunch, folds the mitred inset: then the
+ * notches are dropped, then the corners moved along their bisectors. Only a floor too narrow for any keeps its wall on
+ * its edge (N4-4).
+ */
+function wardWallRing(outline: Point[], inset: number): Point[] {
+  for (const ring of [outline, sparseRing(outline, 1)]) {
+    if (ring.length < 3) continue;
+    try {
+      return offsetRing(ring, -inset);
+    } catch {
+      const bent = bufferPolygon(
+        ring,
+        ring.map(() => inset)
+      );
+      if (bent.length >= 3 && simpleContour(bent, true) && bent.every(p => pointInPolygon(p, outline))) return bent;
+    }
+  }
+  return outline;
+}
+
 /** A rectangle centred on `c`, `length` along `u` and `depth` across it, its first side along its length. */
 function rectangle(c: Point, u: Point, length: number, depth: number): Point[] {
   const n: Point = [-u[1], u[0]],
@@ -247,6 +285,37 @@ export function castleOutpostWorks(
   input: Pick<CastleOutpostSearchInput, "route" | "ground" | "blocked" | "obstacles" | "roads">,
   options: { wallThicknessMeters: number; roadHalfWidthMeters?: number }
 ): CastleOutpostWorks {
+  const works = layOutpostWorks(outpost, input, options);
+  // A ward's wall stands half its thickness in from its floor's edge, where the ground read between the floor and the
+  // drop below it falls short of the floor's level; a wing's foot is its stretch's lowest ground read every metre.
+  for (const wall of works.walls) wall.skirtsMeters = wallSkirts(wall, input.ground);
+  return works;
+}
+
+/** How far the ground falls below `wall`'s foot under each of its stretches, read every quarter metre. */
+function wallSkirts(
+  wall: Pick<CastleOutpostWorks["walls"][number], "line" | "closed" | "baseMeters">,
+  ground: (p: Point) => number
+): number[] {
+  const count = wall.closed ? wall.line.length : wall.line.length - 1,
+    out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = wall.line[i],
+      b = wall.line[(i + 1) % wall.line.length],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4));
+    let low = Infinity;
+    for (let k = 0; k <= n; k++)
+      low = Math.min(low, ground([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]));
+    out.push(Math.max(0, wall.baseMeters - low));
+  }
+  return out;
+}
+
+function layOutpostWorks(
+  outpost: CastleOutpost,
+  input: Pick<CastleOutpostSearchInput, "route" | "ground" | "blocked" | "obstacles" | "roads">,
+  options: { wallThicknessMeters: number; roadHalfWidthMeters?: number }
+): CastleOutpostWorks {
   const { route, ground } = input,
     level = outpost.levelMeters,
     roadHalf = options.roadHalfWidthMeters ?? GATE_WIDTH_METERS / 2,
@@ -280,7 +349,7 @@ export function castleOutpostWorks(
     if (wings && "wings" in wings)
       for (const wing of wings.wings)
         for (const run of steppedWallRuns(wing, ground))
-          works.walls.push({ line: run.line, closed: false, baseMeters: run.base });
+          works.walls.push({ line: run.line, closed: false, baseMeters: run.base, skirtsMeters: [] });
     if (!orphan && station) {
       const across: Point = [-station.along[1], station.along[0]],
         pier = GATE_WIDTH_METERS / 2 + 2.2,
@@ -305,12 +374,7 @@ export function castleOutpostWorks(
     return works;
   }
   // A ward: its wall on its floor's edge, half its thickness in, so it stands on the floor.
-  let ring = outpost.outline;
-  try {
-    ring = offsetRing(outpost.outline, -thickness / 2);
-  } catch {
-    /* A floor too narrow to inset keeps its wall on its edge. */
-  }
+  const ring = wardWallRing(outpost.outline, thickness / 2);
   works.inside = centre;
   works.court = ring;
   const crossings = orphan ? [] : ringCrossings(route, ring).sort((a, b) => a.onRoute - b.onRoute),
@@ -322,10 +386,11 @@ export function castleOutpostWorks(
       [a.onRing + gap, b.onRing - gap],
       [b.onRing + gap, a.onRing - gap]
     ])
-      works.walls.push({ line: ringArc(ring, from, to), closed: false, baseMeters: level });
+      works.walls.push({ line: ringArc(ring, from, to), closed: false, baseMeters: level, skirtsMeters: [] });
     for (const end of ends)
       works.gates.push({ at: end.at, along: end.along, widthMeters: GATE_WIDTH_METERS, skirtMeters: 0 });
-  } else works.walls.push({ line: ring.map(p => [p[0], p[1]] as Point), closed: true, baseMeters: level });
+  } else
+    works.walls.push({ line: ring.map(p => [p[0], p[1]] as Point), closed: true, baseMeters: level, skirtsMeters: [] });
   const inner = route.filter(p => pointInPolygon(p, ring)),
     middle = station && pointInPolygon(station.point, ring) ? station : undefined;
   if (middle || inner.length) {
@@ -361,7 +426,8 @@ export function castleOutpostKit(
         thicknessMeters: thickness,
         heightMeters: height,
         material: wall.material,
-        skirtMeters: FOOTING_METERS,
+        skirtMeters: Math.max(0, ...w.skirtsMeters) + FOOTING_METERS,
+        segmentSkirtMeters: w.skirtsMeters.map(d => d + FOOTING_METERS),
         ...(Math.abs(w.baseMeters - base) > 1e-6 ? { baseMeters: w.baseMeters - base } : {})
       })),
       towers: works.towers.map(t => ({
