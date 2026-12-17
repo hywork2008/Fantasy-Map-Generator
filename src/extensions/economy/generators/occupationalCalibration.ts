@@ -376,8 +376,6 @@ export interface ExpectedWorkerArgs {
   wineRegion?: boolean;
   /** Employed share of the world over the authored default (`getCraftEmploymentScale`); guild crafts only. */
   employmentScale?: number;
-  /** Village shoemakers counted in the town (getRuralShoemakerPeople); added to its shoemakers. */
-  ruralShoemakerPeople?: number;
   /** Village candle dippers counted in the town (getRuralChandlerPeople); added to its chandlers. */
   ruralChandlerPeople?: number;
 }
@@ -407,7 +405,6 @@ export function expectedWorkerPeople(args: ExpectedWorkerArgs & { row: Occupatio
   }
   if (args.row.modifiers?.capital && !args.capital && args.row.pool === "administration") people = 0;
   if (args.row.guildDomain) people *= args.employmentScale ?? 1;
-  if (args.row.pool === "shoemaking") people += args.ruralShoemakerPeople ?? 0;
   if (args.row.pool === "chandlery") people += args.ruralChandlerPeople ?? 0;
   return people;
 }

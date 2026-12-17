@@ -2549,7 +2549,7 @@
     "summerHideLoss": "Summer hide spoilage",
     "summerHideLossTip": "Share of a market's untanned hides that spoil each summer month, when the tanners work the fields; they went to manure and glue.",
     "ruralShoemakersPerThousand": "Village shoemakers per 1,000",
-    "ruralShoemakersPerThousandTip": "Shoemakers for each 1,000 farm people, counted in their market's towns, who make the farm families' shoes. The rest of their footwear is clogs and home-made hide shoes. Used with Everyone.",
+    "ruralShoemakersPerThousandTip": "Shoemakers for each 1,000 farm people, who make the farm families' shoes sold in their market's towns, while the town shoemakers make the townsfolk's. They are farm people, not the towns' workforce. The rest of the farm families' footwear is clogs and home-made hide shoes. Used with Everyone.",
     "householdGoodValues": "Household craft values",
     "householdGoodValuesTip": "Base values of Boots and Leather Goods. Historical: against grain and medieval prices (a pair of shoes about 20 kg of grain). Legacy: the earlier values, about 6 to 20 times dearer. A value changed in the Goods editor is kept.",
     "householdGoodValues_historical": "Historical",

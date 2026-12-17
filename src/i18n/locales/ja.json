@@ -2549,7 +2549,7 @@
     "summerHideLoss": "夏の皮の傷み",
     "summerHideLossTip": "皮革職人が農作業をする夏の月ごとに、市場の鞣していない皮が傷む割合です。傷んだ皮は肥料や膠になりました。",
     "ruralShoemakersPerThousand": "村の靴屋（1,000人あたり）",
-    "ruralShoemakersPerThousandTip": "農村の人1,000人あたりの靴屋の数です。市場の町の人数に入れ、農村の家の靴を作ります。残りの履物は木靴や家で作る皮の靴です。「全員」の時に使います。",
+    "ruralShoemakersPerThousandTip": "農村の人1,000人あたりの靴屋の数です。市場の町で売る農村の家の靴を作り、町の靴屋は町の人の靴を作ります。村の靴屋は農村の人で、町の働き手には入りません。農村の家の残りの履物は木靴や家で作る皮の靴です。「全ての人」の時に使います。",
     "householdGoodValues": "家の品の基の値",
     "householdGoodValuesTip": "長靴と革の品の基の値です。史料：穀物と中世の値段に合わせます（靴1足が穀物約20 kg）。旧：今までの値で、約6〜20倍高くなります。品の編集で変えた値はそのまま残ります。",
     "householdGoodValues_historical": "史料",

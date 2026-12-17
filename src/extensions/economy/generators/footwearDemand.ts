@@ -95,7 +95,8 @@ export function getRuralChandlerPeople(laborPeople: number, market: Pick<Market,
 /**
  * Village shoemakers counted in a town: its share of its market's farm people
  * (`laborPeople` × (buyer factor − 1)) at `ruralShoemakersPerThousand`, when everyone buys
- * footwear (docs/plan/footwear-capacity.md §5.3).
+ * footwear (docs/plan/footwear-capacity.md §5.3). They make the farm families' share of the town's
+ * Boots, outside its workforce (docs/plan/labor-per-good.md §8 item 3).
  */
 export function getRuralShoemakerPeople(laborPeople: number, market: Pick<Market, "i"> | undefined): number {
   if (!market || !isFootwearForEveryone()) return 0;

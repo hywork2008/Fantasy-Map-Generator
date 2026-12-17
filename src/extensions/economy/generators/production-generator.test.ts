@@ -946,6 +946,51 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     expect(made[0].labor).toBeCloseTo(0.075 * 1.5, 6);
     expect(made.slice(1).every(entry => entry.name === "Perfume")).toBe(true);
   });
+
+  it("makes the farm families' Boots with the village shoemakers, outside the town's workforce (labor-per-good.md §8)", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const boots = good(1, "Boots");
+    const production = new ProductionModule() as unknown as LoopHarness & {
+      getVillageShoemakerLots(state: unknown, good: Good): number;
+      getVillageShoemakerPoints(): number;
+    };
+    const made: number[] = [];
+    production.makeProductionDecision = (...args: unknown[]) =>
+      (args[7] as Good[]).includes(boots)
+        ? { action: { good: boots }, candidates: [], goalGoodId: boots.i, laborProductivity: 1 }
+        : null;
+    production.executeManufacture = (...args: unknown[]) => {
+      const labor = args[3] as number;
+      made.push(labor);
+      return { yieldLots: labor / laborPointsForLots("Boots", 1, 1000), laborUsed: labor };
+    };
+    // Three quarters of the 100 lots are the countryside's; the village shoemakers have too few hands for them all.
+    production.getVillageShoemakerLots = (_state, target) => (target.i === boots.i ? 75 : 0);
+    production.getVillageShoemakerPoints = () => 0.01;
+
+    const usage = production.runWorkerLoop(
+      { priorityGoods: [], productiveGoods: [boots] },
+      {
+        burg: { i: 0, cell: 0, state: 0 },
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map([[boots.i, 100]]),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    ) as { total: number; village: number };
+
+    const lotLabor = laborPointsForLots("Boots", 1, 1000);
+    expect(made[0]).toBeCloseTo(25 * lotLabor, 9);
+    expect(made[1]).toBeCloseTo(0.01, 9);
+    expect(usage.village).toBeCloseTo(0.01, 9);
+    expect(usage.total).toBeCloseTo(made.reduce((sum, labor) => sum + labor, 0) - 0.01, 9);
+  });
 });
 
 describe("linen clothing preparation", () => {
