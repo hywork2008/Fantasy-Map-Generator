@@ -523,6 +523,29 @@ export type MarketSettings = {
    * finishing: Datini's process shares on Munro's weaving (labor-per-good.md §6.2). Flax and hemp take the wool's rate.
    */
   spinningLaborDaysPerKg: number;
+  /**
+   * Person-days to sell 100 kg of the town's bread of the mills' flour, apart from the baking (labor-per-good.md §8
+   * item 4). A provisional value: a seller selling about 80 kg a day; no source gives the day's sales.
+   */
+  breadSellingLaborDaysPer100Kg: number;
+  /**
+   * Person-days to sell 1,000 L of the town's ale by the jug, apart from the brewing (labor-per-good.md §8 item 4).
+   * A provisional value: a tapster selling about 100 L a day.
+   */
+  aleSellingLaborDaysPer1000L: number;
+  /** Person-days to sell and cart a barrel, apart from the coopering (labor-per-good.md §8 item 4). Provisional. */
+  barrelSellingLaborDaysPerBarrel: number;
+  /**
+   * Person-days of the old-clothes dealers' and menders' work on each wool wardrobe the town's people wear out
+   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 2.3 days times Paris 1292's old-clothes dealers to
+   * tailors and seamstresses (121 to 227).
+   */
+  clothesMendingLaborDaysPerWardrobe: number;
+  /**
+   * Person-days of the cobblers' mending on each pair the town's people wear out (labor-per-good.md §8 item 2).
+   * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
+   */
+  shoeMendingLaborDaysPerPair: number;
   byproductPricing: ByproductPricingMode;
   rawGoodDemand: RawGoodDemandMode;
   /** Beeswax priced from its stock against the towns' candle targets, or by the legacy rule (docs/plan/wax-pricing.md). */
@@ -1064,6 +1087,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   tailorLaborDaysPerWardrobe: 2.3,
   bootsLaborDaysPerPair: 0.25,
   spinningLaborDaysPerKg: 1.2,
+  breadSellingLaborDaysPer100Kg: 1.25,
+  aleSellingLaborDaysPer1000L: 10,
+  barrelSellingLaborDaysPerBarrel: 0.25,
+  clothesMendingLaborDaysPerWardrobe: 1.2,
+  shoeMendingLaborDaysPerPair: 0.15,
   byproductPricing: "stockAndDemand",
   rawGoodDemand: "withProcessingUse",
   beeswaxPricing: "stockAndDemand",
@@ -1253,6 +1281,11 @@ export const MARKET_SETTING_LIMITS = {
   tailorLaborDaysPerWardrobe: { min: 0.5, max: 10, step: 0.1 },
   bootsLaborDaysPerPair: { min: 0.1, max: 2, step: 0.05 },
   spinningLaborDaysPerKg: { min: 0, max: 3, step: 0.05 },
+  breadSellingLaborDaysPer100Kg: { min: 0, max: 5, step: 0.05 },
+  aleSellingLaborDaysPer1000L: { min: 0, max: 40, step: 0.5 },
+  barrelSellingLaborDaysPerBarrel: { min: 0, max: 2, step: 0.05 },
+  clothesMendingLaborDaysPerWardrobe: { min: 0, max: 5, step: 0.1 },
+  shoeMendingLaborDaysPerPair: { min: 0, max: 1, step: 0.01 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
   militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
   armsLifetimeYears: { min: 5, max: 60, step: 1 },
@@ -1841,6 +1874,14 @@ function readMarketSettings(stored: string | null): MarketSettings {
     tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", parsed.tailorLaborDaysPerWardrobe),
     bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", parsed.bootsLaborDaysPerPair),
     spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", parsed.spinningLaborDaysPerKg),
+    breadSellingLaborDaysPer100Kg: clamp("breadSellingLaborDaysPer100Kg", parsed.breadSellingLaborDaysPer100Kg),
+    aleSellingLaborDaysPer1000L: clamp("aleSellingLaborDaysPer1000L", parsed.aleSellingLaborDaysPer1000L),
+    barrelSellingLaborDaysPerBarrel: clamp("barrelSellingLaborDaysPerBarrel", parsed.barrelSellingLaborDaysPerBarrel),
+    clothesMendingLaborDaysPerWardrobe: clamp(
+      "clothesMendingLaborDaysPerWardrobe",
+      parsed.clothesMendingLaborDaysPerWardrobe
+    ),
+    shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", parsed.shoeMendingLaborDaysPerPair),
     byproductPricing: byproductPricingMode(parsed.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(parsed.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(parsed.beeswaxPricing, "beeswaxPricing"),
@@ -2093,6 +2134,14 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", next.tailorLaborDaysPerWardrobe),
     bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", next.bootsLaborDaysPerPair),
     spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", next.spinningLaborDaysPerKg),
+    breadSellingLaborDaysPer100Kg: clamp("breadSellingLaborDaysPer100Kg", next.breadSellingLaborDaysPer100Kg),
+    aleSellingLaborDaysPer1000L: clamp("aleSellingLaborDaysPer1000L", next.aleSellingLaborDaysPer1000L),
+    barrelSellingLaborDaysPerBarrel: clamp("barrelSellingLaborDaysPerBarrel", next.barrelSellingLaborDaysPerBarrel),
+    clothesMendingLaborDaysPerWardrobe: clamp(
+      "clothesMendingLaborDaysPerWardrobe",
+      next.clothesMendingLaborDaysPerWardrobe
+    ),
+    shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", next.shoeMendingLaborDaysPerPair),
     byproductPricing: byproductPricingMode(next.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(next.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(next.beeswaxPricing, "beeswaxPricing"),

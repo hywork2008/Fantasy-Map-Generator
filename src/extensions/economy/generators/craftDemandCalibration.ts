@@ -78,7 +78,7 @@ export { getHarnessAnnualLotsPerHorse, HARNESS_SETS_PER_LOT };
 const FALLBACK_GROWN_HORSES_PER_PERSON = 0.10625;
 
 /** Working days in a craftsman's month (about 250 a year). */
-const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
+export const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
 /**
  * A wardrobe lot is 1,000 wardrobes at about 6.5 tailor-days each. The former 0.972 points (about a
  * month a wardrobe) cost more than the garment at the 1300 wage (docs/plan/wage-multiple-1300.md).

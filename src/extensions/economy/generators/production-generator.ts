@@ -140,9 +140,7 @@ import { Minting } from "./minting";
 import {
   type ExpectedWorkerArgs,
   expectedDomainWorkerPoints,
-  expectedWorkerPeople,
   expectedWorkerPoints,
-  getOccupationalRow,
   getOccupationalRowForGood,
   OCCUPATIONAL_CALIBRATION,
   type OccupationalCalibrationRow,
@@ -233,6 +231,7 @@ import {
 } from "./townSoap";
 import { getFeltTownToolStock, getTownToolOutputMultiplier } from "./townToolStock";
 import { TradeSecurity } from "./tradeSecurity";
+import { getDrinkSellingWorkPoints, getTownBreadWorkPoints, getTownMendingWorkPoints } from "./tradeServiceWork";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { recordUrbanCraftCapacity } from "./urbanCraftCapacity";
 import { refreshMillPlans } from "./villageMills";
@@ -740,10 +739,12 @@ export class ProductionModule {
   }
 
   /**
-   * The victualling and leather trades' work on the month's carcasses and bread (§6.4). The
-   * butchers dress and sell the Meat the town bought; the tanners work the hides its market took
-   * in, shared by the market's towns by people; the bakers bake for the townsfolk the staple fed.
-   * None of it makes a Good.
+   * The victualling and leather trades' work on the month's carcasses and bread (§6.4), and the
+   * selling and mending that make no Good (docs/plan/labor-per-good.md §10 L4). The butchers dress
+   * and sell the Meat the town bought; the tanners work the hides its market took in, shared by the
+   * market's towns by people; the bakers bake the bread the town ate and sell that of the mills'
+   * flour; the alewives and coopers sell the ale and casks the town made; the old-clothes dealers,
+   * menders and cobblers work on what the townspeople wear out (tradeServiceWork.ts).
    * @internal A step of PRODUCTION_CYCLE_STEPS.
    */
   recordCarcassAndBreadWork(cycle: ProductionCycle, slaughter: SlaughterResult): void {
@@ -752,7 +753,6 @@ export class ProductionModule {
     for (const [burgId, wains] of slaughter.meatBoughtByBurg)
       this.recordServiceEmployment(cycle, burgId, "victualling", laborPointsForLots("Meat", wains, rate));
 
-    const baking = getOccupationalRow("baking");
     for (const burg of cycle.sortedBurgs) {
       if (!burg.i || burg.removed || !burg.market) continue;
       const market = Markets.get(burg.market);
@@ -762,19 +762,22 @@ export class ProductionModule {
         const share = rn(burg.population || 0, 2) / marketPopulation;
         this.recordServiceEmployment(cycle, burg.i, "leather", laborPointsForLots("Leather", hides * share, rate));
       }
-      const consumption = market?.foodLedger?.monthlyConsumption;
-      const fedShare = consumption?.urbanNeed ? Math.min(1, consumption.urbanSupplied / consumption.urbanNeed) : 0;
-      if (fedShare > 0) {
-        const people = expectedWorkerPeople({
-          row: baking,
-          laborPeople: laborPeople(rn(burg.population || 0, 2), rate),
-          port: Boolean(burg.port),
-          capital: Boolean(burg.capital),
-          hasQuarry: false,
-          employmentScale: getCraftEmploymentScale()
-        });
-        this.recordServiceEmployment(cycle, burg.i, "baking", peopleToPoints(people * fedShare, rate));
+      const diet = market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burg.i];
+      this.recordServiceEmployment(cycle, burg.i, "baking", getTownBreadWorkPoints(diet, rate));
+      let beerLots = 0;
+      let barrelLots = 0;
+      for (const record of getBurgProductionRecords(burg)) {
+        if (!isMfgRecord(record)) continue;
+        const name = Goods.get(record.goodId)?.name;
+        if (name === "Beer") beerLots += record.units;
+        else if (name === "Barrels") barrelLots += record.units;
       }
+      const selling = getDrinkSellingWorkPoints(beerLots, barrelLots, rate);
+      this.recordServiceEmployment(cycle, burg.i, "brewing", selling.brewing);
+      this.recordServiceEmployment(cycle, burg.i, "woodworking", selling.cooperage);
+      const mending = getTownMendingWorkPoints(rn(burg.population || 0, 2), rate);
+      this.recordServiceEmployment(cycle, burg.i, "textiles", mending.textiles);
+      this.recordServiceEmployment(cycle, burg.i, "leather", mending.leather);
       // The millers work what the town's mills ground this month; their guild is the bakers'
       // (occupationalCalibration.ts `milling`, grain-milling-methods.md §4.6).
       const milling = market?.foodLedger?.monthlyMilling;

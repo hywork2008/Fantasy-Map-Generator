@@ -2766,6 +2766,76 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.breadSellingLaborDaysPer100KgTip")}>
+            <td />
+            <td>{t("simulation.breadSellingLaborDaysPer100Kg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="breadSellingLaborDaysPer100Kg"
+                min={MARKET_SETTING_LIMITS.breadSellingLaborDaysPer100Kg.min}
+                max={MARKET_SETTING_LIMITS.breadSellingLaborDaysPer100Kg.max}
+                step={MARKET_SETTING_LIMITS.breadSellingLaborDaysPer100Kg.step}
+                value={marketSettings.breadSellingLaborDaysPer100Kg}
+                onChange={v => updateMarketSetting("breadSellingLaborDaysPer100Kg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.aleSellingLaborDaysPer1000LTip")}>
+            <td />
+            <td>{t("simulation.aleSellingLaborDaysPer1000L")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="aleSellingLaborDaysPer1000L"
+                min={MARKET_SETTING_LIMITS.aleSellingLaborDaysPer1000L.min}
+                max={MARKET_SETTING_LIMITS.aleSellingLaborDaysPer1000L.max}
+                step={MARKET_SETTING_LIMITS.aleSellingLaborDaysPer1000L.step}
+                value={marketSettings.aleSellingLaborDaysPer1000L}
+                onChange={v => updateMarketSetting("aleSellingLaborDaysPer1000L", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.barrelSellingLaborDaysPerBarrelTip")}>
+            <td />
+            <td>{t("simulation.barrelSellingLaborDaysPerBarrel")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="barrelSellingLaborDaysPerBarrel"
+                min={MARKET_SETTING_LIMITS.barrelSellingLaborDaysPerBarrel.min}
+                max={MARKET_SETTING_LIMITS.barrelSellingLaborDaysPerBarrel.max}
+                step={MARKET_SETTING_LIMITS.barrelSellingLaborDaysPerBarrel.step}
+                value={marketSettings.barrelSellingLaborDaysPerBarrel}
+                onChange={v => updateMarketSetting("barrelSellingLaborDaysPerBarrel", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.clothesMendingLaborDaysPerWardrobeTip")}>
+            <td />
+            <td>{t("simulation.clothesMendingLaborDaysPerWardrobe")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="clothesMendingLaborDaysPerWardrobe"
+                min={MARKET_SETTING_LIMITS.clothesMendingLaborDaysPerWardrobe.min}
+                max={MARKET_SETTING_LIMITS.clothesMendingLaborDaysPerWardrobe.max}
+                step={MARKET_SETTING_LIMITS.clothesMendingLaborDaysPerWardrobe.step}
+                value={marketSettings.clothesMendingLaborDaysPerWardrobe}
+                onChange={v => updateMarketSetting("clothesMendingLaborDaysPerWardrobe", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shoeMendingLaborDaysPerPairTip")}>
+            <td />
+            <td>{t("simulation.shoeMendingLaborDaysPerPair")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shoeMendingLaborDaysPerPair"
+                min={MARKET_SETTING_LIMITS.shoeMendingLaborDaysPerPair.min}
+                max={MARKET_SETTING_LIMITS.shoeMendingLaborDaysPerPair.max}
+                step={MARKET_SETTING_LIMITS.shoeMendingLaborDaysPerPair.step}
+                value={marketSettings.shoeMendingLaborDaysPerPair}
+                onChange={v => updateMarketSetting("shoeMendingLaborDaysPerPair", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.byproductPricingTip")}>
             <td />
             <td>

@@ -166,7 +166,7 @@ E2 の続き: §6「雇用を需要から積み上げる方針」を、町の職
 
 方針に合わせて、需要から出す値に置き換える。
 
-- パン・菓子のサービスの仕事: パン焼きの人数を、業種の表 × 町の人が食べた割合で出す（`recordCarcassAndBreadWork()`、production-generator.ts）。焼いたパンの量 × 1単位の手間にする。
+- パン・菓子のサービスの仕事: パン焼きの人数を、業種の表 × 町の人が食べた割合で出す（`recordCarcassAndBreadWork()`、production-generator.ts）。焼いたパンの量 × 1単位の手間にする。（L4 で置き換えた。[labor-per-good.md](labor-per-good.md) §10.8）
 - 工房の地元の段の業種の枠: 業種の表 × `LOCAL_STAGE_CRAFT_CAP`（1.5）（`runWorkerLoop()`）。
 - ギルドの枠: 業種の表 × 品の割合（`domainShare`）＋注文（`getCalibratedLaborBudget()`）。
 - 職人が支える働き手: 職人 × 比（`fmg-craft-service-ratio`）。サービス業の手間を需要から出せたら、この比は照合の値にする。
@@ -249,4 +249,9 @@ E2 の続き: §6「雇用を需要から積み上げる方針」を、町の職
 - 鍛冶の金物・仕立て・靴・紡ぎの手間を、Simulation settings の設定にして入れた（[labor-per-good.md](labor-per-good.md) §10.1）。
 - 町の工房の働きは約45%減り、工房とサービスの合計は町の人の点1,000あたり 53〜58 になった（[labor-l1-20261217.md](../analytics/labor-l1-20261217.md)）。業種の表との差は、L2〜L5 で需要と手間の無かった仕事を足して埋める。
 
-次に進める作業: [labor-per-good.md](labor-per-good.md) §11 の1（L2: 靴の市場の農村の分を村の靴屋に回す）。
+### 7.13 売る・運ぶ手間と古着・繕いの手間を入れた（L4、2026-12-17）
+
+- パン屋の仕事を、業種の表 × 食べた割合から、町が食べたパンの量 × （焼く手間＋売る手間）に置き換えた。エール・樽の売る・運ぶ手間と、古着・繕い・靴の繕いの手間を、仮の値の設定でサービスの仕事に足した（[labor-per-good.md](labor-per-good.md) §10.8）。
+- 工房の働きは変わらず、サービスの仕事は町の人の点1,000あたり約4増えた（[labor-l4-20261217.md](../analytics/labor-l4-20261217.md)）。
+
+次に進める作業: [labor-per-good.md](labor-per-good.md) §11 の2（L5: サービスの1回の手間）。
