@@ -23,6 +23,7 @@ import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 export type DemandProvenanceKind =
   | "householdPerCapita"
@@ -963,6 +964,10 @@ export function getAnnualLotsPerTownPerson(
   // In a market, a people without iron tools asks a share of the iron goods by its state's stage (ironToolsDemand.ts,
   // docs/plan/iron-distribution.md §5 J-1 option D1); the farms' tools and the horses' iron carry their own share.
   const ironShare = market && ironToolsShare && IRON_TOOLS_SHARE_GOODS.has(row.goodName) ? ironToolsShare(market.i) : 1;
+  // The four ordinary wardrobes share one ceiling: a town person's wool and linen wardrobes a year
+  // (wardrobeNeeds.ts, docs/plan/labor-per-good.md §10.5), before the climate.
+  if (TAILORED_WARDROBE_GOODS.has(row.goodName))
+    return getWardrobesPerPersonYear().total / PEOPLE_PER_TEXTILE_MARKET_LOT;
   if (row.goodName === "Tools")
     return getTownToolsSetsPerPerson() * ironShare + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).

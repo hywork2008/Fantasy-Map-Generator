@@ -7,8 +7,8 @@ import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
 import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
-export const PEOPLE_PER_TEXTILE_MARKET_LOT = 1_000;
 export const BEDDING_HOUSEHOLD_SIZE = NEEDS_HOUSEHOLD_PEOPLE;
 export const BLANKETS_PER_LOT = 100;
 export const BLANKET_REPLACEMENT_YEARS = PER_PERSON_NEEDS.blankets.lifetimeYears;
@@ -22,22 +22,12 @@ export function getClothingClimateMultiplier(temperatureC: number): number {
 }
 
 const DEFAULT_WOOL_WARDROBE_KG = 4;
-const DEFAULT_LINEN_WARDROBE_KG = 2.16;
 
-function wardrobeKg(name: string, fallback: number): number {
-  const kg = GOOD_MEASURES[name]?.kg;
-  return kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : fallback;
-}
-
-/**
- * Wardrobes a person wears out in a year, before the climate: the wool part counted in wool wardrobes
- * and the linen part in the lighter linen ones (docs/plan/wardrobe-fibre-mix.md §3.2).
- */
-export function getWardrobesPerPersonYear(): { wool: number; linen: number; total: number } {
-  const { clothingWoolKgPerPersonYear: woolKg, clothingLinenKgPerPersonYear: linenKg } = getMarketSettings();
-  const wool = Math.max(0, woolKg) / wardrobeKg("Wool Garments", DEFAULT_WOOL_WARDROBE_KG);
-  const linen = Math.max(0, linenKg) / wardrobeKg("Linen Garments", DEFAULT_LINEN_WARDROBE_KG);
-  return { wool, linen, total: wool + linen };
+/** Kilograms of wool clothes a person wears out in a year, before the climate. */
+export function getClothingWoolKgPerPersonYear(): number {
+  const kg = GOOD_MEASURES["Wool Garments"]?.kg;
+  const wardrobeKg = kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : DEFAULT_WOOL_WARDROBE_KG;
+  return getWardrobesPerPersonYear().wool * wardrobeKg;
 }
 
 /** The share of the wardrobes that is linen; garden and market linen first meet only this part. */

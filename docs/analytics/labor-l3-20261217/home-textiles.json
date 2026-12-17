@@ -1,0 +1,74 @@
+{
+ "2101": {
+  "l2": {
+   "laborUsed": 44849.009,
+   "laborCapacity": 49204.877,
+   "garments": 67.279,
+   "blankets": 202.657,
+   "boughtClothGarments": 1.372,
+   "boughtClothBlankets": 7.404
+  },
+  "l3": {
+   "laborUsed": 108086.941,
+   "laborCapacity": 144893.492,
+   "garments": 222.481,
+   "blankets": 39.403,
+   "boughtClothGarments": 8.715,
+   "boughtClothBlankets": 0.682
+  }
+ },
+ "2103": {
+  "l2": {
+   "laborUsed": 65180.933,
+   "laborCapacity": 82556.651,
+   "garments": 102.888,
+   "blankets": 248.712,
+   "boughtClothGarments": 3.484,
+   "boughtClothBlankets": 4.251
+  },
+  "l3": {
+   "laborUsed": 138877.376,
+   "laborCapacity": 243248.54,
+   "garments": 296.639,
+   "blankets": 15.154,
+   "boughtClothGarments": 15.772,
+   "boughtClothBlankets": 0.0
+  }
+ },
+ "2104": {
+  "l2": {
+   "laborUsed": 53988.695,
+   "laborCapacity": 71660.95,
+   "garments": 85.59,
+   "blankets": 217.675,
+   "boughtClothGarments": 4.401,
+   "boughtClothBlankets": 1.604
+  },
+  "l3": {
+   "laborUsed": 120319.791,
+   "laborCapacity": 211619.783,
+   "garments": 259.958,
+   "blankets": 11.706,
+   "boughtClothGarments": 12.149,
+   "boughtClothBlankets": 0.0
+  }
+ },
+ "2113": {
+  "l2": {
+   "laborUsed": 71180.287,
+   "laborCapacity": 83514.014,
+   "garments": 110.526,
+   "blankets": 289.364,
+   "boughtClothGarments": 3.27,
+   "boughtClothBlankets": 10.326
+  },
+  "l3": {
+   "laborUsed": 140957.623,
+   "laborCapacity": 246122.887,
+   "garments": 302.296,
+   "blankets": 27.983,
+   "boughtClothGarments": 14.559,
+   "boughtClothBlankets": 0.0
+  }
+ }
+}

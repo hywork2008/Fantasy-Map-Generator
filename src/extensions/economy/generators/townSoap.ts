@@ -14,6 +14,7 @@ import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_TIER_SHARES, type TownStanding, townStanding } from "./luxuryDemand";
 import type { Market } from "./marketTypes";
+import { getClothingWoolKgPerPersonYear } from "./textileHouseholdPolicy";
 
 export const WHITE_SOAP = "Castile Soap";
 export const SOFT_SOAP = "Soap";
@@ -98,7 +99,8 @@ function stocksRecipe(market: Pick<Market, "goods">, good: Pick<Good, "recipes">
  * so fulling soap lifts the soap and potash production floors instead of displacing household soap.
  */
 function getMonthlyFullingSoapNeed(market: Pick<Market, "i">): number {
-  const { fullingSoapBarrelsPerLot, clothingWoolKgPerPersonYear } = getMarketSettings();
+  const { fullingSoapBarrelsPerLot } = getMarketSettings();
+  const clothingWoolKgPerPersonYear = getClothingWoolKgPerPersonYear();
   if (!(fullingSoapBarrelsPerLot > 0) || !(clothingWoolKgPerPersonYear > 0)) return 0;
   let people = 0;
   for (const burg of getWorldContext().pack.burgs ?? []) {

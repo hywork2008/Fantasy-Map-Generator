@@ -26,9 +26,7 @@ import {
   getClothingClimateMultiplier,
   getLinenWardrobeShare,
   getUndyedWoolWardrobeShare,
-  getWardrobesPerPersonYear,
-  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT
+  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
 import {
   CLOTH_LOTS_PER_GARMENT,
@@ -39,16 +37,16 @@ import {
   UNDYED_WOOL_GARMENTS,
   WOOL_LOTS_PER_CLOTH
 } from "./textileRecipeContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 export {
   BEDDING_HOUSEHOLD_SIZE,
   BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
   getClothingClimateMultiplier,
-  getWardrobesPerPersonYear,
-  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT
+  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
+export { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 import { postMarketCash } from "./accounts";
 

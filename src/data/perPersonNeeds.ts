@@ -37,6 +37,10 @@ export interface PerPersonNeed {
 export const NEEDS_ADULT_SHARE = 0.65;
 /** People in a household, for the needs counted per household (bedding). */
 export const NEEDS_HOUSEHOLD_PEOPLE = 5;
+/** A child's new clothes over an adult's: size and hand-me-downs (per-person-needs.md §7.2; provisional). */
+export const WARDROBE_CHILD_FACTOR = 0.45;
+/** A poor household's new clothes over an ordinary one's (per-person-needs.md §7.2, 0.3-0.5; provisional). */
+export const WARDROBE_POOR_FACTOR = 0.4;
 
 export const PER_PERSON_NEEDS = {
   // Food
@@ -187,25 +191,28 @@ export const PER_PERSON_NEEDS = {
     reference: "vintage-and-orchard-yield.md"
   },
   // Clothing, footwear and bedding
+  // An adult of an ordinary household; children and poor households by WARDROBE_CHILD_FACTOR and
+  // WARDROBE_POOR_FACTOR (getWardrobesPerPersonYear, textileHouseholdPolicy.ts).
   woolClothing: {
     goods: ["Wool Garments", "Undyed Wool Garments", "Garments"],
-    amount: 0.45,
-    unit: "kg",
-    per: "person",
+    amount: 0.75,
+    unit: "set",
+    per: "adult",
     whose: "market",
     certainty: "model",
-    setting: "clothingWoolKgPerPersonYear",
-    reference: "per-person-needs.md §2.3, §7.2"
+    setting: "woolWardrobesPerAdultYear",
+    reference:
+      "a coat a year in the allowances less the old-clothes dealers' part, the top of 0.5-0.75 (per-person-needs.md §7.2, labor-per-good.md §8 item 2)"
   },
   linenClothing: {
     goods: ["Linen Garments"],
-    amount: 0.15,
-    unit: "kg",
-    per: "person",
+    amount: 0.46,
+    unit: "set",
+    per: "adult",
     whose: "market",
-    certainty: "model",
-    setting: "clothingLinenKgPerPersonYear",
-    reference: "per-person-needs.md §2.3, §7.2"
+    certainty: "provisional",
+    setting: "linenWardrobesPerAdultYear",
+    reference: "the earlier linen to wool (0.15 kg to 0.45 kg a person) kept (per-person-needs.md §7.2)"
   },
   blankets: {
     goods: ["Wool Blankets"],

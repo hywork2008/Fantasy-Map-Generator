@@ -4359,31 +4359,59 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
-          <tr data-tip={t("simulation.clothingWoolKgPerPersonYearTip")}>
+          <tr data-tip={t("simulation.woolWardrobesPerAdultYearTip")}>
             <td />
-            <td>{t("simulation.clothingWoolKgPerPersonYear")}</td>
+            <td>{t("simulation.woolWardrobesPerAdultYear")}</td>
             <td colSpan={2}>
               <SliderInput
-                id="clothingWoolKgPerPersonYear"
-                min={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.min}
-                max={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.max}
-                step={MARKET_SETTING_LIMITS.clothingWoolKgPerPersonYear.step}
-                value={marketSettings.clothingWoolKgPerPersonYear}
-                onChange={v => updateMarketSetting("clothingWoolKgPerPersonYear", v)}
+                id="woolWardrobesPerAdultYear"
+                min={MARKET_SETTING_LIMITS.woolWardrobesPerAdultYear.min}
+                max={MARKET_SETTING_LIMITS.woolWardrobesPerAdultYear.max}
+                step={MARKET_SETTING_LIMITS.woolWardrobesPerAdultYear.step}
+                value={marketSettings.woolWardrobesPerAdultYear}
+                onChange={v => updateMarketSetting("woolWardrobesPerAdultYear", v)}
               />
             </td>
           </tr>
-          <tr data-tip={t("simulation.clothingLinenKgPerPersonYearTip")}>
+          <tr data-tip={t("simulation.linenWardrobesPerAdultYearTip")}>
             <td />
-            <td>{t("simulation.clothingLinenKgPerPersonYear")}</td>
+            <td>{t("simulation.linenWardrobesPerAdultYear")}</td>
             <td colSpan={2}>
               <SliderInput
-                id="clothingLinenKgPerPersonYear"
-                min={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.min}
-                max={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.max}
-                step={MARKET_SETTING_LIMITS.clothingLinenKgPerPersonYear.step}
-                value={marketSettings.clothingLinenKgPerPersonYear}
-                onChange={v => updateMarketSetting("clothingLinenKgPerPersonYear", v)}
+                id="linenWardrobesPerAdultYear"
+                min={MARKET_SETTING_LIMITS.linenWardrobesPerAdultYear.min}
+                max={MARKET_SETTING_LIMITS.linenWardrobesPerAdultYear.max}
+                step={MARKET_SETTING_LIMITS.linenWardrobesPerAdultYear.step}
+                value={marketSettings.linenWardrobesPerAdultYear}
+                onChange={v => updateMarketSetting("linenWardrobesPerAdultYear", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.childWardrobeFactorTip")}>
+            <td />
+            <td>{t("simulation.childWardrobeFactor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="childWardrobeFactor"
+                min={MARKET_SETTING_LIMITS.childWardrobeFactor.min}
+                max={MARKET_SETTING_LIMITS.childWardrobeFactor.max}
+                step={MARKET_SETTING_LIMITS.childWardrobeFactor.step}
+                value={marketSettings.childWardrobeFactor}
+                onChange={v => updateMarketSetting("childWardrobeFactor", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.poorWardrobeFactorTip")}>
+            <td />
+            <td>{t("simulation.poorWardrobeFactor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="poorWardrobeFactor"
+                min={MARKET_SETTING_LIMITS.poorWardrobeFactor.min}
+                max={MARKET_SETTING_LIMITS.poorWardrobeFactor.max}
+                step={MARKET_SETTING_LIMITS.poorWardrobeFactor.step}
+                value={marketSettings.poorWardrobeFactor}
+                onChange={v => updateMarketSetting("poorWardrobeFactor", v)}
               />
             </td>
           </tr>

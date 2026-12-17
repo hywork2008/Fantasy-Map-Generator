@@ -52,8 +52,8 @@ import {
   setShipwrightWageObserver
 } from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
-import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
 import { setTradeStageObserver } from "./tradeStageObserver";
+import { getWardrobesPerPersonYear } from "./wardrobeNeeds";
 
 vi.mock("./goods-generator", async importOriginal => {
   const actual = await importOriginal<typeof import("./goods-generator")>();
@@ -2487,7 +2487,8 @@ describe("shared clothing trade demand", () => {
     };
     expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBe(0);
     expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBe(0);
-    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1000 }]);
+    // A purse that pays for the wardrobes and the blankets both.
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 10_000 }]);
     expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBeCloseTo(((10_000 / 5) * 2) / 8 / 100 / 12, 10);
     expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBeCloseTo(
       (10 * getWardrobesPerPersonYear().total) / 12,

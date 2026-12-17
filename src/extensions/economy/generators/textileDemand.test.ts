@@ -31,12 +31,14 @@ import {
 import { getLinenWardrobeShare } from "./textileHouseholdPolicy";
 
 describe("textile household demand", () => {
-  // The settlement cases count in one 4 kg wool wardrobe a person every four years; the clothing
-  // kilograms have their own case below.
+  // The settlement cases count in one 4 kg wool wardrobe a person every four years, children and
+  // poor households alike; the default wardrobes have their own case below.
   const FOUR_YEAR_WARDROBES = {
     ...DEFAULT_MARKET_SETTINGS,
-    clothingWoolKgPerPersonYear: 1,
-    clothingLinenKgPerPersonYear: 0
+    woolWardrobesPerAdultYear: 0.25,
+    linenWardrobesPerAdultYear: 0,
+    childWardrobeFactor: 1,
+    poorWardrobeFactor: 1
   };
   beforeEach(() => {
     setMarketSettings(FOUR_YEAR_WARDROBES);
@@ -96,14 +98,15 @@ describe("textile household demand", () => {
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
   });
 
-  it("derives wardrobe demand from the clothing kilograms of real urban and rural residents with a cold-climate multiplier", () => {
+  it("derives wardrobe demand from an adult's wardrobes, the children and the poor, for urban and rural residents with a cold-climate multiplier", () => {
     setMarketSettings(DEFAULT_MARKET_SETTINGS);
     const profile = getMarketTextileDemandProfile(1);
     // 2 urban population points + 98 rural points, each worth 1,000 people = 100 market lots.
     expect(profile.populationLots).toBe(100);
     expect(profile.climateMultiplier).toBe(1.4);
-    // 0.45 kg of wool clothes in 4 kg wardrobes and 0.15 kg of linen in 2.16 kg ones, a person a year.
-    const wardrobes = 0.45 / 4 + 0.15 / 2.16;
+    // An adult's 0.75 wool and 0.46 linen wardrobes; adults are 0.65 of the people and a child wears
+    // 0.45 of theirs; the 0.6 untaxed by the town ale are poor and wear 0.4 of an ordinary household's.
+    const wardrobes = (0.75 + 0.46) * (0.65 + 0.35 * 0.45) * (0.4 + 0.6 * 0.4);
     expect(getWardrobesPerPersonYear().total).toBeCloseTo(wardrobes, 8);
     expect(profile.annualDemand).toBeCloseTo(100 * wardrobes * 1.4, 6);
     expect(profile.monthlyDemand).toBeCloseTo((100 * wardrobes * 1.4) / 12, 6);
@@ -144,7 +147,14 @@ describe("textile household demand", () => {
   });
 
   it("buys the wool and linen parts of the wardrobes from their own fibre, then linen for wool, never fine apparel", () => {
-    setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    // The shelves below are sized for 0.1125 wool and 0.0694 linen wardrobes a person.
+    setMarketSettings({
+      ...DEFAULT_MARKET_SETTINGS,
+      woolWardrobesPerAdultYear: 0.45 / 4,
+      linenWardrobesPerAdultYear: 0.15 / 2.16,
+      childWardrobeFactor: 1,
+      poorWardrobeFactor: 1
+    });
     const garments = getGoods()[5];
     setGoods([
       ...getGoods(),

@@ -32,7 +32,7 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile
 } from "../../../src/extensions/economy/generators/textileDemand";
-import { getWardrobesPerPersonYear } from "../../../src/extensions/economy/generators/textileHouseholdPolicy";
+import { getWardrobesPerPersonYear } from "../../../src/extensions/economy/generators/wardrobeNeeds";
 import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "../../../src/generators/grainRation";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";
 import { getMarketSettings, setMarketSettings } from "../../../src/simulation/marketSettings";

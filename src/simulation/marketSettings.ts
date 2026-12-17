@@ -1,4 +1,4 @@
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+import { PER_PERSON_NEEDS, WARDROBE_CHILD_FACTOR, WARDROBE_POOR_FACTOR } from "@/data/perPersonNeeds";
 import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "@/utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { worldSettings } from "./worldSettings";
@@ -839,10 +839,17 @@ export type MarketSettings = {
   gardenFibreSquareMetresPerPerson: number;
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number;
-  /** Wool clothes a person wears out in a year, kg (docs/plan/wardrobe-fibre-mix.md §3.2). */
-  clothingWoolKgPerPersonYear: number;
-  /** Linen clothes a person wears out in a year, kg (same plan §3.2). */
-  clothingLinenKgPerPersonYear: number;
+  /**
+   * Wool wardrobes (a 4 kg suit of tunic, hood and hose) an adult of an ordinary household wears out
+   * in a year (docs/plan/per-person-needs.md §7.2, labor-per-good.md §8 item 2).
+   */
+  woolWardrobesPerAdultYear: number;
+  /** Linen wardrobes (shirts and underclothes, 2.16 kg) an adult of an ordinary household wears out in a year. */
+  linenWardrobesPerAdultYear: number;
+  /** A child's new clothes over an adult's (size and hand-me-downs; per-person-needs.md §7.2). */
+  childWardrobeFactor: number;
+  /** A poor household's new clothes over an ordinary one's; its share is the town ale's untaxed share. */
+  poorWardrobeFactor: number;
   /**
    * The part of the wool clothes the poorer households wear undyed (docs/plan/dyes-lead-pewter-1300.md
    * §2.3): 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363
@@ -1140,8 +1147,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralGoodsStockMonths: 2,
   gardenFibreSquareMetresPerPerson: 15,
   gardenFibreKgPerSquareMetre: 0.04,
-  clothingWoolKgPerPersonYear: PER_PERSON_NEEDS.woolClothing.amount,
-  clothingLinenKgPerPersonYear: PER_PERSON_NEEDS.linenClothing.amount,
+  woolWardrobesPerAdultYear: PER_PERSON_NEEDS.woolClothing.amount,
+  linenWardrobesPerAdultYear: PER_PERSON_NEEDS.linenClothing.amount,
+  childWardrobeFactor: WARDROBE_CHILD_FACTOR,
+  poorWardrobeFactor: WARDROBE_POOR_FACTOR,
   undyedWoolWardrobeShare: 0.45,
   sheepPerRuralPerson: 1.3,
   sheepTargetRange: "province",
@@ -1339,8 +1348,10 @@ export const MARKET_SETTING_LIMITS = {
   ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
   gardenFibreSquareMetresPerPerson: { min: 0, max: 60, step: 1 },
   gardenFibreKgPerSquareMetre: { min: 0.01, max: 0.1, step: 0.005 },
-  clothingWoolKgPerPersonYear: { min: 0.1, max: 1.5, step: 0.05 },
-  clothingLinenKgPerPersonYear: { min: 0, max: 0.6, step: 0.05 },
+  woolWardrobesPerAdultYear: { min: 0.05, max: 2, step: 0.01 },
+  linenWardrobesPerAdultYear: { min: 0, max: 2, step: 0.01 },
+  childWardrobeFactor: { min: 0, max: 1, step: 0.05 },
+  poorWardrobeFactor: { min: 0, max: 1, step: 0.05 },
   undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
   sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
   woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
@@ -1911,8 +1922,10 @@ function readMarketSettings(stored: string | null): MarketSettings {
       parsed.gardenFibreSquareMetresPerPerson
     ),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", parsed.gardenFibreKgPerSquareMetre),
-    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", parsed.clothingWoolKgPerPersonYear),
-    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
+    woolWardrobesPerAdultYear: clamp("woolWardrobesPerAdultYear", parsed.woolWardrobesPerAdultYear),
+    linenWardrobesPerAdultYear: clamp("linenWardrobesPerAdultYear", parsed.linenWardrobesPerAdultYear),
+    childWardrobeFactor: clamp("childWardrobeFactor", parsed.childWardrobeFactor),
+    poorWardrobeFactor: clamp("poorWardrobeFactor", parsed.poorWardrobeFactor),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
@@ -2152,8 +2165,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
     gardenFibreSquareMetresPerPerson: clamp("gardenFibreSquareMetresPerPerson", next.gardenFibreSquareMetresPerPerson),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", next.gardenFibreKgPerSquareMetre),
-    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", next.clothingWoolKgPerPersonYear),
-    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
+    woolWardrobesPerAdultYear: clamp("woolWardrobesPerAdultYear", next.woolWardrobesPerAdultYear),
+    linenWardrobesPerAdultYear: clamp("linenWardrobesPerAdultYear", next.linenWardrobesPerAdultYear),
+    childWardrobeFactor: clamp("childWardrobeFactor", next.childWardrobeFactor),
+    poorWardrobeFactor: clamp("poorWardrobeFactor", next.poorWardrobeFactor),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
