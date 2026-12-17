@@ -16,6 +16,7 @@
   "portage": 4.83,
   "marketLaborForce": 322.63,
   "residual": 198.69,
+  "portageYear": 5.82,
   "townServices": 20.69,
   "unemployedShare": 0.616,
   "unemployedShareByRatio": 0.491
@@ -29,6 +30,7 @@
   "portage": 4.59,
   "marketLaborForce": 330.59,
   "residual": 214.51,
+  "portageYear": 5.45,
   "townServices": 19.99,
   "unemployedShare": 0.649,
   "unemployedShareByRatio": 0.534
@@ -42,6 +44,7 @@
   "portage": 4.76,
   "marketLaborForce": 324.66,
   "residual": 205.07,
+  "portageYear": 5.66,
   "townServices": 20.31,
   "unemployedShare": 0.632,
   "unemployedShareByRatio": 0.52
@@ -55,6 +58,7 @@
   "portage": 4.86,
   "marketLaborForce": 323.58,
   "residual": 207.97,
+  "portageYear": 5.72,
   "townServices": 20.53,
   "unemployedShare": 0.643,
   "unemployedShareByRatio": 0.511
