@@ -794,6 +794,22 @@ export function castleOutpostProblems(
 }
 
 /**
+ * The way up's station at an outpost (§4): its point on the road nearest `atMeters` and the road's direction there, down
+ * the way up from the main castle's gate. Nothing for a way up too short to read.
+ */
+export function castleOutpostStation(
+  outpost: Pick<CastleOutpost, "atMeters">,
+  route: readonly Point[]
+): { point: Point; along: Point } | undefined {
+  const stations = stationsOf(route);
+  if (stations.length < 2) return undefined;
+  const s = stations.reduce((best, q) =>
+    Math.abs(q.at - outpost.atMeters) < Math.abs(best.at - outpost.atMeters) ? q : best
+  );
+  return { point: s.point, along: s.along };
+}
+
+/**
  * A saved gate's wing walls laid again (§2.2, §8 `outpostBypassable`): at the road's point nearest its floor, out to
  * where the ground stops a man walking round it. Nothing for a ward or a tower; `reason` where the gate no longer stands
  * (its wings reach water, another road, the castle, or ground that can be walked round).
@@ -803,14 +819,11 @@ export function castleOutpostGateWings(
   input: Pick<CastleOutpostSearchInput, "route" | "ground" | "blocked" | "obstacles" | "roads">
 ): { wings: [Point[], Point[]] } | { reason: CastleOutpostRejection } | undefined {
   if (outpost.kind !== "gate") return undefined;
-  const stations = stationsOf(input.route);
-  if (stations.length < 2) return { reason: "floor" };
-  const s = stations.reduce((best, q) =>
-      Math.abs(q.at - outpost.atMeters) < Math.abs(best.at - outpost.atMeters) ? q : best
-    ),
-    reach = gateWings(s.point, [-s.along[1], s.along[0]], outpost.levelMeters, input.ground, clashOf(input), {
-      ...CASTLE_OUTPOST_GATE
-    });
+  const s = castleOutpostStation(outpost, input.route);
+  if (!s) return { reason: "floor" };
+  const reach = gateWings(s.point, [-s.along[1], s.along[0]], outpost.levelMeters, input.ground, clashOf(input), {
+    ...CASTLE_OUTPOST_GATE
+  });
   return "why" in reach ? { reason: reach.why } : { wings: reach.wings };
 }
 

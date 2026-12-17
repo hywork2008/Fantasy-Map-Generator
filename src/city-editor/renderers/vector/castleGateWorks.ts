@@ -1,6 +1,7 @@
 import { shrinkPolygon } from "@/city-editor/generators/geom";
 import type { FortGateWorks } from "@/city-editor/generators/vector/generation/castleAssembly";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import type { CastleOutpostWorks } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -88,6 +89,64 @@ export function castleGateWorkSurfaces(works: FortGateWorks): VectorRenderSurfac
     if (walls.length)
       out.push(
         surface(`${CASTLE_FEATURE_ID}:gate-work:${i}:wall`, walls, WALL, work.kind === "ravelin" ? 3.5 : 6, "gate-work")
+      );
+  }
+  return out;
+}
+
+/** A gate's tower in the plan view: its passage and a pier either side, as the kit's (`gatePart`). */
+const OUTPOST_GATE_PIER_METERS = 2.2;
+const GUARDHOUSE = "#a99d86";
+
+/** A regular polygon of `sides` round `c`. */
+function circle(c: Point, radius: number, sides = 12): Point[] {
+  return Array.from({ length: sides }, (_, k): Point => {
+    const a = (k / sides) * Math.PI * 2;
+    return [c[0] + Math.cos(a) * radius, c[1] + Math.sin(a) * radius];
+  });
+}
+
+/**
+ * The scattered castle's outposts in the plan view (docs/plan/ce-meshless-fort-scattered-castle.md §7.2): drawn as the
+ * main castle's works are, from the same works the kit raises in 3D. A ward's court, the walls (`wallThicknessMeters`
+ * thick), each gate's tower across its passage, a watch tower and a guardhouse.
+ */
+export function castleOutpostSurfaces(
+  outposts: readonly CastleOutpostWorks[],
+  wallThicknessMeters: number
+): VectorRenderSurface[] {
+  const out: VectorRenderSurface[] = [],
+    half = wallThicknessMeters / 2;
+  for (const o of outposts) {
+    if (o.court) out.push(surface(`${o.id}:court`, [{ outer: o.court, holes: [] }], COURT, 0.06, "outpost-court"));
+    const stretches: VectorPolygon[] = o.walls.flatMap(w =>
+      w.line.flatMap((a, i) => {
+        const b = w.line[(i + 1) % w.line.length];
+        if ((!w.closed && i === w.line.length - 1) || Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) return [];
+        return [{ outer: strip(a, b, half, half), holes: [] }];
+      })
+    );
+    const walls = stretches.length ? regionBoolean(stretches, [], "union") : [];
+    if (walls.length) out.push(surface(`${o.id}:wall`, walls, WALL, 6, "outpost-wall"));
+    for (const [i, g] of o.gates.entries()) {
+      const reach = g.widthMeters / 2 + OUTPOST_GATE_PIER_METERS,
+        a: Point = [g.at[0] - g.along[0] * reach, g.at[1] - g.along[1] * reach],
+        b: Point = [g.at[0] + g.along[0] * reach, g.at[1] + g.along[1] * reach];
+      out.push(surface(`${o.id}:gate:${i}`, [{ outer: strip(a, b, half + 1.5), holes: [] }], WALL, 8, "outpost-gate"));
+    }
+    for (const [i, t] of o.towers.entries())
+      out.push(
+        surface(
+          `${o.id}:tower:${i}`,
+          [{ outer: circle(t.at, t.radiusMeters), holes: [] }],
+          WALL,
+          t.heightMeters,
+          "outpost-tower"
+        )
+      );
+    for (const [i, house] of o.buildings.entries())
+      out.push(
+        surface(`${o.id}:guardhouse:${i}`, [{ outer: house, holes: [] }], GUARDHOUSE, 4.5, "outpost-guardhouse")
       );
   }
   return out;

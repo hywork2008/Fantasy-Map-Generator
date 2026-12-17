@@ -15,6 +15,10 @@ import {
   castleOutpostReserve,
   castleOutpostsFromEarthworks
 } from "@/city-editor/generators/vector/generation/castleOutposts";
+import {
+  castleOutpostWarnings,
+  vectorCastleOutposts
+} from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { castleTiersFromEarthworks } from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
@@ -25,6 +29,7 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefSetting, FortTerrainSetting } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { validateVectorDocument } from "./document";
@@ -277,5 +282,36 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     const restyled = restyleVectorCastle(doc, "auto")!;
     expect(castleOutpostsFromEarthworks(restyled.environment!.relief!.earthworks, route)).toEqual(outposts);
     expect(validateVectorDocument(restyled)).toEqual([]);
+
+    // Drawn (N4-3): the way up passes through each gate and ward, which stand across it, down from the main gate.
+    const drawn = vectorCastleOutposts(doc);
+    expect(drawn.map(o => o.works.id)).toEqual(outposts.map(o => o.id));
+    expect(castleOutpostWarnings(doc)).toEqual([]);
+    for (const { works, kit } of drawn) {
+      expect(works.orphan).toBe(false);
+      if (works.kind === "gate") expect(kit.input.gates).toHaveLength(1);
+      if (works.kind === "ward") expect(kit.input.gates).toHaveLength(2);
+      if (works.kind === "tower") expect(kit.input.towers).toHaveLength(1);
+    }
+    // The way up moved off them by hand: their gates are left out and each is reported until the castle is laid anew.
+    const moved = structuredClone(doc),
+      approach = moved.paths[`${CASTLE_FEATURE_ID}:approach`];
+    if (approach.source.kind !== "curve") throw new Error("approach");
+    const shift = (p: Point): Point => [p[0] + 60, p[1] + 60];
+    approach.source.segments = approach.source.segments.map(seg =>
+      seg.kind === "line"
+        ? { ...seg, from: shift(seg.from), to: shift(seg.to) }
+        : {
+            ...seg,
+            from: shift(seg.from),
+            to: shift(seg.to),
+            control1: shift(seg.control1),
+            control2: shift(seg.control2)
+          }
+    );
+    approach.revision += 1;
+    const passes = outposts.filter(o => o.kind !== "tower");
+    expect(castleOutpostWarnings(moved).map(w => w.entityId)).toEqual(passes.map(o => o.id));
+    expect(castleOutpostWarnings(moved).every(w => w.code === "castle-outpost-orphan")).toBe(true);
   });
 });

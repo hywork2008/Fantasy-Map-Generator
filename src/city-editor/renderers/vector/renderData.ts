@@ -23,6 +23,10 @@ import {
   unpackPoints
 } from "@/city-editor/generators/vector/fabric/pack";
 import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_OUTPOST_WALL_SHARE,
+  vectorCastleOutposts
+} from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import {
   vectorAppearanceContext,
@@ -61,7 +65,7 @@ import type { VectorStage } from "@/city-editor/types/vector/urban";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { growthRandom } from "@/utils/urbanMorphology";
-import { castleGateWorkSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
+import { castleGateWorkSurfaces, castleOutpostSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
@@ -197,6 +201,8 @@ export interface VectorRenderData {
   /** A trading post's palisaded court as the castle kit's timber parts (docs/plan/ce-meshless-burg-group-generation.md
    * G5), its court at `baseMeters`; its feature's raised pieces give way to it. */
   stockade?: { input: CastleKitInput; baseMeters: number };
+  /** The scattered castle's outposts as the castle kit's parts, one kit each on its own floor (scattered castle §7.1). */
+  castleOutposts?: { input: CastleKitInput; baseMeters: number }[];
   /** Cemeteries' graves, markers, chapels, walls and trees as the mesh editor's open-space models in 3D (P2d-5). */
   openSpaces?: OpenSpacePlan;
   /** Woodland drawn as the mesh editor's forest in 3D (P2d-6): its regions, density, seed and climate. */
@@ -1549,6 +1555,15 @@ export function vectorRenderData(
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
   }
+  // The scattered castle's outposts (scattered castle §7): walls of the main castle's curtain's material and height.
+  const curtainWall = castle?.input.walls[0],
+    outposts = curtainWall ? vectorCastleOutposts(doc, curtainWall) : [];
+  if (outposts.length && curtainWall)
+    for (const item of castleOutpostSurfaces(
+      outposts.map(o => o.works),
+      curtainWall.thicknessMeters * CASTLE_OUTPOST_WALL_SHARE
+    ))
+      add(item);
   // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
   // cut down to it where the ground rises above it (natural relief §5.5). Added before the terrain mesh is sampled so
   // the ground lattice cuts down cleanly beneath the court.
@@ -2005,6 +2020,7 @@ export function vectorRenderData(
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
     ...(stockade ? { stockade } : {}),
+    ...(outposts.length ? { castleOutposts: outposts.map(o => o.kit) } : {}),
     wallProfile: vectorWallProfile(doc),
     wallPeriod: doc.context.historicalPeriod,
     ...(doc.urban?.settings.plotFabric === "burgage-village" ? { villageProfile: vectorVillageProfile(doc) } : {}),

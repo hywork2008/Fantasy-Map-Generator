@@ -701,6 +701,26 @@ export function createVectorScene(
           massed: [`${CASTLE_FEATURE_ID}:curtain`]
         };
       });
+    // The scattered castle's outposts (scattered castle §7.1): one kit each, on its own floor.
+    if (data.castleOutposts?.length && drawsOn)
+      layer("castle-outposts", [data.castleOutposts, onRelief ? data.revision : 0], () => {
+        const holder = new THREE.Group(),
+          models = data.castleOutposts!.map(outpost => {
+            const model = createCastleAssembly(outpost.input);
+            model.group.position.y = outpost.baseMeters;
+            holder.add(model.group);
+            return model;
+          });
+        holder.position.set(-data.center[0], -datum, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "castle", representation: "castle-kit" };
+        return {
+          object: holder,
+          dispose: () => {
+            for (const m of models) m.dispose();
+          },
+          bvKinds: ["castle"]
+        };
+      });
     // A trading post's palisaded court as the castle kit's timber parts (burg-group plan G5): its raised pieces give way.
     if (data.stockade && drawsOn)
       layer("stockade", [data.stockade, onRelief ? data.revision : 0], () => {

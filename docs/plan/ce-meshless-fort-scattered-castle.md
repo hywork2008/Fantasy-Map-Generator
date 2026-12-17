@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の散らばった城（N4）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。次は **N4-3**
+- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。N4-3 完了（§14）。次は **N4-4**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ段状の城。登城路（`feature:castle:approach`）、城の組み直し（`layVectorCastleWorks`）、路盤整形（`gradeCastleApproach`）、3D の城の部品（`castleKit.ts`）、2D の描画
 - 親の設計書: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の段階 N4
 - 関連設計書:
@@ -225,7 +225,7 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 | **N4-0** | 計測: 今の登城路で、§4 の候補が守る区間にいくつ取れるかを数える（生成は変えない） | 新設 `castleOutposts.ts` の候補探索、監査 `fortOutpostN4Audit.cli.test.ts` | 記録を `docs/analytics/` に残し、§3.3 の数と §4 の閾値を確かめる。**2026-12-18 完了**（§11） |
 | **N4-1** | 型・保存・検証: `CastleOutpost`、id、`platform` の土工、`castleOutpostProblems`、城の作り直しとキャッシュの鍵 | `castleOutposts.ts`・`validation/environment.ts`・`castle.ts` | 単体テストで保存と読込、検証、作り直しで同じ出郭になることを確かめる。**2026-12-18 完了**（§12） |
 | **N4-2** | 計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外 | `castleOutposts.ts`・`castle.ts`・`forest.ts`・`compound/siting.ts` | 30 枚で §8 の基準（描画以外）を満たし、文書の検証・アプローチ・水域の違反 0。**2026-12-18 完了**（§13） |
-| **N4-3** | 描画: 3D の出郭の部品、2D | `castle.ts`（`vectorCastleAssembly`）・`renderData.ts`・`castleKit.ts`・`documentSvg.ts` | 3D と 2D の目視で、登城路が関門・小郭を順にくぐって主城の城門に至る形が見える |
+| **N4-3** | 描画: 3D の出郭の部品、2D | `castle.ts`（`vectorCastleAssembly`）・`renderData.ts`・`castleKit.ts`・`documentSvg.ts` | 3D と 2D の目視で、登城路が関門・小郭を順にくぐって主城の城門に至る形が見える。**2026-12-18 完了**（§14） |
 | **N4-4** | 総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集 | 監査一式、`fortSiteRedesign.test.ts` | §8 の全基準。再設計書 §9.4 の N4 を実施済みにする |
 
 ---
@@ -294,3 +294,24 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 
 次は **N4-3**（描画: 3D の出郭の部品と 2D。`castleOutpostGateWings` で袖壁を組み、`castle-outpost-orphan` の警告を足す）。
 
+
+---
+
+## 14. N4-3 の結果（2026-12-18）
+
+出郭の描画を足した。生成と保存は変えていない（同じ文書は N4-2 と同じ出郭を持つ）。
+
+- **組み直し**: `castleOutpostWorks`（新設 `generation/castleOutpostWorks.ts`）が、保存した床（`castleOutpostsFromEarthworks`）と登城路・仕上がった地形から、出郭ごとの城壁・門・塔・番所を平面の座標で組み直す。2D と 3D は同じ組み直しを読む（城門アプローチの `resolveFortGateWorks` と同じ形）。
+  - 関門: 門塔（`KitGate`）を道の上に、道に直角に置く。袖壁は `castleOutpostGateWings` で組み、地面の高低差 1.2 m ごとに区切って、区切りごとにその最も低い地面に足元を置く（`steppedWallRuns`。§7.1 の段違い）。袖壁が組めない時は門塔だけを描く。
+  - 小郭: 床の縁から城壁の厚さの半分だけ内側に城壁を回し、登城路が城壁を横切る最初と最後の所に門を置く。城壁は 2 つの門の間で 2 本に分ける（門の幅だけ開ける）。番所（`KitBuilding` の `service`）は郭の中ほどの道の脇に、城壁の内側で道から 0.5 m 離れて入る大きさ（8×5・7×4・6×3.5 m の順）で置き、入らない時は置かない。
+  - 物見塔: 床の中心に `KitTower` の `watch`（半径 3 m・高さ 11 m）。
+- **3D**: 出郭ごとに城の部品（`castleOutpostKit`、id `feature:castle:outpost:<k>`）を作り、床の高さに置く。`vectorRenderData` の `castleOutposts` に入れ、`scene3d.ts` の層 `castle-outposts` が描く。胸壁は主城の側（道の上手 20 m の点、小郭は床の中心）の反対を向く。壁の材料は主城の城壁と同じで、高さと厚さは主城の 0.7 倍（`CASTLE_OUTPOST_WALL_SHARE`。厚さの倍率は §7.1 に無く、本段で決めた）。
+- **2D**: `castleOutpostSurfaces`（`renderers/vector/castleGateWorks.ts`）が、小郭の中庭・城壁・門塔・物見塔・番所を城門アプローチの構えと同じ色で描く。`documentSvg.ts` は面を区別せずに描くので変えていない。
+- **登城路を利用者が直した時**（§6）: 道が床を通らない関門・小郭は門を描かない（`CastleOutpostWorks.orphan`、`routeCrossesOutpost`）。`castleOutpostWarnings` が警告 `castle-outpost-orphan` を返す。文書の検証（`validateVectorDocument`）はエラーだけを返すので、警告はこの関数で読む。画面に出すのは N4-4 以降とする。
+- **`castleKit.ts`**: 既存の部品で足りたので変えていない。
+- **目視**: 独立生成の砦 3 枚（`spur-fort` 山岳、seed `n4-spur-fort-mountain-0` ほか 2 本）で、3D の鳥瞰図と出郭ごとの近景、2D を確かめた。登城路が関門・小郭を順にくぐって主城の城門に至り、関門の袖壁が谷側へ段違いに下りる形が見える。画像は Git 管理外の `docs/analytics/raw/n4-3/` に置いた。
+- **残したもの**: 小郭の中で、道の路盤と中庭の床の境が 3D で段に見える所がある（地形と道の帯の描き方で、N4-3 の前から）。`castle-outpost-orphan` の画面への表示。
+
+テスト: `castleOutpostWorks.test.ts`（袖壁の段違い、関門・小郭・物見塔の組み直し、道が床を通らない時に門を描かない）、`fortSiteRedesign.test.ts`（生成した山岳の砦で出郭がすべて描かれ、道を動かすと関門・小郭が `castle-outpost-orphan` になる）、`castleOutposts.test.ts`・`castle.test.ts`・`renderData.test.ts`・`sceneLayers.test.ts` が通る。
+
+次は **N4-4**（総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集）。
