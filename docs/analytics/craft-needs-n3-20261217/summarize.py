@@ -9,6 +9,10 @@ per-person needs ask for, in these cases:
   n1Smith    n1, the smiths' iron at the smith's work, 0.325 person-days/kg (labor-per-good.md §3.1)
   n1Spin     n1Smith plus wool preparation and spinning, 1.2 person-days a kg of fibre (labor-per-good.md §6.2)
   n1Source   n1Spin with the tailoring and shoemaking labour the sources give (labor-per-good.md §4)
+  decided    labor-per-good.md §8 (2026-12-17): n1Source with the adults' wardrobes at the range's top (0.75), the
+             town's shoemakers making the town's boots only and the village shoemakers the countryside's
+  decidedMid decided with the wardrobes at the range's middle (0.625)
+  Neither decided case counts the old clothes and mending, which have no labour yet.
 
 Then compares with the urban table (`expectedByPool`) and Paris 1292 (per-person-needs.md §5.2, §5.4).
 Usage: python3 summarize.py <raw dir> <prefix> <out.json> <seed>...
@@ -26,6 +30,7 @@ ADULT_SHARE = 0.65
 CHILD_FACTOR = 0.45
 POOR_GARMENT_FACTOR = 0.4
 ADULT_WARDROBES = 0.625  # 0.5-0.75 a year; a wardrobe (4 kg) is counted as one coat-equivalent
+DECIDED_ADULT_WARDROBES = 0.75
 ADULT_PAIRS = 2
 POOR_PAIRS = 1
 N1_MEAT_KG = 16.5  # c1300, 15-18 kg (§7.4)
@@ -68,7 +73,8 @@ POOL_OF_GOOD = {
     "Potash": "chandlery",
 }
 GARMENTS = {"Garments", "Wool Garments", "Undyed Wool Garments", "Linen Garments", "Fine Wool Garments"}
-CASES = ["now", "n1", "n1Forge", "n1Smith", "n1Spin", "n1Source"]
+CASES = ["now", "n1", "n1Forge", "n1Smith", "n1Spin", "n1Source", "decided", "decidedMid"]
+SOURCE_LABOUR_CASES = ("n1Source", "decided", "decidedMid")
 
 # Paris 1292 taxpayers (14,566; per-person-needs.md §5.2, §5.4): the craft or service and its names' count.
 PARIS_TAXPAYERS = 14566
@@ -123,7 +129,8 @@ def town_needs(header, town):
     taxed = header["townAle"]["taxedShare"]
     person_mean = ADULT_SHARE + (1 - ADULT_SHARE) * CHILD_FACTOR
     wardrobes = header["wardrobesPerPersonYear"]
-    n1_wardrobe_factor = ADULT_WARDROBES * person_mean * (taxed + (1 - taxed) * POOR_GARMENT_FACTOR) / wardrobes["wool"]
+    garment_mean = person_mean * (taxed + (1 - taxed) * POOR_GARMENT_FACTOR) / wardrobes["wool"]
+    n1_wardrobe_factor = ADULT_WARDROBES * garment_mean
     n1_pairs = ADULT_PAIRS * person_mean * (taxed + (1 - taxed) * POOR_PAIRS / ADULT_PAIRS)
     boots_factor = n1_pairs / header["footwearPairsPerPerson"]
     out = {}
@@ -135,11 +142,11 @@ def town_needs(header, town):
             pools[pool] = pools.get(pool, 0) + value
 
         # Garments and cloth: the town's people only; the countryside spins, weaves and sews its own.
-        scale = n1_wardrobe_factor if n1 else 1
+        scale = (DECIDED_ADULT_WARDROBES * garment_mean if case == "decided" else n1_wardrobe_factor) if n1 else 1
         wool = wardrobes["wool"] * town["climate"] * scale
         linen = wardrobes["linen"] * town["climate"] * scale
         tailor_days = pm["Wool Garments"] / 1000 * DAYS_PER_MONTH
-        if case == "n1Source":
+        if case in SOURCE_LABOUR_CASES:
             add("tailoring", per_thousand_from_days(
                 wool * SOURCE_TAILOR_DAYS_PER_WARDROBE
                 + linen * SOURCE_TAILOR_DAYS_PER_WARDROBE * LINEN_WARDROBE_KG / WOOL_WARDROBE_KG))
@@ -150,7 +157,7 @@ def town_needs(header, town):
         add("weaving", per_thousand_from_days(fibre_kg * CLOTH_DAYS_PER_KG))
         add("weaving", per_thousand_from_days(blankets * (pm["Wool Blankets"] / 100 / 1000 * DAYS_PER_MONTH
                                                           + BLANKET_CLOTH_KG * CLOTH_DAYS_PER_KG)))
-        if case in ("n1Spin", "n1Source"):
+        if case in ("n1Spin",) + SOURCE_LABOUR_CASES:
             add("spinning", per_thousand_from_days((fibre_kg + blankets * BLANKET_CLOTH_KG) * SPIN_DAYS_PER_KG))
 
         for good, value in lots.items():
@@ -161,7 +168,11 @@ def town_needs(header, town):
                 value *= boots_factor
             if good == "Boots" and case == "n1Source":
                 add(pool, per_thousand_from_days(value * 20 * SOURCE_BOOT_DAYS_PER_PAIR))
-            elif good in IRON_KG_PER_LOT and case in ("n1Forge", "n1Smith", "n1Spin", "n1Source"):
+            elif good == "Boots" and case in ("decided", "decidedMid"):
+                town_share = 1 / max(1, town["buyerFactor"])
+                add(pool, per_thousand_from_days(value * town_share * 20 * SOURCE_BOOT_DAYS_PER_PAIR))
+                add("ruralShoemaking", per_thousand_from_days(value * (1 - town_share) * 20 * SOURCE_BOOT_DAYS_PER_PAIR))
+            elif good in IRON_KG_PER_LOT and case in ("n1Forge", "n1Smith", "n1Spin") + SOURCE_LABOUR_CASES:
                 days = SMITH_FORGE_DAYS_PER_KG if case == "n1Forge" else SMITH_WORK_DAYS_PER_KG
                 add(pool, per_thousand_from_days(value * IRON_KG_PER_LOT[good] * days))
             else:
