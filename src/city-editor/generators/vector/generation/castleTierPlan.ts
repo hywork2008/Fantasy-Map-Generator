@@ -16,6 +16,7 @@ import {
   type CastleTierBranch,
   type CastleTierRole,
   castleTierId,
+  TIER_APART_METERS,
   TIER_CORRIDOR_RISE_METERS,
   TIER_MIN_AREA_M2,
   TIER_STEP_METERS,
@@ -259,6 +260,8 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
     let touching = true,
       parentIdx = 0,
       added = 0,
+      // Where the spine left the tier above when the next tier stands apart: the corridor climbs from there (§7).
+      corridorFrom = start,
       branchStop: CastleTierPlan["stop"] = "spine";
 
     const floorOf = (from: number, to: number, half: number, above: number, joined: boolean) => {
@@ -289,6 +292,14 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
       const step = above - floor.levelMeters;
       if (step < TIER_STEP_METERS.min) return "gentle" as const;
       if (step > (joined ? TIER_STEP_METERS.max : TIER_CORRIDOR_RISE_METERS)) return undefined;
+      // A corridor's flight of steps climbs no steeper than its grade over the spine it crosses, and not over water.
+      if (!joined) {
+        const run = from - corridorFrom;
+        if (step > run * TIER_CORRIDOR.maxGrade || run > TIER_CORRIDOR_MAX_RUN_METERS) return undefined;
+        if (input.blocked)
+          for (let d = corridorFrom; d <= from; d += SPINE_STEP_METERS)
+            if (input.blocked(pointAt(sp, d))) return undefined;
+      }
       return { ring, floor, step };
     };
 
@@ -327,6 +338,7 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
           branchStop = next >= sp.length ? "spine" : "ground";
           break;
         }
+        if (touching) corridorFrom = start;
         start = next;
         touching = false;
         continue;
@@ -341,6 +353,12 @@ export function planCastleTiers(input: CastleTierPlanInput): CastleTierPlan {
         piece = { outer: best.ring },
         minFloor = branch === "main" ? TIER_MIN_AREA_M2["gate-ward"] : TIER_MIN_AREA_M2["lower-ward"];
       if (Math.abs(polygonArea(piece.outer)) < minFloor) {
+        // Past a floor too small to take, the next tier stands apart: only where a corridor may join it (§4.3).
+        if (!allowCorridors) {
+          branchStop = "ground";
+          break;
+        }
+        if (touching) corridorFrom = start;
         start = band.to;
         touching = false;
         continue;
@@ -494,15 +512,29 @@ function rect(c: Point, angle: number, width: number, depth: number): Point[] {
 
 /** Whether two convex rings overlap (separating axes). */
 function convexOverlap(a: readonly Point[], b: readonly Point[]): boolean {
+  // Boxes apart: apart (two convex shapes a box apart have an edge's normal between them too). Most pairs end here.
+  const ba = ringBox(a),
+    bb = ringBox(b);
+  if (ba.maxX <= bb.minX || bb.maxX <= ba.minX || ba.maxY <= bb.minY || bb.maxY <= ba.minY) return false;
+  const span = (r: readonly Point[], ax: number, ay: number) => {
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const x of r) {
+      const v = x[0] * ax + x[1] * ay;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    return [lo, hi] as const;
+  };
   for (const ring of [a, b])
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i],
         q = ring[(i + 1) % ring.length],
-        axis: Point = [-(q[1] - p[1]), q[0] - p[0]];
-      const project = (r: readonly Point[]) => r.map(x => x[0] * axis[0] + x[1] * axis[1]);
-      const pa = project(a),
-        pb = project(b);
-      if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false;
+        ax = -(q[1] - p[1]),
+        ay = q[0] - p[0],
+        [loA, hiA] = span(a, ax, ay),
+        [loB, hiB] = span(b, ax, ay);
+      if (hiA <= loB || hiB <= loA) return false;
     }
   return true;
 }
@@ -649,6 +681,11 @@ export const castleTierArea = (tiers: readonly CastleTier[]) =>
 export function castleTierLevelAt(tiers: readonly CastleTier[], p: Point): number {
   const on = tiers.find(t => pointInPolygon(p, t.outline));
   if (on) return on.levelMeters;
+  // Between tiers apart, the corridor's stepped floor (§7).
+  for (const corridor of castleTierCorridors(tiers)) {
+    const level = corridorLevelAt(corridor, p);
+    if (level !== undefined) return level;
+  }
   let best = tiers[0];
   let distance = Infinity;
   for (const t of tiers) {
@@ -666,27 +703,87 @@ export function castleTierLevelAt(tiers: readonly CastleTier[], p: Point): numbe
  * or nothing for tiers apart.
  */
 export function castleTierBoundary(upper: CastleTier, lower: CastleTier): Point[] | undefined {
-  const ring = lower.outline,
-    on = ring.map(p => distanceToRing(p, upper.outline) < 0.05);
+  let byLower = BOUNDARIES.get(upper.outline);
+  if (!byLower) {
+    byLower = new WeakMap();
+    BOUNDARIES.set(upper.outline, byLower);
+  }
+  const known = byLower.get(lower.outline);
+  if (known) return known.edge;
+  const edge = sharedEdge(upper.outline, lower.outline);
+  byLower.set(lower.outline, { edge });
+  return edge;
+}
+
+/** Shared edges already read, by the two outlines (a tier's outline is not changed once laid). */
+const BOUNDARIES = new WeakMap<readonly Point[], WeakMap<readonly Point[], { edge: Point[] | undefined }>>();
+
+function ringBox(ring: readonly Point[]) {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const [x, y] of ring) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+/** The longest run of `ring` (the lower tier's outline) that lies on `upperRing`, or nothing. */
+function sharedEdge(upperRing: readonly Point[], ring: readonly Point[]): Point[] | undefined {
+  const box = ringBox(upperRing),
+    other = ringBox(ring),
+    tol = BOUNDARY_TOLERANCE_METERS;
+  if (
+    box.minX > other.maxX + tol ||
+    other.minX > box.maxX + tol ||
+    box.minY > other.maxY + tol ||
+    other.minY > box.maxY + tol
+  )
+    return undefined;
+  // The lower tier's outline read every half metre, its own corners kept: a shared run may start or end mid-edge, where
+  // the lower tier was cut from the band by the upper's floor without a corner of its own there.
+  const samples: { p: Point; corner: boolean }[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / BOUNDARY_STEP_METERS));
+    for (let k = 0; k < n; k++)
+      samples.push({ p: [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], corner: k === 0 });
+  }
+  const on = samples.map(
+    ({ p }) =>
+      p[0] >= box.minX - tol &&
+      p[0] <= box.maxX + tol &&
+      p[1] >= box.minY - tol &&
+      p[1] <= box.maxY + tol &&
+      distanceToRing(p, upperRing) < tol
+  );
   if (!on.some(Boolean) || on.every(Boolean)) return undefined;
-  // Runs of shared vertices, read round the ring from a vertex off the boundary.
   const startAt = on.indexOf(false),
     runs: Point[][] = [];
   let run: Point[] = [];
-  for (let k = 1; k <= ring.length; k++) {
-    const i = (startAt + k) % ring.length;
-    if (on[i]) run.push(ring[i]);
-    else if (run.length) {
-      runs.push(run);
+  for (let k = 1; k <= samples.length; k++) {
+    const i = (startAt + k) % samples.length,
+      next = (i + 1) % samples.length;
+    if (!on[i]) {
+      if (run.length) runs.push(run);
       run = [];
+      continue;
     }
+    // A run keeps its ends and the corners between them.
+    if (!run.length || samples[i].corner || !on[next]) run.push(samples[i].p);
   }
   if (run.length) runs.push(run);
-  const length = (line: Point[]) =>
-    line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
-  const best = runs.filter(r => r.length >= 2).sort((a, b) => length(b) - length(a))[0];
-  return best && length(best) > 1 ? best : undefined;
+  const best = runs.filter(r => r.length >= 2).sort((a, b) => lineLength(b) - lineLength(a))[0];
+  return best && lineLength(best) > 1 ? best : undefined;
 }
+/** Step the lower tier's outline is read at, and how near the upper's it lies on it, for their shared edge. */
+const BOUNDARY_STEP_METERS = 0.5;
+const BOUNDARY_TOLERANCE_METERS = 0.05;
 
 /** A breastwork along a stepped castle's tier edge, and the flight of steps up to it (§7). */
 export const TIER_BREASTWORK = { heightMeters: 3, thicknessMeters: 1.2 };
@@ -703,10 +800,155 @@ export interface CastleTierWorks {
 export function castleTierParent(tiers: readonly CastleTier[], lower: CastleTier): CastleTier | undefined {
   if (lower.n === 0) return undefined;
   if (lower.parentN !== undefined) return tiers.find(t => t.n === lower.parentN);
+  return touchingOrNearestParent(tiers, lower) ?? tiers.find(t => t.n === lower.n - 1);
+}
+
+/**
+ * The tier above `lower` it climbs to, read from the tiers alone (saved tiers keep no `parentN`): the touching higher
+ * tier (lowest first), else the nearest higher one a corridor reaches (§7).
+ */
+function touchingOrNearestParent(tiers: readonly CastleTier[], lower: CastleTier): CastleTier | undefined {
   const higher = tiers
     .filter(t => t.n !== lower.n && t.levelMeters > lower.levelMeters)
     .sort((a, b) => a.levelMeters - b.levelMeters);
-  return higher.find(t => castleTierBoundary(t, lower) !== undefined) ?? tiers.find(t => t.n === lower.n - 1);
+  // Of the touching tiers, the lowest whose shared edge takes a flight of steps; else the lowest at all.
+  const touching = higher.flatMap(t => {
+    const edge = castleTierBoundary(t, lower);
+    return edge ? [{ t, length: lineLength(edge) }] : [];
+  });
+  const roomy = touching.find(e => e.length >= TIER_STAIR.widthMeters + 0.5) ?? touching[0];
+  if (roomy) return roomy.t;
+  let best: CastleTier | undefined,
+    bestGap = Infinity;
+  for (const t of higher) {
+    const gap = closestPair(t.outline, lower.outline).gap;
+    if (gap < bestGap - 1e-6) {
+      best = t;
+      bestGap = gap;
+    }
+  }
+  return best && bestGap <= TIER_CORRIDOR_MAX_RUN_METERS ? best : undefined;
+}
+
+const lineLength = (line: readonly Point[]) =>
+  line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
+
+/** The nearest points of two rings: `a`'s, `b`'s and the gap between them. */
+function closestPair(a: readonly Point[], b: readonly Point[]): { onA: Point; onB: Point; gap: number } {
+  let best = { onA: a[0], onB: b[0], gap: Infinity };
+  const nearestOn = (p: Point, ring: readonly Point[]): Point => {
+    let out = ring[0],
+      d = Infinity;
+    for (let i = 0; i < ring.length; i++) {
+      const s = ring[i],
+        e = ring[(i + 1) % ring.length],
+        dx = e[0] - s[0],
+        dy = e[1] - s[1],
+        l = dx * dx + dy * dy,
+        t = l ? Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / l)) : 0,
+        q: Point = [s[0] + dx * t, s[1] + dy * t],
+        dq = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (dq < d) {
+        d = dq;
+        out = q;
+      }
+    }
+    return out;
+  };
+  for (const p of a) {
+    const q = nearestOn(p, b),
+      gap = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (gap < best.gap) best = { onA: p, onB: q, gap };
+  }
+  for (const q of b) {
+    const p = nearestOn(q, a),
+      gap = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (gap < best.gap) best = { onA: p, onB: q, gap };
+  }
+  return best;
+}
+
+/**
+ * The walled corridor between tiers apart (§4.2, §7): a flight of steps `TIER_STAIR.widthMeters` wide between wing
+ * walls, at most `maxGrade` steep, its wing walls stepping down it every `wallStepMeters`.
+ */
+export const TIER_CORRIDOR = { halfWidthMeters: 3, maxGrade: 0.7, overlapMeters: 1.5, wallStepMeters: 3 } as const;
+/** The longest corridor: its most climb at its grade, with room for its landings. */
+const TIER_CORRIDOR_MAX_RUN_METERS = 60;
+
+export interface CastleTierCorridor {
+  upper: CastleTier;
+  lower: CastleTier;
+  /** On the lower tier's edge, where the steps start. */
+  from: Point;
+  /** On the upper tier's edge, where they arrive. */
+  to: Point;
+  /** The floor between the wing walls' inner faces, reaching `overlapMeters` into either tier. */
+  outline: Point[];
+}
+
+/** The corridor from `lower` up to `upper` (§7), or nothing where they touch or stand too close to need one. */
+export function castleTierCorridor(upper: CastleTier, lower: CastleTier): CastleTierCorridor | undefined {
+  if (castleTierBoundary(upper, lower)) return undefined;
+  const { onA: to, onB: from, gap } = closestPair(upper.outline, lower.outline);
+  if (gap < TIER_APART_METERS || gap > TIER_CORRIDOR_MAX_RUN_METERS) return undefined;
+  const ux = (to[0] - from[0]) / gap,
+    uy = (to[1] - from[1]) / gap,
+    nx = -uy * TIER_CORRIDOR.halfWidthMeters,
+    ny = ux * TIER_CORRIDOR.halfWidthMeters,
+    o = TIER_CORRIDOR.overlapMeters,
+    a: Point = [from[0] - ux * o, from[1] - uy * o],
+    b: Point = [to[0] + ux * o, to[1] + uy * o];
+  return {
+    upper,
+    lower,
+    from,
+    to,
+    outline: [
+      [a[0] - nx, a[1] - ny],
+      [b[0] - nx, b[1] - ny],
+      [b[0] + nx, b[1] + ny],
+      [a[0] + nx, a[1] + ny]
+    ]
+  };
+}
+
+const CORRIDORS = new WeakMap<readonly CastleTier[], CastleTierCorridor[]>(),
+  /** By the tiers' ids, levels and outlines: the saved tiers are read anew (`castleTiersFromEarthworks`) for each use. */
+  CORRIDORS_BY_KEY = new Map<string, CastleTierCorridor[]>(),
+  CORRIDORS_KEPT = 64;
+
+/** Every corridor of a stepped castle (§7), read from its tiers alone: the same for planned and saved tiers. */
+export function castleTierCorridors(tiers: readonly CastleTier[]): CastleTierCorridor[] {
+  let out = CORRIDORS.get(tiers);
+  if (out) return out;
+  const key = tiers.map(t => `${t.id}@${t.levelMeters}:${t.outline.flat().join(",")}`).join("|");
+  out = CORRIDORS_BY_KEY.get(key);
+  if (!out) {
+    out = tiers.slice(1).flatMap(lower => {
+      const upper = touchingOrNearestParent(tiers, lower),
+        corridor = upper && castleTierCorridor(upper, lower);
+      return corridor ? [corridor] : [];
+    });
+    if (CORRIDORS_BY_KEY.size >= CORRIDORS_KEPT) CORRIDORS_BY_KEY.delete(CORRIDORS_BY_KEY.keys().next().value!);
+    CORRIDORS_BY_KEY.set(key, out);
+  }
+  CORRIDORS.set(tiers, out);
+  return out;
+}
+
+/** The level of a corridor's floor at `p` (its wing walls' foot), stepped every `wallStepMeters`; nothing off it. */
+function corridorLevelAt(corridor: CastleTierCorridor, p: Point): number | undefined {
+  const { from, to, upper, lower } = corridor,
+    dx = to[0] - from[0],
+    dy = to[1] - from[1],
+    l = Math.hypot(dx, dy) || 1,
+    t = ((p[0] - from[0]) * dx + (p[1] - from[1]) * dy) / (l * l),
+    side = Math.abs((p[0] - from[0]) * dy - (p[1] - from[1]) * dx) / l;
+  if (t <= 0 || t >= 1 || side > TIER_CORRIDOR.halfWidthMeters + 0.5) return undefined;
+  const rise = upper.levelMeters - lower.levelMeters,
+    steps = Math.max(1, Math.round(rise / TIER_CORRIDOR.wallStepMeters));
+  return lower.levelMeters + (rise * Math.min(steps, Math.max(0, Math.round(t * steps)))) / steps;
 }
 
 /** Whether `tiers` spreads across multiple slopes from the summit (two+ branches meeting the summit, §3.2, §11). */
@@ -787,6 +1029,9 @@ export function castleTierWorks(tiers: readonly CastleTier[], ring: readonly Poi
       toMeters: upper.levelMeters
     });
   }
+  // Tiers apart: a flight of steps up their corridor, between its wing walls (the curtain's run along it).
+  for (const c of castleTierCorridors(tiers))
+    works.stairs.push({ from: c.from, to: c.to, fromMeters: c.lower.levelMeters, toMeters: c.upper.levelMeters });
   return works;
 }
 

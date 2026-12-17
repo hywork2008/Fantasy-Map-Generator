@@ -780,6 +780,7 @@ describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshl
     const layout = vectorFortFacilityLayout(doc)!;
     expect(layout.facilities.length).toBeGreaterThan(10);
     expect(layout.castleHoused).toBeGreaterThan(2000);
-    expect(doc.urban!.compound!.entries.some(e => e.role === "camp")).toBe(true);
+    // The garrison the castle does not house camps outside it; a stepped castle may house it all.
+    expect(doc.urban!.compound!.entries.some(e => e.role === "camp") || layout.castleHoused >= 5000).toBe(true);
   });
 });

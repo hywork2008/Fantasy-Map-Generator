@@ -55,6 +55,7 @@ import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
   castleTierBoundary,
+  castleTierCorridors,
   castleTierLevelAt,
   castleTierParent,
   castleTierRoles,
@@ -374,8 +375,8 @@ function setCastleTiers(doc: VectorCityDocument, tiers: CastleTier[] | undefined
  * A fort's precinct stepped down its rock's way up (stepped castle §3.2, §4.3, P3): the summit's floor is `site`'s court
  * (the precinct inset by the curtain's), and the tiers `planCastleTiers` lays below it along the rock's access lines
  * meet it. The curtain runs round the floors' outline (`steppedCastleCurtain`), the precinct the curtain's inset beyond
- * it. The most tiers first, then fewer, for the caller to try in turn. Tiers apart (a corridor between) are not laid
- * yet: the tiers stop where no floor holds. None where the summit alone is all the class asks for.
+ * it. The most tiers first, then fewer, for the caller to try in turn. Tiers apart are joined by a walled corridor
+ * (§7, `castleTierCorridors`), which the curtain takes in. None where the summit alone is all the class asks for.
  */
 /** Bend the lower part of `spine` toward `hub` by at most 90° (stepped castle §8.3 step 2). */
 function bentSpineTowardHub(spine: readonly Point[], hub: Point): Point[] | undefined {
@@ -593,6 +594,8 @@ function steppedFortSites(
           reach = rounded.length >= 3 && simpleContour(rounded, true) ? rounded : offsetRing(t.outline, inset);
         precinct = regionBoolean(precinct, [{ outer: reach, holes: [] }], "union");
       }
+      for (const c of castleTierCorridors(named))
+        precinct = regionBoolean(precinct, [{ outer: offsetRing(c.outline, inset), holes: [] }], "union");
     } catch {
       return;
     }
@@ -622,7 +625,6 @@ function steppedFortSites(
         reliefClass,
         on: "rock",
         targetAreaM2: fortTargetCurtainArea(settings.castle?.garrison ?? 100),
-        corridors: false,
         minHalfWidthMeters: CASTLE_WALL_METERS / 2 + STEPPED_COURT_HALF_METERS,
         edgeMarginMeters: STEPPED_TOWER_REACH_METERS
       }).tiers;
@@ -653,10 +655,25 @@ export function steppedCastleCurtain(tiers: readonly CastleTier[]): Point[] | un
       edge = upper && castleTierBoundary(upper, lower);
     return edge ? edge.slice(1).map((b, i) => seam(edge[i], b)) : [];
   });
+  // Tiers apart are joined by their walled corridors (§7): the curtain's runs along them are the wing walls. A corridor
+  // that would cross a third tier's floor leaves the tiers without one ring.
+  const corridors = castleTierCorridors(tiers);
   let union: VectorPolygon[] = [];
   try {
+    for (const c of corridors)
+      for (const t of tiers)
+        if (
+          t.id !== c.upper.id &&
+          t.id !== c.lower.id &&
+          regionBoolean([{ outer: c.outline, holes: [] }], [{ outer: t.outline, holes: [] }], "intersection").reduce(
+            (n, piece) => n + Math.abs(regionArea(piece)),
+            0
+          ) > 0.5
+        )
+          return undefined;
     for (const t of tiers) union = regionBoolean(union, [{ outer: t.outline, holes: [] }], "union");
     for (const ring of seams) if (ring) union = regionBoolean(union, [{ outer: ring, holes: [] }], "union");
+    for (const c of corridors) union = regionBoolean(union, [{ outer: c.outline, holes: [] }], "union");
   } catch {
     return undefined;
   }
@@ -1112,8 +1129,9 @@ export function reserveVectorCastle(
                   const gap = tiers ? 0 : minRoadGap;
                   if (!hubClearOf(site, hubMargin) || !roadGapOk(site, gap)) continue;
                   // The fort's provisional domain runs along the way up only (redesign §4.1): a stepped castle's tiers
-                  // down the peak's other slopes leave it by design, so the domain rates only unstepped sites.
-                  const candScore = cand.score + (inDomain && !tiers ? 1.5 : 0) + bonus;
+                  // down the peak's other slopes leave it by design, so every stepped site rates as in it. Rated by the
+                  // domain alone, an unstepped site in it outranked a single-spine stepped one (redesign N3).
+                  const candScore = cand.score + (inDomain || tiers ? 1.5 : 0) + bonus;
                   if (!bestStronghold || candScore > bestStronghold.score) {
                     bestStronghold = { site, score: candScore, ...(tiers ? { tiers } : {}) };
                   }

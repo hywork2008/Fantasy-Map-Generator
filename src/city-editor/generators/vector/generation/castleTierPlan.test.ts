@@ -2,9 +2,21 @@ import { describe, expect, it } from "vitest";
 import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
-import { castleTierRoles, isMultiBranchCastleTiers, placeCastleComponents, planCastleTiers } from "./castleTierPlan";
 import {
+  castleTierBoundary,
+  castleTierCorridors,
+  castleTierLevelAt,
+  castleTierRoles,
+  castleTierWorks,
+  isMultiBranchCastleTiers,
+  placeCastleComponents,
+  planCastleTiers,
+  TIER_CORRIDOR
+} from "./castleTierPlan";
+import {
+  type CastleTier,
   castleTierProblems,
+  castleTiersFromEarthworks,
   TIER_MAX_CUT_METERS,
   TIER_MAX_FILL_METERS,
   TIER_STEP_METERS,
@@ -115,6 +127,58 @@ describe("stepped castle plan (stepped castle P2)", () => {
     });
     expect(plan.links.some(l => !l.touching && l.kind === "corridor")).toBe(true);
     expect(castleTierProblems(withCastleTierEarthworks([], plan.tiers), overlaps)).toEqual([]);
+
+    // Redesign N3: the corridor is read back from the saved tiers alone (they keep no parent), climbs no steeper than
+    // its grade, and its flight of steps and stepped floor run up it between the two tiers.
+    const saved = castleTiersFromEarthworks(withCastleTierEarthworks([], plan.tiers)),
+      corridors = castleTierCorridors(saved);
+    expect(corridors.length).toBeGreaterThan(0);
+    const stairs = castleTierWorks(saved, [
+      [-1000, -1000],
+      [1000, -1000],
+      [1000, 1000],
+      [-1000, 1000]
+    ]).stairs;
+    for (const c of corridors) {
+      const run = Math.hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]),
+        rise = c.upper.levelMeters - c.lower.levelMeters;
+      expect(rise).toBeGreaterThan(0);
+      expect(rise / run).toBeLessThanOrEqual(TIER_CORRIDOR.maxGrade + 0.05);
+      expect(stairs.some(st => st.fromMeters === c.lower.levelMeters && st.toMeters === c.upper.levelMeters)).toBe(
+        true
+      );
+      const mid: Point = [(c.from[0] + c.to[0]) / 2, (c.from[1] + c.to[1]) / 2],
+        level = castleTierLevelAt(saved, mid);
+      expect(level).toBeGreaterThan(c.lower.levelMeters);
+      expect(level).toBeLessThan(c.upper.levelMeters);
+    }
+  });
+
+  it("finds where touching tiers meet along part of an edge, not only at shared corners (redesign N3)", () => {
+    const tier = (n: number, outline: Point[], levelMeters: number): CastleTier => ({
+      id: `t${n}`,
+      n,
+      role: n ? "lower-ward" : "summit",
+      outline,
+      levelMeters,
+      bed: "levelled"
+    });
+    // The lower tier's edge x = 20 runs from y = -25 to 25, past the upper tier's from y = -20 to 20: none of the lower
+    // tier's corners lies on the upper's outline, yet they meet along 40 m.
+    const upper = tier(0, SUMMIT, 300),
+      lower = tier(
+        1,
+        [
+          [20, -25],
+          [20, 25],
+          [30, 25],
+          [30, -25]
+        ],
+        295
+      );
+    const edge = castleTierBoundary(upper, lower)!;
+    expect(edge).toBeDefined();
+    expect(Math.hypot(edge.at(-1)![0] - edge[0][0], edge.at(-1)![1] - edge[0][1])).toBeCloseTo(40, 0);
   });
 
   it("keeps the tiers off water", () => {
