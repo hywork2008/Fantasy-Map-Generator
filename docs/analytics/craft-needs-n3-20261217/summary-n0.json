@@ -1,0 +1,1518 @@
+{
+ "parameters": {
+  "WORK_DAYS": 250,
+  "DAYS_PER_MONTH": 20.833333333333332,
+  "ADULT_SHARE": 0.65,
+  "CHILD_FACTOR": 0.45,
+  "POOR_GARMENT_FACTOR": 0.4,
+  "ADULT_WARDROBES": 0.625,
+  "ADULT_PAIRS": 2,
+  "POOR_PAIRS": 1,
+  "N1_MEAT_KG": 16.5,
+  "SMITH_FORGE_DAYS_PER_KG": 0.16,
+  "SMITH_WORK_DAYS_PER_KG": 0.325,
+  "SPIN_DAYS_PER_KG": 1.2,
+  "SOURCE_TAILOR_DAYS_PER_WARDROBE": 2.3,
+  "SOURCE_BOOT_DAYS_PER_PAIR": 0.25,
+  "WOOL_WARDROBE_KG": 4,
+  "LINEN_WARDROBE_KG": 2.16,
+  "CLOTH_DAYS_PER_KG": 1.35,
+  "BLANKET_CLOTH_KG": 2.5,
+  "BOOTS_HIDES_PER_LOT": 2,
+  "BREAD_KG_PER_LOT": 20,
+  "PARIS_TAXPAYERS": 14566,
+  "WOMAN_DAY_WAGE_D": 1.5,
+  "LAUNDRY_PIECES_A_YEAR": 72,
+  "LAUNDRY_OUT_SHARE": 1.0,
+  "QUARTER_KG": 218,
+  "CARRY_DAYS_PER_QUARTER": 0.3076923076923077,
+  "BARBER_SERVICES_PER_ADULT": 15.0,
+  "BARBER_DAYS_PER_SERVICE": 0.08333333333333333,
+  "PARISH_PEOPLE": 490,
+  "PARISH_CLERGY": 3.0,
+  "RELIGIOUS_PER_THOUSAND": 5.3,
+  "HOUSEHOLD_PEOPLE": 4.5,
+  "SERVANTS_PER_HOUSEHOLD": 0.34
+ },
+ "inputs": {
+  "rate": 1000,
+  "wardrobesPerPersonYear": {
+   "wool": 0.1125,
+   "linen": 0.06944444444444443,
+   "total": 0.18194444444444444
+  },
+  "footwearPairsPerPerson": 1,
+  "townGrainKgPerPersonYear": 181.27720588235294,
+  "townBreadGrainKgPerPersonYear": 163.14948529411765,
+  "urbanMeatKgPerPersonYear": 25,
+  "townAle": {
+   "litersPerAdult": 300,
+   "taxedShare": 0.4,
+   "poorLiters": 60
+  },
+  "ruralShoemakersPerThousand": 2
+ },
+ "maps": {
+  "2101": {
+   "towns": 378,
+   "townPeople": 914018,
+   "totals": {
+    "now": 73.8,
+    "n1": 92.3,
+    "n1Forge": 85.0,
+    "n1Smith": 86.6,
+    "n1Spin": 95.4,
+    "n1Source": 59.9,
+    "table (pools with a need)": 134.3,
+    "table (all crafts)": 156.8
+   },
+   "byPool": {
+    "baking": {
+     "now": 2.04,
+     "n1": 2.04,
+     "n1Forge": 2.04,
+     "n1Smith": 2.04,
+     "n1Spin": 2.04,
+     "n1Source": 2.04,
+     "table": 12.0
+    },
+    "bookTrades": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.5
+    },
+    "bowyery": {
+     "now": 0.44,
+     "n1": 0.44,
+     "n1Forge": 0.44,
+     "n1Smith": 0.44,
+     "n1Spin": 0.44,
+     "n1Source": 0.44,
+     "table": 1.0
+    },
+    "brewing": {
+     "now": 1.69,
+     "n1": 1.69,
+     "n1Forge": 1.69,
+     "n1Smith": 1.69,
+     "n1Spin": 1.69,
+     "n1Source": 1.69,
+     "table": 12.0
+    },
+    "butchery": {
+     "now": 5.67,
+     "n1": 3.9,
+     "n1Forge": 3.9,
+     "n1Smith": 3.9,
+     "n1Spin": 3.9,
+     "n1Source": 3.9,
+     "table": 6.0
+    },
+    "chandlery": {
+     "now": 0.46,
+     "n1": 0.46,
+     "n1Forge": 0.46,
+     "n1Smith": 0.46,
+     "n1Spin": 0.46,
+     "n1Source": 0.46,
+     "table": 2.0
+    },
+    "cooperage": {
+     "now": 0.31,
+     "n1": 0.31,
+     "n1Forge": 0.31,
+     "n1Smith": 0.31,
+     "n1Spin": 0.31,
+     "n1Source": 0.31,
+     "table": 5.0
+    },
+    "cutlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.5
+    },
+    "fishmongery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.79
+    },
+    "furriery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 7.0
+    },
+    "glazing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.3
+    },
+    "goldsmithing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.0
+    },
+    "instrumentMaking": {
+     "now": 1.0,
+     "n1": 1.0,
+     "n1Forge": 1.0,
+     "n1Smith": 1.0,
+     "n1Spin": 1.0,
+     "n1Source": 1.0,
+     "table": 0.0
+    },
+    "joinery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "leatherGoods": {
+     "now": 7.55,
+     "n1": 8.53,
+     "n1Forge": 8.53,
+     "n1Smith": 8.53,
+     "n1Spin": 8.53,
+     "n1Source": 8.53,
+     "table": 7.0
+    },
+    "limeAndTile": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.0
+    },
+    "metalwares": {
+     "now": 6.3,
+     "n1": 6.3,
+     "n1Forge": 0.38,
+     "n1Smith": 0.78,
+     "n1Spin": 0.78,
+     "n1Source": 0.78,
+     "table": 4.0
+    },
+    "milling": {
+     "now": 1.93,
+     "n1": 1.93,
+     "n1Forge": 1.93,
+     "n1Smith": 1.93,
+     "n1Spin": 1.93,
+     "n1Source": 1.93,
+     "table": 1.8
+    },
+    "pottery": {
+     "now": 0.28,
+     "n1": 0.28,
+     "n1Forge": 0.28,
+     "n1Smith": 0.28,
+     "n1Spin": 0.28,
+     "n1Source": 0.28,
+     "table": 2.0
+    },
+    "ropemaking": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.4
+    },
+    "saddlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "shoemaking": {
+     "now": 30.18,
+     "n1": 34.12,
+     "n1Forge": 34.12,
+     "n1Smith": 34.12,
+     "n1Spin": 34.12,
+     "n1Source": 8.19,
+     "table": 27.49
+    },
+    "smithing": {
+     "now": 2.83,
+     "n1": 2.83,
+     "n1Forge": 1.4,
+     "n1Smith": 2.65,
+     "n1Spin": 2.65,
+     "n1Source": 2.65,
+     "table": 3.0
+    },
+    "spinning": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 8.79,
+     "n1Source": 8.79,
+     "table": 0.0
+    },
+    "tailoring": {
+     "now": 4.69,
+     "n1": 13.46,
+     "n1Forge": 13.46,
+     "n1Smith": 13.46,
+     "n1Spin": 13.46,
+     "n1Source": 3.93,
+     "table": 30.0
+    },
+    "tanning": {
+     "now": 4.53,
+     "n1": 5.12,
+     "n1Forge": 5.12,
+     "n1Smith": 5.12,
+     "n1Spin": 5.12,
+     "n1Source": 5.12,
+     "table": 11.0
+    },
+    "weaving": {
+     "now": 3.89,
+     "n1": 9.89,
+     "n1Forge": 9.89,
+     "n1Smith": 9.89,
+     "n1Spin": 9.89,
+     "n1Source": 9.89,
+     "table": 10.0
+    }
+   },
+   "spread": {
+    "now": [
+     66.27,
+     74.15,
+     84.38
+    ],
+    "n1Spin": [
+     87.59,
+     95.78,
+     105.24
+    ],
+    "buyerFactor": [
+     6.1,
+     7.25,
+     8.62
+    ],
+    "climate": [
+     1,
+     1,
+     1
+    ],
+    "horsesPerTownPerson": [
+     0.68,
+     0.89,
+     1.21
+    ]
+   },
+   "bySize": {
+    "<1": {
+     "towns": 152,
+     "now": 75.2,
+     "n1Spin": 96.9,
+     "buyerFactor": 7.43
+    },
+    "1-5": {
+     "towns": 176,
+     "now": 75.3,
+     "n1Spin": 97.0,
+     "buyerFactor": 7.46
+    },
+    ">=5": {
+     "towns": 50,
+     "now": 71.6,
+     "n1Spin": 93.2,
+     "buyerFactor": 6.95
+    }
+   },
+   "byBuyerFactor": {
+    "4-8": {
+     "towns": 290,
+     "people": 724716,
+     "now:shoemaking": 28.25,
+     "now:leatherGoods": 7.06,
+     "now:smithing": 2.43,
+     "now:metalwares": 5.91,
+     "now:chandlery": 0.46,
+     "n1Spin:shoemaking": 31.94,
+     "n1Spin:leatherGoods": 7.98,
+     "n1Spin:smithing": 2.49,
+     "n1Spin:metalwares": 0.73,
+     "n1Spin:chandlery": 0.46
+    },
+    ">=8": {
+     "towns": 88,
+     "people": 189302,
+     "now:shoemaking": 37.58,
+     "now:leatherGoods": 9.39,
+     "now:smithing": 4.32,
+     "now:metalwares": 7.79,
+     "now:chandlery": 0.47,
+     "n1Spin:shoemaking": 42.48,
+     "n1Spin:leatherGoods": 10.62,
+     "n1Spin:smithing": 3.26,
+     "n1Spin:metalwares": 0.96,
+     "n1Spin:chandlery": 0.47
+    }
+   }
+  },
+  "2103": {
+   "towns": 687,
+   "townPeople": 1290778,
+   "totals": {
+    "now": 80.2,
+    "n1": 99.2,
+    "n1Forge": 90.4,
+    "n1Smith": 92.0,
+    "n1Spin": 100.8,
+    "n1Source": 62.4,
+    "table (pools with a need)": 136.0,
+    "table (all crafts)": 158.3
+   },
+   "byPool": {
+    "baking": {
+     "now": 2.04,
+     "n1": 2.04,
+     "n1Forge": 2.04,
+     "n1Smith": 2.04,
+     "n1Spin": 2.04,
+     "n1Source": 2.04,
+     "table": 12.0
+    },
+    "bookTrades": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.5
+    },
+    "bowyery": {
+     "now": 0.44,
+     "n1": 0.44,
+     "n1Forge": 0.44,
+     "n1Smith": 0.44,
+     "n1Spin": 0.44,
+     "n1Source": 0.44,
+     "table": 1.0
+    },
+    "brewing": {
+     "now": 1.69,
+     "n1": 1.69,
+     "n1Forge": 1.69,
+     "n1Smith": 1.69,
+     "n1Spin": 1.69,
+     "n1Source": 1.69,
+     "table": 12.0
+    },
+    "butchery": {
+     "now": 5.67,
+     "n1": 3.9,
+     "n1Forge": 3.9,
+     "n1Smith": 3.9,
+     "n1Spin": 3.9,
+     "n1Source": 3.9,
+     "table": 6.0
+    },
+    "chandlery": {
+     "now": 0.46,
+     "n1": 0.46,
+     "n1Forge": 0.46,
+     "n1Smith": 0.46,
+     "n1Spin": 0.46,
+     "n1Source": 0.46,
+     "table": 2.0
+    },
+    "cooperage": {
+     "now": 0.31,
+     "n1": 0.31,
+     "n1Forge": 0.31,
+     "n1Smith": 0.31,
+     "n1Spin": 0.31,
+     "n1Source": 0.31,
+     "table": 5.0
+    },
+    "cutlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.5
+    },
+    "fishmongery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.67
+    },
+    "furriery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 7.0
+    },
+    "glazing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.3
+    },
+    "goldsmithing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.0
+    },
+    "instrumentMaking": {
+     "now": 1.0,
+     "n1": 1.0,
+     "n1Forge": 1.0,
+     "n1Smith": 1.0,
+     "n1Spin": 1.0,
+     "n1Source": 1.0,
+     "table": 0.0
+    },
+    "joinery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "leatherGoods": {
+     "now": 8.42,
+     "n1": 9.52,
+     "n1Forge": 9.52,
+     "n1Smith": 9.52,
+     "n1Spin": 9.52,
+     "n1Source": 9.52,
+     "table": 7.0
+    },
+    "limeAndTile": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.0
+    },
+    "metalwares": {
+     "now": 7.0,
+     "n1": 7.0,
+     "n1Forge": 0.43,
+     "n1Smith": 0.87,
+     "n1Spin": 0.87,
+     "n1Source": 0.87,
+     "table": 4.0
+    },
+    "milling": {
+     "now": 1.93,
+     "n1": 1.93,
+     "n1Forge": 1.93,
+     "n1Smith": 1.93,
+     "n1Spin": 1.93,
+     "n1Source": 1.93,
+     "table": 1.8
+    },
+    "pottery": {
+     "now": 0.28,
+     "n1": 0.28,
+     "n1Forge": 0.28,
+     "n1Smith": 0.28,
+     "n1Spin": 0.28,
+     "n1Source": 0.28,
+     "table": 2.0
+    },
+    "ropemaking": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.34
+    },
+    "saddlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "shoemaking": {
+     "now": 33.68,
+     "n1": 38.08,
+     "n1Forge": 38.08,
+     "n1Smith": 38.08,
+     "n1Spin": 38.08,
+     "n1Source": 9.14,
+     "table": 29.17
+    },
+    "smithing": {
+     "now": 3.73,
+     "n1": 3.73,
+     "n1Forge": 1.42,
+     "n1Smith": 2.67,
+     "n1Spin": 2.67,
+     "n1Source": 2.67,
+     "table": 3.0
+    },
+    "spinning": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 8.72,
+     "n1Source": 8.72,
+     "table": 0.0
+    },
+    "tailoring": {
+     "now": 4.64,
+     "n1": 13.34,
+     "n1Forge": 13.34,
+     "n1Smith": 13.34,
+     "n1Spin": 13.34,
+     "n1Source": 3.89,
+     "table": 30.0
+    },
+    "tanning": {
+     "now": 5.05,
+     "n1": 5.71,
+     "n1Forge": 5.71,
+     "n1Smith": 5.71,
+     "n1Spin": 5.71,
+     "n1Source": 5.71,
+     "table": 11.0
+    },
+    "weaving": {
+     "now": 3.86,
+     "n1": 9.81,
+     "n1Forge": 9.81,
+     "n1Smith": 9.81,
+     "n1Spin": 9.81,
+     "n1Source": 9.81,
+     "table": 10.0
+    }
+   },
+   "spread": {
+    "now": [
+     64.53,
+     76.24,
+     128.49
+    ],
+    "n1Spin": [
+     84.53,
+     95.96,
+     147.28
+    ],
+    "buyerFactor": [
+     5.77,
+     7.54,
+     14.79
+    ],
+    "climate": [
+     0.9,
+     1,
+     1
+    ],
+    "horsesPerTownPerson": [
+     0.55,
+     0.84,
+     1.31
+    ]
+   },
+   "bySize": {
+    "<1": {
+     "towns": 332,
+     "now": 88.8,
+     "n1Spin": 109.2,
+     "buyerFactor": 9.27
+    },
+    "1-5": {
+     "towns": 287,
+     "now": 81.9,
+     "n1Spin": 102.4,
+     "buyerFactor": 8.31
+    },
+    ">=5": {
+     "towns": 68,
+     "now": 75.0,
+     "n1Spin": 95.7,
+     "buyerFactor": 7.36
+    }
+   },
+   "byBuyerFactor": {
+    "2-4": {
+     "towns": 13,
+     "people": 33446,
+     "now:shoemaking": 16.63,
+     "now:leatherGoods": 4.16,
+     "now:smithing": 2.01,
+     "now:metalwares": 3.56,
+     "now:chandlery": 0.44,
+     "n1Spin:shoemaking": 18.81,
+     "n1Spin:leatherGoods": 4.7,
+     "n1Spin:smithing": 1.85,
+     "n1Spin:metalwares": 0.44,
+     "n1Spin:chandlery": 0.44
+    },
+    "4-8": {
+     "towns": 387,
+     "people": 818861,
+     "now:shoemaking": 27.86,
+     "now:leatherGoods": 6.96,
+     "now:smithing": 3.24,
+     "now:metalwares": 5.83,
+     "now:chandlery": 0.45,
+     "n1Spin:shoemaking": 31.49,
+     "n1Spin:leatherGoods": 7.87,
+     "n1Spin:smithing": 2.51,
+     "n1Spin:metalwares": 0.72,
+     "n1Spin:chandlery": 0.45
+    },
+    ">=8": {
+     "towns": 287,
+     "people": 438470,
+     "now:shoemaking": 45.87,
+     "now:leatherGoods": 11.47,
+     "now:smithing": 4.79,
+     "now:metalwares": 9.46,
+     "now:chandlery": 0.48,
+     "n1Spin:shoemaking": 51.85,
+     "n1Spin:leatherGoods": 12.96,
+     "n1Spin:smithing": 3.02,
+     "n1Spin:metalwares": 1.17,
+     "n1Spin:chandlery": 0.48
+    }
+   }
+  },
+  "2104": {
+   "towns": 654,
+   "townPeople": 1366557,
+   "totals": {
+    "now": 71.8,
+    "n1": 90.0,
+    "n1Forge": 82.6,
+    "n1Smith": 84.1,
+    "n1Spin": 92.9,
+    "n1Source": 58.6,
+    "table (pools with a need)": 133.6,
+    "table (all crafts)": 156.3
+   },
+   "byPool": {
+    "baking": {
+     "now": 2.04,
+     "n1": 2.04,
+     "n1Forge": 2.04,
+     "n1Smith": 2.04,
+     "n1Spin": 2.04,
+     "n1Source": 2.04,
+     "table": 12.0
+    },
+    "bookTrades": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.5
+    },
+    "bowyery": {
+     "now": 0.44,
+     "n1": 0.44,
+     "n1Forge": 0.44,
+     "n1Smith": 0.44,
+     "n1Spin": 0.44,
+     "n1Source": 0.44,
+     "table": 1.0
+    },
+    "brewing": {
+     "now": 1.69,
+     "n1": 1.69,
+     "n1Forge": 1.69,
+     "n1Smith": 1.69,
+     "n1Spin": 1.69,
+     "n1Source": 1.69,
+     "table": 12.0
+    },
+    "butchery": {
+     "now": 5.67,
+     "n1": 3.9,
+     "n1Forge": 3.9,
+     "n1Smith": 3.9,
+     "n1Spin": 3.9,
+     "n1Source": 3.9,
+     "table": 6.0
+    },
+    "chandlery": {
+     "now": 0.46,
+     "n1": 0.46,
+     "n1Forge": 0.46,
+     "n1Smith": 0.46,
+     "n1Spin": 0.46,
+     "n1Source": 0.46,
+     "table": 2.0
+    },
+    "cooperage": {
+     "now": 0.31,
+     "n1": 0.31,
+     "n1Forge": 0.31,
+     "n1Smith": 0.31,
+     "n1Spin": 0.31,
+     "n1Source": 0.31,
+     "table": 5.0
+    },
+    "cutlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.5
+    },
+    "fishmongery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.93
+    },
+    "furriery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 7.0
+    },
+    "glazing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.3
+    },
+    "goldsmithing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.0
+    },
+    "instrumentMaking": {
+     "now": 1.0,
+     "n1": 1.0,
+     "n1Forge": 1.0,
+     "n1Smith": 1.0,
+     "n1Spin": 1.0,
+     "n1Source": 1.0,
+     "table": 0.0
+    },
+    "joinery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "leatherGoods": {
+     "now": 7.21,
+     "n1": 8.15,
+     "n1Forge": 8.15,
+     "n1Smith": 8.15,
+     "n1Spin": 8.15,
+     "n1Source": 8.15,
+     "table": 7.0
+    },
+    "limeAndTile": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.0
+    },
+    "metalwares": {
+     "now": 6.02,
+     "n1": 6.02,
+     "n1Forge": 0.37,
+     "n1Smith": 0.75,
+     "n1Spin": 0.75,
+     "n1Source": 0.75,
+     "table": 4.0
+    },
+    "milling": {
+     "now": 1.93,
+     "n1": 1.93,
+     "n1Forge": 1.93,
+     "n1Smith": 1.93,
+     "n1Spin": 1.93,
+     "n1Source": 1.93,
+     "table": 1.8
+    },
+    "pottery": {
+     "now": 0.28,
+     "n1": 0.28,
+     "n1Forge": 0.28,
+     "n1Smith": 0.28,
+     "n1Spin": 0.28,
+     "n1Source": 0.28,
+     "table": 2.0
+    },
+    "ropemaking": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.47
+    },
+    "saddlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "shoemaking": {
+     "now": 28.83,
+     "n1": 32.59,
+     "n1Forge": 32.59,
+     "n1Smith": 32.59,
+     "n1Spin": 32.59,
+     "n1Source": 7.82,
+     "table": 26.84
+    },
+    "smithing": {
+     "now": 3.05,
+     "n1": 3.05,
+     "n1Forge": 1.32,
+     "n1Smith": 2.49,
+     "n1Spin": 2.49,
+     "n1Source": 2.49,
+     "table": 3.0
+    },
+    "spinning": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 8.74,
+     "n1Source": 8.74,
+     "table": 0.0
+    },
+    "tailoring": {
+     "now": 4.66,
+     "n1": 13.38,
+     "n1Forge": 13.38,
+     "n1Smith": 13.38,
+     "n1Spin": 13.38,
+     "n1Source": 3.9,
+     "table": 30.0
+    },
+    "tanning": {
+     "now": 4.32,
+     "n1": 4.89,
+     "n1Forge": 4.89,
+     "n1Smith": 4.89,
+     "n1Spin": 4.89,
+     "n1Source": 4.89,
+     "table": 11.0
+    },
+    "weaving": {
+     "now": 3.87,
+     "n1": 9.84,
+     "n1Forge": 9.84,
+     "n1Smith": 9.84,
+     "n1Spin": 9.84,
+     "n1Source": 9.84,
+     "table": 10.0
+    }
+   },
+   "spread": {
+    "now": [
+     52.07,
+     72.01,
+     131.07
+    ],
+    "n1Spin": [
+     75.34,
+     92.76,
+     151.01
+    ],
+    "buyerFactor": [
+     4.24,
+     6.88,
+     15.3
+    ],
+    "climate": [
+     0.9,
+     1,
+     1
+    ],
+    "horsesPerTownPerson": [
+     0.4,
+     0.78,
+     1.23
+    ]
+   },
+   "bySize": {
+    "<1": {
+     "towns": 285,
+     "now": 82.2,
+     "n1Spin": 103.1,
+     "buyerFactor": 8.38
+    },
+    "1-5": {
+     "towns": 298,
+     "now": 78.0,
+     "n1Spin": 98.8,
+     "buyerFactor": 7.78
+    },
+    ">=5": {
+     "towns": 71,
+     "now": 61.8,
+     "n1Spin": 83.3,
+     "buyerFactor": 5.52
+    }
+   },
+   "byBuyerFactor": {
+    "2-4": {
+     "towns": 58,
+     "people": 230397,
+     "now:shoemaking": 13.66,
+     "now:leatherGoods": 3.41,
+     "now:smithing": 1.12,
+     "now:metalwares": 2.96,
+     "now:chandlery": 0.43,
+     "n1Spin:shoemaking": 15.44,
+     "n1Spin:leatherGoods": 3.86,
+     "n1Spin:smithing": 1.8,
+     "n1Spin:metalwares": 0.37,
+     "n1Spin:chandlery": 0.43
+    },
+    "4-8": {
+     "towns": 406,
+     "people": 876642,
+     "now:shoemaking": 24.98,
+     "now:leatherGoods": 6.25,
+     "now:smithing": 2.65,
+     "now:metalwares": 5.25,
+     "now:chandlery": 0.45,
+     "n1Spin:shoemaking": 28.24,
+     "n1Spin:leatherGoods": 7.06,
+     "n1Spin:smithing": 2.35,
+     "n1Spin:metalwares": 0.65,
+     "n1Spin:chandlery": 0.45
+    },
+    ">=8": {
+     "towns": 190,
+     "people": 259518,
+     "now:shoemaking": 55.28,
+     "now:leatherGoods": 13.82,
+     "now:smithing": 6.12,
+     "now:metalwares": 11.35,
+     "now:chandlery": 0.5,
+     "n1Spin:shoemaking": 62.49,
+     "n1Spin:leatherGoods": 15.62,
+     "n1Spin:smithing": 3.6,
+     "n1Spin:metalwares": 1.41,
+     "n1Spin:chandlery": 0.5
+    }
+   }
+  },
+  "2113": {
+   "towns": 565,
+   "townPeople": 1190742,
+   "totals": {
+    "now": 83.5,
+    "n1": 103.0,
+    "n1Forge": 94.0,
+    "n1Smith": 95.8,
+    "n1Spin": 104.5,
+    "n1Source": 64.2,
+    "table (pools with a need)": 137.0,
+    "table (all crafts)": 159.5
+   },
+   "byPool": {
+    "baking": {
+     "now": 2.04,
+     "n1": 2.04,
+     "n1Forge": 2.04,
+     "n1Smith": 2.04,
+     "n1Spin": 2.04,
+     "n1Source": 2.04,
+     "table": 12.0
+    },
+    "bookTrades": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.5
+    },
+    "bowyery": {
+     "now": 0.44,
+     "n1": 0.44,
+     "n1Forge": 0.44,
+     "n1Smith": 0.44,
+     "n1Spin": 0.44,
+     "n1Source": 0.44,
+     "table": 1.0
+    },
+    "brewing": {
+     "now": 1.69,
+     "n1": 1.69,
+     "n1Forge": 1.69,
+     "n1Smith": 1.69,
+     "n1Spin": 1.69,
+     "n1Source": 1.69,
+     "table": 12.0
+    },
+    "butchery": {
+     "now": 5.67,
+     "n1": 3.9,
+     "n1Forge": 3.9,
+     "n1Smith": 3.9,
+     "n1Spin": 3.9,
+     "n1Source": 3.9,
+     "table": 6.0
+    },
+    "chandlery": {
+     "now": 0.47,
+     "n1": 0.47,
+     "n1Forge": 0.47,
+     "n1Smith": 0.47,
+     "n1Spin": 0.47,
+     "n1Source": 0.47,
+     "table": 2.0
+    },
+    "cooperage": {
+     "now": 0.31,
+     "n1": 0.31,
+     "n1Forge": 0.31,
+     "n1Smith": 0.31,
+     "n1Spin": 0.31,
+     "n1Source": 0.31,
+     "table": 5.0
+    },
+    "cutlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.5
+    },
+    "fishmongery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.79
+    },
+    "furriery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 7.0
+    },
+    "glazing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 0.3
+    },
+    "goldsmithing": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.0
+    },
+    "instrumentMaking": {
+     "now": 1.0,
+     "n1": 1.0,
+     "n1Forge": 1.0,
+     "n1Smith": 1.0,
+     "n1Spin": 1.0,
+     "n1Source": 1.0,
+     "table": 0.0
+    },
+    "joinery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "leatherGoods": {
+     "now": 8.97,
+     "n1": 10.14,
+     "n1Forge": 10.14,
+     "n1Smith": 10.14,
+     "n1Spin": 10.14,
+     "n1Source": 10.14,
+     "table": 7.0
+    },
+    "limeAndTile": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 2.0
+    },
+    "metalwares": {
+     "now": 7.44,
+     "n1": 7.44,
+     "n1Forge": 0.45,
+     "n1Smith": 0.92,
+     "n1Spin": 0.92,
+     "n1Source": 0.92,
+     "table": 4.0
+    },
+    "milling": {
+     "now": 1.94,
+     "n1": 1.94,
+     "n1Forge": 1.94,
+     "n1Smith": 1.94,
+     "n1Spin": 1.94,
+     "n1Source": 1.94,
+     "table": 1.8
+    },
+    "pottery": {
+     "now": 0.28,
+     "n1": 0.28,
+     "n1Forge": 0.28,
+     "n1Smith": 0.28,
+     "n1Spin": 0.28,
+     "n1Source": 0.28,
+     "table": 2.0
+    },
+    "ropemaking": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 1.39
+    },
+    "saddlery": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 0.0,
+     "n1Source": 0.0,
+     "table": 3.0
+    },
+    "shoemaking": {
+     "now": 35.88,
+     "n1": 40.56,
+     "n1Forge": 40.56,
+     "n1Smith": 40.56,
+     "n1Spin": 40.56,
+     "n1Source": 9.73,
+     "table": 30.22
+    },
+    "smithing": {
+     "now": 3.5,
+     "n1": 3.5,
+     "n1Forge": 1.47,
+     "n1Smith": 2.76,
+     "n1Spin": 2.76,
+     "n1Source": 2.76,
+     "table": 3.0
+    },
+    "spinning": {
+     "now": 0.0,
+     "n1": 0.0,
+     "n1Forge": 0.0,
+     "n1Smith": 0.0,
+     "n1Spin": 8.75,
+     "n1Source": 8.75,
+     "table": 0.0
+    },
+    "tailoring": {
+     "now": 4.66,
+     "n1": 13.38,
+     "n1Forge": 13.38,
+     "n1Smith": 13.38,
+     "n1Spin": 13.38,
+     "n1Source": 3.9,
+     "table": 30.0
+    },
+    "tanning": {
+     "now": 5.38,
+     "n1": 6.08,
+     "n1Forge": 6.08,
+     "n1Smith": 6.08,
+     "n1Spin": 6.08,
+     "n1Source": 6.08,
+     "table": 11.0
+    },
+    "weaving": {
+     "now": 3.87,
+     "n1": 9.84,
+     "n1Forge": 9.84,
+     "n1Smith": 9.84,
+     "n1Spin": 9.84,
+     "n1Source": 9.84,
+     "table": 10.0
+    }
+   },
+   "spread": {
+    "now": [
+     62.82,
+     84.43,
+     107.18
+    ],
+    "n1Spin": [
+     84.83,
+     106.1,
+     128.23
+    ],
+    "buyerFactor": [
+     5.78,
+     8.71,
+     11.98
+    ],
+    "climate": [
+     0.9,
+     1,
+     1
+    ],
+    "horsesPerTownPerson": [
+     0.61,
+     0.83,
+     1.09
+    ]
+   },
+   "bySize": {
+    "<1": {
+     "towns": 240,
+     "now": 93.8,
+     "n1Spin": 114.6,
+     "buyerFactor": 10.05
+    },
+    "1-5": {
+     "towns": 269,
+     "now": 84.9,
+     "n1Spin": 105.9,
+     "buyerFactor": 8.81
+    },
+    ">=5": {
+     "towns": 56,
+     "now": 78.5,
+     "n1Spin": 99.5,
+     "buyerFactor": 7.9
+    }
+   },
+   "byBuyerFactor": {
+    "2-4": {
+     "towns": 8,
+     "people": 20968,
+     "now:shoemaking": 16.1,
+     "now:leatherGoods": 4.03,
+     "now:smithing": 1.15,
+     "now:metalwares": 3.46,
+     "now:chandlery": 0.44,
+     "n1Spin:shoemaking": 18.2,
+     "n1Spin:leatherGoods": 4.55,
+     "n1Spin:smithing": 2.37,
+     "n1Spin:metalwares": 0.43,
+     "n1Spin:chandlery": 0.44
+    },
+    "4-8": {
+     "towns": 146,
+     "people": 397683,
+     "now:shoemaking": 26.01,
+     "now:leatherGoods": 6.5,
+     "now:smithing": 2.72,
+     "now:metalwares": 5.45,
+     "now:chandlery": 0.45,
+     "n1Spin:shoemaking": 29.41,
+     "n1Spin:leatherGoods": 7.35,
+     "n1Spin:smithing": 2.39,
+     "n1Spin:metalwares": 0.68,
+     "n1Spin:chandlery": 0.45
+    },
+    ">=8": {
+     "towns": 411,
+     "people": 772090,
+     "now:shoemaking": 41.49,
+     "now:leatherGoods": 10.37,
+     "now:smithing": 3.96,
+     "now:metalwares": 8.57,
+     "now:chandlery": 0.48,
+     "n1Spin:shoemaking": 46.91,
+     "n1Spin:leatherGoods": 11.73,
+     "n1Spin:smithing": 2.97,
+     "n1Spin:metalwares": 1.06,
+     "n1Spin:chandlery": 0.48
+    }
+   }
+  }
+ },
+ "services": {
+  "laundry": 25.6,
+  "carrying (grain only)": 1.02,
+  "barbers": 3.25,
+  "clergy": 11.42,
+  "servants": 75.56
+ },
+ "paris": {
+  "tailoring": {
+   "perThousandTaxpayers": 15.58,
+   "perTailor": 1.0,
+   "modelPerThousand": 13.39,
+   "modelPerTailor": 1.0
+  },
+  "oldClothes": {
+   "perThousandTaxpayers": 8.31,
+   "perTailor": 0.533
+  },
+  "shoemaking": {
+   "perThousandTaxpayers": 15.52,
+   "perTailor": 0.996,
+   "modelPerThousand": 4.71,
+   "modelPerTailor": 0.352
+  },
+  "cobbling": {
+   "perThousandTaxpayers": 9.61,
+   "perTailor": 0.617
+  },
+  "laundry": {
+   "perThousandTaxpayers": 2.95,
+   "perTailor": 0.189,
+   "modelPerThousand": 25.6,
+   "modelPerTailor": 1.912
+  },
+  "water": {
+   "perThousandTaxpayers": 3.98,
+   "perTailor": 0.256
+  },
+  "carrying": {
+   "perThousandTaxpayers": 7.9,
+   "perTailor": 0.507
+  },
+  "retail": {
+   "perThousandTaxpayers": 8.24,
+   "perTailor": 0.529
+  },
+  "barbers": {
+   "perThousandTaxpayers": 10.37,
+   "perTailor": 0.665,
+   "modelPerThousand": 3.25,
+   "modelPerTailor": 0.243
+  },
+  "physicians": {
+   "perThousandTaxpayers": 2.54,
+   "perTailor": 0.163
+  },
+  "taverns": {
+   "perThousandTaxpayers": 7.14,
+   "perTailor": 0.458
+  },
+  "servants": {
+   "perThousandTaxpayers": 20.53,
+   "perTailor": 1.317,
+   "modelPerThousand": 75.56,
+   "modelPerTailor": 5.643
+  },
+  "carrying (grain only)": {
+   "modelPerThousand": 1.02,
+   "modelPerTailor": 0.076
+  },
+  "clergy": {
+   "modelPerThousand": 11.42,
+   "modelPerTailor": 0.853
+  }
+ }
+}
