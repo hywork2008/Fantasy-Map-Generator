@@ -56,6 +56,13 @@ export interface Market {
    * to a year's need, never sold to the market nor bought back (docs/plan/wool-export.md §6).
    */
   homeWoolStock?: number;
+  /**
+   * The factor on the market's sheep target, moved once a year by its wool price over value
+   * (woolHerdBalance.ts, docs/plan/wool-closed-market.md §2.1). Undefined reads as 1.
+   */
+  woolHerdFactor?: number;
+  /** The market's wool price over value, the last twelve months, for `woolHerdFactor`. */
+  woolHerdPriceRatios?: number[];
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */
   saltProcessingInputBags?: number;
   /** Latest cash-funded Salt wholesale unit cost including freight. */

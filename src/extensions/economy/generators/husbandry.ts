@@ -84,6 +84,7 @@ import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 import { getWinterSlaughterWorkPlan } from "./winterSlaughter";
 import { EXPERIMENTAL_CARCASS_PROFILES } from "./winterSlaughterPolicy";
+import { getWoolHerdFactorForMarketId } from "./woolHerdBalance";
 
 // ---- Placeholder constants (calibration TBD, §9.3 policy; see module doc-comment for sourcing) ----
 
@@ -325,7 +326,9 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
   if (kept("Horses"))
     targets.Horses = draught * horseShare + pastoralHeads("Horses") + getHorseMillHorsesAtCell(cellId);
   const smallStock = people * getSheepPerRuralPerson();
-  const sheep = kept("Sheep") ? smallStock * (1 - goatShare) + pastoralHeads("Sheep") : 0;
+  // The market's flocks follow its wool price (woolHerdBalance.ts); the goats are kept for milk and meat.
+  const woolHerd = getWoolHerdFactorForMarketId(isEconomyContextReady() ? getMarketCellColumn()[cellId] : undefined);
+  const sheep = kept("Sheep") ? (smallStock * (1 - goatShare) + pastoralHeads("Sheep")) * woolHerd : 0;
   if (goatShare > 0) targets.Goats = smallStock * goatShare;
   const gridCellId = cells.g?.[cellId] ?? cellId;
   const cellTemp = world.grid?.cells?.temp?.[gridCellId];

@@ -46,7 +46,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
     id: "standard",
     settings: {
       ...MEDIEVAL_1300_BASE,
-      sheepPerRuralPerson: 1.3,
+      sheepPerRuralPerson: 3.5,
       woolExport: "barterAndCoin",
       byproductExport: "staple"
     }
@@ -77,7 +77,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
     id: "closed_market",
     settings: {
       ...MEDIEVAL_1300_BASE,
-      sheepPerRuralPerson: 1.3,
+      sheepPerRuralPerson: 3.5,
       woolExport: "off",
       byproductExport: "off"
     }

@@ -206,7 +206,9 @@ import {
   WAX_SURPLUS_MODES,
   type WaxSurplusMode,
   WOOL_EXPORT_MODES,
-  type WoolExportMode
+  WOOL_HERD_BALANCE_MODES,
+  type WoolExportMode,
+  type WoolHerdBalanceMode
 } from "@/simulation/marketSettings";
 import { isMineHaulageFreightEnabled, setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import {
@@ -4466,6 +4468,45 @@ export const SimulationSettingsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolHerdBalanceTip")}>
+            <td />
+            <td>
+              <label htmlFor="woolHerdBalance">{t("simulation.woolHerdBalance")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="woolHerdBalance"
+                value={marketSettings.woolHerdBalance}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      woolHerdBalance: e.target.value as WoolHerdBalanceMode
+                    })
+                  )
+                }
+              >
+                {WOOL_HERD_BALANCE_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.woolHerdBalance_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.woolHerdAdjustPerYearTip")}>
+            <td />
+            <td>{t("simulation.woolHerdAdjustPerYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="woolHerdAdjustPerYear"
+                min={MARKET_SETTING_LIMITS.woolHerdAdjustPerYear.min}
+                max={MARKET_SETTING_LIMITS.woolHerdAdjustPerYear.max}
+                step={MARKET_SETTING_LIMITS.woolHerdAdjustPerYear.step}
+                value={marketSettings.woolHerdAdjustPerYear}
+                onChange={v => updateMarketSetting("woolHerdAdjustPerYear", v)}
+              />
             </td>
           </tr>
           <tr data-tip={t("simulation.woadHectaresPerThousandPeopleTip")}>

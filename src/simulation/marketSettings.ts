@@ -241,6 +241,8 @@ export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
 /** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
 export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
 export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
+export const WOOL_HERD_BALANCE_MODES = ["marketPrice", "fixed"] as const;
+export type WoolHerdBalanceMode = (typeof WOOL_HERD_BALANCE_MODES)[number];
 /** How livestock body weights, carcass yields, tallow share and pasture yields scale across eras and tech (docs/plan/economy/livestock-era-and-tech-hybrid.md). */
 export const LIVESTOCK_ERA_SCALING_MODES = ["hybrid", "fixed"] as const;
 export type LivestockEraScalingMode = (typeof LIVESTOCK_ERA_SCALING_MODES)[number];
@@ -858,9 +860,9 @@ export type MarketSettings = {
   undyedWoolWardrobeShare: number;
   /**
    * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
-   * (docs/plan/sheep-target-setting.md). 1.3 carries the home clip only (about 0.84 kg of wool a
-   * person); England c.1300 kept 3.4-4.8 a head with the export flocks (Broadberry et al. 2010
-   * Table 4, Allen 2005 Table 2).
+   * (docs/plan/sheep-target-setting.md). 3.5, within England's 3.4-4.8 a head of c.1300 (Broadberry et al. 2010
+   * Table 4, Allen 2005 Table 2), carries the homes' clothes of per-person-needs.md §7.2 without export
+   * (labor-per-good.md §10.7). Was 1.3, the home clip of the earlier, smaller clothes.
    */
   sheepPerRuralPerson: number;
   /**
@@ -871,6 +873,14 @@ export type MarketSettings = {
    * "cell" keeps each cell's target in its own cell.
    */
   sheepTargetRange: SheepTargetRangeMode;
+  /**
+   * Whether a market's sheep target follows its wool price (docs/plan/wool-closed-market.md §2.1): `marketPrice`
+   * moves a factor on it once a year, up when the year's wool was dear (over 1.1 of its value) and down when cheap
+   * (under 0.9); `fixed` keeps the target as `sheepPerRuralPerson` sets it.
+   */
+  woolHerdBalance: WoolHerdBalanceMode;
+  /** The most the wool herd factor moves in a year (provisional). */
+  woolHerdAdjustPerYear: number;
   /**
    * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
@@ -1152,8 +1162,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   childWardrobeFactor: WARDROBE_CHILD_FACTOR,
   poorWardrobeFactor: WARDROBE_POOR_FACTOR,
   undyedWoolWardrobeShare: 0.45,
-  sheepPerRuralPerson: 1.3,
+  // SHEEP_PER_RURAL_PERSON (livestockHerdTargetPolicy.ts).
+  sheepPerRuralPerson: 3.5,
   sheepTargetRange: "province",
+  woolHerdBalance: "marketPrice",
+  woolHerdAdjustPerYear: 0.05,
   woadHectaresPerThousandPeople: 0.1,
   livestockEraScaling: "hybrid",
   livestockEraFloor: "byPeriod",
@@ -1354,6 +1367,7 @@ export const MARKET_SETTING_LIMITS = {
   poorWardrobeFactor: { min: 0, max: 1, step: 0.05 },
   undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
   sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
+  woolHerdAdjustPerYear: { min: 0, max: 0.2, step: 0.01 },
   woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
   grazingDryMatterIntakeShare: { min: 0.015, max: 0.04, step: 0.001 },
   sheepLiveWeightKg: { min: 10, max: 80, step: 1 },
@@ -1643,6 +1657,11 @@ const hayPlanHerdMode = (value: unknown): HayPlanHerdMode =>
     ? (value as HayPlanHerdMode)
     : DEFAULT_MARKET_SETTINGS.hayPlanHerd;
 
+const woolHerdBalanceMode = (value: unknown): WoolHerdBalanceMode =>
+  WOOL_HERD_BALANCE_MODES.includes(value as WoolHerdBalanceMode)
+    ? (value as WoolHerdBalanceMode)
+    : DEFAULT_MARKET_SETTINGS.woolHerdBalance;
+
 const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
   SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
     ? (value as SheepTargetRangeMode)
@@ -1929,6 +1948,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
+    woolHerdBalance: woolHerdBalanceMode(parsed.woolHerdBalance),
+    woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", parsed.woolHerdAdjustPerYear),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(parsed.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(parsed.livestockEraFloor),
@@ -2172,6 +2193,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
+    woolHerdBalance: woolHerdBalanceMode(next.woolHerdBalance),
+    woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", next.woolHerdAdjustPerYear),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(next.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(next.livestockEraFloor),

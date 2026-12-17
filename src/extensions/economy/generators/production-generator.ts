@@ -240,6 +240,7 @@ import { advanceViticultureAllocationShares, getViticultureAllocationMultiplier 
 import { VolcanicOperations } from "./volcanicOperations";
 import { settleWinterSlaughter } from "./winterSlaughterSettlement";
 import { hasPhysicalWoodRecipe } from "./woodRecipeContracts";
+import { recordWoolHerdPrices } from "./woolHerdBalance";
 
 export type {
   DealRecord,
@@ -3543,6 +3544,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             moves: ["goods"],
             run: () => Markets.initializeMarketPrices()
           },
+          // The month's wool price, for the flocks' target (woolHerdBalance.ts).
+          { id: "recordWoolHerdPrices", run: () => recordWoolHerdPrices() },
           // Idle hulls move to waiting cargo before hull orders read the sea shortfall.
           {
             id: "beginPortProductionCycle",

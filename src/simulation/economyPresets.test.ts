@@ -38,7 +38,7 @@ describe("economyPresets", () => {
   it("switches cleanly to closed_market and back to standard without stale knobs", () => {
     applyEconomyPreset("england_1300");
     const closed = applyEconomyPreset("closed_market");
-    expect(closed.sheepPerRuralPerson).toBe(1.3);
+    expect(closed.sheepPerRuralPerson).toBe(3.5);
     expect(closed.woolExport).toBe("off");
     expect(closed.byproductExport).toBe("off");
     expect(detectEconomyPreset(closed)).toBe("closed_market");

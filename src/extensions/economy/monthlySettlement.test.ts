@@ -67,6 +67,7 @@ const PRODUCTION_ORDER = [
   "startCycle/monthlyLedgers/OverseasRelations.settleMonthly",
   "startCycle/MetallurgWork.stageStateMilitaryMaterials",
   "startCycle/pricesAndLabor/Markets.initializeMarketPrices",
+  "startCycle/pricesAndLabor/recordWoolHerdPrices",
   "startCycle/pricesAndLabor/beginPortProductionCycle",
   "startCycle/pricesAndLabor/TransportAssetOrders.beginProductionCycle",
   "startCycle/pricesAndLabor/refreshAleHouseholdDemand",

@@ -269,6 +269,7 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { enemyArmyPositions, stepWarIntensity, warIntensityCap } from "./generators/warFront";
+import { settleAnnualWoolHerdFactors } from "./generators/woolHerdBalance";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
 import { noteYardMaterialWait } from "./generators/yardMaterialReach";
 import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
@@ -2305,6 +2306,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // Smooth per-state livestock husbandry progress (herd-generation lag) after fertilizer
     // investments and before fauna/agriculture recompute (docs/plan/economy/livestock-era-and-tech-hybrid.md §4.3).
     settleAnnualLivestockProgress();
+    // The flocks' target follows last year's wool price, before the herds are counted against it
+    // (docs/plan/wool-closed-market.md §2.1).
+    settleAnnualWoolHerdFactors();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation
