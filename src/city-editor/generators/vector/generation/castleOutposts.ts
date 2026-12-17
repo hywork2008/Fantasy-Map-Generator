@@ -1,0 +1,506 @@
+/**
+ * The scattered castle's outposts along its way up (docs/plan/ce-meshless-fort-scattered-castle.md §2–§4): gates
+ * across the road, small wards round it and watch towers beside it, below the main castle's curtain. Pure functions of
+ * the way up and the ground; no random draws, so the castle, its tiers and its way up stay as they were.
+ */
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { FortReliefClass } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
+import { TIER_MAX_CUT_METERS, TIER_MAX_FILL_METERS } from "./castleTiers";
+
+export type CastleOutpostKind = "gate" | "ward" | "tower";
+
+/** How many outposts each class takes, and how far apart along the way up (§3.3). Hills take none. */
+export const CASTLE_OUTPOST_LIMITS: Record<
+  FortReliefClass,
+  { passes: number; wards: number; towers: number; climbGapMeters: number; runGapMeters: number }
+> = {
+  hill: { passes: 0, wards: 0, towers: 0, climbGapMeters: 0, runGapMeters: 0 },
+  upland: { passes: 2, wards: 1, towers: 1, climbGapMeters: 8, runGapMeters: 25 },
+  mountain: { passes: 4, wards: 2, towers: 2, climbGapMeters: 10, runGapMeters: 30 }
+};
+/** The steepest the road may fall between neighbouring floors, the main castle's gate's included (§5.2): stairs. */
+export const CASTLE_OUTPOST_MAX_FALL_BETWEEN = 0.55;
+/** The most outposts of any kind on one castle (§3.3). */
+export const CASTLE_OUTPOST_MAX_COUNT = 6;
+
+/** The way up's guarded stretch (§3.2): past the gate's own works by this much, down to this share of its climb. */
+export const CASTLE_OUTPOST_STRETCH = { pastWorksMeters: 20, footShare: 0.35, maxMeters: 450 };
+/** The way up is read this finely. */
+const STATION_STEP_METERS = 2;
+
+/** A gate (§4.1): its floor along and across the road, its cut and fill, the road's grade over it. */
+export const CASTLE_OUTPOST_GATE = {
+  alongMeters: 8,
+  acrossMeters: 6,
+  /** A gate stands on a landing of the way's stone steps at the steepest (N4-0: 25% left most rock forts without). */
+  maxCutMeters: 4,
+  maxFillMeters: 4,
+  maxRoadGrade: 0.55,
+  /** Its wing walls reach out to this, until the ground stands this far above or below the road. */
+  wingMaxMeters: 12,
+  wingRiseMeters: 4,
+  wingFallMeters: 6,
+  /** Past `wingMaxMeters` without either, ground this steep across the road cannot be walked round. */
+  bypassSlope: 0.35,
+  /** Before a bend this near ahead, a gate scores more. */
+  bendAheadMeters: 10,
+  bendRadians: Math.PI / 4,
+  bendScore: 2
+} as const;
+
+/** A small ward (§4.2): its stretch of road, its half width, its floor's least area and the road's rise through it. */
+export const CASTLE_OUTPOST_WARD = {
+  lengthsMeters: [30, 24, 20, 16],
+  halfWidthsMeters: [10, 8, 6],
+  minAreaM2: 150,
+  maxRoadRiseMeters: 1.5,
+  clearMeters: 2.5,
+  startStepMeters: 4
+} as const;
+
+/** A watch tower (§4.3): between outposts further apart than this, uphill of the road. */
+const TOWER = {
+  gapMeters: 80,
+  fromRoadMeters: 8,
+  toRoadMeters: 25,
+  radiusMeters: 4,
+  clearMeters: 3,
+  maxCutMeters: 3,
+  maxFillMeters: 3
+} as const;
+
+/** Clearance of an outpost's works from another road's centre line: its half width and a metre. */
+const ROAD_CLEAR_METERS = 3;
+
+export interface CastleOutpostSearchInput {
+  /** The way up from the main castle's gate down to the foot. */
+  route: Point[];
+  /**
+   * The ground with the way up's roadbed graded (`gradeCastleApproach`): the road's level as it will be (N4-0: on the
+   * ground before grading, the drops the roadbed's bank fills below a gate ward hid most places).
+   */
+  ground: (p: Point) => number;
+  /** Water an outpost may not stand on or reach over: rivers and still water alike. */
+  blocked: (p: Point) => boolean;
+  /** Areas an outpost keeps out of: the main castle's precinct, its gate's works. */
+  obstacles: Point[][];
+  /** Other roads' centre lines. */
+  roads: Point[][];
+  /** How far down the way up the gate's own works reach (§3.2), along it from the gate. */
+  worksEndMeters: number;
+  /** Other thresholds than the design's, for measuring them (N4-0). */
+  tuning?: {
+    gate?: Partial<GateSpec>;
+    ward?: Partial<WardSpec>;
+    stretch?: Partial<typeof CASTLE_OUTPOST_STRETCH>;
+    /** Wards before gates (the design's, N4-0), or by score alone. */
+    order?: "wards-first" | "score";
+  };
+}
+
+type GateSpec = { -readonly [K in keyof typeof CASTLE_OUTPOST_GATE]: number };
+type WardSpec = {
+  lengthsMeters: readonly number[];
+  halfWidthsMeters: readonly number[];
+  minAreaM2: number;
+  maxRoadRiseMeters: number;
+  clearMeters: number;
+  startStepMeters: number;
+};
+
+export type CastleOutpostRejection =
+  | "road-grade"
+  | "floor"
+  | "bypass"
+  | "water"
+  | "obstacle"
+  | "road"
+  | "ward-rise"
+  | "ward-shape"
+  | "ward-area";
+
+export interface CastleOutpostCandidate {
+  kind: CastleOutpostKind;
+  /** Along the way up from the gate: where it starts and ends (a gate's and a tower's are one point). */
+  fromMeters: number;
+  toMeters: number;
+  levelMeters: number;
+  outline: Point[];
+  score: number;
+  /** A gate's wing walls: from the road's edge out to where each ends. */
+  wings?: [Point[], Point[]];
+}
+
+export interface CastleOutpostSearch {
+  /** The guarded stretch along the way up, and the road's height at either end. */
+  stretch: { fromMeters: number; toMeters: number; topMeters: number; climbMeters: number };
+  gates: CastleOutpostCandidate[];
+  wards: CastleOutpostCandidate[];
+  rejected: Partial<Record<CastleOutpostRejection, number>>;
+}
+
+interface Station {
+  at: number;
+  point: Point;
+  /** The road's direction here, read over a few metres either side. */
+  along: Point;
+}
+
+function stationsOf(route: readonly Point[]): Station[] {
+  const points: { at: number; point: Point }[] = [];
+  let walked = 0;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1],
+      b = route[i],
+      length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < 1e-9) continue;
+    for (
+      let t = points.length ? Math.ceil(walked / STATION_STEP_METERS) * STATION_STEP_METERS - walked : 0;
+      t < length;
+      t += STATION_STEP_METERS
+    )
+      points.push({
+        at: walked + t,
+        point: [a[0] + ((b[0] - a[0]) * t) / length, a[1] + ((b[1] - a[1]) * t) / length]
+      });
+    walked += length;
+  }
+  if (route.length) points.push({ at: walked, point: route.at(-1)! });
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 2)].point,
+      b = points[Math.min(points.length - 1, i + 2)].point,
+      d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return { ...p, along: [(b[0] - a[0]) / d, (b[1] - a[1]) / d] };
+  });
+}
+
+const turnBetween = (u: Point, v: Point) => Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
+
+const offset = (p: Point, u: Point, d: number): Point => [p[0] + u[0] * d, p[1] + u[1] * d];
+
+function nearLine(p: Point, line: readonly Point[], within: number): boolean {
+  for (let i = 1; i < line.length; i++) if (pointSegmentDistance(p, line[i - 1], line[i]) < within) return true;
+  return false;
+}
+
+/** The strip `half` either side of `stations`, or nothing where it folds over itself. */
+function stripAlong(stations: readonly Station[], half: number): Point[] | undefined {
+  const left = stations.map(s => offset(s.point, [-s.along[1], s.along[0]], half)),
+    right = stations.map(s => offset(s.point, [s.along[1], -s.along[0]], half)),
+    ring = [...left, ...right.reverse()];
+  return ring.length >= 4 && simpleContour(ring, true) ? ring : undefined;
+}
+
+function lattice(ring: readonly Point[], step: number): Point[] {
+  const xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]),
+    out: Point[] = [...ring];
+  for (let y = Math.ceil(Math.min(...ys) / step) * step; y < Math.max(...ys); y += step)
+    for (let x = Math.ceil(Math.min(...xs) / step) * step; x < Math.max(...xs); x += step)
+      if (pointInPolygon([x, y], ring as Point[])) out.push([x, y]);
+  return out;
+}
+
+/** The guarded stretch of the way up and every gate and small ward that would stand on it (§3.2, §4.1, §4.2). */
+export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOutpostSearch {
+  const GATE: GateSpec = { ...CASTLE_OUTPOST_GATE, ...input.tuning?.gate },
+    WARD: WardSpec = { ...CASTLE_OUTPOST_WARD, ...input.tuning?.ward },
+    stretchSpec = { ...CASTLE_OUTPOST_STRETCH, ...input.tuning?.stretch },
+    cache = new Map<string, number>(),
+    ground = (p: Point) => {
+      const key = `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
+      let h = cache.get(key);
+      if (h === undefined) {
+        h = input.ground(p);
+        cache.set(key, h);
+      }
+      return h;
+    },
+    stations = stationsOf(input.route),
+    rejected: CastleOutpostSearch["rejected"] = {},
+    reject = (why: CastleOutpostRejection) => {
+      rejected[why] = (rejected[why] ?? 0) + 1;
+    },
+    empty = (from = 0, to = 0): CastleOutpostSearch => ({
+      stretch: { fromMeters: from, toMeters: to, topMeters: 0, climbMeters: 0 },
+      gates: [],
+      wards: [],
+      rejected
+    });
+  if (stations.length < 2) return empty();
+  const gateHeight = ground(stations[0].point),
+    footHeight = ground(stations.at(-1)!.point),
+    floorHeight = footHeight + stretchSpec.footShare * (gateHeight - footHeight),
+    from = input.worksEndMeters + stretchSpec.pastWorksMeters;
+  let to = Math.min(stretchSpec.maxMeters, stations.at(-1)!.at);
+  for (const s of stations)
+    if (s.at >= from && ground(s.point) <= floorHeight) {
+      to = Math.min(to, s.at);
+      break;
+    }
+  if (to <= from) return empty(from, from);
+  const guarded = stations.filter(s => s.at >= from && s.at <= to),
+    stretch = {
+      fromMeters: from,
+      toMeters: to,
+      topMeters: ground(guarded[0].point),
+      climbMeters: Math.max(0, ground(guarded[0].point) - ground(guarded.at(-1)!.point))
+    };
+  const clash = (p: Point): CastleOutpostRejection | undefined => {
+    if (input.blocked(p)) return "water";
+    if (input.obstacles.some(o => pointInPolygon(p, o) || nearLine(p, [...o, o[0]], 1))) return "obstacle";
+    if (input.roads.some(r => nearLine(p, r, ROAD_CLEAR_METERS))) return "road";
+    return undefined;
+  };
+  const stationAt = (at: number) =>
+    stations.reduce((best, s) => (Math.abs(s.at - at) < Math.abs(best.at - at) ? s : best));
+
+  // Gates (§4.1).
+  const gates: CastleOutpostCandidate[] = [];
+  for (const s of guarded) {
+    const u = s.along,
+      n: Point = [-u[1], u[0]],
+      road = ground(s.point),
+      half = GATE.alongMeters / 2;
+    if (
+      Math.abs(ground(offset(s.point, u, half)) - ground(offset(s.point, u, -half))) / GATE.alongMeters >
+      GATE.maxRoadGrade
+    ) {
+      reject("road-grade");
+      continue;
+    }
+    const outline: Point[] = [
+      offset(offset(s.point, u, -half), n, -GATE.acrossMeters / 2),
+      offset(offset(s.point, u, half), n, -GATE.acrossMeters / 2),
+      offset(offset(s.point, u, half), n, GATE.acrossMeters / 2),
+      offset(offset(s.point, u, -half), n, GATE.acrossMeters / 2)
+    ];
+    const under = lattice(outline, 1).map(ground);
+    if (Math.max(...under) - road > GATE.maxCutMeters || road - Math.min(...under) > GATE.maxFillMeters) {
+      reject("floor");
+      continue;
+    }
+    let why: CastleOutpostRejection | undefined;
+    const wings: Point[][] = [];
+    let score = 0;
+    for (const side of [1, -1]) {
+      const dir: Point = [n[0] * side, n[1] * side],
+        line: Point[] = [offset(s.point, dir, GATE.acrossMeters / 2)];
+      let reached: number | undefined;
+      for (let d = GATE.acrossMeters / 2 + 1; d <= GATE.wingMaxMeters; d++) {
+        const p = offset(s.point, dir, d);
+        why = clash(p);
+        if (why) break;
+        line.push(p);
+        const dh = ground(p) - road;
+        if (dh >= GATE.wingRiseMeters || dh <= -GATE.wingFallMeters) {
+          reached = Math.abs(dh);
+          break;
+        }
+      }
+      if (why) break;
+      if (reached === undefined) {
+        const dh = ground(line.at(-1)!) - road;
+        if (Math.abs(dh) / GATE.wingMaxMeters < GATE.bypassSlope) {
+          why = "bypass";
+          break;
+        }
+        reached = Math.abs(dh);
+      }
+      wings.push(line);
+      score += reached;
+    }
+    if (!why) why = outline.map(clash).find(Boolean);
+    if (why) {
+      reject(why);
+      continue;
+    }
+    const ahead = stationAt(s.at + GATE.bendAheadMeters);
+    if (turnBetween(u, ahead.along) >= GATE.bendRadians) score += GATE.bendScore;
+    gates.push({
+      kind: "gate",
+      fromMeters: s.at,
+      toMeters: s.at,
+      levelMeters: road,
+      outline,
+      score,
+      wings: [wings[0], wings[1]]
+    });
+  }
+
+  // Small wards (§4.2).
+  const wards: CastleOutpostCandidate[] = [];
+  for (let start = from; start <= to; start += WARD.startStepMeters) {
+    let best: CastleOutpostCandidate | undefined, why: CastleOutpostRejection | undefined;
+    for (const length of WARD.lengthsMeters) {
+      if (start + length > to) continue;
+      const run = stations.filter(s => s.at >= start - 1e-6 && s.at <= start + length + 1e-6);
+      if (run.length < 3) continue;
+      const roadHeights = run.map(s => ground(s.point)),
+        level = roadHeights[Math.floor(roadHeights.length / 2)];
+      if (roadHeights.some(h => Math.abs(h - level) > WARD.maxRoadRiseMeters)) {
+        why ??= "ward-rise";
+        continue;
+      }
+      for (const half of WARD.halfWidthsMeters) {
+        const ring = stripAlong(run, half);
+        if (!ring) {
+          why ??= "ward-shape";
+          continue;
+        }
+        if (Math.abs(polygonArea(ring)) < WARD.minAreaM2) {
+          why ??= "ward-area";
+          continue;
+        }
+        const heights = lattice(ring, 2).map(ground);
+        if (
+          Math.max(...heights) - level > TIER_MAX_CUT_METERS.rock ||
+          level - Math.min(...heights) > TIER_MAX_FILL_METERS["retaining-wall"]
+        ) {
+          why ??= "floor";
+          continue;
+        }
+        const reach = stripAlong(run, half + WARD.clearMeters),
+          clashWhy = (reach ? lattice(reach, 3) : ring).map(clash).find(Boolean);
+        if (clashWhy) {
+          why ??= clashWhy;
+          continue;
+        }
+        const turn = turnBetween(run[0].along, run.at(-1)!.along),
+          score = turn * 4 + length / 10 + half / 10;
+        if (!best || score > best.score)
+          best = {
+            kind: "ward",
+            fromMeters: run[0].at,
+            toMeters: run.at(-1)!.at,
+            levelMeters: level,
+            outline: ring,
+            score
+          };
+        break;
+      }
+    }
+    if (best) wards.push(best);
+    else reject(why ?? "ward-rise");
+  }
+  return { stretch, gates, wards, rejected };
+}
+
+export interface CastleOutpostChoice {
+  outposts: CastleOutpostCandidate[];
+  /** Gates the way up passes through: each gate's, a ward's two, and the main castle's own (§2.1). */
+  gatesPassed: number;
+  /** From the lowest gate or ward up to the main castle's gate, over the guarded stretch's climb (§8). */
+  climbShare: number;
+  /** The steepest the road falls between neighbouring outposts' floors (§5.2). */
+  steepestBetween: number;
+}
+
+const overlaps = (a: CastleOutpostCandidate, b: CastleOutpostCandidate) =>
+  a.outline.some(p => pointInPolygon(p, b.outline)) || b.outline.some(p => pointInPolygon(p, a.outline));
+
+/**
+ * The outposts a castle of `reliefClass` takes from `search` (§3.3, §4.3, §4.4): the best scored first while the
+ * class's counts and gaps allow, numbered from the gate down, then the watch towers between outposts far apart.
+ */
+export function chooseCastleOutposts(
+  search: CastleOutpostSearch,
+  input: Pick<CastleOutpostSearchInput, "route" | "ground" | "blocked" | "obstacles" | "roads" | "tuning">,
+  reliefClass: FortReliefClass
+): CastleOutpostChoice {
+  const limits = CASTLE_OUTPOST_LIMITS[reliefClass],
+    chosen: CastleOutpostCandidate[] = [];
+  const apart = (a: CastleOutpostCandidate, b: CastleOutpostCandidate) => {
+    const run = Math.max(a.fromMeters - b.toMeters, b.fromMeters - a.toMeters);
+    return (
+      run >= limits.runGapMeters &&
+      Math.abs(a.levelMeters - b.levelMeters) >= limits.climbGapMeters &&
+      Math.abs(a.levelMeters - b.levelMeters) <= run * CASTLE_OUTPOST_MAX_FALL_BETWEEN &&
+      !overlaps(a, b)
+    );
+  };
+  const gateLevel = input.ground(input.route[0]),
+    belowGate = (c: CastleOutpostCandidate) =>
+      Math.abs(gateLevel - c.levelMeters) <= c.fromMeters * CASTLE_OUTPOST_MAX_FALL_BETWEEN;
+  // A ward's score is not a gate's: wards are taken first (N4-0: by score alone gates took their places).
+  const byScore = (a: CastleOutpostCandidate, b: CastleOutpostCandidate) =>
+      b.score - a.score || a.fromMeters - b.fromMeters,
+    order =
+      input.tuning?.order === "score"
+        ? [...search.gates, ...search.wards].sort(byScore)
+        : [...[...search.wards].sort(byScore), ...[...search.gates].sort(byScore)];
+  for (const c of order) {
+    if (chosen.length >= Math.min(limits.passes, CASTLE_OUTPOST_MAX_COUNT)) break;
+    if (c.kind === "ward" && chosen.filter(o => o.kind === "ward").length >= limits.wards) continue;
+    if (belowGate(c) && chosen.every(o => apart(o, c))) chosen.push(c);
+  }
+  chosen.sort((a, b) => a.fromMeters - b.fromMeters);
+
+  // Watch towers (§4.3) between outposts (and the guarded stretch's ends) further apart than `TOWER.gapMeters`.
+  const towers: CastleOutpostCandidate[] = [],
+    stations = stationsOf(input.route),
+    marks = [search.stretch.fromMeters, ...chosen.flatMap(o => [o.fromMeters, o.toMeters]), search.stretch.toMeters];
+  for (let i = 0; i + 1 < marks.length && towers.length < limits.towers; i += i === 0 ? 1 : 2) {
+    const a = marks[i],
+      b = marks[i + 1];
+    if (b - a <= TOWER.gapMeters) continue;
+    let best: CastleOutpostCandidate | undefined;
+    for (const s of stations.filter(q => q.at > a + 20 && q.at < b - 20)) {
+      const n: Point = [-s.along[1], s.along[0]],
+        uphill = input.ground(offset(s.point, n, 10)) >= input.ground(offset(s.point, n, -10)) ? 1 : -1;
+      for (let d = TOWER.fromRoadMeters; d <= TOWER.toRoadMeters; d += 2) {
+        const c = offset(s.point, n, d * uphill),
+          level = input.ground(c);
+        if (best && level <= best.levelMeters) continue;
+        const ring = Array.from(
+          { length: 8 },
+          (_, k): Point => offset(c, [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)], TOWER.radiusMeters)
+        );
+        const heights = lattice(ring, 1).map(input.ground);
+        if (Math.max(...heights) - level > TOWER.maxCutMeters || level - Math.min(...heights) > TOWER.maxFillMeters)
+          continue;
+        const reach = TOWER.radiusMeters + TOWER.clearMeters;
+        if (
+          nearLine(c, input.route, reach + 2) ||
+          input.blocked(c) ||
+          ring.some(input.blocked) ||
+          input.obstacles.some(o => pointInPolygon(c, o) || nearLine(c, [...o, o[0]], reach)) ||
+          input.roads.some(r => nearLine(c, r, reach)) ||
+          chosen.some(o => pointInPolygon(c, o.outline) || nearLine(c, [...o.outline, o.outline[0]], reach))
+        )
+          continue;
+        best = { kind: "tower", fromMeters: s.at, toMeters: s.at, levelMeters: level, outline: ring, score: level };
+      }
+    }
+    if (best && chosen.length + towers.length < CASTLE_OUTPOST_MAX_COUNT) towers.push(best);
+  }
+
+  const passes = chosen.filter(o => o.kind !== "tower"),
+    lowest = passes.reduce<CastleOutpostCandidate | undefined>(
+      (a, o) => (!a || o.levelMeters < a.levelMeters ? o : a),
+      undefined
+    ),
+    climbShare =
+      lowest && search.stretch.climbMeters > 0
+        ? Math.max(0, Math.min(1, (search.stretch.topMeters - lowest.levelMeters) / search.stretch.climbMeters))
+        : 0;
+  let steepestBetween = 0;
+  const floors = [
+    { at: 0, level: gateLevel },
+    ...passes.map(o => ({ at: (o.fromMeters + o.toMeters) / 2, level: o.levelMeters }))
+  ];
+  for (let i = 1; i < floors.length; i++)
+    steepestBetween = Math.max(
+      steepestBetween,
+      Math.abs(floors[i - 1].level - floors[i].level) / Math.max(1, floors[i].at - floors[i - 1].at)
+    );
+  return {
+    outposts: [...chosen, ...towers].sort((a, b) => a.fromMeters - b.fromMeters),
+    gatesPassed: 1 + passes.reduce((n, o) => n + (o.kind === "ward" ? 2 : 1), 0),
+    climbShare,
+    steepestBetween
+  };
+}

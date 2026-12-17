@@ -1,0 +1,4461 @@
+{
+ "summary": {
+  "seeds": 2,
+  "cases": 43,
+  "failures": 1,
+  "eligible": 39,
+  "ineligible": [
+   "n4-pinnacle-mountain-0 (mountain, tiers 0)",
+   "n4-pinnacle-mountain-1 (mountain, tiers 0)",
+   "n4-river-bend-mountain-0 (mountain, tiers 0)",
+   "n4-coastal-headland-upland-0 (upland, tiers 0)"
+  ],
+  "byVariant": {
+   "adopted": [
+    {
+     "reliefClass": "upland",
+     "eligible": 21,
+     "leastPasses": 1,
+     "withLeastPasses": 13,
+     "medianPasses": 2,
+     "medianGatesPassed": 3,
+     "medianClimbShare": 0.6,
+     "medianStretchMeters": 133.8,
+     "withGateCandidates": 14,
+     "withWardCandidates": 12,
+     "wards": 12,
+     "towers": 6,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 13,
+     "maxSteepestBetween": 0.49,
+     "medianSearchMs": 31,
+     "maxSearchMs": 186
+    },
+    {
+     "reliefClass": "mountain",
+     "eligible": 18,
+     "leastPasses": 2,
+     "withLeastPasses": 10,
+     "medianPasses": 2,
+     "medianGatesPassed": 4,
+     "medianClimbShare": 0.095,
+     "medianStretchMeters": 296,
+     "withGateCandidates": 13,
+     "withWardCandidates": 8,
+     "wards": 16,
+     "towers": 3,
+     "steepGuardedStretches": 7,
+     "withLeastPassesBesideSteep": 10,
+     "maxSteepestBetween": 0.37,
+     "medianSearchMs": 24,
+     "maxSearchMs": 277
+    }
+   ],
+   "adopted-ungraded": [
+    {
+     "reliefClass": "upland",
+     "eligible": 21,
+     "leastPasses": 1,
+     "withLeastPasses": 11,
+     "medianPasses": 1,
+     "medianGatesPassed": 2,
+     "medianClimbShare": 0.21,
+     "medianStretchMeters": 93.8,
+     "withGateCandidates": 15,
+     "withWardCandidates": 11,
+     "wards": 10,
+     "towers": 5,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 11,
+     "maxSteepestBetween": 0.37,
+     "medianSearchMs": 8,
+     "maxSearchMs": 178
+    },
+    {
+     "reliefClass": "mountain",
+     "eligible": 18,
+     "leastPasses": 2,
+     "withLeastPasses": 9,
+     "medianPasses": 1.5,
+     "medianGatesPassed": 3,
+     "medianClimbShare": 0.01,
+     "medianStretchMeters": 303,
+     "withGateCandidates": 10,
+     "withWardCandidates": 9,
+     "wards": 16,
+     "towers": 4,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 9,
+     "maxSteepestBetween": 0.41,
+     "medianSearchMs": 19,
+     "maxSearchMs": 253
+    }
+   ],
+   "initial-design": [
+    {
+     "reliefClass": "upland",
+     "eligible": 21,
+     "leastPasses": 1,
+     "withLeastPasses": 10,
+     "medianPasses": 0,
+     "medianGatesPassed": 1,
+     "medianClimbShare": 0,
+     "medianStretchMeters": 93.8,
+     "withGateCandidates": 11,
+     "withWardCandidates": 11,
+     "wards": 1,
+     "towers": 6,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 10,
+     "maxSteepestBetween": 0.27,
+     "medianSearchMs": 6,
+     "maxSearchMs": 175
+    },
+    {
+     "reliefClass": "mountain",
+     "eligible": 18,
+     "leastPasses": 2,
+     "withLeastPasses": 9,
+     "medianPasses": 1.5,
+     "medianGatesPassed": 3,
+     "medianClimbShare": 0.01,
+     "medianStretchMeters": 303,
+     "withGateCandidates": 10,
+     "withWardCandidates": 9,
+     "wards": 2,
+     "towers": 5,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 9,
+     "maxSteepestBetween": 0.41,
+     "medianSearchMs": 15.5,
+     "maxSearchMs": 256
+    }
+   ],
+   "adopted+long-stretch": [
+    {
+     "reliefClass": "upland",
+     "eligible": 21,
+     "leastPasses": 1,
+     "withLeastPasses": 13,
+     "medianPasses": 2,
+     "medianGatesPassed": 3,
+     "medianClimbShare": 0.6,
+     "medianStretchMeters": 133.8,
+     "withGateCandidates": 14,
+     "withWardCandidates": 12,
+     "wards": 12,
+     "towers": 5,
+     "steepGuardedStretches": 8,
+     "withLeastPassesBesideSteep": 13,
+     "maxSteepestBetween": 0.49,
+     "medianSearchMs": 30,
+     "maxSearchMs": 295
+    },
+    {
+     "reliefClass": "mountain",
+     "eligible": 18,
+     "leastPasses": 2,
+     "withLeastPasses": 10,
+     "medianPasses": 2,
+     "medianGatesPassed": 4,
+     "medianClimbShare": 0.16,
+     "medianStretchMeters": 296,
+     "withGateCandidates": 13,
+     "withWardCandidates": 8,
+     "wards": 16,
+     "towers": 3,
+     "steepGuardedStretches": 7,
+     "withLeastPassesBesideSteep": 10,
+     "maxSteepestBetween": 0.37,
+     "medianSearchMs": 24,
+     "maxSearchMs": 370
+    }
+   ]
+  },
+  "rejected": {
+   "floor": 330,
+   "road-grade": 353,
+   "bypass": 1206,
+   "obstacle": 93,
+   "ward-rise": 1007,
+   "ward-shape": 2
+  },
+  "medianGenerateMs": 399
+ },
+ "failures": [
+  {
+   "seed": "n4-coastal-headland-mountain-1",
+   "error": "Error: site-center-water"
+  }
+ ],
+ "cases": [
+  {
+   "seed": "n4-spur-fort-upland-0",
+   "archetype": "spur-fort",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 412,
+   "finishedMaxGrade": 0.91,
+   "routeMeters": 768.3,
+   "worksEndMeters": 47.2,
+   "variants": {
+    "adopted": {
+     "searchMs": 124,
+     "stretch": {
+      "fromMeters": 67.2,
+      "toMeters": 424,
+      "climbMeters": 58.9
+     },
+     "gateCandidates": 120,
+     "wardCandidates": 44,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.96,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.19,
+     "rejected": {
+      "floor": 11,
+      "road-grade": 5,
+      "bypass": 40,
+      "obstacle": 7,
+      "ward-rise": 41,
+      "ward-shape": 1
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 92,
+       "levelMeters": 88.2,
+       "score": 7.9
+      },
+      {
+       "kind": "gate",
+       "atMeters": 416,
+       "levelMeters": 41.1,
+       "score": 13.7
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 116,
+     "stretch": {
+      "fromMeters": 67.2,
+      "toMeters": 426,
+      "climbMeters": 60.7
+     },
+     "gateCandidates": 135,
+     "wardCandidates": 44,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.96,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.18
+    },
+    "initial-design": {
+     "searchMs": 109,
+     "stretch": {
+      "fromMeters": 67.2,
+      "toMeters": 426,
+      "climbMeters": 60.7
+     },
+     "gateCandidates": 78,
+     "wardCandidates": 44,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.61,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.2
+    },
+    "adopted+long-stretch": {
+     "searchMs": 115,
+     "stretch": {
+      "fromMeters": 67.2,
+      "toMeters": 424,
+      "climbMeters": 58.9
+     },
+     "gateCandidates": 120,
+     "wardCandidates": 44,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.96,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.19
+    }
+   }
+  },
+  {
+   "seed": "n4-spur-fort-upland-1",
+   "archetype": "spur-fort",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 424,
+   "finishedMaxGrade": 0.3,
+   "routeMeters": 186,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 54,
+      "climbMeters": 21.3
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 13,
+      "bypass": 3,
+      "ward-rise": 9
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 52,
+      "climbMeters": 20.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 52,
+      "climbMeters": 20.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 54,
+      "climbMeters": 21.3
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-spur-fort-mountain-0",
+   "archetype": "spur-fort",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 351,
+   "finishedMaxGrade": 0.43,
+   "routeMeters": 1266,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 170,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 39.1
+     },
+     "gateCandidates": 114,
+     "wardCandidates": 78,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.93,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.37,
+     "rejected": {
+      "floor": 28,
+      "road-grade": 4,
+      "bypass": 74,
+      "ward-rise": 26
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 66,
+       "levelMeters": 98.6,
+       "score": 15.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 144,
+       "levelMeters": 88.1,
+       "score": 14.9
+      },
+      {
+       "kind": "ward",
+       "atMeters": 424,
+       "levelMeters": 77.7,
+       "score": 3.6
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 134,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 30.7
+     },
+     "gateCandidates": 142,
+     "wardCandidates": 88,
+     "passes": 1,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.61,
+     "stretchGrade": 0.07,
+     "steepestBetween": 0.22
+    },
+    "initial-design": {
+     "searchMs": 129,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 30.7
+     },
+     "gateCandidates": 82,
+     "wardCandidates": 88,
+     "passes": 1,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.61,
+     "stretchGrade": 0.07,
+     "steepestBetween": 0.22
+    },
+    "adopted+long-stretch": {
+     "searchMs": 236,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 700,
+      "climbMeters": 60.4
+     },
+     "gateCandidates": 201,
+     "wardCandidates": 124,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.9,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.37
+    }
+   }
+  },
+  {
+   "seed": "n4-spur-fort-mountain-1",
+   "archetype": "spur-fort",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 9,
+   "eligible": true,
+   "generateMs": 641,
+   "finishedMaxGrade": 1.21,
+   "routeMeters": 2570,
+   "worksEndMeters": 38,
+   "variants": {
+    "adopted": {
+     "searchMs": 178,
+     "stretch": {
+      "fromMeters": 58,
+      "toMeters": 450,
+      "climbMeters": 31.8
+     },
+     "gateCandidates": 175,
+     "wardCandidates": 72,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 1,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.3,
+     "rejected": {
+      "floor": 5,
+      "bypass": 18,
+      "ward-rise": 26
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 70,
+       "levelMeters": 206.4,
+       "score": 12.4
+      },
+      {
+       "kind": "ward",
+       "atMeters": 230,
+       "levelMeters": 193.9,
+       "score": 5.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 410,
+       "levelMeters": 177.2,
+       "score": 6
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 168,
+     "stretch": {
+      "fromMeters": 58,
+      "toMeters": 450,
+      "climbMeters": 30.7
+     },
+     "gateCandidates": 182,
+     "wardCandidates": 79,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 1,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.33
+    },
+    "initial-design": {
+     "searchMs": 159,
+     "stretch": {
+      "fromMeters": 58,
+      "toMeters": 450,
+      "climbMeters": 30.7
+     },
+     "gateCandidates": 140,
+     "wardCandidates": 79,
+     "passes": 3,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 1,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.27
+    },
+    "adopted+long-stretch": {
+     "searchMs": 285,
+     "stretch": {
+      "fromMeters": 58,
+      "toMeters": 700,
+      "climbMeters": 51.8
+     },
+     "gateCandidates": 246,
+     "wardCandidates": 108,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 1,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.34
+    }
+   }
+  },
+  {
+   "seed": "n4-summit-crag-upland-0",
+   "archetype": "summit-crag",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 484,
+   "finishedMaxGrade": 0.47,
+   "routeMeters": 789.2,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 134,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 75
+     },
+     "gateCandidates": 141,
+     "wardCandidates": 45,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.86,
+     "stretchGrade": 0.18,
+     "steepestBetween": 0.31,
+     "rejected": {
+      "obstacle": 1,
+      "bypass": 61,
+      "floor": 8,
+      "ward-rise": 55
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 48,
+       "levelMeters": 123.2,
+       "score": 123.2
+      },
+      {
+       "kind": "gate",
+       "atMeters": 140,
+       "levelMeters": 83.8,
+       "score": 17.1
+      },
+      {
+       "kind": "ward",
+       "atMeters": 308,
+       "levelMeters": 55.9,
+       "score": 8.6
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 127,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 434,
+      "climbMeters": 69.4
+     },
+     "gateCandidates": 170,
+     "wardCandidates": 64,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.83,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.37
+    },
+    "initial-design": {
+     "searchMs": 122,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 434,
+      "climbMeters": 69.4
+     },
+     "gateCandidates": 140,
+     "wardCandidates": 64,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.93,
+     "stretchGrade": 0.17,
+     "steepestBetween": 0.22
+    },
+    "adopted+long-stretch": {
+     "searchMs": 129,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 75
+     },
+     "gateCandidates": 141,
+     "wardCandidates": 45,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.86,
+     "stretchGrade": 0.18,
+     "steepestBetween": 0.31
+    }
+   }
+  },
+  {
+   "seed": "n4-summit-crag-upland-1",
+   "archetype": "summit-crag",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 281,
+   "finishedMaxGrade": 0.3,
+   "routeMeters": 261.2,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 84,
+      "climbMeters": 37.9
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.59,
+     "steepestBetween": 0,
+     "rejected": {
+      "obstacle": 5,
+      "floor": 2,
+      "road-grade": 18,
+      "bypass": 8,
+      "ward-rise": 17
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 82,
+      "climbMeters": 38.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.62,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 82,
+      "climbMeters": 38.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.62,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 2,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 84,
+      "climbMeters": 37.9
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.59,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-summit-crag-mountain-0",
+   "archetype": "summit-crag",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 9,
+   "eligible": true,
+   "generateMs": 530,
+   "finishedMaxGrade": 0.35,
+   "routeMeters": 324.8,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 31,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 296,
+      "climbMeters": 73.4
+     },
+     "gateCandidates": 22,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.03,
+     "stretchGrade": 0.27,
+     "steepestBetween": 0.17,
+     "rejected": {
+      "obstacle": 19,
+      "floor": 50,
+      "road-grade": 43,
+      "bypass": 6,
+      "ward-rise": 69
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 86,
+       "levelMeters": 287.8,
+       "score": 287.8
+      },
+      {
+       "kind": "gate",
+       "atMeters": 112,
+       "levelMeters": 277,
+       "score": 14.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 244,
+       "levelMeters": 254.9,
+       "score": 17.8
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 28,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 298,
+      "climbMeters": 83.6
+     },
+     "gateCandidates": 26,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.02,
+     "stretchGrade": 0.3,
+     "steepestBetween": 0.16
+    },
+    "initial-design": {
+     "searchMs": 27,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 298,
+      "climbMeters": 83.6
+     },
+     "gateCandidates": 21,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.02,
+     "stretchGrade": 0.3,
+     "steepestBetween": 0.16
+    },
+    "adopted+long-stretch": {
+     "searchMs": 31,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 296,
+      "climbMeters": 73.4
+     },
+     "gateCandidates": 22,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.03,
+     "stretchGrade": 0.27,
+     "steepestBetween": 0.17
+    }
+   }
+  },
+  {
+   "seed": "n4-summit-crag-mountain-1",
+   "archetype": "summit-crag",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 9,
+   "eligible": true,
+   "generateMs": 420,
+   "finishedMaxGrade": 1.74,
+   "routeMeters": 197.9,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 40,
+      "climbMeters": 65.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.26,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 11,
+      "ward-rise": 6
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 38,
+      "climbMeters": 56.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.12,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 38,
+      "climbMeters": 56.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.12,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 40,
+      "climbMeters": 65.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.26,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-ridge-crest-upland-0",
+   "archetype": "ridge-crest",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 307,
+   "finishedMaxGrade": 0.35,
+   "routeMeters": 282.8,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 5,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 96,
+      "climbMeters": 21.4
+     },
+     "gateCandidates": 15,
+     "wardCandidates": 4,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.83,
+     "stretchGrade": 0.28,
+     "steepestBetween": 0.34,
+     "rejected": {
+      "obstacle": 1,
+      "bypass": 23,
+      "ward-rise": 16
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 34,
+       "levelMeters": 33.5,
+       "score": 13.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 68,
+       "levelMeters": 20.5,
+       "score": 6.3
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 52,
+      "climbMeters": 15
+     },
+     "gateCandidates": 4,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.47,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 52,
+      "climbMeters": 15
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.47,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 5,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 96,
+      "climbMeters": 21.4
+     },
+     "gateCandidates": 15,
+     "wardCandidates": 4,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.83,
+     "stretchGrade": 0.28,
+     "steepestBetween": 0.34
+    }
+   }
+  },
+  {
+   "seed": "n4-ridge-crest-upland-1",
+   "archetype": "ridge-crest",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 369,
+   "finishedMaxGrade": 0.53,
+   "routeMeters": 555.9,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 71,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 270,
+      "climbMeters": 39.3
+     },
+     "gateCandidates": 111,
+     "wardCandidates": 38,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.94,
+     "stretchGrade": 0.16,
+     "steepestBetween": 0.22,
+     "rejected": {
+      "bypass": 15,
+      "ward-rise": 25
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 66,
+       "levelMeters": 54.1,
+       "score": 13.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 244,
+       "levelMeters": 27.3,
+       "score": 6.5
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 46,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 270,
+      "climbMeters": 38.2
+     },
+     "gateCandidates": 100,
+     "wardCandidates": 31,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.77,
+     "stretchGrade": 0.15,
+     "steepestBetween": 0.2
+    },
+    "initial-design": {
+     "searchMs": 43,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 270,
+      "climbMeters": 38.2
+     },
+     "gateCandidates": 74,
+     "wardCandidates": 31,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.95,
+     "stretchGrade": 0.15,
+     "steepestBetween": 0.21
+    },
+    "adopted+long-stretch": {
+     "searchMs": 70,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 270,
+      "climbMeters": 39.3
+     },
+     "gateCandidates": 111,
+     "wardCandidates": 38,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.94,
+     "stretchGrade": 0.16,
+     "steepestBetween": 0.22
+    }
+   }
+  },
+  {
+   "seed": "n4-ridge-crest-mountain-0",
+   "archetype": "ridge-crest",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 671,
+   "finishedMaxGrade": 0.42,
+   "routeMeters": 2520.2,
+   "worksEndMeters": 22,
+   "variants": {
+    "adopted": {
+     "searchMs": 206,
+     "stretch": {
+      "fromMeters": 42,
+      "toMeters": 450,
+      "climbMeters": 34.5
+     },
+     "gateCandidates": 158,
+     "wardCandidates": 67,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.95,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.14,
+     "rejected": {
+      "bypass": 29,
+      "floor": 23,
+      "obstacle": 7,
+      "ward-rise": 24
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 44,
+       "levelMeters": 193.5,
+       "score": 13.5
+      },
+      {
+       "kind": "ward",
+       "atMeters": 126,
+       "levelMeters": 180.3,
+       "score": 9.8
+      },
+      {
+       "kind": "ward",
+       "atMeters": 422,
+       "levelMeters": 160.7,
+       "score": 9
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 141,
+     "stretch": {
+      "fromMeters": 42,
+      "toMeters": 450,
+      "climbMeters": 36.3
+     },
+     "gateCandidates": 149,
+     "wardCandidates": 54,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.98,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.15
+    },
+    "initial-design": {
+     "searchMs": 134,
+     "stretch": {
+      "fromMeters": 42,
+      "toMeters": 450,
+      "climbMeters": 36.3
+     },
+     "gateCandidates": 81,
+     "wardCandidates": 54,
+     "passes": 3,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 1,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.11
+    },
+    "adopted+long-stretch": {
+     "searchMs": 370,
+     "stretch": {
+      "fromMeters": 42,
+      "toMeters": 700,
+      "climbMeters": 50
+     },
+     "gateCandidates": 273,
+     "wardCandidates": 127,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.92,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.14
+    }
+   }
+  },
+  {
+   "seed": "n4-ridge-crest-mountain-1",
+   "archetype": "ridge-crest",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 8,
+   "eligible": true,
+   "generateMs": 589,
+   "finishedMaxGrade": 0.37,
+   "routeMeters": 269,
+   "worksEndMeters": 14,
+   "variants": {
+    "adopted": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 138,
+      "climbMeters": 54.5
+     },
+     "gateCandidates": 3,
+     "wardCandidates": 0,
+     "passes": 1,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 2,
+     "climbShare": 0.16,
+     "stretchGrade": 0.52,
+     "steepestBetween": 0.28,
+     "rejected": {
+      "floor": 2,
+      "obstacle": 10,
+      "road-grade": 19,
+      "bypass": 19,
+      "ward-rise": 27
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 58,
+       "levelMeters": 90.7,
+       "score": 9.8
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 3,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 132,
+      "climbMeters": 59.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.61,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 132,
+      "climbMeters": 59.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.61,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 138,
+      "climbMeters": 54.5
+     },
+     "gateCandidates": 3,
+     "wardCandidates": 0,
+     "passes": 1,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 2,
+     "climbShare": 0.16,
+     "stretchGrade": 0.52,
+     "steepestBetween": 0.28
+    }
+   }
+  },
+  {
+   "seed": "n4-mountain-pass-upland-0",
+   "archetype": "mountain-pass",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 254,
+   "finishedMaxGrade": 0.39,
+   "routeMeters": 304,
+   "worksEndMeters": 12.2,
+   "variants": {
+    "adopted": {
+     "searchMs": 31,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 166,
+      "climbMeters": 32.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 19,
+     "passes": 1,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.97,
+     "stretchGrade": 0.24,
+     "steepestBetween": 0.49,
+     "rejected": {
+      "road-grade": 9,
+      "floor": 1,
+      "bypass": 57,
+      "ward-rise": 15
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 54,
+       "levelMeters": 67.1,
+       "score": 67.1
+      },
+      {
+       "kind": "ward",
+       "atMeters": 134,
+       "levelMeters": 53.9,
+       "score": 4
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 96,
+      "climbMeters": 28.9
+     },
+     "gateCandidates": 19,
+     "wardCandidates": 1,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.45,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 2,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 96,
+      "climbMeters": 28.9
+     },
+     "gateCandidates": 9,
+     "wardCandidates": 1,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.45,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 30,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 166,
+      "climbMeters": 32.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 19,
+     "passes": 1,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.97,
+     "stretchGrade": 0.24,
+     "steepestBetween": 0.49
+    }
+   }
+  },
+  {
+   "seed": "n4-mountain-pass-upland-1",
+   "archetype": "mountain-pass",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 4,
+   "eligible": true,
+   "generateMs": 356,
+   "finishedMaxGrade": 0.33,
+   "routeMeters": 1296.2,
+   "worksEndMeters": 34,
+   "variants": {
+    "adopted": {
+     "searchMs": 89,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 450,
+      "climbMeters": 54.2
+     },
+     "gateCandidates": 170,
+     "wardCandidates": 40,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.77,
+     "stretchGrade": 0.14,
+     "steepestBetween": 0.19,
+     "rejected": {
+      "floor": 35,
+      "bypass": 9,
+      "ward-rise": 45
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 122,
+       "levelMeters": 121.4,
+       "score": 5.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 348,
+       "levelMeters": 81.8,
+       "score": 12.7
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 61,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 450,
+      "climbMeters": 54.1
+     },
+     "gateCandidates": 157,
+     "wardCandidates": 33,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.93,
+     "stretchGrade": 0.14,
+     "steepestBetween": 0.16
+    },
+    "initial-design": {
+     "searchMs": 56,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 450,
+      "climbMeters": 54.1
+     },
+     "gateCandidates": 82,
+     "wardCandidates": 33,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.76,
+     "stretchGrade": 0.14,
+     "steepestBetween": 0.15
+    },
+    "adopted+long-stretch": {
+     "searchMs": 179,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 644,
+      "climbMeters": 78.5
+     },
+     "gateCandidates": 258,
+     "wardCandidates": 57,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.72,
+     "stretchGrade": 0.13,
+     "steepestBetween": 0.13
+    }
+   }
+  },
+  {
+   "seed": "n4-mountain-pass-mountain-0",
+   "archetype": "mountain-pass",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 4,
+   "eligible": true,
+   "generateMs": 390,
+   "finishedMaxGrade": 1.51,
+   "routeMeters": 162.2,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 72,
+      "climbMeters": 130.8
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.51,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 25,
+      "floor": 2,
+      "ward-rise": 14
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 125.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.51,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 125.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.51,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 72,
+      "climbMeters": 130.8
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.51,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-mountain-pass-mountain-1",
+   "archetype": "mountain-pass",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 4,
+   "eligible": true,
+   "generateMs": 399,
+   "finishedMaxGrade": 1.98,
+   "routeMeters": 137.4,
+   "worksEndMeters": 9,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 52,
+      "climbMeters": 110.7
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 4.81,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 12,
+      "ward-rise": 6
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 52,
+      "climbMeters": 110.7
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 4.81,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 52,
+      "climbMeters": 110.7
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 4.81,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 52,
+      "climbMeters": 110.7
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 4.81,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-escarpment-edge-upland-0",
+   "archetype": "escarpment-edge",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 255,
+   "finishedMaxGrade": 1.16,
+   "routeMeters": 280.7,
+   "worksEndMeters": 12.2,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 36,
+      "climbMeters": 14.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.72,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 2,
+      "ward-rise": 1
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 36,
+      "climbMeters": 14.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.72,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 36,
+      "climbMeters": 14.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.72,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 36,
+      "climbMeters": 14.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.72,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-escarpment-edge-upland-1",
+   "archetype": "escarpment-edge",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 325,
+   "finishedMaxGrade": 0.41,
+   "routeMeters": 288.6,
+   "worksEndMeters": 14,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 56,
+      "climbMeters": 34.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.57,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 7,
+      "bypass": 5,
+      "ward-rise": 6
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 56,
+      "climbMeters": 34.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.57,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 56,
+      "climbMeters": 34.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.57,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 56,
+      "climbMeters": 34.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.57,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-escarpment-edge-mountain-0",
+   "archetype": "escarpment-edge",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 460,
+   "finishedMaxGrade": 1.93,
+   "routeMeters": 126.7,
+   "worksEndMeters": 9,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 32,
+      "climbMeters": 17.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 5.72,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 2,
+      "ward-rise": 1
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 32,
+      "climbMeters": 17.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 5.72,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 32,
+      "climbMeters": 17.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 5.72,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 29,
+      "toMeters": 32,
+      "climbMeters": 17.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 5.72,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-escarpment-edge-mountain-1",
+   "archetype": "escarpment-edge",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 286,
+   "finishedMaxGrade": 3.74,
+   "routeMeters": 328.8,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 36,
+      "climbMeters": 11.7
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 6,
+      "bypass": 1,
+      "ward-rise": 5
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 22,
+      "climbMeters": 4.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.17,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 22,
+      "climbMeters": 4.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 2.17,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 36,
+      "climbMeters": 11.7
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-crag-and-tail-upland-0",
+   "archetype": "crag-and-tail",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 503,
+   "finishedMaxGrade": 0.51,
+   "routeMeters": 1183.5,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 180,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 35.1
+     },
+     "gateCandidates": 152,
+     "wardCandidates": 86,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.96,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.19,
+     "rejected": {
+      "obstacle": 6,
+      "floor": 10,
+      "bypass": 48,
+      "ward-rise": 22
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 50,
+       "levelMeters": 101.3,
+       "score": 101.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 120,
+       "levelMeters": 76,
+       "score": 7.5
+      },
+      {
+       "kind": "gate",
+       "atMeters": 432,
+       "levelMeters": 62.6,
+       "score": 12
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 141,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 37.2
+     },
+     "gateCandidates": 151,
+     "wardCandidates": 77,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.72,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.18
+    },
+    "initial-design": {
+     "searchMs": 141,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 37.2
+     },
+     "gateCandidates": 134,
+     "wardCandidates": 77,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.72,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.17
+    },
+    "adopted+long-stretch": {
+     "searchMs": 295,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 700,
+      "climbMeters": 49.4
+     },
+     "gateCandidates": 277,
+     "wardCandidates": 145,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.7,
+     "stretchGrade": 0.07,
+     "steepestBetween": 0.18
+    }
+   }
+  },
+  {
+   "seed": "n4-crag-and-tail-upland-1",
+   "archetype": "crag-and-tail",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 379,
+   "finishedMaxGrade": 0.42,
+   "routeMeters": 863.1,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 186,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 42
+     },
+     "gateCandidates": 75,
+     "wardCandidates": 76,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.96,
+     "stretchGrade": 0.1,
+     "steepestBetween": 0.12,
+     "rejected": {
+      "obstacle": 11,
+      "bypass": 130,
+      "ward-rise": 32
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 132,
+       "levelMeters": 84.4,
+       "score": 84.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 268,
+       "levelMeters": 55.3,
+       "score": 12.1
+      },
+      {
+       "kind": "ward",
+       "atMeters": 408,
+       "levelMeters": 42.1,
+       "score": 7.6
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 178,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 43.3
+     },
+     "gateCandidates": 91,
+     "wardCandidates": 74,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.77,
+     "stretchGrade": 0.1,
+     "steepestBetween": 0.14
+    },
+    "initial-design": {
+     "searchMs": 175,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 43.3
+     },
+     "gateCandidates": 79,
+     "wardCandidates": 74,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.62,
+     "stretchGrade": 0.1,
+     "steepestBetween": 0.19
+    },
+    "adopted+long-stretch": {
+     "searchMs": 208,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 508,
+      "climbMeters": 47.8
+     },
+     "gateCandidates": 88,
+     "wardCandidates": 89,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.85,
+     "stretchGrade": 0.1,
+     "steepestBetween": 0.12
+    }
+   }
+  },
+  {
+   "seed": "n4-crag-and-tail-mountain-0",
+   "archetype": "crag-and-tail",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 7,
+   "eligible": true,
+   "generateMs": 434,
+   "finishedMaxGrade": 0.66,
+   "routeMeters": 1899.4,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 210,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 36.1
+     },
+     "gateCandidates": 180,
+     "wardCandidates": 92,
+     "passes": 2,
+     "wards": 2,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.72,
+     "stretchGrade": 0.08,
+     "steepestBetween": 0.13,
+     "rejected": {
+      "bypass": 33,
+      "floor": 1,
+      "road-grade": 2,
+      "ward-rise": 16
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 42,
+       "levelMeters": 159.3,
+       "score": 159.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 116,
+       "levelMeters": 143.2,
+       "score": 5.7
+      },
+      {
+       "kind": "ward",
+       "atMeters": 212,
+       "levelMeters": 131.7,
+       "score": 10.8
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 183,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 36.8
+     },
+     "gateCandidates": 194,
+     "wardCandidates": 84,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 1,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.19
+    },
+    "initial-design": {
+     "searchMs": 177,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 36.8
+     },
+     "gateCandidates": 160,
+     "wardCandidates": 84,
+     "passes": 3,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.97,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.15
+    },
+    "adopted+long-stretch": {
+     "searchMs": 332,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 700,
+      "climbMeters": 46.5
+     },
+     "gateCandidates": 254,
+     "wardCandidates": 151,
+     "passes": 3,
+     "wards": 2,
+     "towers": 1,
+     "gatesPassed": 6,
+     "climbShare": 0.83,
+     "stretchGrade": 0.07,
+     "steepestBetween": 0.14
+    }
+   }
+  },
+  {
+   "seed": "n4-crag-and-tail-mountain-1",
+   "archetype": "crag-and-tail",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 6,
+   "eligible": true,
+   "generateMs": 628,
+   "finishedMaxGrade": 0.39,
+   "routeMeters": 505.6,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 17,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 336,
+      "climbMeters": 111.8
+     },
+     "gateCandidates": 76,
+     "wardCandidates": 0,
+     "passes": 4,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.91,
+     "stretchGrade": 0.35,
+     "steepestBetween": 0.36,
+     "rejected": {
+      "bypass": 83,
+      "ward-rise": 80
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 42,
+       "levelMeters": 216,
+       "score": 216
+      },
+      {
+       "kind": "gate",
+       "atMeters": 120,
+       "levelMeters": 182.3,
+       "score": 11.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 162,
+       "levelMeters": 167.1,
+       "score": 11.9
+      },
+      {
+       "kind": "gate",
+       "atMeters": 192,
+       "levelMeters": 156.3,
+       "score": 12.9
+      },
+      {
+       "kind": "gate",
+       "atMeters": 302,
+       "levelMeters": 116.6,
+       "score": 12.1
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 10,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 348,
+      "climbMeters": 112.5
+     },
+     "gateCandidates": 42,
+     "wardCandidates": 2,
+     "passes": 4,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.91,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.41
+    },
+    "initial-design": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 348,
+      "climbMeters": 112.5
+     },
+     "gateCandidates": 11,
+     "wardCandidates": 2,
+     "passes": 4,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 5,
+     "climbShare": 0.96,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.41
+    },
+    "adopted+long-stretch": {
+     "searchMs": 17,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 336,
+      "climbMeters": 111.8
+     },
+     "gateCandidates": 76,
+     "wardCandidates": 0,
+     "passes": 4,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.91,
+     "stretchGrade": 0.35,
+     "steepestBetween": 0.36
+    }
+   }
+  },
+  {
+   "seed": "n4-cuesta-crest-upland-0",
+   "archetype": "cuesta-crest",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 386,
+   "finishedMaxGrade": 2.16,
+   "routeMeters": 936.5,
+   "worksEndMeters": 35.4,
+   "variants": {
+    "adopted": {
+     "searchMs": 126,
+     "stretch": {
+      "fromMeters": 55.4,
+      "toMeters": 450,
+      "climbMeters": 42.8
+     },
+     "gateCandidates": 153,
+     "wardCandidates": 63,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.8,
+     "stretchGrade": 0.11,
+     "steepestBetween": 0.29,
+     "rejected": {
+      "floor": 31,
+      "road-grade": 2,
+      "bypass": 15,
+      "ward-rise": 33
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 128,
+       "levelMeters": 120,
+       "score": 120
+      },
+      {
+       "kind": "gate",
+       "atMeters": 208,
+       "levelMeters": 88.5,
+       "score": 22.6
+      },
+      {
+       "kind": "ward",
+       "atMeters": 264,
+       "levelMeters": 69.7,
+       "score": 8.8
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 88,
+     "stretch": {
+      "fromMeters": 55.4,
+      "toMeters": 450,
+      "climbMeters": 35.4
+     },
+     "gateCandidates": 160,
+     "wardCandidates": 56,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.75,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.29
+    },
+    "initial-design": {
+     "searchMs": 74,
+     "stretch": {
+      "fromMeters": 55.4,
+      "toMeters": 450,
+      "climbMeters": 35.4
+     },
+     "gateCandidates": 48,
+     "wardCandidates": 56,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.65,
+     "stretchGrade": 0.09,
+     "steepestBetween": 0.24
+    },
+    "adopted+long-stretch": {
+     "searchMs": 135,
+     "stretch": {
+      "fromMeters": 55.4,
+      "toMeters": 482,
+      "climbMeters": 49.2
+     },
+     "gateCandidates": 165,
+     "wardCandidates": 69,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.7,
+     "stretchGrade": 0.12,
+     "steepestBetween": 0.29
+    }
+   }
+  },
+  {
+   "seed": "n4-cuesta-crest-upland-1",
+   "archetype": "cuesta-crest",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 374,
+   "finishedMaxGrade": 0.65,
+   "routeMeters": 730,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 52,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 382,
+      "climbMeters": 70.5
+     },
+     "gateCandidates": 130,
+     "wardCandidates": 25,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.49,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.26,
+     "rejected": {
+      "obstacle": 6,
+      "floor": 14,
+      "bypass": 40,
+      "ward-rise": 58
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 84,
+       "levelMeters": 97.4,
+       "score": 17.6
+      },
+      {
+       "kind": "ward",
+       "atMeters": 168,
+       "levelMeters": 79.7,
+       "score": 8.5
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 65,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 378,
+      "climbMeters": 72
+     },
+     "gateCandidates": 124,
+     "wardCandidates": 38,
+     "passes": 2,
+     "wards": 1,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.74,
+     "stretchGrade": 0.2,
+     "steepestBetween": 0.33
+    },
+    "initial-design": {
+     "searchMs": 60,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 378,
+      "climbMeters": 72
+     },
+     "gateCandidates": 81,
+     "wardCandidates": 38,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.78,
+     "stretchGrade": 0.2,
+     "steepestBetween": 0.24
+    },
+    "adopted+long-stretch": {
+     "searchMs": 50,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 382,
+      "climbMeters": 70.5
+     },
+     "gateCandidates": 130,
+     "wardCandidates": 25,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.49,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.26
+    }
+   }
+  },
+  {
+   "seed": "n4-cuesta-crest-mountain-0",
+   "archetype": "cuesta-crest",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 349,
+   "finishedMaxGrade": 0.55,
+   "routeMeters": 755.3,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 53,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 80.2
+     },
+     "gateCandidates": 127,
+     "wardCandidates": 29,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.97,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.3,
+     "rejected": {
+      "obstacle": 3,
+      "road-grade": 2,
+      "bypass": 27,
+      "floor": 49,
+      "ward-rise": 74
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 58,
+       "levelMeters": 117,
+       "score": 17.1
+      },
+      {
+       "kind": "gate",
+       "atMeters": 158,
+       "levelMeters": 89.5,
+       "score": 18.3
+      },
+      {
+       "kind": "ward",
+       "atMeters": 248,
+       "levelMeters": 78.8,
+       "score": 9.8
+      },
+      {
+       "kind": "ward",
+       "atMeters": 408,
+       "levelMeters": 51.2,
+       "score": 3.1
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 35,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 81.6
+     },
+     "gateCandidates": 83,
+     "wardCandidates": 23,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.87,
+     "stretchGrade": 0.2,
+     "steepestBetween": 0.4
+    },
+    "initial-design": {
+     "searchMs": 51,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 81.6
+     },
+     "gateCandidates": 30,
+     "wardCandidates": 23,
+     "passes": 3,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.87,
+     "stretchGrade": 0.2,
+     "steepestBetween": 0.31
+    },
+    "adopted+long-stretch": {
+     "searchMs": 53,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 432,
+      "climbMeters": 80.2
+     },
+     "gateCandidates": 127,
+     "wardCandidates": 29,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.97,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.3
+    }
+   }
+  },
+  {
+   "seed": "n4-cuesta-crest-mountain-1",
+   "archetype": "cuesta-crest",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 9,
+   "eligible": true,
+   "generateMs": 374,
+   "finishedMaxGrade": 0.64,
+   "routeMeters": 985.5,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 95,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 54.8
+     },
+     "gateCandidates": 173,
+     "wardCandidates": 53,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.91,
+     "stretchGrade": 0.13,
+     "steepestBetween": 0.21,
+     "rejected": {
+      "obstacle": 4,
+      "floor": 23,
+      "bypass": 17,
+      "road-grade": 2,
+      "ward-rise": 51,
+      "ward-shape": 1
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 64,
+       "levelMeters": 135.6,
+       "score": 6.7
+      },
+      {
+       "kind": "gate",
+       "atMeters": 202,
+       "levelMeters": 118.4,
+       "score": 11.9
+      },
+      {
+       "kind": "ward",
+       "atMeters": 292,
+       "levelMeters": 101.6,
+       "score": 12.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 384,
+       "levelMeters": 83.6,
+       "score": 13.6
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 73,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 53.3
+     },
+     "gateCandidates": 144,
+     "wardCandidates": 45,
+     "passes": 4,
+     "wards": 2,
+     "towers": 1,
+     "gatesPassed": 7,
+     "climbShare": 0.92,
+     "stretchGrade": 0.12,
+     "steepestBetween": 0.22
+    },
+    "initial-design": {
+     "searchMs": 66,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 53.3
+     },
+     "gateCandidates": 59,
+     "wardCandidates": 45,
+     "passes": 4,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.81,
+     "stretchGrade": 0.12,
+     "steepestBetween": 0.21
+    },
+    "adopted+long-stretch": {
+     "searchMs": 112,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 612,
+      "climbMeters": 84.7
+     },
+     "gateCandidates": 223,
+     "wardCandidates": 64,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.99,
+     "stretchGrade": 0.14,
+     "steepestBetween": 0.21
+    }
+   }
+  },
+  {
+   "seed": "n4-mesa-upland-0",
+   "archetype": "mesa",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 2,
+   "eligible": true,
+   "generateMs": 204,
+   "finishedMaxGrade": 0.54,
+   "routeMeters": 178.3,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 78,
+      "climbMeters": 53.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.92,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 30,
+      "ward-rise": 15
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 72,
+      "climbMeters": 52.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.01,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 72,
+      "climbMeters": 52.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.01,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 78,
+      "climbMeters": 53.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.92,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-mesa-upland-1",
+   "archetype": "mesa",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 2,
+   "eligible": true,
+   "generateMs": 217,
+   "finishedMaxGrade": 0.47,
+   "routeMeters": 241.4,
+   "worksEndMeters": 12.2,
+   "variants": {
+    "adopted": {
+     "searchMs": 6,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 132,
+      "climbMeters": 59.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.59,
+     "steepestBetween": 0,
+     "rejected": {
+      "floor": 5,
+      "road-grade": 22,
+      "obstacle": 2,
+      "bypass": 21,
+      "ward-rise": 25
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 64,
+       "levelMeters": 83.2,
+       "score": 83.2
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 8,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 126,
+      "climbMeters": 59
+     },
+     "gateCandidates": 19,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 6,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 126,
+      "climbMeters": 59
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.63,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 6,
+     "stretch": {
+      "fromMeters": 32.2,
+      "toMeters": 132,
+      "climbMeters": 59.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.59,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-mesa-mountain-0",
+   "archetype": "mesa",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 2,
+   "eligible": true,
+   "generateMs": 287,
+   "finishedMaxGrade": 0.51,
+   "routeMeters": 282.7,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 12,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 104,
+      "climbMeters": 87.1
+     },
+     "gateCandidates": 1,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.04,
+     "steepestBetween": 0,
+     "rejected": {
+      "bypass": 2,
+      "road-grade": 40,
+      "ward-rise": 22
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 100,
+      "climbMeters": 89.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.12,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 100,
+      "climbMeters": 89.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.12,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 12,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 104,
+      "climbMeters": 87.1
+     },
+     "gateCandidates": 1,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 1.04,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-mesa-mountain-1",
+   "archetype": "mesa",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 3,
+   "eligible": true,
+   "generateMs": 267,
+   "finishedMaxGrade": 0.67,
+   "routeMeters": 249.6,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 28,
+      "climbMeters": 54.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 6.83,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 5,
+      "ward-rise": 3
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 28,
+      "climbMeters": 54.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 6.83,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 28,
+      "climbMeters": 54.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 6.83,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 28,
+      "climbMeters": 54.6
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 6.83,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-pinnacle-upland-0",
+   "archetype": "pinnacle",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 2,
+   "eligible": true,
+   "generateMs": 331,
+   "finishedMaxGrade": 0.28,
+   "routeMeters": 254.4,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 36.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 23,
+      "bypass": 3,
+      "ward-rise": 13
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 36.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 36.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 70,
+      "climbMeters": 36.5
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-pinnacle-upland-1",
+   "archetype": "pinnacle",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 449,
+   "finishedMaxGrade": 0.59,
+   "routeMeters": 190,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 98,
+      "climbMeters": 61.5
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.79,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 34,
+      "floor": 2,
+      "bypass": 2,
+      "ward-rise": 20
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 2,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 92,
+      "climbMeters": 63.2
+     },
+     "gateCandidates": 14,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.88,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 92,
+      "climbMeters": 63.2
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.88,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 98,
+      "climbMeters": 61.5
+     },
+     "gateCandidates": 2,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.79,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-pinnacle-mountain-0",
+   "archetype": "pinnacle",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 0,
+   "eligible": false,
+   "generateMs": 1374,
+   "finishedMaxGrade": 0.7,
+   "routeMeters": 405.6,
+   "worksEndMeters": 36,
+   "variants": {
+    "adopted": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 56,
+      "toMeters": 276,
+      "climbMeters": 152.4
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.69,
+     "steepestBetween": 0,
+     "rejected": {
+      "road-grade": 110,
+      "ward-rise": 56
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 86,
+       "levelMeters": 264.4,
+       "score": 264.4
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 5,
+     "stretch": {
+      "fromMeters": 56,
+      "toMeters": 272,
+      "climbMeters": 158.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 56,
+      "toMeters": 272,
+      "climbMeters": 158.3
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.73,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 56,
+      "toMeters": 276,
+      "climbMeters": 152.4
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.69,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-pinnacle-mountain-1",
+   "archetype": "pinnacle",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 0,
+   "eligible": false,
+   "generateMs": 975,
+   "finishedMaxGrade": 1.68,
+   "routeMeters": 190.7,
+   "worksEndMeters": 12,
+   "variants": {
+    "adopted": {
+     "searchMs": 1,
+     "stretch": {
+      "fromMeters": 32,
+      "toMeters": 88,
+      "climbMeters": 191.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.41,
+     "steepestBetween": 0,
+     "rejected": {
+      "floor": 6,
+      "obstacle": 2,
+      "road-grade": 21,
+      "ward-rise": 15
+     },
+     "outposts": []
+    },
+    "adopted-ungraded": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32,
+      "toMeters": 86,
+      "climbMeters": 198
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.67,
+     "steepestBetween": 0
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32,
+      "toMeters": 86,
+      "climbMeters": 198
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.67,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 32,
+      "toMeters": 88,
+      "climbMeters": 191.1
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 3.41,
+     "steepestBetween": 0
+    }
+   }
+  },
+  {
+   "seed": "n4-river-bend-upland-0",
+   "archetype": "river-bend",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 977,
+   "finishedMaxGrade": 0.66,
+   "routeMeters": 352.6,
+   "worksEndMeters": 45.9,
+   "variants": {
+    "adopted": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 65.9,
+      "toMeters": 138,
+      "climbMeters": 26.2
+     },
+     "gateCandidates": 12,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.66,
+     "stretchGrade": 0.36,
+     "steepestBetween": 0.35,
+     "rejected": {
+      "road-grade": 2,
+      "floor": 2,
+      "obstacle": 5,
+      "bypass": 16,
+      "ward-rise": 19
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 84,
+       "levelMeters": 54.6,
+       "score": 9.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 112,
+       "levelMeters": 44.9,
+       "score": 12.1
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 2,
+     "stretch": {
+      "fromMeters": 65.9,
+      "toMeters": 126,
+      "climbMeters": 27.4
+     },
+     "gateCandidates": 14,
+     "wardCandidates": 0,
+     "passes": 1,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 2,
+     "climbShare": 0.74,
+     "stretchGrade": 0.46,
+     "steepestBetween": 0.31
+    },
+    "initial-design": {
+     "searchMs": 0,
+     "stretch": {
+      "fromMeters": 65.9,
+      "toMeters": 126,
+      "climbMeters": 27.4
+     },
+     "gateCandidates": 0,
+     "wardCandidates": 0,
+     "passes": 0,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 1,
+     "climbShare": 0,
+     "stretchGrade": 0.46,
+     "steepestBetween": 0
+    },
+    "adopted+long-stretch": {
+     "searchMs": 4,
+     "stretch": {
+      "fromMeters": 65.9,
+      "toMeters": 138,
+      "climbMeters": 26.2
+     },
+     "gateCandidates": 12,
+     "wardCandidates": 0,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.66,
+     "stretchGrade": 0.36,
+     "steepestBetween": 0.35
+    }
+   }
+  },
+  {
+   "seed": "n4-river-bend-upland-1",
+   "archetype": "river-bend",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 5,
+   "eligible": true,
+   "generateMs": 749,
+   "finishedMaxGrade": 0.66,
+   "routeMeters": 557.3,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 36,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 266,
+      "climbMeters": 54.7
+     },
+     "gateCandidates": 91,
+     "wardCandidates": 24,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.6,
+     "stretchGrade": 0.22,
+     "steepestBetween": 0.29,
+     "rejected": {
+      "road-grade": 4,
+      "bypass": 29,
+      "ward-rise": 38
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 88,
+       "levelMeters": 82.8,
+       "score": 7.5
+      },
+      {
+       "kind": "gate",
+       "atMeters": 190,
+       "levelMeters": 70.3,
+       "score": 17.2
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 43,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 262,
+      "climbMeters": 45.2
+     },
+     "gateCandidates": 84,
+     "wardCandidates": 29,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.47,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.29
+    },
+    "initial-design": {
+     "searchMs": 49,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 262,
+      "climbMeters": 45.2
+     },
+     "gateCandidates": 66,
+     "wardCandidates": 29,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.47,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.27
+    },
+    "adopted+long-stretch": {
+     "searchMs": 38,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 266,
+      "climbMeters": 54.7
+     },
+     "gateCandidates": 91,
+     "wardCandidates": 24,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.6,
+     "stretchGrade": 0.22,
+     "steepestBetween": 0.29
+    }
+   }
+  },
+  {
+   "seed": "n4-river-bend-mountain-0",
+   "archetype": "river-bend",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 0,
+   "eligible": false,
+   "generateMs": 2262,
+   "finishedMaxGrade": 0.64,
+   "routeMeters": 640.2,
+   "worksEndMeters": 14,
+   "variants": {
+    "adopted": {
+     "searchMs": 18,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 366,
+      "climbMeters": 111.6
+     },
+     "gateCandidates": 107,
+     "wardCandidates": 0,
+     "passes": 4,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.99,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.34,
+     "rejected": {
+      "obstacle": 1,
+      "bypass": 48,
+      "road-grade": 10,
+      "ward-rise": 84
+     },
+     "outposts": [
+      {
+       "kind": "tower",
+       "atMeters": 56,
+       "levelMeters": 186.6,
+       "score": 186.6
+      },
+      {
+       "kind": "gate",
+       "atMeters": 128,
+       "levelMeters": 151.3,
+       "score": 12.7
+      },
+      {
+       "kind": "gate",
+       "atMeters": 210,
+       "levelMeters": 123.6,
+       "score": 40.5
+      },
+      {
+       "kind": "gate",
+       "atMeters": 260,
+       "levelMeters": 108.8,
+       "score": 15.4
+      },
+      {
+       "kind": "gate",
+       "atMeters": 364,
+       "levelMeters": 75.4,
+       "score": 13.5
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 11,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 362,
+      "climbMeters": 112
+     },
+     "gateCandidates": 37,
+     "wardCandidates": 1,
+     "passes": 4,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.9,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.4
+    },
+    "initial-design": {
+     "searchMs": 8,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 362,
+      "climbMeters": 112
+     },
+     "gateCandidates": 9,
+     "wardCandidates": 1,
+     "passes": 2,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 3,
+     "climbShare": 0.69,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.33
+    },
+    "adopted+long-stretch": {
+     "searchMs": 17,
+     "stretch": {
+      "fromMeters": 34,
+      "toMeters": 366,
+      "climbMeters": 111.6
+     },
+     "gateCandidates": 107,
+     "wardCandidates": 0,
+     "passes": 4,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 5,
+     "climbShare": 0.99,
+     "stretchGrade": 0.34,
+     "steepestBetween": 0.34
+    }
+   }
+  },
+  {
+   "seed": "n4-river-bend-mountain-1",
+   "archetype": "river-bend",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 9,
+   "eligible": true,
+   "generateMs": 1394,
+   "finishedMaxGrade": 0.59,
+   "routeMeters": 933.4,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 163,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 56.2
+     },
+     "gateCandidates": 125,
+     "wardCandidates": 70,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 1,
+     "stretchGrade": 0.13,
+     "steepestBetween": 0.21,
+     "rejected": {
+      "obstacle": 4,
+      "bypass": 78,
+      "road-grade": 9,
+      "ward-rise": 30,
+      "floor": 8
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 84,
+       "levelMeters": 122.2,
+       "score": 6.2
+      },
+      {
+       "kind": "ward",
+       "atMeters": 136,
+       "levelMeters": 110.7,
+       "score": 7.7
+      },
+      {
+       "kind": "gate",
+       "atMeters": 448,
+       "levelMeters": 79.7,
+       "score": 11.8
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 160,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 51.4
+     },
+     "gateCandidates": 135,
+     "wardCandidates": 74,
+     "passes": 3,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 6,
+     "climbShare": 0.93,
+     "stretchGrade": 0.12,
+     "steepestBetween": 0.22
+    },
+    "initial-design": {
+     "searchMs": 157,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 51.4
+     },
+     "gateCandidates": 114,
+     "wardCandidates": 74,
+     "passes": 3,
+     "wards": 0,
+     "towers": 1,
+     "gatesPassed": 4,
+     "climbShare": 0.93,
+     "stretchGrade": 0.12,
+     "steepestBetween": 0.23
+    },
+    "adopted+long-stretch": {
+     "searchMs": 199,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 578,
+      "climbMeters": 77.4
+     },
+     "gateCandidates": 166,
+     "wardCandidates": 91,
+     "passes": 4,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 7,
+     "climbShare": 0.85,
+     "stretchGrade": 0.14,
+     "steepestBetween": 0.21
+    }
+   }
+  },
+  {
+   "seed": "n4-coastal-headland-upland-0",
+   "archetype": "coastal-headland",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 0,
+   "eligible": false,
+   "generateMs": 397,
+   "finishedMaxGrade": 0.69,
+   "routeMeters": 487.7,
+   "worksEndMeters": 34,
+   "variants": {
+    "adopted": {
+     "searchMs": 20,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 252,
+      "climbMeters": 36.8
+     },
+     "gateCandidates": 47,
+     "wardCandidates": 13,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.61,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.21,
+     "rejected": {
+      "obstacle": 1,
+      "bypass": 34,
+      "floor": 14,
+      "road-grade": 3,
+      "ward-rise": 37
+     },
+     "outposts": [
+      {
+       "kind": "gate",
+       "atMeters": 128,
+       "levelMeters": 42.7,
+       "score": 11.7
+      },
+      {
+       "kind": "ward",
+       "atMeters": 182,
+       "levelMeters": 29.6,
+       "score": 9.1
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 18,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 248,
+      "climbMeters": 35.8
+     },
+     "gateCandidates": 40,
+     "wardCandidates": 11,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.4,
+     "stretchGrade": 0.18,
+     "steepestBetween": 0.18
+    },
+    "initial-design": {
+     "searchMs": 15,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 248,
+      "climbMeters": 35.8
+     },
+     "gateCandidates": 14,
+     "wardCandidates": 11,
+     "passes": 2,
+     "wards": 0,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.79,
+     "stretchGrade": 0.18,
+     "steepestBetween": 0.17
+    },
+    "adopted+long-stretch": {
+     "searchMs": 20,
+     "stretch": {
+      "fromMeters": 54,
+      "toMeters": 252,
+      "climbMeters": 36.8
+     },
+     "gateCandidates": 47,
+     "wardCandidates": 13,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0.61,
+     "stretchGrade": 0.19,
+     "steepestBetween": 0.21
+    }
+   }
+  },
+  {
+   "seed": "n4-coastal-headland-upland-1",
+   "archetype": "coastal-headland",
+   "reliefClass": "upland",
+   "rock": true,
+   "tiers": 3,
+   "eligible": true,
+   "generateMs": 681,
+   "finishedMaxGrade": 0.61,
+   "routeMeters": 546.1,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 180,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 342,
+      "climbMeters": 10.4
+     },
+     "gateCandidates": 14,
+     "wardCandidates": 69,
+     "passes": 1,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.2,
+     "stretchGrade": 0.03,
+     "steepestBetween": 0.16,
+     "rejected": {
+      "floor": 18,
+      "bypass": 130,
+      "ward-rise": 12
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 56,
+       "levelMeters": 23.3,
+       "score": 13.5
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 175,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 342,
+      "climbMeters": 11.4
+     },
+     "gateCandidates": 17,
+     "wardCandidates": 67,
+     "passes": 1,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.21,
+     "stretchGrade": 0.04,
+     "steepestBetween": 0.16
+    },
+    "initial-design": {
+     "searchMs": 171,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 342,
+      "climbMeters": 11.4
+     },
+     "gateCandidates": 15,
+     "wardCandidates": 67,
+     "passes": 1,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.21,
+     "stretchGrade": 0.04,
+     "steepestBetween": 0.16
+    },
+    "adopted+long-stretch": {
+     "searchMs": 178,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 342,
+      "climbMeters": 10.4
+     },
+     "gateCandidates": 14,
+     "wardCandidates": 69,
+     "passes": 1,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 3,
+     "climbShare": 0.2,
+     "stretchGrade": 0.03,
+     "steepestBetween": 0.16
+    }
+   }
+  },
+  {
+   "seed": "n4-coastal-headland-mountain-0",
+   "archetype": "coastal-headland",
+   "reliefClass": "mountain",
+   "rock": true,
+   "tiers": 3,
+   "eligible": true,
+   "generateMs": 1069,
+   "finishedMaxGrade": 0.32,
+   "routeMeters": 691.6,
+   "worksEndMeters": 0,
+   "variants": {
+    "adopted": {
+     "searchMs": 277,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 0
+     },
+     "gateCandidates": 51,
+     "wardCandidates": 97,
+     "passes": 2,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 5,
+     "climbShare": 0,
+     "stretchGrade": 0,
+     "steepestBetween": 0.11,
+     "rejected": {
+      "obstacle": 2,
+      "bypass": 164,
+      "ward-rise": 10
+     },
+     "outposts": [
+      {
+       "kind": "ward",
+       "atMeters": 40,
+       "levelMeters": 10.4,
+       "score": 10.5
+      },
+      {
+       "kind": "ward",
+       "atMeters": 324,
+       "levelMeters": 26.9,
+       "score": 10.4
+      }
+     ]
+    },
+    "adopted-ungraded": {
+     "searchMs": 253,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 0
+     },
+     "gateCandidates": 47,
+     "wardCandidates": 97,
+     "passes": 2,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 5,
+     "climbShare": 0,
+     "stretchGrade": 0,
+     "steepestBetween": 0.1
+    },
+    "initial-design": {
+     "searchMs": 256,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 450,
+      "climbMeters": 0
+     },
+     "gateCandidates": 47,
+     "wardCandidates": 97,
+     "passes": 2,
+     "wards": 1,
+     "towers": 0,
+     "gatesPassed": 4,
+     "climbShare": 0,
+     "stretchGrade": 0,
+     "steepestBetween": 0.1
+    },
+    "adopted+long-stretch": {
+     "searchMs": 349,
+     "stretch": {
+      "fromMeters": 20,
+      "toMeters": 562,
+      "climbMeters": 3.7
+     },
+     "gateCandidates": 67,
+     "wardCandidates": 114,
+     "passes": 2,
+     "wards": 2,
+     "towers": 0,
+     "gatesPassed": 5,
+     "climbShare": 0.16,
+     "stretchGrade": 0.01,
+     "steepestBetween": 0.11
+    }
+   }
+  }
+ ]
+}

@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-18
+
+- docs/plan/ce-meshless-fort-scattered-castle.md - [ce-meshless-fort-site-and-terrain-redesign.md](ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の段階 N4（散らばった城）の設計書（同日、判断 4 点を推した案 A で確定）。城の構成要素が外周の城壁（`steppedCastleCurtain`）1 本の区画の中にしか置けず、登城路（`strongholdAscentRoute`）が門も囲いも無い 1 本の道である今の形に対し、ホッホオスターヴィッツ城を理想像として、主城（頂の主郭と段）は今の城壁 1 本のまま、その外の登城路沿いに出郭（`CastleOutpost`：関門 `gate`・小郭 `ward`・物見塔 `tower`）を置いて登城路が順にくぐる形を定める。対象の城と登城路の守る区間、段階別の数と間隔、乱数を使わない候補探索（`planCastleOutposts`：関門は道の両側の地面の差と袖壁の端、小郭は道の勾配が緩い区間の床）、`platform` の土工（`feature:castle:outpost:<k>:<kind>`）としての保存と城の作り直しでの置き直し、路盤整形（`gradeCastleApproach`）を床に合わせる規則、文書の城壁・城門・CS の取り込みを変えない契約と水辺の城壁の規則の当て方、3D・2D の描画、計測の指標、段階 N4-0〜N4-4 を記録。同日、N4-0 として候補探索（`castleOutposts.ts`）と監査 `fortOutpostN4Audit.cli.test.ts` で独立生成の砦 44 枚の登城路を測り、関門を石段の踊り場に置けるようにする・小郭を先に選ぶ・道の高さを路盤整形の後で読むの 3 点を改めて、急な区間を除く山岳 10 / 11 で関門・小郭が 2 以上、高地 13 / 13 で 1 以上になったことと、39 枚中 15 枚では城門の下の登城路が石段より急に落ちて出郭では直らないことを [ce-meshless-fort-scattered-castle-n4-0-20261218.md](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md) に記録
+
 2026-12-16
 
 - docs/plan/ce-meshless-fort-site-and-terrain-redesign.md - CE meshless の砦（`fort`）保存データ（`temp/001.debug/1216/ce-vector-20261216-205401.json`）の 3D 鳥瞰図で発覚した 3 つの構造的不具合（①都市用の巨大円形ドメイン `site.domain`［半径 298.4 m］・原点ハブ `node:9`・放射状 `auto-road` による山腹の道路網と城の端部追いやり、②`rock-mass.access[2]` の未接続つづら折り `switchbackLine` による南斜面の巨大な 4 本の切れ込み、③`fortCompound` / `layCampStreets` による急斜面への軍営小道・建物配置）を解析し、`fort` の敷地・中心配置・地形生成を再設計する計画書（設計確定・判断 1〜4 確定。UI 再構成を先行実施後に着手）。城（主郭 `castlePoint`）を地図中心 `[0, 0]` 付近に据えて `covers()` 制約を撤廃し、都市の円形下書き（`site.domain` / `compound-support` / `landUse`）と原点収束 `auto-road` を廃止して山麓街道（`foothillHub`）＋登城路 1 本へ再編、`rock-mass.access` への事前つづら折り刻印を廃止して確定した登城路にのみ最小限の路盤整形を行う方式、`fort` 選択時の FMG 人口上限（`FORT_MAX_POPULATION = 1000`）適合と軍営の急斜面禁止（勾配 15% 超除外）、計測指標 5 種と Phase R0〜R5、[ce-meshless-fort-stepped-castle.md](ce-meshless-fort-stepped-castle.md) P5 との連携を定める
