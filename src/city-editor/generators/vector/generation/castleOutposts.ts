@@ -6,10 +6,13 @@
  * document's check and the audits read it.
  */
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
-import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { FortReliefClass } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorEarthwork, VectorEarthworkFace } from "@/city-editor/types/vector/relief";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { castleTierFace, isCastleTierId, TIER_MAX_CUT_METERS, TIER_MAX_FILL_METERS, tierBed } from "./castleTiers";
@@ -214,6 +217,20 @@ function stripAlong(stations: readonly Station[], half: number): Point[] | undef
   return ring.length >= 4 && simpleContour(ring, true) ? ring : undefined;
 }
 
+/**
+ * Points over the strip `half` either side of `stations`: across the road at each station, from one edge to the other
+ * `step` apart (the edges included). Candidates over the same stretch share them, and the ground read at them.
+ */
+function stripPoints(stations: readonly Station[], half: number, step: number): Point[] {
+  const out: Point[] = [],
+    count = Math.ceil((2 * half) / step - 1e-9);
+  for (const s of stations) {
+    const n: Point = [-s.along[1], s.along[0]];
+    for (let k = 0; k <= count; k++) out.push(offset(s.point, n, Math.min(half, -half + k * step)));
+  }
+  return out;
+}
+
 function lattice(ring: readonly Point[], step: number): Point[] {
   const xs = ring.map(p => p[0]),
     ys = ring.map(p => p[1]),
@@ -224,14 +241,120 @@ function lattice(ring: readonly Point[], step: number): Point[] {
   return out;
 }
 
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+const boxOf = (points: readonly Point[], margin = 0): Box => {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX: minX - margin, minY: minY - margin, maxX: maxX + margin, maxY: maxY + margin };
+};
+const boxesMeet = (a: Box, b: Box) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
+/** The farthest any outpost's works reach from the way up: a tower's base, its clearance and a margin. */
+const REACH_METERS = 40;
+
+/** Why an outpost's works could not stand at a point: water, an obstacle or another road (§4.1–§4.3). */
+function clashOf(
+  input: Pick<CastleOutpostSearchInput, "route" | "blocked" | "obstacles" | "roads">
+): (p: Point) => CastleOutpostRejection | undefined {
+  // Only what lies near the way up is looked at, and its edges through a grid: the clash is read at every point of
+  // every candidate.
+  const near = boxOf(input.route, REACH_METERS),
+    obstacles = input.obstacles
+      .filter(o => o.length >= 3 && boxesMeet(boxOf(o), near))
+      .map(o => ({ ring: o, box: boxOf(o) })),
+    obstacleEdges = segmentGrid(obstacles.map(o => [...o.ring, o.ring[0]])),
+    roadEdges = segmentGrid(input.roads.filter(r => r.length >= 2 && boxesMeet(boxOf(r), near))),
+    inside = (p: Point, b: Box) => p[0] >= b.minX && p[0] <= b.maxX && p[1] >= b.minY && p[1] <= b.maxY;
+  return p => {
+    if (input.blocked(p)) return "water";
+    if (obstacleEdges(p, 1) || obstacles.some(o => inside(p, o.box) && pointInPolygon(p, o.ring))) return "obstacle";
+    if (roadEdges(p, ROAD_CLEAR_METERS)) return "road";
+    return undefined;
+  };
+}
+
+const GRID_CELL_METERS = 8;
+
+/** Whether a point lies within a distance of any segment of `lines`, read through a grid of their segments. */
+function segmentGrid(lines: readonly (readonly Point[])[]): (p: Point, within: number) => boolean {
+  const cells = new Map<string, [Point, Point][]>(),
+    cell = (v: number) => Math.floor(v / GRID_CELL_METERS);
+  for (const line of lines)
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i];
+      for (let x = cell(Math.min(a[0], b[0])); x <= cell(Math.max(a[0], b[0])); x++)
+        for (let y = cell(Math.min(a[1], b[1])); y <= cell(Math.max(a[1], b[1])); y++) {
+          const key = `${x},${y}`;
+          const list = cells.get(key);
+          if (list) list.push([a, b]);
+          else cells.set(key, [[a, b]]);
+        }
+    }
+  return (p, within) => {
+    for (let x = cell(p[0] - within); x <= cell(p[0] + within); x++)
+      for (let y = cell(p[1] - within); y <= cell(p[1] + within); y++)
+        for (const [a, b] of cells.get(`${x},${y}`) ?? []) if (pointSegmentDistance(p, a, b) < within) return true;
+    return false;
+  };
+}
+
+/**
+ * A gate's wing walls at `point` across the road (§4.1): out from the road's edge on either side of `across` until the
+ * ground stands `wingRiseMeters` above the road or `wingFallMeters` below it, or past `wingMaxMeters` on ground too
+ * steep to walk round. Its score is the two ends' height from the road; or why it cannot stand.
+ */
+function gateWings(
+  point: Point,
+  across: Point,
+  road: number,
+  ground: (p: Point) => number,
+  clash: (p: Point) => CastleOutpostRejection | undefined,
+  GATE: GateSpec
+): { wings: [Point[], Point[]]; score: number } | { why: CastleOutpostRejection } {
+  const wings: Point[][] = [];
+  let score = 0;
+  for (const side of [1, -1]) {
+    const dir: Point = [across[0] * side, across[1] * side],
+      line: Point[] = [offset(point, dir, GATE.acrossMeters / 2)];
+    let reached: number | undefined;
+    for (let d = GATE.acrossMeters / 2 + 1; d <= GATE.wingMaxMeters; d++) {
+      const p = offset(point, dir, d),
+        why = clash(p);
+      if (why) return { why };
+      line.push(p);
+      const dh = ground(p) - road;
+      if (dh >= GATE.wingRiseMeters || dh <= -GATE.wingFallMeters) {
+        reached = Math.abs(dh);
+        break;
+      }
+    }
+    if (reached === undefined) {
+      const dh = ground(line.at(-1)!) - road;
+      if (Math.abs(dh) / GATE.wingMaxMeters < GATE.bypassSlope) return { why: "bypass" };
+      reached = Math.abs(dh);
+    }
+    wings.push(line);
+    score += reached;
+  }
+  return { wings: [wings[0], wings[1]], score };
+}
+
 /** The guarded stretch of the way up and every gate and small ward that would stand on it (§3.2, §4.1, §4.2). */
 export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOutpostSearch {
   const GATE: GateSpec = { ...CASTLE_OUTPOST_GATE, ...input.tuning?.gate },
     WARD: WardSpec = { ...CASTLE_OUTPOST_WARD, ...input.tuning?.ward },
     stretchSpec = { ...CASTLE_OUTPOST_STRETCH, ...input.tuning?.stretch },
-    cache = new Map<string, number>(),
+    cache = new Map<number, number>(),
     ground = (p: Point) => {
-      const key = `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
+      const key = Math.round(p[0] * 2) * 1e6 + Math.round(p[1] * 2);
       let h = cache.get(key);
       if (h === undefined) {
         h = input.ground(p);
@@ -269,12 +392,7 @@ export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOut
       topMeters: ground(guarded[0].point),
       climbMeters: Math.max(0, ground(guarded[0].point) - ground(guarded.at(-1)!.point))
     };
-  const clash = (p: Point): CastleOutpostRejection | undefined => {
-    if (input.blocked(p)) return "water";
-    if (input.obstacles.some(o => pointInPolygon(p, o) || nearLine(p, [...o, o[0]], 1))) return "obstacle";
-    if (input.roads.some(r => nearLine(p, r, ROAD_CLEAR_METERS))) return "road";
-    return undefined;
-  };
+  const clash = clashOf(input);
   const stationAt = (at: number) =>
     stations.reduce((best, s) => (Math.abs(s.at - at) < Math.abs(best.at - at) ? s : best));
 
@@ -303,41 +421,16 @@ export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOut
       reject("floor");
       continue;
     }
-    let why: CastleOutpostRejection | undefined;
-    const wings: Point[][] = [];
-    let score = 0;
-    for (const side of [1, -1]) {
-      const dir: Point = [n[0] * side, n[1] * side],
-        line: Point[] = [offset(s.point, dir, GATE.acrossMeters / 2)];
-      let reached: number | undefined;
-      for (let d = GATE.acrossMeters / 2 + 1; d <= GATE.wingMaxMeters; d++) {
-        const p = offset(s.point, dir, d);
-        why = clash(p);
-        if (why) break;
-        line.push(p);
-        const dh = ground(p) - road;
-        if (dh >= GATE.wingRiseMeters || dh <= -GATE.wingFallMeters) {
-          reached = Math.abs(dh);
-          break;
-        }
-      }
-      if (why) break;
-      if (reached === undefined) {
-        const dh = ground(line.at(-1)!) - road;
-        if (Math.abs(dh) / GATE.wingMaxMeters < GATE.bypassSlope) {
-          why = "bypass";
-          break;
-        }
-        reached = Math.abs(dh);
-      }
-      wings.push(line);
-      score += reached;
-    }
+    const reach = gateWings(s.point, n, road, ground, clash, GATE);
+    let why = "why" in reach ? reach.why : undefined;
     if (!why) why = outline.map(clash).find(Boolean);
     if (why) {
       reject(why);
       continue;
     }
+    if ("why" in reach) continue;
+    const wings = reach.wings;
+    let score = reach.score;
     const ahead = stationAt(s.at + GATE.bendAheadMeters);
     if (turnBetween(u, ahead.along) >= GATE.bendRadians) score += GATE.bendScore;
     gates.push({
@@ -375,7 +468,7 @@ export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOut
           why ??= "ward-area";
           continue;
         }
-        const heights = lattice(ring, 2).map(ground);
+        const heights = stripPoints(run, half, 2).map(ground);
         if (
           Math.max(...heights) - level > TIER_MAX_CUT_METERS.rock ||
           level - Math.min(...heights) > TIER_MAX_FILL_METERS["retaining-wall"]
@@ -383,8 +476,9 @@ export function searchCastleOutposts(input: CastleOutpostSearchInput): CastleOut
           why ??= "floor";
           continue;
         }
-        const reach = stripAlong(run, half + WARD.clearMeters),
-          clashWhy = (reach ? lattice(reach, 3) : ring).map(clash).find(Boolean);
+        const clashWhy = stripPoints(run, half + WARD.clearMeters, 3)
+          .map(clash)
+          .find(Boolean);
         if (clashWhy) {
           why ??= clashWhy;
           continue;
@@ -697,4 +791,111 @@ export function castleOutpostProblems(
     if (check.inStillWater?.(floors[i], OUTPOST_OVERLAP_M2)) problems.push("outpost-water");
   }
   return [...new Set(problems)];
+}
+
+/**
+ * A saved gate's wing walls laid again (§2.2, §8 `outpostBypassable`): at the road's point nearest its floor, out to
+ * where the ground stops a man walking round it. Nothing for a ward or a tower; `reason` where the gate no longer stands
+ * (its wings reach water, another road, the castle, or ground that can be walked round).
+ */
+export function castleOutpostGateWings(
+  outpost: CastleOutpost,
+  input: Pick<CastleOutpostSearchInput, "route" | "ground" | "blocked" | "obstacles" | "roads">
+): { wings: [Point[], Point[]] } | { reason: CastleOutpostRejection } | undefined {
+  if (outpost.kind !== "gate") return undefined;
+  const stations = stationsOf(input.route);
+  if (stations.length < 2) return { reason: "floor" };
+  const s = stations.reduce((best, q) =>
+      Math.abs(q.at - outpost.atMeters) < Math.abs(best.at - outpost.atMeters) ? q : best
+    ),
+    reach = gateWings(s.point, [-s.along[1], s.along[0]], outpost.levelMeters, input.ground, clashOf(input), {
+      ...CASTLE_OUTPOST_GATE
+    });
+  return "why" in reach ? { reason: reach.why } : { wings: reach.wings };
+}
+
+/** Beyond an outpost's walls the ground is kept this far (§5.3): their thickness and 3 m. */
+const OUTPOST_RESERVE_METERS = 5;
+const reserveCache = new WeakMap<readonly VectorEarthwork[], { key: string; value: VectorPolygon[] }>();
+
+/**
+ * The ground the castle's outposts keep (§5.3): each floor, a gate's wings' reach across the road either side, and the
+ * walls' outside beyond them. Everything laid after the castle keeps off it (`featureReservations`): the forest, a
+ * fort's camp and its streets.
+ */
+export function castleOutpostReserve(doc: VectorCityDocument): VectorPolygon[] {
+  const earthworks = doc.environment?.relief?.earthworks;
+  if (!earthworks?.some(w => isCastleOutpostId(w.id))) return [];
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    key = `${earthworks.length}|${approach?.revision ?? ""}|${earthworks
+      .filter(w => isCastleOutpostId(w.id))
+      .map(w => (w.kind === "platform" ? `${w.id}@${w.outline[0]}` : w.id))
+      .join(",")}`,
+    hit = reserveCache.get(earthworks);
+  if (hit?.key === key) return hit.value;
+  const route = approach ? samplePath(approach).map(q => q.point) : [];
+  const value = castleOutpostsFromEarthworks(earthworks, route).flatMap((o): VectorPolygon[] => {
+    let ring = o.outline;
+    if (o.kind === "gate" && route.length >= 2) {
+      const c = polygonCentroid(o.outline);
+      let best = Infinity,
+        u: Point = [1, 0];
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1],
+          b = route[i],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          d = pointSegmentDistance(c, a, b);
+        if (l > 1e-6 && d < best) {
+          best = d;
+          u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        }
+      }
+      const n: Point = [-u[1], u[0]],
+        along = CASTLE_OUTPOST_GATE.alongMeters / 2,
+        across = CASTLE_OUTPOST_GATE.wingMaxMeters,
+        at = (s: number, t: number): Point => [
+          c[0] + u[0] * s * along + n[0] * t * across,
+          c[1] + u[1] * s * along + n[1] * t * across
+        ];
+      ring = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
+    }
+    try {
+      return [{ outer: offsetRing(ring, OUTPOST_RESERVE_METERS), holes: [] }];
+    } catch {
+      return [{ outer: ring, holes: [] }];
+    }
+  });
+  reserveCache.set(earthworks, { key, value });
+  return value;
+}
+
+/** The road over an outpost's floor may stand off its level by no more than this (§8 `outpostFloorMismatch`). */
+export const CASTLE_OUTPOST_FLOOR_TOLERANCE_METERS = 0.3;
+
+/**
+ * Whether the finished ground keeps an outpost's floor level (§5.2, §8): along the way up across a gate's or a ward's
+ * floor, every half metre, or at a tower's centre. Ground shaped after the earthworks (a coast's) can lower it.
+ */
+export function castleOutpostFloorHolds(
+  outpost: CastleOutpost,
+  route: readonly Point[],
+  ground: (p: Point) => number
+): boolean {
+  const off = (p: Point) => Math.abs(ground(p) - outpost.levelMeters) > CASTLE_OUTPOST_FLOOR_TOLERANCE_METERS;
+  if (outpost.kind === "tower") return !off(polygonCentroid(outpost.outline));
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1],
+      b = route[i],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2));
+    for (let k = 0; k <= n; k++) {
+      const p: Point = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+      if (pointInPolygon(p, outpost.outline) && off(p)) return false;
+    }
+  }
+  return true;
+}
+
+/** `outposts` numbered again from the gate down (§4.4), after some were dropped. */
+export function renumberCastleOutposts(outposts: readonly CastleOutpost[]): CastleOutpost[] {
+  return [...outposts].sort((a, b) => a.k - b.k).map((o, k) => ({ ...o, k, id: castleOutpostId(k, o.kind) }));
 }

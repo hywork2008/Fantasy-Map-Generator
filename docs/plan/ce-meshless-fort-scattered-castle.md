@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の散らばった城（N4）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。次は **N4-2**
+- 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。次は **N4-3**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ段状の城。登城路（`feature:castle:approach`）、城の組み直し（`layVectorCastleWorks`）、路盤整形（`gradeCastleApproach`）、3D の城の部品（`castleKit.ts`）、2D の描画
 - 親の設計書: [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) §9.4 の段階 N4
 - 関連設計書:
@@ -158,6 +158,7 @@ interface CastleOutpost {
 - 森林（`raiseVectorForest` の除外）
 - 城外軍営と軍営の通り（`fortCompound.ts`・`siting.ts`）
 - 城の前の空き地（`vectorCastleGlacis`）は変えない（出郭は主城の区画の外の山腹にあるため）。
+- N4-2 で、出郭の除外（`castleOutpostReserve`）は地物の予約（`featureReservations`）に入れた。森林・軍営だけでなく、城の後に置くもの（修道院・宿・名所など）もすべて出郭を避ける。城を作り直した時に、後から置いたものが出郭の候補をふさいで別の出郭になることも、これで起きない（§13）。
 
 ---
 
@@ -223,7 +224,7 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 | --- | --- | --- | --- |
 | **N4-0** | 計測: 今の登城路で、§4 の候補が守る区間にいくつ取れるかを数える（生成は変えない） | 新設 `castleOutposts.ts` の候補探索、監査 `fortOutpostN4Audit.cli.test.ts` | 記録を `docs/analytics/` に残し、§3.3 の数と §4 の閾値を確かめる。**2026-12-18 完了**（§11） |
 | **N4-1** | 型・保存・検証: `CastleOutpost`、id、`platform` の土工、`castleOutpostProblems`、城の作り直しとキャッシュの鍵 | `castleOutposts.ts`・`validation/environment.ts`・`castle.ts` | 単体テストで保存と読込、検証、作り直しで同じ出郭になることを確かめる。**2026-12-18 完了**（§12） |
-| **N4-2** | 計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外 | `castleOutposts.ts`・`castle.ts`・`forest.ts`・`compound/siting.ts` | 30 枚で §8 の基準（描画以外）を満たし、文書の検証・アプローチ・水域の違反 0 |
+| **N4-2** | 計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外 | `castleOutposts.ts`・`castle.ts`・`forest.ts`・`compound/siting.ts` | 30 枚で §8 の基準（描画以外）を満たし、文書の検証・アプローチ・水域の違反 0。**2026-12-18 完了**（§13） |
 | **N4-3** | 描画: 3D の出郭の部品、2D | `castle.ts`（`vectorCastleAssembly`）・`renderData.ts`・`castleKit.ts`・`documentSvg.ts` | 3D と 2D の目視で、登城路が関門・小郭を順にくぐって主城の城門に至る形が見える |
 | **N4-4** | 総合: 監査、3D 鳥瞰図の目視、本書と再設計書 §9 の記録、用語集 | 監査一式、`fortSiteRedesign.test.ts` | §8 の全基準。再設計書 §9.4 の N4 を実施済みにする |
 
@@ -274,4 +275,22 @@ N4-0 の独立生成 44 枚（`fortOutpostN4Audit.cli.test.ts`）と、S 設計 
 
 テスト: `castleOutposts.test.ts`（保存と読込・計画のやり直しで同じ出郭・検証の各コード）、`castleTiers.test.ts`・`document.test.ts`・`fortSiteRedesign.test.ts`・`castle.test.ts` が通る。
 
-次は **N4-2**（計画と生成: `planCastleOutposts` を `layVectorCastleWorks` に入れ、路盤整形を床に合わせる。森林・軍営の除外）。
+---
+
+## 13. N4-2 の結果（2026-12-18）
+
+記録は [ce-meshless-fort-scattered-castle-n4-2-20261218.md](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)。§8 の基準（描画以外）をすべて満たした（山岳 10 / 11、高地 12 / 13、くぐる門の中央値 山岳 6、登る高さの割合の中央値 山岳 0.91、床の食い違い・回り込める関門・水域・文書の検証・城門アプローチ・`wallWaterViolations` すべて 0、生成時間の比の中央値 1.07）。
+
+- **組み込む所**: `layCastleOutposts`（`castle.ts`）を、`raiseVectorCastle` が城門アプローチの型を決めた後に 1 回だけ、`restyleVectorCastle` では `layVectorCastleWorks` の後に呼ぶ。設計の「`layVectorCastleWorks` に入れる」から変えたのは、`layVectorCastleWorks` が城門アプローチの型の候補ごとに呼ばれ、出郭の計画をそのたびに走らせないためである。出郭は城門アプローチの構えの 20 m 先からなので、型の判定には影響しない。
+- **対象**: §3.1 のとおり（岩体があり、`rock.access` が無く、段の土工があり、高地・山岳）。
+- **探索の入力**: `castleOutpostSearchInput`（`castle.ts`、監査も使う）。障害物は城の区画・城門アプローチの構え（`reserve`・堀）・ほかの地物の外形・配置で、森林・景観は入れない。道の高さは 1 回目の路盤整形の後の地形で読む（§5.2）。
+- **床と路盤整形**: 床を置き（`withCastleOutpostEarthworks`）、`gradeCastleApproach` を出郭の床を固定してやり直す。床の上と前後 2 m は 1 m おきに読み、床の上と床から 1 m 以内の路盤を床の高さに固定する。
+- **仕上がりの確かめ**: 地形は土工の後に海岸の整形を掛けるので、岬の上では床が下がる。やり直した後の地形で床が水平のままか（`castleOutpostFloorHolds`、0.3 m 以内）を確かめ、保てない出郭を除いて番号を振り直し（`renumberCastleOutposts`）、置き直す（3 回まで。収まらなければ出郭を置かない）。
+- **除外**: `castleOutpostReserve`（`castleOutposts.ts`）は、床（関門は袖壁の届く左右 12 m まで）の外側 5 m（城壁の厚さと 3 m）。`featureReservations`・`builtFeatureReservations` に入れたので、森林（`vectorCountryside`）、軍営の土地と通り（`campLand`）、道沿いの施設（`siteBesideRoad`）が避ける。
+- **探索の速さ**: 他の道・障害物を 8 m の格子に入れ（`segmentGrid`）、小郭の床を道の測点に沿って読む（`stripPoints`）ようにして、仕上がった文書での探索を 0.5〜1 s から 35〜50 ms にした。
+- **袖壁の組み直し**: `castleOutpostGateWings`（関門の袖壁を床と登城路から組み直す）を足した。監査の `outpostBypassable` と、N4-3 の描画が使う。
+- **城の作り直し**: 段状の城で `restyleVectorCastle` が `offset-split` で止まっていた不具合（N4 の前から）を直した。作り直すと同じ出郭になることを `fortSiteRedesign.test.ts` で確かめた。
+- **残したもの**: `castle-outpost-orphan`（§6）は N4-3 で入れる。`fortCompound.test.ts` の「`graded-ramp` の城門アプローチ」のテストは N4-2 の前から失敗している。
+
+次は **N4-3**（描画: 3D の出郭の部品と 2D。`castleOutpostGateWings` で袖壁を組み、`castle-outpost-orphan` の警告を足す）。
+

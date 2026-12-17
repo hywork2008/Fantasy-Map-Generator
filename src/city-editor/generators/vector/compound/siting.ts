@@ -34,8 +34,8 @@ const CAMP_STREETS_MAX = 16;
 const CAMP_STREETS_AT_ONCE = 2;
 
 /** The land the camp and the huts stand on: the land blocks clear of the castle's precinct and the open ground
- * before it (its glacis), and of every feature; with no bridge over its waters, those on the castle's own bank
- * (plan §5.2.1 (c)). */
+ * before it (its glacis), and of every feature, its outposts on its way up among them (scattered castle §5.3); with no
+ * bridge over its waters, those on the castle's own bank (plan §5.2.1 (c)). */
 export function campLand(doc: VectorCityDocument, gate: Point) {
   const blocks = deriveVectorBlocks(doc, [...featureReservations(doc), ...vectorCastleGlacis(doc)]),
     water = allVectorWater(doc);

@@ -3,11 +3,22 @@ import { defaultGenerationSettings } from "@/city-editor/generators/generation/s
 import { polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { forestReservations } from "@/city-editor/generators/vector/forest";
+import {
+  CASTLE_FEATURE_ID,
+  castleOutpostSearchInput,
+  restyleVectorCastle
+} from "@/city-editor/generators/vector/generation/castle";
+import {
+  castleOutpostFloorHolds,
+  castleOutpostReserve,
+  castleOutpostsFromEarthworks
+} from "@/city-editor/generators/vector/generation/castleOutposts";
 import { castleTiersFromEarthworks } from "@/city-editor/generators/vector/generation/castleTiers";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
-import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { earthworkHeight } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
@@ -242,5 +253,29 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
       const run = Math.hypot(near[i][0] - near[i - 1][0], near[i][1] - near[i - 1][1]);
       if (run > 1) expect(Math.abs(terrain.heightAt(near[i]) - terrain.heightAt(near[i - 1])) / run).toBeLessThan(0.5);
     }
+  });
+
+  it("lays outposts along a mountain fort's way up and the same again when the castle is laid anew (scattered castle N4-2)", () => {
+    const doc = generateStandaloneFort({
+        seed: "n4-spur-fort-mountain-0",
+        fortTerrain: "spur-fort",
+        fortRelief: "mountain",
+        population: 250
+      }),
+      route = castleOutpostSearchInput(doc)!.route,
+      outposts = castleOutpostsFromEarthworks(doc.environment!.relief!.earthworks, route),
+      terrain = vectorTerrain(doc);
+    expect(outposts.filter(o => o.kind !== "tower").length).toBeGreaterThanOrEqual(2);
+    expect(validateVectorDocument(doc)).toEqual([]);
+    for (const o of outposts) expect(castleOutpostFloorHolds(o, route, terrain.heightAt)).toBe(true);
+    // The forest and everything laid after the castle keep off them.
+    const reserve = castleOutpostReserve(doc);
+    expect(reserve).toHaveLength(outposts.length);
+    expect(featureReservations(doc)).toEqual(expect.arrayContaining(reserve));
+    expect(regionsOverlap(forestReservations(doc), reserve, 1)).toBe(false);
+
+    const restyled = restyleVectorCastle(doc, "auto")!;
+    expect(castleOutpostsFromEarthworks(restyled.environment!.relief!.earthworks, route)).toEqual(outposts);
+    expect(validateVectorDocument(restyled)).toEqual([]);
   });
 });

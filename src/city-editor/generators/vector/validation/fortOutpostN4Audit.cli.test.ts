@@ -4,17 +4,26 @@
  *
  *   CE_FORT_OUTPOST_N4_OUT=docs/analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.json \
  *     npx vitest run src/city-editor/generators/vector/validation/fortOutpostN4Audit.cli.test.ts
+ *
+ * N4-2 (§8): the outposts the generation lays, measured on the generated document (`CE_FORT_OUTPOST_N4_2_OUT`), against
+ * the N4-0 record's generation time (`CE_FORT_OUTPOST_N4_BASELINE`, the N4-0 JSON).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID, castleApproachExclusion } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  castleApproachExclusion,
+  castleOutpostSearchInput
+} from "@/city-editor/generators/vector/generation/castle";
 import {
   type CastleOutpostSearchInput,
+  castleOutpostGateWings,
+  castleOutpostsFromEarthworks,
   chooseCastleOutposts,
   searchCastleOutposts
 } from "@/city-editor/generators/vector/generation/castleOutposts";
@@ -28,6 +37,9 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
+import { validateVectorDocument } from "./document";
+import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
 
 const OUT = process.env.CE_FORT_OUTPOST_N4_OUT;
 const SEEDS = Number(process.env.CE_FORT_OUTPOST_N4_SEEDS ?? 2);
@@ -299,6 +311,180 @@ it.skipIf(!OUT)(
     };
     mkdirSync(dirname(OUT!), { recursive: true });
     writeFileSync(OUT!, `${JSON.stringify({ summary, failures, cases }, null, 1)}\n`);
+  },
+  7_200_000
+);
+
+const OUT_N4_2 = process.env.CE_FORT_OUTPOST_N4_2_OUT;
+const BASELINE = process.env.CE_FORT_OUTPOST_N4_BASELINE;
+
+/** Least distance from `p` to a ring's edge. */
+function edgeDistance(p: Point, ring: readonly Point[]): number {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t));
+  }
+  return best;
+}
+
+/** `line`'s points a metre apart. */
+function everyMetre(line: readonly Point[]): Point[] {
+  const out: Point[] = [];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  if (line.length) out.push(line.at(-1)!);
+  return out;
+}
+
+/** §8's measures of the outposts a generated fort holds. */
+function measureOutposts(doc: VectorCityDocument) {
+  const rock = strongholdRock(doc),
+    tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []),
+    cls = doc.context.fortStronghold?.reliefClass,
+    input = castleOutpostSearchInput(doc),
+    eligible = !!rock && tiers.length >= 2 && !rock.access?.length && !!input && !!cls && cls !== "hill";
+  if (!input || !cls) return { eligible };
+  const terrain = vectorTerrain(doc),
+    outposts = castleOutpostsFromEarthworks(doc.environment?.relief?.earthworks ?? [], input.route),
+    passes = outposts.filter(o => o.kind !== "tower"),
+    search = searchCastleOutposts(input),
+    lowest = Math.min(...passes.map(o => o.levelMeters)),
+    climbShare =
+      passes.length && search.stretch.climbMeters > 0
+        ? Math.max(0, Math.min(1, (search.stretch.topMeters - lowest) / search.stretch.climbMeters))
+        : 0,
+    stretchGrade = search.stretch.climbMeters / Math.max(1, search.stretch.toMeters - search.stretch.fromMeters),
+    road = everyMetre(input.route).flatMap((p, i, a) =>
+      i ? [[(a[i - 1][0] + p[0]) / 2, (a[i - 1][1] + p[1]) / 2] as Point, p] : [p]
+    );
+  let floorMismatch = 0;
+  for (const o of passes)
+    for (const p of road)
+      if (pointInPolygon(p, o.outline) && Math.abs(terrain.heightAt(p) - o.levelMeters) > 0.3) floorMismatch++;
+  const stillWater = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons),
+    wallLines: Point[][] = [];
+  let bypassable = 0,
+    wingClash = 0;
+  for (const o of outposts) {
+    if (o.kind === "ward") wallLines.push([...o.outline, o.outline[0]]);
+    const wings = castleOutpostGateWings(o, input);
+    if (!wings) continue;
+    if ("reason" in wings) {
+      if (wings.reason === "bypass") bypassable++;
+      else wingClash++;
+    } else wallLines.push(...wings.wings);
+  }
+  let waterViolations = 0;
+  for (const line of wallLines)
+    for (const p of everyMetre(line))
+      if (stillWater.some(w => pointInPolygon(p, w.outer) && edgeDistance(p, w.outer) > 2)) waterViolations++;
+  const geometry = fortApproachGeometry(doc);
+  return {
+    eligible,
+    reliefClass: cls,
+    gates: outposts.filter(o => o.kind === "gate").length,
+    wards: outposts.filter(o => o.kind === "ward").length,
+    towers: outposts.filter(o => o.kind === "tower").length,
+    passes: passes.length,
+    routeGatesPassed: 1 + passes.reduce((n, o) => n + (o.kind === "ward" ? 2 : 1), 0),
+    outpostClimbShare: Math.round(climbShare * 100) / 100,
+    stretchGrade: Math.round(stretchGrade * 100) / 100,
+    outpostFloorMismatch: floorMismatch,
+    outpostBypassable: bypassable,
+    outpostWingClash: wingClash,
+    outpostWaterViolations: waterViolations,
+    validationErrors: validateVectorDocument(doc),
+    approachViolations: geometry ? checkFortApproach(geometry).length : 0,
+    wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
+    outposts: outposts.map(o => ({ id: o.id, atMeters: r1(o.atMeters), levelMeters: r1(o.levelMeters), face: o.face }))
+  };
+}
+
+it.skipIf(!OUT_N4_2)(
+  "measures the outposts the generation lays on the way up (scattered castle N4-2)",
+  () => {
+    const baseline = BASELINE
+        ? new Map(
+            (JSON.parse(readFileSync(BASELINE, "utf8")).cases as { seed: string; generateMs: number }[]).map(c => [
+              c.seed,
+              c.generateMs
+            ])
+          )
+        : new Map<string, number>(),
+      cases: Record<string, unknown>[] = [],
+      failures: { seed: string; error: string }[] = [];
+    for (const landform of LANDFORMS)
+      for (const reliefClass of CLASSES)
+        for (let i = 0; i < SEEDS; i++) {
+          const seed = `n4-${landform.fortTerrain}-${reliefClass}-${i}`;
+          try {
+            const t0 = performance.now(),
+              doc = generate(seed, landform.fortTerrain, reliefClass, landform.route),
+              generateMs = Math.round(performance.now() - t0);
+            cases.push({
+              seed,
+              archetype: doc.context.fortStronghold?.archetype,
+              generateMs,
+              baselineMs: baseline.get(seed),
+              ...measureOutposts(doc)
+            });
+          } catch (error) {
+            failures.push({ seed, error: String(error) });
+          }
+        }
+    type Row = ReturnType<typeof measureOutposts> & { generateMs: number; baselineMs?: number };
+    const rows = cases as unknown as Row[],
+      byClass = CLASSES.map(cls => {
+        const all = rows.filter(r => r.eligible && "reliefClass" in r && r.reliefClass === cls) as Extract<
+            Row,
+            { passes: number }
+          >[],
+          counted = all.filter(r => r.stretchGrade <= 0.55),
+          least = cls === "mountain" ? 2 : 1;
+        return {
+          reliefClass: cls,
+          eligible: all.length,
+          steepGuardedStretches: all.length - counted.length,
+          counted: counted.length,
+          leastPasses: least,
+          withLeastPasses: counted.filter(r => r.passes >= least).length,
+          medianRouteGatesPassed: median(counted.map(r => r.routeGatesPassed)),
+          medianClimbShare: median(counted.map(r => r.outpostClimbShare)),
+          gates: all.reduce((n, r) => n + r.gates, 0),
+          wards: all.reduce((n, r) => n + r.wards, 0),
+          towers: all.reduce((n, r) => n + r.towers, 0)
+        };
+      }),
+      measured = rows.filter(r => "passes" in r) as Extract<Row, { passes: number }>[],
+      timed = rows.filter(r => r.baselineMs),
+      summary = {
+        seeds: SEEDS,
+        cases: cases.length,
+        failures: failures.length,
+        byClass,
+        outpostFloorMismatch: measured.reduce((n, r) => n + r.outpostFloorMismatch, 0),
+        outpostBypassable: measured.reduce((n, r) => n + r.outpostBypassable, 0),
+        outpostWingClash: measured.reduce((n, r) => n + r.outpostWingClash, 0),
+        outpostWaterViolations: measured.reduce((n, r) => n + r.outpostWaterViolations, 0),
+        validationErrors: measured.reduce((n, r) => n + r.validationErrors.length, 0),
+        validationErrorCodes: [...new Set(measured.flatMap(r => r.validationErrors))],
+        approachViolations: measured.reduce((n, r) => n + r.approachViolations, 0),
+        wallWaterViolations: measured.reduce((n, r) => n + r.wallWaterViolations, 0),
+        medianGenerateMs: median(rows.map(r => r.generateMs)),
+        medianBaselineMs: median(timed.map(r => r.baselineMs!)),
+        medianGenerateRatio: Math.round(median(timed.map(r => r.generateMs / r.baselineMs!)) * 100) / 100
+      };
+    mkdirSync(dirname(OUT_N4_2!), { recursive: true });
+    writeFileSync(OUT_N4_2!, `${JSON.stringify({ summary, failures, cases }, null, 1)}\n`);
   },
   7_200_000
 );

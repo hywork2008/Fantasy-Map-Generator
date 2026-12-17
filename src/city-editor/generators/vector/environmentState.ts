@@ -3,6 +3,7 @@ import { commerceReservations } from "./commerceWorks";
 import { defenseReservations } from "./defense";
 import { ferryReservations } from "./ferry";
 import { forestReservations } from "./forest";
+import { castleOutpostReserve } from "./generation/castleOutposts";
 import { guildReservations } from "./guild";
 import { harborReservations } from "./harbor";
 import { innReservations } from "./inn";
@@ -12,6 +13,8 @@ import { watermillReservations } from "./watermill";
 /** Reserved feature land a farm track may still cross: everything but the fields and woods. */
 export const builtFeatureReservations = (doc: VectorCityDocument) => [
   ...Object.values(doc.environment?.features ?? {}).map(f => f.boundary),
+  // The scattered castle's outposts on its way up (scattered castle §5.3).
+  ...castleOutpostReserve(doc),
   ...Object.values(doc.environment?.defenses ?? {}).flatMap(defenseReservations),
   ...(doc.environment?.harbor ? harborReservations(doc.environment.harbor) : []),
   ...Object.values(doc.environment?.ferries ?? {}).flatMap(ferryReservations),
@@ -30,6 +33,7 @@ export const builtFeatureReservations = (doc: VectorCityDocument) => [
 ];
 export const featureReservations = (doc: VectorCityDocument) => [
   ...Object.values(doc.environment?.features ?? {}).map(f => f.boundary),
+  ...castleOutpostReserve(doc),
   ...Object.values(doc.environment?.defenses ?? {}).flatMap(defenseReservations),
   ...(doc.environment?.harbor ? harborReservations(doc.environment.harbor) : []),
   ...Object.values(doc.environment?.ferries ?? {}).flatMap(ferryReservations),

@@ -52,7 +52,15 @@ import {
 } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
-import { isCastleOutpostId } from "./castleOutposts";
+import {
+  CASTLE_OUTPOST_LIMITS,
+  type CastleOutpostSearchInput,
+  castleOutpostFloorHolds,
+  isCastleOutpostId,
+  planCastleOutposts,
+  renumberCastleOutposts,
+  withCastleOutpostEarthworks
+} from "./castleOutposts";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
   castleTierBoundary,
@@ -3528,6 +3536,8 @@ export function raiseVectorCastle(
   }
 
   if (!finalBuilt) return doc;
+  // The outposts along the way up (scattered castle §4): once, on the castle the approach's fallbacks settled on.
+  layCastleOutposts(finalBuilt, finalSettings);
 
   // The gate approach the mode calls for (design doc 1 §4.1): a structure that could not be laid is said, not dropped
   // silently. A castle on the town wall takes no approach of its own: a mode asked for there is said too.
@@ -4068,7 +4078,11 @@ const APPROACH_GATE_MAX_FILL_METERS = 10;
  * Apply minimal cut/fill roadbed grading along the confirmed `feature:castle:approach` polyline alone (redesign §4.3).
  * Never runs on unconfirmed candidate routes, so unused cuts cannot remain on the mountainside.
  */
-function gradeCastleApproach(doc: VectorCityDocument): void {
+function gradeCastleApproach(
+  doc: VectorCityDocument,
+  /** Outposts' floors the road crosses (scattered castle §5.2): its roadbed is held at their level over them. */
+  pins: readonly { outline: Point[]; levelMeters: number }[] = []
+): void {
   const relief = doc.environment?.relief,
     feature = doc.environment?.features[CASTLE_FEATURE_ID],
     approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
@@ -4082,39 +4096,66 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
   if (outside.length < 2) return;
   const totalLen = outside[outside.length - 1].distance - outside[0].distance;
   if (totalLen < 4) return;
-  const step = Math.max(APPROACH_GRADE_STEP_METERS, totalLen / (APPROACH_GRADE_MAX_POINTS - 1)),
-    pts: Point[] = [outside[0].point];
+  const step = Math.max(APPROACH_GRADE_STEP_METERS, totalLen / (APPROACH_GRADE_MAX_POINTS - 1));
+  let course: { point: Point; at: number }[] = [{ point: outside[0].point, at: outside[0].distance }];
   let lastDist = outside[0].distance;
   for (let i = 1; i < outside.length - 1; i++) {
     // Finer over the gate's descent, where the roadbed stands on a bank: a chord cut across a bend there would leave
     // the road's edge off its bank.
     const gateDescent = outside[i].distance - raw[0].distance <= APPROACH_GATE_DESCENT_FINE_METERS;
     if (outside[i].distance - lastDist >= (gateDescent ? APPROACH_GATE_DESCENT_STEP_METERS : step)) {
-      pts.push(outside[i].point);
+      course.push({ point: outside[i].point, at: outside[i].distance });
       lastDist = outside[i].distance;
     }
   }
-  const endPt = outside[outside.length - 1].point;
-  if (distance(pts[pts.length - 1], endPt) > 0.5) pts.push(endPt);
-  if (pts.length < 2) return;
+  const end = outside[outside.length - 1];
+  if (distance(course[course.length - 1].point, end.point) > 0.5) course.push({ point: end.point, at: end.distance });
+  if (course.length < 2) return;
+  // Over an outpost's floor and a little beyond it the roadbed is read every metre (scattered castle §5.2), so the road
+  // stands level on the floor from one end of it to the other rather than across a chord of it.
+  // Held within a metre beyond the floor too: the chord from the floor's last point to the next stays on its level.
+  const pinOf = (p: Point) =>
+    pins.find(f => pointInPolygon(p, f.outline) || ringDistance(p, f.outline) <= PIN_HOLD_BEYOND_METERS);
+  if (pins.length) {
+    const pointAt = (at: number): Point => {
+        let i = 1;
+        while (i < outside.length - 1 && outside[i].distance < at) i++;
+        const a = outside[i - 1],
+          b = outside[i],
+          t = b.distance > a.distance ? Math.max(0, Math.min(1, (at - a.distance) / (b.distance - a.distance))) : 0;
+        return [a.point[0] + (b.point[0] - a.point[0]) * t, a.point[1] + (b.point[1] - a.point[1]) * t];
+      },
+      ranges: [number, number][] = [];
+    for (let at = course[0].at, lo = NaN, hi = NaN; at <= end.distance + 1e-6; at += 1) {
+      const on = !!pinOf(pointAt(at));
+      if (on) {
+        if (Number.isNaN(lo)) lo = at;
+        hi = at;
+      }
+      if ((!on || at + 1 > end.distance) && !Number.isNaN(lo)) {
+        ranges.push([lo - PIN_MARGIN_METERS, hi + PIN_MARGIN_METERS]);
+        lo = hi = NaN;
+      }
+    }
+    const within = (at: number) => ranges.some(([a, b]) => at >= a && at <= b);
+    course = [
+      ...course.filter((c, i) => i === 0 || i === course.length - 1 || !within(c.at)),
+      ...ranges.flatMap(([a, b]) => {
+        const out: { point: Point; at: number }[] = [];
+        for (let at = Math.max(a, course[0].at + 0.5); at <= Math.min(b, end.distance - 0.5); at += 1)
+          out.push({ point: pointAt(at), at });
+        return out;
+      })
+    ].sort((a, b) => a.at - b.at);
+  }
+  const pts = course.map(c => c.point);
 
   const ground = vectorTerrain(doc).heightAt,
     rawHeights = pts.map(p => ground(p)),
     // Below the gate the road comes down from the gate's floor no steeper than a walk: where the slope falls away
     // faster (a gate ward on its retaining wall, no gate plateau below it, redesign N2) the roadbed is raised on a bank.
     gateLevel = ground(raw[0].point),
-    stations = pts.map(p => {
-      let best = 0,
-        bestDist = Infinity;
-      for (const q of outside) {
-        const d = distance(q.point, p);
-        if (d < bestDist) {
-          bestDist = d;
-          best = q.distance - raw[0].distance;
-        }
-      }
-      return best;
-    }),
+    stations = course.map(c => c.at - raw[0].distance),
     // Steeper where the road itself falls faster: the one grade that keeps the bank under its most everywhere.
     descentGrade = Math.max(
       APPROACH_GATE_DESCENT_GRADE,
@@ -4125,7 +4166,8 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
     floor = stations.map((s, i) =>
       Math.min(rawHeights[i] + APPROACH_GATE_MAX_FILL_METERS, gateLevel - descentGrade * s)
     );
-  let heights = rawHeights.map((h, i) => Math.max(h, floor[i]));
+  const held = pts.map(p => pinOf(p)?.levelMeters);
+  let heights = rawHeights.map((h, i) => held[i] ?? Math.max(h, floor[i]));
   // Gently smooth local terrain bumps along the roadbed while pinning the ends and clamping deviation from the
   // natural surface to ±1.2 m (over the gate's descent, up to it) so smoothing never carves a deep trench across a
   // ridge or slope.
@@ -4133,7 +4175,7 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
     const next = heights.slice();
     for (let i = 1; i < heights.length - 1; i++) {
       const smoothed = 0.25 * heights[i - 1] + 0.5 * heights[i] + 0.25 * heights[i + 1];
-      next[i] = Math.max(rawHeights[i] - 1.2, floor[i], Math.min(rawHeights[i] + 1.2, smoothed));
+      next[i] = held[i] ?? Math.max(rawHeights[i] - 1.2, floor[i], Math.min(rawHeights[i] + 1.2, smoothed));
     }
     heights = next;
   }
@@ -4151,6 +4193,113 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
   });
   invalidateVectorTerrain(doc);
 }
+
+/**
+ * The outpost search's input for the castle as it stands (scattered castle §3, §4): its way up from the gate, the
+ * ground as it now is (the roadbed graded), the water, what an outpost keeps off and how far the gate's own works reach
+ * down the road. Nothing for a castle without a way up or a gate.
+ */
+export function castleOutpostSearchInput(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings | undefined = doc.generation?.settings
+): CastleOutpostSearchInput | undefined {
+  const feature = doc.environment?.features[CASTLE_FEATURE_ID],
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    gate = curtain ? Object.values(doc.connections.gates).find(g => g.wallPathId === curtain.id) : undefined;
+  if (!feature || !approach || !curtain || !gate) return undefined;
+  const route = castleApproachLineFromGate(approach, evaluateAnchor(curtain, gate.anchor));
+  if (!route || route.length < 2) return undefined;
+  const terrain = vectorTerrain(doc),
+    plan = vectorFortApproachPlan(doc, settings),
+    works = [
+      feature.boundary.outer,
+      ...(plan ? [plan.reserve.outer, ...(plan.ditch ? [plan.ditch.footprint.outer] : [])] : [])
+    ];
+  // The gate's own works reach down the way up as far as its last point within them, near the gate.
+  let worksEndMeters = 0,
+    walked = 0;
+  for (let i = 1; i < route.length && walked <= OUTPOST_WORKS_SEARCH_METERS; i++) {
+    walked += distance(route[i - 1], route[i]);
+    if (works.some(o => pointInPolygon(route[i], o))) worksEndMeters = walked;
+  }
+  return {
+    route,
+    ground: terrain.heightAt,
+    blocked: p => terrain.waterAt(p) !== null,
+    // What stands when the castle is raised: other features and placements. What is laid after it (the forest, the
+    // camp, monasteries) keeps off the outposts (`castleOutpostReserve`), so a castle laid anew gets the same ones.
+    obstacles: [
+      ...works,
+      ...Object.values(doc.environment?.features ?? {})
+        .filter(f => f.id !== CASTLE_FEATURE_ID)
+        .map(f => f.boundary.outer),
+      ...Object.values(doc.placements).map(p => p.site.outer)
+    ],
+    roads: Object.values(doc.paths)
+      .filter(p => p.role === "road" && p.id !== approach.id)
+      .map(p => samplePath(p).map(q => q.point)),
+    worksEndMeters
+  };
+}
+
+/** How far down the way up the gate's works are looked for (scattered castle §3.2). */
+const OUTPOST_WORKS_SEARCH_METERS = 200;
+
+/**
+ * The scattered castle's outposts laid along its way up (scattered castle §3–§5): a fort's stepped castle on its rock,
+ * upland or mountain, whose way up comes down the rock's own slope. They are planned on the graded roadbed, their floors
+ * raised, and the roadbed graded again to stand level over them. A castle that takes none is left as it was.
+ */
+function layCastleOutposts(doc: VectorCityDocument, settings: VectorGenerationSettings): void {
+  const relief = doc.environment?.relief,
+    rock = strongholdRock(doc),
+    reliefClass = doc.context.fortStronghold?.reliefClass;
+  if (
+    !relief ||
+    !rock ||
+    rock.access?.length ||
+    !reliefClass ||
+    !CASTLE_OUTPOST_LIMITS[reliefClass].passes ||
+    !relief.earthworks.some(w => isCastleTierId(w.id))
+  )
+    return;
+  const input = castleOutpostSearchInput(doc, settings);
+  if (!input) return;
+  let outposts = planCastleOutposts(input, reliefClass);
+  // Laid, the roadbed graded to their floors, and those the finished ground does not keep level (near a coast, which
+  // shapes the ground after the earthworks) taken away and the rest laid again.
+  for (let pass = 0; pass < OUTPOST_LAY_PASSES && outposts.length; pass++) {
+    relief.earthworks = withCastleOutpostEarthworks(
+      relief.earthworks.filter(w => w.id !== `${CASTLE_FEATURE_ID}:approach-grade`),
+      outposts
+    );
+    invalidateVectorTerrain(doc);
+    gradeCastleApproach(
+      doc,
+      outposts.filter(o => o.kind !== "tower")
+    );
+    const ground = vectorTerrain(doc).heightAt,
+      kept = outposts.filter(o => castleOutpostFloorHolds(o, input.route, ground));
+    if (kept.length === outposts.length) return;
+    outposts = renumberCastleOutposts(kept);
+  }
+  // None kept, or none settled: the roadbed as it was before them.
+  relief.earthworks = withCastleOutpostEarthworks(
+    relief.earthworks.filter(w => w.id !== `${CASTLE_FEATURE_ID}:approach-grade`),
+    []
+  );
+  invalidateVectorTerrain(doc);
+  gradeCastleApproach(doc);
+}
+
+/** Outposts laid and checked against the finished ground at most this many times (scattered castle §5.2). */
+const OUTPOST_LAY_PASSES = 3;
+
+/** Beyond an outpost's floor the roadbed is read as finely as over it, this far (scattered castle §5.2). */
+const PIN_MARGIN_METERS = 2;
+/** Beyond an outpost's floor the roadbed is still held at its level this far: a point of the fine reading's step. */
+const PIN_HOLD_BEYOND_METERS = 1;
 
 /** The ground kept open inside a stepped castle's gate, a square this wide. */
 const GATE_PASSAGE_CLEAR_METERS = 10;
@@ -4228,10 +4377,17 @@ export function restyleVectorCastle(doc: VectorCityDocument, style: string): Vec
   // A motte raised on a level site made the relief for it; without the motte it goes again.
   const relief = next.environment!.relief,
     madeForMotte = !!relief && !relief.parts.length && relief.earthworks.every(w => w.ownerId === CASTLE_FEATURE_ID);
+  // A stepped castle's precinct has bays an inset can split (`offset-split`): its curtain is then read on the precinct.
+  let inner: Point[];
+  try {
+    inner = offsetRing(site, -recordedCurtainInset(site, curtain));
+  } catch {
+    inner = site;
+  }
   const feature = next.environment!.features[CASTLE_FEATURE_ID],
     plain = plainDefensePieces(
       feature.boundary,
-      offsetRing(site, -recordedCurtainInset(site, curtain)),
+      inner,
       "castle",
       feature.settings.heightMeters,
       feature.settings.culture
@@ -4242,11 +4398,13 @@ export function restyleVectorCastle(doc: VectorCityDocument, style: string): Vec
   layVectorCastleWorks(
     next,
     restyled,
-    integrated ? offsetRing(site, -recordedCurtainInset(site, curtain)) : undefined,
+    integrated ? inner : undefined,
     castle.placement === "detached",
     next.generation!.diagnostics,
     plain
   );
+  // Its outposts are works: laid again from the way up, the same from the same way up and ground (scattered castle §6).
+  layCastleOutposts(next, restyled);
   if (madeForMotte && !next.environment!.relief!.earthworks.length) delete next.environment!.relief;
   return next;
 }
