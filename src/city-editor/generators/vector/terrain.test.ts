@@ -13,6 +13,7 @@ import { setVectorPlacementLevel, transformVectorPlacement } from "./editing/pla
 import { combineVectorRegions, setVectorRegion } from "./editing/regions";
 import { setVectorFeatureActivity } from "./features";
 import { vectorTerrain } from "./terrain";
+import { validateVectorDocument } from "./validation/document";
 
 const source = (): FreeformCity => ({
   format: "fmg-freeform-city",
@@ -305,5 +306,112 @@ describe("M8 Freeform grading without cells", () => {
     expect(Object.values(doc.regions)).toHaveLength(2);
     expect(Object.values(doc.regions).every(r => r.use === "craft" && r.maxHeightMeters === 12)).toBe(true);
     expect(parseVectorDocument(serializeVectorDocument(doc))).toEqual(doc);
+  });
+
+  it("keeps gorge walls and coastal cliffs intact under follow-heightmap and heightmap-level modes", () => {
+    const doc = createVectorDocument("heightmap-modes", 600);
+    // Gorge along x = 0 (floor at 10 m, steep walls rising to 90 m by |x| = 15 m),
+    // with a coast west of x = -150 m at water level 5 m.
+    doc.paths.river = {
+      id: "river",
+      revision: 0,
+      role: "river",
+      origin: "automatic",
+      editPolicy: "editable",
+      source: {
+        kind: "curve",
+        closed: false,
+        segments: [{ id: "s1", kind: "line", from: [0, 250], to: [0, -250] }]
+      },
+      width: { leftMeters: 4, rightMeters: 4, stations: [] }
+    };
+    doc.site = {
+      kind: "synthetic",
+      id: "site",
+      revision: 0,
+      transform: { originMapUnits: [0, 0], metersPerMapUnit: 1, localAxes: "east-north" },
+      center: [0, 0],
+      domain: [
+        {
+          outer: [
+            [-300, -300],
+            [300, -300],
+            [300, 300],
+            [-300, 300]
+          ],
+          holes: []
+        }
+      ],
+      water: [
+        {
+          id: "sea",
+          polygons: [
+            {
+              outer: [
+                [-600, -600],
+                [-150, -600],
+                [-150, 600],
+                [-600, 600]
+              ],
+              holes: []
+            }
+          ]
+        }
+      ],
+      fixedPaths: [],
+      crossings: []
+    };
+    doc.environment = {
+      features: {},
+      hidden: [],
+      relief: {
+        version: 1,
+        source: "settings",
+        seed: 1,
+        channelMode: "follow-heightmap",
+        shoreMode: "heightmap-level",
+        waterLevels: { sea: 5 },
+        parts: [
+          { kind: "offset", meters: 90 },
+          {
+            kind: "trough",
+            points: [
+              [0, 300],
+              [0, -300]
+            ],
+            radiusMeters: 12,
+            depthMeters: 80
+          }
+        ],
+        earthworks: []
+      }
+    };
+    expect(validateVectorDocument(doc)).toEqual([]);
+
+    const terrain = vectorTerrain(doc);
+    // Gorge wall at x = 25 m (outside the narrow 2..6 m bank) is preserved near 90 m instead of carved at 1:6.
+    expect(terrain.heightAt([25, 0])).toBeGreaterThan(85);
+    // River bed descends monotonically upstream -> downstream along y = 250 -> -250.
+    expect(terrain.heightAt([0, 200])).toBeGreaterThanOrEqual(terrain.heightAt([0, -200]));
+    // Standing water uses explicit waterLevels (5 m) while land cliff at x = -140 m stays near 90 m.
+    expect(terrain.waterAt([-200, 0])).toBe(5);
+    expect(terrain.heightAt([-140, 0])).toBeGreaterThan(85);
+
+    // Invalid relief modes / waterLevels / terrainSummary are rejected cleanly.
+    const badMode = structuredClone(doc);
+    (badMode.environment!.relief as unknown as Record<string, unknown>).channelMode = "bogus";
+    expect(validateVectorDocument(badMode)).toContain("environment-relief");
+
+    const badSummary = structuredClone(doc);
+    badSummary.context.terrainSummary = {
+      archetype: "coastal-pass",
+      reliefClass: "mountain",
+      minElevationMeters: 100,
+      maxElevationMeters: 50,
+      riverCount: 1,
+      lakeCount: 0,
+      hasCoast: true
+    };
+    expect(validateVectorDocument(badSummary)).toContain("context");
   });
 });

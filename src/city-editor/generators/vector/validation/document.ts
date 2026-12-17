@@ -18,7 +18,12 @@ import { ringInside, verifyWallGapSurface } from "@/city-editor/generators/vecto
 import { type PathSurface, pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
-import { FORT_RELIEF_CLASSES, FORT_TERRAIN_ARCHETYPES } from "@/city-editor/types/generationSettings";
+import {
+  FORT_RELIEF_CLASSES,
+  FORT_TERRAIN_ARCHETYPES,
+  TERRAIN_ARCHETYPES,
+  TERRAIN_RELIEF_CLASSES
+} from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type {
   CurveAnchor,
@@ -114,6 +119,34 @@ function fortStrongholdSummary(value: unknown): boolean {
     (FORT_TERRAIN_ARCHETYPES as readonly unknown[]).includes(value.archetype) &&
     rise(value.castleRiseMeters) &&
     (value.askedRiseMeters === undefined || rise(value.askedRiseMeters))
+  );
+}
+function terrainSummary(value: unknown): boolean {
+  return (
+    record(value) &&
+    keys(value, [
+      "archetype",
+      "reliefClass",
+      "minElevationMeters",
+      "maxElevationMeters",
+      "riverCount",
+      "lakeCount",
+      "hasCoast"
+    ]) &&
+    (TERRAIN_ARCHETYPES as readonly unknown[]).includes(value.archetype) &&
+    (TERRAIN_RELIEF_CLASSES as readonly unknown[]).includes(value.reliefClass) &&
+    finite(value.minElevationMeters) &&
+    finite(value.maxElevationMeters) &&
+    Math.abs(value.minElevationMeters as number) <= 1e5 &&
+    Math.abs(value.maxElevationMeters as number) <= 1e5 &&
+    (value.minElevationMeters as number) <= (value.maxElevationMeters as number) &&
+    Number.isSafeInteger(value.riverCount) &&
+    (value.riverCount as number) >= 0 &&
+    (value.riverCount as number) <= 256 &&
+    Number.isSafeInteger(value.lakeCount) &&
+    (value.lakeCount as number) >= 0 &&
+    (value.lakeCount as number) <= 256 &&
+    typeof value.hasCoast === "boolean"
   );
 }
 function requestedSettings(value: unknown): boolean {
@@ -270,9 +303,18 @@ export function validateVectorDocument(
         ? []
         : legacy
           ? ["bridgeSkewTier"]
-          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit", "settlementGroup", "fortStronghold"]
+          : [
+              "bridgeSkewTier",
+              "requestedSettings",
+              "frameScale",
+              "frameLimit",
+              "settlementGroup",
+              "fortStronghold",
+              "terrainSummary"
+            ]
     ) ||
     (value.context.fortStronghold !== undefined && !fortStrongholdSummary(value.context.fortStronghold)) ||
+    (value.context.terrainSummary !== undefined && !terrainSummary(value.context.terrainSummary)) ||
     (value.context.settlementGroup !== undefined && !isResolvedSettlementGroup(value.context.settlementGroup)) ||
     (value.context.frameScale !== undefined &&
       (!finite(value.context.frameScale) || (value.context.frameScale as number) < 1)) ||

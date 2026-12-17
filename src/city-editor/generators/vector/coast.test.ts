@@ -47,4 +47,14 @@ describe("the sea on natural relief (P8i-2)", () => {
     ] as Point[])
       expect(ground(p)).toBeCloseTo(SEA_LEVEL_METERS + SHORE_FREEBOARD_METERS, 6);
   });
+
+  it("preserves land cliffs untouched when easeLand is false (heightmap-level mode)", () => {
+    const cliffCoast = vectorCoast([{ level: 0, polygons: [sea] }], [], { easeLand: false })!;
+    const steepLand = ([x]: Point) => (x >= 0 ? 85 + 0.2 * x : -5);
+    expect(cliffCoast.waterAt([-10, 0])).toBe(0);
+    expect(cliffCoast.waterAt([1, 0])).toBeNull();
+    expect(cliffCoast.shape([-20, 0], steepLand([-20, 0]))).toBeLessThan(0);
+    expect(cliffCoast.shape([1, 0], steepLand([1, 0]))).toBeCloseTo(85.2, 6);
+    expect(cliffCoast.shape([10, 0], steepLand([10, 0]))).toBeCloseTo(87, 6);
+  });
 });

@@ -36,12 +36,18 @@ export const UNBUILDABLE_GROUND_SLOPE = 0.35;
 export const RIVER_BANK_FREEBOARD_METERS = 0.3;
 /** A town's sea and lakes on natural relief, with its harbour's quays as shore. */
 function standingWater(doc: VectorCityDocument, naturalAt: (p: Point) => number) {
+  const relief = doc.environment?.relief;
+  const heightmapShore = relief?.shoreMode === "heightmap-level";
   const bodies: StandingWater[] = (doc.site?.water ?? [])
     .filter(w => !w.riverPathId)
     .map(w => ({
       // The sea and a lake lie where their lowest shore within the map meets them: the land is not cut down to a
-      // fixed sea level, which would leave a steep shore through the town (P8i-2).
-      level: shoreLevel(doc, w.polygons, naturalAt) - SHORE_FREEBOARD_METERS,
+      // fixed sea level, which would leave a steep shore through the town (P8i-2). In `heightmap-level` mode, the
+      // heightmap already holds the water surface elevation.
+      level:
+        heightmapShore && relief?.waterLevels?.[w.id] !== undefined
+          ? relief.waterLevels[w.id]
+          : shoreLevel(doc, w.polygons, naturalAt) - SHORE_FREEBOARD_METERS,
       polygons: w.polygons
     }));
   if (!bodies.length) return undefined;
@@ -58,7 +64,8 @@ function standingWater(doc: VectorCityDocument, naturalAt: (p: Point) => number)
     // Quays and yards are ground; a pier is a deck on piles over the water.
     coast: vectorCoast(
       bodies,
-      pads.filter(p => p.ground).map(p => p.polygon)
+      pads.filter(p => p.ground).map(p => p.polygon),
+      { easeLand: !heightmapShore }
     ),
     // The harbour's quays stand at its shore's level.
     quays: pads.map(p => ({ ...p, level: bodies[on].level + SHORE_FREEBOARD_METERS }))
@@ -263,6 +270,7 @@ function buildTerrain(doc: VectorCityDocument) {
         };
       }
     : undefined;
+  const followHeightmap = relief?.channelMode === "follow-heightmap";
   const rivers =
     source || relief
       ? Object.values(doc.paths)
@@ -286,14 +294,16 @@ function buildTerrain(doc: VectorCityDocument) {
               return levels.map(level => (prior = Math.min(prior, level)));
             };
             // A generated relief's river runs whichever way cuts the less ground: down the land, not up it.
+            // In `follow-heightmap` mode, upstream-to-downstream order is already given by the heightmap hydrology.
             let bed = descend(natural);
-            if (relief && !saved) {
+            if (relief && !saved && !followHeightmap) {
               const reverse = descend(natural.slice().reverse()).reverse(),
                 cut = (levels: number[]) => levels.reduce((n, level, i) => n + natural[i] - level, 0);
               if (cut(reverse) < cut(bed)) bed = reverse;
             }
             // Where the bed is cut deep, the valley sides lie back at 1:6, a broad valley rather than a gorge, however
             // deep: a river through a high dome opens a wide valley across the town, not a canyon (P8f).
+            // In `follow-heightmap` mode, keep bank grading narrow (2..6 m) so cliffs and canyon walls stay intact.
             const deepest = Math.max(0, ...bed.map((level, i) => natural[i] - level));
             if (pathIsClosed(path)) {
               const level = Math.min(...bed);
@@ -309,9 +319,11 @@ function buildTerrain(doc: VectorCityDocument) {
               depthMeters: saved?.depthMeters ?? 1,
               bank: saved?.bank ?? {
                 kind: "slope" as const,
-                runMeters: relief
-                  ? Math.min((doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2, Math.max(3, deepest * 6))
-                  : 3,
+                runMeters: followHeightmap
+                  ? Math.min(6, Math.max(2, Math.min(deepest, 4) * 1.5))
+                  : relief
+                    ? Math.min((doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2, Math.max(3, deepest * 6))
+                    : 3,
                 // On natural relief the bank starts a little above the water at its edge (P8i-1).
                 ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
               }

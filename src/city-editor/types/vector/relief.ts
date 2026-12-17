@@ -187,6 +187,11 @@ export type VectorEarthwork =
       maxFillMeters?: number;
     };
 
+/** How rivers shape the terrain (`carve-valley` opens a 1:6 valley; `follow-heightmap` grades only narrow banks). */
+export type VectorReliefChannelMode = "carve-valley" | "follow-heightmap";
+/** How still waters meet land (`ease-land` grades land down at 1:6; `heightmap-level` preserves heightmap cliffs). */
+export type VectorReliefShoreMode = "ease-land" | "heightmap-level";
+
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §8). The ground is a function of the
  * point; no lattice is stored. */
 export interface VectorRelief {
@@ -198,4 +203,10 @@ export interface VectorRelief {
   template?: Exclude<TerrainTemplateId, "cells">;
   parts: VectorReliefPart[];
   earthworks: VectorEarthwork[];
+  /** River channel grading mode (`undefined` defaults to `"carve-valley"`). */
+  channelMode?: VectorReliefChannelMode;
+  /** Shore shaping mode (`undefined` defaults to `"ease-land"`). */
+  shoreMode?: VectorReliefShoreMode;
+  /** Standing water surface elevations (m) keyed by `site.water[i].id` when `shoreMode === "heightmap-level"`. */
+  waterLevels?: Record<string, number>;
 }

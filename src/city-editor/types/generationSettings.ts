@@ -54,6 +54,60 @@ export function isFortTerrainSetting(value: unknown): value is FortTerrainSettin
   return typeof value === "string" && (FORT_TERRAIN_SETTINGS as readonly string[]).includes(value);
 }
 
+/** Terrain archetypes for CE meshless Terrain mode (`docs/plan/ce-meshless-terrain-mode.md` §3). */
+export const TERRAIN_ARCHETYPES = [
+  "alluvial-plain",
+  "rolling-hills",
+  "river-confluence",
+  "omega-meander",
+  "deep-gorge",
+  "lakeside",
+  "escarpment-cliff",
+  "isolated-crag",
+  "mountain-range",
+  "coastal-pass",
+  "mountain-pass",
+  "coastal-headland"
+] as const;
+
+export type TerrainArchetype = (typeof TERRAIN_ARCHETYPES)[number];
+export type TerrainArchetypeSetting = "auto" | TerrainArchetype;
+export const TERRAIN_ARCHETYPE_SETTINGS = ["auto", ...TERRAIN_ARCHETYPES] as const;
+
+export function isTerrainArchetypeSetting(value: unknown): value is TerrainArchetypeSetting {
+  return typeof value === "string" && (TERRAIN_ARCHETYPE_SETTINGS as readonly string[]).includes(value);
+}
+
+/** Relief class scale for CE meshless Terrain mode (`docs/plan/ce-meshless-terrain-mode.md` §4.1). */
+export const TERRAIN_RELIEF_CLASSES = ["lowland", "hill", "upland", "mountain"] as const;
+export type TerrainReliefClass = (typeof TERRAIN_RELIEF_CLASSES)[number];
+export type TerrainReliefClassSetting = "auto" | TerrainReliefClass;
+export const TERRAIN_RELIEF_CLASS_SETTINGS = ["auto", ...TERRAIN_RELIEF_CLASSES] as const;
+
+export function isTerrainReliefClassSetting(value: unknown): value is TerrainReliefClassSetting {
+  return typeof value === "string" && (TERRAIN_RELIEF_CLASS_SETTINGS as readonly string[]).includes(value);
+}
+
+/** Water composition preset for CE meshless Terrain mode (`docs/plan/ce-meshless-terrain-mode.md` §5.1). */
+export const TERRAIN_WATER_PRESETS = ["auto", "none", "river", "two-rivers", "lake", "coast"] as const;
+export type TerrainWaterPreset = (typeof TERRAIN_WATER_PRESETS)[number];
+
+export function isTerrainWaterPreset(value: unknown): value is TerrainWaterPreset {
+  return typeof value === "string" && (TERRAIN_WATER_PRESETS as readonly string[]).includes(value);
+}
+
+/** Generation choices for CE meshless `mode === "terrain"`. */
+export interface TerrainGenerationSettings {
+  archetype?: TerrainArchetypeSetting;
+  reliefClass?: TerrainReliefClassSetting;
+  reliefScale?: number;
+  waterPreset?: TerrainWaterPreset;
+  meanderStrength?: number;
+  riverWidthScale?: number;
+  erosionStrength?: number;
+  rotationDegrees?: number;
+}
+
 /** Skeleton-first wall shape families (§4.3). `bastioned` needs the age of exploration or later. */
 export type WallShape = "organic" | "round" | "oval" | "square" | "polygon" | "bastioned";
 
@@ -126,6 +180,8 @@ export interface GenerationSettings {
   /** How high a fort's stronghold stands (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §13); absent is
    * `auto`. Read only where `fortTerrain` builds the stronghold's ground. */
   fortRelief?: FortReliefSetting;
+  /** Heightmap-first terrain choices for CE meshless `mode === "terrain"` (docs/plan/ce-meshless-terrain-mode.md). */
+  terrainGeneration?: TerrainGenerationSettings;
   /**
    * How many metres the 3D river surface sits below the land it touches.
    * Unset is 1, the flat-map gap. A value as large as the land puts the river at 0 m.
