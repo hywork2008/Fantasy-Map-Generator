@@ -38,8 +38,20 @@ describe("stronghold blueprint and relief (steep-stronghold H2)", () => {
     expect(heightAt(b.hub)).toBeCloseTo(res.hubMeters, 6);
     expect(heightAt(b.castlePoint)).toBeCloseTo(res.summitMeters, 6);
     const m = sampleStrongholdReliefMetrics(heightAt, b.castlePoint, b.hub, { castleRing: b.brow });
-    expect(m.maxCliffMeters).toBeGreaterThanOrEqual(80);
+    // A summit crag's cliffs stand as rock bands over ledges (stepped castle §9.1): tall pitches, never one wall.
+    expect(m.maxCliffMeters).toBeGreaterThanOrEqual(25);
+    expect(m.maxCliffMeters).toBeLessThan(80);
+    expect(b.crown?.dropMeters).toBeGreaterThan(0);
     expect(res.totalJsonChars).toBeLessThan(60_000);
+  });
+
+  it("keeps a landform's defining scarp as one sheer wall of the class's height", () => {
+    const res = buildStrongholdRelief({ ...BASE, archetype: "escarpment-edge" }),
+      b = res.blueprint,
+      m = sampleStrongholdReliefMetrics(naturalHeightFunction(res.relief), b.castlePoint, b.hub, {
+        castleRing: b.brow
+      });
+    expect(m.maxCliffMeters).toBeGreaterThanOrEqual(80);
   });
 
   it("holds the rise under its cap when the relief multiplier asks for more, and says so", () => {

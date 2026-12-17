@@ -62,9 +62,18 @@ export interface VectorReliefCastleLandformPart {
  * How a rock mass falls from its brow to the ground (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6.3).
  * `cliff`: a face at `batterDegrees` from the horizontal, its lowest `talusDropShare` of the drop eased out over
  * `talusRunMeters` of scree; `steep`: one even slope; `slope`: a smooth fall over `runMeters`.
+ * A cliff with `bandMeters` falls as rock pitches of that height, each followed by a ledge `ledgeRunMeters` wide
+ * (8 where absent) at `LEDGE_DEGREES`: a crag of rock bands rather than one wall (stepped castle §9.1).
  */
 export type VectorRockFace =
-  | { kind: "cliff"; batterDegrees: number; talusRunMeters: number; talusDropShare: number }
+  | {
+      kind: "cliff";
+      batterDegrees: number;
+      talusRunMeters: number;
+      talusDropShare: number;
+      bandMeters?: number;
+      ledgeRunMeters?: number;
+    }
   | { kind: "steep"; slopeDegrees: number }
   | { kind: "slope"; runMeters: number };
 
@@ -94,6 +103,11 @@ export interface VectorReliefRockMassPart {
   access?: { line: Point[]; widthMeters: number; gradePercent: number; startMeters?: number; sideDegrees?: number }[];
   /** Bearing (radians from +X) down the natural approach spur from the summit brow (redesign R1). */
   accessBearing?: number;
+  /**
+   * A rounded crown (stepped castle §9.1): past the summit's brow the ground first falls `dropMeters` over `runMeters`,
+   * steepening as it goes, before the faces take the rest of the drop. Absent: the faces start at the brow.
+   */
+  crown?: { dropMeters: number; runMeters: number };
   /** Seeded roughness: the brow recedes inward by up to `browMeters`, the faces vary by up to `faceMeters`. */
   roughness?: { browMeters: number; faceMeters: number; seed: number };
 }

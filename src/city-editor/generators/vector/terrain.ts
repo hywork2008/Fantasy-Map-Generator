@@ -2,7 +2,7 @@ import { landingPlatforms, steppedFlights } from "@/city-editor/generators/freef
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { gradeRoads } from "@/city-editor/generators/roadGrading";
 import { fieldFromParts } from "@/city-editor/generators/terrainField/conform";
-import { corridorStation, corridorWaterAt } from "@/city-editor/generators/terrainField/corridor";
+import { corridorGround, corridorStation, corridorWaterAt } from "@/city-editor/generators/terrainField/corridor";
 import { sampleField } from "@/city-editor/generators/terrainField/sample";
 import { evaluateTerrainFeatures, resolveTerrainFeatures } from "@/city-editor/generators/terrainModel";
 import type { Point } from "@/city-editor/types/primitives";
@@ -14,7 +14,8 @@ import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
 import { bridgeGeometry } from "./geometry/network";
 import { sampledWidth, samplePath } from "./geometry/sampling";
 import { vectorWaterSurfaces } from "./geometry/water";
-import { reliefHeightFunction } from "./relief";
+import { earthworkHeight, naturalReliefHeight, reliefHeightFunction } from "./relief";
+import { rockMassHeight } from "./terrain/rockMass";
 
 /** Rise from the street into a house: one step (§5.1). */
 export const ENTRANCE_STEP_METERS = 0.15;
@@ -164,6 +165,9 @@ function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalA
   return Number.isFinite(low) ? low : SEA_LEVEL_METERS + SHORE_FREEBOARD_METERS;
 }
 
+/** How far past a river's water its gorge through a stronghold's rock reaches: the rock falls to the water in it. */
+const ROCK_GORGE_RUN_METERS = 6;
+
 const cache = new WeakMap<VectorCityDocument, ReturnType<typeof buildTerrain>>();
 export function vectorTerrain(doc: VectorCityDocument) {
   let terrain = cache.get(doc);
@@ -223,6 +227,42 @@ function buildTerrain(doc: VectorCityDocument) {
   const standing = reliefAt && !source ? standingWater(doc, reliefAt) : undefined,
     coast = standing?.coast;
   const baseAt = coast ? (p: Point) => coast.shape(p, reliefBase(p)) : reliefBase;
+  // A stronghold's rock mass stands over the river's valley, not under it (ce-meshless-fort-generation-process.md §2
+  // [6]): the valley is cut into the soft ground alone, its bed following that ground, and the rock and the earthworks
+  // laid on the valley after. Cut first, the rock's faces reaching over the water would lift the bed there, and the
+  // valley's banks graded back up to it at 1:6 would bring the whole rock, its castle's tiers with it, down toward the
+  // river while the castle stood at the levels it was planned at. The river cuts only a gorge through the rock's foot.
+  const rockParts = relief && !source ? relief.parts.filter(part => part.kind === "rock-mass") : [],
+    softParts = rockParts.length ? relief!.parts.filter(part => part.kind !== "rock-mass") : [],
+    softAt = (p: Point) => naturalReliefHeight(softParts, p),
+    softGround = coast ? (p: Point) => coast.shape(p, softAt(p)) : softAt,
+    softRelief = rockParts.length ? reliefHeightFunction({ ...relief!, parts: softParts }) : undefined,
+    bedGroundAt = softRelief ? (coast ? (p: Point) => coast.shape(p, softRelief(p)) : softRelief) : baseAt;
+  const rockFirstGround = rockParts.length
+    ? (resolvedFeatures: ReturnType<typeof resolveTerrainFeatures>, corridors: TerrainRiverCorridor[]) => {
+        const valleys = resolvedFeatures.filter(f => f.kind === "riverCorridor"),
+          others = resolvedFeatures.filter(f => f.kind !== "riverCorridor"),
+          gorges = corridors.map(c => ({
+            ...c,
+            bank: { kind: "slope" as const, runMeters: ROCK_GORGE_RUN_METERS, lipMeters: c.depthMeters }
+          })),
+          earthworks = relief!.earthworks;
+        return (p: Point) => {
+          const valley = evaluateTerrainFeatures(valleys, softGround, p);
+          let h = valley;
+          for (const part of rockParts) if (part.kind === "rock-mass") h = rockMassHeight(part, h, p);
+          if (h > valley)
+            for (const gorge of gorges) {
+              const cut = corridorGround(gorge, h, p);
+              if (cut !== null) h = Math.max(valley, Math.min(h, cut));
+            }
+          if (earthworks.length) h = earthworkHeight(earthworks, h, p);
+          if (coast) h = coast.shape(p, h);
+          const ground = h;
+          return evaluateTerrainFeatures(others, () => ground, p);
+        };
+      }
+    : undefined;
   const rivers =
     source || relief
       ? Object.values(doc.paths)
@@ -239,7 +279,7 @@ function buildTerrain(doc: VectorCityDocument) {
                   (saved.bedMeters[hit.segIndex + 1] - saved.bedMeters[hit.segIndex]) * hit.t
                 );
               }
-              return baseAt(sample.point) - 2;
+              return bedGroundAt(sample.point) - 2;
             });
             const descend = (levels: number[]) => {
               let prior = Infinity;
@@ -306,7 +346,9 @@ function buildTerrain(doc: VectorCityDocument) {
     }))
   ];
   const resolved = resolveTerrainFeatures(features);
-  const naturalAt = (p: Point) => evaluateTerrainFeatures(resolved, baseAt, p);
+  const naturalAt = rockFirstGround
+    ? rockFirstGround(resolved, rivers)
+    : (p: Point) => evaluateTerrainFeatures(resolved, baseAt, p);
   const ribbons = source
     ? Object.values(doc.paths)
         .filter(

@@ -52,6 +52,31 @@ describe("rock mass (steep-stronghold H1)", () => {
     expect(at(200)).toBe(0);
   });
 
+  it("rounds its crown off the brow and breaks a banded cliff into pitches over ledges (stepped castle §9.1)", () => {
+    const banded = mass({
+      defaultFace: { ...CLIFF, talusDropShare: 0, bandMeters: 20, ledgeRunMeters: 10 },
+      crown: { dropMeters: 10, runMeters: 30 }
+    });
+    // The crown eases off the brow: a gentle fall first, steepening toward its foot.
+    const crown = (y: number) => 150 - rockMassHeight(banded, 0, [0, -30 - y]);
+    expect(crown(0)).toBeCloseTo(0, 6);
+    expect(crown(10)).toBeLessThan(crown(30) / 4);
+    expect(crown(30)).toBeCloseTo(10, 0);
+    // Down the cliff below the crown: no stretch of 60° or more falls past a band (with its seeded variation).
+    let run = 0,
+      longest = 0,
+      prev = rockMassHeight(banded, 0, [0, -60]);
+    for (let y = 61; y < 200; y++) {
+      const h = rockMassHeight(banded, 0, [0, -y]);
+      run = prev - h >= Math.tan((60 * Math.PI) / 180) ? run + prev - h : 0;
+      longest = Math.max(longest, run);
+      prev = h;
+    }
+    expect(longest).toBeGreaterThan(10);
+    expect(longest).toBeLessThanOrEqual(20 * 1.4 + 1);
+    expect(rockMassHeight(banded, 0, [0, -400])).toBe(0);
+  });
+
   it("gives each run of the brow its own face and blends them where they meet", () => {
     const part = mass({ faces: [{ from: 1, to: 1, face: { kind: "slope", runMeters: 300 } }] });
     const east = rockMassHeight(part, 0, [50, 0]),

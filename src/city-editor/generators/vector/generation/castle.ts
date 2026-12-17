@@ -710,6 +710,9 @@ function seam(a: Point, b: Point): Point[] | undefined {
 }
 const TIER_SEAM_METERS = 0.05;
 
+/** Site score a stepped castle gains for tiers down more than one slope: more than the summit brow's own (0.5). */
+const MULTI_BRANCH_BONUS = 0.75;
+
 /** How far a tower on a stepped castle's curtain stands out past its tier's edge. */
 const STEPPED_TOWER_REACH_METERS = 5;
 
@@ -1082,7 +1085,8 @@ export function reserveVectorCastle(
                           ...summitPlain.flatMap(shape =>
                             steppedSites(shape.site).map(v => ({
                               site: v.site,
-                              bonus: shape.bonus + 1.0,
+                              // Tiers down more than one slope of the peak come before a single ribbon (§3.2).
+                              bonus: shape.bonus + 1.0 + (isMultiBranchCastleTiers(v.tiers) ? MULTI_BRANCH_BONUS : 0),
                               tiers: v.tiers
                             }))
                           ),
@@ -1107,7 +1111,9 @@ export function reserveVectorCastle(
                   // laid along that way, so the roads only keep off the precinct itself.
                   const gap = tiers ? 0 : minRoadGap;
                   if (!hubClearOf(site, hubMargin) || !roadGapOk(site, gap)) continue;
-                  const candScore = cand.score + (inDomain ? 1.5 : 0) + bonus;
+                  // The fort's provisional domain runs along the way up only (redesign §4.1): a stepped castle's tiers
+                  // down the peak's other slopes leave it by design, so the domain rates only unstepped sites.
+                  const candScore = cand.score + (inDomain && !tiers ? 1.5 : 0) + bonus;
                   if (!bestStronghold || candScore > bestStronghold.score) {
                     bestStronghold = { site, score: candScore, ...(tiers ? { tiers } : {}) };
                   }

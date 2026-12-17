@@ -52,6 +52,17 @@ const BROW_POINTS = 40;
 const HILL_BANK_DEGREES = 100;
 /** Share of a steep side's drop that is scree below its rock pitch on an upland or mountain mass. */
 const STEEP_SIDE_TALUS_SHARE = 0.5;
+/**
+ * Rock bands of a stepped stronghold's cliffs (stepped castle §9.1): the tallest single pitch per class and the ledge
+ * below each, so a tall crag stands as bands and ledges (Hochosterwitz) rather than one wall from summit to scree.
+ */
+const CLIFF_BAND_METERS: Readonly<Record<FortReliefClass, number>> = { hill: 14, upland: 26, mountain: 38 };
+const CLIFF_LEDGE_RUN_METERS: Readonly<Record<FortReliefClass, number>> = { hill: 6, upland: 9, mountain: 12 };
+/** A stepped stronghold's rounded crown: its share of the rise, its bounds, and the slope it steepens to. */
+const CROWN_RISE_SHARE = 0.1;
+const CROWN_MIN_METERS = 3;
+const CROWN_MAX_METERS = 24;
+const CROWN_END_DEGREES = 32;
 /** Share of a cliff's drop its talus takes (`talusDropShare`). */
 export const CLIFF_TALUS_SHARE = 0.2;
 
@@ -189,6 +200,8 @@ export interface StrongholdBlueprint {
   terraces: StrongholdTerrace[];
   access: StrongholdAccessLine[];
   accessBearing: number;
+  /** The rounded crown past the summit's brow (stepped castle §9.1); absent on a mesa or a lowland mound. */
+  crown?: { dropMeters: number; runMeters: number };
   /** Whether every placement rule held; false when the best placement found still broke one. */
   feasible: boolean;
 }
@@ -254,7 +267,9 @@ function faceAt(
   hub: number,
   water: number | undefined,
   cliff: VectorRockFace,
-  tailRun: number
+  tailRun: number,
+  /** The sheer wall a landform's defining scarp keeps (a scarp, a sea or river cliff, a mesa, a needle). */
+  sheer: VectorRockFace = cliff
 ): VectorRockFace {
   const a = angleDiff(theta, access),
     h = angleDiff(theta, hub),
@@ -270,19 +285,19 @@ function faceAt(
     case "mountain-pass":
       return h <= 75 * DEG ? cliff : a <= 40 * DEG || a >= 140 * DEG ? steep(30) : steep(45);
     case "river-bend":
-      return w <= 90 * DEG ? cliff : a <= 40 * DEG || a >= 145 * DEG ? steep(32) : steep(50);
+      return w <= 90 * DEG ? sheer : a <= 40 * DEG || a >= 145 * DEG ? steep(32) : steep(50);
     case "escarpment-edge":
-      return h <= 90 * DEG ? cliff : a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
+      return h <= 90 * DEG ? sheer : a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
     case "coastal-headland":
-      return w <= 120 * DEG ? cliff : a <= 40 * DEG ? steep(32) : steep(50);
+      return w <= 120 * DEG ? sheer : a <= 40 * DEG ? steep(32) : steep(50);
     case "crag-and-tail":
       return a <= 50 * DEG ? { kind: "slope", runMeters: tailRun } : a >= 150 * DEG ? steep(34) : cliff;
     case "cuesta-crest":
-      return a >= 110 * DEG ? cliff : a <= 60 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
+      return a >= 110 * DEG ? sheer : a <= 60 * DEG ? { kind: "slope", runMeters: tailRun } : steep(36);
     case "mesa":
-      return a <= 15 * DEG ? steep(50) : cliff;
+      return a <= 15 * DEG ? steep(50) : sheer;
     case "pinnacle":
-      return a <= 25 * DEG ? steep(36) : cliff;
+      return a <= 25 * DEG ? steep(36) : sheer;
     case "lowland-moated":
       return { kind: "slope", runMeters: 40 };
   }
@@ -551,13 +566,19 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       const theta = (i / BROW_POINTS) * TAU;
       return at(castlePoint, theta, browRadius(theta, axis));
     });
-  const cliff: VectorRockFace = {
+  // A stepped stronghold's cliffs stand as rock bands over ledges (§9.1); a landform's defining scarp (`sheer`) and a
+  // mesa keep one sheer wall.
+  const bands = steppedBrow
+    ? { bandMeters: CLIFF_BAND_METERS[reliefClass], ledgeRunMeters: CLIFF_LEDGE_RUN_METERS[reliefClass] }
+    : {};
+  const sheer: VectorRockFace = {
       kind: "cliff",
       batterDegrees: spec.batterDegrees,
       // Scree lies near 35°: its run is long enough that only its top is steeper than 45°.
       talusRunMeters: Math.round(cliffMeters * 0.6 + 10),
       talusDropShare: CLIFF_TALUS_SHARE
     },
+    cliff: VectorRockFace = { ...sheer, ...bands },
     footDistActual = Math.hypot(foothillHub[0] - castlePoint[0], foothillHub[1] - castlePoint[1]),
     // Ensure the rock mass's approach slope reaches natural ground before `foothillHub` so the hub stays off the rock.
     browClearRun = Math.max(40, footDistActual - browRadius(accessBearing, axis) - 18),
@@ -565,7 +586,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     minAccessSlopeDeg = Math.min(52, Math.ceil((Math.atan2(summitRise, browClearRun) / DEG) * 1.05));
   const faceOfEdge = brow.map((_, i) => {
     const theta = ((i + 0.5) / BROW_POINTS) * TAU,
-      rawFace = faceAt(archetype, theta, accessBearing, hubBearing, water, cliff, tailRun),
+      rawFace = faceAt(archetype, theta, accessBearing, hubBearing, water, cliff, tailRun, sheer),
       face =
         !lowland && rawFace.kind === "steep" && angleDiff(theta, accessBearing) <= 50 * DEG
           ? { kind: "steep" as const, slopeDegrees: Math.max(rawFace.slopeDegrees, minAccessSlopeDeg) }
@@ -580,7 +601,8 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
         kind: "cliff" as const,
         batterDegrees: face.slopeDegrees,
         talusRunMeters: Math.round(summitRise * 0.9),
-        talusDropShare: STEEP_SIDE_TALUS_SHARE
+        talusDropShare: STEEP_SIDE_TALUS_SHARE,
+        ...bands
       };
     return face;
   });
@@ -636,10 +658,17 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     });
   }
 
+  const crownDrop = Math.min(CROWN_MAX_METERS, Math.max(CROWN_MIN_METERS, summitRise * CROWN_RISE_SHARE)),
+    crown =
+      steppedBrow && archetype !== "pinnacle"
+        ? { dropMeters: crownDrop, runMeters: Math.round((2 * crownDrop) / Math.tan(CROWN_END_DEGREES * DEG)) }
+        : undefined;
+
   return {
     archetype,
     reliefClass,
     hub: foothillHub,
+    ...(crown ? { crown } : {}),
     castlePoint,
     castleRadiusMeters: input.castleRadiusMeters,
     summitRise,

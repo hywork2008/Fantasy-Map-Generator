@@ -369,7 +369,9 @@ function validRockFace(v: unknown): boolean {
       (v.talusRunMeters as number) >= 0 &&
       finite(v.talusDropShare) &&
       (v.talusDropShare as number) >= 0 &&
-      (v.talusDropShare as number) <= 0.9
+      (v.talusDropShare as number) <= 0.9 &&
+      (v.bandMeters === undefined || (finite(v.bandMeters) && (v.bandMeters as number) >= 2)) &&
+      (v.ledgeRunMeters === undefined || (finite(v.ledgeRunMeters) && (v.ledgeRunMeters as number) > 0))
     );
   if (v.kind === "steep")
     return finite(v.slopeDegrees) && (v.slopeDegrees as number) >= 5 && (v.slopeDegrees as number) < 90;
@@ -429,6 +431,11 @@ function validRockMass(part: unknown): boolean {
         return false;
   }
   if (part.accessBearing !== undefined && !finite(part.accessBearing)) return false;
+  if (part.crown !== undefined) {
+    const c = part.crown;
+    if (!record(c) || !finite(c.dropMeters) || !finite(c.runMeters) || (c.dropMeters as number) < 0) return false;
+    if ((c.runMeters as number) <= 0) return false;
+  }
   if (part.roughness !== undefined) {
     const r = part.roughness;
     if (

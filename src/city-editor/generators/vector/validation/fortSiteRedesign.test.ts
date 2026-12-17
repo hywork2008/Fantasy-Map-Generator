@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
@@ -9,6 +10,7 @@ import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/gener
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { earthworkHeight } from "@/city-editor/generators/vector/relief";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefSetting, FortTerrainSetting } from "@/city-editor/types/generationSettings";
@@ -25,7 +27,7 @@ function generateStandaloneFort(options: {
   fortRelief: FortReliefSetting;
   population: number;
   elevationRelief?: number;
-  route?: "plain" | "river" | "coast";
+  route?: "plain" | "river" | "through" | "coast";
 }): VectorCityDocument {
   const settings: GenerationSettings = {
     ...defaultGenerationSettings(),
@@ -40,9 +42,11 @@ function generateStandaloneFort(options: {
   const waterPatch =
     options.route === "river"
       ? { rivers: ["meander"] }
-      : options.route === "coast"
-        ? { coast: "bay", rivers: [] }
-        : { rivers: [] };
+      : options.route === "through"
+        ? { rivers: ["through"] }
+        : options.route === "coast"
+          ? { coast: "bay", rivers: [] }
+          : { rivers: [] };
   settings.config = withPortTargets({
     ...settings.config,
     ...(waterPatch as Partial<GenerationSettings["config"]>),
@@ -208,6 +212,26 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
       expect(validateVectorDocument(doc)).toEqual([]);
       expect(detectWallWaterViolations(doc, 2.0)).toEqual([]);
       assertRoadsConnectedAndReachEdge(doc);
+      // The river's valley does not grade the rock down under the castle: every tier's floor is the ground there.
+      const terrain = vectorTerrain(doc);
+      for (const tier of castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []))
+        expect(terrain.heightAt(polygonCentroid(tier.outline))).toBeCloseTo(tier.levelMeters, 0);
     }
+  });
+
+  it("keeps a river-bend castle on its rock instead of on the river's valley floor (seed 933va1)", () => {
+    const doc = generateStandaloneFort({
+        seed: "933va1",
+        fortTerrain: "river-bend",
+        fortRelief: "upland",
+        population: 800,
+        route: "through"
+      }),
+      rock = strongholdRock(doc)!,
+      terrain = vectorTerrain(doc),
+      tiers = castleTiersFromEarthworks(doc.environment?.relief?.earthworks ?? []);
+    expect(terrain.heightAt(polygonCentroid(rock.brow))).toBeGreaterThan(rock.summitMeters - 15);
+    expect(tiers.length).toBeGreaterThan(1);
+    for (const tier of tiers) expect(terrain.heightAt(polygonCentroid(tier.outline))).toBeCloseTo(tier.levelMeters, 0);
   });
 });

@@ -11,6 +11,12 @@ const FACE_BLEND_METERS = 10;
 const BROW_WAVELENGTH_METERS = 14;
 /** Wavelength (m) of the faces' roughness, along the perimeter and outward. */
 const FACE_WAVELENGTH_METERS = 9;
+/** Slope of the ledge below each rock band of a banded cliff (`bandMeters`). */
+const LEDGE_DEGREES = 20;
+/** Width of a banded cliff's ledge where its face does not say. */
+const LEDGE_RUN_METERS = 8;
+/** Wavelength (m) along the perimeter over which a banded cliff's pitches and ledges change their size. */
+const BAND_WAVELENGTH_METERS = 45;
 /** A cut through rock over an access way has sides at 1:1. */
 const CUT_SIDE_GRADE = 1;
 const DEG = Math.PI / 180;
@@ -18,6 +24,8 @@ const DEG = Math.PI / 180;
 interface Ring {
   points: Point[];
   level: number;
+  /** Whether the part's rounded crown falls past this ring's brow (the summit's only). */
+  crowned: boolean;
   /** Cumulative perimeter length at each vertex; `cum[n]` is the whole perimeter. */
   cum: number[];
   /** Face index of each edge. */
@@ -47,6 +55,7 @@ interface Compiled {
   rings: Ring[];
   faces: VectorRockFace[];
   access: Access[];
+  crown?: { drop: number; run: number };
   brow: number;
   face: number;
   seed: number;
@@ -85,7 +94,7 @@ function cumulative(points: readonly Point[], closed: boolean): number[] {
   return cum;
 }
 
-function ring(points: Point[], level: number, faceOf: number[]): Ring {
+function ring(points: Point[], level: number, faceOf: number[], crowned = false): Ring {
   const n = points.length;
   const cum = cumulative(points, true);
   const changes: Ring["changes"] = [];
@@ -93,7 +102,7 @@ function ring(points: Point[], level: number, faceOf: number[]): Ring {
     const before = faceOf[(i - 1 + n) % n];
     if (before !== faceOf[i]) changes.push({ at: cum[i], before, after: faceOf[i] });
   }
-  return { points, level, cum, faceOf, changes, box: box(points) };
+  return { points, level, crowned, cum, faceOf, changes, box: box(points) };
 }
 
 function compile(part: VectorReliefRockMassPart): Compiled {
@@ -116,17 +125,21 @@ function compile(part: VectorReliefRockMassPart): Compiled {
   for (const f of faces) {
     if (f.kind === "cliff") {
       reachPerMeter = Math.max(reachPerMeter, 1 / Math.tan(Math.min(89, Math.max(30, f.batterDegrees)) * DEG));
-      reachFixed = Math.max(reachFixed, Math.max(1, f.talusRunMeters));
+      reachFixed = Math.max(reachFixed, Math.max(1, f.talusRunMeters) + bandedLedgeReach(f));
     } else if (f.kind === "steep")
       reachPerMeter = Math.max(reachPerMeter, 1 / Math.tan(Math.min(89, Math.max(5, f.slopeDegrees)) * DEG));
     else reachFixed = Math.max(reachFixed, Math.max(1, f.runMeters));
   }
+  const crown =
+    part.crown && part.crown.dropMeters > 0 && part.crown.runMeters > 0
+      ? { drop: part.crown.dropMeters, run: part.crown.runMeters }
+      : undefined;
   c = {
     summit: part.summitMeters,
     reachPerMeter,
-    reachFixed,
+    reachFixed: reachFixed + (crown?.run ?? 0),
     rings: [
-      ring(part.brow, part.summitMeters, faceOf),
+      ring(part.brow, part.summitMeters, faceOf, crown !== undefined),
       ...terraces.map((t, k) =>
         ring(t.brow, t.levelMeters, new Array<number>(t.brow.length).fill(t.face ? part.faces.length + 1 + k : 0))
       )
@@ -141,6 +154,7 @@ function compile(part: VectorReliefRockMassPart): Compiled {
       side: Math.tan(Math.min(80, Math.max(10, a.sideDegrees ?? 45)) * DEG),
       box: box(a.line)
     })),
+    crown,
     brow: Math.max(0, part.roughness?.browMeters ?? 0),
     face: Math.max(0, part.roughness?.faceMeters ?? 0),
     seed: part.roughness?.seed ?? 0
@@ -182,18 +196,40 @@ function cyclicNoise2(t: number, u: number, cells: number, seed: number): number
 }
 
 /** How far below the brow the face has fallen `e` metres out, on a total drop `drop` to the ground. */
-function faceDrop(face: VectorRockFace, e: number, drop: number): number {
+function faceDrop(face: VectorRockFace, e: number, drop: number, vary?: { band: number; ledge: number }): number {
   if (face.kind === "cliff") {
     const tan = Math.tan(Math.min(89, Math.max(30, face.batterDegrees)) * DEG),
       share = Math.min(0.9, Math.max(0, face.talusDropShare)),
       cliffDrop = drop * (1 - share),
-      cliffRun = cliffDrop / tan;
-    if (e <= cliffRun) return e * tan;
+      band = face.bandMeters !== undefined && face.bandMeters >= 2 ? face.bandMeters * (vary?.band ?? 1) : undefined;
+    let cliffRun = cliffDrop / tan;
+    if (band !== undefined && cliffDrop > band) {
+      // Rock bands `band` high, each followed by a ledge: the pitch and the ledge repeat down to the cliff's foot.
+      const ledgeRun = Math.max(0.5, (face.ledgeRunMeters ?? LEDGE_RUN_METERS) * (vary?.ledge ?? 1)),
+        ledgeTan = Math.tan(LEDGE_DEGREES * DEG),
+        pitchRun = band / tan,
+        periodRun = pitchRun + ledgeRun,
+        periodDrop = band + ledgeRun * ledgeTan,
+        inPeriod = (r: number) => (r <= pitchRun ? r * tan : band + (r - pitchRun) * ledgeTan),
+        full = Math.floor(cliffDrop / periodDrop),
+        rest = cliffDrop - full * periodDrop;
+      cliffRun = full * periodRun + (rest <= band ? rest / tan : pitchRun + (rest - band) / ledgeTan);
+      if (e <= cliffRun) {
+        const k = Math.floor(e / periodRun);
+        return Math.min(cliffDrop, k * periodDrop + inPeriod(e - k * periodRun));
+      }
+    } else if (e <= cliffRun) return e * tan;
     const t = (e - cliffRun) / Math.max(1, face.talusRunMeters);
     return t >= 1 ? drop : cliffDrop + drop * share * (1 - (1 - t) * (1 - t));
   }
   if (face.kind === "steep") return Math.min(drop, e * Math.tan(Math.min(89, Math.max(5, face.slopeDegrees)) * DEG));
   return drop * fade(Math.min(1, e / Math.max(1, face.runMeters)));
+}
+
+/** The most a banded cliff's ledges add to its reach: enough ledges for a 400 m fall. */
+function bandedLedgeReach(face: Extract<VectorRockFace, { kind: "cliff" }>): number {
+  if (face.bandMeters === undefined || face.bandMeters < 2) return 0;
+  return Math.ceil(400 / (face.bandMeters * 0.6)) * 1.5 * Math.max(1, face.ledgeRunMeters ?? LEDGE_RUN_METERS);
 }
 
 /** Signed distance to a closed ring (negative inside) and the perimeter position of its nearest point. */
@@ -240,7 +276,23 @@ function ringHeight(c: Compiled, r: Ring, ground: number, p: Point): number {
     recede = c.brow ? (c.brow * (cyclicNoise((at / perimeter) * browCells, browCells, c.seed) + 1)) / 2 : 0,
     e = signed + recede;
   if (e <= 0) return r.level;
-  const fall = (face: VectorRockFace) => faceDrop(face, e, drop);
+  // A rounded crown: the ground eases off the brow, steepening, before the faces fall from its foot (stepped §9.1).
+  let crownDrop = 0,
+    out = e;
+  if (r.crowned && c.crown) {
+    const cd = Math.min(c.crown.drop, drop * 0.5);
+    if (e <= c.crown.run) return r.level - cd * (e / c.crown.run) ** 2;
+    crownDrop = cd;
+    out = e - c.crown.run;
+  }
+  const faceTotal = drop - crownDrop;
+  // Banded cliffs' pitches and ledges grow and shrink along the perimeter: ledges tilt and pinch out, not rings.
+  const bandCells = Math.max(3, Math.round(perimeter / BAND_WAVELENGTH_METERS)),
+    vary = {
+      band: 0.6 + 0.8 * ((cyclicNoise((at / perimeter) * bandCells, bandCells, c.seed + 31) + 1) / 2),
+      ledge: 0.25 + 1.25 * ((cyclicNoise((at / perimeter) * bandCells, bandCells, c.seed + 37) + 1) / 2)
+    };
+  const fall = (face: VectorRockFace) => faceDrop(face, out, faceTotal, vary);
   let fallen = fall(c.faces[r.faceOf[edge]]);
   // Two runs' faces meet over FACE_BLEND_METERS of the perimeter either side of where they change.
   for (const change of r.changes) {
@@ -252,14 +304,14 @@ function ringHeight(c: Compiled, r: Ring, ground: number, p: Point): number {
     fallen = fall(c.faces[change.before]) * (1 - w) + fall(c.faces[change.after]) * w;
     break;
   }
-  if (c.face && fallen < drop) {
-    const share = fallen / drop,
+  if (c.face && fallen < faceTotal) {
+    const share = fallen / faceTotal,
       cells = Math.max(3, Math.round(perimeter / FACE_WAVELENGTH_METERS)),
       wobble = cyclicNoise2((at / perimeter) * cells, e / FACE_WAVELENGTH_METERS, cells, c.seed + 17);
     // Zero at the brow and at the foot, so the summit stays level and the face meets the ground.
     fallen += c.face * wobble * 4 * share * (1 - share);
   }
-  return r.level - Math.min(drop, Math.max(0, fallen));
+  return r.level - crownDrop - Math.min(faceTotal, Math.max(0, fallen));
 }
 
 /**
