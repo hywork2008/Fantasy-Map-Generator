@@ -3,6 +3,7 @@
  * laborPointsPerLot is an authored constant (policy A) — not solved at runtime from expected/lots.
  */
 
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNESS_SETS_PER_LOT } from "./armsStockpile";
@@ -370,7 +371,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     // 0.8 kg a breeding or old horse a year, about 0.106 horses a person (docs/plan/iron-uses-1300.md §7.1). In a
     // market the floor counts the market's horses instead (horseshoeDemand.ts); this rate is the fallback.
-    annualLotsPerPerson: 0.00085,
+    annualLotsPerPerson: (PER_PERSON_NEEDS.horseshoes.amount / 100) * FALLBACK_GROWN_HORSES_PER_PERSON,
     fixtureLotsPerMonth: 0.07,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -384,7 +385,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // The State's yards order the hulls' iron too (docs/plan/ship-value.md §6.5).
     provenances: ["householdPerCapita", "strategicOrder"],
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
-    annualLotsPerPerson: 0.0005,
+    annualLotsPerPerson: PER_PERSON_NEEDS.nails.amount / 100,
     fixtureLotsPerMonth: 0.04,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -399,7 +400,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.3,
     provenances: ["householdPerCapita"],
     // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
-    annualLotsPerPerson: 0.0003,
+    annualLotsPerPerson: PER_PERSON_NEEDS.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -415,7 +416,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.2,
     provenances: ["householdPerCapita"],
     // 0.02 kg a town person a year (setting townPewterKgPerPerson, docs/plan/dyes-lead-pewter-1300.md §3.2).
-    annualLotsPerPerson: 0.0002,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townPewter.amount / 100,
     fixtureLotsPerMonth: 0.02,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -433,7 +434,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // orders its own (metallurgWork.ts). The per-person rate follows the settings (armsStockpile.ts); this one
     // is the defaults' (0.056 kg over 25 years, 500 kg a set).
     provenances: ["householdPerCapita", "militaryLedger"],
-    annualLotsPerPerson: 0.056 / 500 / 25,
+    annualLotsPerPerson: PER_PERSON_NEEDS.militiaArms.amount / 500 / PER_PERSON_NEEDS.militiaArms.lifetimeYears,
     fixtureLotsPerMonth: 0.4,
     laborPointsPerLotAtDefaultRate: 0.0675,
     residualWeight: 0,
@@ -510,7 +511,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.7,
     provenances: ["householdPerCapita"],
     // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
-    annualLotsPerPerson: 0.005,
+    annualLotsPerPerson: PER_PERSON_NEEDS.ceramics.amount / 400,
     fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
@@ -595,7 +596,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.6,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 10 / 900,
+    annualLotsPerPerson: PER_PERSON_NEEDS.preservedFood.amount / 900,
     fixtureLotsPerMonth: 8.333,
     laborPointsPerLotAtDefaultRate: 0.0005,
     residualWeight: 1,
@@ -611,7 +612,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.2,
     portShare: 0.15,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 100,
+    annualLotsPerPerson: PER_PERSON_NEEDS.tallowCandles.amount / 100,
     fixtureLotsPerMonth: 7.5,
     laborPointsPerLotAtDefaultRate: 0.00015,
     residualWeight: 1,
@@ -628,7 +629,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.2,
     portShare: 0.15,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 2000,
+    annualLotsPerPerson: PER_PERSON_NEEDS.waxCandles.amount / 100,
     fixtureLotsPerMonth: 0.75,
     laborPointsPerLotAtDefaultRate: 0.00015,
     residualWeight: 1,
@@ -644,7 +645,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.05,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 120,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townSoap.amount / 2 / 120,
     floorFromTownSoap: true,
     fixtureLotsPerMonth: 6.25,
     laborPointsPerLotAtDefaultRate: 0.0002,
@@ -660,7 +661,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.05,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 120,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townSoap.amount / 2 / 120,
     floorFromTownSoap: true,
     fixtureLotsPerMonth: 6.25,
     laborPointsPerLotAtDefaultRate: 0.0002,

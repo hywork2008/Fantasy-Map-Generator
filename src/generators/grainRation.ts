@@ -1,10 +1,11 @@
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { getMarketSettings, MARKET_SETTINGS_KEY } from "@/simulation/marketSettings";
 import { worldSettings } from "@/simulation/worldSettings";
 import type { GrainRation } from "./settlementClearance.types";
 
 export type { GrainRation } from "./settlementClearance.types";
 
-const KCAL_PER_DAY = 2000;
+const KCAL_PER_DAY = PER_PERSON_NEEDS.staple.amount;
 const DAYS_PER_YEAR = 365.24;
 const GRAIN_KCAL_PER_KG = 3400;
 /** Share of the grain calories drunk as ale (London c.1300, Campbell et al. 1993). */

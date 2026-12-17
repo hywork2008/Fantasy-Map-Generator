@@ -1,3 +1,4 @@
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import {
   getGoods,
   getMarketCellColumn,
@@ -43,7 +44,7 @@ import { postStock, setStock } from "./stockMoves";
 /** The normalized physical quantity represented by Salt's `bag` Good unit. */
 export const SALT_KILOGRAMS_PER_BAG = 60;
 /** Ordinary household cooking and dietary use: 3.6 kg/person/year (10 g/day planning baseline). */
-export const SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR = 3.6;
+export const SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR = PER_PERSON_NEEDS.householdSalt.amount;
 /** Provisional model assumptions, not calibrated medieval purchase rates (Salt S0). */
 export const SALT_LIVESTOCK_ANNUAL_KG: Readonly<Record<string, number>> = {
   Cattle: 20,

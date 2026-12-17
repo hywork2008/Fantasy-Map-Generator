@@ -12,6 +12,7 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import { getSimulationYear } from "@/extensions/economy/context/economyApi";
 import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
@@ -166,7 +167,7 @@ export interface SlaughterResult {
 }
 
 /** Meat a townsperson buys in a year (provisional; docs/plan/livestock-meat-sales.md §2.1). */
-export const URBAN_MEAT_KG_PER_PERSON_YEAR = 25;
+export const URBAN_MEAT_KG_PER_PERSON_YEAR = PER_PERSON_NEEDS.urbanMeat.amount;
 /**
  * Share of a town household purse, after this month's staple bill, the month's meat may take
  * (provisional). When the staple is not yet paid, its bill is held back from the purse first.
