@@ -180,6 +180,11 @@ export type VectorEarthwork =
       widthMeters: number;
       /** Lateral bank width (m) over which cut/fill blends smoothly back into natural ground. */
       bankWidthMeters: number;
+      /**
+       * Most the roadbed may stand over the ground (m); unset is the cut's 1.5 m. A castle's road raises more below its
+       * gate, where it comes down from the gate's floor onto the slope (redesign N2).
+       */
+      maxFillMeters?: number;
     };
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §8). The ground is a function of the

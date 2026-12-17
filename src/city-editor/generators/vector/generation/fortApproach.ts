@@ -818,6 +818,28 @@ export interface BuildFortApproachPlatformInput {
   styleOutworkHalfWidthMeters?: number;
   otherRoadLines?: readonly Point[][];
   waterPolygons?: readonly VectorPolygon[];
+  /**
+   * The ground the platform would stand on. Given, a plain gate front (no viaduct, no barbican) is not raised more than
+   * `APPROACH_PLATFORM_MAX_FILL_METERS` over it: shortened toward the gate, else left out.
+   */
+  groundAt?: (p: Point) => number;
+}
+
+/**
+ * The most a plain gate-front platform is raised over the ground. On a natural slope below the gate (no gate plateau,
+ * redesign N2) a platform at the gate's level would stand as a tall bank its short edge run drops off.
+ */
+export const APPROACH_PLATFORM_MAX_FILL_METERS = 3;
+
+/** How far a platform at `level` stands over the lowest ground along its outline (its corners and side midpoints). */
+function platformFillMeters(outline: readonly Point[], level: number, groundAt: (p: Point) => number): number {
+  let low = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i],
+      b = outline[(i + 1) % outline.length];
+    low = Math.min(low, groundAt(a), groundAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]));
+  }
+  return level - low;
 }
 
 function minOutlineClearance(
@@ -919,10 +941,21 @@ export function buildFortApproachPlatform(
     tightPad = 1.8;
   }
 
+  const capFill = input.groundAt && !input.plan?.viaduct && !input.plan?.outerBarbican ? input.groundAt : undefined;
   for (const pad of [defaultPad, tightPad]) {
-    const s1 = baseEnd + pad;
+    let s1 = baseEnd + pad;
     const halfW = baseHalfW + pad;
-    const outline = orientedRect(input.gatePoint, outward, -2.5, s1, halfW);
+    let outline = orientedRect(input.gatePoint, outward, -2.5, s1, halfW);
+    if (capFill) {
+      while (
+        s1 > 1 &&
+        platformFillMeters(outline, input.gateLevelMeters, capFill) > APPROACH_PLATFORM_MAX_FILL_METERS
+      ) {
+        s1 -= 1;
+        outline = orientedRect(input.gatePoint, outward, -2.5, s1, halfW);
+      }
+      if (platformFillMeters(outline, input.gateLevelMeters, capFill) > APPROACH_PLATFORM_MAX_FILL_METERS) continue;
+    }
     const { clearMeters, overlapsWater } = minOutlineClearance(outline, otherRoads, waterPolys);
     if (!overlapsWater && clearMeters >= 0.5) {
       return {

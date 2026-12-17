@@ -590,7 +590,9 @@ function validVectorRelief(r: unknown): boolean {
         (w.widthMeters as number) > 30 ||
         !finite(w.bankWidthMeters) ||
         (w.bankWidthMeters as number) < 0 ||
-        (w.bankWidthMeters as number) > 40
+        (w.bankWidthMeters as number) > 40 ||
+        (w.maxFillMeters !== undefined &&
+          (!finite(w.maxFillMeters) || (w.maxFillMeters as number) < 0 || (w.maxFillMeters as number) > 15))
       )
         return false;
     } else return false;

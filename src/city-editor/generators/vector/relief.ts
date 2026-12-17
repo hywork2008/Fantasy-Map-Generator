@@ -283,7 +283,12 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
     ROAD_GRADE_BOUNDS.set(e, box);
   }
   const half = e.widthMeters / 2,
-    maxReach = half + Math.max(e.bankWidthMeters, ROAD_GRADE_MAX_CUT_METERS / ROAD_GRADE_MAX_BANK_SLOPE + 4);
+    maxReach =
+      half +
+      Math.max(
+        e.bankWidthMeters,
+        Math.max(ROAD_GRADE_MAX_CUT_METERS, e.maxFillMeters ?? 0) / ROAD_GRADE_MAX_BANK_SLOPE + 4
+      );
   if (
     point[0] < box[0] - maxReach ||
     point[1] < box[1] - maxReach ||
@@ -313,7 +318,10 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
   const d = Math.sqrt(bestDistSq);
   // Clamp cut/fill relative to local ground so a road crossing a slope or knoll stays near the surface instead of
   // carving a canyon trench.
-  const target = Math.max(ground - ROAD_GRADE_MAX_CUT_METERS, Math.min(ground + ROAD_GRADE_MAX_CUT_METERS, bestLevel)),
+  const target = Math.max(
+      ground - ROAD_GRADE_MAX_CUT_METERS,
+      Math.min(ground + (e.maxFillMeters ?? ROAD_GRADE_MAX_CUT_METERS), bestLevel)
+    ),
     diff = Math.abs(target - ground);
   if (diff < 1e-4) return ground;
   const bank = Math.max(e.bankWidthMeters, diff / ROAD_GRADE_MAX_BANK_SLOPE);

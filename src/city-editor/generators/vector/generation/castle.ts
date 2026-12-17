@@ -2763,6 +2763,10 @@ function selfCrossing(line: Point[]): boolean {
 
 /** Radius the ascent's road turns on: small, so it keeps to a ramp's top round a switchback. */
 const ASCENT_TURN_METERS = 6;
+/** How far past the curtain a gate's road runs straight before it may turn along the slope. */
+const ASCENT_GATE_CLEAR_METERS = 4;
+/** The steepest fall a gate's straight leg may take down a natural slope before it is cut to the curtain's clearance. */
+const ASCENT_STRAIGHT_MAX_FALL = 0.25;
 /** Half the width of a castle's approach road (`buildVectorFeature`). */
 const APPROACH_HALF_WIDTH_METERS = 2;
 
@@ -2814,9 +2818,19 @@ function strongholdAscentRoute(
     sideLength = distance(side.a, side.b) || 1;
   let normal: Point = [-(side.b[1] - side.a[1]) / sideLength, (side.b[0] - side.a[0]) / sideLength];
   if (normal[0] * (start[0] - centre[0]) + normal[1] * (start[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
-  const head = way.natural ? target : way.course[0],
-    leg = Math.min(straightMeters, Math.max(4, distance(start, head) - 4)),
-    out: Point = [start[0] + normal[0] * leg, start[1] + normal[1] * leg],
+  const height = vectorGroundNow(doc),
+    head = way.natural ? target : way.course[0],
+    along = (m: number): Point => [start[0] + normal[0] * m, start[1] + normal[1] * m],
+    full = Math.min(straightMeters, Math.max(4, distance(start, head) - 4)),
+    // Down a natural slope (no gate plateau below the gate, redesign N2) a straight leg as long as the gate's works ask
+    // would run down the fall line and leave the road a drop: past the curtain the road turns along the slope instead,
+    // where the search winds it.
+    clear = (pointInPolygon(start, precinct) ? ringDistance(start, precinct) : 0) + ASCENT_GATE_CLEAR_METERS,
+    leg =
+      way.natural && full > clear && (height(start) - height(along(full))) / full > ASCENT_STRAIGHT_MAX_FALL
+        ? clear
+        : full,
+    out = along(leg),
     downTo = (at: { point: Point; index: number }) =>
       way.natural
         ? [out]
@@ -2834,8 +2848,7 @@ function strongholdAscentRoute(
     nearest = samples.reduce((a, b) => (distance(b.point, target) < distance(a.point, target) ? b : a));
   if (distance(nearest.point, target) < 4) return compose([...downTo(nearest).slice(0, -1), target], []);
 
-  const height = vectorGroundNow(doc),
-    half = doc.frame.extentMeters / 2,
+  const half = doc.frame.extentMeters / 2,
     // The road winds on the map the town is cut to (`cropVectorCityToMap`).
     mapHalf = Math.min(
       half,
@@ -4020,6 +4033,16 @@ const APPROACH_GRADE_STEP_METERS = 8;
 /** Full roadbed width (m) and lateral slope blend width (m) of the post-route approach earthwork (redesign §4.3). */
 const APPROACH_GRADE_WIDTH_METERS = 5.5;
 const APPROACH_GRADE_BANK_METERS = 6;
+/**
+ * The road below a castle's gate comes down from its floor at this grade, steeper only where the road below falls so
+ * much faster that its bank would pass `APPROACH_GATE_MAX_FILL_METERS`.
+ */
+const APPROACH_GATE_DESCENT_GRADE = 0.3;
+/** How far below the gate the roadbed's line is read finely: where its bank stands. */
+const APPROACH_GATE_DESCENT_FINE_METERS = 60;
+const APPROACH_GATE_DESCENT_STEP_METERS = 2;
+/** The most that road is raised over the slope: a tier's retaining wall's height (`TIER_MAX_FILL_METERS`). */
+const APPROACH_GATE_MAX_FILL_METERS = 10;
 
 /**
  * Apply minimal cut/fill roadbed grading along the confirmed `feature:castle:approach` polyline alone (redesign §4.3).
@@ -4043,7 +4066,10 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
     pts: Point[] = [outside[0].point];
   let lastDist = outside[0].distance;
   for (let i = 1; i < outside.length - 1; i++) {
-    if (outside[i].distance - lastDist >= step) {
+    // Finer over the gate's descent, where the roadbed stands on a bank: a chord cut across a bend there would leave
+    // the road's edge off its bank.
+    const gateDescent = outside[i].distance - raw[0].distance <= APPROACH_GATE_DESCENT_FINE_METERS;
+    if (outside[i].distance - lastDist >= (gateDescent ? APPROACH_GATE_DESCENT_STEP_METERS : step)) {
       pts.push(outside[i].point);
       lastDist = outside[i].distance;
     }
@@ -4053,19 +4079,46 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
   if (pts.length < 2) return;
 
   const ground = vectorTerrain(doc).heightAt,
-    rawHeights = pts.map(p => ground(p));
-  let heights = rawHeights.slice();
+    rawHeights = pts.map(p => ground(p)),
+    // Below the gate the road comes down from the gate's floor no steeper than a walk: where the slope falls away
+    // faster (a gate ward on its retaining wall, no gate plateau below it, redesign N2) the roadbed is raised on a bank.
+    gateLevel = ground(raw[0].point),
+    stations = pts.map(p => {
+      let best = 0,
+        bestDist = Infinity;
+      for (const q of outside) {
+        const d = distance(q.point, p);
+        if (d < bestDist) {
+          bestDist = d;
+          best = q.distance - raw[0].distance;
+        }
+      }
+      return best;
+    }),
+    // Steeper where the road itself falls faster: the one grade that keeps the bank under its most everywhere.
+    descentGrade = Math.max(
+      APPROACH_GATE_DESCENT_GRADE,
+      ...stations.map((s, i) =>
+        s > 0 ? (gateLevel - rawHeights[i] - APPROACH_GATE_MAX_FILL_METERS) / s : APPROACH_GATE_DESCENT_GRADE
+      )
+    ),
+    floor = stations.map((s, i) =>
+      Math.min(rawHeights[i] + APPROACH_GATE_MAX_FILL_METERS, gateLevel - descentGrade * s)
+    );
+  let heights = rawHeights.map((h, i) => Math.max(h, floor[i]));
   // Gently smooth local terrain bumps along the roadbed while pinning the ends and clamping deviation from the
-  // natural surface to ±1.2 m so smoothing never carves a deep trench across a ridge or slope.
+  // natural surface to ±1.2 m (over the gate's descent, up to it) so smoothing never carves a deep trench across a
+  // ridge or slope.
   for (let pass = 0; pass < 2; pass++) {
     const next = heights.slice();
     for (let i = 1; i < heights.length - 1; i++) {
       const smoothed = 0.25 * heights[i - 1] + 0.5 * heights[i] + 0.25 * heights[i + 1];
-      next[i] = Math.max(rawHeights[i] - 1.2, Math.min(rawHeights[i] + 1.2, smoothed));
+      next[i] = Math.max(rawHeights[i] - 1.2, floor[i], Math.min(rawHeights[i] + 1.2, smoothed));
     }
     heights = next;
   }
-  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const fill = Math.max(0, ...heights.map((h, i) => h - rawHeights[i])),
+    r2 = (v: number) => Math.round(v * 100) / 100;
   relief.earthworks.push({
     kind: "road-grade",
     id: `${CASTLE_FEATURE_ID}:approach-grade`,
@@ -4073,7 +4126,8 @@ function gradeCastleApproach(doc: VectorCityDocument): void {
     line: pts,
     elevationsMeters: heights.map(r2),
     widthMeters: APPROACH_GRADE_WIDTH_METERS,
-    bankWidthMeters: APPROACH_GRADE_BANK_METERS
+    bankWidthMeters: APPROACH_GRADE_BANK_METERS,
+    ...(fill > 1.5 ? { maxFillMeters: Math.ceil(fill * 10) / 10 } : {})
   });
   invalidateVectorTerrain(doc);
 }
@@ -4897,7 +4951,8 @@ function raiseCastleDitches(
         styleOutworkReachMeters: styleReach,
         styleOutworkHalfWidthMeters: styleHalfW,
         otherRoadLines,
-        waterPolygons: allVectorWater(doc)
+        waterPolygons: allVectorWater(doc),
+        groundAt: vectorGroundNow(doc)
       });
       if (appPlatform) {
         works.push(appPlatform);

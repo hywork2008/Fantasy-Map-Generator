@@ -233,5 +233,14 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     expect(terrain.heightAt(polygonCentroid(rock.brow))).toBeGreaterThan(rock.summitMeters - 15);
     expect(tiers.length).toBeGreaterThan(1);
     for (const tier of tiers) expect(terrain.heightAt(polygonCentroid(tier.outline))).toBeCloseTo(tier.levelMeters, 0);
+    // No gate plateau below the gate ward (N2): the road turns along the slope past the curtain and comes down from the
+    // gate on a bank, instead of dropping 26 m in 13 m off the gate's front.
+    const near = samplePath(doc.paths[`${CASTLE_FEATURE_ID}:approach`])
+      .filter(s => s.distance <= 60)
+      .map(s => s.point);
+    for (let i = 1; i < near.length; i++) {
+      const run = Math.hypot(near[i][0] - near[i - 1][0], near[i][1] - near[i - 1][1]);
+      if (run > 1) expect(Math.abs(terrain.heightAt(near[i]) - terrain.heightAt(near[i - 1])) / run).toBeLessThan(0.5);
+    }
   });
 });
