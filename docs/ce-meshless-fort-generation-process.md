@@ -74,10 +74,10 @@ vectorRenderData(doc)                                           [renderData.ts]
   - 16 方位から登り口方位 `accessBearing` と山麓ハブ `foothillHub`（`blueprint.hub`、城から `280〜500 m`）を選定する。
   - 岩体の頂部輪郭 `brow`（40 頂点）、各辺の崖・斜面指定 `faces`、および以下の 2 つのテラス `terraces` を設計する:
     1. `lower-ward`（`multiWard` 時）: `brow` 外縁のすぐ先に置く下段テラス（`summitRise - 15 m`、崖 `cliff` 付き）。
-    2. `gate-plateau`（`upland` / `mountain` 時）: `accessBearing` 方向に離れた場所（`foothillHub` の約 55 m 手前）へ置く **44 m × 38 m の長方形テラス**（`summitRise - plateauDrop`、法面 `{ kind: "slope", runMeters: remainingToHub }`）。
+    2. ~~`gate-plateau`~~: 2026-12-17 の N2 で廃止（[再設計書](./plan/ce-meshless-fort-site-and-terrain-redesign.md) §9.6）。以前は `accessBearing` 方向の `foothillHub` の約 55 m 手前に 44 m × 38 m の長方形テラスを置いていた。頂から城門までの落差（`gateDrop`）は最下段の城門の位置の見積もりにだけ使う。
 - **注意点**:
   - 河川との離隔チェックは **`brow` の半径（約 60 m）** しか見ておらず、**岩山の裾野（崖＋タラス `115〜250 m`＋軟質山塊 `300 m` 以上）が河川の上に被さることは考慮していない**。
-  - `gate-plateau` は `rock-mass` の独立した水平長方形テラスとして `foothillHub` 付近の平地に配置される。
+  - N2 の前に保存した地図では、`gate-plateau` が `rock-mass` の独立した水平長方形テラスとして `foothillHub` 付近の平地に残っている。
 
 ### [4] 二層格子（軟質山塊）と岩体（`rock-mass`）の地形構築
 
@@ -168,7 +168,7 @@ vectorRenderData(doc)                                           [renderData.ts]
   Layer 1: 軟質山塊（lattice 33x33 + lattice 65x65 + noise）          ← [4] で生成
      │
      ▼ max()
-  Layer 2: 岩体（rock-mass: brow + lower-ward + gate-plateau + faces） ← [4] で生成
+  Layer 2: 岩体（rock-mass: brow + lower-ward + faces） ← [4] で生成（gate-plateau は N2 で廃止）
      │
      ▼ 上書き・加減算
   Layer 3: 土工（earthworks: platform / mound / road-grade / ditch）   ← [7][9] で生成

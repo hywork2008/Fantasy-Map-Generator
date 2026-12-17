@@ -49,7 +49,7 @@ const SUMMIT_OVERLAP_METERS = 6;
 export interface CastleTierPlanInput {
   /** The summit's ward: its outline and floor (tier 0). */
   summit: { outline: Point[]; levelMeters: number };
-  /** From the summit down to the gate plateau (§3.2). */
+  /** From the summit down the way up, toward the foot hub: the lowest tier on it is the gate ward (§3.2). */
   spine: Point[];
   /** Optional secondary spines down opposite/flank mountain slopes (§3.2, P4b: 0–2 branches). */
   flankSpines?: Point[][];

@@ -220,7 +220,7 @@ CE meshless で `settlementGroup === "fort"` を生成した保存データ（`t
 | R1〜R3（つづら折り尾の廃止・城中心・円形下書き廃止） | 実装済み。`fortSiteRedesign.test.ts` は通る |
 | 頂の形 | 平らな頂と一枚壁の柱（`summit-crag` 山岳で比高 309 m、崖縁から 50 m で 216 m 落ちる） |
 | 両斜面の段（副背骨 `flank-1` / `flank-2`） | 計画（`planCastleTiers`）では作られるが、選ばれる敷地は主背骨だけの帯になる。仮の敷地（`site.domain`）が登城側にしか無く、その内側の敷地に加点（+1.5）されていたため |
-| 門前台地（`gate-plateau`） | 麓の手前に四角い台地が残る（[生成過程](../ce-meshless-fort-generation-process.md) §5.2 の論点のまま） |
+| 門前台地（`gate-plateau`） | 麓の手前に四角い台地が残る（[生成過程](../ce-meshless-fort-generation-process.md) §5.2 の論点のまま）。N2 で廃止（§9.6） |
 | 段の間の通り道 | 離れた段（間に隙間がある段）には石段が無い。`steppedCastle.test.ts` の石段の数の検査は変更前から失敗している |
 
 ### 9.4 追加の段階
@@ -228,7 +228,7 @@ CE meshless で `settlementGroup === "fort"` を生成した保存データ（`t
 | 段階 | 内容 | 状態 |
 | --- | --- | --- |
 | **N1** | 岩山の形: 崖縁の外に丸い頂（`rock-mass.crown`）を足し、崖を岩の帯と岩棚（`cliff.bandMeters`・`ledgeRunMeters`）に分ける。地形の性格を決める崖（断崖縁の崖、海・川に面する崖、`cuesta-crest` の急崖、`mesa`・`pinnacle`）は一枚壁のまま。段の敷地選びで、両斜面に段を持つ敷地を優先する | 2026-12-17 実施 |
-| N2 | 門前台地（`gate-plateau`）の廃止。登城路の路盤整形（`road-grade`）と最下段の門郭で置き換える | 未着手 |
+| N2 | 門前台地（`gate-plateau`）の廃止。登城路の路盤整形（`road-grade`）と最下段の門郭で置き換える | 2026-12-17 実施（§9.6） |
 | N3 | 離れた段をつなぐ通り道（段状の城 §7 の `corridor`）。翼壁で囲む石段・坂を段の間に作る | 未着手 |
 | N4 | 散らばった城: 頂の主郭と、登城路沿いの門・小郭・塔を別々の囲いとして置き、登城路が順にくぐる（ホッホオスターヴィッツ型）。1 本の城壁で全体を囲む制約を外す | 未着手（設計が要る） |
 | N5 | 3D の描き分け: 急な面を岩の色で塗り、岩の帯の縁を細かい網目で描く | 未着手 |
@@ -251,3 +251,31 @@ N1 の値:
 - 修正（`vectorTerrain` の `buildTerrain`）: 岩体のある文書では、合成の順を「柔らかい地面 → 川谷 → 岩体（`max`）→ 川の幅から 6 m の峡谷（`ROCK_GORGE_RUN_METERS`）→ 土工 → 海岸」に改めた。川床も岩体を除いた地面から決める。岩体の無い文書の地面は変わらない。
 - 修正前に保存した地図は、段の床が低い高さで保存されているため、生成し直す必要がある。
 - 再発防止: `fortSiteRedesign.test.ts` に seed `933va1` の `river-bend` を足し、段の床が地面の高さと一致することを確かめる。
+
+### 9.6 N2 門前台地の廃止（2026-12-17）
+
+- 変更（`strongholdBlueprint.ts` の `buildStrongholdBlueprint`）: 岩体（`rock-mass`）の段丘（`terraces`）に門前台地（`gate-plateau`）を出さない。段丘は多郭（`multiWard`）の外郭（`lower-ward`）だけになる。`StrongholdTerrace.role` は `"lower-ward"` だけにした。
+- 登り口側の地形は岩体の自然な斜面（`faces` の `steep` / `slope`）のままとし、登城路（`feature:castle:approach`）は確定した線にだけ路盤整形（`road-grade`、`gradeCastleApproach`）を掛ける。段状の城では最下段の門郭（`gate-ward`）の先端に城門が開く（`lowestTierEnd`、変更なし）。
+- 段階ごとの「頂から城門までの落差」は残し、名を `FortReliefClassSpec.plateauDrop` から `gateDrop` に改めた（丘 0 m、高地 10〜30 m、山岳 20〜60 m）。台地は作らず、`gateReachable` で最下段の城門の位置を見積もるのにだけ使う。乱数の引く順は変えていないので、城の位置と登り口の方位は N2 の前と同じ所を選ぶ。
+- 保存互換: N2 の前に保存した地図の岩体は門前台地を段丘として持ったまま読み込み・評価される（`rockMass.ts` は変更なし）。
+- 再発防止: `strongholdRelief.test.ts` で、`crag-and-tail` 高地・多郭の段丘が `["lower-ward"]` だけであることを確かめる。
+
+N2 の前後の比較（独立生成 9 枚。`orphanAccessLegs`・`hasCircularTownDraft`・文書検証・`wallWaterViolations` は全件で 0 / `false` のまま）:
+
+| seed・地形 | 段の数 | 登城路の長さ | 登城路の最大勾配 | 変化 |
+| --- | --- | --- | --- | --- |
+| `7o2luz` `spur-fort` 高地（人口 5,000、段無し） | 0 → 0 | 318 → 1,183 m | 52 → 71% | 台地の緩い法面が無くなり、つづら折りが長くなった。城外軍営の急斜面の建物（`steepCampBuildings`）が 17 → 35 棟（R4 の急斜面禁止が未実装のため） |
+| `h6-standalone-spur-fort-0` 高地 | 7 → 6 | 467 → 272 m | 68 → 24% | 改善 |
+| `h6-standalone-summit-crag-0` 山岳 | 9 → 9 | 322 → 298 m | 118 → 70% | 改善 |
+| `h6-standalone-crag-and-tail-0` 高地 | 7 → 7 | 933 → 479 m | 53 → 81% | 途中に短い急区間 |
+| `n2-a` `ridge-crest` 山岳（段無し） | 0 → 0 | 421 → 786 m | 65 → 60% | つづら折りが長くなった |
+| `n2-b` `summit-crag` 高地 | 7 → 7 | 745 → 762 m | 55 → 103% | 城門の先 20〜30 m で急に落ちる |
+| `n2-c` `spur-fort` 山岳（段無し） | 0 → 0 | 439 → 810 m | 68 → 80% | つづら折りが長くなった |
+| `n2-d` `pinnacle` 高地（段無し） | 0 → 0 | 337 → 298 m | 76 → 27% | 改善 |
+| `933va1` `river-bend` 高地 | 6 → 6 | 576 → 243 m | 63 → 240% | 城門の先 20〜35 m で 26 m 落ちる |
+
+残った問題（次の作業）:
+
+- **城門の前の段差**: `933va1` と `n2-b` では、最下段の門郭が 32° の自然斜面に盛土で載り、谷側の先端に開いた城門の前で地面が急に落ちる。城門前の平場（`feature:castle:approach-platform`）が城門の高さ（`castleCurtainBaseLevel`）の盛土になり、その法面（`runMeters` 4〜14 m）が 20 m を超える落差を受け持つためである。N2 の前は門前台地がこの落差を隠していた（台地の方が門郭より高く、道は一度登ってから下りていた）。直し方の候補は、城門を等高線沿いの側面に開いて登城路を斜面に沿って出す、城門前の平場を地面より大きく盛らない、のいずれか。
+- 段の無い城（人口が多い・`ridge-crest` など）の登城路の延長と、城外軍営の急斜面への展開は R4（軍営の急斜面禁止）で扱う。
+

@@ -62,7 +62,8 @@ describe("stronghold blueprint and relief (steep-stronghold H2)", () => {
 
   it("passes the document check with its relief, terraces and ways up", () => {
     const res = buildStrongholdRelief({ ...BASE, archetype: "crag-and-tail", reliefClass: "upland", multiWard: true });
-    expect(res.blueprint.terraces.map(t => t.role)).toEqual(["lower-ward", "gate-plateau"]);
+    // No gate plateau (redesign N2): the castle's lowest tier is its gate ward and only the confirmed road is graded.
+    expect(res.blueprint.terraces.map(t => t.role)).toEqual(["lower-ward"]);
     const doc = createVectorDocument("stronghold-test", 2400);
     doc.frame.townExtentMeters = 800;
     doc.frame.rangeExtentMeters = 4000;

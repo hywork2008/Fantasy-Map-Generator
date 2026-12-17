@@ -29,9 +29,9 @@ const SWITCHBACK_EDGE_METERS = 30;
 const SWITCHBACK_LANDING_METERS = 30;
 /** Room between the castle's precinct and a road: the gate's approach ground and the road's half width. */
 const ROAD_CLEARANCE_METERS = 50;
-/** Height a cart road climbs from the foot hub to the gate plateau at most (§8.3). */
+/** Height a cart road climbs from the foot hub to the castle's lowest gate at most (§8.3). */
 export const CART_LEG_MAX_RISE_METERS = 160;
-/** Height pack tracks and stairs climb from the gate plateau to the castle at most (§8.3). */
+/** Height pack tracks and stairs climb from the castle's lowest gate to its summit at most (§8.3). */
 export const FOOT_LEG_MAX_RISE_METERS = 160;
 /** The rise no relief multiplier may take a stronghold past (§5.2). */
 export const STRONGHOLD_MAX_RISE_METERS = 400;
@@ -77,8 +77,11 @@ export interface FortReliefClassSpec {
   distance: [number, number];
   /** Fall of the way up (the tail the roads wind up in H4), as a fraction. */
   tailGrade: number;
-  /** How far the gate plateau lies below the summit; 0 has none. */
-  plateauDrop: [number, number];
+  /**
+   * How far below the summit the castle's lowest gate (its gate ward) is expected; 0 keeps it by the summit. Only sizes
+   * the run the castle's tiers take down the way up; no terrace is built there (redesign N2).
+   */
+  gateDrop: [number, number];
   /** A cliff's batter. */
   batterDegrees: number;
   /** Flanks of the spur the way up runs down (`sideDegrees` of the rock mass's access). */
@@ -97,7 +100,7 @@ export const FORT_RELIEF_CLASS_SPECS: Readonly<Record<FortReliefClass, FortRelie
     distance: [120, 250],
     // A cart road climbs a hill's ramp; a mule track an upland's; a mountain's is a walk with flights of stairs (§8.1).
     tailGrade: 0.1,
-    plateauDrop: [0, 0],
+    gateDrop: [0, 0],
     batterDegrees: 70,
     spurFlankDegrees: 44,
     massifRadiusPerMeter: 2.2,
@@ -109,7 +112,7 @@ export const FORT_RELIEF_CLASS_SPECS: Readonly<Record<FortReliefClass, FortRelie
     cliffShare: [0.35, 0.65],
     distance: [200, 400],
     tailGrade: 0.18,
-    plateauDrop: [10, 30],
+    gateDrop: [10, 30],
     batterDegrees: 78,
     spurFlankDegrees: 33,
     massifRadiusPerMeter: 2,
@@ -121,7 +124,7 @@ export const FORT_RELIEF_CLASS_SPECS: Readonly<Record<FortReliefClass, FortRelie
     cliffShare: [0.4, 0.65],
     distance: [280, 500],
     tailGrade: 0.28,
-    plateauDrop: [20, 60],
+    gateDrop: [20, 60],
     batterDegrees: 83,
     spurFlankDegrees: 36,
     massifRadiusPerMeter: 1.5,
@@ -163,7 +166,7 @@ export function resolveFortReliefClass(
 }
 
 export interface StrongholdTerrace {
-  role: "lower-ward" | "gate-plateau";
+  role: "lower-ward";
   brow: Point[];
   levelMeters: number;
   /** How it falls where the summit's faces do not cover it; unset falls as the spur's flanks. */
@@ -444,20 +447,20 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   // Farthest the brow reaches from the castle (its radius already carries the stretch).
   const reach = Math.max(...Array.from({ length: 72 }, (_, i) => browRadius((i / 72) * TAU, 0)));
 
-  // Gate plateau below the summit: the class's drop, deeper where the cart leg could not climb the rest (§8.2–8.3).
-  const plateauDrop =
-    spec.plateauDrop[1] <= 0
+  // The lowest gate below the summit: the class's drop, deeper where the cart leg could not climb the rest (§8.2–8.3).
+  const gateDrop =
+    spec.gateDrop[1] <= 0
       ? 0
       : Math.min(
           summitRise - 5,
-          Math.max(rng.range(spec.plateauDrop[0], spec.plateauDrop[1]), summitRise - CART_LEG_MAX_RISE_METERS)
+          Math.max(rng.range(spec.gateDrop[0], spec.gateDrop[1]), summitRise - CART_LEG_MAX_RISE_METERS)
         );
   const wardDrop = input.multiWard ? (reliefClass === "hill" ? 5 : reliefClass === "upland" ? 10 : 15) : 0;
   const tailGrade = archetype === "crag-and-tail" ? spec.tailGrade * 0.75 : spec.tailGrade,
     // The lower ward is reached from the summit's brow by its own ramp, as steep as a flight of steps (§9).
     wardLength = input.multiWard ? Math.max(30, wardDrop / WARD_RAMP_GRADE + 8) : 0,
-    plateauLength = plateauDrop > 0 ? 70 : 0,
-    tailLength = (summitRise - wardDrop) / tailGrade + wardLength + plateauLength;
+    gateLength = gateDrop > 0 ? 70 : 0,
+    tailLength = (summitRise - wardDrop) / tailGrade + wardLength + gateLength;
 
   const townHalf = input.townExtentMeters / 2;
   const inTown = (p: Point, margin = reach + 20) =>
@@ -493,7 +496,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   }
   if (!castleCandidates.length) castleCandidates.push({ point: origin, offset: 0, broken: originBroken });
 
-  const plateauRun = plateauDrop > 0 ? Math.max(0, plateauDrop - wardDrop) / tailGrade : 0,
+  const gateRun = gateDrop > 0 ? Math.max(0, gateDrop - wardDrop) / tailGrade : 0,
     minFootDist = Math.max(reach + 85, Math.min(spec.distance[0], townHalf - 70)),
     maxFootCap = Math.min(townHalf - 55, input.maxFoothillDistanceMeters ?? townHalf - 55),
     maxFootDist = Math.max(minFootDist, Math.min(maxFootCap, spec.distance[1])),
@@ -504,7 +507,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   // town square, stays clear of non-river water and rivers, and leaves enough run toward the foothill hub.
   const gateReachable = (castle: Point, access: number, foot: Point) => {
     const head = at(castle, access, reach),
-      spineLen = Math.min(tailLength, wardLength + (plateauDrop > 0 ? plateauRun + plateauLength * 0.5 : 30)),
+      spineLen = Math.min(tailLength, wardLength + (gateDrop > 0 ? gateRun + gateLength * 0.5 : 30)),
       room = roomAlong(head, access, townHalf),
       gateDist = Math.min(spineLen, Math.max(0, room - (GATE_EDGE_MARGIN_METERS - SWITCHBACK_EDGE_METERS))),
       gate = at(castle, access, reach + gateDist),
@@ -512,7 +515,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     if (Math.abs(gate[0]) > gateEdge || Math.abs(gate[1]) > gateEdge) return false;
     if (nearWater(gate, WATER_CLEARANCE_METERS, waterPolys, rivers)) return false;
     if (crossesRiver(head, gate, rivers)) return false;
-    const gateRise = Math.max(0, summitRise - (plateauDrop > 0 ? plateauDrop : wardDrop));
+    const gateRise = Math.max(0, summitRise - (gateDrop > 0 ? gateDrop : wardDrop));
     const roomToFoot = Math.hypot(foot[0] - gate[0], foot[1] - gate[1]);
     if (roomToFoot < 15 && gateRise > 30) return false;
     return true;
@@ -613,18 +616,17 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     else faces.push({ from: i, to: i, face: faceOfEdge[i] });
   }
 
-  // Terraces along the access bearing: optional lower ward and gate plateau. Pre-carved switchback ramps in
-  // `rock-mass.access` are omitted (redesign §4.3); roadbed grading is applied only along the confirmed approach road.
+  // Terraces along the access bearing: the optional lower ward only. Pre-carved switchback ramps in `rock-mass.access`
+  // are omitted (redesign §4.3), and so is the gate plateau (N2): the castle's lowest tier is its gate ward, and the
+  // approach road is graded only along its confirmed line (`road-grade`).
   const exit = browRadius(accessBearing, axis),
     terraces: StrongholdTerrace[] = [],
     access: StrongholdAccessLine[] = [];
-  let s = exit,
-    level = summitRise;
   if (wardDrop > 0) {
     terraces.push({
       role: "lower-ward",
       brow: rect(
-        at(castlePoint, accessBearing, s + wardLength / 2 - 4),
+        at(castlePoint, accessBearing, exit + wardLength / 2 - 4),
         accessBearing,
         wardLength + 8,
         baseRadius * 1.2
@@ -633,31 +635,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       // A lower ward is a ledge under the summit's cliffs: it falls as they do, not as a skirt down to the valley.
       ...(lowland ? {} : { face: cliff })
     });
-    s += wardLength;
-    level = summitRise - wardDrop;
   }
-  const cursor = at(castlePoint, accessBearing, s);
-  if (plateauDrop > 0) {
-    const plateauLevel = summitRise - plateauDrop,
-      platLen = Math.min(plateauLength, 44),
-      run = Math.max(0, (level - plateauLevel) / tailGrade),
-      // Keep the gate plateau well short of `foothillHub` so its eased slope blends into the hillside before the hub.
-      maxOffset = Math.max(
-        0,
-        Math.min(roomAlong(cursor, accessBearing, townHalf) - platLen, footDistActual - s - platLen - 55)
-      ),
-      offset = Math.min(run, maxOffset),
-      plateauStart = at(cursor, accessBearing, offset),
-      remainingToHub = Math.max(20, footDistActual - (s + offset + platLen) - 12);
-    terraces.push({
-      role: "gate-plateau",
-      brow: rect(at(plateauStart, accessBearing, platLen / 2), accessBearing, platLen, 38),
-      levelMeters: plateauLevel,
-      // Ease the gate plateau's flanks into the natural slope instead of a sharp box cut into the hillside (§4.3).
-      face: { kind: "slope", runMeters: Math.max(20, Math.min(remainingToHub, Math.round(plateauLevel * 1.1))) }
-    });
-  }
-
   const crownDrop = Math.min(CROWN_MAX_METERS, Math.max(CROWN_MIN_METERS, summitRise * CROWN_RISE_SHARE)),
     crown =
       steppedBrow && archetype !== "pinnacle"

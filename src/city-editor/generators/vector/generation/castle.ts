@@ -2790,9 +2790,9 @@ function approachFolds(line: Point[]): boolean {
 
 /**
  * The ascent up a stronghold's rock (§8.1–8.2, §8.4): out of the gate across the rock's top to the ramps it was built
- * with, down them (the lower ward's, the gate plateau's and the switchbacks to the foot), leaving the tail where a cart
- * road (`gradedRoute`, which picks the place) reaches the town's road best; steeper where none winds there, straight
- * where none at all.
+ * with, down them (the lower ward's and, in documents saved before redesign N2, the gate plateau's and the switchbacks
+ * to the foot), leaving the tail where a cart road (`gradedRoute`, which picks the place) reaches the town's road best;
+ * steeper where none winds there, straight where none at all.
  */
 function strongholdAscentRoute(
   doc: VectorCityDocument,
