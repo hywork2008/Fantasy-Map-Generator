@@ -546,6 +546,33 @@ export type MarketSettings = {
    * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
    */
   shoeMendingLaborDaysPerPair: number;
+  /**
+   * Share of the linen of the town's ordinary (not poor) households washed by paid laundresses (labor-per-good.md §6.3,
+   * §10 L5). Provisional: fitted to Paris 1292's laundresses against its shoemakers.
+   */
+  laundryOutsourcedShare: number;
+  /**
+   * Person-days to wash a piece of linen (§6.3). Three pieces a penny (Percy household, 1512) at a provisional woman's
+   * wage of 1½d a day: 0.22.
+   */
+  laundryLaborDaysPerPiece: number;
+  /**
+   * Person-days of a barber's bleeding or shave (§6.3), the waiting at the shop included. Provisional: fitted to Paris
+   * 1292's barbers against its shoemakers.
+   */
+  barberLaborDaysPerVisit: number;
+  /** Litres a day of each townsperson's water the water carriers bring (§6.3; PER_PERSON_NEEDS.carriedWater). */
+  waterCarriedLitersPerPersonDay: number;
+  /**
+   * Person-days to carry 1,000 L of water (§6.3). Provisional: thirty trips a day with a tankard of about 12 L
+   * (London, 1276).
+   */
+  waterCarryingLaborDaysPer1000L: number;
+  /**
+   * Person-days to carry a tonne of the town's grain and fuel inside the town (§6.3): a quarter of wheat (218 kg) for
+   * about a penny (London 1300-01) against a labourer's 3-3½d a day (London 1350).
+   */
+  portageLaborDaysPerTonne: number;
   byproductPricing: ByproductPricingMode;
   rawGoodDemand: RawGoodDemandMode;
   /** Beeswax priced from its stock against the towns' candle targets, or by the legacy rule (docs/plan/wax-pricing.md). */
@@ -1092,6 +1119,12 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   barrelSellingLaborDaysPerBarrel: 0.25,
   clothesMendingLaborDaysPerWardrobe: 1.2,
   shoeMendingLaborDaysPerPair: 0.15,
+  laundryOutsourcedShare: 0.1,
+  laundryLaborDaysPerPiece: 0.22,
+  barberLaborDaysPerVisit: 0.25,
+  waterCarriedLitersPerPersonDay: PER_PERSON_NEEDS.carriedWater.amount,
+  waterCarryingLaborDaysPer1000L: 2.8,
+  portageLaborDaysPerTonne: 1.4,
   byproductPricing: "stockAndDemand",
   rawGoodDemand: "withProcessingUse",
   beeswaxPricing: "stockAndDemand",
@@ -1286,6 +1319,12 @@ export const MARKET_SETTING_LIMITS = {
   barrelSellingLaborDaysPerBarrel: { min: 0, max: 2, step: 0.05 },
   clothesMendingLaborDaysPerWardrobe: { min: 0, max: 5, step: 0.1 },
   shoeMendingLaborDaysPerPair: { min: 0, max: 1, step: 0.01 },
+  laundryOutsourcedShare: { min: 0, max: 1, step: 0.01 },
+  laundryLaborDaysPerPiece: { min: 0, max: 1, step: 0.01 },
+  barberLaborDaysPerVisit: { min: 0, max: 1, step: 0.01 },
+  waterCarriedLitersPerPersonDay: { min: 0, max: 20, step: 0.1 },
+  waterCarryingLaborDaysPer1000L: { min: 0, max: 20, step: 0.1 },
+  portageLaborDaysPerTonne: { min: 0, max: 5, step: 0.05 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
   militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
   armsLifetimeYears: { min: 5, max: 60, step: 1 },
@@ -1882,6 +1921,12 @@ function readMarketSettings(stored: string | null): MarketSettings {
       parsed.clothesMendingLaborDaysPerWardrobe
     ),
     shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", parsed.shoeMendingLaborDaysPerPair),
+    laundryOutsourcedShare: clamp("laundryOutsourcedShare", parsed.laundryOutsourcedShare),
+    laundryLaborDaysPerPiece: clamp("laundryLaborDaysPerPiece", parsed.laundryLaborDaysPerPiece),
+    barberLaborDaysPerVisit: clamp("barberLaborDaysPerVisit", parsed.barberLaborDaysPerVisit),
+    waterCarriedLitersPerPersonDay: clamp("waterCarriedLitersPerPersonDay", parsed.waterCarriedLitersPerPersonDay),
+    waterCarryingLaborDaysPer1000L: clamp("waterCarryingLaborDaysPer1000L", parsed.waterCarryingLaborDaysPer1000L),
+    portageLaborDaysPerTonne: clamp("portageLaborDaysPerTonne", parsed.portageLaborDaysPerTonne),
     byproductPricing: byproductPricingMode(parsed.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(parsed.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(parsed.beeswaxPricing, "beeswaxPricing"),
@@ -2142,6 +2187,12 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
       next.clothesMendingLaborDaysPerWardrobe
     ),
     shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", next.shoeMendingLaborDaysPerPair),
+    laundryOutsourcedShare: clamp("laundryOutsourcedShare", next.laundryOutsourcedShare),
+    laundryLaborDaysPerPiece: clamp("laundryLaborDaysPerPiece", next.laundryLaborDaysPerPiece),
+    barberLaborDaysPerVisit: clamp("barberLaborDaysPerVisit", next.barberLaborDaysPerVisit),
+    waterCarriedLitersPerPersonDay: clamp("waterCarriedLitersPerPersonDay", next.waterCarriedLitersPerPersonDay),
+    waterCarryingLaborDaysPer1000L: clamp("waterCarryingLaborDaysPer1000L", next.waterCarryingLaborDaysPer1000L),
+    portageLaborDaysPerTonne: clamp("portageLaborDaysPerTonne", next.portageLaborDaysPerTonne),
     byproductPricing: byproductPricingMode(next.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(next.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(next.beeswaxPricing, "beeswaxPricing"),

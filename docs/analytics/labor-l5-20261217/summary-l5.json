@@ -1,0 +1,62 @@
+{
+ "parisPer1000": {
+  "laundry": 2.9,
+  "barbering": 10.1,
+  "waterCarrying": 3.9,
+  "portage": 7.6,
+  "oldClothes": 8.0,
+  "cobblers": 9.3
+ },
+ "2101": {
+  "craft": 48.88,
+  "craftServices": 61.12,
+  "laundry": 2.33,
+  "barbering": 9.72,
+  "waterCarrying": 3.81,
+  "portage": 4.83,
+  "marketLaborForce": 322.63,
+  "residual": 198.69,
+  "townServices": 20.69,
+  "unemployedShare": 0.616,
+  "unemployedShareByRatio": 0.491
+ },
+ "2103": {
+  "craft": 46.39,
+  "craftServices": 57.9,
+  "laundry": 1.96,
+  "barbering": 9.69,
+  "waterCarrying": 3.75,
+  "portage": 4.59,
+  "marketLaborForce": 330.59,
+  "residual": 214.51,
+  "townServices": 19.99,
+  "unemployedShare": 0.649,
+  "unemployedShareByRatio": 0.534
+ },
+ "2104": {
+  "craft": 45.26,
+  "craftServices": 56.53,
+  "laundry": 2.11,
+  "barbering": 9.68,
+  "waterCarrying": 3.76,
+  "portage": 4.76,
+  "marketLaborForce": 324.66,
+  "residual": 205.07,
+  "townServices": 20.31,
+  "unemployedShare": 0.632,
+  "unemployedShareByRatio": 0.52
+ },
+ "2113": {
+  "craft": 50.36,
+  "craftServices": 63.01,
+  "laundry": 2.23,
+  "barbering": 9.66,
+  "waterCarrying": 3.78,
+  "portage": 4.86,
+  "marketLaborForce": 323.58,
+  "residual": 207.97,
+  "townServices": 20.53,
+  "unemployedShare": 0.643,
+  "unemployedShareByRatio": 0.511
+ }
+}

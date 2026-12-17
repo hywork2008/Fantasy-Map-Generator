@@ -20,7 +20,7 @@ export interface PerPersonNeed {
   readonly goods: readonly string[];
   /** A year, unless `unit` says otherwise; for a stock with `lifetimeYears`, what is held. */
   readonly amount: number;
-  readonly unit: "kg" | "L" | "m3" | "pair" | "blanket" | "set" | "kcal/day";
+  readonly unit: "kg" | "L" | "m3" | "pair" | "blanket" | "set" | "piece" | "visit" | "kcal/day" | "L/day";
   readonly per: NeedPer;
   readonly whose: NeedWhose;
   /** Years a held stock lasts: a year's need is `amount / lifetimeYears`. */
@@ -372,6 +372,45 @@ export const PER_PERSON_NEEDS = {
     certainty: "model",
     lifetimeSetting: "harnessLifetimeYears",
     reference: "arms-stockpile.md §9.1"
+  },
+  // Services (labor-per-good.md §6.3, §10 L5): no Good, only the work the town's service trades do
+  laundry: {
+    goods: [],
+    amount: 72,
+    unit: "piece",
+    per: "person",
+    whose: "town",
+    certainty: "source",
+    reference:
+      "a Percy household squire's washing at 2s a year, three pieces a penny (1512); Barnwell washes linen every 2-3 weeks (c.1295); labor-per-good.md §3.2"
+  },
+  bloodletting: {
+    goods: [],
+    amount: 6.5,
+    unit: "visit",
+    per: "adult",
+    whose: "town",
+    certainty: "model",
+    reference: "the monasteries bled 4-9 times a year (Observances, Ely 1388); labor-per-good.md §3.2"
+  },
+  shaving: {
+    goods: [],
+    amount: 8.5,
+    unit: "visit",
+    per: "adult",
+    whose: "town",
+    certainty: "model",
+    reference: "the monks' tonsure every three weeks, 17 a year, for the men, half the adults (Gasquet 1904)"
+  },
+  carriedWater: {
+    goods: [],
+    amount: 1,
+    unit: "L/day",
+    per: "person",
+    whose: "town",
+    certainty: "provisional",
+    setting: "waterCarriedLitersPerPersonDay",
+    reference: "the water carriers' share of a townsperson's water; fitted to Paris 1292's water carriers"
   }
 } as const satisfies Record<string, PerPersonNeed>;
 

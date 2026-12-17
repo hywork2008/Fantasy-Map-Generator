@@ -1,3 +1,4 @@
+import { getMarketById } from "@/extensions/economy/context/trade";
 import {
   getBasicEmploymentSummary,
   getConstructionOperations,
@@ -17,6 +18,7 @@ import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "./basi
 import { getHousingBacklog, getRequiredDwellings, normalizeConstructionOperation } from "./constructionEmployment";
 import { countNamedSeats } from "./constructionHire";
 import { type BasicWorkersBreakdown, getBasicWorkersBreakdownByBurg } from "./craftWorkforce";
+import { getFuelKgPerResidentMonth, getTownServiceWorkPoints, type TownServiceWork } from "./townServiceWork";
 
 /**
  * Display-only adult labor ledger for a Burg (employment composition card).
@@ -26,9 +28,10 @@ import { type BasicWorkersBreakdown, getBasicWorkersBreakdownByBurg } from "./cr
  * The basic industries are read as the workshops' workforce reads them (getBasicWorkersByBurg):
  * quarry crews converted from people to points, mines and smelters shared over their market's towns.
  * Counting quarry crews in people and whole mine crews in their own town put more workers in a town
- * than it had (docs/analytics/town-employment-20261215.md §2). The craftsmen at work support trade,
- * carrying, day labour, service and church workers at `fmg-craft-service-ratio` each
- * (docs/plan/town-employment-and-poor.md E1); adults left after these are without work.
+ * than it had (docs/analytics/town-employment-20261215.md §2). The laundresses, barbers, water carriers and porters
+ * are counted from the townspeople's use of them (townServiceWork.ts, docs/plan/labor-per-good.md §10 L5); adults
+ * left after these are without work. The craftsmen times `fmg-craft-service-ratio` (town-employment-and-poor.md E1)
+ * is kept only to compare with them.
  */
 
 /** Share of female adults counted as household care / domestic work (non-market). */
@@ -61,14 +64,19 @@ export interface BurgEmploymentComposition {
   strategicIndustry: number;
   /** Craftsmen at work (smoothed workshop labour, craftEmployment.ts). */
   craft: number;
-  /** Trade, carrying, day labour, service and church workers the craftsmen support (`craft` × the ratio). */
+  /** The laundresses, barbers, water carriers and porters the townspeople use (townServiceWork.ts). */
+  townServices: TownServiceWork;
+  /**
+   * The craftsmen × `fmg-craft-service-ratio`: the trade, carrying, day labour, service and church workers the ratio
+   * gives, to compare with `townServices`. Not counted as workers.
+   */
   craftServices: number;
   /**
    * Service demand the export-earning basic employment supports (serviceEmployment.ts), which
    * drives the megacity intake. Shown only: `craftServices` counts the town's service workers.
    */
   serviceDemand: number;
-  /** Workers counted: administration, mining, smelting, quarrying, construction, craft and craftServices. */
+  /** Workers counted: administration, mining, smelting, quarrying, construction, craft and townServices. */
   assignedMarket: number;
   /** marketLaborForce − assignedMarket: adults without work (negative when the sectors ask more than the town has). */
   residual: number;
@@ -123,18 +131,25 @@ export function getBurgEmploymentComposition(
   const strategicIndustry = getStrategicIndustryWorkersByBurg().get(burgId) ?? 0;
   const craft = getCraftEmploymentRecords().find(record => record.burgId === burgId)?.workers ?? 0;
   const craftServices = craft * getCraftServiceRatio();
+  const rate = Math.max(1, populationRate || 1);
+  const market = burg.market ? getMarketById(burg.market) : undefined;
+  const townServices = getTownServiceWorkPoints({
+    populationPoints: popPoints,
+    populationRate: rate,
+    diet: market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burgId],
+    fuelKgPerPersonMonth: getFuelKgPerResidentMonth(market?.heatingLedger)
+  });
 
   const summary = getBasicEmploymentSummary().find(record => record.burgId === burgId);
   const serviceDemand = summary?.serviceEmploymentDemand ?? 0;
 
-  const assignedMarket = administration + mining + smelting + quarrying + construction + craft + craftServices;
+  const assignedMarket = administration + mining + smelting + quarrying + construction + craft + townServices.total;
   const residual = marketLaborForce - assignedMarket;
   const marketUnemployment = marketLaborForce > 0 && residual > 0 ? Math.min(1, residual / marketLaborForce) : 0;
 
   let housingGap = 0;
   const constructionOp = getConstructionOperations().find(op => op.active && op.burgId === burgId);
   if (constructionOp) {
-    const rate = Math.max(0, populationRate ?? 0) || 1;
     const normalized = normalizeConstructionOperation(constructionOp, burg, rate);
     const required = getRequiredDwellings(burg.population ?? 0, rate);
     housingGap = getHousingBacklog(normalized.dwellingStock, required);
@@ -165,6 +180,13 @@ export function getBurgEmploymentComposition(
     trade: rn(trade, 2),
     strategicIndustry: rn(strategicIndustry, 2),
     craft: rn(craft, 2),
+    townServices: {
+      laundry: rn(townServices.laundry, 2),
+      barbering: rn(townServices.barbering, 2),
+      waterCarrying: rn(townServices.waterCarrying, 2),
+      portage: rn(townServices.portage, 2),
+      total: rn(townServices.total, 2)
+    },
     craftServices: rn(craftServices, 2),
     serviceDemand: rn(serviceDemand, 2),
     assignedMarket: rn(assignedMarket, 2),
@@ -204,7 +226,7 @@ export function formatEmploymentCompositionSummary(composition: BurgEmploymentCo
   const u = rn(composition.marketUnemployment * 100, 1);
   return [
     `Adults ${composition.adults} (care ${composition.householdCare} → market ${composition.marketLaborForce})`,
-    `Assigned ${composition.assignedMarket} (craft ${composition.craft}, services ${composition.craftServices}) · residual ${composition.residual} · market u ${u}%`,
+    `Assigned ${composition.assignedMarket} (craft ${composition.craft}, services ${composition.townServices.total}; by ratio ${composition.craftServices}) · residual ${composition.residual} · market u ${u}%`,
     `Sources ${composition.sourceEra}: poor households ${composition.sourcePoorHouseholdShare.map(share => `${rn(share * 100)}%`).join("–")}`,
     `Focus: ${composition.recommendedFocus}`
   ].join("\n");

@@ -2836,6 +2836,90 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.laundryOutsourcedShareTip")}>
+            <td />
+            <td>{t("simulation.laundryOutsourcedShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="laundryOutsourcedShare"
+                min={MARKET_SETTING_LIMITS.laundryOutsourcedShare.min}
+                max={MARKET_SETTING_LIMITS.laundryOutsourcedShare.max}
+                step={MARKET_SETTING_LIMITS.laundryOutsourcedShare.step}
+                value={marketSettings.laundryOutsourcedShare}
+                onChange={v => updateMarketSetting("laundryOutsourcedShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.laundryLaborDaysPerPieceTip")}>
+            <td />
+            <td>{t("simulation.laundryLaborDaysPerPiece")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="laundryLaborDaysPerPiece"
+                min={MARKET_SETTING_LIMITS.laundryLaborDaysPerPiece.min}
+                max={MARKET_SETTING_LIMITS.laundryLaborDaysPerPiece.max}
+                step={MARKET_SETTING_LIMITS.laundryLaborDaysPerPiece.step}
+                value={marketSettings.laundryLaborDaysPerPiece}
+                onChange={v => updateMarketSetting("laundryLaborDaysPerPiece", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.barberLaborDaysPerVisitTip")}>
+            <td />
+            <td>{t("simulation.barberLaborDaysPerVisit")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="barberLaborDaysPerVisit"
+                min={MARKET_SETTING_LIMITS.barberLaborDaysPerVisit.min}
+                max={MARKET_SETTING_LIMITS.barberLaborDaysPerVisit.max}
+                step={MARKET_SETTING_LIMITS.barberLaborDaysPerVisit.step}
+                value={marketSettings.barberLaborDaysPerVisit}
+                onChange={v => updateMarketSetting("barberLaborDaysPerVisit", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.waterCarriedLitersPerPersonDayTip")}>
+            <td />
+            <td>{t("simulation.waterCarriedLitersPerPersonDay")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="waterCarriedLitersPerPersonDay"
+                min={MARKET_SETTING_LIMITS.waterCarriedLitersPerPersonDay.min}
+                max={MARKET_SETTING_LIMITS.waterCarriedLitersPerPersonDay.max}
+                step={MARKET_SETTING_LIMITS.waterCarriedLitersPerPersonDay.step}
+                value={marketSettings.waterCarriedLitersPerPersonDay}
+                onChange={v => updateMarketSetting("waterCarriedLitersPerPersonDay", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.waterCarryingLaborDaysPer1000LTip")}>
+            <td />
+            <td>{t("simulation.waterCarryingLaborDaysPer1000L")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="waterCarryingLaborDaysPer1000L"
+                min={MARKET_SETTING_LIMITS.waterCarryingLaborDaysPer1000L.min}
+                max={MARKET_SETTING_LIMITS.waterCarryingLaborDaysPer1000L.max}
+                step={MARKET_SETTING_LIMITS.waterCarryingLaborDaysPer1000L.step}
+                value={marketSettings.waterCarryingLaborDaysPer1000L}
+                onChange={v => updateMarketSetting("waterCarryingLaborDaysPer1000L", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.portageLaborDaysPerTonneTip")}>
+            <td />
+            <td>{t("simulation.portageLaborDaysPerTonne")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="portageLaborDaysPerTonne"
+                min={MARKET_SETTING_LIMITS.portageLaborDaysPerTonne.min}
+                max={MARKET_SETTING_LIMITS.portageLaborDaysPerTonne.max}
+                step={MARKET_SETTING_LIMITS.portageLaborDaysPerTonne.step}
+                value={marketSettings.portageLaborDaysPerTonne}
+                onChange={v => updateMarketSetting("portageLaborDaysPerTonne", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.byproductPricingTip")}>
             <td />
             <td>

@@ -99,15 +99,17 @@ describe("getBurgEmploymentComposition", () => {
     expect(composition!.recommendedFocus).toMatch(/Construction/i);
   });
 
-  it("counts quarry crews in population points and the craftsmen's service workers", () => {
+  it("counts quarry crews in population points and the town's services, not the craftsmen × the ratio", () => {
     // 2,000 quarrymen at 1,000 people a point are 2 points, not 2,000 workers in an 80-adult town.
     setQuarryOperations([{ i: 1, burgId: 1, marketId: 1, quarryWorkers: 2000, active: true } as QuarryOperation]);
     setCraftEmploymentRecords([{ burgId: 1, workers: 8 }]);
     const composition = getBurgEmploymentComposition(1)!;
     expect(composition.quarrying).toBe(2);
     expect(composition.craftServices).toBe(10);
-    expect(composition.assignedMarket).toBe(20);
-    expect(composition.residual).toBeCloseTo(composition.marketLaborForce - 20, 2);
+    const services = composition.townServices.total;
+    expect(services).toBeGreaterThan(0);
+    expect(composition.assignedMarket).toBeCloseTo(10 + services, 2);
+    expect(composition.residual).toBeCloseTo(composition.marketLaborForce - 10 - services, 1);
     expect(composition.sourceEra).toBe("c1300");
   });
 
