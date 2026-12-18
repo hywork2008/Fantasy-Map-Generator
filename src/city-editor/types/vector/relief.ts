@@ -106,8 +106,10 @@ export interface VectorReliefRockMassPart {
   /**
    * A rounded crown (stepped castle §9.1): past the summit's brow the ground first falls `dropMeters` over `runMeters`,
    * steepening as it goes, before the faces take the rest of the drop. Absent: the faces start at the brow.
+   * `cliffRunMeters` (castle scarp §6.1): past a cliff the crown is only this wide, its drop scaled with it, so the
+   * cliff starts just outside the brow; absent, every face has the full crown.
    */
-  crown?: { dropMeters: number; runMeters: number };
+  crown?: { dropMeters: number; runMeters: number; cliffRunMeters?: number };
   /** Seeded roughness: the brow recedes inward by up to `browMeters`, the faces vary by up to `faceMeters`. */
   roughness?: { browMeters: number; faceMeters: number; seed: number };
 }

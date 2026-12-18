@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の城を頂く山のテーブル化の解消（切岸）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）
+- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ城。岩体の設計図（`buildStrongholdBlueprint`）、岩体の高さ（`rockMassHeight`）、土工（`VectorEarthwork`）、城の組み立て（`raiseVectorCastle`）
 - 範囲: 本書は「城の周りに平らな地面が広がる」問題だけを扱う。城門へ続く道（登城路 `feature:castle:approach`）の上下の振れは §13 のとおり別の設計書で扱う
 - 関連設計書:
@@ -339,7 +339,7 @@ S(d) = 0                                  (d ≤ c)                    犬走り
 | K4 | 描画（§8）: 3D の面の色と細分、2D のケバ。代表 5 枚を 2D・3D で撮って確かめる | 目視と `renderData.terrain.test.ts` |
 | K5 | 計測の記録と、§4 の基準の判定。報告と同じ地形（山頂に城、城壁の外にテーブル）の保存データを作り直して比べる | `docs/analytics/` に記録 |
 
-次に進める作業: K1（手当て A、§6）。
+次に進める作業: K2（切岸の型・高さ・文書の検証、§7.3〜§7.5）。
 
 ---
 
@@ -395,3 +395,39 @@ S(d) = 0                                  (d ≤ c)                    犬走り
 ### 次の段階
 
 K1（手当て A、§6）: `crown.cliffRunMeters`、段状の城の崖縁の向き、メサの倍率。
+
+---
+
+## 15. K1 の結果（2026-12-18）
+
+### 実装
+
+- 型（`relief.ts`）: `VectorReliefRockMassPart.crown` に `cliffRunMeters?` を足した。文書の検証（`validation/environment.ts`）は、正の有限の値で `runMeters` 以下であることを確かめる。
+- 岩体の高さ（`rockMass.ts` の `ringHeight`）: `cliffRunMeters` がある時は、面ごとに丸い頂の幅（崖は `cliffRunMeters`、ほかは `runMeters`）と落差（幅に比例）を決め、丸い頂と面の落ち方を合わせた全体を面の境の 10 m で混ぜる。`cliffRunMeters` が無い時（保存した地図）は今までと同じ式で求める。
+- 設計図（`strongholdBlueprint.ts`）: 丸い頂に `cliffRunMeters: 6`（`CROWN_CLIFF_RUN_METERS`）を付ける。段状の城の崖縁は登り口の向きに伸ばす（§6.2）。`mesa` の倍率を 1 にした（§6.4）。
+- 検査: `rockMass.test.ts` に、崖の面で丸い頂が 6 m に縮み、斜面の面では今の幅のまま、`cliffRunMeters` が無ければ全周が今の幅であることの検査を足した。`strongholdRelief.test.ts` に、`summit-crag` 山岳で背骨に直角の向きの崖縁から 20 m 先が 20 m より深く落ちること、`mesa` の崖縁が城の半径＋6 m の 1.5 倍に収まることの検査を足した。
+
+### 結果（[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)、K0 と同じ 60 枚）
+
+| 組 | 外 10 m が 3 m 未満しか下がらない | 崖までの距離 | 崖まで 40 m 超 |
+| --- | --- | --- | --- |
+| メサ・尖塔・川・海以外の丘 | 79% → 82% | 36 → 35 m | 44% → 37% |
+| 同 高地 | 75% → 78% | 52 → 42 m | 75% → 52% |
+| 同 山岳 | 76% → 78% | 88 → 57 m | 86% → 52% |
+| `mesa` | 96% → 95% | 135 → 48 m | 91% → 61% |
+| `river-bend` | 75% → 72% | 37 → 29 m | 43% → 22% |
+| `coastal-headland` | 80% → 80% | 87 → 57 m | 97% → 54% |
+
+- 崖は城に近づいたが、城壁のすぐ外（10〜20 m）の平らな地面は残った。段の脇の扇形の斜面（§3.3）と、段の床が地面に掘り込まれる形（§3.5）は山の形では直らない。§5.2 の見込みどおりで、切岸（K2・K3）で落とす。
+- 段状の城は 51 → 53 枚、段の数の合計は 240 → 236、出郭は 64 → 65。段状の城から平らな城に変わったのは `scarp-river-bend-upland-1` の 1 枚で、原因は調べていない（K3 の計測で見直す）。
+- 城門から 60 m の登城路の最大勾配は `coastal-headland` で 65% → 146% に悪くなった。§13 の次の設計書で扱う。
+- 生成時間は変わらない（組ごとに −17%〜+18%）。
+
+### 確かめたこと
+
+- `npm run lint`: 指摘なし。
+- 関連テスト（`terrain/` 全体・`relief.test.ts`・`environmentIntegration.test.ts`・`fortSiteRedesign.test.ts`・`steppedCastle.test.ts`・`castleTierPlan.test.ts`・`castleOutposts.test.ts`・`castleOutpostWorks.test.ts`・`fortCompound.test.ts`）: `fortCompound.test.ts` の「graded-ramp cleanly」1 件（城門アプローチの規則 B4 `approach-road-misses-passage`）が失敗する。K1 の変更を外しても同じく失敗するので、K1 の前からの失敗である。ほかはすべて通る。
+
+### 次の段階
+
+K2（§7.3〜§7.5）: 切岸の型 `scarp`、`earthworkHeight` への組み込み、文書の検証・保存と読込。

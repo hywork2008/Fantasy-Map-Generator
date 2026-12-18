@@ -45,6 +45,34 @@ describe("stronghold blueprint and relief (steep-stronghold H2)", () => {
     expect(res.totalJsonChars).toBeLessThan(60_000);
   });
 
+  it("starts the cliffs just outside a stepped summit's brow and fits a mesa to its castle (castle scarp §6)", () => {
+    const res = buildStrongholdRelief(BASE),
+      b = res.blueprint,
+      heightAt = naturalHeightFunction(res.relief);
+    expect(b.crown?.cliffRunMeters).toBe(6);
+    // Across the spine (the way up's bearing ± 90°) a summit crag falls by its cliffs: 20 m past the brow the ground
+    // is well below the summit, where the wide crown alone (≥ 48 m on a mountain) would have fallen a few metres.
+    const across = b.accessBearing + Math.PI / 2,
+      reach = (theta: number) => {
+        let d = 0;
+        while (
+          heightAt([b.castlePoint[0] + Math.cos(theta) * d, b.castlePoint[1] + Math.sin(theta) * d]) >=
+          res.summitMeters - 1e-6
+        )
+          d += 0.5;
+        return d;
+      };
+    for (const theta of [across, across + Math.PI]) {
+      const d = reach(theta) + 20,
+        p: [number, number] = [b.castlePoint[0] + Math.cos(theta) * d, b.castlePoint[1] + Math.sin(theta) * d];
+      expect(res.summitMeters - heightAt(p)).toBeGreaterThan(20);
+    }
+    // A mesa's top is the castle and its margin, no longer 1.8 times it.
+    const mesa = buildStrongholdRelief({ ...BASE, archetype: "mesa", reliefClass: "upland" }).blueprint,
+      far = Math.max(...mesa.brow.map(p => Math.hypot(p[0] - mesa.castlePoint[0], p[1] - mesa.castlePoint[1])));
+    expect(far).toBeLessThan((BASE.castleRadiusMeters + 6) * 1.5);
+  });
+
   it("keeps a landform's defining scarp as one sheer wall of the class's height", () => {
     const res = buildStrongholdRelief({ ...BASE, archetype: "escarpment-edge" }),
       b = res.blueprint,

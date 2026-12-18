@@ -442,6 +442,13 @@ function validRockMass(part: unknown): boolean {
     const c = part.crown;
     if (!record(c) || !finite(c.dropMeters) || !finite(c.runMeters) || (c.dropMeters as number) < 0) return false;
     if ((c.runMeters as number) <= 0) return false;
+    if (
+      c.cliffRunMeters !== undefined &&
+      (!finite(c.cliffRunMeters) ||
+        (c.cliffRunMeters as number) <= 0 ||
+        (c.cliffRunMeters as number) > (c.runMeters as number))
+    )
+      return false;
   }
   if (part.roughness !== undefined) {
     const r = part.roughness;

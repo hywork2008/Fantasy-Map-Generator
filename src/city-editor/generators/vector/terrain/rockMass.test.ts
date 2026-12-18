@@ -77,6 +77,25 @@ describe("rock mass (steep-stronghold H1)", () => {
     expect(rockMassHeight(banded, 0, [0, -400])).toBe(0);
   });
 
+  it("narrows the crown past cliffs to cliffRunMeters and keeps it wide past slopes (castle scarp §6.1)", () => {
+    // Edge 0 (south) a natural slope the tiers descend, the others cliffs.
+    const part = mass({
+        faces: [{ from: 0, to: 0, face: { kind: "steep", slopeDegrees: 32 } }],
+        crown: { dropMeters: 20, runMeters: 64, cliffRunMeters: 6 }
+      }),
+      south = (y: number) => 150 - rockMassHeight(part, 0, [0, -30 - y]),
+      north = (y: number) => 150 - rockMassHeight(part, 0, [0, 30 + y]);
+    // Past the slope the crown keeps its full width: 20 m over 64 m.
+    expect(south(64)).toBeCloseTo(20, 0);
+    expect(south(20)).toBeLessThan(3);
+    // Past a cliff the crown is 6 m wide with its drop scaled (20 × 6 / 64), and the cliff falls from its foot.
+    expect(north(6)).toBeCloseTo((20 * 6) / 64, 1);
+    expect(north(16)).toBeGreaterThan(north(6) + 40);
+    // Without cliffRunMeters every face keeps the full crown, as saved maps do.
+    const old = mass({ crown: { dropMeters: 20, runMeters: 64 } });
+    expect(150 - rockMassHeight(old, 0, [0, 30 + 20])).toBeLessThan(3);
+  });
+
   it("gives each run of the brow its own face and blends them where they meet", () => {
     const part = mass({ faces: [{ from: 1, to: 1, face: { kind: "slope", runMeters: 300 } }] });
     const east = rockMassHeight(part, 0, [50, 0]),

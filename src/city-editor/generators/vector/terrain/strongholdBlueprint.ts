@@ -63,6 +63,8 @@ const CROWN_RISE_SHARE = 0.1;
 const CROWN_MIN_METERS = 3;
 const CROWN_MAX_METERS = 24;
 const CROWN_END_DEGREES = 32;
+/** Past a cliff the crown is only this wide, so the cliff starts just outside the brow (castle scarp §6.1). */
+const CROWN_CLIFF_RUN_METERS = 6;
 /** Share of a cliff's drop its talus takes (`talusDropShare`). */
 export const CLIFF_TALUS_SHARE = 0.2;
 
@@ -204,7 +206,7 @@ export interface StrongholdBlueprint {
   access: StrongholdAccessLine[];
   accessBearing: number;
   /** The rounded crown past the summit's brow (stepped castle §9.1); absent on a mesa or a lowland mound. */
-  crown?: { dropMeters: number; runMeters: number };
+  crown?: { dropMeters: number; runMeters: number; cliffRunMeters?: number };
   /** Whether every placement rule held; false when the best placement found still broke one. */
   feasible: boolean;
 }
@@ -250,7 +252,8 @@ function browShape(archetype: FortTerrainArchetype): { stretch: number; axis: nu
     case "cuesta-crest":
       return { stretch: 0.5, axis: Math.PI / 2, scale: 1 };
     case "mesa":
-      return { stretch: 0.3, axis: Math.PI / 2, scale: 1.8 };
+      // The castle fills the mesa's top: no wide table round it (castle scarp §6.4).
+      return { stretch: 0.3, axis: Math.PI / 2, scale: 1 };
     case "pinnacle":
       return { stretch: 0, axis: 0, scale: 1 };
     default:
@@ -564,7 +567,8 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     water = sea.length || rivers.length ? waterBearing(castlePoint, sea, rivers) : undefined;
 
   // The brow: the castle's ring and its margin, stretched along the landform's axis, counter-clockwise.
-  const axis = accessBearing + shape.axis,
+  // A stepped castle's tiers run down the spine (the way up): its brow stretches along it (castle scarp §6.2).
+  const axis = accessBearing + (steppedBrow ? 0 : shape.axis),
     brow: Point[] = Array.from({ length: BROW_POINTS }, (_, i) => {
       const theta = (i / BROW_POINTS) * TAU;
       return at(castlePoint, theta, browRadius(theta, axis));
@@ -639,7 +643,11 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
   const crownDrop = Math.min(CROWN_MAX_METERS, Math.max(CROWN_MIN_METERS, summitRise * CROWN_RISE_SHARE)),
     crown =
       steppedBrow && archetype !== "pinnacle"
-        ? { dropMeters: crownDrop, runMeters: Math.round((2 * crownDrop) / Math.tan(CROWN_END_DEGREES * DEG)) }
+        ? {
+            dropMeters: crownDrop,
+            runMeters: Math.round((2 * crownDrop) / Math.tan(CROWN_END_DEGREES * DEG)),
+            cliffRunMeters: CROWN_CLIFF_RUN_METERS
+          }
         : undefined;
 
   return {

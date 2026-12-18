@@ -55,7 +55,7 @@ interface Compiled {
   rings: Ring[];
   faces: VectorRockFace[];
   access: Access[];
-  crown?: { drop: number; run: number };
+  crown?: { drop: number; run: number; cliffRun: number };
   brow: number;
   face: number;
   seed: number;
@@ -132,7 +132,11 @@ function compile(part: VectorReliefRockMassPart): Compiled {
   }
   const crown =
     part.crown && part.crown.dropMeters > 0 && part.crown.runMeters > 0
-      ? { drop: part.crown.dropMeters, run: part.crown.runMeters }
+      ? {
+          drop: part.crown.dropMeters,
+          run: part.crown.runMeters,
+          cliffRun: Math.min(part.crown.runMeters, part.crown.cliffRunMeters ?? part.crown.runMeters)
+        }
       : undefined;
   c = {
     summit: part.summitMeters,
@@ -276,42 +280,68 @@ function ringHeight(c: Compiled, r: Ring, ground: number, p: Point): number {
     recede = c.brow ? (c.brow * (cyclicNoise((at / perimeter) * browCells, browCells, c.seed) + 1)) / 2 : 0,
     e = signed + recede;
   if (e <= 0) return r.level;
-  // A rounded crown: the ground eases off the brow, steepening, before the faces fall from its foot (stepped §9.1).
-  let crownDrop = 0,
-    out = e;
-  if (r.crowned && c.crown) {
-    const cd = Math.min(c.crown.drop, drop * 0.5);
-    if (e <= c.crown.run) return r.level - cd * (e / c.crown.run) ** 2;
-    crownDrop = cd;
-    out = e - c.crown.run;
-  }
-  const faceTotal = drop - crownDrop;
   // Banded cliffs' pitches and ledges grow and shrink along the perimeter: ledges tilt and pinch out, not rings.
   const bandCells = Math.max(3, Math.round(perimeter / BAND_WAVELENGTH_METERS)),
     vary = {
       band: 0.6 + 0.8 * ((cyclicNoise((at / perimeter) * bandCells, bandCells, c.seed + 31) + 1) / 2),
       ledge: 0.25 + 1.25 * ((cyclicNoise((at / perimeter) * bandCells, bandCells, c.seed + 37) + 1) / 2)
     };
-  const fall = (face: VectorRockFace) => faceDrop(face, out, faceTotal, vary);
-  let fallen = fall(c.faces[r.faceOf[edge]]);
-  // Two runs' faces meet over FACE_BLEND_METERS of the perimeter either side of where they change.
+  const roughen = (fallen: number, faceTotal: number) => {
+    if (!c.face || fallen >= faceTotal) return fallen;
+    const share = fallen / faceTotal,
+      cells = Math.max(3, Math.round(perimeter / FACE_WAVELENGTH_METERS)),
+      wobble = cyclicNoise2((at / perimeter) * cells, e / FACE_WAVELENGTH_METERS, cells, c.seed + 17);
+    // Zero at the brow and at the foot, so the summit stays level and the face meets the ground.
+    return fallen + c.face * wobble * 4 * share * (1 - share);
+  };
+  /** The faces either side of a change of face within FACE_BLEND_METERS, and the share of the second. */
+  let blend: { before: number; after: number; w: number } | undefined;
   for (const change of r.changes) {
     let off = at - change.at;
     if (off > perimeter / 2) off -= perimeter;
     if (off < -perimeter / 2) off += perimeter;
     if (Math.abs(off) >= FACE_BLEND_METERS) continue;
-    const w = fade((off + FACE_BLEND_METERS) / (2 * FACE_BLEND_METERS));
-    fallen = fall(c.faces[change.before]) * (1 - w) + fall(c.faces[change.after]) * w;
+    blend = {
+      before: change.before,
+      after: change.after,
+      w: fade((off + FACE_BLEND_METERS) / (2 * FACE_BLEND_METERS))
+    };
     break;
   }
-  if (c.face && fallen < faceTotal) {
-    const share = fallen / faceTotal,
-      cells = Math.max(3, Math.round(perimeter / FACE_WAVELENGTH_METERS)),
-      wobble = cyclicNoise2((at / perimeter) * cells, e / FACE_WAVELENGTH_METERS, cells, c.seed + 17);
-    // Zero at the brow and at the foot, so the summit stays level and the face meets the ground.
-    fallen += c.face * wobble * 4 * share * (1 - share);
+  const crown = r.crowned ? c.crown : undefined;
+  if (!crown || crown.cliffRun === crown.run) {
+    // One crown all round (stepped §9.1): the ground eases off the brow, steepening, before the faces fall from its
+    // foot, and the faces either side of a change blend below it.
+    let crownDrop = 0,
+      out = e;
+    if (crown) {
+      const cd = Math.min(crown.drop, drop * 0.5);
+      if (e <= crown.run) return r.level - cd * (e / crown.run) ** 2;
+      crownDrop = cd;
+      out = e - crown.run;
+    }
+    const faceTotal = drop - crownDrop,
+      fall = (face: VectorRockFace) => faceDrop(face, out, faceTotal, vary),
+      fallen = blend
+        ? fall(c.faces[blend.before]) * (1 - blend.w) + fall(c.faces[blend.after]) * blend.w
+        : fall(c.faces[r.faceOf[edge]]);
+    return r.level - crownDrop - Math.min(faceTotal, Math.max(0, roughen(fallen, faceTotal)));
   }
-  return r.level - crownDrop - Math.min(faceTotal, Math.max(0, fallen));
+  // A crown narrowed past cliffs (castle scarp §6.1): each face's crown and fall, blended as wholes.
+  const fallOf = (face: VectorRockFace): number => {
+    const run = face.kind === "cliff" ? crown.cliffRun : crown.run,
+      cd = Math.min(crown.drop, drop * 0.5) * (run / crown.run);
+    if (e <= run) return cd * (e / run) ** 2;
+    const faceTotal = drop - cd,
+      fallen = roughen(faceDrop(face, e - run, faceTotal, vary), faceTotal);
+    return cd + Math.min(faceTotal, Math.max(0, fallen));
+  };
+  return (
+    r.level -
+    (blend
+      ? fallOf(c.faces[blend.before]) * (1 - blend.w) + fallOf(c.faces[blend.after]) * blend.w
+      : fallOf(c.faces[r.faceOf[edge]]))
+  );
 }
 
 /**
