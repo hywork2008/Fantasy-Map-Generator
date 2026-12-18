@@ -48,7 +48,7 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       s.transform.localAxes !== "east-north" ||
       !point(s.center) ||
       !Array.isArray(s.domain) ||
-      !s.domain.length ||
+      (!s.domain.length && !doc.context.terrainSummary) ||
       s.domain.length > 100 ||
       !s.domain.every(p => keys(p, "outer,holes") && polygon(p)) ||
       (s.edge !== undefined &&

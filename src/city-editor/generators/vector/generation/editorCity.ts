@@ -1,6 +1,8 @@
 import { compactBlockScale, usesCompactBlockScale } from "@/city-editor/generators/compactBlocks";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
-import type { SettlementGroup } from "@/city-editor/types/generationSettings";
+import type { ForestSettings } from "@/city-editor/types/contracts/forest";
+import type { SettlementGroup, TerrainGenerationSettings } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
@@ -12,6 +14,7 @@ import {
   usesCompoundEngine,
   vectorSettlementWallLess
 } from "./settlementGroup";
+import type { VectorTerrainTaskSettings } from "./terrainGeneration";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
 import { vectorWallChoice } from "./wallShape";
@@ -175,5 +178,47 @@ export function vectorCityRequest(
       }
     },
     editorWall: editorWall?.wall
+  };
+}
+
+export interface VectorTerrainChoices {
+  seed: string;
+  extentMeters?: number;
+  terrainGeneration?: Partial<TerrainGenerationSettings>;
+  forestSettings?: Partial<ForestSettings>;
+  reliefScale?: number;
+}
+
+export interface VectorTerrainRequest {
+  source: VectorCityDocument;
+  task: { kind: "terrain"; settings: VectorTerrainTaskSettings };
+}
+
+/** Source document and worker task for CE meshless Terrain mode generation. */
+export function vectorTerrainRequest(
+  editorInput: VectorEditorGenerationInput | undefined,
+  choices: VectorTerrainChoices
+): VectorTerrainRequest {
+  const extentMeters = Math.max(
+    400,
+    editorInput?.settings.descriptor?.frame.extentMeters ??
+      choices.extentMeters ??
+      editorInput?.frame.extentMeters ??
+      1200
+  );
+  return {
+    source: createVectorDocument(choices.seed, extentMeters),
+    task: {
+      kind: "terrain",
+      settings: {
+        seed: choices.seed,
+        extentMeters,
+        historicalPeriod: editorInput?.settings.historicalPeriod ?? editorInput?.settings.descriptor?.historicalPeriod,
+        descriptor: editorInput?.settings.descriptor,
+        terrainGeneration: choices.terrainGeneration ?? editorInput?.settings.terrainGeneration,
+        forestSettings: choices.forestSettings ?? editorInput?.settings.forestSettings,
+        reliefScale: choices.reliefScale ?? editorInput?.settings.elevationRelief
+      }
+    }
   };
 }

@@ -1485,3 +1485,61 @@ export function deriveHeightmapHydrology(
   const metrics = measureRiverHydrologyMetrics(grid, rivers);
   return { waterBodies, waterLevels, rivers, metrics };
 }
+
+/**
+ * Extracts closed contour polygons from a scalar grid field where `values[idx] >= threshold`.
+ * Used both for steep-slope exclusion zones and terrain-mode woodland patches.
+ */
+export function extractThresholdPolygons(
+  grid: HeightmapGrid,
+  values: Float32Array,
+  threshold: number,
+  minAreaMeters2 = 400,
+  maxRingVertices = 160,
+  smoothPasses = 1
+): VectorPolygon[] {
+  const { columns, rows } = grid;
+  const { compId, components } = labelWetComponents(columns, rows, idx => values[idx] >= threshold);
+  if (!components.length) return [];
+  const { polygonsByComp, areasByComp } = contourPolygonsForField(
+    grid,
+    -threshold,
+    compId,
+    components.length,
+    minAreaMeters2 * 0.25,
+    maxRingVertices,
+    smoothPasses,
+    idx => -values[idx]
+  );
+  const result: VectorPolygon[] = [];
+  for (let i = 0; i < components.length; i++) {
+    if (areasByComp[i] < minAreaMeters2) continue;
+    for (const poly of polygonsByComp[i]) {
+      result.push(poly);
+    }
+  }
+  return result;
+}
+
+/**
+ * Extracts polygons covering steep terrain cells (`|grad h| >= minSlope`)
+ * so countryside woodland masks can exclude cliffs and vertical escarpments.
+ */
+export function extractSteepSlopePolygons(grid: HeightmapGrid, minSlope = 0.7, minAreaMeters2 = 600): VectorPolygon[] {
+  const { columns, rows, spacingMeters, elevations } = grid;
+  const slopes = new Float32Array(columns * rows);
+  for (let row = 0; row < rows; row++) {
+    const r0 = Math.max(0, row - 1);
+    const r1 = Math.min(rows - 1, row + 1);
+    const ySpan = (r1 - r0) * spacingMeters || 1;
+    for (let col = 0; col < columns; col++) {
+      const c0 = Math.max(0, col - 1);
+      const c1 = Math.min(columns - 1, col + 1);
+      const xSpan = (c1 - c0) * spacingMeters || 1;
+      const gx = (elevations[row * columns + c1] - elevations[row * columns + c0]) / xSpan;
+      const gy = (elevations[r1 * columns + col] - elevations[r0 * columns + col]) / ySpan;
+      slopes[row * columns + col] = Math.hypot(gx, gy);
+    }
+  }
+  return extractThresholdPolygons(grid, slopes, minSlope, minAreaMeters2, 180, 1);
+}

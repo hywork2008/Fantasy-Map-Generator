@@ -7,6 +7,7 @@ import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeter";
 import { generateVectorSkeleton, type VectorGenerationResult } from "./pipeline";
 import { usesCompoundEngine, vectorSettlementGroupOf } from "./settlementGroup";
+import { generateVectorTerrain, type VectorTerrainTaskSettings } from "./terrainGeneration";
 import {
   generateVectorUrban,
   generateVectorUrbanAsync,
@@ -14,11 +15,12 @@ import {
   type VectorUrbanRun
 } from "./urban";
 
-/** A generation asked of the meshless editor: the skeleton, the town on a skeleton, or both at once. */
+/** A generation asked of the meshless editor: the skeleton, the town on a skeleton, both at once, or pure terrain. */
 export type VectorDispatchTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
   | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }
-  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean };
+  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean }
+  | { kind: "terrain"; settings: VectorTerrainTaskSettings };
 
 export type VectorGenerationEngine = "urban" | "compound";
 
@@ -30,6 +32,7 @@ export function vectorTaskSettlementGroup(
   source: VectorCityDocument,
   task: VectorDispatchTask
 ): ResolvedSettlementGroup | undefined {
+  if (task.kind === "terrain") return undefined;
   const urban = task.kind === "city" ? task.urban : task.kind === "urban" ? task.settings : undefined;
   return (
     urban?.settlementGroup ??
@@ -85,6 +88,7 @@ export function dispatchVectorGeneration(
   task: VectorDispatchTask,
   run: VectorDispatchRun = {}
 ): VectorGenerationResult {
+  if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
   if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
   if (task.kind === "urban") return { document: dispatchVectorUrban(source, task, run), stages: [] };
   const skeleton = generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, {
@@ -100,6 +104,7 @@ export async function dispatchVectorGenerationAsync(
   plan: (request: VectorUrbanDistrictRequest) => Promise<PerimeterStreetPlan[] | PerimeterCellResult[]>,
   run: VectorDispatchRun = {}
 ): Promise<VectorGenerationResult> {
+  if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
   if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
   const skeleton =
     task.kind === "city"

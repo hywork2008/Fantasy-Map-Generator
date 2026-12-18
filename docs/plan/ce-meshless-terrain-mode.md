@@ -1,7 +1,7 @@
 # CE meshless 地形生成モード（`Generation mode: Terrain`）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T1 完了、次は Phase T2 へ進む）
+- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T2 完了、次は Phase T3 へ進む）
 - 対象:
   - 型・設定: `src/city-editor/types/generationSettings.ts`、`src/city-editor/types/vector/relief.ts`、`src/city-editor/types/vector/document.ts`、`src/city-editor/types/vector/generation.ts`
   - 地形・水系エンジン: `src/city-editor/generators/vector/terrain/fortTerrain.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapEngine.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`、新設 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`、新設 `src/city-editor/generators/vector/generation/terrainGeneration.ts`
@@ -572,3 +572,30 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
 - **テスト実行**: `heightmapHydrology.test.ts`, `heightmapEngine.test.ts`, `terrain.test.ts`, `validation/document.test.ts` の **4 ファイル・全 39 テスト合格**。
 - **`npm run lint`**: Biome チェック＋`lint:legacy`（`lint:architecture` 循環参照なし検査含む）**指摘 0 件で通過**。
 - 次工程: **Phase T2（12 種アーキタイプ設計図 `terrainArchetypes.ts`・`generateVectorTerrain`・`dispatch.ts` / `vectorGenerationWorker.ts` 統合）** へ進む。
+
+---
+
+## 13. Phase T2 実装・検証記録（2026-12-18）
+
+### 13.1 実装内容
+
+1. **バリデーションと急崖・しきい値等高線抽出**:
+   - `src/city-editor/generators/vector/validation/generation.ts`（`validateVectorGeneration`）: `doc.context.terrainSummary` が設定された Terrain モード文書に限り `site.domain: []`（都市領域なし）を許容するよう拡張。
+   - `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`: 汎用しきい値ポリゴン抽出 `extractThresholdPolygons`（`contourPolygonsForField` の `<= level` 内側規約に合わせて符号反転で接続）と急崖ポリゴン抽出 `extractSteepSlopePolygons`（`|grad h| >= minSlope`）を実装・公開。
+2. **12 種地形アーキタイプ設計図 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`**:
+   - `resolveTerrainArchetype`・`defaultReliefClassForArchetype`・`buildTerrainArchetypePlan` を実装し、全 12 種（`alluvial-plain`・`rolling-hills`・`river-confluence`・`omega-meander`［Ω 曲流＋中央高台］・`deep-gorge`・`lakeside`・`escarpment-cliff`・`isolated-crag`・`mountain-range`・`coastal-pass`［テルモピュライ型：`buildErosionMask` と `postOps` で狭隘路 `4.5..13.5 m` を保全］・`mountain-pass`・`coastal-headland`）と `waterPreset` 上書き・`reliefClass` / `reliefScale` / `meanderStrength` / `riverWidthScale` / `erosionStrength` / `rotationDegrees` を接続。
+3. **Terrain モード生成器 `src/city-editor/generators/vector/generation/terrainGeneration.ts`**:
+   - `generateVectorTerrain` を実装し、単独生成（12 種アーキタイプ → `129×129` 格子・侵食・水系導出 → `channelMode: "follow-heightmap"`・`shoreMode: "heightmap-level"`）および FMG 連携切替（`descriptor` あり＋`archetype: "auto"` 時は `descriptor.terrain.heightfield` を `129×129` へバイリニア補間＋微細ノイズ/水マスク保全侵食で `relief.source = "fmg"`、明示指定時は指定アーキタイプで新規生成）を実現。
+   - 森林（`applyTerrainWoodland`）は既定 `surroundings` / `standard` とし、`vectorTreesGrow` による気候・バイオーム判定を踏まえつつ、`extractThresholdPolygons`＋河川/静水域ラスタ除外マスクで急崖（`slope >= 0.7`）・水域を避けるパッチを生成して `validateVectorForest` 通過と `< 300 ms` 予算を両立（1 万頂点超の巨大外周ポリゴン化と `regionsOverlap` 多重呼び出しによる 2.8 秒遅延を回避）。
+4. **ディスパッチ・ワーカークライアント・リクエスト連携**:
+   - `src/city-editor/generators/vector/generation/dispatch.ts`（`VectorDispatchTask`・`vectorTaskSettlementGroup`・`dispatchVectorGeneration`・`dispatchVectorGenerationAsync`）および `src/city-editor/services/vectorGenerationWorkerClient.ts`（`VectorGenerationTask`）へ `{ kind: "terrain"; settings: VectorTerrainTaskSettings }` を追加（`vectorGenerationWorker.ts` は `dispatchVectorGenerationAsync` 経由でそのまま対応）。
+   - `src/city-editor/generators/vector/generation/editorCity.ts` に `vectorTerrainRequest`（`VectorTerrainChoices`・`VectorTerrainRequest`）を追加。
+
+### 13.2 検証結果
+
+- **新設単体テスト** [terrainGeneration.test.ts](../../src/city-editor/generators/vector/generation/terrainGeneration.test.ts):
+  - 全 12 種アーキタイプ × 3 シード（36 通り）で `elapsedMs < 300 ms`、`validateVectorDocument(doc) === []`、relief JSON `<= 150,000` 文字、`site.domain === []`、`urban === undefined`、`129×129` 格子、全河川の上流→下流単調降下を確認。
+  - 形態特性（`omega-meander` 中央高台、`coastal-pass` 海岸＋狭隘路＋背後の高峻崖壁、`deep-gorge` 峡谷落差、`lakeside` 湖＋接続流、`river-confluence` 合流 2 河川）、`waterPreset` 上書き、`forestSettings`（既定 `surroundings`／`legacy` 無効化）、FMG 連携モード切替、`dispatchVectorGeneration` / `vectorTerrainRequest` 通し動作を確認。
+- **テスト実行**: `terrainGeneration.test.ts`, `heightmapHydrology.test.ts`, `heightmapEngine.test.ts`, `validation/document.test.ts`, `generation/dispatch.test.ts` の **5 ファイル・全 38 テスト合格**（Biome 整形後の再実行で確認済み）。
+- **`npm run lint`**: Biome チェック（4,760 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
+- 次工程: **Phase T3（UI 統合・I18n・パリティ更新：`VectorGenerationPanel.ts`・`VectorCitySettingsPanel.ts`・`VectorEditorPage.ts`・`editorMessages.ts`・`settingSupport.ts`・`ce-meshless-parity.json`）** へ進む。
