@@ -1127,7 +1127,8 @@ function buildValidatedRiverPath(
   const maxRiverSurfaceVertices = 9000;
   let curPts = points.map(p => [p[0], p[1]] as Point);
   let widthScale = 1;
-  for (let attempt = 0; attempt < 7; attempt++) {
+  let bestOverBudget: { path: VectorPath; widthsMeters: number[]; verts: number } | null = null;
+  for (let attempt = 0; attempt < 10; attempt++) {
     const candidate = makeCubicPath(
       curPts,
       Math.max(1, upstreamHalfWidth * widthScale),
@@ -1136,8 +1137,11 @@ function buildValidatedRiverPath(
     let tooDense = false;
     try {
       const surface = pathSurface(candidate.path);
-      if (surface.outer.length <= maxRiverSurfaceVertices || (attempt >= 5 && surface.outer.length <= 15000)) {
+      if (surface.outer.length <= maxRiverSurfaceVertices) {
         return { path: candidate.path, widthsMeters: candidate.widths };
+      }
+      if (surface.outer.length <= 15000 && (!bestOverBudget || surface.outer.length < bestOverBudget.verts)) {
+        bestOverBudget = { path: candidate.path, widthsMeters: candidate.widths, verts: surface.outer.length };
       }
       tooDense = true;
     } catch {
@@ -1153,11 +1157,11 @@ function buildValidatedRiverPath(
         ]);
       }
       next.push(curPts[curPts.length - 1]);
-      curPts = dedupeConsecutivePoints(next, false, tooDense ? Math.min(36, 18 + attempt * 5) : 3);
+      curPts = dedupeConsecutivePoints(next, false, tooDense ? Math.min(36, 18 + attempt * 4) : 3);
     }
     if (!tooDense) widthScale *= 0.85;
   }
-  return null;
+  return bestOverBudget ? { path: bestOverBudget.path, widthsMeters: bestOverBudget.widthsMeters } : null;
 }
 
 function measureSingleRiverThalweg(
@@ -1403,8 +1407,24 @@ export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtrac
     let tribAdded = false;
     if (bestTribFrom >= 0 && bestTribAcc >= 8) {
       const tribCells = traceUpstreamDrainage(grid, flow, bestTribFrom, sinkMask, mainMask);
-      tribCells.push(bestTribJoin);
       const tribPts = drainageCellsToPoints(grid, tribCells, sinkMask, false);
+      if (mainRiver && mainRiver.centerline.length >= 2) {
+        const joinPt = cellWorldPoint(grid, bestTribJoin);
+        let bestMainPt = joinPt;
+        let bestDistSq = Infinity;
+        for (const mp of mainRiver.centerline) {
+          const dx = mp[0] - joinPt[0];
+          const dy = mp[1] - joinPt[1];
+          const dSq = dx * dx + dy * dy;
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            bestMainPt = mp;
+          }
+        }
+        tribPts.push([bestMainPt[0], bestMainPt[1]]);
+      } else {
+        tribPts.push(cellWorldPoint(grid, bestTribJoin));
+      }
       const trib = finalize(tribPts, results.length, "tributary", upHalf * 0.85, (upHalf + downHalf) * 0.5);
       if (trib) {
         results.push(trib);

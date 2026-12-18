@@ -307,42 +307,42 @@ export function buildTerrainArchetypePlan(
         {
           kind: "trough",
           from: rp(-420, 560),
-          to: rp(-5, -40),
+          to: rp(-55, 35),
           points: rl([
             [-420, 560],
-            [-210, 260],
-            [-65, 50],
-            [-5, -40]
+            [-220, 290],
+            [-110, 120],
+            [-55, 35]
           ]),
-          depthMeters: amp(22),
-          widthMeters: 78 * s,
+          depthMeters: amp(20),
+          widthMeters: 74 * s,
           monotonicDownstream: true
         },
         {
           kind: "trough",
           from: rp(410, 550),
-          to: rp(5, -40),
+          to: rp(55, 35),
           points: rl([
             [410, 550],
-            [215, 240],
-            [70, 45],
-            [5, -40]
+            [225, 270],
+            [115, 115],
+            [55, 35]
           ]),
-          depthMeters: amp(22),
-          widthMeters: 78 * s,
+          depthMeters: amp(20),
+          widthMeters: 74 * s,
           monotonicDownstream: true
         },
         {
           kind: "trough",
-          from: rp(0, -40),
-          to: rp(0, -580),
+          from: rp(0, -10),
+          to: rp(15, -580),
           points: rl([
-            [0, -40],
-            [-30, -290],
+            [0, -10],
+            [-25, -290],
             [15, -580]
           ]),
-          depthMeters: amp(26),
-          widthMeters: 92 * s,
+          depthMeters: amp(24),
+          widthMeters: 88 * s,
           monotonicDownstream: true
         }
       );
@@ -478,12 +478,12 @@ export function buildTerrainArchetypePlan(
         {
           kind: "basin",
           center: rp(0, 40),
-          radiusXMeters: 205 * s,
-          radiusYMeters: 160 * s,
+          radiusXMeters: 265 * s,
+          radiusYMeters: 215 * s,
           depthMeters: amp(56),
           jitter: 0.18,
           sillBearingRadians: theta - Math.PI / 2,
-          sillDropMeters: amp(14)
+          sillDropMeters: amp(10)
         },
         { kind: "hill", center: rp(-35, 55), heightMeters: amp(36), radiusMeters: 54 * s, jitter: 0.18 },
         {
@@ -629,10 +629,10 @@ export function buildTerrainArchetypePlan(
       const sw = seaUnitVector(seaSide);
       const axis: "x" | "y" = sw[0] !== 0 ? "x" : "y";
       const sign = sw[0] + sw[1];
-      const coastEdge = 175 * s * sign;
+      const coastEdge = 150 * s * sign;
       const passCenter = 85 * s * sign;
       const mountainRidgeCenter = -155 * s * sign;
-      passBand = { axis, centerCoord: passCenter, halfWidthMeters: 52 * s };
+      passBand = { axis, centerCoord: passCenter, halfWidthMeters: 34 * s };
 
       baseField = grid => {
         for (let r = 0; r < grid.rows; r++) {
@@ -695,7 +695,7 @@ export function buildTerrainArchetypePlan(
           for (let c = 0; c < grid.columns; c++) {
             const x = grid.origin[0] + c * grid.spacingMeters;
             const coord = axis === "x" ? x : y;
-            if (Math.abs(coord - passCenter) <= 68 * s) mask[r * grid.columns + c] = 0;
+            if (Math.abs(coord - passCenter) <= 44 * s) mask[r * grid.columns + c] = 0;
           }
         }
         return mask;
@@ -709,9 +709,9 @@ export function buildTerrainArchetypePlan(
             const coord = axis === "x" ? x : y;
             const i = r * grid.columns + c;
             const distFromPass = Math.abs(coord - passCenter);
-            if (distFromPass <= 48 * s) {
+            if (distFromPass <= 30 * s) {
               grid.elevations[i] = Math.max(4.5, Math.min(13.5, grid.elevations[i]));
-            } else if (coord * sign > coastEdge * sign + 25 * s) {
+            } else if (coord * sign > coastEdge * sign + 15 * s) {
               grid.elevations[i] = Math.min(-1.5, grid.elevations[i]);
             }
           }

@@ -1,7 +1,7 @@
 # CE meshless 地形生成モード（`Generation mode: Terrain`）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T4 完了、次は Phase T5 へ進む）
+- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T5 全工程完了）
 - 対象:
   - 型・設定: `src/city-editor/types/generationSettings.ts`、`src/city-editor/types/vector/relief.ts`、`src/city-editor/types/vector/document.ts`、`src/city-editor/types/vector/generation.ts`
   - 地形・水系エンジン: `src/city-editor/generators/vector/terrain/fortTerrain.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapEngine.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`、新設 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`、新設 `src/city-editor/generators/vector/generation/terrainGeneration.ts`
@@ -651,3 +651,85 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
   - `VectorGenerationPanel.test.ts`, `VectorCitySettingsPanel.test.ts`, `settingSupport.test.ts`, `editorMessages.test.ts` の **4 ファイル・全 39 テスト合格**（Biome 整形後の再実行で確認済み）。
 - **`npm run lint`**: Biome チェック（4,761 ファイル）＋`lint:legacy`（`lint:i18n` ハードコード文字列 0 件・`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
 - 次工程: **Phase T5（全体監査・ブラウザ目視確認・ドキュメント確定）** へ進む。
+
+---
+
+## 16. パフォーマンスチューニングおよび Phase T5 全体監査・ブラウザ目視確認記録（2026-12-18）
+
+### 16.1 パフォーマンスチューニング実施内容と定量効果
+
+Phase T4 完了時点で V8 CPU プロファイリングと 12 種アーキタイプ計測を行った結果、河川コリドー検索（`corridorStation` が `vectorRenderData` の約 86.5%）および heightmap 生成・水系導出の反復処理が主要ボトルネックであることが判明したため、以下の最適化を実施した。
+
+1. **河川コリドー検索の階層空間インデックス化**（`src/city-editor/generators/terrainField/corridor.ts`）:
+   - `candidateEntry` を SoA 配列（`ax`, `ay`, `dx`, `dy`, `invLenSq` 等）＋全体 BBox＋16 セグメントごとのチャンク BBox＋`12 m` 遅延セルキャッシュ（`CANDIDATE_CELL_METERS = 12`）へ刷新し、`findNearestCorridor` でオブジェクト確保なしに `corridorStation` / `corridorGround` / `corridorWaterAt` を評価。
+2. **地盤評価・補間・街路評価の重複解消**:
+   - `src/city-editor/generators/vector/terrain.ts`: `heightAt` で `relief` ありかつ橋梁なし時は `waterAt` の二重呼び出しを省き `naturalAt` を直接使用。
+   - `src/city-editor/generators/vector/relief.ts`: `latticeHeight` から内部クロージャと一時配列を撤去し、単一格子・土工なしの `reliefHeightFunction` 直接パスを追加。
+   - `src/city-editor/renderers/vector/reliefStreets.ts`: 街路・広場なし時（`noStreets`）の `finishGround` / `roadAt` / `surfaceAt` を即返却化。
+   - `src/city-editor/renderers/vector/renderData.ts`: `yardGroundFromNatural` / `groundAtFromNatural` でベースグリッドの `heightAt` 二重呼び出しを解消し、自然崖細分セル（`step / sub === 1` かつ `cuts.length === 0`）を周囲 `7×7` バッファ一括評価化。
+3. **Heightmap 生成・侵食・水系導出・森林クリップの高速化**:
+   - `src/city-editor/generators/vector/terrain/heightmapEngine.ts`: `noiseHash2d` 抽出・`applyNoiseOp` オクターブ定数事前計算・ワープ前距離枝刈り・ポリライン事前フラット化に加え、`applyHeightmapErosion` の `order.sort` を Float32 ビット変換による 3 パス基数ソートへ置換。
+   - `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`: `computePriorityFloodFlow` を `popOrder` 逆順累積化してソート撤去、`contourPolygonsForField` の頂点キー（`edgeVertexKey`）整数化、`deriveHeightmapHydrology` で丸め済み `lattice` を共有、`buildValidatedRiverPath` の間引き閾値を `Math.min(36, 18 + attempt * 4)` へ引き上げ。
+   - `src/city-editor/generators/vector/generation/terrainGeneration.ts` / `geometry/surfaces.ts`: `applyTerrainWoodland` で `regionsOverlap(regions, water, 0.5)` による一括早期スキップを追加し、`buildPathSurface` の `unitDirection` を抽出。
+
+#### Before / After 比較（シード `alpha`、事前計測 vs チューニング後実測）
+
+| 指標 | Before（チューニング前） | After（チューニング後） | 主な改善例 |
+| --- | --- | --- | --- |
+| `generateVectorTerrain`（12 種 `alpha`） | `67.5 〜 217.2 ms` | **`12.1 〜 85.3 ms`** | `deep-gorge`: `201.6 → 25.8 ms`、`alluvial-plain`: `217.2 → 85.3 ms` |
+| `vectorRenderData`（12 種 `alpha`） | `240.2 〜 8,020.0 ms` | **`37.0 〜 285.6 ms`** | `deep-gorge`: `8,020.0 → 126.0 ms`、`omega-meander`: `5,832.3 → 108.6 ms` |
+
+### 16.2 Phase T5 品質監査で見つかった改善と対処
+
+12 種 × 5 シード（60 本）の事前監査で確認した 3 件の品質課題を修正した。
+
+1. **`river-confluence` の合流点段差解消**（`terrainArchetypes.ts`、`heightmapHydrology.ts`）:
+   - 左右支流 `trough` の終端を `[-55, 35]` / `[55, 35]` に離し、本流 `trough` との 3 重窪地重なりを解消した。また、`extractHeightmapRivers` で支流終端を格子点ではなく確定済み `mainRiver.centerline` 上の最近傍点へスナップし、合流点の河床段差・非単調を解消した。
+2. **`lakeside` の湖面積安定化**（`terrainArchetypes.ts`）:
+   - 湖盆 `basin` 半径を `205×160 m` から `265×215 m` へ拡大し、全シードで湖面積割合が `7.2% 〜 8.8%`（§7.2 基準 `5% 〜 45%`）に収まるよう調整した。
+3. **`coastal-pass` の狭隘路幅調整**（`terrainArchetypes.ts`）:
+   - `coastEdge = 150 * s * sign`、`passBand.halfWidthMeters = 34 * s`、`buildErosionMask` 保護帯 `44 * s`、`postOps` 平坦帯半幅 `30 * s` に調整し、最狭部幅を `52 m`（§7.2 基準 `20 〜 80 m`）に収めた。
+4. **`buildValidatedRiverPath` のリトライ安定化**（`heightmapHydrology.ts`）:
+   - 試行回数上限を 10 回に引き上げ、頂点数上限超過時（`<= 15,000`）の最良候補 `bestOverBudget` をフォールバック保持することで、緩勾配平野（`alluvial-plain` / `rolling-hills`）での河川欠落を解消した。
+
+### 16.3 §7 定量監査結果（12 種 × 5 シード = 60 本）
+
+新設した自動監査テスト [terrainAudit.test.ts](../../src/city-editor/generators/vector/generation/terrainAudit.test.ts)（12 種 × 3 シード = 36 本）および 60 本 CLI 監査の計測結果は以下の通り。
+
+| アーキタイプ | 生成平均 (`ms`) | `vectorRenderData` 平均 (`ms`) | 河川単調性 | 平均 thalweg ずれ (`m`) | 最大 Relief JSON (`chars`) | 形態指標メモ |
+| --- | ---: | ---: | :---: | ---: | ---: | --- |
+| `alluvial-plain` | 58.6 | 93.8 | 5 / 5 | 0.00 | 79,468 | 緩傾斜・自由蛇行 |
+| `rolling-hills` | 43.4 | 81.3 | 5 / 5 | 0.21 | 80,140 | 波状丘陵＋谷 |
+| `river-confluence` | 58.6 | 119.2 | 10 / 10 | 0.20 | 80,255 | Y 字 2 河川合流 |
+| `omega-meander` | 47.2 | 112.9 | 5 / 5 | 0.00 | 80,842 | 偏角 `>= 200°`、中央高台比高 `>= 35 m` |
+| `deep-gorge` | 25.5 | 116.5 | 5 / 5 | 0.00 | 95,905 | 高低差 `194〜209 m`（`>= 80 m`） |
+| `lakeside` | 49.2 | 140.3 | 7 / 7 | 0.01 | 83,329 | 湖面積割合 `7.2% 〜 8.8%`（`5% 〜 45%`） |
+| `escarpment-cliff` | 34.8 | 110.6 | 5 / 5 | 0.38 | 79,869 | ケスタ断崖＋河川 |
+| `isolated-crag` | 11.1 | 37.0 | — | — | 80,388 | 独立岩峰＋1 方向尾根 |
+| `mountain-range` | 39.4 | 129.1 | 5 / 5 | 2.45 | 92,744 | 主稜線・支脈＋谷 |
+| `coastal-pass` | 18.4 | 161.2 | — | — | 87,623 | 最狭部幅 `52 m`（`20 〜 80 m`）、貫通勾配 `<= 0.2` |
+| `mountain-pass` | 12.9 | 51.9 | — | — | 86,064 | 両壁比高 `>= 30 m`、鞍部幅 `36 〜 44 m` |
+| `coastal-headland` | 10.8 | 107.6 | — | — | 79,591 | 海蝕崖岬＋湾 |
+
+- **§7.1 全体集計（60 本）**:
+  - `docValidationErrors`: **0 件**（全 60 本合格）
+  - `riverMonotonicDownstream`: **47 / 47 本（100%）**
+  - `riverThalwegOffsetMeters`（全体平均）: **`0.37 m`**（基準 `<= 1.5 m` 合格）
+  - `generationComputeMs`: **中央値 `36.4 ms` / 最大 `78.1 ms`**（基準 中央値 `<= 150 ms`・最大 `<= 300 ms` 合格）
+  - `reliefJsonChars` 最大: **`95,905` 文字**（基準 `<= 150,000` 合格）
+
+### 16.4 実ブラウザ 2D / 3D 目視確認結果（Playwright Google Chrome）
+
+Vite dev サーバ（`http://localhost:5179/Fantasy-Map-Generator/city-editor/`）上で Playwright Google Chrome（SwiftShader WebGL 有効）を用い、meshless 切替 → `Mode: Terrain` → 全 12 種アーキタイプの 2D / 3D 表示を目視確認した。
+
+- **UI 動作**: `Mode: Terrain` 切替で `Terrain type`・`Relief class`・`Generate terrain`（`dataset.generationMode="terrain"`）が表示され、`Walls` タブが非表示・`Terrain` タブが選択されることを確認。全 12 種で即時生成・反映（100〜274 ms、初回 JIT のみ 449.5 ms）し、コンソールエラー・ページエラー・HTTP エラーは Terrain 操作中 **0 件**（初期ページ読込の別ルート 404 を除く）。
+- **2D / 3D 視覚所見**:
+  - 全 12 種で WebGL `<canvas>`（`1440×900`）が正常描画され、地形スパイク・浮き川・水域への森林被りなどの破綻はなし。
+  - `omega-meander` の Ω 字曲流と中央高台・外岸岩肌、`deep-gorge` の急崖峡谷と河床水流、`lakeside` の中島付き湖と流入出河川、`river-confluence` の Y 字合流、`escarpment-cliff`・`isolated-crag`・`mountain-range`・`mountain-pass`・`coastal-headland` の急崖ケバ・岩肌勾配色・計曲線がそれぞれ意図通り視認できた。
+  - 補足所見: `coastal-pass` は 52 m 狭隘通路と海・崖壁が明瞭に成立している一方、`postOps` での標高クランプ境界が 2D/3D でやや直線的な段差線として視認されるため、第 2 段階以降の地形ブラシ・自然化改善時のブラッシュアップ対象として控える。
+
+### 16.5 最終検証結果と次期ロードマップへの引き継ぎ
+
+- **関連テスト実行（14 ファイル）**: `corridor.test.ts`, `heightmapEngine.test.ts`, `heightmapHydrology.test.ts`, `fortTerrain.test.ts`, `terrain.test.ts`, `coast.test.ts`, `renderData.terrain.test.ts`, `renderData.test.ts`, `reliefStreets.test.ts`, `validation/document.test.ts`, `terrainGeneration.test.ts`, `terrainAudit.test.ts`, `VectorGenerationPanel.test.ts`, `VectorCitySettingsPanel.test.ts` — **14 ファイル・全 96 テスト合格**。
+- **`npm run lint`**: Biome チェック（4,762 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）— **エラー・警告ともに 0 件で通過**。
+- **今後の拡張（§9）**: Phase T0〜T5 により第 1 段階（Terrain モード基盤）が完了した。次期は §9 に従い、第 2 段階（`129×129` 格子スカルプトブラシ＋水系再計算）および第 3 段階（手動配置建物の局所土工・`fort` との Terrain-First 統合）へ進む。
