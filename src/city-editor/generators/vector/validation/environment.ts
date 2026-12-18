@@ -45,6 +45,12 @@ const polygon = (p: unknown): boolean =>
   Array.isArray(p.holes) &&
   p.holes.length <= 64 &&
   p.holes.every(h => ring(h) && ringInside(h, p.outer as [number, number][]));
+/**
+ * The most points of a relief lattice part. A reference castle's real ground is a 1,200 m frame at 2 m, 601 × 601
+ * points (docs/plan/ce-meshless-real-castle-references.md §5.1, decision 2); generated lattices stay at 129 × 129 or
+ * less. The ground is read through the lattice, so its size costs memory and parsing, not drawing.
+ */
+const MAX_RELIEF_LATTICE_POINTS = 640 * 640;
 function validRecipeParts(value: unknown): boolean {
   if (!Array.isArray(value) || !value.length || value.length > 256) return false;
   let budget = 0;
@@ -605,8 +611,12 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
   if ((v.parts as unknown[]).filter(p => record(p) && p.kind === "rock-mass").length > 4) return false;
   for (const part of v.parts as unknown[]) {
     if (!record(part) || !kinds.includes((part as { kind: string }).kind)) return false;
-    const text = JSON.stringify(part);
-    if (text.length > 200000 || /null|NaN|Infinity/.test(text)) return false;
+    // A lattice carries its own size cap below, and its heights are checked one by one, so only the other parts are
+    // held to the text length.
+    if ((part as { kind: string }).kind !== "lattice") {
+      const text = JSON.stringify(part);
+      if (text.length > 200000 || /null|NaN|Infinity/.test(text)) return false;
+    }
     if ((part as { kind: string }).kind === "castle-landform") {
       const c = part as Record<string, unknown>;
       if (
@@ -651,7 +661,7 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
         !Number.isInteger(l.rows) ||
         (l.columns as number) < 2 ||
         (l.rows as number) < 2 ||
-        (l.columns as number) * (l.rows as number) > 65536 ||
+        (l.columns as number) * (l.rows as number) > MAX_RELIEF_LATTICE_POINTS ||
         !finite(l.spacingMeters) ||
         (l.spacingMeters as number) <= 0 ||
         !Array.isArray(l.elevationsMeters) ||
