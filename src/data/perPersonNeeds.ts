@@ -195,14 +195,14 @@ export const PER_PERSON_NEEDS = {
   // WARDROBE_POOR_FACTOR (getWardrobesPerPersonYear, textileHouseholdPolicy.ts).
   woolClothing: {
     goods: ["Wool Garments", "Undyed Wool Garments", "Garments"],
-    amount: 0.75,
+    amount: 0.625,
     unit: "set",
     per: "adult",
     whose: "market",
     certainty: "model",
     setting: "woolWardrobesPerAdultYear",
     reference:
-      "a coat a year in the allowances less the old-clothes dealers' part, the top of 0.5-0.75 (per-person-needs.md §7.2, labor-per-good.md §8 item 2)"
+      "a coat a year in the allowances less the old-clothes dealers' part, the middle of 0.5-0.75: the top outran the clip (per-person-needs.md §7.2, labor-per-good.md §8 item 2, §10.13)"
   },
   linenClothing: {
     goods: ["Linen Garments"],

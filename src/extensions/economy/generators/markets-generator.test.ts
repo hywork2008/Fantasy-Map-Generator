@@ -27,7 +27,7 @@ import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCa
 import { States, worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { planSettlementLandUse } from "@/generators/settlementClearance";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
@@ -36,7 +36,6 @@ import { getRuralHouseholdWealth } from "./householdWealth";
 import {
   getCommercialRecipeByproducts,
   getWoolDealerRoom,
-  HOME_WOOL_KEEP_MONTHS,
   isWartimeImportDemandGood,
   keepHomeWool,
   MarketsModule,
@@ -2377,15 +2376,16 @@ describe("wool dealers", () => {
 });
 
 describe("home wool", () => {
-  it("keeps up to a year of the homes' wool need from the clip before offering the rest", () => {
+  it("keeps up to homeWoolKeepMonths of the homes' wool need from the clip before offering the rest", () => {
+    const months = getMarketSettings().homeWoolKeepMonths;
     const market = {
       i: 1,
       goods: {},
       ruralTextileProduction: { woolNeedLots: 2 },
-      homeWoolStock: 20
+      homeWoolStock: 2 * months - 4
     } as unknown as Market;
-    expect(keepHomeWool(market, 10)).toBeCloseTo(10 - (2 * HOME_WOOL_KEEP_MONTHS - 20), 8);
-    expect(market.homeWoolStock).toBeCloseTo(2 * HOME_WOOL_KEEP_MONTHS, 8);
+    expect(keepHomeWool(market, 10)).toBeCloseTo(6, 8);
+    expect(market.homeWoolStock).toBeCloseTo(2 * months, 8);
     expect(keepHomeWool(market, 10)).toBe(10);
   });
 });

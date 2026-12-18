@@ -637,6 +637,11 @@ export type MarketSettings = {
    */
   woolExportDomesticMonths: number;
   /**
+   * Months of their homes' wool need the farm families keep from the clip before they offer the rest to the
+   * market (`keepHomeWool`; docs/plan/labor-per-good.md §10.14). A year's keep left the towns' weavers no wool.
+   */
+  homeWoolKeepMonths: number;
+  /**
    * Tolls a cargo pays on a trade between two markets of one state, as a share of its price, in place
    * of the state's sales tax (docs/plan/wool-domestic-trade.md).
    */
@@ -1151,6 +1156,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   woolExport: "barterAndCoin",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
+  homeWoolKeepMonths: 6,
   domesticTradeToll: 0.02,
   tradeBuyerCreditMonths: 1,
   craftSaleToll: 0.01,
@@ -1368,6 +1374,7 @@ export const MARKET_SETTING_LIMITS = {
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
   woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
   woolExportDomesticMonths: { min: 0, max: 24, step: 1 },
+  homeWoolKeepMonths: { min: 0, max: 12, step: 1 },
   domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
@@ -1951,6 +1958,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     woolExport: woolExportMode(parsed.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
+    homeWoolKeepMonths: clamp("homeWoolKeepMonths", parsed.homeWoolKeepMonths),
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
@@ -2217,6 +2225,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     woolExport: woolExportMode(next.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
+    homeWoolKeepMonths: clamp("homeWoolKeepMonths", next.homeWoolKeepMonths),
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),

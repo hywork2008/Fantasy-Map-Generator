@@ -104,9 +104,9 @@ describe("textile household demand", () => {
     // 2 urban population points + 98 rural points, each worth 1,000 people = 100 market lots.
     expect(profile.populationLots).toBe(100);
     expect(profile.climateMultiplier).toBe(1.4);
-    // An adult's 0.75 wool and 0.46 linen wardrobes; adults are 0.65 of the people and a child wears
+    // An adult's 0.625 wool and 0.46 linen wardrobes; adults are 0.65 of the people and a child wears
     // 0.45 of theirs; the 0.6 untaxed by the town ale are poor and wear 0.4 of an ordinary household's.
-    const wardrobes = (0.75 + 0.46) * (0.65 + 0.35 * 0.45) * (0.4 + 0.6 * 0.4);
+    const wardrobes = (0.625 + 0.46) * (0.65 + 0.35 * 0.45) * (0.4 + 0.6 * 0.4);
     expect(getWardrobesPerPersonYear().total).toBeCloseTo(wardrobes, 8);
     expect(profile.annualDemand).toBeCloseTo(100 * wardrobes * 1.4, 6);
     expect(profile.monthlyDemand).toBeCloseTo((100 * wardrobes * 1.4) / 12, 6);

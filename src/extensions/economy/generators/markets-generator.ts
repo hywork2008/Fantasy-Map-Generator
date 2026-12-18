@@ -4998,16 +4998,15 @@ export function getWoolDealerRoom(markets: readonly Market[]): Map<number, numbe
   return room;
 }
 
-/** Months of their homes' wool need the farm families keep from a clip shorn once a year. */
-export const HOME_WOOL_KEEP_MONTHS = 12;
-
 /**
- * Keeps the farm families' own wool from the clip before any is offered to the market, up to a year of
- * their homes' need, and returns the rest (docs/plan/wool-export.md §6). They spun their own sheep's
- * wool; selling it all and buying it back put every rise in its price on the homes' clothes.
+ * Keeps the farm families' own wool from the clip before any is offered to the market, up to
+ * `homeWoolKeepMonths` of their homes' need, and returns the rest (docs/plan/wool-export.md §6). They spun
+ * their own sheep's wool; selling it all and buying it back put every rise in its price on the homes'
+ * clothes. A year's keep left the market no wool for the towns' weavers (docs/plan/labor-per-good.md §10.13).
  */
 export function keepHomeWool(market: Market, amount: number): number {
-  const need = Math.max(0, market.ruralTextileProduction?.woolNeedLots ?? 0) * HOME_WOOL_KEEP_MONTHS;
+  const months = Math.max(0, getMarketSettings().homeWoolKeepMonths);
+  const need = Math.max(0, market.ruralTextileProduction?.woolNeedLots ?? 0) * months;
   const kept = Math.min(amount, Math.max(0, need - Math.max(0, market.homeWoolStock ?? 0)));
   if (!(kept > 0)) return amount;
   market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;

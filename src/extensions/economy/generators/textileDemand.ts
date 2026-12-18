@@ -576,6 +576,15 @@ function computeTextileMarketOrders(market: Market): TextileMarketOrders {
   };
 }
 
+/**
+ * The raw wool lots a month of the farm families' wool clothes and bedding needs, made or not, from this month's
+ * plan (`woolNeedLots`); for a world not yet run, before the first settled plan.
+ */
+export function estimateHomeWoolNeedLots(market: Market): number {
+  const { request } = textileSettlementRequest(market);
+  return Math.max(0, estimateRuralTextileProduction(...request).woolNeedLots ?? 0);
+}
+
 export function getAffordableTextileDemand(market: Market, blankets: boolean): number {
   const orders = getTextileMarketOrders(market);
   return blankets ? orders.blankets : orders.wardrobes;

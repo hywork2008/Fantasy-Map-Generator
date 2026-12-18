@@ -30,7 +30,7 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
   horseLiveWeightKg: 300,
   horsePastureFeedShare: 0.6,
   camelLiveWeightKg: 657,
-  woolWardrobesPerAdultYear: 0.75,
+  woolWardrobesPerAdultYear: 0.625,
   linenWardrobesPerAdultYear: 0.46,
   undyedWoolWardrobeShare: 0.45,
   woadHectaresPerThousandPeople: 0.1,

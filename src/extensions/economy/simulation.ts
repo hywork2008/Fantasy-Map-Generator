@@ -215,7 +215,7 @@ import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { settleStartMoney } from "./generators/startMoney";
-import { settleStartProvisioning } from "./generators/startProvisioning";
+import { settleStartHomeWool, settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
 import { StateSecretKnowledge } from "./generators/stateSecretKnowledge";
@@ -609,6 +609,8 @@ function generateEconomyAfterProduction(step: GenerationStep): void {
   // the basic/service employment summary only exist after this reconcile. Use the
   // initial path so a settled starting world is not 75% urban-unemployed on day one.
   step("reconcileAnnualBasicEmploymentWorkers", () => reconcileAnnualBasicEmploymentWorkers({ initial: true }));
+  // After the first production has settled the farm homes' wool need (start-provisioning).
+  step("settleStartHomeWool", () => settleStartHomeWool());
   step("settleMonthlyHeating", () => settleMonthlyHeating());
   step("settleForestGlasshouses", () => settleForestGlasshouses());
   step("settleForestTarKilns", () => settleForestTarKilns());
@@ -1922,6 +1924,8 @@ function register(api: SimulationExtensionAPI): () => void {
     else markWorldBirthHerdsSettled();
     // Last year's salt, clothes and bedding for a world saved at birth (start-provisioning.md).
     settleStartProvisioning();
+    // A world saved at birth already holds its homes' settled plan.
+    settleStartHomeWool();
     // Iron long known in settled land, opened once on worlds saved before docs/plan/iron-supply.md I1.
     const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
     // Before the furnaces are rebuilt, so they take the rescaled ores' capacity (docs/plan/iron-supply.md §26.23).

@@ -3589,6 +3589,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.homeWoolKeepMonthsTip")}>
+            <td />
+            <td>{t("simulation.homeWoolKeepMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="homeWoolKeepMonths"
+                min={MARKET_SETTING_LIMITS.homeWoolKeepMonths.min}
+                max={MARKET_SETTING_LIMITS.homeWoolKeepMonths.max}
+                step={MARKET_SETTING_LIMITS.homeWoolKeepMonths.step}
+                value={marketSettings.homeWoolKeepMonths}
+                onChange={v => updateMarketSetting("homeWoolKeepMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.domesticTradeTollTip")}>
             <td />
             <td>{t("simulation.domesticTradeToll")}</td>
