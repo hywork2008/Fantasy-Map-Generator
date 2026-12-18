@@ -474,8 +474,9 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
 本設計書の実装（Phase T0〜T5）完了後、ユーザー要望の最終ゴールへ繋ぐための拡張設計を以下に予定する。
 
 1. **第 2 段階（手動起伏調整・地形スカルプト）**:
-   - Terrain モードで生成した `129×129` `VectorReliefLatticePart` に対し、`TOOLS` ウィンドウへ地形ブラシ（隆起 Raise・掘削 Lower・平滑 Smooth・平坦化 Flatten・崖立て Steep）を追加する。
-   - 編集後の標高に応じて水系（河川・湖）を再トレース／追従する「水系再計算」ボタンを用意する。
+   - 詳細設計（設計確定）: [ce-meshless-terrain-sculpting.md](ce-meshless-terrain-sculpting.md)
+   - meshless 全文書共通の `129×129` `VectorReliefLatticePart` に対し、`TOOLS > Terrain` から 3D ビュー上で直接地形ブラシ（隆起 `raise`・掘削 `lower`・平滑 `smooth`・平坦化 `flatten`・崖立て `steep`・局所侵食 `erode`・スロープ造成 `ramp`）を適用する（2D SVG でのライブ編集・Canvas 化は行わない）。
+   - 水源配置（`waterSources`）＋水量（`discharge`）に応じた Fill-Spill 川・湖形成、指定標高以下水没（`floodLevelMeters`）、既存河川の谷底再吸着、および森林再追従を行う「水系再計算」を用意する。
 2. **第 3 段階（地形上への手動城郭・建物配置と `fort` 連携）**:
    - 建物・城壁・門・塔を地形上に配置する際、建物直下の局所的な土工（`earthworks.platform` / `road-grade`）を自動生成して傾斜地に水平な基礎・階段・坂道を作れるようにする。
    - さらに将来的には、本設計の `heightmapEngine` + `heightmapHydrology` の「Terrain-First（地形と溝を先に作り、その中の自然要害地点と尾根に城を据える）」アプローチを `settlementGroup === "fort"` 側へも展開し、§1.2 で述べた現行 `fort` の地形破綻の根本解消に繋げる。
