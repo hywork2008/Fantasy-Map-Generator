@@ -357,6 +357,22 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
   return target * (1 - w) + ground * w;
 }
 
+const DITCH_BOUNDS = new WeakMap<object, [number, number, number, number]>();
+
+/** A ditch's line's box grown by half its width. */
+function ditchBounds(e: Extract<VectorEarthwork, { kind: "ditch" }>): [number, number, number, number] {
+  let box = DITCH_BOUNDS.get(e);
+  if (!box) {
+    const lip = e.widthMeters / 2;
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of e.line)
+      box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    box = [box[0] - lip, box[1] - lip, box[2] + lip, box[3] + lip];
+    DITCH_BOUNDS.set(e, box);
+  }
+  return box;
+}
+
 /**
  * The ground with the earthworks: platforms level it, mounds raise it (max), scarps cut it outside a curtain (min),
  * road-grades smooth roads, ditches cut it (min) (§4.2).
@@ -380,6 +396,9 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
   for (const e of earthworks) if (e.kind === "road-grade") height = roadGradeHeight(e, height, point);
   for (const e of earthworks)
     if (e.kind === "ditch") {
+      // Past its lip's box the ditch leaves the ground alone (a castle's neck ditches are many and long).
+      const box = ditchBounds(e);
+      if (point[0] < box[0] || point[1] < box[1] || point[0] > box[2] || point[1] > box[3]) continue;
       const d = distanceToLine(point, e.line, e.closed),
         lip = e.widthMeters / 2,
         floor = e.floorWidthMeters / 2;

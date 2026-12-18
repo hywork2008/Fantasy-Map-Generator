@@ -62,6 +62,7 @@ import {
   withCastleOutpostEarthworks
 } from "./castleOutposts";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
+import { approachFromGate, layCastleScarp } from "./castleScarp";
 import {
   castleTierBoundary,
   castleTierCorridors,
@@ -3590,6 +3591,19 @@ function layVectorCastleWorks(
     relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
   if (!relief?.earthworks.some(w => isCastleTierId(w.id))) raiseCastlePlatform(built, settings);
   else rampCastleGateTier(built, gatePoint);
+  // A fort on its rock: the ground outside the curtain is cut away below its floors (castle scarp §7.8), before the
+  // way up is graded across it and its outposts are laid on it.
+  if (settings.settlement === "fort" && strongholdRock(built))
+    layCastleScarp(
+      built,
+      {
+        ring,
+        wallHalfMeters: CASTLE_WALL_METERS / 2,
+        approach: approachFromGate(built, gatePoint),
+        keep: castleApproachExclusion(built).map(p => p.outer)
+      },
+      diagnostics
+    );
   gradeCastleApproach(built);
   const { plan, multiWard, fortFacilities } = vectorCastlePlan(
       built,

@@ -22,6 +22,8 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
+import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
 
 const OUT = process.env.CE_FORT_SCARP_OUT;
 const SEEDS = Number(process.env.CE_FORT_SCARP_SEEDS ?? 2);
@@ -146,7 +148,16 @@ function curtainMetrics(doc: VectorCityDocument, ring: Point[], gate: Point | un
     cliffs: number[] = [],
     fallen: boolean[] = [],
     higher: boolean[] = [];
-  let water = 0;
+  // The ground the scarp leaves as it is (the way up and the gate approach, §7.6) is not counted where it lies.
+  const scarp = doc.environment?.relief?.earthworks.find(w => w.kind === "scarp"),
+    openings = scarp?.kind === "scarp" ? (scarp.openings ?? []) : [],
+    nearOpening = (q: Point) =>
+      openings.some(
+        o => pointInPolygon(q, o) || densify(o, 2, true).some(s => Math.hypot(s.point[0] - q[0], s.point[1] - q[1]) < 8)
+      );
+  let water = 0,
+    opened = 0,
+    foldedBack = 0;
   for (const { point: p, normal } of densify(ring, CURTAIN_STEP_METERS, true)) {
     if (gate && Math.hypot(p[0] - gate[0], p[1] - gate[1]) < GATE_CLEAR_METERS) continue;
     let [nx, ny] = normal;
@@ -155,6 +166,15 @@ function curtainMetrics(doc: VectorCityDocument, ring: Point[], gate: Point | un
       footing = h([p[0] - nx * 2, p[1] - ny * 2]);
     if (terrain.waterAt(out(10)) !== null) {
       water++;
+      continue;
+    }
+    // A re-entrant curtain: 10 m out lies inside the castle again, its ground a floor, not what lies outside.
+    if (pointInPolygon(out(10), ring)) {
+      foldedBack++;
+      continue;
+    }
+    if (openings.length && nearOpening(out(10))) {
+      opened++;
       continue;
     }
     OFFSETS_METERS.forEach((d, i) => {
@@ -175,6 +195,8 @@ function curtainMetrics(doc: VectorCityDocument, ring: Point[], gate: Point | un
   return {
     samples: cliffs.length,
     overWater: water,
+    opened,
+    foldedBack,
     flatBermShare: share(fallen.map(f => !f)),
     higherOutsideShare: share(higher),
     dropAt10: quantile(drops[0], 0.5),
@@ -301,6 +323,12 @@ it.skipIf(!OUT)(
             curtainMeters: Math.round(densify(ring, 1, true).length),
             tiers: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:tier:`)).length,
             outposts: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:outpost:`)).length,
+            neckDitches: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:neck-ditch:`)).length,
+            approachViolations: (() => {
+              const geometry = fortApproachGeometry(doc);
+              return geometry ? checkFortApproach(geometry).length : 0;
+            })(),
+            wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
             ...curtainMetrics(doc, ring, gate),
             ...cutMetrics(doc, ring),
             ...(way ? { wayUp: routeMetrics(doc, way, ring) } : {})

@@ -315,3 +315,65 @@ describe("fort site & terrain redesign (docs/plan/ce-meshless-fort-site-and-terr
     expect(castleOutpostWarnings(moved).every(w => w.code === "castle-outpost-orphan")).toBe(true);
   });
 });
+
+describe("castle scarp K3 (docs/plan/ce-meshless-fort-castle-scarp.md §7.6–§7.8)", () => {
+  it("cuts the ground outside a stepped fort's curtain away below its floors, and lays it again on a restyle", () => {
+    const doc = generateStandaloneFort({
+      seed: "scarp-summit-crag-mountain-0",
+      fortTerrain: "summit-crag",
+      fortRelief: "mountain",
+      population: 250
+    });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    const relief = doc.environment!.relief!,
+      scarp = relief.earthworks.find(w => w.kind === "scarp");
+    expect(scarp?.id).toBe(`${CASTLE_FEATURE_ID}:scarp`);
+    if (scarp?.kind !== "scarp") return;
+    const ring = samplePath(doc.paths[`${CASTLE_FEATURE_ID}:curtain`]).map(s => s.point);
+    ring.pop();
+    const h = vectorTerrain(doc).heightAt,
+      before = vectorTerrain({
+        ...doc,
+        environment: {
+          ...doc.environment!,
+          relief: { ...relief, earthworks: relief.earthworks.filter(w => w.kind !== "scarp" && !w.id.includes("neck")) }
+        }
+      }).heightAt,
+      inside = (p: Point) => {
+        let hit = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
+          if (
+            ring[i][1] > p[1] !== ring[j][1] > p[1] &&
+            p[0] < ((ring[j][0] - ring[i][0]) * (p[1] - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]
+          )
+            hit = !hit;
+        return hit;
+      },
+      opened = (p: Point) => (scarp.openings ?? []).some(o => o.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30));
+    let counted = 0,
+      fallen = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i],
+        b = ring[(i + 1) % ring.length],
+        len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 1) continue;
+      const p: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let n: Point = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
+      if (inside([p[0] + n[0], p[1] + n[1]])) n = [-n[0], -n[1]];
+      const out: Point = [p[0] + n[0] * 10, p[1] + n[1] * 10];
+      // The castle's inside stays as it was laid.
+      const floor: Point = [p[0] - n[0] * 2, p[1] - n[1] * 2];
+      expect(h(floor)).toBeCloseTo(before(floor), 6);
+      if (inside(out) || opened(out)) continue;
+      counted++;
+      if (h(floor) - h(out) >= 3) fallen++;
+    }
+    expect(counted).toBeGreaterThan(10);
+    // §4: 10 m outside the wall the ground has fallen 3 m or more (it stayed level on 77% before the scarp, K0).
+    expect(fallen / counted).toBeGreaterThanOrEqual(0.9);
+    const restyled = restyleVectorCastle(doc, "auto");
+    expect(
+      restyled?.environment?.relief?.earthworks.filter(w => w.id === `${CASTLE_FEATURE_ID}:scarp`).length ?? 0
+    ).toBe(1);
+  });
+});

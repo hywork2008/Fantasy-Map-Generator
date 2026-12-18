@@ -80,6 +80,24 @@ describe("castle scarp (castle scarp §7)", () => {
     expect(scarpHeight(cw, 130, [0, 0])).toBe(130);
   });
 
+  it("hangs every wall's profile over a re-entrant corner, not only the nearest's (K3)", () => {
+    // A low tier (90 m) west of x = 50 and a high one (100 m) south of y = 30: the corner's shelf by the high wall
+    // stands square in front of the low wall, whose profile cuts it.
+    const ring: Point[] = [
+        [0, 0],
+        [100, 0],
+        [100, 30],
+        [50, 30],
+        [50, 31],
+        [50, 50],
+        [0, 50]
+      ],
+      e = scarp({ ring, levelsMeters: [90, 100, 100, 100, 90, 90, 90], toeMeters: ring.map(() => 80) });
+    expect(scarpHeight(e, 100, [58, 33])).toBeCloseTo(90 - scarpDrop(e, 8), 6);
+    // Past the low wall's end only the high wall hangs over the ground.
+    expect(scarpHeight(e, 100, [75, 33])).toBe(100);
+  });
+
   it("stops at its toe, easing back to the ground over its last metres", () => {
     const e = scarp({ toeMeters: square().map(() => 30) }),
       east = (d: number) => scarpHeight(e, 100, [50 + d, 0]);

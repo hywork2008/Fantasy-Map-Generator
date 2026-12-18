@@ -146,4 +146,6 @@
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |
 | `bermMeters`（`kind: "scarp"`） | 犬走り | berm | 切岸のうち、城壁の線から平らに残す幅（城壁の厚さの半分を含む） |
 | `toeMeters`（`kind: "scarp"`） | 切岸の裾 | toe | 城壁の線の各点から、切岸が削る範囲の外端までの距離。元の地面と切岸の形が交わる所 |
+| `feature:castle:neck-ditch:<k>`（`layCastleScarp`） | 堀切 | neck ditch | 城壁の外で地面が下がらず続く所（尾根続きなど）を断つ堀。今の `ditch` の土工で置く |
+| `castle-scarp-skipped` | 切岸を置けなかった | — | 砦の切岸を置けなかった時の警告（城壁の輪が作れない、城壁の外の地面がどこも下がらない） |
 | `crown`（`VectorReliefRockMassPart`） | 丸い頂 | 丸頂 | 岩体の崖縁の外で、なだらかに落ち始めてから面へつながる部分。`cliffRunMeters` があれば崖の面ではその幅に縮める |

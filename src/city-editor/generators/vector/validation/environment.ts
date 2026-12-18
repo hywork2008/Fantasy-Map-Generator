@@ -414,8 +414,10 @@ function validScarp(w: Record<string, unknown>): boolean {
   if (
     w.openings !== undefined &&
     (!Array.isArray(w.openings) ||
-      w.openings.length > 16 ||
-      !w.openings.every(o => Array.isArray(o) && o.length >= 3 && o.length <= 256 && o.every(reliefPoint)))
+      w.openings.length > SCARP_LIMITS.maxOpenings ||
+      !w.openings.every(
+        o => Array.isArray(o) && o.length >= 3 && o.length <= SCARP_LIMITS.maxOpeningPoints && o.every(reliefPoint)
+      ))
   )
     return false;
   return simpleContour(ring as Point[], true);

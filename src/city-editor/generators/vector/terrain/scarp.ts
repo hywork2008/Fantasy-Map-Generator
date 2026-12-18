@@ -27,6 +27,9 @@ export const CASTLE_SCARP_SPECS: Record<FortReliefClass, CastleScarpSpec> = {
 /** Bounds the document check holds a scarp to (§7.3: about half to twice the specs). */
 export const SCARP_LIMITS = {
   maxPoints: 400,
+  /** Openings, each of 3 to `maxOpeningPoints` points. */
+  maxOpenings: 32,
+  maxOpeningPoints: 256,
   bermMeters: [0, 12],
   faceDegrees: [20, 89],
   faceMeters: [1, 40],
@@ -38,13 +41,23 @@ export const SCARP_LIMITS = {
 export const SCARP_OPENING_EASE_METERS = 8;
 /** Over its last metres before a toe the cut eases back to the ground, so a toe that is not exactly where the
  * profile meets the ground leaves no step. */
-const SCARP_TOE_EASE_METERS = 4;
+export const SCARP_TOE_EASE_METERS = 4;
+/** Walls this much farther than the nearest also hang their profile over a point (re-entrant corners). */
+const SCARP_ENVELOPE_METERS = 20;
+const CELL_MIXED = 0,
+  CELL_INSIDE = 1,
+  CELL_BEYOND = 2;
 /** Cell of the index of the ring's edges. */
 const CELL_METERS = 16;
 const DEG = Math.PI / 180;
 
 interface Compiled {
+  ring: Point[];
   n: number;
+  /** Per cell: wholly inside the castle, wholly out of the scarp's reach, or to be decided point by point. */
+  cellState: Map<number, number>;
+  /** The lowest footing. */
+  minLevel: number;
   /** +1 for a counter-clockwise ring, −1 for a clockwise one: turns an edge's left normal outward. */
   orient: number;
   box: [number, number, number, number];
@@ -99,7 +112,10 @@ function compile(e: VectorScarp): Compiled {
     [x0, y0, x1, y1] = boxOf(ring),
     tanFace = Math.tan(e.faceDegrees * DEG);
   c = {
+    ring,
     n,
+    minLevel: Math.min(...e.levelsMeters),
+    cellState: new Map(),
     orient: area >= 0 ? 1 : -1,
     box: [x0 - reach, y0 - reach, x1 + reach, y1 + reach],
     reach,
@@ -233,13 +249,59 @@ export function scarpHeight(e: VectorScarp, ground: number, point: Point): numbe
   if (e.ring.length < 3) return ground;
   const c = compile(e);
   if (point[0] < c.box[0] || point[1] < c.box[1] || point[0] > c.box[2] || point[1] > c.box[3]) return ground;
+  // Whole cells inside the castle or out of reach take no cut: decided once per cell from its centre.
+  const key = cellKey(Math.floor(point[0] / CELL_METERS), Math.floor(point[1] / CELL_METERS));
+  let state = c.cellState.get(key);
+  if (state === undefined) {
+    const centre: Point = [
+        (Math.floor(point[0] / CELL_METERS) + 0.5) * CELL_METERS,
+        (Math.floor(point[1] / CELL_METERS) + 0.5) * CELL_METERS
+      ],
+      at = nearest(e, c, centre),
+      halfDiagonal = CELL_METERS * Math.SQRT1_2;
+    state = !at
+      ? inRing(e.ring, centre)
+        ? CELL_INSIDE
+        : CELL_BEYOND
+      : at.d > halfDiagonal && !at.outside
+        ? CELL_INSIDE
+        : at.d > c.reach + halfDiagonal
+          ? CELL_BEYOND
+          : CELL_MIXED;
+    c.cellState.set(key, state);
+  }
+  if (state !== CELL_MIXED) return ground;
   const near = nearest(e, c, point);
-  if (!near?.outside || near.d >= near.toe) return ground;
-  let cap = near.level - scarpDrop(e, near.d);
-  if (e.floorMeters !== undefined) cap = Math.max(cap, e.floorMeters);
-  if (cap >= ground) return ground;
-  // Ease back to the ground before the toe and round the openings.
-  let keep = Math.min(1, (near.toe - near.d) / SCARP_TOE_EASE_METERS);
+  if (!near?.outside || near.d >= c.reach) return ground;
+  // The ground lies under every nearby stretch of wall's profile, not the nearest one's alone: in a re-entrant
+  // corner between a low tier's wall and a high one's, the low wall's profile cuts the shelf by the high one.
+  let cut = 0;
+  const hang = (level: number, toe: number, d: number) => {
+    if (d >= toe) return;
+    let cap = level - scarpDrop(e, d);
+    if (e.floorMeters !== undefined) cap = Math.max(cap, e.floorMeters);
+    // Eased back to the ground before the toe.
+    if (cap < ground) cut = Math.max(cut, (ground - cap) * Math.min(1, (toe - d) / SCARP_TOE_EASE_METERS));
+  };
+  hang(near.level, near.toe, near.d);
+  // Other walls the point stands square in front of (not past their ends: the nearest wall has the corners). None
+  // can cut ground already under the lowest footing's profile that far out.
+  const radius = Math.min(c.reach, near.d + SCARP_ENVELOPE_METERS);
+  if (ground <= Math.max(c.minLevel - scarpDrop(e, radius), e.floorMeters ?? -Infinity) && cut <= 0) return ground;
+  forEdgesNear(c, point, radius, (i, j, t, d) => {
+    if (t <= 0 || t >= 1) return;
+    const a = c.ring[i],
+      b = c.ring[j];
+    if (c.orient * ((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])) > 0) return;
+    hang(
+      e.levelsMeters[i] + (e.levelsMeters[j] - e.levelsMeters[i]) * t,
+      e.toeMeters[i] + (e.toeMeters[j] - e.toeMeters[i]) * t,
+      d
+    );
+  });
+  if (cut <= 0) return ground;
+  // Round the openings the cut eases back to the ground.
+  let keep = 1;
   const openings = e.openings ?? [];
   for (let k = 0; k < openings.length && keep > 0; k++) {
     const b = c.openingBoxes[k];
@@ -247,5 +309,36 @@ export function scarpHeight(e: VectorScarp, ground: number, point: Point): numbe
     if (inRing(openings[k], point)) return ground;
     keep = Math.min(keep, distanceToRing(openings[k], point) / SCARP_OPENING_EASE_METERS);
   }
-  return ground - (ground - cap) * Math.max(0, keep);
+  return ground - cut * Math.max(0, keep);
+}
+
+/** Each edge of the ring within `radius` of `p`: its index, its end's, the nearest point's share along it and distance. */
+function forEdgesNear(
+  c: Compiled,
+  p: Point,
+  radius: number,
+  visit: (i: number, j: number, t: number, d: number) => void
+): void {
+  const k = Math.ceil(radius / CELL_METERS),
+    gi = Math.floor(p[0] / CELL_METERS),
+    gj = Math.floor(p[1] / CELL_METERS),
+    seen = new Set<number>();
+  for (let di = -k; di <= k; di++)
+    for (let dj = -k; dj <= k; dj++) {
+      const list = c.cells.get(cellKey(gi + di, gj + dj));
+      if (!list) continue;
+      for (const i of list) {
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const j = (i + 1) % c.n,
+          a = c.ring[i],
+          b = c.ring[j],
+          dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          len2 = dx * dx + dy * dy,
+          t = len2 > 1e-12 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0,
+          d = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+        if (d <= radius) visit(i, j, t, d);
+      }
+    }
 }
