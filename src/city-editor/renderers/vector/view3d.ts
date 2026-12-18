@@ -394,6 +394,7 @@ export function mountVector3d(
         const pt = raycastGroundPoint(ray);
         if (pt || hitSourceId) {
           event.preventDefault();
+          event.stopPropagation();
           sculptCallbacks.onWaterSourceClick?.(pt ?? current.center, hitSourceId, event);
         }
         return;
@@ -404,6 +405,7 @@ export function mountVector3d(
         sculptPointerId = event.pointerId;
         renderer.domElement.setPointerCapture?.(event.pointerId);
         event.preventDefault();
+        event.stopPropagation();
         sculptCallbacks.onStrokeStart?.(pt, event);
       }
       return;
@@ -483,11 +485,17 @@ export function mountVector3d(
       sculptCallbacks.onHover?.(null, event);
     }
   };
+  const lostPointerCapture = (event: PointerEvent) => {
+    if (sculptDragging && event.pointerId === sculptPointerId) {
+      endSculptDrag(event, false);
+    }
+  };
   renderer.domElement.addEventListener("pointerdown", pointerDown, { capture: true });
   renderer.domElement.addEventListener("pointermove", pointerMove);
   renderer.domElement.addEventListener("pointerup", pointerUp);
   renderer.domElement.addEventListener("pointercancel", pointerCancel);
   renderer.domElement.addEventListener("pointerleave", pointerLeave);
+  renderer.domElement.addEventListener("lostpointercapture", lostPointerCapture);
   observer.observe(container);
   resize();
   return {
@@ -649,6 +657,7 @@ export function mountVector3d(
       renderer.domElement.removeEventListener("pointerup", pointerUp);
       renderer.domElement.removeEventListener("pointercancel", pointerCancel);
       renderer.domElement.removeEventListener("pointerleave", pointerLeave);
+      renderer.domElement.removeEventListener("lostpointercapture", lostPointerCapture);
       clearSelection();
       sculptOverlay.dispose();
       sky.dispose();

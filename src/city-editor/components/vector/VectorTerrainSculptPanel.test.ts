@@ -211,4 +211,43 @@ describe("VectorTerrainSculptPanel", () => {
     expect(s.history.peek().environment?.relief?.parts[0]?.kind).toBe("lattice");
     s.scope.dispose();
   });
+
+  it("accumulates overlapping raise strokes across pointer releases and restores preview on Escape", async () => {
+    const s = setupPanel();
+    s.root.querySelector<HTMLButtonElement>('[data-sculpt-action="toggle"]')!.click();
+    await vi.waitFor(() => expect(s.panel.isActive()).toBe(true));
+
+    s.root.querySelector<HTMLButtonElement>('[data-sculpt-brush="raise"]')!.click();
+    const strength = s.root.querySelector<HTMLInputElement>('[data-sculpt-field="strength"]')!;
+    strength.value = "1.0";
+    strength.dispatchEvent(new Event("input"));
+
+    const cb = s.getCallbacks()!;
+    const h0 = sampleHeightmapGrid(extractSculptableGrid(s.history.peek()).grid, [0, 0]);
+
+    // Stroke A at [0, 0]
+    cb.onStrokeStart?.([0, 0], { shiftKey: false } as PointerEvent);
+    cb.onStrokeEnd?.(false);
+    expect(s.history.entries).toHaveLength(2);
+    const h1 = sampleHeightmapGrid(extractSculptableGrid(s.history.peek()).grid, [0, 0]);
+    expect(h1).toBeGreaterThan(h0 + 5);
+
+    // Overlapping Stroke B at [20, 0] must build on top of Stroke A, not reset it
+    cb.onStrokeStart?.([20, 0], { shiftKey: false } as PointerEvent);
+    cb.onStrokeEnd?.(false);
+    expect(s.history.entries).toHaveLength(3);
+    const h2 = sampleHeightmapGrid(extractSculptableGrid(s.history.peek()).grid, [0, 0]);
+    expect(h2).toBeGreaterThan(h1 + 5);
+
+    // Active stroke cancelled by Escape must patch preview back to h2 and leave history untouched
+    vi.mocked(s.host.patchTerrainPreview).mockClear();
+    cb.onStrokeStart?.([0, 0], { shiftKey: false } as PointerEvent);
+    cb.onStrokeMove?.([10, 0], { shiftKey: false } as PointerEvent);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(s.history.entries).toHaveLength(3);
+    const lastCall = vi.mocked(s.host.patchTerrainPreview).mock.calls.at(-1);
+    expect(lastCall).toBeDefined();
+    expect(sampleHeightmapGrid(lastCall![0], [0, 0])).toBeCloseTo(h2, 4);
+    s.scope.dispose();
+  });
 });

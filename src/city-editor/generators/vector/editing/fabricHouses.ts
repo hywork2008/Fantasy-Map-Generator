@@ -172,24 +172,40 @@ export function refreshUrbanLedger(doc: VectorCityDocument, added: string[]) {
     inside = (p: Point) => !walls.length || containsRegion(walls, p);
   u.inputRevision = doc.revision;
   doc.generation!.inputRevision = doc.revision;
+  const coreHoused = r.coreHousedPopulation ?? 0,
+    housingTarget = u.compound ? u.compound.housingTargetPopulation : r.targetPopulation,
+    coreUnplaced = u.compound ? r.targetPopulation - housingTarget - coreHoused : 0,
+    outsideDwellings = r.outsideMapDwellings ?? 0,
+    outsidePopulation = r.outsideMapPopulation ?? 0;
   for (const c of u.checkpoints) {
     c.placementIds = [...added, ...c.placementIds.filter(id => !added.includes(id))];
     if (c.id === "housing")
       c.placementIds.sort(
         (a, b) => Number(inside(doc.placements[b].position)) - Number(inside(doc.placements[a].position))
       );
-    const a = allocateVectorResidents(doc, c.placementIds, r.requiredDwellings, r.targetPopulation, c.id === "housing");
+    const a = allocateVectorResidents(doc, c.placementIds, r.requiredDwellings, housingTarget, c.id === "housing");
     c.capacityDwellings = a.capacity;
     c.assignedDwellings = a.assignedDwellings;
     c.assignedPopulation = a.assignedPopulation;
-    c.unplacedPopulation = a.unplacedPopulation;
+    c.unplacedPopulation = a.unplacedPopulation + coreUnplaced;
     if (c.id !== "housing") continue;
+    const keptOutsideDwellings = Math.min(outsideDwellings, a.unplacedDwellings),
+      keptOutsidePopulation = Math.min(outsidePopulation, a.unplacedPopulation + coreUnplaced);
     u.assignments = a.assignments;
     r.capacityDwellings = a.capacity;
     r.assignedDwellings = a.assignedDwellings;
-    r.unplacedDwellings = a.unplacedDwellings;
+    r.unplacedDwellings = a.unplacedDwellings - keptOutsideDwellings;
     r.assignedPopulation = a.assignedPopulation;
-    r.unplacedPopulation = a.unplacedPopulation;
+    r.unplacedPopulation = a.unplacedPopulation + coreUnplaced - keptOutsidePopulation;
+    if (r.outsideMapDwellings !== undefined || r.outsideMapPopulation !== undefined) {
+      if (keptOutsideDwellings || keptOutsidePopulation) {
+        r.outsideMapDwellings = keptOutsideDwellings;
+        r.outsideMapPopulation = keptOutsidePopulation;
+      } else {
+        delete r.outsideMapDwellings;
+        delete r.outsideMapPopulation;
+      }
+    }
   }
   const cells = Object.values(doc.fabric?.cells ?? {}),
     fabricIn = cells

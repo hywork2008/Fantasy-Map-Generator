@@ -254,8 +254,10 @@ export function extractSculptableGrid(
   const relief = doc.environment?.relief;
   const extent = Math.max(100, doc.frame.extentMeters);
 
+  const center: Point = doc.site?.center ? [doc.site.center[0], doc.site.center[1]] : [0, 0];
+
   if (!relief || relief.parts.length === 0) {
-    const grid = createHeightmapGrid([0, 0], extent, TERRAIN_STANDARD_GRID_SIZE);
+    const grid = createHeightmapGrid(center, extent, TERRAIN_STANDARD_GRID_SIZE);
     return {
       grid,
       hasRockMass: false,
@@ -287,7 +289,7 @@ export function extractSculptableGrid(
 
   const hasRockMass = relief.parts.some(p => p.kind === "rock-mass");
   const partsToSample = options?.includeRockMass ? relief.parts : relief.parts.filter(p => p.kind !== "rock-mass");
-  const grid = createHeightmapGrid([0, 0], extent, TERRAIN_STANDARD_GRID_SIZE);
+  const grid = createHeightmapGrid(center, extent, TERRAIN_STANDARD_GRID_SIZE);
 
   if (partsToSample.length > 0) {
     for (let r = 0; r < grid.rows; r++) {
@@ -327,7 +329,8 @@ function makeDirtyBounds(
   };
 }
 
-function mergeDirtyBounds(a: DirtyGridBounds | null, b: DirtyGridBounds | null): DirtyGridBounds | null {
+/** Merges two optional dirty grid bounds into one enclosing bounding box. */
+export function mergeDirtyBounds(a: DirtyGridBounds | null, b: DirtyGridBounds | null): DirtyGridBounds | null {
   if (!a) return b;
   if (!b) return a;
   return {

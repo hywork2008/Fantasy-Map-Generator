@@ -23,6 +23,7 @@ import {
   extractSculptableGrid,
   MAX_BRUSH_RADIUS_METERS,
   MIN_BRUSH_RADIUS_METERS,
+  mergeDirtyBounds,
   type SculptableLatticeState,
   sampleHeightmapGrid,
   sampleSculptCursorInfo,
@@ -80,6 +81,8 @@ export function createVectorTerrainSculptPanel(
   let selectedSourceId = "";
   let hoverState: SculptableLatticeState | null = null;
   let strokeState: SculptableLatticeState | null = null;
+  let strokeBaseElevations: Float32Array | null = null;
+  let strokeDirty: DirtyGridBounds | null = null;
   let strokeChanged = false;
   let lastStrokePoint: Point | null = null;
   let rampStartPoint: Point | null = null;
@@ -89,12 +92,24 @@ export function createVectorTerrainSculptPanel(
   const status = document.createElement("output");
   status.dataset.sculptStatus = "";
   status.setAttribute("aria-live", "polite");
+  status.style.cssText = "font-size:11px";
+
+  const setStatus = (message: string, isError = false) => {
+    status.textContent = message;
+    if (isError) {
+      status.dataset.sculptError = "true";
+      status.style.color = "#b91c1c";
+    } else {
+      delete status.dataset.sculptError;
+      status.style.color = "";
+    }
+  };
 
   const fail = (error: unknown) => {
     const code = error instanceof Error ? error.message : String(error);
     const key = `cityEditor.vector.terrainSculpt.errors.${code}` as EditorMessageKey;
     const translated = editorText(key);
-    status.textContent = `${text("statusFailed")} ${translated === key ? code : translated}`;
+    setStatus(`${text("statusFailed")} ${translated === key ? code : translated}`, true);
   };
 
   // --- Header controls: Sculpt toggle, Top-down view, cursor readout ---
@@ -114,7 +129,7 @@ export function createVectorTerrainSculptPanel(
   cursorInfo.textContent = text("cursorEmpty");
   cursorInfo.style.cssText = "font-size:11px;opacity:0.85";
 
-  root.append(headerRow, cursorInfo);
+  root.append(headerRow, cursorInfo, status);
 
   // --- Brush selection & parameters ---
   const brushBox = document.createElement("fieldset");
@@ -368,7 +383,7 @@ export function createVectorTerrainSculptPanel(
   rockMassNote.hidden = true;
   quickOpsBody.append(smoothAllBtn, erodeAllBtn, bakeRockBtn, rockMassNote);
   quickOps.append(quickOpsSummary, quickOpsBody);
-  root.append(quickOps, status);
+  root.append(quickOps);
 
   // --- UI Synchronization Helpers ---
   function syncBrushUi() {
@@ -406,11 +421,13 @@ export function createVectorTerrainSculptPanel(
   function runHydrologyOnDoc(doc: VectorCityDocument, label: string) {
     const res = recalculateTerrainHydrology(doc, buildHydrologyOptions());
     commit(res.document, label);
-    status.textContent = text("statusHydrologyDone", {
-      rivers: res.riverCount,
-      lakes: res.lakeCount,
-      ms: Math.round(res.elapsedMs)
-    });
+    setStatus(
+      text("statusHydrologyDone", {
+        rivers: res.riverCount,
+        lakes: res.lakeCount,
+        ms: Math.round(res.elapsedMs)
+      })
+    );
   }
 
   function ensureHoverState(): SculptableLatticeState {
@@ -431,19 +448,36 @@ export function createVectorTerrainSculptPanel(
       }) + (sample.inWater ? text("cursorInWater") : "");
   }
 
-  function stop() {
-    if (activeMode === "off" && !strokeState) return;
-    activeMode = "off";
+  function rollbackStrokePreview(
+    finished: SculptableLatticeState | null,
+    base: Float32Array | null,
+    dirty: DirtyGridBounds | null
+  ) {
+    if (finished && base && dirty) {
+      host.patchTerrainPreview({ ...finished.grid, elevations: base }, dirty);
+    }
+    host.clearTerrainPreview();
+  }
+
+  function clearActiveStrokeState() {
     strokeState = null;
+    strokeBaseElevations = null;
+    strokeDirty = null;
     strokeChanged = false;
     lastStrokePoint = null;
     rampStartPoint = null;
     rampBaseElevations = undefined;
-    host.clearTerrainPreview();
+  }
+
+  function stop() {
+    if (activeMode === "off" && !strokeState) return;
+    activeMode = "off";
+    rollbackStrokePreview(strokeState, strokeBaseElevations, strokeDirty);
+    clearActiveStrokeState();
     host.updateBrushCursor(null);
     host.setSculptCallbacks(null);
     syncModeButtons();
-    status.textContent = text("statusReady");
+    setStatus(text("statusReady"));
   }
 
   function makeCallbacks(mode: "sculpt" | "water-source"): Vector3dSculptCallbacks {
@@ -471,6 +505,8 @@ export function createVectorTerrainSculptPanel(
       onStrokeStart(point, event) {
         if (activeMode !== "sculpt") return;
         strokeState = extractSculptableGrid(peek());
+        strokeBaseElevations = new Float32Array(strokeState.grid.elevations);
+        strokeDirty = null;
         strokeChanged = false;
         lastStrokePoint = point;
         autoFlattenTarget = sampleHeightmapGrid(strokeState.grid, point);
@@ -487,6 +523,7 @@ export function createVectorTerrainSculptPanel(
           });
           if (dirty) {
             strokeChanged = true;
+            strokeDirty = mergeDirtyBounds(strokeDirty, dirty);
             host.patchTerrainPreview(strokeState.grid, dirty);
           }
         }
@@ -518,7 +555,10 @@ export function createVectorTerrainSculptPanel(
           if (dirty) strokeChanged = true;
         }
         lastStrokePoint = point;
-        if (dirty) host.patchTerrainPreview(strokeState.grid, dirty);
+        if (dirty) {
+          strokeDirty = mergeDirtyBounds(strokeDirty, dirty);
+          host.patchTerrainPreview(strokeState.grid, dirty);
+        }
         updateCursorInfo(strokeState.grid, point, strokeState.waterMask);
         host.updateBrushCursor({
           kind: settings.kind,
@@ -531,23 +571,26 @@ export function createVectorTerrainSculptPanel(
       },
       onStrokeEnd(cancelled) {
         const finished = strokeState;
+        const base = strokeBaseElevations;
+        const dirty = strokeDirty;
         const changed = strokeChanged;
-        strokeState = null;
-        strokeChanged = false;
-        lastStrokePoint = null;
-        rampStartPoint = null;
-        rampBaseElevations = undefined;
+        clearActiveStrokeState();
+        hoverState = null;
+        if (cancelled || !finished || !changed) {
+          rollbackStrokePreview(finished, base, dirty);
+          return;
+        }
         host.clearTerrainPreview();
-        if (cancelled || !finished || !changed) return;
         try {
           const sculpted = commitSculptedGridToDocument(read(), finished.grid);
           if (autoHydroCheck.input.checked && canRecalculateHydrologySafely(sculpted).safe) {
             runHydrologyOnDoc(sculpted, text("historyLabels.sculpt", { brush: text(`brushes.${settings.kind}`) }));
           } else {
             commit(sculpted, text("historyLabels.sculpt", { brush: text(`brushes.${settings.kind}`) }));
-            status.textContent = text("statusSculpting");
+            setStatus(text("statusSculpting"));
           }
         } catch (error) {
+          rollbackStrokePreview(finished, base, dirty);
           fail(error);
         }
       },
@@ -595,14 +638,14 @@ export function createVectorTerrainSculptPanel(
     const ok = await host.ensure3dView();
     if (!scope.active) return;
     if (!ok) {
-      status.textContent = text("status3dUnavailable");
+      setStatus(text("status3dUnavailable"), true);
       return;
     }
     activeMode = mode;
     host.updateBrushCursor(null);
     host.setSculptCallbacks(makeCallbacks(mode));
     syncModeButtons();
-    status.textContent = text(mode === "sculpt" ? "statusSculpting" : "statusPlacingSource");
+    setStatus(text(mode === "sculpt" ? "statusSculpting" : "statusPlacingSource"));
   }
 
   // --- Wire UI Events ---
@@ -612,7 +655,7 @@ export function createVectorTerrainSculptPanel(
     const ok = await host.ensure3dView();
     if (!scope.active) return;
     if (!ok) {
-      status.textContent = text("status3dUnavailable");
+      setStatus(text("status3dUnavailable"), true);
       return;
     }
     host.frameTopDown();
@@ -728,7 +771,7 @@ export function createVectorTerrainSculptPanel(
   scope.listen(updateWoodlandBtn, "click", () => {
     try {
       commit(recalculateTerrainWoodland(read()), text("historyLabels.recalculateWoodland"));
-      status.textContent = text("statusWoodlandDone");
+      setStatus(text("statusWoodlandDone"));
     } catch (error) {
       fail(error);
     }
@@ -751,7 +794,7 @@ export function createVectorTerrainSculptPanel(
   scope.listen(bakeRockBtn, "click", () => {
     try {
       commit(bakeRockMassesToLattice(read()), text("historyLabels.bakeRockMass"));
-      status.textContent = text("statusBaked");
+      setStatus(text("statusBaked"));
     } catch (error) {
       fail(error);
     }
@@ -770,12 +813,8 @@ export function createVectorTerrainSculptPanel(
       event.preventDefault();
     } else if (event.key === "Escape") {
       if (strokeState) {
-        strokeState = null;
-        strokeChanged = false;
-        lastStrokePoint = null;
-        rampStartPoint = null;
-        rampBaseElevations = undefined;
-        host.clearTerrainPreview();
+        rollbackStrokePreview(strokeState, strokeBaseElevations, strokeDirty);
+        clearActiveStrokeState();
       } else {
         stop();
       }

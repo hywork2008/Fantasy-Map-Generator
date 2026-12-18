@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
+import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { generateVectorTerrain } from "@/city-editor/generators/vector/generation/terrainGeneration";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import {
   createHeightmapGrid,
   type HeightmapGrid,
@@ -415,5 +424,95 @@ describe("terrainSculpt", () => {
     const eroded = applyGlobalTerrainErode(smoothed, 0.5);
     expect(validateVectorDocument(smoothed)).toEqual([]);
     expect(validateVectorDocument(eroded)).toEqual([]);
+  });
+
+  it("accumulates overlapping raise strokes on compound settlements (monastery) and cropped urban docs", () => {
+    const settings = {
+      ...defaultGenerationSettings(),
+      settlementGroup: "monastery" as const,
+      population: defaultPopulationSettings(250),
+      historicalPeriod: "highMedieval" as const
+    };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, walls: false }
+    });
+    const editorInput = {
+      seed: "sculpt-compound",
+      settings,
+      frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      lotOccupancy: 1
+    };
+    const req = vectorCityRequest(
+      editorInput,
+      {
+        ...defaultVectorCityChoices(editorInput),
+        seed: "sculpt-compound",
+        targetPopulation: 250,
+        mode: "medieval-facilities"
+      },
+      () => {
+        throw new Error("editor input expected");
+      }
+    );
+    const compoundDoc = dispatchVectorGeneration(req.source, req.task).document;
+    expect(compoundDoc.urban?.compound).toBeDefined();
+
+    const s0 = extractSculptableGrid(compoundDoc);
+    const h0 = sampleHeightmapGrid(s0.grid, [0, 0]);
+    applyBrushDab(s0.grid, [0, 0], { ...DEFAULT_TERRAIN_BRUSH_SETTINGS, kind: "raise", radiusMeters: 80, strength: 1 });
+    const doc1 = commitSculptedGridToDocument(compoundDoc, s0.grid);
+    expect(validateVectorDocument(doc1)).toEqual([]);
+
+    const s1 = extractSculptableGrid(doc1);
+    const h1 = sampleHeightmapGrid(s1.grid, [0, 0]);
+    expect(h1).toBeGreaterThan(h0 + 5);
+
+    applyBrushDab(s1.grid, [25, 0], {
+      ...DEFAULT_TERRAIN_BRUSH_SETTINGS,
+      kind: "raise",
+      radiusMeters: 80,
+      strength: 1
+    });
+    const doc2 = commitSculptedGridToDocument(doc1, s1.grid);
+    expect(validateVectorDocument(doc2)).toEqual([]);
+
+    const h2 = sampleHeightmapGrid(extractSculptableGrid(doc2).grid, [0, 0]);
+    expect(h2).toBeGreaterThan(h1 + 5);
+
+    // Cropped town with outsideMapDwellings/outsideMapPopulation preserves urban totals across strokes.
+    const rawUrban = generateVectorUrban(
+      generateVectorSkeleton(syntheticVectorInput("sculpt-crop", 180, false), {
+        ...DEFAULT_VECTOR_GENERATION,
+        branches: 4
+      }).document,
+      { ...DEFAULT_VECTOR_URBAN, mode: "medieval", population: 1200, maxLanes: 6 }
+    );
+    const cropped = cropVectorCityToMap({ ...rawUrban, frame: { ...rawUrban.frame, mapExtentMeters: 140 } });
+    expect(cropped.urban?.report.outsideMapDwellings).toBeGreaterThan(0);
+
+    const cs0 = extractSculptableGrid(cropped);
+    expect(cs0.grid.origin[0]).toBeCloseTo((cropped.site?.center?.[0] ?? 0) - cropped.frame.extentMeters / 2, 3);
+    applyBrushDab(cs0.grid, [0, 0], {
+      ...DEFAULT_TERRAIN_BRUSH_SETTINGS,
+      kind: "raise",
+      radiusMeters: 60,
+      strength: 0.8
+    });
+    const cropped1 = commitSculptedGridToDocument(cropped, cs0.grid);
+    expect(validateVectorDocument(cropped1)).toEqual([]);
+
+    const cs1 = extractSculptableGrid(cropped1);
+    const ch1 = sampleHeightmapGrid(cs1.grid, [0, 0]);
+    applyBrushDab(cs1.grid, [20, 0], {
+      ...DEFAULT_TERRAIN_BRUSH_SETTINGS,
+      kind: "raise",
+      radiusMeters: 60,
+      strength: 0.8
+    });
+    const cropped2 = commitSculptedGridToDocument(cropped1, cs1.grid);
+    expect(validateVectorDocument(cropped2)).toEqual([]);
+    expect(sampleHeightmapGrid(extractSculptableGrid(cropped2).grid, [0, 0])).toBeGreaterThan(ch1 + 2);
   });
 });
