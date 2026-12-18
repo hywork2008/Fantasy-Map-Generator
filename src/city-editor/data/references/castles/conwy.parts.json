@@ -1,0 +1,39 @@
+{
+  "water": { "method": "below", "levelMeters": -2, "minAreaMeters2": 5000, "depthMeters": 2 },
+  "walls": [
+    {
+      "id": "town-walls",
+      "halfWidthMeters": 1.2,
+      "points": [
+        [20, 186], [100, 105], [195, 5], [200, -88], [204, -124], [162.5, -130], [25, -110], [-92.5, -121],
+        [-150, -149], [-225, -87.5], [-265, -66], [-135, 55], [-32, 169]
+      ],
+      "gates": [
+        { "near": [60, 145], "widthMeters": 3.5 },
+        { "near": [95, -120], "widthMeters": 3.5 },
+        { "near": [-245, -77], "widthMeters": 3.5 }
+      ]
+    },
+    {
+      "id": "castle",
+      "halfWidthMeters": 2,
+      "points": [
+        [206, -94], [234, -95], [264, -91], [292.5, -86], [297.5, -114], [267.5, -121], [240, -132.5], [210, -121]
+      ],
+      "gates": [{ "near": [208, -108], "widthMeters": 3, "reachMeters": 2 }]
+    }
+  ],
+  "structures": [
+    { "id": "tower-nw", "kind": "landmark", "circle": { "center": [206, -94], "radiusMeters": 5 } },
+    { "id": "tower-n1", "kind": "landmark", "circle": { "center": [234, -95], "radiusMeters": 5 } },
+    { "id": "tower-n2", "kind": "landmark", "circle": { "center": [264, -91], "radiusMeters": 5 } },
+    { "id": "tower-ne", "kind": "landmark", "circle": { "center": [292.5, -86], "radiusMeters": 5 } },
+    { "id": "tower-se", "kind": "landmark", "circle": { "center": [297.5, -114], "radiusMeters": 5 } },
+    { "id": "tower-s2", "kind": "landmark", "circle": { "center": [267.5, -121], "radiusMeters": 5 } },
+    { "id": "tower-s1", "kind": "landmark", "circle": { "center": [240, -132.5], "radiusMeters": 5 } },
+    { "id": "tower-sw", "kind": "landmark", "circle": { "center": [210, -121], "radiusMeters": 5 } }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-300, -200, 330, 220],
+  "view": [-290, -170, 320, 210]
+}

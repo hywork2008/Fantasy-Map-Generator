@@ -513,6 +513,54 @@
       }
     },
     {
+      "id": "conwy",
+      "name": "Conwy Castle",
+      "wikidata": "Q756830",
+      "archetype": "coastal-headland",
+      "center": [
+        53.280149,
+        -3.825629
+      ],
+      "frameOffsetMeters": [
+        -250,
+        100
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "wales-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          278125.5,
+          377563.1
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          -2.9,
+          100.3
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 256877,
+          "walls": 2,
+          "gates": 4,
+          "structures": 8,
+          "buildings": 240
+        },
+        "documentBytes": 1821722,
+        "documentSha256": "394e00b797fba614f1dfc7f02c0f8fcf9578d0efd1641375f5104c3601091a57",
+        "sourceSha256": {
+          "dsm.f32": "d1d9ab685052fccf2173bab3327dc916732aa7338b396afe5e5e96ac5cad0fc7",
+          "dtm.f32": "62526848a3f7b27f1629656026160bd744509c35220c4257eeff3f2405d56cef"
+        }
+      }
+    },
+    {
       "id": "krak",
       "name": "Krak des Chevaliers",
       "wikidata": "Q177549",

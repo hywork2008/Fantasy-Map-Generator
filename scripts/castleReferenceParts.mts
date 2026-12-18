@@ -107,7 +107,14 @@ function centroid(ring: readonly Point[]): Point {
   return [cx / (6 * a), cy / (6 * a)];
 }
 
-const counterClockwise = (ring: Point[]): Point[] => (signedArea(ring) < 0 ? [...ring].reverse() : ring);
+function segmentDistance([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const dx = bx - ax,
+    dy = by - ay,
+    t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+
+const counterClockwise =(ring: Point[]): Point[] => (signedArea(ring) < 0 ? [...ring].reverse() : ring);
 
 function circle(center: Point, radius: number, sides = 16): Point[] {
   return Array.from({ length: sides }, (_, i) => {
@@ -492,11 +499,20 @@ export function layCastleParts(
     next.placements[p.id] = p;
     report.structures++;
   }
+  // A flat wall top or tower roof reads as a house roof; houses on the traced walls or structures would also block
+  // their gates (`protected-land`).
+  const structureRings = (parts.structures ?? []).map(s => s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters));
+  const onWallOrStructure = (q: Point) =>
+    structureRings.some(ring => inside(ring, q)) ||
+    (parts.walls ?? []).some(wall =>
+      wall.points.some((a, i) => segmentDistance(q, a, wall.points[(i + 1) % wall.points.length]) <= wall.halfWidthMeters + 1)
+    );
   if (parts.buildings)
     for (const p of houses(dtm, dsm, half, waterAt, parts.buildings)) {
       const box = parts.buildingsWithin;
       if (box && !(p.position[0] >= box[0] && p.position[1] >= box[1] && p.position[0] <= box[2] && p.position[1] <= box[3]))
         continue;
+      if ([p.position, ...(p.display?.footprint?.[0]?.outer ?? [])].some(onWallOrStructure)) continue;
       next.placements[p.id] = p;
       report.buildings++;
     }
