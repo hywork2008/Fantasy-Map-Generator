@@ -1,0 +1,27 @@
+{
+  "walls": [
+    {
+      "id": "outer-ward",
+      "halfWidthMeters": 1.2,
+      "points": [[-29, 27.6], [30.5, 29], [31, -42], [-29, -42]],
+      "gates": [{ "near": [30.7, -6], "widthMeters": 3.5, "reachMeters": 2.5 }]
+    },
+    {
+      "id": "inner-ward",
+      "halfWidthMeters": 1.8,
+      "parent": "outer-ward",
+      "points": [[-22, 19], [23, 23.6], [22.4, -36], [-22, -32]],
+      "gates": [{ "near": [22.7, -6], "widthMeters": 3, "reachMeters": 2.5 }]
+    }
+  ],
+  "structures": [
+    { "id": "tower-nw", "kind": "landmark", "circle": { "center": [-22, 19], "radiusMeters": 4.5 } },
+    { "id": "tower-ne", "kind": "landmark", "circle": { "center": [23, 23.6], "radiusMeters": 4.5 } },
+    { "id": "tower-se", "kind": "landmark", "circle": { "center": [22.4, -36], "radiusMeters": 4.5 } },
+    { "id": "tower-sw", "kind": "landmark", "circle": { "center": [-22, -32], "radiusMeters": 4.5 } },
+    { "id": "gatehouse", "kind": "landmark", "polygon": [[6, 8], [16, 8], [16, -19], [6, -19]] }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-250, -250, 250, 250],
+  "view": [-80, -80, 80, 80]
+}

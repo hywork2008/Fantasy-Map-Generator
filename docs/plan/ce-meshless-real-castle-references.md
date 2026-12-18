@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R2 完了（2026-12-18〜19、§11）。次は R3 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。次は R4 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -64,13 +64,13 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 
 | 地域 | データ | 解像度 | 規約と出典の文 | 取得（R0 で試した結果） | 使う | 出典 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| イングランド | Environment Agency LIDAR Composite DTM、DSM（先頭反射・最終反射）（2022年版。毎年更新） | 1m | OGL v3。「© Environment Agency copyright and/or database right 2022. All rights reserved.」 | WCS（EPSG:27700、GeoTIFF・text/plain）。GetCapabilities と DescribeCoverage は通ったが、GetCoverage は数回で 429（要求が多すぎる）を返し、1分待っても続いた。R1 で 5km タイルの一括取得（`environment.data.gov.uk/api/file/download`）を確かめる | 使う | [data.gov.uk](https://www.data.gov.uk/dataset/lidar-composite-dtm-2020-1m)、[Environment Agency](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) |
+| イングランド | Environment Agency LIDAR Composite DTM、DSM（先頭反射・最終反射）（2022年版。毎年更新） | 1m | OGL v3。「© Environment Agency copyright and/or database right 2022. All rights reserved.」 | WCS は GetCoverage が数回で 429（要求が多すぎる）を返す。R3 で、タイルサービス（`environment.data.gov.uk/tiles/collections/survey/search` と 5 km タイルの zip）ならログインなしで取れることを確かめた（§11） | 使う | [data.gov.uk](https://www.data.gov.uk/dataset/lidar-composite-dtm-2020-1m)、[Environment Agency](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) |
 | ウェールズ | DataMapWales の Wales LiDAR DTM、DSM（全域の COG） | 1m | OGL。前に「Not Specified」だった Welsh Government 2020–2023 のタイル一覧も、今は OGL と書かれている。「Contains public sector information licensed under the Open Government Licence v3.0.（Welsh Government）」 | ログイン不要。`wales_dtm_32bit_cog.tif`・`wales_dsm_32bit_cog.tif`（`dmwproductionblob.blob.core.windows.net/cogs/lidar/`）を範囲の読み出しで読める | 使う | [DataMapWales](https://datamap.gov.wales/maps/6969/metadata_detail)、[タイル一覧](https://datamap.gov.wales/layers/geonode:welsh_government_lidar_tile_catalogue_2020_2023/metadata_detail) |
 | スコットランド | LiDAR for Scotland Phase 5 DTM、DSM | 0.5m | OGL v3（AWS の登録は「別に書かない限り OGL v3」、例外は Phase 2 の LAZ だけ）。「Crown copyright Scottish Government and Fugro (2021)」 | AWS S3 の `srsp-open-data`（ログイン不要）。`lidar/phase-5/{dtm,dsm}/27700/gridded/NT27SW_50CM_*_PHASE5.tif` と `NT27SE` があることを確かめた。1枚約 430 MB | 使う | [LiDAR for Scotland Phase 5](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm)、[AWS](https://registry.opendata.aws/scottish-lidar/) |
 | フランス | IGN MNT、MNS LiDAR HD | 0.5m・1m | Licence Ouverte Etalab 2.0。「IGN – LiDAR HD, Licence Ouverte 2.0」。立入禁止空域（ZICAD）のタイルは欠ける | WMS-R（`data.geopf.fr/wms-r`、層 `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`・`…MNS…`、`image/x-bil;bits=32`）。ガイヤール城（8〜154 m）・ケリビュス城（331〜725 m）・ペイルペルテューズ城（448〜793 m）で、試しの 64×64 点がすべて有効な値だった | 使う | [MNT LiDAR HD](https://www.data.gouv.fr/datasets/mnt-lidar-hd)、[MNS LiDAR HD](https://www.data.gouv.fr/datasets/mns-lidar-hd/) |
 | オランダ | AHN4 DTM、DSM | 0.5m | CC0。出典の義務は無いが「AHN（Rijkswaterstaat）、CC0」と書く | PDOK の WCS（`service.pdok.nl/rws/ahn/wcs/v1_0`、`dtm_05m`・`dsm_05m`、EPSG:28992）。GeoTIFF が返った | 使う | [data.overheid.nl](https://data.overheid.nl/dataset/47567-actueel-hoogtebestand-nederland--ahn--dtm) |
 | スイス | swissALTI3D、swissSURFACE3D Raster | 0.5m・2m | swisstopo OGD。「© swisstopo」 | STAC（`data.geo.admin.ch/api/stac/v0.9`）。ベッリンツォーナの範囲で 1km タイル `swissalti3d_2022_2721-1116` などが返った | 使う | [alps-terrain-tiles.md](alps-terrain-tiles.md) §2.1 |
-| ドイツ・ザクセン | DGM1（地表面は DOM1 を R1 で探す） | 1m | Datenlizenz Deutschland – Namensnennung 2.0（dl-de/by-2-0）。「Geodaten Sachsen」（INSPIRE の配信の記載）。SAGA の説明は CC BY 4.0 と書くが、どちらも加工・商用可なので州の記載に従う | 2km タイル。名前は UTM33 の左下の角の km。取得の URL は R1 で決める | 使う | [INSPIRE SN Höhe ATOM](https://gdk.gdi-de.org/geonetwork/srv/api/records/21ac04dd-ecc3-42ac-9aab-86766e339b30)、[OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| ドイツ・ザクセン | DGM1（地表面は DOM1 を R1 で探す） | 1m | Datenlizenz Deutschland – Namensnennung 2.0（dl-de/by-2-0）。「Geodaten Sachsen」（INSPIRE の配信の記載）。SAGA の説明は CC BY 4.0 と書くが、どちらも加工・商用可なので州の記載に従う | 2km タイル。名前は UTM33 の左下の角の km。R3 で、配信（geodaten.sachsen.de）がこの環境から応答しなかった（§11） | 使う | [INSPIRE SN Höhe ATOM](https://gdk.gdi-de.org/geonetwork/srv/api/records/21ac04dd-ecc3-42ac-9aab-86766e339b30)、[OpenDTM-DE](https://opendem.info/opendtm_de.html) |
 | 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
 | スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
@@ -321,3 +321,49 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 - **確認用の画像**: `temp/castle-reference/<id>/parts.png` に、陰影図の上の水（青）・壁（赤）・門の道（緑）・押し出し（黄）を出す。
 - テスト: `references.test.ts` に城の水辺の規約の検査を足した（2件通過）。`npm run lint` は指摘なし。
 
+### 2026-12-19: R3（ヨーロッパの残りの城）
+
+- **取得の方法を4つ足した**（`bakeCastleReference.mts`）:
+  - `scotland-phase5`: AWS の COG を、範囲の読み出しで窓だけ読む。5 km タイルの名前（NT27SW など）は BNG の座標から決める。
+  - `wales-lidar`: DataMapWales の全域の COG を、窓だけ読む。
+  - `swissalti3d`: swisstopo の STAC で 1 km タイルごとに一番新しい 0.5 m の COG を選び、窓だけ読む。地表面は swissSURFACE3D Raster。
+  - `ea-lidar`: EA のタイルサービスを使う。`environment.data.gov.uk/tiles/collections/survey/search` に範囲を送るとタイルの名前が返り、`…/tiles/collections/survey/<product>/2022/1/<タイル>` から 5 km タイルの zip（1枚約 70 MB）がログインなしで取れる。地表面は最終反射の DSM。R0 の WCS の 429 は、この方法では起きなかった。
+- **座標の変換を足した**:
+  - BNG: WGS84 から OSGB36 へ OS の7パラメーターのヘルマート変換（数 m）をしてから、横メルカトル。
+  - LV95: swisstopo の近似式（約 1 m）。
+  - 取り違えが無いことは、各城の陰影図で城が図枠の決めた位置にあることで確かめた。ベッリンツォーナだけ、カステルグランデが中心から西に約 100 m ずれた。Wikidata の座標のずれと考えられ、城は図枠に収まっている。
+- **COG の読み出し**: object storage が範囲の要求の連続を断ることがある（HTTP/2 の REFUSED_STREAM）。タイルごとに3回まで、間をあけて読み直すようにした。
+- **家の取り方を足した**（`castleReferenceParts.mts`）:
+  - `buildings: "planar-roofs"`: DTM より 2.5 m 以上高く、DSM が平らな所を屋根とする（1 m の Laplacian の絶対値が 1.2 未満）。屋根は平面、木の頂は凸凹なので区別できる。
+  - EA・スコットランド・ウェールズ・スイスの DTM は建物の下も埋めてあり、AHN の穴の方法が使えないため。
+  - `buildingsWithin` で、家を置く範囲を絞れる。保存データを大きくしすぎないため。
+- **門の道**:
+  - 道の幅が門の幅を超えると、門の検査（`validateGateGeometry`）に通らない。道の幅を門の幅に合わせて細くした。
+  - 近い2重の壁では、片方の門の道がもう片方の壁を横切る。`reachMeters` で道を短くできるようにした（ハーレック城）。
+  - 門の検査に落ちた時は、どの規則に落ちたかを出す。
+- **焼いた城**: 11か所（R1〜R2 の2か所を含む）。すべて検証と城の水辺の規約を通った。
+
+| 城 | 出典 | 格子 | 水 | 幕壁・門 | 押し出し | 家 | 保存データ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `queribus` | IGN | 401² | — | 1・1 | 主塔 | — | 0.94 MB |
+| `peyrepertuse` | IGN | 401² | — | 1・1 | 下の城の主塔 | — | 0.94 MB |
+| `edinburgh` | Scotland | 601² | — | 1・1 | — | 86 | 1.80 MB |
+| `bellinzona` | swisstopo | 601² | — | 1・1 | 白い塔・黒い塔 | 145 | 2.18 MB |
+| `corfe` | EA | 401² | — | 1・1 | 主塔 | 67 | 0.81 MB |
+| `bamburgh` | EA | 401² | 海（−0.5 m 以下、2.9 万 m²） | 1・1 | 主塔 | 87 | 0.77 MB |
+| `harlech` | Wales | 401² | — | 2・2（外郭と内郭） | 隅の塔4・門楼 | 264 | 0.84 MB |
+| `bodiam` | EA | 401² | 水堀（7.3 m、1.4 万 m²） | 1・1 | 隅の塔4・門の塔2 | 17 | 0.71 MB |
+| `beeston` | EA | 401² | — | 2・2（外郭と内郭） | — | — | 0.80 MB |
+
+- **幕壁の線**: 陰影図と DSM − DTM を見て手でなぞり、確認用の画像で重なりを見て直した（バンバラ城は南の線を外へ、ビーストン城は外郭を台地の縁へ）。ビーストン城は、北が崖、南東が緩い斜面で、`cuesta-crest` に当てた型と合う。
+- **保存データの合計**: 13 MB（11か所）。
+- **ケーニヒシュタイン要塞は保留**: ザクセンの配信（geodaten.sachsen.de）が、この環境からも WebFetch からも応答しなかった（タイムアウト）。時間をおいて取得の URL を調べ直す。
+- **CE で確かめたこと**（Chrome、3D で拡大）:
+  - ボディアム城: 水堀の中の島と北の土手道、四角い幕壁。
+  - エディンバラ城: 岩山の縁の幕壁と、城の中の建物。
+  - ハーレック城: 外郭と内郭、門楼、村の家。
+  - ブラウザーの誤りは出なかった。
+- **気づいたこと**:
+  - CE は手で描いた壁にも壁の塔を自動で立てる（`wallTowerSpacingMeters`）。そのため、なぞった隅の塔（押し出し）と CE の塔が二重に立つ（ハーレック城・ボディアム城）。R4 の後に、参照の城では壁の塔を立てないか、なぞった塔を置かないかを決める。
+  - 3D の地面の段々（R2 の記録）は、ハーレック城でも見えた。
+- テスト: `references.test.ts`（焼いた11か所、11件）が通った。`npm run lint` は指摘なし。

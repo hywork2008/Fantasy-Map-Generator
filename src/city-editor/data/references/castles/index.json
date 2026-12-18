@@ -38,7 +38,7 @@
           "buildings": 0
         },
         "documentBytes": 1769013,
-        "documentSha256": "91d536b56877ca3880412653762582953e2cd313353adde64e8fd4a8aa26ac3d",
+        "documentSha256": "432f375b85c4787749ef9e1ae6e2e2211f2a2dd8fff3421ac38b185a94a1a0c2",
         "sourceSha256": {
           "mns.bil": "77c1bdaf3a3cfcf9f38a43c9f7c21681e1556032a96f2f6e41e790f423874407",
           "mnt.bil": "4e823b6f561c0cc8b6086ae1438d396923dc1419f4ed201172c65914afd0ceb2"
@@ -100,7 +100,38 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ign-lidar-hd"
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          669035.9,
+          6193095.3
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          355.7,
+          728.5
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 0
+        },
+        "documentBytes": 936193,
+        "documentSha256": "2b24d63bdb9af8fa0082a7701b5b726dd298de734f17015be6189300d377c48d",
+        "sourceSha256": {
+          "mns.bil": "1f0ae34da5d5d7320831c0b2d546654ba6ade0382ef943ca530377b91f9f4a85",
+          "mnt.bil": "d52b0bbfdbb8a5a3b7cb9d86d25630e4995e7feca076a04e9e8ad1c8884a7a18"
+        }
+      }
     },
     {
       "id": "peyrepertuse",
@@ -113,7 +144,38 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ign-lidar-hd"
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          663631.3,
+          6196919.3
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          463.5,
+          798.4
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 0
+        },
+        "documentBytes": 936865,
+        "documentSha256": "38f1824ca7055e679be219192ea673aa247d22e287c7dd85001af6e861e1329c",
+        "sourceSha256": {
+          "mns.bil": "378e5e655b59d3c62ae48ec2e97dad869c69e544c8653b01222dd288b77c8e02",
+          "mnt.bil": "d3756644cdb5d5c33c0af5ba5366c8b54d59510c6ddf13dbd7a38cec6b0e866d"
+        }
+      }
     },
     {
       "id": "edinburgh",
@@ -130,7 +192,38 @@
       ],
       "frameMeters": 1200,
       "spacingMeters": 2,
-      "source": "scotland-phase5"
+      "source": "scotland-phase5",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          325412.2,
+          673502.7
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          47.3,
+          134.9
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 0,
+          "buildings": 86
+        },
+        "documentBytes": 1795478,
+        "documentSha256": "b6b072b72d91ac9aaa22577ce71dc16bb16e4077c704bc403d43bbb8c0fe4f65",
+        "sourceSha256": {
+          "dsm.f32": "11c0a20d9383b67546e3387bad2c673d2357bd971600654f9a48bb2353cd6b32",
+          "dtm.f32": "3b525ea328aed083d88d67b007e63e68096404ab06e3aef050e03ff0387e3607"
+        }
+      }
     },
     {
       "id": "konigstein",
@@ -156,7 +249,38 @@
       ],
       "frameMeters": 1200,
       "spacingMeters": 2,
-      "source": "swissalti3d"
+      "source": "swissalti3d",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:2056",
+        "frameCenter": [
+          2722266.3,
+          1116964.5
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          220.4,
+          461
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 2,
+          "buildings": 145
+        },
+        "documentBytes": 2178152,
+        "documentSha256": "7ef706d8b374a0a0ceeac1913c7dba1cb31b41be4013b6faf61392b68365c575",
+        "sourceSha256": {
+          "dsm.f32": "c0c291d5e55924b44eb311775ca3d51146640fb4404a0158f047efce8fbf4b26",
+          "dtm.f32": "ec3bb9493afc6259af286efb3d3464cd68e9aa6eb874f3d9663ccaffca4fa16f"
+        }
+      }
     },
     {
       "id": "corfe",
@@ -169,7 +293,40 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ea-lidar"
+      "source": "ea-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          395931.3,
+          82247.1
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          8.3,
+          98.3
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 67
+        },
+        "documentBytes": 812218,
+        "documentSha256": "071365b01bd150ab9c5868adf3dd3253239db58e82c1dcbaf61925b45b7dac41",
+        "sourceSha256": {
+          "dsm.f32": "ac082ad03fb3ca2db9e82bd7a2996f4f6eb7b812889c8b448f15fb17096f1313",
+          "dtm.f32": "b2c29a59e8bba442278d27efb0c7a4b3387a5270f75bf6da14b876008273b580",
+          "ea/lidar_composite_dtm-SY9580.zip": "d33febdc6fb7c21072387f729c52d3942d10019011807c28e91f18d58a382f35",
+          "ea/lidar_composite_last_return_dsm-SY9580.zip": "87915e8ebcb9c52b929b11f48b6ffc896f71d0f3ca29fc5f459761d9249f6143"
+        }
+      }
     },
     {
       "id": "bamburgh",
@@ -182,7 +339,42 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ea-lidar"
+      "source": "ea-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          418304.3,
+          635121.9
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          -2.2,
+          47.4
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 28764,
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 87
+        },
+        "documentBytes": 770235,
+        "documentSha256": "f0ae342e9e1517aeca7119a569478bd62a3ce60e3d149bdbf5ab615e017d2002",
+        "sourceSha256": {
+          "dsm.f32": "ef742bdc5a389ea54789c563b02f4ad517d6a03ac5885d4ed945a4536a606443",
+          "dtm.f32": "0327ae2dc5e06273f88103fa52e5715a9f5abc76348862b641bfcad1002ccd2e",
+          "ea/lidar_composite_dtm-NU1530.zip": "82bb1397d397d7e16fdb20884b2d41980497a8854953400b1e41e0084d3ac6a4",
+          "ea/lidar_composite_dtm-NU1535.zip": "fc2b78ff537e62e8b3b15be49da86372908ff7d740bc9820202b95b9be006138",
+          "ea/lidar_composite_last_return_dsm-NU1530.zip": "be4378f01c5a75da88aeaf69472c8b5d7eb12a3f716fd028065139347e330944",
+          "ea/lidar_composite_last_return_dsm-NU1535.zip": "ae8ab37866cf5c27c8f9d1f538afdf874b1f50e0625b4c0c60c70f072d546714"
+        }
+      }
     },
     {
       "id": "harlech",
@@ -195,7 +387,38 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "wales-lidar"
+      "source": "wales-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          258097.5,
+          331252.8
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          2.1,
+          117.7
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 2,
+          "gates": 2,
+          "structures": 5,
+          "buildings": 264
+        },
+        "documentBytes": 842175,
+        "documentSha256": "e346744189b933751718a55e8eb3f794a8ab4401d98f77d3519fcf2a2bfe390e",
+        "sourceSha256": {
+          "dsm.f32": "89fb5f12b3aa0596de9468c61f55c44df537fb45e7b288c5662a1fc2856f8f2b",
+          "dtm.f32": "d07dc02313eac69d1266db130d94daa01a6dd2dfbd7becb2a5dc4f96a9dcf623"
+        }
+      }
     },
     {
       "id": "bodiam",
@@ -208,7 +431,40 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ea-lidar"
+      "source": "ea-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          578559.3,
+          125620
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          0.8,
+          43.2
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 14472,
+          "walls": 1,
+          "gates": 1,
+          "structures": 6,
+          "buildings": 17
+        },
+        "documentBytes": 708510,
+        "documentSha256": "c9a341168d087c14515edd41b69cec99ed26bba7712a563b713d827cca9996d0",
+        "sourceSha256": {
+          "dsm.f32": "ff07b1dac31bb4bda89c96af3c93bdfbb496afce45290e4b46f7184b9ca6aabb",
+          "dtm.f32": "ef19141bbad8e76d42ddbb7bb8262d3c0152a0ea0d20a2c6bbfd350f177a33b0",
+          "ea/lidar_composite_dtm-TQ7525.zip": "3d9420e7cd7e72409f9e45fe71168fd4fb7bec17197bb578cd522ef260873940",
+          "ea/lidar_composite_last_return_dsm-TQ7525.zip": "e4b3403d9f6fedc045515feb20519b59492e0342ead980f2725c73e7c44d24e6"
+        }
+      }
     },
     {
       "id": "beeston",
@@ -221,7 +477,40 @@
       ],
       "frameMeters": 800,
       "spacingMeters": 2,
-      "source": "ea-lidar"
+      "source": "ea-lidar",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          353690.9,
+          359279.2
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          43.4,
+          161.7
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 2,
+          "gates": 2,
+          "structures": 0,
+          "buildings": 0
+        },
+        "documentBytes": 799377,
+        "documentSha256": "8e3ad2cd7a507a4c6f88094cca233d0e9f68f16184038d18e50e1b664437fa37",
+        "sourceSha256": {
+          "dsm.f32": "df9e7aabcaa891da749c66e57986673ad6e5a4f6a011e9552a90dc7194939f2d",
+          "dtm.f32": "2f0c251b4dd6327f17f5a777c4391dea5ea8450e32d76a602dc2653ebfd33999",
+          "ea/lidar_composite_dtm-SJ5055.zip": "ecb85b54c715aa07d4350a5a174caffd34d50e9be6cee7e16d4f77e5fa0c35fe",
+          "ea/lidar_composite_last_return_dsm-SJ5055.zip": "5cf4d58802ad0d5602c71940773f1ad21085be859257be4c83fae2002e52f396"
+        }
+      }
     },
     {
       "id": "krak",

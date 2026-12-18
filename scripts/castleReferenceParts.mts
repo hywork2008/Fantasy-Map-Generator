@@ -9,11 +9,15 @@
  *   walls (`role: "wall"`) with their circuits and gates. A gate takes a short road across its wall.
  * - Structures (keep, towers, halls) are traced footprints drawn as massing (`display.provenance: "massing"`), as high
  *   as the DSM − DTM inside them unless the file gives a height.
- * - `buildings: "no-return-ground"` adds the houses a LiDAR source left as holes in the DTM but not in the DSM.
+ * - `buildings: "no-return-ground"` adds the houses a LiDAR source left as holes in the DTM but not in the DSM;
+ *   `"planar-roofs"` the ground at least 2.5 m under a smooth DSM (roofs are planes, tree crowns are rough), for
+ *   sources whose DTM is filled under buildings.
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { createVectorGate, setWallCircuit } from "../src/city-editor/generators/vector/editing/network";
+import { validateGateGeometry } from "../src/city-editor/generators/vector/geometry/network";
+import { withDeferredValidation } from "../src/city-editor/generators/vector/validation/document";
 import type { HeightmapGrid } from "../src/city-editor/generators/vector/terrain/heightmapEngine";
 import { extractWaterPolygonsFromCellMask } from "../src/city-editor/generators/vector/terrain/heightmapHydrology";
 import type { Point } from "../src/city-editor/types/primitives";
@@ -27,14 +31,16 @@ export interface CastleParts {
   water?:
     | { method: "no-return"; minAreaMeters2: number; depthMeters: number }
     | { method: "below"; levelMeters: number; minAreaMeters2: number; depthMeters: number };
-  buildings?: "no-return-ground";
+  buildings?: "no-return-ground" | "planar-roofs";
+  /** Only the houses inside this box ([west, south, east, north], local metres); absent: the whole frame. */
+  buildingsWithin?: [number, number, number, number];
   walls?: {
     id: string;
     points: Point[];
     halfWidthMeters: number;
     parent?: string;
     /** A gate on the wall segment whose middle is nearest `near`. */
-    gates?: { near: Point; widthMeters: number }[];
+    gates?: { near: Point; widthMeters: number; reachMeters?: number }[];
   }[];
   structures?: {
     id: string;
@@ -294,18 +300,24 @@ function massing(
   };
 }
 
-/** Houses the DTM left as holes the DSM covers, as rectangles round their pixels and as high as their roofs. */
+/** Houses as rectangles round their roof pixels and as high as their roofs (`CastleParts.buildings`). */
 function houses(
   dtm: LocalRaster,
   dsm: LocalRaster,
   half: number,
-  waterAt: (p: Point) => boolean
+  waterAt: (p: Point) => boolean,
+  method: NonNullable<CastleParts["buildings"]>
 ): VectorPlacement[] {
   const { width: w, height: h, pixel, west, north } = dtm;
   const at = (c: number, r: number): Point => [west + (c + 0.5) * pixel, north - (r + 0.5) * pixel];
   const roofed = (c: number, r: number) => {
     const [x, y] = at(c, r);
-    return dtm.hole(x, y) && !dsm.hole(x, y);
+    if (method === "no-return-ground") return dtm.hole(x, y) && !dsm.hole(x, y);
+    const top = dsm.at(x, y);
+    if (top - dtm.at(x, y) < 2.5) return false;
+    // A 1 m Laplacian: a roof plane is near 0 (a ridge line is a thin exception), a crown swings by metres.
+    const bend = dsm.at(x + 1, y) + dsm.at(x - 1, y) + dsm.at(x, y + 1) + dsm.at(x, y - 1) - 4 * top;
+    return Math.abs(bend) < 1.2;
   };
   const seen = new Uint8Array(w * h),
     out: VectorPlacement[] = [];
@@ -357,7 +369,9 @@ function houses(
         height,
         area < 300 ? "housing" : "facility",
         "imported",
-        "LiDAR roof footprint (DTM hole under a DSM return), drawn as massing."
+        method === "no-return-ground"
+          ? "LiDAR roof footprint (DTM hole under a DSM return), drawn as massing."
+          : "LiDAR roof footprint (smooth DSM at least 2.5 m over the DTM), drawn as massing."
       )
     );
   }
@@ -407,7 +421,9 @@ export function layCastleParts(
       const mid: Point = round2([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]),
         len = Math.hypot(b[0] - a[0], b[1] - a[1]),
         out: Point = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len],
-        reach = wall.halfWidthMeters + 8;
+        // A gate's road reaches this far beyond the wall's faces; shorter between two close walls, so it does not
+        // cross the other wall.
+        reach = wall.halfWidthMeters + (gate.reachMeters ?? 8);
       const roadId = `road:gate:${wall.id}:${segment}`;
       next = structuredClone(next);
       next.paths[roadId] = {
@@ -424,15 +440,40 @@ export function layCastleParts(
             { id: "s1", kind: "line", from: mid, to: round2([mid[0] - out[0] * reach, mid[1] - out[1] * reach]) }
           ]
         },
-        width: { leftMeters: 1.5, rightMeters: 1.5, stations: [] }
+        // The road must fit through its gate (`validateGateGeometry`).
+        width: {
+          leftMeters: Math.min(1.5, gate.widthMeters / 2 - 0.1),
+          rightMeters: Math.min(1.5, gate.widthMeters / 2 - 0.1),
+          stations: []
+        }
       };
-      next = createVectorGate(
-        next,
-        { pathId, segmentId: `s${segment}`, t: 0.5 },
-        { pathId: roadId, segmentId: "s0", t: 1 },
-        gate.widthMeters,
-        "passage"
-      );
+      const before = next;
+      let laid: VectorCityDocument | undefined;
+      try {
+        next = withDeferredValidation(() => {
+          laid = createVectorGate(
+            before,
+            { pathId, segmentId: `s${segment}`, t: 0.5 },
+            { pathId: roadId, segmentId: "s0", t: 1 },
+            gate.widthMeters,
+            "passage"
+          );
+          return laid;
+        });
+      } catch (error) {
+        // Say which rule the gate broke (the document check only names the gate).
+        const why = laid
+          ? Object.values(laid.connections.gates).map(g => {
+              try {
+                validateGateGeometry(laid!, g);
+                return `${g.wallPathId}: ok`;
+              } catch (e) {
+                return `${g.wallPathId}: ${e instanceof Error ? e.message : e}`;
+              }
+            })
+          : [];
+        throw new Error(`${roadId}: ${error instanceof Error ? error.message : error} [${why.join("; ")}]`);
+      }
       report.gates++;
     }
   }
@@ -451,8 +492,11 @@ export function layCastleParts(
     next.placements[p.id] = p;
     report.structures++;
   }
-  if (parts.buildings === "no-return-ground")
-    for (const p of houses(dtm, dsm, half, waterAt)) {
+  if (parts.buildings)
+    for (const p of houses(dtm, dsm, half, waterAt, parts.buildings)) {
+      const box = parts.buildingsWithin;
+      if (box && !(p.position[0] >= box[0] && p.position[1] >= box[1] && p.position[0] <= box[2] && p.position[1] <= box[3]))
+        continue;
       next.placements[p.id] = p;
       report.buildings++;
     }

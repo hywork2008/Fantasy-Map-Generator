@@ -1,0 +1,20 @@
+{
+  "walls": [
+    {
+      "id": "castelgrande",
+      "halfWidthMeters": 1.5,
+      "points": [
+        [-103, 17.5], [-47, 33], [6, 33], [34, 14], [30, -20], [12.5, -51], [-3, -76], [-47, -76], [-72, -67],
+        [-97, -39], [-109, -11]
+      ],
+      "gates": [{ "near": [-25, -76], "widthMeters": 3.5 }]
+    }
+  ],
+  "structures": [
+    { "id": "torre-bianca", "kind": "landmark", "polygon": [[-44, 3.5], [-34, 3.5], [-34, -5], [-44, -5]] },
+    { "id": "torre-nera", "kind": "landmark", "polygon": [[-0.5, 13], [6.5, 13], [6.5, 6], [-0.5, 6]] }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-250, -200, 350, 150],
+  "view": [-150, -120, 90, 80]
+}

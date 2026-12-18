@@ -21,7 +21,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fromArrayBuffer } from "geotiff";
+import { execFileSync } from "node:child_process";
+import { fromArrayBuffer, fromFile, fromUrl } from "geotiff";
 import { createVectorDocument } from "../src/city-editor/generators/vector/document";
 import { assertVectorDocument } from "../src/city-editor/generators/vector/validation/document";
 import { detectWallWaterViolations } from "../src/city-simulator/core/ceImportVerify";
@@ -233,7 +234,285 @@ interface SourceAdapter {
   fetch: (kind: "dtm" | "dsm", win: Window, cache: string, refresh: boolean) => Promise<Raster>;
 }
 
+/** British National Grid (EPSG:27700): WGS84 to OSGB36 by the OS 7-parameter Helmert shift (a few metres), then
+ * transverse Mercator on Airy 1830. */
+function bng(lat: number, lon: number): [number, number] {
+  const rad = Math.PI / 180,
+    a = 6378137,
+    f = 1 / 298.257223563,
+    e2 = 2 * f - f * f;
+  const phi = lat * rad,
+    lam = lon * rad,
+    nu = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+  const x = nu * Math.cos(phi) * Math.cos(lam),
+    y = nu * Math.cos(phi) * Math.sin(lam),
+    z = nu * (1 - e2) * Math.sin(phi);
+  const s = 20.4894e-6,
+    [rx, ry, rz] = [-0.1502, -0.247, -0.8421].map(v => (v / 3600) * rad);
+  const x2 = -446.448 + (1 + s) * x - rz * y + ry * z,
+    y2 = 125.157 + rz * x + (1 + s) * y - rx * z,
+    z2 = -542.06 - ry * x + rx * y + (1 + s) * z;
+  const a2 = 6377563.396,
+    b2 = 6356256.909,
+    e22 = 1 - (b2 * b2) / (a2 * a2),
+    p = Math.hypot(x2, y2);
+  let phi2 = Math.atan2(z2, p * (1 - e22));
+  for (let i = 0; i < 10; i++) {
+    const nu2 = a2 / Math.sqrt(1 - e22 * Math.sin(phi2) ** 2);
+    phi2 = Math.atan2(z2 + e22 * nu2 * Math.sin(phi2), p);
+  }
+  return transverseMercator(phi2 / rad, Math.atan2(y2, x2) / rad, a2, 1 - b2 / a2, 49, -2, 0.9996012717, 400000, -100000);
+}
+
+/** Swiss LV95 (EPSG:2056) by swisstopo's approximate formulas (about 1 m). */
+function lv95(lat: number, lon: number): [number, number] {
+  const p = (lat * 3600 - 169028.66) / 10000,
+    l = (lon * 3600 - 26782.5) / 10000;
+  return [
+    2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3,
+    1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3
+  ];
+}
+
+/** Transverse Mercator on any ellipsoid (Redfearn series), as `utm` but with its own origin and scale. */
+function transverseMercator(
+  lat: number,
+  lon: number,
+  a: number,
+  f: number,
+  lat0: number,
+  lon0: number,
+  k0: number,
+  e0: number,
+  n0: number
+): [number, number] {
+  const rad = Math.PI / 180,
+    b = a * (1 - f),
+    e2 = 1 - (b * b) / (a * a),
+    n = (a - b) / (a + b);
+  const phi = lat * rad,
+    phi0 = lat0 * rad,
+    dl = (lon - lon0) * rad;
+  const s = Math.sin(phi),
+    c = Math.cos(phi),
+    tn = Math.tan(phi);
+  const nu = (a * k0) / Math.sqrt(1 - e2 * s * s),
+    rho = (a * k0 * (1 - e2)) / (1 - e2 * s * s) ** 1.5,
+    eta2 = nu / rho - 1;
+  const M =
+    b *
+    k0 *
+    ((1 + n + (5 / 4) * n ** 2 + (5 / 4) * n ** 3) * (phi - phi0) -
+      (3 * n + 3 * n ** 2 + (21 / 8) * n ** 3) * Math.sin(phi - phi0) * Math.cos(phi + phi0) +
+      ((15 / 8) * n ** 2 + (15 / 8) * n ** 3) * Math.sin(2 * (phi - phi0)) * Math.cos(2 * (phi + phi0)) -
+      (35 / 24) * n ** 3 * Math.sin(3 * (phi - phi0)) * Math.cos(3 * (phi + phi0)));
+  const II = (nu / 2) * s * c,
+    III = (nu / 24) * s * c ** 3 * (5 - tn * tn + 9 * eta2),
+    IIIA = (nu / 720) * s * c ** 5 * (61 - 58 * tn * tn + tn ** 4),
+    IV = nu * c,
+    V = (nu / 6) * c ** 3 * (nu / rho - tn * tn),
+    VI = (nu / 120) * c ** 5 * (5 - 18 * tn * tn + tn ** 4 + 14 * eta2 - 58 * tn * tn * eta2);
+  return [e0 + IV * dl + V * dl ** 3 + VI * dl ** 5, n0 + M + II * dl ** 2 + III * dl ** 4 + IIIA * dl ** 6];
+}
+
+/** The OS grid square letters of a BNG point (for example "NT"). */
+function bngLetters(e: number, n: number): string {
+  const e100 = Math.floor(e / 100000),
+    n100 = Math.floor(n / 100000),
+    letters = "ABCDEFGHJKLMNOPQRSTUVWXYZ";
+  const l1 = 19 - n100 - ((19 - n100) % 5) + Math.floor((e100 + 10) / 5),
+    l2 = (((19 - n100) * 5) % 25) + (e100 % 5);
+  return letters[l1] + letters[l2];
+}
+
+/**
+ * Reads a window of Cloud Optimised GeoTIFFs by HTTP ranges into one raster at the tiles' own pixel size, cached as
+ * raw floats. Tiles must share the window's projected system and pixel grid.
+ */
+async function cogMosaic(
+  urls: string[],
+  win: Window,
+  pixel: number,
+  file: string,
+  refresh: boolean
+): Promise<Raster> {
+  const span = win.size * SOURCE_METERS,
+    minX = Math.floor(win.minX / pixel) * pixel,
+    maxY = Math.ceil(win.maxY / pixel) * pixel,
+    size = Math.ceil((span + pixel) / pixel);
+  const raster: Raster = { minX, maxY, pixel, width: size, height: size, values: new Float32Array(size * size).fill(Number.NaN) };
+  if (!refresh && fs.existsSync(file)) {
+    const bytes = fs.readFileSync(file);
+    raster.values = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    return raster;
+  }
+  for (const url of urls) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await readTile(url);
+        break;
+      } catch (error) {
+        // Object stores refuse a burst of range requests now and then (HTTP/2 REFUSED_STREAM): wait and try again.
+        if (attempt >= 3) throw error;
+        await new Promise(done => setTimeout(done, 5000 * (attempt + 1)));
+      }
+    }
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(raster.values.buffer));
+  return raster;
+
+  async function readTile(url: string): Promise<void> {
+    const tiff = /^https?:/.test(url) ? await fromUrl(url, { headers: { "User-Agent": USER_AGENT } }) : await fromFile(url);
+    const image = await tiff.getImage();
+    const [tMinX, , , tMaxY] = image.getBoundingBox(),
+      [resX] = image.getResolution();
+    if (Math.abs(resX - pixel) > 1e-6) throw new Error(`${url}: pixel ${resX}, expected ${pixel}`);
+    const noData = image.getGDALNoData();
+    const c0 = Math.max(0, Math.round((minX - tMinX) / pixel)),
+      r0 = Math.max(0, Math.round((tMaxY - maxY) / pixel)),
+      c1 = Math.min(image.getWidth(), Math.round((minX + size * pixel - tMinX) / pixel)),
+      r1 = Math.min(image.getHeight(), Math.round((tMaxY - (maxY - size * pixel)) / pixel));
+    if (c1 <= c0 || r1 <= r0) return;
+    const data = (await image.readRasters({ window: [c0, r0, c1, r1] }))[0] as Float32Array;
+    const offC = Math.round((tMinX - minX) / pixel) + c0,
+      offR = Math.round((maxY - tMaxY) / pixel) + r0,
+      w = c1 - c0;
+    for (let r = 0; r < r1 - r0; r++)
+      for (let c = 0; c < w; c++) {
+        const v = data[r * w + c];
+        if (!Number.isFinite(v) || v === noData || v < -1000 || v > 9000) continue;
+        raster.values[(offR + r) * size + offC + c] = v;
+      }
+  }
+}
+
+/** The 5 km Scottish LiDAR tiles (for example NT27SE) a window touches. */
+function scottishTiles(win: Window): string[] {
+  const span = win.size * SOURCE_METERS,
+    names = new Set<string>();
+  for (let e = Math.floor(win.minX / 5000) * 5000; e < win.minX + span; e += 5000)
+    for (let n = Math.floor((win.maxY - span) / 5000) * 5000; n < win.maxY; n += 5000) {
+      const tenE = Math.floor((e % 100000) / 10000),
+        tenN = Math.floor((n % 100000) / 10000);
+      names.add(
+        `${bngLetters(e, n)}${tenE}${tenN}${(n % 10000) >= 5000 ? "N" : "S"}${(e % 10000) >= 5000 ? "E" : "W"}`
+      );
+    }
+  return [...names];
+}
+
+/** swisstopo STAC: the newest 0.5 m tile of a collection for each 1 km square the window touches. */
+async function swissTiles(collection: string, win: Window): Promise<string[]> {
+  const span = win.size * SOURCE_METERS,
+    newest = new Map<string, { year: number; href: string }>();
+  for (let e = Math.floor(win.minX / 1000); e * 1000 < win.minX + span; e++)
+    for (let n = Math.floor((win.maxY - span) / 1000); n * 1000 < win.maxY; n++) {
+      const response = await fetch(
+        `https://data.geo.admin.ch/api/stac/v0.9/collections/${collection}/items?limit=20&bbox=${swissBbox(e, n)}`,
+        { headers: { "User-Agent": USER_AGENT } }
+      );
+      const items = (await response.json()) as {
+        features: { id: string; assets: Record<string, { href: string; "eo:gsd"?: number }> }[];
+      };
+      for (const item of items.features) {
+        const match = /_(\d{4})_(\d{4}-\d{4})$/.exec(item.id);
+        if (!match || match[2] !== `${e}-${n}`) continue;
+        const asset = Object.values(item.assets).find(a => a["eo:gsd"] === 0.5 && a.href.endsWith(".tif"));
+        const year = Number(match[1]);
+        if (asset && (newest.get(match[2])?.year ?? 0) < year) newest.set(match[2], { year, href: asset.href });
+      }
+    }
+  return [...newest.values()].map(t => t.href);
+}
+
+/** A WGS84 box inside the 1 km LV95 square (e, n) km, by the inverse of `lv95` near its centre. */
+function swissBbox(e: number, n: number): string {
+  // One step of Newton on the approximate formulas is enough to land inside a 1 km square.
+  let lat = 46.95 + ((n * 1000 + 500 - 1200000) / 111200),
+    lon = 7.44 + ((e * 1000 + 500 - 2600000) / (111200 * Math.cos((46.95 * Math.PI) / 180)));
+  for (let i = 0; i < 3; i++) {
+    const [x, y] = lv95(lat, lon);
+    lat += (n * 1000 + 500 - y) / 111200;
+    lon += (e * 1000 + 500 - x) / (111200 * Math.cos((lat * Math.PI) / 180));
+  }
+  const d = 0.001;
+  return [lon - d, lat - d, lon + d, lat + d].map(v => v.toFixed(6)).join(",");
+}
+
+/**
+ * Environment Agency 5 km tiles: the survey search names the tiles a box touches, each a zip of one GeoTIFF, unpacked
+ * into the cache. Their WCS refuses scripted reads (429); the tile service does not.
+ */
+async function eaTiles(product: string, win: Window, cache: string, refresh: boolean): Promise<string[]> {
+  const span = win.size * SOURCE_METERS,
+    files: string[] = [];
+  for (let e = Math.floor(win.minX / 5000) * 5000; e < win.minX + span; e += 5000)
+    for (let n = Math.floor((win.maxY - span) / 5000) * 5000; n < win.maxY; n += 5000) {
+      const id = `${bngLetters(e, n)}${String(Math.floor((e % 100000) / 1000)).padStart(2, "0")}${String(Math.floor((n % 100000) / 1000)).padStart(2, "0")}`;
+      const zip = path.join(cache, "ea", `${product}-${id}.zip`);
+      await cached(zip, `https://environment.data.gov.uk/tiles/collections/survey/${product}/2022/1/${id}`, refresh);
+      const dir = path.join(cache, "ea", `${product}-${id}`);
+      if (refresh || !fs.existsSync(dir)) execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
+      files.push(...fs.readdirSync(dir).filter(f => f.endsWith(".tif")).map(f => path.join(dir, f)));
+    }
+  return files;
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "ea-lidar": {
+    project: bng,
+    crs: "EPSG:27700",
+    fetch: async (kind, win, cache, refresh) =>
+      cogMosaic(
+        await eaTiles(kind === "dtm" ? "lidar_composite_dtm" : "lidar_composite_last_return_dsm", win, cache, refresh),
+        win,
+        1,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
+  "scotland-phase5": {
+    project: bng,
+    crs: "EPSG:27700",
+    fetch: (kind, win, cache, refresh) =>
+      cogMosaic(
+        scottishTiles(win).map(
+          name =>
+            `https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/${kind}/27700/gridded/${name}_50CM_${kind.toUpperCase()}_PHASE5.tif`
+        ),
+        win,
+        0.5,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
+  "wales-lidar": {
+    project: bng,
+    crs: "EPSG:27700",
+    fetch: (kind, win, cache, refresh) =>
+      cogMosaic(
+        [`https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_${kind}_32bit_cog.tif`],
+        win,
+        1,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
+  swissalti3d: {
+    project: lv95,
+    crs: "EPSG:2056",
+    fetch: async (kind, win, cache, refresh) =>
+      cogMosaic(
+        fs.existsSync(path.join(cache, `${kind}.f32`)) && !refresh
+          ? []
+          : await swissTiles(kind === "dtm" ? "ch.swisstopo.swissalti3d" : "ch.swisstopo.swisssurface3d-raster", win),
+        win,
+        0.5,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
   "ign-lidar-hd": {
     project: lambert93,
     crs: "EPSG:2154",
@@ -457,6 +736,7 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     if (violations.length) throw new Error(`${castle.id}: walls over water ${JSON.stringify(violations).slice(0, 400)}`);
   }
   built.revision++;
+  if (process.env.CASTLE_DEBUG) fs.writeFileSync(process.env.CASTLE_DEBUG, JSON.stringify(built));
   assertVectorDocument(built);
   const doc2 = built;
 
@@ -486,8 +766,15 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     ...(report ? { parts: report } : {}),
     documentBytes: Buffer.byteLength(text),
     documentSha256: sha256(text),
+    // The downloads: raw rasters at the top, the Environment Agency's tile zips under ea/ (not their unpacked copies).
     sourceSha256: Object.fromEntries(
-      fs.readdirSync(cache).map(file => [file, sha256(fs.readFileSync(path.join(cache, file)))])
+      fs
+        .readdirSync(cache, { recursive: true, withFileTypes: true })
+        .filter(f => f.isFile() && (f.parentPath === cache || f.name.endsWith(".zip")))
+        .map(f => {
+          const file = path.relative(cache, path.join(f.parentPath, f.name));
+          return [file, sha256(fs.readFileSync(path.join(cache, file)))];
+        })
     )
   };
   console.log(
