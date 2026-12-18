@@ -1742,11 +1742,6 @@ export function vectorRenderData(
         for (let i = 0; i < keep; i++) cliffs[candidates[i].idx] = 1;
       }
     }
-    const slopeAt = (p: Point) =>
-      Math.hypot(
-        terrain.heightAt([p[0] + 1, p[1]]) - terrain.heightAt([p[0] - 1, p[1]]),
-        terrain.heightAt([p[0], p[1] + 1]) - terrain.heightAt([p[0], p[1] - 1])
-      ) / 2;
     const sub = terrain.relief ? Math.max(2, Math.min(4, Math.ceil(step / 1))) : 1,
       refined = new Uint8Array(count * count);
     if (sub > 1) {
@@ -1796,9 +1791,19 @@ export function vectorRenderData(
     };
     const isRefined = (x: number, y: number) =>
       x >= 0 && x < count && y >= 0 && y < count && refined[y * count + x] === 1;
-    const fastUnitCliff = cuts.length === 0 && Math.abs(step / sub - 1) < 1e-6;
-    const cliffStride = sub + 3;
-    const cliffNatBuf = fastUnitCliff ? new Float64Array(cliffStride * cliffStride) : undefined;
+    // The natural heights of a refined cell's sub-grid with a one-point margin, so every sub-vertex is coloured by its
+    // own fine slope from the same samples its neighbour cell takes (no 4 m colour seams; docs/plan/
+    // ce-meshless-real-castle-references.md §11, the 3D ground's steps).
+    const natStride = sub + 3;
+    const natBuf = new Float64Array(natStride * natStride);
+    // Fine natural heights by fine-grid index: neighbouring refined cells share their edges and margins.
+    const fineSpan = count * sub + 3,
+      fineNatural = new Map<number, number>();
+    // Sub-vertices shared by two refined cells, by position: a refined cell reuses the vertex its neighbour made on
+    // their common edge (and the coarse grid's corners), so `computeVertexNormals` averages across the edge instead of
+    // leaving a shading seam round every refined cell.
+    const shared = new Map<number, number>();
+    const subKey = (gx: number, gy: number) => gy * (count * sub + 1) + gx;
     for (let y = 0; y < count; y++)
       for (let x = 0; x < count; x++) {
         const i00 = y * grid + x,
@@ -1806,18 +1811,34 @@ export function vectorRenderData(
           i01 = i00 + grid,
           i11 = i01 + 1;
         if (!refined[y * count + x]) {
-          pushQuad(i00, i10, i01, i11);
+          // On ground no cut touches, the diagonal nearer the true height at the cell's centre: the "lower" rule
+          // flips from cell to cell on a natural slope and saws it into steps.
+          if (cutDepth[i00] + cutDepth[i10] + cutDepth[i01] + cutDepth[i11] === 0) {
+            // The centre by Catmull-Rom over the 4 × 4 coarse heights round the cell, like the lattice itself.
+            const cr = (a: number, b: number, c: number, d: number) => (9 * (b + c) - a - d) / 16;
+            const row = (ry: number) => cr(natAt(x - 1, ry), natAt(x, ry), natAt(x + 1, ry), natAt(x + 2, ry));
+            const mid = cr(row(y - 1), row(y), row(y + 1), row(y + 2)) - 0.01;
+            if (
+              Math.abs((points[i00][1] + points[i11][1]) / 2 - mid) <=
+              Math.abs((points[i10][1] + points[i01][1]) / 2 - mid)
+            )
+              indices.push(i00, i10, i11, i00, i11, i01);
+            else indices.push(i00, i10, i01, i10, i11, i01);
+          } else pushQuad(i00, i10, i01, i11);
           continue;
         }
-        const isCliffCell = Boolean(cliffs?.[y * count + x]);
-        if (isCliffCell && cliffNatBuf) {
-          for (let iy = 0; iy < cliffStride; iy++) {
-            const py = originY + (y + (iy - 1) / sub) * step;
-            const rowOff = iy * cliffStride;
-            for (let ix = 0; ix < cliffStride; ix++) {
-              const px = originX + (x + (ix - 1) / sub) * step;
-              cliffNatBuf[rowOff + ix] = terrain.heightAt([px, py]);
+        for (let iy = 0; iy < natStride; iy++) {
+          const fy = y * sub + iy,
+            rowOff = iy * natStride;
+          for (let ix = 0; ix < natStride; ix++) {
+            const fx = x * sub + ix,
+              key = fy * fineSpan + fx;
+            let nat = fineNatural.get(key);
+            if (nat === undefined) {
+              nat = terrain.heightAt([originX + ((fx - 1) / sub) * step, originY + ((fy - 1) / sub) * step]);
+              fineNatural.set(key, nat);
             }
+            natBuf[rowOff + ix] = nat;
           }
         }
         const snapLeft = !isRefined(x - 1, y),
@@ -1828,59 +1849,65 @@ export function vectorRenderData(
           y10 = points[i10][1],
           y01 = points[i01][1],
           y11 = points[i11][1],
-          baseIdx = points.length,
-          subGrid = sub + 1;
+          cellIdx: number[] = [];
         for (let sy = 0; sy <= sub; sy++) {
           const ty = sy / sub,
             py = originY + (y + ty) * step;
           for (let sx = 0; sx <= sub; sx++) {
             const tx = sx / sub,
               px = originX + (x + tx) * step;
-            const ci = isCliffCell && cliffNatBuf ? (sy + 1) * cliffStride + (sx + 1) : -1;
+            const ci = (sy + 1) * natStride + (sx + 1);
+            const corner =
+              sx === 0 && sy === 0
+                ? i00
+                : sx === sub && sy === 0
+                  ? i10
+                  : sx === 0 && sy === sub
+                    ? i01
+                    : sx === sub && sy === sub
+                      ? i11
+                      : -1;
+            if (corner >= 0) {
+              cellIdx.push(corner);
+              continue;
+            }
+            const snapped =
+              (sx === 0 && snapLeft) ||
+              (sx === sub && snapRight) ||
+              (sy === 0 && snapTop) ||
+              (sy === sub && snapBottom);
+            const onEdge = sx === 0 || sy === 0 || sx === sub || sy === sub,
+              key = subKey(x * sub + sx, y * sub + sy);
+            if (onEdge && !snapped) {
+              const known = shared.get(key);
+              if (known !== undefined) {
+                cellIdx.push(known);
+                continue;
+              }
+              shared.set(key, points.length);
+            }
+            cellIdx.push(points.length);
             let h: number;
-            if (sx === 0 && sy === 0) h = y00;
-            else if (sx === sub && sy === 0) h = y10;
-            else if (sx === 0 && sy === sub) h = y01;
-            else if (sx === sub && sy === sub) h = y11;
-            else if (sx === 0 && snapLeft) h = y00 + (y01 - y00) * ty;
+            if (sx === 0 && snapLeft) h = y00 + (y01 - y00) * ty;
             else if (sx === sub && snapRight) h = y10 + (y11 - y10) * ty;
             else if (sy === 0 && snapTop) h = y00 + (y10 - y00) * tx;
             else if (sy === sub && snapBottom) h = y01 + (y11 - y01) * tx;
-            else if (ci >= 0 && cliffNatBuf) h = groundAtFromNatural([px, py], cliffNatBuf[ci]) - 0.01;
-            else h = groundAt([px, py]) - 0.01;
+            else h = groundAtFromNatural([px, py], natBuf[ci]) - 0.01;
             points.push([px, h, py]);
-            if (isCliffCell) {
-              const slope =
-                ci >= 0 && cliffNatBuf
-                  ? Math.hypot(
-                      cliffNatBuf[ci + 1] - cliffNatBuf[ci - 1],
-                      cliffNatBuf[ci + cliffStride] - cliffNatBuf[ci - cliffStride]
-                    ) / 2
-                  : slopeAt([px, py]);
-              colors.push(...earthOrRock(slope));
-              continue;
-            }
-            const w00 = (1 - tx) * (1 - ty),
-              w10 = tx * (1 - ty),
-              w01 = (1 - tx) * ty,
-              w11 = tx * ty;
+            // Every refined cell, a cliff or its neighbour, is coloured by its fine natural slope (§7.1).
+            const finePitch = step / sub;
             colors.push(
-              colors[i00 * 3] * w00 + colors[i10 * 3] * w10 + colors[i01 * 3] * w01 + colors[i11 * 3] * w11,
-              colors[i00 * 3 + 1] * w00 +
-                colors[i10 * 3 + 1] * w10 +
-                colors[i01 * 3 + 1] * w01 +
-                colors[i11 * 3 + 1] * w11,
-              colors[i00 * 3 + 2] * w00 +
-                colors[i10 * 3 + 2] * w10 +
-                colors[i01 * 3 + 2] * w01 +
-                colors[i11 * 3 + 2] * w11
+              ...earthOrRock(
+                Math.hypot(natBuf[ci + 1] - natBuf[ci - 1], natBuf[ci + natStride] - natBuf[ci - natStride]) /
+                  (2 * finePitch)
+              )
             );
           }
         }
         for (let sy = 0; sy < sub; sy++)
           for (let sx = 0; sx < sub; sx++) {
-            const s00 = baseIdx + sy * subGrid + sx;
-            pushQuad(s00, s00 + 1, s00 + subGrid, s00 + subGrid + 1);
+            const s00 = sy * (sub + 1) + sx;
+            pushQuad(cellIdx[s00], cellIdx[s00 + 1], cellIdx[s00 + sub + 1], cellIdx[s00 + sub + 2]);
           }
       }
     terrainMesh = { points, indices, colors };
