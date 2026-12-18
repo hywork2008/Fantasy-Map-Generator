@@ -29,6 +29,7 @@ import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { planSettlementLandUse } from "@/generators/settlementClearance";
 import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
+import { ExportStaging } from "./exportStaging";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -1391,7 +1392,7 @@ describe("MarketsModule", () => {
       expect(market1.goods[0].stock).toBe(100);
     });
 
-    it("runGlobalTrade() should fabricate nearby market trades when natural spread is absent", () => {
+    it("runGlobalTrade() carries no speculation between markets at the same price", () => {
       const market1: Market = {
         i: 1,
         centerBurgId: 1,
@@ -1413,23 +1414,24 @@ describe("MarketsModule", () => {
 
       marketsModule.runGlobalTrade();
 
-      expect(getDeals().some(deal => deal.sellerType === "market" && deal.buyerType === "market")).toBe(true);
-      expect(market2.goods[0].stock).toBe(5);
-      expect(market1.goods[0].stock).toBeLessThan(100);
+      // A house sells at the destination's price: with no gap the carriage cannot pay
+      // (docs/analytics/wool-caravan-speculation-20261219.md).
+      expect(getDeals().filter(deal => deal.sellerType === "market" && deal.buyerType === "market")).toEqual([]);
+      expect(market1.goods[0].stock).toBe(100);
     });
 
-    it("runGlobalTrade() should fabricate one-way nearby trades when stock and prices match", () => {
+    it("runGlobalTrade() speculates only from the cheap market to the dear one", () => {
       const market1: Market = {
         i: 1,
         centerBurgId: 1,
         color: "#ff0000",
-        goods: { 0: { stock: 10, price: 10 } }
+        goods: { 0: { stock: 100, price: 40 } }
       };
       const market2: Market = {
         i: 2,
         centerBurgId: 2,
         color: "#00ff00",
-        goods: { 0: { stock: 10, price: 10 } }
+        goods: { 0: { stock: 200, price: 10 } }
       };
       const burg1: Burg = { i: 1, x: 100, y: 100, population: 100, market: 1 } as unknown as Burg;
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
@@ -1437,16 +1439,17 @@ describe("MarketsModule", () => {
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market1, market2];
+      const speculated: { from: number; to: number }[] = [];
+      setTradeStageObserver(event => {
+        if (event.stage === "speculative") speculated.push({ from: event.exporterId, to: event.importerId });
+      });
 
       marketsModule.runGlobalTrade();
+      setTradeStageObserver(null);
 
-      const tradeDeals = getDeals().filter(deal => deal.sellerType === "market" && deal.buyerType === "market");
-      expect(tradeDeals).toHaveLength(1);
-      const [tradeDeal] = tradeDeals;
-      const seller = tradeDeal.seller === market1.i ? market1 : market2;
-      const buyer = tradeDeal.buyer === market1.i ? market1 : market2;
-      expect(seller.goods[0].stock).toBeLessThan(10);
-      expect(buyer.goods[0].stock).toBe(10);
+      // Before, the direction came from stock over population and a fixed bias, whatever the prices.
+      expect(speculated).toEqual([{ from: 2, to: 1 }]);
+      expect(ExportStaging.lotsForRoute(2, 1).length).toBeGreaterThan(0);
     });
 
     it("addMarket() should claim only the center burg's cell and preserve existing borders", () => {

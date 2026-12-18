@@ -31,17 +31,38 @@ export const WOOL_HERD_FACTOR_MIN = 0.5;
 /** A bound on the factor where the grazing cannot carry the flocks the price asks for (provisional). */
 export const WOOL_HERD_FACTOR_MAX = 3;
 
-/** True for a market with no port shipping wool off the map; every market is closed with the wool export off. */
-export function isClosedWoolMarket(market: Pick<Market, "i">, portIds = getWoolExportPortIds()): boolean {
-  return !portIds.has(market.i);
+/** The markets that reach a port by the trade's routes, given the ports; the ports included. */
+export type WoolPortReach = (portIds: ReadonlySet<number>) => Set<number>;
+
+let woolPortReach: WoolPortReach | null = null;
+
+/** Installs the trade's route check for the open wool markets (Markets registers it). */
+export function setWoolPortReach(reach: WoolPortReach | null): void {
+  woolPortReach = reach;
+}
+
+/**
+ * The markets whose wool can reach the foreign buyers: the port markets (`getWoolExportPortIds`) and every market with
+ * a trade route to one that the wool may travel and a house may trade. None with the wool export off. Worked out on
+ * each call, so a market the yearly redrawing of the market areas joins to a port opens (docs/plan/labor-per-good.md
+ * §10.23 の4). Before, every market without a port of its own was closed, also ones whose caravans reached a port.
+ */
+export function getWoolOpenMarketIds(portIds: ReadonlySet<number> = getWoolExportPortIds()): Set<number> {
+  if (!portIds.size) return new Set();
+  return woolPortReach ? woolPortReach(portIds) : new Set(portIds);
+}
+
+/** True for a market whose wool cannot reach the foreign buyers (getWoolOpenMarketIds); every one with the export off. */
+export function isClosedWoolMarket(market: Pick<Market, "i">, openIds = getWoolOpenMarketIds()): boolean {
+  return !openIds.has(market.i);
 }
 
 /**
  * The lowest herd factor of this market: a closed market's own floor (`closedWoolHerdFactorMin`), counting no foreign
  * demand; else WOOL_HERD_FACTOR_MIN (docs/plan/labor-per-good.md §10.20).
  */
-export function getWoolHerdFactorFloor(market: Pick<Market, "i">, portIds?: Set<number>): number {
-  return isClosedWoolMarket(market, portIds) ? getMarketSettings().closedWoolHerdFactorMin : WOOL_HERD_FACTOR_MIN;
+export function getWoolHerdFactorFloor(market: Pick<Market, "i">, openIds?: Set<number>): number {
+  return isClosedWoolMarket(market, openIds) ? getMarketSettings().closedWoolHerdFactorMin : WOOL_HERD_FACTOR_MIN;
 }
 
 /** The market's sheep target factor; 1 when the flocks are fixed or the market has none yet. */
@@ -97,7 +118,7 @@ export function settleAnnualWoolHerdFactors(): boolean {
   const settings = getMarketSettings();
   if (settings.woolHerdBalance === "fixed") return true;
   const step = Math.max(0, settings.woolHerdAdjustPerYear);
-  const portIds = getWoolExportPortIds();
+  const openIds = getWoolOpenMarketIds();
   for (const market of getMarkets()) {
     const prices = market?.woolHerdPriceRatios;
     if (!market || !prices || prices.length < WOOL_HERD_MIN_PRICE_MONTHS) continue;
@@ -106,7 +127,7 @@ export function settleAnnualWoolHerdFactors(): boolean {
       getWoolHerdFactor(market),
       average,
       step,
-      getWoolHerdFactorFloor(market, portIds)
+      getWoolHerdFactorFloor(market, openIds)
     );
   }
   return true;

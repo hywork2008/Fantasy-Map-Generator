@@ -76,6 +76,14 @@
 | --- | --- | --- | --- |
 | `homeWoolStock` | 家の取り置きの羊毛 | 家の取り置き、手元の羊毛 | 農村の家が、刈った羊毛を市場に出す前に、家の衣服と毛布のために残す羊毛（市場ごと）。市場の「取り置き」（`tradeEscrow`、お金）と区別する |
 | `homeWoolKeepMonths` | 取り置く月数 | `HOME_WOOL_KEEP_MONTHS`（前の定数） | 家が取り置く、家の羊毛の月の必要量（`woolNeedLots`）の月数。設定で、新しい地図での既定は6 |
+| `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |
+
+## 市場の間の取引
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `collectGlobalTradeOpportunitiesForGood` の `candidate` | 普通の取引 | 自然な余りの取引 | 自身の需要で足りない市場（羊毛では外国の買い手のいる港も）へ、余った市場から運ぶ取引 |
+| `addSpeculativeGlobalTradeOpportunities`、`estimateSpeculativeTrade` | 投機の取引 | 投機、投機的経路 | 需要で足りない市場が無くても、値段の差で運ぶ取引。行き先の値段で売る（2026-12-19 から、[wool-caravan-speculation-20261219.md](analytics/wool-caravan-speculation-20261219.md)） |
 
 ## 再生成
 

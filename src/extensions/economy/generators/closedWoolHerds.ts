@@ -1,5 +1,6 @@
 /**
- * The sheep of a closed market, one with no port shipping wool off the map (docs/plan/labor-per-good.md §10.20):
+ * The sheep of a closed market, one whose wool cannot reach a port shipping it off the map, by its own port or the
+ * trade's routes (docs/plan/labor-per-good.md §10.20, §10.23):
  * it counts no foreign demand, so at world birth its herd factor is set to shear what its people's clothes and
  * blankets need, times a margin for the town weavers and the neighbouring markets, before the herds are placed.
  * Its yearly factor then follows the wool price as every market's does, down to its own floor.
@@ -14,8 +15,12 @@ import { getLivestockProgressAdultFleeceKg } from "./livestockBodyPolicy";
 import { getMarketBlanketDemandProfile, getMarketTextileDemandProfile } from "./textileDemand";
 import { getLinenWardrobeShare } from "./textileHouseholdPolicy";
 import { CLOTH_LOTS_PER_GARMENT, WOOL_CLOTH_LOTS_PER_BLANKET_LOT, WOOL_LOTS_PER_CLOTH } from "./textileRecipeContracts";
-import { getWoolExportPortIds } from "./woolExport";
-import { getWoolHerdFactorFloor, isClosedWoolMarket, WOOL_HERD_FACTOR_MAX } from "./woolHerdBalance";
+import {
+  getWoolHerdFactorFloor,
+  getWoolOpenMarketIds,
+  isClosedWoolMarket,
+  WOOL_HERD_FACTOR_MAX
+} from "./woolHerdBalance";
 import { getSheepAnnualWoolKg, WOOL_KG_PER_MARKET_LOT } from "./woolProductionPolicy";
 
 /** Lambs' and breeding ewes' shares of a settled flock (worldBirthHerds.ts SETTLED_COHORT_SPLIT; old sheep shear as adults). */
@@ -34,10 +39,10 @@ export function getMarketWoolNeedKgYear(marketId: number): number {
 /** Puts every closed market's herd factor at 1, for the first settling of the birth herds. Returns the markets. */
 export function openClosedMarketBirthHerdFactors(): number {
   if (getMarketSettings().woolHerdBalance === "fixed") return 0;
-  const portIds = getWoolExportPortIds();
+  const openIds = getWoolOpenMarketIds();
   let count = 0;
   for (const market of getMarkets()) {
-    if (!market || !isClosedWoolMarket(market, portIds)) continue;
+    if (!market || !isClosedWoolMarket(market, openIds)) continue;
     market.woolHerdFactor = 1;
     count++;
   }
@@ -57,8 +62,8 @@ function headsAtFactor(cells: readonly { target: number; placed: number }[], fac
  */
 export function settleClosedMarketBirthHerdFactors(): number {
   if (getMarketSettings().woolHerdBalance === "fixed") return 0;
-  const portIds = getWoolExportPortIds();
-  const closed = getMarkets().filter(market => market && isClosedWoolMarket(market, portIds));
+  const openIds = getWoolOpenMarketIds();
+  const closed = getMarkets().filter(market => market && isClosedWoolMarket(market, openIds));
   if (!closed.length) return 0;
   const world = getWorldContext();
   const cells = world.pack.cells;
@@ -98,7 +103,7 @@ export function settleClosedMarketBirthHerdFactors(): number {
       if (headsAtFactor(entry.cells, mid) < wantedHeads) low = mid;
       else high = mid;
     }
-    market.woolHerdFactor = Math.max(getWoolHerdFactorFloor(market, portIds), Math.min(WOOL_HERD_FACTOR_MAX, high));
+    market.woolHerdFactor = Math.max(getWoolHerdFactorFloor(market, openIds), Math.min(WOOL_HERD_FACTOR_MAX, high));
     lowered++;
   }
   return lowered;

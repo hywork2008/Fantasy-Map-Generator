@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
-import { getWoolHerdFactor, nextWoolHerdFactor, WOOL_HERD_FACTOR_MAX, WOOL_HERD_FACTOR_MIN } from "./woolHerdBalance";
+import {
+  getWoolHerdFactor,
+  getWoolOpenMarketIds,
+  isClosedWoolMarket,
+  nextWoolHerdFactor,
+  setWoolPortReach,
+  WOOL_HERD_FACTOR_MAX,
+  WOOL_HERD_FACTOR_MIN
+} from "./woolHerdBalance";
 
 describe("wool herd factor (docs/plan/wool-closed-market.md §2.1)", () => {
   afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
@@ -25,5 +33,20 @@ describe("wool herd factor (docs/plan/wool-closed-market.md §2.1)", () => {
     expect(getWoolHerdFactor({ woolHerdFactor: 1.2 })).toBe(1.2);
     setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, woolHerdBalance: "fixed" });
     expect(getWoolHerdFactor({ woolHerdFactor: 1.2 })).toBe(1);
+  });
+
+  // labor-per-good.md §10.23 の4: a market whose caravans reach a port is no closed market.
+  it("opens a market without a port of its own that the trade's routes join to a port", () => {
+    setWoolPortReach(ports => new Set([...ports, 24]));
+    try {
+      const open = getWoolOpenMarketIds(new Set([10]));
+      expect(isClosedWoolMarket({ i: 10 }, open)).toBe(false);
+      expect(isClosedWoolMarket({ i: 24 }, open)).toBe(false);
+      expect(isClosedWoolMarket({ i: 5 }, open)).toBe(true);
+      // With no port shipping wool off the map every market is closed.
+      expect(getWoolOpenMarketIds(new Set()).size).toBe(0);
+    } finally {
+      setWoolPortReach(null);
+    }
   });
 });

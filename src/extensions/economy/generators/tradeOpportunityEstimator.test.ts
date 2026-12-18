@@ -38,6 +38,32 @@ describe("estimateSpeculativeTrade", () => {
 
     expect(estimate?.maxUnits).toBe(0.01);
   });
+
+  // docs/analytics/wool-caravan-speculation-20261219.md: the sale was raised to the buy price, freight and margin
+  // whatever the destination's price, and the importer paid it.
+  it("sells at the destination's price and carries nothing to a market where that does not pay", () => {
+    const wool = { i: 7, name: "Wool", tags: [], value: 39, unit: "lot", icon: "", color: "#fff" } as Good;
+    const estimate = (sourcePrice: number, targetPrice: number) =>
+      estimateSpeculativeTrade({
+        good: wool,
+        sourceMarketId: 1,
+        targetMarketId: 2,
+        sourceGood: { stock: 50, price: sourcePrice },
+        targetGood: { stock: 5, price: targetPrice },
+        sourcePopulation: 100,
+        targetPopulation: 100,
+        distance: 1,
+        distanceKm: 10,
+        mapDiagonal: 1000,
+        durationDays: 1
+      });
+
+    const paying = estimate(10, 38);
+    expect(paying?.sellPrice).toBe(38);
+    expect(paying!.unitProfit).toBeGreaterThanOrEqual(paying!.minUnitProfit);
+    expect(estimate(38, 10)).toBeNull();
+    expect(estimate(20, 20)).toBeNull();
+  });
 });
 
 /**
