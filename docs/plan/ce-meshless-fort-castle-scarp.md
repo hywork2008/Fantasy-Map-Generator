@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の城を頂く山のテーブル化の解消（切岸）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）
+- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）。K2 完了（§16）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ城。岩体の設計図（`buildStrongholdBlueprint`）、岩体の高さ（`rockMassHeight`）、土工（`VectorEarthwork`）、城の組み立て（`raiseVectorCastle`）
 - 範囲: 本書は「城の周りに平らな地面が広がる」問題だけを扱う。城門へ続く道（登城路 `feature:castle:approach`）の上下の振れは §13 のとおり別の設計書で扱う
 - 関連設計書:
@@ -211,7 +211,7 @@ S(d) = 0                                  (d ≤ c)                    犬走り
     kind: "scarp";
     id: string;              // "feature:castle:scarp"
     ownerId?: string;        // "feature:castle"
-    /** The curtain's course it scarps outside of, closed, counter-clockwise, every ~4 m. */
+    /** The curtain's course it scarps outside of, closed, every ~4 m (either orientation, K2). */
     ring: Point[];
     /** The wall's footing level at each point of `ring`. */
     levelsMeters: number[];
@@ -339,7 +339,7 @@ S(d) = 0                                  (d ≤ c)                    犬走り
 | K4 | 描画（§8）: 3D の面の色と細分、2D のケバ。代表 5 枚を 2D・3D で撮って確かめる | 目視と `renderData.terrain.test.ts` |
 | K5 | 計測の記録と、§4 の基準の判定。報告と同じ地形（山頂に城、城壁の外にテーブル）の保存データを作り直して比べる | `docs/analytics/` に記録 |
 
-次に進める作業: K2（切岸の型・高さ・文書の検証、§7.3〜§7.5）。
+次に進める作業: K3（生成への組み込み、§7.6〜§7.8）。
 
 ---
 
@@ -431,3 +431,31 @@ K1（手当て A、§6）: `crown.cliffRunMeters`、段状の城の崖縁の向�
 ### 次の段階
 
 K2（§7.3〜§7.5）: 切岸の型 `scarp`、`earthworkHeight` への組み込み、文書の検証・保存と読込。
+
+---
+
+## 16. K2 の結果（2026-12-18）
+
+### 実装
+
+- 型（`types/vector/relief.ts`）: `VectorEarthwork` に `kind: "scarp"` を足した（§7.3 のとおり）。輪の向きは時計回り・反時計回りのどちらでもよい（面積の符号から外向きを決める）。
+- 高さ（`terrain/scarp.ts` の `scarpHeight`、新設）: §7.1 の `cap` を、城壁の線の最も近い点の足元の高さと裾から求め、元の地面より低い所だけ削る。
+  - 城壁の内側（最も近い辺・角の外向きの側でない点）と、裾より外は元の地面のまま。角では両隣の辺の外向きを足した向きで内外を決める。
+  - 裾の手前 4 m（`SCARP_TOE_EASE_METERS`）で元の地面へ戻す。裾が `cap` と元の地面の交わる所にあれば効かないが、ずれていても段差を作らない（設計に無かった安全策）。
+  - `openings` の中は削らず、外 8 m（`SCARP_OPENING_EASE_METERS`）で削る量を戻す。`floorMeters` より下は削らない。
+  - 近い辺を 16 m 四方の格子の索引で探す。225 点の輪で、輪の周り 800 m × 600 m を 2 m おき（約 12 万点）に評価して 213 ms（1 点 1.8 µs）。
+- 合成（`relief.ts` の `earthworkHeight`）: 段の床・盛土の後、路盤整形の前に切岸を掛ける（§7.4）。
+- 段階ごとの値（`CASTLE_SCARP_SPECS`）: §7.2 の表。`bermMeters` は犬走りだけの幅で、K3 で城壁の厚さの半分を足して土工の `bermMeters` にする。
+- 文書の検証（`validation/environment.ts` の `validScarp`）: 輪が 3〜400 点で自己交差しない、`levelsMeters`・`toeMeters` の長さが輪と同じ、裾 0〜300 m、犬走り 0〜12 m、面の角度 20〜89°、面の高さ 1〜40 m、下の斜面 10〜60°、`openings` は 16 個まで・各 3〜256 点、`face` は `masonry`・`rock`・`earth`（`SCARP_LIMITS`）。保存と読込は文書の JSON のままで、検証を通れば読み込める。
+- 用語集（`docs/glossary.md`）に切岸・犬走り・切岸の裾・丸い頂を足した。
+
+### 確かめたこと
+
+- `terrain/scarp.test.ts`（新設、7 件）: 犬走り・面・下の斜面の高さ、盛らないこと、城壁の内側が変わらないこと、城壁の外が足元より高い所を足元まで削ること、角と輪の向き、裾で止まること、`floorMeters`、`openings`、城壁の外の段の床を削り路盤整形は削らない合成の順、文書の検証の可否。
+- 関連テスト（`terrain/` 全体・`relief.test.ts`・`environmentIntegration.test.ts`・`document.test.ts`、12 ファイル 105 件）はすべて通る。
+- `npm run lint`: 指摘なし。型検査（`npm run typecheck`）で K2 のファイルに誤りは無い（ほかのファイルの既存の誤り 6 件は残る）。
+- 生成はまだ切岸を置かないので、生成した地図は変わらない。
+
+### 次の段階
+
+K3（§7.6〜§7.8）: 裾の計算、城門の前の除外区間、堀切、`raiseVectorCastle` への組み込みと城の作り直しでの置き直し、`castle-scarp-skipped`。

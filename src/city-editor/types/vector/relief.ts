@@ -126,7 +126,8 @@ export type VectorEarthworkFace = "masonry" | "rock" | "earth";
 
 /**
  * Earth people moved: they change the ground (§4.1). A motte is a flat-topped cone; a ditch a trench of
- * level floor with sloping sides along a line or ring; a platform the level ground of a castle (P9h-2).
+ * level floor with sloping sides along a line or ring; a platform the level ground of a castle (P9h-2); a scarp the
+ * ground cut away outside a castle's curtain (castle scarp §7).
  */
 export type VectorEarthwork =
   | {
@@ -169,6 +170,34 @@ export type VectorEarthwork =
       floorMeters: number;
       /** Width of the level floor. */
       floorWidthMeters: number;
+    }
+  | {
+      /**
+       * A scarp (castle scarp §7, 切岸): outside a castle's curtain the ground is cut, never raised, below a profile
+       * hung from the wall's footing: level for `bermMeters` (half the wall plus its berm), then a face at
+       * `faceDegrees` down `faceMeters`, then a slope at `slopeDegrees`, out to each point's toe, where the profile
+       * meets the ground it was cut from.
+       */
+      kind: "scarp";
+      id: string;
+      ownerId?: string;
+      /** The curtain's course, closed (first point not repeated), every ~4 m: 3 to 400 points. */
+      ring: Point[];
+      /** The wall's footing level at each point of `ring`. */
+      levelsMeters: number[];
+      /** How far out from each point of `ring` (from the curtain's line) the scarp reaches (§7.1 toe). */
+      toeMeters: number[];
+      bermMeters: number;
+      faceDegrees: number;
+      faceMeters: number;
+      slopeDegrees: number;
+      /** Closed outlines where the ground is left as it is (the way out of the gate, §7.6); the cut eases back to
+       * the ground over `SCARP_OPENING_EASE_METERS` round them. */
+      openings?: Point[][];
+      /** Lowest the scarp cuts (still water's surface plus a margin, §7.5). */
+      floorMeters?: number;
+      /** What its face shows. */
+      face?: VectorEarthworkFace;
     }
   | {
       kind: "road-grade";

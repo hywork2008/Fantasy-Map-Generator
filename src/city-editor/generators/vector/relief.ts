@@ -19,6 +19,7 @@ import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
 import { resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
 import { rockMassHeight } from "./terrain/rockMass";
+import { scarpHeight } from "./terrain/scarp";
 import type { StrongholdBlueprint } from "./terrain/strongholdBlueprint";
 import { buildStrongholdRelief } from "./terrain/strongholdRelief";
 
@@ -356,7 +357,10 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
   return target * (1 - w) + ground * w;
 }
 
-/** The ground with the earthworks: platforms level it, mounds raise it (max), road-grades smooth roads, ditches cut it (min) (§4.2). */
+/**
+ * The ground with the earthworks: platforms level it, mounds raise it (max), scarps cut it outside a curtain (min),
+ * road-grades smooth roads, ditches cut it (min) (§4.2).
+ */
 export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural: number, point: Point): number {
   let height = natural;
   for (const e of earthworks) if (e.kind === "platform") height = platformHeight(e, height, point);
@@ -370,6 +374,9 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
         level = d <= e.summitRadiusMeters ? e.summitMeters : e.summitMeters + (levelled - e.summitMeters) * t;
       height = Math.max(height, level);
     }
+  // A castle's scarp cuts the ground outside its curtain, platforms and mounds included, before roads are graded
+  // across it (castle scarp §7.4).
+  for (const e of earthworks) if (e.kind === "scarp") height = scarpHeight(e, height, point);
   for (const e of earthworks) if (e.kind === "road-grade") height = roadGradeHeight(e, height, point);
   for (const e of earthworks)
     if (e.kind === "ditch") {

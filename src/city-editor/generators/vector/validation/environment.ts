@@ -23,6 +23,7 @@ import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/lan
 import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { validateVectorMonasteries } from "@/city-editor/generators/vector/monastery";
 import { validateVectorPlacedLandmarks } from "@/city-editor/generators/vector/placedLandmarks";
+import { SCARP_LIMITS } from "@/city-editor/generators/vector/terrain/scarp";
 import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -385,6 +386,41 @@ function validRockFace(v: unknown): boolean {
   return v.kind === "slope" && finite(v.runMeters) && (v.runMeters as number) > 0;
 }
 
+/** A castle's scarp (castle scarp §7.3): a simple closed ring with a footing and a toe at each point, a profile within
+ * its bounds, and closed openings. */
+function validScarp(w: Record<string, unknown>): boolean {
+  const ring = w.ring,
+    within = (v: unknown, [lo, hi]: readonly [number, number]) =>
+      finite(v) && (v as number) >= lo && (v as number) <= hi;
+  if (!Array.isArray(ring) || ring.length < 3 || ring.length > SCARP_LIMITS.maxPoints || !ring.every(reliefPoint))
+    return false;
+  const n = ring.length;
+  if (!Array.isArray(w.levelsMeters) || w.levelsMeters.length !== n || !w.levelsMeters.every(finite)) return false;
+  if (
+    !Array.isArray(w.toeMeters) ||
+    w.toeMeters.length !== n ||
+    !w.toeMeters.every(t => within(t, SCARP_LIMITS.toeMeters))
+  )
+    return false;
+  if (
+    !within(w.bermMeters, SCARP_LIMITS.bermMeters) ||
+    !within(w.faceDegrees, SCARP_LIMITS.faceDegrees) ||
+    !within(w.faceMeters, SCARP_LIMITS.faceMeters) ||
+    !within(w.slopeDegrees, SCARP_LIMITS.slopeDegrees) ||
+    (w.floorMeters !== undefined && !finite(w.floorMeters)) ||
+    (w.face !== undefined && !["masonry", "rock", "earth"].includes(w.face as string))
+  )
+    return false;
+  if (
+    w.openings !== undefined &&
+    (!Array.isArray(w.openings) ||
+      w.openings.length > 16 ||
+      !w.openings.every(o => Array.isArray(o) && o.length >= 3 && o.length <= 256 && o.every(reliefPoint)))
+  )
+    return false;
+  return simpleContour(ring as Point[], true);
+}
+
 /** A rock mass (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §6.4): 96 brow points, 3 terraces at most. */
 function validRockMass(part: unknown): boolean {
   if (!record(part)) return false;
@@ -626,6 +662,8 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
         (w.floorWidthMeters as number) < 0
       )
         return false;
+    } else if (w.kind === "scarp") {
+      if (!validScarp(w)) return false;
     } else if (w.kind === "road-grade") {
       if (
         !Array.isArray(w.line) ||
