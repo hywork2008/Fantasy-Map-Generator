@@ -1,7 +1,7 @@
 # CE meshless 手動起伏調整・地形スカルプト（第 2 段階）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S3 完了／Phase S4 未実装）
+- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S4 全工程完了）
 - 対象:
   - 型・バリデーション: `src/city-editor/types/vector/relief.ts`、`src/city-editor/generators/vector/validation/environment.ts`
   - スカルプト・水系再計算コア: 新設 `src/city-editor/generators/vector/editing/terrainSculpt.ts`、新設 `src/city-editor/generators/vector/editing/terrainHydrology.ts`、`src/city-editor/generators/vector/generation/terrainGeneration.ts`、`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`
@@ -523,3 +523,43 @@ TOOLS ウィンドウタブ:
 - **テスト実行**: `VectorTerrainSculptPanel.test.ts`（6 件）、`VectorPresentationPanel.test.ts`（4 件）、`VectorGenerationPanel.test.ts`（17 件）、`editorMessages.test.ts`（10 件）、`architecture.test.ts`（10 件）の **5 ファイル・全 47 テスト合格**（Biome 整形後に再実行確認済み）。
 - **`npm run lint`**: Biome チェック（4,774 ファイル、2 ファイル自動整形）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` ハードコード文字列 0 件含む）**指摘 0 件で通過**。
 - 次工程: **Phase S4（結合監査・Playwright Chrome 3D 目視確認・設計書完了記録）** へ進む。
+
+---
+
+## 15. Phase S4 結合監査・実ブラウザ目視確認記録（2026-12-18）
+
+### 15.1 実装・修正内容
+
+1. **結合監査テストの新設（`src/city-editor/generators/vector/editing/terrainSculptAudit.test.ts`）**:
+   - §7 の全目標値（1 ダブ `< 15 ms`、3D 局所頂点パッチ `< 8 ms`、1 水源 Fill-Spill `< 25 ms`、水系全体再計算中央値 `< 120 ms` / 最大 `< 180 ms`、複合文書→格子統合・`129×129` サイズ・`JSON <= 150,000` 文字・`validateVectorDocument` 0 件・手動/固定河川 100% 保持・`retrace-existing` 谷底追従差 `< 3.0 m`・都市文書保護）を自動計測・検証する結合監査スイートを実装した。
+2. **Phase S4 で発見・解消した不具合**:
+   - **TypeScript 型整合修正（`terrainHydrology.ts`）**: `forest` 型の不要な `existingForest.mode !== "off"` 判定による TS2367 エラー 2 件を解消し、Phase S0〜S4 関連全ファイルの型チェックエラーを 0 件にした。
+   - **WebGPU レンダラ互換修正（`sculptPreview.ts`・`sculptPreview.test.ts`）**: Playwright 実ブラウザ Chrome 検証において、3D ブラシリング（`outerRing` / `innerRing`）および水源リング（`setWaterSources`）に使用していた `THREE.LineLoop` が `WebGPURenderer` 非対応で `THREE.Renderer: Objects of type THREE.LineLoop are not supported` コンソールエラーと未描画を起こしていたため、始終点を閉じた `THREE.Line`（`BRUSH_RING_SEGMENTS + 1` / `24 + 1` 頂点）へ置き換えて修正した。
+
+### 15.2 §7 結合監査実測値
+
+| 項目（§7 指標） | 基準 | 実測値（`terrainSculptAudit.test.ts`） | 判定 |
+| --- | --- | --- | --- |
+| ブラシ 1 ダブ平均 / 最大 | 平均 `< 15 ms` | 平均 `0.068 ms` / 最大 `0.360 ms` | PASS |
+| 3D 局所頂点パッチ平均 / 最大 | `< 8 ms` | 平均 `3.755 ms` / 最大 `6.562 ms` | PASS |
+| 水源 Fill-Spill 最大 | `< 25 ms` | 最大 `6.92 ms` | PASS |
+| 水系再計算 中央値 / 最大 | 中央 `< 120 ms` / 最大 `< 180 ms` | 中央 `84.71 ms` / 最大 `89.91 ms` | PASS |
+| `retrace-existing` 谷底誤差 | `< 3.0 m` | `0.040 m` | PASS |
+| 手動・固定河川の保護 | 100% 保持 | 100% 保持（中心線・幅駅とも無変更） | PASS |
+| 保存データサイズ・検証 | `JSON <= 150,000`・エラー 0 | 全シナリオ `validateVectorDocument` 0 件 | PASS |
+
+### 15.3 Playwright Chrome 3D/2D 実ブラウザ検証結果
+
+- Vite 開発サーバ＋Playwright Chrome（1440×900）で `city-editor` の meshless モードを起動し、以下を通しで確認した（`THREE.Line` 修正後の最終再検証にて `consoleErrors: []`・`pageErrors: []`・`failedRequests: []`）:
+  1. `Generation mode: Terrain` 選択 → `coastal-pass`・`rolling-hills` 生成 → 3D ビュー表示。
+  2. `TOOLS > Terrain` の `Sculpt in 3D` 起動 → カーソル標高・勾配表示（`Cursor: 30.4 m (slope 0.13)`）、`Lower`＋`Steep` ドラッグ、`Top-down View` 切替と 3D メッシュの彫り込み/斜面視認。
+  3. `Place Water Source`（`Sources: 1 / 16`）→ 小流量 `1.5` での再計算（`Hydrology updated: 0 rivers, 1 lakes (28 ms).`：閉鎖湖のみ）→ 大流量 `18` での再計算（`Hydrology updated: 1 rivers, 2 lakes (35 ms).`：窪地湖からの溢水＋流出河川＋下流湖の形成）。
+  4. `Flood below elevation`（`32 m`）チェック時の 3D 半透明水位面プレビュー描画。
+  5. `Undo` 実行および `2D` 切替後の 2D SVG 再描画（等高線 `851` 本・河川 `1` 本の同期）。
+
+### 15.4 最終検証・第 3 段階への引き継ぎ
+
+- **関連 Vitest スイート（最終コード修正後）**: `terrainSculptAudit.test.ts`（1 件）・`terrainSculpt.test.ts`（10 件）・`terrainHydrology.test.ts`（7 件）・`sculptPreview.test.ts`（3 件）・`VectorTerrainSculptPanel.test.ts`（6 件）・`VectorPresentationPanel.test.ts`（4 件）・`terrainAudit.test.ts`（2 件）・`architecture.test.ts`（10 件）の **8 ファイル・全 43 テスト合格**。
+- **`npm run lint`（最終コード修正後）**: Biome チェック（4,775 ファイル、修正 0 件）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` ハードコード文字列 0 件含む）**指摘 0 件で通過**。
+- **`npx tsc --noEmit`**: Phase S0〜S4 で追加・編集したファイルにエラーなし（既存の未修正ファイル `castlePlacementMode.ts`・`editorInput.ts`・`heightmapEngine.ts` に既存の 6 件が残存）。
+- 次段階: 本設計書（第 2 段階）は完了。今後は [ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md) §9 の **第 3 段階（手動城郭・街道・集落配置モード）** へ進むことができる。

@@ -92,8 +92,8 @@ describe("sculptPreview", () => {
 
   it("manages 3D brush rings, water source picking, flood preview plane, and flat live preview", () => {
     const overlay = createVectorSculptOverlay(1200);
-    const outerRing = overlay.group.children[0] as THREE.LineLoop;
-    const innerRing = overlay.group.children[1] as THREE.LineLoop;
+    const outerRing = overlay.group.children[0] as THREE.Line;
+    const innerRing = overlay.group.children[1] as THREE.Line;
     const rampLines = overlay.group.children[2] as THREE.LineSegments;
     const floodPlane = overlay.group.children[4] as THREE.Mesh;
 

@@ -860,16 +860,13 @@ export function recalculateTerrainHydrology(
     }
     doc.environment!.relief = relief;
 
-    // 4) Update woodland if enabled.
+    // 4) Update woodland if enabled and woodland already exists on the document.
     const existingForest = doc.environment?.forest;
-    const shouldUpdateWoodland =
-      options.updateWoodland !== false &&
-      (existingForest ? existingForest.mode !== "off" : Boolean(doc.context.terrainSummary));
-    if (shouldUpdateWoodland) {
-      const forestSettings = existingForest
-        ? { mode: existingForest.mode, density: existingForest.density }
-        : undefined;
-      applyTerrainWoodland(doc, grid, doc.recipe.seed, forestSettings);
+    if (options.updateWoodland !== false && existingForest) {
+      applyTerrainWoodland(doc, grid, doc.recipe.seed, {
+        mode: existingForest.mode,
+        density: existingForest.density
+      });
     }
 
     // 5) Sync `terrainSummary` if present.
@@ -903,7 +900,6 @@ export function recalculateTerrainHydrology(
 /** Recomputes woodland patches on the current sculpted terrain while avoiding water and steep cliffs. */
 export function recalculateTerrainWoodland(source: VectorCityDocument): VectorCityDocument {
   const existingForest = source.environment?.forest;
-  if (existingForest?.mode === "off") return source;
   const { grid } = extractSculptableGrid(source);
   return commitVectorBeside(source, doc => {
     const forestSettings = existingForest ? { mode: existingForest.mode, density: existingForest.density } : undefined;

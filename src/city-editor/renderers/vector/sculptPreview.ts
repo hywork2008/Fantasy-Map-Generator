@@ -119,23 +119,23 @@ export function createVectorSculptOverlay(extentMeters: number) {
   const group = new THREE.Group();
   group.name = "vector-sculpt-overlay";
 
-  // 1) Brush outer ring, plateau inner ring, and ramp corridor lines.
+  // 1) Brush outer ring, plateau inner ring, and ramp corridor lines (`THREE.Line` for WebGPU compatibility).
   const outerGeo = new THREE.BufferGeometry();
-  outerGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(BRUSH_RING_SEGMENTS * 3), 3));
+  outerGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((BRUSH_RING_SEGMENTS + 1) * 3), 3));
   const outerMat = new THREE.LineBasicMaterial({ color: BRUSH_COLORS.raise, depthTest: false, transparent: true });
-  const outerRing = new THREE.LineLoop(outerGeo, outerMat);
+  const outerRing = new THREE.Line(outerGeo, outerMat);
   outerRing.renderOrder = 950;
   outerRing.visible = false;
 
   const innerGeo = new THREE.BufferGeometry();
-  innerGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(BRUSH_RING_SEGMENTS * 3), 3));
+  innerGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((BRUSH_RING_SEGMENTS + 1) * 3), 3));
   const innerMat = new THREE.LineBasicMaterial({
     color: 0xffffff,
     depthTest: false,
     transparent: true,
     opacity: 0.7
   });
-  const innerRing = new THREE.LineLoop(innerGeo, innerMat);
+  const innerRing = new THREE.Line(innerGeo, innerMat);
   innerRing.renderOrder = 951;
   innerRing.visible = false;
 
@@ -172,8 +172,8 @@ export function createVectorSculptOverlay(extentMeters: number) {
   group.add(outerRing, innerRing, rampLines, sourcesGroup, floodPlane);
 
   const fillRing = (attr: THREE.BufferAttribute, center: Point, radius: number, heightAt: (p: Point) => number) => {
-    for (let i = 0; i < BRUSH_RING_SEGMENTS; i++) {
-      const a = (i / BRUSH_RING_SEGMENTS) * Math.PI * 2;
+    for (let i = 0; i <= BRUSH_RING_SEGMENTS; i++) {
+      const a = ((i % BRUSH_RING_SEGMENTS) / BRUSH_RING_SEGMENTS) * Math.PI * 2;
       const px = center[0] + Math.cos(a) * radius;
       const py = center[1] + Math.sin(a) * radius;
       attr.setXYZ(i, px, heightAt([px, py]) + 0.65, -py);
@@ -268,16 +268,16 @@ export function createVectorSculptOverlay(extentMeters: number) {
 
       const ringRadius = clamp(4 + Math.sqrt(Math.max(0.1, src.discharge)) * 2.5, 5, 22);
       const ringGeo = new THREE.BufferGeometry();
-      const ringPts = new Float32Array(24 * 3);
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
+      const ringPts = new Float32Array((24 + 1) * 3);
+      for (let i = 0; i <= 24; i++) {
+        const a = ((i % 24) / 24) * Math.PI * 2;
         ringPts[i * 3] = Math.cos(a) * ringRadius;
         ringPts[i * 3 + 1] = 0.25;
         ringPts[i * 3 + 2] = -Math.sin(a) * ringRadius;
       }
       ringGeo.setAttribute("position", new THREE.BufferAttribute(ringPts, 3));
       const ringMat = new THREE.LineBasicMaterial({ color: baseColor });
-      const ring = new THREE.LineLoop(ringGeo, ringMat);
+      const ring = new THREE.Line(ringGeo, ringMat);
       ring.userData.waterSourceId = src.id;
 
       holder.add(pin, head, ring);
