@@ -1,7 +1,7 @@
 # CE meshless 手動起伏調整・地形スカルプト（第 2 段階）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S2 完了／Phase S3〜S4 未実装）
+- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S3 完了／Phase S4 未実装）
 - 対象:
   - 型・バリデーション: `src/city-editor/types/vector/relief.ts`、`src/city-editor/generators/vector/validation/environment.ts`
   - スカルプト・水系再計算コア: 新設 `src/city-editor/generators/vector/editing/terrainSculpt.ts`、新設 `src/city-editor/generators/vector/editing/terrainHydrology.ts`、`src/city-editor/generators/vector/generation/terrainGeneration.ts`、`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`
@@ -500,3 +500,26 @@ TOOLS ウィンドウタブ:
 - **テスト実行**: `sculptPreview.test.ts`（3 件）、`renderData.terrain.test.ts`（7 件）、`view3d.failure.test.ts`（1 件）、`VectorPresentationPanel.test.ts`（4 件）、`architecture.test.ts`（10 件）の **5 ファイル・全 25 テスト合格**。
 - **`npm run lint`**: Biome チェック（4,772 ファイル、修正 0 件）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
 - 次工程: **Phase S3（`TOOLS > Terrain` UI 統合：2D→3D 自動切替・7 種ブラシ・水源配置/流量・指定標高水没・水系/森林再計算・他ツール排他調停・i18n）** へ進む。
+
+---
+
+## 14. Phase S3 実装・検証記録（2026-12-18）
+
+### 14.1 実装内容
+
+1. **多言語リソース追加（`src/i18n/locales/editors.en.json`, `editors.ja.json`）**:
+   - `cityEditor.vector.terrainSculpt.*` を英語・日本語で対称定義（7 種ブラシ・減衰・平坦化設定・水源/水没・水系/森林・全体操作・ショートカット・履歴ラベル・エラー）。
+2. **`TOOLS > Terrain` スカルプトパネルの新設（`src/city-editor/components/vector/VectorTerrainSculptPanel.ts`）**:
+   - `VectorTerrainSculptHost` を介し、「3D でスカルプト開始」「水源を配置」「真上視点（Top-down）」操作時に 2D ビューから自動で 3D へ切替え（失敗時は `status3dUnavailable` を表示）するようにした。
+   - 7 種ブラシボタン・半径/強さ/減衰・Flatten 条件表示オプション・`preserveWater`・`[` / `]` 半径ショートカット・`Escape` キャンセル/終了・カーソル標高/勾配表示・`1 ストローク = 1 Undo` 確定を実装した。
+   - 水源配置モード（3D クリック配置・ピック選択・水量変更・削除・件数表示）、指定標高以下水没（チェック＋スライダーリアルタイムプレビュー＋確定）、水系・森林再計算（`from-sources` 自動切替、`autoUpdateHydrology`、都市文書保護メモ・ボタン無効化）、全体平滑/侵食/岩体ベイクを実装した。
+3. **他ツール排他停止とエディタ統合（`VectorObjectPanel.ts`, `VectorLandmarkPanel.ts`, `VectorEditorPage.ts`）**:
+   - `VectorObjectPanel.ts`・`VectorLandmarkPanel.ts` に開始フックと `stop()` を追加し、`VectorEditorPage.ts` の `TOOLS` タブ先頭へ `Terrain` タブを追加するとともに `deactivateMapTools` でタブ切替・他ツール開始時に相互停止するようにした。`GENERATE` の `generationMode === "terrain"` 切替時は `TOOLS > Terrain` タブを自動選択する。
+
+### 14.2 検証結果
+
+- **新設単体テスト** [VectorTerrainSculptPanel.test.ts](../../src/city-editor/components/vector/VectorTerrainSculptPanel.test.ts)（全 6 テスト）:
+  - 3D 切替・`Escape` 終了・3D 不可エラー表示、1 ストローク = 1 Undo 履歴・キャンセル非破壊・Undo 復元、7 種ブラシ切替・`[`/`]` ショートカット・`topDown`、水源配置/ピック/水量/削除、指定標高水没リアルタイムプレビュー＆水系再計算、都市文書保護と全体補助操作を検証した。
+- **テスト実行**: `VectorTerrainSculptPanel.test.ts`（6 件）、`VectorPresentationPanel.test.ts`（4 件）、`VectorGenerationPanel.test.ts`（17 件）、`editorMessages.test.ts`（10 件）、`architecture.test.ts`（10 件）の **5 ファイル・全 47 テスト合格**（Biome 整形後に再実行確認済み）。
+- **`npm run lint`**: Biome チェック（4,774 ファイル、2 ファイル自動整形）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` ハードコード文字列 0 件含む）**指摘 0 件で通過**。
+- 次工程: **Phase S4（結合監査・Playwright Chrome 3D 目視確認・設計書完了記録）** へ進む。

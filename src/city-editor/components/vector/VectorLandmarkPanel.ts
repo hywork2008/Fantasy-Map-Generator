@@ -29,7 +29,8 @@ export function createVectorLandmarkPanel(
   read: () => VectorCityDocument,
   commit: (doc: VectorCityDocument, label: string) => void,
   /** Read-only current document; never mutated. */
-  peek: () => Readonly<VectorCityDocument> = read
+  peek: () => Readonly<VectorCityDocument> = read,
+  onStartPicking?: () => void
 ) {
   const box = document.createElement("details"),
     summary = document.createElement("summary"),
@@ -106,7 +107,14 @@ export function createVectorLandmarkPanel(
     y = number(text("north"), "north", 0),
     rotation = number(meshText("landmarkRotationInDegrees"), "rotation", 0);
   let picking = false;
+  const stop = () => {
+    if (!picking) return;
+    picking = false;
+    map.style.cursor = "";
+    status.textContent = "";
+  };
   button(text("pick"), "pick", () => {
+    onStartPicking?.();
     picking = true;
     map.style.cursor = "crosshair";
     status.textContent = text("picking");
@@ -187,6 +195,7 @@ export function createVectorLandmarkPanel(
         })
       );
       update.disabled = remove.disabled = !placed.value;
-    }
+    },
+    stop
   };
 }

@@ -19,7 +19,8 @@ export function createVectorObjectPanel(
   commit: (doc: VectorCityDocument, label: string) => void,
   /** Read-only current document; never mutated. */
   peek: () => Readonly<VectorCityDocument> = read,
-  placed: (id: string) => void = () => {}
+  placed: (id: string) => void = () => {},
+  onStartPlacing?: () => void
 ) {
   const box = document.createElement("fieldset"),
     legend = document.createElement("legend"),
@@ -96,7 +97,9 @@ export function createVectorObjectPanel(
     showMode();
   }
   scope.listen(place, "click", () => {
-    placing = !placing && !!model.value;
+    const next = !placing && !!model.value;
+    if (next) onStartPlacing?.();
+    placing = next;
     status.textContent = placing ? text("placing") : "";
     showMode();
   });
@@ -174,6 +177,7 @@ export function createVectorObjectPanel(
     },
     select(id: string) {
       if ([...list.options].some(option => option.value === id)) list.value = id;
-    }
+    },
+    stop
   };
 }

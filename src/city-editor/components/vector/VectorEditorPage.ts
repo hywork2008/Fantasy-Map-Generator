@@ -40,6 +40,7 @@ import { createVectorObjectPanel } from "./VectorObjectPanel";
 import { createVectorPlacementPanel } from "./VectorPlacementPanel";
 import { createVectorPresentationPanel, vectorViewExtent } from "./VectorPresentationPanel";
 import { createVectorShipPanel } from "./VectorShipPanel";
+import { createVectorTerrainSculptPanel } from "./VectorTerrainSculptPanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
 import { createVectorLandUseJobs, lacksVectorLandUse } from "./vectorLandUseJobs";
 import { attachVectorMeasure } from "./vectorMeasure";
@@ -99,7 +100,8 @@ export function mountVectorCityEditor(
   const createTabDeck = (
     container: HTMLElement,
     tabs: readonly { id: string; label: string }[],
-    tabBarClass = "ce-vector-tabs"
+    tabBarClass = "ce-vector-tabs",
+    onSelect?: (id: string) => void
   ) => {
     const bar = document.createElement("div");
     bar.className = tabBarClass;
@@ -113,6 +115,7 @@ export function mountVectorCityEditor(
       for (const [id, panel] of panels) {
         panel.hidden = id !== activeId;
       }
+      onSelect?.(activeId);
     };
     for (const tab of tabs) {
       const btn = document.createElement("button");
@@ -205,6 +208,7 @@ export function mountVectorCityEditor(
   let editPanel: ReturnType<typeof createVectorEditPanel> | undefined;
   let generationPanel: ReturnType<typeof createVectorGenerationPanel> | undefined;
   let citySettingsPanel: ReturnType<typeof createVectorCitySettingsPanel> | undefined;
+  let terrainSculptPanel: ReturnType<typeof createVectorTerrainSculptPanel> | undefined;
   let syncGenerateTabs: ((switchToTerrain?: boolean) => void) | undefined;
   let workbench: ReturnType<typeof createVectorWorkbench> | undefined;
   const plans = createVectorPlanPreparation();
@@ -232,6 +236,7 @@ export function mountVectorCityEditor(
     landmarkPanel?.refresh();
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
+    terrainSculptPanel?.refresh();
     syncGenerateTabs?.();
     workbench?.refresh();
     landUse.sync();
@@ -649,7 +654,9 @@ export function mountVectorCityEditor(
       citySettingsPanel?.refresh();
     }
     if (genField === "generationMode") {
-      syncGenerateTabs?.(session.generationInput?.settings.mode === "terrain");
+      const isTerrainMode = session.generationInput?.settings.mode === "terrain";
+      syncGenerateTabs?.(isTerrainMode);
+      if (isTerrainMode) toolTabs.selectTab("terrain");
     }
     const citySetting = target.dataset?.citySetting ?? "";
     if (citySetting) generationPanel?.syncSettlementGroup();
@@ -657,9 +664,16 @@ export function mountVectorCityEditor(
       generationPanel?.syncTerrainSettings();
     }
   });
+  const deactivateMapTools = (except?: "terrain" | "objects" | "landmarks" | "roads") => {
+    if (except !== "terrain") terrainSculptPanel?.stop();
+    if (except !== "objects") objectPanel?.stop();
+    if (except !== "landmarks") landmarkPanel?.stop();
+    if (except !== "roads") workbench?.cancel();
+  };
   const toolTabs = createTabDeck(
     toolsWindow.content,
     [
+      { id: "terrain", label: editorText("cityEditor.vector.terrainSculpt.tabLabel") },
       { id: "roads", label: "Roads" },
       { id: "objects", label: "Objects" },
       { id: "markets", label: "Markets" },
@@ -667,7 +681,8 @@ export function mountVectorCityEditor(
       { id: "landmarks", label: "Landmarks" },
       { id: "ledger", label: "Ledger" }
     ],
-    "ce-vector-tabs ce-vector-tabs--tools"
+    "ce-vector-tabs ce-vector-tabs--tools",
+    id => deactivateMapTools(id as "terrain" | "objects" | "landmarks" | "roads")
   );
   editPanel = createVectorEditPanel(
     scope,
@@ -706,7 +721,8 @@ export function mountVectorCityEditor(
       inspectorWindow.setCollapsed(false);
       placementPanel?.select(id);
       objectPanel?.select(id);
-    }
+    },
+    () => deactivateMapTools("objects")
   );
   housePanel = createVectorFabricHousePanel(
     scope,
@@ -801,8 +817,22 @@ export function mountVectorCityEditor(
     map,
     () => session.history.document,
     commitBeside,
-    () => session.history.peek()
+    () => session.history.peek(),
+    () => deactivateMapTools("landmarks")
   );
+  terrainSculptPanel = createVectorTerrainSculptPanel(
+    scope,
+    toolTabs.panels.get("terrain")!,
+    presentation,
+    () => session.history.document,
+    commitBeside,
+    () => session.history.peek(),
+    () => deactivateMapTools("terrain")
+  );
+  scope.listen(toolTabs.panels.get("roads")!, "change", event => {
+    const target = event.target as HTMLElement | null;
+    if (target?.dataset?.field === "tool") deactivateMapTools("roads");
+  });
   workbench = createVectorWorkbench(
     scope,
     toolTabs.panels.get("roads")!,
