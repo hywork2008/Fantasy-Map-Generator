@@ -84,7 +84,7 @@ function hashReliefSeed(seed: string): number {
   return h >>> 0 || 1;
 }
 
-function classifyReliefRange(elevations: Float32Array): {
+export function classifyReliefRange(elevations: Float32Array): {
   minMeters: number;
   maxMeters: number;
   reliefClass: TerrainReliefClass;
@@ -158,7 +158,7 @@ function upsampleFmgHeightfieldToGrid(
   return erosionMask;
 }
 
-function applyTerrainWoodland(
+export function applyTerrainWoodland(
   doc: VectorCityDocument,
   grid: HeightmapGrid,
   seed: string,

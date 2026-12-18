@@ -1,7 +1,7 @@
 # CE meshless 手動起伏調整・地形スカルプト（第 2 段階）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18 判断 1〜4 確定・3D 専用スカルプト＋水源配置＋指定標高水没仕様を反映・未実装）
+- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0 完了／Phase S1〜S4 未実装）
 - 対象:
   - 型・バリデーション: `src/city-editor/types/vector/relief.ts`、`src/city-editor/generators/vector/validation/environment.ts`
   - スカルプト・水系再計算コア: 新設 `src/city-editor/generators/vector/editing/terrainSculpt.ts`、新設 `src/city-editor/generators/vector/editing/terrainHydrology.ts`、`src/city-editor/generators/vector/generation/terrainGeneration.ts`、`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`
@@ -430,3 +430,24 @@ TOOLS ウィンドウタブ:
 ### 判断 4: 都市・建造物がある文書（`doc.urban` あり）での水系再計算の扱い
 
 - **確定（案 A）**: `doc.urban`・市壁・橋梁を持つ都市文書では水系再計算を既定無効（または警告・明示確認付き制限）とし、スカルプト（起伏調整）および「森林を再計算」は利用可能とする。
+
+---
+
+## 11. Phase S0 実装・検証記録（2026-12-18）
+
+### 11.1 実装内容
+
+1. **共通ヘルパの公開（`src/city-editor/generators/vector/generation/terrainGeneration.ts`）**:
+   - `classifyReliefRange` および `applyTerrainWoodland` に `export` を付与し、スカルプト確定時の `terrainSummary` 再計算および後続の水系再計算から再利用できるようにした。
+2. **コア地形スカルプトエンジンの新設（`src/city-editor/generators/vector/editing/terrainSculpt.ts`）**:
+   - **7 種ブラシ演算**: `applyBrushDab`（`raise`・`lower`・`smooth`［`3×3` ガウシアン］・`flatten`［`auto`/`fixed`、`both`/`raise-only`/`lower-only`］・`steep`［局所平均からのコントラスト強調＋`MAX_SCULPT_SLOPE = 3.5` クランプ］・`erode`［局所熱侵食 2 反復＋`fbm2d` 岩肌揺らぎ］）、`applyBrushStrokeSegment`（連続ドラッグ補間）、`applyTerrainRamp`（2 点スロープ／谷筋造成、開始時格子 `baseElevations` 基準で冪等）を実装した。
+   - **減衰カーブとカーソルサンプリング**: `falloffWeight`（`smooth` / `sharp` / `plateau`）、`normalizeBrushSettings`、`sampleHeightmapGrid`（クランプ付き Catmull–Rom 補間）、`sampleSculptCursorInfo`（連続標高・勾配・水域判定）、`buildStandingWaterMask`（静水域セル保護マスク）を実装した。
+   - **全 meshless 文書共通格子正規化と確定**: `extractSculptableGrid` により、Terrain 文書（単一 `129×129` 格子）は直接複製、平坦文書は `129×129` 新規作成、複合軟質パーツは `naturalReliefHeight` で `129×129` 統合（`rock-mass` は保護）とした。`commitSculptedGridToDocument`（`[-80, 450] m` クランプ、`0.1 m` 丸め、`terrainSummary` 再集計、`commitVectorBeside` による履歴・検証保証）、`bakeRockMassesToLattice`、`applyGlobalTerrainSmooth`、`applyGlobalTerrainErode` を実装した。
+
+### 11.2 検証結果
+
+- **新設単体テスト** [terrainSculpt.test.ts](../../src/city-editor/generators/vector/editing/terrainSculpt.test.ts)（全 10 テスト）:
+  - 減衰カーブ 3 種と設定正規化、`raise` / `lower` / `invert` 対称性、`smooth` 段差平滑、`flatten`（`auto`/`fixed`/`raise-only`/`lower-only`）、`steep` 連続適用時の非スパイク性、`erode` 局所侵食、`ramp` 単調傾斜と冪等性、長距離ストローク連続性と `preserveWater` 保護、Terrain・平坦・複合＋`rock-mass` 各文書での抽出/確定/ベイク（`validateVectorDocument` 0 件・JSON `<= 150,000` 文字・1 ダブ `< 15 ms`）、極端値クランプと全体平滑/侵食をすべて検証した。
+- **テスト実行**: `terrainSculpt.test.ts`（10 件）、`terrainGeneration.test.ts`（6 件）、`architecture.test.ts`（10 件）の **3 ファイル・全 26 テスト合格**（Biome 整形後に再実行確認済み）。
+- **`npm run lint`**: Biome チェック（4,768 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
+- 次工程: **Phase S1（`VectorRelief` 型拡張・水源 Fill-Spill シミュレーション・指定標高水没・水系/森林再計算・`coastal-pass` 自然化）** へ進む。
