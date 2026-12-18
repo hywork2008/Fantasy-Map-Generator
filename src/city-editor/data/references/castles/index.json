@@ -561,6 +561,58 @@
       }
     },
     {
+      "id": "hohenzollern",
+      "name": "Hohenzollern Castle",
+      "wikidata": "Q156457",
+      "archetype": "pinnacle",
+      "center": [
+        48.323561,
+        8.9674
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "lgl-bw",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:25832",
+        "frameCenter": [
+          497583.4,
+          5352264.2
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          595.9,
+          858.6
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 1,
+          "structures": 3,
+          "buildings": 2
+        },
+        "documentBytes": 2101010,
+        "documentSha256": "ef769fec72521808d94d99c9da0871d3854accf31d0cbb15ed3c8cefacd59379",
+        "sourceSha256": {
+          "dsm.f32": "e785697e287acdea875c9f9e6a598420c9234aa8a6456bcf69074696ff8b04c2",
+          "dtm.f32": "2c8895578bef7cb08f9b1935536c19bb80b62f2272798fa0c7a3b675dd36f33d",
+          "lgl/dgm1_32_495_5350_2_bw.zip": "f01118590858f32f03024d07a8c19bb6e41906f2a08bbc367b43d68b9cc023d4",
+          "lgl/dgm1_32_495_5352_2_bw.zip": "c635d5c2d8c8db13d04183bf51ec3bcf0de9ded2260c2cb7abab8feb667cbb87",
+          "lgl/dgm1_32_497_5350_2_bw.zip": "7af42b8f4b18b91d0b6bd4aecacc968fec906d8f77c83c1f5d04936fb0c7de9a",
+          "lgl/dgm1_32_497_5352_2_bw.zip": "b77747b0d66735fecf9c41b3044b35ee3de1a2dcd7f2af0394ddadf6071248ae",
+          "lgl/dom1_32_495_5350_2_bw.zip": "6dc45c92db4fd7d8cffe89467bf94075aae9c1f6ed931699fcdbacab282d6465",
+          "lgl/dom1_32_495_5352_2_bw.zip": "a37dc04b00e5be8515c34256f4740b7c8c0d67cf8f5c88db2da30921b49dfd7e",
+          "lgl/dom1_32_497_5350_2_bw.zip": "4d392b75b8a1fa1d5e9ab2072801879bbd5df724f73f8754628162bf2b68e00f",
+          "lgl/dom1_32_497_5352_2_bw.zip": "f6b3f3696362184497bd996e5392bfbf5db79364fd6277de9e0d113ddd7a246c"
+        }
+      }
+    },
+    {
       "id": "krak",
       "name": "Krak des Chevaliers",
       "wikidata": "Q177549",
@@ -633,6 +685,12 @@
       "name": "Sachsen DGM1",
       "licence": "Datenlizenz Deutschland – Namensnennung 2.0",
       "attribution": "Geodaten Sachsen"
+    },
+    "lgl-bw": {
+      "name": "LGL Baden-Württemberg DGM1, DOM1",
+      "licence": "Datenlizenz Deutschland – Namensnennung – Version 2.0 (dl-de/by-2-0, www.govdata.de/dl-de/by-2-0)",
+      "attribution": "Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0",
+      "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DOM1 − DGM1."
     },
     "swissalti3d": {
       "name": "swissALTI3D, swissSURFACE3D Raster",

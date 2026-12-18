@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城を作った。次は §6.3 のホーエンツォレルン城 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城とホーエンツォレルン城を作った。次は §6.3 のホーエンヴェルフェン城 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -71,6 +71,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | オランダ | AHN4 DTM、DSM | 0.5m | CC0。出典の義務は無いが「AHN（Rijkswaterstaat）、CC0」と書く | PDOK の WCS（`service.pdok.nl/rws/ahn/wcs/v1_0`、`dtm_05m`・`dsm_05m`、EPSG:28992）。GeoTIFF が返った | 使う | [data.overheid.nl](https://data.overheid.nl/dataset/47567-actueel-hoogtebestand-nederland--ahn--dtm) |
 | スイス | swissALTI3D、swissSURFACE3D Raster | 0.5m・2m | swisstopo OGD。「© swisstopo」 | STAC（`data.geo.admin.ch/api/stac/v0.9`）。ベッリンツォーナの範囲で 1km タイル `swissalti3d_2022_2721-1116` などが返った | 使う | [alps-terrain-tiles.md](alps-terrain-tiles.md) §2.1 |
 | ドイツ・ザクセン | DGM1（地表面は DOM1 を R1 で探す） | 1m | Datenlizenz Deutschland – Namensnennung 2.0（dl-de/by-2-0）。「Geodaten Sachsen」（INSPIRE の配信の記載）。SAGA の説明は CC BY 4.0 と書くが、どちらも加工・商用可なので州の記載に従う | 2km タイル。名前は UTM33 の左下の角の km。R3 で、配信（geodaten.sachsen.de）がこの環境から応答しなかった（§11） | 使う | [INSPIRE SN Höhe ATOM](https://gdk.gdi-de.org/geonetwork/srv/api/records/21ac04dd-ecc3-42ac-9aab-86766e339b30)、[OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| ドイツ・バーデン＝ヴュルテンベルク | LGL の DGM1（XYZ）、DOM1（GeoTIFF） | 1m | Datenlizenz Deutschland – Namensnennung – Version 2.0（dl-de/by-2-0）。各 zip に入っている規約の PDF で確かめた（R3+）。出典の文は「Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0」。加工したものは、データを変えた旨を出典に書く（第3項） | Open GeoData Portal。ログイン不要。2 km タイル（東は奇数 km、北は偶数 km の南西の角）の zip を `opengeodata.lgl-bw.de/data/dgm/dgm1_32_<E>_<N>_2_bw.zip`・`…/data/dom1/dom1_32_<E>_<N>_2_bw.zip` から取る（R3+、§11） | 使う | [Open GeoData Portal](https://opengeodata.lgl-bw.de/) |
 | 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
 | スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
@@ -167,6 +168,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `bodiam` | ボディアム城（Q639208） | `lowland-moated` | 51.00226, 0.54353 | BNG E 578559、N 125620（TQ7825） | 800 m | EA LiDAR | 水堀の中の四角い城 |
 | `beeston` | ビーストン城（Q539538） | `cuesta-crest` | 53.128654, −2.693541 | BNG E 353691、N 359279（SJ5359） | 800 m | EA LiDAR | 東へ傾く三畳紀の砂岩の層が作る岩山で、崖の側と緩い側がある。崖が三方という記載もあるので、型が合うかは R3 で DTM を見て確かめる |
 | `conwy` | コンウィ城（Q756830）と町の城壁（Q5166765） | `coastal-headland`（河口の岩） | 53.280149, −3.825629 | BNG。図枠の中心 E 278126、N 377563（R3+ で焼いた値） | 1,200 m（中心は城の西 250 m・北 100 m） | Wales COG | 河口の岩の上の城と、町を囲む三角形の城壁（§6.3 で追加） |
+| `hohenzollern` | ホーエンツォレルン城（Q156457） | `pinnacle` | 48.323561, 8.9674 | UTM32（EPSG:25832）E 497583、N 5352264 | 1,200 m | LGL DGM1・DOM1、2 km タイル 495・497／5350・5352 の4枚 | ひとつだけ離れて立つツォラーベルクの頂の、稜堡で囲んだ城（§6.3 で追加） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -200,7 +202,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 
 | 順 | 城 | 立地の型（案） | DEM | 確かめること |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | ホーエンツォレルン城（ドイツ・バーデン＝ヴュルテンベルク） | `pinnacle` | LGL の DGM1（dl-de/by-2-0、無償） | Open GeoData の取得の URL（2026-03 に配信が改まった）、地表面（DOM）の有無 |
+| 1 | ホーエンツォレルン城（ドイツ・バーデン＝ヴュルテンベルク） | `pinnacle` | LGL の DGM1・DOM1（dl-de/by-2-0、無償） | 作った（§11） |
 | 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | BEV の ALS DGM・DSM 1 m（CC BY 4.0、全国） | 取得の URL と、ログインが要らないこと |
 | 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の DMR 5.0・DMP 1.0（1 m、無償） | 規約の本文（CC BY 4.0 と読める記載はあるが DMR 単独の明記が無い）。座標系は S-JTSK |
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | ARSO の LiDAR DMR 1 m | 規約（CC BY 4.0 と書くのは OSM の議論だけ）と、登録が要るか |
@@ -462,3 +464,21 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 - **家の取り方を直した**（`castleReferenceParts.mts`）: 平らな壁の上と塔の屋根も `planar-roofs` で家と読まれ、コンウィ城の門の開口に重なって門の検査（`protected-land`）に落ちた。なぞった壁の線から半幅 + 1 m 以内と、押し出しの中にかかる家を置かないようにした。焼き直していない既存の10か所の保存データは変わらない（焼き直すと家の数が少し減る）。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 2D と 3D で、町の城壁・門・CE が立てた壁の塔、城の幕壁と塔、河口の水が出ることを見た。
 - テスト: `references.test.ts`（12件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（ホーエンツォレルン城）
+
+- **取得の方法を足した**（`bakeCastleReference.mts` の `lgl-bw`）:
+  - LGL の Open GeoData Portal は、地図の 2 km の格子（ベクトルタイル `tiles/vts/2x2Gitter`）の属性にダウンロードの URL を持つ。名前の規則が分かったので、スクリプトでは格子を読まず、窓の範囲から名前を作る（東は奇数 km、北は偶数 km の南西の角）。
+  - 1つの zip に 1 km のファイルが4つ入っている。DGM1 は XYZ の文字（画素の中心、北から1行ずつ）、DOM1 は GeoTIFF（地理参照つき）。DGM1 は `xyzMosaic` で、DOM1 は既存の `cogMosaic` に手元のファイルを渡して読む。
+  - 1枚の zip は DGM1 が約 14 MB、DOM1 が約 12 MB。4枚ずつの取得に約4分かかった（初回だけ。2回目からは手元に置いた分を使う）。
+  - 規約: zip に同梱の PDF が dl-de/by-2-0 で、出典の文は「Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0」。データを変えた旨を書く条項（第3項）があるので、一覧の出典（`sources["lgl-bw"]`）に `notice` で変えた内容を書いた。
+  - DGM1 の測量は 2020-01-14（同梱の CSV）。
+- **ホーエンツォレルン城**（`hohenzollern`）:
+  - 図枠 1,200 m、格子 601²、高さ 595.9〜858.6 m（頂と麓の差 263 m）、穴の埋め 0%。CE の地形の要約は「Isolated crag（Mountain）」になった。
+  - DGM1 は、城の稜堡の石垣の上の面を地面として残している。陰影図に、頂を囲む稜堡の縁と、南東の螺旋の登り口（鷲の門の辺り）が写る。
+  - 幕壁: 稜堡の縁を11点でなぞった1周（半幅 1.5 m）。門は南東の登り口の1つ。
+  - 押し出し: DSM − DTM で明るい北の棟と南の棟、北西の塔。家は城の中の2軒（`buildingsWithin` で城の周りに絞った。外の森の中で平らな樹冠を家と読んだものを除くため）。
+  - 水は無い。城の水辺の規約の違反は 0。保存データは 2.10 MB。
+  - 礼拝堂などの東の小さな建物、稜堡の中の段差と石垣は描いていない。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、頂の稜堡の幕壁・CE の壁の塔・押し出しの棟と、北東へ落ちる急な斜面が出ることを見た。
+- テスト: `references.test.ts`（13件）が通った。`npm run lint` は指摘なし。

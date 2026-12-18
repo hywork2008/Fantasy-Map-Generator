@@ -459,7 +459,69 @@ async function eaTiles(product: string, win: Window, cache: string, refresh: boo
   return files;
 }
 
+/**
+ * LGL Baden-Württemberg Open GeoData: 2 km tiles named by their south-west corner in UTM 32 km (odd eastings, even
+ * northings, as the portal's grid `tiles/vts/2x2Gitter` names them), each a zip of four 1 km files: the DGM1 as XYZ
+ * text (pixel centres), the DOM1 as GeoTIFF. Unpacked into the cache.
+ */
+async function lglTiles(product: "dgm1" | "dom1", win: Window, cache: string, refresh: boolean): Promise<string[]> {
+  const span = win.size * SOURCE_METERS,
+    folder = product === "dgm1" ? "dgm" : "dom1",
+    files: string[] = [];
+  for (let e = Math.floor((win.minX - 1000) / 2000) * 2000 + 1000; e < win.minX + span; e += 2000)
+    for (let n = Math.floor((win.maxY - span) / 2000) * 2000; n < win.maxY; n += 2000) {
+      const name = `${product}_32_${e / 1000}_${n / 1000}_2_bw`,
+        zip = path.join(cache, "lgl", `${name}.zip`);
+      await cached(zip, `https://opengeodata.lgl-bw.de/data/${folder}/${name}.zip`, refresh);
+      const dir = path.join(cache, "lgl", name);
+      if (refresh || !fs.existsSync(dir)) execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
+      const ext = product === "dgm1" ? ".xyz" : ".tif";
+      files.push(
+        ...fs
+          .readdirSync(dir, { recursive: true, withFileTypes: true })
+          .filter(f => f.isFile() && f.name.endsWith(ext))
+          .map(f => path.join(f.parentPath, f.name))
+      );
+    }
+  return files;
+}
+
+/** Reads XYZ text files (one pixel centre a line, `pixel` apart) into one raster over the window, cached as floats. */
+function xyzMosaic(files: string[], win: Window, pixel: number, file: string, refresh: boolean): Raster {
+  const span = win.size * SOURCE_METERS,
+    minX = Math.floor(win.minX / pixel) * pixel,
+    maxY = Math.ceil(win.maxY / pixel) * pixel,
+    size = Math.ceil((span + pixel) / pixel);
+  const raster: Raster = { minX, maxY, pixel, width: size, height: size, values: new Float32Array(size * size).fill(Number.NaN) };
+  if (!refresh && fs.existsSync(file)) {
+    const bytes = fs.readFileSync(file);
+    raster.values = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    return raster;
+  }
+  for (const xyz of files)
+    for (const line of fs.readFileSync(xyz, "utf8").split("\n")) {
+      const [x, y, z] = line.trim().split(/\s+/).map(Number);
+      if (!Number.isFinite(z) || z < -1000 || z > 9000) continue;
+      const col = Math.round((x - minX) / pixel - 0.5),
+        row = Math.round((maxY - y) / pixel - 0.5);
+      if (col >= 0 && row >= 0 && col < size && row < size) raster.values[row * size + col] = z;
+    }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(raster.values.buffer));
+  return raster;
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "lgl-bw": {
+    project: (lat, lon) => utm(lat, lon, 32),
+    crs: "EPSG:25832",
+    fetch: async (kind, win, cache, refresh) => {
+      const file = path.join(cache, `${kind}.f32`),
+        reuse = !refresh && fs.existsSync(file);
+      if (kind === "dtm") return xyzMosaic(reuse ? [] : await lglTiles("dgm1", win, cache, refresh), win, 1, file, refresh);
+      return cogMosaic(reuse ? [] : await lglTiles("dom1", win, cache, refresh), win, 1, file, refresh);
+    }
+  },
   "ea-lidar": {
     project: bng,
     crs: "EPSG:27700",

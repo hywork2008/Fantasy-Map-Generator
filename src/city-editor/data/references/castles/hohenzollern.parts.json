@@ -1,0 +1,21 @@
+{
+  "walls": [
+    {
+      "id": "enceinte",
+      "halfWidthMeters": 1.5,
+      "points": [
+        [-37.5, 52.5], [-22.5, 42.5], [35, 23.75], [50, 31], [85, -25], [78, -50], [50, -70], [17, -52], [-25, -27],
+        [-73, -5], [-70, 32.5]
+      ],
+      "gates": [{ "near": [64, -60], "widthMeters": 3.5 }]
+    }
+  ],
+  "structures": [
+    { "id": "north-range", "kind": "landmark", "polygon": [[-51.25, 28.75], [27.5, 16.25], [26.25, 6.25], [-50, 17.5]] },
+    { "id": "south-range", "kind": "landmark", "polygon": [[-58.75, 7.5], [-12.5, -5], [-15, -13.75], [-60, 0]] },
+    { "id": "tower-nw", "kind": "landmark", "circle": { "center": [-32.5, 40], "radiusMeters": 5 } }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-75, -72, 88, 48],
+  "view": [-110, -100, 130, 100]
+}
