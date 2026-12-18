@@ -6,6 +6,7 @@ import { getMarketSettings } from "@/simulation/marketSettings";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualHomeDemand } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market, TextileLedger } from "./marketTypes";
@@ -592,11 +593,16 @@ export function getAffordableTextileDemand(market: Market, blankets: boolean): n
 
 /** Settles paid wardrobes first and independent bedding second after manufacturing and trade. */
 export function settleTextileHouseholdDemand(onCommissionLabor?: (burgId: number, points: number) => void): void {
+  // The wool the families spun from their own keep, set beside the market's priced demand in the goods balance
+  // (labor-per-good.md §10.16).
+  const woolGood = getGoods().find(good => good.name === "Wool");
   for (const market of getMarkets()) {
     const { buyers, rural, ruralIndex, beddingBudgets, request } = textileSettlementRequest(market);
     const openingBudgets = buyers.map(buyer => buyer.budget);
+    const keptBefore = Math.max(0, market.homeWoolStock ?? 0);
     const home = settleRuralTextileProduction(...request);
     market.ruralTextileProduction = home;
+    if (woolGood) recordAnnualHomeDemand(market, woolGood.i, keptBefore - Math.max(0, market.homeWoolStock ?? 0));
     const reservation = request[5]!;
     const commission = settleTextileCommissions(
       market,

@@ -12,6 +12,7 @@ import {
   recordAnnualDemand,
   recordAnnualGranaryDraw,
   recordAnnualGranaryFlow,
+  recordAnnualHomeDemand,
   recordAnnualUnsold
 } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
@@ -48,6 +49,7 @@ describe("goods annual balance", () => {
     recordAnnualUnsold(a, 1, 5);
     recordAnnualDemand(a, 1, 2);
     recordAnnualDemand(a, 1, 3);
+    recordAnnualHomeDemand(b, 1, 6);
     // The month now running is left out once a complete month exists.
     month(2);
     recordGoodFlow({ direction: "source", category: "ruralHarvest", goodId: 1, units: 100, marketId: 1 });
@@ -61,6 +63,8 @@ describe("goods annual balance", () => {
     expect(wool.uses[0]).toBe(4);
     expect(wool.unused[0]).toBe(11);
     expect(wool.demand).toBe(3);
+    // The families' use from their own keep stands beside the priced demand, never in it.
+    expect(wool.homeDemand).toBe(6);
     // No stock moved in the markets, so the unused wool is the unsold and the rest went unrecorded.
     expect(wool.stockChange).toBe(0);
     expect(wool.unrecorded).toBe(11 - 5);
@@ -71,6 +75,8 @@ describe("goods annual balance", () => {
     const importer = getGoodsAnnualBalance({ scope: 2 }).rows[0];
     expect(importer.unused[0]).toBe(0 - 1 + 4);
     expect(importer.demand).toBeNull();
+    expect(importer.homeDemand).toBe(6);
+    expect(exporter.homeDemand).toBeNull();
   });
 
   it("counts staple crops from the granary, so their harvest, eating and losses close the balance", () => {

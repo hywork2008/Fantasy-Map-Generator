@@ -271,6 +271,7 @@ import {
 } from "./tradeTransportRoom";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { getUrbanCraftCapacityRecords } from "./urbanCraftCapacity";
+import { isWoolCoinSettlementEnabled } from "./woolExport";
 
 /** A cask, pot or bottle a drink goes out in (returnableContainers.ts). */
 function isDrinkContainerId(goodId: number): boolean {
@@ -610,6 +611,11 @@ export class MarketsModule {
   /** Port markets whose wool the foreign buyers take (docs/plan/wool-export.md). */
   /** Wool each port market holds beyond its own months of demand for the barter and the inland keep (getWoolBarterPortRoom). */
   private woolPortRoom = new Map<number, number>();
+  /**
+   * Port markets whose wool this pricing set at the foreign buyers' export ceiling: the local trade bias leaves
+   * them there (labor-per-good.md §10.16).
+   */
+  private foreignPricedWoolMarkets = new Set<number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -2238,6 +2244,8 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
     const woolExportDemand = getWoolBarterExportDemand();
+    const withWoolCoin = isWoolCoinSettlementEnabled();
+    this.foreignPricedWoolMarkets = new Set();
     // The month of iron goods the towns and farm families buy (docs/plan/iron-supply.md §25.10 option P1): no per-head
     // factor asks for them, so an empty market's Nails stayed at their value and a market with a month of them fell to
     // a third of it. Not the states' horseshoes and harness: bought with a set budget, a price they raised bought half
@@ -2376,9 +2384,11 @@ export class MarketsModule {
         const pricingDemand = demand + exportDemand;
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, pricingDemand];
-        // The export price is no floor: the port's demand (domestic + export) and supply price the wool.
         // Foreign buyers bid only up to the export ceiling, so export demand lifts the target price at most
         // to that ceiling while genuine domestic scarcity can still lift it above the ceiling and pause export.
+        // Where they also pay in silver they take every lot the port does not keep at that ceiling, so a port
+        // with wool to ship is priced at it: priced from last month's shipments against this month's clip, the
+        // price sat at 0.6 of the value (docs/analytics/wool-price-20261218.md, labor-per-good.md §10.16).
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         const unsoldWool = exportDemand > 0 ? Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0) : 0;
@@ -2389,7 +2399,13 @@ export class MarketsModule {
         if (exportDemand > 0) {
           const exportCeiling = baseValue * getMarketSettings().woolExportPriceShare;
           const combinedTarget = getRawGoodTargetPrice(good, baseValue, pricingDemand, pricedStock);
-          targetPrice = domesticTarget >= exportCeiling ? domesticTarget : Math.min(combinedTarget, exportCeiling);
+          targetPrice =
+            domesticTarget >= exportCeiling
+              ? domesticTarget
+              : withWoolCoin
+                ? exportCeiling
+                : Math.min(combinedTarget, exportCeiling);
+          if (withWoolCoin && domesticTarget < exportCeiling) this.foreignPricedWoolMarkets.add(market.i);
         }
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
@@ -2518,6 +2534,8 @@ export class MarketsModule {
         if (good.tags.includes("stapleFood") || good.tags.includes("stapleCrop") || hasSettledPrice(good)) continue;
         // These are source-cell farmgate references, not empty trade pools awaiting imports.
         if (good.name === "Apples" || good.name === "Pears") continue;
+        // The foreign buyers' bid sets this port's wool, not the local stock (labor-per-good.md §10.16).
+        if (good.name === "Wool" && this.foreignPricedWoolMarkets.has(market.i)) continue;
         const marketGood = this.getMarketGood(market, good);
         const multiplier = getLocalTradePriceMultiplier({
           good,

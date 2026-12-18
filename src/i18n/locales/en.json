@@ -4870,6 +4870,8 @@
       "sortName": "Name",
       "months": "{{count}} complete months",
       "demand": "Demand",
+      "homeDemand": "Household need (outside the market)",
+      "homeDemandTip": "What the farm families used from their own stock (the wool they keep from the clip) without the market, summed by month. Not used for the price. What they bought when their keep ran short is in the demand above. Add the two to compare with the harvest.",
       "empty": "No complete month recorded yet. Advance time by a month or more.",
       "unusedTip": "Share of the supply that found no use: supply less uses (and, for a state, less net trade out). It stays in stock or is left unsold at the farms.",
       "groups": {

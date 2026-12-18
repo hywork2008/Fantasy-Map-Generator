@@ -1,0 +1,925 @@
+{
+ "2101": {
+  "wp-25": {
+   "home": {
+    "woolNeedLots": 287.611,
+    "woolShortLots": 9.884,
+    "garmentNeed": 225.565,
+    "garmentUnmet": 3.31,
+    "garments": 222.255,
+    "linenGarments": 95.631,
+    "blanketNeed": 215.147,
+    "blanketUnmet": 13.747,
+    "blankets": 203.304,
+    "laborUsed": 84834.901,
+    "laborCapacity": 86748.847,
+    "homeWoolStock": 1547.332,
+    "marketWoolStock": 79.27
+   },
+   "homeWoolPriceMedian": 0.963,
+   "homeRoutes": {
+    "Garments:labor": 18.83,
+    "Garments:materials": 39.17,
+    "Garments:met": 15.17,
+    "Garments:noNeed": 54.42,
+    "Garments:paymentPrecision": 0.42,
+    "Linen Garments:labor": 12.67,
+    "Linen Garments:materials": 0.33,
+    "Linen Garments:met": 16.0,
+    "Linen Garments:noNeed": 55.33,
+    "Undyed Wool Garments:labor": 10.67,
+    "Undyed Wool Garments:materials": 1.0,
+    "Undyed Wool Garments:met": 14.5,
+    "Undyed Wool Garments:noNeed": 37.83,
+    "Wool Blankets:budget": 1.5,
+    "Wool Blankets:labor": 8.83,
+    "Wool Blankets:materials": 0.83,
+    "Wool Blankets:met": 10.42,
+    "Wool Blankets:noNeed": 10.33,
+    "Wool Blankets:paymentPrecision": 0.08,
+    "Wool Garments:labor": 19.17,
+    "Wool Garments:materials": 6.83,
+    "Wool Garments:met": 0.58,
+    "Wool Garments:noNeed": 69.42
+   },
+   "balance": {
+    "Leather": {
+     "supply": 1149685.471,
+     "uses": 1199851.042,
+     "unused": -50165.571,
+     "stockChange": 101410.19,
+     "groups": {
+      "harvested": 2543.612,
+      "made": 1145733.13,
+      "fromOffMap": 0,
+      "unsold": 1408.729,
+      "usedAsIs": 139199.22,
+      "processed": 910942.54,
+      "toOffMap": 31944.762,
+      "lost": 117764.52,
+      "tradeIn": 13785.41,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Cloth": {
+     "supply": 375.556,
+     "uses": 375.52,
+     "unused": 0.036,
+     "stockChange": 0.036,
+     "groups": {
+      "harvested": 0,
+      "made": 375.556,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 375.52,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0.008,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Garments": {
+     "supply": 1357.161,
+     "uses": 1357.646,
+     "unused": -0.486,
+     "stockChange": -0.02,
+     "groups": {
+      "harvested": 0,
+      "made": 1357.161,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 1357.646,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 1.43,
+      "tradeOut": 0.94,
+      "other": 0
+     }
+    },
+    "Boots": {
+     "supply": 339127.19,
+     "uses": 336123.15,
+     "unused": 3004.04,
+     "stockChange": 3014.72,
+     "groups": {
+      "harvested": 0,
+      "made": 339127.19,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 336123.15,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 129.68,
+      "tradeOut": 119,
+      "other": 0
+     }
+    },
+    "Wool": {
+     "supply": 7665.946,
+     "uses": 7779.206,
+     "unused": -113.261,
+     "stockChange": -93.136,
+     "groups": {
+      "harvested": 7665.946,
+      "made": 0,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 2382.999,
+      "toOffMap": 5396.207,
+      "lost": 0,
+      "tradeIn": 112.869,
+      "tradeOut": 92.92,
+      "other": 0
+     }
+    },
+    "Flax": {
+     "supply": 1315.867,
+     "uses": 1376.352,
+     "unused": -60.485,
+     "stockChange": 1.498,
+     "groups": {
+      "harvested": 1232.596,
+      "made": 53.95,
+      "fromOffMap": 0,
+      "unsold": 29.321,
+      "usedAsIs": 0,
+      "processed": 1376.352,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 91.824,
+      "tradeOut": 0.53,
+      "other": 0
+     }
+    },
+    "Linen": {
+     "supply": 13900.247,
+     "uses": 13864.682,
+     "unused": 35.565,
+     "stockChange": 36.726,
+     "groups": {
+      "harvested": 0,
+      "made": 13900.247,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 59.081,
+      "processed": 13805.601,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 1.154,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Linen Garments": {
+     "supply": 1151.059,
+     "uses": 1151.044,
+     "unused": 0.016,
+     "stockChange": 0,
+     "groups": {
+      "harvested": 0,
+      "made": 1151.059,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 1151.044,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Wool Cloth": {
+     "supply": 9.374,
+     "uses": 6.245,
+     "unused": 3.129,
+     "stockChange": 4.606,
+     "groups": {
+      "harvested": 0,
+      "made": 9.374,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 6.245,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 7.305,
+      "tradeOut": 5.83,
+      "other": 0
+     }
+    },
+    "Wool Garments": {
+     "supply": 15.841,
+     "uses": 15.035,
+     "unused": 0.807,
+     "stockChange": 0.806,
+     "groups": {
+      "harvested": 0,
+      "made": 15.841,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 15.035,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Undyed Wool Cloth": {
+     "supply": 491.126,
+     "uses": 489.964,
+     "unused": 1.162,
+     "stockChange": 2.867,
+     "groups": {
+      "harvested": 0,
+      "made": 491.126,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 489.964,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 1.85,
+      "tradeOut": 0.13,
+      "other": 0
+     }
+    },
+    "Undyed Wool Garments": {
+     "supply": 725.85,
+     "uses": 725.853,
+     "unused": -0.002,
+     "stockChange": 0,
+     "groups": {
+      "harvested": 0,
+      "made": 725.85,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 725.853,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Wool Blankets": {
+     "supply": 2828.533,
+     "uses": 2827.502,
+     "unused": 1.031,
+     "stockChange": -0.009,
+     "groups": {
+      "harvested": 0,
+      "made": 2828.533,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 2827.502,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 5.86,
+      "tradeOut": 6.89,
+      "other": 0
+     }
+    },
+    "Leather Goods": {
+     "supply": 281974.25,
+     "uses": 278171.92,
+     "unused": 3802.33,
+     "stockChange": 3802.33,
+     "groups": {
+      "harvested": 0,
+      "made": 281974.25,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 278171.92,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    }
+   },
+   "goods": {
+    "Boots": {
+     "madeLots": 26858.77,
+     "startLots": 27630.72,
+     "leftLots": 676.39,
+     "madeLabourPerK": 7.036,
+     "leftLabourPerKByCause": {
+      "fail:funds": 0.118,
+      "made:labour": 0.029,
+      "plan:materials,recipeUnavailable": 0.014,
+      "plan:materials,labor,profitability,noPreparationAction": 0.008,
+      "made:funds": 0.007
+     }
+    },
+    "Garments": {
+     "madeLots": 42.27,
+     "startLots": 42.77,
+     "leftLots": 0.92,
+     "madeLabourPerK": 4.912,
+     "leftLabourPerKByCause": {
+      "notTried": 0.055,
+      "plan:ranking": 0.033,
+      "plan:excessStock,outputTarget": 0.009,
+      "fail:funds": 0.006,
+      "made:freshCost": 0.005,
+      "made:funds": 0.0,
+      "plan:materials,labor": 0.0,
+      "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+      "made:recipe": 0.0
+     }
+    },
+    "Leather Goods": {
+     "madeLots": 22255.51,
+     "startLots": 27630.72,
+     "leftLots": 5353.1,
+     "madeLabourPerK": 6.073,
+     "leftLabourPerKByCause": {
+      "plan:profitability,noPreparationAction": 1.177,
+      "fail:funds": 0.197,
+      "made:funds": 0.055,
+      "plan:materials,recipeUnavailable": 0.015,
+      "plan:materials,labor": 0.008,
+      "notTried": 0.004,
+      "plan:profitability": 0.002,
+      "made:recipe": 0.002,
+      "made:labour": 0.001
+     }
+    },
+    "Linen": {
+     "madeLots": 9.78,
+     "startLots": 229.04,
+     "leftLots": 219.36,
+     "madeLabourPerK": 0.258,
+     "leftLabourPerKByCause": {
+      "plan:materials,labor": 5.696,
+      "fail:funds": 0.062,
+      "made:labour": 0.051,
+      "made:recipe": 0.047,
+      "notTried": 0.003
+     }
+    },
+    "Linen Garments": {
+     "madeLots": 0.08,
+     "startLots": 47.88,
+     "leftLots": 5.43,
+     "madeLabourPerK": 0.005,
+     "leftLabourPerKByCause": {
+      "plan:materials,labor": 0.174,
+      "notTried": 0.143,
+      "fail:funds": 0.016,
+      "plan:excessStock,outputTarget": 0.01,
+      "plan:ranking": 0.005,
+      "made:labour": 0.004,
+      "plan:materials,recipeUnavailable": 0.001
+     }
+    },
+    "Undyed Wool Cloth": {
+     "madeLots": 1.97,
+     "startLots": 10.36,
+     "leftLots": 8.42,
+     "madeLabourPerK": 1.009,
+     "leftLabourPerKByCause": {
+      "plan:profitability,noPreparationAction": 3.42,
+      "notTried": 0.513,
+      "made:labour": 0.279,
+      "fail:funds": 0.094,
+      "fail:outputTarget": 0.088,
+      "plan:profitability": 0.083,
+      "plan:ranking": 0.008,
+      "made:funds": 0.003
+     }
+    },
+    "Undyed Wool Garments": {
+     "madeLots": 1.84,
+     "startLots": 48.12,
+     "leftLots": 4.0,
+     "madeLabourPerK": 0.214,
+     "leftLabourPerKByCause": {
+      "notTried": 0.291,
+      "fail:funds": 0.09,
+      "plan:materials,profitability,noPreparationAction": 0.057,
+      "plan:excessStock,outputTarget": 0.019,
+      "made:freshCost": 0.013,
+      "plan:ranking": 0.01
+     }
+    },
+    "Wool Cloth": {
+     "madeLots": 3.16,
+     "startLots": 13.5,
+     "leftLots": 10.36,
+     "madeLabourPerK": 1.633,
+     "leftLabourPerKByCause": {
+      "plan:materials,recipeUnavailable": 1.726,
+      "made:labour": 0.916,
+      "plan:profitability,noPreparationAction,materials,labor": 0.648,
+      "plan:profitability": 0.523,
+      "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.491,
+      "plan:profitability,noPreparationAction": 0.466,
+      "plan:materials,labor": 0.291,
+      "notTried": 0.213,
+      "fail:funds": 0.179,
+      "fail:outputTarget": 0.065,
+      "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.01
+     }
+    },
+    "Wool Garments": {
+     "madeLots": 0.78,
+     "startLots": 46.0,
+     "leftLots": 2.56,
+     "madeLabourPerK": 0.091,
+     "leftLabourPerKByCause": {
+      "notTried": 0.173,
+      "fail:funds": 0.1,
+      "plan:excessStock,outputTarget": 0.019,
+      "plan:materials,recipeUnavailable": 0.01,
+      "fail:outputTarget": 0.003,
+      "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.002,
+      "plan:ranking": 0.001
+     }
+    }
+   }
+  }
+ },
+ "2113": {
+  "wp-25": {
+   "home": {
+    "woolNeedLots": 472.145,
+    "woolShortLots": 7.847,
+    "garmentNeed": 370.816,
+    "garmentUnmet": 3.397,
+    "garments": 367.419,
+    "linenGarments": 157.195,
+    "blanketNeed": 351.138,
+    "blanketUnmet": 10.193,
+    "blankets": 341.343,
+    "laborUsed": 140525.754,
+    "laborCapacity": 146546.802,
+    "homeWoolStock": 2494.167,
+    "marketWoolStock": 111.384
+   },
+   "homeWoolPriceMedian": 0.96,
+   "homeRoutes": {
+    "Garments:labor": 31.58,
+    "Garments:materials": 57.75,
+    "Garments:met": 25.67,
+    "Garments:noNeed": 83.83,
+    "Garments:paymentPrecision": 1.17,
+    "Linen Garments:labor": 20.08,
+    "Linen Garments:materials": 0.17,
+    "Linen Garments:met": 24.83,
+    "Linen Garments:noNeed": 86.5,
+    "Undyed Wool Garments:labor": 19.0,
+    "Undyed Wool Garments:materials": 0.25,
+    "Undyed Wool Garments:met": 22.25,
+    "Undyed Wool Garments:noNeed": 58.5,
+    "Wool Blankets:budget": 1.75,
+    "Wool Blankets:labor": 13.0,
+    "Wool Blankets:materials": 0.25,
+    "Wool Blankets:met": 17.5,
+    "Wool Blankets:noNeed": 17.42,
+    "Wool Blankets:paymentPrecision": 0.08,
+    "Wool Garments:labor": 31.67,
+    "Wool Garments:materials": 7.83,
+    "Wool Garments:met": 0.33,
+    "Wool Garments:noNeed": 110.17
+   },
+   "balance": {
+    "Leather": {
+     "supply": 1475668.606,
+     "uses": 1551847.06,
+     "unused": -76178.455,
+     "stockChange": 104464.002,
+     "groups": {
+      "harvested": 7570.882,
+      "made": 1467045.96,
+      "fromOffMap": 0,
+      "unsold": 1051.763,
+      "usedAsIs": 175929.54,
+      "processed": 1253530.87,
+      "toOffMap": 15238.21,
+      "lost": 107148.44,
+      "tradeIn": 5764.778,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Cloth": {
+     "supply": 612.831,
+     "uses": 612.227,
+     "unused": 0.603,
+     "stockChange": 0.623,
+     "groups": {
+      "harvested": 0,
+      "made": 612.831,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0.94,
+      "processed": 611.287,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0.063,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Garments": {
+     "supply": 2023.92,
+     "uses": 2022.005,
+     "unused": 1.914,
+     "stockChange": 1.916,
+     "groups": {
+      "harvested": 0,
+      "made": 2023.92,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 2022.005,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 2.02,
+      "tradeOut": 2.02,
+      "other": 0
+     }
+    },
+    "Boots": {
+     "supply": 472222.73,
+     "uses": 466038.197,
+     "unused": 6184.533,
+     "stockChange": 6238.75,
+     "groups": {
+      "harvested": 0,
+      "made": 472222.73,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 466011.58,
+      "processed": 0,
+      "toOffMap": 26.617,
+      "lost": 0,
+      "tradeIn": 338.218,
+      "tradeOut": 284,
+      "other": 0
+     }
+    },
+    "Wool": {
+     "supply": 10252.439,
+     "uses": 10064.613,
+     "unused": 187.826,
+     "stockChange": 209.751,
+     "groups": {
+      "harvested": 10243.943,
+      "made": 0,
+      "fromOffMap": 0,
+      "unsold": 8.496,
+      "usedAsIs": 0,
+      "processed": 4286.784,
+      "toOffMap": 5777.829,
+      "lost": 0,
+      "tradeIn": 156.646,
+      "tradeOut": 126.2,
+      "other": 0
+     }
+    },
+    "Flax": {
+     "supply": 3772.119,
+     "uses": 3419.015,
+     "unused": 353.104,
+     "stockChange": 16.08,
+     "groups": {
+      "harvested": 3300.681,
+      "made": 101.93,
+      "fromOffMap": 0,
+      "unsold": 369.508,
+      "usedAsIs": 0,
+      "processed": 3419.015,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 33.644,
+      "tradeOut": 2.16,
+      "other": 0
+     }
+    },
+    "Linen": {
+     "supply": 22972.833,
+     "uses": 22922.641,
+     "unused": 50.192,
+     "stockChange": 63.245,
+     "groups": {
+      "harvested": 0,
+      "made": 22972.833,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 189.97,
+      "processed": 22732.671,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 16.301,
+      "tradeOut": 3.31,
+      "other": 0
+     }
+    },
+    "Linen Garments": {
+     "supply": 1894.853,
+     "uses": 1894.859,
+     "unused": -0.007,
+     "stockChange": 0.001,
+     "groups": {
+      "harvested": 0,
+      "made": 1894.853,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 1894.859,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Wool Cloth": {
+     "supply": 12.967,
+     "uses": 4.819,
+     "unused": 8.148,
+     "stockChange": 8.698,
+     "groups": {
+      "harvested": 0,
+      "made": 12.967,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 4.819,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 6.65,
+      "tradeOut": 6.09,
+      "other": 0
+     }
+    },
+    "Wool Garments": {
+     "supply": 13.669,
+     "uses": 14.085,
+     "unused": -0.415,
+     "stockChange": -0.42,
+     "groups": {
+      "harvested": 0,
+      "made": 13.669,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 14.085,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0.33,
+      "tradeOut": 0.33,
+      "other": 0
+     }
+    },
+    "Undyed Wool Cloth": {
+     "supply": 811.89,
+     "uses": 810.738,
+     "unused": 1.152,
+     "stockChange": 2.207,
+     "groups": {
+      "harvested": 0,
+      "made": 811.89,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 0,
+      "processed": 810.738,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 2.544,
+      "tradeOut": 1.48,
+      "other": 0
+     }
+    },
+    "Undyed Wool Garments": {
+     "supply": 1184.954,
+     "uses": 1185.068,
+     "unused": -0.113,
+     "stockChange": -0.113,
+     "groups": {
+      "harvested": 0,
+      "made": 1184.954,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 1185.068,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 0,
+      "tradeOut": 0,
+      "other": 0
+     }
+    },
+    "Wool Blankets": {
+     "supply": 4578.065,
+     "uses": 4578.05,
+     "unused": 0.015,
+     "stockChange": -0.019,
+     "groups": {
+      "harvested": 0,
+      "made": 4578.065,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 4578.05,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 11.57,
+      "tradeOut": 11.57,
+      "other": 0
+     }
+    },
+    "Leather Goods": {
+     "supply": 368027.33,
+     "uses": 366232.56,
+     "unused": 1794.77,
+     "stockChange": 1794.77,
+     "groups": {
+      "harvested": 0,
+      "made": 368027.33,
+      "fromOffMap": 0,
+      "unsold": 0,
+      "usedAsIs": 366232.56,
+      "processed": 0,
+      "toOffMap": 0,
+      "lost": 0,
+      "tradeIn": 109.62,
+      "tradeOut": 109.62,
+      "other": 0
+     }
+    }
+   },
+   "goods": {
+    "Boots": {
+     "madeLots": 36811.22,
+     "startLots": 42760.73,
+     "leftLots": 5843.2,
+     "madeLabourPerK": 7.428,
+     "leftLabourPerKByCause": {
+      "plan:materials,labor,recipeUnavailable": 0.236,
+      "plan:materials,labor,profitability,noPreparationAction": 0.199,
+      "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.197,
+      "fail:funds": 0.176,
+      "made:labour": 0.15,
+      "plan:materials,recipeUnavailable": 0.142,
+      "plan:materials,labor": 0.028,
+      "made:recipe": 0.025,
+      "made:funds": 0.025
+     }
+    },
+    "Garments": {
+     "madeLots": 52.27,
+     "startLots": 54.11,
+     "leftLots": 2.14,
+     "madeLabourPerK": 4.686,
+     "leftLabourPerKByCause": {
+      "notTried": 0.07,
+      "made:freshCost": 0.042,
+      "plan:excessStock,outputTarget": 0.037,
+      "plan:ranking": 0.028,
+      "fail:funds": 0.021,
+      "made:recipe": 0.0
+     }
+    },
+    "Leather Goods": {
+     "madeLots": 28967.59,
+     "startLots": 42760.73,
+     "leftLots": 13646.54,
+     "madeLabourPerK": 6.089,
+     "leftLabourPerKByCause": {
+      "plan:profitability,noPreparationAction": 0.789,
+      "plan:materials,recipeUnavailable": 0.726,
+      "fail:funds": 0.42,
+      "plan:materials,labor": 0.381,
+      "made:labour": 0.366,
+      "made:funds": 0.101,
+      "made:recipe": 0.067,
+      "notTried": 0.014,
+      "plan:profitability": 0.006
+     }
+    },
+    "Linen": {
+     "madeLots": 28.26,
+     "startLots": 296.63,
+     "leftLots": 268.4,
+     "madeLabourPerK": 0.572,
+     "leftLabourPerKByCause": {
+      "plan:materials,labor": 5.296,
+      "made:labour": 0.121,
+      "fail:funds": 0.071,
+      "made:recipe": 0.022,
+      "notTried": 0.005,
+      "made:funds": 0.004,
+      "plan:materials,recipeUnavailable": 0.002,
+      "plan:profitability,noPreparationAction": 0.0
+     }
+    },
+    "Linen Garments": {
+     "madeLots": 0.57,
+     "startLots": 62.01,
+     "leftLots": 8.62,
+     "madeLabourPerK": 0.028,
+     "leftLabourPerKByCause": {
+      "plan:materials,labor": 0.232,
+      "notTried": 0.075,
+      "plan:excessStock,outputTarget": 0.056,
+      "fail:funds": 0.045,
+      "fail:outputTarget": 0.018,
+      "plan:ranking": 0.004,
+      "made:labour": 0.001,
+      "made:freshCost": 0.0
+     }
+    },
+    "Undyed Wool Cloth": {
+     "madeLots": 1.99,
+     "startLots": 12.88,
+     "leftLots": 10.92,
+     "madeLabourPerK": 0.787,
+     "leftLabourPerKByCause": {
+      "plan:profitability,noPreparationAction": 3.475,
+      "notTried": 0.453,
+      "made:labour": 0.186,
+      "plan:materials,recipeUnavailable": 0.152,
+      "fail:outputTarget": 0.068,
+      "plan:profitability": 0.065,
+      "fail:funds": 0.043,
+      "plan:materials,labor": 0.016,
+      "plan:ranking": 0.015,
+      "plan:nonPositiveRecipeYield,noPreparationAction": 0.002
+     }
+    },
+    "Undyed Wool Garments": {
+     "madeLots": 0.52,
+     "startLots": 57.68,
+     "leftLots": 4.52,
+     "madeLabourPerK": 0.047,
+     "leftLabourPerKByCause": {
+      "plan:excessStock,outputTarget": 0.124,
+      "notTried": 0.09,
+      "fail:funds": 0.077,
+      "plan:materials,profitability,noPreparationAction": 0.069,
+      "fail:outputTarget": 0.034,
+      "plan:ranking": 0.02,
+      "made:funds": 0.004,
+      "plan:materials,recipeUnavailable": 0.001
+     }
+    },
+    "Wool Cloth": {
+     "madeLots": 2.87,
+     "startLots": 17.03,
+     "leftLots": 14.17,
+     "madeLabourPerK": 1.14,
+     "leftLabourPerKByCause": {
+      "plan:profitability,noPreparationAction": 2.057,
+      "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.712,
+      "plan:materials,recipeUnavailable": 0.66,
+      "notTried": 0.643,
+      "made:labour": 0.548,
+      "plan:profitability,noPreparationAction,materials,labor": 0.356,
+      "plan:profitability": 0.291,
+      "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.209,
+      "plan:materials,labor": 0.144,
+      "fail:funds": 0.118,
+      "fail:outputTarget": 0.052,
+      "plan:ranking": 0.012,
+      "made:funds": 0.009,
+      "plan:materials,recipeUnavailable,labor": 0.006,
+      "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.004,
+      "plan:nonPositiveRecipeYield,noPreparationAction": 0.003
+     }
+    },
+    "Wool Garments": {
+     "madeLots": 0.99,
+     "startLots": 56.82,
+     "leftLots": 3.42,
+     "madeLabourPerK": 0.089,
+     "leftLabourPerKByCause": {
+      "fail:funds": 0.124,
+      "plan:excessStock,outputTarget": 0.106,
+      "fail:outputTarget": 0.052,
+      "notTried": 0.028,
+      "made:freshCost": 0.005,
+      "plan:ranking": 0.001,
+      "made:labour": 0.0,
+      "made:funds": 0.0
+     }
+    }
+   }
+  }
+ }
+}

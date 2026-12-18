@@ -223,6 +223,13 @@ export const GoodsAnnualBalanceDialog: React.FC = () => {
                 <td>{detail.demand === null ? "—" : format(detail.demand)}</td>
                 <td />
               </tr>
+              {detail.homeDemand === null ? null : (
+                <tr data-tip={t("extensions.goodsAnnualBalance.homeDemandTip")}>
+                  <td>{t("extensions.goodsAnnualBalance.homeDemand")}</td>
+                  <td>{format(detail.homeDemand)}</td>
+                  <td />
+                </tr>
+              )}
             </tbody>
           </table>
         ) : null}

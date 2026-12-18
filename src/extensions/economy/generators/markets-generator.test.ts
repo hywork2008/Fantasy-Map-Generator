@@ -1351,11 +1351,11 @@ describe("MarketsModule", () => {
       setMarkets([market]);
       setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1, byproductReturnMonths: 3 });
       try {
-        // Export demand lifts port wool well above its domestic-only floor (no double-counting of shipped lots
-        // on top of pre-export stock), while foreign buyers cap the target at exportCeiling (40).
+        // Foreign buyers paying in silver take the port's wool at the export ceiling (40), so the port is priced
+        // at it, not from last month's shipments against this month's stock (labor-per-good.md §10.16).
         for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
         const exportPrice = market.goods[1].price;
-        expect(exportPrice).toBeGreaterThan(26);
+        expect(exportPrice).toBeCloseTo(40, 0);
         expect(exportPrice).toBeLessThanOrEqual(40);
         setMarketSettings({ woolExport: "off" });
         for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
