@@ -59,6 +59,7 @@ import {
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
+  migrateWardrobeWeight,
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
@@ -193,6 +194,12 @@ const GOODS_CATALOG_STEPS_V3: readonly (() => boolean)[] = [
   migrateShipValue
 ];
 
+/** Steps added after version 3. */
+const GOODS_CATALOG_STEPS_V4: readonly (() => boolean)[] = [
+  // docs/plan/labor-per-good.md §10.15: the ordinary wardrobe of 1.6 kg of cloth, not 4.
+  migrateWardrobeWeight
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -224,14 +231,16 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 3,
+    version: 4,
     run: () => {
       const options = getWorldContext().options;
-      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 2)
-        ? GOODS_CATALOG_STEPS_V3
-        : isRepairAtVersion(options, "economy.goodsCatalog", 1)
-          ? [...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3]
-          : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3];
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 3)
+        ? GOODS_CATALOG_STEPS_V4
+        : isRepairAtVersion(options, "economy.goodsCatalog", 2)
+          ? [...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4]
+          : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+            ? [...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4]
+            : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;

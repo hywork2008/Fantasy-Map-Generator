@@ -12,8 +12,21 @@ export const WOOL_LOTS_PER_CLOTH = (4000 * 1.5) / 1500;
 export const LEGACY_WOOL_LOTS_PER_CLOTH = 6;
 export const HEMP_LOTS_PER_CLOTH = 4000 / 0.8 / WAIN_KG;
 export const COTTON_LOTS_PER_CLOTH = 4000 / 0.8 / 200;
-export const CLOTH_LOTS_PER_GARMENT = 4000 / 0.9 / 4000;
-export const CLOTH_LOTS_PER_FUR_GARMENT = (4000 / 0.9 - 15) / 4000;
+/**
+ * Wool cloth in one ordinary wardrobe (tunic, hood and hose), kg: the cloth of a tunic, 2.25-2.5 yards (Dyer
+ * 1989), at the c.1300 standard broadcloth's 38 lb for 24 by 1 3/4 yards (Oldland), about 0.72 kg a yard. At
+ * the wardrobes a person wears out (woolWardrobesPerAdultYear) it gives England's home wool cloth of
+ * 1311-15, about 0.6 kg a person with the blankets (docs/plan/labor-per-good.md §10.15). Was 4 kg, which put
+ * the homes' wool need above the clip. Lighter, not fewer: several layers and a change of clothes.
+ */
+export const WOOL_WARDROBE_KG = 1.6;
+/** The 4 kg wardrobe of saves made before §10.15, for their migration. */
+export const LEGACY_WOOL_WARDROBE_KG = 4;
+const clothLotsPerWardrobe = (kg: number) => (kg * 1000) / 0.9 / 4000;
+export const CLOTH_LOTS_PER_GARMENT = clothLotsPerWardrobe(WOOL_WARDROBE_KG);
+export const CLOTH_LOTS_PER_FUR_GARMENT = clothLotsPerWardrobe(WOOL_WARDROBE_KG) - 15 / 4000;
+export const LEGACY_CLOTH_LOTS_PER_GARMENT = clothLotsPerWardrobe(LEGACY_WOOL_WARDROBE_KG);
+export const LEGACY_CLOTH_LOTS_PER_FUR_GARMENT = clothLotsPerWardrobe(LEGACY_WOOL_WARDROBE_KG) - 15 / 4000;
 export const LINEN_BALES_PER_GARMENT = 12;
 export const WOOL_CLOTH_LOTS_PER_BLANKET_LOT = 250 / 0.95 / 4000;
 /**

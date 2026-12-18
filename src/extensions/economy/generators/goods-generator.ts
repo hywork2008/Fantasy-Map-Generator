@@ -58,10 +58,13 @@ import {
 } from "./returnableContainers";
 import { setStock } from "./stockMoves";
 import {
+  CLOTH_LOTS_PER_FUR_GARMENT,
   CLOTH_LOTS_PER_GARMENT,
   DYE_BAGS_PER_FINE_WOOL_CLOTH,
   DYE_BAGS_PER_WOOL_CLOTH,
   KERMES_BAGS_PER_SCARLET_CLOTH,
+  LEGACY_CLOTH_LOTS_PER_FUR_GARMENT,
+  LEGACY_CLOTH_LOTS_PER_GARMENT,
   LEGACY_WOOL_LOTS_PER_CLOTH,
   TEXTILE_RECIPES,
   UNDYED_WOOL_GARMENTS,
@@ -337,11 +340,12 @@ const HONEY_BARREL_VALUE = 1.5;
  */
 const MEAD_TUN_VALUE = 4.5;
 /**
- * Undyed cloth and clothes: the dyed ones' values (215 and 315) less the woad at 90% of value, and
- * scarlet with its kermes at about 36% (docs/plan/dyes-lead-pewter-1300.md §2.2).
+ * Undyed cloth and clothes: the dyed ones' values (215 and 156) less the woad at 90% of value, and
+ * scarlet with its kermes at about 36% (docs/plan/dyes-lead-pewter-1300.md §2.2). The clothes were 282
+ * at the 4 kg wardrobe; at 1.6 kg their cloth is 0.444 of a bolt (docs/plan/labor-per-good.md §10.15).
  */
 export const UNDYED_WOOL_CLOTH_VALUE = 185;
-export const UNDYED_WOOL_GARMENTS_VALUE = 282;
+export const UNDYED_WOOL_GARMENTS_VALUE = 143;
 export const SCARLET_CLOTH_VALUE = 30;
 /** Pewter: a 100 kg lot of 80 kg of tin and 20 kg of lead (ingots are tonnes); model value. */
 export const PEWTER_TIN_PER_LOT = 0.08;
@@ -1707,11 +1711,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#bd21ec",
-    // 4 t at 15 times the grain price per kilogram (goods-physical-units.md §21): the 4/3 premium over Cloth it had.
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 130.
-    value: 180,
+    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was
+    // 180 at the 4 kg wardrobe, less the cloth it no longer takes (docs/plan/labor-per-good.md §10.15).
+    value: 103,
     chance: 0,
-    // 4 t finished ordinary wardrobes from 4.444 t of cloth, with modeled 10% cutting loss.
+    // 1.6 t finished ordinary wardrobes from 1.778 t of cloth, with modeled 10% cutting loss.
     // Lighter linen wardrobes are a separate product, sharing household replacement demand.
     recipes: TEXTILE_RECIPES.Garments,
     unit: "wardrobe lot",
@@ -3847,8 +3851,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#a28b73",
-    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 180.
-    value: 315,
+    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 315 at
+    // the 4 kg wardrobe, less the cloth it no longer takes (docs/plan/labor-per-good.md §10.15).
+    value: 156,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Garments"],
     unit: "wardrobe lot",
@@ -6112,6 +6117,39 @@ export const WOOL_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, 
 
 export function migrateWool1300Values(): boolean {
   return applyValueChanges(WOOL_1300_VALUE_CHANGES);
+}
+
+/**
+ * The ordinary wardrobe of 1.6 kg of cloth, not 4 (docs/plan/labor-per-good.md §10.15): the cloth its recipes
+ * take, and its value less the cloth's at the margin it had. Only a recipe amount or value still at its former
+ * default changes; what the user edited is kept.
+ */
+export const WARDROBE_WEIGHT_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Garments: [180, 103],
+  "Wool Garments": [315, 156],
+  [UNDYED_WOOL_GARMENTS]: [282, UNDYED_WOOL_GARMENTS_VALUE]
+};
+
+export function migrateWardrobeWeight(): boolean {
+  const goods = getGoods();
+  const clothIds = new Set(
+    goods.filter(good => ["Cloth", "Wool Cloth", "Undyed Wool Cloth"].includes(good.name)).map(good => good.i)
+  );
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+  let changed = false;
+  for (const good of goods) {
+    if (!(good.name in WARDROBE_WEIGHT_VALUE_CHANGES)) continue;
+    for (const recipe of good.recipes ?? []) {
+      for (const [id, amount] of Object.entries(recipe)) {
+        if (!clothIds.has(Number(id))) continue;
+        if (near(amount, LEGACY_CLOTH_LOTS_PER_GARMENT)) recipe[Number(id)] = CLOTH_LOTS_PER_GARMENT;
+        else if (near(amount, LEGACY_CLOTH_LOTS_PER_FUR_GARMENT)) recipe[Number(id)] = CLOTH_LOTS_PER_FUR_GARMENT;
+        else continue;
+        changed = true;
+      }
+    }
+  }
+  return applyValueChanges(WARDROBE_WEIGHT_VALUE_CHANGES) || changed;
 }
 
 /**

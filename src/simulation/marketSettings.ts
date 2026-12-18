@@ -897,7 +897,7 @@ export type MarketSettings = {
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number;
   /**
-   * Wool wardrobes (a 4 kg suit of tunic, hood and hose) an adult of an ordinary household wears out
+   * Wool wardrobes (a suit of tunic, hood and hose, 1.6 kg of cloth) an adult of an ordinary household wears out
    * in a year (docs/plan/per-person-needs.md §7.2, labor-per-good.md §8 item 2).
    */
   woolWardrobesPerAdultYear: number;

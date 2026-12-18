@@ -812,7 +812,10 @@ export const UNCALIBRATED_LABOR_POINTS_PER_LOT: Readonly<Record<string, number>>
 const PERSON_DAYS_PER_LABOR_POINT = 1000 * CRAFT_WORK_DAYS_PER_MONTH;
 /** The smiths' iron goods whose work the setting `smithIronLaborDaysPerKg` sets by weight (labor-per-good.md §8). */
 const SMITH_IRON_GOODS: ReadonlySet<string> = new Set(["Tools", "Horseshoes", "Nails", "Cauldrons", "Pewter"]);
-/** Wardrobe lots the setting `tailorLaborDaysPerWardrobe` sets; a linen wardrobe by its weight against a wool one. */
+/**
+ * Wardrobe lots the setting `tailorLaborDaysPerWardrobe` sets; a linen wardrobe at LINEN_WARDROBE_TAILORING_SHARE
+ * of a wool one.
+ */
 const TAILORED_WARDROBE_GOODS: ReadonlySet<string> = new Set([
   "Garments",
   "Wool Garments",
@@ -820,6 +823,12 @@ const TAILORED_WARDROBE_GOODS: ReadonlySet<string> = new Set([
   "Linen Garments"
 ]);
 const WARDROBES_PER_LOT = 1000;
+/**
+ * A linen wardrobe's tailoring and mending against a wool one: its 2.16 kg against the 4 kg wool wardrobe the
+ * tailoring rate was set by. Fixed when the wool wardrobe became lighter cloth (docs/plan/labor-per-good.md
+ * §10.15): the tunic, hood and hose take the same stitching.
+ */
+export const LINEN_WARDROBE_TAILORING_SHARE = 2.16 / 4;
 /** Cloth whose fibre is prepared and spun before the weaving its row counts (setting `spinningLaborDaysPerKg`). */
 const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
   "Cloth",
@@ -842,10 +851,8 @@ export function getLaborPointsPerLotAtDefaultRate(goodName: string): number | un
   if (SMITH_IRON_GOODS.has(goodName) && kg > 0)
     return (settings.smithIronLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
   if (TAILORED_WARDROBE_GOODS.has(goodName) && kg > 0) {
-    const woolWardrobeLotKg = GOOD_MEASURES["Wool Garments"]?.kg || kg;
-    return (
-      (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * (kg / woolWardrobeLotKg)) / PERSON_DAYS_PER_LABOR_POINT
-    );
+    const share = goodName === "Linen Garments" ? LINEN_WARDROBE_TAILORING_SHARE : 1;
+    return (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * share) / PERSON_DAYS_PER_LABOR_POINT;
   }
   const authored =
     getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName];

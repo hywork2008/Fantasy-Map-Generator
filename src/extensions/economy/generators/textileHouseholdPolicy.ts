@@ -6,7 +6,7 @@ import { getMarketSettings } from "@/simulation/marketSettings";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
-import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
+import { HOUSEHOLD_GARMENT_NAMES, WOOL_WARDROBE_KG } from "./textileRecipeContracts";
 import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 export const BEDDING_HOUSEHOLD_SIZE = NEEDS_HOUSEHOLD_PEOPLE;
@@ -21,12 +21,10 @@ export function getClothingClimateMultiplier(temperatureC: number): number {
   return 1;
 }
 
-const DEFAULT_WOOL_WARDROBE_KG = 4;
-
 /** Kilograms of wool clothes a person wears out in a year, before the climate. */
 export function getClothingWoolKgPerPersonYear(): number {
   const kg = GOOD_MEASURES["Wool Garments"]?.kg;
-  const wardrobeKg = kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : DEFAULT_WOOL_WARDROBE_KG;
+  const wardrobeKg = kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : WOOL_WARDROBE_KG;
   return getWardrobesPerPersonYear().wool * wardrobeKg;
 }
 

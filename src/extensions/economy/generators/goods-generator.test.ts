@@ -68,6 +68,7 @@ import {
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
+  migrateWardrobeWeight,
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
@@ -92,6 +93,8 @@ import {
   DYE_BAGS_PER_WOOL_CLOTH,
   HEMP_LOTS_PER_CLOTH,
   KERMES_BAGS_PER_SCARLET_CLOTH,
+  LEGACY_CLOTH_LOTS_PER_FUR_GARMENT,
+  LEGACY_CLOTH_LOTS_PER_GARMENT,
   WOOL_LOTS_PER_CLOTH
 } from "./textileRecipeContracts";
 import {
@@ -385,7 +388,7 @@ describe("GoodsModule", () => {
       { [cloth.i]: CLOTH_LOTS_PER_FUR_GARMENT, [furs.i]: 1 },
       { [cloth.i]: CLOTH_LOTS_PER_GARMENT, [byName.get("Synthetic Dye")!.i]: 0.15 }
     ]);
-    expect(garments).toMatchObject({ value: 180, unit: "wardrobe lot", demandCoverage: { clothing: 1 } });
+    expect(garments).toMatchObject({ value: 103, unit: "wardrobe lot", demandCoverage: { clothing: 1 } });
     expect(cloth.recipes?.some(recipe => Object.hasOwn(recipe, silk.i))).toBe(false);
   });
 
@@ -493,6 +496,35 @@ describe("GoodsModule", () => {
     expect(garments.value).toBe(315);
     expect(wool.value).toBe(20);
     expect(migrateWool1300Values()).toBe(false);
+  });
+
+  it("moves only the 4 kg wardrobe's default cloth and values to the 1.6 kg wardrobe", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const byName = new Map(goods.map(good => [good.name, good]));
+    const cloth = byName.get("Cloth")!;
+    const woolCloth = byName.get("Wool Cloth")!;
+    const garments = byName.get("Garments")!;
+    const woolGarments = byName.get("Wool Garments")!;
+    const furs = byName.get("Furs")!;
+    garments.recipes = [
+      { [cloth.i]: LEGACY_CLOTH_LOTS_PER_GARMENT },
+      { [cloth.i]: LEGACY_CLOTH_LOTS_PER_FUR_GARMENT, [furs.i]: 1 },
+      { [cloth.i]: 2 }
+    ];
+    garments.value = 180;
+    woolGarments.recipes = [{ [woolCloth.i]: LEGACY_CLOTH_LOTS_PER_GARMENT }];
+    woolGarments.value = 300;
+    expect(migrateWardrobeWeight()).toBe(true);
+    expect(garments.recipes).toEqual([
+      { [cloth.i]: CLOTH_LOTS_PER_GARMENT },
+      { [cloth.i]: CLOTH_LOTS_PER_FUR_GARMENT, [furs.i]: 1 },
+      { [cloth.i]: 2 }
+    ]);
+    expect(garments.value).toBe(103);
+    expect(woolGarments.recipes).toEqual([{ [woolCloth.i]: CLOTH_LOTS_PER_GARMENT }]);
+    expect(woolGarments.value).toBe(300);
+    expect(migrateWardrobeWeight()).toBe(false);
   });
 
   it("appends ordinary wool goods by saved ids without rewriting existing stocks or custom goods", () => {

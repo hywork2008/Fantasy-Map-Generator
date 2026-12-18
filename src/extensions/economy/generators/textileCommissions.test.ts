@@ -28,7 +28,7 @@ import {
   type TextileCommissionRequest
 } from "./textileCommissions";
 import { getTextileMarketOrders, settleTextileHouseholdDemand } from "./textileDemand";
-import { WOOL_LOTS_PER_CLOTH } from "./textileRecipeContracts";
+import { CLOTH_LOTS_PER_GARMENT, WOOL_LOTS_PER_CLOTH } from "./textileRecipeContracts";
 import { plainWoolTextileGoods } from "./textileTestGoods";
 import { getUrbanCraftCapacityRecords, recordUrbanCraftCapacity } from "./urbanCraftCapacity";
 
@@ -161,8 +161,8 @@ describe("same-market paid textile commissions", () => {
     expect(result.jobs).toHaveLength(1);
     const job = result.jobs[0];
     expect(job.inputGoodId).toBe(wool.i);
-    expect(job.inputUnits).toBeCloseTo((job.productUnits * WOOL_LOTS_PER_CLOTH) / 0.9, 8);
-    expect(job.clothUnits).toBeCloseTo(job.productUnits / 0.9, 8);
+    expect(job.inputUnits).toBeCloseTo(job.productUnits * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT, 8);
+    expect(job.clothUnits).toBeCloseTo(job.productUnits * CLOTH_LOTS_PER_GARMENT, 8);
     expect(job.weavingLaborPoints).toBeCloseTo(job.clothUnits! * getLaborPointsPerLotAtDefaultRate("Wool Cloth")!, 8);
     expect(job.tailoringLaborPoints).toBeCloseTo(
       job.productUnits * getLaborPointsPerLotAtDefaultRate("Wool Garments")!,
@@ -284,7 +284,8 @@ describe("same-market paid textile commissions", () => {
     expect(deliveries.garments).toBeGreaterThan(0);
     expect(market.textileLedger!.ruralHomeProduction).toBe(0);
     expect(market.textileLedger!.commissionDeliveries).toBe(deliveries.garments);
-    expect(market.textileLedger!.householdConsumption).toBeCloseTo(deliveries.garments, 2);
+    // The ledger keeps hundredths of a lot.
+    expect(market.textileLedger!.householdConsumption).toBeCloseTo(Math.round(deliveries.garments * 100) / 100, 8);
     expect(market.textileLedger!.householdSpending! + market.blanketLedger!.householdSpending!).toBeLessThanOrEqual(50);
     expect(onLabor).toHaveBeenCalled();
     expect(market.goods[good("Wool Garments").i].stock).toBe(0);

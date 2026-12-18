@@ -8,7 +8,11 @@
  */
 
 import { getMarketSettings } from "@/simulation/marketSettings";
-import { CRAFT_WORK_DAYS_PER_MONTH, laborPointsForLots } from "./craftDemandCalibration";
+import {
+  CRAFT_WORK_DAYS_PER_MONTH,
+  LINEN_WARDROBE_TAILORING_SHARE,
+  laborPointsForLots
+} from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { TownDietForms } from "./grainDietForms";
@@ -63,8 +67,8 @@ export function getDrinkSellingWorkPoints(
 
 /**
  * Labour points a month of the old-clothes dealers' and menders' work on a town's wardrobes
- * (`clothesMendingLaborDaysPerWardrobe`, a linen wardrobe by its weight against a wool one, as the
- * tailoring) and of the cobblers' on its shoes (`shoeMendingLaborDaysPerPair`), for the town's people
+ * (`clothesMendingLaborDaysPerWardrobe`, a linen wardrobe at LINEN_WARDROBE_TAILORING_SHARE of a wool
+ * one, as the tailoring) and of the cobblers' on its shoes (`shoeMendingLaborDaysPerPair`), for the town's people
  * at the wardrobes and pairs they wear out in a year. The country households mend their own.
  */
 export function getTownMendingWorkPoints(
@@ -73,10 +77,8 @@ export function getTownMendingWorkPoints(
 ): { textiles: number; leather: number } {
   const settings = getMarketSettings();
   const people = laborPeople(populationPoints, populationRate);
-  const woolKg = GOOD_MEASURES["Wool Garments"]?.kg || 1;
-  const linenKg = GOOD_MEASURES["Linen Garments"]?.kg ?? woolKg;
   const wardrobes = getWardrobesPerPersonYear();
-  const woolWardrobes = wardrobes.wool + wardrobes.linen * (linenKg / woolKg);
+  const woolWardrobes = wardrobes.wool + wardrobes.linen * LINEN_WARDROBE_TAILORING_SHARE;
   const perMonth = people / 12;
   return {
     textiles: laborPointsForPersonDays(

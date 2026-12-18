@@ -633,8 +633,8 @@ describe("rural household wool processing", () => {
     const market = getMarkets()[0];
     market.goods[byName("Wool").i].price = 0.01;
     setHouseholdTextileWorkers(Float32Array.from([1000]));
-    const home = settleRuralTextileProduction(market, 1, 10000, 4, 0, {
-      wardrobeNeed: 1,
+    const home = settleRuralTextileProduction(market, 2, 10000, 4, 0, {
+      wardrobeNeed: 2,
       wardrobePrice: 10,
       blanketNeed: 10000,
       blanketStock: 0,
@@ -644,8 +644,9 @@ describe("rural household wool processing", () => {
     expect(home.beddingDiagnostic!.beddingBudget).toBe(0);
     expect(home.beddingDiagnostic!.releasedLaborToGarments).toBeGreaterThan(0);
     expect(home.blankets).toBe(0);
-    // Three whole-cent lots of wool at 0.01 make 3 / 4 × 0.9 = 0.675 lots of garments.
-    expect(home.garments).toBeGreaterThan(0.6);
+    // Three whole-cent lots of wool at 0.01 make 3 / (4 × 0.444) = 1.69 of the 2 lots of garments.
+    expect(home.garments).toBeGreaterThan(1.6);
+    expect(home.garments).toBeLessThan(2);
     expect(home.laborUsed).toBeLessThanOrEqual(1000);
     expect(home.garmentSpending).toBeLessThanOrEqual(4);
   });
@@ -755,7 +756,8 @@ describe("rural household wool processing", () => {
     const home = getMarkets()[0].ruralTextileProduction!;
     expect(home.laborUsed).toBeCloseTo(
       home.garments *
-        (getLaborPointsPerLotAtDefaultRate("Wool Garments")! + getLaborPointsPerLotAtDefaultRate("Wool Cloth")! / 0.9) *
+        (getLaborPointsPerLotAtDefaultRate("Wool Garments")! +
+          getLaborPointsPerLotAtDefaultRate("Wool Cloth")! * CLOTH_LOTS_PER_GARMENT) *
         1000 +
         home.blankets * (0.0151875 + (getLaborPointsPerLotAtDefaultRate("Wool Cloth")! * 250) / 0.95 / 4000) * 1000,
       8
