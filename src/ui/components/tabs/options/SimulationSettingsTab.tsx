@@ -4677,6 +4677,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.closedWoolHerdMarginTip")}>
+            <td />
+            <td>{t("simulation.closedWoolHerdMargin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="closedWoolHerdMargin"
+                min={MARKET_SETTING_LIMITS.closedWoolHerdMargin.min}
+                max={MARKET_SETTING_LIMITS.closedWoolHerdMargin.max}
+                step={MARKET_SETTING_LIMITS.closedWoolHerdMargin.step}
+                value={marketSettings.closedWoolHerdMargin}
+                onChange={v => updateMarketSetting("closedWoolHerdMargin", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.closedWoolHerdFactorMinTip")}>
+            <td />
+            <td>{t("simulation.closedWoolHerdFactorMin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="closedWoolHerdFactorMin"
+                min={MARKET_SETTING_LIMITS.closedWoolHerdFactorMin.min}
+                max={MARKET_SETTING_LIMITS.closedWoolHerdFactorMin.max}
+                step={MARKET_SETTING_LIMITS.closedWoolHerdFactorMin.step}
+                value={marketSettings.closedWoolHerdFactorMin}
+                onChange={v => updateMarketSetting("closedWoolHerdFactorMin", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.woadHectaresPerThousandPeopleTip")}>
             <td />
             <td>{t("simulation.woadHectaresPerThousandPeople")}</td>

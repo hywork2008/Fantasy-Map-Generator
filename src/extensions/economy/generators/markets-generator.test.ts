@@ -2372,6 +2372,15 @@ describe("wool dealers", () => {
     expect(room.get(2)).toBeCloseTo(Math.min(10, (20 * 10) / 40), 8);
     expect(room.has(3)).toBe(false);
     expect(getWoolDealerRoom([market(1, 30, 0), market(2, 0, 0)]).size).toBe(0);
+    // Wool lying in stock above the market's own two months of use went nowhere: the dealers buy that much less.
+    const piled = {
+      ...market(1, 30, 0),
+      goods: { 1: { stock: 14, price: 3 } },
+      rawGoodDemand: { 1: 2 }
+    } as unknown as Market;
+    expect(getWoolDealerRoom([piled, market(3, 0, 20)]).get(1)).toBeCloseTo(20 - (14 - 2 * 2), 8);
+    const full = { ...piled, goods: { 1: { stock: 40, price: 3 } } } as unknown as Market;
+    expect(getWoolDealerRoom([full, market(3, 0, 20)]).has(1)).toBe(false);
   });
 });
 

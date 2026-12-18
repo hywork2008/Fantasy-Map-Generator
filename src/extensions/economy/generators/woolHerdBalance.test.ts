@@ -13,6 +13,13 @@ describe("wool herd factor (docs/plan/wool-closed-market.md §2.1)", () => {
     expect(nextWoolHerdFactor(WOOL_HERD_FACTOR_MIN, 0.5, 0.05)).toBe(WOOL_HERD_FACTOR_MIN);
   });
 
+  it("lets a closed market's flocks fall to its own lower floor (labor-per-good.md §10.20)", () => {
+    expect(nextWoolHerdFactor(WOOL_HERD_FACTOR_MIN, 0.5, 0.05, 0.3)).toBeCloseTo(WOOL_HERD_FACTOR_MIN - 0.05, 10);
+    expect(nextWoolHerdFactor(0.32, 0.5, 0.05, 0.3)).toBe(0.3);
+    // A factor set below the floor at world birth is not pushed up by cheap wool.
+    expect(nextWoolHerdFactor(0.2, 0.5, 0.05, 0.3)).toBe(0.2);
+  });
+
   it("reads 1 for a market without a factor and for fixed flocks", () => {
     expect(getWoolHerdFactor({})).toBe(1);
     expect(getWoolHerdFactor({ woolHerdFactor: 1.2 })).toBe(1.2);

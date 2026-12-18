@@ -937,6 +937,14 @@ export type MarketSettings = {
   /** The most the wool herd factor moves in a year (provisional). */
   woolHerdAdjustPerYear: number;
   /**
+   * A closed market's (no wool-export port) sheep at world birth: its people's wool need times this, over the clip
+   * of its flocks at factor 1, sets its herd factor before the herds are placed (labor-per-good.md §10.20). The
+   * share above 1 is for the town weavers and the neighbouring markets.
+   */
+  closedWoolHerdMargin: number;
+  /** The lowest herd factor of a closed market (an open market keeps 0.5): the sheep kept for meat, milk and dung. */
+  closedWoolHerdFactorMin: number;
+  /**
    * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
    */
@@ -1234,6 +1242,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   sheepTargetRange: "province",
   woolHerdBalance: "marketPrice",
   woolHerdAdjustPerYear: 0.05,
+  closedWoolHerdMargin: 1.1,
+  closedWoolHerdFactorMin: 0.3,
   woadHectaresPerThousandPeople: 0.1,
   livestockEraScaling: "hybrid",
   livestockEraFloor: "byPeriod",
@@ -1447,6 +1457,8 @@ export const MARKET_SETTING_LIMITS = {
   undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
   sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
   woolHerdAdjustPerYear: { min: 0, max: 0.2, step: 0.01 },
+  closedWoolHerdMargin: { min: 1, max: 2, step: 0.05 },
+  closedWoolHerdFactorMin: { min: 0.05, max: 0.5, step: 0.05 },
   woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
   grazingDryMatterIntakeShare: { min: 0.015, max: 0.04, step: 0.001 },
   sheepLiveWeightKg: { min: 10, max: 80, step: 1 },
@@ -2044,6 +2056,8 @@ function readMarketSettings(stored: string | null): MarketSettings {
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
     woolHerdBalance: woolHerdBalanceMode(parsed.woolHerdBalance),
     woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", parsed.woolHerdAdjustPerYear),
+    closedWoolHerdMargin: clamp("closedWoolHerdMargin", parsed.closedWoolHerdMargin),
+    closedWoolHerdFactorMin: clamp("closedWoolHerdFactorMin", parsed.closedWoolHerdFactorMin),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(parsed.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(parsed.livestockEraFloor),
@@ -2304,6 +2318,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
     woolHerdBalance: woolHerdBalanceMode(next.woolHerdBalance),
     woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", next.woolHerdAdjustPerYear),
+    closedWoolHerdMargin: clamp("closedWoolHerdMargin", next.closedWoolHerdMargin),
+    closedWoolHerdFactorMin: clamp("closedWoolHerdFactorMin", next.closedWoolHerdFactorMin),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(next.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(next.livestockEraFloor),

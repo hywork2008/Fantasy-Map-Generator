@@ -192,7 +192,7 @@
 
 ## 7. 全量の出力
 
-Git 管理外の `docs/analytics/raw/n5-materials-20261218/`（1本 28〜79 MB）。`keep3`・`keep6`・`mid25`・`hi25` は前の地図（`measurement-maps-20261217`）、`seeded`・`seeded25` は作り直した地図（`measurement-maps-20261218`）、`w16`・`w16-25` はもう一度作り直した地図（`measurement-maps-20261218b`）で走らせた。SHA-256:
+Git 管理外の `docs/analytics/raw/n5-materials-20261218/`（1本 28〜79 MB）。`keep3`・`keep6`・`mid25`・`hi25` は前の地図（`measurement-maps-20261217`）、`seeded`・`seeded25` は作り直した地図（`measurement-maps-20261218`）、`w16`・`w16-25`・`wp`・`wp-25`・`cv` はもう一度作り直した地図（`measurement-maps-20261218b`）、`cc`・`cc-25` は閉じた市場の羊を入れて作り直した地図（`measurement-maps-20261218d`、labor-per-good.md §10.21）で走らせた。SHA-256:
 
 | ファイル | SHA-256 |
 | --- | --- |
@@ -220,3 +220,8 @@ Git 管理外の `docs/analytics/raw/n5-materials-20261218/`（1本 28〜79 MB�
 | w16-2104.jsonl | 363d860c3032337e297d7bd512b1f20be296abd23282de312b7f9f97111df00f |
 | w16-25-2101.jsonl | da22bb25e1bc4dd111bb612f1e10b6e23f900dc71c9689af88ed4ffd4b7e8a45 |
 | w16-25-2113.jsonl | e51df93f19e70518b7453171000afb95b855b669eac556c20214070ea98c40fb |
+| cc-2103.jsonl | 10f71c51251788f4c6a19510c36a8c68e9f3da5f3259b8349c5c818562edd6e9 |
+| cc-2104.jsonl | 13f7dfb86ec42f4e176288c09b293efc84e2ffde3a526c50b67ca91330576cda |
+| cc-25-2101.jsonl | d5e58fe546cc950af6a4ac56ef1633e7d70543505ea5464b2fd8cd296aa0fd85 |
+| cc-25-2113.jsonl | de7b352581a2334713dd6ab89372a355147a16277a01198ef72cd059713a4101 |
+

@@ -5007,11 +5007,19 @@ export function getWoolDealerRoom(markets: readonly Market[]): Map<number, numbe
     unsold += Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
   }
   if (!(short > 0) || !(unsold > 0)) return room;
+  const keepMonths = getMarketSettings().ruralGoodsStockMonths;
   for (const market of markets) {
     const left = Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
     if (!(left > 0)) continue;
     const others = short - Math.max(0, market.ruralTextileProduction?.woolShortLots ?? 0);
-    if (others > 0) room.set(market.i, Math.min(left, (others * left) / unsold));
+    if (!(others > 0)) continue;
+    // The wool the dealers bought here before must have gone on to the families who wanted it: a stock above the
+    // market's own months of use is wool that went nowhere, and buying more for others only piled it up, at the
+    // price floor (docs/plan/labor-per-good.md §10.22).
+    const ownKeep = Math.max(0, market.rawGoodDemand?.[wool.i] ?? 0) * keepMonths;
+    const lying = Math.max(0, (market.goods?.[wool.i]?.stock ?? 0) - ownKeep);
+    const share = Math.max(0, Math.min(left, (others * left) / unsold) - lying);
+    if (share > 0) room.set(market.i, share);
   }
   return room;
 }

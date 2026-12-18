@@ -619,6 +619,23 @@ describe("rural household wool processing", () => {
     expect(market.foodLedger!.ruralHouseholdWealth).toBeCloseTo(100_000 - bill, 8);
   });
 
+  it("counts as short of wool only what the families' spare hands could have spun (labor-per-good.md §10.22)", () => {
+    const market = getMarkets()[0];
+    market.goods[byName("Wool").i].price = 1;
+    // Hands run out with wool and money to spare: the clothes not made want hands, not wool.
+    setHouseholdTextileWorkers(Float32Array.from([10]));
+    const handsShort = settleRuralTextileProduction(market, 1, 10, 1000, 1000);
+    // About 0.99 wardrobes and 9.9 blankets were not made, about 1.8 lots of wool as counted before; the spare
+    // tenth of the hands could have spun a few hundredths of a lot of it.
+    expect(handsShort.garments).toBeLessThan(1);
+    expect(handsShort.woolShortLots).toBeLessThan(0.01);
+    // With hands to spare and no wool to buy, the clothes not made want wool.
+    market.goods[byName("Wool").i].stock = 0;
+    setHouseholdTextileWorkers(Float32Array.from([1000]));
+    const woolShort = settleRuralTextileProduction(market, 1, 10, 1000, 1000);
+    expect(woolShort.woolShortLots).toBeGreaterThan(0);
+  });
+
   it("does not hold work for bedding without usable material", () => {
     const market = addPlantRoutes();
     market.goods[byName("Cotton").i] = { stock: 1000, price: 1 };

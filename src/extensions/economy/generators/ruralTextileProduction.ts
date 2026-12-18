@@ -595,7 +595,23 @@ function runRuralTextileProduction(
   const woolLots = (garments: number, blankets: number) =>
     garments * WOOL_LOTS_PER_CLOTH * CLOTH_LOTS_PER_GARMENT +
     (spins("Wool Blankets") ? blankets : 0) * WOOL_LOTS_PER_CLOTH * WOOL_CLOTH_LOTS_PER_BLANKET_LOT;
-  result.woolShortLots = woolLots(Math.max(0, woolPart - woolMade), Math.max(0, blanketsToMake - result.blankets));
+  // Only what the families' spare hands could still have spun: work they had no hands for is no want of wool, and
+  // counting it had the market buy wool nobody spun (docs/plan/labor-per-good.md §10.22).
+  const spinning = (products: readonly string[]) =>
+    chains
+      .filter(chain => chain.input.name === "Wool" && products.includes(chain.product.name))
+      .reduce((least, chain) => Math.min(least, chain.laborPerProduct), Infinity);
+  let spareLabor = Math.max(0, result.laborCapacity - result.laborUsed);
+  const byHands = (short: number, laborPerProduct: number) => {
+    if (!(short > 0)) return 0;
+    const units =
+      Number.isFinite(laborPerProduct) && laborPerProduct > 0 ? Math.min(short, spareLabor / laborPerProduct) : short;
+    spareLabor = Math.max(0, spareLabor - units * (Number.isFinite(laborPerProduct) ? laborPerProduct : 0));
+    return units;
+  };
+  const garmentsShort = byHands(Math.max(0, woolPart - woolMade), spinning(["Wool Garments", UNDYED_WOOL_GARMENTS]));
+  const blanketsShort = byHands(Math.max(0, blanketsToMake - result.blankets), spinning(["Wool Blankets"]));
+  result.woolShortLots = woolLots(garmentsShort, blanketsShort);
   result.woolNeedLots = woolLots(woolPart, blanketNeed);
   result.linenGarments = linenMade;
   result.undyedGarments = undyedMade;

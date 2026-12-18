@@ -16,6 +16,7 @@ import {
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import type { Market } from "./marketTypes";
+import { getWoolExportPortIds } from "./woolExport";
 
 /** Months of wool prices a market keeps for the factor. */
 const WOOL_HERD_PRICE_MONTHS = 12;
@@ -29,6 +30,19 @@ export const WOOL_HERD_LOWER_BELOW = 0.9;
 export const WOOL_HERD_FACTOR_MIN = 0.5;
 /** A bound on the factor where the grazing cannot carry the flocks the price asks for (provisional). */
 export const WOOL_HERD_FACTOR_MAX = 3;
+
+/** True for a market with no port shipping wool off the map; every market is closed with the wool export off. */
+export function isClosedWoolMarket(market: Pick<Market, "i">, portIds = getWoolExportPortIds()): boolean {
+  return !portIds.has(market.i);
+}
+
+/**
+ * The lowest herd factor of this market: a closed market's own floor (`closedWoolHerdFactorMin`), counting no foreign
+ * demand; else WOOL_HERD_FACTOR_MIN (docs/plan/labor-per-good.md §10.20).
+ */
+export function getWoolHerdFactorFloor(market: Pick<Market, "i">, portIds?: Set<number>): number {
+  return isClosedWoolMarket(market, portIds) ? getMarketSettings().closedWoolHerdFactorMin : WOOL_HERD_FACTOR_MIN;
+}
 
 /** The market's sheep target factor; 1 when the flocks are fixed or the market has none yet. */
 export function getWoolHerdFactor(market: Pick<Market, "woolHerdFactor"> | undefined): number {
@@ -61,11 +75,16 @@ export function recordWoolHerdPrices(): void {
 }
 
 /** The factor a year on from `factor`, by the year's average wool price over value. */
-export function nextWoolHerdFactor(factor: number, averagePriceRatio: number, step: number): number {
+export function nextWoolHerdFactor(
+  factor: number,
+  averagePriceRatio: number,
+  step: number,
+  floor = WOOL_HERD_FACTOR_MIN
+): number {
   let next = factor;
   if (averagePriceRatio > WOOL_HERD_RAISE_ABOVE) next += step;
   else if (averagePriceRatio < WOOL_HERD_LOWER_BELOW) next -= step;
-  return Math.min(WOOL_HERD_FACTOR_MAX, Math.max(WOOL_HERD_FACTOR_MIN, next));
+  return Math.min(WOOL_HERD_FACTOR_MAX, Math.max(Math.min(floor, factor), next));
 }
 
 /**
@@ -78,11 +97,17 @@ export function settleAnnualWoolHerdFactors(): boolean {
   const settings = getMarketSettings();
   if (settings.woolHerdBalance === "fixed") return true;
   const step = Math.max(0, settings.woolHerdAdjustPerYear);
+  const portIds = getWoolExportPortIds();
   for (const market of getMarkets()) {
     const prices = market?.woolHerdPriceRatios;
     if (!market || !prices || prices.length < WOOL_HERD_MIN_PRICE_MONTHS) continue;
     const average = prices.reduce((sum, ratio) => sum + ratio, 0) / prices.length;
-    market.woolHerdFactor = nextWoolHerdFactor(getWoolHerdFactor(market), average, step);
+    market.woolHerdFactor = nextWoolHerdFactor(
+      getWoolHerdFactor(market),
+      average,
+      step,
+      getWoolHerdFactorFloor(market, portIds)
+    );
   }
   return true;
 }
