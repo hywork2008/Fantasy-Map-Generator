@@ -1,0 +1,288 @@
+# CE meshless 実在の城の地形を模した参照の保存データ
+
+| 項目 | 内容 |
+| :--- | :--- |
+| 作成日 | 2026-12-18 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0・R1 完了（2026-12-18〜19、§11）。次は R2 |
+| 対象 | メッシュなし（meshless）だけ |
+| 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
+| 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
+
+---
+
+## 0. 結論
+
+- ヨーロッパ〜中東の実在の城を十数か所選ぶ。城の周りの地形を、公開されている標高データ（DEM）から CE meshless の保存データ（`VectorCityDocument`）に写す。これを**参照の城**と呼ぶ。
+- 地形は、既存の格子の部品（`VectorReliefLatticePart`、`kind: "lattice"`）1枚で表す。新しい地形の型は作らない。
+- 城は、部品ごとに低品質の 3D で描く。
+  - 幕壁: 手で描いた壁の道（`VectorPath`、`role: "wall"`）
+  - 塔・主塔・郭の中の建物: 床の形と高さだけを持つ押し出しの配置（`VectorPlacement.display`、`provenance: "massing"`）
+  - どちらも既存の形なので、保存データの版は上げない。
+- 標高データの扱いは地域で分ける。
+  - ヨーロッパ西部・中部: 1m 前後の航空レーザー測量（LiDAR）の地形面（DTM）を使う。堀・切岸・土塁まで写る。
+  - 中東: 全球の 30m の DEM しか無い。大きな形だけを写し、堀などの細かい所は手で彫る（段階 R5）。
+- 城の平面と高さの元は、同じ LiDAR の地表面（DSM）から DTM を引いた差（建物・壁の高さ）を使う。OpenStreetMap（OSM）の形は使わない（§4、判断 1）。
+- 参照の城を作る目的は二つある。
+  1. 見本として開ける。
+  2. 生成した砦の地形と同じ指標（`fortCastleScarpAudit` の `dropAt10`・`scarpDistance` など）を実在の城で測り、生成の目標値にする（R4）。
+
+## 1. 目的と範囲
+
+### 1.1 目的
+
+1. 実在の城の立地を、地形込みで CE meshless に再現する。城そのものは低品質でよく、地形の再現を優先する（利用者の方針、2026-12-18）。
+2. 砦（`fort`）の生成が作る地形（岩体 `rock-mass`、切岸 `scarp`、城の立地地形 `castle-landform`）が、実在の城の地形とどれだけ違うかを、同じ指標で比べられるようにする。
+
+### 1.2 範囲外
+
+- 城の 3D の作り込み（実在の城の形をなぞった MV のモデル）
+- 城の計画（`FortressPlan`）を参照の城から逆に作ること。城の計画は保存されず、描く時に文書から作り直すため（[ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md) §12 C6）。
+- メッシュあり（mesh-first）の CE と FMG の地図。
+
+## 2. 使うデータの条件
+
+[alps-terrain-tiles.md](alps-terrain-tiles.md) §1 と同じ条件を満たすデータだけを使う。
+
+1. 出典を記載すれば、加工（座標の変換・取り直し・彫り込み）と再配布ができる。
+2. 商用の利用を禁じていない。「非商用」だけのものは使わない。
+3. 登録や API キーなしで、スクリプトから取得できる。
+
+使わないもの:
+
+- FABDEM: 非商用の CC BY-NC-SA。
+- TanDEM-X: 研究用途だけ。
+- 地図サービスの航空写真・3D 表示（Google など）: 規約で加工・再配布ができない。
+- 公刊された城の平面図・断面図: 著作物なので、図をなぞった形は使わない。寸法・年代などの事実の参照にだけ使う。
+
+## 3. 標高データ
+
+2026-12-18 にウェブで規約を確かめ、R0 で確かめ直した結果である。
+
+### 3.1 地域ごとの DEM
+
+R0（2026-12-18）で規約を確かめ直し、取得を試した結果である。「使う」の欄が「使わない」のものは、§6 の対象の城が無い。
+
+| 地域 | データ | 解像度 | 規約と出典の文 | 取得（R0 で試した結果） | 使う | 出典 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| イングランド | Environment Agency LIDAR Composite DTM、DSM（先頭反射・最終反射）（2022年版。毎年更新） | 1m | OGL v3。「© Environment Agency copyright and/or database right 2022. All rights reserved.」 | WCS（EPSG:27700、GeoTIFF・text/plain）。GetCapabilities と DescribeCoverage は通ったが、GetCoverage は数回で 429（要求が多すぎる）を返し、1分待っても続いた。R1 で 5km タイルの一括取得（`environment.data.gov.uk/api/file/download`）を確かめる | 使う | [data.gov.uk](https://www.data.gov.uk/dataset/lidar-composite-dtm-2020-1m)、[Environment Agency](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) |
+| ウェールズ | DataMapWales の Wales LiDAR DTM、DSM（全域の COG） | 1m | OGL。前に「Not Specified」だった Welsh Government 2020–2023 のタイル一覧も、今は OGL と書かれている。「Contains public sector information licensed under the Open Government Licence v3.0.（Welsh Government）」 | ログイン不要。`wales_dtm_32bit_cog.tif`・`wales_dsm_32bit_cog.tif`（`dmwproductionblob.blob.core.windows.net/cogs/lidar/`）を範囲の読み出しで読める | 使う | [DataMapWales](https://datamap.gov.wales/maps/6969/metadata_detail)、[タイル一覧](https://datamap.gov.wales/layers/geonode:welsh_government_lidar_tile_catalogue_2020_2023/metadata_detail) |
+| スコットランド | LiDAR for Scotland Phase 5 DTM、DSM | 0.5m | OGL v3（AWS の登録は「別に書かない限り OGL v3」、例外は Phase 2 の LAZ だけ）。「Crown copyright Scottish Government and Fugro (2021)」 | AWS S3 の `srsp-open-data`（ログイン不要）。`lidar/phase-5/{dtm,dsm}/27700/gridded/NT27SW_50CM_*_PHASE5.tif` と `NT27SE` があることを確かめた。1枚約 430 MB | 使う | [LiDAR for Scotland Phase 5](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm)、[AWS](https://registry.opendata.aws/scottish-lidar/) |
+| フランス | IGN MNT、MNS LiDAR HD | 0.5m・1m | Licence Ouverte Etalab 2.0。「IGN – LiDAR HD, Licence Ouverte 2.0」。立入禁止空域（ZICAD）のタイルは欠ける | WMS-R（`data.geopf.fr/wms-r`、層 `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`・`…MNS…`、`image/x-bil;bits=32`）。ガイヤール城（8〜154 m）・ケリビュス城（331〜725 m）・ペイルペルテューズ城（448〜793 m）で、試しの 64×64 点がすべて有効な値だった | 使う | [MNT LiDAR HD](https://www.data.gouv.fr/datasets/mnt-lidar-hd)、[MNS LiDAR HD](https://www.data.gouv.fr/datasets/mns-lidar-hd/) |
+| オランダ | AHN4 DTM、DSM | 0.5m | CC0。出典の義務は無いが「AHN（Rijkswaterstaat）、CC0」と書く | PDOK の WCS（`service.pdok.nl/rws/ahn/wcs/v1_0`、`dtm_05m`・`dsm_05m`、EPSG:28992）。GeoTIFF が返った | 使う | [data.overheid.nl](https://data.overheid.nl/dataset/47567-actueel-hoogtebestand-nederland--ahn--dtm) |
+| スイス | swissALTI3D、swissSURFACE3D Raster | 0.5m・2m | swisstopo OGD。「© swisstopo」 | STAC（`data.geo.admin.ch/api/stac/v0.9`）。ベッリンツォーナの範囲で 1km タイル `swissalti3d_2022_2721-1116` などが返った | 使う | [alps-terrain-tiles.md](alps-terrain-tiles.md) §2.1 |
+| ドイツ・ザクセン | DGM1（地表面は DOM1 を R1 で探す） | 1m | Datenlizenz Deutschland – Namensnennung 2.0（dl-de/by-2-0）。「Geodaten Sachsen」（INSPIRE の配信の記載）。SAGA の説明は CC BY 4.0 と書くが、どちらも加工・商用可なので州の記載に従う | 2km タイル。名前は UTM33 の左下の角の km。取得の URL は R1 で決める | 使う | [INSPIRE SN Höhe ATOM](https://gdk.gdi-de.org/geonetwork/srv/api/records/21ac04dd-ecc3-42ac-9aab-86766e339b30)、[OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
+| スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
+| ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
+| ドイツ・テューリンゲン | DGM1 | 1m | dl-de/by-2-0 | 州の Offene Geodaten | 使わない | [OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| チェコ | ČÚZK DMR 5G | 点群（LAZ） | CC BY 4.0（「Podkladová data © ČÚZK」） | ATOM | 使わない | [ČÚZK 開放データ](https://www.cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx) |
+| 全域 | JAXA ALOS AW3D30 | 30m | 商用・非商用とも無償、出典の表示が要る | 利用者登録が要る（条件 3 に反する） | 使わない | [JAXA](https://www.eorc.jaxa.jp/ALOS/en/dataset/aw3d30/) |
+
+- 中東（シリア・ヨルダン・イスラエルなど）で、条件を満たす高解像度の公開 LiDAR は見つからなかった。GLO-30 を使う。
+- GLO-30 の賠償の条項は、alps でも同じ条件で候補に挙げているので、条件 1〜3 に反するとはしない。参照の城の出典の表示（§5.3）に第6条の2つの文を必ず入れる。
+
+### 3.2 DTM と DSM
+
+- **DTM（地形面）**: 建物と木を除いた地面。参照の城の地形（格子の部品）にはこちらを使う。城の壁と建物は消え、中庭と周りの地面からならした面が残る。
+- **DSM（地表面）**: 建物・壁・木の上面。DSM − DTM（フランスの MNH に当たる）で、城の壁・塔・建物の高さが出る。§5.2 の城の部品の平面と高さに使う。
+- LiDAR の DTM は、石張りの切岸や岩盤を地面として残すことが多い。岩を削った堀や崖も写る。
+
+## 4. 城の平面の元
+
+| 元 | 使う所 | 判断 |
+| :--- | :--- | :--- |
+| LiDAR の DSM − DTM | 幕壁の線、塔と建物の床の形、高さ | 使う（推す案） |
+| 文化財の登録（Historic England の指定範囲（OGL）、フランスの Mérimée、Wikidata（CC0）） | 城の範囲・年代・様式（`CastleStyle` に当てる）の根拠 | 使う。形はなぞらない |
+| OpenStreetMap（`historic=castle`、`barrier=wall`、建物の輪郭、水域） | 見比べのためだけ | 形は使わない（判断 1）。ODbL は継承型で、OSM から作った形を含む保存データをリポジトリで配ると、その保存データにも ODbL が及ぶ |
+
+- 30m の DEM しか無い中東の城では DSM も粗く、平面が取れない。城の平面は寸法の事実（幕壁の長さ・塔の数）から手で大まかに置く。
+
+## 5. 保存データの形
+
+### 5.1 地形
+
+- 地形は、図枠を覆う格子の部品（`VectorReliefLatticePart`）1枚にする。`VectorRelief.parts = [lattice]`、`source: "settings"`。
+- 格子の補間は、隣の 4 点の最小と最大の間に収めるので、値が行き過ぎない（`relief.ts` の `latticeHeight`、`heightmapEngine.ts` の `sampleLatticeHeight`）。それでも、格子の間隔より細い崖は丸まる。
+- 格子の間隔と図枠の大きさは判断 2 で決める。目安は次の通り（値は 0.1m に丸め、JSON の1値を約6バイトとして見積もった）。
+
+| 図枠 | 間隔 | 点の数 | JSON の大きさ（目安） |
+| :--- | :--- | :--- | :--- |
+| 800 m | 2 m | 401 × 401 = 16.1 万 | 約 1.0 MB |
+| 1,200 m | 2 m | 601 × 601 = 36.1 万 | 約 2.2 MB |
+| 1,200 m | 4 m | 301 × 301 = 9.1 万 | 約 0.6 MB |
+| 1,200 m | 30 m（GLO-30） | 41 × 41 | 約 10 KB |
+
+- 座標は、その国の平面直角の座標系（例: イギリス EPSG:27700、フランス EPSG:2154、オランダ EPSG:28992、スペイン EPSG:25830、ザクセン EPSG:25833、スイス EPSG:2056）で取り直す。城の中心を原点に、メートルで置く。CE の平面の y の向き（北が上か下か）は R1 で確かめて合わせる。
+- 海・湖・川は `site.water` に置く。海は DTM の 0m の線から作り、川は DTM の谷の線を手で描く。水面の高さは `waterLevels`（`shoreMode: "heightmap-level"`）で DTM に合わせる。
+- 今の地形には、城が使われていた頃には無かった変化（採石場、鉄道、道路の切り通し、埋めた堀、修復）が入る。直すのは、城の守りに関わる大きな変化（埋めた堀など）だけにする。手で彫って（地形の彫刻 `terrainSculpt` または土工 `ditch`）、直した所を参照の城の記録に書く。
+
+### 5.2 城（低品質の部品）
+
+| 城の部分 | 保存の形 | 3D |
+| :--- | :--- | :--- |
+| 幕壁 | 手で描いた壁の道（`role: "wall"`、`origin: "manual"`）と壁の環（`circuits`） | 既存の市壁の部品 |
+| 門 | 壁の環の門（`gates`） | 既存の門の塔 |
+| 塔・主塔・郭の中の建物 | 配置（`VectorPlacement`）。`display.provenance: "massing"`、`display.heightMeters` は DSM − DTM、`display.footprint` は DSM の形 | 押し出しの箱（`structureMassing.ts`。旧形式の取り込み `legacyCopy.ts` と同じ） |
+| 稜堡・土塁 | 地形（DTM）にそのまま写る | 地面 |
+
+- **城の水辺の規約**（`AGENTS.md`）は参照の城にも当てる。実在の城で幕壁が水の上に出る所（海の城の汀線など）は、壁の線を陸の側に寄せ、`verifyCeImportFidelity` の `wallWaterViolations` が 0 になるようにする。
+- 城の部品の組み立て式の 3D（`castleKit.ts` の `createCastlePart`）で描く案は判断 3 で決める。
+
+### 5.3 置き場所と記録
+
+- 参照の城の保存データ: `src/city-editor/data/references/castles/<id>.json`（案）。判断 2 で 2 MB を超える大きさを許さない場合は、格子だけを `docs/analytics/raw/` に出し、取得と変換のスクリプトで作り直せるようにする（`AGENTS.md`「観測データの保存」）。
+- 参照の城の一覧: `src/city-editor/data/references/castles/index.json`（案）。城ごとに次を持つ。
+  - id、名前、国、緯度経度、座標系
+  - 図枠と格子の間隔
+  - DEM の出典の文と規約、取得日、元タイルの SHA-256
+  - 立地の型（§6 の `FortTerrainArchetype`）
+  - 手で直した所
+- 出典の表示: [alps-terrain-tiles.md](alps-terrain-tiles.md) と同じく Encyclopedia の `feature:data-sources` に足す。CE で参照の城を開いた時にも、出典の文を表示する。
+
+### 5.4 取得と変換のスクリプト
+
+- `scripts/bakeCastleReference.mts`（`npx tsx scripts/bakeCastleReference.mts --castle <id>`）。保存データを `assertVectorDocument` で確かめてから書くため、`.mjs` ではなく TypeScript にした。元のデータは `temp/castle-reference-cache/<id>/`、下絵は `temp/castle-reference/<id>/`（どちらも Git 管理外）に置く。
+- 城の一覧は `src/city-editor/data/references/castles/index.json`。スクリプトは焼いた城に `baked`（日付・座標系・図枠の中心・高さの幅・穴を埋めた割合・保存データと元データの SHA-256）を書き戻す。
+- 流れ: 城の id → 国の DEM のタイルを取得 → 平面直角の座標系で切り出し → 間隔に取り直す → 格子の部品の JSON。DSM も同じ範囲で取り、DSM − DTM の画像を出す。この画像は手で城の部品を描く時の下絵にする。
+- GeoTIFF の読み込みは `geotiff`（MIT、devDependencies）で行う（2026-12-19、利用者の判断）。座標の変換は依存を足さず、スクリプトの中で計算する。
+
+## 6. 対象の城
+
+立地の型は、砦の地形の型（`FortTerrainArchetype`、`generationSettings.ts`）に当てる。各型に1か所以上を置き、生成と比べられるようにする。R0（2026-12-18）で次の16か所に決めた。中心の緯度経度は Wikidata（CC0）の座標で、図枠の中心は城の中心と同じにする（エディンバラ城だけ、尾根を入れるため城の東 300 m に置く）。
+
+### 6.1 ヨーロッパ（R1〜R3、間隔 2 m）
+
+| id | 城 | 立地の型 | 中心（緯度, 経度） | 平面直角の座標（m） | 図枠 | DEM とタイル | 見どころ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `gaillard` | ガイヤール城（Q1090492） | `escarpment-edge`・`river-bend` | 49.238128, 1.402753 | Lambert-93（EPSG:2154）、R1 で求める | 1,200 m | IGN WMS-R | セーヌ川の曲がりを見下ろす崖の上。岩を削った堀 |
+| `bourtange` | ブルタング（Q670791） | `lowland-moated`（稜堡式） | 53.0067, 7.1917 | RD New（EPSG:28992）、R1 で求める | 1,200 m | AHN4 WCS | 星形要塞（`bastion-citadel` の比較） |
+| `queribus` | ケリビュス城（Q667763） | `pinnacle` | 42.836667, 2.621667 | Lambert-93 | 800 m | IGN WMS-R | 尖った岩の頂の小さな城 |
+| `peyrepertuse` | ペイルペルテューズ城（Q944597） | `ridge-crest` | 42.8708, 2.55537 | Lambert-93 | 800 m | IGN WMS-R | 細長い岩の尾根に並ぶ郭 |
+| `edinburgh` | エディンバラ城（Q212065） | `crag-and-tail` | 55.9487, −3.20073 | BNG（EPSG:27700）E 325112、N 673503 | 1,200 m（中心は城の東 300 m） | Scotland Phase 5、NT27SW・NT27SE | 氷河の削り残しの岩と、東へ下がる尾根（ロイヤル・マイル） |
+| `konigstein` | ケーニヒシュタイン要塞（Q700562） | `mesa` | 50.919060, 14.058133 | UTM33（EPSG:25833）E 433795、N 5641247 | 1,200 m | ザクセン DGM1、2km タイル（左下 E 432・434 km、N 5640 km の2枚） | テーブル状の岩山の縁を壁で囲む |
+| `bellinzona` | ベッリンツォーナのカステルグランデ（Q664376） | `mountain-pass` | 46.19304, 9.0225 | LV95（EPSG:2056）、タイル 2721〜2723／1116〜1117 | 1,200 m | swissALTI3D（2022） | 谷をふさぐ城と壁。モンテベッロ城は図枠の東の端に入る |
+| `corfe` | コーフ城（Q1236511） | `ridge-crest`（谷の切れ目） | 50.6399, −2.0589 | BNG E 395931、N 82247（SY9582） | 800 m | EA LiDAR | パーベックの丘の切れ目の丘の上 |
+| `bamburgh` | バンバラ城（Q2026185） | `coastal-headland` | 55.609361, −1.711003 | BNG E 418304、N 635122（NU1835） | 800 m | EA LiDAR | 海辺の玄武岩の岩の上 |
+| `harlech` | ハーレック城（Q540964） | `coastal-headland`（昔の海岸） | 52.860004, −4.109164 | BNG E 258097、N 331253（SH5831） | 800 m | Wales COG | 昔の海岸の崖の上 |
+| `bodiam` | ボディアム城（Q639208） | `lowland-moated` | 51.00226, 0.54353 | BNG E 578559、N 125620（TQ7825） | 800 m | EA LiDAR | 水堀の中の四角い城 |
+| `beeston` | ビーストン城（Q539538） | `cuesta-crest` | 53.128654, −2.693541 | BNG E 353691、N 359279（SJ5359） | 800 m | EA LiDAR | 東へ傾く三畳紀の砂岩の層が作る岩山で、崖の側と緩い側がある。崖が三方という記載もあるので、型が合うかは R3 で DTM を見て確かめる |
+
+- 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
+- BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
+
+### 6.2 中東（R5、間隔 30 m のまま）
+
+| id | 城 | 立地の型 | 中心（緯度, 経度） | 図枠 | GLO-30 のタイル | 見どころ |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `krak` | クラック・デ・シュヴァリエ（Q177549） | `ridge-crest`（尾根の先） | 34.756944, 36.294722 | 1,200 m | `N34_00_E036_00` | 尾根の先の同心円の城 |
+| `saladin` | サラディン城（Q277531） | `ridge-crest`（尾根の先） | 35.595833, 36.057222 | 1,200 m | `N35_00_E036_00` | 岩を削った堀（深さ約 28 m、幅約 15 m） |
+| `kerak` | ケラク城（Q844694） | `ridge-crest`（尾根の先） | 31.180556, 35.701389 | 1,200 m | `N31_00_E035_00` | 町の端の尾根の先 |
+| `masada` | マサダ（Q186312） | `mesa` | 31.315556, 35.353889 | 1,200 m | `N31_00_E035_00` | 死海の西のテーブル状の岩山 |
+
+- 30 m の格子は、細かく取り直しても情報が増えないので、そのまま格子の部品にする（41 × 41 点）。
+- GLO-30 は地表面なので、城の壁と建物の高さが 30 m で均されて地面に混じる。城の上は手で均してから城の部品を置く。
+- 堀などは土工（`ditch`、`scarp`）と岩体（`rock-mass`）で手で足し、手で足した所を記録に書く。
+
+## 7. 生成との比べ方（R4）
+
+- 監査 `fortCastleScarpAudit.cli.test.ts` と同じ指標を、参照の城で測る。
+  - 城壁の外の落差: `dropAt10`・`dropAt20`・`dropAt40`
+  - 平らな犬走りの割合: `flatBermShare`
+  - 崖までの距離: `scarpDistance`
+  - 崖の割合: `cliffBeyond20Share`・`cliffBeyond40Share`
+  - 登城路の勾配: `routeMaxGrade10m` など（登城路を描いた城だけ）
+- 監査は砦の生成の結果を測るので、文書を受けて測る関数を切り出す。
+- 立地の型ごとに、参照の城の値と、生成した砦（同じ型を指定して数十枚）の値を並べる。生成の目標の幅を記録し、砦の地形の設計書（[ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md) など）の手当ての根拠にする。
+- 記録は `docs/analytics/ce-meshless-real-castle-references-r4-<日付>.md` に置く。
+
+## 8. 段階
+
+| 段階 | 内容 | 終わりの条件 |
+| :--- | :--- | :--- |
+| R0 | §3.1 の「要確認」の規約を確かめる。§6 の城を決める。各城の図枠と使うタイルを決める | 城ごとの出典の文と規約が一覧に揃う |
+| R1 | `bakeCastleReference.mts` で DTM・DSM を取得し、格子の部品の JSON と DSM − DTM の下絵を作る。CE の y の向きを確かめる。GeoTIFF の読み込みと座標の変換の依存を決める（§11） | ガイヤール城とブルタングの地形が CE で開け、等高線が元の DTM と合う |
+| R2 | 城の部品（壁の道・門・押し出しの配置）と水を置き、参照の城の保存データにする | `assertVectorDocument` を通り、`wallWaterViolations` が 0。3D で城と地形が見える |
+| R3 | §6 のヨーロッパの残りの城を作る | 立地の型ごとに1か所以上が揃う |
+| R4 | §7 の比較 | 立地の型ごとの目標の幅を記録する |
+| R5 | 中東の城を GLO-30 と手の彫り込みで作る | 4か所が開け、手で足した所が記録にある |
+
+## 9. 利用者の判断
+
+2026-12-18、利用者の判断で 1〜4 はすべて推す案 A に確定した。
+
+| # | 判断 | 推す案 | ほかの案 |
+| :--- | :--- | :--- | :--- |
+| 1 | 城の平面の元 | **A**: LiDAR の DSM − DTM と事実の寸法だけ。OSM の形は使わない | B: OSM の形も使い、その保存データを ODbL として配る |
+| 2 | 格子の間隔と図枠 | **A**: 図枠 800〜1,200m・間隔 2m（1〜2.2 MB）。リポジトリに入れる | B: 間隔 4m（約 0.6 MB）と崖の土工の二段。C: 2m の格子は Git 管理外に出し、スクリプトで作り直す |
+| 3 | 城の部品の 3D | **A**: 既存の押し出しの箱（`display.provenance: "massing"`）と市壁の部品。保存データの版は上げない | B: 組み立て式の部品（`castleKit.ts`）を、保存した寸法で立てる新しい配置の種類を足す |
+| 4 | 参照の城の開き方 | **A**: CE の読み込み（保存データを開く）だけ | B: 生成パネルに「参照の城」の一覧を足し、選んで開く |
+
+## 10. 確かめ方
+
+- R1・R2 の受入: CE で開いた参照の城を、元の DTM の陰影図と同じ向き・同じ大きさで並べ、スクリーンショットで地形の形（崖・堀・川の曲がり）が合うことを見る。
+- テスト: 参照の城の保存データが `assertVectorDocument` を通り、城の水辺の規約に反しないことを、一覧の全件で確かめる単体テストを1本だけ足す。
+- 性能: 36 万点の格子で、CE の読み込み・3D の描画・地形の彫刻（`terrainSculpt`）・水系の計算（`heightmapHydrology`）にかかる時間を R1 で測る。遅い時は判断 2 の B・C に移る。
+
+## 11. 実装の記録
+
+### 2026-12-18: R0（規約の確認・対象の城・図枠とタイル）
+
+- **規約**: §3.1 の「要確認」を確かめ直した。
+  - ウェールズ: Welsh Government 2020–2023 のタイル一覧も、今は OGL と書かれている。食い違いは解けた。
+  - Copernicus GLO-30: 規約の全文（3ページ）を読んだ。第7条に、利用者が提供者を賠償請求から守る条項がある。前の版の本書の「見つからなかった」は誤りで、alps の記載が正しかった。第6条の出典の文と、責任を負わない旨の文を付ける義務がある。GLO-30 は地表面（DSM）である。
+  - スコットランド: Phase 5 の DTM・DSM が OGL v3 で、AWS からログインなしで取れる。
+  - ザクセン: 州の配信の記載は dl-de/by-2-0、SAGA の説明は CC BY 4.0 で食い違う。どちらも加工・商用可なので州の記載に従う。
+  - スペイン・バイエルン・テューリンゲン・チェコ: 対象の城が無いので使わない。バイエルンの DGM1 の規約は、使う時に確かめる。
+- **対象の城**: §6 の16か所（ヨーロッパ12、中東4）に決めた。`cuesta-crest` はロアーレ城からビーストン城に替えた。座標は Wikidata から取った。
+- **取得を試した結果**（§3.1 の「取得」の欄）:
+  - IGN の WMS-R（フランス3か所）、PDOK の WCS（オランダ）、swisstopo の STAC（スイス）、AWS の S3（スコットランド・GLO-30）は、ログインやキーなしで取れた。
+  - EA の WCS（イングランド4か所）は、GetCoverage が数回で 429 を返した。
+  - ザクセンの取得の URL は見つけられなかった。
+  - R1 の試験の城は、すぐ取れるガイヤール城とブルタングに替えた（前はボディアム城）。
+- **R1 で決めること**:
+  1. 手元に GDAL・proj・`geotiff` が無い。
+     - フランスは WMS-R から平面直角の座標系（Lambert-93）の生の値（BIL）を直接取れるので、どれも要らない。
+     - ほかは GeoTIFF の読み込みが要る。`geotiff`（MIT）を devDependencies に足すことを推す。
+     - 座標の変換は `proj4`（MIT）を足すか、横メルカトルとヘルマート変換を自前で書く（R0 で書いた計算は 40 行程度）。
+  2. EA の取得の方法: 5km タイルの一括取得か、WCS を間をあけて呼ぶか。
+  3. ザクセンの DGM1 のタイルの URL と、地表面（DOM1）があるか。
+  4. スコットランドのタイルは1枚約 430 MB。COG なら範囲の読み出しで済むかを確かめる。
+- 文書だけの変更なので、lint とテストは実行していない。
+
+### 2026-12-19: R1（取得と変換のスクリプト、ガイヤール城とブルタング）
+
+- **依存**: `geotiff`（3.0.5、MIT）を devDependencies に足した（利用者の判断）。
+- **スクリプト** `scripts/bakeCastleReference.mts`:
+  - 取得の方法は2つ作った。
+    - `ign-lidar-hd`: IGN の WMS-R から Lambert-93 の生の値（BIL）を取る。座標の変換は Lambert 正角円錐図法をスクリプトの中で計算する。
+    - `ahn4`: PDOK の WCS に、ETRS89 / UTM 32N（EPSG:25832）への変換と 1 m への縮小を頼む。オランダの RD（EPSG:28992）は計算が重いので、サーバーに任せた。
+  - 取ったものは 1 m の格子。DTM の穴（建物と水）は、穴ごとに縁の一番低い高さで埋める。水堀は岸の高さで平らになる。
+  - 格子の点で 2 m ごとに双線形で取る。行 0 は図枠の南の端（局所の −y）。
+  - 保存データは、町の無い地形だけの文書にした。
+    - Terrain モードと同じく、`site.domain` は空、`context.terrainSummary` を持つ。砦の地形の型（`FortTerrainArchetype`）から Terrain の地形の型への対応表は、スクリプトの `TERRAIN_OF` にある。
+    - 起伏（`environment.relief`）は格子の部品1枚だけで、`channelMode: "follow-heightmap"`、`shoreMode: "heightmap-level"`。
+- **検証の上限**: 起伏の検証（`validation/environment.ts`）は、格子の部品を 65,536 点、部品の JSON を 200,000 文字までに抑えていた。601 × 601 点（判断 2）が通らないので、次のように直した。
+  - 格子の部品だけ、上限を `MAX_RELIEF_LATTICE_POINTS`（640 × 640）にした。
+  - 文字数の上限を格子の部品には掛けないようにした。高さは1つずつ有限かを確かめているため。
+  - 理由はコードのコメントに書いた。格子を粗くすれば上限は変えずに済むが、それは判断 2 を変えることになる。
+- **結果**:
+
+| 城 | 格子 | 高さ | 穴を埋めた割合（DTM・DSM） | 保存データ | 読み込み（JSON の解析・検証） |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `gaillard` | 601 × 601 | 8.1〜155.3 m | 0%・0% | 1.75 MB | 6 ms・10 ms |
+| `bourtange` | 601 × 601 | 3.6〜11.8 m | 13.8%・9.0% | 1.37 MB | 9 ms・6 ms |
+
+- **CE で確かめたこと**（Chrome、`Meshless` で保存データを開いた）:
+  - 2D の等高線と 3D の地形は、元の DTM の陰影図と同じ向き・同じ位置だった。
+    - ガイヤール城: 西のセーヌ川の岸の崖、城の二重の堀、北東の谷。
+    - ブルタング: 星形の稜堡と堀、南東の外塁。
+  - CE の平面は +y が北（3D は北が −Z、`scene3d.ts`）で、行 0 を南にした向きが正しい。
+  - ブラウザーの誤りは出なかった（ページの資源の 404 が1件あったが、保存データとは関係しない）。
+  - 水はまだ置いていないので、セーヌ川と堀は地面として描かれる（R2）。
+- **下絵**: 陰影図（`dtm-hillshade.png`）と DSM − DTM（`ndsm.png`）を出した。ガイヤール城の DSM には、図枠の南東に値の無い四角い区画がある（IGN の MNS の欠け）。城の周りは揃っている。
+- **R3 に残すこと**:
+  - スコットランド・ウェールズ・GLO-30 の COG は、`geotiff` の `fromUrl` で一部だけ読めた（1回5〜7秒）。取得の方法を足せば使える。
+  - EA の WCS は、日を改めても GetCoverage が 429 を返す。5km タイルの一括取得のファイル名の決まりも見つからなかった。イングランドの4か所（コーフ城・バンバラ城・ボディアム城・ビーストン城）は、取得の方法が決まるまで止める。
+  - ザクセンのタイルの URL は見つかっていない。
+- テスト: `src/city-editor/data/references/castles/references.test.ts` を足した。焼いた城の保存データが `assertVectorDocument` を通り、格子が図枠を覆うことを確かめる。これと、起伏の検証を使う既存のテスト4本（`terrain.test.ts`、`rockMass.test.ts`、`fortTerrain.test.ts`、`heightmapEngine.test.ts`）が通った。`npm run lint` は指摘なし。
+
