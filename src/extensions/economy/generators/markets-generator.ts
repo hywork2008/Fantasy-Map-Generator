@@ -4060,7 +4060,13 @@ export class MarketsModule {
         opportunity.portStorageCost +
         opportunity.exporterTaxPerUnit +
         opportunity.importerDutyPerUnit;
-      const quotedSalePrice = opportunity.targetSalePrice ?? quotedImporterPrice;
+      // A market short of its own need asks for the cargo, at its own price of today, and pays that price on arrival
+      // whatever its price does on the way. A speculation is the house's own venture: it reckons on its letters'
+      // price and sells at the importer's price on arrival (docs/plan/labor-per-good.md §10.26).
+      const orderedByImporter = opportunity.targetSalePrice === undefined;
+      const quotedSalePrice = orderedByImporter
+        ? this.getTradeQuotedPrice(opportunity.importer, good, importerGood.price)
+        : (opportunity.targetSalePrice ?? quotedImporterPrice);
       if (quotedSalePrice - quotedLandedCost <= 0) {
         observe?.({ stage: "quoteUnprofitable", ...leg });
         continue;
@@ -4188,6 +4194,7 @@ export class MarketsModule {
         // Its sea part goes to the hulls that carry it, when they sail (carrier-freight-payment.md §7 4).
         seaFreightUnitCost: opportunity.transportCost * getSeaFreightShare(opportunity.routeSegments),
         saleUnitPrice: quotedSalePrice,
+        orderedByImporter,
         paymentTerms:
           purchaseRoom && !opportunity.stateProcurement
             ? choosePaymentTerms(opportunity.exporter, opportunity.importer, opportunity.durationDays)

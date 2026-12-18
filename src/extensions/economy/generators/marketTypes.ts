@@ -793,8 +793,15 @@ export type ExportStagingLot = {
    * Cleared once paid; absent on cargo whose carriage was not paid at booking.
    */
   seaFreightUnitCost?: number;
-  /** Price per unit the house expected at the destination; what the importer pays on arrival. */
+  /** Price per unit agreed at booking; what the importer pays on arrival for cargo it ordered (`orderedByImporter`). */
   saleUnitPrice?: number;
+  /**
+   * The importer asked for this cargo (it fell short of its own need): it pays `saleUnitPrice`, agreed at booking,
+   * and bears a fall in its price on the way. Absent when the house pushed the cargo there on a price gap, unasked:
+   * then the house sells at the importer's price on the day it arrives and bears the fall
+   * (docs/plan/labor-per-good.md §10.26).
+   */
+  orderedByImporter?: boolean;
   paymentTerms?: TradePaymentTerms;
   /** Escrow terms: the importer's cash put up for this lot's units. */
   escrowAmount?: number;
@@ -1090,8 +1097,10 @@ export interface Caravan {
      */
     seaFreightUnitCost?: number;
 
-    /** Price per unit the importer pays on arrival. */
+    /** Price per unit agreed at booking; what the importer pays on arrival for cargo it ordered. */
     saleUnitPrice?: number;
+    /** The importer ordered this cargo and bears a fall in price on the way (ExportStagingLot.orderedByImporter). */
+    orderedByImporter?: boolean;
     paymentTerms?: TradePaymentTerms;
     /** Escrow terms: the importer's cash put up for this cargo. */
     escrowAmount?: number;

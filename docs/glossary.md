@@ -84,7 +84,8 @@
 | --- | --- | --- | --- |
 | `collectGlobalTradeOpportunitiesForGood` の `candidate` | 普通の取引 | 自然な余りの取引 | 自身の需要で足りない市場（羊毛では外国の買い手のいる港も）へ、余った市場から運ぶ取引 |
 | `addSpeculativeGlobalTradeOpportunities`、`estimateSpeculativeTrade` | 投機の取引 | 投機、投機的経路 | 需要で足りない市場が無くても、値段の差で運ぶ取引。行き先の値段で売る（2026-12-19 から、[wool-caravan-speculation-20261219.md](analytics/wool-caravan-speculation-20261219.md)） |
-| `saleUnitPrice` | 知らせの売値 | 決めた時の売値 | 商家が取引を決めた時の、行き先の知らせの値段。着いた時の払いには使わず、着いた日の行き先の値段で売る（2026-12-19 から、[labor-per-good.md](plan/labor-per-good.md) §10.25） |
+| `saleUnitPrice` | 決めた値段 | 知らせの売値、決めた時の売値 | 商家が取引を決めた時の行き先の値段。頼まれた荷はこの値段で払い、押し売りの荷は着いた日の行き先の値段で売る（[labor-per-good.md](plan/labor-per-good.md) §10.25・§10.26） |
+| `orderedByImporter` | 頼まれた荷 | 注文の荷 | 自身の需要で足りない市場が頼んだ荷。運んでいる間の値下がりは輸入する市場が負う。印の無い荷は押し売りの荷（投機の取引）で、商家が負う（[labor-per-good.md](plan/labor-per-good.md) §10.26） |
 
 ## 再生成
 

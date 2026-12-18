@@ -60,6 +60,8 @@ export type BookExportStagingInput = {
   seaFreightUnitCost?: number;
   /** Price per unit the house expects the destination to pay. */
   saleUnitPrice?: number;
+  /** The importer asked for the cargo and pays `saleUnitPrice` (ExportStagingLot.orderedByImporter). */
+  orderedByImporter?: boolean;
   /** How the destination pays (§12); escrow puts the price up from its cash at booking. */
   paymentTerms?: TradePaymentTerms;
   /** Port burg the route's sea leg sails from, if it has one. */
@@ -82,6 +84,7 @@ export type TakeFromLotResult = {
   goodsUnitCost?: number;
   seaFreightUnitCost?: number;
   saleUnitPrice?: number;
+  orderedByImporter?: boolean;
   paymentTerms?: TradePaymentTerms;
   escrowAmount?: number;
   freshnessAgeDays?: number;
@@ -124,14 +127,19 @@ function ensureNextLotId(): number {
 
 function findMergeTarget(
   lots: readonly ExportStagingLot[],
-  input: Pick<BookExportStagingInput, "marketId" | "destinationMarketId" | "goodId" | "unitCost" | "paymentTerms">
+  input: Pick<
+    BookExportStagingInput,
+    "marketId" | "destinationMarketId" | "goodId" | "unitCost" | "paymentTerms" | "orderedByImporter"
+  >
 ): ExportStagingLot | undefined {
+  // Ordered and pushed cargo settle differently on arrival, so they never share a lot.
   return lots.find(
     lot =>
       lot.marketId === input.marketId &&
       lot.destinationMarketId === input.destinationMarketId &&
       lot.goodId === input.goodId &&
       lot.paymentTerms === input.paymentTerms &&
+      Boolean(lot.orderedByImporter) === Boolean(input.orderedByImporter) &&
       Math.abs(lot.unitCost - input.unitCost) < 0.0001
   );
 }
@@ -260,6 +268,7 @@ export class ExportStagingModule {
       goodsUnitCost: priced ? goodsUnitCost : undefined,
       seaFreightUnitCost: seaFreightUnitCost > 0 ? seaFreightUnitCost : undefined,
       saleUnitPrice: priced ? input.saleUnitPrice : undefined,
+      orderedByImporter: priced && input.orderedByImporter ? true : undefined,
       paymentTerms,
       escrowAmount: escrow > 0 ? escrow : undefined,
       seaPortBurgId: input.seaPortBurgId,
@@ -311,6 +320,7 @@ export class ExportStagingModule {
       goodsUnitCost: lot.goodsUnitCost,
       seaFreightUnitCost: lot.seaFreightUnitCost,
       saleUnitPrice: lot.saleUnitPrice,
+      orderedByImporter: lot.orderedByImporter,
       paymentTerms: lot.paymentTerms,
       escrowAmount: escrowTaken > 0 ? escrowTaken : undefined,
       freshnessAgeDays: lot.freshnessAgeDays

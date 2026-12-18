@@ -562,8 +562,13 @@ describe("caravan arrival volume tracking", () => {
     expect(volume).toBeLessThan(40 + 15);
   });
 
-  // labor-per-good.md §10.25: the house sells at the importer's price on arrival and bears a misread price itself.
-  it("sells arriving cargo at the importer's price that day, not the price the house's letters gave", () => {
+  // labor-per-good.md §10.25, §10.26: who asked for the cargo bears a fall in the importer's price on the way.
+  it.each([
+    // Pushed by the house unasked: 3 units at the importer's 10, not the letters' 50; the house lost 60 on its 90.
+    { ordered: false, paid: 30 },
+    // Ordered by the importer at 50 a unit: it pays that, though its price fell to 10 on the way.
+    { ordered: true, paid: 150 }
+  ])("settles cargo the importer ordered ($ordered) at the price it bears", ({ ordered, paid }) => {
     worldContext.pack.goods = [{ i: 0, name: "Wool", tags: [] } as unknown as Good];
     const buyer = getMarkets()[0];
     buyer.goods[0] = { stock: 0, price: 10 };
@@ -583,7 +588,7 @@ describe("caravan arrival volume tracking", () => {
         sellerType: "market",
         buyer: 1,
         buyerType: "market",
-        payload: [{ goodId: 0, units: 3, value: 90, lockedCapital: 90, saleUnitPrice: 50 }],
+        payload: [{ goodId: 0, units: 3, value: 90, lockedCapital: 90, saleUnitPrice: 50, orderedByImporter: ordered }],
         units: 3,
         value: 90,
         draftAnimalId: "horse",
@@ -602,10 +607,9 @@ describe("caravan arrival volume tracking", () => {
       delete simulationContext.worldSettings;
     }
 
-    // 3 units at the importer's 10, not the letters' 50: the house lost 60 on its 90.
     // The buyer also moves some of its cash into its own trade capital meanwhile: count both.
-    expect(buyer.marketTreasury!.balance + buyer.marketTreasury!.tradeWorkingCapital!).toBeCloseTo(970);
-    expect(seller.marketTreasury!.tradeWorkingCapital).toBeCloseTo(30);
+    expect(buyer.marketTreasury!.balance + buyer.marketTreasury!.tradeWorkingCapital!).toBeCloseTo(1000 - paid);
+    expect(seller.marketTreasury!.tradeWorkingCapital).toBeCloseTo(paid);
     expect(seller.marketTreasury!.tradeCapitalLocked).toBeCloseTo(0);
   });
 
