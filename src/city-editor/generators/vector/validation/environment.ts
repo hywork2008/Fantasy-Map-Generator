@@ -462,7 +462,42 @@ function validRockMass(part: unknown): boolean {
 function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
   if (!record(r)) return false;
   const v = r as Record<string, unknown>;
+  if (
+    Object.keys(v).some(
+      k =>
+        ![
+          "version",
+          "source",
+          "seed",
+          "template",
+          "parts",
+          "earthworks",
+          "channelMode",
+          "shoreMode",
+          "waterLevels"
+        ].includes(k)
+    )
+  )
+    return false;
   if (v.version !== 1 || !["settings", "fmg"].includes(v.source as string) || !finite(v.seed)) return false;
+  if (v.channelMode !== undefined && v.channelMode !== "carve-valley" && v.channelMode !== "follow-heightmap")
+    return false;
+  if (v.shoreMode !== undefined && v.shoreMode !== "ease-land" && v.shoreMode !== "heightmap-level") return false;
+  if (v.waterLevels !== undefined) {
+    if (!record(v.waterLevels)) return false;
+    const entries = Object.entries(v.waterLevels);
+    if (entries.length > 64) return false;
+    for (const [key, level] of entries) {
+      if (
+        !key ||
+        key.length > 128 ||
+        ["__proto__", "constructor", "prototype"].includes(key) ||
+        !finite(level) ||
+        Math.abs(level as number) > 1e5
+      )
+        return false;
+    }
+  }
   if (!Array.isArray(v.parts) || v.parts.length > 64 || !Array.isArray(v.earthworks) || v.earthworks.length > 256)
     return false;
   const kinds = [

@@ -494,9 +494,9 @@
       "category": "setting",
       "id": "mode",
       "mesh": "city | fort | terrain",
-      "meshless": "missing",
-      "evidence": "Not generated as a mode, by the user's decision (2026-11-28): fort is not needed, as the ordinary generation makes it (a fort settlement, castle overhaul §6, for the fort burg group or a small unwalled castle town, and a castle apart on a height, §4.3); terrain will be built when it is needed. An agreed exception until then.",
-      "stage": "P9",
+      "meshless": "equivalent",
+      "evidence": "Terrain mode (docs/plan/ce-meshless-terrain-mode.md T4, 2026-12-18): GENERATE exposes Settlement vs Terrain mode (`GenerationSettings.mode === \"terrain\"`, while fort settlements use `settlementGroup: \"fort\"`). Terrain mode generates 12 heightmap archetypes (and refines FMG heightfields on `archetype: \"auto\"`) with downhill heightmap-aligned rivers, lakes, cliffs and woodland via `generateVectorTerrain`.",
+      "stage": "T4",
       "checked": true
     },
     {

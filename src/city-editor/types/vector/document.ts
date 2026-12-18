@@ -142,6 +142,17 @@ export interface VectorFortStrongholdSummary {
   askedRiseMeters?: number;
 }
 
+/** Summary of a Terrain-mode heightmap generation (docs/plan/ce-meshless-terrain-mode.md §5.1). */
+export interface VectorTerrainSummary {
+  archetype: import("@/city-editor/types/generationSettings").TerrainArchetype;
+  reliefClass: import("@/city-editor/types/generationSettings").TerrainReliefClass;
+  minElevationMeters: number;
+  maxElevationMeters: number;
+  riverCount: number;
+  lakeCount: number;
+  hasCoast: boolean;
+}
+
 export interface VectorCityDocument {
   format: "fmg-vector-city";
   version: 8;
@@ -170,6 +181,8 @@ export interface VectorCityDocument {
     /** The stronghold a fort's ground was built for (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.2,
      * §13), shown beside its `Relief scale`. Absent: no stronghold ground. */
     fortStronghold?: VectorFortStrongholdSummary;
+    /** Summary of the Terrain-mode heightmap document (docs/plan/ce-meshless-terrain-mode.md §5.1). */
+    terrainSummary?: VectorTerrainSummary;
     /** Mesh-editor generation settings the city was requested with (native v8), without the FMG descriptor,
      * which the site keeps. Kept as given, so settings meshless cannot generate yet are shown, not lost. */
     requestedSettings?: Omit<import("@/city-editor/types/generation").GenerationSettings, "descriptor">;

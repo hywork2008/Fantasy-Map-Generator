@@ -40,8 +40,18 @@ export interface Coast {
   shape(p: Point, natural: number): number;
 }
 
-export function vectorCoast(bodies: readonly StandingWater[], pads: readonly VectorPolygon[] = []): Coast | undefined {
+export interface VectorCoastOptions {
+  /** When false (`shoreMode === "heightmap-level"`), preserves natural land elevations without 1:6 easing. */
+  easeLand?: boolean;
+}
+
+export function vectorCoast(
+  bodies: readonly StandingWater[],
+  pads: readonly VectorPolygon[] = [],
+  options: VectorCoastOptions = {}
+): Coast | undefined {
   if (!bodies.length) return undefined;
+  const easeLand = options.easeLand !== false;
   const edges: Edge[] = [];
   const addRing = (ring: Point[], body: number) => {
     for (let i = 0; i < ring.length; i++) edges.push({ a: ring[i], b: ring[(i + 1) % ring.length], body });
@@ -134,6 +144,7 @@ export function vectorCoast(bodies: readonly StandingWater[], pads: readonly Vec
         const bed = bodies[body].level - BED_DROP_METERS - Math.min(BED_DEEPEST_METERS, BED_FALL * distance);
         return Math.min(natural, bed);
       }
+      if (!easeLand) return natural;
       const level = bodies[Math.max(nearestBody, 0)].level,
         shore = level + SHORE_FREEBOARD_METERS;
       // Land lower than the shore is banked up to it.

@@ -9,7 +9,11 @@ import {
 import { randomSeed } from "@/city-editor/generators/generation/settings";
 import { vectorCompoundBreakdown } from "@/city-editor/generators/vector/compound/breakdown";
 import { FORT_MAX_POPULATION } from "@/city-editor/generators/vector/generation/castleChoice";
-import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
+import {
+  vectorCityRequest,
+  vectorPlotSettings,
+  vectorTerrainRequest
+} from "@/city-editor/generators/vector/generation/editorCity";
 import {
   DEFAULT_VECTOR_FRAME_LIMIT,
   type VectorEditorGenerationInput
@@ -52,7 +56,14 @@ import {
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/types/generationSettings";
+import {
+  type ResolvedSettlementGroup,
+  type SettlementGroup,
+  TERRAIN_ARCHETYPE_SETTINGS,
+  TERRAIN_RELIEF_CLASS_SETTINGS,
+  type TerrainArchetypeSetting,
+  type TerrainReliefClassSetting
+} from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorStage } from "@/city-editor/types/vector/urban";
@@ -342,7 +353,11 @@ export function createVectorGenerationPanel(
       if (ticket()) fail(error);
     }
   });
-  const run = (task: VectorGenerationTask, key: "generate" | "develop", sourceOverride?: VectorCityDocument) => {
+  const run = (
+    task: VectorGenerationTask,
+    key: "generate" | "develop" | "terrain",
+    sourceOverride?: VectorCityDocument
+  ) => {
     pending = undefined;
     adopt.disabled = true;
     status.textContent = text("running");
@@ -360,7 +375,7 @@ export function createVectorGenerationPanel(
     // The open land is split afterwards, by the page (ce-meshless-deferred-land-use.md §4.2).
     job = start(
       source,
-      task.kind === "skeleton" ? task : { ...task, landUse: false },
+      task.kind === "skeleton" || task.kind === "terrain" ? task : { ...task, landUse: false },
       undefined,
       progress => {
         if (!current()) return;
@@ -376,7 +391,12 @@ export function createVectorGenerationPanel(
         if (!result || !current()) return;
         job = undefined;
         const adopted = performance.now();
-        if (task.kind === "city") {
+        if (task.kind === "terrain") {
+          commit(result.document, text("terrain"));
+          updateStages(result.document);
+          showDiagnostics(result.document);
+          showTerrain(result.document);
+        } else if (task.kind === "city") {
           commit(result.document, text("city"));
           updateStages(result.document);
           showDiagnostics(result.document);
@@ -481,6 +501,58 @@ export function createVectorGenerationPanel(
     frameScale: clampNumber(frameScale.value, 1, FRAME_SCALE_MAX, 1),
     frameLimit: clampNumber(frameLimit.value, 1, FRAME_LIMIT_MAX, DEFAULT_VECTOR_FRAME_LIMIT)
   });
+  // Generation mode switch in GENERATE quick controls: Settlement vs pure heightmap Terrain (§6.1).
+  const generationMode = document.createElement("select");
+  generationMode.dataset.generationField = "generationMode";
+  for (const value of ["settlement", "terrain"] as const) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text(`generationModes.${value}`);
+    generationMode.append(option);
+  }
+  generationMode.value =
+    editorInput?.settings.mode === "terrain" || (!editorInput && Boolean(peek().context.terrainSummary))
+      ? "terrain"
+      : "settlement";
+  field("generationMode", generationMode);
+
+  const terrainType = document.createElement("select");
+  terrainType.dataset.generationField = "terrainType";
+  for (const value of TERRAIN_ARCHETYPE_SETTINGS) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = editorText(`cityEditor.vector.settings.terrainArchetypes.${value}` as EditorMessageKey);
+    terrainType.append(option);
+  }
+  terrainType.value = editorInput?.settings.terrainGeneration?.archetype ?? "auto";
+  field("terrainType", terrainType);
+
+  const terrainReliefClass = document.createElement("select");
+  terrainReliefClass.dataset.generationField = "terrainReliefClass";
+  for (const value of TERRAIN_RELIEF_CLASS_SETTINGS) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = editorText(`cityEditor.vector.settings.terrainReliefClasses.${value}` as EditorMessageKey);
+    terrainReliefClass.append(option);
+  }
+  terrainReliefClass.value = editorInput?.settings.terrainGeneration?.reliefClass ?? "auto";
+  field("terrainReliefClass", terrainReliefClass);
+
+  const updateTerrainQuickSettings = () => {
+    if (!editorInput) return;
+    const prev = editorInput.settings.terrainGeneration ?? {};
+    const next = { ...prev };
+    if (terrainType.value === "auto") delete next.archetype;
+    else next.archetype = terrainType.value as TerrainArchetypeSetting;
+    if (terrainReliefClass.value === "auto") delete next.reliefClass;
+    else next.reliefClass = terrainReliefClass.value as TerrainReliefClassSetting;
+    if (Object.keys(next).length) editorInput.settings.terrainGeneration = next;
+    else delete editorInput.settings.terrainGeneration;
+  };
+  for (const control of [terrainType, terrainReliefClass]) {
+    scope.listen(control, "change", updateTerrainQuickSettings);
+  }
+
   // The settlement group generated (docs/plan/ce-meshless-burg-group-generation.md §4.3): `auto` or one of FMG's
   // nine, shared with the city settings, which show the same choice.
   const settlementGroup = document.createElement("select"),
@@ -578,8 +650,9 @@ export function createVectorGenerationPanel(
     frameScale.disabled = frameLimit.disabled = village || !editorInput;
     frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
     frameLimit.title = village ? text("frameVillage") : text("frameLimitTip");
-    skeletonButton.disabled = usesCompoundEngine(group);
-    skeletonButton.title = skeletonButton.disabled ? text("compoundNoSkeleton") : "";
+    const isTerrain = generationMode.value === "terrain";
+    skeletonButton.disabled = isTerrain || usesCompoundEngine(group);
+    skeletonButton.title = skeletonButton.disabled && !isTerrain ? text("compoundNoSkeleton") : "";
     settlementGroupResolved.hidden = settlementGroup.value !== "auto";
     settlementGroupResolved.textContent = editorText(
       "cityEditor.vector.generation.settlementGroupResolved" as EditorMessageKey,
@@ -613,7 +686,12 @@ export function createVectorGenerationPanel(
   ) => {
     const rivers = Object.values(doc.paths).filter(p => p.role === "river").length,
       urban = task.kind === "city" ? task.urban : task.kind === "urban" ? task.settings : undefined,
-      settings = urban ? `${urban.mode} / ${urban.plotFabric ?? "compact"}` : "streets only",
+      settings =
+        task.kind === "terrain"
+          ? `${doc.context.terrainSummary?.archetype ?? "terrain"} / ${doc.context.terrainSummary?.reliefClass ?? "auto"}`
+          : urban
+            ? `${urban.mode} / ${urban.plotFabric ?? "compact"}`
+            : "streets only",
       seedText = task.kind === "urban" ? "" : ` / seed ${task.settings.seed}`,
       report = generationTimingReport(`${task.kind}: ${settings} / rivers ${rivers}${seedText}`, timings, [
         { stage: "page/adopt-and-draw", ms: adoptMs }
@@ -623,6 +701,18 @@ export function createVectorGenerationPanel(
     timingBox.dataset.totalMs = String(report.totalMs);
     timingBox.hidden = false;
     logGenerationTimingReport(report);
+  };
+  const showTerrain = (doc: VectorCityDocument) => {
+    const summary = doc.context.terrainSummary;
+    if (!summary) return;
+    status.textContent = editorText("cityEditor.vector.generation.terrainResult" as EditorMessageKey, {
+      value0: editorText(`cityEditor.vector.settings.terrainArchetypes.${summary.archetype}` as EditorMessageKey),
+      value1: editorText(`cityEditor.vector.settings.terrainReliefClasses.${summary.reliefClass}` as EditorMessageKey),
+      value2: Math.round(summary.minElevationMeters),
+      value3: Math.round(summary.maxElevationMeters),
+      value4: summary.riverCount,
+      value5: summary.lakeCount
+    });
   };
   const showUrban = (doc: VectorCityDocument) => {
     const u = doc.urban;
@@ -679,7 +769,7 @@ export function createVectorGenerationPanel(
   };
   /** Percent in the panel, a share in the settings. */
   const lotOccupancy = () => Math.min(1, Math.max(0.1, Number(occupancy.value) / 100 || 1));
-  button("develop", () => {
+  const developButton = button("develop", () => {
     // The compound engine is told the group of the city it generates again (plan §4.0 (3), D7).
     const group = vectorSettlementGroupOf(read().generation?.settings) ?? resolvedGroup();
     run(
@@ -722,6 +812,28 @@ export function createVectorGenerationPanel(
   generateCity.type = "button";
   generateCity.dataset.generationAction = "city";
   generateCity.textContent = text("city");
+  const showGenerationMode = () => {
+    const isTerrain = generationMode.value === "terrain";
+    if (editorInput) {
+      if (isTerrain) editorInput.settings.mode = "terrain";
+      else if (editorInput.settings.mode === "terrain") delete editorInput.settings.mode;
+    }
+    generateCity.textContent = text(isTerrain ? "terrain" : "city");
+    generateCity.dataset.generationMode = generationMode.value;
+    settlementGroup.parentElement!.hidden = isTerrain;
+    population.parentElement!.hidden = isTerrain;
+    plotFabric.parentElement!.hidden = isTerrain;
+    terrainType.parentElement!.hidden = !isTerrain;
+    terrainReliefClass.parentElement!.hidden = !isTerrain;
+    developButton.disabled = isTerrain;
+    showGroup(false);
+  };
+  scope.listen(generationMode, "change", () => {
+    showGenerationMode();
+    if (!peek().generation && !peek().site && !peek().context.terrainSummary) {
+      status.textContent = text(generationMode.value === "terrain" ? "readyTerrain" : "readyCity");
+    }
+  });
   scope.listen(generateCity, "click", () => {
     scope.invalidate("import");
     scope.invalidate("vector-generation-input");
@@ -729,6 +841,21 @@ export function createVectorGenerationPanel(
     if (!seedTyped) seed.value = randomSeed();
     seedTyped = false;
     try {
+      if (generationMode.value === "terrain") {
+        const { source, task } = vectorTerrainRequest(editorInput, {
+          seed: seed.value,
+          extentMeters: editorInput?.frame.extentMeters ?? 1200,
+          terrainGeneration: {
+            ...editorInput?.settings.terrainGeneration,
+            archetype: terrainType.value as TerrainArchetypeSetting,
+            reliefClass: terrainReliefClass.value as TerrainReliefClassSetting
+          },
+          forestSettings: editorInput?.settings.forestSettings,
+          reliefScale: editorInput?.settings.elevationRelief
+        });
+        run(task, "terrain", source);
+        return;
+      }
       const { source, task, editorWall } = vectorCityRequest(
         editorInput,
         {
@@ -757,13 +884,17 @@ export function createVectorGenerationPanel(
   });
   quickActions.append(generateCity, adopt, cancel);
   quickBox.append(
+    generationMode.parentElement!,
     quickActions,
     status,
     settlementGroup.parentElement!,
     population.parentElement!,
     plotFabric.parentElement!,
+    terrainType.parentElement!,
+    terrainReliefClass.parentElement!,
     seed.parentElement!
   );
+  showGenerationMode();
   body.append(timingBox, diagnosticList, gapBox);
   scope.listen(stage, "change", () => {
     const doc = pending?.stages.find(s => s.id === stage.value)?.document ?? pending?.document ?? read();
@@ -862,21 +993,37 @@ export function createVectorGenerationPanel(
         blockScale.value = String(compactBlockScale(doc.urban!.settings));
       settlementGroup.value =
         editorInput?.settings.settlementGroup ?? doc.context.requestedSettings?.settlementGroup ?? "auto";
-      showGroup(false);
+      generationMode.value =
+        editorInput?.settings.mode === "terrain" || (!editorInput && Boolean(doc.context.terrainSummary))
+          ? "terrain"
+          : "settlement";
+      terrainType.value = editorInput?.settings.terrainGeneration?.archetype ?? "auto";
+      terrainReliefClass.value = editorInput?.settings.terrainGeneration?.reliefClass ?? "auto";
+      showGenerationMode();
       stage.disabled = !!doc.generation && doc.generation.inputRevision !== doc.revision;
-      status.textContent = doc.generation
-        ? doc.generation.inputRevision === doc.revision
-          ? text("adopted")
-          : text("stale")
-        : doc.site
-          ? text("inputReady")
-          : text("readyCity");
+      if (doc.context.terrainSummary && !doc.generation) {
+        showTerrain(doc);
+      } else {
+        status.textContent = doc.generation
+          ? doc.generation.inputRevision === doc.revision
+            ? text("adopted")
+            : text("stale")
+          : doc.site
+            ? text("inputReady")
+            : text(generationMode.value === "terrain" ? "readyTerrain" : "readyCity");
+      }
       showUrban(doc);
     },
     /** Show the settlement group the city settings chose (plan D3). */
     syncSettlementGroup() {
       settlementGroup.value = editorInput?.settings.settlementGroup ?? "auto";
       showGroup(true);
+    },
+    /** Mirror quick terrain controls when `Terrain` tab settings change. */
+    syncTerrainSettings() {
+      terrainType.value = editorInput?.settings.terrainGeneration?.archetype ?? "auto";
+      terrainReliefClass.value = editorInput?.settings.terrainGeneration?.reliefClass ?? "auto";
+      showGenerationMode();
     }
   };
 }

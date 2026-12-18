@@ -54,28 +54,53 @@ function presetHeight(part: VectorReliefPresetPart, point: Point): number {
   return a * smoothstep(across);
 }
 
+function cubicCatmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+}
+
 /** Catmull–Rom across the lattice, so the coarse points leave no creases. Outside, the edge is repeated. */
 function latticeHeight(part: VectorReliefLatticePart, point: Point): number {
-  const x = (point[0] - part.origin[0]) / part.spacingMeters,
-    y = (point[1] - part.origin[1]) / part.spacingMeters,
-    cx = Math.min(part.columns - 1, Math.max(0, x)),
-    cy = Math.min(part.rows - 1, Math.max(0, y)),
-    x0 = Math.min(part.columns - 2, Math.floor(cx)),
-    y0 = Math.min(part.rows - 2, Math.floor(cy)),
-    tx = cx - x0,
-    ty = cy - y0;
-  const at = (c: number, r: number) =>
-    part.elevationsMeters[
-      Math.min(part.rows - 1, Math.max(0, r)) * part.columns + Math.min(part.columns - 1, Math.max(0, c))
-    ];
-  const cubic = (p0: number, p1: number, p2: number, p3: number, t: number) =>
-    p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  const rows = [-1, 0, 1, 2].map(r =>
-    cubic(at(x0 - 1, y0 + r), at(x0, y0 + r), at(x0 + 1, y0 + r), at(x0 + 2, y0 + r), tx)
-  );
+  const cols = part.columns;
+  const rows = part.rows;
+  const elev = part.elevationsMeters;
+  const x = (point[0] - part.origin[0]) / part.spacingMeters;
+  const y = (point[1] - part.origin[1]) / part.spacingMeters;
+  const cx = Math.max(0, Math.min(cols - 1, x));
+  const cy = Math.max(0, Math.min(rows - 1, y));
+  const x0 = Math.min(cols - 2, Math.floor(cx));
+  const y0 = Math.min(rows - 2, Math.floor(cy));
+  const tx = cx - x0;
+  const ty = cy - y0;
+
+  const maxC = cols - 1;
+  const maxR = rows - 1;
+  const c0 = Math.max(0, x0 - 1);
+  const c1 = x0;
+  const c2 = Math.min(x0 + 1, maxC);
+  const c3 = Math.min(x0 + 2, maxC);
+  const r0 = Math.max(0, y0 - 1);
+  const r1 = y0;
+  const r2 = Math.min(y0 + 1, maxR);
+  const r3 = Math.min(y0 + 2, maxR);
+
+  const o0 = r0 * cols;
+  const o1 = r1 * cols;
+  const o2 = r2 * cols;
+  const o3 = r3 * cols;
+
+  const row0 = cubicCatmullRom(elev[o0 + c0], elev[o0 + c1], elev[o0 + c2], elev[o0 + c3], tx);
+  const n00 = elev[o1 + c1];
+  const n10 = elev[o1 + c2];
+  const row1 = cubicCatmullRom(elev[o1 + c0], n00, n10, elev[o1 + c3], tx);
+  const n01 = elev[o2 + c1];
+  const n11 = elev[o2 + c2];
+  const row2 = cubicCatmullRom(elev[o2 + c0], n01, n11, elev[o2 + c3], tx);
+  const row3 = cubicCatmullRom(elev[o3 + c0], elev[o3 + c1], elev[o3 + c2], elev[o3 + c3], tx);
+
   // Clamp to the four nearest points so the spline never overshoots into a pit or a spike.
-  const near = [at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1)];
-  return Math.min(Math.max(...near), Math.max(Math.min(...near), cubic(rows[0], rows[1], rows[2], rows[3], ty)));
+  const lo = Math.min(n00, n10, n01, n11);
+  const hi = Math.max(n00, n10, n01, n11);
+  return Math.max(lo, Math.min(hi, cubicCatmullRom(row0, row1, row2, row3, ty)));
 }
 
 function castleLandformHeight(part: VectorReliefCastleLandformPart, point: Point): number {
@@ -374,6 +399,10 @@ export function naturalReliefHeight(parts: readonly VectorReliefPart[], point: P
 export function reliefHeightFunction(relief: VectorRelief): (point: Point) => number {
   const parts = relief.parts,
     earthworks = relief.earthworks;
+  if (parts.length === 1 && parts[0].kind === "lattice" && !earthworks.length) {
+    const onlyLattice = parts[0];
+    return point => latticeHeight(onlyLattice, point);
+  }
   return point => {
     const natural = naturalReliefHeight(parts, point);
     return earthworks.length ? earthworkHeight(earthworks, natural, point) : natural;
