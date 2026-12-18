@@ -29,8 +29,16 @@
           "dtm": 0,
           "dsm": 0
         },
-        "documentBytes": 1754014,
-        "documentSha256": "5276a50dabcb96a1a3925c08dd9cd60706c7c2e029d1be36e1cc89de5e22e07e",
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 226236,
+          "walls": 3,
+          "gates": 3,
+          "structures": 3,
+          "buildings": 0
+        },
+        "documentBytes": 1769013,
+        "documentSha256": "91d536b56877ca3880412653762582953e2cd313353adde64e8fd4a8aa26ac3d",
         "sourceSha256": {
           "mns.bil": "77c1bdaf3a3cfcf9f38a43c9f7c21681e1556032a96f2f6e41e790f423874407",
           "mnt.bil": "4e823b6f561c0cc8b6086ae1438d396923dc1419f4ed201172c65914afd0ceb2"
@@ -65,8 +73,16 @@
           "dtm": 0.138,
           "dsm": 0.09
         },
-        "documentBytes": 1374737,
-        "documentSha256": "6b50741823199ff0de8f9d3c31b92631652098f9c43dd4037d3aea0fa87a2c8e",
+        "parts": {
+          "waterBodies": 7,
+          "waterAreaMeters2": 126526,
+          "walls": 0,
+          "gates": 0,
+          "structures": 0,
+          "buildings": 287
+        },
+        "documentBytes": 1564380,
+        "documentSha256": "019ca92b7bb15e4ed812c6b3d29cda423fbae84135bc56b781096001ee7271ae",
         "sourceSha256": {
           "dsm.tif": "5d158db84f74b2874744ec22fea5d5d2286c8a706871daeb5c574b474fc42d10",
           "dtm.tif": "3993219d2a743f9d4399958d15ea5a4260a6927ffb49108ad312c98251a7d522"

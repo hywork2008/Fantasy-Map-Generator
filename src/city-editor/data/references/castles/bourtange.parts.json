@@ -1,0 +1,5 @@
+{
+  "water": { "method": "no-return", "minAreaMeters2": 200, "depthMeters": 1.5 },
+  "buildings": "no-return-ground",
+  "view": [-350, -350, 350, 350]
+}

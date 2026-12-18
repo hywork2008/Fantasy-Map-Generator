@@ -1,0 +1,39 @@
+{
+  "water": { "method": "below", "levelMeters": 9.0, "minAreaMeters2": 5000, "depthMeters": 2 },
+  "walls": [
+    {
+      "id": "middle-bailey",
+      "halfWidthMeters": 1.5,
+      "points": [
+        [-35.0, 39.2], [-7.2, 41.9], [23.3, 28.1], [35.8, 4.4], [43.3, -12.2], [48.3, -31.7],
+        [42.8, -45.6], [23.3, -46.9], [-4.4, -42.8], [-18.3, -34.4], [-33.6, -17.8], [-40.6, 4.4]
+      ],
+      "gates": [{ "near": [45.8, -22.0], "widthMeters": 3.5 }]
+    },
+    {
+      "id": "inner-bailey",
+      "halfWidthMeters": 1.5,
+      "parent": "middle-bailey",
+      "points": [
+        [-25.3, 32.2], [-4.4, 23.9], [9.4, 15.6], [17.8, 4.4], [20.6, -6.7], [16.4, -15.0],
+        [8.1, -19.2], [-1.7, -19.2], [-8.6, -13.6], [-14.2, -3.9], [-18.3, 10.0], [-21.1, 21.1]
+      ],
+      "gates": [{ "near": [12.3, -17.1], "widthMeters": 3 }]
+    },
+    {
+      "id": "outer-bailey",
+      "halfWidthMeters": 1.5,
+      "points": [
+        [59.4, -9.4], [76.1, -13.6], [90.0, -26.1], [103.9, -40.0], [110.8, -56.7], [108.1, -73.3],
+        [95.6, -78.9], [76.1, -77.5], [63.6, -67.8], [58.1, -51.1], [56.7, -28.9]
+      ],
+      "gates": [{ "near": [58.0, -19.2], "widthMeters": 3.5 }]
+    }
+  ],
+  "structures": [
+    { "id": "keep", "kind": "landmark", "circle": { "center": [-5.0, -1.7], "radiusMeters": 7.5 } },
+    { "id": "outer-tower-north", "kind": "landmark", "circle": { "center": [76.1, -8.1], "radiusMeters": 4 } },
+    { "id": "outer-tower-east", "kind": "landmark", "circle": { "center": [109.4, -60.8], "radiusMeters": 4 } }
+  ],
+  "view": [-70, -110, 160, 60]
+}
