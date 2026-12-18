@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { WebGPURenderer } from "three/webgpu";
 import type { ModelQuality } from "@/buildings/modelQuality";
+import type { DirtyGridBounds } from "@/city-editor/generators/vector/editing/terrainSculpt";
+import type { HeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
 import { type FogSettings, readFogSettings } from "@/city-editor/renderers/fogControls";
 import { ForestAutoQuality } from "@/city-editor/renderers/forestAutoQuality";
 import {
@@ -15,6 +17,8 @@ import { createSkyBackdrop } from "@/city-editor/renderers/skyBackdrop";
 import { readSunSettings, type SunSettings, updateSun } from "@/city-editor/renderers/sunLighting";
 import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorWaterSource } from "@/city-editor/types/vector/relief";
 import { fortificationPartsAvailable, setFortificationRenderer } from "@/city3d/three/fortificationAssets";
 
 /** Thinner than this, a mesh is a ground piece and casts no shadow. */
@@ -30,6 +34,16 @@ export interface VectorLighting {
 import { vectorPickHouse, vectorPickOwner } from "./picking";
 import type { VectorRenderData } from "./renderData";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
+import { createVectorSculptOverlay, patchGroundGeometryFromGrid, type VectorSculptBrushCursor } from "./sculptPreview";
+
+export interface Vector3dSculptCallbacks {
+  mode: "off" | "sculpt" | "water-source";
+  onHover?: (point: Point | null, event: PointerEvent) => void;
+  onStrokeStart?: (point: Point, event: PointerEvent) => void;
+  onStrokeMove?: (point: Point, event: PointerEvent) => void;
+  onStrokeEnd?: (cancelled: boolean) => void;
+  onWaterSourceClick?: (point: Point, hitSourceId: string | null, event: PointerEvent) => void;
+}
 
 /** A north-up plan view: its center in plan metres and the half-size fitted to the viewport's shorter side. */
 export interface VectorPlanView {
@@ -107,6 +121,8 @@ export function mountVector3d(
   container.replaceChildren(renderer.domElement);
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(45, 1, 1, Math.max(10000, data.extentMeters * 20));
+  const sculptOverlay = createVectorSculptOverlay(data.extentMeters);
+  scene.add(sculptOverlay.group);
   const bounds = new THREE.Box3().setFromObject(model.group),
     targetHeight = (bounds.min.y + bounds.max.y) / 2;
   scene.add(model.group, new THREE.HemisphereLight(0xffffff, 0x706552, 2.3));
@@ -288,6 +304,73 @@ export function mountVector3d(
     }
     if (!disposed) resize();
   });
+  let sculptCallbacks: Vector3dSculptCallbacks | null = null;
+  let sculptDragging = false;
+  let sculptPointerId = -1;
+  let sculptAltRotate = false;
+  let sculptSources: readonly VectorWaterSource[] = [];
+  let sculptSelectedSourceId: string | null = null;
+  let sculptFloodLevel: number | null = null;
+  let previewRaf = 0;
+
+  const schedulePreviewDraw = () => {
+    if (disposed || previewRaf) return;
+    previewRaf = requestAnimationFrame(() => {
+      previewRaf = 0;
+      draw();
+    });
+  };
+  const syncSculptControls = () => {
+    const active = Boolean(sculptCallbacks && sculptCallbacks.mode !== "off");
+    if (!active) {
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+      };
+      renderer.domElement.style.cursor = "";
+    } else {
+      controls.mouseButtons = {
+        LEFT: sculptAltRotate ? THREE.MOUSE.ROTATE : (null as unknown as THREE.MOUSE),
+        MIDDLE: THREE.MOUSE.PAN,
+        RIGHT: THREE.MOUSE.ROTATE
+      };
+      renderer.domElement.style.cursor = sculptAltRotate ? "grab" : "crosshair";
+    }
+  };
+  const refreshSculptOverlays = () => {
+    sculptOverlay.setWaterSources(sculptSources, sculptSelectedSourceId, p => groundAt(p[0], -p[1]));
+    sculptOverlay.setFloodPreview(sculptFloodLevel, current.extentMeters, current.center);
+  };
+  const rayFromPointer = (event: PointerEvent): THREE.Raycaster | null => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        (-(event.clientY - rect.top) / rect.height) * 2 + 1
+      ),
+      camera
+    );
+    return ray;
+  };
+  const raycastGroundPoint = (ray: THREE.Raycaster): Point | null => {
+    const hits = ray.intersectObject(model.ground, false);
+    if (hits.length) {
+      const p = hits[0].point;
+      return [p.x, -p.z];
+    }
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -controls.target.y);
+    const out = new THREE.Vector3();
+    if (!ray.ray.intersectPlane(plane, out)) return null;
+    const half = current.extentMeters / 2;
+    if (Math.abs(out.x - current.center[0]) > half || Math.abs(-out.z - current.center[1]) > half) {
+      return null;
+    }
+    return [out.x, -out.z];
+  };
+
   let selection: THREE.Box3Helper | THREE.LineSegments | undefined;
   const clearSelection = () => {
     if (!selection) return;
@@ -298,22 +381,70 @@ export function mountVector3d(
   };
   let down: [number, number] | undefined;
   const pointerDown = (event: PointerEvent) => {
+    if (sculptCallbacks && sculptCallbacks.mode !== "off" && event.button === 0) {
+      if (event.altKey) {
+        sculptAltRotate = true;
+        syncSculptControls();
+        return;
+      }
+      const ray = rayFromPointer(event);
+      if (!ray) return;
+      if (sculptCallbacks.mode === "water-source") {
+        const hitSourceId = sculptOverlay.pickWaterSource(ray);
+        const pt = raycastGroundPoint(ray);
+        if (pt || hitSourceId) {
+          event.preventDefault();
+          sculptCallbacks.onWaterSourceClick?.(pt ?? current.center, hitSourceId, event);
+        }
+        return;
+      }
+      const pt = raycastGroundPoint(ray);
+      if (pt) {
+        sculptDragging = true;
+        sculptPointerId = event.pointerId;
+        renderer.domElement.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+        sculptCallbacks.onStrokeStart?.(pt, event);
+      }
+      return;
+    }
     if (event.button === 0) down = [event.clientX, event.clientY];
   };
+  const pointerMove = (event: PointerEvent) => {
+    if (!sculptCallbacks || sculptCallbacks.mode === "off") return;
+    const ray = rayFromPointer(event);
+    if (!ray) return;
+    const pt = raycastGroundPoint(ray);
+    if (sculptDragging && event.pointerId === sculptPointerId) {
+      if (pt) sculptCallbacks.onStrokeMove?.(pt, event);
+      return;
+    }
+    if (!sculptAltRotate) {
+      sculptCallbacks.onHover?.(pt, event);
+    }
+  };
+  const endSculptDrag = (event: PointerEvent, cancelled: boolean) => {
+    if (sculptAltRotate) {
+      sculptAltRotate = false;
+      syncSculptControls();
+    }
+    if (!sculptDragging || event.pointerId !== sculptPointerId) return false;
+    sculptDragging = false;
+    sculptPointerId = -1;
+    if (renderer.domElement.hasPointerCapture?.(event.pointerId)) {
+      renderer.domElement.releasePointerCapture(event.pointerId);
+    }
+    sculptCallbacks?.onStrokeEnd?.(cancelled);
+    return true;
+  };
   const pointerUp = (event: PointerEvent) => {
+    if (endSculptDrag(event, false)) return;
+    if (sculptCallbacks && sculptCallbacks.mode !== "off") return;
     const start = down;
     down = undefined;
     if (!start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 4) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(
-      new THREE.Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        (-(event.clientY - rect.top) / rect.height) * 2 + 1
-      ),
-      camera
-    );
+    const ray = rayFromPointer(event);
+    if (!ray) return;
     const hit = ray.intersectObject(model.group, true)[0],
       detailed = hit ? model.pickHouse(hit) : undefined,
       house = hit && !detailed ? vectorPickHouse(hit.object, hit.faceIndex) : null,
@@ -344,8 +475,19 @@ export function mountVector3d(
       onSelect?.(id);
     }
   };
-  renderer.domElement.addEventListener("pointerdown", pointerDown);
+  const pointerCancel = (event: PointerEvent) => {
+    endSculptDrag(event, true);
+  };
+  const pointerLeave = (event: PointerEvent) => {
+    if (sculptCallbacks && sculptCallbacks.mode !== "off" && !sculptDragging) {
+      sculptCallbacks.onHover?.(null, event);
+    }
+  };
+  renderer.domElement.addEventListener("pointerdown", pointerDown, { capture: true });
+  renderer.domElement.addEventListener("pointermove", pointerMove);
   renderer.domElement.addEventListener("pointerup", pointerUp);
+  renderer.domElement.addEventListener("pointercancel", pointerCancel);
+  renderer.domElement.addEventListener("pointerleave", pointerLeave);
   observer.observe(container);
   resize();
   return {
@@ -421,6 +563,7 @@ export function mountVector3d(
       current = next;
       const replacement = createVectorScene(next, sceneOptions());
       clearSelection();
+      sculptOverlay.clearFlatLivePreview();
       renderer.domElement.dataset.vectorStage = next.stage;
       renderer.domElement.dataset.vectorBuildings = String(
         next.surfaces.reduce((n, s) => n + (s.kind !== "building" ? 0 : s.houses ? new Set(s.houses.ids).size : 1), 0)
@@ -432,8 +575,59 @@ export function mountVector3d(
       model.dispose();
       model = replacement;
       scene.add(model.group);
+      refreshSculptOverlays();
       relight();
       draw();
+    },
+    frameTopDown() {
+      if (disposed) return;
+      const distance = Math.max(40, camera.position.distanceTo(controls.target));
+      camera.position.set(controls.target.x, controls.target.y + distance, controls.target.z + 0.01);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(controls.target);
+      controls.update();
+      draw();
+    },
+    setSculptCallbacks(callbacks: Vector3dSculptCallbacks | null) {
+      sculptCallbacks = callbacks;
+      sculptDragging = false;
+      sculptPointerId = -1;
+      sculptAltRotate = false;
+      if (callbacks?.mode !== "sculpt") sculptOverlay.updateBrushCursor(null);
+      syncSculptControls();
+      schedulePreviewDraw();
+    },
+    patchTerrainPreview(grid: HeightmapGrid, dirty: DirtyGridBounds) {
+      if (disposed) return;
+      if (model.ground.userData.hasReliefTerrain) {
+        patchGroundGeometryFromGrid(model.ground, model.group.position, grid, dirty);
+      } else {
+        sculptOverlay.updateFlatLivePreview(grid);
+      }
+      schedulePreviewDraw();
+    },
+    clearTerrainPreview() {
+      if (disposed) return;
+      sculptOverlay.clearFlatLivePreview();
+      schedulePreviewDraw();
+    },
+    updateBrushCursor(cursor: VectorSculptBrushCursor | null) {
+      if (disposed) return;
+      sculptOverlay.updateBrushCursor(cursor);
+      schedulePreviewDraw();
+    },
+    setWaterSourcesOverlay(sources: readonly VectorWaterSource[], selectedId: string | null = null) {
+      if (disposed) return;
+      sculptSources = sources;
+      sculptSelectedSourceId = selectedId;
+      refreshSculptOverlays();
+      schedulePreviewDraw();
+    },
+    setFloodPreviewLevel(levelMeters: number | null) {
+      if (disposed) return;
+      sculptFloodLevel = levelMeters;
+      sculptOverlay.setFloodPreview(levelMeters, current.extentMeters, current.center);
+      schedulePreviewDraw();
     },
     png: () =>
       ready.then(
@@ -448,10 +642,15 @@ export function mountVector3d(
       disposed = true;
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      if (previewRaf) cancelAnimationFrame(previewRaf);
       controls.removeEventListener("change", cameraMoved);
-      renderer.domElement.removeEventListener("pointerdown", pointerDown);
+      renderer.domElement.removeEventListener("pointerdown", pointerDown, { capture: true });
+      renderer.domElement.removeEventListener("pointermove", pointerMove);
       renderer.domElement.removeEventListener("pointerup", pointerUp);
+      renderer.domElement.removeEventListener("pointercancel", pointerCancel);
+      renderer.domElement.removeEventListener("pointerleave", pointerLeave);
       clearSelection();
+      sculptOverlay.dispose();
       sky.dispose();
       light.shadow.dispose();
       controls.dispose();

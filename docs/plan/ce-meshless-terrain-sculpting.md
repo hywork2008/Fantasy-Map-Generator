@@ -1,7 +1,7 @@
 # CE meshless 手動起伏調整・地形スカルプト（第 2 段階）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S1 完了／Phase S2〜S4 未実装）
+- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S2 完了／Phase S3〜S4 未実装）
 - 対象:
   - 型・バリデーション: `src/city-editor/types/vector/relief.ts`、`src/city-editor/generators/vector/validation/environment.ts`
   - スカルプト・水系再計算コア: 新設 `src/city-editor/generators/vector/editing/terrainSculpt.ts`、新設 `src/city-editor/generators/vector/editing/terrainHydrology.ts`、`src/city-editor/generators/vector/generation/terrainGeneration.ts`、`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`
@@ -477,3 +477,26 @@ TOOLS ウィンドウタブ:
 - **テスト実行**: `terrainHydrology.test.ts`（7 件）、`terrainSculpt.test.ts`（10 件）、`heightmapHydrology.test.ts`（5 件）、`terrainGeneration.test.ts`（6 件）、`terrainAudit.test.ts`（2 件、改善後 `coastal-pass` 合格）、`validation/document.test.ts`（20 件）の **6 ファイル・全 50 テスト合格**（Biome 整形後に再実行確認済み）。
 - **`npm run lint`**: Biome チェック（4,770 ファイル、4 ファイル自動整形）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
 - 次工程: **Phase S2（3D ビュー直接スカルプト・ライブ頂点パッチ・3D ブラシ／水源マーカー／水位面プレビュー・真上視点）** へ進む。
+
+---
+
+## 13. Phase S2 実装・検証記録（2026-12-18）
+
+### 13.1 実装内容
+
+1. **3D スカルプト可視化・局所頂点パッチモジュール（`src/city-editor/renderers/vector/sculptPreview.ts`）**:
+   - `earthOrRockLinearColor`（`renderData.ts` 同一式の線形 RGB 変換）および `patchGroundGeometryFromGrid`（`hasReliefTerrain` メッシュ上の影響 BBox 内頂点 `y`・法線・勾配色のみを局所更新し、`needsUpdate` で `< 8 ms` 更新を実現）を実装した。
+   - `createVectorSculptOverlay` を実装し、ブラシ種別ごとの色分け 48 分割外周リング・`plateau` 内周リング・`ramp` 方向帯（`updateBrushCursor`）、クリック選択可能な水源ピン＆流量比例波紋リング（`setWaterSources`, `pickWaterSource`）、半透明青の水没基準面プレビュープレーン（`setFloodPreview`）、および平坦文書 1 ストローク目の一時 65×65 ライブ地形メッシュ（`updateFlatLivePreview`, `clearFlatLivePreview`）と `dispose()` を整備した。
+2. **3D 地形フラグとビューポート操作連携（`src/city-editor/renderers/vector/scene3d.ts`, `view3d.ts`）**:
+   - `scene3d.ts`: `ground.userData.hasReliefTerrain = Boolean(data.terrain)` を付与。
+   - `view3d.ts`: `Vector3dSculptCallbacks`（`mode: "off" | "sculpt" | "water-source"`）を受け取り、スカルプト有効時は `OrbitControls.mouseButtons` を左無効（`Alt`＋左ドラッグで一時回転復帰）・右回転・中パン・ホイールズームへ切替え、`Raycaster` で `model.ground` 上の世界座標を解決。`frameTopDown()`、`patchTerrainPreview`、`clearTerrainPreview`、`updateBrushCursor`、`setWaterSourcesOverlay`、`setFloodPreviewLevel` を実装した。
+3. **プレゼンテーションパネル橋渡し API（`src/city-editor/components/vector/VectorPresentationPanel.ts`）**:
+   - `is3dView`、`ensure3dView`（2D→3D 自動切替）、`frameTopDown`、および上記スカルプト・オーバーレイ操作 API（モック互換のオプショナル呼び出し付き）を追加し、`mountVector3d` 起動・再マウント時に状態を自動同期するようにした。
+
+### 13.2 検証結果
+
+- **新設単体テスト** [sculptPreview.test.ts](../../src/city-editor/renderers/vector/sculptPreview.test.ts)（全 3 テスト）:
+  - 勾配別線形頂点色、`patchGroundGeometryFromGrid` による影響範囲内頂点・法線・色更新と範囲外不変・非 relief メッシュでの安全スキップ、および `createVectorSculptOverlay` のブラシリング／`plateau`／`ramp`・水源レイキャストピック・水没プレビュー・平坦ライブメッシュ・破棄を検証した。
+- **テスト実行**: `sculptPreview.test.ts`（3 件）、`renderData.terrain.test.ts`（7 件）、`view3d.failure.test.ts`（1 件）、`VectorPresentationPanel.test.ts`（4 件）、`architecture.test.ts`（10 件）の **5 ファイル・全 25 テスト合格**。
+- **`npm run lint`**: Biome チェック（4,772 ファイル、修正 0 件）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
+- 次工程: **Phase S3（`TOOLS > Terrain` UI 統合：2D→3D 自動切替・7 種ブラシ・水源配置/流量・指定標高水没・水系/森林再計算・他ツール排他調停・i18n）** へ進む。

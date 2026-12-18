@@ -1,5 +1,7 @@
 import { MODEL_QUALITIES, type ModelQuality } from "@/buildings/modelQuality";
 import { mountPerformancePanel } from "@/city-editor/components/performancePanel";
+import type { DirtyGridBounds } from "@/city-editor/generators/vector/editing/terrainSculpt";
+import type { HeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
 import { createFogControls, readFogSettings } from "@/city-editor/renderers/fogControls";
@@ -13,7 +15,13 @@ import { createSunControls } from "@/city-editor/renderers/sunControls";
 import { readSunSettings, writeSunSettings } from "@/city-editor/renderers/sunLighting";
 import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
-import type { mountVector3d, VectorLighting, VectorPlanView } from "@/city-editor/renderers/vector/view3d";
+import type { VectorSculptBrushCursor } from "@/city-editor/renderers/vector/sculptPreview";
+import type {
+  mountVector3d,
+  Vector3dSculptCallbacks,
+  VectorLighting,
+  VectorPlanView
+} from "@/city-editor/renderers/vector/view3d";
 import {
   readModelQualityPreference,
   readSimplificationPreferences,
@@ -28,6 +36,7 @@ import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
 import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 import type { SimplificationPreference } from "@/city-editor/types/contracts/simplification";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorWaterSource } from "@/city-editor/types/vector/relief";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import { FOREST_3D_BUDGET } from "@/city3d/forestBudget";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
@@ -253,6 +262,18 @@ export function createVectorPresentationPanel(
   let displayed = read(),
     selected: VectorStage = displayed.urban ? "housing" : "regions",
     scene: ReturnType<typeof mountVector3d> | undefined;
+  let sculptCallbacks: Vector3dSculptCallbacks | null = null;
+  let waterSourcesOverlay: { sources: readonly VectorWaterSource[]; selectedId: string | null } = {
+    sources: [],
+    selectedId: null
+  };
+  let floodPreviewLevel: number | null = null;
+  const syncSculptToScene = (target: ReturnType<typeof mountVector3d> | undefined) => {
+    if (!target) return;
+    target.setSculptCallbacks?.(sculptCallbacks);
+    target.setWaterSourcesOverlay?.(waterSourcesOverlay.sources, waterSourcesOverlay.selectedId);
+    target.setFloodPreviewLevel?.(floodPreviewLevel);
+  };
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "ce-view-toggle";
@@ -328,8 +349,10 @@ export function createVectorPresentationPanel(
       );
       sceneDoc = doc;
       sceneStage = at;
+      syncSculptToScene(mounted);
       await mounted.ready;
       if (!current()) return;
+      syncSculptToScene(mounted);
       showStatus();
     } catch {
       // A view that could not start is never kept, even when the request that mounted it was superseded.
@@ -490,6 +513,38 @@ export function createVectorPresentationPanel(
     redraw() {
       sceneDoc = undefined;
       void draw3d();
+    },
+    is3dView() {
+      return view.value === "3d" && !host.hidden && Boolean(scene);
+    },
+    async ensure3dView() {
+      if (view.value !== "3d") view.value = "3d";
+      await draw3d();
+      return view.value === "3d" && !host.hidden && Boolean(scene);
+    },
+    frameTopDown() {
+      scene?.frameTopDown?.();
+    },
+    setSculptCallbacks(callbacks: Vector3dSculptCallbacks | null) {
+      sculptCallbacks = callbacks;
+      scene?.setSculptCallbacks?.(callbacks);
+    },
+    patchTerrainPreview(grid: HeightmapGrid, dirty: DirtyGridBounds) {
+      scene?.patchTerrainPreview?.(grid, dirty);
+    },
+    clearTerrainPreview() {
+      scene?.clearTerrainPreview?.();
+    },
+    updateBrushCursor(cursor: VectorSculptBrushCursor | null) {
+      scene?.updateBrushCursor?.(cursor);
+    },
+    setWaterSourcesOverlay(sources: readonly VectorWaterSource[], selectedId: string | null = null) {
+      waterSourcesOverlay = { sources, selectedId };
+      scene?.setWaterSourcesOverlay?.(sources, selectedId);
+    },
+    setFloodPreviewLevel(levelMeters: number | null) {
+      floodPreviewLevel = levelMeters;
+      scene?.setFloodPreviewLevel?.(levelMeters);
     },
     replay(recipe: VectorRecipe, commit: (doc: VectorCityDocument) => void) {
       stopReplay();

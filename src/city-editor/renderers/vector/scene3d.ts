@@ -485,6 +485,7 @@ export function createVectorScene(
       disposers.push(() => cover.dispose());
     }
     const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
+    ground.userData.hasReliefTerrain = Boolean(data.terrain);
     if (!data.terrain) {
       if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
       ground.position.set(0, -0.01, 0);
