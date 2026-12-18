@@ -8,6 +8,7 @@ import {
   migrateCastileSoapGood,
   migrateChemMedGoods,
   migrateColdLandShoreDeposits,
+  migrateCostShareValues,
   migrateDyeCropGoods,
   migrateDyedWoolClothGoods,
   migrateElectricalGoods,
@@ -200,6 +201,12 @@ const GOODS_CATALOG_STEPS_V4: readonly (() => boolean)[] = [
   migrateWardrobeWeight
 ];
 
+/** Steps added after version 4. */
+const GOODS_CATALOG_STEPS_V5: readonly (() => boolean)[] = [
+  // docs/plan/labor-per-good.md §10.19: values at materials and today's labour, the cost at 85% of the value.
+  migrateCostShareValues
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -231,16 +238,22 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 4,
+    version: 5,
     run: () => {
       const options = getWorldContext().options;
-      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 3)
-        ? GOODS_CATALOG_STEPS_V4
-        : isRepairAtVersion(options, "economy.goodsCatalog", 2)
-          ? [...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4]
-          : isRepairAtVersion(options, "economy.goodsCatalog", 1)
-            ? [...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4]
-            : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3, ...GOODS_CATALOG_STEPS_V4];
+      const after = (version: number) =>
+        [GOODS_CATALOG_STEPS_V2, GOODS_CATALOG_STEPS_V3, GOODS_CATALOG_STEPS_V4, GOODS_CATALOG_STEPS_V5]
+          .slice(version - 1)
+          .flat();
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 4)
+        ? after(4)
+        : isRepairAtVersion(options, "economy.goodsCatalog", 3)
+          ? after(3)
+          : isRepairAtVersion(options, "economy.goodsCatalog", 2)
+            ? after(2)
+            : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+              ? after(1)
+              : [...GOODS_CATALOG_STEPS, ...after(1)];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;

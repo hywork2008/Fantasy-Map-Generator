@@ -340,13 +340,14 @@ const HONEY_BARREL_VALUE = 1.5;
  */
 const MEAD_TUN_VALUE = 4.5;
 /**
- * Undyed cloth and clothes: the dyed ones' values (215 and 156) less the woad at 90% of value, and
- * scarlet with its kermes at about 36% (docs/plan/dyes-lead-pewter-1300.md §2.2). The clothes were 282
- * at the 4 kg wardrobe; at 1.6 kg their cloth is 0.444 of a bolt (docs/plan/labor-per-good.md §10.15).
+ * Undyed cloth and clothes, and scarlet: materials plus labour at the 1300 wage, the cost at 85% of the value
+ * (docs/plan/labor-per-good.md §10.19). Were 185, 143 and 30: the dyed ones' values less the woad, and the
+ * scarlet with its kermes at about 36% (docs/plan/dyes-lead-pewter-1300.md §2.2), before the spinning was
+ * counted in the cloth's labour (labor-per-good.md §10.1).
  */
-export const UNDYED_WOOL_CLOTH_VALUE = 185;
-export const UNDYED_WOOL_GARMENTS_VALUE = 143;
-export const SCARLET_CLOTH_VALUE = 30;
+export const UNDYED_WOOL_CLOTH_VALUE = 266;
+export const UNDYED_WOOL_GARMENTS_VALUE = 158;
+export const SCARLET_CLOTH_VALUE = 41;
 /** Pewter: a 100 kg lot of 80 kg of tin and 20 kg of lead (ingots are tonnes); model value. */
 export const PEWTER_TIN_PER_LOT = 0.08;
 export const PEWTER_LEAD_PER_LOT = 0.02;
@@ -1711,9 +1712,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#bd21ec",
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was
-    // 180 at the 4 kg wardrobe, less the cloth it no longer takes (docs/plan/labor-per-good.md §10.15).
-    value: 103,
+    // Materials plus labour at the 1300 wage (multiple 5), the cost at 85% of the value, at the 1.6 kg wardrobe and
+    // today's tailoring (docs/plan/labor-per-good.md §10.15, §10.19); was 180, then 103.
+    value: 70,
     chance: 0,
     // 1.6 t finished ordinary wardrobes from 1.778 t of cloth, with modeled 10% cutting loss.
     // Lighter linen wardrobes are a separate product, sharing household replacement demand.
@@ -3783,8 +3784,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b5a2bd",
-    // Wool plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 7.
-    value: 16,
+    // Wool plus labour at the 1300 wage, the cost at 85% of the value (docs/plan/labor-per-good.md §10.19); was 16
+    // (wool-chain-prices-1300.md §3).
+    value: 20.6,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Cloth"],
     unit: "bale"
@@ -3810,8 +3812,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing", "luxury"],
     icon: "good-garments",
     color: "#754b8e",
-    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 12.
-    value: 21,
+    // Cloth plus labour at the 1300 wage, the cost at 85% of the value (docs/plan/labor-per-good.md §10.19); was 21
+    // (wool-chain-prices-1300.md §3).
+    value: 28.2,
     chance: 0,
     recipes: TEXTILE_RECIPES["Fine Wool Garments"],
     unit: "wardrobe lot",
@@ -3823,8 +3826,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#e5d9bd",
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 130.
-    value: 165,
+    // Materials plus labour at the 1300 wage (multiple 5), the cost at 85% of the value, at today's tailoring
+    // (docs/plan/labor-per-good.md §10.19); was 165 (wage-multiple-1300.md §4).
+    value: 123,
     chance: 0,
     // 1,000 lighter wardrobes, 2.16 t after 10% cutting loss from twelve 200 kg bales.
     recipes: TEXTILE_RECIPES["Linen Garments"],
@@ -3837,9 +3841,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#b9afa0",
-    // Wool plus labour at the 1300 wage (multiple 5) at 90% of value
-    // (docs/plan/wool-chain-prices-1300.md §3); was 98.
-    value: 215,
+    // Wool and woad plus labour at the 1300 wage (multiple 5), the cost at 85% of the value
+    // (docs/plan/labor-per-good.md §10.19); was 215 before the spinning was counted (wool-chain-prices-1300.md §3).
+    value: 297,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Cloth"],
     unit: "wardrobe bolt",
@@ -3851,9 +3855,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#a28b73",
-    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 315 at
-    // the 4 kg wardrobe, less the cloth it no longer takes (docs/plan/labor-per-good.md §10.15).
-    value: 156,
+    // Cloth plus labour at the 1300 wage, the cost at 85% of the value, at the 1.6 kg wardrobe and today's
+    // tailoring (docs/plan/labor-per-good.md §10.15, §10.19); was 315, then 156.
+    value: 174,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Garments"],
     unit: "wardrobe lot",
@@ -3892,8 +3896,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing"],
     icon: "good-cloth",
     color: "#a69b89",
-    // Cloth plus labour at the 1300 wage at 90% of value (docs/plan/wool-chain-prices-1300.md §3); was 10.
-    value: 18,
+    // Cloth plus labour at the 1300 wage, the cost at 85% of the value (docs/plan/labor-per-good.md §10.19); was 18
+    // (wool-chain-prices-1300.md §3).
+    value: 23.1,
     chance: 0,
     recipes: TEXTILE_RECIPES["Wool Blankets"],
     unit: "blanket lot",
@@ -6127,8 +6132,30 @@ export function migrateWool1300Values(): boolean {
 export const WARDROBE_WEIGHT_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
   Garments: [180, 103],
   "Wool Garments": [315, 156],
-  [UNDYED_WOOL_GARMENTS]: [282, UNDYED_WOOL_GARMENTS_VALUE]
+  [UNDYED_WOOL_GARMENTS]: [282, 143]
 };
+
+/**
+ * Values at materials plus labour at the 1300 wage, the cost at 85% of the value (docs/plan/labor-per-good.md
+ * §10.19): the spinning (§10.1) had put the wool cloth's cost above its value. Only a value still at its former
+ * default changes.
+ */
+export const COST_SHARE_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  "Wool Cloth": [215, 297],
+  "Undyed Wool Cloth": [185, UNDYED_WOOL_CLOTH_VALUE],
+  "Fine Wool Cloth": [16, 20.6],
+  "Scarlet Cloth": [30, SCARLET_CLOTH_VALUE],
+  "Wool Garments": [156, 174],
+  [UNDYED_WOOL_GARMENTS]: [143, UNDYED_WOOL_GARMENTS_VALUE],
+  Garments: [103, 70],
+  "Linen Garments": [165, 123],
+  "Wool Blankets": [18, 23.1],
+  "Fine Wool Garments": [21, 28.2]
+};
+
+export function migrateCostShareValues(): boolean {
+  return applyValueChanges(COST_SHARE_VALUE_CHANGES);
+}
 
 export function migrateWardrobeWeight(): boolean {
   const goods = getGoods();
