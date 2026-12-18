@@ -65,6 +65,23 @@ const CROWN_MAX_METERS = 24;
 const CROWN_END_DEGREES = 32;
 /** Past a cliff the crown is only this wide, so the cliff starts just outside the brow (castle scarp §6.1). */
 const CROWN_CLIFF_RUN_METERS = 6;
+/**
+ * Natural spurs down the way up and the opposite side (`StrongholdBlueprint.spurs`): the crest's fall per class, the
+ * width its top is rounded over, and the most its sides' faces are steepened to so the spur, not a cone of the face,
+ * carries the slope. Spurs leave a side whose face is already this steep (a mesa's) alone.
+ */
+const SPUR_CREST_DEGREES: Readonly<Record<FortReliefClass, number>> = { hill: 12, upland: 16, mountain: 20 };
+const SPUR_CREST_WIDTH_METERS: Readonly<Record<FortReliefClass, number>> = { hill: 10, upland: 14, mountain: 18 };
+const SPUR_SIDE_MAX_DEGREES = 45;
+/** The spur's root stands this far inside the brow, so nothing is left between the summit and the crest. */
+const SPUR_ROOT_INSET_METERS = 2;
+/** The spur's start stands this far under the summit (or the lower ward), under the crown's first fall. */
+const SPUR_START_DROP_METERS = 2;
+/** The spur down the way up meets the ground this far short of the foot hub (its plan warp included). */
+const SPUR_HUB_MARGIN_METERS = 90;
+/** Share of a spur's length each of its inner points wanders aside by at most, and how many there are. */
+const SPUR_BEND_SHARE = 0.07;
+const SPUR_BENDS = 3;
 /** Share of a cliff's drop its talus takes (`talusDropShare`). */
 export const CLIFF_TALUS_SHARE = 0.2;
 
@@ -175,6 +192,16 @@ export interface StrongholdTerrace {
   face?: VectorRockFace;
 }
 
+/** A natural spur the rock mass carries down from its brow (`VectorReliefRockMassPart.spurs`). */
+export interface StrongholdSpur {
+  line: Point[];
+  /** Level relative to the hub at the line's first point. */
+  startRise: number;
+  gradePercent: number;
+  crestWidthMeters: number;
+  flankDegrees: number;
+}
+
 export interface StrongholdAccessLine {
   line: Point[];
   /** Level relative to the hub at the line's first point. */
@@ -204,6 +231,8 @@ export interface StrongholdBlueprint {
   faces: { from: number; to: number; face: VectorRockFace }[];
   terraces: StrongholdTerrace[];
   access: StrongholdAccessLine[];
+  /** Ridges down the way up and the opposite side, where the brow does not fall by cliffs. */
+  spurs: StrongholdSpur[];
   accessBearing: number;
   /** The rounded crown past the summit's brow (stepped castle §9.1); absent on a mesa or a lowland mound. */
   crown?: { dropMeters: number; runMeters: number; cliffRunMeters?: number };
@@ -613,6 +642,38 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       };
     return face;
   });
+  // The sides toward the way up and away from it fall by natural slopes. Left to the faces they would stand as half
+  // cones round the brow; a spur down each carries them instead, and their faces steepen to its flanks so the spur
+  // shows as the ridge it is.
+  const n = faceOfEdge.length,
+    edgeAt = (bearing: number) => Math.floor((((bearing % TAU) + TAU) % TAU) / (TAU / n)) % n,
+    spurSide = (face: VectorRockFace) =>
+      !lowland && (face.kind === "slope" || (face.kind === "steep" && face.slopeDegrees < SPUR_SIDE_MAX_DEGREES)),
+    spurBearings: number[] = [],
+    steepened = new Set<number>(),
+    sideDegrees = Math.min(SPUR_SIDE_MAX_DEGREES, spec.spurFlankDegrees + 4);
+  const sheerKey = JSON.stringify(sheer);
+  for (const bearing of [accessBearing, accessBearing + Math.PI]) {
+    const first = edgeAt(bearing),
+      face = faceOfEdge[first];
+    // A spur's apron runs on round behind it: facing a landform's defining scarp it would bury that wall.
+    if (steepened.has(first) || !spurSide(face) || JSON.stringify(faceOfEdge[edgeAt(bearing + Math.PI)]) === sheerKey)
+      continue;
+    spurBearings.push(bearing);
+    const key = JSON.stringify(face),
+      run = [first];
+    for (let i = (first + 1) % n; i !== first && JSON.stringify(faceOfEdge[i]) === key; i = (i + 1) % n) run.push(i);
+    for (let i = (first - 1 + n) % n; i !== first && JSON.stringify(faceOfEdge[i]) === key; i = (i - 1 + n) % n)
+      run.push(i);
+    const side: VectorRockFace = {
+      kind: "steep",
+      slopeDegrees: face.kind === "steep" ? Math.max(face.slopeDegrees, sideDegrees) : sideDegrees
+    };
+    for (const i of run) {
+      faceOfEdge[i] = side;
+      steepened.add(i);
+    }
+  }
   const faces: StrongholdBlueprint["faces"] = [];
   for (let i = 0; i < faceOfEdge.length; i++) {
     const last = faces.at(-1);
@@ -640,6 +701,38 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
       ...(lowland ? {} : { face: cliff })
     });
   }
+  // Each spur starts at the brow (past the lower ward down the way up), its crest falling at the class's grade; the
+  // one down the way up falls at least fast enough to meet the ground short of the foot hub.
+  const spurRng = makeRng(`${input.seed}:stronghold-spur:${archetype}:${reliefClass}`),
+    spurs: StrongholdSpur[] = spurBearings.map(bearing => {
+      const front = angleDiff(bearing, accessBearing) < 1e-6,
+        ward = front && wardDrop > 0,
+        rootDist = ward
+          ? exit + wardLength - SPUR_ROOT_INSET_METERS
+          : browRadius(bearing, axis) - SPUR_ROOT_INSET_METERS,
+        startRise = Math.max(1, (ward ? summitRise - wardDrop : summitRise) - SPUR_START_DROP_METERS),
+        room = footDistActual - rootDist - SPUR_HUB_MARGIN_METERS;
+      let grade = Math.tan(SPUR_CREST_DEGREES[reliefClass] * DEG);
+      if (front && room > 1) grade = Math.max(grade, startRise / room);
+      const length = startRise / grade + 30,
+        line: Point[] = [at(castlePoint, bearing, rootDist)];
+      // The crest wanders aside as it goes, more the further from the brow, and comes back to the bearing at its end.
+      let aside = 0;
+      for (let k = 1; k <= SPUR_BENDS; k++) {
+        aside += spurRng.range(-SPUR_BEND_SHARE, SPUR_BEND_SHARE) * length;
+        line.push(
+          at(at(castlePoint, bearing, rootDist + (length * k) / (SPUR_BENDS + 1)), bearing + Math.PI / 2, aside)
+        );
+      }
+      line.push(at(at(castlePoint, bearing, rootDist + length), bearing + Math.PI / 2, aside));
+      return {
+        line,
+        startRise,
+        gradePercent: Math.min(100, grade * 100),
+        crestWidthMeters: SPUR_CREST_WIDTH_METERS[reliefClass],
+        flankDegrees: spec.spurFlankDegrees
+      };
+    });
   const crownDrop = Math.min(CROWN_MAX_METERS, Math.max(CROWN_MIN_METERS, summitRise * CROWN_RISE_SHARE)),
     crown =
       steppedBrow && archetype !== "pinnacle"
@@ -665,6 +758,7 @@ export function buildStrongholdBlueprint(input: StrongholdBlueprintInput): Stron
     faces,
     terraces,
     access,
+    spurs,
     accessBearing,
     feasible: (best?.broken ?? 1) === 0
   };

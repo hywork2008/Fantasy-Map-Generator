@@ -104,6 +104,19 @@ export interface VectorReliefRockMassPart {
   /** Bearing (radians from +X) down the natural approach spur from the summit brow (redesign R1). */
   accessBearing?: number;
   /**
+   * Natural spurs (ridges) the mass carries down from its brow: along each line, from its first point outward, the
+   * crest falls from `startMeters` at `gradePercent`, rounded over `crestWidthMeters` (widening by a tenth of the
+   * distance out), its flanks at `flankDegrees`, wherever that stands higher than the faces. Behind its first point it
+   * adds nothing, so the cliffs round the summit stay. At most 4. Absent in documents saved before it.
+   */
+  spurs?: {
+    line: Point[];
+    startMeters: number;
+    gradePercent: number;
+    crestWidthMeters: number;
+    flankDegrees: number;
+  }[];
+  /**
    * A rounded crown (stepped castle §9.1): past the summit's brow the ground first falls `dropMeters` over `runMeters`,
    * steepening as it goes, before the faces take the rest of the drop. Absent: the faces start at the brow.
    * `cliffRunMeters` (castle scarp §6.1): past a cliff the crown is only this wide, its drop scaled with it, so the

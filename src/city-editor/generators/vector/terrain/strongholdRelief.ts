@@ -279,6 +279,17 @@ export function buildStrongholdRelief(input: StrongholdReliefInput): StrongholdR
     // Only the terraces fall by the default face: as the flanks of the spur the way up runs down.
     defaultFace: { kind: "steep", slopeDegrees: FORT_RELIEF_CLASS_SPECS[blueprint.reliefClass].spurFlankDegrees },
     accessBearing: blueprint.accessBearing,
+    ...(blueprint.spurs.length
+      ? {
+          spurs: blueprint.spurs.map(sp => ({
+            line: sp.line,
+            startMeters: hubMeters + sp.startRise,
+            gradePercent: sp.gradePercent,
+            crestWidthMeters: sp.crestWidthMeters,
+            flankDegrees: sp.flankDegrees
+          }))
+        }
+      : {}),
     ...(blueprint.crown ? { crown: blueprint.crown } : {}),
     ...(blueprint.access.length
       ? {

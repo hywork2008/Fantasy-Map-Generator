@@ -476,6 +476,28 @@ function validRockMass(part: unknown): boolean {
         return false;
   }
   if (part.accessBearing !== undefined && !finite(part.accessBearing)) return false;
+  if (part.spurs !== undefined) {
+    if (!Array.isArray(part.spurs) || part.spurs.length > 4) return false;
+    for (const s of part.spurs as unknown[])
+      if (
+        !record(s) ||
+        !Array.isArray(s.line) ||
+        s.line.length < 2 ||
+        s.line.length > 64 ||
+        !s.line.every(reliefPoint) ||
+        !finite(s.startMeters) ||
+        (s.startMeters as number) > (part.summitMeters as number) ||
+        !finite(s.gradePercent) ||
+        (s.gradePercent as number) <= 0 ||
+        (s.gradePercent as number) > 100 ||
+        !finite(s.crestWidthMeters) ||
+        (s.crestWidthMeters as number) <= 0 ||
+        !finite(s.flankDegrees) ||
+        (s.flankDegrees as number) < 10 ||
+        (s.flankDegrees as number) > 80
+      )
+        return false;
+  }
   if (part.crown !== undefined) {
     const c = part.crown;
     if (!record(c) || !finite(c.dropMeters) || !finite(c.runMeters) || (c.dropMeters as number) < 0) return false;
