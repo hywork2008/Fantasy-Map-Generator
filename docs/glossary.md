@@ -84,6 +84,7 @@
 | --- | --- | --- | --- |
 | `collectGlobalTradeOpportunitiesForGood` の `candidate` | 普通の取引 | 自然な余りの取引 | 自身の需要で足りない市場（羊毛では外国の買い手のいる港も）へ、余った市場から運ぶ取引 |
 | `addSpeculativeGlobalTradeOpportunities`、`estimateSpeculativeTrade` | 投機の取引 | 投機、投機的経路 | 需要で足りない市場が無くても、値段の差で運ぶ取引。行き先の値段で売る（2026-12-19 から、[wool-caravan-speculation-20261219.md](analytics/wool-caravan-speculation-20261219.md)） |
+| `saleUnitPrice` | 知らせの売値 | 決めた時の売値 | 商家が取引を決めた時の、行き先の知らせの値段。着いた時の払いには使わず、着いた日の行き先の値段で売る（2026-12-19 から、[labor-per-good.md](plan/labor-per-good.md) §10.25） |
 
 ## 再生成
 

@@ -8,7 +8,8 @@ import {
   getMarkets,
   initEconomyContext,
   setCaravans,
-  setDeals
+  setDeals,
+  setMarkets
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
@@ -16,7 +17,7 @@ import { CaravanMovement } from "./caravanMovement";
 import { bakeCaravanTravelLegs, Caravans, getCaravanTravelTime } from "./caravans";
 import { ExportStaging } from "./exportStaging";
 import type { Good } from "./goods-generator";
-import type { Caravan } from "./marketTypes";
+import type { Caravan, Market } from "./marketTypes";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
 import { TradeAnimation } from "./trade-animation";
 import { setCargoDepartureObserver } from "./tradeStageObserver";
@@ -559,6 +560,53 @@ describe("caravan arrival volume tracking", () => {
     const volume = getMarkets()[0].caravanArrivalVolume ?? 0;
     expect(volume).toBeGreaterThan(15);
     expect(volume).toBeLessThan(40 + 15);
+  });
+
+  // labor-per-good.md §10.25: the house sells at the importer's price on arrival and bears a misread price itself.
+  it("sells arriving cargo at the importer's price that day, not the price the house's letters gave", () => {
+    worldContext.pack.goods = [{ i: 0, name: "Wool", tags: [] } as unknown as Good];
+    const buyer = getMarkets()[0];
+    buyer.goods[0] = { stock: 0, price: 10 };
+    buyer.marketTreasury = { balance: 1000, tradeWorkingCapital: 0, tradeCapitalLocked: 0, tradeCapitalPaid: true };
+    const seller = {
+      i: 2,
+      centerBurgId: 0,
+      color: "#000",
+      goods: { 0: { stock: 0, price: 5 } },
+      marketTreasury: { balance: 0, tradeWorkingCapital: 0, tradeCapitalLocked: 90, tradeCapitalPaid: true }
+    } as unknown as Market;
+    setMarkets([buyer, seller]);
+    setCaravans([
+      {
+        i: 1,
+        seller: 2,
+        sellerType: "market",
+        buyer: 1,
+        buyerType: "market",
+        payload: [{ goodId: 0, units: 3, value: 90, lockedCapital: 90, saleUnitPrice: 50 }],
+        units: 3,
+        value: 90,
+        draftAnimalId: "horse",
+        routeSegments: [],
+        totalDistance: 0,
+        currentDistance: 0,
+        travelLegs: [{ endKm: 0, speedKmPerDay: 1 }],
+        state: "transit"
+      } as Caravan
+    ]);
+
+    simulationContext.worldSettings = { "fmg-long-distance-trade": "on", "fmg-caravan-raids": "off" };
+    try {
+      Caravans.tick(1);
+    } finally {
+      delete simulationContext.worldSettings;
+    }
+
+    // 3 units at the importer's 10, not the letters' 50: the house lost 60 on its 90.
+    // The buyer also moves some of its cash into its own trade capital meanwhile: count both.
+    expect(buyer.marketTreasury!.balance + buyer.marketTreasury!.tradeWorkingCapital!).toBeCloseTo(970);
+    expect(seller.marketTreasury!.tradeWorkingCapital).toBeCloseTo(30);
+    expect(seller.marketTreasury!.tradeCapitalLocked).toBeCloseTo(0);
   });
 
   it("adds a market's cargo to the buyer's stock but not a town's haul it already sold there", () => {

@@ -42,6 +42,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { discardLivestockCargo } from "./livestockLots";
 import { utilizationOf } from "./marketFlowBudget";
+import { getWarPriceModifier } from "./marketPricing";
 import { getMarketGood } from "./marketPurchases";
 import { Markets } from "./markets-generator";
 import type {
@@ -294,6 +295,13 @@ function restoreLoadingCargoToOrigin(caravan: Caravan): void {
   }
 }
 
+/** The importer's price for a good on the day cargo arrives, as the trade quotes it (war included); null without one. */
+function arrivalUnitPrice(market: Market | undefined, goodId: number): number | null {
+  const price = market?.goods[goodId]?.price;
+  if (!market || !(price !== undefined && price > 0)) return null;
+  return price * getWarPriceModifier(market.centerBurgId, goodId);
+}
+
 function settlePayloadCapital(caravan: Caravan, outcome: "arrived" | "lost"): void {
   if (caravan.sellerType !== "market") return;
   const buyerMarket = caravan.buyerType === "market" ? getMarketById(caravan.buyer) : undefined;
@@ -308,9 +316,10 @@ function settlePayloadCapital(caravan: Caravan, outcome: "arrived" | "lost"): vo
       if (buyerMarket) MerchantTradeCapital.releaseEscrow(buyerMarket.i, item.escrowAmount ?? 0);
       continue;
     }
-    // The importer buys at the price the house knew when it struck the deal; cargo booked before
-    // that price was kept sells at today's price there.
-    const unitPrice = item.saleUnitPrice ?? buyerMarket?.goods[item.goodId]?.price ?? 0;
+    // The house sells at the importer's price on the day the cargo arrives: it struck the deal on its letters' price,
+    // and a misread price is its loss (or gain), not the importer's. Before, the importer paid the letters' price,
+    // up to twice its own (docs/analytics/wool-caravan-speculation-20261219.md §4, labor-per-good.md §10.25).
+    const unitPrice = arrivalUnitPrice(buyerMarket, item.goodId) ?? item.saleUnitPrice ?? 0;
     MerchantTradeCapital.settleArrival(
       caravan.seller,
       locked,

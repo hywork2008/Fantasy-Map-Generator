@@ -1,12 +1,14 @@
 // Why caravans carry wool into a market whose wool sits at the price floor (docs/plan/labor-per-good.md §10.22).
 // Each month: every wool trade-stage event (ordinary candidates, speculative opportunities, refusals, deals) with
 // both markets' price and stock at that moment, every wool booking into the export warehouse with its sale price,
+// every paid cargo's settlement on arrival, all goods (`settleArrival`: the sale against the house's locked capital),
 // and every market's wool price, value ratio, stock, port flag, closed-market flag and herd factor. Before §10.23 the
 // closed flag meant a market without a port (the run of 19f091bc8); from §10.23 a market no trade route joins to one.
 // Usage (repo root): npx tsx <this> <map.fmg> <out.jsonl> <months>
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { ExportStaging } from "../../../src/extensions/economy/generators/exportStaging";
+import { MerchantTradeCapital } from "../../../src/extensions/economy/generators/merchantTradeCapital";
 import { setTradeStageObserver } from "../../../src/extensions/economy/generators/tradeStageObserver";
 import { getWoolExportPortIds } from "../../../src/extensions/economy/generators/woolExport";
 import { getWoolOpenMarketIds } from "../../../src/extensions/economy/generators/woolHerdBalance";
@@ -29,6 +31,21 @@ const side = (id: number) => {
 };
 let events: unknown[] = [];
 let bookings: unknown[] = [];
+let arrivals = { count: 0, sale: 0, locked: 0, losses: 0, lossAmount: 0, delivered: 0 };
+const settle = MerchantTradeCapital.settleArrival.bind(MerchantTradeCapital);
+MerchantTradeCapital.settleArrival = (marketId, locked, buyerId, saleValue = 0, escrow = 0, countAsArrival = true) => {
+  if (locked > 0 && buyerId !== undefined) {
+    arrivals.count++;
+    arrivals.sale += saleValue;
+    arrivals.locked += locked;
+    if (countAsArrival) arrivals.delivered++;
+    if (saleValue < locked) {
+      arrivals.losses++;
+      arrivals.lossAmount += locked - saleValue;
+    }
+  }
+  return settle(marketId, locked, buyerId, saleValue, escrow, countAsArrival);
+};
 setTradeStageObserver(event => {
   if (event.goodId !== wool.i) return;
   events.push({ ...event, ex: side(event.exporterId), im: side(event.importerId) });
@@ -51,6 +68,7 @@ writeFileSync(output, `${JSON.stringify({ header: true, file: input, woolValue: 
 for (let month = 1; month <= Number(length); month++) {
   events = [];
   bookings = [];
+  arrivals = { count: 0, sale: 0, locked: 0, losses: 0, lossAmount: 0, delivered: 0 };
   await advanceWorld(host, { months: 1 });
   const ports = getWoolExportPortIds();
   const open = getWoolOpenMarketIds(ports);
@@ -63,7 +81,7 @@ for (let month = 1; month <= Number(length); month++) {
     ratio: r((m.goods[wool.i]?.price ?? 0) / wool.value),
     s: r(m.goods[wool.i]?.stock)
   }));
-  appendFileSync(output, `${JSON.stringify({ month, markets, bookings, events })}\n`);
+  appendFileSync(output, `${JSON.stringify({ month, markets, bookings, events, arrivals })}\n`);
   console.error(`[trade] month ${month}`);
 }
 process.exit(0);
