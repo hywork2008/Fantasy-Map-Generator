@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0・R1 完了（2026-12-18〜19、§11）。次は R2 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R2 完了（2026-12-18〜19、§11）。次は R3 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -285,4 +285,39 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - EA の WCS は、日を改めても GetCoverage が 429 を返す。5km タイルの一括取得のファイル名の決まりも見つからなかった。イングランドの4か所（コーフ城・バンバラ城・ボディアム城・ビーストン城）は、取得の方法が決まるまで止める。
   - ザクセンのタイルの URL は見つかっていない。
 - テスト: `src/city-editor/data/references/castles/references.test.ts` を足した。焼いた城の保存データが `assertVectorDocument` を通り、格子が図枠を覆うことを確かめる。これと、起伏の検証を使う既存のテスト4本（`terrain.test.ts`、`rockMass.test.ts`、`fortTerrain.test.ts`、`heightmapEngine.test.ts`）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R2（水と城の部品、ガイヤール城とブルタング）
+
+- **部品の置き方** `scripts/castleReferenceParts.mts`: 城ごとの `src/city-editor/data/references/castles/<id>.parts.json` を、`bakeCastleReference.mts` が地形の後に置く。
+  - **水**（`site.water`、水面は `relief.waterLevels`）は元データから作る。LiDAR は水の底を測れないので、水の下の地面は `depthMeters` だけ下げた。
+    - `no-return`: DTM と DSM のどちらにも値が無い所。LiDAR は水面で返らないため（AHN）。
+    - `below`: 決めた高さ以下の地面がまとまった所（IGN。水面は仮想の点で平らに埋められている）。
+    - 面積が `minAreaMeters2` 以上のまとまりだけを残す。輪郭は既存の `extractWaterPolygonsFromCellMask` で取る。
+  - **幕壁**: DSM − DTM と陰影図から手でなぞった閉じた壁の道（`role: "wall"`、`origin: "manual"`）と壁の環。入れ子は `parent`。
+  - **門**: 指定した点に一番近い区間の中ほどに置き、壁を横切る短い道（片側 9.5 m）を付ける（`createVectorGate`）。
+  - **主塔・塔**: なぞった床の形を押し出しの配置（`modelId: "reference:massing"`、`display.provenance: "massing"`）にした。高さは床の中の DSM − DTM の上位 10% の値。
+  - **家**: `buildings: "no-return-ground"` は、DTM に穴があり DSM に値がある所を家とする。四角い形だけを残す。
+    - 残す条件: 面積 25〜3,000 m²、短い辺 3 m 以上、縦横比 8 以下、外接長方形の 45% 以上を埋める、水に接しない。
+    - 水際の木や橋、木の下の道を家と見誤らないための条件である。
+- **ガイヤール城**:
+  - 水: セーヌ川を水面 9.0 m の水域1つにした（22.6 万 m²、深さ 2 m と仮定）。
+    - 8.75 m では、川の仮想の点の三角形の一部（8.8 m）が陸として残った。9.0 m に上げて大半は消えたが、小さな三角形が岸に少し残る。
+  - 幕壁3つ（内郭・中郭・外郭。内郭は中郭の内側）と門3つ（内郭は中郭へ、中郭と外郭は堀を挟んで向き合う）。
+  - 押し出し3つ（主塔、外郭の塔2つ）。
+  - 町（レ・ザンドリ）の家は、IGN の DTM に穴が無いので置いていない。
+- **ブルタング**:
+  - 水: 水堀と池を、水面の高さごとに7つの水域にした（12.7 万 m²、深さ 1.5 m と仮定）。
+  - 家: 287 軒。
+  - 幕壁は置いていない。ブルタングの稜堡と塁は土で、DTM の地形にそのまま写っているため。石の幕壁として描くと、土の塁の上に石の壁が立ってしまう（§5.2 の「稜堡・土塁は地形に写る」）。
+- **検証**:
+  - 2つとも `assertVectorDocument` を通った。
+  - 城の水辺の規約（`detectWallWaterViolations`、2 m）の違反は 0。スクリプトは違反があると書き出さない。
+  - 保存データは 1.77 MB・1.56 MB。
+- **CE で確かめたこと**（Chrome、3D で拡大）:
+  - ガイヤール城: 堀を巡る3つの幕壁が地形の上に立ち、壁の塔は CE が自動で足した。主塔と外郭の塔は円柱、門の道も描かれた。
+  - ブルタング: 星形の水堀と、要塞の中と北西の村の家が描かれた。
+  - ブラウザーの誤りは出なかった。
+- **気づいたこと**: 3D の地面に、数 m 角の段々が見える（特にガイヤール城の堀の斜面）。格子は 2 m なので、3D の地面を作る時の細かさが格子より粗いと考えられる。R4 の比較の前に原因を調べる。
+- **確認用の画像**: `temp/castle-reference/<id>/parts.png` に、陰影図の上の水（青）・壁（赤）・門の道（緑）・押し出し（黄）を出す。
+- テスト: `references.test.ts` に城の水辺の規約の検査を足した（2件通過）。`npm run lint` は指摘なし。
 
