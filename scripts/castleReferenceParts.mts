@@ -1,0 +1,508 @@
+/**
+ * The water, walls and structures of a reference castle (docs/plan/ce-meshless-real-castle-references.md §5.2, R2),
+ * laid on the document `bakeCastleReference.mts` builds from the castle's `<id>.parts.json`.
+ *
+ * - Water comes from the source rasters: `no-return` takes the ground where neither the DTM nor the DSM has a return
+ *   (LiDAR finds no ground on water), `below` the ground at or below a given level joined in large runs. The ground
+ *   under the water is lowered by `depthMeters`, since LiDAR does not see the bed.
+ * - Walls are traced by hand from the DSM − DTM image and the hillshade, in local metres (+y north): closed curtain
+ *   walls (`role: "wall"`) with their circuits and gates. A gate takes a short road across its wall.
+ * - Structures (keep, towers, halls) are traced footprints drawn as massing (`display.provenance: "massing"`), as high
+ *   as the DSM − DTM inside them unless the file gives a height.
+ * - `buildings: "no-return-ground"` adds the houses a LiDAR source left as holes in the DTM but not in the DSM.
+ */
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { createVectorGate, setWallCircuit } from "../src/city-editor/generators/vector/editing/network";
+import type { HeightmapGrid } from "../src/city-editor/generators/vector/terrain/heightmapEngine";
+import { extractWaterPolygonsFromCellMask } from "../src/city-editor/generators/vector/terrain/heightmapHydrology";
+import type { Point } from "../src/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath, VectorPlacement } from "../src/city-editor/types/vector/document";
+import type { VectorReliefLatticePart } from "../src/city-editor/types/vector/relief";
+
+const require = createRequire(import.meta.url);
+const { PNG } = require("pngjs");
+
+export interface CastleParts {
+  water?:
+    | { method: "no-return"; minAreaMeters2: number; depthMeters: number }
+    | { method: "below"; levelMeters: number; minAreaMeters2: number; depthMeters: number };
+  buildings?: "no-return-ground";
+  walls?: {
+    id: string;
+    points: Point[];
+    halfWidthMeters: number;
+    parent?: string;
+    /** A gate on the wall segment whose middle is nearest `near`. */
+    gates?: { near: Point; widthMeters: number }[];
+  }[];
+  structures?: {
+    id: string;
+    kind: "landmark" | "facility";
+    polygon?: Point[];
+    circle?: { center: Point; radiusMeters: number };
+    heightMeters?: number;
+  }[];
+  /** The part of the frame the check image shows: [west, south, east, north] in local metres. */
+  view?: [number, number, number, number];
+}
+
+/** A north-up raster in local metres (+y north), as `bakeCastleReference.mts` reads its sources. */
+export interface LocalRaster {
+  at: (x: number, y: number) => number;
+  /** True where the source had no height before its holes were filled. */
+  hole: (x: number, y: number) => boolean;
+  /** Pixel centres of the window, in local metres, for searches over the raster. */
+  pixel: number;
+  west: number;
+  north: number;
+  width: number;
+  height: number;
+}
+
+export interface PartsReport {
+  waterBodies: number;
+  waterAreaMeters2: number;
+  walls: number;
+  gates: number;
+  structures: number;
+  buildings: number;
+}
+
+// --- Geometry ----------------------------------------------------------------------------------------------------
+
+const signedArea = (ring: readonly Point[]) =>
+  ring.reduce((sum, [x, y], i) => {
+    const [nx, ny] = ring[(i + 1) % ring.length];
+    return sum + x * ny - nx * y;
+  }, 0) / 2;
+
+function inside(ring: readonly Point[], [x, y]: Point): boolean {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i],
+      [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+function centroid(ring: readonly Point[]): Point {
+  const a = signedArea(ring);
+  let cx = 0,
+    cy = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x, y] = ring[i],
+      [nx, ny] = ring[(i + 1) % ring.length],
+      cross = x * ny - nx * y;
+    cx += (x + nx) * cross;
+    cy += (y + ny) * cross;
+  }
+  return [cx / (6 * a), cy / (6 * a)];
+}
+
+const counterClockwise = (ring: Point[]): Point[] => (signedArea(ring) < 0 ? [...ring].reverse() : ring);
+
+function circle(center: Point, radius: number, sides = 16): Point[] {
+  return Array.from({ length: sides }, (_, i) => {
+    const a = (2 * Math.PI * i) / sides;
+    return [center[0] + radius * Math.cos(a), center[1] + radius * Math.sin(a)] as Point;
+  });
+}
+
+function convexHull(points: Point[]): Point[] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Point[] = [],
+    upper: Point[] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower.at(-2)!, lower.at(-1)!, q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  for (const q of [...p].reverse()) {
+    while (upper.length >= 2 && cross(upper.at(-2)!, upper.at(-1)!, q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+/** The smallest rectangle round the points, grown by `pad` on each side (a house's walls round its pixel centres). */
+function minAreaRectangle(points: Point[], pad: number): Point[] {
+  const hull = convexHull(points);
+  let best: { area: number; ring: Point[] } | undefined;
+  for (let i = 0; i < hull.length; i++) {
+    const [ax, ay] = hull[i],
+      [bx, by] = hull[(i + 1) % hull.length],
+      len = Math.hypot(bx - ax, by - ay);
+    if (len < 1e-9) continue;
+    const ux = (bx - ax) / len,
+      uy = (by - ay) / len;
+    let minU = Infinity,
+      maxU = -Infinity,
+      minV = Infinity,
+      maxV = -Infinity;
+    for (const [x, y] of hull) {
+      const u = x * ux + y * uy,
+        v = -x * uy + y * ux;
+      minU = Math.min(minU, u);
+      maxU = Math.max(maxU, u);
+      minV = Math.min(minV, v);
+      maxV = Math.max(maxV, v);
+    }
+    minU -= pad;
+    maxU += pad;
+    minV -= pad;
+    maxV += pad;
+    const area = (maxU - minU) * (maxV - minV);
+    if (best && best.area <= area) continue;
+    const corner = (u: number, v: number): Point => [u * ux - v * uy, u * uy + v * ux];
+    best = { area, ring: [corner(minU, minV), corner(maxU, minV), corner(maxU, maxV), corner(minU, maxV)] };
+  }
+  return best!.ring.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]);
+}
+
+const round2 = (p: Point): Point => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+
+// --- Water -------------------------------------------------------------------------------------------------------
+
+function layWater(
+  doc: VectorCityDocument,
+  lattice: VectorReliefLatticePart,
+  dtm: LocalRaster,
+  dsm: LocalRaster,
+  water: NonNullable<CastleParts["water"]>
+): { bodies: number; area: number; waterAt: (p: Point) => boolean } {
+  const n = lattice.columns,
+    s = lattice.spacingMeters,
+    e = lattice.elevationsMeters;
+  const node = (i: number): Point => [lattice.origin[0] + (i % n) * s, lattice.origin[1] + Math.floor(i / n) * s];
+  const wet = new Uint8Array(n * n);
+  for (let i = 0; i < wet.length; i++) {
+    const [x, y] = node(i);
+    wet[i] =
+      water.method === "no-return" ? (dtm.hole(x, y) && dsm.hole(x, y) ? 1 : 0) : dtm.at(x, y) <= water.levelMeters ? 1 : 0;
+  }
+  // Runs of wet ground large enough to be water, each at the level of its ground (the filled DTM keeps a hole at
+  // the lowest height round it, the water's edge).
+  const seen = new Uint8Array(n * n),
+    byLevel = new Map<number, number[]>();
+  for (let start = 0; start < wet.length; start++) {
+    if (!wet[start] || seen[start]) continue;
+    const run: number[] = [start];
+    seen[start] = 1;
+    for (let k = 0; k < run.length; k++) {
+      const i = run[k],
+        c = i % n,
+        r = (i - c) / n;
+      for (const j of [c > 0 ? i - 1 : -1, c < n - 1 ? i + 1 : -1, r > 0 ? i - n : -1, r < n - 1 ? i + n : -1])
+        if (j >= 0 && wet[j] && !seen[j]) {
+          seen[j] = 1;
+          run.push(j);
+        }
+    }
+    if (run.length * s * s < water.minAreaMeters2) continue;
+    const heights = run.map(i => e[i]).sort((a, b) => a - b);
+    const level =
+      water.method === "below" ? water.levelMeters : Math.round(heights[Math.floor(heights.length / 2)] * 10) / 10;
+    byLevel.set(level, [...(byLevel.get(level) ?? []), ...run]);
+  }
+  const grid: HeightmapGrid = {
+    origin: [...lattice.origin],
+    spacingMeters: s,
+    columns: n,
+    rows: n,
+    elevations: Float32Array.from(e)
+  };
+  let bodies = 0,
+    area = 0;
+  const kept = new Uint8Array(n * n);
+  for (const [level, cells] of [...byLevel].sort((a, b) => b[1].length - a[1].length).slice(0, 64)) {
+    const mask = new Uint8Array(n * n);
+    for (const i of cells) mask[i] = 1;
+    const extracted = extractWaterPolygonsFromCellMask(grid, mask, level, {
+      minAreaMeters2: water.minAreaMeters2,
+      maxRingVertices: 400
+    });
+    if (!extracted) continue;
+    const id = `water:${bodies}`;
+    doc.site!.water.push({ id, polygons: extracted.polygons.slice(0, 100) });
+    doc.environment!.relief!.waterLevels![id] = level;
+    for (const i of cells) {
+      e[i] = Math.round((Math.min(e[i], level) - water.depthMeters) * 10) / 10;
+      kept[i] = 1;
+    }
+    bodies++;
+    area += extracted.areaMeters2;
+  }
+  const waterAt = ([x, y]: Point) => {
+    const c = Math.round((x - lattice.origin[0]) / s),
+      r = Math.round((y - lattice.origin[1]) / s);
+    return c >= 0 && r >= 0 && c < n && r < n && kept[r * n + c] === 1;
+  };
+  return { bodies, area, waterAt };
+}
+
+// --- Walls, gates, structures, buildings -------------------------------------------------------------------------
+
+function wallPath(id: string, points: Point[], halfWidth: number): VectorPath {
+  return {
+    id,
+    revision: 0,
+    role: "wall",
+    origin: "manual",
+    editPolicy: "editable",
+    source: {
+      kind: "curve",
+      closed: true,
+      segments: points.map((p, i) => ({ id: `s${i}`, kind: "line", from: p, to: points[(i + 1) % points.length] }))
+    },
+    width: { leftMeters: halfWidth, rightMeters: halfWidth, stations: [] }
+  };
+}
+
+/** The 90th percentile of DSM − DTM inside a footprint: the height a ruin's best-kept walls still stand to. */
+function standingHeight(ring: Point[], dtm: LocalRaster, dsm: LocalRaster): number {
+  const xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]),
+    heights: number[] = [];
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1)
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 1)
+      if (inside(ring, [x, y])) heights.push(dsm.at(x, y) - dtm.at(x, y));
+  heights.sort((a, b) => a - b);
+  return heights.length ? Math.max(2.5, Math.round(heights[Math.floor(heights.length * 0.9)] * 10) / 10) : 6;
+}
+
+function massing(
+  id: string,
+  ring: Point[],
+  heightMeters: number,
+  kind: "landmark" | "facility" | "housing",
+  origin: VectorPlacement["origin"],
+  note: string
+): VectorPlacement {
+  const outer = counterClockwise(ring.map(round2));
+  return {
+    id,
+    modelId: "reference:massing",
+    position: round2(centroid(outer)),
+    facingDegrees: 0,
+    origin,
+    editPolicy: "editable",
+    site: { outer, holes: [] },
+    accesses: [],
+    display: { kind, heightMeters, footprint: [{ outer, holes: [] }], provenance: "massing", note }
+  };
+}
+
+/** Houses the DTM left as holes the DSM covers, as rectangles round their pixels and as high as their roofs. */
+function houses(
+  dtm: LocalRaster,
+  dsm: LocalRaster,
+  half: number,
+  waterAt: (p: Point) => boolean
+): VectorPlacement[] {
+  const { width: w, height: h, pixel, west, north } = dtm;
+  const at = (c: number, r: number): Point => [west + (c + 0.5) * pixel, north - (r + 0.5) * pixel];
+  const roofed = (c: number, r: number) => {
+    const [x, y] = at(c, r);
+    return dtm.hole(x, y) && !dsm.hole(x, y);
+  };
+  const seen = new Uint8Array(w * h),
+    out: VectorPlacement[] = [];
+  for (let start = 0; start < w * h; start++) {
+    const c0 = start % w,
+      r0 = (start - c0) / w;
+    if (seen[start] || !roofed(c0, r0)) continue;
+    const run = [start];
+    seen[start] = 1;
+    let edge = false,
+      shore = false;
+    for (let k = 0; k < run.length; k++) {
+      const i = run[k],
+        c = i % w,
+        r = (i - c) / w;
+      if (c === 0 || r === 0 || c === w - 1 || r === h - 1) edge = true;
+      for (const [nc, nr] of [
+        [c - 1, r],
+        [c + 1, r],
+        [c, r - 1],
+        [c, r + 1]
+      ]) {
+        if (nc < 0 || nr < 0 || nc >= w || nr >= h) continue;
+        const j = nr * w + nc;
+        // A strip by the water is trees or a bridge leaning over it, not a house.
+        if (waterAt(at(nc, nr))) shore = true;
+        if (!seen[j] && roofed(nc, nr)) {
+          seen[j] = 1;
+          run.push(j);
+        }
+      }
+    }
+    const area = run.length * pixel * pixel;
+    if (edge || shore || area < 25 || area > 3000) continue;
+    const points = run.map(i => at(i % w, Math.floor(i / w)));
+    const ring = minAreaRectangle(points, pixel / 2);
+    // Houses are compact rectangles: a long thin or ragged run is a road under trees or a hedge.
+    const sideA = Math.hypot(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]),
+      sideB = Math.hypot(ring[2][0] - ring[1][0], ring[2][1] - ring[1][1]);
+    if (Math.min(sideA, sideB) < 3 || Math.max(sideA, sideB) / Math.min(sideA, sideB) > 8) continue;
+    if (area / (sideA * sideB) < 0.45) continue;
+    if (ring.some(([x, y]) => Math.abs(x) > half - 2 || Math.abs(y) > half - 2)) continue;
+    const roofs = points.map(([x, y]) => dsm.at(x, y) - dtm.at(x, y)).sort((a, b) => a - b);
+    const height = Math.min(40, Math.max(2.5, Math.round(roofs[Math.floor(roofs.length / 2)] * 10) / 10));
+    out.push(
+      massing(
+        `reference:house:${out.length}`,
+        ring,
+        height,
+        area < 300 ? "housing" : "facility",
+        "imported",
+        "LiDAR roof footprint (DTM hole under a DSM return), drawn as massing."
+      )
+    );
+  }
+  return out;
+}
+
+export function layCastleParts(
+  doc: VectorCityDocument,
+  parts: CastleParts,
+  dtm: LocalRaster,
+  dsm: LocalRaster
+): { doc: VectorCityDocument; report: PartsReport } {
+  const lattice = doc.environment!.relief!.parts[0] as VectorReliefLatticePart,
+    half = doc.frame.extentMeters / 2;
+  const report: PartsReport = { waterBodies: 0, waterAreaMeters2: 0, walls: 0, gates: 0, structures: 0, buildings: 0 };
+  let waterAt = (_: Point) => false;
+  if (parts.water) {
+    const laid = layWater(doc, lattice, dtm, dsm, parts.water),
+      { bodies, area } = laid;
+    waterAt = laid.waterAt;
+    report.waterBodies = bodies;
+    report.waterAreaMeters2 = Math.round(area);
+    doc.context.terrainSummary!.lakeCount = bodies;
+  }
+  let next = doc;
+  // Parents first, so a circuit's parent exists when it is set.
+  const walls = [...(parts.walls ?? [])].sort((a, b) => Number(Boolean(a.parent)) - Number(Boolean(b.parent)));
+  const circuitOf = new Map<string, string>();
+  for (const wall of walls) {
+    const points = counterClockwise(wall.points.map(round2)),
+      pathId = `wall:${wall.id}`;
+    next = structuredClone(next);
+    next.paths[pathId] = wallPath(pathId, points, wall.halfWidthMeters);
+    next = setWallCircuit(next, pathId, wall.parent ? circuitOf.get(wall.parent) : undefined);
+    circuitOf.set(wall.id, Object.values(next.connections.circuits).find(c => c.pathId === pathId)!.id);
+    report.walls++;
+    for (const gate of wall.gates ?? []) {
+      // The point is counter-clockwise, so the outside is to the right of each segment.
+      const segment = points
+        .map((a, i) => {
+          const b = points[(i + 1) % points.length];
+          return { i, d: Math.hypot((a[0] + b[0]) / 2 - gate.near[0], (a[1] + b[1]) / 2 - gate.near[1]) };
+        })
+        .sort((x, y) => x.d - y.d)[0].i;
+      const a = points[segment],
+        b = points[(segment + 1) % points.length];
+      const mid: Point = round2([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]),
+        len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        out: Point = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len],
+        reach = wall.halfWidthMeters + 8;
+      const roadId = `road:gate:${wall.id}:${segment}`;
+      next = structuredClone(next);
+      next.paths[roadId] = {
+        id: roadId,
+        revision: 0,
+        role: "road",
+        origin: "manual",
+        editPolicy: "editable",
+        source: {
+          kind: "curve",
+          closed: false,
+          segments: [
+            { id: "s0", kind: "line", from: round2([mid[0] + out[0] * reach, mid[1] + out[1] * reach]), to: mid },
+            { id: "s1", kind: "line", from: mid, to: round2([mid[0] - out[0] * reach, mid[1] - out[1] * reach]) }
+          ]
+        },
+        width: { leftMeters: 1.5, rightMeters: 1.5, stations: [] }
+      };
+      next = createVectorGate(
+        next,
+        { pathId, segmentId: `s${segment}`, t: 0.5 },
+        { pathId: roadId, segmentId: "s0", t: 1 },
+        gate.widthMeters,
+        "passage"
+      );
+      report.gates++;
+    }
+  }
+  next = structuredClone(next);
+  for (const s of parts.structures ?? []) {
+    const ring = s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters);
+    const height = s.heightMeters ?? standingHeight(ring, dtm, dsm);
+    const p = massing(
+      `reference:${s.id}`,
+      ring,
+      height,
+      s.kind,
+      "manual",
+      "Traced from LiDAR DSM − DTM; massing only."
+    );
+    next.placements[p.id] = p;
+    report.structures++;
+  }
+  if (parts.buildings === "no-return-ground")
+    for (const p of houses(dtm, dsm, half, waterAt)) {
+      next.placements[p.id] = p;
+      report.buildings++;
+    }
+  return { doc: next, report };
+}
+
+/** The check image: the hillshade with the water (blue), walls (red), gates (green) and massing (yellow) over it. */
+export function writePartsImage(
+  file: string,
+  hillshade: string,
+  frameMeters: number,
+  doc: VectorCityDocument,
+  view: [number, number, number, number],
+  scale = 3
+): void {
+  const src = PNG.sync.read(fs.readFileSync(hillshade)),
+    half = frameMeters / 2;
+  const [west, south, east, north] = view,
+    w = Math.round((east - west) * scale),
+    h = Math.round((north - south) * scale);
+  const png = new PNG({ width: w, height: h });
+  const walls = Object.values(doc.paths).filter(p => p.role === "wall" || p.role === "road");
+  const waterRings = (doc.site?.water ?? []).flatMap(b => b.polygons);
+  const masses = Object.values(doc.placements).map(p => p.site.outer);
+  const nearLine = (p: Point, a: Point, b: Point, r: number) => {
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= r;
+  };
+  for (let r = 0; r < h; r++)
+    for (let c = 0; c < w; c++) {
+      const p: Point = [west + (c + 0.5) / scale, north - (r + 0.5) / scale];
+      const sc = Math.min(src.width - 1, Math.max(0, Math.floor(p[0] + half))),
+        sr = Math.min(src.height - 1, Math.max(0, Math.floor(half - p[1])));
+      const g = src.data[(sr * src.width + sc) * 4];
+      let rgb = [g, g, g];
+      if (waterRings.some(poly => inside(poly.outer, p) && !poly.holes.some(hole => inside(hole, p))))
+        rgb = [g * 0.4, g * 0.6, 255];
+      if (masses.some(ring => inside(ring, p))) rgb = [255, 210, g * 0.3];
+      for (const path of walls)
+        if (path.source.kind === "curve")
+          for (const seg of path.source.segments)
+            if (nearLine(p, seg.from, seg.to, path.width.leftMeters))
+              rgb = path.role === "wall" ? [230, 30, 30] : [30, 190, 60];
+      const o = (r * w + c) * 4;
+      png.data[o] = rgb[0];
+      png.data[o + 1] = rgb[1];
+      png.data[o + 2] = rgb[2];
+      png.data[o + 3] = 255;
+    }
+  fs.writeFileSync(file, PNG.sync.write(png));
+}

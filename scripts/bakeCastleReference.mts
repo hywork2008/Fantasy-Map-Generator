@@ -24,8 +24,10 @@ import path from "node:path";
 import { fromArrayBuffer } from "geotiff";
 import { createVectorDocument } from "../src/city-editor/generators/vector/document";
 import { assertVectorDocument } from "../src/city-editor/generators/vector/validation/document";
+import { detectWallWaterViolations } from "../src/city-simulator/core/ceImportVerify";
 import type { FortTerrainArchetype, TerrainArchetype, TerrainReliefClass } from "../src/city-editor/types/generationSettings";
 import type { VectorReliefLatticePart } from "../src/city-editor/types/vector/relief";
+import { type CastleParts, type LocalRaster, layCastleParts, writePartsImage } from "./castleReferenceParts.mts";
 
 const require = createRequire(import.meta.url);
 const { PNG } = require("pngjs");
@@ -36,6 +38,8 @@ const OUT_DIR = path.join(ROOT, "src/city-editor/data/references/castles");
 const CACHE_DIR = path.join(ROOT, "temp/castle-reference-cache");
 const IMAGE_DIR = path.join(ROOT, "temp/castle-reference");
 const USER_AGENT = "fmg-castle-reference/1.0";
+/** How far a wall may reach into still water (AGENTS.md「水辺の都市と城壁」). */
+const WALL_WATER_DEPTH_METERS = 2;
 /** Ground beyond the frame fetched so the lattice's edge points sample inside the raster. */
 const MARGIN_METERS = 20;
 /** Resolution of the fetched rasters, before they are sampled at the lattice spacing. */
@@ -245,11 +249,10 @@ const ADAPTERS: Record<string, SourceAdapter> = {
 // --- Raster work -------------------------------------------------------------------------------------------------
 
 /** Fills each hole (4-connected run of NaN) with the lowest height on its rim: water at its shore, a house at its
- * foot. Returns the share of pixels filled. */
-function fillHoles(r: Raster): number {
+ * foot. Returns the holes (1 where the source had no height). */
+function fillHoles(r: Raster): Uint8Array {
   const { width: w, height: h, values } = r;
   const seen = new Uint8Array(w * h);
-  let filled = 0;
   const stack: number[] = [],
     hole: number[] = [];
   for (let start = 0; start < values.length; start++) {
@@ -280,9 +283,27 @@ function fillHoles(r: Raster): number {
     }
     if (!Number.isFinite(rim)) throw new Error("raster has no heights");
     for (const i of hole) values[i] = rim;
-    filled += hole.length;
   }
-  return filled / values.length;
+  return seen;
+}
+
+const share = (mask: Uint8Array) => mask.reduce((sum, v) => sum + v, 0) / mask.length;
+
+/** A raster read in the frame's local metres (+y north) round the frame's centre in the source system. */
+function localRaster(r: Raster, holes: Uint8Array, center: [number, number]): LocalRaster {
+  return {
+    at: (x, y) => sample(r, center[0] + x, center[1] + y),
+    hole: (x, y) => {
+      const c = Math.floor((center[0] + x - r.minX) / r.pixel),
+        row = Math.floor((r.maxY - center[1] - y) / r.pixel);
+      return c >= 0 && row >= 0 && c < r.width && row < r.height && holes[row * r.width + c] === 1;
+    },
+    pixel: r.pixel,
+    west: r.minX - center[0],
+    north: r.maxY - center[1],
+    width: r.width,
+    height: r.height
+  };
 }
 
 /** Bilinear height at a projected point (pixel centres at half-pixel offsets). */
@@ -361,8 +382,10 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     cache = path.join(CACHE_DIR, castle.id);
   const dtm = await adapter.fetch("dtm", win, cache, refresh),
     dsm = await adapter.fetch("dsm", win, cache, refresh);
-  const filledDtm = fillHoles(dtm),
-    filledDsm = fillHoles(dsm);
+  const dtmHoles = fillHoles(dtm),
+    dsmHoles = fillHoles(dsm),
+    filledDtm = share(dtmHoles),
+    filledDsm = share(dsmHoles);
 
   const columns = Math.round(castle.frameMeters / castle.spacingMeters) + 1,
     half = castle.frameMeters / 2;
@@ -422,9 +445,36 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
   doc.revision++;
   assertVectorDocument(doc);
 
-  const text = `${JSON.stringify(doc)}\n`;
+  const partsFile = path.join(OUT_DIR, `${castle.id}.parts.json`);
+  let built = doc,
+    report: unknown;
+  if (fs.existsSync(partsFile)) {
+    const parts = JSON.parse(fs.readFileSync(partsFile, "utf8")) as CastleParts;
+    const laid = layCastleParts(doc, parts, localRaster(dtm, dtmHoles, center), localRaster(dsm, dsmHoles, center));
+    built = laid.doc;
+    report = laid.report;
+    const violations = detectWallWaterViolations(built, WALL_WATER_DEPTH_METERS);
+    if (violations.length) throw new Error(`${castle.id}: walls over water ${JSON.stringify(violations).slice(0, 400)}`);
+  }
+  built.revision++;
+  assertVectorDocument(built);
+  const doc2 = built;
+
+  const text = `${JSON.stringify(doc2)}\n`;
   fs.writeFileSync(path.join(OUT_DIR, `${castle.id}.json`), text);
   writeImages(castle.id, dtm, dsm, center, castle.frameMeters);
+  if (report) {
+    const parts = JSON.parse(fs.readFileSync(partsFile, "utf8")) as CastleParts,
+      h = castle.frameMeters / 2;
+    writePartsImage(
+      path.join(IMAGE_DIR, castle.id, "parts.png"),
+      path.join(IMAGE_DIR, castle.id, "dtm-hillshade.png"),
+      castle.frameMeters,
+      doc2,
+      parts.view ?? [-h, -h, h, h],
+      parts.view ? 3 : 1
+    );
+  }
 
   castle.baked = {
     date: new Date().toISOString().slice(0, 10),
@@ -433,6 +483,7 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     lattice: `${columns}×${columns}`,
     elevationMeters: [lows, highs],
     filledShare: { dtm: Math.round(filledDtm * 1000) / 1000, dsm: Math.round(filledDsm * 1000) / 1000 },
+    ...(report ? { parts: report } : {}),
     documentBytes: Buffer.byteLength(text),
     documentSha256: sha256(text),
     sourceSha256: Object.fromEntries(
