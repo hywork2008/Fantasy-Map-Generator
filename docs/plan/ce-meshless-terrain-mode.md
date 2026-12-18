@@ -1,7 +1,7 @@
 # CE meshless 地形生成モード（`Generation mode: Terrain`）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0 完了、次は Phase T1 へ進む）
+- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T1 完了、次は Phase T2 へ進む）
 - 対象:
   - 型・設定: `src/city-editor/types/generationSettings.ts`、`src/city-editor/types/vector/relief.ts`、`src/city-editor/types/vector/document.ts`、`src/city-editor/types/vector/generation.ts`
   - 地形・水系エンジン: `src/city-editor/generators/vector/terrain/fortTerrain.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapEngine.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`、新設 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`、新設 `src/city-editor/generators/vector/generation/terrainGeneration.ts`
@@ -545,3 +545,30 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
 - 関連テスト 6 ファイル（`heightmapEngine.test.ts`, `fortTerrain.test.ts`, `strongholdRelief.test.ts`, `coast.test.ts`, `terrain.test.ts`, `validation/document.test.ts`）: **全 47 テスト合格**（`fortTerrain.test.ts` の 2 層格子中央値 `8.11 ms` < `12 ms` 維持）。
 - `npm run lint`（Biome チェック + `lint:legacy` 全項目）: **指摘 0 件で通過**。
 - 次工程: **Phase T1（`heightmapHydrology.ts`：静水域の Marching Squares ポリゴン抽出および 3 モード対応の谷底吸着蛇行河川導出）** へ進む。
+
+---
+
+## 12. Phase T1 実装・検証記録（2026-12-18）
+
+### 12.1 実装内容
+
+1. **水系導出エンジン `src/city-editor/generators/vector/terrain/heightmapHydrology.ts` の新設**:
+   - **`extractStandingWaterBodies`**: 外周 1 セルパディング付き Marching Squares により、`waterLevelMeters` 以下の海（外周接触）および内陸湖（閉鎖水域）を閉ループ等高線として抽出し、境界固定 Chaikin 平滑化＋Ramer–Douglas–Peucker 簡略化（頂点数 `<= 400`、`<= 512` 上限内）・中島 hole 割り当て・`simpleContour` 保証を行う。さらに `minDepressionDepthMeters` 指定時は Priority-Flood による閉鎖窪地（`filled - elev`）を検出し、周囲の溢水高（`lakeLevel = maxFilled - 0.15`）で高地・山間の湖を独立水位として抽出する機能を備えた。
+   - **`computePriorityFloodFlow`**: `Heap` を用いた Barnes Priority-Flood による窪地埋め・D8 流向 `flowDir`・集水面積 `flowAcc` の算出。
+   - **`extractHeightmapRivers`**:
+     - `"drainage"`（自然集水・本流＋最大支流または第 2 水系の 2 本対応）
+     - `"guided"`（ガイド線横断帯上の動的計画法［Viterbi DP］による侵食後谷底 thalweg 吸着）
+     - `"lake-connected"`（湖流入河川＋湖再進入を禁止した `outletFlow` による真の溢水点 `sill` からの流出河川）
+     の 3 モードを実装し、サブセル谷底微調整・標高上昇ガード付きスムージング・スパイク除去・上流→下流へ漸増する `WidthStation` 付き 3 次ベジェ `VectorPath` 化・`pathSurface(path)` 100% 通過リトライを実装した。
+   - **`measureRiverHydrologyMetrics` / `deriveHeightmapHydrology`**: 谷底一致度（横断 `±30 m` 最深点との差）および下流単調降下性を計測する統合エントリを実装した。
+2. **実装時に判明した技術的知見**:
+   - `geom.ts` の `polygonArea` は `(poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]) / 2` を計算するため、反時計回り（CCW）の外周ループは**負値**、時計回り（CW）の島 hole は**正値**となることを確認し、それに合わせて外周・hole 判定を実装した。
+   - 湖の流出河川探索では、湖セルを通常通り sink にすると岸辺セルの `flowDir` が湖へ逆流してしまい溢水点を選べないため、湖セルを壁（`1e6`）に置き換えた専用の `outletFlow` を用いて外周/海へ抜ける真の `sill` を特定する方式とした。
+
+### 12.2 検証結果
+
+- **新設単体テスト** [heightmapHydrology.test.ts](../../src/city-editor/generators/vector/terrain/heightmapHydrology.test.ts):
+  - 海ポリゴン抽出（`seaSlope`）、湖＋中島 hole 抽出と極小水たまり除外、自然集水 1 本・2 本（合流）、Ω 曲流ガイド DP 谷底吸着（`meanThalwegOffsetMeters <= 1.5 m`）、高地湖の窪地検出＋流入・流出河川接続、全ケースの `pathSurface`・`validateVectorDocument` 0 件・`vectorTerrain` 単調降下を確認。
+- **テスト実行**: `heightmapHydrology.test.ts`, `heightmapEngine.test.ts`, `terrain.test.ts`, `validation/document.test.ts` の **4 ファイル・全 39 テスト合格**。
+- **`npm run lint`**: Biome チェック＋`lint:legacy`（`lint:architecture` 循環参照なし検査含む）**指摘 0 件で通過**。
+- 次工程: **Phase T2（12 種アーキタイプ設計図 `terrainArchetypes.ts`・`generateVectorTerrain`・`dispatch.ts` / `vectorGenerationWorker.ts` 統合）** へ進む。
