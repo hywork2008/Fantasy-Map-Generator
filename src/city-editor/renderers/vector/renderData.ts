@@ -792,12 +792,7 @@ export function vectorRenderData(
     return { level: terrain.floorAt(ring, door, door && terrain.heightAt(door)), entry: undefined };
   };
   const roadSurfaceAt = (p: Point) => roads?.roadAt(p) ?? groundAt(p);
-  const groundAt = (p: Point): number => {
-    const h = yardGroundAt(p);
-    return roads ? roads.finishGround(p, h) : h;
-  };
-  const yardGroundAt = (p: Point): number => {
-    const natural = terrain.heightAt(p);
+  const yardGroundFromNatural = (p: Point, natural: number): number => {
     if (!cuts.length) return natural;
     if (!cutIndex) {
       cutIndex = new Map();
@@ -816,6 +811,12 @@ export function vectorRenderData(
       if (h > cut.level - 0.25 && pointInPolygon(p, cut.ring)) h = cut.level - 0.25;
     return h;
   };
+  const groundAtFromNatural = (p: Point, natural: number): number => {
+    const h = yardGroundFromNatural(p, natural);
+    return roads ? roads.finishGround(p, h) : h;
+  };
+  const groundAt = (p: Point): number => groundAtFromNatural(p, terrain.heightAt(p));
+  const yardGroundAt = (p: Point): number => yardGroundFromNatural(p, terrain.heightAt(p));
   const plinth = (id: string, ring: Point[], level: { floor: number; low: number }, capColor?: string) => {
     if (level.floor - level.low > 0.05) {
       const top = capColor ? level.floor - 0.02 : level.floor;
@@ -1685,7 +1686,7 @@ export function vectorRenderData(
       for (let x = 0; x <= count; x++) {
         const p: Point = [originX + x * step, originY + y * step],
           nat = terrain.heightAt(p),
-          fin = groundAt(p),
+          fin = groundAtFromNatural(p, nat),
           idx = y * grid + x;
         naturalY[idx] = nat;
         finishedY[idx] = fin;
@@ -1795,6 +1796,9 @@ export function vectorRenderData(
     };
     const isRefined = (x: number, y: number) =>
       x >= 0 && x < count && y >= 0 && y < count && refined[y * count + x] === 1;
+    const fastUnitCliff = cuts.length === 0 && Math.abs(step / sub - 1) < 1e-6;
+    const cliffStride = sub + 3;
+    const cliffNatBuf = fastUnitCliff ? new Float64Array(cliffStride * cliffStride) : undefined;
     for (let y = 0; y < count; y++)
       for (let x = 0; x < count; x++) {
         const i00 = y * grid + x,
@@ -1804,6 +1808,17 @@ export function vectorRenderData(
         if (!refined[y * count + x]) {
           pushQuad(i00, i10, i01, i11);
           continue;
+        }
+        const isCliffCell = Boolean(cliffs?.[y * count + x]);
+        if (isCliffCell && cliffNatBuf) {
+          for (let iy = 0; iy < cliffStride; iy++) {
+            const py = originY + (y + (iy - 1) / sub) * step;
+            const rowOff = iy * cliffStride;
+            for (let ix = 0; ix < cliffStride; ix++) {
+              const px = originX + (x + (ix - 1) / sub) * step;
+              cliffNatBuf[rowOff + ix] = terrain.heightAt([px, py]);
+            }
+          }
         }
         const snapLeft = !isRefined(x - 1, y),
           snapRight = !isRefined(x + 1, y),
@@ -1821,6 +1836,7 @@ export function vectorRenderData(
           for (let sx = 0; sx <= sub; sx++) {
             const tx = sx / sub,
               px = originX + (x + tx) * step;
+            const ci = isCliffCell && cliffNatBuf ? (sy + 1) * cliffStride + (sx + 1) : -1;
             let h: number;
             if (sx === 0 && sy === 0) h = y00;
             else if (sx === sub && sy === 0) h = y10;
@@ -1830,10 +1846,18 @@ export function vectorRenderData(
             else if (sx === sub && snapRight) h = y10 + (y11 - y10) * ty;
             else if (sy === 0 && snapTop) h = y00 + (y10 - y00) * tx;
             else if (sy === sub && snapBottom) h = y01 + (y11 - y01) * tx;
+            else if (ci >= 0 && cliffNatBuf) h = groundAtFromNatural([px, py], cliffNatBuf[ci]) - 0.01;
             else h = groundAt([px, py]) - 0.01;
             points.push([px, h, py]);
-            if (cliffs?.[y * count + x]) {
-              colors.push(...earthOrRock(slopeAt([px, py])));
+            if (isCliffCell) {
+              const slope =
+                ci >= 0 && cliffNatBuf
+                  ? Math.hypot(
+                      cliffNatBuf[ci + 1] - cliffNatBuf[ci - 1],
+                      cliffNatBuf[ci + cliffStride] - cliffNatBuf[ci - cliffStride]
+                    ) / 2
+                  : slopeAt([px, py]);
+              colors.push(...earthOrRock(slope));
               continue;
             }
             const w00 = (1 - tx) * (1 - ty),

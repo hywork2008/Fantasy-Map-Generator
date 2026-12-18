@@ -693,9 +693,11 @@ export function vectorStreetSurface(
   );
   notches = steps.notches;
 
+  const noStreets = runs.length === 0 && junctions.length === 0 && highways.length === 0 && squares.length === 0;
+
   return {
-    roadAt: p => surface(p, false)?.z ?? null,
-    surfaceAt: p => surface(p, true),
+    roadAt: noStreets ? () => null : p => surface(p, false)?.z ?? null,
+    surfaceAt: noStreets ? () => null : p => surface(p, true),
     junctionAt,
     squareAt: (p, slack) => squareAt(p, slack),
     entranceLevel: p => {
@@ -710,29 +712,31 @@ export function vectorStreetSurface(
         junction = junctionAt(edge, 0);
       return junction ?? runHeight(hit.run, hit.k, hit.t, offset, true).z;
     },
-    finishGround: (p, ground) => {
-      const hit = surface(p, true);
-      if (hit) return Math.min(ground, hit.z - 0.25);
-      // Beside a town street or junction, the ground is eased to its edge where the two nearly meet (§7.1).
-      const near = nearest(p, EASE_RUN_METERS);
-      let edge: number | null = null,
-        distance = Infinity;
-      if (near) {
-        const offset = Math.max(-near.run.half, Math.min(near.run.half, near.offset));
-        edge = runHeight(near.run, near.k, near.t, offset, true).z;
-        distance = near.score;
-      }
-      for (const j of discs.at(p)) {
-        const d = Math.hypot(p[0] - j.center[0], p[1] - j.center[1]) - j.radius;
-        if (d >= 0 && d < Math.min(distance, EASE_RUN_METERS)) {
-          edge = junctionLevel(p, j);
-          distance = d;
-        }
-      }
-      if (edge === null || Math.abs(edge - ground) >= EASE_MAX_METERS) return ground;
-      const weight = Math.max(0, 1 - distance / EASE_RUN_METERS);
-      return ground + (edge - 0.05 - ground) * weight;
-    },
+    finishGround: noStreets
+      ? (_p, ground) => ground
+      : (p, ground) => {
+          const hit = surface(p, true);
+          if (hit) return Math.min(ground, hit.z - 0.25);
+          // Beside a town street or junction, the ground is eased to its edge where the two nearly meet (§7.1).
+          const near = nearest(p, EASE_RUN_METERS);
+          let edge: number | null = null,
+            distance = Infinity;
+          if (near) {
+            const offset = Math.max(-near.run.half, Math.min(near.run.half, near.offset));
+            edge = runHeight(near.run, near.k, near.t, offset, true).z;
+            distance = near.score;
+          }
+          for (const j of discs.at(p)) {
+            const d = Math.hypot(p[0] - j.center[0], p[1] - j.center[1]) - j.radius;
+            if (d >= 0 && d < Math.min(distance, EASE_RUN_METERS)) {
+              edge = junctionLevel(p, j);
+              distance = d;
+            }
+          }
+          if (edge === null || Math.abs(edge - ground) >= EASE_MAX_METERS) return ground;
+          const weight = Math.max(0, 1 - distance / EASE_RUN_METERS);
+          return ground + (edge - 0.05 - ground) * weight;
+        },
     footways,
     stairs,
     squareSteps: steps.prisms,

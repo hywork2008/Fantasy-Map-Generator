@@ -239,16 +239,9 @@ export interface TwoTierLatticeResult {
   computeMs: number;
 }
 
-const NEIGHBORS_8: readonly [number, number, number][] = [
-  [-1, 0, 1],
-  [1, 0, 1],
-  [0, -1, 1],
-  [0, 1, 1],
-  [-1, -1, Math.SQRT2],
-  [1, -1, Math.SQRT2],
-  [-1, 1, Math.SQRT2],
-  [1, 1, Math.SQRT2]
-];
+const DC8 = new Int32Array([-1, 1, 0, 0, -1, 1, -1, 1]);
+const DR8 = new Int32Array([0, 0, -1, 1, -1, -1, 1, 1]);
+const STEP8 = new Float64Array([1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2]);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -258,6 +251,10 @@ const smoothstep = (t: number) => {
 };
 
 const round01 = (v: number) => Math.round(v * 10) / 10 || 0;
+
+function cubicCatmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+}
 
 /** Allocate a square CE-scale height grid centered at `center` covering `spanMeters`. */
 export function createHeightmapGrid(center: Point, spanMeters: number, size: number): HeightmapGrid {
@@ -275,29 +272,46 @@ export function createHeightmapGrid(center: Point, spanMeters: number, size: num
 
 /** Sample a `VectorReliefLatticePart` with clamped Catmull-Rom interpolation matching `relief.ts`. */
 export function sampleLatticeHeight(part: VectorReliefLatticePart, point: Point): number {
+  const cols = part.columns;
+  const rows = part.rows;
+  const elev = part.elevationsMeters;
   const x = (point[0] - part.origin[0]) / part.spacingMeters;
   const y = (point[1] - part.origin[1]) / part.spacingMeters;
-  const cx = clamp(x, 0, part.columns - 1);
-  const cy = clamp(y, 0, part.rows - 1);
-  const x0 = Math.min(part.columns - 2, Math.floor(cx));
-  const y0 = Math.min(part.rows - 2, Math.floor(cy));
+  const cx = Math.max(0, Math.min(cols - 1, x));
+  const cy = Math.max(0, Math.min(rows - 1, y));
+  const x0 = Math.min(cols - 2, Math.floor(cx));
+  const y0 = Math.min(rows - 2, Math.floor(cy));
   const tx = cx - x0;
   const ty = cy - y0;
-  const at = (c: number, r: number) =>
-    part.elevationsMeters[clamp(r, 0, part.rows - 1) * part.columns + clamp(c, 0, part.columns - 1)];
-  const cubic = (p0: number, p1: number, p2: number, p3: number, t: number) =>
-    p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  const r0 = cubic(at(x0 - 1, y0 - 1), at(x0, y0 - 1), at(x0 + 1, y0 - 1), at(x0 + 2, y0 - 1), tx);
-  const r1 = cubic(at(x0 - 1, y0), at(x0, y0), at(x0 + 1, y0), at(x0 + 2, y0), tx);
-  const r2 = cubic(at(x0 - 1, y0 + 1), at(x0, y0 + 1), at(x0 + 1, y0 + 1), at(x0 + 2, y0 + 1), tx);
-  const r3 = cubic(at(x0 - 1, y0 + 2), at(x0, y0 + 2), at(x0 + 1, y0 + 2), at(x0 + 2, y0 + 2), tx);
-  const n0 = at(x0, y0);
-  const n1 = at(x0 + 1, y0);
-  const n2 = at(x0, y0 + 1);
-  const n3 = at(x0 + 1, y0 + 1);
-  const lo = Math.min(n0, n1, n2, n3);
-  const hi = Math.max(n0, n1, n2, n3);
-  return clamp(cubic(r0, r1, r2, r3, ty), lo, hi);
+
+  const maxC = cols - 1;
+  const maxR = rows - 1;
+  const c0 = Math.max(0, x0 - 1);
+  const c1 = x0;
+  const c2 = Math.min(x0 + 1, maxC);
+  const c3 = Math.min(x0 + 2, maxC);
+  const r0 = Math.max(0, y0 - 1);
+  const r1 = y0;
+  const r2 = Math.min(y0 + 1, maxR);
+  const r3 = Math.min(y0 + 2, maxR);
+
+  const o0 = r0 * cols;
+  const o1 = r1 * cols;
+  const o2 = r2 * cols;
+  const o3 = r3 * cols;
+
+  const row0 = cubicCatmullRom(elev[o0 + c0], elev[o0 + c1], elev[o0 + c2], elev[o0 + c3], tx);
+  const n00 = elev[o1 + c1];
+  const n10 = elev[o1 + c2];
+  const row1 = cubicCatmullRom(elev[o1 + c0], n00, n10, elev[o1 + c3], tx);
+  const n01 = elev[o2 + c1];
+  const n11 = elev[o2 + c2];
+  const row2 = cubicCatmullRom(elev[o2 + c0], n01, n11, elev[o2 + c3], tx);
+  const row3 = cubicCatmullRom(elev[o3 + c0], elev[o3 + c1], elev[o3 + c2], elev[o3 + c3], tx);
+
+  const lo = Math.min(n00, n10, n01, n11);
+  const hi = Math.max(n00, n10, n01, n11);
+  return Math.max(lo, Math.min(hi, cubicCatmullRom(row0, row1, row2, row3, ty)));
 }
 
 /** Serialize a `HeightmapGrid` to a `VectorReliefLatticePart` rounded to 0.1 m. */
@@ -324,6 +338,12 @@ function cellWorldPoint(grid: HeightmapGrid, c: number, r: number): Point {
   return [grid.origin[0] + c * grid.spacingMeters, grid.origin[1] + r * grid.spacingMeters];
 }
 
+function noiseHash2d(gx: number, gy: number, seed: number): number {
+  let h = (Math.imul(gx, 374761393) + Math.imul(gy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 2147483647.5 - 1;
+}
+
 /** Fast deterministic 2D value noise in [-1, 1] evaluated purely in world meters (resolution-invariant). */
 export function valueNoise2d(x: number, y: number, seed: number): number {
   const ix = Math.floor(x);
@@ -332,15 +352,10 @@ export function valueNoise2d(x: number, y: number, seed: number): number {
   const fy = y - iy;
   const ux = fx * fx * (3 - 2 * fx);
   const uy = fy * fy * (3 - 2 * fy);
-  const hash = (gx: number, gy: number) => {
-    let h = (Math.imul(gx, 374761393) + Math.imul(gy, 668265263) + Math.imul(seed, 1442695041)) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 2147483647.5 - 1;
-  };
-  const a = hash(ix, iy);
-  const b = hash(ix + 1, iy);
-  const c = hash(ix, iy + 1);
-  const d = hash(ix + 1, iy + 1);
+  const a = noiseHash2d(ix, iy, seed);
+  const b = noiseHash2d(ix + 1, iy, seed);
+  const c = noiseHash2d(ix, iy + 1, seed);
+  const d = noiseHash2d(ix + 1, iy + 1, seed);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
@@ -376,55 +391,74 @@ export function buildMeanderingPolyline(fromPt: Point, toPt: Point, meander: num
   return pts;
 }
 
-function pointToPolylineDistance(pt: Point, pts: readonly Point[]): number {
-  if (pts.length === 1) return Math.hypot(pt[0] - pts[0][0], pt[1] - pts[0][1]);
-  let bestSq = Infinity;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1];
-    const b = pts[i];
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const lenSq = dx * dx + dy * dy;
-    const t = lenSq > 1e-9 ? clamp(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq, 0, 1) : 0;
-    const px = a[0] + dx * t - pt[0];
-    const py = a[1] + dy * t - pt[1];
-    const dSq = px * px + py * py;
-    if (dSq < bestSq) bestSq = dSq;
-  }
-  return Math.sqrt(bestSq);
+interface PolylineSegs {
+  count: number;
+  singleX: number;
+  singleY: number;
+  ax: Float64Array;
+  ay: Float64Array;
+  dx: Float64Array;
+  dy: Float64Array;
+  invLenSq: Float64Array;
+  invLen: Float64Array;
 }
 
-/** Signed lateral distance and interpolated bend direction for asymmetric meander channels. */
-function signedPolylineProjection(
-  pt: Point,
-  pts: readonly Point[],
-  vertexBends: readonly number[]
-): { dist: number; side: number; bend: number } {
-  let bestSq = Infinity;
-  let bestSide = 1;
-  let bestBend = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
+function buildPolylineSegs(pts: readonly Point[]): PolylineSegs {
+  const count = Math.max(0, pts.length - 1);
+  const ax = new Float64Array(count);
+  const ay = new Float64Array(count);
+  const dx = new Float64Array(count);
+  const dy = new Float64Array(count);
+  const invLenSq = new Float64Array(count);
+  const invLen = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
     const a = pts[i];
     const b = pts[i + 1];
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const lenSq = dx * dx + dy * dy;
-    const t = lenSq > 1e-9 ? clamp(((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq, 0, 1) : 0;
-    const px = a[0] + dx * t;
-    const py = a[1] + dy * t;
-    const ex = pt[0] - px;
-    const ey = pt[1] - py;
-    const dSq = ex * ex + ey * ey;
-    if (dSq < bestSq) {
-      bestSq = dSq;
-      const len = Math.sqrt(lenSq) || 1;
-      // Left-hand normal (-dy/len, dx/len): positive when point lies to the left of the segment direction.
-      const cross = (-dy * ex + dx * ey) / len;
-      bestSide = cross >= 0 ? 1 : -1;
-      bestBend = vertexBends[i] + (vertexBends[i + 1] - vertexBends[i]) * t;
-    }
+    const sdx = b[0] - a[0];
+    const sdy = b[1] - a[1];
+    const lenSq = sdx * sdx + sdy * sdy;
+    const len = Math.sqrt(lenSq) || 1;
+    ax[i] = a[0];
+    ay[i] = a[1];
+    dx[i] = sdx;
+    dy[i] = sdy;
+    invLenSq[i] = lenSq > 1e-9 ? 1 / lenSq : 0;
+    invLen[i] = 1 / len;
   }
-  return { dist: Math.sqrt(bestSq), side: bestSide, bend: bestBend };
+  return {
+    count,
+    singleX: pts[0]?.[0] ?? 0,
+    singleY: pts[0]?.[1] ?? 0,
+    ax,
+    ay,
+    dx,
+    dy,
+    invLenSq,
+    invLen
+  };
+}
+
+function polylineDistSq(px: number, py: number, segs: PolylineSegs): number {
+  if (segs.count === 0) {
+    const ex = px - segs.singleX;
+    const ey = py - segs.singleY;
+    return ex * ex + ey * ey;
+  }
+  const { count, ax, ay, dx, dy, invLenSq } = segs;
+  let bestSq = Infinity;
+  for (let i = 0; i < count; i++) {
+    const sdx = dx[i];
+    const sdy = dy[i];
+    const ils = invLenSq[i];
+    let t = ils > 0 ? ((px - ax[i]) * sdx + (py - ay[i]) * sdy) * ils : 0;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    const ex = ax[i] + sdx * t - px;
+    const ey = ay[i] + sdy * t - py;
+    const dSq = ex * ex + ey * ey;
+    if (dSq < bestSq) bestSq = dSq;
+  }
+  return bestSq;
 }
 
 function rasterizePolylineSpine(grid: HeightmapGrid, points: readonly Point[]): number[] {
@@ -462,26 +496,44 @@ function addRadialBlob(
   const warpAmp = radius * 0.28 * clamp(jitter, 0, 0.8);
   const warpWave = Math.max(70, radius * 1.15);
   const cut = radius * 1.95;
+  const cutSq = cut * cut;
   const bound = cut + warpAmp;
+  const preCut = cut + warpAmp * Math.SQRT2;
+  const preCutSq = preCut * preCut;
+  const cx = center[0];
+  const cy = center[1];
+  const invRadius = 1 / radius;
+  const invCut = 1 / cut;
 
   const cols = grid.columns;
   const rows = grid.rows;
-  const c0 = clamp(Math.floor((center[0] - bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const c1 = clamp(Math.ceil((center[0] + bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const r0 = clamp(Math.floor((center[1] - bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
-  const r1 = clamp(Math.ceil((center[1] + bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+  const spacing = grid.spacingMeters;
+  const ox = grid.origin[0];
+  const oy = grid.origin[1];
+  const elev = grid.elevations;
+  const c0 = clamp(Math.floor((cx - bound - ox) / spacing), 0, cols - 1);
+  const c1 = clamp(Math.ceil((cx + bound - ox) / spacing), 0, cols - 1);
+  const r0 = clamp(Math.floor((cy - bound - oy) / spacing), 0, rows - 1);
+  const r1 = clamp(Math.ceil((cy + bound - oy) / spacing), 0, rows - 1);
 
   for (let r = r0; r <= r1; r++) {
-    const y = grid.origin[1] + r * grid.spacingMeters;
+    const y = oy + r * spacing;
+    const rowOff = r * cols;
+    const dy0 = y - cy;
     for (let c = c0; c <= c1; c++) {
-      const x = grid.origin[0] + c * grid.spacingMeters;
+      const x = ox + c * spacing;
+      const dx0 = x - cx;
+      if (dx0 * dx0 + dy0 * dy0 >= preCutSq) continue;
       const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
       const wy = warpAmp > 0 ? y + fbm2d(x + 311.7, y - 197.3, warpWave, seed ^ 0x27d4eb2d) * warpAmp : y;
-      const d = Math.hypot(wx - center[0], wy - center[1]);
-      if (d >= cut) continue;
-      const u = d / radius;
-      const profile = (1 - smoothstep(d / cut)) * Math.exp(-0.55 * u * u);
-      grid.elevations[r * cols + c] += signedMeters * profile;
+      const dx = wx - cx;
+      const dy = wy - cy;
+      const dSq = dx * dx + dy * dy;
+      if (dSq >= cutSq) continue;
+      const d = Math.sqrt(dSq);
+      const u = d * invRadius;
+      const profile = (1 - smoothstep(d * invCut)) * Math.exp(-0.55 * u * u);
+      elev[rowOff + c] += signedMeters * profile;
     }
   }
 }
@@ -502,7 +554,13 @@ function applySpineBand(
   const warpAmp = width * 0.28 * clamp(jitterRange, 0, 0.8);
   const warpWave = Math.max(85, width * 1.25);
   const cut = width * 2.0;
+  const cutSq = cut * cut;
   const bound = cut + warpAmp;
+  const preCut = cut + warpAmp * Math.SQRT2;
+  const preCutSq = preCut * preCut;
+  const segs = buildPolylineSegs(polyline);
+  const invWidth = 1 / width;
+  const invCut = 1 / cut;
 
   let minX = Infinity;
   let minY = Infinity;
@@ -517,22 +575,29 @@ function applySpineBand(
 
   const cols = grid.columns;
   const rows = grid.rows;
-  const c0 = clamp(Math.floor((minX - bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const c1 = clamp(Math.ceil((maxX + bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const r0 = clamp(Math.floor((minY - bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
-  const r1 = clamp(Math.ceil((maxY + bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+  const spacing = grid.spacingMeters;
+  const ox = grid.origin[0];
+  const oy = grid.origin[1];
+  const elev = grid.elevations;
+  const c0 = clamp(Math.floor((minX - bound - ox) / spacing), 0, cols - 1);
+  const c1 = clamp(Math.ceil((maxX + bound - ox) / spacing), 0, cols - 1);
+  const r0 = clamp(Math.floor((minY - bound - oy) / spacing), 0, rows - 1);
+  const r1 = clamp(Math.ceil((maxY + bound - oy) / spacing), 0, rows - 1);
 
   for (let r = r0; r <= r1; r++) {
-    const y = grid.origin[1] + r * grid.spacingMeters;
+    const y = oy + r * spacing;
+    const rowOff = r * cols;
     for (let c = c0; c <= c1; c++) {
-      const x = grid.origin[0] + c * grid.spacingMeters;
+      const x = ox + c * spacing;
+      if (warpAmp > 0 && polylineDistSq(x, y, segs) >= preCutSq) continue;
       const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
       const wy = warpAmp > 0 ? y + fbm2d(x + 211.1, y - 347.9, warpWave, seed ^ 0x165667b1) * warpAmp : y;
-      const d = pointToPolylineDistance([wx, wy], polyline);
-      if (d >= cut) continue;
-      const u = d / width;
-      const profile = (1 - smoothstep(d / cut)) * Math.exp(-falloffPower * u * u);
-      grid.elevations[r * cols + c] += signedMeters * profile;
+      const dSq = polylineDistSq(wx, wy, segs);
+      if (dSq >= cutSq) continue;
+      const d = Math.sqrt(dSq);
+      const u = d * invWidth;
+      const profile = (1 - smoothstep(d * invCut)) * Math.exp(-falloffPower * u * u);
+      elev[rowOff + c] += signedMeters * profile;
     }
   }
 }
@@ -589,33 +654,58 @@ function applyNoiseOp(grid: HeightmapGrid, op: Extract<HeightmapOp, { kind: "noi
   const lacunarity = clamp(op.lacunarity ?? 2.03, 1.2, 4.0);
   const ridged = !!op.ridged;
   const ridgePower = clamp(op.ridgePower ?? 2.0, 0.5, 4.0);
+  const ridgeSq = ridged && ridgePower === 2;
   const positiveOnly = op.positiveOnly ?? ridged;
   const baseInv = 1 / Math.max(12, op.wavelengthMeters);
   const cols = grid.columns;
   const rows = grid.rows;
+  const spacing = grid.spacingMeters;
+  const ox0 = grid.origin[0];
+  const oy0 = grid.origin[1];
   const elev = grid.elevations;
 
+  const octFreqs = new Float64Array(octaves);
+  const octAmps = new Float64Array(octaves);
+  const octSeeds = new Int32Array(octaves);
+  const octOffX = new Float64Array(octaves);
+  const octOffY = new Float64Array(octaves);
+  let freq = baseInv;
+  let amp = 1;
+  let totalAmp = 0;
+  for (let o = 0; o < octaves; o++) {
+    octFreqs[o] = freq;
+    octAmps[o] = amp;
+    octSeeds[o] = (baseSeed ^ Math.imul(o + 1, 0x9e3779b1)) | 0;
+    octOffX[o] = o * 19.7;
+    octOffY[o] = o * 23.3;
+    totalAmp += amp;
+    freq *= lacunarity;
+    amp *= persistence;
+  }
+  const invTotalAmp = totalAmp > 0 ? 1 / totalAmp : 0;
+
   for (let r = 0; r < rows; r++) {
-    const y = grid.origin[1] + r * grid.spacingMeters;
+    const y = oy0 + r * spacing;
+    const rowOff = r * cols;
     for (let c = 0; c < cols; c++) {
-      const x = grid.origin[0] + c * grid.spacingMeters;
-      let freq = baseInv;
-      let amp = 1;
+      const x = ox0 + c * spacing;
       let sum = 0;
-      let totalAmp = 0;
       for (let o = 0; o < octaves; o++) {
-        const octSeed = (baseSeed ^ Math.imul(o + 1, 0x9e3779b1)) | 0;
-        const n = valueNoise2d(x * freq + o * 19.7, y * freq - o * 23.3, octSeed);
-        const signal = ridged ? (1 - Math.abs(n)) ** ridgePower : n;
-        sum += signal * amp;
-        totalAmp += amp;
-        freq *= lacunarity;
-        amp *= persistence;
+        const f = octFreqs[o];
+        const n = valueNoise2d(x * f + octOffX[o], y * f - octOffY[o], octSeeds[o]);
+        let signal: number;
+        if (ridged) {
+          const base = 1 - Math.abs(n);
+          signal = ridgeSq ? base * base : base ** ridgePower;
+        } else {
+          signal = n;
+        }
+        sum += signal * octAmps[o];
       }
-      let norm = totalAmp > 0 ? sum / totalAmp : 0;
+      let norm = sum * invTotalAmp;
       if (ridged && !positiveOnly) norm = norm * 2 - 1;
       else if (!ridged && positiveOnly) norm = (norm + 1) * 0.5;
-      elev[r * cols + c] += op.amplitudeMeters * norm;
+      elev[rowOff + c] += op.amplitudeMeters * norm;
     }
   }
 }
@@ -634,10 +724,14 @@ function applyMeanderChannelOp(
   const flatHalf = Math.max(2, width * clamp(op.flatBottomShare ?? 0.25, 0, 0.7) * 0.5);
   const warpAmp = width * 0.22 * clamp(op.jitter ?? 0.12, 0, 0.8);
   const warpWave = Math.max(80, width * 1.3);
-  const bound = flatHalf + Math.max(outerSpan, innerSpan) + warpAmp;
+  const maxReach = flatHalf + Math.max(outerSpan, innerSpan);
+  const bound = maxReach + warpAmp;
+  const preReach = maxReach + warpAmp * Math.SQRT2;
+  const preReachSq = preReach * preReach;
+  const maxReachSq = maxReach * maxReach;
 
   // Compute normalized turn curvature at each vertex: positive = left turn (outer bank on right / side < 0).
-  const vertexBends = new Array<number>(pts.length).fill(0);
+  const vertexBends = new Float64Array(pts.length);
   for (let i = 1; i < pts.length - 1; i++) {
     const ax = pts[i][0] - pts[i - 1][0];
     const ay = pts[i][1] - pts[i - 1][1];
@@ -654,6 +748,15 @@ function applyMeanderChannelOp(
     vertexBends[pts.length - 1] = vertexBends[pts.length - 2] * 0.6;
   }
 
+  const segs = buildPolylineSegs(pts);
+  const segCount = segs.count;
+  const segAx = segs.ax;
+  const segAy = segs.ay;
+  const segDx = segs.dx;
+  const segDy = segs.dy;
+  const segInvLenSq = segs.invLenSq;
+  const segInvLen = segs.invLen;
+
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -667,26 +770,55 @@ function applyMeanderChannelOp(
 
   const cols = grid.columns;
   const rows = grid.rows;
-  const c0 = clamp(Math.floor((minX - bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const c1 = clamp(Math.ceil((maxX + bound - grid.origin[0]) / grid.spacingMeters), 0, cols - 1);
-  const r0 = clamp(Math.floor((minY - bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
-  const r1 = clamp(Math.ceil((maxY + bound - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
+  const spacing = grid.spacingMeters;
+  const ox = grid.origin[0];
+  const oy = grid.origin[1];
+  const elev = grid.elevations;
+  const c0 = clamp(Math.floor((minX - bound - ox) / spacing), 0, cols - 1);
+  const c1 = clamp(Math.ceil((maxX + bound - ox) / spacing), 0, cols - 1);
+  const r0 = clamp(Math.floor((minY - bound - oy) / spacing), 0, rows - 1);
+  const r1 = clamp(Math.ceil((maxY + bound - oy) / spacing), 0, rows - 1);
   const depth = Math.abs(op.depthMeters);
 
   for (let r = r0; r <= r1; r++) {
-    const y = grid.origin[1] + r * grid.spacingMeters;
+    const y = oy + r * spacing;
+    const rowOff = r * cols;
     for (let c = c0; c <= c1; c++) {
-      const x = grid.origin[0] + c * grid.spacingMeters;
+      const x = ox + c * spacing;
+      if (warpAmp > 0 && polylineDistSq(x, y, segs) >= preReachSq) continue;
       const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
       const wy = warpAmp > 0 ? y + fbm2d(x + 173.4, y - 261.9, warpWave, seed ^ 0x3a6f51d7) * warpAmp : y;
-      const { dist, side, bend } = signedPolylineProjection([wx, wy], pts, vertexBends);
+
+      let bestSq = Infinity;
+      let bestSide = 1;
+      let bestBend = 0;
+      for (let i = 0; i < segCount; i++) {
+        const sdx = segDx[i];
+        const sdy = segDy[i];
+        const ils = segInvLenSq[i];
+        let t = ils > 0 ? ((wx - segAx[i]) * sdx + (wy - segAy[i]) * sdy) * ils : 0;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+        const ex = wx - (segAx[i] + sdx * t);
+        const ey = wy - (segAy[i] + sdy * t);
+        const dSq = ex * ex + ey * ey;
+        if (dSq < bestSq) {
+          bestSq = dSq;
+          const cross = (-sdy * ex + sdx * ey) * segInvLen[i];
+          bestSide = cross >= 0 ? 1 : -1;
+          bestBend = vertexBends[i] + (vertexBends[i + 1] - vertexBends[i]) * t;
+        }
+      }
+      if (bestSq >= maxReachSq) continue;
+
+      const dist = Math.sqrt(bestSq);
       // Outer bank corresponds to `side * bend < 0`. Smoothly blend between inner and outer bank spans.
-      const outerWeight = clamp(0.5 - 0.5 * clamp(side * bend * 2.8, -1, 1), 0, 1);
+      const outerWeight = clamp(0.5 - 0.5 * clamp(bestSide * bestBend * 2.8, -1, 1), 0, 1);
       const bankSpan = innerSpan * (1 - outerWeight) + outerSpan * outerWeight;
       const totalReach = flatHalf + bankSpan;
       if (dist >= totalReach) continue;
       const profile = dist <= flatHalf ? 1 : 1 - smoothstep((dist - flatHalf) / Math.max(1, bankSpan));
-      grid.elevations[r * cols + c] -= depth * profile;
+      elev[rowOff + c] -= depth * profile;
     }
   }
 }
@@ -769,11 +901,17 @@ function applyBasinOp(grid: HeightmapGrid, op: Extract<HeightmapOp, { kind: "bas
   const hasSill = op.sillBearingRadians !== undefined && (op.sillDropMeters ?? 0) > 0;
   const sillUx = hasSill ? Math.cos(op.sillBearingRadians!) : 1;
   const sillUy = hasSill ? Math.sin(op.sillBearingRadians!) : 0;
+  const preRad = Math.max(rxMax, ryMax) * 1.35 + warpAmp * Math.SQRT2;
+  const preRadSq = preRad * preRad;
 
   for (let r = r0; r <= r1; r++) {
     const y = grid.origin[1] + r * grid.spacingMeters;
+    const _rowOff = r * cols;
+    const dy0 = y - op.center[1];
     for (let c = c0; c <= c1; c++) {
       const x = grid.origin[0] + c * grid.spacingMeters;
+      const dx0 = x - op.center[0];
+      if (!hasSill && warpAmp > 0 && dx0 * dx0 + dy0 * dy0 >= preRadSq) continue;
       const wx = warpAmp > 0 ? x + fbm2d(x, y, warpWave, seed) * warpAmp : x;
       const wy = warpAmp > 0 ? y + fbm2d(x + 257.1, y - 143.8, warpWave, seed ^ 0x41c64e6d) * warpAmp : y;
       const dx = wx - op.center[0];
@@ -940,13 +1078,19 @@ export function applyHeightmapOp(grid: HeightmapGrid, op: HeightmapOp, rng: () =
       const r0 = clamp(Math.floor((minY - wallSpan - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
       const r1 = clamp(Math.ceil((maxY + wallSpan - grid.origin[1]) / grid.spacingMeters), 0, rows - 1);
       const depth = Math.abs(op.depthMeters);
+      const segs = buildPolylineSegs(spinePts);
+      const wallSpanSq = wallSpan * wallSpan;
+      const wallDenom = Math.max(1, wallSpan - half);
       for (let r = r0; r <= r1; r++) {
+        const py = grid.origin[1] + r * grid.spacingMeters;
+        const rowOff = r * cols;
         for (let c = c0; c <= c1; c++) {
-          const pt = cellWorldPoint(grid, c, r);
-          const bestD = pointToPolylineDistance(pt, spinePts);
-          if (bestD >= wallSpan) continue;
-          const profile = bestD <= half ? 1 : 1 - smoothstep((bestD - half) / Math.max(1, wallSpan - half));
-          elev[r * cols + c] -= depth * profile;
+          const px = grid.origin[0] + c * grid.spacingMeters;
+          const dSq = polylineDistSq(px, py, segs);
+          if (dSq >= wallSpanSq) continue;
+          const bestD = Math.sqrt(dSq);
+          const profile = bestD <= half ? 1 : 1 - smoothstep((bestD - half) / wallDenom);
+          elev[rowOff + c] -= depth * profile;
         }
       }
       return;
@@ -1097,22 +1241,72 @@ export function applyHeightmapErosion(grid: HeightmapGrid, options: HeightmapEro
   const hardElev = options.hardRockElevationMeters;
   const hardSlope = options.hardRockTalusSlope ?? talusSlope;
 
-  if (hydroIterations > 0 || thermalIterations > 0) {
+  if (hydroIterations > 0) {
     const order = new Int32Array(count);
+    const tmpOrder = new Int32Array(count);
+    const keys = new Uint32Array(count);
+    const radixCounts = new Int32Array(2048);
+    const elevBits = new Uint32Array(elev.buffer, elev.byteOffset, count);
     const flow = new Float32Array(count);
     const lowestNb = new Int32Array(count);
     const lowestDrop = new Float32Array(count);
     const lowestSlope = new Float32Array(count);
+    const nbIdx = new Int32Array(8);
+    const nbWeight = new Float64Array(8);
+    const invSpacing = 1 / spacing;
 
     for (let it = 0; it < hydroIterations; it++) {
       for (let i = 0; i < count; i++) {
         order[i] = i;
         flow[i] = 1;
+        const rawBits = elevBits[i];
+        const norm = rawBits === 0x80000000 ? 0 : rawBits;
+        const asc = (norm & 0x80000000) !== 0 ? ~norm : norm ^ 0x80000000;
+        keys[i] = ~asc >>> 0;
       }
-      order.sort((a, b) => elev[b] - elev[a]);
+
+      // 3-pass LSD radix sort (11 + 11 + 10 bits) in descending elevation order.
+      radixCounts.fill(0);
+      for (let i = 0; i < count; i++) radixCounts[keys[i] & 0x7ff]++;
+      let acc = 0;
+      for (let b = 0; b < 2048; b++) {
+        const c = radixCounts[b];
+        radixCounts[b] = acc;
+        acc += c;
+      }
+      for (let i = 0; i < count; i++) {
+        const id = order[i];
+        tmpOrder[radixCounts[keys[id] & 0x7ff]++] = id;
+      }
+
+      radixCounts.fill(0);
+      for (let i = 0; i < count; i++) radixCounts[(keys[i] >>> 11) & 0x7ff]++;
+      acc = 0;
+      for (let b = 0; b < 2048; b++) {
+        const c = radixCounts[b];
+        radixCounts[b] = acc;
+        acc += c;
+      }
+      for (let i = 0; i < count; i++) {
+        const id = tmpOrder[i];
+        order[radixCounts[(keys[id] >>> 11) & 0x7ff]++] = id;
+      }
+
+      radixCounts.fill(0, 0, 1024);
+      for (let i = 0; i < count; i++) radixCounts[keys[i] >>> 22]++;
+      acc = 0;
+      for (let b = 0; b < 1024; b++) {
+        const c = radixCounts[b];
+        radixCounts[b] = acc;
+        acc += c;
+      }
+      for (let i = 0; i < count; i++) {
+        const id = order[i];
+        tmpOrder[radixCounts[keys[id] >>> 22]++] = id;
+      }
 
       for (let i = 0; i < count; i++) {
-        const idx = order[i];
+        const idx = tmpOrder[i];
         const c = idx % cols;
         const r = (idx - c) / cols;
         const h = elev[idx];
@@ -1120,15 +1314,22 @@ export function applyHeightmapErosion(grid: HeightmapGrid, options: HeightmapEro
         let bestSlope = 0;
         let bestDrop = 0;
         let mfdSum = 0;
-        for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-          const nc = c + dc;
-          const nr = r + dr;
+        let nbCount = 0;
+        for (let k = 0; k < 8; k++) {
+          const nc = c + DC8[k];
+          const nr = r + DR8[k];
           if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
           const nb = nr * cols + nc;
           const drop = h - elev[nb];
           if (drop <= 1e-5) continue;
-          const sl = drop / (stepDist * spacing);
-          if (useMfd) mfdSum += sl ** 1.1;
+          const sl = (drop * invSpacing) / STEP8[k];
+          if (useMfd) {
+            const w = sl ** 1.1;
+            nbIdx[nbCount] = nb;
+            nbWeight[nbCount] = w;
+            nbCount++;
+            mfdSum += w;
+          }
           if (sl > bestSlope) {
             bestSlope = sl;
             bestNb = nb;
@@ -1139,16 +1340,9 @@ export function applyHeightmapErosion(grid: HeightmapGrid, options: HeightmapEro
         lowestDrop[idx] = bestDrop;
         lowestSlope[idx] = bestSlope;
         if (useMfd && mfdSum > 0) {
-          const outFlow = flow[idx];
-          for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-            const nc = c + dc;
-            const nr = r + dr;
-            if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
-            const nb = nr * cols + nc;
-            const drop = h - elev[nb];
-            if (drop <= 1e-5) continue;
-            const sl = drop / (stepDist * spacing);
-            flow[nb] += outFlow * (sl ** 1.1 / mfdSum);
+          const scaleFlow = flow[idx] / mfdSum;
+          for (let k = 0; k < nbCount; k++) {
+            flow[nbIdx[k]] += scaleFlow * nbWeight[k];
           }
         } else if (bestNb >= 0) {
           flow[bestNb] += flow[idx];
@@ -1168,45 +1362,55 @@ export function applyHeightmapErosion(grid: HeightmapGrid, options: HeightmapEro
         elev[idx] -= carve * cellWeight;
       }
     }
+  }
 
-    if (thermalIterations > 0) {
-      const delta = new Float32Array(count);
-      for (let it = 0; it < thermalIterations; it++) {
-        delta.fill(0);
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const idx = r * cols + c;
-            const cellWeight = mask ? clamp(mask[idx], 0, 1) : 1;
-            if (cellWeight <= 0) continue;
-            const h = elev[idx];
-            const effectiveSlope = hardElev !== undefined && h >= hardElev ? hardSlope : talusSlope;
-            let excessSum = 0;
-            let maxExcess = 0;
-            for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-              const nc = c + dc;
-              const nr = r + dr;
-              if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
-              const excess = h - elev[nr * cols + nc] - effectiveSlope * stepDist * spacing;
-              if (excess > 0) {
-                excessSum += excess;
-                if (excess > maxExcess) maxExcess = excess;
-              }
-            }
-            if (excessSum <= 1e-6) continue;
-            const totalMove = thermalTransfer * maxExcess * cellWeight;
-            delta[idx] -= totalMove;
-            for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-              const nc = c + dc;
-              const nr = r + dr;
-              if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
-              const nb = nr * cols + nc;
-              const excess = h - elev[nb] - effectiveSlope * stepDist * spacing;
-              if (excess > 0) delta[nb] += totalMove * (excess / excessSum);
+  if (thermalIterations > 0) {
+    const delta = new Float32Array(count);
+    const nbIdx = new Int32Array(8);
+    const nbExcess = new Float64Array(8);
+    const thresh8 = new Float64Array(8);
+    const hardThresh8 = new Float64Array(8);
+    for (let k = 0; k < 8; k++) {
+      thresh8[k] = talusSlope * STEP8[k] * spacing;
+      hardThresh8[k] = hardSlope * STEP8[k] * spacing;
+    }
+    for (let it = 0; it < thermalIterations; it++) {
+      delta.fill(0);
+      for (let r = 0; r < rows; r++) {
+        const rowOff = r * cols;
+        for (let c = 0; c < cols; c++) {
+          const idx = rowOff + c;
+          const cellWeight = mask ? clamp(mask[idx], 0, 1) : 1;
+          if (cellWeight <= 0) continue;
+          const h = elev[idx];
+          const activeThresh = hardElev !== undefined && h >= hardElev ? hardThresh8 : thresh8;
+          let excessSum = 0;
+          let maxExcess = 0;
+          let nbCount = 0;
+          for (let k = 0; k < 8; k++) {
+            const nc = c + DC8[k];
+            const nr = r + DR8[k];
+            if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+            const nb = nr * cols + nc;
+            const excess = h - elev[nb] - activeThresh[k];
+            if (excess > 0) {
+              nbIdx[nbCount] = nb;
+              nbExcess[nbCount] = excess;
+              nbCount++;
+              excessSum += excess;
+              if (excess > maxExcess) maxExcess = excess;
             }
           }
+          if (excessSum <= 1e-6) continue;
+          const totalMove = thermalTransfer * maxExcess * cellWeight;
+          delta[idx] -= totalMove;
+          const invExcessSum = totalMove / excessSum;
+          for (let k = 0; k < nbCount; k++) {
+            delta[nbIdx[k]] += nbExcess[k] * invExcessSum;
+          }
         }
-        for (let i = 0; i < count; i++) elev[i] += delta[i];
       }
+      for (let i = 0; i < count; i++) elev[i] += delta[i];
     }
   }
 }

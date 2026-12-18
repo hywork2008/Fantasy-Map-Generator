@@ -422,8 +422,16 @@ function buildTerrain(doc: VectorCityDocument) {
     return base;
   };
   // The natural relief is not graded for roads: roads keep their own profile and sink into it (§5.2).
-  const heightAt = (p: Point) =>
-    waterAt(p) !== null ? naturalAt(p) : approachAt(p, relief ? naturalAt(p) : grading.apply(p, naturalAt(p)));
+  const heightAt =
+    relief && !bridgeProfiles.length
+      ? naturalAt
+      : relief
+        ? (p: Point) => {
+            const base = naturalAt(p);
+            const bridged = approachAt(p, base);
+            return bridged === base || waterAt(p) !== null ? base : bridged;
+          }
+        : (p: Point) => (waterAt(p) !== null ? naturalAt(p) : approachAt(p, grading.apply(p, naturalAt(p))));
   const surfaceAt = (p: Point) => {
     for (const f of flights) {
       const hit = nearestOnPolyline(p, f.centerline);

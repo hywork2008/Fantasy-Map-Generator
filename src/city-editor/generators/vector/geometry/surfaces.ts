@@ -16,6 +16,12 @@ const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
 const cross = (a: Point, b: Point) => a[0] * b[1] - a[1] * b[0];
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 const distance = (a: Point, b: Point) => Math.hypot(...sub(a, b));
+const unitDirection = (a: Point, b: Point): Point => {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    n = Math.hypot(dx, dy);
+  return [dx / n, dy / n];
+};
 
 /**
  * Broad phase by a sweep along x (the pairs whose boxes meet), then exact segment tests; adjacent edges may share
@@ -86,13 +92,8 @@ function buildPathSurface(path: VectorPath): PathSurface {
     vertices.map((v, i) => {
       const prev = points[(i + points.length - 1) % points.length],
         next = points[(i + 1) % points.length];
-      const direction = (a: Point, b: Point): Point => {
-        const d = sub(b, a),
-          n = Math.hypot(...d);
-        return [d[0] / n, d[1] / n];
-      };
-      const before = !closed && i === 0 ? direction(v.p, next) : direction(prev, v.p);
-      const after = !closed && i === points.length - 1 ? before : direction(v.p, next);
+      const before = !closed && i === 0 ? unitDirection(v.p, next) : unitDirection(prev, v.p);
+      const after = !closed && i === points.length - 1 ? before : unitDirection(v.p, next);
       const width = side === 1 ? v.w.left : v.w.right;
       const a: Point = [v.p[0] - before[1] * width * side, v.p[1] + before[0] * width * side];
       const b: Point = [v.p[0] - after[1] * width * side, v.p[1] + after[0] * width * side];

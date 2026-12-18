@@ -4,6 +4,7 @@ import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geom
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPath, VectorSegment, WidthStation } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
 import { gridToLatticePart, type HeightmapGrid, sampleLatticeHeight } from "./heightmapEngine";
 
 export interface ExtractedWaterBody {
@@ -63,6 +64,8 @@ export interface RiverExtractionOptions {
   waterBodies?: readonly ExtractedWaterBody[];
   /** Path id prefix (default "terrain-river"). */
   idPrefix?: string;
+  /** Optional pre-built rounded lattice matching `grid` to avoid duplicate serialization. */
+  lattice?: VectorReliefLatticePart;
 }
 
 export interface ExtractedRiver {
@@ -86,25 +89,14 @@ export interface HeightmapHydrologyResult {
   waterLevels: Record<string, number>;
   rivers: ExtractedRiver[];
   metrics: RiverHydrologyMetrics;
+  lattice?: VectorReliefLatticePart;
 }
 
-const NEIGHBORS_8: readonly [number, number, number][] = [
-  [-1, 0, 1],
-  [1, 0, 1],
-  [0, -1, 1],
-  [0, 1, 1],
-  [-1, -1, Math.SQRT2],
-  [1, -1, Math.SQRT2],
-  [-1, 1, Math.SQRT2],
-  [1, 1, Math.SQRT2]
-];
-
-const NEIGHBORS_4: readonly [number, number][] = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1]
-];
+const DC8 = new Int32Array([-1, 1, 0, 0, -1, 1, -1, 1]);
+const DR8 = new Int32Array([0, 0, -1, 1, -1, -1, 1, 1]);
+const STEP8 = new Float64Array([1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2]);
+const DC4 = new Int32Array([-1, 1, 0, 0]);
+const DR4 = new Int32Array([0, 0, -1, 1]);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -142,16 +134,16 @@ const MS_SEGMENTS: Record<number, readonly [number, number][]> = {
 interface Segment2 {
   a: Point;
   b: Point;
-  ka: string;
-  kb: string;
+  ka: number;
+  kb: number;
 }
 
-const edgeVertexKey = (c: number, r: number, edge: number): string => {
+const edgeVertexKey = (c: number, r: number, edge: number, stride: number, vOffset: number): number => {
   // Edges 0 (bottom) and 2 (top) are horizontal; edges 1 (right) and 3 (left) are vertical.
-  if (edge === 0) return `H:${c}:${r}`;
-  if (edge === 2) return `H:${c}:${r + 1}`;
-  if (edge === 3) return `V:${c}:${r}`;
-  return `V:${c + 1}:${r}`;
+  if (edge === 0) return r * stride + c;
+  if (edge === 2) return (r + 1) * stride + c;
+  if (edge === 3) return vOffset + r * stride + c;
+  return vOffset + r * stride + (c + 1);
 };
 
 function interpolateIsoPoint(p0: Point, z0: number, p1: Point, z1: number, level: number): Point {
@@ -334,8 +326,10 @@ function contourPolygonsForField(
     return Math.abs(v - level) < 1e-4 ? level - 1e-4 : v;
   };
 
+  const edgeStride = pCols + 1;
+  const edgeVOffset = edgeStride * (pRows + 1);
   const segments: Segment2[] = [];
-  const nextByStart = new Map<string, number[]>();
+  const nextByStart = new Map<number, number[]>();
 
   for (let pr = 0; pr < pRows - 1; pr++) {
     const y0 = pyAt(pr);
@@ -388,13 +382,13 @@ function contourPolygonsForField(
         return interpolateIsoPoint(c0[0], c0[1], c1[0], c1[1], level);
       };
       for (const [eFrom, eTo] of pairs) {
-        const ka = edgeVertexKey(pc, pr, eFrom);
-        const kb = edgeVertexKey(pc, pr, eTo);
+        const ka = edgeVertexKey(pc, pr, eFrom, edgeStride, edgeVOffset);
+        const kb = edgeVertexKey(pc, pr, eTo, edgeStride, edgeVOffset);
         const segIdx = segments.length;
         segments.push({ a: edgePt(eFrom), b: edgePt(eTo), ka, kb });
-        const list = nextByStart.get(ka) ?? [];
-        list.push(segIdx);
-        nextByStart.set(ka, list);
+        const list = nextByStart.get(ka);
+        if (list) list.push(segIdx);
+        else nextByStart.set(ka, [segIdx]);
       }
     }
   }
@@ -529,9 +523,9 @@ function labelWetComponents(
         const cc = idx % cols;
         const rr = (idx - cc) / cols;
         if (cc === 0 || cc === cols - 1 || rr === 0 || rr === rows - 1) touchesBorder = true;
-        for (const [dc, dr] of NEIGHBORS_4) {
-          const nc = cc + dc;
-          const nr = rr + dr;
+        for (let k = 0; k < 4; k++) {
+          const nc = cc + DC4[k];
+          const nr = rr + DR4[k];
           if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
           const nb = nr * cols + nc;
           if (compId[nb] >= 0 || !isWet(nb)) continue;
@@ -675,31 +669,36 @@ export function computePriorityFloodFlow(grid: HeightmapGrid, sinkMask?: Uint8Ar
   const cols = grid.columns;
   const rows = grid.rows;
   const count = cols * rows;
-  const spacing = Math.max(1, grid.spacingMeters);
+  const invSpacing = 1 / Math.max(1, grid.spacingMeters);
   const elev = grid.elevations;
   const filled = new Float32Array(elev);
   const visited = new Uint8Array(count);
+  const popOrder = new Int32Array(count);
   const heap = new Heap();
 
   for (let r = 0; r < rows; r++) {
+    const rowOff = r * cols;
+    const isRowBorder = r === 0 || r === rows - 1;
     for (let c = 0; c < cols; c++) {
-      const idx = r * cols + c;
-      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1 || sinkMask?.[idx] === 1) {
+      const idx = rowOff + c;
+      if (isRowBorder || c === 0 || c === cols - 1 || sinkMask?.[idx] === 1) {
         visited[idx] = 1;
         heap.push(idx, filled[idx]);
       }
     }
   }
 
+  let popCount = 0;
   for (;;) {
     const idx = heap.pop();
     if (idx === undefined) break;
+    popOrder[popCount++] = idx;
     const c = idx % cols;
     const r = (idx - c) / cols;
     const curLevel = filled[idx];
-    for (const [dc, dr] of NEIGHBORS_8) {
-      const nc = c + dc;
-      const nr = r + dr;
+    for (let k = 0; k < 8; k++) {
+      const nc = c + DC8[k];
+      const nr = r + DR8[k];
       if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
       const nb = nr * cols + nc;
       if (visited[nb]) continue;
@@ -711,23 +710,19 @@ export function computePriorityFloodFlow(grid: HeightmapGrid, sinkMask?: Uint8Ar
   }
 
   const flowDir = new Int32Array(count).fill(-1);
-  const order = new Int32Array(count);
   const flowAcc = new Float32Array(count).fill(1);
 
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const idx = r * cols + c;
-      order[idx] = idx;
-      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1 || sinkMask?.[idx] === 1) continue;
+  for (let r = 1; r < rows - 1; r++) {
+    const rowOff = r * cols;
+    for (let c = 1; c < cols - 1; c++) {
+      const idx = rowOff + c;
+      if (sinkMask?.[idx] === 1) continue;
       const h = filled[idx];
       let bestNb = -1;
       let bestSlope = 0;
-      for (const [dc, dr, stepDist] of NEIGHBORS_8) {
-        const nc = c + dc;
-        const nr = r + dr;
-        if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
-        const nb = nr * cols + nc;
-        const slope = (h - filled[nb]) / (stepDist * spacing);
+      for (let k = 0; k < 8; k++) {
+        const nb = (r + DR8[k]) * cols + (c + DC8[k]);
+        const slope = ((h - filled[nb]) * invSpacing) / STEP8[k];
         if (slope > bestSlope) {
           bestSlope = slope;
           bestNb = nb;
@@ -737,9 +732,8 @@ export function computePriorityFloodFlow(grid: HeightmapGrid, sinkMask?: Uint8Ar
     }
   }
 
-  order.sort((a, b) => filled[b] - filled[a]);
-  for (let i = 0; i < count; i++) {
-    const idx = order[i];
+  for (let i = popCount - 1; i >= 0; i--) {
+    const idx = popOrder[i];
     const next = flowDir[idx];
     if (next >= 0) flowAcc[next] += flowAcc[idx];
   }
@@ -810,9 +804,9 @@ function traceUpstreamDrainage(
     const r = (cur - c) / cols;
     let bestIn = -1;
     let bestAcc = 0;
-    for (const [dc, dr] of NEIGHBORS_8) {
-      const nc = c + dc;
-      const nr = r + dr;
+    for (let k = 0; k < 8; k++) {
+      const nc = c + DC8[k];
+      const nr = r + DR8[k];
       if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
       const nb = nr * cols + nc;
       if (seen[nb] || sinkMask?.[nb] === 1 || blockedCells?.[nb] === 1) continue;
@@ -846,9 +840,9 @@ function drainageCellsToPoints(
   const r = (lastIdx - c) / cols;
   let bestWater = -1;
   let bestLow = Infinity;
-  for (const [dc, dr] of NEIGHBORS_8) {
-    const nc = c + dc;
-    const nr = r + dr;
+  for (let k = 0; k < 8; k++) {
+    const nc = c + DC8[k];
+    const nr = r + DR8[k];
     if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
     const nb = nr * cols + nc;
     if (sinkMask[nb] === 1 && grid.elevations[nb] < bestLow) {
@@ -1159,7 +1153,7 @@ function buildValidatedRiverPath(
         ]);
       }
       next.push(curPts[curPts.length - 1]);
-      curPts = dedupeConsecutivePoints(next, false, tooDense ? Math.min(24, 6 + attempt * 4) : 3);
+      curPts = dedupeConsecutivePoints(next, false, tooDense ? Math.min(36, 18 + attempt * 5) : 3);
     }
     if (!tooDense) widthScale *= 0.85;
   }
@@ -1204,7 +1198,7 @@ function measureSingleRiverThalweg(
  * - `"lake-connected"`: inlet and outlet rivers connected across an extracted lake and its sill
  */
 export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtractionOptions): ExtractedRiver[] {
-  const lattice = gridToLatticePart(grid);
+  const lattice = options.lattice ?? gridToLatticePart(grid);
   const sampleAt = (p: Point) => sampleLatticeHeight(lattice, p);
   const widthScale = clamp(options.widthScale ?? 1.0, 0.3, 3.0);
   const upHalf = (options.upstreamHalfWidthMeters ?? 3.0) * widthScale;
@@ -1270,9 +1264,9 @@ export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtrac
       for (const idx of lake.cellIndices) {
         const c = idx % cols;
         const r = (idx - c) / cols;
-        for (const [dc, dr] of NEIGHBORS_8) {
-          const nc = c + dc;
-          const nr = r + dr;
+        for (let k = 0; k < 8; k++) {
+          const nc = c + DC8[k];
+          const nr = r + DR8[k];
           if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
           const nb = nr * cols + nc;
           if (!lakeMask[nb] && sinkMask?.[nb] !== 1) shoreSet.add(nb);
@@ -1347,8 +1341,8 @@ export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtrac
       const isBorder = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
       let touchesWater = false;
       if (!isBorder && sinkMask) {
-        for (const [dc, dr] of NEIGHBORS_8) {
-          const nb = (r + dr) * cols + (c + dc);
+        for (let k = 0; k < 8; k++) {
+          const nb = (r + DR8[k]) * cols + (c + DC8[k]);
           if (sinkMask[nb] === 1) {
             touchesWater = true;
             break;
@@ -1392,9 +1386,9 @@ export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtrac
       const joinIdx = mainCells[k];
       const jc = joinIdx % cols;
       const jr = (joinIdx - jc) / cols;
-      for (const [dc, dr] of NEIGHBORS_8) {
-        const nc = jc + dc;
-        const nr = jr + dr;
+      for (let k8 = 0; k8 < 8; k8++) {
+        const nc = jc + DC8[k8];
+        const nr = jr + DR8[k8];
         if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
         const nb = nr * cols + nc;
         if (mainMask[nb] || sinkMask?.[nb] === 1 || flow.flowDir[nb] !== joinIdx) continue;
@@ -1439,12 +1433,13 @@ export function extractHeightmapRivers(grid: HeightmapGrid, options: RiverExtrac
 /** Measure thalweg alignment and downstream elevation monotonicity across derived rivers. */
 export function measureRiverHydrologyMetrics(
   grid: HeightmapGrid,
-  rivers: readonly ExtractedRiver[]
+  rivers: readonly ExtractedRiver[],
+  precomputedLattice?: VectorReliefLatticePart
 ): RiverHydrologyMetrics {
   if (!rivers.length) {
     return { riverCount: 0, monotonicDownstream: true, meanThalwegOffsetMeters: 0, maxThalwegOffsetMeters: 0 };
   }
-  const lattice = gridToLatticePart(grid);
+  const lattice = precomputedLattice ?? gridToLatticePart(grid);
   const sampleAt = (p: Point) => sampleLatticeHeight(lattice, p);
   let meanSum = 0;
   let maxOffset = 0;
@@ -1487,9 +1482,10 @@ export function deriveHeightmapHydrology(
   const waterBodies = options.standingWater ? extractStandingWaterBodies(grid, options.standingWater) : [];
   const waterLevels: Record<string, number> = {};
   for (const body of waterBodies) waterLevels[body.id] = body.waterLevelMeters;
-  const rivers = options.river ? extractHeightmapRivers(grid, { ...options.river, waterBodies }) : [];
-  const metrics = measureRiverHydrologyMetrics(grid, rivers);
-  return { waterBodies, waterLevels, rivers, metrics };
+  const lattice = gridToLatticePart(grid);
+  const rivers = options.river ? extractHeightmapRivers(grid, { ...options.river, waterBodies, lattice }) : [];
+  const metrics = measureRiverHydrologyMetrics(grid, rivers, lattice);
+  return { waterBodies, waterLevels, rivers, metrics, lattice };
 }
 
 /**

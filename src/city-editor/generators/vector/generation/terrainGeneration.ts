@@ -294,7 +294,7 @@ function applyTerrainWoodland(
   timed?.("terrain/woodland/contour");
 
   const water = allVectorWater(doc);
-  if (water.length && regions.length) {
+  if (water.length && regions.length && regionsOverlap(regions, water, 0.5)) {
     const waterBoxes = water.map(w => ringBBox(w.outer));
     const clipped: VectorPolygon[] = [];
     for (const r of regions) {
@@ -467,7 +467,7 @@ export function generateVectorTerrain(
         channelMode: "follow-heightmap",
         shoreMode: "heightmap-level",
         waterLevels: hydrology.waterLevels,
-        parts: [gridToLatticePart(grid)],
+        parts: [hydrology.lattice ?? gridToLatticePart(grid)],
         earthworks: []
       }
     };
