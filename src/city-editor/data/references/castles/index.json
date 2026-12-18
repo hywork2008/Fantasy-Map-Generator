@@ -1,0 +1,306 @@
+{
+  "plan": "docs/plan/ce-meshless-real-castle-references.md",
+  "castles": [
+    {
+      "id": "gaillard",
+      "name": "Château Gaillard",
+      "wikidata": "Q1090492",
+      "archetype": "escarpment-edge",
+      "center": [
+        49.238128,
+        1.402753
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          583670.2,
+          6905448.5
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          8.1,
+          155.3
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "documentBytes": 1754014,
+        "documentSha256": "5276a50dabcb96a1a3925c08dd9cd60706c7c2e029d1be36e1cc89de5e22e07e",
+        "sourceSha256": {
+          "mns.bil": "77c1bdaf3a3cfcf9f38a43c9f7c21681e1556032a96f2f6e41e790f423874407",
+          "mnt.bil": "4e823b6f561c0cc8b6086ae1438d396923dc1419f4ed201172c65914afd0ceb2"
+        }
+      }
+    },
+    {
+      "id": "bourtange",
+      "name": "Bourtange",
+      "wikidata": "Q670791",
+      "archetype": "lowland-moated",
+      "center": [
+        53.0067,
+        7.1917
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "ahn4",
+      "baked": {
+        "date": "2026-12-18",
+        "crs": "EPSG:25832",
+        "frameCenter": [
+          378668.6,
+          5874545.3
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          3.6,
+          11.8
+        ],
+        "filledShare": {
+          "dtm": 0.138,
+          "dsm": 0.09
+        },
+        "documentBytes": 1374737,
+        "documentSha256": "6b50741823199ff0de8f9d3c31b92631652098f9c43dd4037d3aea0fa87a2c8e",
+        "sourceSha256": {
+          "dsm.tif": "5d158db84f74b2874744ec22fea5d5d2286c8a706871daeb5c574b474fc42d10",
+          "dtm.tif": "3993219d2a743f9d4399958d15ea5a4260a6927ffb49108ad312c98251a7d522"
+        }
+      }
+    },
+    {
+      "id": "queribus",
+      "name": "Château de Quéribus",
+      "wikidata": "Q667763",
+      "archetype": "pinnacle",
+      "center": [
+        42.836667,
+        2.621667
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd"
+    },
+    {
+      "id": "peyrepertuse",
+      "name": "Château de Peyrepertuse",
+      "wikidata": "Q944597",
+      "archetype": "ridge-crest",
+      "center": [
+        42.8708,
+        2.55537
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd"
+    },
+    {
+      "id": "edinburgh",
+      "name": "Edinburgh Castle",
+      "wikidata": "Q212065",
+      "archetype": "crag-and-tail",
+      "center": [
+        55.9487,
+        -3.20073
+      ],
+      "frameOffsetMeters": [
+        300,
+        0
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "scotland-phase5"
+    },
+    {
+      "id": "konigstein",
+      "name": "Königstein Fortress",
+      "wikidata": "Q700562",
+      "archetype": "mesa",
+      "center": [
+        50.91906,
+        14.058133
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "saxony-dgm1"
+    },
+    {
+      "id": "bellinzona",
+      "name": "Castelgrande, Bellinzona",
+      "wikidata": "Q664376",
+      "archetype": "mountain-pass",
+      "center": [
+        46.19304,
+        9.0225
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "swissalti3d"
+    },
+    {
+      "id": "corfe",
+      "name": "Corfe Castle",
+      "wikidata": "Q1236511",
+      "archetype": "ridge-crest",
+      "center": [
+        50.6399,
+        -2.0589
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ea-lidar"
+    },
+    {
+      "id": "bamburgh",
+      "name": "Bamburgh Castle",
+      "wikidata": "Q2026185",
+      "archetype": "coastal-headland",
+      "center": [
+        55.609361,
+        -1.711003
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ea-lidar"
+    },
+    {
+      "id": "harlech",
+      "name": "Harlech Castle",
+      "wikidata": "Q540964",
+      "archetype": "coastal-headland",
+      "center": [
+        52.860004,
+        -4.109164
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "wales-lidar"
+    },
+    {
+      "id": "bodiam",
+      "name": "Bodiam Castle",
+      "wikidata": "Q639208",
+      "archetype": "lowland-moated",
+      "center": [
+        51.00226,
+        0.54353
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ea-lidar"
+    },
+    {
+      "id": "beeston",
+      "name": "Beeston Castle",
+      "wikidata": "Q539538",
+      "archetype": "cuesta-crest",
+      "center": [
+        53.128654,
+        -2.693541
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ea-lidar"
+    },
+    {
+      "id": "krak",
+      "name": "Krak des Chevaliers",
+      "wikidata": "Q177549",
+      "archetype": "ridge-crest",
+      "center": [
+        34.756944,
+        36.294722
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 30,
+      "source": "copernicus-glo30"
+    },
+    {
+      "id": "saladin",
+      "name": "Citadel of Salah Ed-Din",
+      "wikidata": "Q277531",
+      "archetype": "ridge-crest",
+      "center": [
+        35.595833,
+        36.057222
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 30,
+      "source": "copernicus-glo30"
+    },
+    {
+      "id": "kerak",
+      "name": "Kerak Castle",
+      "wikidata": "Q844694",
+      "archetype": "ridge-crest",
+      "center": [
+        31.180556,
+        35.701389
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 30,
+      "source": "copernicus-glo30"
+    },
+    {
+      "id": "masada",
+      "name": "Masada",
+      "wikidata": "Q186312",
+      "archetype": "mesa",
+      "center": [
+        31.315556,
+        35.353889
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 30,
+      "source": "copernicus-glo30"
+    }
+  ],
+  "sources": {
+    "ign-lidar-hd": {
+      "name": "IGN LiDAR HD (MNT, MNS)",
+      "licence": "Licence Ouverte / Etalab 2.0",
+      "attribution": "IGN – LiDAR HD, Licence Ouverte 2.0"
+    },
+    "ahn4": {
+      "name": "Actueel Hoogtebestand Nederland AHN4 (DTM, DSM)",
+      "licence": "CC0 1.0",
+      "attribution": "AHN (Rijkswaterstaat), CC0"
+    },
+    "scotland-phase5": {
+      "name": "LiDAR for Scotland Phase 5 (DTM, DSM)",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Crown copyright Scottish Government and Fugro (2021)"
+    },
+    "saxony-dgm1": {
+      "name": "Sachsen DGM1",
+      "licence": "Datenlizenz Deutschland – Namensnennung 2.0",
+      "attribution": "Geodaten Sachsen"
+    },
+    "swissalti3d": {
+      "name": "swissALTI3D, swissSURFACE3D Raster",
+      "licence": "swisstopo OGD",
+      "attribution": "© swisstopo"
+    },
+    "ea-lidar": {
+      "name": "Environment Agency LIDAR Composite DTM, DSM (2022)",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "© Environment Agency copyright and/or database right 2022. All rights reserved."
+    },
+    "wales-lidar": {
+      "name": "Wales LiDAR DTM, DSM (DataMapWales)",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Contains public sector information licensed under the Open Government Licence v3.0 (Welsh Government)."
+    },
+    "copernicus-glo30": {
+      "name": "Copernicus DEM GLO-30",
+      "licence": "Licence for the use of the Copernicus WorldDEM-30",
+      "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "notice": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30"
+    }
+  }
+}
