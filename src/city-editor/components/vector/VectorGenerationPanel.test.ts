@@ -501,4 +501,64 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(pop.value).toBe("2000");
     expect(editorInput.settings.population?.targetPopulation).toBe(2000);
   });
+
+  it("switches between Settlement and Terrain generation mode and generates a valid Terrain document (Phase T4)", async () => {
+    const editorInput: VectorEditorGenerationInput = {
+      seed: "ui-terrain-1",
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(2000)
+      },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    };
+    mount(createVectorDocument(), undefined, editorInput);
+    const change = (key: string, value: string) => {
+      field(key).value = value;
+      field(key).dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const primaryBtn = root.querySelector<HTMLButtonElement>('[data-generation-action="city"]')!;
+    const skeletonBtn = root.querySelector<HTMLButtonElement>('[data-generation-action="generate"]')!;
+    const developBtn = root.querySelector<HTMLButtonElement>('[data-generation-action="develop"]')!;
+
+    expect(field("generationMode").value).toBe("settlement");
+    expect(field("settlementGroup").parentElement!.hidden).toBe(false);
+    expect(field("terrainType").parentElement!.hidden).toBe(true);
+    expect(developBtn.disabled).toBe(false);
+
+    change("generationMode", "terrain");
+    expect(editorInput.settings.mode).toBe("terrain");
+    expect(primaryBtn.dataset.generationMode).toBe("terrain");
+    expect(primaryBtn.textContent).toBe("Generate terrain");
+    expect(field("settlementGroup").parentElement!.hidden).toBe(true);
+    expect(field("population").parentElement!.hidden).toBe(true);
+    expect(field("plotFabric").parentElement!.hidden).toBe(true);
+    expect(field("terrainType").parentElement!.hidden).toBe(false);
+    expect(field("terrainReliefClass").parentElement!.hidden).toBe(false);
+    expect(skeletonBtn.disabled).toBe(true);
+    expect(developBtn.disabled).toBe(true);
+
+    change("terrainType", "omega-meander");
+    change("terrainReliefClass", "mountain");
+    expect(editorInput.settings.terrainGeneration).toEqual({
+      archetype: "omega-meander",
+      reliefClass: "mountain"
+    });
+
+    fill("seed", "ui-terrain-omega");
+    click("city");
+    await vi.waitFor(() => expect(history.index).toBe(1), { timeout: 60000 });
+    const doc = history.document;
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.context.terrainSummary?.archetype).toBe("omega-meander");
+    expect(doc.context.terrainSummary?.reliefClass).toBe("mountain");
+    expect(doc.urban).toBeUndefined();
+    expect(doc.site?.domain).toEqual([]);
+
+    change("generationMode", "settlement");
+    expect(editorInput.settings.mode).toBeUndefined();
+    expect(primaryBtn.textContent).toBe("Generate city");
+    expect(field("settlementGroup").parentElement!.hidden).toBe(false);
+    expect(field("terrainType").parentElement!.hidden).toBe(true);
+    expect(developBtn.disabled).toBe(false);
+  }, 60000);
 });

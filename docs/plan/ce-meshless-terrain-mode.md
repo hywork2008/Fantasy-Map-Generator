@@ -1,7 +1,7 @@
 # CE meshless 地形生成モード（`Generation mode: Terrain`）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T3 完了、次は Phase T4 へ進む）
+- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T4 完了、次は Phase T5 へ進む）
 - 対象:
   - 型・設定: `src/city-editor/types/generationSettings.ts`、`src/city-editor/types/vector/relief.ts`、`src/city-editor/types/vector/document.ts`、`src/city-editor/types/vector/generation.ts`
   - 地形・水系エンジン: `src/city-editor/generators/vector/terrain/fortTerrain.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapEngine.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`、新設 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`、新設 `src/city-editor/generators/vector/generation/terrainGeneration.ts`
@@ -623,3 +623,31 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
 - **テスト実行**: `renderData.terrain.test.ts`, `renderData.test.ts`, `terrainGeneration.test.ts`, `heightmapHydrology.test.ts` の **4 ファイル・全 20 テスト合格**（Biome 整形後の再実行で確認済み）。
 - **`npm run lint`**: Biome チェック（4,761 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
 - 次工程: **Phase T4（UI 統合・i18n・パリティ更新：`VectorGenerationPanel.ts`・`VectorCitySettingsPanel.ts`・`VectorEditorPage.ts`・`editorMessages.ts`・`settingSupport.ts`・`ce-meshless-parity.json`）** へ進む。
+
+---
+
+## 15. Phase T4 実装・検証記録（2026-12-18）
+
+### 15.1 実装内容
+
+1. **多言語リソースの追加（`src/i18n/locales/editors.en.json`・`src/i18n/locales/editors.ja.json`）**:
+   - `cityEditor.vector.generation` 配下に `generationMode`・`generationModes`（`settlement` / `terrain`）・`terrain`・`readyTerrain`・`terrainType`・`terrainReliefClass`・`terrainResult` を追加。
+   - `cityEditor.vector.settings` 配下に `terrainArchetype`（`auto` ＋ 12 種 `terrainArchetypes`）・`terrainReliefClass`（`auto` ＋ 4 段階 `terrainReliefClasses`）・`terrainWaterPreset`（`auto` ＋ 5 種 `terrainWaterPresets`）・`terrainMeanderStrength`・`terrainRiverWidthScale`・`terrainErosionStrength`・`terrainRotation` および説明文を追加。
+2. **`GENERATE` クイック生成パネル統合（`src/city-editor/components/vector/VectorGenerationPanel.ts`）**:
+   - 最上部に `generationMode`（`Settlement` / `Terrain`）セレクトを新設し、Terrain 選択時は主ボタン文言を `Generate terrain`（`terrain`）へ切替え、`settlementGroup`・`population`・`plotFabric` を隠してクイック `terrainType`・`terrainReliefClass` を表示し、`skeleton`（`generate`）・`develop` ボタンを無効化。
+   - 実行時は `vectorTerrainRequest` → `dispatch`（`kind: "terrain"`）で生成し、採用・`terrainResult` ステータス更新・タイミング出力に対応。`syncTerrainSettings` で `Terrain` タブ設定と双方向同期。
+3. **詳細設定パネル `Terrain` タブ（`src/city-editor/components/vector/VectorCitySettingsPanel.ts`）**:
+   - 7 種の Terrain モード専用設定（`terrainArchetype`・`terrainReliefClass`・`terrainWaterPreset`・`terrainMeanderStrength`・`terrainRiverWidthScale`・`terrainErosionStrength`・`terrainRotation`）を追加し、`forestMode`（Terrain 既定 `surroundings` 表示）・`forestDensity`・`elevationRelief`（`Relief scale`）と合わせて `Terrain` タブ（`TERRAIN_KEYS`）へ配置。
+   - Terrain モード時は集落向け地形設定（`coast`・`river1/2`・`elevationPreset`・`landform`・`fortTerrain`・`fortRelief`・`approachBearings`・`port*`）・壁・城・建物・集落設定を無効化・整理し、Settlement モード復帰時に再有効化。
+4. **タブ連動とパリティ更新**:
+   - [VectorEditorPage.ts](../../src/city-editor/components/vector/VectorEditorPage.ts): Terrain モード時に `Walls` タブボタンを非活性・非表示化し、切替時に `Terrain` タブを自動選択（`syncGenerateTabs`）し、両パネル間で選択内容を同期。
+   - [settingSupport.ts](../../src/city-editor/generators/vector/generation/settingSupport.ts)・[ce-meshless-parity.json](data/ce-meshless-parity.json): `mode` 項目の対応状況を `missing`（`P9`）から `equivalent`（`T4`）へ更新。
+
+### 15.2 検証結果
+
+- **単体テスト追加・実行**:
+  - [VectorGenerationPanel.test.ts](../../src/city-editor/components/vector/VectorGenerationPanel.test.ts)（17 テスト）: `Settlement` ↔ `Terrain` 切替、クイック項目の表示・ボタン活性状態、`Generate terrain` による `omega-meander` 生成と `validateVectorDocument(doc) === []` を検証。
+  - [VectorCitySettingsPanel.test.ts](../../src/city-editor/components/vector/VectorCitySettingsPanel.test.ts)（10 テスト）: Terrain モード時の 7 設定・`elevationRelief`・`forestMode` 有効化と `terrainGeneration` 更新、集落向け地形・市壁設定の無効化／非表示、Settlement 復帰を検証。
+  - `VectorGenerationPanel.test.ts`, `VectorCitySettingsPanel.test.ts`, `settingSupport.test.ts`, `editorMessages.test.ts` の **4 ファイル・全 39 テスト合格**（Biome 整形後の再実行で確認済み）。
+- **`npm run lint`**: Biome チェック（4,761 ファイル）＋`lint:legacy`（`lint:i18n` ハードコード文字列 0 件・`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
+- 次工程: **Phase T5（全体監査・ブラウザ目視確認・ドキュメント確定）** へ進む。

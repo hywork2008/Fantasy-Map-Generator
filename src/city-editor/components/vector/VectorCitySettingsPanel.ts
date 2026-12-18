@@ -63,7 +63,13 @@ import {
   FORT_TERRAIN_SETTINGS,
   type FortReliefSetting,
   type FortTerrainSetting,
-  type SettlementGroup
+  type SettlementGroup,
+  TERRAIN_ARCHETYPE_SETTINGS,
+  TERRAIN_RELIEF_CLASS_SETTINGS,
+  TERRAIN_WATER_PRESETS,
+  type TerrainArchetypeSetting,
+  type TerrainReliefClassSetting,
+  type TerrainWaterPreset
 } from "@/city-editor/types/generationSettings";
 import type { TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -170,7 +176,7 @@ export function createVectorCitySettingsPanel(
     return c;
   };
 
-  add(
+  const periodControl = add(
     select(
       "historicalPeriod",
       HISTORICAL_PERIODS,
@@ -285,6 +291,121 @@ export function createVectorCitySettingsPanel(
       v => text(`fortReliefs.${v}`)
     )
   );
+  // Heightmap-first Terrain mode controls (`docs/plan/ce-meshless-terrain-mode.md` §6.2).
+  const setTerrainGen = (mutate: (tg: NonNullable<GenerationSettings["terrainGeneration"]>) => void) => {
+    const next = { ...(s().terrainGeneration ?? {}) };
+    mutate(next);
+    if (Object.keys(next).length) s().terrainGeneration = next;
+    else delete s().terrainGeneration;
+  };
+  const terrainArchetypeControl = add(
+    select<TerrainArchetypeSetting>(
+      "terrainArchetype",
+      TERRAIN_ARCHETYPE_SETTINGS,
+      () => s().terrainGeneration?.archetype ?? "auto",
+      v =>
+        setTerrainGen(tg => {
+          if (v === "auto") delete tg.archetype;
+          else tg.archetype = v;
+        }),
+      v => text(`terrainArchetypes.${v}`)
+    )
+  );
+  terrainArchetypeControl.element.title = text("terrainArchetypeHint");
+  const terrainReliefClassControl = add(
+    select<TerrainReliefClassSetting>(
+      "terrainReliefClass",
+      TERRAIN_RELIEF_CLASS_SETTINGS,
+      () => s().terrainGeneration?.reliefClass ?? "auto",
+      v =>
+        setTerrainGen(tg => {
+          if (v === "auto") delete tg.reliefClass;
+          else tg.reliefClass = v;
+        }),
+      v => text(`terrainReliefClasses.${v}`)
+    )
+  );
+  terrainReliefClassControl.element.title = text("terrainReliefClassHint");
+  const terrainWaterPresetControl = add(
+    select<TerrainWaterPreset>(
+      "terrainWaterPreset",
+      TERRAIN_WATER_PRESETS,
+      () => s().terrainGeneration?.waterPreset ?? "auto",
+      v =>
+        setTerrainGen(tg => {
+          if (v === "auto") delete tg.waterPreset;
+          else tg.waterPreset = v;
+        }),
+      v => text(`terrainWaterPresets.${v}`)
+    )
+  );
+  const terrainNumberControl = (
+    key: "terrainMeanderStrength" | "terrainRiverWidthScale" | "terrainErosionStrength",
+    field: "meanderStrength" | "riverWidthScale" | "erosionStrength",
+    min: number,
+    max: number,
+    step: number,
+    fallback: number
+  ) => {
+    const inputEl = document.createElement("input");
+    inputEl.type = "number";
+    inputEl.min = String(min);
+    inputEl.max = String(max);
+    inputEl.step = String(step);
+    inputEl.dataset.citySetting = key;
+    const readVal = () => String(s().terrainGeneration?.[field] ?? fallback);
+    inputEl.value = readVal();
+    scope.listen(inputEl, "change", () => {
+      const n = Number(inputEl.value);
+      const clamped = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+      setTerrainGen(tg => {
+        if (Math.abs(clamped - fallback) < 1e-6) delete tg[field];
+        else tg[field] = clamped;
+      });
+      inputEl.value = readVal();
+      changed();
+    });
+    row(key, inputEl);
+    return add({ element: inputEl, sync: () => (inputEl.value = readVal()) });
+  };
+  const terrainMeanderControl = terrainNumberControl("terrainMeanderStrength", "meanderStrength", 0, 1, 0.1, 0.5);
+  const terrainRiverWidthControl = terrainNumberControl("terrainRiverWidthScale", "riverWidthScale", 0.5, 2, 0.1, 1);
+  const terrainErosionControl = terrainNumberControl("terrainErosionStrength", "erosionStrength", 0, 1, 0.1, 0.5);
+  const terrainRotationEl = document.createElement("input");
+  terrainRotationEl.type = "number";
+  terrainRotationEl.min = "0";
+  terrainRotationEl.max = "360";
+  terrainRotationEl.step = "5";
+  terrainRotationEl.dataset.citySetting = "terrainRotation";
+  terrainRotationEl.placeholder = text("auto");
+  terrainRotationEl.title = text("terrainRotationHint");
+  const readTerrainRot = () =>
+    s().terrainGeneration?.rotationDegrees !== undefined ? String(s().terrainGeneration!.rotationDegrees) : "";
+  terrainRotationEl.value = readTerrainRot();
+  scope.listen(terrainRotationEl, "change", () => {
+    const raw = terrainRotationEl.value.trim();
+    const n = Number(raw);
+    setTerrainGen(tg => {
+      if (!raw || !Number.isFinite(n)) delete tg.rotationDegrees;
+      else tg.rotationDegrees = ((Math.round(n) % 360) + 360) % 360;
+    });
+    terrainRotationEl.value = readTerrainRot();
+    changed();
+  });
+  row("terrainRotation", terrainRotationEl);
+  const terrainRotationControl = add({
+    element: terrainRotationEl,
+    sync: () => (terrainRotationEl.value = readTerrainRot())
+  });
+  const terrainModeControls = [
+    terrainArchetypeControl,
+    terrainReliefClassControl,
+    terrainWaterPresetControl,
+    terrainMeanderControl,
+    terrainRiverWidthControl,
+    terrainErosionControl,
+    terrainRotationControl
+  ];
   const reliefScale = document.createElement("input");
   reliefScale.type = "number";
   reliefScale.min = String(ELEVATION_RELIEF_MIN);
@@ -711,7 +832,7 @@ export function createVectorCitySettingsPanel(
       auto
     )
   );
-  add(
+  const burialControl = add(
     select(
       "burial",
       ["", ...Object.keys(BURIAL_CULTURE_PRESETS)],
@@ -723,7 +844,7 @@ export function createVectorCitySettingsPanel(
       v => (v ? (BURIAL_CULTURE_PRESETS[v]?.name ?? v) : text("auto"))
     )
   );
-  add(
+  const buildingPatternControl = add(
     select(
       "buildingPattern",
       ["medieval", "legacy"] as const,
@@ -731,20 +852,25 @@ export function createVectorCitySettingsPanel(
       v => (s().buildingPattern = v)
     )
   );
-  add(
+  const forestModeControl = add(
     select(
       "forestMode",
       ["legacy", "farmland", "surroundings"] as const,
-      () => s().forestSettings?.mode ?? "legacy",
+      () => s().forestSettings?.mode ?? (s().mode === "terrain" ? "surroundings" : "legacy"),
       v => (s().forestSettings = { version: 1, density: s().forestSettings?.density ?? "standard", mode: v })
     )
   );
-  add(
+  const forestDensityControl = add(
     select(
       "forestDensity",
       ["sparse", "standard", "dense"] as const,
       () => s().forestSettings?.density ?? "standard",
-      v => (s().forestSettings = { version: 1, mode: s().forestSettings?.mode ?? "legacy", density: v })
+      v =>
+        (s().forestSettings = {
+          version: 1,
+          mode: s().forestSettings?.mode ?? (s().mode === "terrain" ? "surroundings" : "legacy"),
+          density: v
+        })
     )
   );
   // The housing culture changes the look only: it applies to the open city at once and to the next one.
@@ -816,10 +942,12 @@ export function createVectorCitySettingsPanel(
       changed();
     });
     row(key === "buildingAppearanceClimate" ? "housingClimate" : "housingWalls", element);
-    controls.push({ element, sync: () => (element.value = of()) });
+    const control = { element, sync: () => (element.value = of()) };
+    controls.push(control);
+    return control;
   };
-  looks("buildingAppearanceClimate", BUILDING_APPEARANCE_CLIMATES, CLIMATE_LABELS);
-  looks("buildingWallFinish", BUILDING_WALL_FINISHES, WALL_LABELS);
+  const housingClimateControl = looks("buildingAppearanceClimate", BUILDING_APPEARANCE_CLIMATES, CLIMATE_LABELS);
+  const housingWallsControl = looks("buildingWallFinish", BUILDING_WALL_FINISHES, WALL_LABELS);
   // A standalone town's biome, as the mesh editor's biome control sets it; an FMG city keeps its own (P9j-3).
   const biome = add(
     select(
@@ -835,7 +963,7 @@ export function createVectorCitySettingsPanel(
   );
   // Building heights, as the mesh editor's height controls set them: varied storeys by street block or the period's
   // uniform height, and the city's limits (P9j-3). Read on the next generation.
-  add(
+  const buildingHeightsControl = add(
     select(
       "buildingHeights",
       ["varied", "uniform"] as const,
@@ -870,9 +998,24 @@ export function createVectorCitySettingsPanel(
   function sync() {
     for (const c of controls) c.sync();
     const fixedSite = linked();
+    const isTerrainMode = s().mode === "terrain";
     // The settlement group as generated (plan §4.3 (2)): a fort chosen is its castle whatever the citadel flag.
     const group = resolveVectorSettlementGroup(s()),
       fort = chosenSettlementGroup(s()) === "fort";
+    for (const c of [
+      periodControl,
+      burialControl,
+      buildingPatternControl,
+      housingClimateControl,
+      housingWallsControl,
+      buildingHeightsControl,
+      commerce,
+      portCoast,
+      ...portRivers
+    ]) {
+      (c.element as HTMLInputElement | HTMLSelectElement).disabled = false;
+      c.element.title = "";
+    }
     for (const c of [
       coast,
       ...rivers,
@@ -886,19 +1029,30 @@ export function createVectorCitySettingsPanel(
     ])
       (c.element as HTMLSelectElement).disabled = fixedSite;
     const isFortGroup = group === "fort";
-    (fortTerrainControl.element as HTMLSelectElement).disabled = !isFortGroup;
-    fortTerrainControl.element.title = isFortGroup ? text("fortTerrainHint") : text("fortTerrainOnlyForFort");
+    (fortTerrainControl.element as HTMLSelectElement).disabled = isTerrainMode || !isFortGroup;
+    fortTerrainControl.element.title = isTerrainMode
+      ? text("terrainModeUnused")
+      : isFortGroup
+        ? text("fortTerrainHint")
+        : text("fortTerrainOnlyForFort");
     const fortStrongholdActive =
+      !isTerrainMode &&
       isFortGroup &&
       (s().fortTerrain ?? "auto") !== "off" &&
       ((s().fortTerrain !== undefined && s().fortTerrain !== "auto") ||
         !s().terrainField?.template ||
         s().terrainField?.template === "cells");
-    (reliefControl.element as HTMLInputElement).disabled = fortStrongholdActive
+    (reliefControl.element as HTMLInputElement).disabled = isTerrainMode
       ? false
-      : fixedSite || (s().elevationPreset ?? "flat") === "flat";
+      : fortStrongholdActive
+        ? false
+        : fixedSite || (s().elevationPreset ?? "flat") === "flat";
     (fortReliefControl.element as HTMLSelectElement).disabled = !fortStrongholdActive;
-    fortReliefControl.element.title = isFortGroup ? text("fortReliefHint") : text("fortTerrainOnlyForFort");
+    fortReliefControl.element.title = isTerrainMode
+      ? text("terrainModeUnused")
+      : isFortGroup
+        ? text("fortReliefHint")
+        : text("fortTerrainOnlyForFort");
     const built = fortStrongholdActive ? read().context.fortStronghold : undefined;
     reliefNote.hidden = !built;
     reliefNote.textContent = built
@@ -913,9 +1067,9 @@ export function createVectorCitySettingsPanel(
     const count = riverSettings(s().config).length;
     (rivers[1].element as HTMLSelectElement).disabled ||= count < 1;
     (rivers[3].element as HTMLSelectElement).disabled ||= count < 2;
-    port.element.parentElement!.hidden = !fixedSite;
-    commerce.element.parentElement!.hidden = !fixedSite;
-    for (const c of [portCoast, ...portRivers]) c.element.parentElement!.hidden = fixedSite;
+    port.element.parentElement!.hidden = isTerrainMode || !fixedSite;
+    commerce.element.parentElement!.hidden = isTerrainMode || !fixedSite;
+    for (const c of [portCoast, ...portRivers]) c.element.parentElement!.hidden = isTerrainMode || fixedSite;
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
@@ -945,6 +1099,67 @@ export function createVectorCitySettingsPanel(
           : text("compoundUnused");
       }
     }
+    // Terrain-mode vs Settlement-mode control visibility & enablement (§6.2).
+    const terrainHintByElement = new Map<HTMLElement, string>([
+      [terrainArchetypeControl.element, text("terrainArchetypeHint")],
+      [terrainReliefClassControl.element, text("terrainReliefClassHint")],
+      [terrainRotationControl.element, text("terrainRotationHint")]
+    ]);
+    for (const c of terrainModeControls) {
+      (c.element as HTMLInputElement | HTMLSelectElement).disabled = !isTerrainMode;
+      c.element.parentElement!.hidden = !isTerrainMode;
+      c.element.title = isTerrainMode ? (terrainHintByElement.get(c.element) ?? "") : text("terrainOnlyMode");
+    }
+    for (const c of [coast, ...rivers, elevation, landform, fortTerrainControl, fortReliefControl, bearingsControl]) {
+      c.element.parentElement!.hidden = isTerrainMode;
+      if (isTerrainMode) {
+        (c.element as HTMLInputElement | HTMLSelectElement).disabled = true;
+        c.element.title = text("terrainModeUnused");
+      }
+    }
+    for (const c of [
+      periodControl,
+      burialControl,
+      buildingPatternControl,
+      housingClimateControl,
+      housingWallsControl,
+      buildingHeightsControl,
+      commerce,
+      port,
+      portCoast,
+      ...portRivers,
+      ...featureControls,
+      ...castleControls
+    ]) {
+      if (isTerrainMode) {
+        (c.element as HTMLInputElement | HTMLSelectElement).disabled = true;
+        c.element.title = text("terrainModeUnused");
+      }
+    }
+    culture.disabled = isTerrainMode;
+    culture.title = isTerrainMode ? text("terrainModeUnused") : "";
+    (forestModeControl.element as HTMLSelectElement).disabled = false;
+    (forestDensityControl.element as HTMLSelectElement).disabled = false;
+    if (isTerrainMode) {
+      for (const root of roots) {
+        for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]")) {
+          const key = el.dataset.citySetting ?? "";
+          if (WALL_SETTINGS.has(key)) {
+            el.disabled = true;
+            el.title = text("terrainModeUnused");
+          }
+        }
+      }
+      for (const el of limits.querySelectorAll<HTMLInputElement>("input")) {
+        el.disabled = true;
+        el.title = text("terrainModeUnused");
+      }
+    } else {
+      for (const el of limits.querySelectorAll<HTMLInputElement>("input")) {
+        el.disabled = false;
+        el.title = "";
+      }
+    }
     settlementGroup.element.title =
       s().settlementGroup === undefined
         ? editorText("cityEditor.vector.generation.settlementGroupResolved" as EditorMessageKey, {
@@ -957,6 +1172,13 @@ export function createVectorCitySettingsPanel(
   }
   if (options?.tabs) {
     const TERRAIN_KEYS = new Set([
+      "terrainArchetype",
+      "terrainReliefClass",
+      "terrainWaterPreset",
+      "terrainMeanderStrength",
+      "terrainRiverWidthScale",
+      "terrainErosionStrength",
+      "terrainRotation",
       "coast",
       "river1",
       "river1Form",
@@ -969,6 +1191,8 @@ export function createVectorCitySettingsPanel(
       "elevationRelief",
       "approachBearings",
       "forest",
+      "forestMode",
+      "forestDensity",
       "biome",
       "port",
       "portCoast",

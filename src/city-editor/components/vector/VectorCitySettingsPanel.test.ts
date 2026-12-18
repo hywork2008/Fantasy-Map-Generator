@@ -31,7 +31,7 @@ const mount = (descriptor?: BurgSiteDescriptor) => {
     history = new VectorDocumentHistory(createVectorDocument()),
     scope = new EditorLifetime(root);
   let changes = 0;
-  createVectorCitySettingsPanel(
+  const panelApi = createVectorCitySettingsPanel(
     scope,
     panel,
     input,
@@ -46,7 +46,15 @@ const mount = (descriptor?: BurgSiteDescriptor) => {
     else element.value = value;
     element.dispatchEvent(new Event("change"));
   };
-  return { input, history, field, pick, changes: () => changes, dispose: () => scope.dispose() };
+  return {
+    input,
+    history,
+    field,
+    pick,
+    refresh: () => panelApi.refresh(),
+    changes: () => changes,
+    dispose: () => scope.dispose()
+  };
 };
 
 describe("meshless city settings without the mesh editor", () => {
@@ -337,6 +345,79 @@ describe("meshless city settings without the mesh editor", () => {
       expect(linkedUi.field<HTMLInputElement>("elevationRelief").disabled).toBe(false);
     } finally {
       linkedUi.dispose();
+    }
+  });
+
+  it("enables 7 Terrain-mode controls, Relief scale, and forest in Terrain mode, hiding Settlement terrain controls (Phase T4)", () => {
+    const ui = mount();
+    try {
+      const archetype = ui.field<HTMLSelectElement>("terrainArchetype");
+      const reliefClass = ui.field<HTMLSelectElement>("terrainReliefClass");
+      const waterPreset = ui.field<HTMLSelectElement>("terrainWaterPreset");
+      const meander = ui.field<HTMLInputElement>("terrainMeanderStrength");
+      const riverWidth = ui.field<HTMLInputElement>("terrainRiverWidthScale");
+      const erosion = ui.field<HTMLInputElement>("terrainErosionStrength");
+      const rotation = ui.field<HTMLInputElement>("terrainRotation");
+      const reliefScale = ui.field<HTMLInputElement>("elevationRelief");
+      const coast = ui.field<HTMLSelectElement>("coast");
+      const elevationPreset = ui.field<HTMLSelectElement>("elevationPreset");
+      const walls = ui.field<HTMLInputElement>("walls");
+      const forestMode = ui.field<HTMLSelectElement>("forestMode");
+
+      expect(archetype.disabled).toBe(true);
+      expect(archetype.parentElement!.hidden).toBe(true);
+      expect(coast.parentElement!.hidden).toBe(false);
+
+      ui.input.settings.mode = "terrain";
+      ui.refresh();
+
+      for (const el of [
+        archetype,
+        reliefClass,
+        waterPreset,
+        meander,
+        riverWidth,
+        erosion,
+        rotation,
+        reliefScale,
+        forestMode
+      ]) {
+        expect(el.disabled).toBe(false);
+      }
+      expect(archetype.parentElement!.hidden).toBe(false);
+      expect(coast.parentElement!.hidden).toBe(true);
+      expect(coast.disabled).toBe(true);
+      expect(elevationPreset.parentElement!.hidden).toBe(true);
+      expect(walls.disabled).toBe(true);
+      expect(forestMode.value).toBe("surroundings");
+
+      ui.pick("terrainArchetype", "coastal-pass");
+      ui.pick("terrainReliefClass", "upland");
+      ui.pick("terrainWaterPreset", "coast");
+      ui.pick("terrainMeanderStrength", "0.8");
+      ui.pick("terrainRiverWidthScale", "1.4");
+      ui.pick("terrainErosionStrength", "0.7");
+      ui.pick("terrainRotation", "90");
+
+      expect(ui.input.settings.terrainGeneration).toEqual({
+        archetype: "coastal-pass",
+        reliefClass: "upland",
+        waterPreset: "coast",
+        meanderStrength: 0.8,
+        riverWidthScale: 1.4,
+        erosionStrength: 0.7,
+        rotationDegrees: 90
+      });
+
+      delete ui.input.settings.mode;
+      ui.refresh();
+      expect(archetype.disabled).toBe(true);
+      expect(archetype.parentElement!.hidden).toBe(true);
+      expect(coast.parentElement!.hidden).toBe(false);
+      expect(coast.disabled).toBe(false);
+      expect(walls.disabled).toBe(false);
+    } finally {
+      ui.dispose();
     }
   });
 });

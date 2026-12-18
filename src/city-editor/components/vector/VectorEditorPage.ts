@@ -131,7 +131,7 @@ export function mountVectorCityEditor(
     }
     container.append(bar, ...panels.values());
     if (tabs.length) selectTab(tabs[0].id);
-    return { panels, selectTab };
+    return { panels, buttons, selectTab };
   };
   scope.listen(
     map,
@@ -205,6 +205,7 @@ export function mountVectorCityEditor(
   let editPanel: ReturnType<typeof createVectorEditPanel> | undefined;
   let generationPanel: ReturnType<typeof createVectorGenerationPanel> | undefined;
   let citySettingsPanel: ReturnType<typeof createVectorCitySettingsPanel> | undefined;
+  let syncGenerateTabs: ((switchToTerrain?: boolean) => void) | undefined;
   let workbench: ReturnType<typeof createVectorWorkbench> | undefined;
   const plans = createVectorPlanPreparation();
   scope.own(plans.dispose);
@@ -231,6 +232,7 @@ export function mountVectorCityEditor(
     landmarkPanel?.refresh();
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
+    syncGenerateTabs?.();
     workbench?.refresh();
     landUse.sync();
     syncLandUse();
@@ -582,6 +584,18 @@ export function mountVectorCityEditor(
     { id: "walls", label: "Walls" },
     { id: "advanced", label: "Adv" }
   ]);
+  syncGenerateTabs = (switchToTerrain = false) => {
+    const isTerrain = session.generationInput?.settings.mode === "terrain";
+    const wallsBtn = genTabs.buttons.get("walls");
+    if (wallsBtn) {
+      wallsBtn.disabled = isTerrain;
+      wallsBtn.hidden = isTerrain;
+    }
+    if (isTerrain && (switchToTerrain || wallsBtn?.getAttribute("aria-selected") === "true")) {
+      genTabs.selectTab("terrain");
+    }
+  };
+  syncGenerateTabs(session.generationInput?.settings.mode === "terrain");
   generationPanel = createVectorGenerationPanel(
     scope,
     generateWindow.content,
@@ -630,8 +644,18 @@ export function mountVectorCityEditor(
   // D3).
   scope.listen(generateWindow.content, "change", event => {
     const target = event.target as HTMLElement;
-    if (["plotFabric", "settlementGroup"].includes(target.dataset?.generationField ?? "")) citySettingsPanel?.refresh();
-    if (target.dataset?.citySetting) generationPanel?.syncSettlementGroup();
+    const genField = target.dataset?.generationField ?? "";
+    if (["plotFabric", "settlementGroup", "generationMode", "terrainType", "terrainReliefClass"].includes(genField)) {
+      citySettingsPanel?.refresh();
+    }
+    if (genField === "generationMode") {
+      syncGenerateTabs?.(session.generationInput?.settings.mode === "terrain");
+    }
+    const citySetting = target.dataset?.citySetting ?? "";
+    if (citySetting) generationPanel?.syncSettlementGroup();
+    if (citySetting === "terrainArchetype" || citySetting === "terrainReliefClass") {
+      generationPanel?.syncTerrainSettings();
+    }
   });
   const toolTabs = createTabDeck(
     toolsWindow.content,
