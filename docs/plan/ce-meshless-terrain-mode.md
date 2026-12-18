@@ -1,12 +1,12 @@
 # CE meshless 地形生成モード（`Generation mode: Terrain`）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T2 完了、次は Phase T3 へ進む）
+- 状態: 設計確定（判断 1〜5 すべて推奨案 A で確定・Phase T0〜T3 完了、次は Phase T4 へ進む）
 - 対象:
   - 型・設定: `src/city-editor/types/generationSettings.ts`、`src/city-editor/types/vector/relief.ts`、`src/city-editor/types/vector/document.ts`、`src/city-editor/types/vector/generation.ts`
   - 地形・水系エンジン: `src/city-editor/generators/vector/terrain/fortTerrain.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapEngine.ts`、新設 `src/city-editor/generators/vector/terrain/heightmapHydrology.ts`、新設 `src/city-editor/generators/vector/terrain/terrainArchetypes.ts`、新設 `src/city-editor/generators/vector/generation/terrainGeneration.ts`
   - 地盤評価・海岸・森林・ディスパッチ: `src/city-editor/generators/vector/terrain.ts`、`src/city-editor/generators/vector/coast.ts`、`src/city-editor/generators/vector/relief.ts`、`src/city-editor/generators/vector/generation/forest.ts`、`src/city-editor/generators/vector/generation/dispatch.ts`、`src/city-editor/generators/vector/generation/settingSupport.ts`、`src/city-editor/generators/vector/validation/document.ts`、`src/city-editor/generators/vector/validation/environment.ts`
-  - 描画・UI・パリティ: `src/city-editor/renderers/vector/renderData.ts`、`src/city-editor/components/vector/VectorGenerationPanel.ts`、`src/city-editor/components/vector/VectorCitySettingsPanel.ts`、`src/city-editor/components/vector/VectorEditorPage.ts`、`src/i18n/editorMessages.ts`、`docs/plan/data/ce-meshless-parity.json`
+  - 描画・UI・パリティ: `src/city-editor/renderers/vector/renderData.ts`、`src/city-editor/renderers/vector/documentSvg.ts`、`src/city-editor/components/vector/VectorGenerationPanel.ts`、`src/city-editor/components/vector/VectorCitySettingsPanel.ts`、`src/city-editor/components/vector/VectorEditorPage.ts`、`src/i18n/editorMessages.ts`、`docs/plan/data/ce-meshless-parity.json`
 - 関連設計書:
   - [CE meshless 砦（`fort`）地図生成プロセス](../ce-meshless-fort-generation-process.md)
   - [ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)
@@ -598,4 +598,28 @@ Terrain モードで生成・採用（Adopt）したドキュメントに対し�
   - 形態特性（`omega-meander` 中央高台、`coastal-pass` 海岸＋狭隘路＋背後の高峻崖壁、`deep-gorge` 峡谷落差、`lakeside` 湖＋接続流、`river-confluence` 合流 2 河川）、`waterPreset` 上書き、`forestSettings`（既定 `surroundings`／`legacy` 無効化）、FMG 連携モード切替、`dispatchVectorGeneration` / `vectorTerrainRequest` 通し動作を確認。
 - **テスト実行**: `terrainGeneration.test.ts`, `heightmapHydrology.test.ts`, `heightmapEngine.test.ts`, `validation/document.test.ts`, `generation/dispatch.test.ts` の **5 ファイル・全 38 テスト合格**（Biome 整形後の再実行で確認済み）。
 - **`npm run lint`**: Biome チェック（4,760 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
-- 次工程: **Phase T3（UI 統合・I18n・パリティ更新：`VectorGenerationPanel.ts`・`VectorCitySettingsPanel.ts`・`VectorEditorPage.ts`・`editorMessages.ts`・`settingSupport.ts`・`ce-meshless-parity.json`）** へ進む。
+- 次工程: **Phase T3（3D 崖細分一般化・2D 等高線/崖表現：`renderData.ts`・`documentSvg.ts`）** へ進む。
+
+---
+
+## 14. Phase T3 実装・検証記録（2026-12-18）
+
+### 14.1 実装内容
+
+1. **3D 自然崖の 1 m 局所細分と岩肌勾配色（`src/city-editor/renderers/vector/renderData.ts`）**:
+   - `cliffs` 判定を `rock-mass` 専有から一般的な `terrain.relief` へ拡張し、`hasRockMass` 時は従来の `CLIFF_CELL_GRADE = 1.5` を無制限適用、`hasRockMass` なしの自然地形では `NATURAL_CLIFF_CELL_GRADE = 1.0` で候補抽出し落差順上位 `MAX_NATURAL_CLIFF_CELLS = 4000` セルまで 1 m 級に細分する頂点数保護付き細分を導入した。
+2. **2D 等高線間隔・計曲線・水面クリッピング・自然崖ケバ**:
+   - `renderData.ts`: `VectorRenderData` にオプショナルな `contourIntervalMeters` と `niceTerrainContourInterval`（標高差 `<= 28 m` → `2 m`、`<= 90 m` → `5 m`、`<= 240 m` → `10 m`、超 → `20 m`）を追加。Terrain モード文書（`doc.context.terrainSummary`）では河川・海・湖の水面上（`terrain.waterAt(p) !== null`）の等高線頂点を除外した。
+   - 急崖セルを持つ自然地形には `naturalCliffHachures`（勾配 `>= 1.0`・崖眉フィルタ・`HACHURE_SPACING_METERS` 間引き・落差 `>= 7.5 m`・上限 `MAX_NATURAL_CLIFF_HACHURES = 1200`・水上除外）を実装し、ケバ位置の等高線を分断した。
+   - [documentSvg.ts](../../src/city-editor/renderers/vector/documentSvg.ts): `data.contourIntervalMeters * 5` ごとの計曲線（index contour）を濃色太線（`#6a5f50`・幅 `1.0`・`data-vector-contour-index="true"`）で描き分けた。
+3. **河川ポリゴンの頂点予算保護（`src/city-editor/generators/vector/terrain/heightmapHydrology.ts`）**:
+   - 検証中に沖積平野 `alluvial-plain` の蛇行河川リボン（`pathSurface`）が 16,000 頂点超となり `regionBoolean(..., [frame], "intersection")` で `Error: region-budget` を起こす事象を確認したため、`buildValidatedRiverPath` で `pathSurface` 頂点数上限（`9000`、最終フォールバック `<= 15000`）を超える過密ノットを平滑・間引きする保護を追加した。
+
+### 14.2 検証結果
+
+- **新設単体テスト** [renderData.terrain.test.ts](../../src/city-editor/renderers/vector/renderData.terrain.test.ts)（全 7 テスト）:
+  - `deep-gorge`・`coastal-pass`・`escarpment-cliff`（`rock-mass` なし）で 3D メッシュ細分・岩肌頂点色（`r < 0.72`）・陸上ケバ（`1..1200`）・SVG 計曲線/ケバ属性（`[data-vector-contour-index="true"]`・`[data-vector-cliff-hachures]`）を確認。
+  - `alluvial-plain` で `2 m` 等高線間隔とケバ誤検出 0 件、`mountain-range` で細分頂点数 `< 300,000`、`coastal-pass`・`lakeside` で等高線点の静水域混入 0 件を確認。
+- **テスト実行**: `renderData.terrain.test.ts`, `renderData.test.ts`, `terrainGeneration.test.ts`, `heightmapHydrology.test.ts` の **4 ファイル・全 20 テスト合格**（Biome 整形後の再実行で確認済み）。
+- **`npm run lint`**: Biome チェック（4,761 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール検査含む）**指摘 0 件で通過**。
+- 次工程: **Phase T4（UI 統合・i18n・パリティ更新：`VectorGenerationPanel.ts`・`VectorCitySettingsPanel.ts`・`VectorEditorPage.ts`・`editorMessages.ts`・`settingSupport.ts`・`ce-meshless-parity.json`）** へ進む。

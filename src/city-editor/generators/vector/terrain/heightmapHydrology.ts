@@ -1130,32 +1130,38 @@ function buildValidatedRiverPath(
     };
   };
 
+  const maxRiverSurfaceVertices = 9000;
   let curPts = points.map(p => [p[0], p[1]] as Point);
   let widthScale = 1;
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 7; attempt++) {
     const candidate = makeCubicPath(
       curPts,
       Math.max(1, upstreamHalfWidth * widthScale),
       Math.max(1.2, downstreamHalfWidth * widthScale)
     );
+    let tooDense = false;
     try {
-      pathSurface(candidate.path);
-      return { path: candidate.path, widthsMeters: candidate.widths };
-    } catch {
-      // Smooth interior corners and narrow slightly on sharp bends until `pathSurface` holds.
-      if (curPts.length > 3) {
-        const next: Point[] = [curPts[0]];
-        for (let i = 1; i < curPts.length - 1; i++) {
-          next.push([
-            round2(curPts[i][0] * 0.5 + (curPts[i - 1][0] + curPts[i + 1][0]) * 0.25),
-            round2(curPts[i][1] * 0.5 + (curPts[i - 1][1] + curPts[i + 1][1]) * 0.25)
-          ]);
-        }
-        next.push(curPts[curPts.length - 1]);
-        curPts = dedupeConsecutivePoints(next, false, 3);
+      const surface = pathSurface(candidate.path);
+      if (surface.outer.length <= maxRiverSurfaceVertices || (attempt >= 5 && surface.outer.length <= 15000)) {
+        return { path: candidate.path, widthsMeters: candidate.widths };
       }
-      widthScale *= 0.85;
+      tooDense = true;
+    } catch {
+      // Fall through to smoothing/decimation.
     }
+    // Smooth interior corners (and thin overly dense knots when the precision ribbon exceeds `maxRiverSurfaceVertices`).
+    if (curPts.length > 4) {
+      const next: Point[] = [curPts[0]];
+      for (let i = 1; i < curPts.length - 1; i++) {
+        next.push([
+          round2(curPts[i][0] * 0.5 + (curPts[i - 1][0] + curPts[i + 1][0]) * 0.25),
+          round2(curPts[i][1] * 0.5 + (curPts[i - 1][1] + curPts[i + 1][1]) * 0.25)
+        ]);
+      }
+      next.push(curPts[curPts.length - 1]);
+      curPts = dedupeConsecutivePoints(next, false, tooDense ? Math.min(24, 6 + attempt * 4) : 3);
+    }
+    if (!tooDense) widthScale *= 0.85;
   }
   return null;
 }

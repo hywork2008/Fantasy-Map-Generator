@@ -64,18 +64,24 @@ export function renderVectorDocument(
   let lastGround: Element | undefined;
   const drawContours = () => {
     const group = element("g", { "pointer-events": "none", "data-vector-contours": "" });
-    for (const contour of data.contours ?? [])
+    const indexStep = data.contourIntervalMeters ? data.contourIntervalMeters * 5 : undefined;
+    for (const contour of data.contours ?? []) {
+      const isIndex =
+        indexStep !== undefined &&
+        Math.abs(Math.round(contour.elevation / indexStep) * indexStep - contour.elevation) < 1e-4;
       group.append(
         element("path", {
           d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
           fill: "none",
-          stroke: "#7d7262",
-          "stroke-opacity": ".55",
-          "stroke-width": ".6",
+          stroke: isIndex ? "#6a5f50" : "#7d7262",
+          "stroke-opacity": isIndex ? ".75" : ".55",
+          "stroke-width": isIndex ? "1.0" : ".6",
           "pointer-events": "none",
-          "data-vector-contour": String(contour.elevation)
+          "data-vector-contour": String(contour.elevation),
+          ...(isIndex ? { "data-vector-contour-index": "true" } : {})
         })
       );
+    }
     // A stronghold's cliffs: hachures down from their brow, where the contours are left out (steep-stronghold §11.2).
     if (data.cliffHachures?.length)
       group.append(
