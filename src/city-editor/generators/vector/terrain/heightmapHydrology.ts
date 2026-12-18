@@ -1565,3 +1565,81 @@ export function extractSteepSlopePolygons(grid: HeightmapGrid, minSlope = 0.7, m
   }
   return extractThresholdPolygons(grid, slopes, minSlope, minAreaMeters2, 180, 1);
 }
+
+/** Extracts Marching Squares water polygons and total area directly from a binary wet cell mask. */
+export function extractWaterPolygonsFromCellMask(
+  grid: HeightmapGrid,
+  cellMask: Uint8Array,
+  waterLevelMeters: number,
+  options?: {
+    minAreaMeters2?: number;
+    minIslandAreaMeters2?: number;
+    maxRingVertices?: number;
+    smoothPasses?: number;
+  }
+): { polygons: VectorPolygon[]; areaMeters2: number; cellIndices: number[] } | null {
+  const minArea = options?.minAreaMeters2 ?? 400;
+  const minIslandArea = options?.minIslandAreaMeters2 ?? 200;
+  const maxRingVertices = Math.min(500, Math.max(16, options?.maxRingVertices ?? 400));
+  const smoothPasses = Math.max(0, Math.round(options?.smoothPasses ?? 1));
+  const { compId, components } = labelWetComponents(grid.columns, grid.rows, idx => cellMask[idx] === 1);
+  if (!components.length) return null;
+
+  const { polygonsByComp, areasByComp } = contourPolygonsForField(
+    grid,
+    waterLevelMeters,
+    compId,
+    components.length,
+    minIslandArea,
+    maxRingVertices,
+    smoothPasses,
+    idx =>
+      cellMask[idx] === 1
+        ? Math.min(grid.elevations[idx], waterLevelMeters - 0.05)
+        : Math.max(grid.elevations[idx], waterLevelMeters + 0.25)
+  );
+
+  const polygons: VectorPolygon[] = [];
+  const cellIndices: number[] = [];
+  let areaMeters2 = 0;
+  for (let cid = 0; cid < components.length; cid++) {
+    if (areasByComp[cid] < minArea || !polygonsByComp[cid].length) continue;
+    polygons.push(...polygonsByComp[cid]);
+    cellIndices.push(...components[cid].cells);
+    areaMeters2 += areasByComp[cid];
+  }
+  return polygons.length ? { polygons, areaMeters2, cellIndices } : null;
+}
+
+/** Builds a validated, thalweg-refined cubic-Bezier river `ExtractedRiver` from a raw centerline polyline. */
+export function buildRiverFromCenterline(
+  id: string,
+  rawPts: readonly Point[],
+  lattice: VectorReliefLatticePart,
+  spacingMeters: number,
+  options?: {
+    upstreamHalfWidthMeters?: number;
+    downstreamHalfWidthMeters?: number;
+    role?: ExtractedRiver["role"];
+    minLengthMeters?: number;
+  }
+): ExtractedRiver | null {
+  const minLength = options?.minLengthMeters ?? 45;
+  if (rawPts.length < 2 || polylineLength(rawPts) < minLength) return null;
+  const sampleAt = (p: Point) => sampleLatticeHeight(lattice, p);
+  const refined = refineRiverCenterline(rawPts, sampleAt, spacingMeters);
+  if (refined.length < 2 || polylineLength(refined) < minLength * 0.5) return null;
+  const upHalf = clamp(options?.upstreamHalfWidthMeters ?? 2.5, 1, 22);
+  const downHalf = clamp(options?.downstreamHalfWidthMeters ?? 6.5, upHalf, 24);
+  const built = buildValidatedRiverPath(id, refined, upHalf, downHalf);
+  if (!built) return null;
+  const thalweg = measureSingleRiverThalweg(refined, sampleAt);
+  return {
+    path: built.path,
+    centerline: refined,
+    widthsMeters: built.widthsMeters,
+    role: options?.role ?? "main",
+    meanThalwegOffsetMeters: thalweg.mean,
+    maxThalwegOffsetMeters: thalweg.max
+  };
+}

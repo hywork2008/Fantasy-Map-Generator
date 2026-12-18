@@ -702,17 +702,31 @@ export function buildTerrainArchetypePlan(
       };
 
       postOps = grid => {
+        const smooth = (t: number) => {
+          const c = Math.max(0, Math.min(1, t));
+          return c * c * (3 - 2 * c);
+        };
+        const innerHalf = 22 * s;
+        const outerHalf = 38 * s;
         for (let r = 0; r < grid.rows; r++) {
           const y = grid.origin[1] + r * grid.spacingMeters;
           for (let c = 0; c < grid.columns; c++) {
             const x = grid.origin[0] + c * grid.spacingMeters;
             const coord = axis === "x" ? x : y;
             const i = r * grid.columns + c;
+            const h = grid.elevations[i];
             const distFromPass = Math.abs(coord - passCenter);
-            if (distFromPass <= 30 * s) {
-              grid.elevations[i] = Math.max(4.5, Math.min(13.5, grid.elevations[i]));
-            } else if (coord * sign > coastEdge * sign + 15 * s) {
-              grid.elevations[i] = Math.min(-1.5, grid.elevations[i]);
+            if (distFromPass <= outerHalf) {
+              const clampedPass = Math.max(4.5, Math.min(13.5, h));
+              const blend =
+                distFromPass <= innerHalf ? 1 : 1 - smooth((distFromPass - innerHalf) / (outerHalf - innerHalf));
+              grid.elevations[i] = h + (clampedPass - h) * blend;
+            }
+            const seaDist = coord * sign - coastEdge * sign;
+            if (seaDist > 5 * s) {
+              const seaTarget = Math.min(-1.5, grid.elevations[i]);
+              const seaBlend = smooth((seaDist - 5 * s) / (20 * s));
+              grid.elevations[i] = grid.elevations[i] + (seaTarget - grid.elevations[i]) * seaBlend;
             }
           }
         }

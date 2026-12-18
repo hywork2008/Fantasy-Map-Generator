@@ -1,7 +1,7 @@
 # CE meshless 手動起伏調整・地形スカルプト（第 2 段階）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0 完了／Phase S1〜S4 未実装）
+- 状態: 設計確定（2026-12-18 判断 1〜4 確定・Phase S0〜S1 完了／Phase S2〜S4 未実装）
 - 対象:
   - 型・バリデーション: `src/city-editor/types/vector/relief.ts`、`src/city-editor/generators/vector/validation/environment.ts`
   - スカルプト・水系再計算コア: 新設 `src/city-editor/generators/vector/editing/terrainSculpt.ts`、新設 `src/city-editor/generators/vector/editing/terrainHydrology.ts`、`src/city-editor/generators/vector/generation/terrainGeneration.ts`、`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`
@@ -451,3 +451,29 @@ TOOLS ウィンドウタブ:
 - **テスト実行**: `terrainSculpt.test.ts`（10 件）、`terrainGeneration.test.ts`（6 件）、`architecture.test.ts`（10 件）の **3 ファイル・全 26 テスト合格**（Biome 整形後に再実行確認済み）。
 - **`npm run lint`**: Biome チェック（4,768 ファイル）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
 - 次工程: **Phase S1（`VectorRelief` 型拡張・水源 Fill-Spill シミュレーション・指定標高水没・水系/森林再計算・`coastal-pass` 自然化）** へ進む。
+
+---
+
+## 12. Phase S1 実装・検証記録（2026-12-18）
+
+### 12.1 実装内容
+
+1. **`VectorRelief` 型・バリデーション拡張（`src/city-editor/types/vector/relief.ts`, `src/city-editor/generators/vector/validation/environment.ts`）**:
+   - `VectorWaterSource`（`id`, `position`, `discharge`, `kind?: "spring" | "inflow"`）を追加し、`VectorRelief` にオプショナルフィールド `waterSources?: VectorWaterSource[]` および `floodLevelMeters?: number` を追加した。
+   - `validVectorRelief` へ両フィールドの型・有限値・個数（最大 16）・範囲（`discharge ∈ [0.1, 200]`, `floodLevelMeters ∈ [-100, 500]`）検証を追加し、既存ドキュメントとの後方互換を維持した。
+2. **水系共通ヘルパ公開（`src/city-editor/generators/vector/terrain/heightmapHydrology.ts`）**:
+   - セルマスクから Marching Squares 等高線ポリゴンを抽出する `extractWaterPolygonsFromCellMask`、および生ポリラインから谷底微調整・`pathSurface` 検証済み河川 `VectorPath` を生成する `buildRiverFromCenterline` を公開した。
+3. **水源 Fill-Spill・水没・水系再計算エンジン（`src/city-editor/generators/vector/editing/terrainHydrology.ts`）**:
+   - **水源・水没 CRUD & 保護**: `canRecalculateHydrologySafely`（`urban` / `walls` / `bridges` 保護）、`addTerrainWaterSource`・`updateTerrainWaterSource`・`removeTerrainWaterSource`・`setTerrainFloodLevel` を実装した。
+   - **Fill-Spill 水収支シミュレーション（`simulateWaterSourcesHydrology`）**: `computePriorityFloodFlow` で各セルの脱出閾値（`filled`）を事前計算し、凹み到達時は `Heap` を用いた `fillBasinFromCell` で底から湛水。`areaM2 * WATER_SOURCE_EVAP_PER_M2 >= inflowQ` で蒸発平衡に達すれば閉鎖湖（流出なし）、溢水点 `sill` へ達すれば残余流量 `outflowQ` で下流へ流出河川を連鎖トレースする 3 パス収束ソルバを実装した。合流後の累積流量に応じた川幅拡幅（`sqrt(Q)` 比例）および湖ポリゴン化に対応した。
+   - **統合水系再計算（`recalculateTerrainHydrology`）・森林再計算（`recalculateTerrainWoodland`）**: `"from-sources"`・`"retrace-existing"`（既存自動河川の谷底再吸着）・`"drainage"`・`"keep-rivers"` の 4 モードと `floodLevelMeters` による指定標高以下水没（解除 `null` 含む）、`origin === "manual"` / `editPolicy === "fixed"` 河川の 100% 保護、森林自動追従を実装した。
+4. **`coastal-pass` クランプ境界の自然化（`src/city-editor/generators/vector/terrain/terrainArchetypes.ts`）**:
+   - `coastal-pass` の `postOps` にあるハードクランプを `smoothstep` 遷移幅付きブレンド（狭隘路 `innerHalf = 22 * s`〜`outerHalf = 38 * s`、海側 `5 * s`〜`25 * s`）へ改め、直線的段差を解消した。
+
+### 12.2 検証結果
+
+- **新設単体テスト** [terrainHydrology.test.ts](../../src/city-editor/generators/vector/editing/terrainHydrology.test.ts)（全 7 テスト）:
+  - `waterSources` / `floodLevelMeters` バリデーション、Fill-Spill の少水量閉鎖湖→大水量溢水河川（`< 100 ms`）、2 水源合流拡幅と 2 段湖連鎖、`floodLevelMeters` 適用・解除、`retrace-existing` 谷移動追従（平均 thalweg ずれ `<= 1.5 m`、単調降下 100%）、手動・固定河川 100% 保護、都市文書保護と森林再計算を検証した。
+- **テスト実行**: `terrainHydrology.test.ts`（7 件）、`terrainSculpt.test.ts`（10 件）、`heightmapHydrology.test.ts`（5 件）、`terrainGeneration.test.ts`（6 件）、`terrainAudit.test.ts`（2 件、改善後 `coastal-pass` 合格）、`validation/document.test.ts`（20 件）の **6 ファイル・全 50 テスト合格**（Biome 整形後に再実行確認済み）。
+- **`npm run lint`**: Biome チェック（4,770 ファイル、4 ファイル自動整形）＋`lint:legacy`（`lint:architecture` 975 モジュール・`lint:i18n` 0 件含む）**指摘 0 件で通過**。
+- 次工程: **Phase S2（3D ビュー直接スカルプト・ライブ頂点パッチ・3D ブラシ／水源マーカー／水位面プレビュー・真上視点）** へ進む。

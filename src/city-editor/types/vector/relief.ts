@@ -223,6 +223,17 @@ export type VectorReliefChannelMode = "carve-valley" | "follow-heightmap";
 /** How still waters meet land (`ease-land` grades land down at 1:6; `heightmap-level` preserves heightmap cliffs). */
 export type VectorReliefShoreMode = "ease-land" | "heightmap-level";
 
+/** A manually placed terrain water source driving Fill-Spill lake & river formation. */
+export interface VectorWaterSource {
+  id: string;
+  /** World coordinates (m). */
+  position: Point;
+  /** Relative water discharge (0.1..200, default 5.0). Governs lake equilibrium area, spillover, and river width. */
+  discharge: number;
+  /** Optional source kind (`spring` or `inflow`). */
+  kind?: "spring" | "inflow";
+}
+
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §8). The ground is a function of the
  * point; no lattice is stored. */
 export interface VectorRelief {
@@ -240,4 +251,8 @@ export interface VectorRelief {
   shoreMode?: VectorReliefShoreMode;
   /** Standing water surface elevations (m) keyed by `site.water[i].id` when `shoreMode === "heightmap-level"`. */
   waterLevels?: Record<string, number>;
+  /** Placed water sources (spring / inflow) used for Fill-Spill hydrology recalculation. */
+  waterSources?: VectorWaterSource[];
+  /** Optional global flood elevation (m): terrain at or below this level is submerged. */
+  floodLevelMeters?: number;
 }

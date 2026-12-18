@@ -519,7 +519,9 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
           "earthworks",
           "channelMode",
           "shoreMode",
-          "waterLevels"
+          "waterLevels",
+          "waterSources",
+          "floodLevelMeters"
         ].includes(k)
     )
   )
@@ -528,6 +530,23 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
   if (v.channelMode !== undefined && v.channelMode !== "carve-valley" && v.channelMode !== "follow-heightmap")
     return false;
   if (v.shoreMode !== undefined && v.shoreMode !== "ease-land" && v.shoreMode !== "heightmap-level") return false;
+  if (
+    v.floodLevelMeters !== undefined &&
+    (!finite(v.floodLevelMeters) || (v.floodLevelMeters as number) < -100 || (v.floodLevelMeters as number) > 500)
+  )
+    return false;
+  if (v.waterSources !== undefined) {
+    if (!Array.isArray(v.waterSources) || v.waterSources.length > 16) return false;
+    for (const s of v.waterSources as unknown[]) {
+      if (!record(s)) return false;
+      const ws = s as Record<string, unknown>;
+      if (Object.keys(ws).some(k => !["id", "position", "discharge", "kind"].includes(k))) return false;
+      if (typeof ws.id !== "string" || !ws.id || ws.id.length > 128) return false;
+      if (!reliefPoint(ws.position)) return false;
+      if (!finite(ws.discharge) || (ws.discharge as number) < 0.1 || (ws.discharge as number) > 200) return false;
+      if (ws.kind !== undefined && ws.kind !== "spring" && ws.kind !== "inflow") return false;
+    }
+  }
   if (v.waterLevels !== undefined) {
     if (!record(v.waterLevels)) return false;
     const entries = Object.entries(v.waterLevels);
