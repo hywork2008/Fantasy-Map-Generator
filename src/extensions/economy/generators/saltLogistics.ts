@@ -27,8 +27,10 @@ import { readClaim, settlePayables, writeClaim } from "./payables";
 import {
   buyHouseholdSalt,
   getSaltRoute,
+  getSaltValuePrice,
   paySaltWholesale,
   priceSalt,
+  recordSaltLanding,
   SALT_LIVESTOCK_CREDIT_MONTHS,
   saltCreditRoom,
   saltFreightPerBag,
@@ -732,7 +734,13 @@ export class SaltLogisticsModule {
           remaining -= bags;
           dispatched += bags;
           const payment = paySaltWholesale(operation, source, demand.market, stateId, bags, quote, freight, false);
-          if (source.i !== demand.market.i) demand.market.saltLandedUnitCost = quote + freight;
+          if (source.i !== demand.market.i)
+            recordSaltLanding(
+              demand.market,
+              bags,
+              quote + freight,
+              destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)
+            );
           const shipment: SaltShipment = {
             i: nextShipmentId++,
             exporterStateId: operation.stateId,
@@ -780,10 +788,12 @@ export class SaltLogisticsModule {
           const remainingCapacity = remainingCapacityBySaltworksId.get(operation.i) ?? 0;
           const freight = saltFreightPerBag(source, demand.market, salt);
           // Inelastic provision is fulfilled when funded; a low retail quote does not erase need.
-          // Require cost recovery for new wholesale batches, not a speculative profit maximizer.
+          // Require cost recovery for new wholesale batches, not a speculative profit maximizer. The works sell
+          // from the value at the source's price levels, not its retail price: that rose with the far hauls'
+          // landed cost and the works sold at three times their cost (labor-per-good.md §10.36).
           const quote = Math.max(
             salt.value * 0.5,
-            (source.goods[salt.i]?.price ?? salt.value) * 0.8,
+            getSaltValuePrice(source, salt) * 0.8,
             production.unitCost(operation) * 1.05
           );
           const cash = Math.max(0, saltMarketCash(demand.market, committedCash) - 0.02);
@@ -822,7 +832,12 @@ export class SaltLogisticsModule {
             true,
             cash
           );
-          demand.market.saltLandedUnitCost = production.unitCost(operation) * 1.05 + freight;
+          recordSaltLanding(
+            demand.market,
+            output,
+            quote + freight,
+            destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)
+          );
           const sourceGood = getMarketGood(source, salt.i, salt.value);
           postStock(sourceGood, salt.i, output, "salt.production", 4);
           operation.monthlyOutputBags = rn(operation.monthlyOutputBags + output, 4);

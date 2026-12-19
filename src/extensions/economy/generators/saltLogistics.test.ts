@@ -22,7 +22,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import { simEvents } from "@/simulation/events";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { distributeSeasonalPrecipitation, getPrecipitationDailyScores } from "@/utils/precipitationSeasonality";
 import { createMoneyFlowRecorder, createObserveViews } from "../../../../scripts/lib/observeViews.mts";
 import { ECONOMY_LOADED_WORLD_MIGRATIONS, runLoadedWorldMigration } from "../loadedWorldMigrations";
@@ -38,8 +38,10 @@ import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
 import {
   buyHouseholdSalt,
+  getSaltValuePrice,
   paySaltWholesale,
   priceSalt,
+  recordSaltLanding,
   saltCreditRoom,
   saltFreightPerBag,
   saltPayable
@@ -726,6 +728,36 @@ describe("SaltLogisticsModule", () => {
     const saltPrice = market.goods[1].price;
     Markets.initializeMarketPrices();
     expect(market.goods[1].price).toBe(saltPrice);
+  });
+
+  it("prices salt at its reference with the reserve months in stock, against the mean landed cost (§10.36)", () => {
+    const market = getMarkets()[0];
+    const salt = Goods.get(1)!;
+    market.saltLandedUnitCost = undefined;
+    recordSaltLanding(market, 100, 2, 0);
+    recordSaltLanding(market, 100, 4, 300);
+    // 300 bags held at 2 and 100 new at 4: the mean, not the last cargo's 4.
+    expect(market.saltLandedUnitCost).toBeCloseTo(2.5, 10);
+    const reference = Math.max(getSaltValuePrice(market, salt), 2.5);
+    market.goods[1] = { stock: 100 * getMarketSettings().saltReserveMonths, price: reference };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeCloseTo(reference, 10);
+  });
+
+  it("wholesales fresh salt from the value at the source's price levels, not its retail price (§10.36)", () => {
+    SaltLogistics.generate();
+    seedOwners();
+    const salt = Goods.get(1)!;
+    for (const market of getMarkets()) market.goods[1] = { stock: 0, price: salt.value * 50 };
+    SaltLogistics.settleMonth();
+    const fresh = getSaltShipments().filter(sh => sh.sellerOwner && sh.bags > 0);
+    expect(fresh.length).toBeGreaterThan(0);
+    // The month's pricing holds the retail price at four times the reference; the works' old quote, 0.8 of it,
+    // was four times what they ask from the value.
+    for (const shipment of fresh) {
+      const source = getMarkets().find(m => m.i === shipment.fromMarketId)!;
+      expect(shipment.wholesalePaid! / shipment.bags).toBeLessThan(source.goods[1].price * 0.8 * 0.5);
+    }
   });
 
   it("partitions all residents without hiding neutral or unmarketed demand", () => {

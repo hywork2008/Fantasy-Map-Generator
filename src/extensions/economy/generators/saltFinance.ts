@@ -274,15 +274,36 @@ export function buyHouseholdSalt(
   return { bags, paid, tax: receipt.tax, farm: receipt.farm, smuggled, legal, affordabilityGap };
 }
 
-/** Inelastic physical demand drives prices; inability to pay is not erased from that demand. */
+/** A market's Salt value at its price levels: the value the works' quotes and the retail price start from. */
+export function getSaltValuePrice(market: Market, good: Good): number {
+  return good.value * getMarketPriceLevel(market) * getMoneyPriceLevelForMarket(market);
+}
+
+/**
+ * Folds a purchase of `bags` at `unitCost` (wholesale and freight paid per bag) into the market's landed cost,
+ * weighted by the `heldBags` it already holds or has on the way. The last cargo's cost alone swung the reference
+ * between the works' cost and a far haul's, 0.03 to 0.5 a bag month by month (labor-per-good.md §10.36).
+ */
+export function recordSaltLanding(market: Market, bags: number, unitCost: number, heldBags: number): void {
+  if (!(bags > 0) || !(unitCost >= 0)) return;
+  const held = Math.max(0, heldBags);
+  const previous = market.saltLandedUnitCost;
+  market.saltLandedUnitCost =
+    previous === undefined || !(held > 0) ? unitCost : (previous * held + unitCost * bags) / (held + bags);
+}
+
+/**
+ * Inelastic physical demand drives prices; inability to pay is not erased from that demand. The price is at its
+ * reference when the stock holds the `saltReserveMonths` the markets keep for the winter: priced against three
+ * months, the reserve read as a glut and the price fell to half the reference, below the landed cost
+ * (labor-per-good.md §10.36).
+ */
 export function priceSalt(market: Market, good: Good, monthlyNeed: number): void {
   market.goods[good.i] ??= { stock: 0, price: good.value };
   const stock = market.goods[good.i];
-  const reference = Math.max(
-    good.value * getMarketPriceLevel(market) * getMoneyPriceLevelForMarket(market),
-    market.saltLandedUnitCost ?? 0
-  );
-  const pressure = Math.max(0.5, Math.min(4, (monthlyNeed * 3) / Math.max(monthlyNeed, stock.stock, 0.0001)));
+  const reference = Math.max(getSaltValuePrice(market, good), market.saltLandedUnitCost ?? 0);
+  const months = getMarketSettings().saltReserveMonths;
+  const pressure = Math.max(0.5, Math.min(4, (monthlyNeed * months) / Math.max(monthlyNeed, stock.stock, 0.0001)));
   stock.price = Math.max(
     reference * 0.5,
     Math.min(reference * 4, (stock.price || reference) * 0.8 + reference * pressure * 0.2)
