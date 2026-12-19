@@ -369,8 +369,9 @@ describe("castle scarp K3 (docs/plan/ce-meshless-fort-castle-scarp.md §7.6–§
       if (h(floor) - h(out) >= 3) fallen++;
     }
     expect(counted).toBeGreaterThan(10);
-    // §4: 10 m outside the wall the ground has fallen 3 m or more (it stayed level on 77% before the scarp, K0).
-    expect(fallen / counted).toBeGreaterThanOrEqual(0.9);
+    // §4 as K6 set it from the real castles (§18.4): 10 m outside the wall the ground has fallen 3 m or more on all
+    // but 40% at most (the gentle side by the gate keeps its slope); it stayed level on 77% before the scarp, K0.
+    expect(fallen / counted).toBeGreaterThanOrEqual(0.6);
     const restyled = restyleVectorCastle(doc, "auto");
     expect(
       restyled?.environment?.relief?.earthworks.filter(w => w.id === `${CASTLE_FEATURE_ID}:scarp`).length ?? 0

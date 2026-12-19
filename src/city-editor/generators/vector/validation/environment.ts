@@ -409,6 +409,13 @@ function validScarp(w: Record<string, unknown>): boolean {
   )
     return false;
   if (
+    w.dropLimitMeters !== undefined &&
+    (!Array.isArray(w.dropLimitMeters) ||
+      w.dropLimitMeters.length !== n ||
+      !w.dropLimitMeters.every(v => v === null || within(v, SCARP_LIMITS.dropLimitMeters)))
+  )
+    return false;
+  if (
     !within(w.bermMeters, SCARP_LIMITS.bermMeters) ||
     !within(w.faceDegrees, SCARP_LIMITS.faceDegrees) ||
     !within(w.faceMeters, SCARP_LIMITS.faceMeters) ||

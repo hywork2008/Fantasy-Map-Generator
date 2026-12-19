@@ -171,5 +171,24 @@ describe("castle scarp (castle scarp §7)", () => {
     const crossed = square();
     [crossed[3], crossed[25]] = [crossed[25], crossed[3]];
     expect(check(scarp({ ring: crossed }))).not.toEqual([]);
+    expect(check(scarp({ dropLimitMeters: square().map((_, i) => (i < 5 ? 0 : null)) }))).toEqual([]);
+    expect(check(scarp({ dropLimitMeters: [0] }))).not.toEqual([]);
+    expect(check(scarp({ dropLimitMeters: square().map(() => -1) }))).not.toEqual([]);
+  });
+
+  it("bounds the profile's fall where it has a drop limit: a lower terrace, or the gentle side's berm (K6, §18)", () => {
+    // The east side (ring points 10 to 19) a terrace at the face's height, the north side (20 to 29) gentle.
+    const e = scarp({
+        dropLimitMeters: square().map((_, i) => (i >= 10 && i < 20 ? 10 : i >= 20 && i < 30 ? 0 : null))
+      }),
+      faceRun = 10 / tan(60);
+    // The terrace: the face falls as before, then the cut holds at the face's height instead of the slope below.
+    expect(100 - scarpHeight(e, 100, [50 + 4 + faceRun / 2, 0])).toBeCloseTo((faceRun / 2) * tan(60), 6);
+    expect(100 - scarpHeight(e, 100, [50 + 4 + faceRun + 20, 0])).toBeCloseTo(10, 6);
+    // The gentle side: ground above the footing is cut to it, ground below it is left.
+    expect(scarpHeight(e, 108, [0, 70])).toBe(100);
+    expect(scarpHeight(e, 97, [0, 70])).toBe(97);
+    // The west side keeps the unbounded profile.
+    expect(100 - scarpHeight(e, 100, [-50 - 4 - faceRun - 20, 0])).toBeCloseTo(10 + 20 * tan(36), 6);
   });
 });

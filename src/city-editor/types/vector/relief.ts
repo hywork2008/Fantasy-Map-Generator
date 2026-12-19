@@ -200,6 +200,12 @@ export type VectorEarthwork =
       levelsMeters: number[];
       /** How far out from each point of `ring` (from the curtain's line) the scarp reaches (§7.1 toe). */
       toeMeters: number[];
+      /**
+       * The most the profile falls below the footing at each point of `ring` (§18, K6): `0` on the gentle side (only
+       * ground above the footing is cut), the face's height where the ground falls too gently for the slope below
+       * it (a lower terrace, not a ditch), `null` where the profile falls on unbounded. Absent: unbounded everywhere.
+       */
+      dropLimitMeters?: (number | null)[];
       bermMeters: number;
       faceDegrees: number;
       faceMeters: number;

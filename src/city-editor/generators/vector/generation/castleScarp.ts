@@ -23,6 +23,11 @@ export const CASTLE_NECK_DITCH_ID = `${CASTLE_FEATURE_ID}:neck-ditch`;
 
 /** The curtain is read this finely (§7.3). */
 const RING_STEP_METERS = 4;
+/** A curtain point is on a neck when the ground this far out has fallen less than `NECK_FALL_METERS` (§18.3). */
+const NECK_PROBE_METERS = 40;
+const NECK_FALL_METERS = 0;
+/** At most this share of the curtain is left on its natural slope past the berm, from the gate round (§18). */
+const GENTLE_SHARE = 0.25;
 /** The ground out from the curtain is read this finely while its toe is looked for. */
 const TOE_STEP_METERS = 2;
 /** A toe holds where the ground stays under the profile this far out (§7.1). */
@@ -207,38 +212,78 @@ export function planCastleScarp(doc: VectorCityDocument, input: CastleScarpInput
 
   const faceFoot = berm + faceRun,
     ditchAt = faceFoot + NECK_FLOOR_METERS / 2;
-  // Each point's footing and toe: out from the wall until the ground lies under the profile (§7.1).
+  // Each point's footing and toe: out from the wall until the ground lies under the profile (§7.1), the profile's fall
+  // bounded by `limit` (§18: the face's height for a lower terrace, 0 on the gentle side).
   let waterFloor = -Infinity;
-  const levels: number[] = [],
-    toes: number[] = [],
-    runsOn: boolean[] = [];
-  for (const { point: p, normal: n } of samples) {
-    const level = h([p[0] - n[0] * FOOTING_INSET_METERS, p[1] - n[1] * FOOTING_INSET_METERS]);
-    levels.push(level);
-    // The toe: past the face's foot, the first point from which the ground stays under the profile for
-    // `TOE_HOLD_METERS` (a gentle slope dips under the profile near the berm and rises over it again where the face
-    // falls faster); water ends the search there.
-    let toe: number | undefined,
-      under = 0;
+  const findToe = (p: Point, n: Point, level: number, limit: number): number | undefined => {
+    // A toe holds where the ground stays under the profile for `TOE_HOLD_METERS` (a gentle slope dips under the
+    // profile near the berm and rises over it again where the face falls faster); water ends the search there.
+    const from = limit <= 0 ? berm : faceFoot;
+    let under = 0;
     for (let d = TOE_STEP_METERS; d <= spec.searchMeters + TOE_HOLD_METERS; d += TOE_STEP_METERS) {
       const q: Point = [p[0] + n[0] * d, p[1] + n[1] * d],
         water = terrain.waterAt(q);
       if (water !== null) {
         waterFloor = Math.max(waterFloor, water + WATER_MARGIN_METERS);
-        toe = Math.max(d, berm);
-        break;
+        return Math.max(d, berm);
       }
-      under = h(q) <= level - scarpDrop(profile, d) ? under + TOE_STEP_METERS : 0;
-      if (d >= faceFoot + TOE_HOLD_METERS && under >= TOE_HOLD_METERS) {
-        toe = d - TOE_HOLD_METERS + TOE_STEP_METERS;
-        break;
+      under = h(q) <= level - Math.min(limit, scarpDrop(profile, d)) ? under + TOE_STEP_METERS : 0;
+      if (d >= from + TOE_HOLD_METERS && under >= TOE_HOLD_METERS) return d - TOE_HOLD_METERS + TOE_STEP_METERS;
+    }
+    return undefined;
+  };
+  const levels: number[] = [],
+    toes: number[] = [],
+    limits: (number | null)[] = [],
+    runsOn: boolean[] = [],
+    lowerTerrace: boolean[] = [];
+  for (const { point: p, normal: n } of samples) {
+    const level = h([p[0] - n[0] * FOOTING_INSET_METERS, p[1] - n[1] * FOOTING_INSET_METERS]);
+    levels.push(level);
+    let toe = findToe(p, n, level, Infinity),
+      limit: number | null = null;
+    // Where the ground falls, but too gently for the slope below the face, the cut stops at the face's height and
+    // runs out as a lower terrace to where the ground falls under it (§18): a ditch there would leave the ground
+    // 20 m out above the ground 10 m out, all round the castle.
+    // A neck (§18.3: the ground 40 m out stands about as high as the footing, a ridge running on) keeps its ditch.
+    const neck = h([p[0] + n[0] * NECK_PROBE_METERS, p[1] + n[1] * NECK_PROBE_METERS]) >= level - NECK_FALL_METERS;
+    if (toe === undefined && !opened(p) && !neck) {
+      const terrace = findToe(p, n, level, spec.faceMeters);
+      if (terrace !== undefined) {
+        toe = terrace;
+        limit = spec.faceMeters;
       }
     }
+    lowerTerrace.push(limit !== null);
+    limits.push(limit);
     runsOn.push(toe === undefined && !opened(p));
     // Where the ground never falls under the profile, the scarp stops past its face's foot (a neck ditch's floor),
     // easing back up to the ground as the ditch's far side: cutting on to the search's end would dig a pit down the
     // whole slope.
     toes.push(toe ?? ditchAt + SCARP_TOE_EASE_METERS);
+  }
+
+  // The gentle side (§18): from the gate round both ways, the points with a lower terrace, up to `GENTLE_SHARE` of
+  // the curtain, keep their natural slope past the berm (only ground above the footing is cut there). Real castles
+  // fall to a cliff on part of their curtain and slope gently on the side the way comes up.
+  const gate = input.approach?.[0];
+  if (gate) {
+    const n = samples.length,
+      g = samples.reduce((best, s, i) => (dist(s.point, gate) < dist(samples[best].point, gate) ? i : best), 0),
+      around = (i: number) => Math.min(Math.abs(i - g), n - Math.abs(i - g)),
+      budget = Math.floor(n * GENTLE_SHARE);
+    const order = samples
+      .map((_, i) => i)
+      .filter(i => lowerTerrace[i])
+      .sort((a, b) => around(a) - around(b))
+      .slice(0, budget);
+    for (const i of order) {
+      const { point: p, normal: m } = samples[i],
+        toe = findToe(p, m, levels[i], 0);
+      if (toe === undefined) continue;
+      toes[i] = toe;
+      limits[i] = 0;
+    }
   }
 
   // Runs where the ground runs on level (§7.7): the scarp stops at its face's foot, and a neck ditch cuts the ridge.
@@ -312,6 +357,7 @@ export function planCastleScarp(doc: VectorCityDocument, input: CastleScarpInput
     ring,
     levelsMeters: levels.map(v => Math.round(v * 100) / 100),
     toeMeters: toes.map(t => Math.min(SCARP_LIMITS.toeMeters[1], Math.round(t * 10) / 10)),
+    ...(limits.some(v => v !== null) ? { dropLimitMeters: limits } : {}),
     ...profile,
     ...(openings.length ? { openings } : {}),
     ...(Number.isFinite(waterFloor) ? { floorMeters: waterFloor } : {}),

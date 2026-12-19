@@ -34,7 +34,8 @@ export const SCARP_LIMITS = {
   faceDegrees: [20, 89],
   faceMeters: [1, 40],
   slopeDegrees: [10, 60],
-  toeMeters: [0, 300]
+  toeMeters: [0, 300],
+  dropLimitMeters: [0, 40]
 } as const;
 
 /** Round an opening the cut eases back to the ground over this distance (§7.6). */
@@ -58,6 +59,8 @@ interface Compiled {
   cellState: Map<number, number>;
   /** The lowest footing. */
   minLevel: number;
+  /** The largest drop limit (§18): no profile falls further than this anywhere. */
+  maxLimit: number;
   /** +1 for a counter-clockwise ring, −1 for a clockwise one: turns an edge's left normal outward. */
   orient: number;
   box: [number, number, number, number];
@@ -115,6 +118,9 @@ function compile(e: VectorScarp): Compiled {
     ring,
     n,
     minLevel: Math.min(...e.levelsMeters),
+    maxLimit: e.dropLimitMeters?.length
+      ? Math.max(...e.dropLimitMeters.map(v => (v === null ? Infinity : v)))
+      : Infinity,
     cellState: new Map(),
     orient: area >= 0 ? 1 : -1,
     box: [x0 - reach, y0 - reach, x1 + reach, y1 + reach],
@@ -154,7 +160,7 @@ function nearest(
   e: VectorScarp,
   c: Compiled,
   p: Point
-): { d: number; outside: boolean; level: number; toe: number } | undefined {
+): { d: number; outside: boolean; level: number; toe: number; limit: number } | undefined {
   const ring = e.ring,
     gi = Math.floor(p[0] / CELL_METERS),
     gj = Math.floor(p[1] / CELL_METERS),
@@ -216,8 +222,15 @@ function nearest(
     d: Math.sqrt(best),
     outside,
     level: e.levelsMeters[i] + (e.levelsMeters[j] - e.levelsMeters[i]) * bestT,
-    toe: e.toeMeters[i] + (e.toeMeters[j] - e.toeMeters[i]) * bestT
+    toe: e.toeMeters[i] + (e.toeMeters[j] - e.toeMeters[i]) * bestT,
+    limit: dropLimit(e, i, j, bestT)
   };
+}
+
+/** The most the profile falls at a point along the edge from ring point `i` to `j` (§18): the nearer end's. */
+function dropLimit(e: VectorScarp, i: number, j: number, t: number): number {
+  const v = e.dropLimitMeters?.[t < 0.5 ? i : j];
+  return v === null || v === undefined ? Infinity : v;
 }
 
 function inRing(ring: readonly Point[], p: Point): boolean {
@@ -276,18 +289,22 @@ export function scarpHeight(e: VectorScarp, ground: number, point: Point): numbe
   // The ground lies under every nearby stretch of wall's profile, not the nearest one's alone: in a re-entrant
   // corner between a low tier's wall and a high one's, the low wall's profile cuts the shelf by the high one.
   let cut = 0;
-  const hang = (level: number, toe: number, d: number) => {
+  const hang = (level: number, toe: number, d: number, limit: number) => {
     if (d >= toe) return;
-    let cap = level - scarpDrop(e, d);
+    let cap = level - Math.min(limit, scarpDrop(e, d));
     if (e.floorMeters !== undefined) cap = Math.max(cap, e.floorMeters);
     // Eased back to the ground before the toe.
     if (cap < ground) cut = Math.max(cut, (ground - cap) * Math.min(1, (toe - d) / SCARP_TOE_EASE_METERS));
   };
-  hang(near.level, near.toe, near.d);
+  hang(near.level, near.toe, near.d, near.limit);
   // Other walls the point stands square in front of (not past their ends: the nearest wall has the corners). None
   // can cut ground already under the lowest footing's profile that far out.
   const radius = Math.min(c.reach, near.d + SCARP_ENVELOPE_METERS);
-  if (ground <= Math.max(c.minLevel - scarpDrop(e, radius), e.floorMeters ?? -Infinity) && cut <= 0) return ground;
+  if (
+    ground <= Math.max(c.minLevel - Math.min(c.maxLimit, scarpDrop(e, radius)), e.floorMeters ?? -Infinity) &&
+    cut <= 0
+  )
+    return ground;
   forEdgesNear(c, point, radius, (i, j, t, d) => {
     if (t <= 0 || t >= 1) return;
     const a = c.ring[i],
@@ -296,7 +313,8 @@ export function scarpHeight(e: VectorScarp, ground: number, point: Point): numbe
     hang(
       e.levelsMeters[i] + (e.levelsMeters[j] - e.levelsMeters[i]) * t,
       e.toeMeters[i] + (e.toeMeters[j] - e.toeMeters[i]) * t,
-      d
+      d,
+      dropLimit(e, i, j, t)
     );
   });
   if (cut <= 0) return ground;

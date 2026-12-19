@@ -5,6 +5,8 @@
  *
  *   CE_FORT_SCARP_OUT=docs/analytics/ce-meshless-fort-castle-scarp-k0-20261218.json \
  *     npx vitest run src/city-editor/generators/vector/validation/fortCastleScarpAudit.cli.test.ts
+ *
+ * The curtain's measures live in `fortCurtainMetrics.ts`, shared with the real castles' references (R4).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -18,12 +20,14 @@ import { dispatchVectorGeneration } from "@/city-editor/generators/vector/genera
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { SCARP_TOE_EASE_METERS } from "@/city-editor/generators/vector/terrain/scarp";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
+import { CURTAIN_STEP_METERS, curtainMetrics, densify, quantile } from "./fortCurtainMetrics";
 
 const OUT = process.env.CE_FORT_SCARP_OUT;
 const SEEDS = Number(process.env.CE_FORT_SCARP_SEEDS ?? 2);
@@ -31,7 +35,7 @@ const FRAME = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 }
 
 type Route = "plain" | "river" | "coast";
 
-const LANDFORMS: { fortTerrain: FortTerrainSetting; route: Route }[] = [
+const DEFAULT_LANDFORMS: { fortTerrain: FortTerrainSetting; route: Route }[] = [
   { fortTerrain: "spur-fort", route: "plain" },
   { fortTerrain: "summit-crag", route: "plain" },
   { fortTerrain: "ridge-crest", route: "plain" },
@@ -43,20 +47,21 @@ const LANDFORMS: { fortTerrain: FortTerrainSetting; route: Route }[] = [
   { fortTerrain: "river-bend", route: "river" },
   { fortTerrain: "coastal-headland", route: "coast" }
 ];
+/**
+ * `CE_FORT_SCARP_LANDFORMS` (comma-separated archetypes) measures other landforms than the default ten, as the real
+ * castles' comparison does (docs/plan/ce-meshless-real-castle-references.md §7): a river bend gets a river, a
+ * headland a coast.
+ */
+const LANDFORMS = process.env.CE_FORT_SCARP_LANDFORMS
+  ? process.env.CE_FORT_SCARP_LANDFORMS.split(",").map(name => {
+      const fortTerrain = name.trim() as FortTerrainSetting;
+      const route: Route =
+        fortTerrain === "river-bend" ? "river" : fortTerrain === "coastal-headland" ? "coast" : "plain";
+      return { fortTerrain, route };
+    })
+  : DEFAULT_LANDFORMS;
 const CLASSES: FortReliefClass[] = ["hill", "upland", "mountain"];
 
-/** The curtain is read this finely, and the ground outside it at these distances (§2.1). */
-const CURTAIN_STEP_METERS = 4;
-const OFFSETS_METERS = [10, 20, 40];
-/** The ground counts as fallen when it is this far below the wall's footing 10 m out (§4). */
-const FALLEN_METERS = 3;
-/** The ground outside stands above the wall's footing when it is this much higher 10 m out. */
-const HIGHER_METERS = 0.5;
-/** A cliff: the first 2 m outward steeper than this (35°). */
-const CLIFF_GRADE = 0.7;
-const CLIFF_SEARCH_METERS = 200;
-/** The way out of the gate is left as it is (§7.6): curtain points this near the gate are not counted. */
-const GATE_CLEAR_METERS = 12;
 /** The way up is read this finely; rises and falls smaller than this are noise. */
 const ROUTE_STEP_METERS = 2;
 const ROUTE_HYSTERESIS_METERS = 1;
@@ -112,103 +117,6 @@ function withoutScarp(doc: VectorCityDocument): VectorCityDocument {
   };
 }
 
-/** Points along a polyline every `step` metres (its vertices' straight runs). */
-function densify(line: readonly Point[], step: number, closed: boolean): { point: Point; normal: Point }[] {
-  const out: { point: Point; normal: Point }[] = [],
-    n = closed ? line.length : line.length - 1;
-  for (let i = 0; i < n; i++) {
-    const a = line[i],
-      b = line[(i + 1) % line.length],
-      len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < 1e-6) continue;
-    const k = Math.max(1, Math.round(len / step)),
-      normal: Point = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
-    for (let j = 0; j < k; j++) {
-      const t = (closed ? j + 0.5 : j) / k;
-      out.push({ point: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], normal });
-    }
-  }
-  if (!closed && line.length) out.push({ point: line.at(-1)!, normal: [0, 0] });
-  return out;
-}
-
-const quantile = (values: number[], q: number, digits = 1) => {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return +sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))].toFixed(digits);
-};
-const share = (values: boolean[]) =>
-  values.length ? +(values.filter(Boolean).length / values.length).toFixed(3) : null;
-
-/** The ground outside the curtain (§9: `flatBermShare`, `dropAt*`, `scarpDistance`). */
-function curtainMetrics(doc: VectorCityDocument, ring: Point[], gate: Point | undefined) {
-  const terrain = vectorTerrain(doc),
-    h = terrain.heightAt,
-    drops: number[][] = OFFSETS_METERS.map(() => []),
-    cliffs: number[] = [],
-    fallen: boolean[] = [],
-    higher: boolean[] = [];
-  // The ground the scarp leaves as it is (the way up and the gate approach, §7.6) is not counted where it lies.
-  const scarp = doc.environment?.relief?.earthworks.find(w => w.kind === "scarp"),
-    openings = scarp?.kind === "scarp" ? (scarp.openings ?? []) : [],
-    nearOpening = (q: Point) =>
-      openings.some(
-        o => pointInPolygon(q, o) || densify(o, 2, true).some(s => Math.hypot(s.point[0] - q[0], s.point[1] - q[1]) < 8)
-      );
-  let water = 0,
-    opened = 0,
-    foldedBack = 0;
-  for (const { point: p, normal } of densify(ring, CURTAIN_STEP_METERS, true)) {
-    if (gate && Math.hypot(p[0] - gate[0], p[1] - gate[1]) < GATE_CLEAR_METERS) continue;
-    let [nx, ny] = normal;
-    if (pointInPolygon([p[0] + nx, p[1] + ny], ring)) [nx, ny] = [-nx, -ny];
-    const out = (d: number): Point => [p[0] + nx * d, p[1] + ny * d],
-      footing = h([p[0] - nx * 2, p[1] - ny * 2]);
-    if (terrain.waterAt(out(10)) !== null) {
-      water++;
-      continue;
-    }
-    // A re-entrant curtain: 10 m out lies inside the castle again, its ground a floor, not what lies outside.
-    if (pointInPolygon(out(10), ring)) {
-      foldedBack++;
-      continue;
-    }
-    if (openings.length && nearOpening(out(10))) {
-      opened++;
-      continue;
-    }
-    OFFSETS_METERS.forEach((d, i) => {
-      drops[i].push(footing - h(out(d)));
-    });
-    fallen.push(footing - h(out(10)) >= FALLEN_METERS);
-    higher.push(h(out(10)) - footing >= HIGHER_METERS);
-    // The cliff, or the water's edge, whichever comes first (water guards the wall's foot as a cliff does).
-    let cliff = CLIFF_SEARCH_METERS;
-    for (let d = 1; d <= CLIFF_SEARCH_METERS; d++) {
-      if (terrain.waterAt(out(d)) !== null || (h(out(d)) - h(out(d + 2))) / 2 > CLIFF_GRADE) {
-        cliff = d;
-        break;
-      }
-    }
-    cliffs.push(cliff);
-  }
-  return {
-    samples: cliffs.length,
-    overWater: water,
-    opened,
-    foldedBack,
-    flatBermShare: share(fallen.map(f => !f)),
-    higherOutsideShare: share(higher),
-    dropAt10: quantile(drops[0], 0.5),
-    dropAt20: quantile(drops[1], 0.5),
-    dropAt40: quantile(drops[2], 0.5),
-    scarpDistance: quantile(cliffs, 0.5),
-    scarpDistanceP90: quantile(cliffs, 0.9),
-    cliffBeyond20Share: share(cliffs.map(d => d > 20)),
-    cliffBeyond40Share: share(cliffs.map(d => d > 40))
-  };
-}
-
 /** How the way up rises and falls from the gate to its foot (§13): the roller coaster the next design addresses. */
 function routeMetrics(doc: VectorCityDocument, gateFirst: Point[], ring: Point[]) {
   const h = vectorTerrain(doc).heightAt,
@@ -252,6 +160,50 @@ function routeMetrics(doc: VectorCityDocument, gateFirst: Point[], ring: Point[]
     reversals,
     maxGrade10m: +max10.toFixed(2),
     gate60Grade: +gate60.toFixed(2)
+  };
+}
+
+/**
+ * Where along the curtain the scarp falls as a face (its toe found), stops as a ditch (the ground runs on, §7.7 as
+ * K3 laid it) or is left open (§7.6), and where the ground 20 m out stands above the ground 10 m out (K6-0, §18).
+ */
+function scarpPointMetrics(doc: VectorCityDocument, ring: Point[]) {
+  const scarp = doc.environment?.relief?.earthworks.find(w => w.kind === "scarp");
+  if (scarp?.kind !== "scarp") return {};
+  const h = vectorTerrain(doc).heightAt,
+    ditchToe =
+      scarp.bermMeters + scarp.faceMeters / Math.tan((scarp.faceDegrees * Math.PI) / 180) + 1.5 + SCARP_TOE_EASE_METERS,
+    openings = scarp.openings ?? [];
+  const counts = { face: 0, ditch: 0, opened: 0 },
+    inverted = { face: 0, ditch: 0, opened: 0 };
+  for (const { point: p, normal } of densify(ring, CURTAIN_STEP_METERS, true)) {
+    let [nx, ny] = normal;
+    if (pointInPolygon([p[0] + nx, p[1] + ny], ring)) [nx, ny] = [-nx, -ny];
+    let best = 0;
+    scarp.ring.forEach((q, i) => {
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(scarp.ring[best][0] - p[0], scarp.ring[best][1] - p[1]))
+        best = i;
+    });
+    const out10: Point = [p[0] + nx * 10, p[1] + ny * 10],
+      kind = openings.some(o => pointInPolygon(out10, o))
+        ? "opened"
+        : Math.abs(scarp.toeMeters[best] - ditchToe) < 0.2
+          ? "ditch"
+          : "face";
+    counts[kind]++;
+    if (h([p[0] + nx * 20, p[1] + ny * 20]) > h(out10) + 0.5) inverted[kind]++;
+  }
+  const total = counts.face + counts.ditch + counts.opened || 1,
+    rate = (k: keyof typeof counts) => (counts[k] ? +(inverted[k] / counts[k]).toFixed(3) : null);
+  return {
+    scarpPoints: {
+      faceShare: +(counts.face / total).toFixed(3),
+      ditchShare: +(counts.ditch / total).toFixed(3),
+      openedShare: +(counts.opened / total).toFixed(3),
+      invertedInFace: rate("face"),
+      invertedInDitch: rate("ditch"),
+      invertedInOpened: rate("opened")
+    }
   };
 }
 
@@ -329,8 +281,9 @@ it.skipIf(!OUT)(
               return geometry ? checkFortApproach(geometry).length : 0;
             })(),
             wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
-            ...curtainMetrics(doc, ring, gate),
+            ...curtainMetrics(doc, ring, gate ? [gate] : []),
             ...cutMetrics(doc, ring),
+            ...scarpPointMetrics(doc, ring),
             ...(way ? { wayUp: routeMetrics(doc, way, ring) } : {})
           });
         }
