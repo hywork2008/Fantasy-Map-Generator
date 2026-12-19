@@ -3,8 +3,9 @@
  * laid on the document `bakeCastleReference.mts` builds from the castle's `<id>.parts.json`.
  *
  * - Water comes from the source rasters: `no-return` takes the ground where neither the DTM nor the DSM has a return
- *   (LiDAR finds no ground on water), `below` the ground at or below a given level joined in large runs. The ground
- *   under the water is lowered by `depthMeters`, since LiDAR does not see the bed.
+ *   (LiDAR finds no ground on water), `below` the ground at or below a given level joined in large runs. `traced`
+ *   takes hand-traced outlines, for sources that span water with a sloping surface between the banks (IGN's MNT over
+ *   a river). The ground under the water is lowered by `depthMeters`, since LiDAR does not see the bed.
  * - Walls are traced by hand from the DSM − DTM image and the hillshade, in local metres (+y north): closed curtain
  *   walls (`role: "wall"`) with their circuits and gates. A gate takes a short road across its wall.
  * - Structures (keep, towers, halls) are traced footprints drawn as massing (`display.provenance: "massing"`), as high
@@ -27,10 +28,21 @@ import type { VectorReliefLatticePart } from "../src/city-editor/types/vector/re
 const require = createRequire(import.meta.url);
 const { PNG } = require("pngjs");
 
+export type CastleWater =
+  | { method: "no-return"; minAreaMeters2: number; depthMeters: number }
+  | {
+      method: "below";
+      levelMeters: number;
+      minAreaMeters2: number;
+      depthMeters: number;
+      /** Only the ground inside these outlines (a basin among lower ground elsewhere in the frame). */
+      polygons?: Point[][];
+    }
+  | { method: "traced"; levelMeters: number; polygons: Point[][]; minAreaMeters2: number; depthMeters: number };
+
 export interface CastleParts {
-  water?:
-    | { method: "no-return"; minAreaMeters2: number; depthMeters: number }
-    | { method: "below"; levelMeters: number; minAreaMeters2: number; depthMeters: number };
+  /** One way of finding the water, or several (the first that wets a lattice point holds it). */
+  water?: CastleWater | CastleWater[];
   buildings?: "no-return-ground" | "planar-roofs";
   /** Only the houses inside this box ([west, south, east, north], local metres); absent: the whole frame. */
   buildingsWithin?: [number, number, number, number];
@@ -183,37 +195,45 @@ function layWater(
   lattice: VectorReliefLatticePart,
   dtm: LocalRaster,
   dsm: LocalRaster,
-  water: NonNullable<CastleParts["water"]>
+  waters: CastleWater[]
 ): { bodies: number; area: number; waterAt: (p: Point) => boolean } {
   const n = lattice.columns,
     s = lattice.spacingMeters,
     e = lattice.elevationsMeters;
   const node = (i: number): Point => [lattice.origin[0] + (i % n) * s, lattice.origin[1] + Math.floor(i / n) * s];
+  const wets = (water: CastleWater, [x, y]: Point): boolean =>
+    water.method === "no-return"
+      ? dtm.hole(x, y) && dsm.hole(x, y)
+      : water.method === "below"
+        ? dtm.at(x, y) <= water.levelMeters && (!water.polygons || water.polygons.some(ring => inside(ring, [x, y])))
+        : water.polygons.some(ring => inside(ring, [x, y]));
+  // 1 + the index of the water that wets each lattice point, 0 where it is dry.
   const wet = new Uint8Array(n * n);
   for (let i = 0; i < wet.length; i++) {
-    const [x, y] = node(i),
-      c = i % n,
+    const c = i % n,
       r = (i - c) / n;
     // The frame's edge points stay dry: the contour of a run touching the edge does not close, and the extraction
     // drops it (a lake or sea that runs out of the frame, as at Bled).
     if (c === 0 || r === 0 || c === n - 1 || r === n - 1) continue;
-    wet[i] =
-      water.method === "no-return" ? (dtm.hole(x, y) && dsm.hole(x, y) ? 1 : 0) : dtm.at(x, y) <= water.levelMeters ? 1 : 0;
+    const p = node(i);
+    wet[i] = waters.findIndex(water => wets(water, p)) + 1;
   }
   // Runs of wet ground large enough to be water, each at the level of its ground (the filled DTM keeps a hole at
   // the lowest height round it, the water's edge).
   const seen = new Uint8Array(n * n),
-    byLevel = new Map<number, number[]>();
+    byLevel = new Map<number, { cells: number[]; water: CastleWater }>();
   for (let start = 0; start < wet.length; start++) {
     if (!wet[start] || seen[start]) continue;
-    const run: number[] = [start];
+    const kind = wet[start],
+      water = waters[kind - 1],
+      run: number[] = [start];
     seen[start] = 1;
     for (let k = 0; k < run.length; k++) {
       const i = run[k],
         c = i % n,
         r = (i - c) / n;
       for (const j of [c > 0 ? i - 1 : -1, c < n - 1 ? i + 1 : -1, r > 0 ? i - n : -1, r < n - 1 ? i + n : -1])
-        if (j >= 0 && wet[j] && !seen[j]) {
+        if (j >= 0 && wet[j] === kind && !seen[j]) {
           seen[j] = 1;
           run.push(j);
         }
@@ -221,8 +241,10 @@ function layWater(
     if (run.length * s * s < water.minAreaMeters2) continue;
     const heights = run.map(i => e[i]).sort((a, b) => a - b);
     const level =
-      water.method === "below" ? water.levelMeters : Math.round(heights[Math.floor(heights.length / 2)] * 10) / 10;
-    byLevel.set(level, [...(byLevel.get(level) ?? []), ...run]);
+      water.method === "no-return" ? Math.round(heights[Math.floor(heights.length / 2)] * 10) / 10 : water.levelMeters;
+    const same = byLevel.get(level);
+    if (same) same.cells.push(...run);
+    else byLevel.set(level, { cells: run, water });
   }
   const grid: HeightmapGrid = {
     origin: [...lattice.origin],
@@ -234,7 +256,7 @@ function layWater(
   let bodies = 0,
     area = 0;
   const kept = new Uint8Array(n * n);
-  for (const [level, cells] of [...byLevel].sort((a, b) => b[1].length - a[1].length).slice(0, 64)) {
+  for (const [level, { cells, water }] of [...byLevel].sort((a, b) => b[1].cells.length - a[1].cells.length).slice(0, 64)) {
     const mask = new Uint8Array(n * n);
     for (const i of cells) mask[i] = 1;
     const extracted = extractWaterPolygonsFromCellMask(grid, mask, level, {
@@ -401,7 +423,7 @@ export function layCastleParts(
   const report: PartsReport = { waterBodies: 0, waterAreaMeters2: 0, walls: 0, gates: 0, structures: 0, buildings: 0 };
   let waterAt = (_: Point) => false;
   if (parts.water) {
-    const laid = layWater(doc, lattice, dtm, dsm, parts.water),
+    const laid = layWater(doc, lattice, dtm, dsm, Array.isArray(parts.water) ? parts.water : [parts.water]),
       { bodies, area } = laid;
     waterAt = laid.waterAt;
     report.waterBodies = bodies;

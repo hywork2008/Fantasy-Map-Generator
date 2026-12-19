@@ -858,6 +858,138 @@
           "dtm.f32": "b577dc2c1290e42172df9723018a806eb129317e5d0134878a92a1b2ac812b2c"
         }
       }
+    },
+    {
+      "id": "chambord",
+      "name": "Château de Chambord",
+      "wikidata": "Q205367",
+      "archetype": "lowland-moated",
+      "center": [
+        47.616111,
+        1.517222
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          588620.6,
+          6725015.8
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          73.4,
+          87.8
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 35682,
+          "walls": 0,
+          "gates": 0,
+          "structures": 16,
+          "buildings": 14
+        },
+        "documentBytes": 812441,
+        "documentSha256": "927edb75d35b0da468492d97e6d01e02b34aaf5599d293a36fcdcdad8d2fd5e8",
+        "sourceSha256": {
+          "mns.bil": "9756d4982905c5c626c9383643c82af53e64f9860ec401b0a7d4e05a1751fabd",
+          "mnt.bil": "55d462c9cda5881d3198606947c00b892d5e94a29f88201da4f527b9be275c47"
+        }
+      }
+    },
+    {
+      "id": "chenonceau",
+      "name": "Château de Chenonceau",
+      "wikidata": "Q193215",
+      "archetype": "lowland-moated",
+      "center": [
+        47.325,
+        1.0706
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          554288.2,
+          6693410.7
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          54.2,
+          72.2
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 80917,
+          "walls": 0,
+          "gates": 0,
+          "structures": 3,
+          "buildings": 58
+        },
+        "documentBytes": 804714,
+        "documentSha256": "1559250fd392ad83bdc3712569114eead8f09524560625b6db98c208636c1e15",
+        "sourceSha256": {
+          "mns.bil": "c2b0a6dbd519c43ae6e8244df67a53950c3897138a6589c7bc1060fc7a352ff8",
+          "mnt.bil": "c2e014e8e9699ef35fa7ddf48106886d4edc3323ffabf0971b0da7eb2b0cb66f"
+        }
+      }
+    },
+    {
+      "id": "versailles",
+      "name": "Palace of Versailles",
+      "wikidata": "Q2946",
+      "archetype": "lowland-moated",
+      "center": [
+        48.804722,
+        2.120278
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "ign-lidar-hd",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:2154",
+        "frameCenter": [
+          635388.6,
+          6856431.8
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          110.6,
+          143.3
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 2,
+          "waterAreaMeters2": 38486,
+          "walls": 0,
+          "gates": 0,
+          "structures": 8,
+          "buildings": 123
+        },
+        "documentBytes": 2166844,
+        "documentSha256": "9f1ee9034816004826ef1edf045b571a175b878dff50bb644a4e5a0644497207",
+        "sourceSha256": {
+          "mns.bil": "0a639144f711c1e107db8e7a55d06b445a053564f571eccd4973b4cd52f45556",
+          "mnt.bil": "d6f35f9c7fa1e710c8c17881e38407e88aaa1d39e3b8f759d3bac06268dd006f"
+        }
+      }
     }
   ],
   "sources": {

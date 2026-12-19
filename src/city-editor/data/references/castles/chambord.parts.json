@@ -1,0 +1,287 @@
+{
+  "water": {
+    "method": "below",
+    "levelMeters": 75.2,
+    "minAreaMeters2": 2000,
+    "depthMeters": 1.5
+  },
+  "structures": [
+    {
+      "id": "donjon",
+      "kind": "landmark",
+      "polygon": [
+        [
+          -48,
+          12
+        ],
+        [
+          -15,
+          44
+        ],
+        [
+          17,
+          11
+        ],
+        [
+          -17,
+          -21
+        ]
+      ]
+    },
+    {
+      "id": "donjon-tower-w",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          -48,
+          12
+        ],
+        "radiusMeters": 9
+      }
+    },
+    {
+      "id": "donjon-tower-n",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          -15,
+          44
+        ],
+        "radiusMeters": 9
+      }
+    },
+    {
+      "id": "donjon-tower-e",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          17,
+          11
+        ],
+        "radiusMeters": 9
+      }
+    },
+    {
+      "id": "donjon-tower-s",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          -17,
+          -21
+        ],
+        "radiusMeters": 9
+      }
+    },
+    {
+      "id": "range-north",
+      "kind": "landmark",
+      "polygon": [
+        [
+          -19.7,
+          51.7
+        ],
+        [
+          14.3,
+          85.7
+        ],
+        [
+          25.7,
+          74.3
+        ],
+        [
+          -8.3,
+          40.3
+        ]
+      ]
+    },
+    {
+      "id": "tower-chapel",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          22,
+          80
+        ],
+        "radiusMeters": 11
+      }
+    },
+    {
+      "id": "chapel-wing",
+      "kind": "landmark",
+      "polygon": [
+        [
+          16.6,
+          77.3
+        ],
+        [
+          27.4,
+          82.7
+        ],
+        [
+          44.4,
+          48.7
+        ],
+        [
+          33.6,
+          43.3
+        ]
+      ]
+    },
+    {
+      "id": "range-west",
+      "kind": "landmark",
+      "polygon": [
+        [
+          -48.3,
+          19.5
+        ],
+        [
+          -84.3,
+          -8.5
+        ],
+        [
+          -75.7,
+          -19.5
+        ],
+        [
+          -39.7,
+          8.5
+        ]
+      ]
+    },
+    {
+      "id": "tower-west",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          -80,
+          -14
+        ],
+        "radiusMeters": 11
+      }
+    },
+    {
+      "id": "range-southwest",
+      "kind": "landmark",
+      "polygon": [
+        [
+          -84.3,
+          -18.2
+        ],
+        [
+          -57.3,
+          -46.2
+        ],
+        [
+          -48.7,
+          -37.8
+        ],
+        [
+          -75.7,
+          -9.8
+        ]
+      ]
+    },
+    {
+      "id": "range-low-sw",
+      "kind": "facility",
+      "polygon": [
+        [
+          -47.2,
+          -31.2
+        ],
+        [
+          -19.2,
+          -59.2
+        ],
+        [
+          -24.8,
+          -64.8
+        ],
+        [
+          -52.8,
+          -36.8
+        ]
+      ]
+    },
+    {
+      "id": "range-low-se",
+      "kind": "facility",
+      "polygon": [
+        [
+          -24.6,
+          -59.0
+        ],
+        [
+          53.4,
+          9.0
+        ],
+        [
+          58.6,
+          3.0
+        ],
+        [
+          -19.4,
+          -65.0
+        ]
+      ]
+    },
+    {
+      "id": "range-low-e",
+      "kind": "facility",
+      "polygon": [
+        [
+          52.6,
+          3.9
+        ],
+        [
+          30.6,
+          39.9
+        ],
+        [
+          37.4,
+          44.1
+        ],
+        [
+          59.4,
+          8.1
+        ]
+      ]
+    },
+    {
+      "id": "tower-south",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          -25,
+          -83
+        ],
+        "radiusMeters": 10
+      }
+    },
+    {
+      "id": "tower-east",
+      "kind": "landmark",
+      "circle": {
+        "center": [
+          80,
+          2
+        ],
+        "radiusMeters": 10
+      }
+    }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [
+    -400,
+    -60,
+    -120,
+    90
+  ],
+  "view": [
+    -140,
+    -130,
+    140,
+    130
+  ]
+}
