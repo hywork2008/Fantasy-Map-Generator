@@ -85,7 +85,7 @@ export function settleIronwareHouseholds(): void {
         towns: townsByMarket.get(market.i) ?? [],
         ruralPeople: (ruralPoints.get(market.i) ?? 0) * (world.populationRate ?? 1000)
       });
-      const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
+      const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false, good.i);
       if (!(bought > 0)) continue;
       setStock(marketGood, good.i, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
       recordGoodFlow({

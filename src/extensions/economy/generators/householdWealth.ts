@@ -233,6 +233,7 @@ export function creditRuralHouseholdWealth(market: Market | undefined, amount: n
   if (!market?.foodLedger || !(amount > 0) || !Number.isFinite(amount)) return;
   const current = ensureRuralHouseholdWealthSeeded(market);
   setRuralHouseholdCash(market.foodLedger, rn(current + amount, 2), channel);
+  market.foodLedger.ruralIncomeThisMonth = (market.foodLedger.ruralIncomeThisMonth ?? 0) + amount;
   ruralFlowObserver?.(market.i, amount);
   // The base of the lords' rent (lordsDues.ts, docs/plan/lords-share.md §2.2).
   if (getMarketSettings().lordsRentIncomeShare > 0) {
@@ -240,6 +241,27 @@ export function creditRuralHouseholdWealth(market: Market | undefined, amount: n
     accrual[0] = rn(accrual[0] + amount, 2);
     market.foodLedger.lordsDuesAccrual = accrual;
   }
+}
+
+/** Months of farm income kept for their credit (FoodLedger.ruralIncomeMonths). */
+const RURAL_INCOME_MONTHS = 12;
+
+/**
+ * Closes the month's farm income into the last twelve months; once a month, before the farm families take household
+ * goods on account (docs/plan/labor-per-good.md §10.32).
+ */
+export function closeRuralIncomeMonth(market: Market): void {
+  const ledger = market.foodLedger;
+  if (!ledger) return;
+  const months = [...(ledger.ruralIncomeMonths ?? []), rn(ledger.ruralIncomeThisMonth ?? 0, 2)];
+  ledger.ruralIncomeMonths = months.slice(-RURAL_INCOME_MONTHS);
+  ledger.ruralIncomeThisMonth = 0;
+}
+
+/** The farm families' mean monthly income over the months kept (0 before the first month closes). */
+export function getMeanRuralMonthlyIncome(market: Market): number {
+  const months = market.foodLedger?.ruralIncomeMonths ?? [];
+  return months.length ? months.reduce((sum, value) => sum + value, 0) / months.length : 0;
 }
 
 /** Debits up to `amount` from a Market's rural household wallet. Returns the amount actually debited. */
@@ -548,16 +570,24 @@ export function getRuralTownSpend(market: Market): number {
  */
 export function openRuralTownBudget(market: Market): number {
   const ledger = market.foodLedger;
+  if (ledger && ledger.ruralTownBudget === undefined && getMarketSettings().ruralTownSpending === "need") {
+    ledger.ruralTownBudget = getRuralTownSpend(market);
+    ledger.ruralTownGoodsPaid = 0;
+  }
+  return peekRuralTownGoodsBudget(market);
+}
+
+/**
+ * What openRuralTownBudget would return now, without opening the month's budget: for an estimate made before the
+ * households buy, such as the farms' tools in the smiths' floor (farmToolsDemand.ts).
+ */
+export function peekRuralTownGoodsBudget(market: Market): number {
+  const ledger = market.foodLedger;
   const goodsShare = 1 - getMarketSettings().ruralTownPaymentShare;
   if (ledger?.ruralTownBudget !== undefined)
     return Math.max(0, ledger.ruralTownBudget * goodsShare - (ledger.ruralTownGoodsPaid ?? 0));
   const budget = getRuralTownSpend(market);
-  if (ledger && getMarketSettings().ruralTownSpending === "need") {
-    ledger.ruralTownBudget = budget;
-    ledger.ruralTownGoodsPaid = 0;
-    return budget * goodsShare;
-  }
-  return budget;
+  return ledger && getMarketSettings().ruralTownSpending === "need" ? budget * goodsShare : budget;
 }
 
 /** Records what the household goods took of this month's town budget. */

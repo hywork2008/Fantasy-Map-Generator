@@ -16,6 +16,7 @@ import {
   getMechanizedTextilesEffect,
   getMechanizedTextilesOutputMultiplier,
   getMilitarySignalRocketsEffect,
+  getPeriodStartStage,
   getStagingAndOrbitalInsertionEffect,
   getStateBridgeSkewLimit,
   getStateLivestockTechTarget,
@@ -25,6 +26,7 @@ import {
   getTechnologyProgressEntries,
   getTechnologyStage,
   HINTABLE_KNOWN_RATIO_KEYS,
+  IRON_TOOLS_TECHNOLOGY_ID,
   isDistillationKnown,
   isLaboratoryGlasswareKnown,
   resetTechnologyProgress,
@@ -234,6 +236,62 @@ describe("technologyProgress", () => {
     expect(seedWithCulture(12, "lateMedieval")("blackPowder")).toBe("known");
     // A head start never lowers the period default (lateMedieval Europe is already "known").
     expect(seedWithCulture(12, "lateMedieval")("cannonFoundry")).toBe("known");
+  });
+
+  it("starts the ironless traditions without iron tools and has them learn iron from a neighbour (iron-distribution.md §5 J-1.8)", () => {
+    const seedWithCulture = (base: number, period: HistoricalPeriod) => {
+      resetTechnologyProgress();
+      installMinimalWorld({ historicalPeriod: period });
+      const pack = worldContext.pack as unknown as {
+        cultures: unknown[];
+        states: { culture?: number; neighbors?: number[] }[];
+      };
+      pack.cultures = [
+        { i: 0, base: 0, name: "Wildlands" },
+        { i: 1, base, name: "Far" }
+      ];
+      pack.states[1].culture = 1;
+      seedTechnologyStartProfile(1200);
+      return pack;
+    };
+    const ironTools = (stateId: number) => getTechnologyStage(IRON_TOOLS_TECHNOLOGY_ID, stateId);
+    // Name bases: 27 Quechua, 25 Hawaiian, 33 Elven, 21 Nigerian.
+    seedWithCulture(27, "highMedieval");
+    expect(ironTools(1)).toBe("locked");
+    expect(ironTools(2)).toBe("diffused"); // a state of another culture
+    seedWithCulture(25, "classicalAntiquity");
+    expect(ironTools(1)).toBe("locked");
+    seedWithCulture(33, "ageOfExploration");
+    expect(ironTools(1)).toBe("known");
+    seedWithCulture(27, "preIndustrialEra");
+    expect(ironTools(1)).toBe("diffused");
+    seedWithCulture(21, "highMedieval"); // West Africa smelted its own iron
+    expect(ironTools(1)).toBe("diffused");
+
+    const pack = seedWithCulture(27, "highMedieval");
+    settleTechnologyAnnual(1201);
+    expect(ironTools(1)).toBe("locked"); // no bordering state uses iron
+    pack.states[1].neighbors = [2];
+    settleTechnologyAnnual(1202);
+    expect(ironTools(1)).toBe("known");
+    settleTechnologyAnnual(1213);
+    expect(ironTools(1)).toBe("known"); // no metalworking yet
+    simulationContext.extensions = {
+      economy: { guildKnowledgeStocks: [{ burgId: 1, domain: "metallurgy", stock: 0.1 }] }
+    };
+    settleTechnologyAnnual(1214);
+    expect(ironTools(1)).toBe("demonstrated");
+    settleTechnologyAnnual(1230);
+    expect(ironTools(1)).toBe("demonstrated");
+    settleTechnologyAnnual(1234);
+    expect(ironTools(1)).toBe("adopted");
+  });
+
+  it("reads land of no state at the period's start stage", () => {
+    installMinimalWorld({ historicalPeriod: "highMedieval" });
+    expect(getPeriodStartStage(IRON_TOOLS_TECHNOLOGY_ID)).toBe("diffused");
+    installMinimalWorld({ historicalPeriod: "classicalAntiquity" });
+    expect(getPeriodStartStage(IRON_TOOLS_TECHNOLOGY_ID)).toBe("adopted");
   });
 
   it("seeds Age of Exploration and later historical periods as diffused below, demonstrated at, and untouched above their frontier era", () => {

@@ -1,16 +1,17 @@
 /** Explicit household targets and handcraft labor assumptions; see the wool-products plan. */
 
+import { NEEDS_HOUSEHOLD_PEOPLE, PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import type { WorldContext } from "@/extensions/hostCore";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
-import { HOUSEHOLD_GARMENT_NAMES } from "./textileRecipeContracts";
+import { HOUSEHOLD_GARMENT_NAMES, WOOL_WARDROBE_KG } from "./textileRecipeContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
-export const PEOPLE_PER_TEXTILE_MARKET_LOT = 1_000;
-export const BEDDING_HOUSEHOLD_SIZE = 5;
+export const BEDDING_HOUSEHOLD_SIZE = NEEDS_HOUSEHOLD_PEOPLE;
 export const BLANKETS_PER_LOT = 100;
-export const BLANKET_REPLACEMENT_YEARS = 8;
+export const BLANKET_REPLACEMENT_YEARS = PER_PERSON_NEEDS.blankets.lifetimeYears;
 export const MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE = 0.05;
 
 export function getClothingClimateMultiplier(temperatureC: number): number {
@@ -20,23 +21,11 @@ export function getClothingClimateMultiplier(temperatureC: number): number {
   return 1;
 }
 
-const DEFAULT_WOOL_WARDROBE_KG = 4;
-const DEFAULT_LINEN_WARDROBE_KG = 2.16;
-
-function wardrobeKg(name: string, fallback: number): number {
-  const kg = GOOD_MEASURES[name]?.kg;
-  return kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : fallback;
-}
-
-/**
- * Wardrobes a person wears out in a year, before the climate: the wool part counted in wool wardrobes
- * and the linen part in the lighter linen ones (docs/plan/wardrobe-fibre-mix.md §3.2).
- */
-export function getWardrobesPerPersonYear(): { wool: number; linen: number; total: number } {
-  const { clothingWoolKgPerPersonYear: woolKg, clothingLinenKgPerPersonYear: linenKg } = getMarketSettings();
-  const wool = Math.max(0, woolKg) / wardrobeKg("Wool Garments", DEFAULT_WOOL_WARDROBE_KG);
-  const linen = Math.max(0, linenKg) / wardrobeKg("Linen Garments", DEFAULT_LINEN_WARDROBE_KG);
-  return { wool, linen, total: wool + linen };
+/** Kilograms of wool clothes a person wears out in a year, before the climate. */
+export function getClothingWoolKgPerPersonYear(): number {
+  const kg = GOOD_MEASURES["Wool Garments"]?.kg;
+  const wardrobeKg = kg && kg > 0 ? kg / PEOPLE_PER_TEXTILE_MARKET_LOT : WOOL_WARDROBE_KG;
+  return getWardrobesPerPersonYear().wool * wardrobeKg;
 }
 
 /** The share of the wardrobes that is linen; garden and market linen first meet only this part. */
@@ -54,7 +43,7 @@ export function getUndyedWoolWardrobeShare(): number {
 }
 
 export function getBlanketsPerHousehold(temperatureC: number): number {
-  return 2 + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
+  return PER_PERSON_NEEDS.blankets.amount + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
 }
 
 /** Labour per wardrobe and per blanket lot by the home routes the goods allow; the same for every cell. */

@@ -34,6 +34,19 @@ export interface SmelterOperation {
    * (docs/plan/farm-labour-calibration.md §19). Undefined is an empty pile.
    */
   heldIngots?: Record<number, number>;
+  /**
+   * Price ÷ base value of each good it hires its crew for, by Good id, one entry a production month, the
+   * latest last and at most `extractionHiringPriceMonths` long. The annual crew review hires at their mean
+   * (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11). Undefined is no month yet: the current price.
+   */
+  priceRatioMonths?: Record<number, number[]>;
+  /**
+   * Its market's stock and pricing demand (`market.rawGoodDemand`) of each ingot it smelts, by Good id, one
+   * [stock, demand] a production month, the latest last and at most `extractionHiringPriceMonths` long. With
+   * `smelterHiringBasis` `stockMonths` the annual crew review hires at their months of demand
+   * (`getStockMonths()`, docs/plan/iron-supply.md §26.13).
+   */
+  stockDemandMonths?: Record<number, Array<[number, number]>>;
   active: boolean;
 }
 

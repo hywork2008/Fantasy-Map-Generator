@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import {
   clearEconomyContext,
   getOrCreateFaunaStockTable,
@@ -8,6 +8,8 @@ import {
   setHouseholdTextileWorkers,
   setHuntingWorkers,
   setHusbandryWorkers,
+  setMarketCellColumn,
+  setMarkets,
   setViticultureWorkers
 } from "@/extensions/economy/economyContext";
 import type { WorldContext } from "@/extensions/hostCore";
@@ -15,10 +17,16 @@ import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { resolveStaticLandUseInputs } from "@/generators/landUse";
 import { clearanceLabor } from "@/generators/landUseActivities";
 import {
+  IRON_TOOLS_TECHNOLOGY_ID,
+  resetTechnologyProgress,
+  setTechnologyProgressForTests
+} from "@/generators/technologyProgress";
+import {
   calculateFoodPotential,
   calculateSettlementDevelopmentPotential,
   DevelopmentPotentialModule,
-  PASTURE_ANNUAL_EXPANSION
+  PASTURE_ANNUAL_EXPANSION,
+  resolveAgTechStockByCell
 } from "./developmentPotential";
 import { Goods } from "./goods-generator";
 import { calculateDesiredPastureAreaHectares } from "./husbandry";
@@ -90,6 +98,33 @@ describe("development potential", () => {
 
     expect(potential[2]).toBeGreaterThan(0);
     expect(potential[2]).toBeLessThan(baseline[2]);
+  });
+});
+
+describe("farm tool stock by cell", () => {
+  afterEach(() => clearEconomyContext());
+
+  it("spares the fields of a people without iron tools the shortfall (iron-distribution.md §5 J-1.8 option T1)", () => {
+    onTestFinished(() => resetTechnologyProgress());
+    const world = createWorld();
+    (world.pack.cells as unknown as { state: Uint16Array }).state = new Uint16Array([0, 1, 2]);
+    initEconomyContext({ worldContext: world, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
+    setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: {}, agTechStock: 0.6 }] as never);
+    setMarketCellColumn(new Uint16Array([1, 1, 1]));
+    const row = (ownerId: number, stage: "locked" | "known" | "diffused") => ({
+      technologyId: IRON_TOOLS_TECHNOLOGY_ID,
+      scope: "state" as const,
+      ownerId,
+      stage,
+      diffusion: 0
+    });
+    setTechnologyProgressForTests([row(1, "locked"), row(2, "known")]);
+
+    const stock = resolveAgTechStockByCell(3);
+    // No state follows the period (all), locked bears none of the 0.4 shortfall, known a tenth of it.
+    expect(stock[0]).toBeCloseTo(0.6, 6);
+    expect(stock[1]).toBeCloseTo(1, 6);
+    expect(stock[2]).toBeCloseTo(1 - 0.4 * 0.1, 6);
   });
 });
 

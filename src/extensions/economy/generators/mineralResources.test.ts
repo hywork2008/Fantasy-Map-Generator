@@ -4,7 +4,8 @@ import {
   getMineralDeposits,
   getMineralDistricts,
   getMineralGeologicalProvinces,
-  initEconomyContext
+  initEconomyContext,
+  setMineralDeposits
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
@@ -12,7 +13,8 @@ import {
   getGroundwaterPressureForCell,
   getMinedGoodName,
   isMineSuppliedGoodName,
-  MineralResources
+  MineralResources,
+  migrateDepositYieldScales
 } from "./mineralResources";
 
 describe("MineralResourcesModule", () => {
@@ -68,6 +70,54 @@ describe("MineralResourcesModule", () => {
 
   // docs/plan/electrolytic-industry-vertical-slice.md §3.2, same "bypasses smelting" shape as coal/
   // phosphate rock above.
+  it("rescales a saved laterite's nickel and chromite's iron to their ores' grades once (iron-supply.md §26.23)", () => {
+    const deposit = (type: "nickelLaterite" | "chromite", primary: "nickel" | "chromium", yields: number[][]) => ({
+      i: 1,
+      districtId: 1,
+      cell: 0,
+      type,
+      primaryCommodity: primary,
+      commodities: [primary, "iron" as const],
+      yields: [
+        { commodity: primary, annualCapacityTons: yields[0][0], reserveTons: yields[0][1] },
+        { commodity: "iron" as const, annualCapacityTons: yields[1][0], reserveTons: yields[1][1] }
+      ],
+      richness: 4,
+      depth: "shallow" as const,
+      accessibility: 1,
+      discovered: true,
+      exhausted: false
+    });
+    setMineralDeposits([
+      // Saved at the default shares: nickel and chromium primary (1), iron secondary (0.25).
+      deposit("nickelLaterite", "nickel", [
+        [64, 6400],
+        [180, 18000]
+      ]),
+      deposit("chromite", "chromium", [
+        [80, 8000],
+        [180, 18000]
+      ]),
+      // Generated after the change: left alone.
+      deposit("nickelLaterite", "nickel", [
+        [8.96, 896],
+        [180, 18000]
+      ])
+    ]);
+    expect(migrateDepositYieldScales()).toBe(true);
+    const [laterite, chromite, current] = getMineralDeposits();
+    expect(laterite.yields.map(y => [y.annualCapacityTons, y.reserveTons])).toEqual([
+      [8.96, 896],
+      [180, 18000]
+    ]);
+    expect(chromite.yields.map(y => [y.annualCapacityTons, y.reserveTons])).toEqual([
+      [80, 8000],
+      [40.32, 4032]
+    ]);
+    expect(current.yields[0].annualCapacityTons).toBe(8.96);
+    expect(migrateDepositYieldScales()).toBe(false);
+  });
+
   it("maps bauxite to a directly mine-supplied Good, same as phosphate rock", () => {
     expect(getMinedGoodName("bauxite")).toBe("bauxite");
     expect(isMineSuppliedGoodName("Bauxite")).toBe(true);

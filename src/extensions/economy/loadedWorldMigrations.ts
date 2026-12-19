@@ -1,5 +1,6 @@
 import { getGoods, getMarkets, getSaltworks, getWorldContext } from "@/extensions/economy/economyContext";
 import { isRepairAtVersion, markRepairAtVersion } from "@/simulation/loadRepairs";
+import { migrateFarmToolStock } from "./generators/farmToolsDemand";
 import {
   migrateAlloySteelGoods,
   migrateBarillaGood,
@@ -7,6 +8,7 @@ import {
   migrateCastileSoapGood,
   migrateChemMedGoods,
   migrateColdLandShoreDeposits,
+  migrateCostShareValues,
   migrateDyeCropGoods,
   migrateDyedWoolClothGoods,
   migrateElectricalGoods,
@@ -58,6 +60,7 @@ import {
   migrateTextileQualityGoods,
   migrateUntaxedSaltValue,
   migrateWage1300Values,
+  migrateWardrobeWeight,
   migrateWeightRepricing,
   migrateWineRecipe,
   migrateWoodPhysicalRecipes,
@@ -67,6 +70,7 @@ import {
 } from "./generators/goods-generator";
 import { MetallurgWork } from "./generators/metallurgWork";
 import { MineOperations } from "./generators/mineOperations";
+import { migrateDepositYieldScales } from "./generators/mineralResources";
 import { migrateLegacyPlayerGrainInventory } from "./generators/playerCommerce";
 import { getSaltworksOwner } from "./generators/saltOwnership";
 import { migrateLegacyGrainInventory } from "./generators/stapleCropInventory";
@@ -191,6 +195,18 @@ const GOODS_CATALOG_STEPS_V3: readonly (() => boolean)[] = [
   migrateShipValue
 ];
 
+/** Steps added after version 3. */
+const GOODS_CATALOG_STEPS_V4: readonly (() => boolean)[] = [
+  // docs/plan/labor-per-good.md §10.15: the ordinary wardrobe of 1.6 kg of cloth, not 4.
+  migrateWardrobeWeight
+];
+
+/** Steps added after version 4. */
+const GOODS_CATALOG_STEPS_V5: readonly (() => boolean)[] = [
+  // docs/plan/labor-per-good.md §10.19: values at materials and today's labour, the cost at 85% of the value.
+  migrateCostShareValues
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -222,14 +238,22 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 3,
+    version: 5,
     run: () => {
       const options = getWorldContext().options;
-      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 2)
-        ? GOODS_CATALOG_STEPS_V3
-        : isRepairAtVersion(options, "economy.goodsCatalog", 1)
-          ? [...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3]
-          : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3];
+      const after = (version: number) =>
+        [GOODS_CATALOG_STEPS_V2, GOODS_CATALOG_STEPS_V3, GOODS_CATALOG_STEPS_V4, GOODS_CATALOG_STEPS_V5]
+          .slice(version - 1)
+          .flat();
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 4)
+        ? after(4)
+        : isRepairAtVersion(options, "economy.goodsCatalog", 3)
+          ? after(3)
+          : isRepairAtVersion(options, "economy.goodsCatalog", 2)
+            ? after(2)
+            : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+              ? after(1)
+              : [...GOODS_CATALOG_STEPS, ...after(1)];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;
@@ -244,6 +268,10 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
     version: 1,
     run: () => MineOperations.openKnownSurfaceDeposits() > 0
   },
+  // docs/plan/iron-supply.md §26.23: a laterite's nickel and a chromite's iron at their ores' grades.
+  depositYieldScale: { id: "economy.depositYieldScale", version: 1, run: migrateDepositYieldScales },
+  // docs/plan/iron-distribution.md §5 J-1.4: agTechStock is the farm tool stock, full at the start.
+  farmToolStock: { id: "economy.farmToolStock", version: 1, run: migrateFarmToolStock },
   metallurgUnitScale: {
     id: "economy.metallurgUnitScale",
     version: 1,

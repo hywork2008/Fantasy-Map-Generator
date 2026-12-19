@@ -39,7 +39,7 @@ describe("checkLoadedSettings", () => {
 
     expect(options).toEqual({
       year: 1450,
-      historicalPeriod: "ageOfExploration",
+      historicalPeriod: "lateMedieval",
       maxWarDisparityRatio: 8,
       fireSpiritsEnabled: true,
       initialPolityRealmSize: 30,

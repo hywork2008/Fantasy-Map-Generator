@@ -6,7 +6,7 @@ import {
   getSimulationYear,
   getWorldContext
 } from "@/extensions/economy/economyContext";
-import { getGoodDemandCalibration } from "./craftDemandCalibration";
+import { getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
 import { pointsToPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { setRuntimeOnly } from "./runtimeOnly";
@@ -72,7 +72,7 @@ export function getUrbanTextileHandworkReference(row: UrbanCraftCapacity): Recor
     }
   }
   const cloth = goods.find(good => good.name === "Wool Cloth");
-  const labor = (getGoodDemandCalibration("Wool Cloth")?.laborPointsPerLotAtDefaultRate ?? 0) * 1000;
+  const labor = (getLaborPointsPerLotAtDefaultRate("Wool Cloth") ?? 0) * 1000;
   if (cloth && labor > 0) result["Wool Cloth:weaving"] = unusedPeople / labor;
   return result;
 }

@@ -15,11 +15,14 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import {
+  ALLOY_SEPARATION_TECHNOLOGY,
   EXTRACTION_OUTPUT_PER_WORKER_IN_WAGE_YEARS,
   getMineDrainageFactor,
   getMineDrainageRequirement,
@@ -27,11 +30,14 @@ import {
   getMineExtractionFactor,
   getMineHaulageKm,
   getMineHeadPriceRatio,
+  getMineHiringPrices,
   getMineHiringShare,
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
-  MineOperations
+  MineOperations,
+  recordHiringPrices
 } from "./mineOperations";
+import { SmelterOreDemand } from "./smelterOreDemand";
 import { getTransportCost } from "./tradeOpportunityEstimator";
 
 describe("MineOperationsModule", () => {
@@ -61,6 +67,7 @@ describe("MineOperationsModule", () => {
   afterEach(() => {
     clearEconomyContext();
     setMineHaulageFreightEnabled(true);
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
   });
 
   it("sizes a mine's crew by what its output pays for", () => {
@@ -81,6 +88,7 @@ describe("MineOperationsModule", () => {
   });
 
   it("keeps its whole crew while ore sells at its worth, lays off in a glut, and stops when nothing sells", () => {
+    setMarketSettings({ mineHiringBasis: "price" });
     const deposit = {
       yields: [
         { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
@@ -102,6 +110,71 @@ describe("MineOperationsModule", () => {
 
     market.goods[2] = { stock: 0, price: 0.01 };
     expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(0);
+  });
+
+  it("hires at the mean price of the last extractionHiringPriceMonths it recorded, not this month's", () => {
+    setMarketSettings({ extractionHiringPriceMonths: 2, mineHiringBasis: "price" });
+    const deposit = { yields: [{ commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 }] };
+    const market = getMarkets()[0];
+    const mine: { marketId: number; priceRatioMonths?: Record<number, number[]> } = { marketId: 1 };
+    // Lead is worth 3: the months fetch 0.1, 1 and 0.4 of its value, and only the last two are kept.
+    for (const price of [0.3, 3, 1.2]) {
+      market.goods[1] = { stock: 0, price };
+      recordHiringPrices(mine, getMineHiringPrices(mine, deposit));
+    }
+    expect(mine.priceRatioMonths?.[1]).toHaveLength(2);
+    expect(mine.priceRatioMonths?.[1][0]).toBeCloseTo(1, 9);
+    expect(mine.priceRatioMonths?.[1][1]).toBeCloseTo(0.4, 9);
+
+    // The market has fallen to its floor this month, but the crew is hired at the two months' mean, 0.7.
+    market.goods[1] = { stock: 0, price: 0.03 };
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo(0.7, 6);
+    expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(0);
+  });
+
+  it("hires for ore by the months of demand its market holds, not its price (iron-supply.md §26.15)", () => {
+    setMarketSettings({ mineHiringBasis: "stockMonths", mineHiringStockMonths: 2, mineHiringFloorStockMonths: 6 });
+    const deposit = {
+      yields: [
+        { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
+        { commodity: "silver" as const, reserveTons: 10, annualCapacityTons: 10 }
+      ]
+    };
+    const market = getMarkets()[0];
+    // Lead ore (300 of the 500 output value) at its worth but 12 months of demand in stock: down to the floor.
+    // Silver ore at half its worth with none in stock keeps its whole share.
+    market.goods[1] = { stock: 120, price: 3 };
+    market.goods[2] = { stock: 0, price: 10 };
+    market.rawGoodDemand = { 1: 10 };
+    const mine = { marketId: 1 };
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * 0.25 + 200) / 500, 6);
+    // Furnaces that smelt 40 a month (they ask for twice that in stock) make it 3 months: the whole crew. The
+    // pricing demand, which counts the Ore the trade took, no longer adds to it.
+    SmelterOreDemand.update(new Map([[1, new Map([[1, [{ units: 80, pricePerUnit: 3 }]]])]]));
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * (1 - 0.75 / 4) + 200) / 500, 6);
+    SmelterOreDemand.clear();
+    setMarketSettings({ mineHiringBasis: "price" });
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 + 200 * 0.5) / 500, 6);
+  });
+
+  it("caps its ore crew at the share its deposit's smelter hires (iron-supply.md §26.19)", () => {
+    setMarketSettings({ mineHiringBasis: "smelterCap" });
+    const deposit = {
+      yields: [
+        { commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 },
+        { commodity: "silver" as const, reserveTons: 10, annualCapacityTons: 10 }
+      ]
+    };
+    const market = getMarkets()[0];
+    // Both ores at their worth; the smelter hires 0.4 of its crew: the mine hires 0.4 of its own.
+    market.goods[1] = { stock: 0, price: 3 };
+    market.goods[2] = { stock: 0, price: 20 };
+    const mine = { marketId: 1 };
+    expect(getMineHiringShare(mine, deposit, 0.4)).toBeCloseTo(0.4, 6);
+    // Below the cap the price decides, and without a smelter the price alone.
+    market.goods[1] = { stock: 0, price: 1.5 };
+    expect(getMineHiringShare(mine, deposit, 0.6)).toBeCloseTo((300 * 0.5 + 200 * 0.6) / 500, 6);
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo((300 * 0.5 + 200) / 500, 6);
   });
 
   it("creates an accessible operation and supplies every co-product to its market", () => {
@@ -505,6 +578,7 @@ describe("MineOperationsModule", () => {
   });
 
   it("digs whatever the site's accessibility and judges its ore net of the carting to town (iron-supply.md §21)", () => {
+    setMarketSettings({ mineHiringBasis: "price" });
     worldContext.distanceScale = 1;
     worldContext.pack.burgs = [{ i: 0 }, { i: 1, cell: 0, x: 100, y: 0, market: 1 }] as never;
     const ore = getGoods()[0];
@@ -772,6 +846,55 @@ describe("MineOperationsModule", () => {
       expect(worldContext.pack.cells.routes[0]).toBeDefined();
       expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
     });
+  });
+
+  it("digs a laterite as iron ore until its State adopts nickel separation (iron-supply.md §26.22)", () => {
+    setGoods([
+      { i: 1, name: "Iron Ore", tags: ["ore"], value: 2, unit: "wagon", icon: "iron", color: "#555" },
+      { i: 2, name: "Nickel Ore", tags: ["ore"], value: 8, unit: "wagon", icon: "nickel", color: "#879" }
+    ]);
+    // getWorksStateId() reads the town at its id, 1.
+    worldContext.pack.burgs[1] = { ...worldContext.pack.burgs[0], state: 1 } as never;
+    const market = getMarkets()[0];
+    market.goods = {};
+    market.rawGoodDemand = { 1: 10, 2: 10 };
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "nickelLaterite",
+        primaryCommodity: "nickel",
+        commodities: ["nickel", "iron"],
+        yields: [
+          { commodity: "nickel", reserveTons: 500, annualCapacityTons: 12 },
+          { commodity: "iron", reserveTons: 5000, annualCapacityTons: 240 }
+        ],
+        richness: 1,
+        depth: "surface",
+        accessibility: 1,
+        discovered: false,
+        exhausted: false
+      }
+    ]);
+    MineOperations.generate();
+    const [mine] = getMineOperations();
+    const deposit = getMineralDeposits()[0];
+    try {
+      MineOperations.produceMonth();
+      expect(market.goods[1]?.stock).toBeGreaterThan(0);
+      expect(market.goods[2]?.stock ?? 0).toBe(0);
+      expect(getMineHiringPrices(mine, deposit).map(price => price.goodId)).toEqual([1]);
+
+      setTechnologyProgressForTests([
+        { technologyId: ALLOY_SEPARATION_TECHNOLOGY, scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
+      ]);
+      MineOperations.produceMonth();
+      expect(market.goods[2]?.stock).toBeGreaterThan(0);
+      expect(getMineHiringPrices(mine, deposit).map(price => price.goodId)).toEqual([2, 1]);
+    } finally {
+      setTechnologyProgressForTests([]);
+    }
   });
 
   it("caps zero-demand modern minerals at a 1-unit discovery sample", () => {

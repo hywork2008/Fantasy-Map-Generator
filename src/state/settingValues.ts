@@ -43,9 +43,11 @@ export interface SettingValues {
   era: string;
   /**
    * Historical-technology backdrop for water/sanitation tech ceilings and other period-flavored
-   * generation choices (docs/plan/guns-era.md). Default "ageOfExploration" (~1450-1600 Europe)
-   * — gunpowder-era Goods/military units are independently controlled by `gunpowderEraEnabled`
-   * below and default enabled, so this period no longer needs to precede gunpowder content.
+   * generation choices (docs/plan/guns-era.md). Default "lateMedieval" (~1300-1500 Europe), the
+   * period of the economy's sources (docs/plan/town-employment-and-poor.md §6); it was
+   * "ageOfExploration" before 2026-12-15. Gunpowder-era Goods/military units are independently
+   * controlled by `gunpowderEraEnabled` below. The map's starting year is drawn within the
+   * period's years (HISTORICAL_PERIOD_YEARS).
    *
    * The 6 values after "ageOfExploration" correspond 1:1 to the Technology Overview dialog's
    * Era 3-8 filter (technologyOverview era labels, docs/plan/technology-development-roadmap.md

@@ -1,0 +1,224 @@
+[
+ {
+  "pool": "tailoring",
+  "domain": "textiles",
+  "perThousand": 30,
+  "goods": [
+   "Garments",
+   "Wool Garments",
+   "Undyed Wool Garments",
+   "Linen Garments",
+   "Fine Wool Garments"
+  ]
+ },
+ {
+  "pool": "weaving",
+  "domain": "textiles",
+  "perThousand": 10,
+  "goods": [
+   "Cloth",
+   "Wool Cloth",
+   "Undyed Wool Cloth",
+   "Fine Wool Cloth",
+   "Scarlet Cloth",
+   "Linen",
+   "Wool Blankets",
+   "Sails"
+  ]
+ },
+ {
+  "pool": "shoemaking",
+  "domain": "leather",
+  "perThousand": 15,
+  "goods": [
+   "Boots"
+  ]
+ },
+ {
+  "pool": "tanning",
+  "domain": "leather",
+  "perThousand": 11,
+  "goods": [
+   "Leather"
+  ]
+ },
+ {
+  "pool": "furriery",
+  "domain": "leather",
+  "perThousand": 7,
+  "goods": []
+ },
+ {
+  "pool": "leatherGoods",
+  "domain": "leather",
+  "perThousand": 7,
+  "goods": [
+   "Leather Goods"
+  ]
+ },
+ {
+  "pool": "saddlery",
+  "domain": "leather",
+  "perThousand": 3,
+  "goods": []
+ },
+ {
+  "pool": "smithing",
+  "domain": "metallurgy",
+  "perThousand": 3,
+  "goods": [
+   "Tools",
+   "Arms",
+   "Harnesses",
+   "Horseshoes"
+  ]
+ },
+ {
+  "pool": "cutlery",
+  "domain": "metallurgy",
+  "perThousand": 1.5,
+  "goods": []
+ },
+ {
+  "pool": "metalwares",
+  "domain": "metallurgy",
+  "perThousand": 4,
+  "goods": [
+   "Bronze",
+   "Bullets",
+   "Nails",
+   "Cauldrons",
+   "Pewter"
+  ]
+ },
+ {
+  "pool": "goldsmithing",
+  "domain": "metallurgy",
+  "perThousand": 1,
+  "goods": []
+ },
+ {
+  "pool": "cooperage",
+  "domain": "woodworking",
+  "perThousand": 5,
+  "goods": [
+   "Barrels"
+  ]
+ },
+ {
+  "pool": "joinery",
+  "domain": "woodworking",
+  "perThousand": 3,
+  "goods": []
+ },
+ {
+  "pool": "bowyery",
+  "domain": "woodworking",
+  "perThousand": 1,
+  "goods": [
+   "Arrows"
+  ]
+ },
+ {
+  "pool": "ropemaking",
+  "domain": "woodworking",
+  "perThousand": 1,
+  "goods": [
+   "Ropes"
+  ]
+ },
+ {
+  "pool": "limeAndTile",
+  "domain": "masonry",
+  "perThousand": 2,
+  "goods": [
+   "Lime",
+   "Roman Concrete"
+  ]
+ },
+ {
+  "pool": "pottery",
+  "domain": "glassware",
+  "perThousand": 2,
+  "goods": [
+   "Ceramics"
+  ]
+ },
+ {
+  "pool": "glazing",
+  "domain": "glassware",
+  "perThousand": 0.3,
+  "goods": [
+   "Glass",
+   "Lab Glassware"
+  ]
+ },
+ {
+  "pool": "bookTrades",
+  "domain": "printing",
+  "perThousand": 0.5,
+  "goods": [
+   "Paper",
+   "Ink",
+   "Books"
+  ]
+ },
+ {
+  "pool": "printing",
+  "domain": "printing",
+  "perThousand": 2,
+  "goods": []
+ },
+ {
+  "pool": "instrumentMaking",
+  "domain": "instruments",
+  "perThousand": 1,
+  "goods": [
+   "Liquor"
+  ]
+ },
+ {
+  "pool": "butchery",
+  "domain": "victualling",
+  "perThousand": 6,
+  "goods": [
+   "Preserved food"
+  ]
+ },
+ {
+  "pool": "fishmongery",
+  "domain": "victualling",
+  "perThousand": 2,
+  "goods": []
+ },
+ {
+  "pool": "chandlery",
+  "domain": "victualling",
+  "perThousand": 2,
+  "goods": [
+   "Candles",
+   "Tallow Candles",
+   "Soap",
+   "Castile Soap",
+   "Potash"
+  ]
+ },
+ {
+  "pool": "brewing",
+  "domain": "brewing",
+  "perThousand": 12,
+  "goods": []
+ },
+ {
+  "pool": "baking",
+  "domain": "baking",
+  "perThousand": 12,
+  "goods": []
+ },
+ {
+  "pool": "milling",
+  "domain": "baking",
+  "perThousand": 1.8,
+  "goods": []
+ }
+]

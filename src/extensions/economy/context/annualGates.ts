@@ -54,6 +54,7 @@ export const ANNUAL_GATE = {
   levees: "levees",
   faunaPopulation: "faunaPopulation",
   livestockProgress: "livestockProgress",
+  woolHerdBalance: "woolHerdBalance",
   greatLibrary: "greatLibrary",
   climateDisasters: "climateDisasters",
   publicWorks: "publicWorks"

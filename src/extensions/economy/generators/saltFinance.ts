@@ -5,6 +5,7 @@ import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from 
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
+import { MARKET_MARGIN } from "./marketPricing";
 import type { Market, TradeRouteSegment } from "./marketTypes";
 import { claimsBy, readClaim, sumClaims, writeKeyedClaim } from "./payables";
 import type { Saltworks } from "./saltLogisticsTypes";
@@ -274,17 +275,57 @@ export function buyHouseholdSalt(
   return { bags, paid, tax: receipt.tax, farm: receipt.farm, smuggled, legal, affordabilityGap };
 }
 
-/** Inelastic physical demand drives prices; inability to pay is not erased from that demand. */
+/** A market's Salt value at its price levels: the value the works' quotes and the retail price start from. */
+export function getSaltValuePrice(market: Market, good: Good): number {
+  return good.value * getMarketPriceLevel(market) * getMoneyPriceLevelForMarket(market);
+}
+
+/**
+ * Folds a purchase of `bags` at `unitCost` (wholesale and freight paid per bag) into the market's landed cost,
+ * weighted by the `heldBags` it already holds or has on the way. The last cargo's cost alone swung the reference
+ * between the works' cost and a far haul's, 0.03 to 0.5 a bag month by month (labor-per-good.md §10.36).
+ */
+export function recordSaltLanding(market: Market, bags: number, unitCost: number, heldBags: number): void {
+  if (!(bags > 0) || !(unitCost >= 0)) return;
+  const held = Math.max(0, heldBags);
+  const previous = market.saltLandedUnitCost;
+  market.saltLandedUnitCost =
+    previous === undefined || !(held > 0) ? unitCost : (previous * held + unitCost * bags) / (held + bags);
+}
+
+/**
+ * What households and herd keepers pay a market for a bag of Salt: its price, which never falls below the landed cost,
+ * and the retail margin every other good carries (`MARKET_MARGIN`). At the price alone the market sold at cost and
+ * held the winter reserve and the herds' credit for nothing (docs/plan/livestock-salt-shortage.md §8). Stock moved
+ * between markets stays at the price. Not rounded to cents like `customerBuyPrice`: a bag costs a few cents.
+ */
+export function saltRetailPrice(price: number): number {
+  return price * (1 + MARKET_MARGIN);
+}
+
+/** Months of need in stock at which salt sells at its reference: less is scarce, more is plenty. */
+const SALT_PRICE_STOCK_MONTHS = 3;
+
+/**
+ * Inelastic physical demand drives prices; inability to pay is not erased from that demand. The price is at its
+ * reference with three months of need in stock, above it when scarcer, and never below the landed cost of the stock
+ * (`saltLandedUnitCost`). Priced against three months alone, the winter reserve read as a glut and the price fell
+ * below the landed cost (labor-per-good.md §10.36); priced against the nine months of the reserve, inland markets that
+ * never fill it sold at twice their landed cost and the farms could not buy their herds' salt
+ * (docs/analytics/livestock-salt-reach-20261219.md).
+ */
 export function priceSalt(market: Market, good: Good, monthlyNeed: number): void {
   market.goods[good.i] ??= { stock: 0, price: good.value };
   const stock = market.goods[good.i];
-  const reference = Math.max(
-    good.value * getMarketPriceLevel(market) * getMoneyPriceLevelForMarket(market),
-    market.saltLandedUnitCost ?? 0
+  const landed = market.saltLandedUnitCost ?? 0;
+  const reference = Math.max(getSaltValuePrice(market, good), landed);
+  const pressure = Math.max(
+    0.5,
+    Math.min(4, (monthlyNeed * SALT_PRICE_STOCK_MONTHS) / Math.max(monthlyNeed, stock.stock, 0.0001))
   );
-  const pressure = Math.max(0.5, Math.min(4, (monthlyNeed * 3) / Math.max(monthlyNeed, stock.stock, 0.0001)));
   stock.price = Math.max(
     reference * 0.5,
+    landed,
     Math.min(reference * 4, (stock.price || reference) * 0.8 + reference * pressure * 0.2)
   );
 }

@@ -18,6 +18,7 @@ import {
   TARGET_MONTHS_OF_CURRENCY
 } from "./currencySufficiency";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import type { MintLedger } from "./mintingTypes";
@@ -237,7 +238,16 @@ export class MintingModule {
           const marketPrice = good ? (market.goods[good.i]?.price ?? 0) : 0;
           if (!good || !(price > 0) || marketPrice > price) continue;
           const suppliedUnits = Markets.consumeForMint(market.i, good.i, Number.POSITIVE_INFINITY);
-          if (suppliedUnits > 0) minted = rn(minted + suppliedUnits * price, 2);
+          if (suppliedUnits > 0) {
+            minted = rn(minted + suppliedUnits * price, 2);
+            observeMarketGoodMoney({
+              marketId: market.i,
+              goodId: good.i,
+              channel: "minting.coin",
+              amount: suppliedUnits * price * (1 - SEIGNIORAGE_RATE),
+              units: suppliedUnits
+            });
+          }
         }
         if (!(minted > 0)) continue;
         // The sellers of the bullion are paid in new coin; the mint's fee goes to the treasury.

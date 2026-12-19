@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 
 // Wage fixtures below read wageByOccupation as coins per labor point; pin the subsistence wage it
 // scales to 1 so they keep that meaning (docs/plan/craft-wage-subsistence-scale.md).
@@ -19,7 +18,11 @@ import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { createEmptyTechnologySimulationState } from "@/generators/technologyTypes";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { getGoodDemandCalibration, laborPointsForLots } from "./craftDemandCalibration";
+import {
+  getGoodDemandCalibration,
+  getLaborPointsPerLotAtDefaultRate,
+  laborPointsForLots
+} from "./craftDemandCalibration";
 import { smoothCraftWorkers } from "./craftEmployment";
 import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -943,6 +946,51 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     expect(made[0].labor).toBeCloseTo(0.075 * 1.5, 6);
     expect(made.slice(1).every(entry => entry.name === "Perfume")).toBe(true);
   });
+
+  it("makes the farm families' Boots with the village shoemakers, outside the town's workforce (labor-per-good.md §8)", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const boots = good(1, "Boots");
+    const production = new ProductionModule() as unknown as LoopHarness & {
+      getVillageShoemakerLots(state: unknown, good: Good): number;
+      getVillageShoemakerPoints(): number;
+    };
+    const made: number[] = [];
+    production.makeProductionDecision = (...args: unknown[]) =>
+      (args[7] as Good[]).includes(boots)
+        ? { action: { good: boots }, candidates: [], goalGoodId: boots.i, laborProductivity: 1 }
+        : null;
+    production.executeManufacture = (...args: unknown[]) => {
+      const labor = args[3] as number;
+      made.push(labor);
+      return { yieldLots: labor / laborPointsForLots("Boots", 1, 1000), laborUsed: labor };
+    };
+    // Three quarters of the 100 lots are the countryside's; the village shoemakers have too few hands for them all.
+    production.getVillageShoemakerLots = (_state, target) => (target.i === boots.i ? 75 : 0);
+    production.getVillageShoemakerPoints = () => 0.01;
+
+    const usage = production.runWorkerLoop(
+      { priorityGoods: [], productiveGoods: [boots] },
+      {
+        burg: { i: 0, cell: 0, state: 0 },
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map([[boots.i, 100]]),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    ) as { total: number; village: number };
+
+    const lotLabor = laborPointsForLots("Boots", 1, 1000);
+    expect(made[0]).toBeCloseTo(25 * lotLabor, 9);
+    expect(made[1]).toBeCloseTo(0.01, 9);
+    expect(usage.village).toBeCloseTo(0.01, 9);
+    expect(usage.total).toBeCloseTo(made.reduce((sum, labor) => sum + labor, 0) - 0.01, 9);
+  });
 });
 
 describe("linen clothing preparation", () => {
@@ -1072,13 +1120,13 @@ describe("linen clothing preparation", () => {
   });
 
   it.each([
-    [true, "Linen", "Linen Garments", 10, 12, 0.01295],
-    [false, "Linen", "Linen Garments", 10, 12, 0.01295],
-    [true, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000, 0.259],
-    [false, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000, 0.259]
+    [true, "Linen", "Linen Garments", 10, 12],
+    [false, "Linen", "Linen Garments", 10, 12],
+    [true, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000],
+    [false, "Wool Cloth", "Wool Garments", 6, 4000 / 0.9 / 4000]
   ] as const)(
     "uses calibrated weaving labor for a small wardrobe order, calibration=%s, fabric=%s",
-    (calibrated, fabricName, garmentName, fibreLots, fabricLots, weavingLabor) => {
+    (calibrated, fabricName, garmentName, fibreLots, fabricLots) => {
       setEconomyCalibrationState({ applyCalibration: calibrated });
       const good = (i: number, name: string, value: number): Good => ({
         i,
@@ -1127,7 +1175,8 @@ describe("linen clothing preparation", () => {
       if (calibrated) {
         expect(plan?.action.good.name).toBe(fabricName);
         expect(plan?.workersNeeded).toBeCloseTo(
-          0.1 * TAILORING_POINTS_PER_WARDROBE_LOT + 0.1 * fabricLots * weavingLabor,
+          0.1 * getLaborPointsPerLotAtDefaultRate(garmentName)! +
+            0.1 * fabricLots * getLaborPointsPerLotAtDefaultRate(fabricName)!,
           8
         );
         const weaving = planner.planGoodAction(index, state, linen, 1, 1, 1, { multiplier: 1, category: null });

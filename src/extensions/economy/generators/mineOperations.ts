@@ -9,6 +9,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { Routes } from "@/generators/routes-generator";
+import { isTechnologyAtLeast } from "@/generators/technologyProgress";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { isMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
@@ -17,11 +18,20 @@ import { getExtractionObserver, type MineMonthObservation } from "./extractionOb
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
+import { GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM } from "./goodTechnologyUnlocks";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
-import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import {
+  getMinedGoodName,
+  type MineOperation,
+  type MineralCommodity,
+  type MineralDeposit,
+  type MineralYield,
+  ORE_COMMODITIES
+} from "./mineralResources";
 import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
 import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
+import { SmelterOreDemand } from "./smelterOreDemand";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
 import { getTransportCost } from "./tradeOpportunityEstimator";
@@ -115,7 +125,8 @@ export const MINE_MIN_CREW_PEOPLE = 4;
  */
 export function getMineEmploymentPeople(
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility" | "yields">,
-  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage">
+  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage"> &
+    Partial<Pick<MineOperation, "burgId">>
 ): number {
   const fullStaffFactor = operation
     ? getMineExtractionFactor({ ...operation, workers: getMineRequiredWorkers(deposit) }, deposit)
@@ -123,7 +134,11 @@ export function getMineEmploymentPeople(
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
   let annualValue = 0;
   let preciousMetalPeople = 0;
-  for (const yieldInfo of deposit.yields) {
+  const yields =
+    operation?.burgId === undefined
+      ? deposit.yields
+      : getWorkedYields(deposit.yields, getWorksStateId(operation.burgId));
+  for (const yieldInfo of yields) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
     if (!good || !isGoodEnabled(good)) continue;
     const unitsPerTon = getGoodUnitsPerTon(good);
@@ -173,6 +188,36 @@ export const MODERN_DEMAND_GATED_COMMODITIES = new Set<MineralCommodity>([
   "molybdenum"
 ]);
 
+/**
+ * Technology a State adopts (`GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM`) before its works part an alloy metal
+ * (`SEPARATED_ALLOY_COMMODITIES`) from the iron of its ore: nickel was first isolated in 1751 and smelted from
+ * laterites from the 1870s, chromium isolated in 1797 and made as ferrochrome from the 1890s, the age of the alloy
+ * steels that use them (Stainless Steel needs the same technology). Before it a laterite or a chromite is worked as
+ * iron ore (docs/plan/iron-supply.md §26.22, §26.23).
+ */
+export const ALLOY_SEPARATION_TECHNOLOGY = "modernSteelmaking";
+
+/** Alloy metals a State's works leave unparted from the iron until it adopts `ALLOY_SEPARATION_TECHNOLOGY`. */
+export const SEPARATED_ALLOY_COMMODITIES: ReadonlySet<string> = new Set(["nickel", "chromium"]);
+
+/** The State of the town a mine or furnace works for, or 0. */
+export function getWorksStateId(burgId: number): number {
+  return getWorldContext().pack.burgs?.[burgId]?.state ?? 0;
+}
+
+/**
+ * The yields a State's mines dig and its furnaces smelt apart: all of them, less nickel and chromium until the State
+ * adopts `ALLOY_SEPARATION_TECHNOLOGY`.
+ */
+export function getWorkedYields<T extends Pick<MineralYield, "commodity">>(
+  yields: readonly T[],
+  stateId: number
+): readonly T[] {
+  if (!yields.some(yieldInfo => SEPARATED_ALLOY_COMMODITIES.has(yieldInfo.commodity))) return yields;
+  if (isTechnologyAtLeast(ALLOY_SEPARATION_TECHNOLOGY, stateId, GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM)) return yields;
+  return yields.filter(yieldInfo => !SEPARATED_ALLOY_COMMODITIES.has(yieldInfo.commodity));
+}
+
 /** Market price ÷ (base value × priceLevel) of a good, or 1 when the market has not priced it yet. */
 export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "value">): number {
   const market = Markets.get(marketId);
@@ -216,6 +261,168 @@ export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: n
   return base > 0 ? ratio - getMineHaulagePerUnit(good, haulageKm) / base : ratio;
 }
 
+/** A good a mine, smelter or quarry hires its crew for: its weight in the crew and its price ÷ base value now. */
+export interface HiringPrice {
+  goodId: number;
+  weight: number;
+  ratio: number;
+}
+
+/**
+ * Adds this month's price ÷ base value of each good to `operation.priceRatioMonths`, keeping the last
+ * `extractionHiringPriceMonths` (docs/plan/iron-supply.md §26.11). Called once a production month.
+ */
+export function recordHiringPrices(operation: { priceRatioMonths?: Record<number, number[]> }, prices: HiringPrice[]) {
+  if (!prices.length) return;
+  const months = getMarketSettings().extractionHiringPriceMonths;
+  const history: Record<number, number[]> = {};
+  for (const { goodId, ratio } of prices) {
+    history[goodId] = [...(operation.priceRatioMonths?.[goodId] ?? []), ratio].slice(-months);
+  }
+  operation.priceRatioMonths = history;
+}
+
+/**
+ * The price ÷ base value a crew is hired at: the mean of the last `extractionHiringPriceMonths` months the
+ * operation recorded, or `current` when it has none. A single month's price swings too far to set a year's crew
+ * by: an Iron Ingot market went from 0.42 to 1.18 of its value within a few months (docs/plan/iron-supply.md §26.9).
+ */
+export function getHiringPriceRatio(
+  history: Record<number, number[]> | undefined,
+  goodId: number,
+  current: number
+): number {
+  const months = history?.[goodId]?.slice(-getMarketSettings().extractionHiringPriceMonths);
+  if (!months?.length) return current;
+  return months.reduce((sum, ratio) => sum + ratio, 0) / months.length;
+}
+
+/**
+ * Share of its crew an operation keeps hired at `prices` (each at `getHiringPriceRatio()`): price ÷ base value,
+ * weighted by the goods' weights, between `MINE_MIN_HIRING_SHARE` and 1. A good that does not sell at all
+ * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing; when none sells, the operation stands idle (0) or, with
+ * `keepSkeletonCrew`, keeps the floor crew.
+ */
+export function getHiringShareAtPrices(
+  operation: { priceRatioMonths?: Record<number, number[]> },
+  prices: HiringPrice[],
+  keepSkeletonCrew = false
+): number {
+  let base = 0;
+  let atPrice = 0;
+  for (const price of prices) {
+    const ratio = getHiringPriceRatio(operation.priceRatioMonths, price.goodId, price.ratio);
+    base += price.weight;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : price.weight * Math.min(1, ratio);
+  }
+  if (!(base > 0)) return 1;
+  return atPrice > 0 || keepSkeletonCrew ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+}
+
+/** Months of [market stock, pricing demand] by Good id an operation recorded (docs/plan/iron-supply.md §26.13). */
+export type StockDemandMonths = Record<number, Array<[number, number]>>;
+
+/** A good's monthly demand at a market that the stock is measured against: its pricing demand by default. */
+export type StockDemandOf = (marketId: number, goodId: number) => number;
+
+const getPricingDemand: StockDemandOf = (marketId, goodId) =>
+  Math.max(0, Markets.get(marketId)?.rawGoodDemand?.[goodId] ?? 0);
+
+/**
+ * An Ore's monthly demand at a market: what its furnaces would smelt in a month at their crews
+ * (`SmelterOreDemand.getMonthlyUse()`), or its pricing demand where no furnace takes it. The pricing demand holds
+ * only the Ore the furnaces still lack beyond the stock, and the Ore the trade took: counted in, the Ore carried off
+ * to markets that piled it unsmelted kept the mines at full crews (docs/plan/iron-supply.md §26.15).
+ */
+export const getOreStockDemand: StockDemandOf = (marketId, goodId) =>
+  SmelterOreDemand.getMonthlyUse(marketId, goodId) || getPricingDemand(marketId, goodId);
+
+/**
+ * Adds this month's market stock and monthly demand (`demandOf`, the pricing demand `market.rawGoodDemand` by
+ * default) of each good to `operation.stockDemandMonths`, keeping the last `extractionHiringPriceMonths`
+ * (docs/plan/iron-supply.md §26.13).
+ */
+export function recordStockDemand(
+  operation: { marketId: number; stockDemandMonths?: StockDemandMonths },
+  goodIds: number[],
+  demandOf: StockDemandOf = getPricingDemand
+): void {
+  if (!goodIds.length) return;
+  const months = getMarketSettings().extractionHiringPriceMonths;
+  const market = Markets.get(operation.marketId);
+  const history: StockDemandMonths = {};
+  for (const goodId of goodIds) {
+    const entry: [number, number] = [
+      Math.max(0, market?.goods?.[goodId]?.stock ?? 0),
+      demandOf(operation.marketId, goodId)
+    ];
+    history[goodId] = [...(operation.stockDemandMonths?.[goodId] ?? []), entry].slice(-months);
+  }
+  operation.stockDemandMonths = history;
+}
+
+/**
+ * Months of demand an operation's market holds in a good: the mean stock over the mean demand of the months it
+ * recorded (`recordStockDemand()`), or of now (`demandOf`) when it has none. 0 for no stock. Stock without demand
+ * is infinite months when recorded; with no month recorded it is 0, as nothing is known yet (the furnaces' Ore
+ * demand is not saved, and the crew review on loading a map would otherwise lay off every mine).
+ */
+export function getStockMonths(
+  operation: { marketId: number; stockDemandMonths?: StockDemandMonths },
+  goodId: number,
+  demandOf: StockDemandOf = getPricingDemand
+): number {
+  const recorded = operation.stockDemandMonths?.[goodId]?.slice(-getMarketSettings().extractionHiringPriceMonths);
+  const months: Array<[number, number]> = recorded?.length
+    ? recorded
+    : [[Markets.get(operation.marketId)?.goods?.[goodId]?.stock ?? 0, demandOf(operation.marketId, goodId)]];
+  const stock = months.reduce((sum, [value]) => sum + value, 0);
+  const demand = months.reduce((sum, [, value]) => sum + value, 0);
+  if (!(stock > 0)) return 0;
+  if (demand > 0) return stock / demand;
+  return recorded?.length ? Number.POSITIVE_INFINITY : 0;
+}
+
+/**
+ * Share of its crew an operation keeps when its market holds `stockMonths` of demand in its good: all of it up to
+ * `fullMonths`, `MINE_MIN_HIRING_SHARE` from `floorMonths`, a straight line between (docs/plan/iron-supply.md §26.13).
+ */
+export function getStockMonthsHiringShare(stockMonths: number, fullMonths: number, floorMonths: number): number {
+  const floor = Math.max(fullMonths + 0.5, floorMonths);
+  if (stockMonths <= fullMonths) return 1;
+  if (stockMonths >= floor) return MINE_MIN_HIRING_SHARE;
+  return 1 - ((1 - MINE_MIN_HIRING_SHARE) * (stockMonths - fullMonths)) / (floor - fullMonths);
+}
+
+/** The goods a mine hires its crew for, weighted by output value, at their pithead prices this month. */
+export function getMineHiringPrices(
+  operation: Pick<MineOperation, "marketId" | "burgId">,
+  deposit: Pick<MineralDeposit, "yields" | "cell">
+): HiringPrice[] {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const haulageKm = getMineHaulageKm(operation, deposit);
+  const prices: HiringPrice[] = [];
+  for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
+    const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
+    if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
+    prices.push({
+      goodId: good.i,
+      weight: yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good),
+      ratio: getMineHeadPriceRatio(operation.marketId, good, haulageKm)
+    });
+  }
+  return prices;
+}
+
+/** The ore goods (`ORE_COMMODITIES`, smelted into ingots) among the goods a mine hires its crew for. */
+export function getMineOreGoodIds(deposit: Pick<MineralDeposit, "yields">): number[] {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  return deposit.yields
+    .filter(yieldInfo => (ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity))
+    .map(yieldInfo => goodsByName.get(getMinedGoodName(yieldInfo.commodity))?.i)
+    .filter((goodId): goodId is number => goodId !== undefined);
+}
+
 /**
  * Share of its crew a mine keeps hired at its market's prices: price ÷ base value, weighted by
  * output value, between `MINE_MIN_HIRING_SHARE` and 1. Mines worked to the market — when ore would
@@ -223,26 +430,49 @@ export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: n
  * stood idle (docs/plan/farm-labour-calibration.md §14). An output that does not sell at all
  * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a mine none of whose output sells stands
  * idle: coal piled at the pithead was not dug further (§19). Prices are taken at the pithead, net of
- * the carting to the town (`getMineHeadPriceRatio`).
+ * the carting to the town (`getMineHeadPriceRatio`), and averaged over the months the mine recorded
+ * (`getHiringPriceRatio()`).
+ *
+ * With `mineHiringBasis` `stockMonths` (docs/plan/iron-supply.md §26.15) the ores it digs (`getMineOreGoodIds()`)
+ * count instead by the months of demand their market holds (`getStockMonths()` against `getOreStockDemand()`,
+ * `getStockMonthsHiringShare()` at
+ * `mineHiringStockMonths` and `mineHiringFloorStockMonths`): like ingots (§26.12), ore's price follows the units
+ * sold, not the stock. An ore that does not sell at its pithead still adds nothing.
+ *
+ * With `smelterCap` (§26.19) the ores count by price, but for no more than `smelterShare`, the share of its crew the
+ * smelter on the mine's deposit hires (`getSmelterHiringShare()`): a furnace cut for its piling ingots smelted less
+ * ore, and the mine dug on and sent it off to markets that piled it unsmelted (§26.16). Without a smelter, by price.
  */
 export function getMineHiringShare(
-  operation: Pick<MineOperation, "marketId" | "burgId">,
-  deposit: Pick<MineralDeposit, "yields" | "cell">
+  operation: Pick<MineOperation, "marketId" | "burgId" | "priceRatioMonths" | "stockDemandMonths">,
+  deposit: Pick<MineralDeposit, "yields" | "cell">,
+  smelterShare?: number
 ): number {
-  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
-  const haulageKm = getMineHaulageKm(operation, deposit);
+  const prices = getMineHiringPrices(operation, deposit);
+  const settings = getMarketSettings();
+  const capped = settings.mineHiringBasis === "smelterCap" && smelterShare !== undefined;
+  if (settings.mineHiringBasis === "price" || (settings.mineHiringBasis === "smelterCap" && !capped))
+    return getHiringShareAtPrices(operation, prices);
+  const ores = new Set(getMineOreGoodIds(deposit));
   let base = 0;
-  let atPrice = 0;
-  for (const yieldInfo of deposit.yields) {
-    const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
-    if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
-    const ratio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
-    const value = yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good);
-    base += value;
-    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
+  let kept = 0;
+  for (const price of prices) {
+    const ratio = getHiringPriceRatio(operation.priceRatioMonths, price.goodId, price.ratio);
+    base += price.weight;
+    if (ratio <= EXTRACTION_UNSOLD_PRICE_RATIO) continue;
+    const share = !ores.has(price.goodId)
+      ? Math.min(1, ratio)
+      : capped
+        ? Math.min(1, ratio, smelterShare ?? 1)
+        : getStockMonthsHiringShare(
+            getStockMonths(operation, price.goodId, getOreStockDemand),
+            settings.mineHiringStockMonths,
+            settings.mineHiringFloorStockMonths
+          );
+    kept += price.weight * share;
   }
   if (!(base > 0)) return 1;
-  return atPrice > 0 ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+  return kept > 0 ? Math.max(MINE_MIN_HIRING_SHARE, kept / base) : 0;
 }
 
 /**
@@ -637,6 +867,12 @@ export class MineOperationsModule {
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
 
     for (const deposit of depositsById.values()) this.replenishRenewableYields(deposit);
+    for (const operation of getMineOperations()) {
+      const deposit = depositsById.get(operation.depositId);
+      if (!operation.active || !deposit || deposit.exhausted) continue;
+      recordHiringPrices(operation, getMineHiringPrices(operation, deposit));
+      recordStockDemand(operation, getMineOreGoodIds(deposit), getOreStockDemand);
+    }
 
     const observe = getExtractionObserver()?.mine;
     for (const operation of getMineOperations()) {
@@ -662,7 +898,7 @@ export class MineOperationsModule {
       const haulageKm = getMineHaulageKm(operation, deposit);
       let haulage = 0;
 
-      for (const yieldInfo of deposit.yields) {
+      for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
         if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) {
           yields?.push({

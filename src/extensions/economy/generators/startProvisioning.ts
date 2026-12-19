@@ -8,18 +8,25 @@
 import { getEconomySlice } from "@/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "@/extensions/economy/context/trade";
 import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { seedStartHousing } from "./constructionEmployment";
 import { DevelopmentPotential } from "./developmentPotential";
 import { isGoodEnabled } from "./goods-generator";
 import { seedWorldBirthSaltStock } from "./saltLogistics";
 import { markStartLineStockPending } from "./startLineStock";
+import { seedStartToolsStock } from "./startToolsStock";
 import { setStock } from "./stockMoves";
-import { getMarketBlanketDemandProfile, getMarketTextileDemandProfile } from "./textileDemand";
+import {
+  estimateHomeWoolNeedLots,
+  getMarketBlanketDemandProfile,
+  getMarketTextileDemandProfile
+} from "./textileDemand";
 import { isUnadvancedWorld } from "./worldBirthHerds";
 
 /** Saved in the economy slice once a world's start stock is seeded. */
 export const START_PROVISIONING_KEY = "startProvisioning";
-const START_PROVISIONING_VERSION = 3;
+// 4: the start Tools (iron-distribution.md §5 J-1.11). 5: the families' kept wool (labor-per-good.md §10.14).
+const START_PROVISIONING_VERSION = 5;
 /** Months of household clothing and bedding replacement the markets hold at the start (provisional). */
 export const START_TEXTILE_STOCK_MONTHS = 3;
 
@@ -34,6 +41,9 @@ export function settleStartProvisioning(): boolean {
   seedStartHousing();
   seedWorldBirthSaltStock();
   seedStartTextileStock();
+  seedStartToolsStock();
+  // The families' kept wool waits for the first settled plan of their homes (settleStartHomeWool).
+  slice[START_HOME_WOOL_PENDING_KEY] = true;
   // Metal ingots and harness open at their settled stock at the next pricing (§6.6).
   markStartLineStockPending();
   return true;
@@ -54,6 +64,30 @@ function seedStartTextileStock(): void {
       seed(market, blankets.i, blankets.value, units);
     }
   }
+}
+
+/** Saved in the economy slice from the start provisioning until the families' kept wool is seeded. */
+export const START_HOME_WOOL_PENDING_KEY = "startHomeWoolPending";
+
+/**
+ * The wool the farm families kept from last summer's clip for their own homes (`homeWoolStock`): the months of
+ * their homes' wool need they keep (`homeWoolKeepMonths`). Without it they kept the whole first year's clip
+ * and the towns' weavers found no wool (docs/plan/labor-per-good.md §10.13). Runs once, after the first
+ * production has settled the homes' plan (`woolNeedLots`); a market without one is estimated. Returns true
+ * when it seeded.
+ */
+export function settleStartHomeWool(): boolean {
+  const slice = getEconomySlice();
+  if (!slice?.[START_HOME_WOOL_PENDING_KEY]) return false;
+  delete slice[START_HOME_WOOL_PENDING_KEY];
+  const months = Math.max(0, getMarketSettings().homeWoolKeepMonths);
+  if (!(months > 0)) return true;
+  for (const market of getMarkets()) {
+    const need = market.ruralTextileProduction?.woolNeedLots ?? estimateHomeWoolNeedLots(market);
+    const kept = rn(Math.max(0, need) * months, 4);
+    if (kept > (market.homeWoolStock ?? 0)) market.homeWoolStock = kept;
+  }
+  return true;
 }
 
 function seed(market: ReturnType<typeof getMarkets>[number], goodId: number, value: number, units: number): void {

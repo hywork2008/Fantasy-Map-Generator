@@ -38,6 +38,7 @@ import { trackGranary } from "./granaryMoves";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
+import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodMoney";
 import type { FoodLedger, Market } from "./marketTypes";
 import { grainPerFlourBatch, millersForSacks } from "./millCapacity";
 import { settlePayables } from "./payables";
@@ -875,5 +876,13 @@ function payConsignedGrain(market: Market, stockBefore: number, stockAfter: numb
 }
 
 function settleUrbanRevenue(market: Market, revenue: number): void {
+  if (isMarketGoodMoneyObserved())
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: getGoods().find(good => good.tags.includes("stapleFood"))?.i,
+      channel: "food.stapleSale",
+      amount: revenue,
+      units: 0
+    });
   settlePayables(market, { phase: "stapleSale", revenue });
 }

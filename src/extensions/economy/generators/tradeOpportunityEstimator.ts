@@ -87,6 +87,8 @@ export interface SpeculativeTradeEstimate {
   sellPrice: number;
   transportCost: number;
   unitProfit: number;
+  /** The least unit profit, after every cost, the house ships for: a share of the good's value. */
+  minUnitProfit: number;
   maxUnits: number;
   totalProfit: number;
   maintenanceCost: number;
@@ -276,6 +278,10 @@ export function getGoodMaxTradeDurationDays(
   // (docs/plan/iron-supply.md §26.5 option R4).
   if (isUnperishableMetal(good)) return Number.POSITIVE_INFINITY;
 
+  // Charcoal crumbles in the cart and was coaled near the furnace that burnt it: no further than the
+  // `charcoalMaxTradeDays` journey (docs/plan/iron-distribution.md §5 J-1.6 step 2, option L2a).
+  if (good.name.toLowerCase() === "charcoal") return Math.min(densityLimit, getMarketSettings().charcoalMaxTradeDays);
+
   if (good.tags.includes("stapleFood")) {
     // Dry-stored staples (grain: ~1 year shelf life) aren't decay-limited by elapsed transit time
     // on either leg — the density cap above represents "worth the wagon" bulk-transport
@@ -352,11 +358,18 @@ export function getTradeAccountingPeriodDays(durationDays: number): 7 | 30 {
   return durationDays <= 10 ? 7 : 30;
 }
 
+/**
+ * A merchant's speculative shipment: stock carried where it sells for more than it costs to buy and carry
+ * there. The sale is at the destination's own price (the house's letters' price, given by the caller), so no
+ * cargo goes from a dear market to a cheap one, and the gap must leave the house `minUnitProfit` a unit, a share
+ * of the good's value. Stock against population only sizes the shipment. Before 2026-12-19 the direction came
+ * from that stock ratio and a fixed per-market bias, and the sale price was raised to the buy price, freight and
+ * margin whatever the destination's price, which the importer then paid: wool went to a market at the price floor
+ * at 2.6 to 5.3 times its price (docs/analytics/wool-caravan-speculation-20261219.md).
+ */
 export function estimateSpeculativeTrade(input: SpeculativeTradeInput): SpeculativeTradeEstimate | null {
   const {
     good,
-    sourceMarketId,
-    targetMarketId,
     sourceGood,
     targetGood,
     sourcePopulation,
@@ -385,10 +398,6 @@ export function estimateSpeculativeTrade(input: SpeculativeTradeInput): Speculat
   const targetReserve = Math.max(1, targetPopulation * demandWeight);
   const sourceAbundance = sourceGood.stock / sourceReserve;
   const targetScarcity = targetReserve / (targetGood.stock + 1);
-  const sourceSupplyScore = getSupplyScore(good.i, sourceMarketId, sourceGood.stock, sourceReserve);
-  const targetSupplyScore = getSupplyScore(good.i, targetMarketId, targetGood.stock, targetReserve);
-  const supplyDelta = sourceSupplyScore - targetSupplyScore;
-  if (supplyDelta <= 0) return null;
 
   const trade = good.trade ?? DEFAULT_TRADE_PROFILE;
   const distanceRatio = Math.min(1, distance / mapDiagonal);
@@ -399,16 +408,11 @@ export function estimateSpeculativeTrade(input: SpeculativeTradeInput): Speculat
   const cargoPenalty = Math.max(0, trade.weight + trade.bulk + trade.lossRisk - trade.durability - 6) * 0.015;
   const profitMargin = Math.max(0.06, rarityPremium + distancePremium + scarcityPremium - cargoPenalty);
 
-  const sourceDiscount = Math.min(0.25, 0.04 + supplyDelta * 0.04);
-  const targetPremium = Math.min(0.45, 0.06 + supplyDelta * 0.06 + scarcityPremium);
-  const localBuyPrice = sourceGood.price * Math.max(0.75, 1.05 - sourceDiscount);
-  const localSellPrice = targetGood.price * (0.95 + targetPremium);
-  const buyPrice = roundPrice(Math.min(input.buyPrice ?? localBuyPrice, localBuyPrice));
-  const quotedSellPrice = Math.max(input.sellPrice ?? localSellPrice, localSellPrice);
-  const minimumSellPrice = buyPrice + transportCost + good.value * profitMargin;
-  const sellPrice = roundPrice(Math.max(quotedSellPrice, minimumSellPrice));
+  const buyPrice = roundPrice(input.buyPrice ?? sourceGood.price);
+  const sellPrice = roundPrice(input.sellPrice ?? targetGood.price);
   const unitProfit = roundPrice(sellPrice - buyPrice - transportCost);
-  if (unitProfit <= 0) return null;
+  const minUnitProfit = roundPrice(good.value * profitMargin);
+  if (!(unitProfit > 0) || unitProfit < minUnitProfit) return null;
 
   const targetCapacity = Math.max(1, targetReserve * 0.5, sourceGood.stock * 0.1);
   const maxUnits = roundUnits(Math.min(sourceGood.stock * 0.25, targetCapacity));
@@ -428,6 +432,7 @@ export function estimateSpeculativeTrade(input: SpeculativeTradeInput): Speculat
     sellPrice,
     transportCost: roundPrice(transportCost),
     unitProfit,
+    minUnitProfit,
     maxUnits,
     totalProfit: roundPrice(totalProfit),
     maintenanceCost: roundPrice(maintenanceCost)
@@ -439,10 +444,6 @@ function getDemandWeight(good: Good): number {
   if (consumerDemand > 0) return consumerDemand * 0.2;
   if (good.recipes?.length) return 0.1;
   return 0.05;
-}
-
-function getSupplyScore(goodId: number, marketId: number, stock: number, reserve: number): number {
-  return stock / reserve + getMarketBias(goodId, marketId);
 }
 
 function getMarketBias(goodId: number, marketId: number): number {

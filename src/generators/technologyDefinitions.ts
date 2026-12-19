@@ -38,9 +38,13 @@ const START_PROFILE: readonly TechnologyDefinition[] = [
     scope: "state",
     prerequisites: [],
     startStage: "diffused",
-    known: {},
-    demonstrated: {},
-    adopted: {}
+    // Every state starts with it but the ironless traditions (technologyProgress.ts IRONLESS_TRADITIONS). They learn
+    // of iron from a bordering state that uses it, try it once their smiths hold some metalworking, and take it up a
+    // generation later (docs/plan/iron-distribution.md §5 J-1.8; model years, no source).
+    known: { min: { ironToolsNeighbours: 1 } },
+    demonstrated: { min: { metallurgy: 0.08 } },
+    adopted: {},
+    minimumYearsAtPreviousStage: { demonstrated: 10, adopted: 20 }
   },
   {
     id: "waterAndWindMills",

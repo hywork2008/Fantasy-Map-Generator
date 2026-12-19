@@ -90,7 +90,7 @@ export function initialOptionValues(): SettingValues {
     mapName: "",
     year: 100,
     era: "Era",
-    historicalPeriod: "ageOfExploration",
+    historicalPeriod: "lateMedieval",
     romanceDiversityUpbringing: true,
     romanceDiversityCommitment: true,
     romanceDiversitySkills: true,

@@ -1,0 +1,258 @@
+{
+ "toolsValue": 14,
+ "defaultShare": 0.5,
+ "states": [
+  {
+   "i": 11,
+   "name": "Paranhogia",
+   "treasury": 5036.1,
+   "treasuryOverCost": 1.54
+  },
+  {
+   "i": 12,
+   "name": "Uslav",
+   "treasury": 4237,
+   "treasuryOverCost": 2.276
+  },
+  {
+   "i": 17,
+   "name": "Kornia",
+   "treasury": 1858,
+   "treasuryOverCost": 2.118
+  },
+  {
+   "i": 14,
+   "name": "Kubech",
+   "treasury": 14299.9,
+   "treasuryOverCost": 2.234
+  },
+  {
+   "i": 2,
+   "name": "Poria",
+   "treasury": 5098.2,
+   "treasuryOverCost": 2.54
+  },
+  {
+   "i": 4,
+   "name": "Alformia",
+   "treasury": 3108.8,
+   "treasuryOverCost": 2.33
+  },
+  {
+   "i": 19,
+   "name": "Thergiphia",
+   "treasury": 1065.1,
+   "treasuryOverCost": 3.281
+  },
+  {
+   "i": 9,
+   "name": "Nyerfalcia",
+   "treasury": 16496.6,
+   "treasuryOverCost": 3.026
+  },
+  {
+   "i": 15,
+   "name": "Coulia",
+   "treasury": 15169.2,
+   "treasuryOverCost": 3.426
+  },
+  {
+   "i": 7,
+   "name": "Cource",
+   "treasury": 17577.6,
+   "treasuryOverCost": 2.825
+  },
+  {
+   "i": 8,
+   "name": "Melemigny",
+   "treasury": 3855.4,
+   "treasuryOverCost": 2.197
+  },
+  {
+   "i": 6,
+   "name": "Sulainia",
+   "treasury": 5645.2,
+   "treasuryOverCost": 3.034
+  },
+  {
+   "i": 1,
+   "name": "Lurynia",
+   "treasury": 1792.6,
+   "treasuryOverCost": 1.695
+  },
+  {
+   "i": 20,
+   "name": "Bland",
+   "treasury": 1110.7,
+   "treasuryOverCost": 1.983
+  },
+  {
+   "i": 3,
+   "name": "Manchia",
+   "treasury": 19961,
+   "treasuryOverCost": 2.18
+  },
+  {
+   "i": 5,
+   "name": "Pyrcyre",
+   "treasury": 1489.3,
+   "treasuryOverCost": 1.967
+  },
+  {
+   "i": 18,
+   "name": "Thaphesosia",
+   "treasury": 13932,
+   "treasuryOverCost": 3.105
+  },
+  {
+   "i": 13,
+   "name": "Lignia",
+   "treasury": 5758,
+   "treasuryOverCost": 2.775
+  },
+  {
+   "i": 10,
+   "name": "Dmitia",
+   "treasury": 6113.4,
+   "treasuryOverCost": 2.479
+  },
+  {
+   "i": 16,
+   "name": "Prorodia",
+   "treasury": 5469.8,
+   "treasuryOverCost": 1.611
+  }
+ ],
+ "markets": [
+  {
+   "i": 1,
+   "asked": 233.5,
+   "stockAfterLoad": 179.86
+  },
+  {
+   "i": 2,
+   "asked": 133.6,
+   "stockAfterLoad": 133.56
+  },
+  {
+   "i": 3,
+   "asked": 150.9,
+   "stockAfterLoad": 150.93
+  },
+  {
+   "i": 4,
+   "asked": 220.9,
+   "stockAfterLoad": 220.95
+  },
+  {
+   "i": 5,
+   "asked": 141.7,
+   "stockAfterLoad": 141.7
+  },
+  {
+   "i": 6,
+   "asked": 215.8,
+   "stockAfterLoad": 215.82
+  },
+  {
+   "i": 7,
+   "asked": 135.8,
+   "stockAfterLoad": 135.77
+  },
+  {
+   "i": 8,
+   "asked": 132.9,
+   "stockAfterLoad": 132.89
+  },
+  {
+   "i": 9,
+   "asked": 99.4,
+   "stockAfterLoad": 99.41
+  },
+  {
+   "i": 10,
+   "asked": 81.2,
+   "stockAfterLoad": 69.71
+  },
+  {
+   "i": 11,
+   "asked": 59.1,
+   "stockAfterLoad": 58.17
+  },
+  {
+   "i": 12,
+   "asked": 212.6,
+   "stockAfterLoad": 212.58
+  },
+  {
+   "i": 13,
+   "asked": 309.3,
+   "stockAfterLoad": 309.25
+  },
+  {
+   "i": 14,
+   "asked": 284,
+   "stockAfterLoad": 283.65
+  },
+  {
+   "i": 15,
+   "asked": 136.1,
+   "stockAfterLoad": 136.08
+  },
+  {
+   "i": 16,
+   "asked": 300.3,
+   "stockAfterLoad": 300.26
+  },
+  {
+   "i": 17,
+   "asked": 99.8,
+   "stockAfterLoad": 99.81
+  },
+  {
+   "i": 18,
+   "asked": 245.3,
+   "stockAfterLoad": 245.34
+  },
+  {
+   "i": 19,
+   "asked": 163,
+   "stockAfterLoad": 162.98
+  },
+  {
+   "i": 20,
+   "asked": 42.2,
+   "stockAfterLoad": 42.23
+  },
+  {
+   "i": 21,
+   "asked": 230.8,
+   "stockAfterLoad": 230.78
+  },
+  {
+   "i": 22,
+   "asked": 103.2,
+   "stockAfterLoad": 103.16
+  },
+  {
+   "i": 23,
+   "asked": 242.4,
+   "stockAfterLoad": 195.35
+  },
+  {
+   "i": 24,
+   "asked": 92.5,
+   "stockAfterLoad": 92.48
+  },
+  {
+   "i": 25,
+   "asked": 101.7,
+   "stockAfterLoad": 101.66
+  },
+  {
+   "i": 26,
+   "asked": 99.6,
+   "stockAfterLoad": 99.62
+  }
+ ]
+}

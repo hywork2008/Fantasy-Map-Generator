@@ -30,8 +30,8 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
   horseLiveWeightKg: 300,
   horsePastureFeedShare: 0.6,
   camelLiveWeightKg: 657,
-  clothingWoolKgPerPersonYear: 0.45,
-  clothingLinenKgPerPersonYear: 0.15,
+  woolWardrobesPerAdultYear: 0.625,
+  linenWardrobesPerAdultYear: 0.46,
   undyedWoolWardrobeShare: 0.45,
   woadHectaresPerThousandPeople: 0.1,
   fodderValue: "historical",
@@ -46,7 +46,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
     id: "standard",
     settings: {
       ...MEDIEVAL_1300_BASE,
-      sheepPerRuralPerson: 1.3,
+      sheepPerRuralPerson: 3.5,
       woolExport: "barterAndCoin",
       byproductExport: "staple"
     }
@@ -77,7 +77,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
     id: "closed_market",
     settings: {
       ...MEDIEVAL_1300_BASE,
-      sheepPerRuralPerson: 1.3,
+      sheepPerRuralPerson: 3.5,
       woolExport: "off",
       byproductExport: "off"
     }

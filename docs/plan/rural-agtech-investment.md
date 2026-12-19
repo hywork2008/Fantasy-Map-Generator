@@ -6,6 +6,8 @@
 
 **2026-07-31 実装済み(Phase 2)**: §6・§7 の全て(`stateAgriculturalProductivity`(economy slice所有のFloat32Array、State型は変更せず)、`MineOperation`/`SmelterOperation`の`toolsInvestmentStock`、新規`industrialTechInvestment.ts`、`calculateAgriculturalLandProfile()`の第3引数、`MarketOverviewDialog`のAg Tech表示)を実装した。`economy.tick`で`AgTechInvestment.settleAnnual()`→`IndustrialTechInvestment.settleAnnual()`→`DevelopmentPotential.updateAnnualAgriculture()`の順に呼ぶ。新規ユニットテスト(`industrialTechInvestment.test.ts`、`agTechInvestment.test.ts`/`agriculturalLandUse.test.ts`への追加)を含む economy拡張の全249テスト・`tsc --noEmit`・`npm run build`・`npm run lint`・`npm run madge`(既存27件の循環依存から増減なし)を確認済み。
 
+**2026-12-13 見直し**: `Market.agTechStock` は農具の蓄えとして読み直した。収穫の上がり（`AGTECH_YIELD_BONUS_MAX`）・手間の減り（`AGTECH_LABOR_SAVINGS_MAX`）・牽く家畜で分ける形は外し、蓄えが足りない時に畑の手間を増やす形にした。農家の年の目標は `farmToolKgPerHectare` に替えた（[iron-distribution.md](iron-distribution.md) §5 J-1.4）。この設計書の §3 の効き方の記述は、その前の形である。
+
 ## 1. 目的と非目的
 
 ### 目的

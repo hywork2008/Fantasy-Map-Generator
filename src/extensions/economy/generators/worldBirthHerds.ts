@@ -7,9 +7,11 @@
  * size, re-plan land and occupations for those herds, and repeat until pasture stops moving.
  * Herds placed here are part of the initial world, not animals created during the simulation.
  */
+
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import { getEconomySlice, getSimulationContext, getWorldContext } from "@/extensions/economy/context/economyApi";
 import { getGoods } from "@/extensions/economy/context/trade";
+import { openClosedMarketBirthHerdFactors, settleClosedMarketBirthHerdFactors } from "./closedWoolHerds";
 import {
   getDomesticatedCarryingCapacity,
   getRuralEcosystemDetail,
@@ -81,6 +83,19 @@ export function settleWorldBirthHerds(replan: () => void): number {
     slice[WORLD_BIRTH_HERDS_KEY] = WORLD_BIRTH_HERDS_VERSION;
     return 0;
   }
+  // A closed market's flocks start at what its people's wool asks for (labor-per-good.md §10.20): settle the herds
+  // at factor 1, size its factor on the flocks the pasture carried, and settle them again.
+  openClosedMarketBirthHerdFactors();
+  let rounds = settleBirthRounds(replan);
+  if (settleClosedMarketBirthHerdFactors()) rounds += settleBirthRounds(replan);
+  stockWorldBirthHay();
+  // Ends the birth phase: from here no herd appears where its species is absent.
+  slice[WORLD_BIRTH_HERDS_KEY] = WORLD_BIRTH_HERDS_VERSION;
+  return rounds;
+}
+
+/** Places the herds and re-plans the land until the pasture stops moving; returns the rounds. */
+function settleBirthRounds(replan: () => void): number {
   let pasture = totalPastureHectares();
   let rounds = 0;
   while (rounds < WORLD_BIRTH_MAX_ROUNDS) {
@@ -93,9 +108,6 @@ export function settleWorldBirthHerds(replan: () => void): number {
     if (settled) break;
   }
   placeSettledHerds();
-  stockWorldBirthHay();
-  // Ends the birth phase: from here no herd appears where its species is absent.
-  slice[WORLD_BIRTH_HERDS_KEY] = WORLD_BIRTH_HERDS_VERSION;
   return rounds;
 }
 

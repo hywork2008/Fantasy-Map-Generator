@@ -12,6 +12,7 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import { getSimulationYear } from "@/extensions/economy/context/economyApi";
 import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
@@ -42,6 +43,8 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getEffectiveCandleKgPerPerson, getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
+import { getMarketSaltCarcassFactors } from "./livestockSodium";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
@@ -166,7 +169,7 @@ export interface SlaughterResult {
 }
 
 /** Meat a townsperson buys in a year (provisional; docs/plan/livestock-meat-sales.md §2.1). */
-export const URBAN_MEAT_KG_PER_PERSON_YEAR = 25;
+export const URBAN_MEAT_KG_PER_PERSON_YEAR = PER_PERSON_NEEDS.urbanMeat.amount;
 /**
  * Share of a town household purse, after this month's staple bill, the month's meat may take
  * (provisional). When the staple is not yet paid, its bill is held back from the purse first.
@@ -214,6 +217,7 @@ function payFarmgate(market: Market, good: Good, units: number): void {
   const paid = rn(Math.min(Math.max(0, treasury.balance), units * price * FARMGATE_PRICE_SHARE), 2);
   if (!(paid > 0)) return;
   postMarketCash(treasury, -paid, "slaughter.farmgate");
+  observeMarketGoodMoney({ marketId: market.i, goodId: good.i, channel: "slaughter.farmgate", amount: -paid, units });
   creditRuralHouseholdWealth(market, paid, "slaughter.farmgate");
 }
 
@@ -302,6 +306,8 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const townsByMarket = meat ? getTownsByMarket() : undefined;
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
+  // Salt-starved stock lose weight too (docs/plan/livestock-salt-shortage.md §5.4 の3).
+  const saltFactors = getMarketSaltCarcassFactors();
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
   const farmLeatherNeed = leather ? getFarmLeatherNeed() : new Map<number, number>();
   const burgs = getWorldContext().pack.burgs ?? [];
@@ -309,9 +315,11 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
     let meatKg = 0;
     let marketTallow = 0;
     let marketLeather = 0;
-    const carcass = leanFactors.get(market.i) ?? 1;
+    const lean = leanFactors.get(market.i) ?? 1;
+    const saltByAnimal = saltFactors.get(market.i);
     const stateId = burgs[market.centerBurgId]?.state ?? 0;
     for (const animal of animals) {
+      const carcass = lean * (saltByAnimal?.get(animal.name) ?? 1);
       const tallowKg = tallow ? tallowKgPerHead(animal.name, stateId, market.i) : undefined;
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])
@@ -463,6 +471,13 @@ function sellMeat(
     creditRuralHouseholdWealth(market, farmers, "slaughter.meat");
     const treasury = market.marketTreasury ?? { balance: 0 };
     setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: meat.i,
+      channel: "slaughter.sale",
+      amount: revenue - farmers,
+      units: sold
+    });
     market.marketTreasury = treasury;
   }
   recordMeatSales(market, units * WAIN_KG, sold * WAIN_KG);

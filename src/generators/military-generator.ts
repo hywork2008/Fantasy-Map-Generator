@@ -16,6 +16,7 @@ import { isForestBiome, isNomadicBiome, isWetlandBiome } from "@/data/biomeCatal
 import { getTroopPreferredFormation } from "@/data/militaryFormations";
 import { pow } from "@/simulation/deterministicMath";
 import { mapSetting } from "@/simulation/mapOptions";
+import { runWithSimulationRandom } from "@/simulation/simulationRandom";
 import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import type { MilitaryRegiment, MilitaryUnit, Platoon, State } from "@/types/models";
 import type { WorldState } from "@/types/WorldState";
@@ -1515,8 +1516,12 @@ simEvents.addEventListener("fmg:shipbuilding-ship-completed", event => {
   if (typeof stateId === "number" && stateId > 0) Military.refreshFleetCapacity(stateId);
 });
 
+// The refit renames regiments and rewrites their notes, which draw on rand/gauss: run it on the simulation's own
+// stream, or the herds' horses changing (livestock-salt-shortage.md S3) made the run depend on Math.random.
 simEvents.addEventListener("fmg:time-advance-completed", () => {
-  for (const state of worldContext.pack.states ?? []) {
-    if (state?.i && !state.removed) Military.refreshMountedCapacity(state.i);
-  }
+  runWithSimulationRandom("military.mountedCapacity", () => {
+    for (const state of worldContext.pack.states ?? []) {
+      if (state?.i && !state.removed) Military.refreshMountedCapacity(state.i);
+    }
+  });
 });

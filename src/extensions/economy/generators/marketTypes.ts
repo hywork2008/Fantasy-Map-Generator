@@ -56,6 +56,13 @@ export interface Market {
    * to a year's need, never sold to the market nor bought back (docs/plan/wool-export.md §6).
    */
   homeWoolStock?: number;
+  /**
+   * The factor on the market's sheep target, moved once a year by its wool price over value
+   * (woolHerdBalance.ts, docs/plan/wool-closed-market.md §2.1). Undefined reads as 1.
+   */
+  woolHerdFactor?: number;
+  /** The market's wool price over value, the last twelve months, for `woolHerdFactor`. */
+  woolHerdPriceRatios?: number[];
   /** Actual Salt recipe inputs since the last salt settlement; persisted, never a second stock. */
   saltProcessingInputBags?: number;
   /** Latest cash-funded Salt wholesale unit cost including freight. */
@@ -123,12 +130,25 @@ export interface Market {
    */
   caravanArrivalVolume?: number;
   /**
-   * 0..1 saturating EWMA of annual Tools (iron farm implements) investment coverage across this
-   * market's cultivated land. Feeds cellAgriculturalModifier in agriculturalLandUse.ts. Undefined
-   * (pre-Phase-1 saves, or a market with no cultivated land yet) is treated as 0.
-   * See docs/plan/rural-agtech-investment.md §3.2-3.3.
+   * Farm tool stock, 0..1: the share of the tools its cultivated land needs that the farms hold, an
+   * EWMA of each year's purchase coverage. Adds field labour where short (agriculturalLandUse.ts).
+   * Undefined (a new map, a save before the tool stock, a market made later) is a full stock
+   * (getFarmToolStock, docs/plan/iron-distribution.md §5 J-1.4).
    */
   agTechStock?: number;
+  /**
+   * The farms' Tools this year so far, [sets asked, sets bought], from their monthly purchases
+   * (settleIronwareBuyers); the yearly settlement turns it into the farm tool stock and clears it.
+   */
+  farmToolsYear?: [number, number];
+  /**
+   * Town tool stock, 0..1: the share of the craftsmen's tools the town holds, an EWMA of each year's share of its Tools
+   * it could buy. Adds craft labour and slows the guilds' technique gain where short (townToolStock.ts). Undefined is a
+   * full stock (docs/plan/iron-distribution.md §5 J-1.10 option F-town).
+   */
+  townToolStock?: number;
+  /** The town's Tools this year so far, [sets asked, sets bought] (settleIronwareBuyers); settled into townToolStock. */
+  townToolsYear?: [number, number];
   /**
    * 0..1 saturating EWMA of annual Phosphate Fertilizer purchase coverage across this market's
    * cultivated land. Separate account/stock from agTechStock (Tools). Feeds yieldPerArea in
@@ -426,12 +446,22 @@ export interface MarketClaims {
   /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (merchant capital §5.1). */
   trade?: Record<string, number>;
   /**
+   * Household drink and food the town households took on account and still owe this market, by town (burg id): repaid
+   * first from their purse above its buffer in the following months (docs/plan/labor-per-good.md §10.33).
+   */
+  townGoods?: Record<string, number>;
+  /**
    * The part of `trade` owed for merchant grain shipments (grainArbitrage.ts), by creditor market id; repaid from
    * the grain sales (docs/plan/grain-price-integration.md §10.6).
    */
   grainTrade?: Record<string, number>;
   /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
   ruralSaltReceivable?: number;
+  /**
+   * Household drink and food the farm families took on account and still owe this market (docs/plan/labor-per-good.md
+   * §10.32): repaid first from their town goods budget in the following months.
+   */
+  ruralGoodsReceivable?: number;
 }
 
 export interface MarketTreasury {
@@ -695,6 +725,10 @@ export interface FoodLedger {
   ruralTownBudget?: number;
   /** What of `ruralTownBudget` the household goods took. */
   ruralTownGoodsPaid?: number;
+  /** What came into the farm purse since the month was last closed (closeRuralIncomeMonth). */
+  ruralIncomeThisMonth?: number;
+  /** What came into the farm purse in each of the last twelve months, oldest first: the base of their credit. */
+  ruralIncomeMonths?: number[];
   /**
    * Fodder lots sold to the catchment's herds over roughly the last year (×11/12 each month plus the
    * month's sales). Caps how much spare grass the market buys (docs/plan/fodder-purchase-demand-cap.md).
@@ -773,8 +807,15 @@ export type ExportStagingLot = {
    * Cleared once paid; absent on cargo whose carriage was not paid at booking.
    */
   seaFreightUnitCost?: number;
-  /** Price per unit the house expected at the destination; what the importer pays on arrival. */
+  /** Price per unit agreed at booking; what the importer pays on arrival for cargo it ordered (`orderedByImporter`). */
   saleUnitPrice?: number;
+  /**
+   * The importer asked for this cargo (it fell short of its own need): it pays `saleUnitPrice`, agreed at booking,
+   * and bears a fall in its price on the way. Absent when the house pushed the cargo there on a price gap, unasked:
+   * then the house sells at the importer's price on the day it arrives and bears the fall
+   * (docs/plan/labor-per-good.md §10.26).
+   */
+  orderedByImporter?: boolean;
   paymentTerms?: TradePaymentTerms;
   /** Escrow terms: the importer's cash put up for this lot's units. */
   escrowAmount?: number;
@@ -1070,8 +1111,10 @@ export interface Caravan {
      */
     seaFreightUnitCost?: number;
 
-    /** Price per unit the importer pays on arrival. */
+    /** Price per unit agreed at booking; what the importer pays on arrival for cargo it ordered. */
     saleUnitPrice?: number;
+    /** The importer ordered this cargo and bears a fall in price on the way (ExportStagingLot.orderedByImporter). */
+    orderedByImporter?: boolean;
     paymentTerms?: TradePaymentTerms;
     /** Escrow terms: the importer's cash put up for this cargo. */
     escrowAmount?: number;

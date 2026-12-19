@@ -12,6 +12,7 @@ import {
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
   getSimulationMonth,
+  getSimulationYear,
   getStrategicLaborMarkets,
   getStrategicProcurementOrders,
   getWorldContext,
@@ -34,6 +35,7 @@ import { yieldToHost } from "@/simulation/ports";
 import { postBurgCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
+import { reviewExtractionCrews } from "./basicEmployment";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
@@ -89,6 +91,7 @@ import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
 // Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
 import "./forgeCharcoalFloor";
+import { hasCraftMoneyObserver, observeCraftMoney } from "./craftMoneyObserver";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
   DEMAND_PRIORITY,
@@ -137,10 +140,9 @@ import { Minting } from "./minting";
 import {
   type ExpectedWorkerArgs,
   expectedDomainWorkerPoints,
-  expectedWorkerPeople,
   expectedWorkerPoints,
-  getOccupationalRow,
   getOccupationalRowForGood,
+  OCCUPATIONAL_CALIBRATION,
   type OccupationalCalibrationRow,
   type OccupationalPool
 } from "./occupationalCalibration";
@@ -227,7 +229,9 @@ import {
   SOFT_SOAP,
   WHITE_SOAP
 } from "./townSoap";
+import { getFeltTownToolStock, getTownToolOutputMultiplier } from "./townToolStock";
 import { TradeSecurity } from "./tradeSecurity";
+import { getDrinkSellingWorkPoints, getTownBreadWorkPoints, getTownMendingWorkPoints } from "./tradeServiceWork";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { recordUrbanCraftCapacity } from "./urbanCraftCapacity";
 import { refreshMillPlans } from "./villageMills";
@@ -235,6 +239,7 @@ import { advanceViticultureAllocationShares, getViticultureAllocationMultiplier 
 import { VolcanicOperations } from "./volcanicOperations";
 import { settleWinterSlaughter } from "./winterSlaughterSettlement";
 import { hasPhysicalWoodRecipe } from "./woodRecipeContracts";
+import { recordWoolHerdPrices } from "./woolHerdBalance";
 
 export type {
   DealRecord,
@@ -464,6 +469,65 @@ export function solveRuralBudgetScale(openBudget: number, entries: readonly Rura
   return scale;
 }
 
+/** A manufacture's lots after each cap (executeManufacture), for observation; `materials` is NaN where not checked. */
+export interface ManufactureCapEvent {
+  burgId: number;
+  marketId: number;
+  goodId: number;
+  /** Lots the labour offered makes. */
+  labour: number;
+  /** Lots the action allows (the calibrated target left, the recipe's yield). */
+  target: number;
+  /** Lots the town's purse pays at the planned cost; infinite with no cost. */
+  funds: number;
+  /** Lots the market's inputs allow, before the fresh cost check. */
+  materials: number;
+  /** Lots made (0 when it failed). */
+  made: number;
+  /** Labour points a lot took (NaN when it failed before the labour was known). */
+  laborPerLot: number;
+  reason: ProductionConstraint | null;
+}
+
+let manufactureCapObserver: ((event: ManufactureCapEvent) => void) | null = null;
+
+/** A town's month of production at its end, for observation. */
+export interface BurgProductionEndEvent {
+  burgId: number;
+  marketId: number;
+  /** Craft workforce and the points used, in labour points. */
+  workforce: number;
+  used: number;
+  /** Craft credit the town drew before production (drawCraftCredit). */
+  creditDrawn: number;
+  /** The town's treasury when production began, after the credit. */
+  treasuryAtStart: number;
+  /** The town's treasury after the month's production. */
+  treasury: number;
+  /** Calibrated lots still unmade, by good id. Read only. */
+  remainingCalibratedLots: ReadonlyMap<number, number>;
+  /** The calibrated lots the month began with, by good id: [lots, the authored floor before the reserve, reserve factor, ordered lots]. */
+  calibratedTargets: ReadonlyMap<number, readonly [number, number, number, number]>;
+  /** The urban table's expected craft workers (population points), by pool; guild crafts only. */
+  expectedByPool: ReadonlyMap<OccupationalPool, number>;
+  /** The village shoemakers' labour points (farm people, outside `workforce` and `used`). */
+  villageShoemakerUsed: number;
+  /** The month's planning and execution diagnostics. Read only. */
+  diagnostics: ProductionCycleDiagnostic | undefined;
+}
+
+let burgProductionEndObserver: ((event: BurgProductionEndEvent) => void) | null = null;
+
+/** Observation only (docs/analytics): sees each town's month of production at its end. */
+export function setBurgProductionEndObserver(observer: ((event: BurgProductionEndEvent) => void) | null): void {
+  burgProductionEndObserver = observer;
+}
+
+/** Observation only (docs/analytics): sees each manufacture's caps. */
+export function setManufactureCapObserver(observer: ((event: ManufactureCapEvent) => void) | null): void {
+  manufactureCapObserver = observer;
+}
+
 export class ProductionModule {
   /** Burg population points per market, counted once a production cycle. */
   private urbanPopulationByMarket: Map<number, number> | null = null;
@@ -568,8 +632,36 @@ export class ProductionModule {
       )
     );
     // Book credit tides the workshops over the months the purse is low (craftCredit.ts).
-    drawCraftCredit(burg);
+    const creditDrawn = drawCraftCredit(burg);
+    const treasuryAtStart = burg.treasury ?? 0;
+    const startLots = burgProductionEndObserver ? new Map(state.remainingCalibratedLots) : null;
     const craftWorkersUsed = this.runWorkerLoop(cycle.index, state);
+    if (burgProductionEndObserver && startLots) {
+      const calibratedTargets = new Map<number, readonly [number, number, number, number]>();
+      for (const [goodId, lots] of startLots) {
+        const [floor, reserve] = state.calibratedTargetTrace?.get(goodId) ?? [lots, 1];
+        calibratedTargets.set(goodId, [lots, floor, reserve, state.orderedCalibratedLots.get(goodId) ?? 0]);
+      }
+      const populationRate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
+      const expectedArgs = this.getExpectedWorkerArgs(state, populationRate);
+      const expectedByPool = new Map<OccupationalPool, number>();
+      for (const row of OCCUPATIONAL_CALIBRATION)
+        if (row.guildDomain) expectedByPool.set(row.pool, expectedWorkerPoints({ ...expectedArgs, row }));
+      burgProductionEndObserver({
+        burgId: burg.i ?? 0,
+        marketId: market.i,
+        workforce: state.workforce,
+        used: craftWorkersUsed.total,
+        creditDrawn,
+        treasuryAtStart,
+        treasury: burg.treasury ?? 0,
+        remainingCalibratedLots: state.remainingCalibratedLots,
+        calibratedTargets,
+        expectedByPool,
+        villageShoemakerUsed: craftWorkersUsed.village,
+        diagnostics: state.productionDiagnostics
+      });
+    }
     recordUrbanCraftCapacity(
       burg.i,
       market.i,
@@ -647,10 +739,12 @@ export class ProductionModule {
   }
 
   /**
-   * The victualling and leather trades' work on the month's carcasses and bread (§6.4). The
-   * butchers dress and sell the Meat the town bought; the tanners work the hides its market took
-   * in, shared by the market's towns by people; the bakers bake for the townsfolk the staple fed.
-   * None of it makes a Good.
+   * The victualling and leather trades' work on the month's carcasses and bread (§6.4), and the
+   * selling and mending that make no Good (docs/plan/labor-per-good.md §10 L4). The butchers dress
+   * and sell the Meat the town bought; the tanners work the hides its market took in, shared by the
+   * market's towns by people; the bakers bake the bread the town ate and sell that of the mills'
+   * flour; the alewives and coopers sell the ale and casks the town made; the old-clothes dealers,
+   * menders and cobblers work on what the townspeople wear out (tradeServiceWork.ts).
    * @internal A step of PRODUCTION_CYCLE_STEPS.
    */
   recordCarcassAndBreadWork(cycle: ProductionCycle, slaughter: SlaughterResult): void {
@@ -659,7 +753,6 @@ export class ProductionModule {
     for (const [burgId, wains] of slaughter.meatBoughtByBurg)
       this.recordServiceEmployment(cycle, burgId, "victualling", laborPointsForLots("Meat", wains, rate));
 
-    const baking = getOccupationalRow("baking");
     for (const burg of cycle.sortedBurgs) {
       if (!burg.i || burg.removed || !burg.market) continue;
       const market = Markets.get(burg.market);
@@ -669,19 +762,22 @@ export class ProductionModule {
         const share = rn(burg.population || 0, 2) / marketPopulation;
         this.recordServiceEmployment(cycle, burg.i, "leather", laborPointsForLots("Leather", hides * share, rate));
       }
-      const consumption = market?.foodLedger?.monthlyConsumption;
-      const fedShare = consumption?.urbanNeed ? Math.min(1, consumption.urbanSupplied / consumption.urbanNeed) : 0;
-      if (fedShare > 0) {
-        const people = expectedWorkerPeople({
-          row: baking,
-          laborPeople: laborPeople(rn(burg.population || 0, 2), rate),
-          port: Boolean(burg.port),
-          capital: Boolean(burg.capital),
-          hasQuarry: false,
-          employmentScale: getCraftEmploymentScale()
-        });
-        this.recordServiceEmployment(cycle, burg.i, "baking", peopleToPoints(people * fedShare, rate));
+      const diet = market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burg.i];
+      this.recordServiceEmployment(cycle, burg.i, "baking", getTownBreadWorkPoints(diet, rate));
+      let beerLots = 0;
+      let barrelLots = 0;
+      for (const record of getBurgProductionRecords(burg)) {
+        if (!isMfgRecord(record)) continue;
+        const name = Goods.get(record.goodId)?.name;
+        if (name === "Beer") beerLots += record.units;
+        else if (name === "Barrels") barrelLots += record.units;
       }
+      const selling = getDrinkSellingWorkPoints(beerLots, barrelLots, rate);
+      this.recordServiceEmployment(cycle, burg.i, "brewing", selling.brewing);
+      this.recordServiceEmployment(cycle, burg.i, "woodworking", selling.cooperage);
+      const mending = getTownMendingWorkPoints(rn(burg.population || 0, 2), rate);
+      this.recordServiceEmployment(cycle, burg.i, "textiles", mending.textiles);
+      this.recordServiceEmployment(cycle, burg.i, "leather", mending.leather);
       // The millers work what the town's mills ground this month; their guild is the bakers'
       // (occupationalCalibration.ts `milling`, grain-milling-methods.md §4.6).
       const milling = market?.foodLedger?.monthlyMilling;
@@ -948,10 +1044,13 @@ export class ProductionModule {
     population: number,
     index: ProductionIndex,
     marketId: number
-  ): Pick<BurgProductionState, "remainingCalibratedLots" | "orderedCalibratedLots"> {
+  ): Pick<BurgProductionState, "remainingCalibratedLots" | "orderedCalibratedLots" | "calibratedTargetTrace"> {
     const remainingCalibratedLots = new Map<number, number>();
     const orderedCalibratedLots = new Map<number, number>();
-    if (!getEconomyCalibrationState().applyCalibration) return { remainingCalibratedLots, orderedCalibratedLots };
+    // Observation only: the floor before the reserve throttle, and the throttle.
+    const calibratedTargetTrace = burgProductionEndObserver ? new Map<number, [number, number]>() : undefined;
+    if (!getEconomyCalibrationState().applyCalibration)
+      return { remainingCalibratedLots, orderedCalibratedLots, calibratedTargetTrace };
 
     // A cartwright's order is made on top of the authored floor: Harnesses' floor covers only the
     // cavalry's, so the smiths could not make the fittings the carts went without (§10.12).
@@ -1027,7 +1126,9 @@ export class ProductionModule {
           marketLots = floor;
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
         }
-        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        calibratedTargetTrace?.set(good.i, [lots, reserve]);
+        lots *= reserve;
       } else if (lots > 0) {
         // Apply the same 3-month reserve throttle to fixture-based calibrated goods (e.g. Paper, Lime)
         // so recipe-derived goods do not accumulate unboundedly when downstream demand is tiny.
@@ -1038,7 +1139,9 @@ export class ProductionModule {
           capital,
           market
         });
-        lots *= calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
+        calibratedTargetTrace?.set(good.i, [lots, reserve]);
+        lots *= reserve;
       }
       // Merchants' orders for short markets elsewhere, shared by the market's towns by their hands
       // (docs/plan/merchant-production-orders.md §2.3).
@@ -1053,7 +1156,7 @@ export class ProductionModule {
       remainingCalibratedLots.set(good.i, Math.max(0, lots) + ordered);
       if (ordered > 0) orderedCalibratedLots.set(good.i, ordered);
     }
-    return { remainingCalibratedLots, orderedCalibratedLots };
+    return { remainingCalibratedLots, orderedCalibratedLots, calibratedTargetTrace };
   }
 
   private getUrbanPopulationOfMarket(marketId: number): number {
@@ -1134,6 +1237,8 @@ export class ProductionModule {
       ? TransportAssetOrders.consumePlannedWork(burgId, state.workforce)
       : { total: 0, byDomain: new Map<CraftKnowledgeDomain, number>() };
     let workersUsed = reservedTransportWork.total;
+    // The village shoemakers' labour: farm people, not the town's workforce.
+    let villageWorkersUsed = 0;
     const byDomain = new Map<CraftDomainEmploymentRecord["domain"], number>();
     // Key Decision 10 (docs/plan/craft-demand-calibration.md): transport-asset construction labor
     // still draws down the Burg's population-point production budget (reservedTransportWork.total,
@@ -1256,21 +1361,24 @@ export class ProductionModule {
         if (row) localGoods.push({ good, row });
       }
 
-      const failedGoodIds = new Set<number>();
-      for (const { good, row } of localGoods) {
-        state.activeGoalGoodId = null;
-        // The stage spends none of the Burg's steps: a step is a population point of work, and a
-        // town of 3,000 people with three of them had no step left for its shoemakers after its
-        // first goods (2101: 391 of 400 towns hit the step limit). Its own bound is a few
-        // attempts a good, for an ingredient or two before the good itself.
+      // One good's local attempts, up to `lotsLeft()` of the good itself. The stage spends none of
+      // the Burg's steps: a step is a population point of work, and a town of 3,000 people with
+      // three of them had no step left for its shoemakers after its first goods (2101: 391 of 400
+      // towns hit the step limit). Its own bound is a few attempts a good, for an ingredient or two
+      // before the good itself. With a `crew`, the good itself is made with the crew's labour, not
+      // the town's (the village shoemakers); its ingredients are still the town's work. False when
+      // an attempt found no materials or margin, or spent no labour.
+      const runLocalAttempts = (
+        good: Good,
+        row: OccupationalCalibrationRow | null,
+        lotsLeft: () => number,
+        crew?: { left: number }
+      ): boolean => {
+        const laborPerLot = laborPointsForLots(good.name, 1, populationRate);
         for (let attempt = 0; attempt < LOCAL_STAGE_ATTEMPTS_PER_GOOD; attempt++) {
-          if (this.getLocalCalibratedLots(state, good.i) <= 0.001) break;
-          const workersLeft = Math.min(
-            state.workforce - workersUsed,
-            row
-              ? craftLeft(row)
-              : this.getLocalCalibratedLots(state, good.i) * laborPointsForLots(good.name, 1, populationRate)
-          );
+          if (lotsLeft() <= 0.001) break;
+          const townLeft = Math.min(state.workforce - workersUsed, row ? craftLeft(row) : lotsLeft() * laborPerLot);
+          const workersLeft = crew ? crew.left : townLeft;
           const workerFraction = Math.min(1, workersLeft);
           if (workerFraction <= 1e-9) break;
 
@@ -1284,36 +1392,58 @@ export class ProductionModule {
             workerFraction,
             [good]
           );
-          if (!decision) {
-            failedGoodIds.add(good.i); // No materials or no margin this cycle.
-            break;
-          }
+          if (!decision) return false; // No materials or no margin this cycle.
           state.activeGoalGoodId = decision.goalGoodId;
 
           const actionGood = decision.action.good;
-          let laborBudget = state.remainingCalibratedLots.has(actionGood.i)
-            ? this.getCalibratedLaborBudget(state, actionGood, workersLeft, populationRate)
-            : workerFraction;
+          const byCrew = crew != null && actionGood.i === good.i;
+          let laborBudget = byCrew
+            ? crew.left
+            : state.remainingCalibratedLots.has(actionGood.i)
+              ? this.getCalibratedLaborBudget(state, actionGood, townLeft, populationRate)
+              : Math.min(1, townLeft);
           // The town's own need only; its orders are made in phase 1b and phase 2.
-          if (actionGood.i === good.i)
-            laborBudget = Math.min(
-              laborBudget,
-              this.getLocalCalibratedLots(state, good.i) * laborPointsForLots(good.name, 1, populationRate)
-            );
+          if (actionGood.i === good.i) laborBudget = Math.min(laborBudget, lotsLeft() * laborPerLot);
           const { yieldLots, laborUsed } = this.executeManufacture(state, index, decision, laborBudget);
           // A failure here is the town's purse or margin, not the State's: phase 1b's state-funded
           // orders and phase 2 still try the good, so it is not skipped for the rest of the cycle.
           const localSkips = new Set<number>();
           this.settleCalibratedProduction(state, actionGood.i, yieldLots, laborUsed, true, localSkips);
-          if (row) spend(row, getCraftDomainForGood(actionGood.name), laborUsed);
+          if (byCrew) {
+            crew.left -= laborUsed;
+            villageWorkersUsed += laborUsed;
+          } else if (row) spend(row, getCraftDomainForGood(actionGood.name), laborUsed);
           else workersUsed += laborUsed;
           // A good whose whole target, orders included, is made is done for the cycle.
           if ((state.remainingCalibratedLots.get(actionGood.i) ?? 1) <= 0.001) skippedGoodIds.add(actionGood.i);
-          if (laborUsed <= 1e-9) {
-            failedGoodIds.add(good.i);
-            break;
-          }
+          if (laborUsed <= 1e-9) return false;
           if (localSkips.has(good.i)) break;
+        }
+        return true;
+      };
+
+      const failedGoodIds = new Set<number>();
+      for (const { good, row } of localGoods) {
+        state.activeGoalGoodId = null;
+        // The farm families' share of the market's shoes is the village shoemakers' work; the town's
+        // shoemakers make the townsfolk's (docs/plan/labor-per-good.md §8 item 3).
+        const villageLots = this.getVillageShoemakerLots(state, good);
+        if (!runLocalAttempts(good, row, () => this.getLocalCalibratedLots(state, good.i) - villageLots))
+          failedGoodIds.add(good.i);
+        if (villageLots > 0.001) {
+          const start = this.getLocalCalibratedLots(state, good.i);
+          const crew = { left: this.getVillageShoemakerPoints(state, populationRate) };
+          state.activeGoalGoodId = null;
+          runLocalAttempts(
+            good,
+            row,
+            () =>
+              Math.min(
+                villageLots - (start - this.getLocalCalibratedLots(state, good.i)),
+                this.getLocalCalibratedLots(state, good.i)
+              ),
+            crew
+          );
         }
       }
 
@@ -1498,7 +1628,7 @@ export class ProductionModule {
       null,
       step >= maxSteps ? ["stepLimit"] : workersUsed >= state.workforce - 1e-9 ? ["otherWork"] : []
     );
-    return { total: workersUsed, byDomain };
+    return { total: workersUsed, byDomain, village: villageWorkersUsed };
   }
 
   /**
@@ -1542,7 +1672,6 @@ export class ProductionModule {
     const market = state.burg.market ? Markets.get(state.burg.market) : undefined;
     return {
       laborPeople: people,
-      ruralShoemakerPeople: getRuralShoemakerPeople(people, market),
       ruralChandlerPeople: getRuralChandlerPeople(people, market),
       populationRate,
       port: Boolean(state.burg.port),
@@ -1552,6 +1681,22 @@ export class ProductionModule {
       technologyAdopted: id => isTechnologyStageAtLeast(getTechnologyStage(id, stateId), "adopted"),
       employmentScale: getCraftEmploymentScale()
     };
+  }
+
+  /**
+   * The farm families' share of a town's Boots lots this cycle, which the village shoemakers make
+   * (docs/plan/labor-per-good.md §8 item 3). Zero for other goods and when only the towns buy.
+   */
+  private getVillageShoemakerLots(state: BurgProductionState, good: Good): number {
+    if (good.name !== "Boots" || !isCountrysideGood(good.name)) return 0;
+    const ruralShare = 1 - 1 / getMarketBuyerFactor(state.market);
+    return Math.max(0, this.getLocalCalibratedLots(state, good.i) * ruralShare);
+  }
+
+  /** The village shoemakers counted in a town (`ruralShoemakersPerThousand`), in labour points. */
+  private getVillageShoemakerPoints(state: BurgProductionState, populationRate: number): number {
+    const people = getRuralShoemakerPeople(laborPeople(state.population, populationRate), state.market);
+    return peopleToPoints(people, populationRate);
   }
 
   /** A good's calibrated lots left this cycle for the town's own use, net of the orders on top of it. */
@@ -1639,7 +1784,10 @@ export class ProductionModule {
     const technologyBonus =
       domain === "textiles" && state.burg.state ? getMechanizedTextilesOutputMultiplier(state.burg.state) : 1;
     const discontentMultiplier = getDiscontentLaborMultiplier(state.burg.discontent);
+    // A short town tool stock makes every craft lot take more labour (iron-distribution.md §5 J-1.10 option F-town).
+    const townToolMultiplier = getTownToolOutputMultiplier(getFeltTownToolStock(state.market.i, state.burg.state ?? 0));
     const outputMultiplier =
+      townToolMultiplier *
       cultureModifier *
       guildBonus *
       technologyBonus *
@@ -1647,8 +1795,26 @@ export class ProductionModule {
       discontentMultiplier *
       (smithingProgram?.outputMultiplier ?? 1);
     const physicalRecipe = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
+    // Observation only: the lots each cap left (setManufactureCapObserver).
+    const caps = {
+      labour: Number.NaN,
+      target: maxYield,
+      funds: Number.POSITIVE_INFINITY,
+      materials: Number.NaN,
+      laborPerLot: Number.NaN
+    };
+    const observeCaps = (made: number, reason: ProductionConstraint | null) =>
+      manufactureCapObserver?.({
+        burgId: state.burg.i ?? 0,
+        marketId: state.market.i,
+        goodId: good.i,
+        ...caps,
+        made,
+        reason
+      });
     const failed = (reason: ProductionConstraint) => {
       recordProductionDiagnostic(state.productionDiagnostics, "execution", good.i, [reason]);
+      observeCaps(0, reason);
       return { yieldLots: 0, laborUsed: 0 };
     };
     if (!(outputMultiplier > 0)) return failed("productivity");
@@ -1658,6 +1824,8 @@ export class ProductionModule {
     const baseLaborPerLot = applyCalibration ? Math.max(1e-9, laborPointsForLots(good.name, 1, populationRate)) : 1;
     const laborPerLot = baseLaborPerLot / (physicalRecipe ? outputMultiplier : 1);
     const desiredLots = laborBudget / laborPerLot;
+    caps.labour = desiredLots;
+    caps.laborPerLot = laborPerLot;
     let actualYield = Math.min(desiredLots, maxYield);
     // A State's military order is made on the town's own money and bought by the State from the market
     // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
@@ -1692,6 +1860,7 @@ export class ProductionModule {
     const costPerLot = ingredientCostPerUnit + wageCostPerLot;
     if (costPerLot > 0) {
       const affordableYield = Math.max(0, availableFunds) / costPerLot;
+      caps.funds = affordableYield;
       actualYield = Math.min(actualYield, affordableYield);
     }
     // A cask goes out full and must come back before it is filled again: the market's empties and
@@ -1739,6 +1908,7 @@ export class ProductionModule {
           const fromMarket = Math.max(0, lots * ingredient.amount - (state.inventory[ingredient.goodId] || 0));
           return total + fromMarket * Markets.quoteMarket(state.market, ingredient.goodId, state.burg.i).buyPrice;
         }, 0);
+      caps.materials = actualYield;
       const cost = freshCost(actualYield);
       if (cost > Math.max(0, availableFunds) && cost > 0) actualYield *= Math.max(0, availableFunds) / cost;
       if (actualYield <= 0.001) return failed(cost > 0 && !(availableFunds > 0) ? "funds" : "materials");
@@ -1746,6 +1916,7 @@ export class ProductionModule {
     if (actualYield <= 0.001)
       return failed(costPerLot > 0 && availableFunds / costPerLot <= 0.001 ? "funds" : "outputTarget");
     const laborUsed = actualYield * laborPerLot;
+    observeCaps(actualYield, null);
 
     // Physical recipes improve work speed, never create material through an output bonus.
     const produced = physicalRecipe ? actualYield : rn(actualYield * outputMultiplier, 2);
@@ -1871,6 +2042,7 @@ export class ProductionModule {
       producedByproducts.push({ goodId: byproduct.goodId, units });
     }
 
+    let reuseBill = 0;
     if (containerUse) {
       const circulation = ensureContainerCirculation(state.market);
       const filledLots = actualYield * filledPerLot;
@@ -1883,7 +2055,7 @@ export class ProductionModule {
       );
       recordContainerFilling(circulation, containerUse.drink, containerUse.container, filledLots, draw);
       // Washing and mending the empties is the brewer's work, paid to the town's households.
-      const reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
+      reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
       if (reuseBill > 0) {
         postBurgCash(state.burg, -reuseBill, "craft.reuse");
         recordCraftSpend(state.burg.i, reuseBill);
@@ -1900,6 +2072,17 @@ export class ProductionModule {
     }
 
     this.addDemandCoverage(state.demandCoverage, good.i, produced, index.demandCoverageByGood);
+    if (hasCraftMoneyObserver()) {
+      observeCraftMoney({
+        kind: "make",
+        burgId: state.burg.i ?? 0,
+        goodId: good.i,
+        units: produced,
+        materialCost,
+        wages: wageBill,
+        reuse: reuseBill
+      });
+    }
 
     const record: MfgRecord = { goodId: good.i, units: produced, recipe };
     if (producedByproducts.length) record.byproducts = producedByproducts;
@@ -1992,6 +2175,7 @@ export class ProductionModule {
       const consigned = consign
         ? Markets.consign({ burg: state.burg, good, units: units - (deal?.units ?? 0), exactUnits })
         : 0;
+      if (consigned > 0) observeCraftMoney({ kind: "consigned", burgId: state.burg.i ?? 0, goodId, units: consigned });
       recordBurgShelf("burgShelfUnsold", goodId, units - (deal?.units ?? 0) - consigned, state.market.i, state.burg.i);
       if (!deal) continue;
 
@@ -2021,6 +2205,14 @@ export class ProductionModule {
       } else {
         phaseRevenue += revenue;
       }
+      observeCraftMoney({
+        kind: "sale",
+        burgId: state.burg.i ?? 0,
+        goodId,
+        units: deal.units,
+        revenue,
+        guildShare
+      });
       if (state.burg.i && isSmithingWorkshopProductGood(good.name)) {
         SmithingWorkshopAccounting.recordSale(state.burg.i, good.i, deal.units, revenue, guildShare);
       }
@@ -3003,6 +3195,8 @@ function parseCraftDomainKey(key: string): [number, CraftDomainEmploymentRecord[
 type CraftWorkerUsage = {
   total: number;
   byDomain: Map<CraftDomainEmploymentRecord["domain"], number>;
+  /** The village shoemakers' labour points, outside the town's workforce. */
+  village: number;
 };
 
 type IncrementalProductionOptions = {
@@ -3050,6 +3244,8 @@ type BurgProductionState = {
   remainingCalibratedLots: Map<number, number>;
   /** The part of remainingCalibratedLots' seed that is ordered work on top of the authored floor. */
   orderedCalibratedLots: ReadonlyMap<number, number>;
+  /** Observation only (setBurgProductionEndObserver): good id → [floor lots before the reserve, reserve factor]. */
+  calibratedTargetTrace?: ReadonlyMap<number, readonly [number, number]>;
 };
 
 type DemandEffect = { multiplier: number; category: DemandCategory | null };
@@ -3253,6 +3449,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             }
           },
           {
+            // Monthly, not with the year: a mine that cut its crew for a glut hired again a year late
+            // (docs/plan/iron-distribution.md §5 J-1.6 step 2).
+            id: "reviewExtractionCrews",
+            run: () => reviewExtractionCrews(getSimulationYear() * 12 + getSimulationMonth())
+          },
+          {
             id: "MineOperations.produceMonth",
             moves: ["goods", "market", "urbanHousehold", ...RIGHT_HOLDERS],
             run: () => MineOperations.produceMonth()
@@ -3345,6 +3547,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             moves: ["goods"],
             run: () => Markets.initializeMarketPrices()
           },
+          // The month's wool price, for the flocks' target (woolHerdBalance.ts).
+          { id: "recordWoolHerdPrices", run: () => recordWoolHerdPrices() },
           // Idle hulls move to waiting cargo before hull orders read the sea shortfall.
           {
             id: "beginPortProductionCycle",
@@ -3624,10 +3828,11 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
                 c.production.recordServiceEmployment(built(c), burgId, "textiles", points)
               )
           },
-          // The households pay only with the `householdGoodsPayment` setting on "pay".
+          // The farm families pay for their part (`householdGoodsPayment` countryside), the towns too with "pay";
+          // otherwise the towns' treasuries may pay for the consigned goods their households took (`freeGoodsTownPayment`).
           {
             id: "settleFoodProcessingHouseholds",
-            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            moves: ["goods", "market", "burg", "urbanHousehold", "ruralHousehold"],
             run: () => settleFoodProcessingHouseholds()
           },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
@@ -3639,7 +3844,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           {
             id: "settleIronwareBuyers",
-            moves: ["goods", "market", "burg", "state"],
+            moves: ["goods", "market", "burg", "ruralHousehold", "state"],
             run: () => settleIronwareBuyers()
           },
           {

@@ -12,5 +12,11 @@ export interface QuarryOperation {
    */
   toolsInvestmentStock?: number;
   annualOutputTons: { stone?: number; marble?: number };
+  /**
+   * Price ÷ base value of each good it hires its crew for, by Good id, one entry a production month, the
+   * latest last and at most `extractionHiringPriceMonths` long. The annual crew review hires at their mean
+   * (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11). Undefined is no month yet: the current price.
+   */
+  priceRatioMonths?: Record<number, number[]>;
   active: boolean;
 }

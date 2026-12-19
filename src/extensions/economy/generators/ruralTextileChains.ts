@@ -1,5 +1,5 @@
 /** Supported household fiber/weaving/tailoring routes; specialist and gated recipes stay in workshops. */
-import { getGoodDemandCalibration } from "./craftDemandCalibration";
+import { getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
 import type { Good } from "./goodsGeneratorTypes";
 
 export interface RuralTextileChain {
@@ -43,7 +43,7 @@ function inputAmounts(
 
 /** Callers supply enabled goods. Only plain single-input recipes are eligible for home processing. */
 export function getRuralTextileChains(goods: readonly Good[]): RuralTextileChain[] {
-  const labor = (good: Good) => (getGoodDemandCalibration(good.name)?.laborPointsPerLotAtDefaultRate ?? 0) * 1000;
+  const labor = (good: Good) => (getLaborPointsPerLotAtDefaultRate(good.name) ?? 0) * 1000;
   const routes = [
     ["Wool", "Wool Cloth", "Wool Garments"],
     ["Wool", "Undyed Wool Cloth", "Undyed Wool Garments"],

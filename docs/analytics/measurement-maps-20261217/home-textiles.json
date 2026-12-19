@@ -1,0 +1,42 @@
+{
+ "2101": {
+  "base": {
+   "laborUsed": 133334.129,
+   "laborCapacity": 145108.577,
+   "garments": 241.129,
+   "blankets": 136.731,
+   "boughtClothGarments": 4.447,
+   "boughtClothBlankets": 0.0
+  }
+ },
+ "2103": {
+  "base": {
+   "laborUsed": 183302.245,
+   "laborCapacity": 243204.296,
+   "garments": 341.149,
+   "blankets": 216.742,
+   "boughtClothGarments": 13.469,
+   "boughtClothBlankets": 1.066
+  }
+ },
+ "2104": {
+  "base": {
+   "laborUsed": 159871.393,
+   "laborCapacity": 211915.099,
+   "garments": 306.601,
+   "blankets": 118.105,
+   "boughtClothGarments": 10.939,
+   "boughtClothBlankets": 0.253
+  }
+ },
+ "2113": {
+  "base": {
+   "laborUsed": 195739.297,
+   "laborCapacity": 246265.033,
+   "garments": 365.581,
+   "blankets": 162.945,
+   "boughtClothGarments": 9.926,
+   "boughtClothBlankets": 0.045
+  }
+ }
+}

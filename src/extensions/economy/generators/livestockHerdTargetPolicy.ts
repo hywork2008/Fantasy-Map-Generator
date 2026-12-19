@@ -51,12 +51,14 @@ export function getHorseDraughtShare(period: string | undefined): number {
  */
 export const CATTLE_FOLLOWERS_PER_DRAUGHT_OX = 2;
 /**
- * Sheep for domestic wool, mutton and manure per rural inhabitant. England's 3.4-4.8 sheep per head
- * (Broadberry Table 4, Allen Table 2) carried the wool export; its home clip of about 0.84 kg a
- * person at 0.67 kg a fleece needs about 1.3. Export demand is left to the market. The default of
- * the `sheepPerRuralPerson` setting (docs/plan/sheep-target-setting.md).
+ * Sheep for domestic wool, mutton and manure per rural inhabitant: the default of the `sheepPerRuralPerson`
+ * setting (docs/plan/sheep-target-setting.md, labor-per-good.md §10.7). 3.5 is within England's 3.4-4.8 sheep
+ * a head of c.1300 (Broadberry Table 4, Allen Table 2) and about what the homes' clothes of per-person-needs.md
+ * §7.2 take without any export; the wool herd factor (woolHerdBalance.ts) moves each market's flocks from it by
+ * the wool price. Was 1.3, the home clip of about 0.84 kg a person before those clothes. Exports are left out
+ * until the feed and the herders allow flocks beyond the home use.
  */
-export const SHEEP_PER_RURAL_PERSON = 1.3;
+export const SHEEP_PER_RURAL_PERSON = 3.5;
 
 /** Sheep (goats included where they browse) kept per rural inhabitant, from Simulation settings. */
 export function getSheepPerRuralPerson(): number {

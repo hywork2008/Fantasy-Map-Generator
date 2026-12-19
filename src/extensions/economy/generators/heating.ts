@@ -9,6 +9,7 @@
  * from a map's latitude at generation time.
  */
 
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import {
   getEconomicMonth,
   getGoods,
@@ -48,13 +49,15 @@ export const COMFORT_TEMPERATURE_C = 18;
  * an English climate (Warde found ~1 m³ could be supplied there in 1550, low for northern Europe)
  * and 2.5–3 m³ in Scandinavian ones (docs/plan/farm-labour-calibration.md §21.2, §22).
  */
-export const BASE_HEATING_UNITS_PER_1000_RESIDENTS_MONTH = 20;
+export const BASE_HEATING_UNITS_PER_1000_RESIDENTS_MONTH =
+  (PER_PERSON_NEEDS.heatingFuel.amount * 1_000) / 12 / WOOD_M3_PER_UNIT;
 /**
  * Fuel every household burns in any month and climate: the hearth fire for cooking (0.35 m³ a head
  * a year), bread baked in a shared village or town oven (0.1) and small-scale brewing (0.05).
  * 0.5 m³ a head a year (§21.2, §22).
  */
-export const BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH = (0.5 * 1_000) / 12 / WOOD_M3_PER_UNIT;
+export const BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH =
+  (PER_PERSON_NEEDS.cookingFuel.amount * 1_000) / 12 / WOOD_M3_PER_UNIT;
 /**
  * Heat of one Coal unit (a tonne, ~27 GJ) in Wood units (10 m³ of mixed firewood, ~6.5 t at
  * ~15 GJ/t, ~100 GJ) (§22).

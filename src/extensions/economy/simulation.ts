@@ -215,7 +215,7 @@ import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { settleStartMoney } from "./generators/startMoney";
-import { settleStartProvisioning } from "./generators/startProvisioning";
+import { settleStartHomeWool, settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
 import { StateSecretKnowledge } from "./generators/stateSecretKnowledge";
@@ -269,6 +269,7 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { enemyArmyPositions, stepWarIntensity, warIntensityCap } from "./generators/warFront";
+import { settleAnnualWoolHerdFactors } from "./generators/woolHerdBalance";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
 import { noteYardMaterialWait } from "./generators/yardMaterialReach";
 import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
@@ -608,6 +609,8 @@ function generateEconomyAfterProduction(step: GenerationStep): void {
   // the basic/service employment summary only exist after this reconcile. Use the
   // initial path so a settled starting world is not 75% urban-unemployed on day one.
   step("reconcileAnnualBasicEmploymentWorkers", () => reconcileAnnualBasicEmploymentWorkers({ initial: true }));
+  // After the first production has settled the farm homes' wool need (start-provisioning).
+  step("settleStartHomeWool", () => settleStartHomeWool());
   step("settleMonthlyHeating", () => settleMonthlyHeating());
   step("settleForestGlasshouses", () => settleForestGlasshouses());
   step("settleForestTarKilns", () => settleForestTarKilns());
@@ -1921,10 +1924,16 @@ function register(api: SimulationExtensionAPI): () => void {
     else markWorldBirthHerdsSettled();
     // Last year's salt, clothes and bedding for a world saved at birth (start-provisioning.md).
     settleStartProvisioning();
+    // A world saved at birth already holds its homes' settled plan.
+    settleStartHomeWool();
     // Iron long known in settled land, opened once on worlds saved before docs/plan/iron-supply.md I1.
     const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
+    // Before the furnaces are rebuilt, so they take the rescaled ores' capacity (docs/plan/iron-supply.md §26.23).
+    const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
+    runLoadedWorldMigration("farmToolStock");
     if (
       openedKnownDeposits ||
+      rescaledDeposits ||
       MineOperations.reanchorOperations() ||
       (!getSmelterOperations().length && getMineOperations().length)
     ) {
@@ -2301,6 +2310,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // Smooth per-state livestock husbandry progress (herd-generation lag) after fertilizer
     // investments and before fauna/agriculture recompute (docs/plan/economy/livestock-era-and-tech-hybrid.md §4.3).
     settleAnnualLivestockProgress();
+    // The flocks' target follows last year's wool price, before the herds are counted against it
+    // (docs/plan/wool-closed-market.md §2.1).
+    settleAnnualWoolHerdFactors();
     // Fauna population cohort update (docs/plan/biome-goods-producer-ecosystem.md §4, Phase 2):
     // its own once-per-year guard, independent of agriculture's — no-ops entirely when
     // options.ruralEcosystemDetail === "simplified" (§11.3). Runs before the occupation
@@ -2703,7 +2715,13 @@ function register(api: SimulationExtensionAPI): () => void {
       Goods.sync();
       Markets.initializeMarketPrices();
     }
-    if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
+    const rescaledDeposits = runLoadedWorldMigration("depositYieldScale");
+    runLoadedWorldMigration("farmToolStock");
+    if (
+      rescaledDeposits ||
+      MineOperations.reanchorOperations() ||
+      (!getSmelterOperations().length && getMineOperations().length)
+    ) {
       SmelterOperations.generate();
     }
     // No refreshEconomyForGunpowderEra() here: it used to regenerate every market and run a production

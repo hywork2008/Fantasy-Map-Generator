@@ -77,6 +77,7 @@ import {
 import { animalsPerMarketHead } from "./liveAnimalScale";
 import { YARD_HEADS_PER_RURAL_PERSON } from "./livestockHerdTargetPolicy";
 import { assessAnnualHerdRenewal } from "./livestockJointDemand";
+import { getSaltCullShare, getSaltSupportedHeads, getWildSaltFactors, takeSaltBirthFactor } from "./livestockSodium";
 import { getLandTransportDefinition } from "./tradeCargo";
 import { getVineyardAreaUsedHectares } from "./viticulture";
 import { getCellWildCaptureRight, isWildCaptureAllowed } from "./wildCaptureRightsPolicy";
@@ -231,9 +232,11 @@ export function getGrazedMonthlyOfftakeHeads(cellId: number, good: Good): number
   const renewal = getAnnualHerdRenewal(cellId, good);
   const capacity = getDomesticatedCarryingCapacity(cellId, good, 0);
   const excess = Math.max(0, cohortTotal(cohorts) + (renewal?.naturalNetHeads ?? 0) - capacity);
-  // Keepers sell the mouths last month's feed could not fill, beyond the year's increase
-  // (docs/plan/livestock-lean-condition.md §7).
-  const cull = cohortTotal(cohorts) * (getOrCreateLivestockFeedTable()?.[cellId]?.leanCullShare ?? 0);
+  // Keepers sell the mouths last month's feed or salt could not reach, beyond the year's increase
+  // (docs/plan/livestock-lean-condition.md §7, livestock-salt-shortage.md §5.4 の6).
+  const cull =
+    cohortTotal(cohorts) *
+    Math.max(getOrCreateLivestockFeedTable()?.[cellId]?.leanCullShare ?? 0, getSaltCullShare(cellId, good.name));
   // "toRenewal": the excess left is spread over the settlements left before the January renewal, so the
   // year's increase is all sold by then. "legacy" sells a twelfth of what is left each month,
   // which sells about 65% of it in a year (docs/plan/herd-offtake-spread.md).
@@ -341,7 +344,21 @@ export function getWildCarryingCapacity(cellId: number): number {
     0,
     physicalArea - cultivated - burgArea - pastureAreaUsed - vineyardAreaUsed - ancillaryArea
   );
-  return density * wildHabitatArea;
+  return density * wildHabitatArea * getWildSaltShares(cellId).capacity;
+}
+
+/**
+ * The cell's salt limit on its wild herds (docs/plan/livestock-salt-shortage.md §10.3 の1): `capacity` is the share of
+ * the biome's density its salt keeps, the wild horses' part and the other grazers' part each times its salt factor;
+ * `horses` is the wild horses' share of the Game the salt keeps. Inland, the grass gives a wild horse about 0.6 of its
+ * salt and the ruminants nearly all of theirs; salt licks, dry land and the sea shore make up the rest.
+ */
+function getWildSaltShares(cellId: number): { capacity: number; horses: number } {
+  const horseShare = getBiomeWildHorseShare(cellId);
+  const salt = getWildSaltFactors(cellId);
+  const horses = horseShare * salt.horses;
+  const capacity = (1 - horseShare) * salt.others + horses;
+  return { capacity, horses: capacity > 0 ? horses / capacity : 0 };
 }
 
 function getDemandHistoryKey(marketId: number, goodId: number): string {
@@ -834,7 +851,8 @@ function advanceCohortsOneYear(
   cohorts: FaunaCohorts,
   profile: FaunaSpeciesProfile,
   carryingCapacity: number,
-  gradualGrazingAdjustment = false
+  gradualGrazingAdjustment = false,
+  birthFactor = 1
 ): FaunaCohorts {
   if (carryingCapacity <= 0 && !gradualGrazingAdjustment) return { young: 0, breeding: 0, old: 0 };
 
@@ -846,7 +864,8 @@ function advanceCohortsOneYear(
     null,
     gradualGrazingAdjustment
   );
-  const born = cohorts.breeding >= MIN_BREEDING_HEADS ? renewal.birthsHeads : 0;
+  // Salt-starved herds bear fewer young (docs/plan/livestock-salt-shortage.md §5.4 の5).
+  const born = cohorts.breeding >= MIN_BREEDING_HEADS ? renewal.birthsHeads * birthFactor : 0;
 
   const youngMaturing = cohorts.young / Math.max(0.1, profile.youngMaturityYears);
   const breedingAging = cohorts.breeding / Math.max(0.1, profile.breedingTenureYears);
@@ -893,7 +912,8 @@ function advanceStockOneYear(
     existing,
     getSpeciesProfile(speciesKey),
     carryingCapacity,
-    isManagedHerdGood(speciesKey)
+    isManagedHerdGood(speciesKey),
+    takeSaltBirthFactor(cellId, speciesKey)
   );
   const unsupportedRemnant =
     isManagedHerdGood(speciesKey) && carryingCapacity <= 0 && cohortTotal(next) < MIN_UNSUPPORTED_GRAZED_HERD_HEADS;
@@ -1054,10 +1074,16 @@ export function getLastWildCaptureRecord(): WildCaptureRecord | null {
   return lastWildCapture;
 }
 
-function getWildHorseShareOfGame(cellId: number): number {
+/** The biome's share of wild horses in its Game before the salt limit (best tag wins). */
+function getBiomeWildHorseShare(cellId: number): number {
   const world = getWorldContext();
   const tags = world.biomesData.tags?.[world.pack.cells.biomeCode[cellId] ?? 0] ?? [];
   return tags.reduce((max, tag) => Math.max(max, WILD_HORSE_SHARE_OF_GAME_BY_TAG[tag] ?? 0), 0);
+}
+
+/** Share of a cell's Game that is wild horses, after the salt limit cut the horses more than the other grazers. */
+export function getWildHorseShareOfGame(cellId: number): number {
+  return getWildSaltShares(cellId).horses;
 }
 
 /**
@@ -1076,8 +1102,13 @@ export function captureWildLivestock(table: Record<string, FaunaCohorts>, goods:
       const herd = table[getStockKey(cellId, good.name)];
       const wild = table[getStockKey(cellId, WILD_SPECIES_KEY)];
       if (!herd || !wild) continue;
-      const target = getDomesticatedCarryingCapacity(cellId, good, 0);
       const heads = cohortTotal(herd);
+      // The herd is short only below both its pasture-and-labour target and the heads last year's salt kept: a herd
+      // cut by the want of salt is not refilled from the wild (docs/plan/livestock-salt-shortage.md §10.3 の2).
+      const target = Math.min(
+        getDomesticatedCarryingCapacity(cellId, good, 0),
+        getSaltSupportedHeads(cellId, good.name, heads)
+      );
       if (!(target > heads) || heads + (getAnnualHerdRenewal(cellId, good)?.naturalNetHeads ?? 0) > target) continue;
       if (!isWildCaptureAllowed(getCellWildCaptureRight(cellId))) {
         record.deniedCells++;

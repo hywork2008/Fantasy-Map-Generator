@@ -60,6 +60,8 @@
 2. 家の手仕事は、手元の羊毛を先に、払わずに使い、足りない分だけを市場の在庫から買う。手元の羊毛は市場の在庫に入らず、市場の材料の使い（`recipeInput`）にも数えない（庭の亜麻と同じ、[garden-flax-hemp.md](garden-flax-hemp.md) §3.1）。
 3. 手元に残す月数は、刈る回数（年1回）で決まる量で、設定にしない。
 
+2026-12-18 の変更（[labor-per-good.md](labor-per-good.md) §10.14）: 1年分を残すと、家の必要量が刈る量を上回る所で市場に羊毛が出ず、町の毛の布が止まった。残す月数は設定（`homeWoolKeepMonths`、新しい地図での既定 6）にした。1と3の「1年分」「設定にしない」は、これで置き換えた。地図を作る時に、家は6か月分の羊毛を持って始まる（[start-provisioning.md](start-provisioning.md) §6.8）。
+
 ## 7. 既定を止める（2026-11-23、ユーザーの決定）
 
 ### 7.1 問題（[wool-export-overlap-20261123.md](../analytics/wool-export-overlap-20261123.md)）

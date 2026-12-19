@@ -10,6 +10,7 @@ import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import { pow } from "@/simulation/deterministicMath";
 import { getErroneousAbandonmentRate, isErroneousKnowledgeEnabled } from "@/simulation/erroneousKnowledgeSettings";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import {
   BRIDGE_SKEW_TECHNOLOGY_GATES,
   type BridgeSkewTier,
@@ -535,6 +536,51 @@ function applyGunpowderTraditionBias(
   return !start || technologyStageRank(head) > technologyStageRank(start) ? head : start;
 }
 
+export const IRON_TOOLS_TECHNOLOGY_ID = "ironToolsAndDraftAnimals";
+
+/**
+ * Traditions whose peoples smelted no iron before contact (docs/plan/iron-distribution.md §5 J-1.8 option E2): the
+ * Mesoamericans worked obsidian and some copper, the Andes copper and bronze ("metallurgy without iron", Lechtman
+ * 1980), the Pacific islands no metal, the Inuit meteoritic iron and traded blades only; the elves follow the folklore
+ * of fairies shunning iron. West Africa, the Swahili coast and the Mongols smelted their own and are not here.
+ */
+const IRONLESS_TRADITIONS: ReadonlySet<string> = new Set(["nahua", "andean", "polynesian", "arctic", "elven"]);
+
+/**
+ * The highest start stage of `ironToolsAndDraftAnimals` for an ironless tradition in the period: none before the
+ * Age of Exploration, heard of in it and the maritime era (iron reached these peoples with the ships), and no cap
+ * after. Undefined when the period sets no cap.
+ */
+function ironlessStartCap(period: HistoricalPeriod | undefined): TechnologyStage | undefined {
+  const at = historicalPeriodIndex(period ?? "highMedieval");
+  if (at < historicalPeriodIndex("ageOfExploration")) return "locked";
+  if (at <= historicalPeriodIndex("maritimeEra")) return "known";
+  return undefined;
+}
+
+function applyIronlessTraditionCap(
+  def: TechnologyDefinition,
+  start: TechnologyStage | undefined,
+  stateId: number,
+  period: HistoricalPeriod | undefined
+): TechnologyStage | undefined {
+  if (def.id !== IRON_TOOLS_TECHNOLOGY_ID || !start) return start;
+  const tradition = stateTraditionId(stateId);
+  if (!tradition || !IRONLESS_TRADITIONS.has(tradition)) return start;
+  const cap = ironlessStartCap(period);
+  return cap && technologyStageRank(cap) < technologyStageRank(start) ? cap : start;
+}
+
+/**
+ * The stage a technology has in the map's period at its start, before any state's own bias. Land of no state has no
+ * technology rows; its people are read as living the period's ways (docs/plan/iron-distribution.md §5 J-1.8 option N1).
+ */
+export function getPeriodStartStage(technologyId: string): TechnologyStage {
+  const def = getTechnologyDefinition(technologyId);
+  if (!def) return "locked";
+  return resolveStartStage(def, worldContext.options?.historicalPeriod) ?? "locked";
+}
+
 const MARITIME_START_TECHNOLOGIES = new Set([
   "oceanNavigation",
   "oceanGoingHulls",
@@ -620,9 +666,14 @@ export function seedTechnologyStartProfile(year = simulationContext.currentYear)
       if (def.scope !== "state") continue;
       const key = progressKey(def.id, "state", state.i);
       if (byKey.has(key)) continue;
-      const start = applyGunpowderTraditionBias(
+      const start = applyIronlessTraditionCap(
         def,
-        applyMaritimeStartBias(def, resolveStartStage(def, period), state.i),
+        applyGunpowderTraditionBias(
+          def,
+          applyMaritimeStartBias(def, resolveStartStage(def, period), state.i),
+          state.i,
+          period
+        ),
         state.i,
         period
       );
@@ -988,6 +1039,7 @@ function emptySignals(): TechnologySignals {
     gasPowerStationInstallations: 0,
     coldStorageDepotTrialYears: 0,
     coldStorageDepotInstallations: 0,
+    ironToolsNeighbours: 0,
     atWar: false,
     capitalPort: false
   };
@@ -1197,6 +1249,7 @@ export function buildStateSignals(): Map<number, TechnologySignals> {
   }
 
   applyVenerealDiseasePressure(map);
+  countIronToolsNeighbours(map);
   return map;
 }
 
@@ -1204,6 +1257,19 @@ export function buildStateSignals(): Map<number, TechnologySignals> {
  * Great-pox pressure per State: its most exposed town (technology-tree-and-erroneous-knowledge.md
  * §6.3). Mixing comes from the State's current technology era and war; reads last year's stages.
  */
+/** The bordering states of each state that use iron tools (TechnologySignals.ironToolsNeighbours). */
+function countIronToolsNeighbours(map: Map<number, TechnologySignals>): void {
+  const states = worldContext.pack?.states ?? [];
+  for (const [stateId, signals] of map) {
+    const state = states[stateId];
+    for (const neighbour of state?.neighbors ?? []) {
+      const other = states[neighbour];
+      if (!other?.i || other.removed) continue;
+      if (isTechnologyAtLeast(IRON_TOOLS_TECHNOLOGY_ID, other.i, "adopted")) signals.ironToolsNeighbours += 1;
+    }
+  }
+}
+
 function applyVenerealDiseasePressure(map: Map<number, TechnologySignals>): void {
   if (!isErroneousKnowledgeEnabled()) return;
   const pack = worldContext.pack;
@@ -1857,7 +1923,8 @@ const COUNT_SIGNAL_KEYS: ReadonlySet<keyof TechnologySignals> = new Set([
   "gasPowerStationTrialYears",
   "gasPowerStationInstallations",
   "coldStorageDepotTrialYears",
-  "coldStorageDepotInstallations"
+  "coldStorageDepotInstallations",
+  "ironToolsNeighbours"
 ]);
 
 const AMOUNT_SIGNAL_KEYS: ReadonlySet<keyof TechnologySignals> = new Set([

@@ -96,9 +96,11 @@ import {
   reconcileForestClearanceForAgriculture,
   WORKABLE_DAYS_PER_ADULT
 } from "./agriculturalLandUse";
+import { FULL_FARM_TOOL_STOCK, getFarmToolStock } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { calculateHerdDietShare, getMeatSoldShare } from "./herdDiet";
 import { calculateDesiredPastureAreaHectares, getHusbandryWorkerFactor, isGrazedLivestockGood } from "./husbandry";
+import { getIronToolsDemandShareForState } from "./ironToolsShare";
 import { getWetPastoralFieldCapacityMultiplier } from "./ruralDiet";
 import { allocateRuralOccupations, type RuralOccupationAllocation } from "./ruralOccupationAllocation";
 import { getVillageMillersByCell } from "./villageMills";
@@ -111,20 +113,35 @@ function meatSoldShareByCell(): (cellId: number) => number {
 }
 
 /**
- * Broadcasts each Market's agTechStock (docs/plan/rural-agtech-investment.md) to its cells so
- * calculateAgriculturalLandProfile can stay Market-unaware. Cells with no market yet (fresh
- * territory, or economy not producing) resolve to 0, matching the function's untouched default.
+ * Broadcasts each Market's farm tool stock (agTechStock, docs/plan/iron-distribution.md §5 J-1.4) to
+ * its cells so calculateAgriculturalLandProfile can stay Market-unaware. Cells with no market yet
+ * (fresh territory, or economy not producing) resolve to a full stock, matching the function's default.
  */
-function resolveAgTechStockByCell(cellCount: number): Float32Array {
-  const stockByCell = new Float32Array(cellCount);
+/**
+ * Each cell's farm tool stock as its fields feel it: its market's stock, with the shortfall taken at the share of the
+ * iron goods the cell's state asks (docs/plan/iron-distribution.md §5 J-1.8 option T1). A people without iron tools
+ * does not count on them, so their shortfall adds no field labour to its fields.
+ */
+export function resolveAgTechStockByCell(cellCount: number): Float32Array {
+  const stockByCell = new Float32Array(cellCount).fill(FULL_FARM_TOOL_STOCK);
   const marketCellColumn = getMarketCellColumn();
   if (!marketCellColumn.length) return stockByCell;
 
-  const stockByMarketId = new Map(getMarkets().map(market => [market.i, market.agTechStock ?? 0]));
+  const stockByMarketId = new Map(getMarkets().map(market => [market.i, getFarmToolStock(market)]));
+  const cellStates = getWorldContext().pack.cells?.state;
+  const shareByState = new Map<number, number>();
   for (let cellId = 0; cellId < cellCount; cellId++) {
     const marketId = marketCellColumn[cellId];
     if (!marketId) continue;
-    stockByCell[cellId] = stockByMarketId.get(marketId) ?? 0;
+    const stock = stockByMarketId.get(marketId) ?? FULL_FARM_TOOL_STOCK;
+    if (stock >= FULL_FARM_TOOL_STOCK) continue;
+    const stateId = cellStates?.[cellId] ?? 0;
+    let share = shareByState.get(stateId);
+    if (share === undefined) {
+      share = getIronToolsDemandShareForState(stateId);
+      shareByState.set(stateId, share);
+    }
+    stockByCell[cellId] = share >= 1 ? stock : FULL_FARM_TOOL_STOCK - (FULL_FARM_TOOL_STOCK - stock) * share;
   }
   return stockByCell;
 }

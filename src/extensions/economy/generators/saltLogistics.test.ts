@@ -7,6 +7,7 @@ import {
   getMarkets,
   getOrCreateCumulativeMarketIntake,
   getOrCreateFaunaStockTable,
+  getOrCreateLivestockFeedTable,
   getSaltShipments,
   getSaltworks,
   getStateSaltLedgers,
@@ -38,11 +39,14 @@ import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
 import {
   buyHouseholdSalt,
+  getSaltValuePrice,
   paySaltWholesale,
   priceSalt,
+  recordSaltLanding,
   saltCreditRoom,
   saltFreightPerBag,
-  saltPayable
+  saltPayable,
+  saltRetailPrice
 } from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
@@ -728,6 +732,74 @@ describe("SaltLogisticsModule", () => {
     expect(market.goods[1].price).toBe(saltPrice);
   });
 
+  it("prices salt at its reference with three months in stock, never below the mean landed cost", () => {
+    const market = getMarkets()[0];
+    const salt = Goods.get(1)!;
+    market.saltLandedUnitCost = undefined;
+    recordSaltLanding(market, 100, 2, 0);
+    recordSaltLanding(market, 100, 4, 300);
+    // 300 bags held at 2 and 100 new at 4: the mean, not the last cargo's 4.
+    expect(market.saltLandedUnitCost).toBeCloseTo(2.5, 10);
+    const reference = Math.max(getSaltValuePrice(market, salt), 2.5);
+    market.goods[1] = { stock: 300, price: reference };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeCloseTo(reference, 10);
+    // Nine months in stock read as plenty, but the price stays at the landed cost.
+    market.goods[1] = { stock: 900, price: 2.5 };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeGreaterThanOrEqual(2.5);
+    // Four months short of the nine-month reserve: not twice the landed cost.
+    market.goods[1] = { stock: 400, price: reference };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeLessThanOrEqual(reference);
+  });
+
+  it("wholesales fresh salt from the value at the source's price levels, not its retail price (§10.36)", () => {
+    SaltLogistics.generate();
+    seedOwners();
+    const salt = Goods.get(1)!;
+    for (const market of getMarkets()) market.goods[1] = { stock: 0, price: salt.value * 50 };
+    SaltLogistics.settleMonth();
+    const fresh = getSaltShipments().filter(sh => sh.sellerOwner && sh.bags > 0);
+    expect(fresh.length).toBeGreaterThan(0);
+    // The month's pricing holds the retail price at four times the reference; the works' old quote, 0.8 of it,
+    // was four times what they ask from the value.
+    for (const shipment of fresh) {
+      const source = getMarkets().find(m => m.i === shipment.fromMarketId)!;
+      expect(shipment.wholesalePaid! / shipment.bags).toBeLessThan(source.goods[1].price * 0.8 * 0.5);
+    }
+  });
+
+  it("sells fresh salt at no less than the works' cost over one less the owner's rent share (§10.38)", () => {
+    SaltLogistics.generate();
+    seedOwners();
+    const salt = Goods.get(1)!;
+    const value = salt.value;
+    // A salt worth nothing leaves the works' cost and the rent to set the price.
+    salt.value = 1e-6;
+    setMarketSettings({ saltworksRentShare: 0.2 });
+    try {
+      const budget = createSaltProductionBudget();
+      const costs = new Map(
+        getSaltworks().map(operation => {
+          budget.capacity(operation);
+          return [operation.i, budget.unitCost(operation)];
+        })
+      );
+      SaltLogistics.settleMonth();
+      const fresh = getSaltShipments().filter(sh => sh.sellerOwner && sh.bags > 0);
+      expect(fresh.length).toBeGreaterThan(0);
+      for (const shipment of fresh) {
+        const cost = costs.get(shipment.saltworksId)!;
+        // Invoices are rounded up to the cent, so compare the whole cargo's bill.
+        expect(shipment.wholesalePaid! / (shipment.bags * cost)).toBeCloseTo(1 / 0.8, 1);
+      }
+    } finally {
+      salt.value = value;
+      setMarketSettings({ saltworksRentShare: DEFAULT_MARKET_SETTINGS.saltworksRentShare });
+    }
+  });
+
   it("partitions all residents without hiding neutral or unmarketed demand", () => {
     worldContext.pack.cells.state[0] = 0;
     setMarketCellColumn(Uint16Array.from([1, 0, 0]));
@@ -1022,7 +1094,7 @@ describe("SaltLogisticsModule", () => {
     expect(getStateSaltLedgers().find(row => row.stateId === 1)?.monthlyProcessingForecastBags).toBe(0);
   });
 
-  it("uses real herd heads without fabricating an unmeasured natural salt credit", () => {
+  it("uses real herd heads and records the grass's salt against the body's need, not the bought supplement", () => {
     getOrCreateFaunaStockTable()!["0:Cattle"] = { young: 0, breeding: 1200, old: 0 };
     SaltLogistics.generate();
     const market = getMarkets()[0];
@@ -1030,10 +1102,28 @@ describe("SaltLogisticsModule", () => {
     SaltLogistics.settleMonth();
     const row = getStateSaltLedgers().find(row => row.stateId === 1)!;
     expect(row.monthlyLivestockTotalRequirementBags).toBeCloseTo(33.3333, 4);
-    expect(row.monthlyLivestockNaturalBags).toBe(0);
+    // The grass gives salt against the body's need (livestock-salt-shortage.md §5.2); the bought supplement is unchanged.
+    expect(row.monthlyLivestockNaturalBags).toBeGreaterThan(0);
+    expect(row.monthlyLivestockNaturalBags).toBeLessThanOrEqual(row.monthlyLivestockBodyNeedBags!);
     expect(row.monthlyLivestockSuppliedBags).toBeCloseTo(33.3333 * SALT_LIVESTOCK_PURCHASED_SHARE, 4);
     expect(row.monthlyUnmetLivestockBags).toBe(0);
     expect(market.goods[1].stock).toBeCloseTo(10_000 - 100 - 33.3333 * SALT_LIVESTOCK_PURCHASED_SHARE, 4);
+  });
+
+  it("gives the bought salt first to the herds the grass leaves short, the working horses (§10.39 S2)", () => {
+    getOrCreateFaunaStockTable()!["0:Cattle"] = { young: 0, breeding: 1200, old: 0 };
+    getOrCreateFaunaStockTable()!["0:Horses"] = { young: 0, breeding: 100, old: 0 };
+    (getOrCreateLivestockFeedTable() as Record<number, object>)[0] = {};
+    SaltLogistics.generate();
+    for (const works of getSaltworks()) works.active = false;
+    // The households' 100 bags and about half the herds' order of some 14.6 bags.
+    getMarkets()[0].goods[1] = { stock: 107, price: 3 };
+    SaltLogistics.settleMonth();
+    const row = getOrCreateLivestockFeedTable()![0];
+    expect(row.saltNeedKg?.Horses).toBeGreaterThan(0);
+    // Half the cows' supplement is still more than both herds' body need: given by order, the horses went short.
+    expect(row.saltDeficitKg?.Horses ?? 0).toBe(0);
+    expect(row.saltDeficitKg?.Cattle ?? 0).toBe(0);
   });
 
   it("shares one processing forecast across states using the same market", () => {
@@ -1048,13 +1138,18 @@ describe("SaltLogisticsModule", () => {
     );
   });
 
-  it("lets neutral households use local stock without commissioning state cargo", () => {
+  it("lets households of no state buy local stock and order salt from the works (livestock-salt-shortage.md §8)", () => {
     worldContext.pack.cells.state[0] = 0;
     SaltLogistics.generate();
-    getMarkets()[0].goods[1] = { stock: 60, price: 3 };
+    const market = getMarkets()[0];
+    market.goods[1] = { stock: 60, price: 3 };
+    market.marketTreasury = { balance: 1e6 };
+    // The works' own state has its reserve in stock, so the works have room for the order.
+    getMarkets()[1].goods[1] = { stock: 1e6, price: 3 };
     SaltLogistics.settleMonth();
     expect(getStateSaltLedgers().find(row => row.stateId === 0)?.monthlyHouseholdSalesBags).toBe(10);
-    expect(getSaltShipments().some(shipment => shipment.importerStateId === 0)).toBe(false);
+    // Before, they ordered nothing and the market's stock was never refilled for them.
+    expect(getSaltShipments().some(shipment => shipment.importerStateId === 0)).toBe(true);
     expect(getSaltworks().some(works => works.stateId === 0)).toBe(false);
   });
 
@@ -1132,11 +1227,13 @@ describe("SaltLogisticsModule", () => {
     expect(ledgers.every(row => row.monthlyUnmetLivestockBags < 1e-6)).toBe(true);
     const owed = market.marketTreasury!.claims!.ruralSaltReceivable!;
     const supplied = ledgers.reduce((sum, row) => sum + row.monthlyLivestockSuppliedBags, 0);
-    expect(owed).toBeCloseTo(supplied * market.goods[1].price - paid, 1);
+    // The herds pay the retail price, the market's price and its margin (salt-shortage plan §8).
+    const retail = saltRetailPrice(market.goods[1].price);
+    expect(owed).toBeCloseTo(supplied * retail - paid, 1);
     // Next month the allowance repays the debt before buying more.
     market.foodLedger!.ruralHouseholdWealth = 1000;
     SaltLogistics.settleMonth();
-    expect(market.marketTreasury!.claims!.ruralSaltReceivable!).toBeLessThan(owed + supplied * market.goods[1].price);
+    expect(market.marketTreasury!.claims!.ruralSaltReceivable!).toBeLessThan(owed + supplied * retail);
   });
 
   it("uses horse fauna heads without applying the market lot conversion", () => {

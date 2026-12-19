@@ -5,7 +5,6 @@ import { Markets } from "@/extensions/economy/generators/markets-generator";
 import type { Market } from "@/extensions/economy/generators/marketTypes";
 import { getTradeCargo, isMarketTradePermitted } from "@/extensions/economy/generators/merchantOrganizations";
 import {
-  estimateSpeculativeTrade,
   getFreightModeFactorFromLengths,
   getNetTradeProfit,
   getRouteMaxTemperatureC,
@@ -91,10 +90,8 @@ export function refresh(): void {
   const rows: MarketTradeOpportunityRow[] = [];
   const world = getWorldContext();
   const markets = getMarkets();
-  const mapDiagonal = Math.hypot(world.graphWidth, world.graphHeight) || 1;
   const tradeRouteGraph = buildTradeRouteGraph(world.pack);
   const hasTradeRoutes = tradeRouteGraph.adjacency.size > 0;
-  const speculativeRows: MarketTradeOpportunityRow[] = [];
 
   for (const source of markets) {
     const sourceGood = source.goods[goodId];
@@ -156,48 +153,9 @@ export function refresh(): void {
         getTransportCost(distance.total * world.distanceScale, good, routeSegments) *
         getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea);
       const unitProfit = rn(sellPrice - buyPrice - transportCost, 2);
-      if (unitProfit <= 0) {
-        const estimate = estimateSpeculativeTrade({
-          good,
-          sourceMarketId: source.i,
-          targetMarketId: target.i,
-          sourceGood,
-          targetGood,
-          sourcePopulation: getMarketPopulation(source.i),
-          targetPopulation: getMarketPopulation(target.i),
-          distance: distance.total,
-          // The segments carry no points, so the estimate weighs no way: give it the weighted length.
-          distanceKm:
-            distance.total *
-            world.distanceScale *
-            getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea),
-          mapDiagonal,
-          routeSegments: routeSegments.map(segment => ({ ...segment, points: [] as [number, number][] })),
-          durationDays,
-          buyPrice,
-          sellPrice,
-          routeMaxTemperatureC
-        });
-        // This dialog evaluates one good in isolation for a human trader, not a shared
-        // caravan bundle, so it must apply the solo-trip viability bar itself: the estimator
-        // no longer enforces it (route bundling in Markets.runGlobalTrade needs the raw value).
-        if (estimate && estimate.totalProfit >= MIN_TRADE_PROFIT) {
-          speculativeRows.push(
-            createRow({
-              source,
-              target,
-              distance,
-              buyPrice: estimate.buyPrice,
-              sellPrice: estimate.sellPrice,
-              transportCost: estimate.transportCost,
-              unitProfit: estimate.unitProfit,
-              maxUnits: estimate.maxUnits,
-              totalProfit: estimate.totalProfit
-            })
-          );
-        }
-        continue;
-      }
+      // A merchant does not carry goods to a market where they sell for less than they cost to buy and carry
+      // there (docs/analytics/wool-caravan-speculation-20261219.md).
+      if (unitProfit <= 0) continue;
 
       const maxUnits = rn(sourceGood.stock, 2);
       const totalProfit = getNetTradeProfit(unitProfit, maxUnits, durationDays);
@@ -218,9 +176,8 @@ export function refresh(): void {
     }
   }
 
-  const displayRows = rows.length ? rows : speculativeRows;
-  displayRows.sort((a, b) => b.totalProfit - a.totalProfit || b.unitProfit - a.unitProfit);
-  setMarketTradeOpportunitiesState({ rows: displayRows.slice(0, 200) });
+  rows.sort((a, b) => b.totalProfit - a.totalProfit || b.unitProfit - a.unitProfit);
+  setMarketTradeOpportunitiesState({ rows: rows.slice(0, 200) });
 }
 
 function createRow({
@@ -393,13 +350,6 @@ function getStraightLineApproximation(source: { x: number; y: number }, target: 
   const dx = Math.abs(source.x - target.x);
   const dy = Math.abs(source.y - target.y);
   return dx > dy ? dx + 0.414 * dy : dy + 0.414 * dx;
-}
-
-function getMarketPopulation(marketId: number): number {
-  return getWorldContext().pack.burgs.reduce((sum, burg) => {
-    if (!burg.i || burg.removed || burg.market !== marketId) return sum;
-    return sum + (burg.population ?? 0);
-  }, 0);
 }
 
 export function setSelectedGoodId(selectedGoodId: number): void {

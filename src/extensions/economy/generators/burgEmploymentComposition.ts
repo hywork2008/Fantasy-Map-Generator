@@ -1,27 +1,37 @@
+import { getMarketById } from "@/extensions/economy/context/trade";
 import {
-  getAdministrationEmployment,
   getBasicEmploymentSummary,
   getConstructionOperations,
   getCraftEmploymentRecords,
-  getMineOperations,
-  getQuarryOperations,
-  getSmelterOperations,
   getUrbanPregnancy,
-  getVolcanicOperations,
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { getBurgDemographics } from "@/extensions/hostCore";
 import { rn } from "@/extensions/hostUtils";
+import {
+  type EconomySourceEra,
+  getCraftServiceRatio,
+  getEconomySourceEra,
+  getEconomySourceTargets
+} from "@/simulation/townEmploymentSettings";
 import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "./basicEmployment";
 import { getHousingBacklog, getRequiredDwellings, normalizeConstructionOperation } from "./constructionEmployment";
 import { countNamedSeats } from "./constructionHire";
+import { type BasicWorkersBreakdown, getBasicWorkersBreakdownByBurg } from "./craftWorkforce";
+import { getFuelKgPerResidentMonth, getTownServiceWorkPoints, type TownServiceWork } from "./townServiceWork";
 
 /**
  * Display-only adult labor ledger for a Burg (employment composition card).
- * Does not mutate simulation state. Units are population points unless noted.
+ * Does not mutate simulation state. Every count is in population points (`burg.population`,
+ * `burg.demographics`), the unit the workshops' workforce uses (craftWorkforce.ts).
  *
- * Goal: make residual market labor (and household-care band) visible so future
- * job-creation policy can target sectors without treating homemakers as unemployed.
+ * The basic industries are read as the workshops' workforce reads them (getBasicWorkersByBurg):
+ * quarry crews converted from people to points, mines and smelters shared over their market's towns.
+ * Counting quarry crews in people and whole mine crews in their own town put more workers in a town
+ * than it had (docs/analytics/town-employment-20261215.md §2). The laundresses, barbers, water carriers and porters
+ * are counted from the townspeople's use of them (townServiceWork.ts, docs/plan/labor-per-good.md §10 L5); adults
+ * left after these are without work. The craftsmen times `fmg-craft-service-ratio` (town-employment-and-poor.md E1)
+ * is kept only to compare with them.
  */
 
 /** Share of female adults counted as household care / domestic work (non-market). */
@@ -48,44 +58,46 @@ export interface BurgEmploymentComposition {
   smelting: number;
   quarrying: number;
   construction: number;
+  /** The market's trade LaborMarket cohort: a wage and skill index, not counted as workers. */
   trade: number;
+  /** The shipbuilding supply LaborMarket cohorts: an index, not counted as workers. */
   strategicIndustry: number;
+  /** Craftsmen at work (smoothed workshop labour, craftEmployment.ts). */
   craft: number;
+  /** The laundresses, barbers, water carriers and porters the townspeople use (townServiceWork.ts). */
+  townServices: TownServiceWork;
   /**
-   * Service demand supported by basic employment (not necessarily filled seats).
-   * Shown separately so residual uses assigned basic workers only where possible.
+   * The craftsmen × `fmg-craft-service-ratio`: the trade, carrying, day labour, service and church workers the ratio
+   * gives, to compare with `townServices`. Not counted as workers.
+   */
+  craftServices: number;
+  /**
+   * Service demand the export-earning basic employment supports (serviceEmployment.ts), which
+   * drives the megacity intake. Shown only: `craftServices` counts the town's service workers.
    */
   serviceDemand: number;
-  /** Sum of assigned sector workers (admin…craft + construction + quarry/ash). */
+  /** Workers counted: administration, mining, smelting, quarrying, construction, craft and townServices. */
   assignedMarket: number;
-  /**
-   * marketLaborForce − assignedMarket − min(serviceDemand, remaining).
-   * Positive ⇒ room to create jobs; near zero ⇒ balanced; negative ⇒ double-count risk.
-   */
+  /** marketLaborForce − assignedMarket: adults without work (negative when the sectors ask more than the town has). */
   residual: number;
-  /** residual / marketLaborForce, 0..1 when residual ≥ 0 */
+  /** residual / marketLaborForce, 0..1; 0 when residual ≤ 0 */
   marketUnemployment: number;
+  /** The economy's source years (`fmg-economy-source-era`) and their poor-household share, for comparison. */
+  sourceEra: EconomySourceEra;
+  sourcePoorHouseholdShare: readonly [number, number];
   housingGap: number;
   /** Short English hint for which sector to grow next */
   recommendedFocus: string;
 }
 
-function sumActiveWorkers(
-  operations: readonly { active: boolean; burgId: number; workers: number }[],
-  burgId: number
-): number {
-  let sum = 0;
-  for (const operation of operations) {
-    if (!operation.active || operation.burgId !== burgId) continue;
-    sum += operation.workers;
-  }
-  return sum;
-}
-
 /**
- * Build a labor composition snapshot for one burg. Safe when economy slices are empty.
+ * Build a labor composition snapshot for one burg. Safe when economy slices are empty. Callers that
+ * walk many burgs pass `basicByBurg` (getBasicWorkersBreakdownByBurg) once for all of them.
  */
-export function getBurgEmploymentComposition(burgId: number): BurgEmploymentComposition | null {
+export function getBurgEmploymentComposition(
+  burgId: number,
+  basicByBurg?: ReadonlyMap<number, BasicWorkersBreakdown>
+): BurgEmploymentComposition | null {
   if (!burgId) return null;
   const { pack, populationRate } = getWorldContext();
   const burg = pack.burgs?.[burgId];
@@ -109,45 +121,35 @@ export function getBurgEmploymentComposition(burgId: number): BurgEmploymentComp
 
   const marketLaborForce = Math.max(0, adults - householdCare);
 
-  const administration = getAdministrationEmployment().find(record => record.burgId === burgId)?.workers ?? 0;
-  const mining = sumActiveWorkers(getMineOperations(), burgId);
-  const smelting = sumActiveWorkers(getSmelterOperations(), burgId);
-  let quarrying = 0;
-  for (const quarry of getQuarryOperations()) {
-    if (quarry.active && quarry.burgId === burgId) quarrying += quarry.quarryWorkers;
-  }
-  for (const volcanicWorks of getVolcanicOperations()) {
-    if (volcanicWorks.active && volcanicWorks.burgId === burgId) quarrying += volcanicWorks.volcanicWorkers;
-  }
-  let construction = 0;
-  for (const operation of getConstructionOperations()) {
-    if (operation.active && operation.burgId === burgId) {
-      construction += operation.masonWorkers + operation.carpenterWorkers;
-    }
-  }
+  const basic =
+    (basicByBurg ?? getBasicWorkersBreakdownByBurg(pack.burgs)).get(burgId) ??
+    ({ administration: 0, quarrying: 0, construction: 0, mining: 0, smelting: 0 } satisfies BasicWorkersBreakdown);
+  const { administration, mining, smelting, quarrying } = basic;
   // Named hire-board seats (player/NPC) count toward construction assignment.
-  construction += countNamedSeats(burgId).total;
+  const construction = basic.construction + countNamedSeats(burgId).total;
   const trade = getTradeWorkersByBurg().get(burgId) ?? 0;
   const strategicIndustry = getStrategicIndustryWorkersByBurg().get(burgId) ?? 0;
   const craft = getCraftEmploymentRecords().find(record => record.burgId === burgId)?.workers ?? 0;
+  const craftServices = craft * getCraftServiceRatio();
+  const rate = Math.max(1, populationRate || 1);
+  const market = burg.market ? getMarketById(burg.market) : undefined;
+  const townServices = getTownServiceWorkPoints({
+    populationPoints: popPoints,
+    populationRate: rate,
+    diet: market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burgId],
+    fuelKgPerPersonMonth: getFuelKgPerResidentMonth(market?.heatingLedger)
+  });
 
   const summary = getBasicEmploymentSummary().find(record => record.burgId === burgId);
   const serviceDemand = summary?.serviceEmploymentDemand ?? 0;
 
-  const assignedBasic =
-    administration + mining + smelting + quarrying + construction + trade + strategicIndustry + craft;
-  // Services absorb residual market labor up to demand (display model; not a separate worker ledger).
-  const afterBasic = Math.max(0, marketLaborForce - assignedBasic);
-  const serviceAssigned = Math.min(serviceDemand, afterBasic);
-  const assignedMarket = assignedBasic + serviceAssigned;
+  const assignedMarket = administration + mining + smelting + quarrying + construction + craft + townServices.total;
   const residual = marketLaborForce - assignedMarket;
-  const marketUnemployment =
-    marketLaborForce > 0 && residual > 0 ? Math.min(1, residual / marketLaborForce) : residual < 0 ? 0 : 0;
+  const marketUnemployment = marketLaborForce > 0 && residual > 0 ? Math.min(1, residual / marketLaborForce) : 0;
 
   let housingGap = 0;
   const constructionOp = getConstructionOperations().find(op => op.active && op.burgId === burgId);
   if (constructionOp) {
-    const rate = Math.max(0, populationRate ?? 0) || 1;
     const normalized = normalizeConstructionOperation(constructionOp, burg, rate);
     const required = getRequiredDwellings(burg.population ?? 0, rate);
     housingGap = getHousingBacklog(normalized.dwellingStock, required);
@@ -160,8 +162,6 @@ export function getBurgEmploymentComposition(burgId: number): BurgEmploymentComp
     mining,
     trade,
     craft,
-    serviceDemand,
-    serviceAssigned,
     marketLaborForce
   });
 
@@ -180,12 +180,22 @@ export function getBurgEmploymentComposition(burgId: number): BurgEmploymentComp
     trade: rn(trade, 2),
     strategicIndustry: rn(strategicIndustry, 2),
     craft: rn(craft, 2),
+    townServices: {
+      laundry: rn(townServices.laundry, 2),
+      barbering: rn(townServices.barbering, 2),
+      waterCarrying: rn(townServices.waterCarrying, 2),
+      portage: rn(townServices.portage, 2),
+      total: rn(townServices.total, 2)
+    },
+    craftServices: rn(craftServices, 2),
     serviceDemand: rn(serviceDemand, 2),
     assignedMarket: rn(assignedMarket, 2),
     residual: rn(residual, 2),
     marketUnemployment: rn(marketUnemployment, 4),
     housingGap: rn(housingGap, 4),
-    recommendedFocus
+    recommendedFocus,
+    sourceEra: getEconomySourceEra(),
+    sourcePoorHouseholdShare: getEconomySourceTargets().poorHouseholdShare
   };
 }
 
@@ -196,8 +206,6 @@ function recommendEmploymentFocus(args: {
   mining: number;
   trade: number;
   craft: number;
-  serviceDemand: number;
-  serviceAssigned: number;
   marketLaborForce: number;
 }): string {
   if (args.marketLaborForce <= 0) return "No adult market labor";
@@ -207,7 +215,6 @@ function recommendEmploymentFocus(args: {
   }
   // Physical backlog first
   if (args.housingGap >= 0.15) return "Construction / housing materials";
-  if (args.serviceDemand > args.serviceAssigned + 0.5) return "Services (inns, shops, care trades)";
   if (args.trade < args.marketLaborForce * 0.05) return "Trade / markets";
   if (args.craft < args.marketLaborForce * 0.05) return "Craft / manufacturing";
   if (args.mining + args.construction < 1) return "Resource work or construction";
@@ -219,7 +226,8 @@ export function formatEmploymentCompositionSummary(composition: BurgEmploymentCo
   const u = rn(composition.marketUnemployment * 100, 1);
   return [
     `Adults ${composition.adults} (care ${composition.householdCare} → market ${composition.marketLaborForce})`,
-    `Assigned ${composition.assignedMarket} · residual ${composition.residual} · market u ${u}%`,
+    `Assigned ${composition.assignedMarket} (craft ${composition.craft}, services ${composition.townServices.total}; by ratio ${composition.craftServices}) · residual ${composition.residual} · market u ${u}%`,
+    `Sources ${composition.sourceEra}: poor households ${composition.sourcePoorHouseholdShare.map(share => `${rn(share * 100)}%`).join("–")}`,
     `Focus: ${composition.recommendedFocus}`
   ].join("\n");
 }

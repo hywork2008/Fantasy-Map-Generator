@@ -49,6 +49,7 @@ import {
   STANDING_GRASS_LOSS_PER_MONTH
 } from "./livestockFeedPolicy";
 import { getFedHerdHeads, livestockFeedMonth, livestockFeedPeriod } from "./livestockFeedState";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
@@ -400,6 +401,13 @@ function buyFeed(market: Market, entries: { cell: number; kg: number }[], budget
   market.marketTreasury ??= { balance: 0 };
   const treasury = market.marketTreasury;
   postMarketCash(treasury, paid, "fodder.sale");
+  observeMarketGoodMoney({
+    marketId: market.i,
+    goodId: fodder.i,
+    channel: "fodder.sale",
+    amount: paid,
+    units: kg / FODDER_DM_KG_PER_LOT
+  });
   // The farms' consigned hay sells first, and what it fetches is theirs.
   const soldLots = kg / FODDER_DM_KG_PER_LOT;
   const consigned = Math.min(treasury.ruralHayConsignedLots ?? 0, stock.stock + soldLots);

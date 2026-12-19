@@ -1,0 +1,253 @@
+{
+ "toolsValue": 14,
+ "defaultShare": 0.5,
+ "states": [
+  {
+   "i": 7,
+   "name": "Retherkia",
+   "treasury": 927.9,
+   "treasuryOverCost": 1.091
+  },
+  {
+   "i": 17,
+   "name": "Rohr",
+   "treasury": 1217.5,
+   "treasuryOverCost": 4.482
+  },
+  {
+   "i": 14,
+   "name": "Lelia",
+   "treasury": 18307.6,
+   "treasuryOverCost": 2.716
+  },
+  {
+   "i": 18,
+   "name": "Meragurosia",
+   "treasury": 2816.4,
+   "treasuryOverCost": 3.797
+  },
+  {
+   "i": 10,
+   "name": "Milmirasia",
+   "treasury": 1892.7,
+   "treasuryOverCost": 4.59
+  },
+  {
+   "i": 3,
+   "name": "Fischlin",
+   "treasury": 2509,
+   "treasuryOverCost": 1.485
+  },
+  {
+   "i": 5,
+   "name": "Midysa",
+   "treasury": 3939.8,
+   "treasuryOverCost": 2.042
+  },
+  {
+   "i": 16,
+   "name": "Makasabu",
+   "treasury": 1682.7,
+   "treasuryOverCost": 2.27
+  },
+  {
+   "i": 4,
+   "name": "Delphyliseia",
+   "treasury": 7208.1,
+   "treasuryOverCost": 2.566
+  },
+  {
+   "i": 2,
+   "name": "Valia",
+   "treasury": 2749.1,
+   "treasuryOverCost": 1.56
+  },
+  {
+   "i": 1,
+   "name": "Throros",
+   "treasury": 3928.3,
+   "treasuryOverCost": 2.802
+  },
+  {
+   "i": 11,
+   "name": "Tholisia",
+   "treasury": 1056.7,
+   "treasuryOverCost": 2.392
+  },
+  {
+   "i": 19,
+   "name": "Etxetamia",
+   "treasury": 16977.4,
+   "treasuryOverCost": 2.849
+  },
+  {
+   "i": 13,
+   "name": "Polisia",
+   "treasury": 7443,
+   "treasuryOverCost": 2.079
+  },
+  {
+   "i": 6,
+   "name": "Pudeche",
+   "treasury": 4203.5,
+   "treasuryOverCost": 1.79
+  },
+  {
+   "i": 8,
+   "name": "Panvileurs",
+   "treasury": 27518.6,
+   "treasuryOverCost": 3.06
+  },
+  {
+   "i": 0,
+   "name": "Neutrals",
+   "treasury": 0,
+   "treasuryOverCost": 0
+  },
+  {
+   "i": 12,
+   "name": "Koryurt",
+   "treasury": 13606.5,
+   "treasuryOverCost": 3.1
+  },
+  {
+   "i": 9,
+   "name": "Neusen",
+   "treasury": 12062.1,
+   "treasuryOverCost": 2.094
+  },
+  {
+   "i": 15,
+   "name": "Witlinland",
+   "treasury": 6588.2,
+   "treasuryOverCost": 2.034
+  }
+ ],
+ "markets": [
+  {
+   "i": 1,
+   "asked": 72.1,
+   "stockAfterLoad": 44.48
+  },
+  {
+   "i": 2,
+   "asked": 434.9,
+   "stockAfterLoad": 433.29
+  },
+  {
+   "i": 3,
+   "asked": 150.9,
+   "stockAfterLoad": 150.95
+  },
+  {
+   "i": 4,
+   "asked": 200.7,
+   "stockAfterLoad": 200.67
+  },
+  {
+   "i": 5,
+   "asked": 158.1,
+   "stockAfterLoad": 130.38
+  },
+  {
+   "i": 6,
+   "asked": 82.6,
+   "stockAfterLoad": 82.63
+  },
+  {
+   "i": 7,
+   "asked": 127.5,
+   "stockAfterLoad": 127.51
+  },
+  {
+   "i": 8,
+   "asked": 113.8,
+   "stockAfterLoad": 113.85
+  },
+  {
+   "i": 9,
+   "asked": 316.6,
+   "stockAfterLoad": 316.63
+  },
+  {
+   "i": 10,
+   "asked": 171.9,
+   "stockAfterLoad": 154.28
+  },
+  {
+   "i": 11,
+   "asked": 164.6,
+   "stockAfterLoad": 160.36
+  },
+  {
+   "i": 12,
+   "asked": 382.8,
+   "stockAfterLoad": 382.8
+  },
+  {
+   "i": 13,
+   "asked": 131,
+   "stockAfterLoad": 1.12
+  },
+  {
+   "i": 14,
+   "asked": 154.6,
+   "stockAfterLoad": 154.56
+  },
+  {
+   "i": 15,
+   "asked": 10.6,
+   "stockAfterLoad": 10.64
+  },
+  {
+   "i": 16,
+   "asked": 282.6,
+   "stockAfterLoad": 282.6
+  },
+  {
+   "i": 17,
+   "asked": 75.6,
+   "stockAfterLoad": 75.61
+  },
+  {
+   "i": 18,
+   "asked": 83.2,
+   "stockAfterLoad": 0
+  },
+  {
+   "i": 19,
+   "asked": 186.9,
+   "stockAfterLoad": 184.13
+  },
+  {
+   "i": 20,
+   "asked": 250.1,
+   "stockAfterLoad": 245.26
+  },
+  {
+   "i": 21,
+   "asked": 149.9,
+   "stockAfterLoad": 149.86
+  },
+  {
+   "i": 22,
+   "asked": 53.2,
+   "stockAfterLoad": 53.19
+  },
+  {
+   "i": 23,
+   "asked": 233.4,
+   "stockAfterLoad": 208.72
+  },
+  {
+   "i": 24,
+   "asked": 15.9,
+   "stockAfterLoad": 15.9
+  },
+  {
+   "i": 25,
+   "asked": 79.4,
+   "stockAfterLoad": 79.42
+  }
+ ]
+}

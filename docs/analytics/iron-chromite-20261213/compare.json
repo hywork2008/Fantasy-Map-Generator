@@ -1,0 +1,652 @@
+{
+ "2101": {
+  "n2-6": {
+   "mineCrew": 0.392,
+   "smelterCrew": 0.387,
+   "poured": 52.0,
+   "orePile": [
+    31,
+    39,
+    21
+   ],
+   "ingotPile": [
+    479,
+    723,
+    458
+   ],
+   "meanEmpty": 0.131,
+   "short": 1,
+   "dealtIntoNoIron": 44.1,
+   "noIronStock": 43.6,
+   "ironMarkets": {
+    "2": {
+     "crewShare": 1.0,
+     "poured": 3.8,
+     "price": 0.604
+    },
+    "3": {
+     "crewShare": 0.276,
+     "poured": 14.3,
+     "price": 0.746
+    },
+    "5": {
+     "crewShare": 0.572,
+     "poured": 19.4,
+     "price": 0.536
+    },
+    "13": {
+     "crewShare": 0.779,
+     "poured": 20.6,
+     "price": 0.477
+    },
+    "16": {
+     "crewShare": 0.679,
+     "poured": 13.5,
+     "price": 0.42
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.121,
+    "4": 0.134,
+    "6": 0.07,
+    "7": 0.049,
+    "8": 0.185,
+    "9": 0.081,
+    "10": 0.107,
+    "11": 0.118,
+    "12": 0.208,
+    "14": 0.044,
+    "15": 0.329
+   }
+  },
+  "k2-6": {
+   "mineCrew": 0.49,
+   "smelterCrew": 0.465,
+   "poured": 53.2,
+   "orePile": [
+    36,
+    31,
+    20
+   ],
+   "ingotPile": [
+    469,
+    605,
+    398
+   ],
+   "meanEmpty": 0.123,
+   "short": 1,
+   "dealtIntoNoIron": 43.8,
+   "noIronStock": 47.5,
+   "ironMarkets": {
+    "2": {
+     "crewShare": 1.0,
+     "poured": 3.8,
+     "price": 0.564
+    },
+    "3": {
+     "crewShare": 0.291,
+     "poured": 14.9,
+     "price": 0.774
+    },
+    "5": {
+     "crewShare": 0.574,
+     "poured": 19.4,
+     "price": 0.574
+    },
+    "13": {
+     "crewShare": 0.952,
+     "poured": 17.5,
+     "price": 0.495
+    },
+    "16": {
+     "crewShare": 0.647,
+     "poured": 12.9,
+     "price": 0.416
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.082,
+    "4": 0.134,
+    "6": 0.008,
+    "7": 0.089,
+    "8": 0.099,
+    "9": 0.164,
+    "10": 0.034,
+    "11": 0.118,
+    "12": 0.216,
+    "14": 0.075,
+    "15": 0.33
+   }
+  }
+ },
+ "2103": {
+  "n2-6": {
+   "mineCrew": 0.642,
+   "smelterCrew": 0.922,
+   "poured": 69.3,
+   "orePile": [
+    95,
+    135,
+    122
+   ],
+   "ingotPile": [
+    165,
+    144,
+    110
+   ],
+   "meanEmpty": 0.18,
+   "short": 5,
+   "dealtIntoNoIron": 38.2,
+   "noIronStock": 39.5,
+   "ironMarkets": {
+    "3": {
+     "crewShare": 1.0,
+     "poured": 13.9,
+     "price": 1.035
+    },
+    "8": {
+     "crewShare": 1.0,
+     "poured": 4.5,
+     "price": 0.5
+    },
+    "13": {
+     "crewShare": 1.0,
+     "poured": 21.2,
+     "price": 0.68
+    },
+    "16": {
+     "crewShare": 1.0,
+     "poured": 7.2,
+     "price": 0.595
+    },
+    "17": {
+     "crewShare": 0.956,
+     "poured": 4.6,
+     "price": 0.572
+    },
+    "19": {
+     "crewShare": 1.0,
+     "poured": 7.5,
+     "price": 0.459
+    },
+    "22": {
+     "crewShare": 0.694,
+     "poured": 4.2,
+     "price": 0.519
+    },
+    "23": {
+     "crewShare": 1.0,
+     "poured": 1.9,
+     "price": 1.178
+    },
+    "25": {
+     "crewShare": 0.977,
+     "poured": 8.6,
+     "price": 0.61
+    },
+    "28": {
+     "crewShare": 0.861,
+     "poured": 0.0,
+     "price": 0.599
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.208,
+    "2": 0.377,
+    "4": 0.023,
+    "5": 0.09,
+    "6": 0.186,
+    "7": 0.127,
+    "9": 0.007,
+    "10": 0.153,
+    "11": 0.138,
+    "12": 0.075,
+    "14": 0.295,
+    "15": 0.063,
+    "18": 0.077,
+    "20": 0.01,
+    "21": 0.336,
+    "24": 0.401,
+    "26": 0.375,
+    "27": 0.31,
+    "29": 0.166
+   }
+  },
+  "k2-6": {
+   "mineCrew": 0.664,
+   "smelterCrew": 0.956,
+   "poured": 64.5,
+   "orePile": [
+    108,
+    97,
+    106
+   ],
+   "ingotPile": [
+    142,
+    198,
+    108
+   ],
+   "meanEmpty": 0.25,
+   "short": 6,
+   "dealtIntoNoIron": 33.2,
+   "noIronStock": 32.1,
+   "ironMarkets": {
+    "3": {
+     "crewShare": 1.0,
+     "poured": 13.7,
+     "price": 1.001
+    },
+    "8": {
+     "crewShare": 1.0,
+     "poured": 4.5,
+     "price": 0.439
+    },
+    "13": {
+     "crewShare": 1.0,
+     "poured": 17.6,
+     "price": 0.582
+    },
+    "16": {
+     "crewShare": 1.0,
+     "poured": 7.4,
+     "price": 0.581
+    },
+    "17": {
+     "crewShare": 1.0,
+     "poured": 3.5,
+     "price": 0.498
+    },
+    "19": {
+     "crewShare": 1.0,
+     "poured": 7.5,
+     "price": 0.439
+    },
+    "22": {
+     "crewShare": 0.832,
+     "poured": 7.6,
+     "price": 0.585
+    },
+    "23": {
+     "crewShare": 1.0,
+     "poured": 1.9,
+     "price": 1.316
+    },
+    "25": {
+     "crewShare": 1.0,
+     "poured": 6.4,
+     "price": 0.555
+    },
+    "28": {
+     "crewShare": 1.0,
+     "poured": 0.1,
+     "price": 0.526
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.401,
+    "2": 0.495,
+    "4": 0.166,
+    "5": 0.162,
+    "6": 0.122,
+    "7": 0.227,
+    "9": 0.127,
+    "10": 0.088,
+    "11": 0.147,
+    "12": 0.136,
+    "14": 0.353,
+    "15": 0.052,
+    "18": 0.205,
+    "20": 0.105,
+    "21": 0.256,
+    "24": 0.566,
+    "26": 0.452,
+    "27": 0.433,
+    "29": 0.252
+   }
+  }
+ },
+ "2104": {
+  "n2-6": {
+   "mineCrew": 0.598,
+   "smelterCrew": 0.705,
+   "poured": 69.9,
+   "orePile": [
+    182,
+    242,
+    295
+   ],
+   "ingotPile": [
+    417,
+    502,
+    287
+   ],
+   "meanEmpty": 0.157,
+   "short": 1,
+   "dealtIntoNoIron": 46.1,
+   "noIronStock": 48.3,
+   "ironMarkets": {
+    "1": {
+     "crewShare": 0.358,
+     "poured": 17.2,
+     "price": 0.574
+    },
+    "2": {
+     "crewShare": 1.0,
+     "poured": 1.9,
+     "price": 0.804
+    },
+    "10": {
+     "crewShare": 1.0,
+     "poured": 9.6,
+     "price": 0.75
+    },
+    "13": {
+     "crewShare": 1.0,
+     "poured": 1.9,
+     "price": 0.485
+    },
+    "15": {
+     "crewShare": 0.552,
+     "poured": 18.9,
+     "price": 0.685
+    },
+    "17": {
+     "crewShare": 1.0,
+     "poured": 5.5,
+     "price": 0.446
+    },
+    "18": {
+     "crewShare": 1.0,
+     "poured": 5.7,
+     "price": 0.527
+    },
+    "24": {
+     "crewShare": 0.913,
+     "poured": 10.9,
+     "price": 0.39
+    },
+    "25": {
+     "crewShare": 0.909,
+     "poured": 9.4,
+     "price": 0.591
+    },
+    "26": {
+     "crewShare": 1.0,
+     "poured": 0.3,
+     "price": 0.501
+    }
+   },
+   "emptyByMarket": {
+    "3": 0.047,
+    "4": 0.218,
+    "5": 0.088,
+    "6": 0.127,
+    "7": 0.053,
+    "8": 0.204,
+    "9": 0.119,
+    "11": 0.249,
+    "12": 0.229,
+    "14": 0.121,
+    "16": 0.292,
+    "19": 0.226,
+    "20": 0.14,
+    "21": 0.522,
+    "22": 0.003,
+    "23": 0.027,
+    "27": 0
+   }
+  },
+  "k2-6": {
+   "mineCrew": 0.62,
+   "smelterCrew": 0.678,
+   "poured": 61.8,
+   "orePile": [
+    205,
+    286,
+    311
+   ],
+   "ingotPile": [
+    400,
+    576,
+    324
+   ],
+   "meanEmpty": 0.199,
+   "short": 2,
+   "dealtIntoNoIron": 44.3,
+   "noIronStock": 42.8,
+   "ironMarkets": {
+    "1": {
+     "crewShare": 0.481,
+     "poured": 23.3,
+     "price": 0.594
+    },
+    "2": {
+     "crewShare": 1.0,
+     "poured": 1.9,
+     "price": 0.874
+    },
+    "10": {
+     "crewShare": 1.0,
+     "poured": 9.6,
+     "price": 0.759
+    },
+    "13": {
+     "crewShare": 1.0,
+     "poured": 1.8,
+     "price": 0.551
+    },
+    "15": {
+     "crewShare": 0.563,
+     "poured": 18.6,
+     "price": 0.697
+    },
+    "17": {
+     "crewShare": 1.0,
+     "poured": 5.5,
+     "price": 0.445
+    },
+    "18": {
+     "crewShare": 1.0,
+     "poured": 5.6,
+     "price": 0.526
+    },
+    "24": {
+     "crewShare": 0.747,
+     "poured": 9.7,
+     "price": 0.459
+    },
+    "25": {
+     "crewShare": 1.0,
+     "poured": 5.3,
+     "price": 0.558
+    },
+    "26": {
+     "crewShare": 1.0,
+     "poured": 0.2,
+     "price": 0.5
+    }
+   },
+   "emptyByMarket": {
+    "3": 0.045,
+    "4": 0.111,
+    "5": 0.09,
+    "6": 0.226,
+    "7": 0.114,
+    "8": 0.19,
+    "9": 0.251,
+    "11": 0.356,
+    "12": 0.255,
+    "14": 0.141,
+    "16": 0.289,
+    "19": 0.192,
+    "20": 0.268,
+    "21": 0.686,
+    "22": 0.037,
+    "23": 0.136,
+    "27": 0
+   }
+  }
+ },
+ "2113": {
+  "n2-6": {
+   "mineCrew": 0.616,
+   "smelterCrew": 0.661,
+   "poured": 76.9,
+   "orePile": [
+    87,
+    219,
+    133
+   ],
+   "ingotPile": [
+    159,
+    738,
+    580
+   ],
+   "meanEmpty": 0.2,
+   "short": 3,
+   "dealtIntoNoIron": 48.6,
+   "noIronStock": 47.3,
+   "ironMarkets": {
+    "2": {
+     "crewShare": 0.75,
+     "poured": 36.0,
+     "price": 0.687
+    },
+    "5": {
+     "crewShare": 1.0,
+     "poured": 13.2,
+     "price": 0.692
+    },
+    "8": {
+     "crewShare": 1.0,
+     "poured": 3.1,
+     "price": 0.614
+    },
+    "10": {
+     "crewShare": 1.0,
+     "poured": 7.6,
+     "price": 0.724
+    },
+    "11": {
+     "crewShare": 0.86,
+     "poured": 11.4,
+     "price": 0.496
+    },
+    "12": {
+     "crewShare": 1.0,
+     "poured": 5.8,
+     "price": 1.086
+    },
+    "23": {
+     "crewShare": 0.976,
+     "poured": 6.4,
+     "price": 0.56
+    },
+    "25": {
+     "crewShare": 0.602,
+     "poured": 22.1,
+     "price": 0.389
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.379,
+    "3": 0.189,
+    "4": 0.051,
+    "6": 0.13,
+    "7": 0,
+    "9": 0.01,
+    "13": 0.237,
+    "14": 0.199,
+    "15": 0.429,
+    "16": 0.151,
+    "17": 0.018,
+    "18": 0.23,
+    "19": 0.178,
+    "20": 0.1,
+    "21": 0.267,
+    "22": 0.078,
+    "24": 0.748
+   }
+  },
+  "k2-6": {
+   "mineCrew": 0.652,
+   "smelterCrew": 0.703,
+   "poured": 80.1,
+   "orePile": [
+    80,
+    216,
+    112
+   ],
+   "ingotPile": [
+    151,
+    615,
+    530
+   ],
+   "meanEmpty": 0.219,
+   "short": 3,
+   "dealtIntoNoIron": 46.5,
+   "noIronStock": 46.1,
+   "ironMarkets": {
+    "2": {
+     "crewShare": 0.803,
+     "poured": 35.4,
+     "price": 0.69
+    },
+    "5": {
+     "crewShare": 1.0,
+     "poured": 13.0,
+     "price": 0.679
+    },
+    "8": {
+     "crewShare": 1.0,
+     "poured": 3.2,
+     "price": 0.604
+    },
+    "10": {
+     "crewShare": 1.0,
+     "poured": 7.4,
+     "price": 0.706
+    },
+    "11": {
+     "crewShare": 0.903,
+     "poured": 13.1,
+     "price": 0.534
+    },
+    "12": {
+     "crewShare": 1.0,
+     "poured": 5.7,
+     "price": 1.115
+    },
+    "23": {
+     "crewShare": 1.0,
+     "poured": 4.5,
+     "price": 0.898
+    },
+    "25": {
+     "crewShare": 0.602,
+     "poured": 19.5,
+     "price": 0.384
+    }
+   },
+   "emptyByMarket": {
+    "1": 0.644,
+    "3": 0.211,
+    "4": 0.023,
+    "6": 0.205,
+    "7": 0,
+    "9": 0.04,
+    "13": 0.278,
+    "14": 0.244,
+    "15": 0.492,
+    "16": 0.1,
+    "17": 0.016,
+    "18": 0.092,
+    "19": 0.189,
+    "20": 0.1,
+    "21": 0.225,
+    "22": 0.195,
+    "24": 0.668
+   }
+  }
+ }
+}

@@ -1,0 +1,1946 @@
+{
+ "2101": {
+  "monthsTownPopulation": 5546.4,
+  "totals": {
+   "workforce": 451.46,
+   "expected": 144.64,
+   "target": 105.27,
+   "floor": 84.1,
+   "short": 63.74,
+   "made": 36.35,
+   "used": 30.53,
+   "service": 30.43,
+   "ordered": 22.03,
+   "madeUncalibrated": 1.87
+  },
+  "byDomain": {
+   "baking": {
+    "expected": 13.8,
+    "service": 9.6
+   },
+   "brewing": {
+    "expected": 12.0,
+    "service": 4.17,
+    "made": 1.72,
+    "madeUncalibrated": 1.72
+   },
+   "glassware": {
+    "expected": 2.3,
+    "floor": 1.68,
+    "target": 1.65,
+    "made": 0.32,
+    "ordered": 0.0
+   },
+   "leather": {
+    "expected": 43.0,
+    "floor": 14.69,
+    "target": 14.66,
+    "made": 12.66,
+    "service": 5.77,
+    "madeUncalibrated": 0.0,
+    "ordered": 0.0
+   },
+   "masonry": {
+    "expected": 2.0,
+    "floor": 1.1,
+    "target": 1.1,
+    "made": 0.0,
+    "ordered": 0.0
+   },
+   "metallurgy": {
+    "target": 22.19,
+    "ordered": 16.88,
+    "expected": 9.5,
+    "floor": 5.58,
+    "made": 3.49,
+    "madeUncalibrated": 0.02
+   },
+   "none": {
+    "floor": 1.14,
+    "target": 1.14,
+    "made": 0.26,
+    "madeUncalibrated": 0.13,
+    "ordered": 0.0
+   },
+   "printing": {
+    "floor": 2.02,
+    "target": 1.79,
+    "expected": 0.5,
+    "made": 0.0,
+    "ordered": 0.0
+   },
+   "textiles": {
+    "target": 61.32,
+    "floor": 56.33,
+    "expected": 40.0,
+    "made": 16.67,
+    "service": 5.83,
+    "ordered": 5.12,
+    "madeUncalibrated": 0.0
+   },
+   "victualling": {
+    "expected": 11.02,
+    "service": 4.94,
+    "floor": 0.55,
+    "target": 0.53,
+    "made": 0.48,
+    "madeUncalibrated": 0.0,
+    "ordered": 0.0
+   },
+   "woodworking": {
+    "expected": 10.51,
+    "floor": 1.0,
+    "target": 0.89,
+    "made": 0.76,
+    "service": 0.13,
+    "ordered": 0.04,
+    "madeUncalibrated": 0.0
+   }
+  },
+  "shortByReason": {
+   "plan:materials,labor": 17.54,
+   "plan:materials,recipeUnavailable": 16.48,
+   "notTried": 14.4,
+   "made:labour": 6.41,
+   "plan:profitability,noPreparationAction": 2.0,
+   "fail:funds": 1.82,
+   "plan:ranking": 1.81,
+   "plan:nonPositiveRecipeYield,noPreparationAction": 0.87,
+   "plan:technology": 0.66,
+   "fail:outputTarget": 0.37,
+   "plan:materials,recipeUnavailable,labor": 0.34,
+   "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.25,
+   "made:recipe": 0.24,
+   "plan:materials,profitability,noPreparationAction": 0.23,
+   "made:funds": 0.11,
+   "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.07,
+   "plan:profitability": 0.07,
+   "plan:profitability,noPreparationAction,materials,labor": 0.04,
+   "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.01,
+   "made:freshCost": 0.01,
+   "plan:materials,labor,recipeUnavailable": 0.01,
+   "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.01,
+   "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+   "plan:excessStock,outputTarget": 0.0,
+   "plan:materials,profitability,noPreparationAction,labor,recipeUnavailable": 0.0,
+   "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+   "plan:materials,profitability,noPreparationAction,labor": 0.0,
+   "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0,
+   "plan:materials,profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+   "plan:materials,labor,profitability,noPreparationAction": 0.0
+  },
+  "shortByDomainReason": {
+   "glassware": {
+    "made:labour": 0.91,
+    "plan:materials,recipeUnavailable": 0.13,
+    "made:recipe": 0.09,
+    "plan:materials,labor": 0.04,
+    "plan:ranking": 0.04,
+    "plan:profitability,noPreparationAction,materials,labor": 0.02,
+    "fail:funds": 0.02,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.02,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.01,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+    "plan:profitability,noPreparationAction": 0.01,
+    "plan:profitability": 0.01,
+    "made:funds": 0.0,
+    "notTried": 0.0
+   },
+   "leather": {
+    "plan:profitability,noPreparationAction": 1.41,
+    "fail:funds": 0.38,
+    "made:labour": 0.07,
+    "made:funds": 0.07,
+    "plan:profitability": 0.01,
+    "plan:materials,labor": 0.01,
+    "notTried": 0.0
+   },
+   "masonry": {
+    "plan:materials,labor": 0.59,
+    "plan:materials,recipeUnavailable": 0.49,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+    "notTried": 0.0,
+    "made:labour": 0.0,
+    "fail:funds": 0.0,
+    "fail:outputTarget": 0.0
+   },
+   "metallurgy": {
+    "notTried": 9.19,
+    "made:labour": 4.21,
+    "plan:materials,recipeUnavailable": 2.22,
+    "plan:materials,labor": 1.72,
+    "fail:funds": 0.94,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.13,
+    "made:recipe": 0.08,
+    "plan:materials,recipeUnavailable,labor": 0.05,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.04,
+    "plan:profitability": 0.04,
+    "plan:profitability,noPreparationAction": 0.04,
+    "plan:ranking": 0.03,
+    "made:funds": 0.02,
+    "plan:profitability,noPreparationAction,materials,labor": 0.02,
+    "plan:materials,labor,recipeUnavailable": 0.0,
+    "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "fail:outputTarget": 0.0
+   },
+   "none": {
+    "plan:technology": 0.66,
+    "notTried": 0.34,
+    "fail:funds": 0.01,
+    "made:labour": 0.0,
+    "made:funds": 0.0
+   },
+   "printing": {
+    "plan:ranking": 0.84,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.69,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.25,
+    "plan:materials,labor": 0.02,
+    "made:labour": 0.0,
+    "notTried": 0.0,
+    "fail:funds": 0.0,
+    "plan:materials,recipeUnavailable": 0.0,
+    "fail:outputTarget": 0.0
+   },
+   "textiles": {
+    "plan:materials,labor": 15.13,
+    "plan:materials,recipeUnavailable": 13.56,
+    "notTried": 4.84,
+    "made:labour": 1.21,
+    "plan:ranking": 0.89,
+    "plan:profitability,noPreparationAction": 0.55,
+    "fail:funds": 0.45,
+    "fail:outputTarget": 0.37,
+    "plan:materials,recipeUnavailable,labor": 0.29,
+    "plan:materials,profitability,noPreparationAction": 0.23,
+    "made:recipe": 0.06,
+    "made:funds": 0.02,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.01,
+    "made:freshCost": 0.01,
+    "plan:profitability": 0.01,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+    "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "plan:excessStock,outputTarget": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+    "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0,
+    "plan:materials,profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "plan:materials,labor,profitability,noPreparationAction": 0.0,
+    "plan:profitability,noPreparationAction,materials,labor": 0.0
+   },
+   "victualling": {
+    "plan:materials,labor": 0.02,
+    "plan:materials,recipeUnavailable": 0.01,
+    "plan:materials,labor,recipeUnavailable": 0.01,
+    "made:recipe": 0.0,
+    "fail:funds": 0.0,
+    "plan:ranking": 0.0,
+    "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "plan:materials,profitability,noPreparationAction,labor,recipeUnavailable": 0.0,
+    "made:funds": 0.0,
+    "notTried": 0.0,
+    "plan:profitability,noPreparationAction": 0.0,
+    "plan:materials,profitability,noPreparationAction,labor": 0.0,
+    "made:labour": 0.0,
+    "plan:materials,recipeUnavailable,labor": 0.0
+   },
+   "woodworking": {
+    "plan:materials,recipeUnavailable": 0.06,
+    "notTried": 0.03,
+    "fail:funds": 0.02,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+    "made:funds": 0.0,
+    "plan:profitability,noPreparationAction": 0.0,
+    "made:labour": 0.0,
+    "plan:profitability": 0.0,
+    "made:recipe": 0.0
+   }
+  },
+  "byGood": {
+   "Arms": {
+    "target": 14.01,
+    "ordered": 13.94,
+    "short": 13.49,
+    "made": 0.53,
+    "floor": 0.16,
+    "reserveCut": 0.09,
+    "stops": {
+     "notTried": 9.13,
+     "made:labour": 2.41,
+     "plan:materials,labor": 0.69,
+     "plan:materials,recipeUnavailable": 0.64,
+     "fail:funds": 0.57,
+     "plan:materials,recipeUnavailable,labor": 0.04,
+     "made:funds": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "plan:ranking": 0.0
+    }
+   },
+   "Wool Cloth": {
+    "target": 13.25,
+    "short": 12.21,
+    "floor": 10.2,
+    "ordered": 3.05,
+    "made": 0.98,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 6.1,
+     "plan:materials,labor": 4.71,
+     "made:labour": 0.55,
+     "notTried": 0.51,
+     "plan:materials,recipeUnavailable,labor": 0.21,
+     "fail:funds": 0.08,
+     "fail:outputTarget": 0.04,
+     "plan:profitability,noPreparationAction": 0.01,
+     "made:recipe": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0
+    }
+   },
+   "Undyed Wool Cloth": {
+    "target": 11.01,
+    "floor": 10.2,
+    "short": 7.49,
+    "made": 3.3,
+    "ordered": 0.81,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 3.62,
+     "plan:materials,labor": 1.54,
+     "notTried": 0.96,
+     "made:labour": 0.54,
+     "plan:profitability,noPreparationAction": 0.42,
+     "fail:outputTarget": 0.31,
+     "fail:funds": 0.06,
+     "plan:ranking": 0.03,
+     "made:funds": 0.01,
+     "made:recipe": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "plan:profitability": 0.0
+    }
+   },
+   "Cloth": {
+    "floor": 10.2,
+    "target": 10.2,
+    "made": 9.46,
+    "short": 0.19,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "fail:funds": 0.17,
+     "fail:outputTarget": 0.01,
+     "notTried": 0.0,
+     "made:funds": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Leather Goods": {
+    "floor": 7.5,
+    "target": 7.46,
+    "made": 5.72,
+    "short": 1.74,
+    "reserveCut": 0.03,
+    "ordered": 0.0,
+    "stops": {
+     "plan:profitability,noPreparationAction": 1.41,
+     "fail:funds": 0.26,
+     "made:funds": 0.05,
+     "plan:profitability": 0.01,
+     "plan:materials,labor": 0.01,
+     "notTried": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Boots": {
+    "floor": 7.2,
+    "target": 7.2,
+    "made": 6.94,
+    "short": 0.2,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "fail:funds": 0.12,
+     "made:labour": 0.07,
+     "made:funds": 0.01
+    }
+   },
+   "Linen": {
+    "floor": 6.12,
+    "target": 6.12,
+    "short": 5.81,
+    "made": 0.3,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,labor": 5.59,
+     "fail:funds": 0.1,
+     "made:labour": 0.06,
+     "made:recipe": 0.05,
+     "notTried": 0.0,
+     "plan:materials,recipeUnavailable": 0.0
+    }
+   },
+   "Wool Garments": {
+    "target": 5.47,
+    "floor": 5.16,
+    "short": 3.07,
+    "ordered": 0.31,
+    "made": 0.23,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 1.86,
+     "plan:materials,labor": 0.95,
+     "notTried": 0.14,
+     "plan:materials,recipeUnavailable,labor": 0.08,
+     "made:labour": 0.01,
+     "plan:ranking": 0.01,
+     "plan:profitability,noPreparationAction": 0.01,
+     "fail:funds": 0.01,
+     "plan:profitability": 0.0,
+     "made:funds": 0.0,
+     "plan:materials,profitability,noPreparationAction": 0.0
+    }
+   },
+   "Undyed Wool Garments": {
+    "target": 5.36,
+    "floor": 5.16,
+    "short": 2.94,
+    "made": 0.62,
+    "ordered": 0.21,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 1.33,
+     "notTried": 0.69,
+     "plan:materials,labor": 0.67,
+     "plan:ranking": 0.1,
+     "plan:materials,profitability,noPreparationAction": 0.09,
+     "plan:profitability,noPreparationAction": 0.03,
+     "fail:funds": 0.02,
+     "made:labour": 0.01,
+     "made:funds": 0.0
+    }
+   },
+   "Garments": {
+    "target": 5.27,
+    "floor": 5.16,
+    "short": 2.87,
+    "made": 1.45,
+    "ordered": 0.11,
+    "reserveCut": 0.0,
+    "stops": {
+     "notTried": 2.22,
+     "plan:ranking": 0.62,
+     "fail:funds": 0.02,
+     "made:labour": 0.01,
+     "plan:materials,labor": 0.0,
+     "made:funds": 0.0,
+     "plan:profitability,noPreparationAction": 0.0,
+     "plan:profitability": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0
+    }
+   },
+   "Nails": {
+    "target": 3.27,
+    "short": 2.97,
+    "ordered": 2.91,
+    "floor": 0.46,
+    "made": 0.3,
+    "reserveCut": 0.1,
+    "stops": {
+     "made:labour": 1.71,
+     "plan:materials,recipeUnavailable": 0.42,
+     "plan:materials,labor": 0.38,
+     "fail:funds": 0.22,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.1,
+     "made:recipe": 0.07,
+     "notTried": 0.03,
+     "plan:profitability": 0.02,
+     "plan:profitability,noPreparationAction": 0.01,
+     "made:funds": 0.01
+    }
+   },
+   "Linen Garments": {
+    "target": 2.94,
+    "floor": 2.79,
+    "short": 1.66,
+    "ordered": 0.16,
+    "made": 0.04,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,labor": 1.57,
+     "notTried": 0.08,
+     "plan:ranking": 0.0,
+     "plan:materials,recipeUnavailable": 0.0,
+     "made:labour": 0.0,
+     "fail:funds": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Tools": {
+    "floor": 2.21,
+    "target": 2.17,
+    "made": 1.53,
+    "short": 0.63,
+    "reserveCut": 0.04,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.29,
+     "plan:materials,labor": 0.1,
+     "made:labour": 0.07,
+     "fail:funds": 0.06,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.04,
+     "plan:profitability,noPreparationAction,materials,labor": 0.02,
+     "plan:profitability": 0.01,
+     "plan:materials,recipeUnavailable,labor": 0.01,
+     "made:recipe": 0.01,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "fail:outputTarget": 0.0
+    }
+   },
+   "Books": {
+    "floor": 1.79,
+    "target": 1.79,
+    "short": 1.79,
+    "made": 0.0,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:ranking": 0.84,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.69,
+     "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.25,
+     "plan:materials,labor": 0.02,
+     "notTried": 0.0
+    }
+   },
+   "Beer": {
+    "made": 1.68,
+    "target": 0.0,
+    "stops": {}
+   },
+   "Glass": {
+    "floor": 1.53,
+    "target": 1.53,
+    "short": 1.3,
+    "made": 0.23,
+    "reserveCut": 0.01,
+    "ordered": 0.0,
+    "stops": {
+     "made:labour": 0.91,
+     "plan:materials,recipeUnavailable": 0.12,
+     "made:recipe": 0.09,
+     "plan:ranking": 0.04,
+     "plan:materials,labor": 0.04,
+     "plan:profitability,noPreparationAction,materials,labor": 0.02,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.02,
+     "fail:funds": 0.02,
+     "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "plan:profitability": 0.01,
+     "made:funds": 0.0
+    }
+   },
+   "Bronze": {
+    "floor": 1.2,
+    "target": 1.2,
+    "short": 1.19,
+    "made": 0.01,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.66,
+     "plan:materials,labor": 0.51,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "made:recipe": 0.0,
+     "notTried": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Roman Concrete": {
+    "floor": 1.1,
+    "target": 1.1,
+    "short": 1.1,
+    "made": 0.0,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,labor": 0.59,
+     "plan:materials,recipeUnavailable": 0.49,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "notTried": 0.0
+    }
+   },
+   "Wool Blankets": {
+    "target": 1.1,
+    "short": 0.93,
+    "floor": 0.63,
+    "ordered": 0.47,
+    "made": 0.16,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.27,
+     "notTried": 0.21,
+     "plan:materials,profitability,noPreparationAction": 0.14,
+     "plan:ranking": 0.13,
+     "plan:materials,labor": 0.09,
+     "plan:profitability,noPreparationAction": 0.04,
+     "made:labour": 0.03,
+     "made:freshCost": 0.01,
+     "fail:funds": 0.01,
+     "fail:outputTarget": 0.01,
+     "plan:excessStock,outputTarget": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:recipe": 0.0
+    }
+   },
+   "Liquor": {
+    "floor": 1.0,
+    "target": 1.0,
+    "short": 1.0,
+    "made": 0.0,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:technology": 0.66,
+     "notTried": 0.34
+    }
+   },
+   "Harnesses": {
+    "target": 0.67,
+    "floor": 0.65,
+    "made": 0.54,
+    "short": 0.13,
+    "ordered": 0.02,
+    "reserveCut": 0.0,
+    "stops": {
+     "fail:funds": 0.05,
+     "plan:materials,recipeUnavailable": 0.05,
+     "made:labour": 0.02,
+     "notTried": 0.01,
+     "plan:materials,labor": 0.0,
+     "plan:materials,recipeUnavailable,labor": 0.0,
+     "plan:materials,labor,recipeUnavailable": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Horseshoes": {
+    "floor": 0.6,
+    "target": 0.6,
+    "made": 0.36,
+    "short": 0.24,
+    "reserveCut": 0.0,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.1,
+     "plan:ranking": 0.03,
+     "plan:profitability,noPreparationAction": 0.03,
+     "fail:funds": 0.02,
+     "notTried": 0.02,
+     "plan:materials,labor": 0.01,
+     "made:labour": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "plan:profitability": 0.0,
+     "made:funds": 0.0,
+     "made:recipe": 0.0
+    }
+   },
+   "Barrels": {
+    "floor": 0.55,
+    "target": 0.51,
+    "made": 0.49,
+    "reserveCut": 0.04,
+    "short": 0.02,
+    "ordered": 0.0,
+    "stops": {
+     "fail:funds": 0.01,
+     "made:funds": 0.0,
+     "notTried": 0.0
+    }
+   },
+   "Preserved food": {
+    "floor": 0.46,
+    "target": 0.44,
+    "made": 0.44,
+    "reserveCut": 0.02,
+    "short": 0.01,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,labor": 0.01,
+     "fail:funds": 0.0,
+     "made:recipe": 0.0,
+     "plan:ranking": 0.0,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Arrows": {
+    "floor": 0.44,
+    "target": 0.35,
+    "made": 0.26,
+    "reserveCut": 0.09,
+    "short": 0.08,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.06,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+     "fail:funds": 0.01,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "made:recipe": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Fine Wool Cloth": {
+    "floor": 0.32,
+    "target": 0.26,
+    "short": 0.21,
+    "reserveCut": 0.06,
+    "made": 0.05,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.19,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.01,
+     "notTried": 0.0,
+     "plan:profitability": 0.0,
+     "fail:funds": 0.0,
+     "plan:profitability,noPreparationAction": 0.0,
+     "made:recipe": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "fail:outputTarget": 0.0,
+     "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0
+    }
+   },
+   "Cauldrons": {
+    "floor": 0.28,
+    "target": 0.24,
+    "made": 0.18,
+    "short": 0.06,
+    "reserveCut": 0.04,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.04,
+     "plan:materials,labor": 0.01,
+     "fail:funds": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:funds": 0.0,
+     "plan:materials,labor,recipeUnavailable": 0.0,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.0,
+     "made:labour": 0.0,
+     "made:recipe": 0.0,
+     "notTried": 0.0,
+     "plan:profitability,noPreparationAction,materials,labor": 0.0
+    }
+   },
+   "Fine Wool Garments": {
+    "floor": 0.26,
+    "target": 0.22,
+    "short": 0.18,
+    "made": 0.04,
+    "reserveCut": 0.04,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.13,
+     "plan:profitability,noPreparationAction": 0.04,
+     "notTried": 0.01,
+     "plan:ranking": 0.01,
+     "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.0,
+     "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "fail:funds": 0.0,
+     "plan:profitability": 0.0,
+     "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+     "plan:materials,profitability,noPreparationAction,nonPositiveRecipeYield": 0.0
+    }
+   }
+  },
+  "effective": {
+   "baking": {
+    "floor": 0.0,
+    "made": 0.0,
+    "service": 9.6,
+    "expected": 13.8,
+    "orderedGoodsShort": 0.0,
+    "short": {}
+   },
+   "brewing": {
+    "floor": 0.0,
+    "made": 1.72,
+    "service": 4.17,
+    "expected": 12.0,
+    "orderedGoodsShort": 0.0,
+    "short": {}
+   },
+   "glassware": {
+    "floor": 1.65,
+    "made": 0.32,
+    "service": 0.0,
+    "expected": 2.3,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "labourCap": 0.91,
+     "materials": 0.24,
+     "other": 0.09,
+     "notReached": 0.04,
+     "reserve": 0.03,
+     "funds": 0.02,
+     "margin": 0.01
+    }
+   },
+   "leather": {
+    "floor": 14.66,
+    "made": 12.66,
+    "service": 5.77,
+    "expected": 43.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "margin": 1.42,
+     "funds": 0.45,
+     "labourCap": 0.07,
+     "reserve": 0.03,
+     "materials": 0.01,
+     "notReached": 0.0
+    }
+   },
+   "masonry": {
+    "floor": 1.1,
+    "made": 0.0,
+    "service": 0.0,
+    "expected": 2.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 1.1,
+     "notReached": 0.0,
+     "reserve": 0.0,
+     "labourCap": 0.0,
+     "funds": 0.0,
+     "demand": 0.0
+    }
+   },
+   "metallurgy": {
+    "floor": 5.31,
+    "made": 3.49,
+    "service": 0.0,
+    "expected": 9.5,
+    "orderedGoodsShort": 16.44,
+    "short": {
+     "materials": 1.94,
+     "reserve": 0.27,
+     "funds": 0.15,
+     "labourCap": 0.09,
+     "notReached": 0.06,
+     "margin": 0.05,
+     "other": 0.01,
+     "demand": 0.0
+    }
+   },
+   "none": {
+    "floor": 1.14,
+    "made": 0.26,
+    "service": 0.0,
+    "expected": 0.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "technology": 0.66,
+     "notReached": 0.34,
+     "funds": 0.01,
+     "reserve": 0.0,
+     "labourCap": 0.0
+    }
+   },
+   "printing": {
+    "floor": 1.79,
+    "made": 0.0,
+    "service": 0.0,
+    "expected": 0.5,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 0.95,
+     "notReached": 0.84,
+     "reserve": 0.23,
+     "labourCap": 0.0,
+     "funds": 0.0,
+     "demand": 0.0
+    }
+   },
+   "textiles": {
+    "floor": 43.09,
+    "made": 16.67,
+    "service": 5.83,
+    "expected": 40.0,
+    "orderedGoodsShort": 8.16,
+    "short": {
+     "materials": 16.07,
+     "notReached": 3.87,
+     "labourCap": 0.86,
+     "margin": 0.51,
+     "funds": 0.42,
+     "demand": 0.29,
+     "reserve": 0.13,
+     "other": 0.06
+    }
+   },
+   "victualling": {
+    "floor": 0.53,
+    "made": 0.48,
+    "service": 4.94,
+    "expected": 11.02,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 0.04,
+     "reserve": 0.02,
+     "other": 0.0,
+     "funds": 0.0,
+     "notReached": 0.0,
+     "margin": 0.0,
+     "labourCap": 0.0
+    }
+   },
+   "woodworking": {
+    "floor": 0.86,
+    "made": 0.76,
+    "service": 0.13,
+    "expected": 10.51,
+    "orderedGoodsShort": 0.04,
+    "short": {
+     "reserve": 0.14,
+     "materials": 0.07,
+     "funds": 0.03,
+     "margin": 0.0,
+     "notReached": 0.0,
+     "labourCap": 0.0,
+     "other": 0.0
+    }
+   }
+  },
+  "bySize": {
+   "1-5": {
+    "used": 32.51,
+    "expected": 144.35,
+    "service": 34.63,
+    "made": 38.43,
+    "target": 103.77,
+    "population": 2817.6
+   },
+   "<1": {
+    "used": 31.34,
+    "expected": 143.75,
+    "service": 25.73,
+    "made": 37.58,
+    "target": 196.21,
+    "population": 466.8
+   },
+   ">=5": {
+    "used": 27.9,
+    "expected": 145.18,
+    "service": 26.15,
+    "made": 33.5,
+    "target": 88.36,
+    "population": 2261.9
+   }
+  }
+ },
+ "2113": {
+  "monthsTownPopulation": 7149.3,
+  "totals": {
+   "workforce": 456.74,
+   "expected": 144.42,
+   "target": 115.87,
+   "floor": 86.56,
+   "short": 76.57,
+   "made": 34.91,
+   "ordered": 30.88,
+   "used": 28.72,
+   "service": 28.62,
+   "madeUncalibrated": 1.7
+  },
+  "byDomain": {
+   "baking": {
+    "expected": 13.8,
+    "service": 10.16
+   },
+   "brewing": {
+    "expected": 12.0,
+    "service": 3.68,
+    "made": 1.51,
+    "madeUncalibrated": 1.51
+   },
+   "glassware": {
+    "expected": 2.3,
+    "floor": 1.39,
+    "target": 1.28,
+    "made": 0.26,
+    "ordered": 0.0
+   },
+   "leather": {
+    "expected": 43.0,
+    "floor": 17.63,
+    "target": 17.54,
+    "made": 13.32,
+    "service": 5.71,
+    "madeUncalibrated": 0.0,
+    "ordered": 0.0
+   },
+   "masonry": {
+    "expected": 2.0,
+    "floor": 1.07,
+    "target": 0.81,
+    "made": 0.51,
+    "ordered": 0.0
+   },
+   "metallurgy": {
+    "target": 32.22,
+    "ordered": 26.79,
+    "expected": 9.5,
+    "floor": 5.62,
+    "made": 3.62,
+    "madeUncalibrated": 0.04
+   },
+   "none": {
+    "floor": 1.14,
+    "target": 1.13,
+    "made": 0.26,
+    "madeUncalibrated": 0.15,
+    "ordered": 0.0
+   },
+   "printing": {
+    "floor": 1.85,
+    "target": 1.62,
+    "expected": 0.5,
+    "made": 0.01,
+    "ordered": 0.0
+   },
+   "textiles": {
+    "target": 59.74,
+    "floor": 56.25,
+    "expected": 40.0,
+    "made": 14.2,
+    "service": 4.18,
+    "ordered": 3.96,
+    "madeUncalibrated": 0.0
+   },
+   "victualling": {
+    "expected": 10.89,
+    "service": 4.75,
+    "floor": 0.56,
+    "target": 0.53,
+    "made": 0.46,
+    "madeUncalibrated": 0.0,
+    "ordered": 0.0
+   },
+   "woodworking": {
+    "expected": 10.44,
+    "floor": 1.05,
+    "target": 1.0,
+    "made": 0.76,
+    "service": 0.13,
+    "ordered": 0.12,
+    "madeUncalibrated": 0.0
+   }
+  },
+  "shortByReason": {
+   "notTried": 21.87,
+   "plan:materials,recipeUnavailable": 16.47,
+   "plan:materials,labor": 15.63,
+   "made:labour": 10.66,
+   "fail:funds": 3.87,
+   "plan:profitability,noPreparationAction": 2.27,
+   "plan:excessStock,outputTarget": 1.02,
+   "plan:nonPositiveRecipeYield,noPreparationAction": 1.01,
+   "plan:ranking": 1.01,
+   "plan:technology": 0.59,
+   "made:funds": 0.36,
+   "plan:materials,profitability,noPreparationAction": 0.29,
+   "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.23,
+   "fail:outputTarget": 0.23,
+   "made:recipe": 0.22,
+   "plan:materials,labor,profitability,noPreparationAction": 0.16,
+   "plan:profitability": 0.14,
+   "plan:materials,recipeUnavailable,labor": 0.14,
+   "plan:profitability,noPreparationAction,materials,labor": 0.11,
+   "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.11,
+   "plan:materials,labor,recipeUnavailable": 0.09,
+   "plan:materials,profitability,noPreparationAction,labor,recipeUnavailable": 0.02,
+   "made:freshCost": 0.02,
+   "plan:materials,profitability,noPreparationAction,recipeUnavailable,labor": 0.02,
+   "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.02,
+   "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.01,
+   "plan:profitability,noPreparationAction,materials,recipeUnavailable,labor": 0.01,
+   "plan:materials,profitability,noPreparationAction,labor": 0.0,
+   "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0,
+   "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+   "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+   "plan:nonPositiveRecipeYield,noPreparationAction,profitability": 0.0,
+   "plan:materials,nonPositiveRecipeYield,noPreparationAction,profitability": 0.0,
+   "plan:materials,profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+   "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0
+  },
+  "shortByDomainReason": {
+   "glassware": {
+    "made:labour": 0.75,
+    "made:recipe": 0.07,
+    "plan:materials,recipeUnavailable": 0.06,
+    "plan:materials,labor": 0.06,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.03,
+    "plan:ranking": 0.02,
+    "fail:funds": 0.02,
+    "plan:profitability,noPreparationAction": 0.01,
+    "plan:profitability,noPreparationAction,materials,labor": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0,
+    "made:funds": 0.0,
+    "plan:profitability": 0.0,
+    "notTried": 0.0
+   },
+   "leather": {
+    "fail:funds": 1.12,
+    "plan:profitability,noPreparationAction": 1.07,
+    "made:labour": 0.54,
+    "plan:materials,recipeUnavailable": 0.44,
+    "made:funds": 0.27,
+    "plan:materials,labor": 0.22,
+    "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.18,
+    "plan:materials,labor,profitability,noPreparationAction": 0.1,
+    "plan:profitability": 0.08,
+    "made:recipe": 0.04,
+    "notTried": 0.01,
+    "plan:materials,labor,recipeUnavailable": 0.0
+   },
+   "masonry": {
+    "plan:materials,labor": 0.2,
+    "plan:materials,recipeUnavailable": 0.08,
+    "made:labour": 0.02,
+    "fail:funds": 0.02,
+    "made:recipe": 0.01,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "notTried": 0.0,
+    "made:funds": 0.0,
+    "fail:outputTarget": 0.0
+   },
+   "metallurgy": {
+    "notTried": 15.33,
+    "made:labour": 8.09,
+    "plan:materials,recipeUnavailable": 1.83,
+    "fail:funds": 1.75,
+    "plan:materials,labor": 1.25,
+    "plan:profitability,noPreparationAction": 0.08,
+    "plan:materials,labor,recipeUnavailable": 0.08,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.07,
+    "made:recipe": 0.06,
+    "plan:materials,recipeUnavailable,labor": 0.05,
+    "made:funds": 0.02,
+    "plan:profitability,noPreparationAction,materials,labor": 0.01,
+    "plan:profitability": 0.01,
+    "plan:ranking": 0.01,
+    "fail:outputTarget": 0.0,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.0,
+    "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "plan:materials,labor,profitability,noPreparationAction": 0.0,
+    "made:freshCost": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,profitability": 0.0
+   },
+   "none": {
+    "plan:technology": 0.59,
+    "notTried": 0.41,
+    "fail:funds": 0.02,
+    "plan:materials,recipeUnavailable": 0.0,
+    "plan:materials,labor": 0.0,
+    "plan:profitability,noPreparationAction": 0.0,
+    "made:funds": 0.0,
+    "made:labour": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "made:recipe": 0.0,
+    "plan:ranking": 0.0
+   },
+   "printing": {
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.86,
+    "plan:ranking": 0.6,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.11,
+    "plan:materials,labor": 0.04,
+    "made:labour": 0.0,
+    "notTried": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+    "fail:funds": 0.0,
+    "fail:outputTarget": 0.0,
+    "plan:materials,recipeUnavailable": 0.0
+   },
+   "textiles": {
+    "plan:materials,recipeUnavailable": 13.98,
+    "plan:materials,labor": 13.82,
+    "notTried": 6.02,
+    "made:labour": 1.25,
+    "plan:profitability,noPreparationAction": 1.09,
+    "plan:excessStock,outputTarget": 1.02,
+    "fail:funds": 0.89,
+    "plan:ranking": 0.37,
+    "plan:materials,profitability,noPreparationAction": 0.29,
+    "fail:outputTarget": 0.22,
+    "plan:profitability,noPreparationAction,materials,labor": 0.1,
+    "plan:materials,recipeUnavailable,labor": 0.08,
+    "made:funds": 0.06,
+    "plan:materials,labor,profitability,noPreparationAction": 0.06,
+    "plan:profitability": 0.04,
+    "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.04,
+    "made:recipe": 0.04,
+    "plan:materials,profitability,noPreparationAction,labor,recipeUnavailable": 0.02,
+    "made:freshCost": 0.02,
+    "plan:materials,profitability,noPreparationAction,recipeUnavailable,labor": 0.02,
+    "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.02,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable,labor": 0.01,
+    "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.01,
+    "plan:materials,labor,recipeUnavailable": 0.01,
+    "plan:materials,profitability,noPreparationAction,labor": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction,profitability": 0.0,
+    "plan:materials,profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+    "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,profitability": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0
+   },
+   "victualling": {
+    "plan:materials,labor": 0.04,
+    "plan:materials,recipeUnavailable": 0.01,
+    "fail:funds": 0.01,
+    "plan:ranking": 0.01,
+    "made:recipe": 0.0,
+    "plan:materials,labor,recipeUnavailable": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+    "notTried": 0.0,
+    "made:funds": 0.0,
+    "plan:profitability,noPreparationAction": 0.0,
+    "made:labour": 0.0,
+    "plan:materials,recipeUnavailable,labor": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0
+   },
+   "woodworking": {
+    "notTried": 0.1,
+    "plan:materials,recipeUnavailable": 0.06,
+    "fail:funds": 0.04,
+    "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+    "plan:profitability,noPreparationAction": 0.01,
+    "made:labour": 0.0,
+    "made:funds": 0.0,
+    "plan:materials,labor": 0.0,
+    "made:recipe": 0.0,
+    "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.0,
+    "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0,
+    "plan:ranking": 0.0
+   }
+  },
+  "byGood": {
+   "Arms": {
+    "target": 24.76,
+    "ordered": 24.66,
+    "short": 24.04,
+    "made": 0.74,
+    "floor": 0.18,
+    "reserveCut": 0.08,
+    "stops": {
+     "notTried": 14.51,
+     "made:labour": 7.1,
+     "fail:funds": 1.42,
+     "plan:materials,recipeUnavailable": 0.61,
+     "plan:materials,labor": 0.36,
+     "plan:materials,recipeUnavailable,labor": 0.04,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "fail:outputTarget": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Wool Cloth": {
+    "target": 13.03,
+    "short": 12.17,
+    "floor": 10.2,
+    "ordered": 2.83,
+    "made": 0.81,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 6.03,
+     "plan:materials,labor": 3.74,
+     "notTried": 1.22,
+     "made:labour": 0.67,
+     "fail:funds": 0.2,
+     "plan:profitability,noPreparationAction,materials,labor": 0.1,
+     "plan:materials,labor,profitability,noPreparationAction": 0.05,
+     "plan:materials,recipeUnavailable,labor": 0.05,
+     "fail:outputTarget": 0.04,
+     "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.02,
+     "made:funds": 0.01,
+     "plan:profitability,noPreparationAction": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:recipe": 0.0,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.0
+    }
+   },
+   "Undyed Wool Cloth": {
+    "target": 10.31,
+    "floor": 10.17,
+    "short": 8.99,
+    "made": 1.24,
+    "ordered": 0.3,
+    "reserveCut": 0.16,
+    "stops": {
+     "plan:materials,recipeUnavailable": 4.31,
+     "plan:materials,labor": 1.9,
+     "notTried": 1.43,
+     "plan:profitability,noPreparationAction": 0.58,
+     "made:labour": 0.35,
+     "fail:funds": 0.22,
+     "fail:outputTarget": 0.14,
+     "plan:profitability": 0.02,
+     "made:recipe": 0.01,
+     "plan:ranking": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01
+    }
+   },
+   "Cloth": {
+    "floor": 10.2,
+    "target": 10.2,
+    "made": 9.36,
+    "short": 0.32,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "fail:funds": 0.24,
+     "made:labour": 0.04,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable,labor": 0.01,
+     "fail:outputTarget": 0.01,
+     "made:funds": 0.01,
+     "notTried": 0.01
+    }
+   },
+   "Leather Goods": {
+    "floor": 9.0,
+    "target": 9.0,
+    "made": 5.87,
+    "short": 3.06,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:profitability,noPreparationAction": 1.0,
+     "fail:funds": 0.9,
+     "plan:materials,recipeUnavailable": 0.41,
+     "made:labour": 0.32,
+     "made:funds": 0.21,
+     "plan:materials,labor": 0.18,
+     "made:recipe": 0.02,
+     "plan:profitability": 0.01,
+     "notTried": 0.01
+    }
+   },
+   "Boots": {
+    "floor": 8.64,
+    "target": 8.54,
+    "made": 7.45,
+    "short": 1.04,
+    "reserveCut": 0.09,
+    "ordered": 0.0,
+    "stops": {
+     "fail:funds": 0.22,
+     "made:labour": 0.22,
+     "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.18,
+     "plan:materials,labor,profitability,noPreparationAction": 0.1,
+     "plan:profitability": 0.07,
+     "plan:profitability,noPreparationAction": 0.07,
+     "made:funds": 0.06,
+     "plan:materials,recipeUnavailable": 0.04,
+     "plan:materials,labor": 0.04,
+     "made:recipe": 0.02,
+     "plan:materials,labor,recipeUnavailable": 0.0
+    }
+   },
+   "Linen": {
+    "floor": 6.12,
+    "target": 6.05,
+    "short": 5.43,
+    "made": 0.6,
+    "reserveCut": 0.06,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,labor": 5.11,
+     "made:labour": 0.14,
+     "fail:funds": 0.11,
+     "plan:profitability,noPreparationAction": 0.04,
+     "made:recipe": 0.02,
+     "plan:materials,recipeUnavailable": 0.01,
+     "notTried": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Wool Garments": {
+    "target": 5.26,
+    "floor": 5.16,
+    "short": 3.2,
+    "made": 0.18,
+    "ordered": 0.11,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 1.75,
+     "plan:materials,labor": 0.78,
+     "plan:excessStock,outputTarget": 0.32,
+     "notTried": 0.17,
+     "plan:profitability,noPreparationAction": 0.07,
+     "plan:materials,recipeUnavailable,labor": 0.03,
+     "fail:funds": 0.02,
+     "plan:ranking": 0.02,
+     "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.01,
+     "plan:materials,labor,recipeUnavailable": 0.01,
+     "plan:materials,labor,profitability,noPreparationAction": 0.01,
+     "made:funds": 0.0,
+     "plan:profitability": 0.0,
+     "plan:materials,profitability,noPreparationAction": 0.0,
+     "plan:materials,profitability,noPreparationAction,labor": 0.0,
+     "made:labour": 0.0,
+     "plan:materials,profitability,noPreparationAction,recipeUnavailable": 0.0
+    }
+   },
+   "Undyed Wool Garments": {
+    "target": 5.26,
+    "floor": 5.16,
+    "short": 3.19,
+    "made": 0.23,
+    "ordered": 0.1,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 1.39,
+     "plan:materials,labor": 0.54,
+     "notTried": 0.37,
+     "plan:excessStock,outputTarget": 0.32,
+     "plan:profitability,noPreparationAction": 0.25,
+     "plan:materials,profitability,noPreparationAction": 0.18,
+     "plan:ranking": 0.06,
+     "fail:funds": 0.04,
+     "made:funds": 0.02,
+     "plan:profitability": 0.02,
+     "made:labour": 0.0
+    }
+   },
+   "Garments": {
+    "floor": 5.12,
+    "target": 5.08,
+    "short": 3.01,
+    "made": 1.42,
+    "reserveCut": 0.07,
+    "ordered": 0.03,
+    "stops": {
+     "notTried": 2.5,
+     "plan:ranking": 0.22,
+     "plan:excessStock,outputTarget": 0.2,
+     "plan:materials,profitability,noPreparationAction,labor,recipeUnavailable": 0.02,
+     "plan:materials,profitability,noPreparationAction,recipeUnavailable,labor": 0.02,
+     "plan:materials,labor": 0.02,
+     "fail:funds": 0.01,
+     "made:funds": 0.01,
+     "made:freshCost": 0.01,
+     "plan:profitability,noPreparationAction": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Linen Garments": {
+    "target": 2.92,
+    "floor": 2.79,
+    "short": 1.81,
+    "ordered": 0.14,
+    "made": 0.11,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,labor": 1.54,
+     "plan:excessStock,outputTarget": 0.17,
+     "notTried": 0.08,
+     "fail:funds": 0.01,
+     "plan:ranking": 0.01,
+     "made:labour": 0.0,
+     "made:funds": 0.0,
+     "plan:materials,recipeUnavailable": 0.0,
+     "made:freshCost": 0.0
+    }
+   },
+   "Tools": {
+    "floor": 2.22,
+    "target": 2.22,
+    "made": 1.55,
+    "short": 0.67,
+    "reserveCut": 0.0,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.32,
+     "plan:materials,labor": 0.14,
+     "fail:funds": 0.12,
+     "made:recipe": 0.04,
+     "plan:materials,recipeUnavailable,labor": 0.02,
+     "plan:profitability,noPreparationAction,materials,labor": 0.01,
+     "made:labour": 0.01,
+     "plan:profitability": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+     "made:freshCost": 0.0
+    }
+   },
+   "Nails": {
+    "target": 1.67,
+    "short": 1.33,
+    "ordered": 1.15,
+    "floor": 0.56,
+    "made": 0.34,
+    "reserveCut": 0.04,
+    "stops": {
+     "made:labour": 0.95,
+     "plan:materials,recipeUnavailable": 0.13,
+     "plan:materials,labor": 0.1,
+     "fail:funds": 0.05,
+     "plan:profitability,noPreparationAction": 0.03,
+     "notTried": 0.03,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.03,
+     "plan:profitability": 0.0,
+     "made:funds": 0.0,
+     "made:recipe": 0.0
+    }
+   },
+   "Books": {
+    "floor": 1.62,
+    "target": 1.62,
+    "short": 1.62,
+    "made": 0.0,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.86,
+     "plan:ranking": 0.6,
+     "plan:materials,nonPositiveRecipeYield,noPreparationAction": 0.11,
+     "plan:materials,labor": 0.04,
+     "notTried": 0.0,
+     "plan:materials,nonPositiveRecipeYield,noPreparationAction,recipeUnavailable": 0.0
+    }
+   },
+   "Beer": {
+    "made": 1.49,
+    "target": 0.0,
+    "stops": {}
+   },
+   "Harnesses": {
+    "target": 1.44,
+    "short": 1.08,
+    "ordered": 0.97,
+    "floor": 0.47,
+    "made": 0.37,
+    "reserveCut": 0.0,
+    "stops": {
+     "notTried": 0.78,
+     "fail:funds": 0.12,
+     "plan:materials,labor,recipeUnavailable": 0.08,
+     "plan:materials,recipeUnavailable": 0.07,
+     "made:labour": 0.01,
+     "made:funds": 0.01,
+     "plan:materials,labor": 0.01,
+     "made:recipe": 0.0,
+     "plan:materials,recipeUnavailable,labor": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0
+    }
+   },
+   "Bronze": {
+    "floor": 1.2,
+    "target": 1.2,
+    "short": 1.18,
+    "made": 0.02,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,labor": 0.6,
+     "plan:materials,recipeUnavailable": 0.55,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+     "made:recipe": 0.01,
+     "notTried": 0.0,
+     "fail:funds": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Glass": {
+    "floor": 1.25,
+    "target": 1.16,
+    "short": 0.97,
+    "made": 0.19,
+    "reserveCut": 0.08,
+    "ordered": 0.0,
+    "stops": {
+     "made:labour": 0.75,
+     "made:recipe": 0.07,
+     "plan:materials,recipeUnavailable": 0.05,
+     "plan:materials,labor": 0.04,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.03,
+     "plan:ranking": 0.02,
+     "fail:funds": 0.02,
+     "plan:profitability,noPreparationAction,materials,labor": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0,
+     "made:funds": 0.0,
+     "notTried": 0.0
+    }
+   },
+   "Wool Blankets": {
+    "target": 1.1,
+    "short": 0.96,
+    "floor": 0.63,
+    "ordered": 0.47,
+    "made": 0.14,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.21,
+     "notTried": 0.21,
+     "plan:materials,labor": 0.17,
+     "plan:materials,profitability,noPreparationAction": 0.1,
+     "plan:profitability,noPreparationAction": 0.08,
+     "made:labour": 0.05,
+     "plan:ranking": 0.04,
+     "fail:outputTarget": 0.03,
+     "fail:funds": 0.03,
+     "made:freshCost": 0.01,
+     "plan:excessStock,outputTarget": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.01,
+     "plan:profitability": 0.0,
+     "made:recipe": 0.0
+    }
+   },
+   "Liquor": {
+    "floor": 1.0,
+    "target": 1.0,
+    "short": 1.0,
+    "made": 0.0,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:technology": 0.59,
+     "notTried": 0.41
+    }
+   },
+   "Roman Concrete": {
+    "floor": 1.07,
+    "target": 0.81,
+    "made": 0.51,
+    "short": 0.33,
+    "reserveCut": 0.26,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,labor": 0.2,
+     "plan:materials,recipeUnavailable": 0.08,
+     "made:labour": 0.02,
+     "fail:funds": 0.02,
+     "made:recipe": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "notTried": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Horseshoes": {
+    "floor": 0.62,
+    "target": 0.62,
+    "made": 0.37,
+    "short": 0.25,
+    "ordered": 0.0,
+    "reserveCut": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.1,
+     "plan:profitability,noPreparationAction": 0.05,
+     "fail:funds": 0.02,
+     "plan:materials,labor": 0.02,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+     "made:labour": 0.01,
+     "notTried": 0.01,
+     "plan:ranking": 0.01,
+     "plan:profitability": 0.0,
+     "made:recipe": 0.0,
+     "made:funds": 0.0
+    }
+   },
+   "Barrels": {
+    "floor": 0.6,
+    "target": 0.54,
+    "made": 0.52,
+    "reserveCut": 0.06,
+    "short": 0.02,
+    "ordered": 0.0,
+    "stops": {
+     "fail:funds": 0.02,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Preserved food": {
+    "floor": 0.46,
+    "target": 0.43,
+    "made": 0.4,
+    "reserveCut": 0.03,
+    "short": 0.03,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,labor": 0.02,
+     "plan:ranking": 0.0,
+     "fail:funds": 0.0,
+     "made:recipe": 0.0,
+     "notTried": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction,materials,labor": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Arrows": {
+    "floor": 0.44,
+    "target": 0.34,
+    "made": 0.23,
+    "short": 0.11,
+    "reserveCut": 0.1,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.06,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.02,
+     "fail:funds": 0.02,
+     "plan:materials,labor": 0.0,
+     "made:funds": 0.0,
+     "notTried": 0.0,
+     "made:recipe": 0.0,
+     "made:labour": 0.0
+    }
+   },
+   "Cauldrons": {
+    "floor": 0.33,
+    "target": 0.28,
+    "made": 0.19,
+    "short": 0.09,
+    "reserveCut": 0.06,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.04,
+     "plan:materials,labor": 0.02,
+     "fail:funds": 0.01,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "made:recipe": 0.0,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.0,
+     "made:funds": 0.0,
+     "plan:materials,labor,profitability,noPreparationAction": 0.0,
+     "plan:profitability,noPreparationAction,materials,labor": 0.0,
+     "plan:profitability,noPreparationAction": 0.0,
+     "plan:materials,labor,recipeUnavailable": 0.0,
+     "made:labour": 0.0,
+     "notTried": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction,profitability": 0.0
+    }
+   },
+   "Fine Wool Cloth": {
+    "floor": 0.33,
+    "target": 0.26,
+    "short": 0.2,
+    "reserveCut": 0.07,
+    "made": 0.06,
+    "ordered": 0.0,
+    "stops": {
+     "plan:materials,recipeUnavailable": 0.16,
+     "notTried": 0.01,
+     "plan:profitability,noPreparationAction,materials,recipeUnavailable": 0.01,
+     "plan:materials,recipeUnavailable,profitability,noPreparationAction": 0.01,
+     "fail:funds": 0.0,
+     "plan:profitability,noPreparationAction": 0.0,
+     "made:recipe": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction": 0.0,
+     "plan:materials,labor": 0.0,
+     "fail:outputTarget": 0.0,
+     "plan:profitability": 0.0,
+     "plan:profitability,noPreparationAction,nonPositiveRecipeYield": 0.0,
+     "plan:nonPositiveRecipeYield,noPreparationAction,materials,recipeUnavailable": 0.0
+    }
+   }
+  },
+  "effective": {
+   "baking": {
+    "floor": 0.0,
+    "made": 0.0,
+    "service": 10.16,
+    "expected": 13.8,
+    "orderedGoodsShort": 0.0,
+    "short": {}
+   },
+   "brewing": {
+    "floor": 0.0,
+    "made": 1.51,
+    "service": 3.68,
+    "expected": 12.0,
+    "orderedGoodsShort": 0.0,
+    "short": {}
+   },
+   "glassware": {
+    "floor": 1.28,
+    "made": 0.26,
+    "service": 0.0,
+    "expected": 2.3,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "labourCap": 0.75,
+     "materials": 0.15,
+     "reserve": 0.11,
+     "other": 0.07,
+     "notReached": 0.02,
+     "funds": 0.02,
+     "margin": 0.01
+    }
+   },
+   "leather": {
+    "floor": 17.54,
+    "made": 13.32,
+    "service": 5.71,
+    "expected": 43.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "funds": 1.4,
+     "margin": 1.16,
+     "materials": 0.96,
+     "labourCap": 0.54,
+     "reserve": 0.09,
+     "other": 0.04,
+     "notReached": 0.01
+    }
+   },
+   "masonry": {
+    "floor": 0.81,
+    "made": 0.51,
+    "service": 0.0,
+    "expected": 2.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 0.29,
+     "reserve": 0.26,
+     "labourCap": 0.02,
+     "funds": 0.02,
+     "other": 0.01,
+     "notReached": 0.0,
+     "demand": 0.0
+    }
+   },
+   "metallurgy": {
+    "floor": 5.43,
+    "made": 3.62,
+    "service": 0.0,
+    "expected": 9.5,
+    "orderedGoodsShort": 26.08,
+    "short": {
+     "materials": 2.14,
+     "funds": 0.22,
+     "reserve": 0.19,
+     "margin": 0.09,
+     "other": 0.06,
+     "labourCap": 0.04,
+     "notReached": 0.03
+    }
+   },
+   "none": {
+    "floor": 1.13,
+    "made": 0.26,
+    "service": 0.0,
+    "expected": 0.0,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "technology": 0.59,
+     "notReached": 0.41,
+     "funds": 0.02,
+     "materials": 0.01,
+     "reserve": 0.01,
+     "margin": 0.0,
+     "labourCap": 0.0,
+     "other": 0.0
+    }
+   },
+   "printing": {
+    "floor": 1.62,
+    "made": 0.01,
+    "service": 0.0,
+    "expected": 0.5,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 1.01,
+     "notReached": 0.6,
+     "reserve": 0.23,
+     "labourCap": 0.0,
+     "funds": 0.0,
+     "demand": 0.0
+    }
+   },
+   "textiles": {
+    "floor": 42.78,
+    "made": 14.2,
+    "service": 4.18,
+    "expected": 40.0,
+    "orderedGoodsShort": 6.45,
+    "short": {
+     "materials": 17.67,
+     "notReached": 4.54,
+     "labourCap": 0.82,
+     "margin": 0.79,
+     "funds": 0.79,
+     "demand": 0.5,
+     "reserve": 0.41,
+     "other": 0.04
+    }
+   },
+   "victualling": {
+    "floor": 0.53,
+    "made": 0.46,
+    "service": 4.75,
+    "expected": 10.89,
+    "orderedGoodsShort": 0.0,
+    "short": {
+     "materials": 0.05,
+     "reserve": 0.03,
+     "funds": 0.01,
+     "notReached": 0.01,
+     "other": 0.0,
+     "margin": 0.0,
+     "labourCap": 0.0
+    }
+   },
+   "woodworking": {
+    "floor": 0.88,
+    "made": 0.76,
+    "service": 0.13,
+    "expected": 10.44,
+    "orderedGoodsShort": 0.11,
+    "short": {
+     "reserve": 0.17,
+     "materials": 0.09,
+     "funds": 0.04,
+     "labourCap": 0.0,
+     "notReached": 0.0,
+     "other": 0.0
+    }
+   }
+  },
+  "bySize": {
+   "1-5": {
+    "used": 30.64,
+    "expected": 144.16,
+    "service": 29.48,
+    "made": 37.18,
+    "target": 110.08,
+    "population": 4006.3
+   },
+   "<1": {
+    "used": 32.88,
+    "expected": 143.52,
+    "service": 26.02,
+    "made": 41.3,
+    "target": 237.39,
+    "population": 699.3
+   },
+   ">=5": {
+    "used": 24.37,
+    "expected": 145.11,
+    "service": 27.95,
+    "made": 29.36,
+    "target": 90.59,
+    "population": 2443.7
+   }
+  }
+ }
+}

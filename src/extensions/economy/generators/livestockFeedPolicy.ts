@@ -275,6 +275,21 @@ export interface LivestockFeedLedger {
   leanCullShare?: number;
   /** Share of the herd dead of hunger this month. */
   leanDeathShare?: number;
+  /**
+   * Salt (kg) the herds' bodies went without beyond the grass, salt licks and bought salt, and have not yet made up
+   * (docs/plan/livestock-salt-shortage.md §5.4).
+   */
+  saltDeficitKg?: Record<string, number>;
+  /** This month's body need for salt (kg) by species when the salt deficit was settled. */
+  saltNeedKg?: Record<string, number>;
+  /** Share of each species' herd keepers sell next month for want of salt (§5.4 の6). */
+  saltCullShare?: Record<string, number>;
+  /** Each species' salt reserve spent, summed over the months since the last renewal, and the months (§5.4 の5). */
+  saltYearSpent?: Record<string, [number, number]>;
+  /** Each species' salt given (grass, salt licks and bought) and body need (kg), summed since the last renewal. */
+  saltYearSupply?: Record<string, [number, number]>;
+  /** Last year's salt given over the body need, by species, closed at the renewal (salt-shortage plan §10.3 の2). */
+  saltSupplyRatio?: Record<string, number>;
   unmetKg: number;
   coverage: number;
   spending: number;

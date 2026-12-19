@@ -189,3 +189,16 @@ export function isSeaBookable(portBurgId: number | undefined, inlandDays = 0): b
     return daysUntilSeaOpens(portBurgId) <= SEA_SEASON_BOOKING_LEAD_DAYS;
   return openingAfter(portBurgId, inland) - inland <= SEA_SEASON_BOOKING_LEAD_DAYS;
 }
+
+/**
+ * Days from today until a house may book sea cargo from the port again, at or after `afterDays`: `afterDays` while the
+ * port is open, or bookable then (cargo reaching it after `inlandDays` on the road or river finds it open, or opening
+ * within the booking lead), else the opening less that lead. What an importer must cover before the next cargo it can
+ * order sets out (docs/plan/iron-distribution.md §5 J-1.6 step 3, option R2).
+ */
+export function daysUntilSeaBookableFrom(portBurgId: number | undefined, afterDays: number, inlandDays = 0): number {
+  const after = Math.max(0, Math.round(afterDays));
+  if (portBurgId === undefined || !isLongDistanceTradeEnabled()) return after;
+  const inland = Math.max(0, Math.round(inlandDays));
+  return Math.max(after, openingAfter(portBurgId, after + inland) - inland - SEA_SEASON_BOOKING_LEAD_DAYS);
+}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import { setExportStagingLots } from "@/extensions/economy/context/trade";
 import {
   clearEconomyContext,
   getBurgMarketLedgers,
@@ -17,15 +18,18 @@ import {
   setMarketCellColumn,
   setMarkets,
   setMetallurgWorkOrders,
+  setMineralDeposits,
   setMintLedgers,
+  setSmelterOperations,
   setTransportReservations
 } from "@/extensions/economy/economyContext";
 import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
 import { States, worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { planSettlementLandUse } from "@/generators/settlementClearance";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
+import { ExportStaging } from "./exportStaging";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
@@ -33,7 +37,6 @@ import { getRuralHouseholdWealth } from "./householdWealth";
 import {
   getCommercialRecipeByproducts,
   getWoolDealerRoom,
-  HOME_WOOL_KEEP_MONTHS,
   isWartimeImportDemandGood,
   keepHomeWool,
   MarketsModule,
@@ -49,7 +52,8 @@ import {
   setShipwrightWageObserver
 } from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
-import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
+import { setTradeStageObserver } from "./tradeStageObserver";
+import { getWardrobesPerPersonYear } from "./wardrobeNeeds";
 
 vi.mock("./goods-generator", async importOriginal => {
   const actual = await importOriginal<typeof import("./goods-generator")>();
@@ -552,8 +556,114 @@ describe("MarketsModule", () => {
         candidate => candidate.good === 0 && candidate.seller === 1 && candidate.buyer === 2
       );
       expect(deal).toBeDefined();
-      expect(deal!.units).toBeCloseTo(0.24, 6);
-      expect(market1.goods[0].stock).toBeCloseTo(0.76, 6);
+      // The cycle's reserve (0.2 × 1.2) and the order's demand for the route's six days on the way
+      // (docs/plan/iron-distribution.md §5 J-1.6 step 3, option R2): 0.24 + 0.2 × 6 / 30.
+      expect(deal!.units).toBeCloseTo(0.28, 6);
+      expect(market1.goods[0].stock).toBeCloseTo(0.72, 6);
+    });
+
+    it("speculates to the markets no ordinary opportunity of the good serves", () => {
+      Object.assign(getGoods()[0], {
+        name: "Artillery",
+        tags: ["military"],
+        unit: "cannon",
+        retailLotSize: 0.01,
+        demandCoverage: {}
+      });
+      Goods.sync();
+      const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: { 0: { stock: 10, price: 5 } } };
+      const market2: Market = { i: 2, centerBurgId: 2, color: "#00ff00", goods: { 0: { stock: 0, price: 200 } } };
+      const market3: Market = { i: 3, centerBurgId: 3, color: "#0000ff", goods: { 0: { stock: 0, price: 200 } } };
+      const burg1: Burg = { i: 1, x: 100, y: 100, population: 0, market: 1, state: 1 } as unknown as Burg;
+      const burg2: Burg = { i: 2, x: 200, y: 100, population: 0, market: 2, state: 2 } as unknown as Burg;
+      const burg3: Burg = { i: 3, x: 100, y: 200, population: 0, market: 3, state: 3 } as unknown as Burg;
+      setMarkets([market1, market2, market3]);
+      // Market 2's State order makes an ordinary opportunity; market 3 has none.
+      setMetallurgWorkOrders([
+        {
+          id: 1,
+          ownerKind: "state",
+          ownerId: 2,
+          destinationMarketId: 2,
+          productGoodId: 0,
+          kind: "newBuild",
+          recipeIndex: 0,
+          requestedUnits: 0.2,
+          completedUnits: 0,
+          plannedWork: 0.2,
+          completedWork: 0,
+          materials: [],
+          status: "queued",
+          createdMonth: 0,
+          updatedMonth: 0
+        }
+      ]);
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2, burg3];
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market1, market2, market3];
+      const speculated: number[] = [];
+      setTradeStageObserver(event => {
+        if (event.stage === "speculative" && event.goodId === 0) speculated.push(event.importerId);
+      });
+
+      marketsModule.runGlobalTrade();
+      setTradeStageObserver(null);
+
+      // The ordinary deal to market 2 no longer stops the speculation to market 3 (docs/plan/iron-distribution.md
+      // §5 J-1.6 step 3, option S1); none goes to market 2, which the ordinary opportunity serves.
+      expect(
+        getDeals().find(candidate => candidate.good === 0 && candidate.seller === 1 && candidate.buyer === 2)
+      ).toBeDefined();
+      expect(speculated).toEqual([3]);
+    });
+
+    it("orders less by the cargo already on the way to the importer", () => {
+      Object.assign(getGoods()[0], {
+        name: "Artillery",
+        tags: ["military"],
+        unit: "cannon",
+        retailLotSize: 0.01,
+        demandCoverage: {}
+      });
+      Goods.sync();
+      const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: { 0: { stock: 1, price: 5 } } };
+      const market2: Market = { i: 2, centerBurgId: 2, color: "#00ff00", goods: { 0: { stock: 0, price: 200 } } };
+      const burg1: Burg = { i: 1, x: 100, y: 100, population: 0, market: 1, state: 1 } as unknown as Burg;
+      const burg2: Burg = { i: 2, x: 200, y: 100, population: 0, market: 2, state: 2 } as unknown as Burg;
+      setMarkets([market1, market2]);
+      setMetallurgWorkOrders([
+        {
+          id: 1,
+          ownerKind: "state",
+          ownerId: 2,
+          destinationMarketId: 2,
+          productGoodId: 0,
+          kind: "newBuild",
+          recipeIndex: 0,
+          requestedUnits: 0.2,
+          completedUnits: 0,
+          plannedWork: 0.2,
+          completedWork: 0,
+          materials: [],
+          status: "queued",
+          createdMonth: 0,
+          updatedMonth: 0
+        }
+      ]);
+      // Last month's cargo, booked for market 2 and waiting to load (docs/plan/iron-distribution.md §5 J-1.6 step 3,
+      // option R1).
+      setExportStagingLots([{ id: 1, marketId: 3, destinationMarketId: 2, goodId: 0, units: 0.1, unitCost: 5 }]);
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market1, market2];
+
+      marketsModule.runGlobalTrade();
+
+      const deal = getDeals().find(
+        candidate => candidate.good === 0 && candidate.seller === 1 && candidate.buyer === 2
+      );
+      expect(deal).toBeDefined();
+      expect(deal!.units).toBeCloseTo(0.28 - 0.1, 6);
     });
 
     it("runGlobalTrade() should round liveAnimal ('head'-unit) goods to a whole-unit deal instead of fractioning them", () => {
@@ -792,22 +902,33 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBe(7);
     });
 
-    it("counts the ingots its trade shipped out since the last pass in their demand (docs/plan/iron-supply.md §16.5)", () => {
+    it("counts the ingots its trade shipped out in their demand only where a furnace pours them (iron-distribution.md §5 J1)", () => {
       const ingot = { ...getGoods()[0], name: "Iron Ingot", tags: ["ingot", "metal"], value: 8 };
       delete ingot.distribution;
       delete ingot.recipes;
       setGoods([ingot]);
-      const market = {
-        i: 1,
-        centerBurgId: 1,
-        color: "#fff",
-        goods: { 0: { stock: 25, price: 8 } },
-        mineralExports: { 0: 15 }
-      } as Market;
-      setMarkets([market]);
+      const market = (i: number) =>
+        ({
+          i,
+          centerBurgId: 1,
+          color: "#fff",
+          goods: { 0: { stock: 25, price: 8 } },
+          mineralExports: { 0: 15 }
+        }) as Market;
+      const smelting = market(1);
+      const elsewhere = market(2);
+      setMarkets([smelting, elsewhere]);
+      setMineralDeposits([
+        { i: 1, yields: [{ commodity: "iron", reserveTons: 100, annualCapacityTons: 12 }] } as never
+      ]);
+      setSmelterOperations([{ i: 1, depositId: 1, marketId: 1, active: true } as never]);
       marketsModule.initializeMarketPrices();
-      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
-      expect(market.mineralExports).toEqual({});
+      // docs/plan/iron-supply.md §16.5: the furnace's market reads what went out as demand.
+      expect(smelting.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
+      expect(smelting.mineralExports).toEqual({});
+      // A market that only passed ingots on does not.
+      expect(elsewhere.rawGoodDemand?.[0]).toBeLessThan(15);
+      expect(elsewhere.mineralExports).toEqual({});
     });
 
     it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
@@ -1231,15 +1352,58 @@ describe("MarketsModule", () => {
       setMarkets([market]);
       setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1, byproductReturnMonths: 3 });
       try {
-        // Export demand lifts port wool well above its domestic-only floor (no double-counting of shipped lots
-        // on top of pre-export stock), while foreign buyers cap the target at exportCeiling (40).
+        // Foreign buyers paying in silver take the port's wool at the export ceiling (40), so the port is priced
+        // at it, not from last month's shipments against this month's stock (labor-per-good.md §10.16).
         for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
         const exportPrice = market.goods[1].price;
-        expect(exportPrice).toBeGreaterThan(26);
+        expect(exportPrice).toBeCloseTo(40, 0);
         expect(exportPrice).toBeLessThanOrEqual(40);
         setMarketSettings({ woolExport: "off" });
         for (let month = 0; month < 24; month++) marketsModule.initializeMarketPrices();
         expect(market.goods[1].price).toBeLessThan(exportPrice * 0.5);
+      } finally {
+        setMarketSettings(DEFAULT_MARKET_SETTINGS);
+      }
+    });
+
+    it("pays the farms no more for a port's wool than the port's price (labor-per-good.md §10.35)", () => {
+      const wool: Good = {
+        i: 1,
+        name: "Wool",
+        value: 40,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      setGoods([wool]);
+      worldContext.pack = {
+        ...worldContext.pack,
+        cells: { i: [] },
+        goods: [wool],
+        burgs: [{ i: 0 } as unknown as Burg, { i: 1, population: 100, market: 1, state: 1, port: 1 } as unknown as Burg]
+      } as unknown as PackedGraph;
+      // Last month's exports against an empty stock price the intake at the ceiling of twice the value.
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 0, price: 36 } },
+        ruralPriceTerms: { 1: [0, 40, 100] },
+        marketTreasury: { balance: 0 }
+      };
+      setMarkets([market]);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market, market];
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1 });
+      try {
+        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+        marketsModule["woolIntakeCaps"] = marketsModule["getWoolIntakeCaps"]();
+        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+        marketsModule["buyRuralGood"](market, wool, market.goods[1], 1);
+        expect(market.marketTreasury?.claims?.ruralGoods).toBeCloseTo(36 * FARMGATE_PRICE_SHARE, 6);
       } finally {
         setMarketSettings(DEFAULT_MARKET_SETTINGS);
       }
@@ -1271,7 +1435,7 @@ describe("MarketsModule", () => {
       expect(market1.goods[0].stock).toBe(100);
     });
 
-    it("runGlobalTrade() should fabricate nearby market trades when natural spread is absent", () => {
+    it("runGlobalTrade() carries no speculation between markets at the same price", () => {
       const market1: Market = {
         i: 1,
         centerBurgId: 1,
@@ -1293,23 +1457,24 @@ describe("MarketsModule", () => {
 
       marketsModule.runGlobalTrade();
 
-      expect(getDeals().some(deal => deal.sellerType === "market" && deal.buyerType === "market")).toBe(true);
-      expect(market2.goods[0].stock).toBe(5);
-      expect(market1.goods[0].stock).toBeLessThan(100);
+      // A house sells at the destination's price: with no gap the carriage cannot pay
+      // (docs/analytics/wool-caravan-speculation-20261219.md).
+      expect(getDeals().filter(deal => deal.sellerType === "market" && deal.buyerType === "market")).toEqual([]);
+      expect(market1.goods[0].stock).toBe(100);
     });
 
-    it("runGlobalTrade() should fabricate one-way nearby trades when stock and prices match", () => {
+    it("runGlobalTrade() speculates only from the cheap market to the dear one", () => {
       const market1: Market = {
         i: 1,
         centerBurgId: 1,
         color: "#ff0000",
-        goods: { 0: { stock: 10, price: 10 } }
+        goods: { 0: { stock: 100, price: 40 } }
       };
       const market2: Market = {
         i: 2,
         centerBurgId: 2,
         color: "#00ff00",
-        goods: { 0: { stock: 10, price: 10 } }
+        goods: { 0: { stock: 200, price: 10 } }
       };
       const burg1: Burg = { i: 1, x: 100, y: 100, population: 100, market: 1 } as unknown as Burg;
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
@@ -1317,16 +1482,17 @@ describe("MarketsModule", () => {
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
       // biome-ignore lint/complexity/useLiteralKeys: private access for testing
       marketsModule["marketById"] = [market1, market2];
+      const speculated: { from: number; to: number }[] = [];
+      setTradeStageObserver(event => {
+        if (event.stage === "speculative") speculated.push({ from: event.exporterId, to: event.importerId });
+      });
 
       marketsModule.runGlobalTrade();
+      setTradeStageObserver(null);
 
-      const tradeDeals = getDeals().filter(deal => deal.sellerType === "market" && deal.buyerType === "market");
-      expect(tradeDeals).toHaveLength(1);
-      const [tradeDeal] = tradeDeals;
-      const seller = tradeDeal.seller === market1.i ? market1 : market2;
-      const buyer = tradeDeal.buyer === market1.i ? market1 : market2;
-      expect(seller.goods[0].stock).toBeLessThan(10);
-      expect(buyer.goods[0].stock).toBe(10);
+      // Before, the direction came from stock over population and a fixed bias, whatever the prices.
+      expect(speculated).toEqual([{ from: 2, to: 1 }]);
+      expect(ExportStaging.lotsForRoute(2, 1).length).toBeGreaterThan(0);
     });
 
     it("addMarket() should claim only the center burg's cell and preserve existing borders", () => {
@@ -2252,19 +2418,29 @@ describe("wool dealers", () => {
     expect(room.get(2)).toBeCloseTo(Math.min(10, (20 * 10) / 40), 8);
     expect(room.has(3)).toBe(false);
     expect(getWoolDealerRoom([market(1, 30, 0), market(2, 0, 0)]).size).toBe(0);
+    // Wool lying in stock above the market's own two months of use went nowhere: the dealers buy that much less.
+    const piled = {
+      ...market(1, 30, 0),
+      goods: { 1: { stock: 14, price: 3 } },
+      rawGoodDemand: { 1: 2 }
+    } as unknown as Market;
+    expect(getWoolDealerRoom([piled, market(3, 0, 20)]).get(1)).toBeCloseTo(20 - (14 - 2 * 2), 8);
+    const full = { ...piled, goods: { 1: { stock: 40, price: 3 } } } as unknown as Market;
+    expect(getWoolDealerRoom([full, market(3, 0, 20)]).has(1)).toBe(false);
   });
 });
 
 describe("home wool", () => {
-  it("keeps up to a year of the homes' wool need from the clip before offering the rest", () => {
+  it("keeps up to homeWoolKeepMonths of the homes' wool need from the clip before offering the rest", () => {
+    const months = getMarketSettings().homeWoolKeepMonths;
     const market = {
       i: 1,
       goods: {},
       ruralTextileProduction: { woolNeedLots: 2 },
-      homeWoolStock: 20
+      homeWoolStock: 2 * months - 4
     } as unknown as Market;
-    expect(keepHomeWool(market, 10)).toBeCloseTo(10 - (2 * HOME_WOOL_KEEP_MONTHS - 20), 8);
-    expect(market.homeWoolStock).toBeCloseTo(2 * HOME_WOOL_KEEP_MONTHS, 8);
+    expect(keepHomeWool(market, 10)).toBeCloseTo(6, 8);
+    expect(market.homeWoolStock).toBeCloseTo(2 * months, 8);
     expect(keepHomeWool(market, 10)).toBe(10);
   });
 });
@@ -2366,7 +2542,8 @@ describe("shared clothing trade demand", () => {
     };
     expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBe(0);
     expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBe(0);
-    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1000 }]);
+    // A purse that pays for the wardrobes and the blankets both.
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 10_000 }]);
     expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBeCloseTo(((10_000 / 5) * 2) / 8 / 100 / 12, 10);
     expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBeCloseTo(
       (10 * getWardrobesPerPersonYear().total) / 12,

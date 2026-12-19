@@ -24,6 +24,7 @@ import { settleMonthlyFoodConsumption } from "./generators/foodLedgerConsumption
 import { FoodProduction } from "./generators/foodProduction";
 import { settleForestGlasshouses } from "./generators/forestGlasshouses";
 import { settleForestTarKilns } from "./generators/forestTarKilns";
+import { GuildTreasury } from "./generators/guildTreasury";
 import { settleMonthlyHeating } from "./generators/heating";
 import {
   payOutMarketSurplus,
@@ -204,7 +205,8 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
   { id: "MetallurgWork.settleMonthly", tick: "production:metallurgWork", run: () => MetallurgWork.settleMonthly() },
   {
     id: "requestMetallurgMaterials",
-    moves: ["goods", "state", "burg"],
+    // A State buying from a market's stock pays that market (strategicProcurement.ts procureExactUnits).
+    moves: ["goods", "state", "burg", "market"],
     tick: "production:metallurgProcurement",
     run: c => c.host.requestMetallurgMaterials()
   },
@@ -225,6 +227,15 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
     moves: ["ruralHousehold", "urbanHousehold", "burg"],
     tick: "production:ruralSpending",
     run: () => spendRuralHouseholdsInTowns()
+  },
+  // With `townSurplusSweep` monthly, towns' treasuries above their comfortable level go to their
+  // markets and States here, after the month's household spending has come in, so the market can
+  // pay the consignments below within the month (docs/plan/town-purse-intra-month.md §6).
+  {
+    id: "GuildTreasury.settleMonthly",
+    moves: ["burg", "market", "state"],
+    tick: "production:townSurplusSweep",
+    run: () => GuildTreasury.settleMonthly()
   },
   // Settle consigned craft goods sold during this cycle's demand steps before craft-credit
   // repayment and market surplus payout, sharing cash pro-rata with rural payables due now

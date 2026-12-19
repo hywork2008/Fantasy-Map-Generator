@@ -1,5 +1,8 @@
 import { LAPLACE_PRICE_SMOOTHING } from "./marketPricing";
 
+/** Share of its market's Ore (and Charcoal) stock a furnace draws in a month: it keeps twice a month's use. */
+export const MARKET_SMELTING_STOCK_SHARE = 0.5;
+
 /** One furnace's Ore need: the stock it needs and the most it would pay for a unit of the Ore. */
 export interface SmelterOreBid {
   units: number;
@@ -15,6 +18,8 @@ export interface SmelterOreBid {
  * floor wherever a mine put out more than 15 t, the mines laid off, and no market bought Ore from a
  * treeless mining district. Each furnace also states what it can pay (§12.4 option H): an ironmaster bought
  * ore at what the bar iron fetched, less the charcoal, and no dearer.
+ * The furnaces' Wood bids sit beside the Ore bids, in the same form: the cordwood they would coal at the works
+ * for a full month (docs/plan/iron-distribution.md §5 J-1.6 step 2, option L2a).
  * SmelterOperations replaces it after each month's smelting; the pricing and the inter-market trade
  * read it. Not saved: after a load it is empty until the next month's smelting.
  */
@@ -34,6 +39,16 @@ class SmelterOreDemandModule {
   /** The furnaces' bids for one Ore in one market. */
   getBids(marketId: number, goodId: number): readonly SmelterOreBid[] {
     return this.bidsByMarket.get(marketId)?.get(goodId) ?? [];
+  }
+
+  /**
+   * The Ore the market's furnaces would smelt in a month at the crews they have: the stock they ask for times the
+   * share of it they draw (docs/plan/iron-supply.md §26.15).
+   */
+  getMonthlyUse(marketId: number, goodId: number): number {
+    return (
+      this.getBids(marketId, goodId).reduce((sum, bid) => sum + Math.max(0, bid.units), 0) * MARKET_SMELTING_STOCK_SHARE
+    );
   }
 
   /** Ore good ids the market's furnaces ask for. */

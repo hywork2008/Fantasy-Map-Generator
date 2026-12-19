@@ -342,17 +342,17 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Liquor: byVolume("vessel", "100 L", 100, 0.95, "cask", "model"),
   Egg: byMass("basket", "30 kg (about 500 eggs)", 30, 0.35, "crate", "model"),
   Shellfish: byMass("basket", "25 kg", 25, 0.6, "crate", "model"),
-  // Textiles and leather. Cloth and Garments are lots for a thousand wardrobes, woven from six
-  // thousand fleeces (goods-generator.ts); Leather a roll from one hide.
+  // Textiles and leather. Garments are lots of a thousand wardrobes; a 4 t lot of cloth makes 2,250 of
+  // them after the cutting loss (textileRecipeContracts.ts); Leather a roll from one hide.
   Leather: byMass("roll", "1 hide, 25 kg", 25, 0.8, "bale", "recipe"),
-  Cloth: byMass("wardrobe bolt", "1,000 wardrobes of cloth, 4 t", 4000, 0.4, "bale", "recipe"),
+  Cloth: byMass("wardrobe bolt", "4 t ordinary finished fabric", 4000, 0.4, "bale", "recipe"),
   "Linen Garments": byMass("wardrobe lot", "1,000 lighter linen wardrobes, 2.16 t", 2160, 0.25, "bale", "model"),
-  Garments: byMass("wardrobe lot", "1,000 wardrobes, 4 t", 4000, 0.25, "bale", "recipe"),
+  Garments: byMass("wardrobe lot", "1,000 wardrobes, 1.6 t", 1600, 0.25, "bale", "recipe"),
   "Wool Blankets": byMass("blanket lot", "100 wool blankets, 250 kg", 250, 0.25, "bale", "model"),
   "Wool Cloth": byMass("wardrobe bolt", "4 t ordinary finished wool fabric", 4000, 0.4, "bale", "model"),
-  "Wool Garments": byMass("wardrobe lot", "1,000 wool wardrobes, 4 t", 4000, 0.25, "bale", "model"),
+  "Wool Garments": byMass("wardrobe lot", "1,000 wool wardrobes, 1.6 t", 1600, 0.25, "bale", "model"),
   "Undyed Wool Cloth": byMass("wardrobe bolt", "4 t undyed finished wool fabric", 4000, 0.4, "bale", "model"),
-  "Undyed Wool Garments": byMass("wardrobe lot", "1,000 undyed wool wardrobes, 4 t", 4000, 0.25, "bale", "model"),
+  "Undyed Wool Garments": byMass("wardrobe lot", "1,000 undyed wool wardrobes, 1.6 t", 1600, 0.25, "bale", "model"),
   "Fine Wool Cloth": byMass("bale", "200 kg selected finished wool fabric", 200, 0.4, "bale", "model"),
   "Scarlet Cloth": byMass("bale", "200 kg fine wool fabric grained in kermes", 200, 0.4, "bale", "model"),
   "Fine Wool Garments": byMass("wardrobe lot", "50 fine wardrobes, 180 kg", 180, 0.25, "bale", "model"),

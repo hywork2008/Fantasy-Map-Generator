@@ -39,6 +39,11 @@ export interface GoodsAnnualBalanceMonth {
   states: Record<number, GoodAmounts>;
   /** Monthly demand each market priced a good from, last value of the month, by market id then good id. */
   demand: Record<number, Record<number, number>>;
+  /**
+   * Monthly use the farm families met from their own stock outside the market (the wool they keep), by market id
+   * then good id; never priced (labor-per-good.md §10.16). Absent on months saved before it.
+   */
+  homeDemand?: Record<number, Record<number, number>>;
   /** The state each market belonged to when its demand was recorded. */
   marketStates: Record<number, number>;
   /** Market stock by good when the month opened, for the world and by state (absent on the first month of an old save). */
@@ -143,6 +148,7 @@ function currentMonth(): GoodsAnnualBalanceMonth | null {
     world: {},
     states: {},
     demand: {},
+    homeDemand: {},
     marketStates: {},
     openingStock: marketStocks()
   };
@@ -368,6 +374,20 @@ export function recordAnnualDemand(market: Market, goodId: number, demand: numbe
   bucket.marketStates[market.i] = marketState(market);
 }
 
+/**
+ * Sets the month's use the farm families met from their own stock (the wool they keep from the clip), for
+ * setting beside the market's priced demand; the price does not use it (labor-per-good.md §10.16).
+ */
+export function recordAnnualHomeDemand(market: Market, goodId: number, demand: number): void {
+  if (!Number.isFinite(demand) || demand < 0) return;
+  const bucket = currentMonth();
+  if (!bucket) return;
+  bucket.homeDemand ??= {};
+  bucket.homeDemand[market.i] ??= {};
+  bucket.homeDemand[market.i][goodId] = rn(demand, 4);
+  bucket.marketStates[market.i] = marketState(market);
+}
+
 export interface GoodsAnnualBalanceRow {
   goodId: number;
   goodName: string;
@@ -388,6 +408,8 @@ export interface GoodsAnnualBalanceRow {
   unrecorded: number | null;
   /** Summed monthly priced demand, or null when no market priced the good from a demand. */
   demand: number | null;
+  /** Summed monthly use met outside the market from the families' own stock, or null when none was recorded. */
+  homeDemand: number | null;
 }
 
 export interface GoodsAnnualBalanceView {
@@ -437,6 +459,7 @@ export function getGoodsAnnualBalance(
   const closingStock = pickStock(closing);
   const totals: GoodAmounts = {};
   const demand = new Map<number, number>();
+  const homeDemand = new Map<number, number>();
   for (const bucket of months) {
     const source = scope === "world" ? bucket.world : bucket.states[scope];
     for (const [goodId, row] of Object.entries(source ?? {}))
@@ -445,6 +468,11 @@ export function getGoodsAnnualBalance(
       if (scope !== "world" && bucket.marketStates[Number(marketId)] !== scope) continue;
       for (const [goodId, units] of Object.entries(goods))
         demand.set(Number(goodId), (demand.get(Number(goodId)) ?? 0) + units);
+    }
+    for (const [marketId, goods] of Object.entries(bucket.homeDemand ?? {})) {
+      if (scope !== "world" && bucket.marketStates[Number(marketId)] !== scope) continue;
+      for (const [goodId, units] of Object.entries(goods))
+        homeDemand.set(Number(goodId), (homeDemand.get(Number(goodId)) ?? 0) + units);
     }
   }
   const names = new Map(getGoods().map(good => [good.i, good.name]));
@@ -478,7 +506,8 @@ export function getGoodsAnnualBalance(
       unused,
       stockChange,
       unrecorded: stockChange === null ? null : rn(unusedUnits - stockChange - groups.unsold[0], 4),
-      demand: demand.has(goodId) ? rn(demand.get(goodId)!, 4) : null
+      demand: demand.has(goodId) ? rn(demand.get(goodId)!, 4) : null,
+      homeDemand: homeDemand.has(goodId) ? rn(homeDemand.get(goodId)!, 4) : null
     };
   });
   return { months: months.map(m => ({ year: m.year, month: m.month })), rows };

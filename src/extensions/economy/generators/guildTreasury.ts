@@ -275,12 +275,27 @@ export class GuildTreasuryModule {
    * shared treasury and its State's treasury, so the surplus is consumed by existing systemic sinks
    * (ag/industrial tech investment, military upkeep, trade security, frontier expansion) instead of
    * accumulating without bound or requiring a new isolated sink (§3.3). Self-gates to once per
-   * simulation year, same pattern as GuildKnowledge.settleAnnual().
+   * simulation year, same pattern as GuildKnowledge.settleAnnual(). With `townSurplusSweep`
+   * monthly the sweep runs in settleMonthly() instead.
    */
   settleAnnual(): boolean {
     if (!settleAnnualOnce(ANNUAL_GATE.burgTreasury)) return false;
+    if (getMarketSettings().townSurplusSweep === "annual") this.sweepSurplus();
+    return true;
+  }
 
+  /**
+   * Monthly, with `townSurplusSweep` monthly: the same sweep as settleAnnual(), run before the
+   * market settles its consignments, so the market holds the towns' surplus within the month and
+   * can pay what it owes the towns for their sold goods (docs/plan/town-purse-intra-month.md §6).
+   */
+  settleMonthly(): void {
+    if (getMarketSettings().townSurplusSweep === "monthly") this.sweepSurplus();
+  }
+
+  private sweepSurplus(): void {
     const { burgs, states } = getWorldContext().pack;
+    const profile = getEconomyStartProfile(getWorldContext().options);
     for (const burg of burgs) {
       if (!burg.i || burg.removed) continue;
 
@@ -289,7 +304,6 @@ export class GuildTreasuryModule {
       if (surplus <= 0.01) continue;
 
       setBurgCash(burg, rn(comfortable, 2), "guild.surplusShare");
-      const profile = getEconomyStartProfile(getWorldContext().options);
       const marketShare = rn(surplus * (1 - profile.stateRemittanceShare), 2);
       const stateShare = rn(surplus - marketShare, 2);
 
@@ -311,8 +325,6 @@ export class GuildTreasuryModule {
         postBurgCash(burg, stateShare, "guild.surplusShare");
       }
     }
-
-    return true;
   }
 }
 

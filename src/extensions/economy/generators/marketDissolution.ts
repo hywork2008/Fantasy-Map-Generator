@@ -41,6 +41,7 @@ import {
   reportMarketTreasuryGone,
   setRuralHouseholdCash
 } from "./accounts";
+import { getFarmToolStock } from "./farmToolsDemand";
 import { reportGranary } from "./granaryMoves";
 import { getLivestockLotLedger } from "./livestockLots";
 import { parishPurseKey } from "./lordsDues";
@@ -57,6 +58,7 @@ import {
 import { getLordPurses } from "./rightsOwnership";
 import { transferStapleCropShare } from "./stapleCropInventory";
 import { reportStockGone, setStock } from "./stockMoves";
+import { getTownToolStock } from "./townToolStock";
 
 /**
  * Claims that stopped being claims because debtor and creditor became one market, by kind (the regeneration check's
@@ -351,10 +353,11 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
     target.tradeCapitalLocked = rn((target.tradeCapitalLocked ?? 0) + from.tradeCapitalLocked, 2);
     target.tradeCapitalPaid ||= from.tradeCapitalPaid;
   }
-  const receivable = readClaim(from, "ruralSaltReceivable");
-  if (receivable)
-    writeClaim(target, "ruralSaltReceivable", rn((readClaim(target, "ruralSaltReceivable") ?? 0) + receivable, 2));
-  for (const kind of ["salt", "trade", "grainTrade"] as const)
+  for (const kind of ["ruralSaltReceivable", "ruralGoodsReceivable"] as const) {
+    const receivable = readClaim(from, kind);
+    if (receivable) writeClaim(target, kind, rn((readClaim(target, kind) ?? 0) + receivable, 2));
+  }
+  for (const kind of ["salt", "trade", "grainTrade", "townGoods"] as const)
     for (const [key, value] of Object.entries(claimsBy(from, kind) ?? {}))
       writeKeyedClaim(target, kind, key, rn((claimsBy(target, kind)?.[key] ?? 0) + value, 2));
   const account = from.tradeCapitalAccount;
@@ -383,7 +386,6 @@ export function reportMarketHoldingsGone(market: Market, channel: string): void 
 }
 
 const STOCK_FIELDS = [
-  "agTechStock",
   "fertilizerStock",
   "nitrogenFertilizerStock",
   "potashFertilizerStock",
@@ -441,6 +443,20 @@ export function absorbMarketHoldings(from: Market, into: Market, cancelled = noC
     });
   }
   for (const field of STOCK_FIELDS) if (from[field]) into[field] = (into[field] ?? 0) + (from[field] ?? 0);
+  if (from.farmToolsYear) {
+    const year = into.farmToolsYear ?? [0, 0];
+    into.farmToolsYear = [year[0] + from.farmToolsYear[0], year[1] + from.farmToolsYear[1]];
+  }
+  // The farm tool stock is a share of the tools the fields need, so the joined fields hold the mean.
+  if (from.agTechStock !== undefined || into.agTechStock !== undefined)
+    into.agTechStock = rn((getFarmToolStock(from) + getFarmToolStock(into)) / 2, 4);
+  if (from.townToolsYear) {
+    const year = into.townToolsYear ?? [0, 0];
+    into.townToolsYear = [year[0] + from.townToolsYear[0], year[1] + from.townToolsYear[1]];
+  }
+  // As the farm tool stock: the joined towns hold the mean (townToolStock.ts).
+  if (from.townToolStock !== undefined || into.townToolStock !== undefined)
+    into.townToolStock = rn((getTownToolStock(from) + getTownToolStock(into)) / 2, 4);
 
   if (from.foodLedger) {
     if (into.foodLedger) {

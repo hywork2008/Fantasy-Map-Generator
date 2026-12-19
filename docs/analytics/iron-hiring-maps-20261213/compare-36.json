@@ -1,0 +1,580 @@
+{
+ "2101": {
+  "b": {
+   "smelterMarkets": [
+    2,
+    3,
+    5,
+    13,
+    16
+   ],
+   "years": {
+    "1": {
+     "poured": 110.565,
+     "smelted": 138.208,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.963,
+     "ingotStockIn": 247.438,
+     "ingotPriceIn": 0.671,
+     "oreStockIn": 30.853,
+     "orePriceIn": 1.202,
+     "ingotStockOut": 34.346,
+     "ingotPriceOut": 1.023,
+     "emptyOut": 5.667,
+     "end": {
+      "ingotStockIn": 538.94,
+      "oreStockIn": 40.62,
+      "ingotStockOut": 23.52,
+      "emptyOut": 6
+     }
+    },
+    "2": {
+     "poured": 131.657,
+     "smelted": 164.565,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.949,
+     "ingotStockIn": 838.935,
+     "ingotPriceIn": 0.563,
+     "oreStockIn": 47.019,
+     "orePriceIn": 1.078,
+     "ingotStockOut": 33.946,
+     "ingotPriceOut": 0.932,
+     "emptyOut": 4.917,
+     "end": {
+      "ingotStockIn": 1190.59,
+      "oreStockIn": 43.96,
+      "ingotStockOut": 16.41,
+      "emptyOut": 6
+     }
+    },
+    "3": {
+     "poured": 119.462,
+     "smelted": 149.324,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.861,
+     "ingotStockIn": 1371.757,
+     "ingotPriceIn": 0.527,
+     "oreStockIn": 36.337,
+     "orePriceIn": 1.078,
+     "ingotStockOut": 50.84,
+     "ingotPriceOut": 0.92,
+     "emptyOut": 4.25,
+     "end": {
+      "ingotStockIn": 1627.97,
+      "oreStockIn": 39.08,
+      "ingotStockOut": 46.88,
+      "emptyOut": 6
+     }
+    }
+   }
+  },
+  "s": {
+   "smelterMarkets": [
+    2,
+    3,
+    5,
+    13,
+    16
+   ],
+   "years": {
+    "1": {
+     "poured": 96.401,
+     "smelted": 120.496,
+     "smelterCrew": 0.792,
+     "mineCrew": 0.932,
+     "ingotStockIn": 202.752,
+     "ingotPriceIn": 0.667,
+     "oreStockIn": 109.831,
+     "orePriceIn": 0.881,
+     "ingotStockOut": 37.467,
+     "ingotPriceOut": 0.999,
+     "emptyOut": 5.167,
+     "end": {
+      "ingotStockIn": 400.44,
+      "oreStockIn": 151.65,
+      "ingotStockOut": 22.7,
+      "emptyOut": 6
+     }
+    },
+    "2": {
+     "poured": 86.853,
+     "smelted": 108.572,
+     "smelterCrew": 0.608,
+     "mineCrew": 0.595,
+     "ingotStockIn": 433.139,
+     "ingotPriceIn": 0.604,
+     "oreStockIn": 148.702,
+     "orePriceIn": 0.946,
+     "ingotStockOut": 37.172,
+     "ingotPriceOut": 0.941,
+     "emptyOut": 4.583,
+     "end": {
+      "ingotStockIn": 584.88,
+      "oreStockIn": 166.17,
+      "ingotStockOut": 34.8,
+      "emptyOut": 6
+     }
+    },
+    "3": {
+     "poured": 82.953,
+     "smelted": 103.679,
+     "smelterCrew": 0.511,
+     "mineCrew": 0.778,
+     "ingotStockIn": 590.067,
+     "ingotPriceIn": 0.606,
+     "oreStockIn": 247.076,
+     "orePriceIn": 0.626,
+     "ingotStockOut": 43.697,
+     "ingotPriceOut": 0.942,
+     "emptyOut": 4.333,
+     "end": {
+      "ingotStockIn": 698.24,
+      "oreStockIn": 236.38,
+      "ingotStockOut": 30.22,
+      "emptyOut": 5
+     }
+    }
+   }
+  }
+ },
+ "2103": {
+  "b": {
+   "smelterMarkets": [
+    3,
+    8,
+    13,
+    16,
+    17,
+    19,
+    22,
+    23,
+    25,
+    28
+   ],
+   "years": {
+    "1": {
+     "poured": 74.691,
+     "smelted": 93.688,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.81,
+     "ingotStockIn": 101.985,
+     "ingotPriceIn": 0.677,
+     "oreStockIn": 86.555,
+     "orePriceIn": 1.118,
+     "ingotStockOut": 39.504,
+     "ingotPriceOut": 1.448,
+     "emptyOut": 11.25,
+     "end": {
+      "ingotStockIn": 157.09,
+      "oreStockIn": 120.17,
+      "ingotStockOut": 40.12,
+      "emptyOut": 10
+     }
+    },
+    "2": {
+     "poured": 70.175,
+     "smelted": 87.568,
+     "smelterCrew": 0.997,
+     "mineCrew": 0.663,
+     "ingotStockIn": 117.221,
+     "ingotPriceIn": 0.675,
+     "oreStockIn": 62.521,
+     "orePriceIn": 1.078,
+     "ingotStockOut": 32.116,
+     "ingotPriceOut": 1.323,
+     "emptyOut": 10.667,
+     "end": {
+      "ingotStockIn": 113.11,
+      "oreStockIn": 50.23,
+      "ingotStockOut": 30.42,
+      "emptyOut": 15
+     }
+    },
+    "3": {
+     "poured": 67.807,
+     "smelted": 84.773,
+     "smelterCrew": 0.961,
+     "mineCrew": 0.673,
+     "ingotStockIn": 94.405,
+     "ingotPriceIn": 0.755,
+     "oreStockIn": 56.608,
+     "orePriceIn": 1.08,
+     "ingotStockOut": 34.986,
+     "ingotPriceOut": 1.446,
+     "emptyOut": 12.583,
+     "end": {
+      "ingotStockIn": 125.06,
+      "oreStockIn": 63.58,
+      "ingotStockOut": 35.96,
+      "emptyOut": 10
+     }
+    }
+   }
+  },
+  "s": {
+   "smelterMarkets": [
+    3,
+    8,
+    13,
+    16,
+    17,
+    19,
+    22,
+    23,
+    25,
+    28
+   ],
+   "years": {
+    "1": {
+     "poured": 67.335,
+     "smelted": 84.171,
+     "smelterCrew": 0.847,
+     "mineCrew": 0.803,
+     "ingotStockIn": 78.38,
+     "ingotPriceIn": 0.696,
+     "oreStockIn": 113.879,
+     "orePriceIn": 1.035,
+     "ingotStockOut": 41.174,
+     "ingotPriceOut": 1.45,
+     "emptyOut": 10.917,
+     "end": {
+      "ingotStockIn": 130.88,
+      "oreStockIn": 156.84,
+      "ingotStockOut": 21.52,
+      "emptyOut": 12
+     }
+    },
+    "2": {
+     "poured": 55.151,
+     "smelted": 69.083,
+     "smelterCrew": 0.562,
+     "mineCrew": 0.57,
+     "ingotStockIn": 75.155,
+     "ingotPriceIn": 0.755,
+     "oreStockIn": 120.907,
+     "orePriceIn": 0.764,
+     "ingotStockOut": 24.221,
+     "ingotPriceOut": 1.596,
+     "emptyOut": 12.25,
+     "end": {
+      "ingotStockIn": 63.57,
+      "oreStockIn": 93.23,
+      "ingotStockOut": 11.62,
+      "emptyOut": 16
+     }
+    },
+    "3": {
+     "poured": 46.865,
+     "smelted": 58.599,
+     "smelterCrew": 0.74,
+     "mineCrew": 0.46,
+     "ingotStockIn": 61.471,
+     "ingotPriceIn": 0.806,
+     "oreStockIn": 81.686,
+     "orePriceIn": 1.006,
+     "ingotStockOut": 48.076,
+     "ingotPriceOut": 1.502,
+     "emptyOut": 9.25,
+     "end": {
+      "ingotStockIn": 82.67,
+      "oreStockIn": 103.16,
+      "ingotStockOut": 51.07,
+      "emptyOut": 8
+     }
+    }
+   }
+  }
+ },
+ "2104": {
+  "b": {
+   "smelterMarkets": [
+    1,
+    2,
+    10,
+    13,
+    15,
+    17,
+    18,
+    24,
+    25,
+    26
+   ],
+   "years": {
+    "1": {
+     "poured": 117.903,
+     "smelted": 147.517,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.887,
+     "ingotStockIn": 207.495,
+     "ingotPriceIn": 0.719,
+     "oreStockIn": 131.938,
+     "orePriceIn": 1.241,
+     "ingotStockOut": 30.322,
+     "ingotPriceOut": 1.264,
+     "emptyOut": 10.667,
+     "end": {
+      "ingotStockIn": 446.62,
+      "oreStockIn": 156.08,
+      "ingotStockOut": 45.65,
+      "emptyOut": 8
+     }
+    },
+    "2": {
+     "poured": 115.649,
+     "smelted": 144.564,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.777,
+     "ingotStockIn": 608.36,
+     "ingotPriceIn": 0.572,
+     "oreStockIn": 173.716,
+     "orePriceIn": 1.065,
+     "ingotStockOut": 50.68,
+     "ingotPriceOut": 0.925,
+     "emptyOut": 6.333,
+     "end": {
+      "ingotStockIn": 798.42,
+      "oreStockIn": 183.47,
+      "ingotStockOut": 46.57,
+      "emptyOut": 7
+     }
+    },
+    "3": {
+     "poured": 115.46,
+     "smelted": 144.327,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.733,
+     "ingotStockIn": 957.087,
+     "ingotPriceIn": 0.561,
+     "oreStockIn": 151.269,
+     "orePriceIn": 0.989,
+     "ingotStockOut": 50.723,
+     "ingotPriceOut": 0.958,
+     "emptyOut": 6.667,
+     "end": {
+      "ingotStockIn": 1162.72,
+      "oreStockIn": 114.48,
+      "ingotStockOut": 34.37,
+      "emptyOut": 9
+     }
+    }
+   }
+  },
+  "s": {
+   "smelterMarkets": [
+    1,
+    2,
+    10,
+    13,
+    15,
+    17,
+    18,
+    24,
+    25,
+    26
+   ],
+   "years": {
+    "1": {
+     "poured": 105.404,
+     "smelted": 131.893,
+     "smelterCrew": 0.856,
+     "mineCrew": 0.877,
+     "ingotStockIn": 178.211,
+     "ingotPriceIn": 0.725,
+     "oreStockIn": 178.679,
+     "orePriceIn": 1.111,
+     "ingotStockOut": 37.425,
+     "ingotPriceOut": 1.241,
+     "emptyOut": 10.333,
+     "end": {
+      "ingotStockIn": 341.71,
+      "oreStockIn": 283.39,
+      "ingotStockOut": 19.72,
+      "emptyOut": 11
+     }
+    },
+    "2": {
+     "poured": 69.037,
+     "smelted": 86.295,
+     "smelterCrew": 0.515,
+     "mineCrew": 0.632,
+     "ingotStockIn": 216.277,
+     "ingotPriceIn": 0.695,
+     "oreStockIn": 306.467,
+     "orePriceIn": 0.552,
+     "ingotStockOut": 35.128,
+     "ingotPriceOut": 1.153,
+     "emptyOut": 9.583,
+     "end": {
+      "ingotStockIn": 206.1,
+      "oreStockIn": 317.04,
+      "ingotStockOut": 35.11,
+      "emptyOut": 12
+     }
+    },
+    "3": {
+     "poured": 90.232,
+     "smelted": 112.804,
+     "smelterCrew": 0.658,
+     "mineCrew": 0.444,
+     "ingotStockIn": 224.153,
+     "ingotPriceIn": 0.653,
+     "oreStockIn": 175.138,
+     "orePriceIn": 0.864,
+     "ingotStockOut": 36.532,
+     "ingotPriceOut": 1.167,
+     "emptyOut": 9.0,
+     "end": {
+      "ingotStockIn": 319.15,
+      "oreStockIn": 187.19,
+      "ingotStockOut": 22.9,
+      "emptyOut": 11
+     }
+    }
+   }
+  }
+ },
+ "2113": {
+  "b": {
+   "smelterMarkets": [
+    2,
+    5,
+    8,
+    10,
+    11,
+    12,
+    23,
+    25
+   ],
+   "years": {
+    "1": {
+     "poured": 77.163,
+     "smelted": 96.453,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.891,
+     "ingotStockIn": 61.019,
+     "ingotPriceIn": 0.786,
+     "oreStockIn": 37.565,
+     "orePriceIn": 1.605,
+     "ingotStockOut": 50.149,
+     "ingotPriceOut": 1.295,
+     "emptyOut": 9.417,
+     "end": {
+      "ingotStockIn": 150.25,
+      "oreStockIn": 86.67,
+      "ingotStockOut": 28.0,
+      "emptyOut": 11
+     }
+    },
+    "2": {
+     "poured": 138.498,
+     "smelted": 174.499,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.95,
+     "ingotStockIn": 499.85,
+     "ingotPriceIn": 0.662,
+     "oreStockIn": 250.128,
+     "orePriceIn": 1.237,
+     "ingotStockOut": 53.411,
+     "ingotPriceOut": 1.028,
+     "emptyOut": 7.0,
+     "end": {
+      "ingotStockIn": 786.93,
+      "oreStockIn": 177.57,
+      "ingotStockOut": 37.0,
+      "emptyOut": 8
+     }
+    },
+    "3": {
+     "poured": 93.965,
+     "smelted": 117.588,
+     "smelterCrew": 1.0,
+     "mineCrew": 0.566,
+     "ingotStockIn": 827.549,
+     "ingotPriceIn": 0.648,
+     "oreStockIn": 59.731,
+     "orePriceIn": 1.391,
+     "ingotStockOut": 47.725,
+     "ingotPriceOut": 1.017,
+     "emptyOut": 8.417,
+     "end": {
+      "ingotStockIn": 846.32,
+      "oreStockIn": 73.65,
+      "ingotStockOut": 25.94,
+      "emptyOut": 11
+     }
+    }
+   }
+  },
+  "s": {
+   "smelterMarkets": [
+    2,
+    5,
+    8,
+    10,
+    11,
+    12,
+    23,
+    25
+   ],
+   "years": {
+    "1": {
+     "poured": 71.686,
+     "smelted": 89.607,
+     "smelterCrew": 0.827,
+     "mineCrew": 0.884,
+     "ingotStockIn": 52.947,
+     "ingotPriceIn": 0.814,
+     "oreStockIn": 68.018,
+     "orePriceIn": 1.354,
+     "ingotStockOut": 49.226,
+     "ingotPriceOut": 1.312,
+     "emptyOut": 9.5,
+     "end": {
+      "ingotStockIn": 125.7,
+      "oreStockIn": 163.76,
+      "ingotStockOut": 27.59,
+      "emptyOut": 11
+     }
+    },
+    "2": {
+     "poured": 120.8,
+     "smelted": 150.993,
+     "smelterCrew": 0.783,
+     "mineCrew": 0.878,
+     "ingotStockIn": 366.035,
+     "ingotPriceIn": 0.694,
+     "oreStockIn": 316.602,
+     "orePriceIn": 0.972,
+     "ingotStockOut": 49.807,
+     "ingotPriceOut": 1.103,
+     "emptyOut": 8.333,
+     "end": {
+      "ingotStockIn": 574.49,
+      "oreStockIn": 297.35,
+      "ingotStockOut": 35.89,
+      "emptyOut": 11
+     }
+    },
+    "3": {
+     "poured": 77.302,
+     "smelted": 97.067,
+     "smelterCrew": 0.51,
+     "mineCrew": 0.526,
+     "ingotStockIn": 503.709,
+     "ingotPriceIn": 0.713,
+     "oreStockIn": 167.713,
+     "orePriceIn": 0.9,
+     "ingotStockOut": 45.474,
+     "ingotPriceOut": 1.117,
+     "emptyOut": 9.5,
+     "end": {
+      "ingotStockIn": 506.03,
+      "oreStockIn": 173.56,
+      "ingotStockOut": 31.68,
+      "emptyOut": 10
+     }
+    }
+   }
+  }
+ }
+}

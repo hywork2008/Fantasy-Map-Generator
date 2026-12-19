@@ -1,0 +1,42 @@
+{
+  "2101": {
+    "townPeoplePoints": 916.1,
+    "workshopLabourPerK": 33.4,
+    "villageShoemakersPerK": 0.0,
+    "bootsLabourPerK": 7.08,
+    "townBootsLabourPerK": 7.08,
+    "bootsLotsStart": 27627.0,
+    "bootsLotsMade": 27019.5,
+    "bootsLotsLeft": 600.9
+  },
+  "2103": {
+    "townPeoplePoints": 1290.8,
+    "workshopLabourPerK": 31.1,
+    "villageShoemakersPerK": 0.0,
+    "bootsLabourPerK": 6.85,
+    "townBootsLabourPerK": 6.85,
+    "bootsLotsStart": 42909.9,
+    "bootsLotsMade": 36830.5,
+    "bootsLotsLeft": 6033.7
+  },
+  "2104": {
+    "townPeoplePoints": 1358.0,
+    "workshopLabourPerK": 29.61,
+    "villageShoemakersPerK": 0.0,
+    "bootsLabourPerK": 5.96,
+    "townBootsLabourPerK": 5.96,
+    "bootsLotsStart": 37082.4,
+    "bootsLotsMade": 33716.8,
+    "bootsLotsLeft": 3342.3
+  },
+  "2113": {
+    "townPeoplePoints": 1189.3,
+    "workshopLabourPerK": 33.33,
+    "villageShoemakersPerK": 0.0,
+    "bootsLabourPerK": 7.4,
+    "townBootsLabourPerK": 7.4,
+    "bootsLotsStart": 42360.3,
+    "bootsLotsMade": 36672.5,
+    "bootsLotsLeft": 5665.3
+  }
+}

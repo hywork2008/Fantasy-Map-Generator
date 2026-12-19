@@ -1,7 +1,9 @@
 import {
+  getMineOperations,
   getMineralDeposits,
   getMineralDistricts,
   getMineralGeologicalProvinces,
+  getSmelterOperations,
   getWorldContext,
   setMineralDeposits,
   setMineralDistricts,
@@ -59,11 +61,46 @@ export function getIngotGoodName(commodity: OreCommodity): string {
   return `${commodity} ingot`;
 }
 
+/**
+ * The ore and ingot goods (lower-case names) each market has works for: the ores its active mines dig, and the ores
+ * its active furnaces smelt and the ingots they pour. A mine or furnace that stood idle this month still counts.
+ */
+export function getOreAndIngotWorksByMarket(): Map<number, Set<string>> {
+  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  const works = new Map<number, Set<string>>();
+  const add = (marketId: number, name: string) => {
+    const names = works.get(marketId) ?? new Set<string>();
+    names.add(name);
+    works.set(marketId, names);
+  };
+  const isOre = (commodity: MineralCommodity): commodity is OreCommodity =>
+    (ORE_COMMODITIES as readonly string[]).includes(commodity);
+  for (const mine of getMineOperations()) {
+    if (!mine.active) continue;
+    for (const yieldInfo of depositsById.get(mine.depositId)?.yields ?? [])
+      if (isOre(yieldInfo.commodity)) add(mine.marketId, getMinedGoodName(yieldInfo.commodity));
+  }
+  for (const smelter of getSmelterOperations()) {
+    if (!smelter.active) continue;
+    for (const yieldInfo of depositsById.get(smelter.depositId)?.yields ?? []) {
+      if (!isOre(yieldInfo.commodity)) continue;
+      add(smelter.marketId, getMinedGoodName(yieldInfo.commodity));
+      add(smelter.marketId, getIngotGoodName(yieldInfo.commodity));
+    }
+  }
+  return works;
+}
+
 interface DistrictProfile {
   type: MineralDistrictType;
   provinces: readonly GeologicalProvinceKind[];
   primary: MineralCommodity;
   commodities: readonly MineralCommodity[];
+  /**
+   * Annual capacity of a commodity as a share of its richness-1 base (`BASE_ANNUAL_CAPACITY_TONS`), where the
+   * default (1 for the primary, 0.25 for a secondary) would misstate the ore's grades.
+   */
+  yieldScale?: Partial<Record<MineralCommodity, number>>;
 }
 
 const DISTRICT_PROFILES: readonly DistrictProfile[] = [
@@ -82,8 +119,26 @@ const DISTRICT_PROFILES: readonly DistrictProfile[] = [
   // Alloying minerals for stainless steel and other corrosion-resistant steels. They remain
   // separate districts so a mine advertises the actual ore it can supply instead of every iron
   // deposit unrealistically producing all alloying elements.
-  { type: "chromite", provinces: ["orogen", "shield"], primary: "chromium", commodities: ["chromium", "iron"] },
-  { type: "nickelLaterite", provinces: ["shield"], primary: "nickel", commodities: ["nickel", "iron"] },
+  // Chromite ore holds about twice as much chromium as iron by weight (FeCr2O4 is 46% Cr, 25% Fe), so its
+  // iron is half its chromium (10 t against 20 t a year at richness 1), not the 45 t a secondary yield
+  // would give (docs/plan/iron-supply.md §26.23).
+  {
+    type: "chromite",
+    provinces: ["orogen", "shield"],
+    primary: "chromium",
+    commodities: ["chromium", "iron"],
+    yieldScale: { iron: 0.056 }
+  },
+  // A laterite holds about 1-3% nickel against 15-50% iron, so its nickel is a twentieth of its iron
+  // (2.24 t against 45 t a year at richness 1), not the 16 t against 45 t a primary yield would give
+  // (docs/plan/iron-supply.md §26.22).
+  {
+    type: "nickelLaterite",
+    provinces: ["shield"],
+    primary: "nickel",
+    commodities: ["nickel", "iron"],
+    yieldScale: { nickel: 0.14 }
+  },
   {
     type: "molybdenumPorphyry",
     provinces: ["orogen", "granite"],
@@ -100,7 +155,7 @@ const DISTRICT_PROFILES: readonly DistrictProfile[] = [
   { type: "phosphorite", provinces: ["basin"], primary: "phosphate rock", commodities: ["phosphate rock"] },
   // Sedimentary source-rock petroleum + associated natural gas, same "basin" province as
   // coalSeam/evaporite/phosphorite — no new GeologicalProvinceKind needed. Natural gas rides along
-  // as a secondary commodity (0.25x scale via createYield's primary flag below), the same
+  // as a secondary commodity (0.25x scale via getYieldScale() below), the same
   // "one district, two commodities" shape evaporite already uses for sulfur/saltpeter.
   // docs/plan/petroleum-and-internal-combustion-vertical-slice.md §3.2,
   // docs/plan/natural-gas-lng-power-generation.md §3.2.
@@ -116,7 +171,7 @@ const DISTRICT_PROFILES: readonly DistrictProfile[] = [
   { type: "cinnabarVein", provinces: ["volcanic", "orogen"], primary: "cinnabar", commodities: ["cinnabar"] }
 ];
 
-/** Annual capacity of a richness-1 primary yield; a secondary commodity gets a quarter. */
+/** Annual capacity of a richness-1 primary yield; a secondary commodity gets a quarter unless its profile's yieldScale says otherwise. */
 const BASE_ANNUAL_CAPACITY_TONS: Readonly<Record<MineralCommodity, number>> = {
   iron: 180,
   copper: 35,
@@ -139,7 +194,7 @@ const BASE_ANNUAL_CAPACITY_TONS: Readonly<Record<MineralCommodity, number>> = {
   cinnabar: 5, // calibration TBD — rare hydrothermal ore, well below Sulfur(15)/Saltpeter(12)
   "crude oil": 70, // calibration TBD — bulk fuel mineral like Coal(160)/Bauxite(120), but scarcer at this era
   "natural gas": 50 // calibration TBD — same order of magnitude as Crude Oil(70); the 0.25x
-  // secondary-commodity discount (createYield's primary flag) applies on top, same as
+  // secondary-commodity discount (getYieldScale()) applies on top, same as
   // saltpeter riding along evaporite's primary sulfur. docs/plan/natural-gas-lng-power-
   // generation.md §3.2.
 };
@@ -220,7 +275,7 @@ export class MineralResourcesModule {
       const depth = richness >= 5 ? "deep" : richness >= 3 ? "shallow" : "surface";
       const commodities = this.getCommodities(profile, seed, cell);
       const yields = commodities.map(commodity =>
-        this.createYield(commodity, commodity === profile.primary, richness, seed, cell)
+        this.createYield(commodity, getYieldScale(profile, commodity, profile.primary), richness, seed, cell)
       );
       deposits.push({
         i: depositId,
@@ -503,12 +558,12 @@ export class MineralResourcesModule {
 
   private createYield(
     commodity: MineralCommodity,
-    primary: boolean,
+    scale: number,
     richness: number,
     seed: string,
     cell: number
   ): MineralYield {
-    const capacity = BASE_ANNUAL_CAPACITY_TONS[commodity] * richness * (primary ? 1 : 0.25);
+    const capacity = BASE_ANNUAL_CAPACITY_TONS[commodity] * richness * scale;
     const mineLifeYears = 60 + Math.floor(this.hash(seed, `${commodity}:life`, cell) * 190);
     return {
       commodity,
@@ -537,6 +592,39 @@ export class MineralResourcesModule {
 
 export const MineralResources = new MineralResourcesModule();
 
+/** Share of its base capacity a commodity yields in a district: the profile's own, else 1 for the primary, 0.25 for the rest. */
+function getYieldScale(profile: DistrictProfile, commodity: MineralCommodity, primary: MineralCommodity): number {
+  return profile.yieldScale?.[commodity] ?? (commodity === primary ? 1 : 0.25);
+}
+
+/**
+ * Rescales the yields of saved deposits whose district profile has since gained a `yieldScale`
+ * (docs/plan/iron-supply.md §26.23): a laterite's nickel and a chromite's iron were generated at the
+ * default share (1 for the primary, 0.25 for the rest). Capacity and the reserve left both scale, so
+ * the mine life is kept. A yield whose capacity is already nearer the new share than the default (a
+ * map generated after the change) is left alone. Returns true when a deposit changed.
+ */
+export function migrateDepositYieldScales(): boolean {
+  let changed = false;
+  for (const deposit of getMineralDeposits()) {
+    const profile = DISTRICT_PROFILES.find(candidate => candidate.type === deposit.type);
+    if (!profile?.yieldScale || !(deposit.richness > 0)) continue;
+    for (const yieldInfo of deposit.yields) {
+      const scale = profile.yieldScale[yieldInfo.commodity];
+      if (scale === undefined) continue;
+      const defaultScale = yieldInfo.commodity === deposit.primaryCommodity ? 1 : 0.25;
+      const savedScale =
+        yieldInfo.annualCapacityTons / (BASE_ANNUAL_CAPACITY_TONS[yieldInfo.commodity] * deposit.richness);
+      if (Math.abs(savedScale - scale) <= Math.abs(savedScale - defaultScale)) continue;
+      const factor = scale / defaultScale;
+      yieldInfo.annualCapacityTons = Math.max(0.1, Math.round(yieldInfo.annualCapacityTons * factor * 100) / 100);
+      yieldInfo.reserveTons = Math.max(0, Math.round(yieldInfo.reserveTons * factor * 100) / 100);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /** Mine life (years of capacity) a debug deposit gets: the middle of generation's 60..249. */
 const DEBUG_DEPOSIT_LIFE_YEARS = 155;
 
@@ -556,7 +644,7 @@ export function getDebugDepositDefaults(
   if (!profile) throw new Error(`No mineral district carries ${commodity}`);
   const commodities = [commodity, ...profile.commodities.filter(other => other !== commodity)];
   const yields = commodities.map(other => {
-    const capacity = BASE_ANNUAL_CAPACITY_TONS[other] * richness * (other === commodity ? 1 : 0.25);
+    const capacity = BASE_ANNUAL_CAPACITY_TONS[other] * richness * getYieldScale(profile, other, commodity);
     return {
       commodity: other,
       annualCapacityTons: Math.max(0.1, Math.round(capacity * 100) / 100),

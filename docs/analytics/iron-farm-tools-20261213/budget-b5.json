@@ -1,0 +1,95 @@
+{
+ "2101": {
+  "asked": 139.0,
+  "bought": 52.9,
+  "payable": 139.0,
+  "budget": 37640.6,
+  "spent": 1067.4,
+  "made": 158.0,
+  "spentShareOfBudget": 0.0284,
+  "marketMonthsByLimit": {
+   "toolsEmpty": 89,
+   "other": 87
+  },
+  "toolsConstraints": {
+   "ranking": 5587,
+   "materials": 3868,
+   "recipeUnavailable": 2244,
+   "labor": 1836,
+   "funds": 1629,
+   "profitability": 447,
+   "noPreparationAction": 408,
+   "outputTarget": 224
+  }
+ },
+ "2103": {
+  "asked": 183.0,
+  "bought": 42.4,
+  "payable": 182.9,
+  "budget": 47459.8,
+  "spent": 724.4,
+  "made": 169.0,
+  "spentShareOfBudget": 0.0153,
+  "marketMonthsByLimit": {
+   "toolsEmpty": 134,
+   "other": 183,
+   "budget": 2
+  },
+  "toolsConstraints": {
+   "materials": 10362,
+   "ranking": 8198,
+   "labor": 5992,
+   "recipeUnavailable": 5886,
+   "funds": 2945,
+   "outputTarget": 663,
+   "noPreparationAction": 405,
+   "profitability": 278
+  }
+ },
+ "2104": {
+  "asked": 175.5,
+  "bought": 57.1,
+  "payable": 175.5,
+  "budget": 50554.7,
+  "spent": 1054.9,
+  "made": 181.5,
+  "spentShareOfBudget": 0.0209,
+  "marketMonthsByLimit": {
+   "toolsEmpty": 155,
+   "other": 142
+  },
+  "toolsConstraints": {
+   "materials": 7701,
+   "ranking": 5301,
+   "labor": 4774,
+   "recipeUnavailable": 3803,
+   "funds": 2635,
+   "noPreparationAction": 703,
+   "profitability": 615,
+   "outputTarget": 579
+  }
+ },
+ "2113": {
+  "asked": 181.1,
+  "bought": 57.7,
+  "payable": 181.1,
+  "budget": 54117.8,
+  "spent": 963.6,
+  "made": 190.0,
+  "spentShareOfBudget": 0.0178,
+  "marketMonthsByLimit": {
+   "toolsEmpty": 114,
+   "other": 161
+  },
+  "toolsConstraints": {
+   "ranking": 5639,
+   "materials": 5622,
+   "labor": 3186,
+   "recipeUnavailable": 3010,
+   "funds": 2243,
+   "noPreparationAction": 1138,
+   "profitability": 1106,
+   "outputTarget": 460
+  }
+ }
+}

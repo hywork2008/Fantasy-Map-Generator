@@ -15,6 +15,7 @@ import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledge
 import { getTownLordAccount } from "./rightsOwnership";
 import { GUILD_SITE_KNOWLEDGE_CAP_PEOPLE, getSmelterEmploymentPeople } from "./smelterOperationsTypes";
 import { getDerivedExtraWorkers, isCraftKnowledgeDomain } from "./technologyBiasApply";
+import { getFeltTownToolStock, getTownToolTechniqueMultiplier } from "./townToolStock";
 
 /**
  * Drives every craft-guild domain's per-Burg GuildKnowledgeStock (docs/plan/
@@ -122,13 +123,21 @@ export class GuildKnowledgeModule {
     const saturation = applyCalibration ? guildSaturationPoints(populationRate) : GUILD_SATURATION_WORKERS;
 
     const next: GuildKnowledgeStock[] = [];
+    const burgs = getWorldContext().pack.burgs ?? [];
     for (const { burgId, domain, workers } of practitioners.values()) {
       const key = keyOf(burgId, domain);
       const previous = remaining.get(key);
       remaining.delete(key);
 
       const coverage = Math.min(1, workers / saturation);
-      const stock = rn(applyKnowledgeEwma(previous?.stock ?? 0, coverage, GUILD_ADOPTION_RATE), 4);
+      const previousStock = previous?.stock ?? 0;
+      // A short town tool stock slows the gain, not the loss (iron-distribution.md §5 J-1.10 option F-town).
+      const burg = burgs[burgId];
+      const rate =
+        coverage > previousStock && burg
+          ? GUILD_ADOPTION_RATE * getTownToolTechniqueMultiplier(getFeltTownToolStock(burg.market, burg.state ?? 0))
+          : GUILD_ADOPTION_RATE;
+      const stock = rn(applyKnowledgeEwma(previousStock, coverage, rate), 4);
       // Rebuilding this entry from scratch each year must not drop its accumulated guild capital
       // (docs/plan/burg-treasury-equilibrium.md §3.1) nor its workshop margin and master seat
       // (docs/plan/guild-master-workshop.md) — only `stock` (technique) is recomputed here.

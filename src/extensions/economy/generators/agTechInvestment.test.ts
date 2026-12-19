@@ -13,8 +13,10 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { AGTECH_ADOPTION_RATE, AgTechInvestment, STATE_ADOPTION_RATE } from "./agTechInvestment";
+import { getFarmToolStock } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
+import { getTownToolOutputMultiplier, getTownToolTechniqueMultiplier } from "./townToolStock";
 
 const TOOLS_ID = 1;
 
@@ -54,7 +56,51 @@ describe("AgTechInvestmentModule", () => {
 
   afterEach(() => clearEconomyContext());
 
-  it("draws the market's own Tools stock (its cash stays in the economy) and raises agTechStock", () => {
+  it("moves the town tool stock by the share of the year's tools the town bought (iron-distribution.md §5 J-1.10)", () => {
+    setMarkets([
+      { i: 1, centerBurgId: 1, color: "#111", goods: {}, townToolsYear: [4, 1] },
+      { i: 2, centerBurgId: 1, color: "#222", goods: {}, townToolStock: 0.5 }
+    ]);
+    Markets.sync();
+
+    AgTechInvestment.settleAnnual();
+
+    const [bought, idle] = getMarkets();
+    expect(bought.townToolStock).toBeCloseTo(1 - AGTECH_ADOPTION_RATE + 0.25 * AGTECH_ADOPTION_RATE, 4);
+    expect(bought.townToolsYear).toBeUndefined();
+    // A year with nothing asked leaves the stock.
+    expect(idle.townToolStock).toBe(0.5);
+    // Half the tools: a lot takes 1.25 times the labour, the guilds gain technique at 0.75 the rate (b = e = 0.5).
+    expect(getTownToolOutputMultiplier(0.5)).toBeCloseTo(1 / 1.25, 10);
+    expect(getTownToolTechniqueMultiplier(0.5)).toBeCloseTo(0.75, 10);
+    expect(getTownToolOutputMultiplier(1)).toBe(1);
+  });
+
+  it("moves the farm tool stock by the share of the year's tools the farms bought (iron-distribution.md §5 J-1.5)", () => {
+    setMarkets([
+      {
+        i: 1,
+        centerBurgId: 1,
+        color: "#111",
+        goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
+        marketTreasury: { balance: 1000 },
+        farmToolsYear: [2, 0.5]
+      }
+    ]);
+    Markets.sync();
+
+    AgTechInvestment.settleAnnual();
+
+    const market = getMarkets()[0];
+    // A full stock (no value yet) meets a quarter of the year's wear: 1 x 0.85 + 0.25 x 0.15.
+    expect(market.agTechStock).toBeCloseTo(1 - AGTECH_ADOPTION_RATE + 0.25 * AGTECH_ADOPTION_RATE, 4);
+    expect(market.farmToolsYear).toBeUndefined();
+    // The yearly settlement buys nothing itself: the farms bought monthly.
+    expect(market.goods[TOOLS_ID].stock).toBe(100);
+    expect(market.marketTreasury?.balance).toBe(1000);
+  });
+
+  it("leaves the farm tool stock as it is in a year with nothing asked yet", () => {
     setMarkets([
       {
         i: 1,
@@ -68,12 +114,7 @@ describe("AgTechInvestmentModule", () => {
 
     AgTechInvestment.settleAnnual();
 
-    const market = getMarkets()[0];
-    expect(market.agTechStock).toBeGreaterThan(0);
-    expect(market.agTechStock).toBeLessThanOrEqual(AGTECH_ADOPTION_RATE + 1e-6);
-    // The market buys from its own stock: the price it pays comes back to its own cash.
-    expect(market.marketTreasury?.balance).toBe(1000);
-    expect(market.goods[TOOLS_ID].stock).toBeLessThan(100);
+    expect(getFarmToolStock(getMarkets()[0])).toBe(1);
   });
 
   it("is a no-op the second time it is called within the same simulation year", () => {
@@ -93,27 +134,6 @@ describe("AgTechInvestmentModule", () => {
     AgTechInvestment.settleAnnual();
 
     expect(getMarkets()[0].agTechStock).toBe(stockAfterFirstCall);
-  });
-
-  it("caps the purchase at the market's available treasury balance", () => {
-    setMarkets([
-      {
-        i: 1,
-        centerBurgId: 1,
-        color: "#111",
-        goods: { [TOOLS_ID]: { stock: 100, price: 14 } },
-        // Too little treasury to fund the full requested coverage this year.
-        marketTreasury: { balance: 0.5 }
-      }
-    ]);
-    Markets.sync();
-
-    AgTechInvestment.settleAnnual();
-
-    const market = getMarkets()[0];
-    expect(market.marketTreasury?.balance).toBeGreaterThanOrEqual(0);
-    expect(market.agTechStock).toBeGreaterThan(0);
-    expect(market.agTechStock).toBeLessThan(AGTECH_ADOPTION_RATE);
   });
 
   it("decays existing agTechStock toward zero once a market has no cultivated land", () => {
@@ -161,8 +181,8 @@ describe("AgTechInvestmentModule", () => {
     const productivity = getStateAgriculturalProductivity();
     expect(productivity[1]).toBeGreaterThan(0);
     expect(productivity[1]).toBeLessThanOrEqual(STATE_ADOPTION_RATE + 1e-6);
-    // Market-level agTech (funded from marketTreasury) is unaffected by the state's own spend.
-    expect(getMarkets()[0].agTechStock).toBeGreaterThan(0);
+    // The farm tool stock (bought monthly by the farms) is unaffected by the state's own spend.
+    expect(getFarmToolStock(getMarkets()[0])).toBe(1);
   });
 
   it("decays stateAgriculturalProductivity for a state with no cultivated cells", () => {

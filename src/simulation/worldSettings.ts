@@ -35,8 +35,16 @@ export const WORLD_SETTING_KEYS = [
   "fmg-market-settings",
   /** Share of town people in work, scaling the per-thousand craft table (docs/plan/urban-craft-staffing.md §5.1). */
   "fmg-craft-employment-share",
+  /** Trade, carrying, labour, service and church workers for each craftsman at work (docs/plan/town-employment-and-poor.md). */
+  "fmg-craft-service-ratio",
+  /** "c1300" / "c1400": the years the economy's sources describe, apart from the Historical period (town-employment-and-poor.md). */
+  "fmg-economy-source-era",
   /** Woodland share for the full town ale; treeless lands drink whey (docs/plan/low-habitability-site-bonus.md §4). */
   "fmg-treeless-town-ale-woodland",
+  /** Share of town households drinking the full town ale; the rest drink the poor litres (docs/plan/town-purse-intra-month.md P5). */
+  "fmg-town-ale-taxed-share",
+  /** Ale a poor town adult drinks in a year (town-purse-intra-month.md P5). */
+  "fmg-town-ale-poor-liters",
   /** Honey a person eats in a year (docs/plan/honey-forage-lands.md §6). */
   "fmg-household-honey-kg",
   /** Mead a town adult drinks in a year outside the wine country (docs/plan/mead.md §3). */

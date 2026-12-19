@@ -3,24 +3,27 @@
  * laborPointsPerLot is an authored constant (policy A) — not solved at runtime from expected/lots.
  */
 
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
+  BOOTS_PAIRS_PER_LOT,
   CANDLE_KG_PER_LOT,
-  getBootsLaborPerLot,
   getCountrysideAnnualLotsPerPerson,
   getMarketBuyerFactor,
   isCountrysideGood,
   isRuralTallowCandlesHomeDip
 } from "./footwearDemand";
+import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 export type DemandProvenanceKind =
   | "householdPerCapita"
@@ -75,7 +78,7 @@ export { getHarnessAnnualLotsPerHorse, HARNESS_SETS_PER_LOT };
 const FALLBACK_GROWN_HORSES_PER_PERSON = 0.10625;
 
 /** Working days in a craftsman's month (about 250 a year). */
-const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
+export const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
 /**
  * A wardrobe lot is 1,000 wardrobes at about 6.5 tailor-days each. The former 0.972 points (about a
  * month a wardrobe) cost more than the garment at the 1300 wage (docs/plan/wage-multiple-1300.md).
@@ -306,7 +309,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     annualLotsPerPerson: 0.0125,
     fixtureLotsPerMonth: 9.375,
-    // The default rate; laborPointsForLots reads the setting `bootsLabor` (BOOTS_LABOR_PER_LOT).
+    // The earlier authored rate; laborPointsForLots reads the setting `bootsLaborDaysPerPair`.
     laborPointsPerLotAtDefaultRate: 0.001,
     residualWeight: 0,
     householdPurchase: true,
@@ -370,7 +373,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     // 0.8 kg a breeding or old horse a year, about 0.106 horses a person (docs/plan/iron-uses-1300.md §7.1). In a
     // market the floor counts the market's horses instead (horseshoeDemand.ts); this rate is the fallback.
-    annualLotsPerPerson: 0.00085,
+    annualLotsPerPerson: (PER_PERSON_NEEDS.horseshoes.amount / 100) * FALLBACK_GROWN_HORSES_PER_PERSON,
     fixtureLotsPerMonth: 0.07,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -384,7 +387,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // The State's yards order the hulls' iron too (docs/plan/ship-value.md §6.5).
     provenances: ["householdPerCapita", "strategicOrder"],
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
-    annualLotsPerPerson: 0.0005,
+    annualLotsPerPerson: PER_PERSON_NEEDS.nails.amount / 100,
     fixtureLotsPerMonth: 0.04,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -399,7 +402,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.3,
     provenances: ["householdPerCapita"],
     // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
-    annualLotsPerPerson: 0.0003,
+    annualLotsPerPerson: PER_PERSON_NEEDS.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -415,7 +418,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.2,
     provenances: ["householdPerCapita"],
     // 0.02 kg a town person a year (setting townPewterKgPerPerson, docs/plan/dyes-lead-pewter-1300.md §3.2).
-    annualLotsPerPerson: 0.0002,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townPewter.amount / 100,
     fixtureLotsPerMonth: 0.02,
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
@@ -433,7 +436,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // orders its own (metallurgWork.ts). The per-person rate follows the settings (armsStockpile.ts); this one
     // is the defaults' (0.056 kg over 25 years, 500 kg a set).
     provenances: ["householdPerCapita", "militaryLedger"],
-    annualLotsPerPerson: 0.056 / 500 / 25,
+    annualLotsPerPerson: PER_PERSON_NEEDS.militiaArms.amount / 500 / PER_PERSON_NEEDS.militiaArms.lifetimeYears,
     fixtureLotsPerMonth: 0.4,
     laborPointsPerLotAtDefaultRate: 0.0675,
     residualWeight: 0,
@@ -510,7 +513,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     portShare: 0.7,
     provenances: ["householdPerCapita"],
     // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
-    annualLotsPerPerson: 0.005,
+    annualLotsPerPerson: PER_PERSON_NEEDS.ceramics.amount / 400,
     fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
@@ -595,7 +598,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.6,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 10 / 900,
+    annualLotsPerPerson: PER_PERSON_NEEDS.preservedFood.amount / 900,
     fixtureLotsPerMonth: 8.333,
     laborPointsPerLotAtDefaultRate: 0.0005,
     residualWeight: 1,
@@ -611,7 +614,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.2,
     portShare: 0.15,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 100,
+    annualLotsPerPerson: PER_PERSON_NEEDS.tallowCandles.amount / 100,
     fixtureLotsPerMonth: 7.5,
     laborPointsPerLotAtDefaultRate: 0.00015,
     residualWeight: 1,
@@ -628,7 +631,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.2,
     portShare: 0.15,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 2000,
+    annualLotsPerPerson: PER_PERSON_NEEDS.waxCandles.amount / 100,
     fixtureLotsPerMonth: 0.75,
     laborPointsPerLotAtDefaultRate: 0.00015,
     residualWeight: 1,
@@ -644,7 +647,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.05,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 120,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townSoap.amount / 2 / 120,
     floorFromTownSoap: true,
     fixtureLotsPerMonth: 6.25,
     laborPointsPerLotAtDefaultRate: 0.0002,
@@ -660,7 +663,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.05,
     provenances: ["householdPerCapita"],
-    annualLotsPerPerson: 1 / 120,
+    annualLotsPerPerson: PER_PERSON_NEEDS.townSoap.amount / 2 / 120,
     floorFromTownSoap: true,
     fixtureLotsPerMonth: 6.25,
     laborPointsPerLotAtDefaultRate: 0.0002,
@@ -805,12 +808,61 @@ export const UNCALIBRATED_LABOR_POINTS_PER_LOT: Readonly<Record<string, number>>
   ...MEDIEVAL_ARMOUR_LABOR
 };
 
+/** Person-days in a labour point at the default rate: 1,000 person-months of craft work. */
+const PERSON_DAYS_PER_LABOR_POINT = 1000 * CRAFT_WORK_DAYS_PER_MONTH;
+/** The smiths' iron goods whose work the setting `smithIronLaborDaysPerKg` sets by weight (labor-per-good.md §8). */
+const SMITH_IRON_GOODS: ReadonlySet<string> = new Set(["Tools", "Horseshoes", "Nails", "Cauldrons", "Pewter"]);
+/**
+ * Wardrobe lots the setting `tailorLaborDaysPerWardrobe` sets; a linen wardrobe at LINEN_WARDROBE_TAILORING_SHARE
+ * of a wool one.
+ */
+const TAILORED_WARDROBE_GOODS: ReadonlySet<string> = new Set([
+  "Garments",
+  "Wool Garments",
+  "Undyed Wool Garments",
+  "Linen Garments"
+]);
+const WARDROBES_PER_LOT = 1000;
+/**
+ * A linen wardrobe's tailoring and mending against a wool one: its 2.16 kg against the 4 kg wool wardrobe the
+ * tailoring rate was set by. Fixed when the wool wardrobe became lighter cloth (docs/plan/labor-per-good.md
+ * §10.15): the tunic, hood and hose take the same stitching.
+ */
+export const LINEN_WARDROBE_TAILORING_SHARE = 2.16 / 4;
+/** Cloth whose fibre is prepared and spun before the weaving its row counts (setting `spinningLaborDaysPerKg`). */
+const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
+  "Cloth",
+  "Wool Cloth",
+  "Undyed Wool Cloth",
+  "Linen",
+  "Fine Wool Cloth",
+  "Scarlet Cloth"
+]);
+
+/**
+ * Labour points a lot of the good takes at the default rate. The Simulation settings set the smiths' iron goods,
+ * the wardrobes' tailoring, the shoes and the spinning (docs/plan/labor-per-good.md §8); for those goods the rows'
+ * `laborPointsPerLotAtDefaultRate` is only the earlier authored value. Undefined for a good without labour.
+ */
+export function getLaborPointsPerLotAtDefaultRate(goodName: string): number | undefined {
+  const settings = getMarketSettings();
+  const kg = GOOD_MEASURES[goodName]?.kg ?? 0;
+  if (goodName === "Boots") return (settings.bootsLaborDaysPerPair * BOOTS_PAIRS_PER_LOT) / PERSON_DAYS_PER_LABOR_POINT;
+  if (SMITH_IRON_GOODS.has(goodName) && kg > 0)
+    return (settings.smithIronLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
+  if (TAILORED_WARDROBE_GOODS.has(goodName) && kg > 0) {
+    const share = goodName === "Linen Garments" ? LINEN_WARDROBE_TAILORING_SHARE : 1;
+    return (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * share) / PERSON_DAYS_PER_LABOR_POINT;
+  }
+  const authored =
+    getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName];
+  if (authored != null && SPUN_CLOTH_GOODS.has(goodName) && kg > 0)
+    return authored + (settings.spinningLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
+  return authored;
+}
+
 export function laborPointsForLots(goodName: string, lots: number, populationRate: number): number {
-  const row = getGoodDemandCalibration(goodName);
-  const perLot =
-    goodName === "Boots"
-      ? getBootsLaborPerLot()
-      : (row?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName]);
+  const perLot = getLaborPointsPerLotAtDefaultRate(goodName);
   if (perLot == null) return lots;
   const rate = Math.max(1, populationRate);
   return Math.max(0, lots) * perLot * (DEFAULT_PEOPLE_PER_POPULATION_POINT / rate);
@@ -841,6 +893,28 @@ export function getTownToolsSetsPerPerson(): number {
  */
 type HorseGoodFloorProvider = (marketId: number, goodName: "Horseshoes" | "Harnesses") => number;
 let horseGoodFloor: HorseGoodFloorProvider | undefined;
+
+/** Sets of Tools a year the market's farms buy, per town person of the market (farmToolsDemand.ts registers it). */
+type FarmToolsFloorProvider = (marketId: number) => number;
+let farmToolsFloor: FarmToolsFloorProvider | undefined;
+
+/**
+ * The share of the iron goods a market's people ask by their states' iron tools stage (ironToolsDemand.ts registers
+ * it, docs/plan/iron-distribution.md §5 J-1 option D1). Registered, as the horse goods are; 1 until it is.
+ */
+type IronToolsShareProvider = (marketId: number) => number;
+let ironToolsShare: IronToolsShareProvider | undefined;
+
+export function setIronToolsShareProvider(provider: IronToolsShareProvider | undefined): void {
+  ironToolsShare = provider;
+}
+
+/** The iron goods whose per-head floor takes the market's iron tools share; the horse goods carry their own. */
+const IRON_TOOLS_SHARE_GOODS: ReadonlySet<string> = new Set(["Tools", "Nails", "Cauldrons", "Arms"]);
+
+export function setFarmToolsFloorProvider(provider: FarmToolsFloorProvider | undefined): void {
+  farmToolsFloor = provider;
+}
 
 export function setHorseGoodFloorProvider(provider: HorseGoodFloorProvider | undefined): void {
   horseGoodFloor = provider;
@@ -892,7 +966,17 @@ export function getAnnualLotsPerTownPerson(
   market?: Pick<Market, "i">
 ): number | undefined {
   if (row.annualLotsPerPerson == null) return undefined;
-  if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
+  // The smiths make the town's tools and, in a market, the farms' too (docs/plan/iron-distribution.md §5 J-1.6 step 1):
+  // the farms buy from the same stock (ironwareBuyers.ts), and without them in the floor their tools were never made.
+  // In a market, a people without iron tools asks a share of the iron goods by its state's stage (ironToolsDemand.ts,
+  // docs/plan/iron-distribution.md §5 J-1 option D1); the farms' tools and the horses' iron carry their own share.
+  const ironShare = market && ironToolsShare && IRON_TOOLS_SHARE_GOODS.has(row.goodName) ? ironToolsShare(market.i) : 1;
+  // The four ordinary wardrobes share one ceiling: a town person's wool and linen wardrobes a year
+  // (wardrobeNeeds.ts, docs/plan/labor-per-good.md §10.5), before the climate.
+  if (TAILORED_WARDROBE_GOODS.has(row.goodName))
+    return getWardrobesPerPersonYear().total / PEOPLE_PER_TEXTILE_MARKET_LOT;
+  if (row.goodName === "Tools")
+    return getTownToolsSetsPerPerson() * ironShare + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
   // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the
@@ -903,10 +987,11 @@ export function getAnnualLotsPerTownPerson(
   // Without a market (or before horseIronwareBudget.ts is loaded), the harness of the fallback horses (§4.3).
   if (row.goodName === "Harnesses") return FALLBACK_GROWN_HORSES_PER_PERSON * getHarnessAnnualLotsPerHorse();
   // Every household, town or country, keeps its militia arms (docs/plan/arms-stockpile.md §4.2).
-  if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market);
+  if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market) * ironShare;
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
   // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
-  if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
+  if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName))
+    return row.annualLotsPerPerson * getMarketBuyerFactor(market) * ironShare;
   if (row.goodName === "Charcoal") {
     // In a market, the towns' forging fuel is what their forged goods' floors burn (arms-stockpile.md §9.5 S2).
     const uses = market && forgeCharcoalUses?.();

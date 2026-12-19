@@ -1,0 +1,187 @@
+{
+ "2101": {
+  "w5": {
+   "oreSmelted": 116.29,
+   "ingotsPoured": 93.03,
+   "smelterCrewShare": 0.69,
+   "smelterCrewPeople": 0.0,
+   "smelterStockMonths": 3.9,
+   "mineOreSupplied": 115.93,
+   "mineCrewShare": 0.7,
+   "toolsMade": 158.0,
+   "ironwareToolsBought": 92.48,
+   "deals": {
+    "Charcoal": {
+     "n": 3,
+     "unitsPerMonth": 0.4,
+     "maxKm": 582
+    }
+   },
+   "woodBids": {}
+  },
+  "x5": {
+   "oreSmelted": 140.89,
+   "ingotsPoured": 112.72,
+   "smelterCrewShare": 0.84,
+   "smelterCrewPeople": 660.72,
+   "smelterStockMonths": 2.57,
+   "mineOreSupplied": 141.01,
+   "mineCrewShare": 0.85,
+   "toolsMade": 161.58,
+   "ironwareToolsBought": 93.81,
+   "deals": {},
+   "woodBids": {}
+  }
+ },
+ "2103": {
+  "w5": {
+   "oreSmelted": 71.92,
+   "ingotsPoured": 57.52,
+   "smelterCrewShare": 0.95,
+   "smelterCrewPeople": 0.0,
+   "smelterStockMonths": 0.9,
+   "mineOreSupplied": 64.91,
+   "mineCrewShare": 0.57,
+   "toolsMade": 169.01,
+   "ironwareToolsBought": 111.13,
+   "deals": {
+    "Charcoal": {
+     "n": 22,
+     "unitsPerMonth": 13.0,
+     "maxKm": 581
+    }
+   },
+   "woodBids": {}
+  },
+  "x5": {
+   "oreSmelted": 89.71,
+   "ingotsPoured": 71.75,
+   "smelterCrewShare": 0.96,
+   "smelterCrewPeople": 2654.9,
+   "smelterStockMonths": 0.99,
+   "mineOreSupplied": 87.62,
+   "mineCrewShare": 0.7,
+   "toolsMade": 152.34,
+   "ironwareToolsBought": 99.84,
+   "deals": {
+    "Wood": {
+     "n": 2,
+     "unitsPerMonth": 33.9,
+     "maxKm": 424
+    }
+   },
+   "woodBids": {
+    "28": [
+     10.4,
+     10.4
+    ],
+    "13": [
+     2.6,
+     2.6
+    ],
+    "25": [
+     2.4,
+     2.4
+    ]
+   }
+  }
+ },
+ "2104": {
+  "w5": {
+   "oreSmelted": 157.49,
+   "ingotsPoured": 125.98,
+   "smelterCrewShare": 0.98,
+   "smelterCrewPeople": 0.0,
+   "smelterStockMonths": 1.55,
+   "mineOreSupplied": 157.16,
+   "mineCrewShare": 0.87,
+   "toolsMade": 181.49,
+   "ironwareToolsBought": 111.14,
+   "deals": {
+    "Charcoal": {
+     "n": 6,
+     "unitsPerMonth": 6.9,
+     "maxKm": 816
+    }
+   },
+   "woodBids": {}
+  },
+  "x5": {
+   "oreSmelted": 151.11,
+   "ingotsPoured": 120.88,
+   "smelterCrewShare": 0.91,
+   "smelterCrewPeople": 2316.6,
+   "smelterStockMonths": 1.72,
+   "mineOreSupplied": 150.05,
+   "mineCrewShare": 0.81,
+   "toolsMade": 193.52,
+   "ironwareToolsBought": 119.02,
+   "deals": {},
+   "woodBids": {
+    "26": [
+     8.0,
+     8.0
+    ],
+    "1": [
+     7.8,
+     7.8
+    ],
+    "25": [
+     1.6,
+     1.6
+    ],
+    "24": [
+     1.5,
+     1.5
+    ],
+    "18": [
+     0.5,
+     0.5
+    ]
+   }
+  }
+ },
+ "2113": {
+  "w5": {
+   "oreSmelted": 131.04,
+   "ingotsPoured": 104.66,
+   "smelterCrewShare": 0.84,
+   "smelterCrewPeople": 0.0,
+   "smelterStockMonths": 1.94,
+   "mineOreSupplied": 116.47,
+   "mineCrewShare": 0.71,
+   "toolsMade": 190.05,
+   "ironwareToolsBought": 119.32,
+   "deals": {
+    "Charcoal": {
+     "n": 14,
+     "unitsPerMonth": 8.4,
+     "maxKm": 656
+    }
+   },
+   "woodBids": {}
+  },
+  "x5": {
+   "oreSmelted": 140.86,
+   "ingotsPoured": 112.47,
+   "smelterCrewShare": 0.78,
+   "smelterCrewPeople": 3120.1,
+   "smelterStockMonths": 2.58,
+   "mineOreSupplied": 139.01,
+   "mineCrewShare": 0.79,
+   "toolsMade": 191.91,
+   "ironwareToolsBought": 122.28,
+   "deals": {},
+   "woodBids": {
+    "25": [
+     4.6,
+     4.6
+    ],
+    "11": [
+     3.4,
+     3.4
+    ]
+   }
+  }
+ }
+}

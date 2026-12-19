@@ -31,9 +31,11 @@ import {
   requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
 } from "@/generators/settlementClearance";
 import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import type { LandUseSnapshot } from "@/types/landUse";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { getCropClimateBand, getRegionalCropShares } from "./cropAcreageShares";
+import { FULL_FARM_TOOL_STOCK } from "./farmToolsDemand";
 import { computeNaturalFloodRisk } from "./floodHazard";
 import { getRuralNeedLots } from "./foodConstants";
 import type { Good, SoilType } from "./goods-generator";
@@ -96,22 +98,18 @@ export const FARM_LABOUR_SAFETY_MARGIN = 1.15;
  */
 export const SUBSISTENCE_FIELD_RESERVE = 1.1;
 /**
- * Rural technology (Tools/plow) adoption bonus, driven by AgTechInvestment.settleAnnual().
- * See docs/plan/rural-agtech-investment.md §3.4. "calibration TBD" like the rest of this module.
+ * Farm tool stock (Market.agTechStock, getFarmToolStock): the share of the iron-edged tools the land needs that the
+ * farmers hold, kept by AgTechInvestment.settleAnnual(). FIELD_LABOUR_DAYS_PER_HECTARE is the
+ * labour of fields worked with iron tools (Clark, England c.1300), so a full stock leaves it as it
+ * is and a short stock adds `farmToolShortfallLabour` times the missing share
+ * (docs/plan/iron-distribution.md §5 J-1.4). Short tools cost labour, not yield: the harvest falls
+ * only where the extra days exceed the hands (cropLaborCoverage).
  */
-export const AGTECH_YIELD_BONUS_MAX = 0.4;
-export const AGTECH_LABOR_SAVINGS_MAX = 0.35;
-/** Share of the bonus reached with Tools alone, before a draft animal is available (see below). */
-export const AGTECH_NO_DRAFT_EFFECT_SHARE = 0.6;
-/**
- * Biome tags where Cattle/Horses are actually raised locally (their biomeOutputByTag keys in
- * goods-generator.ts). `arable` added 2026-08-07 (docs/plan/fauna-biome-realism.md §3 Phase H)
- * alongside Cattle/Horses gaining an `arable` biomeOutputByTag entry — mixed-farming forest biomes
- * (Temperate deciduous forest, Tropical seasonal forest, Central European great forest) now also
- * raise draft animals, so they should get the same Tools-alone-vs-Tools-plus-draft-animal agtech
- * split as grassland/nomadic instead of always being treated as draft-animal-free.
- */
-export const DRAFT_CAPABLE_BIOME_TAGS: readonly string[] = ["grassland", "nomadic", "arable"];
+/** Labour days a hectare needs with the given farm tool stock (0..1). */
+export function getFarmToolLabourMultiplier(farmToolStock: number): number {
+  const shortfall = 1 - Math.min(FULL_FARM_TOOL_STOCK, Math.max(0, farmToolStock));
+  return 1 + Math.max(0, getMarketSettings().farmToolShortfallLabour) * shortfall;
+}
 
 /**
  * @deprecated Legacy ha/population-point coefficient. Current footprints use real people
@@ -122,7 +120,7 @@ export const URBAN_AREA_HECTARES_PER_POPULATION_POINT = 0.02;
 /**
  * State-funded public agricultural infrastructure (roads, irrigation), driven by
  * AgTechInvestment.settleAnnual()'s state-level settlement. See docs/plan/rural-agtech-investment.md §6.1.
- * Yield-only: unlike AGTECH_*, this has no labor-savings or draft-animal gating — infrastructure
+ * Yield-only, with no labour term — infrastructure
  * helps crops grow but doesn't reduce any individual farmer's labor.
  */
 export const STATE_YIELD_BONUS_MAX = 0.15;
@@ -134,14 +132,13 @@ export const FOUR_COURSE_LABOR_SAVINGS_MAX = 0.08;
  * Rural Phosphate Fertilizer adoption bonus, driven by FertilizerInvestment.settleAnnual().
  * Yield-only, no labor-savings term — chemical fertilizer raises output per hectare, it doesn't
  * reduce the labour a farmer spends working the field. calibration TBD, between FOUR_COURSE
- * (0.12, free/practice-based) and AGTECH (0.4, needs Tools + draft animal). See
+ * (0.12, free/practice-based) and NITROGEN_FERTILIZER_YIELD_BONUS_MAX (0.3). See
  * docs/plan/phosphate-fertilizer-vertical-slice.md §3.9.
  */
 export const PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX = 0.2;
 /**
  * Rural Nitrogen Fertilizer adoption bonus, driven by NitrogenFertilizerInvestment.settleAnnual().
- * Larger than PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX(0.2) but smaller than AGTECH_YIELD_BONUS_MAX
- * (0.4) — nitrogen is the primary yield-limiting nutrient historically addressed by Haber-Bosch.
+ * Larger than PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX(0.2) — nitrogen is the primary yield-limiting nutrient historically addressed by Haber-Bosch.
  * Yield-only, same reasoning as PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX. calibration TBD.
  * See docs/plan/synthetic-ammonia-vertical-slice.md §3.8.
  */
@@ -334,12 +331,12 @@ export interface AgriculturalDemandOptions {
  * It never reads population or carrying capacity while deriving environmental
  * production potential; those values are consumed only by current cultivation.
  *
- * `agTechStockByCell` is an optional per-cell resolution of Market.agTechStock, and
- * `stateProductivityByCell` of stateAgriculturalProductivity (the caller broadcasts each
+ * `agTechStockByCell` is an optional per-cell resolution of Market.agTechStock (the farm tool
+ * stock), and `stateProductivityByCell` of stateAgriculturalProductivity (the caller broadcasts each
  * market's/state's stock to its cells via marketCellColumn/cells.state — this function stays
- * unaware of Markets and States, matching its existing population-independent design). Omitted or
- * out-of-range entries are treated as 0, so callers without AgTechInvestment wired up (tests,
- * legacy call sites) get the pre-existing behavior unchanged. See docs/plan/rural-agtech-investment.md §3.4, §6.1.
+ * unaware of Markets and States, matching its existing population-independent design). An omitted
+ * tool stock is full and an omitted state stock is 0, so callers without AgTechInvestment wired up
+ * (tests, legacy call sites) get the calibrated field labour. See docs/plan/rural-agtech-investment.md §3.4, §6.1.
  */
 export function calculateAgriculturalLandProfile(
   world: Readonly<WorldContext>,
@@ -412,7 +409,7 @@ export function calculateAgriculturalLandProfile(
     const area = cultivableArea[cellId];
     if (area <= 0) continue;
 
-    const effectiveAgTech = getEffectiveAgTech(world, cellId, agTechStockByCell);
+    const farmToolLabour = getFarmToolLabourMultiplier(agTechStockByCell?.[cellId] ?? FULL_FARM_TOOL_STOCK);
     const stateProductivity = stateProductivityByCell?.[cellId] ?? 0;
     const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
     const effectiveSownShare = calculateEffectiveSownShare(conditions, cellId);
@@ -420,7 +417,6 @@ export function calculateAgriculturalLandProfile(
     const yieldKgPerHa = calculateYieldKgPerHectare(
       world,
       cellId,
-      effectiveAgTech,
       stateProductivity,
       { ...conditions, irrigation },
       area
@@ -431,7 +427,7 @@ export function calculateAgriculturalLandProfile(
     ruralFoodCapacity[cellId] = supported / populationRate;
     foodPotential[cellId] = supported * getRuralNeedLots(ration);
 
-    const effectiveLaborDaysPerHectare = LABOUR_DAYS_PER_HECTARE * (1 - AGTECH_LABOR_SAVINGS_MAX * effectiveAgTech);
+    const effectiveLaborDaysPerHectare = LABOUR_DAYS_PER_HECTARE * farmToolLabour;
 
     const cropMix = conditions.cropGoods
       ? getCropMix(world, cellId, conditions.cropGoods, { ...conditions, irrigation })
@@ -641,20 +637,13 @@ export function reconcileForestClearanceForAgriculture(
       biomeTags: world.biomesData.tags?.[cells.biomeCode[cellId]] ?? []
     };
     if (constraints.physicalHectares <= 0) continue;
-    const effectiveAgTech = getEffectiveAgTech(world, cellId, agTechStockByCell);
-    const yieldKgPerHa = calculateYieldKgPerHectare(
-      world,
-      cellId,
-      effectiveAgTech,
-      stateProductivityByCell?.[cellId] ?? 0,
-      conditions
-    );
+    const yieldKgPerHa = calculateYieldKgPerHectare(world, cellId, stateProductivityByCell?.[cellId] ?? 0, conditions);
     const ruralAdults = Math.max(0, cells.maleAdults?.[cellId] ?? 0) + Math.max(0, cells.femaleAdults?.[cellId] ?? 0);
     const farmableAdults = Math.max(0, ruralAdults - getReservedLaborExportPoints(cells, cellId));
     const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
     const laborDays =
       LABOUR_DAYS_PER_HECTARE *
-      (1 - AGTECH_LABOR_SAVINGS_MAX * effectiveAgTech) *
+      getFarmToolLabourMultiplier(agTechStockByCell?.[cellId] ?? FULL_FARM_TOOL_STOCK) *
       (1 - FOUR_COURSE_LABOR_SAVINGS_MAX * fourCourseRotation) *
       getYieldScaledLabourMultiplier(
         yieldKgPerHa,
@@ -964,17 +953,9 @@ function getForestCapacityForCell(
   return Math.max(0, Math.min(1, cells.forestCover?.[cellId] ?? (biomeTags.includes("forest") ? 0.7 : 0)));
 }
 
-function getEffectiveAgTech(world: Readonly<WorldContext>, cellId: number, agTechStockByCell?: Float32Array): number {
-  const biomeTags = world.biomesData.tags?.[world.pack.cells.biomeCode[cellId] ?? 0] ?? [];
-  const hasDraftAnimal = biomeTags.some(tag => DRAFT_CAPABLE_BIOME_TAGS.includes(tag));
-  const rawAgTechStock = agTechStockByCell?.[cellId] ?? 0;
-  return rawAgTechStock * (hasDraftAnimal ? 1 : AGTECH_NO_DRAFT_EFFECT_SHARE);
-}
-
 function calculateYieldKgPerHectare(
   world: Readonly<WorldContext>,
   cellId: number,
-  effectiveAgTech: number,
   stateProductivity: number,
   conditions: AgriculturalConditions = {},
   cultivableArea?: number
@@ -983,7 +964,6 @@ function calculateYieldKgPerHectare(
   return (
     BASE_NET_YIELD_KG_PER_SOWN_HECTARE *
     effectiveClimateYield *
-    (1 + AGTECH_YIELD_BONUS_MAX * effectiveAgTech) *
     (1 + STATE_YIELD_BONUS_MAX * stateProductivity) *
     (1 + FOUR_COURSE_YIELD_BONUS_MAX * (conditions.fourCourseRotationByCell?.[cellId] ?? 0)) *
     (1 + PHOSPHATE_FERTILIZER_YIELD_BONUS_MAX * (conditions.fertilizerStockByCell?.[cellId] ?? 0)) *

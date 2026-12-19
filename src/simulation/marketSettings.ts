@@ -1,3 +1,4 @@
+import { PER_PERSON_NEEDS, WARDROBE_CHILD_FACTOR, WARDROBE_POOR_FACTOR } from "@/data/perPersonNeeds";
 import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "@/utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { worldSettings } from "./worldSettings";
@@ -53,14 +54,25 @@ export type CraftSalePaymentMode = (typeof CRAFT_SALE_PAYMENT_MODES)[number];
 
 /**
  * Whether households pay the market for the drinks and foods they take from its stock
- * (docs/plan/market-goods-settlement.md §2.1): `free` takes them without payment, and the towns'
- * consigned goods so taken are not paid for; `pay` debits the town purses above their buffer and a
- * month's town spending of the farm purse at the market price, and they take only what they paid
- * for. With today's household incomes `pay` leaves most of the ale undrunk
- * (docs/analytics/market-goods-settlement-20261106.md §3).
+ * (docs/plan/market-goods-settlement.md §2.1, docs/plan/labor-per-good.md §10.29): `countryside` (the default), the
+ * farm families pay for their part, by their demand on the market, from a month's town spending of the farm purse, and
+ * take only what they pay for, while the towns take theirs without payment and their treasuries pay for the consigned
+ * goods so taken (`freeGoodsTownPayment`); `pay`, the town purses above their buffer pay as well. With today's
+ * household incomes `pay` leaves most of the ale undrunk (docs/analytics/market-goods-settlement-20261106.md §3).
+ * The former `free`, where the farm families too took for nothing, left the markets paying the farms for the cheese,
+ * wine and honey they gave away, and their debts grew every year (docs/analytics/market-cash-20261219.md §6, §7); a
+ * saved `free` reads as the default.
  */
-export const HOUSEHOLD_GOODS_PAYMENT_MODES = ["free", "pay"] as const;
+export const HOUSEHOLD_GOODS_PAYMENT_MODES = ["countryside", "pay"] as const;
 export type HouseholdGoodsPaymentMode = (typeof HOUSEHOLD_GOODS_PAYMENT_MODES)[number];
+/**
+ * Who pays the towns for the consigned goods the towns' households took without paying (`householdGoodsPayment`
+ * countryside): `townTreasury`,
+ * the treasuries of the towns whose households took them, as far as they hold it; `none`, nobody, and the consigning
+ * towns are not paid (docs/plan/town-purse-intra-month.md §5 P4).
+ */
+export const FREE_GOODS_TOWN_PAYMENT_MODES = ["townTreasury", "none"] as const;
+export type FreeGoodsTownPaymentMode = (typeof FREE_GOODS_TOWN_PAYMENT_MODES)[number];
 
 /**
  * When a market repays the farms the grain it bought on credit (docs/plan/grain-quarter-day-payment.md):
@@ -112,6 +124,9 @@ export type PeatCutPlanMode = (typeof PEAT_CUT_PLAN_MODES)[number];
 /** What guilds do with their treasury beyond their working capital (docs/plan/guild-spending.md). */
 export const GUILD_SURPLUS_USE_MODES = ["spend", "keep"] as const;
 export type GuildSurplusUseMode = (typeof GUILD_SURPLUS_USE_MODES)[number];
+/** How often a town's treasury above its comfortable level goes to its market and State (docs/plan/town-purse-intra-month.md). */
+export const TOWN_SURPLUS_SWEEP_MODES = ["annual", "monthly"] as const;
+export type TownSurplusSweepMode = (typeof TOWN_SURPLUS_SWEEP_MODES)[number];
 /** How much cheese a dairy cell makes for its market (docs/plan/dairy-supply-use.md §3.1). */
 export const CELL_CHEESE_SALE_MODES = ["demandGap", "allMilk", "fixedShare"] as const;
 export type CellCheeseSaleMode = (typeof CELL_CHEESE_SALE_MODES)[number];
@@ -155,8 +170,6 @@ export type RuralTallowCandlesMode = (typeof RURAL_TALLOW_CANDLES_MODES)[number]
  * Work in a lot of Boots: `perDay` about a pair a shoemaker a day; `legacy` a pair a month, as
  * before (docs/plan/footwear-capacity.md §5.1).
  */
-export const BOOTS_LABOR_MODES = ["perDay", "legacy"] as const;
-export type BootsLaborMode = (typeof BOOTS_LABOR_MODES)[number];
 
 /**
  * How the slaughter by-products and the goods the towns buy to a target are priced:
@@ -185,6 +198,18 @@ export type HarvestTithePaymentMode = (typeof HARVEST_TITHE_PAYMENT_MODES)[numbe
 export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
+/**
+ * What the annual crew review of a smelter or a mine looks at for its ingots or ores (docs/plan/iron-supply.md
+ * §26.13, §26.15): the months of demand its market holds in them, or their price (§26.8).
+ */
+export const HIRING_BASIS_MODES = ["stockMonths", "price"] as const;
+export type HiringBasisMode = (typeof HIRING_BASIS_MODES)[number];
+/**
+ * What a mine's annual crew review looks at for its ores (docs/plan/iron-supply.md §26.15, §26.19): their price,
+ * the months of demand its market holds in them, or their price capped by the crew of the smelter on its deposit.
+ */
+export const MINE_HIRING_BASIS_MODES = ["price", "stockMonths", "smelterCap"] as const;
+export type MineHiringBasisMode = (typeof MINE_HIRING_BASIS_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
 export type CharacterReserveMode = (typeof CHARACTER_RESERVE_MODES)[number];
 export const HEIRLESS_ESTATE_MODES = ["town", "keep"] as const;
@@ -220,6 +245,8 @@ export type HerdOfftakeSpreadMode = (typeof HERD_OFFTAKE_SPREAD_MODES)[number];
 /** Where the sheep target per rural person is kept: shared over a state's or province's cells by their spare grazing land, or in each cell (docs/plan/sheep-target-setting.md §15). */
 export const SHEEP_TARGET_RANGE_MODES = ["province", "state", "cell"] as const;
 export type SheepTargetRangeMode = (typeof SHEEP_TARGET_RANGE_MODES)[number];
+export const WOOL_HERD_BALANCE_MODES = ["marketPrice", "fixed"] as const;
+export type WoolHerdBalanceMode = (typeof WOOL_HERD_BALANCE_MODES)[number];
 /** How livestock body weights, carcass yields, tallow share and pasture yields scale across eras and tech (docs/plan/economy/livestock-era-and-tech-hybrid.md). */
 export const LIVESTOCK_ERA_SCALING_MODES = ["hybrid", "fixed"] as const;
 export type LivestockEraScalingMode = (typeof LIVESTOCK_ERA_SCALING_MODES)[number];
@@ -304,6 +331,7 @@ export type MarketSettings = {
   hayPayment: HayPaymentMode;
   craftSalePayment: CraftSalePaymentMode;
   householdGoodsPayment: HouseholdGoodsPaymentMode;
+  freeGoodsTownPayment: FreeGoodsTownPaymentMode;
   grainRepayment: GrainRepaymentMode;
   grainPurchaseCap: GrainPurchaseCapMode;
   grainArbitrage: GrainArbitrageMode;
@@ -361,6 +389,16 @@ export type MarketSettings = {
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
+  /**
+   * Months of their mean monthly income farm families may owe the market for the household goods they take on account
+   * (docs/plan/labor-per-good.md §10.32); 0 takes nothing on account.
+   */
+  ruralGoodsCreditMonths: number;
+  /**
+   * Months of their mean monthly income a town's households may owe the market for the household goods they take on
+   * account (docs/plan/labor-per-good.md §10.33); 0 takes nothing on account, and they take the rest without paying.
+   */
+  townGoodsCreditMonths: number;
   /** How their spending follows the purse above that reserve: 1 spends the purse over `ruralPurseMonths`. */
   ruralSpendElasticityAbove: number;
   /** ...and below it: under 1, they cut back less than the purse falls and it never pins at zero. */
@@ -371,8 +409,45 @@ export type MarketSettings = {
   ruralTownPaymentShare: number;
   /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
   ruralImputedRent: number;
+  /**
+   * Extra field labour with no farm tools, a share of the iron-tooled 30 days a hectare; scaled by the
+   * missing share of the farm tool stock (docs/plan/iron-distribution.md §5 J-1.4; model, no source).
+   */
+  farmToolShortfallLabour: number;
+  /**
+   * Iron of farm tools a cultivated hectare wears out a year, kg; the farms' yearly Tools target
+   * (docs/plan/iron-distribution.md §5 J-1.4; Uppland farms, about 100 g a hectare).
+   */
+  farmToolKgPerHectare: number;
+  /**
+   * Share of the iron goods' demand a people asks while its state only knows of iron tools (`ironToolsAndDraftAnimals`
+   * known); adopted and diffused ask all, locked none (docs/plan/iron-distribution.md §5 J-1 option D1; model).
+   */
+  ironToolsKnownDemandShare: number;
+  /** As `ironToolsKnownDemandShare`, while the state has tried iron tools (`ironToolsAndDraftAnimals` demonstrated). */
+  ironToolsDemonstratedDemandShare: number;
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
   townToolsKgPerPerson: number;
+  /**
+   * Extra craft labour a lot takes with no town tools, a share of the labour with a full town tool stock; scaled by the
+   * missing share of the stock (docs/plan/iron-distribution.md §5 J-1.10 option F-town; model, no source).
+   */
+  townToolShortfallLabour: number;
+  /**
+   * Share by which an empty town tool stock slows the guilds' technique gain; scaled by the missing share of the stock
+   * (docs/plan/iron-distribution.md §5 J-1.10 option F-town; model, no source).
+   */
+  townToolShortfallTechnique: number;
+  /**
+   * Months of the town's and farms' Tools a market holds at world birth, as the start grain (docs/plan/iron-distribution.md
+   * §5 J-1.11; model).
+   */
+  startToolsStockMonths: number;
+  /**
+   * Share of a state's start treasury the start Tools of its markets may be worth; a state that cannot pay the whole
+   * gets the share it can (docs/plan/iron-distribution.md §5 J-1.11; model, no source).
+   */
+  startToolsTreasuryShare: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
   townLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
@@ -392,6 +467,33 @@ export type MarketSettings = {
   saltReserveMonths: number;
   /** Months of their salt need the saltworks sell a market on credit, so summer orders can lay in the reserve. */
   saltCreditMonths: number;
+  /**
+   * Share of a saltworks' wholesale price its owner keeps as the rent of the pans: the works sell at no less
+   * than their cost over one less this share (docs/plan/labor-per-good.md §10.38).
+   */
+  saltworksRentShare: number;
+  /** Sodium share (%) of the grass's dry matter far from the sea (docs/plan/livestock-salt-shortage.md §5.2). */
+  inlandHerbageSodium: number;
+  /** Sodium share (%) of the grass's dry matter on the sea shore, from the sea spray. */
+  coastalHerbageSodium: number;
+  /** Kilometres inland over which the sea spray's salt in the grass falls by e. */
+  seaSprayDecayKm: number;
+  /** Least sodium share (%) of the grass on dry land (under 300 mm of rain), from salt-loving plants and soils. */
+  aridHerbageSodium: number;
+  /** Share of the herds' body need for salt they take at a salt lick within reach. */
+  saltLickShare: number;
+  /** Months of their body need for salt the herds' bodies hold before the want shows (§5.4 の1). */
+  livestockSaltReserveMonths: number;
+  /** Share of the milk lost when the herds' salt reserve is spent. */
+  saltMilkLoss: number;
+  /** Share of the meat and tallow lost when the herds' salt reserve is spent. */
+  saltMaxCarcassLoss: number;
+  /** Share of the year's births lost when the herds' salt reserve was spent all year (§5.4 の5). */
+  saltBirthLoss: number;
+  /** Share of the salt reserve spent beyond which keepers sell the heads they could not salt (§5.4 の6). */
+  saltCullThreshold: number;
+  /** Times the body reserve the herds' salt deficit may reach before animals die of the want (§5.4 の7). */
+  saltDeathMonths: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -447,7 +549,71 @@ export type MarketSettings = {
   ruralRestDaysCustom: number;
   /** Most of a town's adults that go out in a harvest or hay month under cornAndHay. */
   urbanHarvestHelpShare: number;
-  bootsLabor: BootsLaborMode;
+  /**
+   * Person-days a kilogram of the smiths' iron goods takes (Tools, Horseshoes, Nails, Cauldrons, Pewter): the smith's
+   * work at a penny a pound, Henry VIII's works 1532-43 (docs/plan/labor-per-good.md §3.1, §8). Pewter is cast; until
+   * a source is found it takes the smiths' rate.
+   */
+  smithIronLaborDaysPerKg: number;
+  /** Tailor-days a wool wardrobe takes: London 1350, a coat 14-18d at 6d a day (labor-per-good.md §3.1, §8). */
+  tailorLaborDaysPerWardrobe: number;
+  /** Shoemaker-days a pair of shoes takes: Bristol 1364 piece rates (labor-per-good.md §4, §8). */
+  bootsLaborDaysPerPair: number;
+  /**
+   * Person-days to prepare (wash, comb or card) and spin a kilogram of fibre, added to the cloth's weaving and
+   * finishing: Datini's process shares on Munro's weaving (labor-per-good.md §6.2). Flax and hemp take the wool's rate.
+   */
+  spinningLaborDaysPerKg: number;
+  /**
+   * Person-days to sell 100 kg of the town's bread of the mills' flour, apart from the baking (labor-per-good.md §8
+   * item 4). A provisional value: a seller selling about 80 kg a day; no source gives the day's sales.
+   */
+  breadSellingLaborDaysPer100Kg: number;
+  /**
+   * Person-days to sell 1,000 L of the town's ale by the jug, apart from the brewing (labor-per-good.md §8 item 4).
+   * A provisional value: a tapster selling about 100 L a day.
+   */
+  aleSellingLaborDaysPer1000L: number;
+  /** Person-days to sell and cart a barrel, apart from the coopering (labor-per-good.md §8 item 4). Provisional. */
+  barrelSellingLaborDaysPerBarrel: number;
+  /**
+   * Person-days of the old-clothes dealers' and menders' work on each wool wardrobe the town's people wear out
+   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 2.3 days times Paris 1292's old-clothes dealers to
+   * tailors and seamstresses (121 to 227).
+   */
+  clothesMendingLaborDaysPerWardrobe: number;
+  /**
+   * Person-days of the cobblers' mending on each pair the town's people wear out (labor-per-good.md §8 item 2).
+   * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
+   */
+  shoeMendingLaborDaysPerPair: number;
+  /**
+   * Share of the linen of the town's ordinary (not poor) households washed by paid laundresses (labor-per-good.md §6.3,
+   * §10 L5). Provisional: fitted to Paris 1292's laundresses against its shoemakers.
+   */
+  laundryOutsourcedShare: number;
+  /**
+   * Person-days to wash a piece of linen (§6.3). Three pieces a penny (Percy household, 1512) at a provisional woman's
+   * wage of 1½d a day: 0.22.
+   */
+  laundryLaborDaysPerPiece: number;
+  /**
+   * Person-days of a barber's bleeding or shave (§6.3), the waiting at the shop included. Provisional: fitted to Paris
+   * 1292's barbers against its shoemakers.
+   */
+  barberLaborDaysPerVisit: number;
+  /** Litres a day of each townsperson's water the water carriers bring (§6.3; PER_PERSON_NEEDS.carriedWater). */
+  waterCarriedLitersPerPersonDay: number;
+  /**
+   * Person-days to carry 1,000 L of water (§6.3). Provisional: thirty trips a day with a tankard of about 12 L
+   * (London, 1276).
+   */
+  waterCarryingLaborDaysPer1000L: number;
+  /**
+   * Person-days to carry a tonne of the town's grain and fuel inside the town (§6.3): a quarter of wheat (218 kg) for
+   * about a penny (London 1300-01) against a labourer's 3-3½d a day (London 1350).
+   */
+  portageLaborDaysPerTonne: number;
   byproductPricing: ByproductPricingMode;
   rawGoodDemand: RawGoodDemandMode;
   /** Beeswax priced from its stock against the towns' candle targets, or by the legacy rule (docs/plan/wax-pricing.md). */
@@ -511,6 +677,11 @@ export type MarketSettings = {
    * once-a-year clip can reach inland weavers all year (docs/plan/wool-domestic-trade.md).
    */
   woolExportDomesticMonths: number;
+  /**
+   * Months of their homes' wool need the farm families keep from the clip before they offer the rest to the
+   * market (`keepHomeWool`; docs/plan/labor-per-good.md §10.14). A year's keep left the towns' weavers no wool.
+   */
+  homeWoolKeepMonths: number;
   /**
    * Tolls a cargo pays on a trade between two markets of one state, as a share of its price, in place
    * of the state's sales tax (docs/plan/wool-domestic-trade.md).
@@ -643,6 +814,52 @@ export type MarketSettings = {
    */
   metalMaxTradeDays: number;
   /**
+   * Longest journey in days Charcoal is carried between markets (docs/plan/iron-distribution.md §5 J-1.6 step 2,
+   * option L2a). Charcoal crumbles in the cart: an ironmaster sought not to carry it more than five miles (King, A
+   * Gazetteer of the British Iron Industry), the Wealden furnaces coaled within three miles, and ten miles (16 km)
+   * was a long haul even in 19th-century North America. 16 km is about half a day by cart, so at the default no
+   * charcoal goes between markets; the furnaces buy Wood and coal it at the works instead.
+   */
+  charcoalMaxTradeDays: number;
+  /**
+   * Months of prices the annual crew review of mines, smelters and quarries hires at: the mean price ÷ base value
+   * of the last this many production months (docs/plan/iron-supply.md §26.11). 1 is the earlier rule, the price of
+   * the month the review falls in.
+   */
+  extractionHiringPriceMonths: number;
+  /**
+   * Months between the reviews of the mines' and smelters' crews (docs/plan/iron-distribution.md §5 J-1.6 step 2).
+   * Reviewed only with the year, a mine that cut its crew for a glut of ore kept it cut for a year after its ore ran
+   * out and its price rose to 2.4–2.7 times its value, and hired again a year late. The yearly review is not kept.
+   */
+  extractionCrewReviewMonths: number;
+  /**
+   * What a smelter's annual crew review looks at (docs/plan/iron-supply.md §26.13). `stockMonths`: the months of
+   * demand its market's ingots stand at; `price`: the ingots' price ÷ base value (§26.8), which follows the units
+   * sold rather than the stock, so the big piling markets kept their crews and the small ones cut theirs (§26.12).
+   */
+  smelterHiringBasis: HiringBasisMode;
+  /** `stockMonths`: months of demand in the market's ingot stock up to which a smelter keeps its whole crew. */
+  smelterHiringStockMonths: number;
+  /**
+   * `stockMonths`: months of demand in the market's ingot stock at which a smelter is down to its floor crew
+   * (`MINE_MIN_HIRING_SHARE`); between this and `smelterHiringStockMonths` the crew falls in a straight line.
+   */
+  smelterHiringFloorStockMonths: number;
+  /**
+   * What a mine's annual crew review looks at for the ores it digs (docs/plan/iron-supply.md §26.15).
+   * `stockMonths`: the months of demand its market's ore stands at; `price`: the ore's pithead price ÷ base value
+   * (§26.7); `smelterCap`: the ore's price, but no more of the crew than the share the smelter on its deposit
+   * hires (§26.19), the default: it cut the ore piled on all four test maps. Its other outputs (coal, salt,
+   * sulphur...) are hired for by price in every mode. By ore stock the mines kept more men and ore piled as much or
+   * more (§26.16).
+   */
+  mineHiringBasis: MineHiringBasisMode;
+  /** `stockMonths`: months of demand in the market's ore stock up to which a mine keeps its whole crew. */
+  mineHiringStockMonths: number;
+  /** `stockMonths`: months of demand in the market's ore stock at which a mine is down to its floor crew. */
+  mineHiringFloorStockMonths: number;
+  /**
    * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
    * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
    */
@@ -702,6 +919,8 @@ export type MarketSettings = {
   peatCutPlan: PeatCutPlanMode;
   /** `spend`: guilds spend part of their treasury above the working reserve on their town's households each month; `keep`: they keep it. */
   guildSurplusUse: GuildSurplusUseMode;
+  /** `annual`: a town's treasury above its comfortable level goes to its market and State at the year's close; `monthly`: each month, before the market settles its consignments. */
+  townSurplusSweep: TownSurplusSweepMode;
   cellCheeseSale: CellCheeseSaleMode;
   ruralDairyUse: RuralDairyUseMode;
   dairyDemand: DairyDemandMode;
@@ -718,10 +937,17 @@ export type MarketSettings = {
   gardenFibreSquareMetresPerPerson: number;
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number;
-  /** Wool clothes a person wears out in a year, kg (docs/plan/wardrobe-fibre-mix.md §3.2). */
-  clothingWoolKgPerPersonYear: number;
-  /** Linen clothes a person wears out in a year, kg (same plan §3.2). */
-  clothingLinenKgPerPersonYear: number;
+  /**
+   * Wool wardrobes (a suit of tunic, hood and hose, 1.6 kg of cloth) an adult of an ordinary household wears out
+   * in a year (docs/plan/per-person-needs.md §7.2, labor-per-good.md §8 item 2).
+   */
+  woolWardrobesPerAdultYear: number;
+  /** Linen wardrobes (shirts and underclothes, 2.16 kg) an adult of an ordinary household wears out in a year. */
+  linenWardrobesPerAdultYear: number;
+  /** A child's new clothes over an adult's (size and hand-me-downs; per-person-needs.md §7.2). */
+  childWardrobeFactor: number;
+  /** A poor household's new clothes over an ordinary one's; its share is the town ale's untaxed share. */
+  poorWardrobeFactor: number;
   /**
    * The part of the wool clothes the poorer households wear undyed (docs/plan/dyes-lead-pewter-1300.md
    * §2.3): 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363
@@ -730,9 +956,9 @@ export type MarketSettings = {
   undyedWoolWardrobeShare: number;
   /**
    * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
-   * (docs/plan/sheep-target-setting.md). 1.3 carries the home clip only (about 0.84 kg of wool a
-   * person); England c.1300 kept 3.4-4.8 a head with the export flocks (Broadberry et al. 2010
-   * Table 4, Allen 2005 Table 2).
+   * (docs/plan/sheep-target-setting.md). 3.5, within England's 3.4-4.8 a head of c.1300 (Broadberry et al. 2010
+   * Table 4, Allen 2005 Table 2), carries the homes' clothes of per-person-needs.md §7.2 without export
+   * (labor-per-good.md §10.7). Was 1.3, the home clip of the earlier, smaller clothes.
    */
   sheepPerRuralPerson: number;
   /**
@@ -743,6 +969,22 @@ export type MarketSettings = {
    * "cell" keeps each cell's target in its own cell.
    */
   sheepTargetRange: SheepTargetRangeMode;
+  /**
+   * Whether a market's sheep target follows its wool price (docs/plan/wool-closed-market.md §2.1): `marketPrice`
+   * moves a factor on it once a year, up when the year's wool was dear (over 1.1 of its value) and down when cheap
+   * (under 0.9); `fixed` keeps the target as `sheepPerRuralPerson` sets it.
+   */
+  woolHerdBalance: WoolHerdBalanceMode;
+  /** The most the wool herd factor moves in a year (provisional). */
+  woolHerdAdjustPerYear: number;
+  /**
+   * A closed market's (no wool-export port) sheep at world birth: its people's wool need times this, over the clip
+   * of its flocks at factor 1, sets its herd factor before the herds are placed (labor-per-good.md §10.20). The
+   * share above 1 is for the town weavers and the neighbouring markets.
+   */
+  closedWoolHerdMargin: number;
+  /** The lowest herd factor of a closed market (an open market keeps 0.5): the sheep kept for meat, milk and dung. */
+  closedWoolHerdFactorMin: number;
   /**
    * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
    * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
@@ -843,7 +1085,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   hayTrade: "marketShortfall",
   hayPayment: "onCredit",
   craftSalePayment: "consignment",
-  householdGoodsPayment: "free",
+  householdGoodsPayment: "countryside",
+  freeGoodsTownPayment: "townTreasury",
   grainRepayment: "quarterDays",
   grainPurchaseCap: "harvestBridge",
   grainArbitrage: "merchants",
@@ -866,24 +1109,46 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   riverFreightFactor: 0.2,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
+  ruralGoodsCreditMonths: 2,
+  townGoodsCreditMonths: 2,
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
   ruralTownPaymentShare: 0.3,
   ruralImputedRent: 0.1,
-  townToolsKgPerPerson: 0.8,
-  townLeadKgPerPerson: 0.1,
-  townPewterKgPerPerson: 0.02,
+  farmToolShortfallLabour: 0.5,
+  farmToolKgPerHectare: 0.1,
+  ironToolsKnownDemandShare: 0.1,
+  ironToolsDemonstratedDemandShare: 0.35,
+  townToolsKgPerPerson: PER_PERSON_NEEDS.townTools.amount,
+  townToolShortfallLabour: 0.5,
+  townToolShortfallTechnique: 0.5,
+  startToolsStockMonths: 12,
+  startToolsTreasuryShare: 0.5,
+  townLeadKgPerPerson: PER_PERSON_NEEDS.townLead.amount,
+  townPewterKgPerPerson: PER_PERSON_NEEDS.townPewter.amount,
   armsKgPerSoldier: 10,
-  militiaArmsKgPerPerson: 0.056,
-  armsLifetimeYears: 25,
+  militiaArmsKgPerPerson: PER_PERSON_NEEDS.militiaArms.amount,
+  armsLifetimeYears: PER_PERSON_NEEDS.militiaArms.lifetimeYears,
   armsBuildUpYears: 10,
-  harnessLifetimeYears: 10,
+  harnessLifetimeYears: PER_PERSON_NEEDS.harness.lifetimeYears,
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
+  saltworksRentShare: 0.12,
+  inlandHerbageSodium: 0.07,
+  coastalHerbageSodium: 0.29,
+  seaSprayDecayKm: 10,
+  aridHerbageSodium: 0.2,
+  saltLickShare: 0.5,
+  livestockSaltReserveMonths: 0.5,
+  saltMilkLoss: 0.3,
+  saltMaxCarcassLoss: 0.1,
+  saltBirthLoss: 0.3,
+  saltCullThreshold: 0.5,
+  saltDeathMonths: 6,
   footwearDemand: "everyone",
-  footwearPairsPerPerson: 1,
+  footwearPairsPerPerson: PER_PERSON_NEEDS.footwear.amount,
   leatherGoodsShare: 0.5,
   summerHideLoss: 0.1,
   byproductFarmgate: "pay",
@@ -913,7 +1178,21 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fodderValue: "historical",
   ruralRestDaysCustom: 97,
   urbanHarvestHelpShare: 0.5,
-  bootsLabor: "perDay",
+  smithIronLaborDaysPerKg: 0.325,
+  tailorLaborDaysPerWardrobe: 2.3,
+  bootsLaborDaysPerPair: 0.25,
+  spinningLaborDaysPerKg: 1.2,
+  breadSellingLaborDaysPer100Kg: 1.25,
+  aleSellingLaborDaysPer1000L: 10,
+  barrelSellingLaborDaysPerBarrel: 0.25,
+  clothesMendingLaborDaysPerWardrobe: 1.2,
+  shoeMendingLaborDaysPerPair: 0.15,
+  laundryOutsourcedShare: 0.1,
+  laundryLaborDaysPerPiece: 0.22,
+  barberLaborDaysPerVisit: 0.25,
+  waterCarriedLitersPerPersonDay: PER_PERSON_NEEDS.carriedWater.amount,
+  waterCarryingLaborDaysPer1000L: 2.8,
+  portageLaborDaysPerTonne: 1.4,
   byproductPricing: "stockAndDemand",
   rawGoodDemand: "withProcessingUse",
   beeswaxPricing: "stockAndDemand",
@@ -940,6 +1219,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   woolExport: "barterAndCoin",
   woolExportPriceShare: 1,
   woolExportDomesticMonths: 12,
+  homeWoolKeepMonths: 6,
   domesticTradeToll: 0.02,
   tradeBuyerCreditMonths: 1,
   craftSaleToll: 0.01,
@@ -963,6 +1243,15 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
   metalMaxTradeDays: 90,
+  charcoalMaxTradeDays: 0.5,
+  extractionHiringPriceMonths: 6,
+  extractionCrewReviewMonths: 1,
+  smelterHiringBasis: "stockMonths",
+  smelterHiringStockMonths: 2,
+  smelterHiringFloorStockMonths: 6,
+  mineHiringBasis: "smelterCap",
+  mineHiringStockMonths: 2,
+  mineHiringFloorStockMonths: 6,
   localHouseMaxTradeDays: 12,
   regionalHouseMaxTradeDays: 25,
   majorHouseMaxTradeDays: 50,
@@ -984,6 +1273,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   fuelPriceElasticity: 4,
   peatCutPlan: "yearlyAverage",
   guildSurplusUse: "spend",
+  townSurplusSweep: "monthly",
   cellCheeseSale: "allMilk",
   ruralDairyUse: "eat",
   dairyDemand: "tradition",
@@ -997,11 +1287,18 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralGoodsStockMonths: 2,
   gardenFibreSquareMetresPerPerson: 15,
   gardenFibreKgPerSquareMetre: 0.04,
-  clothingWoolKgPerPersonYear: 0.45,
-  clothingLinenKgPerPersonYear: 0.15,
+  woolWardrobesPerAdultYear: PER_PERSON_NEEDS.woolClothing.amount,
+  linenWardrobesPerAdultYear: PER_PERSON_NEEDS.linenClothing.amount,
+  childWardrobeFactor: WARDROBE_CHILD_FACTOR,
+  poorWardrobeFactor: WARDROBE_POOR_FACTOR,
   undyedWoolWardrobeShare: 0.45,
-  sheepPerRuralPerson: 1.3,
+  // SHEEP_PER_RURAL_PERSON (livestockHerdTargetPolicy.ts).
+  sheepPerRuralPerson: 3.5,
   sheepTargetRange: "province",
+  woolHerdBalance: "marketPrice",
+  woolHerdAdjustPerYear: 0.05,
+  closedWoolHerdMargin: 1.1,
+  closedWoolHerdFactorMin: 0.3,
   woadHectaresPerThousandPeople: 0.1,
   livestockEraScaling: "hybrid",
   livestockEraFloor: "byPeriod",
@@ -1021,8 +1318,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   guildReserveMonths: 1,
   candleDemand: "everyone",
   ruralTallowCandles: "homeDip",
-  candleKgPerPerson: 1,
-  waxCandleKgPerPerson: 0.05,
+  candleKgPerPerson: PER_PERSON_NEEDS.tallowCandles.amount,
+  waxCandleKgPerPerson: PER_PERSON_NEEDS.waxCandles.amount,
   ruralChandlersPerThousand: 0.5,
   wageSubsistenceMultiple: 5,
   cheeseMakingDaysPerMilkLot: 10,
@@ -1068,14 +1365,39 @@ export const MARKET_SETTING_LIMITS = {
   guildMasterWorkshopShare: { min: 0, max: 1, step: 0.05 },
   guildMasterRetireRatio: { min: 0, max: 1, step: 0.05 },
   ruralPurseMonths: { min: 0.5, max: 24, step: 0.5 },
+  ruralGoodsCreditMonths: { min: 0, max: 12, step: 0.5 },
+  townGoodsCreditMonths: { min: 0, max: 12, step: 0.5 },
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
   ruralTownPaymentShare: { min: 0, max: 1, step: 0.05 },
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
+  farmToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
+  farmToolKgPerHectare: { min: 0, max: 2, step: 0.01 },
+  ironToolsKnownDemandShare: { min: 0, max: 1, step: 0.05 },
+  ironToolsDemonstratedDemandShare: { min: 0, max: 1, step: 0.05 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
+  townToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
+  townToolShortfallTechnique: { min: 0, max: 1, step: 0.05 },
+  startToolsStockMonths: { min: 0, max: 36, step: 1 },
+  startToolsTreasuryShare: { min: 0, max: 5, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  smithIronLaborDaysPerKg: { min: 0.1, max: 3, step: 0.005 },
+  tailorLaborDaysPerWardrobe: { min: 0.5, max: 10, step: 0.1 },
+  bootsLaborDaysPerPair: { min: 0.1, max: 2, step: 0.05 },
+  spinningLaborDaysPerKg: { min: 0, max: 3, step: 0.05 },
+  breadSellingLaborDaysPer100Kg: { min: 0, max: 5, step: 0.05 },
+  aleSellingLaborDaysPer1000L: { min: 0, max: 40, step: 0.5 },
+  barrelSellingLaborDaysPerBarrel: { min: 0, max: 2, step: 0.05 },
+  clothesMendingLaborDaysPerWardrobe: { min: 0, max: 5, step: 0.1 },
+  shoeMendingLaborDaysPerPair: { min: 0, max: 1, step: 0.01 },
+  laundryOutsourcedShare: { min: 0, max: 1, step: 0.01 },
+  laundryLaborDaysPerPiece: { min: 0, max: 1, step: 0.01 },
+  barberLaborDaysPerVisit: { min: 0, max: 1, step: 0.01 },
+  waterCarriedLitersPerPersonDay: { min: 0, max: 20, step: 0.1 },
+  waterCarryingLaborDaysPer1000L: { min: 0, max: 20, step: 0.1 },
+  portageLaborDaysPerTonne: { min: 0, max: 5, step: 0.05 },
   armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
   militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
   armsLifetimeYears: { min: 5, max: 60, step: 1 },
@@ -1083,6 +1405,18 @@ export const MARKET_SETTING_LIMITS = {
   harnessLifetimeYears: { min: 3, max: 30, step: 1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
+  saltworksRentShare: { min: 0, max: 0.3, step: 0.01 },
+  inlandHerbageSodium: { min: 0.03, max: 0.2, step: 0.01 },
+  coastalHerbageSodium: { min: 0.1, max: 0.5, step: 0.01 },
+  seaSprayDecayKm: { min: 2, max: 40, step: 1 },
+  aridHerbageSodium: { min: 0, max: 0.5, step: 0.01 },
+  saltLickShare: { min: 0, max: 1, step: 0.05 },
+  livestockSaltReserveMonths: { min: 0.1, max: 2, step: 0.1 },
+  saltMilkLoss: { min: 0, max: 1, step: 0.05 },
+  saltMaxCarcassLoss: { min: 0, max: 0.5, step: 0.01 },
+  saltBirthLoss: { min: 0, max: 1, step: 0.05 },
+  saltCullThreshold: { min: 0, max: 1, step: 0.05 },
+  saltDeathMonths: { min: 1, max: 24, step: 1 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -1119,6 +1453,7 @@ export const MARKET_SETTING_LIMITS = {
   byproductReturnMonths: { min: 0, max: 12, step: 0.5 },
   woolExportPriceShare: { min: 0.5, max: 1.5, step: 0.05 },
   woolExportDomesticMonths: { min: 0, max: 24, step: 1 },
+  homeWoolKeepMonths: { min: 0, max: 12, step: 1 },
   domesticTradeToll: { min: 0, max: 0.25, step: 0.005 },
   tradeBuyerCreditMonths: { min: 0, max: 6, step: 0.25 },
   craftSaleToll: { min: 0, max: 0.25, step: 0.005 },
@@ -1138,6 +1473,13 @@ export const MARKET_SETTING_LIMITS = {
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   metalMaxTradeDays: { min: 25, max: 150, step: 5 },
+  charcoalMaxTradeDays: { min: 0.5, max: 5, step: 0.5 },
+  extractionHiringPriceMonths: { min: 1, max: 12, step: 1 },
+  extractionCrewReviewMonths: { min: 1, max: 6, step: 1 },
+  smelterHiringStockMonths: { min: 0.5, max: 12, step: 0.5 },
+  smelterHiringFloorStockMonths: { min: 1, max: 36, step: 1 },
+  mineHiringStockMonths: { min: 0.5, max: 12, step: 0.5 },
+  mineHiringFloorStockMonths: { min: 1, max: 36, step: 1 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
   grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
   grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
@@ -1177,10 +1519,15 @@ export const MARKET_SETTING_LIMITS = {
   ruralGoodsStockMonths: { min: 0.5, max: 12, step: 0.5 },
   gardenFibreSquareMetresPerPerson: { min: 0, max: 60, step: 1 },
   gardenFibreKgPerSquareMetre: { min: 0.01, max: 0.1, step: 0.005 },
-  clothingWoolKgPerPersonYear: { min: 0.1, max: 1.5, step: 0.05 },
-  clothingLinenKgPerPersonYear: { min: 0, max: 0.6, step: 0.05 },
+  woolWardrobesPerAdultYear: { min: 0.05, max: 2, step: 0.01 },
+  linenWardrobesPerAdultYear: { min: 0, max: 2, step: 0.01 },
+  childWardrobeFactor: { min: 0, max: 1, step: 0.05 },
+  poorWardrobeFactor: { min: 0, max: 1, step: 0.05 },
   undyedWoolWardrobeShare: { min: 0, max: 1, step: 0.05 },
   sheepPerRuralPerson: { min: 0.5, max: 6, step: 0.1 },
+  woolHerdAdjustPerYear: { min: 0, max: 0.2, step: 0.01 },
+  closedWoolHerdMargin: { min: 1, max: 2, step: 0.05 },
+  closedWoolHerdFactorMin: { min: 0.05, max: 0.5, step: 0.05 },
   woadHectaresPerThousandPeople: { min: 0, max: 1, step: 0.01 },
   grazingDryMatterIntakeShare: { min: 0.015, max: 0.04, step: 0.001 },
   sheepLiveWeightKg: { min: 10, max: 80, step: 1 },
@@ -1223,6 +1570,11 @@ const householdGoodsPaymentMode = (value: unknown): HouseholdGoodsPaymentMode =>
   HOUSEHOLD_GOODS_PAYMENT_MODES.includes(value as HouseholdGoodsPaymentMode)
     ? (value as HouseholdGoodsPaymentMode)
     : DEFAULT_MARKET_SETTINGS.householdGoodsPayment;
+
+const freeGoodsTownPaymentMode = (value: unknown): FreeGoodsTownPaymentMode =>
+  FREE_GOODS_TOWN_PAYMENT_MODES.includes(value as FreeGoodsTownPaymentMode)
+    ? (value as FreeGoodsTownPaymentMode)
+    : DEFAULT_MARKET_SETTINGS.freeGoodsTownPayment;
 
 const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
   GRAIN_ARBITRAGE_MODES.includes(value as GrainArbitrageMode)
@@ -1350,6 +1702,10 @@ const guildSurplusUseMode = (value: unknown): GuildSurplusUseMode =>
   GUILD_SURPLUS_USE_MODES.includes(value as GuildSurplusUseMode)
     ? (value as GuildSurplusUseMode)
     : DEFAULT_MARKET_SETTINGS.guildSurplusUse;
+const townSurplusSweepMode = (value: unknown): TownSurplusSweepMode =>
+  TOWN_SURPLUS_SWEEP_MODES.includes(value as TownSurplusSweepMode)
+    ? (value as TownSurplusSweepMode)
+    : DEFAULT_MARKET_SETTINGS.townSurplusSweep;
 
 const candleDemandMode = (value: unknown): CandleDemandMode =>
   CANDLE_DEMAND_MODES.includes(value as CandleDemandMode)
@@ -1360,9 +1716,6 @@ const ruralTallowCandlesMode = (value: unknown): RuralTallowCandlesMode =>
   RURAL_TALLOW_CANDLES_MODES.includes(value as RuralTallowCandlesMode)
     ? (value as RuralTallowCandlesMode)
     : DEFAULT_MARKET_SETTINGS.ruralTallowCandles;
-
-const bootsLaborMode = (value: unknown): BootsLaborMode =>
-  BOOTS_LABOR_MODES.includes(value as BootsLaborMode) ? (value as BootsLaborMode) : DEFAULT_MARKET_SETTINGS.bootsLabor;
 
 const byproductPricingMode = (
   value: unknown,
@@ -1402,6 +1755,12 @@ const forestTarKilnMode = (value: unknown): ForestTarKilnMode =>
     ? (value as ForestTarKilnMode)
     : DEFAULT_MARKET_SETTINGS.forestTarKilns;
 
+const hiringBasisMode = (value: unknown, fallback: HiringBasisMode): HiringBasisMode =>
+  HIRING_BASIS_MODES.includes(value as HiringBasisMode) ? (value as HiringBasisMode) : fallback;
+const mineHiringBasisMode = (value: unknown): MineHiringBasisMode =>
+  MINE_HIRING_BASIS_MODES.includes(value as MineHiringBasisMode)
+    ? (value as MineHiringBasisMode)
+    : DEFAULT_MARKET_SETTINGS.mineHiringBasis;
 const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
   RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
     ? (value as RawGoodDemandMode)
@@ -1457,6 +1816,11 @@ const hayPlanHerdMode = (value: unknown): HayPlanHerdMode =>
   HAY_PLAN_HERD_MODES.includes(value as HayPlanHerdMode)
     ? (value as HayPlanHerdMode)
     : DEFAULT_MARKET_SETTINGS.hayPlanHerd;
+
+const woolHerdBalanceMode = (value: unknown): WoolHerdBalanceMode =>
+  WOOL_HERD_BALANCE_MODES.includes(value as WoolHerdBalanceMode)
+    ? (value as WoolHerdBalanceMode)
+    : DEFAULT_MARKET_SETTINGS.woolHerdBalance;
 
 const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
   SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
@@ -1552,6 +1916,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     hayPayment: hayPaymentMode(parsed.hayPayment),
     craftSalePayment: craftSalePaymentMode(parsed.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(parsed.householdGoodsPayment),
+    freeGoodsTownPayment: freeGoodsTownPaymentMode(parsed.freeGoodsTownPayment),
     grainRepayment: grainRepaymentMode(parsed.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(parsed.grainPurchaseCap),
     grainArbitrage: grainArbitrageMode(parsed.grainArbitrage),
@@ -1574,12 +1939,25 @@ function readMarketSettings(stored: string | null): MarketSettings {
     riverFreightFactor: clamp("riverFreightFactor", parsed.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
+    ruralGoodsCreditMonths: clamp("ruralGoodsCreditMonths", parsed.ruralGoodsCreditMonths),
+    townGoodsCreditMonths: clamp("townGoodsCreditMonths", parsed.townGoodsCreditMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", parsed.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
+    farmToolShortfallLabour: clamp("farmToolShortfallLabour", parsed.farmToolShortfallLabour),
+    farmToolKgPerHectare: clamp("farmToolKgPerHectare", parsed.farmToolKgPerHectare),
+    ironToolsKnownDemandShare: clamp("ironToolsKnownDemandShare", parsed.ironToolsKnownDemandShare),
+    ironToolsDemonstratedDemandShare: clamp(
+      "ironToolsDemonstratedDemandShare",
+      parsed.ironToolsDemonstratedDemandShare
+    ),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
+    townToolShortfallLabour: clamp("townToolShortfallLabour", parsed.townToolShortfallLabour),
+    townToolShortfallTechnique: clamp("townToolShortfallTechnique", parsed.townToolShortfallTechnique),
+    startToolsStockMonths: clamp("startToolsStockMonths", parsed.startToolsStockMonths),
+    startToolsTreasuryShare: clamp("startToolsTreasuryShare", parsed.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
@@ -1590,6 +1968,18 @@ function readMarketSettings(stored: string | null): MarketSettings {
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
+    saltworksRentShare: clamp("saltworksRentShare", parsed.saltworksRentShare),
+    inlandHerbageSodium: clamp("inlandHerbageSodium", parsed.inlandHerbageSodium),
+    coastalHerbageSodium: clamp("coastalHerbageSodium", parsed.coastalHerbageSodium),
+    seaSprayDecayKm: clamp("seaSprayDecayKm", parsed.seaSprayDecayKm),
+    aridHerbageSodium: clamp("aridHerbageSodium", parsed.aridHerbageSodium),
+    saltLickShare: clamp("saltLickShare", parsed.saltLickShare),
+    livestockSaltReserveMonths: clamp("livestockSaltReserveMonths", parsed.livestockSaltReserveMonths),
+    saltMilkLoss: clamp("saltMilkLoss", parsed.saltMilkLoss),
+    saltMaxCarcassLoss: clamp("saltMaxCarcassLoss", parsed.saltMaxCarcassLoss),
+    saltBirthLoss: clamp("saltBirthLoss", parsed.saltBirthLoss),
+    saltCullThreshold: clamp("saltCullThreshold", parsed.saltCullThreshold),
+    saltDeathMonths: clamp("saltDeathMonths", parsed.saltDeathMonths),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -1621,7 +2011,24 @@ function readMarketSettings(stored: string | null): MarketSettings {
     fodderValue: fodderValueMode(parsed.fodderValue),
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", parsed.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", parsed.urbanHarvestHelpShare),
-    bootsLabor: bootsLaborMode(parsed.bootsLabor),
+    smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", parsed.smithIronLaborDaysPerKg),
+    tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", parsed.tailorLaborDaysPerWardrobe),
+    bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", parsed.bootsLaborDaysPerPair),
+    spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", parsed.spinningLaborDaysPerKg),
+    breadSellingLaborDaysPer100Kg: clamp("breadSellingLaborDaysPer100Kg", parsed.breadSellingLaborDaysPer100Kg),
+    aleSellingLaborDaysPer1000L: clamp("aleSellingLaborDaysPer1000L", parsed.aleSellingLaborDaysPer1000L),
+    barrelSellingLaborDaysPerBarrel: clamp("barrelSellingLaborDaysPerBarrel", parsed.barrelSellingLaborDaysPerBarrel),
+    clothesMendingLaborDaysPerWardrobe: clamp(
+      "clothesMendingLaborDaysPerWardrobe",
+      parsed.clothesMendingLaborDaysPerWardrobe
+    ),
+    shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", parsed.shoeMendingLaborDaysPerPair),
+    laundryOutsourcedShare: clamp("laundryOutsourcedShare", parsed.laundryOutsourcedShare),
+    laundryLaborDaysPerPiece: clamp("laundryLaborDaysPerPiece", parsed.laundryLaborDaysPerPiece),
+    barberLaborDaysPerVisit: clamp("barberLaborDaysPerVisit", parsed.barberLaborDaysPerVisit),
+    waterCarriedLitersPerPersonDay: clamp("waterCarriedLitersPerPersonDay", parsed.waterCarriedLitersPerPersonDay),
+    waterCarryingLaborDaysPer1000L: clamp("waterCarryingLaborDaysPer1000L", parsed.waterCarryingLaborDaysPer1000L),
+    portageLaborDaysPerTonne: clamp("portageLaborDaysPerTonne", parsed.portageLaborDaysPerTonne),
     byproductPricing: byproductPricingMode(parsed.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(parsed.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(parsed.beeswaxPricing, "beeswaxPricing"),
@@ -1646,6 +2053,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     woolExport: woolExportMode(parsed.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", parsed.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", parsed.woolExportDomesticMonths),
+    homeWoolKeepMonths: clamp("homeWoolKeepMonths", parsed.homeWoolKeepMonths),
     domesticTradeToll: clamp("domesticTradeToll", parsed.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", parsed.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", parsed.craftSaleToll),
@@ -1673,6 +2081,15 @@ function readMarketSettings(stored: string | null): MarketSettings {
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
+    charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", parsed.charcoalMaxTradeDays),
+    extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", parsed.extractionHiringPriceMonths),
+    extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", parsed.extractionCrewReviewMonths),
+    smelterHiringBasis: hiringBasisMode(parsed.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
+    smelterHiringStockMonths: clamp("smelterHiringStockMonths", parsed.smelterHiringStockMonths),
+    smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", parsed.smelterHiringFloorStockMonths),
+    mineHiringBasis: mineHiringBasisMode(parsed.mineHiringBasis),
+    mineHiringStockMonths: clamp("mineHiringStockMonths", parsed.mineHiringStockMonths),
+    mineHiringFloorStockMonths: clamp("mineHiringFloorStockMonths", parsed.mineHiringFloorStockMonths),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
@@ -1696,6 +2113,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     fuelPriceElasticity: clamp("fuelPriceElasticity", parsed.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(parsed.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(parsed.guildSurplusUse),
+    townSurplusSweep: townSurplusSweepMode(parsed.townSurplusSweep),
     cellCheeseSale: cellCheeseSaleMode(parsed.cellCheeseSale),
     ruralDairyUse: ruralDairyUseMode(parsed.ruralDairyUse),
     dairyDemand: dairyDemandMode(parsed.dairyDemand),
@@ -1712,11 +2130,17 @@ function readMarketSettings(stored: string | null): MarketSettings {
       parsed.gardenFibreSquareMetresPerPerson
     ),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", parsed.gardenFibreKgPerSquareMetre),
-    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", parsed.clothingWoolKgPerPersonYear),
-    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", parsed.clothingLinenKgPerPersonYear),
+    woolWardrobesPerAdultYear: clamp("woolWardrobesPerAdultYear", parsed.woolWardrobesPerAdultYear),
+    linenWardrobesPerAdultYear: clamp("linenWardrobesPerAdultYear", parsed.linenWardrobesPerAdultYear),
+    childWardrobeFactor: clamp("childWardrobeFactor", parsed.childWardrobeFactor),
+    poorWardrobeFactor: clamp("poorWardrobeFactor", parsed.poorWardrobeFactor),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", parsed.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", parsed.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(parsed.sheepTargetRange),
+    woolHerdBalance: woolHerdBalanceMode(parsed.woolHerdBalance),
+    woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", parsed.woolHerdAdjustPerYear),
+    closedWoolHerdMargin: clamp("closedWoolHerdMargin", parsed.closedWoolHerdMargin),
+    closedWoolHerdFactorMin: clamp("closedWoolHerdFactorMin", parsed.closedWoolHerdFactorMin),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", parsed.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(parsed.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(parsed.livestockEraFloor),
@@ -1778,6 +2202,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     hayPayment: hayPaymentMode(next.hayPayment),
     craftSalePayment: craftSalePaymentMode(next.craftSalePayment),
     householdGoodsPayment: householdGoodsPaymentMode(next.householdGoodsPayment),
+    freeGoodsTownPayment: freeGoodsTownPaymentMode(next.freeGoodsTownPayment),
     grainRepayment: grainRepaymentMode(next.grainRepayment),
     grainPurchaseCap: grainPurchaseCapMode(next.grainPurchaseCap),
     grainArbitrage: grainArbitrageMode(next.grainArbitrage),
@@ -1800,12 +2225,22 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     riverFreightFactor: clamp("riverFreightFactor", next.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
+    ruralGoodsCreditMonths: clamp("ruralGoodsCreditMonths", next.ruralGoodsCreditMonths),
+    townGoodsCreditMonths: clamp("townGoodsCreditMonths", next.townGoodsCreditMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", next.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
+    farmToolShortfallLabour: clamp("farmToolShortfallLabour", next.farmToolShortfallLabour),
+    farmToolKgPerHectare: clamp("farmToolKgPerHectare", next.farmToolKgPerHectare),
+    ironToolsKnownDemandShare: clamp("ironToolsKnownDemandShare", next.ironToolsKnownDemandShare),
+    ironToolsDemonstratedDemandShare: clamp("ironToolsDemonstratedDemandShare", next.ironToolsDemonstratedDemandShare),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
+    townToolShortfallLabour: clamp("townToolShortfallLabour", next.townToolShortfallLabour),
+    townToolShortfallTechnique: clamp("townToolShortfallTechnique", next.townToolShortfallTechnique),
+    startToolsStockMonths: clamp("startToolsStockMonths", next.startToolsStockMonths),
+    startToolsTreasuryShare: clamp("startToolsTreasuryShare", next.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),
@@ -1816,6 +2251,18 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
+    saltworksRentShare: clamp("saltworksRentShare", next.saltworksRentShare),
+    inlandHerbageSodium: clamp("inlandHerbageSodium", next.inlandHerbageSodium),
+    coastalHerbageSodium: clamp("coastalHerbageSodium", next.coastalHerbageSodium),
+    seaSprayDecayKm: clamp("seaSprayDecayKm", next.seaSprayDecayKm),
+    aridHerbageSodium: clamp("aridHerbageSodium", next.aridHerbageSodium),
+    saltLickShare: clamp("saltLickShare", next.saltLickShare),
+    livestockSaltReserveMonths: clamp("livestockSaltReserveMonths", next.livestockSaltReserveMonths),
+    saltMilkLoss: clamp("saltMilkLoss", next.saltMilkLoss),
+    saltMaxCarcassLoss: clamp("saltMaxCarcassLoss", next.saltMaxCarcassLoss),
+    saltBirthLoss: clamp("saltBirthLoss", next.saltBirthLoss),
+    saltCullThreshold: clamp("saltCullThreshold", next.saltCullThreshold),
+    saltDeathMonths: clamp("saltDeathMonths", next.saltDeathMonths),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),
@@ -1847,7 +2294,24 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     fodderValue: fodderValueMode(next.fodderValue),
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", next.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", next.urbanHarvestHelpShare),
-    bootsLabor: bootsLaborMode(next.bootsLabor),
+    smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", next.smithIronLaborDaysPerKg),
+    tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", next.tailorLaborDaysPerWardrobe),
+    bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", next.bootsLaborDaysPerPair),
+    spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", next.spinningLaborDaysPerKg),
+    breadSellingLaborDaysPer100Kg: clamp("breadSellingLaborDaysPer100Kg", next.breadSellingLaborDaysPer100Kg),
+    aleSellingLaborDaysPer1000L: clamp("aleSellingLaborDaysPer1000L", next.aleSellingLaborDaysPer1000L),
+    barrelSellingLaborDaysPerBarrel: clamp("barrelSellingLaborDaysPerBarrel", next.barrelSellingLaborDaysPerBarrel),
+    clothesMendingLaborDaysPerWardrobe: clamp(
+      "clothesMendingLaborDaysPerWardrobe",
+      next.clothesMendingLaborDaysPerWardrobe
+    ),
+    shoeMendingLaborDaysPerPair: clamp("shoeMendingLaborDaysPerPair", next.shoeMendingLaborDaysPerPair),
+    laundryOutsourcedShare: clamp("laundryOutsourcedShare", next.laundryOutsourcedShare),
+    laundryLaborDaysPerPiece: clamp("laundryLaborDaysPerPiece", next.laundryLaborDaysPerPiece),
+    barberLaborDaysPerVisit: clamp("barberLaborDaysPerVisit", next.barberLaborDaysPerVisit),
+    waterCarriedLitersPerPersonDay: clamp("waterCarriedLitersPerPersonDay", next.waterCarriedLitersPerPersonDay),
+    waterCarryingLaborDaysPer1000L: clamp("waterCarryingLaborDaysPer1000L", next.waterCarryingLaborDaysPer1000L),
+    portageLaborDaysPerTonne: clamp("portageLaborDaysPerTonne", next.portageLaborDaysPerTonne),
     byproductPricing: byproductPricingMode(next.byproductPricing),
     rawGoodDemand: rawGoodDemandMode(next.rawGoodDemand),
     beeswaxPricing: byproductPricingMode(next.beeswaxPricing, "beeswaxPricing"),
@@ -1872,6 +2336,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     woolExport: woolExportMode(next.woolExport),
     woolExportPriceShare: clamp("woolExportPriceShare", next.woolExportPriceShare),
     woolExportDomesticMonths: clamp("woolExportDomesticMonths", next.woolExportDomesticMonths),
+    homeWoolKeepMonths: clamp("homeWoolKeepMonths", next.homeWoolKeepMonths),
     domesticTradeToll: clamp("domesticTradeToll", next.domesticTradeToll),
     tradeBuyerCreditMonths: clamp("tradeBuyerCreditMonths", next.tradeBuyerCreditMonths),
     craftSaleToll: clamp("craftSaleToll", next.craftSaleToll),
@@ -1895,6 +2360,15 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
+    charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", next.charcoalMaxTradeDays),
+    extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", next.extractionHiringPriceMonths),
+    extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", next.extractionCrewReviewMonths),
+    smelterHiringBasis: hiringBasisMode(next.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
+    smelterHiringStockMonths: clamp("smelterHiringStockMonths", next.smelterHiringStockMonths),
+    smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", next.smelterHiringFloorStockMonths),
+    mineHiringBasis: mineHiringBasisMode(next.mineHiringBasis),
+    mineHiringStockMonths: clamp("mineHiringStockMonths", next.mineHiringStockMonths),
+    mineHiringFloorStockMonths: clamp("mineHiringFloorStockMonths", next.mineHiringFloorStockMonths),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),
@@ -1918,6 +2392,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     fuelPriceElasticity: clamp("fuelPriceElasticity", next.fuelPriceElasticity),
     peatCutPlan: peatCutPlanMode(next.peatCutPlan),
     guildSurplusUse: guildSurplusUseMode(next.guildSurplusUse),
+    townSurplusSweep: townSurplusSweepMode(next.townSurplusSweep),
     cellCheeseSale: cellCheeseSaleMode(next.cellCheeseSale),
     ruralDairyUse: ruralDairyUseMode(next.ruralDairyUse),
     dairyDemand: dairyDemandMode(next.dairyDemand),
@@ -1931,11 +2406,17 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralGoodsStockMonths: clamp("ruralGoodsStockMonths", next.ruralGoodsStockMonths),
     gardenFibreSquareMetresPerPerson: clamp("gardenFibreSquareMetresPerPerson", next.gardenFibreSquareMetresPerPerson),
     gardenFibreKgPerSquareMetre: clamp("gardenFibreKgPerSquareMetre", next.gardenFibreKgPerSquareMetre),
-    clothingWoolKgPerPersonYear: clamp("clothingWoolKgPerPersonYear", next.clothingWoolKgPerPersonYear),
-    clothingLinenKgPerPersonYear: clamp("clothingLinenKgPerPersonYear", next.clothingLinenKgPerPersonYear),
+    woolWardrobesPerAdultYear: clamp("woolWardrobesPerAdultYear", next.woolWardrobesPerAdultYear),
+    linenWardrobesPerAdultYear: clamp("linenWardrobesPerAdultYear", next.linenWardrobesPerAdultYear),
+    childWardrobeFactor: clamp("childWardrobeFactor", next.childWardrobeFactor),
+    poorWardrobeFactor: clamp("poorWardrobeFactor", next.poorWardrobeFactor),
     undyedWoolWardrobeShare: clamp("undyedWoolWardrobeShare", next.undyedWoolWardrobeShare),
     sheepPerRuralPerson: clamp("sheepPerRuralPerson", next.sheepPerRuralPerson),
     sheepTargetRange: sheepTargetRangeMode(next.sheepTargetRange),
+    woolHerdBalance: woolHerdBalanceMode(next.woolHerdBalance),
+    woolHerdAdjustPerYear: clamp("woolHerdAdjustPerYear", next.woolHerdAdjustPerYear),
+    closedWoolHerdMargin: clamp("closedWoolHerdMargin", next.closedWoolHerdMargin),
+    closedWoolHerdFactorMin: clamp("closedWoolHerdFactorMin", next.closedWoolHerdFactorMin),
     woadHectaresPerThousandPeople: clamp("woadHectaresPerThousandPeople", next.woadHectaresPerThousandPeople),
     livestockEraScaling: livestockEraScalingMode(next.livestockEraScaling),
     livestockEraFloor: livestockEraFloorMode(next.livestockEraFloor),

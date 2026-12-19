@@ -13,9 +13,16 @@ import {
 } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
-import { getSmelterRequiredWorkers, SmelterOperations } from "./smelterOperations";
+import { recordStockDemand } from "./mineOperations";
+import {
+  getSmelterCrewPeople,
+  getSmelterHiringShare,
+  getSmelterRequiredWorkers,
+  SmelterOperations
+} from "./smelterOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
 
 describe("SmelterOperationsModule", () => {
@@ -92,6 +99,7 @@ describe("SmelterOperationsModule", () => {
   afterEach(() => {
     clearEconomyContext();
     simulationContext.extensions = {};
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     vi.restoreAllMocks();
   });
 
@@ -129,6 +137,21 @@ describe("SmelterOperationsModule", () => {
 
     expect(getMarkets()[0].goods[1].stock).toBe(10);
     expect(getMarkets()[0].goods[2].stock).toBe(8);
+  });
+
+  it("smelts its full capacity without water power, worked by foot-blown hearths (iron-distribution.md §5 J-1.6)", () => {
+    SmelterOperations.generate();
+    const smelter = getSmelterOperations()[0];
+    smelter.waterPower = 0.4;
+
+    SmelterOperations.produceMonth();
+
+    expect(getMarkets()[0].goods[1].stock).toBe(10);
+    expect(getMarkets()[0].goods[2].stock).toBe(8);
+    // 96 t of iron a year: 96 / 13.5 water-blown hearths or 96 / 2 foot-blown ones, four people each.
+    const deposit = getMineralDeposits()[0];
+    expect(getSmelterCrewPeople(smelter, deposit)).toBeCloseTo(192, 5);
+    expect(getSmelterCrewPeople({ ...smelter, waterPower: 1 }, deposit)).toBeCloseTo((96 / 13.5) * 4, 5);
   });
 
   it("smelts precious-metal ore counted in kg with charcoal and slag per tonne", () => {
@@ -447,6 +470,59 @@ describe("SmelterOperationsModule", () => {
       expect(SmelterOreDemand.getAffordableDemand(1, 1, 2, 2)).toBeCloseTo(12.5, 5);
     });
 
+    it("asks its market for the cordwood it lacks, at what its ingots leave over the ore (iron-distribution.md §5 J-1.6)", () => {
+      setGoods([
+        { i: 1, name: "Iron Ore", tags: ["ore"], value: 2, unit: "wagon", icon: "iron", color: "#777" },
+        { i: 2, name: "Iron Ingot", tags: ["ingot"], value: 8, unit: "wagon", icon: "iron", color: "#777" },
+        {
+          i: 3,
+          name: "Charcoal",
+          tags: ["fuel"],
+          value: 3,
+          unit: "sack",
+          icon: "coal",
+          color: "#333",
+          recipes: [{ 5: 1.5 }]
+        },
+        { i: 5, name: "Wood", tags: ["fuel"], value: 1, unit: "log", icon: "wood", color: "#642" }
+      ]);
+      Goods.sync();
+      const market = getMarkets()[0];
+      market.goods[2] = { stock: 5, price: 8 };
+      market.goods[3].stock = 4;
+      market.goods[5] = { stock: 0, price: 1 };
+      SmelterOperations.generate();
+      getSmelterOperations()[0].fuelAccess = 0.4;
+      SmelterOperations.recordOreDemand();
+
+      // 10 t a month burns 10 sacks; with half the stock drawn it keeps 20, of which the market has 4. The other
+      // 16 sacks are 24 logs coaled a month, 48 on hand. It pays (8 × 0.8 − 2) / 1.5 a log.
+      expect(SmelterOreDemand.getBids(1, 5)).toEqual([
+        { units: expect.closeTo(48, 5), pricePerUnit: expect.closeTo(4.4 / 1.5, 5) }
+      ]);
+
+      // A market with the charcoal asks for no Wood.
+      market.goods[3].stock = 20;
+      SmelterOperations.recordOreDemand();
+      expect(SmelterOreDemand.getBids(1, 5)).toEqual([]);
+    });
+
+    it("gives a chromite's iron only its own share of the furnace until chromium is parted (iron-supply.md §26.23)", () => {
+      const deposit = getMineralDeposits()[0];
+      deposit.type = "chromite";
+      deposit.primaryCommodity = "chromium";
+      deposit.commodities = ["chromium", "iron"];
+      deposit.yields = [
+        { commodity: "chromium", reserveTons: 100, annualCapacityTons: 80 },
+        { commodity: "iron", reserveTons: 100, annualCapacityTons: 40 }
+      ];
+      SmelterOperations.generate();
+
+      // Built for 120 t of ore a year; the 40 t of iron is a month of 3.3 t, 6.7 t on hand.
+      expect(getSmelterOperations()[0].annualCapacityTons).toBe(120);
+      expect(oreUnits()).toBeCloseTo(20 / 3, 5);
+    });
+
     it("asks for no Ore where the furnace can coal nothing or its ingot does not sell", () => {
       getMarkets()[0].goods[3].stock = 0;
       SmelterOperations.generate();
@@ -536,5 +612,37 @@ describe("SmelterOperationsModule", () => {
       lastTheftLoss: 2
     });
     expect(getMarkets()[0].goods[2].stock).toBe(6);
+  });
+
+  it("cuts the crew of a furnace whose market piles ingots, not one whose market holds little (iron-supply.md §26.13)", () => {
+    setMarketSettings({
+      smelterHiringBasis: "stockMonths",
+      smelterHiringStockMonths: 3,
+      smelterHiringFloorStockMonths: 12,
+      extractionHiringPriceMonths: 2
+    });
+    const deposit = getMineralDeposits()[0];
+    const setIngots = (stock: number, demand: number, price: number) => {
+      const market = getMarkets()[0];
+      market.goods[2] = { stock, price };
+      market.rawGoodDemand = { 2: demand };
+    };
+    // A pile of 24 months at a good price: hiring by price keeps the crew, hiring by stock cuts it to the floor.
+    setIngots(240, 10, 4);
+    const smelter = { marketId: 1 } as Parameters<typeof getSmelterHiringShare>[0];
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(0.25);
+    setMarketSettings({ smelterHiringBasis: "price" });
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(1);
+    setMarketSettings({ smelterHiringBasis: "stockMonths" });
+    // Two months of stock at a low price keep the whole crew.
+    setIngots(20, 10, 1.6);
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(1);
+    // The review hires at the mean of the recorded months: (60 + 90) ÷ (10 + 10) = 7.5 months, half-way down.
+    setIngots(60, 10, 4);
+    recordStockDemand(smelter, [2]);
+    setIngots(90, 10, 4);
+    recordStockDemand(smelter, [2]);
+    setIngots(0, 10, 4);
+    expect(getSmelterHiringShare(smelter, deposit)).toBeCloseTo(0.625);
   });
 });

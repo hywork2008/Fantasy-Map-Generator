@@ -83,13 +83,22 @@ export function stockMoveTarget(store: StockStore): MoveTarget {
   return store === "granary" ? "granary" : "goods";
 }
 
+let stepObserver: ((path: string) => void) | null = null;
+
+/** Observation only (docs/analytics): called with each synchronous step's path after it has run. */
+export function setSettlementStepObserver(observer: ((path: string) => void) | null): void {
+  stepObserver = observer;
+}
+
 function runStep<C extends SettlementRunContext>(step: SettlementStep<C>, context: C, prefix: string): void {
-  running.push({ path: `${prefix}${step.id}`, moves: step.moves ?? NO_MOVES });
+  const path = `${prefix}${step.id}`;
+  running.push({ path, moves: step.moves ?? NO_MOVES });
   try {
     step.run(context);
   } finally {
     running.pop();
   }
+  stepObserver?.(path);
 }
 
 function isGroup<C>(entry: SettlementEntry<C>): entry is SettlementGroup<C> {

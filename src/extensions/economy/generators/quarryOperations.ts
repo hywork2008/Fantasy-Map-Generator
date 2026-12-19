@@ -10,7 +10,13 @@ import { rn } from "@/extensions/hostUtils";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
-import { EXTRACTION_UNSOLD_PRICE_RATIO, getMarketPriceRatio, MINE_MIN_HIRING_SHARE } from "./mineOperations";
+import {
+  EXTRACTION_UNSOLD_PRICE_RATIO,
+  getHiringShareAtPrices,
+  getMarketPriceRatio,
+  type HiringPrice,
+  recordHiringPrices
+} from "./mineOperations";
 import type { QuarryOperation } from "./quarryOperationsTypes";
 
 /** Mirrors goods-generator.ts's Stone `distribution` height gate (`minHeight(40)`). */
@@ -85,32 +91,40 @@ export function computeQuarryCandidates(): QuarryCandidate[] {
   return candidates;
 }
 
+/** The goods a quarry hires its crew for, Stone and its Marble, weighted by a worker's yearly value, at this month's prices. */
+export function getQuarryHiringPrices(operation: Pick<QuarryOperation, "marketId" | "marbleRatio">): HiringPrice[] {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const stoneGood = goodsByName.get("stone");
+  const marbleGood = operation.marbleRatio > 0 ? goodsByName.get("marble") : undefined;
+  const prices: HiringPrice[] = [];
+  if (stoneGood && isGoodEnabled(stoneGood) && stoneGood.value > 0) {
+    prices.push({
+      goodId: stoneGood.i,
+      weight: BASE_ANNUAL_STONE_TONS_PER_WORKER * stoneGood.value,
+      ratio: getMarketPriceRatio(operation.marketId, stoneGood)
+    });
+  }
+  if (marbleGood && isGoodEnabled(marbleGood) && marbleGood.value > 0) {
+    prices.push({
+      goodId: marbleGood.i,
+      weight: BASE_ANNUAL_MARBLE_TONS_PER_WORKER * operation.marbleRatio * marbleGood.value,
+      ratio: getMarketPriceRatio(operation.marketId, marbleGood)
+    });
+  }
+  return prices;
+}
+
 /**
- * Share of its crew a quarry keeps hired at its market's prices, mirroring `getMineHiringShare()`.
+ * Share of its crew a quarry keeps hired at its market's prices, mirroring `getMineHiringShare()`, at the mean
+ * price of the months it recorded (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11).
  * Keeps a minimal skeleton crew (`MINE_MIN_HIRING_SHARE`) even at the price floor so monthly
  * `produceMonth()` can resume quarrying immediately once Stone prices recover instead of stalling
  * for up to a full year between annual employment reconciliations.
  */
-export function getQuarryHiringShare(operation: Pick<QuarryOperation, "marketId" | "marbleRatio">): number {
-  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
-  const stoneGood = goodsByName.get("stone");
-  const marbleGood = operation.marbleRatio > 0 ? goodsByName.get("marble") : undefined;
-  let base = 0;
-  let atPrice = 0;
-  if (stoneGood && isGoodEnabled(stoneGood) && stoneGood.value > 0) {
-    const ratio = getMarketPriceRatio(operation.marketId, stoneGood);
-    const weight = BASE_ANNUAL_STONE_TONS_PER_WORKER * stoneGood.value;
-    base += weight;
-    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : weight * Math.min(1, ratio);
-  }
-  if (marbleGood && isGoodEnabled(marbleGood) && marbleGood.value > 0) {
-    const ratio = getMarketPriceRatio(operation.marketId, marbleGood);
-    const weight = BASE_ANNUAL_MARBLE_TONS_PER_WORKER * operation.marbleRatio * marbleGood.value;
-    base += weight;
-    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : weight * Math.min(1, ratio);
-  }
-  if (!(base > 0)) return 1;
-  return Math.max(MINE_MIN_HIRING_SHARE, atPrice / base);
+export function getQuarryHiringShare(
+  operation: Pick<QuarryOperation, "marketId" | "marbleRatio" | "priceRatioMonths">
+): number {
+  return getHiringShareAtPrices(operation, getQuarryHiringPrices(operation), true);
 }
 
 /**
@@ -144,6 +158,9 @@ export class QuarryOperationsModule {
         stoneRatio: candidate.stoneRatio,
         marbleRatio: candidate.marbleRatio,
         toolsInvestmentStock: previous?.toolsInvestmentStock ?? 0,
+        ...(previous?.priceRatioMonths && previous.marketId === marketId
+          ? { priceRatioMonths: previous.priceRatioMonths }
+          : {}),
         annualOutputTons: {},
         active: true
       });
@@ -164,6 +181,7 @@ export class QuarryOperationsModule {
 
     for (const operation of getQuarryOperations()) {
       if (!operation.active) continue;
+      recordHiringPrices(operation, getQuarryHiringPrices(operation));
 
       const requiredWorkers = getQuarryRequiredWorkers(operation);
       const workerFactor = Math.min(1, operation.quarryWorkers / requiredWorkers);

@@ -1,0 +1,64 @@
+== 2101
+  s2-6  {"poured": 51.5, "mineCrew": 0.497, "smelterCrew": 0.47, "ingotPile": [468, 631, 366], "meanEmpty": 0.117, "short": 0}
+  p5    {"poured": 53.5, "mineCrew": 0.506, "smelterCrew": 0.479, "smelterStockMonths": 5.5, "ingotPile": [467, 628, 351], "meanEmpty": 0.115, "short": 0, "farmStock": {"1": -1.0, "12": 0.8864, "13": 0.8864, "24": 0.7864, "25": 0.7864, "36": 0.7111}, "lowestStock36": [4, 0.6744], "farms": {"labour": 2224, "coverage": 0.9863, "harvestT": 2473586, "hectares": 8343322, "adults": 2712}, "tools": {"emptyShare": 0.392, "priceRatio": 1.603}}
+        buys state    [[133653.2, 9.89], [66706.8, 11.4], [66742.7, 11.32]]
+        buys industry [[52.4, 1.54], [33.1, 2.17], [33.1, 0.18]]
+        buys ironware [[972.1, 860.37], [1045.2, 869.84], [1169.0, 968.68]]
+        buys other    [[1173.9, 5.94], [1016.5, 7.2], [829.4, 3.85]]
+        buys farmMonthly [[1531.4, 371.6], [1667.7, 366.7], [1668.6, 410.6], [139.1, 38.3]]
+  s5    {"poured": 52.6, "mineCrew": 0.492, "smelterCrew": 0.465, "smelterStockMonths": 5.09, "ingotPile": [449, 585, 353], "meanEmpty": 0.149, "short": 0, "farmStock": {"1": -1.0, "12": 0.8928, "13": 0.8928, "24": 0.7929, "25": 0.7929, "36": 0.7182}, "lowestStock36": [10, 0.6723], "farms": {"labour": 2217, "coverage": 0.9864, "harvestT": 2473713, "hectares": 8343410, "adults": 2712}, "tools": {"emptyShare": 0.328, "priceRatio": 1.606}}
+        buys state    [[133653.2, 12.32], [66707.1, 12.99], [66743.0, 10.15]]
+        buys industry [[52.4, 1.93], [33.1, 0.1], [33.1, 1.3]]
+        buys ironware [[1181.5, 1019.71], [1135.4, 927.96], [1254.3, 1035.66]]
+        buys other    [[1191.4, 5.24], [1026.6, 7.94], [803.4, 3.22]]
+        buys farmMonthly [[1531.4, 437.2], [1667.7, 378.6], [1668.6, 427.3], [139.2, 49.4]]
+        flows/month y3 {"Iron Ingot|sink|exportDeparture": 45.3, "Iron Ingot|sink|recipeInput": 80.8, "Iron Ingot|source|importArrival": 53.1, "Iron Ingot|source|smelterSupply": 52.6, "Iron Ore|sink|exportDeparture": 1.6, "Iron Ore|sink|smelting": 65.7, "Iron Ore|source|importArrival": 1.6, "Iron Ore|source|mineSupply": 64.1, "Nails|sink|exportDeparture": 4.9, "Nails|sink|householdFood": 126.0, "Nails|sink|marketInvestment": 37.7, "Nails|sink|shipbuilding": 3.4, "Nails|source|burgCraft": 167.4, "Nails|source|importArrival": 4.8, "Nails|transfer|burgShelfMade": 167.4, "Tools|sink|burgDemand": 0.4, "Tools|sink|exportDeparture": 2.1, "Tools|sink|marketInvestment": 87.5, "Tools|sink|recipeInput": 0.4, "Tools|source|burgCraft": 88.0, "Tools|source|importArrival": 2.2, "Tools|transfer|burgShelfMade": 91.9, "Tools|transfer|burgShelfUnsold": 0.0, "Tools|transfer|burgShelfUse": 3.9}
+  harvest p5 -> s5 (2%+), stock36: {}
+== 2103
+  s2-6  {"poured": 61.4, "mineCrew": 0.697, "smelterCrew": 0.991, "ingotPile": [143, 152, 110], "meanEmpty": 0.313, "short": 7}
+  p5    {"poured": 64.0, "mineCrew": 0.671, "smelterCrew": 0.981, "smelterStockMonths": 0.98, "ingotPile": [139, 158, 105], "meanEmpty": 0.234, "short": 5, "farmStock": {"1": -1.0, "12": 0.8772, "13": 0.8772, "24": 0.7003, "25": 0.7003, "36": 0.6932}, "lowestStock36": [20, 0.6451], "farms": {"labour": 3052, "coverage": 0.9897, "harvestT": 3932136, "hectares": 10981516, "adults": 4348}, "tools": {"emptyShare": 0.48, "priceRatio": 1.672}}
+        buys state    [[176073.1, 3.42], [87935.3, 4.68], [87844.8, 3.82]]
+        buys industry [[48.2, 4.15], [25.5, 1.0], [28.7, 1.17]]
+        buys ironware [[909.3, 836.92], [1041.7, 901.13], [1212.7, 1025.48]]
+        buys other    [[1894.9, 3.03], [1495.0, 13.33], [1493.6, 11.91]]
+        buys farmMonthly [[2017.5, 365.3], [2198.4, 382.6], [2196.1, 423.3], [183.2, 48.5]]
+  s5    {"poured": 61.2, "mineCrew": 0.571, "smelterCrew": 0.955, "smelterStockMonths": 1.12, "ingotPile": [158, 150, 95], "meanEmpty": 0.263, "short": 9, "farmStock": {"1": -1.0, "12": 0.8842, "13": 0.8842, "24": 0.7073, "25": 0.7073, "36": 0.7014}, "lowestStock36": [20, 0.6459], "farms": {"labour": 3043, "coverage": 0.9898, "harvestT": 3932113, "hectares": 10980931, "adults": 4348}, "tools": {"emptyShare": 0.447, "priceRatio": 1.652}}
+        buys state    [[176073.1, 5.29], [87936.8, 2.37], [87839.4, 2.98]]
+        buys industry [[48.2, 4.59], [25.5, 2.72], [28.7, 0.82]]
+        buys ironware [[1205.5, 1082.93], [1156.8, 985.31], [1300.4, 1102.49]]
+        buys other    [[1856.7, 8.82], [1456.2, 10.62], [1292.4, 10.36]]
+        buys farmMonthly [[2017.5, 460.4], [2198.4, 402.2], [2196.0, 457.6], [183.2, 69.9]]
+        flows/month y3 {"Iron Ingot|sink|exportDeparture": 28.3, "Iron Ingot|sink|recipeInput": 77.4, "Iron Ingot|source|importArrival": 40.9, "Iron Ingot|source|smelterSupply": 61.2, "Iron Ingot|source|stapleImport": 1.3, "Iron Ore|sink|exportDeparture": 6.4, "Iron Ore|sink|smelting": 76.5, "Iron Ore|source|importArrival": 6.8, "Iron Ore|source|mineSupply": 71.4, "Nails|sink|exportDeparture": 42.5, "Nails|sink|householdFood": 123.2, "Nails|sink|marketInvestment": 52.4, "Nails|sink|shipbuilding": 0.9, "Nails|source|burgCraft": 177.7, "Nails|source|importArrival": 44.8, "Nails|transfer|burgShelfMade": 177.7, "Tools|sink|burgDemand": 0.5, "Tools|sink|exportDeparture": 5.8, "Tools|sink|marketInvestment": 93.1, "Tools|sink|recipeInput": 1.0, "Tools|source|burgCraft": 95.2, "Tools|source|importArrival": 5.1, "Tools|transfer|burgShelfMade": 100.4, "Tools|transfer|burgShelfUnsold": 0.0, "Tools|transfer|burgShelfUse": 5.2}
+  harvest p5 -> s5 (2%+), stock36: {}
+== 2104
+  s2-6  {"poured": 65.4, "mineCrew": 0.622, "smelterCrew": 0.691, "ingotPile": [380, 628, 325], "meanEmpty": 0.183, "short": 3}
+  p5    {"poured": 62.2, "mineCrew": 0.629, "smelterCrew": 0.675, "smelterStockMonths": 3.48, "ingotPile": [397, 648, 367], "meanEmpty": 0.193, "short": 2, "farmStock": {"1": -1.0, "12": 0.8848, "13": 0.8848, "24": 0.7847, "25": 0.7847, "36": 0.7014}, "lowestStock36": [26, 0.6217], "farms": {"labour": 2929, "coverage": 0.9822, "harvestT": 3449888, "hectares": 10532762, "adults": 3851}, "tools": {"emptyShare": 0.501, "priceRatio": 1.583}}
+        buys state    [[168903.9, 11.71], [84309.0, 8.17], [84261.3, 8.32]]
+        buys industry [[55.2, 6.73], [34.4, 2.37], [35.6, 1.97]]
+        buys ironware [[1224.1, 1107.65], [1358.5, 1153.44], [1391.0, 1182.23]]
+        buys other    [[1896.8, 3.71], [1613.6, 5.09], [1506.2, 7.17]]
+        buys farmMonthly [[1935.4, 449.3], [2107.7, 458.6], [2106.5, 483.2], [175.6, 46.9]]
+  s5    {"poured": 79.0, "mineCrew": 0.698, "smelterCrew": 0.751, "smelterStockMonths": 2.67, "ingotPile": [370, 477, 344], "meanEmpty": 0.2, "short": 4, "farmStock": {"1": -1.0, "12": 0.8881, "13": 0.8881, "24": 0.7904, "25": 0.7904, "36": 0.7101}, "lowestStock36": [26, 0.6331], "farms": {"labour": 2922, "coverage": 0.9823, "harvestT": 3450418, "hectares": 10532266, "adults": 3851}, "tools": {"emptyShare": 0.44, "priceRatio": 1.571}}
+        buys state    [[168903.9, 14.78], [84310.8, 10.49], [84256.1, 7.96]]
+        buys industry [[55.2, 7.68], [34.4, 2.16], [35.6, 1.34]]
+        buys ironware [[1403.8, 1237.68], [1570.8, 1317.85], [1583.8, 1319.75]]
+        buys other    [[1896.5, 3.85], [1608.3, 8.67], [1524.0, 8.77]]
+        buys farmMonthly [[1935.4, 491.3], [2107.8, 500.2], [2106.4, 536.4], [175.6, 86.2]]
+        flows/month y3 {"Iron Ingot|sink|exportDeparture": 55.1, "Iron Ingot|sink|recipeInput": 97.4, "Iron Ingot|source|importArrival": 63.2, "Iron Ingot|source|smelterSupply": 79.0, "Iron Ingot|transfer|military": 0.0, "Iron Ore|sink|exportDeparture": 12.7, "Iron Ore|sink|smelting": 98.7, "Iron Ore|source|importArrival": 10.6, "Iron Ore|source|mineSupply": 99.5, "Nails|sink|exportDeparture": 42.7, "Nails|sink|householdFood": 135.9, "Nails|sink|marketInvestment": 54.0, "Nails|sink|shipbuilding": 1.8, "Nails|source|burgCraft": 194.2, "Nails|source|importArrival": 46.3, "Nails|transfer|burgShelfMade": 194.2, "Tools|sink|burgDemand": 0.5, "Tools|sink|exportDeparture": 5.6, "Tools|sink|marketInvestment": 111.5, "Tools|sink|recipeInput": 0.3, "Tools|source|burgCraft": 112.5, "Tools|source|importArrival": 5.4, "Tools|transfer|burgShelfMade": 117.3, "Tools|transfer|burgShelfUnsold": 0.0, "Tools|transfer|burgShelfUse": 4.8}
+  harvest p5 -> s5 (2%+), stock36: {}
+== 2113
+  s2-6  {"poured": 81.0, "mineCrew": 0.655, "smelterCrew": 0.712, "ingotPile": [156, 583, 535], "meanEmpty": 0.209, "short": 3}
+  p5    {"poured": 80.3, "mineCrew": 0.643, "smelterCrew": 0.69, "smelterStockMonths": 5.1, "ingotPile": [148, 687, 602], "meanEmpty": 0.227, "short": 4, "farmStock": {"1": -1.0, "12": 0.883, "13": 0.883, "24": 0.7833, "25": 0.7833, "36": 0.7002}, "lowestStock36": [22, 0.6466], "farms": {"labour": 2956, "coverage": 0.9863, "harvestT": 3879730, "hectares": 10866981, "adults": 4316}, "tools": {"emptyShare": 0.459, "priceRatio": 1.558}}
+        buys state    [[164036.6, 10.81], [81916.8, 9.24], [81912.7, 11.77]]
+        buys industry [[36.4, 4.26], [24.1, 0.5], [25.8, 1.05]]
+        buys ironware [[1111.0, 1022.19], [1350.7, 1128.33], [1417.5, 1181.43]]
+        buys other    [[1833.7, 13.12], [1624.7, 9.25], [1391.2, 11.52]]
+        buys farmMonthly [[1994.5, 438.6], [2173.2, 474.8], [2173.1, 498.5], [181.3, 54.4]]
+  s5    {"poured": 74.5, "mineCrew": 0.606, "smelterCrew": 0.623, "smelterStockMonths": 4.55, "ingotPile": [143, 647, 466], "meanEmpty": 0.263, "short": 5, "farmStock": {"1": -1.0, "12": 0.889, "13": 0.889, "24": 0.7907, "25": 0.7907, "36": 0.7106}, "lowestStock36": [22, 0.6503], "farms": {"labour": 2946, "coverage": 0.9864, "harvestT": 3880106, "hectares": 10865738, "adults": 4316}, "tools": {"emptyShare": 0.397, "priceRatio": 1.551}}
+        buys state    [[164036.6, 11.75], [81917.0, 12.88], [81901.8, 14.0]]
+        buys industry [[36.4, 4.4], [24.1, 1.44], [25.8, 0.34]]
+        buys ironware [[1341.1, 1219.47], [1511.7, 1242.1], [1619.8, 1343.1]]
+        buys other    [[1835.4, 9.48], [1560.3, 16.15], [1376.7, 7.83]]
+        buys farmMonthly [[1994.5, 518.4], [2173.2, 507.9], [2172.9, 558.5], [181.3, 82.9]]
+        flows/month y3 {"Iron Ingot|sink|exportDeparture": 49.4, "Iron Ingot|sink|navyExport": 0.7, "Iron Ingot|sink|recipeInput": 101.3, "Iron Ingot|source|importArrival": 62.8, "Iron Ingot|source|smelterSupply": 74.5, "Iron Ingot|transfer|military": 0.0, "Iron Ore|sink|exportDeparture": 1.8, "Iron Ore|sink|smelting": 91.0, "Iron Ore|source|importArrival": 1.0, "Iron Ore|source|mineSupply": 77.2, "Nails|sink|exportDeparture": 34.7, "Nails|sink|householdFood": 143.9, "Nails|sink|marketInvestment": 48.2, "Nails|sink|shipbuilding": 2.5, "Nails|source|burgCraft": 191.9, "Nails|source|importArrival": 37.9, "Nails|transfer|burgShelfMade": 191.9, "Tools|sink|burgDemand": 0.4, "Tools|sink|exportDeparture": 3.6, "Tools|sink|marketInvestment": 113.8, "Tools|sink|recipeInput": 0.3, "Tools|source|burgCraft": 114.1, "Tools|source|importArrival": 3.8, "Tools|transfer|burgShelfMade": 119.8, "Tools|transfer|burgShelfUnsold": 0.0, "Tools|transfer|burgShelfUse": 5.7}
+  harvest p5 -> s5 (2%+), stock36: {}

@@ -1,3 +1,4 @@
+import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { worldSettings } from "./worldSettings";
 
 /**
@@ -10,7 +11,7 @@ import { worldSettings } from "./worldSettings";
  */
 export const TOWN_SOAP_KEY = "fmg-town-soap-kg";
 
-export const DEFAULT_TOWN_SOAP_KG = 2;
+export const DEFAULT_TOWN_SOAP_KG = PER_PERSON_NEEDS.townSoap.amount;
 
 export const TOWN_SOAP_KG_LIMITS = { min: 0, max: 10, step: 0.1 } as const;
 

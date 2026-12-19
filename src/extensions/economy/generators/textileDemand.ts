@@ -6,6 +6,7 @@ import { getMarketSettings } from "@/simulation/marketSettings";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
+import { recordAnnualHomeDemand } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market, TextileLedger } from "./marketTypes";
@@ -26,9 +27,7 @@ import {
   getClothingClimateMultiplier,
   getLinenWardrobeShare,
   getUndyedWoolWardrobeShare,
-  getWardrobesPerPersonYear,
-  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT
+  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
 import {
   CLOTH_LOTS_PER_GARMENT,
@@ -39,18 +38,19 @@ import {
   UNDYED_WOOL_GARMENTS,
   WOOL_LOTS_PER_CLOTH
 } from "./textileRecipeContracts";
+import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 export {
   BEDDING_HOUSEHOLD_SIZE,
   BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
   getClothingClimateMultiplier,
-  getWardrobesPerPersonYear,
-  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE,
-  PEOPLE_PER_TEXTILE_MARKET_LOT
+  MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
+export { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 import { postMarketCash } from "./accounts";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 
 export const INITIAL_TEXTILE_WORK_MONTHS = 3;
 export const MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER = 1.05;
@@ -401,6 +401,13 @@ function settleHouseholdTextiles(
       market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
       postMarketCash(treasury, paid, "household.textiles");
+      observeMarketGoodMoney({
+        marketId: market.i,
+        goodId: good.i,
+        channel: "household.textiles",
+        amount: paid,
+        units
+      });
       consumed += units;
       spending += paid;
       if (buyer.rural) ruralConsumption += units;
@@ -578,6 +585,15 @@ function computeTextileMarketOrders(market: Market): TextileMarketOrders {
   };
 }
 
+/**
+ * The raw wool lots a month of the farm families' wool clothes and bedding needs, made or not, from this month's
+ * plan (`woolNeedLots`); for a world not yet run, before the first settled plan.
+ */
+export function estimateHomeWoolNeedLots(market: Market): number {
+  const { request } = textileSettlementRequest(market);
+  return Math.max(0, estimateRuralTextileProduction(...request).woolNeedLots ?? 0);
+}
+
 export function getAffordableTextileDemand(market: Market, blankets: boolean): number {
   const orders = getTextileMarketOrders(market);
   return blankets ? orders.blankets : orders.wardrobes;
@@ -585,11 +601,16 @@ export function getAffordableTextileDemand(market: Market, blankets: boolean): n
 
 /** Settles paid wardrobes first and independent bedding second after manufacturing and trade. */
 export function settleTextileHouseholdDemand(onCommissionLabor?: (burgId: number, points: number) => void): void {
+  // The wool the families spun from their own keep, set beside the market's priced demand in the goods balance
+  // (labor-per-good.md §10.16).
+  const woolGood = getGoods().find(good => good.name === "Wool");
   for (const market of getMarkets()) {
     const { buyers, rural, ruralIndex, beddingBudgets, request } = textileSettlementRequest(market);
     const openingBudgets = buyers.map(buyer => buyer.budget);
+    const keptBefore = Math.max(0, market.homeWoolStock ?? 0);
     const home = settleRuralTextileProduction(...request);
     market.ruralTextileProduction = home;
+    if (woolGood) recordAnnualHomeDemand(market, woolGood.i, keptBefore - Math.max(0, market.homeWoolStock ?? 0));
     const reservation = request[5]!;
     const commission = settleTextileCommissions(
       market,

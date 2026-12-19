@@ -37,6 +37,7 @@ import { reportGranary, trackGranary } from "./granaryMoves";
 import { recordFarmgateCost } from "./harvestCashReserve";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { accrueHarvestTithe, creditTitheGrainSale, HARVEST_TITHE_SHARE, isTitheInKind } from "./lordsDues";
+import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodMoney";
 import type { FoodLedger, Market } from "./marketTypes";
 import { accrueFarmgateCredit } from "./payables";
 import { getCellHarvestWeights, getCropHarvestWeight, getCurrentCropMix } from "./production-utils";
@@ -589,6 +590,15 @@ export class FoodProductionModule {
     recordFarmgateCost(treasury, months, cost);
     market.marketTreasury = treasury;
     if (producedThisQuarter <= 0) return;
+    // The whole farmgate price is the market's cost now: what the cash does not pay becomes the grain claim.
+    if (isMarketGoodMoneyObserved())
+      observeMarketGoodMoney({
+        marketId: market.i,
+        goodId: getGoods().find(good => good.tags.includes("stapleFood"))?.i,
+        channel: "food.farmgate",
+        amount: -cost,
+        units: producedThisQuarter
+      });
 
     const paidFromBalance = Math.min(Math.max(0, treasury.balance), cost);
     postMarketCash(treasury, -paidFromBalance, "food.farmgate");

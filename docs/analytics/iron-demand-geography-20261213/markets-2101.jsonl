@@ -1,0 +1,16 @@
+{"market":1,"cultureType":"Naval","culture":"Shwazen","biome":"Temperate rainforest","state":13,"ironTools":"diffused","townPeople":60195,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":2,"cultureType":"River","culture":"Portuzian","biome":"Flooded forest & riparian woodland","state":2,"ironTools":"diffused","townPeople":82440,"livelihood":{"agriculture":0.97,"mixed":0.03},"ironWorks":true}
+{"market":3,"cultureType":"Hunting","culture":"Slovan","biome":"Temperate rainforest","state":8,"ironTools":"diffused","townPeople":39637,"livelihood":{"agriculture":0.97,"mixed":0.03},"ironWorks":true}
+{"market":4,"cultureType":"Generic","culture":"Tallian","biome":"Temperate rainforest","state":22,"ironTools":"diffused","townPeople":79348,"livelihood":{"mixed":0.06,"agriculture":0.94},"ironWorks":false}
+{"market":5,"cultureType":"Naval","culture":"Shwazen","biome":"Flooded forest & riparian woodland","state":14,"ironTools":"diffused","townPeople":37083,"livelihood":{"agriculture":0.99,"pastoral":0.01},"ironWorks":true}
+{"market":6,"cultureType":"Generic","culture":"Euskati","biome":"Temperate rainforest","state":17,"ironTools":"diffused","townPeople":46842,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":7,"cultureType":"Nomadic","culture":"Soumi","biome":"Temperate rainforest","state":3,"ironTools":"diffused","townPeople":100024,"livelihood":{"agriculture":0.98,"mixed":0.02},"ironWorks":false}
+{"market":8,"cultureType":"Generic","culture":"Tallian","biome":"Temperate rainforest","state":24,"ironTools":"diffused","townPeople":56122,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":9,"cultureType":"Naval","culture":"Keltan","biome":"Flooded forest & riparian woodland","state":19,"ironTools":"diffused","townPeople":73182,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":10,"cultureType":"Generic","culture":"Tallian","biome":"Temperate rainforest","state":15,"ironTools":"diffused","townPeople":72983,"livelihood":{"agriculture":0.97,"mixed":0.03},"ironWorks":false}
+{"market":11,"cultureType":"Nomadic","culture":"Soumi","biome":"Temperate deciduous forest","state":3,"ironTools":"diffused","townPeople":28747,"livelihood":{"agriculture":0.97,"mixed":0.03},"ironWorks":false}
+{"market":12,"cultureType":"Naval","culture":"Shwazen","biome":"Temperate rainforest","state":21,"ironTools":"diffused","townPeople":22905,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":13,"cultureType":"Naval","culture":"Shwazen","biome":"Temperate deciduous forest","state":4,"ironTools":"diffused","townPeople":78967,"livelihood":{"agriculture":1,"pastoral":0},"ironWorks":true}
+{"market":14,"cultureType":"Naval","culture":"Shwazen","biome":"Temperate rainforest","state":4,"ironTools":"diffused","townPeople":62058,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":15,"cultureType":"Generic","culture":"Euskati","biome":"Central European great forest","state":17,"ironTools":"diffused","townPeople":8569,"livelihood":{"agriculture":1},"ironWorks":false}
+{"market":16,"cultureType":"Generic","culture":"Euskati","biome":"Central European great forest","state":26,"ironTools":"diffused","townPeople":64721,"livelihood":{"agriculture":1},"ironWorks":true}

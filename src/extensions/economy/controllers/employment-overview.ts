@@ -16,6 +16,7 @@ import {
 import { getBurgEmploymentComposition } from "@/extensions/economy/generators/burgEmploymentComposition";
 import { getHousingLedgerSnapshot } from "@/extensions/economy/generators/constructionEmployment";
 import { getConstructionJobPosting } from "@/extensions/economy/generators/constructionJobPostings";
+import { getBasicWorkersBreakdownByBurg } from "@/extensions/economy/generators/craftWorkforce";
 import {
   type EmploymentOverviewRow,
   setEmploymentOverviewState
@@ -71,6 +72,7 @@ export function refreshEmploymentOverview(): void {
   }
 
   const rows: EmploymentOverviewRow[] = [];
+  const basicByBurg = getBasicWorkersBreakdownByBurg(burgs);
   for (const burgId of burgIds) {
     const burg = burgs[burgId];
     if (!burg?.i || burg.removed) continue;
@@ -79,7 +81,7 @@ export function refreshEmploymentOverview(): void {
     const basicEmploymentDemand = summary?.basicEmploymentDemand ?? 0;
     const serviceEmploymentDemand = summary?.serviceEmploymentDemand ?? 0;
     const housing = getHousingLedgerSnapshot(constructionOpByBurg.get(burgId), burg, populationRate);
-    const labor = getBurgEmploymentComposition(burgId);
+    const labor = getBurgEmploymentComposition(burgId, basicByBurg);
     const jobPosting = getConstructionJobPosting(burgId);
 
     rows.push({

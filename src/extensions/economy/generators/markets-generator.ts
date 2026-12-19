@@ -61,10 +61,11 @@ import {
   laborPointsForLots,
   recipesForIndustrialDemand
 } from "./craftDemandCalibration";
+import { observeCraftMoney } from "./craftMoneyObserver";
 import { laborPeople } from "./craftScale";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import { ExportStaging } from "./exportStaging";
-import { getFarmToolsDemandByMarket } from "./farmToolsDemand";
+import { getFarmToolsDemandByMarket } from "./farmToolsOrder";
 import { withRegionalDemandShareCache } from "./faunaPopulation";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import {
@@ -141,6 +142,7 @@ import {
   TRADE_RESERVE_FACTOR as FLOW_TRADE_RESERVE_FACTOR,
   getDefaultMonthsOfCover
 } from "./marketFlowBudget";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { liquidateMarket, releaseMarketlessTowns } from "./marketLiquidation";
 import { syncMarketManagers } from "./marketManagers";
 import {
@@ -190,6 +192,7 @@ import {
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
 import { MerchantYardMaterials } from "./merchantYardMaterials";
 import { getMercurialTherapyTradeDemand } from "./mercurialTherapySupply";
+import { getOreAndIngotWorksByMarket } from "./mineralResources";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
 import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
@@ -253,10 +256,11 @@ import {
   MIN_TRADE_PROFIT
 } from "./tradeOpportunityEstimator";
 import { choosePaymentTerms } from "./tradePaymentTerms";
+import { getInboundTradeUnits, getPipelineExtraDays, TRADE_CYCLE_DAYS } from "./tradePipeline";
 import { calculateRouteDurationDays, getRouteDistanceKm, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { maxWaitDaysForRoute } from "./tradeSailSchedule";
-import { getSeaFreightObserver, getTradeStageObserver } from "./tradeStageObserver";
+import { getSeaFreightObserver, getTradeReserveObserver, getTradeStageObserver } from "./tradeStageObserver";
 import {
   buildTransportRoom,
   ownLandRoomSlots,
@@ -268,6 +272,8 @@ import {
 } from "./tradeTransportRoom";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { getUrbanCraftCapacityRecords } from "./urbanCraftCapacity";
+import { getWoolExportPortIds, getWoolExportPrice, isWoolCoinSettlementEnabled } from "./woolExport";
+import { setWoolPortReach } from "./woolHerdBalance";
 
 /** A cask, pot or bottle a drink goes out in (returnableContainers.ts). */
 function isDrinkContainerId(goodId: number): boolean {
@@ -411,6 +417,17 @@ interface MarketTradeOpportunity {
  * Same exporter/importer market pair shares one caravan and pays `maintenanceCost` once,
  * regardless of how many distinct goods ride along (see runGlobalTrade's route-viability pass).
  */
+/**
+ * Whether a market's exports of a mine or furnace good count in its next pricing demand (docs/plan/iron-supply.md
+ * §16.5 option J): for an ore or ingot only where the market has a mine or furnace for it
+ * (`getOreAndIngotWorksByMarket()`, docs/plan/iron-distribution.md §5 J1); other minerals (salt, coal, clay...) have
+ * other makers and keep the rule as it was.
+ */
+function isExportDemandCounted(good: Pick<Good, "name" | "tags">, works: ReadonlySet<string> | undefined): boolean {
+  if (!good.tags.some(tag => tag === "ore" || tag === "ingot")) return true;
+  return works?.has(good.name.toLowerCase()) ?? false;
+}
+
 function tradeRouteKey(exporterId: number, importerId: number): string {
   return `${exporterId}-${importerId}`;
 }
@@ -447,6 +464,19 @@ interface GlobalTradeContext {
   longDistanceTrade: boolean;
   /** What each exporter's fleet can still carry this cycle (long-distance-merchant-reach-capital.md §17). */
   transportRoom: TransportRoom;
+  /**
+   * Units already on the way to each market, by market and good id (`getInboundTradeUnits()`): an importer orders
+   * its target less its stock and these (docs/plan/iron-distribution.md §5 J-1.6 step 3, option R1).
+   */
+  inboundTrade: Map<number, Map<number, number>>;
+  /** Days of demand beyond the reserve an importer holds for cargo on each route (`getPipelineExtraDays()`), by route key. */
+  pipelineExtraDays: Map<string, number>;
+  /**
+   * The wool stock each port market takes in for the foreign buyers: its own months of demand and the wool the buyers
+   * take this month and the inland keep (`getWoolBarterPortRoom`), Infinity where they take all offered. The inland
+   * markets' surplus goes there by the ordinary trade (docs/plan/labor-per-good.md §10.23 の3).
+   */
+  woolPortStockTargets: Map<number, number>;
   /**
    * Merchant production orders (docs/plan/merchant-production-orders.md), null when off: the spare
    * town workshop labour each market's orders may still take, and the goods' average recipe cost.
@@ -589,6 +619,13 @@ export class MarketsModule {
   /** Port markets whose wool the foreign buyers take (docs/plan/wool-export.md). */
   /** Wool each port market holds beyond its own months of demand for the barter and the inland keep (getWoolBarterPortRoom). */
   private woolPortRoom = new Map<number, number>();
+  /** The most each market pays the farms for a lot of wool this month (getWoolIntakeCaps). */
+  private woolIntakeCaps = new Map<number, number>();
+  /**
+   * Port markets whose wool this pricing set at the foreign buyers' export ceiling: the local trade bias leaves
+   * them there (labor-per-good.md §10.16).
+   */
+  private foreignPricedWoolMarkets = new Set<number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -1191,6 +1228,7 @@ export class MarketsModule {
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.woolDealerRoom = getWoolDealerRoom(getMarkets());
     this.woolPortRoom = getWoolBarterPortRoom();
+    this.woolIntakeCaps = this.getWoolIntakeCaps();
     // What the farms keep over the purchase cap is counted per month of intake.
     for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
@@ -2057,8 +2095,17 @@ export class MarketsModule {
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
-    const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
+    const intakePrice = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
+    const cap = good.name === "Wool" ? this.woolIntakeCaps.get(market.i) : undefined;
+    const price = cap === undefined ? intakePrice : Math.min(intakePrice, cap);
     payFarmsForRuralGoods(market, bought * price, "rural.goodsPurchase");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "rural.goodsPurchase",
+      amount: -bought * price * FARMGATE_PRICE_SHARE,
+      units: bought
+    });
     return bought;
   }
 
@@ -2114,6 +2161,13 @@ export class MarketsModule {
   ): void {
     const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + taken);
     payFarmsForRuralGoods(market, taken * price, "rural.liveAnimalPurchase");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "rural.liveAnimalPurchase",
+      amount: -taken * price * FARMGATE_PRICE_SHARE,
+      units: taken
+    });
   }
 
   /**
@@ -2217,11 +2271,17 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
     const woolExportDemand = getWoolBarterExportDemand();
+    const withWoolCoin = isWoolCoinSettlementEnabled();
+    this.foreignPricedWoolMarkets = new Set();
     // The month of iron goods the towns and farm families buy (docs/plan/iron-supply.md §25.10 option P1): no per-head
     // factor asks for them, so an empty market's Nails stayed at their value and a market with a month of them fell to
     // a third of it. Not the states' horseshoes and harness: bought with a set budget, a price they raised bought half
     // as many shoes (§25.12, §25.13).
     const ironwareDemand = getIronwareTradeDemandByMarket({ stateHorses: false });
+    // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
+    // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
+    // read as demand, held its price near the value and drew the next month's ore there again.
+    const oreAndIngotWorks = getOreAndIngotWorksByMarket();
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
@@ -2328,7 +2388,8 @@ export class MarketsModule {
             textileOrders
           ) +
           (mineOrFurnaceGood
-            ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) + (mineralExports[good.i] ?? 0)
+            ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) +
+              (isExportDemandCounted(good, oreAndIngotWorks.get(market.i)) ? (mineralExports[good.i] ?? 0) : 0)
             : 0);
         // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
@@ -2350,9 +2411,11 @@ export class MarketsModule {
         const pricingDemand = demand + exportDemand;
         const baseValue = good.value * priceLevel;
         market.ruralPriceTerms[good.i] = [0, baseValue, pricingDemand];
-        // The export price is no floor: the port's demand (domestic + export) and supply price the wool.
         // Foreign buyers bid only up to the export ceiling, so export demand lifts the target price at most
         // to that ceiling while genuine domestic scarcity can still lift it above the ceiling and pause export.
+        // Where they also pay in silver they take every lot the port does not keep at that ceiling, so a port
+        // with wool to ship is priced at it: priced from last month's shipments against this month's clip, the
+        // price sat at 0.6 of the value (docs/analytics/wool-price-20261218.md, labor-per-good.md §10.16).
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         const unsoldWool = exportDemand > 0 ? Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0) : 0;
@@ -2363,7 +2426,13 @@ export class MarketsModule {
         if (exportDemand > 0) {
           const exportCeiling = baseValue * getMarketSettings().woolExportPriceShare;
           const combinedTarget = getRawGoodTargetPrice(good, baseValue, pricingDemand, pricedStock);
-          targetPrice = domesticTarget >= exportCeiling ? domesticTarget : Math.min(combinedTarget, exportCeiling);
+          targetPrice =
+            domesticTarget >= exportCeiling
+              ? domesticTarget
+              : withWoolCoin
+                ? exportCeiling
+                : Math.min(combinedTarget, exportCeiling);
+          if (withWoolCoin && domesticTarget < exportCeiling) this.foreignPricedWoolMarkets.add(market.i);
         }
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
@@ -2492,6 +2561,8 @@ export class MarketsModule {
         if (good.tags.includes("stapleFood") || good.tags.includes("stapleCrop") || hasSettledPrice(good)) continue;
         // These are source-cell farmgate references, not empty trade pools awaiting imports.
         if (good.name === "Apples" || good.name === "Pears") continue;
+        // The foreign buyers' bid sets this port's wool, not the local stock (labor-per-good.md §10.16).
+        if (good.name === "Wool" && this.foreignPricedWoolMarkets.has(market.i)) continue;
         const marketGood = this.getMarketGood(market, good);
         const multiplier = getLocalTradePriceMultiplier({
           good,
@@ -2792,6 +2863,13 @@ export class MarketsModule {
       "market.burgSale"
     );
     market.marketTreasury = treasury;
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "market.burgSale",
+      amount: -grossRevenue,
+      units: actualUnits
+    });
     const deals = getDeals();
     const deal: Deal = {
       i: deals.length,
@@ -2894,6 +2972,14 @@ export class MarketsModule {
     treasury.craftConsigned[good.i] = byBurg;
     const held = byBurg[burg.i] ?? [0, 0];
     byBurg[burg.i] = [held[0] + actualUnits, rn(held[1] + actualUnits * price, 2)];
+    // Owed to the town once sold, at this price: counted as the market's cost when it takes the goods.
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "craft.consign",
+      amount: -actualUnits * price,
+      units: actualUnits
+    });
     this.receiveBurgGoods(market, marketGood, burg, good, actualUnits, exactUnits);
     return actualUnits;
   }
@@ -2949,6 +3035,7 @@ export class MarketsModule {
           setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
           setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
           recordCraftIncome(burg.i, pay - tax);
+          observeCraftMoney({ kind: "consignmentPay", burgId: burg.i ?? 0, goodId, units, revenue: pay - tax });
           deals.push({
             i: deals.length,
             seller: burg.i!,
@@ -3194,8 +3281,115 @@ export class MarketsModule {
         getMarkets().map(market => market.i),
         (from, to) => travelRoutes[from]?.[to]?.segments,
         segments => calculateRouteDurationDays(segments, this.worldContext.distanceScale)
-      )
+      ),
+      inboundTrade: getInboundTradeUnits(),
+      pipelineExtraDays: new Map(),
+      woolPortStockTargets: this.getWoolPortStockTargets()
     };
+  }
+
+  /**
+   * The port markets and every market with a trade route to one that wool may travel and a house may trade
+   * (woolHerdBalance.ts getWoolOpenMarketIds, docs/plan/labor-per-good.md §10.23 の4).
+   */
+  getWoolPortReachableMarketIds(portIds: ReadonlySet<number>): Set<number> {
+    const reach = new Set(portIds);
+    const wool = getGoods().find(good => good.name === "Wool");
+    if (!wool || !portIds.size) return reach;
+    const ports = [...portIds].map(id => this.get(id)).filter((port): port is Market => Boolean(port));
+    for (const market of getMarkets()) {
+      if (!market || reach.has(market.i)) continue;
+      if (this.getOpenWoolPortRoutes(market, ports, wool).length) reach.add(market.i);
+    }
+    return reach;
+  }
+
+  /** The routes from `market` to the `ports` that wool may travel and a house may trade on. */
+  private getOpenWoolPortRoutes(
+    market: Market,
+    ports: readonly Market[],
+    wool: Good
+  ): { port: Market; route: MarketTradeRoute }[] {
+    const routes = this.getCachedMarketTradeRoutes();
+    const cargo = getTradeCargo(wool);
+    const open: { port: Market; route: MarketTradeRoute }[] = [];
+    for (const port of ports) {
+      const route = routes[market.i]?.[port.i];
+      if (
+        route !== undefined &&
+        isGoodTradePermittedForShipment(
+          wool,
+          route.durationDays,
+          this.getExpectedLoadingWaitDays(route),
+          route.segments,
+          route.maxTemperatureC
+        ) &&
+        isMarketTradePermitted(market, port, route.durationDays, cargo)
+      )
+        open.push({ port, route });
+    }
+    return open;
+  }
+
+  /**
+   * The most a market pays the farms for a lot of wool: what the wool fetches (docs/plan/labor-per-good.md §10.35).
+   * The intake price was priced against last month's exports with this month's stock, and paid the farms up to
+   * twice the value while the foreign buyers paid the port's price. At a port the foreign buyers pay the market's
+   * price up to the export ceiling and the towns pay its price, so a port pays no more than its price (the export
+   * price before the first pricing). A market whose wool may go to a port pays no more than the better of its own
+   * price and the best port's price less the carriage there. Markets with no port in reach, and maps that sell no
+   * wool abroad, are not capped.
+   */
+  private getWoolIntakeCaps(): Map<number, number> {
+    const caps = new Map<number, number>();
+    const portIds = getWoolExportPortIds();
+    const wool = getGoods().find(good => good.name === "Wool");
+    if (!wool || !portIds.size) return caps;
+    const ports = [...portIds].map(id => this.get(id)).filter((port): port is Market => Boolean(port));
+    const portPrice = new Map<number, number>();
+    for (const port of ports) {
+      const price = port.goods[wool.i]?.price ?? 0;
+      portPrice.set(port.i, price > 0 ? price : getWoolExportPrice(port, wool));
+      caps.set(port.i, portPrice.get(port.i) ?? 0);
+    }
+    for (const market of getMarkets()) {
+      if (!market || portIds.has(market.i)) continue;
+      let best = Number.NEGATIVE_INFINITY;
+      for (const { port, route } of this.getOpenWoolPortRoutes(market, ports, wool)) {
+        const carriage = getTransportCost(route.freightKm, wool, route.segments);
+        best = Math.max(best, (portPrice.get(port.i) ?? 0) - carriage);
+      }
+      if (Number.isFinite(best)) caps.set(market.i, Math.max(0, market.goods[wool.i]?.price ?? 0, best));
+    }
+    return caps;
+  }
+
+  /** The wool stock each port market takes in for the foreign buyers (GlobalTradeContext.woolPortStockTargets). */
+  private getWoolPortStockTargets(): Map<number, number> {
+    const targets = new Map<number, number>();
+    const wool = getGoods().find(good => good.name === "Wool");
+    if (!wool) return targets;
+    const months = getMarketSettings().ruralGoodsStockMonths;
+    for (const [marketId, room] of getWoolBarterPortRoom()) {
+      if (!(room > 0)) continue;
+      const own = Math.max(0, this.get(marketId)?.rawGoodDemand?.[wool.i] ?? 0) * months;
+      targets.set(marketId, own + room);
+    }
+    return targets;
+  }
+
+  /**
+   * Days of demand beyond the cycle's reserve an importer holds for cargo from an exporter: the journey, the wait to
+   * load and a sea closed past the next cycle (`getPipelineExtraDays()`); Infinity with no route. Kept for the pass.
+   */
+  private getRoutePipelineExtraDays(ctx: GlobalTradeContext, exporterId: number, importerId: number): number {
+    const key = tradeRouteKey(exporterId, importerId);
+    const cached = ctx.pipelineExtraDays.get(key);
+    if (cached !== undefined) return cached;
+    const route = ctx.travelRoutes[exporterId]?.[importerId];
+    const days = route ? getPipelineExtraDays(route, this.getExpectedLoadingWaitDays(route)) : Number.POSITIVE_INFINITY;
+    ctx.pipelineExtraDays.set(key, days);
+    return days;
   }
 
   /**
@@ -3378,7 +3572,8 @@ export class MarketsModule {
    * docs/plan/iron-supply.md §11.5 option F): without it the Ore a furnace drew was demand nowhere, its
    * price sat at the floor, the mines laid off and no market bought Ore from a treeless district.
    * Capped at what the furnaces can pay (§12.4 option H): uncapped, the Ore rose to twice its value and
-   * above what its Ingot fetched.
+   * above what its Ingot fetched. The furnaces' Wood bids come the same way (docs/plan/iron-distribution.md §5
+   * J-1.6 step 2, option L2a).
    */
   private addSmelterOreDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
     const goodsById = new Map(goods.map(good => [good.i, good]));
@@ -3559,15 +3754,19 @@ export class MarketsModule {
     } = ctx;
     const minUnit = getMarketTradeMinimumUnits(good);
     const observe = getTradeStageObserver();
+    const observeReserve = getTradeReserveObserver();
     const cargo = getTradeCargo(good);
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both
     // ends, and send an agent (long-distance-merchant-reach-capital.md §4.3).
     const hearsRumours = ctx.longDistanceTrade && cargo.highValue;
 
     const exporters: { market: Market; reserve: number }[] = [];
-    const importers: { market: Market; reserve: number }[] = [];
+    // `reserve`: the cycle's reserve; `demand`: a cycle's demand, held besides for the days of cargo on the way;
+    // `inbound`: the units already on the way (docs/plan/iron-distribution.md §5 J-1.6 step 3, options R1 and R2).
+    // `stockTarget`: a port buying wool for the foreign buyers, which takes it from the inland markets only.
+    const importers: { market: Market; reserve: number; demand: number; inbound: number; stockTarget?: number }[] = [];
 
-    for (const market of getMarkets()) {
+    const rows = getMarkets().map(market => {
       const population = populationByMarket[market.i] || 0;
       const demand = this.calculateMarketTradeDemand(
         good,
@@ -3580,12 +3779,58 @@ export class MarketsModule {
       );
       const warIntensity = getBurgMarketLedger(market.centerBurgId)?.warIntensity ?? 0;
       const reserve = demand * (1 + tradeReserveFactor) * wartimeTradeReserveMultiplier(warIntensity, good);
-
-      const marketGood = this.getMarketGood(market, good);
-      if (marketGood.stock > reserve) {
-        exporters.push({ market, reserve });
-      } else if (marketGood.stock < reserve) {
-        importers.push({ market, reserve });
+      const stock = this.getMarketGood(market, good).stock;
+      const inbound = ctx.inboundTrade.get(market.i)?.get(good.i) ?? 0;
+      return { market, demand, reserve, stock, inbound };
+    });
+    // A market holds, besides the cycle's reserve, a cycle's demand for each day the cargo it may order now is on the
+    // way and until it may order again (the sea closing for the winter): its least target counts the shortest such
+    // days from a market with stock over its reserve. Below it, stock and cargo on the way, it imports. Over its
+    // reserve and holding its least target, it may export: a market that took in cargo together does not sell on what
+    // it needs before its next cargo comes.
+    const sources = rows.filter(row => row.stock > row.reserve).map(row => row.market.i);
+    for (const row of rows) {
+      let extraDays = 0;
+      if (row.demand > 0) {
+        extraDays = Number.POSITIVE_INFINITY;
+        for (const sourceId of sources) {
+          if (sourceId === row.market.i) continue;
+          extraDays = Math.min(extraDays, this.getRoutePipelineExtraDays(ctx, sourceId, row.market.i));
+        }
+        if (!Number.isFinite(extraDays)) extraDays = 0;
+      }
+      const leastTarget = row.reserve + (row.demand * extraDays) / TRADE_CYCLE_DAYS;
+      const position = row.stock + row.inbound;
+      observeReserve?.({
+        goodId: good.i,
+        marketId: row.market.i,
+        reserve: row.reserve,
+        stock: row.stock,
+        inbound: row.inbound,
+        leastTarget
+      });
+      if (position < leastTarget) {
+        importers.push({ market: row.market, reserve: row.reserve, demand: row.demand, inbound: row.inbound });
+      } else if (row.stock > row.reserve) {
+        exporters.push({ market: row.market, reserve: row.reserve });
+      }
+    }
+    // The foreign buyers at the ports take wool at their price: an inland market's surplus goes to a port while the
+    // port's price pays for the carriage. Before, no market was short of wool by its own use, so no ordinary wool
+    // trade ran and the inland surplus lay at the price floor (docs/analytics/wool-caravan-speculation-20261219.md).
+    const woolPorts = good.name === "Wool" ? ctx.woolPortStockTargets : undefined;
+    if (woolPorts?.size) {
+      for (const row of rows) {
+        const stockTarget = woolPorts.get(row.market.i);
+        if (stockTarget === undefined || importers.some(importer => importer.market.i === row.market.i)) continue;
+        if (row.stock + row.inbound >= stockTarget) continue;
+        importers.push({
+          market: row.market,
+          reserve: row.reserve,
+          demand: row.demand,
+          inbound: row.inbound,
+          stockTarget
+        });
       }
     }
 
@@ -3607,8 +3852,16 @@ export class MarketsModule {
         );
 
         for (const importer of importers) {
+          // A port buys wool for the foreign buyers from the inland markets, not from another port.
+          if (importer.stockTarget !== undefined && woolPorts?.has(exporter.market.i)) continue;
           const importerGood = this.getMarketGood(importer.market, good);
-          const needed = Math.max(0, importer.reserve - importerGood.stock);
+          // The target for cargo from this exporter, less what is already on the way.
+          const importerReserve =
+            (importer.stockTarget ??
+              importer.reserve +
+                (importer.demand * this.getRoutePipelineExtraDays(ctx, exporter.market.i, importer.market.i)) /
+                  TRADE_CYCLE_DAYS) - importer.inbound;
+          const needed = Math.max(0, importerReserve - importerGood.stock);
           const units = Math.min(available, needed);
           if (units < minUnit) continue;
           const pair = { goodId: good.i, exporterId: exporter.market.i, importerId: importer.market.i };
@@ -3706,7 +3959,7 @@ export class MarketsModule {
             exporter: exporter.market,
             importer: importer.market,
             reserveExporter: exporter.reserve,
-            reserveImporter: importer.reserve,
+            reserveImporter: importerReserve,
             transportCost,
             portStorageCost,
             exporterTaxPerUnit,
@@ -3732,15 +3985,21 @@ export class MarketsModule {
 
     // Speculation moves goods by supply alone. Luxuries under the value demand travel only where a
     // town budget asks for them, so stock no buyer wants stops piling up in the import markets.
-    if (!opportunities.length && !(ctx.luxuryBudgets && isLuxuryDemandGood(good))) {
+    // It skips only the importers an ordinary opportunity already serves: judged for the whole good, one
+    // small ordinary pair anywhere, often never struck, stopped the good's speculation over the map, and
+    // the reserve for cargo on the way (option R2) made such pairs every month, so the wine and silver
+    // speculation carried stopped (docs/plan/iron-distribution.md §5 J-1.6 step 3, option S1).
+    if (!(ctx.luxuryBudgets && isLuxuryDemandGood(good))) {
+      const ordinaryCount = opportunities.length;
       this.addSpeculativeGlobalTradeOpportunities({
         good,
         populationByMarket,
         travelRoutes,
         mapDiagonal,
-        opportunities
+        opportunities,
+        servedImporters: new Set(opportunities.map(opportunity => opportunity.importer.i))
       });
-      for (const opportunity of opportunities)
+      for (const opportunity of opportunities.slice(ordinaryCount))
         observe?.({
           stage: "speculative",
           goodId: good.i,
@@ -3880,7 +4139,13 @@ export class MarketsModule {
         opportunity.portStorageCost +
         opportunity.exporterTaxPerUnit +
         opportunity.importerDutyPerUnit;
-      const quotedSalePrice = opportunity.targetSalePrice ?? quotedImporterPrice;
+      // A market short of its own need asks for the cargo, at its own price of today, and pays that price on arrival
+      // whatever its price does on the way. A speculation is the house's own venture: it reckons on its letters'
+      // price and sells at the importer's price on arrival (docs/plan/labor-per-good.md §10.26).
+      const orderedByImporter = opportunity.targetSalePrice === undefined;
+      const quotedSalePrice = orderedByImporter
+        ? this.getTradeQuotedPrice(opportunity.importer, good, importerGood.price)
+        : (opportunity.targetSalePrice ?? quotedImporterPrice);
       if (quotedSalePrice - quotedLandedCost <= 0) {
         observe?.({ stage: "quoteUnprofitable", ...leg });
         continue;
@@ -4008,6 +4273,7 @@ export class MarketsModule {
         // Its sea part goes to the hulls that carry it, when they sail (carrier-freight-payment.md §7 4).
         seaFreightUnitCost: opportunity.transportCost * getSeaFreightShare(opportunity.routeSegments),
         saleUnitPrice: quotedSalePrice,
+        orderedByImporter,
         paymentTerms:
           purchaseRoom && !opportunity.stateProcurement
             ? choosePaymentTerms(opportunity.exporter, opportunity.importer, opportunity.durationDays)
@@ -4157,13 +4423,16 @@ export class MarketsModule {
     populationByMarket,
     travelRoutes,
     mapDiagonal,
-    opportunities
+    opportunities,
+    servedImporters
   }: {
     good: Good;
     populationByMarket: number[];
     travelRoutes: Record<number, Record<number, MarketTradeRoute>>;
     mapDiagonal: number;
     opportunities: MarketTradeOpportunity[];
+    /** Importers an ordinary opportunity of the good already serves: no speculation goes there. */
+    servedImporters: ReadonlySet<number>;
   }): void {
     const markets = getMarkets();
     for (const exporter of markets) {
@@ -4174,17 +4443,13 @@ export class MarketsModule {
       if (exporterGood.stock < getMarketTradeMinimumUnits(good)) continue;
 
       const exporterCenter = this.worldContext.pack.burgs[exporter.centerBurgId];
-      const quotedExporterGood = {
-        ...exporterGood,
-        price: this.getTradeQuotedPrice(exporter, good, exporterGood.price)
-      };
       const refrigeratedTransport = isTechnologyStageAtLeast(
         getTechnologyStage("mechanicalRefrigeration", exporterCenter?.state ?? 0),
         "adopted"
       );
 
       for (const importer of markets) {
-        if (importer.i === exporter.i) continue;
+        if (importer.i === exporter.i || servedImporters.has(importer.i)) continue;
         const route = routes[importer.i];
         if (
           !route ||
@@ -4202,10 +4467,20 @@ export class MarketsModule {
         }
 
         const importerGood = this.getMarketGood(importer, good);
-        const quotedImporterGood = {
-          ...importerGood,
-          price: this.getTradeQuotedPrice(importer, good, importerGood.price)
-        };
+        // A house speculates on the prices its letters bring home, like its ordinary trade, and sells at the
+        // destination's price: none of them carries goods from a dear market to a cheap one
+        // (docs/analytics/wool-caravan-speculation-20261219.md).
+        const known = this.knownTradePrices(
+          exporter,
+          importer,
+          good,
+          exporterGood.price,
+          importerGood.price,
+          travelRoutes
+        );
+        if (!known || !(known.importerPrice > known.exporterPrice)) continue;
+        const quotedExporterGood = { ...exporterGood, price: known.exporterPrice };
+        const quotedImporterGood = { ...importerGood, price: known.importerPrice };
         const importerCenter = this.worldContext.pack.burgs[importer.centerBurgId];
         const exporterTaxPerUnit = this.getTradeExportTax(exporterCenter, importerCenter) * exporterGood.price;
         const importerDutyPerUnit = this.getImportDuty(exporterCenter, importerCenter) * importerGood.price;
@@ -4233,7 +4508,9 @@ export class MarketsModule {
         );
         const landedCost = quotedExporterGood.price + estimate.transportCost + exporterTaxPerUnit + importerDutyPerUnit;
         const unitProfit = estimate.sellPrice - landedCost - portStorageCost;
-        const totalProfit = estimate.totalProfit - portStorageCost * estimate.maxUnits;
+        if (unitProfit < estimate.minUnitProfit) continue;
+        const totalProfit =
+          estimate.totalProfit - (portStorageCost + exporterTaxPerUnit + importerDutyPerUnit) * estimate.maxUnits;
 
         opportunities.push({
           exporter,
@@ -4253,6 +4530,8 @@ export class MarketsModule {
           maintenanceCost: estimate.maintenanceCost,
           routeSegments: route.segments,
           stateProcurement: false,
+          knownExporterPrice: known.exporterPrice,
+          knownImporterPrice: known.importerPrice,
           targetSalePrice: estimate.sellPrice
         });
       }
@@ -4867,6 +5146,8 @@ export class MarketsModule {
 }
 
 export const Markets = new MarketsModule();
+// A market whose caravans reach a port is no closed wool market (docs/plan/labor-per-good.md §10.23 の4).
+setWoolPortReach(portIds => Markets.getWoolPortReachableMarketIds(portIds));
 
 /** FNV-1a over a numeric column, so terrain or climate edits change the trade-route cache key. */
 function hashNumbers(values: ArrayLike<number> | undefined): string {
@@ -4899,25 +5180,32 @@ export function getWoolDealerRoom(markets: readonly Market[]): Map<number, numbe
     unsold += Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
   }
   if (!(short > 0) || !(unsold > 0)) return room;
+  const keepMonths = getMarketSettings().ruralGoodsStockMonths;
   for (const market of markets) {
     const left = Math.max(0, market.unsoldRuralGoods?.[wool.i] ?? 0);
     if (!(left > 0)) continue;
     const others = short - Math.max(0, market.ruralTextileProduction?.woolShortLots ?? 0);
-    if (others > 0) room.set(market.i, Math.min(left, (others * left) / unsold));
+    if (!(others > 0)) continue;
+    // The wool the dealers bought here before must have gone on to the families who wanted it: a stock above the
+    // market's own months of use is wool that went nowhere, and buying more for others only piled it up, at the
+    // price floor (docs/plan/labor-per-good.md §10.22).
+    const ownKeep = Math.max(0, market.rawGoodDemand?.[wool.i] ?? 0) * keepMonths;
+    const lying = Math.max(0, (market.goods?.[wool.i]?.stock ?? 0) - ownKeep);
+    const share = Math.max(0, Math.min(left, (others * left) / unsold) - lying);
+    if (share > 0) room.set(market.i, share);
   }
   return room;
 }
 
-/** Months of their homes' wool need the farm families keep from a clip shorn once a year. */
-export const HOME_WOOL_KEEP_MONTHS = 12;
-
 /**
- * Keeps the farm families' own wool from the clip before any is offered to the market, up to a year of
- * their homes' need, and returns the rest (docs/plan/wool-export.md §6). They spun their own sheep's
- * wool; selling it all and buying it back put every rise in its price on the homes' clothes.
+ * Keeps the farm families' own wool from the clip before any is offered to the market, up to
+ * `homeWoolKeepMonths` of their homes' need, and returns the rest (docs/plan/wool-export.md §6). They spun
+ * their own sheep's wool; selling it all and buying it back put every rise in its price on the homes'
+ * clothes. A year's keep left the market no wool for the towns' weavers (docs/plan/labor-per-good.md §10.13).
  */
 export function keepHomeWool(market: Market, amount: number): number {
-  const need = Math.max(0, market.ruralTextileProduction?.woolNeedLots ?? 0) * HOME_WOOL_KEEP_MONTHS;
+  const months = Math.max(0, getMarketSettings().homeWoolKeepMonths);
+  const need = Math.max(0, market.ruralTextileProduction?.woolNeedLots ?? 0) * months;
   const kept = Math.min(amount, Math.max(0, need - Math.max(0, market.homeWoolStock ?? 0)));
   if (!(kept > 0)) return amount;
   market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;

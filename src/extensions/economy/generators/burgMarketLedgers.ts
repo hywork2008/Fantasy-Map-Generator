@@ -221,7 +221,29 @@ export function creditHouseholdWealth(burgId: number | undefined, amount: number
   if (!burgId || !(amount > 0) || !Number.isFinite(amount)) return;
   const { ledger, wealth } = ensureLedgerWithHouseholdWealth(burgId);
   setUrbanHouseholdCash(ledger, rn(wealth + amount, 2), channel);
+  ledger.householdIncomeThisMonth = (ledger.householdIncomeThisMonth ?? 0) + amount;
   householdWealthFlowObserver?.(burgId, amount);
+}
+
+/** Months of town household income kept for their credit (BurgMarketLedger.householdIncomeMonths). */
+const TOWN_INCOME_MONTHS = 12;
+
+/**
+ * Closes the month's town household income into the last twelve months; once a month, before the households take
+ * household goods on account (docs/plan/labor-per-good.md §10.33).
+ */
+export function closeTownIncomeMonth(burgId: number): void {
+  const ledger = getBurgMarketLedger(burgId);
+  if (!ledger) return;
+  const months = [...(ledger.householdIncomeMonths ?? []), rn(ledger.householdIncomeThisMonth ?? 0, 2)];
+  ledger.householdIncomeMonths = months.slice(-TOWN_INCOME_MONTHS);
+  ledger.householdIncomeThisMonth = 0;
+}
+
+/** The town households' mean monthly income over the months kept (0 before the first month closes). */
+export function getMeanTownMonthlyIncome(burgId: number): number {
+  const months = getBurgMarketLedger(burgId)?.householdIncomeMonths ?? [];
+  return months.length ? months.reduce((sum, value) => sum + value, 0) / months.length : 0;
 }
 
 export function getDominantMerchant(ledger: BurgMarketLedger | undefined): BurgMarketMerchantEntry | undefined {

@@ -196,3 +196,31 @@ export function setCargoDepartureObserver(next: typeof cargoDepartureObserver): 
 export function getCargoDepartureObserver(): typeof cargoDepartureObserver {
   return cargoDepartureObserver;
 }
+
+/**
+ * Read-only tap on each market's trade reserve of a good before the pairing (docs/plan/iron-distribution.md §5 J-1.6
+ * step 3): the units it keeps, its stock, the cargo on the way to it and its least target. Apart from the stage tap,
+ * whose counts the observation views sum over every stage.
+ */
+export interface TradeReserveEvent {
+  readonly goodId: number;
+  readonly marketId: number;
+  readonly reserve: number;
+  readonly stock: number;
+  /** Units already on the way to the market (`getInboundTradeUnits()`). */
+  readonly inbound: number;
+  /** The reserve and a cycle's demand for each day of the shortest pipeline from a market with stock to spare. */
+  readonly leastTarget: number;
+}
+
+export type TradeReserveObserver = (event: TradeReserveEvent) => void;
+
+let reserveObserver: TradeReserveObserver | null = null;
+
+export function setTradeReserveObserver(next: TradeReserveObserver | null): void {
+  reserveObserver = next;
+}
+
+export function getTradeReserveObserver(): TradeReserveObserver | null {
+  return reserveObserver;
+}

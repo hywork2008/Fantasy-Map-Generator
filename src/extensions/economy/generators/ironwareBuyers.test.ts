@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // The farm families of the market (getMarketBuyerFactor: the market's people over its towns') and their purse.
 const farms = vi.hoisted(() => ({ buyerFactor: 1, purse: 0, paid: 0 }));
@@ -9,6 +9,7 @@ vi.mock("./footwearDemand", async importOriginal => ({
 vi.mock("./householdWealth", async importOriginal => ({
   ...(await importOriginal<typeof import("./householdWealth")>()),
   openRuralTownBudget: () => farms.purse,
+  peekRuralTownGoodsBudget: () => farms.purse,
   recordRuralTownGoodsPaid: () => undefined,
   debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
     const paid = Math.min(farms.purse, amount);
@@ -33,6 +34,12 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import {
+  IRON_TOOLS_TECHNOLOGY_ID,
+  resetTechnologyProgress,
+  setTechnologyProgressForTests
+} from "@/generators/technologyProgress";
+import type { TechnologyStage } from "@/generators/technologyTypes";
 import { setShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
 import { AgTechInvestment } from "./agTechInvestment";
 import {
@@ -41,13 +48,16 @@ import {
   getTownToolsSetsPerPerson
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { getFarmToolSetsPerHectare, STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
+import { clearIronToolsDemandShares } from "./ironToolsDemand";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
-import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
+import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { planStartToolsStock, seedStartToolsStock } from "./startToolsStock";
 
 const HORSESHOES_ID = 1;
 const TOOLS_ID = 2;
@@ -56,6 +66,9 @@ const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 
 function setup(stateTreasury: number): void {
   clearHorseIronwareBudget();
+  clearFarmToolsFloor();
+  farms.purse = 0;
+  farms.paid = 0;
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
   worldContext.populationRate = 1000;
@@ -169,6 +182,116 @@ describe("ironwareBuyers town tools", () => {
     expect(market.goods[TOOLS_ID].stock).toBeCloseTo(100 - requested, 2);
     expect(1000 - town.treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("shares a short stock between the town and the farms by what each asks (iron-distribution.md §5 J-1.5)", () => {
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 200;
+    town.treasury = 1e6;
+    setCultivatedArea(new Float32Array([600000, 600000]));
+    const market = getMarkets()[0];
+    market.goods[TOOLS_ID].stock = 10;
+    farms.purse = 1e6;
+    const townAsks = (laborPeople(200, 1000) * getTownToolsSetsPerPerson()) / 12;
+    const farmAsks = (1200000 * getFarmToolSetsPerHectare()) / 12;
+    expect(townAsks + farmAsks).toBeGreaterThan(10);
+
+    settleIronwareBuyers();
+
+    expect(market.goods[TOOLS_ID].stock).toBeCloseTo(0, 4);
+    const [asked, bought] = market.farmToolsYear!;
+    expect(asked).toBeCloseTo(farmAsks, 4);
+    expect(bought).toBeCloseTo((10 * farmAsks) / (townAsks + farmAsks), 3);
+    // The farm families pay from their town budget (§5 J-1.7 option B1).
+    expect(farms.paid).toBeCloseTo(bought * 14, 1); // The town's own share moves its town tool stock (§5 J-1.10 option F-town).
+    const [townAsked, townBought] = market.townToolsYear!;
+    expect(townAsked).toBeCloseTo(townAsks, 4);
+    expect(townBought).toBeCloseTo((10 * townAsks) / (townAsks + farmAsks), 3);
+  });
+
+  it("opens with a year of the town's and farms' tools, the share its state's treasury pays (iron-distribution.md §5 J-1.11)", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 2;
+    const townAsks = (laborPeople(2, 1000) * getTownToolsSetsPerPerson()) / 12;
+    const farmAsks = (100 * getFarmToolSetsPerHectare()) / 12;
+    const asked = 12 * (townAsks + farmAsks);
+    const cost = asked * 14;
+    // A treasury that pays the whole within the default share (0.5) gets the whole year.
+    state().treasury = 4 * cost;
+    getMarkets()[0].goods[TOOLS_ID].stock = 0;
+    const plan = seedStartToolsStock()!;
+    expect(plan.asked.get(1)).toBeCloseTo(asked, 6);
+    expect(getMarkets()[0].goods[TOOLS_ID].stock).toBeCloseTo(asked, 3);
+    // A treasury worth the whole cost pays half of it.
+    state().treasury = cost;
+    expect(planStartToolsStock()!.seeded.get(1)).toBeCloseTo(asked / 2, 6);
+  });
+
+  it("has the smiths make the farms' tools as well as the town's (iron-distribution.md §5 J-1.6 step 1)", () => {
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 200;
+    setCultivatedArea(new Float32Array([600000, 600000]));
+    const market = getMarkets()[0];
+    farms.purse = 1e6;
+    const people = laborPeople(200, 1000);
+    const farmSetsYear = 1200000 * getFarmToolSetsPerHectare();
+    const row = getGoodDemandCalibration("Tools")!;
+
+    // The floor a town person stands for holds the farms' year of tools besides the town's own.
+    expect(getAnnualLotsPerTownPerson(row, market)).toBeCloseTo(getTownToolsSetsPerPerson() + farmSetsYear / people, 6);
+    // The town still buys only its own.
+    expect(getTownIronwareMonthlyLots("Tools", market, people).town).toBeCloseTo(
+      (people * getTownToolsSetsPerPerson()) / 12,
+      6
+    );
+  });
+
+  it("asks the share of the iron goods its state's iron tools stage gives (iron-distribution.md §5 J-1 option D1)", () => {
+    onTestFinished(() => {
+      resetTechnologyProgress();
+      clearIronToolsDemandShares();
+    });
+    const town = worldContext.pack.burgs[1] as { population: number; state: number };
+    town.population = 200;
+    setCultivatedArea(new Float32Array([600000, 600000]));
+    const market = getMarkets()[0];
+    farms.purse = 1e6;
+    const people = laborPeople(200, 1000);
+    const farmSetsYear = 1200000 * getFarmToolSetsPerHectare();
+    const row = getGoodDemandCalibration("Tools")!;
+    const setStage = (stage: TechnologyStage) => {
+      setTechnologyProgressForTests([
+        { technologyId: IRON_TOOLS_TECHNOLOGY_ID, scope: "state", ownerId: 1, stage, diffusion: 0 }
+      ]);
+      clearIronToolsDemandShares();
+      clearFarmToolsFloor();
+      clearHorseIronwareBudget();
+    };
+
+    // Known: a tenth of the town's and the farms' tools, the smiths' floor with them.
+    setStage("known");
+    expect(getTownIronwareMonthlyLots("Tools", market, people).town).toBeCloseTo(
+      (people * getTownToolsSetsPerPerson() * 0.1) / 12,
+      6
+    );
+    expect(getAnnualLotsPerTownPerson(row, market)).toBeCloseTo(
+      (getTownToolsSetsPerPerson() + farmSetsYear / people) * 0.1,
+      6
+    );
+
+    // Locked: no iron goods at all, the horseshoes the state could pay for included.
+    state().treasury = 1200;
+    setStage("locked");
+    expect(getAnnualLotsPerTownPerson(row, market)).toBe(0);
+    expect(getIronwareTradeDemandByMarket().get(1)).toBeUndefined();
+
+    // Land of no state follows the map's period, which asks all.
+    town.state = 0;
+    clearIronToolsDemandShares();
+    clearFarmToolsFloor();
+    expect(getTownIronwareMonthlyLots("Tools", market, people).town).toBeCloseTo(
+      (people * getTownToolsSetsPerPerson()) / 12,
+      6
+    );
   });
 });
 
