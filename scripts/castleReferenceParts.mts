@@ -44,8 +44,11 @@ export interface CastleParts {
   /** One way of finding the water, or several (the first that wets a lattice point holds it). */
   water?: CastleWater | CastleWater[];
   buildings?: "no-return-ground" | "planar-roofs";
-  /** Only the houses inside this box ([west, south, east, north], local metres); absent: the whole frame. */
-  buildingsWithin?: [number, number, number, number];
+  /**
+   * Only the houses inside this box ([west, south, east, north], local metres), or inside the walls' rings
+   * (`"walls"`, for a hilltop whose wooded slopes would be read as roofs); absent: the whole frame.
+   */
+  buildingsWithin?: [number, number, number, number] | "walls";
   walls?: {
     id: string;
     points: Point[];
@@ -537,7 +540,7 @@ export function layCastleParts(
   if (parts.buildings)
     for (const p of houses(dtm, dsm, half, waterAt, parts.buildings)) {
       const box = parts.buildingsWithin;
-      if (box && !(p.position[0] >= box[0] && p.position[1] >= box[1] && p.position[0] <= box[2] && p.position[1] <= box[3]))
+      if (box === "walls" ? !(parts.walls ?? []).some(wall => inside(wall.points, p.position)) : box && !(p.position[0] >= box[0] && p.position[1] >= box[1] && p.position[0] <= box[2] && p.position[1] <= box[3]))
         continue;
       if ([p.position, ...(p.display?.footprint?.[0]?.outer ?? [])].some(onWallOrStructure)) continue;
       next.placements[p.id] = p;

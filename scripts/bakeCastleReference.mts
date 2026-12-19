@@ -848,6 +848,24 @@ const ADAPTERS: Record<string, SourceAdapter> = {
         refresh
       )
   },
+  "andalucia-lidar": {
+    project: (lat, lon) => utm(lat, lon, 30),
+    crs: "EPSG:25830",
+    // REDIAM's public share of the 2020–21 PNOA-LiDAR of Andalusia: one 1 m COG of the whole region per model, read
+    // by HTTP ranges. Its DTM declares 255 as no-data, so a ground exactly 255 m high would be filled as a hole.
+    fetch: (kind, win, cache, refresh) =>
+      cogMosaic(
+        [
+          "https://portalrediam.cica.es/descargas/public.php/dav/files/mxHMWXyHfrCxyNK/01_CARACTERIZACION_TERRITORIO/" +
+            "07_BASES_REF_ELEV/01_ELEVACIONES/01_PROYECTOS_REGIONALES/2020_AND_PNOA_LIDAR_V226_el/InfGeografica/InfRaster/" +
+            `${kind === "dtm" ? "MDT" : "MDS"}/ETRS89_h30_Horto/COG/Mos_1m/Mos_${kind === "dtm" ? "MDT" : "MDS"}_1m_COG.tif`
+        ],
+        win,
+        1,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
   "scotland-phase4": scottishPhase(4),
   "scotland-phase5": scottishPhase(5),
   "wales-lidar": {

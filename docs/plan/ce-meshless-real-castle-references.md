@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城・カルザン城と、フランスの宮殿3つ（シャンボール城・シュノンソー城・ヴェルサイユ宮殿）を作った。アイリーン・ドナン城は公開の LiDAR が覆っていないので保留（§11）。次は §6.3 の B の7番（スペイン。MDT02 の規約の確認から） |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城・カルザン城と、フランスの宮殿3つ（シャンボール城・シュノンソー城・ヴェルサイユ宮殿）、スペインのアルハンブラ宮殿・セビーリャのアルカサルを作った。セゴビアのアルカサルは、スクリプトから取れる 1〜2 m の DEM が無く保留（§11）。アイリーン・ドナン城は公開の LiDAR が覆っていないので保留（§11）。次は §6.3 の B の8番（ノイシュヴァンシュタイン城。バイエルン DGM1 の規約の確認から） |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -75,7 +75,8 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | オーストリア・ザルツブルク州 | Land Salzburg の ALS DGM 1 m、DOM 1 m | 1m | CC BY 4.0（data.gv.at の目録と州の OGD の記載、R3+）。出典の文は「Datenquelle: Land Salzburg, CC BY 4.0」とした | 市町村ごとの zip（1つの GeoTIFF、約 950 MB）。`static.salzburg.gv.at/sagisdaten_download/SAGIS_DATEN/ALS/<市町村番号>_{DGM,DOM}_tif.zip`、ログイン不要。座標系は MGI / Gauss-Krüger M31（EPSG:31258）。1接続が約 0.5 MB/s なので、範囲の並列読み出しで取る（R3+、§11） | 使う | [data.gv.at](https://www.data.gv.at/katalog/datasets/093d4dec-8397-4faf-b690-b8cbe9a9dc31) |
 | オーストリア全国 | BEV の ALS DTM・DSM 1 m（EPSG:3035 の 50 km の COG） | 1m | CC BY 4.0 | `data.bev.gv.at/download/ALS/…`。R3+ で、配信の IP にこの環境からも WebFetch からも届かなかった（ENETUNREACH） | 使わない（州のデータで代える） | [INSPIRE](https://inspire-geoportal.ec.europa.eu/srv/api/records/7beed39a-cd40-4ebc-92c6-4571aa7f1be2) |
 | 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
-| スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
+| スペイン | CNIG PNOA-LiDAR MDT02・MDS02（2 m、第2周期）、MDT01（0.5 m、第3周期、一部）、MDT05 | 0.5m・2m・5m | CC BY 4.0。IGN の利用条件（Orden FOM/2807/2015）が、IGN の製品の利用は CC-BY 4.0 の受け入れとし、加工したものは「Work derived from <製品> <日付> CC-BY 4.0 scne.es」と書く（R3+ で条件の英語版を読んで確かめた） | 配信（centrodedescargas.cnig.es）の1ファイルごとのダウンロードに reCAPTCHA があり、スクリプトから取らない（R3+）。WCS（`servicios.idee.es/wcs-inspire/mdt`）は MDT の 5 m まで、地表面は無い | 使わない（アンダルシアは州のデータで代える） | [IGN の利用条件](https://www.ign.es/web/resources/docs/IGNCnig/FOOT-Condiciones_Uso_eng.pdf) |
+| スペイン・アンダルシア | REDIAM（州の環境情報網）の MDE del PNOA-LiDAR de Andalucía 2020-21（MDT・MDS） | 1m | CC BY 4.0（REDIAM の目録の記載。PNOA の製品なので、出典は IGN の条件の形にした） | REDIAM の公開の共有（Nextcloud、`portalrediam.cica.es/descargas`）。州全体の1枚の COG（MDT 約 203 GB、MDS 約 284 GB）を、範囲の読み出しで窓だけ読める。ログイン不要（R3+、§11） | 使う | [REDIAM の目録](https://portalrediam.cica.es/geonetwork/srv/api/records/fb916b4f-76c4-4d8f-a3d2-4fd3641e509d) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
 | ドイツ・テューリンゲン | DGM1 | 1m | dl-de/by-2-0 | 州の Offene Geodaten | 使わない | [OpenDTM-DE](https://opendem.info/opendtm_de.html) |
 | スロベニア | GURS の CLSS 2023–2025（循環レーザー測量）の DMR・DMP | 0.5m | CC BY 4.0（GURS の一般の利用条件「General terms and conditions for the use of geodetic data」2020-06-05。CLSS の配信のページには規約の記載が無いので、データの持ち主の GURS の条件による。R3+）。出典は「Surveying and Mapping Authority of the Republic of Slovenia」とデータの種類と日付 | 1 km タイルの LAZ（0.5 m の格子の点）。`assets.flycom.si/clss/raw/<測量地区>/zls/{dmr,dmp}/{DMR,DMP}_<E km>_<N km>.laz`、ログイン不要。閲覧ソフトの説明に「1日20件まで」とある。前の ARSO の DMR1（`gis.arso.gov.si/lidar/dmr1/`）は今は無い（R3+、§11） | 使う | [CLSS](https://clss.si/)、[GURS の利用条件](https://www.e-prostor.gov.si/fileadmin/struktura/EGP/General_terms.pdf) |
@@ -180,6 +181,8 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `chambord` | シャンボール城（Q205367） | `lowland-moated` | 47.616111, 1.517222 | Lambert-93 E 588621、N 6725016 | 800 m | IGN WMS-R | 運河で囲んだ平地の宮殿。主塔と4つの円塔、低い外郭（§6.3 で追加、見本だけ） |
 | `chenonceau` | シュノンソー城（Q193215） | `lowland-moated` | 47.325, 1.0706 | Lambert-93 E 554288、N 6693411 | 800 m | IGN WMS-R | シェール川をまたぐ回廊の城と、堀で囲んだ前庭（§6.3 で追加、見本だけ） |
 | `versailles` | ヴェルサイユ宮殿（Q2946） | `lowland-moated` | 48.804722, 2.120278 | Lambert-93 E 635389、N 6856432 | 1,200 m | IGN WMS-R | 台地の端の宮殿と、西へ下がる庭園、スイス人の池（§6.3 で追加、見本だけ） |
+| `alhambra` | アルハンブラ宮殿（Q47476） | `ridge-crest` | 37.17634, −3.58821 | ETRS89 / UTM 30N（EPSG:25830）E 447784、N 4114597 | 1,200 m | REDIAM 2020-21 | サビーカの丘の細長い台地を囲む城壁と、アルカサバ・ナスル朝宮殿（§6.3 で追加） |
+| `alcazar-seville` | セビーリャのアルカサル（Q498261） | `lowland-moated` | 37.384426, −5.991187 | ETRS89 / UTM 30N E 235170、N 4141719 | 800 m | REDIAM 2020-21 | 平らな旧市街の中の宮殿と庭園（§6.3 で追加、見本だけ） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -219,7 +222,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | GURS の CLSS 2023–2025 DMR・DMP（0.5 m、CC BY 4.0） | 作った（§11） |
 | 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | カルザン城は Phase 4 で作った（§11）。アイリーン・ドナン城は、どの相・調査も覆っていないので保留。国の LiDAR 計画（2025〜2027）の公開を待つか、GLO-30 で R5 と同じに作る |
 | 6 | シャンボール城・シュノンソー城・ヴェルサイユ宮殿（フランス） | `lowland-moated` | IGN LiDAR HD | 作った（§11）。守りの城ではなく宮殿なので R4 の比べには使わず、見本にとどめる。ヴェルサイユも立入禁止空域（ZICAD）で欠けていなかった |
-| 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m） | §3.1 で保留の MDT02 の規約 |
+| 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m）。アンダルシアは REDIAM の 1 m | アルハンブラ宮殿とセビーリャのアルカサルを作った（§11）。規約は CC BY 4.0 で問題ないが、CNIG の配信に reCAPTCHA があるので、セゴビアのアルカサル（カスティーリャ・イ・レオン）は保留 |
 | 8 | ノイシュヴァンシュタイン城（ドイツ・バイエルン） | `ridge-crest` | バイエルン DGM1 | §3.1 で保留の規約（CC BY か CC BY-ND か） |
 
 **C. 足さない（今は）**
@@ -596,3 +599,30 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - 家は123軒（`buildingsWithin` で宮殿の東の町に絞った。町の全部を入れると 426 軒で保存データが 2.33 MB になり、判断 2 の目安の 2.2 MB を超えるため）。保存データは 2.17 MB。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、シャンボール城の主塔と円塔・外郭と運河、シュノンソー城の川をまたぐ回廊と堀、ヴェルサイユ宮殿の翼・町・2つの池が出ることを見た。ブラウザーの誤りは出なかった（描画の警告が1件。頂点の数が 0 の描画で、前の城でも出ている）。
 - テスト: `references.test.ts`（20件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（スペイン: アルハンブラ宮殿・セビーリャのアルカサル、セゴビアのアルカサルは保留）
+
+- **規約**: IGN の利用条件の英語版（「Licensing conditions for the use of geographic information products and services produced by the IGN …」）を読んだ。Orden FOM/2807/2015 の範囲の IGN の製品の利用は CC-BY 4.0 の受け入れとする。加工したものは「Work derived from <製品の識別子> <日付> CC-BY 4.0 <生産者>」と書き、メタデータの要約・来歴・利用条件にも書く（第4・5項）。CNIG の配信の MDT02 の頁も、この条件へのリンク（「Licencia」）を持つ。§3.1 の「MDT02 単独の記載は見つからなかった」の保留は解けた。
+- **CNIG の取得**: 配信（centrodedescargas.cnig.es）に MDT02・MDS02（2 m、第2周期、MTN25 の図葉ごとの COG）と MDT01（0.5 m、第3周期、一部の地域）がある。ただし、1ファイルごとのダウンロードの前に reCAPTCHA の検査（`preAutorizarDescarga`）がある。機械の取得を止めるための仕組みなので、スクリプトでは取らない。§2 の条件3（登録やキーなしでスクリプトから取れる）を満たさない。
+- **アンダルシアの代わり**: 州の環境情報網 REDIAM が、PNOA-LiDAR 2020-21 から作った 1 m の MDT・MDS を CC BY 4.0 で公開している。公開の共有（Nextcloud）の WebDAV でファイルの一覧が取れ、州全体の1枚の COG を範囲の読み出しで窓だけ読める（1回の開きが約 2 秒）。
+- **取得の方法を足した**（`bakeCastleReference.mts` の `andalucia-lidar`）: ETRS89 / UTM 30N（EPSG:25830）。MDT は 255 を値なし（no-data）とするので、高さがちょうど 255 m の地面は穴として埋められる（2か所とも高さの範囲外）。
+- **出典の文**: 「Work derived from MDE PNOA-LiDAR Andalucía 2020-2021 CC-BY 4.0 scne.es, REDIAM (Junta de Andalucía)」とし、変えた内容を `notice` に書いた。
+- **家の範囲を城壁の中に絞れるようにした**（`castleReferenceParts.mts`）: `buildingsWithin: "walls"` で、壁の環の中の家だけを置く。丘の上の城で、斜面の森の樹冠を屋根と読んだものを除くため。
+- **アルハンブラ宮殿**（`alhambra`）:
+  - 図枠 1,200 m、格子 601²、高さ 670.5〜891.2 m。CE の地形の要約は「Mountain range（Mountain）」。
+  - 台地は西のアルカサバが約 780 m、ナスル朝宮殿の辺りが約 770 m、東の上のアルハンブラが約 790 m。北はダロ川の谷へ、北東はレイ・チコの坂の谷へ急に落ちる。
+  - 城壁: 台地の縁（周りより約 10 m 低くなる所）を、20 m ごとの DTM の高さの表から31点で結んだ近似（半幅 1.5 m）。北東の壁は、陰影図の谷の線より 15〜20 m 内側の台地の肩に置いた。門は2つ（裁きの門の辺り、東の七層の塔の辺り）。
+  - 押し出し7: カルロス5世宮殿、コマレスの塔、コマレスの中庭の棟、獅子の中庭の棟、ベラの塔、アルカサバの塔、サンタ・マリア教会。床の形は DSM − DTM の画像から四角でなぞった。
+  - 家は60軒（`buildingsWithin: "walls"`）。保存データは 2.14 MB。
+  - 水は無い。城の水辺の規約の違反は 0。
+  - DTM は、町の建物の下を大きな三角形で埋めているので、アルバイシンとレアレホの町の地面に三角形の面が見える。
+- **セビーリャのアルカサル**（`alcazar-seville`）:
+  - 図枠 800 m、格子 401²、高さ 1.6〜17.9 m。
+  - 平らな旧市街で、DTM は建物の下を大きな三角形で埋めている。DSM − DTM にもその三角形が出て、宮殿の棟や城壁の線を分けて読めなかった。手でなぞった部品は置かず、平らな屋根の家（`planar-roofs`）だけにした（545軒。隣り合う屋根がまとまり、大きな四角になるものがある）。
+  - 保存データは 0.96 MB。見本としての質は低い。
+- **セゴビアのアルカサル（保留）**: カスティーリャ・イ・レオン州の IDECyL の MDT は 5 m、州の LiDAR の 1 m の公開は見つからなかった。CNIG の MDT02・MDS02 は reCAPTCHA のために取らない。次のどれにするかは利用者の判断:
+  1. 利用者がブラウザーで CNIG から MDT02・MDS02 の図葉（セゴビアは MTN50 の 483 図葉「Segovia」の中の MTN25 の図葉）を落とし、スクリプトは手元のファイルを読む。
+  2. IGN の WCS の 5 m の MDT だけで作る（地表面は無いので、城の部品は寸法の事実から手で置く）。
+  3. 作らない。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、アルハンブラ宮殿の台地を囲む城壁と宮殿の押し出し・家、セビーリャのアルカサルの町の家が出ることを見た。ブラウザーの誤りは出なかった。
+- テスト: `references.test.ts`（22件）が通った。`npm run lint` は指摘なし。

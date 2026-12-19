@@ -990,6 +990,94 @@
           "mnt.bil": "d6f35f9c7fa1e710c8c17881e38407e88aaa1d39e3b8f759d3bac06268dd006f"
         }
       }
+    },
+    {
+      "id": "alhambra",
+      "name": "Alhambra",
+      "wikidata": "Q47476",
+      "archetype": "ridge-crest",
+      "center": [
+        37.17634,
+        -3.58821
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "andalucia-lidar",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:25830",
+        "frameCenter": [
+          447784.2,
+          4114596.6
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          670.5,
+          891.2
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 1,
+          "gates": 2,
+          "structures": 7,
+          "buildings": 60
+        },
+        "documentBytes": 2136201,
+        "documentSha256": "87db121b2239e4d7289abf41e85783f433bf8d54d79c3fb5d481c2ba2da449d3",
+        "sourceSha256": {
+          "dsm.f32": "6638c77c307aa8d0a5a294c9fc3e4a668826b6a4b7ac6033e7d6938fd5eb48d7",
+          "dtm.f32": "a70f08063e18a2079634359a64487b01216caed15b31d76ed691d8d4cedf0ede"
+        }
+      }
+    },
+    {
+      "id": "alcazar-seville",
+      "name": "Royal Alcázar of Seville",
+      "wikidata": "Q498261",
+      "archetype": "lowland-moated",
+      "center": [
+        37.384426,
+        -5.991187
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "andalucia-lidar",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:25830",
+        "frameCenter": [
+          235169.9,
+          4141718.8
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          1.6,
+          17.9
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 0,
+          "gates": 0,
+          "structures": 0,
+          "buildings": 545
+        },
+        "documentBytes": 963489,
+        "documentSha256": "a2b91d352d18771f08a3cb6ed9e7e453b880759c5e3e96b87643a3118717e200",
+        "sourceSha256": {
+          "dsm.f32": "3a99410fbe60b37572ac731eeec015814c560de160b63e16b4632d703f747240",
+          "dtm.f32": "c53d7a3d4679dfede5a4cdca880f529001bce8df7407e16297d3d381c24e0fd7"
+        }
+      }
     }
   ],
   "sources": {
@@ -1041,6 +1129,12 @@
       "licence": "CC BY 4.0 (GURS general terms of use)",
       "attribution": "Surveying and Mapping Authority of the Republic of Slovenia, CLSS 2023–2025 DMR and DMP (survey 2025-04-09)",
       "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DMP − DMR."
+    },
+    "andalucia-lidar": {
+      "name": "MDE del PNOA-LiDAR de Andalucía, 2020-21 (1x1m): MDT, MDS (REDIAM, Junta de Andalucía)",
+      "licence": "CC BY 4.0",
+      "attribution": "Work derived from MDE PNOA-LiDAR Andalucía 2020-2021 CC-BY 4.0 scne.es, REDIAM (Junta de Andalucía)",
+      "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from MDS − MDT."
     },
     "swissalti3d": {
       "name": "swissALTI3D, swissSURFACE3D Raster",
