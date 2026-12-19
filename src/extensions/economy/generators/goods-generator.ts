@@ -1728,7 +1728,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["storage", "construction"],
     icon: "good-ceramics",
     color: "#c1440e",
-    value: 4,
+    // Repriced closer to Clay (1) + firing labor (~0.10 SP) + margin so earthenware & roof tiles align with construction costs (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 4).
+    value: 1.5,
     chance: 0,
     recipes: [{ Clay: 1 }],
     unit: "wain",
@@ -1763,10 +1764,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-clay",
     color: "#e8e2d0",
-    value: 2,
+    // 50 kg quicklime sack requires ~90 kg limestone (0.09 Stone pallet at ~56% CaO yield); priced over Stone + kiln labor (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 2 with Stone: 1).
+    value: 0.15,
     chance: 0,
     // §7.1 decision 6: intermediate good burnt from Stone, feeding Roman Concrete below.
-    recipes: [{ Stone: 1 }],
+    recipes: [{ Stone: 0.09 }],
     unit: "sack"
   },
   {
@@ -1795,7 +1797,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "construction"],
     icon: "good-clay",
     color: "#f0ece0",
-    value: 3,
+    // Repriced with Lime (0.15 per 50 kg sack) + slaking labor (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 3).
+    value: 0.25,
     chance: 0,
     recipes: [{ Lime: 1 }],
     unit: "sack",
@@ -2623,7 +2626,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction", "clothing"],
     icon: "good-reeds",
     color: "#9aaf64",
-    value: 1,
+    // 25 kg wetland reed bundle priced at 2 SP/t (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 1).
+    value: 0.05,
     chance: 3,
     distribution: 'biomeTag("wetland") || river()',
     unit: "bundle",

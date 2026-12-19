@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 段階 V2-1 完了（2026-12-20、判断 1〜5 は案 A、判断 6・7 は案 B で確定、`src/buildings/materials/` 実装済み。次は段階 V2-2 の `goods-generator.ts` 建材単価見直しと校正・検証へ進む） |
+| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。次は段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
 | 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
 | 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
@@ -340,7 +340,7 @@ export type ModelMaterialResolver = (
 | :--- | :--- | :--- |
 | **V1** | 設計書の作成（本書）、MV 作製作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）と [docs/model-viewer-authoring.md](../model-viewer-authoring.md) の更新、`docs/plan/CHANGELOG.md` への追記 | **完了（2026-12-20、§9 の判断 1〜7 確定）** |
 | **V2-1** | `src/buildings/materials/`（`types.ts`・`valuation.ts`・`castleValuation.ts`）の実装と単体テスト（塔と壁の重複差し引き、`OUTWORK` 定数準拠、`ModelMaterialSpec` の `structure` / `furnishings` 分離、`laborDailyWageSp` の設定化） | **完了（2026-12-20）** |
-| **V2-2** | `goods-generator.ts` の建材価格・レシピ見直し（判断 7・案 B：`Lime`・`Ceramics`・`Reeds` 等）と校正・検証（参照 3 城、コーフ城等の部分史料、生成砦の人口帯・様式別サンプリング計測、コンウィ等での `WALLS_PREMIUM` 比較） | 計測結果を `docs/analytics/` に記録し、校正パラメータと V3 用の近似式が確定する |
+| **V2-2** | `goods-generator.ts` の建材価格・レシピ見直し（判断 7・案 B：`Lime`・`Slaked Lime`・`Ceramics`・`Reeds`）と校正・検証（参照 23 城、コーフ城 Gloriette 独立検証、生成砦の人口帯・様式別計測、コンウィの `WALLS_PREMIUM` 比較） | **完了（2026-12-20、[castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録）** |
 | **V3** | FMG `settlementValuation.ts` への反映（`fort` 対応・一般都市の城壁/城塞との整合・既存テスト更新） | `getBurgSettlementValue`・`getStateSettlementValue` の関連テストと `npm run lint` が通る |
 
 ---
