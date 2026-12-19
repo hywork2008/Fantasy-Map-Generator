@@ -472,6 +472,28 @@ export type MarketSettings = {
    * than their cost over one less this share (docs/plan/labor-per-good.md §10.38).
    */
   saltworksRentShare: number;
+  /** Sodium share (%) of the grass's dry matter far from the sea (docs/plan/livestock-salt-shortage.md §5.2). */
+  inlandHerbageSodium: number;
+  /** Sodium share (%) of the grass's dry matter on the sea shore, from the sea spray. */
+  coastalHerbageSodium: number;
+  /** Kilometres inland over which the sea spray's salt in the grass falls by e. */
+  seaSprayDecayKm: number;
+  /** Least sodium share (%) of the grass on dry land (under 300 mm of rain), from salt-loving plants and soils. */
+  aridHerbageSodium: number;
+  /** Share of the herds' body need for salt they take at a salt lick within reach. */
+  saltLickShare: number;
+  /** Months of their body need for salt the herds' bodies hold before the want shows (§5.4 の1). */
+  livestockSaltReserveMonths: number;
+  /** Share of the milk lost when the herds' salt reserve is spent. */
+  saltMilkLoss: number;
+  /** Share of the meat and tallow lost when the herds' salt reserve is spent. */
+  saltMaxCarcassLoss: number;
+  /** Share of the year's births lost when the herds' salt reserve was spent all year (§5.4 の5). */
+  saltBirthLoss: number;
+  /** Share of the salt reserve spent beyond which keepers sell the heads they could not salt (§5.4 の6). */
+  saltCullThreshold: number;
+  /** Times the body reserve the herds' salt deficit may reach before animals die of the want (§5.4 の7). */
+  saltDeathMonths: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -1114,6 +1136,17 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   saltReserveMonths: 9,
   saltCreditMonths: 7,
   saltworksRentShare: 0.12,
+  inlandHerbageSodium: 0.07,
+  coastalHerbageSodium: 0.29,
+  seaSprayDecayKm: 10,
+  aridHerbageSodium: 0.2,
+  saltLickShare: 0.5,
+  livestockSaltReserveMonths: 0.5,
+  saltMilkLoss: 0.3,
+  saltMaxCarcassLoss: 0.1,
+  saltBirthLoss: 0.3,
+  saltCullThreshold: 0.5,
+  saltDeathMonths: 6,
   footwearDemand: "everyone",
   footwearPairsPerPerson: PER_PERSON_NEEDS.footwear.amount,
   leatherGoodsShare: 0.5,
@@ -1373,6 +1406,17 @@ export const MARKET_SETTING_LIMITS = {
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   saltworksRentShare: { min: 0, max: 0.3, step: 0.01 },
+  inlandHerbageSodium: { min: 0.03, max: 0.2, step: 0.01 },
+  coastalHerbageSodium: { min: 0.1, max: 0.5, step: 0.01 },
+  seaSprayDecayKm: { min: 2, max: 40, step: 1 },
+  aridHerbageSodium: { min: 0, max: 0.5, step: 0.01 },
+  saltLickShare: { min: 0, max: 1, step: 0.05 },
+  livestockSaltReserveMonths: { min: 0.1, max: 2, step: 0.1 },
+  saltMilkLoss: { min: 0, max: 1, step: 0.05 },
+  saltMaxCarcassLoss: { min: 0, max: 0.5, step: 0.01 },
+  saltBirthLoss: { min: 0, max: 1, step: 0.05 },
+  saltCullThreshold: { min: 0, max: 1, step: 0.05 },
+  saltDeathMonths: { min: 1, max: 24, step: 1 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -1925,6 +1969,17 @@ function readMarketSettings(stored: string | null): MarketSettings {
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
     saltworksRentShare: clamp("saltworksRentShare", parsed.saltworksRentShare),
+    inlandHerbageSodium: clamp("inlandHerbageSodium", parsed.inlandHerbageSodium),
+    coastalHerbageSodium: clamp("coastalHerbageSodium", parsed.coastalHerbageSodium),
+    seaSprayDecayKm: clamp("seaSprayDecayKm", parsed.seaSprayDecayKm),
+    aridHerbageSodium: clamp("aridHerbageSodium", parsed.aridHerbageSodium),
+    saltLickShare: clamp("saltLickShare", parsed.saltLickShare),
+    livestockSaltReserveMonths: clamp("livestockSaltReserveMonths", parsed.livestockSaltReserveMonths),
+    saltMilkLoss: clamp("saltMilkLoss", parsed.saltMilkLoss),
+    saltMaxCarcassLoss: clamp("saltMaxCarcassLoss", parsed.saltMaxCarcassLoss),
+    saltBirthLoss: clamp("saltBirthLoss", parsed.saltBirthLoss),
+    saltCullThreshold: clamp("saltCullThreshold", parsed.saltCullThreshold),
+    saltDeathMonths: clamp("saltDeathMonths", parsed.saltDeathMonths),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -2197,6 +2252,17 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
     saltworksRentShare: clamp("saltworksRentShare", next.saltworksRentShare),
+    inlandHerbageSodium: clamp("inlandHerbageSodium", next.inlandHerbageSodium),
+    coastalHerbageSodium: clamp("coastalHerbageSodium", next.coastalHerbageSodium),
+    seaSprayDecayKm: clamp("seaSprayDecayKm", next.seaSprayDecayKm),
+    aridHerbageSodium: clamp("aridHerbageSodium", next.aridHerbageSodium),
+    saltLickShare: clamp("saltLickShare", next.saltLickShare),
+    livestockSaltReserveMonths: clamp("livestockSaltReserveMonths", next.livestockSaltReserveMonths),
+    saltMilkLoss: clamp("saltMilkLoss", next.saltMilkLoss),
+    saltMaxCarcassLoss: clamp("saltMaxCarcassLoss", next.saltMaxCarcassLoss),
+    saltBirthLoss: clamp("saltBirthLoss", next.saltBirthLoss),
+    saltCullThreshold: clamp("saltCullThreshold", next.saltCullThreshold),
+    saltDeathMonths: clamp("saltDeathMonths", next.saltDeathMonths),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),

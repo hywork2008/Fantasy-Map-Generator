@@ -34,6 +34,7 @@ import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT 
 import { LITERS_PER_MILK_LOT } from "./foodLots";
 import { getHusbandryCareFactor } from "./husbandry";
 import { getLeanMilkFactor, getLivestockFeedCoverage } from "./livestockFeedState";
+import { getSaltMilkFactor } from "./livestockSodium";
 
 /** `cellId:speciesKey`-keyed lookup, mirroring husbandry.ts's `getDogsHeadcount` precedent. */
 function getLocalBreedingHeadcount(cellId: number, speciesKey: string): number {
@@ -63,9 +64,10 @@ export function getMilkOutput(cellId: number): number {
   let rawYield = 0;
   for (const [species, annualLiters] of Object.entries(ANNUAL_LITERS_PER_LACTATING_FEMALE)) {
     rawYield +=
-      (getLocalBreedingHeadcount(cellId, species) * LACTATING_SHARE_OF_BREEDING_COHORT * annualLiters) /
-      activeMonths /
-      LITERS_PER_MILK_LOT;
+      ((getLocalBreedingHeadcount(cellId, species) * LACTATING_SHARE_OF_BREEDING_COHORT * annualLiters) /
+        activeMonths /
+        LITERS_PER_MILK_LOT) *
+      getSaltMilkFactor(cellId, species);
   }
   if (rawYield <= 0) return 0;
   return rawYield * getHusbandryCareFactor(cellId) * getLivestockFeedCoverage(cellId) * getLeanMilkFactor(cellId);

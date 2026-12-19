@@ -43,6 +43,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getEffectiveCandleKgPerPerson, getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
+import { getMarketSaltCarcassFactors } from "./livestockSodium";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
@@ -305,6 +306,8 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
   const townsByMarket = meat ? getTownsByMarket() : undefined;
   // Lean stock give lighter carcasses: less meat and tallow, the same hides (docs/plan/livestock-lean-condition.md).
   const leanFactors = getMarketLeanCarcassFactors();
+  // Salt-starved stock lose weight too (docs/plan/livestock-salt-shortage.md §5.4 の3).
+  const saltFactors = getMarketSaltCarcassFactors();
   const farmTallowNeed = tallow ? getFarmTallowNeed() : new Map<number, number>();
   const farmLeatherNeed = leather ? getFarmLeatherNeed() : new Map<number, number>();
   const burgs = getWorldContext().pack.burgs ?? [];
@@ -312,9 +315,11 @@ export function settleSlaughter(eligibleCalfHeadsByMarket?: ReadonlyMap<number, 
     let meatKg = 0;
     let marketTallow = 0;
     let marketLeather = 0;
-    const carcass = leanFactors.get(market.i) ?? 1;
+    const lean = leanFactors.get(market.i) ?? 1;
+    const saltByAnimal = saltFactors.get(market.i);
     const stateId = burgs[market.centerBurgId]?.state ?? 0;
     for (const animal of animals) {
+      const carcass = lean * (saltByAnimal?.get(animal.name) ?? 1);
       const tallowKg = tallow ? tallowKgPerHead(animal.name, stateId, market.i) : undefined;
       const leatherHeads = leather
         ? (singleIngredientHeads(leather, animal.i) ?? LEATHER_HEADS_PER_ROLL[animal.name])

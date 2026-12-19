@@ -104,6 +104,8 @@ export interface StateSaltLedger {
   monthlyProcessingForecastBags?: number;
   monthlyLivestockTotalRequirementBags?: number;
   monthlyLivestockNaturalBags?: number;
+  /** Bags of salt the herds' bodies need this month, against the grass and salt licks (livestockSodium.ts). */
+  monthlyLivestockBodyNeedBags?: number;
   monthlyLivestockDemandBags?: number;
   monthlyLivestockSuppliedBags?: number;
   monthlyUnmetLivestockBags?: number;

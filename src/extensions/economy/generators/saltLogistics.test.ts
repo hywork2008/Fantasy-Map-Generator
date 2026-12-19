@@ -7,6 +7,7 @@ import {
   getMarkets,
   getOrCreateCumulativeMarketIntake,
   getOrCreateFaunaStockTable,
+  getOrCreateLivestockFeedTable,
   getSaltShipments,
   getSaltworks,
   getStateSaltLedgers,
@@ -1084,7 +1085,7 @@ describe("SaltLogisticsModule", () => {
     expect(getStateSaltLedgers().find(row => row.stateId === 1)?.monthlyProcessingForecastBags).toBe(0);
   });
 
-  it("uses real herd heads without fabricating an unmeasured natural salt credit", () => {
+  it("uses real herd heads and records the grass's salt against the body's need, not the bought supplement", () => {
     getOrCreateFaunaStockTable()!["0:Cattle"] = { young: 0, breeding: 1200, old: 0 };
     SaltLogistics.generate();
     const market = getMarkets()[0];
@@ -1092,10 +1093,28 @@ describe("SaltLogisticsModule", () => {
     SaltLogistics.settleMonth();
     const row = getStateSaltLedgers().find(row => row.stateId === 1)!;
     expect(row.monthlyLivestockTotalRequirementBags).toBeCloseTo(33.3333, 4);
-    expect(row.monthlyLivestockNaturalBags).toBe(0);
+    // The grass gives salt against the body's need (livestock-salt-shortage.md §5.2); the bought supplement is unchanged.
+    expect(row.monthlyLivestockNaturalBags).toBeGreaterThan(0);
+    expect(row.monthlyLivestockNaturalBags).toBeLessThanOrEqual(row.monthlyLivestockBodyNeedBags!);
     expect(row.monthlyLivestockSuppliedBags).toBeCloseTo(33.3333 * SALT_LIVESTOCK_PURCHASED_SHARE, 4);
     expect(row.monthlyUnmetLivestockBags).toBe(0);
     expect(market.goods[1].stock).toBeCloseTo(10_000 - 100 - 33.3333 * SALT_LIVESTOCK_PURCHASED_SHARE, 4);
+  });
+
+  it("gives the bought salt first to the herds the grass leaves short, the working horses (§10.39 S2)", () => {
+    getOrCreateFaunaStockTable()!["0:Cattle"] = { young: 0, breeding: 1200, old: 0 };
+    getOrCreateFaunaStockTable()!["0:Horses"] = { young: 0, breeding: 100, old: 0 };
+    (getOrCreateLivestockFeedTable() as Record<number, object>)[0] = {};
+    SaltLogistics.generate();
+    for (const works of getSaltworks()) works.active = false;
+    // The households' 100 bags and about half the herds' order of some 14.6 bags.
+    getMarkets()[0].goods[1] = { stock: 107, price: 3 };
+    SaltLogistics.settleMonth();
+    const row = getOrCreateLivestockFeedTable()![0];
+    expect(row.saltNeedKg?.Horses).toBeGreaterThan(0);
+    // Half the cows' supplement is still more than both herds' body need: given by order, the horses went short.
+    expect(row.saltDeficitKg?.Horses ?? 0).toBe(0);
+    expect(row.saltDeficitKg?.Cattle ?? 0).toBe(0);
   });
 
   it("shares one processing forecast across states using the same market", () => {

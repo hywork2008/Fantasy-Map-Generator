@@ -6,6 +6,7 @@ import {
   getMineralDeposits,
   getOrCreateCumulativeMarketIntake,
   getOrCreateFaunaStockTable,
+  getOrCreateLivestockFeedTable,
   getOrCreateMarketGoodProductionTotals,
   getSaltShipments,
   getSaltworks,
@@ -20,6 +21,7 @@ import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
+import { type CellLivestockSodium, getCellLivestockSodium, settleLivestockSaltDeficit } from "./livestockSodium";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import type { Market } from "./marketTypes";
 import { getOpenAccountCommitments } from "./merchantTradeCapital";
@@ -48,7 +50,11 @@ import { postStock, setStock } from "./stockMoves";
 export const SALT_KILOGRAMS_PER_BAG = 60;
 /** Ordinary household cooking and dietary use: 3.6 kg/person/year (10 g/day planning baseline). */
 export const SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR = PER_PERSON_NEEDS.householdSalt.amount;
-/** Provisional model assumptions, not calibrated medieval purchase rates (Salt S0). */
+/**
+ * Customary salt given a head a year on top of the grass (ancient estimates: cattle 20–30 kg), not the body's need,
+ * which is far less (livestockSodium.ts, docs/plan/livestock-salt-shortage.md §3.1). Sheep and goats take a value from
+ * the body's range instead of the ancient 4.5 kg (§7 の2, decided after S0).
+ */
 export const SALT_LIVESTOCK_ANNUAL_KG: Readonly<Record<string, number>> = {
   Cattle: 20,
   Sheep: 1.4,
@@ -57,10 +63,14 @@ export const SALT_LIVESTOCK_ANNUAL_KG: Readonly<Record<string, number>> = {
   Horses: (20 * 3500) / 3000,
   Camels: (20 * 6000) / 3000
 };
-/** No measured natural salt source exists yet; never fabricate a credit from forage mass alone. */
+/**
+ * The customary supplement counts nothing for the grass: the keepers' salt is given on top of it. The salt the grass
+ * and salt licks give against the body's need is livestockSodium.ts (docs/plan/livestock-salt-shortage.md §5.1).
+ */
 export const SALT_LIVESTOCK_NATURAL_SHARE = 0;
 /**
- * Share of the herds' physiological salt need that farmers bought; the rest went unsalted by custom.
+ * Share of the customary salt supplement (SALT_LIVESTOCK_ANNUAL_KG, ancient estimates of salt given on top of the
+ * grass, not the body's need) that farmers bought; the rest went ungiven by custom.
  * With 3.6 kg a person for households it puts bought salt near the 18 livres (8.8 kg) a head that
  * Necker found in the cheap-salt pays rédimés (docs/plan/salt-supply-calibration.md §3.10).
  */
@@ -87,6 +97,63 @@ function livestockSalt(cellId: number): { total: number; natural: number; purcha
     natural: total * SALT_LIVESTOCK_NATURAL_SHARE,
     purchase: total * (1 - SALT_LIVESTOCK_NATURAL_SHARE) * SALT_LIVESTOCK_PURCHASED_SHARE
   };
+}
+
+/**
+ * Each herd cell's salt deficit for the month, species by species (docs/plan/livestock-salt-shortage.md §5.4). The salt
+ * bought is the cell's order (`livestockSalt().purchase`) times the share of its market's and state's order supplied.
+ * The keepers give it first where the grass and salt licks fall short of the body's need, the working horses and the
+ * cows in milk, in proportion to the shortfall; what is left goes to all by their order. Shared by order alone, the
+ * cows took twice their need while the horses went short.
+ */
+function settleHerdSaltBalance(
+  bodySaltByCell: ReadonlyMap<number, CellLivestockSodium>,
+  suppliedShare: ReadonlyMap<string, number>
+): void {
+  const table = getOrCreateLivestockFeedTable();
+  if (!table) return;
+  const { pack } = getWorldContext();
+  const marketColumn = getMarketCellColumn();
+  const herds = getOrCreateFaunaStockTable();
+  for (const [cellId, body] of bodySaltByCell) {
+    const row = table[cellId];
+    if (!row) continue;
+    const share = suppliedShare.get(`${marketColumn[cellId]}:${pack.cells.state[cellId]}`) ?? 0;
+    const species = Object.entries(body.bySpecies).map(([name, balance]) => {
+      const herd = herds?.[`${cellId}:${name}`];
+      const heads = herd ? Math.max(0, herd.young) * 0.5 + Math.max(0, herd.breeding) + Math.max(0, herd.old) : 0;
+      // The species' own order, as livestockSalt() buys it.
+      const orderKg =
+        (heads *
+          (SALT_LIVESTOCK_ANNUAL_KG[name] ?? 0) *
+          (1 - SALT_LIVESTOCK_NATURAL_SHARE) *
+          SALT_LIVESTOCK_PURCHASED_SHARE) /
+        12;
+      return { name, balance, orderKg, shortKg: Math.max(0, balance.needKg - balance.grassKg - balance.lickKg) };
+    });
+    const boughtKg = species.reduce((sum, entry) => sum + entry.orderKg, 0) * share;
+    const shortKg = species.reduce((sum, entry) => sum + entry.shortKg, 0);
+    const toShort = Math.min(boughtKg, shortKg);
+    const left = boughtKg - toShort;
+    const orderKg = species.reduce((sum, entry) => sum + entry.orderKg, 0);
+    for (const entry of species) {
+      const given =
+        (shortKg > 0 ? (toShort * entry.shortKg) / shortKg : 0) + (orderKg > 0 ? (left * entry.orderKg) / orderKg : 0);
+      const dead = settleLivestockSaltDeficit(
+        row,
+        entry.name,
+        entry.balance.needKg,
+        entry.balance.grassKg + entry.balance.lickKg + given
+      );
+      // Animals dead of the want of salt give neither meat nor hide (§5.4 の7).
+      const herd = herds?.[`${cellId}:${entry.name}`];
+      if (herd && dead > 0) {
+        herd.young *= 1 - dead;
+        herd.breeding *= 1 - dead;
+        herd.old *= 1 - dead;
+      }
+    }
+  }
 }
 
 function statePopulation(stateId: number): number {
@@ -627,6 +694,10 @@ export class SaltLogisticsModule {
       );
     }
     const dispatchedShipmentIds = new Set<number>();
+    // The herds' body balance for salt (docs/plan/livestock-salt-shortage.md §5.4): each cell's need and natural salt,
+    // and the share of each market's and state's livestock salt order that was supplied.
+    const bodySaltByCell = new Map<number, CellLivestockSodium>();
+    const livestockSuppliedShare = new Map<string, number>();
     for (const stateId of stateIds) {
       const stateOperations = operations.filter(operation => operation.active && operation.stateId === stateId);
       const demands = demandsByStateId.get(stateId) ?? [];
@@ -661,12 +732,16 @@ export class SaltLogisticsModule {
           if (getWorldContext().pack.cells.h[id] >= 20 && getWorldContext().pack.cells.state[id] === stateId) {
             const need = livestockSalt(id);
             sum.total += need.total;
-            sum.natural += need.natural;
             sum.purchase += need.purchase;
+            // The body's need and what the grass and salt licks give, in bags (livestock-salt-shortage.md §5.1–§5.2).
+            const body = getCellLivestockSodium(id);
+            sum.bodyNeed += body.needKg / SALT_KILOGRAMS_PER_BAG;
+            sum.natural += (body.grassKg + body.lickKg) / SALT_KILOGRAMS_PER_BAG;
+            if (body.needKg > 0) bodySaltByCell.set(id, body);
           }
           return sum;
         },
-        { total: 0, natural: 0, purchase: 0 }
+        { total: 0, natural: 0, purchase: 0, bodyNeed: 0 }
       );
       let livestockUnmet = Math.max(
         0,
@@ -958,6 +1033,8 @@ export class SaltLogisticsModule {
         postStock(destinationGood, salt.i, -livestock, "salt.livestockSale", 4);
         livestockSupplied += livestock;
         livestockUnmet += demand.livestockBags - livestock;
+        if (demand.livestockBags > 0)
+          livestockSuppliedShare.set(`${demand.market.i}:${stateId}`, Math.min(1, livestock / demand.livestockBags));
         if (livestock > 0)
           recordGoodFlow({
             direction: "sink",
@@ -996,6 +1073,7 @@ export class SaltLogisticsModule {
         ),
         monthlyLivestockTotalRequirementBags: rn(livestockTotals.total, 4),
         monthlyLivestockNaturalBags: rn(livestockTotals.natural, 4),
+        monthlyLivestockBodyNeedBags: rn(livestockTotals.bodyNeed, 4),
         monthlyLivestockDemandBags: rn(livestockSupplied + livestockUnmet, 4),
         monthlyLivestockSuppliedBags: rn(livestockSupplied, 4),
         monthlyUnmetLivestockBags: rn(livestockUnmet, 4),
@@ -1044,6 +1122,7 @@ export class SaltLogisticsModule {
       });
       servedStateIds.add(stateId);
     }
+    settleHerdSaltBalance(bodySaltByCell, livestockSuppliedShare);
     for (const ledger of ledgers) {
       ledger.monthlyImportsPaid = rn(
         shipments

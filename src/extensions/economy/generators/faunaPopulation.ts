@@ -77,6 +77,7 @@ import {
 import { animalsPerMarketHead } from "./liveAnimalScale";
 import { YARD_HEADS_PER_RURAL_PERSON } from "./livestockHerdTargetPolicy";
 import { assessAnnualHerdRenewal } from "./livestockJointDemand";
+import { getSaltCullShare, takeSaltBirthFactor } from "./livestockSodium";
 import { getLandTransportDefinition } from "./tradeCargo";
 import { getVineyardAreaUsedHectares } from "./viticulture";
 import { getCellWildCaptureRight, isWildCaptureAllowed } from "./wildCaptureRightsPolicy";
@@ -231,9 +232,11 @@ export function getGrazedMonthlyOfftakeHeads(cellId: number, good: Good): number
   const renewal = getAnnualHerdRenewal(cellId, good);
   const capacity = getDomesticatedCarryingCapacity(cellId, good, 0);
   const excess = Math.max(0, cohortTotal(cohorts) + (renewal?.naturalNetHeads ?? 0) - capacity);
-  // Keepers sell the mouths last month's feed could not fill, beyond the year's increase
-  // (docs/plan/livestock-lean-condition.md §7).
-  const cull = cohortTotal(cohorts) * (getOrCreateLivestockFeedTable()?.[cellId]?.leanCullShare ?? 0);
+  // Keepers sell the mouths last month's feed or salt could not reach, beyond the year's increase
+  // (docs/plan/livestock-lean-condition.md §7, livestock-salt-shortage.md §5.4 の6).
+  const cull =
+    cohortTotal(cohorts) *
+    Math.max(getOrCreateLivestockFeedTable()?.[cellId]?.leanCullShare ?? 0, getSaltCullShare(cellId, good.name));
   // "toRenewal": the excess left is spread over the settlements left before the January renewal, so the
   // year's increase is all sold by then. "legacy" sells a twelfth of what is left each month,
   // which sells about 65% of it in a year (docs/plan/herd-offtake-spread.md).
@@ -834,7 +837,8 @@ function advanceCohortsOneYear(
   cohorts: FaunaCohorts,
   profile: FaunaSpeciesProfile,
   carryingCapacity: number,
-  gradualGrazingAdjustment = false
+  gradualGrazingAdjustment = false,
+  birthFactor = 1
 ): FaunaCohorts {
   if (carryingCapacity <= 0 && !gradualGrazingAdjustment) return { young: 0, breeding: 0, old: 0 };
 
@@ -846,7 +850,8 @@ function advanceCohortsOneYear(
     null,
     gradualGrazingAdjustment
   );
-  const born = cohorts.breeding >= MIN_BREEDING_HEADS ? renewal.birthsHeads : 0;
+  // Salt-starved herds bear fewer young (docs/plan/livestock-salt-shortage.md §5.4 の5).
+  const born = cohorts.breeding >= MIN_BREEDING_HEADS ? renewal.birthsHeads * birthFactor : 0;
 
   const youngMaturing = cohorts.young / Math.max(0.1, profile.youngMaturityYears);
   const breedingAging = cohorts.breeding / Math.max(0.1, profile.breedingTenureYears);
@@ -893,7 +898,8 @@ function advanceStockOneYear(
     existing,
     getSpeciesProfile(speciesKey),
     carryingCapacity,
-    isManagedHerdGood(speciesKey)
+    isManagedHerdGood(speciesKey),
+    takeSaltBirthFactor(cellId, speciesKey)
   );
   const unsupportedRemnant =
     isManagedHerdGood(speciesKey) && carryingCapacity <= 0 && cohortTotal(next) < MIN_UNSUPPORTED_GRAZED_HERD_HEADS;

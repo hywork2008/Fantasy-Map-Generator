@@ -2148,6 +2148,160 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.inlandHerbageSodiumTip")}>
+            <td />
+            <td>{t("simulation.inlandHerbageSodium")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="inlandHerbageSodium"
+                min={MARKET_SETTING_LIMITS.inlandHerbageSodium.min}
+                max={MARKET_SETTING_LIMITS.inlandHerbageSodium.max}
+                step={MARKET_SETTING_LIMITS.inlandHerbageSodium.step}
+                value={marketSettings.inlandHerbageSodium}
+                onChange={v => updateMarketSetting("inlandHerbageSodium", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.coastalHerbageSodiumTip")}>
+            <td />
+            <td>{t("simulation.coastalHerbageSodium")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="coastalHerbageSodium"
+                min={MARKET_SETTING_LIMITS.coastalHerbageSodium.min}
+                max={MARKET_SETTING_LIMITS.coastalHerbageSodium.max}
+                step={MARKET_SETTING_LIMITS.coastalHerbageSodium.step}
+                value={marketSettings.coastalHerbageSodium}
+                onChange={v => updateMarketSetting("coastalHerbageSodium", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.seaSprayDecayKmTip")}>
+            <td />
+            <td>{t("simulation.seaSprayDecayKm")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="seaSprayDecayKm"
+                min={MARKET_SETTING_LIMITS.seaSprayDecayKm.min}
+                max={MARKET_SETTING_LIMITS.seaSprayDecayKm.max}
+                step={MARKET_SETTING_LIMITS.seaSprayDecayKm.step}
+                value={marketSettings.seaSprayDecayKm}
+                onChange={v => updateMarketSetting("seaSprayDecayKm", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.aridHerbageSodiumTip")}>
+            <td />
+            <td>{t("simulation.aridHerbageSodium")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="aridHerbageSodium"
+                min={MARKET_SETTING_LIMITS.aridHerbageSodium.min}
+                max={MARKET_SETTING_LIMITS.aridHerbageSodium.max}
+                step={MARKET_SETTING_LIMITS.aridHerbageSodium.step}
+                value={marketSettings.aridHerbageSodium}
+                onChange={v => updateMarketSetting("aridHerbageSodium", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltLickShareTip")}>
+            <td />
+            <td>{t("simulation.saltLickShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltLickShare"
+                min={MARKET_SETTING_LIMITS.saltLickShare.min}
+                max={MARKET_SETTING_LIMITS.saltLickShare.max}
+                step={MARKET_SETTING_LIMITS.saltLickShare.step}
+                value={marketSettings.saltLickShare}
+                onChange={v => updateMarketSetting("saltLickShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.livestockSaltReserveMonthsTip")}>
+            <td />
+            <td>{t("simulation.livestockSaltReserveMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="livestockSaltReserveMonths"
+                min={MARKET_SETTING_LIMITS.livestockSaltReserveMonths.min}
+                max={MARKET_SETTING_LIMITS.livestockSaltReserveMonths.max}
+                step={MARKET_SETTING_LIMITS.livestockSaltReserveMonths.step}
+                value={marketSettings.livestockSaltReserveMonths}
+                onChange={v => updateMarketSetting("livestockSaltReserveMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltMilkLossTip")}>
+            <td />
+            <td>{t("simulation.saltMilkLoss")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltMilkLoss"
+                min={MARKET_SETTING_LIMITS.saltMilkLoss.min}
+                max={MARKET_SETTING_LIMITS.saltMilkLoss.max}
+                step={MARKET_SETTING_LIMITS.saltMilkLoss.step}
+                value={marketSettings.saltMilkLoss}
+                onChange={v => updateMarketSetting("saltMilkLoss", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltMaxCarcassLossTip")}>
+            <td />
+            <td>{t("simulation.saltMaxCarcassLoss")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltMaxCarcassLoss"
+                min={MARKET_SETTING_LIMITS.saltMaxCarcassLoss.min}
+                max={MARKET_SETTING_LIMITS.saltMaxCarcassLoss.max}
+                step={MARKET_SETTING_LIMITS.saltMaxCarcassLoss.step}
+                value={marketSettings.saltMaxCarcassLoss}
+                onChange={v => updateMarketSetting("saltMaxCarcassLoss", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltBirthLossTip")}>
+            <td />
+            <td>{t("simulation.saltBirthLoss")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltBirthLoss"
+                min={MARKET_SETTING_LIMITS.saltBirthLoss.min}
+                max={MARKET_SETTING_LIMITS.saltBirthLoss.max}
+                step={MARKET_SETTING_LIMITS.saltBirthLoss.step}
+                value={marketSettings.saltBirthLoss}
+                onChange={v => updateMarketSetting("saltBirthLoss", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltCullThresholdTip")}>
+            <td />
+            <td>{t("simulation.saltCullThreshold")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltCullThreshold"
+                min={MARKET_SETTING_LIMITS.saltCullThreshold.min}
+                max={MARKET_SETTING_LIMITS.saltCullThreshold.max}
+                step={MARKET_SETTING_LIMITS.saltCullThreshold.step}
+                value={marketSettings.saltCullThreshold}
+                onChange={v => updateMarketSetting("saltCullThreshold", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.saltDeathMonthsTip")}>
+            <td />
+            <td>{t("simulation.saltDeathMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltDeathMonths"
+                min={MARKET_SETTING_LIMITS.saltDeathMonths.min}
+                max={MARKET_SETTING_LIMITS.saltDeathMonths.max}
+                step={MARKET_SETTING_LIMITS.saltDeathMonths.step}
+                value={marketSettings.saltDeathMonths}
+                onChange={v => updateMarketSetting("saltDeathMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.footwearDemandTip")}>
             <td />
             <td>
