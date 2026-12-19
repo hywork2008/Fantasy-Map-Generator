@@ -8,16 +8,20 @@
  *
  * The curtain's measures live in `fortCurtainMetrics.ts`, shared with the real castles' references (R4).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID, restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import {
+  matchesVectorUrbanFingerprint,
+  vectorUrbanFingerprint
+} from "@/city-editor/generators/vector/generation/urbanState";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { SCARP_TOE_EASE_METERS } from "@/city-editor/generators/vector/terrain/scarp";
@@ -26,6 +30,7 @@ import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/ge
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
+import { validateVectorDocument } from "./document";
 import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
 import { CURTAIN_STEP_METERS, curtainMetrics, densify, quantile } from "./fortCurtainMetrics";
 
@@ -241,6 +246,34 @@ function cutMetrics(doc: VectorCityDocument, ring: Point[]) {
   };
 }
 
+/** Everything the audit reads off one fort's document (§9, §18). */
+function measureFort(doc: VectorCityDocument): Record<string, unknown> {
+  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  if (!curtain) return { noCurtain: true };
+  const ring = samplePath(curtain).map(sample => sample.point);
+  if (ring.length > 2 && Math.hypot(ring[0][0] - ring.at(-1)![0], ring[0][1] - ring.at(-1)![1]) < 1e-6) ring.pop();
+  let way = approach ? samplePath(approach).map(sample => sample.point) : undefined;
+  if (way && pointInPolygon(way.at(-1)!, ring)) way = way.reverse();
+  const gate = way?.[0];
+  const earthworks = doc.environment?.relief?.earthworks ?? [];
+  return {
+    curtainMeters: Math.round(densify(ring, 1, true).length),
+    tiers: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:tier:`)).length,
+    outposts: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:outpost:`)).length,
+    neckDitches: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:neck-ditch:`)).length,
+    approachViolations: (() => {
+      const geometry = fortApproachGeometry(doc);
+      return geometry ? checkFortApproach(geometry).length : 0;
+    })(),
+    wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
+    ...curtainMetrics(doc, ring, gate ? [gate] : []),
+    ...cutMetrics(doc, ring),
+    ...scarpPointMetrics(doc, ring),
+    ...(way ? { wayUp: routeMetrics(doc, way, ring) } : {})
+  };
+}
+
 it.skipIf(!OUT)(
   "audits the ground outside standalone forts' curtains (castle scarp K0)",
   () => {
@@ -264,34 +297,7 @@ it.skipIf(!OUT)(
             mkdirSync(DOCS, { recursive: true });
             writeFileSync(join(DOCS, `${seed}.json`), JSON.stringify(doc));
           }
-          const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
-            approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
-          if (!curtain) {
-            row.noCurtain = true;
-            continue;
-          }
-          const ring = samplePath(curtain).map(sample => sample.point);
-          if (ring.length > 2 && Math.hypot(ring[0][0] - ring.at(-1)![0], ring[0][1] - ring.at(-1)![1]) < 1e-6)
-            ring.pop();
-          let way = approach ? samplePath(approach).map(sample => sample.point) : undefined;
-          if (way && pointInPolygon(way.at(-1)!, ring)) way = way.reverse();
-          const gate = way?.[0];
-          const earthworks = doc.environment?.relief?.earthworks ?? [];
-          Object.assign(row, {
-            curtainMeters: Math.round(densify(ring, 1, true).length),
-            tiers: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:tier:`)).length,
-            outposts: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:outpost:`)).length,
-            neckDitches: earthworks.filter(w => w.id.startsWith(`${CASTLE_FEATURE_ID}:neck-ditch:`)).length,
-            approachViolations: (() => {
-              const geometry = fortApproachGeometry(doc);
-              return geometry ? checkFortApproach(geometry).length : 0;
-            })(),
-            wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
-            ...curtainMetrics(doc, ring, gate ? [gate] : []),
-            ...cutMetrics(doc, ring),
-            ...scarpPointMetrics(doc, ring),
-            ...(way ? { wayUp: routeMetrics(doc, way, ring) } : {})
-          });
+          Object.assign(row, measureFort(doc));
         }
 
     const groups = new Map<string, Record<string, unknown>[]>();
@@ -337,4 +343,39 @@ it.skipIf(!OUT)(
     );
   },
   3_600_000
+);
+
+/**
+ * Saved maps (K5, §11): each document in `CE_FORT_SCARP_SAVED` (a fort saved before the scarp, `<seed>.json`) is
+ * measured as it was saved, read by today's code (its ground must not change), and after its castle is restyled
+ * (the castle's works laid again, the scarp among them). Written to `CE_FORT_SCARP_OUT`.
+ */
+const SAVED = process.env.CE_FORT_SCARP_SAVED;
+it.skipIf(!SAVED || !OUT)(
+  "measures saved forts as saved and after their castle is restyled (castle scarp K5)",
+  () => {
+    const rows: Record<string, unknown>[] = [];
+    for (const file of readdirSync(SAVED!)
+      .filter(f => f.endsWith(".json"))
+      .sort()) {
+      const saved = JSON.parse(readFileSync(join(SAVED!, file), "utf8")) as VectorCityDocument,
+        // As the castle style control does: the town it adopted stays adopted after the castle is restyled.
+        owned = !!saved.urban && matchesVectorUrbanFingerprint(saved, saved.urban.adoptedFingerprint),
+        restyled = restyleVectorCastle(structuredClone(saved), "auto");
+      if (restyled && owned && restyled.urban) restyled.urban.adoptedFingerprint = vectorUrbanFingerprint(restyled);
+      if (restyled && DOCS) {
+        mkdirSync(DOCS, { recursive: true });
+        writeFileSync(join(DOCS, file.replace(/\.json$/, ".restyled.json")), JSON.stringify(restyled));
+      }
+      rows.push({
+        seed: file.replace(/\.json$/, ""),
+        savedErrors: validateVectorDocument(saved).length,
+        saved: measureFort(saved),
+        restyled: restyled ? { errors: validateVectorDocument(restyled).length, ...measureFort(restyled) } : null
+      });
+    }
+    mkdirSync(dirname(OUT!), { recursive: true });
+    writeFileSync(OUT!, `${JSON.stringify({ design: "docs/plan/ce-meshless-fort-castle-scarp.md", rows }, null, 1)}\n`);
+  },
+  600_000
 );
