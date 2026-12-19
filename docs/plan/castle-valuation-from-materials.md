@@ -1,21 +1,22 @@
-# 城の施設・建材量からの価値算出（Castle Valuation from Materials）
+# 城・建物の施設・建材量からの価値算出（Castle & Building Valuation from Materials）
 
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 設計案（段階 V1 完了。次は判断 §9 を確認し、段階 V2 の CE/MV 積算モジュール実装と校正へ進む） |
-| 対象 | CE meshless（`src/city-editor`）・FMG 経済（`src/extensions/economy`） |
-| 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
+| 状態 | 設計案（§9 の判断確認待ち。判断確定をもって段階 V1 完了とし、段階 V2 の実装・校正へ進む） |
+| 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
+| 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
 ---
 
 ## 0. 結論
 
-- CE の城を構成する施設（幕壁・塔・主塔・門楼・兵舎・橋・出郭など）の 3 次元寸法から、**石積み・木造・煉瓦・土工の体積**を積算し、FMG の建材品目（`Stone`・`Wood`・`Timber`・`Brick`・`Lime`・`Iron Ingot`・`Lead Ingot`）の必要単位数へ換算したうえで、FMG の価格を掛けて**城の価値（SP）**を算出する。
-- 中世の築城会計簿は m³ やトン単位の総資材量を直接記さないため、**体積は CE のジオメトリから幾何学的に積算**し、**建築費の一次史料が残る実在 3 城（ハーレック城・コンウィ城＋町壁・ガイヤール城）**の参照データを使って換算係数を校正する。
-- FMG の `Stone`（1 単位 = 1 t = 1 SP）は市場流通品の価格であり、現場採石・堀の掘削岩転用が主体の築城に物理重量（約 2.3 t/m³）をそのまま掛けると史料の約 3 倍になる。石積み 1 m³ あたりの FMG 市場調達等価量を **`0.748 SP/m³`**（既定価格時）に校正すると、実在 3 城の史料建築費（`£1 ≒ 1.62 SP` 換算）と **誤差 10% 以内** で一致し、既存の都市住宅価値（`getBurgSettlementValue`）のスケールとも整合する。
-- 進め方は **V1（本書＋MV モデル作製時の作業指示書）→ V2（CE/MV 共通の積算・評価モジュールの実装と参照城・生成砦での校正）→ V3（FMG `settlementValuation.ts` への反映）** の順とする。
-- MV（Model Viewer）で表示する単体モデル（建物・施設・城郭部品）の建材・内装資材の総量も同一の仕組みで扱う。3D モデルは軽量化のため各階の床や小屋組などの内部構造を省略して作られるため、メッシュ体積からの逆算ではなく、**モデル作製時の構造調査の段階で建材（`structure`）と内装用（`furnishings`）を宣言的メタデータ（`ModelMaterialSpec`）として定義**する（§6）。皮なめし場の皮やパン屋のパンなど建物に固定しない加工対象品・在庫は含めない。
+- 城や建物の必要資材と価値の算出を、**「層 1：物理的な建材・労務表（`PhysicalMaterialBill`）」**と**「層 2：FMG 単位・価値評価層（`evaluateMaterialBill`）」**の 2 層に明確に分離する。
+  - **層 1（物理量）**は、石材（kg）・石灰（kg）・木材/製材（m³）・煉瓦（m³）・釘（kg）・鉄（kg）・鉛（kg）・茅/瓦/ガラス（m²）・土工（m³）および施工労務（人日）を、現地調達の有無に関わらず**実物の物理量そのまま**で出力する。
+  - **層 2（評価）**は、物理量を FMG の品目単位へ変換したうえで、**現地調達率（`siteSourcedShare`：堀の掘削岩転用など）**と**労務単価（`laborDailyWageSp`）**および FMG の建材価格を掛けて価値（SP）を算出する。史料による校正は層 2 のパラメータだけで行い、層 1 の物理量を歪めない。
+- CE の城は `CastleKitInput`（生成された城）または `VectorCityDocument`（参照の城・手動編集文書）の 3 次元寸法から物理量を積算する。
+- MV（Model Viewer）で表示する単体モデル（建物・施設・城郭部品）は、描画軽量化で省略される内部構造（n 階建ての各階の床・階段・小屋組・基礎など）も含めた物理量を、**モデル作製前の構造調査段階で宣言的メタデータ（`ModelMaterialSpec`）として定義**する（§6）。家具や職人の工具は建材（`structure`）とは別に内装用（`furnishings`）として計上し、皮なめし場の皮やパン屋のパンなど建物に固定しない加工対象品・在庫は含めない。
+- 進め方は **V1（本書＋作業指示書の確定）→ V2（共通モジュール `src/buildings/materials/` の実装と参照城・生成砦での校正）→ V3（FMG `settlementValuation.ts` への反映）** の順とする。
 
 ---
 
@@ -23,214 +24,282 @@
 
 ### 1.1 目的
 
-1. CE の城の施設（`CastleKitInput`・`FORT_FACILITY_CATALOG`、および参照の城の `VectorCityDocument`）から、必要な建材の量（品目ごとの FMG 単位数）を再現性よく算出できるようにする。
-2. MV で表示する単体モデルについても、描画時に省略される内部構造を含めた**建材（`structure`）**と、家具・職人の工具などの**内装用（`furnishings`）**を分けて総量・価値（SP）を確認できるようにする。
-3. 算出した建材量に FMG の石材・木材・金属などの価格を掛けて、城および単体建物の資産価値（再調達価値）を SP 建てで評価できるようにする。
-4. 校正済みのモデルを、現在 `burg.group === "fort"` を `null` として除外している FMG の都市価値評価（`src/extensions/economy/generators/settlementValuation.ts`）へ反映できるようにする。
+1. CE の城の施設（`CastleKitInput`・`FORT_FACILITY_CATALOG`、および参照の城の `VectorCityDocument`）から、**必要な建材の物理量と施工労務（層 1）**および**FMG 単位数・資産価値（層 2）**を再現性よく算出できるようにする。
+2. MV で表示する単体モデルについても、描画時に省略される内部構造を含めた**建材（`structure`）**と、家具・職人の工具などの**内装用（`furnishings`）**を分けて物理量・FMG 単位・価値（SP）を確認できるようにする。
+3. 校正済みのモデルを、現在 `burg.group === "fort"` を `null` として除外している FMG の都市価値評価（`src/extensions/economy/generators/settlementValuation.ts`）へ反映できるようにする。
 
 ### 1.2 範囲外（本設計では扱わない）
 
-- 城の建設に伴う月次の市場在庫引き落としや建設雇用の動的シミュレーション（将来拡張の入力として本書で算出する建材表 `CastleMaterialBill` を流用できる形にはする）。
+- 城の建設に伴う月次の市場在庫引き落としや建設雇用の動的シミュレーション（将来拡張の入力として、層 1 の `PhysicalMaterialBill` と層 2 の `FmgMaterialBill` をそのまま流用できる形にする）。
 - メッシュあり（mesh-first）CE への対応。
-- 城の維持費・守備隊給与の算出（本設計は城の建設・再調達価値のみを扱う）。
+- 城の維持費・守備隊給与の算出（本設計は建設・再調達価値のみを扱う）。
 
 ---
 
 ## 2. 史料の根拠と FMG 通貨・建材単価の基準
 
-### 2.1 通貨換算基準
+### 2.1 通貨・賃金基準
 
-`src/extensions/economy/generators/goods-generator.ts` の `Silver Ingot`（`value: 5`、`unit: "kg"`）の定義に従い、FMG の通貨単位 `1 SP` は **銀 0.2 kg（200 g）** に相当する。
-1300 年頃のイングランド・ポンド `£1`（240 ペンス × 約 1.35 g ≒ 銀 324 g）は、FMG 通貨で **`£1 ≒ 1.62 SP`** となる。
+- **通貨基準**（`src/extensions/economy/generators/goods-generator.ts` の `Silver Ingot`：`value: 5`、`unit: "kg"`）：`1 SP ≒ 銀 0.2 kg（200 g）`。1300 年頃のイングランド・ポンド `£1`（240 ペンス × 約 1.35 g ≒ 銀 324 g）は **`£1 ≒ 1.62 SP`** に相当する。
+- **賃金基準**（[labor-per-good.md](labor-per-good.md) §10・[wage-multiple-1300.md](wage-multiple-1300.md)）：1300 年の FMG 既定賃金（倍率 5）で働き手 1 人・月 ≒ `0.143 SP`、1 か月 `20.8` 労働日として、一般労働者の基準日当は **`約 0.0069 SP/人日`**。石工・大工など熟練工と一般人夫の混合平均日当（史料の 2〜4 ペンス/日 ≒ £0.008〜£0.017/日 ≒ **`0.013〜0.027 SP/人日`**）を層 2 の労務単価の基準帯とする。
 
-### 2.2 校正に使う実在 3 城の史料建築費
+### 2.2 史料の整理（参照の城 24 城のうち会計記録が残る城）
 
-[ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md) §6.1 の 17 城のうち、築城全体の一次会計簿が残る 3 城を基準とする。
+[ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md) §6.1 の 24 城（および §6.3 の追加城）のうち、建築費の一次史料が残る城を「校正用ベンチマーク」と「部分史料のみ（初期校正には使わない）」に分ける。
 
-| 城（参照 ID） | 築城時期 | 一次史料 | 史料の建築費 | FMG 換算（SP） | 範囲の注意 |
+#### A. 初期校正のベンチマークに使う 3 城（築城全体の会計簿が残る）
+
+| 城（参照 ID） | 築城時期 | 一次史料 | 史料の建築費 | FMG 換算（SP） | 参照データ上の注意 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ハーレック城** (`harlech`) | 1283–1289 | イングランド財務府会計簿（Pipe Rolls E 372 / Particulars E 101、A. J. Taylor 集計） | 約 £8,190（主工事）〜£9,500（付帯込み） | **13,300〜15,400 SP** | **城単体**。基準として最も純度が高い |
-| **コンウィ城と町の城壁** (`conwy`) | 1283–1287/89 | 同上 | 約 £14,500〜£15,000 | **23,500〜24,300 SP** | 城本体と約 1.3 km の町壁が合算計上 |
-| **ガイヤール城** (`gaillard`) | 1196–1198 | ノルマンディー財務府会計簿（Norman Exchequer Rolls） | 地域予算 48,878 リーヴル（城本体推定 £10,000〜£12,000） | **16,200〜19,400 SP** | 4 リーヴル・アンジュヴァン ≒ £1 |
+| **コンウィ城と町の城壁** (`conwy`) | 1283–1287/89 | 同上 | 約 £14,500〜£15,000 | **23,500〜24,300 SP** | 城本体と約 1.3 km の町壁が合算計上。**参照データには町壁の塔（実物 21 基）が含まれておらず、町壁の描画幅（2.4 m）も実寸（約 1.7 m）より太い** |
+| **ガイヤール城** (`gaillard`) | 1196–1198 | ノルマンディー財務府会計簿（Norman Exchequer Rolls） | 地域予算 48,878 リーヴル（城本体推定 £10,000〜£12,000） | **16,200〜19,400 SP** | 4 リーヴル・アンジュヴァン ≒ £1。城本体のみの切り分けには推定幅がある |
 
-### 2.3 FMG の建材品目と既定価格
+#### B. 部分史料・別時代史料が残る城（V2 以降の個別検証にのみ参照し、初期校正には使わない）
 
-`src/extensions/economy/generators/goods-generator.ts` および [goods-physical-units.md](goods-physical-units.md) の定義は次の通り。
+| 城 | 残存史料の概要 | 初期校正に使わない理由 |
+| :--- | :--- | :--- |
+| **コーフ城** (`corfe`) | ジョン王・ヘンリー 3 世期の Pipe Rolls（居館 Gloriette 建設費 £275、治世合計 £500 超など） | 築城全体ではなく部分的な増築・改修費のみ（単体施設の妥当性確認には有用） |
+| **バンバラ城** (`bamburgh`) | 12〜13 世紀の Pipe Rolls（壁・門・倉庫の改修・維持費） | 同上 |
+| **ビーストン城** (`beeston`) | 王領編入後（ヘンリー 3 世・エドワード 1 世期）の工事記録 | 創築時（チェスター伯期）の会計簿が欠落 |
+| **エディンバラ城** (`edinburgh`) | スコットランド財務府会計簿（大広間 1511 年頃、ハーフムーン砲台 1573–1588 年など） | 数世紀にわたる増改築の累積で、単一工事の総計が取れない |
+| **ベッリンツォーナ** (`bellinzona`) | ミラノ公国（スフォルツァ家）公文書館の 1486–1487 年二重壁（Murata）再建記録 | 参照データのカステルグランデ全体ではなく壁の一部改修記録 |
+| **ケーニヒシュタイン要塞** (`konigstein`) | ザクセン選帝侯による 1589 年以降の近世要塞化記録 | 近世要塞であり、かつ参照データ未作成（保留中） |
+| **ホーエンツォレルン城** (`hohenzollern`) | 1850–1867 年のプロイセン王室再建予算（ターラー建て） | 19 世紀のネオゴシック再建で中世築城の尺度と異なる |
+| **ヴェルサイユ宮殿**・**ノイシュヴァンシュタイン城**（§6.3） | 王室建築会計（Comptes des Bâtiments du Roi 等）・19 世紀建設費記録 | 守りの城ではなく宮殿であり、近世・近代の装飾費が支配的 |
 
-| 品目名（`Good.name`） | 単位（`unit`） | 物理量（設計値） | 既定 `value`（SP） | 城での主な用途 |
-| :--- | :--- | :--- | :--- | :--- |
-| `Stone` | `pallet` | 1 t | `1` | 幕壁・塔・主塔・橋脚の石積み |
-| `Wood` | `pile` | 10 m³（約 6.5 t） | `1` | 足場・仮設・木柵・石灰焼成燃料 |
-| `Timber` | `beam` | 約 7.5 m³ | `3` | 床梁・屋根組・跳ね橋・木造主塔 |
-| `Brick` | `wain` | — | `2` | 煉瓦造・近世稜堡の被覆・内装 |
-| `Lime` | `sack` | 50 kg（レシピ `Stone: 1`） | `2` | 石灰モルタル（`Slaked Lime` は `value: 3`） |
-| `Iron Ingot` | `wagon` | 1 t | `8` | 門扉金具・落とし格子・釘・石工工具消耗 |
-| `Lead Ingot` | `wagon` | 1 t（≒ 1 fother） | `7` | 主塔・塔・門楼の防水屋根 |
+※ ボディアム城（私領城郭で会計簿散逸）、ケリビュス城・ペイルペルテューズ城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城などは築城当時の会計簿がほぼ残っていない。
+
+### 2.3 FMG の建材・内装品目と物理単位・既定価格
+
+`src/extensions/economy/generators/goods-generator.ts` および [goods-physical-units.md](goods-physical-units.md) の実定義に合わせる。
+
+| 品目キー | `Good.name` | FMG 単位 | 1 単位の物理量（層 1 → 層 2 換算） | 既定 `value` | 主な用途 |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `stone` | `Stone` | `pallet` | `1,000 kg`（1 t） | `1` | 基礎・幕壁・塔・主塔・橋脚の石積み |
+| `marble` | `Marble` | `pallet` | `1,000 kg`（1 t） | `8` | 高級装飾・宮殿・礼拝堂の石材 |
+| `lime` | `Lime` | `sack` | `50 kg` | `2` | 石灰モルタル・漆喰 |
+| `wood` | `Wood` | `pile` | `10 m³`（約 6.5 t） | `1` | 足場・丸太柵・粗材・石灰焼成燃料 |
+| `timber` | `Timber` | `beam` | `7.5 m³` | `3` | 柱・梁・床板・階段・小屋組・跳ね橋・家具 |
+| `brick` | `Brick` | `wain` | 暫定 `1.5 m³`（煉瓦積み体積。`goods-physical-units.md` では個数予定のため V2 で暫定定数化） | `2` | 煉瓦壁・近世稜堡・窯 |
+| `firebrick` | `Firebrick` | `wain` | 暫定 `1.5 m³` | `6` | 鍛冶炉・高温窯の耐火部（工業・高温炉向け） |
+| `nails` | `Nails` | `keg` | `100 kg` | `3` | 木造の釘・一般建築金物 |
+| `ironIngot` | `Iron Ingot` | `wagon` | `1,000 kg`（1 t） | `8` | 城門の落とし格子・大蝶番・補強鉄帯・石工工具消耗・金床 |
+| `leadIngot` | `Lead Ingot` | `wagon` | `1,000 kg`（1 t ≒ 1 fother） | `7` | 主塔・塔・礼拝堂の防水鉛屋根 |
+| `reeds` | `Reeds` | `bundle` | 暫定 `10 m²`（茅葺き屋根面積） | `1` | 茅葺き屋根 |
+| `ceramics` | `Ceramics` | `wain` | `465 kg`（陶器瓦 ≒ 屋根面積 `10 m²`、45 kg/m² 換算） | `4` | **屋根瓦（瓦は `Ceramics` に一本化）**・内装器 |
+| `glass` | `Glass` | `wain` | 暫定 `10 m²`（板ガラス面積） | `6` | 高級建築・礼拝堂の窓ガラス |
+| `cloth` | `Cloth` | `wardrobe bolt` | `4,000 kg`（1,000 揃い相当） | `98` | 内装用（寝具・天蓋・祭壇布などごく少量） |
+| `copperIngot` | `Copper Ingot` | `wagon` | `1,000 kg`（1 t） | `8.5` | 内装用（銅釜・醸造設備・高級屋根） |
+| `tools` | `Tools` | `set` | `500 kg` | `14` | 内装用（工房の職人工具一式） |
 
 ### 2.4 既存都市評価とのスケール整合
 
-`src/extensions/economy/generators/settlementValuation.ts`（`getBurgSettlementValue`）では、住宅 1 戸あたり `WOOD_PER_DWELLING = 2.0`、`STONE_PER_DWELLING = 1.6`、`BRICK_PER_DWELLING = 1.6` を文化の配合（`HousingRecipe`）で按分しており、既定価格での住宅 1 戸価値は約 **2〜5 SP** である。
-人口 1,000 人（約 200 戸）の町の住宅価値は **600〜1,000 SP** 程度となり、ハーレック級の王立石城（約 **14,000 SP**）はその 15〜20 倍に相当する。中世イングランド王国の年間経常歳入（£30,000〜£50,000 ≒ 50,000〜80,000 SP）に対し、ハーレック城 1 城が歳入の 2〜3 割を占めた史実の重みと整合する。
+`src/extensions/economy/generators/settlementValuation.ts`（`getBurgSettlementValue`）では、住宅 1 戸あたり約 **2〜5 SP** で評価される。人口 1,000 人（約 200 戸）の町の住宅価値は **600〜1,000 SP** 程度であり、ハーレック城（約 **13,300〜15,400 SP**）は中世住宅 3,000〜7,000 戸分に相当する。中世イングランド王国の年間経常歳入（£30,000〜£50,000 ≒ 50,000〜80,000 SP）と比べると、ハーレック城の **6 年間の総工費** が年間経常歳入の約 2〜3 割に当たるという史実の規模感と整合する。
 
 ---
 
-## 3. 施設・構造要素からの幾何体積の積算
+## 3. 層 1：施設・構造要素からの幾何体積と物理量の積算
 
-積算の対象は、構造を直接持つ `CastleKitInput`（生成された城）と、保存データである `VectorCityDocument`（参照の城や手動編集後の城）の 2 経路とする。どちらも最終的には共通の中間集計（**石積み体積 $V_{\text{stone}}$・煉瓦体積 $V_{\text{brick}}$・木造材積 $V_{\text{timber}}$・土工体積 $V_{\text{earth}}$・施設固有加算**）へ落とし込む。
+積算の入口は `CastleKitInput`（生成された城）、`VectorCityDocument`（参照の城・手動編集文書）、および `ModelMaterialSpec`（MV 単体モデル、§6）の 3 経路とし、すべて共通の **物理建材・労務表（`PhysicalMaterialBill`）** を出力する。
 
 ### 3.1 `CastleKitInput`（生成された城）からの積算規則
 
-`src/buildings/fortresses/castleKit.ts` の各要素を次のように積算する。
+`src/buildings/fortresses/castleKit.ts` の実定義に沿って各要素を積算する。
 
-| 要素（型） | 体積・面積の算出式 | 充填率・資材種別 | 備考 |
+| 要素（型） | 体積・面積の算出式 | 充填率・資材種別 | コード整合・重複補正 |
 | :--- | :--- | :--- | :--- |
-| **幕壁・内郭壁** (`KitWall`) | 各区間の延長 $L_i \times \text{thicknessMeters} \times (\text{heightMeters} + \text{skirt}_i)$ | `material === "stone"` → 石積み `1.0`。<br>`material === "timber"` → 木造 `0.60`（丸太柵の空隙・断面補正） | `segmentSkirtMeters[i]` があればそれを使い、無ければ `skirtMeters ?? 0` |
-| **塔** (`KitTower`) | 底面積 $A \times (\text{heightMeters} + \text{skirtMeters})$。<br>`drum` / `gun` は $\pi r^2$、`square` / `watch` は $(2r)^2$ | `watch`（木造物見塔）→ 木造 `0.25`。<br>`drum` / `square` / `gun` → 石積み `0.55` ＋ 各階床・屋根の木材 $0.08 \times A \times \text{階数}$ | 階数は $\max(1, \lfloor \text{heightMeters} / 4.0 \rfloor)$。`drum` / `square` は屋根用 `Lead Ingot` を加算 |
-| **稜堡** (`KitBastion`) | 多角形面積 $A$、外周長 $P$、高さ $H$ | 外周石張り・胸壁（石積みまたは煉瓦）：$P \times 2.0 \times H$。<br>内部盛土（土工）：$\max(0, A \times H - V_{\text{revet}})$ | `bastion-citadel` で使用。煉瓦比率は文化・時代で切替可能（§4） |
-| **郭内建物** (`KitBuilding`) | 多角形面積 $A$、外周長 $P$、高さ $H$、階数 $N$（`FORT_FACILITY_CATALOG` があれば `storeys`、無ければ $\max(1, \lfloor H / 3.5 \rfloor)$） | 下表（3.1.1）の施設区分別ルールを適用 | `fortFacilityId` があればカタログの `storeys`・`roof`・`category` を参照 |
-| **城門** (`KitGate`) | 壁の開口部自体は幕壁と重複するため体積は増やさず、門扉・落とし格子・補強枠を固定加算 | `material === "stone"` → 門 1 基あたり石積み `+15 m³`・木造 `+4 m³`・`Iron Ingot` `+0.4`。<br>`timber` → 木造 `+3 m³`・`Iron Ingot` `+0.1` | 独立した門楼（`fort.gatehouse.*`）がある場合は建物側で別途積算 |
-| **外堡** (`KitOutwork`) | `outline` の周長 $P$ × `widthMeters` × 高さ（`barbican` 7 m、`ravelin` 5 m）＋基礎スカート | `barbican` → 石積み `1.0`。<br>`ravelin` → 外皮石積み `0.35` ＋ 土工 `0.65` | 通路開口（`passages`）の幅分を周長から差し引く |
-| **モット** (`KitMotte`) | 円錐台体積 $\frac{\pi H}{3}(R^2 + Rr + r^2)$ | 土工 `1.0` | 盛土体積として土工単価を適用 |
-| **橋・高架・階段** (`KitBridge`) | 長さ $L = \|\text{to} - \text{from}\|$、幅 $W$、平均高さ $H_{\text{avg}}$ | `viaduct` → 石積み $L \times W \times (2.5 + 0.35 \times H_{\text{pier}})$。<br>`stone-arch` → 石積み $L \times W \times 2.2$。<br>`drawbridge` → 木造 $L \times W \times 0.45$ ＋ `Iron Ingot` `+0.3`。<br>`ramp` / `stair` → 石積みまたは土工（`material` に従う） | `pierFloorMeters` から橋脚高 $H_{\text{pier}}$ を算出 |
+| **幕壁・内郭壁** (`KitWall`) | 各区間の延長 $L_i \times \text{thicknessMeters} \times (\text{heightMeters} + \text{skirt}_i)$ | `material === "stone"` → 石積み `1.0`。<br>`material === "timber"` → 木造 `0.60` | `segmentSkirtMeters[i]` 優先、無ければ `skirtMeters ?? 0`。**壁上にある塔との重複体積 $2r \times \text{thickness} \times \min(H_{\text{wall}}, H_{\text{tower}})$ を差し引く**（塔の中心が壁線から $r$ 以内にある場合） |
+| **塔** (`KitTower`) | 底面積 $A \times (\text{heightMeters} + \text{skirtMeters})$。<br>`drum` / `gun` は $\pi r^2$、`square` / `watch` は $(2r)^2$ | `watch`（木造物見塔）→ 木造 `0.25`。<br>`drum` / `square` / `gun` → 石積み `0.55` ＋ 各階床の製材 $0.08 \times A \times N$ | 階数 $N = \max(1, \lfloor H / 4.0 \rfloor)$。`drum` / `square` の石造塔は屋上防水の鉛板 `35 kg/m²` × $A \times 0.6$（胸壁内側の屋根面積）を加算 |
+| **稜堡** (`KitBastion`) | 多角形面積 $A$、外周長 $P$、高さ $H$ | 外周被覆（石積みまたは煉瓦）：$P \times 2.0 \times H$。<br>内部盛土（土工）：$\max(0, A \times H - V_{\text{revet}})$ | `bastion-citadel` で使用 |
+| **郭内建物** (`KitBuilding`) | 多角形面積 $A$、外周長 $P$、高さ $H$、階数 $N$（`FORT_FACILITY_CATALOG` があれば `storeys`、無ければ $\max(1, \lfloor H / 3.5 \rfloor)$） | 下表（3.1.1）の区分別ルールを適用 | `fortFacilityId` があれば `ModelMaterialSpec` 登録済みの施設はその宣言値を優先し、未登録時のみ幾何積算を使う |
+| **城門** (`KitGate`) | 壁の開口部は幕壁と相殺せず、門扉・落とし格子・補強枠を固定加算 | `material === "stone"` → 石積み `+15 m³`・製材 `+4 m³`・鉄 `+400 kg`。<br>`timber` → 製材 `+3 m³`・鉄 `+100 kg` | 独立した門楼（`fort.gatehouse.*`）は建物側で別途積算 |
+| **外堡** (`KitOutwork`) | `outline` の周長 $P$ から通路開口幅（`passages.length × widthMeters`）を引いた有効延長 $P_{\text{eff}} \times \text{thickness} \times (\text{height} + \text{skirt})$ | `castleKit.ts` の定数 `OUTWORK` に一致させる：<br>`barbican` → 厚 `1.4 m`・高 `6.0 m`・石積み `1.0`。<br>`ravelin` → 厚 `3.0 m`・高 `3.5 m`・外皮石積み `0.35` ＋ 土工 `0.65` | **`KitOutwork.widthMeters` は壁厚ではなく通路幅**（`castleKit.ts` L539–570） |
+| **モット** (`KitMotte`) | 円錐台体積 $\frac{\pi H}{3}(R^2 + Rr + r^2)$ | 土工 `1.0` | 盛土体積として計上 |
+| **橋・高架・階段** (`KitBridge`) | 長さ $L = \|\text{to} - \text{from}\|$、幅 $W$、橋脚高 $H_{\text{pier}}$ | `viaduct` → 石積み $L \times W \times (2.5 + 0.35 \times H_{\text{pier}})$。<br>`stone-arch` → 石積み $L \times W \times 2.2$。<br>`drawbridge` → 製材 $L \times W \times 0.45$ ＋ 鉄 `+300 kg`。<br>`ramp` / `stair` → `material` に応じ石積みまたは土工 | `pierFloorMeters` から $H_{\text{pier}}$ を算出 |
 
 #### 3.1.1 `KitBuilding`（`FORT_FACILITY_CATALOG` 対応）の区分別ルール
 
-`src/city-editor/generators/vector/generation/fortFacilities.ts` の 20 施設および従来の `KitBuilding["kind"]` を 5 区分に分類する。
-
-| 区分 | 該当する `fortFacilityId` / `kind` | 石積み体積（m³） | 木造材積（m³） | 固有加算（鉄・鉛・掘削） |
+| 区分 | 該当する `fortFacilityId` / `kind` | 石積み（m³） | 製材（m³） | 屋根・固有加算 |
 | :--- | :--- | :--- | :--- | :--- |
-| **重厚石造（主塔・門楼）** | `fort.keep-tower.*`・`fort.gatehouse.*`・`fort.barbican-gate`・`fort.guard-post` / `keep` | $A \times (H + \text{skirt}) \times 0.45$ | $A \times N \times 0.12$（床梁・階段・扉） | `roof === "battlements"` は屋根鉛 $A \times 0.008$ t、門楼は `Iron Ingot` `+0.5` |
-| **石造居館・礼拝堂** | `fort.officers-hall`・`fort.chapel` / `hall`・`chapel`・`residence` | $P \times 0.9 \times (H + \text{skirt})$ | $A \times (N \times 0.10 + 0.18)$（床＋切妻屋根組） | `chapel` は屋根鉛 $A \times 0.006$ t |
-| **石壁＋木造兵舎・兵站** | `fort.barracks.*`・`fort.curtain-barracks.module`・`fort.granary`・`fort.infirmary`・`fort.armory-smithy` / `barracks`・`service` | $P \times 0.65 \times (H + \text{skirt})$ | $A \times (N \times 0.10 + 0.15)$ | `armory-smithy` は炉・金床分で `Iron Ingot` `+0.5` |
-| **軽構造・木造主体** | `fort.stables` / `timber-keep` | `stables`: 基礎のみ $P \times 0.5 \times 1.5$。<br>`timber-keep`: `0` | $A \times (N \times 0.18 + 0.22)$ | — |
+| **重厚石造（主塔・門楼）** | `fort.keep-tower.*`・`fort.gatehouse.*`・`fort.barbican-gate`・`fort.guard-post` / `keep` | $A \times (H + \text{skirt}) \times 0.45$ | $A \times N \times 0.12$ | `roof === "battlements"` は鉛板 `35 kg/m²` × $A \times 0.7$。門楼は鉄 `+500 kg` |
+| **石造居館・礼拝堂** | `fort.officers-hall`・`fort.chapel` / `hall`・`chapel`・`residence` | $P \times 0.9 \times (H + \text{skirt}) \times 0.85$ | $A \times (N \times 0.10 + 0.18)$ | `chapel` は鉛板 `35 kg/m²` × $A \times 1.1$（または瓦 `1.25 A`） |
+| **石壁＋木造兵舎・兵站** | `fort.barracks.*`・`fort.curtain-barracks.module`・`fort.granary`・`fort.infirmary`・`fort.armory-smithy` / `barracks`・`service` | $P \times 0.65 \times (H + \text{skirt}) \times 0.85$ | $A \times (N \times 0.10 + 0.15)$ | 屋根瓦 `1.25 A`（m²）。`armory-smithy` は炉の石/煉瓦 `+6 m³`（金床・工具は `furnishings`） |
+| **軽構造・木造主体** | `fort.stables` / `timber-keep` | `stables`: 基礎のみ $P \times 0.5 \times 1.5$。<br>`timber-keep`: `0` | $A \times (N \times 0.18 + 0.22)$ | 屋根茅または瓦 `1.25 A`（m²） |
 | **井戸・貯水槽** | `fort.well-cistern` / `roof === "well"` | 石枠・貯水槽 `35 m³` | 上屋 `3 m³` | 岩盤・井戸掘削として土工 `80 m³` |
-
-※ 橋梁系カタログ（`fort.viaduct-pier.module`・`fort.stone-bridge.module`・`fort.drawbridge-span`）が `KitBuilding` として渡された場合も、`KitBridge` と同じ規則（橋脚は中実石積み、石橋はアーチ充填率 `0.45`、跳ね橋は木造＋鉄）で積算する。
 
 ### 3.2 `VectorCityDocument`（参照の城・手動編集文書）からの積算規則
 
-参照の城（`src/city-editor/data/references/castles/*.json`）は `FortressPlan` を持たず、壁の道と押し出しの配置で構成される（[ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md) §5.2）。文書から直接積算する関数 `estimateDocumentCastleValuation(doc)` では次を読む。
+参照の城（`src/city-editor/data/references/castles/*.json`）のように `FortressPlan` を持たない文書では次を読む。
 
-1. **幕壁**（`doc.paths` のうち `role === "wall"`）：
-   - 各区間の延長 $L$、幅 $W = \text{width.leftMeters} + \text{width.rightMeters}$。
-   - 高さ $H$ は文書に壁高が無い場合、既定値（内郭 `11 m`、外郭・町壁 `8 m`、単郭 `10 m`）を使う。参照の城の検算では、`wall:town-walls` のように描画幅が実寸より太いケースを診断項目として併記できるようにする。
-2. **塔・主塔・門楼**（`doc.placements` のうち `display.provenance === "massing"` かつ町屋 `reference:house:*` 以外）：
-   - `site.outer`（または `display.footprint`）の面積 $A$ と `display.heightMeters` から、面積 `120 m²` 未満を塔（充填率 `0.55`）、`120 m²` 以上を主塔・門楼（充填率 `0.45`）として積算する。
-   - `reference:house:*`（城外の町の家）は城の積算から除外する。
+1. **幕壁**（`doc.paths` のうち `role === "wall"`）：区間延長 $L$、幅 $W = \text{leftMeters} + \text{rightMeters}$、既定壁高（内郭 `11 m`、外郭・町壁 `8 m`、単郭 `10 m`）。壁上の塔との重複体積は 3.1 と同様に差し引く。
+2. **塔・主塔・門楼**（`doc.placements` のうち `display.provenance === "massing"` かつ町屋 `reference:house:*` 以外）：面積 `120 m²` 未満を塔（充填率 `0.55`）、`120 m²` 以上を主塔・門楼（充填率 `0.45`）として積算する。`reference:house:*` は除外する。
 3. **門**（`doc.connections.gates`）：門 1 基あたり `KitGate` と同じ固定加算を適用する。
 
-### 3.3 土工（掘削・盛土）の扱い
+### 3.3 幾何体積 → 層 1（物理的な建材・労務表）の換算定数
 
-堀（`VectorEarthwork` の `kind === "ditch"`）、モット（`KitMotte`）、稜堡の盛土（`KitBastion`）は石材・木材を直接消費しないが、築城費における掘削・運搬人件費（史料の 10〜20%）に相当する。
-土工は独立した体積 $V_{\text{earth}}$（m³）として集計し、**掘削道具消耗（`Iron Ingot`）と労務等価（`Wood` または地域の賃金基準）**へ換算する（§4.2）。
+ここは**物理法則・建築実測に基づく実量のみ**を扱い、市場調達率や価格調整は混ぜない。
 
----
-
-## 4. 体積 → FMG 建材単位の換算係数（史料校正モデル）
-
-### 4.1 なぜ物理重量そのままではなく「市場調達等価量」を使うのか
-
-砂岩・石灰岩の石積み 1 m³ は物理的には石材約 1.8〜2.0 t ＋モルタル約 0.35 t である。これを FMG の `Stone`（1 t = 1 SP）にそのまま掛けると石材だけで `2.0 SP/m³` 以上になり、ハーレック城（石積み約 18,900 m³）は `38,000 SP` 超となって史料（`13,300〜15,400 SP`）の約 2.5〜3 倍に膨らむ。
-
-これは、FMG の `Stone` が「市場で購入する運搬・切出し済みの石材」の価格であるのに対し、中世の築城では石材の大部分を**城の堀の掘削岩や近隣の王領・領主領の石切場から現地調達**し、壁の芯には割栗石（rubble core）を用いたためである。
-
-そこで、**石積み 1 m³ あたりの FMG 市場調達等価量**を「現地採石＋野面積み＋施工労務込みで市場価格に引き直した等価単位数」として次のように定義する。これにより、既定価格で史料の単価（**約 `0.75 SP/m³`**）に一致しつつ、石材・木材・金属の地域価格差にも連動する。
-
-### 4.2 換算係数テーブル（初期値・段階 V2 で校正）
-
-| 集計体積 / 項目 | `Stone` | `Lime` | `Wood` | `Timber` | `Brick` | `Iron Ingot` | `Lead Ingot` | 既定価格時の単価（SP） |
+| 構造体積 1 m³ あたり | 石材 (`stoneKg`) | 石灰 (`limeKg`) | 煉瓦 (`brickM3`) | 粗材/足場 (`woodM3`) | 製材 (`timberM3`) | 釘 (`nailsKg`) | 鉄 (`ironKg`) | 労務 (`laborPersonDays`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **石積み 1 m³**（標準中世石城） | `0.50` | `0.05` | `0.08` | `0` | `0` | `0.005` | `0.004` | **`0.748 SP/m³`** |
-| **煉瓦積み 1 m³**（煉瓦造・近世稜堡） | `0.10` | `0.06` | `0.06` | `0` | `0.25` | `0.005` | `0.002` | **`0.834 SP/m³`** |
-| **木造 1 m³**（床梁・屋根・木柵・跳ね橋） | `0` | `0` | `0` | `0.133` | `0` | `0.005` | `0` | **`0.439 SP/m³`** |
-| **土工 1 m³**（堀掘削・モット・稜堡盛土） | `0` | `0` | `0.04` | `0` | `0` | `0.002` | `0` | **`0.056 SP/m³`** |
+| **石積み 1 m³**（砂岩・石灰岩、モルタル 20%） | `2,200 kg` | `75 kg` | `0` | `0.35 m³` | `0` | `0` | `2 kg`（工具消耗） | `16 人日` |
+| **煉瓦積み 1 m³** | `0` | `90 kg` | `1.0 m³` | `0.25 m³` | `0` | `0` | `1 kg` | `12 人日` |
+| **木造・製材 1 m³**（床・小屋組・木柵） | `0` | `0` | `0` | `0.20 m³`（端材・仮設） | `1.0 m³` | `10 kg` | `2 kg` | `8 人日` |
+| **土工 1 m³**（堀掘削・モット・稜堡盛土） | `0` | `0` | `0` | `0.05 m³`（土留め等） | `0` | `0` | `0.5 kg`（鶴嘴等消耗） | `1.5 人日` |
 
-※ 施設固有加算で計上した `Lead Ingot`（主塔・礼拝堂の屋根鉛）および `Iron Ingot`（門・跳ね橋・鍛冶場）は上記とは別に加算する。石積み側の `Lead Ingot`（`0.004`）は、参照の城のように屋根種別を持たない入力での按分値とし、施設別に屋根鉛を直接加算する場合は二重計上しない（`0` にする）。
-
-### 4.3 城の価値の算出式
-
-品目ごとの必要単位数 $q_g$（`CastleMaterialBill`）と、FMG の単価 $p_g$（既定 `good.value` または最寄り市場の `marketGood.price`）から次で算出する。
-
-$$
-V_{\text{raw}} = \sum_{g} q_g \cdot p_g
-$$
-
-$$
-V_{\text{castle}} = V_{\text{raw}} \times f_{\text{quality}}(\text{fortificationQuality})
-$$
-
-ここで $f_{\text{quality}}(Q) = 0.5 + \frac{\operatorname{clamp}(Q, 0, 100)}{100}$ は `settlementValuation.ts` の `qualityFactor` と同一（既定 $Q = 50$ で `1.0×`、$Q = 0$ で `0.5×`、$Q = 100$ で `1.5×`）とする。
+- 石灰 `75 kg/m³`（`1.5 sack`）は、モルタル比 20%（0.2 m³/m³）× 石灰：砂 ≒ 1：3 の実量である。
+- 石積み労務 `16 人日/m³` は、採石・運搬・石積み・モルタル練り込みの中世築城実測（ハーレック城 約 18,300 m³ ÷ 延べ約 30〜35 万人日 ≒ 16〜19 人日/m³）に基づく。
+- 屋根の鉛板は `35 kg/m²`（厚さ約 3 mm の中世鋳造鉛板）を別途加算する。
 
 ---
 
-## 5. 実在 3 城（CE 参照データ）による初期検算
+## 4. 層 2：FMG 単位への変換と価値評価（史料校正層）
 
-`src/city-editor/data/references/castles/` の 3 城の実測ジオメトリに §3・§4 の初期係数を当てた結果は以下の通り。
+### 4.1 物理量 → FMG 単位の純粋変換
 
-| 城（参照 JSON） | 実測ジオメトリ（幕壁・塔・主塔/門楼） | 推定石積み体積 | モデル算出価値（SP） | 史料建築費（SP 換算） | 差分 |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **ハーレック城** (`harlech.json`) | 外壁 260 m（幅 2.4 m）・内壁 200 m（幅 3.6 m）・円塔 4 基・大門楼 1 棟・郭内建物 | 約 18,900 m³ | **約 14,200 SP** | 13,300〜15,400 SP | **範囲内** |
-| **コンウィ城＋町壁** (`conwy.json`) | 町壁 1,272 m（※実寸厚 1.7 m 補正）・城壁 236 m（幅 4.0 m）・円塔 8 基 | 約 34,800 m³ | **約 26,100 SP** | 23,500〜24,300 SP | **+7%** |
-| **ガイヤール城** (`gaillard.json`) | 幕壁 3 重 計 635 m（幅 3.0 m）・主塔 1 基・外郭塔 2 基 | 約 21,700 m³ | **約 16,300 SP** | 16,200〜19,400 SP | **範囲内** |
+層 1 の `PhysicalMaterialBill` を §2.3 の物理単位表で割り、**総必要 FMG 単位数（`totalMaterials: FmgMaterialBill`）**を出す。これは「城や建物を建てるのに物理的に必要な資材の総量」を表す。
 
-### 段階 V2 の校正で確認する項目
+### 4.2 価値（SP）の評価式（現地調達率と労務単価）
 
-1. **生成された砦（`fort`）の人口帯別分布**：人口 50・200・500・1,000 人の生成砦で算出価値がどう推移するか（小規模な木柵砦 `motte-bailey` が数百〜1,000 SP 台、大規模な同心円石城 `concentric` が 10,000〜20,000 SP 台に収まるか）。
-2. **様式別の妥当性**：`motte-bailey`（木造＋モット土工）と `concentric`（石造）と `bastion-citadel`（稜堡・煉瓦＋土工）の価格比が史実の感覚（木造モットは石城の 1/5〜1/10 程度）に合うか。
-3. **参照の城の壁幅の扱い**：`conwy.json` の町壁（`wall:town-walls`）は描画用の `halfWidthMeters: 1.2`（幅 2.4 m）で保存されており、そのまま掛けると体積が約 2 割大きく出る。積算時の壁厚補正（または参照用メタデータ）の要否を確認する。
+史料の築城会計簿（A. J. Taylor の分析）では、石材・石灰石・粗材の大半は王領・領主領の石切場や城の堀の掘削岩・近隣森林から現地調達されており、現金支出の **60〜70% が労務費（人件費）**、残りが輸送・金属・購入資材である。
+これを再現するため、評価層では品目ごとに**現地調達率 $s_g \in [0, 1]$**（`siteSourcedShare`）を適用し、市場購入分の建材費と施工労務費を合算する。
+
+$$
+V_{\text{materials}} = \sum_{g} q_g \cdot (1 - s_g) \cdot p_g
+$$
+
+$$
+V_{\text{labor}} = L_{\text{days}} \cdot w_{\text{day}}
+$$
+
+$$
+V_{\text{total}} = V_{\text{materials}} + V_{\text{labor}}
+$$
+
+- **現地調達率の既定プロファイル（`ValuationProfile`）**：
+  - **`castle-site-sourced`（城郭・砦の既定）**：`stone: 0.90`（堀の掘削岩・現地石切場）、`lime: 0.75`（現地石灰窯）、`wood: 0.80`（領主林）、その他（`timber`・`brick`・`nails`・`ironIngot`・`leadIngot`・`ceramics`・`glass`・`reeds`）は `0.0`（全量市場調達）。
+  - **`urban-market`（都市の町家・工房の既定）**：すべての品目で `0.0`（市場から全量購入。ただし小規模採石・自家伐採の地域差はオプションで調整可）。
+- **労務単価 $w_{\text{day}}$**：`0.018 SP/人日`（初期値。1300 年イングランドの石工・人夫混合平均約 2.7 ペンス/日 ≒ 0.018 SP/日に相当。段階 V2-2 で校正）。
+
+#### 初期パラメータでの石積み 1 m³ の内訳確認（`castle-site-sourced`、既定価格時）
+
+- 購入石材：`2.2 pallet × (1 - 0.90) × 1 SP = 0.220 SP`
+- 購入石灰：`1.5 sack × (1 - 0.75) × 2 SP = 0.750 SP` → ※ 現地石灰窯で石と薪から焼く場合、石灰の現金購入率はさらに低く `lime: 0.90`（`0.300 SP`）程度（V2-2 の校正対象）
+- 購入粗材：`0.035 pile × (1 - 0.80) × 1 SP = 0.007 SP`
+- 工具消耗鉄：`0.002 wagon × 8 SP = 0.016 SP`
+- 施工労務：`16 人日 × 0.018 SP = 0.288 SP`
+- **合計（`lime: 0.90` 時）**：約 **`0.83 SP/m³`**（うち労務＋現地採石・焼成人件費が主要比率を占め、史料の構造と一致する）
 
 ---
+
+## 5. 実在 3 城による校正ベンチマーク（V2-2 の基準）
+
+※ 以下の 3 城は「検証」ではなく、**層 2 のパラメータ（`siteSourcedShare`・`laborDailyWageSp`）を合わせるための校正ベンチマーク**である。真の妥当性検証は V2-2 において、部分史料が残る城（コーフ城の Gloriette 等）および生成砦の人口帯・様式別の分布を用いて行う。
+
+| 城（参照 JSON） | CE 参照データから積算した概算石積み体積 | 史料建築費（SP 換算） | 参照データ側の前提・誤差要因 |
+| :--- | :---: | :---: | :--- |
+| **ハーレック城** (`harlech.json`) | 約 18,300 m³ | **13,300〜15,400 SP** | 壁高は仮定値（外郭 6 m・内郭 12 m）。郭内木造建物の実測は未配置 |
+| **コンウィ城＋町壁** (`conwy.json`) | 約 41,200 m³（描画幅 2.4 m そのまま）<br>約 34,000 m³（町壁厚 1.7 m 補正時） | **23,500〜24,300 SP** | **町壁の塔（実物 21 基）が参照データに未配置**。描画幅の太さによる過大評価と塔欠落による過小評価が打ち消し合うため、補正の扱いを V2-2 で明示的に検証する |
+| **ガイヤール城** (`gaillard.json`) | 約 19,000 m³ | **16,200〜19,400 SP**（城本体推定） | 外郭・中郭の掘削堀（岩盤掘削土工）が大きく、土工分を加味する必要がある |
+
+### 段階 V2-2 の校正で確認する項目
+
+1. **参照 3 城での層 2 パラメータ校正**：ハーレック城を最優先基準とし、コンウィ（塔 21 基欠落・壁厚の注記付き）・ガイヤール（岩盤堀の土工込み）との整合を確認する。
+2. **独立した検証（部分史料・生成砦）**：
+   - コーフ城の Gloriette（£275 ≒ 445 SP）など、単体施設の史料と `FORT_FACILITY_CATALOG` 施設の算出値を比較する。
+   - 生成砦（`fort`）の人口 50・200・500・1,000 人および様式別（`motte-bailey`・`norman-keep`・`concentric`・`bastion-citadel`）の分布を計測し、`docs/analytics/` に記録する。
 
 ---
 
 ## 6. MV 単体モデルの建材・内装資材仕様（`ModelMaterialSpec`）
 
-MV（Model Viewer）で表示する単体モデル（建物・工房・城郭部品など）の建材総量と価値を扱うための設計である。モデル作製時の具体的な算定手順・仕分け基準は別途 [docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md) に定める。
+MV（Model Viewer）で表示する単体モデル（建物・工房・城郭部品など）の建材総量と価値を扱うための設計である。モデル作製時の具体的な算定手順・仕分け基準・検算例は別途 [docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md) に定める。
 
-### 6.1 基本原則：メッシュ逆算ではなく構造調査に基づく宣言値
+### 6.1 基本原則：構造調査に基づく「物理量」の宣言
 
-- 3D モデルは表示軽量化のため、n 階建ての各階の床・天井・階段・間仕切り・小屋組・基礎といった内部構造を省略して作られることが多い。また、`low` と `high` の品質ティアでポリゴン構成は変わるが、実在の建物としての必要建材量は同じである。
-- したがって、3D メッシュの体積から逆算するのではなく、**3D モデル作製時の建物構造調査の段階で、省略部分も含めた必要資材量を `ModelMaterialSpec` として定義**しておく。
-- `ModelMaterialSpec` が未定義の既存モデルについては、`placementEnvelope`・`size` や §3 の幾何積算によるフォールバック概算を返し、MV 上で「宣言値（`declared`）」か「概算値（`estimated`）」かを区別して示す。
+- 3D モデルは表示軽量化のため、n 階建ての各階の床・天井・階段・間仕切り・小屋組・基礎といった内部構造を省略して作られることが多い。また、`low` と `high` の品質ティアでポリゴン構成は変わるが、実在する建物としての必要建材量は同じである。
+- そのため、3D メッシュの体積から逆算せず、**モデル作製前の構造調査段階で、省略部分も含めた物理量（kg・m³・m²・人日）を `ModelMaterialSpec` として宣言**する。
+- **FMG 単位数や SP 価格はモデル側に直接書かない**。換算係数を V2 以降で調整しても全モデルを書き直さずに済むよう、物理量のみを宣言し、FMG 単位・SP への変換は共通モジュール（§7）が一元的に行う。
+- `ModelMaterialSpec` が未定義の既存モデルには、`placementEnvelope`・`size` や §3 の幾何積算によるフォールバック概算を返し、MV 上で `source: "declared"` か `"estimated"` かを区別する。
 
 ### 6.2 3 区分の境界（建材・内装用・対象外）
 
 | 区分 | フィールド | 対象 |
 | :--- | :--- | :--- |
 | **建材（躯体・固定構造）** | `structure` | 基礎・壁・各階の床梁と床板・階段・小屋組・屋根・建具・造り付け炉/窯/煙突など、建物本体と一体に建築・固定される資材（3D で省略した内部構造を含む） |
-| **内装用（家具・工具・設備）** | `furnishings` | 机・椅子・寝台・棚・作業台・金床・鞴・織機・祭壇・職人工具（`Tools`）など、建物の用途を成立させる家具・備品・工具。建材とは別枠で計上し、合算値と内訳の両方を見られるようにする |
+| **内装用（家具・工具・設備）** | `furnishings` | 机・椅子・寝台・棚・作業台・金床・鞴・織機・祭壇・職人工具（`Tools`）など、建物の用途を成立させる家具・備品・工具。建材とは別枠で計上し、内訳と合算の両方を見られるようにする |
 | **対象外（含めない）** | — | 皮なめし場の皮、パン屋に並ぶパン・小麦粉、鍛冶屋の仕掛品・鉄在庫、倉庫の備蓄穀物・酒樽の中身、市場の商品、人物・家畜など、**建物に固定しない加工対象品・在庫・消耗品・生物** |
 
-### 6.3 型定義とカタログへの接続
+### 6.3 対象モデルの区分と再利用部品（`basedOn`）の扱い
 
-`src/buildings/medieval/modelKit.ts` の `MedievalModel`（および他カテゴリのモデル定義・`ModelVariant`）へ、任意の `materials?: ModelMaterialSpec | ModelMaterialResolver` を追加できる形にする。
+- **対象**：建物、工房、城郭・要塞部品、橋梁、固定施設（`kind` が建築・構造物に属するモデル）。
+- **対象外（本設計の範囲外）**：船舶、乗り物、兵器、樹木、単独の小物（中身入り木箱・商品陳列など）。
+- **再利用部品（`basedOn`）**：固定構造・設備の部品モデルを再利用している親モデルは、部品側の `ModelMaterialSpec` を合算できるが、樽や木箱の中身など加工対象品・在庫は合算しない。
+
+---
+
+## 7. モジュール構成と型仕様
+
+### 7.1 置き場所と共通型（段階 V2）
+
+CE・MV・FMG 経済の 3 者から参照されるため、置き場所は `src/city-editor/` ではなく共通層の **`src/buildings/materials/`** とする。
+
+- `src/buildings/materials/types.ts`：共通型（`BuildingGoodKey`・`PhysicalMaterialBill`・`FmgMaterialBill`・`ModelMaterialSpec`・`ValuationProfile`・`MaterialValuationResult`）
+- `src/buildings/materials/valuation.ts`：層 1 → 層 2 の変換・価格評価（`physicalToFmgUnits`・`evaluatePhysicalBill`・`DEFAULT_FMG_BUILDING_PRICES`）
+- `src/buildings/materials/castleValuation.ts`：`CastleKitInput`・`VectorCityDocument` からの物理量積算（`estimateCastleKitPhysicalBill`・`estimateDocumentCastlePhysicalBill`・`evaluateCastleKit`・`evaluateDocumentCastle`）
 
 ```ts
-export type MaterialGoodKey =
+export type BuildingGoodKey =
   | "stone"
+  | "marble"
   | "lime"
   | "wood"
   | "timber"
   | "brick"
+  | "firebrick"
+  | "nails"
   | "ironIngot"
   | "leadIngot"
+  | "reeds"
+  | "ceramics"
   | "glass"
-  | "ceramics";
-
-export type FurnishingGoodKey =
-  | MaterialGoodKey
   | "cloth"
   | "copperIngot"
   | "tools";
 
+/** Layer 1: Physical quantities & construction labor (independent of FMG unit conversions or market prices). */
+export interface PhysicalMaterialBill {
+  stoneKg?: number;
+  marbleKg?: number;
+  limeKg?: number;
+  woodM3?: number;
+  timberM3?: number;
+  brickM3?: number;
+  firebrickM3?: number;
+  nailsKg?: number;
+  ironKg?: number;
+  leadKg?: number;
+  reedsM2?: number;
+  ceramicsM2?: number;
+  glassM2?: number;
+  clothKg?: number;
+  copperKg?: number;
+  toolsKg?: number;
+  earthworkM3?: number;
+  laborPersonDays?: number;
+}
+
+/** Layer 2: FMG catalog units (unified across CE and MV). */
+export type FmgMaterialBill = Partial<Record<BuildingGoodKey, number>>;
+
 export interface ModelMaterialSpec {
   /** Building shell & fixed internal structure (including floors/stairs/trusses omitted in 3D). */
-  structure: Partial<Record<MaterialGoodKey, number>>;
+  structure: PhysicalMaterialBill;
   /** Furniture, fixtures, and artisan tools — tracked separately from structure. */
-  furnishings?: Partial<Record<FurnishingGoodKey, number>>;
-  /** Architectural basis recorded during model research. */
-  structureMeta?: {
+  furnishings?: PhysicalMaterialBill;
+  structureMeta: {
     storeys: number;
+    atticFloor?: boolean;
     footprintM2: number;
     wallMaterial?: string;
     roofKind?: string;
@@ -244,77 +313,18 @@ export type ModelMaterialResolver = (
 ) => ModelMaterialSpec;
 ```
 
-- **品質ティア・別 AI 版の扱い**：同一 `family` の `low` / `high` は原則同じ `ModelMaterialSpec` を共有する。別 AI 版（`Created by`）で階数や構造材が大きく異なる独自設計にした場合のみ、`ModelMaterialResolver` またはバリアント側で上書きする。
-- **パラメトリックモデル（`presentation`）**：間口・階数・地域様式を切り替えるモデルは `ModelMaterialResolver` で選択値に応じた `ModelMaterialSpec` を返す。
-- **CE との合流**：CE で配置された施設や建物が `ModelMaterialSpec` を持つモデルを参照している場合、CE 側の積算でもその `structure`（および任意で `furnishings`）を直接合算でき、未定義モデルのみ §3 の幾何積算へフォールバックする。
+- `MedievalModel`（`src/buildings/medieval/modelKit.ts`）および `ModelVariant`（`src/buildings/modelVariants.ts`）に任意の `materials?: ModelMaterialSpec | ModelMaterialResolver` を追加する。
+- `FmgMaterialBill` を `Partial<Record<BuildingGoodKey, number>>` に統一することで、CE の城積算と MV 単体モデルの合流が型レベルでそのまま成立する。
 
----
+### 7.2 段階 V3：FMG `settlementValuation.ts` への反映方針
 
-## 7. モジュール構成と型仕様
+`src/extensions/economy/generators/settlementValuation.ts` への反映時には、次の 2 点を整理する。
 
-### 7.1 段階 V2：CE / MV 共通の純粋計算モジュール
-
-新規ファイル案：`src/city-editor/generators/vector/castleValuation.ts`（FMG の経済ストアへ直接依存しない純粋関数群。価格表は引数で渡す）。
-
-```ts
-export interface CastleMaterialBill {
-  stone: number;      // Stone (pallet)
-  lime: number;       // Lime (sack)
-  wood: number;       // Wood (pile)
-  timber: number;     // Timber (beam)
-  brick: number;      // Brick (wain)
-  ironIngot: number;  // Iron Ingot (wagon)
-  leadIngot: number;  // Lead Ingot (wagon)
-}
-
-export interface CastleVolumeBreakdown {
-  masonryM3: number;
-  brickM3: number;
-  timberM3: number;
-  earthworkM3: number;
-}
-
-export interface CastlePartValuation {
-  category: "wall" | "tower" | "bastion" | "building" | "gate" | "outwork" | "motte" | "bridge";
-  id?: string;
-  volumes: CastleVolumeBreakdown;
-  materials: CastleMaterialBill;
-  valueSp: number;
-}
-
-export interface CastleMaterialPrices {
-  stone: number;
-  lime: number;
-  wood: number;
-  timber: number;
-  brick: number;
-  ironIngot: number;
-  leadIngot: number;
-}
-
-export interface CastleValuationResult {
-  volumes: CastleVolumeBreakdown;
-  materials: CastleMaterialBill;
-  parts: CastlePartValuation[];
-  rawValueSp: number;
-  qualityFactor: number;
-  totalValueSp: number;
-}
-```
-
-主な公開関数：
-- `DEFAULT_FMG_CASTLE_MATERIAL_PRICES: CastleMaterialPrices`（§2.3 の既定 `value`）
-- `estimateCastleKitValuation(input: CastleKitInput, options?: { prices?: Partial<CastleMaterialPrices>; fortificationQuality?: number; masonryKind?: "stone" | "brick" }): CastleValuationResult`
-- `estimateDocumentCastleValuation(doc: VectorCityDocument, options?: ...): CastleValuationResult`
-- `priceCastleMaterialBill(bill: CastleMaterialBill, prices: CastleMaterialPrices, fortificationQuality?: number): { rawValueSp: number; qualityFactor: number; totalValueSp: number }`
-
-### 7.2 段階 V3：FMG 側への反映（校正後に実施）
-
-`src/extensions/economy/generators/settlementValuation.ts` の `getBurgSettlementValue(burgId)` は現在 `if (burg.group === "fort") return null;` で砦を除外している。
-V2 の校正完了後、次の二層で FMG へ反映する。
-
-1. **CE の保存データ（またはキャッシュ済み `CastleMaterialBill`）がある場合**：`priceCastleMaterialBill` に最寄り市場の価格（無ければ `good.value`）と `burg.fortificationQuality` を渡して算出する。
-2. **CE を一度も開いていない FMG 地図上の `fort`**：V2 の校正で得た「守備隊人口・時代（様式）・立地に応じた回帰近似式（`CastleMaterialBill` の近似）」を使って、CE を起動せずに全 `fort` の価値を `getBurgSettlementValue`・`getStateSettlementValue` へ組み込む。
+1. **`burg.group === "fort"` の評価対応**：
+   - CE の保存データ（またはキャッシュ済み `PhysicalMaterialBill`）があれば層 2 で評価し、CE を開いていない地図上の `fort` は V2-2 の校正で得た回帰近似式（守備隊人口・時代・立地 → `PhysicalMaterialBill`）で評価する。
+2. **城壁・城塞を持つ一般都市（`town` / `city`）との整合（二重計上の防止）**：
+   - 現行の `settlementValuation.ts` は、一般都市に `WALLS_PREMIUM`（+15%）・`CITADEL_PREMIUM`（+25%）を住宅価値へ掛けている。
+   - コンウィのように「町＋城壁＋城」を持つ都市で CE の城・市壁評価と `WALLS_PREMIUM` / `CITADEL_PREMIUM` が二重計上されないよう、V3 で切り替える単位（`fort` のみ新式にするか、一般都市の `walls` / `citadel` も建材積算ベースへ置き換えるか）を §9 で決める。
 
 ---
 
@@ -322,20 +332,19 @@ V2 の校正完了後、次の二層で FMG へ反映する。
 
 | 段階 | 内容 | 完了条件 |
 | :--- | :--- | :--- |
-| **V1** | 設計書の作成（本書）、MV 作製作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）の作成、`docs/plan/CHANGELOG.md` への追記 | 本書が確定し、§9 の判断が揃う |
-| **V2-1** | `castleValuation.ts`（`estimateCastleKitValuation`・`estimateDocumentCastleValuation`）および `ModelMaterialSpec` 評価ヘルパの実装と単体テスト | 参照 3 城とサンプル単体モデル（`structure` / `furnishings` 分離）のテストが通り、内訳が再現性よく出る |
-| **V2-2** | 校正（参照の城全件＋生成砦の人口帯・様式別サンプリング計測）と係数の微調整 | 計測結果を `docs/analytics/` に記録し、史料 3 城と様式間の価格比が妥当範囲に収まる |
-| **V3** | FMG `settlementValuation.ts` への反映（`burg.group === "fort"` の評価対応・回帰近似式の組み込み・既存テスト更新） | `getBurgSettlementValue` と `getStateSettlementValue` が `fort` を正しく評価し、関連テストと `npm run lint` が通る |
+| **V1** | 設計書の作成（本書）、MV 作製作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）と [docs/model-viewer-authoring.md](../model-viewer-authoring.md) の更新、`docs/plan/CHANGELOG.md` への追記 | §9 の判断がすべて確定する |
+| **V2-1** | `src/buildings/materials/`（`types.ts`・`valuation.ts`・`castleValuation.ts`）の実装と単体テスト（塔と壁の重複差し引き、`OUTWORK` 定数準拠、`ModelMaterialSpec` の `structure` / `furnishings` 分離） | 単体テストと `npm run lint` が通る |
+| **V2-2** | 校正と検証（参照 3 城での層 2 パラメータ校正、コーフ城等の部分史料との照合、生成砦の人口帯・様式別サンプリング計測） | 計測結果を `docs/analytics/` に記録し、校正パラメータと V3 用の近似式が確定する |
+| **V3** | FMG `settlementValuation.ts` への反映（`fort` 対応・一般都市の城壁/城塞との整合・既存テスト更新） | `getBurgSettlementValue`・`getStateSettlementValue` の関連テストと `npm run lint` が通る |
 
 ---
 
-## 9. 決めること（V2 着手前の判断事項）
-
-V2 に進む前に、次の 4 点の方針を確認したい。
+## 9. 決めること（V1 確定・V2 着手前の判断事項）
 
 | # | 判断事項 | 推す案（A） | ほかの案（B） |
 | :--- | :--- | :--- | :--- |
-| **1** | 建材価格の参照元（V3 反映時） | **A**: 既存の `settlementValuation.ts` と同じ `good.value`（基準価格）を既定とし、市場価格を使う選択肢はオプションにする（価格急騰で国の資産価値が乱高下するのを防ぐ） | **B**: 最寄り市場の `marketGood.price` を直接使う |
-| **2** | 出力する建材品目 | **A**: §4.2 の 7 品目（`Stone`・`Lime`・`Wood`・`Timber`・`Brick`・`Iron Ingot`・`Lead Ingot`）に加え、単体モデルの `Glass`・`Ceramics`・内装用の `Cloth`・`Tools` 等を出力する | **B**: `settlementValuation.ts` に合わせて `Stone`・`Wood`・`Brick` の 3 品目だけに簡略化する |
-| **3** | CE / MV の UI への表示（V2 の範囲） | **A**: V2 は計算モジュール・型定義と校正（CLI 監査・テスト）に絞り、CE / MV の UI 表示は校正後に別枠で足す | **B**: V2 の中で MV のメトリクス欄および CE パネルへの表示まで入れる |
-| **4** | `furnishings`（内装用）の城の価値への合算 | **A**: `structure`（建材）と `furnishings`（内装用）を常に分けて保持・出力し、FMG の建物/城の資産価値（`settlementValuation`）には既定で `structure` のみを使う（家具・工具は別指標または任意加算） | **B**: `structure + furnishings` の合算をそのまま城・建物の資産価値とする |
+| **1** | 建材価格の参照元（V3 反映時） | **A**: 既存の `settlementValuation.ts` と同じ `good.value`（基準価格）を既定とし、市場価格はオプションにする（価格急騰による資産価値の乱高下を防ぐ） | **B**: 最寄り市場の `marketGood.price` を直接使う |
+| **2** | `fortificationQuality` の扱い | **A**: 物理的な再調達価値（建材＋労務）には**掛けない**（`1.0` 固定）。技師の技量は設計・防御性能の指標であり、同じ形状の建材量や再調達費を 1.5 倍にしない | **B**: 既存の `settlementValuation.ts` と同じく `qualityFactor`（0.5〜1.5×）を掛ける |
+| **3** | `furnishings`（内装用）の資産価値への合算 | **A**: `structure` と `furnishings` を常に分けて保持・出力し、FMG の建物/城の資産価値（`settlementValuation`）には既定で `structure` のみを使う | **B**: `structure + furnishings` の合算を資産価値とする |
+| **4** | V3 での一般都市の城壁・城塞との整合 | **A**: V3 の第 1 段階では `burg.group === "fort"` のみに新式を適用し、一般都市の `WALLS_PREMIUM` / `CITADEL_PREMIUM` は既存互換を保つ（将来の市壁建材化で段階移行） | **B**: V3 で一般都市の `walls` / `citadel` のプレミアム加算も同時に廃止し、建材積算ベースへ一本化する |
+| **5** | V2 の範囲での CE / MV UI 表示 | **A**: V2 は計算モジュール・型定義と校正（CLI 監査・テスト）に絞り、CE / MV の UI 表示は校正後に別枠で足す | **B**: V2 の中で MV のメトリクス欄および CE パネルへの表示まで入れる |

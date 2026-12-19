@@ -2,7 +2,7 @@
 
 2026-12-20
 
-- docs/plan/castle-valuation-from-materials.md - CE の城の施設（`CastleKitInput`・`FORT_FACILITY_CATALOG`・参照の城の `VectorCityDocument`）および MV 単体モデル（`ModelMaterialSpec`）から必要な建材量（`structure`）と家具・工具などの内装用資材（`furnishings`、加工対象品・在庫は除外）を積算し、FMG の建材価格から価値（SP）を算出する設計書（設計案）。`Silver Ingot` の通貨基準（`1 SP ≒ 銀 0.2 kg`、`£1 ≒ 1.62 SP`）と一次会計簿が残る実在 3 城（ハーレック城・コンウィ城＋町壁・ガイヤール城）の史料建築費から、現地採石・野面積み補正込みの石積み 1 m³ あたり FMG 市場調達等価量（既定価格時 `0.748 SP/m³`）を定め、参照 3 城の初期検算で誤差 10% 以内に収まることを確認。3D 表示で省略される各階の床・階段・小屋組などの内部構造をモデル作製前の構造調査段階で宣言値として記録する方針と、別途作成した MV モデル作製時の作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）、CE/MV 共通モジュール（`castleValuation.ts` 案）と FMG `settlementValuation.ts` への反映方針、段階 V1〜V3 と判断事項 4 点を記録
+- docs/plan/castle-valuation-from-materials.md - CE の城（`CastleKitInput`・`FORT_FACILITY_CATALOG`・参照の城の `VectorCityDocument`）および MV 単体モデル（`ModelMaterialSpec`）から必要な建材量と価値（SP）を算出する設計書（設計案・§9 判断待ち）。物理的な建材・労務表（層 1：`PhysicalMaterialBill`、石材・石灰・木材・製材・煉瓦・釘・鉄・鉛・茅・瓦・ガラス・土工・人日）と、FMG 単位・価値評価層（層 2：`siteSourcedShare` と `laborDailyWageSp` による SP 評価）の 2 層に分離し、家具・工具などの内装用資材（`furnishings`）を建材（`structure`）とは別枠で計上、加工対象品・在庫は除外する。`Silver Ingot` の通貨基準（`1 SP ≒ 銀 0.2 kg`、`£1 ≒ 1.62 SP`）と実在 3 城（ハーレック城・コンウィ城＋町壁・ガイヤール城）の一次史料を層 2 の校正ベンチマーク、コーフ城等の部分史料を個別検証対象として整理。共通層の置き場所（`src/buildings/materials/`）、MV モデル作製前の構造調査で物理量を宣言する作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）、FMG `settlementValuation.ts` への反映方針、段階 V1〜V3 と判断事項 5 点を記録
 
 2026-12-19
 

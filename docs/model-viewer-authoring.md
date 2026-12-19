@@ -43,7 +43,7 @@
   - 既存のモデル ID や CE 保存データ用の識別子（`bvModel`、`bv-facility:` 等）は改名しない。
   - ソースコード中のコメントや識別子は英語で書く（多言語化ファイルを除く）。
 - **建材・内装資材の算定**:
-  - 建物・施設・城郭部品の 3D モデルを作製する時は、描画軽量化で省略される内部構造（各階の床・階段・小屋組など）も含めた建材量（`structure`）と、家具・工具などの内装用資材（`furnishings`）を、3D 実装前の構造調査の段階で算定する。手順・仕分け基準・換算目安は [docs/model-viewer-materials-guide.md](model-viewer-materials-guide.md) に従う。
+  - 建物・施設・城郭部品の 3D モデルを作製する時は、描画軽量化で省略される内部構造（各階の床・階段・小屋組・基礎など）も含めた建材の**物理量**（`structure`）と、家具・工具などの内装用資材（`furnishings`）を、3D 実装前の構造調査の段階で算定する。手順・仕分け基準・物理量フィールドは [docs/model-viewer-materials-guide.md](model-viewer-materials-guide.md) に従う。
 
 ## 5. 登録手順
 
@@ -63,7 +63,7 @@
 
 1. **モデル生成モジュールと定義ファイルを作成する**
    - 中世建物・設備・小物系は `src/buildings/medieval/<NN>-<name>Models.ts` を追加し、`MedievalModel[]` として `export const models` を公開する（`src/model-viewer/main.ts` が自動読込する）。
-   - `id`, `task`, `author`, `name`, `size`, `note`, `create`, `variants`（必要に応じ `presentation`, `placementEnvelope`, `facets`）を設定する。
+   - `id`, `task`, `author`, `name`, `size`, `note`, `create`, `variants`（必要に応じ `presentation`, `placementEnvelope`, `facets`、建築・施設モデルの場合は `materials`）を設定する。
 2. **バリアント一覧へ登録する**
    - 中世系は [src/buildings/medieval/medievalVariants.ts](../src/buildings/medieval/medievalVariants.ts) の `MEDIEVAL_VARIANTS` に追加する（他カテゴリは対応する `*Variants.ts` を経由して [src/buildings/variants.ts](../src/buildings/variants.ts) へ登録する）。
 3. **カタログ絞り込み属性（`ModelFacets`）を登録する**
@@ -81,6 +81,7 @@
      - `high` の三角形数が `low` より多いこと、全メッシュの法線が有限値であること。
      - `variants` に正しい `author`（`Created by`）が登録され、`presentation` 等の選択メニューが新バリアントで機能すること。
      - `adoptedVariant(family, level)` が競合エラーを起こさず期待どおりの採用先を返すこと。
+     - 建築・施設モデルで `materials`（`ModelMaterialSpec`）を設定した場合は、全フィールドが有限かつ非負であること、および `structureMeta.footprintM2` が `placementEnvelope` / `size` と整合すること。
    - 関連する既存テストも実行する:
      ```bash
      npx vitest run <追加したテスト> src/buildings/catalogueFacets.test.ts src/model-viewer/catalogueIndex.test.ts src/model-viewer/modelComparison.test.ts src/model-viewer/wikipedia.test.ts
