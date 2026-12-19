@@ -286,6 +286,10 @@ export interface LivestockFeedLedger {
   saltCullShare?: Record<string, number>;
   /** Each species' salt reserve spent, summed over the months since the last renewal, and the months (§5.4 の5). */
   saltYearSpent?: Record<string, [number, number]>;
+  /** Each species' salt given (grass, salt licks and bought) and body need (kg), summed since the last renewal. */
+  saltYearSupply?: Record<string, [number, number]>;
+  /** Last year's salt given over the body need, by species, closed at the renewal (salt-shortage plan §10.3 の2). */
+  saltSupplyRatio?: Record<string, number>;
   unmetKg: number;
   coverage: number;
   spending: number;

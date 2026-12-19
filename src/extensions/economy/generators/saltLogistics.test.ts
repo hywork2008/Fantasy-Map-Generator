@@ -45,7 +45,8 @@ import {
   recordSaltLanding,
   saltCreditRoom,
   saltFreightPerBag,
-  saltPayable
+  saltPayable,
+  saltRetailPrice
 } from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
@@ -1226,11 +1227,13 @@ describe("SaltLogisticsModule", () => {
     expect(ledgers.every(row => row.monthlyUnmetLivestockBags < 1e-6)).toBe(true);
     const owed = market.marketTreasury!.claims!.ruralSaltReceivable!;
     const supplied = ledgers.reduce((sum, row) => sum + row.monthlyLivestockSuppliedBags, 0);
-    expect(owed).toBeCloseTo(supplied * market.goods[1].price - paid, 1);
+    // The herds pay the retail price, the market's price and its margin (salt-shortage plan §8).
+    const retail = saltRetailPrice(market.goods[1].price);
+    expect(owed).toBeCloseTo(supplied * retail - paid, 1);
     // Next month the allowance repays the debt before buying more.
     market.foodLedger!.ruralHouseholdWealth = 1000;
     SaltLogistics.settleMonth();
-    expect(market.marketTreasury!.claims!.ruralSaltReceivable!).toBeLessThan(owed + supplied * market.goods[1].price);
+    expect(market.marketTreasury!.claims!.ruralSaltReceivable!).toBeLessThan(owed + supplied * retail);
   });
 
   it("uses horse fauna heads without applying the market lot conversion", () => {

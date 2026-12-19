@@ -38,7 +38,8 @@ import {
   saltFreightPerBag,
   saltInvoice,
   saltMarketCash,
-  saltPayable
+  saltPayable,
+  saltRetailPrice
 } from "./saltFinance";
 import type { SaltShipment, Saltworks, StateSaltLedger } from "./saltLogisticsTypes";
 import { getSaltworksOperator } from "./saltOwnership";
@@ -730,7 +731,7 @@ export class SaltLogisticsModule {
         cash: 0,
         credit: 0
       };
-      const price = Math.max(0.0001, market.goods[salt.i]?.price ?? salt.value);
+      const price = saltRetailPrice(Math.max(0.0001, market.goods[salt.i]?.price ?? salt.value));
       livestockCreditRoomByMarket.set(
         market.i,
         Math.max(
@@ -1020,7 +1021,7 @@ export class SaltLogisticsModule {
           stateId,
           demand.householdBags,
           destinationGood.stock,
-          destinationGood.price
+          saltRetailPrice(destinationGood.price)
         );
         const sold = purchase.bags;
         householdPaid += purchase.paid;
@@ -1048,12 +1049,13 @@ export class SaltLogisticsModule {
         remainingHouseholdByMarket.set(demand.market.i, pendingHouseholds);
         const livestockAllowance = livestockAllowanceByMarket.get(demand.market.i) ?? 0;
         const livestockCredit = livestockCreditRoomByMarket.get(demand.market.i) ?? 0;
+        const livestockPrice = saltRetailPrice(destinationGood.price);
         const livestockLimit = Math.min(
           demand.livestockBags,
           Math.max(0, destinationGood.stock - pendingHouseholds),
-          (livestockAllowance + livestockCredit) / Math.max(0.0001, destinationGood.price)
+          (livestockAllowance + livestockCredit) / Math.max(0.0001, livestockPrice)
         );
-        const livestockBill = saltInvoice(livestockLimit * destinationGood.price);
+        const livestockBill = saltInvoice(livestockLimit * livestockPrice);
         const paid = debitRuralHouseholdWealth(
           demand.market,
           Math.min(livestockBill, livestockAllowance),

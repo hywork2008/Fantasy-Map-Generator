@@ -5,6 +5,7 @@ import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from 
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
+import { MARKET_MARGIN } from "./marketPricing";
 import type { Market, TradeRouteSegment } from "./marketTypes";
 import { claimsBy, readClaim, sumClaims, writeKeyedClaim } from "./payables";
 import type { Saltworks } from "./saltLogisticsTypes";
@@ -290,6 +291,16 @@ export function recordSaltLanding(market: Market, bags: number, unitCost: number
   const previous = market.saltLandedUnitCost;
   market.saltLandedUnitCost =
     previous === undefined || !(held > 0) ? unitCost : (previous * held + unitCost * bags) / (held + bags);
+}
+
+/**
+ * What households and herd keepers pay a market for a bag of Salt: its price, which never falls below the landed cost,
+ * and the retail margin every other good carries (`MARKET_MARGIN`). At the price alone the market sold at cost and
+ * held the winter reserve and the herds' credit for nothing (docs/plan/livestock-salt-shortage.md §8). Stock moved
+ * between markets stays at the price. Not rounded to cents like `customerBuyPrice`: a bag costs a few cents.
+ */
+export function saltRetailPrice(price: number): number {
+  return price * (1 + MARKET_MARGIN);
 }
 
 /** Months of need in stock at which salt sells at its reference: less is scarce, more is plenty. */

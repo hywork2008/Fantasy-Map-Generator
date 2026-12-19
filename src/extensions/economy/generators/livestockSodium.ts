@@ -258,6 +258,28 @@ export function getCellLivestockSodium(cellId: number): CellLivestockSodium {
 }
 
 /**
+ * Sweat of a wild horse, as a share of its body weight a day: light work, the walk of a free herd to grass and water
+ * every day (NRC 2007's light work, docs/plan/livestock-salt-shortage.md §10.3 の1).
+ */
+export const WILD_HORSE_SWEAT_BODY_SHARE = 0.0025;
+
+/**
+ * Share of a cell's wild herds its salt can keep, for wild horses and for the other wild grazers (docs/plan/
+ * livestock-salt-shortage.md §10.3 の1): the salt of the grass and the salt licks over the body's need, at most 1. Wild
+ * horses graze their whole ration, 2.5% of their weight; the other grazers need the ruminant's share of the dry matter.
+ * Both ratios hold for any body weight. Read as the share of the cell's herd that can reach salt.
+ */
+export function getWildSaltFactors(cellId: number): { horses: number; others: number } {
+  const herbage = getHerbageSodiumShare(cellId);
+  const lick = hasSaltLick(cellId) ? getMarketSettings().saltLickShare : 0;
+  const horseNeedGPerKg = HORSE_SODIUM_G_PER_KG_DAY + WILD_HORSE_SWEAT_BODY_SHARE * SWEAT_SODIUM_G_PER_KG;
+  const horseGrass = (getMarketSettings().grazingDryMatterIntakeShare * herbage * 1000) / horseNeedGPerKg;
+  const othersGrass = herbage / LIVESTOCK_SODIUM_DIET_SHARE.Cattle.dry;
+  const factor = (grass: number) => Math.min(1, Math.min(1, grass) + lick);
+  return { horses: factor(horseGrass), others: factor(othersGrass) };
+}
+
+/**
  * Settles a cell's salt deficit for the month, species by species (docs/plan/livestock-salt-shortage.md §5.4 の1):
  * the body need beyond the grass, salt licks and bought salt (`givenKg`) adds to it; salt given beyond the need makes it
  * up. The herds sold or dead since last month take their part of it with them. Beyond `saltDeathMonths` times the body
@@ -298,20 +320,41 @@ export function settleLivestockSaltDeficit(
   row.saltYearSpent ??= {};
   const year = row.saltYearSpent[species] ?? [0, 0];
   row.saltYearSpent[species] = [year[0] + (reserve > 0 ? Math.min(1, deficit / reserve) : 0), year[1] + 1];
+  // The salt given (grass, licks and bought) against the need, for the heads the year's salt kept (§10.3 の2).
+  row.saltYearSupply ??= {};
+  const supply = row.saltYearSupply[species] ?? [0, 0];
+  row.saltYearSupply[species] = [supply[0] + Math.max(0, givenKg), supply[1] + needKg];
   return dead;
 }
 
 /**
  * Share of this year's births a herd keeps (§5.4 の5): 1 less `saltBirthLoss` times its salt reserve spent, averaged
- * over the months since the last renewal. Read once at the renewal, which starts the next year's count.
+ * over the months since the last renewal. Read once at the renewal, which starts the next year's count; the renewal
+ * also closes the year's salt given against the need (`saltSupplyRatio`, §10.3 の2).
  */
 export function takeSaltBirthFactor(cellId: number, species: string): number {
   const row = getOrCreateLivestockFeedTable()?.[cellId];
+  const supply = row?.saltYearSupply?.[species];
+  if (row?.saltYearSupply && supply) {
+    delete row.saltYearSupply[species];
+    row.saltSupplyRatio ??= {};
+    if (supply[1] > 0) row.saltSupplyRatio[species] = supply[0] / supply[1];
+    else delete row.saltSupplyRatio[species];
+  }
   const year = row?.saltYearSpent?.[species];
   if (!row?.saltYearSpent || !year) return 1;
   delete row.saltYearSpent[species];
   if (!(year[1] > 0)) return 1;
   return 1 - getMarketSettings().saltBirthLoss * Math.min(1, year[0] / year[1]);
+}
+
+/**
+ * Heads of one species a cell's salt kept last year (§10.3 の2): the herd times the salt given over the need, the grass,
+ * salt licks and bought salt together. Infinite where the herd had no salt need settled.
+ */
+export function getSaltSupportedHeads(cellId: number, species: string, heads: number): number {
+  const ratio = getOrCreateLivestockFeedTable()?.[cellId]?.saltSupplyRatio?.[species];
+  return ratio === undefined ? Number.POSITIVE_INFINITY : heads * ratio;
 }
 
 /** Share of a cell's herd of one species keepers sell next month for want of salt (§5.4 の6). */

@@ -77,7 +77,7 @@ import {
 import { animalsPerMarketHead } from "./liveAnimalScale";
 import { YARD_HEADS_PER_RURAL_PERSON } from "./livestockHerdTargetPolicy";
 import { assessAnnualHerdRenewal } from "./livestockJointDemand";
-import { getSaltCullShare, takeSaltBirthFactor } from "./livestockSodium";
+import { getSaltCullShare, getSaltSupportedHeads, getWildSaltFactors, takeSaltBirthFactor } from "./livestockSodium";
 import { getLandTransportDefinition } from "./tradeCargo";
 import { getVineyardAreaUsedHectares } from "./viticulture";
 import { getCellWildCaptureRight, isWildCaptureAllowed } from "./wildCaptureRightsPolicy";
@@ -344,7 +344,21 @@ export function getWildCarryingCapacity(cellId: number): number {
     0,
     physicalArea - cultivated - burgArea - pastureAreaUsed - vineyardAreaUsed - ancillaryArea
   );
-  return density * wildHabitatArea;
+  return density * wildHabitatArea * getWildSaltShares(cellId).capacity;
+}
+
+/**
+ * The cell's salt limit on its wild herds (docs/plan/livestock-salt-shortage.md §10.3 の1): `capacity` is the share of
+ * the biome's density its salt keeps, the wild horses' part and the other grazers' part each times its salt factor;
+ * `horses` is the wild horses' share of the Game the salt keeps. Inland, the grass gives a wild horse about 0.6 of its
+ * salt and the ruminants nearly all of theirs; salt licks, dry land and the sea shore make up the rest.
+ */
+function getWildSaltShares(cellId: number): { capacity: number; horses: number } {
+  const horseShare = getBiomeWildHorseShare(cellId);
+  const salt = getWildSaltFactors(cellId);
+  const horses = horseShare * salt.horses;
+  const capacity = (1 - horseShare) * salt.others + horses;
+  return { capacity, horses: capacity > 0 ? horses / capacity : 0 };
 }
 
 function getDemandHistoryKey(marketId: number, goodId: number): string {
@@ -1060,10 +1074,16 @@ export function getLastWildCaptureRecord(): WildCaptureRecord | null {
   return lastWildCapture;
 }
 
-function getWildHorseShareOfGame(cellId: number): number {
+/** The biome's share of wild horses in its Game before the salt limit (best tag wins). */
+function getBiomeWildHorseShare(cellId: number): number {
   const world = getWorldContext();
   const tags = world.biomesData.tags?.[world.pack.cells.biomeCode[cellId] ?? 0] ?? [];
   return tags.reduce((max, tag) => Math.max(max, WILD_HORSE_SHARE_OF_GAME_BY_TAG[tag] ?? 0), 0);
+}
+
+/** Share of a cell's Game that is wild horses, after the salt limit cut the horses more than the other grazers. */
+export function getWildHorseShareOfGame(cellId: number): number {
+  return getWildSaltShares(cellId).horses;
 }
 
 /**
@@ -1082,8 +1102,13 @@ export function captureWildLivestock(table: Record<string, FaunaCohorts>, goods:
       const herd = table[getStockKey(cellId, good.name)];
       const wild = table[getStockKey(cellId, WILD_SPECIES_KEY)];
       if (!herd || !wild) continue;
-      const target = getDomesticatedCarryingCapacity(cellId, good, 0);
       const heads = cohortTotal(herd);
+      // The herd is short only below both its pasture-and-labour target and the heads last year's salt kept: a herd
+      // cut by the want of salt is not refilled from the wild (docs/plan/livestock-salt-shortage.md §10.3 の2).
+      const target = Math.min(
+        getDomesticatedCarryingCapacity(cellId, good, 0),
+        getSaltSupportedHeads(cellId, good.name, heads)
+      );
       if (!(target > heads) || heads + (getAnnualHerdRenewal(cellId, good)?.naturalNetHeads ?? 0) > target) continue;
       if (!isWildCaptureAllowed(getCellWildCaptureRight(cellId))) {
         record.deniedCells++;

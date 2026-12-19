@@ -4,6 +4,7 @@ import {
   clearEconomyContext,
   getLivestockDispatchTable,
   getOrCreateFaunaStockTable,
+  getOrCreateLivestockFeedTable,
   getOrCreateMarketGoodProductionTotals,
   getOrCreateNonFoodFaunaDemandHistory,
   getOrCreateNonFoodFaunaDemandSnapshot,
@@ -19,6 +20,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import {
   AMBIENT_CATS_DEMAND_PER_PERSON,
   AMBIENT_DOGS_DEMAND_PER_PERSON,
@@ -37,6 +39,7 @@ import {
   getRuralEcosystemDetail,
   getWildCarryingCapacity,
   getWildCullSelectivity,
+  getWildHorseShareOfGame,
   hasWildGameHabitat,
   MIN_BREEDING_HEADS,
   MIN_NON_FOOD_DEMAND_CAPACITY_FRACTION,
@@ -48,6 +51,7 @@ import {
   updateAnnualFaunaCohorts,
   WILD_GAME_DEFAULT_DENSITY_PER_HECTARE,
   WILD_GAME_DENSITY_PER_HECTARE_BY_TAG,
+  WILD_HORSE_SHARE_OF_GAME_BY_TAG,
   WILD_SPECIES_KEY,
   WORLD_BIRTH_HERDS_KEY
 } from "./faunaPopulation";
@@ -204,6 +208,26 @@ describe("faunaPopulation", () => {
   });
 
   describe("getWildCarryingCapacity", () => {
+    // Grass salty enough for every wild grazer, so these cases see the density and land alone; the salt limit has its
+    // own case below.
+    beforeEach(() => setMarketSettings({ inlandHerbageSodium: 0.2 }));
+    afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
+
+    it("keeps inland only the wild horses the grass's salt can keep (salt-shortage plan §10.3 の1)", () => {
+      forestCellWorld();
+      worldContext.biomesData = biomesData({ 1: ["grassland"] }) as never;
+      setMarketSettings({ inlandHerbageSodium: 0.07 });
+      // A wild horse grazing 2.5% of its weight at 0.07% Na gets 0.0175 g/kg a day of the 0.02775 it needs; the
+      // ruminants get all of theirs (0.07% of the dry matter).
+      const horses = (0.025 * 0.0007 * 1000) / (0.02 + 0.0025 * 3.1);
+      const share = WILD_HORSE_SHARE_OF_GAME_BY_TAG.grassland!;
+      expect(getWildCarryingCapacity(0)).toBeCloseTo(
+        WILD_GAME_DENSITY_PER_HECTARE_BY_TAG.grassland! * 10000 * (1 - share + share * horses),
+        5
+      );
+      expect(getWildHorseShareOfGame(0)).toBeCloseTo((share * horses) / (1 - share + share * horses), 8);
+    });
+
     // 2026-08-07 (docs/plan/fauna-biome-realism.md §2.2/§3 Phase A): no longer forest-only — a
     // habitable biome without a matching density tag falls back to
     // WILD_GAME_DEFAULT_DENSITY_PER_HECTARE (some wildlife) rather than exactly 0. Only a
@@ -974,6 +998,23 @@ describe("faunaPopulation", () => {
       expect(heads(table["0:Horses"]) - herdBefore).toBeCloseTo(caught, 8);
       expect(wildBefore - heads(table[`0:${WILD_SPECIES_KEY}`])).toBeCloseTo(caught, 8);
       expect(table[`0:${WILD_SPECIES_KEY}`].breeding).toBe(5000);
+    });
+
+    it("does not refill from the wild a herd last year's salt could not keep (salt-shortage plan §10.3 の2)", () => {
+      const table = horseCell(["grassland"]);
+      table["0:Horses"] = {
+        young: 0,
+        breeding: getDomesticatedCarryingCapacity(0, HORSES_GOOD as never, 0) / 2,
+        old: 0
+      };
+      getOrCreateLivestockFeedTable()![0] = { saltSupplyRatio: { Horses: 0.8 } } as never;
+      const before = structuredClone(table);
+      captureWildLivestock(table, [HORSES_GOOD] as never);
+      expect(table).toEqual(before);
+      // With salt to spare the herd is short of its pasture target alone, and takes wild horses again.
+      getOrCreateLivestockFeedTable()![0] = { saltSupplyRatio: { Horses: 3 } } as never;
+      captureWildLivestock(table, [HORSES_GOOD] as never);
+      expect(getLastWildCaptureRecord()!.headsByGood.Horses).toBeGreaterThan(0);
     });
 
     it("leaves a lord's forest alone", () => {
