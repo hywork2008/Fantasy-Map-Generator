@@ -3828,8 +3828,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
                 c.production.recordServiceEmployment(built(c), burgId, "textiles", points)
               )
           },
-          // The households pay only with the `householdGoodsPayment` setting on "pay"; with "free" their towns may
-          // pay for the consigned goods they took (`freeGoodsTownPayment`).
+          // The farm families pay for their part (`householdGoodsPayment` countryside), the towns too with "pay";
+          // otherwise the towns' treasuries may pay for the consigned goods their households took (`freeGoodsTownPayment`).
           {
             id: "settleFoodProcessingHouseholds",
             moves: ["goods", "market", "burg", "urbanHousehold", "ruralHousehold"],

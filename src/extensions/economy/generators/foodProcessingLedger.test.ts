@@ -69,7 +69,7 @@ vi.mock("./marketPopulation", () => ({
 }));
 // What households may spend on these goods: unlimited unless a test sets it (docs/plan/market-goods-settlement.md §2.1).
 const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 }));
-const settings = vi.hoisted(() => ({ householdGoodsPayment: "free" as "free" | "pay" }));
+const settings = vi.hoisted(() => ({ householdGoodsPayment: "countryside" as "countryside" | "pay" }));
 vi.mock("@/simulation/marketSettings", async importOriginal => ({
   ...(await importOriginal<typeof import("@/simulation/marketSettings")>()),
   getMarketSettings: () => settings
@@ -130,7 +130,7 @@ describe("foodProcessingLedger", () => {
     urbanWaterSystems.length = 0;
     Object.assign(purses, { town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 });
     ruralPopulation.people = 0;
-    settings.householdGoodsPayment = "free";
+    settings.householdGoodsPayment = "countryside";
   });
 
   it("drinks wine-country wine as far as the market made it, and eats fresh grapes in the vintage only", () => {
@@ -219,6 +219,31 @@ describe("foodProcessingLedger", () => {
     expect(cheese.householdConsumption).toBeCloseTo(0.5, 2);
     expect(cheese.unmetDemand).toBeCloseTo(demand - 0.5, 2);
     expect(market.goods[2].stock).toBeCloseTo(99.5, 2);
+    ruralPopulation.people = 0;
+  });
+
+  // labor-per-good.md §10.29: the farm families paid nothing for the cheese the market had bought from the farms.
+  it("has the farm families pay for their part of the take and the towns take theirs as before", () => {
+    ruralPopulation.people = 1_000;
+    for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
+    market.goods[2] = { stock: 100, price: 2 };
+    const demand = getMonthlyHouseholdDemand(market, "Cheese");
+    settleFoodProcessingHouseholds();
+    // Town and countryside, 1,000 people each, ask for half the cheese each: the farms pay for theirs.
+    expect(purses.paidByTown).toBe(0);
+    expect(purses.paidByRural).toBeCloseTo(demand, 1);
+    expect(market.foodProcessingLedger!.Cheese!.householdConsumption).toBeCloseTo(demand, 2);
+    expect(market.marketTreasury!.balance).toBeCloseTo(demand, 1);
+
+    // With no money left for town goods, the farm families go without; the towns still take theirs.
+    market.foodProcessingLedger = undefined;
+    market.marketTreasury = undefined;
+    Object.assign(purses, { town: 0, rural: 0, paidByTown: 0, paidByRural: 0 });
+    market.goods[2] = { stock: 100, price: 2 };
+    settleFoodProcessingHouseholds();
+    const cheese = market.foodProcessingLedger!.Cheese!;
+    expect(cheese.householdConsumption).toBeCloseTo(demand / 2, 2);
+    expect(cheese.unmetDemand).toBeCloseTo(demand / 2, 2);
     ruralPopulation.people = 0;
   });
 

@@ -2,13 +2,18 @@
 // - every per-good money event (`setMarketGoodMoneyObserver`), by good and channel, as [money, units]; goods the
 //   households took for nothing (`household.freeTake`) also valued at the market's price at the take (`freeWorth`);
 // - every market account posting by channel (`addMoneyLedger`), for the channels of one good (salt, hay, mines);
-// - at the month's end, the markets' stock worth by good (stock × the market's price), cash and claims by kind.
+// - at the month's end, the markets' stock worth by good (stock × the market's price), cash and claims by kind;
+// - and (§10.29) the farm families' purses, the town treasuries, the towns' and countryside's people, and each
+//   household good's unmet demand and household consumption so far (`foodProcessingLedger`, cumulative).
 // Usage (repo root): npx tsx <this> <map.fmg> <out.jsonl> <months>
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getApi } from "../../../src/extensions/economy/economyContext";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { addMoneyLedger } from "../../../src/extensions/economy/generators/accounts";
+import { getRuralHouseholdWealth } from "../../../src/extensions/economy/generators/householdWealth";
 import { setMarketGoodMoneyObserver } from "../../../src/extensions/economy/generators/marketGoodMoney";
+import { getMarketRuralPopulation } from "../../../src/extensions/economy/generators/marketPopulation";
+import { getWorldContext } from "../../../src/extensions/economy/economyContext";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
@@ -66,7 +71,40 @@ const snapshot = () => {
     }
   }
   for (const key of Object.keys(worth)) worth[key] = Math.round(worth[key]);
-  return { cash: Math.round(cash), claims, stockWorth: worth };
+  const world = getWorldContext();
+  let ruralWealth = 0;
+  let ruralPeople = 0;
+  const unmet: Record<string, number> = {};
+  const eaten: Record<string, number> = {};
+  for (const m of getMarkets()) {
+    ruralWealth += getRuralHouseholdWealth(m);
+    ruralPeople += getMarketRuralPopulation(world, m.i);
+    for (const [name, ledger] of Object.entries((m.foodProcessingLedger ?? {}) as Record<string, any>)) {
+      unmet[name] = (unmet[name] ?? 0) + (ledger?.unmetDemand ?? 0);
+      eaten[name] = (eaten[name] ?? 0) + (ledger?.householdConsumption ?? 0);
+    }
+  }
+  let townTreasury = 0;
+  let townPeople = 0;
+  for (const burg of world.pack.burgs) {
+    if (!burg?.i || burg.removed) continue;
+    townTreasury += burg.treasury ?? 0;
+    townPeople += (burg.population ?? 0) * Math.max(1, world.populationRate || 1) * (world.urbanization ?? 1);
+  }
+  const r2 = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+  return {
+    cash: Math.round(cash),
+    claims,
+    stockWorth: worth,
+    extras: {
+      ruralWealth: Math.round(ruralWealth),
+      townTreasury: Math.round(townTreasury),
+      ruralPeople: Math.round(ruralPeople),
+      townPeople: Math.round(townPeople),
+      unmet: r2(unmet),
+      eaten: r2(eaten)
+    }
+  };
 };
 const round = (map: Map<string, number>) => Object.fromEntries([...map].map(([k, v]) => [k, Math.round(v)]));
 writeFileSync(output, `${JSON.stringify({ header: true, file: input, ...snapshot() })}\n`);

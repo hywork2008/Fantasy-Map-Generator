@@ -868,7 +868,8 @@ export function payForHouseholdGoods(
 }
 
 /**
- * Households took `units` of a good from the market's stock without paying (`householdGoodsPayment` free). Consigned
+ * The towns' households took `units` of a good from the market's stock without paying (`householdGoodsPayment`
+ * countryside, their part). Consigned
  * goods leave stock first. With `freeGoodsTownPayment` townTreasury, the treasuries of the market's towns pay the
  * market for the consigned units taken, at the market's price, shared by their people (`townsOnly`: by the towns'
  * people alone, as the ale is theirs; otherwise the rural share is not paid), each as far as it holds the money. The
@@ -925,13 +926,59 @@ function settleFreeConsignedTaken(market: Market, goodId: number, units: number,
   });
 }
 
-/** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
-function drawHouseholdDemand(
+/**
+ * How the households pay for what they take from the market's stock this month (`householdGoodsPayment`): null, nobody
+ * pays (only in tests that call the draws directly); `all`, towns and countryside pay (`pay`); `countryside`, the farm
+ * families pay for their part and the towns take theirs as before (`countryside`, docs/plan/labor-per-good.md §10.29).
+ */
+type HouseholdTakePayment = { readonly purses: HouseholdGoodsPurses; readonly who: "all" | "countryside" } | null;
+
+/**
+ * Takes `units` of a good from the market's stock for the households and settles them; returns the units taken.
+ * `ruralShare` is the countryside's part of the take, by its demand on the market. With `countryside`, the farm
+ * families pay for their part from their month's town budget and take only what they pay for; the towns' part is taken
+ * without payment, and their treasuries pay for the consigned units in it (settleFreeConsignedTaken). Before, both
+ * took for nothing, and the market, which had paid the farms for the cheese, wine and honey, was never paid
+ * (docs/analytics/market-cash-20261219.md §6, §7).
+ */
+function takeHouseholdGoods(
   market: Market,
-  goodName: string,
-  demand: number,
-  purses: HouseholdGoodsPurses | null
+  goodId: number,
+  units: number,
+  price: number,
+  townsOnly: boolean,
+  ruralShare: number,
+  payment: HouseholdTakePayment
 ): number {
+  if (!(units > 0)) return 0;
+  if (!payment) {
+    settleFreeConsignedTaken(market, goodId, units, price, townsOnly);
+    return units;
+  }
+  if (payment.who === "all") return payForHouseholdGoods(market, payment.purses, units, price, townsOnly, goodId);
+  const share = townsOnly ? 0 : Math.min(1, Math.max(0, ruralShare));
+  const ruralUnits = units * share;
+  const townUnits = units - ruralUnits;
+  let taken = 0;
+  if (ruralUnits > 0) {
+    // The farm families' purse alone pays for their part; its month's budget is shared by every good they take.
+    const rural: HouseholdGoodsPurses = {
+      towns: [],
+      rural: payment.purses.rural,
+      ruralPeople: payment.purses.ruralPeople
+    };
+    taken += payForHouseholdGoods(market, rural, ruralUnits, price, false, goodId);
+    payment.purses.rural = rural.rural;
+  }
+  if (townUnits > 0) {
+    settleFreeConsignedTaken(market, goodId, townUnits, price, true);
+    taken += townUnits;
+  }
+  return taken;
+}
+
+/** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
+function drawHouseholdDemand(market: Market, goodName: string, demand: number, payment: HouseholdTakePayment): number {
   const good = getGoods().find(candidate => candidate.name === goodName);
   const ledger = getGoodLedger(market, goodName);
   if (!good || !ledger || demand <= 0) return Math.max(0, demand);
@@ -943,25 +990,17 @@ function drawHouseholdDemand(
   const remainingDemand = Math.max(0, demand - localUse);
   const available = Math.max(0, marketGood?.stock ?? 0);
   let consumed = Math.min(available, remainingDemand);
-  // Households pay the market for what they take, and take only what they can pay for.
-  if (consumed > 0 && purses)
-    consumed = payForHouseholdGoods(
-      market,
-      purses,
-      consumed,
-      marketGood?.price ?? 0,
-      goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName),
-      good.i
-    );
-  // Taken without payment: the takers' towns may pay for the consigned goods (freeGoodsTownPayment).
-  else if (consumed > 0)
-    settleFreeConsignedTaken(
-      market,
-      good.i,
-      consumed,
-      marketGood?.price ?? 0,
-      goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName)
-    );
+  // Ale, mead and town soap are the towns' alone, and so are the fresh grapes sent to the market.
+  const townsOnly = goodName === "Beer" || goodName === "Mead" || goodName === "Grapes" || isTownSoapGood(goodName);
+  // The countryside's part of the take: its share of the people's demand, less what the producing cells already ate.
+  let ruralShare = 0;
+  if (!townsOnly && consumed > 0) {
+    const people = getMarketPeople(market);
+    const townDemand = people > 0 ? (demand * getMarketTownPeople(market)) / people : demand;
+    const ruralDemand = Math.max(0, demand - townDemand - localUse);
+    ruralShare = townDemand + ruralDemand > 0 ? ruralDemand / (townDemand + ruralDemand) : 0;
+  }
+  consumed = takeHouseholdGoods(market, good.i, consumed, marketGood?.price ?? 0, townsOnly, ruralShare, payment);
   if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.householdDraw");
   if (consumed > 0) {
     recordGoodFlow({
@@ -1004,9 +1043,9 @@ function drawHouseholdDemand(
  * Towns buy yard birds (e.g. Chicken) delivered to market up to their monthly per-townsperson
  * share, matching the market intake cap in `MarketsModule.collectRuralProduction()`.
  */
-function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | null): void {
-  const townPeople = purses
-    ? purses.towns.reduce((total, town) => total + town.people, 0)
+function drawTownYardBirdDemand(market: Market, payment: HouseholdTakePayment): void {
+  const townPeople = payment
+    ? payment.purses.towns.reduce((total, town) => total + town.people, 0)
     : getWorldContext()
         .pack.burgs.filter(burg => burg.i && !burg.removed && burg.market === market.i)
         .reduce((total, burg) => total + getBurgPeople(burg.population), 0);
@@ -1019,8 +1058,7 @@ function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | n
     const demand = (townPeople * perTownspersonYear) / 12;
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
-    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true, good.i);
-    else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, true);
+    consumed = takeHouseholdGoods(market, good.i, consumed, marketGood?.price ?? 0, true, 0, payment);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.yardBirds");
     recordGoodFlow({
@@ -1040,11 +1078,12 @@ export const POMACE_WINE_ANNUAL_LOTS_PER_PERSON = 0.01;
  * Secondary preserved foods (Pomace Wine / piquette and Dried Fruits) do not have dedicated
  * per-good ledgers, so households buy available market stock up to modest per-capita caps.
  */
-function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoodsPurses | null): void {
-  const people = purses
-    ? purses.towns.reduce((total, town) => total + town.people, purses.ruralPeople)
+function drawSecondaryPreservedFoodDemand(market: Market, payment: HouseholdTakePayment): void {
+  const people = payment
+    ? payment.purses.towns.reduce((total, town) => total + town.people, payment.purses.ruralPeople)
     : getMarketPeople(market);
   if (!(people > 0)) return;
+  const ruralShare = payment ? payment.purses.ruralPeople / people : 0;
   const caps: readonly { name: string; annualLotsPerPerson: number }[] = [
     { name: "Pomace Wine", annualLotsPerPerson: POMACE_WINE_ANNUAL_LOTS_PER_PERSON },
     // Dried orchard fruit (apples/plums/figs): modest winter fruit supplement (~0.5 kg/person/yr in 400 kg wains).
@@ -1058,8 +1097,7 @@ function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoods
     const demand = (people * annualLotsPerPerson) / 12;
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
-    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false, good.i);
-    else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, false);
+    consumed = takeHouseholdGoods(market, good.i, consumed, marketGood?.price ?? 0, false, ruralShare, payment);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.secondaryPreserved");
     recordGoodFlow({
@@ -1078,21 +1116,22 @@ function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoods
  * removed. Cheese, Raisins, and Wine remain market stock for later months.
  */
 export function settleFoodProcessingHouseholds(): void {
-  const pay = getMarketSettings().householdGoodsPayment === "pay";
+  const mode = getMarketSettings().householdGoodsPayment;
   for (const market of getMarkets()) {
-    const purses = pay ? getHouseholdGoodsPurses(market) : null;
+    const purses = getHouseholdGoodsPurses(market);
+    const payment: HouseholdTakePayment = { purses, who: mode === "pay" ? "all" : "countryside" };
     ensureContainerCirculation(market);
-    drawHouseholdDemand(market, "Milk", getMonthlyHouseholdDemand(market, "Milk"), purses);
-    drawHouseholdDemand(market, "Cheese", getMonthlyHouseholdDemand(market, "Cheese"), purses);
-    drawHouseholdDemand(market, "Grapes", getMonthlyHouseholdDemand(market, "Grapes"), purses);
-    drawHouseholdDemand(market, "Raisins", getMonthlyHouseholdDemand(market, "Raisins"), purses);
-    drawHouseholdDemand(market, "Wine", getMonthlyHouseholdDemand(market, "Wine"), purses);
-    drawHouseholdDemand(market, "Honey", getMonthlyHouseholdDemand(market, "Honey"), purses);
+    drawHouseholdDemand(market, "Milk", getMonthlyHouseholdDemand(market, "Milk"), payment);
+    drawHouseholdDemand(market, "Cheese", getMonthlyHouseholdDemand(market, "Cheese"), payment);
+    drawHouseholdDemand(market, "Grapes", getMonthlyHouseholdDemand(market, "Grapes"), payment);
+    drawHouseholdDemand(market, "Raisins", getMonthlyHouseholdDemand(market, "Raisins"), payment);
+    drawHouseholdDemand(market, "Wine", getMonthlyHouseholdDemand(market, "Wine"), payment);
+    drawHouseholdDemand(market, "Honey", getMonthlyHouseholdDemand(market, "Honey"), payment);
     for (const name of ["Apples", "Pears", "Cider", "Perry", "Mead"] as const)
-      drawHouseholdDemand(market, name, getMonthlyHouseholdDemand(market, name), purses);
+      drawHouseholdDemand(market, name, getMonthlyHouseholdDemand(market, name), payment);
     // White soap the market lacks is made up with soft soap (docs/plan/town-soap.md §3.2).
-    const whiteUnmet = drawHouseholdDemand(market, WHITE_SOAP, getMonthlyHouseholdDemand(market, WHITE_SOAP), purses);
-    drawHouseholdDemand(market, SOFT_SOAP, getMonthlyHouseholdDemand(market, SOFT_SOAP) + whiteUnmet, purses);
+    const whiteUnmet = drawHouseholdDemand(market, WHITE_SOAP, getMonthlyHouseholdDemand(market, WHITE_SOAP), payment);
+    drawHouseholdDemand(market, SOFT_SOAP, getMonthlyHouseholdDemand(market, SOFT_SOAP) + whiteUnmet, payment);
     const aleDemand = getAleDemandSnapshot(market);
     const beerLedger = getGoodLedger(market, "Beer");
     if (beerLedger) {
@@ -1100,9 +1139,9 @@ export function settleFoodProcessingHouseholds(): void {
       beerLedger.waterSafetyDemand = aleDemand.waterSafetyDemand;
       beerLedger.drinkingWaterRisk = aleDemand.drinkingWaterRisk;
     }
-    drawHouseholdDemand(market, "Beer", aleDemand.monthlyDemand, purses);
-    drawTownYardBirdDemand(market, purses);
-    drawSecondaryPreservedFoodDemand(market, purses);
+    drawHouseholdDemand(market, "Beer", aleDemand.monthlyDemand, payment);
+    drawTownYardBirdDemand(market, payment);
+    drawSecondaryPreservedFoodDemand(market, payment);
     rollContainerFillRate(ensureContainerCirculation(market));
     releaseSurplusContainers(market);
 

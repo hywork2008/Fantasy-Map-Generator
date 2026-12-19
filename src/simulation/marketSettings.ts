@@ -54,16 +54,20 @@ export type CraftSalePaymentMode = (typeof CRAFT_SALE_PAYMENT_MODES)[number];
 
 /**
  * Whether households pay the market for the drinks and foods they take from its stock
- * (docs/plan/market-goods-settlement.md §2.1): `free` takes them without payment, and the towns'
- * consigned goods so taken are not paid for; `pay` debits the town purses above their buffer and a
- * month's town spending of the farm purse at the market price, and they take only what they paid
- * for. With today's household incomes `pay` leaves most of the ale undrunk
- * (docs/analytics/market-goods-settlement-20261106.md §3).
+ * (docs/plan/market-goods-settlement.md §2.1, docs/plan/labor-per-good.md §10.29): `countryside` (the default), the
+ * farm families pay for their part, by their demand on the market, from a month's town spending of the farm purse, and
+ * take only what they pay for, while the towns take theirs without payment and their treasuries pay for the consigned
+ * goods so taken (`freeGoodsTownPayment`); `pay`, the town purses above their buffer pay as well. With today's
+ * household incomes `pay` leaves most of the ale undrunk (docs/analytics/market-goods-settlement-20261106.md §3).
+ * The former `free`, where the farm families too took for nothing, left the markets paying the farms for the cheese,
+ * wine and honey they gave away, and their debts grew every year (docs/analytics/market-cash-20261219.md §6, §7); a
+ * saved `free` reads as the default.
  */
-export const HOUSEHOLD_GOODS_PAYMENT_MODES = ["free", "pay"] as const;
+export const HOUSEHOLD_GOODS_PAYMENT_MODES = ["countryside", "pay"] as const;
 export type HouseholdGoodsPaymentMode = (typeof HOUSEHOLD_GOODS_PAYMENT_MODES)[number];
 /**
- * With `householdGoodsPayment` free, who pays the towns for the consigned goods the households took: `townTreasury`,
+ * Who pays the towns for the consigned goods the towns' households took without paying (`householdGoodsPayment`
+ * countryside): `townTreasury`,
  * the treasuries of the towns whose households took them, as far as they hold it; `none`, nobody, and the consigning
  * towns are not paid (docs/plan/town-purse-intra-month.md §5 P4).
  */
@@ -1044,7 +1048,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   hayTrade: "marketShortfall",
   hayPayment: "onCredit",
   craftSalePayment: "consignment",
-  householdGoodsPayment: "free",
+  householdGoodsPayment: "countryside",
   freeGoodsTownPayment: "townTreasury",
   grainRepayment: "quarterDays",
   grainPurchaseCap: "harvestBridge",

@@ -3,8 +3,8 @@ import { addCraftClaim } from "./payables";
 
 /**
  * Takes `units` of a good out of the market's consignment from its towns without paying for them:
- * households took them from stock without paying (Simulation settings `householdGoodsPayment`
- * `free`), so nothing came in to pay the towns with, and the market owes nothing for them. Consigned
+ * the towns' households took them from stock without paying (Simulation settings `householdGoodsPayment`
+ * `countryside`, their part), so nothing came in to pay the towns with, and the market owes nothing for them. Consigned
  * goods leave stock first, as in `Markets.settleCraftConsignments`. Returns the units released
  * (docs/plan/market-goods-settlement.md §2.2).
  */
