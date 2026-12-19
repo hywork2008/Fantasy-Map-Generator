@@ -2,7 +2,7 @@
 
 2026-12-20
 
-- docs/plan/castle-valuation-from-materials.md - CE の城（`CastleKitInput`・`FORT_FACILITY_CATALOG`・参照の城の `VectorCityDocument`）および MV 単体モデル（`ModelMaterialSpec`）から必要な建材量と価値（SP）を算出する設計書（設計案・§9 判断待ち）。物理的な建材・労務表（層 1：`PhysicalMaterialBill`、石材・石灰・木材・製材・煉瓦・釘・鉄・鉛・茅・瓦・ガラス・土工・人日）と、FMG 単位・価値評価層（層 2：`siteSourcedShare` と `laborDailyWageSp` による SP 評価）の 2 層に分離し、家具・工具などの内装用資材（`furnishings`）を建材（`structure`）とは別枠で計上、加工対象品・在庫は除外する。`Silver Ingot` の通貨基準（`1 SP ≒ 銀 0.2 kg`、`£1 ≒ 1.62 SP`）と実在 3 城（ハーレック城・コンウィ城＋町壁・ガイヤール城）の一次史料を層 2 の校正ベンチマーク、コーフ城等の部分史料を個別検証対象として整理。共通層の置き場所（`src/buildings/materials/`）、MV モデル作製前の構造調査で物理量を宣言する作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）、FMG `settlementValuation.ts` への反映方針、段階 V1〜V3 と判断事項 5 点を記録
+- docs/plan/castle-valuation-from-materials.md - CE の城（`CastleKitInput`・`FORT_FACILITY_CATALOG`・参照の城の `VectorCityDocument`）および MV 単体モデル（`ModelMaterialSpec`）から必要な建材量と価値（SP）を算出する設計書（設計確定：2026-12-20、判断 1〜5 は案 A、判断 6・7 は案 B で確定。V1 完了）。物理的な建材・労務表（層 1：`PhysicalMaterialBill`、石積み `26 人日/m³`・釘 `3 kg/m³`・鉛屋根 `35 kg/m²`・茅 `25 kg/bundle`・平瓦 `70 kg/m²`）と、FMG 単位・価値評価層（層 2：`siteSourcedShare`、設定変更可能な `laborDailyWageSp` 既定 `0.018 SP/人日`、および V2-2 での `goods-generator.ts` 建材単価・レシピ是正）の 2 層に分離し、家具・工具などの内装用資材（`furnishings`）を建材（`structure`）とは別枠で計上、加工対象品・在庫は除外する。`Silver Ingot` の通貨基準（`1 SP ≒ 銀 0.2 kg`、`£1 ≒ 1.62 SP`）と実在 3 城（ハーレック城・コンウィ城＋町壁・ガイヤール城）の一次史料を層 2 の校正ベンチマーク、コーフ城等の部分史料を個別検証対象として整理。共通層の置き場所（`src/buildings/materials/`）、MV モデル作製前の構造調査で物理量を宣言する作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）、FMG `settlementValuation.ts` への反映方針、段階 V1〜V3 と判断事項 7 点を記録
 
 2026-12-19
 

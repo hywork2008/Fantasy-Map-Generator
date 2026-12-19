@@ -53,8 +53,8 @@
 2. **躯体（壁・基礎）**：
    - **石造・煉瓦造の壁**：$V_{\text{wall}} = P \times t_{\text{wall}} \times (H_{\text{masonry}} + D_{\text{found}}) \times 0.85$（開口部控除 0.85。町家・工房の壁厚 $t_{\text{wall}} \approx 0.45\text{–}0.6\text{ m}$、半木骨造の基礎＋腰壁は $H_{\text{masonry}} \approx 0.8\text{–}1.2\text{ m}$、兵舎 $0.65\text{ m}$、主塔・城壁は設計値）。
    - **木造・半木骨造（ハーフティンバー）の軸組**：柱・梁・土台の製材実材積 $A \times N \times 0.08\text{ m}^3$。
-   - **石積み 1 m³ あたりの物理量**：`stoneKg: 2,200`、`limeKg: 75`、`woodM3: 0.35`（足場・焼成燃料）、`ironKg: 2`（工具消耗）、`laborPersonDays: 16`。
-   - **煉瓦積み 1 m³ あたりの物理量**：`brickM3: 1.0`、`limeKg: 90`、`woodM3: 0.25`、`ironKg: 1`、`laborPersonDays: 12`。
+   - **石積み 1 m³ あたりの物理量**：`stoneKg: 2,200`、`limeKg: 75`、`woodM3: 0.35`（足場・焼成燃料）、`ironKg: 2`（工具消耗）、`laborPersonDays: 26`。
+   - **煉瓦積み 1 m³ あたりの物理量**：`brickM3: 1.0`、`limeKg: 90`、`woodM3: 0.25`、`ironKg: 1`、`laborPersonDays: 16`。
 3. **省略されやすい内部構造（必ず加算する）**：
    - **各階の床と天井**：1 階土間を除く上階床の層数は $N_{\text{floors}} = (N - 1) + (\text{atticFloor} ? 1 : 0)$（屋根裏床は半面積ではなく全面 1 層として数える）。1 層あたり製材 $A \times 0.10\text{ m}^3$（城郭の重厚床は `0.12`）。
    - **内壁・間仕切り**：製材 $A \times N \times 0.03\text{ m}^3$（漆喰下地がある場合は延べ壁面積 100 m² あたり `limeKg: 150`）。
@@ -63,7 +63,7 @@
      - **瓦屋根**：`ceramicsM2 = A_roof`（陶器瓦は `Ceramics` に一本化）
      - **茅葺き屋根**：`reedsM2 = A_roof`（`Reeds`）
      - **鉛屋根**（主塔・礼拝堂など高級石造のみ）：`leadKg = 35 * A_roof`（中世鋳造鉛板は厚さ約 3 mm で 30〜40 kg/m²）
-   - **建具・金物**：扉 1 枚あたり製材 `0.15 m³` ＋ 鉄金具 `3 kg`。木造全体の釘は製材 1 m³ あたり `nailsKg: 10`（10 kg/m³）。ガラス窓を持つ高級建築・礼拝堂のみ `glassM2` を計上。
+   - **建具・金物**：扉 1 枚あたり製材 `0.15 m³` ＋ 鉄金具 `3 kg`。木造全体の釘は中世の木栓主体構造に合わせ、製材 1 m³ あたり **`nailsKg: 3`**（2〜5 kg/m³）。ガラス窓を持つ高級建築・礼拝堂のみ `glassM2` を計上。
    - **木造施工労務**：製材 1 m³ あたり `laborPersonDays: 8`（屋根葺き・建具取付込み）。
 
 ---
@@ -84,14 +84,16 @@
 | `nailsKg` | `Nails` (`keg`) | `100 kg` | `3` |
 | `ironKg` | `Iron Ingot` (`wagon`) | `1,000 kg` | `8` |
 | `leadKg` | `Lead Ingot` (`wagon`) | `1,000 kg` | `7` |
-| `reedsM2` | `Reeds` (`bundle`) | 暫定 `10 m²` | `1` |
-| `ceramicsM2` | `Ceramics` (`wain`) | `10 m²`（465 kg） | `4` |
+| `reedsM2` | `Reeds` (`bundle`) | `25 kg`（約 `0.71 m²`、茅葺き 35 kg/m² 換算） | `1`（※） |
+| `ceramicsM2` | `Ceramics` (`wain`) | 暫定 `465 kg`（約 `6.6 m²`、平瓦 70 kg/m² 換算） | `4`（※） |
 | `glassM2` | `Glass` (`wain`) | 暫定 `10 m²` | `6` |
 | `clothKg` | `Cloth` (`wardrobe bolt`) | `4,000 kg` | `98` |
 | `copperKg` | `Copper Ingot` (`wagon`) | `1,000 kg` | `8.5` |
 | `toolsKg` | `Tools` (`set`) | `500 kg` | `14` |
 | `earthworkM3` | （土工：掘削・盛土） | 労務＋工具消耗へ換算 | — |
-| `laborPersonDays` | （施工労務：人日） | `0.018 SP/人日`（初期値） | — |
+| `laborPersonDays` | （施工労務：人日） | 設定値 `laborDailyWageSp`（既定 `0.018 SP/人日`） | — |
+
+※ `Lime`・`Ceramics`・`Reeds` の FMG 既定単価・レシピは、判断 7（案 B）に従い段階 V2-2 で `goods-generator.ts` 側を是正する予定である（[castle-valuation-from-materials.md](plan/castle-valuation-from-materials.md) §4.2・§9）。
 
 ---
 
@@ -106,22 +108,26 @@
 
 ### 5.2 記載例（中世 2 階建て半木骨造のパン屋：6 m × 8 m = 48 m²）
 
-§3 の式で積み上げた具体例（基礎＋1 階腰壁の石積み 12 m³、造り付けパン焼き窯・煙突の煉瓦積み 3 m³、木造軸組 7.7 m³＋2 階床 4.8 m³＋階段 0.8 m³＋間仕切り 2.9 m³＋小屋組 6.7 m³＋建具 0.6 m³ ≒ 製材 23.5 m³、瓦屋根 60 m²）。
+§3 の式で積み上げた具体例：
+- 基礎＋腰壁の石積み（外周 $P = 28\text{ m}$、壁厚 $0.45\text{ m}$、基礎深さ $0.6\text{ m}$＋腰壁高 $0.5\text{ m}$、開口控除 $0.85$）：$28 \times 0.45 \times 1.1 \times 0.85 \approx \mathbf{11.8\text{ m}^3}$（丸めて `12 m³`）
+- 造り付けパン焼き窯・煙突の煉瓦積み：`3.0 m³`
+- 木造製材：軸組 `7.7`＋2 階床 `4.8`＋階段 `0.8`＋間仕切り `2.9`＋小屋組 `6.7`＋建具 `0.6` ＝ **`23.5 m³`**
+- 瓦屋根：$48 \times 1.25 = \mathbf{60\text{ m}^2}$
 
 ```ts
 import type { ModelMaterialSpec } from "@/buildings/materials/types";
 
 export const BAKERY_MATERIALS: ModelMaterialSpec = {
   structure: {
-    stoneKg: 26_400,     // 基礎・1階腰壁の石積み 12 m³ × 2,200 kg/m³
+    stoneKg: 26_400,     // 基礎・腰壁の石積み 12 m³ × 2,200 kg/m³
     brickM3: 3.0,        // 造り付けパン焼き窯と煙突 3 m³
     limeKg: 1_450,       // 石積み・煉瓦モルタル（1,170 kg）＋漆喰壁（280 kg）
     woodM3: 9.7,         // 足場・仮設・端材（石 4.2 + 煉瓦 0.75 + 木造 4.7）
     timberM3: 23.5,      // 軸組・2階床梁/床板・階段・間仕切り・小屋組・扉/鎧戸
     ceramicsM2: 60,      // 瓦屋根（48 m² × 1.25）
-    nailsKg: 235,        // 木造用釘（23.5 m³ × 10 kg/m³）
+    nailsKg: 70,         // 木造用釘（23.5 m³ × 3 kg/m³、木栓主体）
     ironKg: 85,          // 扉蝶番・窯の鉄扉・石工工具消耗
-    laborPersonDays: 416 // 石積み 192 + 煉瓦 36 + 木造 188
+    laborPersonDays: 548 // 石積み 312 + 煉瓦 48 + 木造 188
   },
   furnishings: {
     timberM3: 2.2,       // 捏ね台・パン棚・長机・椅子・2階寝台（パン・小麦粉は含めない）
@@ -134,12 +140,12 @@ export const BAKERY_MATERIALS: ModelMaterialSpec = {
     footprintM2: 48,
     wallMaterial: "stone-plinth-and-timber-frame",
     roofKind: "gable-tile",
-    basisNote: "6x8m 2-storey half-timbered bakery with stone plinth, built-in brick oven, timber upper floor/stairs/roof truss; excludes bread, flour, and firewood stock."
+    basisNote: "6x8m 2-storey half-timbered bakery with 1.1m stone plinth+foundation, built-in brick oven, timber upper floor/stairs/roof truss; excludes bread, flour, and firewood stock."
   }
 };
 ```
 
-※ 上記を §4 の既定価格で評価（`urban-market`・現地採石 0% 時）すると、購入石材 26.4 SP となる（石材を全量市場購入すると高くなるため、町家・工房での基礎石の調達率や `Stone` の換算は段階 V2-2 の校正で確認する）。
+※ 現行の `goods-generator.ts` の単価のままでは `Lime`・`Ceramics`・`Reeds` が建材として高額になるため、段階 V2-2 で `goods-generator.ts` 側の価格・レシピを是正したうえで最終校正する（判断 7・案 B）。モデル側は物理量のみを記載しているため、単価是正時に各モデルを書き直す必要はない。
 
 ---
 
