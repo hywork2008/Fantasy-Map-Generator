@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城を作った。次は §6.3 のボイニツェ城 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城を作った。次は §6.3 のブレッド城 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -78,6 +78,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
 | ドイツ・テューリンゲン | DGM1 | 1m | dl-de/by-2-0 | 州の Offene Geodaten | 使わない | [OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| スロバキア | ÚGKK SR の ALS 第2周期 DMR 6.0、DMP 2.0 | 0.5m | CC BY 4.0（zip 同梱の規約の PDF「License terms for Airborne Laser Scanning products」、著作者 ÚGKK SR、R3+） | `opendata.skgeodesy.sk/static/LLS/2_cyklus/LOT<番号>/LOT<番号>_{DMR6,DMP2}_etrs89_tm34.zip`（ロットごと 7〜14 GB、ログイン不要）。第1周期の全国の DMR 5.0 は1つの zip が約 200 GB で使えない。WCS（`inspirews.skgeodesy.sk`）と MAPKA（`zbgis.skgeodesy.sk`）はこの環境から届かなかった（R3+、§11） | 使う | [ALS の提供](https://www.skgeodesy.sk/geoportal-en/zbgis/als/provision-als-products/) |
 | チェコ | ČÚZK DMR 5G | 点群（LAZ） | CC BY 4.0（「Podkladová data © ČÚZK」） | ATOM | 使わない | [ČÚZK 開放データ](https://www.cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx) |
 | 全域 | JAXA ALOS AW3D30 | 30m | 商用・非商用とも無償、出典の表示が要る | 利用者登録が要る（条件 3 に反する） | 使わない | [JAXA](https://www.eorc.jaxa.jp/ALOS/en/dataset/aw3d30/) |
 
@@ -172,6 +173,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `conwy` | コンウィ城（Q756830）と町の城壁（Q5166765） | `coastal-headland`（河口の岩） | 53.280149, −3.825629 | BNG。図枠の中心 E 278126、N 377563（R3+ で焼いた値） | 1,200 m（中心は城の西 250 m・北 100 m） | Wales COG | 河口の岩の上の城と、町を囲む三角形の城壁（§6.3 で追加） |
 | `hohenzollern` | ホーエンツォレルン城（Q156457） | `pinnacle` | 48.323561, 8.9674 | UTM32（EPSG:25832）E 497583、N 5352264 | 1,200 m | LGL DGM1・DOM1、2 km タイル 495・497／5350・5352 の4枚 | ひとつだけ離れて立つツォラーベルクの頂の、稜堡で囲んだ城（§6.3 で追加） |
 | `hohenwerfen` | ホーエンヴェルフェン城（Q877023） | `mountain-pass` | 47.48292, 13.18851 | MGI / GK M31（EPSG:31258）E 439141、N 260468 | 1,200 m | Land Salzburg ALS、ヴェルフェン（市町村番号 50424） | ザルツァッハ谷をふさぐ岩山の上の城。谷を川・鉄道・道が抜ける（§6.3 で追加） |
+| `bojnice` | ボイニツェ城（Q1520849） | `summit-crag` | 48.779963, 18.577688 | ETRS89-TM34（EPSG:3046）E 322054、N 5405826 | 800 m | ÚGKK ALS 第2周期、LOT16（Prievidza） | 町の端のトラバーチンの岩山と空堀を、外郭が囲む（§6.3 で追加） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -207,7 +209,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | ホーエンツォレルン城（ドイツ・バーデン＝ヴュルテンベルク） | `pinnacle` | LGL の DGM1・DOM1（dl-de/by-2-0、無償） | 作った（§11） |
 | 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | Land Salzburg の ALS DGM・DOM 1 m（CC BY 4.0）。BEV の全国のデータは配信に届かなかった | 作った（§11） |
-| 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の DMR 5.0・DMP 1.0（1 m、無償） | 規約の本文（CC BY 4.0 と読める記載はあるが DMR 単独の明記が無い）。座標系は S-JTSK |
+| 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の第2周期 DMR 6.0・DMP 2.0（0.5 m、CC BY 4.0） | 作った（§11） |
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | ARSO の LiDAR DMR 1 m | 規約（CC BY 4.0 と書くのは OSM の議論だけ）と、登録が要るか |
 | 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | その場所を覆う相があるか。Phase 2 は Fugro が商用の権利を持つので使わない |
 | 6 | シャンボール城・シュノンソー城・ヴェルサイユ宮殿（フランス） | `lowland-moated` | IGN LiDAR HD | 取得はできる。守りの城ではなく宮殿なので R4 の比べには使わず、見本にとどめる。ヴェルサイユは立入禁止空域（ZICAD）で欠ける恐れがある |
@@ -501,3 +503,24 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - ザルツァッハ川は水にしていない。DTM の川面は下流へ下がる面で、1つの水面の高さでは取れないため（コーフ城などと同じく水なし）。城は川から約 150 m 高いので、城の水辺の規約には関わらない。違反は 0。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、谷に突き出た岩山の上の2重の幕壁と棟が出ることを見た。
 - テスト: `references.test.ts`（14件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（ボイニツェ城）
+
+- **データ**: ÚGKK SR の航空レーザー測量の第2周期（2022〜2026）の DMR 6.0（地形面）と DMP 2.0（地表面）、0.5 m。zip に同梱の規約の PDF が CC BY 4.0（著作者 ÚGKK SR）。
+  - 第1周期の全国の DMR 5.0・DMP 1.0 は、1つの zip（約 200 GB）の中の1枚の圧縮された GeoTIFF で、一部だけを取り出せない。
+  - 窓だけを切り出せる WCS（`inspirews.skgeodesy.sk`）と MAPKA の書き出し（`zbgis.skgeodesy.sk`）は、この環境から接続できなかった（タイムアウト）。
+  - 第2周期はロット（地域）ごとの zip。ロットの範囲は `prehlad_lokalit_lls_2_cyklus.zip`（シェープファイル）にあり、ボイニツェは LOT16（Prievidza）。
+- **取得の方法を足した**（`bakeCastleReference.mts` の `slovakia-als`）:
+  - zip の中の GeoTIFF は deflate で圧縮されていて、TIFF の IFD（画素の置き場所の表）がファイルの末尾にある。そのため窓だけを読むことはできず、GeoTIFF の項目を丸ごと取る。
+  - zip の中央ディレクトリ（ZIP64）を範囲の読み出しで読み、GeoTIFF の項目の圧縮されたバイトだけを並列の範囲で取って（`remoteZipEntry`・`cachedZipEntry`）、ストリームで解凍する。zip の中の概観（.ovr、2〜3 GB）は取らない。
+  - 取得は DMR が 10.2 GB、DMP が 7.1 GB で、計約33分（約 9 MB/s）。解凍した GeoTIFF（17.6 GB）は Git 管理外のキャッシュに残し、2回目からはそれを使う。
+  - 座標系は ETRS89-TM34（EPSG:3046、UTM 34 と同じ式）、高さは Bpv（バルト海 1957）。S-JTSK（Křovák）版も同じ大きさであるが、変換の式を足さずに済む TM34 版を選んだ。画素の端が 0.25 m ずれるのは、ザルツブルク州と同じ。
+  - `cachedParallel` に範囲を渡せるようにした。
+- **ボイニツェ城**（`bojnice`）:
+  - 図枠 800 m、格子 401²、高さ 309.7〜421.3 m、穴の埋め 0%。CE の地形の要約は「Isolated crag（Upland）」。
+  - DTM に、岩山の上の城の台と、それを囲む空堀の縁（西の黒い線）と、外郭の壁の線（東と北の白い線）が写る。
+  - 外郭（9点、東の門）と、岩山の上の城（9点、南東の門、外郭の子）の2重の幕壁。城の棟は、DSM − DTM の明るい所を7つの押し出しに分けた（北・東・西の棟、東と南西と南の塊、中の城）。家は1軒。保存データは 0.94 MB。
+  - 空堀は水にしていない（今は水が無い）。城の水辺の規約の違反は 0。
+  - 外郭の北東の角は、外郭の壁と城の壁が近すぎて「内の環が外の環の内側にある」検査（`circuit-containment`）に落ちたので、城の壁の角を 5 m 内側へ寄せた。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、岩山の上の城の棟と2重の幕壁が出ることを見た。
+- テスト: `references.test.ts`（15件）が通った。`npm run lint` は指摘なし。

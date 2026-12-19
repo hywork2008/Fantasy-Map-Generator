@@ -179,11 +179,23 @@ async function cached(file: string, url: string, refresh: boolean): Promise<Buff
 /**
  * Downloads a large file in parallel ranges (servers that pace each connection), into `file` through a `.part` file.
  */
-async function cachedParallel(file: string, url: string, refresh: boolean, chunk = 16e6, lanes = 12): Promise<void> {
+async function cachedParallel(
+  file: string,
+  url: string,
+  refresh: boolean,
+  range?: [number, number],
+  chunk = 16e6,
+  lanes = 12
+): Promise<void> {
   if (!refresh && fs.existsSync(file)) return;
-  const head = await fetch(url, { method: "HEAD", headers: { "User-Agent": USER_AGENT } });
-  const length = Number(head.headers.get("content-length"));
-  if (!head.ok || !length) throw new Error(`${head.status} ${head.statusText} (length ${length}) for ${url}`);
+  let from = 0,
+    length: number;
+  if (range) [from, length] = [range[0], range[1] - range[0]];
+  else {
+    const head = await fetch(url, { method: "HEAD", headers: { "User-Agent": USER_AGENT } });
+    length = Number(head.headers.get("content-length"));
+    if (!head.ok || !length) throw new Error(`${head.status} ${head.statusText} (length ${length}) for ${url}`);
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const part = `${file}.part`,
     handle = await fs.promises.open(part, "w");
@@ -194,7 +206,9 @@ async function cachedParallel(file: string, url: string, refresh: boolean, chunk
       const end = Math.min(length, start + chunk) - 1;
       for (let attempt = 0; ; attempt++) {
         try {
-          const response = await fetch(url, { headers: { "User-Agent": USER_AGENT, Range: `bytes=${start}-${end}` } });
+          const response = await fetch(url, {
+            headers: { "User-Agent": USER_AGENT, Range: `bytes=${from + start}-${from + end}` }
+          });
           if (response.status !== 206) throw new Error(`${response.status} ${response.statusText}`);
           const bytes = Buffer.from(await response.arrayBuffer());
           if (bytes.length !== end - start + 1) throw new Error(`short range ${bytes.length}`);
@@ -216,6 +230,69 @@ async function cachedParallel(file: string, url: string, refresh: boolean, chunk
   }
   process.stdout.write("\n");
   fs.renameSync(part, file);
+}
+
+async function rangeBytes(url: string, start: number, end: number): Promise<Buffer> {
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT, Range: `bytes=${start}-${end}` } });
+  if (response.status !== 206) throw new Error(`${response.status} ${response.statusText} for ${url} bytes ${start}-${end}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/**
+ * Where one file of a remote ZIP (ZIP64 too) lies, read from its central directory by HTTP ranges: the byte range of
+ * its packed data and whether it is deflated.
+ */
+async function remoteZipEntry(url: string, match: RegExp): Promise<{ range: [number, number]; deflated: boolean; name: string }> {
+  const head = await fetch(url, { method: "HEAD", headers: { "User-Agent": USER_AGENT } });
+  const length = Number(head.headers.get("content-length"));
+  const tail = await rangeBytes(url, Math.max(0, length - 65536), length - 1),
+    base = Math.max(0, length - 65536);
+  let directory: number;
+  const locator = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x06, 0x07]));
+  if (locator >= 0) {
+    const record = Number(tail.readBigUInt64LE(locator + 8));
+    const at = record >= base ? tail.subarray(record - base) : await rangeBytes(url, record, record + 55);
+    directory = Number(at.readBigUInt64LE(48));
+  } else directory = tail.readUInt32LE(tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])) + 16);
+  const dir = directory >= base ? tail.subarray(directory - base) : await rangeBytes(url, directory, length - 1);
+  for (let i = 0; dir.readUInt32LE(i) === 0x02014b50; ) {
+    const method = dir.readUInt16LE(i + 10),
+      nameLength = dir.readUInt16LE(i + 28),
+      extraLength = dir.readUInt16LE(i + 30),
+      commentLength = dir.readUInt16LE(i + 32);
+    const name = dir.toString("latin1", i + 46, i + 46 + nameLength),
+      extra = dir.subarray(i + 46 + nameLength, i + 46 + nameLength + extraLength);
+    // ZIP64 sizes and offset replace the 32-bit fields that read 0xFFFFFFFF, in this order.
+    const wide: number[] = [];
+    for (let k = 0; k + 4 <= extra.length; k += 4 + extra.readUInt16LE(k + 2))
+      if (extra.readUInt16LE(k) === 1)
+        for (let v = 0; v < extra.readUInt16LE(k + 2) / 8; v++) wide.push(Number(extra.readBigUInt64LE(k + 4 + v * 8)));
+    const field = (value: number) => (value === 0xffffffff ? (wide.shift() as number) : value);
+    field(dir.readUInt32LE(i + 24));
+    const packed = field(dir.readUInt32LE(i + 20)),
+      local = field(dir.readUInt32LE(i + 42));
+    if (match.test(name)) {
+      const header = await rangeBytes(url, local, local + 29);
+      const start = local + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
+      return { range: [start, start + packed], deflated: method === 8, name };
+    }
+    i += 46 + nameLength + extraLength + commentLength;
+  }
+  throw new Error(`${url}: no entry matches ${match}`);
+}
+
+/** One file of a remote ZIP, fetched in parallel ranges and unpacked to `file`. */
+async function cachedZipEntry(file: string, url: string, match: RegExp, refresh: boolean): Promise<void> {
+  if (!refresh && fs.existsSync(file)) return;
+  const entry = await remoteZipEntry(url, match),
+    packed = `${file}.packed`;
+  await cachedParallel(packed, url, refresh, entry.range);
+  const { pipeline } = await import("node:stream/promises"),
+    { createInflateRaw } = await import("node:zlib");
+  if (entry.deflated) await pipeline(fs.createReadStream(packed), createInflateRaw(), fs.createWriteStream(`${file}.part`));
+  else fs.copyFileSync(packed, `${file}.part`);
+  fs.renameSync(`${file}.part`, file);
+  fs.rmSync(packed);
 }
 
 /** The fetched window: a square of `size` pixels of `SOURCE_METERS` whose top-left corner is (minX, maxY). */
@@ -601,7 +678,44 @@ async function salzburgTiles(kind: "DGM" | "DOM", castle: CastleEntry, cache: st
   return files;
 }
 
+/**
+ * ÚGKK SR ALS, 2nd cycle (DMR 6.0 and DMP 2.0 at 0.5 m): one ZIP a lot (its number in `sourceTiles`), 7–14 GB, holding
+ * one tiled GeoTIFF of the lot in ETRS89-TM34 with Baltic heights (Bpv). The TIFF is deflated inside the ZIP, so it cannot
+ * be read by ranges: only its own entry is fetched (in parallel ranges) and unpacked into the cache.
+ */
+async function slovakTiles(kind: "DMR6" | "DMP2", castle: CastleEntry, cache: string, refresh: boolean): Promise<string[]> {
+  const files: string[] = [];
+  for (const lot of castle.sourceTiles ?? []) {
+    const name = `LOT${lot}_${kind}_etrs89_tm34`,
+      tif = path.join(cache, "slovakia", `${name}.tif`);
+    await cachedZipEntry(
+      tif,
+      `https://opendata.skgeodesy.sk/static/LLS/2_cyklus/LOT${lot}/${name}.zip`,
+      /\.tif$/,
+      refresh
+    );
+    files.push(tif);
+  }
+  if (!files.length) throw new Error(`${castle.id}: slovakia-als needs sourceTiles (lot numbers)`);
+  return files;
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "slovakia-als": {
+    project: (lat, lon) => utm(lat, lon, 34),
+    crs: "EPSG:3046",
+    fetch: async (kind, win, cache, refresh, castle) => {
+      const file = path.join(cache, `${kind}.f32`),
+        reuse = !refresh && fs.existsSync(file);
+      return cogMosaic(
+        reuse ? [] : await slovakTiles(kind === "dtm" ? "DMR6" : "DMP2", castle, cache, refresh),
+        win,
+        0.5,
+        file,
+        refresh
+      );
+    }
+  },
   "salzburg-als": {
     project: mgiM31,
     crs: "EPSG:31258",

@@ -1,0 +1,31 @@
+{
+  "walls": [
+    {
+      "id": "outer-ward",
+      "halfWidthMeters": 1.2,
+      "points": [
+        [-17.5, 50], [80, 45], [92.5, -10], [70, -60], [45, -125], [-35, -82.5], [-55, -37.5], [-56, -2.5], [-42.5, 27.5]
+      ],
+      "gates": [{ "near": [86, 17], "widthMeters": 3.5 }]
+    },
+    {
+      "id": "castle",
+      "halfWidthMeters": 1.5,
+      "parent": "outer-ward",
+      "points": [[-20, 40], [33, 42], [56, 2], [52, -15], [32, -66], [10, -66], [-26, -52], [-45, -18], [-33, 28]],
+      "gates": [{ "near": [42, -40], "widthMeters": 3.5, "reachMeters": 5 }]
+    }
+  ],
+  "structures": [
+    { "id": "north-wing", "kind": "landmark", "polygon": [[-19, 38], [30, 40], [28, 30], [-18, 28]] },
+    { "id": "east-wing", "kind": "landmark", "polygon": [[28, 30], [38, 30], [52, -5], [42, -8]] },
+    { "id": "east-block", "kind": "landmark", "polygon": [[28, 0], [50, 0], [50, -13], [28, -13]] },
+    { "id": "west-wing", "kind": "landmark", "polygon": [[-30, 30], [-20, 30], [-30, -12], [-40, -12]] },
+    { "id": "south-west-block", "kind": "landmark", "polygon": [[-40, -10], [-20, -5], [-5, -35], [-22, -47]] },
+    { "id": "inner-castle", "kind": "landmark", "polygon": [[-16, 8], [0, 12], [30, 10], [28, -2], [5, -25], [-15, -10]] },
+    { "id": "south-block", "kind": "landmark", "polygon": [[5, -40], [25, -38], [30, -60], [15, -62]] }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-60, -130, 95, 55],
+  "view": [-80, -140, 110, 70]
+}

@@ -662,6 +662,53 @@
       }
     },
     {
+      "id": "bojnice",
+      "name": "Bojnice Castle",
+      "wikidata": "Q1520849",
+      "archetype": "summit-crag",
+      "center": [
+        48.779963,
+        18.577688
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "slovakia-als",
+      "sourceTiles": [
+        "16"
+      ],
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:3046",
+        "frameCenter": [
+          322053.8,
+          5405825.9
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          309.7,
+          421.3
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 2,
+          "gates": 2,
+          "structures": 7,
+          "buildings": 1
+        },
+        "documentBytes": 941284,
+        "documentSha256": "570440370ef2dab6483879c7139a866de29479db151adfd2fd643519e2bdf827",
+        "sourceSha256": {
+          "dsm.f32": "2564b37d49fc63131d8d9eabe5516eb3d978e6c99bd4813a16e928d15d2d4b79",
+          "dtm.f32": "d3c89407478ab670dc155d8078891c3b317331773f1140a4ae940889e07916e5"
+        }
+      }
+    },
+    {
       "id": "krak",
       "name": "Krak des Chevaliers",
       "wikidata": "Q177549",
@@ -746,6 +793,12 @@
       "licence": "Creative Commons Namensnennung 4.0 (CC BY 4.0)",
       "attribution": "Datenquelle: Land Salzburg, CC BY 4.0",
       "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DOM − DGM."
+    },
+    "slovakia-als": {
+      "name": "ÚGKK SR Airborne Laser Scanning, 2nd cycle: DMR 6.0, DMP 2.0",
+      "licence": "CC BY 4.0",
+      "attribution": "© ÚGKK SR, CC BY 4.0",
+      "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DMP − DMR."
     },
     "swissalti3d": {
       "name": "swissALTI3D, swissSURFACE3D Raster",
