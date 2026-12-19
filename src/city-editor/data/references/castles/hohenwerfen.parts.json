@@ -1,0 +1,31 @@
+{
+  "walls": [
+    {
+      "id": "outer-ward",
+      "halfWidthMeters": 1.5,
+      "points": [[-44, -82], [-52, -10], [-46, 36], [45, 44], [125, 41], [99, 6], [57, -48], [45, -60]],
+      "gates": [{ "near": [0, -71], "widthMeters": 3.5 }]
+    },
+    {
+      "id": "inner-castle",
+      "halfWidthMeters": 1.5,
+      "parent": "outer-ward",
+      "points": [[-38, 28], [16, 27], [16, -26], [-36, -42]],
+      "gates": [{ "near": [16, 0], "widthMeters": 3, "reachMeters": 4 }]
+    }
+  ],
+  "structures": [
+    { "id": "north-wing", "kind": "landmark", "polygon": [[-38, 19], [8, 16], [8, 4], [-38, 6]] },
+    { "id": "west-wing", "kind": "landmark", "polygon": [[-39, 6], [-26, 6], [-26, -40], [-39, -43]] },
+    { "id": "east-wing", "kind": "landmark", "polygon": [[-10, 4], [8, 4], [8, -33], [-10, -30]] },
+    { "id": "tower-ne", "kind": "landmark", "circle": { "center": [125, 41], "radiusMeters": 4 } },
+    { "id": "tower-e", "kind": "landmark", "circle": { "center": [99, 6], "radiusMeters": 4 } },
+    { "id": "tower-n", "kind": "landmark", "circle": { "center": [50, 24], "radiusMeters": 4 } },
+    { "id": "tower-se", "kind": "landmark", "circle": { "center": [95, -12.5], "radiusMeters": 3.5 } },
+    { "id": "tower-sw-inner", "kind": "landmark", "circle": { "center": [-34, -45], "radiusMeters": 4 } },
+    { "id": "tower-sw", "kind": "landmark", "circle": { "center": [-44, -82], "radiusMeters": 4 } }
+  ],
+  "buildings": "planar-roofs",
+  "buildingsWithin": [-60, -90, 130, 50],
+  "view": [-80, -110, 160, 70]
+}

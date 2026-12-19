@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城とホーエンツォレルン城を作った。次は §6.3 のホーエンヴェルフェン城 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城を作った。次は §6.3 のボイニツェ城 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -72,6 +72,8 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | スイス | swissALTI3D、swissSURFACE3D Raster | 0.5m・2m | swisstopo OGD。「© swisstopo」 | STAC（`data.geo.admin.ch/api/stac/v0.9`）。ベッリンツォーナの範囲で 1km タイル `swissalti3d_2022_2721-1116` などが返った | 使う | [alps-terrain-tiles.md](alps-terrain-tiles.md) §2.1 |
 | ドイツ・ザクセン | DGM1（地表面は DOM1 を R1 で探す） | 1m | Datenlizenz Deutschland – Namensnennung 2.0（dl-de/by-2-0）。「Geodaten Sachsen」（INSPIRE の配信の記載）。SAGA の説明は CC BY 4.0 と書くが、どちらも加工・商用可なので州の記載に従う | 2km タイル。名前は UTM33 の左下の角の km。R3 で、配信（geodaten.sachsen.de）がこの環境から応答しなかった（§11） | 使う | [INSPIRE SN Höhe ATOM](https://gdk.gdi-de.org/geonetwork/srv/api/records/21ac04dd-ecc3-42ac-9aab-86766e339b30)、[OpenDTM-DE](https://opendem.info/opendtm_de.html) |
 | ドイツ・バーデン＝ヴュルテンベルク | LGL の DGM1（XYZ）、DOM1（GeoTIFF） | 1m | Datenlizenz Deutschland – Namensnennung – Version 2.0（dl-de/by-2-0）。各 zip に入っている規約の PDF で確かめた（R3+）。出典の文は「Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0」。加工したものは、データを変えた旨を出典に書く（第3項） | Open GeoData Portal。ログイン不要。2 km タイル（東は奇数 km、北は偶数 km の南西の角）の zip を `opengeodata.lgl-bw.de/data/dgm/dgm1_32_<E>_<N>_2_bw.zip`・`…/data/dom1/dom1_32_<E>_<N>_2_bw.zip` から取る（R3+、§11） | 使う | [Open GeoData Portal](https://opengeodata.lgl-bw.de/) |
+| オーストリア・ザルツブルク州 | Land Salzburg の ALS DGM 1 m、DOM 1 m | 1m | CC BY 4.0（data.gv.at の目録と州の OGD の記載、R3+）。出典の文は「Datenquelle: Land Salzburg, CC BY 4.0」とした | 市町村ごとの zip（1つの GeoTIFF、約 950 MB）。`static.salzburg.gv.at/sagisdaten_download/SAGIS_DATEN/ALS/<市町村番号>_{DGM,DOM}_tif.zip`、ログイン不要。座標系は MGI / Gauss-Krüger M31（EPSG:31258）。1接続が約 0.5 MB/s なので、範囲の並列読み出しで取る（R3+、§11） | 使う | [data.gv.at](https://www.data.gv.at/katalog/datasets/093d4dec-8397-4faf-b690-b8cbe9a9dc31) |
+| オーストリア全国 | BEV の ALS DTM・DSM 1 m（EPSG:3035 の 50 km の COG） | 1m | CC BY 4.0 | `data.bev.gv.at/download/ALS/…`。R3+ で、配信の IP にこの環境からも WebFetch からも届かなかった（ENETUNREACH） | 使わない（州のデータで代える） | [INSPIRE](https://inspire-geoportal.ec.europa.eu/srv/api/records/7beed39a-cd40-4ebc-92c6-4571aa7f1be2) |
 | 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
 | スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
@@ -169,6 +171,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `beeston` | ビーストン城（Q539538） | `cuesta-crest` | 53.128654, −2.693541 | BNG E 353691、N 359279（SJ5359） | 800 m | EA LiDAR | 東へ傾く三畳紀の砂岩の層が作る岩山で、崖の側と緩い側がある。崖が三方という記載もあるので、型が合うかは R3 で DTM を見て確かめる |
 | `conwy` | コンウィ城（Q756830）と町の城壁（Q5166765） | `coastal-headland`（河口の岩） | 53.280149, −3.825629 | BNG。図枠の中心 E 278126、N 377563（R3+ で焼いた値） | 1,200 m（中心は城の西 250 m・北 100 m） | Wales COG | 河口の岩の上の城と、町を囲む三角形の城壁（§6.3 で追加） |
 | `hohenzollern` | ホーエンツォレルン城（Q156457） | `pinnacle` | 48.323561, 8.9674 | UTM32（EPSG:25832）E 497583、N 5352264 | 1,200 m | LGL DGM1・DOM1、2 km タイル 495・497／5350・5352 の4枚 | ひとつだけ離れて立つツォラーベルクの頂の、稜堡で囲んだ城（§6.3 で追加） |
+| `hohenwerfen` | ホーエンヴェルフェン城（Q877023） | `mountain-pass` | 47.48292, 13.18851 | MGI / GK M31（EPSG:31258）E 439141、N 260468 | 1,200 m | Land Salzburg ALS、ヴェルフェン（市町村番号 50424） | ザルツァッハ谷をふさぐ岩山の上の城。谷を川・鉄道・道が抜ける（§6.3 で追加） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -203,7 +206,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | 順 | 城 | 立地の型（案） | DEM | 確かめること |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | ホーエンツォレルン城（ドイツ・バーデン＝ヴュルテンベルク） | `pinnacle` | LGL の DGM1・DOM1（dl-de/by-2-0、無償） | 作った（§11） |
-| 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | BEV の ALS DGM・DSM 1 m（CC BY 4.0、全国） | 取得の URL と、ログインが要らないこと |
+| 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | Land Salzburg の ALS DGM・DOM 1 m（CC BY 4.0）。BEV の全国のデータは配信に届かなかった | 作った（§11） |
 | 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の DMR 5.0・DMP 1.0（1 m、無償） | 規約の本文（CC BY 4.0 と読める記載はあるが DMR 単独の明記が無い）。座標系は S-JTSK |
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | ARSO の LiDAR DMR 1 m | 規約（CC BY 4.0 と書くのは OSM の議論だけ）と、登録が要るか |
 | 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | その場所を覆う相があるか。Phase 2 は Fugro が商用の権利を持つので使わない |
@@ -482,3 +485,19 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - 礼拝堂などの東の小さな建物、稜堡の中の段差と石垣は描いていない。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、頂の稜堡の幕壁・CE の壁の塔・押し出しの棟と、北東へ落ちる急な斜面が出ることを見た。
 - テスト: `references.test.ts`（13件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（ホーエンヴェルフェン城）
+
+- **データの元を替えた**: 予定の BEV（国）の ALS 1 m は、配信 `data.bev.gv.at` の IP にこの環境からも WebFetch からも届かなかった（ENETUNREACH。ケーニヒシュタイン要塞のザクセンと同じ型）。data.gv.at の目録で、ザルツブルク州が自分の ALS DGM・DOM 1 m を CC BY 4.0 で市町村ごとに配っているのを見つけ、こちらを使った。
+- **取得の方法を足した**（`bakeCastleReference.mts` の `salzburg-als`）:
+  - 市町村の一覧と各 zip の URL は、州の DataLinq の選択 `www.salzburg.gv.at/api5/datalinq/select/vektorpublik@alsdownload`（JSON）にある。URL は `<市町村番号>_DGM_tif.zip`・`_DOM_tif.zip` と決まっているので、スクリプトは一覧の `sourceTiles`（ヴェルフェンは `50424`）から名前を作る。
+  - 1つの zip が市町村全体の1枚の GeoTIFF（17,501 × 17,501 画素、約 950 MB）。zip の中で圧縮されていて、範囲だけを読むことはできない。1つの接続が約 0.5 MB/s なので、16 MB ずつ12本の範囲の並列読み出し（`cachedParallel`）にした（2枚で約12分。2回目からは手元の分を使う）。
+  - 座標系は MGI / Gauss-Krüger M31（EPSG:31258）。WGS84 からの変換を足した（`mgiM31`。EPSG:1618 の7パラメーターの逆と、Bessel 1841 の横メルカトル。誤差は約 1 m）。BNG の変換と共通の部分を `shiftDatum` に切り出した。BNG の図枠の中心がハーレック城で前と同じ値になることを確かめた。
+  - GeoTIFF の画素の端が 0.25 m ずれている（424999.75 など）。読み込みは整数の格子に丸めるので、最大 0.25 m ずれる。
+- **ホーエンヴェルフェン城**（`hohenwerfen`）:
+  - 図枠 1,200 m、格子 601²、高さ 512〜838.9 m、穴の埋め 0%。CE の地形の要約は「Mountain pass（Mountain）」。
+  - 外郭（8点、南の門）と、その中の上の城（4点、東の門、外郭の子）の2重の幕壁。上の城を囲む3つの棟と、塔6つを押し出しにした。家は城の中の3軒。保存データは 2.11 MB。
+  - 外郭の線は、DSM − DTM の細い高まりと塔の丸から目で結んだ近似。南東の塔（`tower-se`）は線から約 10 m 内側に残った。登城路の途中の門と稜堡は描いていない。
+  - ザルツァッハ川は水にしていない。DTM の川面は下流へ下がる面で、1つの水面の高さでは取れないため（コーフ城などと同じく水なし）。城は川から約 150 m 高いので、城の水辺の規約には関わらない。違反は 0。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、谷に突き出た岩山の上の2重の幕壁と棟が出ることを見た。
+- テスト: `references.test.ts`（14件）が通った。`npm run lint` は指摘なし。

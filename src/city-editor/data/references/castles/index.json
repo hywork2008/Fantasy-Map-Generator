@@ -613,6 +613,55 @@
       }
     },
     {
+      "id": "hohenwerfen",
+      "name": "Hohenwerfen Castle",
+      "wikidata": "Q877023",
+      "archetype": "mountain-pass",
+      "center": [
+        47.48292,
+        13.18851
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "salzburg-als",
+      "sourceTiles": [
+        "50424"
+      ],
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:31258",
+        "frameCenter": [
+          439140.5,
+          260467.9
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          512,
+          838.9
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 2,
+          "gates": 2,
+          "structures": 9,
+          "buildings": 3
+        },
+        "documentBytes": 2109902,
+        "documentSha256": "feeb4ff0f066e71818f743982c9cd418aa69ef24754ad53f7073c8afd25e994c",
+        "sourceSha256": {
+          "dsm.f32": "8170730d86b7502a75b0d1937898e44bce623c3c3e7e7f3ca4acff268f2089e0",
+          "dtm.f32": "564e082e65731ef297d64dd27fd5d6fc52a61a6eb8da067083679b52f34d1db8",
+          "salzburg/50424_DGM_tif.zip": "0668d9635aabb46483d5acb8007169000a94817975432c147a30f82b8667274c",
+          "salzburg/50424_DOM_tif.zip": "8aaf1c02c56823a50fd105d863a6544117e0e833eedfdd0afff4b4bc6ddbbfe9"
+        }
+      }
+    },
+    {
       "id": "krak",
       "name": "Krak des Chevaliers",
       "wikidata": "Q177549",
@@ -691,6 +740,12 @@
       "licence": "Datenlizenz Deutschland – Namensnennung – Version 2.0 (dl-de/by-2-0, www.govdata.de/dl-de/by-2-0)",
       "attribution": "Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0",
       "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DOM1 − DGM1."
+    },
+    "salzburg-als": {
+      "name": "Land Salzburg ALS DGM 1 m, DOM 1 m",
+      "licence": "Creative Commons Namensnennung 4.0 (CC BY 4.0)",
+      "attribution": "Datenquelle: Land Salzburg, CC BY 4.0",
+      "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DOM − DGM."
     },
     "swissalti3d": {
       "name": "swissALTI3D, swissSURFACE3D Raster",

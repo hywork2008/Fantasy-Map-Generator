@@ -56,6 +56,8 @@ interface CastleEntry {
   frameMeters: number;
   spacingMeters: number;
   source: string;
+  /** Source files to fetch, for sources not split in a grid the script can name (Land Salzburg: municipality numbers). */
+  sourceTiles?: string[];
   baked?: unknown;
 }
 interface SourceEntry {
@@ -174,6 +176,48 @@ async function cached(file: string, url: string, refresh: boolean): Promise<Buff
   }
 }
 
+/**
+ * Downloads a large file in parallel ranges (servers that pace each connection), into `file` through a `.part` file.
+ */
+async function cachedParallel(file: string, url: string, refresh: boolean, chunk = 16e6, lanes = 12): Promise<void> {
+  if (!refresh && fs.existsSync(file)) return;
+  const head = await fetch(url, { method: "HEAD", headers: { "User-Agent": USER_AGENT } });
+  const length = Number(head.headers.get("content-length"));
+  if (!head.ok || !length) throw new Error(`${head.status} ${head.statusText} (length ${length}) for ${url}`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const part = `${file}.part`,
+    handle = await fs.promises.open(part, "w");
+  const starts = Array.from({ length: Math.ceil(length / chunk) }, (_, i) => i * chunk);
+  let done = 0;
+  async function lane(): Promise<void> {
+    for (let start = starts.shift(); start !== undefined; start = starts.shift()) {
+      const end = Math.min(length, start + chunk) - 1;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const response = await fetch(url, { headers: { "User-Agent": USER_AGENT, Range: `bytes=${start}-${end}` } });
+          if (response.status !== 206) throw new Error(`${response.status} ${response.statusText}`);
+          const bytes = Buffer.from(await response.arrayBuffer());
+          if (bytes.length !== end - start + 1) throw new Error(`short range ${bytes.length}`);
+          await handle.write(bytes, 0, bytes.length, start);
+          break;
+        } catch (error) {
+          if (attempt >= 3) throw new Error(`${url} bytes ${start}-${end}: ${error}`);
+          await new Promise(wait => setTimeout(wait, 5000 * (attempt + 1)));
+        }
+      }
+      done += end - start + 1;
+      process.stdout.write(`\r${path.basename(file)} ${((done / length) * 100).toFixed(0)}%`);
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: lanes }, lane));
+  } finally {
+    await handle.close();
+  }
+  process.stdout.write("\n");
+  fs.renameSync(part, file);
+}
+
 /** The fetched window: a square of `size` pixels of `SOURCE_METERS` whose top-left corner is (minX, maxY). */
 interface Window {
   minX: number;
@@ -231,12 +275,42 @@ async function fetchAhn(coverage: "dtm" | "dsm", win: Window, cache: string, ref
 interface SourceAdapter {
   project: (lat: number, lon: number) => [number, number];
   crs: string;
-  fetch: (kind: "dtm" | "dsm", win: Window, cache: string, refresh: boolean) => Promise<Raster>;
+  fetch: (kind: "dtm" | "dsm", win: Window, cache: string, refresh: boolean, castle: CastleEntry) => Promise<Raster>;
 }
 
 /** British National Grid (EPSG:27700): WGS84 to OSGB36 by the OS 7-parameter Helmert shift (a few metres), then
  * transverse Mercator on Airy 1830. */
 function bng(lat: number, lon: number): [number, number] {
+  const a2 = 6377563.396,
+    b2 = 6356256.909;
+  const [phi, lam] = shiftDatum(lat, lon, [-446.448, 125.157, -542.06], [-0.1502, -0.247, -0.8421], 20.4894, a2, 1 - b2 / a2);
+  return transverseMercator(phi, lam, a2, 1 - b2 / a2, 49, -2, 0.9996012717, 400000, -100000);
+}
+
+/**
+ * Austrian MGI / Gauss-Krüger M31 (EPSG:31258), Land Salzburg's grid: WGS84 to MGI by the inverse of EPSG's
+ * 7-parameter shift (EPSG:1618, about 1 m), then transverse Mercator on Bessel 1841.
+ */
+function mgiM31(lat: number, lon: number): [number, number] {
+  const a2 = 6377397.155,
+    f2 = 1 / 299.1528128;
+  const [phi, lam] = shiftDatum(lat, lon, [-577.326, -90.129, -463.919], [-5.137, -1.474, -5.297], -2.4232, a2, f2);
+  return transverseMercator(phi, lam, a2, f2, 0, 40 / 3, 1, 450000, -5000000);
+}
+
+/**
+ * WGS84 latitude and longitude to another datum by a 7-parameter Helmert shift (position-vector convention:
+ * translations in metres, rotations in arc seconds, scale in ppm), returned on the target ellipsoid in degrees.
+ */
+function shiftDatum(
+  lat: number,
+  lon: number,
+  [tx, ty, tz]: number[],
+  rotations: number[],
+  ppm: number,
+  a2: number,
+  f2: number
+): [number, number] {
   const rad = Math.PI / 180,
     a = 6378137,
     f = 1 / 298.257223563,
@@ -247,21 +321,19 @@ function bng(lat: number, lon: number): [number, number] {
   const x = nu * Math.cos(phi) * Math.cos(lam),
     y = nu * Math.cos(phi) * Math.sin(lam),
     z = nu * (1 - e2) * Math.sin(phi);
-  const s = 20.4894e-6,
-    [rx, ry, rz] = [-0.1502, -0.247, -0.8421].map(v => (v / 3600) * rad);
-  const x2 = -446.448 + (1 + s) * x - rz * y + ry * z,
-    y2 = 125.157 + rz * x + (1 + s) * y - rx * z,
-    z2 = -542.06 - ry * x + rx * y + (1 + s) * z;
-  const a2 = 6377563.396,
-    b2 = 6356256.909,
-    e22 = 1 - (b2 * b2) / (a2 * a2),
+  const s = ppm * 1e-6,
+    [rx, ry, rz] = rotations.map(v => (v / 3600) * rad);
+  const x2 = tx + (1 + s) * x - rz * y + ry * z,
+    y2 = ty + rz * x + (1 + s) * y - rx * z,
+    z2 = tz - ry * x + rx * y + (1 + s) * z;
+  const e22 = 2 * f2 - f2 * f2,
     p = Math.hypot(x2, y2);
   let phi2 = Math.atan2(z2, p * (1 - e22));
   for (let i = 0; i < 10; i++) {
     const nu2 = a2 / Math.sqrt(1 - e22 * Math.sin(phi2) ** 2);
     phi2 = Math.atan2(z2 + e22 * nu2 * Math.sin(phi2), p);
   }
-  return transverseMercator(phi2 / rad, Math.atan2(y2, x2) / rad, a2, 1 - b2 / a2, 49, -2, 0.9996012717, 400000, -100000);
+  return [phi2 / rad, Math.atan2(y2, x2) / rad];
 }
 
 /** Swiss LV95 (EPSG:2056) by swisstopo's approximate formulas (about 1 m). */
@@ -511,7 +583,40 @@ function xyzMosaic(files: string[], win: Window, pixel: number, file: string, re
   return raster;
 }
 
+/**
+ * Land Salzburg ALS: one zip a municipality (its number in `sourceTiles`) holding a single GeoTIFF of the whole
+ * municipality, near 1 GB packed, so it comes down in parallel ranges and is unpacked into the cache.
+ */
+async function salzburgTiles(kind: "DGM" | "DOM", castle: CastleEntry, cache: string, refresh: boolean): Promise<string[]> {
+  const files: string[] = [];
+  for (const municipality of castle.sourceTiles ?? []) {
+    const name = `${municipality}_${kind}_tif`,
+      zip = path.join(cache, "salzburg", `${name}.zip`);
+    await cachedParallel(zip, `https://static.salzburg.gv.at/sagisdaten_download/SAGIS_DATEN/ALS/${name}.zip`, refresh);
+    const dir = path.join(cache, "salzburg", name);
+    if (refresh || !fs.existsSync(dir)) execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
+    files.push(...fs.readdirSync(dir).filter((f: string) => f.endsWith(".tif")).map((f: string) => path.join(dir, f)));
+  }
+  if (!files.length) throw new Error(`${castle.id}: salzburg-als needs sourceTiles (municipality numbers)`);
+  return files;
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "salzburg-als": {
+    project: mgiM31,
+    crs: "EPSG:31258",
+    fetch: async (kind, win, cache, refresh, castle) => {
+      const file = path.join(cache, `${kind}.f32`),
+        reuse = !refresh && fs.existsSync(file);
+      return cogMosaic(
+        reuse ? [] : await salzburgTiles(kind === "dtm" ? "DGM" : "DOM", castle, cache, refresh),
+        win,
+        1,
+        file,
+        refresh
+      );
+    }
+  },
   "lgl-bw": {
     project: (lat, lon) => utm(lat, lon, 32),
     crs: "EPSG:25832",
@@ -721,8 +826,8 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
   ];
   const win = windowFor(center, castle.frameMeters),
     cache = path.join(CACHE_DIR, castle.id);
-  const dtm = await adapter.fetch("dtm", win, cache, refresh),
-    dsm = await adapter.fetch("dsm", win, cache, refresh);
+  const dtm = await adapter.fetch("dtm", win, cache, refresh, castle),
+    dsm = await adapter.fetch("dsm", win, cache, refresh, castle);
   const dtmHoles = fillHoles(dtm),
     dsmHoles = fillHoles(dsm),
     filledDtm = share(dtmHoles),
