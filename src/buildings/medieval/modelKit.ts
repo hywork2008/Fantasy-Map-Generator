@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Author } from "@/buildings/authors";
+import type { ModelMaterialResolver, ModelMaterialSpec } from "@/buildings/materials/types";
 import type { ModelFacets } from "@/buildings/modelFacets";
 import type { ModelPartFactory } from "@/buildings/modelPartTypes";
 import type { ModelVariant } from "@/buildings/modelVariants";
@@ -12,6 +13,8 @@ export interface MedievalModel {
   author?: Author;
   /** Catalogue attributes for viewer filtering; required once every model is tagged. */
   facets?: ModelFacets;
+  /** Declared physical building & furnishing materials (docs/model-viewer-materials-guide.md). */
+  materials?: ModelMaterialSpec | ModelMaterialResolver;
   /** Registry availability alone does not imply that CE can place this new assembly. */
   cePlacementStatus?: "preview-only";
   /** Explicit preview tier for factories with no BV variant selector; unspecified means low. */

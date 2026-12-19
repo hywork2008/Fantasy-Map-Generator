@@ -1,0 +1,131 @@
+/**
+ * Shared types for Layer 1 (physical material & labor bills) and Layer 2 (FMG unit & SP valuation)
+ * across CE castles, MV single models, and FMG economy (docs/plan/castle-valuation-from-materials.md).
+ */
+
+export type BuildingGoodKey =
+  | "stone"
+  | "marble"
+  | "lime"
+  | "wood"
+  | "timber"
+  | "brick"
+  | "firebrick"
+  | "nails"
+  | "ironIngot"
+  | "leadIngot"
+  | "reeds"
+  | "ceramics"
+  | "glass"
+  | "cloth"
+  | "copperIngot"
+  | "tools";
+
+/**
+ * Layer 1: Physical quantities and construction labor.
+ * Independent of FMG trade unit conversions, site-sourcing shares, or market prices.
+ */
+export interface PhysicalMaterialBill {
+  stoneKg?: number;
+  marbleKg?: number;
+  limeKg?: number;
+  woodM3?: number;
+  timberM3?: number;
+  brickM3?: number;
+  firebrickM3?: number;
+  nailsKg?: number;
+  ironKg?: number;
+  leadKg?: number;
+  reedsM2?: number;
+  ceramicsM2?: number;
+  glassM2?: number;
+  clothKg?: number;
+  copperKg?: number;
+  toolsKg?: number;
+  earthworkM3?: number;
+  laborPersonDays?: number;
+}
+
+/** Layer 2: FMG catalog trade units (unified across CE and MV). */
+export type FmgMaterialBill = Partial<Record<BuildingGoodKey, number>>;
+
+export type BuildingMaterialPrices = Record<BuildingGoodKey, number>;
+
+export type ValuationProfileId = "castle-site-sourced" | "urban-market";
+
+/**
+ * Configurable Layer 2 valuation profile.
+ * `laborDailyWageSp` is exposed as a standalone setting so future UI controls can update it
+ * and re-evaluate Layer 2 without recomputing Layer 1 geometry.
+ */
+export interface ValuationProfile {
+  readonly id: ValuationProfileId | string;
+  readonly siteSourcedShare: Partial<Record<BuildingGoodKey, number>>;
+  readonly laborDailyWageSp: number;
+}
+
+export interface ValuationOptions {
+  /** Named profile or custom profile object. Defaults to `"castle-site-sourced"` for castles, `"urban-market"` for models. */
+  profile?: ValuationProfileId | ValuationProfile;
+  /** Optional FMG good price overrides (e.g., local market prices). Defaults to `DEFAULT_FMG_BUILDING_PRICES`. */
+  prices?: Partial<BuildingMaterialPrices>;
+  /** Configurable daily wage in SP per person-day (overrides profile default when provided). */
+  laborDailyWageSp?: number;
+  /** Optional per-good site-sourcing share overrides (0 = fully market-purchased, 1 = fully site-sourced). */
+  siteSourcedShare?: Partial<Record<BuildingGoodKey, number>>;
+}
+
+export interface MaterialValuationResult {
+  /** Layer 1 physical bill. */
+  physical: PhysicalMaterialBill;
+  /** Layer 2 total FMG catalog units converted directly from physical quantities. */
+  totalFmgUnits: FmgMaterialBill;
+  /** Layer 2 market-purchased FMG units after subtracting `siteSourcedShare`. */
+  purchasedFmgUnits: FmgMaterialBill;
+  /** Purchased materials value in SP. */
+  materialsValueSp: number;
+  /** Total construction labor in person-days. */
+  laborPersonDays: number;
+  /** Applied daily wage setting in SP per person-day. */
+  laborDailyWageSp: number;
+  /** Construction labor value in SP (`laborPersonDays * laborDailyWageSp`). */
+  laborValueSp: number;
+  /** Total replacement value in SP (`materialsValueSp + laborValueSp`). */
+  totalValueSp: number;
+}
+
+export interface ModelStructureMeta {
+  storeys: number;
+  atticFloor?: boolean;
+  footprintM2: number;
+  wallMaterial?: string;
+  roofKind?: string;
+  basisNote?: string;
+}
+
+/**
+ * Declared physical material specification for an MV model (docs/model-viewer-materials-guide.md).
+ * Kept in physical units so unit-conversion or price calibration never requires editing individual models.
+ */
+export interface ModelMaterialSpec {
+  /** Building shell & fixed internal structure (including floors/stairs/trusses omitted in 3D). */
+  structure: PhysicalMaterialBill;
+  /** Furniture, fixtures, and artisan tools — tracked separately from `structure`. */
+  furnishings?: PhysicalMaterialBill;
+  /** Architectural basis recorded during model research. */
+  structureMeta: ModelStructureMeta;
+}
+
+export type ModelMaterialResolver = (
+  variantId: string,
+  presentationValues?: Readonly<Record<string, string>>
+) => ModelMaterialSpec;
+
+export interface ModelMaterialValuationResult {
+  source: "declared" | "estimated";
+  structure: MaterialValuationResult;
+  furnishings: MaterialValuationResult;
+  /** Convenience sum (`structure.totalValueSp + furnishings.totalValueSp`); asset valuation uses `structure` by default. */
+  combinedValueSp: number;
+  structureMeta?: ModelStructureMeta;
+}

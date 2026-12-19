@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { type Author, authorSlug } from "./authors";
+import type { ModelMaterialResolver, ModelMaterialSpec } from "./materials/types";
 
 /** One piece of work on a variant, oldest first. */
 export interface ModelCredit {
@@ -26,6 +27,8 @@ export interface ModelVariant<Args extends unknown[] = []> {
   /** Variants whose code this one reuses, e.g. a reduced tier built on a higher tier's skeleton. */
   basedOn?: readonly string[];
   credits?: readonly ModelCredit[];
+  /** Variant-specific override when structure differs substantially from the family spec. */
+  materials?: ModelMaterialSpec | ModelMaterialResolver;
   /** Family-specific parameters, e.g. a town wall's appearance profile. */
   create(...args: Args): CityStructureMeshes;
   /** Single vertex-colored geometry for CE prototypes, when the family offers one. */

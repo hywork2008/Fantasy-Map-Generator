@@ -1,0 +1,258 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import {
+  DEFAULT_LABOR_DAILY_WAGE_SP,
+  estimateCastleKitPhysicalBill,
+  estimateDocumentCastlePhysicalBill,
+  evaluateCastleKit,
+  evaluateDocumentCastle,
+  evaluateModelMaterialSpec,
+  evaluatePhysicalBill,
+  LEAD_ROOF_KG_PER_M2,
+  MASONRY_PER_M3,
+  type ModelMaterialSpec,
+  physicalToFmgUnits,
+  segmentCircleOverlapLength,
+  segmentSquareOverlapLength,
+  validateModelMaterialSpec
+} from "./index";
+
+function loadReferenceCastle(id: string): VectorCityDocument {
+  const filePath = path.resolve(process.cwd(), `src/city-editor/data/references/castles/${id}.json`);
+  return JSON.parse(fs.readFileSync(filePath, "utf8")) as VectorCityDocument;
+}
+
+describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
+  it("keeps physical quantities separate from site-sourcing and allows instant wage recalculation", () => {
+    const physical = { ...MASONRY_PER_M3 };
+    const fmg = physicalToFmgUnits(physical);
+    expect(fmg.stone).toBeCloseTo(2.2, 6);
+    expect(fmg.lime).toBeCloseTo(1.5, 6);
+    expect(fmg.wood).toBeCloseTo(0.035, 6);
+    expect(fmg.ironIngot).toBeCloseTo(0.002, 6);
+
+    const base = evaluatePhysicalBill(physical, { profile: "castle-site-sourced" });
+    expect(base.laborDailyWageSp).toBe(DEFAULT_LABOR_DAILY_WAGE_SP);
+    expect(base.totalFmgUnits.stone).toBeCloseTo(2.2, 6);
+    expect(base.purchasedFmgUnits.stone).toBeCloseTo(0.22, 6); // 90% site-sourced
+    expect(base.laborValueSp).toBeCloseTo(26 * 0.018, 6);
+
+    // Re-evaluating with a different laborDailyWageSp updates only laborValueSp & totalValueSp
+    const doubleWage = evaluatePhysicalBill(physical, {
+      profile: "castle-site-sourced",
+      laborDailyWageSp: DEFAULT_LABOR_DAILY_WAGE_SP * 2
+    });
+    expect(doubleWage.materialsValueSp).toBeCloseTo(base.materialsValueSp, 6);
+    expect(doubleWage.laborValueSp).toBeCloseTo(base.laborValueSp * 2, 6);
+    expect(doubleWage.totalValueSp - base.totalValueSp).toBeCloseTo(base.laborValueSp, 6);
+  });
+
+  it("evaluates MV ModelMaterialSpec with strict structure/furnishings separation and validates specs", () => {
+    const bakery: ModelMaterialSpec = {
+      structure: {
+        stoneKg: 26_400,
+        brickM3: 3.0,
+        limeKg: 1_450,
+        woodM3: 9.7,
+        timberM3: 23.5,
+        ceramicsM2: 60,
+        nailsKg: 70,
+        ironKg: 85,
+        laborPersonDays: 548
+      },
+      furnishings: {
+        timberM3: 2.2,
+        ironKg: 35,
+        toolsKg: 25
+      },
+      structureMeta: {
+        storeys: 2,
+        atticFloor: false,
+        footprintM2: 48,
+        wallMaterial: "stone-plinth-and-timber-frame",
+        roofKind: "gable-tile"
+      }
+    };
+
+    expect(validateModelMaterialSpec(bakery, 48)).toEqual([]);
+    expect(validateModelMaterialSpec(bakery, 100).length).toBeGreaterThan(0);
+    expect(
+      validateModelMaterialSpec({
+        ...bakery,
+        structure: { ...bakery.structure, stoneKg: -5 }
+      }).length
+    ).toBeGreaterThan(0);
+
+    const res = evaluateModelMaterialSpec(bakery);
+    expect(res.source).toBe("declared");
+    expect(res.structure.totalValueSp).toBeGreaterThan(0);
+    expect(res.furnishings.totalValueSp).toBeGreaterThan(0);
+    expect(res.furnishings.totalFmgUnits.tools).toBeCloseTo(25 / 500, 6);
+    expect(res.combinedValueSp).toBeCloseTo(res.structure.totalValueSp + res.furnishings.totalValueSp, 6);
+  });
+});
+
+describe("castleKit geometry & overlap rules", () => {
+  it("subtracts exact wall-tower chord overlap (2r mid-wall, r at wall end)", () => {
+    expect(segmentCircleOverlapLength([0, 0], [40, 0], [20, 0], 5)).toBeCloseTo(10, 6);
+    expect(segmentCircleOverlapLength([0, 0], [40, 0], [0, 0], 5)).toBeCloseTo(5, 6);
+    expect(segmentSquareOverlapLength([0, 0], [40, 0], [20, 0], 4)).toBeCloseTo(8, 6);
+    expect(segmentSquareOverlapLength([0, 0], [40, 0], [40, 0], 4)).toBeCloseTo(4, 6);
+
+    const baseWallOnly: CastleKitInput = {
+      id: "wall-only",
+      inside: [20, 10],
+      walls: [
+        {
+          line: [
+            [0, 0],
+            [40, 0]
+          ],
+          closed: false,
+          thicknessMeters: 3,
+          heightMeters: 10,
+          material: "stone"
+        }
+      ],
+      towers: [],
+      bastions: [],
+      buildings: [],
+      gates: [],
+      outworks: []
+    };
+    const withMidTower: CastleKitInput = {
+      ...baseWallOnly,
+      id: "wall-with-tower",
+      towers: [{ kind: "drum", at: [20, 0], radiusMeters: 5, heightMeters: 14 }]
+    };
+
+    const wallOnlyEst = estimateCastleKitPhysicalBill(baseWallOnly);
+    const withTowerEst = estimateCastleKitPhysicalBill(withMidTower);
+    const wallPartOnly = wallOnlyEst.parts.find(p => p.category === "wall")!;
+    const wallPartWithTower = withTowerEst.parts.find(p => p.category === "wall")!;
+
+    // Wall volume without tower = 40 * 3 * 10 = 1200 m3; mid-wall tower removes 10 * 3 * 10 = 300 m3.
+    expect(wallPartOnly.volumes.masonryM3).toBeCloseTo(1200, 6);
+    expect(wallPartWithTower.volumes.masonryM3).toBeCloseTo(900, 6);
+
+    // Drum tower includes 35 kg/m2 cast lead roof over 60% of tower footprint area.
+    const towerPart = withTowerEst.parts.find(p => p.category === "tower")!;
+    expect(towerPart.physical.leadKg).toBeCloseTo(Math.PI * 25 * 0.6 * LEAD_ROOF_KG_PER_M2, 6);
+  });
+
+  it("uses castleKit OUTWORK constants and treats widthMeters as passage opening width", () => {
+    const kit: CastleKitInput = {
+      id: "outwork-test",
+      inside: [0, 0],
+      walls: [],
+      towers: [],
+      bastions: [],
+      buildings: [],
+      gates: [],
+      outworks: [
+        {
+          kind: "barbican",
+          outline: [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10]
+          ], // perimeter 40 m
+          passages: [
+            [5, 0],
+            [5, 10]
+          ], // 2 passages × 4 m = 8 m -> effective length 32 m
+          widthMeters: 4
+        },
+        {
+          kind: "ravelin",
+          outline: [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10]
+          ], // perimeter 40 m
+          passages: [[5, 0]], // 1 passage × 4 m = 4 m -> effective length 36 m
+          widthMeters: 4
+        }
+      ]
+    };
+
+    const est = estimateCastleKitPhysicalBill(kit);
+    const barbican = est.parts[0];
+    const ravelin = est.parts[1];
+    // Barbican: 32 * 1.4 * 6.0 = 268.8 m3 stone masonry
+    expect(barbican.volumes.masonryM3).toBeCloseTo(32 * 1.4 * 6.0, 6);
+    // Ravelin: 36 * 3.0 * 3.5 = 378 m3 gross (35% stone, 65% earthwork)
+    expect(ravelin.volumes.masonryM3).toBeCloseTo(36 * 3.0 * 3.5 * 0.35, 6);
+    expect(ravelin.volumes.earthworkM3).toBeCloseTo(36 * 3.0 * 3.5 * 0.65, 6);
+  });
+
+  it("prefers declared ModelMaterialSpec over geometric fallback when resolveDeclaredSpec matches", () => {
+    const declaredSpec: ModelMaterialSpec = {
+      structure: { stoneKg: 50_000, timberM3: 10, laborPersonDays: 400 },
+      furnishings: { timberM3: 5 },
+      structureMeta: { storeys: 2, footprintM2: 100 }
+    };
+    const kit: CastleKitInput = {
+      id: "declared-facility",
+      inside: [0, 0],
+      walls: [],
+      towers: [],
+      bastions: [],
+      buildings: [
+        {
+          kind: "barracks",
+          fortFacilityId: "fort.barracks.small",
+          outline: [
+            [0, 0],
+            [14, 0],
+            [14, 7],
+            [0, 7]
+          ],
+          heightMeters: 7.5,
+          roof: "gable"
+        }
+      ],
+      gates: [],
+      outworks: []
+    };
+
+    const evaluated = evaluateCastleKit(kit, {
+      resolveDeclaredSpec: id => (id === "fort.barracks.small" ? declaredSpec : undefined)
+    });
+    expect(evaluated.physical.stoneKg).toBe(50_000);
+    expect(evaluated.physical.timberM3).toBe(10); // furnishings excluded from structure valuation
+    expect(evaluated.laborPersonDays).toBe(400);
+  });
+});
+
+describe("reference castles document estimation", () => {
+  it("estimates Harlech, Conwy, and Gaillard reference documents with non-house filtering and finite results", () => {
+    const harlech = evaluateDocumentCastle(loadReferenceCastle("harlech"));
+    const conwy = evaluateDocumentCastle(loadReferenceCastle("conwy"));
+    const gaillard = evaluateDocumentCastle(loadReferenceCastle("gaillard"));
+
+    // Reference houses must be excluded from castle parts
+    expect(harlech.parts.some(p => p.id?.startsWith("reference:house:"))).toBe(false);
+    expect(conwy.parts.some(p => p.id?.startsWith("reference:house:"))).toBe(false);
+
+    // Physical masonry volumes match expected benchmark orders of magnitude
+    expect(harlech.volumes.masonryM3).toBeGreaterThan(15_000);
+    expect(harlech.volumes.masonryM3).toBeLessThan(21_000);
+    expect(conwy.volumes.masonryM3).toBeGreaterThan(35_000);
+    expect(conwy.volumes.masonryM3).toBeLessThan(45_000);
+    expect(gaillard.volumes.masonryM3).toBeGreaterThan(16_000);
+    expect(gaillard.volumes.masonryM3).toBeLessThan(23_000);
+
+    // Physical estimate matches valuation physical totals
+    const harlechPhys = estimateDocumentCastlePhysicalBill(loadReferenceCastle("harlech"));
+    expect(harlech.physical.stoneKg).toBeCloseTo(harlechPhys.physical.stoneKg ?? 0, 6);
+    expect(Number.isFinite(harlech.totalValueSp) && harlech.totalValueSp > 0).toBe(true);
+    expect(Number.isFinite(conwy.totalValueSp) && conwy.totalValueSp > 0).toBe(true);
+    expect(Number.isFinite(gaillard.totalValueSp) && gaillard.totalValueSp > 0).toBe(true);
+  });
+});
