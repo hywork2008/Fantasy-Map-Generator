@@ -353,9 +353,10 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
     target.tradeCapitalLocked = rn((target.tradeCapitalLocked ?? 0) + from.tradeCapitalLocked, 2);
     target.tradeCapitalPaid ||= from.tradeCapitalPaid;
   }
-  const receivable = readClaim(from, "ruralSaltReceivable");
-  if (receivable)
-    writeClaim(target, "ruralSaltReceivable", rn((readClaim(target, "ruralSaltReceivable") ?? 0) + receivable, 2));
+  for (const kind of ["ruralSaltReceivable", "ruralGoodsReceivable"] as const) {
+    const receivable = readClaim(from, kind);
+    if (receivable) writeClaim(target, kind, rn((readClaim(target, kind) ?? 0) + receivable, 2));
+  }
   for (const kind of ["salt", "trade", "grainTrade"] as const)
     for (const [key, value] of Object.entries(claimsBy(from, kind) ?? {}))
       writeKeyedClaim(target, kind, key, rn((claimsBy(target, kind)?.[key] ?? 0) + value, 2));

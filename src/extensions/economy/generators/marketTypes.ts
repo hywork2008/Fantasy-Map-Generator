@@ -452,6 +452,11 @@ export interface MarketClaims {
   grainTrade?: Record<string, number>;
   /** Livestock salt the rural households took on account and still owe this market (salt-supply-calibration.md §3.9). */
   ruralSaltReceivable?: number;
+  /**
+   * Household drink and food the farm families took on account and still owe this market (docs/plan/labor-per-good.md
+   * §10.32): repaid first from their town goods budget in the following months.
+   */
+  ruralGoodsReceivable?: number;
 }
 
 export interface MarketTreasury {
@@ -715,6 +720,10 @@ export interface FoodLedger {
   ruralTownBudget?: number;
   /** What of `ruralTownBudget` the household goods took. */
   ruralTownGoodsPaid?: number;
+  /** What came into the farm purse since the month was last closed (closeRuralIncomeMonth). */
+  ruralIncomeThisMonth?: number;
+  /** What came into the farm purse in each of the last twelve months, oldest first: the base of their credit. */
+  ruralIncomeMonths?: number[];
   /**
    * Fodder lots sold to the catchment's herds over roughly the last year (×11/12 each month plus the
    * month's sales). Caps how much spare grass the market buys (docs/plan/fodder-purchase-demand-cap.md).

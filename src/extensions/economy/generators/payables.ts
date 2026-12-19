@@ -9,6 +9,7 @@
  * - Other markets' merchant houses, for cargo bought on credit (`trade`, by creditor market id); `grainTrade` is the
  *   part of it owed for merchant grain.
  * - `ruralSaltReceivable`: the livestock salt the farms took on account (they owe the market).
+ * - `ruralGoodsReceivable`: the household drink and food the farms took on account (they owe the market).
  *
  * Only this module touches where a claim is stored, so the storage can change without the callers. A call site keeps
  * its own arithmetic (a refactor must not change a number): it reads a claim, computes, and writes it back.
@@ -30,7 +31,13 @@ import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltOwnerAccount } from "./saltOwnership";
 
 /** A claim held as one amount. */
-export type ScalarClaim = "ruralGrain" | "titheGrain" | "ruralHay" | "ruralGoods" | "ruralSaltReceivable";
+export type ScalarClaim =
+  | "ruralGrain"
+  | "titheGrain"
+  | "ruralHay"
+  | "ruralGoods"
+  | "ruralSaltReceivable"
+  | "ruralGoodsReceivable";
 /** A claim held as an amount per creditor. */
 export type KeyedClaim = "salt" | "trade" | "grainTrade";
 /** [units, worth] of one good a town consigned and the market sold. */
@@ -236,7 +243,8 @@ export type PayablesPhase =
   /** Salt credit, from `cash`, oldest saltworks first; a vanished works' credit lapses. */
   | { phase: "salt"; operations: readonly Saltworks[]; cash: number }
   /** The farms pay down the livestock salt they took on account, from `allowance`. */
-  | { phase: "ruralSaltReceivable"; allowance: number };
+  | { phase: "ruralSaltReceivable"; allowance: number }
+  | { phase: "ruralGoodsReceivable"; allowance: number };
 
 /** Repays the market's creditors in this phase's order and shares. Returns what was paid. */
 export function settlePayables(market: Market, step: PayablesPhase): number {
@@ -253,6 +261,8 @@ export function settlePayables(market: Market, step: PayablesPhase): number {
       return settleSalt(market, step.operations, step.cash);
     case "ruralSaltReceivable":
       return settleRuralSaltReceivable(market, step.allowance);
+    case "ruralGoodsReceivable":
+      return settleRuralGoodsReceivable(market, step.allowance);
   }
 }
 
@@ -390,6 +400,27 @@ function settleRuralSaltReceivable(market: Market, allowance: number): number {
   writeClaim(market.marketTreasury, "ruralSaltReceivable", rn(due - paid, 2));
   postMarketCash(market.marketTreasury, paid, "salt.ruralReceivable", null);
   return paid;
+}
+
+/** The farms repay the household goods they took on account, from the month's town goods budget (§10.32). */
+function settleRuralGoodsReceivable(market: Market, allowance: number): number {
+  const due = readClaim(market.marketTreasury, "ruralGoodsReceivable") ?? 0;
+  if (!(due > 0) || !market.marketTreasury || !(allowance > 0)) return 0;
+  const paid = debitRuralHouseholdWealth(market, Math.min(due, allowance), "household.ruralGoodsRepay");
+  writeClaim(market.marketTreasury, "ruralGoodsReceivable", rn(due - paid, 2));
+  postMarketCash(market.marketTreasury, paid, "household.ruralGoodsRepay");
+  return paid;
+}
+
+/** The farm families take household goods worth `amount` on account: they owe the market it (§10.32). */
+export function addRuralGoodsReceivable(market: Market, amount: number): void {
+  if (!(amount > 0)) return;
+  market.marketTreasury ??= { balance: 0 };
+  writeClaim(
+    market.marketTreasury,
+    "ruralGoodsReceivable",
+    rn((readClaim(market.marketTreasury, "ruralGoodsReceivable") ?? 0) + amount, 2)
+  );
 }
 
 /** Moves the farms' claims on a dissolved market to the one absorbing it (the other claims move with the treasury). */

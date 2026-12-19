@@ -51,7 +51,9 @@ import { isFreshFoodGood } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getStorageClimateLossMultiplier } from "./grainStorage";
 import {
+  closeRuralIncomeMonth,
   debitRuralHouseholdWealth,
+  getMeanRuralMonthlyIncome,
   getUrbanHouseholdSpendable,
   openRuralTownBudget,
   peekRuralTownGoodsBudget,
@@ -61,6 +63,7 @@ import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHe
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
+import { addRuralGoodsReceivable, readClaim, settlePayables } from "./payables";
 import {
   type ContainerCirculation,
   DRINK_CONTAINERS,
@@ -931,7 +934,12 @@ function settleFreeConsignedTaken(market: Market, goodId: number, units: number,
  * pays (only in tests that call the draws directly); `all`, towns and countryside pay (`pay`); `countryside`, the farm
  * families pay for their part and the towns take theirs as before (`countryside`, docs/plan/labor-per-good.md §10.29).
  */
-type HouseholdTakePayment = { readonly purses: HouseholdGoodsPurses; readonly who: "all" | "countryside" } | null;
+type HouseholdTakePayment = {
+  readonly purses: HouseholdGoodsPurses;
+  readonly who: "all" | "countryside";
+  /** What the farm families may still take on account this month (`ruralGoodsCreditMonths`, §10.32). */
+  readonly credit?: { left: number };
+} | null;
 
 /**
  * Takes `units` of a good from the market's stock for the households and settles them; returns the units taken.
@@ -967,8 +975,28 @@ function takeHouseholdGoods(
       rural: payment.purses.rural,
       ruralPeople: payment.purses.ruralPeople
     };
-    taken += payForHouseholdGoods(market, rural, ruralUnits, price, false, goodId);
+    const paid = payForHouseholdGoods(market, rural, ruralUnits, price, false, goodId);
     payment.purses.rural = rural.rural;
+    taken += paid;
+    // What the cash did not cover they take on account, as far as their credit goes, and owe the market for it
+    // (docs/plan/labor-per-good.md §10.32): the market's debts to the farms and towns are met by debts owed to it.
+    const short = ruralUnits - paid;
+    const credit = payment.credit;
+    if (short > 1e-9 && price > 0 && credit && credit.left > 0) {
+      const owed = rn(Math.min(short * price, credit.left), 2);
+      if (owed > 0) {
+        credit.left -= owed;
+        addRuralGoodsReceivable(market, owed);
+        taken += owed / price;
+        observeMarketGoodMoney({
+          marketId: market.i,
+          goodId,
+          channel: "household.ruralCredit",
+          amount: owed,
+          units: owed / price
+        });
+      }
+    }
   }
   if (townUnits > 0) {
     settleFreeConsignedTaken(market, goodId, townUnits, price, true);
@@ -1116,10 +1144,23 @@ function drawSecondaryPreservedFoodDemand(market: Market, payment: HouseholdTake
  * removed. Cheese, Raisins, and Wine remain market stock for later months.
  */
 export function settleFoodProcessingHouseholds(): void {
-  const mode = getMarketSettings().householdGoodsPayment;
+  const { householdGoodsPayment: mode, ruralGoodsCreditMonths } = getMarketSettings();
   for (const market of getMarkets()) {
     const purses = getHouseholdGoodsPurses(market);
-    const payment: HouseholdTakePayment = { purses, who: mode === "pay" ? "all" : "countryside" };
+    // The farm families first repay what they took on account, from this month's town goods budget, then may take
+    // on account up to their months of mean income (docs/plan/labor-per-good.md §10.32).
+    closeRuralIncomeMonth(market);
+    const repaid = settlePayables(market, { phase: "ruralGoodsReceivable", allowance: Math.max(0, purses.rural) });
+    if (repaid > 0) {
+      purses.rural -= repaid;
+      recordRuralTownGoodsPaid(market, repaid);
+    }
+    const owed = readClaim(market.marketTreasury, "ruralGoodsReceivable") ?? 0;
+    const credit =
+      mode === "countryside" && ruralGoodsCreditMonths > 0
+        ? { left: Math.max(0, ruralGoodsCreditMonths * getMeanRuralMonthlyIncome(market) - owed) }
+        : undefined;
+    const payment: HouseholdTakePayment = { purses, who: mode === "pay" ? "all" : "countryside", credit };
     ensureContainerCirculation(market);
     drawHouseholdDemand(market, "Milk", getMonthlyHouseholdDemand(market, "Milk"), payment);
     drawHouseholdDemand(market, "Cheese", getMonthlyHouseholdDemand(market, "Cheese"), payment);

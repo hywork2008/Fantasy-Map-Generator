@@ -68,8 +68,11 @@ vi.mock("./marketPopulation", () => ({
   getMarketWoodlandShares: () => ({ get: () => 0.7 })
 }));
 // What households may spend on these goods: unlimited unless a test sets it (docs/plan/market-goods-settlement.md §2.1).
-const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 }));
-const settings = vi.hoisted(() => ({ householdGoodsPayment: "countryside" as "countryside" | "pay" }));
+const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0, meanIncome: 0 }));
+const settings = vi.hoisted(() => ({
+  householdGoodsPayment: "countryside" as "countryside" | "pay",
+  ruralGoodsCreditMonths: 2
+}));
 vi.mock("@/simulation/marketSettings", async importOriginal => ({
   ...(await importOriginal<typeof import("@/simulation/marketSettings")>()),
   getMarketSettings: () => settings
@@ -83,6 +86,8 @@ vi.mock("./burgMarketLedgers", () => ({
   }
 }));
 vi.mock("./householdWealth", () => ({
+  closeRuralIncomeMonth: () => undefined,
+  getMeanRuralMonthlyIncome: () => purses.meanIncome,
   openRuralTownBudget: () => purses.rural,
   recordRuralTownGoodsPaid: () => undefined,
   getUrbanHouseholdSpendable: () => purses.town,
@@ -128,7 +133,7 @@ describe("foodProcessingLedger", () => {
     market.returnableContainerLedger = undefined;
     market.marketTreasury = undefined;
     urbanWaterSystems.length = 0;
-    Object.assign(purses, { town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 });
+    Object.assign(purses, { town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0, meanIncome: 0 });
     ruralPopulation.people = 0;
     settings.householdGoodsPayment = "countryside";
   });
@@ -244,6 +249,28 @@ describe("foodProcessingLedger", () => {
     const cheese = market.foodProcessingLedger!.Cheese!;
     expect(cheese.householdConsumption).toBeCloseTo(demand / 2, 2);
     expect(cheese.unmetDemand).toBeCloseTo(demand / 2, 2);
+    ruralPopulation.people = 0;
+  });
+
+  // labor-per-good.md §10.32: what their cash does not cover the farm families take on account, and repay it first.
+  it("lets the farm families take on account up to their months of income, and repay it first the next month", () => {
+    ruralPopulation.people = 1_000;
+    for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
+    market.goods[2] = { stock: 100, price: 2 };
+    const demand = getMonthlyHouseholdDemand(market, "Cheese");
+    // No cash for town goods; a mean income of 1 a month, two months of credit: 2 owed at most, 1 cheese.
+    Object.assign(purses, { town: 0, rural: 0, meanIncome: 1 });
+    settleFoodProcessingHouseholds();
+    expect(market.marketTreasury!.claims?.ruralGoodsReceivable).toBeCloseTo(2, 2);
+    expect(market.foodProcessingLedger!.Cheese!.householdConsumption).toBeCloseTo(demand / 2 + 1, 2);
+
+    // The next month they repay from their budget before they buy.
+    market.foodProcessingLedger = undefined;
+    Object.assign(purses, { rural: 1.5, paidByRural: 0, meanIncome: 0 });
+    market.goods[2] = { stock: 100, price: 2 };
+    settleFoodProcessingHouseholds();
+    expect(market.marketTreasury!.claims?.ruralGoodsReceivable).toBeCloseTo(0.5, 2);
+    expect(purses.paidByRural).toBeCloseTo(1.5, 2);
     ruralPopulation.people = 0;
   });
 

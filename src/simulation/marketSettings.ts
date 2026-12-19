@@ -389,6 +389,11 @@ export type MarketSettings = {
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
+  /**
+   * Months of their mean monthly income farm families may owe the market for the household goods they take on account
+   * (docs/plan/labor-per-good.md §10.32); 0 takes nothing on account.
+   */
+  ruralGoodsCreditMonths: number;
   /** How their spending follows the purse above that reserve: 1 spends the purse over `ruralPurseMonths`. */
   ruralSpendElasticityAbove: number;
   /** ...and below it: under 1, they cut back less than the purse falls and it never pins at zero. */
@@ -1072,6 +1077,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   riverFreightFactor: 0.2,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
+  ruralGoodsCreditMonths: 2,
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
@@ -1314,6 +1320,7 @@ export const MARKET_SETTING_LIMITS = {
   guildMasterWorkshopShare: { min: 0, max: 1, step: 0.05 },
   guildMasterRetireRatio: { min: 0, max: 1, step: 0.05 },
   ruralPurseMonths: { min: 0.5, max: 24, step: 0.5 },
+  ruralGoodsCreditMonths: { min: 0, max: 12, step: 0.5 },
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
@@ -1874,6 +1881,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     riverFreightFactor: clamp("riverFreightFactor", parsed.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
+    ruralGoodsCreditMonths: clamp("ruralGoodsCreditMonths", parsed.ruralGoodsCreditMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
@@ -2146,6 +2154,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     riverFreightFactor: clamp("riverFreightFactor", next.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
+    ruralGoodsCreditMonths: clamp("ruralGoodsCreditMonths", next.ruralGoodsCreditMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
