@@ -1366,6 +1366,49 @@ describe("MarketsModule", () => {
       }
     });
 
+    it("pays the farms no more for a port's wool than the port's price (labor-per-good.md §10.35)", () => {
+      const wool: Good = {
+        i: 1,
+        name: "Wool",
+        value: 40,
+        tags: [],
+        unit: "lot",
+        icon: "icon",
+        color: "#fff",
+        distribution: "1",
+        recipes: []
+      };
+      setGoods([wool]);
+      worldContext.pack = {
+        ...worldContext.pack,
+        cells: { i: [] },
+        goods: [wool],
+        burgs: [{ i: 0 } as unknown as Burg, { i: 1, population: 100, market: 1, state: 1, port: 1 } as unknown as Burg]
+      } as unknown as PackedGraph;
+      // Last month's exports against an empty stock price the intake at the ceiling of twice the value.
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 0, price: 36 } },
+        ruralPriceTerms: { 1: [0, 40, 100] },
+        marketTreasury: { balance: 0 }
+      };
+      setMarkets([market]);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market, market];
+      setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1 });
+      try {
+        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+        marketsModule["woolIntakeCaps"] = marketsModule["getWoolIntakeCaps"]();
+        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+        marketsModule["buyRuralGood"](market, wool, market.goods[1], 1);
+        expect(market.marketTreasury?.claims?.ruralGoods).toBeCloseTo(36 * FARMGATE_PRICE_SHARE, 6);
+      } finally {
+        setMarketSettings(DEFAULT_MARKET_SETTINGS);
+      }
+    });
+
     it("runGlobalTrade() should skip low-value trades beyond their value-density day limit", () => {
       const market1: Market = {
         i: 1,

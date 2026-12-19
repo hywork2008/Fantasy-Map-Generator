@@ -272,7 +272,7 @@ import {
 } from "./tradeTransportRoom";
 import { TransportAssetOrders } from "./transportAssetOrders";
 import { getUrbanCraftCapacityRecords } from "./urbanCraftCapacity";
-import { isWoolCoinSettlementEnabled } from "./woolExport";
+import { getWoolExportPortIds, getWoolExportPrice, isWoolCoinSettlementEnabled } from "./woolExport";
 import { setWoolPortReach } from "./woolHerdBalance";
 
 /** A cask, pot or bottle a drink goes out in (returnableContainers.ts). */
@@ -619,6 +619,8 @@ export class MarketsModule {
   /** Port markets whose wool the foreign buyers take (docs/plan/wool-export.md). */
   /** Wool each port market holds beyond its own months of demand for the barter and the inland keep (getWoolBarterPortRoom). */
   private woolPortRoom = new Map<number, number>();
+  /** The most each market pays the farms for a lot of wool this month (getWoolIntakeCaps). */
+  private woolIntakeCaps = new Map<number, number>();
   /**
    * Port markets whose wool this pricing set at the foreign buyers' export ceiling: the local trade bias leaves
    * them there (labor-per-good.md §10.16).
@@ -1226,6 +1228,7 @@ export class MarketsModule {
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.woolDealerRoom = getWoolDealerRoom(getMarkets());
     this.woolPortRoom = getWoolBarterPortRoom();
+    this.woolIntakeCaps = this.getWoolIntakeCaps();
     // What the farms keep over the purchase cap is counted per month of intake.
     for (const market of getMarkets()) market.unsoldRuralGoods = {};
     const collectionBurgs = this.getCollectionBurgsByMarket();
@@ -2092,7 +2095,9 @@ export class MarketsModule {
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
-    const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
+    const intakePrice = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
+    const cap = good.name === "Wool" ? this.woolIntakeCaps.get(market.i) : undefined;
+    const price = cap === undefined ? intakePrice : Math.min(intakePrice, cap);
     payFarmsForRuralGoods(market, bought * price, "rural.goodsPurchase");
     observeMarketGoodMoney({
       marketId: market.i,
@@ -3291,28 +3296,72 @@ export class MarketsModule {
     const reach = new Set(portIds);
     const wool = getGoods().find(good => good.name === "Wool");
     if (!wool || !portIds.size) return reach;
-    const routes = this.getCachedMarketTradeRoutes();
-    const cargo = getTradeCargo(wool);
     const ports = [...portIds].map(id => this.get(id)).filter((port): port is Market => Boolean(port));
     for (const market of getMarkets()) {
       if (!market || reach.has(market.i)) continue;
-      const opens = ports.some(port => {
-        const route = routes[market.i]?.[port.i];
-        return (
-          route !== undefined &&
-          isGoodTradePermittedForShipment(
-            wool,
-            route.durationDays,
-            this.getExpectedLoadingWaitDays(route),
-            route.segments,
-            route.maxTemperatureC
-          ) &&
-          isMarketTradePermitted(market, port, route.durationDays, cargo)
-        );
-      });
-      if (opens) reach.add(market.i);
+      if (this.getOpenWoolPortRoutes(market, ports, wool).length) reach.add(market.i);
     }
     return reach;
+  }
+
+  /** The routes from `market` to the `ports` that wool may travel and a house may trade on. */
+  private getOpenWoolPortRoutes(
+    market: Market,
+    ports: readonly Market[],
+    wool: Good
+  ): { port: Market; route: MarketTradeRoute }[] {
+    const routes = this.getCachedMarketTradeRoutes();
+    const cargo = getTradeCargo(wool);
+    const open: { port: Market; route: MarketTradeRoute }[] = [];
+    for (const port of ports) {
+      const route = routes[market.i]?.[port.i];
+      if (
+        route !== undefined &&
+        isGoodTradePermittedForShipment(
+          wool,
+          route.durationDays,
+          this.getExpectedLoadingWaitDays(route),
+          route.segments,
+          route.maxTemperatureC
+        ) &&
+        isMarketTradePermitted(market, port, route.durationDays, cargo)
+      )
+        open.push({ port, route });
+    }
+    return open;
+  }
+
+  /**
+   * The most a market pays the farms for a lot of wool: what the wool fetches (docs/plan/labor-per-good.md §10.35).
+   * The intake price was priced against last month's exports with this month's stock, and paid the farms up to
+   * twice the value while the foreign buyers paid the port's price. At a port the foreign buyers pay the market's
+   * price up to the export ceiling and the towns pay its price, so a port pays no more than its price (the export
+   * price before the first pricing). A market whose wool may go to a port pays no more than the better of its own
+   * price and the best port's price less the carriage there. Markets with no port in reach, and maps that sell no
+   * wool abroad, are not capped.
+   */
+  private getWoolIntakeCaps(): Map<number, number> {
+    const caps = new Map<number, number>();
+    const portIds = getWoolExportPortIds();
+    const wool = getGoods().find(good => good.name === "Wool");
+    if (!wool || !portIds.size) return caps;
+    const ports = [...portIds].map(id => this.get(id)).filter((port): port is Market => Boolean(port));
+    const portPrice = new Map<number, number>();
+    for (const port of ports) {
+      const price = port.goods[wool.i]?.price ?? 0;
+      portPrice.set(port.i, price > 0 ? price : getWoolExportPrice(port, wool));
+      caps.set(port.i, portPrice.get(port.i) ?? 0);
+    }
+    for (const market of getMarkets()) {
+      if (!market || portIds.has(market.i)) continue;
+      let best = Number.NEGATIVE_INFINITY;
+      for (const { port, route } of this.getOpenWoolPortRoutes(market, ports, wool)) {
+        const carriage = getTransportCost(route.freightKm, wool, route.segments);
+        best = Math.max(best, (portPrice.get(port.i) ?? 0) - carriage);
+      }
+      if (Number.isFinite(best)) caps.set(market.i, Math.max(0, market.goods[wool.i]?.price ?? 0, best));
+    }
+    return caps;
   }
 
   /** The wool stock each port market takes in for the foreign buyers (GlobalTradeContext.woolPortStockTargets). */
