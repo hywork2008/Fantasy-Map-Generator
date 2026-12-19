@@ -20,6 +20,7 @@ import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import type { Market } from "./marketTypes";
 import { getOpenAccountCommitments } from "./merchantTradeCapital";
 import { readClaim, settlePayables, writeClaim } from "./payables";
@@ -924,6 +925,14 @@ export class SaltLogisticsModule {
         livestockPaid += paid;
         demand.market.marketTreasury ??= { balance: 0 };
         postMarketCash(demand.market.marketTreasury, paid, "salt.livestockSale", null);
+        // The part taken on account is the market's too, owed by the farms (ruralSaltReceivable).
+        observeMarketGoodMoney({
+          marketId: demand.market.i,
+          goodId: salt.i,
+          channel: "salt.livestockSale",
+          amount: paid + owed,
+          units: livestock
+        });
         if (owed > 0)
           writeClaim(
             demand.market.marketTreasury,

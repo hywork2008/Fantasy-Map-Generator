@@ -73,7 +73,7 @@ function buyFarmShare(market: MarketList[number], goodId: number, requested: num
   if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return 0;
   // Only the countryside pays, so its head count only has to be above zero for it to take the whole bill.
   const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: 1 });
-  const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
+  const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false, goodId);
   if (!(bought > 0)) return 0;
   setStock(marketGood, goodId, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
   recordGoodFlow({ direction: "sink", category: "householdFood", goodId, units: bought, marketId: market.i });

@@ -8,6 +8,7 @@ import { type GoodFlowCategory, recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import type { getCraftDomainForGood } from "./guildKnowledgeTypes";
 import { getFodderClearingPrice } from "./livestockFeed";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { applyMarketPressure, customerBuyPrice, hasSettledPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import type { Deal, Market } from "./marketTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
@@ -103,6 +104,13 @@ export function buyMarketGoods(
   // could pay producers but never replenish the purchasing power required next cycle.
   const treasury = market.marketTreasury ?? { balance: 0 };
   postMarketCash(treasury, actualUnits * unitPrice, "market.burgPurchase", exactUnits ? null : 2);
+  observeMarketGoodMoney({
+    marketId: market.i,
+    goodId: good.i,
+    channel: "market.burgPurchase",
+    amount: actualUnits * unitPrice,
+    units: actualUnits
+  });
   market.marketTreasury = treasury;
   recordGoodFlow({
     direction: "sink",

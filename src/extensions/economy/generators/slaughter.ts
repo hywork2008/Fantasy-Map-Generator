@@ -43,6 +43,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getEffectiveCandleKgPerPerson, getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
@@ -215,6 +216,7 @@ function payFarmgate(market: Market, good: Good, units: number): void {
   const paid = rn(Math.min(Math.max(0, treasury.balance), units * price * FARMGATE_PRICE_SHARE), 2);
   if (!(paid > 0)) return;
   postMarketCash(treasury, -paid, "slaughter.farmgate");
+  observeMarketGoodMoney({ marketId: market.i, goodId: good.i, channel: "slaughter.farmgate", amount: -paid, units });
   creditRuralHouseholdWealth(market, paid, "slaughter.farmgate");
 }
 
@@ -464,6 +466,13 @@ function sellMeat(
     creditRuralHouseholdWealth(market, farmers, "slaughter.meat");
     const treasury = market.marketTreasury ?? { balance: 0 };
     setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: meat.i,
+      channel: "slaughter.sale",
+      amount: revenue - farmers,
+      units: sold
+    });
     market.marketTreasury = treasury;
   }
   recordMeatSales(market, units * WAIN_KG, sold * WAIN_KG);

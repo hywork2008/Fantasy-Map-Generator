@@ -58,6 +58,7 @@ import {
   recordRuralTownGoodsPaid
 } from "./householdWealth";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
 import {
@@ -821,7 +822,9 @@ export function payForHouseholdGoods(
   purses: HouseholdGoodsPurses,
   units: number,
   price: number,
-  townsOnly: boolean
+  townsOnly: boolean,
+  /** The good taken, for the market's per-good money tap (marketGoodMoney.ts). */
+  goodId?: number
 ): number {
   if (!(units > 0) || !(price > 0)) return units;
   const rural = townsOnly ? 0 : purses.ruralPeople;
@@ -853,7 +856,15 @@ export function payForHouseholdGoods(
     postMarketCash(market.marketTreasury, paid, "foodProcessing.ruralPurchase");
   }
   // Every purse paid its share (to the cent): they take it all.
-  return short ? Math.min(units, paid / price) : units;
+  const taken = short ? Math.min(units, paid / price) : units;
+  observeMarketGoodMoney({
+    marketId: market.i,
+    goodId,
+    channel: "foodProcessing.householdBuy",
+    amount: paid,
+    units: taken
+  });
+  return taken;
 }
 
 /**
@@ -868,6 +879,7 @@ export function payForHouseholdGoods(
  */
 function settleFreeConsignedTaken(market: Market, goodId: number, units: number, price: number, townsOnly: boolean) {
   let paidUnits = 0;
+  let townsPaid = 0;
   if (getMarketSettings().freeGoodsTownPayment === "townTreasury" && price > 0) {
     const consigned = Object.values(market.marketTreasury?.craftConsigned?.[goodId] ?? {}).reduce(
       (total, row) => total + row[0],
@@ -891,10 +903,26 @@ function settleFreeConsignedTaken(market: Market, goodId: number, units: number,
         market.marketTreasury ??= { balance: 0 };
         postMarketCash(market.marketTreasury, rn(paid, 2), "household.freeGoodsTown");
         paidUnits = claimConsignedSold(market, goodId, Math.min(taken, paid / price));
+        townsPaid = paid;
       }
     }
   }
   if (units > paidUnits) releaseConsignedUnpaid(market, goodId, units - paidUnits);
+  // What the towns paid for the consigned units, and the units the households took for nothing.
+  observeMarketGoodMoney({
+    marketId: market.i,
+    goodId,
+    channel: "household.freeGoodsTown",
+    amount: townsPaid,
+    units: paidUnits
+  });
+  observeMarketGoodMoney({
+    marketId: market.i,
+    goodId,
+    channel: "household.freeTake",
+    amount: 0,
+    units: units - paidUnits
+  });
 }
 
 /** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
@@ -922,7 +950,8 @@ function drawHouseholdDemand(
       purses,
       consumed,
       marketGood?.price ?? 0,
-      goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName)
+      goodName === "Beer" || goodName === "Mead" || isTownSoapGood(goodName),
+      good.i
     );
   // Taken without payment: the takers' towns may pay for the consigned goods (freeGoodsTownPayment).
   else if (consumed > 0)
@@ -990,7 +1019,7 @@ function drawTownYardBirdDemand(market: Market, purses: HouseholdGoodsPurses | n
     const demand = (townPeople * perTownspersonYear) / 12;
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
-    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true);
+    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, true, good.i);
     else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, true);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.yardBirds");
@@ -1029,7 +1058,7 @@ function drawSecondaryPreservedFoodDemand(market: Market, purses: HouseholdGoods
     const demand = (people * annualLotsPerPerson) / 12;
     let consumed = Math.min(available, demand);
     if (!(consumed > 0)) continue;
-    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false);
+    if (purses) consumed = payForHouseholdGoods(market, purses, consumed, marketGood?.price ?? 0, false, good.i);
     else settleFreeConsignedTaken(market, good.i, consumed, marketGood?.price ?? 0, false);
     if (!(consumed > 0)) continue;
     if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.secondaryPreserved");

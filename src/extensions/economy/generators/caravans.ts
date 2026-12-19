@@ -42,6 +42,7 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { discardLivestockCargo } from "./livestockLots";
 import { utilizationOf } from "./marketFlowBudget";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getWarPriceModifier } from "./marketPricing";
 import { getMarketGood } from "./marketPurchases";
 import { Markets } from "./markets-generator";
@@ -367,6 +368,14 @@ function settlePayloadCapital(caravan: Caravan, outcome: "arrived" | "lost"): vo
       item.saleUnitPrice ??
       0;
     if (observed) cargoSettlementObserver?.({ ...observed, paidUnitPrice: unitPrice });
+    if (buyerMarket)
+      observeMarketGoodMoney({
+        marketId: buyerMarket.i,
+        goodId: item.goodId,
+        channel: "trade.purchase",
+        amount: -item.units * unitPrice,
+        units: item.units
+      });
     MerchantTradeCapital.settleArrival(
       caravan.seller,
       locked,

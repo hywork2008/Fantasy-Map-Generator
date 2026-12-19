@@ -142,6 +142,7 @@ import {
   TRADE_RESERVE_FACTOR as FLOW_TRADE_RESERVE_FACTOR,
   getDefaultMonthsOfCover
 } from "./marketFlowBudget";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { liquidateMarket, releaseMarketlessTowns } from "./marketLiquidation";
 import { syncMarketManagers } from "./marketManagers";
 import {
@@ -2093,6 +2094,13 @@ export class MarketsModule {
     // that for the whole year's crop gave the wine farms twice its value.
     const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
     payFarmsForRuralGoods(market, bought * price, "rural.goodsPurchase");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "rural.goodsPurchase",
+      amount: -bought * price * FARMGATE_PRICE_SHARE,
+      units: bought
+    });
     return bought;
   }
 
@@ -2148,6 +2156,13 @@ export class MarketsModule {
   ): void {
     const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + taken);
     payFarmsForRuralGoods(market, taken * price, "rural.liveAnimalPurchase");
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "rural.liveAnimalPurchase",
+      amount: -taken * price * FARMGATE_PRICE_SHARE,
+      units: taken
+    });
   }
 
   /**
@@ -2843,6 +2858,13 @@ export class MarketsModule {
       "market.burgSale"
     );
     market.marketTreasury = treasury;
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "market.burgSale",
+      amount: -grossRevenue,
+      units: actualUnits
+    });
     const deals = getDeals();
     const deal: Deal = {
       i: deals.length,
@@ -2945,6 +2967,14 @@ export class MarketsModule {
     treasury.craftConsigned[good.i] = byBurg;
     const held = byBurg[burg.i] ?? [0, 0];
     byBurg[burg.i] = [held[0] + actualUnits, rn(held[1] + actualUnits * price, 2)];
+    // Owed to the town once sold, at this price: counted as the market's cost when it takes the goods.
+    observeMarketGoodMoney({
+      marketId: market.i,
+      goodId: good.i,
+      channel: "craft.consign",
+      amount: -actualUnits * price,
+      units: actualUnits
+    });
     this.receiveBurgGoods(market, marketGood, burg, good, actualUnits, exactUnits);
     return actualUnits;
   }

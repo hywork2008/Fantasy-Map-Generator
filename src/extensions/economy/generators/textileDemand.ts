@@ -50,6 +50,7 @@ export {
 export { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./wardrobeNeeds";
 
 import { postMarketCash } from "./accounts";
+import { observeMarketGoodMoney } from "./marketGoodMoney";
 
 export const INITIAL_TEXTILE_WORK_MONTHS = 3;
 export const MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER = 1.05;
@@ -400,6 +401,13 @@ function settleHouseholdTextiles(
       market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
       postMarketCash(treasury, paid, "household.textiles");
+      observeMarketGoodMoney({
+        marketId: market.i,
+        goodId: good.i,
+        channel: "household.textiles",
+        amount: paid,
+        units
+      });
       consumed += units;
       spending += paid;
       if (buyer.rural) ruralConsumption += units;
