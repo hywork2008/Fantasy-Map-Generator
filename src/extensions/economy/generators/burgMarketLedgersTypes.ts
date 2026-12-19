@@ -1,6 +1,10 @@
 export interface BurgMarketLedger {
   burgId: number;
   marketId: number;
+  /** What came into the town households' purse since the month was last closed (closeTownIncomeMonth). */
+  householdIncomeThisMonth?: number;
+  /** What came into it in each of the last twelve months, oldest first: the base of their credit (labor-per-good.md §10.33). */
+  householdIncomeMonths?: number[];
   merchants: BurgMarketMerchantEntry[];
   lastUpdatedTick?: number;
   vacantSinceTick?: number;

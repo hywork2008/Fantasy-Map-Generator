@@ -2480,6 +2480,8 @@
     "ruralTownSpending_purseShare": "Purse share",
     "ruralGoodsCreditMonths": "Farm goods on account (months)",
     "ruralGoodsCreditMonthsTip": "How much household drink and food farm families may take from the market on account when their cash falls short, in months of their mean monthly income. They repay it first from their town goods budget in the following months. 0 takes nothing on account. Used with Countryside pays.",
+    "townGoodsCreditMonths": "Town goods on account (months)",
+    "townGoodsCreditMonthsTip": "How much household drink and food a town's households may take from the market on account when their cash falls short, in months of their mean monthly income. They pay first from their cash above their reserve, take the shortfall on account, and take what lies beyond it without paying. They repay first in the following months. 0 takes nothing on account. Used with Countryside pays.",
     "ruralPurseMonths": "Farm purse reserve (months)",
     "ruralPurseMonthsTip": "Months of their monthly town need farm families keep in their purse. Above it they spend more, below it less. Used with Need.",
     "ruralSpendElasticityAbove": "Farm spending above reserve",

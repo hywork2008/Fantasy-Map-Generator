@@ -357,7 +357,7 @@ function mergeTreasury(from: MarketTreasury, into: Market): void {
     const receivable = readClaim(from, kind);
     if (receivable) writeClaim(target, kind, rn((readClaim(target, kind) ?? 0) + receivable, 2));
   }
-  for (const kind of ["salt", "trade", "grainTrade"] as const)
+  for (const kind of ["salt", "trade", "grainTrade", "townGoods"] as const)
     for (const [key, value] of Object.entries(claimsBy(from, kind) ?? {}))
       writeKeyedClaim(target, kind, key, rn((claimsBy(target, kind)?.[key] ?? 0) + value, 2));
   const account = from.tradeCapitalAccount;

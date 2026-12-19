@@ -10,6 +10,7 @@
  *   part of it owed for merchant grain.
  * - `ruralSaltReceivable`: the livestock salt the farms took on account (they owe the market).
  * - `ruralGoodsReceivable`: the household drink and food the farms took on account (they owe the market).
+ * - `townGoods`: the household drink and food the town households took on account, by town (they owe the market).
  *
  * Only this module touches where a claim is stored, so the storage can change without the callers. A call site keeps
  * its own arithmetic (a refactor must not change a number): it reads a claim, computes, and writes it back.
@@ -23,6 +24,7 @@ import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings, isGrainRepaymentMonth } from "@/simulation/marketSettings";
 import { postMarketCash } from "./accounts";
+import { debitHouseholdWealth } from "./burgMarketLedgers";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { creditTitheGrainSale } from "./lordsDues";
 import type { Market, MarketClaims, MarketTreasury } from "./marketTypes";
@@ -39,7 +41,7 @@ export type ScalarClaim =
   | "ruralSaltReceivable"
   | "ruralGoodsReceivable";
 /** A claim held as an amount per creditor. */
-export type KeyedClaim = "salt" | "trade" | "grainTrade";
+export type KeyedClaim = "salt" | "trade" | "grainTrade" | "townGoods";
 /** [units, worth] of one good a town consigned and the market sold. */
 export type CraftClaimRow = [number, number];
 export type CraftClaims = NonNullable<MarketClaims["craft"]>;
@@ -244,7 +246,8 @@ export type PayablesPhase =
   | { phase: "salt"; operations: readonly Saltworks[]; cash: number }
   /** The farms pay down the livestock salt they took on account, from `allowance`. */
   | { phase: "ruralSaltReceivable"; allowance: number }
-  | { phase: "ruralGoodsReceivable"; allowance: number };
+  | { phase: "ruralGoodsReceivable"; allowance: number }
+  | { phase: "townGoodsReceivable"; burgId: number; allowance: number };
 
 /** Repays the market's creditors in this phase's order and shares. Returns what was paid. */
 export function settlePayables(market: Market, step: PayablesPhase): number {
@@ -263,6 +266,8 @@ export function settlePayables(market: Market, step: PayablesPhase): number {
       return settleRuralSaltReceivable(market, step.allowance);
     case "ruralGoodsReceivable":
       return settleRuralGoodsReceivable(market, step.allowance);
+    case "townGoodsReceivable":
+      return settleTownGoodsReceivable(market, step.burgId, step.allowance);
   }
 }
 
@@ -410,6 +415,31 @@ function settleRuralGoodsReceivable(market: Market, allowance: number): number {
   writeClaim(market.marketTreasury, "ruralGoodsReceivable", rn(due - paid, 2));
   postMarketCash(market.marketTreasury, paid, "household.ruralGoodsRepay");
   return paid;
+}
+
+/** A town's households repay the household goods they took on account, from their purse above its buffer (§10.33). */
+function settleTownGoodsReceivable(market: Market, burgId: number, allowance: number): number {
+  const treasury = market.marketTreasury;
+  const due = claimsBy(treasury, "townGoods")?.[burgId] ?? 0;
+  if (!treasury || !(due > 0) || !(allowance > 0)) return 0;
+  const paid = debitHouseholdWealth(burgId, Math.min(due, allowance), "household.townGoodsRepay");
+  if (!(paid > 0)) return 0;
+  const left = rn(due - paid, 2);
+  if (left > 0) writeKeyedClaim(treasury, "townGoods", burgId, left);
+  else {
+    dropKeyedClaim(treasury, "townGoods", burgId);
+    pruneKeyedClaims(treasury, "townGoods");
+  }
+  postMarketCash(treasury, paid, "household.townGoodsRepay");
+  return paid;
+}
+
+/** A town's households take household goods worth `amount` on account: they owe the market it (§10.33). */
+export function addTownGoodsReceivable(market: Market, burgId: number, amount: number): void {
+  if (!(amount > 0)) return;
+  market.marketTreasury ??= { balance: 0 };
+  const due = claimsBy(market.marketTreasury, "townGoods")?.[burgId] ?? 0;
+  writeKeyedClaim(market.marketTreasury, "townGoods", burgId, rn(due + amount, 2));
 }
 
 /** The farm families take household goods worth `amount` on account: they owe the market it (§10.32). */

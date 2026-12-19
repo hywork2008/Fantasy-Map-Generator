@@ -446,6 +446,11 @@ export interface MarketClaims {
   /** Unpaid purchases of arrived inter-market cargo, by creditor (exporting) market id (merchant capital §5.1). */
   trade?: Record<string, number>;
   /**
+   * Household drink and food the town households took on account and still owe this market, by town (burg id): repaid
+   * first from their purse above its buffer in the following months (docs/plan/labor-per-good.md §10.33).
+   */
+  townGoods?: Record<string, number>;
+  /**
    * The part of `trade` owed for merchant grain shipments (grainArbitrage.ts), by creditor market id; repaid from
    * the grain sales (docs/plan/grain-price-integration.md §10.6).
    */

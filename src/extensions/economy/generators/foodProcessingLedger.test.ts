@@ -68,16 +68,26 @@ vi.mock("./marketPopulation", () => ({
   getMarketWoodlandShares: () => ({ get: () => 0.7 })
 }));
 // What households may spend on these goods: unlimited unless a test sets it (docs/plan/market-goods-settlement.md §2.1).
-const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0, meanIncome: 0 }));
+const purses = vi.hoisted(() => ({
+  town: Infinity,
+  rural: Infinity,
+  paidByTown: 0,
+  paidByRural: 0,
+  meanIncome: 0,
+  townMeanIncome: 0
+}));
 const settings = vi.hoisted(() => ({
   householdGoodsPayment: "countryside" as "countryside" | "pay",
-  ruralGoodsCreditMonths: 2
+  ruralGoodsCreditMonths: 2,
+  townGoodsCreditMonths: 2
 }));
 vi.mock("@/simulation/marketSettings", async importOriginal => ({
   ...(await importOriginal<typeof import("@/simulation/marketSettings")>()),
   getMarketSettings: () => settings
 }));
 vi.mock("./burgMarketLedgers", () => ({
+  closeTownIncomeMonth: () => undefined,
+  getMeanTownMonthlyIncome: () => purses.townMeanIncome,
   debitHouseholdWealth: (_burgId: number, amount: number) => {
     const paid = Math.min(purses.town, amount);
     purses.town -= paid;
@@ -133,7 +143,14 @@ describe("foodProcessingLedger", () => {
     market.returnableContainerLedger = undefined;
     market.marketTreasury = undefined;
     urbanWaterSystems.length = 0;
-    Object.assign(purses, { town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0, meanIncome: 0 });
+    Object.assign(purses, {
+      town: Infinity,
+      rural: Infinity,
+      paidByTown: 0,
+      paidByRural: 0,
+      meanIncome: 0,
+      townMeanIncome: 0
+    });
     ruralPopulation.people = 0;
     settings.householdGoodsPayment = "countryside";
   });
@@ -191,6 +208,8 @@ describe("foodProcessingLedger", () => {
   });
 
   it("takes consigned goods out of the consignment unpaid when households take them for free", () => {
+    // The town households have no cash and no credit: they take their part without paying.
+    purses.town = 0;
     for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
     market.goods[2] = { stock: 10, price: 2 };
     market.marketTreasury = { balance: 0, craftConsigned: { 2: { 1: [4, 8] } } };
@@ -228,17 +247,17 @@ describe("foodProcessingLedger", () => {
   });
 
   // labor-per-good.md §10.29: the farm families paid nothing for the cheese the market had bought from the farms.
-  it("has the farm families pay for their part of the take and the towns take theirs as before", () => {
+  it("has the farm families and the town households each pay for their part of the take", () => {
     ruralPopulation.people = 1_000;
     for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
     market.goods[2] = { stock: 100, price: 2 };
     const demand = getMonthlyHouseholdDemand(market, "Cheese");
     settleFoodProcessingHouseholds();
-    // Town and countryside, 1,000 people each, ask for half the cheese each: the farms pay for theirs.
-    expect(purses.paidByTown).toBe(0);
+    // Town and countryside, 1,000 people each, ask for half the cheese each, and each pays for theirs.
+    expect(purses.paidByTown).toBeCloseTo(demand, 1);
     expect(purses.paidByRural).toBeCloseTo(demand, 1);
     expect(market.foodProcessingLedger!.Cheese!.householdConsumption).toBeCloseTo(demand, 2);
-    expect(market.marketTreasury!.balance).toBeCloseTo(demand, 1);
+    expect(market.marketTreasury!.balance).toBeCloseTo(demand * 2, 1);
 
     // With no money left for town goods, the farm families go without; the towns still take theirs.
     market.foodProcessingLedger = undefined;
@@ -272,6 +291,19 @@ describe("foodProcessingLedger", () => {
     expect(market.marketTreasury!.claims?.ruralGoodsReceivable).toBeCloseTo(0.5, 2);
     expect(purses.paidByRural).toBeCloseTo(1.5, 2);
     ruralPopulation.people = 0;
+  });
+
+  // labor-per-good.md §10.33: the town households take on account what their cash does not cover, then the rest free.
+  it("lets the town households take on account up to their months of income, and the rest without paying", () => {
+    for (const id of [1, 3, 4, 5, 6]) market.goods[id].stock = 0;
+    market.goods[2] = { stock: 100, price: 2 };
+    const demand = getMonthlyHouseholdDemand(market, "Cheese");
+    // No cash above the buffer; a mean income of 1 a month, two months of credit: 2 owed at most, 1 cheese.
+    Object.assign(purses, { town: 0, townMeanIncome: 1 });
+    settleFoodProcessingHouseholds();
+    expect(Object.values(market.marketTreasury!.claims?.townGoods ?? {}).reduce((a, b) => a + b, 0)).toBeCloseTo(2, 2);
+    expect(market.foodProcessingLedger!.Cheese!.householdConsumption).toBeCloseTo(demand, 2);
+    expect(purses.paidByTown).toBe(0);
   });
 
   it.each([

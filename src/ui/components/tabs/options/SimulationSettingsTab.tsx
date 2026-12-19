@@ -1695,6 +1695,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.townGoodsCreditMonthsTip")}>
+            <td />
+            <td>{t("simulation.townGoodsCreditMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townGoodsCreditMonths"
+                min={MARKET_SETTING_LIMITS.townGoodsCreditMonths.min}
+                max={MARKET_SETTING_LIMITS.townGoodsCreditMonths.max}
+                step={MARKET_SETTING_LIMITS.townGoodsCreditMonths.step}
+                value={marketSettings.townGoodsCreditMonths}
+                onChange={v => updateMarketSetting("townGoodsCreditMonths", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.freeGoodsTownPaymentTip")}>
             <td />
             <td>
