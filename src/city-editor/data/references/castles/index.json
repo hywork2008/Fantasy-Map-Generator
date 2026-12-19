@@ -1078,6 +1078,50 @@
           "dtm.f32": "c53d7a3d4679dfede5a4cdca880f529001bce8df7407e16297d3d381c24e0fd7"
         }
       }
+    },
+    {
+      "id": "neuschwanstein",
+      "name": "Neuschwanstein Castle",
+      "wikidata": "Q4152",
+      "archetype": "ridge-crest",
+      "center": [
+        47.557489,
+        10.749442
+      ],
+      "frameMeters": 1200,
+      "spacingMeters": 2,
+      "source": "bavaria-ldbv",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:25832",
+        "frameCenter": [
+          631610.8,
+          5268601.8
+        ],
+        "lattice": "601×601",
+        "elevationMeters": [
+          801.5,
+          1291.4
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 0,
+          "gates": 0,
+          "structures": 5,
+          "buildings": 84
+        },
+        "documentBytes": 2222428,
+        "documentSha256": "5f1bca0f7b22c094f5ec5924e1ab3efbb2ecce915e6aecf6298e7c3c938a916e",
+        "sourceSha256": {
+          "dsm.f32": "1eeeb1ea9cdd81f3c2bd9f4884de46f024ef6832b6abfaf930c0e11122ab76b1",
+          "dtm.f32": "2f1f60d583e95d14659e38984b94e1e7bde74a74dde37730bd88007e1f7cf87f"
+        }
+      }
     }
   ],
   "sources": {
@@ -1111,6 +1155,12 @@
       "licence": "Datenlizenz Deutschland – Namensnennung – Version 2.0 (dl-de/by-2-0, www.govdata.de/dl-de/by-2-0)",
       "attribution": "Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0",
       "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DOM1 − DGM1."
+    },
+    "bavaria-ldbv": {
+      "name": "Bayerische Vermessungsverwaltung DGM1, DOM20",
+      "licence": "CC BY 4.0",
+      "attribution": "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de",
+      "notice": "Data changed: DOM20 averaged to 1 m, resampled to the lattice spacing, holes filled, castle parts traced from DOM − DGM."
     },
     "salzburg-als": {
       "name": "Land Salzburg ALS DGM 1 m, DOM 1 m",

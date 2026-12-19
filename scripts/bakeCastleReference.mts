@@ -475,8 +475,9 @@ function bngLetters(e: number, n: number): string {
 }
 
 /**
- * Reads a window of Cloud Optimised GeoTIFFs by HTTP ranges into one raster at the tiles' own pixel size, cached as
- * raw floats. Tiles must share the window's projected system and pixel grid.
+ * Reads a window of Cloud Optimised GeoTIFFs by HTTP ranges into one raster at `pixel`, cached as raw floats. Tiles
+ * must share the window's projected system and pixel grid, at `pixel` or finer by a whole factor: a finer tile is
+ * averaged over each output pixel (Bavaria's 20 cm surface model, read at 1 m).
  */
 async function cogMosaic(
   urls: string[],
@@ -515,23 +516,33 @@ async function cogMosaic(
     const tiff = /^https?:/.test(url) ? await fromUrl(url, { headers: { "User-Agent": USER_AGENT } }) : await fromFile(url);
     const image = await tiff.getImage();
     const [tMinX, , , tMaxY] = image.getBoundingBox(),
-      [resX] = image.getResolution();
-    if (Math.abs(resX - pixel) > 1e-6) throw new Error(`${url}: pixel ${resX}, expected ${pixel}`);
+      [resX] = image.getResolution(),
+      factor = Math.round(pixel / resX);
+    if (factor < 1 || Math.abs(resX * factor - pixel) > 1e-6) throw new Error(`${url}: pixel ${resX}, expected ${pixel}`);
     const noData = image.getGDALNoData();
-    const c0 = Math.max(0, Math.round((minX - tMinX) / pixel)),
-      r0 = Math.max(0, Math.round((tMaxY - maxY) / pixel)),
-      c1 = Math.min(image.getWidth(), Math.round((minX + size * pixel - tMinX) / pixel)),
-      r1 = Math.min(image.getHeight(), Math.round((tMaxY - (maxY - size * pixel)) / pixel));
+    // The output pixels the tile covers, then the tile's own pixels under them.
+    const c0 = Math.max(0, Math.round((tMinX - minX) / pixel)),
+      r0 = Math.max(0, Math.round((maxY - tMaxY) / pixel)),
+      c1 = Math.min(size, Math.round((tMinX + image.getWidth() * resX - minX) / pixel)),
+      r1 = Math.min(size, Math.round((maxY - (tMaxY - image.getHeight() * resX)) / pixel));
     if (c1 <= c0 || r1 <= r0) return;
-    const data = (await image.readRasters({ window: [c0, r0, c1, r1] }))[0] as Float32Array;
-    const offC = Math.round((tMinX - minX) / pixel) + c0,
-      offR = Math.round((maxY - tMaxY) / pixel) + r0,
-      w = c1 - c0;
-    for (let r = 0; r < r1 - r0; r++)
-      for (let c = 0; c < w; c++) {
-        const v = data[r * w + c];
-        if (!Number.isFinite(v) || v === noData || v < -1000 || v > 9000) continue;
-        raster.values[(offR + r) * size + offC + c] = v;
+    const tc0 = Math.round((minX + c0 * pixel - tMinX) / resX),
+      tr0 = Math.round((tMaxY - (maxY - r0 * pixel)) / resX),
+      w = (c1 - c0) * factor,
+      h = (r1 - r0) * factor;
+    const data = (await image.readRasters({ window: [tc0, tr0, tc0 + w, tr0 + h] }))[0] as Float32Array;
+    for (let r = r0; r < r1; r++)
+      for (let c = c0; c < c1; c++) {
+        let sum = 0,
+          count = 0;
+        for (let dr = 0; dr < factor; dr++)
+          for (let dc = 0; dc < factor; dc++) {
+            const v = data[((r - r0) * factor + dr) * w + (c - c0) * factor + dc];
+            if (!Number.isFinite(v) || v === noData || v < -1000 || v > 9000) continue;
+            sum += v;
+            count++;
+          }
+        if (count) raster.values[r * size + c] = sum / count;
       }
   }
 }
@@ -549,6 +560,15 @@ function scottishTiles(win: Window): string[] {
       );
     }
   return [...names];
+}
+
+/** The 1 km tiles a window touches, as [east, north] km of their south-west corners. */
+function kmTiles(win: Window): [number, number][] {
+  const span = win.size * SOURCE_METERS,
+    tiles: [number, number][] = [];
+  for (let e = Math.floor(win.minX / 1000); e * 1000 < win.minX + span; e++)
+    for (let n = Math.floor((win.maxY - span) / 1000); n * 1000 < win.maxY; n++) tiles.push([e, n]);
+  return tiles;
 }
 
 /** LiDAR for Scotland, one phase: its 5 km 0.5 m COGs on AWS share the names of `scottishTiles`. */
@@ -860,6 +880,24 @@ const ADAPTERS: Record<string, SourceAdapter> = {
             "07_BASES_REF_ELEV/01_ELEVACIONES/01_PROYECTOS_REGIONALES/2020_AND_PNOA_LIDAR_V226_el/InfGeografica/InfRaster/" +
             `${kind === "dtm" ? "MDT" : "MDS"}/ETRS89_h30_Horto/COG/Mos_1m/Mos_${kind === "dtm" ? "MDT" : "MDS"}_1m_COG.tif`
         ],
+        win,
+        1,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  },
+  "bavaria-ldbv": {
+    project: (lat, lon) => utm(lat, lon, 32),
+    crs: "EPSG:25832",
+    // Bavaria's open data: 1 km tiles named by their south-west corner in km, the DGM1 (1 m, LiDAR) and the DOM20
+    // (20 cm surface from aerial images, averaged to 1 m here).
+    fetch: (kind, win, cache, refresh) =>
+      cogMosaic(
+        kmTiles(win).map(([e, n]) =>
+          kind === "dtm"
+            ? `https://download1.bayernwolke.de/a/dgm/dgm1/${e}_${n}.tif`
+            : `https://download1.bayernwolke.de/a/dom20/DOM/32${e}_${n}_20_DOM.tif`
+        ),
         win,
         1,
         path.join(cache, `${kind}.f32`),
