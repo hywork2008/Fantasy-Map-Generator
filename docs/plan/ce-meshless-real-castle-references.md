@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城を作った。次は §6.3 のブレッド城 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城を作った。次は §6.3 のカルザン城・アイリーン・ドナン城 |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -78,6 +78,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | スペイン | CNIG PNOA-LiDAR MDT02、MDT05 | 2m・5m | CC BY 4.0（「CC-BY 4.0 scne.es <年>」）。MDT02 単独の記載は見つからなかった | WCS は 5m まで | 使わない | [IGN の利用条件](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) |
 | ドイツ・バイエルン | DGM1 | 1m | CC BY 4.0 と CC BY-ND 4.0 が製品ごとに分かれ、DGM1 がどちらかは確かめられなかった | geodaten.bayern.de/opengeodata | 使わない | [バイエルン州](https://www.bayern.de/pdf/printpdf.php?id=117544) |
 | ドイツ・テューリンゲン | DGM1 | 1m | dl-de/by-2-0 | 州の Offene Geodaten | 使わない | [OpenDTM-DE](https://opendem.info/opendtm_de.html) |
+| スロベニア | GURS の CLSS 2023–2025（循環レーザー測量）の DMR・DMP | 0.5m | CC BY 4.0（GURS の一般の利用条件「General terms and conditions for the use of geodetic data」2020-06-05。CLSS の配信のページには規約の記載が無いので、データの持ち主の GURS の条件による。R3+）。出典は「Surveying and Mapping Authority of the Republic of Slovenia」とデータの種類と日付 | 1 km タイルの LAZ（0.5 m の格子の点）。`assets.flycom.si/clss/raw/<測量地区>/zls/{dmr,dmp}/{DMR,DMP}_<E km>_<N km>.laz`、ログイン不要。閲覧ソフトの説明に「1日20件まで」とある。前の ARSO の DMR1（`gis.arso.gov.si/lidar/dmr1/`）は今は無い（R3+、§11） | 使う | [CLSS](https://clss.si/)、[GURS の利用条件](https://www.e-prostor.gov.si/fileadmin/struktura/EGP/General_terms.pdf) |
 | スロバキア | ÚGKK SR の ALS 第2周期 DMR 6.0、DMP 2.0 | 0.5m | CC BY 4.0（zip 同梱の規約の PDF「License terms for Airborne Laser Scanning products」、著作者 ÚGKK SR、R3+） | `opendata.skgeodesy.sk/static/LLS/2_cyklus/LOT<番号>/LOT<番号>_{DMR6,DMP2}_etrs89_tm34.zip`（ロットごと 7〜14 GB、ログイン不要）。第1周期の全国の DMR 5.0 は1つの zip が約 200 GB で使えない。WCS（`inspirews.skgeodesy.sk`）と MAPKA（`zbgis.skgeodesy.sk`）はこの環境から届かなかった（R3+、§11） | 使う | [ALS の提供](https://www.skgeodesy.sk/geoportal-en/zbgis/als/provision-als-products/) |
 | チェコ | ČÚZK DMR 5G | 点群（LAZ） | CC BY 4.0（「Podkladová data © ČÚZK」） | ATOM | 使わない | [ČÚZK 開放データ](https://www.cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx) |
 | 全域 | JAXA ALOS AW3D30 | 30m | 商用・非商用とも無償、出典の表示が要る | 利用者登録が要る（条件 3 に反する） | 使わない | [JAXA](https://www.eorc.jaxa.jp/ALOS/en/dataset/aw3d30/) |
@@ -174,6 +175,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `hohenzollern` | ホーエンツォレルン城（Q156457） | `pinnacle` | 48.323561, 8.9674 | UTM32（EPSG:25832）E 497583、N 5352264 | 1,200 m | LGL DGM1・DOM1、2 km タイル 495・497／5350・5352 の4枚 | ひとつだけ離れて立つツォラーベルクの頂の、稜堡で囲んだ城（§6.3 で追加） |
 | `hohenwerfen` | ホーエンヴェルフェン城（Q877023） | `mountain-pass` | 47.48292, 13.18851 | MGI / GK M31（EPSG:31258）E 439141、N 260468 | 1,200 m | Land Salzburg ALS、ヴェルフェン（市町村番号 50424） | ザルツァッハ谷をふさぐ岩山の上の城。谷を川・鉄道・道が抜ける（§6.3 で追加） |
 | `bojnice` | ボイニツェ城（Q1520849） | `summit-crag` | 48.779963, 18.577688 | ETRS89-TM34（EPSG:3046）E 322054、N 5405826 | 800 m | ÚGKK ALS 第2周期、LOT16（Prievidza） | 町の端のトラバーチンの岩山と空堀を、外郭が囲む（§6.3 で追加） |
+| `bled` | ブレッド城（Q2049047） | `escarpment-edge` | 46.370089, 14.100929 | D96/TM（EPSG:3794）E 430828、N 137102 | 800 m | CLSS 2023–2025、測量地区 04-jesenice（2025-04-09） | ブレッド湖の北の崖の上の城（§6.3 で追加） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -210,7 +212,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | 1 | ホーエンツォレルン城（ドイツ・バーデン＝ヴュルテンベルク） | `pinnacle` | LGL の DGM1・DOM1（dl-de/by-2-0、無償） | 作った（§11） |
 | 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | Land Salzburg の ALS DGM・DOM 1 m（CC BY 4.0）。BEV の全国のデータは配信に届かなかった | 作った（§11） |
 | 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の第2周期 DMR 6.0・DMP 2.0（0.5 m、CC BY 4.0） | 作った（§11） |
-| 4 | ブレッド城（スロベニア） | `escarpment-edge` | ARSO の LiDAR DMR 1 m | 規約（CC BY 4.0 と書くのは OSM の議論だけ）と、登録が要るか |
+| 4 | ブレッド城（スロベニア） | `escarpment-edge` | GURS の CLSS 2023–2025 DMR・DMP（0.5 m、CC BY 4.0） | 作った（§11） |
 | 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | その場所を覆う相があるか。Phase 2 は Fugro が商用の権利を持つので使わない |
 | 6 | シャンボール城・シュノンソー城・ヴェルサイユ宮殿（フランス） | `lowland-moated` | IGN LiDAR HD | 取得はできる。守りの城ではなく宮殿なので R4 の比べには使わず、見本にとどめる。ヴェルサイユは立入禁止空域（ZICAD）で欠ける恐れがある |
 | 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m） | §3.1 で保留の MDT02 の規約 |
@@ -524,3 +526,23 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - 外郭の北東の角は、外郭の壁と城の壁が近すぎて「内の環が外の環の内側にある」検査（`circuit-containment`）に落ちたので、城の壁の角を 5 m 内側へ寄せた。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、岩山の上の城の棟と2重の幕壁が出ることを見た。
 - テスト: `references.test.ts`（15件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（ブレッド城）
+
+- **データ**: 予定の ARSO の LiDAR DMR1（`gis.arso.gov.si/lidar/dmr1/` の ASC）は配信が無くなっていた（404・403）。GURS が 2026-06 に公開した CLSS 2023–2025（循環レーザー測量、閲覧ソフト `clss.si`）を使った。
+  - 規約: CLSS の配信と閲覧ソフトの説明には規約の記載が無い。データの持ち主の GURS の一般の利用条件（2020-06-05）が「GURS のデータは CC BY 4.0」とするので、それによる。出典の文に、GURS の名前・データの種類・測量の日付を入れた。
+  - 1 km タイルの DMR・DMP は LAZ（点群の圧縮形式）で、中身は 0.5 m の格子の点（1枚 400 万点、約 4 MB）。タイルの URL は、閲覧ソフトの「CLSS 2023 - 2025」の層の属性（`link_dmr` など）に書かれていて、`assets.flycom.si/clss/raw/<測量地区>/zls/<dmr|dmp>/<DMR|DMP>_<E>_<N>.laz` と決まっている。測量地区（ブレッドは `04-jesenice`）を一覧の `sourceTiles` に書く。
+  - 閲覧ソフトの説明に「1日20件まで」とある。ブレッド城は DMR・DMP 4枚ずつの8件で、2回目からは手元の分を使う。
+- **取得の方法を足した**（`bakeCastleReference.mts` の `slovenia-clss`）:
+  - LAZ を読むため、`laz-perf`（0.0.7、Apache-2.0、LASzip の WASM 版）を devDependencies に足した。LAZ を解ける既存の依存が無かったため。
+  - 点を 0.5 m の格子に置いて1枚の高さの画像にする（`sloveniaRaster`）。座標系は D96/TM（EPSG:3794。GRS80 の横メルカトル、中央子午線 15°、縮尺 0.9999）。高さは海抜で、湖面が 475.5 m とブレッド湖の標高（約 475 m）に合う。
+  - 元データの SHA-256 の一覧に LAZ も入れるようにした。
+- **水の取り方を直した**（`castleReferenceParts.mts`）: 図枠の端まで続く湖の水域を、水の多角形の抽出（`extractWaterPolygonsFromCellMask`）が捨てていた（輪郭が閉じないため）。図枠の端の格子点を乾いた所として扱うようにした。湖は図枠の端から 2 m 内側で切れる。焼き直していない既存の城の保存データは変わらない。
+- **ブレッド城**（`bled`）:
+  - 図枠 800 m、格子 401²、高さ 475.5〜602.6 m、穴の埋め 0%。CE の地形の要約は「Escarpment cliff（Mountain）」。
+  - ブレッド湖: DMR の湖面は 475.5 m の平らな面なので、`below`（475.6 m 以下、深さ 3 m）で1水域（19.6 万 m²）にした。
+  - 城の幕壁（8点、北の門）と、城の棟の押し出し1つ（DSM − DTM の弓形の明るい帯）。城の周りは木が多く、DSM − DTM の細い高まりから壁の線は取れなかったので、陰影図の崖と段の線から目で結んだ近似。上の郭と下の郭の仕切りは描いていない。
+  - 家は 202 軒（北東の町が大半）。城の周りの森の中に、平らな樹冠を家と読んだものが数軒残る。
+  - 城は湖面から約 120 m 高いので、城の水辺の規約の違反は 0。保存データは 1.06 MB。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、湖の北の崖の上の城と幕壁、北東の町、湖の水面が出ることを見た。
+- テスト: `references.test.ts`（16件）が通った。`npm run lint` は指摘なし。

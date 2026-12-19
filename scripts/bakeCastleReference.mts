@@ -700,7 +700,83 @@ async function slovakTiles(kind: "DMR6" | "DMP2", castle: CastleEntry, cache: st
   return files;
 }
 
+/**
+ * Slovenia's CLSS 2023–2025 (GURS): 1 km tiles named by their south-west corner in D96/TM km, under the survey
+ * area's folder (`sourceTiles`, for example `04-jesenice`). The DMR and DMP are LAZ files of a 0.5 m grid of points
+ * (pixel centres), read with laz-perf into one raster over the window, cached as floats.
+ */
+async function sloveniaRaster(
+  kind: "dmr" | "dmp",
+  win: Window,
+  cache: string,
+  refresh: boolean,
+  castle: CastleEntry
+): Promise<Raster> {
+  const pixel = 0.5,
+    span = win.size * SOURCE_METERS,
+    minX = Math.floor(win.minX / pixel) * pixel,
+    maxY = Math.ceil(win.maxY / pixel) * pixel,
+    size = Math.ceil((span + pixel) / pixel),
+    file = path.join(cache, `${kind === "dmr" ? "dtm" : "dsm"}.f32`);
+  const raster: Raster = { minX, maxY, pixel, width: size, height: size, values: new Float32Array(size * size).fill(Number.NaN) };
+  if (!refresh && fs.existsSync(file)) {
+    const bytes = fs.readFileSync(file);
+    raster.values = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    return raster;
+  }
+  const area = castle.sourceTiles?.[0];
+  if (!area) throw new Error(`${castle.id}: slovenia-clss needs sourceTiles (the survey area's folder)`);
+  const { createLazPerf } = await import("laz-perf");
+  const laz = await createLazPerf();
+  for (let e = Math.floor(win.minX / 1000); e * 1000 < win.minX + span; e++)
+    for (let n = Math.floor((win.maxY - span) / 1000); n * 1000 < win.maxY; n++) {
+      const name = `${kind.toUpperCase()}_${e}_${n}.laz`;
+      const bytes = await cached(
+        path.join(cache, "slovenia", name),
+        `https://assets.flycom.si/clss/raw/${area}/zls/${kind}/${name}`,
+        refresh
+      );
+      // LAS 1.x header: point data offset, format and length, count, then scale and offset of x, y, z.
+      const length = bytes.readUInt16LE(105),
+        count = bytes.readUInt32LE(107) || Number(bytes.readBigUInt64LE(247));
+      const [sx, sy, sz, ox, oy, oz] = [131, 139, 147, 155, 163, 171].map(at => bytes.readDoubleLE(at));
+      const input = laz._malloc(bytes.length),
+        point = laz._malloc(length);
+      laz.HEAPU8.set(bytes, input);
+      const reader = new laz.LASZip();
+      try {
+        reader.open(input, bytes.length);
+        for (let i = 0; i < count; i++) {
+          reader.getPoint(point);
+          const view = new DataView(laz.HEAPU8.buffer, point, 12);
+          const x = view.getInt32(0, true) * sx + ox,
+            y = view.getInt32(4, true) * sy + oy,
+            z = view.getInt32(8, true) * sz + oz;
+          const col = Math.round((x - minX) / pixel - 0.5),
+            row = Math.round((maxY - y) / pixel - 0.5);
+          if (col >= 0 && row >= 0 && col < size && row < size && z > -1000 && z < 9000) raster.values[row * size + col] = z;
+        }
+      } finally {
+        reader.delete();
+        laz._free(input);
+        laz._free(point);
+      }
+    }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(raster.values.buffer));
+  return raster;
+}
+
+/** Slovenian D96/TM (EPSG:3794): transverse Mercator on GRS80 (ETRS89, taken as WGS84 here). */
+const d96tm = (lat: number, lon: number) =>
+  transverseMercator(lat, lon, 6378137, 1 / 298.257222101, 0, 15, 0.9999, 500000, -5000000);
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "slovenia-clss": {
+    project: d96tm,
+    crs: "EPSG:3794",
+    fetch: (kind, win, cache, refresh, castle) => sloveniaRaster(kind === "dtm" ? "dmr" : "dmp", win, cache, refresh, castle)
+  },
   "slovakia-als": {
     project: (lat, lon) => utm(lat, lon, 34),
     crs: "EPSG:3046",
@@ -1047,11 +1123,11 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     ...(report ? { parts: report } : {}),
     documentBytes: Buffer.byteLength(text),
     documentSha256: sha256(text),
-    // The downloads: raw rasters at the top, the Environment Agency's tile zips under ea/ (not their unpacked copies).
+    // The downloads: raw rasters at the top, tile zips (Environment Agency, LGL, Salzburg) and LAZ tiles (Slovenia).
     sourceSha256: Object.fromEntries(
       fs
         .readdirSync(cache, { recursive: true, withFileTypes: true })
-        .filter(f => f.isFile() && (f.parentPath === cache || f.name.endsWith(".zip")))
+        .filter(f => f.isFile() && (f.parentPath === cache || f.name.endsWith(".zip") || f.name.endsWith(".laz")))
         .map(f => {
           const file = path.relative(cache, path.join(f.parentPath, f.name));
           return [file, sha256(fs.readFileSync(path.join(cache, file)))];

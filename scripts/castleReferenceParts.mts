@@ -191,7 +191,12 @@ function layWater(
   const node = (i: number): Point => [lattice.origin[0] + (i % n) * s, lattice.origin[1] + Math.floor(i / n) * s];
   const wet = new Uint8Array(n * n);
   for (let i = 0; i < wet.length; i++) {
-    const [x, y] = node(i);
+    const [x, y] = node(i),
+      c = i % n,
+      r = (i - c) / n;
+    // The frame's edge points stay dry: the contour of a run touching the edge does not close, and the extraction
+    // drops it (a lake or sea that runs out of the frame, as at Bled).
+    if (c === 0 || r === 0 || c === n - 1 || r === n - 1) continue;
     wet[i] =
       water.method === "no-return" ? (dtm.hole(x, y) && dsm.hole(x, y) ? 1 : 0) : dtm.at(x, y) <= water.levelMeters ? 1 : 0;
   }

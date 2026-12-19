@@ -1,0 +1,20 @@
+{
+  "water": { "method": "below", "levelMeters": 475.6, "minAreaMeters2": 5000, "depthMeters": 3 },
+  "walls": [
+    {
+      "id": "enceinte",
+      "halfWidthMeters": 1.2,
+      "points": [[-72, -26], [-45, -12], [-10, -12], [15, -25], [20, -48], [0, -60], [-30, -50], [-68, -46]],
+      "gates": [{ "near": [-28, -12], "widthMeters": 3.5 }]
+    }
+  ],
+  "structures": [
+    {
+      "id": "castle-ranges",
+      "kind": "landmark",
+      "polygon": [[-67, -30], [-42, -19], [-12, -21], [5, -30], [10, -42], [0, -40], [-12, -30], [-40, -30], [-60, -40]]
+    }
+  ],
+  "buildings": "planar-roofs",
+  "view": [-130, -140, 90, 60]
+}

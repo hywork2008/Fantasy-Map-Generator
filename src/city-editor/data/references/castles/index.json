@@ -709,6 +709,61 @@
       }
     },
     {
+      "id": "bled",
+      "name": "Bled Castle",
+      "wikidata": "Q2049047",
+      "archetype": "escarpment-edge",
+      "center": [
+        46.370089,
+        14.100929
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "slovenia-clss",
+      "sourceTiles": [
+        "04-jesenice"
+      ],
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:3794",
+        "frameCenter": [
+          430827.8,
+          137102.3
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          475.5,
+          602.6
+        ],
+        "filledShare": {
+          "dtm": 0,
+          "dsm": 0
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 195660,
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 202
+        },
+        "documentBytes": 1057134,
+        "documentSha256": "ca30a99a52448d078c3764532237479409600468d5fcb4fc0f4933c8c2c1860a",
+        "sourceSha256": {
+          "dsm.f32": "e3e8f28969a4c468a73ae8a7f14c7648d838fcbcd0498b89d68e1b899a1ba8c4",
+          "dtm.f32": "3fcd177495a1f6edcda60bcff4e45533f194e81ea86f8f8a000a706f23560602",
+          "slovenia/DMP_430_136.laz": "67c8e55d35c20a23f5976aedee76b16e74a974a3e60fa3c707453b46bc43e6ba",
+          "slovenia/DMP_430_137.laz": "367f98a005de6b426d72b2b199a578f8156248a8c56c5c00de023f7ee66e66e9",
+          "slovenia/DMP_431_136.laz": "9dfd04b3737f4516dd71026c5e7502fcbfab1341a0e43343e55812568a2db7b1",
+          "slovenia/DMP_431_137.laz": "0c72b6b179ab4444bcf545dc9ab9941cd2ce155a98e1ff8c6fb54520dc9ab383",
+          "slovenia/DMR_430_136.laz": "6ae3161fcfe80f4188872616a6b276c876f1896b01ff6c08ae52713eae1bdc83",
+          "slovenia/DMR_430_137.laz": "e9b934b289f653e426adaf3b9cf05d684d474df2cf1306306c7738da9ada2b9d",
+          "slovenia/DMR_431_136.laz": "6ee64ab360c5fa2b25084e0642010fbc5fbf4042b84943024374ed7a40f2e344",
+          "slovenia/DMR_431_137.laz": "5f69c8a333cf0854e6cf3ed3ccf8001b90a286f95428e14dedb39f96fd6ef30b"
+        }
+      }
+    },
+    {
       "id": "krak",
       "name": "Krak des Chevaliers",
       "wikidata": "Q177549",
@@ -798,6 +853,12 @@
       "name": "ÚGKK SR Airborne Laser Scanning, 2nd cycle: DMR 6.0, DMP 2.0",
       "licence": "CC BY 4.0",
       "attribution": "© ÚGKK SR, CC BY 4.0",
+      "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DMP − DMR."
+    },
+    "slovenia-clss": {
+      "name": "CLSS 2023–2025 (Ciklično lasersko skeniranje Slovenije): DMR, DMP",
+      "licence": "CC BY 4.0 (GURS general terms of use)",
+      "attribution": "Surveying and Mapping Authority of the Republic of Slovenia, CLSS 2023–2025 DMR and DMP (survey 2025-04-09)",
       "notice": "Data changed: resampled to the lattice spacing, holes filled, castle parts traced from DMP − DMR."
     },
     "swissalti3d": {
