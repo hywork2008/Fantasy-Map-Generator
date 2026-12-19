@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城を作った。次は §6.3 のカルザン城・アイリーン・ドナン城 |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城・カルザン城を作った。アイリーン・ドナン城は公開の LiDAR が覆っていないので保留（§11）。次は §6.3 の B の6番（フランスの宮殿） |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -66,7 +66,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | イングランド | Environment Agency LIDAR Composite DTM、DSM（先頭反射・最終反射）（2022年版。毎年更新） | 1m | OGL v3。「© Environment Agency copyright and/or database right 2022. All rights reserved.」 | WCS は GetCoverage が数回で 429（要求が多すぎる）を返す。R3 で、タイルサービス（`environment.data.gov.uk/tiles/collections/survey/search` と 5 km タイルの zip）ならログインなしで取れることを確かめた（§11） | 使う | [data.gov.uk](https://www.data.gov.uk/dataset/lidar-composite-dtm-2020-1m)、[Environment Agency](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) |
 | ウェールズ | DataMapWales の Wales LiDAR DTM、DSM（全域の COG） | 1m | OGL。前に「Not Specified」だった Welsh Government 2020–2023 のタイル一覧も、今は OGL と書かれている。「Contains public sector information licensed under the Open Government Licence v3.0.（Welsh Government）」 | ログイン不要。`wales_dtm_32bit_cog.tif`・`wales_dsm_32bit_cog.tif`（`dmwproductionblob.blob.core.windows.net/cogs/lidar/`）を範囲の読み出しで読める | 使う | [DataMapWales](https://datamap.gov.wales/maps/6969/metadata_detail)、[タイル一覧](https://datamap.gov.wales/layers/geonode:welsh_government_lidar_tile_catalogue_2020_2023/metadata_detail) |
-| スコットランド | LiDAR for Scotland Phase 5 DTM、DSM | 0.5m | OGL v3（AWS の登録は「別に書かない限り OGL v3」、例外は Phase 2 の LAZ だけ）。「Crown copyright Scottish Government and Fugro (2021)」 | AWS S3 の `srsp-open-data`（ログイン不要）。`lidar/phase-5/{dtm,dsm}/27700/gridded/NT27SW_50CM_*_PHASE5.tif` と `NT27SE` があることを確かめた。1枚約 430 MB | 使う | [LiDAR for Scotland Phase 5](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm)、[AWS](https://registry.opendata.aws/scottish-lidar/) |
+| スコットランド | LiDAR for Scotland Phase 5 DTM、DSM。Phase 4 DTM、DSM（R3+） | 0.5m | OGL v3（AWS の登録は「別に書かない限り OGL v3」、例外は Phase 2 の LAZ だけ）。Phase 5 は「Crown copyright Scottish Government and Fugro (2021)」、Phase 4 は「Crown copyright Scottish Government and Fugro (2020)」（spatialdata.gov.scot の目録、R3+） | AWS S3 の `srsp-open-data`（ログイン不要）。`lidar/phase-5/{dtm,dsm}/27700/gridded/NT27SW_50CM_*_PHASE5.tif` と `NT27SE` があることを確かめた。1枚約 430 MB。Phase 4 も同じ名前の決まり（`…/phase-4/…_PHASE4.tif`、1枚約 90 MB）。どの相がどこを覆うかは、Remote Sensing Portal の API（`api.remotesensing.data.gov.scot/search/product`）に範囲を送って調べる（R3+、§11） | 使う | [LiDAR for Scotland Phase 5](https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dtm)、[AWS](https://registry.opendata.aws/scottish-lidar/) |
 | フランス | IGN MNT、MNS LiDAR HD | 0.5m・1m | Licence Ouverte Etalab 2.0。「IGN – LiDAR HD, Licence Ouverte 2.0」。立入禁止空域（ZICAD）のタイルは欠ける | WMS-R（`data.geopf.fr/wms-r`、層 `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`・`…MNS…`、`image/x-bil;bits=32`）。ガイヤール城（8〜154 m）・ケリビュス城（331〜725 m）・ペイルペルテューズ城（448〜793 m）で、試しの 64×64 点がすべて有効な値だった | 使う | [MNT LiDAR HD](https://www.data.gouv.fr/datasets/mnt-lidar-hd)、[MNS LiDAR HD](https://www.data.gouv.fr/datasets/mns-lidar-hd/) |
 | オランダ | AHN4 DTM、DSM | 0.5m | CC0。出典の義務は無いが「AHN（Rijkswaterstaat）、CC0」と書く | PDOK の WCS（`service.pdok.nl/rws/ahn/wcs/v1_0`、`dtm_05m`・`dsm_05m`、EPSG:28992）。GeoTIFF が返った | 使う | [data.overheid.nl](https://data.overheid.nl/dataset/47567-actueel-hoogtebestand-nederland--ahn--dtm) |
 | スイス | swissALTI3D、swissSURFACE3D Raster | 0.5m・2m | swisstopo OGD。「© swisstopo」 | STAC（`data.geo.admin.ch/api/stac/v0.9`）。ベッリンツォーナの範囲で 1km タイル `swissalti3d_2022_2721-1116` などが返った | 使う | [alps-terrain-tiles.md](alps-terrain-tiles.md) §2.1 |
@@ -176,6 +176,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `hohenwerfen` | ホーエンヴェルフェン城（Q877023） | `mountain-pass` | 47.48292, 13.18851 | MGI / GK M31（EPSG:31258）E 439141、N 260468 | 1,200 m | Land Salzburg ALS、ヴェルフェン（市町村番号 50424） | ザルツァッハ谷をふさぐ岩山の上の城。谷を川・鉄道・道が抜ける（§6.3 で追加） |
 | `bojnice` | ボイニツェ城（Q1520849） | `summit-crag` | 48.779963, 18.577688 | ETRS89-TM34（EPSG:3046）E 322054、N 5405826 | 800 m | ÚGKK ALS 第2周期、LOT16（Prievidza） | 町の端のトラバーチンの岩山と空堀を、外郭が囲む（§6.3 で追加） |
 | `bled` | ブレッド城（Q2049047） | `escarpment-edge` | 46.370089, 14.100929 | D96/TM（EPSG:3794）E 430828、N 137102 | 800 m | CLSS 2023–2025、測量地区 04-jesenice（2025-04-09） | ブレッド湖の北の崖の上の城（§6.3 で追加） |
+| `culzean` | カルザン城（Q899545） | `coastal-headland` | 55.354639, −4.789292 | BNG E 223268、N 610279 | 800 m | Scotland Phase 4、NS21SW・NS20NW | クライド湾に面した崖の縁の館。城壁は無い（§6.3 で追加） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -213,7 +214,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | 2 | ホーエンヴェルフェン城（オーストリア） | `mountain-pass` | Land Salzburg の ALS DGM・DOM 1 m（CC BY 4.0）。BEV の全国のデータは配信に届かなかった | 作った（§11） |
 | 3 | ボイニツェ城（スロバキア） | `summit-crag` | ÚGKK の第2周期 DMR 6.0・DMP 2.0（0.5 m、CC BY 4.0） | 作った（§11） |
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | GURS の CLSS 2023–2025 DMR・DMP（0.5 m、CC BY 4.0） | 作った（§11） |
-| 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | その場所を覆う相があるか。Phase 2 は Fugro が商用の権利を持つので使わない |
+| 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | カルザン城は Phase 4 で作った（§11）。アイリーン・ドナン城は、どの相・調査も覆っていないので保留。国の LiDAR 計画（2025〜2027）の公開を待つか、GLO-30 で R5 と同じに作る |
 | 6 | シャンボール城・シュノンソー城・ヴェルサイユ宮殿（フランス） | `lowland-moated` | IGN LiDAR HD | 取得はできる。守りの城ではなく宮殿なので R4 の比べには使わず、見本にとどめる。ヴェルサイユは立入禁止空域（ZICAD）で欠ける恐れがある |
 | 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m） | §3.1 で保留の MDT02 の規約 |
 | 8 | ノイシュヴァンシュタイン城（ドイツ・バイエルン） | `ridge-crest` | バイエルン DGM1 | §3.1 で保留の規約（CC BY か CC BY-ND か） |
@@ -546,3 +547,21 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - 城は湖面から約 120 m 高いので、城の水辺の規約の違反は 0。保存データは 1.06 MB。
 - **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、湖の北の崖の上の城と幕壁、北東の町、湖の水面が出ることを見た。
 - テスト: `references.test.ts`（16件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-19: R3+（カルザン城、アイリーン・ドナン城は保留）
+
+- **覆う相の調べ方**: AWS の `srsp-open-data` の `lidar/` の下の全部の集まり（Phase 1〜6、国の計画 `national-lidar-programme`、海岸 `coastal-2025-2026`、HES の調査、アウター・ヘブリディーズ、オークニー）のキーの一覧と、Remote Sensing Portal の API（`api.remotesensing.data.gov.scot`。集まりの一覧は `search/collection/scotland-gov/*`、範囲の検索は `search/product` に集まりの名前と WKT の `footprint` を送る）で、城の周りを覆う DTM・DSM を探した。
+  - **カルザン城**: Phase 1（1 m、10 km タイル）、Phase 4（0.5 m、5 km タイル NS21SW・NS20NW）、海岸の調査 2025–26（0.5 m、1 km タイル）が覆う。全域を同じ形で覆い、OGL v3 の Phase 4 を使った。出典の文は目録（spatialdata.gov.scot）の「Crown copyright Scottish Government and Fugro (2020).」。
+  - **アイリーン・ドナン城**（BNG E 188127、N 825836、NG82NE）: どの集まりにも覆うタイルが無かった。国の LiDAR 計画の NG の区画のタイルは東 20〜42 km（スカイ島の西側）だけで、ロッホ・デュイヒの辺りはまだ公開されていない（計画は 2025-05〜2027-07、約6か月ごとに公開）。**保留**にした。公開を待つか、GLO-30（30 m）で R5 と同じ作り方にするかは利用者の判断。
+  - HES の調査には非商用の条件のもの（Fugro の権利）がある。使う前に集まりごとの `useConstraints` を確かめる。
+- **取得の方法を足した**（`bakeCastleReference.mts` の `scotland-phase4`）: Phase 5 と名前の決まりが同じなので、相の番号を受ける `scottishPhase` にまとめた。取得は2枚の窓の読み出しで約20秒。
+- **カルザン城**（`culzean`）:
+  - 図枠 800 m、格子 401²、高さ −1.2〜72.6 m。DTM・DSM の穴は 30%（大半は海。LiDAR が水面で返らない）。CE の地形の要約は「Coastal headland（Upland）」。
+  - 城は高さ約 29 m の崖の縁に立ち、北へ 20〜30 m で海辺の低い段（約 0 m）に下がる。
+  - 海: `no-return`（DTM と DSM のどちらにも値が無い所、5,000 m² 以上、深さ 2 m）で1水域（18.4 万 m²、水面 −1.2 m）にした。
+  - 押し出し3つ: 本館（DTM の穴の八角形の形、23.9 m）、南の翼（16.8 m）、西の翼（17.6 m）。床の形は DSM − DTM の画像からなぞった。
+  - 家は9軒（`buildingsWithin` で城と北東の時計塔の中庭の辺りに絞った。図枠の南の森で、平らな樹冠を家と読んだものを除くため）。
+  - **幕壁は置いていない**。カルザン城は18世紀の城館（Robert Adam）で、城壁の環が無い。城の南東の段の擁壁（狭間付き）と噴水の庭は、DTM の段としてそのまま写っている。閉じた幕壁としてなぞると無い壁を作ることになるので、ブルタングと同じく描かない。門も無い。
+  - 城の水辺の規約の違反は 0（壁が無い）。保存データは 0.77 MB。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 3D で、海に面した崖、崖の縁の城の押し出し、北東の中庭の家、海の水面が出ることを見た。ブラウザーの誤りは、ページの資源の 404 だけだった。
+- テスト: `references.test.ts`（17件）が通った。`npm run lint` は指摘なし。

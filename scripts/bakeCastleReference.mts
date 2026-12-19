@@ -551,6 +551,25 @@ function scottishTiles(win: Window): string[] {
   return [...names];
 }
 
+/** LiDAR for Scotland, one phase: its 5 km 0.5 m COGs on AWS share the names of `scottishTiles`. */
+function scottishPhase(phase: number): SourceAdapter {
+  return {
+    project: bng,
+    crs: "EPSG:27700",
+    fetch: (kind, win, cache, refresh) =>
+      cogMosaic(
+        scottishTiles(win).map(
+          name =>
+            `https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-${phase}/${kind}/27700/gridded/${name}_50CM_${kind.toUpperCase()}_PHASE${phase}.tif`
+        ),
+        win,
+        0.5,
+        path.join(cache, `${kind}.f32`),
+        refresh
+      )
+  };
+}
+
 /** swisstopo STAC: the newest 0.5 m tile of a collection for each 1 km square the window touches. */
 async function swissTiles(collection: string, win: Window): Promise<string[]> {
   const span = win.size * SOURCE_METERS,
@@ -829,21 +848,8 @@ const ADAPTERS: Record<string, SourceAdapter> = {
         refresh
       )
   },
-  "scotland-phase5": {
-    project: bng,
-    crs: "EPSG:27700",
-    fetch: (kind, win, cache, refresh) =>
-      cogMosaic(
-        scottishTiles(win).map(
-          name =>
-            `https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-5/${kind}/27700/gridded/${name}_50CM_${kind.toUpperCase()}_PHASE5.tif`
-        ),
-        win,
-        0.5,
-        path.join(cache, `${kind}.f32`),
-        refresh
-      )
-  },
+  "scotland-phase4": scottishPhase(4),
+  "scotland-phase5": scottishPhase(5),
   "wales-lidar": {
     project: bng,
     crs: "EPSG:27700",

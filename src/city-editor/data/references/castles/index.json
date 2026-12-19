@@ -814,6 +814,50 @@
       "frameMeters": 1200,
       "spacingMeters": 30,
       "source": "copernicus-glo30"
+    },
+    {
+      "id": "culzean",
+      "name": "Culzean Castle",
+      "wikidata": "Q899545",
+      "archetype": "coastal-headland",
+      "center": [
+        55.354639,
+        -4.789292
+      ],
+      "frameMeters": 800,
+      "spacingMeters": 2,
+      "source": "scotland-phase4",
+      "baked": {
+        "date": "2026-12-19",
+        "crs": "EPSG:27700",
+        "frameCenter": [
+          223267.9,
+          610278.6
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          -1.2,
+          72.6
+        ],
+        "filledShare": {
+          "dtm": 0.301,
+          "dsm": 0.3
+        },
+        "parts": {
+          "waterBodies": 1,
+          "waterAreaMeters2": 183750,
+          "walls": 0,
+          "gates": 0,
+          "structures": 3,
+          "buildings": 9
+        },
+        "documentBytes": 772481,
+        "documentSha256": "902a68ea1034fe29ec61480acb132b9867c4cfe121b3946d866887a37d433830",
+        "sourceSha256": {
+          "dsm.f32": "67c217551935fd5ec8fd71f85e72f21ed264d4e26e277f75e1964604707831d9",
+          "dtm.f32": "b577dc2c1290e42172df9723018a806eb129317e5d0134878a92a1b2ac812b2c"
+        }
+      }
     }
   ],
   "sources": {
@@ -826,6 +870,11 @@
       "name": "Actueel Hoogtebestand Nederland AHN4 (DTM, DSM)",
       "licence": "CC0 1.0",
       "attribution": "AHN (Rijkswaterstaat), CC0"
+    },
+    "scotland-phase4": {
+      "name": "LiDAR for Scotland Phase 4 (DTM, DSM)",
+      "licence": "Open Government Licence v3.0",
+      "attribution": "Crown copyright Scottish Government and Fugro (2020)"
     },
     "scotland-phase5": {
       "name": "LiDAR for Scotland Phase 5 (DTM, DSM)",
