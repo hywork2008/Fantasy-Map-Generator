@@ -47,6 +47,7 @@ import {
   LANDMARK_EXPOSURE_MAX_METERS,
   vectorTerrain
 } from "@/city-editor/generators/vector/terrain";
+import { scarpBrows, scarpFaceAt, type VectorScarp } from "@/city-editor/generators/vector/terrain/scarp";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { collectOpenSpacePlan, type OpenSpacePlan } from "@/city-editor/renderers/openSpaceSites";
 import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
@@ -564,6 +565,10 @@ const STREET_REACH_METERS = 6;
 /** Spacing of the hachures along a brow, and the least fall below it that draws one. */
 const HACHURE_SPACING_METERS = 4;
 const HACHURE_MIN_DROP_METERS = 4;
+/** A scarp's face draws hachures where it falls at least this (an earth face on a hill is 5 m, §7.2). */
+const SCARP_HACHURE_MIN_DROP_METERS = 2.5;
+/** An earth scarp face's colour in 3D: bare cut earth, darker than the ground it was cut from (§8.1). */
+const SCARP_EARTH_COLOR = [0.72, 0.62, 0.47];
 
 /**
  * Hachures down each rock's cliffs (§11.2): every `HACHURE_SPACING_METERS` along its summit's and terraces' brows, a
@@ -594,6 +599,21 @@ function strongholdCliffHachures(doc: VectorCityDocument, height: (p: Point) => 
       }
     }
   }
+  return out;
+}
+
+/**
+ * Hachures down a castle scarp's face (castle scarp §8.2, K4): from its brow at the berm's outer edge, every ring point
+ * (about `HACHURE_SPACING_METERS`) where the face falls at least `SCARP_HACHURE_MIN_DROP_METERS`, longer for a
+ * higher face. Its gentle side (§18) and openings draw none.
+ */
+function scarpHachures(scarps: VectorScarp[], height: (p: Point) => number): [Point, Point][] {
+  const out: [Point, Point][] = [];
+  for (const e of scarps)
+    for (const { point: p, outward: n, drop } of scarpBrows(e, height, SCARP_HACHURE_MIN_DROP_METERS)) {
+      const reach = Math.min(10, 2 + drop * 0.35);
+      out.push([p, [p[0] + n[0] * reach, p[1] + n[1] * reach]]);
+    }
   return out;
 }
 
@@ -1701,10 +1721,28 @@ export function vectorRenderData(
       const rock = Math.min(1, Math.max(0, (slope - 0.7) / 0.5));
       return [0.925 + (0.55 - 0.925) * rock, 0.902 + (0.54 - 0.902) * rock, 0.851 + (0.52 - 0.851) * rock];
     };
+    // A castle scarp's face shows what it is cut in (castle scarp §8.1, K4): bare earth on a hill, rock above.
+    const scarps = (doc.environment?.relief?.earthworks ?? []).filter((w): w is VectorScarp => w.kind === "scarp"),
+      scarpFace = (p: Point, ground: number) => {
+        for (const e of scarps) {
+          const face = scarpFaceAt(e, p, ground);
+          if (face) return face;
+        }
+        return undefined;
+      },
+      groundColor = (p: Point, ground: number, slope: number) => {
+        const face = scarps.length ? scarpFace(p, ground) : undefined;
+        if (face === "earth") return SCARP_EARTH_COLOR;
+        return earthOrRock(face ? Math.max(slope, 1.2) : slope);
+      };
     for (let y = 0; y <= count; y++)
       for (let x = 0; x <= count; x++)
         colors.push(
-          ...earthOrRock(Math.hypot(natAt(x + 1, y) - natAt(x - 1, y), natAt(x, y + 1) - natAt(x, y - 1)) / (2 * step))
+          ...groundColor(
+            [originX + x * step, originY + y * step],
+            naturalY[y * grid + x],
+            Math.hypot(natAt(x + 1, y) - natAt(x - 1, y), natAt(x, y + 1) - natAt(x, y - 1)) / (2 * step)
+          )
         );
     // A stronghold's cliffs (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §11.1), generalized to natural
     // heightmap cliffs without a `rock-mass` (bounded by MAX_NATURAL_CLIFF_CELLS): steep cells are refined to ~1 m
@@ -1756,6 +1794,22 @@ export function vectorRenderData(
           if (Math.max(c00, c10, c01, c11) - Math.min(c00, c10, c01, c11) > 0.15) mark[y * count + x] = 1;
         }
       if (cliffs) for (let i = 0; i < mark.length; i++) if (cliffs[i]) mark[i] = 1;
+      // A scarp's face is drawn finely however gentle (an earth face is 40°, under the cliff grade), so its brow and
+      // foot stay sharp lines and the berm does not sag into it (castle scarp §8.1).
+      if (scarps.length)
+        for (let y = 0; y < count; y++)
+          for (let x = 0; x < count; x++) {
+            if (mark[y * count + x]) continue;
+            // The face runs 5 to 6 m out (§7.2), wider than a cell, so one of a face cell's corners lies on it.
+            const i00 = y * grid + x;
+            if (
+              scarpFace([originX + x * step, originY + y * step], naturalY[i00]) ||
+              scarpFace([originX + (x + 1) * step, originY + y * step], naturalY[i00 + 1]) ||
+              scarpFace([originX + x * step, originY + (y + 1) * step], naturalY[i00 + grid]) ||
+              scarpFace([originX + (x + 1) * step, originY + (y + 1) * step], naturalY[i00 + grid + 1])
+            )
+              mark[y * count + x] = 1;
+          }
       for (let y = 0; y < count; y++)
         for (let x = 0; x < count; x++) {
           if (!mark[y * count + x]) continue;
@@ -1897,7 +1951,9 @@ export function vectorRenderData(
             // Every refined cell, a cliff or its neighbour, is coloured by its fine natural slope (§7.1).
             const finePitch = step / sub;
             colors.push(
-              ...earthOrRock(
+              ...groundColor(
+                [px, py],
+                natBuf[ci],
                 Math.hypot(natBuf[ci + 1] - natBuf[ci - 1], natBuf[ci + natStride] - natBuf[ci - natStride]) /
                   (2 * finePitch)
               )
@@ -1933,7 +1989,7 @@ export function vectorRenderData(
     );
     if (cliffs) {
       cliffHachures = hasRockMass
-        ? strongholdCliffHachures(doc, terrain.heightAt)
+        ? [...strongholdCliffHachures(doc, terrain.heightAt), ...scarpHachures(scarps, terrain.heightAt)]
         : naturalCliffHachures(
             cliffs,
             count,

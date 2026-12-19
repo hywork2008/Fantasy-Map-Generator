@@ -43,6 +43,8 @@ export const SCARP_OPENING_EASE_METERS = 8;
 /** Over its last metres before a toe the cut eases back to the ground, so a toe that is not exactly where the
  * profile meets the ground leaves no step. */
 export const SCARP_TOE_EASE_METERS = 4;
+/** The ground within this of the profile counts as the scarp's face when it is drawn (§8.1). */
+const SCARP_FACE_TOLERANCE_METERS = 0.3;
 /** Walls this much farther than the nearest also hang their profile over a point (re-entrant corners). */
 const SCARP_ENVELOPE_METERS = 20;
 const CELL_MIXED = 0,
@@ -64,6 +66,8 @@ interface Compiled {
   /** +1 for a counter-clockwise ring, −1 for a clockwise one: turns an edge's left normal outward. */
   orient: number;
   box: [number, number, number, number];
+  /** The ring's box grown by the berm and the face: no face lies outside it (§8.1). */
+  faceBox: [number, number, number, number];
   reach: number;
   cells: Map<number, number[]>;
   tanFace: number;
@@ -124,6 +128,10 @@ function compile(e: VectorScarp): Compiled {
     cellState: new Map(),
     orient: area >= 0 ? 1 : -1,
     box: [x0 - reach, y0 - reach, x1 + reach, y1 + reach],
+    faceBox: (() => {
+      const grow = e.bermMeters + e.faceMeters / tanFace + 1;
+      return [x0 - grow, y0 - grow, x1 + grow, y1 + grow] as [number, number, number, number];
+    })(),
     reach,
     cells,
     tanFace,
@@ -328,6 +336,56 @@ export function scarpHeight(e: VectorScarp, ground: number, point: Point): numbe
     keep = Math.min(keep, distanceToRing(openings[k], point) / SCARP_OPENING_EASE_METERS);
   }
   return ground - cut * Math.max(0, keep);
+}
+
+/**
+ * What the scarp's face shows at `point` when the ground there (`height`, the finished terrain) is the face itself
+ * (castle scarp §8.1, K4): between the berm and the face's foot, cut down to the profile. `undefined` off the face, on
+ * the gentle side (§18), where the ground already lay under the profile, and in its openings.
+ */
+export function scarpFaceAt(e: VectorScarp, point: Point, height: number): VectorEarthworkFace | undefined {
+  if (e.ring.length < 3) return undefined;
+  const c = compile(e),
+    b = c.faceBox;
+  if (point[0] < b[0] || point[1] < b[1] || point[0] > b[2] || point[1] > b[3]) return undefined;
+  const near = nearest(e, c, point);
+  if (!near?.outside || near.limit <= 0 || near.d >= near.toe) return undefined;
+  const faceEnd = e.bermMeters + Math.min(c.faceRun, near.limit / c.tanFace);
+  if (near.d < e.bermMeters || near.d > faceEnd + 0.5) return undefined;
+  const cap = near.level - Math.min(near.limit, scarpDrop(e, near.d));
+  if (Math.abs(height - cap) > SCARP_FACE_TOLERANCE_METERS) return undefined;
+  if ((e.openings ?? []).some(o => inRing(o, point))) return undefined;
+  return e.face ?? "rock";
+}
+
+/**
+ * The scarp's brow (castle scarp §8.2, K4): at each point of its ring where a face falls at least
+ * `minDropMeters`, the point at the berm's outer edge and the outward direction, with the face's fall there.
+ */
+export function scarpBrows(
+  e: VectorScarp,
+  height: (p: Point) => number,
+  minDropMeters: number
+): { point: Point; outward: Point; drop: number }[] {
+  const out: { point: Point; outward: Point; drop: number }[] = [];
+  if (e.ring.length < 3) return out;
+  const c = compile(e);
+  for (let i = 0; i < c.n; i++) {
+    const limit = e.dropLimitMeters?.[i];
+    if (limit === 0) continue;
+    const a = c.ring[(i - 1 + c.n) % c.n],
+      b = c.ring[(i + 1) % c.n],
+      len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      n: Point = [(c.orient * (b[1] - a[1])) / len, (-c.orient * (b[0] - a[0])) / len],
+      q = c.ring[i],
+      top: Point = [q[0] + n[0] * e.bermMeters, q[1] + n[1] * e.bermMeters];
+    if (e.toeMeters[i] <= e.bermMeters + 1) continue;
+    if ((e.openings ?? []).some(o => inRing(o, top))) continue;
+    const run = Math.min(c.faceRun, (limit ?? Infinity) / c.tanFace) + 1,
+      drop = height([top[0] - n[0], top[1] - n[1]]) - height([top[0] + n[0] * run, top[1] + n[1] * run]);
+    if (drop >= minDropMeters) out.push({ point: top, outward: n, drop });
+  }
+  return out;
 }
 
 /** Each edge of the ring within `radius` of `p`: its index, its end's, the nearest point's share along it and distance. */

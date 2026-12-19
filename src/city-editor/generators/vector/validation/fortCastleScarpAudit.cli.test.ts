@@ -9,7 +9,7 @@
  * The curtain's measures live in `fortCurtainMetrics.ts`, shared with the real castles' references (R4).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { pointInPolygon } from "@/city-editor/generators/geom";
@@ -30,6 +30,8 @@ import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
 import { CURTAIN_STEP_METERS, curtainMetrics, densify, quantile } from "./fortCurtainMetrics";
 
 const OUT = process.env.CE_FORT_SCARP_OUT;
+/** A folder to write each generated fort's document to (`<seed>.json`), to open them in CE (K4). */
+const DOCS = process.env.CE_FORT_SCARP_DOCS;
 const SEEDS = Number(process.env.CE_FORT_SCARP_SEEDS ?? 2);
 const FRAME = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 };
 
@@ -258,6 +260,10 @@ it.skipIf(!OUT)(
             continue;
           }
           row.generationMs = Math.round(performance.now() - started);
+          if (DOCS) {
+            mkdirSync(DOCS, { recursive: true });
+            writeFileSync(join(DOCS, `${seed}.json`), JSON.stringify(doc));
+          }
           const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
             approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
           if (!curtain) {

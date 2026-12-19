@@ -1,7 +1,7 @@
 # CE meshless 砦（`fort`）の城を頂く山のテーブル化の解消（切岸）設計書
 
 - 作成日: 2026-12-18
-- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）。K2 完了（§16）。K3 完了（§17、[記録](../analytics/ce-meshless-fort-castle-scarp-k3-20261218.md)）。2026-12-19 に実在の城との比べ（R4）を反映する K6 を §18 に足し、判断（§18.5、すべて推した案 A）を受けて K6 完了（§18.7、[記録](../analytics/ce-meshless-fort-castle-scarp-k6-20261219.md)）。§4 の基準は §18.4 に改めた
+- 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）。K2 完了（§16）。K3 完了（§17、[記録](../analytics/ce-meshless-fort-castle-scarp-k3-20261218.md)）。2026-12-19 に実在の城との比べ（R4）を反映する K6 を §18 に足し、判断（§18.5、すべて推した案 A）を受けて K6 完了（§18.7、[記録](../analytics/ce-meshless-fort-castle-scarp-k6-20261219.md)）。§4 の基準は §18.4 に改めた。K4 完了（§19）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ城。岩体の設計図（`buildStrongholdBlueprint`）、岩体の高さ（`rockMassHeight`）、土工（`VectorEarthwork`）、城の組み立て（`raiseVectorCastle`）
 - 範囲: 本書は「城の周りに平らな地面が広がる」問題だけを扱う。城門へ続く道（登城路 `feature:castle:approach`）の上下の振れは §13 のとおり別の設計書で扱う
 - 関連設計書:
@@ -341,7 +341,7 @@ S(d) = 0                                  (d ≤ c)                    犬走り
 | K4 | 描画（§8）: 3D の面の色と細分、2D のケバ。代表 5 枚を 2D・3D で撮って確かめる | 目視と `renderData.terrain.test.ts` |
 | K5 | 計測の記録と、§4 の基準の判定。報告と同じ地形（山頂に城、城壁の外にテーブル）の保存データを作り直して比べる | `docs/analytics/` に記録 |
 
-次に進める作業: K4（描画、§8）。K6 で残った `coastal-headland`・`mesa` の落差の逆転と 1 枚の登城路の勾配（§18.7）、K3 で残った生成時間と削る深さ（§17）も見直す。
+次に進める作業: K5（計測の記録と、報告と同じ地形の保存データの作り直し）。K6 で残った `coastal-headland`・`mesa` の落差の逆転と 1 枚の登城路の勾配（§18.7）、K3 で残った生成時間と削る深さ（§17）も見直す。
 
 ---
 
@@ -631,4 +631,29 @@ K4（§8）: 3D の切岸の面の色と細分、2D のケバ。代表の砦を�
 - 関連テスト（`terrain/` 全体・`relief.test.ts`・`environmentIntegration.test.ts`・`fortSiteRedesign.test.ts`・`fortApproach.test.ts`・`castle.test.ts`・`steppedCastle.test.ts`・`castleTierPlan.test.ts`・`castleOutposts.test.ts`・`castleOutpostWorks.test.ts`・`fortCompound.test.ts`・参照の城の `references.test.ts`、20 ファイル 205 件）: `fortCompound.test.ts` の「graded-ramp cleanly」1 件（規則 B4、K1 の前からの失敗。K6 の変更を外しても失敗する）を除いて通った。
 - 監査を2回走らせ、生成時間を除いて同じ結果になることを確かめた。
 - `npm run lint`: 指摘なし。
+
+---
+
+## 19. K4 の結果（2026-12-19）
+
+### 実装
+
+- 3D の地面の色（`renderers/vector/renderData.ts`）: 切岸の面の上の頂点は、`face` に従って塗る。`earth`（丘）は切った土の色（`SCARP_EARTH_COLOR`、今の土の色より暗い茶）、`rock`（高地・山岳）は岩の色。面かどうかは `scarpFaceAt`（`terrain/scarp.ts`、新設）で決める。
+  - 犬走りの外の縁から面の足までの間で、地面の高さが切岸の形（`cap`）から 0.3 m 以内の所だけを面とする。自然の地面が元から形より低い所（切岸が削らない崖）、緩い側（§18）、除外区間は面としない。
+  - 調べた3枚（`summit-crag` 丘・山岳、`ridge-crest` 高地）で、城壁の点（面の中ほどで見る）のうち、面で塗られるのは 23〜45%、元から低い自然の崖が 22〜43%、緩い側が 14〜25%。残りは裾が短く削らない所と除外区間の縁。
+- 3D の網目の細分: 切岸の面に掛かるセル（4 隅のどれかが面）を 1 m に細分する。丘の土の面は 40° で、今の崖の細分（`CLIFF_CELL_GRADE`、約 56°）に掛からず、面の縁がのこぎり状になっていた。
+- 2D のケバ（`scarpHachures`）: 輪の点ごとに、犬走りの外の縁から外向きに、面が 2.5 m 以上落ちる所へ描く（長さは落差の 0.35 倍＋2 m、最大 10 m）。緩い側と除外区間には描かない。岩体の崖のケバ（`strongholdCliffHachures`）に足して同じ層（`cliffHachures`）に出す。面の縁と落差は `scarpBrows`（`terrain/scarp.ts`、新設）で求める。
+- 堀切は今の堀の描き方のまま（§8.2 のとおり）。
+- 監査に、生成した砦の文書を書き出す環境変数 `CE_FORT_SCARP_DOCS` を足した（CE で開いて確かめるため）。
+
+### 確かめたこと
+
+- 代表 5 枚（`summit-crag` 丘・山岳、`coastal-headland` 高地、`ridge-crest` 高地、`mesa` 丘）の描画のデータを、真上から陰影を付けて画像にし、面の色・細分・ケバを見た。CE でも `summit-crag` 丘を開き、3D で城壁の下の土の面と、城門の側の緩い斜面、2D で城壁の外のケバを見た。ブラウザーの誤りは出なかった。
+- 描画のデータを作る時間（`vectorRenderData`）: 3 枚で 407〜588 ms → 447〜645 ms（+10% 前後）。初めの実装はセルの中心の高さも測り +45〜55% だったので、4 隅の高さ（作った後の値）だけで決め、面の外接矩形で打ち切るようにした。
+- 検査: `validation/fortSiteRedesign.test.ts` に、丘の砦で土の色の頂点があり、面が落ちるすべての縁からケバが出ることの検査を足した。`renderers/vector/` 全体・`terrain/scarp.test.ts`・`fortSiteRedesign.test.ts`（27 ファイル 88 件）が通った。
+- `npm run lint`: 指摘なし。
+
+### 残った事柄
+
+- 3D のカメラの操作が手探りで、代表の砦を同じ向きで撮り比べにくい。K5 で報告と同じ地形を作り直して比べる時に、決まった向きで撮る方法を決める。
 

@@ -27,6 +27,8 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { earthworkHeight } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { strongholdRock } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
+import { scarpBrows } from "@/city-editor/generators/vector/terrain/scarp";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefSetting, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
@@ -376,5 +378,29 @@ describe("castle scarp K3 (docs/plan/ce-meshless-fort-castle-scarp.md §7.6–§
     expect(
       restyled?.environment?.relief?.earthworks.filter(w => w.id === `${CASTLE_FEATURE_ID}:scarp`).length ?? 0
     ).toBe(1);
+  });
+
+  it("draws a hill fort's earth scarp in bare earth in 3D and with hachures in 2D (K4, §8)", () => {
+    const doc = generateStandaloneFort({
+      seed: "scarp-summit-crag-hill-0",
+      fortTerrain: "summit-crag",
+      fortRelief: "hill",
+      population: 250
+    });
+    const scarp = doc.environment!.relief!.earthworks.find(w => w.kind === "scarp");
+    expect(scarp?.kind === "scarp" && scarp.face).toBe("earth");
+    if (scarp?.kind !== "scarp") return;
+    const data = vectorRenderData(doc),
+      colors = data.terrain!.colors!;
+    let earth = 0;
+    for (let i = 0; i < colors.length; i += 3)
+      if (Math.abs(colors[i] - 0.72) < 1e-6 && Math.abs(colors[i + 1] - 0.62) < 1e-6) earth++;
+    expect(earth).toBeGreaterThan(20);
+    // Every brow where the face falls draws a hachure from it.
+    const brows = scarpBrows(scarp, vectorTerrain(doc).heightAt, 2.5),
+      starts = (data.cliffHachures ?? []).map(([p]) => p);
+    expect(brows.length).toBeGreaterThan(10);
+    for (const { point } of brows)
+      expect(starts.some(p => Math.hypot(p[0] - point[0], p[1] - point[1]) < 1e-6)).toBe(true);
   });
 });
