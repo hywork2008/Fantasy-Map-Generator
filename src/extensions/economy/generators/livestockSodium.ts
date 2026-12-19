@@ -37,12 +37,17 @@ export const LIVESTOCK_SODIUM_DIET_SHARE: Readonly<Record<string, { dry: number;
 export const HORSE_SODIUM_G_PER_KG_DAY = 0.02;
 export const HORSE_SWEAT_BODY_SHARE = 0.005;
 export const SWEAT_SODIUM_G_PER_KG = 3.1;
+/**
+ * Sodium of oat grain, 0.01% of the dry matter (Feedipedia, INRA-CIRAD-AFZ tables: 0.1 g/kg). Working horses took the
+ * part of their ration not grazed (`horsePastureFeedShare`) as oats.
+ */
+export const OATS_SODIUM_DM_SHARE = 0.0001;
 const SPECIES = ["Cattle", "Sheep", "Goats", "Horses", "Camels"] as const;
 
 export interface LivestockSodiumBalance {
   /** Salt (kg) the herds' bodies need this month. */
   needKg: number;
-  /** Salt (kg) the grass gives them this month. */
+  /** Salt (kg) the grass (and the horses' oats) gives them this month. */
   grassKg: number;
   /** Salt (kg) the salt licks give them this month, beyond the grass. */
   lickKg: number;
@@ -233,7 +238,10 @@ export function getCellLivestockSodium(cellId: number): CellLivestockSodium {
           : 0;
       needNaG = (heads * share.dry + lactating * (share.lactating - share.dry)) * dmKgDay * 1000;
     }
-    const grassNaG = Math.min(needNaG, heads * grazedDmKgDay * herbage * 1000);
+    // Horses eat the rest of their ration as oats, with a little salt (decided 2026-12-19, §8 の残ること1).
+    const oatsDmKgDay =
+      species === "Horses" ? Math.max(0, body * getMarketSettings().grazingDryMatterIntakeShare - grazedDmKgDay) : 0;
+    const grassNaG = Math.min(needNaG, heads * (grazedDmKgDay * herbage + oatsDmKgDay * OATS_SODIUM_DM_SHARE) * 1000);
     const lickNaG = Math.max(0, Math.min(needNaG - grassNaG, needNaG * lick));
     const toSaltKgMonth = (naG: number) => (naG / SODIUM_PER_SALT / 1000) * 30;
     const balance = {

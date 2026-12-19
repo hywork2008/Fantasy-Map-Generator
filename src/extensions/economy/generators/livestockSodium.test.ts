@@ -103,10 +103,13 @@ describe("livestockSodium", () => {
     expect(shore.lickKg).toBe(0);
   });
 
-  it("gives working horses most of their salt from what is bought, not the grass", () => {
+  it("gives working horses most of their salt from what is bought, not the grass, and a little from oats", () => {
     state.fauna = { "5:Horses": { young: 0, breeding: 1, old: 0 } };
     const horse = getCellLivestockSodium(5);
     expect(horse.grassKg / horse.needKg).toBeLessThan(0.4);
+    // 300 kg eats 7.5 kg of dry matter a day, 4.5 kg grazed: 3 kg of oats at 0.01% sodium add 0.3 g a day.
+    const grassNaG = 4.5 * getHerbageSodiumShare(5) * 1000;
+    expect(horse.grassKg).toBeCloseTo((((grassNaG + 0.3) / SODIUM_PER_SALT) * 30) / 1000, 6);
   });
 
   it("runs a salt deficit past the body reserve, takes milk with it and makes it up when salt comes back", () => {

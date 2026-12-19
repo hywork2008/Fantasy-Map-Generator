@@ -23,7 +23,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import { simEvents } from "@/simulation/events";
-import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { distributeSeasonalPrecipitation, getPrecipitationDailyScores } from "@/utils/precipitationSeasonality";
 import { createMoneyFlowRecorder, createObserveViews } from "../../../../scripts/lib/observeViews.mts";
 import { ECONOMY_LOADED_WORLD_MIGRATIONS, runLoadedWorldMigration } from "../loadedWorldMigrations";
@@ -731,7 +731,7 @@ describe("SaltLogisticsModule", () => {
     expect(market.goods[1].price).toBe(saltPrice);
   });
 
-  it("prices salt at its reference with the reserve months in stock, against the mean landed cost (§10.36)", () => {
+  it("prices salt at its reference with three months in stock, never below the mean landed cost", () => {
     const market = getMarkets()[0];
     const salt = Goods.get(1)!;
     market.saltLandedUnitCost = undefined;
@@ -740,9 +740,17 @@ describe("SaltLogisticsModule", () => {
     // 300 bags held at 2 and 100 new at 4: the mean, not the last cargo's 4.
     expect(market.saltLandedUnitCost).toBeCloseTo(2.5, 10);
     const reference = Math.max(getSaltValuePrice(market, salt), 2.5);
-    market.goods[1] = { stock: 100 * getMarketSettings().saltReserveMonths, price: reference };
+    market.goods[1] = { stock: 300, price: reference };
     priceSalt(market, salt, 100);
     expect(market.goods[1].price).toBeCloseTo(reference, 10);
+    // Nine months in stock read as plenty, but the price stays at the landed cost.
+    market.goods[1] = { stock: 900, price: 2.5 };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeGreaterThanOrEqual(2.5);
+    // Four months short of the nine-month reserve: not twice the landed cost.
+    market.goods[1] = { stock: 400, price: reference };
+    priceSalt(market, salt, 100);
+    expect(market.goods[1].price).toBeLessThanOrEqual(reference);
   });
 
   it("wholesales fresh salt from the value at the source's price levels, not its retail price (§10.36)", () => {
@@ -1129,13 +1137,18 @@ describe("SaltLogisticsModule", () => {
     );
   });
 
-  it("lets neutral households use local stock without commissioning state cargo", () => {
+  it("lets households of no state buy local stock and order salt from the works (livestock-salt-shortage.md §8)", () => {
     worldContext.pack.cells.state[0] = 0;
     SaltLogistics.generate();
-    getMarkets()[0].goods[1] = { stock: 60, price: 3 };
+    const market = getMarkets()[0];
+    market.goods[1] = { stock: 60, price: 3 };
+    market.marketTreasury = { balance: 1e6 };
+    // The works' own state has its reserve in stock, so the works have room for the order.
+    getMarkets()[1].goods[1] = { stock: 1e6, price: 3 };
     SaltLogistics.settleMonth();
     expect(getStateSaltLedgers().find(row => row.stateId === 0)?.monthlyHouseholdSalesBags).toBe(10);
-    expect(getSaltShipments().some(shipment => shipment.importerStateId === 0)).toBe(false);
+    // Before, they ordered nothing and the market's stock was never refilled for them.
+    expect(getSaltShipments().some(shipment => shipment.importerStateId === 0)).toBe(true);
     expect(getSaltworks().some(works => works.stateId === 0)).toBe(false);
   });
 

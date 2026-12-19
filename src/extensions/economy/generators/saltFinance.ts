@@ -292,20 +292,29 @@ export function recordSaltLanding(market: Market, bags: number, unitCost: number
     previous === undefined || !(held > 0) ? unitCost : (previous * held + unitCost * bags) / (held + bags);
 }
 
+/** Months of need in stock at which salt sells at its reference: less is scarce, more is plenty. */
+const SALT_PRICE_STOCK_MONTHS = 3;
+
 /**
  * Inelastic physical demand drives prices; inability to pay is not erased from that demand. The price is at its
- * reference when the stock holds the `saltReserveMonths` the markets keep for the winter: priced against three
- * months, the reserve read as a glut and the price fell to half the reference, below the landed cost
- * (labor-per-good.md §10.36).
+ * reference with three months of need in stock, above it when scarcer, and never below the landed cost of the stock
+ * (`saltLandedUnitCost`). Priced against three months alone, the winter reserve read as a glut and the price fell
+ * below the landed cost (labor-per-good.md §10.36); priced against the nine months of the reserve, inland markets that
+ * never fill it sold at twice their landed cost and the farms could not buy their herds' salt
+ * (docs/analytics/livestock-salt-reach-20261219.md).
  */
 export function priceSalt(market: Market, good: Good, monthlyNeed: number): void {
   market.goods[good.i] ??= { stock: 0, price: good.value };
   const stock = market.goods[good.i];
-  const reference = Math.max(getSaltValuePrice(market, good), market.saltLandedUnitCost ?? 0);
-  const months = getMarketSettings().saltReserveMonths;
-  const pressure = Math.max(0.5, Math.min(4, (monthlyNeed * months) / Math.max(monthlyNeed, stock.stock, 0.0001)));
+  const landed = market.saltLandedUnitCost ?? 0;
+  const reference = Math.max(getSaltValuePrice(market, good), landed);
+  const pressure = Math.max(
+    0.5,
+    Math.min(4, (monthlyNeed * SALT_PRICE_STOCK_MONTHS) / Math.max(monthlyNeed, stock.stock, 0.0001))
+  );
   stock.price = Math.max(
     reference * 0.5,
+    landed,
     Math.min(reference * 4, (stock.price || reference) * 0.8 + reference * pressure * 0.2)
   );
 }

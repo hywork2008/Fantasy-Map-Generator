@@ -156,6 +156,29 @@ function settleHerdSaltBalance(
   }
 }
 
+/** The state most of each market's land people belong to, among living states; absent where none live there. */
+function getMarketHostStates(): Map<number, number> {
+  const { pack } = getWorldContext();
+  const column = getMarketCellColumn();
+  const people = new Map<number, Map<number, number>>();
+  for (const id of pack.cells.i) {
+    const state = pack.cells.state[id];
+    if (pack.cells.h[id] < 20 || !state || !pack.states[state]?.i || pack.states[state].removed) continue;
+    const byState = people.get(column[id]) ?? new Map<number, number>();
+    byState.set(state, (byState.get(state) ?? 0) + (pack.cells.pop[id] ?? 0));
+    people.set(column[id], byState);
+  }
+  const hosts = new Map<number, number>();
+  for (const [market, byState] of people) {
+    let best = 0;
+    let most = -1;
+    for (const [state, count] of byState)
+      if (count > most || (count === most && state < best)) [best, most] = [state, count];
+    if (best) hosts.set(market, best);
+  }
+  return hosts;
+}
+
 function statePopulation(stateId: number): number {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1);
@@ -478,9 +501,18 @@ function annualCapacityNeedByProducer(
  * herds, with the operating reserve (docs/plan/salt-supply-calibration.md §3.7). Sized once at
  * generation, capacity missed herds placed later and stayed at the human ration on old saves.
  */
-function resizeSaltworksToNeed(operations: Saltworks[], demandsByStateId: ReadonlyMap<number, MarketDemand[]>): void {
+function resizeSaltworksToNeed(
+  operations: Saltworks[],
+  demandsByStateId: ReadonlyMap<number, MarketDemand[]>,
+  marketHostStateById: ReadonlyMap<number, number> = new Map()
+): void {
   const producers = [...new Set(operations.filter(o => o.active && o.stateId > 0).map(o => o.stateId))];
-  const states = new Map([...demandsByStateId].filter(([stateId]) => stateId > 0));
+  const states = new Map([...demandsByStateId].filter(([stateId]) => stateId > 0).map(([id, d]) => [id, [...d]]));
+  // The households of no state order through their market's host state, whose works are sized for them too.
+  for (const demand of demandsByStateId.get(0) ?? []) {
+    const host = marketHostStateById.get(demand.market.i);
+    if (host) states.set(host, [...(states.get(host) ?? []), demand]);
+  }
   const need = annualCapacityNeedByProducer(states, producers);
   for (const stateId of producers) {
     const works = operations.filter(o => o.active && o.stateId === stateId);
@@ -602,6 +634,7 @@ export class SaltLogisticsModule {
 
     const ledgers: StateSaltLedger[] = [];
     const demandsByStateId = new Map<number, MarketDemand[]>();
+    const marketHostStateById = getMarketHostStates();
     const marketReserveBagsById = new Map<number, number>();
     const pricedNeedBagsById = new Map<number, number>();
     const livestockNeedBagsById = new Map<number, number>();
@@ -631,7 +664,21 @@ export class SaltLogisticsModule {
         );
       }
     }
-    resizeSaltworksToNeed(operations, demandsByStateId);
+    // A market with people of no state alone takes the state of its nearest works as its host.
+    for (const demand of demandsByStateId.get(0) ?? []) {
+      if (marketHostStateById.has(demand.market.i)) continue;
+      let nearest: Saltworks | undefined;
+      let days = Number.POSITIVE_INFINITY;
+      for (const operation of operations) {
+        if (!operation.active || !(operation.stateId > 0)) continue;
+        const source = getMarkets().find(market => market.i === operation.marketId);
+        const travel = source ? marketTravelDays(source, demand.market) : Number.POSITIVE_INFINITY;
+        if (travel < days || (travel === days && nearest && operation.i < nearest.i))
+          [nearest, days] = [operation, travel];
+      }
+      if (nearest) marketHostStateById.set(demand.market.i, nearest.stateId);
+    }
+    resizeSaltworksToNeed(operations, demandsByStateId, marketHostStateById);
     const remainingCapacityBySaltworksId = new Map(
       operations.map(operation => [operation.i, production.capacity(operation)])
     );
@@ -760,7 +807,9 @@ export class SaltLogisticsModule {
           0,
           demand.householdBags + demand.livestockBags + reserveBags - destinationGood.stock * stockShare - inboundBags
         );
-        // Neutral households can use existing local retail stock, but do not order state-funded cargo.
+        // Households of no state order through the state most of the market's people belong to, from its works; in a
+        // market of no state at all, through the state of the nearest works (docs/plan/livestock-salt-shortage.md §8,
+        // decided 2026-12-19). Before, they ordered nothing and their market's herds went without salt.
         const byTravel = (left: Saltworks, right: Saltworks) => {
           const leftMarket = marketsById.get(left.marketId);
           const rightMarket = marketsById.get(right.marketId);
@@ -781,9 +830,10 @@ export class SaltLogisticsModule {
             )
             .toSorted(byTravel);
         // Own works first; abroad when there are none, or for the shortfall with `saltImports` shortfall.
+        const neutralHost = stateId === 0 ? (marketHostStateById.get(demand.market.i) ?? 0) : 0;
         const supplierOperations =
           stateId === 0
-            ? []
+            ? operations.filter(operation => operation.active && operation.stateId === neutralHost).toSorted(byTravel)
             : !stateOperations.length
               ? foreignOperations()
               : [...stateOperations.toSorted(byTravel), ...(importsShortfall ? foreignOperations() : [])];
