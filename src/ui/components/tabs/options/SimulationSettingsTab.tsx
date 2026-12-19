@@ -2134,6 +2134,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.saltworksRentShareTip")}>
+            <td />
+            <td>{t("simulation.saltworksRentShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="saltworksRentShare"
+                min={MARKET_SETTING_LIMITS.saltworksRentShare.min}
+                max={MARKET_SETTING_LIMITS.saltworksRentShare.max}
+                step={MARKET_SETTING_LIMITS.saltworksRentShare.step}
+                value={marketSettings.saltworksRentShare}
+                onChange={v => updateMarketSetting("saltworksRentShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.footwearDemandTip")}>
             <td />
             <td>

@@ -760,6 +760,36 @@ describe("SaltLogisticsModule", () => {
     }
   });
 
+  it("sells fresh salt at no less than the works' cost over one less the owner's rent share (§10.38)", () => {
+    SaltLogistics.generate();
+    seedOwners();
+    const salt = Goods.get(1)!;
+    const value = salt.value;
+    // A salt worth nothing leaves the works' cost and the rent to set the price.
+    salt.value = 1e-6;
+    setMarketSettings({ saltworksRentShare: 0.2 });
+    try {
+      const budget = createSaltProductionBudget();
+      const costs = new Map(
+        getSaltworks().map(operation => {
+          budget.capacity(operation);
+          return [operation.i, budget.unitCost(operation)];
+        })
+      );
+      SaltLogistics.settleMonth();
+      const fresh = getSaltShipments().filter(sh => sh.sellerOwner && sh.bags > 0);
+      expect(fresh.length).toBeGreaterThan(0);
+      for (const shipment of fresh) {
+        const cost = costs.get(shipment.saltworksId)!;
+        // Invoices are rounded up to the cent, so compare the whole cargo's bill.
+        expect(shipment.wholesalePaid! / (shipment.bags * cost)).toBeCloseTo(1 / 0.8, 1);
+      }
+    } finally {
+      salt.value = value;
+      setMarketSettings({ saltworksRentShare: DEFAULT_MARKET_SETTINGS.saltworksRentShare });
+    }
+  });
+
   it("partitions all residents without hiding neutral or unmarketed demand", () => {
     worldContext.pack.cells.state[0] = 0;
     setMarketCellColumn(Uint16Array.from([1, 0, 0]));

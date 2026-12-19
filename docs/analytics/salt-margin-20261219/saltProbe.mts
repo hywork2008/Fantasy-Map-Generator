@@ -1,7 +1,8 @@
 // What the markets pay for Salt and what they sell it at (docs/plan/labor-per-good.md §10.28 の 3). Each month:
 // - the shipments dispatched this month (new ids), by kind (fresh output from the works or old stock moved) and
 //   whether they cross markets: bags, wholesale paid, freight paid;
-// - each state's salt ledger summed: household paid (with tax), tax, livestock paid, household and livestock bags;
+// - each state's salt ledger summed: household paid (with tax), tax, livestock paid, household and livestock bags,
+//   the livestock demand and its unmet bags (§10.38: the model's herds do not change with unmet salt);
 // - the market account postings of the salt channels (`addMoneyLedger`);
 // - the per-good market money events for Salt (`setMarketGoodMoneyObserver`);
 // - at the month's end, per market: Salt stock, price, the pricing reference (value × price levels, or the landed
@@ -102,7 +103,16 @@ for (let month = 1; month <= Number(length); month++) {
     row.freight += s.freightPaid ?? 0;
   }
   lastShipmentId = maxId;
-  const ledgers = { householdPaid: 0, tax: 0, livestockPaid: 0, householdBags: 0, livestockBags: 0, unmetHousehold: 0 };
+  const ledgers = {
+    householdPaid: 0,
+    tax: 0,
+    livestockPaid: 0,
+    householdBags: 0,
+    livestockBags: 0,
+    unmetHousehold: 0,
+    livestockDemand: 0,
+    unmetLivestock: 0
+  };
   for (const l of getStateSaltLedgers()) {
     ledgers.householdPaid += l.monthlyHouseholdPaid ?? 0;
     ledgers.tax += l.monthlySaltTaxPaid ?? 0;
@@ -110,6 +120,8 @@ for (let month = 1; month <= Number(length); month++) {
     ledgers.householdBags += l.monthlyHouseholdSalesBags ?? 0;
     ledgers.livestockBags += l.monthlyLivestockSuppliedBags ?? 0;
     ledgers.unmetHousehold += l.monthlyUnmetHouseholdBags ?? 0;
+    ledgers.livestockDemand += l.monthlyLivestockDemandBags ?? 0;
+    ledgers.unmetLivestock += l.monthlyUnmetLivestockBags ?? 0;
   }
   const context = getApi().simulationContext as any;
   appendFileSync(

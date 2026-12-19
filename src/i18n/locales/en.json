@@ -2533,6 +2533,8 @@
     "saltReserveMonths": "Salt reserve (months)",
     "saltReserveMonthsTip": "Months of their need the markets keep in salt. The salt pans work in summer, so the summer's salt has to last from October until the pans run again in June.",
     "saltCreditMonths": "Salt credit (months)",
+    "saltworksRentShare": "Saltworks rent share",
+    "saltworksRentShareTip": "Share of the saltworks' wholesale price the owner keeps as the rent of the pans, above the wages and fuel. Medieval lords let their salt springs and pans for about a tenth of the salt's worth.",
     "saltCreditMonthsTip": "Months of their salt need the saltworks sell a market on credit, repaid from its cash later. In summer the market treasuries owe the farms for grain, so the reserve is bought on credit; too few months and the summer cannot lay it in.",
     "footwearDemand": "Footwear buyers",
     "footwearDemandTip": "Who buys shoes and the other leather goods. Everyone: the towns and the farm families, who pay from their month's spending in town, at the pairs a person below. Towns only: the towns at a quarter pair a person a year, and no other leather goods.",

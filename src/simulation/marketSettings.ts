@@ -467,6 +467,11 @@ export type MarketSettings = {
   saltReserveMonths: number;
   /** Months of their salt need the saltworks sell a market on credit, so summer orders can lay in the reserve. */
   saltCreditMonths: number;
+  /**
+   * Share of a saltworks' wholesale price its owner keeps as the rent of the pans: the works sell at no less
+   * than their cost over one less this share (docs/plan/labor-per-good.md §10.38).
+   */
+  saltworksRentShare: number;
   footwearDemand: FootwearDemandMode;
   /** Pairs of shoes a person wears out a year. */
   footwearPairsPerPerson: number;
@@ -1108,6 +1113,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
+  saltworksRentShare: 0.12,
   footwearDemand: "everyone",
   footwearPairsPerPerson: PER_PERSON_NEEDS.footwear.amount,
   leatherGoodsShare: 0.5,
@@ -1366,6 +1372,7 @@ export const MARKET_SETTING_LIMITS = {
   harnessLifetimeYears: { min: 3, max: 30, step: 1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
+  saltworksRentShare: { min: 0, max: 0.3, step: 0.01 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
   leatherGoodsShare: { min: 0, max: 2, step: 0.05 },
   summerHideLoss: { min: 0, max: 0.5, step: 0.01 },
@@ -1917,6 +1924,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
+    saltworksRentShare: clamp("saltworksRentShare", parsed.saltworksRentShare),
     footwearDemand: footwearDemandMode(parsed.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", parsed.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", parsed.leatherGoodsShare),
@@ -2188,6 +2196,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
+    saltworksRentShare: clamp("saltworksRentShare", next.saltworksRentShare),
     footwearDemand: footwearDemandMode(next.footwearDemand),
     footwearPairsPerPerson: clamp("footwearPairsPerPerson", next.footwearPairsPerPerson),
     leatherGoodsShare: clamp("leatherGoodsShare", next.leatherGoodsShare),

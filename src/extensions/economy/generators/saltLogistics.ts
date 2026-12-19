@@ -790,11 +790,12 @@ export class SaltLogisticsModule {
           // Inelastic provision is fulfilled when funded; a low retail quote does not erase need.
           // Require cost recovery for new wholesale batches, not a speculative profit maximizer. The works sell
           // from the value at the source's price levels, not its retail price: that rose with the far hauls'
-          // landed cost and the works sold at three times their cost (labor-per-good.md §10.36).
+          // landed cost and the works sold at three times their cost (labor-per-good.md §10.36). Above their
+          // wages and fuel the owner keeps the rent of the pans, about a tenth of the salt's worth (§10.38).
           const quote = Math.max(
             salt.value * 0.5,
             getSaltValuePrice(source, salt) * 0.8,
-            production.unitCost(operation) * 1.05
+            production.unitCost(operation) / (1 - getMarketSettings().saltworksRentShare)
           );
           const cash = Math.max(0, saltMarketCash(demand.market, committedCash) - 0.02);
           const credit = saltCreditRoom(
