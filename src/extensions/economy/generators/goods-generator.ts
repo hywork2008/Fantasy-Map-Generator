@@ -453,6 +453,14 @@ export const MEAT_WAIN_VALUE = 2.5;
  */
 export const ROPE_HEMP_PER_COIL = 0.8;
 export const ROPE_TAR_PER_COIL = 0.6;
+/** A 465 kg wain of Hemp in 25 kg bundles of Reeds. */
+const REED_BUNDLES_PER_HEMP_WAIN = 200 / 0.43 / 25;
+/**
+ * The reed coil takes the same weight of fibre as the hemp one: 0.8 of a wain, about 15 bundles.
+ * One bundle (25 kg) for a 450 kg coil was safe only while a bundle cost as much as a wain of Hemp;
+ * at the 0.05 bundle value the towns made their rope of it again (docs/analytics/lime-fuel-prices-1300-20261220.md).
+ */
+export const ROPE_REEDS_PER_COIL = ROPE_HEMP_PER_COIL * REED_BUNDLES_PER_HEMP_WAIN;
 /** The coil's value: its hemp and tar (0.8 + 3) and the spinning the untarred coil paid (2). */
 export const TARRED_ROPE_VALUE = 6;
 const WOOD_PILE_VALUE = 1;
@@ -1724,14 +1732,17 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Ceramics",
+    // Household earthenware fired from Clay with Wood, like Brick (woodRecipeContracts.ts).
+    ...WOOD_RECIPE_CONTRACTS.Ceramics,
     warEconomyType: "luxury",
     tags: ["storage", "construction"],
     icon: "good-ceramics",
     color: "#c1440e",
-    // Repriced closer to Clay (1) + firing labor (~0.10 SP) + margin so earthenware & roof tiles align with construction costs (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 4).
-    value: 1.5,
+    // Household pottery only: an earthen pot of about 1 kg cost about 1 d in 14th-century England, 2.5-5.4 a
+    // 465 kg wain. Roof tiles are valued as Brick, not as this good (docs/plan/castle-valuation-from-materials.md
+    // §9.4, Decision 8A; docs/analytics/lime-fuel-prices-1300-20261220.md §2.3). Was 1.5 (Decision 7B), before it 4.
+    value: 3,
     chance: 0,
-    recipes: [{ Clay: 1 }],
     unit: "wain",
     demandCoverage: { utilities: 1 }
   },
@@ -1760,15 +1771,17 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Lime",
+    // §7.1 decision 6: intermediate good burnt from Stone, feeding Roman Concrete below. The kiln
+    // burns about 90 kg of limestone and 55 kg of Wood for a 50 kg sack (woodRecipeContracts.ts).
+    ...WOOD_RECIPE_CONTRACTS.Lime,
     warEconomyType: "luxury",
     tags: ["construction"],
     icon: "good-clay",
     color: "#e8e2d0",
-    // 50 kg quicklime sack requires ~90 kg limestone (0.09 Stone pallet at ~56% CaO yield); priced over Stone + kiln labor (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 2 with Stone: 1).
+    // Priced over its Stone (0.09), Wood (0.008) and kiln labour, about two thirds of the value
+    // (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 2 with Stone: 1).
     value: 0.15,
     chance: 0,
-    // §7.1 decision 6: intermediate good burnt from Stone, feeding Roman Concrete below.
-    recipes: [{ Stone: 0.09 }],
     unit: "sack"
   },
   {
@@ -1814,7 +1827,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     recipes: [
       { Hemp: ROPE_HEMP_PER_COIL, Tar: ROPE_TAR_PER_COIL },
-      { Reeds: 1, Tar: ROPE_TAR_PER_COIL }
+      { Reeds: ROPE_REEDS_PER_COIL, Tar: ROPE_TAR_PER_COIL }
     ],
     unit: "coil",
     demandCoverage: { utilities: 1 }
@@ -1827,7 +1840,8 @@ export const GOODS_DATA: GoodData[] = [
     color: "#f5f5dc",
     value: 5,
     chance: 0,
-    recipes: [{ Hemp: 1 }, { Reeds: 1 }],
+    // The reed recipe takes the hemp recipe's 465 kg of fibre (about 19 bundles), as Ropes does.
+    recipes: [{ Hemp: 1 }, { Reeds: REED_BUNDLES_PER_HEMP_WAIN }],
     unit: "ream",
     demandCoverage: {}
   },

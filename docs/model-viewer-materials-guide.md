@@ -60,7 +60,7 @@
    - **内壁・間仕切り**：製材 $A \times N \times 0.03\text{ m}^3$（漆喰下地がある場合は延べ壁面積 100 m² あたり `limeKg: 150`）。
    - **階段**：木造階段は 1 層上がるごとに製材 `0.8 m³`（石造螺旋階段は石積み `3〜5 m³`）。
    - **小屋組・屋根**：切妻・寄棟の小屋組製材 $A \times 0.14\text{ m}^3$。屋根実面積は概ね $A_{\text{roof}} = 1.25 A$ とし、葺き材に応じて計上する：
-     - **瓦屋根**：`ceramicsM2 = A_roof`（陶器瓦は `Ceramics` に一本化）
+     - **瓦屋根**：`roofTileM2 = A_roof`（屋根瓦は `Brick` と同じ重さあたりの値で数える。`Ceramics` は内装の陶器だけ。[castle-valuation-from-materials.md](plan/castle-valuation-from-materials.md) §9.4 判断 8）
      - **茅葺き屋根**：`reedsM2 = A_roof`（`Reeds`）
      - **鉛屋根**（主塔・礼拝堂など高級石造のみ）：`leadKg = 35 * A_roof`（中世鋳造鉛板は厚さ約 3 mm で 30〜40 kg/m²）
    - **建具・金物**：扉 1 枚あたり製材 `0.15 m³` ＋ 鉄金具 `3 kg`。木造全体の釘は中世の木栓主体構造に合わせ、製材 1 m³ あたり **`nailsKg: 3`**（2〜5 kg/m³）。ガラス窓を持つ高級建築・礼拝堂のみ `glassM2` を計上。
@@ -85,7 +85,8 @@
 | `ironKg` | `Iron Ingot` (`wagon`) | `1,000 kg` | `8` |
 | `leadKg` | `Lead Ingot` (`wagon`) | `1,000 kg` | `7` |
 | `reedsM2` | `Reeds` (`bundle`) | `25 kg`（約 `0.71 m²`、茅葺き 35 kg/m² 換算） | `1`（※） |
-| `ceramicsM2` | `Ceramics` (`wain`) | 暫定 `465 kg`（約 `6.6 m²`、平瓦 70 kg/m² 換算） | `4`（※） |
+| `roofTileM2` | `Brick` の値段（`wain`） | `465 kg`（約 `6.6 m²`、平瓦 70 kg/m² 換算） | `2`（`Brick` の値） |
+| `ceramicsKg` | `Ceramics` (`wain`) | `465 kg`（内装の陶器） | `3` |
 | `glassM2` | `Glass` (`wain`) | 暫定 `10 m²` | `6` |
 | `clothKg` | `Cloth` (`wardrobe bolt`) | `4,000 kg` | `98` |
 | `copperKg` | `Copper Ingot` (`wagon`) | `1,000 kg` | `8.5` |
@@ -124,7 +125,7 @@ export const BAKERY_MATERIALS: ModelMaterialSpec = {
     limeKg: 1_450,       // 石積み・煉瓦モルタル（1,170 kg）＋漆喰壁（280 kg）
     woodM3: 9.7,         // 足場・仮設・端材（石 4.2 + 煉瓦 0.75 + 木造 4.7）
     timberM3: 23.5,      // 軸組・2階床梁/床板・階段・間仕切り・小屋組・扉/鎧戸
-    ceramicsM2: 60,      // 瓦屋根（48 m² × 1.25）
+    roofTileM2: 60,      // 瓦屋根（48 m² × 1.25）
     nailsKg: 70,         // 木造用釘（23.5 m³ × 3 kg/m³、木栓主体）
     ironKg: 85,          // 扉蝶番・窯の鉄扉・石工工具消耗
     laborPersonDays: 548 // 石積み 312 + 煉瓦 48 + 木造 188

@@ -114,6 +114,12 @@ export interface CastleValuationResult extends MaterialValuationResult {
 export interface CastleEstimateOptions {
   /** Use brick instead of stone for masonry walls/bastions/buildings. Defaults to `"stone"`. */
   masonryKind?: "stone" | "brick";
+  /**
+   * Share of stone masonry volume laid as brick (lacing courses, e.g. `late-roman` town walls; see
+   * `TOWN_WALL_BRICK_VOLUME_SHARE`). Ignored when `masonryKind` is `"brick"`. Defaults to 0
+   * (docs/plan/castle-valuation-from-materials.md §9.3, Decision 12A).
+   */
+  brickVolumeShare?: number;
   /** Optional lookup for declared `ModelMaterialSpec` by `fortFacilityId` or `modelId`. */
   resolveDeclaredSpec?: (id: string) => ModelMaterialSpec | undefined;
   /** Optional wall-height overrides for document-based estimation (`VectorCityDocument`). */
@@ -218,23 +224,36 @@ interface TowerFootprintForOverlap {
   square: boolean;
 }
 
+/** Stone or brick masonry, and the brick share of stone masonry laid with brick lacing courses. */
+interface MasonryMix {
+  kind: "stone" | "brick";
+  brickVolumeShare: number;
+}
+
+function masonryMixOf(options: CastleEstimateOptions): MasonryMix {
+  const share = options.brickVolumeShare;
+  return {
+    kind: options.masonryKind ?? "stone",
+    brickVolumeShare: typeof share === "number" && Number.isFinite(share) ? Math.max(0, Math.min(1, share)) : 0
+  };
+}
+
 function masonryBillForVolume(
   volumeM3: number,
-  kind: "stone" | "brick"
+  mix: MasonryMix
 ): {
   volumes: CastleVolumeBreakdown;
   physical: PhysicalMaterialBill;
 } {
   if (volumeM3 <= 0) return { volumes: emptyVolumes(), physical: {} };
-  if (kind === "brick") {
-    return {
-      volumes: { masonryM3: 0, brickM3: volumeM3, timberM3: 0, earthworkM3: 0 },
-      physical: scalePhysicalBill(BRICK_MASONRY_PER_M3, volumeM3)
-    };
-  }
+  const brickM3 = mix.kind === "brick" ? volumeM3 : volumeM3 * mix.brickVolumeShare;
+  const stoneM3 = volumeM3 - brickM3;
   return {
-    volumes: { masonryM3: volumeM3, brickM3: 0, timberM3: 0, earthworkM3: 0 },
-    physical: scalePhysicalBill(MASONRY_PER_M3, volumeM3)
+    volumes: { masonryM3: stoneM3, brickM3, timberM3: 0, earthworkM3: 0 },
+    physical: addPhysicalBills(
+      stoneM3 > 0 ? scalePhysicalBill(MASONRY_PER_M3, stoneM3) : {},
+      brickM3 > 0 ? scalePhysicalBill(BRICK_MASONRY_PER_M3, brickM3) : {}
+    )
   };
 }
 
@@ -243,7 +262,7 @@ function estimateWallSegments(
   thicknessMeters: number,
   heightMeters: number,
   material: "stone" | "timber",
-  masonryKind: "stone" | "brick",
+  masonryKind: MasonryMix,
   towers: readonly TowerFootprintForOverlap[]
 ): CastlePartEstimate {
   let grossVol = 0;
@@ -281,7 +300,7 @@ function estimateWallSegments(
 
 function estimateKitWall(
   wall: KitWall,
-  masonryKind: "stone" | "brick",
+  masonryKind: MasonryMix,
   towers: readonly TowerFootprintForOverlap[]
 ): CastlePartEstimate {
   const pts = wall.line;
@@ -296,7 +315,7 @@ function estimateKitWall(
   return estimateWallSegments(segments, wall.thicknessMeters, wall.heightMeters, wall.material, masonryKind, towers);
 }
 
-function estimateKitTower(tower: KitTower, masonryKind: "stone" | "brick"): CastlePartEstimate {
+function estimateKitTower(tower: KitTower, masonryKind: MasonryMix): CastlePartEstimate {
   const isSquare = tower.kind === "square" || tower.kind === "watch";
   const area = isSquare ? (2 * tower.radiusMeters) ** 2 : Math.PI * tower.radiusMeters ** 2;
   const totalHeight = Math.max(0, tower.heightMeters + Math.max(0, tower.skirtMeters ?? 0));
@@ -324,7 +343,7 @@ function estimateKitTower(tower: KitTower, masonryKind: "stone" | "brick"): Cast
   };
 }
 
-function estimateKitBastion(bastion: KitBastion, masonryKind: "stone" | "brick"): CastlePartEstimate {
+function estimateKitBastion(bastion: KitBastion, masonryKind: MasonryMix): CastlePartEstimate {
   const area = polygonArea(bastion.outline);
   const perimeter = polygonPerimeter(bastion.outline, true);
   const h = Math.max(0, bastion.heightMeters);
@@ -342,7 +361,7 @@ function estimateKitBastion(bastion: KitBastion, masonryKind: "stone" | "brick")
 
 function estimateKitBuilding(
   building: KitBuilding,
-  masonryKind: "stone" | "brick",
+  masonryKind: MasonryMix,
   options: CastleEstimateOptions
 ): CastlePartEstimate {
   const id = building.fortFacilityId;
@@ -438,7 +457,7 @@ function estimateKitBuilding(
       category: "building",
       id,
       volumes: addVolumes(m.volumes, { masonryM3: 0, brickM3: 0, timberM3, earthworkM3: 0 }),
-      physical: addPhysicalBills(m.physical, t, { ceramicsM2: roofArea })
+      physical: addPhysicalBills(m.physical, t, { roofTileM2: roofArea })
     };
   }
 
@@ -455,7 +474,7 @@ function estimateKitBuilding(
     const isChapel = building.kind === "chapel" || id === "fort.chapel";
     const roofExtra: PhysicalMaterialBill = isChapel
       ? { leadKg: area * 1.1 * LEAD_ROOF_KG_PER_M2 }
-      : { ceramicsM2: area * 1.25 };
+      : { roofTileM2: area * 1.25 };
     const m = masonryBillForVolume(masonryVol, masonryKind);
     const t = scalePhysicalBill(TIMBER_PER_M3, timberM3);
     return {
@@ -475,11 +494,11 @@ function estimateKitBuilding(
     category: "building",
     id,
     volumes: addVolumes(m.volumes, { masonryM3: 0, brickM3: 0, timberM3, earthworkM3: 0 }),
-    physical: addPhysicalBills(m.physical, t, { ceramicsM2: area * 1.25 })
+    physical: addPhysicalBills(m.physical, t, { roofTileM2: area * 1.25 })
   };
 }
 
-function estimateKitGate(gate: KitGate, masonryKind: "stone" | "brick"): CastlePartEstimate {
+function estimateKitGate(gate: KitGate, masonryKind: MasonryMix): CastlePartEstimate {
   if (gate.material === "timber") {
     return {
       category: "gate",
@@ -496,7 +515,7 @@ function estimateKitGate(gate: KitGate, masonryKind: "stone" | "brick"): CastleP
   };
 }
 
-function estimateKitOutwork(outwork: KitOutwork, masonryKind: "stone" | "brick"): CastlePartEstimate {
+function estimateKitOutwork(outwork: KitOutwork, masonryKind: MasonryMix): CastlePartEstimate {
   const dims = OUTWORK_DIMENSIONS[outwork.kind];
   const perimeter = polygonPerimeter(outwork.outline, true);
   // `outwork.widthMeters` is the passage opening width (castleKit.ts L539-570).
@@ -532,7 +551,7 @@ function estimateKitMotte(motte: KitMotte): CastlePartEstimate {
   };
 }
 
-function estimateKitBridge(bridge: KitBridge, masonryKind: "stone" | "brick"): CastlePartEstimate {
+function estimateKitBridge(bridge: KitBridge, masonryKind: MasonryMix): CastlePartEstimate {
   const len = Math.hypot(bridge.to[0] - bridge.from[0], bridge.to[1] - bridge.from[1]);
   const w = Math.max(0, bridge.widthMeters);
   const deckAvg = (bridge.fromMeters + bridge.toMeters) * 0.5;
@@ -575,7 +594,7 @@ export function estimateCastleKitPhysicalBill(
   input: CastleKitInput,
   options: CastleEstimateOptions = {}
 ): CastlePhysicalEstimate {
-  const masonryKind = options.masonryKind ?? "stone";
+  const masonryKind = masonryMixOf(options);
   const parts: CastlePartEstimate[] = [];
 
   const towerOverlaps: TowerFootprintForOverlap[] = input.towers.map(t => ({
@@ -689,7 +708,7 @@ export function estimateDocumentCastlePhysicalBill(
   doc: VectorCityDocument,
   options: CastleEstimateOptions = {}
 ): CastlePhysicalEstimate {
-  const masonryKind = options.masonryKind ?? "stone";
+  const masonryKind = masonryMixOf(options);
   const parts: CastlePartEstimate[] = [];
 
   const placements = Object.values(doc.placements ?? {});

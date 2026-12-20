@@ -104,7 +104,7 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
         limeKg: 1_450,
         woodM3: 9.7,
         timberM3: 23.5,
-        ceramicsM2: 60,
+        roofTileM2: 60,
         nailsKg: 70,
         ironKg: 85,
         laborPersonDays: 548

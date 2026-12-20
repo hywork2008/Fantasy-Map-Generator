@@ -30,7 +30,9 @@ export const DEFAULT_FMG_BUILDING_PRICES: Readonly<BuildingMaterialPrices> = {
   ironIngot: 8,
   leadIngot: 7,
   reeds: 0.05,
-  ceramics: 1.5,
+  ceramics: 3,
+  // Roof tiles are not an economy good: a wain of tiles is priced as a wain of Brick (same fired clay, 465 kg).
+  roofTile: 2,
   glass: 6,
   cloth: 98,
   copperIngot: 8.5,
@@ -53,7 +55,8 @@ export const FMG_PHYSICAL_PER_UNIT: Readonly<Record<BuildingGoodKey, number>> = 
   ironIngot: 1_000, // kg per wagon (1 t)
   leadIngot: 1_000, // kg per wagon (1 t ≈ 1 fother)
   reeds: 25 / 35, // ~0.7143 m2 thatch per 25 kg bundle at 35 kg/m2
-  ceramics: 465 / 70, // provisional ~6.6429 m2 roof tile per 465 kg wain at 70 kg/m2
+  ceramics: 465, // kg of household pottery per wain
+  roofTile: 465 / 70, // ~6.6429 m2 of roof tile per 465 kg Brick wain at 70 kg/m2
   glass: 10, // provisional m2 window glass per wain
   cloth: 4_000, // kg per wardrobe bolt
   copperIngot: 1_000, // kg per wagon (1 t)
@@ -89,7 +92,8 @@ const PHYSICAL_KEYS: readonly (keyof PhysicalMaterialBill)[] = [
   "ironKg",
   "leadKg",
   "reedsM2",
-  "ceramicsM2",
+  "ceramicsKg",
+  "roofTileM2",
   "glassM2",
   "clothKg",
   "copperKg",
@@ -110,7 +114,8 @@ const PHYSICAL_TO_GOOD: readonly (readonly [keyof PhysicalMaterialBill, Building
   ["ironKg", "ironIngot"],
   ["leadKg", "leadIngot"],
   ["reedsM2", "reeds"],
-  ["ceramicsM2", "ceramics"],
+  ["ceramicsKg", "ceramics"],
+  ["roofTileM2", "roofTile"],
   ["glassM2", "glass"],
   ["clothKg", "cloth"],
   ["copperKg", "copperIngot"],
@@ -199,7 +204,10 @@ export function evaluatePhysicalBill(
     const siteShare = clamp01(shareOverride ?? profile.siteSourcedShare[goodKey] ?? 0);
     const purchasedUnits = totalUnits * (1 - siteShare);
     if (purchasedUnits > 0) purchasedFmgUnits[goodKey] = purchasedUnits;
-    const price = options.prices?.[goodKey] ?? DEFAULT_FMG_BUILDING_PRICES[goodKey];
+    const price =
+      options.prices?.[goodKey] ??
+      (goodKey === "roofTile" ? options.prices?.brick : undefined) ??
+      DEFAULT_FMG_BUILDING_PRICES[goodKey];
     materialsValueSp += purchasedUnits * (Number.isFinite(price) && price > 0 ? price : 0);
   }
 

@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。次は段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
+| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。次は §9.4 の順で判断 8・10・12、その後に段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
 | 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
 | 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
@@ -87,7 +87,8 @@
 | `ironIngot` | `Iron Ingot` | `wagon` | `1,000 kg`（1 t） | `8` | 城門の落とし格子・大蝶番・補強鉄帯・石工工具消耗・金床 |
 | `leadIngot` | `Lead Ingot` | `wagon` | `1,000 kg`（1 t ≒ 1 fother） | `7` | 主塔・塔・礼拝堂の防水鉛屋根 |
 | `reeds` | `Reeds` | `bundle` | `25 kg`（`goods-physical-units.md` 準拠。茅葺き約 `35 kg/m²` 換算で **約 `0.71 m²`/bundle**） | `1` | 茅葺き屋根 |
-| `ceramics` | `Ceramics` | `wain` | 暫定 `465 kg`（穀物 wain の流用、`goods-physical-units.md` では個数予定。中世平瓦約 `70 kg/m²` 換算で **暫定約 `6.6 m²`/wain**） | `4` | **屋根瓦（瓦は `Ceramics` に一本化）**・内装器 |
+| `ceramics` | `Ceramics` | `wain` | `465 kg`（内装の陶器、`ceramicsKg`） | `4` → `1.5`（判断 7）→ **`3`**（判断 8） | 内装器（陶器）。2026-12-20 の判断 8 で屋根瓦を外した |
+| `roofTile` | （経済の品は無い。値段は `Brick`） | `wain` | `465 kg`（平瓦約 `70 kg/m²` 換算で約 `6.6 m²`/wain、`roofTileM2`） | `Brick` の値（`2`） | 屋根瓦（判断 8） |
 | `glass` | `Glass` | `wain` | 暫定 `10 m²`（板ガラス面積） | `6` | 高級建築・礼拝堂の窓ガラス |
 | `cloth` | `Cloth` | `wardrobe bolt` | `4,000 kg`（1,000 揃い相当） | `98` | 内装用（寝具・天蓋・祭壇布などごく少量） |
 | `copperIngot` | `Copper Ingot` | `wagon` | `1,000 kg`（1 t） | `8.5` | 内装用（銅釜・醸造設備・高級屋根） |
@@ -286,7 +287,8 @@ export interface PhysicalMaterialBill {
   ironKg?: number;
   leadKg?: number;
   reedsM2?: number;
-  ceramicsM2?: number;
+  ceramicsKg?: number; // 内装の陶器（判断 8）
+  roofTileM2?: number; // 屋根瓦。値段は Brick から（判断 8）
   glassM2?: number;
   clothKg?: number;
   copperKg?: number;
@@ -358,3 +360,111 @@ export type ModelMaterialResolver = (
 | **5** | V2 の範囲での CE / MV UI 表示 | **A**: V2 は計算モジュール・型定義と校正（CLI 監査・テスト）に絞り、CE / MV の UI 表示は校正後に別枠で足す | **B**: V2 の中で MV のメトリクス欄および CE パネルへの表示まで入れる | **確定（A）** |
 | **6** | 労務の日当の出どころ | **A**: FMG の賃金（`getSubsistenceWage` の日当換算）× 熟練倍率（`skillWageMultiplier`、`ValuationProfile` に持たせ V2-2 で校正）。ゲームの賃金設定に連動する | **B**: 1300 年の史料の値 `0.018 SP/人日` を既定値とし、**変更可能な設定項目（`laborDailyWageSp`）**として後からの UI 追加と即時再計算を容易にする | **確定（B）** |
 | **7** | 建材として単価が合わない品目（`Lime`・`Ceramics`・`Reeds`）の扱い | **A**: `ValuationProfile` に `materialPriceOverrides` を持たせ、建材用途の単価を上書きする。`goods-generator.ts` は本設計では変えない | **B**: `goods-generator.ts` の価格とレシピ自体を直す（経済全体への影響を確認しながら V2-2 で実施） | **確定（B）** |
+
+### 9.1 V2-2 の経済への影響（2026-12-20）
+
+[economy-calibration-loop.md](../tools/economy-calibration-loop.md) の手順で、a99e326aa の値の変更を4枚の地図・36か月で計測し、1300年ごろの値段と比べた（[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。
+
+- **直したこと:**
+  - `Lime` のレシピに窯の燃料を足した（Stone 0.09・Wood 0.0084 pile、灰を副産物。`woodRecipeContracts.ts` の `LIME_WOOD_PER_LOT`）。値0.15は変えない。
+  - `Ropes`・`Paper` の葦のレシピを、麻のレシピと同じ繊維の重さにした（Reeds 1 → 14.9・18.6束、`ROPE_REEDS_PER_COIL`）。`Reeds` が0.05になり、25 kg の葦から450 kg の綱を作る道が麻より安くなっていた。
+- **結果:** 石灰を材料にする品（Roman Concrete・Saltpeter・Slaked Lime を使う化学の品）は、材料費の大半が別の品か、まだ作られず、変化は揺れの範囲。`Ceramics` は町の買う量が約2倍になり、払う額は保たれた。器（Wine・Beer など）は揺れの範囲。
+- **史料との比べ:** 石灰（0.15）は1300年ごろの値段の12〜32倍。ただし Stone に対する比はほぼ史料どおりで、外れは嵩張る建材（荒石・煉瓦・瓦・石灰）の値の水準から来る（荒石6〜10倍、煉瓦約18倍、瓦3.7〜12倍）。`Ceramics` 1.5 は瓦には高すぎ、家庭の陶器（2.5〜5.4）には安すぎる。
+
+#### 決めること（案）
+
+| # | 判断事項 | 推す案（A） | ほかの案（B） | 状態 |
+| :--- | :--- | :--- | :--- | :--- |
+| **8** | `Ceramics` が家庭の陶器と屋根瓦を兼ねること | **A**: `Ceramics` を家庭の陶器の値（3前後）に戻し、内装用（`furnishings`）の陶器だけに使う。屋根瓦は層 1 の欄を `roofTileM2` とし、層 2 にも別の欄 `roofTile` を設けて、値段だけを `Brick` の重さあたりの値から出す（瓦 約70 kg/m²）。壁の煉瓦（`brick`）と瓦は層 1・層 2 とも別の数のまま出る（§9.3） | **B**: 今の1.5のまま、陶器と瓦の中間の値として置く | 確定（A、2026-12-20） |
+| **9** | 嵩張る建材（Stone・Brick・Lime・瓦）の値の水準が1300年ごろの6〜30倍であること。値は運賃を含まない産地の値段で、運んだ先の値段は値に運賃が足されて出る（記録 §2.5）。Stone の値1は切り石の産地の値段の1〜2倍、荒石の6〜10倍で、今の運賃では188 km 運んでも倍にならない | **A**: 今は直さない。住宅の値（`settlementValuation.ts`）・石工・採石の雇用に広く効くので、別の設計書で扱う。その時は値を産地の値段に合わせ、Lime・Brick・Clay・Ceramics・Reeds を重さで運賃を出す品（`MEASURED_SLOT_GOODS`）に入れる | **B**: Stone（荒石）・Brick・Lime をまとめて史料の水準へ下げる | 確定（B ＋ 重さで運賃を出す、2026-12-20。建材の値の水準は別の設計書で扱う） |
+| **10** | 建材以外で史料から外れた品（Charcoal 49〜86倍、Vinegar 23〜46倍、Egg 9〜13倍、Stockfish・Coal・Tar・Barrels 4〜13倍。安すぎる Paper・Hemp・Copper・Tin・Leather 0.06〜0.33倍） | **A**: Charcoal から1品ずつ直す。Charcoal は材料の Wood の約78倍で、内側でも合わない | **B**: 本書の範囲外として記録だけ残す | 確定（A、2026-12-20） |
+
+
+### 9.2 現地で採る建材を手間で数える（判断 11 の案、2026-12-20）
+
+農家が自分の穀物でエールを作り、市場を通さないのと同じく、城の石・石灰・粗材は築城の現地で切り出し・焼き・運び、その場で使う。今の評価（§4.2）は、現地調達分（`siteSourcedShare`：石・石灰 0.9、木 0.8）を0 SP とし、残りを市場の値で買う。この形には次の3つの問題がある。
+
+1. **買った分の手間を二重に数えている。** 石積み1 m³ の労務 26人日（§3.3）はハーレック城の賃金の総額から出したもので、石切り・石灰焼き・運びの人手を全て含む。買った1割の石は、市場の値（その手間を含む）と労務の両方で数えられる。
+2. **現地調達率が場所によらない。** 石の採れない平野・湿地の城も、岩山の城も、石を9割現地で採ったことになる。
+3. **市場の値の外れが効く。** 値は産地の値段で、運んだ先の値段は値に運賃が足されて出る（[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md) §2.5）。Stone の値1は荒石の産地の値段の6〜10倍で（判断 9）、買う割合が大きい城ほど外れが効く。
+
+#### 史料
+
+- ハーレック城、1286年夏（最も多い時期）: 約950人。石工227、石切り115、鍛冶30、大工22、人夫546（A. J. Taylor を [Harlech Castle（Wikipedia）](https://en.wikipedia.org/wiki/Harlech_Castle)・[harlech.com](https://harlech.com/2026/11/24/building-harlech-castle/) が引いたもの【二次】）。石切りは全体の約12%、石工は約24%、人夫は約58%。
+- 石は Anglesey・Caernarfon・Egryn の石切場と城の敷地から採った（同じ出典）。一部は船で運んだ。ハーレックの 0.9 は、この「大半は現地、一部は運び込み」に当たる。
+- 石灰焼きの手間は1 t に約2人日（`craftDemandCalibration.ts` の Lime。[wage-multiple-1300.md](wage-multiple-1300.md) §2 の見当で、史料で確かめていない）。窯の燃料は石灰1 kg に木約1.1 kg（[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md) §2.2）。
+
+#### 案
+
+| | 推す案（A）: 現地の手間を物理量で数え、現地調達率を場所で決める | ほかの案（B）: 今の形のまま（一律の率 × 市場の値） |
+| --- | --- | --- |
+| 層 1 | 石積みの労務 26人日/m³ を、**施工**と**現地の調達**に分ける。石切りは人数の比（約12%）から約3.2人日/m³（石1 t に約1.4人日）、石灰焼きは石灰1 t に2人日、木の伐り出しと構内の運びは人夫の内訳が無いので、校正で決める。施工は残り（約22.6人日/m³） | 26人日/m³ のまま |
+| 現地調達率 | 場所で決める。FMG の砦は、そのセルと近くのセルが Stone の産地（`Stone` の `distribution`）・森（`biomeTag("forest")`）かで 0 か 1、または近くの産地の割合。CE の参照の城は城ごとに宣言する（ハーレック 0.9 など） | 品ごとの定数（石・石灰 0.9、木 0.8） |
+| 現地調達分の価値 | 手間 × 日当（`laborDailyWageSp`）。市場の値を使わない | 0 SP（手間は 26人日に含む） |
+| 買う分の価値 | 値（判断 1）＋近くの産地からの運賃（`getTransportCost` と同じ式。V3 で FMG の地図から出す） | 値だけ |
+| 判断 9 との関係 | 石の採れる場所の城は Stone の値に左右されない。採れない場所の城だけが値と運賃に効く | 全ての城が値の1割分だけ効く |
+
+#### 石積み1 m³ の見込み（A、`castle-site-sourced`、今の値）
+
+| 場所 | 施工 | 現地の調達 | 買う資材 | 合計 | 今（0.734）との比 |
+| --- | --- | --- | --- | --- | --- |
+| 石も木も採れる（率 1） | 22.6人日 = 0.407 | 石切り 3.2人日・石灰 0.15人日 = 0.060 | 鉄 0.016 | **約0.48** | −34% |
+| ハーレック（石 0.9） | 0.407 | 0.054 | 石 0.22・石灰 0.02・鉄 0.016 ほか | **約0.73** | −1% |
+| 石が採れない（率 0、運賃なし） | 0.407 | 0 | 石 2.2・石灰 0.23・鉄 0.016 ほか | **約2.9** | ×4 |
+
+- 校正の3城（ハーレック・コンウィ・ガイヤール）は、城ごとの率を宣言してから合計と労務の割合（史料 60〜70%）を見直す。上の見込みでは、ハーレックはほぼ今のままである。
+- 石の採れない場所は、Stone の値（判断 9）と運賃で4倍以上になる。判断 9 を決めてから、この場合の値を確かめる。煉瓦の城（`BRICK_MASONRY_PER_M3`）も同じ問題を持つ。
+
+#### 決めること（案）
+
+| # | 判断事項 | 推す案（A） | ほかの案（B） | 状態 |
+| :--- | :--- | :--- | :--- | :--- |
+| **11** | 現地で採る建材の数え方 | **A**: 上の表の A。施工と現地の調達の手間を分け、現地調達率を場所で決め、現地分は手間で、買う分は値＋運賃で数える。判断 9 の後に V3 と一緒に入れる | **B**: 今の一律の率のまま | 確定（A、2026-12-20） |
+
+### 9.3 煉瓦と瓦の見分け、混ぜ積み、煉瓦の換算（判断 12・13 の案、2026-12-20）
+
+MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の帯を入れる積み方（混ぜ積み）である。判断 8 で屋根瓦の値段を `Brick` から出すと、壁の煉瓦と瓦の見分けが付かなくならないかを確かめた。
+
+#### 見分け（判断 8 で解く）
+
+- 層 1（`PhysicalMaterialBill`）は、壁の煉瓦を `brickM3`（煉瓦積みの体積）、屋根瓦を `ceramicsM2`（屋根の面積）の別の欄で持つ。判断 8 の値段の付け替えでは、この欄は混ざらない。
+- 層 2（`FmgMaterialBill`・`totalFmgUnits`・`purchasedFmgUnits`）は品（`BuildingGoodKey`）ごとに数える。瓦を `brick` に流すと、壁の煉瓦と瓦が1つの数になる。判断 8 の案 A は、層 2 に `roofTile` の欄を足し、値段だけを `Brick` から出すことでこれを避ける。
+- 城の積算（`castleValuation.ts`）は、城の中の建物の屋根瓦を `ceramicsM2` で数えていた（2026-12-20 の会話で「使っていない」と述べたのは誤り）。判断 8 で欄を `roofTileM2` にし、値段は `Ceramics` の1.5から `Brick` の2になる。
+
+#### 混ぜ積み（判断 12）
+
+- 城の積算は、城ごとに石か煉瓦の一方を選ぶ（`CastleKitInput.masonryKind: "stone" | "brick"`）。石の間に煉瓦の帯を入れる壁は、全部石か全部煉瓦として数えられる。
+- 町の壁の様式（`townWallStyle.ts` の `late-roman`）は、初期中世の石の壁を「使い続けた後期ローマの城壁」としている（同ファイルの Decision 3）。この様式で混ぜ積みが出る。
+- 煉瓦の帯が壁の厚み全体を通る（貫通する帯）か、表面だけかで、煉瓦の量は大きく違う。史料はまだ調べていない。MV のモデルの見た目から割合を決めない（§6.1 と同じく、物理量は構造の調べで決める）。
+
+#### 煉瓦の換算（判断 13）
+
+- 評価層は Brick 1 wain を煉瓦積み 1.5 m³ とする（`FMG_PHYSICAL_PER_UNIT.brick`、§2.3 の「暫定」）。経済の Brick 1 wain は 465 kg である（`goodMeasureCatalog.ts` の `GOOD_MEASURES`）。
+- 焼いた煉瓦の密度を約1.8 t/m³、目地を体積の約2割とすると（見当。史料で確かめていない）、煉瓦積み1 m³ に煉瓦約1.44 t、約3.1 wain が要る。1 wain は約0.32 m³ で、今の換算は煉瓦の量を約1/4.7に数えている。
+- 直すと、煉瓦積み1 m³ の煉瓦代は約1.3 SP から約6.2 SP（Brick 2/wain）になり、石積み（約0.73 SP/m³）の8倍を超える。Brick の値は1300年ごろの約18倍（判断 9、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md) §2.3）なので、値を直さずに換算だけ直すと、煉瓦の城の評価が大きく跳ね上がる。
+
+#### 決めること（案）
+
+| # | 判断事項 | 推す案（A） | ほかの案（B） | 状態 |
+| :--- | :--- | :--- | :--- | :--- |
+| **12** | 石と煉瓦の混ぜ積み | **A**: 壁の様式ごとに煉瓦の体積の割合（`brickVolumeShare`、既定 0）を持たせ、層 1 に `stoneKg` と `brickM3` の両方を出す。`late-roman` の割合は、後期ローマの城壁の構造（帯が貫通するか、表面だけか）の史料を調べてから決める | **B**: 城ごとの石か煉瓦の一方のまま（混ぜ積みは石として数える） | 確定（A、2026-12-20） |
+| **13** | Brick の換算（1.5 m³/wain） | **A**: 換算を重さ（465 kg/wain、煉瓦積み1 m³ に約1.44 t）に直す。判断 9 で Brick の値を直すのと同じ時に入れる | **B**: 換算だけ先に直す（煉瓦の城の評価が約4倍になる） | 確定（A、2026-12-20） |
+
+### 9.4 判断 8〜13 の決定と進める順（2026-12-20）
+
+利用者の判断で、8・10・11・12・13 は案 A、9 は案 B（嵩張る建材の値をまとめて史料の水準へ下げる）に加えて重さで運賃を出すことに確定した。9 の設計書は本書と別に作る。
+
+| 順 | 判断 | 内容 |
+| --- | --- | --- |
+| 1 | 8 | `Ceramics` を家庭の陶器の値に戻し、屋根瓦を層 1・層 2 の別の欄（`roofTileM2`・`roofTile`）にして値段を `Brick` から出す |
+| 1 | 10 | 建材以外の外れた品を `Charcoal` から1品ずつ直す |
+| 1 | 12 | 壁の様式ごとの煉瓦の割合（`brickVolumeShare`）。`late-roman` の割合は史料を調べてから決める |
+| 2 | 9 | 別の設計書で、Stone・Brick・Lime・瓦の値を産地の値段へ下げ、Lime・Brick・Clay・Ceramics・Reeds を重さで運賃を出す品（`MEASURED_SLOT_GOODS`）に入れる |
+| 3 | 13・11 | 9 と同じ時に Brick の換算を重さに直し、現地の調達の手間を分ける。その後に段階 V3 |
+
+
+#### 進み具合（2026-12-20）
+
+- **判断 8: 済み。** `Ceramics` を値3・Clay と Wood で焼く品にし、屋根瓦を層 1 `roofTileM2`・層 2 `roofTile`（値段は `Brick`）に、内装の陶器を `ceramicsKg` に分けた。町の陶器の買う量は a99e326aa の前の近くに戻った。城3城は変わらず、屋根瓦を持つ施設は +3〜6%（[ceramics-pottery-20261220.md](../analytics/ceramics-pottery-20261220.md)）。
+- **判断 12: 済み。** 城の積算に `brickVolumeShare`（`CastleEstimateOptions`）を足し、石積みの体積のその割合を煉瓦積み（`BRICK_MASONRY_PER_M3`）で数える。壁の様式の割合は `townWallStyle.ts` の `TOWN_WALL_BRICK_VOLUME_SHARE` に置き、`late-roman` を **0.04** とした。ガリアの後期ローマの城壁は煉瓦の帯が主に表面だけで（ル・マン: 外面3段・奥行き2枚、壁約52,000 m³ に煉瓦40万個で約3%。オルレアン: 帯が中詰めに45〜85 cm 入り約5〜9%）、全厚を貫く壁（バヴェ・ロンドン）は8〜14%、サクソン海岸の砦は1〜3%（史料は fr.wikipedia「Enceinte gallo-romaine du Mans」【直読】、ADLFI のオルレアンの報告【直読】、RCHME London vol. 3【直読】ほか）。呼ぶ側（V3・CE）はまだ様式を渡していない。
+- **判断 10: 設計書を作った。** 値だけを下げると製錬の燃料がほぼただになる（量が史料の1〜2桁少ない）ので、値と量の直し方を [charcoal-value-1300.md](charcoal-value-1300.md) に分け、判断 14・15 として案を書いた。

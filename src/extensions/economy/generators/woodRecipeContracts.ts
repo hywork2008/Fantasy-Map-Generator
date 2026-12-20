@@ -35,6 +35,15 @@ export function woodLotsForHeat(usefulMJ: number, efficiency: number): number {
   return usefulMJ / efficiency / WOOD_NET_MJ_PER_KG / WOOD_KG_PER_LOT;
 }
 export const BRICK_WOOD_PER_LOT = woodLotsForHeat((200 / 0.43) * 1.5, 0.25);
+/** Limestone for a 50 kg sack of quicklime: CaO is 56% of CaCO3, so about 90 kg of stone (0.09 t). */
+export const LIME_STONE_PER_LOT = 0.09;
+/**
+ * Fuel for a 50 kg sack of quicklime burnt in a wood-fired flare kiln. Calcination needs 3.18 MJ a
+ * kilogram of CaO; a replica medieval open-top flare kiln used 15.21 MJ/kg, 21% efficiency
+ * (Válek et al. 2015, via docs/analytics/lime-fuel-prices-1300-20261220.md). About 1.1 kg of wood
+ * a kilogram of lime.
+ */
+export const LIME_WOOD_PER_LOT = woodLotsForHeat(50 * 3.18, 3.18 / 15.21);
 /** Smoking uses 0.5 kg seasoned fuel / kg finished food; not a drying-yield claim. */
 export const SMOKING_WOOD_PER_LOT = ((200 / 0.43) * 0.5) / WOOD_KG_PER_LOT;
 /** 100 L of 40% spirit: 4 MJ useful heat/L at 25% efficiency, modeled double distillation. */
@@ -72,6 +81,13 @@ export const WOOD_RECIPE_CONTRACTS: Readonly<Record<string, WoodRecipeContract>>
   Barrels: { recipes: [{ Wood: BARREL_WOOD_PER_LOT }] },
   Timber: { recipes: [{ Wood: 1.5 }] },
   Brick: { recipes: [{ Clay: 1 / 0.95, Wood: BRICK_WOOD_PER_LOT }], byproducts: [ashFor(BRICK_WOOD_PER_LOT)] },
+  // Earthenware is fired like Brick (docs/plan/castle-valuation-from-materials.md §9.4, Decision 8A): the same
+  // dry-clay firing loss and heat a kilogram, a model choice, not a measured pottery-kiln yield.
+  Ceramics: { recipes: [{ Clay: 1 / 0.95, Wood: BRICK_WOOD_PER_LOT }], byproducts: [ashFor(BRICK_WOOD_PER_LOT)] },
+  Lime: {
+    recipes: [{ Stone: LIME_STONE_PER_LOT, Wood: LIME_WOOD_PER_LOT }],
+    byproducts: [ashFor(LIME_WOOD_PER_LOT)]
+  },
   Arrows: { recipes: [{ Wood: 70 / 0.5 / WOOD_KG_PER_LOT, "Iron Ingot": 30 / 0.9 / 1000 }] },
   Muskets: { recipes: [{ Wood: 200 / 0.5 / WOOD_KG_PER_LOT, "Iron Ingot": 300 / 0.9 / 1000, Charcoal: 1 }] },
   "Spinning Wheel": { recipes: [{ Wood: 7 / 0.5 / WOOD_KG_PER_LOT, "Iron Ingot": 1 / 0.9 / 1000 }] },

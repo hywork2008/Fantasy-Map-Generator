@@ -16,6 +16,7 @@ export type BuildingGoodKey =
   | "leadIngot"
   | "reeds"
   | "ceramics"
+  | "roofTile"
   | "glass"
   | "cloth"
   | "copperIngot"
@@ -37,7 +38,10 @@ export interface PhysicalMaterialBill {
   ironKg?: number;
   leadKg?: number;
   reedsM2?: number;
-  ceramicsM2?: number;
+  /** Household pottery by mass (furnishings), the `Ceramics` good. */
+  ceramicsKg?: number;
+  /** Fired-clay roof tiles by roof area; priced from `Brick` by mass (castle-valuation-from-materials.md §9.3, Decision 8A). */
+  roofTileM2?: number;
   glassM2?: number;
   clothKg?: number;
   copperKg?: number;

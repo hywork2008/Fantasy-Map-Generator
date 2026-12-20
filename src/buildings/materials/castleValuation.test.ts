@@ -58,7 +58,7 @@ describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
         limeKg: 1_450,
         woodM3: 9.7,
         timberM3: 23.5,
-        ceramicsM2: 60,
+        roofTileM2: 60,
         nailsKg: 70,
         ironKg: 85,
         laborPersonDays: 548
@@ -137,6 +137,15 @@ describe("castleKit geometry & overlap rules", () => {
     // Wall volume without tower = 40 * 3 * 10 = 1200 m3; mid-wall tower removes 10 * 3 * 10 = 300 m3.
     expect(wallPartOnly.volumes.masonryM3).toBeCloseTo(1200, 6);
     expect(wallPartWithTower.volumes.masonryM3).toBeCloseTo(900, 6);
+
+    // Brick lacing courses (Decision 12A): the share of stone masonry goes to brick masonry; brick walls ignore it.
+    const laced = estimateCastleKitPhysicalBill(baseWallOnly, { brickVolumeShare: 0.04 });
+    const lacedWall = laced.parts.find(p => p.category === "wall")!;
+    expect(lacedWall.volumes.masonryM3).toBeCloseTo(1152, 6);
+    expect(lacedWall.volumes.brickM3).toBeCloseTo(48, 6);
+    expect(lacedWall.physical.stoneKg).toBeCloseTo(1152 * 2_200, 6);
+    const brickWall = estimateCastleKitPhysicalBill(baseWallOnly, { masonryKind: "brick", brickVolumeShare: 0.04 });
+    expect(brickWall.parts.find(p => p.category === "wall")!.volumes.brickM3).toBeCloseTo(1200, 6);
 
     // Drum tower includes 35 kg/m2 cast lead roof over 60% of tower footprint area.
     const towerPart = withTowerEst.parts.find(p => p.category === "tower")!;
