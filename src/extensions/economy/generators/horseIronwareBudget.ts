@@ -1,10 +1,14 @@
 /**
- * What each state's farm budget buys of its grown horses' shoes and harness this month (docs/plan/arms-stockpile.md
- * §9.1 option Q). The budget (`STATE_BUDGET_SHARE_OF_TREASURY` of the treasury a year, a twelfth a month) is split
- * across the state's markets by their grown horses, and each market's share buys the shoes first, then the harness,
- * at the market's customer price. The smiths' floor of both goods (craftDemandCalibration.ts), the state's purchase
- * (ironwareBuyers.ts) and their ingot in the price demand all follow these lots, so what is made is what is bought:
- * the floor of every horse's need made harness the budget could not pay for, and its ingot no shoes.
+ * What the owners of each market's working horses buy of their shoes and harness this month (docs/plan/arms-stockpile.md
+ * §9.10, decisions H1 and H2): the farm families for the farms' teams, out of their wealth as a cost of the farm, and the
+ * town for its mill horses, out of its treasury;
+ * each buys the shoes first, then the harness, at the market's customer price. Pastoral herds are neither shod nor
+ * harnessed. The smiths' floor of both goods (craftDemandCalibration.ts), the purchase (ironwareBuyers.ts) and their
+ * ingot in the price demand all follow these lots, so what is made is what is bought. Until 2026-12-20 the state bought
+ * every grown horse's shoes and harness from its farm budget, which paid for a third to a half of the shoes
+ * (§9.1 option Q, §9.10). The farms do not pay out of their month's town budget, as they buy their cauldrons: the
+ * countryside goods spend that budget to its end before the ironware is bought (solveRuralBudgetScale), and the farms
+ * bought a tenth of the shoes their floor had the smiths make (docs/analytics/horse-owners-20261220.md).
  */
 import {
   getGoods,
@@ -16,31 +20,36 @@ import {
 import { getHarnessAnnualLotsPerHorse } from "./armsStockpile";
 import { setHorseGoodFloorProvider } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
-import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
+import { getWorkingHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
+import { getRuralHouseholdWealth } from "./householdWealth";
 import { getIronToolsDemandShareForState } from "./ironToolsShare";
 import { customerBuyPrice } from "./marketPricing";
 
-/** A market's month of one horse good: what its horses wear out, what the budget buys, and the price paid. */
+/** A market's month of one horse good: what its working horses wear out, what their owners buy, and the price paid. */
 export interface HorseGoodOrder {
   goodId: number;
-  /** Lots the market's grown horses wear out this month. */
+  /** Lots the market's working horses wear out this month: the farms' teams and the town's mill horses. */
   needed: number;
-  /** Lots the market's share of the state's farm budget buys, the shoes first. */
+  farmNeeded: number;
+  millNeeded: number;
+  /** Lots the owners buy: the farm families' and the town's, the shoes first. */
   affordable: number;
+  farmAffordable: number;
+  millAffordable: number;
   price: number;
 }
 
-/** A market of a state with its grown horses and its month's horse-good orders, the shoes first. */
+/** A market of a state with its grown working horses and its month's horse-good orders, the shoes first. */
 export interface HorseMarket {
   marketId: number;
   stateId: number;
+  /** Grown working horses: the farms' teams and the town's mill horses. */
   horses: number;
   orders: HorseGoodOrder[];
 }
 
-/** The horse goods the state buys for the grown horses, with the lots a horse wears out a year, the shoes first. */
+/** The horse goods the owners buy for the working horses, with the lots a horse wears out a year, the shoes first. */
 function enabledHorseGoods(): { name: "Horseshoes" | "Harnesses"; goodId: number; annualLotsPerHorse: number }[] {
   const goods: { name: "Horseshoes" | "Harnesses"; goodId: number; annualLotsPerHorse: number }[] = [];
   const find = (name: string) => {
@@ -56,48 +65,51 @@ function enabledHorseGoods(): { name: "Horseshoes" | "Harnesses"; goodId: number
   return goods;
 }
 
-/** Every state's markets with their grown horses and month's horse-good orders, by the state of each market's town. */
+/** Every state's markets with their working horses and month's horse-good orders, by the state of each market's town. */
 export function getHorseMarketsByState(): Map<number, HorseMarket[]> {
   const result = new Map<number, HorseMarket[]>();
   const goods = enabledHorseGoods();
   if (!goods.length) return result;
   const world = getWorldContext();
   const burgs = world.pack.burgs ?? [];
-  const states = world.pack.states ?? [];
-  const heads = getGrownHorsesByMarket();
+  const heads = getWorkingHorsesByMarket();
   for (const market of getMarkets()) {
     if (!market) continue;
-    const horses = heads.get(market.i) ?? 0;
+    const working = heads.get(market.i);
     const town = burgs[market.centerBurgId];
     const stateId = town?.i && !town.removed ? (town.state ?? 0) : 0;
-    if (!stateId || !(horses > 0)) continue;
-    const orders: HorseGoodOrder[] = [];
+    if (!stateId || !working || !(working.farm + working.mill > 0)) continue;
     // A state without iron tools shoes and harnesses its horses by its stage (ironToolsDemand.ts, §5 J-1 option D1).
     const ironShare = getIronToolsDemandShareForState(stateId);
+    let farmBudget = Math.max(0, getRuralHouseholdWealth(market));
+    let millBudget = Math.max(0, town?.treasury ?? 0);
+    const orders: HorseGoodOrder[] = [];
     for (const { goodId, annualLotsPerHorse } of goods) {
-      const needed = (horses * annualLotsPerHorse * ironShare) / 12;
+      const farmNeeded = (working.farm * annualLotsPerHorse * ironShare) / 12;
+      const millNeeded = (working.mill * annualLotsPerHorse * ironShare) / 12;
       // The buyer pays the market's customer price (its margin and tolls), not the mid price.
       const price = customerBuyPrice(market.goods[goodId]?.price ?? 0, market.centerBurgId, goodId);
-      if (needed > 0 && price > 0) orders.push({ goodId, needed, affordable: 0, price });
+      if (!(farmNeeded + millNeeded > 0) || !(price > 0)) continue;
+      const farmAffordable = Math.min(farmNeeded, farmBudget / price);
+      farmBudget -= farmAffordable * price;
+      const millAffordable = Math.min(millNeeded, millBudget / price);
+      millBudget -= millAffordable * price;
+      orders.push({
+        goodId,
+        needed: farmNeeded + millNeeded,
+        farmNeeded,
+        millNeeded,
+        affordable: farmAffordable + millAffordable,
+        farmAffordable,
+        millAffordable,
+        price
+      });
     }
     if (!orders.length) continue;
-    const entry = { marketId: market.i, stateId, horses, orders };
+    const entry = { marketId: market.i, stateId, horses: working.farm + working.mill, orders };
     const list = result.get(stateId);
     if (list) list.push(entry);
     else result.set(stateId, [entry]);
-  }
-  for (const [stateId, entries] of result) {
-    const state = states[stateId];
-    const monthBudget =
-      state?.i && !state.removed ? (Math.max(0, state.treasury ?? 0) * STATE_BUDGET_SHARE_OF_TREASURY) / 12 : 0;
-    const stateHorses = entries.reduce((sum, entry) => sum + entry.horses, 0);
-    for (const entry of entries) {
-      let budget = monthBudget * (entry.horses / stateHorses);
-      for (const order of entry.orders) {
-        order.affordable = Math.min(order.needed, Math.max(0, budget) / order.price);
-        budget -= order.affordable * order.price;
-      }
-    }
   }
   return result;
 }
@@ -133,7 +145,7 @@ function monthFigures(): NonNullable<typeof cache> {
   return cache;
 }
 
-/** Lots of a horse good the state's farm budget buys this month in the market (0 when it buys none). */
+/** Lots of a horse good the owners of the market's working horses buy this month (0 when they buy none). */
 export function getAffordableHorseGoodLots(marketId: number, goodId: number): number {
   return monthFigures().lots.get(marketId)?.get(goodId) ?? 0;
 }

@@ -10,11 +10,10 @@
  *    docs/plan/iron-distribution.md §5 J-1.7 option B1); when the stock is short the town and the farms share it by
  *    what each asks, since the smiths sell to both (§5 J-1.5 option P1). The farms' asked and bought sets add up to
  *    the year's farm tool stock (agTechInvestment.ts), the town's to its town tool stock (townToolStock.ts, §5 J-1.10).
- *  - Horseshoes and Harnesses: the state buys shoes and harness for the grown horses with a twelfth of its yearly farm
- *    budget, split across its markets by their horses, the shoes first (horseIronwareBudget.ts; harness:
- *    docs/plan/arms-stockpile.md §4.3). The farm budget is the one the state's agricultural investment spends
- *    (`STATE_BUDGET_SHARE_OF_TREASURY` of its treasury a year), and the yearly investment keeps the year's shoes and
- *    harness back before it spends the rest (agTechInvestment.ts, getStateHorseIronwareYearCost).
+ *  - Horseshoes and Harnesses: the owners of the working horses buy their shoes and harness, the shoes first
+ *    (horseIronwareBudget.ts; docs/plan/arms-stockpile.md §9.10, decision H2): the farm families for the farms'
+ *    teams out of their wealth, a cost of the farm and not of their month's town budget, and the town for its mill
+ *    horses out of its treasury. The pastoral herds are neither shod nor harnessed. The state's farm budget no longer pays for them.
  * The goods leave the market stock as a sink, and each cost is taken from the budget that buys them, so no money is
  * made or lost.
  */
@@ -32,6 +31,7 @@ import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingL
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
@@ -45,22 +45,6 @@ type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 function centreTown(market: MarketList[number]) {
   const town = (getWorldContext().pack.burgs ?? [])[market.centerBurgId];
   return town?.i && !town.removed && town.i === market.centerBurgId ? town : undefined;
-}
-
-/**
- * Each state's horseshoes and harness for the coming year at this month's horses and prices. The yearly agricultural
- * investment keeps this back from the state's farm budget, so the horses' iron is bought before the tools and works.
- */
-export function getStateHorseIronwareYearCost(): Map<number, number> {
-  const cost = new Map<number, number>();
-  for (const [state, entries] of getHorseMarketsByState()) {
-    const month = entries.reduce(
-      (sum, entry) => sum + entry.orders.reduce((total, order) => total + order.needed * order.price, 0),
-      0
-    );
-    cost.set(state, rn(month * 12, 4));
-  }
-  return cost;
 }
 
 /**
@@ -161,21 +145,33 @@ export function settleIronwareBuyers(): void {
     }
   }
 
-  // Horseshoes, then harness: what each market's share of the state's monthly farm budget buys (horseIronwareBudget.ts).
-  const states = world.pack.states ?? [];
-  for (const [stateId, entries] of getHorseMarketsByState()) {
-    const state = states[stateId];
-    if (!state?.i || state.removed) continue;
+  // Horseshoes, then harness: what the owners of each market's working horses buy (horseIronwareBudget.ts).
+  const marketsById = new Map(markets.map(market => [market.i, market]));
+  for (const entries of getHorseMarketsByState().values()) {
     for (const entry of entries) {
+      const market = marketsById.get(entry.marketId);
+      if (!market) continue;
+      const town = centreTown(market);
       for (const order of entry.orders) {
-        if (!(order.affordable > 0)) continue;
-        const { cost } = Markets.consumeForMarketInvestment(
-          entry.marketId,
-          order.goodId,
-          order.affordable,
-          order.affordable * order.price
-        );
-        if (cost > 0) postStateCash(state, -cost, "ironware.statePurchase");
+        if (order.farmAffordable > 0) {
+          const budget = Math.min(order.farmAffordable * order.price, getRuralHouseholdWealth(market));
+          const { cost } = Markets.consumeForMarketInvestment(
+            entry.marketId,
+            order.goodId,
+            order.farmAffordable,
+            budget
+          );
+          if (cost > 0) debitRuralHouseholdWealth(market, cost, "ironware.farmHorses");
+        }
+        if (order.millAffordable > 0 && town) {
+          const { cost } = Markets.consumeForMarketInvestment(
+            entry.marketId,
+            order.goodId,
+            order.millAffordable,
+            order.millAffordable * order.price
+          );
+          if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+        }
       }
     }
   }

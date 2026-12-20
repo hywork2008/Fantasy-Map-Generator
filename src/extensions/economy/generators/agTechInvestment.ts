@@ -26,7 +26,6 @@ import {
   STATE_TARGET_TOOLS_PER_HECTARE
 } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
-import { getStateHorseIronwareYearCost } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
 import { settleTownToolStock } from "./townToolStock";
 
@@ -112,8 +111,6 @@ export class AgTechInvestmentModule {
     const nextStockByState =
       stockByState.length >= states.length ? stockByState.slice() : new Float32Array(states.length);
     const coverageByState = new Float32Array(states.length);
-    // The farm budget buys the year's horseshoes and harness first (ironwareBuyers.ts); the tools and works get the rest.
-    const horseIronwareYearCost = getStateHorseIronwareYearCost();
 
     for (const state of states) {
       if (!state?.i || state.removed) continue;
@@ -127,7 +124,8 @@ export class AgTechInvestmentModule {
       }
 
       const farmBudget = Math.max(0, state.treasury ?? 0) * STATE_BUDGET_SHARE_OF_TREASURY;
-      const totalBudget = Math.max(0, farmBudget - (horseIronwareYearCost.get(state.i) ?? 0));
+      // The horses' shoes and harness are their owners' (ironwareBuyers.ts, docs/plan/arms-stockpile.md §9.10).
+      const totalBudget = farmBudget;
       let purchasedTotal = 0;
       let requestedTotal = 0;
 

@@ -2275,9 +2275,9 @@ export class MarketsModule {
     this.foreignPricedWoolMarkets = new Set();
     // The month of iron goods the towns and farm families buy (docs/plan/iron-supply.md §25.10 option P1): no per-head
     // factor asks for them, so an empty market's Nails stayed at their value and a market with a month of them fell to
-    // a third of it. Not the states' horseshoes and harness: bought with a set budget, a price they raised bought half
-    // as many shoes (§25.12, §25.13).
-    const ironwareDemand = getIronwareTradeDemandByMarket({ stateHorses: false });
+    // a third of it. Not the horseshoes and harness: bought with a set purse, a price they raised bought half as many
+    // shoes (§25.12, §25.13).
+    const ironwareDemand = getIronwareTradeDemandByMarket({ horseGoods: false });
     // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
     // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
     // read as demand, held its price near the value and drew the next month's ore there again.

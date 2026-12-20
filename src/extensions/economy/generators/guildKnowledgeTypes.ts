@@ -94,7 +94,8 @@ export const CRAFT_DOMAIN_BY_GOOD_NAME: Readonly<Record<string, CraftKnowledgeDo
   Shield: "woodworking",
   "Leather Armor": "leather",
   Bullets: "metallurgy",
-  Harnesses: "metallurgy",
+  // The saddlers' work (docs/plan/arms-stockpile.md §9.11, decision H4).
+  Harnesses: "leather",
   Barrels: "woodworking",
   Ropes: "woodworking",
   Arrows: "woodworking",

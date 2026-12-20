@@ -55,18 +55,18 @@ export function getTownIronwareMonthlyLots(
 }
 
 /**
- * Each market's month of iron goods bought by its towns, farm families and state, by market and good id: the towns'
- * nails and tools, the farm families' nails, the households' cauldrons and arms, and what the state's farm budget buys
- * of horseshoes and harness. Units the trade keeps as the importer's reserve (markets-generator.ts).
+ * Each market's month of iron goods bought by its towns and farm families, by market and good id: the towns' nails
+ * and tools, the farm families' nails, the households' cauldrons and arms, and what the owners of the working horses
+ * buy of horseshoes and harness. Units the trade keeps as the importer's reserve (markets-generator.ts).
  */
 export function getIronwareTradeDemandByMarket({
-  stateHorses = true
+  horseGoods = true
 }: {
   /**
-   * With the states' horseshoes and harness. Off for the price demand: the state buys them with a set budget, so a
-   * price their demand raised would buy fewer and lower the smiths' floor with them (iron-supply.md §25.13).
+   * With the working horses' horseshoes and harness. Off for the price demand: their owners buy them with a set purse,
+   * so a price their demand raised would buy fewer and lower the smiths' floor with them (iron-supply.md §25.13).
    */
-  stateHorses?: boolean;
+  horseGoods?: boolean;
 } = {}): Map<number, Map<number, number>> {
   const demand = new Map<number, Map<number, number>>();
   const add = (marketId: number, goodId: number, units: number) => {
@@ -101,7 +101,7 @@ export function getIronwareTradeDemandByMarket({
       if (good) add(market.i, good.i, getHouseholdIronwareMonthlyLots(name, market, people));
     }
   }
-  if (!stateHorses) return demand;
+  if (!horseGoods) return demand;
   for (const entries of getHorseMarketsByState().values()) {
     for (const entry of entries) {
       for (const order of entry.orders) add(entry.marketId, order.goodId, order.affordable);

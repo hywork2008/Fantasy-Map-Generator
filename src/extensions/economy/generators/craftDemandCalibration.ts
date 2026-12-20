@@ -444,7 +444,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
   },
   {
     goodName: "Harnesses",
-    domain: "metallurgy",
+    // The saddlers' (occupationalCalibration.ts saddlery, docs/plan/arms-stockpile.md §9.11, decision H4).
+    domain: "leather",
     inlandShare: 0.15,
     portShare: 0.15,
     // The grown horses' harness, bought by the state as their shoes (docs/plan/arms-stockpile.md §4.3); the
