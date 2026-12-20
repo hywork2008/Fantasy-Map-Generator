@@ -3,6 +3,7 @@
 2026-12-20
 
 - docs/plan/castle-valuation-from-materials.md - CE の城（`CastleKitInput`・`FORT_FACILITY_CATALOG`・参照の城の `VectorCityDocument`）および MV 単体モデル（`ModelMaterialSpec`）から必要な建材量と価値（SP）を算出する設計書（設計確定・V2-1/V2-2 完了：2026-12-20、判断 1〜5 は案 A、判断 6・7 は案 B で確定）。物理的な建材・労務表（層 1：`PhysicalMaterialBill`）と FMG 単位・価値評価層（層 2：`siteSourcedShare`・設定可能な `laborDailyWageSp` 既定 `0.018 SP/人日`）の 2 層に分離し、家具・工具などの内装用資材（`furnishings`）を建材（`structure`）とは別枠で計上、加工対象品・在庫は除外する。V2-1 として `src/buildings/materials/`（`types.ts`・`valuation.ts`・`castleValuation.ts`）と単体テストを実装。V2-2 として `goods-generator.ts` の `Lime`（`0.15`・`Stone: 0.09`）・`Slaked Lime`（`0.25`）・`Ceramics`（`1.5`）・`Reeds`（`0.05`）を是正し、CLI 監査 `castleValuationAudit.cli.test.ts` による参照 23 城（ハーレック 12,600 SP・労務 63%、コンウィ 27,999 SP、ガイヤール 13,862 SP）、コーフ城 Gloriette 独立検証（`fort.officers-hall` 504 SP vs 史料 445 SP）、生成砦の人口・様式別計測と V3 近似式を [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。MV モデル作製時の作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）を新設
+- docs/plan/charcoal-value-1300.md - 木炭（`Charcoal`）の値が1300年ごろの約50〜90倍で、製錬・鍛冶の木炭の量が史料の1〜2桁少ないことを、値（Wood ＋ 炭焼きの手間で約0.064）と鉄の製錬の量（Byrkeknott 1408〜09年の鉄1 t に木炭約5.3 t）から直す案（判断 14・15 が未定）。
 
 2026-12-19
 
