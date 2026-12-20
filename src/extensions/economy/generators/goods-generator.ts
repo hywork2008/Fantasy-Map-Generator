@@ -664,8 +664,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["ingot", "metal", "military"],
     icon: "good-iron",
     color: "#5D686E",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 8,
+    // The SMELTED_METAL_REPRICING rule, 1.25 × (ore 2 + charcoal) ÷ 0.8, with the bloomery's 85 sacks a tonne of ore
+    // at 0.05 (smelterOperations.ts IRON_CHARCOAL_SACKS_PER_INGOT_TON): 9.75. Iron sold at about 0.96-1.65 d/kg in
+    // the 14th century, 7.8-13.4 a tonne (docs/plan/charcoal-value-1300.md §4.2, Decision 15A). It was 8; saved maps
+    // keep their value (SMELTED_METAL_REPRICING still moves a 4 to 8 there, with their Charcoal at 3).
+    value: 9.75,
     chance: 0,
     unit: "wagon"
   },
@@ -1509,7 +1512,10 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["fuel"],
     icon: "good-charcoal",
     color: "#d7d2c8",
-    value: 3,
+    // Its Wood (0.0385 pile) and the collier's 0.6 person-day at the 1300 wage, 85% of the value (wage-multiple-1300.md
+    // §4): about 0.05. Charcoal sold at 5½-6 d a quarter of about 70 kg in 1291-1310, 0.026-0.044 a sack
+    // (docs/plan/charcoal-value-1300.md §2.1, §4.1, Decision 14A). It was 3, standing in for the iron furnaces' too few sacks.
+    value: 0.05,
     chance: 0,
 
     unit: "sack",

@@ -18,12 +18,19 @@ import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { recordStockDemand } from "./mineOperations";
 import {
+  getCharcoalPerOreTon,
   getSmelterCrewPeople,
   getSmelterHiringShare,
   getSmelterRequiredWorkers,
   SmelterOperations
 } from "./smelterOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
+
+/**
+ * Charcoal sacks a tonne of iron ore burns (docs/plan/charcoal-value-1300.md, Decision 14A). The iron fixtures keep the
+ * stories they told at one sack a tonne by scaling the charcoal: K times the sacks, each worth 1/K.
+ */
+const K = getCharcoalPerOreTon("iron");
 
 describe("SmelterOperationsModule", () => {
   beforeEach(() => {
@@ -56,11 +63,16 @@ describe("SmelterOperationsModule", () => {
     setGoods([
       { i: 1, name: "Iron Ore", tags: ["ore"], value: 2, unit: "wagon", icon: "iron", color: "#777" },
       { i: 2, name: "Iron Ingot", tags: ["ingot"], value: 4, unit: "wagon", icon: "iron", color: "#777" },
-      { i: 3, name: "Charcoal", tags: ["fuel"], value: 3, unit: "sack", icon: "coal", color: "#333" },
+      { i: 3, name: "Charcoal", tags: ["fuel"], value: 3 / K, unit: "sack", icon: "coal", color: "#333" },
       { i: 4, name: "Slag", tags: ["industrialWaste"], value: 0.5, unit: "wain", icon: "slag", color: "#444" }
     ]);
     setMarkets([
-      { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 20, price: 2 }, 3: { stock: 20, price: 3 } } }
+      {
+        i: 1,
+        centerBurgId: 1,
+        color: "#111",
+        goods: { 1: { stock: 20, price: 2 }, 3: { stock: 20 * K, price: 3 / K } }
+      }
     ]);
     setMineralDeposits([
       {
@@ -125,8 +137,20 @@ describe("SmelterOperationsModule", () => {
 
     expect(getMarkets()[0].goods[1].stock).toBe(10);
     expect(getMarkets()[0].goods[2].stock).toBe(8);
-    expect(getMarkets()[0].goods[3].stock).toBe(10);
+    expect(getMarkets()[0].goods[3].stock).toBeCloseTo(10 * K, 3);
     expect(getMarkets()[0].goods[4].stock).toBe(2.5);
+  });
+
+  it("keeps the ore it draws when the charcoal bounds it and the draw rounds up", () => {
+    // 7 sacks, half drawn: 3.5 / K t of ore, which the 0.0001 rounding of the draw takes up to 0.0413 t, asking for
+    // 0.0022 sacks more than the 3.5 the market gives. That shortfall must not throw away the drawn ore.
+    getMarkets()[0].goods[3].stock = 7;
+    SmelterOperations.generate();
+
+    SmelterOperations.produceMonth();
+
+    expect(getMarkets()[0].goods[1].stock).toBeCloseTo(20 - 0.0413, 4);
+    expect(getMarkets()[0].goods[2].stock).toBeCloseTo(0.0413 * 0.8, 4);
   });
 
   it("smelts its full capacity away from a forest when the market has the charcoal (iron-supply.md §26)", () => {
@@ -170,7 +194,8 @@ describe("SmelterOperationsModule", () => {
 
     expect(getMarkets()[0].goods[1].stock).toBe(10000);
     expect(getMarkets()[0].goods[2].stock).toBe(8000);
-    expect(getMarkets()[0].goods[3].stock).toBe(10);
+    // Silver ore keeps one sack a tonne: 10 t burn 10 of the 20 K sacks.
+    expect(getMarkets()[0].goods[3].stock).toBeCloseTo(20 * K - 10, 3);
     expect(getMarkets()[0].goods[4].stock).toBe(2.5);
   });
 
@@ -421,10 +446,10 @@ describe("SmelterOperationsModule", () => {
     });
 
     it("bounds the Ore by the charcoal the market can give", () => {
-      getMarkets()[0].goods[3].stock = 4;
+      getMarkets()[0].goods[3].stock = 4 * K;
       SmelterOperations.generate();
 
-      // 4 sacks, half burnt a month at one sack a tonne: 2 t a month, 4 t on hand.
+      // 4 K sacks, half burnt a month at K sacks a tonne: 2 t a month, 4 t on hand.
       expect(oreUnits()).toBeCloseTo(4, 5);
     });
 
@@ -447,10 +472,10 @@ describe("SmelterOperationsModule", () => {
       Goods.sync();
       const market = getMarkets()[0];
       market.goods[3].stock = 0;
-      market.goods[5] = { stock: 6, price: 1 };
+      market.goods[5] = { stock: 6 * K, price: 1 };
       SmelterOperations.generate();
 
-      // Half of 6 logs coals 2 sacks: 1 t a month, 2 t on hand.
+      // Half of 6 K logs coals 2 K sacks: 1 t a month, 2 t on hand.
       expect(oreUnits()).toBeCloseTo(2, 5);
     });
 
@@ -458,7 +483,7 @@ describe("SmelterOperationsModule", () => {
       getMarkets()[0].goods[2] = { stock: 5, price: 4 };
       SmelterOperations.generate();
 
-      // Ingot 4 × yield 0.8, less one sack of Charcoal at 3 a tonne of Ore: 0.2 a unit.
+      // Ingot 4 × yield 0.8, less K sacks of Charcoal at 3 / K a tonne of Ore: 0.2 a unit.
       expect(SmelterOreDemand.getBids(1, 1)).toEqual([{ units: 20, pricePerUnit: expect.closeTo(0.2, 5) }]);
       // At value 2 and stock 20, the price is 2 × (D + 5) / 25: it reaches 0.2 below any demand.
       expect(SmelterOreDemand.getAffordableDemand(1, 1, 20, 2)).toBe(0);
@@ -489,20 +514,20 @@ describe("SmelterOperationsModule", () => {
       Goods.sync();
       const market = getMarkets()[0];
       market.goods[2] = { stock: 5, price: 8 };
-      market.goods[3].stock = 4;
+      market.goods[3].stock = 4 * K;
       market.goods[5] = { stock: 0, price: 1 };
       SmelterOperations.generate();
       getSmelterOperations()[0].fuelAccess = 0.4;
       SmelterOperations.recordOreDemand();
 
-      // 10 t a month burns 10 sacks; with half the stock drawn it keeps 20, of which the market has 4. The other
-      // 16 sacks are 24 logs coaled a month, 48 on hand. It pays (8 × 0.8 − 2) / 1.5 a log.
+      // 10 t a month burns 10 K sacks; with half the stock drawn it keeps 20 K, of which the market has 4 K. The
+      // other 16 K sacks are 24 K logs coaled a month, 48 K on hand. It pays (8 × 0.8 − 2) / (1.5 K) a log.
       expect(SmelterOreDemand.getBids(1, 5)).toEqual([
-        { units: expect.closeTo(48, 5), pricePerUnit: expect.closeTo(4.4 / 1.5, 5) }
+        { units: expect.closeTo(48 * K, 3), pricePerUnit: expect.closeTo(4.4 / (1.5 * K), 5) }
       ]);
 
       // A market with the charcoal asks for no Wood.
-      market.goods[3].stock = 20;
+      market.goods[3].stock = 20 * K;
       SmelterOperations.recordOreDemand();
       expect(SmelterOreDemand.getBids(1, 5)).toEqual([]);
     });
@@ -528,7 +553,7 @@ describe("SmelterOperationsModule", () => {
       SmelterOperations.generate();
       expect(SmelterOreDemand.getMarketIds()).toEqual([]);
 
-      getMarkets()[0].goods[3].stock = 20;
+      getMarkets()[0].goods[3].stock = 20 * K;
       getMarkets()[0].goods[2] = { stock: 50, price: 0.4 };
       SmelterOperations.recordOreDemand();
       expect(SmelterOreDemand.getMarketIds()).toEqual([]);
@@ -547,8 +572,8 @@ describe("SmelterOperationsModule", () => {
         destinationMarketId: 1,
         goodId: 3,
         // Four Ingots require five Ore at 80% yield. The smelter retains half its market stock,
-        // so it needs ten Charcoal available to consume those five Ore.
-        requestedUnits: 10
+        // so it needs 10 K Charcoal available to consume those five Ore.
+        requestedUnits: expect.closeTo(10 * K, 5)
       }
     ]);
   });
