@@ -12,7 +12,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getExtractionObserver, type SmelterMonthObservation } from "./extractionObserver";
 import { getFellableWood, harvestWood } from "./forestStock";
-import { Goods, isGoodEnabled } from "./goods-generator";
+import { Goods, hasLegacyCharcoalValue, isGoodEnabled } from "./goods-generator";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { getGuildBonus } from "./guildKnowledge";
 import { Markets } from "./markets-generator";
@@ -54,21 +54,37 @@ const DEFAULT_SECURITY_INVESTMENT = 0;
 /**
  * Medieval ore reduction requires charcoal both as furnace fuel and as the reducing agent. Per
  * tonne of ore: precious-metal ore is counted in kg (goodUnits.ts), the furnace still in tonnes.
- * The ores other than iron keep the sack a tonne they burned while Charcoal was worth 3 a sack, until
- * their own sources are gathered (docs/plan/charcoal-value-1300.md §4.3).
+ * Silver keeps it: a sack a kg of silver ore, about the wood of smelting its lead (0.7-1.0 sacks a kg of
+ * silver) and refining it. So do gold and the modern alloy ores, which have no 1300 sources
+ * (docs/plan/charcoal-value-1300.md §4.3.1). A map still pricing Charcoal at its old 3 burns it for every ore.
  */
 const LEGACY_CHARCOAL_PER_ORE_TON = 1;
+const CHARCOAL_SACK_KG = 50;
 /**
  * Bloomery iron: about 5.3 kg of charcoal a kilogram of iron at Byrkeknott, 1408-09 (Tudeley 1329-54: about 7.8),
  * 106 sacks of 50 kg a tonne of iron (docs/plan/charcoal-value-1300.md §2.2, Decision 14A).
  */
-export const IRON_CHARCOAL_SACKS_PER_INGOT_TON = (5.3 * 1000) / 50;
+export const IRON_CHARCOAL_SACKS_PER_INGOT_TON = (5.3 * 1000) / CHARCOAL_SACK_KG;
+
+/**
+ * Charcoal sacks a tonne of metal burns in its furnaces (docs/plan/charcoal-value-1300.md §2.3, §4.3.1,
+ * Decision 16A). Copper: 25 t, between Falun (20-30 t, 1640-80) and Mansfeld (about 39 t, 1510), the
+ * roasting, matte smelting and refining of sulphide ore. Tin: about 3 t in the blowing house (Pryce, 1778).
+ * Lead: the bole and the ore hearth burned about 1.7 t of wood, not charcoal; counted as the 7 sacks that
+ * wood makes, since the furnace burns its Wood as Charcoal (ensureCharcoalReserve).
+ */
+const CHARCOAL_SACKS_PER_METAL_TON: Readonly<Partial<Record<string, number>>> = {
+  iron: IRON_CHARCOAL_SACKS_PER_INGOT_TON,
+  copper: (25 * 1000) / CHARCOAL_SACK_KG,
+  tin: (3 * 1000) / CHARCOAL_SACK_KG,
+  lead: 7
+};
 
 /** Charcoal sacks a tonne of the commodity's ore burns. */
 export function getCharcoalPerOreTon(commodity: string): number {
-  return commodity === "iron"
-    ? IRON_CHARCOAL_SACKS_PER_INGOT_TON * DEFAULT_SMELTING_YIELD
-    : LEGACY_CHARCOAL_PER_ORE_TON;
+  const perMetalTon = CHARCOAL_SACKS_PER_METAL_TON[commodity];
+  if (perMetalTon === undefined || hasLegacyCharcoalValue()) return LEGACY_CHARCOAL_PER_ORE_TON;
+  return perMetalTon * DEFAULT_SMELTING_YIELD;
 }
 
 /** Charcoal sacks a tonne of a furnace's mixed ores burns, weighted by each ore's capacity. */

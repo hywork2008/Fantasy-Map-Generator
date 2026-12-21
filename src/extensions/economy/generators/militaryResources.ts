@@ -10,6 +10,11 @@ import { rn } from "@/extensions/hostUtils";
 import { getGunpowderDemandTechMultiplier } from "@/generators/technologyProgress";
 import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
 import { getArmsMonthlyReplacementShare, getArmsSetsPerSoldier } from "./armsStockpile";
+import {
+  GUNPOWDER_CHARCOAL_PER_BARREL,
+  GUNPOWDER_SALTPETER_PER_BARREL,
+  GUNPOWDER_SULFUR_PER_BARREL
+} from "./gunpowderRecipe";
 import { Markets } from "./markets-generator";
 import { isMountedUnit } from "./militaryLogistics";
 import {
@@ -371,14 +376,14 @@ export class MilitaryResourcesModule {
     // cycle. Artillery's own lead use (grapeshot/lining) is unrelated to small-arm Bullets, so
     // it's still drawn directly below.
     demand.lead = rn(artillery * ARTILLERY_LEAD_PER_GUN, 4);
-    // Mirrors Gunpowder's own recipe ratio in goods-generator.ts (75% Saltpeter / 10% Sulfur /
-    // 15% Charcoal, the historical "corned powder" composition) — kept as a literal duplicate
-    // here because this ledger reports the raw-material breakdown behind Gunpowder demand for
-    // display purposes without drawing a second time on the market (see comment above). "coal"
-    // is this ledger's field name for that Charcoal share, not the separate mined-fuel Coal Good.
-    demand.saltpeter = rn(gunpowder * 0.75, 4);
-    demand.sulfur = rn(gunpowder * 0.1, 4);
-    demand.coal = rn(gunpowder * 0.15, 4);
+    // Gunpowder's own recipe in goods-generator.ts (75% Saltpeter / 10% Sulfur / 15% Charcoal
+    // by weight, the historical "corned powder" composition, in the goods' units): this ledger
+    // reports the raw-material breakdown behind Gunpowder demand for display purposes without
+    // drawing a second time on the market (see comment above). "coal" is this ledger's field
+    // name for that Charcoal share, not the separate mined-fuel Coal Good.
+    demand.saltpeter = rn(gunpowder * GUNPOWDER_SALTPETER_PER_BARREL, 4);
+    demand.sulfur = rn(gunpowder * GUNPOWDER_SULFUR_PER_BARREL, 4);
+    demand.coal = rn(gunpowder * GUNPOWDER_CHARCOAL_PER_BARREL, 4);
 
     // Firearm units carry a personal firearm (Muskets, a finished Good distinct from Gunpowder/
     // Bullets above — see goods-generator.ts) instead of generic Arms. The procurement signal

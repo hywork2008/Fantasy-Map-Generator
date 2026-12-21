@@ -74,7 +74,7 @@ import {
   isOrchardDrink,
   KILOGRAMS_PER_CHEESE_LOT
 } from "./foodLots";
-import { getRecipeCostBasis, hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
+import { getRecipeCostChoice, hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import {
   ensureContainerCirculation,
   getFoodProcessingProductionHeadroom,
@@ -2258,7 +2258,8 @@ export class MarketsModule {
       .filter(good => !good.tags.includes("stapleFood") && !hasSettledPrice(good));
     const consumerDemandFactors = this.collectConsumerDemand(goods);
     const industrialDemandFactors = this.collectIndustrialDemand(goods, consumerDemandFactors);
-    const avgIngredientsCostByGood = this.calculateAverageBaseCostByGood(goods);
+    const { average: avgIngredientsCostByGood, byRecipe: recipeBaseCostsByGood } =
+      this.calculateAverageBaseCostByGood(goods);
     const populationByMarket = this.calculatePopulationByMarket();
     const textilePopulationByMarket = this.calculateTextilePopulationByMarket();
     // Ore and Ingots have no cell distribution and no recipe, so neither pass priced them: their
@@ -2488,7 +2489,7 @@ export class MarketsModule {
             return [{ goodId: ing.i, amount }];
           });
         });
-        const avgMarketCost = getRecipeCostBasis(
+        const costChoice = getRecipeCostChoice(
           good.name,
           recipeEntries,
           goodId => ingredientRows.get(goodId)?.price ?? 0,
@@ -2496,9 +2497,17 @@ export class MarketsModule {
           isReturnableDrink(good.name) ? isDrinkContainerId : undefined,
           makeable
         );
+        const avgMarketCost = costChoice.cost;
         marketGood.costBasis = rn(avgMarketCost, 2);
 
-        const avgBaseCost = avgIngredientsCostByGood[good.i] ?? 0;
+        // The value added is read from the same recipe as the cost: a Tools price over its iron, with the iron
+        // route's markup, not the mean of the iron and bronze routes (docs/plan/charcoal-value-1300.md Decision 21A).
+        const avgBaseCost =
+          (costChoice.recipeIndex === undefined
+            ? undefined
+            : recipeBaseCostsByGood[good.i]?.[costChoice.recipeIndex]) ??
+          avgIngredientsCostByGood[good.i] ??
+          0;
         const baseMarkup = Math.max(0, good.value - avgBaseCost) * priceLevel;
 
         const consumerDemand = consumerDemandFactors[good.i] || 0;
@@ -5023,7 +5032,7 @@ export class MarketsModule {
     }
     return {
       spareLabor,
-      avgBaseCost: this.calculateAverageBaseCostByGood(goods),
+      avgBaseCost: this.calculateAverageBaseCostByGood(goods).average,
       populationRate: Math.max(1, this.worldContext.populationRate || 1)
     };
   }
@@ -5143,8 +5152,10 @@ export class MarketsModule {
     }
   }
 
-  private calculateAverageBaseCostByGood(goods: Good[]): number[] {
+  /** Each good's recipes' ingredients at their values, one by one and averaged (a drink's containers as one choice). */
+  private calculateAverageBaseCostByGood(goods: Good[]): { average: number[]; byRecipe: number[][] } {
     const avgBaseCostByGood = new Array(goods.length);
+    const byRecipe: number[][] = [];
     for (const good of goods) {
       if (!good.recipes?.length) continue;
       const entries = good.recipes.map(recipe =>
@@ -5161,8 +5172,9 @@ export class MarketsModule {
         ? cheapestContainerChoiceCosts(entries, costs, isDrinkContainerId)
         : costs;
       avgBaseCostByGood[good.i] = choices.reduce((total, cost) => total + cost, 0) / choices.length;
+      byRecipe[good.i] = costs;
     }
-    return avgBaseCostByGood;
+    return { average: avgBaseCostByGood, byRecipe };
   }
 
   private calculatePopulationByMarket(): number[] {

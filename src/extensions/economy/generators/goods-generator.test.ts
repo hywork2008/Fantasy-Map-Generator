@@ -26,6 +26,7 @@ import {
   migrateBeeswaxByproduct,
   migrateCastileSoapGood,
   migrateColdLandShoreDeposits,
+  migrateCopperCharcoalValues,
   migrateCostShareValues,
   migrateDyeCropGoods,
   migrateDyedWoolClothGoods,
@@ -352,10 +353,18 @@ describe("GoodsModule", () => {
         // The physical resin route costs more than Tar at baseline prices; it is a fallback
         // for locally cheap resin, rather than a reason to create 45 kg of material for free.
         // Cloth from wool is the same: Wool Cloth is the wool route, and Cloth takes wool only where
-        // it sells well under its value (docs/plan/wool-chain-prices-1300.md §4).
+        // it sells well under its value (docs/plan/wool-chain-prices-1300.md §4). So are the bronze routes
+        // of Tools, Cauldrons and Sculptures, since copper is priced over its 1300 charcoal
+        // (docs/plan/charcoal-value-1300.md Decision 17A): iron and marble are their routes.
         const fallback = (name: string, input: string) =>
           good.name === name && Object.keys(recipe).some(id => goodsById.get(+id)?.name === input);
-        if (fallback("Tar", "Resin") || fallback("Cloth", "Wool")) {
+        if (
+          fallback("Tar", "Resin") ||
+          fallback("Cloth", "Wool") ||
+          fallback("Tools", "Bronze") ||
+          fallback("Cauldrons", "Bronze") ||
+          fallback("Sculptures", "Bronze")
+        ) {
           expect(hasViableFoodProcessingMargin(good.name, good.value, ingredientCost * 0.5, 0)).toBe(true);
           continue;
         }
@@ -687,9 +696,10 @@ describe("GoodsModule", () => {
     expect(sulfur?.trade).toBeDefined();
     expect(gunpowder?.recipes).toContainEqual(
       expect.objectContaining({
-        [byName.get("Saltpeter")!.i]: 0.75,
-        [sulfur!.i]: 0.1,
-        [byName.get("Charcoal")!.i]: 0.15
+        // 75 / 10 / 15 by weight of a 108 kg barrel: tonnes of Saltpeter and Sulfur, 50 kg sacks of Charcoal.
+        [byName.get("Saltpeter")!.i]: expect.closeTo(0.081, 6),
+        [sulfur!.i]: expect.closeTo(0.0108, 6),
+        [byName.get("Charcoal")!.i]: expect.closeTo(0.324, 6)
       })
     );
     expect(gunpowder?.demandCoverage).toEqual({});
@@ -1471,6 +1481,25 @@ describe("GoodsModule", () => {
     expect(byName("Bullets").value).toBeCloseTo(9 * 1.8, 2);
     expect(byName("Tin Ingot").value).toBe(12);
     expect(migrateSmeltedMetalValues()).toBe(false);
+  });
+
+  it("reprices copper and bronze only in a saved catalogue whose Charcoal is already at its 1300 value", () => {
+    goodsModule.restoreDefaults();
+    const byName = (name: string) => getGoods().find(good => good.name === name)!;
+    byName("Copper Ingot").value = 8.5;
+    byName("Bronze").value = 10;
+    byName("Charcoal").value = 3;
+
+    // Charcoal still at 3: its copper furnaces burn the old sack a tonne, and the copper keeps its value.
+    expect(migrateCopperCharcoalValues()).toBe(false);
+    expect(byName("Copper Ingot").value).toBe(8.5);
+
+    byName("Charcoal").value = 0.05;
+    byName("Bronze").value = 15; // set by the player in the Goods editor
+    expect(migrateCopperCharcoalValues()).toBe(true);
+    expect(byName("Copper Ingot").value).toBe(35.2);
+    expect(byName("Bronze").value).toBe(15);
+    expect(migrateCopperCharcoalValues()).toBe(false);
   });
 
   it("reprices the textiles, flour and bread of a saved catalogue only where the old figures are still in place", () => {

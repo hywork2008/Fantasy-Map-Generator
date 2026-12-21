@@ -12,7 +12,7 @@ describe("food-processing economics", () => {
     expect(hasViableFoodProcessingMargin("Barrels", 2, 1.99, 0.5)).toBe(true);
   });
 
-  it("prices ale from the cheapest grain the market holds, and other goods from the mean of their recipes", () => {
+  it("prices every good from the cheapest recipe the market holds, and from the mean of its recipes when it holds none", () => {
     // Barley 1, Wheat 2, Oats 3, Barrels 4; one recipe per grain, each with 0.4 Barrels.
     const price = [0, 0.72, 0.96, 0.68, 0.03];
     const recipes = [1, 2, 3].map(grain => [
@@ -46,6 +46,7 @@ describe("food-processing economics", () => {
         () => 0
       )
     ).toBeCloseTo(mean, 6);
+    // Not only ale: Liquor, like Tools over iron rather than scarce bronze (charcoal-value-1300.md Decision 21A).
     expect(
       getRecipeCostBasis(
         "Liquor",
@@ -53,7 +54,7 @@ describe("food-processing economics", () => {
         id => price[id],
         id => beforeHarvest[id]
       )
-    ).toBeCloseTo(mean, 6);
+    ).toBeCloseTo(0.972, 6);
   });
 
   it("prices glass from the alkali the market holds, not from barilla it lacks or soda ash not yet known", () => {

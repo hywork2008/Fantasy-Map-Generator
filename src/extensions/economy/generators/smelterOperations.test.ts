@@ -22,6 +22,7 @@ import {
   getSmelterCrewPeople,
   getSmelterHiringShare,
   getSmelterRequiredWorkers,
+  IRON_CHARCOAL_SACKS_PER_INGOT_TON,
   SmelterOperations
 } from "./smelterOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
@@ -30,7 +31,7 @@ import { SmelterOreDemand } from "./smelterOreDemand";
  * Charcoal sacks a tonne of iron ore burns (docs/plan/charcoal-value-1300.md, Decision 14A). The iron fixtures keep the
  * stories they told at one sack a tonne by scaling the charcoal: K times the sacks, each worth 1/K.
  */
-const K = getCharcoalPerOreTon("iron");
+const K = IRON_CHARCOAL_SACKS_PER_INGOT_TON * 0.8;
 
 describe("SmelterOperationsModule", () => {
   beforeEach(() => {
@@ -435,6 +436,30 @@ describe("SmelterOperationsModule", () => {
     expect(market.goods[1].stock).toBeLessThan(20);
   });
 
+  it("burns each metal's 1300 charcoal, and the old sack a tonne while Charcoal is still worth 3", () => {
+    const charcoalGood = (value: number) => ({
+      i: 3,
+      name: "Charcoal",
+      tags: ["fuel"],
+      value,
+      unit: "sack",
+      icon: "coal",
+      color: "#333"
+    });
+    // Sacks a tonne of metal times the 0.8 yield (docs/plan/charcoal-value-1300.md §4.3.1).
+    setGoods([charcoalGood(0.05)]);
+    expect(getCharcoalPerOreTon("iron")).toBeCloseTo(84.8, 6);
+    expect(getCharcoalPerOreTon("copper")).toBeCloseTo(400, 6);
+    expect(getCharcoalPerOreTon("tin")).toBeCloseTo(48, 6);
+    expect(getCharcoalPerOreTon("lead")).toBeCloseTo(5.6, 6);
+    expect(getCharcoalPerOreTon("silver")).toBe(1);
+    expect(getCharcoalPerOreTon("gold")).toBe(1);
+
+    setGoods([charcoalGood(3)]);
+    for (const commodity of ["iron", "copper", "tin", "lead", "silver"])
+      expect(getCharcoalPerOreTon(commodity)).toBe(1);
+  });
+
   describe("Ore stock the furnaces need (docs/plan/iron-supply.md §11.5)", () => {
     const oreUnits = () => SmelterOreDemand.getBids(1, 1).reduce((sum, bid) => sum + bid.units, 0);
 
@@ -461,7 +486,7 @@ describe("SmelterOperationsModule", () => {
           i: 3,
           name: "Charcoal",
           tags: ["fuel"],
-          value: 3,
+          value: 3 / K,
           unit: "sack",
           icon: "coal",
           color: "#333",
@@ -503,7 +528,7 @@ describe("SmelterOperationsModule", () => {
           i: 3,
           name: "Charcoal",
           tags: ["fuel"],
-          value: 3,
+          value: 3 / K,
           unit: "sack",
           icon: "coal",
           color: "#333",

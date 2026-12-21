@@ -47,6 +47,11 @@ import {
   type TradeScale,
   type TradeTrend
 } from "./goodsGeneratorTypes";
+import {
+  GUNPOWDER_CHARCOAL_PER_BARREL,
+  GUNPOWDER_SALTPETER_PER_BARREL,
+  GUNPOWDER_SULFUR_PER_BARREL
+} from "./gunpowderRecipe";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
 import { MEDIEVAL_ARMOUR_GOOD_NAMES, MEDIEVAL_ARMOUR_GOODS, MEDIEVAL_ARMOUR_PIECES } from "./medievalArmourContracts";
 import { RENNET_BARRELS_PER_CHEESE_LOT } from "./rennet";
@@ -678,8 +683,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["ingot", "metal"],
     icon: "good-copper",
     color: "#b87333",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 8.5,
+    // The SMELTED_METAL_REPRICING rule, 1.25 × (ore 2.5 + charcoal) ÷ 0.8, with 400 sacks a tonne of ore at 0.05
+    // (smelterOperations.ts, 25 t of charcoal a tonne of copper): 35.2. Copper and brass averaged 26s 3d the 112 lb in
+    // medieval England, about 50 a tonne (docs/plan/charcoal-value-1300.md §2.4, §4.3.1, Decision 17A). It was 8.5;
+    // maps made with Charcoal at 0.05 move to it (COPPER_CHARCOAL_REPRICING), maps with Charcoal at 3 keep it.
+    value: 35.2,
     chance: 0,
     unit: "wagon"
   },
@@ -1989,13 +1997,12 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["military"],
     icon: "good-bronze",
     color: "#e46f21",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 10,
+    // Bell and pot metal: a tonne of nine parts copper to one of tin, with the smiths' 0.1 kg of charcoal a kg
+    // (2 sacks, docs/plan/charcoal-value-1300.md §4.3.2, Decisions 17A and 19A). Its value is 1.25 × its materials
+    // (35.2 × 0.9 + 9.5 × 0.1 + 2 × 0.05): 40.9. It was 10, with half a tonne of either metal making a tonne.
+    value: 40.9,
     chance: 0,
-    recipes: [
-      { "Copper Ingot": 0.5, Charcoal: 1 },
-      { "Tin Ingot": 0.5, Charcoal: 1 }
-    ],
+    recipes: [{ "Copper Ingot": 0.9, "Tin Ingot": 0.1, Charcoal: 2 }],
     unit: "wagon",
     multipliers: { cultureType: { Highland: 1.2 } }
   },
@@ -2106,7 +2113,7 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Gunpowder",
-    // Recipe is a literal composition-by-weight for one "barrel", not an arbitrary cost bundle
+    // Recipe is a literal composition-by-weight for one 108 kg "barrel" (GUNPOWDER_SALTPETER_PER_BARREL), not an arbitrary cost bundle
     // like most other Goods recipes: 75% Saltpeter / 10% Sulfur / 15% Charcoal is the classic
     // "corned powder" ratio (Wikipedia's "Gunpowder" article cites the same figures) that
     // European powder-makers had already converged on by the Age of Exploration (~1450-1600,
@@ -2128,7 +2135,11 @@ export const GOODS_DATA: GoodData[] = [
     value: 12,
     chance: 0,
     recipes: [
-      { Saltpeter: 0.75, Sulfur: 0.1, Charcoal: 0.15 },
+      {
+        Saltpeter: GUNPOWDER_SALTPETER_PER_BARREL,
+        Sulfur: GUNPOWDER_SULFUR_PER_BARREL,
+        Charcoal: GUNPOWDER_CHARCOAL_PER_BARREL
+      },
       { Cotton: 0.2, "Nitric Acid": 0.3, "Sulfuric Acid": 0.1 }
     ],
     unit: "barrel",
@@ -3254,7 +3265,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "metal"],
     icon: "good-copper-wire",
     color: "#c98a4b",
-    value: 16,
+    // Its copper went from 8.5 to 35.2 a tonne (docs/plan/charcoal-value-1300.md Decision 17A); the value keeps its
+    // 1.39 times its materials: 53. It was 16.
+    value: 53,
     chance: 0,
     recipes: [{ "Copper Ingot": 1, Glass: 0.2, "Machine Parts": 0.1 }],
     unit: "coil",
@@ -3307,7 +3320,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "capital"],
     icon: "good-marine-engine",
     color: "#3a4a55",
-    value: 70,
+    // Its copper went from 8.5 to 35.2 a tonne (docs/plan/charcoal-value-1300.md Decision 17A); the value keeps its
+    // 1.14 times its materials: 85. It was 70.
+    value: 85,
     chance: 0,
     recipes: [{ Steel: 1.5, "Machine Parts": 2, "Copper Ingot": 0.5 }],
     unit: "engine",
@@ -5928,6 +5943,44 @@ export function migrateSmeltedMetalValues(): boolean {
     const [before, after] = repricing.map(value => rn(value * multiplier, 2));
     if (good.value !== before) continue;
     good.value = after;
+    changed = true;
+  }
+  return changed;
+}
+
+/** Charcoal's value before docs/plan/charcoal-value-1300.md Decision 14A, when every ore burned a sack a tonne. */
+const LEGACY_CHARCOAL_VALUE = 3;
+
+/**
+ * Whether the catalogue still prices Charcoal at its old 3 or more. Its ingots were priced over a sack a tonne of
+ * ore, so its furnaces keep burning that (smelterOperations.ts getCharcoalPerOreTon): at the 1300 sacks they would
+ * pay more for charcoal than their metal fetches (docs/plan/charcoal-value-1300.md §4.3.4).
+ */
+export function hasLegacyCharcoalValue(): boolean {
+  const charcoal = getGoods().find(good => good.name === "Charcoal");
+  return (charcoal?.value ?? 0) >= LEGACY_CHARCOAL_VALUE;
+}
+
+/**
+ * Copper and Bronze before and after docs/plan/charcoal-value-1300.md Decision 17A, for maps made with Charcoal
+ * already at its 1300 value: their copper furnaces now burn 400 sacks a tonne of ore.
+ */
+export const COPPER_CHARCOAL_REPRICING: Readonly<Record<string, readonly [before: number, after: number]>> = {
+  "Copper Ingot": [8.5, 35.2],
+  Bronze: [10, 40.9]
+};
+
+/**
+ * Applies COPPER_CHARCOAL_REPRICING to a saved catalogue whose Charcoal is no longer at its old value. Only a value
+ * still at its old default is changed, so a value the player set in the Goods editor is kept.
+ */
+export function migrateCopperCharcoalValues(): boolean {
+  if (hasLegacyCharcoalValue()) return false;
+  let changed = false;
+  for (const good of getGoods()) {
+    const repricing = COPPER_CHARCOAL_REPRICING[good.name];
+    if (!repricing || good.value !== repricing[0]) continue;
+    good.value = repricing[1];
     changed = true;
   }
   return changed;
