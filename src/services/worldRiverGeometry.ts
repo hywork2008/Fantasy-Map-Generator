@@ -1,6 +1,7 @@
 import type { WorldContext } from "@/context/worldContext";
 import type { River } from "@/types/models";
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { objectId } from "@/utils/objectId";
 import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverExitPoint } from "@/utils/riverShape";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { findRiverCoastCut, riverCenterline, riverMouthAtCoast } from "./riverCoastCut";
@@ -144,14 +145,45 @@ function settleEndWidth(widths: number[], end: { arcFraction: number } | null | 
 }
 
 /** Cache-key part for the coast cut; empty on maps without `riverMouthAtCoast`, so legacy keys stay. */
+/**
+ * The coast cut of each river input already measured, per pack. The cut follows the river's own input (its
+ * cells, points, flux and heights) and the coastline (features, heights, cell sites and map size), so the
+ * settlement geometry's input check (SettlementGeometrySession.prepare) no longer meanders every river and
+ * walks its mouth against the coast each time it is called: about 125 ms a call on a world map of 155 rivers.
+ * Only each river's latest input is kept, so a river whose flux changes does not grow the cache.
+ */
+const coastCuts = new WeakMap<object, Map<number, { key: string; result: unknown[] }>>();
+
 function coastCutKey(
   world: Readonly<WorldContext>,
   river: Readonly<River>,
   source: WorldRiverSource | { reason: string }
 ): unknown[] {
   if (!riverMouthAtCoast(world) || "reason" in source) return [];
+  const { pack } = world;
+  let cuts = coastCuts.get(pack);
+  if (!cuts) {
+    cuts = new Map();
+    coastCuts.set(pack, cuts);
+  }
+  const key = JSON.stringify([
+    river.i,
+    river.cells,
+    source,
+    objectId(pack.features),
+    objectId(pack.cells.h),
+    objectId(pack.cells.f),
+    objectId(pack.cells.p),
+    pack.cells.i.length,
+    world.graphWidth,
+    world.graphHeight
+  ]);
+  const cached = cuts.get(river.i);
+  if (cached?.key === key) return cached.result;
   const cut = findRiverCoastCut(world, river, meanderSource(source));
-  return [["coast-cut", cut ? [cut.segment, cut.point] : null]];
+  const result = [["coast-cut", cut ? [cut.segment, cut.point] : null]];
+  cuts.set(river.i, { key, result });
+  return result;
 }
 
 /** Exact physical inputs, before meandering and curve construction. Metadata such as

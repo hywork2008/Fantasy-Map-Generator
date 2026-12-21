@@ -51,6 +51,7 @@ import { allowsGeneratedSeaLanes } from "@/utils/frontierStartMode";
 import { isLand } from "@/utils/graphUtils";
 import { normalizeHeightExponent } from "@/utils/height";
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { objectId } from "@/utils/objectId";
 import { isTrueOceanPortBurg } from "@/utils/oceanPort";
 import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
 import { isRiverLane, isSeaLane } from "@/utils/routeVessel";
@@ -353,19 +354,6 @@ const suffixes: Record<string, Record<string, number>> = {
   trails: { trail: 4, path: 1, track: 1, pass: 1 },
   searoutes: { "sea route": 5, lane: 2, passage: 1, seaway: 1 }
 };
-
-/** A number naming an object for as long as it lives, so a fingerprint can tell a replaced array from the same one. */
-const objectIds = new WeakMap<object, number>();
-let nextObjectId = 1;
-function objectId(value: object | undefined | null): number {
-  if (!value) return 0;
-  let id = objectIds.get(value);
-  if (id === undefined) {
-    id = nextObjectId++;
-    objectIds.set(value, id);
-  }
-  return id;
-}
 
 class RoutesModule {
   worldContext: WorldContext = worldContext;

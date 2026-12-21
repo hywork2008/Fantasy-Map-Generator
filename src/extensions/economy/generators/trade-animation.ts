@@ -54,6 +54,26 @@ export class TradeAnimationModule {
     isPavedRoute: Map<number, boolean>;
     routeById: Map<number, RouteGeometry>;
   } | null = null;
+  /**
+   * Travel days of one directed route edge, without the port transfer, keyed `from:to:routeId:type`
+   * (`getEdgeTravelDays`). Valid for the settings in `edgeDaysSignature` and the route lookup it was
+   * read with: cleared with the route cache, or when the caravan, draft-animal, height or scale settings
+   * change. A route search relaxes the same edges thousands of times a month (each relaxation re-read the
+   * edge's points and graded every leg).
+   */
+  private edgeDaysCache = new Map<string, number>();
+  private edgeDaysSignature = "";
+  private edgeDaysHeights: unknown = null;
+  /** Each cell's route edges (`cells.routes`), rebuilt when routes are added or removed. */
+  private routeEdgesCache: {
+    routes: unknown;
+    cellRoutes: unknown;
+    routeCount: number;
+    byCell: Map<number, { toCell: number; routeId?: number; type: RouteSegmentType }[]>;
+  } | null = null;
+  /** Search arrays reused between route searches; only the states a search touched are reset after it. */
+  private searchScratch: { dist: Float64Array; prevCell: Int32Array; prevState: Int32Array; touched: number[] } | null =
+    null;
 
   bind(deps: { draw: DrawFn; clear: ClearFn; isLayerOn: () => boolean }): void {
     this.drawFn = deps.draw;
@@ -116,6 +136,7 @@ export class TradeAnimationModule {
     const cached = this.routePathCache.get(cacheKey);
     if (cached !== undefined) return cached;
 
+    this.syncEdgeDaysCache();
     // A sea-only connection is intentionally chosen even when a mixed route is shorter. Ports
     // should use their established sea lane instead of needlessly unloading cargo inland.
     const riverGraph = buildRiverNavigationGraph(getWorldContext().pack);
@@ -134,6 +155,54 @@ export class TradeAnimationModule {
   clearRouteCache(): void {
     this.routePathCache.clear();
     this.routeLookupCache = null;
+    this.edgeDaysCache.clear();
+    this.routeEdgesCache = null;
+  }
+
+  /** Clears the edge travel days when a setting they are graded with has changed since they were cached. */
+  private syncEdgeDaysCache(): void {
+    const world = getWorldContext();
+    const movement = CaravanMovement.getOptions();
+    const animal = getDraftAnimalType(undefined);
+    const signature = [
+      movement.landKmPerDay,
+      movement.seaKmPerDay,
+      movement.riverKmPerDay,
+      movement.gradeEffectStrength,
+      movement.merchantRoutePreference,
+      animal.speedMultiplier,
+      animal.gradeSensitivity,
+      normalizeHeightExponent(mapSetting("heightExponent")),
+      world.distanceScale,
+      world.pack.cells.h.length
+    ].join(":");
+    if (signature === this.edgeDaysSignature && this.edgeDaysHeights === world.pack.cells.h) return;
+    this.edgeDaysSignature = signature;
+    this.edgeDaysHeights = world.pack.cells.h;
+    this.edgeDaysCache.clear();
+  }
+
+  /** Reusable search arrays sized for `size` states, all at their unvisited values. */
+  private getSearchScratch(size: number) {
+    if (!this.searchScratch || this.searchScratch.dist.length !== size) {
+      this.searchScratch = {
+        dist: new Float64Array(size).fill(Infinity),
+        prevCell: new Int32Array(size).fill(-1),
+        prevState: new Int32Array(size).fill(-1),
+        touched: []
+      };
+    }
+    return this.searchScratch;
+  }
+
+  /** Puts the states a search touched back to unvisited. */
+  private resetSearchScratch(scratch: NonNullable<TradeAnimationModule["searchScratch"]>): void {
+    for (const state of scratch.touched) {
+      scratch.dist[state] = Infinity;
+      scratch.prevCell[state] = -1;
+      scratch.prevState[state] = -1;
+    }
+    scratch.touched.length = 0;
   }
 
   private getRouteLookup(): {
@@ -169,12 +238,35 @@ export class TradeAnimationModule {
     // State encoding: stateId = cell * 3 + mode index. Retaining the prior mode makes the
     // port transfer penalty apply correctly to land/sea/river changes.
     const maxState = cells.h.length * 3;
-    const distArr = new Float64Array(maxState).fill(Infinity);
-    const prevCellArr = new Int32Array(maxState).fill(-1);
-    const prevStateArr = new Int32Array(maxState).fill(-1); // -1 = came directly from startCell
+    const scratch = this.getSearchScratch(maxState);
+    try {
+      return this.searchRoutePath(startCell, endCell, seaOnly, riverGraph, cellRoutes, isSeaRoute, routeById, scratch);
+    } finally {
+      this.resetSearchScratch(scratch);
+    }
+  }
+
+  private searchRoutePath(
+    startCell: number,
+    endCell: number,
+    seaOnly: boolean,
+    riverGraph: ReturnType<typeof buildRiverNavigationGraph>,
+    cellRoutes: Record<number, Record<number, number>>,
+    isSeaRoute: Map<number, boolean>,
+    routeById: Map<number, RouteGeometry>,
+    scratch: NonNullable<TradeAnimationModule["searchScratch"]>
+  ): RoutePath | null {
+    const { dist: distArr, prevCell: prevCellArr, prevState: prevStateArr, touched } = scratch;
+    // -1 in prevStateArr = came directly from startCell. A state's first write is recorded in `touched`.
+    const write = (state: number, cost: number, prevCell: number, prevState: number) => {
+      if (distArr[state] === Infinity) touched.push(state);
+      distArr[state] = cost;
+      prevCellArr[state] = prevCell;
+      prevStateArr[state] = prevState;
+    };
 
     // Prevent startCell from ever being re-enqueued.
-    for (let modeIndex = 0; modeIndex < 3; modeIndex++) distArr[startCell * 3 + modeIndex] = 0;
+    for (let modeIndex = 0; modeIndex < 3; modeIndex++) write(startCell * 3 + modeIndex, 0, -1, -1);
 
     const queue = new FlatQueue<number>();
     for (const edge of this.getOutgoingEdges(startCell, cellRoutes, isSeaRoute, riverGraph)) {
@@ -183,8 +275,7 @@ export class TradeAnimationModule {
       const cost = this.getEdgeTravelDays(startCell, edge.toCell, edge.routeId, edge.type, undefined, routeById);
       const state = edge.toCell * 3 + this.getModeIndex(edge.type);
       if (cost < distArr[state]) {
-        distArr[state] = cost;
-        prevCellArr[state] = startCell;
+        write(state, cost, startCell, prevStateArr[state]);
         queue.push(state, cost);
       }
     }
@@ -208,9 +299,7 @@ export class TradeAnimationModule {
         const nextState = edge.toCell * 3 + this.getModeIndex(edge.type);
 
         if (newCost < distArr[nextState]) {
-          distArr[nextState] = newCost;
-          prevCellArr[nextState] = cell;
-          prevStateArr[nextState] = stateId;
+          write(nextState, newCost, cell, stateId);
           queue.push(nextState, newCost);
         }
       }
@@ -287,11 +376,23 @@ export class TradeAnimationModule {
     isSeaRoute: Map<number, boolean>,
     riverGraph: ReturnType<typeof buildRiverNavigationGraph>
   ): { toCell: number; routeId?: number; type: RouteSegmentType }[] {
-    const edges: { toCell: number; routeId?: number; type: RouteSegmentType }[] = [];
-    for (const [toCell, routeId] of Object.entries(cellRoutes[cell] ?? {})) {
-      edges.push({ toCell: Number(toCell), routeId, type: isSeaRoute.get(routeId) ? "sea" : "land" });
+    const routes = getWorldContext().pack.routes;
+    const cache = this.routeEdgesCache;
+    if (!cache || cache.routes !== routes || cache.cellRoutes !== cellRoutes || cache.routeCount !== routes.length)
+      this.routeEdgesCache = { routes, cellRoutes, routeCount: routes.length, byCell: new Map() };
+    const byCell = this.routeEdgesCache!.byCell;
+    let routeEdges = byCell.get(cell);
+    if (!routeEdges) {
+      routeEdges = [];
+      for (const [toCell, routeId] of Object.entries(cellRoutes[cell] ?? {})) {
+        routeEdges.push({ toCell: Number(toCell), routeId, type: isSeaRoute.get(routeId) ? "sea" : "land" });
+      }
+      byCell.set(cell, routeEdges);
     }
-    for (const edge of riverGraph.getOutgoing(cell)) edges.push({ toCell: edge.toCellId, type: "river" });
+    const riverEdges = riverGraph.getOutgoing(cell);
+    if (!riverEdges.length) return routeEdges;
+    const edges = [...routeEdges];
+    for (const edge of riverEdges) edges.push({ toCell: edge.toCellId, type: "river" });
     return edges;
   }
 
@@ -341,11 +442,28 @@ export class TradeAnimationModule {
     previousType: RouteSegmentType | undefined,
     routeById: Map<number, RouteGeometry>
   ): number {
+    // The mode change happens at fromCell, so that burg's harbour works are what shorten it.
+    const transferDays = previousType !== undefined && previousType !== type ? getPortTransferPenaltyDays(fromCell) : 0;
+    const key = `${fromCell}:${toCell}:${routeId ?? "-"}:${type}`;
+    let days = this.edgeDaysCache.get(key);
+    if (days === undefined) {
+      days = this.getEdgeBaseTravelDays(fromCell, toCell, routeId, type, routeById);
+      this.edgeDaysCache.set(key, days);
+    }
+    return days + transferDays;
+  }
+
+  /** `getEdgeTravelDays` without the port transfer: the same for every search under the same settings. */
+  private getEdgeBaseTravelDays(
+    fromCell: number,
+    toCell: number,
+    routeId: number | undefined,
+    type: RouteSegmentType,
+    routeById: Map<number, RouteGeometry>
+  ): number {
     const world = getWorldContext();
     const movement = CaravanMovement.getOptions();
     const points = this.extractEdgePoints(fromCell, toCell, routeId, routeById);
-    // The mode change happens at fromCell, so that burg's harbour works are what shorten it.
-    const transferDays = previousType !== undefined && previousType !== type ? getPortTransferPenaltyDays(fromCell) : 0;
 
     if (type === "sea" || type === "river") {
       const speed = type === "river" ? movement.riverKmPerDay : movement.seaKmPerDay;
@@ -357,7 +475,7 @@ export class TradeAnimationModule {
           points[index + 1][1] - points[index][1]
         );
       }
-      return (distanceMapUnits * world.distanceScale) / speed + transferDays;
+      return (distanceMapUnits * world.distanceScale) / speed;
     }
 
     if (movement.landKmPerDay <= 0) return Infinity;
@@ -378,7 +496,7 @@ export class TradeAnimationModule {
     // equal length — the same multiplier calculateRouteDurationDays applies to the resulting
     // segment. An off-route wilderness hop has no surface to judge and keeps the plain speed.
     const surface = routeId === undefined ? 1 : getSurfaceSpeedMultiplier(this.isPavedRouteId(routeId) ? 1 : 0);
-    return days / surface + transferDays;
+    return days / surface;
   }
 
   /** True when this route id is metalled track (`roads`/`railways`) rather than a trail. */

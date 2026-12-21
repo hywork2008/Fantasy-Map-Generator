@@ -19,7 +19,9 @@
  */
 import type { WorldContext } from "@/context/worldContext";
 import type { Burg } from "@/types/models";
+import type { FractalizedShape } from "@/utils/coastlineFractal";
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { objectId } from "@/utils/objectId";
 import { DrawnLand } from "./drawnLand";
 import { deriveHarbours } from "./harbourModel";
 import { evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";
@@ -443,12 +445,41 @@ export class WaterLaneMesh {
  * The sea quays lanes may end at. Ports whose harbour has no valid sea quay, or whose quay reaches
  * no clear water over drawn water, are left out (they keep their harbour, without sea lanes).
  */
+/**
+ * The drawn land, the water mesh and the coast shapes of a pack: they follow the coastline alone, not the ports,
+ * so a port joined during the simulation reuses them (and the mesh's memoised exits) instead of drawing the whole
+ * coast again, about 80 of the 160 ms a call took on a world map. Kept per pack and dropped with it; rebuilt when
+ * the features, heights, cell sites, map size or scale change.
+ */
+const harbourGeometry = new WeakMap<
+  object,
+  { key: string; land: DrawnLand; mesh: WaterLaneMesh; shapes: Map<number, FractalizedShape | null> }
+>();
+
+function getHarbourGeometry(world: World, metres: number) {
+  const { pack } = world;
+  const key = [
+    objectId(pack.features),
+    objectId(pack.cells.h),
+    objectId(pack.cells.p),
+    pack.cells.i.length,
+    world.graphWidth,
+    world.graphHeight,
+    metres
+  ].join(":");
+  const cached = harbourGeometry.get(pack);
+  if (cached?.key === key) return cached;
+  const shapes = new Map<number, FractalizedShape | null>();
+  const land = new DrawnLand(world, metres, shapes);
+  const geometry = { key, land, mesh: new WaterLaneMesh(world, land, metres), shapes };
+  harbourGeometry.set(pack, geometry);
+  return geometry;
+}
+
 export function prepareHarbourLanes(world: World, unit: string): HarbourLanes {
   const { pack } = world;
   const metres = mapUnitMeters(world.distanceScale, unit);
-  const shapes = new Map();
-  const land = new DrawnLand(world, metres, shapes);
-  const mesh = new WaterLaneMesh(world, land, metres);
+  const { land, mesh, shapes } = getHarbourGeometry(world, metres);
   const quays = new Map<number, Point>();
   const cellQuays = new Map<number, Point>();
   const rejected: HarbourLanes["rejected"] = {};
