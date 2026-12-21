@@ -2100,8 +2100,15 @@ function register(api: SimulationExtensionAPI): () => void {
     enrichFoundedSettlements([{ cellId, burgId }]);
   });
 
+  // Funerals draw their materials once a month: the deaths of the month's days queue up in the core's pending
+  // demand and are drawn together at the month's first funeral, a draw per payer and good instead of one every
+  // simulated day (docs/analytics/advance-time-perf-20261222.md §5).
+  let funeralDrawMonth: number | null = null;
   on(FUNERAL_DEMAND_EVENT, () => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
+    const month = api.simulationContext.currentYear * 12 + api.simulationContext.currentMonth;
+    if (month === funeralDrawMonth) return;
+    funeralDrawMonth = month;
     consumeFuneralMaterialsFromPending();
   });
 
