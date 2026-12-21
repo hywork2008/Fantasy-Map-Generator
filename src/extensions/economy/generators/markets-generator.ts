@@ -246,7 +246,6 @@ import { TradeLogisticsSettings } from "./tradeLogisticsSettings";
 import {
   estimateSpeculativeTrade,
   getCaravanMaintenanceCost,
-  getLocalTradePriceMultiplier,
   getNetTradeProfit,
   getRouteMaxTemperatureC,
   getSeaFreightShare,
@@ -417,6 +416,12 @@ interface MarketTradeOpportunity {
  * Same exporter/importer market pair shares one caravan and pays `maintenanceCost` once,
  * regardless of how many distinct goods ride along (see runGlobalTrade's route-viability pass).
  */
+/**
+ * Goods a market without works for them buys in, and whose price is held at what bringing them costs
+ * (docs/plan/arms-stockpile.md §9.13 H15): the iron ingots.
+ */
+const LANDED_COST_FLOOR_GOODS: ReadonlySet<string> = new Set(["Iron Ingot"]);
+
 /**
  * Whether a market's exports of a mine or furnace good count in its next pricing demand (docs/plan/iron-supply.md
  * §16.5 option J): for an ore or ingot only where the market has a mine or furnace for it
@@ -625,7 +630,6 @@ export class MarketsModule {
    * Port markets whose wool this pricing set at the foreign buyers' export ceiling: the local trade bias leaves
    * them there (labor-per-good.md §10.16).
    */
-  private foreignPricedWoolMarkets = new Set<number>();
 
   /** Returns the current market stock for the three ship-class Goods. */
   getShipGoodStock(marketId: number): ShipGoodStock | undefined {
@@ -2272,16 +2276,22 @@ export class MarketsModule {
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
     const woolExportDemand = getWoolBarterExportDemand();
     const withWoolCoin = isWoolCoinSettlementEnabled();
-    this.foreignPricedWoolMarkets = new Set();
     // The month of iron goods the towns and farm families buy (docs/plan/iron-supply.md §25.10 option P1): no per-head
     // factor asks for them, so an empty market's Nails stayed at their value and a market with a month of them fell to
     // a third of it. Not the horseshoes and harness: bought with a set purse, a price they raised bought half as many
     // shoes (§25.12, §25.13).
     const ironwareDemand = getIronwareTradeDemandByMarket({ horseGoods: false });
+    // The towns' Charcoal floor, the sacks their smiths' floors burn: the per-head factor asked about 1% of it, so the
+    // price sat at the Wood it is burned from and the towns without a furnace burned a third of their floor
+    // (docs/plan/arms-stockpile.md §9.13 H11, docs/analytics/price-signal-20261221.md).
+    const townCharcoalFloor = this.collectTownCharcoalFloorDemand(goods);
     // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
     // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
     // read as demand, held its price near the value and drew the next month's ore there again.
     const oreAndIngotWorks = getOreAndIngotWorksByMarket();
+    // What bringing an ingot costs where no works make it, from last month's prices (docs/plan/arms-stockpile.md
+    // §9.13 H15).
+    const landedCostFloors = this.collectLandedCostFloors(goods, oreAndIngotWorks);
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
@@ -2432,8 +2442,13 @@ export class MarketsModule {
               : withWoolCoin
                 ? exportCeiling
                 : Math.min(combinedTarget, exportCeiling);
-          if (withWoolCoin && domesticTarget < exportCeiling) this.foreignPricedWoolMarkets.add(market.i);
         }
+        // A market that buys its ingots in is priced no lower than what bringing them costs: priced by its stock
+        // alone, a lot that came in fell to the iron town's price, and the next lot never paid its carriage
+        // (docs/plan/arms-stockpile.md §9.13 H15).
+        const landedCost = landedCostFloors.get(market.i)?.get(good.i);
+        if (landedCost !== undefined)
+          targetPrice = Math.max(targetPrice, Math.min(landedCost, baseValue * PRICE_CEILING_FACTOR));
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
       }
@@ -2499,7 +2514,8 @@ export class MarketsModule {
         const demand =
           householdDemand +
           (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
-          (ironwareDemand.get(market.i)?.get(good.i) ?? 0);
+          (ironwareDemand.get(market.i)?.get(good.i) ?? 0) +
+          (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0);
         recordAnnualDemand(market, good.i, demand);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (
@@ -2538,7 +2554,8 @@ export class MarketsModule {
         );
       }
     }
-    this.applyLocalTradePriceBias(populationByMarket);
+    // No town multiplier after the pass: laid on the price every month, it compounded and held a stocked market's
+    // price at about two thirds of its target (docs/plan/arms-stockpile.md §9.13 H13).
     this.applyMoneySupplyPriceLevel();
   }
 
@@ -2550,32 +2567,6 @@ export class MarketsModule {
     const market = getMarkets().find(candidate => candidate.i === marketId);
     if (market) this.marketById[marketId] = market;
     return market;
-  }
-
-  private applyLocalTradePriceBias(populationByMarket: number[]): void {
-    for (const market of getMarkets()) {
-      const population = populationByMarket[market.i] || 0;
-      const priceLevel = getMarketPriceLevel(market);
-      for (const good of getGoods().filter(isGoodEnabled)) {
-        // Named crops follow the staple's price (foodCoLoad.ts syncStapleCropMarketRows).
-        if (good.tags.includes("stapleFood") || good.tags.includes("stapleCrop") || hasSettledPrice(good)) continue;
-        // These are source-cell farmgate references, not empty trade pools awaiting imports.
-        if (good.name === "Apples" || good.name === "Pears") continue;
-        // The foreign buyers' bid sets this port's wool, not the local stock (labor-per-good.md §10.16).
-        if (good.name === "Wool" && this.foreignPricedWoolMarkets.has(market.i)) continue;
-        const marketGood = this.getMarketGood(market, good);
-        const multiplier = getLocalTradePriceMultiplier({
-          good,
-          marketId: market.i,
-          stock: marketGood.stock,
-          population
-        });
-        const baseValue = good.value * priceLevel;
-        marketGood.price = roundMarketPrice(
-          minmax(getPriceFloor(good, baseValue), marketGood.price * multiplier, baseValue * PRICE_CEILING_FACTOR)
-        );
-      }
-    }
   }
 
   /**
@@ -2921,7 +2912,7 @@ export class MarketsModule {
     addWholesaleGoodStock(burg.i!, market.i, good.i, actualUnits);
 
     if (!isPricedByHouseholdDemand(good) && !hasSettledPrice(good))
-      marketGood.price = rn(this.applyMarketPressure(good.value, marketGood.price, -actualUnits), 2);
+      marketGood.price = roundMarketPrice(this.applyMarketPressure(good.value, marketGood.price, -actualUnits));
 
     // Cumulative-sales counter for the Goods Editor (docs/temp/0807-alcoholic.md's Balance History
     // investigation surfaced the need for a session-long "units sold" figure distinct from the
@@ -3185,7 +3176,7 @@ export class MarketsModule {
     for (const { good, amount, stock } of required) {
       setStock(stock, good.i, rn(Math.max(0, stock.stock - amount), 2), "shipbuilding.materials");
       if (!isPricedByHouseholdDemand(good) && !hasSettledPrice(good))
-        stock.price = rn(this.applyMarketPressure(good.value, stock.price, amount), 2);
+        stock.price = roundMarketPrice(this.applyMarketPressure(good.value, stock.price, amount));
       recordGoodFlow({ direction: "sink", category: "shipbuilding", goodId: good.i, units: amount, marketId });
       if (good.name === "Tar") tarUsed += amount;
     }
@@ -3204,7 +3195,7 @@ export class MarketsModule {
       if (tallowGood && tallowRow && tallowUsed > 0) {
         setStock(tallowRow, tallowGood.i, rn(Math.max(0, tallowRow.stock - tallowUsed), 2), "shipbuilding.tallow");
         if (!isPricedByHouseholdDemand(tallowGood) && !hasSettledPrice(tallowGood))
-          tallowRow.price = rn(this.applyMarketPressure(tallowGood.value, tallowRow.price, tallowUsed), 2);
+          tallowRow.price = roundMarketPrice(this.applyMarketPressure(tallowGood.value, tallowRow.price, tallowUsed));
         recordGoodFlow({
           direction: "sink",
           category: "shipbuilding",
@@ -3472,6 +3463,97 @@ export class MarketsModule {
         demandByMarket.set(burg.market, demandByGood);
       }
     }
+  }
+
+  /**
+   * For each market without works for a good in `LANDED_COST_FLOOR_GOODS`, the least a unit costs to bring there from
+   * a market whose works make it and that has a trade lot of it: its price and export tax, the freight, the port
+   * storage and the import duty, as the trade reckons a deal (docs/plan/arms-stockpile.md §9.13 H15). Only routes a
+   * house may trade the good on count. Read before the pass, so the order of the markets does not matter.
+   */
+  collectLandedCostFloors(
+    goods: readonly Good[],
+    works: ReadonlyMap<number, ReadonlySet<string>> = getOreAndIngotWorksByMarket()
+  ): Map<number, Map<number, number>> {
+    const floors = new Map<number, Map<number, number>>();
+    const floorGoods = goods.filter(good => LANDED_COST_FLOOR_GOODS.has(good.name));
+    if (!floorGoods.length) return floors;
+    const markets = getMarkets();
+    const routes = this.getCachedMarketTradeRoutes();
+    const burgs = this.worldContext.pack.burgs;
+    for (const good of floorGoods) {
+      const worksName = good.name.toLowerCase();
+      const minUnit = getMarketTradeMinimumUnits(good);
+      const cargo = getTradeCargo(good);
+      const slots = getGoodCargoSlotsPerUnit(good);
+      const sources = markets.filter(market => {
+        const row = market.goods[good.i];
+        return works.get(market.i)?.has(worksName) && row && row.stock >= minUnit && row.price > 0;
+      });
+      for (const importer of markets) {
+        if (works.get(importer.i)?.has(worksName)) continue;
+        const importerCenter = burgs[importer.centerBurgId];
+        let least = Number.POSITIVE_INFINITY;
+        for (const exporter of sources) {
+          const route = routes[exporter.i]?.[importer.i];
+          if (!route) continue;
+          const waitDays = this.getExpectedLoadingWaitDays(route);
+          if (
+            !isGoodTradePermittedForShipment(
+              good,
+              route.durationDays,
+              waitDays,
+              route.segments,
+              route.maxTemperatureC,
+              false
+            ) ||
+            !isMarketTradePermitted(exporter, importer, route.durationDays, cargo)
+          )
+            continue;
+          const exporterCenter = burgs[exporter.centerBurgId];
+          const beforeDuty =
+            exporter.goods[good.i].price * (1 + this.getTradeExportTax(exporterCenter, importerCenter)) +
+            getTransportCost(route.freightKm, good, route.segments) +
+            expectedPortStorageUnitCost(route.segments, slots, waitDays);
+          // The duty is a share of the price it is sold at here, so the floor is reckoned to pay it too.
+          const duty = Math.min(0.9, Math.max(0, this.getImportDuty(exporterCenter, importerCenter)));
+          least = Math.min(least, beforeDuty / (1 - duty));
+        }
+        if (!Number.isFinite(least)) continue;
+        const byGood = floors.get(importer.i) ?? new Map<number, number>();
+        byGood.set(good.i, least);
+        floors.set(importer.i, byGood);
+      }
+    }
+    return floors;
+  }
+
+  /**
+   * Each market's monthly Charcoal floor of its towns (craftDemandCalibration.ts: the sacks their forged goods' floors
+   * burn), for the Charcoal price (docs/plan/arms-stockpile.md §9.13 H11). The furnaces burn their own kilns' Charcoal
+   * and are not counted.
+   */
+  private collectTownCharcoalFloorDemand(
+    goods: readonly Good[]
+  ): { goodId: number; lots: Map<number, number> } | undefined {
+    if (!getEconomyCalibrationState().applyCalibration) return undefined;
+    const charcoal = goods.find(good => good.name === "Charcoal");
+    if (!charcoal) return undefined;
+    const lots = new Map<number, number>();
+    const populationRate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
+    for (const burg of this.worldContext.pack.burgs) {
+      const population = burg?.population ?? 0;
+      if (!burg?.i || burg.removed || !burg.market || !(population > 0)) continue;
+      const monthly = getCalibratedMonthlyLots({
+        goodName: charcoal.name,
+        laborPeopleBurg: laborPeople(population, populationRate),
+        port: Boolean(burg.port),
+        capital: Boolean(burg.capital),
+        market: { i: burg.market }
+      });
+      if (monthly > 0) lots.set(burg.market, (lots.get(burg.market) ?? 0) + monthly);
+    }
+    return { goodId: charcoal.i, lots };
   }
 
   /**
@@ -4340,8 +4422,8 @@ export class MarketsModule {
       observe?.({ stage: "deal", ...leg, units, value: units * landedCost });
 
       if (!hasSettledPrice(good) && !isPricedByHouseholdDemand(good)) {
-        exporterGood.price = rn(this.applyMarketPressure(good.value, exporterGood.price, units), 2);
-        importerGood.price = rn(this.applyMarketPressure(good.value, importerGood.price, -units), 2);
+        exporterGood.price = roundMarketPrice(this.applyMarketPressure(good.value, exporterGood.price, units));
+        importerGood.price = roundMarketPrice(this.applyMarketPressure(good.value, importerGood.price, -units));
       }
       importerStockAdjustments.set(opportunity.importer.i, importerAdj + units);
       // Note: importerGood.stock is NO LONGER instantly increased. Caravans physically transport it.
@@ -4849,7 +4931,7 @@ export class MarketsModule {
   applyPlayerTradePressure(market: Market, good: Good, units: number): void {
     const row = market.goods[good.i];
     if (!row || isPricedByHouseholdDemand(good) || hasSettledPrice(good)) return;
-    row.price = rn(this.applyMarketPressure(good.value, row.price, units), 2);
+    row.price = roundMarketPrice(this.applyMarketPressure(good.value, row.price, units));
   }
 
   private applyMarketPressure(basePrice: number, currentPrice: number | undefined, units: number): number {

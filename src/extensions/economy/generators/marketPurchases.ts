@@ -11,6 +11,7 @@ import { getFodderClearingPrice } from "./livestockFeed";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { applyMarketPressure, customerBuyPrice, hasSettledPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import type { Deal, Market } from "./marketTypes";
+import { roundMarketPrice } from "./priceElasticity";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
 import { setStock } from "./stockMoves";
 
@@ -128,6 +129,6 @@ export function buyMarketGoods(
   // to the ceiling in one month (docs/analytics/normal-weather-20261128.md §6).
   if (good.name === "Fodder") marketGood.price = rn(getFodderClearingPrice(market, marketGood.stock), 2);
   else if (!hasSettledPrice(good) && !isPricedByHouseholdDemand(good) && tradeableCrop === null)
-    marketGood.price = rn(applyMarketPressure(good.value, marketGood.price, actualUnits), 2);
+    marketGood.price = roundMarketPrice(applyMarketPressure(good.value, marketGood.price, actualUnits));
   return deal;
 }

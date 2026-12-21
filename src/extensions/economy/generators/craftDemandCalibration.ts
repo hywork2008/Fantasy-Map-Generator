@@ -358,6 +358,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     annualLotsPerPerson: 0.02,
     fixtureLotsPerMonth: 15,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.00252,
     residualWeight: 0,
     sources: [
@@ -375,6 +377,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // market the floor counts the market's horses instead (horseshoeDemand.ts); this rate is the fallback.
     annualLotsPerPerson: (PER_PERSON_NEEDS.horseshoes.amount / 100) * FALLBACK_GROWN_HORSES_PER_PERSON,
     fixtureLotsPerMonth: 0.07,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     sources: ["model value: 0.8 kg a horse a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"]
@@ -389,6 +393,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: PER_PERSON_NEEDS.nails.amount / 100,
     fixtureLotsPerMonth: 0.04,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     sources: [
@@ -404,6 +410,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: PER_PERSON_NEEDS.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     typicalRecipeIndex: 0,
@@ -420,6 +428,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.02 kg a town person a year (setting townPewterKgPerPerson, docs/plan/dyes-lead-pewter-1300.md §3.2).
     annualLotsPerPerson: PER_PERSON_NEEDS.townPewter.amount / 100,
     fixtureLotsPerMonth: 0.02,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     typicalRecipeIndex: 0,

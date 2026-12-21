@@ -61,7 +61,8 @@ import {
   getTownToolsSetsPerPerson
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { getFarmToolSetsPerHectare, STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { getFarmToolSetsPerHectare } from "./farmToolsDemand";
+import "./forgeCharcoalFloor";
 import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
@@ -416,6 +417,49 @@ describe("ironwareBuyers town nails", () => {
       return row.price;
     };
     expect(priceAfterPass(4000)).toBeGreaterThan(priceAfterPass(0));
+  });
+});
+
+describe("Charcoal price demand (docs/plan/arms-stockpile.md §9.13 H11)", () => {
+  const WOOD_ID = 4;
+  const CHARCOAL_ID = 5;
+  beforeEach(() => {
+    setup(0);
+    teams.farm = 0;
+    setGoods([
+      ...getGoods(),
+      { i: WOOD_ID, name: "Wood", tags: [], value: 1, unit: "pile", icon: "", color: "" },
+      {
+        i: CHARCOAL_ID,
+        name: "Charcoal",
+        tags: [],
+        value: 0.05,
+        unit: "sack",
+        icon: "",
+        color: "",
+        recipes: [{ [WOOD_ID]: 0.0385 }]
+      }
+    ]);
+    // The smiths' tools burn a sack a set, so the towns' Charcoal floor follows their tools floor.
+    Object.assign(getGoods().find(good => good.i === TOOLS_ID)!, { recipes: [{ [CHARCOAL_ID]: 1 }] });
+    Goods.sync();
+    Object.assign(getMarkets()[0].goods, {
+      [WOOD_ID]: { stock: 1000, price: 1 },
+      [CHARCOAL_ID]: { stock: 20, price: 0.05 }
+    });
+  });
+  afterEach(() => clearEconomyContext());
+
+  it("prices Charcoal from the sacks the towns' smiths burn, not the per-head factor alone", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 20000;
+    const monthlyFloor =
+      (laborPeople(20000, 1000) * getAnnualLotsPerTownPerson(getGoodDemandCalibration("Charcoal")!, getMarkets()[0])!) /
+      12;
+    // The smiths burn more than the stock in a month: the price rises above the value, not to the Wood it is burned
+    // from (without the floor it fell to 0.048).
+    expect(monthlyFloor).toBeGreaterThan(20);
+    Markets.initializeMarketPrices();
+    expect(getMarkets()[0].goods[CHARCOAL_ID].price).toBeGreaterThan(0.05);
   });
 });
 

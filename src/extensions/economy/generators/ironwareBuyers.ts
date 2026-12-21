@@ -21,7 +21,7 @@
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
-import { postBurgCash, postStateCash } from "./accounts";
+import { postBurgCash } from "./accounts";
 import { getGoodDemandCalibration, TOWN_AND_COUNTRY_HOUSEHOLD_GOODS } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getCultivatedHectaresByMarket } from "./farmToolsDemand";

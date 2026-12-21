@@ -89,6 +89,17 @@
 | `townGoods`（`claims`） | 町の家の品の掛け | 町の家の掛け | 町の家が、家の品を財布の蓄えを超える分で払えない分を市場から掛けで取った額（町ごと、市場の貸し）。上限は町の家の月の入りの `townGoodsCreditMonths` か月分で、翌月から先に返す。上限を超える分は只で取る（[labor-per-good.md](plan/labor-per-good.md) §10.33） |
 | `orderedByImporter` | 頼まれた荷 | 注文の荷 | 自身の需要で足りない市場が頼んだ荷。運んでいる間の値下がりは輸入する市場が負う。印の無い荷は押し売りの荷（投機の取引）で、商家が負う（[labor-per-good.md](plan/labor-per-good.md) §10.26） |
 
+## 市場の値段
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `initializeMarketPrices` | 値付け | 値段の計算 | 毎月、品ごとに需要と在庫から目標の値段を決め、値段をそこへ近づける処理（markets-generator.ts） |
+| `relaxMarketPrice`、`PRICE_ADJUSTMENT_RATE` | 近づけ | 値段の動き、値段の遅れ | 値段を毎月、目標との差の4割だけ動かす |
+| `LAPLACE_PRICE_SMOOTHING` | 比の足し | ラプラスの平滑化 | 需要 ÷ 在庫の比の両方に足す5。在庫0 でも値段が無限にならない |
+| `getLocalTradePriceMultiplier`、`applyLocalTradePriceBias` | 町の倍率 | 地元の補正、地元の在庫の補正、局所バイアス | 値付けの後に全ての品の値段に掛けていた0.75〜1.45 の倍率。在庫 ÷（人口 × 品の重み）の押しと、市場と品ごとに固定の擬似乱数の偏り（`getMarketBias`）の和。2026-12-21 に消した（[arms-stockpile.md](plan/arms-stockpile.md) §9.13 H13） |
+| `applyMarketPressure` | 売り買いの押し | 市場の圧力 | 売り買いの量で値段を少し動かす処理 |
+| `collectLandedCostFloors` | 届ける費用の下限 | 輸入の費用の下限 | 延べ棒を作る所の無い市場で、値付けの目標を下げない値。いちばん安い産地からの値段・税・運び賃・港の費用・関税（[arms-stockpile.md](plan/arms-stockpile.md) §9.13 H15） |
+
 ## 再生成
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |

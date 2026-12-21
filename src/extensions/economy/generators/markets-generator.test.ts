@@ -42,7 +42,7 @@ import {
   MarketsModule,
   wartimeTradeReserveMultiplier
 } from "./markets-generator";
-import type { Caravan, Market, TransportReservation } from "./marketTypes";
+import type { Caravan, Market, TradeRouteSegment, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
@@ -52,6 +52,7 @@ import {
   setShipwrightWageObserver
 } from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { getTransportCost } from "./tradeOpportunityEstimator";
 import { setTradeStageObserver } from "./tradeStageObserver";
 import { getWardrobesPerPersonYear } from "./wardrobeNeeds";
 
@@ -841,7 +842,7 @@ describe("MarketsModule", () => {
       expect(tradeDeal!.importTax ?? 0).toBe(0);
     });
 
-    it("initializeMarketPrices() should create local price spread for nearby markets with equal stock", () => {
+    it("initializeMarketPrices() prices markets with equal stock and people alike (arms-stockpile.md §9.13 H13)", () => {
       const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: { 0: { stock: 10, price: 10 } } };
       const market2: Market = { i: 2, centerBurgId: 2, color: "#00ff00", goods: { 0: { stock: 10, price: 10 } } };
       const burg1: Burg = { i: 1, population: 100, market: 1 } as unknown as Burg;
@@ -851,9 +852,50 @@ describe("MarketsModule", () => {
 
       marketsModule.initializeMarketPrices();
 
-      expect(market1.goods[0].price).not.toBe(market2.goods[0].price);
+      // No fixed per-market bias is laid on the price after the pass.
+      expect(market1.goods[0].price).toBe(market2.goods[0].price);
       expect(market1.goods[0].price).toBeGreaterThan(0);
       expect(market2.goods[0].price).toBeGreaterThan(0);
+    });
+
+    it("holds a market without iron works at what bringing ingots costs (arms-stockpile.md §9.13 H15)", () => {
+      setGoods([{ i: 0, name: "Iron Ingot", tags: ["ingot", "metal"], value: 9.75, unit: "wagon" }] as Good[]);
+      Goods.sync();
+      const works: Market = { i: 1, centerBurgId: 1, color: "#111", goods: { 0: { stock: 20, price: 6 } } };
+      const buyer: Market = { i: 2, centerBurgId: 2, color: "#222", goods: { 0: { stock: 40, price: 9.75 } } };
+      setMarkets([works, buyer]);
+      worldContext.pack.burgs = [
+        { i: 0 } as unknown as Burg,
+        { i: 1, market: 1 } as unknown as Burg,
+        { i: 2, market: 2 } as unknown as Burg
+      ];
+      const segments: TradeRouteSegment[] = [
+        {
+          type: "land",
+          points: [
+            [0, 0],
+            [500, 0]
+          ]
+        }
+      ];
+      const route = { distance: 500, distanceKm: 500, freightKm: 500, durationDays: 20, segments };
+      vi.spyOn(
+        marketsModule as unknown as { getCachedMarketTradeRoutes: () => unknown },
+        "getCachedMarketTradeRoutes"
+      ).mockReturnValue({ 1: { 2: route }, 2: {} });
+
+      const floors = marketsModule.collectLandedCostFloors(getGoods(), new Map([[1, new Set(["iron ingot"])]]));
+      const freight = getTransportCost(500, getGoods()[0], segments);
+      expect(freight).toBeGreaterThan(0);
+      // The works market's price plus the carriage; none for the works market itself.
+      expect(floors.get(2)?.get(0)).toBeCloseTo(6 + freight, 6);
+      expect(floors.get(1)).toBeUndefined();
+
+      // A buyer with a glut is priced toward the floor, not toward a quarter of the value.
+      const floor = 6 + freight;
+      vi.spyOn(marketsModule, "collectLandedCostFloors").mockReturnValue(new Map([[2, new Map([[0, floor]])]]));
+      marketsModule.initializeMarketPrices();
+      expect(buyer.goods[0].price).toBeCloseTo(9.75 + (floor - 9.75) * 0.4, 1);
     });
 
     it("prices Wood from the woodcutters' draw against six months of it in stock", () => {
