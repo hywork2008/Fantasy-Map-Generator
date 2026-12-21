@@ -305,6 +305,11 @@ export interface BurgGroup {
   biomes?: number[];
   /** Match if the cell biome has any of these tags (e.g. forest, desert, nomadic). */
   biomeTags?: string[];
+  /**
+   * Never chosen by `defineGroup`: only given on purpose (a mining town, docs/plan/mineral-earth-composition.md
+   * §4.5), and a burg given it keeps it through the automatic reassignment.
+   */
+  explicitOnly?: boolean;
   states?: number[];
   cultures?: number[];
   religions?: number[];

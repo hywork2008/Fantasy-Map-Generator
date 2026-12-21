@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearEconomyContext,
   getGoods,
@@ -28,7 +28,8 @@ import {
   getMineDrainageRequirement,
   getMineEmploymentPeople,
   getMineExtractionFactor,
-  getMineHaulageKm,
+  getMineHaul,
+  getMineHaulagePerUnit,
   getMineHeadPriceRatio,
   getMineHiringPrices,
   getMineHiringShare,
@@ -40,6 +41,7 @@ import {
 } from "./mineOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
 import { getTransportCost } from "./tradeOpportunityEstimator";
+import { TradeRoutePlanner } from "./tradeRoutePlanner";
 
 describe("MineOperationsModule", () => {
   beforeEach(() => {
@@ -593,14 +595,65 @@ describe("MineOperationsModule", () => {
     } as never;
 
     expect(getMineExtractionFactor(mine, deposit)).toBe(1);
-    expect(getMineHaulageKm(mine, deposit)).toBeCloseTo(100, 5);
-    expect(getMineHeadPriceRatio(1, ore, 100)).toBeCloseTo(1 - getTransportCost(100, ore) / ore.value, 5);
+    expect(getMineHaul(mine, deposit).km).toBeCloseTo(100, 5);
+    expect(getMineHeadPriceRatio(1, ore, { km: 100 })).toBeCloseTo(1 - getTransportCost(100, ore) / ore.value, 5);
     expect(getMineHiringShare(mine, deposit)).toBeLessThan(1);
 
     setMineHaulageFreightEnabled(false);
     expect(getMineExtractionFactor(mine, deposit)).toBeCloseTo(0.35, 5);
-    expect(getMineHaulageKm(mine, deposit)).toBe(0);
+    expect(getMineHaul(mine, deposit).km).toBe(0);
     expect(getMineHiringShare(mine, deposit)).toBe(1);
+  });
+
+  it("carts a mining town's ore to the nearest other town of its market along the river lane (mineral-earth-composition.md Decision 10A)", () => {
+    worldContext.distanceScale = 1;
+    worldContext.pack.burgs = [
+      { i: 0 },
+      { i: 1, cell: 0, x: 0, y: 0, market: 1, group: "mining_town" },
+      { i: 2, cell: 1, x: 0, y: 300, market: 1 },
+      { i: 3, cell: 2, x: 0, y: 80, market: 1 },
+      { i: 4, cell: 3, x: 0, y: 10, market: 1, group: "mining_town" },
+      { i: 5, cell: 4, x: 0, y: 20, market: 2 }
+    ] as never;
+    setMarkets([{ i: 1, centerBurgId: 2, color: "#111", goods: {} }] as never);
+    const ore = getGoods()[0];
+    const mine = { marketId: 1, burgId: 1 };
+    const deposit = { cell: 0 } as never;
+    const river = vi.spyOn(TradeRoutePlanner, "findRoutePath").mockReturnValue({
+      segments: [
+        {
+          type: "river",
+          points: [
+            [0, 0, 0],
+            [0, 80, 2]
+          ]
+        }
+      ]
+    } as never);
+
+    const haul = getMineHaul(mine, deposit);
+    expect(river).toHaveBeenCalledWith(0, 2);
+    expect(haul.km).toBeCloseTo(80, 5);
+    expect(getMineHaulagePerUnit(ore, haul)).toBeLessThan(getTransportCost(80, ore));
+
+    // A road sent round the hills: the pack train's straight way is cheaper (Decision 11A).
+    river.mockReturnValue({
+      segments: [
+        {
+          type: "land",
+          points: [
+            [0, 0, 0],
+            [400, 0, 5],
+            [0, 80, 2]
+          ]
+        }
+      ]
+    } as never);
+    expect(getMineHaul(mine, deposit)).toEqual({ km: 80 });
+
+    river.mockReturnValue(null);
+    expect(getMineHaul(mine, deposit)).toEqual({ km: 80 });
+    river.mockRestore();
   });
 
   it("reduces deep-mine output drainage in wet river cells while preserving legacy deposits", () => {
@@ -898,6 +951,25 @@ describe("MineOperationsModule", () => {
       expect(getMineralDeposits()[0].discovered).toBe(true);
       expect(worldContext.pack.cells.routes[0]).toBeDefined();
       expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
+    });
+
+    it("opens a copper outcrop inside a State at generation, as iron (mineral-earth-composition.md §4.2)", () => {
+      setTwoCellState([1, 1]);
+      setMineralDeposits([
+        {
+          ...ironDeposit("surface", []),
+          type: "porphyry" as const,
+          primaryCommodity: "copper" as const,
+          commodities: ["copper" as const],
+          yields: [{ commodity: "copper" as const, reserveTons: 500, annualCapacityTons: 5 }],
+          surveyEvidence: ["copperOxideOutcrop" as const]
+        }
+      ]);
+
+      MineOperations.generate();
+
+      expect(getMineOperations()).toHaveLength(1);
+      expect(worldContext.pack.cells.routes[0]).toBeDefined();
     });
 
     it("leaves an outcrop in unclaimed land and a deep deposit with no surface sign to the surveys", () => {

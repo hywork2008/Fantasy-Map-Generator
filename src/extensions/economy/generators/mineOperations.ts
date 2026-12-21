@@ -1,5 +1,6 @@
 import {
   getGoods,
+  getMarketById,
   getMarketCellColumn,
   getMarkets,
   getMineOperations,
@@ -7,7 +8,9 @@ import {
   getWorldContext,
   setMineOperations
 } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { MINING_TOWN_GROUP } from "@/generators/burgDemographics";
 import { Routes } from "@/generators/routes-generator";
 import { isTechnologyAtLeast } from "@/generators/technologyProgress";
 import { getMarketSettings } from "@/simulation/marketSettings";
@@ -21,6 +24,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import { GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM } from "./goodTechnologyUnlocks";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
+import type { TradeRouteSegment } from "./marketTypes";
 import {
   getMinedGoodName,
   type MineOperation,
@@ -34,7 +38,9 @@ import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwne
 import { SmelterOreDemand } from "./smelterOreDemand";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
-import { getTransportCost } from "./tradeOpportunityEstimator";
+import { getRouteFreightModeFactor, getTransportCost } from "./tradeOpportunityEstimator";
+import { getRouteDistanceKm } from "./tradeRouteDuration";
+import { TradeRoutePlanner } from "./tradeRoutePlanner";
 
 const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const PROSPECTING_ACCESSIBILITY = 0.35;
@@ -46,10 +52,15 @@ const REQUIRED_WORKERS_BASE = 4;
 const REQUIRED_WORKERS_PER_RICHNESS = 6;
 const MAX_STATE_SURVEY_HOPS = 20;
 /**
- * Signs of iron a settled countryside saw without a survey: red oxidised outcrops and bog ore. The
- * Forest of Dean and the Weald had been worked since Roman times by 1300 (docs/plan/iron-supply.md §3).
+ * Signs of ore a settled countryside saw without a survey: red oxidised outcrops and bog ore of iron, and the
+ * green oxidised cap of copper. The Forest of Dean and the Weald had been worked since Roman times by 1300
+ * (docs/plan/iron-supply.md §3); copper follows the same rule (docs/plan/mineral-earth-composition.md §4.2).
  */
-const KNOWN_SURFACE_EVIDENCE: ReadonlySet<MineralSurveyEvidence> = new Set(["ironOxideOutcrop", "bogIron"]);
+const KNOWN_SURFACE_EVIDENCE: ReadonlySet<MineralSurveyEvidence> = new Set([
+  "ironOxideOutcrop",
+  "copperOxideOutcrop",
+  "bogIron"
+]);
 
 export interface StateProspectingInput {
   readonly stateId: number;
@@ -227,38 +238,123 @@ export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "va
   return typeof price === "number" && price > 0 && base > 0 ? price / base : 1;
 }
 
-/**
- * Kilometres a mine carts its output to its town: the straight line from the deposit to the town,
- * or 0 when the setting `fmg-mine-haulage-freight` is off (docs/plan/iron-supply.md §21). The way
- * from a pit to the nearest road or river is not known, so the whole haul counts as land.
- */
-export function getMineHaulageKm(
-  operation: Pick<MineOperation, "burgId">,
-  deposit: Pick<MineralDeposit, "cell">
-): number {
-  if (!isMineHaulageFreightEnabled()) return 0;
-  const world = getWorldContext();
-  const point = world.pack.cells?.p?.[deposit.cell];
-  const burg = world.pack.burgs?.[operation.burgId];
-  if (!point || !burg?.i || burg.removed) return 0;
-  return Math.hypot(burg.x - point[0], burg.y - point[1]) * Math.max(0, world.distanceScale || 1);
+/** The way a mine's output travels to be sold: its length, and its road, river and sea legs (none: all by land). */
+export interface MineHaul {
+  km: number;
+  segments?: readonly TradeRouteSegment[];
 }
 
-/** Carting of one unit of a mine's output over `haulageKm` by land, at the trade's freight (`getTransportCost`). */
-export function getMineHaulagePerUnit(good: Good, haulageKm: number): number {
-  return haulageKm > 0 ? getTransportCost(haulageKm, good) : 0;
+const NO_HAUL: MineHaul = { km: 0 };
+
+/**
+ * The way a mine carts its output, or none when the setting `fmg-mine-haulage-freight` is off
+ * (docs/plan/iron-supply.md §21). A mine of a mining town sends it to one of the nearest other towns of its market
+ * (`getMiningTownHaulOptions`), the cheapest way: along the roads and river lanes, or by pack train straight over
+ * the land (docs/plan/mineral-earth-composition.md §4.5, Decisions 10A and 11A; the market's centre, Decision 8A,
+ * lay 400-1,900 km away on a world map and stopped every base-metal mine). Any other mine
+ * carts it in a straight line from the deposit to its town: the way from a pit to the nearest road or river
+ * is not known, so the whole haul counts as land.
+ */
+export function getMineHaul(
+  operation: Pick<MineOperation, "burgId" | "marketId">,
+  deposit: Pick<MineralDeposit, "cell">
+): MineHaul {
+  if (!isMineHaulageFreightEnabled()) return NO_HAUL;
+  const world = getWorldContext();
+  const scale = Math.max(0, world.distanceScale || 1);
+  const burg = world.pack.burgs?.[operation.burgId];
+  if (!burg?.i || burg.removed) return NO_HAUL;
+  if (burg.group === MINING_TOWN_GROUP) {
+    let best = NO_HAUL;
+    let bestFreightKm = Number.POSITIVE_INFINITY;
+    for (const option of getMiningTownHaulOptions(burg, operation.marketId))
+      for (const haul of option.route ? [option.route, option.packTrain] : [option.packTrain]) {
+        const freightKm = getHaulFreightKm(haul);
+        if (freightKm < bestFreightKm) {
+          bestFreightKm = freightKm;
+          best = haul;
+        }
+      }
+    return best;
+  }
+  const point = world.pack.cells?.p?.[deposit.cell];
+  if (!point) return NO_HAUL;
+  return { km: Math.hypot(burg.x - point[0], burg.y - point[1]) * scale };
+}
+
+/** Towns a mining town weighs as the buyer of its ore: the nearest of its market, by straight line. */
+const MINING_TOWN_HAUL_CANDIDATES = 3;
+
+/** One town a mining town may send its ore to: along the route network (none: no route), and by pack train. */
+export interface MiningTownHaulOption {
+  town: Burg;
+  route: MineHaul | null;
+  packTrain: MineHaul;
+}
+
+/** A haul's kilometres weighted by the freight rate of its ways (a river leg costs less than a road). */
+export function getHaulFreightKm(haul: MineHaul): number {
+  return haul.km * getRouteFreightModeFactor(haul.segments ?? []);
+}
+
+/**
+ * The towns a mining town may send its ore to (Decision 11A): the `MINING_TOWN_HAUL_CANDIDATES` nearest live
+ * towns of `marketId` that are not mining towns, else the market's centre. For each, the way along the roads and
+ * river lanes (`findRoutePath`) and the pack train's straight way over the land.
+ */
+export function getMiningTownHaulOptions(from: Burg, marketId: number): MiningTownHaulOption[] {
+  const world = getWorldContext();
+  const { burgs } = world.pack;
+  const scale = Math.max(0, world.distanceScale || 1);
+  const distanceTo = (burg: Burg) => {
+    const dx = burg.x - from.x;
+    const dy = burg.y - from.y;
+    return dx * dx + dy * dy;
+  };
+  let towns = (burgs ?? [])
+    .filter(
+      burg =>
+        burg?.i && !burg.removed && burg.i !== from.i && burg.market === marketId && burg.group !== MINING_TOWN_GROUP
+    )
+    .sort((a, b) => distanceTo(a) - distanceTo(b) || (a.i ?? 0) - (b.i ?? 0))
+    .slice(0, MINING_TOWN_HAUL_CANDIDATES);
+  if (!towns.length) {
+    const center = burgs?.[getMarketById(marketId)?.centerBurgId ?? 0];
+    towns = center?.i && !center.removed && center.i !== from.i ? [center] : [];
+  }
+  return towns.map(town => {
+    const path = TradeRoutePlanner.findRoutePath(from.cell, town.cell);
+    const segments: TradeRouteSegment[] | undefined = path?.segments.length
+      ? path.segments.map(segment => ({
+          type: segment.type,
+          points: segment.points.map(point =>
+            typeof point[2] === "number" ? [point[0], point[1], point[2]] : [point[0], point[1]]
+          )
+        }))
+      : undefined;
+    return {
+      town,
+      route: segments ? { km: getRouteDistanceKm(segments, scale), segments } : null,
+      packTrain: { km: Math.sqrt(distanceTo(town)) * scale }
+    };
+  });
+}
+
+/** Carting of one unit of a mine's output along `haul`, at the trade's freight of each leg (`getTransportCost`). */
+export function getMineHaulagePerUnit(good: Good, haul: MineHaul): number {
+  return haul.km > 0 ? getTransportCost(haul.km, good, haul.segments) : 0;
 }
 
 /**
  * Price ÷ (base value × priceLevel) a mine gets for its output at the pithead: the market's ratio
  * less the carting to its town over the same base (docs/plan/iron-supply.md §21).
  */
-export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: number): number {
+export function getMineHeadPriceRatio(marketId: number, good: Good, haul: MineHaul): number {
   const ratio = getMarketPriceRatio(marketId, good);
-  if (!(haulageKm > 0)) return ratio;
+  if (!(haul.km > 0)) return ratio;
   const market = Markets.get(marketId);
   const base = good.value * (market ? getMarketPriceLevel(market) : 1);
-  return base > 0 ? ratio - getMineHaulagePerUnit(good, haulageKm) / base : ratio;
+  return base > 0 ? ratio - getMineHaulagePerUnit(good, haul) / base : ratio;
 }
 
 /** A good a mine, smelter or quarry hires its crew for: its weight in the crew and its price ÷ base value now. */
@@ -400,7 +496,7 @@ export function getMineHiringPrices(
   deposit: Pick<MineralDeposit, "yields" | "cell">
 ): HiringPrice[] {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
-  const haulageKm = getMineHaulageKm(operation, deposit);
+  const haul = getMineHaul(operation, deposit);
   const prices: HiringPrice[] = [];
   for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
@@ -408,7 +504,7 @@ export function getMineHiringPrices(
     prices.push({
       goodId: good.i,
       weight: yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good),
-      ratio: getMineHeadPriceRatio(operation.marketId, good, haulageKm)
+      ratio: getMineHeadPriceRatio(operation.marketId, good, haul)
     });
   }
   return prices;
@@ -566,7 +662,7 @@ export class MineOperationsModule {
   }
 
   /**
-   * Opens the deposits inside a State that show iron at the surface (`KNOWN_SURFACE_EVIDENCE`): long
+   * Opens the deposits inside a State that show iron or copper at the surface (`KNOWN_SURFACE_EVIDENCE`): long
    * known in a settled land, whatever the roads (docs/plan/iron-supply.md §4 option B). A deposit off the
    * network gets a supply trail first. Unclaimed land is left to the States' surveys and to Frontier
    * expeditions. Run at generation and once on worlds saved before it (loadedWorldMigrations.ts).
@@ -848,7 +944,7 @@ export class MineOperationsModule {
         discoveryChance: Math.min(0.82, 0.1 + engineering * 0.006 + Math.max(0, advantage) * 0.0015)
       };
     }
-    if (evidence.has("ironOxideOutcrop")) {
+    if (evidence.has("ironOxideOutcrop") || evidence.has("copperOxideOutcrop")) {
       return {
         deposit,
         method: "surfaceObservation",
@@ -929,7 +1025,7 @@ export class MineOperationsModule {
       const annualOutput: Partial<Record<MineralCommodity, number>> = {};
       let outputValue = 0;
       const yields: MineMonthObservation["yields"] | undefined = observe ? [] : undefined;
-      const haulageKm = getMineHaulageKm(operation, deposit);
+      const haul = getMineHaul(operation, deposit);
       let haulage = 0;
 
       for (const yieldInfo of getWorkedYields(deposit.yields, getWorksStateId(operation.burgId))) {
@@ -942,7 +1038,7 @@ export class MineOperationsModule {
           });
           continue;
         }
-        const priceRatio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
+        const priceRatio = getMineHeadPriceRatio(operation.marketId, good, haul);
         if (!operation.debugPin?.ignoreMarketPrice && priceRatio <= EXTRACTION_UNSOLD_PRICE_RATIO) {
           yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "unsoldPrice", priceRatio });
           continue;
@@ -973,7 +1069,7 @@ export class MineOperationsModule {
         });
         if (supplied <= 0) continue;
         outputValue += getMarketValue(operation.marketId, good.i, supplied, good.value);
-        haulage += supplied * getMineHaulagePerUnit(good, haulageKm);
+        haulage += supplied * getMineHaulagePerUnit(good, haul);
         const suppliedTons = supplied / unitsPerTon;
         yieldInfo.reserveTons = rn(Math.max(0, yieldInfo.reserveTons - suppliedTons), 4);
         annualOutput[yieldInfo.commodity] = rn(Math.min(yieldInfo.reserveTons + suppliedTons, potentialAnnual), 4);
@@ -998,7 +1094,7 @@ export class MineOperationsModule {
             accessibility: isMineHaulageFreightEnabled() ? 1 : deposit.accessibility
           },
           extractionFactor,
-          haulageKm,
+          haulageKm: haul.km,
           yields
         });
       }

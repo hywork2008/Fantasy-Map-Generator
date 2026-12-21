@@ -1,0 +1,842 @@
+{
+ "world-2101.fmg": {
+  "land": 1905,
+  "deposits": 47,
+  "perMetal": {
+   "iron": {
+    "deposits": 33,
+    "reserve": 348010,
+    "capacity": 2608,
+    "byType": {
+     "bandedIron": {
+      "n": 4,
+      "primary": 4,
+      "reserve": 175613.6029,
+      "capacity": 900
+     },
+     "chromite": {
+      "n": 4,
+      "primary": 0,
+      "reserve": 28627.199999999997,
+      "capacity": 201.6
+     },
+     "nickelLaterite": {
+      "n": 3,
+      "primary": 0,
+      "reserve": 123067.92850000001,
+      "capacity": 675
+     },
+     "ironSand": {
+      "n": 8,
+      "primary": 8,
+      "reserve": 19543.272500000003,
+      "capacity": 435
+     },
+     "bogIron": {
+      "n": 14,
+      "primary": 14,
+      "reserve": 1158.3493999999998,
+      "capacity": 396
+     }
+    },
+    "mines": 27,
+    "activeMines": 27,
+    "minesOutput": 1618,
+    "smelters": 27,
+    "activeSmelters": 27
+   },
+   "copper": {
+    "deposits": 4,
+    "reserve": 3921,
+    "capacity": 22,
+    "byType": {
+     "polymetallicVein": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 364.4111,
+      "capacity": 1.9707
+     },
+     "graniteTin": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 135.8133,
+      "capacity": 1.9707
+     },
+     "molybdenumPorphyry": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 204.9498,
+      "capacity": 1.9707
+     },
+     "porphyry": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 3216.1353,
+      "capacity": 15.7654
+     }
+    },
+    "mines": 2,
+    "activeMines": 2,
+    "minesOutput": 4,
+    "smelters": 2,
+    "activeSmelters": 2
+   },
+   "tin": {
+    "deposits": 1,
+    "reserve": 1535,
+    "capacity": 8,
+    "byType": {
+     "graniteTin": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 1535.3383,
+      "capacity": 8
+     }
+    },
+    "mines": 1,
+    "activeMines": 1,
+    "minesOutput": 8,
+    "smelters": 1,
+    "activeSmelters": 1
+   },
+   "lead": {
+    "deposits": 3,
+    "reserve": 150600,
+    "capacity": 715,
+    "byType": {
+     "polymetallicVein": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 9224.6215,
+      "capacity": 65
+     },
+     "mvt": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 67925,
+      "capacity": 325
+     },
+     "sedex": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 73450,
+      "capacity": 325
+     }
+    },
+    "mines": 2,
+    "activeMines": 2,
+    "minesOutput": 65,
+    "smelters": 2,
+    "activeSmelters": 2
+   },
+   "silver": {
+    "deposits": 5,
+    "reserve": 1787,
+    "capacity": 11,
+    "byType": {
+     "polymetallicVein": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 89.1879,
+      "capacity": 0.75
+     },
+     "mvt": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 843.75,
+      "capacity": 3.75
+     },
+     "graniteTin": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 169.438,
+      "capacity": 0.75
+     },
+     "sedex": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 483.6195,
+      "capacity": 3.75
+     },
+     "porphyry": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 201,
+      "capacity": 1.5
+     }
+    },
+    "mines": 3,
+    "activeMines": 3,
+    "minesOutput": 3,
+    "smelters": 3,
+    "activeSmelters": 3
+   },
+   "gold": {
+    "deposits": 3,
+    "reserve": 193,
+    "capacity": 2,
+    "byType": {
+     "porphyry": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 26.0188,
+      "capacity": 0.1606
+     },
+     "lodeGold": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 91.2266,
+      "capacity": 1.2849
+     },
+     "placer": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 76.1033,
+      "capacity": 0.3212
+     }
+    },
+    "mines": 1,
+    "activeMines": 1,
+    "minesOutput": 0,
+    "smelters": 1,
+    "activeSmelters": 1
+   }
+  }
+ },
+ "world-2103.fmg": {
+  "land": 3546,
+  "deposits": 49,
+  "perMetal": {
+   "iron": {
+    "deposits": 24,
+    "reserve": 412785,
+    "capacity": 3198,
+    "byType": {
+     "bandedIron": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 165946.69329999998,
+      "capacity": 1080
+     },
+     "chromite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 6529.9926,
+      "capacity": 40.32
+     },
+     "nickelLaterite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 44265.6219,
+      "capacity": 360
+     },
+     "skarn": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 167381.29009999998,
+      "capacity": 1080
+     },
+     "ironSand": {
+      "n": 16,
+      "primary": 16,
+      "reserve": 28661.370199999998,
+      "capacity": 638
+     }
+    },
+    "mines": 23,
+    "activeMines": 23,
+    "minesOutput": 1162,
+    "smelters": 23,
+    "activeSmelters": 23
+   },
+   "copper": {
+    "deposits": 10,
+    "reserve": 4650,
+    "capacity": 30,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 906.8362,
+      "capacity": 4.5098
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 561.026,
+      "capacity": 4.5098
+     },
+     "molybdenumPorphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 597.624,
+      "capacity": 3.8655
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 2120.6630999999998,
+      "capacity": 12.885
+     },
+     "skarn": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 463.76750000000004,
+      "capacity": 3.8655
+     }
+    },
+    "mines": 9,
+    "activeMines": 9,
+    "minesOutput": 11,
+    "smelters": 9,
+    "activeSmelters": 9
+   },
+   "tin": {
+    "deposits": 3,
+    "reserve": 9030,
+    "capacity": 64,
+    "byType": {
+     "graniteTin": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 8550.544,
+      "capacity": 56
+     },
+     "placer": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 479.6062,
+      "capacity": 8
+     }
+    },
+    "mines": 2,
+    "activeMines": 2,
+    "minesOutput": 22,
+    "smelters": 2,
+    "activeSmelters": 2
+   },
+   "lead": {
+    "deposits": 6,
+    "reserve": 193132,
+    "capacity": 1040,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 77062.7556,
+      "capacity": 455
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 59194.1663,
+      "capacity": 325
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 56875,
+      "capacity": 260
+     }
+    },
+    "mines": 4,
+    "activeMines": 4,
+    "minesOutput": 577,
+    "smelters": 4,
+    "activeSmelters": 4
+   },
+   "silver": {
+    "deposits": 10,
+    "reserve": 2420,
+    "capacity": 21,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 697.1857,
+      "capacity": 5.25
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 346.2596,
+      "capacity": 3.75
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 588.6134999999999,
+      "capacity": 5.25
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 509.25,
+      "capacity": 3
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 278.7558,
+      "capacity": 3.75
+     }
+    },
+    "mines": 7,
+    "activeMines": 7,
+    "minesOutput": 11,
+    "smelters": 7,
+    "activeSmelters": 7
+   },
+   "gold": {
+    "deposits": 5,
+    "reserve": 262,
+    "capacity": 2,
+    "byType": {
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 53.9815,
+      "capacity": 0.3104
+     },
+     "lodeGold": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 190.9751,
+      "capacity": 1.0345
+     },
+     "placer": {
+      "n": 1,
+      "primary": 1,
+      "reserve": 16.9497,
+      "capacity": 0.2069
+     }
+    },
+    "mines": 3,
+    "activeMines": 3,
+    "minesOutput": 0,
+    "smelters": 3,
+    "activeSmelters": 3
+   }
+  }
+ },
+ "world-2104.fmg": {
+  "land": 3487,
+  "deposits": 54,
+  "perMetal": {
+   "iron": {
+    "deposits": 30,
+    "reserve": 617723,
+    "capacity": 3999,
+    "byType": {
+     "bandedIron": {
+      "n": 3,
+      "primary": 3,
+      "reserve": 274782.3308,
+      "capacity": 1260
+     },
+     "chromite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 6368.7952,
+      "capacity": 50.4
+     },
+     "nickelLaterite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 57009.2617,
+      "capacity": 315
+     },
+     "skarn": {
+      "n": 3,
+      "primary": 3,
+      "reserve": 245690.01750000002,
+      "capacity": 1620
+     },
+     "ironSand": {
+      "n": 20,
+      "primary": 20,
+      "reserve": 33872.6976,
+      "capacity": 754
+     }
+    },
+    "mines": 27,
+    "activeMines": 27,
+    "minesOutput": 1829,
+    "smelters": 27,
+    "activeSmelters": 27
+   },
+   "copper": {
+    "deposits": 11,
+    "reserve": 6959,
+    "capacity": 59,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1848.6235,
+      "capacity": 7.7133
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 350.7434,
+      "capacity": 2.5712
+     },
+     "molybdenumPorphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1352.0983,
+      "capacity": 11.57
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 2180.2959,
+      "capacity": 25.711
+     },
+     "skarn": {
+      "n": 3,
+      "primary": 0,
+      "reserve": 1227.5721,
+      "capacity": 11.5701
+     }
+    },
+    "mines": 5,
+    "activeMines": 5,
+    "minesOutput": 8,
+    "smelters": 5,
+    "activeSmelters": 5
+   },
+   "tin": {
+    "deposits": 2,
+    "reserve": 2599,
+    "capacity": 16,
+    "byType": {
+     "graniteTin": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 2598.6794,
+      "capacity": 16
+     }
+    },
+    "mines": 2,
+    "activeMines": 2,
+    "minesOutput": 16,
+    "smelters": 2,
+    "activeSmelters": 2
+   },
+   "lead": {
+    "deposits": 6,
+    "reserve": 218045,
+    "capacity": 1235,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 76570,
+      "capacity": 390
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 18974.6178,
+      "capacity": 195
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 122500.7163,
+      "capacity": 650
+     }
+    },
+    "mines": 3,
+    "activeMines": 3,
+    "minesOutput": 356,
+    "smelters": 3,
+    "activeSmelters": 3
+   },
+   "silver": {
+    "deposits": 10,
+    "reserve": 3276,
+    "capacity": 20,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 727.5,
+      "capacity": 4.5
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 178.4379,
+      "capacity": 2.25
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 224.87619999999998,
+      "capacity": 1.5
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1533.4697999999999,
+      "capacity": 7.5
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 612,
+      "capacity": 3.75
+     }
+    },
+    "mines": 5,
+    "activeMines": 5,
+    "minesOutput": 6,
+    "smelters": 5,
+    "activeSmelters": 5
+   },
+   "gold": {
+    "deposits": 6,
+    "reserve": 354,
+    "capacity": 2,
+    "byType": {
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 35.113,
+      "capacity": 0.249
+     },
+     "lodeGold": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 203.3733,
+      "capacity": 1.3281999999999998
+     },
+     "placer": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 115.9975,
+      "capacity": 0.8301000000000001
+     }
+    },
+    "mines": 2,
+    "activeMines": 2,
+    "minesOutput": 1,
+    "smelters": 2,
+    "activeSmelters": 2
+   }
+  }
+ },
+ "world-2113.fmg": {
+  "land": 3311,
+  "deposits": 47,
+  "perMetal": {
+   "iron": {
+    "deposits": 24,
+    "reserve": 515199,
+    "capacity": 3244,
+    "byType": {
+     "bandedIron": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 294987.6419,
+      "capacity": 1440
+     },
+     "chromite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 10765.44,
+      "capacity": 60.480000000000004
+     },
+     "nickelLaterite": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 30852.714500000002,
+      "capacity": 270
+     },
+     "skarn": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 144720,
+      "capacity": 720
+     },
+     "ironSand": {
+      "n": 16,
+      "primary": 16,
+      "reserve": 33872.718799999995,
+      "capacity": 754
+     }
+    },
+    "mines": 19,
+    "activeMines": 19,
+    "minesOutput": 1283,
+    "smelters": 19,
+    "activeSmelters": 19
+   },
+   "copper": {
+    "deposits": 10,
+    "reserve": 5805,
+    "capacity": 36,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1229.5831,
+      "capacity": 7.984299999999999
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1081.4298,
+      "capacity": 5.3228
+     },
+     "molybdenumPorphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1117.8027,
+      "capacity": 8.8714
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 1625.2496999999998,
+      "capacity": 10.6458
+     },
+     "skarn": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 750.5247,
+      "capacity": 3.5484999999999998
+     }
+    },
+    "mines": 0,
+    "activeMines": 0,
+    "minesOutput": 0,
+    "smelters": 0,
+    "activeSmelters": 0
+   },
+   "tin": {
+    "deposits": 3,
+    "reserve": 12168,
+    "capacity": 52,
+    "byType": {
+     "graniteTin": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 11224,
+      "capacity": 48
+     },
+     "placer": {
+      "n": 1,
+      "primary": 0,
+      "reserve": 943.6921,
+      "capacity": 4
+     }
+    },
+    "mines": 1,
+    "activeMines": 1,
+    "minesOutput": 4,
+    "smelters": 1,
+    "activeSmelters": 1
+   },
+   "lead": {
+    "deposits": 6,
+    "reserve": 151710,
+    "capacity": 1170,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 81770,
+      "capacity": 585
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 44915,
+      "capacity": 260
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 25025,
+      "capacity": 325
+     }
+    },
+    "mines": 0,
+    "activeMines": 0,
+    "minesOutput": 0,
+    "smelters": 0,
+    "activeSmelters": 0
+   },
+   "silver": {
+    "deposits": 10,
+    "reserve": 3189,
+    "capacity": 20,
+    "byType": {
+     "polymetallicVein": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 1351.5,
+      "capacity": 6.75
+     },
+     "mvt": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 336.75,
+      "capacity": 3
+     },
+     "graniteTin": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 571.5,
+      "capacity": 4.5
+     },
+     "sedex": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 535.5,
+      "capacity": 3.75
+     },
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 393.75,
+      "capacity": 2.25
+     }
+    },
+    "mines": 0,
+    "activeMines": 0,
+    "minesOutput": 0,
+    "smelters": 0,
+    "activeSmelters": 0
+   },
+   "gold": {
+    "deposits": 4,
+    "reserve": 345,
+    "capacity": 2,
+    "byType": {
+     "porphyry": {
+      "n": 2,
+      "primary": 0,
+      "reserve": 43.7821,
+      "capacity": 0.3024
+     },
+     "lodeGold": {
+      "n": 2,
+      "primary": 2,
+      "reserve": 301.2572,
+      "capacity": 1.5123
+     }
+    },
+    "mines": 0,
+    "activeMines": 0,
+    "minesOutput": 0,
+    "smelters": 0,
+    "activeSmelters": 0
+   }
+  }
+ }
+}

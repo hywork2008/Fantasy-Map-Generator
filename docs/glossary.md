@@ -120,6 +120,20 @@
 | `armsBuildUpYears` | 揃える年数 | 武具庫を揃える年数 | 武具庫の足りない分を、毎月 目標 ÷（年数 × 12）ずつ注文して揃える年数 |
 | `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
 
+## 鉱床と鉱山
+
+設計は [mineral-resource-system.md](plan/mineral-resource-system.md)、[mineral-earth-composition.md](plan/mineral-earth-composition.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `MineralDeposit` | 鉱床 | 鉱脈、deposit | 地図を作る時に置く、金属や鉱物の量（`yields` の埋蔵量 `reserveTons` と年の能力 `annualCapacityTons`）を持つ場所 |
+| `MineOperation` | 鉱山 | 採掘、mine | 鉱床を掘る仕事。市場（`marketId`）と、人を雇う町（`burgId`）に属す |
+| `SmelterOperation` | 炉 | 製錬所、smelter | 鉱石を木炭で延べ棒にする仕事 |
+| `accessibility`（`MineralDeposit`） | 到達性 | アクセス性 | 鉱床のセルの道・川・港の有無から出す 0.35〜1 の値。地図を作る時に開く線は 0.5 |
+| `surveyEvidence`（`MineralSurveyEvidence`） | 探鉱の手がかり | 露頭、兆候 | 鉱床が持つ、国の探鉱で見つける手がかり。鉄の露頭（`ironOxideOutcrop`）・銅の露頭（`copperOxideOutcrop`）・沼鉄（`bogIron`）などがある |
+| `mining_town`（`burg.group`、`MINING_TOWN_GROUP`） | 鉱山の町 | 鉱山町、Bergstadt | 大きな鉱山を開く時に鉱床のセルに作る町。人口では自動に選ばれない種類（`explicitOnly`） |
+| `getMineHaul()` | 鉱山の運び賃 | 運搬費、haulage | 鉱山の産物を売る所まで運ぶ道筋と距離。設定 `fmg-mine-haulage-freight` がオフなら0 |
+
 ## デバッグ命令
 
 設計は [simulation-debug-commands.md](plan/simulation-debug-commands.md)。

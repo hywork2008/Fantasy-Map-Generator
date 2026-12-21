@@ -12,6 +12,9 @@ export interface DemographicShares {
   elders: number;
 }
 
+/** Burg group of a town founded at a large mine (docs/plan/mineral-earth-composition.md §4.5). */
+export const MINING_TOWN_GROUP = "mining_town";
+
 /** Default medieval urban pyramid (~40% children, ~45% adults ~49:51 M:F, ~15% elders). */
 export const DEFAULT_DEMOGRAPHIC_SHARES: DemographicShares = {
   children: 0.4,
@@ -55,6 +58,13 @@ export const GROUP_DEMOGRAPHIC_SHARES: Record<string, DemographicShares> = {
     maleAdults: 0.4,
     femaleAdults: 0.3,
     elders: 0.1
+  },
+  // Miners and their families: more working-age men than a town, as at a trading post.
+  [MINING_TOWN_GROUP]: {
+    children: 0.25,
+    maleAdults: 0.4,
+    femaleAdults: 0.27,
+    elders: 0.08
   },
   village: {
     children: 0.42,

@@ -319,6 +319,7 @@ export class MineralResourcesModule {
     }
 
     this.addSecondaryIronDeposits(seed, provinces, districts, deposits);
+    applyEarthReserveRatios(deposits);
 
     setMineralGeologicalProvinces(provinces);
     setMineralDistricts(districts);
@@ -420,8 +421,9 @@ export class MineralResourcesModule {
     seed: string,
     cell: number
   ): MineralSurveyEvidence[] | undefined {
-    if (!commodities.includes("iron")) return undefined;
     const evidence: MineralSurveyEvidence[] = [];
+    if (commodities.includes("copper") && depth !== "deep") evidence.push("copperOxideOutcrop");
+    if (!commodities.includes("iron")) return evidence.length ? evidence : undefined;
     if (depth !== "deep") evidence.push("ironOxideOutcrop");
     if (type === "bandedIron" && richness >= 4 && this.hash(seed, "magnetic", cell) < 0.65) {
       evidence.push("magneticAnomaly");
@@ -591,6 +593,52 @@ export class MineralResourcesModule {
 }
 
 export const MineralResources = new MineralResourcesModule();
+
+/**
+ * World reserves by metal content, USGS Mineral Commodity Summaries 2026 (tonnes). Only the ratios
+ * of the pairs in `EARTH_RESERVE_PAIRS` are used (docs/plan/mineral-earth-composition.md §2).
+ */
+export const EARTH_METAL_RESERVES_TONS = {
+  gold: 66_000,
+  silver: 610_000,
+  copper: 980_000_000,
+  iron: 87_000_000_000
+} as const;
+
+/**
+ * Each pair rescales `scaled` so a map's reserve of it stands to `anchor`'s as on Earth. The anchor
+ * stays as generated, so iron keeps its own calibration (docs/plan/iron-supply.md).
+ */
+type EarthReserveMetal = keyof typeof EARTH_METAL_RESERVES_TONS;
+const EARTH_RESERVE_PAIRS: ReadonlyArray<{ anchor: EarthReserveMetal; scaled: EarthReserveMetal }> = [
+  { anchor: "iron", scaled: "copper" },
+  { anchor: "silver", scaled: "gold" }
+];
+
+/**
+ * Rescales the reserve and annual capacity of every yield of each `scaled` metal by one factor, so the
+ * map's total reserve of it is the anchor's total times the Earth ratio (docs/plan/mineral-earth-composition.md
+ * §4.1, Decisions 1A and 3A). Mine life is kept. A map without either metal is left alone.
+ */
+export function applyEarthReserveRatios(deposits: readonly MineralDeposit[]): void {
+  const total = (commodity: EarthReserveMetal) =>
+    deposits.reduce(
+      (sum, deposit) => sum + deposit.yields.reduce((s, y) => (y.commodity === commodity ? s + y.reserveTons : s), 0),
+      0
+    );
+  for (const { anchor, scaled } of EARTH_RESERVE_PAIRS) {
+    const anchorTons = total(anchor);
+    const scaledTons = total(scaled);
+    if (!(anchorTons > 0) || !(scaledTons > 0)) continue;
+    const factor = (anchorTons * EARTH_METAL_RESERVES_TONS[scaled]) / EARTH_METAL_RESERVES_TONS[anchor] / scaledTons;
+    for (const deposit of deposits)
+      for (const yieldInfo of deposit.yields) {
+        if (yieldInfo.commodity !== scaled) continue;
+        yieldInfo.annualCapacityTons = Math.round(yieldInfo.annualCapacityTons * factor * 10000) / 10000;
+        yieldInfo.reserveTons = Math.round(yieldInfo.reserveTons * factor * 10000) / 10000;
+      }
+  }
+}
 
 /** Share of its base capacity a commodity yields in a district: the profile's own, else 1 for the primary, 0.25 for the rest. */
 function getYieldScale(profile: DistrictProfile, commodity: MineralCommodity, primary: MineralCommodity): number {

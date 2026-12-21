@@ -180,6 +180,7 @@ import { MetallurgWork } from "./generators/metallurgWork";
 import { MilitaryResources } from "./generators/militaryResources";
 import { MineOperations } from "./generators/mineOperations";
 import { MineralResources } from "./generators/mineralResources";
+import { foundMiningTownsForOperations, getOperationsSince } from "./generators/miningTownFounding";
 import { Minting } from "./generators/minting";
 import { getStateMountedCapacity } from "./generators/mountAvailability";
 import { payNavyCrew, settleNavyVoyageTrade } from "./generators/navyTrade";
@@ -534,6 +535,56 @@ function reanchorWorksToCatchments(): void {
   if (MineOperations.reanchorOperations()) SmelterOperations.generate();
 }
 
+/**
+ * The economy's part of a town core founded after the markets were drawn (a promoted settlement, a seaborne
+ * beachhead, a mining town): its bonus product, its market and catchment, and the works re-anchored to them.
+ * `syncCommerce` refreshes the ledgers and the player commerce; generation leaves it to its own later steps.
+ * `openMarket` false joins the market of the town's cell without founding one: a mining town trades where its
+ * mine did, and a market of its own could not crew the mine (docs/plan/mineral-earth-composition.md §4.5).
+ * Several towns founded together (the mining towns of one generation or survey) share one redraw of the
+ * catchments, one re-anchoring of the works and one refresh of the commerce.
+ */
+function enrichFoundedSettlements(
+  towns: readonly { cellId: number; burgId: number }[],
+  { syncCommerce = true, openMarket = true } = {}
+): void {
+  if (!towns.length) return;
+  const { burgs } = getWorldContext().pack;
+  let assignedGood = false;
+  let createdMarket = false;
+  for (const { cellId, burgId } of towns) {
+    assignedGood = Goods.assignBiomeProduct(cellId) !== null || assignedGood;
+    // Frontier polities share one market with their founding merchants. A new
+    // village joins that catchment; only a state that still has no market
+    // (typically a seaborne beachhead that founded a new polity) opens one.
+    if (burgs[burgId] && openMarket)
+      createdMarket = Boolean(Markets.addMarket(burgId, { spaced: true })) || createdMarket;
+  }
+  if (createdMarket || Markets.usesStateBoundedTerritories()) Markets.expandTerritories();
+  const marketColumn = getMarketCellColumn();
+  for (const { cellId, burgId } of towns) if (burgs[burgId]) burgs[burgId].market = marketColumn[cellId] || 0;
+  // A new catchment can also cover an already-opened mine that was still paying labour
+  // and delivering Ore to the old capital hinterland.
+  reanchorWorksToCatchments();
+
+  // A changed bonus product and a new urban worker both reach production at the next
+  // calendar month's settlement; no settlement of its own (see settlementMonthsDue).
+  if (assignedGood) Markets.invalidateRuralProductionCache();
+  if (!syncCommerce) return;
+  syncBurgMarketLedgers();
+  synchronizePlayerCommerce();
+}
+
+/**
+ * Founds the mining towns of the mines opened since `previousCount` operations and enriches them together
+ * (docs/plan/mineral-earth-composition.md §4.5). Returns the towns founded.
+ */
+function foundMiningTownsSince(previousCount: number, options?: { syncCommerce?: boolean }) {
+  const towns = foundMiningTownsForOperations(getOperationsSince(previousCount));
+  enrichFoundedSettlements(towns, { ...options, openMarket: false });
+  return towns;
+}
+
 /** Runs one step of the economy's generation; the map-ready task times and logs each. */
 type GenerationStep = <T>(label: string, fn: () => T) => T;
 
@@ -590,6 +641,7 @@ function generateEconomyBeforeProduction(step: GenerationStep, { seedMissingTrea
     MerchantTransportAssets.requestMerchantHullSnapshot()
   );
   step("MineOperations.generate", () => MineOperations.generate());
+  step("foundMiningTowns", () => foundMiningTownsSince(0, { syncCommerce: false }));
   step("SmelterOperations.generate", () => SmelterOperations.generate());
   step("QuarryOperations.generate", () => QuarryOperations.generate());
   step("VolcanicOperations.generate", () => VolcanicOperations.generate());
@@ -1064,7 +1116,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       if (value !== undefined) throw new Error("economy.mines.prospect does not accept a payload");
 
       const reanchoredOperations = MineOperations.reanchorOperations();
+      const operationCount = getMineOperations().length;
       const result = MineOperations.prospect();
+      foundMiningTownsSince(operationCount);
       if (result.discovered || reanchoredOperations) SmelterOperations.generate();
       return {
         changed: result.discovered > 0 || result.upgraded > 0 || reanchoredOperations > 0,
@@ -2043,23 +2097,7 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID) || !isSettlementPromotionEvent(event)) return;
 
     const { cellId, burgId } = event.detail;
-    const assignedGoodId = Goods.assignBiomeProduct(cellId);
-    const burg = getWorldContext().pack.burgs[burgId];
-    // Frontier polities share one market with their founding merchants. A new
-    // village joins that catchment; only a state that still has no market
-    // (typically a seaborne beachhead that founded a new polity) opens one.
-    const createdMarket = burg ? Markets.addMarket(burgId, { spaced: true }) : null;
-    if (createdMarket || Markets.usesStateBoundedTerritories()) Markets.expandTerritories();
-    if (burg) burg.market = getMarketCellColumn()[cellId] || 0;
-    // A new catchment can also cover an already-opened mine that was still paying labour
-    // and delivering Ore to the old capital hinterland.
-    reanchorWorksToCatchments();
-
-    // A changed bonus product and a new urban worker both reach production at the next
-    // calendar month's settlement; no settlement of its own (see settlementMonthsDue).
-    if (assignedGoodId !== null) Markets.invalidateRuralProductionCache();
-    syncBurgMarketLedgers();
-    synchronizePlayerCommerce();
+    enrichFoundedSettlements([{ cellId, burgId }]);
   });
 
   on(FUNERAL_DEMAND_EVENT, () => {
@@ -2650,7 +2688,7 @@ function register(api: SimulationExtensionAPI): () => void {
     if (burgGroupsChanged) writer.markChanged("simulation.burgs", "map.settlements");
   });
 
-  registerEconomyTickSystem("economy.forestProspect", (context, _writer) => {
+  registerEconomyTickSystem("economy.forestProspect", (context, writer) => {
     const { years: deltaYears, months: deltaMonths, days: deltaDays } = context.delta;
     const effectiveDays = deltaDays + deltaMonths * 30 + deltaYears * 365;
     const effectiveDeltaYears = deltaYears + deltaMonths / 12 + deltaDays / 365.2425;
@@ -2661,7 +2699,13 @@ function register(api: SimulationExtensionAPI): () => void {
     if (daysSinceLastProspecting >= PROSPECTING_INTERVAL_DAYS) {
       const discoveries = runStateProspecting(api, () => context.rng.rand());
       const reanchoredOperations = MineOperations.reanchorOperations();
+      const operationCount = getMineOperations().length;
       const openedOperations = MineOperations.openDiscoveredAccessibleOperations();
+      const miningTowns = foundMiningTownsSince(operationCount);
+      if (miningTowns.length) {
+        writer.markChanged("simulation.burgs", "map.settlements");
+        if (miningTowns.some(town => town.routeAdded)) writer.markChanged("map.networks");
+      }
       if (discoveries || openedOperations || reanchoredOperations) SmelterOperations.generate();
     }
   });

@@ -10,9 +10,12 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
+  applyEarthReserveRatios,
+  EARTH_METAL_RESERVES_TONS,
   getGroundwaterPressureForCell,
   getMinedGoodName,
   isMineSuppliedGoodName,
+  type MineralDeposit,
   MineralResources,
   migrateDepositYieldScales
 } from "./mineralResources";
@@ -49,6 +52,30 @@ describe("MineralResourcesModule", () => {
     expect(getMineralGeologicalProvinces()).toEqual(initial.provinces);
     expect(getMineralDistricts()).toEqual(initial.districts);
     expect(getMineralDeposits()).toEqual(initial.deposits);
+  });
+
+  it("sets the map's copper to iron and gold to silver reserves to Earth's (mineral-earth-composition.md §4.1)", () => {
+    MineralResources.generate();
+    const total = (commodity: string) =>
+      getMineralDeposits()
+        .flatMap(deposit => deposit.yields)
+        .filter(y => y.commodity === commodity)
+        .reduce((sum, y) => sum + y.reserveTons, 0);
+    const earth = EARTH_METAL_RESERVES_TONS;
+    expect(total("iron") / total("copper")).toBeCloseTo(earth.iron / earth.copper, 0);
+    expect(total("copper")).toBeGreaterThan(0);
+
+    const deposits = [
+      { yields: [{ commodity: "silver", annualCapacityTons: 3, reserveTons: 600 }] },
+      { yields: [{ commodity: "gold", annualCapacityTons: 0.2, reserveTons: 30 }] }
+    ] as unknown as MineralDeposit[];
+    applyEarthReserveRatios(deposits);
+    const gold = deposits[1]!.yields[0]!;
+    expect(600 / gold.reserveTons).toBeCloseTo(earth.silver / earth.gold, 2);
+    expect(gold.reserveTons / gold.annualCapacityTons).toBeCloseTo(150, 2);
+    const shallowCopper = getMineralDeposits().filter(d => d.commodities.includes("copper") && d.depth !== "deep");
+    expect(shallowCopper.length).toBeGreaterThan(0);
+    for (const deposit of shallowCopper) expect(deposit.surveyEvidence).toContain("copperOxideOutcrop");
   });
 
   it("maps extracted metals to Ore while excluding both Ore and Ingot from natural production", () => {
