@@ -174,6 +174,8 @@ export function settleForestGlasshouses(): void {
   const forestCellsByMarket = new Map<number, { cellId: number; fellable: number }[]>();
   const forestPeopleByMarket = new Map<number, number>();
   const forestHaByMarket = new Map<number, number>();
+  // Markets whose huts stand in a forest with a stream: they dig their own sand (H31).
+  const streamSandMarkets = new Set<number>();
   for (const cellId of cells.i) {
     if (cells.h[cellId] < 20) continue;
     const tags = world.biomesData.tags?.[cells.biomeCode[cellId]] ?? [];
@@ -188,6 +190,7 @@ export function settleForestGlasshouses(): void {
       getForestCapacity(cells, cellId) *
       getForestStockRatio(cells, cellId);
     forestHaByMarket.set(marketId, (forestHaByMarket.get(marketId) ?? 0) + standingHa);
+    if ((cells.r?.[cellId] ?? 0) > 0) streamSandMarkets.add(marketId);
     const list = forestCellsByMarket.get(marketId) ?? [];
     list.push({ cellId, fellable });
     forestCellsByMarket.set(marketId, list);
@@ -251,14 +254,19 @@ export function settleForestGlasshouses(): void {
     const row = market.goods[glass.i] ?? { stock: 0, price: glass.value };
     const sandRow = market.goods[sand.i];
     const glassPrice = Math.max(0, row.price ?? glass.value);
-    const sandPrice = Math.max(0, sandRow?.price ?? sand.value);
+    // Forest glass melted the stream and river sand near the hut (Wikipedia "Forest glass"; Historic England's
+    // green glass from the iron of a poor local sand): a hut in a forest with a stream digs its own, in the hut's
+    // work, and buys none. Elsewhere it buys the market's White sand, which only the sand cells dig, and stood for
+    // want of it in a quarter to three quarters of its months (docs/plan/arms-stockpile.md §9.13 H31).
+    const ownSand = streamSandMarkets.has(market.i);
+    const sandPrice = ownSand ? 0 : Math.max(0, sandRow?.price ?? sand.value);
     const treasury = market.marketTreasury;
     const quote = (capacityLots: number) =>
       getForestGlassLots({
         capacityLots,
         targetStock: Math.max(floor, GLASSHOUSE_RESERVE_MONTHS * ledger.monthlyDraw),
         stock: row.stock,
-        sandStock: sandRow?.stock ?? 0,
+        sandStock: ownSand ? Number.POSITIVE_INFINITY : (sandRow?.stock ?? 0),
         sandPerLot,
         ruralCash: getRuralHouseholdWealth(market),
         treasury: treasury?.balance ?? 0,
@@ -269,7 +277,7 @@ export function settleForestGlasshouses(): void {
     // What a forest with enough families would have made: the call for glassmakers to come.
     if (!founding)
       ledger.yearShortLots = rn((ledger.yearShortLots ?? 0) + Math.max(0, quote(forestCapacity) - lots), 4);
-    if (!(lots > 1e-4) || !sandRow || !treasury) continue;
+    if (!(lots > 1e-4) || (!sandRow && !ownSand) || !treasury) continue;
 
     // Fell the wood from the market's forest cells in proportion to what each can give.
     const wanted = lots * GLASSHOUSE_WOOD_UNITS_PER_LOT;
@@ -281,9 +289,20 @@ export function settleForestGlasshouses(): void {
     if (!(lots > 0)) continue;
 
     const sandUnits = rn(lots * sandPerLot, 4);
-    const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2), "glass.sand");
-    setStock(sandRow, sand.i, rn(Math.max(0, sandRow.stock - sandUnits), 4), "forestGlass.sand");
-    postMarketCash(treasury, sandPaid, "forestGlass.sand");
+    if (ownSand) {
+      // Dug at the hut and melted there: it never stands in the market.
+      recordGoodFlow({
+        direction: "source",
+        category: "forestGlass",
+        goodId: sand.i,
+        units: sandUnits,
+        marketId: market.i
+      });
+    } else if (sandRow) {
+      const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2), "glass.sand");
+      setStock(sandRow, sand.i, rn(Math.max(0, sandRow.stock - sandUnits), 4), "forestGlass.sand");
+      postMarketCash(treasury, sandPaid, "forestGlass.sand");
+    }
     recordGoodFlow({
       direction: "sink",
       category: "recipeInput",

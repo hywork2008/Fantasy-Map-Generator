@@ -18,13 +18,17 @@ import {
   getVolcanicOperations,
   getWorldContext
 } from "@/extensions/economy/economyContext";
+import { canMarketCrewWorks } from "@/extensions/economy/generators/basicEmployment";
 import { Burgs } from "@/generators/burgs-generator";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 import { simEvents } from "./events";
 import { MARKET_SETTINGS_KEY } from "./marketSettings";
 import { worldSettings } from "./worldSettings";
 
-/** Works whose market is not the one serving their burg (or, for a mine at work, its deposit's cell). */
+/**
+ * Works whose market is not the one serving their burg (or, for a mine at work, its deposit's cell, unless that
+ * market cannot crew it and it stays with the one that did: docs/plan/arms-stockpile.md §9.13 H30).
+ */
 function misanchored(): string[] {
   const { burgs } = getWorldContext().pack;
   const column = getMarketCellColumn();
@@ -43,8 +47,11 @@ function misanchored(): string[] {
   const deposits = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
   for (const mine of getMineOperations()) {
     const deposit = deposits.get(mine.depositId);
-    if (mine.active && deposit && !deposit.exhausted && column[deposit.cell] && mine.marketId !== column[deposit.cell])
-      off.push(`mine ${mine.i}`);
+    if (!mine.active || !deposit || deposit.exhausted || !column[deposit.cell]) continue;
+    if (mine.marketId === column[deposit.cell]) continue;
+    const kept =
+      getMarkets().some(market => market.i === mine.marketId) && !canMarketCrewWorks(column[deposit.cell], [mine]);
+    if (!kept) off.push(`mine ${mine.i}`);
   }
   return off;
 }

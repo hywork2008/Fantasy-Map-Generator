@@ -2284,7 +2284,11 @@ export class MarketsModule {
     // The towns' Charcoal floor, the sacks their smiths' floors burn: the per-head factor asked about 1% of it, so the
     // price sat at the Wood it is burned from and the towns without a furnace burned a third of their floor
     // (docs/plan/arms-stockpile.md §9.13 H11, docs/analytics/price-signal-20261221.md).
-    const townCharcoalFloor = this.collectTownCharcoalFloorDemand(goods);
+    const townCharcoalFloor = this.collectTownFloorDemand(goods, "Charcoal");
+    // The towns' Tools floor, the farms' tools in it: the price asked only for the towns' own, so where ingots were dear
+    // the markup sat at its floor and the smiths' floor plans failed for want of a profit (docs/plan/arms-stockpile.md
+    // §9.13 H38, H40). The price asks at least the floor.
+    const townToolsFloor = this.collectTownFloorDemand(goods, "Tools");
     // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
     // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
     // read as demand, held its price near the value and drew the next month's ore there again.
@@ -2446,9 +2450,14 @@ export class MarketsModule {
         // A market that buys its ingots in is priced no lower than what bringing them costs: priced by its stock
         // alone, a lot that came in fell to the iron town's price, and the next lot never paid its carriage
         // (docs/plan/arms-stockpile.md §9.13 H15).
+        // The floor is the trade's break-even, so a margin over it lets the lot that keeps the market stocked pay
+        // (H23: at break-even the ingots piled up at the works while the markets held at the floor went short).
         const landedCost = landedCostFloors.get(market.i)?.get(good.i);
         if (landedCost !== undefined)
-          targetPrice = Math.max(targetPrice, Math.min(landedCost, baseValue * PRICE_CEILING_FACTOR));
+          targetPrice = Math.max(
+            targetPrice,
+            Math.min(landedCost * (1 + getMarketSettings().landedCostFloorMargin), baseValue * PRICE_CEILING_FACTOR)
+          );
         const prevPrice = marketGood.price > 0 ? marketGood.price : baseValue;
         marketGood.price = relaxMarketPrice(prevPrice, targetPrice, floor, baseValue * PRICE_CEILING_FACTOR);
       }
@@ -2511,11 +2520,13 @@ export class MarketsModule {
                 );
         // The yards' coming month of sails, ropes and tar: no household asks for them, so without it
         // their price stayed at cost on an empty stock (shipyard-material-pricing.md).
-        const demand =
+        const demand = Math.max(
           householdDemand +
-          (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
-          (ironwareDemand.get(market.i)?.get(good.i) ?? 0) +
-          (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0);
+            (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
+            (ironwareDemand.get(market.i)?.get(good.i) ?? 0) +
+            (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0),
+          townToolsFloor?.goodId === good.i ? (townToolsFloor.lots.get(market.i) ?? 0) : 0
+        );
         recordAnnualDemand(market, good.i, demand);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (
@@ -3529,23 +3540,25 @@ export class MarketsModule {
   }
 
   /**
-   * Each market's monthly Charcoal floor of its towns (craftDemandCalibration.ts: the sacks their forged goods' floors
-   * burn), for the Charcoal price (docs/plan/arms-stockpile.md §9.13 H11). The furnaces burn their own kilns' Charcoal
-   * and are not counted.
+   * Each market's monthly floor of a good its towns make to a calibrated target (craftDemandCalibration.ts): the
+   * Charcoal sacks their forged goods' floors burn, for the Charcoal price (docs/plan/arms-stockpile.md §9.13 H11; the
+   * furnaces burn their own kilns' Charcoal and are not counted), and the Tools the towns and their farms wear out, for
+   * the Tools price (H40).
    */
-  private collectTownCharcoalFloorDemand(
-    goods: readonly Good[]
+  private collectTownFloorDemand(
+    goods: readonly Good[],
+    goodName: string
   ): { goodId: number; lots: Map<number, number> } | undefined {
     if (!getEconomyCalibrationState().applyCalibration) return undefined;
-    const charcoal = goods.find(good => good.name === "Charcoal");
-    if (!charcoal) return undefined;
+    const floorGood = goods.find(good => good.name === goodName);
+    if (!floorGood) return undefined;
     const lots = new Map<number, number>();
     const populationRate = Math.max(0, this.worldContext.populationRate ?? 0) || 1;
     for (const burg of this.worldContext.pack.burgs) {
       const population = burg?.population ?? 0;
       if (!burg?.i || burg.removed || !burg.market || !(population > 0)) continue;
       const monthly = getCalibratedMonthlyLots({
-        goodName: charcoal.name,
+        goodName: floorGood.name,
         laborPeopleBurg: laborPeople(population, populationRate),
         port: Boolean(burg.port),
         capital: Boolean(burg.capital),
@@ -3553,7 +3566,7 @@ export class MarketsModule {
       });
       if (monthly > 0) lots.set(burg.market, (lots.get(burg.market) ?? 0) + monthly);
     }
-    return { goodId: charcoal.i, lots };
+    return { goodId: floorGood.i, lots };
   }
 
   /**

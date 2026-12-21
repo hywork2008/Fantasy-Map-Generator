@@ -1509,7 +1509,8 @@ Linen・酒樽5品・Ink・Rennet・Leather・Beeswax は、いずれも「値�
 
 ### 28.1 史料と、史料のない部分
 
-- 値: 皮1枚(25 kg)は牛1頭の約1/30〜1/90。Leather を Grain の約3倍/kg(§13 の調べ)にすると 25 kg で 0.16、牛(5)の1/31になり、この比と合う。今の6は牛より高く、1 kg で Grain の 112 倍だった。比の参考: [Late-Medieval English Prices](https://mail.mseffie.com/assignments/canterbury_tales/medieval_prices.html)(牛 9s 5d、皮10枚 1s の孤立した記載。年代が違い、一次史料ではないので目安に留める)。
+- 値: Leather を Grain の約3倍/kg(§13 の調べ)にすると 25 kg で 0.16。今の6は牛より高く、1 kg で Grain の 112 倍だった。
+  - 2026-12-21 の訂正: 前は「皮1枚は牛1頭の約1/30〜1/90」とし、[Late-Medieval English Prices](https://mail.mseffie.com/assignments/canterbury_tales/medieval_prices.html)(牛 9s 5d、皮10枚 1s の孤立した記載)を比の参考にしていた。Rogers, *A History of Agriculture and Prices in England* vol. 1 の10年の平均(1291〜1310年)では、牛(雄)の皮1枚が 26〜32 d、雌牛の皮が 21〜25 d、牛(雄)1頭が 127〜143 d で、**皮は牛1頭の約1/5** である。小麦 0.265 d/kg(Clark)で皮1枚は小麦 79〜121 kg にあたり、値0.16(小麦約74 kg)は史料の0.61〜0.94倍になる。値は変えていない。副産物の在庫の月数4で、革の値段は値の1.1〜1.8倍になり、史料の幅に入る([price-followups-20261221.md](../analytics/price-followups-20261221.md) §3、[arms-stockpile.md](arms-stockpile.md) §9.13 H20・H26)。
 - 皮は牛1頭の副産物で、その原価は肉に付く。Leather を Cattle から作る recipe にすると、1 lot の入力(5)が出力(0.16)を超える。Beeswax(§26)と同じ型。
 - 狩りの Game 1 lot(約 230 kg、鹿4頭)から皮 0.5 枚(鹿の皮は3 kg)は、モデルの値で、史料ではない。
 

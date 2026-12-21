@@ -894,8 +894,16 @@ describe("MarketsModule", () => {
       // A buyer with a glut is priced toward the floor, not toward a quarter of the value.
       const floor = 6 + freight;
       vi.spyOn(marketsModule, "collectLandedCostFloors").mockReturnValue(new Map([[2, new Map([[0, floor]])]]));
+      setMarketSettings({ landedCostFloorMargin: 0 });
       marketsModule.initializeMarketPrices();
       expect(buyer.goods[0].price).toBeCloseTo(9.75 + (floor - 9.75) * 0.4, 1);
+
+      // With a margin the floor is that much over the break-even, so the lot that keeps it stocked pays (H44).
+      buyer.goods[0].price = 9.75;
+      setMarketSettings({ landedCostFloorMargin: 0.5 });
+      marketsModule.initializeMarketPrices();
+      expect(buyer.goods[0].price).toBeCloseTo(9.75 + (floor * 1.5 - 9.75) * 0.4, 1);
+      setMarketSettings({ landedCostFloorMargin: DEFAULT_MARKET_SETTINGS.landedCostFloorMargin });
     });
 
     it("prices Wood from the woodcutters' draw against six months of it in stock", () => {

@@ -58,7 +58,8 @@ import { AgTechInvestment } from "./agTechInvestment";
 import {
   getAnnualLotsPerTownPerson,
   getGoodDemandCalibration,
-  getTownToolsSetsPerPerson
+  getTownToolsSetsPerPerson,
+  setFarmToolsFloorProvider
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getFarmToolSetsPerHectare } from "./farmToolsDemand";
@@ -460,6 +461,21 @@ describe("Charcoal price demand (docs/plan/arms-stockpile.md §9.13 H11)", () =>
     expect(monthlyFloor).toBeGreaterThan(20);
     Markets.initializeMarketPrices();
     expect(getMarkets()[0].goods[CHARCOAL_ID].price).toBeGreaterThan(0.05);
+  });
+
+  it("prices Tools from at least the towns' Tools floor, the farms' tools in it (§9.13 H40)", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 20000;
+    const priceAfterPass = () => {
+      const row = getMarkets()[0].goods[TOOLS_ID];
+      Object.assign(row, { stock: 3000, price: 14 });
+      Markets.initializeMarketPrices();
+      return row.price;
+    };
+    const townOnly = priceAfterPass();
+    // The farms wear out two sets a year a town person besides: the floor, not the towns' own purchases, prices them.
+    setFarmToolsFloorProvider(() => 2);
+    onTestFinished(() => setFarmToolsFloorProvider(undefined));
+    expect(priceAfterPass()).toBeGreaterThan(townOnly);
   });
 });
 

@@ -39,4 +39,10 @@ describe("forest glasshouses", () => {
     expect(getForestGlassLots({ ...base, stock: 7 })).toBe(0);
     expect(getForestGlassLots({ ...base, glassPrice: 1 })).toBe(0);
   });
+
+  it("is held by neither the market's sand nor the farms' money when the hut digs its stream sand", () => {
+    const ownSand = { ...base, sandStock: Number.POSITIVE_INFINITY, sandPrice: 0, ruralCash: 0 };
+    expect(getForestGlassLots(ownSand)).toBe(5);
+    expect(getForestGlassLots({ ...ownSand, treasury: 12 })).toBe(2);
+  });
 });

@@ -2962,6 +2962,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.landedCostFloorMarginTip")}>
+            <td />
+            <td>{t("simulation.landedCostFloorMargin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landedCostFloorMargin"
+                min={MARKET_SETTING_LIMITS.landedCostFloorMargin.min}
+                max={MARKET_SETTING_LIMITS.landedCostFloorMargin.max}
+                step={MARKET_SETTING_LIMITS.landedCostFloorMargin.step}
+                value={marketSettings.landedCostFloorMargin}
+                onChange={v => updateMarketSetting("landedCostFloorMargin", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.breadSellingLaborDaysPer100KgTip")}>
             <td />
             <td>{t("simulation.breadSellingLaborDaysPer100Kg")}</td>

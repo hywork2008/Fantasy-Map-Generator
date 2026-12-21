@@ -520,6 +520,18 @@ export function getMineExtractionFactor(
 }
 
 /** Creates accessible mines and settles their monthly output into market stock. */
+/**
+ * Whether a market can crew the mines (and their smelters) its territory would take from another market
+ * (docs/plan/arms-stockpile.md §9.13 H30). The employment module registers it (basicEmployment.ts), which reckons the
+ * market's adults and the works' crews as the crew review does; with none registered the works follow their territory.
+ */
+export type WorksCrewCheck = (marketId: number, moving: readonly MineOperation[]) => boolean;
+let worksCrewCheck: WorksCrewCheck | null = null;
+
+export function setWorksCrewCheck(check: WorksCrewCheck | null): void {
+  worksCrewCheck = check;
+}
+
 export class MineOperationsModule {
   generate(): void {
     const marketById = new Set(getMarkets().map(market => market.i));
@@ -706,14 +718,36 @@ export class MineOperationsModule {
     const marketColumn = getMarketCellColumn();
     const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
     const operations = getMineOperations();
-    let reanchored = 0;
+    // The market each mine's territory gives it now. A market drawn over works whose adults cannot crew them
+    // keeps them idle: in 2103 a new market of 1.6 points of adults took 2.9 points of iron works, which stood
+    // without a crew for eleven months until it dissolved (docs/plan/arms-stockpile.md §9.13 H30). Works moving
+    // to such a market stay with the market that crewed them, while it exists.
+    const targets = new Map<MineOperation, number>();
+    const moving = new Map<number, MineOperation[]>();
     for (const operation of operations) {
       if (!operation.active || operation.debugPin?.anchor) continue;
       const deposit = depositsById.get(operation.depositId);
       if (!deposit || deposit.exhausted) continue;
       const marketId = marketColumn[deposit.cell] ?? 0;
       if (!marketId || !marketById.has(marketId)) continue;
-      const burgId = this.findNearestBurgId(deposit.cell, marketId);
+      targets.set(operation, marketId);
+      if (marketId !== operation.marketId && marketById.has(operation.marketId)) {
+        const list = moving.get(marketId) ?? [];
+        list.push(operation);
+        moving.set(marketId, list);
+      }
+    }
+    if (worksCrewCheck)
+      for (const [marketId, list] of moving)
+        if (!worksCrewCheck(marketId, list)) for (const operation of list) targets.set(operation, operation.marketId);
+
+    let reanchored = 0;
+    for (const [operation, marketId] of targets) {
+      const deposit = depositsById.get(operation.depositId)!;
+      const burgId =
+        marketId === operation.marketId && getWorldContext().pack.burgs[operation.burgId]?.market === marketId
+          ? operation.burgId
+          : this.findNearestBurgId(deposit.cell, marketId);
       if (!burgId) continue;
       if (operation.marketId === marketId && operation.burgId === burgId) continue;
       operation.marketId = marketId;

@@ -1695,9 +1695,10 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing", "military"],
     icon: "good-leather",
     color: "#8b5a2b",
-    // A hide of 25 kg at 3 times the grain price per kilogram, as the sources have it, a thirtieth of a head of
-    // cattle; it was 6, more than the head, and 112 times (goods-physical-units.md §28). A hide comes with the
-    // carcass (slaughter.ts) and the hunt (production-utils.ts), so Leather has no recipe.
+    // A hide of 25 kg at 3 times the grain price per kilogram (goods-physical-units.md §28); it was 6, more than the
+    // head, and 112 times. Rogers's 1291-1310 averages give an ox hide 26-32 d and a cow hide 21-25 d, 80-120 kg of
+    // wheat and about a fifth of an ox, so this value is 0.6-0.9 of theirs (price-followups-20261221.md §3). A hide
+    // comes with the carcass (slaughter.ts) and the hunt (production-utils.ts), so Leather has no recipe.
     value: 0.16,
     chance: 0,
     unit: "roll",
