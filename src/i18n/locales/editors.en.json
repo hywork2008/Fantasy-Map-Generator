@@ -528,6 +528,7 @@
         "originLat": "Lat",
         "originLon": "Lon",
         "openGoogleMaps": "Open Google Maps (Satellite)",
+        "openGoogleEarth": "Open Google Earth",
         "syncZoom": "Match CE Zoom",
         "loadImage": "Load Screenshot",
         "clearImage": "Clear",

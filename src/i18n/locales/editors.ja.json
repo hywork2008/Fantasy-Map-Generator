@@ -528,6 +528,7 @@
         "originLat": "緯度",
         "originLon": "経度",
         "openGoogleMaps": "Google Mapsで開く（衛星）",
+        "openGoogleEarth": "Google Earthで開く",
         "syncZoom": "CE倍率を同期",
         "loadImage": "画像を選択",
         "clearImage": "解除",

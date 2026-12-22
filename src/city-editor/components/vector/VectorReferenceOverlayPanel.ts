@@ -1,5 +1,6 @@
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import {
+  buildGoogleEarthUrl,
   buildGoogleMapsSatelliteUrl,
   imageWorldDimensionsMeters,
   localMetersToLatLon,
@@ -76,11 +77,16 @@ export function createVectorReferenceOverlayPanel(
   viewInfo.dataset.overlayField = "viewInfo";
   viewInfo.style.cssText = "font-family:monospace;font-size:10px;color:#31444a;word-break:break-all";
 
-  // Google Maps open + zoom sync buttons
+  // Google Maps / Google Earth open + zoom sync buttons
   const openGoogleMaps = document.createElement("button");
   openGoogleMaps.type = "button";
   openGoogleMaps.dataset.overlayAction = "openGoogleMaps";
   openGoogleMaps.textContent = text("openGoogleMaps");
+
+  const openGoogleEarth = document.createElement("button");
+  openGoogleEarth.type = "button";
+  openGoogleEarth.dataset.overlayAction = "openGoogleEarth";
+  openGoogleEarth.textContent = text("openGoogleEarth");
 
   const zoomSelect = document.createElement("select");
   zoomSelect.dataset.overlayField = "syncZoom";
@@ -172,7 +178,8 @@ export function createVectorReferenceOverlayPanel(
   body.append(
     makeRow(originLat.label, originLon.label),
     viewInfo,
-    makeRow(openGoogleMaps, zoomSelect, syncZoomBtn),
+    makeRow(openGoogleMaps, openGoogleEarth),
+    makeRow(zoomSelect, syncZoomBtn),
     makeRow(chooseImageBtn, clearImageBtn, fileInput),
     pasteHint,
     makeRow(visibleLabel, opacityLabel, placementSelect),
@@ -330,6 +337,21 @@ export function createVectorReferenceOverlayPanel(
     const info = readCurrentGeoView();
     if (!info) return;
     const url = buildGoogleMapsSatelliteUrl(info.lat, info.lon, info.zoom);
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+
+  scope.listen(openGoogleEarth, "click", () => {
+    const info = readCurrentGeoView();
+    if (!info) return;
+    const vb = parseSvgViewBox(getSvg()?.getAttribute("viewBox"));
+    const spanMeters = vb ? Math.max(vb.width, vb.height) : 600;
+    const summary = read().context.terrainSummary;
+    const alt =
+      summary && Number.isFinite(summary.minElevationMeters) && Number.isFinite(summary.maxElevationMeters)
+        ? (summary.minElevationMeters + summary.maxElevationMeters) / 2
+        : 0;
+    // 35 deg vertical FOV: distance ~= span / (2 * tan(17.5 deg)) ~= span * 1.59
+    const url = buildGoogleEarthUrl(info.lat, info.lon, spanMeters * 1.6, alt);
     window.open(url, "_blank", "noopener,noreferrer");
   });
 

@@ -65,6 +65,13 @@ export function buildGoogleMapsSatelliteUrl(lat: number, lon: number, zoom: numb
   return `https://www.google.com/maps/@${lat.toFixed(6)},${lon.toFixed(6)},${clampedZoom.toFixed(2)}z/data=!3m1!1e3`;
 }
 
+/** Build a Google Earth Web URL centered on (lat, lon) at a camera distance matching the current view (no API key). */
+export function buildGoogleEarthUrl(lat: number, lon: number, distanceMeters: number, altitudeMeters = 0): string {
+  const clampedDistance = Math.max(50, Math.min(200000, distanceMeters));
+  const safeAlt = Number.isFinite(altitudeMeters) ? Math.round(altitudeMeters) : 0;
+  return `https://earth.google.com/web/@${lat.toFixed(6)},${lon.toFixed(6)},${safeAlt}a,${Math.round(clampedDistance)}d,35y,0h,0t,0r`;
+}
+
 /** Parse an SVG viewBox attribute string into numeric bounds. */
 export function parseSvgViewBox(viewBoxAttr: string | null | undefined): SvgViewBox | null {
   if (!viewBoxAttr) return null;

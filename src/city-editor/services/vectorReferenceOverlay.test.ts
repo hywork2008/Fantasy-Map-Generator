@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import {
+  buildGoogleEarthUrl,
   buildGoogleMapsSatelliteUrl,
   imageWorldDimensionsMeters,
   latLonToLocalMeters,
@@ -36,6 +37,13 @@ describe("vectorReferenceOverlay", () => {
       "https://www.google.com/maps/@37.176340,-3.588210,18.25z/data=!3m1!1e3"
     );
     expect(buildGoogleMapsSatelliteUrl(37.17634, -3.58821, 30)).toContain(",22.00z/");
+  });
+
+  it("builds a Google Earth Web URL with altitude and clamped camera distance", () => {
+    expect(buildGoogleEarthUrl(37.17634, -3.58821, 960, 780.6)).toBe(
+      "https://earth.google.com/web/@37.176340,-3.588210,781a,960d,35y,0h,0t,0r"
+    );
+    expect(buildGoogleEarthUrl(37.17634, -3.58821, 10)).toContain(",0a,50d,");
   });
 
   it("computes a square SVG viewBox matching Google Maps zoom while preserving center", () => {
