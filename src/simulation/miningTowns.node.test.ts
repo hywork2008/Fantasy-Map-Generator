@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Mining towns (docs/plan/mineral-earth-composition.md §4.5): a large mine opened away from any town founds one of
- * the mining-town group on its deposit, peopled from the countryside around it (people moved, not made), joined to
+ * the mining-town group on its deposit, for its mine's and furnace's crews, peopled from the countryside around it (people moved, not made), joined to
  * the roads, and the mine belongs to it.
  */
 import { readFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import {
   foundMiningTownsForOperations,
   MINING_TOWN_MIN_CREW
 } from "@/extensions/economy/generators/miningTownFounding";
+import { SmelterOperations } from "@/extensions/economy/generators/smelterOperations";
 import { MINING_TOWN_GROUP } from "@/generators/burgDemographics";
 import { Burgs } from "@/generators/burgs-generator";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
@@ -64,6 +65,8 @@ it("founds a mining town for a large mine away from towns, and houses the mine t
     const crew = getMineEmploymentPeople(deposit, mine);
     expect(crew).toBeGreaterThanOrEqual(MINING_TOWN_MIN_CREW);
 
+    // The town houses the furnace's crew beside the mine's (mineral-earth-composition.md §11, Decision 13A).
+    const furnaceCrew = SmelterOperations.estimateCrewPeople(deposit, mine!.burgId);
     const people = peopleOf();
     const burgCount = burgs.length;
     const founded = foundMiningTownsForOperations([mine!]);
@@ -75,7 +78,7 @@ it("founds a mining town for a large mine away from towns, and houses the mine t
     expect(town.group).toBe(MINING_TOWN_GROUP);
     expect(world.options.burgs.groups.some(group => group.name === MINING_TOWN_GROUP)).toBe(true);
     expect(mine!.burgId).toBe(town.i);
-    expect(town.population! * getWorldContext().populationRate).toBeCloseTo(crew * 2, 3);
+    expect(town.population! * getWorldContext().populationRate).toBeCloseTo((crew + furnaceCrew) * 2, 3);
     expect(peopleOf()).toBeCloseTo(people, 6);
     expect(Object.keys(cells.routes[deposit.cell] ?? {}).length).toBeGreaterThan(0);
 

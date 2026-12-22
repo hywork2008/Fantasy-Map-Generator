@@ -84,6 +84,7 @@ export function createInitialWorldValues(): Pick<
     ruralEcosystemDetail: "detailed" as const,
     winterLivestockSlaughter: "off" as const,
     ironDepositsPerState: 0.4,
+    mineralDepositMode: "historical" as const,
     burgs: {
       groups: (safeParseJSON(readStoredOption("burg-groups") ?? "") as BurgGroup[] | null) || Burgs.getDefaultGroups()
     }
@@ -349,6 +350,7 @@ function writeRequestedWorldOptions(): void {
   options.moneyScaleBase = request.moneyScaleBase;
   options.startMoneyScale = request.startMoneyScale;
   options.ironDepositsPerState = request.ironDepositsPerState;
+  options.mineralDepositMode = request.mineralDepositMode;
   writeRequestedMapOptions(options);
 }
 

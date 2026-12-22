@@ -271,6 +271,11 @@ export interface WorldOptions {
    */
   ironDepositsPerState?: number;
   /**
+   * How the map's mineral deposits were sized when generated (docs/plan/mineral-earth-composition.md §15). Read at
+   * generation only; undefined on older maps.
+   */
+  mineralDepositMode?: "historical" | "random";
+  /**
    * Sea-route topology selected for this map. Persisted so loading a saved map
    * does not replace a user-selected legacy network with the augmented one.
    */

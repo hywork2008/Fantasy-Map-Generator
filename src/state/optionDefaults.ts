@@ -144,6 +144,7 @@ export function initialOptionValues(): SettingValues {
     moneyScaleBase: DEFAULT_MONEY_SCALE_BASE,
     startMoneyScale: 1,
     ironDepositsPerState: 0.4,
+    mineralDepositMode: "historical",
     demographicBirthRate: 0.25,
     demographicChildMortalityRate: 0.2,
     goldToSilverRate: DEFAULT_GOLD_TO_SILVER_RATE,

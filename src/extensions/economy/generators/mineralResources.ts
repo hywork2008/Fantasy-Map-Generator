@@ -319,7 +319,9 @@ export class MineralResourcesModule {
     }
 
     this.addSecondaryIronDeposits(seed, provinces, districts, deposits);
-    applyEarthReserveRatios(deposits);
+    // "random" keeps the geology's draw (docs/plan/mineral-earth-composition.md §15).
+    if ((getWorldContext().options.mineralDepositMode ?? "historical") === "historical")
+      applyHistoricalOutputRatios(deposits);
 
     setMineralGeologicalProvinces(provinces);
     setMineralDistricts(districts);
@@ -595,42 +597,50 @@ export class MineralResourcesModule {
 export const MineralResources = new MineralResourcesModule();
 
 /**
- * World reserves by metal content, USGS Mineral Commodity Summaries 2026 (tonnes). Only the ratios
- * of the pairs in `EARTH_RESERVE_PAIRS` are used (docs/plan/mineral-earth-composition.md §2).
+ * Estimated European metal output around 1300, tonnes a year (docs/plan/mineral-earth-composition.md §15). Only the
+ * ratios of the pairs in `HISTORICAL_OUTPUT_PAIRS` are used. Iron: England about 1,000 t with much imported, some
+ * 0.3-0.4 kg a European a year, and 60,000 t by 1500 (Gies & Gies). Copper: the world's about 2,000 t in the
+ * fourteenth century (Hong et al. 1996), Europe's part from the Harz and the first Falun. Tin: Cornwall and Devon,
+ * Europe's only large tinfields before 1300. Silver: Kutna Hora's 6.5-30 t about a third of Europe's. Gold: Hungary's
+ * about 2 t, most of Europe's.
  */
-export const EARTH_METAL_RESERVES_TONS = {
-  gold: 66_000,
-  silver: 610_000,
-  copper: 980_000_000,
-  iron: 87_000_000_000
+export const HISTORICAL_1300_OUTPUT_TONS = {
+  iron: 30_000,
+  copper: 1_200,
+  tin: 750,
+  silver: 50,
+  gold: 2.5
 } as const;
 
+type HistoricalOutputMetal = keyof typeof HISTORICAL_1300_OUTPUT_TONS;
 /**
- * Each pair rescales `scaled` so a map's reserve of it stands to `anchor`'s as on Earth. The anchor
- * stays as generated, so iron keeps its own calibration (docs/plan/iron-supply.md).
+ * Each pair sets `scaled`'s annual capacity on a map to the anchor's times the ratio of their 1300 output. The anchors
+ * stay as generated: iron keeps its own calibration (docs/plan/iron-supply.md), silver and lead the geology's draw.
  */
-type EarthReserveMetal = keyof typeof EARTH_METAL_RESERVES_TONS;
-const EARTH_RESERVE_PAIRS: ReadonlyArray<{ anchor: EarthReserveMetal; scaled: EarthReserveMetal }> = [
+const HISTORICAL_OUTPUT_PAIRS: ReadonlyArray<{ anchor: HistoricalOutputMetal; scaled: HistoricalOutputMetal }> = [
   { anchor: "iron", scaled: "copper" },
+  { anchor: "iron", scaled: "tin" },
   { anchor: "silver", scaled: "gold" }
 ];
 
 /**
- * Rescales the reserve and annual capacity of every yield of each `scaled` metal by one factor, so the
- * map's total reserve of it is the anchor's total times the Earth ratio (docs/plan/mineral-earth-composition.md
- * §4.1, Decisions 1A and 3A). Mine life is kept. A map without either metal is left alone.
+ * Rescales the annual capacity and reserve of every yield of each `scaled` metal by one factor, so the map's total
+ * capacity of it stands to the anchor's as their output around 1300 (docs/plan/mineral-earth-composition.md §15,
+ * the "historical" `mineralDepositMode`). Mine life is kept. A map without either metal is left alone.
  */
-export function applyEarthReserveRatios(deposits: readonly MineralDeposit[]): void {
-  const total = (commodity: EarthReserveMetal) =>
+export function applyHistoricalOutputRatios(deposits: readonly MineralDeposit[]): void {
+  const total = (commodity: HistoricalOutputMetal) =>
     deposits.reduce(
-      (sum, deposit) => sum + deposit.yields.reduce((s, y) => (y.commodity === commodity ? s + y.reserveTons : s), 0),
+      (sum, deposit) =>
+        sum + deposit.yields.reduce((s, y) => (y.commodity === commodity ? s + y.annualCapacityTons : s), 0),
       0
     );
-  for (const { anchor, scaled } of EARTH_RESERVE_PAIRS) {
+  for (const { anchor, scaled } of HISTORICAL_OUTPUT_PAIRS) {
     const anchorTons = total(anchor);
     const scaledTons = total(scaled);
     if (!(anchorTons > 0) || !(scaledTons > 0)) continue;
-    const factor = (anchorTons * EARTH_METAL_RESERVES_TONS[scaled]) / EARTH_METAL_RESERVES_TONS[anchor] / scaledTons;
+    const factor =
+      (anchorTons * HISTORICAL_1300_OUTPUT_TONS[scaled]) / HISTORICAL_1300_OUTPUT_TONS[anchor] / scaledTons;
     for (const deposit of deposits)
       for (const yieldInfo of deposit.yields) {
         if (yieldInfo.commodity !== scaled) continue;

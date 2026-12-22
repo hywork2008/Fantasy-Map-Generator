@@ -280,6 +280,14 @@ export const OPTION_SETTINGS = {
     exported: true,
     check: NON_NEGATIVE
   },
+  mineralDepositMode: {
+    section: "map",
+    request: true,
+    lockable: true,
+    restoreOnStart: true,
+    exported: true,
+    check: choice("historical", "random")
+  },
   ruralEcosystemDetail: {
     section: "map",
     request: true,

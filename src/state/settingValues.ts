@@ -258,6 +258,11 @@ export interface SettingValues {
   startMoneyScale: number;
   /** Minimum iron-bearing mineral deposits per active state, applied when generating a new map. */
   ironDepositsPerState: number;
+  /**
+   * How a new map's mineral deposits are sized (docs/plan/mineral-earth-composition.md §15): "historical" sets the
+   * metals' annual capacity to the ratios of European output around 1300; "random" keeps the geology's draw.
+   */
+  mineralDepositMode: "historical" | "random";
   demographicBirthRate: number;
   demographicChildMortalityRate: number;
   /** Display-only denomination: silver pieces represented by one gold piece. */

@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | 設計中（2026-12-22）。判断 1〜14 は確定（案 A）、判断 15 は案 C、判断 16 は案 B で確定。P1・P2・P5 と判断 12〜16 を実装 |
+| Status | 設計中（2026-12-22）。判断 1〜14 は確定（案 A）、判断 15 は案 C、判断 16 は案 B、判断 17 は案 A、判断 18 はユーザーの指示で確定。P1・P2・P5 と判断 12〜18 を実装（判断 18 の実在地形の地図は P3 で） |
 | Parent | [charcoal-value-1300.md](charcoal-value-1300.md) の判断 22（銅の鉱山と炉が少ない理由は別に調べる） |
 | Related | [mineral-resource-system.md](mineral-resource-system.md)、[iron-supply.md](iron-supply.md) §4、[earth-geography-heightmaps.md](earth-geography-heightmaps.md)、[geojson-importer.md](geojson-importer.md) |
 | 記録 | [copper-deposits-20261221.md](../analytics/copper-deposits-20261221.md) |
@@ -137,7 +137,8 @@ USGS Mineral Commodity Summaries 2026 の埋蔵量（金属量）。
 | **14** | 造幣所が銅を買うこと（判断 12 の後、§10.5） | **A**: 造幣所は銅を買わない（`minting.ts` の `METAL_COIN_VALUES` から銅を外す）。1300年ごろ銅貨は無く、ビヨン貨の銅は銀貨に混ぜる少量だった | **B**: 今のまま（銅の値段が値以下なら、造幣所が市場の銅を全て値で買う）。**C**: 銅貨を鋳た時代・文化だけ買う（時代と文化の決まりが要る） | 確定（A、2026-12-22。判断 12 の目的のため、推す案で進めた） |
 | **15** | 銅・錫と一緒に銀・金を出す鉱床の炉の雇い（§12） | **C**: 炉の雇いの重みに単位数を掛け（銀・金を kg で数える）、銀・金の延べ棒は在庫の月数でなく値段（`getHiringPriceRatio`）で雇う（`PRICE_HIRED_ORE_COMMODITIES`）。史実の銀山は銀のために掘られ、鉛・銅は副産物だった | **A**: 単位数を掛けるだけ（銀・金の在庫で雇う。試しの計測で炉の銀がさらに 8〜25% 減った）。**B**: 今のまま（銀・金を 1,000分の1 に数え、銅・錫・鉛の在庫で雇う） | 確定（C、2026-12-22） |
 | **16** | 副産物の鉛の在庫が増え続けること（§13） | **B**: 鉛の需要を史料から出し直す。町の鉛（`townLeadKgPerPerson` 0.1 kg/町の人）はそのままに、村の教会と荘園の館の屋根・樋・窓の鉛を、田舎の人1人・年 0.05 kg（`parishLeadKgPerPerson`）として教区の財布（十分の一税）が買う | **A**: 今のまま（値段は値の 0.85〜0.97）。**C**: 羊毛と同じく、港から外国へ鉛を売る道を作る | 確定（B、2026-12-22） |
-| **17** | 原料の値段の均し（`LAPLACE_PRICE_SMOOTHING` ＝ 5 単位）で、1 t 単位で流れの小さい延べ棒が、在庫の無い市場でも値の近くに留まること（§14） | **A**: 鉄の延べ棒の判断 H15（[arms-stockpile.md](arms-stockpile.md) §9.13、案 A）と同じく、届ける費用の下限（`LANDED_COST_FLOOR_GOODS`、`collectLandedCostFloors`）を銅・錫・鉛の延べ棒に広げる。銀・金は造幣所が値で買うので外す | **B**: 均しを品の月の需要に比べて小さくする、または比の在庫を月の需要の何か月分で見る（H15 の案 B。全ての原料の値段に効く） | 推す案 A で実装（2026-12-22）。ユーザーの確認待ち |
+| **17** | 原料の値段の均し（`LAPLACE_PRICE_SMOOTHING` ＝ 5 単位）で、1 t 単位で流れの小さい延べ棒が、在庫の無い市場でも値の近くに留まること（§14） | **A**: 鉄の延べ棒の判断 H15（[arms-stockpile.md](arms-stockpile.md) §9.13、案 A）と同じく、届ける費用の下限（`LANDED_COST_FLOOR_GOODS`、`collectLandedCostFloors`）を銅・錫・鉛の延べ棒に広げる。銀・金は造幣所が値で買うので外す | **B**: 均しを品の月の需要に比べて小さくする、または比の在庫を月の需要の何か月分で見る（H15 の案 B。全ての原料の値段に効く） | 確定（A、2026-12-22） |
+| **18** | 鉱床の量の決め方（§15） | **ユーザーの指示**: 地図生成のオプション `mineralDepositMode` で「史実」「ランダム」を選ぶ。史実は、実在地形の地図では史実の鉱山の表から置き（P3）、架空の地図では位置は擬似の地質のまま、金属の年の能力の比を1300年ごろのヨーロッパの産出の見積もり（鉄 : 銅 25、鉄 : 錫 40、銀 : 金 20）に合わせる。ランダムは擬似の地質で引いたまま掛け直さない。地球の埋蔵量の比（判断 1・3）はこれに置き換える | — | 確定（2026-12-22。比の値は推計） |
 
 ## 7. 確かめていないこと
 
@@ -166,7 +167,8 @@ USGS Mineral Commodity Summaries 2026 の埋蔵量（金属量）。
 - 2026-12-22: 判断 12〜15 の前（e4745718c）と後（64b477fe2）で、物価の水準と鉛を4枚・36か月で量った（[coinage-price-level-20261222.md](../analytics/coinage-price-level-20261222.md)）。造幣した額は −7〜+43% 変わったが、国のお金は +0.3〜+6.4%、物価の水準は ±0.002 しか動かなかった。副産物の鉛は 1.3〜3倍に増え、3枚で在庫が年 100〜260 t ずつ増える（値段は値の 0.85〜0.97）。
 - 2026-12-22: ユーザーが判断 16 を案 B に決め、村の教会の鉛を実装した（§13）。鉛の在庫は約半分になり、3年目の増えは年 0〜100 t（[coinage-price-level-20261222.md](../analytics/coinage-price-level-20261222.md) §5）。Node の golden を更新した。
 - 2026-12-22: ユーザーの指示で原料の値段の均しを見直した。鉄の判断 H15 に合わせ、均しは変えずに届ける費用の下限を銅・錫・鉛の延べ棒に広げた（判断 17、§14）。Node の golden を更新した。あわせて、小数2桁に丸めるお金の書き込みを修正の候補として洗い出した（[navy-wage-rounding.md](economy/navy-wage-rounding.md) §9）。
-- 次: 判断 17 の確認。その後、P3（実在地形の地図の鉱山の表）と P6（CE の鉱山の町の形）。
+- 2026-12-22: 判断 17 が確定した。ユーザーの指示で、1300年ごろの産出の比を調べ、地図生成のオプション `mineralDepositMode`（史実・ランダム）を足した（判断 18、§15）。史実の架空の地図は、銅・錫・金を産出の比に合わせる。あわせて、判断 13 で直し忘れていた鉱山の町のテスト（`miningTowns.node.test.ts`）と、判断 17 で通るようになった国の調達の運び賃の宣言（`requestMetallurgMaterials` に `urbanHousehold`）を直した。
+- 次: P3（実在地形の地図の史実の鉱山の表。まず `europe` と `japan`）。その後 P6（CE の鉱山の町の形）。
 
 ## 9. 置き場所と性能（2026-12-22）
 
@@ -316,3 +318,34 @@ USGS Mineral Commodity Summaries 2026 の埋蔵量（金属量）。
 - 鉄の延べ棒で同じ問題があり、判断 H15（[arms-stockpile.md](arms-stockpile.md) §9.13）で、均しを変える案（H15 の B）でなく、延べ棒を作る所の無い市場の目標を届ける費用（いちばん安い産地の値段 × 輸出の税 ＋ 運び賃 ＋ 港の費用、関税を割り戻し、`landedCostFloorMargin` の上乗せ）より下げない案（A）を採った。対象は鉄の延べ棒だけだった。
 - 判断 17（案 A）: 下限を銅・錫・鉛の延べ棒に広げる。均しは全ての原料に効くので変えない。
 - 計測（[landed-floor-metals-20261222.md](../analytics/landed-floor-metals-20261222.md)、4枚・36か月）: 作る所の無い市場の銅・錫・鉛の値段が値の 1.06〜2.61倍（中央値）に上がり、交易が運ぶようになった。Bronze は下限の 46〜66%（前は 4〜53%）まで作られ、Pewter は 2103・2104 で 1.6〜1.9倍。銅の延べ棒の産出は変わらず、地図の銅の量が上限。鉛の在庫は 36〜204 t に減った。鉄・道具・蹄鉄は ±7% の中。
+
+## 15. 鉱床の量の史実・ランダム（判断 18、2026-12-22）
+
+### 15.1 1300年ごろの産出の比（推計）
+
+| 金属 | 年の産出（t） | 出典と見積もり |
+| --- | ---: | --- |
+| 鉄 | 約 30,000 | イングランドは1300年に約 1,000 t で、スペインと大陸から多く輸入した（[NAMHO](https://www.namho.org/research/SECTION_5_Iron_20131209.pdf)）。スウェーデンの炉1つは1340年に年 3.3 t（Sprandel による、[ResearchGate](https://www.researchgate.net/publication/232869382_Prices_and_Economic_Change_in_Medieval_Sweden)）。1500年のヨーロッパは約 6万 t（Gies & Gies 1994）で、15世紀に約5割増えた（Sprandel）。1人・年 0.3〜0.4 kg、ヨーロッパの人口 7,500万〜8,000万から約 3万 t とした |
+| 銅 | 約 1,200 | 14世紀の世界は年約 2,000 t（Hong ほか 1996）。中欧はハルツが最大で、ファールンが14世紀に加わる（Asmus 2018）。1500年ごろの中欧の主な産地は年約 4,500 t（Weber 2018）、マンスフェルトとファールンで年 2,000〜3,000 t（[Hachenberg 1992](https://www.historicbrass.org/images/hbj/hbj-1992/HBSJ_1992_JL01_013_Hachenberg.pdf)） |
+| 錫 | 約 750 | 1300年まで、ヨーロッパで大きな錫の産地はデヴォンとコーンウォールだけ（[Casson 2024](https://onlinelibrary.wiley.com/doi/full/10.1111/manc.12472)）。12世紀の終わりのダートムーアが年約 343 t、1300年ごろのデヴォンは 33.6 t（[Devonshire Association](https://devonassoc.org.uk/wd/wd272.pdf)）。14世紀の初めのコーンウォールとデヴォンの年 700〜800 t は Hatcher 1973 の値と記憶しているが、確かめていない |
+| 銀 | 約 50 | クトナー・ホラは年 6.5〜30 t でヨーロッパの約3分の1（[silver-decline-20261222.md](../analytics/silver-decline-20261222.md) §6） |
+| 金 | 約 2.5 | ハンガリー王国が年約 2 t（2〜4 t の推計が多い）で、ヨーロッパの大半（[ResearchGate](https://www.researchgate.net/publication/262091508_ITALIAN_INVOLVEMENT_IN_METAL_MINING_IN_THE_CENTRAL_SLOVAKIAN_REGION_FROM_THE_THIRTEENTH_CENTURY_TO_THE_REIGN_OF_KING_SIGISMUND_OF_HUNGARY)）。クレムニツァは年約 120 kg（Finka 1995、[SEG](https://pubs.geoscienceworld.org/segweb/books/book/1842/chapter-abstract/107708974/Low-Sulfidation-Epithermal-Gold-Deposit-at)） |
+
+- 比: 鉄 : 銅 ＝ 25（15〜30）、鉄 : 錫 ＝ 40、銀 : 金 ＝ 20。1500年は鉄 : 銅 ＝ 10〜13。
+- 鉛は全国の量の史料が無いので、引いたままにする。鉄と銀は基準として引いたまま。
+- 判断 12〜17 の後の地図（地球の埋蔵量の比 88.8）の産出の比は、鉄 : 銅 ＝ 100〜330 だった。
+
+### 15.2 変えたこと
+
+| 所 | 後 |
+| --- | --- |
+| 地図のオプション `mineralDepositMode`（`historical`・`random`、新しい地図の既定 `historical`） | 生成の設定の「国家あたりの鉄鉱床」の次。`settingsCatalog`・`settingValues`・`optionDefaults`・`generationPrepare`・`exportGenerationOptions`・`WorldState` に足した |
+| 鉱床の掛け直し（`mineralResources.ts`） | `applyEarthReserveRatios`（地球の埋蔵量）をやめ、史実の時だけ `applyHistoricalOutputRatios`（`HISTORICAL_1300_OUTPUT_TONS` の比で年の能力を合わせ、埋蔵量も同じ倍率）。ランダムは何もしない |
+| 銅の露頭（判断 2）・鉱山の町（判断 5〜13） | どちらの時も今のまま |
+
+- 実在地形の地図の史実の鉱山の表（P3）はまだ。それまでは、実在地形の地図の史実も架空の地図と同じ形。
+- 保存した地図は変わらない。
+
+### 15.3 計測
+
+[deposit-mode-20261222.md](../analytics/deposit-mode-20261222.md)。同じシードの4枚を史実とランダムで作り、36か月。史実では銅の延べ棒が年 20〜43 t（地球の埋蔵量の比の時の約3倍、1人・年 0.002〜0.004 kg）、Bronze は下限の約 65〜75%、銅の値段は値の 0.87〜1.14、錫は年 13〜56 t。ランダムは地図ごとの差が大きく、2103 で銅が余り（値の 0.61）、3枚で錫が足りない（値の 1.2〜1.6）。
