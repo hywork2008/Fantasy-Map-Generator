@@ -27,10 +27,14 @@ import { getStateMoneyStocks, type StateMoneyStock } from "./stateMoneySupply";
 
 export type { MintLedger } from "./mintingTypes";
 
+/**
+ * The bullion the mints coin. Not copper: around 1300 no realm struck copper coin (the first came in the late
+ * fifteenth century), and the copper of billon was a small alloy of the silver coin. A mint buying copper ingots at
+ * their value took every ingot the bronze founders asked for (docs/plan/mineral-earth-composition.md §10.5, Decision 14A).
+ */
 const METAL_COIN_VALUES = [
   ["silver ingot", 10],
-  ["gold ingot", 100],
-  ["copper ingot", 1]
+  ["gold ingot", 100]
 ] as const;
 const CIRCULATION_MONTHLY_RETENTION = 0.995;
 /** Share of a market's stock of market goods valued into the State's monthly currency demand. */
@@ -86,7 +90,7 @@ function calibrateDemandScale(stock: Pick<StateMoneyStock, "money">, rawDemand: 
 }
 
 /**
- * Converts Gold / Silver / Copper Ingot market stock into a state currency ledger.
+ * Converts Gold / Silver Ingot market stock into a state currency ledger.
  *
  * Legacy model: `circulation` is a ledger figure (`currencySufficiency.ts`); only seigniorage
  * credits the fiscal treasury, so metal / coin / treasury are not the same wealth thrice.

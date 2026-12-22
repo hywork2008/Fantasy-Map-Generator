@@ -36,6 +36,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getExtractionCrewPeople,
+  getHiringPriceRatio,
   getHiringShareAtPrices,
   getMarketPriceRatio,
   getStockMonths,
@@ -262,7 +263,18 @@ export function getSmelterWorkedCapacityTons(
   return smelter.annualCapacityTons * (workedOre / allOre);
 }
 
-/** The ingots a furnace hires its crew for, weighted by the ingot value it smelts, at its market's prices this month. */
+/**
+ * Ingots a furnace hires its crew for by their price, not by the months of them its market holds: the silver and gold
+ * mines were worked for their precious metal, the lead and copper beside it a by-product, and the mint takes the
+ * bullion at its coin value however much the market holds, while the wool trade's silver piles where it sells above
+ * it (docs/plan/mineral-earth-composition.md §12, Decision 15C).
+ */
+const PRICE_HIRED_ORE_COMMODITIES: ReadonlySet<string> = new Set(["silver", "gold"]);
+
+/**
+ * The ingots a furnace hires its crew for, weighted by the ingot value it smelts (in units, as a mine's
+ * `getMineHiringPrices()`: silver and gold by the kg), at its market's prices this month.
+ */
 export function getSmelterHiringPrices(
   smelter: Pick<SmelterOperation, "marketId"> & Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
@@ -275,8 +287,9 @@ export function getSmelterHiringPrices(
     if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
     prices.push({
       goodId: ingot.i,
-      weight: yieldInfo.annualCapacityTons * ingot.value,
-      ratio: getMarketPriceRatio(smelter.marketId, ingot)
+      weight: yieldInfo.annualCapacityTons * ingot.value * getGoodUnitsPerTon(ingot),
+      ratio: getMarketPriceRatio(smelter.marketId, ingot),
+      ...(PRICE_HIRED_ORE_COMMODITIES.has(yieldInfo.commodity) ? { byPrice: true } : {})
     });
   }
   return prices;
@@ -300,7 +313,8 @@ export function getSmelterPriceHiringShare(
 /**
  * Share of its crew a furnace keeps hired. With `smelterHiringBasis` `stockMonths` (docs/plan/iron-supply.md
  * §26.13): by the months of demand its market holds in each ingot it smelts (`getStockMonths()`), weighted
- * by the ingot value it smelts (`getStockMonthsHiringShare()`). The price of ingots follows the units sold, not
+ * by the ingot value it smelts (`getStockMonthsHiringShare()`); its silver and gold by their price (Decision 15C). The
+ * price of ingots follows the units sold, not
  * the stock, so hiring by price kept the crews of the big piling markets and cut those of the small markets that
  * fed the far ones (§26.12). With `price`: `getSmelterPriceHiringShare()` (§26.8).
  */
@@ -316,6 +330,11 @@ export function getSmelterHiringShare(
   let kept = 0;
   for (const price of prices) {
     base += price.weight;
+    if (price.byPrice) {
+      const ratio = getHiringPriceRatio(smelter.priceRatioMonths, price.goodId, price.ratio);
+      kept += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : price.weight * Math.min(1, ratio);
+      continue;
+    }
     kept +=
       price.weight *
       getStockMonthsHiringShare(
@@ -1092,6 +1111,25 @@ export class SmelterOperationsModule {
   private getCommodityForIngot(ingotName: string): OreCommodity | undefined {
     const normalized = ingotName.toLowerCase();
     return ORE_COMMODITIES.find(commodity => getIngotGoodName(commodity) === normalized);
+  }
+
+  /**
+   * The crew of the furnace `generate()` would build for `deposit`, before it is built: a mining town is founded before
+   * its smelter and houses both crews (docs/plan/mineral-earth-composition.md §11, Decision 13A). `burgId` is the town
+   * whose State parts the ores. 0 for a deposit with no metal ore.
+   */
+  estimateCrewPeople(deposit: MineralDeposit, burgId?: number): number {
+    if (deposit.exhausted || !this.hasMetalOre(deposit.yields)) return 0;
+    const { waterPower } = this.selectSite(deposit.cell);
+    return getSmelterCrewPeople(
+      {
+        annualCapacityTons: this.getAnnualCapacity(deposit.yields),
+        smeltingYield: DEFAULT_SMELTING_YIELD,
+        waterPower,
+        burgId
+      },
+      deposit
+    );
   }
 
   private hasMetalOre(yields: readonly { commodity: string }[]): boolean {

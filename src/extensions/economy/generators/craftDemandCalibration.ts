@@ -485,12 +485,16 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "metallurgy",
     inlandShare: 0.1,
     portShare: 0.1,
-    provenances: ["recipeDerived"],
-    fixtureLotsPerMonth: 2,
+    provenances: ["householdPerCapita"],
+    // In a market, bronzeCastingsKgPerPerson over the town and country people (getAnnualLotsPerTownPerson).
+    annualLotsPerPerson: PER_PERSON_NEEDS.bronzeCastings.amount / 1000,
+    fixtureLotsPerMonth: (REFERENCE_FIXTURE_LABOR_PEOPLE * PER_PERSON_NEEDS.bronzeCastings.amount) / 1000 / 12,
     laborPointsPerLotAtDefaultRate: 0.0054,
     residualWeight: 0,
     typicalRecipeIndex: 0,
-    sources: ["Tools/Arms bronze recipes"]
+    sources: [
+      "the parish bells and the church and household castings, new metal only: 0.003 kg a person, town or country, a year, in 1 t lots; the households buy it (ironwareHouseholds.ts). It was 2 t a month for 9,000 town people (2.7 kg a town person), from the Tools and Arms bronze recipes the smiths no longer take (docs/plan/mineral-earth-composition.md §10)"
+    ]
   },
   {
     goodName: "Roman Concrete",
@@ -708,7 +712,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     laborPointsPerLotAtDefaultRate: 0.00002,
     residualWeight: 1,
     sources: [
-      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
+      "the towns' own forging: Tools 0.02 + Arms 0.0005 lots a person a year (Bronze ~0.00002 with its countryside since mineral-earth-composition.md §10), one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
       "0.6 person-day a sack: an earth kiln of ~1 t takes two colliers about a week (urban-craft-staffing.md §10.3). It was 21.5 person-months, and at that a winning step made a town's colliers 1,000 strong"
     ]
   },
@@ -997,6 +1001,10 @@ export function getAnnualLotsPerTownPerson(
     return horseGoodFloor(market.i, row.goodName);
   // Without a market (or before horseIronwareBudget.ts is loaded), the harness of the fallback horses (§4.3).
   if (row.goodName === "Harnesses") return FALLBACK_GROWN_HORSES_PER_PERSON * getHarnessAnnualLotsPerHorse();
+  // The bells and castings of every parish, town or country (docs/plan/mineral-earth-composition.md §10): new metal
+  // a person a year, a lot a tonne, which the market's households buy (ironwareHouseholds.ts).
+  if (row.goodName === "Bronze")
+    return (Math.max(0, getMarketSettings().bronzeCastingsKgPerPerson ?? 0) / 1000) * getMarketBuyerFactor(market);
   // Every household, town or country, keeps its militia arms (docs/plan/arms-stockpile.md §4.2).
   if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market) * ironShare;
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the

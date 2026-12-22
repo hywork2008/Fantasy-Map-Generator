@@ -14,6 +14,7 @@ import { foundMiningTown, MINING_TOWN_PEOPLE_PER_MINER } from "@/generators/mini
 import { Routes } from "@/generators/routes-generator";
 import { getHaulFreightKm, getMineEmploymentPeople, getMiningTownHaulOptions } from "./mineOperations";
 import type { MineOperation, MineralDistrictType } from "./mineralResourcesTypes";
+import { SmelterOperations } from "./smelterOperations";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 
 /** The smallest crew at full staffing (real people) whose mine founds a town of its own. */
@@ -33,8 +34,9 @@ export interface FoundedMiningTown {
 /**
  * For each of `operations` (the mines just opened) whose crew at full staffing is at least
  * `MINING_TOWN_MIN_CREW`: a town of the same market within `MINING_TOWN_NEARBY_HOPS` takes the mine;
- * else a mining town is founded on the deposit for crew × `MINING_TOWN_PEOPLE_PER_MINER` people, and the
- * mine belongs to it. Returns the towns founded, for the caller to enrich.
+ * else a mining town is founded on the deposit for (crew + the crew of the furnace its deposit will have) ×
+ * `MINING_TOWN_PEOPLE_PER_MINER` people, and the mine belongs to it: the furnace beside the mine belongs to the same town
+ * (docs/plan/mineral-earth-composition.md §11, Decision 13A). Returns the towns founded, for the caller to enrich.
  */
 export function foundMiningTownsForOperations(operations: readonly MineOperation[]): FoundedMiningTown[] {
   const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
@@ -53,7 +55,8 @@ export function foundMiningTownsForOperations(operations: readonly MineOperation
     }
     const { cells } = getWorldContext().pack;
     const stateId = cells.state?.[deposit.cell] ?? 0;
-    const town = foundMiningTown(deposit.cell, stateId, crew * MINING_TOWN_PEOPLE_PER_MINER);
+    const furnaceCrew = SmelterOperations.estimateCrewPeople(deposit, operation.burgId);
+    const town = foundMiningTown(deposit.cell, stateId, (crew + furnaceCrew) * MINING_TOWN_PEOPLE_PER_MINER);
     if (!town) continue;
     // The town trades on its cell's market from the start: a later town's re-anchoring would otherwise move this
     // mine to another town of the market before this one is enriched.

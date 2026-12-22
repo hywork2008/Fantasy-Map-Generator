@@ -695,4 +695,32 @@ describe("SmelterOperationsModule", () => {
     setIngots(0, 10, 4);
     expect(getSmelterHiringShare(smelter, deposit)).toBeCloseTo(0.625);
   });
+
+  it("hires a porphyry's furnace for its silver by price, not for the copper its market piles (mineral-earth-composition.md Decision 15C)", () => {
+    setMarketSettings({
+      smelterHiringBasis: "stockMonths",
+      smelterHiringStockMonths: 3,
+      smelterHiringFloorStockMonths: 12
+    });
+    setGoods([
+      { i: 5, name: "Copper Ingot", tags: ["ingot"], value: 35.2, unit: "wagon", icon: "copper", color: "#b73" },
+      { i: 6, name: "Silver Ingot", tags: ["ingot"], value: 5, unit: "kg", icon: "silver", color: "#ccc" }
+    ]);
+    const market = getMarkets()[0];
+    // Two years of copper in stock, the floor by stock months; silver at its value, with a pile of it too.
+    market.goods[5] = { stock: 240, price: 35.2 };
+    market.goods[6] = { stock: 50000, price: 5 };
+    market.rawGoodDemand = { 5: 10, 6: 100 };
+    const deposit = {
+      yields: [
+        { commodity: "copper", annualCapacityTons: 10.3 },
+        { commodity: "silver", annualCapacityTons: 3 }
+      ]
+    } as Parameters<typeof getSmelterHiringShare>[1];
+    const smelter = { marketId: 1 } as Parameters<typeof getSmelterHiringShare>[0];
+    // Silver weighs 3 t × 1,000 kg × 5 = 15,000 against copper's 363: the crew follows silver's price.
+    expect(getSmelterHiringShare(smelter, deposit)).toBeGreaterThan(0.95);
+    market.goods[6] = { stock: 50000, price: 2.5 };
+    expect(getSmelterHiringShare(smelter, deposit)).toBeCloseTo((15000 * 0.5 + 363 * 0.25) / 15363, 2);
+  });
 });

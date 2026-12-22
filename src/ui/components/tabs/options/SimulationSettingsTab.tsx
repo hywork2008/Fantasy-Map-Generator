@@ -2081,6 +2081,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.bronzeCastingsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.bronzeCastingsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="bronzeCastingsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.step}
+                value={marketSettings.bronzeCastingsKgPerPerson}
+                onChange={v => updateMarketSetting("bronzeCastingsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.saltImportsTip")}>
             <td />
             <td>

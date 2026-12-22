@@ -312,6 +312,18 @@ export const PER_PERSON_NEEDS = {
     certainty: "provisional",
     reference: "iron-uses-1300.md §7.1; the shipyards' orders come on top"
   },
+  // The bronze of the parish bells and the church and household castings, new metal only: the old bell's metal is
+  // recast. Under the ~0.005 kg of new copper a person a year of the fourteenth-century world (Hong et al. 1996).
+  bronzeCastings: {
+    goods: ["Bronze"],
+    amount: 0.003,
+    unit: "kg",
+    per: "person",
+    whose: "market",
+    certainty: "model",
+    setting: "bronzeCastingsKgPerPerson",
+    reference: "mineral-earth-composition.md §10"
+  },
   townPewter: {
     goods: ["Pewter"],
     amount: 0.02,

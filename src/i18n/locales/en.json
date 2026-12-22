@@ -2526,6 +2526,8 @@
     "townLeadKgPerPersonTip": "Kilograms of lead the roofs, gutters, pipes and window leads of the towns and churches take a town person a year. The town builders draw it from the market stock, like stone and wood. 0.1 is a model value, below England's lead of 1500 (625 t a year, about 0.25 kg a head, exports included).",
     "townPewterKgPerPerson": "Town pewter (kg a person a year)",
     "townPewterKgPerPersonTip": "Kilograms of pewter (tin and lead dishes and cups) a town person replaces a year, bought by the town households from the market. 0.02 is a model value: in the early fourteenth century pewter belonged to the richer households and the church.",
+    "bronzeCastingsKgPerPerson": "Bells and castings bronze (kg a person a year)",
+    "bronzeCastingsKgPerPersonTip": "Kilograms of new bronze a person, town or country, takes a year for the parish bells and the church and household castings, bought by the households from the market. Recast old metal is not counted. 0.003 is a model value under the fourteenth-century world's ~0.005 kg of new copper a person a year.",
     "saltImports": "Salt imports",
     "saltImportsTip": "Where a state's markets buy the salt its own saltworks cannot make. Shortfall: from the works of states that have already met their own needs this month, paid as imports. Without works: only states with no saltworks buy abroad.",
     "saltImports_shortfall": "Shortfall",

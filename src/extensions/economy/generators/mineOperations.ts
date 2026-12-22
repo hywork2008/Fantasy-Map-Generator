@@ -362,6 +362,8 @@ export interface HiringPrice {
   goodId: number;
   weight: number;
   ratio: number;
+  /** Hired by its price even where the works hire by stock months (a furnace's silver and gold). */
+  byPrice?: boolean;
 }
 
 /**

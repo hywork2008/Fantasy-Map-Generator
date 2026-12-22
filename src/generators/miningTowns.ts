@@ -16,7 +16,7 @@ import {
 } from "./demographicTransfer";
 import { Routes } from "./routes-generator";
 
-/** People a mining town holds for each miner of the mine's crew: the miner and their family. */
+/** People a mining town holds for each hand of its mine's and furnace's crews: the worker and their family. */
 export const MINING_TOWN_PEOPLE_PER_MINER = 2;
 /** Hops around the mine its settlers come from. */
 const SETTLER_SOURCE_HOPS = 4;

@@ -19,8 +19,12 @@ import { getRuralPopulationByMarket } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { setStock } from "./stockMoves";
 
-/** Iron goods the households buy from the market each month (the others are bought by the towns and states). */
-export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons", "Arms"] as const;
+/**
+ * Metal goods the households buy from the market each month (the others are bought by the towns and states). Bronze is
+ * the parish bells and the church and household castings, paid by the parishioners, town and country
+ * (docs/plan/mineral-earth-composition.md §10).
+ */
+export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons", "Arms", "Bronze"] as const;
 
 /** The towns' population of each market, by market id, from one walk over the towns. */
 export function getTownPopulationByMarket(): Map<number, number> {
