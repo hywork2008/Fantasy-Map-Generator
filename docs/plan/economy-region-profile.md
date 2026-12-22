@@ -1,0 +1,205 @@
+# 経済の校正を地域ごとに分ける（Economy Region Profile）
+
+| 項目 | 内容 |
+| :--- | :--- |
+| 作成日 | 2026-12-23 |
+| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0 を実装（§4.1）。R1 から未実装 |
+| きっかけ | 実在地形 `japan` と日本の戦国時代で経済の校正を始める前に、日本の値がヨーロッパの1300年の校正（[economy-calibration-standard.md](economy-calibration-standard.md)）へ混ざらないかを確かめた。混ざる経路が複数あった（§2） |
+| 範囲 | 値を地域ごとに分ける仕組みと、ヨーロッパが変わらないことの確かめ方。日本の値そのもの（史料・数字）は扱わず、別の設計書にする |
+| 関連 | [sheep-target-setting.md](sheep-target-setting.md) §19（経済プリセット）、[crop-acreage-shares.md](crop-acreage-shares.md)、[load-migration.md](load-migration.md)、[options-three-sections.md](options-three-sections.md) |
+
+## 1. 目標
+
+1. 地図ごとに「どの地域・年代の校正で動くか」を1つ持つ。この文書では経済の地域（`economyRegionProfile`、新設）と呼ぶ。
+2. 日本の値を足しても、ヨーロッパの地図の結果は変わらない。新しい地図も、保存した地図も同じ。
+3. 日本の側は、ヨーロッパと違う値だけを書く。
+
+扱わないこと:
+
+- 1枚の地図に複数の地域を混ぜること（`east-asia` の地図で国ごとに校正を変えるなど）。地域は地図に1つとする。
+- 文化の系統（`civilizationTraditions.ts` の `japanese`）から決まる信仰・城・火薬の技術。すでに分かれているので触らない。
+- CE・RE の描画。
+
+## 2. 今の状態
+
+### 2.1 切り替えに見えるが、足りないもの
+
+| 仕組み | できること | 足りないこと |
+| --- | --- | --- |
+| 経済プリセット（[economyPresets.ts](../../src/simulation/economyPresets.ts)） | `standard`・`england_1300`・`england_1600`・`closed_market` を選ぶ | 変わるのは市場の設定（`fmg-market-settings`）271項目のうち24項目。品物の値・需要の表・作付けは変わらない |
+| 資料の時期（`fmg-economy-source-era`、既定 `c1300`） | `c1300`／`c1400` を選ぶ | 町の雇用の比較の表示にだけ使う |
+| 時代（`historicalPeriod`、新しい地図の既定 `lateMedieval`） | 技術と、時代別の表の行を選ぶ | 地域の区別が無い。`lateMedieval` は1300〜1500年なので、1300年のヨーロッパと戦国の初めが同じ行になる |
+| 生物群系の地域（`biomeRegionProfile`、既定 `global`） | 森や湿地の割合を変える | 経済の値には使わない |
+
+### 2.2 混ざる経路
+
+「試験」は2026-12-23に一時的な試験で確かめたもの、「コード」はコードを読んで確かめたもの。
+
+| # | 経路 | 確かめ方 |
+| --- | --- | --- |
+| L1 | 品物の表 `GOODS_DATA`（[goods-generator.ts](../../src/extensions/economy/generators/goods-generator.ts)、227品）が全ての地図で共通。値やレシピを直すと、ヨーロッパの新しい地図も変わる | コード |
+| L2 | 1人あたりの需要 `PER_PERSON_NEEDS`（[perPersonNeeds.ts](../../src/data/perPersonNeeds.ts)）が共通の定数。保存した地図も今のコードの値で動くので、ヨーロッパの保存した地図まで変わる | コード |
+| L3 | 作付けの割合（[cropAcreageShares.ts](../../src/extensions/economy/generators/cropAcreageShares.ts) の `TABLE_BY_BAND`）を気候帯だけで選ぶ。日本でも `temperateWarm` のセルは北フランス、`temperateCool` はイングランドの表になり、表に無い米は植わらない。表に米を足すとヨーロッパも変わる | コード |
+| L4 | 時代別の表（`HORSE_DRAUGHT_SHARE`・`TOWN_SOAP_PERIOD_SHARES`・`ADULT_FLEECE_KG` など）の行を直すと、同じ時代のヨーロッパも変わる | コード |
+| L5 | プリセットが、自分の24項目のほかを元に戻さない。農村の年の労働日数（`ruralWorkDaysPerYear`、既定365）を345にしてから `england_1300` を選ぶと、345のまま `england_1300` と表示された | 試験 |
+| L6 | 世界の設定を変えると、その値が実行環境（ブラウザ）にも残り、次の新しい地図の初めの値になる（[worldSettings.ts](../../src/simulation/worldSettings.ts) の `setItem`・`resetWorldSettingsFromHost`）。L5 の345と、`off` にした十分の一税（`harvestTithe`、既定 `on`）が、次の地図に入った | 試験 |
+| L7 | 有効な品物を1つ足すだけで、資源の配置が変わる。`GoodsModule.generate()` が、有効な品物の並びを地図の乱数で並べ替えるため | コード |
+| L8 | 保存した地図の移行（[loadedWorldMigrations.ts](../../src/extensions/economy/loadedWorldMigrations.ts)）が「値が前の既定と同じなら新しい値にする」。今後足す移行で、日本の値が偶然同じだと、ヨーロッパの値に書き換わる | コード |
+| L9 | 市場の設定の控え（[marketSettings.ts](../../src/simulation/marketSettings.ts) の `cachedSettings`）が、保存した文字列だけを鍵にする。既定を地域ごとに変えると、続けて開いた別の地域の地図に前の地域の値が返りうる | コード |
+
+L5 は、日本の値を足さなくても今起きる不具合である。
+
+## 3. 経済の地域（`economyRegionProfile`）
+
+### 3.1 値と置き場所
+
+| 値 | 意味 |
+| --- | --- |
+| `europe1300` | 今の値の全て。既定 |
+| `japanSengoku` | 日本の戦国時代 |
+
+- 地図の設定 `world.options.economyRegionProfile` に保存し、`.fmg` に入れる。
+- 値の無い地図（今までに保存した全ての地図）は `europe1300` と読む。知らない値も `europe1300` に直す（`settingsCatalog.ts` の `check`）。
+- 選ぶのは Generation タブ。家畜・在庫・開始時のお金は地図を作る時に決まるので、**作った後は変えられない**。Simulation settings には今の値を表示だけする。
+- 実在地形とは連動させない。`japan` の地形で `europe1300` も、架空の地形で `japanSengoku` も選べる。
+- 時代（`historicalPeriod`）とも別に持つ。`japanSengoku` では `ageOfExploration`（1450〜1600年）を勧める。戦国（1467〜1590年ごろ）が全て入るため。
+
+### 3.2 値の持ち方
+
+地域ごとの表を `src/data/economyRegions/` に置く。
+
+```ts
+interface EconomyRegionData {
+  readonly id: EconomyRegionProfile;
+  /** Overrides of DEFAULT_MARKET_SETTINGS. */
+  readonly marketSettings: Partial<MarketSettings>;
+  /** Overrides of PER_PERSON_NEEDS amounts. */
+  readonly needs: Partial<Record<PerPersonNeedId, NeedOverride>>;
+  /** Replaces TABLE_BY_BAND for the bands it lists. */
+  readonly cropAcreage: Partial<Record<CropClimateBand, AcreageTable>>;
+  readonly goods: {
+    /** Value, recipe and coverage overrides by good name. */
+    readonly overrides: Readonly<Record<string, GoodOverride>>;
+    /** Goods only this region has. */
+    readonly added: readonly GoodData[];
+    /** Goods of the base catalogue this region does not make or want. */
+    readonly disabled: readonly string[];
+  };
+}
+```
+
+- `europe1300` は全て空にする。今ある表と定数が、そのままヨーロッパの値である。**ヨーロッパの数字は動かさない**ので、書き写しの誤りが起きない。
+- 読む側は、地域の差分を重ねた値を返す関数を1つ通す（例: `getPerPersonNeed("townAle")`）。計算の式の中に `if (japan)` を書かない。
+- 日本の側に書いていない項目はヨーロッパの値になる。それが意図したものか分かるよう、日本の校正の表で「ヨーロッパのまま」と明記する。
+
+### 3.3 読み方を変える所
+
+| 対象 | 変え方 | ふさぐ経路 |
+| --- | --- | --- |
+| 1人あたりの需要 | `PER_PERSON_NEEDS.x.amount` の直接の参照を関数に替える。読み込み時に固定される定数（`HORSESHOE_LOTS_PER_HORSE`、`URBAN_MEAT_KG_PER_PERSON_YEAR`、`grainRation.ts` の `KCAL_PER_DAY`、`craftDemandCalibration.ts` の表など）は、使う時に計算する形にする | L2 |
+| 作付け | `getRegionalCropShares()` に地域の表を渡す。日本の表の無い気候帯は、ヨーロッパの表でなく、史料の無い時の決まり（`getFallbackShares`）へ落とす | L3 |
+| 品物 | `restoreDefaults()` と `getDefaultGood()` が、地域の差分を重ねた品物の表を返す。日本だけの品は、ヨーロッパの表に入れない | L1・L7 |
+| 使わない品 | `isGoodEnabled()` が、地域の `disabled` を見る | L1 |
+| 時代別の表 | 日本の値が要る表だけ、「地域 → 時代」の順で引く | L4 |
+| 市場の設定 | 既定を `getDefaultMarketSettings()` で返す。`cachedSettings` の鍵に地域を足す | L9 |
+
+品物の番号（`good.i`）は表の位置で決まる。日本だけの品は、共通の227品の後ろの番号にし、共通の表の途中には入れない。後で共通の品が増えると番号がずれるので、`isUnmodifiedDefault()` は番号でなく名前で引く形に直す。
+
+### 3.4 設定とプリセット
+
+- **プリセットを選んだ時**（L5）: 市場の設定の全項目を「地域の既定 ＋ プリセットの差分」に置き換える。表示の判定（`detectEconomyPreset`）も全項目で比べ、1つでも違えば `custom` とする。
+- プリセットに地域を付け、今の地図の地域のものだけを選択肢に出す。
+- **次の地図への引き継ぎ**（L6）: 実行環境に残す値を、地域ごとに別の鍵にする。`europe1300` は今の鍵のまま、日本は鍵に地域の名を付ける（例: `fmg-market-settings@japanSengoku`）。対象は `WORLD_SETTING_KEYS` の全て。
+
+### 3.5 保存した地図の移行
+
+- 品物の移行の段を、**形の移行**（品の追加・単位・タグ）と**値の移行**（`applyValueChanges` など、値段や量の直し）に分ける。値の移行は `europe1300` の地図だけで動かす（L8）。
+- 日本の値の移行は、別の版（`economy.goodsCatalog.japanSengoku`）で数える。
+- 今ある版1〜7は変えない。日本の地図は作った時に今の版で記録されるので、これらは動かない。
+
+## 4. ヨーロッパが変わらないことの確かめ方
+
+今のゴールデン試験（`npm run test:sim-golden`）は、保存した地図 `sim-golden.fmg` を読み込む。品物の値は地図の側に入っているので、`GOODS_DATA` や新しい地図の資源の配置が変わっても見つからない。次を足す。
+
+| # | 試験 | 見るもの | 回す時 |
+| --- | --- | --- | --- |
+| G1 | 固定値の試験（Vitest） | `europe1300` の品物の表・需要・作付けの表・市場の設定の既定を並べ、記録した値と一致する | 毎回。軽い |
+| G2 | 切り替えの試験（Vitest） | `japanSengoku` を読んだ後に `europe1300` を読むと、初めから `europe1300` を読んだ時と同じ値になる。控えの残り（L9）と、共通の表の書き換えを見つける | 毎回。軽い |
+| G3 | 新しい地図の比較 | `npm run sim -- --generate` で、同じシードの小さな地図を変更の前後で作り、部分ごとのハッシュが一致する | 各段階の終わり |
+| G4 | 進めた地図の比較 | G3 の地図を12か月進め、部分ごとのハッシュが一致する | §5 の R3・R4・R5 の終わり |
+
+G1・G3・G4 の記録は、ヨーロッパの校正を意図して直した時だけ更新し、理由をコミットに書く。
+
+### 4.1 R0 の実装（2026-12-23）
+
+| 試験 | 場所 | 時間 |
+| --- | --- | --- |
+| G1 | [europeBaseline.test.ts](../../src/extensions/economy/europeBaseline.test.ts)。記録は `src/extensions/economy/__baselines__/europe-*.json`（品物・時代別の値・需要・職人の需要・作付け・時代別の表・市場の設定とプリセット）。更新は `vitest -u` | 約1秒 |
+| G3・G4 | `npm run economy:baseline`（[economyBaseline.mts](../../scripts/economyBaseline.mts)）。記録は `src/simulation/__golden__/economy-europe.json`。更新は `-- --update`、違いを葉の単位で見る時は `-- --out <dir>` で `.fmg` を書き、`scripts/simGoldenDiff.mts` で比べる | 約15秒 |
+
+G2 は、地域の設定ができる R1・R2 で作る。
+
+- **地図**: 州の範囲（`mapScope: province`、500セル）の3枚。`highMedieval`（シード3101、緯度30）、`lateMedieval`（3102、緯度38、`prec` 50）、`ageOfExploration`（3103、緯度45、`prec` 50）。隊商の襲撃（`fmg-caravan-raids`）は `off`。
+- **比べ方**: 生成の直後（G3）と12か月後（G4）を、経済の表ごと・設定の項目ごとのハッシュで比べる。新しく増えた項目は「added」と出すだけで、失敗にしない。
+- **除いた物**: 時刻などで毎回変わる `mapId`・`mapHistory`・`bankRoutes`（計算にかかった時間を持つ）・`inputHash` と、`world.notes`（[advance-time-speed-20261212.md](../analytics/advance-time-speed-20261212.md) §4）。ほかは、同じコードの2回で12か月後まで一致した。
+- **見つける力**: コードの複製に次の変更を1つずつ入れ、G1 と G3・G4 の両方が失敗することを確かめた。イングランドの作付けに米を足す、有効な品物を1つ足す（L7 が実際に起きることも確かめた）、町のエールの量を300 L から100 L にする。
+- **見ていない所**:
+  - 気候帯 `temperateWarm`（北フランスの表）と `continental`（ポーランドの表）は、試した州の地図に出なかった。この2つの表の値は G1 だけが見る。
+  - 世界の範囲の地図と、遠い市場の間の交易は入らない。ワールドの地図は、メモリの上限1.5 GBでは生成の途中で落ちた。
+  - 保存した地図の読み込みは、今のゴールデン試験が見る。
+
+## 5. 実装の段階
+
+どの段階も、ヨーロッパの結果を変えない。前の段階の試験が通ってから次へ進む。
+
+| 段階 | 内容 | 終わりの条件 |
+| --- | --- | --- |
+| R0（済み） | G1 の試験と、G3・G4 の比較の基準を、コードを変える前に作る | 同じコードで2回比べて一致する |
+| R1 | `economyRegionProfile` の設定・保存・読み込み・Generation タブの選択。日本の表は空 | G1・G3。値の無い地図が `europe1300` と読まれる |
+| R2 | 市場の設定の既定、プリセット（L5）、実行環境の鍵（L6）、控え（L9） | G1・G2。L5・L6 の再発防止の試験 |
+| R3 | 1人あたりの需要と作付けの読み方 | G1〜G4 |
+| R4 | 品物の表・有効の判定・移行の分け方 | G1〜G4。日本だけの仮の品を足しても、ヨーロッパの資源の配置が変わらない |
+| R5 | 残りの定数（§6）を、日本の値が決まった物から移す | 移すたびに G1・G3・G4 |
+
+R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んでもヨーロッパと同じ値で動く。未完成と分かるよう、R4 が終わるまで選択肢に出さない。
+
+## 6. 後から移す定数
+
+コードの中に1300年ごろのイングランドなどの値を持ち、日本では見直しが要りそうな所。R5 の作業の一覧で、全てを移すとは限らない。
+
+| 分野 | 主な場所 | 日本で違いそうな点 |
+| --- | --- | --- |
+| 製錬・木炭 | `smelterOperations.ts` | 砂鉄とたたらの、木炭と鉄の歩留まり |
+| 役畜・家畜 | `livestockHerdTargetPolicy.ts`、`livestockBodyPolicy.ts` | 羊が無い、牛馬が役畜中心、肉と乳をほとんど使わない |
+| 衣服 | `textileRecipeContracts.ts`、`ruralTextileChains.ts` | 毛でなく麻・木綿・絹 |
+| 酒と水車 | `foodLots.ts`、`millCapacity.ts` | 麦のエールでなく米の酒、製粉より精米 |
+| 農作業の暦・労働 | `cropCalendars.ts`、`ruralOccupationAllocation.ts` | 田植え、二毛作、休みの日数 |
+| 肥料と灰 | `hearthAsh.ts` ほか | 刈敷・草木灰・下肥 |
+| 年貢・教会 | `lordsDues.ts`、`harvestTithe` の設定 | 十分の一税でなく年貢 |
+| 貨幣 | `minting.ts`、`startMoney.ts` | 国の鋳造でなく輸入の銅銭、米での支払い |
+| 建物の評価 | `houseEstimate.ts`、`townWallEstimate.ts`、`fortEstimate.ts` | 木造の町家、町の城壁が少ない、城の造り |
+
+「日本で違いそうな点」は見当で、史料では確かめていない。日本の設計書で1つずつ確かめる。
+
+## 7. 決めたこと
+
+2026-12-23、全て案 A で確定した（ユーザーの決定）。
+
+| # | 問い | 案 | 決定と理由 |
+| --- | --- | --- | --- |
+| 1 | 地域をどこに持つか | A: 地図の設定（`world.options`）。B: 世界の設定（`WORLD_SETTING_KEYS`）。C: 経済プリセットを広げる | **A**。家畜や在庫が作る時に決まるので、後から変えられない設定にする。B と C は途中で変えられ、次の地図へ引き継がれる |
+| 2 | 実在地形 `japan` を選んだ時、地域を自動で変えるか | A: 変えない。B: `japanSengoku` にする | **A**。今 `japan` の地形で作られる地図の結果を変えない |
+| 3 | 地域の値の名前 | A: `europe1300`・`japanSengoku`。B: `europe`・`japan` とし、年代は `historicalPeriod` で分ける | **A**。校正は地域と年代の組で行うため。後で江戸などを足す時も並べられる |
+| 4 | 日本の側に無い項目 | A: ヨーロッパの値を使う。B: 全て書かせ、無ければエラー | **A**。1項目ずつ進められる。気候帯の作付けだけは §3.3 のとおり例外 |
+| 5 | プリセットを選んだ時、24項目のほかの設定 | A: 地域の既定へ戻す。B: 残し、表示を `custom` にする | **A**。選んだ名前と中身が一致する。利用者が変えたほかの設定も戻るので、選択の説明に書く |
+| 6 | 日本の地図で変えた設定を、次の日本の地図に引き継ぐか | A: 地域ごとの鍵で引き継ぐ。B: 引き継がない | **A**。ヨーロッパの今の動きと揃う |
+| 7 | 定数をいつ移すか | A: 需要・作付け・品物・市場の設定を先に移し、残りは日本の値が決まった時に移す。B: 全て先に移す | **A**。使わない切り替えを増やさない |
+| 8 | L5 を直す時期 | A: R2 で一緒に直す。B: 先に単独で直す | **A**。同じ所を2度直さずに済む |
+
+## 8. この後の作業
+
+1. R1〜R4 を実装する。次は R1（設定・保存・読み込み。日本の表は空）。
+2. 日本の校正の基準の設計書を作る。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
+3. 米と作付け、需要、品物の値、貨幣と年貢の順に、日本の値を入れて計測する。
+
+実装した時に、経済の地域（`economyRegionProfile`）を [glossary.md](../glossary.md) に足す。
