@@ -523,6 +523,23 @@
         "display": "3D display",
         "glbHint": "Geometry and model dimensions are retained. Custom BV shaders are approximated by standard glTF materials."
       },
+      "referenceOverlay": {
+        "title": "Google Maps Overlay Assist",
+        "originLat": "Lat",
+        "originLon": "Lon",
+        "openGoogleMaps": "Open Google Maps (Satellite)",
+        "syncZoom": "Match CE Zoom",
+        "loadImage": "Load Screenshot",
+        "clearImage": "Clear",
+        "pasteHint": "Tip: While this section is open, press Ctrl+V / Cmd+V or drop an image to overlay.",
+        "visible": "Show",
+        "opacity": "Opacity",
+        "layerFront": "Front of map",
+        "layerBack": "Back of map",
+        "scale": "Scale%",
+        "rotation": "Rot°",
+        "retinaHint": "Halve scale for 2x HiDPI / Retina screenshots"
+      },
       "terrainSculpt": {
         "title": "Terrain Sculpt & Hydrology (3D)",
         "tabLabel": "Terrain",

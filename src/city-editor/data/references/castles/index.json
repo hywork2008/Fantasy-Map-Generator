@@ -1004,7 +1004,7 @@
       "spacingMeters": 2,
       "source": "andalucia-lidar",
       "baked": {
-        "date": "2026-12-19",
+        "date": "2026-12-22",
         "crs": "EPSG:25830",
         "frameCenter": [
           447784.2,
@@ -1025,10 +1025,10 @@
           "walls": 1,
           "gates": 2,
           "structures": 7,
-          "buildings": 60
+          "buildings": 50
         },
-        "documentBytes": 2136201,
-        "documentSha256": "87db121b2239e4d7289abf41e85783f433bf8d54d79c3fb5d481c2ba2da449d3",
+        "documentBytes": 2131550,
+        "documentSha256": "92684ce620edd27b8ee06073c3d83b8d732757754b3d539a4fe22393c97b7221",
         "sourceSha256": {
           "dsm.f32": "6638c77c307aa8d0a5a294c9fc3e4a668826b6a4b7ac6033e7d6938fd5eb48d7",
           "dtm.f32": "a70f08063e18a2079634359a64487b01216caed15b31d76ed691d8d4cedf0ede"

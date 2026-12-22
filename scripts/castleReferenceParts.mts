@@ -40,7 +40,20 @@ export type CastleWater =
     }
   | { method: "traced"; levelMeters: number; polygons: Point[][]; minAreaMeters2: number; depthMeters: number };
 
+/**
+ * Remove a bridge deck or overpass that the source LiDAR DTM kept as ground, by interpolating the
+ * unobstructed cross-sections at `from` and `to` across the span and lowering only higher lattice points.
+ */
+export interface CastleTerrainCut {
+  note?: string;
+  from: Point;
+  to: Point;
+  halfWidthMeters: number;
+}
+
 export interface CastleParts {
+  /** Bridges/overpasses baked into the source DTM that should be cut back to the pass-through floor. */
+  terrainCuts?: CastleTerrainCut[];
   /** One way of finding the water, or several (the first that wets a lattice point holds it). */
   water?: CastleWater | CastleWater[];
   buildings?: "no-return-ground" | "planar-roofs";
@@ -415,6 +428,56 @@ function houses(
   return out;
 }
 
+function applyTerrainCuts(lattice: VectorReliefLatticePart, cuts: readonly CastleTerrainCut[]): void {
+  const n = lattice.columns,
+    rows = lattice.rows,
+    s = lattice.spacingMeters,
+    [ox, oy] = lattice.origin,
+    e = lattice.elevationsMeters;
+  const orig = Float64Array.from(e);
+  const sampleOrig = (x: number, y: number): number => {
+    const fx = (x - ox) / s,
+      fy = (y - oy) / s;
+    const c0 = Math.max(0, Math.min(n - 2, Math.floor(fx))),
+      r0 = Math.max(0, Math.min(rows - 2, Math.floor(fy)));
+    const tx = Math.max(0, Math.min(1, fx - c0)),
+      ty = Math.max(0, Math.min(1, fy - r0));
+    const z00 = orig[r0 * n + c0],
+      z10 = orig[r0 * n + c0 + 1],
+      z01 = orig[(r0 + 1) * n + c0],
+      z11 = orig[(r0 + 1) * n + c0 + 1];
+    return (z00 * (1 - tx) + z10 * tx) * (1 - ty) + (z01 * (1 - tx) + z11 * tx) * ty;
+  };
+  for (const cut of cuts) {
+    const dx = cut.to[0] - cut.from[0],
+      dy = cut.to[1] - cut.from[1],
+      len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const ux = dx / len,
+      uy = dy / len,
+      px = -uy,
+      py = ux;
+    for (let r = 0; r < rows; r++) {
+      const y = oy + r * s;
+      for (let c = 0; c < n; c++) {
+        const x = ox + c * s;
+        const rx = x - cut.from[0],
+          ry = y - cut.from[1];
+        const along = rx * ux + ry * uy;
+        if (along <= 0 || along >= len) continue;
+        const across = rx * px + ry * py;
+        if (Math.abs(across) > cut.halfWidthMeters) continue;
+        const t = along / len;
+        const hStart = sampleOrig(cut.from[0] + px * across, cut.from[1] + py * across);
+        const hEnd = sampleOrig(cut.to[0] + px * across, cut.to[1] + py * across);
+        const interp = hStart + (hEnd - hStart) * t;
+        const idx = r * n + c;
+        if (e[idx] > interp) e[idx] = Math.round(interp * 10) / 10;
+      }
+    }
+  }
+}
+
 export function layCastleParts(
   doc: VectorCityDocument,
   parts: CastleParts,
@@ -423,6 +486,7 @@ export function layCastleParts(
 ): { doc: VectorCityDocument; report: PartsReport } {
   const lattice = doc.environment!.relief!.parts[0] as VectorReliefLatticePart,
     half = doc.frame.extentMeters / 2;
+  if (parts.terrainCuts?.length) applyTerrainCuts(lattice, parts.terrainCuts);
   const report: PartsReport = { waterBodies: 0, waterAreaMeters2: 0, walls: 0, gates: 0, structures: 0, buildings: 0 };
   let waterAt = (_: Point) => false;
   if (parts.water) {
