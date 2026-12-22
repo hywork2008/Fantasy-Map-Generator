@@ -418,9 +418,12 @@ interface MarketTradeOpportunity {
  */
 /**
  * Goods a market without works for them buys in, and whose price is held at what bringing them costs
- * (docs/plan/arms-stockpile.md §9.13 H15): the iron ingots.
+ * (docs/plan/arms-stockpile.md §9.13 H15): the iron ingots, and the copper, tin and lead ingots, whose market's
+ * monthly demand is a fraction of the price ratio's smoothing (`LAPLACE_PRICE_SMOOTHING`, 5 t), so an empty market
+ * priced them at their value and no trade carried them (docs/plan/mineral-earth-composition.md §14, Decision 17A).
+ * Not silver and gold: the mint takes them at their value.
  */
-const LANDED_COST_FLOOR_GOODS: ReadonlySet<string> = new Set(["Iron Ingot"]);
+const LANDED_COST_FLOOR_GOODS: ReadonlySet<string> = new Set(["Iron Ingot", "Copper Ingot", "Tin Ingot", "Lead Ingot"]);
 
 /**
  * Whether a market's exports of a mine or furnace good count in its next pricing demand (docs/plan/iron-supply.md
