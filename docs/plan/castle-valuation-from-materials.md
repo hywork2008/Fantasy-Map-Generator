@@ -496,5 +496,5 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
 
 - **判断 23: 済み（2026-12-22）。** `ValuationProfile.laborShareOfTotal`（`castle-site-sourced` は `CASTLE_LABOR_SHARE_OF_TOTAL` 0.65、`urban-market` は無し）を足し、差額を `siteOverheadValueSp` に出す。城全体で出し、部分（壁・塔など）には労務の割合で分ける。結果は [castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md) §5。
 - **残る点:** 石の採れない城は、買った石が総額の35%を超えるので付帯の費用が付かず、運賃が0なら1 m³ が石の採れる城より安い（0.658 と 0.710 SP）。石の運賃（道で約0.0053 SP/t・km）が約5 km 分付くと逆になる。煉瓦の城と、木造が主の城（`motte-bailey` など）にも付かない。V3 で運賃を渡す時に確かめる。
-- **段階 V3: 済み（2026-12-22）。** 砦の評価額を `fortValuation.ts` で出し、`getBurgSettlementValue`・`getStateSettlementValue` に入れた。4枚の地図で5,600〜32,300 SP（中央 約15,000〜18,000 SP）。上の「残る点」のうち石の採れない城の逆転は、運賃が付いて無くなった。
-- 残り: CE の保存データからの評価、古代の砦の量、水運の運賃、町の評価との揃え方（[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md) §3）。
+- **段階 V3: 済み（2026-12-22）。** 砦の評価額を `fortValuation.ts` で出し、`getBurgSettlementValue`・`getStateSettlementValue` に入れた。同日、産地からの運賃に水運（川・海・湖）を足した。4枚の地図で5,600〜27,400 SP（中央 約15,000〜16,500 SP）。上の「残る点」のうち石の採れない城の逆転は、運賃が付いて無くなった。
+- 残り: CE の保存データからの評価、古代の砦の量、町の評価との揃え方（[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md) §3）。
