@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。2026-12-22 に判断 9・11・13 を実装した（§9.4、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。判断 23（§9.5）が未決で、その後に段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
+| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。2026-12-22 に判断 9・11・13 を実装した（§9.4、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。同日、判断 23（§9.5）も案 A で実装した。次は段階 V3 の FMG `settlementValuation.ts` への反映） |
 | 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
 | 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
@@ -476,7 +476,7 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
   - 判断 11: 層 1 の労務を施工だけ（22.3人日/m³）にし、現地で採る分は、層 2 で手間（`SITE_PROCUREMENT_DAYS_PER_UNIT`）と石の運び（`SITE_STONE_HAULAGE_SP_PER_TONNE` 0.019 SP/t、Vale Royal の会計）で数える。買う分は値＋運賃（`freightSpPerUnit`、V3 で地図から渡す）。場所の現地調達率は `getSiteSourcedShare`、参照の城の宣言は `REFERENCE_CASTLE_SOURCING`（出どころの分かるハーレックとコンウィだけ）。
   - 結果: 校正の3城は史料の建築費の約3割下である（§9.5）。
 
-### 9.5 史料の建築費との約3割の差（判断 23 の案、2026-12-22）
+### 9.5 史料の建築費との約3割の差（判断 23、2026-12-22）
 
 判断 11・13 の後の評価は、校正の3城とも史料より低い。建材の値を史料の産地の値段へ下げた（判断 9）ので、労務以外の費用がほとんど無くなったためである。労務の割合は83〜90%で、史料（60〜70%、§4.2）より高い。
 
@@ -492,4 +492,8 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
 
 | # | 判断事項 | 推す案（A） | ほかの案 | 状態 |
 | :--- | :--- | :--- | :--- | :--- |
-| **23** | 積算に入っていない築城の費用 | **A**: 城の評価（`castle-site-sourced`）に、労務が総額の65%になるまでの差額を「付帯の費用」（`siteOverheadValueSp`）として足す。割合は `ValuationProfile` の設定にし、建材と運びだけで35%を超える城には足さない。町の家（`urban-market`）には足さない | **B**: 足さず、評価は建材・運び・労務だけとする（史料の約3割下になることを記録する）。**C**: 費用の品ごとの史料を先に調べ、積み上げる | 未決 |
+| **23** | 積算に入っていない築城の費用 | **A**: 城の評価（`castle-site-sourced`）に、労務が総額の65%になるまでの差額を「付帯の費用」（`siteOverheadValueSp`）として足す。割合は `ValuationProfile` の設定にし、建材と運びだけで35%を超える城には足さない。町の家（`urban-market`）には足さない | **B**: 足さず、評価は建材・運び・労務だけとする（史料の約3割下になることを記録する）。**C**: 費用の品ごとの史料を先に調べ、積み上げる | 確定（A、2026-12-22） |
+
+- **判断 23: 済み（2026-12-22）。** `ValuationProfile.laborShareOfTotal`（`castle-site-sourced` は `CASTLE_LABOR_SHARE_OF_TOTAL` 0.65、`urban-market` は無し）を足し、差額を `siteOverheadValueSp` に出す。城全体で出し、部分（壁・塔など）には労務の割合で分ける。結果は [castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md) §5。
+- **残る点:** 石の採れない城は、買った石が総額の35%を超えるので付帯の費用が付かず、運賃が0なら1 m³ が石の採れる城より安い（0.658 と 0.710 SP）。石の運賃（道で約0.0053 SP/t・km）が約5 km 分付くと逆になる。煉瓦の城と、木造が主の城（`motte-bailey` など）にも付かない。V3 で運賃を渡す時に確かめる。
+- 次: 段階 V3。

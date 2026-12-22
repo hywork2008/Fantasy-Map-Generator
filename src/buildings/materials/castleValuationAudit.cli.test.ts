@@ -50,6 +50,7 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
           `labor=${Math.round(res.laborPersonDays).toString().padStart(7)}d (${laborShare.toFixed(0)}%)  ` +
           `mat=${Math.round(res.materialsValueSp).toString().padStart(6)}SP  ` +
           `haul=${Math.round(res.siteHaulageValueSp).toString().padStart(5)}SP  ` +
+          `over=${Math.round(res.siteOverheadValueSp).toString().padStart(5)}SP  ` +
           `lab=${Math.round(res.laborValueSp).toString().padStart(6)}SP  ` +
           `total=${Math.round(res.totalValueSp).toString().padStart(6)}SP`
       );
@@ -224,7 +225,7 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
         lines.push(
           `${name} share=${share}: building=${(r.constructionPersonDays * r.laborDailyWageSp).toFixed(3)} ` +
             `winning=${(r.siteProcurementPersonDays * r.laborDailyWageSp).toFixed(3)} ` +
-            `haul=${r.siteHaulageValueSp.toFixed(3)} bought=${r.materialsValueSp.toFixed(3)} total=${r.totalValueSp.toFixed(3)}`
+            `haul=${r.siteHaulageValueSp.toFixed(3)} overhead=${r.siteOverheadValueSp.toFixed(3)} bought=${r.materialsValueSp.toFixed(3)} total=${r.totalValueSp.toFixed(3)}`
         );
       }
     }

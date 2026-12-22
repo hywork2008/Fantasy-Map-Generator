@@ -90,6 +90,12 @@ export const SITE_PROCUREMENT_DAYS_PER_UNIT: Readonly<Record<SiteProcurableGood,
  */
 export const SITE_STONE_HAULAGE_SP_PER_TONNE = 2.35 / 123;
 
+/**
+ * Labor's share of a castle's cost: 60-70% of the cash spent on Edward I's Welsh castles was wages (A. J. Taylor;
+ * docs/plan/castle-valuation-from-materials.md §4.2, §9.5 Decision 23A).
+ */
+export const CASTLE_LABOR_SHARE_OF_TOTAL = 0.65;
+
 function siteProcurementDays(good: BuildingGoodKey): number {
   return SITE_PROCUREMENT_DAYS_PER_UNIT[good as SiteProcurableGood] ?? 0;
 }
@@ -114,7 +120,8 @@ export const VALUATION_PROFILES: Readonly<Record<ValuationProfileId, ValuationPr
       lime: 0.9,
       wood: 0.8
     },
-    laborDailyWageSp: DEFAULT_LABOR_DAILY_WAGE_SP
+    laborDailyWageSp: DEFAULT_LABOR_DAILY_WAGE_SP,
+    laborShareOfTotal: CASTLE_LABOR_SHARE_OF_TOTAL
   },
   "urban-market": {
     id: "urban-market",
@@ -272,6 +279,10 @@ export function evaluatePhysicalBill(
   const constructionPersonDays = cleanPositive(bill.laborPersonDays);
   const laborPersonDays = constructionPersonDays + siteProcurementPersonDays;
   const laborValueSp = laborPersonDays * laborDailyWageSp;
+  const listedValueSp = materialsValueSp + siteHaulageValueSp + laborValueSp;
+  const laborShare = options.laborShareOfTotal ?? profile.laborShareOfTotal ?? 1;
+  const siteOverheadValueSp =
+    laborShare > 0 && laborShare < 1 ? Math.max(0, laborValueSp / laborShare - listedValueSp) : 0;
 
   return {
     physical: addPhysicalBills(bill),
@@ -279,12 +290,13 @@ export function evaluatePhysicalBill(
     purchasedFmgUnits,
     materialsValueSp,
     siteHaulageValueSp,
+    siteOverheadValueSp,
     constructionPersonDays,
     siteProcurementPersonDays,
     laborPersonDays,
     laborDailyWageSp,
     laborValueSp,
-    totalValueSp: materialsValueSp + siteHaulageValueSp + laborValueSp
+    totalValueSp: listedValueSp + siteOverheadValueSp
   };
 }
 

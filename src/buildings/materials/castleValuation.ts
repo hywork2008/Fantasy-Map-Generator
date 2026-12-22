@@ -646,15 +646,28 @@ export function estimateCastleKitPhysicalBill(
   return { volumes, physical, parts };
 }
 
+/** The castle's value, and its parts'. The overhead is the whole site's: the parts share it by their labor. */
+function evaluateCastleEstimate(
+  estimate: CastlePhysicalEstimate,
+  options: CastleValuationOptions
+): CastleValuationResult {
+  const total = evaluatePhysicalBill(estimate.physical, options, "castle-site-sourced");
+  const overheadPerLaborSp = total.laborValueSp > 0 ? total.siteOverheadValueSp / total.laborValueSp : 0;
+  const parts = estimate.parts.map(part => {
+    const own = evaluatePhysicalBill(part.physical, { ...options, laborShareOfTotal: 1 }, "castle-site-sourced");
+    const siteOverheadValueSp = own.laborValueSp * overheadPerLaborSp;
+    return {
+      ...part,
+      valuation: { ...own, siteOverheadValueSp, totalValueSp: own.totalValueSp + siteOverheadValueSp }
+    };
+  });
+  return { ...total, volumes: estimate.volumes, parts };
+}
+
 /** Evaluates a `CastleKitInput` into Layer 1 physical bill + Layer 2 FMG units and SP value. */
 export function evaluateCastleKit(input: CastleKitInput, options: CastleValuationOptions = {}): CastleValuationResult {
   const estimate = estimateCastleKitPhysicalBill(input, options);
-  const total = evaluatePhysicalBill(estimate.physical, options, "castle-site-sourced");
-  const parts = estimate.parts.map(part => ({
-    ...part,
-    valuation: evaluatePhysicalBill(part.physical, options, "castle-site-sourced")
-  }));
-  return { ...total, volumes: estimate.volumes, parts };
+  return evaluateCastleEstimate(estimate, options);
 }
 
 function sampleSegmentLines(seg: VectorSegment): [KitPoint, KitPoint][] {
@@ -833,10 +846,5 @@ export function evaluateDocumentCastle(
   options: CastleValuationOptions = {}
 ): CastleValuationResult {
   const estimate = estimateDocumentCastlePhysicalBill(doc, options);
-  const total = evaluatePhysicalBill(estimate.physical, options, "castle-site-sourced");
-  const parts = estimate.parts.map(part => ({
-    ...part,
-    valuation: evaluatePhysicalBill(part.physical, options, "castle-site-sourced")
-  }));
-  return { ...total, volumes: estimate.volumes, parts };
+  return evaluateCastleEstimate(estimate, options);
 }

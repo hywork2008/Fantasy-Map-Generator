@@ -67,6 +67,11 @@ export interface ValuationProfile {
   readonly id: ValuationProfileId | string;
   readonly siteSourcedShare: Partial<Record<BuildingGoodKey, number>>;
   readonly laborDailyWageSp: number;
+  /**
+   * Labor's share of the whole cost of a work of this kind, or undefined to count nothing beyond the bill. Where the
+   * bill's materials and carting leave labor above it, the difference is the site's overhead (`siteOverheadValueSp`).
+   */
+  readonly laborShareOfTotal?: number;
 }
 
 export interface ValuationOptions {
@@ -82,6 +87,8 @@ export interface ValuationOptions {
   freightSpPerUnit?: Partial<Record<BuildingGoodKey, number>>;
   /** Carting of site-won stone in SP per tonne (0 for stone dug on the spot). Defaults to `SITE_STONE_HAULAGE_SP_PER_TONNE`. */
   siteStoneHaulageSpPerTonne?: number;
+  /** Overrides the profile's `laborShareOfTotal` (1 = no overhead). */
+  laborShareOfTotal?: number;
 }
 
 export interface MaterialValuationResult {
@@ -95,6 +102,8 @@ export interface MaterialValuationResult {
   materialsValueSp: number;
   /** Carting of the site-won stone in SP. */
   siteHaulageValueSp: number;
+  /** Tools and smithies, boats and carts, lodges, tackle and supervision the bill does not list, in SP. */
+  siteOverheadValueSp: number;
   /** Labor of the building alone in person-days. */
   constructionPersonDays: number;
   /** Labor of quarrying, lime burning, felling and the like on site in person-days. */
@@ -105,7 +114,7 @@ export interface MaterialValuationResult {
   laborDailyWageSp: number;
   /** Labor value in SP (`laborPersonDays * laborDailyWageSp`). */
   laborValueSp: number;
-  /** Total replacement value in SP (`materialsValueSp + siteHaulageValueSp + laborValueSp`). */
+  /** Total replacement value in SP (`materialsValueSp + siteHaulageValueSp + laborValueSp + siteOverheadValueSp`). */
   totalValueSp: number;
 }
 

@@ -45,9 +45,15 @@ describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
     const bought = evaluatePhysicalBill(physical, { profile: "urban-market" });
     expect(bought.siteProcurementPersonDays).toBe(0);
     expect(bought.siteHaulageValueSp).toBe(0);
+    expect(bought.siteOverheadValueSp).toBe(0);
+    // Materials past the other 35% leave nothing to add.
+    expect(evaluatePhysicalBill({ leadKg: 10_000, laborPersonDays: 10 }).siteOverheadValueSp).toBe(0);
     expect(bought.laborPersonDays).toBeCloseTo(physical.laborPersonDays ?? 0, 6);
     expect(base.siteHaulageValueSp).toBeCloseTo(1.98 * SITE_STONE_HAULAGE_SP_PER_TONNE, 6);
-    expect(base.totalValueSp).toBeCloseTo(base.materialsValueSp + base.siteHaulageValueSp + base.laborValueSp, 9);
+    expect(base.totalValueSp).toBeCloseTo(
+      base.materialsValueSp + base.siteHaulageValueSp + base.laborValueSp + base.siteOverheadValueSp,
+      9
+    );
 
     // Freight is paid on what is bought only, and a good no site can win is bought whatever its share.
     const carried = evaluatePhysicalBill(physical, { freightSpPerUnit: { stone: 0.1 } });
@@ -65,7 +71,9 @@ describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
     });
     expect(doubleWage.materialsValueSp).toBeCloseTo(base.materialsValueSp, 6);
     expect(doubleWage.laborValueSp).toBeCloseTo(base.laborValueSp * 2, 6);
-    expect(doubleWage.totalValueSp - base.totalValueSp).toBeCloseTo(base.laborValueSp, 6);
+    // The overhead fills the castle's cost up to labor at 65% of it (Decision 23A); a town house has none.
+    expect(doubleWage.laborValueSp / doubleWage.totalValueSp).toBeCloseTo(0.65, 6);
+    expect(base.laborValueSp / base.totalValueSp).toBeCloseTo(0.65, 6);
   });
 
   it("evaluates MV ModelMaterialSpec with strict structure/furnishings separation and validates specs", () => {
@@ -279,6 +287,12 @@ describe("reference castles document estimation", () => {
     const harlechPhys = estimateDocumentCastlePhysicalBill(loadReferenceCastle("harlech"));
     expect(harlech.physical.stoneKg).toBeCloseTo(harlechPhys.physical.stoneKg ?? 0, 6);
     expect(Number.isFinite(harlech.totalValueSp) && harlech.totalValueSp > 0).toBe(true);
+    // The parts share the whole site's overhead and add up to the castle.
+    expect(harlech.siteOverheadValueSp).toBeGreaterThan(0);
+    expect(harlech.parts.reduce((sum, part) => sum + part.valuation.totalValueSp, 0)).toBeCloseTo(
+      harlech.totalValueSp,
+      3
+    );
     expect(Number.isFinite(conwy.totalValueSp) && conwy.totalValueSp > 0).toBe(true);
     expect(Number.isFinite(gaillard.totalValueSp) && gaillard.totalValueSp > 0).toBe(true);
   });
