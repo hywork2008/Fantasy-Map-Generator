@@ -85,7 +85,7 @@ export function resolveCastlePlacementMode(
   }
 
   // Backward compatibility with legacy position / relationship settings (§7.1).
-  const hasLegacy = castle.position !== "auto" || (castle.relationship && castle.relationship !== "auto");
+  const hasLegacy = castle.position !== "auto" || castle.relationship !== undefined;
   if (hasLegacy) {
     if (castle.position === "central") return "interior";
     if (castle.position === "edge" && castle.relationship === "detached") return "detached";

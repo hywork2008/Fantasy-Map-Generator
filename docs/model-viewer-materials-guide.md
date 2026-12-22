@@ -92,7 +92,7 @@
 | `copperKg` | `Copper Ingot` (`wagon`) | `1,000 kg` | `8.5` |
 | `toolsKg` | `Tools` (`set`) | `500 kg` | `14` |
 | `earthworkM3` | （土工：掘削・盛土） | 労務＋工具消耗へ換算 | — |
-| `laborPersonDays` | （施工労務：人日） | 設定値 `laborDailyWageSp`（既定 `0.018 SP/人日`） | — |
+| `laborPersonDays` | （施工労務：人日） | 設定値 `laborDailyWageSp`（既定 約 `0.022 SP/人日`、2.7 d ÷ 123 d） | — |
 
 ※ 嵩張る建材（Stone・Brick・Lime・Reeds）の値は、1300年ごろの産地の値段である（運賃を含まない。[bulk-building-materials-1300.md](plan/bulk-building-materials-1300.md) §4.1）。
 

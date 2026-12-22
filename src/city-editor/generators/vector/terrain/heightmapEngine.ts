@@ -906,7 +906,6 @@ function applyBasinOp(grid: HeightmapGrid, op: Extract<HeightmapOp, { kind: "bas
 
   for (let r = r0; r <= r1; r++) {
     const y = grid.origin[1] + r * grid.spacingMeters;
-    const _rowOff = r * cols;
     const dy0 = y - op.center[1];
     for (let c = c0; c <= c1; c++) {
       const x = grid.origin[0] + c * grid.spacingMeters;

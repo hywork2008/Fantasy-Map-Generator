@@ -52,7 +52,12 @@ describe("fort valuation (docs/plan/castle-valuation-from-materials.md §7.2, st
     expect(getFortSourcing(0).stoneRoadKm).toBeCloseTo(10, 6);
     const low = evaluateFort({ cell: 0, population: 0.4 })!;
     expect(low.purchasedFmgUnits.stone).toBeCloseTo(0.75 * (low.totalFmgUnits.stone ?? 0), 6);
-    expect(low.totalValueSp).toBeGreaterThan(high.totalValueSp);
+
+    // Hauled 20 km, it costs more than stone won on the spot; nearer than that the site's overhead, which only a fort
+    // that wins its stone has, can outweigh the freight.
+    setUp([25, 25, 50], 1e6);
+    expect(getFortSourcing(0).stoneRoadKm).toBeCloseTo(20, 6);
+    expect(evaluateFort({ cell: 0, population: 0.4 })!.totalValueSp).toBeGreaterThan(high.totalValueSp);
   });
 
   it("ships its stone over water and down a river, not up it", () => {

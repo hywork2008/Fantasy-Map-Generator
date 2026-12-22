@@ -1,6 +1,6 @@
 import FlatQueue from "flatqueue";
 import { estimateFortPhysicalBill } from "@/buildings/materials/fortEstimate";
-import type { BuildingGoodKey, MaterialValuationResult } from "@/buildings/materials/types";
+import type { BuildingGoodKey, BuildingMaterialPrices, MaterialValuationResult } from "@/buildings/materials/types";
 import { evaluatePhysicalBill, getSiteSourcedShare } from "@/buildings/materials/valuation";
 import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
 import type { Burg } from "@/extensions/hostTypes";
@@ -22,8 +22,20 @@ const GOOD_NAME_BY_KEY: Readonly<Partial<Record<BuildingGoodKey, string>>> = {
   wood: "Wood",
   timber: "Timber",
   nails: "Nails",
-  ironIngot: "Iron Ingot"
+  ironIngot: "Iron Ingot",
+  brick: "Brick"
 };
+
+/** Base values of the building goods this world has. */
+export function getBuildingGoodPrices(): Partial<BuildingMaterialPrices> {
+  const goods = getGoods();
+  const prices: Partial<BuildingMaterialPrices> = {};
+  for (const [key, name] of Object.entries(GOOD_NAME_BY_KEY) as [BuildingGoodKey, string][]) {
+    const good = goods.find(candidate => candidate.name === name);
+    if (good) prices[key] = good.value;
+  }
+  return prices;
+}
 
 export interface FortSourcing {
   /** Share of the ground round the fort (its cell and the neighbours) that yields building stone. */
@@ -133,18 +145,16 @@ export function evaluateFort(burg: Pick<Burg, "cell" | "population" | "waterAcce
     wood: sourcing.forestRoadKm,
     timber: sourcing.forestRoadKm
   };
-  const prices: Partial<Record<BuildingGoodKey, number>> = {};
   const freightSpPerUnit: Partial<Record<BuildingGoodKey, number>> = {};
   for (const [key, name] of Object.entries(GOOD_NAME_BY_KEY) as [BuildingGoodKey, string][]) {
     const good = goods.find(candidate => candidate.name === name);
     if (!good) continue;
-    prices[key] = good.value;
     freightSpPerUnit[key] = getTransportCost(kmByKey[key] ?? 0, good);
   }
   const people = Math.max(0, burg.population ?? 0) * Math.max(0, world.populationRate ?? 0) * (world.urbanization || 1);
   return evaluatePhysicalBill(estimateFortPhysicalBill(people, world.options?.historicalPeriod), {
     profile: "castle-site-sourced",
-    prices,
+    prices: getBuildingGoodPrices(),
     freightSpPerUnit,
     siteSourcedShare: getSiteSourcedShare({ stone: sourcing.stoneShare, forest: sourcing.forestShare })
   });

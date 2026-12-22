@@ -725,7 +725,7 @@ function wallPathSegments(path: VectorPath): [KitPoint, KitPoint][] {
 
 function placementFootprint(p: VectorPlacement): KitPoint[] {
   if (p.site?.outer && p.site.outer.length >= 3) return p.site.outer;
-  const fp = p.display?.footprint?.[0];
+  const fp = p.display?.footprint?.[0]?.outer;
   return fp && fp.length >= 3 ? fp : [];
 }
 

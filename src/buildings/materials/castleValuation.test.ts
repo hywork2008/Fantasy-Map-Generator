@@ -266,6 +266,25 @@ describe("castleKit geometry & overlap rules", () => {
 });
 
 describe("reference castles document estimation", () => {
+  it("measures a placement without a site by its display footprint", () => {
+    const doc = loadReferenceCastle("harlech");
+    const tower = Object.values(doc.placements).find(
+      p => p.display?.provenance === "massing" && !p.id.startsWith("reference:house:") && p.site.outer.length >= 3
+    )!;
+    const estimate = (placement: typeof tower) =>
+      estimateDocumentCastlePhysicalBill({ ...doc, placements: { [placement.id]: placement } }).parts.find(
+        part => part.id === tower.id
+      );
+    const bySite = estimate(tower);
+    expect(bySite).toBeDefined();
+    const byFootprint = estimate({
+      ...tower,
+      site: { outer: [], holes: [] },
+      display: { ...tower.display!, footprint: [{ outer: tower.site.outer, holes: [] }] }
+    });
+    expect(byFootprint).toEqual(bySite);
+  });
+
   it("estimates Harlech, Conwy, and Gaillard reference documents with non-house filtering and finite results", () => {
     const harlech = evaluateDocumentCastle(loadReferenceCastle("harlech"));
     const conwy = evaluateDocumentCastle(loadReferenceCastle("conwy"));

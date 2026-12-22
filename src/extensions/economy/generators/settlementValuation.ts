@@ -1,31 +1,24 @@
-import { getConstructionOperations, getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import { estimateTownHousePhysicalBill } from "@/buildings/materials/houseEstimate";
+import { evaluatePhysicalBill } from "@/buildings/materials/valuation";
+import { getConstructionOperations, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { getHousingRecipeForBurg, normalizeConstructionOperation } from "./constructionEmployment";
-import { evaluateFort } from "./fortValuation";
+import { evaluateFort, getBuildingGoodPrices } from "./fortValuation";
 import type { HousingRecipe } from "./housingRecipes";
 
 /**
- * Burg / state settlement valuation from housing stock (docs/plan/urban-housing-system.md PR-V / K9), and of forts
- * from the materials and labour of their walls (docs/plan/castle-valuation-from-materials.md §7.2, stage V3).
+ * Burg / state settlement valuation from housing stock (docs/plan/urban-housing-system.md PR-V / K9), each dwelling
+ * at the materials and labour of a standard house (docs/plan/town-house-valuation-1300.md), and of forts from those of
+ * their walls (docs/plan/castle-valuation-from-materials.md §7.2, stage V3). Farmhouses are not counted.
  * Pure read of economy slice + pack; no war AI.
  */
-
-/** Material units per dwelling at recipe weight 1.0 (valuation calibration only). */
-export const WOOD_PER_DWELLING = 2.0;
-/**
- * Stone (t) and Brick (465 kg wains) a dwelling's value counts. Raised from 1.6 each when Stone (1 → 0.08) and Brick
- * (2 → 0.07) went to their c.1300 prices, so a dwelling keeps its value until stage V3 counts its walls
- * (docs/plan/bulk-building-materials-1300.md §4.6, Decision 6A).
- */
-export const STONE_PER_DWELLING = 20;
-export const BRICK_PER_DWELLING = 46;
 
 const WALLS_PREMIUM = 0.15;
 const CITADEL_PREMIUM = 0.25;
 
 export interface BurgSettlementValue {
   burgId: number;
-  /** Replacement cost of built dwellings at current culture recipe. */
+  /** Replacement cost of built dwellings at current culture recipe, materials and labour. */
   housingValue: number;
   /** A fort's replacement cost, materials and labour; 0 for a town, whose walls are the premium (Decision 4A). */
   infrastructureValue: number;
@@ -37,20 +30,15 @@ export interface BurgSettlementValue {
   dwellingStock: number;
 }
 
-function goodValueByName(name: string): number {
-  const good = getGoods().find(entry => entry.name.toLowerCase() === name.toLowerCase());
-  return good?.value ?? 0;
-}
-
 /**
- * Replacement cost of one dwelling at the given material mix (current recipe, not historical).
- * Expected order-of-magnitude ~5–20 for Generic with default good values.
+ * Cost of building one dwelling again, materials and labour, at the given mix of walls (current recipe, not
+ * historical): the standard town house at the goods' base values.
  */
 export function unitCost(recipe: HousingRecipe): number {
-  const wood = goodValueByName("Wood") * recipe.wood * WOOD_PER_DWELLING;
-  const stone = goodValueByName("Stone") * recipe.stone * STONE_PER_DWELLING;
-  const brick = goodValueByName("Brick") * recipe.brick * BRICK_PER_DWELLING;
-  return wood + stone + brick;
+  return evaluatePhysicalBill(estimateTownHousePhysicalBill(recipe), {
+    profile: "urban-market",
+    prices: getBuildingGoodPrices()
+  }).totalValueSp;
 }
 
 const DEFAULT_FORTIFICATION_QUALITY = 50;
@@ -121,7 +109,7 @@ export function getBurgSettlementValue(burgId: number): BurgSettlementValue | nu
 }
 
 /**
- * Sum of `getBurgSettlementValue(...).total` for all burgs owned by the state.
+ * Sum of `getBurgSettlementValue(...).total` for all burgs owned by the state: its towns and forts, not its farmhouses.
  * Returns 0 when none (including economy disabled).
  */
 export function getStateSettlementValue(stateId: number): number {

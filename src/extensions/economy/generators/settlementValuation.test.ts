@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { PENCE_PER_SP } from "@/buildings/materials/valuation";
 import {
   clearEconomyContext,
+  getGoods,
   initEconomyContext,
   setConstructionOperations,
   setGoods
@@ -10,15 +12,7 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { setTestSettings } from "@/test-support/settings";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import { getHousingRecipe } from "./housingRecipes";
-import {
-  BRICK_PER_DWELLING,
-  fortificationPremium,
-  getBurgSettlementValue,
-  getStateSettlementValue,
-  STONE_PER_DWELLING,
-  unitCost,
-  WOOD_PER_DWELLING
-} from "./settlementValuation";
+import { fortificationPremium, getBurgSettlementValue, getStateSettlementValue, unitCost } from "./settlementValuation";
 
 function setUpWorld(options: { walls?: number; citadel?: number; state?: number } = {}): void {
   worldContext.populationRate = 1000;
@@ -113,22 +107,32 @@ describe("unitCost / fortificationPremium", () => {
   });
   afterEach(() => clearEconomyContext());
 
-  it("combines recipe shares with per-dwelling material bundles", () => {
+  it("costs a standard house within the c.1300 accounts and blends the builds by recipe", () => {
+    // docs/plan/town-house-valuation-1300.md §2.1: a cottage 2 pounds, a craftsman's house 10-15.
+    const pounds = (sp: number) => (sp * PENCE_PER_SP) / 240;
+    const wood = unitCost({ wood: 1, stone: 0, brick: 0 });
+    const stone = unitCost({ wood: 0, stone: 1, brick: 0 });
+    const brick = unitCost({ wood: 0, stone: 0, brick: 1 });
+    expect(pounds(wood)).toBeGreaterThan(2);
+    expect(pounds(wood)).toBeLessThan(6.9);
+    expect(brick).toBeGreaterThan(wood);
+    expect(stone).toBeGreaterThan(brick);
+    expect(pounds(stone)).toBeLessThan(15);
     const recipe = getHousingRecipe({
       cultureType: "Generic",
       hasQuarryAccess: true,
       highFantasy: false,
       brickAvailable: true
     });
-    // Wood=1, Stone=0.08, Brick=0.07 (docs/plan/bulk-building-materials-1300.md §4.6)
-    const expected =
-      1 * recipe.wood * WOOD_PER_DWELLING +
-      0.08 * recipe.stone * STONE_PER_DWELLING +
-      0.07 * recipe.brick * BRICK_PER_DWELLING;
-    expect(unitCost(recipe)).toBeCloseTo(expected, 5);
-    // Generic + default values ≈ 2.1; order-of-magnitude modest by design.
-    expect(expected).toBeGreaterThan(1);
-    expect(expected).toBeLessThan(20);
+    expect(unitCost(recipe)).toBeCloseTo(wood * recipe.wood + stone * recipe.stone + brick * recipe.brick, 5);
+  });
+
+  it("follows the world's own good values", () => {
+    const allWood = { wood: 1, stone: 0, brick: 0 };
+    const before = unitCost(allWood);
+    setGoods(getGoods().map(good => (good.name === "Wood" ? { ...good, value: good.value * 3 } : good)));
+    // 10 m3 is one pile of Wood.
+    expect(unitCost(allWood) - before).toBeCloseTo(2, 5);
   });
 
   it("stacks walls and citadel premiums", () => {

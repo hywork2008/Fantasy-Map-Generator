@@ -40,6 +40,8 @@
 
 ### 2.1 通貨・賃金基準
 
+※ 2026-12-22 に、[town-house-valuation-1300.md](town-house-valuation-1300.md) の判断 5 で、評価の換算を品の値と同じ小麦の値段（1 SP ＝ 123 d、£1 ＝ 1.95 SP、`PENCE_PER_SP`）に揃えた。日当は 2.7 d ＝ 約0.022 SP である。本書の SP の額は、断りの無い限り、変える前の銀の換算（£1 ＝ 1.62 SP、日当 0.018 SP）による。今の換算での城と史料の比べ方は [town-house-valuation-20261222.md](../analytics/town-house-valuation-20261222.md) §4 にある。
+
 - **通貨基準**（`src/extensions/economy/generators/goods-generator.ts` の `Silver Ingot`：`value: 5`、`unit: "kg"`）：`1 SP ≒ 銀 0.2 kg（200 g）`。1300 年頃のイングランド・ポンド `£1`（240 ペンス × 約 1.35 g ≒ 銀 324 g）は **`£1 ≒ 1.62 SP`** に相当する。
 - **賃金基準**（[labor-per-good.md](labor-per-good.md) §10・[wage-multiple-1300.md](wage-multiple-1300.md)）：1300 年の FMG 既定賃金（倍率 5）で働き手 1 人・月 ≒ `0.143 SP`、1 か月 `20.8` 労働日として一般労働者の基準日当は約 `0.0069 SP/人日`。本設計では、1300 年イングランドの石工・人夫の混合平均日当（約 2.7 ペンス/日 ≒ **`0.018 SP/人日`**）を既定の労務日当（`laborDailyWageSp`）とし、**変更可能な設定項目**として切り出すことで、将来の UI 追加と値変更時の即時再計算を容易にする（判断 6・案 B）。
 
@@ -360,7 +362,7 @@ export type ModelMaterialResolver = (
 | **3** | `furnishings`（内装用）の資産価値への合算 | **A**: `structure` と `furnishings` を常に分けて保持・出力し、FMG の建物/城の資産価値（`settlementValuation`）には既定で `structure` のみを使う | **B**: `structure + furnishings` の合算を資産価値とする | **確定（A）** |
 | **4** | V3 での一般都市の城壁・城塞との整合 | **A**: V3 の第 1 段階では `burg.group === "fort"` のみに新式を適用し、一般都市の `WALLS_PREMIUM` / `CITADEL_PREMIUM` は既存互換を保つ（V2-2 でコンウィ等の差を記録して将来移行を判断） | **B**: V3 で一般都市の `walls` / `citadel` のプレミアム加算も同時に廃止し、建材積算ベースへ一本化する | **確定（A）** |
 | **5** | V2 の範囲での CE / MV UI 表示 | **A**: V2 は計算モジュール・型定義と校正（CLI 監査・テスト）に絞り、CE / MV の UI 表示は校正後に別枠で足す | **B**: V2 の中で MV のメトリクス欄および CE パネルへの表示まで入れる | **確定（A）** |
-| **6** | 労務の日当の出どころ | **A**: FMG の賃金（`getSubsistenceWage` の日当換算）× 熟練倍率（`skillWageMultiplier`、`ValuationProfile` に持たせ V2-2 で校正）。ゲームの賃金設定に連動する | **B**: 1300 年の史料の値 `0.018 SP/人日` を既定値とし、**変更可能な設定項目（`laborDailyWageSp`）**として後からの UI 追加と即時再計算を容易にする | **確定（B）** |
+| **6** | 労務の日当の出どころ | **A**: FMG の賃金（`getSubsistenceWage` の日当換算）× 熟練倍率（`skillWageMultiplier`、`ValuationProfile` に持たせ V2-2 で校正）。ゲームの賃金設定に連動する | **B**: 1300 年の史料の値 `0.018 SP/人日` を既定値とし、**変更可能な設定項目（`laborDailyWageSp`）**として後からの UI 追加と即時再計算を容易にする | **確定（B）**。値は 2026-12-22 に約0.022 へ変更（§2.1） |
 | **7** | 建材として単価が合わない品目（`Lime`・`Ceramics`・`Reeds`）の扱い | **A**: `ValuationProfile` に `materialPriceOverrides` を持たせ、建材用途の単価を上書きする。`goods-generator.ts` は本設計では変えない | **B**: `goods-generator.ts` の価格とレシピ自体を直す（経済全体への影響を確認しながら V2-2 で実施） | **確定（B）** |
 
 ### 9.1 V2-2 の経済への影響（2026-12-20）
@@ -497,4 +499,4 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
 - **判断 23: 済み（2026-12-22）。** `ValuationProfile.laborShareOfTotal`（`castle-site-sourced` は `CASTLE_LABOR_SHARE_OF_TOTAL` 0.65、`urban-market` は無し）を足し、差額を `siteOverheadValueSp` に出す。城全体で出し、部分（壁・塔など）には労務の割合で分ける。結果は [castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md) §5。
 - **残る点:** 石の採れない城は、買った石が総額の35%を超えるので付帯の費用が付かず、運賃が0なら1 m³ が石の採れる城より安い（0.658 と 0.710 SP）。石の運賃（道で約0.0053 SP/t・km）が約5 km 分付くと逆になる。煉瓦の城と、木造が主の城（`motte-bailey` など）にも付かない。V3 で運賃を渡す時に確かめる。
 - **段階 V3: 済み（2026-12-22）。** 砦の評価額を `fortValuation.ts` で出し、`getBurgSettlementValue`・`getStateSettlementValue` に入れた。同日、産地からの運賃に水運（川・海・湖）を足した。4枚の地図で5,600〜27,400 SP（中央 約15,000〜16,500 SP）。上の「残る点」のうち石の採れない城の逆転は、運賃が付いて無くなった。
-- 残り: CE の保存データからの評価、古代の砦の量、町の評価との揃え方（[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md) §3）。
+- 残り: CE の保存データからの評価、古代の砦の量。町の評価との揃え方は [town-house-valuation-1300.md](town-house-valuation-1300.md) で済んだ（2026-12-22）。日当の変更で、石を近くから運ぶ砦の逆転が一部に戻った（108か所のうち29か所、最大7%。[記録](../analytics/town-house-valuation-20261222.md) §5）。

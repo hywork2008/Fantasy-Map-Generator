@@ -1,5 +1,7 @@
 # FMG の砦の評価額（段階 V3、2026-12-22）
 
+> 2026-12-22 に、日当を約0.022 SP（1 SP ＝ 123 d）へ変え、町の評価にも労務を足した。本書の SP の額はその前のものである。後の値は [town-house-valuation-20261222.md](town-house-valuation-20261222.md) にある。
+
 [castle-valuation-from-materials.md](../plan/castle-valuation-from-materials.md) §7.2 の段階 V3 を実装し、4枚の地図の砦（`burg.group === "fort"`）の評価額を量った。
 
 ## 1. 変えたこと

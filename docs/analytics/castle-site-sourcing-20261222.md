@@ -1,5 +1,7 @@
 # 城の評価: 現地の調達の手間と煉瓦の換算（2026-12-22）
 
+> 2026-12-22 に、日当を約0.022 SP（1 SP ＝ 123 d）へ変え、町の評価にも労務を足した。本書の SP の額はその前のものである。後の値は [town-house-valuation-20261222.md](town-house-valuation-20261222.md) にある。
+
 [castle-valuation-from-materials.md](../plan/castle-valuation-from-materials.md) の判断 13・11（どちらも案 A）を実装し、参照の城・施設・生成した砦の評価を前と後で比べた。
 
 ## 1. 変えたこと

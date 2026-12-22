@@ -12,10 +12,16 @@ import type {
 } from "./types";
 
 /**
- * Default daily construction wage in SP per person-day (1300 English mixed mason/laborer
- * average ~2.7d/day at £1 ≈ 1.62 SP). Configurable via `ValuationOptions.laborDailyWageSp`.
+ * English pence of c.1300 to a SP, by the price of wheat (docs/plan/ship-value.md): the rate behind the goods' values,
+ * so wages and carting are counted at it too (docs/plan/town-house-valuation-1300.md §4.4, Decision 5A). £1 ≈ 1.95 SP.
  */
-export const DEFAULT_LABOR_DAILY_WAGE_SP = 0.018;
+export const PENCE_PER_SP = 123;
+
+/**
+ * Default daily construction wage in SP per person-day (1300 English mixed mason/laborer average ~2.7d/day).
+ * Configurable via `ValuationOptions.laborDailyWageSp`.
+ */
+export const DEFAULT_LABOR_DAILY_WAGE_SP = 2.7 / PENCE_PER_SP;
 
 /** Default FMG catalog `value` (SP per unit) from `src/extensions/economy/generators/goods-generator.ts`. */
 export const DEFAULT_FMG_BUILDING_PRICES: Readonly<BuildingMaterialPrices> = {
@@ -86,9 +92,9 @@ export const SITE_PROCUREMENT_DAYS_PER_UNIT: Readonly<Record<SiteProcurableGood,
 
 /**
  * Carting a tonne of site-won stone to the walls, in SP: Vale Royal paid 347 pounds in 1278-80 for the carriage of
- * some 35,000 loads (about a tonne each) from a quarry four or five miles off, about 2.35 d a load at 123 d a SP.
+ * some 35,000 loads (about a tonne each) from a quarry four or five miles off, about 2.35 d a load.
  */
-export const SITE_STONE_HAULAGE_SP_PER_TONNE = 2.35 / 123;
+export const SITE_STONE_HAULAGE_SP_PER_TONNE = 2.35 / PENCE_PER_SP;
 
 /**
  * Labor's share of a castle's cost: 60-70% of the cash spent on Edward I's Welsh castles was wages (A. J. Taylor;
