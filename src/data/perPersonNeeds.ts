@@ -357,6 +357,19 @@ export const PER_PERSON_NEEDS = {
     setting: "parishLeadKgPerPerson",
     reference: "mineral-earth-composition.md §13"
   },
+  // The stone and brick a town lays a year for its churches, walls, bridges, quays and the stone parts of its
+  // houses (docs/plan/bulk-building-materials-1300.md §2.4, §4.4): the great town churches alone took about
+  // 7.5 kg a townsperson in 13th-century England, Norwich's walls about 70 kg while they were built.
+  townMasonry: {
+    goods: ["Stone", "Brick"],
+    amount: 25,
+    unit: "kg",
+    per: "person",
+    whose: "town",
+    certainty: "model",
+    setting: "townMasonryKgPerPerson",
+    reference: "bulk-building-materials-1300.md §4.4"
+  },
   ceramics: {
     goods: ["Ceramics"],
     amount: 2,

@@ -1,3 +1,4 @@
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
@@ -76,9 +77,16 @@ export function getWarPriceModifier(burgId: number | undefined, goodId: number |
   return warMod;
 }
 
+/**
+ * Decimals of a customer's price, those of a low-value good's market price (roundMarketPrice). In cents, a 0.01 wain
+ * of Clay below half its value cost nothing and could be neither bought nor sold (docs/plan/bulk-building-materials-1300.md
+ * §9, Decision 10A). What is paid for a deal is still rounded to cents.
+ */
+export const CUSTOMER_PRICE_DIGITS = 4;
+
 export function customerBuyPrice(midPrice: number, burgId?: number, goodId?: number): number {
   const warMod = getWarPriceModifier(burgId, goodId);
-  return rn(midPrice * warMod * (1 + MARKET_MARGIN), 2);
+  return rn(midPrice * warMod * (1 + MARKET_MARGIN), CUSTOMER_PRICE_DIGITS);
 }
 
 /**
@@ -116,7 +124,30 @@ const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
 
 export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
   // The towns' soap, while their soap need is on (docs/plan/town-soap.md §3.3).
-  return HOUSEHOLD_DEMAND_PRICED_GOODS.has(good.name) || isTownSoapDemandGood(good) || isPricedByTownTargets(good);
+  return (
+    HOUSEHOLD_DEMAND_PRICED_GOODS.has(good.name) ||
+    isTownSoapDemandGood(good) ||
+    isPricedByTownTargets(good) ||
+    isTownMasonryDemandGood(good)
+  );
+}
+
+const TOWN_MASONRY_GOODS: ReadonlySet<string> = new Set(["Brick", "Clay", "Stone"]);
+
+/**
+ * Months of the towns' need the quarries keep cut in the market. A town draws at most 0.3 of the stock a month
+ * (constructionEmployment.ts MATERIAL_STOCK_SHARE), so a lone town needs over three to get its month.
+ */
+export const QUARRY_STOCK_MONTHS = 4;
+
+/**
+ * Brick and Stone, while they are made and cut to what the towns' builders lay (townBrickFloor.ts, quarryOperations.ts),
+ * and the Clay dug for the brick (clayPits.ts): priced each month from that need against the stock. At 1% of the value a wain, forty wains of Brick sold took every
+ * market's price below the brickmakers' cost, whether it needed thirty a month or three hundred, and the Clay bought for
+ * them held its price at the ceiling over a full stock (docs/plan/bulk-building-materials-1300.md §9, Decisions 11A and 12A).
+ */
+function isTownMasonryDemandGood(good: Pick<Good, "name">): boolean {
+  return TOWN_MASONRY_GOODS.has(good.name) && getEconomyCalibrationState().applyCalibration;
 }
 
 /** Goods slaughter and the hunt give with the carcass, with no recipe and no cell distribution. */

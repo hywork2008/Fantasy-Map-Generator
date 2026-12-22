@@ -1,3 +1,4 @@
+import type { ClayPitLedger } from "./clayPits";
 import type { ReturnedCaskDrink } from "./foodLots";
 import type { ForestGlasshouseLedger } from "./forestGlasshouses";
 import type { ForestTarKilnLedger } from "./forestTarKilns";
@@ -89,6 +90,8 @@ export interface Market {
   forestGlasshouses?: ForestGlasshouseLedger;
   /** The market's pine-forest tar kilns and its monthly Tar draw (forestTarKilns.ts). */
   forestTarKilns?: ForestTarKilnLedger;
+  /** The clay the market's farms dug to order this month (clayPits.ts). */
+  clayPits?: ClayPitLedger;
   i: number;
   centerBurgId: number;
   color: string;

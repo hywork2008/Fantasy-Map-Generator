@@ -75,8 +75,8 @@ function setUpWorld(options: { walls?: number; citadel?: number; state?: number 
 
   setGoods([
     { i: 1, name: "Wood", tags: ["construction"], value: 1, unit: "pile", icon: "good-wood", color: "#966F33" },
-    { i: 2, name: "Stone", tags: ["construction"], value: 1, unit: "pallet", icon: "good-stone", color: "#979EA2" },
-    { i: 3, name: "Brick", tags: ["construction"], value: 2, unit: "wain", icon: "good-clay", color: "#a65d3f" }
+    { i: 2, name: "Stone", tags: ["construction"], value: 0.08, unit: "pallet", icon: "good-stone", color: "#979EA2" },
+    { i: 3, name: "Brick", tags: ["construction"], value: 0.07, unit: "wain", icon: "good-clay", color: "#a65d3f" }
   ]);
 }
 
@@ -108,13 +108,13 @@ describe("unitCost / fortificationPremium", () => {
       highFantasy: false,
       brickAvailable: true
     });
-    // Wood=1, Stone=1, Brick=2
+    // Wood=1, Stone=0.08, Brick=0.07 (docs/plan/bulk-building-materials-1300.md §4.6)
     const expected =
       1 * recipe.wood * WOOD_PER_DWELLING +
-      1 * recipe.stone * STONE_PER_DWELLING +
-      2 * recipe.brick * BRICK_PER_DWELLING;
+      0.08 * recipe.stone * STONE_PER_DWELLING +
+      0.07 * recipe.brick * BRICK_PER_DWELLING;
     expect(unitCost(recipe)).toBeCloseTo(expected, 5);
-    // Generic + default values (Wood/Stone=1, Brick=2) ≈ 2.1; order-of-magnitude modest by design.
+    // Generic + default values ≈ 2.1; order-of-magnitude modest by design.
     expect(expected).toBeGreaterThan(1);
     expect(expected).toBeLessThan(20);
   });

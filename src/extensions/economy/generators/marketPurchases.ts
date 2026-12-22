@@ -66,6 +66,8 @@ export function buyMarketGoods(
 
   const marketGood = getMarketGood(market, good);
   const unitPrice = customerBuyPrice(marketGood.price, burg.i, good.i);
+  // A price of nothing is not a sale: an empty budget over it is NaN (as Markets.sell).
+  if (!(unitPrice > 0)) return null;
   const cropLedger = good.tags?.includes("stapleCrop") ? market.foodLedger : undefined;
   const tradeableCrop = cropLedger ? getTradeableStapleCropUnits(cropLedger, good.i) : null;
 

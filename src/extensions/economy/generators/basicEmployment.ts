@@ -126,7 +126,7 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
 
   for (const quarry of getQuarryOperations()) {
     if (!quarry.active || !quarry.burgId) continue;
-    // Quarry output is per head (12 t of stone a year), so its slots are a crew of that many people.
+    // Quarry output is per head (BASE_ANNUAL_STONE_TONS_PER_WORKER), so its slots are a crew of that many people.
     const required = getQuarryRequiredWorkers(quarry);
     pushSlot(
       slotsByBurg,

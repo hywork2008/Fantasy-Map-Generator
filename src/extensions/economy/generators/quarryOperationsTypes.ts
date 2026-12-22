@@ -11,6 +11,11 @@ export interface QuarryOperation {
    * treated as 0, mirroring MineOperation.toolsInvestmentStock.
    */
   toolsInvestmentStock?: number;
+  /**
+   * Tonnes of Stone a month its market asks of it, smoothed over about a year: what the crew is hired to cut
+   * (docs/plan/bulk-building-materials-1300.md §9, Decision 12A). Undefined before its first month.
+   */
+  stoneOrder?: number;
   annualOutputTons: { stone?: number; marble?: number };
   /**
    * Price ÷ base value of each good it hires its crew for, by Good id, one entry a production month, the

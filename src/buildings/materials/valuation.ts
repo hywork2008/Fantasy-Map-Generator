@@ -19,20 +19,21 @@ export const DEFAULT_LABOR_DAILY_WAGE_SP = 0.018;
 
 /** Default FMG catalog `value` (SP per unit) from `src/extensions/economy/generators/goods-generator.ts`. */
 export const DEFAULT_FMG_BUILDING_PRICES: Readonly<BuildingMaterialPrices> = {
-  stone: 1,
+  // Bulky building materials at their c.1300 pit and kiln prices (docs/plan/bulk-building-materials-1300.md §4.1).
+  stone: 0.08,
   marble: 8,
-  lime: 0.15,
+  lime: 0.02,
   wood: 1,
   timber: 3,
-  brick: 2,
+  brick: 0.07,
   firebrick: 6,
   nails: 3,
   ironIngot: 8,
   leadIngot: 7,
-  reeds: 0.05,
+  reeds: 0.01,
   ceramics: 3,
   // Roof tiles are not an economy good: a wain of tiles is priced as a wain of Brick (same fired clay, 465 kg).
-  roofTile: 2,
+  roofTile: 0.07,
   glass: 6,
   cloth: 98,
   copperIngot: 8.5,

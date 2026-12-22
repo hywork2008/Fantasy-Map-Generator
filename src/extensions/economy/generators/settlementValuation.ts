@@ -11,8 +11,13 @@ import type { HousingRecipe } from "./housingRecipes";
 
 /** Material units per dwelling at recipe weight 1.0 (valuation calibration only). */
 export const WOOD_PER_DWELLING = 2.0;
-export const STONE_PER_DWELLING = 1.6;
-export const BRICK_PER_DWELLING = 1.6;
+/**
+ * Stone (t) and Brick (465 kg wains) a dwelling's value counts. Raised from 1.6 each when Stone (1 → 0.08) and Brick
+ * (2 → 0.07) went to their c.1300 prices, so a dwelling keeps its value until stage V3 counts its walls
+ * (docs/plan/bulk-building-materials-1300.md §4.6, Decision 6A).
+ */
+export const STONE_PER_DWELLING = 20;
+export const BRICK_PER_DWELLING = 46;
 
 const WALLS_PREMIUM = 0.15;
 const CITADEL_PREMIUM = 0.25;

@@ -534,7 +534,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-stone",
     color: "#979EA2",
-    value: 1,
+    // About 10 d a tonne at the pit, between rubble (5-20 d) and freestone (40-120 d) around 1300; a quarrier
+    // cuts 150 t a year (BULK_BUILDING_REPRICING, docs/plan/bulk-building-materials-1300.md §4.1-§4.2). Was 1.
+    value: 0.08,
     chance: 4,
     distribution: "(minHeight(40) || (minHeight(20) && elevation())) && biome(1, 2, 3, 4)",
     unit: "pallet",
@@ -1609,7 +1611,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["mineral", "construction"],
     icon: "good-clay",
     color: "#b07c60",
-    value: 1,
+    // Digging and carting clay, about 1-3.6 d a tonne (Wye 1370; docs/plan/bulk-building-materials-1300.md §4.1). Was 1.
+    value: 0.01,
     chance: 5,
     distribution: SHORE_DEPOSIT_DISTRIBUTION,
     unit: "wain",
@@ -1625,7 +1628,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-clay",
     color: "#a65d3f",
-    value: 2,
+    // Clay, firing wood and a person-day a wain at 85% of the value; Hull sold about 0.059 in 1303-05
+    // (docs/plan/bulk-building-materials-1300.md §4.1). Was 2.
+    value: 0.07,
     chance: 0,
     // Dry clay loses 5% on firing; Wood supplies the modeled process heat.
 
@@ -1793,9 +1798,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-clay",
     color: "#e8e2d0",
-    // Priced over its Stone (0.09), Wood (0.008) and kiln labour, about two thirds of the value
-    // (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 2 with Stone: 1).
-    value: 0.15,
+    // Priced over its Stone (0.09 t), Wood (0.008) and kiln labour at 85% of the value (docs/plan/bulk-building-materials-1300.md §4.1;
+    // was 0.15, and 2 before castle-valuation-from-materials.md Decision 7B).
+    value: 0.02,
     chance: 0,
     unit: "sack"
   },
@@ -1825,8 +1830,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "construction"],
     icon: "good-clay",
     color: "#f0ece0",
-    // Repriced with Lime (0.15 per 50 kg sack) + slaking labor (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 3).
-    value: 0.25,
+    // Lime (0.02 a 50 kg sack) and half a person-day of slaking at 85% of the value (docs/plan/bulk-building-materials-1300.md §4.1; was 0.25, before it 3).
+    value: 0.035,
     chance: 0,
     recipes: [{ Lime: 1 }],
     unit: "sack",
@@ -2658,8 +2663,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction", "clothing"],
     icon: "good-reeds",
     color: "#9aaf64",
-    // 25 kg wetland reed bundle priced at 2 SP/t (docs/plan/castle-valuation-from-materials.md §4.2, Decision 7B; was 1).
-    value: 0.05,
+    // 25 kg wetland reed bundle at about 0.4 SP/t, two to five times thatching stubble and rushes around 1300
+    // (docs/plan/bulk-building-materials-1300.md §4.1; was 0.05, before it 1).
+    value: 0.01,
     chance: 3,
     distribution: 'biomeTag("wetland") || river()',
     unit: "bundle",
@@ -4368,6 +4374,21 @@ export class GoodsModule {
     };
   }
 
+  /**
+   * Cells where a good's distribution lets it lie, whatever its odds: the chance rolls of the bonus-good scatter count
+   * as met, so the answer is the ground's and the same each time.
+   */
+  getDepositCells(good: Pick<Good, "distribution">): number[] {
+    if (!good.distribution) return [];
+    this.cells = this.worldContext.pack.cells;
+    const sure = () => true;
+    const names = Object.keys(this.getMethods()).join(", ");
+    const spread = new Function(`{${names}}`, `return ${good.distribution}`);
+    return Array.from(this.cells.i).filter(cellId =>
+      Boolean(spread({ ...this.getMethods(cellId), random: sure, habitability: sure, elevation: sure }))
+    );
+  }
+
   getBiomesProduction(): Record<number, { goodId: number; production: number }[]> {
     const biomesData = this.worldContext.biomesData;
     const codes = biomesData.i?.length
@@ -5965,6 +5986,35 @@ export function hasLegacyCharcoalValue(): boolean {
  * Copper and Bronze before and after docs/plan/charcoal-value-1300.md Decision 17A, for maps made with Charcoal
  * already at its 1300 value: their copper furnaces now burn 400 sacks a tonne of ore.
  */
+/**
+ * The bulky building materials at their c.1300 pit and kiln prices (docs/plan/bulk-building-materials-1300.md §4.1, Decision 1A),
+ * from the values new maps had before.
+ */
+export const BULK_BUILDING_REPRICING: Readonly<Record<string, readonly [before: number, after: number]>> = {
+  Stone: [1, 0.08],
+  Clay: [1, 0.01],
+  Brick: [2, 0.07],
+  Lime: [0.15, 0.02],
+  "Slaked Lime": [0.25, 0.035],
+  Reeds: [0.05, 0.01]
+};
+
+/**
+ * Applies BULK_BUILDING_REPRICING to a saved catalogue (Decision 7A). The quarry's output, the brickmakers' labour and
+ * the towns' masonry are code and already at their new amounts; only a value still at its old default is changed, so
+ * a value the player set in the Goods editor is kept.
+ */
+export function migrateBulkBuildingValues(): boolean {
+  let changed = false;
+  for (const good of getGoods()) {
+    const repricing = BULK_BUILDING_REPRICING[good.name];
+    if (!repricing || good.value !== repricing[0]) continue;
+    good.value = repricing[1];
+    changed = true;
+  }
+  return changed;
+}
+
 export const COPPER_CHARCOAL_REPRICING: Readonly<Record<string, readonly [before: number, after: number]>> = {
   "Copper Ingot": [8.5, 35.2],
   Bronze: [10, 40.9]

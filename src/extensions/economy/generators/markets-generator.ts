@@ -53,11 +53,14 @@ import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExp
 import { CaravanMovement } from "./caravanMovement";
 import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "./cellFoodRescue";
 import type { CellFreshFoodInput } from "./cellFoodRescueTypes";
+import { supplyRuralClay } from "./clayPits";
 import { recordCraftIncome } from "./craftCredit";
 import {
+  calibratedReserveFactor,
   consumerCoverageForCategory,
   getCalibratedMonthlyLots,
   getGoodDemandCalibration,
+  getTownStoneMonthlyTonnes,
   laborPointsForLots,
   recipesForIndustrialDemand
 } from "./craftDemandCalibration";
@@ -147,6 +150,7 @@ import { liquidateMarket, releaseMarketlessTowns } from "./marketLiquidation";
 import { syncMarketManagers } from "./marketManagers";
 import {
   applyMarketPressure,
+  CUSTOMER_PRICE_DIGITS,
   customerBuyPrice,
   getPriceFloor,
   getRawGoodTargetPrice,
@@ -162,6 +166,7 @@ import {
   NARROW_MARGIN_TOLL_BUFFER,
   PRICE_CEILING_FACTOR,
   PRICE_FLOOR_FACTOR,
+  QUARRY_STOCK_MONTHS,
   SLAUGHTER_BYPRODUCTS
 } from "./marketPricing";
 import { buyMarketGoods, getMarketGood, type MarketPurchaseOptions } from "./marketPurchases";
@@ -1294,6 +1299,11 @@ export class MarketsModule {
       );
 
     this.applyRuralTotals(index.standard);
+    // After the gathered clay is in, the farms dig what the stock still lacks (clayPits.ts).
+    supplyRuralClay(
+      (cellId, marketId) => this.getCollectionBurgId(cellId, marketId, collectionBurgs),
+      (marketId, burgId, goodId, units) => this.addRuralOutput(marketId, burgId, goodId, units)
+    );
 
     this.settleCellFreshFood(index.freshFood, monthIndex);
 
@@ -2299,6 +2309,9 @@ export class MarketsModule {
     // the markup sat at its floor and the smiths' floor plans failed for want of a profit (docs/plan/arms-stockpile.md
     // §9.13 H38, H40). The price asks at least the floor.
     const townToolsFloor = this.collectTownFloorDemand(goods, "Tools");
+    // The Stone and Brick the builders lay and the Clay: no per-head factor asks for them.
+    const townMasonryDemand = new Map<number, Map<number, number>>();
+    this.addTownMasonryDemand(goods, townMasonryDemand);
     // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
     // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
     // read as demand, held its price near the value and drew the next month's ore there again.
@@ -2414,7 +2427,8 @@ export class MarketsModule {
           (mineOrFurnaceGood
             ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) +
               (isExportDemandCounted(good, oreAndIngotWorks.get(market.i)) ? (mineralExports[good.i] ?? 0) : 0)
-            : 0);
+            : 0) +
+          (townMasonryDemand.get(market.i)?.get(good.i) ?? 0);
         // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
         // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
@@ -2443,8 +2457,14 @@ export class MarketsModule {
         const floor = getPriceFloor(good, baseValue);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         const unsoldWool = exportDemand > 0 ? Math.max(0, market.unsoldRuralGoods?.[good.i] ?? 0) : 0;
-        const pricedStock =
-          woodDraw === undefined ? marketGood.stock + unsoldWool : marketGood.stock / WOOD_STOCK_COVER_MONTHS;
+        // Stone too is priced against the months of it the quarries keep cut.
+        const coverMonths =
+          woodDraw !== undefined
+            ? WOOD_STOCK_COVER_MONTHS
+            : good.name === "Stone" && getEconomyCalibrationState().applyCalibration
+              ? QUARRY_STOCK_MONTHS
+              : 1;
+        const pricedStock = (marketGood.stock + unsoldWool) / coverMonths;
         const domesticTarget = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);
         let targetPrice = domesticTarget;
         if (exportDemand > 0) {
@@ -2542,7 +2562,8 @@ export class MarketsModule {
           householdDemand +
             (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
             (ironwareDemand.get(market.i)?.get(good.i) ?? 0) +
-            (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0),
+            (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0) +
+            (townMasonryDemand.get(market.i)?.get(good.i) ?? 0),
           townToolsFloor?.goodId === good.i ? (townToolsFloor.lots.get(market.i) ?? 0) : 0
         );
         recordAnnualDemand(market, good.i, demand);
@@ -2866,6 +2887,8 @@ export class MarketsModule {
 
     const marketGood = this.getMarketGood(market, good);
     const price = this.customerSellPrice(marketGood.price, burg.i, good.i);
+    // A price of nothing buys nothing: dividing an empty budget by it made the market's cash NaN (docs/analytics/bulk-building-materials-20261222.md).
+    if (!(price > 0)) return null;
     const treasury = market.marketTreasury ?? { balance: 0 };
     // General-goods sales are actual wholesale purchases. A Market cannot create a
     // producer's revenue merely by accepting inventory: it needs cash on hand first.
@@ -3064,7 +3087,7 @@ export class MarketsModule {
             buyerType: "market",
             good: goodId,
             units: rn(units, 2),
-            price: rn(pay / units, 2),
+            price: rn(pay / units, CUSTOMER_PRICE_DIGITS),
             tax
           });
         }
@@ -3261,6 +3284,7 @@ export class MarketsModule {
     this.addFarmToolsDemand(goods, strategicDemandByMarket);
     this.addIronwareBuyerDemand(goods, strategicDemandByMarket);
     this.addTownSoapDemand(goods, strategicDemandByMarket);
+    this.addTownMasonryDemand(goods, strategicDemandByMarket);
     this.addMercurialTherapyDemand(goods, strategicDemandByMarket);
     this.addMerchantYardMaterialDemand(goods, strategicDemandByMarket);
     for (const market of getMarkets()) {
@@ -3585,6 +3609,45 @@ export class MarketsModule {
       if (monthly > 0) lots.set(burg.market, (lots.get(burg.market) ?? 0) + monthly);
     }
     return { goodId: floorGood.i, lots };
+  }
+
+  /**
+   * Adds the Stone and the Brick each market's builders lay a month (townBrickFloor.ts), and the Clay of it and of the towns' pottery,
+   * for the prices, the farms' digging (clayPits.ts) and the trade (docs/plan/bulk-building-materials-1300.md §9,
+   * Decisions 8A, 11A and 12A). The firing Wood is in the woodcutters' draw once it is burned.
+   */
+  private addTownMasonryDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
+    if (!getEconomyCalibrationState().applyCalibration) return;
+    const stone = goods.find(good => good.name === "Stone");
+    for (const market of stone ? getMarkets() : []) {
+      const tonnes = getTownStoneMonthlyTonnes(market.i);
+      if (!stone || !(tonnes > 0)) continue;
+      const demandByGood = demandByMarket.get(market.i) ?? new Map<number, number>();
+      demandByGood.set(stone.i, (demandByGood.get(stone.i) ?? 0) + tonnes);
+      demandByMarket.set(market.i, demandByGood);
+    }
+    const floor = this.collectTownFloorDemand(goods, "Brick");
+    const brick = floor && goods.find(good => good.i === floor.goodId);
+    if (!floor || !brick) return;
+    const clay = goods.find(good => good.name === "Clay");
+    const clayPerWain = clay ? (brick.recipes?.[0]?.[clay.i] ?? 0) : 0;
+    const pottery = clay && this.collectTownFloorDemand(goods, "Ceramics");
+    const clayPerPotteryLot = (clay && goods.find(good => good.i === pottery?.goodId)?.recipes?.[0]?.[clay.i]) || 0;
+    if (clay && pottery && clayPerPotteryLot > 0) {
+      for (const [marketId, lots] of pottery.lots) {
+        // The potters stop at months of ware in stock, and so does their Clay.
+        const made = lots * calibratedReserveFactor(this.get(marketId)?.goods[pottery.goodId]?.stock ?? 0, lots);
+        const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+        demandByGood.set(clay.i, (demandByGood.get(clay.i) ?? 0) + made * clayPerPotteryLot);
+        demandByMarket.set(marketId, demandByGood);
+      }
+    }
+    for (const [marketId, wains] of floor.lots) {
+      const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+      demandByGood.set(brick.i, (demandByGood.get(brick.i) ?? 0) + wains);
+      if (clay && clayPerWain > 0) demandByGood.set(clay.i, (demandByGood.get(clay.i) ?? 0) + wains * clayPerWain);
+      demandByMarket.set(marketId, demandByGood);
+    }
   }
 
   /**
@@ -4930,7 +4993,7 @@ export class MarketsModule {
 
   customerSellPrice(midPrice: number, burgId?: number, goodId?: number): number {
     const warMod = this.getWarPriceModifier(burgId, goodId);
-    return rn(midPrice * warMod * (1 - MARKET_MARGIN), 2);
+    return rn(midPrice * warMod * (1 - MARKET_MARGIN), CUSTOMER_PRICE_DIGITS);
   }
 
   /** Player-facing over-the-counter price, including the delivered shelf's route-cost premium. */

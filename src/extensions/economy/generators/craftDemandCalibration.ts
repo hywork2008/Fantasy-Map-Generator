@@ -20,6 +20,7 @@ import {
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
+import { BASE_HOUSING_RECIPE_BY_CULTURE, getMasonMaterialShare } from "./housingRecipes";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
@@ -84,6 +85,15 @@ export const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
  * month a wardrobe) cost more than the garment at the 1300 wage (docs/plan/wage-multiple-1300.md).
  */
 export const TAILORING_POINTS_PER_WARDROBE_LOT = (1000 * 6.5) / CRAFT_WORK_DAYS_PER_MONTH / 1000;
+
+/**
+ * Wains of Brick a year a person of a stable Generic town: its brick share (0.2 of 0.55) of the town masonry, in
+ * goodMeasureCatalog.ts's WAIN_KG, not imported: that module imports this one.
+ */
+const FALLBACK_BRICK_WAINS_PER_PERSON =
+  (PER_PERSON_NEEDS.townMasonry.amount * BASE_HOUSING_RECIPE_BY_CULTURE.Generic.brick) /
+  getMasonMaterialShare(BASE_HOUSING_RECIPE_BY_CULTURE.Generic) /
+  (STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED);
 
 export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
   {
@@ -733,6 +743,24 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
       "recipe-derived: the tar of the rope floor at 0.6 barrel a coil (1902 Britannica, Rope: a quarter of the yarn's weight); shipbuilding orders add at runtime",
       "0.1 person-month a barrel: tending the kiln and casking, the wood being the forester's"
     ]
+  },
+  {
+    goodName: "Brick",
+    // The brickyards stood outside the guilds, and their hands follow the brick asked for, not the occupational table.
+    domain: null,
+    inlandShare: 0,
+    portShare: 0,
+    provenances: ["recipeDerived"],
+    // Without a market: the brick of a stable Generic town. In a market the floor is what its towns' masons lay
+    // (townBrickFloor.ts, docs/plan/bulk-building-materials-1300.md §9, Decision 8A).
+    annualLotsPerPerson: FALLBACK_BRICK_WAINS_PER_PERSON,
+    fixtureLotsPerMonth: (REFERENCE_FIXTURE_LABOR_PEOPLE * FALLBACK_BRICK_WAINS_PER_PERSON) / 12,
+    // A 465 kg wain dug, moulded, dried and fired in about a person-day (Ely 1335 made 1,000 bricks for 12 d;
+    // docs/plan/bulk-building-materials-1300.md §4.3).
+    laborPointsPerLotAtDefaultRate: 1 / CRAFT_WORK_DAYS_PER_MONTH / 1000,
+    // The builders buy it for the masonry; the towns do not also buy it for their construction category.
+    residualWeight: 0,
+    sources: ["the towns' masonry (setting townMasonryKgPerPerson) by the brick share of their housing recipes"]
   }
 ];
 
@@ -802,8 +830,7 @@ export const UNCALIBRATED_LABOR_POINTS_PER_LOT: Readonly<Record<string, number>>
   Potash: 0.0001,
   // A 1.2 t barrel of nitre scraped from the beds and refined.
   Saltpeter: 0.003,
-  // Building materials. A 1.6 t wain of brick moulded, dried and fired; lime slaked and sacked.
-  Brick: 0.0003,
+  // Building materials: lime slaked and sacked.
   "Slaked Lime": 0.00002,
   // A 7.5 m³ beam hewn or pit-sawn by a pair of sawyers.
   Timber: 0.0005,
@@ -913,6 +940,27 @@ let horseGoodFloor: HorseGoodFloorProvider | undefined;
 type FarmToolsFloorProvider = (marketId: number) => number;
 let farmToolsFloor: FarmToolsFloorProvider | undefined;
 
+/** Wains of Brick a year the market's towns lay, per town person of the market (townBrickFloor.ts registers it). */
+type TownBrickFloorProvider = (marketId: number) => number;
+let townBrickFloor: TownBrickFloorProvider | undefined;
+
+export function setTownBrickFloorProvider(provider: TownBrickFloorProvider | undefined): void {
+  townBrickFloor = provider;
+}
+
+/** Tonnes of Stone a month the market's towns lay (townBrickFloor.ts registers it). */
+type TownStoneNeedProvider = (marketId: number) => number;
+let townStoneNeed: TownStoneNeedProvider | undefined;
+
+export function setTownStoneNeedProvider(provider: TownStoneNeedProvider | undefined): void {
+  townStoneNeed = provider;
+}
+
+/** Tonnes of Stone a month the market's towns lay: the quarries' order (quarryOperations.ts) and its price. */
+export function getTownStoneMonthlyTonnes(marketId: number): number {
+  return townStoneNeed?.(marketId) ?? 0;
+}
+
 /**
  * The share of the iron goods a market's people ask by their states' iron tools stage (ironToolsDemand.ts registers
  * it, docs/plan/iron-distribution.md §5 J-1 option D1). Registered, as the horse goods are; 1 until it is.
@@ -992,6 +1040,8 @@ export function getAnnualLotsPerTownPerson(
     return getWardrobesPerPersonYear().total / PEOPLE_PER_TEXTILE_MARKET_LOT;
   if (row.goodName === "Tools")
     return getTownToolsSetsPerPerson() * ironShare + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
+  // The brickmakers make what the market's builders lay (docs/plan/bulk-building-materials-1300.md §9, Decision 8A).
+  if (row.goodName === "Brick" && market && townBrickFloor) return townBrickFloor(market.i);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
   // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the

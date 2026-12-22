@@ -5,6 +5,7 @@ import {
   migrateAlloySteelGoods,
   migrateBarillaGood,
   migrateBeeswaxByproduct,
+  migrateBulkBuildingValues,
   migrateCastileSoapGood,
   migrateChemMedGoods,
   migrateColdLandShoreDeposits,
@@ -215,6 +216,14 @@ const GOODS_CATALOG_STEPS_V6: readonly (() => boolean)[] = [
   migrateCopperCharcoalValues
 ];
 
+/** Steps added after version 6. */
+const GOODS_CATALOG_STEPS_V7: readonly (() => boolean)[] = [
+  // docs/plan/bulk-building-materials-1300.md §4.1, §4.5, §4.7: the bulky building materials at their c.1300 prices,
+  // and their freight by weight.
+  migrateBulkBuildingValues,
+  migrateMeasuredCargoSlots
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -246,7 +255,7 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 6,
+    version: 7,
     run: () => {
       const options = getWorldContext().options;
       const after = (version: number) =>
@@ -255,21 +264,24 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
           GOODS_CATALOG_STEPS_V3,
           GOODS_CATALOG_STEPS_V4,
           GOODS_CATALOG_STEPS_V5,
-          GOODS_CATALOG_STEPS_V6
+          GOODS_CATALOG_STEPS_V6,
+          GOODS_CATALOG_STEPS_V7
         ]
           .slice(version - 1)
           .flat();
-      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 5)
-        ? after(5)
-        : isRepairAtVersion(options, "economy.goodsCatalog", 4)
-          ? after(4)
-          : isRepairAtVersion(options, "economy.goodsCatalog", 3)
-            ? after(3)
-            : isRepairAtVersion(options, "economy.goodsCatalog", 2)
-              ? after(2)
-              : isRepairAtVersion(options, "economy.goodsCatalog", 1)
-                ? after(1)
-                : [...GOODS_CATALOG_STEPS, ...after(1)];
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 6)
+        ? after(6)
+        : isRepairAtVersion(options, "economy.goodsCatalog", 5)
+          ? after(5)
+          : isRepairAtVersion(options, "economy.goodsCatalog", 4)
+            ? after(4)
+            : isRepairAtVersion(options, "economy.goodsCatalog", 3)
+              ? after(3)
+              : isRepairAtVersion(options, "economy.goodsCatalog", 2)
+                ? after(2)
+                : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+                  ? after(1)
+                  : [...GOODS_CATALOG_STEPS, ...after(1)];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;
