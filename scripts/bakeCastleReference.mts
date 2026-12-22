@@ -352,6 +352,8 @@ async function fetchAhn(coverage: "dtm" | "dsm", win: Window, cache: string, ref
 interface SourceAdapter {
   project: (lat: number, lon: number) => [number, number];
   crs: string;
+  /** The source has no surface model: the reference is ground only, with no DSM − DTM to trace the castle by. */
+  groundOnly?: true;
   fetch: (kind: "dtm" | "dsm", win: Window, cache: string, refresh: boolean, castle: CastleEntry) => Promise<Raster>;
 }
 
@@ -810,7 +812,44 @@ async function sloveniaRaster(
 const d96tm = (lat: number, lon: number) =>
   transverseMercator(lat, lon, 6378137, 1 / 298.257222101, 0, 15, 0.9999, 500000, -5000000);
 
+/**
+ * Spain's national 5 m DTM (IGN WCS): the window grown to whole 5 m cells, as an ArcGrid. The service's GeoTIFF rounds
+ * heights to whole metres, which would terrace every slope; the ArcGrid keeps millimetres.
+ */
+async function fetchIgnSpain(win: Window, cache: string, refresh: boolean): Promise<Raster> {
+  const pixel = 5,
+    span = win.size * SOURCE_METERS,
+    minX = Math.floor(win.minX / pixel) * pixel,
+    maxX = Math.ceil((win.minX + span) / pixel) * pixel,
+    minY = Math.floor((win.maxY - span) / pixel) * pixel,
+    maxY = Math.ceil(win.maxY / pixel) * pixel;
+  const url =
+    "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage" +
+    `&CoverageId=Elevacion25830_5&subset=x(${minX},${maxX})&subset=y(${minY},${maxY})&format=ArcGrid`;
+  const text = (await cached(path.join(cache, "dtm.asc"), url, refresh)).toString("latin1");
+  // The grid comes inside a multipart body: MIME headers, the ArcGrid header, its rows, a closing boundary.
+  const field = (name: string) => Number(new RegExp(`^${name}\\s+(\\S+)`, "im").exec(text)?.[1]);
+  const width = field("ncols"),
+    height = field("nrows"),
+    noData = field("NODATA_value");
+  if (width !== (maxX - minX) / pixel || height !== (maxY - minY) / pixel || field("cellsize") !== pixel)
+    throw new Error(`IGN Spain: ${width}×${height} cells of ${field("cellsize")} m, expected ${(maxX - minX) / pixel}`);
+  if (Math.abs(field("xllcorner") - minX) > 0.01 || Math.abs(field("yllcorner") - minY) > 0.01)
+    throw new Error(`IGN Spain: grid starts at ${field("xllcorner")}, ${field("yllcorner")}, expected ${minX}, ${minY}`);
+  const rows = text.split(/\r?\n/).filter(line => /^\s*-?\d/.test(line));
+  const heights = rows.join(" ").trim().split(/\s+/).map(Number);
+  if (heights.length !== width * height) throw new Error(`IGN Spain: ${heights.length} heights for ${width}×${height}`);
+  const values = Float32Array.from(heights, v => (v === noData || v < -1000 || v > 9000 ? Number.NaN : v));
+  return { minX, maxY, pixel, width, height, values };
+}
+
 const ADAPTERS: Record<string, SourceAdapter> = {
+  "ign-es-mdt05": {
+    project: (lat, lon) => utm(lat, lon, 30),
+    crs: "EPSG:25830",
+    groundOnly: true,
+    fetch: (_kind, win, cache, refresh) => fetchIgnSpain(win, cache, refresh)
+  },
   "slovenia-clss": {
     project: d96tm,
     crs: "EPSG:3794",
@@ -1033,7 +1072,7 @@ function writePng(file: string, size: number, gray: (col: number, row: number) =
 }
 
 /** Hillshade (sun from the north-west, 45° up) and DSM − DTM (0–30 m, black to white) over the frame, north up. */
-function writeImages(id: string, dtm: Raster, dsm: Raster, center: [number, number], frameMeters: number): void {
+function writeImages(id: string, dtm: Raster, dsm: Raster | undefined, center: [number, number], frameMeters: number): void {
   const size = Math.round(frameMeters / SOURCE_METERS),
     left = center[0] - frameMeters / 2,
     top = center[1] + frameMeters / 2;
@@ -1050,6 +1089,7 @@ function writeImages(id: string, dtm: Raster, dsm: Raster, center: [number, numb
       Math.cos(zenith) * Math.cos(slope) + Math.sin(zenith) * Math.sin(slope) * Math.cos(azimuth - Math.PI / 2 + aspect);
     return 255 * Math.max(0, shade);
   });
+  if (!dsm) return;
   writePng(path.join(IMAGE_DIR, id, "ndsm.png"), size, (col, row) =>
     ((at(dsm, col, row) - at(dtm, col, row)) / 30) * 255
   );
@@ -1079,7 +1119,10 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
   const win = windowFor(center, castle.frameMeters),
     cache = path.join(CACHE_DIR, castle.id);
   const dtm = await adapter.fetch("dtm", win, cache, refresh, castle),
-    dsm = await adapter.fetch("dsm", win, cache, refresh, castle);
+    // Without a surface model the ground stands in for it: DSM − DTM is 0 everywhere.
+    dsm = adapter.groundOnly
+      ? { ...dtm, values: dtm.values.slice() }
+      : await adapter.fetch("dsm", win, cache, refresh, castle);
   const dtmHoles = fillHoles(dtm),
     dsmHoles = fillHoles(dsm),
     filledDtm = share(dtmHoles),
@@ -1161,7 +1204,7 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
 
   const text = `${JSON.stringify(doc2)}\n`;
   fs.writeFileSync(path.join(OUT_DIR, `${castle.id}.json`), text);
-  writeImages(castle.id, dtm, dsm, center, castle.frameMeters);
+  writeImages(castle.id, dtm, adapter.groundOnly ? undefined : dsm, center, castle.frameMeters);
   if (report) {
     const parts = JSON.parse(fs.readFileSync(partsFile, "utf8")) as CastleParts,
       h = castle.frameMeters / 2;
@@ -1181,7 +1224,10 @@ async function bake(castle: CastleEntry, refresh: boolean): Promise<void> {
     frameCenter: center.map(v => Math.round(v * 10) / 10),
     lattice: `${columns}×${columns}`,
     elevationMeters: [lows, highs],
-    filledShare: { dtm: Math.round(filledDtm * 1000) / 1000, dsm: Math.round(filledDsm * 1000) / 1000 },
+    filledShare: {
+      dtm: Math.round(filledDtm * 1000) / 1000,
+      ...(adapter.groundOnly ? {} : { dsm: Math.round(filledDsm * 1000) / 1000 })
+    },
     ...(report ? { parts: report } : {}),
     documentBytes: Buffer.byteLength(text),
     documentSha256: sha256(text),

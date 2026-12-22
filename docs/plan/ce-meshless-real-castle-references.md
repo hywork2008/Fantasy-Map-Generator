@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-18 |
-| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城・カルザン城と、フランスの宮殿3つ（シャンボール城・シュノンソー城・ヴェルサイユ宮殿）、スペインのアルハンブラ宮殿・セビーリャのアルカサル、ノイシュヴァンシュタイン城を作った。セゴビアのアルカサルは、スクリプトから取れる 1〜2 m の DEM が無く保留（§11）。アイリーン・ドナン城は公開の LiDAR が覆っていないので保留（§11）。§6.3 の B は1〜8番まで終え、保留のアイリーン・ドナン城とセゴビアのアルカサルは作らないことにした（2026-12-19 利用者の判断）。R4 完了（2026-12-19、§11、[記録](../analytics/ce-meshless-real-castle-references-r4-20261219.md)）。R4 の結果は切岸の設計書（[ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)）の K6 で基準と生成に反映した。次は R5（中東の城） |
+| 状態 | 設計確定（§9 の判断 1〜4 はすべて推す案 A、2026-12-18 利用者の判断）。R0〜R3 完了（2026-12-18〜19、§11。ケーニヒシュタイン要塞だけ取得できず保留）。2026-12-19 に城の追加 R3+（§6.3）を足し、コンウィ城・ホーエンツォレルン城・ホーエンヴェルフェン城・ボイニツェ城・ブレッド城・カルザン城と、フランスの宮殿3つ（シャンボール城・シュノンソー城・ヴェルサイユ宮殿）、スペインのアルハンブラ宮殿・セビーリャのアルカサル、ノイシュヴァンシュタイン城を作った。セゴビアのアルカサルは、スクリプトから取れる 1〜2 m の DEM が無く保留（§11）。アイリーン・ドナン城は公開の LiDAR が覆っていないので保留（§11）。§6.3 の B は1〜8番まで終え、保留のアイリーン・ドナン城とセゴビアのアルカサルは作らないことにした（2026-12-19 利用者の判断）。2026-12-22、利用者の指示でセゴビアのアルカサルを IGN の 5 m の MDT で試作し、市壁・門・城の棟を航空写真からなぞった（§11）。R4 完了（2026-12-19、§11、[記録](../analytics/ce-meshless-real-castle-references-r4-20261219.md)）。R4 の結果は切岸の設計書（[ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)）の K6 で基準と生成に反映した。次は R5（中東の城） |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-castle-overhaul.md](ce-meshless-castle-overhaul.md)（城の手入れ）、[ce-meshless-fort-stronghold-terrain.md](ce-meshless-fort-stronghold-terrain.md)（砦の地形） |
 | 関連 | [ce-meshless-fort-castle-scarp.md](ce-meshless-fort-castle-scarp.md)（切岸と監査の指標）、[ce-meshless-terrain-mode.md](ce-meshless-terrain-mode.md)（格子の地形）、[alps-terrain-tiles.md](alps-terrain-tiles.md)・[japan-terrain-tiles.md](japan-terrain-tiles.md)（実在DEMの規約の条件と取得） |
@@ -76,6 +76,9 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | オーストリア全国 | BEV の ALS DTM・DSM 1 m（EPSG:3035 の 50 km の COG） | 1m | CC BY 4.0 | `data.bev.gv.at/download/ALS/…`。R3+ で、配信の IP にこの環境からも WebFetch からも届かなかった（ENETUNREACH） | 使わない（州のデータで代える） | [INSPIRE](https://inspire-geoportal.ec.europa.eu/srv/api/records/7beed39a-cd40-4ebc-92c6-4571aa7f1be2) |
 | 全域（中東を含む） | Copernicus DEM GLO-30 | 30m | 無償。加工・再配布・商用可（第4条）。加工したものには「produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved」と、責任を負わない旨の文「The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30」を付ける（第6条）。**利用者が提供者を賠償請求から守る条項がある**（第7条。[alps-terrain-tiles.md](alps-terrain-tiles.md) §2.2 の記載が正しかった）。**地表面（DSM）であり、地形面ではない** | AWS S3 の `copernicus-dem-30m`（ログイン不要）。`N34_00_E036_00`・`N35_00_E036_00`・`N31_00_E035_00` のタイルがある | 使う（R5） | [規約](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf)、[AWS](https://registry.opendata.aws/copernicus-dem/) |
 | スペイン | CNIG PNOA-LiDAR MDT02・MDS02（2 m、第2周期）、MDT01（0.5 m、第3周期、一部）、MDT05 | 0.5m・2m・5m | CC BY 4.0。IGN の利用条件（Orden FOM/2807/2015）が、IGN の製品の利用は CC-BY 4.0 の受け入れとし、加工したものは「Work derived from <製品> <日付> CC-BY 4.0 scne.es」と書く（R3+ で条件の英語版を読んで確かめた） | 配信（centrodedescargas.cnig.es）の1ファイルごとのダウンロードに reCAPTCHA があり、スクリプトから取らない（R3+）。WCS（`servicios.idee.es/wcs-inspire/mdt`）は MDT の 5 m まで、地表面は無い | 使わない（アンダルシアは州のデータで代える） | [IGN の利用条件](https://www.ign.es/web/resources/docs/IGNCnig/FOOT-Condiciones_Uso_eng.pdf) |
+| スペイン全国（5 m） | IGN の MDT05（WCS の `Elevacion25830_5`） | 5m | CC BY 4.0（WCS の GetCapabilities の `AccessConstraints` が「CC BY 4.0 scne.es」）。出典の文は「Work derived from MDT05 CC-BY 4.0 scne.es」 | `servicios.idee.es/wcs-inspire/mdt`、ログイン不要。GeoTIFF は高さが 1 m 単位の整数に丸められるので、`format=ArcGrid`（小数3桁）で取る。地表面は無い（2026-12-22、§11） | 使う（1〜2 m の DEM が無い所の試作） | [WCS](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&request=GetCapabilities) |
+| スペイン全国（航空写真） | IGN の PNOA 正射写真（WMS `OI.OrthoimageCoverage`） | 0.25 m で取得 | CC BY 4.0（WMS の GetCapabilities の `AccessConstraints` が「CC BY 4.0 scne.es」） | `www.ign.es/wms-inspire/pnoa-ma`、ログイン不要。地表面の無い所で、壁と棟の形をなぞるのに使う（2026-12-22、§11） | 使う（なぞる元だけ。画像は保存データに入れない） | [WMS](https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&request=GetCapabilities) |
+| スペイン・カスティーリャ・イ・レオン | ITACyL の公開の置き場の LiDAR の MDE 2 m と点群 | 2m・点群 | 置き場にある規約（`LICENCIA-IGCYL-NC-2012.pdf`）が**非商用だけ**で、条件 2 に反する。州の目録 IDECyL の MDT の記載は CC BY 4.0 で食い違う | `ftp.itacyl.es/cartografia/02_Altimetria/`、ログイン不要（2026-12-22、一覧だけ見た） | 使わない（ITACyL に規約を確かめられれば候補） | [ITACyL](https://ftp.itacyl.es/cartografia/) |
 | スペイン・アンダルシア | REDIAM（州の環境情報網）の MDE del PNOA-LiDAR de Andalucía 2020-21（MDT・MDS） | 1m | CC BY 4.0（REDIAM の目録の記載。PNOA の製品なので、出典は IGN の条件の形にした） | REDIAM の公開の共有（Nextcloud、`portalrediam.cica.es/descargas`）。州全体の1枚の COG（MDT 約 203 GB、MDS 約 284 GB）を、範囲の読み出しで窓だけ読める。ログイン不要（R3+、§11） | 使う | [REDIAM の目録](https://portalrediam.cica.es/geonetwork/srv/api/records/fb916b4f-76c4-4d8f-a3d2-4fd3641e509d) |
 | ドイツ・バイエルン | LDBV の DGM1（LiDAR）、DOM20（空中写真の 20 cm の地表面） | 1m・0.2m | CC BY 4.0（Open Data の製品一覧 `opengeodata_datensaetze.json` の `produkt_lizenz` が DGM1・DOM20・Laserdaten とも CC BY 4.0。CC BY-ND 4.0 は別の製品。R3+）。出典の文は「Bayerische Vermessungsverwaltung – www.geodaten.bayern.de」 | 1 km タイル（南西の角の km）。`download1.bayernwolke.de/a/dgm/dgm1/<E>_<N>.tif`、`…/a/dom20/DOM/32<E>_<N>_20_DOM.tif`、ログイン不要。範囲の読み出しができる（R3+、§11） | 使う | [Open Data Bayern](https://geodaten.bayern.de/opengeodata/)、[利用条件](https://www.geodaten.bayern.de/odd/m/3/html/nutzungsbedingungen.html) |
 | ドイツ・テューリンゲン | DGM1 | 1m | dl-de/by-2-0 | 州の Offene Geodaten | 使わない | [OpenDTM-DE](https://opendem.info/opendtm_de.html) |
@@ -184,6 +187,7 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | `alhambra` | アルハンブラ宮殿（Q47476） | `ridge-crest` | 37.17634, −3.58821 | ETRS89 / UTM 30N（EPSG:25830）E 447784、N 4114597 | 1,200 m | REDIAM 2020-21 | サビーカの丘の細長い台地を囲む城壁と、アルカサバ・ナスル朝宮殿（§6.3 で追加） |
 | `alcazar-seville` | セビーリャのアルカサル（Q498261） | `lowland-moated` | 37.384426, −5.991187 | ETRS89 / UTM 30N E 235170、N 4141719 | 800 m | REDIAM 2020-21 | 平らな旧市街の中の宮殿と庭園（§6.3 で追加、見本だけ） |
 | `neuschwanstein` | ノイシュヴァンシュタイン城（Q4152） | `ridge-crest` | 47.557489, 10.749442 | UTM32（EPSG:25832）E 631611、N 5268602 | 1,200 m | LDBV DGM1・DOM20、1 km タイル 630〜632／5267〜5269 の9枚 | ペラート峡谷の上の岩の尾根の城館（§6.3 で追加、見本だけ） |
+| `alcazar-segovia` | セゴビアのアルカサル（Q557337）と旧市街 | `river-bend` | 40.9525, −4.1325 | ETRS89 / UTM 30N、図枠の中心 E 405336、N 4533902 | 2,000 m・間隔 5 m（中心は城の東 650 m・南 200 m） | IGN MDT05（WCS） | エレスマ川とクラモーレス川の谷に挟まれた尾根の先の城と、市壁が囲む旧市街の台地（試作。市壁と城の棟は PNOA の航空写真からなぞった） |
 
 - 前に `cuesta-crest` の候補にしたロアーレ城（スペイン）は、ビーストン城に替えた。イングランドの EA LiDAR でまとめて取れ、スペインのデータを足さずに済むため。
 - BNG の座標は、WGS84 から OSGB36 へのヘルマート変換と横メルカトルで求めた（誤差は数 m）。タイルの名前を決めるための値で、取り直しは R1 のスクリプトで行う。
@@ -223,12 +227,12 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 | 4 | ブレッド城（スロベニア） | `escarpment-edge` | GURS の CLSS 2023–2025 DMR・DMP（0.5 m、CC BY 4.0） | 作った（§11） |
 | 5 | カルザン城・アイリーン・ドナン城（スコットランド） | `coastal-headland` | LiDAR for Scotland（Phase 5 以外） | カルザン城は Phase 4 で作った（§11）。アイリーン・ドナン城は、どの相・調査も覆っていないので作らない（2026-12-19 利用者の判断） |
 | 6 | シャンボール城・シュノンソー城・ヴェルサイユ宮殿（フランス） | `lowland-moated` | IGN LiDAR HD | 作った（§11）。守りの城ではなく宮殿なので R4 の比べには使わず、見本にとどめる。ヴェルサイユも立入禁止空域（ZICAD）で欠けていなかった |
-| 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m）。アンダルシアは REDIAM の 1 m | アルハンブラ宮殿とセビーリャのアルカサルを作った（§11）。規約は CC BY 4.0 で問題ないが、CNIG の配信に reCAPTCHA があるので、セゴビアのアルカサル（カスティーリャ・イ・レオン）は作らない（2026-12-19 利用者の判断） |
+| 7 | セゴビアのアルカサル・アルハンブラ宮殿・セビーリャのアルカサル（スペイン） | `river-bend`・`ridge-crest` | CNIG MDT02（2 m）。アンダルシアは REDIAM の 1 m | アルハンブラ宮殿とセビーリャのアルカサルを作った（§11）。規約は CC BY 4.0 で問題ないが、CNIG の配信に reCAPTCHA があるので、セゴビアのアルカサル（カスティーリャ・イ・レオン）は作らないとした（2026-12-19 利用者の判断）が、2026-12-22 の指示で IGN の 5 m の MDT と PNOA の航空写真で試作した（§11） |
 | 8 | ノイシュヴァンシュタイン城（ドイツ・バイエルン） | `ridge-crest` | LDBV の DGM1・DOM20（CC BY 4.0） | 作った（§11）。19世紀の城館なので、R4 の比べには使わず見本にとどめる |
 
 **C. 足さない（今は）**
 
-- 1 m 級の公開データが見つからない: ペーナ宮殿（ポルトガル）、グアイタの塔（サンマリノ）、ミラマーレ城・カステル・デル・モンテ（イタリア）、コルヴィン城・ブラン城（ルーマニア）、トラカイ島城（リトアニア）、カイルモア修道院（アイルランド）。GLO-30 なら R5 と同じ作り方になる。
+- 1 m 級の公開データが見つからない: ペーナ宮殿（ポルトガル）、グアイタの塔（サンマリノ。2026-12-22 に調べ直して中止、§11）、ミラマーレ城・カステル・デル・モンテ（イタリア）、コルヴィン城・ブラン城（ルーマニア）、トラカイ島城（リトアニア）、カイルモア修道院（アイルランド）。GLO-30 なら R5 と同じ作り方になる。
 - デンマークの DHM は利用者の登録とトークンが要り、条件 3 に反する: フレデリクスボー城、イーエスコウ城。
 - 格子の地形で表せない: プレジャマ城（崖の洞窟の口の城。張り出しは高さの格子に乗らない）。
 
@@ -661,3 +665,59 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
   - 生成は変えていない。基準を緩めるか、城壁の一部（城門の側・町の側）を緩い斜面にするかは、切岸の設計書で決める。
   - その後、切岸の設計書の K6（[§18](ce-meshless-fort-castle-scarp.md)）で、基準を実在の城の幅に改め、城門の側の緩い側と下の段を入れた（2026-12-19）。
 - テスト: `references.test.ts`（23件）が通った。切岸の監査（seed 1 本、切り出しの前後の比べ）と seed 4 本・12 種の監査、実在の城の監査が走った。`npm run lint` は指摘なし。
+
+### 2026-12-22: グアイタの塔の中止と、セゴビアのアルカサルの試作（地形だけ）
+
+- **グアイタの塔（サンマリノ）は中止**（利用者の判断）。調べた結果:
+  - エミリア＝ロマーニャ州の LiDAR（RER 2022・2023-24・2025-26 の 0.5 m、PST の 1 m）は、サンマリノの領内に値が無い。
+  - 州の 5 m の DTM（`Dtm5x5`、CC BY 4.0）は領内にも値があるが、なだらかで、ティターノ山の周りの最高が 692 m しかない（実際は約 740〜755 m）。粗いデータで埋めたものと考えられる。
+- **セゴビアのアルカサル**（`alcazar-segovia`、利用者の指示）: 2026-12-19 の「作らない」を改め、§11 の案 2（IGN の WCS の 5 m の MDT）で地形だけを作った。
+  - **取得の方法を足した**（`bakeCastleReference.mts` の `ign-es-mdt05`）: 図枠を 5 m の画素に合わせて広げ、ArcGrid で取る。GeoTIFF は高さが整数に丸められ、斜面が 1 m の段になるため。
+  - 地表面が無い出典のために `groundOnly` を足した。DSM の代わりに DTM を使い（差は 0）、`ndsm.png` は出さない。一覧の `filledShare` に `dsm` は書かない。
+  - 図枠は、城から東の端まで約 1.55 km ある旧市街の台地が入る 2,000 m。元データより細かく取り直しても情報は増えないので、間隔は元と同じ 5 m にした（§6.2 と同じ考え方）。
+  - 格子 401²、高さ 906.3〜1,025.1 m、穴の埋め 0%、保存データ 0.93 MB。CE の地形の要約は「Omega meander（Mountain）」。
+  - 陰影図に、城の尾根の先、南のクラモーレス川の曲がった谷、北のエレスマ川の谷、旧市街の台地を囲む崖線が写る。5 m なので、城の前の堀や石垣の細かい形は写らないか、丸まっている。
+  - **この時点で無いもの**（市壁・門・城の棟は次の節で足した）: 市壁・門・城の押し出し・川の水面。DSM − DTM が無いので、市壁の線は LiDAR からはなぞれない。元の候補は、IGN の航空写真（PNOA。規約は使う前に確かめる）と、この地形の崖線。
+- **CE で確かめたこと**（Playwright、読み込みで開いた）: 2D の等高線と 3D の地形が、陰影図と同じ向き・同じ位置で出た。ブラウザーの誤りは favicon の 404 だけだった。
+- テスト: `references.test.ts` と `vectorReferenceOverlay.test.ts`（31件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-22: セゴビアの市壁・門・城の棟
+
+- **なぞる元**: IGN の PNOA 正射写真（CC BY 4.0）を 25 cm（城は 11 cm）で取り、図枠の局所座標の方眼を重ねて読んだ。あわせて LiDAR の地表面の陰影図の配信（`wmts-mapa-lidar.idee.es/lidar`、CC BY 4.0、2.5 m）で家並みと崖の位置を見た。写真は保存データにもリポジトリにも入れていない。
+- **市壁**（`city`、118点、周長 3,474 m、半幅 1.25 m）。文献の周長は約 3,000〜3,406 m（観光局の頁と旅行記）で、こちらは城の前庭を囲む分を含む。線の確かさは場所で違う:
+  - 写真で壁の歩廊や塔が見える所: サンティアゴ門の西、サン・セブリアン門の両側から北の縁、水道橋との交点から西の南東の縁、サン・アンドレス門の東。
+  - 家並みの裏の線・崖の縁から結んだ近似: 南（サロンの遊歩道の上）、東の木の茂る所、サンティアゴ門の東、西の崖の上の道沿い。
+- **門**: 市壁6つ（サンティアゴ、サン・セブリアン、サン・フアン、サン・マルティン、サン・アンドレスと、前庭から城へ出る口）と城の1つ。サン・フアンとサン・マルティンは19世紀の末に壊され、位置は通りと壁の線が交わる所とした推定。小門（postigo）は置いていない。
+- **城**（`alcazar`、22点、周長 397 m）: 市壁とは別の環で、間に堀を挟む。堀の橋は描いていない。
+- **押し出し**9つ: フアン2世の塔・主塔（Homenaje）・北と南と東の棟・中の棟・円塔2・前庭の旧化学館（`casa-quimica`）。床の形は写真から取った。**高さ（14〜38 m）は測っておらず、目で見た推定**。
+- `castleReferenceParts.mts` に `structureNote` を足した。押し出しの注記が「LiDAR の DSM − DTM からなぞった」に固定されていて、写真からなぞった城では事実と違うため。
+- **城の地面**: MDT05 の城の下の地面は約 944〜957 m で、前庭（約 971〜978 m）より低い。初めは建物を除いた補間のためと推測したが、利用者の確認で実際の地形と分かった（次の節）。地形は直さない。
+- **まだ無いもの**: 町の家、水道橋、大聖堂、川の水面。
+- 検証: `assertVectorDocument` と城の水辺の規約（違反 0）を通った。保存データは 0.95 MB。CE（Playwright）の 2D・3D で、市壁・塔・門・城の棟が地形の崖線に沿って立つことを見た。
+- テスト: `references.test.ts` と `vectorReferenceOverlay.test.ts`（31件）が通った。`npm run lint` は指摘なし。
+
+### 2026-12-22: セゴビアの城の高低差と橋（利用者の指摘による直し）
+
+- **利用者の確認**: 立体の地図で見ると、城の地面は前庭より低く、前庭から水平に延びる橋が城の途中の階につながり、中庭は前庭とほぼ同じ高さにある。中庭が高い地面なのか、建物の階や屋上のような構造なのかは分からない。立体の地図からは形も寸法も写していない（§2）。
+- **方針**（利用者の判断）: 地形データは持ち上げない。橋は地形に合わせて建てる構造物にする。中庭も地形ではなく建物の部品で表す。
+- `castleReferenceParts.mts` の押し出しに `topElevationMeters`（頂の標高）を足した。足元の一番高い地面との差を高さにするので、起伏の上でも頂の面がそろう。
+- **直した部品**（標高の値は前庭の約 976 m を基準にした推定。測っていない）:
+  - 橋（`bridge`、幅 4 m、頂 976 m）と、中庭2つ（`court-arms`・`court-west`、頂 976 m）。西の中庭の高さは、東と同じと仮定した。
+  - 堀の側の前のテラス（`terrace-front`、984 m）と、その両端の円塔2つ（994 m）。
+  - 棟 988〜990 m、主塔 998 m、円塔 1,002 m、フアン2世の塔 1,008 m。
+  - 城の幕壁の地面の高さの門は、実際の入口が橋の高さなので外した（門は市壁の6つだけ）。前庭から城へ出る市壁の門を、橋の軸に合わせた。
+- **残ること**:
+  - 橋の下は基部で埋まり、アーチの口が無い。押し出しは地面から立つ箱で、CE の橋の型（`VectorBridge`）は川を渡る橋だけのため。
+  - 前庭の堀側に、実際には無い高さの市壁と門の塔が立つ。市壁を閉じた環にしたため（次の節で直した）。
+  - 5 m の格子では、堀の底と壁の切り立った形は丸まっている。
+- 検証: `assertVectorDocument` と城の水辺の規約（違反 0）を通った。CE の 3D で、橋が前庭と城の前のテラスの間に水平に架かり、中庭が棟に囲まれて高い位置にあることを見た。テスト31件が通り、`npm run lint` は指摘なし。
+
+### 2026-12-22: セゴビアの前庭の城壁を擁壁にした（利用者の指摘による直し）
+
+- **利用者の確認**: 前庭の周りにも城壁はあるが、頂が前庭の地面と同じ高さにあり、橋・城壁の頂・前庭がそろっている。
+- CE の壁（`role: "wall"`）は地面の上に決まった高さで立つので、この形は表せない。`castleReferenceParts.mts` に次の2つを足した。
+  - `retainingWalls`: 区間ごとの押し出しで描く擁壁。足元は外の低い地面、頂は線から `insetMeters` 内側の地面の高さ。5 m の格子で崖の縁が丸まる所のために、頂の下限 `levelMeters` を決められる。
+  - `walls` の `closed: false`: 端で終わる開いた壁。壁の環（`circuits`）は作らない。
+- **置き方**: 市壁は前庭の北の付け根から南の付け根までの開いた線（104点、約 3,030 m、門5つ）にした。前庭の周りは擁壁で、庭の側（`garden-wall`）は支える地面の高さ、前庭と堀の側（`esplanade-wall`）は 977 m を下限にした。橋と中庭の頂も 977 m に合わせ、橋は前庭の上まで延ばした。前庭から城への市壁の門は外した。
+- **影響**: 市壁は壁の環ではなくなり、環は城の1つだけになった。環ごとに測る監査（`referenceAudit.cli.test.ts`）では、セゴビアの市壁は測られない。
+- 地形は変えていない。`assertVectorDocument` と城の水辺の規約（違反 0）を通り、テスト31件が通った。`npm run lint` は指摘なし。CE の 3D で、崖の側からは高い壁、前庭の側からは地面とほぼ同じ高さに見えることを、南と北から見た。

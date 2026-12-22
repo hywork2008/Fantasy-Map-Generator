@@ -8,6 +8,7 @@
  *   a river). The ground under the water is lowered by `depthMeters`, since LiDAR does not see the bed.
  * - Walls are traced by hand from the DSM − DTM image and the hillshade, in local metres (+y north): closed curtain
  *   walls (`role: "wall"`) with their circuits and gates. A gate takes a short road across its wall.
+ * - Retaining walls stop level with the ground they hold (`retainingWalls`), drawn as massing.
  * - Structures (keep, towers, halls) are traced footprints drawn as massing (`display.provenance: "massing"`), as high
  *   as the DSM − DTM inside them unless the file gives a height.
  * - `buildings: "no-return-ground"` adds the houses a LiDAR source left as holes in the DTM but not in the DSM;
@@ -67,16 +68,32 @@ export interface CastleParts {
     points: Point[];
     halfWidthMeters: number;
     parent?: string;
+    /** `false`: the wall ends where other works take over (a retaining wall, a castle), so it makes no circuit. */
+    closed?: false;
     /** A gate on the wall segment whose middle is nearest `near`. */
     gates?: { near: Point; widthMeters: number; reachMeters?: number }[];
   }[];
+  /**
+   * Walls that hold ground up and stop level with it: each stretch stands on the low ground outside and its top is the
+   * ground `insetMeters` in from the line, on the right of the way the points run. CE's own walls stand a fixed height
+   * over their ground, so these are massing. The terrain keeps its heights. `levelMeters` is the level of the ground
+   * held, where the lattice rounds its brink off: no stretch stops below it.
+   */
+  retainingWalls?: { id: string; points: Point[]; halfWidthMeters: number; insetMeters: number; levelMeters?: number }[];
   structures?: {
     id: string;
     kind: "landmark" | "facility";
     polygon?: Point[];
     circle?: { center: Point; radiusMeters: number };
     heightMeters?: number;
+    /**
+     * The elevation its top reaches, in place of `heightMeters`: for parts that share a level over uneven ground (a
+     * court or a bridge level with the ground across a ditch). The terrain keeps its heights.
+     */
+    topElevationMeters?: number;
   }[];
+  /** What the structures were traced from, for their notes; absent: the LiDAR DSM − DTM. */
+  structureNote?: string;
   /** The part of the frame the check image shows: [west, south, east, north] in local metres. */
   view?: [number, number, number, number];
 }
@@ -300,7 +317,7 @@ function layWater(
 
 // --- Walls, gates, structures, buildings -------------------------------------------------------------------------
 
-function wallPath(id: string, points: Point[], halfWidth: number): VectorPath {
+function wallPath(id: string, points: Point[], halfWidth: number, closed: boolean): VectorPath {
   return {
     id,
     revision: 0,
@@ -309,8 +326,13 @@ function wallPath(id: string, points: Point[], halfWidth: number): VectorPath {
     editPolicy: "editable",
     source: {
       kind: "curve",
-      closed: true,
-      segments: points.map((p, i) => ({ id: `s${i}`, kind: "line", from: p, to: points[(i + 1) % points.length] }))
+      closed,
+      segments: (closed ? points : points.slice(0, -1)).map((p, i) => ({
+        id: `s${i}`,
+        kind: "line",
+        from: p,
+        to: points[(i + 1) % points.length]
+      }))
     },
     width: { leftMeters: halfWidth, rightMeters: halfWidth, stations: [] }
   };
@@ -326,6 +348,16 @@ function standingHeight(ring: Point[], dtm: LocalRaster, dsm: LocalRaster): numb
       if (inside(ring, [x, y])) heights.push(dsm.at(x, y) - dtm.at(x, y));
   heights.sort((a, b) => a - b);
   return heights.length ? Math.max(2.5, Math.round(heights[Math.floor(heights.length * 0.9)] * 10) / 10) : 6;
+}
+
+/** The highest ground under a footprint, where CE stands a building's floor on relief. */
+function highestGround(ring: Point[], dtm: LocalRaster): number {
+  const xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]);
+  let high = Math.max(...ring.map(([x, y]) => dtm.at(x, y)));
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1)
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 1) if (inside(ring, [x, y])) high = Math.max(high, dtm.at(x, y));
+  return high;
 }
 
 function massing(
@@ -505,9 +537,12 @@ export function layCastleParts(
     const points = counterClockwise(wall.points.map(round2)),
       pathId = `wall:${wall.id}`;
     next = structuredClone(next);
-    next.paths[pathId] = wallPath(pathId, points, wall.halfWidthMeters);
-    next = setWallCircuit(next, pathId, wall.parent ? circuitOf.get(wall.parent) : undefined);
-    circuitOf.set(wall.id, Object.values(next.connections.circuits).find(c => c.pathId === pathId)!.id);
+    const closed = wall.closed !== false;
+    next.paths[pathId] = wallPath(pathId, points, wall.halfWidthMeters, closed);
+    if (closed) {
+      next = setWallCircuit(next, pathId, wall.parent ? circuitOf.get(wall.parent) : undefined);
+      circuitOf.set(wall.id, Object.values(next.connections.circuits).find(c => c.pathId === pathId)!.id);
+    }
     report.walls++;
     for (const gate of wall.gates ?? []) {
       // The point is counter-clockwise, so the outside is to the right of each segment.
@@ -516,6 +551,7 @@ export function layCastleParts(
           const b = points[(i + 1) % points.length];
           return { i, d: Math.hypot((a[0] + b[0]) / 2 - gate.near[0], (a[1] + b[1]) / 2 - gate.near[1]) };
         })
+        .slice(0, closed ? undefined : -1)
         .sort((x, y) => x.d - y.d)[0].i;
       const a = points[segment],
         b = points[(segment + 1) % points.length];
@@ -581,25 +617,63 @@ export function layCastleParts(
   next = structuredClone(next);
   for (const s of parts.structures ?? []) {
     const ring = s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters);
-    const height = s.heightMeters ?? standingHeight(ring, dtm, dsm);
+    const height =
+      s.topElevationMeters !== undefined
+        ? Math.round((s.topElevationMeters - highestGround(ring, dtm)) * 10) / 10
+        : (s.heightMeters ?? standingHeight(ring, dtm, dsm));
+    if (height <= 0) throw new Error(`${s.id}: its top ${s.topElevationMeters} m is not above its ground`);
     const p = massing(
       `reference:${s.id}`,
       ring,
       height,
       s.kind,
       "manual",
-      "Traced from LiDAR DSM − DTM; massing only."
+      parts.structureNote ?? "Traced from LiDAR DSM − DTM; massing only."
     );
     next.placements[p.id] = p;
     report.structures++;
   }
+  for (const wall of parts.retainingWalls ?? [])
+    wall.points.slice(0, -1).forEach((a, i) => {
+      const b = wall.points[i + 1],
+        len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        along: Point = [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+        right: Point = [along[1], -along[0]],
+        w = wall.halfWidthMeters;
+      // Each stretch runs half a width past its ends, so corners close.
+      const corner = (end: Point, s: number, side: number): Point => [
+        end[0] + along[0] * s * w + right[0] * side * w,
+        end[1] + along[1] * s * w + right[1] * side * w
+      ];
+      const ring = [corner(a, -1, -1), corner(b, 1, -1), corner(b, 1, 1), corner(a, -1, 1)];
+      const held = [0.15, 0.5, 0.85].map(t =>
+        dtm.at(
+          a[0] + (b[0] - a[0]) * t + right[0] * wall.insetMeters,
+          a[1] + (b[1] - a[1]) * t + right[1] * wall.insetMeters
+        )
+      );
+      const ground = highestGround(ring, dtm),
+        // A little over the ground it holds, or the ground would hide its top.
+        inner = held.reduce((sum, h) => sum + h, 0) / held.length + 0.3,
+        height = Math.round((Math.max(ground + 0.3, inner, wall.levelMeters ?? 0) - ground) * 10) / 10;
+      const p = massing(
+        `reference:${wall.id}:${i}`,
+        ring,
+        height,
+        "landmark",
+        "manual",
+        parts.structureNote ?? "Traced from LiDAR DSM − DTM; massing only."
+      );
+      next.placements[p.id] = p;
+      report.structures++;
+    });
   // A flat wall top or tower roof reads as a house roof; houses on the traced walls or structures would also block
   // their gates (`protected-land`).
   const structureRings = (parts.structures ?? []).map(s => s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters));
   const onWallOrStructure = (q: Point) =>
     structureRings.some(ring => inside(ring, q)) ||
     (parts.walls ?? []).some(wall =>
-      wall.points.some((a, i) => segmentDistance(q, a, wall.points[(i + 1) % wall.points.length]) <= wall.halfWidthMeters + 1)
+      wall.points.slice(0, wall.closed === false ? -1 : undefined).some((a, i) => segmentDistance(q, a, wall.points[(i + 1) % wall.points.length]) <= wall.halfWidthMeters + 1)
     );
   if (parts.buildings)
     for (const p of houses(dtm, dsm, half, waterAt, parts.buildings)) {
