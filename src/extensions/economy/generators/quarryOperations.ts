@@ -24,7 +24,7 @@ import {
 import type { QuarryOperation } from "./quarryOperationsTypes";
 
 /** Mirrors goods-generator.ts's Stone `distribution` height gate (`minHeight(40)`). */
-const STONE_QUARRY_MIN_HEIGHT = 40;
+export const STONE_QUARRY_MIN_HEIGHT = 40;
 /** Mirrors goods-generator.ts's Marble `distribution` height gate (`minHeight(60)`). */
 const MARBLE_QUARRY_MIN_HEIGHT = 60;
 /** A burg needs at least this share of quarriable neighbor cells to host a quarry. */

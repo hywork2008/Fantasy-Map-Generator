@@ -1,11 +1,12 @@
 import { getConstructionOperations, getGoods, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { getHousingRecipeForBurg, normalizeConstructionOperation } from "./constructionEmployment";
+import { evaluateFort } from "./fortValuation";
 import type { HousingRecipe } from "./housingRecipes";
 
 /**
- * Burg / state settlement valuation from housing stock
- * (docs/plan/urban-housing-system.md PR-V / K9).
+ * Burg / state settlement valuation from housing stock (docs/plan/urban-housing-system.md PR-V / K9), and of forts
+ * from the materials and labour of their walls (docs/plan/castle-valuation-from-materials.md §7.2, stage V3).
  * Pure read of economy slice + pack; no war AI.
  */
 
@@ -26,9 +27,9 @@ export interface BurgSettlementValue {
   burgId: number;
   /** Replacement cost of built dwellings at current culture recipe. */
   housingValue: number;
-  /** Civic/infrastructure residual — 0 in v1. */
+  /** A fort's replacement cost, materials and labour; 0 for a town, whose walls are the premium (Decision 4A). */
   infrastructureValue: number;
-  /** housingValue × (1 + fortificationPremium). */
+  /** housingValue × (1 + fortificationPremium) + infrastructureValue. */
   total: number;
   /** walls 0.15 + citadel 0.25 applied to housingValue. */
   fortificationPremium: number;
@@ -74,14 +75,28 @@ export function fortificationPremium(burg: {
 
 /**
  * Settlement value for one burg.
- * `null` when economy has no active ConstructionOperation (fort, no market, disabled, missing).
+ * A fort has no dwellings and needs no ConstructionOperation: its walls are valued. For any other burg, `null` when
+ * the economy has no active one (no market, disabled, missing).
  */
 export function getBurgSettlementValue(burgId: number): BurgSettlementValue | null {
   if (!burgId) return null;
   const { pack } = getWorldContext();
   const burg = pack.burgs?.[burgId];
   if (!burg?.i || burg.removed) return null;
-  if (burg.group === "fort") return null;
+  if (burg.group === "fort") {
+    const fort = evaluateFort(burg);
+    if (!fort) return null;
+    const value = rn(fort.totalValueSp, 2);
+    return {
+      burgId,
+      housingValue: 0,
+      infrastructureValue: value,
+      total: value,
+      fortificationPremium: 0,
+      unitCost: 0,
+      dwellingStock: 0
+    };
+  }
 
   const operation = getConstructionOperations().find(op => op.active && op.burgId === burgId);
   if (!operation) return null;
@@ -107,7 +122,7 @@ export function getBurgSettlementValue(burgId: number): BurgSettlementValue | nu
 
 /**
  * Sum of `getBurgSettlementValue(...).total` for all burgs owned by the state.
- * Returns 0 when none (including economy disabled / no ops).
+ * Returns 0 when none (including economy disabled).
  */
 export function getStateSettlementValue(stateId: number): number {
   if (!stateId) return 0;

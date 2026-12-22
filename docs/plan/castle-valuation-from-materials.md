@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。2026-12-22 に判断 9・11・13 を実装した（§9.4、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。同日、判断 23（§9.5）も案 A で実装した。次は段階 V3 の FMG `settlementValuation.ts` への反映） |
+| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。2026-12-22 に判断 9・11・13 を実装した（§9.4、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。同日、判断 23（§9.5）も案 A で実装した。同日、段階 V3（FMG `settlementValuation.ts` への反映、[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md)）も済み、本書の段階は全て済んだ） |
 | 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
 | 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
@@ -345,7 +345,7 @@ export type ModelMaterialResolver = (
 | **V1** | 設計書の作成（本書）、MV 作製作業指示書（[docs/model-viewer-materials-guide.md](../model-viewer-materials-guide.md)）と [docs/model-viewer-authoring.md](../model-viewer-authoring.md) の更新、`docs/plan/CHANGELOG.md` への追記 | **完了（2026-12-20、§9 の判断 1〜7 確定）** |
 | **V2-1** | `src/buildings/materials/`（`types.ts`・`valuation.ts`・`castleValuation.ts`）の実装と単体テスト（塔と壁の重複差し引き、`OUTWORK` 定数準拠、`ModelMaterialSpec` の `structure` / `furnishings` 分離、`laborDailyWageSp` の設定化） | **完了（2026-12-20）** |
 | **V2-2** | `goods-generator.ts` の建材価格・レシピ見直し（判断 7・案 B：`Lime`・`Slaked Lime`・`Ceramics`・`Reeds`）と校正・検証（参照 23 城、コーフ城 Gloriette 独立検証、生成砦の人口帯・様式別計測、コンウィの `WALLS_PREMIUM` 比較） | **完了（2026-12-20、[castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録）** |
-| **V3** | FMG `settlementValuation.ts` への反映（`fort` 対応・一般都市の城壁/城塞との整合・既存テスト更新） | `getBurgSettlementValue`・`getStateSettlementValue` の関連テストと `npm run lint` が通る |
+| **V3** | FMG `settlementValuation.ts` への反映（`fort` 対応・一般都市の城壁/城塞との整合・既存テスト更新） | **完了（2026-12-22、[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md) に記録）** |
 
 ---
 
@@ -496,4 +496,5 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
 
 - **判断 23: 済み（2026-12-22）。** `ValuationProfile.laborShareOfTotal`（`castle-site-sourced` は `CASTLE_LABOR_SHARE_OF_TOTAL` 0.65、`urban-market` は無し）を足し、差額を `siteOverheadValueSp` に出す。城全体で出し、部分（壁・塔など）には労務の割合で分ける。結果は [castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md) §5。
 - **残る点:** 石の採れない城は、買った石が総額の35%を超えるので付帯の費用が付かず、運賃が0なら1 m³ が石の採れる城より安い（0.658 と 0.710 SP）。石の運賃（道で約0.0053 SP/t・km）が約5 km 分付くと逆になる。煉瓦の城と、木造が主の城（`motte-bailey` など）にも付かない。V3 で運賃を渡す時に確かめる。
-- 次: 段階 V3。
+- **段階 V3: 済み（2026-12-22）。** 砦の評価額を `fortValuation.ts` で出し、`getBurgSettlementValue`・`getStateSettlementValue` に入れた。4枚の地図で5,600〜32,300 SP（中央 約15,000〜18,000 SP）。上の「残る点」のうち石の採れない城の逆転は、運賃が付いて無くなった。
+- 残り: CE の保存データからの評価、古代の砦の量、水運の運賃、町の評価との揃え方（[fort-valuation-20261222.md](../analytics/fort-valuation-20261222.md) §3）。

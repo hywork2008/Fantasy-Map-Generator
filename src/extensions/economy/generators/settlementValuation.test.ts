@@ -69,6 +69,18 @@ function setUpWorld(options: { walls?: number; citadel?: number; state?: number 
         state: options.state ?? 1
       }
     ],
+    cells: {
+      i: Uint32Array.from([0, 1, 2]),
+      h: [30, 30, 30],
+      c: [[1], [0, 2], [1]],
+      p: [
+        [0, 0],
+        [1, 1],
+        [2, 2]
+      ],
+      area: [1, 1, 1],
+      biomeCode: [0, 0, 0]
+    },
     cultures: [null, { i: 1, name: "Test", type: "Generic" }],
     states: [undefined, { i: 1, name: "A" }, { i: 2, name: "B" }]
   } as unknown as PackedGraph;
@@ -149,8 +161,14 @@ describe("getBurgSettlementValue", () => {
     expect(getBurgSettlementValue(1)).toBeNull();
   });
 
-  it("returns null for forts even if an op were present", () => {
+  it("values a fort by its walls, with or without an op", () => {
+    const value = getBurgSettlementValue(3)!;
+    expect(value.housingValue).toBe(0);
+    expect(value.total).toBeGreaterThan(0);
+    expect(value.total).toBe(value.infrastructureValue);
     setConstructionOperations([op({ burgId: 3, dwellingStock: 50, buildingStock: 1 })]);
+    expect(getBurgSettlementValue(3)).toEqual(value);
+    setGoods([]);
     expect(getBurgSettlementValue(3)).toBeNull();
   });
 
@@ -197,15 +215,15 @@ describe("getStateSettlementValue", () => {
   });
   afterEach(() => clearEconomyContext());
 
-  it("sums active market burgs in the state and ignores forts / other states", () => {
+  it("sums active market burgs and forts in the state and ignores other states", () => {
     setConstructionOperations([
       op({ burgId: 1, dwellingStock: 10, hasQuarryAccess: true }),
       op({ burgId: 2, dwellingStock: 5, hasQuarryAccess: true }),
-      op({ burgId: 3, dwellingStock: 100, hasQuarryAccess: true }) // fort — ignored
+      op({ burgId: 3, dwellingStock: 100, hasQuarryAccess: true }) // fort: its walls, not the op
     ]);
     const v1 = getBurgSettlementValue(1)!.total;
     const v2 = getBurgSettlementValue(2)!.total;
-    expect(getStateSettlementValue(1)).toBeCloseTo(v1 + v2, 2);
+    expect(getStateSettlementValue(1)).toBeCloseTo(v1 + v2 + getBurgSettlementValue(3)!.total, 2);
     expect(getStateSettlementValue(2)).toBe(0);
     expect(getStateSettlementValue(0)).toBe(0);
   });

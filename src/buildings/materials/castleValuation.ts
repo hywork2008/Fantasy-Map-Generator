@@ -344,7 +344,7 @@ function estimateKitWall(
 
 function estimateKitTower(tower: KitTower, masonryKind: MasonryMix): CastlePartEstimate {
   const isSquare = tower.kind === "square" || tower.kind === "watch";
-  const area = isSquare ? (2 * tower.radiusMeters) ** 2 : Math.PI * tower.radiusMeters ** 2;
+  const area = (isSquare ? 4 : Math.PI) * tower.radiusMeters * tower.radiusMeters;
   const totalHeight = Math.max(0, tower.heightMeters + Math.max(0, tower.skirtMeters ?? 0));
 
   if (tower.kind === "watch") {

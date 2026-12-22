@@ -1020,7 +1020,7 @@
       "expectedBirths": "Expected births",
       "expectedBirthsTip": "Demography: lower bound on near-term births/year. Live births use max(continuous growth, pregnancy due).",
       "settlementValue": "Settlement value",
-      "settlementValueTip": "Valuation: housing replacement cost at the current culture building recipe × walls/citadel premium.",
+      "settlementValueTip": "Valuation: housing replacement cost at the current culture building recipe × walls/citadel premium. For a fort, the materials and labor to build it again, estimated from its people, the period and the stone and wood nearby.",
       "features": "Features:",
       "featureCapitalTip": "Shows whether the burg is a state capital. Click to toggle",
       "featurePortTip": "Shows whether the burg is a port. Click to toggle",
