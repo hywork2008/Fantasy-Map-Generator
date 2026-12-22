@@ -299,6 +299,10 @@ describe("meshless city settings without the mesh editor", () => {
       expect(reliefClass.disabled).toBe(false);
       ui.pick("fortRelief", "mountain");
       expect(ui.input.settings.fortRelief).toBe("mountain");
+      ui.pick("fortGround", "natural");
+      expect(ui.input.settings.fortGround).toBe("natural");
+      ui.pick("fortGround", "legacy");
+      expect(ui.input.settings.fortGround).toBeUndefined();
       const built = structuredClone(ui.history.document);
       built.context.fortStronghold = {
         reliefClass: "mountain",

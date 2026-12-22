@@ -452,20 +452,38 @@ export function buildTerrainArchetypePlan(
     }
 
     case "lakeside": {
+      // The lake lies to one side of the valley under a ridge, a wooded hill on its other shore, so the land does not
+      // ring the middle of the map (docs/plan/ce-meshless-natural-fort-terrain.md §4.2).
       const flow = rotatePoint([0, -1], theta);
       const inlet = rl([
-        [0, 580],
-        [20, 360],
-        [0, 190]
+        [-60, 580],
+        [-170, 420],
+        [-165, 240]
       ]);
       const outlet = rl([
-        [0, -110],
-        [-25, -340],
-        [0, -580]
+        [-130, -60],
+        [-40, -330],
+        [-90, -580]
       ]);
-      baseField = grid => setPlanarSlope(grid, 44 * scaleRatio, flow, amp(58), amp(20));
+      baseField = grid => setPlanarSlope(grid, 44 * scaleRatio, flow, amp(58), amp(12));
       ops.push(
-        { kind: "noise", amplitudeMeters: amp(8), wavelengthMeters: 230 * s, octaves: 4 },
+        { kind: "noise", amplitudeMeters: amp(11), wavelengthMeters: 230 * s, octaves: 4 },
+        {
+          kind: "range",
+          from: rp(430, 560),
+          to: rp(330, -480),
+          heightMeters: amp(46),
+          widthMeters: 150 * s,
+          meander: 0.2
+        },
+        {
+          kind: "range",
+          from: rp(-560, 250),
+          to: rp(-470, -420),
+          heightMeters: amp(26),
+          widthMeters: 120 * s,
+          meander: 0.18
+        },
         {
           kind: "trough",
           from: inlet[0],
@@ -477,15 +495,15 @@ export function buildTerrainArchetypePlan(
         },
         {
           kind: "basin",
-          center: rp(0, 40),
-          radiusXMeters: 265 * s,
-          radiusYMeters: 215 * s,
+          center: rp(-150, 80),
+          radiusXMeters: 215 * s,
+          radiusYMeters: 185 * s,
           depthMeters: amp(56),
-          jitter: 0.18,
+          jitter: 0.3,
           sillBearingRadians: theta - Math.PI / 2,
           sillDropMeters: amp(10)
         },
-        { kind: "hill", center: rp(-35, 55), heightMeters: amp(36), radiusMeters: 54 * s, jitter: 0.18 },
+        { kind: "hill", center: rp(125, 30), heightMeters: amp(40), radiusMeters: 80 * s, jitter: 0.35 },
         {
           kind: "trough",
           from: outlet[0],
@@ -547,23 +565,48 @@ export function buildTerrainArchetypePlan(
     }
 
     case "isolated-crag": {
-      const spurAngle = theta;
-      baseField = grid => {
-        grid.elevations.fill(22 * scaleRatio);
-      };
+      // The crag stands off the middle of a tilted country with low ridges and lesser rocks of its own: alone in the
+      // middle of a plain it reads as a cone on a table (docs/plan/ce-meshless-natural-fort-terrain.md §4.2).
+      const flow = rotatePoint([-0.3, -1], theta),
+        crag: Point = [95, 60];
+      baseField = grid => setPlanarSlope(grid, 30 * scaleRatio, flow, amp(34), amp(10));
       ops.push(
-        { kind: "noise", amplitudeMeters: amp(7), wavelengthMeters: 250 * s, octaves: 4 },
-        { kind: "hill", center: rp(0, 0), heightMeters: amp(88), radiusMeters: 165 * s, jitter: 0.22 },
+        { kind: "noise", amplitudeMeters: amp(13), wavelengthMeters: 260 * s, octaves: 5 },
         {
           kind: "range",
-          from: [0, 0],
-          to: [Math.cos(spurAngle) * 260 * s, Math.sin(spurAngle) * 260 * s],
-          heightMeters: amp(42),
-          widthMeters: 85 * s,
-          meander: 0.08,
-          prominences: false
+          from: rp(-560, 330),
+          to: rp(-60, 470),
+          heightMeters: amp(40),
+          widthMeters: 135 * s,
+          meander: 0.2
         },
-        { kind: "terrace", stepMeters: amp(22), flatness: 0.55, minMeters: 35 * scaleRatio },
+        {
+          kind: "range",
+          from: rp(560, -120),
+          to: rp(230, -520),
+          heightMeters: amp(44),
+          widthMeters: 125 * s,
+          meander: 0.2
+        },
+        { kind: "hill", center: rp(-330, -200), heightMeters: amp(36), radiusMeters: 105 * s, jitter: 0.4 },
+        {
+          kind: "trough",
+          from: rp(-540, 90),
+          to: rp(120, -540),
+          depthMeters: amp(20),
+          widthMeters: 90 * s,
+          meander: 0.2
+        },
+        { kind: "hill", center: rp(...crag), heightMeters: amp(66), radiusMeters: 118 * s, jitter: 0.4 },
+        {
+          kind: "range",
+          from: rp(...crag),
+          to: rp(crag[0] + 330, crag[1] + 130),
+          heightMeters: amp(40),
+          widthMeters: 85 * s,
+          meander: 0.12
+        },
+        { kind: "terrace", stepMeters: amp(22), flatness: 0.45, minMeters: 40 * scaleRatio },
         { kind: "ridgeSharpen", exponent: 1.2, valleyFlatten: 0.2 }
       );
       break;

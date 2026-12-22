@@ -1,0 +1,5966 @@
+{
+ "design": "docs/plan/ce-meshless-natural-fort-terrain.md",
+ "ground": "natural",
+ "seeds": 4,
+ "criteria": [
+  {
+   "stage": "N1",
+   "measure": "radial",
+   "value": 0.16,
+   "target": [
+    0,
+    0.25
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "ringShare",
+   "value": 0.988,
+   "target": [
+    0.9,
+    99
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "flatShare",
+   "value": 0.137,
+   "target": [
+    0.1,
+    0.35
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "lag20",
+   "value": 4.826,
+   "target": [
+    3.183,
+    8.488
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "lag80",
+   "value": 17.503,
+   "target": [
+    10.226,
+    27.268
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "lag320",
+   "value": 43.239,
+   "target": [
+    23.591,
+    62.91
+   ],
+   "met": true
+  },
+  {
+   "stage": "N1",
+   "measure": "fortsWithClimbingRiver",
+   "value": 0,
+   "target": [
+    0,
+    0
+   ],
+   "met": true
+  },
+  {
+   "stage": "all",
+   "measure": "fortsWithoutTheirWater",
+   "value": 0,
+   "target": [
+    0,
+    0
+   ],
+   "met": true
+  },
+  {
+   "stage": "all",
+   "measure": "generationFailures",
+   "value": 0,
+   "target": [
+    0,
+    0
+   ],
+   "met": true
+  },
+  {
+   "stage": "all",
+   "measure": "generationMs",
+   "value": 223.5,
+   "target": [
+    0,
+    800
+   ],
+   "met": true
+  },
+  {
+   "stage": "all",
+   "measure": "wallWaterViolations",
+   "value": 0,
+   "target": [
+    0,
+    0
+   ],
+   "met": true
+  },
+  {
+   "stage": "all",
+   "measure": "bridgeViolations",
+   "value": 0,
+   "target": [
+    0,
+    0
+   ],
+   "met": true
+  }
+ ],
+ "summary": {
+  "form": {
+   "references": {
+    "count": 18,
+    "reliefMeters": 110.5,
+    "ringShare": 1.029,
+    "flatShare": 0.21,
+    "steepShare": 0.075,
+    "lag20": 5.305,
+    "lag80": 17.043,
+    "lag320": 39.318,
+    "radial": 0.123
+   },
+   "forts": {
+    "count": 144,
+    "reliefMeters": 107.69,
+    "ringShare": 0.988,
+    "flatShare": 0.145,
+    "steepShare": 0.038,
+    "lag20": 4.826,
+    "lag80": 17.503,
+    "lag320": 43.239,
+    "radial": 0.194
+   },
+   "forts-hill": {
+    "count": 48,
+    "reliefMeters": 61.09,
+    "ringShare": 0.98,
+    "flatShare": 0.224,
+    "steepShare": 0,
+    "lag20": 2.666,
+    "lag80": 9.371,
+    "lag320": 24.341,
+    "radial": 0.193
+   },
+   "forts-upland": {
+    "count": 48,
+    "reliefMeters": 108.78,
+    "ringShare": 0.99,
+    "flatShare": 0.144,
+    "steepShare": 0.051,
+    "lag20": 5.116,
+    "lag80": 18.105,
+    "lag320": 45.517,
+    "radial": 0.186
+   },
+   "forts-mountain": {
+    "count": 48,
+    "reliefMeters": 195.82,
+    "ringShare": 0.991,
+    "flatShare": 0.1,
+    "steepShare": 0.264,
+    "lag20": 8.57,
+    "lag80": 30.65,
+    "lag320": 79.426,
+    "radial": 0.213
+   },
+   "terrains": {
+    "count": 24,
+    "reliefMeters": 141.24,
+    "ringShare": 0.904,
+    "flatShare": 0.101,
+    "steepShare": 0.064,
+    "lag20": 5.659,
+    "lag80": 20.012,
+    "lag320": 45.052,
+    "radial": 0.195
+   }
+  },
+  "site": {
+   "references": {
+    "count": 15,
+    "rank": 0.912,
+    "aboveMeters": 67.6,
+    "guardedShare": 0.931,
+    "innerReliefMeters": 23.96,
+    "ways": [
+     {
+      "grade": 0.1,
+      "reached": 9,
+      "detour": 1.674
+     },
+     {
+      "grade": 0.15,
+      "reached": 15,
+      "detour": 1.297
+     },
+     {
+      "grade": 0.2,
+      "reached": 15,
+      "detour": 1.115
+     },
+     {
+      "grade": 0.3,
+      "reached": 15,
+      "detour": 1.037
+     }
+    ]
+   },
+   "forts": {
+    "count": 0,
+    "rank": null,
+    "aboveMeters": null,
+    "guardedShare": null,
+    "innerReliefMeters": null,
+    "ways": [
+     {
+      "grade": 0.1,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.15,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.2,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.3,
+      "reached": 0,
+      "detour": null
+     }
+    ]
+   },
+   "fortsWithoutEarthworks": {
+    "count": 0,
+    "rank": null,
+    "aboveMeters": null,
+    "guardedShare": null,
+    "innerReliefMeters": null,
+    "ways": [
+     {
+      "grade": 0.1,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.15,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.2,
+      "reached": 0,
+      "detour": null
+     },
+     {
+      "grade": 0.3,
+      "reached": 0,
+      "detour": null
+     }
+    ]
+   }
+  },
+  "roads": []
+ },
+ "failures": [],
+ "references": [
+  {
+   "castle": "gaillard",
+   "archetype": "escarpment-edge",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 143.67,
+    "ringShare": 1.029,
+    "flatShare": 0.255,
+    "steepShare": 0.035,
+    "lag20": 4.764,
+    "lag80": 16.019,
+    "lag320": 48.465,
+    "radial": 0.016
+   },
+   "site": {
+    "rank": 0.651,
+    "aboveMeters": 85.12,
+    "guardedShare": 0.639,
+    "innerReliefMeters": 11.28,
+    "detours": [
+     1.474,
+     1.219,
+     1.171,
+     1.037
+    ]
+   }
+  },
+  {
+   "castle": "bourtange",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 10.55,
+    "ringShare": 0.865,
+    "flatShare": 0.648,
+    "steepShare": 0,
+    "lag20": 1.853,
+    "lag80": 2.335,
+    "lag320": 2.631,
+    "radial": 0.06
+   },
+   "site": null
+  },
+  {
+   "castle": "queribus",
+   "archetype": "pinnacle",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 358.2,
+    "ringShare": 1.03,
+    "flatShare": 0.001,
+    "steepShare": 0.308,
+    "lag20": 10.104,
+    "lag80": 34.643,
+    "lag320": 104.812,
+    "radial": 0.129
+   },
+   "site": {
+    "rank": 0.912,
+    "aboveMeters": 251.13,
+    "guardedShare": 0.792,
+    "innerReliefMeters": 22.71,
+    "detours": [
+     null,
+     1.161,
+     1.115,
+     1.085
+    ]
+   }
+  },
+  {
+   "castle": "peyrepertuse",
+   "archetype": "ridge-crest",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 295.6,
+    "ringShare": 0.975,
+    "flatShare": 0,
+    "steepShare": 0.208,
+    "lag20": 10.036,
+    "lag80": 33.482,
+    "lag320": 99.245,
+    "radial": 0.261
+   },
+   "site": {
+    "rank": 0.957,
+    "aboveMeters": 224.9,
+    "guardedShare": 0.931,
+    "innerReliefMeters": 70.85,
+    "detours": [
+     null,
+     1.5,
+     1.468,
+     1.134
+    ]
+   }
+  },
+  {
+   "castle": "edinburgh",
+   "archetype": "crag-and-tail",
+   "onHill": true,
+   "radiusMeters": 300,
+   "form": {
+    "reliefMeters": 86.9,
+    "ringShare": 0.734,
+    "flatShare": 0.232,
+    "steepShare": 0.08,
+    "lag20": 5.844,
+    "lag80": 18.066,
+    "lag320": 25.855,
+    "radial": 0.506
+   },
+   "site": {
+    "rank": 0.966,
+    "aboveMeters": 71.12,
+    "guardedShare": 1,
+    "innerReliefMeters": 29.8,
+    "detours": [
+     1.049,
+     1.049,
+     1.049,
+     1.024
+    ]
+   }
+  },
+  {
+   "castle": "bellinzona",
+   "archetype": "mountain-pass",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 92.6,
+    "ringShare": 1.197,
+    "flatShare": 0.56,
+    "steepShare": 0.072,
+    "lag20": 4.919,
+    "lag80": 14.758,
+    "lag320": 32.281,
+    "radial": 0.125
+   },
+   "site": {
+    "rank": 0.92,
+    "aboveMeters": 50.21,
+    "guardedShare": 1,
+    "innerReliefMeters": 6.81,
+    "detours": [
+     1.674,
+     1.346,
+     1.101,
+     0.994
+    ]
+   }
+  },
+  {
+   "castle": "corfe",
+   "archetype": "ridge-crest",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 87.3,
+    "ringShare": 1.059,
+    "flatShare": 0.149,
+    "steepShare": 0.014,
+    "lag20": 3.936,
+    "lag80": 13.374,
+    "lag320": 25.655,
+    "radial": 0.12
+   },
+   "site": {
+    "rank": 0.821,
+    "aboveMeters": 27.71,
+    "guardedShare": 0.847,
+    "innerReliefMeters": 30.4,
+    "detours": [
+     1.107,
+     1.031,
+     1.031,
+     1.024
+    ]
+   }
+  },
+  {
+   "castle": "bamburgh",
+   "archetype": "coastal-headland",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 51.1,
+    "ringShare": 0.763,
+    "flatShare": 0.498,
+    "steepShare": 0.009,
+    "lag20": 2.473,
+    "lag80": 6.689,
+    "lag320": 13.122,
+    "radial": 0.285
+   },
+   "site": {
+    "rank": 0.98,
+    "aboveMeters": 37.15,
+    "guardedShare": 1,
+    "innerReliefMeters": 24.48,
+    "detours": [
+     1.314,
+     1.297,
+     1.278,
+     1.161
+    ]
+   }
+  },
+  {
+   "castle": "harlech",
+   "archetype": "coastal-headland",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 108.9,
+    "ringShare": 1.035,
+    "flatShare": 0.508,
+    "steepShare": 0.028,
+    "lag20": 3.708,
+    "lag80": 12.33,
+    "lag320": 40.216,
+    "radial": 0.013
+   },
+   "site": {
+    "rank": 0.71,
+    "aboveMeters": 52.14,
+    "guardedShare": 0.722,
+    "innerReliefMeters": 5.47,
+    "detours": [
+     1.098,
+     1.059,
+     1.01,
+     0.997
+    ]
+   }
+  },
+  {
+   "castle": "bodiam",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 41.7,
+    "ringShare": 1.031,
+    "flatShare": 0.409,
+    "steepShare": 0,
+    "lag20": 1.357,
+    "lag80": 4.497,
+    "lag320": 14.243,
+    "radial": 0.063
+   },
+   "site": {
+    "rank": 0.512,
+    "aboveMeters": 7.8,
+    "guardedShare": 0,
+    "innerReliefMeters": 1.7,
+    "detours": [
+     0.982,
+     0.982,
+     0.976,
+     0.976
+    ]
+   }
+  },
+  {
+   "castle": "beeston",
+   "archetype": "cuesta-crest",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 112.1,
+    "ringShare": 0.701,
+    "flatShare": 0.378,
+    "steepShare": 0.047,
+    "lag20": 3.985,
+    "lag80": 14.302,
+    "lag320": 38.421,
+    "radial": 0.459
+   },
+   "site": {
+    "rank": 0.895,
+    "aboveMeters": 67.6,
+    "guardedShare": 0.889,
+    "innerReliefMeters": 45.57,
+    "detours": [
+     1.965,
+     1.316,
+     1.174,
+     0.992
+    ]
+   }
+  },
+  {
+   "castle": "conwy",
+   "archetype": "coastal-headland",
+   "onHill": true,
+   "radiusMeters": 350,
+   "form": {
+    "reliefMeters": 84.14,
+    "ringShare": 1.135,
+    "flatShare": 0.378,
+    "steepShare": 0.002,
+    "lag20": 3.158,
+    "lag80": 9.658,
+    "lag320": 18.378,
+    "radial": 0.086
+   },
+   "site": {
+    "rank": 0.85,
+    "aboveMeters": 28.48,
+    "guardedShare": 0.931,
+    "innerReliefMeters": 6,
+    "detours": [
+     1.015,
+     1.015,
+     1.007,
+     0.999
+    ]
+   }
+  },
+  {
+   "castle": "hohenzollern",
+   "archetype": "pinnacle",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 183.5,
+    "ringShare": 0.555,
+    "flatShare": 0.008,
+    "steepShare": 0.077,
+    "lag20": 5.691,
+    "lag80": 20.494,
+    "lag320": 57.14,
+    "radial": 0.85
+   },
+   "site": {
+    "rank": 0.991,
+    "aboveMeters": 164.15,
+    "guardedShare": 1,
+    "innerReliefMeters": 25.64,
+    "detours": [
+     null,
+     3.18,
+     2.031,
+     1.41
+    ]
+   }
+  },
+  {
+   "castle": "hohenwerfen",
+   "archetype": "mountain-pass",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 185.6,
+    "ringShare": 0.858,
+    "flatShare": 0.134,
+    "steepShare": 0.271,
+    "lag20": 8.901,
+    "lag80": 30.552,
+    "lag320": 68.893,
+    "radial": 0.364
+   },
+   "site": {
+    "rank": 0.983,
+    "aboveMeters": 154.32,
+    "guardedShare": 1,
+    "innerReliefMeters": 52.45,
+    "detours": [
+     null,
+     3.814,
+     2.002,
+     1.279
+    ]
+   }
+  },
+  {
+   "castle": "bojnice",
+   "archetype": "summit-crag",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 85.9,
+    "ringShare": 1.071,
+    "flatShare": 0.187,
+    "steepShare": 0.005,
+    "lag20": 2.536,
+    "lag80": 7.694,
+    "lag320": 22.364,
+    "radial": 0.053
+   },
+   "site": {
+    "rank": 0.565,
+    "aboveMeters": 27.22,
+    "guardedShare": 0.611,
+    "innerReliefMeters": 9.86,
+    "detours": [
+     1.006,
+     0.991,
+     0.983,
+     0.976
+    ]
+   }
+  },
+  {
+   "castle": "bled",
+   "archetype": "escarpment-edge",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 132.42,
+    "ringShare": 0.716,
+    "flatShare": 0.401,
+    "steepShare": 0.102,
+    "lag20": 6.278,
+    "lag80": 18.932,
+    "lag320": 42.848,
+    "radial": 0.278
+   },
+   "site": {
+    "rank": 0.995,
+    "aboveMeters": 119.53,
+    "guardedShare": 1,
+    "innerReliefMeters": 23.96,
+    "detours": [
+     null,
+     1.811,
+     1.132,
+     1.054
+    ]
+   }
+  },
+  {
+   "castle": "culzean",
+   "archetype": "coastal-headland",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 64.95,
+    "ringShare": 1.042,
+    "flatShare": 0.452,
+    "steepShare": 0.016,
+    "lag20": 2.867,
+    "lag80": 8.257,
+    "lag320": 23.529,
+    "radial": 0.015
+   },
+   "site": null
+  },
+  {
+   "castle": "chambord",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 14.86,
+    "ringShare": 1.033,
+    "flatShare": 0.76,
+    "steepShare": 0,
+    "lag20": 0.87,
+    "lag80": 1.761,
+    "lag320": 4.156,
+    "radial": 0.012
+   },
+   "site": null
+  },
+  {
+   "castle": "chenonceau",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 18.28,
+    "ringShare": 1.175,
+    "flatShare": 0.769,
+    "steepShare": 0,
+    "lag20": 1.206,
+    "lag80": 2.713,
+    "lag320": 4.274,
+    "radial": 0.216
+   },
+   "site": null
+  },
+  {
+   "castle": "versailles",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 22.2,
+    "ringShare": 0.76,
+    "flatShare": 0.583,
+    "steepShare": 0.008,
+    "lag20": 1.699,
+    "lag80": 3.769,
+    "lag320": 9.139,
+    "radial": 0.764
+   },
+   "site": null
+  },
+  {
+   "castle": "alhambra",
+   "archetype": "ridge-crest",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 146.2,
+    "ringShare": 1.068,
+    "flatShare": 0.082,
+    "steepShare": 0.092,
+    "lag20": 5.883,
+    "lag80": 19.102,
+    "lag320": 42.68,
+    "radial": 0.058
+   },
+   "site": null
+  },
+  {
+   "castle": "alcazar-seville",
+   "archetype": "lowland-moated",
+   "onHill": false,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 14.3,
+    "ringShare": 1.039,
+    "flatShare": 0.815,
+    "steepShare": 0,
+    "lag20": 0.697,
+    "lag80": 1.396,
+    "lag320": 3.264,
+    "radial": 0.055
+   },
+   "site": null
+  },
+  {
+   "castle": "neuschwanstein",
+   "archetype": "ridge-crest",
+   "onHill": true,
+   "radiusMeters": 400,
+   "form": {
+    "reliefMeters": 323,
+    "ringShare": 1.056,
+    "flatShare": 0.166,
+    "steepShare": 0.352,
+    "lag20": 12.368,
+    "lag80": 37.982,
+    "lag320": 83.725,
+    "radial": 0.022
+   },
+   "site": null
+  },
+  {
+   "castle": "alcazar-segovia",
+   "archetype": "river-bend",
+   "onHill": true,
+   "radiusMeters": 350,
+   "form": {
+    "reliefMeters": 84.1,
+    "ringShare": 1.003,
+    "flatShare": 0.101,
+    "steepShare": 0.099,
+    "lag20": 5.775,
+    "lag80": 18.292,
+    "lag320": 33.788,
+    "radial": 0.058
+   },
+   "site": {
+    "rank": 0.593,
+    "aboveMeters": 38.78,
+    "guardedShare": 0.722,
+    "innerReliefMeters": 21.86,
+    "detours": [
+     null,
+     1.408,
+     1.098,
+     1.088
+    ]
+   }
+  }
+ ],
+ "forts": [
+  {
+   "seed": "scarp-spur-fort-hill-0",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "hill",
+   "generationMs": 320,
+   "form": {
+    "reliefMeters": 73.03,
+    "ringShare": 1.024,
+    "flatShare": 0.194,
+    "steepShare": 0,
+    "lag20": 3.359,
+    "lag80": 11.987,
+    "lag320": 27.341,
+    "radial": 0.098
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310284,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-hill-1",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "hill",
+   "generationMs": 267,
+   "form": {
+    "reliefMeters": 61.6,
+    "ringShare": 1.025,
+    "flatShare": 0.181,
+    "steepShare": 0,
+    "lag20": 3.023,
+    "lag80": 10.645,
+    "lag320": 24.615,
+    "radial": 0.054
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 307884,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-hill-2",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "hill",
+   "generationMs": 230,
+   "form": {
+    "reliefMeters": 51.37,
+    "ringShare": 1.019,
+    "flatShare": 0.222,
+    "steepShare": 0,
+    "lag20": 2.754,
+    "lag80": 9.766,
+    "lag320": 22.415,
+    "radial": 0.035
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310615,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-hill-3",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "hill",
+   "generationMs": 268,
+   "form": {
+    "reliefMeters": 62.53,
+    "ringShare": 1.043,
+    "flatShare": 0.152,
+    "steepShare": 0,
+    "lag20": 3.076,
+    "lag80": 10.932,
+    "lag320": 25.934,
+    "radial": 0.095
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 317780,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-upland-0",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "upland",
+   "generationMs": 271,
+   "form": {
+    "reliefMeters": 94.06,
+    "ringShare": 1.03,
+    "flatShare": 0.136,
+    "steepShare": 0.016,
+    "lag20": 4.797,
+    "lag80": 17.316,
+    "lag320": 40.258,
+    "radial": 0.072
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 321007,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-upland-1",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "upland",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 108.97,
+    "ringShare": 1.071,
+    "flatShare": 0.118,
+    "steepShare": 0.032,
+    "lag20": 5.275,
+    "lag80": 18.599,
+    "lag320": 38.289,
+    "radial": 0.085
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 324175,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-upland-2",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "upland",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 117.04,
+    "ringShare": 1.05,
+    "flatShare": 0.11,
+    "steepShare": 0.063,
+    "lag20": 5.447,
+    "lag80": 19.727,
+    "lag320": 43.181,
+    "radial": 0.15
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 327906,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-upland-3",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "upland",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 107.65,
+    "ringShare": 1.042,
+    "flatShare": 0.174,
+    "steepShare": 0.031,
+    "lag20": 4.876,
+    "lag80": 17.626,
+    "lag320": 44.492,
+    "radial": 0.085
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 321832,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-mountain-0",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "mountain",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 183.15,
+    "ringShare": 1.095,
+    "flatShare": 0.105,
+    "steepShare": 0.363,
+    "lag20": 8.465,
+    "lag80": 30.911,
+    "lag320": 74.367,
+    "radial": 0.108
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 359701,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-mountain-1",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "mountain",
+   "generationMs": 218,
+   "form": {
+    "reliefMeters": 182.97,
+    "ringShare": 1.074,
+    "flatShare": 0.082,
+    "steepShare": 0.303,
+    "lag20": 8.376,
+    "lag80": 29.875,
+    "lag320": 61.589,
+    "radial": 0.077
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 357450,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-mountain-2",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "mountain",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 208.1,
+    "ringShare": 1.085,
+    "flatShare": 0.049,
+    "steepShare": 0.381,
+    "lag20": 8.761,
+    "lag80": 32.177,
+    "lag320": 84.819,
+    "radial": 0.06
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 363208,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-spur-fort-mountain-3",
+   "fortTerrain": "spur-fort",
+   "fortRelief": "mountain",
+   "generationMs": 286,
+   "form": {
+    "reliefMeters": 231.49,
+    "ringShare": 1.087,
+    "flatShare": 0.11,
+    "steepShare": 0.487,
+    "lag20": 9.453,
+    "lag80": 34.097,
+    "lag320": 84.83,
+    "radial": 0.07
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 365938,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-hill-0",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "hill",
+   "generationMs": 259,
+   "form": {
+    "reliefMeters": 67.64,
+    "ringShare": 0.826,
+    "flatShare": 0.139,
+    "steepShare": 0,
+    "lag20": 3.054,
+    "lag80": 10.903,
+    "lag320": 25.749,
+    "radial": 0.625
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 318963,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-hill-1",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "hill",
+   "generationMs": 244,
+   "form": {
+    "reliefMeters": 66.57,
+    "ringShare": 0.783,
+    "flatShare": 0.116,
+    "steepShare": 0,
+    "lag20": 2.538,
+    "lag80": 9.065,
+    "lag320": 23.045,
+    "radial": 0.637
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 315966,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-hill-2",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "hill",
+   "generationMs": 231,
+   "form": {
+    "reliefMeters": 70.9,
+    "ringShare": 0.777,
+    "flatShare": 0.081,
+    "steepShare": 0,
+    "lag20": 3.359,
+    "lag80": 11.512,
+    "lag320": 25.822,
+    "radial": 0.484
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 312189,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-hill-3",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "hill",
+   "generationMs": 245,
+   "form": {
+    "reliefMeters": 58.22,
+    "ringShare": 0.922,
+    "flatShare": 0.166,
+    "steepShare": 0,
+    "lag20": 2.382,
+    "lag80": 8.113,
+    "lag320": 22.184,
+    "radial": 0.27
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310609,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-upland-0",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "upland",
+   "generationMs": 230,
+   "form": {
+    "reliefMeters": 124.94,
+    "ringShare": 0.74,
+    "flatShare": 0.075,
+    "steepShare": 0.039,
+    "lag20": 5.337,
+    "lag80": 19.097,
+    "lag320": 46.674,
+    "radial": 0.544
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 325505,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-upland-1",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "upland",
+   "generationMs": 238,
+   "form": {
+    "reliefMeters": 107.73,
+    "ringShare": 0.992,
+    "flatShare": 0.095,
+    "steepShare": 0.02,
+    "lag20": 5.134,
+    "lag80": 17.899,
+    "lag320": 43.372,
+    "radial": 0.383
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 324445,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-upland-2",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "upland",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 93.07,
+    "ringShare": 1.003,
+    "flatShare": 0.11,
+    "steepShare": 0.002,
+    "lag20": 4.473,
+    "lag80": 16.186,
+    "lag320": 41.623,
+    "radial": 0.359
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 325737,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-upland-3",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "upland",
+   "generationMs": 228,
+   "form": {
+    "reliefMeters": 132.62,
+    "ringShare": 0.824,
+    "flatShare": 0.065,
+    "steepShare": 0.03,
+    "lag20": 5.77,
+    "lag80": 21.288,
+    "lag320": 53.904,
+    "radial": 0.5
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 332006,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-mountain-0",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "mountain",
+   "generationMs": 234,
+   "form": {
+    "reliefMeters": 203.37,
+    "ringShare": 0.782,
+    "flatShare": 0.065,
+    "steepShare": 0.328,
+    "lag20": 8.562,
+    "lag80": 29.803,
+    "lag320": 77.179,
+    "radial": 0.562
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 362119,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-mountain-1",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "mountain",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 236.03,
+    "ringShare": 0.879,
+    "flatShare": 0.068,
+    "steepShare": 0.489,
+    "lag20": 9.613,
+    "lag80": 34.014,
+    "lag320": 89.441,
+    "radial": 0.382
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 359733,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-mountain-2",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "mountain",
+   "generationMs": 263,
+   "form": {
+    "reliefMeters": 243.9,
+    "ringShare": 0.892,
+    "flatShare": 0.049,
+    "steepShare": 0.461,
+    "lag20": 9.504,
+    "lag80": 34.363,
+    "lag320": 91.188,
+    "radial": 0.414
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 357441,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-summit-crag-mountain-3",
+   "fortTerrain": "summit-crag",
+   "fortRelief": "mountain",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 244.05,
+    "ringShare": 0.923,
+    "flatShare": 0.043,
+    "steepShare": 0.555,
+    "lag20": 9.863,
+    "lag80": 35.314,
+    "lag320": 85.957,
+    "radial": 0.464
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 363424,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-hill-0",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "hill",
+   "generationMs": 212,
+   "form": {
+    "reliefMeters": 69.65,
+    "ringShare": 0.93,
+    "flatShare": 0.175,
+    "steepShare": 0,
+    "lag20": 3.161,
+    "lag80": 11.809,
+    "lag320": 33.874,
+    "radial": 0.277
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 305061,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-hill-1",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "hill",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 68.5,
+    "ringShare": 0.78,
+    "flatShare": 0.143,
+    "steepShare": 0,
+    "lag20": 2.887,
+    "lag80": 10.623,
+    "lag320": 30.269,
+    "radial": 0.432
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 312513,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-hill-2",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "hill",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 54.69,
+    "ringShare": 0.974,
+    "flatShare": 0.247,
+    "steepShare": 0,
+    "lag20": 2.514,
+    "lag80": 9.273,
+    "lag320": 26.267,
+    "radial": 0.438
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 302568,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-hill-3",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "hill",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 63.2,
+    "ringShare": 0.977,
+    "flatShare": 0.13,
+    "steepShare": 0,
+    "lag20": 3.101,
+    "lag80": 11.135,
+    "lag320": 31.93,
+    "radial": 0.278
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 312346,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-upland-0",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "upland",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 119.69,
+    "ringShare": 0.918,
+    "flatShare": 0.13,
+    "steepShare": 0.083,
+    "lag20": 5.704,
+    "lag80": 21.315,
+    "lag320": 55.34,
+    "radial": 0.435
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 322619,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-upland-1",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "upland",
+   "generationMs": 228,
+   "form": {
+    "reliefMeters": 119.9,
+    "ringShare": 0.938,
+    "flatShare": 0.078,
+    "steepShare": 0.03,
+    "lag20": 5.551,
+    "lag80": 20.423,
+    "lag320": 59.875,
+    "radial": 0.362
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 336499,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-upland-2",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "upland",
+   "generationMs": 212,
+   "form": {
+    "reliefMeters": 122.02,
+    "ringShare": 0.961,
+    "flatShare": 0.137,
+    "steepShare": 0.048,
+    "lag20": 5.385,
+    "lag80": 20.253,
+    "lag320": 55.915,
+    "radial": 0.36
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 319681,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-upland-3",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "upland",
+   "generationMs": 207,
+   "form": {
+    "reliefMeters": 113.49,
+    "ringShare": 0.864,
+    "flatShare": 0.141,
+    "steepShare": 0.019,
+    "lag20": 5.013,
+    "lag80": 18.138,
+    "lag320": 48.824,
+    "radial": 0.303
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 313960,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-mountain-0",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "mountain",
+   "generationMs": 206,
+   "form": {
+    "reliefMeters": 220.33,
+    "ringShare": 0.972,
+    "flatShare": 0.101,
+    "steepShare": 0.515,
+    "lag20": 9.605,
+    "lag80": 35.257,
+    "lag320": 112.406,
+    "radial": 0.218
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 361201,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-mountain-1",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "mountain",
+   "generationMs": 208,
+   "form": {
+    "reliefMeters": 227.47,
+    "ringShare": 1.004,
+    "flatShare": 0.076,
+    "steepShare": 0.334,
+    "lag20": 8.478,
+    "lag80": 31.324,
+    "lag320": 89.753,
+    "radial": 0.291
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 342402,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-mountain-2",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "mountain",
+   "generationMs": 207,
+   "form": {
+    "reliefMeters": 172.73,
+    "ringShare": 0.988,
+    "flatShare": 0.132,
+    "steepShare": 0.318,
+    "lag20": 8.061,
+    "lag80": 29.386,
+    "lag320": 88.192,
+    "radial": 0.277
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 351113,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-ridge-crest-mountain-3",
+   "fortTerrain": "ridge-crest",
+   "fortRelief": "mountain",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 233.04,
+    "ringShare": 0.955,
+    "flatShare": 0.077,
+    "steepShare": 0.535,
+    "lag20": 9.679,
+    "lag80": 35.914,
+    "lag320": 104.882,
+    "radial": 0.355
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 355222,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-hill-0",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "hill",
+   "generationMs": 355,
+   "form": {
+    "reliefMeters": 67.12,
+    "ringShare": 1.015,
+    "flatShare": 0.083,
+    "steepShare": 0,
+    "lag20": 2.608,
+    "lag80": 9.273,
+    "lag320": 25.08,
+    "radial": 0.094
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 317513,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-hill-1",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "hill",
+   "generationMs": 265,
+   "form": {
+    "reliefMeters": 67.32,
+    "ringShare": 0.991,
+    "flatShare": 0.12,
+    "steepShare": 0,
+    "lag20": 3.101,
+    "lag80": 11.156,
+    "lag320": 29.257,
+    "radial": 0.059
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 317948,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-hill-2",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "hill",
+   "generationMs": 229,
+   "form": {
+    "reliefMeters": 66.08,
+    "ringShare": 1.036,
+    "flatShare": 0.136,
+    "steepShare": 0,
+    "lag20": 2.99,
+    "lag80": 10.29,
+    "lag320": 24.313,
+    "radial": 0.048
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 318188,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-hill-3",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "hill",
+   "generationMs": 273,
+   "form": {
+    "reliefMeters": 68.32,
+    "ringShare": 1.008,
+    "flatShare": 0.152,
+    "steepShare": 0.001,
+    "lag20": 3.356,
+    "lag80": 11.9,
+    "lag320": 31.129,
+    "radial": 0.06
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 314871,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-upland-0",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "upland",
+   "generationMs": 279,
+   "form": {
+    "reliefMeters": 143.85,
+    "ringShare": 1.031,
+    "flatShare": 0.095,
+    "steepShare": 0.105,
+    "lag20": 6.442,
+    "lag80": 23.25,
+    "lag320": 55.239,
+    "radial": 0.04
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 353813,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-upland-1",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "upland",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 127.31,
+    "ringShare": 1.033,
+    "flatShare": 0.093,
+    "steepShare": 0.092,
+    "lag20": 6.076,
+    "lag80": 21.96,
+    "lag320": 53.265,
+    "radial": 0.082
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 351841,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-upland-2",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "upland",
+   "generationMs": 222,
+   "form": {
+    "reliefMeters": 124.37,
+    "ringShare": 1.014,
+    "flatShare": 0.101,
+    "steepShare": 0.039,
+    "lag20": 5.333,
+    "lag80": 18.072,
+    "lag320": 49.918,
+    "radial": 0.03
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 354456,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-upland-3",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "upland",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 119.28,
+    "ringShare": 1.011,
+    "flatShare": 0.148,
+    "steepShare": 0.066,
+    "lag20": 5.782,
+    "lag80": 20.35,
+    "lag320": 50.108,
+    "radial": 0.084
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 351604,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-mountain-0",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "mountain",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 193.61,
+    "ringShare": 1.021,
+    "flatShare": 0.049,
+    "steepShare": 0.233,
+    "lag20": 7.567,
+    "lag80": 26.837,
+    "lag320": 69.383,
+    "radial": 0.067
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 378430,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-mountain-1",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "mountain",
+   "generationMs": 216,
+   "form": {
+    "reliefMeters": 206.48,
+    "ringShare": 1.028,
+    "flatShare": 0.025,
+    "steepShare": 0.364,
+    "lag20": 8.879,
+    "lag80": 31.456,
+    "lag320": 77.848,
+    "radial": 0.034
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 375159,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-mountain-2",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "mountain",
+   "generationMs": 211,
+   "form": {
+    "reliefMeters": 217.35,
+    "ringShare": 1.014,
+    "flatShare": 0.045,
+    "steepShare": 0.399,
+    "lag20": 9.117,
+    "lag80": 31.44,
+    "lag320": 80.323,
+    "radial": 0.036
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 373108,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mountain-pass-mountain-3",
+   "fortTerrain": "mountain-pass",
+   "fortRelief": "mountain",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 234.41,
+    "ringShare": 1.015,
+    "flatShare": 0.028,
+    "steepShare": 0.312,
+    "lag20": 8.551,
+    "lag80": 30.28,
+    "lag320": 83.204,
+    "radial": 0.023
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 367669,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-hill-0",
+   "fortTerrain": "river-bend",
+   "fortRelief": "hill",
+   "generationMs": 327,
+   "form": {
+    "reliefMeters": 62.68,
+    "ringShare": 0.968,
+    "flatShare": 0.167,
+    "steepShare": 0,
+    "lag20": 3.582,
+    "lag80": 12.663,
+    "lag320": 30.979,
+    "radial": 0.405
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 330355,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-hill-1",
+   "fortTerrain": "river-bend",
+   "fortRelief": "hill",
+   "generationMs": 248,
+   "form": {
+    "reliefMeters": 66.58,
+    "ringShare": 1.025,
+    "flatShare": 0.085,
+    "steepShare": 0.004,
+    "lag20": 3.579,
+    "lag80": 12.496,
+    "lag320": 24.601,
+    "radial": 0.085
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 348261,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-hill-2",
+   "fortTerrain": "river-bend",
+   "fortRelief": "hill",
+   "generationMs": 268,
+   "form": {
+    "reliefMeters": 58,
+    "ringShare": 0.965,
+    "flatShare": 0.117,
+    "steepShare": 0.004,
+    "lag20": 3.783,
+    "lag80": 13.19,
+    "lag320": 27.348,
+    "radial": 0.378
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 337218,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-hill-3",
+   "fortTerrain": "river-bend",
+   "fortRelief": "hill",
+   "generationMs": 274,
+   "form": {
+    "reliefMeters": 59.98,
+    "ringShare": 0.949,
+    "flatShare": 0.107,
+    "steepShare": 0.005,
+    "lag20": 3.652,
+    "lag80": 13.027,
+    "lag320": 28.895,
+    "radial": 0.186
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 335563,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-upland-0",
+   "fortTerrain": "river-bend",
+   "fortRelief": "upland",
+   "generationMs": 264,
+   "form": {
+    "reliefMeters": 126.12,
+    "ringShare": 0.932,
+    "flatShare": 0.118,
+    "steepShare": 0.162,
+    "lag20": 7.867,
+    "lag80": 27.573,
+    "lag320": 68.335,
+    "radial": 0.433
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 348087,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-upland-1",
+   "fortTerrain": "river-bend",
+   "fortRelief": "upland",
+   "generationMs": 244,
+   "form": {
+    "reliefMeters": 89.29,
+    "ringShare": 0.993,
+    "flatShare": 0.06,
+    "steepShare": 0.075,
+    "lag20": 5.611,
+    "lag80": 20.329,
+    "lag320": 44.626,
+    "radial": 0.141
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 356117,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-upland-2",
+   "fortTerrain": "river-bend",
+   "fortRelief": "upland",
+   "generationMs": 263,
+   "form": {
+    "reliefMeters": 98.55,
+    "ringShare": 1.011,
+    "flatShare": 0.101,
+    "steepShare": 0.111,
+    "lag20": 6.334,
+    "lag80": 22.007,
+    "lag320": 48.771,
+    "radial": 0.147
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 341636,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-upland-3",
+   "fortTerrain": "river-bend",
+   "fortRelief": "upland",
+   "generationMs": 252,
+   "form": {
+    "reliefMeters": 107.19,
+    "ringShare": 0.937,
+    "flatShare": 0.056,
+    "steepShare": 0.11,
+    "lag20": 6.32,
+    "lag80": 22.5,
+    "lag320": 51.004,
+    "radial": 0.404
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 353242,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-mountain-0",
+   "fortTerrain": "river-bend",
+   "fortRelief": "mountain",
+   "generationMs": 289,
+   "form": {
+    "reliefMeters": 211.1,
+    "ringShare": 0.937,
+    "flatShare": 0.023,
+    "steepShare": 0.418,
+    "lag20": 11.265,
+    "lag80": 39.874,
+    "lag320": 95.125,
+    "radial": 0.384
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 378993,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-mountain-1",
+   "fortTerrain": "river-bend",
+   "fortRelief": "mountain",
+   "generationMs": 244,
+   "form": {
+    "reliefMeters": 210.62,
+    "ringShare": 1.001,
+    "flatShare": 0.015,
+    "steepShare": 0.396,
+    "lag20": 11.589,
+    "lag80": 42.004,
+    "lag320": 103.265,
+    "radial": 0.291
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 389768,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-mountain-2",
+   "fortTerrain": "river-bend",
+   "fortRelief": "mountain",
+   "generationMs": 270,
+   "form": {
+    "reliefMeters": 215.8,
+    "ringShare": 1.042,
+    "flatShare": 0.025,
+    "steepShare": 0.412,
+    "lag20": 11.14,
+    "lag80": 38.297,
+    "lag320": 87.317,
+    "radial": 0.307
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 374704,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-river-bend-mountain-3",
+   "fortTerrain": "river-bend",
+   "fortRelief": "mountain",
+   "generationMs": 260,
+   "form": {
+    "reliefMeters": 194.11,
+    "ringShare": 0.956,
+    "flatShare": 0.013,
+    "steepShare": 0.473,
+    "lag20": 11.834,
+    "lag80": 42.076,
+    "lag320": 92.641,
+    "radial": 0.33
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 387998,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-hill-0",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "hill",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 58.7,
+    "ringShare": 1.029,
+    "flatShare": 0.228,
+    "steepShare": 0,
+    "lag20": 2.334,
+    "lag80": 8.09,
+    "lag320": 17.867,
+    "radial": 0.201
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 308980,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-hill-1",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "hill",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 63.5,
+    "ringShare": 0.947,
+    "flatShare": 0.348,
+    "steepShare": 0,
+    "lag20": 2.524,
+    "lag80": 9.366,
+    "lag320": 26.718,
+    "radial": 0.158
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 309663,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-hill-2",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "hill",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 66.82,
+    "ringShare": 0.954,
+    "flatShare": 0.267,
+    "steepShare": 0,
+    "lag20": 2.867,
+    "lag80": 9.885,
+    "lag320": 25.781,
+    "radial": 0.161
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 309797,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-hill-3",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "hill",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 67.22,
+    "ringShare": 1.014,
+    "flatShare": 0.198,
+    "steepShare": 0.001,
+    "lag20": 2.65,
+    "lag80": 9.376,
+    "lag320": 22.524,
+    "radial": 0.224
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 315157,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-upland-0",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "upland",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 104.07,
+    "ringShare": 1.051,
+    "flatShare": 0.105,
+    "steepShare": 0.038,
+    "lag20": 4.61,
+    "lag80": 16.095,
+    "lag320": 35.184,
+    "radial": 0.117
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 318171,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-upland-1",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "upland",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 135.26,
+    "ringShare": 0.953,
+    "flatShare": 0.18,
+    "steepShare": 0.084,
+    "lag20": 5.465,
+    "lag80": 19.825,
+    "lag320": 54.516,
+    "radial": 0.271
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 324678,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-upland-2",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "upland",
+   "generationMs": 210,
+   "form": {
+    "reliefMeters": 108.4,
+    "ringShare": 0.962,
+    "flatShare": 0.217,
+    "steepShare": 0.068,
+    "lag20": 4.812,
+    "lag80": 16.885,
+    "lag320": 47.277,
+    "radial": 0.192
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 328212,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-upland-3",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "upland",
+   "generationMs": 214,
+   "form": {
+    "reliefMeters": 127.37,
+    "ringShare": 0.945,
+    "flatShare": 0.14,
+    "steepShare": 0.09,
+    "lag20": 5.223,
+    "lag80": 18.573,
+    "lag320": 51.629,
+    "radial": 0.242
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 346059,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-mountain-0",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "mountain",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 195.22,
+    "ringShare": 1.012,
+    "flatShare": 0.04,
+    "steepShare": 0.206,
+    "lag20": 8.578,
+    "lag80": 30.286,
+    "lag320": 79.266,
+    "radial": 0.325
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 368205,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-mountain-1",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "mountain",
+   "generationMs": 242,
+   "form": {
+    "reliefMeters": 196.42,
+    "ringShare": 0.988,
+    "flatShare": 0.073,
+    "steepShare": 0.128,
+    "lag20": 7.394,
+    "lag80": 25.374,
+    "lag320": 68.009,
+    "radial": 0.365
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 369486,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-mountain-2",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "mountain",
+   "generationMs": 225,
+   "form": {
+    "reliefMeters": 256.32,
+    "ringShare": 0.986,
+    "flatShare": 0.127,
+    "steepShare": 0.277,
+    "lag20": 9.964,
+    "lag80": 36.596,
+    "lag320": 109.417,
+    "radial": 0.146
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 364578,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-escarpment-edge-mountain-3",
+   "fortTerrain": "escarpment-edge",
+   "fortRelief": "mountain",
+   "generationMs": 224,
+   "form": {
+    "reliefMeters": 226.56,
+    "ringShare": 0.983,
+    "flatShare": 0.169,
+    "steepShare": 0.228,
+    "lag20": 8.622,
+    "lag80": 30.397,
+    "lag320": 94.865,
+    "radial": 0.075
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 359334,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-hill-0",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "hill",
+   "generationMs": 348,
+   "form": {
+    "reliefMeters": 72.99,
+    "ringShare": 1.027,
+    "flatShare": 0.177,
+    "steepShare": 0.007,
+    "lag20": 2.682,
+    "lag80": 9.1,
+    "lag320": 22.217,
+    "radial": 0.153
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 339324,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-hill-1",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "hill",
+   "generationMs": 259,
+   "form": {
+    "reliefMeters": 73.47,
+    "ringShare": 1.043,
+    "flatShare": 0.137,
+    "steepShare": 0,
+    "lag20": 2.631,
+    "lag80": 8.643,
+    "lag320": 24.103,
+    "radial": 0.103
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 335721,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-hill-2",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "hill",
+   "generationMs": 206,
+   "form": {
+    "reliefMeters": 59.1,
+    "ringShare": 0.985,
+    "flatShare": 0.264,
+    "steepShare": 0,
+    "lag20": 2.533,
+    "lag80": 9.026,
+    "lag320": 25.487,
+    "radial": 0.257
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 332741,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-hill-3",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "hill",
+   "generationMs": 228,
+   "form": {
+    "reliefMeters": 57.9,
+    "ringShare": 0.977,
+    "flatShare": 0.269,
+    "steepShare": 0,
+    "lag20": 2.508,
+    "lag80": 8.803,
+    "lag320": 24.369,
+    "radial": 0.228
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 337760,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-upland-0",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "upland",
+   "generationMs": 234,
+   "form": {
+    "reliefMeters": 124.48,
+    "ringShare": 1.027,
+    "flatShare": 0.064,
+    "steepShare": 0.03,
+    "lag20": 4.404,
+    "lag80": 14.947,
+    "lag320": 39.77,
+    "radial": 0.104
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 341097,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-upland-1",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "upland",
+   "generationMs": 204,
+   "form": {
+    "reliefMeters": 127.29,
+    "ringShare": 1.035,
+    "flatShare": 0.055,
+    "steepShare": 0.003,
+    "lag20": 4.282,
+    "lag80": 15.09,
+    "lag320": 42.138,
+    "radial": 0.092
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 341771,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-upland-2",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "upland",
+   "generationMs": 199,
+   "form": {
+    "reliefMeters": 120.9,
+    "ringShare": 1.045,
+    "flatShare": 0.075,
+    "steepShare": 0.039,
+    "lag20": 4.488,
+    "lag80": 15.835,
+    "lag320": 41.273,
+    "radial": 0.12
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 343502,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-upland-3",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "upland",
+   "generationMs": 195,
+   "form": {
+    "reliefMeters": 90.85,
+    "ringShare": 1.011,
+    "flatShare": 0.118,
+    "steepShare": 0.011,
+    "lag20": 3.732,
+    "lag80": 13.208,
+    "lag320": 36.887,
+    "radial": 0.181
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 334936,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-mountain-0",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "mountain",
+   "generationMs": 203,
+   "form": {
+    "reliefMeters": 192.51,
+    "ringShare": 1.022,
+    "flatShare": 0.038,
+    "steepShare": 0.104,
+    "lag20": 6.972,
+    "lag80": 24.701,
+    "lag320": 63,
+    "radial": 0.175
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 364106,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-mountain-1",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "mountain",
+   "generationMs": 192,
+   "form": {
+    "reliefMeters": 215.99,
+    "ringShare": 1.054,
+    "flatShare": 0.066,
+    "steepShare": 0.143,
+    "lag20": 7.33,
+    "lag80": 25.734,
+    "lag320": 63.056,
+    "radial": 0.048
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 364762,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-mountain-2",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "mountain",
+   "generationMs": 198,
+   "form": {
+    "reliefMeters": 179.54,
+    "ringShare": 1.007,
+    "flatShare": 0.069,
+    "steepShare": 0.214,
+    "lag20": 8.735,
+    "lag80": 30.903,
+    "lag320": 78.347,
+    "radial": 0.257
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 371252,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-coastal-headland-mountain-3",
+   "fortTerrain": "coastal-headland",
+   "fortRelief": "mountain",
+   "generationMs": 185,
+   "form": {
+    "reliefMeters": 194.25,
+    "ringShare": 1.069,
+    "flatShare": 0.076,
+    "steepShare": 0.169,
+    "lag20": 7.826,
+    "lag80": 26.966,
+    "lag320": 63.611,
+    "radial": 0.092
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": true,
+   "documentBytes": 362733,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-hill-0",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "hill",
+   "generationMs": 263,
+   "form": {
+    "reliefMeters": 12,
+    "ringShare": 1.015,
+    "flatShare": 0.976,
+    "steepShare": 0,
+    "lag20": 0.474,
+    "lag80": 1.088,
+    "lag320": 2.717,
+    "radial": 0.017
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 285586,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-hill-1",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "hill",
+   "generationMs": 248,
+   "form": {
+    "reliefMeters": 15.48,
+    "ringShare": 0.978,
+    "flatShare": 0.986,
+    "steepShare": 0,
+    "lag20": 0.4,
+    "lag80": 1.335,
+    "lag320": 4,
+    "radial": 0.146
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 290976,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-hill-2",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "hill",
+   "generationMs": 237,
+   "form": {
+    "reliefMeters": 9.9,
+    "ringShare": 1.025,
+    "flatShare": 0.981,
+    "steepShare": 0,
+    "lag20": 0.424,
+    "lag80": 1.104,
+    "lag320": 3.107,
+    "radial": 0.045
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 281151,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-hill-3",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "hill",
+   "generationMs": 252,
+   "form": {
+    "reliefMeters": 13.3,
+    "ringShare": 1.021,
+    "flatShare": 0.963,
+    "steepShare": 0,
+    "lag20": 0.469,
+    "lag80": 1.197,
+    "lag320": 3.246,
+    "radial": 0.046
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 280766,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-upland-0",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "upland",
+   "generationMs": 240,
+   "form": {
+    "reliefMeters": 14.2,
+    "ringShare": 0.987,
+    "flatShare": 0.901,
+    "steepShare": 0,
+    "lag20": 0.546,
+    "lag80": 1.473,
+    "lag320": 4.045,
+    "radial": 0.171
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 286986,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-upland-1",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "upland",
+   "generationMs": 234,
+   "form": {
+    "reliefMeters": 10.3,
+    "ringShare": 1.124,
+    "flatShare": 0.938,
+    "steepShare": 0,
+    "lag20": 0.642,
+    "lag80": 1.233,
+    "lag320": 2.506,
+    "radial": 0.057
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 280889,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-upland-2",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "upland",
+   "generationMs": 237,
+   "form": {
+    "reliefMeters": 15.3,
+    "ringShare": 1.051,
+    "flatShare": 0.96,
+    "steepShare": 0,
+    "lag20": 0.578,
+    "lag80": 1.4,
+    "lag320": 3.504,
+    "radial": 0.015
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 289479,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-upland-3",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "upland",
+   "generationMs": 231,
+   "form": {
+    "reliefMeters": 13.5,
+    "ringShare": 1.028,
+    "flatShare": 0.968,
+    "steepShare": 0,
+    "lag20": 0.488,
+    "lag80": 1.108,
+    "lag320": 3.123,
+    "radial": 0.055
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 287037,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-mountain-0",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "mountain",
+   "generationMs": 232,
+   "form": {
+    "reliefMeters": 13.7,
+    "ringShare": 1.026,
+    "flatShare": 0.969,
+    "steepShare": 0,
+    "lag20": 0.474,
+    "lag80": 1.14,
+    "lag320": 3.407,
+    "radial": 0.016
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 282896,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-mountain-1",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "mountain",
+   "generationMs": 235,
+   "form": {
+    "reliefMeters": 12.9,
+    "ringShare": 1.047,
+    "flatShare": 0.971,
+    "steepShare": 0,
+    "lag20": 0.471,
+    "lag80": 1.149,
+    "lag320": 3.043,
+    "radial": 0.039
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 286057,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-mountain-2",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "mountain",
+   "generationMs": 268,
+   "form": {
+    "reliefMeters": 14.25,
+    "ringShare": 1.076,
+    "flatShare": 0.877,
+    "steepShare": 0,
+    "lag20": 0.727,
+    "lag80": 1.697,
+    "lag320": 3.711,
+    "radial": 0.126
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 284913,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-lowland-moated-mountain-3",
+   "fortTerrain": "lowland-moated",
+   "fortRelief": "mountain",
+   "generationMs": 224,
+   "form": {
+    "reliefMeters": 13.59,
+    "ringShare": 1.019,
+    "flatShare": 0.974,
+    "steepShare": 0,
+    "lag20": 0.447,
+    "lag80": 1.162,
+    "lag320": 3.347,
+    "radial": 0.027
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 1,
+   "hasSea": false,
+   "documentBytes": 278214,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-hill-0",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "hill",
+   "generationMs": 227,
+   "form": {
+    "reliefMeters": 51.31,
+    "ringShare": 0.84,
+    "flatShare": 0.482,
+    "steepShare": 0,
+    "lag20": 2.17,
+    "lag80": 7.875,
+    "lag320": 15.677,
+    "radial": 0.478
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 290113,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-hill-1",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "hill",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 66.31,
+    "ringShare": 0.848,
+    "flatShare": 0.412,
+    "steepShare": 0.003,
+    "lag20": 2.707,
+    "lag80": 10.063,
+    "lag320": 22.455,
+    "radial": 0.436
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 298606,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-hill-2",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "hill",
+   "generationMs": 218,
+   "form": {
+    "reliefMeters": 56.25,
+    "ringShare": 0.656,
+    "flatShare": 0.527,
+    "steepShare": 0.001,
+    "lag20": 2.192,
+    "lag80": 7.985,
+    "lag320": 17.856,
+    "radial": 0.492
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 293398,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-hill-3",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "hill",
+   "generationMs": 228,
+   "form": {
+    "reliefMeters": 56,
+    "ringShare": 0.864,
+    "flatShare": 0.402,
+    "steepShare": 0,
+    "lag20": 2.322,
+    "lag80": 8.549,
+    "lag320": 21.083,
+    "radial": 0.424
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 296818,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-upland-0",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "upland",
+   "generationMs": 222,
+   "form": {
+    "reliefMeters": 107.3,
+    "ringShare": 0.844,
+    "flatShare": 0.331,
+    "steepShare": 0.058,
+    "lag20": 4.473,
+    "lag80": 16.339,
+    "lag320": 36.061,
+    "radial": 0.359
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 305633,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-upland-1",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "upland",
+   "generationMs": 232,
+   "form": {
+    "reliefMeters": 108.6,
+    "ringShare": 0.9,
+    "flatShare": 0.443,
+    "steepShare": 0.066,
+    "lag20": 4.762,
+    "lag80": 17.38,
+    "lag320": 35.961,
+    "radial": 0.448
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 300935,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-upland-2",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "upland",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 99.3,
+    "ringShare": 0.912,
+    "flatShare": 0.362,
+    "steepShare": 0.054,
+    "lag20": 4.567,
+    "lag80": 16.414,
+    "lag320": 33.059,
+    "radial": 0.371
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 304191,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-upland-3",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "upland",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 115,
+    "ringShare": 0.855,
+    "flatShare": 0.32,
+    "steepShare": 0.095,
+    "lag20": 5.187,
+    "lag80": 19.288,
+    "lag320": 46.408,
+    "radial": 0.419
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310206,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-mountain-0",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "mountain",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 183.97,
+    "ringShare": 0.855,
+    "flatShare": 0.266,
+    "steepShare": 0.177,
+    "lag20": 7.251,
+    "lag80": 26.415,
+    "lag320": 58.013,
+    "radial": 0.327
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 329879,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-mountain-1",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "mountain",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 179.12,
+    "ringShare": 0.912,
+    "flatShare": 0.336,
+    "steepShare": 0.157,
+    "lag20": 7.053,
+    "lag80": 25.017,
+    "lag320": 49.954,
+    "radial": 0.304
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 322411,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-mountain-2",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "mountain",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 201.18,
+    "ringShare": 0.767,
+    "flatShare": 0.289,
+    "steepShare": 0.186,
+    "lag20": 7.896,
+    "lag80": 28.545,
+    "lag320": 62.906,
+    "radial": 0.468
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 326765,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-crag-and-tail-mountain-3",
+   "fortTerrain": "crag-and-tail",
+   "fortRelief": "mountain",
+   "generationMs": 227,
+   "form": {
+    "reliefMeters": 188.39,
+    "ringShare": 0.855,
+    "flatShare": 0.381,
+    "steepShare": 0.209,
+    "lag20": 7.757,
+    "lag80": 27.394,
+    "lag320": 57.978,
+    "radial": 0.347
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 330007,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-hill-0",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "hill",
+   "generationMs": 369,
+   "form": {
+    "reliefMeters": 60.59,
+    "ringShare": 0.924,
+    "flatShare": 0.237,
+    "steepShare": 0,
+    "lag20": 2.559,
+    "lag80": 9.23,
+    "lag320": 22.333,
+    "radial": 0.307
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 305679,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-hill-1",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "hill",
+   "generationMs": 264,
+   "form": {
+    "reliefMeters": 54.8,
+    "ringShare": 0.891,
+    "flatShare": 0.187,
+    "steepShare": 0,
+    "lag20": 2.179,
+    "lag80": 7.972,
+    "lag320": 24.052,
+    "radial": 0.28
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 311188,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-hill-2",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "hill",
+   "generationMs": 226,
+   "form": {
+    "reliefMeters": 64.11,
+    "ringShare": 0.973,
+    "flatShare": 0.225,
+    "steepShare": 0.009,
+    "lag20": 3.225,
+    "lag80": 12.036,
+    "lag320": 29.866,
+    "radial": 0.066
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310274,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-hill-3",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "hill",
+   "generationMs": 224,
+   "form": {
+    "reliefMeters": 54.4,
+    "ringShare": 0.983,
+    "flatShare": 0.322,
+    "steepShare": 0,
+    "lag20": 2.396,
+    "lag80": 8.697,
+    "lag320": 23.688,
+    "radial": 0.099
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 302703,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-upland-0",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "upland",
+   "generationMs": 232,
+   "form": {
+    "reliefMeters": 119.6,
+    "ringShare": 0.867,
+    "flatShare": 0.158,
+    "steepShare": 0.091,
+    "lag20": 5.221,
+    "lag80": 19.333,
+    "lag320": 52.116,
+    "radial": 0.331
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 320522,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-upland-1",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "upland",
+   "generationMs": 216,
+   "form": {
+    "reliefMeters": 109.15,
+    "ringShare": 0.895,
+    "flatShare": 0.188,
+    "steepShare": 0.062,
+    "lag20": 4.84,
+    "lag80": 17.725,
+    "lag320": 47.62,
+    "radial": 0.222
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 324573,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-upland-2",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "upland",
+   "generationMs": 221,
+   "form": {
+    "reliefMeters": 108.06,
+    "ringShare": 0.924,
+    "flatShare": 0.161,
+    "steepShare": 0.056,
+    "lag20": 5.097,
+    "lag80": 18.702,
+    "lag320": 51.102,
+    "radial": 0.193
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 319022,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-upland-3",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "upland",
+   "generationMs": 225,
+   "form": {
+    "reliefMeters": 100.99,
+    "ringShare": 0.903,
+    "flatShare": 0.213,
+    "steepShare": 0.063,
+    "lag20": 4.399,
+    "lag80": 16.112,
+    "lag320": 43.298,
+    "radial": 0.167
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 312441,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-mountain-0",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "mountain",
+   "generationMs": 227,
+   "form": {
+    "reliefMeters": 225.69,
+    "ringShare": 1.008,
+    "flatShare": 0.121,
+    "steepShare": 0.251,
+    "lag20": 9.077,
+    "lag80": 32.917,
+    "lag320": 93.342,
+    "radial": 0.088
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 360875,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-mountain-1",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "mountain",
+   "generationMs": 226,
+   "form": {
+    "reliefMeters": 162.94,
+    "ringShare": 0.896,
+    "flatShare": 0.105,
+    "steepShare": 0.178,
+    "lag20": 7.736,
+    "lag80": 27.97,
+    "lag320": 78.305,
+    "radial": 0.208
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 346969,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-mountain-2",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "mountain",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 221.36,
+    "ringShare": 0.914,
+    "flatShare": 0.131,
+    "steepShare": 0.237,
+    "lag20": 9.15,
+    "lag80": 32.615,
+    "lag320": 90.593,
+    "radial": 0.144
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 360253,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-cuesta-crest-mountain-3",
+   "fortTerrain": "cuesta-crest",
+   "fortRelief": "mountain",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 204.98,
+    "ringShare": 0.994,
+    "flatShare": 0.104,
+    "steepShare": 0.25,
+    "lag20": 9.657,
+    "lag80": 34.902,
+    "lag320": 98.501,
+    "radial": 0.086
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 357743,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-hill-0",
+   "fortTerrain": "mesa",
+   "fortRelief": "hill",
+   "generationMs": 227,
+   "form": {
+    "reliefMeters": 47.32,
+    "ringShare": 0.995,
+    "flatShare": 0.374,
+    "steepShare": 0.013,
+    "lag20": 3.938,
+    "lag80": 13.782,
+    "lag320": 26.589,
+    "radial": 0.089
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 307508,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-hill-1",
+   "fortTerrain": "mesa",
+   "fortRelief": "hill",
+   "generationMs": 230,
+   "form": {
+    "reliefMeters": 44.22,
+    "ringShare": 1.004,
+    "flatShare": 0.407,
+    "steepShare": 0.001,
+    "lag20": 3.461,
+    "lag80": 12.389,
+    "lag320": 24.065,
+    "radial": 0.055
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 309157,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-hill-2",
+   "fortTerrain": "mesa",
+   "fortRelief": "hill",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 44.81,
+    "ringShare": 0.983,
+    "flatShare": 0.337,
+    "steepShare": 0.005,
+    "lag20": 3.97,
+    "lag80": 13.454,
+    "lag320": 25.344,
+    "radial": 0.541
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 308470,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-hill-3",
+   "fortTerrain": "mesa",
+   "fortRelief": "hill",
+   "generationMs": 216,
+   "form": {
+    "reliefMeters": 45.07,
+    "ringShare": 1.019,
+    "flatShare": 0.423,
+    "steepShare": 0.001,
+    "lag20": 3.637,
+    "lag80": 13.094,
+    "lag320": 26.99,
+    "radial": 0.042
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 309049,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-upland-0",
+   "fortTerrain": "mesa",
+   "fortRelief": "upland",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 95.94,
+    "ringShare": 1.015,
+    "flatShare": 0.381,
+    "steepShare": 0.22,
+    "lag20": 7.25,
+    "lag80": 25.285,
+    "lag320": 57.649,
+    "radial": 0.105
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 325248,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-upland-1",
+   "fortTerrain": "mesa",
+   "fortRelief": "upland",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 84.89,
+    "ringShare": 1.05,
+    "flatShare": 0.397,
+    "steepShare": 0.144,
+    "lag20": 6.299,
+    "lag80": 22.283,
+    "lag320": 49.916,
+    "radial": 0.064
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 323013,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-upland-2",
+   "fortTerrain": "mesa",
+   "fortRelief": "upland",
+   "generationMs": 233,
+   "form": {
+    "reliefMeters": 99.76,
+    "ringShare": 1.014,
+    "flatShare": 0.324,
+    "steepShare": 0.238,
+    "lag20": 7.565,
+    "lag80": 26.821,
+    "lag320": 60.395,
+    "radial": 0.082
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 332211,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-upland-3",
+   "fortTerrain": "mesa",
+   "fortRelief": "upland",
+   "generationMs": 219,
+   "form": {
+    "reliefMeters": 103.61,
+    "ringShare": 0.988,
+    "flatShare": 0.336,
+    "steepShare": 0.268,
+    "lag20": 8.111,
+    "lag80": 28.481,
+    "lag320": 58.388,
+    "radial": 0.197
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 336364,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-mountain-0",
+   "fortTerrain": "mesa",
+   "fortRelief": "mountain",
+   "generationMs": 213,
+   "form": {
+    "reliefMeters": 182.38,
+    "ringShare": 0.947,
+    "flatShare": 0.112,
+    "steepShare": 0.478,
+    "lag20": 10.708,
+    "lag80": 38.178,
+    "lag320": 88.949,
+    "radial": 0.323
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 355037,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-mountain-1",
+   "fortTerrain": "mesa",
+   "fortRelief": "mountain",
+   "generationMs": 217,
+   "form": {
+    "reliefMeters": 172.53,
+    "ringShare": 0.98,
+    "flatShare": 0.157,
+    "steepShare": 0.467,
+    "lag20": 10.415,
+    "lag80": 36.076,
+    "lag320": 79.586,
+    "radial": 0.382
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 349504,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-mountain-2",
+   "fortTerrain": "mesa",
+   "fortRelief": "mountain",
+   "generationMs": 216,
+   "form": {
+    "reliefMeters": 159.56,
+    "ringShare": 0.975,
+    "flatShare": 0.19,
+    "steepShare": 0.403,
+    "lag20": 10.046,
+    "lag80": 35.353,
+    "lag320": 84.409,
+    "radial": 0.136
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 355261,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-mesa-mountain-3",
+   "fortTerrain": "mesa",
+   "fortRelief": "mountain",
+   "generationMs": 245,
+   "form": {
+    "reliefMeters": 179.98,
+    "ringShare": 0.979,
+    "flatShare": 0.141,
+    "steepShare": 0.466,
+    "lag20": 10.235,
+    "lag80": 34.399,
+    "lag320": 79.686,
+    "radial": 0.257
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 350547,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-hill-0",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "hill",
+   "generationMs": 232,
+   "form": {
+    "reliefMeters": 63.51,
+    "ringShare": 1,
+    "flatShare": 0.245,
+    "steepShare": 0.002,
+    "lag20": 2.379,
+    "lag80": 8.055,
+    "lag320": 20.511,
+    "radial": 0.194
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 299157,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-hill-1",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "hill",
+   "generationMs": 225,
+   "form": {
+    "reliefMeters": 57.4,
+    "ringShare": 0.967,
+    "flatShare": 0.268,
+    "steepShare": 0.006,
+    "lag20": 2.222,
+    "lag80": 7.323,
+    "lag320": 16.902,
+    "radial": 0.305
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 307993,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-hill-2",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "hill",
+   "generationMs": 221,
+   "form": {
+    "reliefMeters": 58.43,
+    "ringShare": 0.998,
+    "flatShare": 0.207,
+    "steepShare": 0.006,
+    "lag20": 2.219,
+    "lag80": 7.414,
+    "lag320": 18.471,
+    "radial": 0.192
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 308766,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-hill-3",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "hill",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 62.29,
+    "ringShare": 0.928,
+    "flatShare": 0.288,
+    "steepShare": 0.005,
+    "lag20": 2.173,
+    "lag80": 7.319,
+    "lag320": 18.638,
+    "radial": 0.361
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 309026,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-upland-0",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "upland",
+   "generationMs": 222,
+   "form": {
+    "reliefMeters": 110.5,
+    "ringShare": 0.996,
+    "flatShare": 0.153,
+    "steepShare": 0.032,
+    "lag20": 4.44,
+    "lag80": 15.175,
+    "lag320": 39.253,
+    "radial": 0.179
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 310905,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-upland-1",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "upland",
+   "generationMs": 228,
+   "form": {
+    "reliefMeters": 109.1,
+    "ringShare": 0.969,
+    "flatShare": 0.159,
+    "steepShare": 0.025,
+    "lag20": 4.008,
+    "lag80": 13.596,
+    "lag320": 31.599,
+    "radial": 0.224
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 316584,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-upland-2",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "upland",
+   "generationMs": 225,
+   "form": {
+    "reliefMeters": 115.99,
+    "ringShare": 0.94,
+    "flatShare": 0.162,
+    "steepShare": 0.025,
+    "lag20": 3.817,
+    "lag80": 12.855,
+    "lag320": 33.268,
+    "radial": 0.311
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 317730,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-upland-3",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "upland",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 103.95,
+    "ringShare": 0.972,
+    "flatShare": 0.176,
+    "steepShare": 0.019,
+    "lag20": 3.887,
+    "lag80": 13.218,
+    "lag320": 36.445,
+    "radial": 0.307
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 318398,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-mountain-0",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "mountain",
+   "generationMs": 220,
+   "form": {
+    "reliefMeters": 167.36,
+    "ringShare": 1.015,
+    "flatShare": 0.068,
+    "steepShare": 0.093,
+    "lag20": 6.657,
+    "lag80": 22.865,
+    "lag320": 61.8,
+    "radial": 0.119
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 342876,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-mountain-1",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "mountain",
+   "generationMs": 221,
+   "form": {
+    "reliefMeters": 187.92,
+    "ringShare": 1.035,
+    "flatShare": 0.098,
+    "steepShare": 0.163,
+    "lag20": 7.198,
+    "lag80": 24.951,
+    "lag320": 61.516,
+    "radial": 0.2
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 345729,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-mountain-2",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "mountain",
+   "generationMs": 223,
+   "form": {
+    "reliefMeters": 165.75,
+    "ringShare": 0.974,
+    "flatShare": 0.195,
+    "steepShare": 0.112,
+    "lag20": 6.338,
+    "lag80": 21.744,
+    "lag320": 56.27,
+    "radial": 0.261
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 335944,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  },
+  {
+   "seed": "scarp-pinnacle-mountain-3",
+   "fortTerrain": "pinnacle",
+   "fortRelief": "mountain",
+   "generationMs": 222,
+   "form": {
+    "reliefMeters": 217.1,
+    "ringShare": 0.792,
+    "flatShare": 0.107,
+    "steepShare": 0.189,
+    "lag20": 7.52,
+    "lag80": 26.814,
+    "lag320": 75.798,
+    "radial": 0.564
+   },
+   "site": null,
+   "bareSite": null,
+   "reliefParts": [
+    "lattice"
+   ],
+   "earthworks": {},
+   "roads": [],
+   "wayUp": null,
+   "approachOver15Share": null,
+   "drawnRoadGapMeters": null,
+   "riverClimbMeters": 0,
+   "rivers": 0,
+   "hasSea": false,
+   "documentBytes": 344393,
+   "wallWaterViolations": 0,
+   "bridges": 0,
+   "bridgeViolations": []
+  }
+ ],
+ "terrains": [
+  {
+   "archetype": "alluvial-plain",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 42.61,
+    "ringShare": 1.076,
+    "flatShare": 0.54,
+    "steepShare": 0,
+    "lag20": 1.372,
+    "lag80": 4.698,
+    "lag320": 11.576,
+    "radial": 0.06
+   }
+  },
+  {
+   "archetype": "alluvial-plain",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 58.58,
+    "ringShare": 1.078,
+    "flatShare": 0.322,
+    "steepShare": 0,
+    "lag20": 1.886,
+    "lag80": 6.512,
+    "lag320": 16.017,
+    "radial": 0.057
+   }
+  },
+  {
+   "archetype": "rolling-hills",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 94.39,
+    "ringShare": 1.02,
+    "flatShare": 0.031,
+    "steepShare": 0.001,
+    "lag20": 3.23,
+    "lag80": 12.118,
+    "lag320": 29.808,
+    "radial": 0.186
+   }
+  },
+  {
+   "archetype": "rolling-hills",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 131.27,
+    "ringShare": 1.02,
+    "flatShare": 0.017,
+    "steepShare": 0.004,
+    "lag20": 4.478,
+    "lag80": 16.91,
+    "lag320": 41.656,
+    "radial": 0.187
+   }
+  },
+  {
+   "archetype": "river-confluence",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 108.4,
+    "ringShare": 0.866,
+    "flatShare": 0.154,
+    "steepShare": 0.027,
+    "lag20": 3.949,
+    "lag80": 14.12,
+    "lag320": 28.038,
+    "radial": 0.206
+   }
+  },
+  {
+   "archetype": "river-confluence",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 152.6,
+    "ringShare": 0.869,
+    "flatShare": 0.082,
+    "steepShare": 0.087,
+    "lag20": 5.549,
+    "lag80": 19.715,
+    "lag320": 39.081,
+    "radial": 0.203
+   }
+  },
+  {
+   "archetype": "omega-meander",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 97.29,
+    "ringShare": 0.849,
+    "flatShare": 0.344,
+    "steepShare": 0.144,
+    "lag20": 6.181,
+    "lag80": 20.351,
+    "lag320": 30.783,
+    "radial": 0.378
+   }
+  },
+  {
+   "archetype": "omega-meander",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 135.48,
+    "ringShare": 0.85,
+    "flatShare": 0.263,
+    "steepShare": 0.228,
+    "lag20": 8.435,
+    "lag80": 28.183,
+    "lag320": 42.82,
+    "radial": 0.381
+   }
+  },
+  {
+   "archetype": "deep-gorge",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 147,
+    "ringShare": 0.87,
+    "flatShare": 0.031,
+    "steepShare": 0.148,
+    "lag20": 9.01,
+    "lag80": 26.091,
+    "lag320": 47.283,
+    "radial": 0.299
+   }
+  },
+  {
+   "archetype": "deep-gorge",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 204.99,
+    "ringShare": 0.866,
+    "flatShare": 0.016,
+    "steepShare": 0.178,
+    "lag20": 12.468,
+    "lag80": 36.068,
+    "lag320": 65.631,
+    "radial": 0.3
+   }
+  },
+  {
+   "archetype": "lakeside",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 182.6,
+    "ringShare": 0.941,
+    "flatShare": 0.042,
+    "steepShare": 0.072,
+    "lag20": 5.95,
+    "lag80": 21.521,
+    "lag320": 57.796,
+    "radial": 0.226
+   }
+  },
+  {
+   "archetype": "lakeside",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 255.7,
+    "ringShare": 0.937,
+    "flatShare": 0.023,
+    "steepShare": 0.245,
+    "lag20": 8.225,
+    "lag80": 30.001,
+    "lag320": 80.783,
+    "radial": 0.227
+   }
+  },
+  {
+   "archetype": "escarpment-cliff",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 88.17,
+    "ringShare": 0.963,
+    "flatShare": 0.386,
+    "steepShare": 0.05,
+    "lag20": 4.079,
+    "lag80": 13.536,
+    "lag320": 37.256,
+    "radial": 0.159
+   }
+  },
+  {
+   "archetype": "escarpment-cliff",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 116.91,
+    "ringShare": 1.013,
+    "flatShare": 0.232,
+    "steepShare": 0.099,
+    "lag20": 5.273,
+    "lag80": 18.11,
+    "lag320": 49.906,
+    "radial": 0.167
+   }
+  },
+  {
+   "archetype": "isolated-crag",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 95.39,
+    "ringShare": 0.821,
+    "flatShare": 0.225,
+    "steepShare": 0.012,
+    "lag20": 2.93,
+    "lag80": 10.27,
+    "lag320": 20.472,
+    "radial": 0.077
+   }
+  },
+  {
+   "archetype": "isolated-crag",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 133.62,
+    "ringShare": 0.823,
+    "flatShare": 0.121,
+    "steepShare": 0.05,
+    "lag20": 4.084,
+    "lag80": 14.363,
+    "lag320": 28.676,
+    "radial": 0.077
+   }
+  },
+  {
+   "archetype": "mountain-range",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 178.91,
+    "ringShare": 1.054,
+    "flatShare": 0.015,
+    "steepShare": 0.054,
+    "lag20": 5.768,
+    "lag80": 20.548,
+    "lag320": 52.374,
+    "radial": 0.055
+   }
+  },
+  {
+   "archetype": "mountain-range",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 249.73,
+    "ringShare": 1.06,
+    "flatShare": 0.007,
+    "steepShare": 0.196,
+    "lag20": 7.931,
+    "lag80": 28.639,
+    "lag320": 73.137,
+    "radial": 0.054
+   }
+  },
+  {
+   "archetype": "coastal-pass",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 271.23,
+    "ringShare": 1.02,
+    "flatShare": 0.102,
+    "steepShare": 0.217,
+    "lag20": 7.484,
+    "lag80": 26.2,
+    "lag320": 98.321,
+    "radial": 0.008
+   }
+  },
+  {
+   "archetype": "coastal-pass",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 366.13,
+    "ringShare": 1.018,
+    "flatShare": 0.1,
+    "steepShare": 0.399,
+    "lag20": 10.398,
+    "lag80": 36.316,
+    "lag320": 135.394,
+    "radial": 0.01
+   }
+  },
+  {
+   "archetype": "mountain-pass",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 148.63,
+    "ringShare": 0.823,
+    "flatShare": 0.036,
+    "steepShare": 0.027,
+    "lag20": 5.493,
+    "lag80": 20.302,
+    "lag320": 59.662,
+    "radial": 0.485
+   }
+  },
+  {
+   "archetype": "mountain-pass",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 208.12,
+    "ringShare": 0.824,
+    "flatShare": 0.02,
+    "steepShare": 0.162,
+    "lag20": 7.612,
+    "lag80": 28.268,
+    "lag320": 83.412,
+    "radial": 0.487
+   }
+  },
+  {
+   "archetype": "coastal-headland",
+   "reliefClass": "upland",
+   "form": {
+    "reliefMeters": 131.04,
+    "ringShare": 0.716,
+    "flatShare": 0.26,
+    "steepShare": 0.039,
+    "lag20": 4.88,
+    "lag80": 15.817,
+    "lag320": 39.638,
+    "radial": 0.48
+   }
+  },
+  {
+   "archetype": "coastal-headland",
+   "reliefClass": "mountain",
+   "form": {
+    "reliefMeters": 160.28,
+    "ringShare": 0.695,
+    "flatShare": 0.187,
+    "steepShare": 0.056,
+    "lag20": 6.03,
+    "lag80": 19.722,
+    "lag320": 48.59,
+    "radial": 0.505
+   }
+  }
+ ]
+}

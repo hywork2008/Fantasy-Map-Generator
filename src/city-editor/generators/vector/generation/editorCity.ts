@@ -1,5 +1,6 @@
 import { compactBlockScale, usesCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { resolveFortTerrainArchetype } from "@/city-editor/generators/vector/terrain/fortTerrainArchetypes";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { SettlementGroup, TerrainGenerationSettings } from "@/city-editor/types/generationSettings";
@@ -221,4 +222,42 @@ export function vectorTerrainRequest(
       }
     }
   };
+}
+
+/**
+ * A fort's natural ground, asked for by `fortGround: "natural"`; undefined where the fort is generated as before. The
+ * castle is not laid on it yet (docs/plan/ce-meshless-natural-fort-terrain.md §10, N1).
+ */
+export function vectorFortGroundRequest(
+  editorInput: VectorEditorGenerationInput | undefined,
+  seed: string,
+  settlementGroup?: SettlementGroup
+): VectorTerrainRequest | undefined {
+  const settings = editorInput?.settings;
+  if (settings?.fortGround !== "natural") return undefined;
+  const group = resolveVectorSettlementGroup({ ...settings, ...(settlementGroup ? { settlementGroup } : {}) });
+  if (group !== "fort") return undefined;
+  const { descriptor, config } = settings,
+    river = descriptor ? descriptor.rivers.length > 0 : config.rivers.length > 0,
+    sea = descriptor ? descriptor.waterbody?.kind === "ocean" : config.coast !== "none",
+    landform = resolveFortTerrainArchetype({
+      seed,
+      fortTerrain: settings.fortTerrain,
+      hasRivers: river,
+      hasCoast: sea,
+      castleStyle: settings.castle?.style,
+      siteTerrain: settings.castle?.siteTerrain,
+      approachMode: settings.castle?.approachMode,
+      elevationPreset: settings.elevationPreset,
+      terrainTemplate: settings.terrainField?.template,
+      natural: true
+    });
+  if (!landform) return undefined;
+  const request = vectorTerrainRequest(editorInput, {
+    seed,
+    // An FMG city keeps its own heights (§8); the landform is drawn only where the map gives none.
+    terrainGeneration: {}
+  });
+  request.task.settings.fort = { landform, reliefClass: settings.fortRelief, river, sea };
+  return request;
 }

@@ -904,6 +904,12 @@
         "fortTerrain": "Fort terrain",
         "fortTerrainHint": "Broad stronghold terrain (1–2 km) generated around a fort. Automatic picks an archetype matching rivers, coast and castle style; Off disables broad stronghold terrain.",
         "fortTerrainOnlyForFort": "Only used when the settlement group resolves to Fort.",
+        "fortGround": "Fort ground (in development)",
+        "fortGroundHint": "Natural country lays the land first and does not build the castle, roads or huts yet. For checking the terrain only.",
+        "fortGrounds": {
+          "legacy": "As before",
+          "natural": "Natural country (terrain only)"
+        },
         "fortRelief": "Fort relief",
         "fortReliefHint": "How high the fort's castle stands over the meeting of its roads below. Automatic draws it by the landform (for an FMG town, by the surrounding heights). Used only when Fort terrain builds stronghold terrain.",
         "fortReliefs": {

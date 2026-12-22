@@ -13,6 +13,8 @@ export interface FortArchetypeResolveInput {
   approachMode?: FortApproachMode;
   elevationPreset?: ElevationPreset;
   terrainTemplate?: TerrainTemplateId;
+  /** The ground is natural country (`fortGround`): landforms that stand alone by nature are drawn less often. */
+  natural?: boolean;
 }
 
 /** Inland weights (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §7.2), the steep landforms included. */
@@ -27,6 +29,13 @@ const ARCHETYPE_WEIGHTS_INLAND: Partial<Record<FortTerrainArchetype, number>> = 
   mesa: 6,
   pinnacle: 4,
   "lowland-moated": 10
+};
+
+/** Lone hills (`summit-crag`, `mesa`, `pinnacle`) in natural country: under a fifth together
+ * (docs/plan/ce-meshless-natural-fort-terrain.md §4.2). */
+const ARCHETYPE_WEIGHTS_INLAND_NATURAL: Partial<Record<FortTerrainArchetype, number>> = {
+  ...ARCHETYPE_WEIGHTS_INLAND,
+  "summit-crag": 9
 };
 
 /**
@@ -133,7 +142,7 @@ export function resolveFortTerrainArchetype(input: FortArchetypeResolveInput): F
   } else if (hasRivers) {
     weights = { ...ARCHETYPE_WEIGHTS_RIVER };
   } else {
-    weights = { ...ARCHETYPE_WEIGHTS_INLAND };
+    weights = { ...(input.natural ? ARCHETYPE_WEIGHTS_INLAND_NATURAL : ARCHETYPE_WEIGHTS_INLAND) };
   }
 
   // Filter by explicit ElevationPreset compatibility (§6.1).

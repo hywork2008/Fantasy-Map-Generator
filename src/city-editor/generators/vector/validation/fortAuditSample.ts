@@ -9,10 +9,14 @@ import { defaultPopulationSettings } from "@/city-editor/generators/populationPl
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
-import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import {
+  defaultVectorCityChoices,
+  vectorCityRequest,
+  vectorFortGroundRequest
+} from "@/city-editor/generators/vector/generation/editorCity";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
+import type { FortGround, FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { densify } from "./fortCurtainMetrics";
@@ -31,7 +35,8 @@ export function generateAuditFort(
   seed: string,
   fortTerrain: FortTerrainSetting,
   fortRelief: FortReliefClass,
-  route: FortAuditRoute
+  route: FortAuditRoute,
+  fortGround: FortGround = "legacy"
 ) {
   const settings: GenerationSettings = {
     ...defaultGenerationSettings(),
@@ -51,6 +56,11 @@ export function generateAuditFort(
     features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
   });
   const editorInput = { seed, settings, frame: FRAME, lotOccupancy: 1, frameScale: 1 };
+  if (fortGround === "natural") {
+    const ground = vectorFortGroundRequest({ ...editorInput, settings: { ...settings, fortGround } }, seed);
+    if (!ground) throw new Error("natural ground expected");
+    return dispatchVectorGeneration(ground.source, ground.task).document;
+  }
   const request = vectorCityRequest(
     editorInput,
     {

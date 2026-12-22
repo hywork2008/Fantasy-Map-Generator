@@ -54,6 +54,13 @@ export function isFortTerrainSetting(value: unknown): value is FortTerrainSettin
   return typeof value === "string" && (FORT_TERRAIN_SETTINGS as readonly string[]).includes(value);
 }
 
+/**
+ * How a fort's ground is made, while the natural one is being built (docs/plan/ce-meshless-natural-fort-terrain.md
+ * §8): `legacy` (default) raises a hill for the castle; `natural` lays country first, as yet without the castle.
+ */
+export const FORT_GROUNDS = ["legacy", "natural"] as const;
+export type FortGround = (typeof FORT_GROUNDS)[number];
+
 /** Terrain archetypes for CE meshless Terrain mode (`docs/plan/ce-meshless-terrain-mode.md` §3). */
 export const TERRAIN_ARCHETYPES = [
   "alluvial-plain",
@@ -180,6 +187,8 @@ export interface GenerationSettings {
   /** How high a fort's stronghold stands (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §13); absent is
    * `auto`. Read only where `fortTerrain` builds the stronghold's ground. */
   fortRelief?: FortReliefSetting;
+  /** Development switch for a fort's natural ground; absent is `legacy`. */
+  fortGround?: FortGround;
   /** Heightmap-first terrain choices for CE meshless `mode === "terrain"` (docs/plan/ce-meshless-terrain-mode.md). */
   terrainGeneration?: TerrainGenerationSettings;
   /**

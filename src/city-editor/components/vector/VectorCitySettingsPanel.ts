@@ -59,8 +59,10 @@ import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
   type ElevationPreset,
+  FORT_GROUNDS,
   FORT_RELIEF_SETTINGS,
   FORT_TERRAIN_SETTINGS,
+  type FortGround,
   type FortReliefSetting,
   type FortTerrainSetting,
   type SettlementGroup,
@@ -289,6 +291,20 @@ export function createVectorCitySettingsPanel(
         else s().fortRelief = v;
       },
       v => text(`fortReliefs.${v}`)
+    )
+  );
+  // Development switch: the fort's natural ground, without its castle until that stage is built
+  // (docs/plan/ce-meshless-natural-fort-terrain.md §8).
+  const fortGroundControl = add(
+    select<FortGround>(
+      "fortGround",
+      FORT_GROUNDS,
+      () => s().fortGround ?? "legacy",
+      v => {
+        if (v === "legacy") delete s().fortGround;
+        else s().fortGround = v;
+      },
+      v => text(`fortGrounds.${v}`)
     )
   );
   // Heightmap-first Terrain mode controls (`docs/plan/ce-meshless-terrain-mode.md` §6.2).
@@ -1053,6 +1069,8 @@ export function createVectorCitySettingsPanel(
       : isFortGroup
         ? text("fortReliefHint")
         : text("fortTerrainOnlyForFort");
+    (fortGroundControl.element as HTMLSelectElement).disabled = !fortStrongholdActive;
+    fortGroundControl.element.title = isFortGroup ? text("fortGroundHint") : text("fortTerrainOnlyForFort");
     const built = fortStrongholdActive ? read().context.fortStronghold : undefined;
     reliefNote.hidden = !built;
     reliefNote.textContent = built
@@ -1188,6 +1206,7 @@ export function createVectorCitySettingsPanel(
       "landform",
       "fortTerrain",
       "fortRelief",
+      "fortGround",
       "elevationRelief",
       "approachBearings",
       "forest",

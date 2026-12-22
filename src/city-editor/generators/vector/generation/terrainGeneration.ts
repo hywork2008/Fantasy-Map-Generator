@@ -17,6 +17,11 @@ import {
   extractThresholdPolygons
 } from "@/city-editor/generators/vector/terrain/heightmapHydrology";
 import {
+  buildNaturalFortGround,
+  NATURAL_FORT_GRID_SIZE
+} from "@/city-editor/generators/vector/terrain/naturalFortGround";
+import { resolveFortReliefClass } from "@/city-editor/generators/vector/terrain/strongholdBlueprint";
+import {
   buildTerrainArchetypePlan,
   type TerrainArchetypePlan
 } from "@/city-editor/generators/vector/terrain/terrainArchetypes";
@@ -24,6 +29,8 @@ import { assertVectorDocument } from "@/city-editor/generators/vector/validation
 import type { BurgSiteDescriptor, BurgSiteTerrain } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type {
+  FortReliefSetting,
+  FortTerrainArchetype,
   TerrainArchetype,
   TerrainGenerationSettings,
   TerrainReliefClass
@@ -43,6 +50,74 @@ export interface VectorTerrainTaskSettings {
   terrainGeneration?: Partial<TerrainGenerationSettings>;
   forestSettings?: Partial<ForestSettings>;
   reliefScale?: number;
+  /** Ground for a fort: the landform names the country instead of `terrainGeneration.archetype`. */
+  fort?: FortGroundChoice;
+}
+
+/** A fort's natural ground as chosen (docs/plan/ce-meshless-natural-fort-terrain.md §4). */
+export interface FortGroundChoice {
+  landform: FortTerrainArchetype;
+  reliefClass?: FortReliefSetting;
+  river: boolean;
+  sea: boolean;
+}
+
+/** The Terrain mode archetype nearest to a fort's landform, which the document's terrain summary names. */
+const TERRAIN_OF_LANDFORM: Record<FortTerrainArchetype, TerrainArchetype> = {
+  "ridge-crest": "mountain-range",
+  "spur-fort": "river-confluence",
+  "river-bend": "omega-meander",
+  "escarpment-edge": "escarpment-cliff",
+  "cuesta-crest": "escarpment-cliff",
+  mesa: "escarpment-cliff",
+  "mountain-pass": "mountain-pass",
+  "coastal-headland": "coastal-headland",
+  "crag-and-tail": "isolated-crag",
+  "summit-crag": "isolated-crag",
+  pinnacle: "isolated-crag",
+  "lowland-moated": "alluvial-plain"
+};
+
+/** A fort's landform laid on `grid`, as a plan the rest of the generation reads. */
+function fortGroundPlan(
+  settings: VectorTerrainTaskSettings,
+  fort: FortGroundChoice,
+  extentMeters: number,
+  reliefScale: number,
+  grid: HeightmapGrid
+): TerrainArchetypePlan {
+  const reliefClass = resolveFortReliefClass(settings.seed, fort.landform, fort.reliefClass),
+    ground = buildNaturalFortGround({
+      seed: settings.seed,
+      landform: fort.landform,
+      reliefClass,
+      extentMeters,
+      reliefScale,
+      river: fort.river,
+      sea: fort.sea
+    });
+  grid.elevations.set(ground.grid.elevations);
+  return {
+    archetype: TERRAIN_OF_LANDFORM[fort.landform],
+    reliefClass: fort.landform === "lowland-moated" ? "lowland" : reliefClass,
+    waterPreset: ground.hasSea ? "coast" : ground.river ? "river" : "none",
+    seaSide: "east",
+    riverCount: ground.river ? 1 : 0,
+    ops: [],
+    ...(ground.hasSea
+      ? { standingWater: { waterLevelMeters: 0, minLakeAreaMeters2: 1200, minIslandAreaMeters2: 280 } }
+      : {}),
+    ...(ground.river
+      ? {
+          riverOptions: {
+            mode: "guided",
+            guideLines: [ground.river],
+            guideSearchHalfWidthMeters: 18,
+            minLengthMeters: 160
+          }
+        }
+      : {})
+  };
 }
 
 const DEFAULT_TERRAIN_EXTENT_METERS = 1200;
@@ -340,7 +415,7 @@ export function applyTerrainWoodland(
 
 /**
  * Generates a pure terrain VectorCityDocument (meshless Terrain mode):
- * builds a single-tier 129x129 heightmap lattice, derives heightmap-aligned rivers/lakes/coast,
+ * builds a single-tier heightmap lattice (129x129; a fort's ground 257x257), derives heightmap-aligned rivers/lakes/coast,
  * populates surroundings woodland avoiding water and steep cliffs, and leaves urban/settlement empty.
  */
 export function generateVectorTerrain(
@@ -357,7 +432,11 @@ export function generateVectorTerrain(
   const archetypeChoice = settings.terrainGeneration?.archetype ?? "auto";
   const isFmgAuto = Boolean(settings.descriptor) && archetypeChoice === "auto";
 
-  const grid = createHeightmapGrid([0, 0], extentMeters, TERRAIN_STANDARD_GRID_SIZE);
+  const grid = createHeightmapGrid(
+    [0, 0],
+    extentMeters,
+    settings.fort ? NATURAL_FORT_GRID_SIZE : TERRAIN_STANDARD_GRID_SIZE
+  );
   let doc: VectorCityDocument;
   let plan: TerrainArchetypePlan | undefined;
 
@@ -420,7 +499,9 @@ export function generateVectorTerrain(
   } else {
     doc = createVectorDocument(settings.seed, extentMeters);
     doc.context.historicalPeriod = settings.historicalPeriod ?? settings.descriptor?.historicalPeriod ?? "highMedieval";
-    plan = buildTerrainArchetypePlan(settings.seed, extentMeters, settings.terrainGeneration, reliefScale);
+    plan = settings.fort
+      ? fortGroundPlan(settings, settings.fort, extentMeters, reliefScale, grid)
+      : buildTerrainArchetypePlan(settings.seed, extentMeters, settings.terrainGeneration, reliefScale);
 
     plan.baseField?.(grid);
     applyHeightmapOps(grid, plan.ops, `${settings.seed}:terrain:${plan.archetype}`);
