@@ -3837,9 +3837,10 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
           // The town and the state buy the nails and horseshoes their works wear out (same §7.5).
+          // The parishes buy their village churches' lead from the tithe (mineral-earth-composition.md §13).
           {
             id: "settleIronwareHouseholds",
-            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold", "lordPurse"],
             run: () => settleIronwareHouseholds()
           },
           {

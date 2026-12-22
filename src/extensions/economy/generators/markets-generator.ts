@@ -124,7 +124,7 @@ import {
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
 import { withGrazingAllocationCache } from "./husbandry";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
-import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
+import { getIronwareTradeDemandByMarket, getParishLeadDemandByMarket } from "./ironwareTradeDemand";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
 import { isLuxuryValueDemandEnabled, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
@@ -2268,6 +2268,12 @@ export class MarketsModule {
     const metalDemandByMarket = this.collectOutstandingStateMetallurgDemand(goods);
     this.addCalibratedMetalInputDemand(goods, metalDemandByMarket);
     this.addSmelterOreDemand(goods, metalDemandByMarket);
+    // The village churches' lead is bought by the parish, not by a craft (mineral-earth-composition.md §13).
+    for (const [marketId, byGood] of getParishLeadDemandByMarket()) {
+      const demandByGood = metalDemandByMarket.get(marketId) ?? new Map<number, number>();
+      for (const [goodId, units] of byGood) demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
+      metalDemandByMarket.set(marketId, demandByGood);
+    }
     // The first pricing after world birth opens these goods at their settled stock (startLineStock.ts).
     // Slaughter by-products and the goods the towns buy to a target, priced from the towns'
     // targets against stock (docs/plan/byproduct-prices.md §3).

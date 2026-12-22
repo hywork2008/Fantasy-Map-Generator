@@ -5,7 +5,7 @@
  * nails, cauldrons and horseshoes piled up where the iron was.
  */
 
-import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import {
   getAnnualLotsPerTownPerson,
   getGoodDemandCalibration,
@@ -16,11 +16,14 @@ import { laborPeople } from "./craftScale";
 import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
+import { getRuralPopulationByMarket } from "./householdWealth";
 import { getIronToolsDemandShareForMarket } from "./ironToolsDemand";
 import {
   getHouseholdIronwareMonthlyLots,
+  getParishLeadMonthlyTons,
   getTownPopulationByMarket,
-  HOUSEHOLD_IRONWARE_GOODS
+  HOUSEHOLD_IRONWARE_GOODS,
+  PARISH_LEAD_GOOD
 } from "./ironwareHouseholds";
 import type { Market } from "./marketTypes";
 
@@ -52,6 +55,25 @@ export function getTownIronwareMonthlyLots(
   const town = (laborTownPeople * annual) / 12;
   const farm = country ? (laborTownPeople * Math.max(0, getMarketBuyerFactor(market) - 1) * annual) / 12 : 0;
   return { town, farm };
+}
+
+/**
+ * Each market's month of the village churches' lead (Lead Ingot tonnes) that its parish buys
+ * (`settleIronwareHouseholds`, docs/plan/mineral-earth-composition.md §13): trade demand, and the raw-goods pricing
+ * demand of the markets (markets-generator.ts), as a Lead Ingot is priced with the ores and ingots.
+ */
+export function getParishLeadDemandByMarket(): Map<number, Map<number, number>> {
+  const demand = new Map<number, Map<number, number>>();
+  const lead = getGoods().find(good => good.name === PARISH_LEAD_GOOD);
+  if (!lead || !isGoodEnabled(lead)) return demand;
+  const rate = Math.max(1, getWorldContext().populationRate ?? 1000);
+  const ruralPoints = getRuralPopulationByMarket(getMarketCellColumn());
+  for (const market of getMarkets()) {
+    if (!market) continue;
+    const tons = getParishLeadMonthlyTons((ruralPoints.get(market.i) ?? 0) * rate);
+    if (tons > 0) demand.set(market.i, new Map([[lead.i, tons]]));
+  }
+  return demand;
 }
 
 /**
@@ -100,6 +122,10 @@ export function getIronwareTradeDemandByMarket({
     for (const [name, good] of household) {
       if (good) add(market.i, good.i, getHouseholdIronwareMonthlyLots(name, market, people));
     }
+  }
+  // The village churches' lead, bought by the parish (mineral-earth-composition.md §13).
+  for (const [marketId, byGood] of getParishLeadDemandByMarket()) {
+    for (const [goodId, units] of byGood) add(marketId, goodId, units);
   }
   if (!horseGoods) return demand;
   for (const entries of getHorseMarketsByState().values()) {

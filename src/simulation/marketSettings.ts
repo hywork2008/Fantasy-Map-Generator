@@ -450,6 +450,11 @@ export type MarketSettings = {
   startToolsTreasuryShare: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
   townLeadKgPerPerson: number;
+  /**
+   * Lead the village churches' roofs, gutters and window leads take a country person a year, kg, bought by the parish
+   * out of its tithe (docs/plan/mineral-earth-composition.md §13; model).
+   */
+  parishLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
   townPewterKgPerPerson: number;
   /**
@@ -1142,6 +1147,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   startToolsStockMonths: 12,
   startToolsTreasuryShare: 0.5,
   townLeadKgPerPerson: PER_PERSON_NEEDS.townLead.amount,
+  parishLeadKgPerPerson: PER_PERSON_NEEDS.parishLead.amount,
   townPewterKgPerPerson: PER_PERSON_NEEDS.townPewter.amount,
   bronzeCastingsKgPerPerson: PER_PERSON_NEEDS.bronzeCastings.amount,
   armsKgPerSoldier: 10,
@@ -1400,6 +1406,7 @@ export const MARKET_SETTING_LIMITS = {
   startToolsStockMonths: { min: 0, max: 36, step: 1 },
   startToolsTreasuryShare: { min: 0, max: 5, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
+  parishLeadKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
   bronzeCastingsKgPerPerson: { min: 0, max: 0.05, step: 0.001 },
   smithIronLaborDaysPerKg: { min: 0.1, max: 3, step: 0.005 },
@@ -1979,6 +1986,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     startToolsStockMonths: clamp("startToolsStockMonths", parsed.startToolsStockMonths),
     startToolsTreasuryShare: clamp("startToolsTreasuryShare", parsed.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
+    parishLeadKgPerPerson: clamp("parishLeadKgPerPerson", parsed.parishLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
     bronzeCastingsKgPerPerson: clamp("bronzeCastingsKgPerPerson", parsed.bronzeCastingsKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
@@ -2264,6 +2272,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     startToolsStockMonths: clamp("startToolsStockMonths", next.startToolsStockMonths),
     startToolsTreasuryShare: clamp("startToolsTreasuryShare", next.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
+    parishLeadKgPerPerson: clamp("parishLeadKgPerPerson", next.parishLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
     bronzeCastingsKgPerPerson: clamp("bronzeCastingsKgPerPerson", next.bronzeCastingsKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),

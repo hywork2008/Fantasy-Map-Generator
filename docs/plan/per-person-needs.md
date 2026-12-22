@@ -66,6 +66,7 @@
 | 釘 | 0.05 kg | 町 | 造船の注文が上に乗る | 鍛冶（Nails） | 同上。史料で確かめていない |
 | 白鑞の器 | 0.02 kg | 町の人 | — | 白鑞の職人 | `townPewterKgPerPerson` |
 | 鉛 | 0.1 kg | 町の人 | — | 鉛の職人 | `townLeadKgPerPerson` |
+| 村の教会の鉛 | 0.05 kg | 田舎の人 | — | 教区が十分の一税で買う | `parishLeadKgPerPerson`（市場の設定）。[mineral-earth-composition.md](mineral-earth-composition.md) §13 |
 | 鐘と鋳物の青銅（新しい金属） | 0.003 kg | 全員 | — | 青銅の鋳物師（Bronze） | `bronzeCastingsKgPerPerson`（市場の設定）。[mineral-earth-composition.md](mineral-earth-composition.md) §10 |
 | 陶器 | 約2 kg | 町 | — | 陶工（Ceramics） | `GOOD_DEMAND_CALIBRATION` |
 | 民兵の武具 | 0.056 kg（25年で入れ替え） | 市場の全員 | — | 鍛冶（Arms） | `militiaArmsKgPerPerson`、`armsLifetimeYears` |

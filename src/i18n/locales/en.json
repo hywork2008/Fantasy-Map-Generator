@@ -2524,6 +2524,8 @@
     "harnessLifetimeYearsTip": "Years a horse harness lasts. The State replaces its riders' harness, and buys the harness of the grown horses from its farm budget. 10 is an assumption.",
     "townLeadKgPerPerson": "Town building lead (kg a person a year)",
     "townLeadKgPerPersonTip": "Kilograms of lead the roofs, gutters, pipes and window leads of the towns and churches take a town person a year. The town builders draw it from the market stock, like stone and wood. 0.1 is a model value, below England's lead of 1500 (625 t a year, about 0.25 kg a head, exports included).",
+    "parishLeadKgPerPerson": "Village church lead (kg a country person a year)",
+    "parishLeadKgPerPersonTip": "Kilograms of lead the roofs, gutters and window leads of the village churches and manor houses take a country person a year, bought from the market by the parish out of its tithe. 0.05 is a model value, half the town's: around 1300 most village churches were thatched or tiled. With the towns' lead it makes about 0.06 kg a head, under England's estimated home use of about 0.1 kg a head (Derbyshire sent 35% of its lead abroad in 1304-1311).",
     "townPewterKgPerPerson": "Town pewter (kg a person a year)",
     "townPewterKgPerPersonTip": "Kilograms of pewter (tin and lead dishes and cups) a town person replaces a year, bought by the town households from the market. 0.02 is a model value: in the early fourteenth century pewter belonged to the richer households and the church.",
     "bronzeCastingsKgPerPerson": "Bells and castings bronze (kg a person a year)",

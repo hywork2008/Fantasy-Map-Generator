@@ -344,6 +344,19 @@ export const PER_PERSON_NEEDS = {
     setting: "townLeadKgPerPerson",
     reference: "dyes-lead-pewter-1300.md"
   },
+  // The roofs, gutters and window leads of the village churches and manor houses, which the parish pays for out of
+  // its tithe (docs/plan/mineral-earth-composition.md §13). Half the town's rate: around 1300 most village
+  // churches were thatched or tiled, lead on their chancels and aisles.
+  parishLead: {
+    goods: ["Lead"],
+    amount: 0.05,
+    unit: "kg",
+    per: "person",
+    whose: "rural",
+    certainty: "model",
+    setting: "parishLeadKgPerPerson",
+    reference: "mineral-earth-composition.md §13"
+  },
   ceramics: {
     goods: ["Ceramics"],
     amount: 2,
