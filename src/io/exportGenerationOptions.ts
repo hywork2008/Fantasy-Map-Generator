@@ -22,6 +22,7 @@ import {
 import { writeStoredOption } from "@/state/optionLocks";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { BIOME_REGION_PROFILES } from "@/types/biomeRegion";
+import { SELECTABLE_ECONOMY_REGION_PROFILES } from "@/types/economyRegion";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { isValidCanvasDimension, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "@/utils/canvasSize";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
@@ -240,6 +241,8 @@ export function sanitizeGenerationOptions(raw: unknown): Partial<GenerationOptio
   const stateLabelsMode = asAllowedString(raw.stateLabelsMode, STATE_LABEL_MODES);
   if (stateLabelsMode) updates.stateLabelsMode = stateLabelsMode;
 
+  const economyRegionProfile = asAllowedString(raw.economyRegionProfile, SELECTABLE_ECONOMY_REGION_PROFILES);
+  if (economyRegionProfile) updates.economyRegionProfile = economyRegionProfile;
   const economyStartMode = asAllowedString(raw.economyStartMode, ECONOMY_START_MODES);
   if (economyStartMode) updates.economyStartMode = economyStartMode;
 

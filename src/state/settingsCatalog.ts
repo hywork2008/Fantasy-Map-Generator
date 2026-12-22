@@ -1,6 +1,7 @@
 import { DEFAULT_WINDS, EARTH_AXIAL_TILT_DEG, EARTH_TEMPERATURE_PRESET } from "@/data/earthConfig";
 import { normalizeOceanCurrentDynamics } from "@/generators/oceanCurrentDynamics";
 import { normalizeBiomeRegionProfile } from "@/types/biomeRegion";
+import { normalizeEconomyRegionProfile } from "@/types/economyRegion";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import type { WorldOptions } from "@/types/WorldState";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
@@ -254,6 +255,14 @@ export const OPTION_SETTINGS = {
     restoreOnStart: true,
     exported: true,
     check: BOOLEAN
+  },
+  economyRegionProfile: {
+    section: "map",
+    request: true,
+    lockable: true,
+    restoreOnStart: true,
+    exported: true,
+    check: normalized(normalizeEconomyRegionProfile)
   },
   economyStartMode: {
     section: "map",

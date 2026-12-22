@@ -4,6 +4,7 @@ import type { OceanCurrentClimateMode } from "@/generators/oceanCurrentClimateCo
 import type { OceanCurrentDynamics } from "@/generators/oceanCurrentDynamics";
 import type { SettlementRebuildPeopleMode, SettlementRebuildShipsMode } from "@/simulation/settlementRebuild";
 import type { BiomeRegionProfile } from "@/types/biomeRegion";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type {
   ConflictAutonomy,
@@ -250,6 +251,8 @@ export interface SettingValues {
    */
   ruralEcosystemDetail: "detailed" | "simplified";
   winterLivestockSlaughter: "off" | "experimental-temperate";
+  /** Region and years the economy is calibrated to, applied when generating a new map (docs/plan/economy-region-profile.md). */
+  economyRegionProfile: EconomyRegionProfile;
   /** Economy initial-capital and maintenance preset, applied when generating a new map. */
   economyStartMode: EconomyStartMode;
   /** Money scale base applied when generating a new map (docs/plan/money-scale-calibration.md). */

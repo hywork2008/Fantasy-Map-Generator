@@ -16,6 +16,7 @@ import { useAppPreferences } from "@/store/appPreferencesState";
 import { generationProgressStore, useGenerationProgressState } from "@/store/generationProgressState";
 import { useGenerationRequest } from "@/store/generationRequestState";
 import { editMapOptions, useMapSetting, useMapValue } from "@/store/mapOptionsState";
+import { ECONOMY_REGION_PROFILES, SELECTABLE_ECONOMY_REGION_PROFILES } from "@/types/economyRegion";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { IconButton } from "@/ui/components/IconButton";
 import { LockIconButton } from "@/ui/components/LockIconButton";
@@ -339,6 +340,32 @@ export const GenerationSettingsTab: React.FC = () => {
 
           <tr>
             <th colSpan={4}>{t("generation.sectionClimate")}</th>
+          </tr>
+          <tr data-tip={t("generation.economyRegionTip")}>
+            <td>
+              <LockIconButton id="economyRegionProfile" />
+            </td>
+            <th>
+              <label htmlFor="economyRegionProfile">{t("generation.economyRegion")}</label>
+            </th>
+            <td colSpan={2}>
+              <select
+                id="economyRegionProfile"
+                value={options.economyRegionProfile}
+                onChange={e =>
+                  updateOptionAndLock("economyRegionProfile", e.target.value as typeof options.economyRegionProfile)
+                }
+              >
+                {ECONOMY_REGION_PROFILES.filter(
+                  // A request set outside this tab (a stored lock) still shows as what it is.
+                  id => SELECTABLE_ECONOMY_REGION_PROFILES.includes(id) || id === options.economyRegionProfile
+                ).map(id => (
+                  <option key={id} value={id}>
+                    {t(`generation.economyRegions.${id}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
           </tr>
           <tr data-tip={t("generation.economyStartTip")}>
             <td>

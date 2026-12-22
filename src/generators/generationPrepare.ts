@@ -346,6 +346,7 @@ function writeRequestedWorldOptions(): void {
   options.oceanCurrentDynamics = normalizeOceanCurrentDynamics(request.oceanCurrentDynamics);
   options.ruralEcosystemDetail = request.ruralEcosystemDetail;
   options.winterLivestockSlaughter = request.winterLivestockSlaughter;
+  options.economyRegionProfile = request.economyRegionProfile;
   options.economyStartMode = request.economyStartMode;
   options.moneyScaleBase = request.moneyScaleBase;
   options.startMoneyScale = request.startMoneyScale;

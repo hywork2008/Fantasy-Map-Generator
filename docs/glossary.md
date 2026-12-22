@@ -22,6 +22,14 @@
 | `fmg-war-goal-patience` | 戦の目標を待つ月数 | 戦の目標の期限 | 値なし（12か月） | 12か月 | [war-status-review.md](plan/war-status-review.md) §5.2 |
 | `fmg-war-rear-burden` | 後ろの町の戦の負担 | 後方の戦の負担、銃後の負担 | 値なし（0.3） | 0.3 | [war-status-review.md](plan/war-status-review.md) §5.3 |
 
+## 地図を作る時の設定
+
+`world.options` に保存され、作った後は変わらない。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 新しい地図 | キーの無い地図 | 設計書 |
+| --- | --- | --- | --- | --- | --- |
+| `economyRegionProfile` | 経済の地域 | 地域の校正、経済の地域プロファイル | `europe1300` | `europe1300` | [economy-region-profile.md](plan/economy-region-profile.md) |
+
 ## 誤った知識（技術グラフ）
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |

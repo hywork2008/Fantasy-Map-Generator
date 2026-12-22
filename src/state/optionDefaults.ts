@@ -13,6 +13,7 @@ import {
   type SettlementRebuildShipsMode
 } from "@/simulation/settlementRebuild";
 import { readStoredOption, writeStoredOption } from "@/state/optionLocks";
+import { DEFAULT_ECONOMY_REGION_PROFILE } from "@/types/economyRegion";
 import { DEFAULT_CONFLICT_AUTONOMY } from "@/utils/conflictAutonomy";
 import { DEFAULT_GOLD_TO_SILVER_RATE, DEFAULT_SILVER_TO_COPPER_RATE } from "@/utils/currency";
 import { DEFAULT_HARBOUR_QUAY_SCOPE } from "@/utils/harbourQuayScope";
@@ -140,6 +141,7 @@ export function initialOptionValues(): SettingValues {
     oceanCurrentDynamics: "wind-drag",
     ruralEcosystemDetail: "detailed",
     winterLivestockSlaughter: "off",
+    economyRegionProfile: DEFAULT_ECONOMY_REGION_PROFILE,
     economyStartMode: "balanced",
     moneyScaleBase: DEFAULT_MONEY_SCALE_BASE,
     startMoneyScale: 1,

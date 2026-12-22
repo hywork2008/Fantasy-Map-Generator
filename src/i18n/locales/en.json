@@ -1966,6 +1966,12 @@
     "landRich": "Land-rich ({{percent}}%+ land)",
     "oceanRich": "Ocean-rich ({{percent}}%+ ocean)",
     "sectionClimate": "2. Climate and waterways",
+    "economyRegion": "Economy region",
+    "economyRegionTip": "Region and years the economy is calibrated to: the basis of prices, needs per person and crops. It follows neither the heightmap nor the Historical period. Applied when a new map is generated and fixed after that.",
+    "economyRegions": {
+      "europe1300": "Europe (c.1300)",
+      "japanSengoku": "Japan (Sengoku period)"
+    },
     "economyStart": "Economy start",
     "economyStartTip": "Starting capital and ordinary upkeep for Economy. Balanced is the default pre-gunpowder setting: cities begin able to function, while routine administration and market maintenance absorb most ordinary revenue. Generate a new map to apply.",
     "startMoneyScale": "Start money (×)",
@@ -2863,6 +2869,7 @@
     "undyedWoolWardrobeShare": "Undyed share of wool clothes",
     "undyedWoolWardrobeShareTip": "The part of the wool clothes the poorer households wear in undyed cloth. Undyed garments meet this part first, dyed ones the rest. 0.45: 46% of the Midland holdings of 1279 were under a quarter virgate (Kosminsky), and the 1363 statute held such people to blanket (undyed) and russet. Russet was cheaply dyed, so this is an upper bound.",
     "sheepPerRuralPerson": "Sheep target (head per rural person)",
+    "economyRegionTip": "Region and years this map's economy is calibrated to. Set when the map is made and fixed after that; choose the region of a new map in the Generation tab.",
     "economyPreset": "Economy & era preset",
     "economyPresetTip": "Switches calibrated economy settings together for a region and era. Standard: domestic clip (3.5 sheep/person) with barter + silver wool export. England (c.1300): export flocks (2.8 sheep/person, province range, barter + silver wool export and by-product export, c.1300 livestock weights and wardrobe shares). England (c.1600): early modern livestock floor (2.5 sheep/person [provisional], barter + silver wool export and by-product export). Closed market: off-map wool and by-product exports disabled (3.5 sheep/person).",
     "economyPreset_standard": "Standard (default)",

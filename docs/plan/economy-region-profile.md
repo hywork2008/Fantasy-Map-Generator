@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-23 |
-| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0 を実装（§4.1）。R1 から未実装 |
+| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0（§4.1）と R1（§5.1）を実装。R2 から未実装 |
 | きっかけ | 実在地形 `japan` と日本の戦国時代で経済の校正を始める前に、日本の値がヨーロッパの1300年の校正（[economy-calibration-standard.md](economy-calibration-standard.md)）へ混ざらないかを確かめた。混ざる経路が複数あった（§2） |
 | 範囲 | 値を地域ごとに分ける仕組みと、ヨーロッパが変わらないことの確かめ方。日本の値そのもの（史料・数字）は扱わず、別の設計書にする |
 | 関連 | [sheep-target-setting.md](sheep-target-setting.md) §19（経済プリセット）、[crop-acreage-shares.md](crop-acreage-shares.md)、[load-migration.md](load-migration.md)、[options-three-sections.md](options-three-sections.md) |
@@ -155,13 +155,23 @@ G2 は、地域の設定ができる R1・R2 で作る。
 | 段階 | 内容 | 終わりの条件 |
 | --- | --- | --- |
 | R0（済み） | G1 の試験と、G3・G4 の比較の基準を、コードを変える前に作る | 同じコードで2回比べて一致する |
-| R1 | `economyRegionProfile` の設定・保存・読み込み・Generation タブの選択。日本の表は空 | G1・G3。値の無い地図が `europe1300` と読まれる |
+| R1（済み） | `economyRegionProfile` の設定・保存・読み込み・Generation タブの選択。日本の表は空 | G1・G3。値の無い地図が `europe1300` と読まれる |
 | R2 | 市場の設定の既定、プリセット（L5）、実行環境の鍵（L6）、控え（L9） | G1・G2。L5・L6 の再発防止の試験 |
 | R3 | 1人あたりの需要と作付けの読み方 | G1〜G4 |
 | R4 | 品物の表・有効の判定・移行の分け方 | G1〜G4。日本だけの仮の品を足しても、ヨーロッパの資源の配置が変わらない |
 | R5 | 残りの定数（§6）を、日本の値が決まった物から移す | 移すたびに G1・G3・G4 |
 
 R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んでもヨーロッパと同じ値で動く。未完成と分かるよう、R4 が終わるまで選択肢に出さない。
+
+### 5.1 R1 の実装（2026-12-23）
+
+- 値の一覧・既定・選べる値: [economyRegion.ts](../../src/types/economyRegion.ts)。R4 が終わったら、`SELECTABLE_ECONOMY_REGION_PROFILES` に `japanSengoku` を足す。
+- 地図の地域を読む関数: `getEconomyRegionProfile()`（[simulation/economyRegion.ts](../../src/simulation/economyRegion.ts)）。R2 からの読み分けは全てこれを通す。
+- 選択は Generation タブの「経済の地域」、今の地図の値は Simulation settings の「経済・時代プリセット」の上に表示だけする。
+- 今は Generation タブでも、生成の設定ファイルの読み込みでも、`europe1300` だけを受け付ける。`npm run sim -- --generate --settings` では `japanSengoku` を指定できる（開発用。値はまだヨーロッパと同じ）。
+- 値の無い保存した地図には書き足さず、読む時に `europe1300` とみなす。知らない値は読み込みの時に `europe1300` に直す。
+- ほかの生成の設定と同じく、Generation タブで選んでロックした地域は、次の地図を作る時にも使われる。日本の地図を読み込んだだけでは、次に作る地図の地域は変わらない。
+- `npm run economy:baseline` は、`world.options.economyRegionProfile` が増えただけで、ほかは全て一致した。記録には増えた項目を足した。
 
 ## 6. 後から移す定数
 
@@ -198,8 +208,6 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 
 ## 8. この後の作業
 
-1. R1〜R4 を実装する。次は R1（設定・保存・読み込み。日本の表は空）。
+1. R2〜R4 を実装する。次は R2（市場の設定の既定、プリセットの戻し漏れ、実行環境の鍵、設定の控え）。
 2. 日本の校正の基準の設計書を作る。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
 3. 米と作付け、需要、品物の値、貨幣と年貢の順に、日本の値を入れて計測する。
-
-実装した時に、経済の地域（`economyRegionProfile`）を [glossary.md](../glossary.md) に足す。

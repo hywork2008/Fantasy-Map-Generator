@@ -34,6 +34,7 @@ import {
   ECONOMY_PRESET_IDS,
   type EconomyPresetId
 } from "@/simulation/economyPresets";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import {
   ERRONEOUS_ABANDONMENT_RATE_LIMITS,
   getErroneousAbandonmentRate,
@@ -310,6 +311,7 @@ export const SimulationSettingsTab: React.FC = () => {
     lock(key as string);
   };
 
+  const economyRegionProfile = useMapValue(getEconomyRegionProfile);
   const [marketSettings, setMarketSettingsState] = useState(getMarketSettings);
   const activeEconomyPreset = detectEconomyPreset(marketSettings);
   const updateMarketSetting = (key: keyof MarketSettings, value: string) => {
@@ -362,6 +364,11 @@ export const SimulationSettingsTab: React.FC = () => {
       <p data-tip={t("simulation.headingTip")}>{t("simulation.heading")}</p>
       <table>
         <tbody>
+          <tr data-tip={t("simulation.economyRegionTip")}>
+            <td />
+            <td>{t("generation.economyRegion")}</td>
+            <td colSpan={2}>{t(`generation.economyRegions.${economyRegionProfile}`)}</td>
+          </tr>
           <tr data-tip={t("simulation.economyPresetTip")}>
             <td />
             <td>

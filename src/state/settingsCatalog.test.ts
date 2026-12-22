@@ -23,7 +23,7 @@ describe("settings catalog", () => {
   it("keeps the sections of docs/plan/options-three-sections.md §3.1", () => {
     const counts: Record<SettingSection, number> = { map: 0, generation: 0, app: 0, presentation: 0 };
     for (const entry of Object.values(OPTION_SETTINGS)) counts[entry.section]++;
-    expect(counts).toEqual({ map: 71, generation: 46, app: 26, presentation: 0 });
+    expect(counts).toEqual({ map: 72, generation: 46, app: 26, presentation: 0 });
     // Since K4 the map holds every map value of the Options store and a load checks it, except the
     // ones held under other names (nested climate options) or in an extension's data (§8).
     const unchecked = Object.entries(OPTION_SETTINGS)
@@ -55,8 +55,8 @@ describe("settings catalog", () => {
   });
 
   it("derives the start-up and generation-file lists", () => {
-    expect(RESTORED_OPTION_KEYS).toHaveLength(69);
-    expect(EXPORTED_OPTION_KEYS).toHaveLength(98);
+    expect(RESTORED_OPTION_KEYS).toHaveLength(70);
+    expect(EXPORTED_OPTION_KEYS).toHaveLength(99);
     expect(EXPORTED_OPTION_KEYS.slice(0, 4)).toEqual(["mapWidth", "mapHeight", "seed", "points"]);
     expect(RESTORED_OPTION_KEYS).toContain("uiSize");
   });

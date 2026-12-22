@@ -4,6 +4,7 @@ import type { PackedGraph } from "@/types/PackedGraph";
 import type { ClimateVariabilityOptions } from "@/utils/climateVariability";
 import type { BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "./biome";
 import type { BiomeRegionProfile } from "./biomeRegion";
+import type { EconomyRegionProfile } from "./economyRegion";
 import type { Grid } from "./Grid";
 import type {
   BurgGroup,
@@ -256,6 +257,11 @@ export interface WorldOptions {
   ruralEcosystemDetail?: "detailed" | "simplified";
   /** Opt-in authored household slaughter/preservation model; missing retains legacy production. */
   winterLivestockSlaughter?: "off" | "experimental-temperate";
+  /**
+   * Region and years the economy is calibrated to, set at generation (docs/plan/economy-region-profile.md).
+   * Missing = "europe1300"; read it with getEconomyRegionProfile (simulation/economyRegion.ts).
+   */
+  economyRegionProfile?: EconomyRegionProfile;
   /** Missing values identify legacy maps and retain the former provisioned setup. */
   economyStartMode?: EconomyStartMode;
   /**
