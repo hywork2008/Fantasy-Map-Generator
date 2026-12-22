@@ -1,6 +1,11 @@
 import FlatQueue from "flatqueue";
 import { estimateFortPhysicalBill } from "@/buildings/materials/fortEstimate";
-import type { BuildingGoodKey, BuildingMaterialPrices, MaterialValuationResult } from "@/buildings/materials/types";
+import type {
+  BuildingGoodKey,
+  BuildingMaterialPrices,
+  MaterialValuationResult,
+  ValuationOptions
+} from "@/buildings/materials/types";
 import { evaluatePhysicalBill, getSiteSourcedShare } from "@/buildings/materials/valuation";
 import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
 import type { Burg } from "@/extensions/hostTypes";
@@ -133,11 +138,16 @@ export function getFortSourcing(cell: number, onWater = false): FortSourcing {
   return { stoneShare, forestShare: mean(id => (hasWood(id) ? 1 : 0)), stoneRoadKm, forestRoadKm };
 }
 
-/** The fort's replacement value, or null without an economy. */
-export function evaluateFort(burg: Pick<Burg, "cell" | "population" | "waterAccess">): MaterialValuationResult | null {
+/** The people of a burg as the map shows them. */
+export function getBurgPeople(burg: Pick<Burg, "population">): number {
+  const { populationRate, urbanization } = getWorldContext();
+  return Math.max(0, burg.population ?? 0) * Math.max(0, populationRate ?? 0) * (urbanization || 1);
+}
+
+/** Goods' base values, freight and site-won shares for works of walls at a burg; null without an economy. */
+export function getSiteValuationOptions(burg: Pick<Burg, "cell" | "waterAccess">): ValuationOptions | null {
   const goods = getGoods();
   if (!goods.length) return null;
-  const world = getWorldContext();
   const sourcing = getFortSourcing(burg.cell, Boolean(burg.waterAccess?.sea || burg.waterAccess?.lake));
   const kmByKey: Partial<Record<BuildingGoodKey, number>> = {
     stone: sourcing.stoneRoadKm,
@@ -151,11 +161,18 @@ export function evaluateFort(burg: Pick<Burg, "cell" | "population" | "waterAcce
     if (!good) continue;
     freightSpPerUnit[key] = getTransportCost(kmByKey[key] ?? 0, good);
   }
-  const people = Math.max(0, burg.population ?? 0) * Math.max(0, world.populationRate ?? 0) * (world.urbanization || 1);
-  return evaluatePhysicalBill(estimateFortPhysicalBill(people, world.options?.historicalPeriod), {
+  return {
     profile: "castle-site-sourced",
     prices: getBuildingGoodPrices(),
     freightSpPerUnit,
     siteSourcedShare: getSiteSourcedShare({ stone: sourcing.stoneShare, forest: sourcing.forestShare })
-  });
+  };
+}
+
+/** The fort's replacement value, or null without an economy. */
+export function evaluateFort(burg: Pick<Burg, "cell" | "population" | "waterAccess">): MaterialValuationResult | null {
+  const options = getSiteValuationOptions(burg);
+  if (!options) return null;
+  const period = getWorldContext().options?.historicalPeriod;
+  return evaluatePhysicalBill(estimateFortPhysicalBill(getBurgPeople(burg), period), options);
 }

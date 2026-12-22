@@ -1,3 +1,4 @@
+import { townWallMaterial } from "@/buildings/materials/townWallEstimate";
 import type { FaceRoutePreview } from "@/city-editor/types/contracts/features";
 import type { WallMaterialChoice } from "@/city-editor/types/contracts/siteConfig";
 import type {
@@ -750,7 +751,7 @@ export function resolveWallMaterial(
 
   const burg = options?.descriptor?.burg;
   const population = options?.population ?? burg?.population ?? document.populationPlan?.settings.targetPopulation;
-  if (population !== undefined && Number.isFinite(population)) return population >= 1500 ? "stone" : "wood";
+  if (population !== undefined && Number.isFinite(population)) return townWallMaterial(population);
 
   // Settlement classification is only a fallback when no population is available.
   if (burg?.capital || burg?.group === "city" || burg?.group === "town") return "stone";

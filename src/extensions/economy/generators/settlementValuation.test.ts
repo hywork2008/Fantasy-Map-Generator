@@ -12,7 +12,7 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { setTestSettings } from "@/test-support/settings";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import { getHousingRecipe } from "./housingRecipes";
-import { fortificationPremium, getBurgSettlementValue, getStateSettlementValue, unitCost } from "./settlementValuation";
+import { getBurgSettlementValue, getStateSettlementValue, unitCost } from "./settlementValuation";
 
 function setUpWorld(options: { walls?: number; citadel?: number; state?: number } = {}): void {
   worldContext.populationRate = 1000;
@@ -100,7 +100,7 @@ function op(partial: Partial<ConstructionOperation> & Pick<ConstructionOperation
   };
 }
 
-describe("unitCost / fortificationPremium", () => {
+describe("unitCost", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
     setUpWorld();
@@ -133,19 +133,6 @@ describe("unitCost / fortificationPremium", () => {
     setGoods(getGoods().map(good => (good.name === "Wood" ? { ...good, value: good.value * 3 } : good)));
     // 10 m3 is one pile of Wood.
     expect(unitCost(allWood) - before).toBeCloseTo(2, 5);
-  });
-
-  it("stacks walls and citadel premiums", () => {
-    expect(fortificationPremium({})).toBe(0);
-    expect(fortificationPremium({ walls: 1 })).toBeCloseTo(0.15, 5);
-    expect(fortificationPremium({ citadel: 1 })).toBeCloseTo(0.25, 5);
-    expect(fortificationPremium({ walls: 1, citadel: 1 })).toBeCloseTo(0.4, 5);
-  });
-
-  it("scales the premium with stored fortification quality, keeping 50 as the historical identity", () => {
-    expect(fortificationPremium({ walls: 1, fortificationQuality: 50 })).toBeCloseTo(0.15, 5);
-    expect(fortificationPremium({ walls: 1, fortificationQuality: 100 })).toBeCloseTo(0.225, 5);
-    expect(fortificationPremium({ walls: 1, fortificationQuality: 0 })).toBeCloseTo(0.075, 5);
   });
 });
 
@@ -190,13 +177,25 @@ describe("getBurgSettlementValue", () => {
     expect(a!.total).toBeCloseTo(a!.housingValue, 2);
   });
 
-  it("applies fortification premium to total", () => {
-    setUpWorld({ walls: 1, citadel: 1 });
-    setConstructionOperations([op({ burgId: 1, dwellingStock: 10, buildingStock: 0.5, hasQuarryAccess: true })]);
-    const value = getBurgSettlementValue(1);
-    expect(value).not.toBeNull();
-    expect(value!.fortificationPremium).toBeCloseTo(0.4, 5);
-    expect(value!.total).toBeCloseTo(value!.housingValue * 1.4, 2);
+  it("adds the walls and the citadel to the houses, whatever their quality", () => {
+    const valueWith = (options: { walls?: number; citadel?: number }, population = 5, quality?: number) => {
+      setUpWorld(options);
+      Object.assign(worldContext.pack.burgs[1], { population, fortificationQuality: quality });
+      setConstructionOperations([op({ burgId: 1, dwellingStock: 10, buildingStock: 0.5, hasQuarryAccess: true })]);
+      return getBurgSettlementValue(1)!;
+    };
+    const walls = valueWith({ walls: 1 });
+    const citadel = valueWith({ citadel: 1 });
+    const both = valueWith({ walls: 1, citadel: 1 });
+    expect(walls.infrastructureValue).toBeGreaterThan(0);
+    expect(both.total).toBeCloseTo(both.housingValue + both.infrastructureValue, 1);
+    expect(both.infrastructureValue).toBeCloseTo(walls.infrastructureValue + citadel.infrastructureValue, 1);
+    expect(valueWith({ walls: 1 }, 5, 100).infrastructureValue).toBe(walls.infrastructureValue);
+    // Four times the people live behind twice the wall.
+    expect(valueWith({ walls: 1 }, 20).infrastructureValue / walls.infrastructureValue).toBeGreaterThan(1.8);
+    expect(valueWith({ walls: 1 }, 20).infrastructureValue / walls.infrastructureValue).toBeLessThan(2.1);
+    // Under 1,500 people the wall is a bank and a palisade.
+    expect(valueWith({ walls: 1 }, 1).infrastructureValue).toBeLessThan(walls.infrastructureValue / 10);
   });
 
   it("uses current recipe replacement cost (brick share raises unitCost when Brick is valuable)", () => {
