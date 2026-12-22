@@ -1,0 +1,822 @@
+{
+  "GOOD_DEMAND_CALIBRATION": [
+    {
+      "goodName": "Barrels",
+      "domain": "woodworking",
+      "inlandShare": 0.5,
+      "portShare": 0.3,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "annualLotsPerPerson": 0.078,
+      "floorFromHouseholdDrinks": true,
+      "fixtureLotsPerMonth": 58.5,
+      "laborPointsPerLotAtDefaultRate": 0.000048,
+      "residualWeight": 0,
+      "sources": [
+        "urban ale fillings: 0.65 adults × 300 L / 200 L cask × 0.08 turnover (foodLots.ts ALE_TARGETS.urbanLitersPerAdultYear; urban-craft-staffing.md §10.5). It was 48 L"
+      ]
+    },
+    {
+      "goodName": "Ropes",
+      "domain": "woodworking",
+      "inlandShare": 0.3,
+      "portShare": 0.5,
+      "provenances": [
+        "strategicOrder"
+      ],
+      "fixtureLotsPerMonth": 0.05,
+      "laborPointsPerLotAtDefaultRate": 0.00396,
+      "residualWeight": 0,
+      "sources": [
+        "floor 0.05 coil/month at the 9,000-person fixture, as Sails; shipbuilding orders add at runtime",
+        "5.94 labor points of ropers over the former 1.5-coil floor (craft-demand-calibration.md §5)"
+      ]
+    },
+    {
+      "goodName": "Arrows",
+      "domain": "woodworking",
+      "inlandShare": 0.2,
+      "portShare": 0.2,
+      "provenances": [
+        "householdPerCapita",
+        "militaryLedger"
+      ],
+      "annualLotsPerPerson": 0.0010666667,
+      "fixtureLotsPerMonth": 0.8,
+      "laborPointsPerLotAtDefaultRate": 0.00495,
+      "residualWeight": 0.5,
+      "residualCategory": "hunting",
+      "sources": [
+        "peacetime 0.8 quiver/month at the 9000-person fixture; military ledger adds at runtime"
+      ]
+    },
+    {
+      "goodName": "Garments",
+      "domain": "textiles",
+      "inlandShare": 0.41,
+      "portShare": 0.32,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.00025,
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.312,
+      "residualWeight": 1,
+      "sources": [
+        "four-year wardrobe replacement ceiling shared with Linen Garments; never additive"
+      ]
+    },
+    {
+      "goodName": "Cloth",
+      "domain": "textiles",
+      "inlandShare": 0.1,
+      "portShare": 0.06,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.259,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "Garments+Sails recipe input"
+      ]
+    },
+    {
+      "goodName": "Wool Garments",
+      "domain": "textiles",
+      "inlandShare": 0.15,
+      "portShare": 0.12,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.00025,
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.312,
+      "residualWeight": 1,
+      "sources": [
+        "model: ordinary wool shares the four-year wardrobe replacement ceiling with Garments and Linen Garments"
+      ]
+    },
+    {
+      "goodName": "Wool Blankets",
+      "domain": "textiles",
+      "inlandShare": 0.02,
+      "portShare": 0.02,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.0005,
+      "fixtureLotsPerMonth": 0.375,
+      "laborPointsPerLotAtDefaultRate": 0.0151875,
+      "residualWeight": 0,
+      "sources": [
+        "model: 100 blankets of 2.5 kg; two per five-person household, eight-year replacement; separate bedding orders"
+      ]
+    },
+    {
+      "goodName": "Wool Cloth",
+      "domain": "textiles",
+      "inlandShare": 0.04,
+      "portShare": 0.04,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.259,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model: same weaving labor as Cloth; Wool Garments recipe input"
+      ]
+    },
+    {
+      "goodName": "Undyed Wool Cloth",
+      "domain": "textiles",
+      "inlandShare": 0.04,
+      "portShare": 0.04,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.259,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model: the weaving and fulling of Wool Cloth without the dyeing; Undyed Wool Garments and Wool Blankets input"
+      ]
+    },
+    {
+      "goodName": "Undyed Wool Garments",
+      "domain": "textiles",
+      "inlandShare": 0.15,
+      "portShare": 0.12,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.00025,
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.312,
+      "residualWeight": 1,
+      "sources": [
+        "model: shares the four-year wardrobe replacement ceiling with Wool Garments and Linen Garments"
+      ]
+    },
+    {
+      "goodName": "Linen",
+      "domain": "textiles",
+      "inlandShare": 0.04,
+      "portShare": 0.04,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 2.25,
+      "laborPointsPerLotAtDefaultRate": 0.01295,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model: Cloth weaving labor / 20 for a 200 kg bale; shared ceiling of 0.1875 wardrobes x 12 bales"
+      ]
+    },
+    {
+      "goodName": "Linen Garments",
+      "domain": "textiles",
+      "inlandShare": 0.15,
+      "portShare": 0.12,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.00025,
+      "fixtureLotsPerMonth": 0.1875,
+      "laborPointsPerLotAtDefaultRate": 0.312,
+      "residualWeight": 1,
+      "sources": [
+        "four-year wardrobe replacement ceiling shared with Garments; never additive"
+      ]
+    },
+    {
+      "goodName": "Fine Wool Cloth",
+      "domain": "textiles",
+      "inlandShare": 0.02,
+      "portShare": 0.01,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.1,
+      "laborPointsPerLotAtDefaultRate": 0.019425,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model: Cloth labor / 20 bales, with 50% extra finishing work; 0.1 bale/month per 9000 people is a provisional production ceiling"
+      ]
+    },
+    {
+      "goodName": "Scarlet Cloth",
+      "domain": "textiles",
+      "inlandShare": 0.01,
+      "portShare": 0.01,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.05,
+      "laborPointsPerLotAtDefaultRate": 0.0097125,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model: kermes grain dyeing of Fine Wool Cloth; 0.05 bale/month per 9000 people provisional ceiling"
+      ]
+    },
+    {
+      "goodName": "Fine Wool Garments",
+      "domain": "textiles",
+      "inlandShare": 0.02,
+      "portShare": 0.02,
+      "provenances": [
+        "categoryResidual"
+      ],
+      "fixtureLotsPerMonth": 0.1,
+      "laborPointsPerLotAtDefaultRate": 0.023399999999999997,
+      "residualWeight": 1,
+      "residualCategory": "luxury",
+      "sources": [
+        "model: Garments labor / 20 wardrobe groups, with 50% extra tailoring work; 0.1 lot/month per 9000 people ceiling"
+      ]
+    },
+    {
+      "goodName": "Sails",
+      "domain": "textiles",
+      "inlandShare": 0.05,
+      "portShare": 0.25,
+      "provenances": [
+        "strategicOrder"
+      ],
+      "fixtureLotsPerMonth": 0.25,
+      "laborPointsPerLotAtDefaultRate": 0.001,
+      "residualWeight": 0,
+      "sources": [
+        "inland floor 0.25 set (50 kg)/month; port uses shipbuilding orders at runtime"
+      ]
+    },
+    {
+      "goodName": "Boots",
+      "domain": "leather",
+      "inlandShare": 0.7,
+      "portShare": 0.7,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.0125,
+      "fixtureLotsPerMonth": 9.375,
+      "laborPointsPerLotAtDefaultRate": 0.001,
+      "residualWeight": 0,
+      "householdPurchase": true,
+      "sources": [
+        "0.25 pair/person/year ÷ itemsPerUnit 20, the towns only (footwearDemand townsOnly)",
+        "footwearDemand everyone: footwearPairsPerPerson for the towns and their share of the countryside (docs/plan/leather-uses.md §4.1)"
+      ]
+    },
+    {
+      "goodName": "Leather Goods",
+      "domain": "leather",
+      "inlandShare": 0.7,
+      "portShare": 0.7,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0,
+      "fixtureLotsPerMonth": 37.5,
+      "laborPointsPerLotAtDefaultRate": 0.00025,
+      "residualWeight": 0,
+      "householdPurchase": true,
+      "sources": [
+        "a lot is a hide; leatherGoodsShare of the shoes' hides a person (docs/plan/leather-uses.md §4.2)",
+        "provisional: a week's work a hide for belts, purses, gloves and bottles (docs/plan/footwear-capacity.md §5.2)"
+      ]
+    },
+    {
+      "goodName": "Leather",
+      "domain": "leather",
+      "inlandShare": 0.3,
+      "portShare": 0.3,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 9.375,
+      "laborPointsPerLotAtDefaultRate": 0.00005,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "Boots + Harnesses input",
+        "provisional: 0.05 person-month a hide, about 240 hides a tanner a year; counted on the hides slaughter gives (urban-craft-staffing.md §10.4). It was 8.64 person-months"
+      ]
+    },
+    {
+      "goodName": "Tools",
+      "domain": "metallurgy",
+      "inlandShare": 0.35,
+      "portShare": 0.35,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.02,
+      "fixtureLotsPerMonth": 15,
+      "laborPointsPerLotAtDefaultRate": 0.00252,
+      "residualWeight": 0,
+      "sources": [
+        "0.02 set/person/year replacement, authored before a set weighed 500 kg",
+        "overridden by townToolsKgPerPerson ÷ TOOLS_KG_PER_SET (docs/plan/tools-iron-1300.md)"
+      ]
+    },
+    {
+      "goodName": "Horseshoes",
+      "domain": "metallurgy",
+      "inlandShare": 0.3,
+      "portShare": 0.3,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.00085,
+      "fixtureLotsPerMonth": 0.07,
+      "laborPointsPerLotAtDefaultRate": 0.0126,
+      "residualWeight": 0,
+      "sources": [
+        "model value: 0.8 kg a horse a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+      ]
+    },
+    {
+      "goodName": "Nails",
+      "domain": "metallurgy",
+      "inlandShare": 0.3,
+      "portShare": 0.3,
+      "provenances": [
+        "householdPerCapita",
+        "strategicOrder"
+      ],
+      "annualLotsPerPerson": 0.0005,
+      "fixtureLotsPerMonth": 0.04,
+      "laborPointsPerLotAtDefaultRate": 0.0126,
+      "residualWeight": 0,
+      "sources": [
+        "model value: 0.05 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+      ]
+    },
+    {
+      "goodName": "Cauldrons",
+      "domain": "metallurgy",
+      "inlandShare": 0.3,
+      "portShare": 0.3,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.0003,
+      "fixtureLotsPerMonth": 0.03,
+      "laborPointsPerLotAtDefaultRate": 0.0126,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "model value: 0.03 kg a person a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"
+      ]
+    },
+    {
+      "goodName": "Pewter",
+      "domain": "metallurgy",
+      "inlandShare": 0.2,
+      "portShare": 0.2,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.0002,
+      "fixtureLotsPerMonth": 0.02,
+      "laborPointsPerLotAtDefaultRate": 0.0126,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "householdPurchase": true,
+      "sources": [
+        "model value: 0.02 kg a town person a year; casting labour as for the Cauldrons lot"
+      ]
+    },
+    {
+      "goodName": "Arms",
+      "domain": "metallurgy",
+      "inlandShare": 0.25,
+      "portShare": 0.25,
+      "provenances": [
+        "householdPerCapita",
+        "militaryLedger"
+      ],
+      "annualLotsPerPerson": 0.00000448,
+      "fixtureLotsPerMonth": 0.4,
+      "laborPointsPerLotAtDefaultRate": 0.0675,
+      "residualWeight": 0,
+      "sources": [
+        "militia arms: Devon musters c. 1584 (docs/plan/iron-supply.md §18.6); military ledger at runtime"
+      ]
+    },
+    {
+      "goodName": "Harnesses",
+      "domain": "leather",
+      "inlandShare": 0.15,
+      "portShare": 0.15,
+      "provenances": [
+        "householdPerCapita",
+        "militaryLedger"
+      ],
+      "annualLotsPerPerson": 0.00010625,
+      "fixtureLotsPerMonth": 0.3,
+      "laborPointsPerLotAtDefaultRate": 0.054,
+      "residualWeight": 0,
+      "sources": [
+        "a set a grown horse over 10 years (model value, docs/plan/arms-stockpile.md §3)"
+      ]
+    },
+    {
+      "goodName": "Bullets",
+      "domain": "metallurgy",
+      "inlandShare": 0.15,
+      "portShare": 0.15,
+      "provenances": [
+        "militaryLedger",
+        "categoryResidual"
+      ],
+      "fixtureLotsPerMonth": 0.3,
+      "laborPointsPerLotAtDefaultRate": 0.054,
+      "residualWeight": 0.4,
+      "residualCategory": "hunting",
+      "sources": [
+        "military ledger + hunting residual 0.4"
+      ]
+    },
+    {
+      "goodName": "Bronze",
+      "domain": "metallurgy",
+      "inlandShare": 0.1,
+      "portShare": 0.1,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.000003,
+      "fixtureLotsPerMonth": 0.00225,
+      "laborPointsPerLotAtDefaultRate": 0.0054,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "the parish bells and the church and household castings, new metal only: 0.003 kg a person, town or country, a year, in 1 t lots; the households buy it (ironwareHouseholds.ts). It was 2 t a month for 9,000 town people (2.7 kg a town person), from the Tools and Arms bronze recipes the smiths no longer take (docs/plan/mineral-earth-composition.md §10)"
+      ]
+    },
+    {
+      "goodName": "Roman Concrete",
+      "domain": "masonry",
+      "inlandShare": 0.55,
+      "portShare": 0.55,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.2,
+      "laborPointsPerLotAtDefaultRate": 0.0495,
+      "residualWeight": 0,
+      "sources": [
+        "construction-op stone substitute; not house masons"
+      ]
+    },
+    {
+      "goodName": "Lime",
+      "domain": "masonry",
+      "inlandShare": 0.45,
+      "portShare": 0.45,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.2,
+      "laborPointsPerLotAtDefaultRate": 0.000004800000000000001,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "Roman Concrete input"
+      ]
+    },
+    {
+      "goodName": "Ceramics",
+      "domain": "glassware",
+      "inlandShare": 0.7,
+      "portShare": 0.7,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.005,
+      "fixtureLotsPerMonth": 3.75,
+      "laborPointsPerLotAtDefaultRate": 0.000672,
+      "residualWeight": 0,
+      "sources": [
+        "~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"
+      ]
+    },
+    {
+      "goodName": "Glass",
+      "domain": "glassware",
+      "inlandShare": 0.25,
+      "portShare": 0.25,
+      "provenances": [
+        "categoryResidual"
+      ],
+      "fixtureLotsPerMonth": 1,
+      "laborPointsPerLotAtDefaultRate": 0.027,
+      "residualWeight": 1,
+      "residualCategory": "luxury",
+      "sources": [
+        "luxury residual + liquor 0.25 derived"
+      ]
+    },
+    {
+      "goodName": "Lab Glassware",
+      "domain": "glassware",
+      "inlandShare": 0.05,
+      "portShare": 0.05,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.05,
+      "laborPointsPerLotAtDefaultRate": 0.108,
+      "residualWeight": 0,
+      "sources": [
+        "authored floor 0.108 pt/lot; ratio misses when workshop consumption is 0"
+      ]
+    },
+    {
+      "goodName": "Books",
+      "domain": "printing",
+      "inlandShare": 0.6,
+      "portShare": 0.6,
+      "provenances": [
+        "categoryResidual"
+      ],
+      "fixtureLotsPerMonth": 0.4,
+      "laborPointsPerLotAtDefaultRate": 0.0338,
+      "residualWeight": 1,
+      "residualCategory": "luxury",
+      "sources": [
+        "luxury residual; capital ×2 applied by the caller"
+      ]
+    },
+    {
+      "goodName": "Paper",
+      "domain": "printing",
+      "inlandShare": 0.25,
+      "portShare": 0.25,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.4,
+      "laborPointsPerLotAtDefaultRate": 0.0141,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "Books input"
+      ]
+    },
+    {
+      "goodName": "Ink",
+      "domain": "printing",
+      "inlandShare": 0.15,
+      "portShare": 0.15,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "fixtureLotsPerMonth": 0.0016666666666666668,
+      "laborPointsPerLotAtDefaultRate": 0.001152,
+      "residualWeight": 0,
+      "typicalRecipeIndex": 0,
+      "sources": [
+        "Books × 0.5 L, in 120 L barrels"
+      ]
+    },
+    {
+      "goodName": "Liquor",
+      "domain": "instruments",
+      "inlandShare": 1,
+      "portShare": 1,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.000333,
+      "fixtureLotsPerMonth": 0.25,
+      "laborPointsPerLotAtDefaultRate": 0.036,
+      "residualWeight": 0,
+      "sources": [
+        "provisional instruments map; annualLotsPerPerson authored, no vessel-liter contract"
+      ]
+    },
+    {
+      "goodName": "Preserved food",
+      "domain": "victualling",
+      "inlandShare": 0.6,
+      "portShare": 0.7,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.011111111111111112,
+      "fixtureLotsPerMonth": 8.333,
+      "laborPointsPerLotAtDefaultRate": 0.0005,
+      "residualWeight": 1,
+      "householdPurchase": true,
+      "sources": [
+        "provisional: 10 kg of salted meat and fish a person a year in 0.9 t wains (urban-craft-staffing.md §10.2)",
+        "0.5 person-month a wain: dressing, salting, packing at ~60 kg a day (guild-halls-and-urban-trades.md D1)"
+      ]
+    },
+    {
+      "goodName": "Tallow Candles",
+      "domain": "victualling",
+      "inlandShare": 0.2,
+      "portShare": 0.15,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.01,
+      "fixtureLotsPerMonth": 7.5,
+      "laborPointsPerLotAtDefaultRate": 0.00015,
+      "residualWeight": 1,
+      "householdPurchase": true,
+      "sources": [
+        "provisional: 1 kg of tallow candles a person a year in 100 kg blocks, the towns only (candleDemand townsOnly); the wax Candles are the church's and the great households' (docs/plan/candle-split.md)",
+        "candleDemand everyone: candleKgPerPerson for the towns and their share of the countryside; England 1711 ~2.6 kg of tallow candles a person (docs/plan/candle-demand.md §2)",
+        "0.15 person-month a block: dipping at ~25 kg a day (guild-halls-and-urban-trades.md D1)"
+      ]
+    },
+    {
+      "goodName": "Candles",
+      "domain": "victualling",
+      "inlandShare": 0.2,
+      "portShare": 0.15,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.0005,
+      "fixtureLotsPerMonth": 0.75,
+      "laborPointsPerLotAtDefaultRate": 0.00015,
+      "residualWeight": 1,
+      "householdPurchase": true,
+      "sources": [
+        "0.05 kg of wax a person a year in 100 kg blocks, the parish lights (waxCandleKgPerPerson; docs/plan/church-wax.md §2: a London parish ~170 lb a year)",
+        "0.15 person-month a block, as the tallow dips"
+      ]
+    },
+    {
+      "goodName": "Soap",
+      "domain": "victualling",
+      "inlandShare": 0.05,
+      "portShare": 0.05,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.008333333333333333,
+      "floorFromTownSoap": true,
+      "fixtureLotsPerMonth": 6.25,
+      "laborPointsPerLotAtDefaultRate": 0.0002,
+      "residualWeight": 1,
+      "sources": [
+        "town soap need: 2 kg a town person a year (townSoapSettings.ts; 1793 English excise, docs/plan/town-soap.md §2.1), half of it soft, in 120 kg barrels",
+        "0.2 person-month a barrel: boiled down from lye and fat, then cast"
+      ]
+    },
+    {
+      "goodName": "Castile Soap",
+      "domain": "victualling",
+      "inlandShare": 0.05,
+      "portShare": 0.05,
+      "provenances": [
+        "householdPerCapita"
+      ],
+      "annualLotsPerPerson": 0.008333333333333333,
+      "floorFromTownSoap": true,
+      "fixtureLotsPerMonth": 6.25,
+      "laborPointsPerLotAtDefaultRate": 0.0002,
+      "residualWeight": 1,
+      "sources": [
+        "town soap need: the better-off half of 2 kg a town person a year (docs/plan/town-soap.md §3.2)"
+      ]
+    },
+    {
+      "goodName": "Potash",
+      "domain": "victualling",
+      "inlandShare": 0.02,
+      "portShare": 0.02,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "annualLotsPerPerson": 0.00125,
+      "floorFromSoapPotash": true,
+      "fixtureLotsPerMonth": 0.9375,
+      "laborPointsPerLotAtDefaultRate": 0.0001,
+      "residualWeight": 1,
+      "sources": [
+        "soft soap ingredient: 0.15 barrel a barrel of soft soap (goods-generator.ts, docs/plan/soap-value-1300.md §3) over the town soap floor (docs/plan/town-soap.md §3.5)",
+        "0.1 person-month a barrel: leached from 24 sacks of hearth ash and boiled down"
+      ]
+    },
+    {
+      "goodName": "Charcoal",
+      "domain": null,
+      "inlandShare": 0,
+      "portShare": 0,
+      "provenances": [
+        "recipeDerived",
+        "militaryLedger"
+      ],
+      "annualLotsPerPerson": 0.0232,
+      "fixtureLotsPerMonth": 17.4,
+      "laborPointsPerLotAtDefaultRate": 0.00002,
+      "residualWeight": 1,
+      "sources": [
+        "the towns' own forging: Tools 0.02 + Arms 0.0005 lots a person a year (Bronze ~0.00002 with its countryside since mineral-earth-composition.md §10), one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
+        "0.6 person-day a sack: an earth kiln of ~1 t takes two colliers about a week (urban-craft-staffing.md §10.3). It was 21.5 person-months, and at that a winning step made a town's colliers 1,000 strong"
+      ]
+    },
+    {
+      "goodName": "Tar",
+      "domain": null,
+      "inlandShare": 0,
+      "portShare": 0,
+      "provenances": [
+        "recipeDerived",
+        "strategicOrder"
+      ],
+      "fixtureLotsPerMonth": 0.03,
+      "laborPointsPerLotAtDefaultRate": 0.0001,
+      "residualWeight": 0,
+      "sources": [
+        "recipe-derived: the tar of the rope floor at 0.6 barrel a coil (1902 Britannica, Rope: a quarter of the yarn's weight); shipbuilding orders add at runtime",
+        "0.1 person-month a barrel: tending the kiln and casking, the wood being the forester's"
+      ]
+    },
+    {
+      "goodName": "Brick",
+      "domain": null,
+      "inlandShare": 0,
+      "portShare": 0,
+      "provenances": [
+        "recipeDerived"
+      ],
+      "annualLotsPerPerson": 0.019545454545454543,
+      "fixtureLotsPerMonth": 14.659090909090907,
+      "laborPointsPerLotAtDefaultRate": 0.000048,
+      "residualWeight": 0,
+      "sources": [
+        "the towns' masonry (setting townMasonryKgPerPerson) by the brick share of their housing recipes"
+      ]
+    }
+  ],
+  "UNCALIBRATED_LABOR_POINTS_PER_LOT": {
+    "Bread": 0.000003,
+    "Meat": 0.0011627906976744186,
+    "Stockfish": 0.00001,
+    "Smoked Cheese": 0.0001,
+    "Dried Fruits": 0.0004,
+    "Raisins": 0.00015,
+    "Vinegar": 0.00005,
+    "Soap": 0.0002,
+    "Castile Soap": 0.0002,
+    "Cheese": 0.002,
+    "Egg": 0.00001,
+    "Beer": 0.0002,
+    "Cider": 0.00015,
+    "Perry": 0.00015,
+    "Mead": 0.00015,
+    "Wine": 0.00005,
+    "Pomace Wine": 0.00003,
+    "Oil": 0.0001,
+    "Ash": 0.00002,
+    "Potash": 0.0001,
+    "Saltpeter": 0.003,
+    "Slaked Lime": 0.00002,
+    "Timber": 0.0005,
+    "Spinning Wheel": 0.0001,
+    "Instruments": 0.001,
+    "Ivory": 0.00005,
+    "Jewelry": 0.0005,
+    "Artworks": 0.001,
+    "Sculptures": 0.003,
+    "Tapestries": 0.01,
+    "Relics": 0.002,
+    "Perfume": 0.0002,
+    "Peasant Sword": 0.00003,
+    "Sword": 0.0002,
+    "Longbow": 0.0001,
+    "Crossbow": 0.0002,
+    "Shield": 0.00007,
+    "Mail Hauberk": 0.002,
+    "Iron Cap": 0.00007,
+    "Bascinet": 0.0002,
+    "Pair of Plates": 0.0005,
+    "Leather Armor": 0.0002,
+    "Gauntlets": 0.0002,
+    "Squire's Armor": 0.001,
+    "Milanese Armor": 0.002,
+    "Horse Bard": 0.001,
+    "Aketon": 0.0001,
+    "Habergeon": 0.0012,
+    "Jack": 0.0004,
+    "Brigandine": 0.0008,
+    "Poleaxe": 0.0002
+  }
+}
