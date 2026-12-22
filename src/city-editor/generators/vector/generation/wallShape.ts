@@ -1,3 +1,4 @@
+import { townWallMaterial } from "@/buildings/materials/townWallEstimate";
 import { resolveEffectiveLayout } from "@/city-editor/generators/generation/settings";
 import { bastionEra, resolveWallShape, unitWallShape } from "@/city-editor/generators/generation/skeleton/wallShapes";
 import { polygonArea } from "@/city-editor/generators/geom";
@@ -149,9 +150,9 @@ export function vectorWallChoice(
     wallMaterial:
       choice === "stone" || choice === "wood"
         ? choice
-        : population === undefined || population >= 1500
+        : population === undefined
           ? "stone"
-          : "wood",
+          : townWallMaterial(population),
     ...(settings.wallTowerSpacingMeters !== undefined
       ? { wallTowerSpacingMeters: wallTowerSpacingMeters(settings.wallTowerSpacingMeters) }
       : {}),

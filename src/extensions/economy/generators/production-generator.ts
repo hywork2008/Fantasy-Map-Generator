@@ -91,6 +91,8 @@ import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
 // Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
 import "./forgeCharcoalFloor";
+// Registers the brick the towns' builders lay as the brickmakers' floor.
+import "./townBrickFloor";
 import { hasCraftMoneyObserver, observeCraftMoney } from "./craftMoneyObserver";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
@@ -1360,6 +1362,10 @@ export class ProductionModule {
         const row = getOccupationalRowForGood(good.name);
         if (row) localGoods.push({ good, row });
       }
+      // The brickmakers' labor is bounded by their floor too, what the builders lay (townBrickFloor.ts). They come
+      // last: the potters need the same Clay for the households' ware.
+      const brick = index.productiveGoods.find(good => good.name === "Brick");
+      if (brick) localGoods.push({ good: brick, row: null });
 
       // One good's local attempts, up to `lotsLeft()` of the good itself. The stage spends none of
       // the Burg's steps: a step is a population point of work, and a town of 3,000 people with
@@ -3837,9 +3843,10 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           // Households replace their cauldrons and hearth iron from the rural wallet (docs/plan/iron-uses-1300.md §7.5).
           // The town and the state buy the nails and horseshoes their works wear out (same §7.5).
+          // The parishes buy their village churches' lead from the tithe (mineral-earth-composition.md §13).
           {
             id: "settleIronwareHouseholds",
-            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold", "lordPurse"],
             run: () => settleIronwareHouseholds()
           },
           {

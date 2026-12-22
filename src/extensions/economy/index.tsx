@@ -295,7 +295,7 @@ function registerOverviewColumns(api: ExtensionAPI): void {
     id: "settlementValue",
     extensionId: ECONOMY_EXTENSION_ID,
     label: "Val",
-    tip: "Settlement value — housing replacement cost at the current culture recipe, × walls/citadel premium (silver pieces)",
+    tip: "Settlement value — housing replacement cost at the current culture recipe, × walls/citadel premium; for a fort, the materials and labor to build it again (silver pieces)",
     getValue: burg => (burg?.i ? (getBurgSettlementValue(burg.i)?.total ?? 0) : 0),
     format: formatSilverAmount
   });
@@ -315,7 +315,7 @@ function registerOverviewColumns(api: ExtensionAPI): void {
     id: "settlementValue",
     extensionId: ECONOMY_EXTENSION_ID,
     label: "Settlement value",
-    tip: "Sum of burg housing settlement values in this state (culture recipe replacement cost × fortification).",
+    tip: "Sum of the settlement values in this state: the towns' housing (culture recipe replacement cost × fortification) and the forts' rebuilding cost.",
     getValue: state => (state?.i ? getStateSettlementValue(state.i) : 0),
     format: formatPrice
   });

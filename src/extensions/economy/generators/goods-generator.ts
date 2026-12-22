@@ -47,6 +47,11 @@ import {
   type TradeScale,
   type TradeTrend
 } from "./goodsGeneratorTypes";
+import {
+  GUNPOWDER_CHARCOAL_PER_BARREL,
+  GUNPOWDER_SALTPETER_PER_BARREL,
+  GUNPOWDER_SULFUR_PER_BARREL
+} from "./gunpowderRecipe";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
 import { MEDIEVAL_ARMOUR_GOOD_NAMES, MEDIEVAL_ARMOUR_GOODS, MEDIEVAL_ARMOUR_PIECES } from "./medievalArmourContracts";
 import { RENNET_BARRELS_PER_CHEESE_LOT } from "./rennet";
@@ -453,6 +458,14 @@ export const MEAT_WAIN_VALUE = 2.5;
  */
 export const ROPE_HEMP_PER_COIL = 0.8;
 export const ROPE_TAR_PER_COIL = 0.6;
+/** A 465 kg wain of Hemp in 25 kg bundles of Reeds. */
+const REED_BUNDLES_PER_HEMP_WAIN = 200 / 0.43 / 25;
+/**
+ * The reed coil takes the same weight of fibre as the hemp one: 0.8 of a wain, about 15 bundles.
+ * One bundle (25 kg) for a 450 kg coil was safe only while a bundle cost as much as a wain of Hemp;
+ * at the 0.05 bundle value the towns made their rope of it again (docs/analytics/lime-fuel-prices-1300-20261220.md).
+ */
+export const ROPE_REEDS_PER_COIL = ROPE_HEMP_PER_COIL * REED_BUNDLES_PER_HEMP_WAIN;
 /** The coil's value: its hemp and tar (0.8 + 3) and the spinning the untarred coil paid (2). */
 export const TARRED_ROPE_VALUE = 6;
 const WOOD_PILE_VALUE = 1;
@@ -521,7 +534,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-stone",
     color: "#979EA2",
-    value: 1,
+    // About 10 d a tonne at the pit, between rubble (5-20 d) and freestone (40-120 d) around 1300; a quarrier
+    // cuts 150 t a year (BULK_BUILDING_REPRICING, docs/plan/bulk-building-materials-1300.md §4.1-§4.2). Was 1.
+    value: 0.08,
     chance: 4,
     distribution: "(minHeight(40) || (minHeight(20) && elevation())) && biome(1, 2, 3, 4)",
     unit: "pallet",
@@ -656,8 +671,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["ingot", "metal", "military"],
     icon: "good-iron",
     color: "#5D686E",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 8,
+    // The SMELTED_METAL_REPRICING rule, 1.25 × (ore 2 + charcoal) ÷ 0.8, with the bloomery's 85 sacks a tonne of ore
+    // at 0.05 (smelterOperations.ts IRON_CHARCOAL_SACKS_PER_INGOT_TON): 9.75. Iron sold at about 0.96-1.65 d/kg in
+    // the 14th century, 7.8-13.4 a tonne (docs/plan/charcoal-value-1300.md §4.2, Decision 15A). It was 8; saved maps
+    // keep their value (SMELTED_METAL_REPRICING still moves a 4 to 8 there, with their Charcoal at 3).
+    value: 9.75,
     chance: 0,
     unit: "wagon"
   },
@@ -667,8 +685,11 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["ingot", "metal"],
     icon: "good-copper",
     color: "#b87333",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 8.5,
+    // The SMELTED_METAL_REPRICING rule, 1.25 × (ore 2.5 + charcoal) ÷ 0.8, with 400 sacks a tonne of ore at 0.05
+    // (smelterOperations.ts, 25 t of charcoal a tonne of copper): 35.2. Copper and brass averaged 26s 3d the 112 lb in
+    // medieval England, about 50 a tonne (docs/plan/charcoal-value-1300.md §2.4, §4.3.1, Decision 17A). It was 8.5;
+    // maps made with Charcoal at 0.05 move to it (COPPER_CHARCOAL_REPRICING), maps with Charcoal at 3 keep it.
+    value: 35.2,
     chance: 0,
     unit: "wagon"
   },
@@ -1501,7 +1522,10 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["fuel"],
     icon: "good-charcoal",
     color: "#d7d2c8",
-    value: 3,
+    // Its Wood (0.0385 pile) and the collier's 0.6 person-day at the 1300 wage, 85% of the value (wage-multiple-1300.md
+    // §4): about 0.05. Charcoal sold at 5½-6 d a quarter of about 70 kg in 1291-1310, 0.026-0.044 a sack
+    // (docs/plan/charcoal-value-1300.md §2.1, §4.1, Decision 14A). It was 3, standing in for the iron furnaces' too few sacks.
+    value: 0.05,
     chance: 0,
 
     unit: "sack",
@@ -1587,7 +1611,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["mineral", "construction"],
     icon: "good-clay",
     color: "#b07c60",
-    value: 1,
+    // Digging and carting clay, about 1-3.6 d a tonne (Wye 1370; docs/plan/bulk-building-materials-1300.md §4.1). Was 1.
+    value: 0.01,
     chance: 5,
     distribution: SHORE_DEPOSIT_DISTRIBUTION,
     unit: "wain",
@@ -1603,7 +1628,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-clay",
     color: "#a65d3f",
-    value: 2,
+    // Clay, firing wood and a person-day a wain at 85% of the value; Hull sold about 0.059 in 1303-05
+    // (docs/plan/bulk-building-materials-1300.md §4.1). Was 2.
+    value: 0.07,
     chance: 0,
     // Dry clay loses 5% on firing; Wood supplies the modeled process heat.
 
@@ -1681,9 +1708,10 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["clothing", "military"],
     icon: "good-leather",
     color: "#8b5a2b",
-    // A hide of 25 kg at 3 times the grain price per kilogram, as the sources have it, a thirtieth of a head of
-    // cattle; it was 6, more than the head, and 112 times (goods-physical-units.md §28). A hide comes with the
-    // carcass (slaughter.ts) and the hunt (production-utils.ts), so Leather has no recipe.
+    // A hide of 25 kg at 3 times the grain price per kilogram (goods-physical-units.md §28); it was 6, more than the
+    // head, and 112 times. Rogers's 1291-1310 averages give an ox hide 26-32 d and a cow hide 21-25 d, 80-120 kg of
+    // wheat and about a fifth of an ox, so this value is 0.6-0.9 of theirs (price-followups-20261221.md §3). A hide
+    // comes with the carcass (slaughter.ts) and the hunt (production-utils.ts), so Leather has no recipe.
     value: 0.16,
     chance: 0,
     unit: "roll",
@@ -1724,13 +1752,17 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Ceramics",
+    // Household earthenware fired from Clay with Wood, like Brick (woodRecipeContracts.ts).
+    ...WOOD_RECIPE_CONTRACTS.Ceramics,
     warEconomyType: "luxury",
     tags: ["storage", "construction"],
     icon: "good-ceramics",
     color: "#c1440e",
-    value: 4,
+    // Household pottery only: an earthen pot of about 1 kg cost about 1 d in 14th-century England, 2.5-5.4 a
+    // 465 kg wain. Roof tiles are valued as Brick, not as this good (docs/plan/castle-valuation-from-materials.md
+    // §9.4, Decision 8A; docs/analytics/lime-fuel-prices-1300-20261220.md §2.3). Was 1.5 (Decision 7B), before it 4.
+    value: 3,
     chance: 0,
-    recipes: [{ Clay: 1 }],
     unit: "wain",
     demandCoverage: { utilities: 1 }
   },
@@ -1759,14 +1791,17 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Lime",
+    // §7.1 decision 6: intermediate good burnt from Stone, feeding Roman Concrete below. The kiln
+    // burns about 90 kg of limestone and 55 kg of Wood for a 50 kg sack (woodRecipeContracts.ts).
+    ...WOOD_RECIPE_CONTRACTS.Lime,
     warEconomyType: "luxury",
     tags: ["construction"],
     icon: "good-clay",
     color: "#e8e2d0",
-    value: 2,
+    // Priced over its Stone (0.09 t), Wood (0.008) and kiln labour at 85% of the value (docs/plan/bulk-building-materials-1300.md §4.1;
+    // was 0.15, and 2 before castle-valuation-from-materials.md Decision 7B).
+    value: 0.02,
     chance: 0,
-    // §7.1 decision 6: intermediate good burnt from Stone, feeding Roman Concrete below.
-    recipes: [{ Stone: 1 }],
     unit: "sack"
   },
   {
@@ -1795,7 +1830,8 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "construction"],
     icon: "good-clay",
     color: "#f0ece0",
-    value: 3,
+    // Lime (0.02 a 50 kg sack) and half a person-day of slaking at 85% of the value (docs/plan/bulk-building-materials-1300.md §4.1; was 0.25, before it 3).
+    value: 0.035,
     chance: 0,
     recipes: [{ Lime: 1 }],
     unit: "sack",
@@ -1811,7 +1847,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     recipes: [
       { Hemp: ROPE_HEMP_PER_COIL, Tar: ROPE_TAR_PER_COIL },
-      { Reeds: 1, Tar: ROPE_TAR_PER_COIL }
+      { Reeds: ROPE_REEDS_PER_COIL, Tar: ROPE_TAR_PER_COIL }
     ],
     unit: "coil",
     demandCoverage: { utilities: 1 }
@@ -1824,7 +1860,8 @@ export const GOODS_DATA: GoodData[] = [
     color: "#f5f5dc",
     value: 5,
     chance: 0,
-    recipes: [{ Hemp: 1 }, { Reeds: 1 }],
+    // The reed recipe takes the hemp recipe's 465 kg of fibre (about 19 bundles), as Ropes does.
+    recipes: [{ Hemp: 1 }, { Reeds: REED_BUNDLES_PER_HEMP_WAIN }],
     unit: "ream",
     demandCoverage: {}
   },
@@ -1965,13 +2002,12 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["military"],
     icon: "good-bronze",
     color: "#e46f21",
-    // Repriced over ore and charcoal: SMELTED_METAL_REPRICING.
-    value: 10,
+    // Bell and pot metal: a tonne of nine parts copper to one of tin, with the smiths' 0.1 kg of charcoal a kg
+    // (2 sacks, docs/plan/charcoal-value-1300.md §4.3.2, Decisions 17A and 19A). Its value is 1.25 × its materials
+    // (35.2 × 0.9 + 9.5 × 0.1 + 2 × 0.05): 40.9. It was 10, with half a tonne of either metal making a tonne.
+    value: 40.9,
     chance: 0,
-    recipes: [
-      { "Copper Ingot": 0.5, Charcoal: 1 },
-      { "Tin Ingot": 0.5, Charcoal: 1 }
-    ],
+    recipes: [{ "Copper Ingot": 0.9, "Tin Ingot": 0.1, Charcoal: 2 }],
     unit: "wagon",
     multipliers: { cultureType: { Highland: 1.2 } }
   },
@@ -2082,7 +2118,7 @@ export const GOODS_DATA: GoodData[] = [
   },
   {
     name: "Gunpowder",
-    // Recipe is a literal composition-by-weight for one "barrel", not an arbitrary cost bundle
+    // Recipe is a literal composition-by-weight for one 108 kg "barrel" (GUNPOWDER_SALTPETER_PER_BARREL), not an arbitrary cost bundle
     // like most other Goods recipes: 75% Saltpeter / 10% Sulfur / 15% Charcoal is the classic
     // "corned powder" ratio (Wikipedia's "Gunpowder" article cites the same figures) that
     // European powder-makers had already converged on by the Age of Exploration (~1450-1600,
@@ -2104,7 +2140,11 @@ export const GOODS_DATA: GoodData[] = [
     value: 12,
     chance: 0,
     recipes: [
-      { Saltpeter: 0.75, Sulfur: 0.1, Charcoal: 0.15 },
+      {
+        Saltpeter: GUNPOWDER_SALTPETER_PER_BARREL,
+        Sulfur: GUNPOWDER_SULFUR_PER_BARREL,
+        Charcoal: GUNPOWDER_CHARCOAL_PER_BARREL
+      },
       { Cotton: 0.2, "Nitric Acid": 0.3, "Sulfuric Acid": 0.1 }
     ],
     unit: "barrel",
@@ -2623,7 +2663,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction", "clothing"],
     icon: "good-reeds",
     color: "#9aaf64",
-    value: 1,
+    // 25 kg wetland reed bundle at about 0.4 SP/t, two to five times thatching stubble and rushes around 1300
+    // (docs/plan/bulk-building-materials-1300.md §4.1; was 0.05, before it 1).
+    value: 0.01,
     chance: 3,
     distribution: 'biomeTag("wetland") || river()',
     unit: "bundle",
@@ -3229,7 +3271,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "metal"],
     icon: "good-copper-wire",
     color: "#c98a4b",
-    value: 16,
+    // Its copper went from 8.5 to 35.2 a tonne (docs/plan/charcoal-value-1300.md Decision 17A); the value keeps its
+    // 1.39 times its materials: 53. It was 16.
+    value: 53,
     chance: 0,
     recipes: [{ "Copper Ingot": 1, Glass: 0.2, "Machine Parts": 0.1 }],
     unit: "coil",
@@ -3282,7 +3326,9 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["industrial", "capital"],
     icon: "good-marine-engine",
     color: "#3a4a55",
-    value: 70,
+    // Its copper went from 8.5 to 35.2 a tonne (docs/plan/charcoal-value-1300.md Decision 17A); the value keeps its
+    // 1.14 times its materials: 85. It was 70.
+    value: 85,
     chance: 0,
     recipes: [{ Steel: 1.5, "Machine Parts": 2, "Copper Ingot": 0.5 }],
     unit: "engine",
@@ -4326,6 +4372,21 @@ export class GoodsModule {
       },
       river: () => this.worldContext.pack.cells.r[cellId]
     };
+  }
+
+  /**
+   * Cells where a good's distribution lets it lie, whatever its odds: the chance rolls of the bonus-good scatter count
+   * as met, so the answer is the ground's and the same each time.
+   */
+  getDepositCells(good: Pick<Good, "distribution">): number[] {
+    if (!good.distribution) return [];
+    this.cells = this.worldContext.pack.cells;
+    const sure = () => true;
+    const names = Object.keys(this.getMethods()).join(", ");
+    const spread = new Function(`{${names}}`, `return ${good.distribution}`);
+    return Array.from(this.cells.i).filter(cellId =>
+      Boolean(spread({ ...this.getMethods(cellId), random: sure, habitability: sure, elevation: sure }))
+    );
   }
 
   getBiomesProduction(): Record<number, { goodId: number; production: number }[]> {
@@ -5903,6 +5964,73 @@ export function migrateSmeltedMetalValues(): boolean {
     const [before, after] = repricing.map(value => rn(value * multiplier, 2));
     if (good.value !== before) continue;
     good.value = after;
+    changed = true;
+  }
+  return changed;
+}
+
+/** Charcoal's value before docs/plan/charcoal-value-1300.md Decision 14A, when every ore burned a sack a tonne. */
+const LEGACY_CHARCOAL_VALUE = 3;
+
+/**
+ * Whether the catalogue still prices Charcoal at its old 3 or more. Its ingots were priced over a sack a tonne of
+ * ore, so its furnaces keep burning that (smelterOperations.ts getCharcoalPerOreTon): at the 1300 sacks they would
+ * pay more for charcoal than their metal fetches (docs/plan/charcoal-value-1300.md §4.3.4).
+ */
+export function hasLegacyCharcoalValue(): boolean {
+  const charcoal = getGoods().find(good => good.name === "Charcoal");
+  return (charcoal?.value ?? 0) >= LEGACY_CHARCOAL_VALUE;
+}
+
+/**
+ * Copper and Bronze before and after docs/plan/charcoal-value-1300.md Decision 17A, for maps made with Charcoal
+ * already at its 1300 value: their copper furnaces now burn 400 sacks a tonne of ore.
+ */
+/**
+ * The bulky building materials at their c.1300 pit and kiln prices (docs/plan/bulk-building-materials-1300.md §4.1, Decision 1A),
+ * from the values new maps had before.
+ */
+export const BULK_BUILDING_REPRICING: Readonly<Record<string, readonly [before: number, after: number]>> = {
+  Stone: [1, 0.08],
+  Clay: [1, 0.01],
+  Brick: [2, 0.07],
+  Lime: [0.15, 0.02],
+  "Slaked Lime": [0.25, 0.035],
+  Reeds: [0.05, 0.01]
+};
+
+/**
+ * Applies BULK_BUILDING_REPRICING to a saved catalogue (Decision 7A). The quarry's output, the brickmakers' labour and
+ * the towns' masonry are code and already at their new amounts; only a value still at its old default is changed, so
+ * a value the player set in the Goods editor is kept.
+ */
+export function migrateBulkBuildingValues(): boolean {
+  let changed = false;
+  for (const good of getGoods()) {
+    const repricing = BULK_BUILDING_REPRICING[good.name];
+    if (!repricing || good.value !== repricing[0]) continue;
+    good.value = repricing[1];
+    changed = true;
+  }
+  return changed;
+}
+
+export const COPPER_CHARCOAL_REPRICING: Readonly<Record<string, readonly [before: number, after: number]>> = {
+  "Copper Ingot": [8.5, 35.2],
+  Bronze: [10, 40.9]
+};
+
+/**
+ * Applies COPPER_CHARCOAL_REPRICING to a saved catalogue whose Charcoal is no longer at its old value. Only a value
+ * still at its old default is changed, so a value the player set in the Goods editor is kept.
+ */
+export function migrateCopperCharcoalValues(): boolean {
+  if (hasLegacyCharcoalValue()) return false;
+  let changed = false;
+  for (const good of getGoods()) {
+    const repricing = COPPER_CHARCOAL_REPRICING[good.name];
+    if (!repricing || good.value !== repricing[0]) continue;
+    good.value = repricing[1];
     changed = true;
   }
   return changed;

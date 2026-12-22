@@ -21,7 +21,9 @@ export async function startDevServer() {
   const port = await freePort();
   const child = spawn(
     join(root, "node_modules/.bin/vite"),
-    ["--port", String(port), "--strictPort", "--host", "127.0.0.1"],
+    // Vite refuses a second dev process for the same project (vite:command-lock) unless told to bypass the lock;
+    // this one runs beside the developer's own server on its own port.
+    ["--port", String(port), "--strictPort", "--host", "127.0.0.1", "--bypass-lock"],
     { cwd: root, stdio: ["ignore", "ignore", "pipe"] }
   );
   let stderr = "";

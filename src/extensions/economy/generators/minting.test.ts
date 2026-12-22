@@ -91,13 +91,14 @@ describe("MintingModule", () => {
 
       Minting.settleMonthly();
 
-      // 20% of each stock at coin value: 1 gold at 40, 10 copper at 5; no silver.
-      expect(ledger.lastMintedValue).toBe(90);
+      // 20% of each stock at coin value: 1 gold at 40; no silver, and copper is not coined (Decision 14A).
+      expect(ledger.lastMintedValue).toBe(40);
       expect(market.goods[2].stock).toBe(20);
-      expect(ledger.lastSeigniorage).toBe(1.8);
-      expect(worldContext.pack.states[1].treasury).toBe(1.8);
-      expect(market.marketTreasury?.balance).toBe(88.2);
-      expect(ledger.circulation).toBe(90);
+      expect(market.goods[3].stock).toBe(50);
+      expect(ledger.lastSeigniorage).toBe(0.8);
+      expect(worldContext.pack.states[1].treasury).toBe(0.8);
+      expect(market.marketTreasury?.balance).toBe(39.2);
+      expect(ledger.circulation).toBe(40);
       expect(ledger.priceLevel).toBeLessThan(1);
     });
 

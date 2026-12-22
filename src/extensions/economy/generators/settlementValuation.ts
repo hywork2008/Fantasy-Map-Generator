@@ -1,82 +1,95 @@
-import { getConstructionOperations, getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import { estimateTownHousePhysicalBill } from "@/buildings/materials/houseEstimate";
+import {
+  estimateCitadelPhysicalBill,
+  estimateTownWallPhysicalBill,
+  townWallMaterial
+} from "@/buildings/materials/townWallEstimate";
+import { evaluatePhysicalBill } from "@/buildings/materials/valuation";
+import { getConstructionOperations, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { burgRoadCityRadiusMeters } from "@/services/burgRoadProjection";
 import { getHousingRecipeForBurg, normalizeConstructionOperation } from "./constructionEmployment";
+import { evaluateFort, getBuildingGoodPrices, getBurgPeople, getSiteValuationOptions } from "./fortValuation";
 import type { HousingRecipe } from "./housingRecipes";
 
 /**
- * Burg / state settlement valuation from housing stock
- * (docs/plan/urban-housing-system.md PR-V / K9).
+ * Burg / state settlement valuation from housing stock (docs/plan/urban-housing-system.md PR-V / K9), each dwelling
+ * at the materials and labour of a standard house (docs/plan/town-house-valuation-1300.md); of a town's walls and
+ * citadel (docs/plan/town-wall-valuation-1300.md) and of forts (docs/plan/castle-valuation-from-materials.md §7.2,
+ * stage V3) from those of their walls. Farmhouses are not counted.
  * Pure read of economy slice + pack; no war AI.
  */
 
-/** Material units per dwelling at recipe weight 1.0 (valuation calibration only). */
-export const WOOD_PER_DWELLING = 2.0;
-export const STONE_PER_DWELLING = 1.6;
-export const BRICK_PER_DWELLING = 1.6;
-
-const WALLS_PREMIUM = 0.15;
-const CITADEL_PREMIUM = 0.25;
-
 export interface BurgSettlementValue {
   burgId: number;
-  /** Replacement cost of built dwellings at current culture recipe. */
+  /** Replacement cost of built dwellings at current culture recipe, materials and labour. */
   housingValue: number;
-  /** Civic/infrastructure residual — 0 in v1. */
+  /** Replacement cost of a fort, or of a town's walls and citadel, materials and labour. */
   infrastructureValue: number;
-  /** housingValue × (1 + fortificationPremium). */
+  /** housingValue + infrastructureValue. */
   total: number;
-  /** walls 0.15 + citadel 0.25 applied to housingValue. */
-  fortificationPremium: number;
   unitCost: number;
   dwellingStock: number;
 }
 
-function goodValueByName(name: string): number {
-  const good = getGoods().find(entry => entry.name.toLowerCase() === name.toLowerCase());
-  return good?.value ?? 0;
+/**
+ * Cost of building one dwelling again, materials and labour, at the given mix of walls (current recipe, not
+ * historical): the standard town house at the goods' base values.
+ */
+export function unitCost(recipe: HousingRecipe): number {
+  return evaluatePhysicalBill(estimateTownHousePhysicalBill(recipe), {
+    profile: "urban-market",
+    prices: getBuildingGoodPrices()
+  }).totalValueSp;
 }
 
 /**
- * Replacement cost of one dwelling at the given material mix (current recipe, not historical).
- * Expected order-of-magnitude ~5–20 for Generic with default good values.
+ * Replacement cost of a town's walls and citadel. The wall runs round the town at the radius City Editor is handed, so
+ * it follows today's people (Decision 1A). `fortificationQuality` does not count (Decision 6A), nor is a waterfront
+ * left out (Decision 7A).
  */
-export function unitCost(recipe: HousingRecipe): number {
-  const wood = goodValueByName("Wood") * recipe.wood * WOOD_PER_DWELLING;
-  const stone = goodValueByName("Stone") * recipe.stone * STONE_PER_DWELLING;
-  const brick = goodValueByName("Brick") * recipe.brick * BRICK_PER_DWELLING;
-  return wood + stone + brick;
-}
-
-const DEFAULT_FORTIFICATION_QUALITY = 50;
-
-function qualityFactor(burg: { fortificationQuality?: number }): number {
-  const quality = burg.fortificationQuality;
-  const resolved =
-    typeof quality === "number" && Number.isFinite(quality)
-      ? Math.max(0, Math.min(100, quality))
-      : DEFAULT_FORTIFICATION_QUALITY;
-  // Quality 50 keeps the historical 0.15/0.25 premiums; 0 → half, 100 → 1.5×.
-  return 0.5 + resolved / 100;
-}
-
-export function fortificationPremium(burg: {
-  walls?: number | boolean;
-  citadel?: number | boolean;
-  fortificationQuality?: number;
-}): number {
-  return ((burg.walls ? WALLS_PREMIUM : 0) + (burg.citadel ? CITADEL_PREMIUM : 0)) * qualityFactor(burg);
+function townFortificationValue(burg: Burg): number {
+  if (!burg.walls && !burg.citadel) return 0;
+  const site = getSiteValuationOptions(burg);
+  if (!site) return 0;
+  const { pack, options } = getWorldContext();
+  const period = options?.historicalPeriod;
+  const people = getBurgPeople(burg);
+  const radius = burgRoadCityRadiusMeters(pack, burg, people, period);
+  let value = 0;
+  if (burg.walls)
+    value += evaluatePhysicalBill(
+      estimateTownWallPhysicalBill(2 * Math.PI * radius, townWallMaterial(people)),
+      site
+    ).totalValueSp;
+  if (burg.citadel) value += evaluatePhysicalBill(estimateCitadelPhysicalBill(radius, period), site).totalValueSp;
+  return value;
 }
 
 /**
  * Settlement value for one burg.
- * `null` when economy has no active ConstructionOperation (fort, no market, disabled, missing).
+ * A fort has no dwellings and needs no ConstructionOperation: its walls are valued. For any other burg, `null` when
+ * the economy has no active one (no market, disabled, missing).
  */
 export function getBurgSettlementValue(burgId: number): BurgSettlementValue | null {
   if (!burgId) return null;
   const { pack } = getWorldContext();
   const burg = pack.burgs?.[burgId];
   if (!burg?.i || burg.removed) return null;
-  if (burg.group === "fort") return null;
+  if (burg.group === "fort") {
+    const fort = evaluateFort(burg);
+    if (!fort) return null;
+    const value = rn(fort.totalValueSp, 2);
+    return {
+      burgId,
+      housingValue: 0,
+      infrastructureValue: value,
+      total: value,
+      unitCost: 0,
+      dwellingStock: 0
+    };
+  }
 
   const operation = getConstructionOperations().find(op => op.active && op.burgId === burgId);
   if (!operation) return null;
@@ -86,23 +99,21 @@ export function getBurgSettlementValue(burgId: number): BurgSettlementValue | nu
   const recipe = getHousingRecipeForBurg(burg, normalized.hasQuarryAccess);
   const cost = unitCost(recipe);
   const housingValue = Math.max(0, normalized.dwellingStock) * cost;
-  const premium = fortificationPremium(burg);
-  const total = housingValue * (1 + premium);
+  const infrastructureValue = townFortificationValue(burg);
 
   return {
     burgId,
     housingValue: rn(housingValue, 2),
-    infrastructureValue: 0,
-    total: rn(total, 2),
-    fortificationPremium: premium,
+    infrastructureValue: rn(infrastructureValue, 2),
+    total: rn(housingValue + infrastructureValue, 2),
     unitCost: rn(cost, 4),
     dwellingStock: rn(normalized.dwellingStock, 4)
   };
 }
 
 /**
- * Sum of `getBurgSettlementValue(...).total` for all burgs owned by the state.
- * Returns 0 when none (including economy disabled / no ops).
+ * Sum of `getBurgSettlementValue(...).total` for all burgs owned by the state: its towns and forts, not its farmhouses.
+ * Returns 0 when none (including economy disabled).
  */
 export function getStateSettlementValue(stateId: number): number {
   if (!stateId) return 0;

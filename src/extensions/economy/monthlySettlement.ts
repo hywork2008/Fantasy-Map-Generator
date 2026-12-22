@@ -205,8 +205,9 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
   { id: "MetallurgWork.settleMonthly", tick: "production:metallurgWork", run: () => MetallurgWork.settleMonthly() },
   {
     id: "requestMetallurgMaterials",
-    // A State buying from a market's stock pays that market (strategicProcurement.ts procureExactUnits).
-    moves: ["goods", "state", "burg", "market"],
+    // A State buying from a market's stock pays that market (strategicProcurement.ts procureExactUnits), and the
+    // carriers of what it sends for (carrier-freight-payment.md): their town households take the freight.
+    moves: ["goods", "state", "burg", "market", "urbanHousehold"],
     tick: "production:metallurgProcurement",
     run: c => c.host.requestMetallurgMaterials()
   },

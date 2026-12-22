@@ -39,3 +39,14 @@ describe("physical Wood recipes", () => {
     expect(GOODS_DATA.find(good => good.name === "Steamship")!.recipes).toBeUndefined();
   });
 });
+
+describe("reed fibre recipes", () => {
+  it("takes the same weight of Reeds as of Hemp for a coil of rope and a ream of paper", () => {
+    for (const name of ["Ropes", "Paper"]) {
+      const recipes = GOODS_DATA.find(good => good.name === name)!.recipes!;
+      const hemp = recipes.find(recipe => recipe.Hemp)!;
+      const reeds = recipes.find(recipe => recipe.Reeds)!;
+      expect(reeds.Reeds * GOOD_MEASURES.Reeds.kg, name).toBeCloseTo(hemp.Hemp * GOOD_MEASURES.Hemp.kg, 6);
+    }
+  });
+});

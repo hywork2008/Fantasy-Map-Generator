@@ -5,7 +5,7 @@
  * nails, cauldrons and horseshoes piled up where the iron was.
  */
 
-import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import {
   getAnnualLotsPerTownPerson,
   getGoodDemandCalibration,
@@ -16,11 +16,14 @@ import { laborPeople } from "./craftScale";
 import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
+import { getRuralPopulationByMarket } from "./householdWealth";
 import { getIronToolsDemandShareForMarket } from "./ironToolsDemand";
 import {
   getHouseholdIronwareMonthlyLots,
+  getParishLeadMonthlyTons,
   getTownPopulationByMarket,
-  HOUSEHOLD_IRONWARE_GOODS
+  HOUSEHOLD_IRONWARE_GOODS,
+  PARISH_LEAD_GOOD
 } from "./ironwareHouseholds";
 import type { Market } from "./marketTypes";
 
@@ -55,18 +58,37 @@ export function getTownIronwareMonthlyLots(
 }
 
 /**
- * Each market's month of iron goods bought by its towns, farm families and state, by market and good id: the towns'
- * nails and tools, the farm families' nails, the households' cauldrons and arms, and what the state's farm budget buys
- * of horseshoes and harness. Units the trade keeps as the importer's reserve (markets-generator.ts).
+ * Each market's month of the village churches' lead (Lead Ingot tonnes) that its parish buys
+ * (`settleIronwareHouseholds`, docs/plan/mineral-earth-composition.md §13): trade demand, and the raw-goods pricing
+ * demand of the markets (markets-generator.ts), as a Lead Ingot is priced with the ores and ingots.
+ */
+export function getParishLeadDemandByMarket(): Map<number, Map<number, number>> {
+  const demand = new Map<number, Map<number, number>>();
+  const lead = getGoods().find(good => good.name === PARISH_LEAD_GOOD);
+  if (!lead || !isGoodEnabled(lead)) return demand;
+  const rate = Math.max(1, getWorldContext().populationRate ?? 1000);
+  const ruralPoints = getRuralPopulationByMarket(getMarketCellColumn());
+  for (const market of getMarkets()) {
+    if (!market) continue;
+    const tons = getParishLeadMonthlyTons((ruralPoints.get(market.i) ?? 0) * rate);
+    if (tons > 0) demand.set(market.i, new Map([[lead.i, tons]]));
+  }
+  return demand;
+}
+
+/**
+ * Each market's month of iron goods bought by its towns and farm families, by market and good id: the towns' nails
+ * and tools, the farm families' nails, the households' cauldrons and arms, and what the owners of the working horses
+ * buy of horseshoes and harness. Units the trade keeps as the importer's reserve (markets-generator.ts).
  */
 export function getIronwareTradeDemandByMarket({
-  stateHorses = true
+  horseGoods = true
 }: {
   /**
-   * With the states' horseshoes and harness. Off for the price demand: the state buys them with a set budget, so a
-   * price their demand raised would buy fewer and lower the smiths' floor with them (iron-supply.md §25.13).
+   * With the working horses' horseshoes and harness. Off for the price demand: their owners buy them with a set purse,
+   * so a price their demand raised would buy fewer and lower the smiths' floor with them (iron-supply.md §25.13).
    */
-  stateHorses?: boolean;
+  horseGoods?: boolean;
 } = {}): Map<number, Map<number, number>> {
   const demand = new Map<number, Map<number, number>>();
   const add = (marketId: number, goodId: number, units: number) => {
@@ -101,7 +123,11 @@ export function getIronwareTradeDemandByMarket({
       if (good) add(market.i, good.i, getHouseholdIronwareMonthlyLots(name, market, people));
     }
   }
-  if (!stateHorses) return demand;
+  // The village churches' lead, bought by the parish (mineral-earth-composition.md §13).
+  for (const [marketId, byGood] of getParishLeadDemandByMarket()) {
+    for (const [goodId, units] of byGood) add(marketId, goodId, units);
+  }
+  if (!horseGoods) return demand;
   for (const entries of getHorseMarketsByState().values()) {
     for (const entry of entries) {
       for (const order of entry.orders) add(entry.marketId, order.goodId, order.affordable);

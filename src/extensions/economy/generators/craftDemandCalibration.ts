@@ -20,6 +20,7 @@ import {
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
+import { BASE_HOUSING_RECIPE_BY_CULTURE, getMasonMaterialShare } from "./housingRecipes";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
@@ -84,6 +85,15 @@ export const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
  * month a wardrobe) cost more than the garment at the 1300 wage (docs/plan/wage-multiple-1300.md).
  */
 export const TAILORING_POINTS_PER_WARDROBE_LOT = (1000 * 6.5) / CRAFT_WORK_DAYS_PER_MONTH / 1000;
+
+/**
+ * Wains of Brick a year a person of a stable Generic town: its brick share (0.2 of 0.55) of the town masonry, in
+ * goodMeasureCatalog.ts's WAIN_KG, not imported: that module imports this one.
+ */
+const FALLBACK_BRICK_WAINS_PER_PERSON =
+  (PER_PERSON_NEEDS.townMasonry.amount * BASE_HOUSING_RECIPE_BY_CULTURE.Generic.brick) /
+  getMasonMaterialShare(BASE_HOUSING_RECIPE_BY_CULTURE.Generic) /
+  (STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED);
 
 export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
   {
@@ -358,6 +368,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     provenances: ["householdPerCapita"],
     annualLotsPerPerson: 0.02,
     fixtureLotsPerMonth: 15,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.00252,
     residualWeight: 0,
     sources: [
@@ -375,6 +387,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // market the floor counts the market's horses instead (horseshoeDemand.ts); this rate is the fallback.
     annualLotsPerPerson: (PER_PERSON_NEEDS.horseshoes.amount / 100) * FALLBACK_GROWN_HORSES_PER_PERSON,
     fixtureLotsPerMonth: 0.07,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     sources: ["model value: 0.8 kg a horse a year, docs/plan/iron-uses-1300.md §7.1 (not yet checked against a source)"]
@@ -389,6 +403,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: PER_PERSON_NEEDS.nails.amount / 100,
     fixtureLotsPerMonth: 0.04,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     sources: [
@@ -404,6 +420,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.03 kg a person a year, bronze or iron (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: PER_PERSON_NEEDS.cauldrons.amount / 100,
     fixtureLotsPerMonth: 0.03,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     typicalRecipeIndex: 0,
@@ -420,6 +438,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     // 0.02 kg a town person a year (setting townPewterKgPerPerson, docs/plan/dyes-lead-pewter-1300.md §3.2).
     annualLotsPerPerson: PER_PERSON_NEEDS.townPewter.amount / 100,
     fixtureLotsPerMonth: 0.02,
+    // Not used: the setting `smithIronLaborDaysPerKg` × the lot's kg sets this good's labour
+    // (getLaborPointsPerLotAtDefaultRate). The value is the earlier authored one, kept for the row's shape.
     laborPointsPerLotAtDefaultRate: 0.0126,
     residualWeight: 0,
     typicalRecipeIndex: 0,
@@ -444,7 +464,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
   },
   {
     goodName: "Harnesses",
-    domain: "metallurgy",
+    // The saddlers' (occupationalCalibration.ts saddlery, docs/plan/arms-stockpile.md §9.11, decision H4).
+    domain: "leather",
     inlandShare: 0.15,
     portShare: 0.15,
     // The grown horses' harness, bought by the state as their shoes (docs/plan/arms-stockpile.md §4.3); the
@@ -474,12 +495,16 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "metallurgy",
     inlandShare: 0.1,
     portShare: 0.1,
-    provenances: ["recipeDerived"],
-    fixtureLotsPerMonth: 2,
+    provenances: ["householdPerCapita"],
+    // In a market, bronzeCastingsKgPerPerson over the town and country people (getAnnualLotsPerTownPerson).
+    annualLotsPerPerson: PER_PERSON_NEEDS.bronzeCastings.amount / 1000,
+    fixtureLotsPerMonth: (REFERENCE_FIXTURE_LABOR_PEOPLE * PER_PERSON_NEEDS.bronzeCastings.amount) / 1000 / 12,
     laborPointsPerLotAtDefaultRate: 0.0054,
     residualWeight: 0,
     typicalRecipeIndex: 0,
-    sources: ["Tools/Arms bronze recipes"]
+    sources: [
+      "the parish bells and the church and household castings, new metal only: 0.003 kg a person, town or country, a year, in 1 t lots; the households buy it (ironwareHouseholds.ts). It was 2 t a month for 9,000 town people (2.7 kg a town person), from the Tools and Arms bronze recipes the smiths no longer take (docs/plan/mineral-earth-composition.md §10)"
+    ]
   },
   {
     goodName: "Roman Concrete",
@@ -697,7 +722,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     laborPointsPerLotAtDefaultRate: 0.00002,
     residualWeight: 1,
     sources: [
-      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
+      "the towns' own forging: Tools 0.02 + Arms 0.0005 lots a person a year (Bronze ~0.00002 with its countryside since mineral-earth-composition.md §10), one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
       "0.6 person-day a sack: an earth kiln of ~1 t takes two colliers about a week (urban-craft-staffing.md §10.3). It was 21.5 person-months, and at that a winning step made a town's colliers 1,000 strong"
     ]
   },
@@ -718,6 +743,24 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
       "recipe-derived: the tar of the rope floor at 0.6 barrel a coil (1902 Britannica, Rope: a quarter of the yarn's weight); shipbuilding orders add at runtime",
       "0.1 person-month a barrel: tending the kiln and casking, the wood being the forester's"
     ]
+  },
+  {
+    goodName: "Brick",
+    // The brickyards stood outside the guilds, and their hands follow the brick asked for, not the occupational table.
+    domain: null,
+    inlandShare: 0,
+    portShare: 0,
+    provenances: ["recipeDerived"],
+    // Without a market: the brick of a stable Generic town. In a market the floor is what its towns' masons lay
+    // (townBrickFloor.ts, docs/plan/bulk-building-materials-1300.md §9, Decision 8A).
+    annualLotsPerPerson: FALLBACK_BRICK_WAINS_PER_PERSON,
+    fixtureLotsPerMonth: (REFERENCE_FIXTURE_LABOR_PEOPLE * FALLBACK_BRICK_WAINS_PER_PERSON) / 12,
+    // A 465 kg wain dug, moulded, dried and fired in about a person-day (Ely 1335 made 1,000 bricks for 12 d;
+    // docs/plan/bulk-building-materials-1300.md §4.3).
+    laborPointsPerLotAtDefaultRate: 1 / CRAFT_WORK_DAYS_PER_MONTH / 1000,
+    // The builders buy it for the masonry; the towns do not also buy it for their construction category.
+    residualWeight: 0,
+    sources: ["the towns' masonry (setting townMasonryKgPerPerson) by the brick share of their housing recipes"]
   }
 ];
 
@@ -787,8 +830,7 @@ export const UNCALIBRATED_LABOR_POINTS_PER_LOT: Readonly<Record<string, number>>
   Potash: 0.0001,
   // A 1.2 t barrel of nitre scraped from the beds and refined.
   Saltpeter: 0.003,
-  // Building materials. A 1.6 t wain of brick moulded, dried and fired; lime slaked and sacked.
-  Brick: 0.0003,
+  // Building materials: lime slaked and sacked.
   "Slaked Lime": 0.00002,
   // A 7.5 m³ beam hewn or pit-sawn by a pair of sawyers.
   Timber: 0.0005,
@@ -898,6 +940,27 @@ let horseGoodFloor: HorseGoodFloorProvider | undefined;
 type FarmToolsFloorProvider = (marketId: number) => number;
 let farmToolsFloor: FarmToolsFloorProvider | undefined;
 
+/** Wains of Brick a year the market's towns lay, per town person of the market (townBrickFloor.ts registers it). */
+type TownBrickFloorProvider = (marketId: number) => number;
+let townBrickFloor: TownBrickFloorProvider | undefined;
+
+export function setTownBrickFloorProvider(provider: TownBrickFloorProvider | undefined): void {
+  townBrickFloor = provider;
+}
+
+/** Tonnes of Stone a month the market's towns lay (townBrickFloor.ts registers it). */
+type TownStoneNeedProvider = (marketId: number) => number;
+let townStoneNeed: TownStoneNeedProvider | undefined;
+
+export function setTownStoneNeedProvider(provider: TownStoneNeedProvider | undefined): void {
+  townStoneNeed = provider;
+}
+
+/** Tonnes of Stone a month the market's towns lay: the quarries' order (quarryOperations.ts) and its price. */
+export function getTownStoneMonthlyTonnes(marketId: number): number {
+  return townStoneNeed?.(marketId) ?? 0;
+}
+
 /**
  * The share of the iron goods a market's people ask by their states' iron tools stage (ironToolsDemand.ts registers
  * it, docs/plan/iron-distribution.md §5 J-1 option D1). Registered, as the horse goods are; 1 until it is.
@@ -977,6 +1040,8 @@ export function getAnnualLotsPerTownPerson(
     return getWardrobesPerPersonYear().total / PEOPLE_PER_TEXTILE_MARKET_LOT;
   if (row.goodName === "Tools")
     return getTownToolsSetsPerPerson() * ironShare + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
+  // The brickmakers make what the market's builders lay (docs/plan/bulk-building-materials-1300.md §9, Decision 8A).
+  if (row.goodName === "Brick" && market && townBrickFloor) return townBrickFloor(market.i);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
   // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the
@@ -986,6 +1051,10 @@ export function getAnnualLotsPerTownPerson(
     return horseGoodFloor(market.i, row.goodName);
   // Without a market (or before horseIronwareBudget.ts is loaded), the harness of the fallback horses (§4.3).
   if (row.goodName === "Harnesses") return FALLBACK_GROWN_HORSES_PER_PERSON * getHarnessAnnualLotsPerHorse();
+  // The bells and castings of every parish, town or country (docs/plan/mineral-earth-composition.md §10): new metal
+  // a person a year, a lot a tonne, which the market's households buy (ironwareHouseholds.ts).
+  if (row.goodName === "Bronze")
+    return (Math.max(0, getMarketSettings().bronzeCastingsKgPerPerson ?? 0) / 1000) * getMarketBuyerFactor(market);
   // Every household, town or country, keeps its militia arms (docs/plan/arms-stockpile.md §4.2).
   if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market) * ironShare;
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the

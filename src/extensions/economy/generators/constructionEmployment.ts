@@ -17,8 +17,14 @@ import { postBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, pointsToPeople } from "./craftScale";
+import { WAIN_KG } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
-import { getHousingRecipe, getMasonMaterialShare, type HousingRecipe } from "./housingRecipes";
+import {
+  BASE_HOUSING_RECIPE_BY_CULTURE,
+  getHousingRecipe,
+  getMasonMaterialShare,
+  type HousingRecipe
+} from "./housingRecipes";
 import { Markets } from "./markets-generator";
 import { CONSTRUCTION_TOTAL_PER_THOUSAND } from "./occupationalCalibration";
 import { getSubsistenceWage } from "./subsistenceWage";
@@ -39,7 +45,43 @@ const CONSTRUCTION_WORKERS_BASE = 1;
 const WORKERS_SHARE_PER_BACKLOG = 0.05;
 /** How much of the annual material need may be drawn from local market stock per month. */
 const MATERIAL_STOCK_SHARE = 0.3;
-const STONE_PER_MASON_WORKER_ANNUAL = 8;
+/**
+ * Masons a stable town keeps at work a thousand residents with the Generic recipe: the occupational
+ * table's builders (22 a thousand) at that recipe's stone and brick share. The town masonry setting
+ * (`townMasonryKgPerPerson`) is read per resident of such a town, so a mason works its value × 1,000 ÷ this
+ * in kilograms a year (docs/plan/bulk-building-materials-1300.md §4.4, Decision 4A).
+ */
+const GENERIC_MASONS_PER_THOUSAND =
+  CONSTRUCTION_TOTAL_PER_THOUSAND * getMasonMaterialShare(BASE_HOUSING_RECIPE_BY_CULTURE.Generic);
+
+/** Stone a year (t) below which the part Roman Concrete leaves is not bought. */
+const STONE_REMAINDER_TONNES = 0.01;
+
+/** Tonnes of stone and brick a mason (a person) lays a year at the town masonry setting. */
+export function getMasonryTonnesPerMasonYear(townMasonryKgPerPerson: number): number {
+  return Math.max(0, townMasonryKgPerPerson) / GENERIC_MASONS_PER_THOUSAND;
+}
+
+/** Stone (t) and Brick (465 kg wains) a year. */
+export interface MasonryNeed {
+  stoneTonnes: number;
+  brickWains: number;
+}
+
+/**
+ * The stone and brick a town lays a year: the masons it needs by the head × what a mason lays, split by its housing
+ * recipe, so a stable Generic town takes `townMasonryKgPerPerson` a resident and a backlog takes more
+ * (docs/plan/bulk-building-materials-1300.md §4.4).
+ */
+export function getMasonryNeed(requiredMasons: number, recipe: HousingRecipe, tonnesPerMason: number): MasonryNeed {
+  const masonMaterial = recipe.stone + recipe.brick;
+  if (!(masonMaterial > 0)) return { stoneTonnes: 0, brickWains: 0 };
+  const tonnes = Math.max(0, requiredMasons) * tonnesPerMason;
+  return {
+    stoneTonnes: (tonnes * recipe.stone) / masonMaterial,
+    brickWains: (tonnes * recipe.brick * 1000) / masonMaterial / WAIN_KG
+  };
+}
 /**
  * Wood a carpenter population point (1,000 people) works a year: 1,000 m³, about 1 m³ a head.
  * Raised tenfold with the 10 m³ Wood unit: at 10 units the towns built with 0.03 m³ of timber a
@@ -461,6 +503,53 @@ function consumeMaterialMonthly(
 }
 
 /**
+ * Markets with a working stone quarry. All their towns build in stone, not only the quarry's own: a market with
+ * quarries piled up tens of thousands of tonnes while its other towns waited for brick
+ * (docs/plan/bulk-building-materials-1300.md §9, Decision 9A).
+ */
+function getQuarryMarketIds(): Set<number> {
+  return new Set(
+    getQuarryOperations()
+      .filter(quarry => quarry.active && quarry.stoneRatio > 0)
+      .map(quarry => quarry.marketId)
+  );
+}
+
+/**
+ * The stone and brick each market's towns need a year (getMasonryNeed), for the brickmakers' floor
+ * (townBrickFloor.ts). Reads the operations, changes none.
+ */
+export function getAnnualMasonryNeedByMarket(): Map<number, MasonryNeed> {
+  const needs = new Map<number, MasonryNeed>();
+  const tonnesPerMason = getMasonryTonnesPerMasonYear(getMarketSettings().townMasonryKgPerPerson ?? 0);
+  if (!(tonnesPerMason > 0)) return needs;
+  const burgs = getWorldContext().pack.burgs ?? [];
+  const populationRate = getPopulationRate();
+  const highFantasy = mapSetting("culturesSet") === "highFantasy";
+  const brickAvailable = isBrickGoodAvailable();
+  for (const raw of getConstructionOperations()) {
+    const burg = burgs[raw.burgId];
+    if (!raw.active || !burg || burg.removed || burg.group === "fort") continue;
+    const operation = normalizeConstructionOperation({ ...raw }, burg, populationRate);
+    const context = { cultureType: resolveBurgCultureType(burg), highFantasy, brickAvailable };
+    const recipe = getHousingRecipe({ ...context, hasQuarryAccess: operation.hasQuarryAccess });
+    const requiredDwellings = getRequiredDwellings(burg.population ?? 0, populationRate);
+    const { mason } = getConstructionRequiredPeople(
+      { ...operation, requiredDwellings },
+      getAdults(burg),
+      populationRate,
+      context
+    );
+    const need = getMasonryNeed(mason, recipe, tonnesPerMason);
+    const total = needs.get(operation.marketId) ?? { stoneTonnes: 0, brickWains: 0 };
+    total.stoneTonnes += need.stoneTonnes;
+    total.brickWains += need.brickWains;
+    needs.set(operation.marketId, total);
+  }
+  return needs;
+}
+
+/**
  * Burg-anchored construction / housing industry: every non-fort market burg gets an operation.
  */
 export class ConstructionOperationsModule {
@@ -472,11 +561,7 @@ export class ConstructionOperationsModule {
     const previousByBurg = new Map(
       getConstructionOperations().map(operation => [operation.burgId, operation as LegacyConstructionOperation])
     );
-    const quarryAccessByBurg = new Set(
-      getQuarryOperations()
-        .filter(quarry => quarry.stoneRatio > 0)
-        .map(quarry => quarry.burgId)
-    );
+    const quarryMarkets = getQuarryMarketIds();
 
     const operations: ConstructionOperation[] = [];
     for (const burg of pack.burgs ?? []) {
@@ -498,7 +583,7 @@ export class ConstructionOperationsModule {
         carpenterWorkers: previous?.carpenterWorkers ?? 0,
         buildingStock: seeded ? (previous?.buildingStock ?? 0) : getStartHousedShare(burg),
         dwellingStock: seeded ? previous?.dwellingStock : undefined,
-        hasQuarryAccess: quarryAccessByBurg.has(burg.i),
+        hasQuarryAccess: quarryMarkets.has(marketId),
         active: true,
         civicStock: previous?.civicStock
       };
@@ -524,13 +609,17 @@ export class ConstructionOperationsModule {
     const concreteGood = goodsByName.get("roman concrete");
     const leadGood = goodsByName.get("lead ingot");
     const leadKgPerPerson = getMarketSettings().townLeadKgPerPerson ?? 0;
+    const masonryTonnesPerMason = getMasonryTonnesPerMasonYear(getMarketSettings().townMasonryKgPerPerson ?? 0);
     const burgs = getWorldContext().pack.burgs;
     const populationRate = getPopulationRate();
     const brickAvailable = isBrickGoodAvailable();
     const highFantasy = mapSetting("culturesSet") === "highFantasy";
+    const quarryMarkets = getQuarryMarketIds();
 
     for (const raw of getConstructionOperations()) {
       if (!raw.active) continue;
+      // Re-read each month: a saved world stored the access of the quarry's own town only.
+      raw.hasQuarryAccess = quarryMarkets.has(raw.marketId);
       const burg = burgs[raw.burgId];
       if (!burg || burg.removed) continue;
       if (burg.group === "fort") continue;
@@ -559,20 +648,21 @@ export class ConstructionOperationsModule {
       let carpenterFactor: number;
       // Builders at work this month, by the head: the assigned up to the required.
       let workingPeople: number;
+      // The masons a town needs by the head, which also set its stone and brick below.
+      const requiredPeople = getConstructionRequiredPeople(
+        { ...operation, requiredDwellings },
+        adults,
+        populationRate,
+        {
+          cultureType: resolveBurgCultureType(burg),
+          highFantasy,
+          brickAvailable
+        }
+      );
       if (getEconomyCalibrationState().applyCalibration) {
         // Key Decision 11: the labor-factor gate uses real-people assigned/required, decoupled from
-        // the unchanged points-denominated material formula above (masonLoad/woodNeed keep
-        // required.mason/carpenter — the points figure — regardless of this branch).
-        const requiredPeople = getConstructionRequiredPeople(
-          { ...operation, requiredDwellings },
-          adults,
-          populationRate,
-          {
-            cultureType: resolveBurgCultureType(burg),
-            highFantasy,
-            brickAvailable
-          }
-        );
+        // the points-denominated wood formula below (woodNeed keeps required.mason/carpenter — the
+        // points figure — regardless of this branch).
         const assignedMasonPeople = pointsToPeople(operation.masonWorkers, populationRate) + namedSeats.mason;
         const assignedCarpenterPeople =
           pointsToPeople(operation.carpenterWorkers, populationRate) + namedSeats.carpenter;
@@ -596,12 +686,14 @@ export class ConstructionOperationsModule {
       masonFactor *= paidShare;
       carpenterFactor *= paidShare;
 
-      const masonLoad = required.mason * STONE_PER_MASON_WORKER_ANNUAL;
       const masonMaterial = recipe.stone + recipe.brick;
       const stoneFrac = masonMaterial > 0 ? recipe.stone / masonMaterial : 0;
       const brickFrac = masonMaterial > 0 ? recipe.brick / masonMaterial : 0;
-      const stoneNeedAnnual = masonLoad * stoneFrac;
-      const brickNeedAnnual = masonLoad * brickFrac;
+      const { stoneTonnes: stoneNeedAnnual, brickWains: brickNeedAnnual } = getMasonryNeed(
+        requiredPeople.mason,
+        recipe,
+        masonryTonnesPerMason
+      );
 
       // Stone portion: Roman Concrete substitutes stone only (not brick), then Stone.
       let stoneCoveredAnnual = 0;
@@ -617,7 +709,8 @@ export class ConstructionOperationsModule {
           );
           stoneCoveredAnnual += concreteConsumedMonthly * ROMAN_CONCRETE_STONE_EFFICIENCY * 12;
         }
-        if (stoneCoveredAnnual < stoneNeedAnnual) {
+        // A remainder within the concrete draw's rounding (4 decimals a month) is not bought as Stone.
+        if (stoneNeedAnnual - stoneCoveredAnnual > STONE_REMAINDER_TONNES) {
           stoneCoveredAnnual +=
             consumeMaterialMonthly(
               operation.marketId,

@@ -25,7 +25,13 @@ import {
 } from "./constructionEmployment";
 import { getConstructionMacroRequiredPoints } from "./constructionJobPostings";
 import { peopleToPoints } from "./craftScale";
-import { getMineEmploymentPeople, getMineHiringShare, getMineRequiredWorkers } from "./mineOperations";
+import {
+  getMineEmploymentPeople,
+  getMineHiringShare,
+  getMineRequiredWorkers,
+  setWorksCrewCheck
+} from "./mineOperations";
+import type { MineOperation } from "./mineralResources";
 import { getQuarryHiringShare, getQuarryRequiredWorkers } from "./quarryOperations";
 import { type BasicEmploymentSummaryRecord, buildBasicEmploymentSummary } from "./serviceEmployment";
 import { getSmelterCrewPeople, getSmelterHiringShare, getSmelterRequiredWorkers } from "./smelterOperations";
@@ -120,7 +126,7 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
 
   for (const quarry of getQuarryOperations()) {
     if (!quarry.active || !quarry.burgId) continue;
-    // Quarry output is per head (12 t of stone a year), so its slots are a crew of that many people.
+    // Quarry output is per head (BASE_ANNUAL_STONE_TONS_PER_WORKER), so its slots are a crew of that many people.
     const required = getQuarryRequiredWorkers(quarry);
     pushSlot(
       slotsByBurg,
@@ -374,6 +380,101 @@ function getLocalWorkersByBurg(populationRate: number): Map<number, number> {
     add(construction.burgId, (construction.masonWorkers ?? 0) + (construction.carpenterWorkers ?? 0));
   }
   return workersByBurg;
+}
+
+/**
+ * A market takes the mines of its territory, with their smelters, only while its adults left by its towns' own slots
+ * can crew them beside the works it already has (docs/plan/arms-stockpile.md §9.13 H30).
+ */
+export function canMarketCrewWorks(marketId: number, moving: readonly MineOperation[]): boolean {
+  const world = getWorldContext();
+  const populationRate = Math.max(0, world.populationRate ?? 0) || 1;
+  const adults = getMarketAdults(marketId, world.pack.burgs, getLocalWorkersByBurg(populationRate));
+  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  const movingDeposits = new Set(moving.map(operation => operation.depositId));
+  let crew = 0;
+  for (const operation of moving) {
+    const deposit = depositsById.get(operation.depositId);
+    if (deposit) crew += peopleToPoints(getMineEmploymentPeople(deposit, operation), populationRate);
+  }
+  for (const smelter of getSmelterOperations()) {
+    if (!smelter.active) continue;
+    const ownMarket = smelter.marketId === marketId && !movingDeposits.has(smelter.depositId);
+    if (!ownMarket && !movingDeposits.has(smelter.depositId)) continue;
+    crew += peopleToPoints(getSmelterCrewPeople(smelter, depositsById.get(smelter.depositId)), populationRate);
+  }
+  for (const mine of getMineOperations()) {
+    if (!mine.active || mine.marketId !== marketId || movingDeposits.has(mine.depositId)) continue;
+    const deposit = depositsById.get(mine.depositId);
+    if (deposit) crew += peopleToPoints(getMineEmploymentPeople(deposit, mine), populationRate);
+  }
+  return crew <= adults;
+}
+setWorksCrewCheck(canMarketCrewWorks);
+
+/** One extraction site's crew as the crew review reckons it, in population points. */
+export interface ExtractionStaffingRow {
+  kind: "mine" | "smelter";
+  id: number;
+  depositId: number;
+  /** The crew at full staffing. */
+  crewPoints: number;
+  /** The share of it hired at the site's prices or stock months. */
+  hiringShare: number;
+  /** The crew now. */
+  workerPoints: number;
+}
+
+/**
+ * Read-only view of the mines' and smelters' crews by market, in the order the crew review fills them, with the
+ * market's adults its towns' own slots leave (docs/plan/arms-stockpile.md §9.13 H35, H36). Measurement scripts read
+ * it; the simulation does not.
+ */
+export function getExtractionStaffing(): Map<number, { adults: number; rows: ExtractionStaffingRow[] }> {
+  const world = getWorldContext();
+  const populationRate = Math.max(0, world.populationRate ?? 0) || 1;
+  const local = getLocalWorkersByBurg(populationRate);
+  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  const result = new Map<number, { adults: number; rows: ExtractionStaffingRow[] }>();
+  const entry = (marketId: number) => {
+    let found = result.get(marketId);
+    if (!found) {
+      found = { adults: getMarketAdults(marketId, world.pack.burgs, local), rows: [] };
+      result.set(marketId, found);
+    }
+    return found;
+  };
+  const smelterShareByDeposit = new Map<number, number>();
+  for (const smelter of getSmelterOperations()) {
+    if (!smelter.active || !smelter.burgId || !smelter.marketId) continue;
+    const deposit = depositsById.get(smelter.depositId);
+    const hiringShare = getSmelterHiringShare(smelter, deposit);
+    smelterShareByDeposit.set(smelter.depositId, hiringShare);
+    const crewPoints = peopleToPoints(getSmelterCrewPeople(smelter, deposit), populationRate);
+    entry(smelter.marketId).rows.push({
+      kind: "smelter",
+      id: smelter.i,
+      depositId: smelter.depositId,
+      crewPoints,
+      hiringShare,
+      workerPoints: smelter.workers * crewScale(getSmelterRequiredWorkers(smelter), crewPoints)
+    });
+  }
+  for (const mine of getMineOperations()) {
+    if (!mine.active || !mine.burgId || !mine.marketId || mine.debugPin?.workers) continue;
+    const deposit = depositsById.get(mine.depositId);
+    if (!deposit) continue;
+    const crewPoints = peopleToPoints(getMineEmploymentPeople(deposit, mine), populationRate);
+    entry(mine.marketId).rows.push({
+      kind: "mine",
+      id: mine.i,
+      depositId: mine.depositId,
+      crewPoints,
+      hiringShare: getMineHiringShare(mine, deposit, smelterShareByDeposit.get(mine.depositId)),
+      workerPoints: mine.workers * crewScale(getMineRequiredWorkers(deposit), crewPoints)
+    });
+  }
+  return result;
 }
 
 /**

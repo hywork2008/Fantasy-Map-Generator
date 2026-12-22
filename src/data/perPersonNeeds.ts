@@ -312,6 +312,18 @@ export const PER_PERSON_NEEDS = {
     certainty: "provisional",
     reference: "iron-uses-1300.md §7.1; the shipyards' orders come on top"
   },
+  // The bronze of the parish bells and the church and household castings, new metal only: the old bell's metal is
+  // recast. Under the ~0.005 kg of new copper a person a year of the fourteenth-century world (Hong et al. 1996).
+  bronzeCastings: {
+    goods: ["Bronze"],
+    amount: 0.003,
+    unit: "kg",
+    per: "person",
+    whose: "market",
+    certainty: "model",
+    setting: "bronzeCastingsKgPerPerson",
+    reference: "mineral-earth-composition.md §10"
+  },
   townPewter: {
     goods: ["Pewter"],
     amount: 0.02,
@@ -331,6 +343,32 @@ export const PER_PERSON_NEEDS = {
     certainty: "model",
     setting: "townLeadKgPerPerson",
     reference: "dyes-lead-pewter-1300.md"
+  },
+  // The roofs, gutters and window leads of the village churches and manor houses, which the parish pays for out of
+  // its tithe (docs/plan/mineral-earth-composition.md §13). Half the town's rate: around 1300 most village
+  // churches were thatched or tiled, lead on their chancels and aisles.
+  parishLead: {
+    goods: ["Lead"],
+    amount: 0.05,
+    unit: "kg",
+    per: "person",
+    whose: "rural",
+    certainty: "model",
+    setting: "parishLeadKgPerPerson",
+    reference: "mineral-earth-composition.md §13"
+  },
+  // The stone and brick a town lays a year for its churches, walls, bridges, quays and the stone parts of its
+  // houses (docs/plan/bulk-building-materials-1300.md §2.4, §4.4): the great town churches alone took about
+  // 7.5 kg a townsperson in 13th-century England, Norwich's walls about 70 kg while they were built.
+  townMasonry: {
+    goods: ["Stone", "Brick"],
+    amount: 25,
+    unit: "kg",
+    per: "person",
+    whose: "town",
+    certainty: "model",
+    setting: "townMasonryKgPerPerson",
+    reference: "bulk-building-materials-1300.md §4.4"
   },
   ceramics: {
     goods: ["Ceramics"],

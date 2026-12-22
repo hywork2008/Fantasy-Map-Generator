@@ -136,3 +136,40 @@ Fast-Forward はこの段を回さない。毎日の支払いは回るので、�
 - **国の施設でない代金無しの引き出し。** 技術の教え（technologyInstruct.ts の本・紙）、水銀の療法（mercurialTherapySupply.ts）、蒸気の産業と設備（steamIndustry.ts・steamInstallations.ts）は、市場の在庫から代金無しで引く（state-facility-payments.md §7）。
 - 隊商の支払いと人物の小さな支払いの差は 0.05 コイン以下。海軍の交易（`navy.export`・`navy.import`）は 0.01 コインまで合う。
 - 保存則の残差は「払った額 = 受け取った額」を見ない（§1.2）。洗い出しには、払う側と受け取る側を 1 つの関数で動かす振替（計画書 §4.3 の `transfer`）か、両側を同じチャネル名にして合計を見る検査が要る。`navy.wages` はその最初の例。
+
+## 9. 小数2桁に丸めるお金の書き込み（修正の候補、2026-12-22）
+
+村の教会の鉛（[mineral-earth-composition.md](../mineral-earth-composition.md) §13）で、教区の財布の引き落とし（`postLordPurseCash` の既定）を小数2桁に丸め、市場の受け取り（`buyMarketGoods` の `postMarketCash(…, null)`）は丸めなかったため、払った額と受け取った額がずれた。ほかの較正でも同じ形の不具合が出たので、ユーザーの指示で候補を洗い出した。まだ直していない。
+
+### 9.1 形
+
+- `accounts.ts` の `post*` 関数は全て、`digits` の既定が 2 で、**動かした後の残高**を丸める（`rn(before + delta, 2)`）。動いた額は delta から最大 ±0.005 ずれる。
+- 振替の両側が丸めない（`null`）時だけ、払った額と受け取った額が合う。片側だけ丸める時はもちろん、両側とも丸める時も、両側のずれ方が違うのでお金が生まれたり消えたりする。
+- 呼ぶ側で額を `rn(…, 2)` にしてから `set*Cash`・`debit*`・`credit*` に渡す所もある。`burgMarketLedgers.ts` の `debitHouseholdWealth`・`creditHouseholdWealth` と `householdWealth.ts` の `debitRuralHouseholdWealth` は、中で額と残高の両方を2桁に丸める。`foodProcessingLedger.ts` の `payForHouseholdGoods` も、町ごとの請求を2桁に丸める。
+
+### 9.2 数（2026-12-22 の木、テストと accounts.ts を除く）
+
+| 関数 | 呼び出し | うち2桁に丸める（`digits` が既定か数） |
+| --- | ---: | ---: |
+| `postMarketCash` | 89 | 79 |
+| `postStateCash` | 65 | 53 |
+| `postBurgCash` | 51 | 43 |
+| `postCharacterCash` | 31 | 26 |
+| `postTradeCapital` | 14 | 13 |
+| `postGuildCash` | 9 | 8 |
+| `postLordPurseCash` | 11 | 4 |
+| `postTradeEscrow` | 5 | 4 |
+| `postStatePurseCash` | 4 | 2 |
+| `postDepartmentCash` | 8 | 2 |
+| `postUrbanHouseholdCash`・`postRuralHouseholdCash` | 8 | 0 |
+| 計 | 295 | 234 |
+
+- 丸める呼び出しの多いファイル: `merchantTradeCapital.ts` 31、`guildTreasury.ts` 13、`characterStipends.ts` 10、`treasuryAllocation.ts` 7、`markets-generator.ts`・`payables.ts`・`production-generator.ts`・`governanceActions.ts` 各6。
+- 呼ぶ側で `rn(…, 2)` にしてから渡す所: 123か所（多いのは `householdWealth.ts` 14、`treasuryAllocation.ts` 7、`regionalWaterAuthority.ts` 5）。
+- 一覧: [post-calls.txt](../../analytics/money-rounding-20261222/post-calls.txt)（ファイル・行・関数・`digits`・チャネル）、[rounded-args.txt](../../analytics/money-rounding-20261222/rounded-args.txt)。作り直しは `node docs/analytics/money-rounding-20261222/list.mjs --calls`（[list.mjs](../../analytics/money-rounding-20261222/list.mjs)）。括弧の対応で最後の引数を見るだけなので、`digits` を変数で渡す所は「丸める」に数える。
+
+### 9.3 直し方の案（まだ決めていない）
+
+- (a) `post*` の `digits` の既定を `null` にし、丸めは表示の時だけにする。保存の値の小数が長くなる。golden が全て変わる。
+- (b) 払う側と受け取る側を1つの関数で動かす振替（[advance-time-economy-pipeline.md](advance-time-economy-pipeline.md) の `transfer`）に寄せ、動かす額を先に1回だけ丸めて両側に同じ額を書く。
+- (c) 見つけた振替から1つずつ `null` にそろえる（今までのやり方。村の教会の鉛は `null` にした）。

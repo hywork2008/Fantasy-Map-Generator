@@ -250,6 +250,8 @@ export function sanitizeGenerationOptions(raw: unknown): Partial<GenerationOptio
     "experimental-temperate"
   ] as const);
   if (winterLivestockSlaughter) updates.winterLivestockSlaughter = winterLivestockSlaughter;
+  const mineralDepositMode = asAllowedString(raw.mineralDepositMode, ["historical", "random"] as const);
+  if (mineralDepositMode) updates.mineralDepositMode = mineralDepositMode;
 
   const threatCalculation = asAllowedString(raw.threatCalculation, THREAT_CALCULATIONS);
   if (threatCalculation) updates.threatCalculation = threatCalculation;

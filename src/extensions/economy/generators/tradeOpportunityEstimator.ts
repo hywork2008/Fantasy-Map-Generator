@@ -75,13 +75,6 @@ export interface SpeculativeTradeInput {
   routeMaxTemperatureC?: number;
 }
 
-interface LocalPriceBiasInput {
-  good: Good;
-  marketId: number;
-  stock: number;
-  population: number;
-}
-
 export interface SpeculativeTradeEstimate {
   buyPrice: number;
   sellPrice: number;
@@ -208,17 +201,6 @@ function getFreightLoad(good: Good, routeSegments: readonly Pick<TradeRouteSegme
   }
   const trade = good.trade ?? getDefaultGoodTradeProfile(good);
   return trade.weight + trade.bulk;
-}
-
-export function getLocalTradePriceMultiplier({ good, marketId, stock, population }: LocalPriceBiasInput): number {
-  const demandWeight = getDemandWeight(good);
-  const reserve = Math.max(1, population * demandWeight);
-  const stockRatio = stock / reserve;
-  const trade = good.trade ?? DEFAULT_TRADE_PROFILE;
-  const tradeSensitivity = 0.75 + trade.rarity * 0.08 + Math.max(0, trade.distancePremium) * 0.08;
-  const scarcityPressure = clamp((1 - stockRatio) * 0.1, -0.18, 0.18);
-  const localSupplyPressure = -getMarketBias(good.i, marketId) * 0.7 * tradeSensitivity;
-  return clamp(1 + scarcityPressure + localSupplyPressure, 0.75, 1.45);
 }
 
 /** Value over the weight and bulk scores, the "worth the wagon" measure of how far a load may go. */
@@ -446,19 +428,10 @@ function getDemandWeight(good: Good): number {
   return 0.05;
 }
 
-function getMarketBias(goodId: number, marketId: number): number {
-  const value = (marketId * 1103515245 + goodId * 12345 + 0x9e3779b9) >>> 0;
-  return ((value % 1000) / 1000 - 0.5) * 0.5;
-}
-
 function roundPrice(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
 function roundUnits(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }

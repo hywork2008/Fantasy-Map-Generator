@@ -319,6 +319,9 @@ export class MineralResourcesModule {
     }
 
     this.addSecondaryIronDeposits(seed, provinces, districts, deposits);
+    // "random" keeps the geology's draw (docs/plan/mineral-earth-composition.md §15).
+    if ((getWorldContext().options.mineralDepositMode ?? "historical") === "historical")
+      applyHistoricalOutputRatios(deposits);
 
     setMineralGeologicalProvinces(provinces);
     setMineralDistricts(districts);
@@ -420,8 +423,9 @@ export class MineralResourcesModule {
     seed: string,
     cell: number
   ): MineralSurveyEvidence[] | undefined {
-    if (!commodities.includes("iron")) return undefined;
     const evidence: MineralSurveyEvidence[] = [];
+    if (commodities.includes("copper") && depth !== "deep") evidence.push("copperOxideOutcrop");
+    if (!commodities.includes("iron")) return evidence.length ? evidence : undefined;
     if (depth !== "deep") evidence.push("ironOxideOutcrop");
     if (type === "bandedIron" && richness >= 4 && this.hash(seed, "magnetic", cell) < 0.65) {
       evidence.push("magneticAnomaly");
@@ -591,6 +595,60 @@ export class MineralResourcesModule {
 }
 
 export const MineralResources = new MineralResourcesModule();
+
+/**
+ * Estimated European metal output around 1300, tonnes a year (docs/plan/mineral-earth-composition.md §15). Only the
+ * ratios of the pairs in `HISTORICAL_OUTPUT_PAIRS` are used. Iron: England about 1,000 t with much imported, some
+ * 0.3-0.4 kg a European a year, and 60,000 t by 1500 (Gies & Gies). Copper: the world's about 2,000 t in the
+ * fourteenth century (Hong et al. 1996), Europe's part from the Harz and the first Falun. Tin: Cornwall and Devon,
+ * Europe's only large tinfields before 1300. Silver: Kutna Hora's 6.5-30 t about a third of Europe's. Gold: Hungary's
+ * about 2 t, most of Europe's.
+ */
+export const HISTORICAL_1300_OUTPUT_TONS = {
+  iron: 30_000,
+  copper: 1_200,
+  tin: 750,
+  silver: 50,
+  gold: 2.5
+} as const;
+
+type HistoricalOutputMetal = keyof typeof HISTORICAL_1300_OUTPUT_TONS;
+/**
+ * Each pair sets `scaled`'s annual capacity on a map to the anchor's times the ratio of their 1300 output. The anchors
+ * stay as generated: iron keeps its own calibration (docs/plan/iron-supply.md), silver and lead the geology's draw.
+ */
+const HISTORICAL_OUTPUT_PAIRS: ReadonlyArray<{ anchor: HistoricalOutputMetal; scaled: HistoricalOutputMetal }> = [
+  { anchor: "iron", scaled: "copper" },
+  { anchor: "iron", scaled: "tin" },
+  { anchor: "silver", scaled: "gold" }
+];
+
+/**
+ * Rescales the annual capacity and reserve of every yield of each `scaled` metal by one factor, so the map's total
+ * capacity of it stands to the anchor's as their output around 1300 (docs/plan/mineral-earth-composition.md §15,
+ * the "historical" `mineralDepositMode`). Mine life is kept. A map without either metal is left alone.
+ */
+export function applyHistoricalOutputRatios(deposits: readonly MineralDeposit[]): void {
+  const total = (commodity: HistoricalOutputMetal) =>
+    deposits.reduce(
+      (sum, deposit) =>
+        sum + deposit.yields.reduce((s, y) => (y.commodity === commodity ? s + y.annualCapacityTons : s), 0),
+      0
+    );
+  for (const { anchor, scaled } of HISTORICAL_OUTPUT_PAIRS) {
+    const anchorTons = total(anchor);
+    const scaledTons = total(scaled);
+    if (!(anchorTons > 0) || !(scaledTons > 0)) continue;
+    const factor =
+      (anchorTons * HISTORICAL_1300_OUTPUT_TONS[scaled]) / HISTORICAL_1300_OUTPUT_TONS[anchor] / scaledTons;
+    for (const deposit of deposits)
+      for (const yieldInfo of deposit.yields) {
+        if (yieldInfo.commodity !== scaled) continue;
+        yieldInfo.annualCapacityTons = Math.round(yieldInfo.annualCapacityTons * factor * 10000) / 10000;
+        yieldInfo.reserveTons = Math.round(yieldInfo.reserveTons * factor * 10000) / 10000;
+      }
+  }
+}
 
 /** Share of its base capacity a commodity yields in a district: the profile's own, else 1 for the primary, 0.25 for the rest. */
 function getYieldScale(profile: DistrictProfile, commodity: MineralCommodity, primary: MineralCommodity): number {

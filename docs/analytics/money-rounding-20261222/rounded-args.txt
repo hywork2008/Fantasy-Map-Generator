@@ -1,0 +1,123 @@
+src/extensions/economy/generators/acidPlants.ts:90:      if (!debitTreasury(state.i, rn(nominal(ACID_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/apothecaryWorkshops.ts:67:        !debitTreasury(state.i, rn(nominal(APOTHECARY_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), workshop.burgId)
+src/extensions/economy/generators/bondMarket.ts:183:    setStateCash(seller, rn((seller.treasury || 0) + chunk - fee, 2), "bond.trade");
+src/extensions/economy/generators/burgMarketLedgers.ts:214:  setUrbanHouseholdCash(ledger, rn(available - debited, 2), channel);
+src/extensions/economy/generators/burgMarketLedgers.ts:223:  setUrbanHouseholdCash(ledger, rn(wealth + amount, 2), channel);
+src/extensions/economy/generators/burgUnrest.ts:151:  creditHouseholdWealth(burg.i, rn(amount - ruralPart, 2), "relief.alms");
+src/extensions/economy/generators/characterLivingCosts.ts:226:        setCharacterCash(character, rn(wealth - invested, 2), "living.tradeInvest");
+src/extensions/economy/generators/characterStipends.ts:419:      setCharacterCash(apprentice, rn(pocket * rand(2, 6), 2), "character.seed");
+src/extensions/economy/generators/chlorAlkaliPlants.ts:90:        !debitTreasury(state.i, rn(nominal(CHLOR_ALKALI_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+src/extensions/economy/generators/chlorinePlants.ts:91:      if (!debitTreasury(state.i, rn(nominal(CHLORINE_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/civilAdministration.ts:128:      setBurgCash(burg, rn(available - paid, 2), "admin.burgLocal");
+src/extensions/economy/generators/coldStorageDepots.ts:73:        !debitTreasury(state.i, rn(nominal(COLD_STORAGE_DEPOT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), depot.burgId)
+src/extensions/economy/generators/conquestDisruption.ts:76:    setBurgCash(burg, rn(Math.max(0, treasury - confiscated - destroyed), 2), "conquest.disruption");
+src/extensions/economy/generators/dams.ts:128:    if (!debitTreasury(dam.stateId, rn(nominal(DAM_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2), dam.burgId)) {
+src/extensions/economy/generators/debtCoup.ts:157:    setCharacterCash(oldRuler, rn(wealth - seized, 2), "debt.coupSeizure");
+src/extensions/economy/generators/debtDefaultConsequences.ts:87:      setCharacterCash(character, rn(wealth - cut, 2), "debt.merchantHaircut");
+src/extensions/economy/generators/domainFiscalPolicy.ts:165:  setBurgCash(burg, rn(Math.max(0, treasury - cut), 2), "domain.heavyLevy");
+src/extensions/economy/generators/domainFiscalPolicy.ts:206:    setBurgCash(burg, rn(treasury - paidRemit - paidPersonal, 2), "domain.extract");
+src/extensions/economy/generators/domainFiscalPolicy.ts:223:      setBurgCash(burg, rn(treasury - spent, 2), "domain.fortify");
+src/extensions/economy/generators/domainFiscalPolicy.ts:386:  setBurgCash(burg, rn(cash - spent, 2), "domain.works");
+src/extensions/economy/generators/electrolysisPlants.ts:63:        !debitTreasury(state.i, rn(nominal(ELECTROLYSIS_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+src/extensions/economy/generators/fastAdvanceEconomy.ts:73:    setStateCash(state, Math.max(0, rn((state.treasury ?? 0) * treasuryFactor, 2)), "fastForward.treasuryScale");
+src/extensions/economy/generators/fastAdvanceEconomy.ts:77:    setBurgCash(burg, Math.max(0, rn((burg.treasury ?? 0) * treasuryFactor, 2)), "fastForward.treasuryScale");
+src/extensions/economy/generators/fiscalAuthority.ts:462:  setStatePurseCash(state, rn(purse - paid, 2), "fiscal.householdPurse");
+src/extensions/economy/generators/fiscalAuthority.ts:522:  setStateCash(state, rn(publicBal - paid, 2), "fiscal.publicSpend");
+src/extensions/economy/generators/fiscalEvents.ts:185:      const after = setStateCash(state, rn(Math.max(0, before - claw), 2), "fiscal.clawback");
+src/extensions/economy/generators/fiscalEvents.ts:203:      setStateCash(state, rn(available - taxFarmLeak, 2), "fiscal.taxFarmLeak");
+src/extensions/economy/generators/fiscalEvents.ts:218:      setStateCash(state, rn(cash - debtInterestPaid, 2), "debt.interest");
+src/extensions/economy/generators/fiscalEvents.ts:242:        setStateCash(state, rn(surplus - repay, 2), "debt.repay");
+src/extensions/economy/generators/foodLedgerConsumption.ts:348:  const paid = debitHouseholdWealth(burgId, rn(sacks * sale.row.price, 2), "food.urbanFlour");
+src/extensions/economy/generators/foodLedgerConsumption.ts:624:        debitHouseholdWealth(burgId, rn(satisfied * retailPrice - townPaid - alms, 2), "food.urbanRetail") +
+src/extensions/economy/generators/foodProcessingLedger.ts:840:    const got = debit(rn(Math.min(amount, Math.max(0, budget)), 2));
+src/extensions/economy/generators/foodProduction.ts:465:          setBurgCash(burg, rn((burg.population ?? 0) * economyProfile.burgTreasuryPerPopulation, 2), "burg.seed");
+src/extensions/economy/generators/foodProduction.ts:479:      setMarketCash(seededTreasury, rn(burgTreasurySum * treasuryShare, 2), "market.seed");
+src/extensions/economy/generators/foodProduction.ts:625:    creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid, 2), "food.farmgate");
+src/extensions/economy/generators/foreignDebt.ts:172:  setStateCash(creditor, rn(creditorCash - want, 2), "foreignDebt.lend");
+src/extensions/economy/generators/foreignDebt.ts:235:        setStateCash(state, rn(cash - paidInterest, 2), "foreignDebt.interest");
+src/extensions/economy/generators/foreignDebt.ts:251:          setStateCash(state, rn(surplus - repay, 2), "foreignDebt.repay");
+src/extensions/economy/generators/foreignDebt.ts:394:  setStateCash(underwriter, rn(creditorCash - want, 2), "foreignDebt.underwrite");
+src/extensions/economy/generators/foreignDebtDiplomacy.ts:76:        setStateCash(state, rn(cash - paidInterest, 2), "foreignDebt.interest");
+src/extensions/economy/generators/foreignDebtDiplomacy.ts:134:          setStateCash(state, rn(surplus - repay, 2), "foreignDebt.repay");
+src/extensions/economy/generators/forestGlasshouses.ts:302:      const sandPaid = debitRuralHouseholdWealth(market, rn(sandUnits * sandPrice, 2), "glass.sand");
+src/extensions/economy/generators/gasPowerStations.ts:71:      if (!debitTreasury(state.i, rn(nominal(GAS_POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/greatLibrary.ts:395:    if (!isFastAdvanceRunActive()) setStateCash(state, rn(Math.max(0, availableTreasury - spend), 2), "library.spend");
+src/extensions/economy/generators/greatLibrary.ts:476:    if (spend > 0 && !isFastAdvanceRunActive()) setStateCash(state, rn(availableTreasury - spend, 2), "library.spend");
+src/extensions/economy/generators/guildTreasury.ts:306:      setBurgCash(burg, rn(comfortable, 2), "guild.surplusShare");
+src/extensions/economy/generators/heating.ts:399:        const paid = debitHouseholdWealth(need.burgId, rn(units * fuel.price, 2), "heating.fuel");
+src/extensions/economy/generators/heating.ts:417:      const coalPaid = debitHouseholdWealth(need.burgId, rn(coalUnits * coalPrice, 2), "heating.coal");
+src/extensions/economy/generators/heating.ts:429:    creditRuralHouseholdWealth(market, rn(ruralRevenue, 2), "heating.ruralFuel");
+src/extensions/economy/generators/hospitalInstallations.ts:159:        !debitTreasury(hospital.stateId, rn(nominal(HOSPITAL_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), hospital.burgId)
+src/extensions/economy/generators/householdWealth.ts:207:    setRuralHouseholdCash(other.foodLedger!, rn(wallet - take, 2), "rural.newMarket");
+src/extensions/economy/generators/householdWealth.ts:235:  setRuralHouseholdCash(market.foodLedger, rn(current + amount, 2), channel);
+src/extensions/economy/generators/householdWealth.ts:273:  setRuralHouseholdCash(market.foodLedger, rn(available - debited, 2), channel);
+src/extensions/economy/generators/householdWealth.ts:309:    collected += debitHouseholdWealth(burg.i, rn(wealth * scale, 2), "household.stateDraw");
+src/extensions/economy/generators/householdWealth.ts:415:    const debited = debitRuralHouseholdWealth(market, rn(wealth * scale, 2), "household.stateDraw");
+src/extensions/economy/generators/householdWealth.ts:457:    for (const burg of burgs) creditHouseholdWealth(burg.i, rn(amount / burgs.length, 2), channel);
+src/extensions/economy/generators/householdWealth.ts:461:    creditRuralHouseholdWealth(market, rn((amount * rural) / total, 2), channel);
+src/extensions/economy/generators/householdWealth.ts:464:    if (weight > 0) creditHouseholdWealth(burg.i, rn((amount * weight) / total, 2), channel);
+src/extensions/economy/generators/householdWealth.ts:509:    const amount = debitHouseholdWealth(burg.i, rn(excess * URBAN_HOUSEHOLD_SPEND_SHARE, 2), "household.urbanSurplus");
+src/extensions/economy/generators/householdWealth.ts:624:    const amount = debitRuralHouseholdWealth(market, rn(takeRuralTownBudgetLeft(market), 2), "household.ruralInTowns");
+src/extensions/economy/generators/householdWealth.ts:631:      creditHouseholdWealth(burg.i, rn(share - dues, 2), "household.ruralInTowns");
+src/extensions/economy/generators/householdWealth.ts:655:  if (rural > 0) creditRuralHouseholdWealth(market, rn((amount * rural) / total, 2), "household.marketWages");
+src/extensions/economy/generators/householdWealth.ts:658:      creditHouseholdWealth(burg.i, rn((amount * (burg.population ?? 0)) / total, 2), "household.marketWages");
+src/extensions/economy/generators/householdWealth.ts:729:          if (creditMerchant(id, each)) profit = rn(profit + each, 2);
+src/extensions/economy/generators/legitimacyWar.ts:156:    setStateCash(state, rn(cash - drain, 2), "war.legitimacyDrain");
+src/extensions/economy/generators/levees.ts:112:      !debitTreasury(levee.stateId, rn(nominal(LEVEE_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2), levee.burgId)
+src/extensions/economy/generators/livestockFeed.ts:504:    const paid = debitRuralHouseholdWealth(market, rn(units * candidate.price, 2), "livestock.grain");
+src/extensions/economy/generators/lngPlants.ts:97:      if (!debitTreasury(state.i, rn(nominal(LNG_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/lordHouseholds.ts:171:    setLordPurseCash(purses, key, rn(balance - onGoods - cash, 2), "lord.spending");
+src/extensions/economy/generators/lordsDues.ts:308:      setRuralHouseholdCash(ledger, rn((ledger.ruralHouseholdWealth ?? 0) + remainder, 2), "lords.rent");
+src/extensions/economy/generators/marketMaintenance.ts:30:    setMarketCash(treasury, rn(Math.max(0, treasury.balance - paid), 2), "market.maintenance");
+src/extensions/economy/generators/marketMaintenance.ts:34:        creditHouseholdWealth(burg.i, rn((paid * (burg.population ?? 0)) / population, 2), "market.maintenance");
+src/extensions/economy/generators/markets-generator.ts:3047:            setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
+src/extensions/economy/generators/markets-generator.ts:3052:          setMarketCash(treasury, rn(Math.max(0, treasury.balance - pay), 2), "craft.consignmentSettle");
+src/extensions/economy/generators/markets-generator.ts:3053:          setBurgCash(burg, rn((burg.treasury ?? 0) + pay - tax, 2), "craft.consignmentSettle");
+src/extensions/economy/generators/merchantTradeCapital.ts:289:      setBurgCash(burg, rn((burg.population ?? 0) * profile.burgTreasuryPerPopulation, 2), "burg.seed");
+src/extensions/economy/generators/merchantTradeCapital.ts:449:      setMarketCash(opened, rn(moved - tradeWorkingCapital, 2), "trade.burgCapital");
+src/extensions/economy/generators/merchantTradeCapital.ts:898:      if (creditCharacter(id, each)) membersPaid = rn(membersPaid + each, 2);
+src/extensions/economy/generators/mercuryPlants.ts:108:      if (!debitTreasury(state.i, rn(nominal(MERCURY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/minting.ts:261:        setMarketCash(treasury, rn(treasury.balance + minted - seigniorage, 2), "minting.coin");
+src/extensions/economy/generators/minting.ts:297:        setRuralHouseholdCash(ledger, rn(ledger.ruralHouseholdWealth - amount, 2), "minting.bullionShare");
+src/extensions/economy/generators/minting.ts:304:      setUrbanHouseholdCash(ledger, rn(ledger.householdWealth - amount, 2), "minting.bullionShare");
+src/extensions/economy/generators/moneylenders.ts:204:      setStateCash(state, rn(cash - failCost, 2), "moneylender.failCost");
+src/extensions/economy/generators/moneylenders.ts:214:    setStateCash(state, rn(cash - DEBT_RATE_NEGOTIATE_BRIBE, 2), "moneylender.bribe");
+src/extensions/economy/generators/oilRefineryPlants.ts:98:        !debitTreasury(state.i, rn(nominal(OIL_REFINERY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+src/extensions/economy/generators/overseasRelations.ts:957:      setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - paidUpkeep), 2), "overseas.upkeep");
+src/extensions/economy/generators/payables.ts:194:  creditRuralHouseholdWealth(market, rn(repay - toParish, 2), "rural.grainRepay");
+src/extensions/economy/generators/playerCommerce.ts:383:    setMarketCash(treasury, rn(treasury.balance + quote.goodsValue - merchantProfit, 2), "player.buy");
+src/extensions/economy/generators/powerStations.ts:78:      if (!debitTreasury(state.i, rn(nominal(POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
+src/extensions/economy/generators/production-generator.ts:2457:          const paid = debitRuralHouseholdWealth(market, rn(deal.units * deal.price, 2), "burg.demandPurchase");
+src/extensions/economy/generators/publicDebtActions.ts:142:  setStateCash(state, rn(cash - paid, 2), "debt.repay");
+src/extensions/economy/generators/publicWorks.ts:281:  setDepartmentCash(balances, "publicWorks", rn(Math.max(0, budget - settlement.spent), 2), "publicWorks.spend");
+src/extensions/economy/generators/regionalWaterAuthority.ts:287:  setStateCash(state, rn(liquid - negotiationCost, 2), "water.regionalNegotiation");
+src/extensions/economy/generators/regionalWaterAuthority.ts:327:        setStateCash(state, rn(liquid - spend, 2), "water.regionalScheme");
+src/extensions/economy/generators/regionalWaterAuthority.ts:356:      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
+src/extensions/economy/generators/regionalWaterAuthority.ts:398:      setStateCash(state, rn(liquid - spend, 2), "water.regionalScheme");
+src/extensions/economy/generators/regionalWaterAuthority.ts:415:      setBurgCash(burg, rn(liquid - spend, 2), "water.regionalScheme");
+src/extensions/economy/generators/revenueMix.ts:108:      setStateCash(state, rn(available - titheToEcclesiastica, 2), "revenue.tithe");
+src/extensions/economy/generators/revenueMix.ts:123:          setStateCash(state, rn(available - plunderToRuler, 2), "revenue.plunderToRuler");
+src/extensions/economy/generators/slaughter.ts:370:      credit(market, tallow, rn(marketTallow - kept, 2));
+src/extensions/economy/generators/slaughter.ts:443:    const paid = buy > 0 ? debitHouseholdWealth(burg.i, rn(buy * price, 2), "slaughter.meat") : 0;
+src/extensions/economy/generators/slaughter.ts:473:    setMarketCash(treasury, rn(treasury.balance + revenue - farmers, 2), "slaughter.sale");
+src/extensions/economy/generators/smelterOperations.ts:938:    setStateCash(state, rn(treasury - paidUpkeep, 2), "smelter.upkeep");
+src/extensions/economy/generators/steelConverters.ts:68:        !debitTreasury(state.i, rn(nominal(STEEL_CONVERTER_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+src/extensions/economy/generators/stockDrawPayment.ts:121:  const paid = debitPayer(payer, rn(units * price, 2), channel);
+src/extensions/economy/generators/strategicProcurement.ts:626:        setStateCash(state, rn(treasury + topUp, 2), "debug");
+src/extensions/economy/generators/strategicProcurement.ts:877:    setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - (totalCost - freight)), 2), "procurement.strategic");
+src/extensions/economy/generators/taxes-generator.ts:169:      setStateCash(state, rn(population * profile.stateTreasuryPerPopulation, 2), "state.seed");
+src/extensions/economy/generators/taxes-generator.ts:470:        setStateCash(state, rn(Math.max(0, (state.treasury || 0) - procurementExpense), 2), "tax.procurement");
+src/extensions/economy/generators/taxes-generator.ts:601:      setStateCash(state, rn(Math.max(0, (state.treasury || 0) + voyageIncome - procurementExpense), 2), "tax.voyage");
+src/extensions/economy/generators/telegraphLines.ts:62:      if (!debitTreasury(state.i, rn(nominal(TELEGRAPH_LINE_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), line.burgId)) {
+src/extensions/economy/generators/tradeSecurity.ts:94:      setStateCash(state, rn(treasury - paidUpkeep, 2), "trade.securityUpkeep");
+src/extensions/economy/generators/treasuryAllocation.ts:365:  setStateCash(state, rn(available - moved, 2), "treasury.departments");
+src/extensions/economy/generators/treasuryAllocation.ts:387:  setStatePurseCash(state, rn(purse - paid, 2), "stipend.ruler");
+src/extensions/economy/generators/treasuryAllocation.ts:503:  setStateCash(state, rn(available - moved, 2), "treasury.departments");
+src/extensions/economy/generators/treasuryAllocation.ts:646:    setDepartmentCash(balances, departmentKey, rn(available - paid, 2), "stipend.centralOffice");
+src/extensions/economy/generators/treasuryAllocation.ts:712:    setDepartmentCash(balances, "marshalcy", rn(marshalcyAvail - fromMarshalcy, 2), "marshalcy.spend");
+src/extensions/economy/generators/treasuryAllocation.ts:719:    setStateCash(state, rn(treasuryAvail - fromTreasury, 2), "treasury.departments");
+src/extensions/economy/generators/treasuryAllocation.ts:956:  setStateCash(state, rn(available - moved, 2), "treasury.departments");
+src/extensions/economy/generators/warFooting.ts:311:    setStatePurseCash(state, rn(purse - householdCost, 2), "warFooting.householdCost");
+src/extensions/economy/generators/worksPayments.ts:67:  if (!creditMarket(burg.market, rn(cost - wages, 2)))
+src/extensions/economy/generators/worksPayments.ts:68:    creditHouseholdWealth(burg.i, rn(cost - wages, 2), "works.materials");
+src/extensions/economy/generators/worksPayments.ts:93:  for (const [marketId, count] of cellsByMarket) creditMarket(marketId, rn((materials * count) / total, 2));

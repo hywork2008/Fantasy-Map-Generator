@@ -13,6 +13,16 @@ export type TownWallStyle =
   | "late-medieval"
   | "artillery";
 
+/**
+ * Share of a circuit's masonry volume laid as fired brick: the tile lacing courses of late-Roman town walls. In
+ * Gaul the bands mostly ran through the facing only (Le Mans: three courses, two bricks deep, 400,000 bricks in a
+ * wall of about 52,000 m3, ~3%; Orléans: bands 45-85 cm into the core, ~5-9%); through-courses (Bavay, London) reach
+ * 8-14%. Styles not listed are all stone (docs/plan/castle-valuation-from-materials.md §9.3, Decision 12A).
+ */
+export const TOWN_WALL_BRICK_VOLUME_SHARE: Readonly<Partial<Record<TownWallStyle, number>>> = {
+  "late-roman": 0.04
+};
+
 /** Share of high-medieval towns with square towers rather than round ones (decision 4). */
 const HIGH_MEDIEVAL_SQUARE_SHARE = 0.6;
 

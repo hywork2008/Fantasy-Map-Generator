@@ -91,6 +91,9 @@ const hasAnyBiomeTag = (descriptor: BurgSiteDescriptor, tags: readonly string[])
 export function fmgSettlementGroup(descriptor: BurgSiteDescriptor): ResolvedSettlementGroup {
   const burg = descriptor.burg;
   if (isResolvedSettlementGroup(burg.group)) return burg.group;
+  // CE has no layout of its own for a mining town yet: it opens as a village
+  // (docs/plan/mineral-earth-composition.md §4.5, Decision 9A).
+  if (burg.group === "mining_town") return "village";
   const pop = burg.population;
   if (burg.capital) return "capital";
   if (burg.citadel && !burg.walls && !burg.plaza && !burg.port && pop <= 1500) return "fort";

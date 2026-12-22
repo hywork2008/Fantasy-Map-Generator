@@ -259,7 +259,7 @@ core world fullReplace / 初回描画
 
 #### Economy: 市場・物資・初期資本
 
-Economy task は前マップの航海収入、戦略調達費用、配分スナップショット、公共事業、財政報告、戦略調達、交易アニメの経路キャッシュを消す。その後の順は、鉱床、ダム候補とダム台帳のクリア、堤防候補と堤防台帳のクリア、Goods（直後に `markLoadedWorldMigrationsCurrent()`）、開発可能性、Markets、塩物流、陸上セルの動物資源、出生時の牧群、商船船体スナップショットの要求、鉱山・製錬・採石・火山灰・建設、開始時の備蓄、造幣、軍需、交易警備、海外関係、税率、Food Ledger、最初の `Production.produceIncrementally()`、年次の基礎雇用、暖房、森林ガラス室、森林タール窯（`settleForestTarKilns()`）、税の徴収、冶金と月次精算、ギルド知識と新ギルドの運転資金、要塞熟練、プレイヤー商業、ギルド支部、宿屋（宿泊履歴クリア含む）、都市水道、広域水道、脅威討伐と護衛の仕事板、最後に開始時保有貨幣のスケール適用（`settleStartMoney()`）である。Goods は開発可能性より前である。開発可能性が牛・羊・葡萄の需要を Goods から読むためである。
+Economy task は前マップの航海収入、戦略調達費用、配分スナップショット、公共事業、財政報告、戦略調達、交易アニメの経路キャッシュを消す。その後の順は、鉱床（§3.5）、ダム候補とダム台帳のクリア、堤防候補と堤防台帳のクリア、Goods（直後に `markLoadedWorldMigrationsCurrent()`）、開発可能性、Markets、塩物流、陸上セルの動物資源、出生時の牧群、商船船体スナップショットの要求、鉱山・鉱山の町（§3.5）・製錬・採石・火山灰・建設、開始時の備蓄、造幣、軍需、交易警備、海外関係、税率、Food Ledger、最初の `Production.produceIncrementally()`、年次の基礎雇用、暖房、森林ガラス室、森林タール窯（`settleForestTarKilns()`）、税の徴収、冶金と月次精算、ギルド知識と新ギルドの運転資金、要塞熟練、プレイヤー商業、ギルド支部、宿屋（宿泊履歴クリア含む）、都市水道、広域水道、脅威討伐と護衛の仕事板、最後に開始時保有貨幣のスケール適用（`settleStartMoney()`）である。Goods は開発可能性より前である。開発可能性が牛・羊・葡萄の需要を Goods から読むためである。
 
 `settleStartProvisioning()` は、まだ時間を進めていない世界に一度だけ、住宅、塩、衣料と寝具（各 3 か月分）を置く。既存の在庫は減らさない。
 
@@ -384,6 +384,49 @@ CE への受け渡し（getHandoffSiteDescriptor → getBurgSiteDescriptor）で
 `landConnectionGeneration` 有効時、通常の収束サービスはキー確認後に空の準備結果を返す。登録陸路は `generateWorldLandConnections()` が担うため、通常経路の全体再構築回数をこのモードに適用しない。
 
 上表は **呼び出し回数**であり、再構築回数ではない。入力が変わらなければ、最後の ensure も既存結果を返す。
+
+道を後から1本足す `Routes` の処理（`connectRiverPort`、`connectPort`、`connectRailway`、`connectTrail`）は、川の道筋（蛇行・中心線・川の隣接）を使う。これらは `Routes.sync()` を毎回呼ばず、`syncRivers()` で、川のセル・その流量と高さ・海岸線・川の設定の指紋が前の `sync()` と同じなら作り直しを飛ばす（2026-12-22）。道を足しても川は動かないためである。`Routes.generate()` の中の `sync()` は今までどおり毎回作り直す。
+
+### 3.5 鉱床・鉱山・鉱山の町（2026-12-22）
+
+鉱山まわりの処理はすべて Economy task（§3.2、既定の新規生成では §3.3 の worker 内）で、次の順に1回ずつ行う。設計は [mineral-earth-composition.md](plan/mineral-earth-composition.md)。
+
+```
+generateEconomyBeforeProduction()
+  MineralResources.generate()          鉱床。地質の区分から置き、最後に銅と金の量を地球の比に掛け直す
+                                       （applyEarthReserveRatios）。地図ごとの処理は鉱床の数だけで、約 3 ms
+  … Goods → DevelopmentPotential → Markets.generate() …
+  MineOperations.generate()            鉱山。到達性 0.5 以上、または国の中の鉄・銅の露頭の鉱床を開き、
+                                       道の無い鉱床には補給の小道を引く（ensureNetworkAccess）
+  foundMiningTowns                     鉱山の町（foundMiningTownsSince(0)）
+    foundMiningTownsForOperations()      人手 300 人以上の鉱山ごとに町を作る（foundMiningTown → Burgs.add）
+      Burgs.add({ connectRoute })          補給の小道が既にあるセルでは道をつながない（重ねて1区間を引かない）
+      layPackTrainTrail()                  道網の道筋が駄馬の直線より遠回りなら、近い町への小道を敷く
+        Routes.connectTrail()                syncRivers() のあと、今の小道と重ならない区間だけを敷く
+    enrichFoundedSettlements()           町の後始末（市場の割り当て、仕事の付け替え）を町の数によらず1回
+  SmelterOperations.generate()         炉。鉱山と鉱山の町が決まった後に1回
+```
+
+この位置に置く理由（二度手間にしないため）:
+
+- 鉱山を開くかどうかは、鉱床のセルの道・川・港（到達性）と市場で決まる。鉱山の町は開いた鉱山の人手で決まり、町への小道は町と同じ市場の町で決まる。したがって、道路生成（§3 の工程4）より前に鉱山の町を置くことはできない。工程4で道路を引き直すと、全ての道路をもう一度作ることになる。
+- 鉱山の町の道は、補給の小道1本と、要る時だけの近道の小道1本である。道路全体の再生成（`Routes.generate()`）はしない。
+- 町の後始末は、町ごとに市場の範囲を描き直し、仕事を付け替えていた。これを全ての町の後に1回にした。
+- 炉（`SmelterOperations.generate()`）は、後始末の付け替えで鉱山が動いても、この後の1回で作る。
+
+Advance Time では、国の探鉱（`economy.forestProspect`、年1回）で開いた鉱山にだけ、同じ `foundMiningTownsSince()` を走らせる。毎月の鉱山の処理（`MineOperations.produceMonth()`）は、鉱山の町の鉱山の運び賃（`getMineHaul()`）で、近い3つの町への交易の道筋（`findRoutePath`、控えあり）を見る。
+
+計測（2026-12-22、seed 2103、world、鉱山の町5つ）:
+
+| 処理 | 前 | 後 |
+| --- | --- | --- |
+| 地図生成の `foundMiningTowns`（ヘッドレス生成） | 279 ms | 156 ms |
+| 同じ処理を保存地図で（町5つ） | 621 ms（`Routes.sync()` 5回） | 180 ms（1回） |
+| Advance Time 12か月の `Routes.sync()`（町の昇格・港の整備も含む） | 14回、2,188 ms | 1回、142 ms |
+| Advance Time 12か月の `MineOperations.produceMonth()` | 鉱山の町なし 34 ms | 鉱山の町あり 38 ms |
+
+- 地図生成で残る1回の `sync()` は、経済が worker から戻った別の pack で動くため、工程4の `sync()` の控えを使えないことによる。
+- Advance Time 12か月の全体（約 190〜200 秒）のうち、鉱山の町による増えは 1% 未満だった。
 
 ---
 

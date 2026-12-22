@@ -61,7 +61,7 @@ import { capScopedCount, gridDensityCells, scopedStatesNumber } from "@/utils/ma
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { populationWindowMeters } from "@/utils/requiredSiteBounds";
 import { yieldToEventLoop } from "@/utils/yieldToEventLoop";
-import { buildBurgDemographics } from "./burgDemographics";
+import { buildBurgDemographics, MINING_TOWN_GROUP } from "./burgDemographics";
 import { COA, type Emblem } from "./emblem/generator";
 import { NON_NAVIGABLE_LAKE_GROUPS } from "./features";
 import {
@@ -2191,6 +2191,12 @@ class BurgModule {
         biomeTags: ["forest", "wetland", "cold", "mountain"]
       },
       {
+        name: MINING_TOWN_GROUP,
+        active: true,
+        order: 3,
+        explicitOnly: true
+      },
+      {
         name: "village",
         active: true,
         order: 2,
@@ -2219,10 +2225,10 @@ class BurgModule {
 
   defineGroup(burg: Burg, populations: number[]) {
     const { options, pack } = this.worldContext;
-    if (burg.lock && burg.group) {
-      // locked burgs: don't change group if it still exists
+    if (burg.group) {
+      // locked burgs, and burgs of a group only given on purpose: don't change group if it still exists
       const group = options.burgs.groups.find(g => g.name === burg.group);
-      if (group) return;
+      if (group && (burg.lock || group.explicitOnly)) return;
     }
 
     const defaultGroup = options.burgs.groups.find(g => g.isDefault);
@@ -2233,7 +2239,7 @@ class BurgModule {
     burg.group = defaultGroup.name;
 
     for (const group of options.burgs.groups) {
-      if (!group.active) continue;
+      if (!group.active || group.explicitOnly) continue;
 
       if (group.min) {
         const isFit = (burg.population as number) >= group.min;
@@ -2486,6 +2492,11 @@ class BurgModule {
       routeStateId?: number;
       allowExternalRouteFallback?: boolean;
       developPort?: boolean;
+      /**
+       * False when the burg's cell is already on the route network: the road search would only lay a duplicate
+       * leg to the next cell of the road it stands on (a mining town on its mine's supply trail). Default true.
+       */
+      connectRoute?: boolean;
     } = {}
   ): { burgId: number; newRoute?: Route } {
     const { pack, options } = this.worldContext;
@@ -2541,24 +2552,38 @@ class BurgModule {
 
     // A new Burg joins the existing network immediately. Frontier outposts and
     // rural settlements do not call this method, so they stay route-free.
+    const connectRoute = addOptions.connectRoute !== false;
     const seaRoute =
       addOptions.routeStateId === undefined || !burg.port
         ? undefined
         : Routes.connectPort(cellId as number, addOptions.routeStateId);
     const stateRoute =
-      seaRoute || Routes.hasSeaRoute(cellId as number) || addOptions.routeStateId === undefined
+      !connectRoute || seaRoute || Routes.hasSeaRoute(cellId as number) || addOptions.routeStateId === undefined
         ? undefined
         : Routes.connectFrontier(cellId as number, addOptions.routeStateId);
     const newRoute =
       seaRoute ??
       stateRoute ??
-      (addOptions.routeStateId === undefined || addOptions.allowExternalRouteFallback
+      (connectRoute && (addOptions.routeStateId === undefined || addOptions.allowExternalRouteFallback)
         ? Routes.connect(cellId as number)
         : undefined);
     // A river-only port also charts its lane downstream, beside its land road.
     if (!seaRoute && burg.port && !pack.cells.haven[cellId as number]) Routes.connectRiverPort(cellId as number);
 
     return { burgId, newRoute };
+  }
+
+  /**
+   * Adds a default group to the map's groups when the map has none of that name (a map saved before the group
+   * existed, or whose groups were edited). Returns false when the defaults have no such group.
+   */
+  ensureDefaultGroup(name: string): boolean {
+    const { options } = this.worldContext;
+    if (options.burgs.groups.some(group => group.name === name)) return true;
+    const group = this.getDefaultGroups().find(candidate => candidate.name === name);
+    if (!group) return false;
+    options.burgs.groups.push(structuredClone(group));
+    return true;
   }
 
   changeGroup(burg: Burg, group?: string | null) {

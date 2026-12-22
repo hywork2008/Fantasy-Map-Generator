@@ -282,6 +282,30 @@ function biomeSuits(
   return Number.isFinite(rate) && rate > 0;
 }
 
+/**
+ * The working horses of a cell's horse target (docs/plan/arms-stockpile.md §9.10, decision H1): the farms' share of
+ * the ploughing and carting teams, which follow the ploughed land, and the town's horse mills' teams, with the whole
+ * horse target they are part of. The working horses are shod and harnessed; the rest of the target is the pastoral herd.
+ */
+export function getWorkingHorseTargetsAtCell(
+  world: Readonly<WorldContext>,
+  cellId: number
+): { farm: number; mill: number; total: number } {
+  const total = getLocalHerdTargets(world, cellId)?.targets.Horses ?? 0;
+  if (!(total > 0)) return { farm: 0, mill: 0, total: 0 };
+  const cells = world.pack.cells;
+  const people = Math.max(0, cells.pop[cellId] ?? 0) * Math.max(1, world.populationRate || 1);
+  const draught = Math.min(
+    getCellCultivatedHectares(world, cellId) * DRAUGHT_HEADS_PER_CULTIVATED_HA,
+    people * DRAUGHT_HEADS_PER_RURAL_PERSON_MAX
+  );
+  return {
+    farm: draught * getHorseDraughtShare(world.options?.historicalPeriod),
+    mill: getHorseMillHorsesAtCell(cellId),
+    total
+  };
+}
+
 interface LocalHerdTargets {
   /** Every non-sheep grazed target kept in the cell (cattle, horses, goats, camels). */
   readonly targets: Record<string, number>;

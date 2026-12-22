@@ -78,6 +78,23 @@ describe("consumeFuneralMaterialsFromPending", () => {
     ]);
   });
 
+  it("draws one payer's cells together and shares the short wood out by need (advance-time-perf-20261222.md §5)", () => {
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1, 1, 1]));
+    vi.mocked(harvestWood).mockClear();
+    consumeFuneralMaterialsFromPending({ 0: { wood: 6, stone: 1, linen: 0 }, 1: { wood: 4, stone: 1, linen: 0 } });
+    // The two rural cells pay once for each good.
+    const draws = vi.mocked(payForStockDraw).mock.calls.map(call => [call[1].name, call[2]]);
+    expect(draws).toEqual([
+      ["Wood", 5],
+      ["Stone", 2]
+    ]);
+    // Half the wood came from the market: each cell fells half its own need.
+    expect(vi.mocked(harvestWood).mock.calls).toEqual([
+      [0, 3],
+      [1, 2]
+    ]);
+  });
+
   it("draws only what the households pay for, and fells the unpaid pyre wood", () => {
     vi.mocked(payForStockDraw).mockImplementation((_market, _good, units: number) => units / 2);
     consumeFuneralMaterialsFromPending({ 1: { wood: 2, stone: 0, linen: 0 } });

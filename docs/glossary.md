@@ -89,6 +89,17 @@
 | `townGoods`（`claims`） | 町の家の品の掛け | 町の家の掛け | 町の家が、家の品を財布の蓄えを超える分で払えない分を市場から掛けで取った額（町ごと、市場の貸し）。上限は町の家の月の入りの `townGoodsCreditMonths` か月分で、翌月から先に返す。上限を超える分は只で取る（[labor-per-good.md](plan/labor-per-good.md) §10.33） |
 | `orderedByImporter` | 頼まれた荷 | 注文の荷 | 自身の需要で足りない市場が頼んだ荷。運んでいる間の値下がりは輸入する市場が負う。印の無い荷は押し売りの荷（投機の取引）で、商家が負う（[labor-per-good.md](plan/labor-per-good.md) §10.26） |
 
+## 市場の値段
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `initializeMarketPrices` | 値付け | 値段の計算 | 毎月、品ごとに需要と在庫から目標の値段を決め、値段をそこへ近づける処理（markets-generator.ts） |
+| `relaxMarketPrice`、`PRICE_ADJUSTMENT_RATE` | 近づけ | 値段の動き、値段の遅れ | 値段を毎月、目標との差の4割だけ動かす |
+| `LAPLACE_PRICE_SMOOTHING` | 比の足し | ラプラスの平滑化 | 需要 ÷ 在庫の比の両方に足す5。在庫0 でも値段が無限にならない |
+| `getLocalTradePriceMultiplier`、`applyLocalTradePriceBias` | 町の倍率 | 地元の補正、地元の在庫の補正、局所バイアス | 値付けの後に全ての品の値段に掛けていた0.75〜1.45 の倍率。在庫 ÷（人口 × 品の重み）の押しと、市場と品ごとに固定の擬似乱数の偏り（`getMarketBias`）の和。2026-12-21 に消した（[arms-stockpile.md](plan/arms-stockpile.md) §9.13 H13） |
+| `applyMarketPressure` | 売り買いの押し | 市場の圧力 | 売り買いの量で値段を少し動かす処理 |
+| `collectLandedCostFloors` | 届ける費用の下限 | 輸入の費用の下限 | 延べ棒を作る所の無い市場で、値付けの目標を下げない値。いちばん安い産地からの値段・税・運び賃・港の費用・関税（[arms-stockpile.md](plan/arms-stockpile.md) §9.13 H15） |
+
 ## 再生成
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |
@@ -108,6 +119,20 @@
 | `militiaArmsKgPerPerson`、`HOUSEHOLD_IRONWARE_GOODS` の Arms | 民兵の武具 | 家の武具 | 家が置く民兵の武具。住民1人あたりの鉄で数え、家が耐用年数で買い替える |
 | `armsBuildUpYears` | 揃える年数 | 武具庫を揃える年数 | 武具庫の足りない分を、毎月 目標 ÷（年数 × 12）ずつ注文して揃える年数 |
 | `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
+
+## 鉱床と鉱山
+
+設計は [mineral-resource-system.md](plan/mineral-resource-system.md)、[mineral-earth-composition.md](plan/mineral-earth-composition.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `MineralDeposit` | 鉱床 | 鉱脈、deposit | 地図を作る時に置く、金属や鉱物の量（`yields` の埋蔵量 `reserveTons` と年の能力 `annualCapacityTons`）を持つ場所 |
+| `MineOperation` | 鉱山 | 採掘、mine | 鉱床を掘る仕事。市場（`marketId`）と、人を雇う町（`burgId`）に属す |
+| `SmelterOperation` | 炉 | 製錬所、smelter | 鉱石を木炭で延べ棒にする仕事 |
+| `accessibility`（`MineralDeposit`） | 到達性 | アクセス性 | 鉱床のセルの道・川・港の有無から出す 0.35〜1 の値。地図を作る時に開く線は 0.5 |
+| `surveyEvidence`（`MineralSurveyEvidence`） | 探鉱の手がかり | 露頭、兆候 | 鉱床が持つ、国の探鉱で見つける手がかり。鉄の露頭（`ironOxideOutcrop`）・銅の露頭（`copperOxideOutcrop`）・沼鉄（`bogIron`）などがある |
+| `mining_town`（`burg.group`、`MINING_TOWN_GROUP`） | 鉱山の町 | 鉱山町、Bergstadt | 大きな鉱山を開く時に鉱床のセルに作る町。人口では自動に選ばれない種類（`explicitOnly`） |
+| `getMineHaul()` | 鉱山の運び賃 | 運搬費、haulage | 鉱山の産物を売る所まで運ぶ道筋と距離。設定 `fmg-mine-haulage-freight` がオフなら0 |
 
 ## デバッグ命令
 

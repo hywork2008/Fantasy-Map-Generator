@@ -8,7 +8,7 @@
  * Applied where each buyer's month of iron goods is set, so the smiths' floor, the trade and price demand and the
  * purchase all follow it: the towns' nails and tools (getTownIronwareMonthlyLots), the households' cauldrons and
  * militia arms and the smiths' floor (getAnnualLotsPerTownPerson), the farms' tools (getFarmToolsMonthlyOrder) and the
- * states' horseshoes and harness (getHorseMarketsByState). Not the armies' arms nor the states' public farm works.
+ * working horses' horseshoes and harness (getHorseMarketsByState). Not the armies' arms nor the states' public farm works.
  * The farm tools' shortfall labour takes each cell's state share (developmentPotential.ts, §5 J-1.8 option T1).
  * The stage and state shares are in ironToolsShare.ts; this module keeps each market's.
  */

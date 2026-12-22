@@ -10,6 +10,7 @@ vi.mock("./householdWealth", async importOriginal => ({
   ...(await importOriginal<typeof import("./householdWealth")>()),
   openRuralTownBudget: () => farms.purse,
   peekRuralTownGoodsBudget: () => farms.purse,
+  getRuralHouseholdWealth: () => farms.purse,
   recordRuralTownGoodsPaid: () => undefined,
   debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
     const paid = Math.min(farms.purse, amount);
@@ -17,6 +18,18 @@ vi.mock("./householdWealth", async importOriginal => ({
     farms.paid += paid;
     return paid;
   }
+}));
+
+// The working horses' teams of each cell and the horse target they are part of (husbandry.ts
+// getWorkingHorseTargetsAtCell): the whole target works, so all 150 grown horses do.
+const teams = vi.hoisted(() => ({ farm: 1000, mill: 0, herd: 0 }));
+vi.mock("./husbandry", async importOriginal => ({
+  ...(await importOriginal<typeof import("./husbandry")>()),
+  getWorkingHorseTargetsAtCell: () => ({
+    farm: teams.farm,
+    mill: teams.mill,
+    total: teams.farm + teams.mill + teams.herd
+  })
 }));
 
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
@@ -45,15 +58,17 @@ import { AgTechInvestment } from "./agTechInvestment";
 import {
   getAnnualLotsPerTownPerson,
   getGoodDemandCalibration,
-  getTownToolsSetsPerPerson
+  getTownToolsSetsPerPerson,
+  setFarmToolsFloorProvider
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { getFarmToolSetsPerHectare, STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { getFarmToolSetsPerHectare } from "./farmToolsDemand";
+import "./forgeCharcoalFloor";
 import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { clearIronToolsDemandShares } from "./ironToolsDemand";
-import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
+import { settleIronwareBuyers } from "./ironwareBuyers";
 import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
@@ -67,6 +82,9 @@ const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 function setup(stateTreasury: number): void {
   clearHorseIronwareBudget();
   clearFarmToolsFloor();
+  teams.farm = 1000;
+  teams.mill = 0;
+  teams.herd = 0;
   farms.purse = 0;
   farms.paid = 0;
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
@@ -111,35 +129,55 @@ function setup(stateTreasury: number): void {
 
 const state = () => (worldContext.pack.states as { treasury: number }[])[1];
 
-describe("ironwareBuyers horseshoes", () => {
-  beforeEach(() => setup(1200));
+describe("ironwareBuyers horseshoes (docs/plan/arms-stockpile.md §9.10)", () => {
+  beforeEach(() => {
+    setup(1200);
+    farms.purse = 100;
+  });
   afterEach(() => clearEconomyContext());
 
-  it("buys the month's shoes from the state, and the money reaches the market", () => {
+  it("has the farm families buy their working horses' shoes from their wealth, not the state", () => {
     settleIronwareBuyers();
     const market = getMarkets()[0];
     expect(market.goods[HORSESHOES_ID].stock).toBeCloseTo(10 - MONTHLY_LOTS, 4);
-    expect(1200 - state().treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
-    expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+    // The shoes at the customer price, and the farms' month of tools from the same purse.
+    expect(farms.paid).toBeGreaterThanOrEqual(MONTHLY_LOTS * Markets.customerBuyPrice(3, 1, HORSESHOES_ID) - 0.01);
+    expect(1200 - state().treasury).toBe(0);
+    expect(state().treasury).toBe(1200);
   });
 
-  it("asks the trade for the state's shoes but leaves them out of the price demand (iron-supply.md §25.13)", () => {
+  it("asks the trade for the owners' shoes but leaves them out of the price demand (iron-supply.md §25.13)", () => {
     expect(getIronwareTradeDemandByMarket().get(1)?.get(HORSESHOES_ID)).toBeCloseTo(MONTHLY_LOTS, 4);
-    expect(getIronwareTradeDemandByMarket({ stateHorses: false }).get(1)?.get(HORSESHOES_ID)).toBeUndefined();
+    expect(getIronwareTradeDemandByMarket({ horseGoods: false }).get(1)?.get(HORSESHOES_ID)).toBeUndefined();
   });
 
-  it("spends no more than a twelfth of the state's yearly farm budget in a month", () => {
-    // A twelfth of 12 × 0.1 is 0.1: less than the 0.3 the month's shoes cost.
-    setup(12);
+  it("buys no more than the farm families' wealth", () => {
+    // 0.1 left buys 0.1 ÷ the customer price of the 0.1 lots the horses wear out.
+    farms.purse = 0.1;
     settleIronwareBuyers();
-    const monthBudget = (12 * STATE_BUDGET_SHARE_OF_TREASURY) / 12;
-    expect(12 - state().treasury).toBeLessThanOrEqual(monthBudget + 1e-9);
+    expect(farms.paid).toBeLessThanOrEqual(0.1 + 1e-9);
     expect(getMarkets()[0].goods[HORSESHOES_ID].stock).toBeGreaterThan(10 - MONTHLY_LOTS);
   });
 
-  it("makes the smiths' floor of shoes only what the state's budget buys (docs/plan/arms-stockpile.md §9.1 option Q)", () => {
-    // A month's budget of 0.1 buys 0.1 ÷ the customer price of the 0.1 lots the horses wear out.
-    setup(12);
+  it("shoes only the working horses, not the pastoral herd (decision H1)", () => {
+    // The cell's target is 400 farm horses and 600 of herd: 40% of the 150 grown horses work.
+    teams.farm = 400;
+    teams.herd = 600;
+    expect(getIronwareTradeDemandByMarket().get(1)?.get(HORSESHOES_ID)).toBeCloseTo((60 * 0.8) / 100 / 12, 6);
+  });
+
+  it("has the town buy its mill horses' shoes from its treasury", () => {
+    teams.farm = 0;
+    teams.mill = 1000;
+    const town = worldContext.pack.burgs[1] as { treasury: number };
+    town.treasury = 50;
+    settleIronwareBuyers();
+    expect(getMarkets()[0].goods[HORSESHOES_ID].stock).toBeCloseTo(10 - MONTHLY_LOTS, 4);
+    expect(town.treasury).toBeCloseTo(50 - MONTHLY_LOTS * Markets.customerBuyPrice(3, 1, HORSESHOES_ID), 2);
+  });
+
+  it("makes the smiths' floor of shoes only what the owners buy (option Q, decision H2)", () => {
+    farms.purse = 0.1;
     (worldContext.pack.burgs[1] as { population: number }).population = 2;
     const row = getGoodDemandCalibration("Horseshoes")!;
     const perPerson = getAnnualLotsPerTownPerson(row, getMarkets()[0]) ?? 0;
@@ -148,7 +186,7 @@ describe("ironwareBuyers horseshoes", () => {
     expect((perPerson * 2000) / 12).toBeLessThan(MONTHLY_LOTS);
   });
 
-  it("makes the smiths' floor of shoes what the market's horses wear out, whatever its town people", () => {
+  it("makes the smiths' floor of shoes what the market's working horses wear out, whatever its town people", () => {
     // 2,000 town people stand for the 150 horses' 1.2 lots a year.
     (worldContext.pack.burgs[1] as { population: number }).population = 2;
     const row = getGoodDemandCalibration("Horseshoes")!;
@@ -156,19 +194,19 @@ describe("ironwareBuyers horseshoes", () => {
     expect(perPerson * 2000).toBeCloseTo(MONTHLY_LOTS * 12, 6);
   });
 
-  it("gives the year's shoes the first call on the farm budget before the tools", () => {
-    const yearCost = getStateHorseIronwareYearCost().get(1) ?? 0;
-    expect(yearCost).toBeGreaterThan(0);
-    // A farm budget that covers only the year's shoes leaves nothing for the state's tools.
-    setup(yearCost / STATE_BUDGET_SHARE_OF_TREASURY);
+  it("leaves the state's whole farm budget to its tools", () => {
+    // 0.1 × 1,200 buys the farms' 0.008 sets a hectare (100 ha) at 14: 0.8 sets for 11.2, well within 120.
     AgTechInvestment.settleAnnual();
-    expect(getStateAgriculturalProductivity()[1] ?? 0).toBe(0);
-    expect(getMarkets()[0].goods[TOOLS_ID].stock).toBe(100);
+    expect(getStateAgriculturalProductivity()[1] ?? 0).toBeGreaterThan(0);
   });
 });
 
 describe("ironwareBuyers town tools", () => {
-  beforeEach(() => setup(0));
+  beforeEach(() => {
+    setup(0);
+    // No working horses: the farm families' purse pays only for the tools.
+    teams.farm = 0;
+  });
   afterEach(() => clearEconomyContext());
 
   it("buys the town's month of tools from its treasury (docs/plan/iron-supply.md §18.3 option K)", () => {
@@ -299,6 +337,8 @@ describe("ironwareBuyers town nails", () => {
   const NAILS_ID = 3;
   beforeEach(() => {
     setup(0);
+    // No working horses: the farm families' purse pays only for the nails.
+    teams.farm = 0;
     setGoods([...getGoods(), { i: NAILS_ID, name: "Nails", tags: [], value: 3, unit: "keg", icon: "", color: "" }]);
     Goods.sync();
     getMarkets()[0].goods[NAILS_ID] = { stock: 3, price: 3 };
@@ -381,6 +421,64 @@ describe("ironwareBuyers town nails", () => {
   });
 });
 
+describe("Charcoal price demand (docs/plan/arms-stockpile.md §9.13 H11)", () => {
+  const WOOD_ID = 4;
+  const CHARCOAL_ID = 5;
+  beforeEach(() => {
+    setup(0);
+    teams.farm = 0;
+    setGoods([
+      ...getGoods(),
+      { i: WOOD_ID, name: "Wood", tags: [], value: 1, unit: "pile", icon: "", color: "" },
+      {
+        i: CHARCOAL_ID,
+        name: "Charcoal",
+        tags: [],
+        value: 0.05,
+        unit: "sack",
+        icon: "",
+        color: "",
+        recipes: [{ [WOOD_ID]: 0.0385 }]
+      }
+    ]);
+    // The smiths' tools burn a sack a set, so the towns' Charcoal floor follows their tools floor.
+    Object.assign(getGoods().find(good => good.i === TOOLS_ID)!, { recipes: [{ [CHARCOAL_ID]: 1 }] });
+    Goods.sync();
+    Object.assign(getMarkets()[0].goods, {
+      [WOOD_ID]: { stock: 1000, price: 1 },
+      [CHARCOAL_ID]: { stock: 20, price: 0.05 }
+    });
+  });
+  afterEach(() => clearEconomyContext());
+
+  it("prices Charcoal from the sacks the towns' smiths burn, not the per-head factor alone", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 20000;
+    const monthlyFloor =
+      (laborPeople(20000, 1000) * getAnnualLotsPerTownPerson(getGoodDemandCalibration("Charcoal")!, getMarkets()[0])!) /
+      12;
+    // The smiths burn more than the stock in a month: the price rises above the value, not to the Wood it is burned
+    // from (without the floor it fell to 0.048).
+    expect(monthlyFloor).toBeGreaterThan(20);
+    Markets.initializeMarketPrices();
+    expect(getMarkets()[0].goods[CHARCOAL_ID].price).toBeGreaterThan(0.05);
+  });
+
+  it("prices Tools from at least the towns' Tools floor, the farms' tools in it (§9.13 H40)", () => {
+    (worldContext.pack.burgs[1] as { population: number }).population = 20000;
+    const priceAfterPass = () => {
+      const row = getMarkets()[0].goods[TOOLS_ID];
+      Object.assign(row, { stock: 3000, price: 14 });
+      Markets.initializeMarketPrices();
+      return row.price;
+    };
+    const townOnly = priceAfterPass();
+    // The farms wear out two sets a year a town person besides: the floor, not the towns' own purchases, prices them.
+    setFarmToolsFloorProvider(() => 2);
+    onTestFinished(() => setFarmToolsFloorProvider(undefined));
+    expect(priceAfterPass()).toBeGreaterThan(townOnly);
+  });
+});
+
 describe("ironwareBuyers harness", () => {
   const HARNESSES_ID = 3;
   /** 150 grown horses wear a set each over 10 years: 15 sets, 0.15 lots a year (docs/plan/arms-stockpile.md §4.3). */
@@ -396,19 +494,21 @@ describe("ironwareBuyers harness", () => {
   };
   afterEach(() => clearEconomyContext());
 
-  it("buys the grown horses' harness from the state's farm budget after their shoes", () => {
+  it("has the farm families buy the working horses' harness after their shoes", () => {
     setup(1200);
+    farms.purse = 100;
     addHarnesses();
     settleIronwareBuyers();
     const market = getMarkets()[0];
     expect(market.goods[HORSESHOES_ID].stock).toBeCloseTo(10 - MONTHLY_LOTS, 4);
     expect(market.goods[HARNESSES_ID].stock).toBeCloseTo(10 - MONTHLY_HARNESS_LOTS, 4);
-    expect(1200 - state().treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
+    expect(state().treasury).toBe(1200);
   });
 
-  it("leaves the harness unbought when the month's budget goes on the shoes", () => {
-    // A twelfth of 12 × 0.1 is 0.1: less than the 0.3 the month's shoes cost.
-    setup(12);
+  it("leaves the harness unbought when the month's purse goes on the shoes", () => {
+    // 0.1 left: less than the 0.3 the month's shoes cost.
+    setup(1200);
+    farms.purse = 0.1;
     addHarnesses();
     settleIronwareBuyers();
     expect(getMarkets()[0].goods[HARNESSES_ID].stock).toBe(10);

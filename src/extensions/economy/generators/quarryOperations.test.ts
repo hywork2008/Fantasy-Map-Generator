@@ -12,6 +12,7 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
+import { QUARRY_STOCK_MONTHS } from "./marketPricing";
 import { Markets } from "./markets-generator";
 import {
   computeQuarryCandidates,
@@ -150,5 +151,23 @@ describe("QuarryOperationsModule", () => {
     expect(getQuarryHiringShare(operation)).toBeCloseTo(0.25, 5);
     QuarryOperations.produceMonth();
     expect(market.goods[1].stock).toBe(100);
+  });
+
+  it("cuts only what the market's stock lacks of the need, and hires for that", () => {
+    setUpWorld([45, 45, 45, 10]);
+    QuarryOperations.generate();
+    const [operation] = getQuarryOperations();
+    const market = getMarkets()[0];
+    market.rawGoodDemand = { 1: 5 };
+    market.goods[1] = { stock: 12, price: 1 };
+
+    QuarryOperations.produceMonth();
+    expect(market.goods[1].stock).toBeCloseTo(5 * QUARRY_STOCK_MONTHS, 6);
+    // The price alone would keep the whole crew.
+    expect(getQuarryHiringShare({ ...operation, stoneOrder: undefined })).toBeCloseTo(1, 5);
+    expect(getQuarryHiringShare(operation)).toBeLessThan(0.5);
+
+    QuarryOperations.produceMonth();
+    expect(market.goods[1].stock).toBeCloseTo(5 * QUARRY_STOCK_MONTHS, 6);
   });
 });

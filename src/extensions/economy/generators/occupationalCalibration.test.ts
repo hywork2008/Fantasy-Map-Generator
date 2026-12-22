@@ -6,6 +6,7 @@ import {
   expectedWorkerPeople,
   expectedWorkerPoints,
   getOccupationalRow,
+  getOccupationalRowForGood,
   OCCUPATIONAL_CALIBRATION,
   referenceFixtureDomainPeople,
   referenceFixtureExpectedPeople
@@ -87,5 +88,10 @@ describe("occupationalCalibration", () => {
     const domains = new Set(OCCUPATIONAL_CALIBRATION.map(row => row.guildDomain).filter(Boolean));
     expect([...domains].sort()).toEqual([...CRAFT_KNOWLEDGE_DOMAINS].sort());
     for (const row of OCCUPATIONAL_CALIBRATION) expect(row.sources.length, row.pool).toBeGreaterThan(0);
+  });
+
+  it("has the saddlers make the harness, leaving the smiths their iron goods (arms-stockpile.md §9.11, decision H4)", () => {
+    expect(getOccupationalRowForGood("Harnesses")?.pool).toBe("saddlery");
+    expect(getOccupationalRowForGood("Horseshoes")?.pool).toBe("smithing");
   });
 });

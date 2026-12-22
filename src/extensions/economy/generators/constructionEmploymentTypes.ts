@@ -15,7 +15,7 @@ export interface ConstructionOperation {
    * MUST NOT be advanced by an independent `+= growth` path.
    */
   buildingStock: number;
-  /** Set at generate() time from QuarryOperations. */
+  /** Whether the town's market has a working stone quarry; re-read each month (constructionEmployment.ts). */
   hasQuarryAccess: boolean;
   active: boolean;
   /**

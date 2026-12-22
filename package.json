@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
-    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit",
+    "typecheck": "node --max-old-space-size=8192 ./node_modules/typescript/bin/tsc --noEmit",
     "build:economy": "vite build -c vite.extension.config.ts",
     "setup": "npm install --legacy-peer-deps",
     "package:economy": "npm run build:economy && tsx scripts/package-extension.ts economy",

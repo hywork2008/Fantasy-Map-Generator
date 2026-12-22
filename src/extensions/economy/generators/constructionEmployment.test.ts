@@ -20,6 +20,7 @@ import {
   CONSTRUCTION_EMPLOYMENT_BASE_PEOPLE,
   ConstructionOperations,
   estimateDwellingsUnderConstruction,
+  getAnnualMasonryNeedByMarket,
   getConstructionCapacityMultiplier,
   getConstructionProductivityMultiplier,
   getConstructionRequiredPeople,
@@ -35,9 +36,11 @@ import {
   seedStartHousing
 } from "./constructionEmployment";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
+import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { Goods } from "./goods-generator";
 import { getHousingRecipe, getMasonMaterialShare } from "./housingRecipes";
 import { Markets } from "./markets-generator";
+import { clearTownBrickFloor } from "./townBrickFloor";
 
 function setUpWorld(
   options: { includeConcrete?: boolean; includeBrick?: boolean; populationRate?: number; cultureType?: string } = {}
@@ -74,7 +77,7 @@ function setUpWorld(
   } as unknown as PackedGraph;
 
   const goods: Parameters<typeof setGoods>[0] = [
-    { i: 1, name: "Stone", tags: ["construction"], value: 1, unit: "pallet", icon: "good-stone", color: "#979EA2" },
+    { i: 1, name: "Stone", tags: ["construction"], value: 0.08, unit: "pallet", icon: "good-stone", color: "#979EA2" },
     { i: 2, name: "Wood", tags: ["construction", "fuel"], value: 1, unit: "pile", icon: "good-wood", color: "#966F33" }
   ];
   if (options.includeBrick) {
@@ -82,7 +85,7 @@ function setUpWorld(
       i: 4,
       name: "Brick",
       tags: ["construction"],
-      value: 2,
+      value: 0.07,
       unit: "wain",
       icon: "good-clay",
       color: "#a65d3f",
@@ -92,7 +95,7 @@ function setUpWorld(
       i: 5,
       name: "Clay",
       tags: ["mineral", "construction"],
-      value: 1,
+      value: 0.01,
       unit: "wain",
       icon: "good-clay",
       color: "#b07c60"
@@ -112,13 +115,13 @@ function setUpWorld(
   setGoods(goods);
 
   const marketGoods: Record<number, { stock: number; price: number }> = {
-    1: { stock: 100000, price: 1 },
+    1: { stock: 100000, price: 0.08 },
     2: { stock: 100000, price: 1 }
   };
   if (options.includeConcrete) marketGoods[3] = { stock: 100000, price: 6 };
   if (options.includeBrick) {
-    marketGoods[4] = { stock: 100000, price: 2 };
-    marketGoods[5] = { stock: 100000, price: 1 };
+    marketGoods[4] = { stock: 100000, price: 0.07 };
+    marketGoods[5] = { stock: 100000, price: 0.01 };
   }
 
   setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: marketGoods }]);
@@ -522,6 +525,54 @@ describe("ConstructionOperationsModule", () => {
     ConstructionOperations.generate();
 
     expect(getConstructionOperations()[0].hasQuarryAccess).toBe(true);
+  });
+
+  it("gives every town of a quarry's market stone, and refreshes the access a save stored", () => {
+    setUpWorld({ includeBrick: true });
+    const quarry = {
+      i: 1,
+      burgId: 2,
+      marketId: 1,
+      quarryWorkers: 5,
+      stoneRatio: 0.5,
+      marbleRatio: 0,
+      annualOutputTons: {},
+      active: true
+    };
+    setQuarryOperations([quarry]);
+    ConstructionOperations.generate();
+    const [operation] = getConstructionOperations();
+    expect(operation.hasQuarryAccess).toBe(true);
+
+    operation.hasQuarryAccess = false;
+    creditHouseholdWealth(1, 1e6, "test");
+    ConstructionOperations.produceMonth();
+    expect(operation.hasQuarryAccess).toBe(true);
+    expect(getMarkets()[0].goods[1].stock).toBeLessThan(100000);
+
+    setQuarryOperations([{ ...quarry, marketId: 2 }]);
+    ConstructionOperations.produceMonth();
+    expect(operation.hasQuarryAccess).toBe(false);
+  });
+
+  it("sets the brickmakers' floor to the brick its towns lay", () => {
+    setUpWorld({ includeBrick: true });
+    ConstructionOperations.generate();
+    clearTownBrickFloor();
+    creditHouseholdWealth(1, 1e6, "test");
+    const need = getAnnualMasonryNeedByMarket().get(1)!;
+    expect(need.stoneTonnes).toBe(0);
+    expect(need.brickWains).toBeGreaterThan(0);
+
+    const floor = getCalibratedMonthlyLots({
+      goodName: "Brick",
+      laborPeopleBurg: 5000,
+      port: false,
+      market: { i: 1 }
+    });
+    expect(floor).toBeCloseTo(need.brickWains / 12, 6);
+    ConstructionOperations.produceMonth();
+    expect(100000 - getMarkets()[0].goods[4].stock).toBeCloseTo(floor, 3);
   });
 
   it("grows dwellingStock and write-through buildingStock when fully staffed with carpenters", () => {

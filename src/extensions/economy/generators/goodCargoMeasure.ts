@@ -145,7 +145,15 @@ const MEASURED_SLOT_GOODS: ReadonlySet<string> = new Set([
   // Rennet, in the 120 L barrel (§27).
   "Rennet",
   // Leather, a 25 kg hide priced by weight (§28).
-  "Leather"
+  "Leather",
+  // The bulky building materials, repriced to their pit and kiln prices (docs/plan/bulk-building-materials-1300.md §4.5).
+  "Clay",
+  "Brick",
+  "Ceramics",
+  "Lime",
+  "Slaked Lime",
+  "Roman Concrete",
+  "Reeds"
 ]);
 
 /** Slots one packed unit of `good` fills, from its measure; undefined for goods that walk or move themselves. */

@@ -18,11 +18,17 @@ import {
 } from "@/city-editor/generators/vector/compound/support";
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  type VectorPolygon
+} from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { applyFortStrongholdRelief, settingsRelief } from "@/city-editor/generators/vector/relief";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";

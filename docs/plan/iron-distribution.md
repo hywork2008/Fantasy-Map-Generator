@@ -750,4 +750,9 @@ I37（案S1）と同じ4枚・設定・36か月で計測した（記録 [town-to
 
 ## 7. 次に進める作業
 
+- 2026-12-20: 延べ棒の尽きる市場へ向かう組が儲からない理由を、[arms-stockpile.md](arms-stockpile.md) §9.12 の H7 として調べた（[ingot-trade-20261220.md](../analytics/ingot-trade-20261220.md)）。壁は運び賃と税で、尽きた市場の値段が費用まで上がらない。次の判断は arms-stockpile.md §9.12 の H12。
+- 2026-12-21: H12 として、延べ棒の尽きた市場の値段が上がらない理由を調べた（[price-signal-20261221.md](../analytics/price-signal-20261221.md)）。需要の数え漏れは小さく、在庫0 の目標の上がり方（`LAPLACE_PRICE_SMOOTHING`）、荷の塊、値段の遅れ、毎月の町の倍率、運び賃の入らない値付けで留まる。次の判断は [arms-stockpile.md](arms-stockpile.md) §9.13 の H13〜H15。
+- 2026-12-21: arms-stockpile.md §9.13 の H15 として、延べ棒を作る所の無い市場の値段に届ける費用の下限を入れた（`collectLandedCostFloors`）。4枚のうち3枚で延べ棒の尽きる市場・月が減り、2103 では増えた（[price-signal-20261221.md](../analytics/price-signal-20261221.md) §8）。次の判断は arms-stockpile.md §9.13 の H16〜H18。
+- 2026-12-21: H18 として、2103 で H15 の後に延べ棒の尽きる市場が増えた理由を調べた（[price-signal-20261221.md](../analytics/price-signal-20261221.md) §9.3）。2103 は延べ棒が少なく、下限で値段が上がると産地から出る量と産地の値段が上がり、行き先が入れ替わった。次の判断は arms-stockpile.md §9.13 の H19〜H22。
+
 町の金庫の月の途中の不足を [town-purse-intra-month.md](town-purse-intra-month.md) で調べ、その結果を待って校正を続ける。その後は D2 → F-家（案F-船は取り下げた）。§J-1.3 の順がすべて終わった後に、物差しを `loss` に切り替えて計測する（§5 J-1.9）。校正の後に、§6 の「校正の後に行うこと」を行う。

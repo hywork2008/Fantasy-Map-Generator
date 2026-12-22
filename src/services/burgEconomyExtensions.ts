@@ -39,7 +39,7 @@ export interface BurgEconomySummary {
    */
   pregnant: string;
   expectedBirths: string;
-  /** Housing settlement value (replacement cost × fortification). "—" without a construction op. */
+  /** Settlement value: replacement cost of the houses, walls and citadel, or of a fort. "—" without a construction op. */
   settlementValue: string;
   /**
    * Adult labor ledger (display-only): adults, household care, market residual, focus hint.

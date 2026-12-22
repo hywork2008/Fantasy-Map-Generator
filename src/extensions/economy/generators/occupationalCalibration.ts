@@ -138,14 +138,17 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "saddlery",
     peoplePerThousandUrban: { min: 1, max: 5, inlandTypicalPerThousand: 3 },
-    goodNames: [],
+    // The harness (collars, traces, saddles) was the saddlers' and harness-makers' leatherwork; its iron fittings
+    // are bought as material. In the smiths' row it took a third of their hands before the horseshoes
+    // (docs/plan/arms-stockpile.md §9.11, decision H4).
+    goodNames: ["Harnesses"],
     guildDomain: "leather",
     sources: ["E2 saddlers 6.5% vs cordwainers 34.8%"]
   },
   {
     pool: "smithing",
     peoplePerThousandUrban: { min: 2, max: 5, inlandTypicalPerThousand: 3 },
-    goodNames: ["Tools", "Arms", "Harnesses", "Horseshoes"],
+    goodNames: ["Tools", "Arms", "Horseshoes"],
     guildDomain: "metallurgy",
     sources: ["E1 smiths 0.6%; smelter site labor is added separately and is not this row"]
   },

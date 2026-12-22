@@ -120,7 +120,8 @@ export const ECONOMY_TICK_TOPIC_CONTRACTS: Readonly<Record<EconomyTickSystemId, 
   },
   "economy.forestProspect": {
     reads: ["map.physical", "map.politics", "map.networks", "extension.economy", "simulation.cells"],
-    writes: ["extension.economy", "simulation.cells"]
+    // A large mine opened by a survey founds a mining town, with its roads (docs/plan/mineral-earth-composition.md §4.5).
+    writes: ["extension.economy", "simulation.cells", "simulation.burgs", "map.settlements", "map.networks"]
   },
   "economy.foodCalendar": {
     reads: ["extension.economy"],

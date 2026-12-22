@@ -132,6 +132,21 @@ describe("craftDemandCalibration", () => {
     }
   });
 
+  it("sets the Bronze floor from bronzeCastingsKgPerPerson, a lot of 1 t, not the unused Tools/Arms routes", () => {
+    const bronze = getGoodDemandCalibration("Bronze")!;
+    expect(bronze.provenances).toEqual(["householdPerCapita"]);
+    expect(getAnnualLotsPerTownPerson(bronze)).toBeCloseTo(0.003 / 1000, 12);
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, bronzeCastingsKgPerPerson: 0.01 });
+      expect(getCalibratedMonthlyLots({ goodName: "Bronze", laborPeopleBurg: 12000, port: false })).toBeCloseTo(
+        0.01,
+        10
+      );
+    } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
+  });
+
   it("sets the towns' Tools floor and its forging charcoal from townToolsKgPerPerson", () => {
     const tools = getGoodDemandCalibration("Tools")!;
     const charcoal = getGoodDemandCalibration("Charcoal")!;

@@ -47,6 +47,13 @@ function debitStock(
   return taken;
 }
 
+/**
+ * Draws the queued funerals' materials. The cells of one payer (a town's own cell, or the rural cells of one
+ * market) draw each good together, in one draw and one payment, instead of a draw per cell and good: the
+ * flush ran every simulated day over every cell with a death, about 3 s a simulated year on a world map
+ * (docs/analytics/advance-time-perf-20261222.md §5). The wood drawn is shared out over the payer's cells by their
+ * need, and each cell fells what the market could not give in its own forest.
+ */
 export function consumeFuneralMaterialsFromPending(
   pending: Record<number, FuneralMaterialDemand> = takePendingFuneralMaterials()
 ): number {
@@ -57,8 +64,17 @@ export function consumeFuneralMaterialsFromPending(
   const linen = goodByNames(LINEN_NAMES);
   const incense = goodByNames(INCENSE_NAMES);
   const { pack } = getWorldContext();
-  let consumed = 0;
 
+  interface PayerDraw {
+    market: Market;
+    payer: StockDrawPayer;
+    wood: number;
+    stone: number;
+    linen: number;
+    incense: number;
+    woodCells: { cellId: number; wood: number }[];
+  }
+  const draws = new Map<string, PayerDraw>();
   for (const [rawCellId, need] of Object.entries(pending)) {
     const cellId = Number(rawCellId);
     if (!Number.isInteger(cellId) || cellId < 0) continue;
@@ -68,15 +84,35 @@ export function consumeFuneralMaterialsFromPending(
     if (!market) continue;
     const burgId = pack.cells.burg?.[cellId] ?? 0;
     const burg = burgId ? pack.burgs?.[burgId] : undefined;
-    const payer: StockDrawPayer =
-      burg?.i && !burg.removed && burg.market === market.i
-        ? { kind: "burg", burgId: burg.i }
-        : { kind: "rural", market };
-    const woodFromMarket = debitStock(market, wood, need.wood, payer);
-    consumed += woodFromMarket + harvestWood(cellId, Math.max(0, need.wood - woodFromMarket));
-    consumed += debitStock(market, stone, need.stone, payer);
-    consumed += debitStock(market, linen, need.linen, payer);
-    consumed += debitStock(market, incense, need.incense ?? 0, payer);
+    const ownTown = Boolean(burg?.i && !burg.removed && burg.market === market.i);
+    const key = ownTown ? `b${burgId}` : `m${market.i}`;
+    let draw = draws.get(key);
+    if (!draw) {
+      const payer: StockDrawPayer = ownTown ? { kind: "burg", burgId } : { kind: "rural", market };
+      draw = { market, payer, wood: 0, stone: 0, linen: 0, incense: 0, woodCells: [] };
+      draws.set(key, draw);
+    }
+    const woodNeed = finitePositive(need.wood);
+    draw.wood += woodNeed;
+    draw.stone += finitePositive(need.stone);
+    draw.linen += finitePositive(need.linen);
+    draw.incense += finitePositive(need.incense ?? 0);
+    if (woodNeed > 0) draw.woodCells.push({ cellId, wood: woodNeed });
+  }
+
+  let consumed = 0;
+  for (const draw of draws.values()) {
+    const woodFromMarket = debitStock(draw.market, wood, draw.wood, draw.payer);
+    consumed += woodFromMarket;
+    const share = draw.wood > 0 ? woodFromMarket / draw.wood : 0;
+    for (const cell of draw.woodCells) consumed += harvestWood(cell.cellId, Math.max(0, cell.wood * (1 - share)));
+    consumed += debitStock(draw.market, stone, draw.stone, draw.payer);
+    consumed += debitStock(draw.market, linen, draw.linen, draw.payer);
+    consumed += debitStock(draw.market, incense, draw.incense, draw.payer);
   }
   return consumed;
+}
+
+function finitePositive(value: number): number {
+  return Number.isFinite(value) && value > 0 ? value : 0;
 }

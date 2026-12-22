@@ -37,6 +37,7 @@ import {
 import { Goods } from "./goods-generator";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
+import { getLordPurses } from "./rightsOwnership";
 
 const CAULDRONS_ID = 1;
 /** 1,000 town people and 3,000 farm people at 0.03 kg (0.0003 lots) a person a year: 0.1 lots a month. */
@@ -98,5 +99,64 @@ describe("ironwareHouseholds cauldrons", () => {
     const market = getMarkets()[0];
     expect(purses.paidByRural).toBe(0);
     expect(10 - market.goods[CAULDRONS_ID].stock).toBeCloseTo(purses.paidByTown / 4, 4);
+  });
+});
+
+describe("ironwareHouseholds village church lead (mineral-earth-composition.md §13)", () => {
+  const LEAD_ID = 2;
+  beforeEach(() => {
+    Object.assign(purses, { town: 100, rural: 100, paidByTown: 0, paidByRural: 0 });
+    initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
+    worldContext.options = { year: 500 };
+    worldContext.populationRate = 1000;
+    worldContext.urbanization = 1;
+    worldContext.pack = {
+      burgs: [{}, { i: 1, cell: 0, x: 0, y: 0, market: 1, population: 1 }],
+      states: [],
+      cells: {
+        i: [0, 1],
+        p: [
+          [0, 0],
+          [1, 1]
+        ],
+        h: Uint8Array.from([55, 55]),
+        pop: Float32Array.from([1.5, 1.5]),
+        r: Uint16Array.from([0, 0]),
+        routes: {}
+      }
+    } as unknown as PackedGraph;
+    setGoods([{ i: LEAD_ID, name: "Lead Ingot", tags: ["ingot"], value: 7, unit: "wagon", icon: "", color: "" }]);
+    setMarketCellColumn(new Uint16Array([1, 1]));
+    Goods.sync();
+    setMarkets([
+      {
+        i: 1,
+        centerBurgId: 1,
+        color: "#111",
+        goods: { [LEAD_ID]: { stock: 10, price: 7 } },
+        marketTreasury: { balance: 0 }
+      }
+    ]);
+    Markets.sync();
+  });
+
+  afterEach(() => clearEconomyContext());
+
+  it("has the parish buy its churches' lead from the tithe, 0.05 kg a country person a year", () => {
+    getLordPurses()["parish:1"] = 50;
+    settleIronwareHouseholds();
+    // 3,000 farm people × 0.05 kg = 0.15 t a year, 0.0125 t a month; the towns' lead is their builders'.
+    const tons = (3000 * 0.05) / 1000 / 12;
+    const market = getMarkets()[0];
+    expect(10 - market.goods[LEAD_ID].stock).toBeCloseTo(tons, 6);
+    expect(purses.paidByTown + purses.paidByRural).toBe(0);
+    // What the parish paid is what the market took in.
+    expect(50 - getLordPurses()["parish:1"]).toBeCloseTo(market.marketTreasury!.balance, 6);
+    expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("buys no lead with an empty parish purse", () => {
+    settleIronwareHouseholds();
+    expect(getMarkets()[0].goods[LEAD_ID].stock).toBe(10);
   });
 });

@@ -2067,6 +2067,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.parishLeadKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.parishLeadKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="parishLeadKgPerPerson"
+                min={MARKET_SETTING_LIMITS.parishLeadKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.parishLeadKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.parishLeadKgPerPerson.step}
+                value={marketSettings.parishLeadKgPerPerson}
+                onChange={v => updateMarketSetting("parishLeadKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.townMasonryKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.townMasonryKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="townMasonryKgPerPerson"
+                min={MARKET_SETTING_LIMITS.townMasonryKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.townMasonryKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.townMasonryKgPerPerson.step}
+                value={marketSettings.townMasonryKgPerPerson}
+                onChange={v => updateMarketSetting("townMasonryKgPerPerson", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.townPewterKgPerPersonTip")}>
             <td />
             <td>{t("simulation.townPewterKgPerPerson")}</td>
@@ -2078,6 +2106,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.townPewterKgPerPerson.step}
                 value={marketSettings.townPewterKgPerPerson}
                 onChange={v => updateMarketSetting("townPewterKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.bronzeCastingsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.bronzeCastingsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="bronzeCastingsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.bronzeCastingsKgPerPerson.step}
+                value={marketSettings.bronzeCastingsKgPerPerson}
+                onChange={v => updateMarketSetting("bronzeCastingsKgPerPerson", v)}
               />
             </td>
           </tr>
@@ -2959,6 +3001,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.smithIronLaborDaysPerKg.step}
                 value={marketSettings.smithIronLaborDaysPerKg}
                 onChange={v => updateMarketSetting("smithIronLaborDaysPerKg", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.landedCostFloorMarginTip")}>
+            <td />
+            <td>{t("simulation.landedCostFloorMargin")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landedCostFloorMargin"
+                min={MARKET_SETTING_LIMITS.landedCostFloorMargin.min}
+                max={MARKET_SETTING_LIMITS.landedCostFloorMargin.max}
+                step={MARKET_SETTING_LIMITS.landedCostFloorMargin.step}
+                value={marketSettings.landedCostFloorMargin}
+                onChange={v => updateMarketSetting("landedCostFloorMargin", v)}
               />
             </td>
           </tr>

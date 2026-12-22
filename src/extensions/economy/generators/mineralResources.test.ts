@@ -10,9 +10,12 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
+  applyHistoricalOutputRatios,
   getGroundwaterPressureForCell,
   getMinedGoodName,
+  HISTORICAL_1300_OUTPUT_TONS,
   isMineSuppliedGoodName,
+  type MineralDeposit,
   MineralResources,
   migrateDepositYieldScales
 } from "./mineralResources";
@@ -49,6 +52,38 @@ describe("MineralResourcesModule", () => {
     expect(getMineralGeologicalProvinces()).toEqual(initial.provinces);
     expect(getMineralDistricts()).toEqual(initial.districts);
     expect(getMineralDeposits()).toEqual(initial.deposits);
+  });
+
+  it("sets copper and tin to iron and gold to silver at the 1300 output ratios, or keeps the draw (mineral-earth-composition.md §15)", () => {
+    const capacity = (commodity: string) =>
+      getMineralDeposits()
+        .flatMap(deposit => deposit.yields)
+        .filter(y => y.commodity === commodity)
+        .reduce((sum, y) => sum + y.annualCapacityTons, 0);
+    const history = HISTORICAL_1300_OUTPUT_TONS;
+    MineralResources.generate();
+    expect(capacity("copper")).toBeGreaterThan(0);
+    expect(capacity("iron") / capacity("copper")).toBeCloseTo(history.iron / history.copper, 0);
+    const shallowCopper = getMineralDeposits().filter(d => d.commodities.includes("copper") && d.depth !== "deep");
+    expect(shallowCopper.length).toBeGreaterThan(0);
+    for (const deposit of shallowCopper) expect(deposit.surveyEvidence).toContain("copperOxideOutcrop");
+
+    worldContext.options.mineralDepositMode = "random";
+    try {
+      MineralResources.generate();
+      expect(capacity("iron") / capacity("copper")).not.toBeCloseTo(history.iron / history.copper, 0);
+    } finally {
+      delete worldContext.options.mineralDepositMode;
+    }
+
+    const deposits = [
+      { yields: [{ commodity: "silver", annualCapacityTons: 3, reserveTons: 600 }] },
+      { yields: [{ commodity: "gold", annualCapacityTons: 0.2, reserveTons: 30 }] }
+    ] as unknown as MineralDeposit[];
+    applyHistoricalOutputRatios(deposits);
+    const gold = deposits[1]!.yields[0]!;
+    expect(3 / gold.annualCapacityTons).toBeCloseTo(history.silver / history.gold, 2);
+    expect(gold.reserveTons / gold.annualCapacityTons).toBeCloseTo(150, 2);
   });
 
   it("maps extracted metals to Ore while excluding both Ore and Ingot from natural production", () => {

@@ -73,7 +73,16 @@ export type MineralDistrictType =
  * A field sign used by State prospecting. Evidence is generated with the deposit
  * but remains hidden until the survey succeeds; it is not a player-facing map layer.
  */
-export type MineralSurveyEvidence = "ironOxideOutcrop" | "riverIronSand" | "bogIron" | "magneticAnomaly";
+/**
+ * `copperOxideOutcrop`: the green and blue oxidised cap (malachite, azurite, gossan) over a shallow copper
+ * deposit (docs/plan/mineral-earth-composition.md §4.2).
+ */
+export type MineralSurveyEvidence =
+  | "ironOxideOutcrop"
+  | "copperOxideOutcrop"
+  | "riverIronSand"
+  | "bogIron"
+  | "magneticAnomaly";
 
 export interface MineralYield {
   /** Recoverable ore reserve; MineOperation maps one tonne to one Economy Good unit. */

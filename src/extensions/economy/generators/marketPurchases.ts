@@ -11,6 +11,7 @@ import { getFodderClearingPrice } from "./livestockFeed";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { applyMarketPressure, customerBuyPrice, hasSettledPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import type { Deal, Market } from "./marketTypes";
+import { roundMarketPrice } from "./priceElasticity";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
 import { setStock } from "./stockMoves";
 
@@ -65,6 +66,8 @@ export function buyMarketGoods(
 
   const marketGood = getMarketGood(market, good);
   const unitPrice = customerBuyPrice(marketGood.price, burg.i, good.i);
+  // A price of nothing is not a sale: an empty budget over it is NaN (as Markets.sell).
+  if (!(unitPrice > 0)) return null;
   const cropLedger = good.tags?.includes("stapleCrop") ? market.foodLedger : undefined;
   const tradeableCrop = cropLedger ? getTradeableStapleCropUnits(cropLedger, good.i) : null;
 
@@ -128,6 +131,6 @@ export function buyMarketGoods(
   // to the ceiling in one month (docs/analytics/normal-weather-20261128.md §6).
   if (good.name === "Fodder") marketGood.price = rn(getFodderClearingPrice(market, marketGood.stock), 2);
   else if (!hasSettledPrice(good) && !isPricedByHouseholdDemand(good) && tradeableCrop === null)
-    marketGood.price = rn(applyMarketPressure(good.value, marketGood.price, actualUnits), 2);
+    marketGood.price = roundMarketPrice(applyMarketPressure(good.value, marketGood.price, actualUnits));
   return deal;
 }

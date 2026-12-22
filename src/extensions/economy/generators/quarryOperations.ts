@@ -6,21 +6,25 @@ import {
   getWorldContext,
   setQuarryOperations
 } from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { rn } from "@/extensions/hostUtils";
+import { getTownStoneMonthlyTonnes } from "./craftDemandCalibration";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
+import { QUARRY_STOCK_MONTHS } from "./marketPricing";
 import { Markets } from "./markets-generator";
 import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getHiringShareAtPrices,
   getMarketPriceRatio,
   type HiringPrice,
+  MINE_MIN_HIRING_SHARE,
   recordHiringPrices
 } from "./mineOperations";
 import type { QuarryOperation } from "./quarryOperationsTypes";
 
 /** Mirrors goods-generator.ts's Stone `distribution` height gate (`minHeight(40)`). */
-const STONE_QUARRY_MIN_HEIGHT = 40;
+export const STONE_QUARRY_MIN_HEIGHT = 40;
 /** Mirrors goods-generator.ts's Marble `distribution` height gate (`minHeight(60)`). */
 const MARBLE_QUARRY_MIN_HEIGHT = 60;
 /** A burg needs at least this share of quarriable neighbor cells to host a quarry. */
@@ -29,7 +33,12 @@ const MIN_STONE_RATIO = 0.15;
 const REQUIRED_WORKERS_BASE = 3;
 /** Additional headcount per combined stone+marble ratio point to run at full extractionFactor. */
 const REQUIRED_WORKERS_PER_RATIO = 12;
-const BASE_ANNUAL_STONE_TONS_PER_WORKER = 12;
+/**
+ * Stone a quarrier cuts a year: about two thirds of Vale Royal's 230 t a head (1278-80, diggers counted), for a
+ * town's small quarry. Raised from 12 t with Stone's value from 1 to 0.08, so a head's output keeps its worth
+ * (docs/plan/bulk-building-materials-1300.md §4.2, Decision 2A).
+ */
+const BASE_ANNUAL_STONE_TONS_PER_WORKER = 150;
 const BASE_ANNUAL_MARBLE_TONS_PER_WORKER = 3;
 /** How much toolsInvestmentStock=1 (a future ConstructionTechInvestment) raises extractionFactor. */
 const QUARRY_TECH_BONUS_MAX = 0.3;
@@ -114,17 +123,64 @@ export function getQuarryHiringPrices(operation: Pick<QuarryOperation, "marketId
   return prices;
 }
 
+/** Share of the way a quarry's `stoneOrder` moves to the month's order. */
+const STONE_ORDER_SMOOTHING = 1 / 12;
+
+/** Tonnes of Stone a month a quarry cuts with its full crew. */
+function getFullMonthlyStone(operation: Pick<QuarryOperation, "stoneRatio" | "marbleRatio">): number {
+  return (BASE_ANNUAL_STONE_TONS_PER_WORKER * getQuarryRequiredWorkers(operation)) / 12;
+}
+
+/**
+ * Tonnes each quarry is asked to cut this month: what its market's stock lacks of QUARRY_STOCK_MONTHS of the need,
+ * shared by the size of the quarries (docs/plan/bulk-building-materials-1300.md §9, Decision 12A). Cut without an order
+ * they filled the market with twenty years of stone, then stood still at the floor price. A market with no need known
+ * yet has no entry: its quarries cut freely.
+ */
+export function getQuarryStoneOrders(
+  operations: readonly QuarryOperation[],
+  stoneGoodId: number
+): Map<QuarryOperation, number> {
+  const orders = new Map<QuarryOperation, number>();
+  if (!getEconomyCalibrationState().applyCalibration) return orders;
+  const fullByMarket = new Map<number, number>();
+  for (const operation of operations) {
+    if (!operation.active) continue;
+    fullByMarket.set(operation.marketId, (fullByMarket.get(operation.marketId) ?? 0) + getFullMonthlyStone(operation));
+  }
+  for (const operation of operations) {
+    const full = fullByMarket.get(operation.marketId) ?? 0;
+    if (!operation.active || !(full > 0)) continue;
+    const market = Markets.get(operation.marketId);
+    const need = Math.max(market?.rawGoodDemand?.[stoneGoodId] ?? 0, getTownStoneMonthlyTonnes(operation.marketId));
+    if (!(need > 0)) continue;
+    const lacking = Math.max(0, need * QUARRY_STOCK_MONTHS - Math.max(0, market?.goods[stoneGoodId]?.stock ?? 0));
+    orders.set(operation, (lacking * getFullMonthlyStone(operation)) / full);
+  }
+  return orders;
+}
+
 /**
  * Share of its crew a quarry keeps hired at its market's prices, mirroring `getMineHiringShare()`, at the mean
  * price of the months it recorded (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11).
  * Keeps a minimal skeleton crew (`MINE_MIN_HIRING_SHARE`) even at the price floor so monthly
  * `produceMonth()` can resume quarrying immediately once Stone prices recover instead of stalling
  * for up to a full year between annual employment reconciliations.
+ *
+ * Never more than its order of Stone takes, whatever the price: a crew's output goes with the square of its share
+ * (its people and `workerFactor`). A quarry with Marble may keep the crew the Marble's price hires.
  */
 export function getQuarryHiringShare(
-  operation: Pick<QuarryOperation, "marketId" | "marbleRatio" | "priceRatioMonths">
+  operation: Pick<QuarryOperation, "marketId" | "stoneRatio" | "marbleRatio" | "priceRatioMonths" | "stoneOrder">
 ): number {
-  return getHiringShareAtPrices(operation, getQuarryHiringPrices(operation), true);
+  const prices = getQuarryHiringPrices(operation);
+  const atPrices = getHiringShareAtPrices(operation, prices, true);
+  if (operation.stoneOrder === undefined) return atPrices;
+  const marbleId = getGoods().find(good => good.name === "Marble")?.i;
+  const marblePrices = prices.filter(price => price.goodId === marbleId);
+  const forStone = Math.sqrt(operation.stoneOrder / getFullMonthlyStone(operation));
+  const forMarble = marblePrices.length ? getHiringShareAtPrices(operation, marblePrices, true) : 0;
+  return Math.min(atPrices, Math.max(MINE_MIN_HIRING_SHARE, forStone, forMarble));
 }
 
 /**
@@ -158,6 +214,9 @@ export class QuarryOperationsModule {
         stoneRatio: candidate.stoneRatio,
         marbleRatio: candidate.marbleRatio,
         toolsInvestmentStock: previous?.toolsInvestmentStock ?? 0,
+        ...(previous?.stoneOrder !== undefined && previous.marketId === marketId
+          ? { stoneOrder: previous.stoneOrder }
+          : {}),
         ...(previous?.priceRatioMonths && previous.marketId === marketId
           ? { priceRatioMonths: previous.priceRatioMonths }
           : {}),
@@ -178,9 +237,15 @@ export class QuarryOperationsModule {
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
     const stoneGood = goodsByName.get("stone");
     const marbleGood = goodsByName.get("marble");
+    const orders = stoneGood ? getQuarryStoneOrders(getQuarryOperations(), stoneGood.i) : undefined;
 
     for (const operation of getQuarryOperations()) {
       if (!operation.active) continue;
+      const order = orders?.get(operation);
+      if (order !== undefined) {
+        const previous = operation.stoneOrder ?? order;
+        operation.stoneOrder = rn(previous + (order - previous) * STONE_ORDER_SMOOTHING, 4);
+      }
       recordHiringPrices(operation, getQuarryHiringPrices(operation));
 
       const requiredWorkers = getQuarryRequiredWorkers(operation);
@@ -196,7 +261,10 @@ export class QuarryOperationsModule {
         isGoodEnabled(stoneGood) &&
         getMarketPriceRatio(operation.marketId, stoneGood) > EXTRACTION_UNSOLD_PRICE_RATIO
       ) {
-        const monthlyStone = (BASE_ANNUAL_STONE_TONS_PER_WORKER * operation.quarryWorkers * extractionFactor) / 12;
+        const monthlyStone = Math.min(
+          order ?? Number.POSITIVE_INFINITY,
+          (BASE_ANNUAL_STONE_TONS_PER_WORKER * operation.quarryWorkers * extractionFactor) / 12
+        );
         const supplied = Markets.addMineSupply(operation.marketId, stoneGood.i, monthlyStone);
         if (supplied > 0) annualOutputTons.stone = rn(supplied * 12, 2);
         outputValue += getMarketValue(operation.marketId, stoneGood.i, supplied, stoneGood.value);

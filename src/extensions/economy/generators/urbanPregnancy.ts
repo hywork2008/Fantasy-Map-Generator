@@ -33,12 +33,44 @@ export function isBirthFloorProviderActive(): boolean {
 /**
  * Upsert one burg record into the urbanPregnancy slice (provider path mutates one burg at a time).
  */
+/**
+ * The records the demography pass running now writes: one copy of the slice, made at its first write and indexed
+ * by town, then updated in place until the pass ends (the next microtask). Every town's daily write used to find
+ * its record and copy all the others (N × N a day, about 1 s a simulated year with 700 towns,
+ * docs/analytics/advance-time-perf-20261222.md §5); the slice still gets a new array once a pass.
+ */
+let passRecords: { records: UrbanPregnancyRecord[]; index: Map<number, number> } | null = null;
+
+function getPassRecords(): { records: UrbanPregnancyRecord[]; index: Map<number, number> } {
+  if (passRecords && getUrbanPregnancy() === passRecords.records) return passRecords;
+  const records = [...getUrbanPregnancy()];
+  passRecords = { records, index: new Map(records.map((record, i) => [record.burgId, i])) };
+  setUrbanPregnancy(records);
+  queueMicrotask(() => {
+    passRecords = null;
+  });
+  return passRecords;
+}
+
 function upsertUrbanPregnancyRecord(record: UrbanPregnancyRecord): void {
-  const next = getUrbanPregnancy().filter(entry => entry.burgId !== record.burgId);
-  if (record.pregnant > 0 || record.lastDue > 0) {
-    next.push(record);
+  const pass = getPassRecords();
+  const at = pass.index.get(record.burgId);
+  const keep = record.pregnant > 0 || record.lastDue > 0;
+  if (at !== undefined && keep) {
+    pass.records[at] = record;
+    return;
   }
-  setUrbanPregnancy(next);
+  if (at === undefined) {
+    if (keep) {
+      pass.index.set(record.burgId, pass.records.length);
+      pass.records.push(record);
+    }
+    return;
+  }
+  // A record that empties leaves the list; the positions after it shift.
+  pass.records.splice(at, 1);
+  pass.index.delete(record.burgId);
+  for (let i = at; i < pass.records.length; i++) pass.index.set(pass.records[i].burgId, i);
 }
 
 /**
@@ -47,7 +79,9 @@ function upsertUrbanPregnancyRecord(record: UrbanPregnancyRecord): void {
  */
 export function urbanPregnancyBirthFloorProvider(args: BirthFloorProviderArgs): number {
   const birthRate = mapSetting("demographicBirthRate");
-  const previous = getUrbanPregnancy().find(record => record.burgId === args.burgId);
+  const pass = getPassRecords();
+  const at = pass.index.get(args.burgId);
+  const previous = at === undefined ? undefined : pass.records[at];
   const record = advanceBurgPregnancy(previous, {
     burgId: args.burgId,
     femaleAdults: args.femaleAdults,

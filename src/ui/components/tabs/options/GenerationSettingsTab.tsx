@@ -1251,6 +1251,28 @@ export const GenerationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("generation.mineralDepositModeTip")}>
+            <td>
+              <LockIconButton id="mineralDepositMode" />
+            </td>
+            <th>
+              <label htmlFor="mineralDepositMode">{t("generation.mineralDepositMode")}</label>
+            </th>
+            <td colSpan={2}>
+              <select
+                id="mineralDepositMode"
+                name="mineralDepositMode"
+                value={options.mineralDepositMode}
+                onChange={e => {
+                  options.setRequests({ mineralDepositMode: e.target.value as typeof options.mineralDepositMode });
+                  lock("mineralDepositMode");
+                }}
+              >
+                <option value="historical">{t("generation.mineralDepositModeHistorical")}</option>
+                <option value="random">{t("generation.mineralDepositModeRandom")}</option>
+              </select>
+            </td>
+          </tr>
           <tr data-tip={t("generation.faunaPopulationModelTip")}>
             <td>
               <LockIconButton id="ruralEcosystemDetail" />

@@ -51,6 +51,7 @@ import { allowsGeneratedSeaLanes } from "@/utils/frontierStartMode";
 import { isLand } from "@/utils/graphUtils";
 import { normalizeHeightExponent } from "@/utils/height";
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { objectId } from "@/utils/objectId";
 import { isTrueOceanPortBurg } from "@/utils/oceanPort";
 import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
 import { isRiverLane, isSeaLane } from "@/utils/routeVessel";
@@ -368,9 +369,53 @@ class RoutesModule {
   private riverPolygons = new Map<number, [number, number, number][]>();
   private riverCentrelines = new Map<number, RiverLaneCentreline>();
   private cellPolygonIndex = new Map<number, { riverId: number; polygonIdx: number }>();
+  /** `riverSyncKey()` of the rivers `sync()` last read; null before the first sync. */
+  private syncedRiverKey: string | null = null;
+
+  /**
+   * A fingerprint of everything `sync()` reads: the pack, its rivers' cells, the flux and height of those cells,
+   * the coastline features and the two river options. Cheap (one pass over the river cells) against the river
+   * geometry it guards, which costs 100-160 ms a call on a world map (docs/plan/mineral-earth-composition.md §9).
+   */
+  private riverSyncKey(): string {
+    const { pack, options } = this.worldContext;
+    const { fl, h } = pack.cells;
+    let hash = 2166136261;
+    const mix = (value: number) => {
+      hash = Math.imul(hash ^ (value | 0), 16777619);
+      hash = Math.imul(hash ^ Math.round((value % 1) * 1e6), 16777619);
+    };
+    for (const river of pack.rivers ?? []) {
+      if (!river) continue;
+      mix(river.i);
+      mix(river.cells.length);
+      for (const cell of river.cells) {
+        mix(cell);
+        if (cell >= 0) {
+          mix(fl?.[cell] ?? 0);
+          mix(h?.[cell] ?? 0);
+        }
+      }
+    }
+    return [
+      objectId(pack),
+      objectId(pack.rivers),
+      objectId(pack.features),
+      options?.harbourModel === true ? 1 : 0,
+      options?.riverMouthAtCoast === true ? 1 : 0,
+      hash >>> 0
+    ].join(":");
+  }
+
+  /** `sync()` unless the rivers it reads are the ones it last read: adding a road does not move a river. */
+  private syncRivers(): void {
+    if (this.syncedRiverKey !== null && this.syncedRiverKey === this.riverSyncKey()) return;
+    this.sync();
+  }
 
   sync(): void {
     const { pack } = this.worldContext;
+    this.syncedRiverKey = null;
     this.riverAdjacency.clear();
     this.riverPolygons.clear();
     this.riverCentrelines.clear();
@@ -422,6 +467,7 @@ class RoutesModule {
         }
       }
     }
+    this.syncedRiverKey = this.riverSyncKey();
   }
 
   getWaterPathCost(current: number, next: number): number {
@@ -1623,7 +1669,7 @@ class RoutesModule {
     const { pack } = this.worldContext;
     const source = pack.burgs[pack.cells.burg[cellId]];
     if (!this.allowsGeneratedSeaLanes() || !this.opensRiverLane(source)) return;
-    this.sync();
+    this.syncRivers();
     const riverPorts = pack.burgs.filter(burg => this.opensRiverLane(burg));
     this.harbourLanes = this.prepareHarbourLanes();
     let lane: Route | undefined;
@@ -2360,7 +2406,7 @@ class RoutesModule {
     );
     if (!targetCells.size) return;
 
-    this.sync();
+    this.syncRivers();
     const baseCost = this.createCostEvaluator({
       isWater: true,
       connections: new Map(),
@@ -2404,7 +2450,7 @@ class RoutesModule {
   connectRailway(fromCellId: number, toCellId: number, stateId?: number): boolean {
     if (fromCellId === toCellId) return false;
     const { pack } = this.worldContext;
-    this.sync();
+    this.syncRivers();
 
     const railwayConnections = this.getGroupConnections("railways");
     const roadConnections = this.getGroupConnections("roads");
@@ -2439,6 +2485,35 @@ class RoutesModule {
     for (const segment of segments) {
       if (segment.length < 2) continue;
       this.appendRoute("railways", pack.cells.f[segment[0]], segment);
+      laid = true;
+    }
+    return laid;
+  }
+
+  /**
+   * Lays a trail directly between two cells over the land, as `connectRailway` lays track: a mining town's
+   * pack trains take the short way to the town that buys its ore where the road network would send them
+   * round the hills (docs/plan/mineral-earth-composition.md §4.5, Decision 11A). The path keeps to land of
+   * the two ends' States and unclaimed land; legs on an existing trail are not laid twice. Returns false when
+   * nothing new was laid.
+   */
+  connectTrail(fromCellId: number, toCellId: number): boolean {
+    if (fromCellId === toCellId) return false;
+    const { pack } = this.worldContext;
+    this.syncRivers();
+    const states = new Set([pack.cells.state[fromCellId] ?? 0, pack.cells.state[toCellId] ?? 0, 0]);
+    const trailConnections = this.getGroupConnections("trails");
+    // No discount for the existing trails, or the path would ride the very detour it is meant to cut.
+    const baseCost = this.createCostEvaluator({ isWater: false, connections: new Map(), landMode: "trails" });
+    const getCost = (from: number, to: number) =>
+      states.has(pack.cells.state[to] ?? 0) ? baseCost(from, to) : Number.POSITIVE_INFINITY;
+    const pathCells = findPath(fromCellId, cell => cell === toCellId, getCost, pack);
+    if (!pathCells || pathCells.length < 2) return false;
+
+    let laid = false;
+    for (const segment of this.getRouteSegments(pathCells, trailConnections)) {
+      if (segment.length < 2) continue;
+      this.appendRoute("trails", pack.cells.f[segment[0]], segment);
       laid = true;
     }
     return laid;

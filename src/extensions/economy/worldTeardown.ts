@@ -17,6 +17,7 @@ import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
 import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
 import { clearStrategicProcurementExpenses, clearVoyageIncome } from "./generators/taxes-generator";
+import { clearTownBrickFloor } from "./generators/townBrickFloor";
 import { TradeAnimation } from "./generators/trade-animation";
 import { clearTreasuryAllocationSnapshots } from "./generators/treasuryAllocation";
 
@@ -31,6 +32,7 @@ export function teardownEconomyWorldState(): void {
   clearMarketBuyerFactors();
   clearHorseIronwareBudget();
   clearFarmToolsFloor();
+  clearTownBrickFloor();
   clearIronToolsDemandShares();
   clearPortWarehouseCache();
   Markets.clearTradeRouteCache();

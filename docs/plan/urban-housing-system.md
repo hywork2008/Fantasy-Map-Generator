@@ -682,6 +682,8 @@ sequenceDiagram
 
 ### Valuation surface (PR-V)
 
+> 2026-12-22: this v1 surface was replaced. Dwellings now count labour ([town-house-valuation-1300.md](town-house-valuation-1300.md)), forts, town walls and citadels are valued from their materials, and the 15%/25% premium is gone ([town-wall-valuation-1300.md](town-wall-valuation-1300.md)).
+
 ```ts
 export interface BurgSettlementValue {
   burgId: number;

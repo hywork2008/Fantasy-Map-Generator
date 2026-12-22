@@ -450,8 +450,23 @@ export type MarketSettings = {
   startToolsTreasuryShare: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
   townLeadKgPerPerson: number;
+  /**
+   * Lead the village churches' roofs, gutters and window leads take a country person a year, kg, bought by the parish
+   * out of its tithe (docs/plan/mineral-earth-composition.md §13; model).
+   */
+  parishLeadKgPerPerson: number;
+  /**
+   * Stone and brick a resident of a stable town with the Generic housing recipe takes a year, kg: its masons
+   * lay this; a housing backlog or a masonry culture takes more (docs/plan/bulk-building-materials-1300.md §4.4; model).
+   */
+  townMasonryKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
   townPewterKgPerPerson: number;
+  /**
+   * New bronze of the bells and castings a person, town or country, takes a year, kg: the Bronze floor
+   * (docs/plan/mineral-earth-composition.md §10; model).
+   */
+  bronzeCastingsKgPerPerson: number;
   /** Iron of a State soldier's arms in the armoury, kg (docs/plan/arms-stockpile.md §4.1; assumed). */
   armsKgPerSoldier: number;
   /** Iron of the militia arms the households keep, kg a person (docs/plan/arms-stockpile.md §4.2; Devon c. 1584). */
@@ -555,6 +570,13 @@ export type MarketSettings = {
    * a source is found it takes the smiths' rate.
    */
   smithIronLaborDaysPerKg: number;
+  /**
+   * Share over what bringing a good costs at which a market without works for it is priced at least
+   * (docs/plan/arms-stockpile.md §9.13 H15, H23): at 0 the floor is the trade's break-even and no lot is sent there.
+   * 0.1: once the Tools price asked their floor (H40), it gave the iron-poor map 13% more horseshoes and the others
+   * no fewer smiths' goods (H43, H44; price-followups-20261221.md §13). Before H40 it only moved the ingots (§7).
+   */
+  landedCostFloorMargin: number;
   /** Tailor-days a wool wardrobe takes: London 1350, a coat 14-18d at 6d a day (labor-per-good.md §3.1, §8). */
   tailorLaborDaysPerWardrobe: number;
   /** Shoemaker-days a pair of shoes takes: Bristol 1364 piece rates (labor-per-good.md §4, §8). */
@@ -649,7 +671,11 @@ export type MarketSettings = {
   fullingSoapBarrelsPerLot: number;
   /** Cattle hides optionally consumed per lot of forged ironware (0.4x for iron/steel smelting) for forge and furnace bellows; 0 none. */
   bellowsLeatherPerLot: number;
-  /** Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. */
+  /**
+   * Months of the towns' use of hides, tallow and rennet at which their stock prices them at their value. 4 puts
+   * Leather at 1.1-1.8 times its value once the town multiplier was gone, inside Rogers's hide prices of 1291-1310
+   * (docs/plan/arms-stockpile.md §9.13 H20, docs/analytics/price-followups-20261221.md).
+   */
   byproductPriceStockMonths: number;
   /**
    * Months of a town's essentials (its food at the local retail price and an average month's fuel)
@@ -1126,7 +1152,10 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   startToolsStockMonths: 12,
   startToolsTreasuryShare: 0.5,
   townLeadKgPerPerson: PER_PERSON_NEEDS.townLead.amount,
+  parishLeadKgPerPerson: PER_PERSON_NEEDS.parishLead.amount,
+  townMasonryKgPerPerson: PER_PERSON_NEEDS.townMasonry.amount,
   townPewterKgPerPerson: PER_PERSON_NEEDS.townPewter.amount,
+  bronzeCastingsKgPerPerson: PER_PERSON_NEEDS.bronzeCastings.amount,
   armsKgPerSoldier: 10,
   militiaArmsKgPerPerson: PER_PERSON_NEEDS.militiaArms.amount,
   armsLifetimeYears: PER_PERSON_NEEDS.militiaArms.lifetimeYears,
@@ -1179,6 +1208,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralRestDaysCustom: 97,
   urbanHarvestHelpShare: 0.5,
   smithIronLaborDaysPerKg: 0.325,
+  landedCostFloorMargin: 0.1,
   tailorLaborDaysPerWardrobe: 2.3,
   bootsLaborDaysPerPair: 0.25,
   spinningLaborDaysPerKg: 1.2,
@@ -1210,7 +1240,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   shipbuildingTallowPerTar: 0.5,
   fullingSoapBarrelsPerLot: 0.02,
   bellowsLeatherPerLot: 0.05,
-  byproductPriceStockMonths: 6,
+  byproductPriceStockMonths: 4,
   urbanHouseholdReserveMonths: 6,
   byproductExport: "staple",
   byproductExportReserveMonths: 6,
@@ -1382,8 +1412,12 @@ export const MARKET_SETTING_LIMITS = {
   startToolsStockMonths: { min: 0, max: 36, step: 1 },
   startToolsTreasuryShare: { min: 0, max: 5, step: 0.05 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
+  parishLeadKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  townMasonryKgPerPerson: { min: 0, max: 200, step: 1 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  bronzeCastingsKgPerPerson: { min: 0, max: 0.05, step: 0.001 },
   smithIronLaborDaysPerKg: { min: 0.1, max: 3, step: 0.005 },
+  landedCostFloorMargin: { min: 0, max: 1, step: 0.01 },
   tailorLaborDaysPerWardrobe: { min: 0.5, max: 10, step: 0.1 },
   bootsLaborDaysPerPair: { min: 0.1, max: 2, step: 0.05 },
   spinningLaborDaysPerKg: { min: 0, max: 3, step: 0.05 },
@@ -1959,7 +1993,10 @@ function readMarketSettings(stored: string | null): MarketSettings {
     startToolsStockMonths: clamp("startToolsStockMonths", parsed.startToolsStockMonths),
     startToolsTreasuryShare: clamp("startToolsTreasuryShare", parsed.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
+    parishLeadKgPerPerson: clamp("parishLeadKgPerPerson", parsed.parishLeadKgPerPerson),
+    townMasonryKgPerPerson: clamp("townMasonryKgPerPerson", parsed.townMasonryKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
+    bronzeCastingsKgPerPerson: clamp("bronzeCastingsKgPerPerson", parsed.bronzeCastingsKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
     militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", parsed.militiaArmsKgPerPerson),
     armsLifetimeYears: clamp("armsLifetimeYears", parsed.armsLifetimeYears),
@@ -2012,6 +2049,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", parsed.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", parsed.urbanHarvestHelpShare),
     smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", parsed.smithIronLaborDaysPerKg),
+    landedCostFloorMargin: clamp("landedCostFloorMargin", parsed.landedCostFloorMargin),
     tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", parsed.tailorLaborDaysPerWardrobe),
     bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", parsed.bootsLaborDaysPerPair),
     spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", parsed.spinningLaborDaysPerKg),
@@ -2242,7 +2280,10 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     startToolsStockMonths: clamp("startToolsStockMonths", next.startToolsStockMonths),
     startToolsTreasuryShare: clamp("startToolsTreasuryShare", next.startToolsTreasuryShare),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
+    parishLeadKgPerPerson: clamp("parishLeadKgPerPerson", next.parishLeadKgPerPerson),
+    townMasonryKgPerPerson: clamp("townMasonryKgPerPerson", next.townMasonryKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
+    bronzeCastingsKgPerPerson: clamp("bronzeCastingsKgPerPerson", next.bronzeCastingsKgPerPerson),
     armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),
     militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", next.militiaArmsKgPerPerson),
     armsLifetimeYears: clamp("armsLifetimeYears", next.armsLifetimeYears),
@@ -2295,6 +2336,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralRestDaysCustom: clamp("ruralRestDaysCustom", next.ruralRestDaysCustom),
     urbanHarvestHelpShare: clamp("urbanHarvestHelpShare", next.urbanHarvestHelpShare),
     smithIronLaborDaysPerKg: clamp("smithIronLaborDaysPerKg", next.smithIronLaborDaysPerKg),
+    landedCostFloorMargin: clamp("landedCostFloorMargin", next.landedCostFloorMargin),
     tailorLaborDaysPerWardrobe: clamp("tailorLaborDaysPerWardrobe", next.tailorLaborDaysPerWardrobe),
     bootsLaborDaysPerPair: clamp("bootsLaborDaysPerPair", next.bootsLaborDaysPerPair),
     spinningLaborDaysPerKg: clamp("spinningLaborDaysPerKg", next.spinningLaborDaysPerKg),

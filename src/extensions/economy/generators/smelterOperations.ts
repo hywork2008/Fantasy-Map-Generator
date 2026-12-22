@@ -12,7 +12,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getExtractionObserver, type SmelterMonthObservation } from "./extractionObserver";
 import { getFellableWood, harvestWood } from "./forestStock";
-import { Goods, isGoodEnabled } from "./goods-generator";
+import { Goods, hasLegacyCharcoalValue, isGoodEnabled } from "./goods-generator";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { getGuildBonus } from "./guildKnowledge";
 import { Markets } from "./markets-generator";
@@ -36,6 +36,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getExtractionCrewPeople,
+  getHiringPriceRatio,
   getHiringShareAtPrices,
   getMarketPriceRatio,
   getStockMonths,
@@ -54,8 +55,50 @@ const DEFAULT_SECURITY_INVESTMENT = 0;
 /**
  * Medieval ore reduction requires charcoal both as furnace fuel and as the reducing agent. Per
  * tonne of ore: precious-metal ore is counted in kg (goodUnits.ts), the furnace still in tonnes.
+ * Silver keeps it: a sack a kg of silver ore, about the wood of smelting its lead (0.7-1.0 sacks a kg of
+ * silver) and refining it. So do gold and the modern alloy ores, which have no 1300 sources
+ * (docs/plan/charcoal-value-1300.md §4.3.1). A map still pricing Charcoal at its old 3 burns it for every ore.
  */
-const CHARCOAL_PER_ORE_TON = 1;
+const LEGACY_CHARCOAL_PER_ORE_TON = 1;
+const CHARCOAL_SACK_KG = 50;
+/**
+ * Bloomery iron: about 5.3 kg of charcoal a kilogram of iron at Byrkeknott, 1408-09 (Tudeley 1329-54: about 7.8),
+ * 106 sacks of 50 kg a tonne of iron (docs/plan/charcoal-value-1300.md §2.2, Decision 14A).
+ */
+export const IRON_CHARCOAL_SACKS_PER_INGOT_TON = (5.3 * 1000) / CHARCOAL_SACK_KG;
+
+/**
+ * Charcoal sacks a tonne of metal burns in its furnaces (docs/plan/charcoal-value-1300.md §2.3, §4.3.1,
+ * Decision 16A). Copper: 25 t, between Falun (20-30 t, 1640-80) and Mansfeld (about 39 t, 1510), the
+ * roasting, matte smelting and refining of sulphide ore. Tin: about 3 t in the blowing house (Pryce, 1778).
+ * Lead: the bole and the ore hearth burned about 1.7 t of wood, not charcoal; counted as the 7 sacks that
+ * wood makes, since the furnace burns its Wood as Charcoal (ensureCharcoalReserve).
+ */
+const CHARCOAL_SACKS_PER_METAL_TON: Readonly<Partial<Record<string, number>>> = {
+  iron: IRON_CHARCOAL_SACKS_PER_INGOT_TON,
+  copper: (25 * 1000) / CHARCOAL_SACK_KG,
+  tin: (3 * 1000) / CHARCOAL_SACK_KG,
+  lead: 7
+};
+
+/** Charcoal sacks a tonne of the commodity's ore burns. */
+export function getCharcoalPerOreTon(commodity: string): number {
+  const perMetalTon = CHARCOAL_SACKS_PER_METAL_TON[commodity];
+  if (perMetalTon === undefined || hasLegacyCharcoalValue()) return LEGACY_CHARCOAL_PER_ORE_TON;
+  return perMetalTon * DEFAULT_SMELTING_YIELD;
+}
+
+/** Charcoal sacks a tonne of a furnace's mixed ores burns, weighted by each ore's capacity. */
+function getMixedCharcoalPerOreTon(yields: readonly { commodity: string; annualCapacityTons: number }[]): number {
+  let tons = 0;
+  let sacks = 0;
+  for (const yieldInfo of yields) {
+    if (!(yieldInfo.annualCapacityTons > 0)) continue;
+    tons += yieldInfo.annualCapacityTons;
+    sacks += yieldInfo.annualCapacityTons * getCharcoalPerOreTon(yieldInfo.commodity);
+  }
+  return tons > 0 ? sacks / tons : LEGACY_CHARCOAL_PER_ORE_TON;
+}
 /** Gangue and furnace waste retained locally after each tonne of ore is processed. */
 const SLAG_PER_ORE_TON = 0.25;
 const CHARCOAL_GOOD_NAME = "charcoal";
@@ -174,7 +217,8 @@ export function getSmelterCrewPeople(
     const ingot = goodsByName.get(getIngotGoodName(commodity));
     // Precious-metal ore at coin value: the furnace crew does not grow with the metal's worth.
     if (!ore || !ingot || !(totalOre > 0) || getGoodUnitsPerTon(ore) !== 1) continue;
-    const perOreTon = smelter.smeltingYield * ingot.value - ore.value - CHARCOAL_PER_ORE_TON * (charcoal?.value ?? 0);
+    const perOreTon =
+      smelter.smeltingYield * ingot.value - ore.value - getCharcoalPerOreTon(commodity) * (charcoal?.value ?? 0);
     annualValueAdded +=
       getSmelterWorkedCapacityTons(smelter, deposit) * (yieldInfo.annualCapacityTons / totalOre) * perOreTon;
   }
@@ -219,7 +263,18 @@ export function getSmelterWorkedCapacityTons(
   return smelter.annualCapacityTons * (workedOre / allOre);
 }
 
-/** The ingots a furnace hires its crew for, weighted by the ingot value it smelts, at its market's prices this month. */
+/**
+ * Ingots a furnace hires its crew for by their price, not by the months of them its market holds: the silver and gold
+ * mines were worked for their precious metal, the lead and copper beside it a by-product, and the mint takes the
+ * bullion at its coin value however much the market holds, while the wool trade's silver piles where it sells above
+ * it (docs/plan/mineral-earth-composition.md §12, Decision 15C).
+ */
+const PRICE_HIRED_ORE_COMMODITIES: ReadonlySet<string> = new Set(["silver", "gold"]);
+
+/**
+ * The ingots a furnace hires its crew for, weighted by the ingot value it smelts (in units, as a mine's
+ * `getMineHiringPrices()`: silver and gold by the kg), at its market's prices this month.
+ */
 export function getSmelterHiringPrices(
   smelter: Pick<SmelterOperation, "marketId"> & Partial<Pick<SmelterOperation, "burgId">>,
   deposit: Pick<MineralDeposit, "yields"> | undefined
@@ -232,8 +287,9 @@ export function getSmelterHiringPrices(
     if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
     prices.push({
       goodId: ingot.i,
-      weight: yieldInfo.annualCapacityTons * ingot.value,
-      ratio: getMarketPriceRatio(smelter.marketId, ingot)
+      weight: yieldInfo.annualCapacityTons * ingot.value * getGoodUnitsPerTon(ingot),
+      ratio: getMarketPriceRatio(smelter.marketId, ingot),
+      ...(PRICE_HIRED_ORE_COMMODITIES.has(yieldInfo.commodity) ? { byPrice: true } : {})
     });
   }
   return prices;
@@ -257,7 +313,8 @@ export function getSmelterPriceHiringShare(
 /**
  * Share of its crew a furnace keeps hired. With `smelterHiringBasis` `stockMonths` (docs/plan/iron-supply.md
  * §26.13): by the months of demand its market holds in each ingot it smelts (`getStockMonths()`), weighted
- * by the ingot value it smelts (`getStockMonthsHiringShare()`). The price of ingots follows the units sold, not
+ * by the ingot value it smelts (`getStockMonthsHiringShare()`); its silver and gold by their price (Decision 15C). The
+ * price of ingots follows the units sold, not
  * the stock, so hiring by price kept the crews of the big piling markets and cut those of the small markets that
  * fed the far ones (§26.12). With `price`: `getSmelterPriceHiringShare()` (§26.8).
  */
@@ -273,6 +330,11 @@ export function getSmelterHiringShare(
   let kept = 0;
   for (const price of prices) {
     base += price.weight;
+    if (price.byPrice) {
+      const ratio = getHiringPriceRatio(smelter.priceRatioMonths, price.goodId, price.ratio);
+      kept += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : price.weight * Math.min(1, ratio);
+      continue;
+    }
     kept +=
       price.weight *
       getStockMonthsHiringShare(
@@ -368,7 +430,7 @@ export class SmelterOperationsModule {
 
     const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
     const marketsById = new Map(getMarkets().map(market => [market.i, market]));
-    const requiredOreByMarket = new Map<number, { stateId: number; tons: number }>();
+    const requiredOreByMarket = new Map<number, { stateId: number; tons: number; charcoal: number }>();
     const { burgs } = getWorldContext().pack;
 
     for (const [key, requestedIngotTons] of shortagesByCommodity) {
@@ -406,16 +468,20 @@ export class SmelterOperationsModule {
       const plannedOre = Math.min(oreNeeded, totalOreCapacity);
       for (const entry of eligibleSmelters) {
         const allocatedOre = plannedOre * (entry.monthlyOreCapacity / totalOreCapacity);
+        const charcoalSacks = allocatedOre * getCharcoalPerOreTon(commodity);
         const existing = requiredOreByMarket.get(entry.smelter.marketId);
-        if (existing) existing.tons += allocatedOre;
-        else requiredOreByMarket.set(entry.smelter.marketId, { stateId, tons: allocatedOre });
+        if (existing) {
+          existing.tons += allocatedOre;
+          existing.charcoal += charcoalSacks;
+        } else
+          requiredOreByMarket.set(entry.smelter.marketId, { stateId, tons: allocatedOre, charcoal: charcoalSacks });
       }
     }
 
     return Array.from(requiredOreByMarket, ([destinationMarketId, requirement]) => {
       const market = marketsById.get(destinationMarketId)!;
       const availableFuel = market.goods[charcoal.i]?.stock ?? 0;
-      const targetFuelStock = (requirement.tons * CHARCOAL_PER_ORE_TON) / MARKET_SMELTING_STOCK_SHARE;
+      const targetFuelStock = requirement.charcoal / MARKET_SMELTING_STOCK_SHARE;
       return {
         stateId: requirement.stateId,
         destinationMarketId,
@@ -528,7 +594,8 @@ export class SmelterOperationsModule {
 
         const market = Markets.get(smelter.marketId);
         const availableCharcoal = market?.goods[charcoal.i]?.stock ?? 0;
-        const charcoalBoundCapacity = (availableCharcoal * MARKET_SMELTING_STOCK_SHARE) / CHARCOAL_PER_ORE_TON;
+        const charcoalPerOreTon = getCharcoalPerOreTon(commodity);
+        const charcoalBoundCapacity = (availableCharcoal * MARKET_SMELTING_STOCK_SHARE) / charcoalPerOreTon;
         const capacityShare = Math.min(
           monthlyCapacity * (yieldInfo.annualCapacityTons / totalAnnualOreCapacity),
           charcoalBoundCapacity
@@ -556,14 +623,16 @@ export class SmelterOperationsModule {
         const charcoalConsumed = Markets.consumeForSmelting(
           smelter.marketId,
           charcoal.i,
-          oreTons * CHARCOAL_PER_ORE_TON,
+          oreTons * charcoalPerOreTon,
           MARKET_SMELTING_STOCK_SHARE
         );
         if (oreRow) {
           oreRow.oreConsumed = oreConsumed;
           oreRow.charcoalConsumed = charcoalConsumed;
         }
-        if (charcoalConsumed < oreTons * CHARCOAL_PER_ORE_TON - 0.0001) {
+        // The draws round to 0.0001 of a unit: an ore draw rounded up asks for that much more charcoal at the ore's
+        // rate, which at the bloomery's 85 sacks a tonne passed a fixed 0.0001 and lost the drawn ore.
+        if (charcoalConsumed < oreTons * charcoalPerOreTon - 0.0001 * Math.max(1, charcoalPerOreTon)) {
           if (oreRow) oreRow.gate = "noCharcoal";
           continue;
         }
@@ -730,12 +799,13 @@ export class SmelterOperationsModule {
         Math.max(0.0001, woodPerCharcoal);
       const fromMarket = marketCharcoal.get(market.i) ?? 0;
       const fullTons = monthlyCapacity * (this.getAnnualCapacity(smeltedYields) / totalAnnualOreCapacity);
+      const charcoalPerOreTon = getMixedCharcoalPerOreTon(smeltedYields);
       const bids = bidsByMarket.get(market.i) ?? new Map<number, SmelterOreBid[]>();
       const priceLevel = getMarketPriceLevel(market);
       const priceOf = (good: Good) => market.goods[good.i]?.price || good.value * priceLevel;
       if (woodEnabled && wood) {
         this.addWoodBid(bids, smelter, smeltedYields, goodsByName, priceOf, wood, woodPerCharcoal, {
-          charcoalWanted: (fullTons * CHARCOAL_PER_ORE_TON) / MARKET_SMELTING_STOCK_SHARE,
+          charcoalWanted: (fullTons * charcoalPerOreTon) / MARKET_SMELTING_STOCK_SHARE,
           ownCharcoal,
           market,
           charcoal,
@@ -746,12 +816,12 @@ export class SmelterOperationsModule {
       // The furnace keeps twice a month's charcoal and burns half of it (MARKET_SMELTING_STOCK_SHARE).
       const smeltableTons = Math.min(
         fullTons,
-        ((ownCharcoal + fromMarket) * MARKET_SMELTING_STOCK_SHARE) / CHARCOAL_PER_ORE_TON
+        ((ownCharcoal + fromMarket) * MARKET_SMELTING_STOCK_SHARE) / charcoalPerOreTon
       );
       if (!(smeltableTons > 0)) continue;
 
       // Take the charcoal it would keep off the pools: its own woods first, then the market.
-      let charcoalTaken = (smeltableTons * CHARCOAL_PER_ORE_TON) / MARKET_SMELTING_STOCK_SHARE;
+      let charcoalTaken = (smeltableTons * charcoalPerOreTon) / MARKET_SMELTING_STOCK_SHARE;
       for (const cell of ownCells) {
         if (charcoalTaken <= 0) break;
         const fellable = fellableByCell.get(cell) ?? getFellableWood(cell);
@@ -768,10 +838,10 @@ export class SmelterOperationsModule {
         if (!ore || !ingot) continue;
         const unitsPerTon = getGoodUnitsPerTon(ore);
         const tons = smeltableTons * (yieldInfo.annualCapacityTons / smeltedCapacity);
+        const oreCharcoal = getCharcoalPerOreTon(yieldInfo.commodity);
         // A unit of Ore smelts into `smeltingYield` units of Ingot (produceMonth) and burns its
         // tonne's share of Charcoal (docs/plan/iron-supply.md §12.4 option H).
-        const pricePerUnit =
-          priceOf(ingot) * smelter.smeltingYield - (priceOf(charcoal) * CHARCOAL_PER_ORE_TON) / unitsPerTon;
+        const pricePerUnit = priceOf(ingot) * smelter.smeltingYield - (priceOf(charcoal) * oreCharcoal) / unitsPerTon;
         const oreBids = bids.get(ore.i) ?? [];
         oreBids.push({ units: (tons * unitsPerTon) / MARKET_SMELTING_STOCK_SHARE, pricePerUnit });
         bids.set(ore.i, oreBids);
@@ -823,7 +893,8 @@ export class SmelterOperationsModule {
         (priceOf(ingot) * smelter.smeltingYield - priceOf(ore)) *
         unitsPerTon;
     }
-    const pricePerUnit = valuePerOreTon / (CHARCOAL_PER_ORE_TON * Math.max(0.0001, woodPerCharcoal));
+    const pricePerUnit =
+      valuePerOreTon / (getMixedCharcoalPerOreTon(smeltedYields) * Math.max(0.0001, woodPerCharcoal));
     if (!(pricePerUnit > 0)) return;
     const woodBids = bids.get(wood.i) ?? [];
     woodBids.push({ units, pricePerUnit });
@@ -961,13 +1032,17 @@ export class SmelterOperationsModule {
 
     const market = Markets.get(smelter.marketId);
     if (!market) return;
-    const oreAvailableTons = oreGoodIds.reduce((sum, goodId) => {
+    const oreAvailable = oreGoodIds.map(goodId => {
       const ore = Goods.get(goodId);
-      return sum + (market.goods[goodId]?.stock ?? 0) / (ore ? getGoodUnitsPerTon(ore) : 1);
-    }, 0);
+      return {
+        commodity: ore ? ore.name.toLowerCase().replace(/ ore$/, "") : "",
+        annualCapacityTons: (market.goods[goodId]?.stock ?? 0) / (ore ? getGoodUnitsPerTon(ore) : 1)
+      };
+    });
+    const oreAvailableTons = oreAvailable.reduce((sum, entry) => sum + entry.annualCapacityTons, 0);
     const oreToSmelt = Math.min(monthlyOreCapacity, oreAvailableTons * MARKET_SMELTING_STOCK_SHARE);
     const available = market.goods[charcoal.i]?.stock ?? 0;
-    const needed = (oreToSmelt * CHARCOAL_PER_ORE_TON) / MARKET_SMELTING_STOCK_SHARE;
+    const needed = (oreToSmelt * getMixedCharcoalPerOreTon(oreAvailable)) / MARKET_SMELTING_STOCK_SHARE;
     let shortfall = needed - available;
     if (shortfall <= 0.0001) return;
 
@@ -1036,6 +1111,25 @@ export class SmelterOperationsModule {
   private getCommodityForIngot(ingotName: string): OreCommodity | undefined {
     const normalized = ingotName.toLowerCase();
     return ORE_COMMODITIES.find(commodity => getIngotGoodName(commodity) === normalized);
+  }
+
+  /**
+   * The crew of the furnace `generate()` would build for `deposit`, before it is built: a mining town is founded before
+   * its smelter and houses both crews (docs/plan/mineral-earth-composition.md §11, Decision 13A). `burgId` is the town
+   * whose State parts the ores. 0 for a deposit with no metal ore.
+   */
+  estimateCrewPeople(deposit: MineralDeposit, burgId?: number): number {
+    if (deposit.exhausted || !this.hasMetalOre(deposit.yields)) return 0;
+    const { waterPower } = this.selectSite(deposit.cell);
+    return getSmelterCrewPeople(
+      {
+        annualCapacityTons: this.getAnnualCapacity(deposit.yields),
+        smeltingYield: DEFAULT_SMELTING_YIELD,
+        waterPower,
+        burgId
+      },
+      deposit
+    );
   }
 
   private hasMetalOre(yields: readonly { commodity: string }[]): boolean {
