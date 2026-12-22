@@ -50,8 +50,8 @@ export const FMG_PHYSICAL_PER_UNIT: Readonly<Record<BuildingGoodKey, number>> = 
   lime: 50, // kg per sack
   wood: 10, // m3 per pile (~6.5 t)
   timber: 7.5, // m3 per beam
-  brick: 1.5, // provisional m3 masonry per wain
-  firebrick: 1.5, // provisional m3 masonry per wain
+  brick: 465 / 1_440, // ~0.32 m3 of brickwork per 465 kg wain: 1.44 t of brick a m3 (1.8 t/m3, a fifth of it joints)
+  firebrick: 465 / 1_440, // as brick
   nails: 100, // kg per keg
   ironIngot: 1_000, // kg per wagon (1 t)
   leadIngot: 1_000, // kg per wagon (1 t ≈ 1 fother)
@@ -63,6 +63,48 @@ export const FMG_PHYSICAL_PER_UNIT: Readonly<Record<BuildingGoodKey, number>> = 
   copperIngot: 1_000, // kg per wagon (1 t)
   tools: 500 // kg per set
 };
+
+/** Goods a building site can win for itself instead of buying them. */
+export type SiteProcurableGood = "stone" | "lime" | "wood" | "timber" | "brick";
+
+/**
+ * Person-days to win one FMG unit on site (docs/plan/castle-valuation-from-materials.md §9.2, Decision 11A):
+ * - stone: quarriers were about 12% of Harlech's hands in 1286, 3.2 of the 26 days a m3 of masonry (2.2 t) took;
+ * - lime: about 2 days a tonne burned (craftDemandCalibration.ts Lime);
+ * - wood: a day a m3 felled, lopped and cross-cut (model, no source found);
+ * - timber: its felling and half a month of a pair of sawyers a 7.5 m3 beam (craftDemandCalibration.ts Timber);
+ * - brick: the clay's half day and a day of moulding and firing a wain (clayPits.ts, craftDemandCalibration.ts Brick).
+ * A good not listed is always bought, whatever its site-sourced share.
+ */
+export const SITE_PROCUREMENT_DAYS_PER_UNIT: Readonly<Record<SiteProcurableGood, number>> = {
+  stone: 3.2 / 2.2,
+  lime: 0.05 * 2,
+  wood: 10 * 1,
+  timber: 7.5 * 1 + 0.5 * (250 / 12),
+  brick: 1.5
+};
+
+/**
+ * Carting a tonne of site-won stone to the walls, in SP: Vale Royal paid 347 pounds in 1278-80 for the carriage of
+ * some 35,000 loads (about a tonne each) from a quarry four or five miles off, about 2.35 d a load at 123 d a SP.
+ */
+export const SITE_STONE_HAULAGE_SP_PER_TONNE = 2.35 / 123;
+
+function siteProcurementDays(good: BuildingGoodKey): number {
+  return SITE_PROCUREMENT_DAYS_PER_UNIT[good as SiteProcurableGood] ?? 0;
+}
+
+/**
+ * Site-sourced shares of a place from the share (0-1) of its nearby ground that yields building stone and that is
+ * wooded. Lime comes with the stone: it is burned from it.
+ */
+export function getSiteSourcedShare(place: {
+  stone: number;
+  forest: number;
+}): Partial<Record<BuildingGoodKey, number>> {
+  const stone = clamp01(place.stone);
+  return { stone, lime: stone, wood: clamp01(place.forest) };
+}
 
 export const VALUATION_PROFILES: Readonly<Record<ValuationProfileId, ValuationProfile>> = {
   "castle-site-sourced": {
@@ -132,6 +174,10 @@ function cleanPositive(value: number | undefined): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function cleanNonNegative(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
 /** Sums any number of Layer 1 physical bills into a new bill, omitting zero entries. */
 export function addPhysicalBills(...bills: readonly (PhysicalMaterialBill | undefined)[]): PhysicalMaterialBill {
   const out: PhysicalMaterialBill = {};
@@ -179,6 +225,8 @@ function resolveProfile(
 
 /**
  * Evaluates a Layer 1 physical material bill into Layer 2 FMG units and SP value.
+ * What the site wins itself is worth its labour and carting; what it buys, the price and the freight
+ * (docs/plan/castle-valuation-from-materials.md §9.2, Decision 11A). `bill.laborPersonDays` is the building alone.
  * Re-calling with a different `laborDailyWageSp` or `prices` recalculates SP directly without geometry work.
  */
 export function evaluatePhysicalBill(
@@ -197,22 +245,32 @@ export function evaluatePhysicalBill(
   const totalFmgUnits = physicalToFmgUnits(bill);
   const purchasedFmgUnits: FmgMaterialBill = {};
   let materialsValueSp = 0;
+  let siteProcurementPersonDays = 0;
+  let siteHaulageValueSp = 0;
 
   for (const [, goodKey] of PHYSICAL_TO_GOOD) {
     const totalUnits = totalFmgUnits[goodKey];
     if (totalUnits === undefined || totalUnits <= 0) continue;
     const shareOverride = options.siteSourcedShare?.[goodKey];
-    const siteShare = clamp01(shareOverride ?? profile.siteSourcedShare[goodKey] ?? 0);
+    const daysPerUnit = siteProcurementDays(goodKey);
+    const siteShare = daysPerUnit > 0 ? clamp01(shareOverride ?? profile.siteSourcedShare[goodKey] ?? 0) : 0;
+    siteProcurementPersonDays += totalUnits * siteShare * daysPerUnit;
+    if (goodKey === "stone")
+      siteHaulageValueSp +=
+        totalUnits * siteShare * cleanNonNegative(options.siteStoneHaulageSpPerTonne, SITE_STONE_HAULAGE_SP_PER_TONNE);
     const purchasedUnits = totalUnits * (1 - siteShare);
     if (purchasedUnits > 0) purchasedFmgUnits[goodKey] = purchasedUnits;
     const price =
       options.prices?.[goodKey] ??
       (goodKey === "roofTile" ? options.prices?.brick : undefined) ??
       DEFAULT_FMG_BUILDING_PRICES[goodKey];
-    materialsValueSp += purchasedUnits * (Number.isFinite(price) && price > 0 ? price : 0);
+    const freight =
+      options.freightSpPerUnit?.[goodKey] ?? (goodKey === "roofTile" ? options.freightSpPerUnit?.brick : undefined);
+    materialsValueSp += purchasedUnits * (cleanPositive(price) + cleanPositive(freight));
   }
 
-  const laborPersonDays = cleanPositive(bill.laborPersonDays);
+  const constructionPersonDays = cleanPositive(bill.laborPersonDays);
+  const laborPersonDays = constructionPersonDays + siteProcurementPersonDays;
   const laborValueSp = laborPersonDays * laborDailyWageSp;
 
   return {
@@ -220,10 +278,13 @@ export function evaluatePhysicalBill(
     totalFmgUnits,
     purchasedFmgUnits,
     materialsValueSp,
+    siteHaulageValueSp,
+    constructionPersonDays,
+    siteProcurementPersonDays,
     laborPersonDays,
     laborDailyWageSp,
     laborValueSp,
-    totalValueSp: materialsValueSp + laborValueSp
+    totalValueSp: materialsValueSp + siteHaulageValueSp + laborValueSp
   };
 }
 

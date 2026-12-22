@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-20 |
-| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。次は §9.4 の順で判断 8・10・12、その後に段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
+| 状態 | 段階 V2-2 完了（2026-12-20、`goods-generator.ts` の建材品目是正と校正・検証を完了し [castle-valuation-v2-2-20261220.md](../analytics/castle-valuation-v2-2-20261220.md) に記録。2026-12-20 に経済への影響を計測し、石灰の燃料と葦のレシピを直した（§9.1、[lime-fuel-prices-1300-20261220.md](../analytics/lime-fuel-prices-1300-20261220.md)）。2026-12-20 に判断 8〜13 が確定した（§9.4）。2026-12-22 に判断 9・11・13 を実装した（§9.4、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。判断 23（§9.5）が未決で、その後に段階 V3 の FMG `settlementValuation.ts` への反映へ進む） |
 | 対象 | 共通建材層（`src/buildings/materials/`）・CE meshless（`src/city-editor`）・MV（`src/model-viewer`）・FMG 経済（`src/extensions/economy`） |
 | 関連 | [ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（実在の城の参照データ）、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md)（砦の施設カタログ）、[goods-physical-units.md](goods-physical-units.md)（FMG 品目の物理単位）、[labor-per-good.md](labor-per-good.md)（1300 年の賃金基準）、[urban-housing-system.md](urban-housing-system.md)（都市の住宅価値評価）、[model-viewer-materials-guide.md](../model-viewer-materials-guide.md)（MV モデル作製時の建材・内装資材算定作業指示書） |
 
@@ -81,8 +81,8 @@
 | `lime` | `Lime` | `sack` | `50 kg` | `2` | 石灰モルタル・漆喰 |
 | `wood` | `Wood` | `pile` | `10 m³`（約 6.5 t） | `1` | 足場・丸太柵・粗材・石灰焼成燃料 |
 | `timber` | `Timber` | `beam` | `7.5 m³` | `3` | 柱・梁・床板・階段・小屋組・跳ね橋・家具 |
-| `brick` | `Brick` | `wain` | 暫定 `1.5 m³`（煉瓦積み体積。`goods-physical-units.md` では個数予定のため V2 で暫定定数化） | `2` | 煉瓦壁・近世稜堡・窯 |
-| `firebrick` | `Firebrick` | `wain` | 暫定 `1.5 m³` | `6` | 鍛冶炉・高温窯の耐火部（工業・高温炉向け） |
+| `brick` | `Brick` | `wain` | `465 kg`（煉瓦積み約 `0.32 m³`、1 m³ に煉瓦 1.44 t。判断 13） | `2` → **`0.07`** | 煉瓦壁・近世稜堡・窯 |
+| `firebrick` | `Firebrick` | `wain` | `465 kg`（約 `0.32 m³`、判断 13） | `6` | 鍛冶炉・高温窯の耐火部（工業・高温炉向け） |
 | `nails` | `Nails` | `keg` | `100 kg` | `3` | 木造の釘・一般建築金物 |
 | `ironIngot` | `Iron Ingot` | `wagon` | `1,000 kg`（1 t） | `8` | 城門の落とし格子・大蝶番・補強鉄帯・石工工具消耗・金床 |
 | `leadIngot` | `Lead Ingot` | `wagon` | `1,000 kg`（1 t ≒ 1 fother） | `7` | 主塔・塔・礼拝堂の防水鉛屋根 |
@@ -143,13 +143,13 @@
 
 | 構造体積 1 m³ あたり | 石材 (`stoneKg`) | 石灰 (`limeKg`) | 煉瓦 (`brickM3`) | 粗材/足場 (`woodM3`) | 製材 (`timberM3`) | 釘 (`nailsKg`) | 鉄 (`ironKg`) | 労務 (`laborPersonDays`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **石積み 1 m³**（砂岩・石灰岩、モルタル 20%） | `2,200 kg` | `75 kg` | `0` | `0.35 m³` | `0` | `0` | `2 kg`（工具消耗） | `26 人日` |
+| **石積み 1 m³**（砂岩・石灰岩、モルタル 20%） | `2,200 kg` | `75 kg` | `0` | `0.35 m³` | `0` | `0` | `2 kg`（工具消耗） | `22.3 人日`（施工だけ。判断 11） |
 | **煉瓦積み 1 m³** | `0` | `90 kg` | `1.0 m³` | `0.25 m³` | `0` | `0` | `1 kg` | `16 人日` |
 | **木造・製材 1 m³**（床・小屋組・木柵） | `0` | `0` | `0` | `0.20 m³`（端材・仮設） | `1.0 m³` | `3 kg` | `2 kg` | `8 人日` |
 | **土工 1 m³**（堀掘削・モット・稜堡盛土） | `0` | `0` | `0` | `0.05 m³`（土留め等） | `0` | `0` | `0.5 kg`（鶴嘴等消耗） | `1.5 人日` |
 
 - 石灰 `75 kg/m³`（`1.5 sack`）は、モルタル比 20%（0.2 m³/m³）× 石灰：砂 ≒ 1：3 の実量である。
-- 石積み労務 `26 人日/m³` は、ハーレック城の主工事費 £8,190 のうち労務比率 65%（A. J. Taylor の分析：現金支出の 60〜70% が賃金）を石工・人夫の混合平均日当 2.7 ペンス（£0.01125/日）で割った延べ約 47 万人日を、参照データの石積み約 18,300 m³ で割った値（約 25.8 人日/m³）に基づく。
+- 石積み労務は、全体の `26 人日/m³` から現地の調達（石切り 3.2・石灰焼き 0.15・伐り出し 0.35 人日）を引いた `22.3 人日/m³` である（判断 11、2026-12-22）。`26 人日/m³` は、ハーレック城の主工事費 £8,190 のうち労務比率 65%（A. J. Taylor の分析：現金支出の 60〜70% が賃金）を石工・人夫の混合平均日当 2.7 ペンス（£0.01125/日）で割った延べ約 47 万人日を、参照データの石積み約 18,300 m³ で割った値（約 25.8 人日/m³）に基づく。
 - 木造の釘 `3 kg/m³` は、中世の木造・半木骨造が木栓（ダボ・ほぞ）を主体とし釘の使用量が近代（10 kg/m³ 前後）より少ない実態（2〜5 kg/m³）に合わせる。
 - 屋根の鉛板は `35 kg/m²`（厚さ約 3 mm の中世鋳造鉛板）を別途加算する。
 
@@ -187,6 +187,8 @@ $$
 - **労務単価 $w_{\text{day}}$（判断 6・案 B）**：
   - 既定値 **`laborDailyWageSp = 0.018`**（SP/人日、1300 年史料の混合平均約 2.7 ペンス/日）。
   - 層 1（`PhysicalMaterialBill`）と層 2（`evaluatePhysicalBill`）を分離し、`laborDailyWageSp` を独立した設定パラメータとして受け取る設計にする。これにより、後から UI に設定欄を追加し、物理量の再積算なしで値変更に応じた再計算を即座に行える。
+
+※ 2026-12-22 の判断 11 で、現地調達分を手間と運びで数える式に変えた。今の式と内訳は [castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md) にある。上の式と次の内訳は、変える前のものである。
 
 #### 目標パラメータでの石積み 1 m³ の内訳確認（`castle-site-sourced`、`goods-generator.ts` の石灰単価是正後［目安 `0.15 SP/sack`］）
 
@@ -469,3 +471,25 @@ MV の `late-roman.u-tower` のテクスチャは、石の段の間に煉瓦の�
 - **判断 12: 済み。** 城の積算に `brickVolumeShare`（`CastleEstimateOptions`）を足し、石積みの体積のその割合を煉瓦積み（`BRICK_MASONRY_PER_M3`）で数える。壁の様式の割合は `townWallStyle.ts` の `TOWN_WALL_BRICK_VOLUME_SHARE` に置き、`late-roman` を **0.04** とした。ガリアの後期ローマの城壁は煉瓦の帯が主に表面だけで（ル・マン: 外面3段・奥行き2枚、壁約52,000 m³ に煉瓦40万個で約3%。オルレアン: 帯が中詰めに45〜85 cm 入り約5〜9%）、全厚を貫く壁（バヴェ・ロンドン）は8〜14%、サクソン海岸の砦は1〜3%（史料は fr.wikipedia「Enceinte gallo-romaine du Mans」【直読】、ADLFI のオルレアンの報告【直読】、RCHME London vol. 3【直読】ほか）。呼ぶ側（V3・CE）はまだ様式を渡していない。
 - **判断 10: Charcoal を実施した（判断 14・15、[charcoal-iron-20261220.md](../analytics/charcoal-iron-20261220.md)）。** 次の品は [charcoal-value-1300.md](charcoal-value-1300.md) §7。もとの記録: 値だけを下げると製錬の燃料がほぼただになる（量が史料の1〜2桁少ない）ので、値と量の直し方を [charcoal-value-1300.md](charcoal-value-1300.md) に分け、判断 14・15 として案を書いた。
 - **判断 9: 設計書を作った（2026-12-22、[bulk-building-materials-1300.md](bulk-building-materials-1300.md)。同書の判断 1〜7 は同日に全て案 A で確定し、段階 B1 を実装した）。** 値だけを下げると、町の石積みの需要と石切りの量が史料の1〜2桁少ないために建材がほぼただになるので、値と量を一緒に直した。同日の計測（同書の段階 B2、[bulk-building-materials-20261222.md](../analytics/bulk-building-materials-20261222.md)）で、煉瓦が要る量の2〜3%しか作られず、石が余ることが分かり、同書の判断 8〜10 を書いた。
+- **判断 13・11: 済み（2026-12-22、段階 B3、[castle-site-sourcing-20261222.md](../analytics/castle-site-sourcing-20261222.md)）。**
+  - 判断 13: Brick と Firebrick の換算を 465 kg ＝ 約0.32 m³ にした（`FMG_PHYSICAL_PER_UNIT`）。
+  - 判断 11: 層 1 の労務を施工だけ（22.3人日/m³）にし、現地で採る分は、層 2 で手間（`SITE_PROCUREMENT_DAYS_PER_UNIT`）と石の運び（`SITE_STONE_HAULAGE_SP_PER_TONNE` 0.019 SP/t、Vale Royal の会計）で数える。買う分は値＋運賃（`freightSpPerUnit`、V3 で地図から渡す）。場所の現地調達率は `getSiteSourcedShare`、参照の城の宣言は `REFERENCE_CASTLE_SOURCING`（出どころの分かるハーレックとコンウィだけ）。
+  - 結果: 校正の3城は史料の建築費の約3割下である（§9.5）。
+
+### 9.5 史料の建築費との約3割の差（判断 23 の案、2026-12-22）
+
+判断 11・13 の後の評価は、校正の3城とも史料より低い。建材の値を史料の産地の値段へ下げた（判断 9）ので、労務以外の費用がほとんど無くなったためである。労務の割合は83〜90%で、史料（60〜70%、§4.2）より高い。
+
+| 城 | 今の評価（SP） | 史料の下限（SP） | 差 | 労務 ÷ 0.65（SP） | 差 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ハーレック | 9,379 | 13,300 | −29% | 11,988 | −10% |
+| コンウィ（町壁の描画幅の過大分 約6,000 m³ を引く） | 約16,300 | 23,500 | −31% | 約22,600 | −4% |
+| ガイヤール | 10,282 | 16,200 | −37% | 13,290 | −18% |
+| コーフ城の Gloriette（`fort.officers-hall` で比べる） | 349 | 445 | −22% | 411 | −8% |
+
+- 積算に入っていない費用: 工具と鍛冶場、船と荷車、足場と仮小屋、綱・巻き上げ機、石以外の運び、監督と書記など。品ごとの量の史料は見つけていない。
+- 26人日/m³ はハーレックの会計から労務65%で出した値なので、ハーレックの一致は独立の確かめにならない。コンウィ・ガイヤール・Gloriette は独立である。
+
+| # | 判断事項 | 推す案（A） | ほかの案 | 状態 |
+| :--- | :--- | :--- | :--- | :--- |
+| **23** | 積算に入っていない築城の費用 | **A**: 城の評価（`castle-site-sourced`）に、労務が総額の65%になるまでの差額を「付帯の費用」（`siteOverheadValueSp`）として足す。割合は `ValuationProfile` の設定にし、建材と運びだけで35%を超える城には足さない。町の家（`urban-market`）には足さない | **B**: 足さず、評価は建材・運び・労務だけとする（史料の約3割下になることを記録する）。**C**: 費用の品ごとの史料を先に調べ、積み上げる | 未決 |

@@ -13,12 +13,16 @@ import type { GenerationSettings } from "@/city-editor/types/generationSettings"
 import type { HistoricalPeriod } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import {
+  BRICK_MASONRY_PER_M3,
   DEFAULT_FMG_BUILDING_PRICES,
   DEFAULT_LABOR_DAILY_WAGE_SP,
   evaluateCastleKit,
   evaluateDocumentCastle,
   evaluateModelMaterialSpec,
-  type ModelMaterialSpec
+  evaluatePhysicalBill,
+  MASONRY_PER_M3,
+  type ModelMaterialSpec,
+  REFERENCE_CASTLE_SOURCING
 } from "./index";
 
 const RUN_AUDIT = Boolean(process.env.CE_CASTLE_VALUATION_AUDIT);
@@ -39,12 +43,13 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
     for (const file of refFiles) {
       const id = file.replace(/\.json$/, "");
       const doc = JSON.parse(fs.readFileSync(path.join(refDir, file), "utf8")) as VectorCityDocument;
-      const res = evaluateDocumentCastle(doc);
+      const res = evaluateDocumentCastle(doc, REFERENCE_CASTLE_SOURCING[id] ?? {});
       const laborShare = res.totalValueSp > 0 ? (res.laborValueSp / res.totalValueSp) * 100 : 0;
       lines.push(
         `${id.padEnd(18)} masonry=${Math.round(res.volumes.masonryM3).toString().padStart(6)}m3  ` +
           `labor=${Math.round(res.laborPersonDays).toString().padStart(7)}d (${laborShare.toFixed(0)}%)  ` +
           `mat=${Math.round(res.materialsValueSp).toString().padStart(6)}SP  ` +
+          `haul=${Math.round(res.siteHaulageValueSp).toString().padStart(5)}SP  ` +
           `lab=${Math.round(res.laborValueSp).toString().padStart(6)}SP  ` +
           `total=${Math.round(res.totalValueSp).toString().padStart(6)}SP`
       );
@@ -107,7 +112,7 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
         roofTileM2: 60,
         nailsKg: 70,
         ironKg: 85,
-        laborPersonDays: 548
+        laborPersonDays: 504
       },
       furnishings: {
         timberM3: 2.2,
@@ -209,7 +214,22 @@ describe.skipIf(!RUN_AUDIT)("castle valuation V2-2 calibration audit", () => {
       }
     }
 
-    console.log(lines.join("\n"));
+    lines.push("\n=== 5. A m3 of masonry and brickwork by sourcing ===");
+    for (const [name, bill] of [
+      ["stone", MASONRY_PER_M3],
+      ["brick", BRICK_MASONRY_PER_M3]
+    ] as const) {
+      for (const share of [1, 0.9, 0]) {
+        const r = evaluatePhysicalBill(bill, { siteSourcedShare: { stone: share, lime: share, wood: share } });
+        lines.push(
+          `${name} share=${share}: building=${(r.constructionPersonDays * r.laborDailyWageSp).toFixed(3)} ` +
+            `winning=${(r.siteProcurementPersonDays * r.laborDailyWageSp).toFixed(3)} ` +
+            `haul=${r.siteHaulageValueSp.toFixed(3)} bought=${r.materialsValueSp.toFixed(3)} total=${r.totalValueSp.toFixed(3)}`
+        );
+      }
+    }
+
+    fs.writeSync(1, `${lines.join("\n")}\n`);
     expect(refFiles.length).toBeGreaterThan(0);
   }, 120_000);
 });

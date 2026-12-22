@@ -53,7 +53,7 @@
 2. **躯体（壁・基礎）**：
    - **石造・煉瓦造の壁**：$V_{\text{wall}} = P \times t_{\text{wall}} \times (H_{\text{masonry}} + D_{\text{found}}) \times 0.85$（開口部控除 0.85。町家・工房の壁厚 $t_{\text{wall}} \approx 0.45\text{–}0.6\text{ m}$、半木骨造の基礎＋腰壁は $H_{\text{masonry}} \approx 0.8\text{–}1.2\text{ m}$、兵舎 $0.65\text{ m}$、主塔・城壁は設計値）。
    - **木造・半木骨造（ハーフティンバー）の軸組**：柱・梁・土台の製材実材積 $A \times N \times 0.08\text{ m}^3$。
-   - **石積み 1 m³ あたりの物理量**：`stoneKg: 2,200`、`limeKg: 75`、`woodM3: 0.35`（足場・焼成燃料）、`ironKg: 2`（工具消耗）、`laborPersonDays: 26`。
+   - **石積み 1 m³ あたりの物理量**：`stoneKg: 2,200`、`limeKg: 75`、`woodM3: 0.35`（足場・焼成燃料）、`ironKg: 2`（工具消耗）、`laborPersonDays: 22.3`（施工だけ。石切り・石灰焼き・伐り出しは含めない。現地で採る時は評価層が足す）。
    - **煉瓦積み 1 m³ あたりの物理量**：`brickM3: 1.0`、`limeKg: 90`、`woodM3: 0.25`、`ironKg: 1`、`laborPersonDays: 16`。
 3. **省略されやすい内部構造（必ず加算する）**：
    - **各階の床と天井**：1 階土間を除く上階床の層数は $N_{\text{floors}} = (N - 1) + (\text{atticFloor} ? 1 : 0)$（屋根裏床は半面積ではなく全面 1 層として数える）。1 層あたり製材 $A \times 0.10\text{ m}^3$（城郭の重厚床は `0.12`）。
@@ -74,18 +74,18 @@
 
 | `PhysicalMaterialBill` フィールド | 対応する FMG 品目 | FMG 1 単位の物理量 | 既定 `value`（SP） |
 | :--- | :--- | :--- | :---: |
-| `stoneKg` | `Stone` (`pallet`) | `1,000 kg` | `1` |
+| `stoneKg` | `Stone` (`pallet`) | `1,000 kg` | `0.08` |
 | `marbleKg` | `Marble` (`pallet`) | `1,000 kg` | `8` |
-| `limeKg` | `Lime` (`sack`) | `50 kg` | `2` |
+| `limeKg` | `Lime` (`sack`) | `50 kg` | `0.02` |
 | `woodM3` | `Wood` (`pile`) | `10 m³` | `1` |
 | `timberM3` | `Timber` (`beam`) | `7.5 m³` | `3` |
-| `brickM3` | `Brick` (`wain`) | 暫定 `1.5 m³` | `2` |
-| `firebrickM3` | `Firebrick` (`wain`) | 暫定 `1.5 m³` | `6` |
+| `brickM3` | `Brick` (`wain`) | `465 kg`（煉瓦積み約 `0.32 m³`、1 m³ に煉瓦 1.44 t） | `0.07` |
+| `firebrickM3` | `Firebrick` (`wain`) | `465 kg`（約 `0.32 m³`、`Brick` と同じ見当） | `6` |
 | `nailsKg` | `Nails` (`keg`) | `100 kg` | `3` |
 | `ironKg` | `Iron Ingot` (`wagon`) | `1,000 kg` | `8` |
 | `leadKg` | `Lead Ingot` (`wagon`) | `1,000 kg` | `7` |
-| `reedsM2` | `Reeds` (`bundle`) | `25 kg`（約 `0.71 m²`、茅葺き 35 kg/m² 換算） | `1`（※） |
-| `roofTileM2` | `Brick` の値段（`wain`） | `465 kg`（約 `6.6 m²`、平瓦 70 kg/m² 換算） | `2`（`Brick` の値） |
+| `reedsM2` | `Reeds` (`bundle`) | `25 kg`（約 `0.71 m²`、茅葺き 35 kg/m² 換算） | `0.01` |
+| `roofTileM2` | `Brick` の値段（`wain`） | `465 kg`（約 `6.6 m²`、平瓦 70 kg/m² 換算） | `0.07`（`Brick` の値） |
 | `ceramicsKg` | `Ceramics` (`wain`) | `465 kg`（内装の陶器） | `3` |
 | `glassM2` | `Glass` (`wain`) | 暫定 `10 m²` | `6` |
 | `clothKg` | `Cloth` (`wardrobe bolt`) | `4,000 kg` | `98` |
@@ -94,7 +94,7 @@
 | `earthworkM3` | （土工：掘削・盛土） | 労務＋工具消耗へ換算 | — |
 | `laborPersonDays` | （施工労務：人日） | 設定値 `laborDailyWageSp`（既定 `0.018 SP/人日`） | — |
 
-※ `Lime`・`Ceramics`・`Reeds` の FMG 既定単価・レシピは、判断 7（案 B）に従い段階 V2-2 で `goods-generator.ts` 側を是正する予定である（[castle-valuation-from-materials.md](plan/castle-valuation-from-materials.md) §4.2・§9）。
+※ 嵩張る建材（Stone・Brick・Lime・Reeds）の値は、1300年ごろの産地の値段である（運賃を含まない。[bulk-building-materials-1300.md](plan/bulk-building-materials-1300.md) §4.1）。
 
 ---
 
@@ -128,7 +128,7 @@ export const BAKERY_MATERIALS: ModelMaterialSpec = {
     roofTileM2: 60,      // 瓦屋根（48 m² × 1.25）
     nailsKg: 70,         // 木造用釘（23.5 m³ × 3 kg/m³、木栓主体）
     ironKg: 85,          // 扉蝶番・窯の鉄扉・石工工具消耗
-    laborPersonDays: 548 // 石積み 312 + 煉瓦 48 + 木造 188
+    laborPersonDays: 504 // 石積み 268 + 煉瓦 48 + 木造 188
   },
   furnishings: {
     timberM3: 2.2,       // 捏ね台・パン棚・長机・椅子・2階寝台（パン・小麦粉は含めない）
@@ -146,7 +146,7 @@ export const BAKERY_MATERIALS: ModelMaterialSpec = {
 };
 ```
 
-※ 現行の `goods-generator.ts` の単価のままでは `Lime`・`Ceramics`・`Reeds` が建材として高額になるため、段階 V2-2 で `goods-generator.ts` 側の価格・レシピを是正したうえで最終校正する（判断 7・案 B）。モデル側は物理量のみを記載しているため、単価是正時に各モデルを書き直す必要はない。
+※ モデル側は物理量のみを記載しているため、建材の値や換算を直しても各モデルを書き直す必要はない。
 
 ---
 

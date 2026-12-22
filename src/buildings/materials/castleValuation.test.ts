@@ -15,6 +15,7 @@ import {
   MASONRY_PER_M3,
   type ModelMaterialSpec,
   physicalToFmgUnits,
+  SITE_STONE_HAULAGE_SP_PER_TONNE,
   segmentCircleOverlapLength,
   segmentSquareOverlapLength,
   validateModelMaterialSpec
@@ -38,7 +39,24 @@ describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
     expect(base.laborDailyWageSp).toBe(DEFAULT_LABOR_DAILY_WAGE_SP);
     expect(base.totalFmgUnits.stone).toBeCloseTo(2.2, 6);
     expect(base.purchasedFmgUnits.stone).toBeCloseTo(0.22, 6); // 90% site-sourced
-    expect(base.laborValueSp).toBeCloseTo(26 * 0.018, 6);
+    // Quarrying, lime and felling count only as far as the site wins its own; all of it won there takes Harlech's 26 days.
+    const allOnSite = evaluatePhysicalBill(physical, { siteSourcedShare: { stone: 1, lime: 1, wood: 1 } });
+    expect(allOnSite.laborPersonDays).toBeCloseTo(26, 6);
+    const bought = evaluatePhysicalBill(physical, { profile: "urban-market" });
+    expect(bought.siteProcurementPersonDays).toBe(0);
+    expect(bought.siteHaulageValueSp).toBe(0);
+    expect(bought.laborPersonDays).toBeCloseTo(physical.laborPersonDays ?? 0, 6);
+    expect(base.siteHaulageValueSp).toBeCloseTo(1.98 * SITE_STONE_HAULAGE_SP_PER_TONNE, 6);
+    expect(base.totalValueSp).toBeCloseTo(base.materialsValueSp + base.siteHaulageValueSp + base.laborValueSp, 9);
+
+    // Freight is paid on what is bought only, and a good no site can win is bought whatever its share.
+    const carried = evaluatePhysicalBill(physical, { freightSpPerUnit: { stone: 0.1 } });
+    expect(carried.materialsValueSp - base.materialsValueSp).toBeCloseTo(0.22 * 0.1, 6);
+    expect(evaluatePhysicalBill({ leadKg: 1_000 }, { siteSourcedShare: { leadIngot: 1 } }).purchasedFmgUnits).toEqual({
+      leadIngot: 1
+    });
+    // A m3 of brickwork is 1.44 t of brick (Decision 13A).
+    expect((physicalToFmgUnits({ brickM3: 1 }).brick ?? 0) * 465).toBeCloseTo(1_440, 6);
 
     // Re-evaluating with a different laborDailyWageSp updates only laborValueSp & totalValueSp
     const doubleWage = evaluatePhysicalBill(physical, {
@@ -61,7 +79,7 @@ describe("buildings/materials Layer 1 & Layer 2 valuation", () => {
         roofTileM2: 60,
         nailsKg: 70,
         ironKg: 85,
-        laborPersonDays: 548
+        laborPersonDays: 504
       },
       furnishings: {
         timberM3: 2.2,
@@ -235,7 +253,7 @@ describe("castleKit geometry & overlap rules", () => {
     });
     expect(evaluated.physical.stoneKg).toBe(50_000);
     expect(evaluated.physical.timberM3).toBe(10); // furnishings excluded from structure valuation
-    expect(evaluated.laborPersonDays).toBe(400);
+    expect(evaluated.constructionPersonDays).toBe(400);
   });
 });
 

@@ -47,6 +47,7 @@ export interface PhysicalMaterialBill {
   copperKg?: number;
   toolsKg?: number;
   earthworkM3?: number;
+  /** Labour of the building alone; winning the materials is counted in Layer 2, by where they come from. */
   laborPersonDays?: number;
 }
 
@@ -77,6 +78,10 @@ export interface ValuationOptions {
   laborDailyWageSp?: number;
   /** Optional per-good site-sourcing share overrides (0 = fully market-purchased, 1 = fully site-sourced). */
   siteSourcedShare?: Partial<Record<BuildingGoodKey, number>>;
+  /** Freight in SP per FMG unit from the nearest source to the site, added to the price of what is bought. Defaults to 0. */
+  freightSpPerUnit?: Partial<Record<BuildingGoodKey, number>>;
+  /** Carting of site-won stone in SP per tonne (0 for stone dug on the spot). Defaults to `SITE_STONE_HAULAGE_SP_PER_TONNE`. */
+  siteStoneHaulageSpPerTonne?: number;
 }
 
 export interface MaterialValuationResult {
@@ -86,15 +91,21 @@ export interface MaterialValuationResult {
   totalFmgUnits: FmgMaterialBill;
   /** Layer 2 market-purchased FMG units after subtracting `siteSourcedShare`. */
   purchasedFmgUnits: FmgMaterialBill;
-  /** Purchased materials value in SP. */
+  /** Purchased materials value in SP, freight included. */
   materialsValueSp: number;
-  /** Total construction labor in person-days. */
+  /** Carting of the site-won stone in SP. */
+  siteHaulageValueSp: number;
+  /** Labor of the building alone in person-days. */
+  constructionPersonDays: number;
+  /** Labor of quarrying, lime burning, felling and the like on site in person-days. */
+  siteProcurementPersonDays: number;
+  /** Total labor in person-days (`constructionPersonDays + siteProcurementPersonDays`). */
   laborPersonDays: number;
   /** Applied daily wage setting in SP per person-day. */
   laborDailyWageSp: number;
-  /** Construction labor value in SP (`laborPersonDays * laborDailyWageSp`). */
+  /** Labor value in SP (`laborPersonDays * laborDailyWageSp`). */
   laborValueSp: number;
-  /** Total replacement value in SP (`materialsValueSp + laborValueSp`). */
+  /** Total replacement value in SP (`materialsValueSp + siteHaulageValueSp + laborValueSp`). */
   totalValueSp: number;
 }
 

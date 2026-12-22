@@ -17,15 +17,42 @@ import type {
   VectorSegment
 } from "@/city-editor/types/vector/document";
 import type { MaterialValuationResult, ModelMaterialSpec, PhysicalMaterialBill, ValuationOptions } from "./types";
-import { addPhysicalBills, evaluatePhysicalBill, scalePhysicalBill } from "./valuation";
+import {
+  addPhysicalBills,
+  evaluatePhysicalBill,
+  FMG_PHYSICAL_PER_UNIT,
+  SITE_PROCUREMENT_DAYS_PER_UNIT,
+  scalePhysicalBill
+} from "./valuation";
 
-/** Layer 1 physical materials and labor per 1 m3 of structural volume (docs/plan/castle-valuation-from-materials.md §3.3). */
+/**
+ * Where the reference castles' stone and wood came from, for those whose source is known; the others take the
+ * `castle-site-sourced` profile. Harlech: most from the site and quarries near by, some shipped from Anglesey and
+ * Caernarfon. Conwy: most from clearing its own rock, so uncarted, with dressings from Creuddyn, Chester and the Wirral.
+ */
+export const REFERENCE_CASTLE_SOURCING: Readonly<
+  Record<string, Pick<ValuationOptions, "siteSourcedShare" | "siteStoneHaulageSpPerTonne">>
+> = {
+  harlech: { siteSourcedShare: { stone: 0.9, lime: 0.9, wood: 0.8 } },
+  conwy: { siteSourcedShare: { stone: 0.9, lime: 0.9, wood: 0.8 }, siteStoneHaulageSpPerTonne: 0 }
+};
+
+/**
+ * Person-days a m3 of masonry took at Harlech in all, its quarrying, lime burning and felling included
+ * (docs/plan/castle-valuation-from-materials.md §3.3).
+ */
+export const MASONRY_ALL_IN_DAYS_PER_M3 = 26;
+const MASONRY_MATERIALS_PER_M3 = { stoneKg: 2_200, limeKg: 75, woodM3: 0.35, ironKg: 2 } as const;
+/** The part of it that won the materials, had all of them been won on site; the rest is the building (§9.2). */
+const MASONRY_PROCUREMENT_DAYS_PER_M3 =
+  (MASONRY_MATERIALS_PER_M3.stoneKg / FMG_PHYSICAL_PER_UNIT.stone) * SITE_PROCUREMENT_DAYS_PER_UNIT.stone +
+  (MASONRY_MATERIALS_PER_M3.limeKg / FMG_PHYSICAL_PER_UNIT.lime) * SITE_PROCUREMENT_DAYS_PER_UNIT.lime +
+  (MASONRY_MATERIALS_PER_M3.woodM3 / FMG_PHYSICAL_PER_UNIT.wood) * SITE_PROCUREMENT_DAYS_PER_UNIT.wood;
+
+/** Layer 1 physical materials and building labor per 1 m3 of structural volume (§3.3). */
 export const MASONRY_PER_M3: Readonly<PhysicalMaterialBill> = {
-  stoneKg: 2_200,
-  limeKg: 75,
-  woodM3: 0.35,
-  ironKg: 2,
-  laborPersonDays: 26
+  ...MASONRY_MATERIALS_PER_M3,
+  laborPersonDays: MASONRY_ALL_IN_DAYS_PER_M3 - MASONRY_PROCUREMENT_DAYS_PER_M3
 };
 
 export const BRICK_MASONRY_PER_M3: Readonly<PhysicalMaterialBill> = {
