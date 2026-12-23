@@ -5,6 +5,7 @@ import type { RiverPoint } from "@/services/riverGeometry";
 import type { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
 import type { WorldRiverGeometryResult } from "@/services/worldRiverGeometry.types";
 import { pow } from "@/simulation/deterministicMath";
+import { bridgeSkewDesignLimit } from "@/utils/bridgeSkewPolicy";
 import { createProvisionalRiverCrossing, type ProvisionalRiverCrossing } from "./riverCrossingCandidates";
 import type {
   WorldCrossingCandidateEnvironment,
@@ -164,8 +165,9 @@ export function generateWorldRiverCrossingCandidates(
         ) *
           180) /
         Math.PI;
-      const limit = Math.max(0, environment.skewLimitAt(closest.point));
-      const skewDegrees = Math.round(Math.max(-limit, Math.min(limit, desired)));
+      // Whole degrees, so the largest one inside the design limit.
+      const limit = Math.floor(bridgeSkewDesignLimit(environment.skewLimitAt(closest.point)));
+      const skewDegrees = Math.max(-limit, Math.min(limit, Math.round(desired)));
       const key = `${closest.geometry.riverId}:${closest.arc}:${skewDegrees}`;
       if (Math.abs(skewDegrees) < 1 || tried.has(key)) continue;
       tried.add(key);

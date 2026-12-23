@@ -230,10 +230,10 @@ export function bridgeGeometry(
       limit,
       resolveBridgeSkewLimit(document.context.historicalPeriod, document.site.descriptor.transport, bridge.structure)
     );
-  const rs = samplePath(river),
-    rw = sampledWidth(river, rs);
+  // The river's course under the deck. Its bends up- and downstream do not turn this bridge, however wide the river.
+  const rs = samplePath(river);
   for (let i = 1; i < rs.length; i++) {
-    if (segmentDistance(from, to, rs[i - 1].point, rs[i].point) > Math.max(rw[i].left, rw[i].right) + half) continue;
+    if (segmentDistance(from, to, rs[i - 1].point, rs[i].point) > half) continue;
     for (const s of [rs[i - 1], rs[i]]) {
       const pathSegment =
         river.source.kind === "curve"

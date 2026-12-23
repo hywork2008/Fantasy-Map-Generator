@@ -71,7 +71,9 @@ Historical period（地図生成オプション）は**ゲーム開始時の下�
 都市ごとの橋の生成（`ensureConvergingWorldRiverRoads`）は、川沿いの各候補地点について、次の斜角の橋を試す。
 
 1. 0°、±10°（推奨値）を先に試す。
-2. ±10° の案が最良だった場合に限り、その国家の、その橋の構造での上限（`getStateBridgeSkewLimit(stateId, structure)`）の ±上限も試す。生成時間を抑えるためである。
+2. ±10° の案が最良だった場合に限り、10° を超える角度を 1° 刻みで、設計の上限（`bridgeSkewDesignLimit`）まで試す。生成時間を抑えるためである。
+
+設計の上限は、その国家の、その橋の構造での上限（`getStateBridgeSkewLimit(stateId, structure)`）から 0.5°（`BRIDGE_SKEW_DESIGN_MARGIN_DEGREES`）を引いた値とする。石造の 15° なら 14.5° まで。CE は橋の下を通る川の曲がりと曲線の標本化の誤差（0.1°）も含めて判定するので、上限ちょうどの橋は曲がった川では必ず不正になる。2026-12-23 より前は 0°・±10°・±上限だけを試し、world-2104 の3都市（burg 349・453・468）が CE で `bridge-skew` になっていた。1° 刻みでは 11°・13°・16° の橋になる。
 
 候補の選び方は従来どおりで、迂回距離が最も短い案を採る。ただし、10° を超えた 1° ごとに 5 m を経路コストに上乗せする（`bridgeSkewPenaltyMeters`）。このため、直角に近い橋が優先され、大きな斜角の橋は迂回が大きく減る場合にしか選ばれない。
 
@@ -95,7 +97,7 @@ CE への受け渡し（`FixedBurgCrossings`）では、`normal` が橋軸を表
 セル単位の陸路網の生成（`landConnectionGeneration`）では、川沿いの全標本点に斜めの案を足すと、試行数が数倍になる。そうすると既存の予算（`maxApproachAttempts`）を超え、生成全体が失敗しうる。そこで、斜めの案は次の範囲に限る（`worldRiverCrossingCandidates` の `skewLimitAt`）。
 
 - 都市間の回廊ごとに、回廊に最も近い粗い標本点を一つ選ぶ。
-- その点に、回廊の向きへ寄せた斜めの橋を一案だけ足す。角度は、その地点の国家の上限で打ち切る。
+- その点に、回廊の向きへ寄せた斜めの橋を一案だけ足す。角度は整数で、その地点の国家の設計の上限（`bridgeSkewDesignLimit`）で打ち切る。
 - 追加の試行は、回廊の数が上限になる。
 
 `skewLimitAt` を渡さない呼び出しは、従来どおり直角の橋だけを作る。
@@ -114,7 +116,9 @@ CE への受け渡し（`FixedBurgCrossings`）では、`normal` が橋軸を表
 - 描画しない（`overSkewedBridgeDecks`）。
 - 生成時の検証（`explainGeneratedCrossingFailures` と `validGeneratedCrossings`）で不正として扱う。生成は別のシードで再試行する。
 
-上限は、FMG から受け取った値を `CityDocument.maxBridgeSkewDegrees` に保持したものを使う。この値がなければ `historicalPeriod` から求める。
+meshless（`VectorCityDocument`）では、`bridgeGeometry` が橋の中心と、デッキの幅の中を通る川の中心線の接線を調べ、最大の斜角で判定する。デッキの外の川の曲がりは数えない（2026-12-23 より前は川幅の半分まで離れた曲がりも数え、広い川ほど厳しかった）。
+
+mesh-first の上限は、FMG から受け取った値を `CityDocument.maxBridgeSkewDegrees` に保持したものを使う。この値がなければ `historicalPeriod` から求める。
 
 ### RE
 

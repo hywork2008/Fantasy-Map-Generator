@@ -511,6 +511,53 @@ describe("M3 legal bridge spans", () => {
     if (legal) expect(() => adoptVectorBridge(doc, bridge)).not.toThrow();
     else expect(() => adoptVectorBridge(doc, bridge)).toThrow();
   });
+  it("judges the skew on the river's course under the deck, not on the bends of a wide river beside it", () => {
+    // Course y = bend * x^2 / 100 through the bridge at the origin, 60 m wide.
+    const cross = (angle: number, bend: number) => {
+      const doc = riverCity(),
+        radians = (angle * Math.PI) / 180,
+        reach: Point = [60 * Math.sin(radians), 60 * Math.cos(radians)];
+      doc.paths.river = path(
+        "river",
+        "river",
+        [
+          [-100, 0],
+          [100, 0]
+        ],
+        false,
+        30
+      );
+      doc.paths.river.source = {
+        kind: "curve",
+        closed: false,
+        segments: [
+          {
+            id: "segment:0",
+            kind: "cubic",
+            from: [-100, 100 * bend],
+            control1: [-100 / 3, (-100 / 3) * bend],
+            control2: [100 / 3, (-100 / 3) * bend],
+            to: [100, 100 * bend]
+          }
+        ]
+      };
+      doc.paths.road = path("road", "road", [[-reach[0], -reach[1]], reach], false, 2);
+      return () =>
+        adoptVectorBridge(doc, {
+          id: "bridge",
+          roadPathId: "road",
+          riverAnchor: anchor("river", 0.5),
+          from: anchor("road", 0),
+          to: anchor("road", 1),
+          structure: "stone",
+          dryLandingMeters: 2,
+          editPolicy: "editable"
+        });
+    };
+    // The course turns about 3.4 degrees within half the river's width, but only 0.2 degrees under the deck.
+    expect(cross(14.5, 0.1)).not.toThrow();
+    expect(cross(14.95, 0.1)).toThrow("bridge-skew");
+  });
   it("honors acquired technology without lowering the historical baseline, and rejects bent spans or short landings", () => {
     let doc = riverCity();
     doc.context.bridgeSkewTier = 2;

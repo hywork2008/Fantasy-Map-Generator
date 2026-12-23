@@ -37,11 +37,11 @@ describe("bridge skew policy", () => {
     expect(withinBridgeSkewLimit(15.1, 15)).toBe(false);
   });
 
-  it("tries square first, then the preferred and the full allowance, with a cost penalty beyond 10°", () => {
-    expect(bridgeSkewCandidates(15)).toEqual([0, 10, -10, 15, -15]);
-    expect(bridgeSkewCandidates(10)).toEqual([0, 10, -10]);
+  it("tries square first, then the preferred skew and each degree up to just inside the allowance, with a cost penalty beyond 10°", () => {
+    expect(bridgeSkewCandidates(15)).toEqual([0, 10, -10, 11, -11, 12, -12, 13, -13, 14, -14, 14.5, -14.5]);
+    expect(bridgeSkewCandidates(10)).toEqual([0, 9.5, -9.5]);
     expect(bridgeSkewCandidates(0)).toEqual([0]);
-    expect(bridgeSkewCandidates(45)).toEqual([0, 10, -10, 30, -30]);
+    expect(Math.max(...bridgeSkewCandidates(45))).toBe(29.5);
     expect(bridgeSkewPenaltyMeters(-10)).toBe(0);
     expect(bridgeSkewPenaltyMeters(25)).toBe(75);
   });

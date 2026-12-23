@@ -394,7 +394,7 @@ export function ensureConvergingWorldRiverRoads(
           if (!activeLegs.length) break;
           let merged: ReturnType<typeof convergeRiverRoadLegs> = null;
 
-          // Square and ±preferred first; the full allowance only when the road
+          // Square and ±preferred first; the steeper skews only when the road
           // already pulls the bridge to the preferred skew (keeps generation cheap).
           const evaluateBatch = (
             batch: number[],
