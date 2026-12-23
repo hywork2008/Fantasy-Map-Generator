@@ -1,4 +1,4 @@
-import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { getGoods, getMarkets, getSimulationMonth } from "@/extensions/economy/economyContext";
 import {
   buildLandRouteGraph,
   buildSeaRouteGraph,
@@ -107,7 +107,8 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
   const wheatGood = getGoods().find(good => good.name === "Wheat");
   const stapleFood = getGoods().find(good => good.tags.includes("stapleFood"));
   const landGraph = buildLandRouteGraph(pack, {
-    month: worldContext.options.month ?? 1,
+    // The day the grain is carted: `options.month` is the month the map started in, not the current one.
+    month: getSimulationMonth(),
     mapCoordinates: worldContext.mapCoordinates,
     graphHeight: worldContext.graphHeight
   });
