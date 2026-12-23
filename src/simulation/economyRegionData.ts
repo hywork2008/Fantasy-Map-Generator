@@ -41,6 +41,20 @@ export interface EconomyRegionData {
    * more than 100 where a second crop follows the first in the same field. Absent = the European tables.
    */
   readonly fieldCropping?: Readonly<Record<CropClimateBand, AcreageTable>>;
+  /**
+   * The herds kept beyond the working teams (livestockHerdTargetPolicy.ts). Absent = the European ones: cows
+   * and beef cattle beside the oxen, and herds of cattle on open grassland and wet hills.
+   */
+  readonly herds?: RegionHerds;
+  /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
+  readonly householdHoneyKg?: number;
+}
+
+export interface RegionHerds {
+  /** Cows, calves and beef cattle per draught ox. */
+  readonly cattleFollowersPerDraughtOx: number;
+  /** Whether country people on grassland and wet hills live off herds of cattle. */
+  readonly pastoralCattle: boolean;
 }
 
 /** What becomes of the staple grain: how it is prepared, and how much of it is drunk. */
@@ -73,6 +87,13 @@ const JAPAN_COLD: AcreageTable = { Rice: 52, Barley: 11, Wheat: 4, Millet: 24, S
 const JAPAN_SAKE_LITERS_PER_ADULT = 36.5;
 const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; staple-crops-japan.md §4.4, §6.3";
 
+/** A need Japan of 1500-1550 did not have. */
+const NOT_USED = {
+  amount: 0,
+  certainty: "source",
+  reference: "unused-goods-japan.md §3"
+} as const satisfies NeedOverride;
+
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
   europe1300: { marketSettings: {}, needs: {} },
   japanSengoku: {
@@ -91,7 +112,23 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
           "about 1,660 kcal a head from grain and pulses in 1874-77, 1,850 in all by Kito's higher count (Shigematsu 2022); staple-crops-japan.md §4.4"
       },
       townAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE },
-      ruralAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE }
+      ruralAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE },
+      // Goods Japan did not use (regionGoods.ts JAPAN_UNUSED_GOODS); what stands in their place comes later.
+      urbanMeat: NOT_USED,
+      fixedCheese: NOT_USED,
+      fixedFreshMilk: NOT_USED,
+      freshApples: NOT_USED,
+      freshGrapes: NOT_USED,
+      raisins: NOT_USED,
+      regionalWine: NOT_USED,
+      importedWine: NOT_USED,
+      cider: NOT_USED,
+      perry: NOT_USED,
+      blankets: NOT_USED,
+      footwear: NOT_USED,
+      tallowCandles: NOT_USED,
+      townSoap: NOT_USED,
+      horseshoes: NOT_USED
     },
     // Rice was hulled and lightly polished, barley pounded; sake keeps about a third of the rice's calories.
     grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
@@ -102,6 +139,10 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     eatsBread: false,
     mainStaple: "Rice",
     brewingGrains: ["Rice"],
+    // The survey of 1886 has 95 cattle in 100 at farm work and the rest at carts (unused-goods-japan.md §2.2).
+    herds: { cattleFollowersPerDraughtOx: 0, pastoralCattle: false },
+    // Honey was a medicine and a gift, no everyday sweetener (model value).
+    householdHoneyKg: 0,
     fieldCropping: {
       tropical: JAPAN_WARM,
       mediterranean: JAPAN_WARM,
