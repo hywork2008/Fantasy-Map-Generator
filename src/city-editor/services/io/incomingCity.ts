@@ -610,7 +610,6 @@ function asSettings(raw: unknown): Omit<GenerationSettings, "descriptor"> | null
   if (isFiniteNumber(raw.elevationRelief)) settings.elevationRelief = elevationReliefScale(raw.elevationRelief);
   if (isFortTerrainSetting(raw.fortTerrain)) settings.fortTerrain = raw.fortTerrain;
   if (isFortReliefSetting(raw.fortRelief)) settings.fortRelief = raw.fortRelief;
-  if (raw.fortGround === "natural") settings.fortGround = raw.fortGround;
   if (isFiniteNumber(raw.elevationRotation))
     settings.elevationRotation = elevationRotationDegrees(raw.elevationRotation);
   if (isFiniteNumber(raw.riverDropMeters)) settings.riverDropMeters = riverDropMeters(raw.riverDropMeters);

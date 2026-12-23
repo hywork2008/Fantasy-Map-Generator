@@ -303,7 +303,8 @@ export function facilitiesOnGround(
     order = [...movable].sort(
       (a, b) => first(b) - first(a) || b.widthMeters * b.depthMeters - a.widthMeters * a.depthMeters
     );
-  for (const f of order) {
+  /** Every place a building of one kind may stand, the best first: the ground is read once for all of that kind. */
+  const placesFor = (f: PlacedFortFacility) => {
     const want = wants(f.fortFacilityId),
       least = insetMeters + Math.min(f.widthMeters, f.depthMeters) / 2,
       tries: { score: number; footprint: Point[]; low: number; high: number; p: Point }[] = [];
@@ -330,13 +331,22 @@ export function facilitiesOnGround(
           });
         }
     }
-    tries.sort((a, b) => a.score - b.score);
-    const found = tries.find(t => {
-      const c = polygonCentroid(t.footprint),
+    return tries.sort((a, b) => a.score - b.score);
+  };
+  // What is taken stays taken: a kind's search goes on from where its last building was set.
+  const places = new Map<string, { tries: ReturnType<typeof placesFor>; next: number }>();
+  for (const f of order) {
+    const kind = `${f.fortFacilityId}:${f.widthMeters}:${f.depthMeters}`,
+      search = places.get(kind) ?? { tries: placesFor(f), next: 0 };
+    places.set(kind, search);
+    let found: (typeof search.tries)[number] | undefined;
+    for (; search.next < search.tries.length && !found; search.next++) {
+      const t = search.tries[search.next],
+        c = polygonCentroid(t.footprint),
         a = Math.atan2(t.footprint[1][1] - t.footprint[0][1], t.footprint[1][0] - t.footprint[0][0]),
         padded = rect(c, a, f.widthMeters + 2 * BUILDING_GAP_METERS, f.depthMeters + 2 * BUILDING_GAP_METERS);
-      return !clear.some(o => convexOverlap(padded, o)) && within(t.footprint, ring, insetMeters);
-    });
+      if (!clear.some(o => convexOverlap(padded, o)) && within(t.footprint, ring, insetMeters)) found = t;
+    }
     if (!found) continue;
     clear.push(found.footprint);
     const floor = Math.max(found.low, found.high - BUILDING_CUT_METERS),

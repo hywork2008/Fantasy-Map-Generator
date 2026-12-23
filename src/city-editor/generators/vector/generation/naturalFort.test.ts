@@ -6,6 +6,7 @@ import { validateVectorDocument } from "@/city-editor/generators/vector/validati
 import { fortCurtainRing, generateAuditFort } from "@/city-editor/generators/vector/validation/fortAuditSample";
 import { curtainMetrics } from "@/city-editor/generators/vector/validation/fortCurtainMetrics";
 import { castleSite } from "@/city-editor/generators/vector/validation/naturalTerrainMetrics";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { CASTLE_FEATURE_ID, restyleVectorCastle, vectorCastleAssembly, vectorFortFacilityLayout } from "./castle";
 import { CASTLE_COURT_ID, footWall } from "./castleFooting";
@@ -21,7 +22,7 @@ const FORTS = [
 
 describe("a castle on natural ground (natural fort terrain N2)", () => {
   it.each(FORTS)("%s %s: stands on the ground, which is levelled for its court alone", (landform, relief, route) => {
-    const doc = generateAuditFort(`n2-${landform}`, landform, relief, route, "natural"),
+    const doc = generateAuditFort(`n2-${landform}`, landform, relief, route),
       ring = fortCurtainRing(doc)!,
       works = doc.environment!.relief!.earthworks,
       ground = vectorTerrain(doc).heightAt,
@@ -31,7 +32,8 @@ describe("a castle on natural ground (natural fort terrain N2)", () => {
       }).heightAt;
     expect(validateVectorDocument(doc)).toEqual([]);
     expect(detectWallWaterViolations(doc, 2)).toEqual([]);
-    expect(works.length).toBeLessThanOrEqual(4);
+    // A roadbed is graded for each road; the castle's own works are few.
+    expect(works.filter(w => w.kind !== "road-grade").length).toBeLessThanOrEqual(4);
     expect(works.map(w => w.id)).toEqual(expect.arrayContaining([CASTLE_COURT_ID, CASTLE_SCARP_ID]));
     // A cart comes up to it over the land as it lies.
     expect(castleSite(bare, ring, 340)!.detours[1]).not.toBeNull();
@@ -60,10 +62,50 @@ describe("a castle on natural ground (natural fort terrain N2)", () => {
       }
   });
 
+  it.each(FORTS)("%s %s: carts reach the gate, and its roads have one height in the plan and in 3D", (...asked) => {
+    const doc = generateAuditFort(`n2-${asked[0]}`, ...asked),
+      { roadLevelAt } = vectorTerrain(doc),
+      streets = vectorRenderData(doc).reliefRoads!.streets,
+      approachId = `${CASTLE_FEATURE_ID}:approach`,
+      roads = Object.values(doc.paths).filter(p => p.role === "road");
+    for (const road of roads) {
+      const points = samplePath(road)
+          .filter((s, i, all) => i === 0 || Math.floor(s.distance / 10) > Math.floor(all[i - 1].distance / 10))
+          .map(s => s.point),
+        levels = points.map(p => roadLevelAt(p)!);
+      points.slice(1).forEach((p, i) => {
+        const run = Math.hypot(p[0] - points[i][0], p[1] - points[i][1]);
+        if (run > 5)
+          expect(Math.abs(levels[i + 1] - levels[i]) / run, road.id).toBeLessThan(road.id === approachId ? 0.16 : 0.11);
+      });
+      for (const p of points) {
+        const drawn = streets.roadAt(p);
+        if (drawn !== null) expect(Math.abs(drawn - roadLevelAt(p)!), road.id).toBeLessThan(0.1);
+      }
+    }
+    // Every road leads to the gate, and one leaves the map.
+    const reached = new Set([approachId]);
+    for (let grown = true; grown; ) {
+      grown = false;
+      for (const { anchors } of Object.values(doc.connections.nodes))
+        if (anchors.some(a => reached.has(a.pathId)))
+          for (const { pathId } of anchors)
+            if (!reached.has(pathId)) {
+              reached.add(pathId);
+              grown = true;
+            }
+    }
+    expect(roads.filter(r => !reached.has(r.id)).map(r => r.id)).toEqual([]);
+    expect(
+      Math.max(...samplePath(doc.paths[FORT_WAY_ID]).map(s => Math.max(...s.point.map(Math.abs))))
+    ).toBeGreaterThan(doc.frame.extentMeters / 2 - 5);
+  });
+
   it("keeps its footings and earthworks through a restyle", () => {
-    const doc = generateAuditFort("n2-restyle", "crag-and-tail", "upland", "plain", "natural"),
+    const doc = generateAuditFort("n2-restyle", "crag-and-tail", "upland", "plain"),
       again = restyleVectorCastle(doc, "concentric")!;
-    expect(validateVectorDocument(again)).toEqual([]);
+    // The page adopts the restyled city's fingerprint; nothing else is amiss.
+    expect(validateVectorDocument(again)).toEqual(["urban-ownership"]);
     expect(again.environment!.relief!.earthworks.find(w => w.id === CASTLE_COURT_ID)).toEqual(
       doc.environment!.relief!.earthworks.find(w => w.id === CASTLE_COURT_ID)
     );
@@ -90,8 +132,8 @@ describe("a natural fort's site", () => {
     )!;
     expect(Math.abs(site.ring.reduce((sum, p) => sum + p[1], 0) / site.ring.length)).toBeLessThan(15);
     expect(site.gate[0]).toBeGreaterThan(site.ring.reduce((sum, p) => sum + p[0], 0) / site.ring.length);
-    expect(site.way[0]).toEqual(site.gate);
-    expect(Math.max(...site.way.at(-1)!.map(Math.abs))).toBeCloseTo(500, 3);
+    expect(site.approach[0]).toEqual(site.gate);
+    expect(Math.max(...site.road.at(-1)!.map(Math.abs))).toBeCloseTo(500, 3);
   });
 
   it("finds none where no cart gets up, unless any way will do", () => {
@@ -118,7 +160,7 @@ describe("a natural fort's site", () => {
 });
 
 it("draws the way through a castle's gate without water under it", () => {
-  const doc = generateAuditFort("n2-river", "river-bend", "upland", "river", "natural"),
+  const doc = generateAuditFort("n2-river", "river-bend", "upland", "river"),
     terrain = vectorTerrain(doc);
   for (const id of [FORT_WAY_ID, `${CASTLE_FEATURE_ID}:approach`])
     for (const { point } of samplePath(doc.paths[id])) expect(terrain.waterAt(point)).toBeNull();

@@ -14,7 +14,7 @@ import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
 import { bridgeGeometry } from "./geometry/network";
 import { sampledWidth, samplePath } from "./geometry/sampling";
 import { vectorWaterSurfaces } from "./geometry/water";
-import { earthworkHeight, naturalReliefHeight, reliefHeightFunction } from "./relief";
+import { earthworkHeight, heldRoadLevel, naturalReliefHeight, reliefHeightFunction } from "./relief";
 import { rockMassHeight } from "./terrain/rockMass";
 
 /** Rise from the street into a house: one step (§5.1). */
@@ -393,6 +393,7 @@ function buildTerrain(doc: VectorCityDocument) {
       run: Math.max(10, Math.abs(naturalAt(geometry.from) - naturalAt(geometry.to)) / 0.08)
     };
   });
+  const holdsRoads = !!relief?.earthworks.some(w => w.kind === "road-grade" && w.pathId !== undefined);
   const deckAt = (p: Point) => {
     for (const b of bridgeProfiles) {
       const hit = nearestOnPolyline(p, [b.from, b.to]);
@@ -524,6 +525,10 @@ function buildTerrain(doc: VectorCityDocument) {
     heightAt,
     surfaceAt,
     waterAt,
+    /** The level of a road that holds its own height (natural fort terrain §6.3); null off every such road and the bridges on them. */
+    roadLevelAt: holdsRoads
+      ? (p: Point): number | null => heldRoadLevel(relief!.earthworks, p) ?? deckAt(p)
+      : (): number | null => null,
     foundationAt,
     bridgeElevation: (id: string) =>
       bridgeProfiles.find(b => b.id === id)?.top !== undefined ? bridgeProfiles.find(b => b.id === id)!.top - 0.3 : 0,

@@ -136,7 +136,7 @@ export interface VectorPlacement {
 export interface VectorFortStrongholdSummary {
   reliefClass: import("@/city-editor/types/generationSettings").FortReliefClass;
   archetype: import("@/city-editor/types/generationSettings").FortTerrainArchetype;
-  /** Summit over the foot hub as the blueprint set it (`castleRiseMeters`). */
+  /** The castle over the lowest ground near it; in a fort saved before 2026-12-23, over its foot hub. */
   castleRiseMeters: number;
   /** The rise the class and `Relief scale` asked for, where the caps held it lower (`fort-relief-capped`). */
   askedRiseMeters?: number;

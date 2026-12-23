@@ -59,10 +59,8 @@ import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
   type ElevationPreset,
-  FORT_GROUNDS,
   FORT_RELIEF_SETTINGS,
   FORT_TERRAIN_SETTINGS,
-  type FortGround,
   type FortReliefSetting,
   type FortTerrainSetting,
   type SettlementGroup,
@@ -102,6 +100,8 @@ const WALL_SETTINGS = new Set([
   "townMoat"
 ]);
 
+/** Castle settings a fort on natural ground does not read. */
+const NATURAL_FORT_UNUSED = new Set(["castleSiteTerrain", "castleGround", "castleGroundRise"]);
 /** The features a compound's own engine never lays (docs/plan/ce-meshless-burg-group-generation.md §4.0 (4)). */
 const COMPOUND_UNUSED = new Set(["plaza", "temple", "shanty"]);
 
@@ -291,20 +291,6 @@ export function createVectorCitySettingsPanel(
         else s().fortRelief = v;
       },
       v => text(`fortReliefs.${v}`)
-    )
-  );
-  // Development switch: the fort's natural ground with its castle; its roads and camp follow
-  // (docs/plan/ce-meshless-natural-fort-terrain.md §8).
-  const fortGroundControl = add(
-    select<FortGround>(
-      "fortGround",
-      FORT_GROUNDS,
-      () => s().fortGround ?? "legacy",
-      v => {
-        if (v === "legacy") delete s().fortGround;
-        else s().fortGround = v;
-      },
-      v => text(`fortGrounds.${v}`)
     )
   );
   // Heightmap-first Terrain mode controls (`docs/plan/ce-meshless-terrain-mode.md` §6.2).
@@ -654,6 +640,17 @@ export function createVectorCitySettingsPanel(
   const castleOf = () => s().castle ?? {};
   // An approach the chosen site terrain cannot carry is shown and not offered (docs/plan/ce-meshless-fort-approach-
   // consistency.md §5.1, §12 decision 2): generation would lay another in its place.
+  /** Whether the city is a fort laid on natural ground (docs/plan/ce-meshless-natural-fort-terrain.md §8): not one whose
+   * terrain is turned off, or chosen by a template. */
+  const onNaturalGround = () => {
+    const { mode, fortTerrain = "auto", terrainField } = s();
+    return (
+      mode !== "terrain" &&
+      resolveVectorSettlementGroup(s()) === "fort" &&
+      fortTerrain !== "off" &&
+      (fortTerrain !== "auto" || !terrainField?.template || terrainField.template === "cells")
+    );
+  };
   const castleApproachControl = () => {
     const control = select(
       "castleApproachMode",
@@ -663,7 +660,7 @@ export function createVectorCitySettingsPanel(
       v => text(`castleApproachModes.${v}`)
     );
     const offer = () => {
-      const terrain = castleOf().siteTerrain ?? "auto",
+      const terrain = onNaturalGround() ? "auto" : (castleOf().siteTerrain ?? "auto"),
         moat = s().moats?.castle === true;
       for (const option of control.element.options) {
         const mode = option.value as (typeof FORT_APPROACH_MODES)[number],
@@ -1051,27 +1048,19 @@ export function createVectorCitySettingsPanel(
       : isFortGroup
         ? text("fortTerrainHint")
         : text("fortTerrainOnlyForFort");
-    const fortStrongholdActive =
-      !isTerrainMode &&
-      isFortGroup &&
-      (s().fortTerrain ?? "auto") !== "off" &&
-      ((s().fortTerrain !== undefined && s().fortTerrain !== "auto") ||
-        !s().terrainField?.template ||
-        s().terrainField?.template === "cells");
+    const naturalFort = onNaturalGround();
     (reliefControl.element as HTMLInputElement).disabled = isTerrainMode
       ? false
-      : fortStrongholdActive
+      : naturalFort
         ? false
         : fixedSite || (s().elevationPreset ?? "flat") === "flat";
-    (fortReliefControl.element as HTMLSelectElement).disabled = !fortStrongholdActive;
+    (fortReliefControl.element as HTMLSelectElement).disabled = !naturalFort || fixedSite;
     fortReliefControl.element.title = isTerrainMode
       ? text("terrainModeUnused")
       : isFortGroup
-        ? text("fortReliefHint")
+        ? text(naturalFort && fixedSite ? "fortReliefFromMap" : "fortReliefHint")
         : text("fortTerrainOnlyForFort");
-    (fortGroundControl.element as HTMLSelectElement).disabled = !fortStrongholdActive;
-    fortGroundControl.element.title = isFortGroup ? text("fortGroundHint") : text("fortTerrainOnlyForFort");
-    const built = fortStrongholdActive ? read().context.fortStronghold : undefined;
+    const built = naturalFort ? read().context.fortStronghold : undefined;
     reliefNote.hidden = !built;
     reliefNote.textContent = built
       ? built.askedRiseMeters !== undefined
@@ -1093,7 +1082,12 @@ export function createVectorCitySettingsPanel(
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
     // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag), and for a fort.
     const citadel = fort || (s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true);
-    for (const c of castleControls) (c.element as HTMLSelectElement).disabled = !citadel;
+    for (const c of castleControls) {
+      // Natural ground is taken as it lies: no landform or platform is raised for the castle.
+      const unused = naturalFort && NATURAL_FORT_UNUSED.has(c.element.dataset.citySetting ?? "");
+      (c.element as HTMLSelectElement).disabled = !citadel || unused;
+      c.element.title = unused ? text("naturalFortUnused") : "";
+    }
     const citadelControl = featureControls[1].element as HTMLInputElement;
     citadelControl.disabled ||= fort;
     citadelControl.title = fort ? text("fortCastle") : "";
@@ -1206,7 +1200,6 @@ export function createVectorCitySettingsPanel(
       "landform",
       "fortTerrain",
       "fortRelief",
-      "fortGround",
       "elevationRelief",
       "approachBearings",
       "forest",

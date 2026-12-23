@@ -13,7 +13,6 @@
  *   CE_NATURAL_FORT_LANDFORMS=mesa,pinnacle  only these landforms
  *   CE_NATURAL_FORT_JOIN=a.json,b.json       takes the forts from these records instead of generating them
  *
- *   CE_NATURAL_FORT_GROUND=natural           the forts `fortGround: "natural"` generates (N2)
  *   CE_NATURAL_FORT_DOCS=temp/forts          keeps each document, to open it in CE
  * Forts generated side by side take longer each: `generationMs` is only good from a run on its own.
  */
@@ -30,7 +29,6 @@ import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/wa
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import {
-  type FortGround,
   type FortReliefClass,
   type FortTerrainSetting,
   TERRAIN_ARCHETYPES
@@ -59,8 +57,6 @@ const OUT = process.env.CE_NATURAL_FORT_OUT;
 const SEEDS = Number(process.env.CE_NATURAL_FORT_SEEDS ?? 1);
 const REFERENCES = join(import.meta.dirname, "../../../data/references/castles");
 
-/** `natural` measures the castle laid on natural ground (N2); its roads are not finished before N3. */
-const GROUND = (process.env.CE_NATURAL_FORT_GROUND ?? "legacy") as FortGround;
 /** A folder to write each generated fort's document to (`<seed>.json`), to open them in CE. */
 const DOCS = process.env.CE_NATURAL_FORT_DOCS;
 const JOIN = process.env.CE_NATURAL_FORT_JOIN?.split(",");
@@ -207,7 +203,10 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
   if (!ring) throw new Error("fort without a curtain");
   // The site is measured about the mean of the curtain's samples, its closing one counted, as the baseline was.
   const siteRing = [...ring, ring[0]],
-    heightAt = vectorTerrain(doc).heightAt,
+    terrain = vectorTerrain(doc),
+    heightAt = terrain.heightAt,
+    // A road that holds its height is read there, its bridges' decks included (§6.3).
+    roadLevel = (p: Point) => terrain.roadLevelAt(p) ?? heightAt(p),
     relief = doc.environment!.relief!,
     bare = vectorTerrain({
       ...doc,
@@ -217,7 +216,10 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
     way = fortWayUp(doc, ring),
     water = vectorWaterSurfaces(doc),
     bridgeViolations: string[] = [];
-  for (const work of relief.earthworks) earthworks[work.kind] = (earthworks[work.kind] ?? 0) + 1;
+  // The castle's works: a road's bed is its road's, counted with the roads.
+  for (const work of relief.earthworks)
+    if (!(work.kind === "road-grade" && work.pathId !== undefined))
+      earthworks[work.kind] = (earthworks[work.kind] ?? 0) + 1;
   for (const bridge of Object.values(doc.connections.bridges)) {
     try {
       bridgeGeometry(doc, bridge, water);
@@ -231,13 +233,13 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
   if (way) {
     const steps = densify(way, ROAD_STEP_METERS, false).map(sample => sample.point),
       ruled = steps.slice(fortRelief === "mountain" ? MOUNTAIN_LAST_METERS / ROAD_STEP_METERS : 0),
-      grades = roadGrades(heightAt, ruled),
+      grades = roadGrades(roadLevel, ruled),
       streets = vectorRenderData(doc).reliefRoads?.streets;
     approachOver15Share = grades.lengthMeters ? grades.over15Meters / grades.lengthMeters : 0;
     if (streets)
       for (const p of steps) {
         const drawn = streets.roadAt(p);
-        if (drawn !== null) drawnRoadGapMeters = Math.max(drawnRoadGapMeters ?? 0, Math.abs(drawn - heightAt(p)));
+        if (drawn !== null) drawnRoadGapMeters = Math.max(drawnRoadGapMeters ?? 0, Math.abs(drawn - roadLevel(p)));
       }
   }
   const paths = Object.values(doc.paths),
@@ -268,11 +270,11 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
         id: path.id,
         class: roadClass(path.id),
         ...roadGrades(
-          heightAt,
+          roadLevel,
           samplePath(path).map(sample => sample.point)
         )
       })),
-    wayUp: way ? wayUpMetrics(heightAt, way, ring) : null,
+    wayUp: way ? wayUpMetrics(roadLevel, way, ring) : null,
     approachOver15Share,
     drawnRoadGapMeters,
     riverClimbMeters: climbingRiver(doc),
@@ -299,7 +301,7 @@ function measureForts(): FortRows {
         const seed = `scarp-${fortTerrain}-${fortRelief}-${s}`,
           started = performance.now();
         try {
-          const doc = generateAuditFort(seed, fortTerrain, fortRelief, fortAuditRoute(fortTerrain), GROUND),
+          const doc = generateAuditFort(seed, fortTerrain, fortRelief, fortAuditRoute(fortTerrain)),
             generationMs = Math.round(performance.now() - started);
           if (DOCS) {
             mkdirSync(DOCS, { recursive: true });
@@ -416,10 +418,14 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
     // cannot fall three metres within ten of a wall, so it is left out of the first.
     const kept = (rows: FortRow[], test: (outside: FortRow["outside"]) => boolean) =>
       rows.filter(row => test(row.outside)).length / rows.length;
+    // Low hills fall gently (§13.4, decided 2026-12-23): the first is asked of uplands and mountains.
     hold(
       "N2",
       "flatBermKeptShare",
-      kept(without(FLAT_LANDFORMS), o => (o.flatBermShare ?? 0) <= 0.4),
+      kept(
+        without(FLAT_LANDFORMS).filter(row => row.fortRelief !== "hill"),
+        o => (o.flatBermShare ?? 0) <= 0.4
+      ),
       0.9,
       1
     );
@@ -444,8 +450,15 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
       0.9,
       1
     );
-    if (GROUND === "natural") hold("N2", "earthPerM2", most(forts.map(row => row.earthPerM2)), 0, 2);
+    hold("N2", "earthPerM2", most(forts.map(row => row.earthPerM2)), 0, 2);
     hold("N3", "approachOver15Share", most(forts.map(row => row.approachOver15Share)), 0, 0);
+    hold(
+      "N3",
+      "highwayMaxGrade",
+      most(forts.flatMap(row => row.roads.filter(r => r.class !== "approach").map(r => r.maxGrade))),
+      0,
+      0.1
+    );
     hold("N3", "climbAgainstMeters", most(forts.map(row => row.wayUp?.climbAgainstMeters ?? null)), 0, 3);
     hold("N3", "drawnRoadGapMeters", most(forts.map(row => row.drawnRoadGapMeters)), 0, 0.1);
   }
@@ -522,7 +535,6 @@ it.skipIf(!OUT)(
       `${JSON.stringify(
         {
           design: "docs/plan/ce-meshless-natural-fort-terrain.md",
-          ground: GROUND,
           seeds: SEEDS,
           criteria: criteria({ forts, failures }, references),
           summary,

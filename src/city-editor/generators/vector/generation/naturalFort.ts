@@ -3,7 +3,6 @@
  * the finished ground, its curtain follows the ground, and its road runs down the way that was found to it.
  */
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
-import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -19,16 +18,21 @@ import {
 } from "./castle";
 import { compatibleFortApproachMode, resolveFortApproachMode } from "./fortApproach";
 import { fortTargetCurtainArea } from "./fortCurtain";
+import { readFortLand } from "./fortLand";
+import { bridgeRoad, layFortRoads, riverCrossings, unfolded } from "./fortRoads";
 import { generationFingerprint } from "./generationFingerprint";
 import { findNaturalFortSite, type NaturalFortSite } from "./naturalFortSite";
+import type { PlannedSiteBridge } from "./syntheticCrossings";
+
+/** Where an FMG burg's road leaves the map. */
+export interface FortExit {
+  id: string;
+  point: Point;
+}
 
 export const FORT_WAY_ID = "auto-road:fort-way";
 /** A bastioned trace has a bastion on every corner: few of them, far apart. */
 const BASTIONED_CORNERS = 6;
-/** The castle's own approach runs down to where the way has come this much of its fall; the road goes on from there. */
-const FOOT_FALL_SHARE = 0.85;
-const FOOT_MIN_METERS = 80;
-const ROAD_MIN_METERS = 40;
 
 /** The castle as asked, with what natural ground has no use for left out: a raised floor, a landform of its own. */
 function groundedSettings(settings: VectorGenerationSettings, lowland: boolean): VectorGenerationSettings {
@@ -42,7 +46,7 @@ export function siteNaturalFort(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
   lowland: boolean,
-  rough = false
+  options: { rough?: boolean; redrawn?: boolean; exits?: readonly FortExit[] } = {}
 ): NaturalFortSite | undefined {
   const grounded = groundedSettings(settings, lowland),
     castle = grounded.castle!,
@@ -67,24 +71,12 @@ export function siteNaturalFort(
       areaM2,
       precinctMeters: meters,
       lowland,
+      ...(options.redrawn ? { redrawn: true } : {}),
+      ...(options.exits?.length ? { exits: options.exits.map(e => e.point), crossings: riverCrossings(doc) } : {}),
       ...(bastioned ? { maxCorners: BASTIONED_CORNERS } : {})
     },
-    rough
+    options.rough
   );
-}
-
-/** Where the castle's approach hands over to the road, as a point of the way. */
-function wayFoot(way: readonly Point[], heightAt: (p: Point) => number): number {
-  const walked = [0];
-  for (let i = 1; i < way.length; i++)
-    walked.push(walked[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]));
-  const top = heightAt(way[0]),
-    fall = top - Math.min(...way.map(heightAt)),
-    fits = (i: number) => walked[i] >= FOOT_MIN_METERS && walked.at(-1)! - walked[i] >= ROAD_MIN_METERS,
-    foot = way.findIndex((p, i) => fits(i) && top - heightAt(p) >= fall * FOOT_FALL_SHARE);
-  if (foot > 0) return foot;
-  const last = way.findLastIndex((_, i) => fits(i));
-  return last > 0 ? last : Math.max(1, way.length - 2);
 }
 
 /**
@@ -95,7 +87,7 @@ export function buildNaturalFort(
   input: VectorCityDocument,
   settings: VectorGenerationSettings,
   site: NaturalFortSite,
-  options: { lowland: boolean; population: number; fallback?: string }
+  options: { lowland: boolean; population: number; fallback?: string; exits?: readonly FortExit[] }
 ): VectorCityDocument | undefined {
   let doc = structuredClone(input);
   const grounded = groundedSettings(settings, options.lowland),
@@ -104,8 +96,17 @@ export function buildNaturalFort(
   if (!precinct) return undefined;
   const diagnostics: VectorGeneration["diagnostics"] = [],
     before = new Set(Object.keys(doc.paths)),
-    foot = wayFoot(site.way, vectorTerrain(doc).heightAt),
-    course = { ring: site.ring, gate: site.gate, way: site.way.slice(0, foot + 1) };
+    terrainNow = vectorTerrain(doc),
+    land = readFortLand(terrainNow.heightAt, p => terrainNow.waterAt(p) !== null, doc.frame.extentMeters),
+    course = { ring: site.ring, gate: site.gate, way: site.approach },
+    // The FMG road the way leaves the map by, or a road of the fort's own.
+    end = site.road.at(-1)!,
+    exits = [...(options.exits ?? [])].sort(
+      (a, b) =>
+        Math.hypot(a.point[0] - end[0], a.point[1] - end[1]) - Math.hypot(b.point[0] - end[0], b.point[1] - end[1])
+    ),
+    firstId = exits[0]?.id ?? FORT_WAY_ID,
+    bridges: PlannedSiteBridge[] = [];
   if (options.fallback)
     diagnostics.push({
       code: "fort-terrain-fallback",
@@ -115,15 +116,10 @@ export function buildNaturalFort(
     });
   if (settings.castle!.moat && !castle.moat)
     diagnostics.push({ code: "castle-moat-on-slope", entityId: CASTLE_FEATURE_ID, severity: "warning" });
-  doc.paths[FORT_WAY_ID] = {
-    id: FORT_WAY_ID,
-    revision: 0,
-    role: "road",
-    origin: "automatic",
-    editPolicy: "editable",
-    source: curveSource(site.way.slice(foot), "polyline", false),
-    width: { leftMeters: settings.roadWidthMeters / 2, rightMeters: settings.roadWidthMeters / 2, stations: [] }
-  };
+  const road = unfolded(firstId, site.road, settings.roadWidthMeters);
+  if (!road) return undefined;
+  doc.paths[firstId] = road;
+  bridgeRoad(doc, firstId, site.crossings, bridges);
   // The fort's land is its precinct: a site without land is no valid one to build on.
   doc.site = { ...doc.site!, domain: [{ outer: precinct, holes: [] }] };
   rebuildRoadGraph(doc);
@@ -153,14 +149,36 @@ export function buildNaturalFort(
     course
   );
   if (!doc.environment?.features[CASTLE_FEATURE_ID]) return undefined;
+  const roads = layFortRoads(doc, {
+    land,
+    firstId,
+    ...(exits.length ? { exits: exits.slice(1) } : {}),
+    crossings: options.exits?.length ? riverCrossings(doc) : [],
+    bridges,
+    roadWidthMeters: settings.roadWidthMeters,
+    precinct
+  });
+  for (const id of roads.missing)
+    diagnostics.push({ code: "approach-bearing-unavailable", entityId: id, severity: "warning" });
+  if (!roads.easy) diagnostics.push({ code: "fort-road-steep", entityId: firstId, severity: "warning" });
   doc.context.targetPopulation = options.population;
   doc.context.settlementGroup = "fort";
+  return recorded(doc, laid, diagnostics, before);
+}
+
+/** The record of a fort's generation, as every skeleton has one. */
+function recorded(
+  doc: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  diagnostics: VectorGeneration["diagnostics"],
+  before: ReadonlySet<string>
+): VectorCityDocument {
   const owned = Object.values(doc.paths).filter(p => !before.has(p.id));
   doc.revision++;
   doc.generation = {
     algorithm: "vector-skeleton-v1",
     sourceRevision: doc.site!.revision,
-    settings: structuredClone(laid),
+    settings: structuredClone(settings),
     pathRevisions: Object.fromEntries(owned.map(p => [p.id, p.revision])),
     connectionFingerprint: generationFingerprint(doc, new Set(owned.map(p => p.id))),
     blocks: [],
@@ -169,4 +187,33 @@ export function buildNaturalFort(
     inputRevision: doc.revision
   };
   return doc;
+}
+
+/** The land of a fort no castle could be built on, which says so. */
+export function recordWithoutCastle(
+  input: VectorCityDocument,
+  settings: VectorGenerationSettings,
+  population: number
+): VectorCityDocument {
+  const doc = structuredClone(input);
+  doc.site = {
+    ...doc.site!,
+    domain: [
+      {
+        outer: Array.from({ length: 24 }, (_, i): Point => {
+          const a = (i / 24) * Math.PI * 2;
+          return [Math.cos(a) * 60, Math.sin(a) * 60];
+        }),
+        holes: []
+      }
+    ]
+  };
+  doc.context.targetPopulation = population;
+  doc.context.settlementGroup = "fort";
+  return recorded(
+    doc,
+    settings,
+    [{ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" }],
+    new Set(Object.keys(doc.paths))
+  );
 }

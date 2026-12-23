@@ -739,6 +739,9 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
         !finite(w.bankWidthMeters) ||
         (w.bankWidthMeters as number) < 0 ||
         (w.bankWidthMeters as number) > 40 ||
+        (w.maxCutMeters !== undefined &&
+          (!finite(w.maxCutMeters) || (w.maxCutMeters as number) < 0 || (w.maxCutMeters as number) > 15)) ||
+        (w.pathId !== undefined && (typeof w.pathId !== "string" || !w.pathId || w.pathId.length > 128)) ||
         (w.maxFillMeters !== undefined &&
           (!finite(w.maxFillMeters) || (w.maxFillMeters as number) < 0 || (w.maxFillMeters as number) > 15))
       )

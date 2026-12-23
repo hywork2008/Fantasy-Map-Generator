@@ -11,13 +11,32 @@ import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces
 import { createHeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
 import { extractThresholdPolygons } from "@/city-editor/generators/vector/terrain/heightmapHydrology";
 import type { Point } from "@/city-editor/types/primitives";
-import { roundCorners } from "./reliefRoutes";
+import { castleCourtEarthwork } from "./castleFooting";
+import {
+  cellAt,
+  easeWay,
+  easyLine,
+  edgeCells,
+  FORT_ROAD_GRADE,
+  FORT_WAY_GRADE,
+  type FortCrossing,
+  type FortLand,
+  floodWays,
+  highwayLine,
+  pointOf,
+  readFortLand,
+  traceWay,
+  WAY_SEARCH_GRADE,
+  WAY_WATER_METERS,
+  type WayFlood
+} from "./fortLand";
+import { approachHolds, highwayHolds, unfoldedApproach } from "./fortRoads";
 
-/** The land is read this finely; the way over it is searched on every second point. */
-const LAND_STEP_METERS = 5;
 /** The castle's middle stands this near the frame's (§11, decision 5). */
 const SEARCH_RADIUS_METERS = 250;
-const CANDIDATE_STEP_METERS = 20;
+const CANDIDATE_STEP_METERS = 25;
+/** A castle larger than this is looked for as much more coarsely as it is wider. */
+const CANDIDATE_AREA_M2 = 10000;
 /** Sites whose curtain and way are worked out, best first, at least this far apart. */
 const FINALISTS = 8;
 const FINALIST_APART_METERS = 45;
@@ -28,17 +47,16 @@ const FRAME_MARGIN_METERS = 60;
 /** Ground steeper than this costs a castle dear to take in: its walls stop at the break of slope. */
 const WALLABLE_SLOPE = 0.36;
 /** Shares of the wanted ground tried in turn: a narrow crest holds a smaller castle well (§5.1). */
-const AREA_SHARES = [1, 0.7, 0.5];
+const AREA_SHARES = [1, 0.7, 0.5, 0.35];
+/** Shares tried on a land that another can still be drawn in place of. */
+const FIRST_AREA_SHARES = AREA_SHARES.slice(0, 2);
 /** A site this good is taken as it is. */
 const SUITABLE_SCORE = 0.6;
 const SUITABLE_RANK = 0.55;
-/** The steepest way a cart takes to a castle (§6.1), a little under it as the search's lattice is coarse. */
-export const FORT_WAY_GRADE = 0.15;
-const WAY_SEARCH_GRADE = 0.14;
-/** The way keeps this far off water. */
-const WAY_WATER_METERS = 8;
 /** The way's straight run out of the gate, the longest first: a ditch, its bridge and a barbican want room. */
 const GATE_RUNS_METERS = [36, 30, 24, 18];
+/** Gates whose approach is worked out, the easiest first. */
+const DOORS_TRIED = 4;
 /** A side of the curtain a gatehouse stands on. */
 const GATE_SIDE_METERS = 15;
 const SHORTEST_SIDE_METERS = 11;
@@ -60,8 +78,11 @@ export interface NaturalFortSite {
   ring: Point[];
   /** The gate, in the middle of a side of the curtain. */
   gate: Point;
-  /** The way from the gate to the frame's edge. */
-  way: Point[];
+  /** The castle's own approach, from the gate down to where it joins a highway. */
+  approach: Point[];
+  /** That highway, from the approach's foot to the frame's edge, with the rivers it crosses. */
+  road: Point[];
+  crossings: FortCrossing[];
   /** The grade the way was searched under; over `FORT_WAY_GRADE` where the land has no easier one. */
   wayGrade: number;
   /** How well the site suits a castle, 0 to 1. */
@@ -81,126 +102,23 @@ export interface NaturalFortSiteInput {
   maxCorners?: number;
   /** Flat country gives no height to hold. */
   lowland?: boolean;
-}
-
-interface Land {
-  half: number;
-  step: number;
-  n: number;
-  z: Float64Array;
-  slope: Float64Array;
-  /** Distance to the nearest water, metres. */
-  shore: Float64Array;
-}
-
-const DIAGONAL = Math.SQRT2;
-
-function readLand(input: NaturalFortSiteInput): Land {
-  const half = input.extentMeters / 2,
-    // Every second point is the way's lattice, which has a point on each edge of the frame.
-    n = 4 * Math.round(input.extentMeters / LAND_STEP_METERS / 4) + 1,
-    step = input.extentMeters / (n - 1),
-    z = new Float64Array(n * n),
-    slope = new Float64Array(n * n),
-    shore = new Float64Array(n * n).fill(1e9);
-  for (let r = 0; r < n; r++)
-    for (let q = 0; q < n; q++) {
-      const p: Point = [-half + q * step, -half + r * step];
-      z[r * n + q] = input.heightAt(p);
-      if (input.wetAt(p)) shore[r * n + q] = 0;
-    }
-  // Two passes of a chamfer give the distance to water closely enough.
-  const relax = (i: number, j: number, d: number) => {
-    if (shore[j] + d < shore[i]) shore[i] = shore[j] + d;
-  };
-  for (let r = 0; r < n; r++)
-    for (let q = 0; q < n; q++) {
-      const i = r * n + q;
-      if (q) relax(i, i - 1, step);
-      if (r) relax(i, i - n, step);
-      if (r && q) relax(i, i - n - 1, step * DIAGONAL);
-      if (r && q < n - 1) relax(i, i - n + 1, step * DIAGONAL);
-    }
-  for (let r = n - 1; r >= 0; r--)
-    for (let q = n - 1; q >= 0; q--) {
-      const i = r * n + q;
-      if (q < n - 1) relax(i, i + 1, step);
-      if (r < n - 1) relax(i, i + n, step);
-      if (r < n - 1 && q < n - 1) relax(i, i + n + 1, step * DIAGONAL);
-      if (r < n - 1 && q) relax(i, i + n - 1, step * DIAGONAL);
-    }
-  for (let r = 1; r < n - 1; r++)
-    for (let q = 1; q < n - 1; q++) {
-      const i = r * n + q;
-      slope[i] = Math.hypot(z[i + 1] - z[i - 1], z[i + n] - z[i - n]) / (2 * step);
-    }
-  return { half, step, n, z, slope, shore };
-}
-
-const pointOf = (land: Land, i: number): Point => [
-  -land.half + (i % land.n) * land.step,
-  -land.half + Math.floor(i / land.n) * land.step
-];
-const cellAt = (land: Land, p: Point): number => {
-  const c = (v: number) => Math.max(0, Math.min(land.n - 1, Math.round((v + land.half) / land.step)));
-  return c(p[1]) * land.n + c(p[0]);
-};
-
-/** The way lattice's sixteen moves, in cells of the land. */
-const MOVES: Point[] = [];
-for (let dq = -2; dq <= 2; dq++) for (let dr = -2; dr <= 2; dr++) if (dq % 2 || dr % 2) MOVES.push([2 * dq, 2 * dr]);
-
-interface Flood {
-  cost: Float64Array;
-  /** The next cell toward the edge. */
-  next: Int32Array;
-}
-
-/** The easiest way from the frame's edge to every point a cart reaches at `grade`, `blocked` ground left out. */
-function floodFromEdge(land: Land, grade: number, blocked?: Uint8Array): Flood {
-  const { n, z, shore, step } = land,
-    cost = new Float64Array(n * n).fill(Infinity),
-    next = new Int32Array(n * n).fill(-1),
-    done = new Uint8Array(n * n),
-    queue = new Heap(),
-    open = (i: number) => shore[i] >= WAY_WATER_METERS && !blocked?.[i];
-  for (let k = 0; k < n; k += 2)
-    for (const i of [k, (n - 1) * n + k, k * n, k * n + n - 1])
-      if (open(i) && cost[i] !== 0) {
-        cost[i] = 0;
-        queue.push(i, 0);
-      }
-  for (let i = queue.pop(); i !== undefined; i = queue.pop()) {
-    if (done[i]) continue;
-    done[i] = 1;
-    const q = i % n,
-      r = (i - q) / n;
-    for (const [dq, dr] of MOVES) {
-      const q1 = q + dq,
-        r1 = r + dr;
-      if (q1 < 0 || r1 < 0 || q1 >= n || r1 >= n) continue;
-      const j = r1 * n + q1;
-      if (done[j] || !open(j)) continue;
-      const run = Math.hypot(dq, dr) * step,
-        climb = Math.abs(z[j] - z[i]) / run;
-      if (climb > grade) continue;
-      const c = cost[i] + run * (1 + 1.5 * (climb / grade) ** 2);
-      if (c >= cost[j]) continue;
-      // The step's own middle: no gully, bank or stream between its ends.
-      const mid = (r + dr / 2) * n + q + dq / 2;
-      if (!open(mid) || Math.abs(z[mid] - (z[i] + z[j]) / 2) > (grade * run) / 4 + 0.4) continue;
-      cost[j] = c;
-      next[j] = i;
-      queue.push(j, c);
-    }
-  }
-  return { cost, next };
+  /** Another land is drawn where this one has no good site: the smallest castles are not tried on it. */
+  redrawn?: boolean;
+  /** Where roads leave the map (an FMG burg's), and where they may cross its rivers; else anywhere, on dry land. */
+  exits?: readonly Point[];
+  crossings?: readonly FortCrossing[];
 }
 
 /** The cells a castle of `count` cells takes round `seed`: the nearest ground, steep slopes and water kept out. */
-function growWard(land: Land, seed: number, count: number, keepShore: number, scratch: Scratch): number[] | undefined {
+function growWard(
+  land: FortLand,
+  seed: number,
+  count: number,
+  keepShore: number,
+  scratch: Scratch
+): number[] | undefined {
   const { n, step, slope, shore } = land,
-    margin = Math.ceil(FRAME_MARGIN_METERS / step),
+    margin = Math.ceil(Math.min(FRAME_MARGIN_METERS, land.half * 0.15) / step),
     { cost, stamp } = scratch,
     mark = ++scratch.mark,
     queue = new Heap(),
@@ -222,7 +140,7 @@ function growWard(land: Land, seed: number, count: number, keepShore: number, sc
     for (const d of [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]) {
       const j = i + d;
       if (stamp[j] === -mark || !allowed(j)) continue;
-      const run = d === 1 || d === -1 || d === n || d === -n ? step : step * DIAGONAL,
+      const run = d === 1 || d === -1 || d === n || d === -n ? step : step * Math.SQRT2,
         c = cost[i] + run * (1 + (slope[j] / WALLABLE_SLOPE) ** 4);
       if (stamp[j] === mark && c >= cost[j]) continue;
       cost[j] = c;
@@ -243,7 +161,7 @@ interface Scratch {
 const ramp = (v: number, from: number, to: number) => Math.max(0, Math.min(1, (v - from) / (to - from)));
 
 /** How a ward's ground suits a castle (§5.1), its shape as `inside` tells it. */
-function rateWard(land: Land, cells: readonly number[], inside: (p: Point) => boolean, lowland: boolean) {
+function rateWard(land: FortLand, cells: readonly number[], inside: (p: Point) => boolean, lowland: boolean) {
   const { z, n, half } = land,
     heights = cells.map(i => z[i]).sort((a, b) => a - b),
     middle = heights[heights.length >> 1],
@@ -296,7 +214,7 @@ function rateWard(land: Land, cells: readonly number[], inside: (p: Point) => bo
 }
 
 /** The curtain round a ward's cells: its outline eased into straight sides a wall is built in. */
-function traceCurtain(land: Land, cells: readonly number[], maxCorners: number): Point[] | undefined {
+function traceCurtain(land: FortLand, cells: readonly number[], maxCorners: number): Point[] | undefined {
   const { n, step } = land;
   let q0 = n,
     q1 = 0,
@@ -392,10 +310,10 @@ const FIT_NOTCH_SINE = 0.15;
  * The curtain's corners moved, a few metres at a time, to where the ground falls away best outside its sides (§5.2,
  * 1): a tracing eased into straight sides leaves the break of slope here and there, and cuts below higher ground.
  */
-function fitToBrow(land: Land, heightAt: (p: Point) => number, ring: Point[], keepShore: number): Point[] {
+function fitToBrow(land: FortLand, heightAt: (p: Point) => number, ring: Point[], keepShore: number): Point[] {
   let fitted = ring;
   const area = Math.abs(polygonArea(ring)),
-    limit = land.half - FRAME_MARGIN_METERS,
+    limit = land.half - Math.min(FRAME_MARGIN_METERS, land.half * 0.15),
     /** What the ground outside one side is worth, per metre: 1 where it falls away well, less where it rises. */
     side = (a: Point, b: Point): number => {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -461,52 +379,36 @@ const ringDistance = (p: Point, ring: readonly Point[]) => {
   return best;
 };
 
-/** Whether the straight line from `a` to `b` is dry, open and nowhere steeper than `grade` over any ten metres. */
-function easyLine(land: Land, heightAt: (p: Point) => number, a: Point, b: Point, grade: number, blocked?: Uint8Array) {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
-    k = Math.max(1, Math.ceil(length / 5)),
-    heights: number[] = [];
-  for (let j = 0; j <= k; j++) {
-    const p: Point = [a[0] + ((b[0] - a[0]) * j) / k, a[1] + ((b[1] - a[1]) * j) / k],
-      cell = cellAt(land, p);
-    if (land.shore[cell] < WAY_WATER_METERS - land.step || blocked?.[cell]) return false;
-    heights.push(heightAt(p));
-  }
-  const span = Math.min(2, k);
-  for (let j = span; j <= k; j++)
-    if (Math.abs(heights[j] - heights[j - span]) > (grade * span * length) / k) return false;
-  return true;
+/** A highway's steepest for an approach of `grade`: its own, or as steep where the land has no easier. */
+const roadGradeOf = (grade: number) => (grade > FORT_WAY_GRADE ? grade : FORT_ROAD_GRADE - 0.01);
+
+/** How the ways reach the land: from the map's whole edge, or from near where an FMG burg's roads leave it. */
+function waysIn(land: FortLand, input: NaturalFortSiteInput, grade: number) {
+  const exits = input.exits ?? [];
+  return {
+    approachGrade: grade,
+    roadGrade: roadGradeOf(grade),
+    ...(input.crossings?.length ? { crossings: input.crossings } : {}),
+    ...(exits.length ? { sources: exitSources(land, exits) } : {})
+  };
 }
 
-/** A lattice way drawn straight where the ground lets it, its corners rounded where they still keep the grade. */
-function easeWay(
-  land: Land,
-  heightAt: (p: Point) => number,
-  line: readonly Point[],
-  grade: number,
-  blocked: Uint8Array
-): Point[] {
-  const out: Point[] = [line[0]];
-  for (let i = 0; i < line.length - 1; ) {
-    let j = Math.min(line.length - 1, i + 10);
-    while (j > i + 1 && !easyLine(land, heightAt, line[i], line[j], grade, blocked)) j--;
-    out.push(line[j]);
-    i = j;
-  }
-  for (const radius of [30, 18, 10]) {
-    const round = roundCorners(out, radius);
-    if (round.slice(1).every((p, i) => easyLine(land, heightAt, round[i], p, grade * 1.05, blocked))) return round;
-  }
-  return out;
-}
+/** The frame's edge points, each at the cost of standing off the nearest of `exits`. */
+export const exitSources = (land: FortLand, exits: readonly Point[]) =>
+  edgeCells(land)
+    .filter(cell => land.shore[cell] >= WAY_WATER_METERS)
+    .map(cell => {
+      const p = pointOf(land, cell);
+      return { cell, cost: 1.5 * Math.min(...exits.map(e => Math.hypot(e[0] - p[0], e[1] - p[1]))) };
+    });
 
 /** The gate and the way to it (§3, step 3; §5.2, 4): on the side the way comes up to, straight out of the curtain. */
 function findGate(
-  land: Land,
+  land: FortLand,
   input: NaturalFortSiteInput,
   ring: Point[],
   grade: number
-): { ring: Point[]; gate: Point; way: Point[] } | undefined {
+): Pick<NaturalFortSite, "ring" | "gate" | "approach" | "road" | "crossings"> | undefined {
   const { n, step } = land,
     blocked = new Uint8Array(n * n),
     keep = input.precinctMeters + 3,
@@ -519,8 +421,8 @@ function findGate(
       const p = pointOf(land, r * n + q);
       if (pointInPolygon(p, ring) || ringDistance(p, ring) < keep) blocked[r * n + q] = 1;
     }
-  const flood = floodFromEdge(land, grade, blocked);
-  let best: { cost: number; gate: Point; foot: Point; cell: number } | undefined;
+  const flood = floodWays(land, { ...waysIn(land, input, grade), blocked });
+  const doors: { cost: number; gate: Point; foot: Point; cell: number }[] = [];
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i],
       b = ring[(i + 1) % ring.length],
@@ -547,7 +449,7 @@ function findGate(
             return k !== i && segmentsIntersect(gate, foot, p, q);
           }) ||
           ringDistance(foot, ring) < Math.min(run - 1, keep + 1) ||
-          !easyLine(land, input.heightAt, gate, foot, grade)
+          !easyLine(land, input.heightAt, gate, foot, grade, { down: true })
         )
           continue;
         let near: { cell: number; cost: number } | undefined;
@@ -562,23 +464,42 @@ function findGate(
               gap = Math.hypot(p[0] - foot[0], p[1] - foot[1]);
             // Onward from the run, not back along the wall.
             if (gap < step || (p[0] - foot[0]) * out[0] + (p[1] - foot[1]) * out[1] < -0.2 * gap) continue;
-            const cost = flood.cost[cell] + gap;
+            const cost = flood.cost[cell + flood.cells] + gap;
             if ((near && cost >= near.cost) || !Number.isFinite(cost)) continue;
-            if (!easyLine(land, input.heightAt, foot, p, grade)) continue;
+            if (!easyLine(land, input.heightAt, foot, p, grade, { down: true })) continue;
             near = { cell, cost };
           }
         if (!near) continue;
         const rise = input.heightAt(foot) - level,
           cost = near.cost + 25 * across + (GATE_RUNS_METERS[0] - run) * 6 + 40 * Math.max(0, rise) + (shift ? 60 : 0);
-        if (!best || cost < best.cost) best = { cost, gate, foot, cell: near.cell };
+        doors.push({ cost, gate, foot, cell: near.cell });
         break;
       }
     }
   }
-  if (!best) return undefined;
-  const line: Point[] = [best.foot];
-  for (let i = best.cell; i >= 0; i = flood.next[i]) line.push(pointOf(land, i));
-  return { ring, gate: best.gate, way: [best.gate, ...easeWay(land, input.heightAt, line, grade, blocked)] };
+  doors.sort((a, b) => a.cost - b.cost);
+  for (const door of doors.slice(0, DOORS_TRIED)) {
+    const { cells, foot } = traceWay(flood, door.cell + flood.cells),
+      up = [door.foot, ...cells.slice(0, foot + 1).map(i => pointOf(land, i))],
+      approach = unfoldedApproach([door.gate, ...easeWay(land, input.heightAt, up, grade, { blocked, down: true })]),
+      court = castleCourtEarthwork(ring, door.gate, Math.abs(polygonArea(ring)), input.heightAt).levelMeters;
+    if (!approach) continue;
+    const { line, crossings } = highwayLine(land, input.heightAt, approach.at(-1)!, cells.slice(foot + 1), {
+      crossings: input.crossings,
+      blocked,
+      grade: roadGradeOf(grade)
+    });
+    // An approach that ends where the map does leaves no highway to join.
+    if (line.length < 2) continue;
+    // A road is drawn only where its height can be settled within the limits (§6.1).
+    if (
+      grade <= FORT_WAY_GRADE &&
+      !(approachHolds(input.heightAt, approach, court) && highwayHolds(input.heightAt, line, crossings))
+    )
+      continue;
+    return { ring, gate: door.gate, approach, road: line, crossings };
+  }
+  return undefined;
 }
 
 /** Bearings a pointed curtain is cut square toward, the width of the front that gives, and how many are followed up. */
@@ -587,7 +508,7 @@ const FRONT_METERS = 18;
 const FRONTS_TRIED = 3;
 
 /** The curtain cut square across its narrow ends, where the ground runs on easily before it: a front for a gate. */
-function gateFronts(land: Land, heightAt: (p: Point) => number, ring: Point[], grade: number): Point[][] {
+function gateFronts(land: FortLand, heightAt: (p: Point) => number, ring: Point[], grade: number): Point[][] {
   const fronts: { ring: Point[]; level: number }[] = [];
   for (let k = 0; k < FRONT_BEARINGS; k++) {
     const a = (k / FRONT_BEARINGS) * Math.PI * 2,
@@ -636,7 +557,7 @@ function gateFronts(land: Land, heightAt: (p: Point) => number, ring: Point[], g
 }
 
 /** The land's cells inside a ring. */
-function cellsWithin(land: Land, ring: Point[]): number[] {
+function cellsWithin(land: FortLand, ring: Point[]): number[] {
   const xs = ring.map(p => p[0]),
     ys = ring.map(p => p[1]),
     from = cellAt(land, [Math.min(...xs), Math.min(...ys)]),
@@ -657,7 +578,7 @@ export const suitsFort = (site: NaturalFortSite, lowland = false) =>
  * `grade`. `rough` takes a way of any grade: for land that has no other (§3).
  */
 export function findNaturalFortSite(input: NaturalFortSiteInput, rough = false): NaturalFortSite | undefined {
-  const land = readLand(input),
+  const land = readFortLand(input.heightAt, input.wetAt, input.extentMeters),
     keepShore = input.precinctMeters + 8,
     scratch: Scratch = {
       cost: new Float64Array(land.n * land.n),
@@ -670,14 +591,15 @@ export function findNaturalFortSite(input: NaturalFortSiteInput, rough = false):
       innerRelief <= INNER_RELIEF_MOST_METERS &&
       cells.filter(i => land.slope[i] > INNER_CLIFF_SLOPE).length <= INNER_CLIFF_SHARE * cells.length,
     /** The best site for a castle of `areaM2` a way of `grade` reaches, that way flooded from the frame's edge. */
-    search = (areaM2: number, grade: number, flood: Flood): NaturalFortSite | undefined => {
+    search = (areaM2: number, grade: number, flood: WayFlood): NaturalFortSite | undefined => {
       const count = Math.round(areaM2 / land.step ** 2),
+        spacing = CANDIDATE_STEP_METERS * Math.max(1, Math.sqrt(areaM2 / CANDIDATE_AREA_M2)),
         wards: { cells: number[]; score: number; centre: Point }[] = [];
-      for (let x = -reachRadius; x <= reachRadius; x += CANDIDATE_STEP_METERS)
-        for (let y = -reachRadius; y <= reachRadius; y += CANDIDATE_STEP_METERS) {
+      for (let x = -reachRadius; x <= reachRadius; x += spacing)
+        for (let y = -reachRadius; y <= reachRadius; y += spacing) {
           if (Math.hypot(x, y) > reachRadius) continue;
           const cells = growWard(land, cellAt(land, [x, y]), count, keepShore, scratch);
-          if (!cells?.some(i => Number.isFinite(flood.cost[i]))) continue;
+          if (!cells?.some(i => Number.isFinite(flood.cost[i + flood.cells]))) continue;
           const taken = new Set(cells),
             rated = rateWard(land, cells, p => taken.has(cellAt(land, p)), !!input.lowland),
             off = Math.hypot(...rated.centre) / reachRadius;
@@ -716,9 +638,9 @@ export function findNaturalFortSite(input: NaturalFortSiteInput, rough = false):
       return best;
     };
   for (const grade of grades) {
-    const flood = floodFromEdge(land, grade);
+    const flood = floodWays(land, waysIn(land, input, grade));
     let best: NaturalFortSite | undefined;
-    for (const share of AREA_SHARES) {
+    for (const share of input.redrawn ? FIRST_AREA_SHARES : AREA_SHARES) {
       const site = search(input.areaM2 * share, grade, flood);
       if (site && suitsFort(site, input.lowland)) return site;
       if (site && (!best || site.score > best.score)) best = site;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
@@ -19,7 +20,7 @@ import {
 import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { dispatchVectorGeneration } from "./dispatch";
-import { vectorFortGroundRequest, vectorTerrainRequest } from "./editorCity";
+import { defaultVectorCityChoices, vectorCityRequest, vectorTerrainRequest } from "./editorCity";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
 import { generateVectorTerrain } from "./terrainGeneration";
 
@@ -327,18 +328,40 @@ describe("natural ground of a fort", () => {
     }
   });
 
-  it("is laid only for a fort that asks for it, and is the same for the same seed", () => {
-    const settings = { ...defaultGenerationSettings(), settlementGroup: "fort" as const },
-      frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
-      request = (extra: object) =>
-        vectorFortGroundRequest({ seed: "g", frame, settings: { ...settings, ...extra } }, "g");
-    expect(request({})).toBeUndefined();
-    expect(request({ fortGround: "natural", settlementGroup: "town" })).toBeUndefined();
-    expect(request({ fortGround: "natural", fortTerrain: "off" })).toBeUndefined();
-    const { source, task } = request({ fortGround: "natural", fortTerrain: "spur-fort" })!,
-      [a, b] = [0, 1].map(() => dispatchVectorGeneration(source, task).document);
+  it("is laid for a fort alone, unless its terrain is off, and is the same for the same seed", () => {
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      request = (extra: object) => {
+        const editorInput = {
+          seed: "g",
+          frame,
+          lotOccupancy: 1,
+          settings: {
+            ...defaultGenerationSettings(),
+            settlementGroup: "fort" as const,
+            population: defaultPopulationSettings(200),
+            ...extra
+          }
+        };
+        return vectorCityRequest(
+          editorInput,
+          { ...defaultVectorCityChoices(editorInput), seed: "g", targetPopulation: 200 },
+          () => {
+            throw new Error("editor input expected");
+          }
+        );
+      };
+    expect(request({ settlementGroup: "town" }).task).not.toHaveProperty("ground");
+    const off = request({ fortTerrain: "off" });
+    expect(off.task).not.toHaveProperty("ground");
+    const plain = dispatchVectorGeneration(off.source, { ...off.task, landUse: false }).document;
+    expect(validateVectorDocument(plain)).toEqual([]);
+    expect((plain.environment?.relief?.parts ?? []).some(p => p.kind === "lattice")).toBe(false);
+    const { source, task } = request({ fortTerrain: "spur-fort" }),
+      [a, b] = [0, 1].map(() => dispatchVectorGeneration(source, { ...task, landUse: false }).document);
     expect(a.environment?.relief).toEqual(b.environment?.relief);
     expect(a.environment?.relief?.parts).toHaveLength(1);
+    expect(a.context.fortStronghold).toMatchObject({ archetype: "spur-fort" });
+    expect(a.context.fortStronghold!.castleRiseMeters).toBeGreaterThan(5);
   });
 
   it("keeps an FMG city's own heights under a fort", () => {
@@ -373,7 +396,7 @@ describe("natural ground of a fort", () => {
   });
 
   it("draws lone hills for at most a fifth of inland forts", () => {
-    const drawn = Array.from({ length: 2000 }, (_, i) => resolveFortTerrainArchetype({ seed: `n${i}`, natural: true })),
+    const drawn = Array.from({ length: 2000 }, (_, i) => resolveFortTerrainArchetype({ seed: `n${i}` })),
       lone = drawn.filter(name => name === "summit-crag" || name === "pinnacle" || name === "mesa").length;
     expect(lone / drawn.length).toBeLessThan(0.225);
   });

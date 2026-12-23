@@ -2,12 +2,12 @@ import type { GenerationTimingObserver } from "@/city-editor/generators/generati
 import { generateVectorCompound } from "@/city-editor/generators/vector/compound/pipeline";
 import type { ResolvedSettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeter";
 import { generateVectorSkeleton, type VectorGenerationResult } from "./pipeline";
 import { usesCompoundEngine, vectorSettlementGroupOf } from "./settlementGroup";
-import { generateVectorTerrain, type VectorTerrainTaskSettings } from "./terrainGeneration";
+import { generateVectorTerrain } from "./terrainGeneration";
 import {
   generateVectorUrban,
   generateVectorUrbanAsync,
@@ -19,7 +19,14 @@ import {
 export type VectorDispatchTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
   | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }
-  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean }
+  | {
+      kind: "city";
+      settings: VectorGenerationSettings;
+      urban: VectorUrbanSettings;
+      landUse?: boolean;
+      /** A fort's natural ground: its land is laid first, and the castle found its place on it. */
+      ground?: VectorTerrainTaskSettings;
+    }
   | { kind: "terrain"; settings: VectorTerrainTaskSettings };
 
 export type VectorGenerationEngine = "urban" | "compound";
@@ -64,6 +71,38 @@ const compoundSettings = (source: VectorCityDocument, task: VectorDispatchTask, 
   settlementGroup: vectorTaskSettlementGroup(source, task)
 });
 
+/**
+ * A task's skeleton: a fort on natural ground is laid with its land (docs/plan/ce-meshless-natural-fort-terrain.md §3),
+ * as the city's request asks or as the fort generated again stands; every other city by the skeleton engine.
+ */
+function taskSkeleton(
+  source: VectorCityDocument,
+  task: Extract<VectorDispatchTask, { kind: "skeleton" | "city" }>,
+  run: VectorDispatchRun
+): VectorGenerationResult {
+  const again = source.generation?.ground,
+    ground = task.kind === "city" ? task.ground : task.settings.settlement === "fort" ? again : undefined;
+  if (!ground?.fort)
+    return generateVectorSkeleton(
+      source,
+      task.settings,
+      run.skeletonTimings,
+      undefined,
+      task.kind === "city" ? { urbanFollows: true } : undefined
+    );
+  const population = task.kind === "city" ? task.urban.population : source.context.targetPopulation;
+  return generateVectorTerrain(
+    source,
+    {
+      ...ground,
+      seed: task.settings.seed,
+      ...(ground.descriptor || !source.site?.descriptor ? {} : { descriptor: source.site.descriptor }),
+      fort: { ...ground.fort, castle: task.settings, population }
+    },
+    run.skeletonTimings
+  );
+}
+
 /** The town or compound on a skeleton generated just before, by the task's engine. */
 export function dispatchVectorUrban(
   skeleton: VectorCityDocument,
@@ -89,11 +128,9 @@ export function dispatchVectorGeneration(
   run: VectorDispatchRun = {}
 ): VectorGenerationResult {
   if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
-  if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
+  if (task.kind === "skeleton") return taskSkeleton(source, task, run);
   if (task.kind === "urban") return { document: dispatchVectorUrban(source, task, run), stages: [] };
-  const skeleton = generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, {
-    urbanFollows: true
-  }).document;
+  const skeleton = taskSkeleton(source, task, run).document;
   return { document: dispatchVectorUrban(skeleton, task, run), stages: [] };
 }
 
@@ -105,11 +142,8 @@ export async function dispatchVectorGenerationAsync(
   run: VectorDispatchRun = {}
 ): Promise<VectorGenerationResult> {
   if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
-  if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
-  const skeleton =
-    task.kind === "city"
-      ? generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, { urbanFollows: true }).document
-      : source;
+  if (task.kind === "skeleton") return taskSkeleton(source, task, run);
+  const skeleton = task.kind === "city" ? taskSkeleton(source, task, run).document : source;
   const settings = task.kind === "city" ? task.urban : task.settings;
   let document: VectorCityDocument;
   if (vectorGenerationEngine(skeleton, task) === "compound") {

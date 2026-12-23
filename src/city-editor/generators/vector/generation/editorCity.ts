@@ -5,7 +5,7 @@ import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { SettlementGroup, TerrainGenerationSettings } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { DEFAULT_VECTOR_FRAME_LIMIT, type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
@@ -15,7 +15,6 @@ import {
   usesCompoundEngine,
   vectorSettlementWallLess
 } from "./settlementGroup";
-import type { VectorTerrainTaskSettings } from "./terrainGeneration";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
 import { vectorWallChoice } from "./wallShape";
@@ -45,7 +44,13 @@ export interface VectorCityChoices {
 
 export type VectorCityRequest = {
   source: VectorCityDocument;
-  task: { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings };
+  task: {
+    kind: "city";
+    settings: VectorGenerationSettings;
+    urban: VectorUrbanSettings;
+    /** A fort's natural ground, laid with its castle in place of a skeleton on `source`. */
+    ground?: VectorTerrainTaskSettings;
+  };
   /** The wall the editor's settings resolved, which the panel shows. */
   editorWall?: VectorGenerationSettings["wall"];
 };
@@ -121,8 +126,10 @@ export function vectorCityRequest(
       targetPopulation: target
     }
   };
-  const source =
-    editorInput && editorSettings
+  const ground = editorInput && editorSettings && fortGround(editorInput, editorSettings, choices.seed);
+  const source = ground
+    ? fortSource(ground, editorSettings)
+    : editorInput && editorSettings
       ? vectorInputFromEditor({
           ...editorInput,
           seed: choices.seed,
@@ -176,10 +183,20 @@ export function vectorCityRequest(
         // The compound engine is told its group (plan §4.0); the town engine runs as before without it.
         ...(usesCompoundEngine(group) ? { settlementGroup: group } : {}),
         ...vectorPlotSettings(plotFabric, choices.compactBlockScale)
-      }
+      },
+      ...(ground ? { ground } : {})
     },
     editorWall: editorWall?.wall
   };
+}
+
+/** The blank source a fort's land is laid on, with what was asked for. */
+function fortSource(ground: VectorTerrainTaskSettings, settings: VectorEditorGenerationInput["settings"]) {
+  const doc = createVectorDocument(ground.seed, ground.extentMeters ?? 1200),
+    { descriptor: _descriptor, ...requested } = settings;
+  if (ground.historicalPeriod) doc.context.historicalPeriod = ground.historicalPeriod;
+  doc.context.requestedSettings = JSON.parse(JSON.stringify(requested));
+  return doc;
 }
 
 export interface VectorTerrainChoices {
@@ -225,19 +242,16 @@ export function vectorTerrainRequest(
 }
 
 /**
- * A fort's natural ground, asked for by `fortGround: "natural"`; undefined where the fort is generated as before. Its
- * castle is laid where the ground suits it (docs/plan/ce-meshless-natural-fort-terrain.md §10, N2).
+ * A fort's natural ground (docs/plan/ce-meshless-natural-fort-terrain.md §4): the country its landform names, or an FMG
+ * burg's own heights. Undefined for any other group, and for a fort whose terrain was chosen another way
+ * (`fortTerrain: "off"`, a terrain template).
  */
-export function vectorFortGroundRequest(
-  editorInput: VectorEditorGenerationInput | undefined,
-  seed: string,
-  settlementGroup?: SettlementGroup,
-  targetPopulation?: number
-): VectorTerrainRequest | undefined {
-  const settings = editorInput?.settings;
-  if (settings?.fortGround !== "natural") return undefined;
-  const group = resolveVectorSettlementGroup({ ...settings, ...(settlementGroup ? { settlementGroup } : {}) });
-  if (group !== "fort") return undefined;
+function fortGround(
+  editorInput: VectorEditorGenerationInput,
+  settings: VectorEditorGenerationInput["settings"],
+  seed: string
+): VectorTerrainTaskSettings | undefined {
+  if (resolveVectorSettlementGroup(settings) !== "fort") return undefined;
   const { descriptor, config } = settings,
     river = descriptor ? descriptor.rivers.length > 0 : config.rivers.length > 0,
     sea = descriptor ? descriptor.waterbody?.kind === "ocean" : config.coast !== "none",
@@ -247,36 +261,15 @@ export function vectorFortGroundRequest(
       hasRivers: river,
       hasCoast: sea,
       castleStyle: settings.castle?.style,
-      siteTerrain: settings.castle?.siteTerrain,
       approachMode: settings.castle?.approachMode,
       elevationPreset: settings.elevationPreset,
-      terrainTemplate: settings.terrainField?.template,
-      natural: true
+      terrainTemplate: settings.terrainField?.template
     });
   if (!landform) return undefined;
-  const request = vectorTerrainRequest(editorInput, {
-    seed,
-    // An FMG city keeps its own heights (§8); the landform is drawn only where the map gives none.
-    terrainGeneration: {}
-  });
-  const population = targetPopulation ?? settings.population?.targetPopulation ?? descriptor?.burg.population ?? 0,
-    choice = vectorWallChoice(
-      {
-        ...settings,
-        settlementGroup: "fort",
-        ...(settings.population ? { population: { ...settings.population, targetPopulation: population } } : {})
-      },
-      seed,
-      request.task.settings.historicalPeriod ?? "highMedieval",
-      editorInput!.frame.extentMeters
-    );
-  request.task.settings.fort = {
-    landform,
-    reliefClass: settings.fortRelief,
-    river,
-    sea,
-    population,
-    ...(choice.castle ? { castle: { ...DEFAULT_VECTOR_GENERATION, seed, ...choice } } : {})
-  };
-  return request;
+  // An FMG city keeps its own heights (§8); the landform is drawn only where the map gives none.
+  const { task } = vectorTerrainRequest({ ...editorInput, settings }, { seed, terrainGeneration: {} });
+  // Kept with the city as plain JSON.
+  return JSON.parse(
+    JSON.stringify({ ...task.settings, fort: { landform, reliefClass: settings.fortRelief, river, sea } })
+  ) as VectorTerrainTaskSettings;
 }

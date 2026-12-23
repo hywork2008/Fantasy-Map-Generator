@@ -7,7 +7,7 @@ self.onmessage = ({ data }: MessageEvent<VectorRecipe>) => {
     const { document } = dispatchVectorGeneration(
       data.input,
       data.urban
-        ? { kind: "city", settings: data.skeleton, urban: data.urban }
+        ? { kind: "city", settings: data.skeleton, urban: data.urban, ...(data.ground ? { ground: data.ground } : {}) }
         : { kind: "skeleton", settings: data.skeleton }
     );
     self.postMessage({ document });

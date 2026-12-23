@@ -214,8 +214,11 @@ export function vectorStreetSurface(
     squares?: readonly Point[][];
     /** What stands on the squares and streets (stalls, buildings, plinths): no flight of steps is put there. */
     squareObstacles?: readonly Point[][];
+    /** The level of a road that holds its own height, null elsewhere (natural fort terrain §6.3): it is graded no more. */
+    heldLevel?: (point: Point) => number | null;
   }
 ): VectorStreetSurface {
+  const held = options.heldLevel ?? (() => null);
   const town = new Bins<Point>();
   for (const p of options.townPoints)
     town.add(p, p[0] - TOWN_REACH_METERS, p[1] - TOWN_REACH_METERS, p[0] + TOWN_REACH_METERS, p[1] + TOWN_REACH_METERS);
@@ -227,12 +230,13 @@ export function vectorStreetSurface(
     boundaries: Point[] = [];
   for (const ribbon of ribbons) {
     if (ribbon.centerline.length < 2) continue;
-    const points = resample(ribbon.centerline);
+    const points = resample(ribbon.centerline),
+      stretch = (p: Point) => (held(p) !== null ? "held" : inTown(p) ? "town" : "highway");
     let start = 0;
     for (let i = 1; i <= points.length; i++) {
-      if (i < points.length && inTown(points[i]) === inTown(points[start])) continue;
+      if (i < points.length && stretch(points[i]) === stretch(points[start])) continue;
       const part = points.slice(start, Math.min(points.length, i + 1));
-      if (part.length >= 2) {
+      if (part.length >= 2 && stretch(points[start]) !== "held") {
         if (inTown(points[start])) runs.push(newRun(ribbon, part));
         else highways.push({ ...ribbon, centerline: part });
         if (i < points.length) boundaries.push(points[i]);
@@ -298,6 +302,12 @@ export function vectorStreetSurface(
       }
   for (const head of options.bridgeHeads ?? [])
     candidates.push({ center: head.point, radius: head.widthMeters / 2 + 0.5, z: head.level, fixed: true });
+  // A street ending on a road that holds its height meets it there.
+  for (const run of runs)
+    for (const point of [run.points[0], run.points[run.points.length - 1]]) {
+      const level = held(point);
+      if (level !== null) candidates.push({ center: point, radius: run.half + 0.5, z: level, fixed: true });
+    }
   for (const gate of options.gates ?? [])
     candidates.push({ center: gate.point, radius: gate.widthMeters / 2 + 0.5, z: gate.level, fixed: true });
 
@@ -608,6 +618,8 @@ export function vectorStreetSurface(
   };
 
   const surface = (p: Point, footway: boolean): StreetHit | null => {
+    const level = held(p);
+    if (level !== null) return { z: level, kind: "highway" };
     const notch = notchAt(p);
     if (notch) return { z: notch.level(p), kind: "square" };
     const square = squareAt(p);
@@ -693,7 +705,8 @@ export function vectorStreetSurface(
   );
   notches = steps.notches;
 
-  const noStreets = runs.length === 0 && junctions.length === 0 && highways.length === 0 && squares.length === 0;
+  const noStreets =
+    !options.heldLevel && runs.length === 0 && junctions.length === 0 && highways.length === 0 && squares.length === 0;
 
   return {
     roadAt: noStreets ? () => null : p => surface(p, false)?.z ?? null,

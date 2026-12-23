@@ -102,12 +102,6 @@ export const FORT_APPROACH_SPECS: Readonly<Record<ResolvedFortApproachMode, Fort
   }
 };
 
-/**
- * The ground a stronghold's way up leaves its rock on (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §9): a
- * saddle at the neck, a broad tail or back, or a narrow ridge falling away on both sides.
- */
-export type StrongholdAccessKind = "neck" | "tail" | "ridge";
-
 export interface ResolveFortApproachInput {
   explicit?: FortApproachMode;
   terrain: Exclude<CastleSiteTerrain, "auto">;
@@ -115,8 +109,6 @@ export interface ResolveFortApproachInput {
   isMotte: boolean;
   hasMoat: boolean;
   seed: string;
-  /** A stronghold's way up: where given, it decides the automatic approach in place of the site terrain. */
-  strongholdAccess?: StrongholdAccessKind;
 }
 
 function drawWeighted<T extends string>(rng: ReturnType<typeof makeRng>, weights: Record<T, number>): T {
@@ -208,12 +200,6 @@ export function resolveFortApproachMode(input: ResolveFortApproachInput): Resolv
   if (!input.isFort || input.isMotte) return undefined;
 
   const rng = makeRng(`${input.seed}:fort:approachMode`);
-  // A stronghold's way up (§9): a neck is cut by a ditch, bridged or guarded by a barbican; a tail or back is climbed
-  // by a ramp; a narrow ridge is crossed on a viaduct.
-  if (input.strongholdAccess === "neck")
-    return drawWeighted(rng, { "crag-viaduct": 45, "barbican-moat": 40, "graded-ramp": 15 });
-  if (input.strongholdAccess === "tail") return drawWeighted(rng, { "graded-ramp": 70, "barbican-moat": 30 });
-  if (input.strongholdAccess === "ridge") return drawWeighted(rng, { "crag-viaduct": 75, "graded-ramp": 25 });
   if (input.terrain === "cliff-crag") {
     return drawWeighted(rng, { "crag-viaduct": 65, "graded-ramp": 20, "barbican-moat": 15 });
   }

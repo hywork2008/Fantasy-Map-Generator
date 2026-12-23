@@ -1,5 +1,7 @@
 # CE meshless 砦（`fort`）の敷地・中心配置・地形生成の再設計書
 
+> **2026-12-23 の注意**: 城の場所の決め方は [ce-meshless-natural-fort-terrain.md](./ce-meshless-natural-fort-terrain.md) の §5.1・§13、登城路は §6・§14 に置き換えた。生成の処理は消した。
+
 - 作成日: 2026-12-16
 - 状態: 設計確定（2026-12-16、判断 1〜4 確定。ただし実装着手の前に、CE meshless パネル UI 再構成を先行実施する）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）における敷地（`site.domain`）・中心配置・山麓街道・要害地形（`strongholdBlueprint.ts`・`strongholdRelief.ts`・`rockMass.ts`）・登城路（`castle.ts`）・城外軍営（`compound/fortCompound.ts`・`compound/siting.ts`）

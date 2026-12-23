@@ -1,5 +1,6 @@
 import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { FORT_RELIEF_SETTINGS, FORT_TERRAIN_ARCHETYPES } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
@@ -30,6 +31,24 @@ const id = (v: unknown): v is string =>
   typeof v === "string" &&
   /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$/.test(v) &&
   !["__proto__", "constructor", "prototype"].includes(v);
+/** The choices a fort's natural ground was laid from, in a saved document or a shared recipe. */
+export function vectorFortGround(v: unknown): boolean {
+  return (
+    keys(v, "seed,fort", "extentMeters,historicalPeriod,descriptor,terrainGeneration,forestSettings,reliefScale") &&
+    object(v) &&
+    typeof v.seed === "string" &&
+    v.seed.length <= 256 &&
+    (v.extentMeters === undefined || (finite(v.extentMeters) && v.extentMeters >= 100 && v.extentMeters <= 20000)) &&
+    (v.reliefScale === undefined || (finite(v.reliefScale) && v.reliefScale >= 0 && v.reliefScale <= 20)) &&
+    ["descriptor", "terrainGeneration", "forestSettings"].every(k => v[k] === undefined || object(v[k])) &&
+    keys(v.fort, "landform,river,sea", "reliefClass") &&
+    object(v.fort) &&
+    (FORT_TERRAIN_ARCHETYPES as readonly unknown[]).includes(v.fort.landform) &&
+    typeof v.fort.river === "boolean" &&
+    typeof v.fort.sea === "boolean" &&
+    (v.fort.reliefClass === undefined || (FORT_RELIEF_SETTINGS as readonly unknown[]).includes(v.fort.reliefClass))
+  );
+}
 export function validateVectorGeneration(doc: VectorCityDocument): string[] {
   const errors: string[] = [];
   const s = doc.site,
@@ -94,8 +113,10 @@ export function validateVectorGeneration(doc: VectorCityDocument): string[] {
       !s ||
       !keys(
         g,
-        "algorithm,sourceRevision,settings,pathRevisions,connectionFingerprint,blocks,diagnostics,inputRevision,inputNodes"
+        "algorithm,sourceRevision,settings,pathRevisions,connectionFingerprint,blocks,diagnostics,inputRevision,inputNodes",
+        "ground"
       ) ||
+      (g.ground !== undefined && !vectorFortGround(g.ground)) ||
       g.algorithm !== "vector-skeleton-v1" ||
       !Number.isSafeInteger(g.sourceRevision) ||
       !Number.isSafeInteger(g.inputRevision) ||

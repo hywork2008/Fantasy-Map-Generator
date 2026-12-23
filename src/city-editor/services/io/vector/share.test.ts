@@ -71,7 +71,7 @@ describe("meshless shares", () => {
     ).toBeNull();
   });
 
-  it("persists fortTerrain and two-tier lattices across save/load, document shares and recipe shares (Phase T5)", () => {
+  it("keeps a fort's landform and natural ground across save/load, document shares and recipe shares (Phase T5)", () => {
     const settings = {
       ...defaultGenerationSettings(),
       settlementGroup: "fort" as const,
@@ -96,13 +96,12 @@ describe("meshless shares", () => {
     const doc = dispatchVectorGeneration(req.source, req.task).document;
     expect(validateVectorDocument(doc)).toEqual([]);
     expect(doc.context.requestedSettings?.fortTerrain).toBe("spur-fort");
-    expect(doc.generation?.settings.fortTerrain).toBe("spur-fort");
+    expect(doc.generation?.ground?.fort?.landform).toBe("spur-fort");
 
     // Save/load JSON round-trip.
     const reloaded = parseVectorDocument(serializeVectorDocument(doc))!;
     expect(reloaded).not.toBeNull();
-    expect(reloaded.generation?.settings.fortTerrain).toBe("spur-fort");
-    expect(reloaded.environment?.relief?.parts.filter(p => p.kind === "lattice")).toHaveLength(2);
+    expect(reloaded).toEqual(doc);
 
     // Document share round-trip.
     const docDecoded = decodeVectorShare(
@@ -114,20 +113,15 @@ describe("meshless shares", () => {
         stage: "housing"
       })
     );
-    expect(docDecoded?.mode === "document" && docDecoded.document.generation?.settings.fortTerrain).toBe("spur-fort");
+    expect(docDecoded?.mode === "document" && docDecoded.document.generation?.ground?.fort?.landform).toBe("spur-fort");
 
-    // Recipe share round-trip & invalid/non-fort fortTerrain rejection.
-    const recipe = {
-      input: req.source,
-      skeleton: doc.generation!.settings,
-      urban: doc.urban!.settings
-    };
-    expect(recipe.skeleton.fortTerrain).toBe("spur-fort");
-    expect(recipe.input.environment?.relief?.parts.filter(p => p.kind === "lattice")).toHaveLength(2);
+    // Recipe share round-trip & invalid/non-fort ground rejection.
+    const recipe = vectorRecipe(doc);
+    expect(recipe.ground).toEqual(doc.generation!.ground);
     const recipeDecoded = decodeVectorShare(
       encodeVectorShare({ kind: "fmg-vector-city-share", version: 1, mode: "recipe", recipe })
     );
-    expect(recipeDecoded?.mode === "recipe" && recipeDecoded.recipe.skeleton.fortTerrain).toBe("spur-fort");
+    expect(recipeDecoded?.mode === "recipe" && recipeDecoded.recipe.ground).toEqual(recipe.ground);
 
     const rawShareHash = (payload: unknown) => {
       const gz = gzipSync(strToU8(JSON.stringify(payload)));
@@ -141,7 +135,10 @@ describe("meshless shares", () => {
           kind: "fmg-vector-city-share",
           version: 1,
           mode: "recipe",
-          recipe: { ...recipe, skeleton: { ...recipe.skeleton, fortTerrain: "bogus" } }
+          recipe: {
+            ...recipe,
+            ground: { ...recipe.ground!, fort: { ...recipe.ground!.fort!, landform: "bogus" } }
+          }
         })
       )
     ).toBeNull();

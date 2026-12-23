@@ -767,6 +767,9 @@ export function vectorRenderData(
           )
         ],
         bridgeHeads: terrain.bridgeHeads,
+        ...(doc.environment?.relief?.earthworks.some(w => w.kind === "road-grade" && w.pathId !== undefined)
+          ? { heldLevel: terrain.roadLevelAt }
+          : {}),
         gates: vectorGateFloors(doc),
         // Market places are level ground of their own: one plane each (§5.3).
         squares: Object.values(doc.environment?.features ?? {})

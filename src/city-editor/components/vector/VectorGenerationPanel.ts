@@ -11,7 +11,6 @@ import { vectorCompoundBreakdown } from "@/city-editor/generators/vector/compoun
 import { FORT_MAX_POPULATION } from "@/city-editor/generators/vector/generation/castleChoice";
 import {
   vectorCityRequest,
-  vectorFortGroundRequest,
   vectorPlotSettings,
   vectorTerrainRequest
 } from "@/city-editor/generators/vector/generation/editorCity";
@@ -855,16 +854,6 @@ export function createVectorGenerationPanel(
           reliefScale: editorInput?.settings.elevationRelief
         });
         run(task, "terrain", source);
-        return;
-      }
-      const fortGround = vectorFortGroundRequest(
-        editorInput,
-        seed.value,
-        settlementGroup.value as SettlementGroup,
-        Number(population.value)
-      );
-      if (fortGround) {
-        run(fortGround.task, "terrain", fortGround.source);
         return;
       }
       const { source, task, editorWall } = vectorCityRequest(

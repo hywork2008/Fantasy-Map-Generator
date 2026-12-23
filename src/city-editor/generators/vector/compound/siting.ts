@@ -33,13 +33,69 @@ const CAMP_STREET_MAX_METERS = 160;
 const CAMP_STREETS_MAX = 16;
 const CAMP_STREETS_AT_ONCE = 2;
 
+/** A road's bend is built along where it leaves its chord no more than this. */
+const BEND_SAG_METERS = 2.5;
+
+/** A block with the frontage along a road's gentle bends joined: each run of short pieces as its chord, set in clear of
+ * the road where the bend swells into the block. */
+function withBendFrontage(block: VectorBlock): VectorBlock {
+  const pieces = [...block.frontage],
+    joined: VectorBlock["frontage"] = [],
+    meets = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05;
+  while (pieces.length) {
+    const first = pieces.shift()!,
+      run: Point[] = [first.from, first.to];
+    for (;;) {
+      const next = pieces.findIndex(
+        f => f.pathId === first.pathId && (meets(f.from, run.at(-1)!) || meets(f.to, run.at(-1)!))
+      );
+      if (next < 0) break;
+      const f = pieces[next],
+        to = meets(f.from, run.at(-1)!) ? f.to : f.from,
+        [a, b] = [run[0], to],
+        length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      if (
+        [...run.slice(1)].some(
+          p => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / length > BEND_SAG_METERS
+        )
+      )
+        break;
+      run.push(to);
+      pieces.splice(next, 1);
+    }
+    const a = run[0],
+      b = run.at(-1)!,
+      length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (run.length === 2 || length < 1e-3) {
+      joined.push(first);
+      continue;
+    }
+    let normal: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+    const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      deep = BEND_SAG_METERS + 1;
+    if (!containsRegion([block], [middle[0] + normal[0] * deep, middle[1] + normal[1] * deep]))
+      normal = [-normal[0], -normal[1]];
+    const swell = Math.max(0, ...run.map(p => (p[0] - a[0]) * normal[0] + (p[1] - a[1]) * normal[1]));
+    joined.push({
+      pathId: first.pathId,
+      from: [a[0] + normal[0] * swell, a[1] + normal[1] * swell],
+      to: [b[0] + normal[0] * swell, b[1] + normal[1] * swell],
+      lengthMeters: length
+    });
+  }
+  return { ...block, frontage: joined };
+}
+
 /** The land the camp and the huts stand on: the land blocks clear of the castle's precinct and the open ground
  * before it (its glacis), and of every feature, its outposts on its way up among them (scattered castle §5.3); with no
  * bridge over its waters, those on the castle's own bank (plan §5.2.1 (c)). */
 export function campLand(doc: VectorCityDocument, gate: Point) {
-  const blocks = deriveVectorBlocks(doc, [...featureReservations(doc), ...vectorCastleGlacis(doc)]),
+  const derived = deriveVectorBlocks(doc, [...featureReservations(doc), ...vectorCastleGlacis(doc)]),
+    // A natural fort's roads wind with the ground: the camp stands along their gentle bends as along straight ones.
+    blocks = doc.generation?.ground ? derived.map(withBendFrontage) : derived,
     water = allVectorWater(doc);
-  if (Object.keys(doc.connections.bridges).length || !water.length) return blocks;
+  // A natural fort's roads keep to its bank or cross on their own bridges: what they front is reached.
+  if (doc.generation?.ground || Object.keys(doc.connections.bridges).length || !water.length) return blocks;
   const banks = regionBoolean(doc.site!.domain, water, "difference"),
     home = banks.filter(p => containsRegion([p], gate)),
     ownBank = home.length ? home : banks.filter(p => containsRegion([p], doc.site!.center));

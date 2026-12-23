@@ -235,6 +235,13 @@ export type VectorEarthwork =
        * gate, where it comes down from the gate's floor onto the slope (redesign N2).
        */
       maxFillMeters?: number;
+      /** Most the roadbed may be cut into the ground (m); unset is 1.5 m. */
+      maxCutMeters?: number;
+      /**
+       * The road whose height this is (docs/plan/ce-meshless-natural-fort-terrain.md §6.3): the ground, the 3D road and
+       * the audits all read `elevationsMeters`, and nothing grades that road again. Unset on documents saved before.
+       */
+      pathId?: string;
     };
 
 /** How rivers shape the terrain (`carve-valley` opens a 1:6 valley; `follow-heightmap` grades only narrow banks). */

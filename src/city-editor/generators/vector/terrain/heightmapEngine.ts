@@ -4,12 +4,8 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { PointTerrainPart } from "@/city-editor/types/terrain";
 import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
 
-/** Outer coarse grid resolution (33 x 33) covering `rangeExtentMeters` for fort strongholds. */
-export const FORT_COARSE_GRID_SIZE = 33;
 /** Inner fine grid resolution (65 x 65) covering the town-scale stronghold area. */
 export const FORT_FINE_GRID_SIZE = 65;
-/** Default border ring width tapered strictly to 0 m on the inner fine lattice. */
-export const FORT_FINE_EDGE_MASK_CELLS = 3;
 /** Standard single-tier heightmap grid resolution (129 x 129) for Terrain mode. */
 export const TERRAIN_STANDARD_GRID_SIZE = 129;
 
@@ -205,38 +201,6 @@ export interface SingleTierHeightmapResult {
   computeMs: number;
   minMeters: number;
   maxMeters: number;
-}
-
-export interface TwoTierLatticeInput {
-  seed: string;
-  center: Point;
-  rangeExtentMeters: number;
-  townExtentMeters: number;
-  ops: readonly HeightmapOp[];
-  erosion?: HeightmapErosionOptions;
-  coarseSize?: number;
-  fineSize?: number;
-  fineEdgeMaskCells?: number;
-  /** Center the inner residual around 0 m while preserving exact 0 m borders (FMG 17x17 overlay mode). */
-  zeroMeanFine?: boolean;
-  /** Emit only the fine residual lattice (used when an existing coarse lattice like `fmgRelief` is already present). */
-  fineOnly?: boolean;
-  /** Optional extra padding added to the outer coarse grid span so origin shifting never exposes clamped edges. */
-  coarsePadMeters?: number;
-  /** Optional hook invoked right after ops + erosion on each grid tier (e.g., sea-level clamping or relief capping). */
-  postErode?: (grid: HeightmapGrid, tier: "coarse" | "fine") => void;
-  seedTag?: string;
-}
-
-export interface TwoTierLatticeResult {
-  coarse?: VectorReliefLatticePart;
-  fine: VectorReliefLatticePart;
-  parts: VectorReliefLatticePart[];
-  townSpanMeters: number;
-  coarseJsonChars: number;
-  fineJsonChars: number;
-  totalJsonChars: number;
-  computeMs: number;
 }
 
 const DC8 = new Int32Array([-1, 1, 0, 0, -1, 1, -1, 1]);
@@ -1438,96 +1402,5 @@ export function buildHeightmapLattice(input: SingleTierHeightmapInput): SingleTi
     computeMs: performance.now() - started,
     minMeters: Number.isFinite(minMeters) ? minMeters : 0,
     maxMeters: Number.isFinite(maxMeters) ? maxMeters : 0
-  };
-}
-
-/**
- * Generate the two-tier `VectorReliefLatticePart` set for CE meshless strongholds:
- * - Outer coarse lattice (33x33) spanning `rangeExtentMeters`
- * - Inner fine residual lattice (65x65) spanning `min(rangeExtentMeters, max(1200, townExtentMeters * 1.5))`
- */
-export function buildTwoTierHeightmapLattices(input: TwoTierLatticeInput): TwoTierLatticeResult {
-  const started = performance.now();
-  const coarseSize = input.coarseSize ?? FORT_COARSE_GRID_SIZE;
-  const fineSize = input.fineSize ?? FORT_FINE_GRID_SIZE;
-  const edgeMaskCells = input.fineEdgeMaskCells ?? FORT_FINE_EDGE_MASK_CELLS;
-  const townSpanMeters = Math.min(input.rangeExtentMeters, Math.max(1200, input.townExtentMeters * 1.5));
-  const seedTag = input.seedTag ?? "fort-terrain:ops";
-
-  let coarse: VectorReliefLatticePart | undefined;
-  if (!input.fineOnly) {
-    const coarseSpan = Math.max(input.rangeExtentMeters, townSpanMeters) + Math.max(0, input.coarsePadMeters ?? 0);
-    const coarseGrid = createHeightmapGrid(input.center, coarseSpan, coarseSize);
-    applyHeightmapOps(coarseGrid, input.ops, input.seed, seedTag);
-    applyHeightmapErosion(coarseGrid, { hydroIterations: 0, thermalIterations: 1, ...(input.erosion ?? {}) });
-    input.postErode?.(coarseGrid, "coarse");
-    coarse = gridToLatticePart(coarseGrid);
-  }
-
-  const fineGrid = createHeightmapGrid(input.center, townSpanMeters, fineSize);
-  applyHeightmapOps(fineGrid, input.ops, input.seed, seedTag);
-  applyHeightmapErosion(fineGrid, input.erosion);
-  input.postErode?.(fineGrid, "fine");
-
-  if (coarse) {
-    for (let r = 0; r < fineGrid.rows; r++) {
-      for (let c = 0; c < fineGrid.columns; c++) {
-        const idx = r * fineGrid.columns + c;
-        fineGrid.elevations[idx] -= sampleLatticeHeight(coarse, cellWorldPoint(fineGrid, c, r));
-      }
-    }
-  }
-
-  if (input.zeroMeanFine) {
-    let sum = 0;
-    for (let i = 0; i < fineGrid.elevations.length; i++) sum += fineGrid.elevations[i];
-    const mean = sum / fineGrid.elevations.length;
-    for (let i = 0; i < fineGrid.elevations.length; i++) fineGrid.elevations[i] -= mean;
-  }
-
-  applyEdgeMask(fineGrid, edgeMaskCells, 1);
-
-  if (input.zeroMeanFine) {
-    let maskedSum = 0;
-    let weightSum = 0;
-    for (let r = 0; r < fineGrid.rows; r++) {
-      const dr = Math.min(r, fineGrid.rows - 1 - r);
-      for (let c = 0; c < fineGrid.columns; c++) {
-        const dc = Math.min(c, fineGrid.columns - 1 - c);
-        const edgeDist = Math.min(dr, dc);
-        const w = edgeDist >= edgeMaskCells ? 1 : smoothstep(edgeDist / Math.max(1, edgeMaskCells));
-        maskedSum += fineGrid.elevations[r * fineGrid.columns + c];
-        weightSum += w;
-      }
-    }
-    if (weightSum > 1) {
-      const shift = maskedSum / weightSum;
-      for (let r = 0; r < fineGrid.rows; r++) {
-        const dr = Math.min(r, fineGrid.rows - 1 - r);
-        for (let c = 0; c < fineGrid.columns; c++) {
-          const dc = Math.min(c, fineGrid.columns - 1 - c);
-          const edgeDist = Math.min(dr, dc);
-          if (edgeDist <= 0) continue;
-          const w = edgeDist >= edgeMaskCells ? 1 : smoothstep(edgeDist / Math.max(1, edgeMaskCells));
-          fineGrid.elevations[r * fineGrid.columns + c] -= shift * w;
-        }
-      }
-    }
-  }
-
-  const fine = gridToLatticePart(fineGrid);
-  const parts = coarse ? [coarse, fine] : [fine];
-  const coarseJsonChars = coarse ? JSON.stringify(coarse).length : 0;
-  const fineJsonChars = JSON.stringify(fine).length;
-
-  return {
-    ...(coarse ? { coarse } : {}),
-    fine,
-    parts,
-    townSpanMeters,
-    coarseJsonChars,
-    fineJsonChars,
-    totalJsonChars: coarseJsonChars + fineJsonChars,
-    computeMs: performance.now() - started
   };
 }

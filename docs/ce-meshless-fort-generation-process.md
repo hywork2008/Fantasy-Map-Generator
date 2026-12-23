@@ -1,5 +1,32 @@
 # CE meshless 砦（`fort`）地図生成プロセス
 
+> **2026-12-23 の注意**: 砦の生成は、[ce-meshless-natural-fort-terrain.md](plan/ce-meshless-natural-fort-terrain.md) の作り方に替わった。今の流れは次の「0. 今の流れ」である。§1 から後は前の作り方の記録で、消した処理（`strongholdBlueprint.ts`・`strongholdRelief.ts`・`planCastleTiers` など）を含む。前の保存データを読む時の参考に残す。
+
+## 0. 今の流れ（2026-12-23 から）
+
+順番は **地形 → 城 → 道 → 軍営** である。
+
+```text
+vectorCityRequest(editorInput, choices)                         [editorCity.ts]
+  └─ fortGround()       立地の型・比高・川・海を選ぶ → task.ground
+
+dispatchVectorGeneration(source, task)                          [dispatch.ts]
+  ├─ generateVectorTerrain(source, ground + castle)             [terrainGeneration.ts]
+  │    ├─ [1] 自然の地形（FMG の町は地図の標高）と川・海         [naturalFortGround.ts, landscapeEvolution.ts, heightmapHydrology.ts]
+  │    ├─ [2] 城の場所と、そこへ着く道の線                       [naturalFortSite.ts, fortLand.ts]
+  │    │        よい場所が無ければ [1] から引き直す（最大 6 回）
+  │    ├─ [3] 地面に沿う城壁・建物・城門アプローチ               [naturalFort.ts, castle.ts, castleFooting.ts, castleScarp.ts]
+  │    ├─ [4] 登城路と街道の高さの列を解き、路盤として保存       [fortRoads.ts, fortLand.ts]
+  │    └─ [5] 森
+  └─ generateVectorCompound(skeleton)                           [compound/pipeline.ts]
+       └─ [6] 城に入りきらない人の軍営と小屋                     [compound/fortCompound.ts, compound/siting.ts]
+```
+
+- 道の高さは `vectorTerrain(doc).roadLevelAt` が返す。地面・2D・3D・監査が同じ値を読む。
+- `fortTerrain: "off"`（既定は `auto`）と、地形の型（`terrainField.template`）を選んだ砦は、この流れを通らず、`generateVectorSkeleton` で平地か選んだ地形に建つ。
+
+---
+
 > `vectorCityRequest()` / `dispatchVectorGeneration()` を起点とする、現在の CE meshless `fort`（`settlementGroup === "fort"`）の地形・道路・城郭・出丸・軍営生成および 3D 標高評価の流れ。
 > 最終確認: 2026-12-18（`editorCity.ts`, `editorInput.ts`, `wallShape.ts`, `fortCurtain.ts`, `input.ts`, `syntheticCrossings.ts`, `strongholdBlueprint.ts`, `strongholdRelief.ts`, `rockMass.ts`, `relief.ts`, `reliefRoutes.ts`, `terrain.ts`, `dispatch.ts`, `pipeline.ts`, `castle.ts`, `castleTiers.ts`, `castleTierPlan.ts`, `castleOutposts.ts`, `castleOutpostWorks.ts`, `fortApproach.ts`, `compound/pipeline.ts`, `compound/fortCompound.ts`, `compound/siting.ts`, `landUse.ts`, `mapCrop.ts`, `renderData.ts`）
 >
