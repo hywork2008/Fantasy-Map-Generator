@@ -39,6 +39,7 @@ import { createVectorMarketAreaPanel } from "./VectorMarketAreaPanel";
 import { createVectorObjectPanel } from "./VectorObjectPanel";
 import { createVectorPlacementPanel } from "./VectorPlacementPanel";
 import { createVectorPresentationPanel, vectorViewExtent } from "./VectorPresentationPanel";
+import { createVectorReferenceOverlayPanel } from "./VectorReferenceOverlayPanel";
 import { createVectorShipPanel } from "./VectorShipPanel";
 import { createVectorTerrainSculptPanel } from "./VectorTerrainSculptPanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
@@ -209,6 +210,7 @@ export function mountVectorCityEditor(
   let generationPanel: ReturnType<typeof createVectorGenerationPanel> | undefined;
   let citySettingsPanel: ReturnType<typeof createVectorCitySettingsPanel> | undefined;
   let terrainSculptPanel: ReturnType<typeof createVectorTerrainSculptPanel> | undefined;
+  let referenceOverlayPanel: ReturnType<typeof createVectorReferenceOverlayPanel> | undefined;
   let syncGenerateTabs: ((switchToTerrain?: boolean) => void) | undefined;
   let workbench: ReturnType<typeof createVectorWorkbench> | undefined;
   const plans = createVectorPlanPreparation();
@@ -237,6 +239,7 @@ export function mountVectorCityEditor(
     generationPanel?.refresh();
     citySettingsPanel?.refresh();
     terrainSculptPanel?.refresh();
+    referenceOverlayPanel?.refresh();
     syncGenerateTabs?.();
     workbench?.refresh();
     landUse.sync();
@@ -455,6 +458,9 @@ export function mountVectorCityEditor(
     layout
   );
   documentWindow.content.append(landUseBox);
+  referenceOverlayPanel = createVectorReferenceOverlayPanel(scope, documentWindow.content, map, () =>
+    session.history.peek()
+  );
   const copyStatus = document.createElement("output"),
     copyList = document.createElement("ul");
   let copyCandidate: VectorCityDocument | undefined;

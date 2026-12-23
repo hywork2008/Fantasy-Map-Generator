@@ -415,11 +415,11 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
       if (!doc.paths[circuit.pathId]) delete connections.circuits[id];
     // A bridge stands whole on the map or not at all.
     for (const [id, bridge] of Object.entries(connections.bridges)) {
-      const river = remap(bridge.riverAnchor),
+      const river = bridge.riverAnchor && remap(bridge.riverAnchor),
         from = remap(bridge.from),
         to = remap(bridge.to);
-      if (!river || !from || !to) delete connections.bridges[id];
-      else Object.assign(bridge, { riverAnchor: river, from, to });
+      if ((bridge.riverAnchor && !river) || !from || !to) delete connections.bridges[id];
+      else Object.assign(bridge, { ...(river ? { riverAnchor: river } : {}), from, to });
     }
     for (const [id, road] of Object.entries(connections.wallRoads))
       if (

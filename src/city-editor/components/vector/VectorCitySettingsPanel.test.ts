@@ -299,6 +299,12 @@ describe("meshless city settings without the mesh editor", () => {
       expect(reliefClass.disabled).toBe(false);
       ui.pick("fortRelief", "mountain");
       expect(ui.input.settings.fortRelief).toBe("mountain");
+      // Natural ground is taken as it lies: no landform or platform is raised for the castle.
+      const unused = ["castleSiteTerrain", "castleGround", "castleGroundRise"].map(key =>
+        ui.field<HTMLSelectElement>(key)
+      );
+      expect(unused.map(c => c.disabled && !!c.title)).toEqual([true, true, true]);
+      expect(ui.field<HTMLSelectElement>("castleApproachMode").disabled).toBe(false);
       const built = structuredClone(ui.history.document);
       built.context.fortStronghold = {
         reliefClass: "mountain",
@@ -317,6 +323,7 @@ describe("meshless city settings without the mesh editor", () => {
       // `fortTerrain: "off"` with flat preset disables `elevationRelief`.
       ui.pick("fortTerrain", "off");
       expect(ui.input.settings.fortTerrain).toBe("off");
+      expect(unused.map(c => c.disabled || !!c.title)).toEqual([false, false, false]);
       expect(reliefInput.disabled).toBe(true);
       expect(reliefClass.disabled).toBe(true);
 
@@ -343,6 +350,8 @@ describe("meshless city settings without the mesh editor", () => {
       expect(linkedUi.field<HTMLSelectElement>("landform").disabled).toBe(true);
       expect(linkedUi.field<HTMLSelectElement>("fortTerrain").disabled).toBe(false);
       expect(linkedUi.field<HTMLInputElement>("elevationRelief").disabled).toBe(false);
+      // The map's own heights are not drawn by a relief class.
+      expect(linkedUi.field<HTMLSelectElement>("fortRelief").disabled).toBe(true);
     } finally {
       linkedUi.dispose();
     }

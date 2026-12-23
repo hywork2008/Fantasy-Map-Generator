@@ -69,7 +69,7 @@ export function fortifyVectorInput(
     const road = input.paths[b.roadPathId],
       from = evaluateAnchor(road, b.from),
       to = evaluateAnchor(road, b.to),
-      river = input.paths[b.riverAnchor.pathId];
+      river = b.riverAnchor && input.paths[b.riverAnchor.pathId];
     return {
       bridge: b,
       from,
@@ -77,7 +77,7 @@ export function fortifyVectorInput(
       point: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as Point,
       skewDegrees: bridgeSkewDegrees(
         [to[0] - from[0], to[1] - from[1]],
-        river ? (evaluateAnchor(river, b.riverAnchor, true) as [number, number]) : [1, 0]
+        b.riverAnchor && river ? (evaluateAnchor(river, b.riverAnchor, true) as [number, number]) : [1, 0]
       )
     };
   });

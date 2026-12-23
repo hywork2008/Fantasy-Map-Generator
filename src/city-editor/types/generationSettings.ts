@@ -177,8 +177,8 @@ export interface GenerationSettings {
   elevationRotation?: number;
   /** Broad stronghold terrain archetype for CE meshless `fort` settlements (`"auto"` by default on fort). */
   fortTerrain?: FortTerrainSetting;
-  /** How high a fort's stronghold stands (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §13); absent is
-   * `auto`. Read only where `fortTerrain` builds the stronghold's ground. */
+  /** How high the country a fort stands in is (docs/plan/ce-meshless-natural-fort-terrain.md §8); absent is `auto`.
+   * An FMG burg's fort keeps the map's own heights. */
   fortRelief?: FortReliefSetting;
   /** Heightmap-first terrain choices for CE meshless `mode === "terrain"` (docs/plan/ce-meshless-terrain-mode.md). */
   terrainGeneration?: TerrainGenerationSettings;

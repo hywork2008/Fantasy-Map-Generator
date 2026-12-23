@@ -1,5 +1,6 @@
 import { Gunzip, gzipSync, strFromU8, strToU8 } from "fflate";
 import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { isDetachedFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
 import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
 import { removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
@@ -10,15 +11,18 @@ import {
   vectorUrbanAlgorithm
 } from "@/city-editor/generators/vector/generation/urbanState";
 import { vectorWallSettings } from "@/city-editor/generators/vector/generation/wallShape";
+import { vectorFortGround } from "@/city-editor/generators/vector/validation/generation";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { VectorStage, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { parseVectorDocument, serializeVectorDocument } from "./documentCodec";
 export interface VectorRecipe {
   input: VectorCityDocument;
   skeleton: VectorGenerationSettings;
   urban?: VectorUrbanSettings;
+  /** A fort on natural ground: what its land is laid from (docs/plan/ce-meshless-natural-fort-terrain.md §8). */
+  ground?: VectorTerrainTaskSettings;
 }
 export type VectorShare =
   | { kind: "fmg-vector-city-share"; version: 1; mode: "document"; document: VectorCityDocument; stage: VectorStage }
@@ -79,12 +83,15 @@ function validateShare(value: unknown): VectorShare | null {
   }
   if (v.mode !== "recipe" || Object.keys(v).some(k => !["kind", "version", "mode", "recipe"].includes(k))) return null;
   const r = v.recipe;
-  if (!r || Object.keys(r).some(k => !["input", "skeleton", "urban"].includes(k))) return null;
+  if (!r || Object.keys(r).some(k => !["input", "skeleton", "urban", "ground"].includes(k))) return null;
   const input = parseVectorDocument(JSON.stringify(r.input)),
     s = r.skeleton,
     u = r.urban;
   if (
-    !input?.site ||
+    !input ||
+    // A fort's land brings its own site.
+    (!input.site && !r.ground) ||
+    (r.ground !== undefined && (!vectorFortGround(r.ground) || !u || s?.settlement !== "fort")) ||
     input.urban ||
     input.generation ||
     !s ||
@@ -180,7 +187,12 @@ function validateShare(value: unknown): VectorShare | null {
       ))
   )
     return null;
-  return { kind: v.kind, version: 1, mode: "recipe", recipe: { input, skeleton: s, ...(u ? { urban: u } : {}) } };
+  return {
+    kind: v.kind,
+    version: 1,
+    mode: "recipe",
+    recipe: { input, skeleton: s, ...(u ? { urban: u } : {}), ...(r.ground ? { ground: r.ground } : {}) }
+  };
 }
 /** Recipe links may discard only unedited engine-owned output. Document links always keep manual geometry. */
 export function vectorRecipe(document: VectorCityDocument): VectorRecipe {
@@ -201,6 +213,20 @@ export function vectorRecipe(document: VectorCityDocument): VectorRecipe {
       generationFingerprint(document, new Set(Object.keys(g.pathRevisions))) !== g.connectionFingerprint)
   )
     throw new Error("vector-recipe-edited");
+  // A fort on natural ground is laid again from its choices alone, on a blank source.
+  if (g.ground) {
+    const blank = createVectorDocument(g.settings.seed, document.frame.extentMeters),
+      descriptor = document.site?.descriptor;
+    blank.context.historicalPeriod = document.context.historicalPeriod;
+    if (document.context.requestedSettings)
+      blank.context.requestedSettings = structuredClone(document.context.requestedSettings);
+    return {
+      input: blank,
+      skeleton: structuredClone(g.settings),
+      ...(u ? { urban: structuredClone(u.settings) } : {}),
+      ground: structuredClone({ ...g.ground, ...(descriptor ? { descriptor } : {}) })
+    };
+  }
   const input = structuredClone(document),
     ids = new Set([...Object.keys(g.pathRevisions), ...(u?.ownedPaths ?? [])]);
   if (

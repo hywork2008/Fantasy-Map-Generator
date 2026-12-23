@@ -520,6 +520,8 @@ export function verifyCeImportFidelity(
   }
   const bridgePoints: Point2D[] = [];
   for (const bridge of Object.values(doc.connections.bridges)) {
+    // A dry bridge crosses no river.
+    if (!bridge.riverAnchor) continue;
     const pt = evaluateSegmentAnchor(
       doc.paths[bridge.riverAnchor.pathId],
       bridge.riverAnchor.segmentId,

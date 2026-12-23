@@ -122,7 +122,9 @@
           "gate-access": "The gate must connect its wall to the matching road or river, with a wide enough opening.",
           "road-clearance": "No route fits the requested width and clearance. Widen the gap, narrow the road or change endpoints.",
           "circuit-containment": "The inner wall must lie wholly inside its parent, without touching the wall band.",
-          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry."
+          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry.",
+          "bridge-grade": "The bridge deck is too steep: its two ends may differ by a tenth of its length at most.",
+          "bridge-dry-river": "A dry bridge may not cross a river. Bridge the river at a square crossing instead."
         },
         "openPath": "Open path",
         "closePath": "Close path",
@@ -220,7 +222,9 @@
           "protected-land": "The candidate overlaps a protected site.",
           "no-candidate": "Preview a valid candidate before adopting.",
           "referenced-segment": "Existing references would be lost. Remove dependent connections first.",
-          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry."
+          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry.",
+          "bridge-grade": "The bridge deck is too steep: its two ends may differ by a tenth of its length at most.",
+          "bridge-dry-river": "A dry bridge may not cross a river. Bridge the river at a square crossing instead."
         }
       },
       "generation": {
@@ -326,6 +330,9 @@
           "castle-approach-ditch-unplaced": "No ditch or gorge was dug before the castle gate: other roads, water or the approach road's own course leave it no room",
           "castle-approach-bridge-unplaced": "No bridge was built before the castle gate: it would cross a river more obliquely than the period allows",
           "castle-approach-barbican-unplaced": "No barbican was built before the castle gate: a road or water stands where it would go",
+          "fort-terrain-fallback": "No land drawn had a site that suits a castle well: it stands on the best one found",
+          "fort-road-steep": "The fort's road climbs more steeply than carts can manage: no gentler way was found",
+          "castle-moat-on-slope": "The castle's wet moat was left out: water would not lie level round a castle on a slope",
           "castle-approach-incompatible": "The gate approach asked for does not suit the castle's site terrain: another approach, or the style's gatehouse alone, was laid instead",
           "wall-share-unavailable": "The wall could not hold only the chosen share of the town (outskirts no gate reaches, or no line round the civic centre): it holds the whole town",
           "harbor-unplaced": "No harbour was raised: no straight sea or river shore in the town reached a street clear of walls and precincts, or the site has relief or a river that may still be moved",
@@ -522,6 +529,24 @@
         "replay": "Recreate shared recipe",
         "display": "3D display",
         "glbHint": "Geometry and model dimensions are retained. Custom BV shaders are approximated by standard glTF materials."
+      },
+      "referenceOverlay": {
+        "title": "Google Maps Overlay Assist",
+        "originLat": "Lat",
+        "originLon": "Lon",
+        "openGoogleMaps": "Open Google Maps (Satellite)",
+        "openGoogleEarth": "Open Google Earth",
+        "syncZoom": "Match CE Zoom",
+        "loadImage": "Load Screenshot",
+        "clearImage": "Clear",
+        "pasteHint": "Tip: While this section is open, press Ctrl+V / Cmd+V or drop an image to overlay.",
+        "visible": "Show",
+        "opacity": "Opacity",
+        "layerFront": "Front of map",
+        "layerBack": "Back of map",
+        "scale": "Scale%",
+        "rotation": "Rot°",
+        "retinaHint": "Halve scale for 2x HiDPI / Retina screenshots"
       },
       "terrainSculpt": {
         "title": "Terrain Sculpt & Hydrology (3D)",
@@ -884,10 +909,11 @@
         "noLandform": "None",
         "elevationRelief": "Relief scale",
         "fortTerrain": "Fort terrain",
-        "fortTerrainHint": "Broad stronghold terrain (1–2 km) generated around a fort. Automatic picks an archetype matching rivers, coast and castle style; Off disables broad stronghold terrain.",
+        "fortTerrainHint": "The ground a fort stands on (1–2 km of natural country). Automatic picks a landform matching rivers, coast and castle style; an FMG town keeps the map's own heights. Off lays no such ground.",
         "fortTerrainOnlyForFort": "Only used when the settlement group resolves to Fort.",
         "fortRelief": "Fort relief",
-        "fortReliefHint": "How high the fort's castle stands over the meeting of its roads below. Automatic draws it by the landform (for an FMG town, by the surrounding heights). Used only when Fort terrain builds stronghold terrain.",
+        "fortReliefHint": "How high and steep the country round a fort is. Automatic draws it by the landform. Used only when Fort terrain lays natural ground.",
+        "fortReliefFromMap": "An FMG town's fort stands on the map's own heights: this setting is not used.",
         "fortReliefs": {
           "auto": "Automatic",
           "hill": "Hill (25–70 m)",
@@ -1056,7 +1082,8 @@
         "settlementGroup": "Settlement group",
         "groupUnwalled": "This settlement group has no town wall: these settings are not used.",
         "compoundUnused": "This settlement group is generated as a compound, without a plaza, parish church or shanty.",
-        "fortCastle": "A fort always has its castle."
+        "fortCastle": "A fort always has its castle.",
+        "naturalFortUnused": "A fort's castle stands on natural ground as it lies: this setting is not used."
       }
     },
     "forest": {

@@ -596,21 +596,20 @@ export function validateVectorDocument(
     }
     for (const bridge of Object.values(doc.connections.bridges)) {
       if (
-        !keys(bridge, [
-          "id",
-          "roadPathId",
-          "riverAnchor",
-          "from",
-          "to",
-          "structure",
-          "dryLandingMeters",
-          "editPolicy"
-        ]) ||
+        !keys(
+          bridge,
+          ["id", "roadPathId", "from", "to", "structure", "dryLandingMeters", "editPolicy"],
+          ["riverAnchor", "deckMeters"]
+        ) ||
+        // A bridge spans the river its anchor names, or is a dry one whose deck's height is its own.
+        (bridge.riverAnchor === undefined) === (bridge.deckMeters === undefined) ||
+        (bridge.deckMeters !== undefined &&
+          (!Array.isArray(bridge.deckMeters) || bridge.deckMeters.length !== 2 || !bridge.deckMeters.every(finite))) ||
         !id(bridge.roadPathId) ||
         !["stone", "timber"].includes(bridge.structure) ||
         !["fixed", "editable"].includes(bridge.editPolicy) ||
         !positive(bridge.dryLandingMeters) ||
-        !checkAnchor(bridge.riverAnchor) ||
+        (bridge.riverAnchor !== undefined && !checkAnchor(bridge.riverAnchor)) ||
         !checkAnchor(bridge.from) ||
         !checkAnchor(bridge.to) ||
         bridge.from.pathId !== bridge.roadPathId ||

@@ -116,8 +116,8 @@ export function createTownBridgesAt(
       material: site.material,
       length,
       width: site.widthMeters,
-      deckHeight: Math.max(bankAt(bankA) + 0.95, water + 1) - bed,
-      endDeckHeight: Math.max(bankAt(bankB) + 0.95, water + 1) - bed,
+      deckHeight: Math.max(bankAt(bankA) + DECK_OVER_BANK_METERS, water + DECK_OVER_WATER_METERS) - bed,
+      endDeckHeight: Math.max(bankAt(bankB) + DECK_OVER_BANK_METERS, water + DECK_OVER_WATER_METERS) - bed,
       waterHeight: water - bed,
       movableOpeningMeters: Math.min(site.openingMeters, Math.max(0, length - 4))
     };
@@ -162,4 +162,31 @@ export function createTownBridgesAt(
     }
   };
 }
+
+/** The parts set a bridge's walking surface this far over its banks, and at least this far over its water. */
+const DECK_OVER_BANK_METERS = 0.95;
+const DECK_OVER_WATER_METERS = 1;
+/** How far a dry bridge's piers go down into the lowest ground under it. */
+const DRY_FOOTING_METERS = 2.5;
+
+/** A bridge over a ditch or a valley (docs/plan/ce-meshless-dry-bridge.md §4): the river bridges' parts, its deck at its
+ * own heights and its piers founded in the lowest ground under it. */
+export function createDryBridge(
+  site: BridgeSite,
+  { deckMeters, lowestMeters }: { deckMeters: readonly [number, number]; lowestMeters: number },
+  quality: ModelQuality = "high"
+) {
+  const bankAt = (p: Point) =>
+    (Math.hypot(p[0] - site.points[0][0], p[1] - site.points[0][1]) <
+    Math.hypot(p[0] - site.points[1][0], p[1] - site.points[1][1])
+      ? deckMeters[0]
+      : deckMeters[1]) - DECK_OVER_BANK_METERS;
+  return createTownBridgesAt(
+    [{ ...site, banks: site.points, depthMeters: DRY_FOOTING_METERS + DECK_OVER_WATER_METERS }],
+    { heightAt: bankAt, surfaceAt: bankAt },
+    () => lowestMeters + DECK_OVER_WATER_METERS,
+    quality
+  );
+}
+
 export type TownBridges = ReturnType<typeof createTownBridges>;

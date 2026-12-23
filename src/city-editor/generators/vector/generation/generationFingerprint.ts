@@ -1,3 +1,4 @@
+import { bridgeUsesPath } from "@/city-editor/generators/vector/geometry/network";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /** The skeleton's own share of the road graph and the surroundings it laid: an edit of them shows as a change. */
@@ -12,7 +13,7 @@ export function generationFingerprint(doc: VectorCityDocument, ids: Set<string>)
     ),
     gates: Object.values(doc.connections.gates).filter(g => ids.has(g.wallPathId) || nodes.includes(g.nodeId)),
     circuits: Object.values(doc.connections.circuits).filter(c => ids.has(c.pathId)),
-    bridges: Object.values(doc.connections.bridges).filter(b => ids.has(b.roadPathId) || ids.has(b.riverAnchor.pathId)),
+    bridges: Object.values(doc.connections.bridges).filter(b => bridgeUsesPath(b, p => ids.has(p))),
     wallRoads: Object.values(doc.connections.wallRoads).filter(r => ids.has(r.pathId)),
     ...(doc.environment?.landscape ? { landscape: doc.environment.landscape } : {}),
     ...(doc.environment?.harbor ? { harbor: doc.environment.harbor } : {}),

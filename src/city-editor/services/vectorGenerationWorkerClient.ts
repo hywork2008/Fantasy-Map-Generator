@@ -4,16 +4,22 @@ import {
   rememberPerimeterResults
 } from "@/city-editor/generators/vector/generation/perimeter";
 import type { VectorGenerationResult } from "@/city-editor/generators/vector/generation/pipeline";
-import type { VectorTerrainTaskSettings } from "@/city-editor/generators/vector/generation/terrainGeneration";
 import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
 import { acceptValidatedContent } from "@/city-editor/generators/vector/validation/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 export type VectorGenerationTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
   | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }
-  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean }
+  | {
+      kind: "city";
+      settings: VectorGenerationSettings;
+      urban: VectorUrbanSettings;
+      landUse?: boolean;
+      /** A fort's natural ground: its land is laid first, and the castle found its place on it. */
+      ground?: VectorTerrainTaskSettings;
+    }
   | { kind: "terrain"; settings: VectorTerrainTaskSettings };
 // `landUse: false` leaves the open land for later (ce-meshless-deferred-land-use.md §4.2); omitted, it is split.
 export interface VectorGenerationRequest {

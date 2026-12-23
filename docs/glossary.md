@@ -178,9 +178,13 @@
 | `FortApproachMode`（`castle.approachMode`） | 城門アプローチ | 入口アプローチ方式、Castle approach | 城門の前の堀・橋・バービカン・登城路の型。既定 `auto` |
 | `FortApproachPlan`（`approachPlan`） | 城門アプローチの計画 | アプローチ計画 | 城門アプローチの堀・橋・外バービカンの形と高さ |
 | `outerBarbican`（`FortApproachOuterBarbican`） | 外バービカン | 堀外バービカン、橋頭堡 | 城門アプローチの計画が置くバービカン。`kind` が `"barbican-gate"` は橋頭堡型、`"forecourt"` は前庭型 |
+| `VectorBridge`（`riverAnchor` なし、`deckMeters` あり） | 陸橋 | 堀・谷の橋、dry bridge | 水の無い堀や谷に架ける橋。橋面の高さを自分で持つ。河川は渡れない（[ce-meshless-dry-bridge.md](plan/ce-meshless-dry-bridge.md)） |
 | `outerAbutment` | 橋の外端 | 進入起点、橋台 | 城門アプローチの橋が外側の地面に着く点 |
 | `front`（`VectorReliefCastleLandformPart`） | 城門の前の平場 | 首の堀の尾根（`neck`）、門前の平場（`apron`） | 砦の城の立地地形の部品が、城門から進入方向へ頂上の高さのまま伸ばす平らな地面。堀・橋・外バービカンがその上に立つ |
 | `CastleOutpost`（`feature:castle:outpost:<k>:<kind>`） | 出郭 | 散らばった城の構え | 登城路の途中に主城の城壁の外で置く構え。床だけを `platform` の土工として保存する（[ce-meshless-fort-scattered-castle.md](plan/ce-meshless-fort-scattered-castle.md)） |
+| `generation.ground`（`VectorTerrainTaskSettings`） | 砦の自然の地形の選び方 | — | 砦の地形を引き直すために保存データに残す設定。自然の地形を先に作り、その上に城と道を置く（[ce-meshless-natural-fort-terrain.md](plan/ce-meshless-natural-fort-terrain.md) §12〜§14） |
+| `road-grade`（`VectorEarthwork`）の `pathId` | 道の高さの列 | 路盤の高さ | 道に沿って保存した高さ。地面・2D・3D・監査が同じ値を読む（`roadLevelAt`） |
+| `fort-road-steep` | 急な砦の道 | — | 勾配の上限を守る道が見つからなかった砦に出す警告 |
 | `kind: "gate"`（`CastleOutpost`） | 関門 | 門塔 | 道をまたぐ門塔と左右の袖壁の出郭 |
 | `kind: "ward"`（`CastleOutpost`） | 小郭 | 門の内側の小さな郭 | 道を囲む小さな郭の出郭。入る門と出る門、番所 1 棟 |
 | `kind: "tower"`（`CastleOutpost`） | 物見塔 | 見張り塔 | 道の脇に立つ塔 1 基の出郭。囲いは持たない |

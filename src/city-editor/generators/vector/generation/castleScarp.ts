@@ -146,35 +146,15 @@ function inRing(ring: readonly Point[], p: Point): boolean {
   return inside;
 }
 
-/**
- * The scarp and neck ditches for a curtain on the document's ground as it stands (its floors laid, the scarp and
- * the way up's grading not): §7.1's toe at each point of the curtain, the way up and the gate approach left as they
- * are (§7.6), and a ditch where the ground runs on level from the wall (§7.7).
- */
-export function planCastleScarp(doc: VectorCityDocument, input: CastleScarpInput): CastleScarpResult {
-  const spec = CASTLE_SCARP_SPECS[input.reliefClass],
-    terrain = vectorTerrain(doc),
-    h = terrain.heightAt,
-    berm = input.wallHalfMeters + spec.bermMeters,
-    profile = {
-      bermMeters: berm,
-      faceDegrees: spec.faceDegrees,
-      faceMeters: spec.faceMeters,
-      slopeDegrees: spec.slopeDegrees
-    },
-    faceRun = spec.faceMeters / Math.tan((spec.faceDegrees * Math.PI) / 180);
-  let samples = ringSamples(input.ring, RING_STEP_METERS);
-  if (samples.length > SCARP_LIMITS.maxPoints)
-    samples = ringSamples(input.ring, (RING_STEP_METERS * samples.length) / SCARP_LIMITS.maxPoints + 0.5);
-  if (samples.length < 3 || samples.length > SCARP_LIMITS.maxPoints) return { neckDitches: [], skipped: "ring" };
-  const ring = samples.map(s => s.point);
-  if (!simpleContour(ring, true)) return { neckDitches: [], skipped: "ring" };
-
-  // The ground the scarp leaves alone: the way up and its gate (§7.6), the gate approach's works.
+/** The ground a scarp leaves alone: the way up and its gate (§7.6), the gate approach's works. */
+function scarpOpenings(
+  ring: Point[],
+  input: Pick<CastleScarpInput, "approach" | "keep">,
+  reachLimit: number
+): Point[][] {
   const openings: Point[][] = [
     ...(input.keep ?? []).filter(o => o.length >= 3 && o.length <= SCARP_LIMITS.maxOpeningPoints)
   ];
-  const reachLimit = spec.searchMeters + SCARP_OPENING_EASE_METERS;
   if (input.approach && input.approach.length >= 2) {
     const way = resample(input.approach, RING_STEP_METERS),
       gate = way[0],
@@ -208,6 +188,34 @@ export function planCastleScarp(doc: VectorCityDocument, input: CastleScarpInput
     flush();
   }
   if (openings.length > SCARP_LIMITS.maxOpenings) openings.splice(SCARP_LIMITS.maxOpenings);
+  return openings;
+}
+
+/**
+ * The scarp and neck ditches for a curtain on the document's ground as it stands (its floors laid, the scarp and
+ * the way up's grading not): §7.1's toe at each point of the curtain, the way up and the gate approach left as they
+ * are (§7.6), and a ditch where the ground runs on level from the wall (§7.7).
+ */
+export function planCastleScarp(doc: VectorCityDocument, input: CastleScarpInput): CastleScarpResult {
+  const spec = CASTLE_SCARP_SPECS[input.reliefClass],
+    terrain = vectorTerrain(doc),
+    h = terrain.heightAt,
+    berm = input.wallHalfMeters + spec.bermMeters,
+    profile = {
+      bermMeters: berm,
+      faceDegrees: spec.faceDegrees,
+      faceMeters: spec.faceMeters,
+      slopeDegrees: spec.slopeDegrees
+    },
+    faceRun = spec.faceMeters / Math.tan((spec.faceDegrees * Math.PI) / 180);
+  let samples = ringSamples(input.ring, RING_STEP_METERS);
+  if (samples.length > SCARP_LIMITS.maxPoints)
+    samples = ringSamples(input.ring, (RING_STEP_METERS * samples.length) / SCARP_LIMITS.maxPoints + 0.5);
+  if (samples.length < 3 || samples.length > SCARP_LIMITS.maxPoints) return { neckDitches: [], skipped: "ring" };
+  const ring = samples.map(s => s.point);
+  if (!simpleContour(ring, true)) return { neckDitches: [], skipped: "ring" };
+
+  const openings = scarpOpenings(ring, input, spec.searchMeters + SCARP_OPENING_EASE_METERS);
   const opened = (p: Point) => openings.some(o => inRing(o, p) || nearRing(o, p) < SCARP_OPENING_EASE_METERS);
 
   const faceFoot = berm + faceRun,
@@ -395,6 +403,62 @@ export function layCastleScarp(
   relief.earthworks.push(result.scarp, ...result.neckDitches);
   invalidateVectorTerrain(doc);
   return result;
+}
+
+/** The cut at the foot of a wall on natural ground (natural fort terrain §5.3): this wide and deep at most. */
+const WALL_FOOT_CUT = {
+  bermMeters: 1,
+  faceDegrees: 60,
+  faceMeters: 9,
+  slopeDegrees: 20,
+  widthMeters: 6,
+  depthMeters: 3
+} as const;
+
+/**
+ * The wall's foot cleared on natural ground (docs/plan/ce-meshless-natural-fort-terrain.md §5.3): the ground within
+ * six metres outside the curtain is cut to a face no more than three deep, and nothing beyond is touched.
+ */
+export function layWallFootScarp(
+  doc: VectorCityDocument,
+  input: Pick<CastleScarpInput, "ring" | "wallHalfMeters" | "approach" | "keep">
+): VectorScarp | undefined {
+  const relief = doc.environment?.relief;
+  if (!relief) return undefined;
+  const samples = ringSamples(input.ring, RING_STEP_METERS),
+    ring = samples.map(s => s.point);
+  if (samples.length < 3 || samples.length > SCARP_LIMITS.maxPoints || !simpleContour(ring, true)) return undefined;
+  const { widthMeters, depthMeters, ...face } = WALL_FOOT_CUT,
+    terrain = vectorTerrain(doc),
+    h = terrain.heightAt,
+    toe = input.wallHalfMeters + widthMeters,
+    levels = samples.map(({ point: p, normal: n }) =>
+      h([p[0] - n[0] * FOOTING_INSET_METERS, p[1] - n[1] * FOOTING_INSET_METERS])
+    ),
+    // The cut's floor: its depth below the footing, or below the slope's own foot where that falls away.
+    floors = samples.map(({ point: p, normal: n }, i) =>
+      Math.min(
+        SCARP_LIMITS.dropLimitMeters[1],
+        Math.max(0, levels[i] - h([p[0] + n[0] * (toe - 3), p[1] + n[1] * (toe - 3)])) + depthMeters
+      )
+    ),
+    profile = { ...face, bermMeters: input.wallHalfMeters + face.bermMeters };
+  const openings = scarpOpenings(ring, input, toe + SCARP_OPENING_EASE_METERS).slice(0, SCARP_LIMITS.maxOpenings),
+    scarp: VectorScarp = {
+      kind: "scarp",
+      id: CASTLE_SCARP_ID,
+      ownerId: CASTLE_FEATURE_ID,
+      ring,
+      levelsMeters: levels.map(v => Math.round(v * 100) / 100),
+      toeMeters: samples.map(() => toe),
+      dropLimitMeters: floors.map(v => Math.round(v * 100) / 100),
+      ...profile,
+      ...(openings.length ? { openings } : {}),
+      face: "rock"
+    };
+  relief.earthworks.push(scarp);
+  invalidateVectorTerrain(doc);
+  return scarp;
 }
 
 /** The way up from the gate, as a line from the gate out (the approach path may run either way). */

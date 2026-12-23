@@ -1,5 +1,7 @@
 # CE meshless 砦（`fort`）の城を立体で構築する（段状の城）設計書
 
+> **2026-12-23 の注意**: 段の計画（`planCastleTiers`）は消した。新しい砦は、[ce-meshless-natural-fort-terrain.md](./ce-meshless-natural-fort-terrain.md) の §5.2・§13 のとおり、地面に沿う城壁と基部で高低差を受ける。段の型と描画は、前の保存データのために残る。
+
 - 作成日: 2026-12-15
 - 改訂日: 2026-12-16（山を平らに均すメサ状頂部と片側 1 列配置を改め、山の頂点と両側の斜面に沿って構成要素を段状に配置する方針へ修正。§17 に改訂内容を記録）
 - 状態: P0〜P4b 完了（[ベースライン](../analytics/ce-meshless-fort-stepped-castle-p0-20261215.md)、[P1](../analytics/ce-meshless-fort-stepped-castle-p1-20261215.md)・[P2](../analytics/ce-meshless-fort-stepped-castle-p2-20261215.md)・[P3](../analytics/ce-meshless-fort-stepped-castle-p3-20261215.md)・[P4a](../analytics/ce-meshless-fort-stepped-castle-p4a-20261216.md)・[P4b](../analytics/ce-meshless-fort-stepped-castle-p4b-20261216.md) の記録）。岩体のメサ化解消・岩体配置 100%・両斜面への副背骨展開（`multiBranchRate` 87.5%）を達成した。次は **P5**（ただし P5 前に [ce-meshless-fort-site-and-terrain-redesign.md](./ce-meshless-fort-site-and-terrain-redesign.md) による `fort` の城中心配置・円形都市下書き廃止・つづら折り切れ込み廃止を先行適用する案を起票済み）

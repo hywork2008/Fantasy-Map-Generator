@@ -1,5 +1,7 @@
 # CE meshless 砦（`fort`）の散らばった城（N4）設計書
 
+> **2026-12-23 の注意**: 新しい砦には岩体が無いので、出郭は置かない（[ce-meshless-natural-fort-terrain.md](./ce-meshless-natural-fort-terrain.md) の §14）。出郭の型・描画・置き直しは、前の保存データのために残る。
+
 - 作成日: 2026-12-18
 - 状態: 設計確定（2026-12-18、§10 の判断 1〜4 はすべて推した案 A）。N4-0 完了（[記録](../analytics/ce-meshless-fort-scattered-castle-n4-0-20261218.md)）。N4-1 完了（§12）。N4-2 完了（§13、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-2-20261218.md)）。N4-3 完了（§14）。N4-4 完了（§15、[記録](../analytics/ce-meshless-fort-scattered-castle-n4-4-20261218.md)）。**N4 は全段階を終えた**
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ段状の城。登城路（`feature:castle:approach`）、城の組み直し（`layVectorCastleWorks`）、路盤整形（`gradeCastleApproach`）、3D の城の部品（`castleKit.ts`）、2D の描画

@@ -16,19 +16,12 @@ import {
   monasteryLandM2,
   tradingPostLandM2
 } from "@/city-editor/generators/vector/compound/support";
-import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import {
-  containsRegion,
-  regionArea,
-  regionBoolean,
-  type VectorPolygon
-} from "@/city-editor/generators/vector/geometry/regions";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import { applyFortStrongholdRelief, settingsRelief } from "@/city-editor/generators/vector/relief";
+import { settingsRelief } from "@/city-editor/generators/vector/relief";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
@@ -37,13 +30,12 @@ import {
   castleSizeArea,
   EXPECTED_CASTLE_QUARTERS,
   expectedBastionedCastle,
-  garrisonCastleSize,
-  vectorCastleProfile
+  garrisonCastleSize
 } from "./castle";
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
-import { fortTargetPrecinctArea, supportsFortMultiWard } from "./fortCurtain";
+import { fortTargetPrecinctArea } from "./fortCurtain";
 import { fortifyVectorInput } from "./fortress";
 import { vectorGrowthBudget } from "./growthPlan";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
@@ -99,9 +91,6 @@ const CIVIC_LAND_FACTOR = 1.5;
  * user fixed keeps a camp (docs/plan/ce-meshless-fort-structure-and-relief.md §6.2): one sized to its garrison houses
  * them all within its curtain. */
 const FORT_CAMP_LAND_M2_PER_PERSON = 25;
-/** How far a fort's curtain reaches from its centre, per metre of its precinct's side: a square's half diagonal and a
- * little for an irregular trace. The stronghold's brow is drawn around it. */
-const STRONGHOLD_CURTAIN_REACH = 0.72;
 
 /** The standalone default uses native input geometry, never a mesh or a legacy city conversion. */
 /** The land block a religious house takes: its precinct (about 4,000–5,600 m²) with its street verges. */
@@ -399,116 +388,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   };
   // A standalone town's relief comes from its settings; an FMG city keeps the map's heights (P8a). Approaches too
   // steep for carts are then re-laid to wind up the slope (P8d).
-  // For `fort` settlements, `fortStrongholdRelief` builds broad two-tier terrain (or overlays zero-mean 65x65 detail
-  // onto FMG's 17x17 lattice) unless disabled via `fortTerrain: "off"` or explicit `terrainField.template`.
   const applyRelief = (doc: VectorCityDocument, rerouteRoads = true) => {
-    if (fort) {
-      const castleStyle = vectorCastleProfile(doc, { castle: wall.castle, settlement: "fort" }, false).profile.style;
-      // The blueprint stands the castle where its brow takes the curtain: a square of the precinct's area reaches
-      // `STRONGHOLD_CURTAIN_REACH` of its side from its centre (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
-      // §7.3). The ground is built to it, so nothing is searched for or shifted afterwards (§4.1, §7.4).
-      const precinctM2 = fortPrecinctM2 || (castleSize ? castleSizeArea(castleSize) : 2200);
-      const stronghold = applyFortStrongholdRelief(doc, settings, seed, {
-        castleStyle,
-        castleRadiusMeters: Math.max(24, Math.sqrt(precinctM2) * STRONGHOLD_CURTAIN_REACH),
-        multiWard: supportsFortMultiWard(castleStyle, garrison ?? 100)
-      });
-      if (stronghold) {
-        if (!settings.descriptor && doc.site) {
-          const b = stronghold.blueprint,
-            browReach = Math.max(...b.brow.map(p => Math.hypot(p[0] - b.castlePoint[0], p[1] - b.castlePoint[1])));
-          // Shift the road hub to `foothillHub` while the castle takes the centre (redesign §4.1–4.2).
-          doc.site.center = [b.hub[0], b.hub[1]];
-          // Replace the population-sized circular urban disk with a compact fort domain covering the castle summit,
-          // the descent corridor, and the foothill hub apron (redesign §4.1, §8 decision 2A).
-          const makeDisk = (c: Point, r: number): VectorPolygon => ({
-            outer: Array.from({ length: 32 }, (_, i): Point => {
-              const a = (i / 32) * Math.PI * 2;
-              return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
-            }),
-            holes: []
-          });
-          const castleDiskRadius = Math.max(browReach + 24, 72),
-            castleDisk = makeDisk(b.castlePoint, castleDiskRadius),
-            footDisk = makeDisk(b.hub, 58),
-            dx = b.hub[0] - b.castlePoint[0],
-            dy = b.hub[1] - b.castlePoint[1],
-            distToHub = Math.hypot(dx, dy) || 1,
-            nx = (-dy / distToHub) * 42,
-            ny = (dx / distToHub) * 42,
-            corridor: VectorPolygon = {
-              outer: [
-                [b.castlePoint[0] + nx, b.castlePoint[1] + ny],
-                [b.hub[0] + nx, b.hub[1] + ny],
-                [b.hub[0] - nx, b.hub[1] - ny],
-                [b.castlePoint[0] - nx, b.castlePoint[1] - ny]
-              ],
-              holes: []
-            };
-          const water = allVectorWater(doc);
-          try {
-            const combined = regionBoolean(regionBoolean([castleDisk], [footDisk], "union"), [corridor], "union"),
-              dryCompact = water.length ? regionBoolean(combined, water, "difference") : combined;
-            if (
-              dryCompact.length &&
-              containsRegion(dryCompact, doc.site.center) &&
-              containsRegion(dryCompact, b.castlePoint)
-            ) {
-              doc.site.domain = dryCompact;
-            }
-          } catch {
-            // keep existing domain if boolean fails
-          }
-          if (rerouteRoads) {
-            const siteCenter = doc.site.center,
-              siteRadius = Math.max(
-                60,
-                ...doc.site.domain.flatMap(d =>
-                  d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1]))
-                )
-              ),
-              avoidRadius = Math.max(
-                browReach + 20,
-                Math.min(distToHub - 55, Math.max(browReach + 30, b.summitRise * 0.45))
-              );
-            const relaidIds = new Set(
-              rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
-                foothillHub: b.hub,
-                avoidZone: { center: b.castlePoint, radiusMeters: avoidRadius },
-                boundsPadMeters: 360,
-                maxExpansions: 55_000
-              })
-            );
-            // Drop orphaned cross-river / sea-stub imported roads that could not route to `foothillHub`, preventing
-            // dangling road stubs on the far bank or old `[0, 0]`-aimed stubs piercing the castle hill.
-            if (relaidIds.size > 0) {
-              const removed = new Set<string>();
-              for (const path of Object.values(doc.paths)) {
-                if (path.role !== "road" || relaidIds.has(path.id)) continue;
-                if (path.origin !== "imported" && !path.id.startsWith("auto-bridge-road:")) continue;
-                removed.add(path.id);
-              }
-              if (removed.size > 0) {
-                for (const id of removed) delete doc.paths[id];
-                doc.site.fixedPaths = doc.site.fixedPaths.filter(p => !removed.has(p.id));
-                for (const [bid, bridge] of Object.entries(doc.connections.bridges)) {
-                  if (removed.has(bridge.roadPathId)) delete doc.connections.bridges[bid];
-                }
-                for (const [nid, node] of Object.entries(doc.connections.nodes)) {
-                  node.anchors = node.anchors.filter(a => !removed.has(a.pathId));
-                  if (!node.anchors.length) delete doc.connections.nodes[nid];
-                }
-                for (const [eid, edge] of Object.entries(doc.connections.edges)) {
-                  if (removed.has(edge.pathId)) delete doc.connections.edges[eid];
-                }
-                rebuildRoadGraph(doc);
-              }
-            }
-          }
-        }
-        return;
-      }
-    }
     if (settings.descriptor) return;
     const relief = settingsRelief(doc, settings, seed, frame.cityRadiusMeters);
     if (!relief) return;

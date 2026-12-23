@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { resolveFortTerrainArchetype } from "@/city-editor/generators/vector/terrain/fortTerrainArchetypes";
 import {
   createHeightmapGrid,
   TERRAIN_STANDARD_GRID_SIZE
@@ -9,10 +12,16 @@ import {
 import { extractSteepSlopePolygons } from "@/city-editor/generators/vector/terrain/heightmapHydrology";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
-import { TERRAIN_ARCHETYPES, type TerrainArchetype } from "@/city-editor/types/generationSettings";
+import {
+  FORT_TERRAIN_ARCHETYPES,
+  TERRAIN_ARCHETYPES,
+  type TerrainArchetype
+} from "@/city-editor/types/generationSettings";
 import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { dispatchVectorGeneration } from "./dispatch";
-import { vectorTerrainRequest } from "./editorCity";
+import { defaultVectorCityChoices, vectorCityRequest, vectorTerrainRequest } from "./editorCity";
+import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
 import { generateVectorTerrain } from "./terrainGeneration";
 
 function makeSyntheticFmgDescriptor(seed: string): BurgSiteDescriptor {
@@ -294,5 +303,101 @@ describe("generateVectorTerrain (Phase T2)", () => {
     const res = dispatchVectorGeneration(source, task);
     expect(validateVectorDocument(res.document)).toEqual([]);
     expect(res.document.context.terrainSummary?.archetype).toBe("mountain-pass");
+  });
+});
+
+describe("natural ground of a fort", () => {
+  it("lays every landform with a river and the sea asked for, the river running down to the edge or the shore", () => {
+    for (const landform of FORT_TERRAIN_ARCHETYPES) {
+      const doc = generateVectorTerrain(undefined, {
+        seed: `ground-${landform}`,
+        extentMeters: 1200,
+        fort: { landform, reliefClass: "upland", river: true, sea: true }
+      }).document;
+      expect(validateVectorDocument(doc), landform).toEqual([]);
+      const heightAt = vectorTerrain(doc).heightAt,
+        rivers = Object.values(doc.paths).filter(path => path.role === "river"),
+        course = samplePath(rivers[0]).map(sample => sample.point);
+      expect(rivers, landform).toHaveLength(1);
+      let lowest = Infinity;
+      for (const point of course) {
+        expect(heightAt(point), landform).toBeLessThanOrEqual(lowest + 0.05);
+        lowest = Math.min(lowest, heightAt(point));
+      }
+      expect(doc.site?.water.length, landform).toBeGreaterThan(0);
+    }
+  });
+
+  it("is laid for a fort alone, unless its terrain is off, and is the same for the same seed", () => {
+    const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      request = (extra: object) => {
+        const editorInput = {
+          seed: "g",
+          frame,
+          lotOccupancy: 1,
+          settings: {
+            ...defaultGenerationSettings(),
+            settlementGroup: "fort" as const,
+            population: defaultPopulationSettings(200),
+            ...extra
+          }
+        };
+        return vectorCityRequest(
+          editorInput,
+          { ...defaultVectorCityChoices(editorInput), seed: "g", targetPopulation: 200 },
+          () => {
+            throw new Error("editor input expected");
+          }
+        );
+      };
+    expect(request({ settlementGroup: "town" }).task).not.toHaveProperty("ground");
+    const off = request({ fortTerrain: "off" });
+    expect(off.task).not.toHaveProperty("ground");
+    const plain = dispatchVectorGeneration(off.source, { ...off.task, landUse: false }).document;
+    expect(validateVectorDocument(plain)).toEqual([]);
+    expect((plain.environment?.relief?.parts ?? []).some(p => p.kind === "lattice")).toBe(false);
+    const { source, task } = request({ fortTerrain: "spur-fort" }),
+      [a, b] = [0, 1].map(() => dispatchVectorGeneration(source, { ...task, landUse: false }).document);
+    expect(a.environment?.relief).toEqual(b.environment?.relief);
+    expect(a.environment?.relief?.parts).toHaveLength(1);
+    expect(a.context.fortStronghold).toMatchObject({ archetype: "spur-fort" });
+    expect(a.context.fortStronghold!.castleRiseMeters).toBeGreaterThan(5);
+  });
+
+  it("keeps an FMG city's own heights under a fort", () => {
+    const descriptor = makeSyntheticFmgDescriptor("fmg-fort"),
+      fort = { landform: "spur-fort" as const, river: false, sea: false },
+      bare = generateVectorTerrain(undefined, { seed: "f", descriptor }).document,
+      doc = generateVectorTerrain(undefined, { seed: "f", descriptor, fort }).document,
+      castle = {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "f",
+        wall: "none" as const,
+        settlement: "fort" as const,
+        settlementGroup: "fort" as const,
+        castle: { position: "central" as const, size: "auto" as const, garrison: 120 }
+      },
+      held = generateVectorTerrain(undefined, {
+        seed: "f",
+        descriptor,
+        fort: { ...fort, castle, population: 120 }
+      }).document;
+    expect(validateVectorDocument(doc)).toEqual([]);
+    // Its castle is laid on those heights too: the same land under it.
+    expect(validateVectorDocument(held)).toEqual([]);
+    expect(held.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+    expect(held.environment?.relief?.parts).toEqual(doc.environment?.relief?.parts);
+    for (const p of [
+      [0, 0],
+      [300, -200],
+      [-350, 250]
+    ] as [number, number][])
+      expect(Math.abs(vectorTerrain(doc).heightAt(p) - vectorTerrain(bare).heightAt(p))).toBeLessThan(5);
+  });
+
+  it("draws lone hills for at most a fifth of inland forts", () => {
+    const drawn = Array.from({ length: 2000 }, (_, i) => resolveFortTerrainArchetype({ seed: `n${i}` })),
+      lone = drawn.filter(name => name === "summit-crag" || name === "pinnacle" || name === "mesa").length;
+    expect(lone / drawn.length).toBeLessThan(0.225);
   });
 });

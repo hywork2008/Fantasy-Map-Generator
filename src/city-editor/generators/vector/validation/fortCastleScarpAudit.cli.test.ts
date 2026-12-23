@@ -11,38 +11,36 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "vitest";
-import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { pointInPolygon } from "@/city-editor/generators/geom";
-import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
-import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { CASTLE_FEATURE_ID, restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
-import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
-import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import {
   matchesVectorUrbanFingerprint,
   vectorUrbanFingerprint
 } from "@/city-editor/generators/vector/generation/urbanState";
-import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { SCARP_TOE_EASE_METERS } from "@/city-editor/generators/vector/terrain/scarp";
-import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { FortReliefClass, FortTerrainSetting } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { validateVectorDocument } from "./document";
 import { checkFortApproach, fortApproachGeometry } from "./fortApproach";
+import {
+  type FortAuditRoute,
+  fortAuditRoute,
+  fortCurtainRing,
+  fortWayUp,
+  generateAuditFort,
+  wayUpMetrics
+} from "./fortAuditSample";
 import { CURTAIN_STEP_METERS, curtainMetrics, densify, quantile } from "./fortCurtainMetrics";
 
 const OUT = process.env.CE_FORT_SCARP_OUT;
 /** A folder to write each generated fort's document to (`<seed>.json`), to open them in CE (K4). */
 const DOCS = process.env.CE_FORT_SCARP_DOCS;
 const SEEDS = Number(process.env.CE_FORT_SCARP_SEEDS ?? 2);
-const FRAME = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 };
 
-type Route = "plain" | "river" | "coast";
-
-const DEFAULT_LANDFORMS: { fortTerrain: FortTerrainSetting; route: Route }[] = [
+const DEFAULT_LANDFORMS: { fortTerrain: FortTerrainSetting; route: FortAuditRoute }[] = [
   { fortTerrain: "spur-fort", route: "plain" },
   { fortTerrain: "summit-crag", route: "plain" },
   { fortTerrain: "ridge-crest", route: "plain" },
@@ -62,53 +60,13 @@ const DEFAULT_LANDFORMS: { fortTerrain: FortTerrainSetting; route: Route }[] = [
 const LANDFORMS = process.env.CE_FORT_SCARP_LANDFORMS
   ? process.env.CE_FORT_SCARP_LANDFORMS.split(",").map(name => {
       const fortTerrain = name.trim() as FortTerrainSetting;
-      const route: Route =
-        fortTerrain === "river-bend" ? "river" : fortTerrain === "coastal-headland" ? "coast" : "plain";
-      return { fortTerrain, route };
+      return { fortTerrain, route: fortAuditRoute(fortTerrain) };
     })
   : DEFAULT_LANDFORMS;
 const CLASSES: FortReliefClass[] = ["hill", "upland", "mountain"];
 
-/** The way up is read this finely; rises and falls smaller than this are noise. */
-const ROUTE_STEP_METERS = 2;
-const ROUTE_HYSTERESIS_METERS = 1;
 /** Earthworks the scarp stages add (§7.3, §7.7): measured as cut against the ground without them. */
 const SCARP_IDS = [`${CASTLE_FEATURE_ID}:scarp`, `${CASTLE_FEATURE_ID}:neck-ditch`];
-
-function generate(seed: string, fortTerrain: FortTerrainSetting, fortRelief: FortReliefClass, route: Route) {
-  const settings: GenerationSettings = {
-    ...defaultGenerationSettings(),
-    settlementGroup: "fort",
-    population: defaultPopulationSettings(250),
-    historicalPeriod: "highMedieval",
-    fortTerrain,
-    fortRelief,
-    elevationRelief: 1,
-    forestSettings: { version: 1, mode: "surroundings", density: "standard" }
-  };
-  const water =
-    route === "river" ? { rivers: ["meander"] } : route === "coast" ? { coast: "bay", rivers: [] } : { rivers: [] };
-  settings.config = withPortTargets({
-    ...settings.config,
-    ...(water as Partial<GenerationSettings["config"]>),
-    features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
-  });
-  const editorInput = { seed, settings, frame: FRAME, lotOccupancy: 1, frameScale: 1 };
-  const request = vectorCityRequest(
-    editorInput,
-    {
-      ...defaultVectorCityChoices(editorInput),
-      seed,
-      targetPopulation: 250,
-      mode: "medieval-facilities",
-      frameScale: 1
-    },
-    () => {
-      throw new Error("editor input expected");
-    }
-  );
-  return dispatchVectorGeneration(request.source, { ...request.task, landUse: false }).document;
-}
 
 const isScarpWork = (id: string) => SCARP_IDS.some(prefix => id === prefix || id.startsWith(`${prefix}:`));
 
@@ -121,52 +79,6 @@ function withoutScarp(doc: VectorCityDocument): VectorCityDocument {
       ...doc.environment!,
       relief: { ...relief, earthworks: relief.earthworks.filter(w => !isScarpWork(w.id)) }
     }
-  };
-}
-
-/** How the way up rises and falls from the gate to its foot (§13): the roller coaster the next design addresses. */
-function routeMetrics(doc: VectorCityDocument, gateFirst: Point[], ring: Point[]) {
-  const h = vectorTerrain(doc).heightAt,
-    all = densify(gateFirst, ROUTE_STEP_METERS, false).map(s => s.point),
-    // The way is read from where it leaves the curtain: its stretch inside the castle is the court's floor.
-    leave = Math.max(
-      0,
-      all.findIndex(p => !pointInPolygon(p, ring))
-    ),
-    points = all.slice(leave),
-    z = points.map(h),
-    length = (points.length - 1) * ROUTE_STEP_METERS;
-  let travel = 0,
-    climbsDown = 0,
-    reversals = 0,
-    direction = 0,
-    anchor = z[0],
-    gate60 = 0,
-    max10 = 0;
-  for (let i = 1; i < z.length; i++) {
-    travel += Math.abs(z[i] - z[i - 1]);
-    // Walking down from the gate, any stretch that climbs again is against the way's fall.
-    if (z[i] > z[i - 1]) climbsDown += z[i] - z[i - 1];
-    if (Math.abs(z[i] - anchor) >= ROUTE_HYSTERESIS_METERS) {
-      const sign = Math.sign(z[i] - anchor);
-      if (direction && sign !== direction) reversals++;
-      direction = sign;
-      anchor = z[i];
-    }
-    if (i * ROUTE_STEP_METERS <= 60) gate60 = Math.max(gate60, Math.abs(z[i] - z[i - 1]) / ROUTE_STEP_METERS);
-    const back = i - 10 / ROUTE_STEP_METERS;
-    if (back >= 0) max10 = Math.max(max10, Math.abs(z[i] - z[back]) / 10);
-  }
-  const net = z[0] - z.at(-1)!;
-  return {
-    lengthMeters: length,
-    netDropMeters: +net.toFixed(1),
-    travelMeters: +travel.toFixed(1),
-    travelToNet: +(travel / Math.max(1, Math.abs(net))).toFixed(2),
-    climbAgainstMeters: +climbsDown.toFixed(1),
-    reversals,
-    maxGrade10m: +max10.toFixed(2),
-    gate60Grade: +gate60.toFixed(2)
   };
 }
 
@@ -248,14 +160,10 @@ function cutMetrics(doc: VectorCityDocument, ring: Point[]) {
 
 /** Everything the audit reads off one fort's document (§9, §18). */
 function measureFort(doc: VectorCityDocument): Record<string, unknown> {
-  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
-    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
-  if (!curtain) return { noCurtain: true };
-  const ring = samplePath(curtain).map(sample => sample.point);
-  if (ring.length > 2 && Math.hypot(ring[0][0] - ring.at(-1)![0], ring[0][1] - ring.at(-1)![1]) < 1e-6) ring.pop();
-  let way = approach ? samplePath(approach).map(sample => sample.point) : undefined;
-  if (way && pointInPolygon(way.at(-1)!, ring)) way = way.reverse();
-  const gate = way?.[0];
+  const ring = fortCurtainRing(doc);
+  if (!ring) return { noCurtain: true };
+  const way = fortWayUp(doc, ring),
+    gate = way?.[0];
   const earthworks = doc.environment?.relief?.earthworks ?? [];
   return {
     curtainMeters: Math.round(densify(ring, 1, true).length),
@@ -270,7 +178,7 @@ function measureFort(doc: VectorCityDocument): Record<string, unknown> {
     ...curtainMetrics(doc, ring, gate ? [gate] : []),
     ...cutMetrics(doc, ring),
     ...scarpPointMetrics(doc, ring),
-    ...(way ? { wayUp: routeMetrics(doc, way, ring) } : {})
+    ...(way ? { wayUp: wayUpMetrics(vectorTerrain(doc).heightAt, way, ring) } : {})
   };
 }
 
@@ -287,7 +195,7 @@ it.skipIf(!OUT)(
           const started = performance.now();
           let doc: VectorCityDocument;
           try {
-            doc = generate(seed, fortTerrain, fortRelief, route);
+            doc = generateAuditFort(seed, fortTerrain, fortRelief, route);
           } catch (error) {
             row.error = String(error);
             continue;

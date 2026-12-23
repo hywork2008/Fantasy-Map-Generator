@@ -11,10 +11,10 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, type StandingWater, vectorCoast } from "./coast";
 import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
-import { bridgeGeometry } from "./geometry/network";
+import { bridgeGeometry, isRiverBridge } from "./geometry/network";
 import { sampledWidth, samplePath } from "./geometry/sampling";
 import { vectorWaterSurfaces } from "./geometry/water";
-import { earthworkHeight, naturalReliefHeight, reliefHeightFunction } from "./relief";
+import { earthworkHeight, heldRoadLevel, naturalReliefHeight, reliefHeightFunction } from "./relief";
 import { rockMassHeight } from "./terrain/rockMass";
 
 /** Rise from the street into a house: one step (§5.1). */
@@ -31,6 +31,24 @@ export const EXPOSURE_MAX_METERS = 3.5;
 export const LANDMARK_EXPOSURE_MAX_METERS = 7;
 /** Ground steeper than this under a footprint is not built on (§5.1). */
 export const UNBUILDABLE_GROUND_SLOPE = 0.35;
+
+/** A dry bridge stands at least this high over the ground below it: its parts' least height. */
+export const DRY_BRIDGE_CLEARANCE_METERS = 2;
+/** A dry bridge as the ground lies under it now (docs/plan/ce-meshless-dry-bridge.md §3, §4). */
+export interface VectorDryBridge {
+  id: string;
+  roadPathId: string;
+  from: Point;
+  to: Point;
+  /** The walking surface at `from` and `to`. */
+  deckMeters: [number, number];
+  /** The lowest ground under the deck: its piers stand on it. */
+  lowestMeters: number;
+  /** Half the deck's width. */
+  width: number;
+  /** Whether the ground lies low enough for it; one that does not is not drawn (`dry-bridge-low`). */
+  clear: boolean;
+}
 
 /** How far the bank's edge stands above the water on natural relief. */
 export const RIVER_BANK_FREEBOARD_METERS = 0.3;
@@ -375,30 +393,74 @@ function buildTerrain(doc: VectorCityDocument) {
         }))
     : [];
   const waterAt = (p: Point) => corridorWaterAt(rivers, p) ?? coast?.waterAt(p) ?? null;
-  const bridgeProfiles = Object.values(doc.connections.bridges).map(b => {
-    const geometry = bridgeGeometry(doc, b, vectorWaterSurfaces(doc)),
-      center = evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor),
-      top = Math.max(
-        naturalAt(geometry.from) + 0.06,
-        naturalAt(geometry.to) + 0.06,
-        (waterAt(center) ?? -Infinity) + 0.3
-      ),
-      path = doc.paths[b.roadPathId];
-    return {
-      id: b.id,
-      from: geometry.from,
-      to: geometry.to,
-      top,
-      width: Math.max(path.width.leftMeters, path.width.rightMeters),
-      run: Math.max(10, Math.abs(naturalAt(geometry.from) - naturalAt(geometry.to)) / 0.08)
-    };
+  /** Dry bridges: a deck at its own height, over ground left as it lies (docs/plan/ce-meshless-dry-bridge.md §4). */
+  const dryBridges = Object.values(doc.connections.bridges).flatMap((b): VectorDryBridge[] => {
+    if (isRiverBridge(b) || !b.deckMeters) return [];
+    const { from, to, deck } = bridgeGeometry(doc, b, vectorWaterSurfaces(doc)),
+      steps = Math.max(4, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 2));
+    let lowestMeters = Infinity;
+    // `deck`'s first edge runs along the bridge, and its second across it.
+    const along: Point = [deck[1][0] - deck[0][0], deck[1][1] - deck[0][1]],
+      across: Point = [deck[3][0] - deck[0][0], deck[3][1] - deck[0][1]];
+    for (let i = 0; i <= steps; i++)
+      for (const side of [0, 0.5, 1])
+        lowestMeters = Math.min(
+          lowestMeters,
+          naturalAt([
+            deck[0][0] + (along[0] * i) / steps + across[0] * side,
+            deck[0][1] + (along[1] * i) / steps + across[1] * side
+          ])
+        );
+    const [a, c] = b.deckMeters;
+    return [
+      {
+        id: b.id,
+        roadPathId: b.roadPathId,
+        from,
+        to,
+        deckMeters: [a, c],
+        lowestMeters,
+        width: Math.max(doc.paths[b.roadPathId].width.leftMeters, doc.paths[b.roadPathId].width.rightMeters),
+        clear: Math.min(a, c) - lowestMeters >= DRY_BRIDGE_CLEARANCE_METERS
+      }
+    ];
   });
+  const dryDeckAt = (p: Point) => {
+    for (const b of dryBridges) {
+      if (!b.clear) continue;
+      const hit = nearestOnPolyline(p, [b.from, b.to]);
+      if (hit.t > 0 && hit.t < 1 && hit.dist <= b.width)
+        return b.deckMeters[0] + (b.deckMeters[1] - b.deckMeters[0]) * hit.t;
+    }
+    return null;
+  };
+  const bridgeProfiles = Object.values(doc.connections.bridges)
+    .filter(isRiverBridge)
+    .map(b => {
+      const geometry = bridgeGeometry(doc, b, vectorWaterSurfaces(doc)),
+        center = evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor),
+        top = Math.max(
+          naturalAt(geometry.from) + 0.06,
+          naturalAt(geometry.to) + 0.06,
+          (waterAt(center) ?? -Infinity) + 0.3
+        ),
+        path = doc.paths[b.roadPathId];
+      return {
+        id: b.id,
+        from: geometry.from,
+        to: geometry.to,
+        top,
+        width: Math.max(path.width.leftMeters, path.width.rightMeters),
+        run: Math.max(10, Math.abs(naturalAt(geometry.from) - naturalAt(geometry.to)) / 0.08)
+      };
+    });
+  const holdsRoads = !!relief?.earthworks.some(w => w.kind === "road-grade" && w.pathId !== undefined);
   const deckAt = (p: Point) => {
     for (const b of bridgeProfiles) {
       const hit = nearestOnPolyline(p, [b.from, b.to]);
       if (hit.t > 0 && hit.t < 1 && hit.dist <= b.width) return b.top - 0.06;
     }
-    return null;
+    return dryDeckAt(p);
   };
   const grading = gradeRoads(
     ribbons,
@@ -524,14 +586,34 @@ function buildTerrain(doc: VectorCityDocument) {
     heightAt,
     surfaceAt,
     waterAt,
+    /** The level of a road that holds its own height (natural fort terrain §6.3); null off every such road and the bridges on them. */
+    roadLevelAt: holdsRoads
+      ? (p: Point): number | null => dryDeckAt(p) ?? heldRoadLevel(relief!.earthworks, p) ?? deckAt(p)
+      : dryDeckAt,
+    /** Whether any road or deck holds a height of its own (`roadLevelAt`). */
+    holdsLevels: holdsRoads || dryBridges.some(b => b.clear),
+    dryBridges,
     foundationAt,
-    bridgeElevation: (id: string) =>
-      bridgeProfiles.find(b => b.id === id)?.top !== undefined ? bridgeProfiles.find(b => b.id === id)!.top - 0.3 : 0,
+    bridgeElevation: (id: string) => {
+      const dry = dryBridges.find(b => b.id === id);
+      if (dry) return (dry.deckMeters[0] + dry.deckMeters[1]) / 2 - 0.3;
+      const river = bridgeProfiles.find(b => b.id === id);
+      return river ? river.top - 0.3 : 0;
+    },
     /** Each bridge's two heads at its deck's level: the street junctions there keep it (natural relief §5.2.5). */
-    bridgeHeads: bridgeProfiles.flatMap(b => [
-      { point: b.from, level: b.top - 0.06, widthMeters: b.width * 2 },
-      { point: b.to, level: b.top - 0.06, widthMeters: b.width * 2 }
-    ]),
+    bridgeHeads: [
+      ...bridgeProfiles.flatMap(b => [
+        { point: b.from, level: b.top - 0.06, widthMeters: b.width * 2 },
+        { point: b.to, level: b.top - 0.06, widthMeters: b.width * 2 }
+      ]),
+      // A road that holds its height is settled with its dry bridge.
+      ...dryBridges
+        .filter(b => b.clear && !relief?.earthworks.some(w => w.kind === "road-grade" && w.pathId === b.roadPathId))
+        .flatMap(b => [
+          { point: b.from, level: b.deckMeters[0], widthMeters: b.width * 2 },
+          { point: b.to, level: b.deckMeters[1], widthMeters: b.width * 2 }
+        ])
+    ],
     /** The level of the harbour quay, yard or pier at a point on natural relief, else null (§5.6). */
     quayLevelAt: (p: Point) =>
       quays.find(

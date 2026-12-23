@@ -1004,7 +1004,7 @@
       "spacingMeters": 2,
       "source": "andalucia-lidar",
       "baked": {
-        "date": "2026-12-19",
+        "date": "2026-12-22",
         "crs": "EPSG:25830",
         "frameCenter": [
           447784.2,
@@ -1025,10 +1025,10 @@
           "walls": 1,
           "gates": 2,
           "structures": 7,
-          "buildings": 60
+          "buildings": 50
         },
-        "documentBytes": 2136201,
-        "documentSha256": "87db121b2239e4d7289abf41e85783f433bf8d54d79c3fb5d481c2ba2da449d3",
+        "documentBytes": 2131550,
+        "documentSha256": "92684ce620edd27b8ee06073c3d83b8d732757754b3d539a4fe22393c97b7221",
         "sourceSha256": {
           "dsm.f32": "6638c77c307aa8d0a5a294c9fc3e4a668826b6a4b7ac6033e7d6938fd5eb48d7",
           "dtm.f32": "a70f08063e18a2079634359a64487b01216caed15b31d76ed691d8d4cedf0ede"
@@ -1122,6 +1122,53 @@
           "dtm.f32": "2f1f60d583e95d14659e38984b94e1e7bde74a74dde37730bd88007e1f7cf87f"
         }
       }
+    },
+    {
+      "id": "alcazar-segovia",
+      "name": "Alcázar of Segovia",
+      "wikidata": "Q557337",
+      "archetype": "river-bend",
+      "center": [
+        40.9525,
+        -4.1325
+      ],
+      "frameOffsetMeters": [
+        650,
+        -200
+      ],
+      "frameMeters": 2000,
+      "spacingMeters": 5,
+      "source": "ign-es-mdt05",
+      "baked": {
+        "date": "2026-12-23",
+        "crs": "EPSG:25830",
+        "frameCenter": [
+          405335.8,
+          4533901.6
+        ],
+        "lattice": "401×401",
+        "elevationMeters": [
+          906.3,
+          1025.1
+        ],
+        "filledShare": {
+          "dtm": 0
+        },
+        "parts": {
+          "waterBodies": 0,
+          "waterAreaMeters2": 0,
+          "walls": 2,
+          "gates": 5,
+          "bridges": 1,
+          "structures": 30,
+          "buildings": 0
+        },
+        "documentBytes": 965106,
+        "documentSha256": "a0a6124228e202143bcb899a387458233be82061fb5129dd781941482f48f57b",
+        "sourceSha256": {
+          "dtm.asc": "41a26cfc7691a9df988f17bcc980b5a9a32082b006d71ce7df24e19730c99489"
+        }
+      }
     }
   ],
   "sources": {
@@ -1206,6 +1253,12 @@
       "licence": "Licence for the use of the Copernicus WorldDEM-30",
       "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
       "notice": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30"
+    },
+    "ign-es-mdt05": {
+      "name": "Modelo Digital del Terreno MDT05 (5 m), WCS servicios.idee.es; walls and structures traced from the PNOA orthophoto, WMS www.ign.es/wms-inspire/pnoa-ma (IGN España)",
+      "licence": "CC BY 4.0",
+      "attribution": "Work derived from MDT05 and PNOA orthophoto CC-BY 4.0 scne.es",
+      "notice": "Data changed: resampled to the lattice points, heights rounded to 0.1 m, castle parts traced from the orthophoto."
     }
   }
 }

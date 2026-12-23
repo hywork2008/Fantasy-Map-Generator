@@ -3,7 +3,6 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { isPointTerrainPart, partHeightAt } from "@/city-editor/generators/terrainField/parts";
 import { templateParts } from "@/city-editor/generators/terrainField/templates";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { FortReliefClass, FortTerrainArchetype } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { PointTerrainPart, TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -17,14 +16,8 @@ import type {
 } from "@/city-editor/types/vector/relief";
 import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
-import { resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
 import { rockMassHeight } from "./terrain/rockMass";
 import { scarpHeight } from "./terrain/scarp";
-import type { StrongholdBlueprint } from "./terrain/strongholdBlueprint";
-import { buildStrongholdRelief } from "./terrain/strongholdRelief";
-
-/** A fort's curtain radius when its caller does not size it: a small castle's. */
-const DEFAULT_FORT_CASTLE_RADIUS_METERS = 32;
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */
 
@@ -278,12 +271,54 @@ function pointInRing(point: Point, ring: readonly Point[]): boolean {
   return inside;
 }
 
-const ROAD_GRADE_BOUNDS = new WeakMap<object, [number, number, number, number]>();
-
 /** Maximum bank slope (rise / run) for a `road-grade` earthwork: 1:2 (~26.6°) so road cuts never form cliff walls. */
 const ROAD_GRADE_MAX_BANK_SLOPE = 0.5;
 /** Maximum vertical cut/fill relative to local ground a `road-grade` earthwork may apply (m). */
 const ROAD_GRADE_MAX_CUT_METERS = 1.5;
+
+type RoadGrade = Extract<VectorEarthwork, { kind: "road-grade" }>;
+
+/** A graded road's segments by the cells of ground its bed and banks can reach from them. */
+const ROAD_GRADE_CELLS = new WeakMap<object, Map<number, number[]>>();
+const ROAD_GRADE_CELL_METERS = 24;
+const roadGradeCell = (x: number, y: number) =>
+  Math.floor(x / ROAD_GRADE_CELL_METERS) * 65536 + Math.floor(y / ROAD_GRADE_CELL_METERS);
+
+/** The segments of a graded road near enough to `point` for its bed or banks to reach it, if any are. */
+function roadGradeNear(e: RoadGrade, point: Point): readonly number[] | undefined {
+  let cells = ROAD_GRADE_CELLS.get(e);
+  if (!cells) {
+    cells = new Map();
+    const size = ROAD_GRADE_CELL_METERS,
+      reach =
+        e.widthMeters / 2 +
+        Math.max(
+          e.bankWidthMeters,
+          Math.max(ROAD_GRADE_MAX_CUT_METERS, e.maxCutMeters ?? 0, e.maxFillMeters ?? 0) / ROAD_GRADE_MAX_BANK_SLOPE + 4
+        );
+    for (let i = 0; i < e.line.length - 1; i++) {
+      const [ax, ay] = e.line[i],
+        [bx, by] = e.line[i + 1];
+      for (
+        let x = Math.floor((Math.min(ax, bx) - reach) / size);
+        x <= Math.floor((Math.max(ax, bx) + reach) / size);
+        x++
+      )
+        for (
+          let y = Math.floor((Math.min(ay, by) - reach) / size);
+          y <= Math.floor((Math.max(ay, by) + reach) / size);
+          y++
+        ) {
+          const key = x * 65536 + y,
+            list = cells.get(key);
+          if (list) list.push(i);
+          else cells.set(key, [i]);
+        }
+    }
+    ROAD_GRADE_CELLS.set(e, cells);
+  }
+  return cells.get(roadGradeCell(point[0], point[1]));
+}
 
 /**
  * Roadbed grading earthwork along a confirmed road polyline (redesign §4.3): levels the roadbed to the interpolated
@@ -293,40 +328,32 @@ const ROAD_GRADE_MAX_CUT_METERS = 1.5;
 function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, ground: number, point: Point): number {
   const n = e.line.length;
   if (n < 2 || e.elevationsMeters.length !== n) return ground;
-  let box = ROAD_GRADE_BOUNDS.get(e);
-  if (!box) {
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-    for (const [x, y] of e.line) {
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
-    }
-    box = [minX, minY, maxX, maxY];
-    ROAD_GRADE_BOUNDS.set(e, box);
-  }
+  const near = roadGradeNear(e, point);
+  if (!near) return ground;
   const half = e.widthMeters / 2,
-    maxReach =
-      half +
-      Math.max(
-        e.bankWidthMeters,
-        Math.max(ROAD_GRADE_MAX_CUT_METERS, e.maxFillMeters ?? 0) / ROAD_GRADE_MAX_BANK_SLOPE + 4
-      );
-  if (
-    point[0] < box[0] - maxReach ||
-    point[1] < box[1] - maxReach ||
-    point[0] > box[2] + maxReach ||
-    point[1] > box[3] + maxReach
-  )
-    return ground;
+    { d, level: bestLevel } = roadGradeAt(e, point, near);
+  // Clamp cut/fill relative to local ground so a road crossing a slope or knoll stays near the surface instead of
+  // carving a canyon trench.
+  const target = Math.max(
+      ground - (e.maxCutMeters ?? ROAD_GRADE_MAX_CUT_METERS),
+      Math.min(ground + (e.maxFillMeters ?? ROAD_GRADE_MAX_CUT_METERS), bestLevel)
+    ),
+    diff = Math.abs(target - ground);
+  if (diff < 1e-4) return ground;
+  const bank = Math.max(e.bankWidthMeters, diff / ROAD_GRADE_MAX_BANK_SLOPE);
+  if (d >= half + bank) return ground;
+  if (d <= half || bank <= 1e-6) return target;
+  const w = smoothstep((d - half) / bank);
+  return target * (1 - w) + ground * w;
+}
+
+/** The distance from `point` to a graded road's line, and the road's level at the nearest point of it. */
+function roadGradeAt(e: RoadGrade, point: Point, near: readonly number[]): { d: number; level: number } {
   let bestDistSq = Infinity,
-    bestLevel = ground;
+    bestLevel = e.elevationsMeters[0];
   const px = point[0],
     py = point[1];
-  for (let i = 0; i < n - 1; i++) {
+  for (const i of near) {
     const a = e.line[i],
       b = e.line[i + 1],
       dx = b[0] - a[0],
@@ -341,20 +368,26 @@ function roadGradeHeight(e: Extract<VectorEarthwork, { kind: "road-grade" }>, gr
       bestLevel = e.elevationsMeters[i] + (e.elevationsMeters[i + 1] - e.elevationsMeters[i]) * t;
     }
   }
-  const d = Math.sqrt(bestDistSq);
-  // Clamp cut/fill relative to local ground so a road crossing a slope or knoll stays near the surface instead of
-  // carving a canyon trench.
-  const target = Math.max(
-      ground - ROAD_GRADE_MAX_CUT_METERS,
-      Math.min(ground + (e.maxFillMeters ?? ROAD_GRADE_MAX_CUT_METERS), bestLevel)
-    ),
-    diff = Math.abs(target - ground);
-  if (diff < 1e-4) return ground;
-  const bank = Math.max(e.bankWidthMeters, diff / ROAD_GRADE_MAX_BANK_SLOPE);
-  if (d >= half + bank) return ground;
-  if (d <= half || bank <= 1e-6) return target;
-  const w = smoothstep((d - half) / bank);
-  return target * (1 - w) + ground * w;
+  return { d: Math.sqrt(bestDistSq), level: bestLevel };
+}
+
+/**
+ * The level a road that holds its own height (`road-grade.pathId`) has at `point`, or null off every such roadbed: the
+ * road's, whatever lies under it (a ditch its bridge spans). Where two meet, the nearer's.
+ */
+export function heldRoadLevel(earthworks: readonly VectorEarthwork[], point: Point): number | null {
+  let best = Infinity,
+    level: number | null = null;
+  for (const e of earthworks) {
+    if (e.kind !== "road-grade" || e.pathId === undefined) continue;
+    const near = roadGradeNear(e, point);
+    if (!near) continue;
+    const at = roadGradeAt(e, point, near);
+    if (at.d > e.widthMeters / 2 || at.d >= best) continue;
+    best = at.d;
+    level = at.level;
+  }
+  return level;
 }
 
 const DITCH_BOUNDS = new WeakMap<object, [number, number, number, number]>();
@@ -393,7 +426,27 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
   // A castle's scarp cuts the ground outside its curtain, platforms and mounds included, before roads are graded
   // across it (castle scarp §7.4).
   for (const e of earthworks) if (e.kind === "scarp") height = scarpHeight(e, height, point);
-  for (const e of earthworks) if (e.kind === "road-grade") height = roadGradeHeight(e, height, point);
+  // Roads that hold their height are laid on one ground, so a road's bank never lifts or cuts the bed of the one it
+  // joins: on a bed that road's level, the nearest one's where they meet.
+  const unbuilt = height;
+  let bed = Infinity;
+  for (const e of earthworks) {
+    if (e.kind !== "road-grade") continue;
+    if (e.pathId === undefined) {
+      height = roadGradeHeight(e, height, point);
+      continue;
+    }
+    const near = roadGradeNear(e, point);
+    if (!near) continue;
+    const laid = roadGradeHeight(e, unbuilt, point),
+      { d } = roadGradeAt(e, point, near);
+    if (d <= e.widthMeters / 2) {
+      if (d < bed) {
+        bed = d;
+        height = laid;
+      }
+    } else if (bed === Infinity && Math.abs(laid - unbuilt) > Math.abs(height - unbuilt)) height = laid;
+  }
   for (const e of earthworks)
     if (e.kind === "ditch") {
       // Past its lip's box the ditch leaves the ground alone (a castle's neck ditches are many and long).
@@ -594,172 +647,4 @@ export function fmgRelief(
     ],
     earthworks: []
   };
-}
-
-/** The relief class an FMG city's own heights give its stronghold (§10.2, the T design's scale bounds). */
-function fmgStrongholdReliefClass(base: VectorRelief): FortReliefClass | undefined {
-  const lattice = base.parts.find((p): p is VectorReliefLatticePart => p.kind === "lattice");
-  if (!lattice?.elevationsMeters.length) return undefined;
-  let minE = Infinity;
-  let maxE = -Infinity;
-  let sum = 0;
-  for (const h of lattice.elevationsMeters) {
-    if (h < minE) minE = h;
-    if (h > maxE) maxE = h;
-    sum += h;
-  }
-  const mean = sum / lattice.elevationsMeters.length;
-  const span = maxE - minE;
-  if (mean >= 350 || span >= 80) return "mountain";
-  if (mean < 100 && span < 25) return "hill";
-  return "upland";
-}
-
-export interface FortStrongholdReliefResult {
-  relief: VectorRelief;
-  archetype: FortTerrainArchetype;
-  /** Where the castle stands, how high and how it is reached, decided before the ground (§7.3). */
-  blueprint: StrongholdBlueprint;
-  computeMs: number;
-  totalJsonChars: number;
-}
-
-export interface FortStrongholdReliefOptions {
-  baseFmgRelief?: VectorRelief;
-  castleStyle?: string;
-  /** Radius the castle's curtain reaches from its centre; its brow stands a little outside. */
-  castleRadiusMeters?: number;
-  /** Whether the castle has an outer ward (a lower terrace on the way up). */
-  multiWard?: boolean;
-}
-
-/**
- * Build the stronghold `VectorRelief` of a CE meshless `fort` (docs/plan/ce-meshless-fort-steep-stronghold-relief.md
- * §7.1): the blueprint first, then the soft massif in the two-tier lattices, then the rock mass over it. Over an FMG
- * city the massif is a zero-mean residual on the map's 17x17 lattice (§10.2); an `elevationPreset` stays under it.
- */
-export function fortStrongholdRelief(
-  doc: VectorCityDocument,
-  settings: Pick<
-    GenerationSettings,
-    | "fortTerrain"
-    | "fortRelief"
-    | "elevationPreset"
-    | "elevationRelief"
-    | "elevationRotation"
-    | "terrainField"
-    | "castle"
-    | "descriptor"
-  >,
-  seedText: string,
-  options: FortStrongholdReliefOptions = {}
-): FortStrongholdReliefResult | undefined {
-  const riverLines = Object.values(doc.paths)
-    .filter(p => p.role === "river")
-    .map(p => samplePath(p).map(s => s.point))
-    .filter(pts => pts.length >= 2);
-  const roadLines = Object.values(doc.paths)
-    .filter(p => p.role === "road")
-    .map(p => samplePath(p).map(s => s.point))
-    .filter(pts => pts.length >= 2);
-  const seaPolygons = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
-
-  const archetype = resolveFortTerrainArchetype({
-    seed: seedText,
-    fortTerrain: settings.fortTerrain,
-    hasRivers: riverLines.length > 0,
-    hasCoast: seaPolygons.length > 0,
-    castleStyle: options.castleStyle ?? settings.castle?.style,
-    siteTerrain: settings.castle?.siteTerrain,
-    approachMode: settings.castle?.approachMode,
-    elevationPreset: settings.elevationPreset,
-    terrainTemplate: settings.terrainField?.template
-  });
-  if (!archetype) return undefined;
-
-  const baseFmg =
-    options.baseFmgRelief ?? (doc.environment?.relief?.source === "fmg" ? doc.environment.relief : undefined);
-  const center = doc.site?.center ?? [0, 0];
-  const townExtentMeters = vectorTownExtent(doc);
-  const rangeExtentMeters = doc.frame.rangeExtentMeters ?? doc.frame.extentMeters;
-
-  const baseParts: VectorReliefPart[] = baseFmg ? [...baseFmg.parts] : [];
-  const preset = settings.elevationPreset ?? "flat";
-  if (!baseFmg && preset !== "flat") {
-    const rotation = elevationRotationDegrees(settings.elevationRotation);
-    const azimuth =
-      rotation !== undefined
-        ? (rotation * Math.PI) / 180
-        : (seaAzimuth(doc) ?? riverAzimuth(doc) ?? ((hashSeed(seedText) % 360) * Math.PI) / 180);
-    baseParts.push({
-      kind: "preset",
-      preset,
-      center,
-      azimuthRadians: azimuth,
-      halfMeters: townExtentMeters / 2,
-      amplitudeMeters: presetAmplitude(townExtentMeters, settings.elevationRelief)
-    });
-  }
-
-  const built = buildStrongholdRelief({
-    seed: seedText,
-    archetype,
-    // The class asked for wins; an FMG city's own heights give it otherwise (§5.1).
-    reliefClass:
-      settings.fortRelief && settings.fortRelief !== "auto"
-        ? settings.fortRelief
-        : baseFmg
-          ? fmgStrongholdReliefClass(baseFmg)
-          : undefined,
-    hub: center,
-    townExtentMeters,
-    rangeExtentMeters,
-    castleRadiusMeters: options.castleRadiusMeters ?? DEFAULT_FORT_CASTLE_RADIUS_METERS,
-    multiWard: options.multiWard,
-    elevationRelief: settings.elevationRelief,
-    seaPolygons,
-    riverLines,
-    roadLines,
-    riverPolygons: (doc.site?.water ?? []).filter(w => w.riverPathId).flatMap(w => w.polygons),
-    baseParts,
-    ...(baseParts.length ? { baseHeightAt: (p: Point) => naturalReliefHeight(baseParts, p) } : {}),
-    overlay: !!baseFmg
-  });
-
-  return {
-    relief: {
-      ...built.relief,
-      source: baseFmg || settings.descriptor ? "fmg" : "settings",
-      ...(baseFmg ? { seed: baseFmg.seed } : {})
-    },
-    archetype,
-    blueprint: built.blueprint,
-    computeMs: built.computeMs,
-    totalJsonChars: built.totalJsonChars
-  };
-}
-
-/** Attach `fortStrongholdRelief(...)` onto `doc.environment.relief` when resolved, and say on the document how high
- * its stronghold stands (`context.fortStronghold`, §13). */
-export function applyFortStrongholdRelief(
-  doc: VectorCityDocument,
-  settings: Parameters<typeof fortStrongholdRelief>[1],
-  seedText: string,
-  options: Parameters<typeof fortStrongholdRelief>[3] = {}
-): FortStrongholdReliefResult | undefined {
-  const result = fortStrongholdRelief(doc, settings, seedText, options);
-  if (!result) return undefined;
-  doc.environment = {
-    ...(doc.environment ?? { features: {}, hidden: [] }),
-    relief: result.relief
-  };
-  const b = result.blueprint,
-    m1 = (v: number) => Math.round(v * 10) / 10;
-  doc.context.fortStronghold = {
-    reliefClass: b.reliefClass,
-    archetype: result.archetype,
-    castleRiseMeters: m1(b.summitRise),
-    ...(b.capped ? { askedRiseMeters: m1(b.askedRise) } : {})
-  };
-  return result;
 }

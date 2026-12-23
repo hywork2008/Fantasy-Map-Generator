@@ -767,6 +767,7 @@ export function vectorRenderData(
           )
         ],
         bridgeHeads: terrain.bridgeHeads,
+        ...(terrain.holdsLevels ? { heldLevel: terrain.roadLevelAt } : {}),
         gates: vectorGateFloors(doc),
         // Market places are level ground of their own: one plane each (§5.3).
         squares: Object.values(doc.environment?.features ?? {})
@@ -1059,6 +1060,11 @@ export function vectorRenderData(
   const waters = vectorWaterSurfaces(doc);
   for (const b of Object.values(doc.connections.bridges)) {
     if (hidden.has(b.roadPathId)) continue;
+    // Its ground was raised, or dug, since it was laid: too little stands under its deck to draw it (dry bridge §3).
+    if (terrain.dryBridges.some(d => d.id === b.id && !d.clear)) {
+      warnings.push(`dry-bridge-low:${b.id}`);
+      continue;
+    }
     add({
       id: b.id,
       kind: "bridge",
@@ -1810,6 +1816,18 @@ export function vectorRenderData(
             )
               mark[y * count + x] = 1;
           }
+      // The cut at a wall's foot on natural ground is narrower than a cell: the cells along the wall are drawn finely.
+      for (const e of scarps) {
+        const reach = Math.max(...e.toeMeters);
+        if (reach > 3 * step) continue;
+        const cells = Math.ceil(reach / step);
+        for (const p of e.ring) {
+          const cx = Math.floor((p[0] - originX) / step),
+            cy = Math.floor((p[1] - originY) / step);
+          for (let y = Math.max(0, cy - cells); y <= Math.min(count - 1, cy + cells); y++)
+            for (let x = Math.max(0, cx - cells); x <= Math.min(count - 1, cx + cells); x++) mark[y * count + x] = 1;
+        }
+      }
       for (let y = 0; y < count; y++)
         for (let x = 0; x < count; x++) {
           if (!mark[y * count + x]) continue;

@@ -1,5 +1,7 @@
 # CE meshless 砦（`fort`）の城を頂く山のテーブル化の解消（切岸）設計書
 
+> **2026-12-23 の注意**: 新しい砦の切岸は、[ce-meshless-natural-fort-terrain.md](./ce-meshless-natural-fort-terrain.md) の §5.3・§13 のとおり、城壁の足元（幅 6 m・深さ 3 m まで）に狭めた。§13 で先送りした登城路の問題は、同書の §14 で解いた。本書の切岸は、前の保存データの描画と様式の付け直しに残る。
+
 - 作成日: 2026-12-18
 - 状態: 設計確定（2026-12-18、§12 の判断 1〜4 はすべて推した案 A）。K0 完了（§14、[記録](../analytics/ce-meshless-fort-castle-scarp-k0-20261218.md)）。K1 完了（§15、[記録](../analytics/ce-meshless-fort-castle-scarp-k1-20261218.md)）。K2 完了（§16）。K3 完了（§17、[記録](../analytics/ce-meshless-fort-castle-scarp-k3-20261218.md)）。2026-12-19 に実在の城との比べ（R4）を反映する K6 を §18 に足し、判断（§18.5、すべて推した案 A）を受けて K6 完了（§18.7、[記録](../analytics/ce-meshless-fort-castle-scarp-k6-20261219.md)）。§4 の基準は §18.4 に改めた。K4 完了（§19）。K5 完了（§20、[記録](../analytics/ce-meshless-fort-castle-scarp-k5-20261219.md)）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）で、岩体（`rock-mass`）の上に建つ城。岩体の設計図（`buildStrongholdBlueprint`）、岩体の高さ（`rockMassHeight`）、土工（`VectorEarthwork`）、城の組み立て（`raiseVectorCastle`）

@@ -40,6 +40,8 @@ export interface PriorityFloodResult {
   flowDir: Int32Array;
   /** Contributing cell count per cell (accumulated in descending `filled` order). */
   flowAcc: Float32Array;
+  /** Cells from the outlets up: each comes after the cell it drains to. */
+  order: Int32Array;
 }
 
 export type RiverDerivationMode = "drainage" | "guided" | "lake-connected";
@@ -263,14 +265,32 @@ function ringsTouchOrIntersect(a: readonly Point[], b: readonly Point[]): boolea
   return false;
 }
 
+/**
+ * Drop the lattice's points along a straight run of the frame's border. They are pinned, so on a fine lattice a sea
+ * along two sides of the frame would keep more of them than a ring may hold, and be lost whole.
+ */
+function straightenBorderRuns(ring: readonly Point[], bordersAt: (p: Point) => readonly boolean[]): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    if (out.length) {
+      const before = bordersAt(out[out.length - 1]),
+        after = bordersAt(ring[(i + 1) % ring.length]);
+      if (bordersAt(ring[i]).some((on, side) => on && before[side] && after[side])) continue;
+    }
+    out.push([ring[i][0], ring[i][1]]);
+  }
+  return out;
+}
+
 function prepareSimpleRing(
   rawLoop: readonly Point[],
-  isBorderVertex: (p: Point) => boolean,
+  bordersAt: (p: Point) => readonly boolean[],
   spacingMeters: number,
   maxVertices: number,
   smoothPasses: number
 ): Point[] | null {
-  const cleanRaw = dedupeConsecutivePoints(rawLoop, true, 1e-3);
+  const isBorderVertex = (p: Point) => bordersAt(p).some(Boolean);
+  const cleanRaw = straightenBorderRuns(dedupeConsecutivePoints(rawLoop, true, 1e-3), bordersAt);
   if (cleanRaw.length < 3) return null;
 
   const simplifyUntilFit = (candidate: Point[]): Point[] | null => {
@@ -397,8 +417,12 @@ function contourPolygonsForField(
   const rawOuters: { ring: Point[]; area: number }[] = [];
   const rawHoles: { ring: Point[]; area: number }[] = [];
   const borderTol = spacing * 0.15;
-  const isBorderVertex = (p: Point) =>
-    p[0] <= minX + borderTol || p[0] >= maxX - borderTol || p[1] <= minY + borderTol || p[1] >= maxY - borderTol;
+  const bordersAt = (p: Point) => [
+    p[0] <= minX + borderTol,
+    p[0] >= maxX - borderTol,
+    p[1] <= minY + borderTol,
+    p[1] >= maxY - borderTol
+  ];
 
   for (let i = 0; i < segments.length; i++) {
     if (used[i]) continue;
@@ -422,11 +446,11 @@ function contourPolygonsForField(
     // Note: `polygonArea` in geom.ts computes `(x_j + x_i) * (y_j - y_i) / 2`, which is negative for CCW outer loops.
     if (signed < 0) {
       if (absArea < 4) continue;
-      const ring = prepareSimpleRing(loop, isBorderVertex, spacing, maxRingVertices, smoothPasses);
+      const ring = prepareSimpleRing(loop, bordersAt, spacing, maxRingVertices, smoothPasses);
       if (ring) rawOuters.push({ ring, area: Math.abs(polygonArea(ring)) });
     } else if (absArea >= minIslandArea) {
       const reversed = loop.slice().reverse();
-      const ring = prepareSimpleRing(reversed, isBorderVertex, spacing, maxRingVertices, smoothPasses);
+      const ring = prepareSimpleRing(reversed, bordersAt, spacing, maxRingVertices, smoothPasses);
       if (ring && Math.abs(polygonArea(ring)) >= minIslandArea) {
         rawHoles.push({ ring, area: Math.abs(polygonArea(ring)) });
       }
@@ -738,7 +762,7 @@ export function computePriorityFloodFlow(grid: HeightmapGrid, sinkMask?: Uint8Ar
     if (next >= 0) flowAcc[next] += flowAcc[idx];
   }
 
-  return { filled, flowDir, flowAcc };
+  return { filled, flowDir, flowAcc, order: popOrder };
 }
 
 function buildWaterSinkMask(grid: HeightmapGrid, waterBodies?: readonly ExtractedWaterBody[]): Uint8Array | undefined {

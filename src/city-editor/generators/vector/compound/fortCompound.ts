@@ -3,14 +3,20 @@ import {
   vectorCastleQuarters,
   vectorFortFacilityLayout
 } from "@/city-editor/generators/vector/generation/castle";
-import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { createHeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
+import { extractThresholdPolygons } from "@/city-editor/generators/vector/terrain/heightmapHydrology";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanCompoundEntry } from "@/city-editor/types/vector/urban";
 import type { VectorCompoundContext, VectorCompoundPlan } from "./pipeline";
-import { campGround, placeInCamp } from "./siting";
+import { campGround, campLand, placeInCamp } from "./siting";
 import { compoundAsset, compoundSupportDistrict, placeSupportHuts } from "./supportHuts";
 
 /** Floor a soldier sleeps on in his barracks (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (b), step 3). */
@@ -49,7 +55,8 @@ function fortCompactDomain(doc: VectorCityDocument, placementIds: readonly strin
     for (const f of p.building?.footprint ?? []) pieces.push(f);
   }
   if (!pieces.length) return undefined;
-  if (doc.site) {
+  // A fort on natural ground has no hub of its own: its road runs by.
+  if (doc.site && !doc.generation?.ground) {
     const c = doc.site.center,
       apron: VectorPolygon = {
         outer: Array.from({ length: 24 }, (_, i): Point => {
@@ -69,6 +76,110 @@ function fortCompactDomain(doc: VectorCityDocument, placementIds: readonly strin
   } catch {
     return undefined;
   }
+}
+
+/** The camp of a fort on natural ground lies along its roads, this near them and their meeting, on ground this easy;
+ * the wider land is taken for those the first has no room for. */
+const CAMP_LANDS = [
+  { roadsideMeters: 70, reachMeters: 320, slope: 0.16 },
+  { roadsideMeters: 120, reachMeters: 1000, slope: 0.22 }
+] as const;
+const CAMP_SHORE_METERS = 10;
+const CAMP_GRID_METERS = 8;
+/** Wood stands no nearer the camp than this. */
+const CAMP_CLEARING_METERS = 6;
+
+/** The land a natural fort's camp may take (docs/plan/ce-meshless-natural-fort-terrain.md §13): easy, dry roadside. */
+function campLandByRoads(
+  doc: VectorCityDocument,
+  { roadsideMeters, reachMeters, slope: easy }: (typeof CAMP_LANDS)[number]
+): VectorPolygon[] {
+  const terrain = vectorTerrain(doc),
+    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
+    ends = approach ? samplePath(approach).map(s => s.point) : [],
+    // The approach's foot, where the highways meet.
+    hub: Point = ends.length ? ends.at(-1)! : doc.site!.center,
+    roads = Object.values(doc.paths)
+      .filter(p => p.role === "road")
+      .map(p => samplePath(p).map(s => s.point)),
+    span = Math.min(doc.frame.extentMeters, 2 * reachMeters + 80),
+    limit = (doc.frame.extentMeters - span) / 2,
+    middle: Point = [Math.max(-limit, Math.min(limit, hub[0])), Math.max(-limit, Math.min(limit, hub[1]))],
+    grid = createHeightmapGrid(middle, span, Math.round(span / CAMP_GRID_METERS) + 1),
+    suits = new Float32Array(grid.columns * grid.rows),
+    e = CAMP_GRID_METERS;
+  for (let i = 0; i < suits.length; i++) {
+    const p: Point = [
+      grid.origin[0] + (i % grid.columns) * grid.spacingMeters,
+      grid.origin[1] + Math.floor(i / grid.columns) * grid.spacingMeters
+    ];
+    if (Math.hypot(p[0] - hub[0], p[1] - hub[1]) > reachMeters) continue;
+    if (!roads.some(r => r.some((b, k) => k > 0 && pointSegmentDistance(p, r[k - 1], b) < roadsideMeters))) continue;
+    const slope =
+      Math.hypot(
+        terrain.heightAt([p[0] + e, p[1]]) - terrain.heightAt([p[0] - e, p[1]]),
+        terrain.heightAt([p[0], p[1] + e]) - terrain.heightAt([p[0], p[1] - e])
+      ) /
+      (2 * e);
+    if (slope > easy) continue;
+    const r = CAMP_SHORE_METERS;
+    if (
+      (
+        [
+          [0, 0],
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r]
+        ] as Point[]
+      ).some(d => terrain.waterAt([p[0] + d[0], p[1] + d[1]]) !== null)
+    )
+      continue;
+    suits[i] = 1;
+  }
+  const land = extractThresholdPolygons(grid, suits, 0.5, 600, 160, 1),
+    castle = doc.environment?.features[CASTLE_FEATURE_ID]?.boundary;
+  if (!castle) return land.length ? land : doc.site!.domain;
+  return land.length ? regionBoolean(land, [castle], "union") : doc.site!.domain;
+}
+
+/** Opens the roadside to the camp: its land, the wood on it felled, about the meeting of the roads. */
+function openCampLand(
+  doc: VectorCityDocument,
+  forest: NonNullable<VectorCityDocument["environment"]>["forest"],
+  land: (typeof CAMP_LANDS)[number]
+) {
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+  doc.site!.domain = campLandByRoads(doc, land);
+  if (approach) doc.site!.center = samplePath(approach).at(-1)!.point;
+  if (forest?.regions.length)
+    doc.environment!.forest = { ...forest, regions: regionBoolean(forest.regions, doc.site!.domain, "difference") };
+}
+
+/** The site as it stood, its wood felled only where the camp and its streets were laid. */
+function closeCampLand(
+  doc: VectorCityDocument,
+  standing: { center: Point; forest?: NonNullable<VectorCityDocument["environment"]>["forest"] },
+  placementIds: readonly string[],
+  pathIds: readonly string[]
+) {
+  doc.site!.center = standing.center;
+  const { forest } = standing;
+  if (!forest) return;
+  const felled = [
+    ...placementIds.flatMap(id => (doc.placements[id] ? [doc.placements[id].site] : [])),
+    ...pathIds.flatMap(id => (doc.paths[id] ? [pathSurface(doc.paths[id])] : []))
+  ].map(site => {
+    try {
+      return { outer: offsetRing(site.outer, CAMP_CLEARING_METERS), holes: [] };
+    } catch {
+      return site;
+    }
+  });
+  const regions = felled.length
+    ? regionBoolean(forest.regions, felled, "difference").filter(r => regionArea(r) >= 450)
+    : forest.regions;
+  doc.environment!.forest = { ...forest, regions, areaM2: regions.reduce((n, r) => n + regionArea(r), 0) };
 }
 
 /**
@@ -93,19 +204,29 @@ export function planVectorFort(doc: VectorCityDocument, context: VectorCompoundC
   } else reasons.push("fort-castle-unplaced");
   // Step 4: the camp, a barrack for every two dozen and a tent for the last few; camp streets are laid into the land
   // beside the roads while it wants more frontage than the roads give.
-  const placementIds: string[] = [];
+  const placementIds: string[] = [],
+    standing = { center: doc.site!.center, forest: doc.environment?.forest };
   let pathIds: string[] = [];
   let huts: string[] = [];
   if (left > 0 || context.supportDwellings > 0) {
+    const natural = !!doc.generation?.ground;
+    if (natural) openCampLand(doc, standing.forest, CAMP_LANDS[0]);
     const barracks = barracksAsset(),
       ground = campGround(doc, gate);
     pathIds = ground.streets;
+    let wider = natural;
     for (let n = 0; left > 0; n++) {
       const placed = placeInCamp(doc, context.settings, ground, [
         ...(left > CAMP_TENT_CAPACITY ? [{ id: `compound:camp:barracks:${n}`, asset: barracks }] : []),
         { id: `compound:camp:tent:${n}`, asset: TENT }
       ]);
-      if (!placed) break;
+      if (!placed) {
+        if (!wider) break;
+        wider = false;
+        openCampLand(doc, standing.forest, CAMP_LANDS[1]);
+        ground.land = campLand(doc, gate);
+        continue;
+      }
       const room = placed.id.includes(":barracks:") ? CAMP_BARRACKS_CAPACITY : CAMP_TENT_CAPACITY,
         housed = Math.min(left, room);
       entries.push({ id: placed.id, role: "camp", capacity: room, housed });
@@ -116,8 +237,9 @@ export function planVectorFort(doc: VectorCityDocument, context: VectorCompoundC
     huts = placeSupportHuts(doc, context.settings, context.supportDwellings, gate, ground.land);
   }
   if (left > 0) reasons.push("compound-camp-room");
-  const allPlaced = [...placementIds, ...huts],
-    compactDomain = fortCompactDomain(doc, allPlaced);
+  const allPlaced = [...placementIds, ...huts];
+  if (doc.generation?.ground) closeCampLand(doc, standing, allPlaced, pathIds);
+  const compactDomain = fortCompactDomain(doc, allPlaced);
   return {
     placementIds: allPlaced,
     pathIds,

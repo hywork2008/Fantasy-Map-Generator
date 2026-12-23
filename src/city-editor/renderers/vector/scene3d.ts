@@ -23,7 +23,7 @@ import type { CityDocument, CityElement } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CityTerrain } from "@/city-editor/types/terrain";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
-import { createTownBridgesAt } from "@/city3d/three/bridgeMeshes";
+import { createDryBridge, createTownBridgesAt } from "@/city3d/three/bridgeMeshes";
 import { createTownBuildingDetails } from "@/city3d/three/buildingDetails";
 import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMeshes";
@@ -916,11 +916,14 @@ export function createVectorScene(
           const onRelief = !!data.terrain && owner.bridgeLevel !== undefined && !!data.ground;
           if (owner.bridgeSite && (!data.terrain || onRelief)) {
             const head = owner.bridgeLevel ?? 0,
-              bridges = onRelief
-                ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
-                    data.ground!.waterAt(p)
-                  )
-                : createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
+              dry = onRelief ? owner.dryBridge : undefined,
+              bridges = dry
+                ? createDryBridge(owner.bridgeSite, dry)
+                : onRelief
+                  ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
+                      data.ground!.waterAt(p)
+                    )
+                  : createTownBridgesAt([owner.bridgeSite], level, () => WATER_Y),
               holder = new THREE.Group();
             if (bridges.replaced.size) {
               holder.position.set(-data.center[0], onRelief ? -datum : -datum - LAND_Y, data.center[1]);

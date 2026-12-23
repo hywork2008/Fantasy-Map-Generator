@@ -73,6 +73,9 @@ export interface VectorGenerationSettings {
     siteTerrain?: import("@/city-editor/types/castle").CastleSiteTerrain;
     /** Gate approach pattern for forts and terrain-castles (Phase F3). Absent is `auto`. */
     approachMode?: import("@/city-editor/types/castle").FortApproachMode;
+    /** The castle stands on the ground as it lies, each part on a footing of its own, only its court levelled
+     * (docs/plan/ce-meshless-natural-fort-terrain.md §5.2). Absent: on a floor or tiers. */
+    footing?: "ground";
     /** Effective gate approach written back when measurement-based fallback overrides the initial mode (Phase T4). */
     resolvedApproach?: import("@/city-editor/types/castle").ResolvedFortApproachMode | "none";
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
@@ -99,6 +102,30 @@ export interface VectorGenerationSettings {
   /** The sea side of the town wall (P5b-2): absent or `seaWall` closes it along the shore. */
   wallCoast?: "seaWall" | "open" | "opening";
 }
+/** The land a terrain, or a fort on it, is generated on (docs/plan/ce-meshless-terrain-mode.md §5.2). */
+export interface VectorTerrainTaskSettings {
+  seed: string;
+  extentMeters?: number;
+  historicalPeriod?: import("@/city-editor/types/primitives").HistoricalPeriod;
+  descriptor?: BurgSiteDescriptor;
+  terrainGeneration?: Partial<import("@/city-editor/types/generationSettings").TerrainGenerationSettings>;
+  forestSettings?: Partial<import("@/city-editor/types/contracts/forest").ForestSettings>;
+  reliefScale?: number;
+  /** Ground for a fort: the landform names the country instead of `terrainGeneration.archetype`. */
+  fort?: FortGroundChoice;
+}
+
+/** A fort's natural ground as chosen (docs/plan/ce-meshless-natural-fort-terrain.md §4). */
+export interface FortGroundChoice {
+  landform: import("@/city-editor/types/generationSettings").FortTerrainArchetype;
+  reliefClass?: import("@/city-editor/types/generationSettings").FortReliefSetting;
+  river: boolean;
+  sea: boolean;
+  /** The castle to lay on it, and the people of the fort; the land alone without. */
+  castle?: VectorGenerationSettings;
+  population?: number;
+}
+
 export interface VectorBlock extends VectorPolygon {
   id: string;
   areaMeters2: number;
@@ -116,4 +143,7 @@ export interface VectorGeneration {
   diagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[];
   inputRevision: number;
   inputNodes: VectorNode[];
+  /** A fort on natural ground (docs/plan/ce-meshless-natural-fort-terrain.md): the choices its land was laid from,
+   * without its descriptor (the site's) and castle (`settings`'). */
+  ground?: VectorTerrainTaskSettings;
 }

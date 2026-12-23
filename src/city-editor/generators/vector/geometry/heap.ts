@@ -1,35 +1,44 @@
 /** A binary min-heap of lattice states by their estimated cost. */
 export class Heap {
-  private items: { i: number; f: number }[] = [];
+  // Two plain arrays, not one of pairs: the searches push and pop millions of states.
+  private readonly states: number[] = [];
+  private readonly costs: number[] = [];
   push(i: number, f: number) {
-    const a = this.items;
-    a.push({ i, f });
-    let k = a.length - 1;
+    const { states, costs } = this;
+    let k = states.length;
+    states.push(i);
+    costs.push(f);
     while (k > 0) {
       const p = (k - 1) >> 1;
-      if (a[p].f <= a[k].f) break;
-      [a[p], a[k]] = [a[k], a[p]];
+      if (costs[p] <= f) break;
+      states[k] = states[p];
+      costs[k] = costs[p];
       k = p;
     }
+    states[k] = i;
+    costs[k] = f;
   }
   pop(): number | undefined {
-    const a = this.items;
-    if (!a.length) return undefined;
-    const top = a[0].i,
-      last = a.pop()!;
-    if (a.length) {
-      a[0] = last;
+    const { states, costs } = this,
+      n = states.length - 1;
+    if (n < 0) return undefined;
+    const top = states[0],
+      last = states.pop()!,
+      cost = costs.pop()!;
+    if (n) {
       let k = 0;
       for (;;) {
-        const l = 2 * k + 1,
-          r = l + 1;
-        let m = k;
-        if (l < a.length && a[l].f < a[m].f) m = l;
-        if (r < a.length && a[r].f < a[m].f) m = r;
-        if (m === k) break;
-        [a[m], a[k]] = [a[k], a[m]];
+        // The lesser child, the left one where they are even.
+        let m = 2 * k + 1;
+        if (m >= n) break;
+        if (m + 1 < n && costs[m + 1] < costs[m]) m++;
+        if (costs[m] >= cost) break;
+        states[k] = states[m];
+        costs[k] = costs[m];
         k = m;
       }
+      states[k] = last;
+      costs[k] = cost;
     }
     return top;
   }

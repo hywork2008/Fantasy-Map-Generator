@@ -4,10 +4,9 @@ import {
   descriptorFrameGridOptions,
   seaPortShoreDistanceMeters
 } from "@/city-editor/generators/document";
-import { dispatchVectorUrban } from "@/city-editor/generators/vector/generation/dispatch";
+import { dispatchVectorSkeleton, dispatchVectorUrban } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
-import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { vectorUrbanLandUse, withVectorLandUse } from "@/city-editor/generators/vector/generation/urban";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
@@ -163,7 +162,7 @@ export async function measureMeshlessCityPerformance(
     stage = "skeleton";
     const skeletonStart = performance.now();
     const skeleton = measure("skeletonMs", () =>
-      generateVectorSkeleton(source, task.settings, observe("skeleton"), undefined, { urbanFollows: true })
+      dispatchVectorSkeleton(source, task, { skeletonTimings: observe("skeleton") })
     );
     progress?.({ phase: "skeleton", elapsedMs: performance.now() - skeletonStart, attempt: 1 });
     stage = "urban";

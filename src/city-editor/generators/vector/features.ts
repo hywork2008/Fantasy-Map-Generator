@@ -1,3 +1,4 @@
+import { bridgeUsesPath } from "@/city-editor/generators/vector/geometry/network";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { prepareVectorEdit } from "./editing/dependencies";
 import { rebuildRoadGraph } from "./editing/network";
@@ -42,7 +43,7 @@ export function deleteVectorFeature(doc: VectorCityDocument, id: string): void {
   for (const p of feature.pathIds) delete doc.paths[p];
   for (const p of feature.placementIds) delete doc.placements[p];
   for (const [key, b] of Object.entries(doc.connections.bridges))
-    if (ids.has(b.roadPathId) || ids.has(b.riverAnchor.pathId)) delete doc.connections.bridges[key];
+    if (bridgeUsesPath(b, p => ids.has(p))) delete doc.connections.bridges[key];
   for (const [key, g] of Object.entries(doc.connections.gates))
     if (ids.has(g.wallPathId)) delete doc.connections.gates[key];
   for (const [key, c] of Object.entries(doc.connections.circuits))

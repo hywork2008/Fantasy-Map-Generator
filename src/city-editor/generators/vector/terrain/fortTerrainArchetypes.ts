@@ -15,10 +15,11 @@ export interface FortArchetypeResolveInput {
   terrainTemplate?: TerrainTemplateId;
 }
 
-/** Inland weights (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §7.2), the steep landforms included. */
+/** Inland weights. Lone hills (`summit-crag`, `mesa`, `pinnacle`) are drawn for under a fifth of forts together
+ * (docs/plan/ce-meshless-natural-fort-terrain.md §4.2). */
 const ARCHETYPE_WEIGHTS_INLAND: Partial<Record<FortTerrainArchetype, number>> = {
   "spur-fort": 17,
-  "summit-crag": 13,
+  "summit-crag": 9,
   "ridge-crest": 11,
   "mountain-pass": 9,
   "escarpment-edge": 8,

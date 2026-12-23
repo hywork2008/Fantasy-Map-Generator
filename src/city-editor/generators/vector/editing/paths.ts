@@ -3,6 +3,7 @@ import {
   pathIsClosed,
   VECTOR_CONNECTION_EPSILON
 } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeUsesPath } from "@/city-editor/generators/vector/geometry/network";
 import { simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
 import { refitVectorLandUse } from "@/city-editor/generators/vector/landUse";
@@ -134,7 +135,7 @@ export function replaceVectorPath(document: VectorCityDocument, candidate: Vecto
   if (old?.editPolicy === "fixed") throw new Error("fixed-path");
   if (
     Object.values(document.connections.bridges).some(
-      b => b.editPolicy === "fixed" && (b.roadPathId === candidate.id || b.riverAnchor.pathId === candidate.id)
+      b => b.editPolicy === "fixed" && bridgeUsesPath(b, p => p === candidate.id)
     )
   )
     throw new Error("fixed-bridge");
@@ -170,7 +171,7 @@ export function replaceVectorPath(document: VectorCityDocument, candidate: Vecto
   }
   if (
     Object.values(document.connections.bridges).some(
-      b => b.editPolicy === "fixed" && (changed.has(b.roadPathId) || changed.has(b.riverAnchor.pathId))
+      b => b.editPolicy === "fixed" && bridgeUsesPath(b, p => changed.has(p))
     )
   )
     throw new Error("fixed-bridge");
@@ -217,14 +218,12 @@ export function removeVectorPath(document: VectorCityDocument, id: string): Vect
   if (Object.values(document.placements).some(p => p.accesses.some(a => a.pathId === id)))
     throw new Error("referenced-segment");
   if (
-    Object.values(document.connections.bridges).some(
-      b => b.editPolicy === "fixed" && (b.roadPathId === id || b.riverAnchor.pathId === id)
-    )
+    Object.values(document.connections.bridges).some(b => b.editPolicy === "fixed" && bridgeUsesPath(b, p => p === id))
   )
     throw new Error("fixed-bridge");
   const next = structuredClone(document);
   for (const bridge of Object.values(next.connections.bridges))
-    if (bridge.roadPathId === id || bridge.riverAnchor.pathId === id) delete next.connections.bridges[bridge.id];
+    if (bridgeUsesPath(bridge, p => p === id)) delete next.connections.bridges[bridge.id];
   for (const route of Object.values(next.connections.wallRoads)) {
     if (route.pathId === id) delete next.connections.wallRoads[route.id];
     else if (

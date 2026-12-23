@@ -19,6 +19,7 @@ import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { verifyFortApproach } from "@/city-editor/generators/vector/validation/fortApproach";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
@@ -755,6 +756,22 @@ describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshl
     expect(doc.urban!.compound!.entries.some(e => e.role === "camp")).toBe(true);
     expectFortClearOfLandform(doc, "steep-hill");
   }, 240000);
+
+  it("camps on easy ground by the roads of a castle too small for its garrison on natural ground", () => {
+    const { doc } = fort(900, "cc-mesa-2", false, {
+      fortTerrain: "mesa",
+      castle: { position: "auto", size: "small" }
+    });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.urban!.compound!.entries.some(e => e.role === "camp")).toBe(true);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+    const { heightAt } = vectorTerrain(doc);
+    for (const { id, position } of Object.values(doc.placements).filter(p => p.id.startsWith("compound:camp:"))) {
+      const [x, y] = position,
+        fall = Math.hypot(heightAt([x + 5, y]) - heightAt([x - 5, y]), heightAt([x, y + 5]) - heightAt([x, y - 5]));
+      expect(fall / 10, id).toBeLessThan(0.25);
+    }
+  });
 
   it("generates browser-default fort (population 5000 with default rivers) well under 3 s without hanging", () => {
     const settings: GenerationSettings = {

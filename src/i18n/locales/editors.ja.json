@@ -122,7 +122,9 @@
           "gate-access": "門は壁と用途に対応する道・川を接続し、十分な開口幅が必要です。",
           "road-clearance": "指定した幅と離隔で通れる経路がありません。壁間隔・道路幅・端点を変更してください。",
           "circuit-containment": "内壁は親の壁帯に触れず、全体が内側に収まる必要があります。",
-          "bridge-length": "橋が時代・FMG入力の渡河長上限を超えます。別地点や渡し船を検討してください。"
+          "bridge-length": "橋が時代・FMG入力の渡河長上限を超えます。別地点や渡し船を検討してください。",
+          "bridge-grade": "橋面が急すぎます。両端の高さの差は、長さの1割までにしてください。",
+          "bridge-dry-river": "陸橋で河川は渡れません。河川には直角に近い所で橋を架けてください。"
         },
         "openPath": "閉路を開く",
         "closePath": "閉路にする",
@@ -220,7 +222,9 @@
           "protected-land": "候補が保護された用地に重なります。",
           "no-candidate": "適法な候補をプレビューしてから採用してください。",
           "referenced-segment": "既存参照を保持できません。依存する接続を先に削除してください。",
-          "bridge-length": "橋が時代・FMG入力の渡河長上限を超えます。別地点や渡し船を検討してください。"
+          "bridge-length": "橋が時代・FMG入力の渡河長上限を超えます。別地点や渡し船を検討してください。",
+          "bridge-grade": "橋面が急すぎます。両端の高さの差は、長さの1割までにしてください。",
+          "bridge-dry-river": "陸橋で河川は渡れません。河川には直角に近い所で橋を架けてください。"
         }
       },
       "generation": {
@@ -326,6 +330,9 @@
           "castle-approach-ditch-unplaced": "城門前に堀・峡谷を掘れませんでした。他の道路・水域・登城路自身の経路が場所をふさいでいます",
           "castle-approach-bridge-unplaced": "城門前に橋を架けませんでした。川との交差が時代の許す角度を超えて斜めになります",
           "castle-approach-barbican-unplaced": "城門前にバービカンを築けませんでした。予定地に道路か水域があります",
+          "fort-terrain-fallback": "どの地形にも城によく合う場所が無かったため、見つかった中で一番よい場所に建てました",
+          "fort-road-steep": "砦の道の勾配が荷車で通れる上限を超えています（より緩い道が見つかりませんでした）",
+          "castle-moat-on-slope": "斜面に立つ城の周りでは水が水平にたまらないため、城の水堀を省きました",
           "castle-approach-incompatible": "選んだ城門アプローチは城の立地地形に合わないため、別の城門アプローチ（無い時は様式の門楼だけ）に替えました",
           "wall-share-unavailable": "市壁の内側を指定の割合にできませんでした（門から届かない市壁の外の土地が残るか、中心の施設を囲めない）。市壁で町全体を囲みました",
           "harbor-unplaced": "港を作れませんでした。町の中に、市壁や施設を避けて街路へつながるまっすぐな海岸・川岸がないか、敷地に起伏や動かせる川があります",
@@ -522,6 +529,24 @@
         "replay": "共有した入力と設定から再生成",
         "display": "3Dの表示",
         "glbHint": "形状とモデル寸法を保持します。BV固有のシェーダーは標準glTF材質に近似します。"
+      },
+      "referenceOverlay": {
+        "title": "Google Maps 重ね合わせ検証",
+        "originLat": "緯度",
+        "originLon": "経度",
+        "openGoogleMaps": "Google Mapsで開く（衛星）",
+        "openGoogleEarth": "Google Earthで開く",
+        "syncZoom": "CE倍率を同期",
+        "loadImage": "画像を選択",
+        "clearImage": "解除",
+        "pasteHint": "この欄を開いた状態で Ctrl+V / Cmd+V 貼り付け、または画像をドロップで半透明重ね合わせできます。",
+        "visible": "表示",
+        "opacity": "不透明度",
+        "layerFront": "地図の前面",
+        "layerBack": "地図の背面",
+        "scale": "縮尺%",
+        "rotation": "回転°",
+        "retinaHint": "Retina / 2x スクリーンショット用に縮尺を半分にします"
       },
       "terrainSculpt": {
         "title": "地形スカルプト・水系調整（3D）",
@@ -883,10 +908,11 @@
         "noLandform": "なし",
         "elevationRelief": "高低差の倍率",
         "fortTerrain": "砦の地形",
-        "fortTerrainHint": "砦（fort）の周囲 1〜2 km に生成する天然の要害地形を選びます。「自動」は川・海岸・城様式に合わせて地形を抽選し、「なし（平地）」は広域要害地形を無効化します。",
+        "fortTerrainHint": "砦の周囲 1〜2 km の自然の地形を選びます。「自動」は川・海岸・城様式に合わせて抽選し、FMG の町では地図の標高を使います。「なし（平地）」はこの地形を作りません。",
         "fortTerrainOnlyForFort": "この設定は集落群が「砦（fort）」のときに有効になります。",
         "fortRelief": "砦の比高",
-        "fortReliefHint": "砦の城が麓の街道交点からどれだけ高く建つかを選びます。「自動」は地形（FMG の町では周りの標高）に合わせて抽選します。「砦の地形」で要害地形を作る時だけ使います。",
+        "fortReliefHint": "砦の周りの土地がどれだけ高く険しいかを選びます。「自動」は地形に合わせて抽選します。「砦の地形」で自然の地形を作る時だけ使います。",
+        "fortReliefFromMap": "FMG の町の砦は地図の標高の上に建てるため、この設定は使いません。",
         "fortReliefs": {
           "auto": "自動",
           "hill": "丘（25〜70 m）",
@@ -1056,7 +1082,8 @@
         "settlementGroup": "集落群",
         "groupUnwalled": "この集落群には市壁がないため、この設定は使いません。",
         "compoundUnused": "この集落群は拠点複合体として生成するため、広場・教区教会・貧民街は作りません。",
-        "fortCastle": "砦には必ず城を置きます。"
+        "fortCastle": "砦には必ず城を置きます。",
+        "naturalFortUnused": "砦の城は自然の地面の上にそのまま建てるため、この設定は使いません。"
       }
     },
     "forest": {
