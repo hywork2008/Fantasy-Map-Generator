@@ -76,7 +76,12 @@ const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; staple-cro
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
   europe1300: { marketSettings: {}, needs: {} },
   japanSengoku: {
-    marketSettings: { townBreadDietShare: 0 },
+    marketSettings: {
+      townBreadDietShare: 0,
+      // Kyoto's builders of 1500-45, skilled 35 and unskilled 65 in 100, earned 6.23 sho of rice a day, about
+      // 5.9 kg: 7.3 times a person's 200 kg over 250 days (docs/plan/wages-rice-price-japan.md §2).
+      wageSubsistenceMultiple: 7
+    },
     needs: {
       staple: {
         goods: ["Rice", "Barley", "Wheat", "Millet", "Buckwheat"],

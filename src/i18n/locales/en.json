@@ -2968,7 +2968,7 @@
     "ruralChandlersPerThousand": "Village candle dippers per 1,000",
     "ruralChandlersPerThousandTip": "Farm people for each 1,000 who dip the countryside's tallow candles, counted in their market's towns. Used with Everyone.",
     "wageSubsistenceMultiple": "Wage per food bill",
-    "wageSubsistenceMultipleTip": "A craft worker's wage as a multiple of a person's yearly staple food need. 5 fits a farm labourer of 1300s England (1.25–1.8 d a day, 3.8–5.4 kg of wheat). 1.5 is the old setting; around 1500 a labourer earned about 14.",
+    "wageSubsistenceMultipleTip": "A craft worker's wage as a multiple of a person's yearly staple food need. 5 fits a farm labourer of 1300s England (1.25–1.8 d a day, 3.8–5.4 kg of wheat). 1.5 is the old setting; around 1500 a labourer earned about 14. Japanese maps start at 7, the mean of the builders of Kyoto in 1500–1545 (about 5.9 kg of rice a day).",
     "rawGoodDemand": "Raw goods' price demand",
     "rawGoodDemandTip": "The demand a raw good (wool, flax, hemp, grain) is priced from against its stock. With processing use: at least what the market's recipes drew last month. Model only: the per-head model, as before; it left out the town workshops' wool, so wool sat at 0.3 of its value on less than a month's stock.",
     "rawGoodDemand_withProcessingUse": "With processing use",

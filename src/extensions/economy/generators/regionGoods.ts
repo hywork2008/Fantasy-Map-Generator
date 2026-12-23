@@ -22,11 +22,32 @@ export interface RegionGoods {
   readonly disabled: readonly string[];
 }
 
+/**
+ * Japan's grain by its worth in rice of the same weight: 1 SP is a wain (465 kg) of brown rice there
+ * (economy-calibration-standard-japan.md §2.3). Odawara's barley of 1565-68 cost 0.4-0.59 of rice; the rest
+ * are model values, the same as the rice equivalents of staple-crops-japan.md §4.3.
+ */
+const JAPAN_CROP_VALUES = {
+  Rice: 1,
+  Barley: 0.5,
+  Wheat: 0.6,
+  Millet: 0.5,
+  Soybeans: 0.8,
+  Buckwheat: 0.5
+} as const satisfies Record<keyof typeof JAPAN_CROP_OVERRIDES, number>;
+
+const JAPAN_CROPS = Object.fromEntries(
+  (Object.keys(JAPAN_CROP_VALUES) as (keyof typeof JAPAN_CROP_VALUES)[]).map(name => [
+    name,
+    { ...JAPAN_CROP_OVERRIDES[name], value: JAPAN_CROP_VALUES[name] }
+  ])
+);
+
 export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> = {
   europe1300: { overrides: {}, added: [], disabled: [] },
   japanSengoku: {
     overrides: {
-      ...JAPAN_CROP_OVERRIDES,
+      ...JAPAN_CROPS,
       // Sake stands in for ale under the same good until it has its own (docs/plan/staple-crops-japan.md §6.3).
       Beer: { recipes: withDrinkContainers("Beer", { Rice: GRAIN_LOTS_PER_BEER_LOT }) }
     },

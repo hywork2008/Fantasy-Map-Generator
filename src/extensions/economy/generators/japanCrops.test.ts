@@ -11,6 +11,7 @@ import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { Goods } from "./goods-generator";
 import { breadShareOfCrop } from "./grainDietForms";
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
+import { getSubsistenceWage } from "./subsistenceWage";
 
 /** One 100 km² lowland cell of loam with 1,500 mm of rain a year and 1,000 people. */
 function useWorld(economyRegionProfile: EconomyRegionProfile, monthly: number[]) {
@@ -88,6 +89,16 @@ describe("Japanese crops", () => {
     // The granaries start with rice too: the brewers have nothing else until the first harvest.
     expect(getMainStapleGood(goods)!.name).toBe("Rice");
     expect(getBrewingGrains("europe1300").has("Rice")).toBe(false);
+  });
+
+  it("pays its towns about 5.9 kg of rice a day, with a wain of rice at 1 SP", () => {
+    useWorld("japanSengoku", KYOTO);
+    const rice = getGoods().find(good => good.name === "Rice")!;
+    const daily = ((getSubsistenceWage(undefined) / 1000) * 12) / 250;
+    const riceKg = (daily / rice.value) * (200 / 0.43);
+    expect(rice.value).toBe(1);
+    expect(riceKg / 5.9).toBeGreaterThan(0.9);
+    expect(riceKg / 5.9).toBeLessThan(1.1);
   });
 
   it("drinks no more sake where a town's water is bad, unlike the ale of European towns", () => {
