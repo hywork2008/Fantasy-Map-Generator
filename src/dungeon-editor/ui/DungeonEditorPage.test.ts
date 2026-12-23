@@ -66,4 +66,24 @@ describe("Dungeon Editor page", () => {
     expect(editor.getDocument()).toBe(original);
     expect(root.querySelector('rect[fill="url(#de-grid)"]')).not.toBeNull();
   });
+  it("generates closed habitat equipment without touching the floor plan", () => {
+    const original = editor.getDocument();
+    const overlay = query<HTMLElement>(".de-habitat-overlay");
+    expect(overlay.hidden).toBe(true);
+    click("habitat");
+    expect(overlay.hidden).toBe(false);
+    const rows = () => root.querySelectorAll('[data-table="equipment"] tbody tr').length;
+    expect(rows()).toBeGreaterThan(15);
+    expect(root.querySelectorAll('[data-table="balances"] tbody tr')).toHaveLength(7);
+    expect(overlay.textContent).not.toContain("dungeonEditor.");
+    query<HTMLSelectElement>('[name="habitat-grade"]').value = "stockpile";
+    query<HTMLFormElement>(".de-habitat-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(query('[data-table="equipment"]').textContent).toContain("Diesel generator");
+    query<HTMLInputElement>('[name="habitat-occupants"]').value = "0";
+    query<HTMLFormElement>(".de-habitat-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(rows()).toBe(0);
+    query<HTMLButtonElement>('[data-habitat="close"]').click();
+    expect(overlay.hidden).toBe(true);
+    expect(editor.getDocument()).toBe(original);
+  });
 });
