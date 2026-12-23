@@ -219,7 +219,7 @@ export interface OceanCurrentClimateEffect {
 | `mode` | `"auto"`（地球の地域テンプレートで座標が一致するときだけ） / `"earth"`（地図の緯度・経度で常に引く） / `"off"` | `"auto"` |
 | `strength` | 0〜1.5（効果の倍率） | 1 |
 
-- `auto` が働く条件（`isOceanCurrentClimateAnchored(region, mapCoordinates)`）: 保存した `region` が地球の地域テンプレートで、地図の座標 `latN`・`latS`・`lonW`・`lonE` がそのテンプレートの範囲と0.25度以内で一致する。
+- `auto` が働く条件（`isEarthRegionWindow(region, mapCoordinates)`）: 保存した `region` が地球の地域テンプレートで、地図の座標 `latN`・`latS`・`lonW`・`lonE` がそのテンプレートの範囲と0.25度以内で一致する。
   - 設計の初版はオプションの `mapSize`・`latitude`・`longitude` を `climateAnchor` と比べる案だったが、セーブにはテンプレート名が無く、地図の座標は残る。P-1 の後は、初期位置のときだけ座標がテンプレートの範囲と一致するので、座標で比べる。緯度・経度を動かした地図も、Province・Islet の範囲の地図（経度の幅が縮む）も、同じ判定で外れる。
   - 重なりの割合では判定しない。テンプレートの範囲が窓に丸ごと入っていても、緯度を動かせば地形と座標はずれるため。
   - 状態は `getOceanCurrentClimateStatus()` が返す: 有効、または無効の理由（`off`・`not-earth-region`・`moved`・`raster-unavailable`）。P6-3 で、有効な状態に `source`（`raster` / `simulated`）を足し、`not-earth-region` を `needs-beta-gyre` に替えた（[ocean-current-gyre-climate.md §3.4](ocean-current-gyre-climate.md)）。World Configurator はこれを表示する（P4）。
@@ -454,7 +454,7 @@ SHA-256:
 ### 6.2 テスト
 
 - `oceanCurrentClimate.test.ts`: 表の形（頂点が2つ以上、経緯度の範囲、値の列の数が1か頂点の数、確度・出典がある）。焼いたラスタのヘッダのハッシュが表のハッシュと一致すること。
-- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタでセルの経度で引くこと、`isOceanCurrentClimateAnchored`（テンプレートの範囲で真、緯度を動かす・Province の範囲・テンプレートが無いときに偽）、無効の理由、`strength` の倍率。
+- `oceanCurrentClimateCorrection.test.ts`: 小さな合成ラスタでセルの経度で引くこと、`isEarthRegionWindow`（テンプレートの範囲で真、緯度を動かす・Province の範囲・テンプレートが無いときに偽）、無効の理由、`strength` の倍率。
 - 焼いたラスタの検査（スクリプトの最後に出す）: §6.1 の都市で「ラスタの値 − 表で狙う偏差」が ±1.5 ℃以内。
 - 実際の地図: `britain`・`atlantics`・`japan`・`europe-central`・`mediterranean-sea` を同じ種で補正の有無で作り、人の住むセルの年平均・バイオームの割合・海氷の範囲を比べる。britain は北極−18 ℃のまま、北緯49〜54度で年平均8〜11 ℃・温帯の落葉樹林が主になることを確かめる（P-1 後の補正なしの値は §1.3）。集計は [inspectMapClimate.mts](../../scripts/inspectMapClimate.mts) を使う。
 - `europe` の東端（東経40〜47.5度、ウラルの手前）: north-atlantic-drift の内陸到達2500 km がどれだけ届くか（+4 ℃を超えるなら内陸到達を縮める）。§3.2 の「入れないもの」にある「シベリアの寒さ」と食い違わないかを見る。

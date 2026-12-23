@@ -14,6 +14,7 @@ import {
   EUROPE_CENTRAL_REGION,
   EUROPE_REGION,
   INDIAN_OCEAN_REGION,
+  JAPAN_ISLANDS_REGION,
   JAPAN_REGION,
   MEDITERRANEAN_SEA_REGION
 } from "@/data/earthRegions";
@@ -298,6 +299,34 @@ describe("fromEarthRegion japan", () => {
     expect(southSea.length, "water south of Cape Sata").toBeGreaterThan(4);
     const southSpan = Math.max(...southSea.map(c => c.lon)) - Math.min(...southSea.map(c => c.lon));
     expect(southSpan, "south-coast passage is not a single pinch cell").toBeGreaterThan(0.4);
+  }, 20000);
+});
+
+describe("japan-islands", () => {
+  it("turns the neighbouring countries into sea and leaves the Japanese islands as they are", async () => {
+    const islands = await loadEarthRaster(JAPAN_ISLANDS_REGION);
+    const theatre = await loadEarthRaster(JAPAN_REGION);
+    const neighbours = {
+      busan: [129.07, 35.18],
+      vladivostok: [131.89, 43.12],
+      jeju: [126.55, 33.38],
+      ulleungdo: [130.87, 37.5],
+      sakhalin: [142.2, 46.5]
+    };
+    for (const [name, [lon, lat]] of Object.entries(neighbours)) {
+      expect(sampleLand(theatre, lon, lat), `${name} in japan`).toBe(true);
+      expect(sampleLand(islands, lon, lat), `${name} in japan-islands`).toBe(false);
+    }
+    const kept = {
+      ...Object.fromEntries(Object.entries({ ...LANDMARKS, ...IN_FRAME }).map(([id, p]) => [id, [p.lon, p.lat]])),
+      goto: [128.75, 32.7],
+      rishiri: [141.24, 45.18],
+      kunashiri: [145.9, 44.1]
+    };
+    for (const [name, [lon, lat]] of Object.entries(kept))
+      expect(sampleLand(islands, lon, lat), name).toBe(sampleLand(theatre, lon, lat));
+    for (const name of ["tsushima", "oki", "sado", "goto", "rishiri", "kunashiri"])
+      expect(sampleLand(islands, kept[name][0], kept[name][1]), name).toBe(true);
   }, 20000);
 });
 

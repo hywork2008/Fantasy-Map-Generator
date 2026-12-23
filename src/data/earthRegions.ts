@@ -27,6 +27,14 @@ export interface EarthStrait {
   widthKm: number;
 }
 
+/** A second rain season blended into the annual precipitation (docs/analytics/japan-terrain-climate-20261223.md §7). */
+export interface EarthSecondRainSeason {
+  /** Bearing the wind blows toward, in degrees, as in `options.winds` (270 = from the east). */
+  windBearing: number;
+  /** Share of the year's rain this season's wind brings, 0–1; the map's own winds bring the rest. */
+  share: number;
+}
+
 export interface EarthRegion {
   id: string;
   name: string;
@@ -39,6 +47,13 @@ export interface EarthRegion {
   climateAnchor: EarthClimateAnchor;
   /** Packed FMGE raster (land bits + int16 elevation). */
   raster: { path: string };
+  /**
+   * Lon/lat rings whose land is turned into sea when the raster is loaded, so a region can share
+   * another region's raster while leaving neighbouring countries out.
+   */
+  excludedLand?: readonly (readonly (readonly [number, number])[])[];
+  /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
+  secondRainSeason?: EarthSecondRainSeason;
   topology?: {
     keepStraits?: EarthStrait[];
     minIslandAreaKm2?: number;
@@ -204,6 +219,41 @@ export const JAPAN_REGION: EarthRegion = {
   },
   attribution:
     "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas keeps the region's true shape."
+};
+
+/**
+ * The Asian mainland, Jeju, Ulleungdo, Sakhalin and Moneron. The ring's eastern edge runs through
+ * open sea west of the Goto Islands, Tsushima, Oki and Rebun, and along the La Perouse Strait.
+ */
+const JAPAN_NEIGHBOURING_LAND: readonly (readonly [number, number])[] = [
+  [117, 29],
+  [127.9, 29],
+  [127.9, 33.9],
+  [129, 34.85],
+  [130, 35.2],
+  [131.4, 37],
+  [131.4, 38],
+  [134, 42],
+  [139.3, 44.5],
+  [139.8, 45.7],
+  [158, 45.7],
+  [158, 48.5],
+  [117, 48.5]
+];
+
+/**
+ * The Japanese islands alone: the `japan` window with the mainland as sea, for calibrating the
+ * Sengoku economy without trade partners running on Japanese values
+ * (docs/analytics/japan-terrain-climate-20261223.md §7).
+ */
+export const JAPAN_ISLANDS_REGION: EarthRegion = {
+  ...JAPAN_REGION,
+  id: "japan-islands",
+  name: "Japan (islands only)",
+  excludedLand: [JAPAN_NEIGHBOURING_LAND],
+  secondRainSeason: { windBearing: 270, share: 0.5 },
+  attribution:
+    "Natural Earth 10m admin-0 land (public domain). The Asian mainland, Jeju, Ulleungdo and Sakhalin are drawn as sea."
 };
 
 /**
@@ -487,6 +537,7 @@ export const ALPS_REGION: EarthRegion = {
 export const earthRegions: Record<string, EarthRegion> = {
   "east-asia": EAST_ASIA_REGION,
   japan: JAPAN_REGION,
+  "japan-islands": JAPAN_ISLANDS_REGION,
   britain: BRITAIN_REGION,
   "mediterranean-sea": MEDITERRANEAN_SEA_REGION,
   "europe-central": EUROPE_CENTRAL_REGION,

@@ -30,6 +30,16 @@
 | --- | --- | --- | --- | --- | --- |
 | `economyRegionProfile` | 経済の地域 | 地域の校正、経済の地域プロファイル | `europe1300` | `europe1300` | [economy-region-profile.md](plan/economy-region-profile.md) |
 
+## 実在地形の設定
+
+[earthRegions.ts](../src/data/earthRegions.ts) の `EarthRegion` に、実在地形ごとに書く。画面の設定は無い。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `japan-islands` | 日本列島 | 列島だけの日本 | `japan`（日本）と同じ範囲で、大陸・済州島・鬱陵島・樺太を海にした実在地形 |
+| `excludedLand` | 海に変える陸 | 陸の除外 | 読み込む時に海として扱う陸の範囲（緯度・経度の輪） |
+| `secondRainSeason` | 2つ目の雨の季節 | 季節風の雨 | 年の雨に混ぜる、もう1つの風の向きと割合。`japan-islands` だけが持つ（[japan-terrain-climate-20261223.md](analytics/japan-terrain-climate-20261223.md) §7.2） |
+
 ## 誤った知識（技術グラフ）
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |

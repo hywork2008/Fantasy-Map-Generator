@@ -263,6 +263,6 @@ R3 で見つけた、日本ではまだヨーロッパの値のままの所:
 
 ## 8. この後の作業
 
-1. 日本の校正の基準の設計書を作る。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
+1. 日本の校正の基準を決める（[economy-calibration-standard-japan.md](economy-calibration-standard-japan.md)、2026-12-23 に作成、判断 1〜8 を案 A で確定）。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
 2. 米と作付け、需要、品物の値（鯨は判断 9）、貨幣と年貢の順に、日本の値を入れて計測する。
 3. 飢えの時の馬の肉（判断 11）の設計書を作る。

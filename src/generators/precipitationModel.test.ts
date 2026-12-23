@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { JAPAN_ISLANDS_REGION } from "@/data/earthRegions";
+import { getSecondRainSeason } from "./precipitation-generator";
 import {
   generateAnnualPrecipitation,
   getPrecipitationWindDirections,
@@ -67,6 +69,65 @@ describe("generateAnnualPrecipitation", () => {
     expect(result.windDirections.westerly).toHaveLength(cellsY);
     expect(result.windDirections.easterly).toHaveLength(0);
     expect(result.precipitation[2]).toBeGreaterThan(result.precipitation[5]);
+  });
+});
+
+describe("second rain season", () => {
+  /** A 12 × 6 island behind a ridge on its western side, so a west wind leaves the east dry. */
+  const cellsX = 12;
+  const cellsY = 6;
+  const elevations = Array.from({ length: cellsX * cellsY }, (_, i) => {
+    const x = i % cellsX;
+    return x < 2 || x > 9 ? 10 : x === 3 ? 70 : 25;
+  });
+  const input = {
+    cellsX,
+    cellsY,
+    elevations,
+    temperatures: elevations.map(() => 15),
+    latN: 45,
+    latS: 35,
+    latT: 10,
+    winds: [90, 90, 90, 90, 90, 90],
+    resolutionModifier: 1,
+    precipitationPercent: 100,
+    randomInteger: (min: number) => min
+  };
+  const east = [270, 270, 270, 270, 270, 270];
+  const leeCell = 8 + 2 * cellsX;
+
+  it("wets the lee side in proportion to the season's share", () => {
+    const rain = (share: number) =>
+      generateAnnualPrecipitation({ ...input, secondSeason: { winds: east, share } }).precipitation;
+    const west = generateAnnualPrecipitation(input).precipitation;
+    const easterly = generateAnnualPrecipitation({ ...input, winds: east }).precipitation;
+    expect(rain(0)).toEqual(west);
+    expect(rain(1)).toEqual(easterly);
+    expect(rain(0.5)[leeCell]).toBeGreaterThan(west[leeCell]);
+    expect(Math.abs(rain(0.5)[leeCell] - (west[leeCell] + easterly[leeCell]) / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it("reports the wind sources of both seasons, as the renderer reads them", () => {
+    const secondSeason = { winds: east, share: 0.5 };
+    const { windDirections } = generateAnnualPrecipitation({ ...input, secondSeason });
+    expect(windDirections.westerly).toHaveLength(cellsY);
+    expect(windDirections.easterly).toHaveLength(cellsY);
+    expect(getPrecipitationWindDirections({ ...input, cellCount: elevations.length, secondSeason })).toEqual(
+      windDirections
+    );
+  });
+
+  it("applies only on an Earth-region map with two seasons that still shows the region's window", () => {
+    const { north: latN, south: latS, west: lonW, east: lonE } = JAPAN_ISLANDS_REGION;
+    const window = { latN, latS, lonW, lonE };
+    const world = (id: string | undefined, mapCoordinates = window) => ({
+      options: { earthRegion: id ? { id } : undefined, winds: input.winds },
+      mapCoordinates
+    });
+    expect(getSecondRainSeason(world("japan-islands"))).toEqual({ winds: east, share: 0.5 });
+    expect(getSecondRainSeason(world("japan-islands", { ...window, latN: 60, latS: 43.3 }))).toBeUndefined();
+    expect(getSecondRainSeason(world("japan"))).toBeUndefined();
+    expect(getSecondRainSeason(world(undefined))).toBeUndefined();
   });
 });
 

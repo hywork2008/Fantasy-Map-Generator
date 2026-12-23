@@ -14,11 +14,21 @@ export interface PrecipitationModelInput {
   readonly latS: number;
   readonly latT: number;
   readonly winds: readonly number[];
+  /**
+   * A second season whose wind brings `share` (0–1) of the year's rain; `winds` brings the rest.
+   * Absent: the whole year has the one wind field.
+   */
+  readonly secondSeason?: PrecipitationSecondSeason;
   /** Grid-density correction; it must not include the precipitation setting. */
   readonly resolutionModifier: number;
   /** World Configurator global atmospheric-moisture setting, where 100 is standard. */
   readonly precipitationPercent: number;
   readonly randomInteger: (min: number, max: number) => number;
+}
+
+export interface PrecipitationSecondSeason {
+  readonly winds: readonly number[];
+  readonly share: number;
 }
 
 export interface PrecipitationWindDirections {
@@ -49,13 +59,46 @@ const MAX_PASSABLE_ELEVATION = 85;
 const MAX_PRECIPITATION_PROXY = 255;
 
 /**
- * Resolves all wind paths into one annual precipitation field.
+ * Annual precipitation: the field of the map's winds, or its blend with a second season's field.
+ * The seasons are blended in floating point, before the proxy is floored for persistence.
+ */
+export function generateAnnualPrecipitation(input: PrecipitationModelInput): PrecipitationModelResult {
+  const { secondSeason } = input;
+  const main = accumulatePrecipitation(input);
+  if (!secondSeason) return toPrecipitationResult(main.precipitation, main.windDirections);
+
+  const second = accumulatePrecipitation({ ...input, winds: secondSeason.winds });
+  const share = clamp(secondSeason.share, 0, 1);
+  const blended = main.precipitation.map((value, cellId) => value * (1 - share) + second.precipitation[cellId] * share);
+  return toPrecipitationResult(blended, mergeWindDirections(main.windDirections, second.windDirections));
+}
+
+function toPrecipitationResult(
+  precipitation: Float32Array,
+  windDirections: PrecipitationWindDirections
+): PrecipitationModelResult {
+  const cellCount = precipitation.length;
+  const saturatedPrecipitation = new Uint8Array(cellCount);
+  const precipitationHalf = new Uint8Array(cellCount);
+  for (let cellId = 0; cellId < cellCount; cellId++) {
+    const value = precipitation[cellId];
+    saturatedPrecipitation[cellId] = saturatePrecipitation(value);
+    precipitationHalf[cellId] = value >= 0 && value < MAX_PRECIPITATION_PROXY && value % 1 >= 0.5 ? 1 : 0;
+  }
+  return { precipitation: saturatedPrecipitation, precipitationHalf, windDirections };
+}
+
+/**
+ * Resolves all wind paths of one wind field into a precipitation field.
  *
  * Increasing `precipitationPercent` only increases atmospheric water. Terrain,
  * path length, and the per-step release rate remain stable, so a wetter input
  * cannot make an otherwise identical cell drier.
  */
-export function generateAnnualPrecipitation(input: PrecipitationModelInput): PrecipitationModelResult {
+function accumulatePrecipitation(input: PrecipitationModelInput): {
+  precipitation: Float32Array;
+  windDirections: PrecipitationWindDirections;
+} {
   const {
     cellsX,
     cellsY,
@@ -113,17 +156,8 @@ export function generateAnnualPrecipitation(input: PrecipitationModelInput): Pre
     passWind(rangeFrom(cellCount - cellsX, cellCount), maximumHumidity, -cellsX, cellsY, maximumHumidity);
   }
 
-  const saturatedPrecipitation = new Uint8Array(cellCount);
-  const precipitationHalf = new Uint8Array(cellCount);
-  for (let cellId = 0; cellId < cellCount; cellId++) {
-    const value = precipitation[cellId];
-    saturatedPrecipitation[cellId] = saturatePrecipitation(value);
-    precipitationHalf[cellId] = value >= 0 && value < MAX_PRECIPITATION_PROXY && value % 1 >= 0.5 ? 1 : 0;
-  }
-
   return {
-    precipitation: saturatedPrecipitation,
-    precipitationHalf,
+    precipitation,
     windDirections: toWindDirections(westerly, easterly, northerlyCount, southerlyCount)
   };
 
@@ -192,6 +226,7 @@ export interface PrecipitationWindInput {
   readonly latN: number;
   readonly latT: number;
   readonly winds: readonly number[];
+  readonly secondSeason?: PrecipitationSecondSeason;
 }
 
 /**
@@ -208,7 +243,27 @@ export function getPrecipitationWindDirections(input: PrecipitationWindInput): P
     latT,
     winds
   );
-  return toWindDirections(westerly, easterly, northerlyCount, southerlyCount);
+  const main = toWindDirections(westerly, easterly, northerlyCount, southerlyCount);
+  const { secondSeason, ...rest } = input;
+  if (!secondSeason) return main;
+  return mergeWindDirections(main, getPrecipitationWindDirections({ ...rest, winds: secondSeason.winds }));
+}
+
+/** Every side the rain comes in from in either season, without repeating a row. */
+function mergeWindDirections(
+  a: PrecipitationWindDirections,
+  b: PrecipitationWindDirections
+): PrecipitationWindDirections {
+  const union = (first: readonly PrecipitationWindSource[], second: readonly PrecipitationWindSource[]) => {
+    const seen = new Set(first.map(source => source.cellId));
+    return [...first, ...second.filter(source => !seen.has(source.cellId))].sort((x, y) => x.cellId - y.cellId);
+  };
+  return {
+    westerly: union(a.westerly, b.westerly),
+    easterly: union(a.easterly, b.easterly),
+    northerly: a.northerly || b.northerly,
+    southerly: a.southerly || b.southerly
+  };
 }
 
 function scanWindSources(

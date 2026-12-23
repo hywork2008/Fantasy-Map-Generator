@@ -20,6 +20,7 @@ const precreatedHeightmaps = {
   iceland: {id: 14, name: "Iceland"},
   "indian-ocean": {id: 15, name: "Indian Ocean"},
   japan: {id: 23, name: "Japan"},
+  "japan-islands": {id: 26, name: "Japan (islands only)"},
   "mediterranean-sea": {id: 16, name: "Mediterranean Sea"},
   "middle-east": {id: 17, name: "Middle East"},
   "north-america": {id: 18, name: "North America"},
