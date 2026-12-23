@@ -1,9 +1,15 @@
 import { simulationContext } from "@/context/simulationContext";
 import type { WorldContext } from "@/context/worldContext";
 import { pow } from "@/simulation/deterministicMath";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { createCellClimateNormalsReader } from "./cellClimateNormals";
-import { type EstimatedFoodSoil, estimateFoodClimateYield, estimateFoodWaterTarget } from "./foodClimateEstimate";
+import {
+  type EstimatedFoodSoil,
+  estimateFoodClimateYield,
+  estimateFoodWaterTarget,
+  getEstimatedSownShare
+} from "./foodClimateEstimate";
 import { allocateRiverWater, compileRiverWaterNetwork, type RiverWithdrawal } from "./riverWaterAllocation";
 
 /** Low-investment village irrigation scenario; values recorded in the offline calibration report. */
@@ -29,6 +35,7 @@ export function getEstimatedFoodSoil(world: Readonly<WorldContext>, id: number):
 export function estimateCellFoodProduction(world: Readonly<WorldContext>, potentialLand = false) {
   const cells = world.pack.cells;
   const count = cells.i.length;
+  const region = getEconomyRegionProfile(world);
   const cultivableAreaHa = new Float32Array(count);
   const yieldKgPerHa = new Float32Array(count);
   const deliveredWater = new Float32Array(count);
@@ -79,7 +86,7 @@ export function estimateCellFoodProduction(world: Readonly<WorldContext>, potent
     const rain = getAnnualPrecipitationProxy(world.grid.cells, grid) ?? 0;
     const deficit = Math.max(
       0,
-      estimateFoodWaterTarget(temp, rain, getEstimatedFoodSoil(world, id), amplitudes[id]) - rain
+      estimateFoodWaterTarget(temp, rain, getEstimatedFoodSoil(world, id), amplitudes[id], region) - rain
     );
     deficits[id] = deficit;
     const intake = network.intakeByFieldCell[id];
@@ -110,8 +117,9 @@ export function estimateCellFoodProduction(world: Readonly<WorldContext>, potent
       getEstimatedFoodSoil(world, id),
       irrigatedShare > 0 ? deficit : 0,
       irrigatedShare,
-      amplitudes[id]
+      amplitudes[id],
+      region
     );
   }
-  return { cultivableAreaHa, yieldKgPerHa, deliveredWater, allocation };
+  return { cultivableAreaHa, yieldKgPerHa, sownShare: getEstimatedSownShare(region), deliveredWater, allocation };
 }

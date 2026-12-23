@@ -1,7 +1,7 @@
 import type { WorldContext } from "@/context/worldContext";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
 import { getGrainRation } from "./grainRation";
-import { ANNUAL_SOWN_SHARE, getFieldLabourFeasibility } from "./settlementClearance";
+import { getFieldLabourFeasibility } from "./settlementClearance";
 
 /** Dominant local food strategy. Codes keep the packed map serializable. */
 export const LIVELIHOOD_CODE = {
@@ -84,8 +84,8 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
     const agriculturalCapacity =
       (food.cultivableAreaHa[cellId] *
         food.yieldKgPerHa[cellId] *
-        ANNUAL_SOWN_SHARE *
-        getFieldLabourFeasibility(food.yieldKgPerHa[cellId], { ration })) /
+        food.sownShare *
+        getFieldLabourFeasibility(food.yieldKgPerHa[cellId], { ration, sownShare: food.sownShare })) /
       ration.ruralNeedKg /
       populationRate;
     const agriculture = Math.min(1, agriculturalCapacity / terrainCapacity);
@@ -124,8 +124,8 @@ export function refreshEstimatedSubsistenceCapacity(world: WorldContext): void {
     const agriculture =
       (food.cultivableAreaHa[id] *
         food.yieldKgPerHa[id] *
-        ANNUAL_SOWN_SHARE *
-        getFieldLabourFeasibility(food.yieldKgPerHa[id], { ration })) /
+        food.sownShare *
+        getFieldLabourFeasibility(food.yieldKgPerHa[id], { ration, sownShare: food.sownShare })) /
       ration.ruralNeedKg /
       rate;
     cells.subsistenceCapacity![id] = Math.min(

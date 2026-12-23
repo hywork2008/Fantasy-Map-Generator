@@ -197,7 +197,7 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 R3 で見つけた、日本ではまだヨーロッパの値のままの所:
 
 - 鮮魚・乳・ぶどう・りんごなどの、品物の表に書いてある家の需要（`freshFood`）。品物の表と一緒に R4 で分ける。
-- 養える人数の見積もり（`estimateCellFoodProduction`）が使う気候別の収量の表 `foodClimateCalibration.json`。ヨーロッパの作付けを焼き込んである。日本の作付けが決まってから、日本用に作る（§6）。
+- 養える人数の見積もり（`estimateCellFoodProduction`）が使う気候別の収量の表 `foodClimateCalibration.json`。ヨーロッパの作付けを焼き込んである。日本の作付けが決まってから、日本用に作る（§6）。（2026-12-23、作った。[staple-crops-japan.md](staple-crops-japan.md) §6.6）
 
 ### 5.4 R4 の実装（2026-12-23）
 
