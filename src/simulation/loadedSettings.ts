@@ -16,6 +16,7 @@ import {
   WORLD_OPTION_SETTINGS
 } from "@/state/settingsCatalog";
 import { WARN } from "@/utils/debug";
+import { getEconomyRegionProfile } from "./economyRegion";
 import { materializeMapOptions } from "./mapOptions";
 import { materializeWorldSettings } from "./worldSettings";
 
@@ -40,7 +41,7 @@ interface LoadedSettingsDocument {
  * are never replaced here; locks, requests and preferences are not touched.
  */
 export function materializeLoadedSettings(document: LoadedSettingsDocument): void {
-  materializeWorldSettings(document.simulation);
+  materializeWorldSettings(document.simulation, getEconomyRegionProfile(document.world));
   if (isRecord(document.world.options)) materializeMapOptions(document.world.options);
   // The style preset (§6 7., K5c): the host's is the current map's, which the Style tab keeps.
   if (document.presentation && document.presentation.stylePreset === undefined)

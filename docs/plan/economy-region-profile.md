@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-23 |
-| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0（§4.1）と R1（§5.1）を実装。R2 から未実装 |
+| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0（§4.1）、R1（§5.1）、R2（§5.2）を実装。R3 から未実装 |
 | きっかけ | 実在地形 `japan` と日本の戦国時代で経済の校正を始める前に、日本の値がヨーロッパの1300年の校正（[economy-calibration-standard.md](economy-calibration-standard.md)）へ混ざらないかを確かめた。混ざる経路が複数あった（§2） |
 | 範囲 | 値を地域ごとに分ける仕組みと、ヨーロッパが変わらないことの確かめ方。日本の値そのもの（史料・数字）は扱わず、別の設計書にする |
 | 関連 | [sheep-target-setting.md](sheep-target-setting.md) §19（経済プリセット）、[crop-acreage-shares.md](crop-acreage-shares.md)、[load-migration.md](load-migration.md)、[options-three-sections.md](options-three-sections.md) |
@@ -46,8 +46,9 @@
 | L7 | 有効な品物を1つ足すだけで、資源の配置が変わる。`GoodsModule.generate()` が、有効な品物の並びを地図の乱数で並べ替えるため | コード |
 | L8 | 保存した地図の移行（[loadedWorldMigrations.ts](../../src/extensions/economy/loadedWorldMigrations.ts)）が「値が前の既定と同じなら新しい値にする」。今後足す移行で、日本の値が偶然同じだと、ヨーロッパの値に書き換わる | コード |
 | L9 | 市場の設定の控え（[marketSettings.ts](../../src/simulation/marketSettings.ts) の `cachedSettings`）が、保存した文字列だけを鍵にする。既定を地域ごとに変えると、続けて開いた別の地域の地図に前の地域の値が返りうる | コード |
+| L10 | 新しい地図の設定へ切り替わる（`initSimulationClock`）前の段階が、直前に開いていた地図の市場の設定を読む。読むのは養える人数の計算（`generateSubsistenceCapacity`）の1か所で、今は設定で変わらない値だけを使うので、結果には出ていない（2026-12-23、R2 で見つけた） | 試験 |
 
-L5 は、日本の値を足さなくても今起きる不具合である。
+L5 は、日本の値を足さなくても起きる不具合だった（R2 で直した）。
 
 ## 3. 経済の地域（`economyRegionProfile`）
 
@@ -66,7 +67,7 @@ L5 は、日本の値を足さなくても今起きる不具合である。
 
 ### 3.2 値の持ち方
 
-地域ごとの表を `src/data/economyRegions/` に置く。
+地域ごとの差分を [economyRegionData.ts](../../src/simulation/economyRegionData.ts) の `ECONOMY_REGION_DATA` に置く（初めの案は `src/data/` だったが、市場の設定の型が `src/simulation/` にあるので移した）。下は全ての段階が終わった時の形で、項目は使う段階で足す。
 
 ```ts
 interface EconomyRegionData {
@@ -156,7 +157,7 @@ G2 は、地域の設定ができる R1・R2 で作る。
 | --- | --- | --- |
 | R0（済み） | G1 の試験と、G3・G4 の比較の基準を、コードを変える前に作る | 同じコードで2回比べて一致する |
 | R1（済み） | `economyRegionProfile` の設定・保存・読み込み・Generation タブの選択。日本の表は空 | G1・G3。値の無い地図が `europe1300` と読まれる |
-| R2 | 市場の設定の既定、プリセット（L5）、実行環境の鍵（L6）、控え（L9） | G1・G2。L5・L6 の再発防止の試験 |
+| R2（済み） | 市場の設定の既定、プリセット（L5）、実行環境の鍵（L6）、控え（L9） | G1・G2。L5・L6 の再発防止の試験 |
 | R3 | 1人あたりの需要と作付けの読み方 | G1〜G4 |
 | R4 | 品物の表・有効の判定・移行の分け方 | G1〜G4。日本だけの仮の品を足しても、ヨーロッパの資源の配置が変わらない |
 | R5 | 残りの定数（§6）を、日本の値が決まった物から移す | 移すたびに G1・G3・G4 |
@@ -172,6 +173,17 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 - 値の無い保存した地図には書き足さず、読む時に `europe1300` とみなす。知らない値は読み込みの時に `europe1300` に直す。
 - ほかの生成の設定と同じく、Generation タブで選んでロックした地域は、次の地図を作る時にも使われる。日本の地図を読み込んだだけでは、次に作る地図の地域は変わらない。
 - `npm run economy:baseline` は、`world.options.economyRegionProfile` が増えただけで、ほかは全て一致した。記録には増えた項目を足した。
+
+### 5.2 R2 の実装（2026-12-23）
+
+- **既定**: 今の地図の既定は `getDefaultMarketSettings()` で読む。`DEFAULT_MARKET_SETTINGS` はヨーロッパの値で、直接読むのは品物の表の船の値（`shipGoodValue`）だけが残る。これは R4 で直す。
+- **控え**（L9）: `getMarketSettings()` の控えの鍵に地域を足した。同じ形の控えが主食の割り当て（`getGrainRation()`）にもあったので、設定そのものを鍵にした。
+- **プリセット**（L5）: 選ぶと市場の設定の全項目が「地域の既定 ＋ プリセットの差分」になる。表示も全項目で比べるので、**プリセットの24項目のほかを変えてある地図は、これまでの `standard` などから `custom` の表示に変わる**。値は変わらない。
+- 日本の地図用に `japan_sengoku` を足した。中身は地域の既定のままで、今はヨーロッパと同じ値になる。
+- **実行環境の鍵**（L6）: `hostWorldSettingKey()`。日本の地図は `fmg-market-settings@japanSengoku` のように地域の名を付けた鍵を使う。`npm run sim` の `--settings` で日本の地図に設定を渡す時も、この鍵で書く。`--world-setting` は今までの鍵のままでよい。
+- **切り替えの時期**（L10）: 新しい地図の設定への切り替えを、生成の準備（`prepareGeneration()`）でも行う。
+- **試験**: G2 は [economyRegionSettings.test.ts](../../src/simulation/economyRegionSettings.test.ts)（日本の表に仮の値を入れて、地域を行き来する）。L5 は `economyPresets.test.ts`、L10 は `economyRegion.node.test.ts`。
+- `npm run economy:baseline` は全て一致した。12か月を進める時間も変わらない（3回ずつ、前 約4.09秒・後 約4.10秒）。
 
 ## 6. 後から移す定数
 
@@ -208,6 +220,6 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 
 ## 8. この後の作業
 
-1. R2〜R4 を実装する。次は R2（市場の設定の既定、プリセットの戻し漏れ、実行環境の鍵、設定の控え）。
+1. R3〜R4 を実装する。次は R3（1人あたりの需要と作付けの読み方）。
 2. 日本の校正の基準の設計書を作る。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
 3. 米と作付け、需要、品物の値、貨幣と年貢の順に、日本の値を入れて計測する。

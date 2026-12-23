@@ -1,8 +1,10 @@
 // @vitest-environment node
 /** The region requested for a new map is written to it, saved, and not replaced by the next host's request. */
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createNodeSimulationHost } from "./adapters/node";
 import { getEconomyRegionProfile } from "./economyRegion";
+import { MARKET_SETTINGS_KEY } from "./marketSettings";
+import { worldSettings } from "./worldSettings";
 
 const SMALL_MAP = {
   template: "continents",
@@ -30,5 +32,25 @@ it("keeps the region a map was made with through saving and loading", async () =
     expect(getEconomyRegionProfile(second.world)).toBe("japanSengoku");
   } finally {
     second.dispose();
+  }
+}, 300_000);
+
+it("generates a map without reading the settings of the map open before it", async () => {
+  const host = createNodeSimulationHost({ extensions: [], settings: SMALL_MAP });
+  try {
+    const previous = { [MARKET_SETTINGS_KEY]: "{}" };
+    host.simulation.worldSettings = previous;
+    const read = vi.spyOn(worldSettings, "getItem");
+    const settingsAtRead: unknown[] = [];
+    read.mockImplementation(key => {
+      settingsAtRead.push(host.simulation.worldSettings);
+      return host.simulation.worldSettings?.[key] ?? null;
+    });
+    await host.generate({ seed: "3101" });
+    expect(settingsAtRead.length).toBeGreaterThan(0);
+    expect(settingsAtRead.some(settings => settings === previous)).toBe(false);
+  } finally {
+    vi.restoreAllMocks();
+    host.dispose();
   }
 }, 300_000);

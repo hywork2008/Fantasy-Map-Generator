@@ -11,7 +11,7 @@ import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { STORED_MAP_OPTION_KEYS } from "./mapOptions";
 import type { MasterReferenceMessage, MasterReferenceRequest } from "./masterReferenceProtocol";
 import { simulationSettings } from "./ports";
-import { WORLD_SETTING_KEYS } from "./worldSettings";
+import { hostWorldSettingKey, WORLD_SETTING_KEYS } from "./worldSettings";
 
 /** Request values the map holds since K3 and K4 (options-three-sections.md §4); the Worker reads the map's. */
 const MOVED_MAP_OPTION_KEYS: readonly string[] = [
@@ -66,8 +66,9 @@ export async function prepareMasterReference(
   if (document.simulation.extensions.characters) delete document.simulation.extensions.characters.roster;
   const settings: Record<string, string> = {};
   for (const key of WORLD_SETTING_KEYS) {
-    const value = simulationSettings.getItem(key);
-    if (value !== null) settings[key] = value;
+    const hostKey = hostWorldSettingKey(key);
+    const value = simulationSettings.getItem(hostKey);
+    if (value !== null) settings[hostKey] = value;
   }
   // Sent under its own name as before K6; the worker's settings adopt it into `fmg-locks`.
   const allowedRaceKeys = readStoredOption("allowedRaceKeys");

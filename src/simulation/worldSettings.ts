@@ -1,5 +1,7 @@
 import { type SimulationContext, simulationContext } from "@/context/simulationContext";
 import { appStoreStorage } from "@/state/optionLocks";
+import { DEFAULT_ECONOMY_REGION_PROFILE, type EconomyRegionProfile } from "@/types/economyRegion";
+import { getEconomyRegionProfile } from "./economyRegion";
 import { simulationSettings } from "./ports";
 
 /**
@@ -132,11 +134,24 @@ const SETTINGS_FROM_BROWSER_STORES: Readonly<
   }
 };
 
+/**
+ * The name the host keeps a world setting under. Each economy region keeps its own values, so what is tuned
+ * on a map of one region never becomes the start of a new map of another (docs/plan/economy-region-profile.md
+ * §3.4); Europe keeps the plain keys every host already has.
+ */
+export function hostWorldSettingKey(
+  key: WorldSettingKey,
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): string {
+  return region === DEFAULT_ECONOMY_REGION_PROFILE ? key : `${key}@${region}`;
+}
+
 /** The host's value of a world setting, taking a browser store's old value over once. */
-function hostWorldSetting(key: WorldSettingKey): string | null {
+function hostWorldSetting(key: WorldSettingKey, region: EconomyRegionProfile): string | null {
   try {
-    const value = simulationSettings.getItem(key);
-    if (value !== null) return value;
+    const value = simulationSettings.getItem(hostWorldSettingKey(key, region));
+    // The browser stores' old values are from before the regions: they are Europe's.
+    if (value !== null || region !== DEFAULT_ECONOMY_REGION_PROFILE) return value;
     const moved = SETTINGS_FROM_BROWSER_STORES[key]?.stored() ?? null;
     if (moved !== null) simulationSettings.setItem(key, moved);
     return moved;
@@ -146,11 +161,13 @@ function hostWorldSetting(key: WorldSettingKey): string | null {
   }
 }
 
-/** Snapshot of the host's current values (the defaults a new world starts from). */
-export function captureHostWorldSettings(): Record<string, string> {
+/** Snapshot of the host's current values for a region (the defaults a new world starts from). */
+export function captureHostWorldSettings(
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): Record<string, string> {
   const values: Record<string, string> = {};
   for (const key of WORLD_SETTING_KEYS) {
-    const value = hostWorldSetting(key) ?? SETTINGS_FROM_BROWSER_STORES[key]?.default ?? null;
+    const value = hostWorldSetting(key, region) ?? SETTINGS_FROM_BROWSER_STORES[key]?.default ?? null;
     if (value !== null) values[key] = value;
   }
   return values;
@@ -158,13 +175,15 @@ export function captureHostWorldSettings(): Record<string, string> {
 
 /**
  * Gives a world without saved settings (new map, older archive) the host's current values, and a world
- * saved before the browser-store settings moved their host values (§6 3. (ii)).
+ * saved before the browser-store settings moved their host values (§6 3. (ii)). `region` is that world's,
+ * which a world being loaded is not live to tell.
  */
 export function materializeWorldSettings(
-  simulation: Pick<SimulationContext, "worldSettings"> = simulationContext
+  simulation: Pick<SimulationContext, "worldSettings"> = simulationContext,
+  region: EconomyRegionProfile = getEconomyRegionProfile()
 ): void {
   if (simulation.worldSettings === undefined) {
-    simulation.worldSettings = captureHostWorldSettings();
+    simulation.worldSettings = captureHostWorldSettings(region);
     return;
   }
   for (const [key, moved] of Object.entries(SETTINGS_FROM_BROWSER_STORES) as [
@@ -172,7 +191,7 @@ export function materializeWorldSettings(
     { readonly default: string }
   ][]) {
     if (!Object.hasOwn(simulation.worldSettings, key))
-      simulation.worldSettings[key] = hostWorldSetting(key) ?? moved.default;
+      simulation.worldSettings[key] = hostWorldSetting(key, region) ?? moved.default;
   }
 }
 
@@ -200,13 +219,13 @@ export function resetWorldSettingsFromHost(simulation: SimulationContext = simul
 export const worldSettings = {
   getItem(key: WorldSettingKey): string | null {
     const values = simulationContext.worldSettings;
-    if (values === undefined) return simulationSettings.getItem(key);
+    if (values === undefined) return simulationSettings.getItem(hostWorldSettingKey(key));
     return Object.hasOwn(values, key) ? values[key] : null;
   },
-  /** Writes the world's value and remembers it in the host as the default for new worlds. */
+  /** Writes the world's value and remembers it in the host as the default for new worlds of its region. */
   setItem(key: WorldSettingKey, value: string): void {
     materializeWorldSettings();
     (simulationContext.worldSettings as Record<string, string>)[key] = value;
-    simulationSettings.setItem(key, value);
+    simulationSettings.setItem(hostWorldSettingKey(key), value);
   }
 };

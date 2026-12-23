@@ -4,7 +4,7 @@ import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { STAPLE_CROP_LIST, STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
 import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { resolveGrainRation } from "@/generators/grainRation";
-import { applyEconomyPreset, ECONOMY_PRESET_IDS } from "@/simulation/economyPresets";
+import { applyEconomyPreset, getEconomyPresetIds } from "@/simulation/economyPresets";
 import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { getGoods, initEconomyContext, setGoods } from "./economyContext";
@@ -140,7 +140,7 @@ describe("European economy baseline", () => {
   it("keeps the market settings and the presets chosen from the defaults", async () => {
     expect(getMarketSettings()).toEqual(DEFAULT_MARKET_SETTINGS);
     const presets = Object.fromEntries(
-      ECONOMY_PRESET_IDS.map(id => {
+      getEconomyPresetIds("europe1300").map(id => {
         setMarketSettings(DEFAULT_MARKET_SETTINGS);
         const settings = applyEconomyPreset(id);
         const changed = Object.entries(settings).filter(

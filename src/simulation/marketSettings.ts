@@ -1,6 +1,9 @@
 import { PER_PERSON_NEEDS, WARDROBE_CHILD_FACTOR, WARDROBE_POOR_FACTOR } from "@/data/perPersonNeeds";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "@/utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
+import { getEconomyRegionProfile } from "./economyRegion";
+import { ECONOMY_REGION_DATA } from "./economyRegionData";
 import { worldSettings } from "./worldSettings";
 
 export { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode };
@@ -1378,6 +1381,23 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   guildMasterRetireRatio: 0.5
 };
 
+const regionDefaults = new Map<EconomyRegionProfile, Readonly<MarketSettings>>();
+
+/**
+ * The settings a map starts from and falls back to: DEFAULT_MARKET_SETTINGS with the economy region's own
+ * values over them (docs/plan/economy-region-profile.md §3.3). Read this, not the constant, for a live map.
+ */
+export function getDefaultMarketSettings(
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): Readonly<MarketSettings> {
+  let defaults = regionDefaults.get(region);
+  if (!defaults) {
+    defaults = Object.freeze({ ...DEFAULT_MARKET_SETTINGS, ...ECONOMY_REGION_DATA[region].marketSettings });
+    regionDefaults.set(region, defaults);
+  }
+  return defaults;
+}
+
 export const MARKET_SETTING_LIMITS = {
   foundingSpacingFactor: { min: 0, max: 3, step: 0.05 },
   dissolveWealthShare: { min: 0, max: 1, step: 0.01 },
@@ -1582,103 +1602,107 @@ type NumericMarketSetting = keyof typeof MARKET_SETTING_LIMITS;
 const cargoMode = (value: unknown): MarketDissolveCargoMode =>
   MARKET_DISSOLVE_CARGO_MODES.includes(value as MarketDissolveCargoMode)
     ? (value as MarketDissolveCargoMode)
-    : DEFAULT_MARKET_SETTINGS.dissolveCargo;
+    : getDefaultMarketSettings().dissolveCargo;
 
 const hayTradeMode = (value: unknown): HayTradeMode =>
-  HAY_TRADE_MODES.includes(value as HayTradeMode) ? (value as HayTradeMode) : DEFAULT_MARKET_SETTINGS.hayTrade;
+  HAY_TRADE_MODES.includes(value as HayTradeMode) ? (value as HayTradeMode) : getDefaultMarketSettings().hayTrade;
 
 const profitUse = (value: unknown): MerchantProfitUse =>
   MERCHANT_PROFIT_USES.includes(value as MerchantProfitUse)
     ? (value as MerchantProfitUse)
-    : DEFAULT_MARKET_SETTINGS.merchantProfitUse;
+    : getDefaultMarketSettings().merchantProfitUse;
 
 const hayPaymentMode = (value: unknown): HayPaymentMode =>
-  HAY_PAYMENT_MODES.includes(value as HayPaymentMode) ? (value as HayPaymentMode) : DEFAULT_MARKET_SETTINGS.hayPayment;
+  HAY_PAYMENT_MODES.includes(value as HayPaymentMode)
+    ? (value as HayPaymentMode)
+    : getDefaultMarketSettings().hayPayment;
 
 const craftSalePaymentMode = (value: unknown): CraftSalePaymentMode =>
   CRAFT_SALE_PAYMENT_MODES.includes(value as CraftSalePaymentMode)
     ? (value as CraftSalePaymentMode)
-    : DEFAULT_MARKET_SETTINGS.craftSalePayment;
+    : getDefaultMarketSettings().craftSalePayment;
 
 const householdGoodsPaymentMode = (value: unknown): HouseholdGoodsPaymentMode =>
   HOUSEHOLD_GOODS_PAYMENT_MODES.includes(value as HouseholdGoodsPaymentMode)
     ? (value as HouseholdGoodsPaymentMode)
-    : DEFAULT_MARKET_SETTINGS.householdGoodsPayment;
+    : getDefaultMarketSettings().householdGoodsPayment;
 
 const freeGoodsTownPaymentMode = (value: unknown): FreeGoodsTownPaymentMode =>
   FREE_GOODS_TOWN_PAYMENT_MODES.includes(value as FreeGoodsTownPaymentMode)
     ? (value as FreeGoodsTownPaymentMode)
-    : DEFAULT_MARKET_SETTINGS.freeGoodsTownPayment;
+    : getDefaultMarketSettings().freeGoodsTownPayment;
 
 const grainArbitrageMode = (value: unknown): GrainArbitrageMode =>
   GRAIN_ARBITRAGE_MODES.includes(value as GrainArbitrageMode)
     ? (value as GrainArbitrageMode)
-    : DEFAULT_MARKET_SETTINGS.grainArbitrage;
+    : getDefaultMarketSettings().grainArbitrage;
 
 const grainMerchantCreditBasis = (value: unknown): GrainMerchantCreditBasis =>
   GRAIN_MERCHANT_CREDIT_BASES.includes(value as GrainMerchantCreditBasis)
     ? (value as GrainMerchantCreditBasis)
-    : DEFAULT_MARKET_SETTINGS.grainMerchantCreditBasis;
+    : getDefaultMarketSettings().grainMerchantCreditBasis;
 const grainChurchAlmsMode = (value: unknown): GrainChurchAlmsMode =>
   GRAIN_CHURCH_ALMS_MODES.includes(value as GrainChurchAlmsMode)
     ? (value as GrainChurchAlmsMode)
-    : DEFAULT_MARKET_SETTINGS.grainChurchAlms;
+    : getDefaultMarketSettings().grainChurchAlms;
 const handQuernSuppressionMode = (value: unknown): HandQuernSuppressionMode =>
   HAND_QUERN_SUPPRESSION_MODES.includes(value as HandQuernSuppressionMode)
     ? (value as HandQuernSuppressionMode)
-    : DEFAULT_MARKET_SETTINGS.handQuernSuppression;
+    : getDefaultMarketSettings().handQuernSuppression;
 const grainTownReliefMode = (value: unknown): GrainTownReliefMode =>
   GRAIN_TOWN_RELIEF_MODES.includes(value as GrainTownReliefMode)
     ? (value as GrainTownReliefMode)
-    : DEFAULT_MARKET_SETTINGS.grainTownRelief;
+    : getDefaultMarketSettings().grainTownRelief;
 const grainDebtRepaymentMode = (value: unknown): GrainDebtRepaymentMode =>
   GRAIN_DEBT_REPAYMENT_MODES.includes(value as GrainDebtRepaymentMode)
     ? (value as GrainDebtRepaymentMode)
-    : DEFAULT_MARKET_SETTINGS.grainDebtRepayment;
+    : getDefaultMarketSettings().grainDebtRepayment;
 const grainTradeFinanceMode = (value: unknown): GrainTradeFinanceMode =>
   GRAIN_TRADE_FINANCE_MODES.includes(value as GrainTradeFinanceMode)
     ? (value as GrainTradeFinanceMode)
-    : DEFAULT_MARKET_SETTINGS.grainTradeFinance;
+    : getDefaultMarketSettings().grainTradeFinance;
 const grainPriceDemandMode = (value: unknown): GrainPriceDemandMode =>
   GRAIN_PRICE_DEMAND_MODES.includes(value as GrainPriceDemandMode)
     ? (value as GrainPriceDemandMode)
-    : DEFAULT_MARKET_SETTINGS.grainPriceDemand;
+    : getDefaultMarketSettings().grainPriceDemand;
 const grainVillageLimitMode = (value: unknown): GrainVillageLimitMode =>
   GRAIN_VILLAGE_LIMIT_MODES.includes(value as GrainVillageLimitMode)
     ? (value as GrainVillageLimitMode)
-    : DEFAULT_MARKET_SETTINGS.grainVillageLimit;
+    : getDefaultMarketSettings().grainVillageLimit;
 const grainDearthEmbargoMode = (value: unknown): GrainDearthEmbargoMode =>
   GRAIN_DEARTH_EMBARGO_MODES.includes(value as GrainDearthEmbargoMode)
     ? (value as GrainDearthEmbargoMode)
-    : DEFAULT_MARKET_SETTINGS.grainDearthEmbargo;
+    : getDefaultMarketSettings().grainDearthEmbargo;
 
 const grainPurchaseCapMode = (value: unknown): GrainPurchaseCapMode =>
   GRAIN_PURCHASE_CAP_MODES.includes(value as GrainPurchaseCapMode)
     ? (value as GrainPurchaseCapMode)
-    : DEFAULT_MARKET_SETTINGS.grainPurchaseCap;
+    : getDefaultMarketSettings().grainPurchaseCap;
 
 const grainRepaymentMode = (value: unknown): GrainRepaymentMode =>
   GRAIN_REPAYMENT_MODES.includes(value as GrainRepaymentMode)
     ? (value as GrainRepaymentMode)
-    : DEFAULT_MARKET_SETTINGS.grainRepayment;
+    : getDefaultMarketSettings().grainRepayment;
 
 const ruralTownSpendingMode = (value: unknown): RuralTownSpendingMode =>
   RURAL_TOWN_SPENDING_MODES.includes(value as RuralTownSpendingMode)
     ? (value as RuralTownSpendingMode)
-    : DEFAULT_MARKET_SETTINGS.ruralTownSpending;
+    : getDefaultMarketSettings().ruralTownSpending;
 
 const saltImportMode = (value: unknown): SaltImportMode =>
-  SALT_IMPORT_MODES.includes(value as SaltImportMode) ? (value as SaltImportMode) : DEFAULT_MARKET_SETTINGS.saltImports;
+  SALT_IMPORT_MODES.includes(value as SaltImportMode)
+    ? (value as SaltImportMode)
+    : getDefaultMarketSettings().saltImports;
 
 const footwearDemandMode = (value: unknown): FootwearDemandMode =>
   FOOTWEAR_DEMAND_MODES.includes(value as FootwearDemandMode)
     ? (value as FootwearDemandMode)
-    : DEFAULT_MARKET_SETTINGS.footwearDemand;
+    : getDefaultMarketSettings().footwearDemand;
 
 const householdGoodValueMode = (value: unknown): HouseholdGoodValueMode =>
   HOUSEHOLD_GOOD_VALUE_MODES.includes(value as HouseholdGoodValueMode)
     ? (value as HouseholdGoodValueMode)
-    : DEFAULT_MARKET_SETTINGS.householdGoodValues;
+    : getDefaultMarketSettings().householdGoodValues;
 
 const byproductExportMode = (
   value: unknown,
@@ -1686,70 +1710,72 @@ const byproductExportMode = (
 ): ByproductExportMode =>
   BYPRODUCT_EXPORT_MODES.includes(value as ByproductExportMode)
     ? (value as ByproductExportMode)
-    : DEFAULT_MARKET_SETTINGS[key];
+    : getDefaultMarketSettings()[key];
 
 /** A saved `staple` (the coin wool export, now removed) is read as `barter`: the same sale, paid in return goods. */
 const woolExportMode = (value: unknown): WoolExportMode => {
   if (value === "staple") return "barter";
   return WOOL_EXPORT_MODES.includes(value as WoolExportMode)
     ? (value as WoolExportMode)
-    : DEFAULT_MARKET_SETTINGS.woolExport;
+    : getDefaultMarketSettings().woolExport;
 };
 
 const fuelChoiceMode = (value: unknown): FuelChoiceMode =>
-  FUEL_CHOICE_MODES.includes(value as FuelChoiceMode) ? (value as FuelChoiceMode) : DEFAULT_MARKET_SETTINGS.fuelChoice;
+  FUEL_CHOICE_MODES.includes(value as FuelChoiceMode)
+    ? (value as FuelChoiceMode)
+    : getDefaultMarketSettings().fuelChoice;
 
 const peatCutPlanMode = (value: unknown): PeatCutPlanMode =>
   PEAT_CUT_PLAN_MODES.includes(value as PeatCutPlanMode)
     ? (value as PeatCutPlanMode)
-    : DEFAULT_MARKET_SETTINGS.peatCutPlan;
+    : getDefaultMarketSettings().peatCutPlan;
 
 const cellCheeseSaleMode = (value: unknown): CellCheeseSaleMode =>
   CELL_CHEESE_SALE_MODES.includes(value as CellCheeseSaleMode)
     ? (value as CellCheeseSaleMode)
-    : DEFAULT_MARKET_SETTINGS.cellCheeseSale;
+    : getDefaultMarketSettings().cellCheeseSale;
 const dairyTraditionSourceMode = (value: unknown): DairyTraditionSourceMode =>
   DAIRY_TRADITION_SOURCE_MODES.includes(value as DairyTraditionSourceMode)
     ? (value as DairyTraditionSourceMode)
-    : DEFAULT_MARKET_SETTINGS.dairyTraditionSource;
+    : getDefaultMarketSettings().dairyTraditionSource;
 const stateReserveFloorMode = (value: unknown): StateReserveFloorMode =>
   STATE_RESERVE_FLOOR_MODES.includes(value as StateReserveFloorMode)
     ? (value as StateReserveFloorMode)
-    : DEFAULT_MARKET_SETTINGS.stateReserveFloor;
+    : getDefaultMarketSettings().stateReserveFloor;
 const beddingCashReserveMode = (value: unknown): BeddingCashReserveMode =>
   BEDDING_CASH_RESERVE_MODES.includes(value as BeddingCashReserveMode)
     ? (value as BeddingCashReserveMode)
-    : DEFAULT_MARKET_SETTINGS.beddingCashReserve;
+    : getDefaultMarketSettings().beddingCashReserve;
 const cheeseReferencePriceMode = (value: unknown): CheeseReferencePriceMode =>
   CHEESE_REFERENCE_PRICE_MODES.includes(value as CheeseReferencePriceMode)
     ? (value as CheeseReferencePriceMode)
-    : DEFAULT_MARKET_SETTINGS.cheeseReferencePrice;
+    : getDefaultMarketSettings().cheeseReferencePrice;
 const dairyDemandMode = (value: unknown): DairyDemandMode =>
   DAIRY_DEMAND_MODES.includes(value as DairyDemandMode)
     ? (value as DairyDemandMode)
-    : DEFAULT_MARKET_SETTINGS.dairyDemand;
+    : getDefaultMarketSettings().dairyDemand;
 const ruralDairyUseMode = (value: unknown): RuralDairyUseMode =>
   RURAL_DAIRY_USE_MODES.includes(value as RuralDairyUseMode)
     ? (value as RuralDairyUseMode)
-    : DEFAULT_MARKET_SETTINGS.ruralDairyUse;
+    : getDefaultMarketSettings().ruralDairyUse;
 const guildSurplusUseMode = (value: unknown): GuildSurplusUseMode =>
   GUILD_SURPLUS_USE_MODES.includes(value as GuildSurplusUseMode)
     ? (value as GuildSurplusUseMode)
-    : DEFAULT_MARKET_SETTINGS.guildSurplusUse;
+    : getDefaultMarketSettings().guildSurplusUse;
 const townSurplusSweepMode = (value: unknown): TownSurplusSweepMode =>
   TOWN_SURPLUS_SWEEP_MODES.includes(value as TownSurplusSweepMode)
     ? (value as TownSurplusSweepMode)
-    : DEFAULT_MARKET_SETTINGS.townSurplusSweep;
+    : getDefaultMarketSettings().townSurplusSweep;
 
 const candleDemandMode = (value: unknown): CandleDemandMode =>
   CANDLE_DEMAND_MODES.includes(value as CandleDemandMode)
     ? (value as CandleDemandMode)
-    : DEFAULT_MARKET_SETTINGS.candleDemand;
+    : getDefaultMarketSettings().candleDemand;
 
 const ruralTallowCandlesMode = (value: unknown): RuralTallowCandlesMode =>
   RURAL_TALLOW_CANDLES_MODES.includes(value as RuralTallowCandlesMode)
     ? (value as RuralTallowCandlesMode)
-    : DEFAULT_MARKET_SETTINGS.ruralTallowCandles;
+    : getDefaultMarketSettings().ruralTallowCandles;
 
 const byproductPricingMode = (
   value: unknown,
@@ -1757,166 +1783,171 @@ const byproductPricingMode = (
 ): ByproductPricingMode =>
   BYPRODUCT_PRICING_MODES.includes(value as ByproductPricingMode)
     ? (value as ByproductPricingMode)
-    : DEFAULT_MARKET_SETTINGS[key];
+    : getDefaultMarketSettings()[key];
 
 const marketTollOwnerMode = (value: unknown): MarketTollOwnerMode =>
   MARKET_TOLL_OWNER_MODES.includes(value as MarketTollOwnerMode)
     ? (value as MarketTollOwnerMode)
-    : DEFAULT_MARKET_SETTINGS.marketTollOwner;
+    : getDefaultMarketSettings().marketTollOwner;
 
 const harvestTitheMode = (value: unknown): HarvestTitheMode =>
   HARVEST_TITHE_MODES.includes(value as HarvestTitheMode)
     ? (value as HarvestTitheMode)
-    : DEFAULT_MARKET_SETTINGS.harvestTithe;
+    : getDefaultMarketSettings().harvestTithe;
 
 const harvestTithePaymentMode = (value: unknown): HarvestTithePaymentMode =>
   HARVEST_TITHE_PAYMENT_MODES.includes(value as HarvestTithePaymentMode)
     ? (value as HarvestTithePaymentMode)
-    : DEFAULT_MARKET_SETTINGS.harvestTithePayment;
+    : getDefaultMarketSettings().harvestTithePayment;
 
 const mineRoyaltyOwnerMode = (value: unknown): MineRoyaltyOwnerMode =>
   MINE_ROYALTY_OWNER_MODES.includes(value as MineRoyaltyOwnerMode)
     ? (value as MineRoyaltyOwnerMode)
-    : DEFAULT_MARKET_SETTINGS.mineRoyaltyOwner;
+    : getDefaultMarketSettings().mineRoyaltyOwner;
 
 const merchantProductionOrderMode = (value: unknown): MerchantProductionOrderMode =>
   MERCHANT_PRODUCTION_ORDER_MODES.includes(value as MerchantProductionOrderMode)
     ? (value as MerchantProductionOrderMode)
-    : DEFAULT_MARKET_SETTINGS.merchantProductionOrders;
+    : getDefaultMarketSettings().merchantProductionOrders;
 
 const forestTarKilnMode = (value: unknown): ForestTarKilnMode =>
   FOREST_TAR_KILN_MODES.includes(value as ForestTarKilnMode)
     ? (value as ForestTarKilnMode)
-    : DEFAULT_MARKET_SETTINGS.forestTarKilns;
+    : getDefaultMarketSettings().forestTarKilns;
 
 const hiringBasisMode = (value: unknown, fallback: HiringBasisMode): HiringBasisMode =>
   HIRING_BASIS_MODES.includes(value as HiringBasisMode) ? (value as HiringBasisMode) : fallback;
 const mineHiringBasisMode = (value: unknown): MineHiringBasisMode =>
   MINE_HIRING_BASIS_MODES.includes(value as MineHiringBasisMode)
     ? (value as MineHiringBasisMode)
-    : DEFAULT_MARKET_SETTINGS.mineHiringBasis;
+    : getDefaultMarketSettings().mineHiringBasis;
 const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
   RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
     ? (value as RawGoodDemandMode)
-    : DEFAULT_MARKET_SETTINGS.rawGoodDemand;
+    : getDefaultMarketSettings().rawGoodDemand;
 
 const characterReserveMode = (value: unknown): CharacterReserveMode =>
   CHARACTER_RESERVE_MODES.includes(value as CharacterReserveMode)
     ? (value as CharacterReserveMode)
-    : DEFAULT_MARKET_SETTINGS.characterReserve;
+    : getDefaultMarketSettings().characterReserve;
 
 const hayCatchUpMode = (value: unknown): HayCatchUpMode =>
-  HAY_CATCH_UP_MODES.includes(value as HayCatchUpMode) ? (value as HayCatchUpMode) : DEFAULT_MARKET_SETTINGS.hayCatchUp;
+  HAY_CATCH_UP_MODES.includes(value as HayCatchUpMode)
+    ? (value as HayCatchUpMode)
+    : getDefaultMarketSettings().hayCatchUp;
 const ruralWorkYearMode = (value: unknown): RuralWorkYearMode =>
   RURAL_WORK_YEAR_MODES.includes(value as RuralWorkYearMode)
     ? (value as RuralWorkYearMode)
-    : DEFAULT_MARKET_SETTINGS.ruralWorkYear;
+    : getDefaultMarketSettings().ruralWorkYear;
 const grainFeedMode = (value: unknown): GrainFeedMode =>
-  GRAIN_FEED_MODES.includes(value as GrainFeedMode) ? (value as GrainFeedMode) : DEFAULT_MARKET_SETTINGS.grainFeed;
+  GRAIN_FEED_MODES.includes(value as GrainFeedMode) ? (value as GrainFeedMode) : getDefaultMarketSettings().grainFeed;
 const feedShortfallResponseMode = (value: unknown): FeedShortfallResponseMode =>
   FEED_SHORTFALL_RESPONSE_MODES.includes(value as FeedShortfallResponseMode)
     ? (value as FeedShortfallResponseMode)
-    : DEFAULT_MARKET_SETTINGS.feedShortfallResponse;
+    : getDefaultMarketSettings().feedShortfallResponse;
 const feedShortfallTimingMode = (value: unknown): FeedShortfallTimingMode =>
   FEED_SHORTFALL_TIMING_MODES.includes(value as FeedShortfallTimingMode)
     ? (value as FeedShortfallTimingMode)
-    : DEFAULT_MARKET_SETTINGS.feedShortfallTiming;
+    : getDefaultMarketSettings().feedShortfallTiming;
 const leanConditionMode = (value: unknown): LeanConditionMode =>
   LEAN_CONDITION_MODES.includes(value as LeanConditionMode)
     ? (value as LeanConditionMode)
-    : DEFAULT_MARKET_SETTINGS.leanCondition;
+    : getDefaultMarketSettings().leanCondition;
 const leanCullMode = (value: unknown): LeanCullMode =>
-  LEAN_CULL_MODES.includes(value as LeanCullMode) ? (value as LeanCullMode) : DEFAULT_MARKET_SETTINGS.leanCull;
+  LEAN_CULL_MODES.includes(value as LeanCullMode) ? (value as LeanCullMode) : getDefaultMarketSettings().leanCull;
 const leanDeathMode = (value: unknown): LeanDeathMode =>
-  LEAN_DEATH_MODES.includes(value as LeanDeathMode) ? (value as LeanDeathMode) : DEFAULT_MARKET_SETTINGS.leanDeaths;
+  LEAN_DEATH_MODES.includes(value as LeanDeathMode) ? (value as LeanDeathMode) : getDefaultMarketSettings().leanDeaths;
 const feedCrisisBudgetMode = (value: unknown): FeedCrisisBudgetMode =>
   FEED_CRISIS_BUDGET_MODES.includes(value as FeedCrisisBudgetMode)
     ? (value as FeedCrisisBudgetMode)
-    : DEFAULT_MARKET_SETTINGS.feedCrisisBudget;
+    : getDefaultMarketSettings().feedCrisisBudget;
 const fodderValueMode = (value: unknown): FodderValueMode =>
   FODDER_VALUE_MODES.includes(value as FodderValueMode)
     ? (value as FodderValueMode)
-    : DEFAULT_MARKET_SETTINGS.fodderValue;
+    : getDefaultMarketSettings().fodderValue;
 const ruralRestDaysMode = (value: unknown): RuralRestDaysMode =>
   RURAL_REST_DAYS_MODES.includes(value as RuralRestDaysMode)
     ? (value as RuralRestDaysMode)
-    : DEFAULT_MARKET_SETTINGS.ruralRestDays;
+    : getDefaultMarketSettings().ruralRestDays;
 const urbanHarvestHelpMode = (value: unknown): UrbanHarvestHelpMode =>
   URBAN_HARVEST_HELP_MODES.includes(value as UrbanHarvestHelpMode)
     ? (value as UrbanHarvestHelpMode)
-    : DEFAULT_MARKET_SETTINGS.urbanHarvestHelp;
+    : getDefaultMarketSettings().urbanHarvestHelp;
 
 const hayPlanHerdMode = (value: unknown): HayPlanHerdMode =>
   HAY_PLAN_HERD_MODES.includes(value as HayPlanHerdMode)
     ? (value as HayPlanHerdMode)
-    : DEFAULT_MARKET_SETTINGS.hayPlanHerd;
+    : getDefaultMarketSettings().hayPlanHerd;
 
 const woolHerdBalanceMode = (value: unknown): WoolHerdBalanceMode =>
   WOOL_HERD_BALANCE_MODES.includes(value as WoolHerdBalanceMode)
     ? (value as WoolHerdBalanceMode)
-    : DEFAULT_MARKET_SETTINGS.woolHerdBalance;
+    : getDefaultMarketSettings().woolHerdBalance;
 
 const sheepTargetRangeMode = (value: unknown): SheepTargetRangeMode =>
   SHEEP_TARGET_RANGE_MODES.includes(value as SheepTargetRangeMode)
     ? (value as SheepTargetRangeMode)
-    : DEFAULT_MARKET_SETTINGS.sheepTargetRange;
+    : getDefaultMarketSettings().sheepTargetRange;
 
 const livestockEraScalingMode = (value: unknown): LivestockEraScalingMode =>
   LIVESTOCK_ERA_SCALING_MODES.includes(value as LivestockEraScalingMode)
     ? (value as LivestockEraScalingMode)
-    : DEFAULT_MARKET_SETTINGS.livestockEraScaling;
+    : getDefaultMarketSettings().livestockEraScaling;
 
 const livestockEraFloorMode = (value: unknown): LivestockEraFloorMode =>
   LIVESTOCK_ERA_FLOOR_MODES.includes(value as LivestockEraFloorMode)
     ? (value as LivestockEraFloorMode)
-    : DEFAULT_MARKET_SETTINGS.livestockEraFloor;
+    : getDefaultMarketSettings().livestockEraFloor;
 
 const herdOfftakeSpreadMode = (value: unknown): HerdOfftakeSpreadMode =>
   HERD_OFFTAKE_SPREAD_MODES.includes(value as HerdOfftakeSpreadMode)
     ? (value as HerdOfftakeSpreadMode)
-    : DEFAULT_MARKET_SETTINGS.herdOfftakeSpread;
+    : getDefaultMarketSettings().herdOfftakeSpread;
 
 const byproductFarmgateMode = (value: unknown): ByproductFarmgateMode =>
   BYPRODUCT_FARMGATE_MODES.includes(value as ByproductFarmgateMode)
     ? (value as ByproductFarmgateMode)
-    : DEFAULT_MARKET_SETTINGS.byproductFarmgate;
+    : getDefaultMarketSettings().byproductFarmgate;
 
 const heirlessEstateMode = (value: unknown): HeirlessEstateMode =>
   HEIRLESS_ESTATE_MODES.includes(value as HeirlessEstateMode)
     ? (value as HeirlessEstateMode)
-    : DEFAULT_MARKET_SETTINGS.heirlessEstate;
+    : getDefaultMarketSettings().heirlessEstate;
 
 const stateBudgetIncomeMode = (value: unknown): StateBudgetIncomeMode =>
   STATE_BUDGET_INCOME_MODES.includes(value as StateBudgetIncomeMode)
     ? (value as StateBudgetIncomeMode)
-    : DEFAULT_MARKET_SETTINGS.stateBudgetIncome;
+    : getDefaultMarketSettings().stateBudgetIncome;
 
 const guildMasterSeatMode = (value: unknown): GuildMasterSeatMode =>
   GUILD_MASTER_SEAT_MODES.includes(value as GuildMasterSeatMode)
     ? (value as GuildMasterSeatMode)
-    : DEFAULT_MARKET_SETTINGS.guildMasterSeat;
+    : getDefaultMarketSettings().guildMasterSeat;
 
 const guildMasterIncomeMode = (value: unknown): GuildMasterIncomeMode =>
   GUILD_MASTER_INCOME_MODES.includes(value as GuildMasterIncomeMode)
     ? (value as GuildMasterIncomeMode)
-    : DEFAULT_MARKET_SETTINGS.guildMasterIncome;
+    : getDefaultMarketSettings().guildMasterIncome;
 
 const waxSurplusMode = (value: unknown): WaxSurplusMode =>
-  WAX_SURPLUS_MODES.includes(value as WaxSurplusMode) ? (value as WaxSurplusMode) : DEFAULT_MARKET_SETTINGS.waxSurplus;
+  WAX_SURPLUS_MODES.includes(value as WaxSurplusMode)
+    ? (value as WaxSurplusMode)
+    : getDefaultMarketSettings().waxSurplus;
 
 const clamp = (key: NumericMarketSetting, value: unknown): number => {
   const { min, max, step } = MARKET_SETTING_LIMITS[key];
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_MARKET_SETTINGS[key];
+  if (typeof value !== "number" || !Number.isFinite(value)) return getDefaultMarketSettings()[key];
   const clamped = Math.max(min, Math.min(max, value));
   return step === 1 ? Math.round(clamped) : clamped;
 };
 
-/** The stored text the cached settings were read from, and the settings. */
+/** The stored text and the economy region the cached settings were read from, and the settings. */
 let cachedSource: string | null | undefined;
+let cachedRegion: EconomyRegionProfile | undefined;
 let cachedSettings: Readonly<MarketSettings> | undefined;
 
 /**
- * The world's market settings. Read again only when the stored text changes: the read (JSON and
+ * The world's market settings. Read again only when the stored text or the map's economy region changes: the read (JSON and
  * about 150 clamps) ran millions of times a month from the production loops and took about 70% of
  * a simulated month on map 2103 (docs/analytics/normal-weather-20261128.md §9). The result is frozen
  * because every caller shares it.
@@ -1928,9 +1959,11 @@ export function getMarketSettings(): MarketSettings {
   } catch {
     // Blocked storage: the code defaults apply.
   }
-  if (cachedSettings && stored === cachedSource) return cachedSettings;
+  const region = getEconomyRegionProfile();
+  if (cachedSettings && stored === cachedSource && region === cachedRegion) return cachedSettings;
   cachedSettings = Object.freeze(readMarketSettings(stored));
   cachedSource = stored;
+  cachedRegion = region;
   return cachedSettings;
 }
 
@@ -2122,7 +2155,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", parsed.charcoalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", parsed.extractionHiringPriceMonths),
     extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", parsed.extractionCrewReviewMonths),
-    smelterHiringBasis: hiringBasisMode(parsed.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
+    smelterHiringBasis: hiringBasisMode(parsed.smelterHiringBasis, getDefaultMarketSettings().smelterHiringBasis),
     smelterHiringStockMonths: clamp("smelterHiringStockMonths", parsed.smelterHiringStockMonths),
     smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", parsed.smelterHiringFloorStockMonths),
     mineHiringBasis: mineHiringBasisMode(parsed.mineHiringBasis),
@@ -2405,7 +2438,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", next.charcoalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", next.extractionHiringPriceMonths),
     extractionCrewReviewMonths: clamp("extractionCrewReviewMonths", next.extractionCrewReviewMonths),
-    smelterHiringBasis: hiringBasisMode(next.smelterHiringBasis, DEFAULT_MARKET_SETTINGS.smelterHiringBasis),
+    smelterHiringBasis: hiringBasisMode(next.smelterHiringBasis, getDefaultMarketSettings().smelterHiringBasis),
     smelterHiringStockMonths: clamp("smelterHiringStockMonths", next.smelterHiringStockMonths),
     smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", next.smelterHiringFloorStockMonths),
     mineHiringBasis: mineHiringBasisMode(next.mineHiringBasis),

@@ -1,6 +1,5 @@
 import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
-import { getMarketSettings, MARKET_SETTINGS_KEY } from "@/simulation/marketSettings";
-import { worldSettings } from "@/simulation/worldSettings";
+import { getMarketSettings, type MarketSettings } from "@/simulation/marketSettings";
 import type { GrainRation } from "./settlementClearance.types";
 
 export type { GrainRation } from "./settlementClearance.types";
@@ -46,17 +45,11 @@ export function getTownRationRatio(ration: GrainRation): number {
   return ration.ruralNeedKg > 0 ? (ration.townNeedKg + ration.townAleGrainKg) / ration.ruralNeedKg : 1;
 }
 
-let cached: { stored: string | null; ration: GrainRation } | undefined;
+let cached: { settings: MarketSettings; ration: GrainRation } | undefined;
 
-/** The ration of the current settings; cached on the stored settings text, so per-cell calls stay cheap. */
+/** The ration of the current settings; cached on the settings object, so per-cell calls stay cheap. */
 export function getGrainRation(): GrainRation {
-  let stored: string | null = null;
-  try {
-    stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
-  } catch {
-    // Blocked storage: the defaults apply.
-  }
-  if (cached && cached.stored === stored) return cached.ration;
-  cached = { stored, ration: resolveGrainRation(getMarketSettings().townGrainDietShare) };
+  const settings = getMarketSettings();
+  if (cached?.settings !== settings) cached = { settings, ration: resolveGrainRation(settings.townGrainDietShare) };
   return cached.ration;
 }

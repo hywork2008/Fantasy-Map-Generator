@@ -53,4 +53,13 @@ describe("economyPresets", () => {
     const tweaked = setMarketSettings({ sheepPerRuralPerson: 3.1 });
     expect(detectEconomyPreset(tweaked)).toBe("custom");
   });
+
+  it("puts back every setting changed before the preset was chosen, listed by it or not", () => {
+    setMarketSettings({ ruralWorkDaysPerYear: 345, harvestTithe: "off" });
+    const applied = applyEconomyPreset("england_1300");
+    expect(applied.ruralWorkDaysPerYear).toBe(DEFAULT_MARKET_SETTINGS.ruralWorkDaysPerYear);
+    expect(applied.harvestTithe).toBe("on");
+    expect(detectEconomyPreset(applied)).toBe("england_1300");
+    expect(detectEconomyPreset(setMarketSettings({ ruralWorkDaysPerYear: 345 }))).toBe("custom");
+  });
 });

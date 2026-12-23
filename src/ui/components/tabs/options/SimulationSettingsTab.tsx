@@ -31,8 +31,8 @@ import {
 import {
   applyEconomyPreset,
   detectEconomyPreset,
-  ECONOMY_PRESET_IDS,
-  type EconomyPresetId
+  type EconomyPresetId,
+  getEconomyPresetIds
 } from "@/simulation/economyPresets";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import {
@@ -313,7 +313,7 @@ export const SimulationSettingsTab: React.FC = () => {
 
   const economyRegionProfile = useMapValue(getEconomyRegionProfile);
   const [marketSettings, setMarketSettingsState] = useState(getMarketSettings);
-  const activeEconomyPreset = detectEconomyPreset(marketSettings);
+  const activeEconomyPreset = detectEconomyPreset(marketSettings, economyRegionProfile);
   const updateMarketSetting = (key: keyof MarketSettings, value: string) => {
     const number = Number(value);
     if (Number.isFinite(number)) setMarketSettingsState(setMarketSettings({ [key]: number }));
@@ -383,7 +383,7 @@ export const SimulationSettingsTab: React.FC = () => {
                   if (id !== "custom") setMarketSettingsState(applyEconomyPreset(id as EconomyPresetId));
                 }}
               >
-                {ECONOMY_PRESET_IDS.map(id => (
+                {getEconomyPresetIds(economyRegionProfile).map(id => (
                   <option key={id} value={id}>
                     {t(`simulation.economyPreset_${id}`)}
                   </option>

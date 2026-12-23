@@ -19,6 +19,7 @@ import { resetSimulationMilitaryState } from "@/runtime/simulationMilitaryState"
 import { resetSimulationStateState } from "@/runtime/simulationStateState";
 import { writeRequestedMapOptions, writeStoredMapOptions } from "@/simulation/mapOptions";
 import { takeGenerationReports } from "@/simulation/viewPort";
+import { resetWorldSettingsFromHost } from "@/simulation/worldSettings";
 import { fixedGenerationValues, generationRequestStore } from "@/state/generationRequestStore";
 import { locked, readStoredOption, writeStoredOption } from "@/state/optionLocks";
 import type { Grid } from "@/types/Grid";
@@ -380,6 +381,9 @@ export function prepareGeneration(
         defaultGunpowderEraEnabled(generationRequestStore.getState().historicalPeriod)
       );
   writeRequestedWorldOptions();
+  // Stages before initSimulationClock() already read settings (the grain ration of the subsistence capacity):
+  // they take the new map's, not those of the map open before it (docs/plan/economy-region-profile.md L10).
+  resetWorldSettingsFromHost(simulationContext);
 
   if (
     shouldRegenerateGrid(

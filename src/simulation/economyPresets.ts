@@ -3,17 +3,28 @@
  *
  * Each preset bundles the calibrated MarketSettings values for a region and era (e.g. England c.1300:
  * export flocks, wool/by-product barter export, c.1300 livestock weights and wardrobe fibre shares) so
- * selecting a preset switches every related knob at once. Adding a new era or region is one entry in
- * ECONOMY_PRESETS.
+ * selecting a preset switches every related knob at once. A preset is the whole of the market settings: those
+ * it does not list are the defaults of its economy region (docs/plan/economy-region-profile.md §3.4).
  */
-import { type MarketSettings, setMarketSettings } from "./marketSettings";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
+import { getEconomyRegionProfile } from "./economyRegion";
+import { getDefaultMarketSettings, type MarketSettings, setMarketSettings } from "./marketSettings";
 
-export const ECONOMY_PRESET_IDS = ["standard", "england_1300", "england_1600", "closed_market"] as const;
+export const ECONOMY_PRESET_IDS = [
+  "standard",
+  "england_1300",
+  "england_1600",
+  "closed_market",
+  "japan_sengoku"
+] as const;
 export type EconomyPresetId = (typeof ECONOMY_PRESET_IDS)[number];
 export type EconomyPresetSelection = EconomyPresetId | "custom";
 
 export interface EconomyPreset {
   readonly id: EconomyPresetId;
+  /** The economy region whose maps offer it. */
+  readonly region: EconomyRegionProfile;
+  /** What it changes from the region's defaults (getDefaultMarketSettings). */
   readonly settings: Partial<MarketSettings>;
 }
 
@@ -44,6 +55,7 @@ const MEDIEVAL_1300_BASE: Partial<MarketSettings> = {
 export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> = {
   standard: {
     id: "standard",
+    region: "europe1300",
     settings: {
       ...MEDIEVAL_1300_BASE,
       sheepPerRuralPerson: 3.5,
@@ -53,6 +65,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
   },
   england_1300: {
     id: "england_1300",
+    region: "europe1300",
     settings: {
       ...MEDIEVAL_1300_BASE,
       // Broadberry et al. (2010): ~3.17 sheep per total inhabitant with export flocks (~3.06-3.09 at k=2.8 on Britain maps).
@@ -63,6 +76,7 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
   },
   england_1600: {
     id: "england_1600",
+    region: "europe1300",
     settings: {
       ...MEDIEVAL_1300_BASE,
       // Keep Tier 0 baseline weights and raise the starting era floor to earlyModern (Tier 1)
@@ -75,13 +89,16 @@ export const ECONOMY_PRESETS: Readonly<Record<EconomyPresetId, EconomyPreset>> =
   },
   closed_market: {
     id: "closed_market",
+    region: "europe1300",
     settings: {
       ...MEDIEVAL_1300_BASE,
       sheepPerRuralPerson: 3.5,
       woolExport: "off",
       byproductExport: "off"
     }
-  }
+  },
+  // The region's own defaults; they are still the European ones (economy-region-profile.md §5).
+  japan_sengoku: { id: "japan_sengoku", region: "japanSengoku", settings: {} }
 };
 
 function matchesValue(actual: unknown, expected: unknown): boolean {
@@ -89,16 +106,32 @@ function matchesValue(actual: unknown, expected: unknown): boolean {
   return actual === expected;
 }
 
-/** Identifies the preset matching the current MarketSettings, or "custom" when any preset knob differs. */
-export function detectEconomyPreset(settings: Readonly<MarketSettings>): EconomyPresetSelection {
-  for (const id of ECONOMY_PRESET_IDS) {
-    const entries = Object.entries(ECONOMY_PRESETS[id].settings) as [keyof MarketSettings, unknown][];
+/** The presets a map of the region can take, in the order they are offered. */
+export function getEconomyPresetIds(region: EconomyRegionProfile = getEconomyRegionProfile()): EconomyPresetId[] {
+  return ECONOMY_PRESET_IDS.filter(id => ECONOMY_PRESETS[id].region === region);
+}
+
+/** Every market setting of a preset. */
+function getPresetMarketSettings({ region, settings }: EconomyPreset): MarketSettings {
+  return { ...getDefaultMarketSettings(region), ...settings };
+}
+
+/**
+ * Identifies the preset of the map's region that matches all the current MarketSettings, or "custom" when
+ * any of them differs, so the name never stands for settings it does not have.
+ */
+export function detectEconomyPreset(
+  settings: Readonly<MarketSettings>,
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): EconomyPresetSelection {
+  for (const id of getEconomyPresetIds(region)) {
+    const entries = Object.entries(getPresetMarketSettings(ECONOMY_PRESETS[id])) as [keyof MarketSettings, unknown][];
     if (entries.every(([key, value]) => matchesValue(settings[key], value))) return id;
   }
   return "custom";
 }
 
-/** Applies a named economy preset to the active MarketSettings and returns the updated settings. */
+/** Replaces all the MarketSettings with a preset's and returns them: nothing set before it stays. */
 export function applyEconomyPreset(id: EconomyPresetId): MarketSettings {
-  return setMarketSettings(ECONOMY_PRESETS[id].settings);
+  return setMarketSettings(getPresetMarketSettings(ECONOMY_PRESETS[id]));
 }
