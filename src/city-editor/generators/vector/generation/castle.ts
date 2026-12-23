@@ -1712,7 +1712,9 @@ function ascentRoute(
   ditchBefore = false,
   /** How far inside the precinct its curtain stands, where it is not `curtainInsetMeters` (a fort's approach passes the
    * curtain's inset and a margin there, for the straight leg's reach). */
-  curtainMeters = curtainInsetMeters
+  curtainMeters = curtainInsetMeters,
+  /** Pass over a way that doubles back on the straight leg, for the next cell size or grade. */
+  skipFolded = false
 ): Point[] {
   const height = vectorGroundNow(doc),
     water = allVectorWater(doc),
@@ -1849,11 +1851,30 @@ function ascentRoute(
     keepOffDitch = offDitch;
     for (const cell of cells) {
       const route = gradedRoute(out, target, height, blocked, crossesRoute, half, grade, cell, [], routeOpts);
-      if (route && route.length >= 2)
-        return [start, ...roundCorners(simplifyFreehand(route, grade === CART_GRADE ? cell * 0.6 : 6), cell)];
+      if (!route || route.length < 2) continue;
+      const way = [start, ...roundCorners(simplifyFreehand(route, grade === CART_GRADE ? cell * 0.6 : 6), cell)];
+      if (!skipFolded || castleApproachLies(way)) return way;
     }
   }
   return [start, out, target];
+}
+
+/** Whether a road along `points`, as wide as a castle's approach, neither crosses itself nor folds over its own width. */
+function castleApproachLies(points: Point[]): boolean {
+  try {
+    pathSurface({
+      id: `${CASTLE_FEATURE_ID}:approach`,
+      revision: 0,
+      role: "road",
+      origin: "automatic",
+      editPolicy: "editable",
+      source: curveSource(points, "polyline", false),
+      width: { leftMeters: 2, rightMeters: 2, stations: [] }
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Open ground before a castle's precinct where no house stands (2026-11-27): a medieval castle's ditch-side ground,
@@ -2288,10 +2309,18 @@ export function raiseVectorCastle(
     const needCustomApproach = useAscent || desiredStraight > baseInset + 6;
     let built: VectorCityDocument | undefined;
     let fallback: VectorCityDocument | undefined;
-    for (const { p, near, midGate, straightAscent } of [
-      ...tries.map(t => ({ ...t, midGate: true, straightAscent: false })),
-      ...(needCustomApproach && !natural ? tries.map(t => ({ ...t, midGate: true, straightAscent: true })) : []),
-      ...(useAscent ? [] : tries.map(t => ({ ...t, midGate: false, straightAscent: false })))
+    // The ascent's search does not know which way the straight leg from the gate runs, so its gentlest way may double
+    // back on it and lie on no road: once every road's does, each is searched again for a way that lies, before the
+    // plain straight approach, whose short leg leaves no straight run beyond a barbican (fort approach consistency B4).
+    for (const { p, near, midGate, straightAscent, skipFolded } of [
+      ...tries.map(t => ({ ...t, midGate: true, straightAscent: false, skipFolded: false })),
+      ...(useAscent && !natural
+        ? tries.map(t => ({ ...t, midGate: true, straightAscent: false, skipFolded: true }))
+        : []),
+      ...(needCustomApproach && !natural
+        ? tries.map(t => ({ ...t, midGate: true, straightAscent: true, skipFolded: false }))
+        : []),
+      ...(useAscent ? [] : tries.map(t => ({ ...t, midGate: false, straightAscent: false, skipFolded: false })))
     ]) {
       if (built) break;
       try {
@@ -2343,7 +2372,8 @@ export function raiseVectorCastle(
                         outDist,
                         modeSettings.settlement === "fort",
                         !!modeForRun && FORT_APPROACH_SPECS[modeForRun].ditchWidthMeters > 0,
-                        fullInset
+                        fullInset,
+                        skipFolded
                       );
                     }
                     return straightExitRoute(start, target, desiredStraight);
