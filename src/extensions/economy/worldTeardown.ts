@@ -1,7 +1,6 @@
 import { resetContextFallbacks } from "./context/economyApi";
 import { clearFarmToolsFloor } from "./generators/farmToolsFloor";
 import { clearMarketBuyerFactors } from "./generators/footwearDemand";
-import { clearHarvestCarrierProfiles } from "./generators/harvestCarriers";
 import { clearHorseIronwareBudget } from "./generators/horseIronwareBudget";
 import { clearIronToolsDemandShares } from "./generators/ironToolsDemand";
 import { invalidateLivestockBodyPolicyCache } from "./generators/livestockBodyPolicy";
@@ -10,6 +9,7 @@ import { MerchantYardMaterials } from "./generators/merchantYardMaterials";
 import { clearPortWarehouseCache } from "./generators/portWarehouses";
 import { clearPublicWorksSettlements } from "./generators/publicWorks";
 import { resetRetailInventoryCaches } from "./generators/retailInventory";
+import { clearSaltRouteCache } from "./generators/saltFinance";
 import { clearSeaRoutePorts } from "./generators/seaRoutePorts";
 import { clearSeaSeasonCache } from "./generators/seaSeason";
 import { clearAgriculturalClimateReaders } from "./generators/seasonalCropClimate";
@@ -28,7 +28,6 @@ import { clearTreasuryAllocationSnapshots } from "./generators/treasuryAllocatio
  * alone, so a world continued in this page advances as it would after a reload.
  */
 export function teardownEconomyWorldState(): void {
-  clearHarvestCarrierProfiles();
   clearMarketBuyerFactors();
   clearHorseIronwareBudget();
   clearFarmToolsFloor();
@@ -39,6 +38,7 @@ export function teardownEconomyWorldState(): void {
   // Keyed by start and end cells only.
   TradeAnimation.clearRouteCache();
   clearSeaRoutePorts();
+  clearSaltRouteCache();
   clearSeaSeasonCache();
   clearAgriculturalClimateReaders();
   invalidateLivestockBodyPolicyCache();
@@ -46,8 +46,9 @@ export function teardownEconomyWorldState(): void {
   clearVoyageIncome();
   clearStrategicProcurementExpenses();
   clearPublicWorksSettlements();
-  // Not saved: a loaded world has no furnace or yard outlook until its first month's settlement.
+  // The previous world's furnace demand; the loaded one brings its own on the Economy slice.
   SmelterOreDemand.clear();
+  // Not saved: the yards report their outlook on the first of the month, before anything reads it.
   ShipyardPriceDemand.clear();
   MerchantYardMaterials.clear();
   // The Treasury Overview shows the new world's first settlement, not the previous world's last one.

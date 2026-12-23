@@ -23,6 +23,7 @@ import {
   getMarkets,
   getMigratableAdults,
   getMineralDeposits,
+  getRiverResidualFlow,
   getRuralFoodCapacity,
   getRuralReleasePressure,
   getSeasonalLaborShortage,
@@ -487,6 +488,17 @@ export class DevelopmentPotentialModule {
     }
     setAnnualGateYear(ANNUAL_GATE.settlementDevelopment, year);
     return changed;
+  }
+
+  /**
+   * Puts the saved post-withdrawal flows back on a loaded map's rivers: the load works their depths out anew from the
+   * natural flow alone (loadedWorld.ts), which left them deeper than in the map that was saved.
+   */
+  restoreRiverResidualFlows(): void {
+    applyRiverResidualFlows(getWorldContext(), {
+      residualFlowByCell: getRiverResidualFlow(),
+      annualWaterPerFlux: IRRIGATION_ANNUAL_WATER_PER_FLUX
+    });
   }
 
   private storeAgriculture(world: WorldContext, agriculture: AgriculturalLandProfile): RuralOccupationAllocation {

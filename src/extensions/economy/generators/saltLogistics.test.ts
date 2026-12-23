@@ -39,6 +39,7 @@ import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
 import {
   buyHouseholdSalt,
+  clearSaltRouteCache,
   getSaltValuePrice,
   paySaltWholesale,
   priceSalt,
@@ -167,7 +168,7 @@ describe("SaltLogisticsModule", () => {
 
     // A sea lane twice as long still costs a tenth of the road.
     worldContext.pack.cells.routes = { 0: { 1: 1 } } as unknown as PackedGraph["cells"]["routes"];
-    worldContext.options = { ...worldContext.options, month: (worldContext.options?.month ?? 0) + 1 };
+    clearSaltRouteCache();
     vi.spyOn(TradeRoutePlanner, "findRoutePath").mockReturnValue({
       points: [],
       segments: [
