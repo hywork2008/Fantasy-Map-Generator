@@ -18,6 +18,12 @@ export interface EconomyRegionData {
   readonly needs: Readonly<Partial<Record<PerPersonNeedId, NeedOverride>>>;
   /** How the region prepares and drinks its grain. Absent = European bread and ale (grainRation.ts). */
   readonly grainUse?: GrainUse;
+  /**
+   * Whether the ration (`staple`, `grainUse`) is grain alone, so that country people who fish, herd or forage
+   * eat no less of it. Absent = the European ration, all food as grain, less what those livelihoods give
+   * (ruralDiet.ts).
+   */
+  readonly rationIsGrainOnly?: boolean;
   /** Whether towns with bad water drink more of the brewers' drink instead, as Europe's did ale. Absent = they do. */
   readonly drinkStandsInForWater?: boolean;
   /**
@@ -84,6 +90,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     },
     // Rice was hulled and lightly polished, barley pounded; sake keeps about a third of the rice's calories.
     grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
+    // The staple's sources count grain and pulses only: fish and wild food came on top (staple-crops-japan.md §6.8).
+    rationIsGrainOnly: true,
     drinkStandsInForWater: false,
     // Rice, barley and millet were boiled whole; no source gives the wheat and buckwheat ground for noodles.
     eatsBread: false,

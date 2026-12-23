@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { worldContext } from "@/context/worldContext";
 import {
   GRAIN_DIET_SHARE_FLOOR,
   getRuralGrainDietShare,
@@ -11,6 +12,20 @@ import {
 describe("rural grain diet", () => {
   const cells = { subsistenceNonAgriculturalCapacity: Float32Array.from([0, 30, 30]) };
   const fields = Float32Array.from([50, 0, 30]);
+
+  const region = worldContext.options.economyRegionProfile;
+  afterEach(() => {
+    worldContext.options.economyRegionProfile = region;
+  });
+
+  it("asks every Japanese household for the whole ration, which counts grain alone", () => {
+    worldContext.options.economyRegionProfile = "japanSengoku";
+    const wet = { ...cells, wetPastoralDietShare: Float32Array.from([0.5, 0.5, 0.1]) };
+    for (const cell of [0, 1, 2]) {
+      expect(getRuralGrainDietShare(wet, cell, fields)).toBe(1);
+      expect(getWetPastoralFieldCapacityMultiplier(wet, cell, fields)).toBe(1);
+    }
+  });
 
   it("asks farming cells for a full grain diet and fishing cells for the grain they barter", () => {
     expect(getRuralGrainDietShare(cells, 0, fields)).toBe(1);
