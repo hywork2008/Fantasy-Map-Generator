@@ -2,8 +2,9 @@ import { clipPolylineToExterior, clipPolylineToInterior } from "@/city-editor/ge
 import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import { CASTLE_FEATURE_ID, castleApproachBridgeCutout } from "@/city-editor/generators/vector/generation/castle";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { townCircuits } from "@/city-editor/generators/vector/townWalls";
 import { dryRuns } from "@/city-editor/generators/waterGeometry";
 import type { Point } from "@/city-editor/types/primitives";
@@ -56,6 +57,11 @@ export function vectorRoadRibbons(
     };
   const water = allVectorWater(doc).map(p => p.outer),
     approachCutout = castleApproachBridgeCutout(doc),
+    waters = vectorWaterSurfaces(doc),
+    // A dry bridge has its own paving; a river's bridge stands where the ribbon leaves off at the water.
+    dryDecks = Object.values(doc.connections.bridges)
+      .filter(b => !isRiverBridge(b))
+      .map(b => ({ roadPathId: b.roadPathId, deck: bridgeGeometry(doc, b, waters).deck })),
     hidden = new Set(doc.environment?.hidden ?? []),
     owned = new Set(doc.urban?.ownedPaths ?? []),
     wall = townCircuits(doc)
@@ -86,7 +92,10 @@ export function vectorRoadRibbons(
     if (path.role !== "road" || hidden.has(path.id) || !include(path.id)) continue;
     const line = samplePath(path).map(s => s.point),
       width = path.width.leftMeters + path.width.rightMeters,
-      extraCutouts = approachCutout && path.id === `${CASTLE_FEATURE_ID}:approach` ? [approachCutout.outer] : [];
+      extraCutouts = [
+        ...(approachCutout && path.id === `${CASTLE_FEATURE_ID}:approach` ? [approachCutout.outer] : []),
+        ...dryDecks.filter(d => d.roadPathId === path.id).map(d => d.deck)
+      ];
     if (owned.has(path.id)) emit(line, width, "street", true, extraCutouts);
     else if (wallRing) {
       for (const part of clipPolylineToExterior(line, wallRing)) emit(part, width, "highway", false, extraCutouts);

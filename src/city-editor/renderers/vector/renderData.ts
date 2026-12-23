@@ -767,9 +767,7 @@ export function vectorRenderData(
           )
         ],
         bridgeHeads: terrain.bridgeHeads,
-        ...(doc.environment?.relief?.earthworks.some(w => w.kind === "road-grade" && w.pathId !== undefined)
-          ? { heldLevel: terrain.roadLevelAt }
-          : {}),
+        ...(terrain.holdsLevels ? { heldLevel: terrain.roadLevelAt } : {}),
         gates: vectorGateFloors(doc),
         // Market places are level ground of their own: one plane each (§5.3).
         squares: Object.values(doc.environment?.features ?? {})
@@ -1062,6 +1060,11 @@ export function vectorRenderData(
   const waters = vectorWaterSurfaces(doc);
   for (const b of Object.values(doc.connections.bridges)) {
     if (hidden.has(b.roadPathId)) continue;
+    // Its ground was raised, or dug, since it was laid: too little stands under its deck to draw it (dry bridge §3).
+    if (terrain.dryBridges.some(d => d.id === b.id && !d.clear)) {
+      warnings.push(`dry-bridge-low:${b.id}`);
+      continue;
+    }
     add({
       id: b.id,
       kind: "bridge",

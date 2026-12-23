@@ -334,7 +334,14 @@ export function applyTerrainWoodland(
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" && path.role !== "wall") continue;
     const clear = path.role === "wall" ? CASTLE_CLEARING_METERS : ROAD_CLEARING_METERS;
-    for (const s of samplePath(path)) markDisk(s.point[0], s.point[1], clear);
+    const line = samplePath(path).map(s => s.point);
+    line.forEach((b, i) => {
+      // A straight stretch is sampled at its ends alone.
+      const a = line[Math.max(0, i - 1)],
+        steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (clear / 2)));
+      for (let k = 1; k <= steps; k++)
+        markDisk(a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps, clear);
+    });
   }
   const castle = doc.environment?.features[CASTLE_FEATURE_ID]?.boundary.outer;
   if (castle)

@@ -17,6 +17,7 @@ dispatchVectorGeneration(source, task)                          [dispatch.ts]
   │    │        よい場所が無ければ [1] から引き直す（最大 6 回）
   │    ├─ [3] 地面に沿う城壁・建物・城門アプローチ               [naturalFort.ts, castle.ts, castleFooting.ts, castleScarp.ts]
   │    ├─ [4] 登城路と街道の高さの列を解き、路盤として保存       [fortRoads.ts, fortLand.ts]
+  │    │        城門の前の堀には陸橋を架ける                     [fortGateBridge.ts]
   │    └─ [5] 森
   └─ generateVectorCompound(skeleton)                           [compound/pipeline.ts]
        └─ [6] 城に入りきらない人の軍営と小屋                     [compound/fortCompound.ts, compound/siting.ts]

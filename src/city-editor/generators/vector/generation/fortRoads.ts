@@ -150,6 +150,41 @@ function layRoadbed(
   invalidateVectorTerrain(doc);
 }
 
+/**
+ * Leaves a road's bed open between `ends`, where a dry bridge carries it at `levels`. Returns whether the bed ran
+ * through both of them.
+ */
+export function openRoadbed(
+  doc: VectorCityDocument,
+  pathId: string,
+  ends: readonly [Point, Point],
+  levels: readonly [number, number]
+): boolean {
+  const relief = doc.environment!.relief!,
+    index = relief.earthworks.findIndex(w => w.kind === "road-grade" && w.id === roadbedId(pathId)),
+    bed = relief.earthworks[index];
+  if (bed?.kind !== "road-grade") return false;
+  const stations = measured(bed.line),
+    heads = ends
+      .map((point, i) => ({ point, level: levels[i], at: along(stations, point) }))
+      .sort((a, b) => a.at - b.at),
+    piece = (id: string, head: (typeof heads)[number], keep: (at: number) => boolean, first: boolean) => {
+      const kept = stations.flatMap((s, i) => (keep(s.at) ? [{ point: s.point, level: bed.elevationsMeters[i] }] : []));
+      kept.splice(first ? 0 : kept.length, 0, head);
+      return kept.length < 2
+        ? []
+        : [{ ...bed, id, line: kept.map(k => k.point), elevationsMeters: kept.map(k => k.level) }];
+    },
+    pieces = [
+      ...piece(bed.id, heads[0], at => at < heads[0].at - 0.05, false),
+      ...piece(`${bed.id}:1`, heads[1], at => at > heads[1].at + 0.05, true)
+    ];
+  if (!pieces.length || heads[1].at - heads[0].at < 0.5) return false;
+  relief.earthworks = [...relief.earthworks.slice(0, index), ...pieces, ...relief.earthworks.slice(index + 1)];
+  invalidateVectorTerrain(doc);
+  return true;
+}
+
 /** What a road's bed is allowed, in turn: the design's own limits, then what holds a road where they cannot. */
 const ALLOWANCES = [
   { grade: 1, work: 1, down: true },
@@ -287,7 +322,7 @@ function gradeHighway(doc: VectorCityDocument, pathId: string, startLevel: numbe
   if (startLevel !== null) held.set(0, startLevel);
   bridges.forEach((b, k) => {
     const [i, j] = heads[k].map(indexAt).sort((x, y) => x - y),
-      water = terrain.waterAt(evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor)),
+      water = b.riverAnchor && terrain.waterAt(evaluateAnchor(doc.paths[b.riverAnchor.pathId], b.riverAnchor)),
       level = Math.max(ground[i], ground[j], (water ?? -Infinity) + 0.5);
     for (let m = i; m <= j; m++) held.set(m, level);
     decks.push([stations[i].at, stations[j].at]);

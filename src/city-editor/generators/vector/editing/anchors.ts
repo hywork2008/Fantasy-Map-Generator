@@ -12,7 +12,7 @@ export function mapDocumentAnchors(document: VectorCityDocument, map: (anchor: C
   for (const bridge of Object.values(document.connections.bridges)) {
     bridge.from = map(bridge.from);
     bridge.to = map(bridge.to);
-    bridge.riverAnchor = map(bridge.riverAnchor);
+    if (bridge.riverAnchor) bridge.riverAnchor = map(bridge.riverAnchor);
   }
   for (const placement of Object.values(document.placements)) placement.accesses = placement.accesses.map(map);
 }

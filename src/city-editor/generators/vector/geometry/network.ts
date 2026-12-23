@@ -78,15 +78,28 @@ export function gateOpening(document: VectorCityDocument, gate: VectorGate): Poi
   );
 }
 
+/** A bridge over a river, which its anchor names; any other is a dry bridge (docs/plan/ce-meshless-dry-bridge.md). */
+export type VectorRiverBridge = VectorBridge & { riverAnchor: CurveAnchor };
+export const isRiverBridge = (bridge: VectorBridge): bridge is VectorRiverBridge => bridge.riverAnchor !== undefined;
+/** Whether the bridge carries the path or spans it. */
+export const bridgeUsesPath = (bridge: VectorBridge, has: (pathId: string) => boolean): boolean =>
+  has(bridge.roadPathId) || (isRiverBridge(bridge) && has(bridge.riverAnchor.pathId));
+
+/** The least length and width of a bridge's parts, and the steepest a dry bridge's deck falls. */
+const DRY_BRIDGE = { minLengthMeters: 2, minWidthMeters: 1, maxWidthMeters: 40, maxGrade: 0.1 };
+
 /** A deck is one straight axis, including dry, full-width landing cross-sections. */
 export function bridgeGeometry(
   document: VectorCityDocument,
   bridge: VectorBridge,
   waterSurfaces: Map<string, PathSurface>
 ): { from: Point; to: Point; deck: Point[]; skewDegrees: number } {
-  const road = document.paths[bridge.roadPathId],
-    river = document.paths[bridge.riverAnchor.pathId];
-  if (road?.role !== "road" || river?.role !== "river" || road.source.kind !== "curve")
+  const road = document.paths[bridge.roadPathId];
+  if (
+    road?.role !== "road" ||
+    road.source.kind !== "curve" ||
+    (isRiverBridge(bridge) && document.paths[bridge.riverAnchor.pathId]?.role !== "river")
+  )
     throw new Error("bridge-reference");
   const from = evaluateAnchor(road, bridge.from),
     to = evaluateAnchor(road, bridge.to),
@@ -119,10 +132,6 @@ export function bridgeGeometry(
       previous = projection;
     }
   }
-  const center = evaluateAnchor(river, bridge.riverAnchor),
-    along = dot(sub(center, from), axis);
-  if (pointSegmentDistance(center, from, to) > 1e-6 || along <= 0 || along >= length)
-    throw new Error("bridge-reference");
   const sample = samplePath(road),
     widths = sampledWidth(road, sample),
     range = sample
@@ -131,8 +140,51 @@ export function bridgeGeometry(
   const endWidths = [widthAt(road, bridge.from), widthAt(road, bridge.to), ...range.map(v => v.w)],
     half = Math.max(...endWidths.flatMap(w => [w.left, w.right]));
   const deck = corridor(from, to, half * 2),
-    surface = { outer: deck, holes: [] },
-    water = waterSurfaces.get(river.id)!;
+    surface = { outer: deck, holes: [] };
+  const keepsOffWalls = () => {
+    for (const wall of Object.values(document.paths).filter(p => p.role === "wall"))
+      if (surfacesOverlap(surface, pathSurface(wall))) throw new Error("bridge-wall");
+  };
+  const keepsOffReservations = () => {
+    for (const region of Object.values(document.regions))
+      if (region.kind === "reservation" && surfacesOverlap(surface, region)) throw new Error("protected-land");
+  };
+  if (!isRiverBridge(bridge)) {
+    const [a, b] = bridge.deckMeters ?? [Number.NaN, Number.NaN];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("bridge-reference");
+    if (
+      length < DRY_BRIDGE.minLengthMeters ||
+      half * 2 < DRY_BRIDGE.minWidthMeters ||
+      half * 2 > DRY_BRIDGE.maxWidthMeters
+    )
+      throw new Error("bridge-length");
+    if (Math.abs(b - a) / length > DRY_BRIDGE.maxGrade + 1e-6) throw new Error("bridge-grade");
+    // A river is crossed by a bridge that answers to its angle (AGENTS.md); a lake or a wet moat may be spanned.
+    const rivers = new Set([
+      ...Object.values(document.paths)
+        .filter(p => p.role === "river")
+        .map(p => p.id),
+      ...(document.site?.water ?? []).flatMap(w => (w.riverPathId ? [w.riverPathId] : []))
+    ]);
+    for (const [id, water] of waterSurfaces)
+      if (rivers.has(id) && surfacesOverlap(surface, water)) throw new Error("bridge-dry-river");
+    for (const water of document.site?.water ?? [])
+      if (water.riverPathId && water.polygons.some(polygon => surfacesOverlap(surface, polygon)))
+        throw new Error("bridge-dry-river");
+    keepsOffWalls();
+    // A traced castle's massing holds the bridge's ends (a retaining wall, a terrace); houses do not.
+    const built = Object.values(document.placements).filter(p => p.display?.provenance !== "massing");
+    if (overlapsOccupiedSites({ ...document, placements: Object.fromEntries(built.map(p => [p.id, p])) }, surface))
+      throw new Error("protected-land");
+    keepsOffReservations();
+    return { from, to, deck, skewDegrees: 0 };
+  }
+  const river = document.paths[bridge.riverAnchor.pathId];
+  const center = evaluateAnchor(river, bridge.riverAnchor),
+    along = dot(sub(center, from), axis);
+  if (pointSegmentDistance(center, from, to) > 1e-6 || along <= 0 || along >= length)
+    throw new Error("bridge-reference");
+  const water = waterSurfaces.get(river.id)!;
   if (!water || !insideSurface(center, water)) throw new Error("bridge-reference");
   const normal: Point = [-axis[1], axis[0]];
   for (const endpoint of [from, to])
@@ -196,11 +248,9 @@ export function bridgeGeometry(
   for (const [id, other] of waterSurfaces)
     if (id !== river.id && JSON.stringify(other) !== JSON.stringify(water) && surfacesOverlap(surface, other))
       throw new Error("bridge-multiple-channels");
-  for (const wall of Object.values(document.paths).filter(p => p.role === "wall"))
-    if (surfacesOverlap(surface, pathSurface(wall))) throw new Error("bridge-wall");
+  keepsOffWalls();
   if (overlapsOccupiedSites(document, surface)) throw new Error("protected-land");
-  for (const region of Object.values(document.regions))
-    if (region.kind === "reservation" && surfacesOverlap(surface, region)) throw new Error("protected-land");
+  keepsOffReservations();
   return { from, to, deck, skewDegrees };
 }
 

@@ -1140,7 +1140,7 @@
       "spacingMeters": 5,
       "source": "ign-es-mdt05",
       "baked": {
-        "date": "2026-12-22",
+        "date": "2026-12-23",
         "crs": "EPSG:25830",
         "frameCenter": [
           405335.8,
@@ -1159,11 +1159,12 @@
           "waterAreaMeters2": 0,
           "walls": 2,
           "gates": 5,
-          "structures": 31,
+          "bridges": 1,
+          "structures": 30,
           "buildings": 0
         },
-        "documentBytes": 964252,
-        "documentSha256": "05fc624b1c0e5b2bc398cfbb37dd23bfd963ec4ce7ea8412c42631ae17dfc07a",
+        "documentBytes": 965106,
+        "documentSha256": "a0a6124228e202143bcb899a387458233be82061fb5129dd781941482f48f57b",
         "sourceSha256": {
           "dtm.asc": "41a26cfc7691a9df988f17bcc980b5a9a32082b006d71ce7df24e19730c99489"
         }

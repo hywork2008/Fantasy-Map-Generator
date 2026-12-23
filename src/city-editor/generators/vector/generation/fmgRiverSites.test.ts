@@ -23,12 +23,15 @@ import skipleford from "@/city-editor/data/fixtures/skipleford-stream-off-its-wa
 import tinay from "@/city-editor/data/fixtures/tinay-road-along-river-20261130.json";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
 import { CASTLE_FEATURE_ID } from "./castleIds";
+import { dispatchVectorGeneration } from "./dispatch";
 import { generateVectorSkeleton } from "./pipeline";
 
 /** The skeleton CE generates when the FMG city is handed over to the meshless editor. */
@@ -129,11 +132,14 @@ describe("FMG river sites (ce:perf, docs/analytics/ce-meshless-fmg-20261130.md)"
   it("opens an FMG fort as a fort town whose castle stands on its own bank (castle overhaul C2)", () => {
     // Porvioi (burg 497, 547 people): FMG's fort beside a river it never bridges. It opened as a roadside village and
     // its castle did not fit FMG's town radius; widened for its castle, the site took land across the river.
-    const doc = skeleton(porvioi);
+    // Its land is laid with its castle (natural fort terrain §3), so the whole request is generated.
+    const { source, task } = meshlessHandoffRequest(JSON.stringify(porvioi)),
+      doc = dispatchVectorGeneration(source, task).document;
+    expect(validateVectorDocument(doc)).toEqual([]);
     expect(doc.generation!.settings.settlement).toBe("fort");
     expect(doc.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
     expect(regionsOverlap(doc.site!.domain, allVectorWater(doc), 1)).toBe(false);
-    expect(Object.keys(doc.connections.bridges)).toHaveLength(0);
+    expect(Object.values(doc.connections.bridges).filter(isRiverBridge)).toEqual([]);
     expect(doc.generation!.diagnostics.map(d => d.code)).not.toContain("bridge-unavailable");
   });
 

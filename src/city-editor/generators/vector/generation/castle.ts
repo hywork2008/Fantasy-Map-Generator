@@ -46,7 +46,7 @@ import {
 } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_COURT_ID, castleCourtEarthwork, facilitiesOnGround, footWall } from "./castleFooting";
-import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID, FORT_GATE_BRIDGE_ID } from "./castleIds";
 import {
   CASTLE_OUTPOST_LIMITS,
   type CastleOutpostSearchInput,
@@ -87,6 +87,7 @@ import {
   type FortFacilityLayoutResult,
   layoutFortFacilities
 } from "./fortFacilities";
+import { layFortGateBridge, removeFortGateBridge } from "./fortGateBridge";
 import { gradeNaturalApproach } from "./fortRoads";
 import { CART_GRADE, gradedRoute, roundCorners, segmentCrossingIndex } from "./reliefRoutes";
 
@@ -2476,6 +2477,10 @@ export function raiseVectorCastle(
         });
       }
 
+      // On natural ground a bridge stands over its ditch: with no room to dig one, the gate takes another approach.
+      if (standsOnGround(candidateSettings) && approachPlan?.missing.includes("ditch"))
+        failedRules = [...failedRules, "unditched"];
+
       if (failedRules.length === 0 || idx === chain.length - 1) {
         finalBuilt = candidateBuilt;
         finalMode = candidateMode;
@@ -2559,6 +2564,7 @@ function layVectorCastleWorks(
     relief.earthworks = relief.earthworks.filter(w => w.ownerId !== CASTLE_FEATURE_ID || isCastleTierId(w.id));
   const onGround = standsOnGround(settings) && !!relief;
   if (onGround) {
+    removeFortGateBridge(built);
     // Natural ground is levelled for the court alone and cleared at the wall's foot (natural fort terrain §5.2, §5.3).
     invalidateVectorTerrain(built);
     relief.earthworks.push(castleCourtEarthwork(ring, gatePoint, Math.abs(polygonArea(ring)), footingGround(built)));
@@ -2707,6 +2713,8 @@ function layVectorCastleWorks(
   if (pieces.some(p => p.role === "structure")) feature.pieces = pieces;
   raiseMotte(built, plan.ramparts);
   raiseCastleDitches(built, plan.style, detached, !!settings.castle.moat, settings);
+  // The ditch before the gate is spanned at the height its road was given (natural fort terrain §7).
+  if (onGround) layFortGateBridge(built, vectorFortApproachPlan(built, settings), CASTLE_WALL_METERS / 2);
 }
 
 /**
@@ -3908,11 +3916,13 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
       : {},
     approachLine = castleApproachLineFromGate(doc.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint),
+    spanBuilt = Object.hasOwn(doc.connections.bridges, FORT_GATE_BRIDGE_ID),
     gateWorks = resolveFortGateWorks(plan, ring, gatePoint, {
       ...approachOptions,
       ...(approachLine ? { approachLine } : {}),
       precinct: site,
-      ...(approachPlan ? { approachPlan } : {})
+      ...(approachPlan ? { approachPlan } : {}),
+      spanBuilt
     }),
     legacyOutworkOutlines = resolveFortGateWorks(plan, ring, gatePoint, {
       ...approachOptions,
@@ -3943,6 +3953,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...(wallSkirtMeters ? { wallSkirtMeters } : {}),
       ...(towerSkirtMeters ? { towerSkirtMeters } : {}),
       ...(approachPlan ? { approachPlan } : {}),
+      spanBuilt,
       ...(fortFacilities ? { fortFacilities } : {}),
       ...(footing
         ? { tiers: footing.kitTiers(terrain.heightAt) }

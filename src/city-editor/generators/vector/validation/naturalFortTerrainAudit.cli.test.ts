@@ -21,7 +21,11 @@ import { dirname, join } from "node:path";
 import { it } from "vitest";
 import index from "@/city-editor/data/references/castles/index.json";
 import { polygonArea } from "@/city-editor/generators/geom";
-import { CASTLE_FEATURE_ID, vectorFortFacilityLayout } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  vectorCastleAssembly,
+  vectorFortFacilityLayout
+} from "@/city-editor/generators/vector/generation/castle";
 import { generateVectorTerrain } from "@/city-editor/generators/vector/generation/terrainGeneration";
 import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -142,6 +146,9 @@ interface FortRow {
   documentBytes: number;
   wallWaterViolations: number;
   bridges: number;
+  dryBridges: number;
+  lowBridges: number;
+  kitSpans: number;
   bridgeViolations: string[];
 }
 
@@ -283,6 +290,10 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
     documentBytes: JSON.stringify(doc).length,
     wallWaterViolations: detectWallWaterViolations(doc, 2.0).length,
     bridges: Object.keys(doc.connections.bridges).length,
+    dryBridges: terrain.dryBridges.length,
+    lowBridges: terrain.dryBridges.filter(b => !b.clear).length,
+    // A bridge over the gate's ditch the castle's parts still draw: it could not be laid as a dry one.
+    kitSpans: (vectorCastleAssembly(doc)?.gateWorks.bridges ?? []).filter(b => b.kind !== "drawbridge").length,
     bridgeViolations
   };
 }
@@ -414,21 +425,10 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
       0,
       4
     );
-    // The ground outside the curtain, by the scarp design's §18.4: the share of forts that keep each measure. Flat land
-    // cannot fall three metres within ten of a wall, so it is left out of the first.
+    // The ground outside the curtain, by the scarp design's §18.4: the share of forts that keep each measure. The
+    // berm's share is measured and asked of none: natural slopes are kept (§13.4, §14.4, decided 2026-12-23).
     const kept = (rows: FortRow[], test: (outside: FortRow["outside"]) => boolean) =>
       rows.filter(row => test(row.outside)).length / rows.length;
-    // Low hills fall gently (§13.4, decided 2026-12-23): the first is asked of uplands and mountains.
-    hold(
-      "N2",
-      "flatBermKeptShare",
-      kept(
-        without(FLAT_LANDFORMS).filter(row => row.fortRelief !== "hill"),
-        o => (o.flatBermShare ?? 0) <= 0.4
-      ),
-      0.9,
-      1
-    );
     hold(
       "N2",
       "cliffWithin15KeptShare",
@@ -461,6 +461,8 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
     );
     hold("N3", "climbAgainstMeters", most(forts.map(row => row.wayUp?.climbAgainstMeters ?? null)), 0, 3);
     hold("N3", "drawnRoadGapMeters", most(forts.map(row => row.drawnRoadGapMeters)), 0, 0.1);
+    hold("N4", "gateSpansNotBridges", most(forts.map(row => row.kitSpans)), 0, 0);
+    hold("N4", "lowDryBridges", most(forts.map(row => row.lowBridges)), 0, 0);
   }
   const dry = forts.filter(row => {
     const route = fortAuditRoute(row.fortTerrain);

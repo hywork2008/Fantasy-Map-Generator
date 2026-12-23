@@ -103,6 +103,8 @@ export interface CastleAssemblyOptions {
   towerSkirtMeters?: (point: Point) => number | undefined;
   /** Planned gate approach structures: viaduct, drawbridge, and outer barbican (Phase F3). */
   approachPlan?: FortApproachPlan;
+  /** The plan's bridge stands as one of the document's own (`FORT_GATE_BRIDGE_ID`): only its drawbridge is a part. */
+  spanBuilt?: boolean;
   /** Absolute ground elevation of the assembly's base (Phase F3). */
   baseMeters?: number;
   /** Planned interior military facilities for forts (Phase F4). */
@@ -643,7 +645,7 @@ export function resolveFortGateWorks(
   gatePoint: Point,
   options: Pick<
     CastleAssemblyOptions,
-    "approachTowards" | "approachStraightMeters" | "precinct" | "approachPlan" | "approachLine"
+    "approachTowards" | "approachStraightMeters" | "precinct" | "approachPlan" | "approachLine" | "spanBuilt"
   >
 ): FortGateWorks {
   const approach = options.approachPlan;
@@ -721,16 +723,20 @@ export function resolveFortGateWorks(
   const viaduct = approach?.viaduct,
     bridges: FortGateBridge[] = viaduct
       ? [
-          {
-            kind: viaduct.kind,
-            from: viaduct.stoneFrom,
-            fromMeters: viaduct.fromMeters,
-            to: viaduct.stoneTo,
-            toMeters: viaduct.toMeters,
-            widthMeters: viaduct.widthMeters,
-            material: "stone",
-            pierFloorMeters: viaduct.pierFloorMeters
-          },
+          ...(options.spanBuilt
+            ? []
+            : [
+                {
+                  kind: viaduct.kind,
+                  from: viaduct.stoneFrom,
+                  fromMeters: viaduct.fromMeters,
+                  to: viaduct.stoneTo,
+                  toMeters: viaduct.toMeters,
+                  widthMeters: viaduct.widthMeters,
+                  material: "stone" as const,
+                  pierFloorMeters: viaduct.pierFloorMeters
+                }
+              ]),
           ...(viaduct.drawbridgeFrom && viaduct.drawbridgeTo
             ? [
                 {

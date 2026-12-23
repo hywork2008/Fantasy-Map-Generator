@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-22 |
-| 状態 | 判断 1〜4 は確定（§7、2026-12-22）。着手は [ce-meshless-natural-fort-terrain.md](ce-meshless-natural-fort-terrain.md) の段階 N4（地形・城・道の後）。コードは変えていない |
+| 状態 | 実装済み（2026-12-23、§8）。判断 1〜4 は確定（§7、2026-12-22）。利用者の目視の確認を待っている |
 | 対象 | メッシュなし（meshless）だけ |
 | 親 | [ce-meshless-natural-fort-terrain.md](ce-meshless-natural-fort-terrain.md) §7、[ce-meshless-real-castle-references.md](ce-meshless-real-castle-references.md)（§11 のセゴビアの橋） |
 | 関連 | [bridge-skew-policy.md](bridge-skew-policy.md)（河川の橋の角度）、[ce-meshless-fort-approach-consistency.md](ce-meshless-fort-approach-consistency.md)（生成した砦の城門の前の橋） |
@@ -106,3 +106,39 @@ export interface VectorBridge {
 | 2 | 最初に作る範囲 | **A**: 型・検証・表示まで。セゴビアの橋で確かめる | B: 画面の操作まで続けて作る |
 | 3 | 河川でない水域 | **A**: 渡ってよい。河川だけ禁じる | B: 水域はすべて禁じる |
 | 4 | 陸橋の上の道 | **B**: 道の高さも合わせる。地形・城・道の作り直しの後に行う | A: 最初は扱わない |
+
+## 8. 実装（2026-12-23）
+
+計測は、監査 `naturalFortTerrainAudit.cli.test.ts` の 144 枚（[出力](../analytics/ce-meshless-dry-bridge-n4-seeds4-20261223.json)）。
+
+### 8.1 作ったもの
+
+- **型と検証**: §2・§3 のとおり。`bridgeGeometry` が陸橋も調べる。新しい理由は `bridge-grade`（橋面が 10% を超える）と `bridge-dry-river`（河川を渡る）。橋の下が 2 m に足りなくなった橋は描かず、`dry-bridge-low` を出す。
+- **高さ**: `vectorTerrain(doc).dryBridges` が、橋面の高さと橋の下の一番低い地面を返す。道の高さ（`roadLevelAt`）は、橋の上では橋面の高さになる。地面は変えない。
+- **3D**: `createDryBridge`（`bridgeMeshes.ts`）が、河川の橋の部品を使う。
+- **砦**: `layFortGateBridge`（`fortGateBridge.ts`）が、登城路の高さが決まった後に、城門の前の堀へ橋を架ける（`feature:castle:gate-span`）。橋の区間には路盤を作らない。様式を付け直すと、橋も架け直す。
+- **セゴビア**: 押し出しの橋をやめ、陸橋にした（`alcazar-segovia.parts.json` の `dryBridges`、長さ 18.4 m・幅 4 m・石・977 m）。
+
+### 8.2 設計から変えたこと
+
+- 橋脚の足元は、一番低い地面の 2.5 m 下まで入れる（§4 は地面ちょうど）。地面の凹凸で足元が浮かないためと、城門アプローチの規則 H4（2 m 以上入れる）を守るため。
+- 跳ね橋の板は、城門の部品として城に残した。陸橋になるのは、堀の外の縁から跳ね橋までの石の部分である。
+- 橋の端は、押し出し（`display.provenance: "massing"`）に重なってよい。セゴビアの橋が擁壁の上に載るため。家や施設に重なる橋は断る。
+- 堀を掘れない城門には、橋だけを架けずに、別の城門アプローチに替える（`castle-approach-fallback` の理由 `unditched`）。144 枚のうち 1 枚で、堀の無い所に橋が立っていた。
+
+### 8.3 結果
+
+| 確かめたこと | 結果 |
+| :--- | :--- |
+| 堀のある砦の橋が陸橋になる | 77 / 77 枚 |
+| 橋の規約の違反・低すぎる橋 | 0・0 |
+| 地形・城・道の基準（N1〜N3） | すべて満たす |
+| 生成の時間（単独で動かした 36 枚の中央値） | 0.72 秒（基準 0.8 秒以下） |
+| ほかの参照の城の保存データ | 変わらない |
+| 前の生成で作った砦の保存データ（4 枚） | 文書・3D・様式の付け直しが同じ |
+
+### 8.4 残ること
+
+- 画面で陸橋を置く・直す操作は無い（判断 2）。
+- ガイヤール城・ボディアム城・ボイニツェ城の橋は、まだ架けていない（§5）。
+- セゴビアの前庭の道は、5 m の格子で縁が丸まった地面に沿うので、橋の手前で少し下がって見える。

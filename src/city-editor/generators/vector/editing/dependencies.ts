@@ -10,8 +10,10 @@ import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/g
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
   bridgeGeometry,
+  distance,
   dryLandingExtent,
   gateOpening,
+  isRiverBridge,
   junctionSurface,
   unit
 } from "@/city-editor/generators/vector/geometry/network";
@@ -151,8 +153,20 @@ export function reconcileVectorEdit(
       !same({ ...bridge, editPolicy: undefined }, { ...doc.connections.bridges[bridge.id], editPolicy: undefined })
     )
       throw new Error(`dependency-fixed-bridge:${bridge.id}`);
-    if (doc.connections.bridges[bridge.id] || !doc.paths[bridge.roadPathId] || !doc.paths[bridge.riverAnchor.pathId])
+    if (doc.connections.bridges[bridge.id] || !doc.paths[bridge.roadPathId]) continue;
+    if (!isRiverBridge(bridge)) {
+      // A dry bridge stays where its road still runs over its deck, and goes with a road moved off it.
+      doc.connections.bridges[bridge.id] = structuredClone(bridge);
+      try {
+        const now = bridgeGeometry(doc, bridge, vectorWaterSurfaces(doc)),
+          was = bridgeGeometry(source, bridge, vectorWaterSurfaces(source));
+        if (Math.max(distance(now.from, was.from), distance(now.to, was.to)) > 0.5) throw new Error("bridge-reference");
+      } catch {
+        delete doc.connections.bridges[bridge.id];
+      }
       continue;
+    }
+    if (!doc.paths[bridge.riverAnchor.pathId]) continue;
     if (
       same(source.paths[bridge.roadPathId], doc.paths[bridge.roadPathId]) &&
       same(source.paths[bridge.riverAnchor.pathId], doc.paths[bridge.riverAnchor.pathId])

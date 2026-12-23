@@ -168,7 +168,7 @@ export function removeVectorLedgerRiver(source: VectorCityDocument, riverId: str
   return commitVectorBeside(source, doc => {
     delete doc.paths[pathId];
     for (const [key, b] of Object.entries(doc.connections.bridges))
-      if (b.riverAnchor.pathId === pathId) delete doc.connections.bridges[key];
+      if (b.riverAnchor?.pathId === pathId) delete doc.connections.bridges[key];
     const t = doc.environment!.terrain!;
     t.rivers = t.rivers.filter(r => r.id !== riverId);
     rebuildRoadGraph(doc);

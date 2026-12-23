@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { pointInPolygon } from "@/city-editor/generators/geom";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { heldRoadLevel } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { verifyFortApproach } from "@/city-editor/generators/vector/validation/fortApproach";
 import { fortCurtainRing, generateAuditFort } from "@/city-editor/generators/vector/validation/fortAuditSample";
 import { curtainMetrics } from "@/city-editor/generators/vector/validation/fortCurtainMetrics";
 import { castleSite } from "@/city-editor/generators/vector/validation/naturalTerrainMetrics";
@@ -10,9 +14,11 @@ import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { CASTLE_FEATURE_ID, restyleVectorCastle, vectorCastleAssembly, vectorFortFacilityLayout } from "./castle";
 import { CASTLE_COURT_ID, footWall } from "./castleFooting";
+import { FORT_GATE_BRIDGE_ID } from "./castleIds";
 import { CASTLE_SCARP_ID } from "./castleScarp";
 import { FORT_WAY_ID } from "./naturalFort";
 import { findNaturalFortSite } from "./naturalFortSite";
+import { vectorUrbanFingerprint } from "./urbanState";
 
 const FORTS = [
   ["spur-fort", "upland", "plain"],
@@ -83,6 +89,9 @@ describe("a castle on natural ground (natural fort terrain N2)", () => {
         if (drawn !== null) expect(Math.abs(drawn - roadLevelAt(p)!), road.id).toBeLessThan(0.1);
       }
     }
+    // No forest stands on a road.
+    const forest = doc.environment!.forest!.regions;
+    for (const road of roads) expect(regionsOverlap(forest, [pathSurface(road)], 1), road.id).toBe(false);
     // Every road leads to the gate, and one leaves the map.
     const reached = new Set([approachId]);
     for (let grown = true; grown; ) {
@@ -99,6 +108,36 @@ describe("a castle on natural ground (natural fort terrain N2)", () => {
     expect(
       Math.max(...samplePath(doc.paths[FORT_WAY_ID]).map(s => Math.max(...s.point.map(Math.abs))))
     ).toBeGreaterThan(doc.frame.extentMeters / 2 - 5);
+  });
+
+  it("bridges the ditch before its gate with a dry bridge at the road's height, drawn alike in the plan and in 3D", () => {
+    const doc = generateAuditFort("scarp-mesa-mountain-0", "mesa", "mountain", "plain"),
+      check = (fort: typeof doc) => {
+        const data = vectorRenderData(fort),
+          terrain = vectorTerrain(fort),
+          [bridge] = terrain.dryBridges;
+        expect(fort.connections.bridges[FORT_GATE_BRIDGE_ID].roadPathId).toBe(`${CASTLE_FEATURE_ID}:approach`);
+        expect(bridge.clear).toBe(true);
+        // The road's bed leaves off at its ends, level with it.
+        for (const [i, end] of [bridge.from, bridge.to].entries())
+          expect(heldRoadLevel(fort.environment!.relief!.earthworks, end)).toBeCloseTo(bridge.deckMeters[i], 2);
+        expect(data.surfaces.some(s => s.id === FORT_GATE_BRIDGE_ID)).toBe(true);
+        expect(data.structures!.some(s => s.owner === FORT_GATE_BRIDGE_ID && s.dryBridge)).toBe(true);
+        expect(vectorCastleAssembly(fort)!.gateWorks.bridges.filter(b => b.kind !== "drawbridge")).toEqual([]);
+        expect(
+          verifyFortApproach(
+            fort,
+            data.surfaces
+              .filter(s => s.id.startsWith(CASTLE_FEATURE_ID) && s.kind !== "road" && s.pieceRole !== "ground")
+              .flatMap(s => s.polygons)
+          ).filter(v => v.subject.startsWith("bridge"))
+        ).toEqual([]);
+        return fort.connections.bridges[FORT_GATE_BRIDGE_ID];
+      };
+    // The page adopts a restyled city's fingerprint.
+    const restyled = restyleVectorCastle(doc, "auto")!;
+    restyled.urban!.adoptedFingerprint = vectorUrbanFingerprint(restyled);
+    expect(check(restyled)).toEqual(check(doc));
   });
 
   it("keeps its footings and earthworks through a restyle", () => {

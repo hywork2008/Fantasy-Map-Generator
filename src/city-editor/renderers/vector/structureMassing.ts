@@ -7,7 +7,7 @@ import {
   vectorCastleAssembly
 } from "@/city-editor/generators/vector/generation/castle";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
-import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
+import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -81,6 +81,8 @@ export interface VectorStructureOwner {
   bridgeSite?: BridgeSite;
   /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
   bridgeLevel?: number;
+  /** A dry bridge's walking surface at its two ends, and the lowest ground under it. */
+  dryBridge?: { deckMeters: [number, number]; lowestMeters: number };
 }
 
 /** A passage gate's floor on relief: level, at the ground under the gate's centre (natural relief §5.4). */
@@ -327,6 +329,8 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
   }
   for (const bridge of Object.values(doc.connections.bridges)) {
     if (hidden.has(bridge.roadPathId)) continue;
+    const dry = isRiverBridge(bridge) ? undefined : terrain.dryBridges.find(b => b.id === bridge.id);
+    if (dry && !dry.clear) continue;
     const road = doc.paths[bridge.roadPathId],
       { from, to } = bridgeGeometry(doc, bridge, waters),
       level = terrain.hasRelief ? terrain.bridgeElevation(bridge.id) : 0;
@@ -335,6 +339,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       owner: bridge.id,
       kind: "bridge",
       ...(terrain.hasRelief ? { bridgeLevel: level } : {}),
+      ...(dry ? { dryBridge: { deckMeters: dry.deckMeters, lowestMeters: dry.lowestMeters } } : {}),
       // The mesh editor's modular bridge over the same deck line (P2d-3); the massing part is its fallback.
       bridgeSite: {
         id: bridge.id,

@@ -122,7 +122,9 @@
           "gate-access": "The gate must connect its wall to the matching road or river, with a wide enough opening.",
           "road-clearance": "No route fits the requested width and clearance. Widen the gap, narrow the road or change endpoints.",
           "circuit-containment": "The inner wall must lie wholly inside its parent, without touching the wall band.",
-          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry."
+          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry.",
+          "bridge-grade": "The bridge deck is too steep: its two ends may differ by a tenth of its length at most.",
+          "bridge-dry-river": "A dry bridge may not cross a river. Bridge the river at a square crossing instead."
         },
         "openPath": "Open path",
         "closePath": "Close path",
@@ -220,7 +222,9 @@
           "protected-land": "The candidate overlaps a protected site.",
           "no-candidate": "Preview a valid candidate before adopting.",
           "referenced-segment": "Existing references would be lost. Remove dependent connections first.",
-          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry."
+          "bridge-length": "The bridge exceeds the period or FMG crossing-length allowance. Use another site or a ferry.",
+          "bridge-grade": "The bridge deck is too steep: its two ends may differ by a tenth of its length at most.",
+          "bridge-dry-river": "A dry bridge may not cross a river. Bridge the river at a square crossing instead."
         }
       },
       "generation": {

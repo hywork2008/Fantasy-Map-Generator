@@ -1521,7 +1521,7 @@ function skeleton(
     if (
       Object.values(doc.connections.bridges).some(
         b =>
-          b.riverAnchor.pathId === river.id &&
+          b.riverAnchor?.pathId === river.id &&
           (!fortress || containsRegion(doc.site!.domain, evaluateAnchor(river, b.riverAnchor)))
       )
     )

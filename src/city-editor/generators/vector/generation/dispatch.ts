@@ -75,10 +75,10 @@ const compoundSettings = (source: VectorCityDocument, task: VectorDispatchTask, 
  * A task's skeleton: a fort on natural ground is laid with its land (docs/plan/ce-meshless-natural-fort-terrain.md §3),
  * as the city's request asks or as the fort generated again stands; every other city by the skeleton engine.
  */
-function taskSkeleton(
+export function dispatchVectorSkeleton(
   source: VectorCityDocument,
   task: Extract<VectorDispatchTask, { kind: "skeleton" | "city" }>,
-  run: VectorDispatchRun
+  run: VectorDispatchRun = {}
 ): VectorGenerationResult {
   const again = source.generation?.ground,
     ground = task.kind === "city" ? task.ground : task.settings.settlement === "fort" ? again : undefined;
@@ -128,9 +128,9 @@ export function dispatchVectorGeneration(
   run: VectorDispatchRun = {}
 ): VectorGenerationResult {
   if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
-  if (task.kind === "skeleton") return taskSkeleton(source, task, run);
+  if (task.kind === "skeleton") return dispatchVectorSkeleton(source, task, run);
   if (task.kind === "urban") return { document: dispatchVectorUrban(source, task, run), stages: [] };
-  const skeleton = taskSkeleton(source, task, run).document;
+  const skeleton = dispatchVectorSkeleton(source, task, run).document;
   return { document: dispatchVectorUrban(skeleton, task, run), stages: [] };
 }
 
@@ -142,8 +142,8 @@ export async function dispatchVectorGenerationAsync(
   run: VectorDispatchRun = {}
 ): Promise<VectorGenerationResult> {
   if (task.kind === "terrain") return generateVectorTerrain(source, task.settings, run.skeletonTimings);
-  if (task.kind === "skeleton") return taskSkeleton(source, task, run);
-  const skeleton = task.kind === "city" ? taskSkeleton(source, task, run).document : source;
+  if (task.kind === "skeleton") return dispatchVectorSkeleton(source, task, run);
+  const skeleton = task.kind === "city" ? dispatchVectorSkeleton(source, task, run).document : source;
   const settings = task.kind === "city" ? task.urban : task.settings;
   let document: VectorCityDocument;
   if (vectorGenerationEngine(skeleton, task) === "compound") {

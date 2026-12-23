@@ -77,9 +77,12 @@ export interface VectorGate {
 export interface VectorBridge {
   id: string;
   roadPathId: string;
-  riverAnchor: CurveAnchor;
+  /** Absent on a dry bridge (docs/plan/ce-meshless-dry-bridge.md): it spans a ditch or a valley, not a river. */
+  riverAnchor?: CurveAnchor;
   from: CurveAnchor;
   to: CurveAnchor;
+  /** A dry bridge's walking surface at `from` and `to`, in the relief's metres; a river's bridge stands on its banks. */
+  deckMeters?: [number, number];
   structure: "stone" | "timber";
   dryLandingMeters: number;
   editPolicy: VectorPath["editPolicy"];

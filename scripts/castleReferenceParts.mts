@@ -9,6 +9,7 @@
  * - Walls are traced by hand from the DSM − DTM image and the hillshade, in local metres (+y north): closed curtain
  *   walls (`role: "wall"`) with their circuits and gates. A gate takes a short road across its wall.
  * - Retaining walls stop level with the ground they hold (`retainingWalls`), drawn as massing.
+ * - Dry bridges over a ditch or a valley (`dryBridges`), each on a road of its own at the deck's height.
  * - Structures (keep, towers, halls) are traced footprints drawn as massing (`display.provenance: "massing"`), as high
  *   as the DSM − DTM inside them unless the file gives a height.
  * - `buildings: "no-return-ground"` adds the houses a LiDAR source left as holes in the DTM but not in the DSM;
@@ -17,8 +18,8 @@
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { createVectorGate, setWallCircuit } from "../src/city-editor/generators/vector/editing/network";
-import { validateGateGeometry } from "../src/city-editor/generators/vector/geometry/network";
+import { createVectorGate, rebuildRoadGraph, setWallCircuit } from "../src/city-editor/generators/vector/editing/network";
+import { nearestRoadAnchor, validateGateGeometry } from "../src/city-editor/generators/vector/geometry/network";
 import { withDeferredValidation } from "../src/city-editor/generators/vector/validation/document";
 import type { HeightmapGrid } from "../src/city-editor/generators/vector/terrain/heightmapEngine";
 import { extractWaterPolygonsFromCellMask } from "../src/city-editor/generators/vector/terrain/heightmapHydrology";
@@ -80,6 +81,19 @@ export interface CastleParts {
    * held, where the lattice rounds its brink off: no stretch stops below it.
    */
   retainingWalls?: { id: string; points: Point[]; halfWidthMeters: number; insetMeters: number; levelMeters?: number }[];
+  /**
+   * Bridges over a ditch or a valley (docs/plan/ce-meshless-dry-bridge.md): `road` runs over them, and `from` and `to`
+   * on it are the deck's ends, `deckMeters` its walking surface there.
+   */
+  dryBridges?: {
+    id: string;
+    road: Point[];
+    from: Point;
+    to: Point;
+    deckMeters: [number, number];
+    widthMeters: number;
+    structure: "stone" | "timber";
+  }[];
   structures?: {
     id: string;
     kind: "landmark" | "facility";
@@ -116,6 +130,7 @@ export interface PartsReport {
   waterAreaMeters2: number;
   walls: number;
   gates: number;
+  bridges: number;
   structures: number;
   buildings: number;
 }
@@ -519,7 +534,7 @@ export function layCastleParts(
   const lattice = doc.environment!.relief!.parts[0] as VectorReliefLatticePart,
     half = doc.frame.extentMeters / 2;
   if (parts.terrainCuts?.length) applyTerrainCuts(lattice, parts.terrainCuts);
-  const report: PartsReport = { waterBodies: 0, waterAreaMeters2: 0, walls: 0, gates: 0, structures: 0, buildings: 0 };
+  const report: PartsReport = { waterBodies: 0, waterAreaMeters2: 0, walls: 0, gates: 0, bridges: 0, structures: 0, buildings: 0 };
   let waterAt = (_: Point) => false;
   if (parts.water) {
     const laid = layWater(doc, lattice, dtm, dsm, Array.isArray(parts.water) ? parts.water : [parts.water]),
@@ -615,6 +630,26 @@ export function layCastleParts(
     }
   }
   next = structuredClone(next);
+  for (const bridge of parts.dryBridges ?? []) {
+    const id = `road:${bridge.id}`,
+      road: VectorPath = {
+        ...wallPath(id, bridge.road, bridge.widthMeters / 2, false),
+        role: "road"
+      };
+    next.paths[id] = road;
+    next.connections.bridges[`bridge:${bridge.id}`] = {
+      id: `bridge:${bridge.id}`,
+      roadPathId: id,
+      from: nearestRoadAnchor(road, bridge.from),
+      to: nearestRoadAnchor(road, bridge.to),
+      deckMeters: bridge.deckMeters,
+      structure: bridge.structure,
+      dryLandingMeters: 1,
+      editPolicy: "editable"
+    };
+    report.bridges++;
+  }
+  if (parts.dryBridges?.length) rebuildRoadGraph(next);
   for (const s of parts.structures ?? []) {
     const ring = s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters);
     const height =

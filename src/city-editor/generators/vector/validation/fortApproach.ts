@@ -14,6 +14,7 @@ import {
   vectorCastleAssembly,
   vectorFortApproachPlan
 } from "@/city-editor/generators/vector/generation/castle";
+import { FORT_GATE_BRIDGE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { fortApproachCompatible } from "@/city-editor/generators/vector/generation/fortApproach";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -538,7 +539,9 @@ export function fortApproachGeometry(
     approach = [...approach].reverse();
   const approachPath = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
 
-  const viaduct = plan.viaduct;
+  const viaduct = plan.viaduct,
+    // The plan's bridge, laid as one of the document's own over the ditch.
+    span = vectorTerrain(doc).dryBridges.find(b => b.id === FORT_GATE_BRIDGE_ID);
   let lowest = Infinity;
   if (viaduct)
     for (let k = 0; k <= 12; k++) {
@@ -599,8 +602,9 @@ export function fortApproachGeometry(
       ? {
           bridge: {
             outer: viaduct.stoneFrom,
-            outerMeters: viaduct.fromMeters,
-            gateMeters: viaduct.toMeters,
+            outerMeters: span ? span.deckMeters[0] : viaduct.fromMeters,
+            // A drawbridge's leaf lies level from the span to the gate.
+            gateMeters: span && !viaduct.drawbridgeFrom ? span.deckMeters[1] : viaduct.toMeters,
             widthMeters: viaduct.widthMeters,
             pierFloorMeters: viaduct.pierFloorMeters,
             lowestGroundMeters: lowest
@@ -617,9 +621,12 @@ export function fortApproachGeometry(
       .map(p => ({ line: samplePath(p).map(s => s.point), widthMeters: p.width.leftMeters + p.width.rightMeters })),
     raised3d: {
       outworks: assembly.input.outworks.map(w => w.outline.map(fromGround)),
-      bridges: (assembly.input.bridges ?? [])
-        .filter(b => approachBridgeKinds.has(b.kind ?? ""))
-        .map(b => ({ from: fromGround(b.from), to: fromGround(b.to) }))
+      bridges: [
+        ...(span ? [{ from: span.from, to: span.to }] : []),
+        ...(assembly.input.bridges ?? [])
+          .filter(b => approachBridgeKinds.has(b.kind ?? ""))
+          .map(b => ({ from: fromGround(b.from), to: fromGround(b.to) }))
+      ]
     },
     ...(drawn2d ? { drawn2d } : {})
   };
