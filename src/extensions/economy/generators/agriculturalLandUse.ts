@@ -28,7 +28,8 @@ import {
   getYieldScaledLabourMultiplier,
   planSettlementLandUse,
   resolveLandUseProfile,
-  requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
+  requiredFieldAreaHectares as sharedRequiredFieldAreaHectares,
+  UNDRAINED_WETLAND_ARABLE_SHARE
 } from "@/generators/settlementClearance";
 import { pow } from "@/simulation/deterministicMath";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
@@ -714,10 +715,7 @@ export function reconcileForestClearanceForAgriculture(
       urbanPeople,
       profile,
       localStapleShare,
-      cultivableAreaHa:
-        constraints.biomeTags.includes("wetland") && !((conditions.fieldDrainageByCell?.[cellId] ?? 0) > 0)
-          ? constraints.terrainAndBiomeCeiling * UNDRAINED_WETLAND_ARABLE_SHARE
-          : constraints.terrainAndBiomeCeiling,
+      cultivableAreaHa: getPotentialFieldAreaHectares(constraints, conditions.fieldDrainageByCell?.[cellId] ?? 0),
       yieldKgPerSownHa: yieldKgPerHa,
       annualSownShare,
       laborAffordableAreaHa: laborArea,
@@ -907,14 +905,14 @@ export function calculateBurgBuiltAreaHectares(world: Readonly<WorldContext>, ce
   );
 }
 
-/**
- * Share of a wetland cell's drained ceiling that can be ploughed before field drainage: islands,
- * silt ridges, levees and fen edges (E1-6, historical-economy plan §7.41). Medieval fenland and
- * floodplain parishes kept arable on such ground before large-scale drainage (Darby 1940, The
- * Medieval Fenland; Hallam 1965 on the Lincolnshire siltlands). Previously 0 left wetland residents
- * with no fields of their own. Model policy, not a measured share.
- */
-export const UNDRAINED_WETLAND_ARABLE_SHARE = 0.3;
+/** Most hectares the cell's fields can grow to: undrained wetland only on its drier ground. */
+export function getPotentialFieldAreaHectares(
+  constraints: NonNullable<ReturnType<typeof getCroplandConstraints>>,
+  fieldDrainage: number
+): number {
+  const undrained = constraints.biomeTags.includes("wetland") && !(fieldDrainage > 0);
+  return constraints.terrainAndBiomeCeiling * (undrained ? UNDRAINED_WETLAND_ARABLE_SHARE : 1);
+}
 
 function calculateCultivableAreaHectares(world: Readonly<WorldContext>, cellId: number): number {
   const cells = world.pack.cells;

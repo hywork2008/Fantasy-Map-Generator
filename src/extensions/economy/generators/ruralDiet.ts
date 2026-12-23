@@ -8,8 +8,7 @@
  */
 
 import { WET_TOLERANCE_AT_MAX } from "@/data/stapleCrops";
-import { getEconomyRegionProfile } from "@/simulation/economyRegion";
-import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { isRationGrainOnly } from "@/generators/grainRation";
 
 /** Share of a fully non-agricultural household's food that its own livelihood supplies. */
 export const NON_GRAIN_DIET_SHARE_MAX = 0.6;
@@ -40,11 +39,6 @@ export function getWetPastoralDietShare(p: number): number {
     WET_PASTORAL_DIET_SHARE_MAX,
     (WET_PASTORAL_DIET_SHARE_MAX * (1 - Math.max(0, p))) / (1 - WET_TOLERANCE_AT_MAX)
   );
-}
-
-/** Whether the region's ration is grain alone, to be eaten in full whatever else the household lives by. */
-function isRationGrainOnly(): boolean {
-  return ECONOMY_REGION_DATA[getEconomyRegionProfile()].rationIsGrainOnly === true;
 }
 
 function getLivelihoodGrainDietShare(

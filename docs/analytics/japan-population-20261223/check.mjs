@@ -16,6 +16,8 @@ for (const file of process.argv.slice(2)) {
   console.log(`\n${file}`);
   console.log("people", Math.round(people), "towns", (sum(main, "town") / people).toFixed(3), "over 10,000", (sum(towns.filter(c => c.town >= 1e4), "town") / people).toFixed(3), "of them", towns.filter(c => c.town >= 1e4).length, "of", towns.length, "median", Math.round(towns[towns.length >> 1].town));
   console.log("country people off the table, worst", off.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([a, v]) => `${a} ${(v * 100).toFixed(1)}%`).join(", "), "| Ezo", Math.round(sum(cells.filter(c => c.area === "Ezo"), "pop")), "towns", cells.filter(c => c.area === "Ezo" && c.town).length);
+  const short = main.filter(c => c.pop > c.food);
+  console.log("cells with more country people than their fields feed", short.length, "of", main.filter(c => c.pop > 0).length, "people beyond", `${((100 * short.reduce((t, c) => t + c.pop - c.food, 0)) / sum(main, "pop")).toFixed(1)}%`, "in seaside cells", `${((100 * sum(main.filter(c => c.sea), "pop")) / sum(main, "pop")).toFixed(1)}%`);
   console.log("largest towns", towns.slice(0, 6).map(c => `${place(c)} ${Math.round(c.town)}`).join("; "));
   const dense = main.filter(c => c.km2 >= 150);
   console.log("most country people", [...main].sort((a, b) => b.pop - a.pop).slice(0, 4).map(c => `${place(c)} ${Math.round(c.pop)}`).join("; "));

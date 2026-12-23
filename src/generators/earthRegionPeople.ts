@@ -12,8 +12,8 @@ import { estimateCellFoodProduction } from "./estimatedFoodProduction";
 import { INITIAL_POPULATION_FRACTION_OF_K } from "./initialPopulationCohorts";
 import { calculateSubsistence } from "./subsistenceCapacity";
 
-/** The food estimate caps some cells below their share, so the areas are fitted in a few rounds. */
-const FIT_ROUNDS = 12;
+/** The fields cap some cells below their share, so the areas are fitted in rounds; one short of land stays short. */
+const FIT_ROUNDS = 40;
 const FIT_TOLERANCE = 0.005;
 const RADIANS_PER_DEGREE = Math.PI / 180;
 

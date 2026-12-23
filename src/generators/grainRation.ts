@@ -1,3 +1,4 @@
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA, type GrainUse } from "@/simulation/economyRegionData";
 import { getMarketSettings, type MarketSettings } from "@/simulation/marketSettings";
 import { byEconomyRegion, getPerPersonNeeds } from "@/simulation/regionalNeeds";
@@ -23,6 +24,11 @@ const getGrainUse = byEconomyRegion(region => {
   const ruralFactor = (1 - use.drinkShareOfKcal) / use.foodRetention + use.drinkShareOfKcal / use.drinkRetention;
   return { ...use, ruralFactor };
 });
+
+/** Whether the region's ration is grain alone, to be eaten in full whatever else the household lives by. */
+export function isRationGrainOnly(region = getEconomyRegionProfile()): boolean {
+  return ECONOMY_REGION_DATA[region].rationIsGrainOnly === true;
+}
 
 /** The eaten grain's share of the country person's ration, the rest brewed: about 0.77 in Europe (grain-milling-methods.md §4.1). */
 export const getRuralStapleShare = byEconomyRegion(region => {

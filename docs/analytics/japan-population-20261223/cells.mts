@@ -1,5 +1,5 @@
 // Every land cell of a map with its people and what limits them (docs/plan/population-japan.md §3): one JSON file,
-// { rate, urbanization, cells: [{ lon, lat, area, h, km2, s, pop, town, terrain, food, other, fieldHa, arableHa (terrain and biome ceiling), kgHa, biome, river, lake }] }.
+// { rate, urbanization, cells: [{ lon, lat, area, h, km2, s, pop, town, terrain, food, other, fieldHa, arableHa (terrain and biome ceiling), kgHa, biome, river, sea, lake }] }.
 // pop, town: people; terrain, food, other: people the terrain score, the fields and the other livelihoods allow.
 // Usage (repo root): npx tsx <this> <map.fmg> <out.json>
 import { readFileSync, writeFileSync } from "node:fs";
@@ -39,6 +39,7 @@ for (const i of cells.i) {
     biome: world.biomesData.name[cells.biomeCode[i]],
     river: Boolean(cells.r[i]),
     flux: cells.fl[i],
+    sea: cells.t[i] === 1,
     lake: (cells.c[i] as number[]).some(n => features[cells.f[n]]?.type === "lake")
   });
 }
