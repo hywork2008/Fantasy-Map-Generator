@@ -120,12 +120,41 @@ export function filletCourse(points: Point[], minRadius: number): Point[] {
  * drawn with its corners rounded, as a carriageway would take them. A course that still folds on a stub at its far end
  * shorter than the road is wide (a branch FMG cut at the window's edge a step past a turn) loses the stub.
  */
-function importedRoad(id: string, points: Point[], width: number): VectorPath {
+function simplifyPreserving(
+  points: Point[],
+  tolerance: number,
+  pinned?: readonly (readonly [number, number])[]
+): Point[] {
+  if (!pinned?.length || points.length <= 2) return simplifyFreehand(points, tolerance);
+  const cuts: number[] = [0];
+  for (let i = 1; i < points.length - 1; i++)
+    if (pinned.some(q => Math.hypot(points[i][0] - q[0], points[i][1] - q[1]) < 1e-6)) cuts.push(i);
+  cuts.push(points.length - 1);
+  const out: Point[] = [];
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const part = simplifyFreehand(points.slice(cuts[k], cuts[k + 1] + 1), tolerance);
+    out.push(...(k ? part.slice(1) : part));
+  }
+  return out;
+}
+
+function importedRoad(
+  id: string,
+  points: Point[],
+  width: number,
+  pinned?: readonly (readonly [number, number])[]
+): VectorPath {
   const path = importedPath(id, "road", points, width);
   if (surfaceHolds(path)) return path;
   const straightened = withoutSpikes(withoutRepeats(points).points),
     trimmed = withoutShortEnds(straightened, width);
-  for (const course of [straightened, filletCourse(straightened, width * 0.55), trimmed]) {
+  for (const course of [
+    straightened,
+    filletCourse(straightened, width * 0.55),
+    trimmed,
+    ...[0.5, 1, 2, 4].map(tolerance => simplifyPreserving(straightened, tolerance, pinned))
+  ]) {
+    if (course.length < 2) continue;
     const eased = importedPath(id, "road", course, width);
     if (surfaceHolds(eased)) return eased;
   }
@@ -523,10 +552,13 @@ export function vectorInputFromDescriptor(
   for (const [i, road] of d.roads.entries())
     if (road.group !== "searoutes") {
       const id = `fmg-road:${road.routeId}:${i}`;
-      doc.paths[id] = importedRoad(id, road.path.map(copy), fixed?.roadWidthMeters ?? 5);
+      const crossing =
+        road.sharedCrossingId !== undefined ? fixed?.crossings.find(c => c.id === road.sharedCrossingId) : undefined;
+      const pinned = crossing ? [crossing.approachA, crossing.approachB] : undefined;
+      doc.paths[id] = importedRoad(id, road.path.map(copy), fixed?.roadWidthMeters ?? 5, pinned);
       for (const [j, branch] of (road.sharedBranches ?? []).entries()) {
         const branchId = `fmg-branch:${road.routeId}:${i}:${j}`;
-        doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5);
+        doc.paths[branchId] = importedRoad(branchId, branch.path.map(copy), fixed?.roadWidthMeters ?? 5, pinned);
       }
     }
   // A port no land road of FMG's reaches (13 Seras: only its sea route) has a road of its own from its centre down to

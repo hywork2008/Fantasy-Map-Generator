@@ -323,8 +323,14 @@ export function getBurgSiteDescriptor(
       throw new RangeError("Fixed crossing preview origin or bounds mismatch");
   }
   const townExtentMeters = extentMeters;
-  if (options?.rangeRadii !== undefined)
-    extentMeters = Math.max(extentMeters, Math.min(POPULATION_WINDOW_MAX_M, options.rangeRadii * cityRadiusMeters));
+  if (options?.rangeRadii !== undefined) {
+    const coverage = fixedCrossings?.coverageBounds;
+    // Keep the widened frame inside the surveyed fixedCrossings coverage so CE never receives un-surveyed water.
+    const maxCoveredExtent = coverage
+      ? Math.min(POPULATION_WINDOW_MAX_M, 2 * Math.min(-coverage.minX, -coverage.minY, coverage.maxX, coverage.maxY))
+      : POPULATION_WINDOW_MAX_M;
+    extentMeters = Math.max(extentMeters, Math.min(maxCoveredExtent, options.rangeRadii * cityRadiusMeters));
+  }
   if (!fixedCrossings) {
     const waterSource = measureProcessing(profiler, "canonical-water", () =>
       canonicalSiteWater(burg, extentMeters / 2, autoBounds)

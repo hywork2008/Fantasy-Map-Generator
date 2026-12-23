@@ -3,8 +3,11 @@
  * terrain.md §3, §6): a highway keeps to an easy grade, and the castle's own approach climbs from it to the gate,
  * never down again. Nothing here changes the ground.
  */
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { Heap } from "@/city-editor/generators/vector/geometry/heap";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { roundCorners } from "./reliefRoutes";
 
 /** The land is read this finely; the ways over it are searched on every second point. */
@@ -45,7 +48,9 @@ const DIAGONAL = Math.SQRT2;
 export function readFortLand(
   heightAt: (p: Point) => number,
   wetAt: (p: Point) => boolean,
-  extentMeters: number
+  extentMeters: number,
+  /** Exact water polygons (`allVectorWater`) so narrow channels and surveyed water never slip between 5 m lattice samples. */
+  waterPolygons?: readonly VectorPolygon[]
 ): FortLand {
   const half = extentMeters / 2,
     // Every second point is the ways' lattice, which has a point on each edge of the frame.
@@ -60,6 +65,56 @@ export function readFortLand(
       z[r * n + q] = heightAt(p);
       if (wetAt(p)) shore[r * n + q] = 0;
     }
+  if (waterPolygons?.length) {
+    const clamp = (v: number) => Math.max(0, Math.min(n - 1, v));
+    for (const poly of waterPolygons) {
+      if (poly.outer.length < 3) continue;
+      let minX = Infinity,
+        minY = Infinity,
+        maxX = -Infinity,
+        maxY = -Infinity;
+      for (const [x, y] of poly.outer) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      if (maxX < -half || minX > half || maxY < -half || minY > half) continue;
+      const q0 = clamp(Math.floor((minX + half) / step)),
+        q1 = clamp(Math.ceil((maxX + half) / step)),
+        r0 = clamp(Math.floor((minY + half) / step)),
+        r1 = clamp(Math.ceil((maxY + half) / step));
+      for (let r = r0; r <= r1; r++)
+        for (let q = q0; q <= q1; q++) {
+          const i = r * n + q;
+          if (shore[i] === 0) continue;
+          const p: Point = [-half + q * step, -half + r * step];
+          if (pointInPolygon(p, poly.outer) && !poly.holes.some(h => pointInPolygon(p, h))) shore[i] = 0;
+        }
+      for (const ring of [poly.outer, ...poly.holes]) {
+        for (let k = 0; k < ring.length; k++) {
+          const a = ring[k],
+            b = ring[(k + 1) % ring.length],
+            eMinX = Math.min(a[0], b[0]) - step,
+            eMaxX = Math.max(a[0], b[0]) + step,
+            eMinY = Math.min(a[1], b[1]) - step,
+            eMaxY = Math.max(a[1], b[1]) + step;
+          if (eMaxX < -half || eMinX > half || eMaxY < -half || eMinY > half) continue;
+          const eq0 = clamp(Math.floor((eMinX + half) / step)),
+            eq1 = clamp(Math.ceil((eMaxX + half) / step)),
+            er0 = clamp(Math.floor((eMinY + half) / step)),
+            er1 = clamp(Math.ceil((eMaxY + half) / step));
+          for (let r = er0; r <= er1; r++)
+            for (let q = eq0; q <= eq1; q++) {
+              const i = r * n + q;
+              if (shore[i] === 0) continue;
+              const d = pointSegmentDistance([-half + q * step, -half + r * step], a, b);
+              if (d < shore[i]) shore[i] = d;
+            }
+        }
+      }
+    }
+  }
   // Two passes of a chamfer give the distance to water closely enough.
   const relax = (i: number, j: number, d: number) => {
     if (shore[j] + d < shore[i]) shore[i] = shore[j] + d;

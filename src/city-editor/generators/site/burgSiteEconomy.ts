@@ -91,12 +91,13 @@ function portWarehouseFrom(raw: unknown): { portWarehouse: SitePortWarehouse } |
   };
 }
 
-function millsFrom(raw: unknown): { mills: { wind: number; water: number } } | Record<string, never> {
+function millsFrom(raw: unknown): { mills: { wind: number; water: number; horse?: number } } | Record<string, never> {
   if (!isRecord(raw)) return {};
   const wind = countOf(raw.wind);
   const water = countOf(raw.water);
   if (wind === undefined || water === undefined) return {};
-  return { mills: { wind, water } };
+  const horse = countOf(raw.horse);
+  return { mills: { wind, water, ...(horse !== undefined ? { horse } : {}) } };
 }
 
 function miningFrom(raw: unknown): { mining: SiteMining } | Record<string, never> {
