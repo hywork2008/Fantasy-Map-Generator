@@ -17,6 +17,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
@@ -262,7 +263,7 @@ function planWoolBarter(
   const portIds = getWoolExportPortIds();
   if (!portIds.size) return undefined;
   const withBarter = isWoolBarterEnabled();
-  const returns = withBarter ? findGoods(STAPLE_RETURN_GOODS) : [];
+  const returns = withBarter ? findGoods(STAPLE_RETURN_GOODS.map(name => goodInRole(name))) : [];
   const needs = withBarter ? getReturnGoodNeeds(returns) : undefined;
   const inlandKeep = getInlandWoolKeep(wool, portIds);
   const shortInMap =
@@ -559,7 +560,7 @@ function settleHideAndTallowExport(woolWaiting: ReadonlyMap<number, number> = ne
   const withWax = settings.beeswaxExport === "staple" || settings.waxSurplus === "tithe";
   const byproducts = findGoods(withWax ? [...EXPORTED_BYPRODUCTS, EXPORTED_WAX] : EXPORTED_BYPRODUCTS);
   if (!byproducts.length) return 0;
-  const returns = findGoods(STAPLE_RETURN_GOODS);
+  const returns = findGoods(STAPLE_RETURN_GOODS.map(name => goodInRole(name)));
   const intake = getOrCreateMarketGoodProductionTotals() ?? {};
   const ports = portMarketIds();
   const needs = getReturnGoodNeeds(returns);

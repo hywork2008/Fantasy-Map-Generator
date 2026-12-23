@@ -1,9 +1,14 @@
+import { DYE_CROP_PROFILES } from "@/data/perennialCrops";
+import { worldContext } from "@/extensions/hostCore";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { byEconomyRegion } from "@/simulation/regionalNeeds";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 import { getGrainLotsPerBeerLot } from "./foodLots";
-import type { GoodData } from "./goodsGeneratorTypes";
+import type { GoodData, GoodTradeProfile, TradeScale, TradeTrend } from "./goodsGeneratorTypes";
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
 import { withDrinkContainers } from "./returnableContainers";
+import { TEXTILE_RECIPES } from "./textileRecipeContracts";
 import { PRESERVED_FISH_ASH, PRESERVED_FISH_WOOD_RECIPE } from "./woodRecipeContracts";
 
 /**
@@ -21,6 +26,8 @@ export interface RegionGoods {
   readonly added: readonly GoodData[];
   /** Shared goods the region neither makes nor wants: in the catalogue, but never enabled (isGoodEnabled). */
   readonly disabled: readonly string[];
+  /** Shared goods that came to the region later: disabled in the periods before the one named. */
+  readonly disabledUntil?: Readonly<Record<string, HistoricalPeriod>>;
 }
 
 /**
@@ -45,16 +52,11 @@ const JAPAN_CROPS = Object.fromEntries(
 );
 
 /**
- * Hemp and ramie grow as Flax and are woven as Linen, cotton as Cloth. A tan (750 g) of white hemp cloth cost
- * 22-58 kg of rice in Nara in 1478-83 (3 records): 36 here, and cotton no less. The clothes are their cloth and
+ * Cotton and coarse hemp are the shared Cloth. A tan (750 g) of white hemp cloth cost 22-58 kg of rice in Nara in
+ * 1478-83 (3 records): 36 for JAPAN_ADDED's ramie cloth, and cotton no less. The clothes are their cloth and
  * tailoring at the town wage, at 85% of value (docs/plan/clothing-light-sake-japan.md §4.1).
  */
 const JAPAN_CLOTH: RegionGoods["overrides"] = {
-  // The traded ramie, of Echigo and elsewhere: temperate woods and fields alike have their plots.
-  Flax: { biomeOutputByTag: { arable: 0.25, forest: 0.25 } },
-  // Priced from the clothes and shrouds made of it, not from a need for household linen Japan had not.
-  Linen: { value: 20, demandCoverage: {} },
-  "Linen Garments": { value: 330 },
   Cloth: { value: 410 },
   Garments: { value: 305 },
   // Ships sailed under woven mats: 400 kg of reeds and straw to a 200 kg set of canvas.
@@ -62,30 +64,122 @@ const JAPAN_CLOTH: RegionGoods["overrides"] = {
   Aketon: { value: 0.25 }
 };
 
-/**
- * Lamp oil under the Candles good, 100 kg a lot, pressed from 400 kg of perilla: a hand press gave about a quarter
- * of the seed's weight (model value). Rape oil cost 2-4 times rice by the sho in the 1800s
- * (docs/plan/clothing-light-sake-japan.md §4.2). The Oil good, of olives elsewhere, is that same oil in barrels.
- */
-const JAPAN_LIGHT: RegionGoods["overrides"] = {
-  Oil: { value: 1.6, demandCoverage: {}, chance: 0, distribution: undefined, recipes: [{ "Perilla Seed": 0.95 }] },
-  // What people burn is `waxCandles` of the needs; a share of the utilities' demand on top held the seed at its ceiling.
-  Candles: { value: 1.8, demandCoverage: {}, recipes: [{ "Perilla Seed": 0.86 }] }
-};
+const trade = (
+  weight: TradeScale,
+  bulk: TradeScale,
+  rarity: TradeScale,
+  distancePremium: TradeTrend,
+  timeValueTrend: TradeTrend,
+  durability: TradeScale,
+  lossRisk: TradeScale
+): GoodTradeProfile => ({ weight, bulk, rarity, distancePremium, timeValueTrend, durability, lossRisk });
 
-const PERILLA_SEED: GoodData = {
-  name: "Perilla Seed",
-  tags: ["crop"],
-  icon: "good-flax",
-  color: "#7d6b4a",
-  value: 1,
-  chance: 0,
-  unit: "wain",
-  tradeHeading: "food",
-  // Priced by its stock only with a distribution (markets-generator.ts initializeMarketPrices); no cell is rich in it.
-  distribution: 'biomeTag("arable") || biomeTag("forest")',
-  biomeOutputByTag: { arable: 0.2, forest: 0.2 }
-};
+/** The goods only Japan has. Those of `goodRoles` (economyRegionData.ts) do what a shared good does in Europe. */
+const JAPAN_ADDED: readonly GoodData[] = [
+  {
+    name: "Perilla Seed",
+    tags: ["crop"],
+    icon: "good-flax",
+    color: "#7d6b4a",
+    value: 1,
+    chance: 0,
+    unit: "wain",
+    tradeHeading: "food",
+    // Priced by its stock only with a distribution (markets-generator.ts initializeMarketPrices); no cell is rich in it.
+    distribution: 'biomeTag("arable") || biomeTag("forest")',
+    biomeOutputByTag: { arable: 0.2, forest: 0.2 }
+  },
+  {
+    // In Nara a sho cost 2-3 kg of rice in 1486-99 (economy-calibration-standard-japan.md §3.2): 2.45 here.
+    name: "Sake",
+    tags: ["food", "beverage"],
+    icon: "good-beer",
+    color: "#e9e4c9",
+    value: 5,
+    chance: 0,
+    unit: "1,000 L sake tun",
+    recipes: withDrinkContainers("Sake", { Rice: getGrainLotsPerBeerLot("japanSengoku") }),
+    demandCoverage: {},
+    tradeHeading: "beverages",
+    trade: trade(4, 4, 2, 1, -1, 2, 3)
+  },
+  {
+    // Ramie, with the hemp grown beside it: every farm's plot (the garden fibre settings) and, here, the traded
+    // fibre of Echigo and elsewhere, from temperate woods and fields alike.
+    name: "Ramie",
+    tags: ["clothing"],
+    icon: "good-flax",
+    color: "#9bb58a",
+    value: 0.3,
+    chance: 3,
+    distribution: 'biomeTag("arable") || biomeTag("forest")',
+    unit: "bundle",
+    biomeOutputByTag: { arable: 0.25, forest: 0.25 },
+    tradeHeading: "textiles",
+    trade: trade(3, 4, 2, 0, 0, 3, 2)
+  },
+  {
+    name: "Ramie Cloth",
+    warEconomyType: "strategic",
+    tags: ["clothing"],
+    icon: "good-linen",
+    color: "#e8e2d0",
+    value: 20,
+    chance: 0,
+    recipes: TEXTILE_RECIPES["Ramie Cloth"],
+    unit: "bale",
+    // Priced from the clothes and shrouds made of it, not from a need for household linen Japan had not.
+    demandCoverage: {},
+    tradeHeading: "textiles",
+    trade: trade(2, 3, 3, 2, 0, 3, 2)
+  },
+  {
+    name: "Ramie Garments",
+    warEconomyType: "essential",
+    tags: ["clothing"],
+    icon: "good-garments",
+    color: "#cfc4a5",
+    value: 330,
+    chance: 0,
+    recipes: TEXTILE_RECIPES["Ramie Garments"],
+    unit: "wardrobe lot",
+    demandCoverage: { clothing: 1 },
+    tradeHeading: "clothing",
+    trade: trade(2, 3, 3, 2, 0, 3, 2)
+  },
+  {
+    // Dyer's knotweed, composted as woad is couched: woad's plot and yield in Japan's rain (model values).
+    name: "Indigo",
+    tags: ["dye", "perennialCrop"],
+    icon: "good-woad",
+    color: "#24457a",
+    value: 4,
+    chance: 0,
+    unit: "bag",
+    perennialCrop: {
+      ...DYE_CROP_PROFILES.Woad,
+      temperature: { min: 10, idealMin: 16, idealMax: 28, max: 34 },
+      precipitation: { min: 6, idealMin: 9, idealMax: 24, max: 35 }
+    },
+    tradeHeading: "chemicals",
+    trade: trade(3, 3, 2, 1, 0, 3, 2)
+  },
+  {
+    // 100 kg of oil, pressed from 400 kg of perilla: a hand press gave about a quarter of the seed's weight (model
+    // value). Rape oil cost 2-4 times rice by the sho in the 1800s (clothing-light-sake-japan.md §4.2).
+    name: "Lamp Oil",
+    tags: ["ritual"],
+    icon: "good-oil",
+    color: "#c9a227",
+    value: 1.8,
+    chance: 0,
+    recipes: [{ "Perilla Seed": 0.86 }],
+    unit: "barrel",
+    demandCoverage: {},
+    tradeHeading: "manufactures",
+    trade: trade(3, 3, 2, 1, 0, 3, 3)
+  }
+];
 
 /**
  * What Japan of 1500-1550 neither made nor used (docs/plan/unused-goods-japan.md §3). A good that only a few
@@ -105,8 +199,10 @@ const JAPAN_UNUSED_GOODS: readonly string[] = [
   // Fruit and drinks of the Mediterranean and of Europe; no bread (`eatsBread` in economyRegionData.ts).
   ...["Grapes", "Raisins", "Wine", "Pomace", "Pomace Wine", "Olives", "Dates", "Figs", "Lemons"],
   ...["Apples", "Cider", "Perry", "Mead", "Honey", "Beeswax", "Flour", "Bread"],
+  // Another plant or cloth than Japan's ramie and indigo (JAPAN_ADDED).
+  ...["Flax", "Linen", "Linen Garments", "Woad"],
   // The Americas' and the tropics' crops, which came later or never grew there.
-  ...["Tobacco", "Potatoes", "Maize", "Cocoa", "Coffee", "Rubber", "Mahogany", "Sugarcane"]
+  ...["Potatoes", "Maize", "Cocoa", "Coffee", "Rubber", "Mahogany", "Sugarcane"]
 ];
 
 export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> = {
@@ -115,11 +211,10 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
     overrides: {
       ...JAPAN_CROPS,
       // Sake stands in for ale under the same good until it has its own (docs/plan/staple-crops-japan.md §6.3).
-      // In Nara a sho cost 2-3 kg of rice in 1486-99 (economy-calibration-standard-japan.md §3.2): 2.45 here.
-      Beer: { value: 5, recipes: withDrinkContainers("Beer", { Rice: getGrainLotsPerBeerLot("japanSengoku") }) },
       Vinegar: { recipes: [{ Rice: 0.4 }] },
       ...JAPAN_CLOTH,
-      ...JAPAN_LIGHT,
+      // The Oil good, of olives elsewhere, is perilla oil in barrels of 110 kg.
+      Oil: { value: 1.6, demandCoverage: {}, chance: 0, distribution: undefined, recipes: [{ "Perilla Seed": 0.95 }] },
       // Salted fish, shellfish and game, but no beef.
       "Preserved food": {
         recipes: [
@@ -133,14 +228,20 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
         byproducts: [undefined, undefined, undefined, undefined, undefined, PRESERVED_FISH_ASH]
       }
     },
-    added: [PERILLA_SEED],
-    disabled: JAPAN_UNUSED_GOODS
+    added: JAPAN_ADDED,
+    disabled: JAPAN_UNUSED_GOODS,
+    // Tobacco came at the end of the 16th century, haze-wax candles spread in the 17th; beer was brewed from the 1870s.
+    disabledUntil: { Tobacco: "maritimeEra", Candles: "maritimeEra", Beer: "industrialChemistryEra" }
   }
 };
 
 const getDisabledGoods = byEconomyRegion(region => new Set(REGION_GOODS[region].disabled));
 
-/** Whether the live map's region neither makes nor wants the good. */
+/** Whether the live map's region neither makes nor wants the good, or not yet. */
 export function isGoodDisabledInRegion(name: string): boolean {
-  return getDisabledGoods().has(name);
+  if (getDisabledGoods().has(name)) return true;
+  const until = REGION_GOODS[getEconomyRegionProfile()].disabledUntil?.[name];
+  return (
+    until !== undefined && historicalPeriodIndex(worldContext.options?.historicalPeriod) < historicalPeriodIndex(until)
+  );
 }

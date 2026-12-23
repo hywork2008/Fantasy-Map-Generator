@@ -11,6 +11,7 @@ import {
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
 import { getEffectiveCandleKgPerPerson, getEffectiveFootwearPairsPerPerson } from "./livestockBodyPolicy";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -66,7 +67,7 @@ export function isRuralTallowCandlesHomeDip(): boolean {
 export function isCountrysideGood(goodName: string): boolean {
   if (isFootwearGood(goodName)) return isFootwearForEveryone();
   if (goodName === "Tallow Candles") return isCandlesForEveryone() && !isRuralTallowCandlesHomeDip();
-  return goodName === "Candles" && isCandlesForEveryone();
+  return goodName === goodInRole("Candles") && isCandlesForEveryone();
 }
 
 /** Lots a person burns or wears out a year when the countryside buys too; undefined otherwise. */
@@ -75,7 +76,7 @@ export function getCountrysideAnnualLotsPerPerson(goodName: string): number | un
     return isCountrysideGood("Tallow Candles") ? getEffectiveCandleKgPerPerson() / CANDLE_KG_PER_LOT : undefined;
   }
   // The wax of the parish lights, town and country alike (docs/plan/church-wax.md).
-  if (goodName === "Candles") {
+  if (goodName === goodInRole("Candles")) {
     return isCandlesForEveryone() ? getMarketSettings().waxCandleKgPerPerson / CANDLE_KG_PER_LOT : undefined;
   }
   return getFootwearAnnualLotsPerPerson(goodName);

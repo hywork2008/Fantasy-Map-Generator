@@ -87,7 +87,14 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "tailoring",
     peoplePerThousandUrban: { min: 20, max: 40, inlandTypicalPerThousand: 30 },
-    goodNames: ["Garments", "Wool Garments", "Undyed Wool Garments", "Linen Garments", "Fine Wool Garments"],
+    goodNames: [
+      "Garments",
+      "Wool Garments",
+      "Undyed Wool Garments",
+      "Linen Garments",
+      "Ramie Garments",
+      "Fine Wool Garments"
+    ],
     guildDomain: "textiles",
     sources: ["E1 tailors, hatters, hosiers 6.6% of urban employed"]
   },
@@ -101,6 +108,7 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
       "Fine Wool Cloth",
       "Scarlet Cloth",
       "Linen",
+      "Ramie Cloth",
       "Wool Blankets",
       "Sails"
     ],
@@ -264,7 +272,7 @@ export const OCCUPATIONAL_CALIBRATION: readonly OccupationalCalibrationRow[] = [
   {
     pool: "chandlery",
     peoplePerThousandUrban: { min: 1, max: 4, inlandTypicalPerThousand: 2 },
-    goodNames: ["Candles", "Tallow Candles", "Soap", "Castile Soap", "Potash"],
+    goodNames: ["Candles", "Lamp Oil", "Tallow Candles", "Soap", "Castile Soap", "Potash"],
     guildDomain: "victualling",
     sources: [
       "F1 candle makers 0.27 × shoemakers (4/1000), local share with soap boilers; the tallow chandlers also boiled soap (docs/plan/town-soap.md §3.4)"

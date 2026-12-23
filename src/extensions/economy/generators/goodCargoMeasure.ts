@@ -103,6 +103,7 @@ const MEASURED_SLOT_GOODS: ReadonlySet<string> = new Set([
   "Perfume",
   "Silk",
   "Woad",
+  "Indigo",
   "Madder",
   "Kermes",
   "Furs",
@@ -118,6 +119,7 @@ const MEASURED_SLOT_GOODS: ReadonlySet<string> = new Set([
   "Soap",
   "Castile Soap",
   "Candles",
+  "Lamp Oil",
   "Tallow Candles",
   // Textiles, flour and bread, priced by weight with the slot switch (§21).
   "Wool",
@@ -132,12 +134,14 @@ const MEASURED_SLOT_GOODS: ReadonlySet<string> = new Set([
   "Fine Wool Garments",
   "Garments",
   "Linen Garments",
+  "Ramie Garments",
   "Flour",
   "Bread",
   // Salt, priced by weight with the slot switch (§22).
   "Salt",
   // Linen, in the 200 kg bale that keeps a lot's value (§24).
   "Linen",
+  "Ramie Cloth",
   // Ink, in the 120 L barrel that keeps a lot's value (§25).
   "Ink",
   // Beeswax and candles, priced by weight (§26).

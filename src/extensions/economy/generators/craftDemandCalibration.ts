@@ -5,7 +5,8 @@
 
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { getMarketSettings } from "@/simulation/marketSettings";
-import { byEconomyRegion, byRegionalNeeds, type PerPersonNeeds } from "@/simulation/regionalNeeds";
+import { byEconomyRegion, getPerPersonNeeds, type PerPersonNeeds } from "@/simulation/regionalNeeds";
+import { goodInRole, sharedGoodOf } from "@/simulation/regionGoodRoles";
 import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
@@ -766,7 +767,13 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
 ];
 
 /** The rows of the live map's economy region. */
-export const getGoodDemandCalibrations = byRegionalNeeds(buildGoodDemandCalibrations);
+export const getGoodDemandCalibrations = byEconomyRegion((region): readonly GoodDemandCalibrationRow[] =>
+  // A region's own good takes the row of the good whose part it plays.
+  buildGoodDemandCalibrations(getPerPersonNeeds(region)).map(row => ({
+    ...row,
+    goodName: goodInRole(row.goodName, region)
+  }))
+);
 const getCalibrationByGood = byEconomyRegion(
   region => new Map(getGoodDemandCalibrations(region).map(row => [row.goodName, row]))
 );
@@ -869,7 +876,8 @@ const TAILORED_WARDROBE_GOODS: ReadonlySet<string> = new Set([
   "Garments",
   "Wool Garments",
   "Undyed Wool Garments",
-  "Linen Garments"
+  "Linen Garments",
+  "Ramie Garments"
 ]);
 const WARDROBES_PER_LOT = 1000;
 /**
@@ -884,6 +892,7 @@ const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
   "Wool Cloth",
   "Undyed Wool Cloth",
   "Linen",
+  "Ramie Cloth",
   "Fine Wool Cloth",
   "Scarlet Cloth"
 ]);
@@ -900,11 +909,13 @@ export function getLaborPointsPerLotAtDefaultRate(goodName: string): number | un
   if (SMITH_IRON_GOODS.has(goodName) && kg > 0)
     return (settings.smithIronLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
   if (TAILORED_WARDROBE_GOODS.has(goodName) && kg > 0) {
-    const share = goodName === "Linen Garments" ? LINEN_WARDROBE_TAILORING_SHARE : 1;
+    const share = goodName === "Linen Garments" || goodName === "Ramie Garments" ? LINEN_WARDROBE_TAILORING_SHARE : 1;
     return (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * share) / PERSON_DAYS_PER_LABOR_POINT;
   }
   const authored =
-    getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ?? UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName];
+    getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ??
+    UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName] ??
+    UNCALIBRATED_LABOR_POINTS_PER_LOT[sharedGoodOf(goodName)];
   if (authored != null && SPUN_CLOTH_GOODS.has(goodName) && kg > 0)
     return authored + (settings.spinningLaborDaysPerKg * kg) / PERSON_DAYS_PER_LABOR_POINT;
   return authored;

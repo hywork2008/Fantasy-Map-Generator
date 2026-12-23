@@ -65,6 +65,8 @@
 - **家で食べる蜂蜜**（`fmg-household-honey-kg`、共通の既定1 kg）: 日本の既定を0にした【モデル】。
 - 新しい試験 [japanUnusedGoods.test.ts](../../src/extensions/economy/generators/japanUnusedGoods.test.ts): 品の名前が表にあること、残した品が必ず作れること、保存食に牛を使わないこと。
 
+（2026-12-24 の追記: 亜麻・リネン・大青も止め、代わりに日本の品を足した。ビール・蝋燭・たばこは、後の時代に使えるようにした。[clothing-light-sake-japan.md](clothing-light-sake-japan.md) §3）
+
 残したもの:
 
 - **ほかの品の代わりをしている品**: `Beer`（酒）、`Linen`（麻布の代わり）、`Woad`（藍の代わり）、`Candles`（寺の灯り）、ヨーロッパの武具。

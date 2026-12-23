@@ -1,6 +1,7 @@
 import type { PerPersonNeed, PerPersonNeedId } from "@/data/perPersonNeeds";
 import type { AcreageTable, CropClimateBand } from "@/types/cropAcreage";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { MarketSettings } from "./marketSettings";
 
 /**
@@ -46,6 +47,14 @@ export interface EconomyRegionData {
    * and beef cattle beside the oxen, and herds of cattle on open grassland and wet hills.
    */
   readonly herds?: RegionHerds;
+  /**
+   * The region's own good for what a shared good does in Europe, by the shared good's name: what the code asks of
+   * the one it asks of the other (`goodInRole`), and shared recipes take it. The shared good is another thing, so
+   * the region disables it, for good or until it came (regionGoods.ts).
+   */
+  readonly goodRoles?: Readonly<Record<string, string>>;
+  /** Drinks that came beside the region's own (brewedDrinks.ts). */
+  readonly laterDrinks?: Readonly<Record<string, LaterDrink>>;
   /** Wains of grain in 1,000 L of the brewers' drink. Absent = ale's (foodLots.ts). */
   readonly grainLotsPerDrinkLot?: number;
   /**
@@ -55,6 +64,14 @@ export interface EconomyRegionData {
   readonly drinkFollowsGrainPrice?: boolean;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
+}
+
+/** A drink the towns took up beside the region's own, and when. */
+export interface LaterDrink {
+  /** The crops its brewers take. */
+  readonly grains: readonly string[];
+  /** Litres an adult of the towns a year, by period; none before the first one named. */
+  readonly litersPerAdult: Readonly<Partial<Record<HistoricalPeriod, number>>>;
 }
 
 export interface RegionHerds {
@@ -88,7 +105,7 @@ const JAPAN_WARM: AcreageTable = { Rice: 62, Barley: 26, Wheat: 13, Millet: 16, 
 const JAPAN_COLD: AcreageTable = { Rice: 52, Barley: 11, Wheat: 4, Millet: 24, Soybeans: 12, Buckwheat: 6 };
 
 /**
- * Sake (the Beer good): the Goshu no Nikki's yanagi-zake took water of 75% of its rice's weight, about 0.8 L of
+ * Sake: the Goshu no Nikki's yanagi-zake took water of 75% of its rice's weight, about 0.8 L of
  * sake a kilogram of polished rice, so 1,000 L took about 3 wains of brown rice (clothing-light-sake-japan.md §2.3).
  */
 const JAPAN_SAKE_RICE_LOTS = 3;
@@ -125,8 +142,18 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
         reference:
           "about 1,660 kcal a head from grain and pulses in 1874-77, 1,850 in all by Kito's higher count (Shigematsu 2022); staple-crops-japan.md §4.4"
       },
-      townAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE },
-      ruralAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE },
+      townAle: {
+        goods: ["Sake"],
+        amount: JAPAN_SAKE_LITERS_PER_ADULT,
+        certainty: "model",
+        reference: JAPAN_SAKE_REFERENCE
+      },
+      ruralAle: {
+        goods: ["Sake"],
+        amount: JAPAN_SAKE_LITERS_PER_ADULT,
+        certainty: "model",
+        reference: JAPAN_SAKE_REFERENCE
+      },
       // Goods Japan did not use (regionGoods.ts JAPAN_UNUSED_GOODS); what stands in their place comes later.
       urbanMeat: NOT_USED,
       fixedCheese: NOT_USED,
@@ -143,6 +170,7 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       tallowCandles: NOT_USED,
       // Hemp and ramie cloth for nearly all: about one tan of 750 g a person a year with the cotton.
       linenClothing: {
+        goods: ["Ramie Garments"],
         amount: 0.54,
         certainty: "model",
         reference: "about a tan of cloth a head, three being thought too many; clothing-light-sake-japan.md §4.1"
@@ -152,8 +180,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
         certainty: "model",
         reference: "the few in cotton before it spread; clothing-light-sake-japan.md §4.1"
       },
-      // Lamp oil under the Candles good: temples, halls and towns; country people burned pine and slept early.
+      // Temples, halls and towns; country people burned pine and slept early.
       waxCandles: {
+        goods: ["Lamp Oil"],
         amount: 0.2,
         certainty: "model",
         reference: "under the 0.46 L a head Osaka alone shipped in 1698; clothing-light-sake-japan.md §4.2"
@@ -165,6 +194,22 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
     // The staple's sources count grain and pulses only: fish and wild food came on top (staple-crops-japan.md §6.8).
     rationIsGrainOnly: true,
+    goodRoles: {
+      Beer: "Sake",
+      Flax: "Ramie",
+      Linen: "Ramie Cloth",
+      "Linen Garments": "Ramie Garments",
+      Woad: "Indigo",
+      Candles: "Lamp Oil"
+    },
+    // Beer brewed in Japan over its adults: 5,900 kL in 1896, 312,000 in 1939, 7.1 million in 1994; rough means of
+    // the periods (clothing-light-sake-japan.md §4.4).
+    laterDrinks: {
+      Beer: {
+        grains: ["Barley"],
+        litersPerAdult: { industrialChemistryEra: 0.5, petroleumEra: 4, rocketryEra: 55 }
+      }
+    },
     drinkStandsInForWater: false,
     grainLotsPerDrinkLot: JAPAN_SAKE_RICE_LOTS,
     drinkFollowsGrainPrice: true,

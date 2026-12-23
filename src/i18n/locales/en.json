@@ -1473,18 +1473,14 @@
   },
   "economy": {
     "goods": {
-      "regionNames": {
-        "japanSengoku": {
-          "Beer": "Sake",
-          "Flax": "Ramie",
-          "Linen": "Hemp cloth",
-          "Linen Garments": "Hemp garments",
-          "Woad": "Indigo",
-          "Candles": "Lamp oil",
-          "Perilla Seed": "Perilla seed"
-        }
-      },
       "names": {
+        "Sake": "Sake",
+        "Ramie": "Ramie",
+        "Ramie Cloth": "Ramie cloth",
+        "Ramie Garments": "Ramie garments",
+        "Indigo": "Indigo",
+        "Lamp Oil": "Lamp oil",
+        "Perilla Seed": "Perilla seed",
         "Alum": "Alum",
         "Alumina": "Alumina",
         "Aluminum": "Aluminum",

@@ -24,12 +24,21 @@ import {
   getDrinkPlentyMultiplier,
   getTownAleLitersPerAdultYear
 } from "./aleDemand";
+import {
+  type BrewedDrink,
+  getDrunkBrewedDrinks,
+  getLaterDrinkLiters,
+  getMainBrewedDrink,
+  isBrewedDrink
+} from "./brewedDrinks";
 import { closeTownIncomeMonth, debitHouseholdWealth, getMeanTownMonthlyIncome } from "./burgMarketLedgers";
 import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
 import {
+  GRAIN_LOTS_PER_BEER_LOT,
   getAleTargets,
+  getGrainLotsPerBeerLot,
   getGrapeTargets,
   getOrchardTargets,
   getWineTargets,
@@ -89,6 +98,7 @@ const TRACKED_GOODS = new Set([
   "Raisins",
   "Wine",
   "Beer",
+  "Sake",
   "Apples",
   "Pears",
   "Cider",
@@ -401,6 +411,27 @@ export function getAleDemandSnapshot(market: Market): AleDemandSnapshot {
   return aleDemandByMarket.get(market.i) ?? calculateAleDemand(market);
 }
 
+/** A brewed drink's lots a month: the ale demand's for the region's main one, its own litres for a later one. */
+function getBrewedDrinkDemand(market: Market, name: BrewedDrink): number {
+  if (name === getMainBrewedDrink()) return getAleDemandSnapshot(market).monthlyDemand;
+  const liters = getLaterDrinkLiters(name);
+  return liters > 0
+    ? (getMarketTownPeople(market) * getAleTargets().adultShare * liters) / 12 / LITERS_PER_BEER_LOT
+    : 0;
+}
+
+/** Wains of grain the market's brewers take a year, for every drink they brew. */
+export function getAnnualBrewingGrain(market: Market): number {
+  return getDrunkBrewedDrinks().reduce(
+    (sum, name) =>
+      sum +
+      getBrewedDrinkDemand(market, name) *
+        12 *
+        (name === getMainBrewedDrink() ? getGrainLotsPerBeerLot() : GRAIN_LOTS_PER_BEER_LOT),
+    0
+  );
+}
+
 /**
  * The towns' mead: their adults' litres a year, brewed from the market's honey. Country people made
  * theirs at home within the household honey, and the wine country drinks wine (docs/plan/mead.md §3).
@@ -598,7 +629,8 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
       return imported + getWineCountryExtraDemand(market) * getWineCountryShare(market);
     }
     case "Beer":
-      return getAleDemandSnapshot(market).monthlyDemand;
+    case "Sake":
+      return getBrewedDrinkDemand(market, goodName);
     case "Honey":
       return (people * getHouseholdHoneyKilograms()) / 12 / GOOD_MEASURES.Honey.kg;
     case "Mead":
@@ -737,7 +769,7 @@ export function getFoodProcessingProductionHeadroom(
   privateInventory: number
 ): number {
   if (
-    goodName !== "Beer" &&
+    !isBrewedDrink(goodName) &&
     goodName !== "Cheese" &&
     goodName !== "Raisins" &&
     goodName !== "Wine" &&
@@ -753,7 +785,7 @@ export function getFoodProcessingProductionHeadroom(
     ? getOrchardTargets().reserveMonths
     : goodName === "Mead"
       ? MEAD_TARGETS.reserveMonths
-      : goodName === "Beer"
+      : isBrewedDrink(goodName)
         ? BEER_RESERVE_MONTHS
         : goodName === "Wine"
           ? getWineTargets().reserveMonths
@@ -1091,7 +1123,7 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
   const available = Math.max(0, marketGood?.stock ?? 0);
   let consumed = Math.min(available, remainingDemand);
   // Ale, mead and town soap are the towns' alone, and so are the fresh grapes sent to the market.
-  const townsOnly = goodName === "Beer" || goodName === "Mead" || goodName === "Grapes" || isTownSoapGood(goodName);
+  const townsOnly = isBrewedDrink(goodName) || goodName === "Mead" || goodName === "Grapes" || isTownSoapGood(goodName);
   // The countryside's part of the take: its share of the people's demand, less what the producing cells already ate.
   let ruralShare = 0;
   if (!townsOnly && consumed > 0) {
@@ -1130,7 +1162,7 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
     containers.wineCasksInService -= returned;
     containers.cumulativeWineCaskReturns += returned;
   }
-  if (goodName === "Beer" && consumed > 0 && market.returnableContainerLedger) {
+  if (isBrewedDrink(goodName) && consumed > 0 && market.returnableContainerLedger) {
     const containers = market.returnableContainerLedger;
     const returned = Math.min(containers.beerCasksInService ?? 0, consumed);
     containers.beerCasksInService = (containers.beerCasksInService ?? 0) - returned;
@@ -1263,13 +1295,14 @@ export function settleFoodProcessingHouseholds(): void {
     const whiteUnmet = drawHouseholdDemand(market, WHITE_SOAP, getMonthlyHouseholdDemand(market, WHITE_SOAP), payment);
     drawHouseholdDemand(market, SOFT_SOAP, getMonthlyHouseholdDemand(market, SOFT_SOAP) + whiteUnmet, payment);
     const aleDemand = getAleDemandSnapshot(market);
-    const beerLedger = getGoodLedger(market, "Beer");
+    const beerLedger = getGoodLedger(market, getMainBrewedDrink());
     if (beerLedger) {
       beerLedger.baselineHouseholdDemand = aleDemand.baselineDemand;
       beerLedger.waterSafetyDemand = aleDemand.waterSafetyDemand;
       beerLedger.drinkingWaterRisk = aleDemand.drinkingWaterRisk;
     }
-    drawHouseholdDemand(market, "Beer", aleDemand.monthlyDemand, payment);
+    for (const name of getDrunkBrewedDrinks())
+      drawHouseholdDemand(market, name, getBrewedDrinkDemand(market, name), payment);
     drawTownYardBirdDemand(market, payment);
     drawSecondaryPreservedFoodDemand(market, payment);
     rollContainerFillRate(ensureContainerCirculation(market));

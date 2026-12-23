@@ -48,6 +48,7 @@ vi.mock("./foodProcessingLedger", () => ({
     monthlyDemand: 0,
     drinkingWaterRisk: 0
   })),
+  getAnnualBrewingGrain: vi.fn(() => 0),
   refreshAleHouseholdDemand: vi.fn()
 }));
 
@@ -66,7 +67,7 @@ import {
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "@/extensions/economy/economyContext";
-import { getAleDemandSnapshot } from "./foodProcessingLedger";
+import { getAnnualBrewingGrain } from "./foodProcessingLedger";
 
 describe("FoodProduction", () => {
   let mockWorldContext: any;
@@ -160,12 +161,7 @@ describe("FoodProduction", () => {
   });
 
   it("does not count the brewers' grain as the eaters' stock when sizing imports", () => {
-    vi.mocked(getAleDemandSnapshot).mockReturnValue({
-      baselineDemand: 500,
-      waterSafetyDemand: 0,
-      monthlyDemand: 500,
-      drinkingWaterRisk: 0
-    });
+    vi.mocked(getAnnualBrewingGrain).mockReturnValue(500 * 12);
 
     FoodProduction.generateQuarterlyLedger(0);
 
@@ -329,12 +325,7 @@ describe("FoodProduction", () => {
     vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([20]));
-    vi.mocked(getAleDemandSnapshot).mockReturnValue({
-      baselineDemand: 0.1,
-      waterSafetyDemand: 0,
-      monthlyDemand: 0.1,
-      drinkingWaterRisk: 0
-    });
+    vi.mocked(getAnnualBrewingGrain).mockReturnValue(0.1 * 12);
 
     FoodProduction.generateQuarterlyLedger(0);
 
@@ -403,12 +394,7 @@ describe("FoodProduction", () => {
     vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([20]));
-    vi.mocked(getAleDemandSnapshot).mockReturnValue({
-      baselineDemand: 0.1,
-      waterSafetyDemand: 0,
-      monthlyDemand: 0.1,
-      drinkingWaterRisk: 0
-    });
+    vi.mocked(getAnnualBrewingGrain).mockReturnValue(0.1 * 12);
 
     FoodProduction.generateQuarterlyLedger(0);
 
@@ -477,12 +463,7 @@ describe("FoodProduction", () => {
     vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
     vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([40]));
     // Brewing demand only (no urban eaters): brewing cap should buy Barley, not Peas.
-    vi.mocked(getAleDemandSnapshot).mockReturnValue({
-      baselineDemand: 0.2,
-      waterSafetyDemand: 0,
-      monthlyDemand: 0.2,
-      drinkingWaterRisk: 0
-    });
+    vi.mocked(getAnnualBrewingGrain).mockReturnValue(0.2 * 12);
 
     for (let month = 1; month <= 12; month++) FoodProduction.generateMonthlyLedger(month, month - 1);
 

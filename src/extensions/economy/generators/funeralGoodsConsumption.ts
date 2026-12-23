@@ -10,6 +10,7 @@
 import { getGoods, getMarketById, getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
 import type { FuneralMaterialDemand } from "@/extensions/hostCore";
 import { takePendingFuneralMaterials } from "@/extensions/hostCore";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { harvestWood } from "./forestStock";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";
@@ -61,7 +62,7 @@ export function consumeFuneralMaterialsFromPending(
   if (!marketColumn?.length) return 0;
   const wood = goodByNames(WOOD_NAMES);
   const stone = goodByNames(STONE_NAMES);
-  const linen = goodByNames(LINEN_NAMES);
+  const linen = goodByNames(LINEN_NAMES.map(name => goodInRole(name)));
   const incense = goodByNames(INCENSE_NAMES);
   const { pack } = getWorldContext();
 

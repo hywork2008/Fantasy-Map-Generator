@@ -19,7 +19,8 @@ const DEFAULT_GOODS_UNIT_FLAVORS: Readonly<Record<string, GoodsUnitFlavor>> = {
   Boots: { itemsPerUnit: 20, itemNoun: "pairs" },
   Bread: { itemsPerUnit: 20, itemNoun: "loaves" },
   Wine: { retailReference: { label: "cup", copperPrice: 1 } },
-  Beer: { retailReference: { label: "cup", copperPrice: 1 } }
+  Beer: { retailReference: { label: "cup", copperPrice: 1 } },
+  Sake: { retailReference: { label: "cup", copperPrice: 1 } }
 };
 
 /** Returns flavour only for the named shipped catalogue good. */

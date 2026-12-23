@@ -13,7 +13,7 @@ import type { Market } from "./marketTypes";
 export const DRINK_CONTAINERS = ["Barrels", "Ceramics", "Glass"] as const;
 export type DrinkContainer = (typeof DRINK_CONTAINERS)[number];
 
-export const RETURNABLE_DRINKS = ["Beer", "Cider", "Perry", "Mead", "Wine"] as const;
+export const RETURNABLE_DRINKS = ["Beer", "Sake", "Cider", "Perry", "Mead", "Wine"] as const;
 export type ReturnableDrink = (typeof RETURNABLE_DRINKS)[number];
 
 const WAIN_KG = STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED;
@@ -21,6 +21,7 @@ const WAIN_KG = STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED;
 /** Litres a market lot holds: the 1,000 L tun, or the 200 L wine cask. */
 export const DRINK_LOT_LITERS: Readonly<Record<ReturnableDrink, number>> = {
   Beer: 1_000,
+  Sake: 1_000,
   Cider: 1_000,
   Perry: 1_000,
   Mead: 1_000,
@@ -55,6 +56,7 @@ export const CONTAINER_PROFILES: Readonly<Record<DrinkContainer, ContainerProfil
  */
 export const DRINK_CONTAINER_CHOICES: Readonly<Record<ReturnableDrink, readonly DrinkContainer[]>> = {
   Beer: ["Barrels", "Ceramics"],
+  Sake: ["Barrels", "Ceramics"],
   Cider: DRINK_CONTAINERS,
   Perry: DRINK_CONTAINERS,
   Mead: DRINK_CONTAINERS,

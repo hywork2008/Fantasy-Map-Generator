@@ -25,6 +25,7 @@ import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/tec
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
 import { byEconomyRegion } from "@/simulation/regionalNeeds";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import type { BiomeTag } from "@/types/biome";
 import { DEFAULT_ECONOMY_REGION_PROFILE, type EconomyRegionProfile } from "@/types/economyRegion";
 import { GROSS_FOOD_NEED } from "./foodConstants";
@@ -4224,7 +4225,10 @@ export const getCatalogueRows = byEconomyRegion((region): readonly GoodData[] =>
     const demand = FRESH_FOOD_DEMAND[good.name];
     const freshFood = good.freshFood &&
       demand && { ...good.freshFood, householdDemandPerPopulationMonth: demand(region) };
-    return { ...good, ...(freshFood && { freshFood }), ...overrides[good.name] };
+    const recipes = good.recipes?.map(recipe =>
+      Object.fromEntries(Object.entries(recipe).map(([name, units]) => [goodInRole(name, region), units]))
+    );
+    return { ...good, ...(recipes && { recipes }), ...(freshFood && { freshFood }), ...overrides[good.name] };
   });
   return [...shared, ...added];
 });

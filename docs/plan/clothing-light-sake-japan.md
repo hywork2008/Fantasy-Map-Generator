@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-24 |
-| 状態 | 2026-12-24、実装して計測した。衣服は要る量の79〜83%、灯りと酒は要る量が作られる。基準の指標は幅に入ったまま |
+| 状態 | 2026-12-24、実装して計測した。同日、名前だけを差し替えていた品を、独立した品に作り直した（§3、ユーザーの指摘）。衣服は要る量の約8割、灯りと酒は要る量が作られる。基準の指標は幅に入ったまま |
 | 目的 | 経済の地域 `japanSengoku` の衣服を麻に、灯りを植物の油に、酒を米の酒にする |
 | 範囲 | 麻と木綿の布と衣服、荏胡麻の油、酒の米・値・飲む量、画面での品の名前。履物・寝具・絹・味噌・醤油・茶は扱わない |
 | 関連 | [economy-calibration-standard-japan.md](economy-calibration-standard-japan.md) §3.2（参考の値段）、[unused-goods-japan.md](unused-goods-japan.md) §5（この段階に渡したこと）、[staple-crops-japan.md](staple-crops-japan.md) §7.1（酒の方針）、[garden-flax-hemp.md](garden-flax-hemp.md)（家の畑の繊維の仕組み） |
@@ -54,19 +54,21 @@
 
 ## 3. 品の扱い
 
-新しい品を1つずつ足す代わりに、同じ働きをする今の品の値・作り方・量を日本用に変え、**画面の名前だけを日本のものにした**。計算・保存・レシピは元の名前（識別子）のままである。
+日本の酒・麻布・藍などは、ヨーロッパの似た品とは**別の品**にした。初めは `Beer` などの画面の名前だけを差し替えたが、原料も物も違い、後の時代に酒とビールを並べて置けないので、作り直した（2026-12-24、ユーザーの指摘）。
 
-| 識別子 | 日本の地図での名前 | 中身 |
-| --- | --- | --- |
-| `Flax` | 苧麻 | 家の畑と、売り買いされる青苧。大麻も含む |
-| `Linen` | 麻布 | |
-| `Linen Garments` | 麻の衣服 | |
-| `Woad` | 藍 | |
-| `Beer` | 酒 | |
-| `Candles` | 灯明の油 | 100 kg の油 |
-| `Perilla Seed`（新設） | 荏胡麻 | 日本だけの品 |
+| 日本だけの品 | 名前 | 原料 | ヨーロッパで同じ役をする品 |
+| --- | --- | --- | --- |
+| `Sake` | 酒 | 米 | `Beer`（ビール、麦） |
+| `Ramie` | 苧麻 | 家の畑と、売り買いされる青苧。大麻も含む | `Flax`（亜麻） |
+| `Ramie Cloth` | 麻布 | 苧麻 | `Linen`（リネン） |
+| `Ramie Garments` | 麻の衣服 | 麻布 | `Linen Garments` |
+| `Indigo` | 藍 | 畑（日本の雨に合わせた適性） | `Woad`（大青） |
+| `Lamp Oil` | 灯明の油 | 荏胡麻 | `Candles`（蝋燭） |
+| `Perilla Seed` | 荏胡麻 | 山野と畑 | — |
 
-名前は `economy.goods.regionNames` に置き、品の名前を引く時に差し替える（[regionGoodNames.ts](../../src/i18n/regionGoodNames.ts)）。`Cloth`・`Garments`（木綿と厚い麻）は元の名前のまま。
+- **役の表**（`goodRoles`、[economyRegionData.ts](../../src/simulation/economyRegionData.ts)）: 「町の人の普段の酒」「葬式の布」などの計算は、`goodInRole()`（[regionGoodRoles.ts](../../src/simulation/regionGoodRoles.ts)）で、その地域の品を引く。共通のレシピ（墨・美術品・鎧）の材料も同じ表で読み替える。
+- 日本では、役を譲った共通の品を使わない。
+- **後の時代に来た品**（`disabledUntil`）: ビールは1880年ごろ（`industrialChemistryEra`）、蝋燭とたばこは1600年ごろ（`maritimeEra`）から使える。時代は地図の `historicalPeriod` で決まる。
 
 ## 4. 決めた値
 
@@ -98,6 +100,18 @@
 - 大人1人 年12.1 L。1人が酒に使う米 約11 kg は、主食の設計書のまま。
 - 飲む量は、米の値段の比の2乗に反比例し、普段の0〜1.5倍（`drinkFollowsGrainPrice`）【モデル】。2026-12-23 の方針「濁り酒・地酒は米に余裕がある時に飲む」にあたる。
 
+### 4.4 後の時代のビール
+
+ビールが来た後は、酒とは別に、町の大人がビールを飲む（`laterDrinks`）。市場は、醸造のために米と大麦の両方を取り置く。
+
+| 時代 | 大人1人の量（年） | 元 |
+| --- | --- | --- |
+| 1880〜1910年 | 0.5 L | 1896年 約5,900 kL、1912年 約35,400 kL【検索】 |
+| 1910〜1950年 | 4 L | 1939年 312,198 kL（戦前の最高）【検索】 |
+| 1950〜2000年 | 55 L | 1994年 710万 kL（最高）【検索】 |
+
+生産量を、その年のおよその人口と大人の割合（65%）で割り、時代の平均のおよその値にした【推計】。酒の量は、どの時代も1550年の値のままである。
+
 ## 5. 計測
 
 条件は [wages-rice-price-japan.md](wages-rice-price-japan.md) §3 と同じ。地図は作り直した。前は使わない品の段階の後。
@@ -120,6 +134,10 @@
 - 工房の仕事の量は、毛織物が無くなる前の水準（約400 → 約460〜490点）に戻った。
 - ヨーロッパの地図は変わらない（`npm run economy:baseline` が全て一致）。
 
+- 上の表は、名前だけを差し替えていた時の値である。**独立した品にした後も、ほぼ同じ**だった: GDP 331・372・321 kg、第1次産業 60・54・62%、工業 20・14・19%、酒の米 10.8〜10.9 kg、4104の5年目の食料の不足 0.8%。
+- **1980年の日本の地図**（`rocketryEra`、シード4102、12か月）で、ビール 約24,000樽（大麦）と酒 約8,400樽（米）が別々に造られ、両方が飲まれた。
+- 産物エディターの画面で、日本だけの7品が並び、ビール・亜麻・リネン・大青・蝋燭が1550年に出ないことを確かめた。
+
 ### 5.2 直した不具合: 町で買い物をしない農家
 
 途中の計測で、4104の東奥羽の町の食料の31〜36%が、お金が無くて買えなくなった（3年目）。
@@ -135,7 +153,8 @@
 3. **荏胡麻と苧麻の値段が上限に張り付く。** 在庫が使う量の8か月分ほどあっても、値の約3倍である。値の小さい品を工房が何千ロットも買うたびに、1ロットごとに値段が上がる作りのためとみられる（確かめていない）。油の値段も値の約2.5倍になる。
 4. 糸づくりと織りの手間は史料よりはるかに短い。史料のとおりにすると、1人1反でも農家の女性の1年の大半を使う計算になるので、粗い麻布の手間の史料を探す。
 5. 5年目の近畿のお金の不足は、前の段階と同じ（年貢と、畿内が売る品の段階で扱う）。
-6. 画面の名前の差し替えは試験で確かめただけで、ブラウザの画面では見ていない。
+6. **後の時代の日本は、まだ作れていない。** 後の時代に使えるようにしたのはビール・蝋燭・たばこの3品だけで、肉・牛乳・石鹸・毛織物・革靴・パン・じゃがいもなどは、現代の日本の地図でも止まったままである。止めるのを外すだけでは、ヨーロッパの1300年の量（農村の1人に羊3.5頭など）で増えるので、時代ごとの量を決めてから外す。
+7. 藍は作る量が使う量の約7倍あり、値段は上限に張り付いている（3と同じ理由とみられる）。
 
 ## 7. これまでの地図
 
@@ -147,6 +166,7 @@
 - 蟹井英敬「日本酒の文化・伝統性の言説の確立について」『税務大学校論叢』113（2024年）[PDF](https://www.nta.go.jp/about/organization/ntc/kenkyu/ronsou/113/03/03.pdf)【直読: 『延喜式』の表】
 - 尾高煌之助「維新以降における木綿と絹の相克」『経済研究』49-2（1998年）[PDF](https://econ-review.ier.hit-u.ac.jp/wp-content/uploads/files/1998-49/keizaikenkyu4902134.pdf)【直読: 棉花の生産量】
 - 苧麻と木綿: [麻から木綿への変化（島根大学）](https://www.ipc.shimane-u.ac.jp/food/kobayasi/hempcotton.html)、[日本の綿花栽培](https://iroai.jp/cottonjp/)、[昭和村のからむし](https://naruko-no.com/20180722/)、[木綿栽培と綿織物業（岸和田市立図書館）](https://www.city.kishiwada.lg.jp/site/toshokan/saihakken-momen.html)、[綿作の試算](https://yrekitan.exblog.jp/30480481/)【検索】
+- ビール: [キリン歴史ミュージアム](https://kirin.co.jp/entertainment/museum/history/kaisetsu/bk_04.html)、[日刊経済通信社](https://www.nikkankeizai.co.jp/images/book/tokei-zokan/2024_sample.pdf)、[酒類の市場規模の推移](https://the-shashi.com/market/beverage/liquor/)【検索】
 - 灯り: [大坂の積み出し（アジア経済研究所）](https://d-arch.ide.go.jp/je_archive/society/wp_unu_jpn59.html)、[油座（コトバンク）](https://kotobank.jp/word/%E6%B2%B9%E5%BA%A7-26837)、[江戸時代の照明](https://edo-g.com/blog/2016/02/shomei.html)【検索】
 
 ## 9. 全量の出力
@@ -167,3 +187,22 @@
 | `wages-4102.jsonl` | 9285246b0b18fdde0fc7fa096c9767ecde6022466d44349e62c391acd8e3a2af |
 | `wages-4103.jsonl` | 8caf3e046e0b4fd73701c27cb5cd9d5289ade541bce798a15c98549790330de2 |
 | `wages-4104.jsonl` | e997de32dfbff9b2b04205825c70258245a31e9d085d6c7ca9a9b3428e3e0095 |
+
+独立した品にした後の出力は `docs/analytics/raw/japan-own-goods-20261224/`（`modern` と `flows-modern` は1980年）。
+
+| ファイル | SHA-256 |
+| --- | --- |
+| `maps/world-4102.fmg` | e8ac69dd45809eadc2496d259bf14aa62197b7df219528979a475c192c9580f8 |
+| `maps/world-4103.fmg` | 44b8826e50ecea0a9023ceb74eae94297b35cf668ec3b4e87b2a80434dd4cf68 |
+| `maps/world-4104.fmg` | 4b0f31bd8b23a78f4960b0bc1067628be5cbdd0584793cf515f337acaa0de652 |
+| `modern/world-4102.fmg` | 2565d7cb5ec5a94c93d3b2377c3d110eb9a350e0286a2a5a6a1d777980262486 |
+| `flows-4102.jsonl` | c8cf80c78cf26f6713acaa17c94f61f559f77cc337798850e2cfe6bae48a47e8 |
+| `flows-4103.jsonl` | 26a5a262d72297ac3b610f8e273cf8abae049edee16d13c32c82d221c66f02b7 |
+| `flows-4104.jsonl` | 4acf3103892d2adc4f288386a4c0e09ac1c7ec2dd001f763f5f54dd4be20b8aa |
+| `flows-modern.jsonl` | 040d4a8cfe14d97884f7d157c34b7d22f1a90b4b8717c7fbdfa176394449e779 |
+| `staples-4102.jsonl` | 542294d9f983711e8bcac0dfca48a53b6635cedd3f7a1b476aa729bd0ddef8ff |
+| `staples-4103.jsonl` | 66840aa0761a67e92a09bd6bf01561a39284749f9d75ce90b9cf740e7614b378 |
+| `staples-4104.jsonl` | c952255b954f479744b38b91149005cbd4361eda200831452b485222cf3dbacf |
+| `wages-4102.jsonl` | c023c5b3093a2ab5396f825dd74aeb69374583a0142e00b04501174d12738175 |
+| `wages-4103.jsonl` | 4bbac109579899c3723c73a1d5814ca7d3de9425dab78e9779c3b8c7ec805897 |
+| `wages-4104.jsonl` | 819162a2ac6d651ef4347fe09242f51c0921eb2f2da1ae7d362447159e8b7c1a |

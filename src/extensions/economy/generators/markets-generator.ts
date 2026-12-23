@@ -505,6 +505,7 @@ const MERCHANT_ORDER_GOODS: ReadonlySet<string> = new Set([
   "Undyed Wool Garments",
   "Garments",
   "Linen Garments",
+  "Ramie Garments",
   "Wool Blankets"
 ]);
 

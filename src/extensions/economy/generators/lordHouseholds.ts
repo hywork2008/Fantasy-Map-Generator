@@ -19,6 +19,7 @@ import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { setLordPurseCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { isGoodEnabled } from "./goods-generator";
@@ -100,7 +101,7 @@ function seatBurg(key: string): Burg | undefined {
 }
 
 function goodsByName(names: readonly string[]): Good[] {
-  const wanted = new Set(names);
+  const wanted = new Set(names.map(name => goodInRole(name)));
   return getGoods().filter(good => wanted.has(good.name) && isGoodEnabled(good));
 }
 

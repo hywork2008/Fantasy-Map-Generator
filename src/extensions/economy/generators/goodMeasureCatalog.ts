@@ -222,6 +222,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Wine: byVolume("200 L cask", `${LITERS_PER_WINE_LOT} L`, LITERS_PER_WINE_LOT, 0.99, "cask", "code"),
   "Pomace Wine": byVolume("200 L cask", "200 L", 200, 1.0, "cask", "label"),
   Beer: byVolume("1,000 L ale tun", `${LITERS_PER_BEER_LOT} L`, LITERS_PER_BEER_LOT, 1.01, "cask", "code"),
+  Sake: byVolume("1,000 L sake tun", `${LITERS_PER_BEER_LOT} L`, LITERS_PER_BEER_LOT, 1, "cask", "code"),
   Cider: byVolume(
     "1,000 L cider tun",
     `${LITERS_PER_ORCHARD_DRINK_LOT} L`,
@@ -275,6 +276,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   // Bags are the salt bag's 60 kg.
   Salt: byMass("bag", `${SALT_KILOGRAMS_PER_BAG} kg`, SALT_KILOGRAMS_PER_BAG, 1.2, "sack", "code"),
   Woad: byMass("bag", "60 kg", SALT_KILOGRAMS_PER_BAG, 0.6, "sack", "model"),
+  Indigo: byMass("bag", "60 kg", SALT_KILOGRAMS_PER_BAG, 0.6, "sack", "model"),
   Madder: byMass("bag", "60 kg", SALT_KILOGRAMS_PER_BAG, 0.6, "sack", "model"),
   Kermes: byMass("bag", "60 kg", SALT_KILOGRAMS_PER_BAG, 0.6, "sack", "model"),
   Cocoa: byMass("bag", "60 kg", SALT_KILOGRAMS_PER_BAG, 0.55, "sack", "model"),
@@ -301,6 +303,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Cotton: byMass("bale", "200 kg", BALE_KG, 0.35, "bale", "model"),
   Wool: byMass("fleece", `${FLEECES_PER_WOOL_MARKET_LOT} fleeces`, WOOL_KG_PER_MARKET_LOT, 0.3, "bale", "code"),
   Flax: byMass("bundle", "25 kg", BUNDLE_KG, 0.2, "bundle", "model"),
+  Ramie: byMass("bundle", "25 kg", BUNDLE_KG, 0.2, "bundle", "model"),
   Reeds: byMass("bundle", "25 kg", BUNDLE_KG, 0.1, "bundle", "model"),
   "Medicinal herbs": byMass("bundle", "25 kg", BUNDLE_KG, 0.15, "bundle", "model"),
   Stockfish: byMass("bundle", "25 kg", BUNDLE_KG, 0.3, "bundle", "model"),
@@ -349,6 +352,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Leather: byMass("roll", "1 hide, 25 kg", 25, 0.8, "bale", "recipe"),
   Cloth: byMass("wardrobe bolt", "4 t ordinary finished fabric", 4000, 0.4, "bale", "recipe"),
   "Linen Garments": byMass("wardrobe lot", "1,000 lighter linen wardrobes, 2.16 t", 2160, 0.25, "bale", "model"),
+  "Ramie Garments": byMass("wardrobe lot", "1,000 ramie wardrobes, 2.16 t", 2160, 0.25, "bale", "model"),
   Garments: byMass("wardrobe lot", "1,000 wardrobes, 1.6 t", 1600, 0.25, "bale", "recipe"),
   "Wool Blankets": byMass("blanket lot", "100 wool blankets, 250 kg", 250, 0.25, "bale", "model"),
   "Wool Cloth": byMass("wardrobe bolt", "4 t ordinary finished wool fabric", 4000, 0.4, "bale", "model"),
@@ -359,6 +363,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   "Scarlet Cloth": byMass("bale", "200 kg fine wool fabric grained in kermes", 200, 0.4, "bale", "model"),
   "Fine Wool Garments": byMass("wardrobe lot", "50 fine wardrobes, 180 kg", 180, 0.25, "bale", "model"),
   Linen: byMass("bale", "200 kg, 10 bolts", 200, 0.4, "bale", "recipe"),
+  "Ramie Cloth": byMass("bale", "200 kg", 200, 0.4, "bale", "recipe"),
   Silk: byMass("bolt", "10 kg", 10, 0.4, "bale", "model"),
   // A set is 200 kg of sailcloth; a ship takes 4 kg a tonne of deadweight (docs/plan/ship-value.md §6.3).
   Sails: byMass("set", "200 kg of sailcloth", 200, 0.4, "bale", "recipe"),
@@ -382,6 +387,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   // A gun on its carriage is drawn by its own team but loads a cart or hold like any heavy piece.
   Artillery: byMass("cannon", "2 t", 2000, 1.5, "bulk", "recipe"),
   Candles: byMass("block", "100 kg", 100, 0.9, "crate", "recipe"),
+  "Lamp Oil": byMass("barrel", "100 kg", 100, 0.92, "barrel", "recipe"),
   "Tallow Candles": byMass("block", "100 kg", 100, 0.9, "crate", "recipe"),
   Beeswax: byMass("block", "100 kg", 100, 0.9, "crate", "model"),
   Ropes: byMass("coil", "450 kg", 450, 0.6, "bundle", "recipe"),

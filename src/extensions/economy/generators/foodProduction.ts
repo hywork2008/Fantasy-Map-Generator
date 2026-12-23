@@ -17,14 +17,14 @@ import { getSeasonalAmplitude, minmax, rn } from "@/extensions/hostUtils";
 import { getGrainRation } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, reportMarketTreasuryGone, setBurgCash, setMarketCash, setTradeCapital } from "./accounts";
-import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
+import { getBrewersGrains } from "./brewedDrinks";
+import { getMainStapleGood } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { resolveFoodImportNetwork } from "./foodImportNetwork";
-import { getGrainLotsPerBeerLot } from "./foodLots";
-import { getAleDemandSnapshot, refreshAleHouseholdDemand } from "./foodProcessingLedger";
+import { getAnnualBrewingGrain, refreshAleHouseholdDemand } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
 import { recordAnnualGranaryFlow, recordAnnualUnsold } from "./goodsAnnualBalance";
 import {
@@ -420,7 +420,7 @@ export class FoodProductionModule {
       const exportReserve = annualDemand * (EXPORT_RESERVE_MONTHS / 12);
       // Last year's harvest still has to feed the towns and their brewers until this year's comes
       // in, and keep the eaters' reserve after it (start-provisioning.md §6.5).
-      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * getGrainLotsPerBeerLot();
+      const annualBrewingGrain = getAnnualBrewingGrain(market);
       const bridge = getStartHarvestBridge(
         annualDemand + annualBrewingGrain,
         harvestProfiles?.get(market.i),
@@ -854,7 +854,7 @@ export class FoodProductionModule {
       // Towns bought their brewing grain from the surrounding villages too. Without it the brewers
       // drew down the towns' bread surplus and the next months went short (urban-craft-staffing.md
       // §10.7, §10.8). The export reserve stays the eaters' own, so brewing takes only this share.
-      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * getGrainLotsPerBeerLot();
+      const annualBrewingGrain = getAnnualBrewingGrain(market);
       // Grain sent to other markets and spoiled in the granary over the last year also left the
       // granary. Without it the cap covered the towns and brewers alone, and every export or loss
       // came out of their next year's stock (urban-craft-staffing.md §10.12).
@@ -899,7 +899,7 @@ export class FoodProductionModule {
         // and brewing cap exclusively across brewing cereals (Barley/Wheat/Rye/Oats). Buying only
         // each crop's deficit against its current granary stock prevents non-brewing legumes from
         // backfilling granary space emptied by cereal-only brewing, milling, feed, or exports.
-        const brewingGrains = getBrewingGrains();
+        const brewingGrains = getBrewersGrains();
         const goodsById = new Map(getGoods().map(g => [g.i, g]));
         let totalAnnualWeight = 0;
         let brewingAnnualWeight = 0;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { sharedGoodOf } from "@/simulation/regionGoodRoles";
 import {
   calibratedReserveFactor,
   consumerCoverageForCategory,
@@ -38,7 +39,10 @@ describe("craftDemandCalibration", () => {
   });
 
   it("has a numeric row for every guild-mapped good", () => {
-    const names = OCCUPATIONAL_CALIBRATION.filter(row => row.guildDomain).flatMap(row => row.goodNames);
+    const names = OCCUPATIONAL_CALIBRATION.filter(row => row.guildDomain)
+      .flatMap(row => row.goodNames)
+      // Another region's own goods have their rows on its maps (goodRoles).
+      .filter(name => sharedGoodOf(name) === name);
     for (const name of names) {
       const row = getGoodDemandCalibration(name);
       expect(row, name).toBeDefined();

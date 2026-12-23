@@ -31,6 +31,12 @@ vi.mock("./generators/regionGoods", async () => {
   return { REGION_GOODS, isGoodDisabledInRegion: (name: string) => disabled().has(name) };
 });
 
+/** The made-up catalogue above has none of Japan's own goods for the shared ones' parts. */
+vi.mock("@/simulation/regionGoodRoles", () => ({
+  goodInRole: (name: string) => name,
+  sharedGoodOf: (name: string) => name
+}));
+
 function newCatalogue(economyRegionProfile?: EconomyRegionProfile) {
   worldContext.options = { economyRegionProfile } as typeof worldContext.options;
   Goods.restoreDefaults();

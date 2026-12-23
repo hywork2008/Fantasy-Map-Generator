@@ -10,6 +10,7 @@ import {
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualGranaryFlow } from "./goodsAnnualBalance";
@@ -447,7 +448,7 @@ function runRuralTextileProduction(
   // fibre and cloth for the rest (docs/plan/garden-flax-hemp.md §3.1). The flax is the family's own:
   // nothing is paid and no stock moves.
   const gardenChain = chains.find(
-    row => row.weavesCloth && row.input.name === "Flax" && row.product.name === "Linen Garments"
+    row => row.weavesCloth && row.input.name === goodInRole("Flax") && row.product.name === goodInRole("Linen Garments")
   );
   const gardenMonthly = useGarden && gardenChain ? getMonthlyGardenFlaxLots(market) : 0;
   // Flax pulled in summer is spun in the slack months: the crop waits for the work, up to a year's.
@@ -457,7 +458,7 @@ function runRuralTextileProduction(
   // Linen first makes only the linen part of the wardrobes; the wool part waits for wool and cloth
   // (docs/plan/wardrobe-fibre-mix.md §3.1). Without a wool route the linen makes them all.
   const linenPart = chains.some(
-    chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name) && chain.product.name !== "Linen Garments"
+    chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name) && chain.product.name !== goodInRole("Linen Garments")
   )
     ? garmentNeed * getLinenWardrobeShare()
     : garmentNeed;
@@ -472,7 +473,7 @@ function runRuralTextileProduction(
   const garmentRoom = (product: string, partOnly: boolean) => {
     const room = Math.max(0, garmentNeed - result.garments);
     if (!partOnly) return room;
-    if (product === "Linen Garments") return Math.min(room, Math.max(0, linenPart - linenMade));
+    if (product === goodInRole("Linen Garments")) return Math.min(room, Math.max(0, linenPart - linenMade));
     const undyedLeft = Math.max(0, undyedPart - undyedMade);
     if (product === UNDYED_WOOL_GARMENTS) return undyedPart > 0 ? Math.min(room, undyedLeft) : room;
     return Math.max(0, room - undyedLeft);
@@ -559,7 +560,7 @@ function runRuralTextileProduction(
     if (garment) {
       result.garments += produced.units;
       result.garmentSpending += produced.cost;
-      if (chain.product.name === "Linen Garments") linenMade += produced.units;
+      if (chain.product.name === goodInRole("Linen Garments")) linenMade += produced.units;
       else woolMade += produced.units;
       if (chain.product.name === UNDYED_WOOL_GARMENTS) undyedMade += produced.units;
     } else {
@@ -581,7 +582,7 @@ function runRuralTextileProduction(
     );
     result.garments += produced.units;
     result.garmentSpending += produced.cost;
-    if (chain.product.name === "Linen Garments") linenMade += produced.units;
+    if (chain.product.name === goodInRole("Linen Garments")) linenMade += produced.units;
     else woolMade += produced.units;
     if (chain.product.name === UNDYED_WOOL_GARMENTS) undyedMade += produced.units;
   }

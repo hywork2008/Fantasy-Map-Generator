@@ -36,6 +36,7 @@ import { postBurgCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
 import { reviewExtractionCrews } from "./basicEmployment";
+import { isBrewedDrink } from "./brewedDrinks";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
@@ -771,7 +772,7 @@ export class ProductionModule {
       for (const record of getBurgProductionRecords(burg)) {
         if (!isMfgRecord(record)) continue;
         const name = Goods.get(record.goodId)?.name;
-        if (name === "Beer") beerLots += record.units;
+        if (name && isBrewedDrink(name)) beerLots += record.units;
         else if (name === "Barrels") barrelLots += record.units;
       }
       const selling = getDrinkSellingWorkPoints(beerLots, barrelLots, rate);
@@ -961,7 +962,7 @@ export class ProductionModule {
     // Beer has a bounded household-demand headroom, so daily-beverage priority cannot produce an
     // export stockpile. It needs this early pass because staple Grain otherwise already satisfies
     // generic food demand before a brewer can be selected.
-    const dailyBeverageGoods = productiveGoods.filter(good => good.name === "Beer");
+    const dailyBeverageGoods = productiveGoods.filter(good => isBrewedDrink(good.name));
     const priorityGoods = [...preservationGoods, ...preservationIngredientGoods, ...dailyBeverageGoods];
 
     return {
@@ -2068,7 +2069,7 @@ export class ProductionModule {
         creditHouseholdWealth(state.burg.i, reuseBill, "craft.reuse");
       }
     }
-    if (good.name === "Wine" || good.name === "Beer" || isReturnedCaskDrink(good.name)) {
+    if (good.name === "Wine" || isBrewedDrink(good.name) || isReturnedCaskDrink(good.name)) {
       const barrelIngredient = ingredients.find(ingredient => Goods.get(ingredient.goodId)?.name === "Barrels");
       const replacementCasks = produced * (barrelIngredient?.amount ?? 0);
       if (good.name === "Wine") recordWineCaskFilling(state.market, produced, replacementCasks);

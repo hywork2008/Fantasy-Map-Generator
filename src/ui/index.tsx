@@ -1,13 +1,9 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { setGoodNameRegion } from "@/i18n/regionGoodNames";
-import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { App } from "./App";
 import { registerOverviewDialogRefreshers } from "./dialogs/overviewDialogRefresh";
 import { initRangeInputStyles } from "./rangeInputStyles";
 import "@/i18n";
-
-setGoodNameRegion(() => getEconomyRegionProfile());
 
 export function initReactUI(container?: HTMLElement) {
   registerOverviewDialogRefreshers();

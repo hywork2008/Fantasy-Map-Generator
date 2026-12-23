@@ -114,6 +114,7 @@ export function hasSettledPrice(good: Pick<Good, "name"> & { tags?: readonly str
  */
 const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
   "Beer",
+  "Sake",
   "Cider",
   "Perry",
   "Mead",

@@ -384,6 +384,7 @@ export type FoodProcessingLedger = Partial<
     | "Raisins"
     | "Wine"
     | "Beer"
+    | "Sake"
     | "Apples"
     | "Pears"
     | "Cider"

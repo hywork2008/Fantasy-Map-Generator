@@ -4,6 +4,7 @@ import { NEEDS_HOUSEHOLD_PEOPLE } from "@/data/perPersonNeeds";
 import type { WorldContext } from "@/extensions/hostCore";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
@@ -55,11 +56,11 @@ export function getRuralTextileLaborRates(goods: readonly Good[]): RuralTextileL
   const garments = chains.filter(chain => HOUSEHOLD_GARMENT_NAMES.has(chain.product.name));
   const linenLabor = Math.max(
     0,
-    ...garments.filter(chain => chain.product.name === "Linen Garments").map(chain => chain.laborPerProduct)
+    ...garments.filter(chain => chain.product.name === goodInRole("Linen Garments")).map(chain => chain.laborPerProduct)
   );
   const woolLabor = Math.max(
     0,
-    ...garments.filter(chain => chain.product.name !== "Linen Garments").map(chain => chain.laborPerProduct)
+    ...garments.filter(chain => chain.product.name !== goodInRole("Linen Garments")).map(chain => chain.laborPerProduct)
   );
   // Each part of the wardrobe takes its own fibre's work; with one fibre missing, the other makes it all.
   const linenShare = getLinenWardrobeShare();

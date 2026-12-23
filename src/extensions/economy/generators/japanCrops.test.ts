@@ -80,8 +80,8 @@ describe("Japanese crops", () => {
   it("brews from rice alone, the crop its markets keep back for the brewers", () => {
     useWorld("japanSengoku", KYOTO);
     const goods = getGoods();
-    const beer = goods.find(good => good.name === "Beer")!;
-    const crops = beer.recipes!.flatMap(recipe =>
+    const sake = goods.find(good => good.name === "Sake")!;
+    const crops = sake.recipes!.flatMap(recipe =>
       Object.keys(recipe).flatMap(id => goods.filter(good => good.i === Number(id) && good.crop).map(good => good.name))
     );
     expect(new Set(crops)).toEqual(new Set(["Rice"]));
