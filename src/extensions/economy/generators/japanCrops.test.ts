@@ -95,6 +95,23 @@ describe("Japanese crops", () => {
     expect(getAleDemandMultiplier(1)).toBeCloseTo(1.5, 9);
   });
 
+  it("takes its own days for every sowing, most of them in the rice's planting and threshing", () => {
+    const { cropGoods, climateByCell } = useWorld("japanSengoku", KYOTO);
+    const profile = calculateAgriculturalLandProfile(
+      worldContext,
+      undefined,
+      undefined,
+      {},
+      { cropGoods, climateByCell }
+    );
+    const days = Array.from(profile.cropLaborDaysByMonth.slice(0, 12));
+    const total = days.reduce((sum, value) => sum + value, 0);
+    // Warm fields: rice 62 at 250 days, winter grain 39 at 175, millet and beans 30 at 100, buckwheat 5 at 60.
+    expect(total / profile.cultivatedArea[0]).toBeCloseTo((62 * 250 + 39 * 175 + 30 * 100 + 5 * 60) / 100, 0);
+    // April and May, when the paddies are ploughed, puddled and planted, outweigh the average month.
+    expect(days[3] + days[4]).toBeGreaterThan((total / 12) * 2 * 1.5);
+  });
+
   it("counts both harvests of the year in the people a field feeds", () => {
     const { cropGoods, climateByCell } = useWorld("japanSengoku", KYOTO);
     const profile = calculateAgriculturalLandProfile(

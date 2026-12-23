@@ -77,6 +77,25 @@ function getCropMixProcessingShare(cropMix: readonly CropMixEntry[] | undefined)
 }
 
 /**
+ * Field labour a hectare of field takes in a year, before tools and rotation. Crops with days of their own
+ * (StapleCropProfile `labourDaysPerHectare`) count every sowing of the year at their own yield; the shared
+ * European days are for a hectare with its fallow, and their threshing grows with the yield.
+ */
+function getFieldLabour(
+  mix: readonly CropMixEntry[] | undefined,
+  sownShare: number
+): { readonly daysPerHectare: number; readonly processingShare: number } {
+  if (!hasOwnLabourDays(mix))
+    return { daysPerHectare: LABOUR_DAYS_PER_HECTARE, processingShare: getCropMixProcessingShare(mix) };
+  const daysPerSownHectare = mix!.reduce((sum, entry) => sum + entry.share * entry.good.crop!.labourDaysPerHectare!, 0);
+  return { daysPerHectare: daysPerSownHectare * sownShare, processingShare: 0 };
+}
+
+function hasOwnLabourDays(mix: readonly CropMixEntry[] | undefined): boolean {
+  return !!mix?.length && mix.every(entry => entry.good.crop?.labourDaysPerHectare !== undefined);
+}
+
+/**
  * Work-days one adult can give in each month of a cell's crop calendar: the ordinary month, raised up
  * to PEAK_MONTH_WORK_MULTIPLIER in months whose crop work exceeds the cell's monthly average. The
  * annual requirement (getAnnualRequiredAdults) still holds the year to WORKABLE_DAYS_PER_ADULT.
@@ -428,11 +447,11 @@ export function calculateAgriculturalLandProfile(
     ruralFoodCapacity[cellId] = supported / populationRate;
     foodPotential[cellId] = supported * getRuralNeedLots(ration);
 
-    const effectiveLaborDaysPerHectare = LABOUR_DAYS_PER_HECTARE * farmToolLabour;
-
     const cropMix = conditions.cropGoods
       ? getCropMix(world, cellId, conditions.cropGoods, { ...conditions, irrigation })
       : undefined;
+    const { daysPerHectare, processingShare } = getFieldLabour(cropMix, effectiveSownShare);
+    const effectiveLaborDaysPerHectare = daysPerHectare * farmToolLabour;
     if (cropMix?.length) {
       const precipitation = getAnnualPrecipitationProxy(world.grid?.cells ?? {}, cells.g?.[cellId] ?? cellId) ?? 0;
       wetPastoralDietShare[cellId] = getWetPastoralDietShare(
@@ -478,7 +497,6 @@ export function calculateAgriculturalLandProfile(
           0
         )
       : 1;
-    const processingShare = getCropMixProcessingShare(cropMix);
     const annualLaborDaysPerHectare =
       effectiveLaborDaysPerHectare *
       fourCourseLaborMultiplier *
@@ -642,16 +660,16 @@ export function reconcileForestClearanceForAgriculture(
     const ruralAdults = Math.max(0, cells.maleAdults?.[cellId] ?? 0) + Math.max(0, cells.femaleAdults?.[cellId] ?? 0);
     const farmableAdults = Math.max(0, ruralAdults - getReservedLaborExportPoints(cells, cellId));
     const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
+    const annualSownShare = calculateEffectiveSownShare(world, conditions, cellId);
+    const { daysPerHectare, processingShare } = getFieldLabour(
+      conditions.cropGoods ? getCropMix(world, cellId, conditions.cropGoods, conditions) : undefined,
+      annualSownShare
+    );
     const laborDays =
-      LABOUR_DAYS_PER_HECTARE *
+      daysPerHectare *
       getFarmToolLabourMultiplier(agTechStockByCell?.[cellId] ?? FULL_FARM_TOOL_STOCK) *
       (1 - FOUR_COURSE_LABOR_SAVINGS_MAX * fourCourseRotation) *
-      getYieldScaledLabourMultiplier(
-        yieldKgPerHa,
-        getCropMixProcessingShare(
-          conditions.cropGoods ? getCropMix(world, cellId, conditions.cropGoods, conditions) : undefined
-        )
-      );
+      getYieldScaledLabourMultiplier(yieldKgPerHa, processingShare);
     const laborArea =
       yieldKgPerHa > 0
         ? getLaborAffordableAreaHectares(farmableAdults, populationRate, laborDays, constraints.terrainAndBiomeCeiling)
@@ -701,7 +719,7 @@ export function reconcileForestClearanceForAgriculture(
           ? constraints.terrainAndBiomeCeiling * UNDRAINED_WETLAND_ARABLE_SHARE
           : constraints.terrainAndBiomeCeiling,
       yieldKgPerSownHa: yieldKgPerHa,
-      annualSownShare: calculateEffectiveSownShare(world, conditions, cellId),
+      annualSownShare,
       laborAffordableAreaHa: laborArea,
       subsistenceReserve: SUBSISTENCE_FIELD_RESERVE,
       includeUrbanFoodDemand: demandOptions.includeUrbanFoodDemand,
@@ -1199,13 +1217,17 @@ function getCropMonthlyLabourDays(
     monthlyDays.fill(annualLaborDays / 12);
     return monthlyDays;
   }
+  // The year's days fall to each crop by its land, or by its own days where the crops bring them.
+  const ownDays = hasOwnLabourDays(mix);
+  const daysOf = (entry: CropMixEntry) => entry.share * (ownDays ? entry.good.crop!.labourDaysPerHectare! : 1);
+  const mixDays = ownDays ? mix.reduce((sum, entry) => sum + daysOf(entry), 0) : 1;
   for (const entry of mix) {
     const calendarProfile = entry.good.crop?.calendar;
     if (!calendarProfile) continue;
     const climate = conditions.climateByCell!(cellId);
     const calendar = getSeasonalCropPlan(calendarProfile, climate, entry.irrigated ?? irrigatedArea > 0).calendar;
     for (let month = 0; month < 12; month++) {
-      monthlyDays[month] += annualLaborDays * entry.share * calendar.labourWeights[month];
+      monthlyDays[month] += ((annualLaborDays * daysOf(entry)) / mixDays) * calendar.labourWeights[month];
     }
   }
   // Too-short growing seasons return all-zero labour weights. Keep the annual work
