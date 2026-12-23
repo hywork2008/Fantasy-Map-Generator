@@ -24,7 +24,15 @@ function mapOf(id: string, burgs: Partial<Burg>[] = [], shift = 0) {
     graphHeight: north - south,
     populationRate: 1000,
     urbanization: 1,
-    pack: { cells: { p: Object.values(PLACES).map(([lon, lat]) => [lon - west, north - lat]) }, burgs: [0, ...burgs] }
+    pack: {
+      cells: {
+        i: [0, 1, 2, 3],
+        s: [10, 10, 10, 10],
+        area: [1, 1, 1, 1],
+        p: Object.values(PLACES).map(([lon, lat]) => [lon - west, north - lat])
+      },
+      burgs: [0, ...burgs]
+    }
   } as unknown as WorldContext;
 }
 
@@ -75,5 +83,16 @@ describe("the people of the japan-islands region", () => {
     const people = JAPAN_1550_PEOPLE.areas.reduce((sum, area) => sum + area.people, 0);
     expect(big / people).toBeGreaterThan(0.045);
     expect(big / people).toBeLessThan(0.055);
+  });
+
+  it("sizes equal towns by the people of the area around them", () => {
+    const burgs = [0, ...Array(40).fill(1), ...Array(40).fill(3)].map((cell, k) => ({ i: k + 1, cell, population: 2 }));
+    const world = mapOf(JAPAN_ISLANDS_REGION.id, burgs);
+    fitTownsToRegionPeople(world, (burg, factor) => {
+      burg.population = burg.population! * factor;
+    });
+    const [hakata, kurihashi] = [world.pack.burgs[2].population!, world.pack.burgs[42].population!];
+    expect(kurihashi).toBeLessThan(100);
+    expect(kurihashi / hakata).toBeCloseTo(getCellArea(world, 3)!.people / getCellArea(world, 1)!.people, 5);
   });
 });

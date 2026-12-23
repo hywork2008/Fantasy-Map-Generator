@@ -103,8 +103,24 @@ export function fitCapacityToRegionPeople(world: WorldContext): void {
 }
 
 /**
- * Scales the towns' people: the town nearest the largest one's place to its own figure, and the others by one factor that
- * brings the big towns together to their share of the region's people. `resize` stores a town's new population.
+ * How many more people the table gives each area than its terrain score alone would (population-japan.md §6.2). Read
+ * from the score itself, so it stays the same once the capacity has been fitted.
+ */
+function getAreaWeights(world: Readonly<WorldContext>, people: EarthRegionPeople): Map<string, number> {
+  const { cells } = world.pack;
+  const scores = new Map<string, number>();
+  for (const cellId of cells.i) {
+    if (!(cells.s[cellId] > 0)) continue;
+    const { name } = findArea(people, ...getLonLat(world, cellId));
+    scores.set(name, (scores.get(name) ?? 0) + cells.s[cellId] * cells.area[cellId]);
+  }
+  return new Map(people.areas.map(area => [area.name, area.people / (scores.get(area.name) || area.people)]));
+}
+
+/**
+ * Scales the towns' people: the town nearest the largest one's place to its own figure, and the others by their area's
+ * weight (a town grows out of the country around it) and one factor for all that brings the big towns together to their
+ * share of the region's people. `resize` stores a town's new population.
  */
 export function fitTownsToRegionPeople(world: Readonly<WorldContext>, resize: (burg: Burg, factor: number) => void) {
   const people = getEarthRegionPeople(world);
@@ -113,7 +129,9 @@ export function fitTownsToRegionPeople(world: Readonly<WorldContext>, resize: (b
   const perPoint = Math.max(1, world.populationRate || 1) * Math.max(0, world.urbanization ?? 1);
   const towns = world.pack.burgs.filter(burg => burg?.i && !burg.removed && !burg.lock && (burg.population ?? 0) > 0);
   if (!towns.length || !(perPoint > 0)) return;
+  const weights = getAreaWeights(world, people);
   const size = (burg: Burg) => (burg.population ?? 0) * perPoint;
+  const weighted = new Map(towns.map(burg => [burg, size(burg) * weights.get(getCellArea(world, burg.cell)!.name)!]));
   const first = towns.reduce((best, burg) =>
     getDistance2(getLonLat(world, burg.cell), largest.place) < getDistance2(getLonLat(world, best.cell), largest.place)
       ? burg
@@ -123,12 +141,12 @@ export function fitTownsToRegionPeople(world: Readonly<WorldContext>, resize: (b
   const others = towns.filter(burg => burg !== first);
   const wanted = people.areas.reduce((sum, area) => sum + area.people, 0) * share - largest.people;
   // No other town outgrows the largest one.
-  const grown = (burg: Burg, factor: number) => Math.min(size(burg) * factor, largest.people);
+  const grown = (burg: Burg, factor: number) => Math.min(weighted.get(burg)! * factor, largest.people);
   const inBigTowns = (factor: number) =>
     others.reduce((sum, burg) => sum + (grown(burg, factor) >= from ? grown(burg, factor) : 0), 0);
   let low = 0;
-  let high = 1;
-  while (inBigTowns(high) < wanted && high < 1024) high *= 2;
+  let high = from / Math.max(...weighted.values());
+  while (inBigTowns(high) < wanted && others.some(burg => grown(burg, high) < largest.people)) high *= 2;
   for (let step = 0; step < 40; step++) {
     const middle = (low + high) / 2;
     if (inBigTowns(middle) < wanted) low = middle;
