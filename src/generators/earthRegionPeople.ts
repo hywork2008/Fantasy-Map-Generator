@@ -1,0 +1,139 @@
+/**
+ * The people of an Earth region with a table of its own (EarthRegion `people`; docs/plan/population-japan.md §4):
+ * the carrying capacity of each area is scaled so that the map starts with the table's country people, and the
+ * towns so that the big ones hold their share. Everything here does nothing on any other map.
+ */
+import type { WorldContext } from "@/context/worldContext";
+import type { EarthRegionArea, EarthRegionPeople } from "@/data/earthRegions";
+import type { Burg } from "@/types/models";
+import { isInsideRing } from "./earthRegionRaster";
+import { getShownEarthRegion } from "./earthRegionWindow";
+import { estimateCellFoodProduction } from "./estimatedFoodProduction";
+import { INITIAL_POPULATION_FRACTION_OF_K } from "./initialPopulationCohorts";
+import { calculateSubsistence } from "./subsistenceCapacity";
+
+/** The food estimate caps some cells below their share, so the areas are fitted in a few rounds. */
+const FIT_ROUNDS = 12;
+const FIT_TOLERANCE = 0.005;
+const RADIANS_PER_DEGREE = Math.PI / 180;
+
+function getLonLat(world: Readonly<WorldContext>, cellId: number): readonly [number, number] {
+  const [x, y] = world.pack.cells.p[cellId];
+  const { lonW = 0, lonT = 0, latN = 0, latT = 0 } = world.mapCoordinates;
+  return [lonW + (x / world.graphWidth) * lonT, latN - (y / world.graphHeight) * latT];
+}
+
+export function getEarthRegionPeople(world: Readonly<WorldContext>): EarthRegionPeople | undefined {
+  return getShownEarthRegion(world)?.people;
+}
+
+/** Squared distance in degrees of latitude. */
+function getDistance2([lon, lat]: readonly [number, number], [x, y]: readonly [number, number]): number {
+  const eastward = (x - lon) * Math.cos(lat * RADIANS_PER_DEGREE);
+  const northward = y - lat;
+  return eastward * eastward + northward * northward;
+}
+
+/** The area of the nearest place. */
+export function findArea(people: EarthRegionPeople, lon: number, lat: number): EarthRegionArea {
+  let nearest = people.areas[0];
+  let least = Number.POSITIVE_INFINITY;
+  for (const area of people.areas)
+    for (const place of area.places) {
+      const distance = getDistance2([lon, lat], place);
+      if (distance < least) {
+        least = distance;
+        nearest = area;
+      }
+    }
+  return nearest;
+}
+
+export function getCellArea(world: Readonly<WorldContext>, cellId: number): EarthRegionArea | undefined {
+  const people = getEarthRegionPeople(world);
+  return people && findArea(people, ...getLonLat(world, cellId));
+}
+
+/** Whether towns may stand in the cell: not in the areas the region's table leaves without any. */
+export function allowsTowns(world: Readonly<WorldContext>, cellId: number): boolean {
+  return !getCellArea(world, cellId)?.townless;
+}
+
+/** Whether the cell was still marsh in the region's period, whatever today's terrain grows there. */
+export function isUndrainedLand(world: Readonly<WorldContext>, cellId: number): boolean {
+  const rings = getShownEarthRegion(world)?.undrainedLand;
+  if (!rings) return false;
+  const [lon, lat] = getLonLat(world, cellId);
+  return rings.some(ring => isInsideRing(ring, lon, lat));
+}
+
+/**
+ * Scales `cells.capacity` area by area until the country people a standard start settles (60% of what the land
+ * feeds) are the table's, less those who live in its towns. Within an area people follow the terrain score, less where the fields yield under the
+ * area's mean: hill farms that give half the harvest hold half the people.
+ */
+export function fitCapacityToRegionPeople(world: WorldContext): void {
+  const people = getEarthRegionPeople(world);
+  if (!people) return;
+  const { cells } = world.pack;
+  const cellsByArea = new Map<EarthRegionArea, number[]>(people.areas.map(area => [area, []]));
+  for (const cellId of cells.i)
+    if (cells.capacity[cellId] > 0) cellsByArea.get(findArea(people, ...getLonLat(world, cellId)))!.push(cellId);
+
+  const { yieldKgPerHa } = estimateCellFoodProduction(world);
+  for (const ids of cellsByArea.values()) {
+    const total = ids.reduce((sum, id) => sum + cells.capacity[id], 0);
+    const mean = ids.reduce((sum, id) => sum + cells.capacity[id] * yieldKgPerHa[id], 0) / total;
+    if (mean > 0) for (const id of ids) cells.capacity[id] *= Math.min(1, yieldKgPerHa[id] / mean);
+  }
+
+  const rate = Math.max(1, world.populationRate || 1);
+  for (let round = 0; round < FIT_ROUNDS; round++) {
+    const { subsistenceCapacity } = calculateSubsistence(world);
+    let widest = 0;
+    for (const [area, ids] of cellsByArea) {
+      const settled = ids.reduce((sum, id) => sum + subsistenceCapacity[id], 0) * INITIAL_POPULATION_FRACTION_OF_K;
+      if (!(settled > 0)) continue;
+      const factor = (area.people * people.countryShare) / rate / settled;
+      widest = Math.max(widest, Math.abs(factor - 1));
+      for (const id of ids) cells.capacity[id] *= factor;
+    }
+    if (widest <= FIT_TOLERANCE) return;
+  }
+}
+
+/**
+ * Scales the towns' people: the town nearest the largest one's place to its own figure, and the others by one factor that
+ * brings the big towns together to their share of the region's people. `resize` stores a town's new population.
+ */
+export function fitTownsToRegionPeople(world: Readonly<WorldContext>, resize: (burg: Burg, factor: number) => void) {
+  const people = getEarthRegionPeople(world);
+  if (!people) return;
+  const { from, share, largest } = people.bigTowns;
+  const perPoint = Math.max(1, world.populationRate || 1) * Math.max(0, world.urbanization ?? 1);
+  const towns = world.pack.burgs.filter(burg => burg?.i && !burg.removed && !burg.lock && (burg.population ?? 0) > 0);
+  if (!towns.length || !(perPoint > 0)) return;
+  const size = (burg: Burg) => (burg.population ?? 0) * perPoint;
+  const first = towns.reduce((best, burg) =>
+    getDistance2(getLonLat(world, burg.cell), largest.place) < getDistance2(getLonLat(world, best.cell), largest.place)
+      ? burg
+      : best
+  );
+
+  const others = towns.filter(burg => burg !== first);
+  const wanted = people.areas.reduce((sum, area) => sum + area.people, 0) * share - largest.people;
+  // No other town outgrows the largest one.
+  const grown = (burg: Burg, factor: number) => Math.min(size(burg) * factor, largest.people);
+  const inBigTowns = (factor: number) =>
+    others.reduce((sum, burg) => sum + (grown(burg, factor) >= from ? grown(burg, factor) : 0), 0);
+  let low = 0;
+  let high = 1;
+  while (inBigTowns(high) < wanted && high < 1024) high *= 2;
+  for (let step = 0; step < 40; step++) {
+    const middle = (low + high) / 2;
+    if (inBigTowns(middle) < wanted) low = middle;
+    else high = middle;
+  }
+  resize(first, largest.people / size(first));
+  for (const burg of others) resize(burg, grown(burg, high) / size(burg));
+}

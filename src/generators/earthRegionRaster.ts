@@ -70,7 +70,7 @@ export function decodeEarthRaster(bytes: Uint8Array): EarthRaster {
 }
 
 /** Even-odd test of a lon/lat point against one ring. */
-function isInsideRing(ring: readonly (readonly [number, number])[], lon: number, lat: number): boolean {
+export function isInsideRing(ring: readonly (readonly [number, number])[], lon: number, lat: number): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];

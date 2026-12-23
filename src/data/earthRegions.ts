@@ -10,6 +10,7 @@ import {
   KM_PER_DEG_LAT,
   KM_PER_DEG_LON_EQUATOR
 } from "./earthConfig";
+import { JAPAN_1550_PEOPLE, KATORI_INLAND_SEA, TONE_ARAKAWA_LOWLAND } from "./japan1550";
 
 export interface EarthClimateAnchor {
   mapSize: number;
@@ -35,6 +36,34 @@ export interface EarthSecondRainSeason {
   share: number;
 }
 
+/** One area of a region's population table. */
+export interface EarthRegionArea {
+  name: string;
+  /** Its people, towns included. */
+  people: number;
+  /** Lon/lat of its seats and towns: a cell belongs to the area of the nearest place. */
+  places: readonly (readonly [number, number])[];
+  /** No town is founded there. */
+  townless?: boolean;
+}
+
+/** How many people a region starts with and where (docs/plan/population-japan.md §4). */
+export interface EarthRegionPeople {
+  areas: readonly EarthRegionArea[];
+  /** Share of each area's people settled in the country; the rest leave room for the towns. */
+  countryShare: number;
+  /** Most points the river term gives a cell (rankCells): great lower rivers flooded before they were embanked. */
+  riverTermMax: number;
+  bigTowns: {
+    /** Towns of this many people count as big. */
+    from: number;
+    /** Share of the region's people who live in them. */
+    share: number;
+    /** The largest town of all: the one nearest this lon/lat. */
+    largest: { place: readonly [number, number]; people: number };
+  };
+}
+
 export interface EarthRegion {
   id: string;
   name: string;
@@ -48,10 +77,14 @@ export interface EarthRegion {
   /** Packed FMGE raster (land bits + int16 elevation). */
   raster: { path: string };
   /**
-   * Lon/lat rings whose land is turned into sea when the raster is loaded, so a region can share
+   * Lon/lat rings whose land is turned into water when the raster is loaded, so a region can share
    * another region's raster while leaving neighbouring countries out.
    */
   excludedLand?: readonly (readonly (readonly [number, number])[])[];
+  /** Lon/lat rings of lowland still undrained in the region's period, made wetland. Applies like `people`. */
+  undrainedLand?: readonly (readonly (readonly [number, number])[])[];
+  /** The region's own population table. Applies while the map window is the region's own bbox. */
+  people?: EarthRegionPeople;
   /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
   secondRainSeason?: EarthSecondRainSeason;
   /**
@@ -250,13 +283,15 @@ const JAPAN_NEIGHBOURING_LAND: readonly (readonly [number, number])[] = [
 /**
  * The Japanese islands alone: the `japan` window with the mainland as sea, for calibrating the
  * Sengoku economy without trade partners running on Japanese values
- * (docs/analytics/japan-terrain-climate-20261223.md §7).
+ * (docs/analytics/japan-terrain-climate-20261223.md §7), with the people and the Kanto waters of 1550.
  */
 export const JAPAN_ISLANDS_REGION: EarthRegion = {
   ...JAPAN_REGION,
   id: "japan-islands",
   name: "Japan (islands only)",
-  excludedLand: [JAPAN_NEIGHBOURING_LAND],
+  excludedLand: [JAPAN_NEIGHBOURING_LAND, KATORI_INLAND_SEA],
+  undrainedLand: [TONE_ARAKAWA_LOWLAND],
+  people: JAPAN_1550_PEOPLE,
   secondRainSeason: { windBearing: 270, share: 0.5 },
   // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts
   // alone give 4-7: the mean shortfall of 17 stations (JMA 1991-2020 normals; 5.4-7.2 °C).

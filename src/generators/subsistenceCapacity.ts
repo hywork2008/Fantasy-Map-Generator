@@ -65,6 +65,11 @@ export function reconcileSubsistenceCapacityFromFood(
  * pastoralism, and foraging support lower densities instead of being erased.
  */
 export function generateSubsistenceCapacity(world: WorldContext): void {
+  Object.assign(world.pack.cells, calculateSubsistence(world));
+}
+
+/** The columns of generateSubsistenceCapacity() for the map as it stands, without storing them. */
+export function calculateSubsistence(world: Readonly<WorldContext>) {
   const cells = world.pack.cells;
   const count = cells.i.length;
   const subsistenceCapacity = new Float32Array(count);
@@ -101,9 +106,7 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
     livelihood[cellId] = getLivelihoodCode(supports);
   }
 
-  cells.subsistenceCapacity = subsistenceCapacity;
-  cells.subsistenceNonAgriculturalCapacity = subsistenceNonAgriculturalCapacity;
-  cells.livelihood = livelihood;
+  return { subsistenceCapacity, subsistenceNonAgriculturalCapacity, livelihood };
 }
 
 /** Replaces a saved/extension agricultural result with the host estimate after load or disable. */

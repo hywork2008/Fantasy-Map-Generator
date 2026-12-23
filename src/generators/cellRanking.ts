@@ -4,6 +4,7 @@ import { generationRequestStore } from "@/state/generationRequestStore";
 import { normalize } from "@/utils";
 import { TIME } from "@/utils/debug";
 import { dangerSuitabilityMultiplier } from "./dangerExpandPolicy";
+import { fitCapacityToRegionPeople, getEarthRegionPeople } from "./earthRegionPeople";
 import { scoreCellSite } from "./siteSuitability";
 
 /**
@@ -42,6 +43,7 @@ export function rankCells(options: { keepPopulation?: boolean } = {}) {
   };
 
   const fullBonusHabitability = generationRequestStore.getState().siteBonusFullHabitability;
+  const riverTermMax = getEarthRegionPeople(worldContext)?.riverTermMax ?? Number.POSITIVE_INFINITY;
   const siteTerms: number[] = [];
 
   for (const i of packCells.i) {
@@ -52,7 +54,7 @@ export function rankCells(options: { keepPopulation?: boolean } = {}) {
     siteTerms.length = 0;
     // maxFlux === meanFlux (a one-cell islet) would normalize to 0/0 = NaN and zero the cell.
     if (meanFlux && maxFlux > meanFlux)
-      siteTerms.push(normalize(packCells.fl[i] + packCells.conf[i], meanFlux, maxFlux) * 250);
+      siteTerms.push(Math.min(riverTermMax, normalize(packCells.fl[i] + packCells.conf[i], meanFlux, maxFlux) * 250));
     siteTerms.push(-(packCells.h[i] - 50) / 5);
 
     if (packCells.t[i] === 1) {
@@ -78,6 +80,7 @@ export function rankCells(options: { keepPopulation?: boolean } = {}) {
 
     packCells.capacity[i] = packCells.s[i] > 0 ? (packCells.s[i] * packCells.area[i]) / meanArea : 0;
   }
+  fitCapacityToRegionPeople(worldContext);
 
   TIME && console.timeEnd("rankCells");
 }
