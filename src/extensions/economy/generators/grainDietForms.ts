@@ -8,6 +8,8 @@
 
 import { rn } from "@/extensions/hostUtils";
 import { getRuralStapleShare } from "@/generators/grainRation";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -38,8 +40,12 @@ export const CROP_BREAD_SHARE: Readonly<Record<string, number>> = {
   Potatoes: 0
 };
 
-/** A crop's bread share; a crop the table does not know counts as bread grain, as every crop was milled before. */
+/**
+ * A crop's bread share; a crop the table does not know counts as bread grain, as every crop was milled before.
+ * 0 for every crop where the economy region eats no bread.
+ */
 export function breadShareOfCrop(name: string | undefined): number {
+  if (ECONOMY_REGION_DATA[getEconomyRegionProfile()].eatsBread === false) return 0;
   return name === undefined ? 1 : (CROP_BREAD_SHARE[name] ?? 1);
 }
 
@@ -106,7 +112,7 @@ export function getCropBreadShare(ledger: FoodLedger, goods: readonly Good[]): n
     total += units;
     bread += units * breadShareOfCrop(name);
   }
-  return total > 0 ? bread / total : 1;
+  return total > 0 ? bread / total : breadShareOfCrop(undefined);
 }
 
 /**

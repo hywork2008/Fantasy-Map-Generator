@@ -65,7 +65,9 @@ function cellBreadKg(
   if (!(pop > 0) || (cells.h[cell] ?? 0) < 20) return null;
   const people = pop * Math.max(1, world.populationRate || 1);
   const mix = getCurrentCropMix(world, cell, crops);
-  const share = mix.length ? mix.reduce((sum, entry) => sum + entry.share * breadShareOfCrop(entry.good.name), 0) : 1;
+  const share = mix.length
+    ? mix.reduce((sum, entry) => sum + entry.share * breadShareOfCrop(entry.good.name), 0)
+    : breadShareOfCrop(undefined);
   const grainKg =
     people *
     getFullGrainNeeds().ruralKg *

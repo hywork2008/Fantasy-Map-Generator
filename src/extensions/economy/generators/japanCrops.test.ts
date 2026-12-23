@@ -3,11 +3,13 @@ import { worldContext } from "@/context/worldContext";
 import { getGoods, initEconomyContext, setGoods } from "@/extensions/economy/economyContext";
 import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { getDefaultMarketSettings } from "@/simulation/marketSettings";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { calculateAgriculturalLandProfile, getCropMix, getFieldSownShare } from "./agriculturalLandUse";
 import { getAleDemandMultiplier } from "./aleDemand";
 import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { Goods } from "./goods-generator";
+import { breadShareOfCrop } from "./grainDietForms";
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
 
 /** One 100 km² lowland cell of loam with 1,500 mm of rain a year and 1,000 people. */
@@ -110,6 +112,14 @@ describe("Japanese crops", () => {
     expect(total / profile.cultivatedArea[0]).toBeCloseTo((62 * 250 + 39 * 175 + 30 * 100 + 5 * 60) / 100, 0);
     // April and May, when the paddies are ploughed, puddled and planted, outweigh the average month.
     expect(days[3] + days[4]).toBeGreaterThan((total / 12) * 2 * 1.5);
+  });
+
+  it("grinds no grain for bread, in town or village", () => {
+    useWorld("japanSengoku", KYOTO);
+    expect(["Wheat", "Barley", "Rice", undefined].map(breadShareOfCrop)).toEqual([0, 0, 0, 0]);
+    expect(getDefaultMarketSettings("japanSengoku").townBreadDietShare).toBe(0);
+    useWorld("europe1300", KYOTO);
+    expect(["Wheat", undefined].map(breadShareOfCrop)).toEqual([1, 1]);
   });
 
   it("counts both harvests of the year in the people a field feeds", () => {

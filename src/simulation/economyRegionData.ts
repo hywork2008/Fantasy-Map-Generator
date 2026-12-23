@@ -20,6 +20,11 @@ export interface EconomyRegionData {
   readonly grainUse?: GrainUse;
   /** Whether towns with bad water drink more of the brewers' drink instead, as Europe's did ale. Absent = they do. */
   readonly drinkStandsInForWater?: boolean;
+  /**
+   * Whether its people grind grain for bread, on mills or querns. Absent = they do, each crop by its bread
+   * share (grainDietForms.ts). A region without bread sets `townBreadDietShare` to 0 as well.
+   */
+  readonly eatsBread?: boolean;
   /** The crop its granaries start with and whose price stands for food (getMainStapleGood). Absent = Wheat. */
   readonly mainStaple?: string;
   /** The crops its brewers take. Absent = the European ale grains (cropAcreageShares.ts). */
@@ -65,7 +70,7 @@ const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; staple-cro
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
   europe1300: { marketSettings: {}, needs: {} },
   japanSengoku: {
-    marketSettings: {},
+    marketSettings: { townBreadDietShare: 0 },
     needs: {
       staple: {
         goods: ["Rice", "Barley", "Wheat", "Millet", "Buckwheat"],
@@ -80,6 +85,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // Rice was hulled and lightly polished, barley pounded; sake keeps about a third of the rice's calories.
     grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
     drinkStandsInForWater: false,
+    // Rice, barley and millet were boiled whole; no source gives the wheat and buckwheat ground for noodles.
+    eatsBread: false,
     mainStaple: "Rice",
     brewingGrains: ["Rice"],
     fieldCropping: {
