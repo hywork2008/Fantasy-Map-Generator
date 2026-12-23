@@ -1,5 +1,7 @@
 import { getGoods, getMarkets, getSaltworks, getWorldContext } from "@/extensions/economy/economyContext";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { isRepairAtVersion, markRepairAtVersion } from "@/simulation/loadRepairs";
+import { DEFAULT_ECONOMY_REGION_PROFILE } from "@/types/economyRegion";
 import { migrateFarmToolStock } from "./generators/farmToolsDemand";
 import {
   migrateAlloySteelGoods,
@@ -258,6 +260,11 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
     version: 7,
     run: () => {
       const options = getWorldContext().options;
+      // Every step so far brings an older European catalogue up to date, prices included; catalogues of another
+      // economy region are younger than all of them (docs/plan/economy-region-profile.md §3.5). A later step that
+      // adds a good or changes a unit is for every region and runs before this line; one that moves a European
+      // price stays after it.
+      if (getEconomyRegionProfile() !== DEFAULT_ECONOMY_REGION_PROFILE) return false;
       const after = (version: number) =>
         [
           GOODS_CATALOG_STEPS_V2,

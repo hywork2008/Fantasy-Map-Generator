@@ -11,10 +11,10 @@ export type EconomyRegionProfile = (typeof ECONOMY_REGION_PROFILES)[number];
 export const DEFAULT_ECONOMY_REGION_PROFILE: EconomyRegionProfile = "europe1300";
 
 /**
- * The profiles the Generation tab and an imported options file offer. `japanSengoku` still runs on the
- * European values, so it joins them once its own tables are read (economy-region-profile.md §5, stage R4).
+ * The profiles the Generation tab and an imported options file offer. `japanSengoku` is labelled as not yet
+ * calibrated: what its tables do not list is still European (docs/plan/economy-region-profile.md §5.4).
  */
-export const SELECTABLE_ECONOMY_REGION_PROFILES: readonly EconomyRegionProfile[] = ["europe1300"];
+export const SELECTABLE_ECONOMY_REGION_PROFILES: readonly EconomyRegionProfile[] = ["europe1300", "japanSengoku"];
 
 export function normalizeEconomyRegionProfile(value: unknown): EconomyRegionProfile {
   return typeof value === "string" && (ECONOMY_REGION_PROFILES as readonly string[]).includes(value)

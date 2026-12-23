@@ -140,3 +140,9 @@ export interface Good {
   icon: string;
   color: string;
 }
+
+/** A row of the shipped catalogue: ids come from its place, and recipes name their ingredients. */
+export type GoodData = Omit<Good, "i" | "recipes" | "byproducts"> & {
+  recipes?: Record<string, number>[];
+  byproducts?: (Record<string, number> | undefined)[];
+};
