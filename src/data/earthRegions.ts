@@ -54,6 +54,12 @@ export interface EarthRegion {
   excludedLand?: readonly (readonly (readonly [number, number])[])[];
   /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
   secondRainSeason?: EarthSecondRainSeason;
+  /**
+   * Added to the seasonal half-amplitude of the monthly temperatures, °C, where the distance to the
+   * sea alone misjudges it (docs/plan/staple-crops-japan.md §3.1). The annual mean is unchanged.
+   * Applies while the map window is the region's own bbox.
+   */
+  seasonalAmplitudeOffsetC?: number;
   topology?: {
     keepStraits?: EarthStrait[];
     minIslandAreaKm2?: number;
@@ -252,6 +258,9 @@ export const JAPAN_ISLANDS_REGION: EarthRegion = {
   name: "Japan (islands only)",
   excludedLand: [JAPAN_NEIGHBOURING_LAND],
   secondRainSeason: { windBearing: 270, share: 0.5 },
+  // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts
+  // alone give 4-7: the mean shortfall of 17 stations (JMA 1991-2020 normals; 5.4-7.2 °C).
+  seasonalAmplitudeOffsetC: 6.4,
   attribution:
     "Natural Earth 10m admin-0 land (public domain). The Asian mainland, Jeju, Ulleungdo and Sakhalin are drawn as sea."
 };

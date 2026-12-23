@@ -1,4 +1,4 @@
-import { getEarthRegion } from "@/data/earthRegions";
+import { type EarthRegion, getEarthRegion } from "@/data/earthRegions";
 
 export type MapWindow = { latN?: number; latS?: number; lonW?: number; lonE?: number };
 
@@ -22,4 +22,13 @@ export function isEarthRegionWindow(regionId: string | undefined, coords: MapWin
   return pairs.every(
     ([value, expected]) => Number.isFinite(value) && Math.abs(value! - expected) <= ANCHOR_TOLERANCE_DEG
   );
+}
+
+/** The Earth region the map was made from, while the map still shows that region's window. */
+export function getShownEarthRegion(world: {
+  readonly options?: { readonly earthRegion?: { readonly id: string } };
+  readonly mapCoordinates?: MapWindow;
+}): EarthRegion | undefined {
+  const id = world.options?.earthRegion?.id;
+  return id && isEarthRegionWindow(id, world.mapCoordinates ?? {}) ? getEarthRegion(id) : undefined;
 }

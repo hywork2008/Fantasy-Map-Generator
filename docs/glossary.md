@@ -39,6 +39,7 @@
 | `japan-islands` | 日本列島 | 列島だけの日本 | `japan`（日本）と同じ範囲で、大陸・済州島・鬱陵島・樺太を海にした実在地形 |
 | `excludedLand` | 海に変える陸 | 陸の除外 | 読み込む時に海として扱う陸の範囲（緯度・経度の輪） |
 | `secondRainSeason` | 2つ目の雨の季節 | 季節風の雨 | 年の雨に混ぜる、もう1つの風の向きと割合。`japan-islands` だけが持つ（[japan-terrain-climate-20261223.md](analytics/japan-terrain-climate-20261223.md) §7.2） |
+| `seasonalAmplitudeOffsetC` | 夏と冬の差の補正 | 季節の振れ幅 | 月ごとの気温の、夏と冬の差の半分に足す値（°C）。年の平均は変わらない。`japan-islands` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.1） |
 
 ## 誤った知識（技術グラフ）
 
