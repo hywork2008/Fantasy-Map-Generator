@@ -60,6 +60,9 @@ export interface KitBastion {
   /** Tip, right shoulder, right flank, left flank, left shoulder (`createBastionPolygon`); the gorge closes the flanks. */
   outline: readonly KitPoint[];
   heightMeters: number;
+  /** Ground under its foot above the assembly's, and the masonry below it, where the castle stands on a slope. */
+  baseMeters?: number;
+  skirtMeters?: number;
 }
 export interface KitBuilding {
   kind: "keep" | "hall" | "chapel" | "barracks" | "service" | "residence" | "timber-keep";
@@ -156,7 +159,7 @@ const BASTION_PARAPET = { height: 1.2, thickness: 2.4 };
 export function createCastleAssembly(input: CastleKitInput): CityStructureMeshes {
   const kit = new ModelKit(`castle-${input.id}`, { earth: 0x8a7a58 });
   if (input.motte) motte(kit, input.motte);
-  for (const bastion of input.bastions) bastionPart(kit, bastion);
+  for (const bastion of input.bastions) raised(kit, bastion.baseMeters, () => bastionPart(kit, bastion));
   for (const outwork of input.outworks) raised(kit, outwork.baseMeters, () => outworkPart(kit, outwork));
   for (const wall of input.walls) raised(kit, wall.baseMeters, () => wallPart(kit, wall, input.inside, input.gates));
   for (const gate of input.gates) raised(kit, gate.baseMeters, () => gatePart(kit, gate));
@@ -499,7 +502,7 @@ function prism(
 function bastionPart(kit: ModelKit, bastion: KitBastion) {
   const o = bastion.outline,
     h = bastion.heightMeters;
-  prism(kit, "bastion-rampart", o, 0, h - 0.2, STONE);
+  prism(kit, "bastion-rampart", o, -(bastion.skirtMeters ?? 0), h - 0.2 + (bastion.skirtMeters ?? 0), STONE);
   prism(kit, "bastion-terreplein", o, h - 0.2, 0.2, "earth");
   const centre: KitPoint = [o.reduce((n, p) => n + p[0], 0) / o.length, o.reduce((n, p) => n + p[1], 0) / o.length];
   // Faces and flanks: every side but the gorge (right flank to left flank).

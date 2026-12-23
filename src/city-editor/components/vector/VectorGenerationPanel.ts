@@ -857,7 +857,12 @@ export function createVectorGenerationPanel(
         run(task, "terrain", source);
         return;
       }
-      const fortGround = vectorFortGroundRequest(editorInput, seed.value, settlementGroup.value as SettlementGroup);
+      const fortGround = vectorFortGroundRequest(
+        editorInput,
+        seed.value,
+        settlementGroup.value as SettlementGroup,
+        Number(population.value)
+      );
       if (fortGround) {
         run(fortGround.task, "terrain", fortGround.source);
         return;

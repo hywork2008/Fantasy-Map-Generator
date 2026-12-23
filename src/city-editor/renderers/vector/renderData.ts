@@ -1810,6 +1810,18 @@ export function vectorRenderData(
             )
               mark[y * count + x] = 1;
           }
+      // The cut at a wall's foot on natural ground is narrower than a cell: the cells along the wall are drawn finely.
+      for (const e of scarps) {
+        const reach = Math.max(...e.toeMeters);
+        if (reach > 3 * step) continue;
+        const cells = Math.ceil(reach / step);
+        for (const p of e.ring) {
+          const cx = Math.floor((p[0] - originX) / step),
+            cy = Math.floor((p[1] - originY) / step);
+          for (let y = Math.max(0, cy - cells); y <= Math.min(count - 1, cy + cells); y++)
+            for (let x = Math.max(0, cx - cells); x <= Math.min(count - 1, cx + cells); x++) mark[y * count + x] = 1;
+        }
+      }
       for (let y = 0; y < count; y++)
         for (let x = 0; x < count; x++) {
           if (!mark[y * count + x]) continue;

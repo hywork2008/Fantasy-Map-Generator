@@ -326,6 +326,8 @@
           "castle-approach-ditch-unplaced": "No ditch or gorge was dug before the castle gate: other roads, water or the approach road's own course leave it no room",
           "castle-approach-bridge-unplaced": "No bridge was built before the castle gate: it would cross a river more obliquely than the period allows",
           "castle-approach-barbican-unplaced": "No barbican was built before the castle gate: a road or water stands where it would go",
+          "fort-terrain-fallback": "No land drawn had a site that suits a castle well: it stands on the best one found",
+          "castle-moat-on-slope": "The castle's wet moat was left out: water would not lie level round a castle on a slope",
           "castle-approach-incompatible": "The gate approach asked for does not suit the castle's site terrain: another approach, or the style's gatehouse alone, was laid instead",
           "wall-share-unavailable": "The wall could not hold only the chosen share of the town (outskirts no gate reaches, or no line round the civic centre): it holds the whole town",
           "harbor-unplaced": "No harbour was raised: no straight sea or river shore in the town reached a street clear of walls and precincts, or the site has relief or a river that may still be moved",
@@ -905,10 +907,10 @@
         "fortTerrainHint": "Broad stronghold terrain (1–2 km) generated around a fort. Automatic picks an archetype matching rivers, coast and castle style; Off disables broad stronghold terrain.",
         "fortTerrainOnlyForFort": "Only used when the settlement group resolves to Fort.",
         "fortGround": "Fort ground (in development)",
-        "fortGroundHint": "Natural country lays the land first and does not build the castle, roads or huts yet. For checking the terrain only.",
+        "fortGroundHint": "Natural country lays the land first, finds the castle's place on it and builds the castle to the ground. Its road is a first draft; the camp and huts are not built yet. For checking.",
         "fortGrounds": {
           "legacy": "As before",
-          "natural": "Natural country (terrain only)"
+          "natural": "Natural country (land and castle)"
         },
         "fortRelief": "Fort relief",
         "fortReliefHint": "How high the fort's castle stands over the meeting of its roads below. Automatic draws it by the landform (for an FMG town, by the surrounding heights). Used only when Fort terrain builds stronghold terrain.",

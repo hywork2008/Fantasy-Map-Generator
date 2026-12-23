@@ -1,7 +1,9 @@
 import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import {
   applyHeightmapErosion,
@@ -37,9 +39,12 @@ import type {
 } from "@/city-editor/types/generationSettings";
 import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorTreesGrow } from "./forest";
 import { vectorInputFromDescriptor } from "./input";
+import { buildNaturalFort, siteNaturalFort } from "./naturalFort";
+import { type NaturalFortSite, suitsFort } from "./naturalFortSite";
 import type { VectorGenerationResult } from "./pipeline";
 
 export interface VectorTerrainTaskSettings {
@@ -60,6 +65,9 @@ export interface FortGroundChoice {
   reliefClass?: FortReliefSetting;
   river: boolean;
   sea: boolean;
+  /** The castle to lay on it, and the people of the fort; the land alone without. */
+  castle?: VectorGenerationSettings;
+  population?: number;
 }
 
 /** The Terrain mode archetype nearest to a fort's landform, which the document's terrain summary names. */
@@ -80,15 +88,17 @@ const TERRAIN_OF_LANDFORM: Record<FortTerrainArchetype, TerrainArchetype> = {
 
 /** A fort's landform laid on `grid`, as a plan the rest of the generation reads. */
 function fortGroundPlan(
-  settings: VectorTerrainTaskSettings,
+  /** The generation's seed, and the land's where another is drawn: the relief class stays the generation's. */
+  seed: string,
+  landSeed: string,
   fort: FortGroundChoice,
   extentMeters: number,
   reliefScale: number,
   grid: HeightmapGrid
 ): TerrainArchetypePlan {
-  const reliefClass = resolveFortReliefClass(settings.seed, fort.landform, fort.reliefClass),
+  const reliefClass = resolveFortReliefClass(seed, fort.landform, fort.reliefClass),
     ground = buildNaturalFortGround({
-      seed: settings.seed,
+      seed: landSeed,
       landform: fort.landform,
       reliefClass,
       extentMeters,
@@ -124,6 +134,8 @@ const DEFAULT_TERRAIN_EXTENT_METERS = 1200;
 const STEEP_SLOPE_FOREST_CUTOFF = 0.7;
 const MIN_WOODLAND_PATCH_AREA_M2 = 450;
 const MAX_WOODLAND_PATCHES = 48;
+const CASTLE_CLEARING_METERS = 45;
+const ROAD_CLEARING_METERS = 12;
 
 interface BBox {
   minX: number;
@@ -334,6 +346,23 @@ export function applyTerrainWoodland(
     }
   }
 
+  // A castle keeps the ground before its walls open, and its road is no forest path.
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "road" && path.role !== "wall") continue;
+    const clear = path.role === "wall" ? CASTLE_CLEARING_METERS : ROAD_CLEARING_METERS;
+    for (const s of samplePath(path)) markDisk(s.point[0], s.point[1], clear);
+  }
+  const castle = doc.environment?.features[CASTLE_FEATURE_ID]?.boundary.outer;
+  if (castle)
+    for (let idx = 0; idx < total; idx++)
+      if (
+        pointInPolygon(
+          [origin[0] + (idx % columns) * spacingMeters, origin[1] + Math.floor(idx / columns) * spacingMeters],
+          castle
+        )
+      )
+        wetMask[idx] = 1;
+
   const threshold = forestSetting.density === "dense" ? -0.16 : forestSetting.density === "sparse" ? 0.16 : 0.0;
 
   for (let row = 1; row < rows - 1; row++) {
@@ -413,25 +442,20 @@ export function applyTerrainWoodland(
   timed?.("terrain/woodland/water-validate");
 }
 
-/**
- * Generates a pure terrain VectorCityDocument (meshless Terrain mode):
- * builds a single-tier heightmap lattice (129x129; a fort's ground 257x257), derives heightmap-aligned rivers/lakes/coast,
- * populates surroundings woodland avoiding water and steep cliffs, and leaves urban/settlement empty.
- */
-export function generateVectorTerrain(
-  _source: VectorCityDocument | undefined,
-  settings: VectorTerrainTaskSettings,
-  timings?: GenerationTimingObserver
-): VectorGenerationResult {
-  const timed = generationTiming(timings);
-  const extentMeters = Math.max(
-    400,
-    settings.descriptor?.frame.extentMeters ?? settings.extentMeters ?? DEFAULT_TERRAIN_EXTENT_METERS
-  );
-  const reliefScale = Math.max(0.2, settings.terrainGeneration?.reliefScale ?? settings.reliefScale ?? 1);
-  const archetypeChoice = settings.terrainGeneration?.archetype ?? "auto";
-  const isFmgAuto = Boolean(settings.descriptor) && archetypeChoice === "auto";
+interface TerrainGround {
+  doc: VectorCityDocument;
+  grid: HeightmapGrid;
+  plan?: TerrainArchetypePlan;
+}
 
+/** The land of `landSeed` with its waters, nothing built or growing on it. */
+function layTerrainGround(
+  settings: VectorTerrainTaskSettings,
+  landSeed: string,
+  extentMeters: number,
+  reliefScale: number,
+  isFmgAuto: boolean
+): TerrainGround {
   const grid = createHeightmapGrid(
     [0, 0],
     extentMeters,
@@ -466,7 +490,7 @@ export function generateVectorTerrain(
           octaves: 3
         }
       ],
-      `${settings.seed}:fmg-upsample`
+      `${landSeed}:fmg-upsample`
     );
     applyHeightmapErosion(grid, {
       hydroIterations: 2,
@@ -500,11 +524,11 @@ export function generateVectorTerrain(
     doc = createVectorDocument(settings.seed, extentMeters);
     doc.context.historicalPeriod = settings.historicalPeriod ?? settings.descriptor?.historicalPeriod ?? "highMedieval";
     plan = settings.fort
-      ? fortGroundPlan(settings, settings.fort, extentMeters, reliefScale, grid)
-      : buildTerrainArchetypePlan(settings.seed, extentMeters, settings.terrainGeneration, reliefScale);
+      ? fortGroundPlan(settings.seed, landSeed, settings.fort, extentMeters, reliefScale, grid)
+      : buildTerrainArchetypePlan(landSeed, extentMeters, settings.terrainGeneration, reliefScale);
 
     plan.baseField?.(grid);
-    applyHeightmapOps(grid, plan.ops, `${settings.seed}:terrain:${plan.archetype}`);
+    applyHeightmapOps(grid, plan.ops, `${landSeed}:terrain:${plan.archetype}`);
     if (plan.erosion) {
       const erosionMask = plan.buildErosionMask?.(grid);
       applyHeightmapErosion(grid, { ...plan.erosion, ...(erosionMask ? { erosionMask } : {}) });
@@ -553,7 +577,79 @@ export function generateVectorTerrain(
       }
     };
   }
+  return { doc, grid, ...(plan ? { plan } : {}) };
+}
+
+/** Lands drawn for a fort before the best site seen is taken as it is (§3). */
+const FORT_LAND_DRAWS = 6;
+/** The height each stands at, of the one asked for: country too steep for a cart to climb comes out so again (§10.2). */
+const FORT_LAND_HEIGHTS = [1, 1, 0.85, 0.7, 0.55, 0.45];
+
+/**
+ * The castle on the land, or on another drawn in its place where this one has no good site a road reaches (§3); on
+ * none of them, on the best site seen, and the generation says so. The land alone where no castle can be built.
+ */
+function fortOnGround(
+  first: TerrainGround,
+  fort: FortGroundChoice,
+  castle: VectorGenerationSettings,
+  redraw: (k: number) => TerrainGround | undefined
+): TerrainGround {
+  const lowland = fort.landform === "lowland-moated",
+    options = { lowland, population: fort.population ?? 0 };
+  let best: { ground: TerrainGround; site: NaturalFortSite } | undefined;
+  for (let k = 0; k < FORT_LAND_DRAWS; k++) {
+    const ground = k ? redraw(k) : first;
+    if (!ground) break;
+    const site = siteNaturalFort(ground.doc, castle, lowland);
+    if (!site) continue;
+    if (suitsFort(site, lowland)) {
+      const doc = buildNaturalFort(ground.doc, castle, site, options);
+      if (doc) return { ...ground, doc };
+      continue;
+    }
+    if (!best || site.score > best.site.score) best = { ground, site };
+  }
+  if (best) {
+    const doc = buildNaturalFort(best.ground.doc, castle, best.site, { ...options, fallback: "site" });
+    if (doc) return { ...best.ground, doc };
+  }
+  const site = siteNaturalFort(first.doc, castle, lowland, true),
+    doc = site && buildNaturalFort(first.doc, castle, site, { ...options, fallback: "steep-way" });
+  return doc ? { ...first, doc } : first;
+}
+
+/**
+ * Generates a pure terrain VectorCityDocument (meshless Terrain mode):
+ * builds a single-tier heightmap lattice (129x129; a fort's ground 257x257), derives heightmap-aligned rivers/lakes/coast,
+ * populates surroundings woodland avoiding water and steep cliffs, and leaves urban/settlement empty.
+ */
+export function generateVectorTerrain(
+  _source: VectorCityDocument | undefined,
+  settings: VectorTerrainTaskSettings,
+  timings?: GenerationTimingObserver
+): VectorGenerationResult {
+  const timed = generationTiming(timings);
+  const extentMeters = Math.max(
+    400,
+    settings.descriptor?.frame.extentMeters ?? settings.extentMeters ?? DEFAULT_TERRAIN_EXTENT_METERS
+  );
+  const reliefScale = Math.max(0.2, settings.terrainGeneration?.reliefScale ?? settings.reliefScale ?? 1);
+  const archetypeChoice = settings.terrainGeneration?.archetype ?? "auto";
+  const isFmgAuto = Boolean(settings.descriptor) && archetypeChoice === "auto";
+
+  const lay = (landSeed: string, scale = 1) =>
+    layTerrainGround(settings, landSeed, extentMeters, reliefScale * scale, isFmgAuto);
+  let { doc, grid, plan } = lay(settings.seed);
   timed("terrain/heightmap-and-hydrology");
+  const fort = settings.fort;
+  if (fort?.castle) {
+    const built = fortOnGround({ doc, grid, plan }, fort, fort.castle, k =>
+      isFmgAuto ? undefined : lay(`${settings.seed}:land:${k}`, FORT_LAND_HEIGHTS[k])
+    );
+    ({ doc, grid, plan } = built);
+    timed("terrain/castle");
+  }
 
   const rangeStats = classifyReliefRange(grid.elevations);
   const riverCount = Object.values(doc.paths).filter(p => p.role === "river").length;

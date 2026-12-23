@@ -3,7 +3,7 @@
 2026-12-22
 
 - docs/plan/ce-meshless-dry-bridge.md - メッシュなし CE で、水の無い堀や谷に架ける橋（陸橋）を、今の橋の型 `VectorBridge` の `riverAnchor` を省略できるようにして表す設計。版は上げず、3D は河川の橋の部品（`createModularBridge`）に谷底の高さを渡して描く。河川を渡ることは検証で禁じる。判断 1〜4 は確定（B・A・A・B）。着手は ce-meshless-natural-fort-terrain.md の段階 N4
-- docs/plan/ce-meshless-natural-fort-terrain.md - メッシュなし CE の砦（`fort`）を「平野に城のための山を建てて後から削る」作り方から、「地形モードの仕組みで自然の地形を先に作り、城に向く場所を探し、地形に沿って城と道を置く」作り方へ替える設計案。実在の城18か所・今の砦36枚・地形モード24枚を同じ物差しで測り（`radial` 実在 0.12・砦 0.42、土工なしで勾配 15% 以下の道が通るのは実在 15/15・砦 18/36）、合格の基準にした。順番は地形（N1）→ 城（N2）→ 道（N3）→ 橋（N4）。判断 1〜5 はすべて案 A で確定し、N0（監査 `naturalFortTerrainAudit.cli.test.ts`）と N1（砦の自然の地形 `buildNaturalFortGround`、開発用の切り替え `fortGround`、既定 `legacy`）を実装
+- docs/plan/ce-meshless-natural-fort-terrain.md - メッシュなし CE の砦（`fort`）を「平野に城のための山を建てて後から削る」作り方から、「地形モードの仕組みで自然の地形を先に作り、城に向く場所を探し、地形に沿って城と道を置く」作り方へ替える設計案。実在の城18か所・今の砦36枚・地形モード24枚を同じ物差しで測り（`radial` 実在 0.12・砦 0.42、土工なしで勾配 15% 以下の道が通るのは実在 15/15・砦 18/36）、合格の基準にした。順番は地形（N1）→ 城（N2）→ 道（N3）→ 橋（N4）。判断 1〜5 はすべて案 A で確定し、N0（監査 `naturalFortTerrainAudit.cli.test.ts`）と N1（砦の自然の地形 `buildNaturalFortGround`、開発用の切り替え `fortGround`、既定 `legacy`）、N2（城の場所の探索 `findNaturalFortSite`、地面に沿う城 `castle.footing`、2026-12-23）を実装
 
 2026-12-21
 

@@ -293,7 +293,7 @@ export function createVectorCitySettingsPanel(
       v => text(`fortReliefs.${v}`)
     )
   );
-  // Development switch: the fort's natural ground, without its castle until that stage is built
+  // Development switch: the fort's natural ground with its castle; its roads and camp follow
   // (docs/plan/ce-meshless-natural-fort-terrain.md §8).
   const fortGroundControl = add(
     select<FortGround>(

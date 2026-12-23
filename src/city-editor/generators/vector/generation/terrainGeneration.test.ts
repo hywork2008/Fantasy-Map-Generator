@@ -17,8 +17,10 @@ import {
   type TerrainArchetype
 } from "@/city-editor/types/generationSettings";
 import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { dispatchVectorGeneration } from "./dispatch";
 import { vectorFortGroundRequest, vectorTerrainRequest } from "./editorCity";
+import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
 import { generateVectorTerrain } from "./terrainGeneration";
 
 function makeSyntheticFmgDescriptor(seed: string): BurgSiteDescriptor {
@@ -343,8 +345,25 @@ describe("natural ground of a fort", () => {
     const descriptor = makeSyntheticFmgDescriptor("fmg-fort"),
       fort = { landform: "spur-fort" as const, river: false, sea: false },
       bare = generateVectorTerrain(undefined, { seed: "f", descriptor }).document,
-      doc = generateVectorTerrain(undefined, { seed: "f", descriptor, fort }).document;
+      doc = generateVectorTerrain(undefined, { seed: "f", descriptor, fort }).document,
+      castle = {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "f",
+        wall: "none" as const,
+        settlement: "fort" as const,
+        settlementGroup: "fort" as const,
+        castle: { position: "central" as const, size: "auto" as const, garrison: 120 }
+      },
+      held = generateVectorTerrain(undefined, {
+        seed: "f",
+        descriptor,
+        fort: { ...fort, castle, population: 120 }
+      }).document;
     expect(validateVectorDocument(doc)).toEqual([]);
+    // Its castle is laid on those heights too: the same land under it.
+    expect(validateVectorDocument(held)).toEqual([]);
+    expect(held.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+    expect(held.environment?.relief?.parts).toEqual(doc.environment?.relief?.parts);
     for (const p of [
       [0, 0],
       [300, -200],

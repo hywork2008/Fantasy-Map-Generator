@@ -13,7 +13,7 @@
  *   CE_NATURAL_FORT_LANDFORMS=mesa,pinnacle  only these landforms
  *   CE_NATURAL_FORT_JOIN=a.json,b.json       takes the forts from these records instead of generating them
  *
- *   CE_NATURAL_FORT_GROUND=natural           the ground `fortGround: "natural"` lays (N1)
+ *   CE_NATURAL_FORT_GROUND=natural           the forts `fortGround: "natural"` generates (N2)
  *   CE_NATURAL_FORT_DOCS=temp/forts          keeps each document, to open it in CE
  * Forts generated side by side take longer each: `generationMs` is only good from a run on its own.
  */
@@ -21,7 +21,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "vitest";
 import index from "@/city-editor/data/references/castles/index.json";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { CASTLE_FEATURE_ID, vectorFortFacilityLayout } from "@/city-editor/generators/vector/generation/castle";
 import { generateVectorTerrain } from "@/city-editor/generators/vector/generation/terrainGeneration";
 import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -38,7 +39,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
 import { fortAuditRoute, fortCurtainRing, fortWayUp, generateAuditFort, wayUpMetrics } from "./fortAuditSample";
-import { densify } from "./fortCurtainMetrics";
+import { curtainMetrics, densify } from "./fortCurtainMetrics";
 import {
   type CastleSite,
   castleSite,
@@ -58,7 +59,7 @@ const OUT = process.env.CE_NATURAL_FORT_OUT;
 const SEEDS = Number(process.env.CE_NATURAL_FORT_SEEDS ?? 1);
 const REFERENCES = join(import.meta.dirname, "../../../data/references/castles");
 
-/** `natural` measures the natural ground, as yet without a castle: N1's criteria and the common ones alone. */
+/** `natural` measures the castle laid on natural ground (N2); its roads are not finished before N3. */
 const GROUND = (process.env.CE_NATURAL_FORT_GROUND ?? "legacy") as FortGround;
 /** A folder to write each generated fort's document to (`<seed>.json`), to open them in CE. */
 const DOCS = process.env.CE_NATURAL_FORT_DOCS;
@@ -96,6 +97,10 @@ const MAIN_CURTAIN: Record<string, string> = {
 /** The last stretch below a mountain castle's gate may be steeper (§6.1). */
 const MOUNTAIN_LAST_METERS = 200;
 
+/** The earthworks' earth is summed this finely, this far round the castle. */
+const EARTH_STEP_METERS = 4;
+const EARTH_REACH_METERS = 200;
+
 type RoadClass = "approach" | "fmg-road" | "auto-road" | "input-road" | "other";
 const roadClass = (id: string): RoadClass =>
   id === `${CASTLE_FEATURE_ID}:approach`
@@ -122,6 +127,12 @@ interface FortRow {
   bareSite: CastleSite | null;
   reliefParts: string[];
   earthworks: Record<string, number>;
+  /** Earth cut and filled by the earthworks, per square metre inside the curtain (§5.2, 5). */
+  earthPerM2: number;
+  /** The ground outside the curtain (castle scarp §18.4). */
+  outside: ReturnType<typeof curtainMetrics>;
+  facilities: { placed: number; left: number };
+  diagnostics: string[];
   roads: ({ id: string; class: RoadClass } & RoadGrades)[];
   wayUp: ReturnType<typeof wayUpMetrics> | null;
   /** The approach's length above 15%, a mountain castle's last 200 m left out. */
@@ -229,8 +240,19 @@ function measureFort(doc: VectorCityDocument, fortRelief: FortReliefClass) {
         if (drawn !== null) drawnRoadGapMeters = Math.max(drawnRoadGapMeters ?? 0, Math.abs(drawn - heightAt(p)));
       }
   }
-  const paths = Object.values(doc.paths);
+  const paths = Object.values(doc.paths),
+    layout = vectorFortFacilityLayout(doc);
+  let moved = 0;
+  for (let x = -EARTH_REACH_METERS; x <= EARTH_REACH_METERS; x += EARTH_STEP_METERS)
+    for (let y = -EARTH_REACH_METERS; y <= EARTH_REACH_METERS; y += EARTH_STEP_METERS) {
+      const p: Point = [ringCenter(ring)[0] + x, ringCenter(ring)[1] + y];
+      moved += Math.abs(heightAt(p) - bare(p)) * EARTH_STEP_METERS ** 2;
+    }
   return {
+    earthPerM2: moved / Math.abs(polygonArea(ring)),
+    outside: curtainMetrics(doc, ring, way ? [way[0]] : []),
+    facilities: { placed: layout?.facilities.length ?? 0, left: layout?.unplacedOnTiers?.length ?? 0 },
+    diagnostics: (doc.generation?.diagnostics ?? []).map(d => (d.reason ? `${d.code}:${d.reason}` : d.code)),
     form: groundForm(
       heightAt,
       ringCenter(doc.environment!.features![CASTLE_FEATURE_ID].boundary.outer),
@@ -288,7 +310,7 @@ function measureForts(): FortRows {
             fortTerrain,
             fortRelief,
             generationMs,
-            ...(GROUND === "natural" ? measureGround(doc) : measureFort(doc, fortRelief))
+            ...measureFort(doc, fortRelief)
           });
         } catch (error) {
           out.failures.push({ seed, error: String(error) });
@@ -300,37 +322,6 @@ function measureForts(): FortRows {
 function joinForts(files: readonly string[]): FortRows {
   const parts = files.map(file => JSON.parse(readFileSync(file, "utf8")) as FortRows);
   return { forts: parts.flatMap(part => part.forts), failures: parts.flatMap(part => part.failures) };
-}
-
-/** How far from the frame's middle a castle may stand (§11, decision 5), less the room its walls take. */
-const CASTLE_SEARCH_METERS = 200;
-
-/** Natural ground has no castle yet: it is read about the highest ground one could stand on, the hardest case. */
-function measureGround(doc: VectorCityDocument): Omit<FortRow, "seed" | "fortTerrain" | "fortRelief" | "generationMs"> {
-  const heightAt = vectorTerrain(doc).heightAt,
-    relief = doc.environment!.relief!;
-  let top: Point = [0, 0];
-  for (let x = -CASTLE_SEARCH_METERS; x <= CASTLE_SEARCH_METERS; x += 10)
-    for (let y = -CASTLE_SEARCH_METERS; y <= CASTLE_SEARCH_METERS; y += 10)
-      if (Math.hypot(x, y) <= CASTLE_SEARCH_METERS && heightAt([x, y]) > heightAt(top)) top = [x, y];
-  return {
-    form: groundForm(heightAt, top, GROUND_RADIUS_METERS),
-    site: null,
-    bareSite: null,
-    reliefParts: relief.parts.map(part => part.kind),
-    earthworks: {},
-    roads: [],
-    wayUp: null,
-    approachOver15Share: null,
-    drawnRoadGapMeters: null,
-    riverClimbMeters: climbingRiver(doc),
-    rivers: Object.values(doc.paths).filter(path => path.role === "river").length,
-    hasSea: (doc.site?.water ?? []).some(water => !water.riverPathId),
-    documentBytes: JSON.stringify(doc).length,
-    wallWaterViolations: 0,
-    bridges: 0,
-    bridgeViolations: []
-  };
 }
 
 const FORM_KEYS = [
@@ -398,7 +389,7 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
   }
   // A bed may stand off its smoothed level by the sampling's few centimetres, as terrain mode's own audit allows.
   hold("N1", "fortsWithClimbingRiver", forts.filter(row => row.riverClimbMeters > 0.05).length, 0, 0);
-  if (GROUND === "legacy") {
+  {
     hold(
       "N2",
       "innerReliefMeters",
@@ -421,6 +412,39 @@ function criteria({ forts, failures }: FortRows, references: readonly ReferenceR
       0,
       4
     );
+    // The ground outside the curtain, by the scarp design's §18.4: the share of forts that keep each measure. Flat land
+    // cannot fall three metres within ten of a wall, so it is left out of the first.
+    const kept = (rows: FortRow[], test: (outside: FortRow["outside"]) => boolean) =>
+      rows.filter(row => test(row.outside)).length / rows.length;
+    hold(
+      "N2",
+      "flatBermKeptShare",
+      kept(without(FLAT_LANDFORMS), o => (o.flatBermShare ?? 0) <= 0.4),
+      0.9,
+      1
+    );
+    hold(
+      "N2",
+      "cliffWithin15KeptShare",
+      kept(forts, o => (o.scarpDistance ?? 0) <= 15),
+      0.9,
+      1
+    );
+    hold(
+      "N2",
+      "cliffBeyond20KeptShare",
+      kept(forts, o => (o.cliffBeyond20Share ?? 0) <= 0.45),
+      0.9,
+      1
+    );
+    hold(
+      "N2",
+      "higherOutsideKeptShare",
+      kept(forts, o => (o.higherOutsideShare ?? 0) <= 0.1),
+      0.9,
+      1
+    );
+    if (GROUND === "natural") hold("N2", "earthPerM2", most(forts.map(row => row.earthPerM2)), 0, 2);
     hold("N3", "approachOver15Share", most(forts.map(row => row.approachOver15Share)), 0, 0);
     hold("N3", "climbAgainstMeters", most(forts.map(row => row.wayUp?.climbAgainstMeters ?? null)), 0, 3);
     hold("N3", "drawnRoadGapMeters", most(forts.map(row => row.drawnRoadGapMeters)), 0, 0.1);

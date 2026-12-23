@@ -497,7 +497,7 @@ function tierOrder(kind: string, tiers: readonly CastleTier[], load: ReadonlyMap
   ];
 }
 
-function rect(c: Point, angle: number, width: number, depth: number): Point[] {
+export function rect(c: Point, angle: number, width: number, depth: number): Point[] {
   const u: Point = [Math.cos(angle), Math.sin(angle)],
     v: Point = [-u[1], u[0]],
     w = width / 2,
@@ -511,7 +511,7 @@ function rect(c: Point, angle: number, width: number, depth: number): Point[] {
 }
 
 /** Whether two convex rings overlap (separating axes). */
-function convexOverlap(a: readonly Point[], b: readonly Point[]): boolean {
+export function convexOverlap(a: readonly Point[], b: readonly Point[]): boolean {
   // Boxes apart: apart (two convex shapes a box apart have an edge's normal between them too). Most pairs end here.
   const ba = ringBox(a),
     bb = ringBox(b);
@@ -540,7 +540,7 @@ function convexOverlap(a: readonly Point[], b: readonly Point[]): boolean {
 }
 
 /** Whether `footprint` lies inside `ring`, its outline everywhere at least `inset` from the ring's. */
-function within(footprint: readonly Point[], ring: readonly Point[], inset: number): boolean {
+export function within(footprint: readonly Point[], ring: readonly Point[], inset: number): boolean {
   for (let i = 0; i < footprint.length; i++) {
     const a = footprint[i],
       b = footprint[(i + 1) % footprint.length],
@@ -554,7 +554,7 @@ function within(footprint: readonly Point[], ring: readonly Point[], inset: numb
   return !ring.some(p => pointInPolygon(p, footprint as Point[]));
 }
 
-const distanceToRing = (p: Point, ring: readonly Point[]) => {
+export const distanceToRing = (p: Point, ring: readonly Point[]) => {
   let best = Infinity;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i],

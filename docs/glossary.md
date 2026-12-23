@@ -181,7 +181,7 @@
 | `outerAbutment` | 橋の外端 | 進入起点、橋台 | 城門アプローチの橋が外側の地面に着く点 |
 | `front`（`VectorReliefCastleLandformPart`） | 城門の前の平場 | 首の堀の尾根（`neck`）、門前の平場（`apron`） | 砦の城の立地地形の部品が、城門から進入方向へ頂上の高さのまま伸ばす平らな地面。堀・橋・外バービカンがその上に立つ |
 | `CastleOutpost`（`feature:castle:outpost:<k>:<kind>`） | 出郭 | 散らばった城の構え | 登城路の途中に主城の城壁の外で置く構え。床だけを `platform` の土工として保存する（[ce-meshless-fort-scattered-castle.md](plan/ce-meshless-fort-scattered-castle.md)） |
-| `fortGround`（`legacy` / `natural`） | 砦の地面（開発中） | Fort ground | 砦の地形の作り方の開発用の切り替え。既定 `legacy`。`natural` は自然の地形を先に作る（[ce-meshless-natural-fort-terrain.md](plan/ce-meshless-natural-fort-terrain.md) §12） |
+| `fortGround`（`legacy` / `natural`） | 砦の地面（開発中） | Fort ground | 砦の地形の作り方の開発用の切り替え。既定 `legacy`。`natural` は自然の地形を先に作り、その上に城を置く（[ce-meshless-natural-fort-terrain.md](plan/ce-meshless-natural-fort-terrain.md) §12・§13） |
 | `kind: "gate"`（`CastleOutpost`） | 関門 | 門塔 | 道をまたぐ門塔と左右の袖壁の出郭 |
 | `kind: "ward"`（`CastleOutpost`） | 小郭 | 門の内側の小さな郭 | 道を囲む小さな郭の出郭。入る門と出る門、番所 1 棟 |
 | `kind: "tower"`（`CastleOutpost`） | 物見塔 | 見張り塔 | 道の脇に立つ塔 1 基の出郭。囲いは持たない |

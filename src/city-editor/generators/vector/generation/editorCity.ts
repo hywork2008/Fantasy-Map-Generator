@@ -225,13 +225,14 @@ export function vectorTerrainRequest(
 }
 
 /**
- * A fort's natural ground, asked for by `fortGround: "natural"`; undefined where the fort is generated as before. The
- * castle is not laid on it yet (docs/plan/ce-meshless-natural-fort-terrain.md §10, N1).
+ * A fort's natural ground, asked for by `fortGround: "natural"`; undefined where the fort is generated as before. Its
+ * castle is laid where the ground suits it (docs/plan/ce-meshless-natural-fort-terrain.md §10, N2).
  */
 export function vectorFortGroundRequest(
   editorInput: VectorEditorGenerationInput | undefined,
   seed: string,
-  settlementGroup?: SettlementGroup
+  settlementGroup?: SettlementGroup,
+  targetPopulation?: number
 ): VectorTerrainRequest | undefined {
   const settings = editorInput?.settings;
   if (settings?.fortGround !== "natural") return undefined;
@@ -258,6 +259,24 @@ export function vectorFortGroundRequest(
     // An FMG city keeps its own heights (§8); the landform is drawn only where the map gives none.
     terrainGeneration: {}
   });
-  request.task.settings.fort = { landform, reliefClass: settings.fortRelief, river, sea };
+  const population = targetPopulation ?? settings.population?.targetPopulation ?? descriptor?.burg.population ?? 0,
+    choice = vectorWallChoice(
+      {
+        ...settings,
+        settlementGroup: "fort",
+        ...(settings.population ? { population: { ...settings.population, targetPopulation: population } } : {})
+      },
+      seed,
+      request.task.settings.historicalPeriod ?? "highMedieval",
+      editorInput!.frame.extentMeters
+    );
+  request.task.settings.fort = {
+    landform,
+    reliefClass: settings.fortRelief,
+    river,
+    sea,
+    population,
+    ...(choice.castle ? { castle: { ...DEFAULT_VECTOR_GENERATION, seed, ...choice } } : {})
+  };
   return request;
 }
