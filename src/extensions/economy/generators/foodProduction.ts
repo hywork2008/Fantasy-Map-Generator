@@ -23,7 +23,7 @@ import { getEconomyStartProfile } from "./economyStartMode";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { resolveFoodImportNetwork } from "./foodImportNetwork";
-import { GRAIN_LOTS_PER_BEER_LOT } from "./foodLots";
+import { getGrainLotsPerBeerLot } from "./foodLots";
 import { getAleDemandSnapshot, refreshAleHouseholdDemand } from "./foodProcessingLedger";
 import type { Good } from "./goods-generator";
 import { recordAnnualGranaryFlow, recordAnnualUnsold } from "./goodsAnnualBalance";
@@ -420,7 +420,7 @@ export class FoodProductionModule {
       const exportReserve = annualDemand * (EXPORT_RESERVE_MONTHS / 12);
       // Last year's harvest still has to feed the towns and their brewers until this year's comes
       // in, and keep the eaters' reserve after it (start-provisioning.md §6.5).
-      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * GRAIN_LOTS_PER_BEER_LOT;
+      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * getGrainLotsPerBeerLot();
       const bridge = getStartHarvestBridge(
         annualDemand + annualBrewingGrain,
         harvestProfiles?.get(market.i),
@@ -854,7 +854,7 @@ export class FoodProductionModule {
       // Towns bought their brewing grain from the surrounding villages too. Without it the brewers
       // drew down the towns' bread surplus and the next months went short (urban-craft-staffing.md
       // §10.7, §10.8). The export reserve stays the eaters' own, so brewing takes only this share.
-      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * GRAIN_LOTS_PER_BEER_LOT;
+      const annualBrewingGrain = getAleDemandSnapshot(market).monthlyDemand * 12 * getGrainLotsPerBeerLot();
       // Grain sent to other markets and spoiled in the granary over the last year also left the
       // granary. Without it the cap covered the towns and brewers alone, and every export or loss
       // came out of their next year's stock (urban-craft-staffing.md §10.12).

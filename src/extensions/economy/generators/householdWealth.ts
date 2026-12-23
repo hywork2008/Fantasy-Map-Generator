@@ -539,9 +539,15 @@ function getRuralTownNeed(market: Market, purse: number): number {
   const people = getMarketRuralPopulation(getWorldContext(), market.i);
   const wage = getSubsistenceWage(market);
   if (!(people > 0) || !(wage > 0)) return 0;
-  if (ledger.ruralTownNeedPerHead === undefined)
-    ledger.ruralTownNeedPerHead = (purse * RURAL_HOUSEHOLD_TOWN_SPEND_SHARE) / (people * wage);
-  return ledger.ruralTownNeedPerHead * getMarketSettings().ruralTownServices * people * wage;
+  // A purse spent to nothing before the need was first asked for would leave the country without a need in town for
+  // good, and the towns without their main income: the need is then that of the purse the families began with.
+  let perHead = ledger.ruralTownNeedPerHead ?? 0;
+  if (!(perHead > 0)) {
+    const basis = purse > 0 ? purse : seedRuralHouseholdWealth(market);
+    perHead = (basis * RURAL_HOUSEHOLD_TOWN_SPEND_SHARE) / (people * wage);
+    ledger.ruralTownNeedPerHead = perHead;
+  }
+  return perHead * getMarketSettings().ruralTownServices * people * wage;
 }
 
 /**

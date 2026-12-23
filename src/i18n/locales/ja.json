@@ -1473,6 +1473,17 @@
   },
   "economy": {
     "goods": {
+      "regionNames": {
+        "japanSengoku": {
+          "Beer": "酒",
+          "Flax": "苧麻",
+          "Linen": "麻布",
+          "Linen Garments": "麻の衣服",
+          "Woad": "藍",
+          "Candles": "灯明の油",
+          "Perilla Seed": "荏胡麻"
+        }
+      },
       "names": {
         "Alum": "ミョウバン",
         "Alumina": "アルミナ",

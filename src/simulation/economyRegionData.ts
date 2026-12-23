@@ -46,6 +46,13 @@ export interface EconomyRegionData {
    * and beef cattle beside the oxen, and herds of cattle on open grassland and wet hills.
    */
   readonly herds?: RegionHerds;
+  /** Wains of grain in 1,000 L of the brewers' drink. Absent = ale's (foodLots.ts). */
+  readonly grainLotsPerDrinkLot?: number;
+  /**
+   * Whether the towns drink more of it while grain is cheap and less while it is dear, by the square of the
+   * grain's price (aleDemand.ts). Absent = the same every month, as small ale stood in for water.
+   */
+  readonly drinkFollowsGrainPrice?: boolean;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
 }
@@ -81,11 +88,13 @@ const JAPAN_WARM: AcreageTable = { Rice: 62, Barley: 26, Wheat: 13, Millet: 16, 
 const JAPAN_COLD: AcreageTable = { Rice: 52, Barley: 11, Wheat: 4, Millet: 24, Soybeans: 12, Buckwheat: 6 };
 
 /**
- * Sake in the Beer good's litres until sake has a good of its own: the ration's 11 kg of rice a head
- * (`grainUse` below) at the 465 kg a 1,000 L tun that every Beer recipe takes, among adults (65%).
+ * Sake (the Beer good): the Goshu no Nikki's yanagi-zake took water of 75% of its rice's weight, about 0.8 L of
+ * sake a kilogram of polished rice, so 1,000 L took about 3 wains of brown rice (clothing-light-sake-japan.md §2.3).
  */
-const JAPAN_SAKE_LITERS_PER_ADULT = 36.5;
-const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; staple-crops-japan.md §4.4, §6.3";
+const JAPAN_SAKE_RICE_LOTS = 3;
+/** Litres an adult: the ration's 11 kg of sake rice a head (`grainUse` below) at that rate, among adults (65%). */
+const JAPAN_SAKE_LITERS_PER_ADULT = 12.1;
+const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; clothing-light-sake-japan.md §4.3";
 
 /** A need Japan of 1500-1550 did not have. */
 const NOT_USED = {
@@ -101,7 +110,12 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       townBreadDietShare: 0,
       // Kyoto's builders of 1500-45, skilled 35 and unskilled 65 in 100, earned 6.23 sho of rice a day, about
       // 5.9 kg: 7.3 times a person's 200 kg over 250 days (docs/plan/wages-rice-price-japan.md §2).
-      wageSubsistenceMultiple: 7
+      wageSubsistenceMultiple: 7,
+      // Every farm its hemp or ramie plot: 30 kg of fibre from 1,000 m2 (Showa-mura), 0.84 kg a person.
+      gardenFibreSquareMetresPerPerson: 28,
+      gardenFibreKgPerSquareMetre: 0.03,
+      // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
+      spinningLaborDaysPerKg: 3
     },
     needs: {
       staple: {
@@ -127,6 +141,23 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       blankets: NOT_USED,
       footwear: NOT_USED,
       tallowCandles: NOT_USED,
+      // Hemp and ramie cloth for nearly all: about one tan of 750 g a person a year with the cotton.
+      linenClothing: {
+        amount: 0.54,
+        certainty: "model",
+        reference: "about a tan of cloth a head, three being thought too many; clothing-light-sake-japan.md §4.1"
+      },
+      woolClothing: {
+        amount: 0.05,
+        certainty: "model",
+        reference: "the few in cotton before it spread; clothing-light-sake-japan.md §4.1"
+      },
+      // Lamp oil under the Candles good: temples, halls and towns; country people burned pine and slept early.
+      waxCandles: {
+        amount: 0.2,
+        certainty: "model",
+        reference: "under the 0.46 L a head Osaka alone shipped in 1698; clothing-light-sake-japan.md §4.2"
+      },
       townSoap: NOT_USED,
       horseshoes: NOT_USED
     },
@@ -135,6 +166,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // The staple's sources count grain and pulses only: fish and wild food came on top (staple-crops-japan.md §6.8).
     rationIsGrainOnly: true,
     drinkStandsInForWater: false,
+    grainLotsPerDrinkLot: JAPAN_SAKE_RICE_LOTS,
+    drinkFollowsGrainPrice: true,
     // Rice, barley and millet were boiled whole; no source gives the wheat and buckwheat ground for noodles.
     eatsBread: false,
     mainStaple: "Rice",

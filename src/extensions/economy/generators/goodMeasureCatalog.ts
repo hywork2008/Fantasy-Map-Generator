@@ -164,6 +164,8 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Game: wain(0.5, "crate", "model"),
   Meat: wain(0.5, "crate", "model"),
   Hemp: wain(0.3, "bale", "model"),
+  // Japan's lamp oil seed (regionGoods.ts).
+  "Perilla Seed": wain(0.45, "sack", "model"),
   Clay: wain(1.6, "bulk", "model"),
   Brick: wain(1.6, "bulk", "model"),
   Firebrick: wain(1.8, "bulk", "model"),

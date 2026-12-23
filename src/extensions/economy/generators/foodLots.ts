@@ -7,7 +7,8 @@
  */
 
 import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
-import { byRegionalNeeds } from "@/simulation/regionalNeeds";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { byEconomyRegion, byRegionalNeeds } from "@/simulation/regionalNeeds";
 
 export const LITERS_PER_MILK_LOT = 1_000;
 export const KILOGRAMS_PER_CHEESE_LOT = 1_000;
@@ -16,6 +17,10 @@ export const KILOGRAMS_PER_GRAPES_LOT = 1_000;
 export const LITERS_PER_BEER_LOT = 1_000;
 /** Each Beer recipe takes one lot of malting grain (barley, wheat, oats or rye) a tun. */
 export const GRAIN_LOTS_PER_BEER_LOT = 1;
+/** Grain lots the live map's brewers take a tun: ale's malt, or a region's own drink (`grainLotsPerDrinkLot`). */
+export const getGrainLotsPerBeerLot = byEconomyRegion(
+  region => ECONOMY_REGION_DATA[region].grainLotsPerDrinkLot ?? GRAIN_LOTS_PER_BEER_LOT
+);
 export const LITERS_PER_ORCHARD_DRINK_LOT = 1_000;
 export const KILOGRAMS_PER_ORCHARD_FRUIT_LOT = 1_000;
 /** Model pressing contract: 1.5 kg of fresh fruit per litre of finished drink. */

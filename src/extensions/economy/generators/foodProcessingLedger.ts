@@ -21,6 +21,7 @@ import {
   getAleDemandMultiplier,
   getAleSanitationFallbackRisk,
   getAleWaterRisk,
+  getDrinkPlentyMultiplier,
   getTownAleLitersPerAdultYear
 } from "./aleDemand";
 import { closeTownIncomeMonth, debitHouseholdWealth, getMeanTownMonthlyIncome } from "./burgMarketLedgers";
@@ -361,11 +362,17 @@ function calculateAleDemand(
     }
   );
 
+  const grain = getGoods().find(good => good.tags.includes("stapleFood"));
+  const plenty = getDrinkPlentyMultiplier(
+    grain && market.goods[grain.i]?.price,
+    market.foodLedger?.staplePriceTerms?.base
+  );
+
   for (const burg of world.pack.burgs) {
     if (!burg.i || burg.removed || burg.market !== market.i) continue;
     const people = getBurgPeople(burg.population);
     if (people <= 0) continue;
-    const burgBaseline = (people * getAleTargets().adultShare * urbanLiters) / 12 / LITERS_PER_BEER_LOT;
+    const burgBaseline = ((people * getAleTargets().adultShare * urbanLiters) / 12 / LITERS_PER_BEER_LOT) * plenty;
     const system = systemsByBurgId.get(burg.i);
     const waterRisk = system ? getAleWaterRisk(system) : getAleSanitationFallbackRisk(burg.sanitation);
     urbanPeople += people;

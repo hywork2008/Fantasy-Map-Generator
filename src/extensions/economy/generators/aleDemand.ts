@@ -51,3 +51,17 @@ export function getTownAleLitersPerAdultYear(
     : litres.baseline + (litres.urban - litres.baseline) * clamp01(woodlandShare / fullAleWoodland);
   return woodlandLitres + (litres.baseline - woodlandLitres) * clamp01(wineCountryShare);
 }
+
+/** The most and the least of its usual amount a town drinks as grain is cheap or dear (model values). */
+export const DRINK_PLENTY_LIMITS = { min: 0, max: 1.5 } as const;
+
+/**
+ * Where the drink is a pleasure and no daily need, what the towns drink by the grain's price against its base
+ * (`drinkFollowsGrainPrice`): sake was brewed of the rice there was to spare. 1 elsewhere, or without a price.
+ */
+export function getDrinkPlentyMultiplier(grainPrice: number | undefined, basePrice: number | undefined): number {
+  if (!ECONOMY_REGION_DATA[getEconomyRegionProfile()].drinkFollowsGrainPrice) return 1;
+  if (!(grainPrice && grainPrice > 0 && basePrice && basePrice > 0)) return 1;
+  const cheapness = basePrice / grainPrice;
+  return Math.min(DRINK_PLENTY_LIMITS.max, Math.max(DRINK_PLENTY_LIMITS.min, cheapness * cheapness));
+}

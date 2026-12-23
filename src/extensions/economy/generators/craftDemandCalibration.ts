@@ -238,7 +238,8 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     inlandShare: 0.04,
     portShare: 0.04,
     provenances: ["recipeDerived"],
-    fixtureLotsPerMonth: 2.25,
+    // Where linen is most of what the towns wear, their weavers make its cloth as well as the shrouds.
+    fixtureLotsPerMonth: 2.25 * (needs.linenClothing.amount > needs.woolClothing.amount ? 2.2 : 1),
     laborPointsPerLotAtDefaultRate: 0.01295,
     residualWeight: 0,
     typicalRecipeIndex: 0,

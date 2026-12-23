@@ -8,6 +8,7 @@ import en from "./locales/en.json";
 import ja from "./locales/ja.json";
 import messagesEn from "./locales/messages.en.json";
 import messagesJa from "./locales/messages.ja.json";
+import { regionGoodNames } from "./regionGoodNames";
 
 export const LANGUAGE_STORAGE_KEY = "fmg-language";
 export const SUPPORTED_LANGUAGES = ["en", "ja"] as const;
@@ -38,15 +39,19 @@ export const CATALOG_FILES = {
 const initialLanguage = getInitialLanguage();
 setDocumentLanguage(initialLanguage);
 
-void i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.en)) },
-    ja: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.ja)) }
-  },
-  lng: initialLanguage,
-  fallbackLng: "en",
-  interpolation: { escapeValue: false }
-});
+void i18n
+  .use(initReactI18next)
+  .use(regionGoodNames)
+  .init({
+    postProcess: [regionGoodNames.name],
+    resources: {
+      en: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.en)) },
+      ja: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.ja)) }
+    },
+    lng: initialLanguage,
+    fallbackLng: "en",
+    interpolation: { escapeValue: false }
+  });
 
 export function changeLanguage(language: SupportedLanguage): Promise<void> {
   if (typeof localStorage !== "undefined") localStorage.setItem(LANGUAGE_STORAGE_KEY, language);

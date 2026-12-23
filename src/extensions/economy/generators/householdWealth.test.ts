@@ -117,6 +117,15 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(small.treasury! + getHouseholdWealth(2) - before[1]).toBeCloseTo(spent * 0.25, 1);
     });
 
+    it("gives the towns their farm customers back after a purse spent to nothing at the start", () => {
+      const market = setUpSplitMarket();
+      market.foodLedger = { ruralHouseholdWealth: 0 } as never;
+      expect(openRuralTownBudget(market)).toBe(0);
+      delete market.foodLedger!.ruralTownBudget;
+      creditRuralHouseholdWealth(market, 1000, "test");
+      expect(openRuralTownBudget(market)).toBeGreaterThan(0);
+    });
+
     it("keeps the towns' share of the farm budget when goods from stock would take all of it", () => {
       const market = setUpSplitMarket();
       market.foodLedger = {

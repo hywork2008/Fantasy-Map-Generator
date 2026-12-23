@@ -50,6 +50,8 @@
 | `brewingGrains`（同上） | 醸造の穀物 | 酒の穀物 | 市場が醸造のために取り置く穀物。日本は米 |
 | `mainStaple`（同上） | 主な穀物 | 主食の穀物 | 地図の始まりの蔵に入る穀物。日本は米、無い地域は小麦 |
 | `eatsBread`（`ECONOMY_REGION_DATA`） | 粉をひくか | パンを食べるか | `false` の地域（日本）では、どの作物も粉にせず、製粉所も石臼も使わない（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.5） |
+| `drinkFollowsGrainPrice`（`ECONOMY_REGION_DATA`） | 酒が米の値段に従うか | 酒の量 | 町が飲む量を、米が安い月に増やし、高い月に減らす。日本だけが使う（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.3） |
+| `regionNames`（`economy.goods`） | 地域の品の名前 | 品の表示名 | ほかの品の代わりをする品の、その地域での画面の名前。例: 日本の `Beer` は「酒」 |
 | `herds`（`ECONOMY_REGION_DATA`） | 地域の牛の群れ | 牛の数 | 耕牛のほかに置く牛（乳牛・肉牛）と、牛の群れで暮らす人の有無。日本はどちらも無し（[unused-goods-japan.md](plan/unused-goods-japan.md) §3） |
 | `labourDaysPerHectare`（`StapleCropProfile`） | 作物の人日 | 農作業の日数 | 1 ha・1作の、耕起から脱穀までの人日。日本の作物だけが持つ。無い作物は共通の30人日（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.4） |
 | `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |

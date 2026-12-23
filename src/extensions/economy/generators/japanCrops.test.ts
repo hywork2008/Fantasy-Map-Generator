@@ -6,7 +6,7 @@ import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getDefaultMarketSettings } from "@/simulation/marketSettings";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { calculateAgriculturalLandProfile, getCropMix, getFieldSownShare } from "./agriculturalLandUse";
-import { getAleDemandMultiplier } from "./aleDemand";
+import { getAleDemandMultiplier, getDrinkPlentyMultiplier } from "./aleDemand";
 import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { Goods } from "./goods-generator";
 import { breadShareOfCrop } from "./grainDietForms";
@@ -106,6 +106,15 @@ describe("Japanese crops", () => {
     expect(getAleDemandMultiplier(1)).toBe(1);
     useWorld("europe1300", KYOTO);
     expect(getAleDemandMultiplier(1)).toBeCloseTo(1.5, 9);
+  });
+
+  it("drinks sake of the rice there is to spare: more while rice is cheap, less while it is dear", () => {
+    useWorld("japanSengoku", KYOTO);
+    expect(getDrinkPlentyMultiplier(1, 1)).toBe(1);
+    expect(getDrinkPlentyMultiplier(2, 1)).toBe(0.25);
+    expect(getDrinkPlentyMultiplier(0.5, 1)).toBe(1.5);
+    useWorld("europe1300", KYOTO);
+    expect(getDrinkPlentyMultiplier(2, 1)).toBe(1);
   });
 
   it("takes its own days for every sowing, most of them in the rice's planting and threshing", () => {
