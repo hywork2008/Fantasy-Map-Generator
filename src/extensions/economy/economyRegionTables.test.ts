@@ -7,7 +7,7 @@ import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { getTownSoapKilograms } from "@/simulation/townSoapSettings";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { getGoodDemandCalibration } from "./generators/craftDemandCalibration";
-import { getRegionalCropShares } from "./generators/cropAcreageShares";
+import { getFieldCropping, getRegionalCropShares } from "./generators/cropAcreageShares";
 import { getAleTargets, getDairyTargets } from "./generators/foodLots";
 import { getBaseHeatingUnitsPer1000ResidentsMonth } from "./generators/heating";
 import { getHouseholdSaltKgPerPersonYear } from "./generators/saltLogistics";
@@ -36,7 +36,7 @@ vi.mock("@/simulation/economyRegionData", () => {
           nails: own(0.1),
           harness: own(1, { lifetimeYears: 5 })
         },
-        cropAcreage: { temperateWarm: { Rice: 60, Barley: 40 } }
+        fieldCropping: { temperateWarm: { Rice: 60, Barley: 50, Millet: 10 } }
       }
     }
   };
@@ -100,17 +100,19 @@ describe("tables by economy region", () => {
     }
   });
 
-  it("sows a region's own shares, and never the European ones in a band it has none for", () => {
-    const crops = ["Rice", "Barley", "Wheat", "Rye", "Oats"].map((name, index) => ({
+  it("crops a region's fields by its own table, more than once a year, and leaves Europe its fallow", () => {
+    const crops = ["Rice", "Barley", "Wheat", "Rye", "Oats", "Millet"].map((name, index) => ({
       name,
       legume: false,
-      suitability: 1,
+      suitability: name === "Millet" ? 0 : name === "Barley" ? 0.5 : 1,
       score: 1 - index / 10
     }));
-    const japanese = getRegionalCropShares("temperateWarm", crops, "japanSengoku");
-    expect(Object.fromEntries(japanese)).toEqual({ Rice: 0.6, Barley: 0.4 });
-    expect(getRegionalCropShares("temperateCool", crops, "japanSengoku").has("Rice")).toBe(true);
-    expect(getRegionalCropShares("temperateCool", crops, "europe1300").has("Rice")).toBe(false);
-    expect(getRegionalCropShares("temperateWarm", crops, "europe1300").has("Rice")).toBe(false);
+    const field = getFieldCropping("temperateWarm", crops, "japanSengoku")!;
+    // The land of millet, which cannot grow here, stays empty; poor barley keeps its land.
+    expect(field.sownShare).toBeCloseTo(1.1, 9);
+    expect([...field.shares.keys()]).toEqual(["Rice", "Barley"]);
+    expect(field.shares.get("Rice")).toBeCloseTo(60 / 110, 9);
+    expect(getFieldCropping("temperateWarm", crops, "europe1300")).toBeUndefined();
+    expect(getRegionalCropShares("temperateWarm", crops).has("Rice")).toBe(false);
   });
 });

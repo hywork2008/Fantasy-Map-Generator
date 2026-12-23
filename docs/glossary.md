@@ -41,6 +41,13 @@
 | `secondRainSeason` | 2つ目の雨の季節 | 季節風の雨 | 年の雨に混ぜる、もう1つの風の向きと割合。`japan-islands` だけが持つ（[japan-terrain-climate-20261223.md](analytics/japan-terrain-climate-20261223.md) §7.2） |
 | `seasonalAmplitudeOffsetC` | 夏と冬の差の補正 | 季節の振れ幅 | 月ごとの気温の、夏と冬の差の半分に足す値（°C）。年の平均は変わらない。`japan-islands` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.1） |
 
+## 地域ごとの農業
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `fieldCropping`（`ECONOMY_REGION_DATA`） | 耕地100の作付け | 作付けの表 | 耕地100に対する1年の作付けを、気候帯ごとに持つ表。二毛作の分だけ合計が100を超える。`japanSengoku` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §4.2） |
+| `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |
+
 ## 誤った知識（技術グラフ）
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |

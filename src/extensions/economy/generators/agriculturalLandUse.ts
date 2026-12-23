@@ -35,7 +35,7 @@ import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import type { LandUseSnapshot } from "@/types/landUse";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
-import { getCropClimateBand, getRegionalCropShares } from "./cropAcreageShares";
+import { getCropClimateBand, getFieldCropping, getRegionalCropShares, hasFieldCropping } from "./cropAcreageShares";
 import { FULL_FARM_TOOL_STOCK } from "./farmToolsDemand";
 import { computeNaturalFloodRisk } from "./floodHazard";
 import { getRuralNeedLots } from "./foodConstants";
@@ -413,7 +413,7 @@ export function calculateAgriculturalLandProfile(
     const farmToolLabour = getFarmToolLabourMultiplier(agTechStockByCell?.[cellId] ?? FULL_FARM_TOOL_STOCK);
     const stateProductivity = stateProductivityByCell?.[cellId] ?? 0;
     const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
-    const effectiveSownShare = calculateEffectiveSownShare(conditions, cellId);
+    const effectiveSownShare = calculateEffectiveSownShare(world, { ...conditions, irrigation }, cellId);
 
     const yieldKgPerHa = calculateYieldKgPerHectare(
       world,
@@ -701,7 +701,7 @@ export function reconcileForestClearanceForAgriculture(
           ? constraints.terrainAndBiomeCeiling * UNDRAINED_WETLAND_ARABLE_SHARE
           : constraints.terrainAndBiomeCeiling,
       yieldKgPerSownHa: yieldKgPerHa,
-      annualSownShare: calculateEffectiveSownShare(conditions, cellId),
+      annualSownShare: calculateEffectiveSownShare(world, conditions, cellId),
       laborAffordableAreaHa: laborArea,
       subsistenceReserve: SUBSISTENCE_FIELD_RESERVE,
       includeUrbanFoodDemand: demandOptions.includeUrbanFoodDemand,
@@ -991,7 +991,27 @@ export function calculateEffectiveSownShareFromFactors(fourCourseRotation: numbe
   );
 }
 
-function calculateEffectiveSownShare(conditions: AgriculturalConditions, cellId: number): number {
+/**
+ * Hectares sown in a year per hectare of field, where the economy region gives its crops by the field
+ * (cropAcreageShares.ts `fieldCropping`); undefined where fields lie fallow as in Europe.
+ */
+export function getFieldSownShare(
+  world: Readonly<WorldContext>,
+  cellId: number,
+  cropGoods: readonly Good[],
+  conditions: AgriculturalConditions = {}
+): number | undefined {
+  if (!hasFieldCropping(getEconomyRegionProfile(world))) return undefined;
+  return planCellCrops(world, cellId, cropGoods, conditions).sownShare;
+}
+
+function calculateEffectiveSownShare(
+  world: Readonly<WorldContext>,
+  conditions: AgriculturalConditions,
+  cellId: number
+): number {
+  const fieldSownShare = conditions.cropGoods && getFieldSownShare(world, cellId, conditions.cropGoods, conditions);
+  if (fieldSownShare !== undefined) return fieldSownShare;
   const fourCourseRotation = conditions.fourCourseRotationByCell?.[cellId] ?? 0;
   const nitrogenFertilizer = conditions.nitrogenFertilizerStockByCell?.[cellId] ?? 0;
   return calculateEffectiveSownShareFromFactors(fourCourseRotation, nitrogenFertilizer);
@@ -1047,6 +1067,21 @@ export function getCropMix(
   cropGoods: readonly Good[],
   conditions: AgriculturalConditions = {}
 ): readonly CropMixEntry[] {
+  return planCellCrops(world, cellId, cropGoods, conditions).mix;
+}
+
+interface CellCropPlan {
+  readonly mix: readonly CropMixEntry[];
+  /** See getFieldSownShare(); undefined in a region without a field table. */
+  readonly sownShare?: number;
+}
+
+function planCellCrops(
+  world: Readonly<WorldContext>,
+  cellId: number,
+  cropGoods: readonly Good[],
+  conditions: AgriculturalConditions
+): CellCropPlan {
   conditions = { ...conditions, climateByCell: conditions.climateByCell ?? (id => readAgriculturalClimate(world, id)) };
   const supplied = conditions.irrigationAtCell?.(cellId);
   const irrigated = supplied?.irrigated ?? (conditions.irrigation?.irrigatedAreaHa[cellId] ?? 0) > 0;
@@ -1059,18 +1094,27 @@ export function getCropMix(
     );
   const supplement = supplied?.supplement ?? conditions.irrigation?.irrigationSupplement[cellId] ?? 0;
   if (fraction > 0 && fraction < 1) {
-    const dry = getCropMix(world, cellId, cropGoods, {
+    const dry = planCellCrops(world, cellId, cropGoods, {
       ...conditions,
       irrigationAtCell: () => ({ irrigated: false, supplement: 0, fraction: 0 })
     });
-    const wet = getCropMix(world, cellId, cropGoods, {
+    const wet = planCellCrops(world, cellId, cropGoods, {
       ...conditions,
       irrigationAtCell: () => ({ irrigated: true, supplement, fraction: 1 })
     });
-    return [
-      ...dry.map(e => ({ ...e, share: e.share * (1 - fraction) })),
-      ...wet.map(e => ({ ...e, share: e.share * fraction }))
+    const blend = (dryShare: number, wetShare: number) => [
+      ...dry.mix.map(e => ({ ...e, share: e.share * dryShare })),
+      ...wet.mix.map(e => ({ ...e, share: e.share * wetShare }))
     ];
+    if (dry.sownShare === undefined || wet.sownShare === undefined) return { mix: blend(1 - fraction, fraction) };
+    const sownShare = dry.sownShare * (1 - fraction) + wet.sownShare * fraction;
+    return {
+      mix:
+        sownShare > 0
+          ? blend((dry.sownShare * (1 - fraction)) / sownShare, (wet.sownShare * fraction) / sownShare)
+          : [],
+      sownShare
+    };
   }
   // A zero-area irrigation allocation supplies no water to rain-fed crops.
   conditions = {
@@ -1081,7 +1125,7 @@ export function getCropMix(
     .filter(good => good.crop)
     .map(good => ({ good, suitability: getCropSuitability(world, cellId, good, conditions) }))
     .filter(candidate => candidate.suitability > 0);
-  if (!candidates.length) return [];
+  if (!candidates.length) return { mix: [], ...(hasFieldCropping(getEconomyRegionProfile(world)) && { sownShare: 0 }) };
 
   const cultureType = getCellCultureType(world, cellId);
   const preferences = CULTURE_CROP_PREFERENCES[cultureType];
@@ -1091,19 +1135,20 @@ export function getCropMix(
     Math.max(...temperatures),
     getAnnualPrecipitationProxy(world.grid?.cells ?? {}, world.pack.cells.g?.[cellId] ?? cellId) ?? 45
   );
-  const shares = getRegionalCropShares(
-    band,
-    candidates.map(candidate => ({
-      name: candidate.good.name,
-      legume: candidate.good.crop!.kind === "legume",
-      suitability: candidate.suitability,
-      score: getCropSelectionScore(candidate, preferences, cellId, candidate.good.crop!.kind === "legume" ? 31 : 17)
-    })),
-    getEconomyRegionProfile(world)
-  );
-  return candidates
-    .filter(candidate => (shares.get(candidate.good.name) ?? 0) > 0)
-    .map(candidate => ({ ...candidate, share: shares.get(candidate.good.name)!, irrigated }));
+  const acreage = candidates.map(candidate => ({
+    name: candidate.good.name,
+    legume: candidate.good.crop!.kind === "legume",
+    suitability: candidate.suitability,
+    score: getCropSelectionScore(candidate, preferences, cellId, candidate.good.crop!.kind === "legume" ? 31 : 17)
+  }));
+  const field = getFieldCropping(band, acreage, getEconomyRegionProfile(world));
+  const shares = field?.shares ?? getRegionalCropShares(band, acreage);
+  return {
+    mix: candidates
+      .filter(candidate => (shares.get(candidate.good.name) ?? 0) > 0)
+      .map(candidate => ({ ...candidate, share: shares.get(candidate.good.name)!, irrigated })),
+    ...(field && { sownShare: field.sownShare })
+  };
 }
 
 /** Annual output shares differ from rotation area shares when crops have different yields or cycles. */

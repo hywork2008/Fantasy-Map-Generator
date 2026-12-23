@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { worldContext } from "@/context/worldContext";
+import { getGoods, initEconomyContext, setGoods } from "@/extensions/economy/economyContext";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
+import { calculateAgriculturalLandProfile, getCropMix, getFieldSownShare } from "./agriculturalLandUse";
+import { Goods } from "./goods-generator";
+import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
+
+/** One 100 km² lowland cell of loam with 1,500 mm of rain a year and 1,000 people. */
+function useWorld(economyRegionProfile: EconomyRegionProfile, monthly: number[]) {
+  Object.assign(worldContext, {
+    seed: "japan-crops",
+    populationRate: 1000,
+    urbanization: 1,
+    distanceScale: 1,
+    options: { economyRegionProfile },
+    biomesData: { habitability: [0, 100], tags: [[], ["grassland"]] },
+    grid: { cells: { prec: new Uint8Array([15]), temp: new Int8Array([12]) } },
+    pack: {
+      burgs: [],
+      cultures: [],
+      cells: {
+        i: new Uint32Array([0]),
+        g: new Uint32Array([0]),
+        h: new Uint8Array([25]),
+        area: new Float32Array([100]),
+        biomeCode: new Uint8Array([1]),
+        burg: new Uint16Array(1),
+        culture: new Uint16Array(1),
+        state: new Uint16Array(1),
+        pop: new Float32Array([1]),
+        r: new Uint16Array(1),
+        maleAdults: new Float32Array([0.25]),
+        femaleAdults: new Float32Array([0.25]),
+        children: new Float32Array([0.4])
+      }
+    }
+  });
+  Goods.restoreDefaults();
+  const cropGoods = getGoods().filter(good => good.crop);
+  return { cropGoods, climateByCell: () => ({ year: 1550, monthlyMeanTemperatureC: monthly }) };
+}
+const KYOTO = [2, 3, 6, 11, 16, 20, 24, 25, 21, 15, 10, 4];
+const SAPPORO = [-6, -5, -2, 4, 10, 14, 18, 19, 15, 9, 2, -4];
+
+describe("Japanese crops", () => {
+  const { options, grid, pack, biomesData } = worldContext;
+  beforeEach(() => initEconomyContext({ worldContext } as unknown as ExtensionAPI));
+  afterEach(() => {
+    setGoods([]);
+    Object.assign(worldContext, { options, grid, pack, biomesData });
+  });
+
+  it("gives every crop of the field tables a Japanese profile, and no other", () => {
+    const tables = Object.values(ECONOMY_REGION_DATA.japanSengoku.fieldCropping!);
+    const crops = new Set(tables.flatMap(table => Object.keys(table)));
+    expect([...crops].sort()).toEqual(Object.keys(JAPAN_CROP_OVERRIDES).sort());
+  });
+
+  it("follows the rice with winter grain where it is warm, and leaves cold paddies empty", () => {
+    const { cropGoods, climateByCell } = useWorld("japanSengoku", KYOTO);
+    const mix = getCropMix(worldContext, 0, cropGoods, { climateByCell });
+    expect(getFieldSownShare(worldContext, 0, cropGoods, { climateByCell })).toBeCloseTo(1.36, 6);
+    expect(mix.find(entry => entry.good.name === "Rice")!.share).toBeCloseTo(62 / 136, 6);
+
+    const cold = useWorld("japanSengoku", SAPPORO);
+    const names = getCropMix(worldContext, 0, cold.cropGoods, cold).map(entry => entry.good.name);
+    expect(names).toContain("Barley");
+    expect(names).not.toContain("Rice");
+    expect(getFieldSownShare(worldContext, 0, cold.cropGoods, cold)).toBeLessThan(0.6);
+  });
+
+  it("counts both harvests of the year in the people a field feeds", () => {
+    const { cropGoods, climateByCell } = useWorld("japanSengoku", KYOTO);
+    const profile = calculateAgriculturalLandProfile(
+      worldContext,
+      undefined,
+      undefined,
+      {},
+      { cropGoods, climateByCell }
+    );
+    const kgPerFieldHa = profile.yieldPerArea[0] * 1.36;
+    // The tables' own sum for warm Japan is 1,550 kg net of seed at full suitability (§4.3).
+    expect(kgPerFieldHa).toBeGreaterThan(1300);
+    expect(kgPerFieldHa).toBeLessThan(1600);
+
+    const europe = useWorld("europe1300", KYOTO);
+    expect(getFieldSownShare(worldContext, 0, europe.cropGoods, europe)).toBeUndefined();
+  });
+});

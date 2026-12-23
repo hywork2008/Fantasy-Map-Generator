@@ -57,7 +57,7 @@ const MEDITERRANEAN: AcreageTable = {
  */
 const WET_MARITIME: AcreageTable = { Oats: 50, Barley: 20, Wheat: 20, Rye: 3, Peas: 3.5, "Broad Beans": 3.5 };
 
-/** The European tables; another economy region brings its own (economyRegionData.ts `cropAcreage`). */
+/** The European tables; another economy region brings its own (economyRegionData.ts `fieldCropping`). */
 const TABLE_BY_BAND: AcreageByBand = {
   wetMaritime: WET_MARITIME,
   temperateCool: ENGLAND_1300,
@@ -110,16 +110,14 @@ export interface AcreageCandidate {
  * Sown shares for the cell's viable crops, summing to 1, keyed by crop name. Crops the regional
  * table lists but the cell cannot grow are dropped and the rest scaled back to 1; suitability
  * moves each share by its square (§4.8). Bands without sources, or cells growing none of
- * their table's crops, fall back to §4.2. A region with tables of its own never falls back to the European
- * ones: what England sowed says nothing of Japan (docs/plan/economy-region-profile.md §3.3).
+ * their table's crops, fall back to §4.2.
  */
 export function getRegionalCropShares(
   band: CropClimateBand,
-  candidates: readonly AcreageCandidate[],
-  region: EconomyRegionProfile = getEconomyRegionProfile()
+  candidates: readonly AcreageCandidate[]
 ): Map<string, number> {
   const viable = candidates.filter(candidate => candidate.suitability > 0);
-  const table = (ECONOMY_REGION_DATA[region].cropAcreage ?? TABLE_BY_BAND)[band];
+  const table = TABLE_BY_BAND[band];
   if (table) {
     const weights = new Map<string, number>();
     for (const candidate of viable) {
@@ -129,6 +127,37 @@ export function getRegionalCropShares(
     if (weights.size) return normalized(weights);
   }
   return getFallbackShares(viable);
+}
+
+export interface FieldCropping {
+  /** Shares of the crops sown in a year, summing to 1. */
+  readonly shares: Map<string, number>;
+  /** Hectares sown in a year per hectare of field: above 1 where a second crop follows the first. */
+  readonly sownShare: number;
+}
+
+/** Whether the region's farming comes as crops per 100 ha of field, without the European fallow. */
+export function hasFieldCropping(region: EconomyRegionProfile = getEconomyRegionProfile()): boolean {
+  return ECONOMY_REGION_DATA[region].fieldCropping !== undefined;
+}
+
+/**
+ * The year's crops in a region with a field table (docs/plan/staple-crops-japan.md §4.2). The land of a
+ * crop the cell cannot grow stays empty and is not given to the others: a paddy too cold for rice does
+ * not become a barley field. Suitability moves the yields only, since the table is already what
+ * farmers chose there. Undefined in a region without one.
+ */
+export function getFieldCropping(
+  band: CropClimateBand,
+  candidates: readonly AcreageCandidate[],
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): FieldCropping | undefined {
+  const table = ECONOMY_REGION_DATA[region].fieldCropping?.[band];
+  if (!table) return undefined;
+  const sown = new Map<string, number>();
+  for (const { name, suitability } of candidates) if (suitability > 0 && table[name]) sown.set(name, table[name] / 100);
+  const sownShare = [...sown.values()].reduce((sum, share) => sum + share, 0);
+  return { shares: sownShare > 0 ? normalized(sown) : sown, sownShare };
 }
 
 /**

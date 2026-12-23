@@ -51,6 +51,7 @@ import {
   calculatePhysicalAreaHectares,
   calculateTerrainWorkableShare,
   FOUR_COURSE_CLOVER_LEY_SHARE,
+  getFieldSownShare,
   WORKABLE_DAYS_PER_ADULT
 } from "./agriculturalLandUse";
 import type { Good } from "./goods-generator";
@@ -507,7 +508,9 @@ export function getArableForageAreas(
   const marketId = isEconomyContextReady() ? getMarketCellColumn()[cellId] : undefined;
   const fourCourse = stateId > 0 ? getFourCourseRotationEffect(stateId) : 0;
   const nitrogen = getMarketNitrogenFertilizerStock(marketId);
-  const effectiveSownShare = calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
+  // Fields under a second crop leave no fallow, so nothing is left to graze.
+  const fieldSownShare = getFieldSownShare(world, cellId, isEconomyContextReady() ? getGoods() : []);
+  const effectiveSownShare = fieldSownShare ?? calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
   const nonSownHa = Math.max(0, cultivatedHa * (1 - effectiveSownShare));
   if (getMarketSettings().livestockEraScaling === "fixed") {
     return { bareFallowHa: nonSownHa, leyHa: 0, rootHa: 0 };

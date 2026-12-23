@@ -1,6 +1,7 @@
 import { byEconomyRegion } from "@/simulation/regionalNeeds";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import type { GoodData } from "./goodsGeneratorTypes";
+import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
 
 /**
  * What each economy region changes from the goods catalogue (docs/plan/economy-region-profile.md §3.3).
@@ -21,7 +22,7 @@ export interface RegionGoods {
 
 export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> = {
   europe1300: { overrides: {}, added: [], disabled: [] },
-  japanSengoku: { overrides: {}, added: [], disabled: [] }
+  japanSengoku: { overrides: JAPAN_CROP_OVERRIDES, added: [], disabled: [] }
 };
 
 const getDisabledGoods = byEconomyRegion(region => new Set(REGION_GOODS[region].disabled));

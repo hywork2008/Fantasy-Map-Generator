@@ -190,7 +190,7 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 - **需要**: 今の地図の需要は `getPerPersonNeeds()`（[regionalNeeds.ts](../../src/simulation/regionalNeeds.ts)）で読む。`PER_PERSON_NEEDS` はヨーロッパの表で、需要の計算からは直接読まない。日本の値は `ECONOMY_REGION_DATA` の `needs` に、量・確かさ（`certainty`）・出典（`reference`）を組で書く。
 - **需要から計算する値**: 読み込み時に固定されていた定数を、地域ごとに1回だけ計算する関数に替えた（`byRegionalNeeds()`）。主食の割り当て、エール・ワイン・果物・乳製品の量、薪、塩、肉、毛布、蹄鉄、職人の需要の表。
 - **需要と市場の設定の連動**: 需要の表の `setting` に書いてある市場の設定は、日本の `needs` を書けば既定も同じ値になる（`getDefaultMarketSettings()`）。同じ値を2か所に書かない。`marketSettings` にも書いた時は、そちらを使う。
-- **作付け**: `getRegionalCropShares()` が、地域の `cropAcreage` を使う。日本の表は空で置いたので、`japanSengoku` の地図は全ての気候帯で `getFallbackShares`（適した作物を点数の順に植える）になる。この決まりは醸造に使う麦を必ず1つ植えるので、日本の表を作る時に見直す。
+- **作付け**: `getRegionalCropShares()` が、地域の `cropAcreage` を使う。日本の表は空で置いたので、`japanSengoku` の地図は全ての気候帯で `getFallbackShares`（適した作物を点数の順に植える）になる。この決まりは醸造に使う麦を必ず1つ植えるので、日本の表を作る時に見直す。（2026-12-23、`cropAcreage` を `fieldCropping` に置き換え、日本の表を入れた。[staple-crops-japan.md](staple-crops-japan.md) §6.2）
 - **試験**: [economyRegionTables.test.ts](../../src/extensions/economy/economyRegionTables.test.ts)（日本に仮の値を入れて、地域を行き来する）。
 - `npm run economy:baseline` は全て一致した。12か月を進める時間も変わらない（3回ずつ、前 約4.18秒・後 約4.16秒）。`japanSengoku` の州の地図1枚が、12か月まで止まらずに動いた。
 
