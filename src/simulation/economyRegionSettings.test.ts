@@ -11,8 +11,8 @@ import { resetWorldSettingsFromHost } from "./worldSettings";
 /** Values Japan would change, whatever its real table says (docs/plan/economy-region-profile.md §4 G2). */
 vi.mock("./economyRegionData", () => ({
   ECONOMY_REGION_DATA: {
-    europe1300: { marketSettings: {} },
-    japanSengoku: { marketSettings: { harvestTithe: "off", townGrainDietShare: 0.8 } }
+    europe1300: { marketSettings: {}, needs: {} },
+    japanSengoku: { marketSettings: { harvestTithe: "off", townGrainDietShare: 0.8 }, needs: {} }
   }
 }));
 

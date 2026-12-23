@@ -1,40 +1,41 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { worldContext } from "@/context/worldContext";
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { STAPLE_CROP_LIST, STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
 import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { resolveGrainRation } from "@/generators/grainRation";
 import { applyEconomyPreset, getEconomyPresetIds } from "@/simulation/economyPresets";
 import { DEFAULT_MARKET_SETTINGS, getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
+import type { CropClimateBand } from "@/types/cropAcreage";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { getGoods, initEconomyContext, setGoods } from "./economyContext";
-import { GOOD_DEMAND_CALIBRATION, UNCALIBRATED_LABOR_POINTS_PER_LOT } from "./generators/craftDemandCalibration";
+import { getGoodDemandCalibrations, UNCALIBRATED_LABOR_POINTS_PER_LOT } from "./generators/craftDemandCalibration";
 import { CHILD_LABOUR_EQUIVALENT } from "./generators/craftWorkforce";
-import { type CropClimateBand, getRegionalCropShares } from "./generators/cropAcreageShares";
+import { getRegionalCropShares } from "./generators/cropAcreageShares";
 import { PERIOD_RELIEF_MULTIPLIER } from "./generators/famineRelief";
 import {
-  ALE_TARGETS,
-  DAIRY_TARGETS,
-  GRAPE_TARGETS,
-  MEAD_TARGETS,
-  ORCHARD_TARGETS,
-  WINE_TARGETS
+  getAleTargets,
+  getDairyTargets,
+  getGrapeTargets,
+  getOrchardTargets,
+  getWineTargets,
+  MEAD_TARGETS
 } from "./generators/foodLots";
 import { Goods } from "./generators/goods-generator";
 import {
-  BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH,
-  BASE_HEATING_UNITS_PER_1000_RESIDENTS_MONTH
+  getBaseCookingUnitsPer1000ResidentsMonth,
+  getBaseHeatingUnitsPer1000ResidentsMonth
 } from "./generators/heating";
-import { HORSESHOE_LOTS_PER_HORSE } from "./generators/horseshoeDemand";
+import { getHorseshoeLotsPerHorse } from "./generators/horseshoeDemand";
 import { getHorseDraughtShare } from "./generators/livestockHerdTargetPolicy";
 import {
   getRegionalHarvestMobility,
   getRuralRestDaysPerYear,
   getUrbanHarvestHelpShare
 } from "./generators/ruralOccupationAllocation";
-import { SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR } from "./generators/saltLogistics";
-import { URBAN_MEAT_KG_PER_PERSON_YEAR } from "./generators/slaughter";
-import { BLANKET_REPLACEMENT_YEARS, getBlanketsPerHousehold } from "./generators/textileHouseholdPolicy";
+import { getHouseholdSaltKgPerPersonYear } from "./generators/saltLogistics";
+import { getUrbanMeatKgPerPersonYear } from "./generators/slaughter";
+import { getBlanketReplacementYears, getBlanketsPerHousehold } from "./generators/textileHouseholdPolicy";
 import { TOWN_SOAP_PERIOD_SHARES } from "./generators/townSoap";
 import { getSheepAnnualWoolKg } from "./generators/woolProductionPolicy";
 
@@ -91,21 +92,31 @@ describe("European economy baseline", () => {
 
   it("keeps the needs of a person and what is worked out from them", async () => {
     await expectBaseline("needs", {
-      needs: PER_PERSON_NEEDS,
+      needs: getPerPersonNeeds(),
       grainRation: [0, 0.5, 1].map(share => resolveGrainRation(share)),
-      targets: { ALE_TARGETS, DAIRY_TARGETS, GRAPE_TARGETS, MEAD_TARGETS, ORCHARD_TARGETS, WINE_TARGETS },
-      heating: BASE_HEATING_UNITS_PER_1000_RESIDENTS_MONTH,
-      cooking: BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH,
-      horseshoeLotsPerHorse: HORSESHOE_LOTS_PER_HORSE,
-      householdSaltKg: SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR,
-      urbanMeatKg: URBAN_MEAT_KG_PER_PERSON_YEAR,
-      blanketYears: BLANKET_REPLACEMENT_YEARS,
+      targets: {
+        ALE_TARGETS: getAleTargets(),
+        DAIRY_TARGETS: getDairyTargets(),
+        GRAPE_TARGETS: getGrapeTargets(),
+        MEAD_TARGETS,
+        ORCHARD_TARGETS: getOrchardTargets(),
+        WINE_TARGETS: getWineTargets()
+      },
+      heating: getBaseHeatingUnitsPer1000ResidentsMonth(),
+      cooking: getBaseCookingUnitsPer1000ResidentsMonth(),
+      horseshoeLotsPerHorse: getHorseshoeLotsPerHorse(),
+      householdSaltKg: getHouseholdSaltKgPerPersonYear(),
+      urbanMeatKg: getUrbanMeatKgPerPersonYear(),
+      blanketYears: getBlanketReplacementYears(),
       blanketsByTemperature: Object.fromEntries([-5, 3, 15].map(celsius => [celsius, getBlanketsPerHousehold(celsius)]))
     });
   });
 
   it("keeps the craft demand and labour tables", async () => {
-    await expectBaseline("craft-demand", { GOOD_DEMAND_CALIBRATION, UNCALIBRATED_LABOR_POINTS_PER_LOT });
+    await expectBaseline("craft-demand", {
+      GOOD_DEMAND_CALIBRATION: getGoodDemandCalibrations(),
+      UNCALIBRATED_LABOR_POINTS_PER_LOT
+    });
   });
 
   it("keeps the crops and their sown shares by climate band", async () => {

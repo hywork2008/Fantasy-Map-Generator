@@ -1,5 +1,5 @@
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
-import { DAIRY_TARGETS } from "./foodLots";
+import { getDairyTargets } from "./foodLots";
 
 /** Native source units are retained where a defensible conversion has not been established. */
 export const DAIRY_HISTORICAL_REFERENCES = {
@@ -59,7 +59,7 @@ export function getDairyCalibrationAssessment(
   return {
     status: "Authored model parameters; scoped historical references do not establish universal targets",
     references: DAIRY_HISTORICAL_REFERENCES,
-    currentTargets: { ...DAIRY_TARGETS },
+    currentTargets: { ...getDairyTargets() },
     lactatingShareOfBreedingCohort: LACTATING_SHARE_OF_BREEDING_COHORT,
     relativeYield,
     confirmedCheeseKilogramsPerPersonYear: null,

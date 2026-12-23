@@ -14,10 +14,10 @@ import { getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import {
   clearPrepaidStapleBills,
+  getUrbanMeatKgPerPersonYear,
   MEAT_HOUSEHOLD_CASH_SHARE,
   recordStapleBillPaid,
-  settleSlaughter,
-  URBAN_MEAT_KG_PER_PERSON_YEAR
+  settleSlaughter
 } from "./slaughter";
 
 function market(goods: Market["goods"]): Market {
@@ -205,7 +205,7 @@ describe("settleSlaughter", () => {
       const result = settleSlaughter();
       expect(result.meat).toBeCloseTo(meatWains, 6);
       // The town wants more than ten cattle give, so it takes all of it.
-      expect((people * URBAN_MEAT_KG_PER_PERSON_YEAR) / 12 / WAIN_KG).toBeGreaterThan(meatWains);
+      expect((people * getUrbanMeatKgPerPersonYear()) / 12 / WAIN_KG).toBeGreaterThan(meatWains);
       expect(result.meatSold).toBeCloseTo(meatWains, 2);
       const bill = meatWains * 2.5;
       expect(getHouseholdWealth(1)).toBeCloseTo(1000 - bill, 1);

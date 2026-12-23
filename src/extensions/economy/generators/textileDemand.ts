@@ -20,9 +20,9 @@ import { setStock } from "./stockMoves";
 import { estimateTextileCommissions, settleTextileCommissions } from "./textileCommissions";
 import {
   BEDDING_HOUSEHOLD_SIZE,
-  BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
   getBeddingCashBudget,
+  getBlanketReplacementYears,
   getBlanketsPerHousehold,
   getClothingClimateMultiplier,
   getLinenWardrobeShare,
@@ -42,8 +42,8 @@ import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./ward
 
 export {
   BEDDING_HOUSEHOLD_SIZE,
-  BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
+  getBlanketReplacementYears,
   getClothingClimateMultiplier,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
@@ -215,7 +215,7 @@ export function getMarketBlanketDemandProfile(marketId: number): TextileDemandPr
   const blanketsPerHousehold = getBlanketsPerHousehold(temperature);
   const annualDemand =
     (((populationLots * PEOPLE_PER_TEXTILE_MARKET_LOT) / BEDDING_HOUSEHOLD_SIZE) * blanketsPerHousehold) /
-    BLANKET_REPLACEMENT_YEARS /
+    getBlanketReplacementYears() /
     BLANKETS_PER_LOT;
   return {
     populationLots,

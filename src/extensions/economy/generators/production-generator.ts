@@ -1038,7 +1038,7 @@ export class ProductionModule {
 
   /**
    * Seeds this cycle's per-good calibrated lot targets (docs/plan/craft-demand-calibration.md
-   * §3.5). Empty unless applyCalibration is on. Only goods with a GOOD_DEMAND_CALIBRATION row are
+   * §3.5). Empty unless applyCalibration is on. Only goods with a demand calibration row are
    * tracked — every other good keeps runWorkerLoop()'s pre-PR-3, uncapped batching behavior.
    */
   private buildRemainingCalibratedLots(
@@ -3243,7 +3243,7 @@ type BurgProductionState = {
   strategicLaborMarket: LaborMarket | undefined;
   /**
    * This cycle's remaining calibrated monthly lot target, by goodId, for every good with a
-   * GOOD_DEMAND_CALIBRATION row (craftDemandCalibration.ts). Empty when applyCalibration is off.
+   * demand calibration row (craftDemandCalibration.ts). Empty when applyCalibration is off.
    * A good absent from this map has no calibrated cap — runWorkerLoop() falls back to its
    * pre-PR-3 behavior for it (docs/plan/craft-demand-calibration.md §3.5).
    */

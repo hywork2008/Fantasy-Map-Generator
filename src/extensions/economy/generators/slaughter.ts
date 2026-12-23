@@ -12,7 +12,6 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import { getSimulationYear } from "@/extensions/economy/context/economyApi";
 import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
@@ -28,6 +27,7 @@ import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getGrainRation } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash, setMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
@@ -169,7 +169,7 @@ export interface SlaughterResult {
 }
 
 /** Meat a townsperson buys in a year (provisional; docs/plan/livestock-meat-sales.md §2.1). */
-export const URBAN_MEAT_KG_PER_PERSON_YEAR = PER_PERSON_NEEDS.urbanMeat.amount;
+export const getUrbanMeatKgPerPersonYear = (): number => getPerPersonNeeds().urbanMeat.amount;
 /**
  * Share of a town household purse, after this month's staple bill, the month's meat may take
  * (provisional). When the staple is not yet paid, its bill is held back from the purse first.
@@ -430,7 +430,7 @@ function sellMeat(
   const staple = getGoods().find(good => good.tags.includes("stapleFood"));
   const staplePrice = staple && !stapleBillPaid ? (market.goods[staple.i]?.price ?? staple.value) : 0;
   const people = towns.map(burg => (burg.population ?? 0) * rate * urbanization);
-  const wanted = people.map(count => (count * URBAN_MEAT_KG_PER_PERSON_YEAR) / 12 / WAIN_KG);
+  const wanted = people.map(count => (count * getUrbanMeatKgPerPersonYear()) / 12 / WAIN_KG);
   const totalWanted = wanted.reduce((sum, value) => sum + value, 0);
   const offered = totalWanted > 0 ? Math.min(1, units / totalWanted) : 0;
   let sold = 0;

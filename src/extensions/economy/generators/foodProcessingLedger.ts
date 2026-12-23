@@ -28,8 +28,10 @@ import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
 import {
-  ALE_TARGETS,
-  GRAPE_TARGETS,
+  getAleTargets,
+  getGrapeTargets,
+  getOrchardTargets,
+  getWineTargets,
   isOrchardDrink,
   isReturnedCaskDrink,
   KILOGRAMS_PER_CHEESE_LOT,
@@ -42,9 +44,7 @@ import {
   LITERS_PER_ORCHARD_DRINK_LOT,
   LITERS_PER_WINE_LOT,
   MEAD_TARGETS,
-  MILK_LOTS_PER_CHEESE_LOT,
-  ORCHARD_TARGETS,
-  WINE_TARGETS
+  MILK_LOTS_PER_CHEESE_LOT
 } from "./foodLots";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { isFreshFoodGood } from "./goods-generator";
@@ -191,8 +191,8 @@ export function isWineCountry(market: Market): boolean {
 function getWineCountryExtraDemand(market: Market): number {
   return (
     (getMarketPeople(market) *
-      WINE_TARGETS.adultShare *
-      (WINE_TARGETS.regionalLitersPerAdultYear - WINE_TARGETS.importedLitersPerAdultYear)) /
+      getWineTargets().adultShare *
+      (getWineTargets().regionalLitersPerAdultYear - getWineTargets().importedLitersPerAdultYear)) /
     12 /
     LITERS_PER_WINE_LOT
   );
@@ -349,15 +349,15 @@ function calculateAleDemand(
   let baselineDemand = 0;
   let waterSafetyDemand = 0;
   let riskWeightedPeople = 0;
-  // Wine-country towns drink wine in place of ale, as far as their market makes it (WINE_TARGETS).
+  // Wine-country towns drink wine in place of ale, as far as their market makes it (getWineTargets).
   const urbanLiters = getTownAleLitersPerAdultYear(
     getWineCountryShare(market),
     woodlandShare,
     getTreelessTownAleWoodland(),
     {
-      baseline: ALE_TARGETS.baselineLitersPerAdultYear,
+      baseline: getAleTargets().baselineLitersPerAdultYear,
       // The taxed households drink the full town ale, the poor about the country level.
-      urban: getBlendedTownAleLiters(ALE_TARGETS.urbanLitersPerAdultYear)
+      urban: getBlendedTownAleLiters(getAleTargets().urbanLitersPerAdultYear)
     }
   );
 
@@ -365,7 +365,7 @@ function calculateAleDemand(
     if (!burg.i || burg.removed || burg.market !== market.i) continue;
     const people = getBurgPeople(burg.population);
     if (people <= 0) continue;
-    const burgBaseline = (people * ALE_TARGETS.adultShare * urbanLiters) / 12 / LITERS_PER_BEER_LOT;
+    const burgBaseline = (people * getAleTargets().adultShare * urbanLiters) / 12 / LITERS_PER_BEER_LOT;
     const system = systemsByBurgId.get(burg.i);
     const waterRisk = system ? getAleWaterRisk(system) : getAleSanitationFallbackRisk(burg.sanitation);
     urbanPeople += people;
@@ -410,7 +410,9 @@ function getTownMeadDemand(market: Market): number {
 
 /** The towns' raisins a month, the year's mean (docs/plan/raisin-trade.md §3.3). */
 export function getMeanMonthlyRaisinDemand(market: Market): number {
-  return (getMarketTownPeople(market) * GRAPE_TARGETS.raisinsKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_RAISINS_LOT;
+  return (
+    (getMarketTownPeople(market) * getGrapeTargets().raisinsKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_RAISINS_LOT
+  );
 }
 
 type MarketClimate = { latitude: number; annualTemperature: number; precipitation: number };
@@ -445,7 +447,7 @@ function isRaisinSeasonMonth(month: number, latitude: number): boolean {
 
 function getRaisinSeasonWeight(market: Market): number {
   const latitude = getMarketClimate(market)?.latitude ?? 1;
-  const winter = GRAPE_TARGETS.raisinsWinterWeight;
+  const winter = getGrapeTargets().raisinsWinterWeight;
   return isRaisinSeasonMonth(getEconomicMonth(), latitude) ? winter : 2 - winter;
 }
 
@@ -501,7 +503,7 @@ function spoilStoredRaisins(market: Market): void {
   if (stock <= 0) return;
   const rate = Math.min(1, getRaisinStorageLoss() * getMarketStoreClimateFactor(market));
   const kept = stock * (1 - rate);
-  const cap = getMeanMonthlyRaisinDemand(market) * GRAPE_TARGETS.raisinsReserveMonths;
+  const cap = getMeanMonthlyRaisinDemand(market) * getGrapeTargets().raisinsReserveMonths;
   const lost = stock - Math.min(kept, cap);
   if (!(lost > 0)) return;
   setStock(market.goods[good.i], good.i, stock - lost, "food.raisinSpoilage");
@@ -553,15 +555,17 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
   const people = getMarketPeople(market);
   switch (goodName) {
     case "Apples":
-      return (people * ORCHARD_TARGETS.freshAppleKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT;
+      return (people * getOrchardTargets().freshAppleKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT;
     case "Pears":
-      return (people * ORCHARD_TARGETS.freshPearKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT;
+      return (people * getOrchardTargets().freshPearKilogramsPerPersonYear) / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT;
     case "Cider":
     case "Perry":
       return (
         (people *
-          ORCHARD_TARGETS.adultShare *
-          (goodName === "Cider" ? ORCHARD_TARGETS.ciderLitersPerAdultYear : ORCHARD_TARGETS.perryLitersPerAdultYear)) /
+          getOrchardTargets().adultShare *
+          (goodName === "Cider"
+            ? getOrchardTargets().ciderLitersPerAdultYear
+            : getOrchardTargets().perryLitersPerAdultYear)) /
         12 /
         LITERS_PER_ORCHARD_DRINK_LOT
       );
@@ -574,8 +578,8 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
       // the country people theirs in the vineyard cells (docs/plan/grape-season-and-wine-country.md).
       if (!((getGoodLedger(market, "Grapes")?.cellHarvestThisCycle ?? 0) > 0)) return 0;
       return (
-        (getMarketTownPeople(market) * GRAPE_TARGETS.freshKilogramsPerPersonYear) /
-        GRAPE_TARGETS.harvestMonths /
+        (getMarketTownPeople(market) * getGrapeTargets().freshKilogramsPerPersonYear) /
+        getGrapeTargets().harvestMonths /
         KILOGRAMS_PER_GRAPES_LOT
       );
     }
@@ -583,7 +587,7 @@ export function getMonthlyHouseholdDemand(market: Market, goodName: string): num
       return getMeanMonthlyRaisinDemand(market) * getRaisinSeasonWeight(market);
     case "Wine": {
       const imported =
-        (people * WINE_TARGETS.adultShare * WINE_TARGETS.importedLitersPerAdultYear) / 12 / LITERS_PER_WINE_LOT;
+        (people * getWineTargets().adultShare * getWineTargets().importedLitersPerAdultYear) / 12 / LITERS_PER_WINE_LOT;
       return imported + getWineCountryExtraDemand(market) * getWineCountryShare(market);
     }
     case "Beer":
@@ -739,15 +743,15 @@ export function getFoodProcessingProductionHeadroom(
   const marketStock = Math.max(0, market.goods[good.i]?.stock ?? 0);
   const heldStock = marketStock + Math.max(0, privateInventory);
   const reserveMonths = isOrchardDrink(goodName)
-    ? ORCHARD_TARGETS.reserveMonths
+    ? getOrchardTargets().reserveMonths
     : goodName === "Mead"
       ? MEAD_TARGETS.reserveMonths
       : goodName === "Beer"
         ? BEER_RESERVE_MONTHS
         : goodName === "Wine"
-          ? WINE_TARGETS.reserveMonths
+          ? getWineTargets().reserveMonths
           : goodName === "Raisins"
-            ? GRAPE_TARGETS.raisinsReserveMonths
+            ? getGrapeTargets().raisinsReserveMonths
             : 3;
   // The wine country presses for all the drinking its vines could serve, or its share could never grow.
   const monthlyDemand =

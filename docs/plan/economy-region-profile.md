@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-23 |
-| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0（§4.1）、R1（§5.1）、R2（§5.2）を実装。R3 から未実装 |
+| 状態 | 2026-12-23、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 R0（§4.1）、R1（§5.1）、R2（§5.2）、R3（§5.3）を実装。R4 から未実装 |
 | きっかけ | 実在地形 `japan` と日本の戦国時代で経済の校正を始める前に、日本の値がヨーロッパの1300年の校正（[economy-calibration-standard.md](economy-calibration-standard.md)）へ混ざらないかを確かめた。混ざる経路が複数あった（§2） |
 | 範囲 | 値を地域ごとに分ける仕組みと、ヨーロッパが変わらないことの確かめ方。日本の値そのもの（史料・数字）は扱わず、別の設計書にする |
 | 関連 | [sheep-target-setting.md](sheep-target-setting.md) §19（経済プリセット）、[crop-acreage-shares.md](crop-acreage-shares.md)、[load-migration.md](load-migration.md)、[options-three-sections.md](options-three-sections.md) |
@@ -158,11 +158,11 @@ G2 は、地域の設定ができる R1・R2 で作る。
 | R0（済み） | G1 の試験と、G3・G4 の比較の基準を、コードを変える前に作る | 同じコードで2回比べて一致する |
 | R1（済み） | `economyRegionProfile` の設定・保存・読み込み・Generation タブの選択。日本の表は空 | G1・G3。値の無い地図が `europe1300` と読まれる |
 | R2（済み） | 市場の設定の既定、プリセット（L5）、実行環境の鍵（L6）、控え（L9） | G1・G2。L5・L6 の再発防止の試験 |
-| R3 | 1人あたりの需要と作付けの読み方 | G1〜G4 |
+| R3（済み） | 1人あたりの需要と作付けの読み方 | G1〜G4 |
 | R4 | 品物の表・有効の判定・移行の分け方 | G1〜G4。日本だけの仮の品を足しても、ヨーロッパの資源の配置が変わらない |
 | R5 | 残りの定数（§6）を、日本の値が決まった物から移す | 移すたびに G1・G3・G4 |
 
-R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んでもヨーロッパと同じ値で動く。未完成と分かるよう、R4 が終わるまで選択肢に出さない。
+R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んでもヨーロッパと同じ値で動く（作付けだけは R3 から違う。§5.3）。未完成と分かるよう、R4 が終わるまで選択肢に出さない。
 
 ### 5.1 R1 の実装（2026-12-23）
 
@@ -185,6 +185,20 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 - **試験**: G2 は [economyRegionSettings.test.ts](../../src/simulation/economyRegionSettings.test.ts)（日本の表に仮の値を入れて、地域を行き来する）。L5 は `economyPresets.test.ts`、L10 は `economyRegion.node.test.ts`。
 - `npm run economy:baseline` は全て一致した。12か月を進める時間も変わらない（3回ずつ、前 約4.09秒・後 約4.10秒）。
 
+### 5.3 R3 の実装（2026-12-23）
+
+- **需要**: 今の地図の需要は `getPerPersonNeeds()`（[regionalNeeds.ts](../../src/simulation/regionalNeeds.ts)）で読む。`PER_PERSON_NEEDS` はヨーロッパの表で、需要の計算からは直接読まない。日本の値は `ECONOMY_REGION_DATA` の `needs` に、量・確かさ（`certainty`）・出典（`reference`）を組で書く。
+- **需要から計算する値**: 読み込み時に固定されていた定数を、地域ごとに1回だけ計算する関数に替えた（`byRegionalNeeds()`）。主食の割り当て、エール・ワイン・果物・乳製品の量、薪、塩、肉、毛布、蹄鉄、職人の需要の表。
+- **需要と市場の設定の連動**: 需要の表の `setting` に書いてある市場の設定は、日本の `needs` を書けば既定も同じ値になる（`getDefaultMarketSettings()`）。同じ値を2か所に書かない。`marketSettings` にも書いた時は、そちらを使う。
+- **作付け**: `getRegionalCropShares()` が、地域の `cropAcreage` を使う。日本の表は空で置いたので、`japanSengoku` の地図は全ての気候帯で `getFallbackShares`（適した作物を点数の順に植える）になる。この決まりは醸造に使う麦を必ず1つ植えるので、日本の表を作る時に見直す。
+- **試験**: [economyRegionTables.test.ts](../../src/extensions/economy/economyRegionTables.test.ts)（日本に仮の値を入れて、地域を行き来する）。
+- `npm run economy:baseline` は全て一致した。12か月を進める時間も変わらない（3回ずつ、前 約4.18秒・後 約4.16秒）。`japanSengoku` の州の地図1枚が、12か月まで止まらずに動いた。
+
+R3 で見つけた、日本ではまだヨーロッパの値のままの所:
+
+- 鮮魚・乳・ぶどう・りんごなどの、品物の表に書いてある家の需要（`freshFood`）。品物の表と一緒に R4 で分ける。
+- 養える人数の見積もり（`estimateCellFoodProduction`）が使う気候別の収量の表 `foodClimateCalibration.json`。ヨーロッパの作付けを焼き込んである。日本の作付けが決まってから、日本用に作る（§6）。
+
 ## 6. 後から移す定数
 
 コードの中に1300年ごろのイングランドなどの値を持ち、日本では見直しが要りそうな所。R5 の作業の一覧で、全てを移すとは限らない。
@@ -195,6 +209,9 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 | 役畜・家畜 | `livestockHerdTargetPolicy.ts`、`livestockBodyPolicy.ts` | 羊が無い、牛馬が役畜中心、肉と乳をほとんど使わない |
 | 衣服 | `textileRecipeContracts.ts`、`ruralTextileChains.ts` | 毛でなく麻・木綿・絹 |
 | 酒と水車 | `foodLots.ts`、`millCapacity.ts` | 麦のエールでなく米の酒、製粉より精米 |
+| 主食の割り当て | `grainRation.ts` の、エールにする割合（0.1）とパン・エールに残る割合（0.8・0.3） | 米の精米の減りと、酒にする割合 |
+| 気候別の収量の表 | `src/data/foodClimateCalibration.json`（`foodClimateCalibration.test.ts` で作る） | 作付けの表がヨーロッパのもの |
+| 人の割合 | `NEEDS_ADULT_SHARE`、`NEEDS_HOUSEHOLD_PEOPLE`、衣服の子ども・貧しい家の割合 | 家の人数と年齢の割合 |
 | 農作業の暦・労働 | `cropCalendars.ts`、`ruralOccupationAllocation.ts` | 田植え、二毛作、休みの日数 |
 | 肥料と灰 | `hearthAsh.ts` ほか | 刈敷・草木灰・下肥 |
 | 年貢・教会 | `lordsDues.ts`、`harvestTithe` の設定 | 十分の一税でなく年貢 |
@@ -220,6 +237,6 @@ R1 から R4 の間、日本の表は空なので、`japanSengoku` を選んで�
 
 ## 8. この後の作業
 
-1. R3〜R4 を実装する。次は R3（1人あたりの需要と作付けの読み方）。
+1. R4 を実装する（品物の表・有効の判定・移行の分け方）。
 2. 日本の校正の基準の設計書を作る。基準の年、比べる指標、合格の幅、価値の物差し（小麦に代わる米と、銭との換算）を決める。[economy-calibration-standard.md](economy-calibration-standard.md) の日本版にあたる。
 3. 米と作付け、需要、品物の値、貨幣と年貢の順に、日本の値を入れて計測する。

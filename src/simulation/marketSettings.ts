@@ -1,9 +1,15 @@
-import { PER_PERSON_NEEDS, WARDROBE_CHILD_FACTOR, WARDROBE_POOR_FACTOR } from "@/data/perPersonNeeds";
+import {
+  PER_PERSON_NEEDS,
+  type PerPersonNeed,
+  type PerPersonNeedId,
+  WARDROBE_CHILD_FACTOR,
+  WARDROBE_POOR_FACTOR
+} from "@/data/perPersonNeeds";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "@/utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { getEconomyRegionProfile } from "./economyRegion";
-import { ECONOMY_REGION_DATA } from "./economyRegionData";
+import { ECONOMY_REGION_DATA, type EconomyRegionData } from "./economyRegionData";
 import { worldSettings } from "./worldSettings";
 
 export { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode };
@@ -1381,6 +1387,17 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   guildMasterRetireRatio: 0.5
 };
 
+/** The market settings whose defaults are a region's own needs, by the `setting` names of PER_PERSON_NEEDS. */
+function getNeedSettings(needs: EconomyRegionData["needs"]): Partial<MarketSettings> {
+  const settings: Record<string, number> = {};
+  for (const [id, { amount, lifetimeYears }] of Object.entries(needs)) {
+    const { setting, lifetimeSetting }: PerPersonNeed = PER_PERSON_NEEDS[id as PerPersonNeedId];
+    if (setting && setting in DEFAULT_MARKET_SETTINGS) settings[setting] = amount;
+    if (lifetimeSetting && lifetimeYears !== undefined) settings[lifetimeSetting] = lifetimeYears;
+  }
+  return settings;
+}
+
 const regionDefaults = new Map<EconomyRegionProfile, Readonly<MarketSettings>>();
 
 /**
@@ -1392,7 +1409,8 @@ export function getDefaultMarketSettings(
 ): Readonly<MarketSettings> {
   let defaults = regionDefaults.get(region);
   if (!defaults) {
-    defaults = Object.freeze({ ...DEFAULT_MARKET_SETTINGS, ...ECONOMY_REGION_DATA[region].marketSettings });
+    const { marketSettings, needs } = ECONOMY_REGION_DATA[region];
+    defaults = Object.freeze({ ...DEFAULT_MARKET_SETTINGS, ...getNeedSettings(needs), ...marketSettings });
     regionDefaults.set(region, defaults);
   }
   return defaults;

@@ -5,22 +5,10 @@
  */
 
 import { pow } from "@/simulation/deterministicMath";
-
-/** Climate bands of crop-acreage-shares.md §4.1.1, close to the Köppen boundaries. */
-export type CropClimateBand =
-  | "polar"
-  | "arid"
-  | "tropical"
-  | "mediterranean"
-  | "humidSubtropical"
-  | "boreal"
-  | "continental"
-  | "temperateWarm"
-  | "temperateCool"
-  | "wetMaritime";
-
-/** Shares of the sown area, by crop good name. Each row sums to 100. */
-type AcreageTable = Readonly<Record<string, number>>;
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import type { AcreageByBand, AcreageTable, CropClimateBand } from "@/types/cropAcreage";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
 
 /**
  * England 1300, demesne and peasant land together (Broadberry et al., British Economic Growth,
@@ -69,7 +57,8 @@ const MEDITERRANEAN: AcreageTable = {
  */
 const WET_MARITIME: AcreageTable = { Oats: 50, Barley: 20, Wheat: 20, Rye: 3, Peas: 3.5, "Broad Beans": 3.5 };
 
-const TABLE_BY_BAND: Partial<Record<CropClimateBand, AcreageTable>> = {
+/** The European tables; another economy region brings its own (economyRegionData.ts `cropAcreage`). */
+const TABLE_BY_BAND: AcreageByBand = {
   wetMaritime: WET_MARITIME,
   temperateCool: ENGLAND_1300,
   temperateWarm: NORTHERN_FRANCE,
@@ -121,14 +110,16 @@ export interface AcreageCandidate {
  * Sown shares for the cell's viable crops, summing to 1, keyed by crop name. Crops the regional
  * table lists but the cell cannot grow are dropped and the rest scaled back to 1; suitability
  * moves each share by its square (§4.8). Bands without sources, or cells growing none of
- * their table's crops, fall back to §4.2.
+ * their table's crops, fall back to §4.2. A region with tables of its own never falls back to the European
+ * ones: what England sowed says nothing of Japan (docs/plan/economy-region-profile.md §3.3).
  */
 export function getRegionalCropShares(
   band: CropClimateBand,
-  candidates: readonly AcreageCandidate[]
+  candidates: readonly AcreageCandidate[],
+  region: EconomyRegionProfile = getEconomyRegionProfile()
 ): Map<string, number> {
   const viable = candidates.filter(candidate => candidate.suitability > 0);
-  const table = TABLE_BY_BAND[band];
+  const table = (ECONOMY_REGION_DATA[region].cropAcreage ?? TABLE_BY_BAND)[band];
   if (table) {
     const weights = new Map<string, number>();
     for (const candidate of viable) {

@@ -7,7 +7,7 @@
  */
 import { writeFileSync } from "node:fs";
 import {
-  GOOD_DEMAND_CALIBRATION,
+  getGoodDemandCalibrations,
   getLaborPointsPerLotAtDefaultRate,
   UNCALIBRATED_LABOR_POINTS_PER_LOT
 } from "../src/extensions/economy/generators/craftDemandCalibration";
@@ -47,12 +47,12 @@ function row(good: string, table: Row["table"], points: number, sources?: readon
 }
 
 const rows: Row[] = [
-  ...GOOD_DEMAND_CALIBRATION.map(r =>
+  ...getGoodDemandCalibrations().map(r =>
     row(r.goodName, "calibrated", getLaborPointsPerLotAtDefaultRate(r.goodName) ?? r.laborPointsPerLotAtDefaultRate, r.sources)
   ),
   // laborPointsForLots reads the calibrated row first; the fallback table counts only goods without one.
   ...Object.entries(UNCALIBRATED_LABOR_POINTS_PER_LOT)
-    .filter(([good]) => !GOOD_DEMAND_CALIBRATION.some(r => r.goodName === good))
+    .filter(([good]) => !getGoodDemandCalibrations().some(r => r.goodName === good))
     .map(([good, points]) => row(good, "uncalibrated", points))
 ];
 

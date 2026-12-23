@@ -21,7 +21,7 @@ import { getHarnessAnnualLotsPerHorse } from "./armsStockpile";
 import { setHorseGoodFloorProvider } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
-import { getWorkingHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
+import { getHorseshoeLotsPerHorse, getWorkingHorsesByMarket } from "./horseshoeDemand";
 import { getRuralHouseholdWealth } from "./householdWealth";
 import { getIronToolsDemandShareForState } from "./ironToolsShare";
 import { customerBuyPrice } from "./marketPricing";
@@ -58,7 +58,7 @@ function enabledHorseGoods(): { name: "Horseshoes" | "Harnesses"; goodId: number
   };
   const horseshoes = find("Horseshoes");
   if (horseshoes)
-    goods.push({ name: "Horseshoes", goodId: horseshoes.i, annualLotsPerHorse: HORSESHOE_LOTS_PER_HORSE });
+    goods.push({ name: "Horseshoes", goodId: horseshoes.i, annualLotsPerHorse: getHorseshoeLotsPerHorse() });
   const harnesses = find("Harnesses");
   if (harnesses)
     goods.push({ name: "Harnesses", goodId: harnesses.i, annualLotsPerHorse: getHarnessAnnualLotsPerHorse() });

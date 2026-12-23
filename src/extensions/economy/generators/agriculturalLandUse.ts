@@ -31,6 +31,7 @@ import {
   requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
 } from "@/generators/settlementClearance";
 import { pow } from "@/simulation/deterministicMath";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import type { LandUseSnapshot } from "@/types/landUse";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
@@ -1097,7 +1098,8 @@ export function getCropMix(
       legume: candidate.good.crop!.kind === "legume",
       suitability: candidate.suitability,
       score: getCropSelectionScore(candidate, preferences, cellId, candidate.good.crop!.kind === "legume" ? 31 : 17)
-    }))
+    })),
+    getEconomyRegionProfile(world)
   );
   return candidates
     .filter(candidate => (shares.get(candidate.good.name) ?? 0) > 0)

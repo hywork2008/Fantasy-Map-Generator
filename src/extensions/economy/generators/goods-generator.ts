@@ -26,16 +26,16 @@ import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
 import type { BiomeTag } from "@/types/biome";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
-  DAIRY_TARGETS,
-  GRAPE_TARGETS,
   GRAPES_LOTS_PER_RAISINS_LOT,
   GRAPES_LOTS_PER_WINE_LOT,
+  getDairyTargets,
+  getGrapeTargets,
+  getOrchardTargets,
   HONEY_BARRELS_PER_MEAD_LOT,
   KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
   MILK_LOTS_PER_CHEESE_LOT,
   ORCHARD_FRUIT_LOTS_PER_DRIED_LOT,
   ORCHARD_FRUIT_LOTS_PER_DRINK_LOT,
-  ORCHARD_TARGETS,
   POMACE_SHARE_OF_PRESSED_GRAPE_MASS
 } from "./foodLots";
 import { measuredCargoSlotsPerUnit } from "./goodCargoMeasure";
@@ -94,14 +94,14 @@ const LEGACY_FRESH_FOOD_PROFILES: Readonly<Record<string, NonNullable<Good["fres
   Fish: { householdDemandPerPopulationMonth: 0.25, preservationLaborPerUnit: 0.08 },
   Game: { householdDemandPerPopulationMonth: 0.2, preservationLaborPerUnit: 0.1 },
   Milk: {
-    householdDemandPerPopulationMonth: DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12,
+    householdDemandPerPopulationMonth: getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12,
     householdDemandReferencePeoplePerPoint: 1000,
     maxFreshHouseholdShare: 0.05,
     preservationLaborPerUnit: 0.08
   },
   Shellfish: { householdDemandPerPopulationMonth: 0.15, preservationLaborPerUnit: 0.1 },
   Grapes: {
-    householdDemandPerPopulationMonth: GRAPE_TARGETS.freshKilogramsPerPersonYear / 12,
+    householdDemandPerPopulationMonth: getGrapeTargets("europe1300").freshKilogramsPerPersonYear / 12,
     preservationLaborPerUnit: 0.06
   }
 };
@@ -121,7 +121,7 @@ export function getFreshFoodProfile(good: Pick<Good, "name" | "freshFood">): Goo
     good.name === "Milk" &&
     profile &&
     profile.householdDemandReferencePeoplePerPoint === undefined &&
-    profile.householdDemandPerPopulationMonth === DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12
+    profile.householdDemandPerPopulationMonth === getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12
   ) {
     return { ...profile, householdDemandReferencePeoplePerPoint: 1000 };
   }
@@ -2360,7 +2360,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     unit: "1,000 L dairy lot",
     freshFood: {
-      householdDemandPerPopulationMonth: DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12,
+      householdDemandPerPopulationMonth: getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12,
       householdDemandReferencePeoplePerPoint: 1000,
       // In dispersed dairy households, only a small source-side share can be drunk before souring.
       // The rest is deliberately planned for Cheese rather than treated as town-wide fresh milk.
@@ -3088,7 +3088,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     unit: "1,000 kg grape lot",
     freshFood: {
-      householdDemandPerPopulationMonth: GRAPE_TARGETS.freshKilogramsPerPersonYear / 12,
+      householdDemandPerPopulationMonth: getGrapeTargets("europe1300").freshKilogramsPerPersonYear / 12,
       preservationLaborPerUnit: 0.06
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Grapes,
@@ -3105,7 +3105,7 @@ export const GOODS_DATA: GoodData[] = [
     unit: "1,000 kg apple lot",
     freshFood: {
       householdDemandPerPopulationMonth:
-        ORCHARD_TARGETS.freshAppleKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
+        getOrchardTargets("europe1300").freshAppleKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
       preservationLaborPerUnit: 0.05
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Apples
@@ -3121,7 +3121,7 @@ export const GOODS_DATA: GoodData[] = [
     unit: "1,000 kg pear lot",
     freshFood: {
       householdDemandPerPopulationMonth:
-        ORCHARD_TARGETS.freshPearKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
+        getOrchardTargets("europe1300").freshPearKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
       preservationLaborPerUnit: 0.055
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Pears

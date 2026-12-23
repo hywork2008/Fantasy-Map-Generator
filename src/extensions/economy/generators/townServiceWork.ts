@@ -7,8 +7,9 @@
  * Pure: nothing here changes the world.
  */
 
-import { NEEDS_ADULT_SHARE, PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { getTownAleTaxedShare } from "@/simulation/townAleSettings";
 import { laborPeople } from "./craftScale";
 import { WAIN_KG } from "./goodMeasureCatalog";
@@ -60,12 +61,12 @@ export function getTownServiceWorkPoints(args: {
   const rate = args.populationRate;
   const people = laborPeople(Math.max(0, args.populationPoints), rate);
   const perMonth = people / 12;
+  const needs = getPerPersonNeeds();
 
-  const pieces = perMonth * PER_PERSON_NEEDS.laundry.amount * getTownAleTaxedShare() * settings.laundryOutsourcedShare;
+  const pieces = perMonth * needs.laundry.amount * getTownAleTaxedShare() * settings.laundryOutsourcedShare;
   const laundry = laborPointsForPersonDays(pieces * settings.laundryLaborDaysPerPiece, rate);
 
-  const visits =
-    perMonth * NEEDS_ADULT_SHARE * (PER_PERSON_NEEDS.bloodletting.amount + PER_PERSON_NEEDS.shaving.amount);
+  const visits = perMonth * NEEDS_ADULT_SHARE * (needs.bloodletting.amount + needs.shaving.amount);
   const barbering = laborPointsForPersonDays(visits * settings.barberLaborDaysPerVisit, rate);
 
   const liters = (people * settings.waterCarriedLitersPerPersonDay * 365) / 12;

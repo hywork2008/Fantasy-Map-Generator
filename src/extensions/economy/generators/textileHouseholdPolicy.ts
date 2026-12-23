@@ -1,8 +1,9 @@
 /** Explicit household targets and handcraft labor assumptions; see the wool-products plan. */
 
-import { NEEDS_HOUSEHOLD_PEOPLE, PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+import { NEEDS_HOUSEHOLD_PEOPLE } from "@/data/perPersonNeeds";
 import type { WorldContext } from "@/extensions/hostCore";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";
@@ -11,7 +12,7 @@ import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./ward
 
 export const BEDDING_HOUSEHOLD_SIZE = NEEDS_HOUSEHOLD_PEOPLE;
 export const BLANKETS_PER_LOT = 100;
-export const BLANKET_REPLACEMENT_YEARS = PER_PERSON_NEEDS.blankets.lifetimeYears;
+export const getBlanketReplacementYears = (): number => getPerPersonNeeds().blankets.lifetimeYears;
 export const MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE = 0.05;
 
 export function getClothingClimateMultiplier(temperatureC: number): number {
@@ -43,7 +44,7 @@ export function getUndyedWoolWardrobeShare(): number {
 }
 
 export function getBlanketsPerHousehold(temperatureC: number): number {
-  return PER_PERSON_NEEDS.blankets.amount + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
+  return getPerPersonNeeds().blankets.amount + (temperatureC < 5 ? 1 : 0) + (temperatureC < 0 ? 1 : 0);
 }
 
 /** Labour per wardrobe and per blanket lot by the home routes the goods allow; the same for every cell. */
@@ -94,7 +95,7 @@ export function getRuralTextileRequiredWorkers(
   const blankets =
     blanketLabor > 0
       ? ((people / BEDDING_HOUSEHOLD_SIZE) * getBlanketsPerHousehold(temperature)) /
-        BLANKET_REPLACEMENT_YEARS /
+        getBlanketReplacementYears() /
         12 /
         BLANKETS_PER_LOT
       : 0;

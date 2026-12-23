@@ -4,10 +4,10 @@ import {
   calibratedReserveFactor,
   consumerCoverageForCategory,
   domainShare,
-  GOOD_DEMAND_CALIBRATION,
   getAnnualLotsPerTownPerson,
   getCalibratedMonthlyLots,
   getGoodDemandCalibration,
+  getGoodDemandCalibrations,
   laborPointsForLots,
   recipesForIndustrialDemand,
   setForgeCharcoalProvider,
@@ -45,7 +45,7 @@ describe("craftDemandCalibration", () => {
       expect(row?.laborPointsPerLotAtDefaultRate, name).toBeGreaterThan(0);
       expect(row?.fixtureLotsPerMonth, name).toBeGreaterThan(0);
     }
-    expect(GOOD_DEMAND_CALIBRATION.filter(row => row.domain)).toHaveLength(names.length);
+    expect(getGoodDemandCalibrations().filter(row => row.domain)).toHaveLength(names.length);
   });
 
   it("does not treat occupational typical as identical to lots × laborPointsPerLot", () => {

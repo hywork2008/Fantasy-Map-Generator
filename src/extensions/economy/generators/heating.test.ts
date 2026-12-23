@@ -14,7 +14,7 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import {
   applyHeatingCapacityBonus,
-  BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH,
+  getBaseCookingUnitsPer1000ResidentsMonth,
   getForestRegrowthMultiplier,
   getWoodSupplyMonthKey,
   MAX_HEATING_CLIMATE_CAPACITY_BONUS,
@@ -90,7 +90,7 @@ describe("household heating", () => {
     const warmWoodUse = getMarkets()[0].heatingLedger?.woodConsumption ?? 0;
 
     // A warm month still burns cooking fuel for all 100 lots of residents.
-    expect(warmWoodUse).toBeCloseTo(100 * BASE_COOKING_UNITS_PER_1000_RESIDENTS_MONTH, 4);
+    expect(warmWoodUse).toBeCloseTo(100 * getBaseCookingUnitsPer1000ResidentsMonth(), 4);
     expect(coldWoodUse).toBeGreaterThan(warmWoodUse * 2);
   });
 
