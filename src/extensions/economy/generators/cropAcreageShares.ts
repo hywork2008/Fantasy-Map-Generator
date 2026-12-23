@@ -7,6 +7,7 @@
 import { pow } from "@/simulation/deterministicMath";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { byEconomyRegion } from "@/simulation/regionalNeeds";
 import type { AcreageByBand, AcreageTable, CropClimateBand } from "@/types/cropAcreage";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 
@@ -67,8 +68,20 @@ const TABLE_BY_BAND: AcreageByBand = {
   mediterranean: MEDITERRANEAN
 };
 
-/** Grains the Beer recipe takes; a region without sources plants one of them first (§4.2). */
-export const BREWING_GRAINS: ReadonlySet<string> = new Set(["Barley", "Wheat", "Rye", "Oats"]);
+/** Grains the European Beer recipe takes; a band without sources plants one of them first (§4.2). */
+const EUROPEAN_BREWING_GRAINS: ReadonlySet<string> = new Set(["Barley", "Wheat", "Rye", "Oats"]);
+
+/** The crops the region's Beer recipe takes, which its markets buy for the brewers on top of the food. */
+export const getBrewingGrains = byEconomyRegion((region): ReadonlySet<string> => {
+  const own = ECONOMY_REGION_DATA[region].brewingGrains;
+  return own ? new Set(own) : EUROPEAN_BREWING_GRAINS;
+});
+
+/** The good of the region's main staple: Wheat in Europe, Rice in Japan. */
+export function getMainStapleGood<T extends { readonly name: string }>(goods: readonly T[]): T | undefined {
+  const name = ECONOMY_REGION_DATA[getEconomyRegionProfile()].mainStaple ?? "Wheat";
+  return goods.find(good => good.name === name);
+}
 
 /** Without sources, staples share the land among this many main crops and legumes (§4.2). */
 const FALLBACK_MAIN_CROPS = 3;
@@ -171,7 +184,7 @@ function getFallbackShares(viable: readonly AcreageCandidate[]): Map<string, num
     .filter(candidate => candidate.legume)
     .toSorted(byScore)
     .slice(0, FALLBACK_LEGUMES);
-  const brewing = mains.find(candidate => BREWING_GRAINS.has(candidate.name));
+  const brewing = mains.find(candidate => EUROPEAN_BREWING_GRAINS.has(candidate.name));
   const chosen = brewing ? [brewing, ...mains.filter(c => c !== brewing)] : mains;
   const main = chosen.slice(0, FALLBACK_MAIN_CROPS);
 

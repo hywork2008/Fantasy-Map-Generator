@@ -46,6 +46,9 @@
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |
 | --- | --- | --- | --- |
 | `fieldCropping`（`ECONOMY_REGION_DATA`） | 耕地100の作付け | 作付けの表 | 耕地100に対する1年の作付けを、気候帯ごとに持つ表。二毛作の分だけ合計が100を超える。`japanSengoku` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §4.2） |
+| `grainUse`（`ECONOMY_REGION_DATA`） | 穀物の使い方 | 精米と酒の割合 | 主食の熱量のうち飲む割合と、食べ物・飲み物にした後に残る割合。無い地域はパンとエール（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.3） |
+| `brewingGrains`（同上） | 醸造の穀物 | 酒の穀物 | 市場が醸造のために取り置く穀物。日本は米 |
+| `mainStaple`（同上） | 主な穀物 | 主食の穀物 | 地図の始まりの蔵に入る穀物。日本は米、無い地域は小麦 |
 | `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |
 
 ## 誤った知識（技術グラフ）

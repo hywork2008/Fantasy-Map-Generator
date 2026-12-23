@@ -5,6 +5,8 @@ import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { calculateAgriculturalLandProfile, getCropMix, getFieldSownShare } from "./agriculturalLandUse";
+import { getAleDemandMultiplier } from "./aleDemand";
+import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { Goods } from "./goods-generator";
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
 
@@ -70,6 +72,27 @@ describe("Japanese crops", () => {
     expect(names).toContain("Barley");
     expect(names).not.toContain("Rice");
     expect(getFieldSownShare(worldContext, 0, cold.cropGoods, cold)).toBeLessThan(0.6);
+  });
+
+  it("brews from rice alone, the crop its markets keep back for the brewers", () => {
+    useWorld("japanSengoku", KYOTO);
+    const goods = getGoods();
+    const beer = goods.find(good => good.name === "Beer")!;
+    const crops = beer.recipes!.flatMap(recipe =>
+      Object.keys(recipe).flatMap(id => goods.filter(good => good.i === Number(id) && good.crop).map(good => good.name))
+    );
+    expect(new Set(crops)).toEqual(new Set(["Rice"]));
+    expect([...getBrewingGrains()]).toEqual(["Rice"]);
+    // The granaries start with rice too: the brewers have nothing else until the first harvest.
+    expect(getMainStapleGood(goods)!.name).toBe("Rice");
+    expect(getBrewingGrains("europe1300").has("Rice")).toBe(false);
+  });
+
+  it("drinks no more sake where a town's water is bad, unlike the ale of European towns", () => {
+    useWorld("japanSengoku", KYOTO);
+    expect(getAleDemandMultiplier(1)).toBe(1);
+    useWorld("europe1300", KYOTO);
+    expect(getAleDemandMultiplier(1)).toBeCloseTo(1.5, 9);
   });
 
   it("counts both harvests of the year in the people a field feeds", () => {

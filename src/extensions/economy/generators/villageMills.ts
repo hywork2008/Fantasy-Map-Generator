@@ -16,7 +16,7 @@ import {
   getRuralFoodCapacity,
   getWorldContext
 } from "@/extensions/economy/economyContext";
-import { getFullGrainNeeds, HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getFullGrainNeeds, getRuralStapleShare } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -69,7 +69,7 @@ function cellBreadKg(
   const grainKg =
     people *
     getFullGrainNeeds().ruralKg *
-    HISTORICAL_RURAL_STAPLE_SHARE *
+    getRuralStapleShare() *
     getRuralGrainDietShare(cells as never, cell, foodCapacity);
   return { grainKg, breadKg: grainKg * share };
 }

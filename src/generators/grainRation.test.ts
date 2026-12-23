@@ -1,6 +1,33 @@
-import { describe, expect, it } from "vitest";
-import { getTownRationRatio, resolveGrainRation } from "./grainRation";
+import { afterEach, describe, expect, it } from "vitest";
+import { worldContext } from "@/context/worldContext";
+import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
+import { getBlendedTownAleLiters } from "@/simulation/townAleSettings";
+import { getFullGrainNeeds, getRuralStapleShare, getTownRationRatio, resolveGrainRation } from "./grainRation";
 import { requiredFieldAreaHectares } from "./settlementClearance";
+
+describe("Japan's grain ration (docs/plan/staple-crops-japan.md §4.4)", () => {
+  const { options } = worldContext;
+  afterEach(() => {
+    worldContext.options = options;
+  });
+
+  it("feeds a person on about 217 kg, some 11 of them drunk as sake, and leaves Europe's as it was", () => {
+    const { ruralKg, townAleKg } = getFullGrainNeeds("japanSengoku");
+    expect(ruralKg).toBeCloseTo(217, 0);
+    expect(townAleKg).toBeCloseTo(11, 0);
+    expect(getRuralStapleShare("japanSengoku")).toBeCloseTo((ruralKg - townAleKg) / ruralKg, 9);
+    expect(getRuralStapleShare("europe1300")).toBeCloseTo(0.77, 2);
+  });
+
+  it("has the towns drink the rice the ration sets aside for them", () => {
+    worldContext.options = { economyRegionProfile: "japanSengoku" } as typeof options;
+    const liters = getBlendedTownAleLiters(getPerPersonNeeds().townAle.amount);
+    // One 465 kg wain of rice a 1,000 L tun, the Beer recipe's.
+    const riceKg = (liters * NEEDS_ADULT_SHARE * (200 / 0.43)) / 1000;
+    expect(riceKg).toBeCloseTo(getFullGrainNeeds().townAleKg, 1);
+  });
+});
 
 describe("grain ration (docs/plan/grain-ration-1300.md §3.1)", () => {
   it("derives the England c.1300 ration", () => {

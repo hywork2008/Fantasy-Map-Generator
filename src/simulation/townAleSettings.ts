@@ -92,8 +92,8 @@ export function setTownAlePoorLiters(value: number): number {
   return writeNumber(TOWN_ALE_POOR_LITERS_KEY, value, DEFAULT_TOWN_ALE_POOR_LITERS, TOWN_ALE_POOR_LITERS_LIMITS);
 }
 
-/** A town adult's ale a year, the taxed households' and the poor's together. */
+/** A town adult's ale a year, the taxed households' and the poor's together; the poor never drink more than the full ale. */
 export function getBlendedTownAleLiters(fullLiters: number): number {
   const share = getTownAleTaxedShare();
-  return share * fullLiters + (1 - share) * getTownAlePoorLiters();
+  return share * fullLiters + (1 - share) * Math.min(fullLiters, getTownAlePoorLiters());
 }

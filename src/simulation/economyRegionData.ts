@@ -16,12 +16,30 @@ export interface EconomyRegionData {
   readonly marketSettings: Readonly<Partial<MarketSettings>>;
   /** Overrides of PER_PERSON_NEEDS (regionalNeeds.ts). */
   readonly needs: Readonly<Partial<Record<PerPersonNeedId, NeedOverride>>>;
+  /** How the region prepares and drinks its grain. Absent = European bread and ale (grainRation.ts). */
+  readonly grainUse?: GrainUse;
+  /** Whether towns with bad water drink more of the brewers' drink instead, as Europe's did ale. Absent = they do. */
+  readonly drinkStandsInForWater?: boolean;
+  /** The crop its granaries start with and whose price stands for food (getMainStapleGood). Absent = Wheat. */
+  readonly mainStaple?: string;
+  /** The crops its brewers take. Absent = the European ale grains (cropAcreageShares.ts). */
+  readonly brewingGrains?: readonly string[];
   /**
    * The crops a year on 100 ha of the region's fields, by climate band, in place of the European sown
    * shares and fallow (cropAcreageShares.ts, docs/plan/staple-crops-japan.md §4.2). A row adds up to
    * more than 100 where a second crop follows the first in the same field. Absent = the European tables.
    */
   readonly fieldCropping?: Readonly<Record<CropClimateBand, AcreageTable>>;
+}
+
+/** What becomes of the staple grain: how it is prepared, and how much of it is drunk. */
+export interface GrainUse {
+  /** Share of the grain calories drunk rather than eaten. */
+  readonly drinkShareOfKcal: number;
+  /** Grain left after it is made ready to eat: milled and baked, or hulled, polished and boiled. */
+  readonly foodRetention: number;
+  /** Grain calories left in the drink. */
+  readonly drinkRetention: number;
 }
 
 /** A region's own amount, with how it is known. */
@@ -37,11 +55,33 @@ const JAPAN_WARM: AcreageTable = { Rice: 62, Barley: 26, Wheat: 13, Millet: 16, 
 /** Colder Japan: paddy 52, one in twenty with a winter crop, and dry fields mostly under one crop. */
 const JAPAN_COLD: AcreageTable = { Rice: 52, Barley: 11, Wheat: 4, Millet: 24, Soybeans: 12, Buckwheat: 6 };
 
+/**
+ * Sake in the Beer good's litres until sake has a good of its own: the ration's 11 kg of rice a head
+ * (`grainUse` below) at the 465 kg a 1,000 L tun that every Beer recipe takes, among adults (65%).
+ */
+const JAPAN_SAKE_LITERS_PER_ADULT = 36.5;
+const JAPAN_SAKE_REFERENCE = "the ration's 11 kg of sake rice a head; staple-crops-japan.md §4.4, §6.3";
+
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
   europe1300: { marketSettings: {}, needs: {} },
   japanSengoku: {
     marketSettings: {},
-    needs: {},
+    needs: {
+      staple: {
+        goods: ["Rice", "Barley", "Wheat", "Millet", "Buckwheat"],
+        amount: 1800,
+        certainty: "model",
+        reference:
+          "about 1,660 kcal a head from grain and pulses in 1874-77, 1,850 in all by Kito's higher count (Shigematsu 2022); staple-crops-japan.md §4.4"
+      },
+      townAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE },
+      ruralAle: { amount: JAPAN_SAKE_LITERS_PER_ADULT, certainty: "model", reference: JAPAN_SAKE_REFERENCE }
+    },
+    // Rice was hulled and lightly polished, barley pounded; sake keeps about a third of the rice's calories.
+    grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
+    drinkStandsInForWater: false,
+    mainStaple: "Rice",
+    brewingGrains: ["Rice"],
     fieldCropping: {
       tropical: JAPAN_WARM,
       mediterranean: JAPAN_WARM,

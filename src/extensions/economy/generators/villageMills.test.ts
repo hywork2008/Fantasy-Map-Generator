@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getFullGrainNeeds, HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getFullGrainNeeds, getRuralStapleShare } from "@/generators/grainRation";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { MILL_OPERATORS_PER_PAIR } from "./millCapacity";
@@ -54,7 +54,7 @@ vi.mock("@/services/riverWidth", async importOriginal => ({
 
 /** Village bread grain of one pair of stones a year, at the planning rate. */
 const PAIR_KG = DEFAULT_MARKET_SETTINGS.millPlanSacksPerMonth * 12 * 0.134 * WAIN_KG;
-const PEOPLE_PER_PAIR = PAIR_KG / (getFullGrainNeeds().ruralKg * HISTORICAL_RURAL_STAPLE_SHARE);
+const PEOPLE_PER_PAIR = PAIR_KG / (getFullGrainNeeds().ruralKg * getRuralStapleShare());
 
 /** Cells: 0 by a formed river, 1 by a brook (cell 2), 2 the brook's empty cell, 3 dry. */
 function world(people: [number, number, number, number]) {

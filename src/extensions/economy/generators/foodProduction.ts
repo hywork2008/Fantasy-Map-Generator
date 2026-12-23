@@ -17,7 +17,7 @@ import { getSeasonalAmplitude, minmax, rn } from "@/extensions/hostUtils";
 import { getGrainRation } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, reportMarketTreasuryGone, setBurgCash, setMarketCash, setTradeCapital } from "./accounts";
-import { BREWING_GRAINS } from "./cropAcreageShares";
+import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
@@ -394,7 +394,7 @@ export class FoodProductionModule {
     const populationRate = this.worldContext.populationRate ?? 1000;
     const urbanization = this.worldContext.urbanization ?? 1;
     const stapleFoodGood = getStapleFoodGood();
-    const wheatGood = getGoods().find(good => good.name === "Wheat");
+    const mainStaple = getMainStapleGood(getGoods());
     const startingPrice = stapleFoodGood?.value ?? 1;
     const townNeedLots = getTownNeedLots(getGrainRation());
     const dailyNeedPerPerson = townNeedLots / 365.2425;
@@ -448,13 +448,13 @@ export class FoodProductionModule {
       };
       reportGranary(market.foodLedger, "start.granarySeed", "arrived");
       const seeded = market.foodLedger;
-      if (wheatGood)
+      if (mainStaple)
         trackGranary(seeded, "start.granarySeed", () => {
-          const wheat = getStapleCropInventory(seeded, wheatGood.i);
-          wheat.age0 = bucketSeed;
-          wheat.age1 = bucketSeed;
-          wheat.age0UnitCost = farmgateCost;
-          wheat.age1UnitCost = farmgateCost;
+          const staple = getStapleCropInventory(seeded, mainStaple.i);
+          staple.age0 = bucketSeed;
+          staple.age1 = bucketSeed;
+          staple.age0UnitCost = farmgateCost;
+          staple.age1UnitCost = farmgateCost;
         });
 
       // Seed each Burg's own working capital first: burgTreasurySum below would otherwise always be
@@ -899,6 +899,7 @@ export class FoodProductionModule {
         // and brewing cap exclusively across brewing cereals (Barley/Wheat/Rye/Oats). Buying only
         // each crop's deficit against its current granary stock prevents non-brewing legumes from
         // backfilling granary space emptied by cereal-only brewing, milling, feed, or exports.
+        const brewingGrains = getBrewingGrains();
         const goodsById = new Map(getGoods().map(g => [g.i, g]));
         let totalAnnualWeight = 0;
         let brewingAnnualWeight = 0;
@@ -906,14 +907,14 @@ export class FoodProductionModule {
           if (!(weight > 0)) continue;
           totalAnnualWeight += weight;
           const name = goodsById.get(goodId)?.name;
-          if (name && BREWING_GRAINS.has(name)) brewingAnnualWeight += weight;
+          if (name && brewingGrains.has(name)) brewingAnnualWeight += weight;
         }
         const desiredByGood = new Map<number, number>();
         let totalDesired = 0;
         for (const [goodId, amount] of cropWholesale) {
           if (!(amount > 0)) continue;
           const name = goodsById.get(goodId)?.name;
-          const isBrewing = Boolean(name && BREWING_GRAINS.has(name));
+          const isBrewing = Boolean(name && brewingGrains.has(name));
           const annualWeight = annualCropWeightByGood.get(goodId) ?? 0;
           const foodTarget = totalAnnualWeight > 0 ? foodPurchaseCap * (annualWeight / totalAnnualWeight) : 0;
           const brewingTarget =

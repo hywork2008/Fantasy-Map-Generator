@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getRuralStapleShare } from "@/generators/grainRation";
 import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -34,7 +34,7 @@ describe("getCropBreadShare", () => {
 });
 
 describe("ruralDietForms", () => {
-  const S = HISTORICAL_RURAL_STAPLE_SHARE;
+  const S = getRuralStapleShare();
 
   it("leaves the country's ale grain out and, without village mills or a ban, grinds the bread on querns", () => {
     const diet = ruralDietForms({

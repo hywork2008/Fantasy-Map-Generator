@@ -1,3 +1,5 @@
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import type { UrbanWaterSystem } from "./urbanWaterTypes";
 
 /**
@@ -27,6 +29,8 @@ export function getAleSanitationFallbackRisk(sanitation: number | undefined): nu
 }
 
 export function getAleDemandMultiplier(waterRisk: number): number {
+  // Japan drank its water, or tea made with it, whatever the water was like.
+  if (ECONOMY_REGION_DATA[getEconomyRegionProfile()].drinkStandsInForWater === false) return 1;
   return 1 + clamp01(waterRisk) * MAX_ALE_WATER_DEMAND_BONUS;
 }
 

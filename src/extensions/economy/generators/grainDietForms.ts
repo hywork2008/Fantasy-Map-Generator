@@ -7,7 +7,7 @@
  */
 
 import { rn } from "@/extensions/hostUtils";
-import { HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getRuralStapleShare } from "@/generators/grainRation";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -203,8 +203,8 @@ export function ruralDietForms(args: {
 }): RuralDietForms {
   const settings = getMarketSettings();
   const share = Math.max(0, Math.min(1, args.breadShare));
-  const breadWanted = Math.max(0, args.ruralNeed) * HISTORICAL_RURAL_STAPLE_SHARE * share;
-  const staple = Math.max(0, args.ruralSupplied) * HISTORICAL_RURAL_STAPLE_SHARE;
+  const breadWanted = Math.max(0, args.ruralNeed) * getRuralStapleShare() * share;
+  const staple = Math.max(0, args.ruralSupplied) * getRuralStapleShare();
   const breadable = Math.min(breadWanted, staple * share);
   // The households grind their home share themselves (§14, option A); the mills take the rest.
   const home = breadWanted * homeQuernShare(args.quernsForbidden);
