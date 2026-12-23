@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-23
+
+- docs/plan/closed-habitat-life-support.md - 閉じた施設で n 人が暮らすための酸素・水・食料・養分・電力・排熱の必要量を NASA の基準値から計算し、Biosphere 2 の不足（畑の面積、光、土の呼吸、コンクリートの CO₂ 吸収）と、備蓄型 luxury bunker の弱点（外気と燃料への依存）を評価する設計書。完全版バイオスフィア（`biosphere`）から循環を外した3等級のバンカー（`hybrid`・`recycling`・`stockpile`）の設備構成を DE でランダム生成する段階 H1 を実装。次は DE の複数階（段階 H2）
+
 2026-12-22
 
 - docs/plan/bulk-building-materials-1300.md - [castle-valuation-from-materials.md](castle-valuation-from-materials.md) の判断 9（嵩張る建材の値を産地の値段へ下げ、重さで運賃を出す）の設計書。1300年ごろの石（荒石 5〜20 d/t、Vale Royal の石切り 約230 t/人・年）・煉瓦（Hull 1303〜05 の1,000個 約3 s）・粘土・石灰・葦の値段と、町の石積みの量（町の人1人・年 10〜100 kg の見当）を調べた。値だけを下げると、町の石積みの需要（町の人1人・年 約0.7 kg）と石切りの量（12 t/人・年）が史料の1〜2桁少ないために建材がほぼただになる。このため、値（Stone 0.08・Clay 0.01・Brick 0.07・Lime 0.02・Slaked Lime 0.035・Reeds 0.01）、石切りの量、煉瓦の手間、町の人1人・年の石積みの需要（設定 `townMasonryKgPerPerson`）、重さで運賃を出す品（`MEASURED_SLOT_GOODS`）、住宅の評価、保存した地図の扱いを一緒に直す案と、判断 1〜7 を記録。同日、判断 1〜7 を全て案 A で確定し、段階 B1（値・石切りの量 150 t・煉瓦の手間・石工の人数 × 石工1人・年の t による町の石積み・荷の枠・住宅の評価・保存した地図の版 7 の段）を実装。同日、段階 B2 を4枚・36か月で計測し（[bulk-building-materials-20261222.md](../analytics/bulk-building-materials-20261222.md)）、値の小さい品の客の値段が0に丸まって市場の金が NaN になる不具合を直したこと、煉瓦の工房が建設の要る量を見ずに要る量の2〜3%しか作らないこと、石切場の無い町が石を使わず石が余ることを記録し、判断 8〜10 を追加。同日、判断 8〜12 を全て案 A で確定・実装・計測し、煉瓦の需要を町の建設の要る量から出すこと、同じ市場に石切場があれば石を使えること、客の値段を小数4桁で持つこと、農家が要る量だけ粘土を掘ること（`clayPits.ts`）、石切場が在庫の足りない分だけ切ること（`QUARRY_STOCK_MONTHS`）を記録。同日、段階 B3 と、[castle-valuation-from-materials.md](castle-valuation-from-materials.md) の判断 11・13・23 と段階 V3（砦の評価額）を実施。

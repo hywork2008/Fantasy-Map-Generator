@@ -27,6 +27,11 @@ City Editor の街区メッシュには依存しない。
 再生成・読込も Undo できる。到達不能室は診断パネルに表示する。
 ロック済み要素があるときの再生成、形状や扉を破壊する編集は拒否する。
 
+## 閉鎖環境の設備構成
+
+「閉鎖環境の設備」から、完全版バイオスフィアまたはバンカーの設備構成を人数・日数・seed で生成し、資源ごとの持続日数を評価する。
+結果は専用の JSON に保存できる。平面図には反映しない。計算の根拠と仮定は[設計書](../../docs/plan/closed-habitat-life-support.md)を参照。
+
 ## 構成
 
 ```text
@@ -40,6 +45,7 @@ dungeon-editor/
     connectivity.ts          通行グラフ・到達性
     commands.ts              トランザクション形式の編集
     history.ts               Undo / Redo
+    habitat/                 閉鎖環境の必要量・設備生成・評価
     gen/
       types.ts               入力・結果・診断
       prng.ts                seed による決定的乱数
