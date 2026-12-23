@@ -98,8 +98,11 @@ export function siteEconomyKey(economy: BurgSiteEconomy | undefined): string {
     .join(",");
   const lodging = economy.facilities.map(item => `${item.kind}:${item.count}:${item.stableSpaces}`).join(",");
   const mills = economy.mills ? `|${economy.mills.wind}:${economy.mills.water}:${economy.mills.horse ?? 0}` : "";
+  const mining = economy.mining
+    ? `|${[...economy.mining.mines, ...economy.mining.smelters].map(site => Math.round(site.crewPeople)).join(":")}`
+    : "";
   const port = economy.portWarehouse
     ? `|${economy.portWarehouse.layout}:${Math.round(economy.portWarehouse.floorAreaM2)}`
     : "";
-  return `${economy.year}|${guilds}|${storage}|${lodging}${mills}${port}`;
+  return `${economy.year}|${guilds}|${storage}|${lodging}${mills}${mining}${port}`;
 }

@@ -115,7 +115,7 @@ USGS Mineral Commodity Summaries 2026 の埋蔵量（金属量）。
 | P3 | 判断 4: 表の形と読み込み、`earthRegion` の地図での置き方。`europe` と `japan` の表（中世の鉱山から） |
 | P4 | ほかの地域の表、MRDS・斑岩銅のデータからの変換スクリプト |
 | P5 | 判断 5〜8: 鉱山の町の種類、作る鉱山と人口、道と水運、運び賃。新しい地図4枚・36か月で、町の数・人口・鉱山の産出・運び賃を量る |
-| P6 | 判断 9: CE・RE・DE の鉱山の町の形と MV のモデル（別の設計書） |
+| P6 | 判断 9: CE・RE・DE の鉱山の町の形と MV のモデル（別の設計書）。CE と MV の分は [ce-meshless-mining-town.md](ce-meshless-mining-town.md) で実装済み（2026-12-23）。RE・DE は未着手 |
 
 ## 6. 決めること
 

@@ -6,22 +6,27 @@ import {
   getInnFacilities,
   getMarkets,
   getMerchantOrganizations,
+  getMineOperations,
+  getMineralDeposits,
   getMintLedgers,
   getSimulationYear,
+  getSmelterOperations,
   getTradeCorridors,
   getWorldContext,
   isEconomyContextReady
 } from "@/extensions/economy/economyContext";
-import type { BurgSiteEconomy, GuildDomain, SiteGuild, SiteLodging } from "@/services/burgSiteEconomy";
+import type { BurgSiteEconomy, GuildDomain, SiteGuild, SiteLodging, SiteMining } from "@/services/burgSiteEconomy";
 import { GUILD_DOMAINS } from "@/services/burgSiteEconomy";
 import { rn } from "@/utils";
 import type { GuildChapter } from "./guildChapterTypes";
 import { collectGuildPractitioners } from "./guildKnowledge";
 import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { millCountsForBurg } from "./millCapacity";
+import { getMineEmploymentPeople } from "./mineOperations";
 import { portWarehouseForBurg } from "./portWarehouses";
 import { createAgriculturalClimateReader, getSeasonalCropPlan } from "./seasonalCropClimate";
 import { storageYardsForBurg } from "./siteEconomyFootprint";
+import { getSmelterCrewPeople } from "./smelterOperations";
 import { tradePartnersForBurg } from "./tradeCorridorLedger";
 
 /**
@@ -166,6 +171,7 @@ export function buildBurgSiteEconomy(burgId: number): BurgSiteEconomy | null {
   );
   const mint = getMarkets().some(market => market.centerBurgId === burgId && mintMarkets.has(market.i));
   const perennialHarvest = perennialHarvestForBurg(burgId);
+  const mining = miningForBurg(burgId);
   return {
     version: 1,
     year: getSimulationYear(),
@@ -181,10 +187,31 @@ export function buildBurgSiteEconomy(burgId: number): BurgSiteEconomy | null {
     facilities: projectLodging(getInnFacilities(), burgId),
     tradePartners,
     mills: millCountsForBurg(burgId),
+    ...(mining ? { mining } : {}),
 
     ...(portWarehouse ? { portWarehouse } : {}),
     ...(perennialHarvest ? { perennialHarvest } : {})
   };
+}
+
+/**
+ * The burg's working mines and furnaces with their crews at full staffing (docs/plan/ce-meshless-mining-town.md §5):
+ * the hiring of the month swings with prices, and the works stand through it.
+ */
+export function miningForBurg(burgId: number): SiteMining | undefined {
+  const deposits = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  const mines = getMineOperations().flatMap(operation => {
+    const deposit = deposits.get(operation.depositId);
+    if (operation.burgId !== burgId || !operation.active || !deposit || deposit.exhausted) return [];
+    const crewPeople = Math.round(getMineEmploymentPeople(deposit, operation));
+    return [{ type: deposit.type, commodities: [...deposit.commodities], crewPeople }];
+  });
+  const smelters = getSmelterOperations().flatMap(smelter =>
+    smelter.burgId === burgId && smelter.active
+      ? [{ crewPeople: Math.round(getSmelterCrewPeople(smelter, deposits.get(smelter.depositId))) }]
+      : []
+  );
+  return mines.length || smelters.length ? { mines, smelters } : undefined;
 }
 
 /** Harvest weights of every perennial crop under the burg cell's climate, for orchard trees in CE. */

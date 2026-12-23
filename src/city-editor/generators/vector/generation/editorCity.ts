@@ -92,22 +92,24 @@ export function vectorCityRequest(
     settlementGroup = choices.settlementGroup ?? editorInput?.settings.settlementGroup,
     // A hamlet is the roadside village's least form, one row of tofts, whatever plot pattern was picked
     // (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
-    hamlet =
-      (editorInput
-        ? resolveVectorSettlementGroup({
-            ...editorInput.settings,
-            plotFabric: choices.plotFabric,
-            ...(settlementGroup ? { settlementGroup } : {}),
-            population: { ...editorInput.settings.population!, targetPopulation: target }
-          })
-        : settlementGroup) === "hamlet",
+    resolved = editorInput
+      ? resolveVectorSettlementGroup({
+          ...editorInput.settings,
+          plotFabric: choices.plotFabric,
+          ...(settlementGroup ? { settlementGroup } : {}),
+          population: { ...editorInput.settings.population!, targetPopulation: target }
+        })
+      : settlementGroup,
+    hamlet = resolved === "hamlet",
     plotFabric: PlotFabric = hamlet ? "burgage-village" : choices.plotFabric,
     villagePlots = plotFabric === "burgage-village";
   // A roadside village is a village; a larger settlement is a town (plan §14.3).
   if (villagePlots && target > VILLAGE_MAX_POPULATION) throw new Error("urban-village-population");
   // The building generation chosen, not the one the editor opened with: it sizes the site for the facilities' land
   // and lays them out.
-  const facilityLayout = choices.mode === "medieval-facilities" ? ("population" as const) : undefined;
+  // A mining town is its works: it is always built with its facilities (docs/plan/ce-meshless-mining-town.md §3).
+  const mode = resolved === "mining_town" ? ("medieval-facilities" as const) : choices.mode,
+    facilityLayout = mode === "medieval-facilities" ? ("population" as const) : undefined;
   // The site is planned for the chosen population, not the one the editor opened with.
   const editorSettings = editorInput && {
     ...editorInput.settings,
@@ -175,7 +177,7 @@ export function vectorCityRequest(
       },
       urban: {
         ...DEFAULT_VECTOR_URBAN,
-        mode: choices.mode,
+        mode,
         // Every person, a fort's too: its compound houses them in its castle, camp and huts (burg-group plan G2).
         population: target,
         lotOccupancy: choices.lotOccupancy,

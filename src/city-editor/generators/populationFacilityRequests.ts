@@ -5,6 +5,7 @@ import { DETACHED_BAKEHOUSE } from "@/buildings/medieval/detachedBakehouseProfil
 import { ENCLOSED_GUILD_HALL } from "@/buildings/medieval/enclosedGuildHall";
 import { ENCLOSED_GUILD_TRADES } from "@/buildings/medieval/enclosedGuildTrades";
 import { HORSE_MILL } from "@/buildings/medieval/horseMill";
+import { miningWorksEntrance, miningWorksModelId } from "@/buildings/medieval/miningWorksProfile";
 import {
   opusGuildHouseLayout,
   opusGuildHouseModelId,
@@ -32,6 +33,14 @@ import { bvFacilityAsset } from "./bvFacilityAsset";
 import type { FacilityUse } from "./facilityUses";
 import { guildHallPlan, type PlannedGuildHall } from "./guildHallPlan";
 import { medievalTradeDemand, type TradeReferenceRow } from "./medievalTradeDemand";
+import {
+  MINING_GUILD_DOMAIN,
+  MINING_WORK_KINDS,
+  MINING_WORK_MODELS,
+  type MiningTownProgramme,
+  miningTradeFactor,
+  miningWorkCounts
+} from "./miningTownProgramme";
 
 const PREFIX = "population-facility:";
 /** Practitioners (masters, journeymen, apprentices) one facility of a pool holds where it is not a one-family
@@ -45,6 +54,14 @@ const BUTCHER_SHOP_HANDS = 3;
 /** Pools whose facility is a smaller BV model than the trade's default. */
 const BREWHOUSE_MODEL = "ale-brewhouse";
 const rows = csvParse(occupations) as unknown as TradeReferenceRow[];
+/** The trades of a mining town (docs/plan/ce-meshless-mining-town.md §4.2). */
+const miningRows = rows.map(r => ({
+  ...r,
+  per_1000_people: String(Number(r.per_1000_people) * miningTradeFactor(r.pool)),
+  ...(r.wine_region_per_1000
+    ? { wine_region_per_1000: String(Number(r.wine_region_per_1000) * miningTradeFactor(r.pool)) }
+    : {})
+}));
 
 /** Provisional dimensions are visible in the saved asset and replaced when a BV form is available. */
 function placeholder(pool: string, width = 10, depth = 12): LandmarkAsset {
@@ -94,9 +111,11 @@ export function buildPopulationFacilityRequests(
     /** The economy's horse mills for the town (`economy.mills.horse`, docs/plan/grain-milling-methods.md §16):
      * given, the milling workshops are these, none where it is 0; absent (no economy), the population count. */
     horseMills?: number;
+    /** A mining town's crews (docs/plan/ce-meshless-mining-town.md §4): its works, and its own mix of trades. */
+    mining?: MiningTownProgramme;
   }
 ) {
-  const demand = medievalTradeDemand(rows, population, {
+  const demand = medievalTradeDemand(options.mining ? miningRows : rows, population, {
     period: options.period,
     port: options.port
   });
@@ -106,7 +125,7 @@ export function buildPopulationFacilityRequests(
     if (!assets.has(key)) assets.set(key, build());
     return assets.get(key)!;
   };
-  const chapters = demand.domains.filter(d => d.inferredHalls),
+  const chapters = demand.domains.filter(d => d.inferredHalls && (!options.mining || d.domain === MINING_GUILD_DOMAIN)),
     halls: PlannedGuildHall[] = options.culture
       ? guildHallPlan(options.culture, population, chapters)
       : chapters.map(d => ({ kind: "craft", domains: [d.domain] }));
@@ -211,6 +230,15 @@ export function buildPopulationFacilityRequests(
         use,
         ...(trade.pool === "tanning" ? { riverbankMaxDistanceMeters: 50 } : {})
       });
+  }
+  if (options.mining) {
+    const counts = miningWorkCounts(options.mining);
+    for (const kind of MINING_WORK_KINDS) {
+      const model = MINING_WORK_MODELS[kind],
+        asset = cached(`mine:${kind}`, () => bvFacilityAsset(miningWorksModelId(model), [miningWorksEntrance(model)]));
+      for (let i = 0; i < counts[kind]; i++)
+        requests.push({ id: `${PREFIX}mine:${kind}:${i}`, asset, zone: "outskirts", use: "hazard" });
+    }
   }
   return { demand, requests };
 }

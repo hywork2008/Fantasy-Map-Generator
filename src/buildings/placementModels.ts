@@ -35,6 +35,7 @@ import { models as squareFurniture } from "./medieval/59-market-square-furniture
 import { models as churchyardFurniture } from "./medieval/60-churchyard-furnitureModels";
 import { models as horseMills } from "./medieval/61-horse-millsModels";
 import { models as compoundCamp } from "./medieval/63-compound-campModels";
+import { models as miningWorks } from "./medieval/64-mining-worksModels";
 import { isMarketPalette, type MarketPalette } from "./medieval/marketAppearance";
 import {
   isMarketModel,
@@ -203,7 +204,8 @@ for (const model of [
   ...squareFurniture,
   ...churchyardFurniture,
   ...horseMills,
-  ...compoundCamp
+  ...compoundCamp,
+  ...miningWorks
 ]) {
   const qualities = Object.fromEntries(
     (["low", "high"] as const).map(level => [

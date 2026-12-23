@@ -102,6 +102,7 @@ import {
   raiseVectorMarketDay,
   raiseVectorPlazaMarket
 } from "./market";
+import { vectorMiningTown } from "./miningGround";
 import { raiseVectorMonasteries } from "./monasteries";
 import { raiseVectorPortLand } from "./portLand";
 import { raiseVectorQuayWarehouses } from "./quayWarehouses";
@@ -2093,7 +2094,8 @@ function skeleton(
           !!doc.site?.descriptor?.burg.port,
           doc.context.requestedSettings?.facilityLayout,
           vectorTownCulture(vectorTownProfile(doc)),
-          economyHorseMills(doc.site?.descriptor?.economy)
+          economyHorseMills(doc.site?.descriptor?.economy),
+          vectorMiningTown(doc)
         ),
         !!settings.wallShare
       );
