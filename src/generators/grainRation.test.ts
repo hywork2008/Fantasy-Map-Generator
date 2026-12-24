@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { worldContext } from "@/context/worldContext";
 import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { getBlendedTownAleLiters } from "@/simulation/townAleSettings";
 import { getFullGrainNeeds, getRuralStapleShare, getTownRationRatio, resolveGrainRation } from "./grainRation";
@@ -23,9 +24,10 @@ describe("Japan's grain ration (docs/plan/staple-crops-japan.md §4.4)", () => {
   it("has the towns drink the rice the ration sets aside for them", () => {
     worldContext.options = { economyRegionProfile: "japanSengoku" } as typeof options;
     const liters = getBlendedTownAleLiters(getPerPersonNeeds().townAle.amount);
-    // One 465 kg wain of rice a 1,000 L tun, the Beer recipe's.
-    const riceKg = (liters * NEEDS_ADULT_SHARE * (200 / 0.43)) / 1000;
-    expect(riceKg).toBeCloseTo(getFullGrainNeeds().townAleKg, 1);
+    // Wains of 465 kg of rice in a 1,000 L tun, as the Sake recipe takes; the litres are rounded, so to the kilogram.
+    const riceKg =
+      (liters * NEEDS_ADULT_SHARE * ECONOMY_REGION_DATA.japanSengoku.grainLotsPerDrinkLot! * (200 / 0.43)) / 1000;
+    expect(riceKg).toBeCloseTo(getFullGrainNeeds().townAleKg, 0);
   });
 });
 
