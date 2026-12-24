@@ -66,6 +66,7 @@ import { settleCropResiduePreparation } from "./cropResidueSettlement";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getCurryingTallow } from "./curryingTallow";
 import { ExportStaging } from "./exportStaging";
+import { isMadeToOrder } from "./firearmSupply";
 import { isReturnedCaskDrink } from "./foodLots";
 import { hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import {
@@ -1081,7 +1082,19 @@ export class ProductionModule {
     const market = Markets.get(marketId);
     for (const good of index.productiveGoods) {
       const row = getGoodDemandCalibration(good.name);
-      if (!row) continue;
+      if (!row) {
+        if (isMadeToOrder(good.name)) {
+          const ordered =
+            militaryOrder(good.i) +
+            procurementOrder(good.i) +
+            (marketLaborPeople > 0
+              ? ((market?.merchantOrderLots?.[good.i] ?? 0) * laborPeopleBurg) / marketLaborPeople
+              : 0);
+          remainingCalibratedLots.set(good.i, ordered);
+          if (ordered > 0) orderedCalibratedLots.set(good.i, ordered);
+        }
+        continue;
+      }
       // Pine-forest kilns burn the market's Tar, the shipyards' and cartwrights' orders included
       // (forest-tar-kilns.md §3.4).
       if (good.name === "Tar" && hasForestTarKilns(market)) continue;

@@ -22,6 +22,15 @@ export function isFirearmGood(name: string | undefined): name is FirearmGoodName
   return (FIREARM_GOOD_NAMES as readonly (string | undefined)[]).includes(name);
 }
 
+/**
+ * Goods nobody but a State (or a merchant for one) buys, so a town makes them to order only. With no demand row they
+ * were made as long as they paid: the month guns came to Japan its towns made 16,400 matchlocks and 108 cannon no one
+ * had asked for, and the markets bought them all (docs/analytics/japan-fifth-year-20261225.md).
+ */
+export function isMadeToOrder(name: string | undefined): boolean {
+  return isFirearmGood(name) || name === "Artillery";
+}
+
 const getRegionFirearms = () => ECONOMY_REGION_DATA[getEconomyRegionProfile()].firearms;
 
 /** The gun the live map's States order: Muskets, or the region's own until Muskets came there. */
