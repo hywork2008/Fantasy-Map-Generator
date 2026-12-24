@@ -83,6 +83,7 @@ import {
   getFoodProcessingProductionHeadroom,
   getMarketDairyDemandPerHead,
   getMonthlyHouseholdDemand,
+  getPricedSupply,
   recordCellFoodHarvest,
   recordCellFoodHouseholdConsumption,
   recordFoodMarketIntake,
@@ -505,6 +506,7 @@ const MERCHANT_ORDER_GOODS: ReadonlySet<string> = new Set([
   "Undyed Wool Garments",
   "Garments",
   "Linen Garments",
+  "Ramie Garments",
   "Wool Blankets"
 ]);
 
@@ -2574,7 +2576,8 @@ export class MarketsModule {
           (isOrchardDrink(good.name) || isPricedByHouseholdDemand(good))
         )
           market.ruralPriceTerms[good.i] = [avgMarketCost, baseMarkup, demand];
-        const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (marketGood.stock + LAPLACE_PRICE_SMOOTHING);
+        const supply = getPricedSupply(market, good.name, marketGood.stock, demand);
+        const supplyRatio = (demand + LAPLACE_PRICE_SMOOTHING) / (supply + LAPLACE_PRICE_SMOOTHING);
         const demandMarkup = baseMarkup * minmax(supplyRatio, PRICE_FLOOR_FACTOR, PRICE_CEILING_FACTOR);
 
         // Narrow-margin crafts (avgBaseCost / value >= NARROW_MARGIN_MATERIAL_SHARE, e.g. Leather
@@ -2586,7 +2589,7 @@ export class MarketsModule {
           good.value > 0 &&
           avgBaseCost / good.value >= NARROW_MARGIN_MATERIAL_SHARE &&
           demand > 0 &&
-          marketGood.stock < demand;
+          supply < demand;
         const roundTripBreakEven = isNarrowMarginShortage
           ? avgMarketCost * ((1 + MARKET_MARGIN) / Math.max(0.1, 1 - MARKET_MARGIN)) * NARROW_MARGIN_TOLL_BUFFER
           : 0;

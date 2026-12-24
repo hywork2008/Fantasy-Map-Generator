@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { getGoods, getMarkets, getSimulationMonth } from "@/extensions/economy/economyContext";
 import type { WorldContext } from "@/extensions/hostCore";
 import {
   buildLandRouteGraph,
@@ -24,7 +24,8 @@ vi.mock("@/extensions/hostCore", () => ({
 
 vi.mock("@/extensions/economy/economyContext", () => ({
   getGoods: vi.fn(),
-  getMarkets: vi.fn()
+  getMarkets: vi.fn(),
+  getSimulationMonth: vi.fn()
 }));
 
 vi.mock("./burgMarketLedgers", () => ({ getBurgMarketLedger: vi.fn() }));
@@ -71,6 +72,16 @@ describe("resolveFoodImportNetwork", () => {
     vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Wheat", tags: ["food", "stapleCrop"], value: 1 }]);
   });
 
+  it("opens and closes the roads by the current month, not the month the map started in", () => {
+    vi.mocked(getMarkets).mockReturnValue([{ i: 1, centerBurgId: 1, color: "", goods: {} }] as never);
+    vi.mocked(getSimulationMonth).mockReturnValue(7);
+    resolveFoodImportNetwork({
+      options: { month: 1 },
+      pack: { routes: [{}], burgs: [{ cell: 0 }, { i: 1, cell: 1, market: 1 }] }
+    } as unknown as WorldContext);
+    expect(vi.mocked(buildLandRouteGraph).mock.calls[0][1]).toMatchObject({ month: 7 });
+  });
+
   it.each(["open", "closed origin road", "closed destination road", "missing sea lane", "removed port"])(
     "uses local ports for inland hubs only with every leg available: %s",
     condition => {
@@ -103,7 +114,6 @@ describe("resolveFoodImportNetwork", () => {
         populationRate: 100,
         urbanization: 1,
         distanceScale: 1,
-        options: { month: 7 },
         pack: {
           routes: [{}],
           burgs: [
@@ -155,7 +165,6 @@ describe("resolveFoodImportNetwork", () => {
       populationRate: 100,
       urbanization: 1,
       distanceScale: 1,
-      options: { month: 7 },
       pack: {
         routes: [{}],
         burgs: [{ cell: 0 }, { i: 1, cell: 1, market: 1 }, { i: 2, cell: 2, market: 2 }]
@@ -232,7 +241,6 @@ describe("resolveFoodImportNetwork", () => {
       distanceScale: 1,
       graphHeight: 100,
       mapCoordinates: { latT: 90, latN: 90, lonT: 180, lonW: 180 },
-      options: { month: 6 },
       pack: {
         routes: [{ group: "roads", points: [] }],
         burgs: [
@@ -306,7 +314,6 @@ describe("resolveFoodImportNetwork", () => {
       distanceScale: 1,
       graphHeight: 100,
       mapCoordinates: { latT: 90, latN: 90, lonT: 180, lonW: 180 },
-      options: { month: 6 },
       pack: {
         routes: [{ group: "roads", points: [] }],
         burgs: [
@@ -366,7 +373,6 @@ describe("resolveFoodImportNetwork", () => {
       populationRate: 100,
       urbanization: 1,
       distanceScale: 1,
-      options: { month: 7 },
       pack: { routes: [{}], burgs: [{ cell: 0 }, { i: 1, cell: 1 }, { i: 2, cell: 2 }] }
     } as unknown as WorldContext;
 
@@ -403,7 +409,6 @@ describe("resolveFoodImportNetwork", () => {
       populationRate: 100,
       urbanization: 1,
       distanceScale: 1,
-      options: { month: 7 },
       pack: { routes: [{}], burgs: [{ cell: 0 }, { i: 1, cell: 1 }, { i: 2, cell: 2 }] }
     } as unknown as WorldContext;
     expect(resolveFoodImportNetwork(world)).toHaveLength(0);

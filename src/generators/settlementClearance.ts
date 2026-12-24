@@ -20,6 +20,14 @@ export const CLEARANCE_LABOUR_DAYS_PER_HECTARE = 140;
 export const FIELD_LABOUR_DAYS_PER_HECTARE = 30;
 /** Days a rural adult (men and women together) gives to the fields in a year. */
 export const FIELD_WORK_DAYS_PER_ADULT = 140;
+/**
+ * Share of a wetland cell's drained ceiling that can be ploughed before field drainage: islands,
+ * silt ridges, levees and fen edges (E1-6, historical-economy plan §7.41). Medieval fenland and
+ * floodplain parishes kept arable on such ground before large-scale drainage (Darby 1940, The
+ * Medieval Fenland; Hallam 1965 on the Lincolnshire siltlands). Previously 0 left wetland residents
+ * with no fields of their own. Model policy, not a measured share.
+ */
+export const UNDRAINED_WETLAND_ARABLE_SHARE = 0.3;
 /** Threshing and winnowing share of a cereal's field work, which scales with the crop. */
 export const THRESHING_LABOUR_SHARE = 0.25;
 /** Typical adult share of a rural cell's residents, for capacity estimates made before cohorts exist. */

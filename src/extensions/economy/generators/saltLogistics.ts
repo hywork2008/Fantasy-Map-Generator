@@ -1,4 +1,3 @@
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
 import {
   getGoods,
   getMarketCellColumn,
@@ -17,6 +16,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
@@ -50,7 +50,7 @@ import { postStock, setStock } from "./stockMoves";
 /** The normalized physical quantity represented by Salt's `bag` Good unit. */
 export const SALT_KILOGRAMS_PER_BAG = 60;
 /** Ordinary household cooking and dietary use: 3.6 kg/person/year (10 g/day planning baseline). */
-export const SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR = PER_PERSON_NEEDS.householdSalt.amount;
+export const getHouseholdSaltKgPerPersonYear = (): number => getPerPersonNeeds().householdSalt.amount;
 /**
  * Customary salt given a head a year on top of the grass (ancient estimates: cattle 20–30 kg), not the body's need,
  * which is far less (livestockSodium.ts, docs/plan/livestock-salt-shortage.md §3.1). Sheep and goats take a value from
@@ -319,7 +319,7 @@ function stateMarketDemands(stateId: number): MarketDemand[] {
         ),
         processingBags:
           ((market.saltProcessingForecastBags ?? 0) * population) / Math.max(1, getMarketPopulation(marketId)),
-        householdBags: (population * SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR) / SALT_KILOGRAMS_PER_BAG / 12
+        householdBags: (population * getHouseholdSaltKgPerPersonYear()) / SALT_KILOGRAMS_PER_BAG / 12
       };
     })
     .filter((demand): demand is MarketDemand => demand !== null)
@@ -772,7 +772,7 @@ export class SaltLogisticsModule {
         statePopulation(stateId) - demands.reduce((sum, demand) => sum + demand.population, 0)
       );
       const unmarketedHouseholdBags =
-        (unmarketedPeople * SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR) / SALT_KILOGRAMS_PER_BAG / 12;
+        (unmarketedPeople * getHouseholdSaltKgPerPersonYear()) / SALT_KILOGRAMS_PER_BAG / 12;
       let unmetHousehold = unmarketedHouseholdBags;
       let livestockSupplied = 0;
       const livestockTotals = Array.from(getWorldContext().pack.cells.i).reduce(

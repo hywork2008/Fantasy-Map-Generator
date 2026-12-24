@@ -3,6 +3,7 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
@@ -20,9 +21,9 @@ import { setStock } from "./stockMoves";
 import { estimateTextileCommissions, settleTextileCommissions } from "./textileCommissions";
 import {
   BEDDING_HOUSEHOLD_SIZE,
-  BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
   getBeddingCashBudget,
+  getBlanketReplacementYears,
   getBlanketsPerHousehold,
   getClothingClimateMultiplier,
   getLinenWardrobeShare,
@@ -42,8 +43,8 @@ import { getWardrobesPerPersonYear, PEOPLE_PER_TEXTILE_MARKET_LOT } from "./ward
 
 export {
   BEDDING_HOUSEHOLD_SIZE,
-  BLANKET_REPLACEMENT_YEARS,
   BLANKETS_PER_LOT,
+  getBlanketReplacementYears,
   getClothingClimateMultiplier,
   MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE
 } from "./textileHouseholdPolicy";
@@ -67,7 +68,7 @@ export const MIN_TEXTILE_ORDER_LOTS = 2;
 export const MIN_TEXTILE_MARGIN_FLOOR = MIN_TEXTILE_ORDER_LOTS * MIN_TEXTILE_MONTHLY_MARGIN_PER_WORKER;
 /** Legacy points-scale burg-size floor, restored when applyCalibration is off. */
 const MIN_TEXTILE_WORKERS = 2;
-const LINEN_GARMENTS = "Linen Garments";
+const linenGarmentsName = () => goodInRole("Linen Garments");
 
 export function getHouseholdGarmentInventory(inventory: readonly number[]): number {
   return getGoods()
@@ -77,11 +78,13 @@ export function getHouseholdGarmentInventory(inventory: readonly number[]): numb
 
 /** The linen part of a wardrobe, or none where the catalogue has no linen garments to buy. */
 function marketLinenShare(): number {
-  return getGoods().some(good => good.name === LINEN_GARMENTS && isGoodEnabled(good)) ? getLinenWardrobeShare() : 0;
+  return getGoods().some(good => good.name === linenGarmentsName() && isGoodEnabled(good))
+    ? getLinenWardrobeShare()
+    : 0;
 }
 
 function commissionLinen(jobs: readonly { productGoodId: number; productUnits: number }[]): number {
-  return commissionOf(jobs, LINEN_GARMENTS);
+  return commissionOf(jobs, linenGarmentsName());
 }
 
 function commissionOf(jobs: readonly { productGoodId: number; productUnits: number }[], name: string): number {
@@ -215,7 +218,7 @@ export function getMarketBlanketDemandProfile(marketId: number): TextileDemandPr
   const blanketsPerHousehold = getBlanketsPerHousehold(temperature);
   const annualDemand =
     (((populationLots * PEOPLE_PER_TEXTILE_MARKET_LOT) / BEDDING_HOUSEHOLD_SIZE) * blanketsPerHousehold) /
-    BLANKET_REPLACEMENT_YEARS /
+    getBlanketReplacementYears() /
     BLANKETS_PER_LOT;
   return {
     populationLots,
@@ -361,7 +364,7 @@ function settleHouseholdTextiles(
     // Each part from its own fibre first; then linen may stand in for the wool part (§12), and dyed and
     // undyed wool for each other.
     if (substitute) return partLeft(buyer, "wool");
-    if (good.name === LINEN_GARMENTS) return partLeft(buyer, "linen");
+    if (good.name === linenGarmentsName()) return partLeft(buyer, "linen");
     if (!(fibre.undyedShare ?? 0)) return partLeft(buyer, "wool");
     return partLeft(buyer, good.name === UNDYED_WOOL_GARMENTS ? "undyed" : "dyed");
   };
@@ -370,9 +373,10 @@ function settleHouseholdTextiles(
     substitute: false
   }));
   if (fibre) {
-    for (const good of available.filter(good => good.name === LINEN_GARMENTS)) passes.push({ good, substitute: true });
+    for (const good of available.filter(good => good.name === linenGarmentsName()))
+      passes.push({ good, substitute: true });
     if (fibre.undyedShare)
-      for (const good of available.filter(good => good.name !== LINEN_GARMENTS))
+      for (const good of available.filter(good => good.name !== linenGarmentsName()))
         passes.push({ good, substitute: true });
   }
   // Divide each available lot by outstanding paid orders so the first town cannot take all stock.
@@ -393,7 +397,7 @@ function settleHouseholdTextiles(
       marketUnitsByBuyer.set(buyer, (marketUnitsByBuyer.get(buyer) ?? 0) + units);
       buyer.budget = Math.max(0, buyer.budget - paid);
       consumptionByBuyer.set(buyer, (consumptionByBuyer.get(buyer) ?? 0) + units);
-      if (fibre && !substitute && good.name === LINEN_GARMENTS)
+      if (fibre && !substitute && good.name === linenGarmentsName())
         linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
       if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
         undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
@@ -738,7 +742,7 @@ export function getTextileGuildWorkPlan(burg: Burg): TextileGuildWorkPlan {
   const hemp = getGoods().find(good => good.name === "Hemp");
   const cotton = getGoods().find(good => good.name === "Cotton");
   const cloth = getGoods().find(good => good.name === "Cloth");
-  const linen = getGoods().find(good => good.name === "Linen");
+  const linen = getGoods().find(good => good.name === goodInRole("Linen"));
   const garments = getGoods().find(good => good.name === "Garments");
   if (!wool || !hemp || !cotton || !cloth || !linen || !garments) {
     return { ...profile, expectedOrders: 0, availableInputOrders: 0, projectedMonthlyMargin: 0, viable: false };
@@ -764,7 +768,7 @@ export function getTextileGuildWorkPlan(burg: Burg): TextileGuildWorkPlan {
   );
   const garmentPrice = market.goods[garments.i]?.price ?? garments.value;
   const clothPrice = market.goods[cloth.i]?.price ?? cloth.value;
-  const linenGarments = getGoods().find(good => good.name === "Linen Garments");
+  const linenGarments = getGoods().find(good => good.name === linenGarmentsName());
   const linenGarmentPrice = linenGarments
     ? (market.goods[linenGarments.i]?.price ?? linenGarments.value)
     : garmentPrice;

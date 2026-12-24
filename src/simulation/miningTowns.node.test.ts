@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "@/extensions/economy/economyContext";
 import { miningForBurg } from "@/extensions/economy/generators/burgSiteEconomy";
 import { getMineEmploymentPeople } from "@/extensions/economy/generators/mineOperations";
@@ -17,6 +17,7 @@ import {
 import { SmelterOperations } from "@/extensions/economy/generators/smelterOperations";
 import { MINING_TOWN_GROUP } from "@/generators/burgDemographics";
 import { Burgs } from "@/generators/burgs-generator";
+import * as RegionPeople from "@/generators/earthRegionPeople";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 const peopleOf = () => {
@@ -70,6 +71,14 @@ it("founds a mining town for a large mine away from towns, and houses the mine t
     const furnaceCrew = SmelterOperations.estimateCrewPeople(deposit, mine!.burgId);
     const people = peopleOf();
     const burgCount = burgs.length;
+
+    // Where the map's Earth region has no towns, the mine opens without one.
+    const allowsTowns = vi.spyOn(RegionPeople, "allowsTowns").mockReturnValue(false);
+    expect(foundMiningTownsForOperations([mine!])).toHaveLength(0);
+    expect(allowsTowns).toHaveBeenCalledWith(world, deposit.cell);
+    expect(burgs.length).toBe(burgCount);
+    allowsTowns.mockRestore();
+
     const founded = foundMiningTownsForOperations([mine!]);
 
     expect(founded).toHaveLength(1);

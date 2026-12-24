@@ -1,3 +1,5 @@
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getCropResidueWorkPlan } from "./cropResidueWorkPlan";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import type { HusbandryDemand } from "./husbandryTypes";
@@ -51,6 +53,7 @@ import {
   calculatePhysicalAreaHectares,
   calculateTerrainWorkableShare,
   FOUR_COURSE_CLOVER_LEY_SHARE,
+  getFieldSownShare,
   WORKABLE_DAYS_PER_ADULT
 } from "./agriculturalLandUse";
 import type { Good } from "./goods-generator";
@@ -342,10 +345,13 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
     Math.max(pastoral && suited(name) ? 1 : 0, kept(name) ? wetPastoral : 0);
   const draught = Math.min(cultivated * DRAUGHT_HEADS_PER_CULTIVATED_HA, people * DRAUGHT_HEADS_PER_RURAL_PERSON_MAX);
   const horseShare = kept("Horses") ? getHorseDraughtShare(world.options?.historicalPeriod) : 0;
+  const herds = ECONOMY_REGION_DATA[getEconomyRegionProfile()].herds;
   const goatShare = suited("Goats") ? GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE : 0;
   const targets: Record<string, number> = {};
   if (kept("Cattle"))
-    targets.Cattle = draught * (1 - horseShare) * (1 + CATTLE_FOLLOWERS_PER_DRAUGHT_OX) + pastoralHeads("Cattle");
+    targets.Cattle =
+      draught * (1 - horseShare) * (1 + (herds?.cattleFollowersPerDraughtOx ?? CATTLE_FOLLOWERS_PER_DRAUGHT_OX)) +
+      (herds?.pastoralCattle === false ? 0 : pastoralHeads("Cattle"));
   // The town's horse mills keep their own teams (grain-milling-methods.md §10.2, decision 6).
   if (kept("Horses"))
     targets.Horses = draught * horseShare + pastoralHeads("Horses") + getHorseMillHorsesAtCell(cellId);
@@ -507,7 +513,9 @@ export function getArableForageAreas(
   const marketId = isEconomyContextReady() ? getMarketCellColumn()[cellId] : undefined;
   const fourCourse = stateId > 0 ? getFourCourseRotationEffect(stateId) : 0;
   const nitrogen = getMarketNitrogenFertilizerStock(marketId);
-  const effectiveSownShare = calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
+  // Fields under a second crop leave no fallow, so nothing is left to graze.
+  const fieldSownShare = getFieldSownShare(world, cellId, isEconomyContextReady() ? getGoods() : []);
+  const effectiveSownShare = fieldSownShare ?? calculateEffectiveSownShareFromFactors(fourCourse, nitrogen);
   const nonSownHa = Math.max(0, cultivatedHa * (1 - effectiveSownShare));
   if (getMarketSettings().livestockEraScaling === "fixed") {
     return { bareFallowHa: nonSownHa, leyHa: 0, rootHa: 0 };

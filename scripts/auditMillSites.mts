@@ -15,7 +15,7 @@ import {
   riverMillCapacity,
   windmillUtilization
 } from "../src/extensions/economy/generators/millCapacity";
-import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "../src/generators/grainRation";
+import { getFullGrainNeeds } from "../src/generators/grainRation";
 import { createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { getMarketSettings } from "../src/simulation/marketSettings";
 
@@ -31,7 +31,7 @@ const flour = goods.find(g => g.name === "Flour")!;
 const grain = goods.find(g => g.tags?.includes("stapleFood"))!;
 const sackKg = grainPerFlourBatch(flour, grain) * WAIN_KG;
 const pairKgYear = settings.millSacksPerMonth * 12 * sackKg;
-const breadKgPerPerson = HISTORICAL_TOWN_FULL_GRAIN_NEED_KG * settings.townGrainDietShare * settings.townBreadDietShare;
+const breadKgPerPerson = getFullGrainNeeds().townKg * settings.townGrainDietShare * settings.townBreadDietShare;
 const rate = world.populationRate ?? 1000;
 const urbanization = world.urbanization ?? 1;
 const burgs = (world.pack.burgs ?? []).filter(b => b?.i && !b.removed && b.market) as {

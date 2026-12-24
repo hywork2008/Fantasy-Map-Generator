@@ -93,8 +93,8 @@ export interface GoodStockRow {
 
 /**
  * What the markets owe and are owed, summed over the markets, in coin, plus the States' debts and the crew wages
- * they owe (`navyWages`, cents below a payment included). `titheGrain` is part
- * of `ruralGrain` and `grainTrade` part of `trade`; `ruralSaltReceivable` is owed to the markets by the farms. Each
+ * they owe (`navyWages`, cents below a payment included). `titheGrain` and
+ * `landTaxGrain` are parts of `ruralGrain` and `grainTrade` part of `trade`; `ruralSaltReceivable` is owed to the markets by the farms. Each
  * amount is summed as stored (a negative claim stays negative).
  */
 export type ClaimTotals = Record<
@@ -129,6 +129,7 @@ export interface MonthlySettlementReport {
 const SCALAR_CLAIMS: readonly ScalarClaim[] = [
   "ruralGrain",
   "titheGrain",
+  "landTaxGrain",
   "ruralHay",
   "ruralGoods",
   "ruralSaltReceivable"

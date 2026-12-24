@@ -1,5 +1,5 @@
 /** Kilograms in a barrel of Gunpowder (120 L at 0.9 kg/L, goodMeasureCatalog.ts). */
-const GUNPOWDER_BARREL_KG = 108;
+export const GUNPOWDER_BARREL_KG = 108;
 const TONNE_KG = 1000;
 const CHARCOAL_SACK_KG = 50;
 

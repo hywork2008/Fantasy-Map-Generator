@@ -97,6 +97,7 @@ export function resolveStaticLandUseInputs(world: Readonly<WorldContext>): Clear
       }),
       cultivableAreaHa: food.cultivableAreaHa[id],
       yieldKgPerSownHa: food.yieldKgPerHa[id],
+      annualSownShare: food.sownShare,
       neighbors: cells.c?.[id]?.filter(n => cells.state?.[n] === cells.state?.[id]),
       diagnostics: [
         "offline-calibrated-food-climate",

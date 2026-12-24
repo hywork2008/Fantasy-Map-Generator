@@ -1,4 +1,9 @@
-import { getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  getMarketCellColumn,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, postStateCash, setStateCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
@@ -91,6 +96,11 @@ export interface SaltRoute {
 
 let saltRouteCache: { pack: object; stamp: string; routes: Map<string, SaltRoute | null> } | null = null;
 
+/** Drops the routes: the cache checks only the month and `pack`, which a world replace keeps. */
+export function clearSaltRouteCache(): void {
+  saltRouteCache = null;
+}
+
 /**
  * The way Salt travels between two markets' centres: the road, river and sea legs trade takes, or a
  * straight overland track where the route graph has none (docs/plan/freight-per-km.md F3). Sea legs
@@ -99,7 +109,7 @@ let saltRouteCache: { pack: object; stamp: string; routes: Map<string, SaltRoute
 export function getSaltRoute(from: Market, to: Market): SaltRoute | null {
   if (from.i === to.i) return null;
   const world = getWorldContext();
-  const stamp = `${world.options?.year ?? 0}:${world.options?.month ?? 0}:${world.distanceScale}`;
+  const stamp = `${getSimulationYear()}:${getSimulationMonth()}:${world.distanceScale}`;
   if (saltRouteCache?.pack !== world.pack || saltRouteCache.stamp !== stamp)
     saltRouteCache = { pack: world.pack, stamp, routes: new Map() };
   const key = `${from.i}:${to.i}`;

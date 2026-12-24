@@ -51,6 +51,7 @@ export function getRuralTextileChains(goods: readonly Good[]): RuralTextileChain
     ["Hemp", "Cloth", "Garments"],
     ["Cotton", "Cloth", "Garments"],
     ["Flax", "Linen", "Linen Garments"],
+    ["Ramie", "Ramie Cloth", "Ramie Garments"],
     ["Wool", "Wool Cloth", "Wool Blankets"],
     ["Wool", "Undyed Wool Cloth", "Wool Blankets"]
   ];
@@ -82,6 +83,7 @@ export function getRuralTextileChains(goods: readonly Good[]): RuralTextileChain
     ["Undyed Wool Cloth", "Undyed Wool Garments"],
     ["Cloth", "Garments"],
     ["Linen", "Linen Garments"],
+    ["Ramie Cloth", "Ramie Garments"],
     ["Wool Cloth", "Wool Blankets"],
     ["Undyed Wool Cloth", "Wool Blankets"]
   ]) {

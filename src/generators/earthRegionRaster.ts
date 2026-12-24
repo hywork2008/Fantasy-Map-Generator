@@ -69,6 +69,34 @@ export function decodeEarthRaster(bytes: Uint8Array): EarthRaster {
   return { width, height, west, east, south, north, elevation, land };
 }
 
+/** Even-odd test of a lon/lat point against one ring. */
+export function isInsideRing(ring: readonly (readonly [number, number])[], lon: number, lat: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Clears the land bit inside the rings, in place. Elevation is kept: water reads it as shallow sea. */
+export function excludeRasterLand(
+  raster: EarthRaster,
+  rings: readonly (readonly (readonly [number, number])[])[]
+): void {
+  const { width, height, west, east, south, north, land } = raster;
+  for (let y = 0; y < height; y++) {
+    const lat = north - ((y + 0.5) / height) * (north - south);
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!land[i]) continue;
+      const lon = west + ((x + 0.5) / width) * (east - west);
+      if (rings.some(ring => isInsideRing(ring, lon, lat))) land[i] = 0;
+    }
+  }
+}
+
 export function lonLatToRaster(raster: EarthRaster, lon: number, lat: number): { x: number; y: number } {
   const x = ((lon - raster.west) / (raster.east - raster.west)) * raster.width;
   const y = ((raster.north - lat) / (raster.north - raster.south)) * raster.height;

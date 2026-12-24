@@ -1,4 +1,7 @@
 import calibration from "@/data/foodClimateCalibration.json";
+import japan from "@/data/foodClimateCalibrationJapan.json";
+import { DEFAULT_ECONOMY_REGION_PROFILE, type EconomyRegionProfile } from "@/types/economyRegion";
+import { ANNUAL_SOWN_SHARE } from "./settlementClearance";
 
 export type EstimatedFoodSoil = "loam" | "alluvial" | "humus" | "clay" | "sandy" | "thin";
 
@@ -11,15 +14,54 @@ function bracket(axis: readonly number[], value: number): [number, number, numbe
   return [axis.length - 1, axis.length - 1, 0];
 }
 
-/** Offline-measured mean kg/sown ha. Contains no crop selection or extension runtime dependency. */
+/**
+ * Tables of a region with a field table of its own (economyRegionData.ts `fieldCropping`): kilograms a hectare of
+ * field, all its sowings counted, rain-fed only.
+ */
+const FIELD_TABLES: Readonly<Partial<Record<EconomyRegionProfile, typeof japan>>> = { japanSengoku: japan };
+
+/** Hectares the estimated yield counts a hectare of field: the European fallow, or 1 where it is already the field's. */
+export function getEstimatedSownShare(region: EconomyRegionProfile): number {
+  return FIELD_TABLES[region] ? 1 : ANNUAL_SOWN_SHARE;
+}
+
+function estimateFieldYield(
+  table: typeof japan,
+  temperature: number,
+  precipitation: number,
+  soil: EstimatedFoodSoil,
+  amplitudeC: number
+): number {
+  const t = bracket(table.temperatures, temperature);
+  const a = bracket(table.amplitudes, amplitudeC);
+  const p = bracket(table.rainfall, precipitation);
+  const soilIndex = Math.max(0, table.soils.indexOf(soil));
+  let value = 0;
+  for (let ti = 0; ti < 2; ti++)
+    for (let ai = 0; ai < 2; ai++)
+      for (let pi = 0; pi < 2; pi++) {
+        const weight = (ti ? t[2] : 1 - t[2]) * (ai ? a[2] : 1 - a[2]) * (pi ? p[2] : 1 - p[2]);
+        const row = (t[ti] * table.amplitudes.length + a[ai]) * table.rainfall.length + p[pi];
+        value += weight * table.values[row * table.soils.length + soilIndex];
+      }
+  return Math.max(0, value);
+}
+
+/**
+ * Offline-measured mean kg/sown ha, or kg a hectare of field where the region has a field table; multiply by
+ * getEstimatedSownShare() for the field's harvest. Contains no crop selection or extension runtime dependency.
+ */
 export function estimateFoodClimateYield(
   temperature: number,
   precipitation: number,
   soil: EstimatedFoodSoil,
   irrigationSupplement = 0,
   irrigatedShare = 0,
-  amplitudeC = 0
+  amplitudeC = 0,
+  region: EconomyRegionProfile = DEFAULT_ECONOMY_REGION_PROFILE
 ): number {
+  const fieldTable = FIELD_TABLES[region];
+  if (fieldTable) return estimateFieldYield(fieldTable, temperature, precipitation, soil, amplitudeC);
   const t = bracket(calibration.temperatures, temperature);
   const a = bracket(calibration.amplitudes, amplitudeC);
   const p = bracket(calibration.rainfall, precipitation);
@@ -52,8 +94,11 @@ export function estimateFoodWaterTarget(
   temperature: number,
   precipitation: number,
   soil: EstimatedFoodSoil,
-  amplitudeC = 0
+  amplitudeC = 0,
+  region: EconomyRegionProfile = DEFAULT_ECONOMY_REGION_PROFILE
 ): number {
+  // The paddies' stream and pond water is in the crops' own rain ranges; no river is drawn on for them.
+  if (FIELD_TABLES[region]) return precipitation;
   const t = bracket(calibration.temperatures, temperature);
   const p = bracket(calibration.rainfall, precipitation);
   const ti = t[t[2] < 0.5 ? 0 : 1];

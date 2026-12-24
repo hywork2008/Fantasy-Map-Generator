@@ -18,7 +18,7 @@ export const EQUIP_FROM_INVENTORY_DEFAULT_QUALITY: EquipmentQuality = 3;
 
 /** Good names allowed in each loadout slot. */
 export const LOADOUT_SLOT_GOOD_NAMES: Readonly<Record<LoadoutSlotId, readonly string[]>> = {
-  body: ["Garments", "Cloth", "Linen", "Silk", "Furs"],
+  body: ["Garments", "Cloth", "Linen", "Ramie Cloth", "Silk", "Furs"],
   weapon: ["Arms"],
   accessory: ["Jewelry"],
   mount: ["Horses"]
@@ -120,7 +120,8 @@ function styleKeyForEquip(slot: LoadoutSlotId, quality: EquipmentQuality, goodNa
   // body
   if (goodName === "Silk") return quality >= 5 ? "regalia" : "court_attire";
   if (goodName === "Furs") return "frontier_furs";
-  if (goodName === "Cloth" || goodName === "Linen") return quality <= 1 ? "rags" : "work_clothes";
+  if (goodName === "Cloth" || goodName === "Linen" || goodName === "Ramie Cloth")
+    return quality <= 1 ? "rags" : "work_clothes";
   switch (quality) {
     case 1:
       return "rags";

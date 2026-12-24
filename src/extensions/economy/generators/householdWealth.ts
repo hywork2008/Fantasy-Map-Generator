@@ -31,6 +31,7 @@ import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from 
 import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { emptyFoodLedger } from "./foodProduction";
+import { WAIN_KG } from "./goodMeasureCatalog";
 import { getHarvestCashReserve } from "./harvestCashReserve";
 import { getBurgAverageMonthlyFuelCost } from "./heating";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -42,7 +43,16 @@ import {
   MerchantTradeCapital
 } from "./merchantTradeCapital";
 import { craftClaims, settlePayables, sumClaims } from "./payables";
-import { getSubsistenceWage } from "./subsistenceWage";
+import { getLocalStaplePrice, getSubsistenceWage } from "./subsistenceWage";
+
+/**
+ * What a farm family starts with, over what a town family does (`householdWealthPerPopulation`). Until 2026-12-24
+ * only the first market of a new map was given its families' purses and the others split those, so the farms of a
+ * whole map held 6-16% of the profile's amount on the European calibration maps. Every market is seeded now, with the
+ * mean of what they held, which the economy was calibrated on
+ * (docs/analytics/japan-technology-calibration-20261224.md §5).
+ */
+const RURAL_START_PURSE_SHARE = 0.11;
 
 /**
  * One-time bootstrap for a Market's rural household wallet, from the same population-point scale
@@ -59,7 +69,7 @@ function seedRuralHouseholdWealth(market: Market): number {
     if (marketCellColumn[cellId] !== market.i || pack.cells.h[cellId] < 20) continue;
     ruralPopulationPoints += Math.max(0, pack.cells.pop[cellId] ?? 0);
   }
-  return rn(ruralPopulationPoints * profile.householdWealthPerPopulation, 2);
+  return rn(ruralPopulationPoints * profile.householdWealthPerPopulation * RURAL_START_PURSE_SHARE, 2);
 }
 
 function ensureRuralHouseholdWealthSeeded(market: Market): number {
@@ -67,7 +77,11 @@ function ensureRuralHouseholdWealthSeeded(market: Market): number {
   if (market.foodLedger.ruralHouseholdWealth === undefined) {
     const moved = transferToNewMarket(market);
     if (moved !== null) setRuralHouseholdCash(market.foodLedger, moved, "rural.newMarket");
-    else setRuralHouseholdCash(market.foodLedger, seedRuralHouseholdWealth(market), "rural.seed");
+    else {
+      // A new map: every market at once, or the next ones would pass for markets founded in mid-game.
+      for (const each of new Set([market, ...getMarkets()]))
+        if (each.foodLedger) setRuralHouseholdCash(each.foodLedger, seedRuralHouseholdWealth(each), "rural.seed");
+    }
   }
   return market.foodLedger.ruralHouseholdWealth!;
 }
@@ -533,15 +547,24 @@ export const RURAL_TOWN_SPEND_DUES_SHARE = 0.25;
 /** Most of its purse farm families spend in town in one month, whatever the rule. */
 const RURAL_TOWN_SPEND_MAX_SHARE = 0.5;
 
-/** Farm families' monthly town need in coins: the per-head need at today's local wage level. */
+/** Farm families' monthly town need in coins: the per-head need at today's local wage level, or in the staple. */
 function getRuralTownNeed(market: Market, purse: number): number {
   const ledger = market.foodLedger!;
   const people = getMarketRuralPopulation(getWorldContext(), market.i);
   const wage = getSubsistenceWage(market);
   if (!(people > 0) || !(wage > 0)) return 0;
-  if (ledger.ruralTownNeedPerHead === undefined)
-    ledger.ruralTownNeedPerHead = (purse * RURAL_HOUSEHOLD_TOWN_SPEND_SHARE) / (people * wage);
-  return ledger.ruralTownNeedPerHead * getMarketSettings().ruralTownServices * people * wage;
+  const { ruralTownNeedStapleKg, ruralTownServices } = getMarketSettings();
+  if (ruralTownNeedStapleKg > 0)
+    return (people * (ruralTownNeedStapleKg / WAIN_KG) * getLocalStaplePrice(market) * ruralTownServices) / 12;
+  // A purse spent to nothing before the need was first asked for would leave the country without a need in town for
+  // good, and the towns without their main income: the need is then that of the purse the families began with.
+  let perHead = ledger.ruralTownNeedPerHead ?? 0;
+  if (!(perHead > 0)) {
+    const basis = purse > 0 ? purse : seedRuralHouseholdWealth(market);
+    perHead = (basis * RURAL_HOUSEHOLD_TOWN_SPEND_SHARE) / (people * wage);
+    ledger.ruralTownNeedPerHead = perHead;
+  }
+  return perHead * ruralTownServices * people * wage;
 }
 
 /**

@@ -20,22 +20,30 @@ import {
   type ShipbuildingMaterialId
 } from "@/extensions/hostTypes";
 import { rn, TIME } from "@/extensions/hostUtils";
-import { getTechnologyProgressEntries } from "@/generators/technologyProgress";
+import {
+  followsTechnologyPath,
+  getPeriodStartStage,
+  getTechnologyProgressEntries
+} from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
+import { byEconomyRegion } from "@/simulation/regionalNeeds";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import type { BiomeTag } from "@/types/biome";
+import { DEFAULT_ECONOMY_REGION_PROFILE, type EconomyRegionProfile } from "@/types/economyRegion";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
-  DAIRY_TARGETS,
-  GRAPE_TARGETS,
   GRAPES_LOTS_PER_RAISINS_LOT,
   GRAPES_LOTS_PER_WINE_LOT,
+  getDairyTargets,
+  getGrapeTargets,
+  getOrchardTargets,
   HONEY_BARRELS_PER_MEAD_LOT,
   KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
   MILK_LOTS_PER_CHEESE_LOT,
   ORCHARD_FRUIT_LOTS_PER_DRIED_LOT,
   ORCHARD_FRUIT_LOTS_PER_DRINK_LOT,
-  ORCHARD_TARGETS,
   POMACE_SHARE_OF_PRESSED_GRAPE_MASS
 } from "./foodLots";
 import { measuredCargoSlotsPerUnit } from "./goodCargoMeasure";
@@ -43,6 +51,7 @@ import {
   DEMAND_PRIORITY,
   type DemandCategory,
   type Good,
+  type GoodData,
   type GoodTradeProfile,
   type TradeScale,
   type TradeTrend
@@ -54,6 +63,7 @@ import {
 } from "./gunpowderRecipe";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
 import { MEDIEVAL_ARMOUR_GOOD_NAMES, MEDIEVAL_ARMOUR_GOODS, MEDIEVAL_ARMOUR_PIECES } from "./medievalArmourContracts";
+import { isGoodDisabledInRegion, REGION_GOODS } from "./regionGoods";
 import { RENNET_BARRELS_PER_CHEESE_LOT } from "./rennet";
 import {
   DRINK_CONTAINER_CHOICES,
@@ -94,14 +104,14 @@ const LEGACY_FRESH_FOOD_PROFILES: Readonly<Record<string, NonNullable<Good["fres
   Fish: { householdDemandPerPopulationMonth: 0.25, preservationLaborPerUnit: 0.08 },
   Game: { householdDemandPerPopulationMonth: 0.2, preservationLaborPerUnit: 0.1 },
   Milk: {
-    householdDemandPerPopulationMonth: DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12,
+    householdDemandPerPopulationMonth: getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12,
     householdDemandReferencePeoplePerPoint: 1000,
     maxFreshHouseholdShare: 0.05,
     preservationLaborPerUnit: 0.08
   },
   Shellfish: { householdDemandPerPopulationMonth: 0.15, preservationLaborPerUnit: 0.1 },
   Grapes: {
-    householdDemandPerPopulationMonth: GRAPE_TARGETS.freshKilogramsPerPersonYear / 12,
+    householdDemandPerPopulationMonth: getGrapeTargets("europe1300").freshKilogramsPerPersonYear / 12,
     preservationLaborPerUnit: 0.06
   }
 };
@@ -121,7 +131,7 @@ export function getFreshFoodProfile(good: Pick<Good, "name" | "freshFood">): Goo
     good.name === "Milk" &&
     profile &&
     profile.householdDemandReferencePeoplePerPoint === undefined &&
-    profile.householdDemandPerPopulationMonth === DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12
+    profile.householdDemandPerPopulationMonth === getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12
   ) {
     return { ...profile, householdDemandReferencePeoplePerPoint: 1000 };
   }
@@ -184,7 +194,9 @@ export function getDemandTargets(population: number): number[] {
   return DEMAND_PRIORITY.map(category => population * DEMAND_TARGET_FACTORS[category]);
 }
 
-const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets"]);
+const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets", "matchlock"]);
+/** The gunpowder-era goods nobody makes or wants until guns are used; sulfur was dug and shipped long before. */
+const isGunGood = (good: Pick<Good, "name">) => isGunpowderEraGood(good) && good.name !== "Sulfur";
 
 /** The Goods the gunpowder-era setting (`gunpowderEraEnabled`) switches on and off. */
 const gunpowderEraByName = new Map<string, boolean>();
@@ -233,11 +245,14 @@ export function isMineOrFurnaceGood(good: Pick<Good, "tags">): boolean {
   return good.tags.some(tag => tag === "ore" || tag === "ingot" || tag === "mineral");
 }
 
-/** Returns whether a good is available under the current world's era and technology settings. */
+/** Returns whether a good is available under the current world's economy region, era and technology settings. */
 export function isGoodEnabled(good: Pick<Good, "name" | "requiredTechnology">): boolean {
   if (isGunpowderEraGood(good) && getWorldContext().options.gunpowderEraEnabled === false) {
     return false;
   }
+  if (isGoodDisabledInRegion(good.name)) return false;
+  // Where the region has its own course of technology, the period does not tell whether guns have come.
+  if (isGunGood(good) && followsTechnologyPath() && !worldKnowsTechnology("massFirearms")) return false;
   if (good.requiredTechnology && !worldKnowsTechnology(good.requiredTechnology, "demonstrated")) return false;
   return true;
 }
@@ -272,21 +287,28 @@ const GUNPOWDER_ERA_PRICE_MULTIPLIER: Readonly<Record<HistoricalPeriod, number>>
   rocketryEra: 1
 };
 
+/** On a map with its own course of technology: what guns cost over their later price while they are new (model values). */
+const NEW_GUN_PRICE_MULTIPLIER: Readonly<Record<TechnologyStage, number>> = {
+  locked: 2,
+  known: 2,
+  demonstrated: 1.5,
+  adopted: 1,
+  diffused: 1
+};
+
 /** Mutates `goods` in place, scaling GUNPOWDER_ERA_GOODS values by the current historicalPeriod. */
 function applyHistoricalPeriodPricing(goods: Good[]): void {
   const period = getWorldContext().options.historicalPeriod ?? "ageOfExploration";
-  const multiplier = GUNPOWDER_ERA_PRICE_MULTIPLIER[period] ?? 1;
+  const ownPath = followsTechnologyPath();
+  const multiplier = ownPath
+    ? NEW_GUN_PRICE_MULTIPLIER[getPeriodStartStage("massFirearms")]
+    : (GUNPOWDER_ERA_PRICE_MULTIPLIER[period] ?? 1);
   if (multiplier === 1) return;
   for (const good of goods) {
-    if (!GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase())) continue;
+    if (!(ownPath ? isGunGood(good) : isGunpowderEraGood(good))) continue;
     good.value = rn(good.value * multiplier, 2);
   }
 }
-
-type GoodData = Omit<Good, "i" | "recipes" | "byproducts"> & {
-  recipes?: Record<string, number>[];
-  byproducts?: (Record<string, number> | undefined)[];
-};
 
 /** Whole-kiln material contract; no independently recovered ash from carbonization. */
 const CHARCOAL_WOOD_PER_UNIT = CHARCOAL_WOOD_PER_LOT;
@@ -2360,7 +2382,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     unit: "1,000 L dairy lot",
     freshFood: {
-      householdDemandPerPopulationMonth: DAIRY_TARGETS.freshMilkLitersPerPersonYear / 12,
+      householdDemandPerPopulationMonth: getDairyTargets("europe1300").freshMilkLitersPerPersonYear / 12,
       householdDemandReferencePeoplePerPoint: 1000,
       // In dispersed dairy households, only a small source-side share can be drunk before souring.
       // The rest is deliberately planned for Cheese rather than treated as town-wide fresh milk.
@@ -3088,7 +3110,7 @@ export const GOODS_DATA: GoodData[] = [
     chance: 0,
     unit: "1,000 kg grape lot",
     freshFood: {
-      householdDemandPerPopulationMonth: GRAPE_TARGETS.freshKilogramsPerPersonYear / 12,
+      householdDemandPerPopulationMonth: getGrapeTargets("europe1300").freshKilogramsPerPersonYear / 12,
       preservationLaborPerUnit: 0.06
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Grapes,
@@ -3105,7 +3127,7 @@ export const GOODS_DATA: GoodData[] = [
     unit: "1,000 kg apple lot",
     freshFood: {
       householdDemandPerPopulationMonth:
-        ORCHARD_TARGETS.freshAppleKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
+        getOrchardTargets("europe1300").freshAppleKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
       preservationLaborPerUnit: 0.05
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Apples
@@ -3121,7 +3143,7 @@ export const GOODS_DATA: GoodData[] = [
     unit: "1,000 kg pear lot",
     freshFood: {
       householdDemandPerPopulationMonth:
-        ORCHARD_TARGETS.freshPearKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
+        getOrchardTargets("europe1300").freshPearKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
       preservationLaborPerUnit: 0.055
     },
     perennialCrop: PERENNIAL_CROP_PROFILES.Pears
@@ -4202,6 +4224,80 @@ export function getDefaultGoodTradeProfile(good: Pick<Good, "name" | "tags" | "u
   };
 }
 
+/** Fresh food a region's households eat, by the needs it is worked out from, a population point a month. */
+const FRESH_FOOD_DEMAND: Readonly<Record<string, (region: EconomyRegionProfile) => number>> = {
+  Milk: region => getDairyTargets(region).freshMilkLitersPerPersonYear / 12,
+  Grapes: region => getGrapeTargets(region).freshKilogramsPerPersonYear / 12,
+  Apples: region => getOrchardTargets(region).freshAppleKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
+  Pears: region => getOrchardTargets(region).freshPearKilogramsPerPersonYear / 12 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT
+};
+
+/**
+ * The catalogue rows of an economy region (docs/plan/economy-region-profile.md §3.3): GOODS_DATA with the
+ * region's own fields over it, then the goods only it has. For Europe, GOODS_DATA itself.
+ */
+export const getCatalogueRows = byEconomyRegion((region): readonly GoodData[] => {
+  if (region === DEFAULT_ECONOMY_REGION_PROFILE) return GOODS_DATA;
+  const { overrides, added } = REGION_GOODS[region];
+  for (const name of Object.keys(overrides))
+    if (!GOODS_DATA.some(good => good.name === name)) throw new Error(`${region} overrides an unknown good ${name}`);
+  const shared = GOODS_DATA.map(good => {
+    const demand = FRESH_FOOD_DEMAND[good.name];
+    const freshFood = good.freshFood &&
+      demand && { ...good.freshFood, householdDemandPerPopulationMonth: demand(region) };
+    const recipes = good.recipes?.map(recipe =>
+      Object.fromEntries(Object.entries(recipe).map(([name, units]) => [goodInRole(name, region), units]))
+    );
+    return { ...good, ...(recipes && { recipes }), ...(freshFood && { freshFood }), ...overrides[good.name] };
+  });
+  return [...shared, ...added];
+});
+
+/** The shipped goods of an economy region, with their ids. Shared: clone before changing one. */
+const getDefaultGoods = byEconomyRegion((region): readonly Good[] => {
+  const rows = getCatalogueRows(region);
+  return rows.map((good, index): Good => {
+    let recipes: Good["recipes"];
+    if ("recipes" in good && good.recipes) {
+      recipes = good.recipes.map(recipe => {
+        const entries = Object.entries(recipe).map(([key, value]) => {
+          const i = rows.findIndex(g => g.name === key);
+          if (i === -1) throw new Error(`Unknown ingredient ${key} in good ${good.name}`);
+          return [i + 1, value];
+        });
+        return Object.fromEntries(entries);
+      });
+    }
+
+    let byproducts: Good["byproducts"];
+    if ("byproducts" in good && good.byproducts) {
+      byproducts = good.byproducts.map(entry => {
+        if (!entry) return undefined;
+        const resolved = Object.entries(entry).map(([key, value]) => {
+          const i = rows.findIndex(candidate => candidate.name === key);
+          if (i === -1) throw new Error(`Unknown byproduct ${key} in good ${good.name}`);
+          return [i + 1, value];
+        });
+        return Object.fromEntries(resolved);
+      });
+    }
+
+    const trade = good.trade ?? getDefaultGoodTradeProfile(good);
+    return {
+      i: index + 1,
+      ...good,
+      trade,
+      // A good switched to measured slots takes them even where the catalogue row names its own.
+      cargo: good.cargo
+        ? { ...good.cargo, cargoSlotsPerUnit: measuredCargoSlotsPerUnit(good) ?? good.cargo.cargoSlotsPerUnit }
+        : getDefaultGoodCargoProfile({ ...good, trade }),
+      ...(recipes && { recipes }),
+      ...(byproducts && { byproducts }),
+      tradeHeading: good.tradeHeading ?? catalogTradeHeading(good.name)
+    };
+  });
+});
+
 export class GoodsModule {
   private get worldContext() {
     return getWorldContext();
@@ -4333,7 +4429,7 @@ export class GoodsModule {
   }
 
   restoreDefaults() {
-    const goods = structuredClone(this.defaultGoods);
+    const goods = structuredClone(getDefaultGoods()) as Good[];
     applyHistoricalPeriodPricing(goods);
     setGoods(goods);
     this.sync();
@@ -4426,7 +4522,7 @@ export class GoodsModule {
 
   /** True only while a catalogue entry still exactly matches its shipped definition. */
   isUnmodifiedDefault(good: Readonly<Good>): boolean {
-    const defaultGood = this.defaultGoods[good.i - 1];
+    const defaultGood = getDefaultGoods()[good.i - 1];
     return defaultGood?.name === good.name && catalogueIdentity(defaultGood) === catalogueIdentity(good);
   }
 
@@ -4437,50 +4533,9 @@ export class GoodsModule {
 
   /** Returns a detached shipped default, for additive migrations of existing catalogues. */
   getDefaultGood(name: string): Good | undefined {
-    const good = this.defaultGoods.find(candidate => candidate.name === name);
+    const good = getDefaultGoods().find(candidate => candidate.name === name);
     return good ? structuredClone(good) : undefined;
   }
-
-  private readonly defaultGoods = GOODS_DATA.map((good, index): Good => {
-    let recipes: Good["recipes"];
-    if ("recipes" in good && good.recipes) {
-      recipes = good.recipes.map(recipe => {
-        const entries = Object.entries(recipe).map(([key, value]) => {
-          const i = GOODS_DATA.findIndex(g => g.name === key);
-          if (i === -1) throw new Error(`Unknown ingredient ${key} in good ${good.name}`);
-          return [i + 1, value];
-        });
-        return Object.fromEntries(entries);
-      });
-    }
-
-    let byproducts: Good["byproducts"];
-    if ("byproducts" in good && good.byproducts) {
-      byproducts = good.byproducts.map(entry => {
-        if (!entry) return undefined;
-        const resolved = Object.entries(entry).map(([key, value]) => {
-          const i = GOODS_DATA.findIndex(candidate => candidate.name === key);
-          if (i === -1) throw new Error(`Unknown byproduct ${key} in good ${good.name}`);
-          return [i + 1, value];
-        });
-        return Object.fromEntries(resolved);
-      });
-    }
-
-    const trade = good.trade ?? getDefaultGoodTradeProfile(good);
-    return {
-      i: index + 1,
-      ...good,
-      trade,
-      // A good switched to measured slots takes them even where the catalogue row names its own.
-      cargo: good.cargo
-        ? { ...good.cargo, cargoSlotsPerUnit: measuredCargoSlotsPerUnit(good) ?? good.cargo.cargoSlotsPerUnit }
-        : getDefaultGoodCargoProfile({ ...good, trade }),
-      ...(recipes && { recipes }),
-      ...(byproducts && { byproducts }),
-      tradeHeading: catalogTradeHeading(good.name)
-    };
-  });
 }
 
 function catalogueIdentity(good: Readonly<Good>): string {
@@ -6370,7 +6425,12 @@ export function migrateSoap1300(): boolean {
   return changed;
 }
 
+/**
+ * Moves goods still at an old shipped value to its new one. The values are the European catalogue's, so a map
+ * of another economy region is left alone: a price of its own may equal the old value by chance.
+ */
 function applyValueChanges(changes: Readonly<Record<string, readonly [number, number]>>): boolean {
+  if (getEconomyRegionProfile() !== DEFAULT_ECONOMY_REGION_PROFILE) return false;
   let changed = false;
   for (const good of getGoods()) {
     const change = changes[good.name];
@@ -6485,7 +6545,7 @@ function appendShippedGoods(names: readonly string[]): boolean {
   if (added.length === 0) return false;
   const idByName = new Map(goods.map(good => [good.name, good.i]));
   for (const good of added) {
-    const template = GOODS_DATA.find(entry => entry.name === good.name);
+    const template = getCatalogueRows().find(entry => entry.name === good.name);
     good.recipes = (template?.recipes ?? []).map(recipe => {
       const resolved = Object.entries(recipe).map(([ingredient, amount]) => {
         const id = idByName.get(ingredient);

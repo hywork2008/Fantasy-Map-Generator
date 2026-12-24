@@ -2,6 +2,7 @@ import { easeSinIn, transition } from "d3";
 import type { AppServices } from "@/context/appServices";
 import type { EnvironmentLayers, FocusFields, ViewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
+import { getSecondRainSeason } from "@/generators/precipitation-generator";
 import { createPrecipitationDisplayReader } from "@/generators/precipitationDisplay";
 import { getPrecipitationWindDirections, type PrecipitationWindDirections } from "@/generators/precipitationModel";
 import { precipitationDisplayStore } from "@/state/precipitationDisplayStore";
@@ -71,7 +72,8 @@ export function redrawPrecipitationWindDirections(
     cellsY: grid.cellsY,
     latN: mapCoordinates.latN ?? 0,
     latT: mapCoordinates.latT ?? 0,
-    winds: options.winds
+    winds: options.winds,
+    secondSeason: getSecondRainSeason(worldContext)
   });
   drawPrecipitationWindDirections(worldContext, viewContext, windDirections);
 }

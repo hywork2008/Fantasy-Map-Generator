@@ -48,7 +48,7 @@ import {
 } from "./militaryAssetCapacity";
 import { getNavalTechBonus } from "./navalTechBonus";
 import { buildSeaRouteGraph } from "./seaRouteGraph";
-import { getTechnologyAdoptionShare } from "./technologyProgress";
+import { getArcherLevyShare, getTechnologyAdoptionShare } from "./technologyProgress";
 import { AVIATION_TECHNOLOGY_GATES } from "./technologyUnlocks";
 import { ensureUndeadMilitaryUnits, reinjectRaisedUndead, snapshotRisenRegiments } from "./undeadRaising";
 
@@ -435,6 +435,7 @@ class MilitaryModule {
       // s.temp[name] is already set before any of them get scaled down here.
       for (const unit of military) {
         if (s.temp[unit.name] === undefined) continue;
+        if (unit.name === "archers") s.temp[unit.name] *= getArcherLevyShare(s.i);
         const obsoletedBy = military.filter(u => obsoletesUnit(u, unit.name) && u.requiresTechnology);
         if (!obsoletedBy.length) continue;
         const supersededShare = obsoletedBy.reduce(

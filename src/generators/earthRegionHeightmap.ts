@@ -7,6 +7,7 @@ import { depthMetersToHeight, metersToHeight, normalizeHeightExponent } from "@/
 import {
   decodeEarthRaster,
   type EarthRaster,
+  excludeRasterLand,
   lonLatToMapPoint,
   mapPointToLonLat,
   sampleElevation,
@@ -51,6 +52,7 @@ export async function loadEarthRaster(region: EarthRegion): Promise<EarthRaster>
   if (cached) return cached;
   const bytes = await loadEarthRasterBytes(region.raster.path);
   const raster = decodeEarthRaster(bytes);
+  if (region.excludedLand) excludeRasterLand(raster, region.excludedLand);
   rasterCache.set(region.id, raster);
   return raster;
 }

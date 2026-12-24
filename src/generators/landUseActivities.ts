@@ -101,7 +101,8 @@ export function addActivities(
       const patch = add(kind, Math.min(livestockLand, Math.max(0, requested)), canopy);
       livestockLand -= patch?.areaHa ?? 0;
     };
-    const fallow = cell.allocatedAreaHa * (1 - (input.annualSownShare ?? 0.67));
+    // Double-cropped fields are sown more than once a year (docs/plan/staple-crops-japan.md §4.2): no fallow.
+    const fallow = cell.allocatedAreaHa * Math.max(0, 1 - (input.annualSownShare ?? 0.67));
     const credited =
       Math.min(livestock.grazedFallowHa ?? 0, fallow) +
       Math.min(livestock.fodderWithinFieldsHa ?? 0, cell.allocatedAreaHa - fallow);

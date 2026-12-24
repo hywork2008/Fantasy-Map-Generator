@@ -8,9 +8,10 @@ import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTab
 import { getMarketCellColumn } from "@/extensions/economy/economyContext";
 import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { byRegionalNeeds } from "@/simulation/regionalNeeds";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import {
-  DAIRY_TARGETS,
+  getDairyTargets,
   KILOGRAMS_PER_CHEESE_LOT,
   LITERS_PER_MILK_LOT,
   MILK_LITERS_PER_CHEESE_KILOGRAM
@@ -19,10 +20,10 @@ import type { Market } from "./marketTypes";
 import { CHEESE_PROTEIN_G_PER_KG, MEAT_PROTEIN_G_PER_KG, MILK_PROTEIN_G_PER_LITER } from "./nutritionAudit";
 
 /** Share of the traditional milk drunk fresh: the old targets' 20 L against 25 kg of cheese (250 L). */
-const FRESH_MILK_SHARE =
-  DAIRY_TARGETS.freshMilkLitersPerPersonYear /
-  (DAIRY_TARGETS.freshMilkLitersPerPersonYear +
-    DAIRY_TARGETS.cheeseKilogramsPerPersonYear * MILK_LITERS_PER_CHEESE_KILOGRAM);
+const getFreshMilkShare = byRegionalNeeds(({ fixedFreshMilk, fixedCheese }) => {
+  const milkLiters = fixedFreshMilk.amount + fixedCheese.amount * MILK_LITERS_PER_CHEESE_KILOGRAM;
+  return milkLiters > 0 ? fixedFreshMilk.amount / milkLiters : 1;
+});
 /** Cheese price factor bounds, so an empty or glutted market cannot swing demand without end. */
 const PRICE_FACTOR_MIN = 0.25;
 const PRICE_FACTOR_MAX = 2;
@@ -116,17 +117,17 @@ export function getDairyDemandPerHead(
 ): DairyDemandPerHead {
   if (getMarketSettings().dairyDemand !== "tradition")
     return {
-      milkLiters: DAIRY_TARGETS.freshMilkLitersPerPersonYear,
-      cheeseKilograms: DAIRY_TARGETS.cheeseKilogramsPerPersonYear
+      milkLiters: getDairyTargets().freshMilkLitersPerPersonYear,
+      cheeseKilograms: getDairyTargets().cheeseKilogramsPerPersonYear
     };
   const tradition = getDairyTradition(market, people, cellIds);
   // When the staple runs short, cheese fills the belly whatever it costs: dearness no longer cuts it.
   const priceFactor = getCheesePriceFactor(cheesePrice, cheeseValue);
   const hungry = (market.foodLedger?.ruralFoodStressQuarters ?? 0) > 0;
   return capByAnimalProtein(market, {
-    milkLiters: tradition * FRESH_MILK_SHARE,
+    milkLiters: tradition * getFreshMilkShare(),
     cheeseKilograms:
-      ((tradition * (1 - FRESH_MILK_SHARE)) / MILK_LITERS_PER_CHEESE_KILOGRAM) *
+      ((tradition * (1 - getFreshMilkShare())) / MILK_LITERS_PER_CHEESE_KILOGRAM) *
       (hungry ? Math.max(1, priceFactor) : priceFactor)
   });
 }

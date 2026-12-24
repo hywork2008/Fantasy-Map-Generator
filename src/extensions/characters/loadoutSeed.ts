@@ -5,6 +5,7 @@
  * Pure helpers take an explicit goods catalog so personFactory / backstory stay free of
  * economy module imports. Call sites resolve catalog from live goods when present.
  */
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import type {
   Character,
   CharacterLoadout,
@@ -71,7 +72,7 @@ export function buildLoadoutGoodsCatalog(goods: readonly NamedGoodRef[]): Loadou
     silk: byName.get("Silk") ?? garments,
     furs: byName.get("Furs") ?? garments,
     arms,
-    linen: byName.get("Linen"),
+    linen: byName.get(goodInRole("Linen")),
     jewelry: byName.get("Jewelry")
   };
 }

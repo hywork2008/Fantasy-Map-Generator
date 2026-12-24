@@ -1,41 +1,58 @@
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
-import { getMarketSettings, MARKET_SETTINGS_KEY } from "@/simulation/marketSettings";
-import { worldSettings } from "@/simulation/worldSettings";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA, type GrainUse } from "@/simulation/economyRegionData";
+import { getMarketSettings, type MarketSettings } from "@/simulation/marketSettings";
+import { byEconomyRegion, getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import type { GrainRation } from "./settlementClearance.types";
 
 export type { GrainRation } from "./settlementClearance.types";
 
-const KCAL_PER_DAY = PER_PERSON_NEEDS.staple.amount;
 const DAYS_PER_YEAR = 365.24;
 const GRAIN_KCAL_PER_KG = 3400;
-/** Share of the grain calories drunk as ale (London c.1300, Campbell et al. 1993). */
-const ALE_SHARE_OF_GRAIN_KCAL = 0.1;
-/** Grain left after milling and baking (Broadberry et al. 2015: wheat and rye 20% lost). */
-const BREAD_RETENTION = 0.8;
-/** Grain calories left in ale (Broadberry et al. 2015: 70% lost in brewing). */
-const ALE_RETENTION = 0.3;
-const FULL_GRAIN_KG = (KCAL_PER_DAY * DAYS_PER_YEAR) / GRAIN_KCAL_PER_KG;
+/** Europe's bread and ale; another economy region brings its own (economyRegionData.ts `grainUse`). */
+const EUROPEAN_GRAIN_USE: GrainUse = {
+  /** London c.1300 (Campbell et al. 1993). */
+  drinkShareOfKcal: 0.1,
+  /** Broadberry et al. 2015: wheat and rye 20% lost in milling and baking. */
+  foodRetention: 0.8,
+  /** Broadberry et al. 2015: 70% lost in brewing. */
+  drinkRetention: 0.3
+};
 
-/** About 313 kg: all food as grain, bread and the household's ale. */
-export const HISTORICAL_RURAL_GRAIN_NEED_KG =
-  FULL_GRAIN_KG * ((1 - ALE_SHARE_OF_GRAIN_KCAL) / BREAD_RETENTION + ALE_SHARE_OF_GRAIN_KCAL / ALE_RETENTION);
-/** About 0.77: the bread grain's share of the country person's ration, the rest brewed (grain-milling-methods.md §4.1). */
-export const HISTORICAL_RURAL_STAPLE_SHARE =
-  (1 - ALE_SHARE_OF_GRAIN_KCAL) /
-  BREAD_RETENTION /
-  ((1 - ALE_SHARE_OF_GRAIN_KCAL) / BREAD_RETENTION + ALE_SHARE_OF_GRAIN_KCAL / ALE_RETENTION);
-/** About 242 kg: all food as grain, bread only. */
-export const HISTORICAL_TOWN_FULL_GRAIN_NEED_KG = (FULL_GRAIN_KG * (1 - ALE_SHARE_OF_GRAIN_KCAL)) / BREAD_RETENTION;
+const getGrainUse = byEconomyRegion(region => {
+  const use = ECONOMY_REGION_DATA[region].grainUse ?? EUROPEAN_GRAIN_USE;
+  /** Grain eaten in place of the calories lost: food and drink, over the grain calories they give. */
+  const ruralFactor = (1 - use.drinkShareOfKcal) / use.foodRetention + use.drinkShareOfKcal / use.drinkRetention;
+  return { ...use, ruralFactor };
+});
 
-/** About 72 kg: a tenth of the grain calories drunk as ale, as in the country household's ration. */
-export const HISTORICAL_TOWN_ALE_GRAIN_KG = (FULL_GRAIN_KG * ALE_SHARE_OF_GRAIN_KCAL) / ALE_RETENTION;
+/** Whether the region's ration is grain alone, to be eaten in full whatever else the household lives by. */
+export function isRationGrainOnly(region = getEconomyRegionProfile()): boolean {
+  return ECONOMY_REGION_DATA[region].rationIsGrainOnly === true;
+}
+
+/** The eaten grain's share of the country person's ration, the rest brewed: about 0.77 in Europe (grain-milling-methods.md §4.1). */
+export const getRuralStapleShare = byEconomyRegion(region => {
+  const { drinkShareOfKcal, foodRetention, ruralFactor } = getGrainUse(region);
+  return (1 - drinkShareOfKcal) / foodRetention / ruralFactor;
+});
+
+/** Grain a person needs a year with all food as grain, kg, by the region's staple calories. */
+export const getFullGrainNeeds = byEconomyRegion(region => {
+  const { drinkShareOfKcal, foodRetention, drinkRetention, ruralFactor } = getGrainUse(region);
+  const fullGrainKg = (getPerPersonNeeds(region).staple.amount * DAYS_PER_YEAR) / GRAIN_KCAL_PER_KG;
+  return {
+    /** About 313 kg in Europe, bread and the household's ale; about 217 kg in Japan. */
+    ruralKg: fullGrainKg * ruralFactor,
+    /** About 242 kg: bread only. */
+    townKg: (fullGrainKg * (1 - drinkShareOfKcal)) / foodRetention,
+    /** About 72 kg: a tenth of the grain calories drunk as ale, as in the country household's ration. */
+    townAleKg: (fullGrainKg * drinkShareOfKcal) / drinkRetention
+  };
+});
 
 export function resolveGrainRation(townGrainDietShare: number): GrainRation {
-  return {
-    ruralNeedKg: HISTORICAL_RURAL_GRAIN_NEED_KG,
-    townNeedKg: HISTORICAL_TOWN_FULL_GRAIN_NEED_KG * townGrainDietShare,
-    townAleGrainKg: HISTORICAL_TOWN_ALE_GRAIN_KG
-  };
+  const { ruralKg, townKg, townAleKg } = getFullGrainNeeds();
+  return { ruralNeedKg: ruralKg, townNeedKg: townKg * townGrainDietShare, townAleGrainKg: townAleKg };
 }
 
 /**
@@ -46,17 +63,11 @@ export function getTownRationRatio(ration: GrainRation): number {
   return ration.ruralNeedKg > 0 ? (ration.townNeedKg + ration.townAleGrainKg) / ration.ruralNeedKg : 1;
 }
 
-let cached: { stored: string | null; ration: GrainRation } | undefined;
+let cached: { settings: MarketSettings; ration: GrainRation } | undefined;
 
-/** The ration of the current settings; cached on the stored settings text, so per-cell calls stay cheap. */
+/** The ration of the current settings; cached on the settings object, so per-cell calls stay cheap. */
 export function getGrainRation(): GrainRation {
-  let stored: string | null = null;
-  try {
-    stored = worldSettings.getItem(MARKET_SETTINGS_KEY);
-  } catch {
-    // Blocked storage: the defaults apply.
-  }
-  if (cached && cached.stored === stored) return cached.ration;
-  cached = { stored, ration: resolveGrainRation(getMarketSettings().townGrainDietShare) };
+  const settings = getMarketSettings();
+  if (cached?.settings !== settings) cached = { settings, ration: resolveGrainRation(settings.townGrainDietShare) };
   return cached.ration;
 }

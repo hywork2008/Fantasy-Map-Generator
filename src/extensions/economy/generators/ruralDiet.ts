@@ -8,6 +8,7 @@
  */
 
 import { WET_TOLERANCE_AT_MAX } from "@/data/stapleCrops";
+import { isRationGrainOnly } from "@/generators/grainRation";
 
 /** Share of a fully non-agricultural household's food that its own livelihood supplies. */
 export const NON_GRAIN_DIET_SHARE_MAX = 0.6;
@@ -56,13 +57,14 @@ function getLivelihoodGrainDietShare(
  * and foraging capacity, against that plus its field capacity (`ruralFoodCapacity`, both in rural
  * population points), stands for the households living by those trades. Too much rain for grain
  * lowers it too, as far as the herds feed them; the stronger of the two applies, so the same herding households are not counted twice.
- * Maps without either column eat grain only, as before.
+ * Maps without either column eat grain only, as before, and so do regions whose ration counts grain alone.
  */
 export function getRuralGrainDietShare(
   cells: RuralDietCells,
   cellId: number,
   ruralFoodCapacity: ArrayLike<number> | undefined
 ): number {
+  if (isRationGrainOnly()) return 1;
   const livelihood = getLivelihoodGrainDietShare(cells, cellId, ruralFoodCapacity);
   const wet = Math.max(
     0,
@@ -82,7 +84,7 @@ export function getWetPastoralFieldCapacityMultiplier(
   cellId: number,
   ruralFoodCapacity: ArrayLike<number> | undefined
 ): number {
-  if (!((cells.wetPastoralDietShare?.[cellId] ?? 0) > 0)) return 1;
+  if (isRationGrainOnly() || !((cells.wetPastoralDietShare?.[cellId] ?? 0) > 0)) return 1;
   return (
     getLivelihoodGrainDietShare(cells, cellId, ruralFoodCapacity) /
     getRuralGrainDietShare(cells, cellId, ruralFoodCapacity)

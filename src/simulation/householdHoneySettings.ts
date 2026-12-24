@@ -1,3 +1,5 @@
+import { getEconomyRegionProfile } from "./economyRegion";
+import { ECONOMY_REGION_DATA } from "./economyRegionData";
 import { worldSettings } from "./worldSettings";
 
 /**
@@ -13,8 +15,13 @@ export const DEFAULT_HOUSEHOLD_HONEY_KG = 1;
 
 export const HOUSEHOLD_HONEY_KG_LIMITS = { min: 0, max: 3, step: 0.1 } as const;
 
+/** What a map starts from: its economy region's own amount, or the shared one. */
+function getDefaultKilograms(): number {
+  return ECONOMY_REGION_DATA[getEconomyRegionProfile()].householdHoneyKg ?? DEFAULT_HOUSEHOLD_HONEY_KG;
+}
+
 function clampKilograms(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_HOUSEHOLD_HONEY_KG;
+  if (typeof value !== "number" || !Number.isFinite(value)) return getDefaultKilograms();
   return Math.max(HOUSEHOLD_HONEY_KG_LIMITS.min, Math.min(HOUSEHOLD_HONEY_KG_LIMITS.max, value));
 }
 
@@ -25,7 +32,7 @@ export function getHouseholdHoneyKilograms(): number {
   } catch {
     // Blocked storage: the code default applies.
   }
-  return DEFAULT_HOUSEHOLD_HONEY_KG;
+  return getDefaultKilograms();
 }
 
 export function setHouseholdHoneyKilograms(value: number): number {

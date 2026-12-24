@@ -6,7 +6,9 @@
  * incompatible meanings for the same number.
  */
 
-import { NEEDS_ADULT_SHARE, PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { byEconomyRegion, byRegionalNeeds } from "@/simulation/regionalNeeds";
 
 export const LITERS_PER_MILK_LOT = 1_000;
 export const KILOGRAMS_PER_CHEESE_LOT = 1_000;
@@ -15,6 +17,10 @@ export const KILOGRAMS_PER_GRAPES_LOT = 1_000;
 export const LITERS_PER_BEER_LOT = 1_000;
 /** Each Beer recipe takes one lot of malting grain (barley, wheat, oats or rye) a tun. */
 export const GRAIN_LOTS_PER_BEER_LOT = 1;
+/** Grain lots the live map's brewers take a tun: ale's malt, or a region's own drink (`grainLotsPerDrinkLot`). */
+export const getGrainLotsPerBeerLot = byEconomyRegion(
+  region => ECONOMY_REGION_DATA[region].grainLotsPerDrinkLot ?? GRAIN_LOTS_PER_BEER_LOT
+);
 export const LITERS_PER_ORCHARD_DRINK_LOT = 1_000;
 export const KILOGRAMS_PER_ORCHARD_FRUIT_LOT = 1_000;
 /** Model pressing contract: 1.5 kg of fresh fruit per litre of finished drink. */
@@ -24,14 +30,14 @@ export const ORCHARD_FRUIT_LOTS_PER_DRIED_LOT = {
   Apples: (250 * 12) / 1.25 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT,
   Pears: (250 * 14) / 1.5 / KILOGRAMS_PER_ORCHARD_FRUIT_LOT
 } as const;
-export const ORCHARD_TARGETS = {
-  freshAppleKilogramsPerPersonYear: PER_PERSON_NEEDS.freshApples.amount,
-  freshPearKilogramsPerPersonYear: PER_PERSON_NEEDS.freshPears.amount,
-  ciderLitersPerAdultYear: PER_PERSON_NEEDS.cider.amount,
-  perryLitersPerAdultYear: PER_PERSON_NEEDS.perry.amount,
+export const getOrchardTargets = byRegionalNeeds(needs => ({
+  freshAppleKilogramsPerPersonYear: needs.freshApples.amount,
+  freshPearKilogramsPerPersonYear: needs.freshPears.amount,
+  ciderLitersPerAdultYear: needs.cider.amount,
+  perryLitersPerAdultYear: needs.perry.amount,
   adultShare: NEEDS_ADULT_SHARE,
   reserveMonths: 12
-} as const;
+}));
 
 export function isOrchardDrink(name: string): name is "Cider" | "Perry" {
   return name === "Cider" || name === "Perry";
@@ -80,26 +86,26 @@ export const POMACE_SHARE_OF_PRESSED_GRAPE_MASS = 0.22;
 /** Drying removes roughly three quarters of grape mass. */
 export const GRAPES_LOTS_PER_RAISINS_LOT = KILOGRAMS_PER_RAISINS_LOT / (KILOGRAMS_PER_GRAPES_LOT * 0.25);
 
-export const DAIRY_TARGETS = {
+export const getDairyTargets = byRegionalNeeds(needs => ({
   /**
    * Authored simulation targets, not verified historical per-person consumption.
    * Source scopes and unresolved denominators are recorded in dairyHistoricalReferences.ts.
    * These values must not independently establish a historically calibrated herd target.
    */
-  cheeseKilogramsPerPersonYear: PER_PERSON_NEEDS.fixedCheese.amount,
-  freshMilkLitersPerPersonYear: PER_PERSON_NEEDS.fixedFreshMilk.amount
-} as const;
+  cheeseKilogramsPerPersonYear: needs.fixedCheese.amount,
+  freshMilkLitersPerPersonYear: needs.fixedFreshMilk.amount
+}));
 
-export const WINE_TARGETS = {
+export const getWineTargets = byRegionalNeeds(needs => ({
   /** Wine-country residents; this is not a claim that all medieval Germans drank this amount. */
-  regionalLitersPerAdultYear: PER_PERSON_NEEDS.regionalWine.amount,
-  importedLitersPerAdultYear: PER_PERSON_NEEDS.importedWine.amount,
+  regionalLitersPerAdultYear: needs.regionalWine.amount,
+  importedLitersPerAdultYear: needs.importedWine.amount,
   adultShare: NEEDS_ADULT_SHARE,
   /** The vintage comes once a year, so the cellars hold a year's wine as the orchard drinks do. */
   reserveMonths: 12
-} as const;
+}));
 
-export const ALE_TARGETS = {
+export const getAleTargets = byRegionalNeeds(needs => ({
   /**
    * Wine-country towns, which brewed little: England's whole malt crop in 1300 makes about 70 L an
    * adult a year across town and country (Cornell 2022, after Slavin), which leaves about this much
@@ -107,16 +113,16 @@ export const ALE_TARGETS = {
    * buy none (urban-craft-staffing.md §10.11). Water safety can add up to 50%; this is a recurring
    * drink demand, not a second allocation of staple-food calories.
    */
-  baselineLitersPerAdultYear: PER_PERSON_NEEDS.ruralAle.amount,
+  baselineLitersPerAdultYear: needs.ruralAle.amount,
   /**
    * Townsfolk outside the wine country bought their ale: about 300 L a head a year in the beer
    * regions (Unger 2004), two pints a person a day in a brewing household (Bennett 1996). The
    * brewers of the English towns were 2.7% of their employed (urban-craft-staffing.md §4.3,
    * §10.4).
    */
-  urbanLitersPerAdultYear: PER_PERSON_NEEDS.townAle.amount,
+  urbanLitersPerAdultYear: needs.townAle.amount,
   adultShare: NEEDS_ADULT_SHARE
-} as const;
+}));
 
 /**
  * Adult work days to tread, press and cask, or dry, one 1,000 kg lot of fruit in its cell
@@ -131,15 +137,15 @@ export const CELL_FRUIT_PROCESSING_WORK_DAYS_PER_LOT: Readonly<Record<string, nu
   Pears: 3
 };
 
-export const GRAPE_TARGETS = {
-  freshKilogramsPerPersonYear: PER_PERSON_NEEDS.freshGrapes.amount,
+export const getGrapeTargets = byRegionalNeeds(needs => ({
+  freshKilogramsPerPersonYear: needs.freshGrapes.amount,
   /**
    * The vintage's 45 days: the towns eat their fresh grapes then, as the country does from the vines
    * (docs/plan/grape-season-and-wine-country.md).
    */
   harvestMonths: 45 / (365 / 12),
   /** Town people's raisins: country people eat theirs from the vineyard cells' stores. */
-  raisinsKilogramsPerPersonYear: PER_PERSON_NEEDS.raisins.amount,
+  raisinsKilogramsPerPersonYear: needs.raisins.amount,
   /**
    * Shipped from the vintage and eaten from Christmas to Lent: the towns eat this multiple of the
    * year's mean from October to March and the rest of the year the remainder (docs/plan/raisin-trade.md §3.3).
@@ -147,4 +153,4 @@ export const GRAPE_TARGETS = {
   raisinsWinterWeight: 1.5,
   /** The vintage dries a year's raisins once; stock above this many months of mean demand spoils. */
   raisinsReserveMonths: 12
-} as const;
+}));

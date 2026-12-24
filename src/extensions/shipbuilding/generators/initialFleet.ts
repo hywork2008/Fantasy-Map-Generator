@@ -5,6 +5,7 @@
 
 import type { Burg, PackedGraph, State } from "@/extensions/hostTypes";
 import { getShipbuildingRuntimeState, getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
+import { followsTechnologyPath, getMaxShipClassTierForState } from "@/generators/technologyProgress";
 import { isFrontierSeaborneLanding, shouldSeedInitialFleets } from "@/utils/frontierStartMode";
 import { isTrueOceanPortBurg } from "@/utils/oceanPort";
 import {
@@ -423,6 +424,23 @@ export function galleysForStateHulls(plan: StateFleetPlan): StateFleetPlan {
   return next;
 }
 
+/** The ship class tier of a galleon (getMaxShipClassTierForState). */
+const GALLEON_TIER = 2;
+
+/**
+ * The fleet tables are Europe's by period. On a map whose region has its own course of technology, a State that cannot
+ * build galleons starts with caravels in their place (docs/plan/technology-path-japan.md §4.3).
+ */
+export function withoutGalleons(plan: StateFleetPlan): StateFleetPlan {
+  if (!plan.galleon) return plan;
+  return {
+    ...plan,
+    caravel: plan.caravel + plan.galleon,
+    galleon: 0,
+    maxTechPointsRequired: SHIP_CLASS_TECH_POINTS.caravel
+  };
+}
+
 function isAntiquityPeriod(raw: unknown): boolean {
   return raw === "classicalAntiquity" || raw === "lateAntiquity";
 }
@@ -504,7 +522,11 @@ export function seedInitialFleets(
           ports.length,
           stateId
         );
-    const plan = isAntiquityPeriod(options?.historicalPeriod) ? galleysForStateHulls(basePlan) : basePlan;
+    const sailingPlan =
+      followsTechnologyPath() && getMaxShipClassTierForState(stateId) < GALLEON_TIER
+        ? withoutGalleons(basePlan)
+        : basePlan;
+    const plan = isAntiquityPeriod(options?.historicalPeriod) ? galleysForStateHulls(sailingPlan) : sailingPlan;
     if (plan.total === 0) continue;
 
     ensureTechFloor(stateId, plan.maxTechPointsRequired);

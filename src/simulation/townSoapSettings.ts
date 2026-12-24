@@ -1,4 +1,4 @@
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+import { getPerPersonNeeds } from "./regionalNeeds";
 import { worldSettings } from "./worldSettings";
 
 /**
@@ -11,12 +11,12 @@ import { worldSettings } from "./worldSettings";
  */
 export const TOWN_SOAP_KEY = "fmg-town-soap-kg";
 
-export const DEFAULT_TOWN_SOAP_KG = PER_PERSON_NEEDS.townSoap.amount;
+const getDefaultTownSoapKilograms = (): number => getPerPersonNeeds().townSoap.amount;
 
 export const TOWN_SOAP_KG_LIMITS = { min: 0, max: 10, step: 0.1 } as const;
 
 function clampKilograms(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_TOWN_SOAP_KG;
+  if (typeof value !== "number" || !Number.isFinite(value)) return getDefaultTownSoapKilograms();
   return Math.max(TOWN_SOAP_KG_LIMITS.min, Math.min(TOWN_SOAP_KG_LIMITS.max, value));
 }
 
@@ -27,7 +27,7 @@ export function getTownSoapKilograms(): number {
   } catch {
     // Blocked storage: the code default applies.
   }
-  return DEFAULT_TOWN_SOAP_KG;
+  return getDefaultTownSoapKilograms();
 }
 
 export function setTownSoapKilograms(value: number): number {

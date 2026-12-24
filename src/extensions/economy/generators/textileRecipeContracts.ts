@@ -43,6 +43,7 @@ export const UNDYED_WOOL_GARMENTS = "Undyed Wool Garments";
 export const HOUSEHOLD_GARMENT_NAMES: ReadonlySet<string> = new Set([
   "Garments",
   "Linen Garments",
+  "Ramie Garments",
   "Wool Garments",
   UNDYED_WOOL_GARMENTS
 ]);
@@ -60,6 +61,8 @@ export const TEXTILE_RECIPES: Readonly<Record<string, Record<string, number>[]>>
   ],
   Linen: [{ Flax: 10 }],
   "Linen Garments": [{ Linen: LINEN_BALES_PER_GARMENT }],
+  "Ramie Cloth": [{ Ramie: 10 }],
+  "Ramie Garments": [{ "Ramie Cloth": LINEN_BALES_PER_GARMENT }],
   "Wool Cloth": [
     { Wool: WOOL_LOTS_PER_CLOTH, Woad: DYE_BAGS_PER_WOOL_CLOTH },
     { Wool: WOOL_LOTS_PER_CLOTH, Madder: DYE_BAGS_PER_WOOL_CLOTH }

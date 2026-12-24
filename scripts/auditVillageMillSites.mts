@@ -17,7 +17,7 @@ import {
 } from "../src/extensions/economy/generators/millCapacity";
 import { getCurrentCropMix } from "../src/extensions/economy/generators/production-utils";
 import { getRuralGrainDietShare } from "../src/extensions/economy/generators/ruralDiet";
-import { HISTORICAL_RURAL_GRAIN_NEED_KG, HISTORICAL_RURAL_STAPLE_SHARE } from "../src/generators/grainRation";
+import { getFullGrainNeeds, getRuralStapleShare } from "../src/generators/grainRation";
 import { createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { getMarketSettings } from "../src/simulation/marketSettings";
 
@@ -57,7 +57,7 @@ for (const cell of cells.i) {
   const mix = getCurrentCropMix(world, cell, crops);
   const bread = mix.length ? mix.reduce((sum, e) => sum + e.share * breadShareOfCrop(e.good.name), 0) : 1;
   const grainDiet = getRuralGrainDietShare(cells as never, cell, capacity);
-  const breadKg = people * HISTORICAL_RURAL_GRAIN_NEED_KG * HISTORICAL_RURAL_STAPLE_SHARE * grainDiet * bread;
+  const breadKg = people * getFullGrainNeeds().ruralKg * getRuralStapleShare() * grainDiet * bread;
   const m = markets.get(marketId) ?? {
     people: 0,
     breadKg: 0,

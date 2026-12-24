@@ -1,0 +1,162 @@
+{
+  "CHILD_LABOUR_EQUIVALENT": {
+    "classicalAntiquity": 0.13,
+    "lateAntiquity": 0.13,
+    "earlyMedieval": 0.13,
+    "highMedieval": 0.13,
+    "lateMedieval": 0.13,
+    "ageOfExploration": 0.13,
+    "maritimeEra": 0.11,
+    "preIndustrialEra": 0.07,
+    "steamEra": 0.04,
+    "industrialChemistryEra": 0.02,
+    "petroleumEra": 0,
+    "rocketryEra": 0
+  },
+  "PERIOD_RELIEF_MULTIPLIER": {
+    "classicalAntiquity": 1,
+    "lateAntiquity": 1,
+    "earlyMedieval": 0.6,
+    "highMedieval": 1,
+    "lateMedieval": 1.2,
+    "ageOfExploration": 1.2,
+    "maritimeEra": 1.4,
+    "preIndustrialEra": 1.6,
+    "steamEra": 2,
+    "industrialChemistryEra": 2,
+    "petroleumEra": 2,
+    "rocketryEra": 2
+  },
+  "TOWN_SOAP_PERIOD_SHARES": {
+    "classicalAntiquity": 0.05,
+    "lateAntiquity": 0.05,
+    "earlyMedieval": 0.05,
+    "highMedieval": 0.1,
+    "lateMedieval": 0.15,
+    "ageOfExploration": 0.2,
+    "maritimeEra": 0.3,
+    "preIndustrialEra": 1,
+    "steamEra": 1,
+    "industrialChemistryEra": 1,
+    "petroleumEra": 1,
+    "rocketryEra": 1
+  },
+  "horseDraughtShare": {
+    "classicalAntiquity": 0.05,
+    "lateAntiquity": 0.05,
+    "earlyMedieval": 0.2,
+    "highMedieval": 0.4,
+    "lateMedieval": 0.45,
+    "ageOfExploration": 0.5,
+    "maritimeEra": 0.5,
+    "preIndustrialEra": 0.6,
+    "steamEra": 0.7,
+    "industrialChemistryEra": 0.75,
+    "petroleumEra": 0.75,
+    "rocketryEra": 0.75
+  },
+  "sheepWoolKg": {
+    "classicalAntiquity": {
+      "young": 0.27999999999999997,
+      "breeding": 0.7,
+      "old": 0.7
+    },
+    "lateAntiquity": {
+      "young": 0.27999999999999997,
+      "breeding": 0.7,
+      "old": 0.7
+    },
+    "earlyMedieval": {
+      "young": 0.27999999999999997,
+      "breeding": 0.7,
+      "old": 0.7
+    },
+    "highMedieval": {
+      "young": 0.27999999999999997,
+      "breeding": 0.7,
+      "old": 0.7
+    },
+    "lateMedieval": {
+      "young": 0.30000000000000004,
+      "breeding": 0.75,
+      "old": 0.75
+    },
+    "ageOfExploration": {
+      "young": 0.34,
+      "breeding": 0.85,
+      "old": 0.85
+    },
+    "maritimeEra": {
+      "young": 0.36000000000000004,
+      "breeding": 0.9,
+      "old": 0.9
+    },
+    "preIndustrialEra": {
+      "young": 0.52,
+      "breeding": 1.3,
+      "old": 1.3
+    },
+    "steamEra": {
+      "young": 0.8,
+      "breeding": 2,
+      "old": 2
+    },
+    "industrialChemistryEra": {
+      "young": 1,
+      "breeding": 2.5,
+      "old": 2.5
+    },
+    "petroleumEra": {
+      "young": 1,
+      "breeding": 2.5,
+      "old": 2.5
+    },
+    "rocketryEra": {
+      "young": 1,
+      "breeding": 2.5,
+      "old": 2.5
+    }
+  },
+  "urbanHarvestHelp": {
+    "classicalAntiquity": 0.05,
+    "lateAntiquity": 0.05,
+    "earlyMedieval": 0.05,
+    "highMedieval": 0.05,
+    "lateMedieval": 0.05,
+    "ageOfExploration": 0.1,
+    "maritimeEra": 0.1,
+    "preIndustrialEra": 0.15,
+    "steamEra": 0.15,
+    "industrialChemistryEra": 0.15,
+    "petroleumEra": 0.15,
+    "rocketryEra": 0.15
+  },
+  "harvestMobility": {
+    "classicalAntiquity": 0.25,
+    "lateAntiquity": 0.25,
+    "earlyMedieval": 0.25,
+    "highMedieval": 0.25,
+    "lateMedieval": 0.25,
+    "ageOfExploration": 0.4,
+    "maritimeEra": 0.4,
+    "preIndustrialEra": 0.5,
+    "steamEra": 0.5,
+    "industrialChemistryEra": 0.5,
+    "petroleumEra": 0.5,
+    "rocketryEra": 0.5
+  },
+  "ruralRestDays": {
+    "classicalAntiquity": 97,
+    "lateAntiquity": 97,
+    "earlyMedieval": 97,
+    "highMedieval": 97,
+    "lateMedieval": 97,
+    "ageOfExploration": 79,
+    "maritimeEra": 79,
+    "preIndustrialEra": 79,
+    "steamEra": 79,
+    "industrialChemistryEra": 79,
+    "petroleumEra": 79,
+    "rocketryEra": 79
+  }
+}

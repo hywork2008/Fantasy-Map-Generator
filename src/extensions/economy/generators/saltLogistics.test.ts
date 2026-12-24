@@ -39,6 +39,7 @@ import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
 import {
   buyHouseholdSalt,
+  clearSaltRouteCache,
   getSaltValuePrice,
   paySaltWholesale,
   priceSalt,
@@ -50,7 +51,7 @@ import {
 } from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
-  SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR,
+  getHouseholdSaltKgPerPersonYear,
   SALT_KILOGRAMS_PER_BAG,
   SALT_LIVESTOCK_CASH_SHARE,
   SALT_LIVESTOCK_PURCHASED_SHARE,
@@ -167,7 +168,7 @@ describe("SaltLogisticsModule", () => {
 
     // A sea lane twice as long still costs a tenth of the road.
     worldContext.pack.cells.routes = { 0: { 1: 1 } } as unknown as PackedGraph["cells"]["routes"];
-    worldContext.options = { ...worldContext.options, month: (worldContext.options?.month ?? 0) + 1 };
+    clearSaltRouteCache();
     vi.spyOn(TradeRoutePlanner, "findRoutePath").mockReturnValue({
       points: [],
       segments: [
@@ -984,8 +985,7 @@ describe("SaltLogisticsModule", () => {
       expect(stateByMarket.get(shipment.fromMarketId)).toBe(shipment.exporterStateId);
       expect(stateByMarket.get(shipment.toMarketId)).toBe(shipment.importerStateId);
     }
-    const expectedHouseholdBags =
-      ((10_000 + 10_000) * SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR) / SALT_KILOGRAMS_PER_BAG / 12;
+    const expectedHouseholdBags = ((10_000 + 10_000) * getHouseholdSaltKgPerPersonYear()) / SALT_KILOGRAMS_PER_BAG / 12;
     expect(getStateSaltLedgers()[0].monthlyHouseholdSalesBags).toBeCloseTo(expectedHouseholdBags, 3);
   });
 

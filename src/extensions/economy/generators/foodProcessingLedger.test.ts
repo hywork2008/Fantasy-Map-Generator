@@ -116,6 +116,7 @@ import {
   getFoodProcessingProductionHeadroom,
   getMonthlyHouseholdContainerDemand,
   getMonthlyHouseholdDemand,
+  getPricedSupply,
   recordBeerCaskFilling,
   recordCellFoodHarvest,
   recordCellFoodHouseholdConsumption,
@@ -459,6 +460,17 @@ describe("foodProcessingLedger", () => {
     } finally {
       ruralPopulation.people = 0;
     }
+  });
+
+  it("prices ale against what the towns got of it last month, not against its empty stock", () => {
+    market.foodProcessingLedger = undefined;
+    refreshAleHouseholdDemand();
+    const demand = getAleDemandSnapshot(market).monthlyDemand;
+    expect(getPricedSupply(market, "Beer", 0, demand)).toBeCloseTo(demand); // Not a month drunk yet.
+    market.goods[7].stock = demand / 4;
+    settleFoodProcessingHouseholds();
+    expect(getPricedSupply(market, "Beer", market.goods[7].stock, demand)).toBeCloseTo(demand / 4, 3);
+    expect(getPricedSupply(market, "Milk", 3, demand)).toBe(3);
   });
 
   it.each([0.25, 2])("settles ale by demand and supply regardless of price (stock share %s)", stockShare => {

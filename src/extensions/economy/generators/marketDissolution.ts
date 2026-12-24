@@ -535,6 +535,7 @@ function mergeFoodLedgerRecords(from: FoodLedger, into: FoodLedger): void {
     into.consignedGrain ??= {};
     addByKey(into.consignedGrain, from.consignedGrain);
   }
+  if (from.landTaxStore) into.landTaxStore = rn((into.landTaxStore ?? 0) + from.landTaxStore, 2);
   if (from.parishGrainStore) {
     into.parishGrainStore ??= {};
     addByKey(into.parishGrainStore, from.parishGrainStore);

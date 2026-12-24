@@ -7,7 +7,9 @@
  */
 
 import { rn } from "@/extensions/hostUtils";
-import { HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getRuralStapleShare } from "@/generators/grainRation";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
@@ -38,8 +40,12 @@ export const CROP_BREAD_SHARE: Readonly<Record<string, number>> = {
   Potatoes: 0
 };
 
-/** A crop's bread share; a crop the table does not know counts as bread grain, as every crop was milled before. */
+/**
+ * A crop's bread share; a crop the table does not know counts as bread grain, as every crop was milled before.
+ * 0 for every crop where the economy region eats no bread.
+ */
 export function breadShareOfCrop(name: string | undefined): number {
+  if (ECONOMY_REGION_DATA[getEconomyRegionProfile()].eatsBread === false) return 0;
   return name === undefined ? 1 : (CROP_BREAD_SHARE[name] ?? 1);
 }
 
@@ -106,7 +112,7 @@ export function getCropBreadShare(ledger: FoodLedger, goods: readonly Good[]): n
     total += units;
     bread += units * breadShareOfCrop(name);
   }
-  return total > 0 ? bread / total : 1;
+  return total > 0 ? bread / total : breadShareOfCrop(undefined);
 }
 
 /**
@@ -203,8 +209,8 @@ export function ruralDietForms(args: {
 }): RuralDietForms {
   const settings = getMarketSettings();
   const share = Math.max(0, Math.min(1, args.breadShare));
-  const breadWanted = Math.max(0, args.ruralNeed) * HISTORICAL_RURAL_STAPLE_SHARE * share;
-  const staple = Math.max(0, args.ruralSupplied) * HISTORICAL_RURAL_STAPLE_SHARE;
+  const breadWanted = Math.max(0, args.ruralNeed) * getRuralStapleShare() * share;
+  const staple = Math.max(0, args.ruralSupplied) * getRuralStapleShare();
   const breadable = Math.min(breadWanted, staple * share);
   // The households grind their home share themselves (§14, option A); the mills take the rest.
   const home = breadWanted * homeQuernShare(args.quernsForbidden);

@@ -1,7 +1,8 @@
 import type { WorldContext } from "@/context/worldContext";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
-import { getGrainRation } from "./grainRation";
-import { ANNUAL_SOWN_SHARE, getFieldLabourFeasibility } from "./settlementClearance";
+import { getGrainRation, isRationGrainOnly } from "./grainRation";
+import { getFieldLabourFeasibility, UNDRAINED_WETLAND_ARABLE_SHARE } from "./settlementClearance";
 
 /** Dominant local food strategy. Codes keep the packed map serializable. */
 export const LIVELIHOOD_CODE = {
@@ -60,20 +61,49 @@ export function reconcileSubsistenceCapacityFromFood(
 }
 
 /**
+ * People points each cell's fields can feed. Where the ration is grain alone (Japan) nobody lives on fishing or
+ * foraging without it, so the fields are the whole capacity, and they count the land that can still be cleared:
+ * undrained wetland only on its drier ground (docs/plan/population-japan.md §6.3).
+ */
+function estimateFieldCapacity(world: Readonly<WorldContext>): { capacity: Float64Array; onlyFields: boolean } {
+  const { cells } = world.pack;
+  const onlyFields = isRationGrainOnly(getEconomyRegionProfile(world));
+  const food = estimateCellFoodProduction(world, onlyFields);
+  const rate = Math.max(1, world.populationRate || 1);
+  const ration = getGrainRation();
+  const capacity = new Float64Array(cells.i.length);
+  for (const id of cells.i) {
+    const undrained = onlyFields && world.biomesData.tags?.[cells.biomeCode[id] ?? 0]?.includes("wetland");
+    capacity[id] =
+      (food.cultivableAreaHa[id] *
+        (undrained ? UNDRAINED_WETLAND_ARABLE_SHARE : 1) *
+        food.yieldKgPerHa[id] *
+        food.sownShare *
+        getFieldLabourFeasibility(food.yieldKgPerHa[id], { ration, sownShare: food.sownShare })) /
+      ration.ruralNeedKg /
+      rate;
+  }
+  return { capacity, onlyFields };
+}
+
+/**
  * Builds the food-derived rural capacity used by initial settlement and annual
  * rural demography. Agriculture can approach the terrain ceiling; fishing,
  * pastoralism, and foraging support lower densities instead of being erased.
  */
 export function generateSubsistenceCapacity(world: WorldContext): void {
+  Object.assign(world.pack.cells, calculateSubsistence(world));
+}
+
+/** The columns of generateSubsistenceCapacity() for the map as it stands, without storing them. */
+export function calculateSubsistence(world: Readonly<WorldContext>) {
   const cells = world.pack.cells;
   const count = cells.i.length;
   const subsistenceCapacity = new Float32Array(count);
   const subsistenceNonAgriculturalCapacity = new Float32Array(count);
   const livelihood = new Uint8Array(count);
 
-  const food = estimateCellFoodProduction(world);
-  const populationRate = Math.max(1, world.populationRate || 1);
-  const ration = getGrainRation();
+  const fields = estimateFieldCapacity(world);
 
   for (const cellId of cells.i) {
     const terrainCapacity = cells.capacity[cellId] ?? 0;
@@ -81,19 +111,12 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
 
     const tags = world.biomesData.tags[cells.biomeCode[cellId] ?? 0] ?? [];
     const temperature = world.grid.cells.temp[cells.g[cellId] ?? cellId] ?? 12;
-    const agriculturalCapacity =
-      (food.cultivableAreaHa[cellId] *
-        food.yieldKgPerHa[cellId] *
-        ANNUAL_SOWN_SHARE *
-        getFieldLabourFeasibility(food.yieldKgPerHa[cellId], { ration })) /
-      ration.ruralNeedKg /
-      populationRate;
-    const agriculture = Math.min(1, agriculturalCapacity / terrainCapacity);
+    const agriculture = Math.min(1, fields.capacity[cellId] / terrainCapacity);
     const fishing = getFishingSupport(cells, cellId, tags);
     const pastoral = getPastoralSupport(temperature, tags);
     const foraging = getForagingSupport(temperature, tags);
     const supports = [agriculture, fishing, pastoral, foraging];
-    const nonAgriculturalSupport = Math.min(1, fishing + pastoral + foraging);
+    const nonAgriculturalSupport = fields.onlyFields ? 0 : Math.min(1, fishing + pastoral + foraging);
     const totalSupport = Math.min(1, agriculture + nonAgriculturalSupport);
 
     subsistenceCapacity[cellId] = terrainCapacity * totalSupport;
@@ -101,9 +124,7 @@ export function generateSubsistenceCapacity(world: WorldContext): void {
     livelihood[cellId] = getLivelihoodCode(supports);
   }
 
-  cells.subsistenceCapacity = subsistenceCapacity;
-  cells.subsistenceNonAgriculturalCapacity = subsistenceNonAgriculturalCapacity;
-  cells.livelihood = livelihood;
+  return { subsistenceCapacity, subsistenceNonAgriculturalCapacity, livelihood };
 }
 
 /** Replaces a saved/extension agricultural result with the host estimate after load or disable. */
@@ -116,18 +137,10 @@ export function refreshEstimatedSubsistenceCapacity(world: WorldContext): void {
   ) {
     generateSubsistenceCapacity(world);
   }
-  const food = estimateCellFoodProduction(world);
-  const rate = Math.max(1, world.populationRate || 1);
-  const ration = getGrainRation();
+  const fields = estimateFieldCapacity(world);
   if (cells.livelihood?.length !== cells.i.length) cells.livelihood = new Uint8Array(cells.i.length);
   for (const id of cells.i) {
-    const agriculture =
-      (food.cultivableAreaHa[id] *
-        food.yieldKgPerHa[id] *
-        ANNUAL_SOWN_SHARE *
-        getFieldLabourFeasibility(food.yieldKgPerHa[id], { ration })) /
-      ration.ruralNeedKg /
-      rate;
+    const agriculture = fields.capacity[id];
     cells.subsistenceCapacity![id] = Math.min(
       Math.max(0, cells.capacity[id] ?? 0),
       (cells.subsistenceNonAgriculturalCapacity![id] ?? 0) + (cells.subterraneanCapacity?.[id] ?? 0) + agriculture

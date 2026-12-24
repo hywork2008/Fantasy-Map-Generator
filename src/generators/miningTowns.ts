@@ -14,6 +14,7 @@ import {
   getCellDemographics,
   setCellDemographics
 } from "./demographicTransfer";
+import { allowsTowns } from "./earthRegionPeople";
 import { Routes } from "./routes-generator";
 
 /** People a mining town holds for each hand of its mine's and furnace's crews: the worker and their family. */
@@ -34,14 +35,14 @@ export interface MiningTownFounding {
  * Founds a mining town on `cellId` for `people` settlers (real people), moved from the rural cells of
  * State `stateId` (0: unclaimed land) nearest the mine, each age/sex group in the mining town's shares and
  * at most `MAX_SETTLER_SHARE_OF_CELL` of a cell's group. People are moved, never made: when the land
- * around cannot spare them the town is not founded and null is returned. A town off the roads joins them
- * (`Burgs.add`, State network, else any); one on its mine's supply trail keeps that trail. A town on a river
- * also charts its lane downstream.
+ * around cannot spare them, or the map's Earth region has no towns there (`allowsTowns`), the town is not
+ * founded and null is returned. A town off the roads joins them (`Burgs.add`, State network, else any); one on
+ * its mine's supply trail keeps that trail. A town on a river also charts its lane downstream.
  */
 export function foundMiningTown(cellId: number, stateId: number, people: number): MiningTownFounding | null {
   const { pack, populationRate } = worldContext;
   const { cells } = pack;
-  if (!(people > 0) || cells.burg[cellId] || cells.h[cellId] < 20) return null;
+  if (!(people > 0) || cells.burg[cellId] || cells.h[cellId] < 20 || !allowsTowns(worldContext, cellId)) return null;
   if (!Burgs.ensureDefaultGroup(MINING_TOWN_GROUP)) return null;
 
   const points = people / Math.max(1, populationRate || 1);

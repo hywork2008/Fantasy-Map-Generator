@@ -3,13 +3,14 @@
  * their purses pay for, and the smiths' per-head floor makes that (horseIronwareBudget.ts, docs/plan/arms-stockpile.md
  * §9.10).
  */
-import { PER_PERSON_NEEDS } from "@/data/perPersonNeeds";
+
 import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import { getWorldContext } from "@/extensions/economy/economyContext";
+import { byRegionalNeeds } from "@/simulation/regionalNeeds";
 import { getWorkingHorseTargetsAtCell } from "./husbandry";
 
 /** A horseshoe lot is 100 kg; a grown horse wears 0.8 kg of shoes a year (docs/plan/iron-uses-1300.md §7.1). */
-export const HORSESHOE_LOTS_PER_HORSE = PER_PERSON_NEEDS.horseshoes.amount / 100;
+export const getHorseshoeLotsPerHorse = byRegionalNeeds(needs => needs.horseshoes.amount / 100);
 
 /** A market's grown working horses: the farms' teams, whose owners are its farm families, and its town's mill horses. */
 export interface WorkingHorses {

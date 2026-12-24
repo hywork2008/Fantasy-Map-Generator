@@ -29,7 +29,7 @@
 
 - 主食の値段は、市場のセルの過去12か月の畑の収穫と、同じ畑の平年の天気での収穫の比（収穫の充足）に King の法則を当て、在庫の充足との小さい方で決まる（staple-price-harvest-coverage.md §9・§10）。他の市場の収穫や、市場の間で動いた穀物は入らない。
 - 市場の間の穀物（foodImportNetwork.ts `resolveFoodImportNetwork`、毎月）は、量だけで動く。
-  - 買う側: 蔵が町と醸造の需要の6か月分（`IMPORT_TARGET_MONTHS`）より少ない市場（`importNeed`）。
+  - 買う側: 蔵が町と醸造の需要の6か月分（`IMPORT_TARGET_MONTHS`）より少ない市場（`importNeed`）。（2026-12-25 から、次に地元の農家が売りに出すまでに要る分。最低は年平均の1か月分か先月に引き出された量、最大6か月。[japan-grain-imports-20261224.md](../analytics/japan-grain-imports-20261224.md)）
   - 売る側: 蔵が次の収穫までの3か月分の控え（`EXPORT_RESERVE_MONTHS`）を超える分（`exportable`）。
   - 近い順に、買う側の現金の分だけ、売る側の農家からの買い値で運ぶ。値段の差は見ない。運び賃は無く、傷み（半減期）と道の危なさで目減りする。
 - 主食は、他の品の市場の間の取引（markets-generator.ts、運び賃 `getTransportCost` あり）から外してある。

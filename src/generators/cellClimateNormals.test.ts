@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { WorldContext } from "@/context/worldContext";
+import { JAPAN_ISLANDS_REGION } from "@/data/earthRegions";
 import { ensureCellClimateNormals, getCellClimateNormals } from "./cellClimateNormals";
 import { withFrozenClimateInputs } from "./climateInputScope";
 import { setOceanCurrentClimateRasterForTests } from "./oceanCurrentClimateCorrection";
@@ -56,6 +57,27 @@ describe("cell climate normals", () => {
     expect(swing(corrected.monthlyMeanTemperatureC)).toBeLessThan(swing(plain.monthlyMeanTemperatureC) - 4);
     const mean = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a + b, 0) / 12;
     expect(mean(corrected.monthlyMeanTemperatureC)).toBeCloseTo(mean(plain.monthlyMeanTemperatureC), 1);
+  });
+  it("widens the seasonal swing in an Earth region that asks for it, only in the region's own window", () => {
+    const { north, south, west, east, seasonalAmplitudeOffsetC } = JAPAN_ISLANDS_REGION;
+    const at = (id: string, latN = north) => {
+      const world = fixture(west, east - west);
+      Object.assign(world.mapCoordinates, { latN, latS: latN - (north - south), latT: north - south, lonE: east });
+      world.options.earthRegion = { id } as typeof world.options.earthRegion;
+      return getCellClimateNormals(world, 0, 2023)!;
+    };
+    const plain = at("japan");
+    const widened = at("japan-islands");
+    const swing = (values: ArrayLike<number>) => Math.max(...Array.from(values)) - Math.min(...Array.from(values));
+    const mean = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a + b, 0) / 12;
+    expect(plain.amplitudeOffsetC).toBeUndefined();
+    expect(widened.amplitudeOffsetC).toBeCloseTo(seasonalAmplitudeOffsetC!, 5);
+    // Monthly means flatten the daily curve's peaks slightly, hence a little under twice the offset.
+    expect(swing(widened.monthlyMeanTemperatureC) - swing(plain.monthlyMeanTemperatureC)).toBeGreaterThan(
+      seasonalAmplitudeOffsetC! * 1.85
+    );
+    expect(mean(widened.monthlyMeanTemperatureC)).toBeCloseTo(mean(plain.monthlyMeanTemperatureC), 1);
+    expect(at("japan-islands", north + 5).amplitudeOffsetC).toBeUndefined();
   });
   it("uses geographical distances across the date line and is invariant under longitude translation", () => {
     const a = getCellClimateNormals(fixture(), 0, 2024)!;

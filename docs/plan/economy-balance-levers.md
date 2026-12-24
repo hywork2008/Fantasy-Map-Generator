@@ -87,7 +87,7 @@
 
 | 係数 | 今の値（balanced） | 崩すと | 種類 |
 | --- | --- | --- | --- |
-| `householdWealthPerPopulation` | 10 | 小さいと開始直後に家計が尽きる | シナリオ |
+| `householdWealthPerPopulation` | 10 | 小さいと開始直後に家計が尽きる。農家は0.11倍（`RURAL_START_PURSE_SHARE`、2026-12-24） | シナリオ |
 | `stateTreasuryPerPopulation` | 8 | 小さいと国が給与を払えない | シナリオ |
 | `burgTreasuryPerPopulation` | 15 | 小さいと町が生産を始められない | シナリオ |
 

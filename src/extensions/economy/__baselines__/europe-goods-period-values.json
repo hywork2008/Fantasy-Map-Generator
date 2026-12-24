@@ -1,0 +1,44 @@
+{
+  "classicalAntiquity": {
+    "Sulfur": 13,
+    "Gunpowder": 31.2,
+    "Bullets": 44.2,
+    "Muskets": 91,
+    "Artillery": 312
+  },
+  "lateAntiquity": {
+    "Sulfur": 12,
+    "Gunpowder": 28.8,
+    "Bullets": 40.8,
+    "Muskets": 84,
+    "Artillery": 288
+  },
+  "earlyMedieval": {
+    "Sulfur": 11,
+    "Gunpowder": 26.4,
+    "Bullets": 37.4,
+    "Muskets": 77,
+    "Artillery": 264
+  },
+  "highMedieval": {
+    "Sulfur": 9,
+    "Gunpowder": 21.6,
+    "Bullets": 30.6,
+    "Muskets": 63,
+    "Artillery": 216
+  },
+  "lateMedieval": {
+    "Sulfur": 6.5,
+    "Gunpowder": 15.6,
+    "Bullets": 22.1,
+    "Muskets": 45.5,
+    "Artillery": 156
+  },
+  "ageOfExploration": {},
+  "maritimeEra": {},
+  "preIndustrialEra": {},
+  "steamEra": {},
+  "industrialChemistryEra": {},
+  "petroleumEra": {},
+  "rocketryEra": {}
+}

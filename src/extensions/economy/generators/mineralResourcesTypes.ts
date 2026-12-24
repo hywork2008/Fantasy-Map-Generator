@@ -67,6 +67,7 @@ export type MineralDistrictType =
   | "phosphorite"
   | "laterite"
   | "cinnabarVein"
+  | "volcanicSulfur"
   | "oilField";
 
 /**

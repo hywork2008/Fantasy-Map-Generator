@@ -22,6 +22,7 @@ import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "@/
 import { getDaysInMonth } from "@/utils/seasonUtils";
 import { type CellPrecipitationClimate, ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
 import { frozenClimateEpoch } from "./climateInputScope";
+import { getShownEarthRegion } from "./earthRegionWindow";
 import { computeOceanCurrentAmplitudeOffset, oceanCurrentClimateKey } from "./oceanCurrentClimateCorrection";
 import { computeWorldTerrainAspect } from "./terrainAspect";
 
@@ -61,7 +62,7 @@ interface ClimateCache {
   monthly: Float32Array;
   terrain: Float32Array;
   anomaly: Float32Array;
-  /** Ocean-current change of the seasonal half-amplitude per cell, °C; null when the correction is inactive. */
+  /** Ocean-current and Earth-region change of the seasonal half-amplitude per cell, °C; null when neither applies. */
   amplitudeOffset: Float32Array | null;
   year: number;
   precipitation: CellPrecipitationClimate;
@@ -110,7 +111,7 @@ function validateCellClimateNormals(
   const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const variability = normalizeClimateVariability(world.options.climateVariability);
   const globalAnomaly = getGlobalClimateAnomaly(variability, world.seed ?? "", year);
-  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options, currentsKey(world))}:${year}`;
+  const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options, currentsKey(world))}:${getShownEarthRegion(world)?.seasonalAmplitudeOffsetC ?? 0}:${year}`;
   if (previous?.key === key) return previous;
   const geography =
     previous?.geography.key === geoKey ? previous.geography : (ensureClimateGeography(world, geoKey) as Geography);
@@ -118,7 +119,7 @@ function validateCellClimateNormals(
   const monthly = new Float32Array(count * 12);
   const terrain = buildTerrainDeviation(world, exponent, count);
   const anomaly = new Float32Array(count * 12);
-  const amplitudeOffset = computeOceanCurrentAmplitudeOffset(world);
+  const amplitudeOffset = computeAmplitudeOffset(world, count);
   const result: ClimateCache = {
     key,
     geography,
@@ -161,6 +162,17 @@ function validateCellClimateNormals(
   }
   cache.set(world, result);
   return result;
+}
+
+/**
+ * The Earth region's offset on top of the ocean currents'. The wind model (cellWindClimate.ts) leaves
+ * both out: the region's offset is the same in every cell, so it moves no temperature gradient.
+ */
+function computeAmplitudeOffset(world: WorldContext, count: number): Float32Array | null {
+  const currents = computeOceanCurrentAmplitudeOffset(world);
+  const region = getShownEarthRegion(world)?.seasonalAmplitudeOffsetC;
+  if (!region) return currents;
+  return currents ? currents.map(offset => offset + region) : new Float32Array(count).fill(region);
 }
 
 /**

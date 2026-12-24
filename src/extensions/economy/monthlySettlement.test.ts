@@ -96,6 +96,7 @@ const PRODUCTION_ORDER = [
   "finishCycle/Markets.runGlobalTrade",
   "finishCycle/Caravans.spawnFromDeals",
   "finishCycle/settleByproductExport",
+  "finishCycle/settleSaltpeterImport",
   "finishCycle/settleLivestockFeed",
   "finishCycle/fillBurgsDemand",
   "finishCycle/settleMarketMaintenance",

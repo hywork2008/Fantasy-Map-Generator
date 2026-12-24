@@ -12,6 +12,9 @@
  *   (foodProduction.ts); the market buys it with the families' grain and the parish purse takes its
  *   part of the price (`creditTitheGrainSale`). In cash, the families pay a tenth of the harvest's
  *   value (their own store and what they offer the market, at the farmgate price) from their purse.
+ * - Land tax in kind (`landTaxHarvestShare`, Japan's nengu, docs/plan/money-nengu-japan.md §3.1): a share of the main
+ *   staple's harvest, set aside like the tithe. The market pays its part of the price to the lords of the land, cell
+ *   by cell as the rent; what it does not buy goes back to the larders of the villages, where the lords' men live.
  *
  * Money dues are paid out of the rural purse, tithe first; what the purse cannot pay is not owed later.
  * A market's dues build up only while a dues setting is on, so with both off nothing changes.
@@ -46,6 +49,9 @@ export interface LordsDuesResult {
   /** What was owed before the rural purses ran short. */
   rentDue: number;
   titheDue: number;
+  /** Land tax grain sold since the last settlement: the price paid to the lords, and the price it was sold at. */
+  landTax: number;
+  landTaxDue: number;
 }
 
 let lastDues: LordsDuesResult | null = null;
@@ -73,6 +79,66 @@ export function creditTitheGrainSale(market: Market, due: number, paid: number):
   if (!(paid > 0)) return;
   titheInKind[1] = rn(titheInKind[1] + paid, 2);
   creditParishPurse(market, paid);
+}
+
+/** Land tax grain sold since the last settlement: [value at the farmgate price, price paid now]. */
+let landTaxInKind: [number, number] = [0, 0];
+
+/** The lords' part of a harvest the market bought, as `creditTitheGrainSale` for the parish's. */
+export function creditLandTaxSale(market: Market, due: number, paid: number): void {
+  if (due > 0) landTaxInKind[0] = rn(landTaxInKind[0] + due, 2);
+  if (!(paid > 0)) return;
+  landTaxInKind[1] = rn(landTaxInKind[1] + paid, 2);
+  payLandlords(market, paid, "lords.landTax");
+}
+
+/**
+ * Pays `amount` to the lords of the market's farmland, by the rural people of each cell and each lord's share of it.
+ * Where no lord is left to pay, the farm families keep it.
+ */
+export function payLandlords(market: Market, amount: number, channel: string): void {
+  if (!(amount > 0)) return;
+  const states = getWorldContext().pack.states;
+  const cells = (ruralCellsByMarket().get(market.i) ?? []).filter(({ stateId }) => {
+    const state = states?.[stateId];
+    return state?.i && !state.removed;
+  });
+  const total = cells.reduce((sum, cell) => sum + cell.points, 0);
+  const sharesByState = cellSharesByState();
+  const parts = new Map<string, { owner: RightOwner; stateId: number; part: number }>();
+  const add = (owner: RightOwner, stateId: number, part: number) => {
+    const key = `${stateId}:${owner.kind}:${owner.id}`;
+    const entry = parts.get(key) ?? { owner, stateId, part: 0 };
+    entry.part += part;
+    parts.set(key, entry);
+  };
+  for (const { cellId, stateId, points } of cells) {
+    const part = (amount * points) / total;
+    const ledger = sharesByState.get(stateId);
+    if (!ledger) {
+      add(fallbackRentOwner(states[stateId], cellId), stateId, part);
+      continue;
+    }
+    let leftBp = 10_000;
+    for (const [holdingId, basisPoints] of ledger.get(cellId) ?? []) {
+      const bp = Math.min(leftBp, Math.max(0, basisPoints));
+      if (!(bp > 0)) continue;
+      leftBp -= bp;
+      add({ kind: "holding", id: holdingId }, stateId, (part * bp) / 10_000);
+    }
+    if (leftBp > 0) add({ kind: "state", id: stateId }, stateId, (part * leftBp) / 10_000);
+  }
+  // Rounded so that the payments add up to the amount.
+  let shared = 0;
+  let paid = 0;
+  for (const { owner, stateId, part } of parts.values()) {
+    shared += part;
+    const now = rn(rn(shared, 2) - paid, 2);
+    paid = rn(paid + pay(owner, stateId, now, channel), 2);
+  }
+  const left = rn(amount - paid, 2);
+  if (left !== 0 && market.foodLedger)
+    setRuralHouseholdCash(market.foodLedger, rn((market.foodLedger.ruralHouseholdWealth ?? 0) + left, 2), channel);
 }
 
 /**
@@ -190,11 +256,11 @@ function fallbackRentOwner(state: State, cellId: number): RightOwner {
     : { kind: "state", id: state.i };
 }
 
-function pay(owner: RightOwner, stateId: number, amount: number): number {
+function pay(owner: RightOwner, stateId: number, amount: number, channel?: string): number {
   if (!(amount > 0)) return 0;
   const account = getRightOwnerAccount(owner, stateId) ?? getRightOwnerAccount({ kind: "state", id: stateId }, stateId);
   if (!account) return 0;
-  account.change(amount);
+  account.change(amount, channel);
   return amount;
 }
 
@@ -219,8 +285,16 @@ function ruralCellsByMarket(): Map<number, { cellId: number; stateId: number; po
 /** One month's rent and tithe from every market's farm families. Money only moves. */
 export function settleLordsDues(): LordsDuesResult {
   const settings = getMarketSettings();
-  const result: LordsDuesResult = { rent: 0, tithe: titheInKind[1], rentDue: 0, titheDue: titheInKind[0] };
+  const result: LordsDuesResult = {
+    rent: 0,
+    tithe: titheInKind[1],
+    rentDue: 0,
+    titheDue: titheInKind[0],
+    landTax: landTaxInKind[1],
+    landTaxDue: landTaxInKind[0]
+  };
   titheInKind = [0, 0];
+  landTaxInKind = [0, 0];
   lastDues = result;
   const markets = getMarkets().filter(market => market.foodLedger?.lordsDuesAccrual);
   if (!markets.length) return result;

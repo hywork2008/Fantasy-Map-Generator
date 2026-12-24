@@ -3,7 +3,8 @@
  * demand reads its defaults from (docs/plan/labor-per-good.md §6.4, docs/plan/per-person-needs.md §2).
  * The modules that count the demand keep their own conversions (lots, wains, wood units); a value with a
  * `setting` is only that setting's default, and the Simulation settings value (or an economy preset)
- * replaces it at run time. Authored data only.
+ * replaces it at run time. These are the c.1300 European values: demand reads them through getPerPersonNeeds
+ * (src/simulation/regionalNeeds.ts), where another economy region has its own. Authored data only.
  */
 
 /** Whose need it is: the town's people, the countryside's, or everyone in the market. */

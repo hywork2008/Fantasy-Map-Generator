@@ -360,6 +360,8 @@ export type FoodProcessingGoodLedger = {
   deliveredExport: number;
   /** Household demand that could not be met this cycle. */
   unmetDemand: number;
+  /** What the households took of a brewed drink in the last month: brewed and drunk within it, it leaves no stock to price. */
+  lastMonthDrawn?: number;
   /** Harvest the market's own cells took in and handled, all cycles (docs/plan/grape-season-and-wine-country.md). */
   cellHarvest?: number;
   /** The same in the current production cycle. */
@@ -384,6 +386,7 @@ export type FoodProcessingLedger = Partial<
     | "Raisins"
     | "Wine"
     | "Beer"
+    | "Sake"
     | "Apples"
     | "Pears"
     | "Cider"
@@ -435,6 +438,8 @@ export interface MarketClaims {
   ruralGrain?: number;
   /** The parishes' tithe grain within `ruralGrain`, repaid to the parish purse (lordsDues.ts). */
   titheGrain?: number;
+  /** The land tax grain within `ruralGrain`, repaid to the lords of the land (lordsDues.ts). */
+  landTaxGrain?: number;
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
   ruralHay?: number;
   /**
@@ -692,6 +697,8 @@ export interface FoodLedger {
    * harvest, by crop good id (0 without a crop catalogue; lords-share.md §2.2).
    */
   parishGrainStore?: Record<number, number>;
+  /** Land tax grain (the main staple) in the lords' storehouses, sold as the market has room (foodProduction.ts). */
+  landTaxStore?: number;
   /** The parish's new tithe grain of each calendar month, last seen; a year of it caps the barn. */
   parishTitheByMonth?: number[];
   /** Physical, non-mixed crop lots. Aggregate fields above are a compatibility summary only. */

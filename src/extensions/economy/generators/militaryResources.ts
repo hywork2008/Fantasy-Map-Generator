@@ -8,8 +8,11 @@ import {
 import { addCivilianMalePeople, isManpowerSimEnabled, Military } from "@/extensions/hostCore";
 import { rn } from "@/extensions/hostUtils";
 import { getGunpowderDemandTechMultiplier } from "@/generators/technologyProgress";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
 import { getArmsMonthlyReplacementShare, getArmsSetsPerSoldier } from "./armsStockpile";
+import { getFirearmAmmunitionPerPoint, getFirearmGoodName, getFirearmLotsPerPoint } from "./firearmSupply";
 import {
   GUNPOWDER_CHARCOAL_PER_BARREL,
   GUNPOWDER_SALTPETER_PER_BARREL,
@@ -256,7 +259,7 @@ export class MilitaryResourcesModule {
     const goodsByName = new Map(getGoods().map(good => [good.name, good.i]));
     const ironIngotId = goodsByName.get("Iron Ingot");
     const charcoalId = goodsByName.get("Charcoal");
-    const musketId = goodsByName.get("Muskets");
+    const musketId = goodsByName.get(getFirearmGoodName());
     const market = getMarkets()
       .filter(candidate => burgs[candidate.centerBurgId]?.state === stateId)
       .sort((a, b) => {
@@ -273,7 +276,12 @@ export class MilitaryResourcesModule {
           a.i - b.i
         );
       })[0];
-    return market?.i ?? null;
+    if (market) return market.i;
+    // A State whose towns all trade on markets centred abroad buys on its capital's, or its armies would never order
+    // anything. Only where a region says so: elsewhere such States still go without (technology-path-japan.md §5.4).
+    if (!ECONOMY_REGION_DATA[getEconomyRegionProfile()].statesBuyOnForeignMarkets) return null;
+    const capital = burgs[getWorldContext().pack.states[stateId]?.capital ?? 0];
+    return capital?.i && !capital.removed && capital.market ? capital.market : null;
   }
 
   /** Shared source of truth for Metallurg's finished military-Good work orders. */
@@ -364,13 +372,14 @@ export class MilitaryResourcesModule {
     const pyrotechnicsMultiplier = getStateSecretMaterialMultiplier(stateId, "pyrotechnics");
     // Host technology graph (roadmap Phase 2): pre-demonstration programs waste powder.
     const techDemandMultiplier = getGunpowderDemandTechMultiplier(stateId);
+    const ammunition = getFirearmAmmunitionPerPoint();
     const gunpowder =
-      (artillery * ARTILLERY_GUNPOWDER_PER_GUN + firearms * FIREARM_GUNPOWDER_PER_HEAD) *
+      (artillery * ARTILLERY_GUNPOWDER_PER_GUN + firearms * (ammunition?.powder ?? FIREARM_GUNPOWDER_PER_HEAD)) *
       pyrotechnicsMultiplier *
       techDemandMultiplier;
     demand.iron = rn(artillery * ARTILLERY_IRON_PER_GUN + firearms * FIREARM_IRON_PER_HEAD, 4);
     demand.gunpowder = rn(gunpowder, 4);
-    demand.bullets = rn(firearms * FIREARM_BULLETS_PER_HEAD, 4);
+    demand.bullets = rn(firearms * (ammunition?.shot ?? FIREARM_BULLETS_PER_HEAD), 4);
     // Bullets and Gunpowder are consumed as finished Goods. These fields expose their
     // recipe-level strategic inputs without consuming them a second time in the same market
     // cycle. Artillery's own lead use (grapeshot/lining) is unrelated to small-arm Bullets, so
@@ -389,7 +398,7 @@ export class MilitaryResourcesModule {
     // Bullets above — see goods-generator.ts) instead of generic Arms. The procurement signal
     // follows both active soldiers and dormant equipment-gated establishment slots, while
     // Gunpowder and Bullets above remain tied to the active force only.
-    const muskets = rn(firearmEstablishment * ARMS_PER_HEAD, 4);
+    const muskets = rn(firearmEstablishment * ARMS_PER_HEAD * getFirearmLotsPerPoint(), 4);
     if (muskets > 0) {
       demand.muskets = muskets;
       const meleeArms = rn((troops - firearms) * armsPerTroopYear, 4);

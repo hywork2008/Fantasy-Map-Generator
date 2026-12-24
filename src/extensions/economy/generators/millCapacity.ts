@@ -34,7 +34,7 @@ import { getDailyWindStats } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getHoldingMillMultureShare } from "@/extensions/nobility/holdings/governanceActions";
-import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "@/generators/grainRation";
+import { getFullGrainNeeds } from "@/generators/grainRation";
 import { type RiverWidthPoint, riverWidthNear, riverWidthProfile } from "@/services/riverWidth";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { watermillStreamCapacity } from "@/utils/watermillStreamCapacity";
@@ -266,8 +266,7 @@ function sackGrainKg(): number {
  */
 function townMillBreadKgYear(burg: Burg, quernsForbidden = lordWouldForbidQuerns(burg.i)): number {
   const settings = getMarketSettings();
-  const breadKg =
-    HISTORICAL_TOWN_FULL_GRAIN_NEED_KG * settings.townGrainDietShare * Math.max(0, settings.townBreadDietShare);
+  const breadKg = getFullGrainNeeds().townKg * settings.townGrainDietShare * Math.max(0, settings.townBreadDietShare);
   return townPeople(burg) * breadKg * (1 - homeQuernShare(quernsForbidden));
 }
 

@@ -9,6 +9,7 @@ import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { isDesertBiome, isNomadicBiome } from "@/data/biomeCatalog";
 import { rankCells } from "@/generators/cellRanking";
+import { allowsTowns, fitTownsToRegionPeople } from "@/generators/earthRegionPeople";
 import { getPreferredDispersedFrontierStarts } from "@/generators/frontierStartPlacement";
 import { refreshRiverHydrology } from "@/generators/riverHydrology";
 import { applyInitialSettlementPattern } from "@/generators/settlementPattern";
@@ -424,6 +425,9 @@ export async function recalculatePopulation(): Promise<void> {
       if (b.capital) b.population = b.population! * 1.3;
       if (b.port) b.population = b.population! * 1.3;
       b.population = rn(b.population * gauss(2, 3, 0.6, 20, 3), 3);
+    });
+    fitTownsToRegionPeople(worldContext, (burg, factor) => {
+      burg.population = rn((burg.population ?? 0) * factor, 3);
     });
 
     return { result: undefined, topics: ["map.settlements", "simulation.burgs"] };
@@ -852,7 +856,7 @@ async function regenerateBurgs(): Promise<void> {
 
     const score = new Int16Array(cells.s.map((s: number) => s * Math.random()));
     const sorted = cells.i
-      .filter((i: number) => score[i] > 0 && cells.culture[i])
+      .filter((i: number) => score[i] > 0 && cells.culture[i] && allowsTowns(worldContext, i))
       .sort((a: number, b: number) => score[b] - score[a]);
     const existingStatesCount = states.filter((s: State) => s.i && !s.removed).length;
     const manorsInputEl = getElementById("manorsInput") as HTMLInputElement;

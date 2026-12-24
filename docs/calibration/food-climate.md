@@ -86,3 +86,11 @@ FOOD_CLIMATE_VALIDATE=1 npx vitest run src/extensions/economy/generators/foodCli
 ### 2026-12-12
 
 2026-12-03 の表の後、参照するファイルが変わり、ハッシュが合わなくなっていた。「再現コマンド」の手順で計算し直した（約9分）。取水目標（82,524個）と平均収量（990,288個）は全部同じで、変わったのは `sourceHash` だけである。
+
+### 2026-12-23
+
+日本の作付けの表（`fieldCropping`）と作物ごとの農作業の人日を入れて、`agriculturalLandUse.ts`・`cropAcreageShares.ts`・`stapleCrops.ts` が変わったため。値と取水目標は前の表と全て同じで、`sourceHash` だけが変わった。日本の地図は別の表 `src/data/foodClimateCalibrationJapan.json` を使う（[staple-crops-japan.md](../plan/staple-crops-japan.md) §6.6）。
+
+### 2026-12-24
+
+日本の火縄銃などを足して商品カタログのファイルが変わり、ハッシュが合わなくなったので作り直した。値は全て同じで、変わったのは `sourceHash` だけである（[technology-path-japan.md](../plan/technology-path-japan.md) §5.3）。

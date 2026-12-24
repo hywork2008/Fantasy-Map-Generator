@@ -10,7 +10,7 @@ import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import type { NobleHolding } from "@/extensions/nobility/holdings/types";
 import { setMarketSettings } from "@/simulation/marketSettings";
 import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
-import { accrueHarvestTithe, creditTitheGrainSale, settleLordsDues } from "./lordsDues";
+import { accrueHarvestTithe, creditLandTaxSale, creditTitheGrainSale, settleLordsDues } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { repayRuralGrainPayable } from "./payables";
 import { getLordPurses } from "./rightsOwnership";
@@ -78,7 +78,7 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
     creditRuralHouseholdWealth(market, 500);
     accrueHarvestTithe(market, 2000);
     const result = settleLordsDues();
-    expect(result).toEqual({ rent: 80, tithe: 200, rentDue: 80, titheDue: 200 });
+    expect(result).toEqual({ rent: 80, tithe: 200, rentDue: 80, titheDue: 200, landTax: 0, landTaxDue: 0 });
     expect(getRuralHouseholdWealth(market)).toBe(1500 - 280);
     expect(getLordPurses()["parish:1"]).toBe(200);
     expect(state.departmentBalances!.ecclesiastica).toBe(0);
@@ -107,7 +107,7 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
     accrueHarvestTithe(market, 2000);
     expect(market.foodLedger!.lordsDuesAccrual).toBeUndefined();
     creditTitheGrainSale(market, 200, 150);
-    expect(settleLordsDues()).toEqual({ rent: 0, tithe: 150, rentDue: 0, titheDue: 200 });
+    expect(settleLordsDues()).toEqual({ rent: 0, tithe: 150, rentDue: 0, titheDue: 200, landTax: 0, landTaxDue: 0 });
     expect(getLordPurses()["parish:1"]).toBe(150);
     expect(getRuralHouseholdWealth(market)).toBe(1000);
   });
@@ -120,5 +120,26 @@ describe("lords' dues (docs/plan/lords-share.md §2.2)", () => {
     expect(getLordPurses()["parish:1"]).toBe(50);
     expect(getRuralHouseholdWealth(market)).toBe(1150);
     expect(settleLordsDues()).toMatchObject({ tithe: 50 });
+  });
+
+  it("pays the land tax grain's price to the lords of the land, now and as the credit is repaid", () => {
+    const { market, state } = setUp({ form: "Monarchy" });
+    ledger.push(
+      holding(1, "crown", [[1, 2500]]),
+      holding(2, "baron", [
+        [1, 7500],
+        [2, 6000]
+      ])
+    );
+    creditLandTaxSale(market, 300, 100);
+    // Each cell pays 50: the baron 37.5 and 30, the crown 12.5 and, with the unheld land, 20.
+    expect(getLordPurses()["holding:2"]).toBeCloseTo(67.5, 2);
+    expect(state.treasury).toBeCloseTo(32.5, 2);
+    market.marketTreasury = { balance: 0, claims: { ruralGrain: 400, landTaxGrain: 200 } };
+    repayRuralGrainPayable(market, 200);
+    expect(market.marketTreasury).toMatchObject({ claims: { ruralGrain: 200, landTaxGrain: 100 } });
+    expect(getLordPurses()["holding:2"]! + state.treasury!).toBeCloseTo(200, 2);
+    expect(getRuralHouseholdWealth(market)).toBe(1100);
+    expect(settleLordsDues()).toMatchObject({ landTax: 200, landTaxDue: 300, tithe: 0 });
   });
 });

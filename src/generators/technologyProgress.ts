@@ -8,9 +8,12 @@
 
 import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
+import { getTimelineStage, TECHNOLOGY_PATHS, type TechnologyPath } from "@/data/technologyPaths";
 import { pow } from "@/simulation/deterministicMath";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { getErroneousAbandonmentRate, isErroneousKnowledgeEnabled } from "@/simulation/erroneousKnowledgeSettings";
-import { historicalPeriodIndex } from "@/types/historicalPeriod";
+import { areTechnologyArrivalsEnabled, getTechnologyArrivalYears } from "@/simulation/technologyArrivalSettings";
+import { HISTORICAL_PERIODS, historicalPeriodIndex } from "@/types/historicalPeriod";
 import {
   BRIDGE_SKEW_TECHNOLOGY_GATES,
   type BridgeSkewTier,
@@ -34,6 +37,7 @@ import {
 import { getWorldMoneyScale } from "@/utils/moneyScale";
 import { isStateInActiveConflict } from "./activeConflict";
 import { evaluateStateGremlinStatus } from "./gremlins";
+import { getArrivedStage, getBordersFromPorts, raiseToStage } from "./technologyArrival";
 import { getActiveTechnologyDefinitions, getTechnologyDefinition } from "./technologyDefinitions";
 import { getTechnologyDevelopmentSpeed } from "./technologyDevelopmentSpeed";
 import {
@@ -393,6 +397,11 @@ const GUNPOWDER_ERA2_START_STAGE_BY_PERIOD: Readonly<Partial<Record<HistoricalPe
   lateMedieval: "known",
   ageOfExploration: "demonstrated"
 };
+/**
+ * Saltpeter beds were worked across Europe by the 16th century, and the powder is made from them: a step ahead of the
+ * rest of the chain, but not older than the powder itself (docs/plan/technology-path-japan.md §2.4 B1).
+ */
+const SALTPETER_AGE_OF_EXPLORATION_STAGE: TechnologyStage = "adopted";
 const GUNPOWDER_ERA2_TECHNOLOGY_IDS: ReadonlySet<string> = new Set([
   "blackPowder",
   "cornedPowder",
@@ -487,6 +496,7 @@ const EARLY_PERIOD_START_STAGE: Readonly<Partial<Record<HistoricalPeriod, Readon
  * - Korea: gunpowder works under Choe Mu-seon from 1377.
  * - Japan: met Mongol bombs in 1274 but made little use of gunpowder before the arquebus of 1543,
  *   which the ageOfExploration period default already covers.
+ * A later period keeps what an earlier one gave, so no tradition starts it behind its own past.
  * Only applies when the world switch is on; earlier periods default it off (gunpowderEra.ts).
  */
 const GUNPOWDER_START_STAGE_BY_TRADITION: Readonly<
@@ -531,9 +541,14 @@ function applyGunpowderTraditionBias(
 ): TechnologyStage | undefined {
   if (!period || !GUNPOWDER_ERA2_TECHNOLOGY_IDS.has(def.id)) return start;
   const tradition = stateTraditionId(stateId);
-  const head = tradition ? GUNPOWDER_START_STAGE_BY_TRADITION[tradition]?.[period]?.[def.id] : undefined;
-  if (!head) return start;
-  return !start || technologyStageRank(head) > technologyStageRank(start) ? head : start;
+  const stagesByPeriod = tradition ? GUNPOWDER_START_STAGE_BY_TRADITION[tradition] : undefined;
+  if (!stagesByPeriod) return start;
+  let best = start;
+  for (const passed of HISTORICAL_PERIODS.slice(0, historicalPeriodIndex(period) + 1)) {
+    const head = stagesByPeriod[passed]?.[def.id];
+    if (head && (!best || technologyStageRank(head) > technologyStageRank(best))) best = head;
+  }
+  return best;
 }
 
 export const IRON_TOOLS_TECHNOLOGY_ID = "ironToolsAndDraftAnimals";
@@ -578,6 +593,9 @@ function applyIronlessTraditionCap(
 export function getPeriodStartStage(technologyId: string): TechnologyStage {
   const def = getTechnologyDefinition(technologyId);
   if (!def) return "locked";
+  const { currentYear } = simulationContext;
+  const timeline = getTechnologyPath(currentYear)?.timelines[technologyId];
+  if (timeline) return getTimelineStage(timeline, currentYear);
   return resolveStartStage(def, worldContext.options?.historicalPeriod) ?? "locked";
 }
 
@@ -640,6 +658,7 @@ function resolveStartStage(
     const override = period && GUNPOWDER_ERA2_START_STAGE_BY_PERIOD[period];
     if (override) return override;
   }
+  if (def.id === "saltpeterProduction" && period === "ageOfExploration") return SALTPETER_AGE_OF_EXPLORATION_STAGE;
   const early = period && EARLY_PERIOD_START_STAGE[period];
   if (early && Object.hasOwn(early, def.id)) return early[def.id];
   const frontierEra = period && HISTORICAL_PERIOD_FRONTIER_ERA[period];
@@ -650,13 +669,42 @@ function resolveStartStage(
   return def.startStage;
 }
 
+/** The live map's own course of technology, where its region has one (docs/plan/technology-path-japan.md §4.1). */
+function getTechnologyPath(year: number): TechnologyPath | undefined {
+  const path = TECHNOLOGY_PATHS[getEconomyRegionProfile()];
+  return path && year < path.until ? path : undefined;
+}
+
+/** What is left of the archers' levy beside the State's guns: all of it but where the map's path has guns replace bows. */
+export function getArcherLevyShare(stateId: number): number {
+  const replaced = getTechnologyPath(simulationContext.currentYear)?.archersReplacedByGuns ?? 0;
+  if (!replaced) return 1;
+  return 1 - replaced * getTechnologyAdoptionShare({ id: "massFirearms", minimum: "demonstrated" }, stateId);
+}
+
+/** Whether the map's region has its own course of technology, so that the period's own tables may run ahead of it. */
+export function followsTechnologyPath(year = simulationContext.currentYear): boolean {
+  return getTechnologyPath(year) !== undefined;
+}
+
+/** The stage a state starts with in the year: by the map's path, or by its period and the state's own bias. */
+function resolveStateStartStage(def: TechnologyDefinition, stateId: number, year: number): TechnologyStage | undefined {
+  const period = worldContext.options?.historicalPeriod;
+  const path = getTechnologyPath(year);
+  const timeline = path?.timelines[def.id];
+  if (timeline) return getTimelineStage(timeline, year);
+  const start = applyMaritimeStartBias(def, resolveStartStage(def, period), stateId);
+  // On a map with a path every state follows it, whatever its culture.
+  if (path) return start;
+  return applyIronlessTraditionCap(def, applyGunpowderTraditionBias(def, start, stateId, period), stateId, period);
+}
+
 /** Seed start-profile technologies for every live political state. */
 export function seedTechnologyStartProfile(year = simulationContext.currentYear): void {
   const tech = ensureTechnologyState();
   const gates = currentTechnologyWorldGates();
   const active = getActiveTechnologyDefinitions(gates);
   const states = worldContext.pack?.states ?? [];
-  const period = worldContext.options?.historicalPeriod;
   const byKey = new Map(tech.progress.map(p => [progressKey(p.technologyId, p.scope, p.ownerId), p]));
   const added: TechnologyProgress[] = [];
 
@@ -666,17 +714,7 @@ export function seedTechnologyStartProfile(year = simulationContext.currentYear)
       if (def.scope !== "state") continue;
       const key = progressKey(def.id, "state", state.i);
       if (byKey.has(key)) continue;
-      const start = applyIronlessTraditionCap(
-        def,
-        applyGunpowderTraditionBias(
-          def,
-          applyMaritimeStartBias(def, resolveStartStage(def, period), state.i),
-          state.i,
-          period
-        ),
-        state.i,
-        period
-      );
+      const start = resolveStateStartStage(def, state.i, year);
       const row: TechnologyProgress =
         !start || start === "locked"
           ? { technologyId: def.id, scope: "state", ownerId: state.i, stage: "locked", diffusion: 0 }
@@ -749,6 +787,7 @@ export function settleTechnologyAnnual(year = simulationContext.currentYear): bo
   });
 
   const byKey = new Map(tech.progress.map(p => [progressKey(p.technologyId, p.scope, p.ownerId), p]));
+  bringTechnologiesFromAbroad(year, byKey, liveStateIds, signalsByState);
   const liveHintKeys = collectLiveTechnologyHintKeys(year);
 
   for (const stateId of liveStateIds) {
@@ -803,6 +842,30 @@ export function settleTechnologyAnnual(year = simulationContext.currentYear): bo
   settleSupersededKnowledge(year, active, byKey, liveStateIds, signalsByState);
   writeStateMedicalDoctrines(liveStateIds, signalsByState);
   return true;
+}
+
+/** The year's arrivals from abroad, before the States' own progress (technologyArrival.ts). */
+function bringTechnologiesFromAbroad(
+  year: number,
+  byKey: Map<string, TechnologyProgress>,
+  liveStateIds: ReadonlySet<number>,
+  signalsByState: ReadonlyMap<number, TechnologySignals>
+): void {
+  const path = getTechnologyPath(year);
+  if (!path || !areTechnologyArrivalsEnabled()) return;
+  const yearsPerBorder = getTechnologyArrivalYears();
+  const borders = getBordersFromPorts(
+    worldContext.pack?.states ?? [],
+    liveStateIds,
+    id => (signalsByState.get(id)?.portCount ?? 0) > 0
+  );
+  for (const [stateId, hops] of borders)
+    for (const technologyId of Object.keys(path.fromAbroad)) {
+      const key = progressKey(technologyId, "state", stateId);
+      const entry = byKey.get(key);
+      const stage = entry && getArrivedStage(path, technologyId, year, hops * yearsPerBorder);
+      if (stage) byKey.set(key, raiseToStage(entry, stage, year));
+    }
 }
 
 /**

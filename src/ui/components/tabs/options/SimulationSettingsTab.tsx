@@ -31,9 +31,10 @@ import {
 import {
   applyEconomyPreset,
   detectEconomyPreset,
-  ECONOMY_PRESET_IDS,
-  type EconomyPresetId
+  type EconomyPresetId,
+  getEconomyPresetIds
 } from "@/simulation/economyPresets";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import {
   ERRONEOUS_ABANDONMENT_RATE_LIMITS,
   getErroneousAbandonmentRate,
@@ -240,6 +241,13 @@ import {
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
 import {
+  areTechnologyArrivalsEnabled,
+  getTechnologyArrivalYears,
+  setTechnologyArrivalsEnabled,
+  setTechnologyArrivalYears,
+  TECHNOLOGY_ARRIVAL_YEARS_LIMITS
+} from "@/simulation/technologyArrivalSettings";
+import {
   getTownAlePoorLiters,
   getTownAleTaxedShare,
   getTreelessTownAleWoodland,
@@ -310,8 +318,9 @@ export const SimulationSettingsTab: React.FC = () => {
     lock(key as string);
   };
 
+  const economyRegionProfile = useMapValue(getEconomyRegionProfile);
   const [marketSettings, setMarketSettingsState] = useState(getMarketSettings);
-  const activeEconomyPreset = detectEconomyPreset(marketSettings);
+  const activeEconomyPreset = detectEconomyPreset(marketSettings, economyRegionProfile);
   const updateMarketSetting = (key: keyof MarketSettings, value: string) => {
     const number = Number(value);
     if (Number.isFinite(number)) setMarketSettingsState(setMarketSettings({ [key]: number }));
@@ -343,6 +352,8 @@ export const SimulationSettingsTab: React.FC = () => {
   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
+  const [technologyArrivals, setTechnologyArrivalsState] = useState(areTechnologyArrivalsEnabled);
+  const [technologyArrivalYears, setTechnologyArrivalYearsState] = useState(getTechnologyArrivalYears);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
   const [erroneousAbandonmentRate, setErroneousAbandonmentRateState] = useState(getErroneousAbandonmentRate);
   const generationSpacing = getMarketGenerationSpacing(
@@ -362,6 +373,11 @@ export const SimulationSettingsTab: React.FC = () => {
       <p data-tip={t("simulation.headingTip")}>{t("simulation.heading")}</p>
       <table>
         <tbody>
+          <tr data-tip={t("simulation.economyRegionTip")}>
+            <td />
+            <td>{t("generation.economyRegion")}</td>
+            <td colSpan={2}>{t(`generation.economyRegions.${economyRegionProfile}`)}</td>
+          </tr>
           <tr data-tip={t("simulation.economyPresetTip")}>
             <td />
             <td>
@@ -376,7 +392,7 @@ export const SimulationSettingsTab: React.FC = () => {
                   if (id !== "custom") setMarketSettingsState(applyEconomyPreset(id as EconomyPresetId));
                 }}
               >
-                {ECONOMY_PRESET_IDS.map(id => (
+                {getEconomyPresetIds(economyRegionProfile).map(id => (
                   <option key={id} value={id}>
                     {t(`simulation.economyPreset_${id}`)}
                   </option>
@@ -553,6 +569,35 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={v =>
                   setStoredMapSetting("technologyRequirementEase", clampTechnologyRequirementEase(v), true)
                 }
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("simulation.technologyArrivalsTip")}>
+            <td />
+            <td>
+              <label htmlFor="technologyArrivals">{t("simulation.technologyArrivals")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="technologyArrivals"
+                type="checkbox"
+                checked={technologyArrivals}
+                onChange={e => setTechnologyArrivalsState(setTechnologyArrivalsEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.technologyArrivalYearsTip")}>
+            <td />
+            <td>{t("simulation.technologyArrivalYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="technologyArrivalYears"
+                min={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.min}
+                max={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.max}
+                step={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.step}
+                value={technologyArrivalYears}
+                onChange={v => setTechnologyArrivalYearsState(setTechnologyArrivalYears(Number(v)))}
               />
             </td>
           </tr>
@@ -1812,6 +1857,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.ruralSpendElasticityBelow.step}
                 value={marketSettings.ruralSpendElasticityBelow}
                 onChange={v => updateMarketSetting("ruralSpendElasticityBelow", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ruralTownNeedStapleKgTip")}>
+            <td />
+            <td>{t("simulation.ruralTownNeedStapleKg")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ruralTownNeedStapleKg"
+                min={MARKET_SETTING_LIMITS.ruralTownNeedStapleKg.min}
+                max={MARKET_SETTING_LIMITS.ruralTownNeedStapleKg.max}
+                step={MARKET_SETTING_LIMITS.ruralTownNeedStapleKg.step}
+                value={marketSettings.ruralTownNeedStapleKg}
+                onChange={v => updateMarketSetting("ruralTownNeedStapleKg", v)}
               />
             </td>
           </tr>
@@ -4136,6 +4195,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.lordsRentIncomeShare.step}
                 value={marketSettings.lordsRentIncomeShare}
                 onChange={v => updateMarketSetting("lordsRentIncomeShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.landTaxHarvestShareTip")}>
+            <td />
+            <td>{t("simulation.landTaxHarvestShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landTaxHarvestShare"
+                min={MARKET_SETTING_LIMITS.landTaxHarvestShare.min}
+                max={MARKET_SETTING_LIMITS.landTaxHarvestShare.max}
+                step={MARKET_SETTING_LIMITS.landTaxHarvestShare.step}
+                value={marketSettings.landTaxHarvestShare}
+                onChange={v => updateMarketSetting("landTaxHarvestShare", v)}
               />
             </td>
           </tr>

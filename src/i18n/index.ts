@@ -38,15 +38,18 @@ export const CATALOG_FILES = {
 const initialLanguage = getInitialLanguage();
 setDocumentLanguage(initialLanguage);
 
-void i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.en)) },
-    ja: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.ja)) }
-  },
-  lng: initialLanguage,
-  fallbackLng: "en",
-  interpolation: { escapeValue: false }
-});
+void i18n
+  .use(initReactI18next)
+
+  .init({
+    resources: {
+      en: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.en)) },
+      ja: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.ja)) }
+    },
+    lng: initialLanguage,
+    fallbackLng: "en",
+    interpolation: { escapeValue: false }
+  });
 
 export function changeLanguage(language: SupportedLanguage): Promise<void> {
   if (typeof localStorage !== "undefined") localStorage.setItem(LANGUAGE_STORAGE_KEY, language);

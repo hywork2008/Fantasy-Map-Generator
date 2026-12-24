@@ -54,6 +54,21 @@ describe("generateSubsistenceCapacity", () => {
     expect(getLivelihoodKind(livelihood?.[3])).toBe("foraging");
   });
 
+  it("counts the fields alone, cleared or not, where the ration is grain alone", () => {
+    const europe = createWorld();
+    generateSubsistenceCapacity(europe);
+    const japan = createWorld();
+    japan.options = { economyRegionProfile: "japanSengoku" } as WorldContext["options"];
+    japan.pack.cells.forestCover = new Float32Array([0, 0, 0, 0.8, 0]);
+    generateSubsistenceCapacity(japan);
+
+    // Too cold for any crop: the fishing coast fed people in Europe, and feeds none without grain.
+    expect(europe.pack.cells.subsistenceCapacity?.[1]).toBeGreaterThan(30);
+    expect(japan.pack.cells.subsistenceCapacity?.[1]).toBe(0);
+    expect(Array.from(japan.pack.cells.subsistenceNonAgriculturalCapacity!)).toEqual([0, 0, 0, 0, 0]);
+    expect(japan.pack.cells.subsistenceCapacity?.[0]).toBeGreaterThan(0);
+  });
+
   it("does not fabricate irrigation from an adjacent river without flow", () => {
     const isolated = createWorld();
     const watered = createWorld();

@@ -2,7 +2,8 @@
  * A market's claims: what it owes (docs/plan/economy/advance-time-economy-pipeline.md §4.4) and the livestock salt
  * its farms owe it.
  *
- * - The farms, for grain bought on credit (`ruralGrain`; `titheGrain` is the parishes' part of it), for hay
+ * - The farms, for grain bought on credit (`ruralGrain`; `titheGrain` is the parishes' part of it,
+ *   `landTaxGrain` the lords'), for hay
  *   (`ruralHay`) and for wool, honey and fibres (`ruralGoods`).
  * - The towns, for consigned goods that have sold (`craft`, by town then good, as [units, worth]).
  * - The saltworks, for salt bought on credit (`salt`, by saltworks id).
@@ -26,7 +27,7 @@ import { getMarketSettings, isGrainRepaymentMonth } from "@/simulation/marketSet
 import { postMarketCash } from "./accounts";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
-import { creditTitheGrainSale } from "./lordsDues";
+import { creditLandTaxSale, creditTitheGrainSale } from "./lordsDues";
 import type { Market, MarketClaims, MarketTreasury } from "./marketTypes";
 import { getGrainTradeOwed, MerchantTradeCapital, repayGrainTradePayables } from "./merchantTradeCapital";
 import type { Saltworks } from "./saltLogisticsTypes";
@@ -36,6 +37,7 @@ import { getSaltOwnerAccount } from "./saltOwnership";
 export type ScalarClaim =
   | "ruralGrain"
   | "titheGrain"
+  | "landTaxGrain"
   | "ruralHay"
   | "ruralGoods"
   | "ruralSaltReceivable"
@@ -160,25 +162,35 @@ export function sumClaims(
   return total;
 }
 
-/** The farms' grain credit and the parishes' part of it, after a farmgate purchase not fully paid in cash. */
-export function accrueFarmgateCredit(treasury: MarketTreasury, unpaid: number, titheOwed: number, cap: number): void {
+/** The farms' grain credit and the parishes' and lords' parts of it, after a farmgate purchase not fully paid in cash. */
+export function accrueFarmgateCredit(
+  treasury: MarketTreasury,
+  unpaid: number,
+  titheOwed: number,
+  cap: number,
+  landTaxOwed = 0
+): void {
   writeClaim(treasury, "ruralGrain", rn(readClaim(treasury, "ruralGrain")! + unpaid, 2));
   if (titheOwed > 0) writeClaim(treasury, "titheGrain", rn((readClaim(treasury, "titheGrain") ?? 0) + titheOwed, 2));
+  if (landTaxOwed > 0)
+    writeClaim(treasury, "landTaxGrain", rn((readClaim(treasury, "landTaxGrain") ?? 0) + landTaxOwed, 2));
   // Grain on credit that has not sold within about a year (given to penniless farm families, milled, spoiled) is no
   // longer owed: the debt is a claim, not money, and without this cap it grew without bound
-  // (docs/plan/initial-wealth-calibration.md §5.2). The written-off credit falls on the parish and the families by
+  // (docs/plan/initial-wealth-calibration.md §5.2). The written-off credit falls on parish, lords and families by
   // their shares of it.
   const grain = readClaim(treasury, "ruralGrain")!;
   if (grain > cap) {
     const tithe = readClaim(treasury, "titheGrain");
     if (tithe) writeClaim(treasury, "titheGrain", rn((tithe * cap) / grain, 2));
+    const landTax = readClaim(treasury, "landTaxGrain");
+    if (landTax) writeClaim(treasury, "landTaxGrain", rn((landTax * cap) / grain, 2));
     writeClaim(treasury, "ruralGrain", cap);
   }
 }
 
 /**
- * Repays `repay` of the market's grain credit: the parish's part, by its share of what is owed, to the parish purse,
- * the rest to the farm families. The caller has taken the cash from the market.
+ * Repays `repay` of the market's grain credit: the parish's and the lords' parts, by their shares of what is owed, to
+ * the parish purse and the lords of the land, the rest to the farm families. The caller has taken the cash from the market.
  */
 export function repayRuralGrainPayable(market: Market, repay: number): void {
   const treasury = market.marketTreasury;
@@ -188,10 +200,15 @@ export function repayRuralGrainPayable(market: Market, repay: number): void {
   const tithe = readClaim(treasury, "titheGrain");
   const titheOwed = Math.min(Math.max(0, tithe ?? 0), owedNow);
   const toParish = owedNow > 0 ? rn(Math.min(titheOwed, (repay * titheOwed) / owedNow), 2) : 0;
+  const landTax = readClaim(treasury, "landTaxGrain");
+  const landTaxOwed = Math.min(Math.max(0, landTax ?? 0), rn(owedNow - titheOwed, 2));
+  const toLords = landTaxOwed > 0 ? rn(Math.min(landTaxOwed, repay - toParish, (repay * landTaxOwed) / owedNow), 2) : 0;
   writeClaim(treasury, "ruralGrain", rn(grain - repay, 2));
   if (tithe !== undefined) writeClaim(treasury, "titheGrain", rn(titheOwed - toParish, 2));
   if (toParish > 0) creditTitheGrainSale(market, 0, toParish);
-  creditRuralHouseholdWealth(market, rn(repay - toParish, 2), "rural.grainRepay");
+  if (landTax !== undefined) writeClaim(treasury, "landTaxGrain", rn(landTaxOwed - toLords, 2));
+  if (toLords > 0) creditLandTaxSale(market, 0, toLords);
+  creditRuralHouseholdWealth(market, rn(repay - toParish - toLords, 2), "rural.grainRepay");
 }
 
 /** Pays the farms up to `amount` of the hay the market owes them; returns what it paid. */
@@ -456,7 +473,7 @@ export function addRuralGoodsReceivable(market: Market, amount: number): void {
 /** Moves the farms' claims on a dissolved market to the one absorbing it (the other claims move with the treasury). */
 export function mergeClaims(from: MarketTreasury, target: MarketTreasury): void {
   writeClaim(target, "ruralGrain", rn(readClaim(target, "ruralGrain")! + readClaim(from, "ruralGrain")!, 2));
-  for (const kind of ["titheGrain", "ruralHay", "ruralGoods"] as const) {
+  for (const kind of ["titheGrain", "landTaxGrain", "ruralHay", "ruralGoods"] as const) {
     const value = readClaim(from, kind);
     if (value) writeClaim(target, kind, rn((readClaim(target, kind) ?? 0) + value, 2));
   }

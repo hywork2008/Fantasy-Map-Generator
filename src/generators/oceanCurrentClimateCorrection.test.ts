@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { BRITAIN_REGION } from "@/data/earthRegions";
 import type { OceanCurrentClimateRaster } from "@/data/oceanCurrentClimateRaster";
+import { isEarthRegionWindow } from "./earthRegionWindow";
 import {
   computeOceanCurrentAnnualOffset,
   getOceanCurrentClimateStatus,
-  isOceanCurrentClimateAnchored,
   listOceanCurrentEffectsNearWindow,
   loadOceanCurrentClimateRaster,
   normalizeOceanCurrentClimate,
@@ -70,11 +70,11 @@ describe("ocean current climate correction", () => {
   });
 
   it("is anchored only on the region's own unmoved, unscoped window", () => {
-    expect(isOceanCurrentClimateAnchored("britain", BRITAIN_WINDOW)).toBe(true);
-    expect(isOceanCurrentClimateAnchored("britain", { ...BRITAIN_WINDOW, latN: 62, latS: 49.3 })).toBe(false);
+    expect(isEarthRegionWindow("britain", BRITAIN_WINDOW)).toBe(true);
+    expect(isEarthRegionWindow("britain", { ...BRITAIN_WINDOW, latN: 62, latS: 49.3 })).toBe(false);
     // A Province-scope window around the same centre is much narrower.
-    expect(isOceanCurrentClimateAnchored("britain", { latN: 56, latS: 54.7, lonW: -5, lonE: -3.5 })).toBe(false);
-    expect(isOceanCurrentClimateAnchored(undefined, BRITAIN_WINDOW)).toBe(false);
+    expect(isEarthRegionWindow("britain", { latN: 56, latS: 54.7, lonW: -5, lonE: -3.5 })).toBe(false);
+    expect(isEarthRegionWindow(undefined, BRITAIN_WINDOW)).toBe(false);
   });
 
   it("explains why the correction is inactive", () => {

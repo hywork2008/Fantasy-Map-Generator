@@ -23,7 +23,9 @@ export const CADENCE_PHASE = {
   escortAnonRoundDays: "escortAnonRoundDays",
   escortBoardRefreshDays: "escortBoardRefreshDays",
   /** Next market-flow diagnostics cycle index. */
-  flowCycleIndex: "flowCycleIndex"
+  flowCycleIndex: "flowCycleIndex",
+  /** The month (year × 12 + month) whose funerals last drew their materials. */
+  funeralDrawMonth: "funeralDrawMonth"
 } as const;
 
 export type CadencePhaseKey = (typeof CADENCE_PHASE)[keyof typeof CADENCE_PHASE];

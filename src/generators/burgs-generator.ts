@@ -62,6 +62,7 @@ import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { populationWindowMeters } from "@/utils/requiredSiteBounds";
 import { yieldToEventLoop } from "@/utils/yieldToEventLoop";
 import { buildBurgDemographics, MINING_TOWN_GROUP } from "./burgDemographics";
+import { allowsTowns, fitTownsToRegionPeople, getEarthRegionPeople } from "./earthRegionPeople";
 import { COA, type Emblem } from "./emblem/generator";
 import { NON_NAVIGABLE_LAKE_GROUPS } from "./features";
 import {
@@ -1546,6 +1547,7 @@ class BurgModule {
     const populatedCells = cells.i.filter(
       i =>
         cells.culture[i] &&
+        allowsTowns(this.worldContext, i) &&
         (plannedNodeByCell.has(i) || cells.pop[i] > 0 || (preservesLegacyCandidates && cells.s[i] > 0))
     );
     if (!populatedCells.length) {
@@ -2290,9 +2292,21 @@ class BurgModule {
 
     const strategicContext = this.computeStrategicContext(pack, options.year ?? 0);
 
+    // A region with its own town sizes needs every town's people before their features are drawn.
+    const fitsTowns = getEarthRegionPeople(worldContext) !== undefined;
+    if (fitsTowns) {
+      for (const burg of pack.burgs) if (burg.i && !burg.removed && !burg.lock) this.definePopulation(burg);
+      fitTownsToRegionPeople(worldContext, (burg, factor) => {
+        burg.population = rn((burg.population ?? 0) * factor, 3);
+        const capacity = rn((burg.demographics?.capacity ?? 0) * factor, 3);
+        delete burg.demographics;
+        this.applyDemographics(burg, capacity);
+      });
+    }
+
     pack.burgs.forEach(burg => {
       if (!burg.i || burg.removed || burg.lock) return;
-      this.definePopulation(burg);
+      if (!fitsTowns) this.definePopulation(burg);
       this.defineEmblem(burg);
       this.defineFeatures(burg, strategicContext);
     });

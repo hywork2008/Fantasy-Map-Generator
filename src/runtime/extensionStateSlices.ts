@@ -643,6 +643,19 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
       }
     }
   }
+  if (slice.smelterOreDemand !== undefined) {
+    const demand = slice.smelterOreDemand;
+    if (typeof demand !== "object" || demand === null || Array.isArray(demand)) {
+      throw new Error("Archive simulation.extensions.economy.smelterOreDemand must be a record");
+    }
+    for (const [marketId, byGood] of Object.entries(demand as Record<string, unknown>)) {
+      if (typeof byGood !== "object" || byGood === null || !Object.values(byGood).every(Array.isArray)) {
+        throw new Error(
+          `Archive simulation.extensions.economy.smelterOreDemand.${marketId} must list the furnaces' bids by good`
+        );
+      }
+    }
+  }
   if (slice.navyWagesOwed !== undefined) {
     const owed = slice.navyWagesOwed;
     if (typeof owed !== "object" || owed === null || Array.isArray(owed)) {

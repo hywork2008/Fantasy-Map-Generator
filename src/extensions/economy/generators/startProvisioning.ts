@@ -9,6 +9,7 @@ import { getEconomySlice } from "@/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "@/extensions/economy/context/trade";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { seedStartHousing } from "./constructionEmployment";
 import { DevelopmentPotential } from "./developmentPotential";
 import { isGoodEnabled } from "./goods-generator";
@@ -21,6 +22,7 @@ import {
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile
 } from "./textileDemand";
+import { getLinenWardrobeShare } from "./textileHouseholdPolicy";
 import { isUnadvancedWorld } from "./worldBirthHerds";
 
 /** Saved in the economy slice once a world's start stock is seeded. */
@@ -51,8 +53,13 @@ export function settleStartProvisioning(): boolean {
 
 function seedStartTextileStock(): void {
   const enabled = (name: string) => getGoods().find(good => good.name === name && isGoodEnabled(good));
-  // The ordinary household garment; dearer linen and wool clothes come from the textile chains.
-  const garments = enabled("Garments") ?? enabled("Wool Garments") ?? enabled("Linen Garments");
+  // The ordinary household garment; dearer linen and wool clothes come from the textile chains. Where linen is
+  // most of what people wear, as hemp was in Japan, a stock of the other clothes would only keep it from being made.
+  const garments =
+    (getLinenWardrobeShare() > 0.5 ? enabled(goodInRole("Linen Garments")) : undefined) ??
+    enabled("Garments") ??
+    enabled("Wool Garments") ??
+    enabled(goodInRole("Linen Garments"));
   const blankets = enabled("Wool Blankets");
   for (const market of getMarkets()) {
     if (garments) {

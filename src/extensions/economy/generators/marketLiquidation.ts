@@ -40,7 +40,7 @@ import {
   postUrbanHouseholdCash
 } from "./accounts";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
-import { parishPurseKey } from "./lordsDues";
+import { parishPurseKey, payLandlords } from "./lordsDues";
 import { reportMarketHoldingsGone } from "./marketDissolution";
 import type { Market, MarketTreasury } from "./marketTypes";
 import { liquidateTradeCapital } from "./merchantTradeCapital";
@@ -76,8 +76,9 @@ function listCreditors(market: Market, treasury: MarketTreasury): Creditor[] {
   };
   const grain = positive(readClaim(treasury, "ruralGrain"));
   const tithe = Math.min(grain, positive(readClaim(treasury, "titheGrain")));
+  const landTax = Math.min(grain - tithe, positive(readClaim(treasury, "landTaxGrain")));
   if (farms) {
-    creditors.push({ owed: grain - tithe, pay: toFarms });
+    creditors.push({ owed: grain - tithe - landTax, pay: toFarms });
     creditors.push({ owed: positive(readClaim(treasury, "ruralHay")), pay: toFarms });
     creditors.push({ owed: positive(readClaim(treasury, "ruralGoods")), pay: toFarms });
   }
@@ -85,6 +86,7 @@ function listCreditors(market: Market, treasury: MarketTreasury): Creditor[] {
     owed: tithe,
     pay: amount => postLordPurseCash(getLordPurses(), parishPurseKey(market.i), amount, CHANNEL, null)
   });
+  creditors.push({ owed: landTax, pay: amount => payLandlords(market, amount, CHANNEL) });
 
   const burgs = getWorldContext().pack.burgs as Burg[];
   for (const [burgId, byGood] of Object.entries(craftClaims(treasury) ?? {})) {

@@ -36,6 +36,7 @@ import { postBurgCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
 import { reviewExtractionCrews } from "./basicEmployment";
+import { isBrewedDrink } from "./brewedDrinks";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { creditHouseholdWealth, syncBurgMarketLedgers } from "./burgMarketLedgers";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
@@ -65,6 +66,7 @@ import { settleCropResiduePreparation } from "./cropResidueSettlement";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getCurryingTallow } from "./curryingTallow";
 import { ExportStaging } from "./exportStaging";
+import { isMadeToOrder } from "./firearmSupply";
 import { isReturnedCaskDrink } from "./foodLots";
 import { hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import {
@@ -89,6 +91,7 @@ import {
 } from "./footwearDemand";
 import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
+import { settleSaltpeterImport } from "./saltpeterImport";
 // Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
 import "./forgeCharcoalFloor";
 // Registers the brick the towns' builders lay as the brickmakers' floor.
@@ -771,7 +774,7 @@ export class ProductionModule {
       for (const record of getBurgProductionRecords(burg)) {
         if (!isMfgRecord(record)) continue;
         const name = Goods.get(record.goodId)?.name;
-        if (name === "Beer") beerLots += record.units;
+        if (name && isBrewedDrink(name)) beerLots += record.units;
         else if (name === "Barrels") barrelLots += record.units;
       }
       const selling = getDrinkSellingWorkPoints(beerLots, barrelLots, rate);
@@ -961,7 +964,7 @@ export class ProductionModule {
     // Beer has a bounded household-demand headroom, so daily-beverage priority cannot produce an
     // export stockpile. It needs this early pass because staple Grain otherwise already satisfies
     // generic food demand before a brewer can be selected.
-    const dailyBeverageGoods = productiveGoods.filter(good => good.name === "Beer");
+    const dailyBeverageGoods = productiveGoods.filter(good => isBrewedDrink(good.name));
     const priorityGoods = [...preservationGoods, ...preservationIngredientGoods, ...dailyBeverageGoods];
 
     return {
@@ -1038,7 +1041,7 @@ export class ProductionModule {
 
   /**
    * Seeds this cycle's per-good calibrated lot targets (docs/plan/craft-demand-calibration.md
-   * §3.5). Empty unless applyCalibration is on. Only goods with a GOOD_DEMAND_CALIBRATION row are
+   * §3.5). Empty unless applyCalibration is on. Only goods with a demand calibration row are
    * tracked — every other good keeps runWorkerLoop()'s pre-PR-3, uncapped batching behavior.
    */
   private buildRemainingCalibratedLots(
@@ -1079,7 +1082,19 @@ export class ProductionModule {
     const market = Markets.get(marketId);
     for (const good of index.productiveGoods) {
       const row = getGoodDemandCalibration(good.name);
-      if (!row) continue;
+      if (!row) {
+        if (isMadeToOrder(good.name)) {
+          const ordered =
+            militaryOrder(good.i) +
+            procurementOrder(good.i) +
+            (marketLaborPeople > 0
+              ? ((market?.merchantOrderLots?.[good.i] ?? 0) * laborPeopleBurg) / marketLaborPeople
+              : 0);
+          remainingCalibratedLots.set(good.i, ordered);
+          if (ordered > 0) orderedCalibratedLots.set(good.i, ordered);
+        }
+        continue;
+      }
       // Pine-forest kilns burn the market's Tar, the shipyards' and cartwrights' orders included
       // (forest-tar-kilns.md §3.4).
       if (good.name === "Tar" && hasForestTarKilns(market)) continue;
@@ -2068,7 +2083,7 @@ export class ProductionModule {
         creditHouseholdWealth(state.burg.i, reuseBill, "craft.reuse");
       }
     }
-    if (good.name === "Wine" || good.name === "Beer" || isReturnedCaskDrink(good.name)) {
+    if (good.name === "Wine" || isBrewedDrink(good.name) || isReturnedCaskDrink(good.name)) {
       const barrelIngredient = ingredients.find(ingredient => Goods.get(ingredient.goodId)?.name === "Barrels");
       const replacementCasks = produced * (barrelIngredient?.amount ?? 0);
       if (good.name === "Wine") recordWineCaskFilling(state.market, produced, replacementCasks);
@@ -3243,7 +3258,7 @@ type BurgProductionState = {
   strategicLaborMarket: LaborMarket | undefined;
   /**
    * This cycle's remaining calibrated monthly lot target, by goodId, for every good with a
-   * GOOD_DEMAND_CALIBRATION row (craftDemandCalibration.ts). Empty when applyCalibration is off.
+   * demand calibration row (craftDemandCalibration.ts). Empty when applyCalibration is off.
    * A good absent from this map has no calibrated cap — runWorkerLoop() falls back to its
    * pre-PR-3 behavior for it (docs/plan/craft-demand-calibration.md §3.5).
    */
@@ -3798,6 +3813,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         tick: "production:byproductExport",
         cancelCheckBefore: true,
         run: () => settleByproductExport()
+      },
+      {
+        id: "settleSaltpeterImport",
+        moves: ["goods"],
+        tick: "production:saltpeterImport",
+        run: () => settleSaltpeterImport()
       },
       {
         id: "settleLivestockFeed",

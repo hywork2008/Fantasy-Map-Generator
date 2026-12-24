@@ -23,6 +23,11 @@ export interface StapleCropProfile {
    * (docs/plan/crop-acreage-shares.md §4.3). Missing = every period.
    */
   readonly firstPeriod?: HistoricalPeriod;
+  /**
+   * Work-days a sown hectare takes from ploughing to threshing, counted at the crop's own yield. Missing =
+   * the shared field labour of European grain (FIELD_LABOUR_DAYS_PER_HECTARE), which scales with the yield.
+   */
+  readonly labourDaysPerHectare?: number;
 }
 
 export interface ClimateRange {

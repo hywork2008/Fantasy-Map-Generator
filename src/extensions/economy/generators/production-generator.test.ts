@@ -1076,6 +1076,44 @@ describe("linen clothing preparation", () => {
     expect(state.inventory[2]).toBeCloseTo(result.yieldLots, 8);
   });
 
+  it("makes guns and cannon to order only", () => {
+    const good = (i: number, name: string): Good => ({
+      i,
+      name,
+      value: 290,
+      tags: [],
+      unit: "lot",
+      icon: "",
+      color: ""
+    });
+    const goods = [good(1, "Matchlock"), good(2, "Artillery"), good(3, "Instruments")];
+    setGoods(goods);
+    Goods.sync();
+    setMarkets([{ i: 1, centerBurgId: 1, goods: {}, merchantOrderLots: { 1: 4 } }] as never);
+    Markets.sync();
+    const planner = new ProductionModule() as unknown as {
+      worldContext: unknown;
+      getUrbanPopulationOfMarket(id: number): number;
+      buildRemainingCalibratedLots(
+        burg: unknown,
+        population: number,
+        index: unknown,
+        marketId: number
+      ): { remainingCalibratedLots: Map<number, number> };
+    };
+    planner.getUrbanPopulationOfMarket = () => 10;
+    setEconomyCalibrationState({ applyCalibration: true });
+    const { remainingCalibratedLots } = planner.buildRemainingCalibratedLots(
+      { i: 1 },
+      5,
+      { productiveGoods: goods },
+      1
+    );
+    expect(remainingCalibratedLots.get(1)).toBeCloseTo(2, 6); // Half the market's town people, half its merchants' order.
+    expect(remainingCalibratedLots.get(2)).toBe(0);
+    expect(remainingCalibratedLots.has(3)).toBe(false);
+  });
+
   it("shares the basic clothing production ceiling without touching luxury apparel", () => {
     const good = (i: number, name: string): Good => ({
       i,

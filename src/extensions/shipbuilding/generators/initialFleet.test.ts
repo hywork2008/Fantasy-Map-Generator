@@ -13,7 +13,8 @@ import {
   SEABORNE_LANDING_REMNANT_MAX,
   seedInitialFleets,
   splitHullsByOwner,
-  unitHash
+  unitHash,
+  withoutGalleons
 } from "./initialFleet";
 import { STARTER_GUIDELINES } from "./initialFleetTables";
 import { clearShipyardQueues, getCompletedHulls, getHulls, getStateTechPoints } from "./shipyardQueue";
@@ -365,4 +366,12 @@ describe("seedInitialFleets integration", () => {
     expect(map.has(0)).toBe(false);
     expect(map.get(1)?.length).toBe(1);
   });
+});
+
+it("puts caravels in the place of galleons a State cannot build, in a fleet of the same size", () => {
+  const plan = planStateFleet("ageOfExploration", "oceanic_empire", 8, 3);
+  expect(plan.galleon).toBeGreaterThan(0);
+  const capped = withoutGalleons(plan);
+  expect(capped).toMatchObject({ galleon: 0, caravel: plan.caravel + plan.galleon, total: plan.total });
+  expect(capped.maxTechPointsRequired).toBeLessThan(plan.maxTechPointsRequired);
 });

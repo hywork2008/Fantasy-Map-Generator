@@ -22,6 +22,7 @@ import {
 } from "./biomeAssignment";
 import { initializeBiomeAttributes } from "./biomeAttributes";
 import { assignCoastalHabitats } from "./coastalHabitatAssignment";
+import { isUndrainedLand } from "./earthRegionPeople";
 import { lavaFlowLandCells } from "./volcanicTerrain";
 
 class BiomesModule {
@@ -95,7 +96,10 @@ class BiomesModule {
         volcanicActive: Boolean(gridVolcanicActive?.[gridReference[cellId]]),
         lavaFlow: lavaFlowCells.has(cellId)
       };
-      pack.cells.biomeCode[cellId] = this.resolveBiomeCode(climate, assignmentOptions);
+      pack.cells.biomeCode[cellId] =
+        height >= this.MIN_LAND_HEIGHT && isUndrainedLand(this.worldContext, cellId)
+          ? (getBiomeCode(this.worldContext.biomesData, "wetland") ?? 0)
+          : this.resolveBiomeCode(climate, assignmentOptions);
     }
 
     // Coastal / nearshore attributes (independent of climate biome)

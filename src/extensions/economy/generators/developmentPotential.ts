@@ -23,6 +23,7 @@ import {
   getMarkets,
   getMigratableAdults,
   getMineralDeposits,
+  getRiverResidualFlow,
   getRuralFoodCapacity,
   getRuralReleasePressure,
   getSeasonalLaborShortage,
@@ -83,7 +84,7 @@ import {
 } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
 import { withFrozenClimateInputs } from "@/generators/climateInputScope";
-import { getGrainRation } from "@/generators/grainRation";
+import { getGrainRation, isRationGrainOnly } from "@/generators/grainRation";
 import { isInitialLandUsePending, resolveStaticLandUseInputs } from "@/generators/landUse";
 import { type ClearanceCellInput, requiredFieldAreaHectares } from "@/generators/settlementClearance";
 import { markRepairAtVersion } from "@/simulation/loadRepairs";
@@ -92,6 +93,8 @@ import {
   type AgriculturalLandProfile,
   advanceAgriculturalSoils,
   calculateAgriculturalLandProfile,
+  getCroplandConstraints,
+  getPotentialFieldAreaHectares,
   IRRIGATION_ANNUAL_WATER_PER_FLUX,
   reconcileForestClearanceForAgriculture,
   WORKABLE_DAYS_PER_ADULT
@@ -489,6 +492,17 @@ export class DevelopmentPotentialModule {
     return changed;
   }
 
+  /**
+   * Puts the saved post-withdrawal flows back on a loaded map's rivers: the load works their depths out anew from the
+   * natural flow alone (loadedWorld.ts), which left them deeper than in the map that was saved.
+   */
+  restoreRiverResidualFlows(): void {
+    applyRiverResidualFlows(getWorldContext(), {
+      residualFlowByCell: getRiverResidualFlow(),
+      annualWaterPerFlux: IRRIGATION_ANNUAL_WATER_PER_FLUX
+    });
+  }
+
   private storeAgriculture(world: WorldContext, agriculture: AgriculturalLandProfile): RuralOccupationAllocation {
     setFoodPotential(agriculture.foodPotential);
     setCultivableArea(agriculture.cultivableArea);
@@ -517,10 +531,19 @@ export class DevelopmentPotentialModule {
     // Only the fields the residents can work feed a settled rural population
     // (docs/plan/farm-labour-calibration.md §9).
     // Wet-land fields feed only the grain part of their people's diet; herds feed the rest.
-    const fieldCapacity = agriculture.labourLimitedFoodCapacity.map(
-      (capacity, cellId) =>
-        capacity * getWetPastoralFieldCapacityMultiplier(world.pack.cells, cellId, agriculture.ruralFoodCapacity)
-    );
+    // Where the ration is grain alone the fields are the whole capacity, so they count the land still to be cleared;
+    // today's fields are sized to today's people and would leave them no room to grow (population-japan.md §6.3).
+    const drainage = isRationGrainOnly() ? getFieldDrainage() : undefined;
+    const fieldCapacity = agriculture.labourLimitedFoodCapacity.map((capacity, cellId) => {
+      if (!drainage)
+        return (
+          capacity * getWetPastoralFieldCapacityMultiplier(world.pack.cells, cellId, agriculture.ruralFoodCapacity)
+        );
+      const constraints = getCroplandConstraints(world, cellId);
+      const cleared = agriculture.cultivableArea[cellId];
+      if (!constraints || !(cleared > 0)) return capacity;
+      return capacity * Math.max(1, getPotentialFieldAreaHectares(constraints, drainage[cellId] ?? 0) / cleared);
+    });
     reconcileSubsistenceCapacityFromFood(world.pack.cells, fieldCapacity);
 
     // The calendar allocator combines staple fields and all resident rural occupations before it

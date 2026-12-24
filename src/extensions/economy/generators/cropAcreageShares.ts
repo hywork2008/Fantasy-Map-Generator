@@ -5,22 +5,11 @@
  */
 
 import { pow } from "@/simulation/deterministicMath";
-
-/** Climate bands of crop-acreage-shares.md §4.1.1, close to the Köppen boundaries. */
-export type CropClimateBand =
-  | "polar"
-  | "arid"
-  | "tropical"
-  | "mediterranean"
-  | "humidSubtropical"
-  | "boreal"
-  | "continental"
-  | "temperateWarm"
-  | "temperateCool"
-  | "wetMaritime";
-
-/** Shares of the sown area, by crop good name. Each row sums to 100. */
-type AcreageTable = Readonly<Record<string, number>>;
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { byEconomyRegion } from "@/simulation/regionalNeeds";
+import type { AcreageByBand, AcreageTable, CropClimateBand } from "@/types/cropAcreage";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
 
 /**
  * England 1300, demesne and peasant land together (Broadberry et al., British Economic Growth,
@@ -69,7 +58,8 @@ const MEDITERRANEAN: AcreageTable = {
  */
 const WET_MARITIME: AcreageTable = { Oats: 50, Barley: 20, Wheat: 20, Rye: 3, Peas: 3.5, "Broad Beans": 3.5 };
 
-const TABLE_BY_BAND: Partial<Record<CropClimateBand, AcreageTable>> = {
+/** The European tables; another economy region brings its own (economyRegionData.ts `fieldCropping`). */
+const TABLE_BY_BAND: AcreageByBand = {
   wetMaritime: WET_MARITIME,
   temperateCool: ENGLAND_1300,
   temperateWarm: NORTHERN_FRANCE,
@@ -78,8 +68,20 @@ const TABLE_BY_BAND: Partial<Record<CropClimateBand, AcreageTable>> = {
   mediterranean: MEDITERRANEAN
 };
 
-/** Grains the Beer recipe takes; a region without sources plants one of them first (§4.2). */
-export const BREWING_GRAINS: ReadonlySet<string> = new Set(["Barley", "Wheat", "Rye", "Oats"]);
+/** Grains the European Beer recipe takes; a band without sources plants one of them first (§4.2). */
+const EUROPEAN_BREWING_GRAINS: ReadonlySet<string> = new Set(["Barley", "Wheat", "Rye", "Oats"]);
+
+/** The crops the region's Beer recipe takes, which its markets buy for the brewers on top of the food. */
+export const getBrewingGrains = byEconomyRegion((region): ReadonlySet<string> => {
+  const own = ECONOMY_REGION_DATA[region].brewingGrains;
+  return own ? new Set(own) : EUROPEAN_BREWING_GRAINS;
+});
+
+/** The good of the region's main staple: Wheat in Europe, Rice in Japan. */
+export function getMainStapleGood<T extends { readonly name: string }>(goods: readonly T[]): T | undefined {
+  const name = ECONOMY_REGION_DATA[getEconomyRegionProfile()].mainStaple ?? "Wheat";
+  return goods.find(good => good.name === name);
+}
 
 /** Without sources, staples share the land among this many main crops and legumes (§4.2). */
 const FALLBACK_MAIN_CROPS = 3;
@@ -140,6 +142,37 @@ export function getRegionalCropShares(
   return getFallbackShares(viable);
 }
 
+export interface FieldCropping {
+  /** Shares of the crops sown in a year, summing to 1. */
+  readonly shares: Map<string, number>;
+  /** Hectares sown in a year per hectare of field: above 1 where a second crop follows the first. */
+  readonly sownShare: number;
+}
+
+/** Whether the region's farming comes as crops per 100 ha of field, without the European fallow. */
+export function hasFieldCropping(region: EconomyRegionProfile = getEconomyRegionProfile()): boolean {
+  return ECONOMY_REGION_DATA[region].fieldCropping !== undefined;
+}
+
+/**
+ * The year's crops in a region with a field table (docs/plan/staple-crops-japan.md §4.2). The land of a
+ * crop the cell cannot grow stays empty and is not given to the others: a paddy too cold for rice does
+ * not become a barley field. Suitability moves the yields only, since the table is already what
+ * farmers chose there. Undefined in a region without one.
+ */
+export function getFieldCropping(
+  band: CropClimateBand,
+  candidates: readonly AcreageCandidate[],
+  region: EconomyRegionProfile = getEconomyRegionProfile()
+): FieldCropping | undefined {
+  const table = ECONOMY_REGION_DATA[region].fieldCropping?.[band];
+  if (!table) return undefined;
+  const sown = new Map<string, number>();
+  for (const { name, suitability } of candidates) if (suitability > 0 && table[name]) sown.set(name, table[name] / 100);
+  const sownShare = [...sown.values()].reduce((sum, share) => sum + share, 0);
+  return { shares: sownShare > 0 ? normalized(sown) : sown, sownShare };
+}
+
 /**
  * §4.2: the best brewing grain first, then the best-scoring staples, each in proportion to its
  * score. Legumes take a third of the land when one grows here.
@@ -151,7 +184,7 @@ function getFallbackShares(viable: readonly AcreageCandidate[]): Map<string, num
     .filter(candidate => candidate.legume)
     .toSorted(byScore)
     .slice(0, FALLBACK_LEGUMES);
-  const brewing = mains.find(candidate => BREWING_GRAINS.has(candidate.name));
+  const brewing = mains.find(candidate => EUROPEAN_BREWING_GRAINS.has(candidate.name));
   const chosen = brewing ? [brewing, ...mains.filter(c => c !== brewing)] : mains;
   const main = chosen.slice(0, FALLBACK_MAIN_CROPS);
 

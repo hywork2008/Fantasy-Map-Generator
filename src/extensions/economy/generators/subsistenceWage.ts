@@ -19,12 +19,18 @@ export function getWageSubsistenceMultiple(): number {
   return getMarketSettings().wageSubsistenceMultiple;
 }
 
-function wageAt(multiple: number, market: Pick<Market, "goods"> | undefined): number {
+/** The staple's price at the market, or its base value without one. */
+export function getLocalStaplePrice(market: Pick<Market, "goods"> | undefined): number {
   const staple = getStapleFoodGood();
   const basePrice = staple?.value ?? 1;
   const localPrice = staple && market ? market.goods?.[staple.i]?.price : undefined;
-  const grainPrice = typeof localPrice === "number" && localPrice > 0 ? localPrice : basePrice;
-  return (multiple * GROSS_FOOD_NEED * DEFAULT_PEOPLE_PER_POPULATION_POINT * grainPrice) / MONTHS_PER_YEAR;
+  return typeof localPrice === "number" && localPrice > 0 ? localPrice : basePrice;
+}
+
+function wageAt(multiple: number, market: Pick<Market, "goods"> | undefined): number {
+  return (
+    (multiple * GROSS_FOOD_NEED * DEFAULT_PEOPLE_PER_POPULATION_POINT * getLocalStaplePrice(market)) / MONTHS_PER_YEAR
+  );
 }
 
 /**

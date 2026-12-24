@@ -26,6 +26,7 @@ import {
   getHarnessMonthlyReplacementShare
 } from "./armsStockpile";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
+import { type FirearmGoodName, getFirearmGoodName, getFirearmLotsPerPoint, isFirearmGood } from "./firearmSupply";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
 import { Markets } from "./markets-generator";
@@ -120,7 +121,7 @@ function isArtillery(unitName: string): boolean {
 
 function shouldSeedStateAsset(plan: Pick<ProductPlan, "goodName">): boolean {
   if (!getWorldContext().options.initialFirearmsUnstocked) return true;
-  return plan.goodName !== "Muskets" && plan.goodName !== "Artillery";
+  return !isFirearmGood(plan.goodName) && plan.goodName !== "Artillery";
 }
 
 function isMounted(unitName: string): boolean {
@@ -167,7 +168,13 @@ function stateForcePlans(state: State): ProductPlan[] {
       workPerUnit: 1,
       materialMultiplier: 1
     },
-    { goodName: "Muskets", units: firearms, kind: "newBuild", workPerUnit: 1.3, materialMultiplier: 1 },
+    {
+      goodName: getFirearmGoodName(),
+      units: firearms * getFirearmLotsPerPoint(),
+      kind: "newBuild",
+      workPerUnit: 1.3,
+      materialMultiplier: 1
+    },
     {
       goodName: "Harnesses",
       units: riders / HARNESS_SETS_PER_LOT,
@@ -859,7 +866,7 @@ export class MetallurgWorkModule {
     for (const asset of assets) {
       if (asset.ownerKind !== "state") continue;
       const goodName = goodsById.get(asset.productGoodId)?.name;
-      if (goodName !== "Muskets" && goodName !== "Artillery") continue;
+      if (!isFirearmGood(goodName) && goodName !== "Artillery") continue;
       const activated = this.activateEquipmentGatedRegiments(asset.ownerId, goodName, asset.serviceableUnits);
       changed ||= activated;
     }
@@ -878,15 +885,16 @@ export class MetallurgWorkModule {
    */
   private activateEquipmentGatedRegiments(
     stateId: number,
-    goodName: "Muskets" | "Artillery",
+    goodName: FirearmGoodName | "Artillery",
     serviceableUnits: number
   ): boolean {
     const world = getWorldContext();
     const state = world.pack.states[stateId];
     if (!state?.i || state.removed || !state.military?.length) return false;
 
-    const unitMatchesGood = goodName === "Muskets" ? isFirearm : isArtillery;
-    const populationRate = Math.max(1, world.populationRate || 1);
+    const unitMatchesGood = isFirearmGood(goodName) ? isFirearm : isArtillery;
+    const peoplePerUnit =
+      Math.max(1, world.populationRate || 1) / (isFirearmGood(goodName) ? getFirearmLotsPerPoint() : 1);
     let equippedPeople = 0;
     for (const regiment of state.military) {
       for (const [unitName, rawCount] of Object.entries(regiment.u)) {
@@ -894,7 +902,7 @@ export class MetallurgWorkModule {
       }
     }
 
-    let availablePeople = Math.max(0, serviceableUnits * populationRate - equippedPeople);
+    let availablePeople = Math.max(0, serviceableUnits * peoplePerUnit - equippedPeople);
     if (!(availablePeople > 0)) return false;
 
     let changed = false;

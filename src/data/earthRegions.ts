@@ -10,6 +10,7 @@ import {
   KM_PER_DEG_LAT,
   KM_PER_DEG_LON_EQUATOR
 } from "./earthConfig";
+import { JAPAN_1550_PEOPLE, KATORI_INLAND_SEA, TONE_ARAKAWA_LOWLAND } from "./japan1550";
 
 export interface EarthClimateAnchor {
   mapSize: number;
@@ -27,6 +28,42 @@ export interface EarthStrait {
   widthKm: number;
 }
 
+/** A second rain season blended into the annual precipitation (docs/analytics/japan-terrain-climate-20261223.md §7). */
+export interface EarthSecondRainSeason {
+  /** Bearing the wind blows toward, in degrees, as in `options.winds` (270 = from the east). */
+  windBearing: number;
+  /** Share of the year's rain this season's wind brings, 0–1; the map's own winds bring the rest. */
+  share: number;
+}
+
+/** One area of a region's population table. */
+export interface EarthRegionArea {
+  name: string;
+  /** Its people, towns included. */
+  people: number;
+  /** Lon/lat of its seats and towns: a cell belongs to the area of the nearest place. */
+  places: readonly (readonly [number, number])[];
+  /** No town is founded there. */
+  townless?: boolean;
+}
+
+/** How many people a region starts with and where (docs/plan/population-japan.md §4). */
+export interface EarthRegionPeople {
+  areas: readonly EarthRegionArea[];
+  /** Share of each area's people settled in the country; the rest leave room for the towns. */
+  countryShare: number;
+  /** Most points the river term gives a cell (rankCells): great lower rivers flooded before they were embanked. */
+  riverTermMax: number;
+  bigTowns: {
+    /** Towns of this many people count as big. */
+    from: number;
+    /** Share of the region's people who live in them. */
+    share: number;
+    /** The largest town of all: the one nearest this lon/lat. */
+    largest: { place: readonly [number, number]; people: number };
+  };
+}
+
 export interface EarthRegion {
   id: string;
   name: string;
@@ -39,6 +76,25 @@ export interface EarthRegion {
   climateAnchor: EarthClimateAnchor;
   /** Packed FMGE raster (land bits + int16 elevation). */
   raster: { path: string };
+  /**
+   * Lon/lat rings whose land is turned into water when the raster is loaded, so a region can share
+   * another region's raster while leaving neighbouring countries out.
+   */
+  excludedLand?: readonly (readonly (readonly [number, number])[])[];
+  /** Lon/lat rings of lowland still undrained in the region's period, made wetland. Applies like `people`. */
+  undrainedLand?: readonly (readonly (readonly [number, number])[])[];
+  /** The region's own population table. Applies while the map window is the region's own bbox. */
+  people?: EarthRegionPeople;
+  /** Lon/lat of the volcanoes its sulfur was dug at (economyRegionData.ts `volcanicSulfurTons`). Applies like `people`. */
+  sulfurVolcanoes?: readonly (readonly [number, number])[];
+  /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
+  secondRainSeason?: EarthSecondRainSeason;
+  /**
+   * Added to the seasonal half-amplitude of the monthly temperatures, °C, where the distance to the
+   * sea alone misjudges it (docs/plan/staple-crops-japan.md §3.1). The annual mean is unchanged.
+   * Applies while the map window is the region's own bbox.
+   */
+  seasonalAmplitudeOffsetC?: number;
   topology?: {
     keepStraits?: EarthStrait[];
     minIslandAreaKm2?: number;
@@ -204,6 +260,53 @@ export const JAPAN_REGION: EarthRegion = {
   },
   attribution:
     "Natural Earth 10m admin-0 land (public domain). In-frame islands and neighboring land are kept; the canvas keeps the region's true shape."
+};
+
+/**
+ * The Asian mainland, Jeju, Ulleungdo, Sakhalin and Moneron. The ring's eastern edge runs through
+ * open sea west of the Goto Islands, Tsushima, Oki and Rebun, and along the La Perouse Strait.
+ */
+const JAPAN_NEIGHBOURING_LAND: readonly (readonly [number, number])[] = [
+  [117, 29],
+  [127.9, 29],
+  [127.9, 33.9],
+  [129, 34.85],
+  [130, 35.2],
+  [131.4, 37],
+  [131.4, 38],
+  [134, 42],
+  [139.3, 44.5],
+  [139.8, 45.7],
+  [158, 45.7],
+  [158, 48.5],
+  [117, 48.5]
+];
+
+/**
+ * The Japanese islands alone: the `japan` window with the mainland as sea, for calibrating the
+ * Sengoku economy without trade partners running on Japanese values
+ * (docs/analytics/japan-terrain-climate-20261223.md §7), with the people and the Kanto waters of 1550.
+ */
+export const JAPAN_ISLANDS_REGION: EarthRegion = {
+  ...JAPAN_REGION,
+  id: "japan-islands",
+  name: "Japan (islands only)",
+  excludedLand: [JAPAN_NEIGHBOURING_LAND, KATORI_INLAND_SEA],
+  undrainedLand: [TONE_ARAKAWA_LOWLAND],
+  people: JAPAN_1550_PEOPLE,
+  // Satsuma's Iojima, the Kuju and Garan volcanoes of Bungo, Kusatsu-Shirane and Nasu.
+  sulfurVolcanoes: [
+    [130.3, 30.79],
+    [131.3, 33.2],
+    [138.53, 36.64],
+    [139.96, 37.12]
+  ],
+  secondRainSeason: { windBearing: 270, share: 0.5 },
+  // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts
+  // alone give 4-7: the mean shortfall of 17 stations (JMA 1991-2020 normals; 5.4-7.2 °C).
+  seasonalAmplitudeOffsetC: 6.4,
+  attribution:
+    "Natural Earth 10m admin-0 land (public domain). The Asian mainland, Jeju, Ulleungdo and Sakhalin are drawn as sea."
 };
 
 /**
@@ -487,6 +590,7 @@ export const ALPS_REGION: EarthRegion = {
 export const earthRegions: Record<string, EarthRegion> = {
   "east-asia": EAST_ASIA_REGION,
   japan: JAPAN_REGION,
+  "japan-islands": JAPAN_ISLANDS_REGION,
   britain: BRITAIN_REGION,
   "mediterranean-sea": MEDITERRANEAN_SEA_REGION,
   "europe-central": EUROPE_CENTRAL_REGION,

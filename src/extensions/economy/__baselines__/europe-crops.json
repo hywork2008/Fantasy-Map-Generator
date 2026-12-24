@@ -1,0 +1,746 @@
+{
+  "profiles": [
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1.24,
+      "temperature": {
+        "min": 2,
+        "idealMin": 8,
+        "idealMax": 18,
+        "max": 24
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 7.5,
+        "idealMax": 9,
+        "max": 16
+      },
+      "soils": [
+        "loam",
+        "alluvial",
+        "clay"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1,
+      "temperature": {
+        "min": 4,
+        "idealMin": 10,
+        "idealMax": 17,
+        "max": 24
+      },
+      "precipitation": {
+        "min": 3,
+        "idealMin": 7,
+        "idealMax": 10,
+        "max": 16
+      },
+      "soils": [
+        "loam",
+        "clay",
+        "sandy"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1.52,
+      "temperature": {
+        "min": -2,
+        "idealMin": 4,
+        "idealMax": 14,
+        "max": 21
+      },
+      "precipitation": {
+        "min": 4,
+        "idealMin": 6,
+        "idealMax": 10,
+        "max": 20
+      },
+      "soils": [
+        "loam",
+        "sandy",
+        "thin"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1.2,
+      "temperature": {
+        "min": -2,
+        "idealMin": 5,
+        "idealMax": 16,
+        "max": 23
+      },
+      "precipitation": {
+        "min": 2,
+        "idealMin": 5,
+        "idealMax": 10,
+        "max": 20
+      },
+      "soils": [
+        "loam",
+        "alluvial",
+        "sandy"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 0.6,
+      "temperature": {
+        "min": 0,
+        "idealMin": 6,
+        "idealMax": 16,
+        "max": 21
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 6,
+        "idealMax": 10,
+        "max": 18
+      },
+      "soils": [
+        "humus",
+        "loam",
+        "clay"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 0.92,
+      "temperature": {
+        "min": 10,
+        "idealMin": 16,
+        "idealMax": 27,
+        "max": 34
+      },
+      "precipitation": {
+        "min": 2,
+        "idealMin": 5,
+        "idealMax": 7.5,
+        "max": 10
+      },
+      "soils": [
+        "loam",
+        "sandy",
+        "alluvial"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 900,
+        "annualCycleDays": 120,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 10,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 105,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1.32,
+      "temperature": {
+        "min": 10,
+        "idealMin": 18,
+        "idealMax": 30,
+        "max": 36
+      },
+      "precipitation": {
+        "min": 4,
+        "idealMin": 8,
+        "idealMax": 15,
+        "max": 25
+      },
+      "soils": [
+        "loam",
+        "alluvial",
+        "humus"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 900,
+        "annualCycleDays": 120,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 10,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 105,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      },
+      "firstPeriod": "ageOfExploration"
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 1.3,
+      "temperature": {
+        "min": 10,
+        "idealMin": 20,
+        "idealMax": 30,
+        "max": 36
+      },
+      "precipitation": {
+        "min": 10,
+        "idealMin": 15,
+        "idealMax": 20,
+        "max": 40
+      },
+      "soils": [
+        "alluvial",
+        "clay",
+        "loam"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 900,
+        "annualCycleDays": 120,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 10,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 105,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "cereal",
+      "yieldMultiplier": 0.85,
+      "temperature": {
+        "min": 2,
+        "idealMin": 9,
+        "idealMax": 18,
+        "max": 25
+      },
+      "precipitation": {
+        "min": 4,
+        "idealMin": 7,
+        "idealMax": 10,
+        "max": 13
+      },
+      "soils": [
+        "thin",
+        "sandy",
+        "loam"
+      ],
+      "calendar": {
+        "minimumSeasonDays": 120,
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 240,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 3,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 210,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.25,
+          "harvestAndProcessing": 0.3,
+          "processing": 0.25
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 1
+      }
+    },
+    {
+      "kind": "legume",
+      "yieldMultiplier": 0.87,
+      "temperature": {
+        "min": 1,
+        "idealMin": 7,
+        "idealMax": 18,
+        "max": 23
+      },
+      "precipitation": {
+        "min": 3.5,
+        "idealMin": 8,
+        "idealMax": 12,
+        "max": 25
+      },
+      "soils": [
+        "loam",
+        "alluvial",
+        "clay"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 550,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 5,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "legume",
+      "yieldMultiplier": 0.92,
+      "temperature": {
+        "min": 3,
+        "idealMin": 8,
+        "idealMax": 18,
+        "max": 23
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 6.5,
+        "idealMax": 10,
+        "max": 26
+      },
+      "soils": [
+        "clay",
+        "loam",
+        "alluvial"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 550,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 5,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "legume",
+      "yieldMultiplier": 0.83,
+      "temperature": {
+        "min": 6,
+        "idealMin": 13,
+        "idealMax": 24,
+        "max": 30
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 6,
+        "idealMax": 10,
+        "max": 25
+      },
+      "soils": [
+        "sandy",
+        "loam",
+        "thin"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 550,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 5,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "legume",
+      "yieldMultiplier": 0.85,
+      "temperature": {
+        "min": 8,
+        "idealMin": 16,
+        "idealMax": 27,
+        "max": 33
+      },
+      "precipitation": {
+        "min": 3,
+        "idealMin": 6,
+        "idealMax": 10,
+        "max": 18
+      },
+      "soils": [
+        "sandy",
+        "loam",
+        "alluvial"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 550,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 5,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "legume",
+      "yieldMultiplier": 0.94,
+      "temperature": {
+        "min": 10,
+        "idealMin": 20,
+        "idealMax": 33,
+        "max": 38
+      },
+      "precipitation": {
+        "min": 4.5,
+        "idealMin": 6,
+        "idealMax": 15,
+        "max": 18
+      },
+      "soils": [
+        "humus",
+        "loam",
+        "clay",
+        "sandy"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 550,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 5,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 30
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.22,
+          "maintenance": 0.28,
+          "harvestAndProcessing": 0.28,
+          "processing": 0.22
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "tuber",
+      "yieldMultiplier": 1.06,
+      "temperature": {
+        "min": -1,
+        "idealMin": 5,
+        "idealMax": 16,
+        "max": 22
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 5,
+        "idealMax": 8,
+        "max": 15
+      },
+      "soils": [
+        "loam",
+        "sandy",
+        "humus"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 2,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 45
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.3,
+          "harvestAndProcessing": 0.5
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      }
+    },
+    {
+      "kind": "tuber",
+      "yieldMultiplier": 1.36,
+      "temperature": {
+        "min": 3,
+        "idealMin": 8,
+        "idealMax": 18,
+        "max": 24
+      },
+      "precipitation": {
+        "min": 2.5,
+        "idealMin": 5,
+        "idealMax": 8,
+        "max": 20
+      },
+      "soils": [
+        "loam",
+        "sandy",
+        "humus"
+      ],
+      "calendar": {
+        "minimumGrowingDegreeDays": 500,
+        "annualCycleDays": 150,
+        "turnaroundDays": 30,
+        "minimumGrowingTemperatureC": 2,
+        "harvestWindows": [
+          {
+            "startAfterPlantingDays": 135,
+            "durationDays": 45
+          }
+        ],
+        "labourByStage": {
+          "establishment": 0.2,
+          "maintenance": 0.3,
+          "harvestAndProcessing": 0.5
+        },
+        "canProduceContinuously": false,
+        "maximumCropsPerYear": 2
+      },
+      "firstPeriod": "maritimeEra"
+    }
+  ],
+  "shares": {
+    "polar": {
+      "Wheat": 0.2244668911335578,
+      "Spelt": 0.2222222222222222,
+      "Rye": 0.21997755331088667,
+      "Peas": 0.16758747697974222,
+      "Broad Beans": 0.16574585635359118
+    },
+    "arid": {
+      "Wheat": 0.2244668911335578,
+      "Spelt": 0.2222222222222222,
+      "Rye": 0.21997755331088667,
+      "Peas": 0.16758747697974222,
+      "Broad Beans": 0.16574585635359118
+    },
+    "tropical": {
+      "Wheat": 0.2244668911335578,
+      "Spelt": 0.2222222222222222,
+      "Rye": 0.21997755331088667,
+      "Peas": 0.16758747697974222,
+      "Broad Beans": 0.16574585635359118
+    },
+    "mediterranean": {
+      "Wheat": 0.55,
+      "Barley": 0.25,
+      "Oats": 0.03,
+      "Millet": 0.05,
+      "Broad Beans": 0.06,
+      "Lentils": 0.03,
+      "Chickpeas": 0.03
+    },
+    "humidSubtropical": {
+      "Wheat": 0.2244668911335578,
+      "Spelt": 0.2222222222222222,
+      "Rye": 0.21997755331088667,
+      "Peas": 0.16758747697974222,
+      "Broad Beans": 0.16574585635359118
+    },
+    "boreal": {
+      "Wheat": 0.04,
+      "Rye": 0.5,
+      "Barley": 0.07,
+      "Oats": 0.31,
+      "Buckwheat": 0.06,
+      "Peas": 0.02
+    },
+    "continental": {
+      "Wheat": 0.06,
+      "Rye": 0.5,
+      "Barley": 0.08,
+      "Oats": 0.3,
+      "Buckwheat": 0.03,
+      "Peas": 0.03
+    },
+    "temperateWarm": {
+      "Wheat": 0.3,
+      "Rye": 0.05,
+      "Barley": 0.15,
+      "Oats": 0.35,
+      "Peas": 0.075,
+      "Broad Beans": 0.075
+    },
+    "temperateCool": {
+      "Wheat": 0.32799999999999996,
+      "Rye": 0.07400000000000001,
+      "Barley": 0.156,
+      "Oats": 0.387,
+      "Peas": 0.0275,
+      "Broad Beans": 0.0275
+    },
+    "wetMaritime": {
+      "Wheat": 0.2,
+      "Rye": 0.03,
+      "Barley": 0.2,
+      "Oats": 0.5,
+      "Peas": 0.035,
+      "Broad Beans": 0.035
+    }
+  }
+}

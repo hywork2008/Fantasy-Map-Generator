@@ -37,7 +37,7 @@ export function setTreelessTownAleWoodland(value: number): number {
 
 /**
  * Town ale by household (docs/plan/town-purse-intra-month.md P5). The taxed households of the
- * towns drink the full town ale (`ALE_TARGETS.urbanLitersPerAdultYear`); the rest, the poor majority
+ * towns drink the full town ale (`getAleTargets().urbanLitersPerAdultYear`); the rest, the poor majority
  * the lay subsidies left untaxed (Rigby, Briggs), drink `poorLiters`, about the country level, as ale
  * was a rare luxury for the poor before the Black Death (A. Lynn Martin). A share of 1 gives every
  * townsman the full town ale. Saved with the world; the Simulation settings tab edits them.
@@ -92,8 +92,8 @@ export function setTownAlePoorLiters(value: number): number {
   return writeNumber(TOWN_ALE_POOR_LITERS_KEY, value, DEFAULT_TOWN_ALE_POOR_LITERS, TOWN_ALE_POOR_LITERS_LIMITS);
 }
 
-/** A town adult's ale a year, the taxed households' and the poor's together. */
+/** A town adult's ale a year, the taxed households' and the poor's together; the poor never drink more than the full ale. */
 export function getBlendedTownAleLiters(fullLiters: number): number {
   const share = getTownAleTaxedShare();
-  return share * fullLiters + (1 - share) * getTownAlePoorLiters();
+  return share * fullLiters + (1 - share) * Math.min(fullLiters, getTownAlePoorLiters());
 }

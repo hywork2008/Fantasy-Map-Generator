@@ -1,4 +1,4 @@
-import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { getGoods, getMarkets, getSimulationMonth } from "@/extensions/economy/economyContext";
 import {
   buildLandRouteGraph,
   buildSeaRouteGraph,
@@ -10,6 +10,7 @@ import { rn } from "@/extensions/hostUtils";
 import { getGrainRation } from "@/generators/grainRation";
 import { transferMarketCash } from "./accounts";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
+import { getMainStapleGood } from "./cropAcreageShares";
 import {
   drawFoodForExport,
   foodDeliveredShare,
@@ -104,10 +105,11 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
     return lastFoodFlows;
   }
 
-  const wheatGood = getGoods().find(good => good.name === "Wheat");
+  const mainStaple = getMainStapleGood(getGoods());
   const stapleFood = getGoods().find(good => good.tags.includes("stapleFood"));
   const landGraph = buildLandRouteGraph(pack, {
-    month: worldContext.options.month ?? 1,
+    // The day the grain is carted: `options.month` is the month the map started in, not the current one.
+    month: getSimulationMonth(),
     mapCoordinates: worldContext.mapCoordinates,
     graphHeight: worldContext.graphHeight
   });
@@ -123,7 +125,7 @@ export function resolveFoodImportNetwork(worldContext: Readonly<WorldContext>): 
 
   const importers = markets
     .filter(market => (market.foodLedger?.importNeed ?? 0) > 0)
-    .sort((left, right) => getImportPriority(right, wheatGood?.i) - getImportPriority(left, wheatGood?.i));
+    .sort((left, right) => getImportPriority(right, mainStaple?.i) - getImportPriority(left, mainStaple?.i));
   const flows: FoodFlowEdge[] = [];
 
   for (const importer of importers) {

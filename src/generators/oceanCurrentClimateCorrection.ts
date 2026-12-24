@@ -17,6 +17,7 @@ import {
   sampleOceanCurrentClimateRaster
 } from "@/data/oceanCurrentClimateRaster";
 import { loadEarthRasterBytes } from "./earthRegionHeightmap";
+import { isEarthRegionWindow, type MapWindow } from "./earthRegionWindow";
 import { normalizeOceanCurrentDynamics } from "./oceanCurrentDynamics";
 import { computeSimulatedCurrentClimate, type SimulatedCurrentClimateWorld } from "./oceanCurrentGyreClimate";
 
@@ -58,29 +59,6 @@ export function buildOceanCurrentClimateOptions(
   template: string
 ): OceanCurrentClimateOptions {
   return normalizeOceanCurrentClimate({ mode, strength, region: template });
-}
-
-/** Map coordinates within this many degrees of the region bbox count as the region's own window. */
-const ANCHOR_TOLERANCE_DEG = 0.25;
-
-type MapWindow = { latN?: number; latS?: number; lonW?: number; lonE?: number };
-
-/**
- * True when the map window is the region's real bbox: the climate anchor, unmoved and unscoped
- * (docs §5.1). A moved latitude/longitude or a Province/Islet window no longer matches the terrain.
- */
-export function isOceanCurrentClimateAnchored(regionId: string | undefined, coords: MapWindow): boolean {
-  const region = regionId ? getEarthRegion(regionId) : undefined;
-  if (!region) return false;
-  const pairs: [number | undefined, number][] = [
-    [coords.latN, region.north],
-    [coords.latS, region.south],
-    [coords.lonW, region.west],
-    [coords.lonE, region.east]
-  ];
-  return pairs.every(
-    ([value, expected]) => Number.isFinite(value) && Math.abs(value! - expected) <= ANCHOR_TOLERANCE_DEG
-  );
 }
 
 /** "raster": the baked Earth anomaly. "simulated": the anomaly from the solved currents (D method). */
@@ -146,7 +124,7 @@ export function getOceanCurrentClimateStatus(
   const settings = normalizeOceanCurrentClimate(options.oceanCurrentClimate);
   if (settings.mode === "off") return { active: false, reason: "off" };
   if (settings.mode === "simulated") return { active: true, source: "simulated" };
-  if (settings.mode === "auto" && !isOceanCurrentClimateAnchored(settings.region, coords)) {
+  if (settings.mode === "auto" && !isEarthRegionWindow(settings.region, coords)) {
     if (normalizeOceanCurrentDynamics(options.oceanCurrentDynamics) === "beta-gyre")
       return { active: true, source: "simulated" };
     return { active: false, reason: settings.region ? "moved" : "needs-beta-gyre" };

@@ -19,6 +19,7 @@ import { resetSimulationMilitaryState } from "@/runtime/simulationMilitaryState"
 import { resetSimulationStateState } from "@/runtime/simulationStateState";
 import { writeRequestedMapOptions, writeStoredMapOptions } from "@/simulation/mapOptions";
 import { takeGenerationReports } from "@/simulation/viewPort";
+import { resetWorldSettingsFromHost } from "@/simulation/worldSettings";
 import { fixedGenerationValues, generationRequestStore } from "@/state/generationRequestStore";
 import { locked, readStoredOption, writeStoredOption } from "@/state/optionLocks";
 import type { Grid } from "@/types/Grid";
@@ -40,6 +41,7 @@ import { Military } from "./military-generator";
 import { Names } from "./names-generator";
 import { buildOceanCurrentClimateOptions } from "./oceanCurrentClimateCorrection";
 import { normalizeOceanCurrentDynamics } from "./oceanCurrentDynamics";
+import { resetTechnologyProgress } from "./technologyProgress";
 import { culturesSetUsesFrontierSettlement, getThreatOptionDefaults } from "./threatProfiles";
 
 /**
@@ -346,6 +348,7 @@ function writeRequestedWorldOptions(): void {
   options.oceanCurrentDynamics = normalizeOceanCurrentDynamics(request.oceanCurrentDynamics);
   options.ruralEcosystemDetail = request.ruralEcosystemDetail;
   options.winterLivestockSlaughter = request.winterLivestockSlaughter;
+  options.economyRegionProfile = request.economyRegionProfile;
   options.economyStartMode = request.economyStartMode;
   options.moneyScaleBase = request.moneyScaleBase;
   options.startMoneyScale = request.startMoneyScale;
@@ -379,6 +382,13 @@ export function prepareGeneration(
         defaultGunpowderEraEnabled(generationRequestStore.getState().historicalPeriod)
       );
   writeRequestedWorldOptions();
+  // Stages before initSimulationClock() already read settings (the grain ration of the subsistence capacity):
+  // they take the new map's, not those of the map open before it (docs/plan/economy-region-profile.md L10).
+  resetWorldSettingsFromHost(simulationContext);
+  // Military.generate asks for the states' technologies before initSimulationClock() too: they are seeded then, for
+  // this map's year, and not left over from the map before (docs/plan/technology-path-japan.md §2.4 B4).
+  simulationContext.currentYear = worldContext.options.year ?? 0;
+  resetTechnologyProgress();
 
   if (
     shouldRegenerateGrid(

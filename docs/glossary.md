@@ -17,10 +17,54 @@
 | `fmg-caravan-raids` | 隊商の襲撃 | キャラバンの襲撃 | 値なし（襲われる） | 襲われる（`off` で止まる） | [goods-physical-units.md](plan/goods-physical-units.md) §12.7 |
 | `fmg-technology-erroneous-knowledge` | 誤った知識 | 誤った医療、迷信の医療 | `on` | オフ | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §8.4 |
 | `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 廃れの率 | 値なし（0.05/年） | 0.05/年 | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §5.3 |
+| `fmg-technology-arrivals` | 外国からの伝来 | 技術の伝来、鉄砲伝来 | 値なし（オン） | オン（`off` で止まる） | [technology-path-japan.md](plan/technology-path-japan.md) §5.4 |
+| `fmg-technology-arrival-years-per-border` | 隣の国へ伝わる年数 | 伝来の速さ | 値なし（3年） | 3年 | [technology-path-japan.md](plan/technology-path-japan.md) §5.4 |
 | `fmg-burg-uprisings` | 強訴と一揆 | 町の蜂起、民の蜂起 | 値なし（オフ） | オフ | [famine-relief-and-discontent.md](plan/famine-relief-and-discontent.md) §4.8 |
 | `fmg-burg-defection` | 町の離反 | 町の独立、寝返り | 値なし（オフ） | オフ | [burg-defection.md](plan/burg-defection.md) §5 |
 | `fmg-war-goal-patience` | 戦の目標を待つ月数 | 戦の目標の期限 | 値なし（12か月） | 12か月 | [war-status-review.md](plan/war-status-review.md) §5.2 |
 | `fmg-war-rear-burden` | 後ろの町の戦の負担 | 後方の戦の負担、銃後の負担 | 値なし（0.3） | 0.3 | [war-status-review.md](plan/war-status-review.md) §5.3 |
+
+## 地図を作る時の設定
+
+`world.options` に保存され、作った後は変わらない。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 新しい地図 | キーの無い地図 | 設計書 |
+| --- | --- | --- | --- | --- | --- |
+| `economyRegionProfile` | 経済の地域 | 地域の校正、経済の地域プロファイル | `europe1300` | `europe1300` | [economy-region-profile.md](plan/economy-region-profile.md) |
+
+## 実在地形の設定
+
+[earthRegions.ts](../src/data/earthRegions.ts) の `EarthRegion` に、実在地形ごとに書く。画面の設定は無い。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `japan-islands` | 日本列島 | 列島だけの日本 | `japan`（日本）と同じ範囲で、大陸・済州島・鬱陵島・樺太を海にした実在地形 |
+| `excludedLand` | 海に変える陸 | 陸の除外 | 読み込む時に海として扱う陸の範囲（緯度・経度の輪） |
+| `secondRainSeason` | 2つ目の雨の季節 | 季節風の雨 | 年の雨に混ぜる、もう1つの風の向きと割合。`japan-islands` だけが持つ（[japan-terrain-climate-20261223.md](analytics/japan-terrain-climate-20261223.md) §7.2） |
+| `seasonalAmplitudeOffsetC` | 夏と冬の差の補正 | 季節の振れ幅 | 月ごとの気温の、夏と冬の差の半分に足す値（°C）。年の平均は変わらない。`japan-islands` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.1） |
+
+## 地域ごとの農業
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `fieldCropping`（`ECONOMY_REGION_DATA`） | 耕地100の作付け | 作付けの表 | 耕地100に対する1年の作付けを、気候帯ごとに持つ表。二毛作の分だけ合計が100を超える。`japanSengoku` だけが持つ（[staple-crops-japan.md](plan/staple-crops-japan.md) §4.2） |
+| `grainUse`（`ECONOMY_REGION_DATA`） | 穀物の使い方 | 精米と酒の割合 | 主食の熱量のうち飲む割合と、食べ物・飲み物にした後に残る割合。無い地域はパンとエール（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.3） |
+| `brewingGrains`（同上） | 醸造の穀物 | 酒の穀物 | 市場が醸造のために取り置く穀物。日本は米 |
+| `mainStaple`（同上） | 主な穀物 | 主食の穀物 | 地図の始まりの蔵に入る穀物。日本は米、無い地域は小麦 |
+| `eatsBread`（`ECONOMY_REGION_DATA`） | 粉をひくか | パンを食べるか | `false` の地域（日本）では、どの作物も粉にせず、製粉所も石臼も使わない（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.5） |
+| `ironSandCapacityFactor`（`ECONOMY_REGION_DATA`） | 砂鉄の量の倍率 | 砂鉄の鉱床の能力 | 砂鉄の鉱床1か所が1年に出す量を、共通の値の何倍にするか。日本は3（[salt-iron-fuel-japan.md](plan/salt-iron-fuel-japan.md) §3） |
+| `mintsFrom`（`ECONOMY_REGION_DATA`） | 貨幣を造り始める時代 | 造幣の始まり | その地域の国が金銀の貨幣を造り始める時代（`historicalPeriod`）。日本は `maritimeEra`（1600年ごろ）で、それより前は地金を貨幣にしない（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.2） |
+| `landTaxHarvestShare`（`MarketSettings`） | 現物の年貢 | 年貢の割合、本年貢 | 主な主食の収穫のうち、土地の領主が現物で取る割合。日本0.33、ほかは0（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.1） |
+| `drinkFollowsGrainPrice`（`ECONOMY_REGION_DATA`） | 酒が米の値段に従うか | 酒の量 | 町が飲む量を、米が安い月に増やし、高い月に減らす。日本だけが使う（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.3） |
+| `goodRoles`（`ECONOMY_REGION_DATA`） | 品の役の表 | 代わりの品 | 共通の品がヨーロッパでする役を、その地域ではどの品がするか。例: `Beer` の役は日本では `Sake`（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §3） |
+| `disabledUntil`（`REGION_GOODS`） | 後の時代に来た品 | 使えるようになる時代 | その時代より前は使わない品。日本のビール・蝋燭・たばこ |
+| `laterGoods`（`ECONOMY_REGION_DATA`） | 後から並んだ品の量 | 後の時代の蝋燭 | 地域の品（日本の灯明の油）と並んで使われるようになった共通の品の、1人1年の量。時代ごとに持つ（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.5） |
+| `TECHNOLOGY_PATHS`（`technologyPath`） | 技術の道筋 | 技術の年表、日本の技術史 | 地域ごとに、技術が何年からどの段階かを持つ年表。新しい地図の始まりの段階を決める。日本の地図だけが持つ（[technology-path-japan.md](plan/technology-path-japan.md) §4.1） |
+| `Matchlock` | 火縄銃 | 鉄砲、種子島 | 日本の銃の品。100挺で1ロット。`steamEra` からは `Muskets` に代わる（[technology-path-japan.md](plan/technology-path-japan.md) §5.3） |
+| `firearms`（`ECONOMY_REGION_DATA`） | 地域の銃と兵1人の量 | 銃の数え方 | 国の兵が持つ銃の品と、1人が1年に使う火薬・弾の量。日本だけが持つ（同） |
+| `herds`（`ECONOMY_REGION_DATA`） | 地域の牛の群れ | 牛の数 | 耕牛のほかに置く牛（乳牛・肉牛）と、牛の群れで暮らす人の有無。日本はどちらも無し（[unused-goods-japan.md](plan/unused-goods-japan.md) §3） |
+| `labourDaysPerHectare`（`StapleCropProfile`） | 作物の人日 | 農作業の日数 | 1 ha・1作の、耕起から脱穀までの人日。日本の作物だけが持つ。無い作物は共通の30人日（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.4） |
+| `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |
 
 ## 誤った知識（技術グラフ）
 

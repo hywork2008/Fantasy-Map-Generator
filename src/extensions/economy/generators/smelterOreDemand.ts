@@ -1,3 +1,4 @@
+import { getEconomySlice, registerContextFallbackReset } from "@/extensions/economy/context/economyApi";
 import { LAPLACE_PRICE_SMOOTHING } from "./marketPricing";
 
 /** Share of its market's Ore (and Charcoal) stock a furnace draws in a month: it keeps twice a month's use. */
@@ -8,6 +9,19 @@ export interface SmelterOreBid {
   units: number;
   /** Its Ingot's market price times the yield, less the Charcoal a unit of Ore burns. */
   pricePerUnit: number;
+}
+
+/** Market id → Ore (or Wood) good id → the furnaces' bids. */
+type SmelterOreBids = Record<number, Record<number, SmelterOreBid[]>>;
+
+let fallbackBids: SmelterOreBids = {};
+registerContextFallbackReset(() => {
+  fallbackBids = {};
+});
+
+function readBids(): SmelterOreBids {
+  const slice = getEconomySlice();
+  return slice ? ((slice.smelterOreDemand as SmelterOreBids | undefined) ?? {}) : fallbackBids;
 }
 
 /**
@@ -21,24 +35,25 @@ export interface SmelterOreBid {
  * The furnaces' Wood bids sit beside the Ore bids, in the same form: the cordwood they would coal at the works
  * for a full month (docs/plan/iron-distribution.md §5 J-1.6 step 2, option L2a).
  * SmelterOperations replaces it after each month's smelting; the pricing and the inter-market trade
- * read it. Not saved: after a load it is empty until the next month's smelting.
+ * read it. Saved on the Economy slice: the month after a load would otherwise see no furnace asking for Ore
+ * (docs/analytics/reload-reproducibility-20261223.md). A map saved before that starts empty.
  */
 class SmelterOreDemandModule {
-  private bidsByMarket = new Map<number, Map<number, SmelterOreBid[]>>();
-
   /** Replaces the demand with this month's outlook (market id → Ore good id → furnaces' bids). */
   update(bidsByMarket: ReadonlyMap<number, ReadonlyMap<number, readonly SmelterOreBid[]>>): void {
-    this.bidsByMarket = new Map(
-      [...bidsByMarket].map(([marketId, byGood]) => [
-        marketId,
-        new Map([...byGood].map(([goodId, bids]) => [goodId, bids.map(bid => ({ ...bid }))]))
-      ])
-    );
+    const bids: SmelterOreBids = {};
+    for (const [marketId, byGood] of bidsByMarket) {
+      bids[marketId] = {};
+      for (const [goodId, goodBids] of byGood) bids[marketId][goodId] = goodBids.map(bid => ({ ...bid }));
+    }
+    const slice = getEconomySlice();
+    if (slice) slice.smelterOreDemand = bids;
+    else fallbackBids = bids;
   }
 
   /** The furnaces' bids for one Ore in one market. */
   getBids(marketId: number, goodId: number): readonly SmelterOreBid[] {
-    return this.bidsByMarket.get(marketId)?.get(goodId) ?? [];
+    return readBids()[marketId]?.[goodId] ?? [];
   }
 
   /**
@@ -53,7 +68,7 @@ class SmelterOreDemandModule {
 
   /** Ore good ids the market's furnaces ask for. */
   getGoodIds(marketId: number): number[] {
-    return [...(this.bidsByMarket.get(marketId)?.keys() ?? [])];
+    return Object.keys(readBids()[marketId] ?? {}).map(Number);
   }
 
   /**
@@ -83,11 +98,13 @@ class SmelterOreDemandModule {
 
   /** Market ids with a demand. */
   getMarketIds(): number[] {
-    return [...this.bidsByMarket.keys()];
+    return Object.keys(readBids()).map(Number);
   }
 
   clear(): void {
-    this.bidsByMarket.clear();
+    const slice = getEconomySlice();
+    if (slice) delete slice.smelterOreDemand;
+    fallbackBids = {};
   }
 }
 

@@ -5,7 +5,7 @@ Packed public-domain elevation and land masks used by `fromEarthRegion()`.
 | File | Contents |
 | :--- | :--- |
 | `east-asia.bin` | FMGE raster: Natural Earth 10m admin-0 land + GMTED2010/ETOPO elevation |
-| `japan.bin` | Japan theatre (in-frame islands + neighboring land) + GMTED/ETOPO |
+| `japan.bin` | Japan theatre (in-frame islands + neighboring land) + GMTED/ETOPO. Also read by `japan-islands`, which drops the neighboring land at load |
 | `britain.bin` | British Isles theatre (Ireland to Shetland + in-frame neighbors) + GMTED/ETOPO |
 | `mediterranean-sea.bin` | Gibraltar to Levant (in-frame islands + neighboring shores) + GMTED/ETOPO |
 | `europe-central.bin` | Channel / Low Countries / Rhine / Elbe industrial core + GMTED/ETOPO |
