@@ -581,7 +581,7 @@ function surelyWithin(p: VectorPolygon, q: VectorPolygon) {
  * `regionBoolean(a, b, "intersection").some(r => regionArea(r) > minArea)` without building the overlap where the
  * outlines alone decide it. Pieces that surely meet nothing are left out of the kernel; it runs only when unsure.
  */
-export function regionsOverlap(a: VectorPolygon[], b: VectorPolygon[], minArea: number): boolean {
+export function regionsOverlap(a: readonly VectorPolygon[], b: readonly VectorPolygon[], minArea: number): boolean {
   if (!a.length || !b.length) return false;
   const ab = a.map(p => ringBox(p.outer)),
     bb = b.map(q => ringBox(q.outer)),
