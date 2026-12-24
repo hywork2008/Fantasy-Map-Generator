@@ -33,7 +33,7 @@ import { dwellingCapacity } from "@/city-editor/generators/residentialCapacityFo
 import { createGenerationJoiner } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
-import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { FABRIC_JOIN_METERS, nearestFabricLine, plannedRoads } from "@/city-editor/generators/vector/fabric/lines";
 import { packLines, packPoints, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { gateOpening, junctionSurface, riverBridgeDecks } from "@/city-editor/generators/vector/geometry/network";
@@ -370,9 +370,11 @@ function markFacilitySides(doc: VectorCityDocument, jobs: PerimeterDistrictJob[]
 export function perimeterJobs(
   doc: VectorCityDocument,
   blocks: VectorBlock[],
-  settings: VectorUrbanSettings
+  settings: VectorUrbanSettings,
+  /** Roads the user made of the plan's own lines (`plannedRoads`). */
+  own: ReadonlySet<string> = new Set()
 ): { context: PerimeterPlanContext; jobs: PerimeterDistrictJob[] } {
-  const primary = Object.values(doc.paths).filter(p => p.role === "road");
+  const primary = plannedRoads(doc, own);
   // CE orients districts along nearby wall segments; a 0.5 m simplification keeps that lookup small.
   const walls = Object.values(doc.paths)
     .filter(p => p.role === "wall")
@@ -1013,9 +1015,11 @@ export function planVectorPerimeter(
 export function joinPerimeterPlan(
   doc: VectorCityDocument,
   districts: PerimeterDistrictResult[],
-  settings: VectorUrbanSettings
+  settings: VectorUrbanSettings,
+  /** Roads the user made of the plan's own lines (`plannedRoads`). */
+  own: ReadonlySet<string> = new Set()
 ): VectorPerimeterPlan {
-  const primary = Object.values(doc.paths).filter(p => p.role === "road");
+  const primary = plannedRoads(doc, own);
   const primarySamples = primary.map(path => ({ path, points: samplePath(path).map(p => p.point) }));
   const primaryIndex = new RBush<{ minX: number; minY: number; maxX: number; maxY: number; index: number }>();
   primaryIndex.load(primarySamples.map((r, index) => ({ ...boxOf(r.points), index })));
@@ -1711,6 +1715,41 @@ export function pruneUnusedDistrictStreets(
   return { streets: prunedStreets, mouths: prunedMouths, oldToNew };
 }
 
+/** The points of a road the user made of a street or lane. */
+const detachedPoints = (doc: VectorCityDocument, pathId: string): Point[] => {
+  const source = doc.paths[pathId]?.source;
+  return source?.kind === "curve" ? [source.segments[0].from, ...source.segments.map(s => s.to)] : [];
+};
+/**
+ * Where a new plan draws the lines the user made roads of, by the record that owns each now: a block laid out afresh
+ * has another id, and its lines other numbers. `lost`: the roads whose line the plan no longer draws.
+ */
+export function carriedDetachedLines(
+  doc: VectorCityDocument,
+  districts: readonly PerimeterDistrictResult["district"][],
+  detachedLines: Record<string, VectorFabricDetachedLine[]>
+): { lines: Record<string, VectorFabricDetachedLine[]>; lost: string[] } {
+  const lines: Record<string, VectorFabricDetachedLine[]> = {},
+    lost: string[] = [],
+    owners = districts.flatMap(d => [
+      { id: d.id, lines: d.streets },
+      ...d.cells.filter(c => recordableCellRing(c.ring)).map(c => ({ id: c.id, lines: c.lanes }))
+    ]);
+  for (const [owner, list] of Object.entries(detachedLines))
+    for (const l of list) {
+      const points = detachedPoints(doc, l.pathId),
+        at = (o: (typeof owners)[number]) => o.lines.findIndex(line => drawsPlannedLine(points, line.points)),
+        now = owners.find(o => o.id === owner && at(o) >= 0) ?? owners.find(o => at(o) >= 0);
+      if (!now) lost.push(l.pathId);
+      else {
+        lines[now.id] ??= [];
+        lines[now.id].push({ ...structuredClone(l), index: at(now) });
+      }
+    }
+  for (const list of Object.values(lines)) list.sort((a, b) => a.index - b.index);
+  return { lines, lost };
+}
+
 /** Houses farther than this from the streets of an unwalled town's edge stand behind its front row. */
 const EDGE_FRONT_METERS = 12;
 /** Lanes meet within this. */
@@ -1842,12 +1881,12 @@ export function placeVectorPerimeterHouses(
   // because the plan's new line would run beside or across the user's road.
   const carried = (owner: string, planned: FabricLine[]) =>
     (detachedLines[owner] ?? []).map(l => {
-      const path = doc.paths[l.pathId],
-        line = planned[l.index],
-        points =
-          path?.source.kind === "curve" ? [path.source.segments[0].from, ...path.source.segments.map(s => s.to)] : [];
-      if (!line || !drawsPlannedLine(points, line.points)) throw new Error(`dependency-protected-path:${l.pathId}`);
-      return structuredClone(l);
+      const points = detachedPoints(doc, l.pathId),
+        drawn = (line: FabricLine | undefined) => !!line && drawsPlannedLine(points, line.points),
+        // Its number changes with the lines about it, which stay or go with the houses.
+        index = drawn(planned[l.index]) ? l.index : planned.findIndex(drawn);
+      if (index < 0) throw new Error(`dependency-protected-path:${l.pathId}`);
+      return { ...structuredClone(l), index };
     });
   const heights = vectorHousingHeights(doc),
     insideCells = new Map<string, boolean>(),
@@ -2173,10 +2212,7 @@ export function placeVectorPerimeterHouses(
     laneRemaps = new Map<string, Map<number, number>>(),
     /** The lines of a record the user moved to paths. */
     detachedOf = (owner: string): Point[][] =>
-      (detachedLines[owner] ?? []).flatMap(dl => {
-        const source = doc.paths[dl.pathId]?.source;
-        return source?.kind === "curve" ? [[source.segments[0].from, ...source.segments.map(s => s.to)]] : [];
-      });
+      (detachedLines[owner] ?? []).map(l => detachedPoints(doc, l.pathId)).filter(points => points.length);
   for (const district of plan.districts) {
     const origin = roundedOrigin(district.outline),
       outline = packPoints(district.outline, origin);
@@ -2336,8 +2372,15 @@ export function placeVectorPerimeterHouses(
     if (!r.detachedLines?.length) continue;
     let changed = false;
     for (const l of r.detachedLines) {
-      const joins = l.joins.filter(j => fabricLine(doc.fabric, j.line) && !isDetachedFabricLine(doc.fabric, j.line));
-      if (joins.length !== l.joins.length) {
+      const source = doc.paths[l.pathId].source,
+        // The lines may be numbered afresh: the one its end meets now.
+        joins = l.joins.flatMap(({ end }) => {
+          if (source.kind !== "curve") return [];
+          const p = end === 0 ? source.segments[0].from : source.segments.at(-1)!.to,
+            hit = nearestFabricLine(doc.fabric, p, FABRIC_JOIN_METERS);
+          return hit ? [{ end, line: hit.id }] : [];
+        });
+      if (JSON.stringify(joins) !== JSON.stringify(l.joins)) {
         l.joins = joins;
         changed = true;
       }

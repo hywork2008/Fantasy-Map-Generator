@@ -4,6 +4,7 @@ import obern from "@/city-editor/data/fixtures/obern-20261027.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { detachFabricLine } from "@/city-editor/generators/vector/editing/fabricLines";
 import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import {
   containsRegion,
@@ -12,6 +13,7 @@ import {
   regionsOverlap
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { measureUnwalledTown } from "@/city-editor/generators/vector/validation/unwalledTownMetrics";
@@ -19,6 +21,7 @@ import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshless
 import type { Point } from "@/city-editor/types/primitives";
 import { verifyCeImportFidelity } from "@/city-simulator/core/ceImportVerify";
 import { vectorInputFromEditor } from "./editorInput";
+import { carriedDetachedLines } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { planTownPatches } from "./townPatches";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -235,6 +238,49 @@ describe("an unwalled town", () => {
     expect(open.length).toBeGreaterThan(0);
     // A door may stand a little back from the end of its lane.
     for (const p of open) expect(gap(p, buildings)).toBeLessThan(15);
+  }, 60_000);
+
+  it("keeps a street of its edge the user made a road of when the town is laid out again", () => {
+    const skeleton = generateVectorSkeleton(townInput("b", 2000), { ...DEFAULT_VECTOR_GENERATION, seed: "b" }).document,
+      city = generateVectorUrban(skeleton, {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities",
+        population: 2000,
+        plotFabric: "compact-medium-v2"
+      }),
+      vacant = city.context.townPlan!.vacant!.map(v => [...v.outer, v.outer[0]]),
+      edge = Object.values(city.fabric!.districts).filter(d =>
+        d.streets.widths.some((_, i) =>
+          unpackLine(d.streets, i, d.origin).some(p => vacant.some(v => nearestOnPolyline(p, v).dist < 5))
+        )
+      );
+    expect(edge.length).toBeGreaterThan(3);
+    for (const d of edge.slice(0, 4)) {
+      const { document, pathId } = detachFabricLine(city, `${d.id}~s0`),
+        again = generateVectorUrban(document, document.urban!.settings),
+        road = pathSurface(again.paths[pathId]);
+      expect(validateVectorDocument(again)).toEqual([]);
+      expect(again.paths[pathId].source).toEqual(document.paths[pathId].source);
+      expect(again.urban!.report.unplacedPopulation).toBe(0);
+      expect(regionsOverlap(vectorOccupiedSites(again, "reserved"), [road], 0.05)).toBe(false);
+    }
+  }, 60_000);
+
+  it("lays its blocks round a road of the user's own once the plan no longer draws that street", () => {
+    const skeleton = generateVectorSkeleton(townInput("b", 2000), { ...DEFAULT_VECTOR_GENERATION, seed: "b" }).document,
+      settings = { ...DEFAULT_VECTOR_URBAN, population: 2000, plotFabric: "compact-medium-v2" as const },
+      city = generateVectorUrban(skeleton, settings),
+      district = Object.values(city.fabric!.districts).find(d => d.streets.widths.length)!,
+      { document, pathId } = detachFabricLine(city, `${district.id}~s0`),
+      record = document.fabric!.districts[district.id].detachedLines!;
+    expect(carriedDetachedLines(document, [], { [district.id]: record })).toEqual({ lines: {}, lost: [pathId] });
+    // Another plot pattern draws other streets.
+    const other = generateVectorUrban(document, { ...settings, plotFabric: "burgage" });
+    expect(validateVectorDocument(other)).toEqual([]);
+    expect(other.paths[pathId].source).toEqual(document.paths[pathId].source);
+    expect(regionsOverlap(vectorOccupiedSites(other, "reserved"), [pathSurface(other.paths[pathId])], 0.05)).toBe(
+      false
+    );
   }, 60_000);
 
   it("leaves FMG's roads and bridges where they are", () => {

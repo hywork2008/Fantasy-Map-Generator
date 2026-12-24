@@ -1,5 +1,6 @@
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { plannedRoads } from "@/city-editor/generators/vector/fabric/lines";
 import { unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import {
   indexedContains,
@@ -107,12 +108,14 @@ export function raiseTownRoadside(doc: VectorCityDocument, blocks: readonly Vect
 
 export function townOutskirts(
   doc: VectorCityDocument,
-  districts: readonly { id: string; outline: Point[] }[]
+  districts: readonly { id: string; outline: Point[] }[],
+  /** Roads the user made of the plan's own lines (`plannedRoads`). */
+  own: ReadonlySet<string> = new Set()
 ): TownOutskirts {
   const site = doc.site!,
     edge = site.edge ?? site.domain,
     owned = new Set(doc.urban?.ownedPaths ?? []),
-    roads = Object.values(doc.paths).filter(p => p.role === "road" && !owned.has(p.id)),
+    roads = plannedRoads(doc, own).filter(p => !owned.has(p.id)),
     lines = roads.map(p => samplePath(p).map(s => s.point)),
     main = roads.filter(p => !p.id.startsWith("auto-street:")).map(p => samplePath(p).map(s => s.point)),
     ground = [

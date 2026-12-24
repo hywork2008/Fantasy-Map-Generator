@@ -9,7 +9,6 @@ import {
   economyHorseMills
 } from "@/city-editor/generators/populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "@/city-editor/generators/vector/editing/fabricHouses";
-import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
@@ -49,6 +48,7 @@ import { isMiningWorks, reserveMiningWorks } from "./miningWorks";
 import { layoutVectorParks } from "./parks";
 import {
   assemblePerimeterDistricts,
+  carriedDetachedLines,
   joinPerimeterPlan,
   type PerimeterCellResult,
   type PerimeterRequest,
@@ -421,14 +421,15 @@ function* vectorUrbanSteps(
     run?.housingAttempts === undefined;
   // A house detached from fabric records is occupancy for the CE plan; cutting it out would give its whole
   // skeleton block a hole, and a block with holes holds no CE district.
+  let detachedLines = continuation?.fabricDetachedLines ?? kept?.detachedLines ?? {};
+  /** The roads the user made of the plan's own lines, while the plan still draws those lines. */
+  const ownLines = new Set(Object.values(detachedLines).flatMap(list => list.map(l => l.pathId)));
   const deriveLaneBlocks = () =>
     deriveVectorBlocks(
       {
         ...doc,
         // A road detached from fabric records lies inside its block: cutting the block would give it a hole.
-        paths: Object.fromEntries(
-          Object.entries(doc.paths).filter(([, p]) => !(organicMode && isDetachedFabricLinePath(p)))
-        ),
+        paths: Object.fromEntries(Object.entries(doc.paths).filter(([, p]) => !(organicMode && ownLines.has(p.id)))),
         placements: Object.fromEntries(
           Object.entries(doc.placements).filter(
             ([id, p]) => !continuation?.retainedPlacements.includes(id) && !(organicMode && isDetachedFabricHouse(p))
@@ -721,19 +722,35 @@ function* vectorUrbanSteps(
     domain.push(...structuredClone(village.land));
     organic = { ...joinPerimeterPlan(doc, village.districts, settings), plotFabric: "burgage-village", village: true };
   } else if (organicMode) {
-    const { context, jobs } = perimeterJobs(doc, blocks, settings);
-    const streets = (yield { kind: "streets", context, jobs }) as PerimeterStreetPlan[];
-    const cells = (yield {
-      kind: "cells",
-      context,
-      jobs: perimeterCellJobs(context, streets)
-    }) as PerimeterCellResult[];
-    organic = joinPerimeterPlan(doc, assemblePerimeterDistricts(streets, cells), settings);
+    for (;;) {
+      const { context, jobs } = perimeterJobs(doc, blocks, settings, ownLines);
+      const streets = (yield { kind: "streets", context, jobs }) as PerimeterStreetPlan[];
+      const cells = (yield {
+        kind: "cells",
+        context,
+        jobs: perimeterCellJobs(context, streets)
+      }) as PerimeterCellResult[];
+      const laid = assemblePerimeterDistricts(streets, cells),
+        carried = carriedDetachedLines(
+          doc,
+          laid.map(d => d.district),
+          detachedLines
+        );
+      detachedLines = carried.lines;
+      if (!carried.lost.length) {
+        organic = joinPerimeterPlan(doc, laid, settings, ownLines);
+        break;
+      }
+      // The blocks were laid out otherwise and no longer draw a street the user made a road of: it stays as a road of
+      // the town, and the blocks are laid out again round it. Each round leaves fewer of the plan's own lines.
+      for (const id of carried.lost) ownLines.delete(id);
+      blocks = deriveLaneBlocks();
+    }
   }
   // The edge of a town in uneven blocks turns its back on the fields: no door opens onto a street along them, which is
   // kept only where it joins others.
   const outskirts =
-    organic && doc.context.townPlan && !walls.length ? townOutskirts(doc, organic.districts) : undefined;
+    organic && doc.context.townPlan && !walls.length ? townOutskirts(doc, organic.districts, ownLines) : undefined;
   if (organic && outskirts) organic = { ...organic, districts: withBackStreets(organic.districts, outskirts) };
   const adoptLane = (
     points: Point[],
@@ -955,7 +972,7 @@ function* vectorUrbanSteps(
       inside,
       continuation?.fabricDraw,
       continuation?.fabricCleared ?? kept?.cleared,
-      continuation?.fabricDetachedLines ?? kept?.detachedLines,
+      detachedLines,
       settings.lotOccupancy ?? 1,
       id => wardHeightKind(wards.get(id)?.ward),
       // The shanty, and (on legacy fabrics) the roadside ribbon beyond the wall, stand whatever the demand (P6h, P7a).
