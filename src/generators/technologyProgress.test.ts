@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
+import { TECHNOLOGY_PATHS } from "@/data/technologyPaths";
 import { setTestSettings } from "@/test-support/settings";
 import { startTestWar } from "@/test-support/war";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
@@ -234,8 +235,50 @@ describe("technologyProgress", () => {
     expect(seedWithCulture(10, "highMedieval")("blackPowder")).toBe("known");
     expect(seedWithCulture(10, "lateMedieval")("cannonFoundry")).toBe("demonstrated");
     expect(seedWithCulture(12, "lateMedieval")("blackPowder")).toBe("known");
+    // A later period starts no tradition behind its own past.
+    const mingChina = seedWithCulture(11, "ageOfExploration");
+    expect(mingChina("blackPowder")).toBe("diffused");
+    expect(mingChina("cannonFoundry")).toBe("adopted");
+    expect(mingChina("cornedPowder")).toBe("demonstrated");
     // A head start never lowers the period default (lateMedieval Europe is already "known").
     expect(seedWithCulture(12, "lateMedieval")("cannonFoundry")).toBe("known");
+  });
+
+  it("starts a Japanese map's states by the year guns came there, whatever their culture (technology-path-japan.md §4.2)", () => {
+    const stagesIn = (year: number, base = 25) => {
+      resetTechnologyProgress();
+      installMinimalWorld({ gunpowder: true, historicalPeriod: "ageOfExploration" });
+      worldContext.options.economyRegionProfile = "japanSengoku";
+      const pack = worldContext.pack as unknown as { cultures: unknown[]; states: { culture?: number }[] };
+      pack.cultures = [
+        { i: 0, base: 0, name: "Wildlands" },
+        { i: 1, base, name: "Far" }
+      ];
+      pack.states[1].culture = 1;
+      seedTechnologyStartProfile(year);
+      return (id: string) => getTechnologyStage(id, 1);
+    };
+    onTestFinished(() => {
+      delete worldContext.options.economyRegionProfile;
+    });
+    const guns = [1500, 1550, 1560, 1580, 1600].map(year => stagesIn(year)("massFirearms"));
+    expect(guns).toEqual(["locked", "known", "demonstrated", "adopted", "diffused"]);
+    // Name base 11 is Chinese: its head start is not Japan's.
+    expect(stagesIn(1500, 11)("cannonFoundry")).toBe("locked");
+    // 25 is Hawaiian, a people without iron on any other map.
+    expect(stagesIn(1550)(IRON_TOOLS_TECHNOLOGY_ID)).toBe("diffused");
+    // What the path does not list starts as the period has it.
+    expect(stagesIn(1550)("improvedMining")).toBe("diffused");
+  });
+
+  it("lists technologies of the graph in the paths, each by ascending years", () => {
+    const ids = new Set(TECHNOLOGY_DEFINITIONS.map(def => def.id));
+    for (const { timelines } of Object.values(TECHNOLOGY_PATHS))
+      for (const [id, timeline] of Object.entries(timelines)) {
+        expect(ids.has(id)).toBe(true);
+        const years = timeline.map(([year]) => year);
+        expect(years).toEqual([...new Set(years)].sort((a, b) => a - b));
+      }
   });
 
   it("starts the ironless traditions without iron tools and has them learn iron from a neighbour (iron-distribution.md §5 J-1.8)", () => {

@@ -41,6 +41,7 @@ import { Military } from "./military-generator";
 import { Names } from "./names-generator";
 import { buildOceanCurrentClimateOptions } from "./oceanCurrentClimateCorrection";
 import { normalizeOceanCurrentDynamics } from "./oceanCurrentDynamics";
+import { resetTechnologyProgress } from "./technologyProgress";
 import { culturesSetUsesFrontierSettlement, getThreatOptionDefaults } from "./threatProfiles";
 
 /**
@@ -384,6 +385,10 @@ export function prepareGeneration(
   // Stages before initSimulationClock() already read settings (the grain ration of the subsistence capacity):
   // they take the new map's, not those of the map open before it (docs/plan/economy-region-profile.md L10).
   resetWorldSettingsFromHost(simulationContext);
+  // Military.generate asks for the states' technologies before initSimulationClock() too: they are seeded then, for
+  // this map's year, and not left over from the map before (docs/plan/technology-path-japan.md §2.4 B4).
+  simulationContext.currentYear = worldContext.options.year ?? 0;
+  resetTechnologyProgress();
 
   if (
     shouldRegenerateGrid(
