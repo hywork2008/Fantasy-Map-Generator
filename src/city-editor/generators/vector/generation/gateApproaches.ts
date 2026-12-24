@@ -14,6 +14,8 @@ import { relationDefense } from "@/utils/urbanMorphology";
 export const MIN_GATE_SEPARATION_DEGREES = 40;
 /** Nor closer than this along the wall, for a small town. */
 const MIN_GATE_ARC_METERS = 60;
+/** How much farther out a road joining another may leave its course, tried in turn. */
+const MERGE_SETBACK_METERS = [0, 10, 20, 40];
 
 export interface GateApproachMerge {
   roadId: string;
@@ -223,17 +225,18 @@ export function spreadApproaches(
     const near = [...gates].sort((a, b) => gap(a.bearing, road.bearing) - gap(b.bearing, road.bearing))[0],
       target = courseTo(near.line, center, joinRadius)?.at(-1),
       chord = target ? 2 * joinRadius * Math.sin(gap(near.bearing, road.bearing) / 2) : 0,
-      from = target ? courseTo(road.line, center, joinRadius + chord / 2) : undefined;
-    const family = new Set([near.pathId, ...merges.filter(m => m.intoRoadId === near.pathId).map(m => m.roadId)]),
-      hit = from && target ? firstHit([from.at(-1)!, target], road.path.id) : undefined;
-    if (
-      !from ||
-      !target ||
-      wet([from.at(-1)!, target]) ||
-      !hit ||
-      !family.has(hit.pathId) ||
-      !relay(road.path.id, [...from, hit.point], hit)
-    ) {
+      family = new Set([near.pathId, ...merges.filter(m => m.intoRoadId === near.pathId).map(m => m.roadId)]);
+    // Roads running side by side leave a link too short to turn onto: the road then leaves its course farther out and
+    // runs onto the other at a slant.
+    const joined =
+      !!target &&
+      MERGE_SETBACK_METERS.some(setback => {
+        const from = courseTo(road.line, center, joinRadius + chord / 2 + setback);
+        if (!from || wet([from.at(-1)!, target])) return false;
+        const hit = firstHit([from.at(-1)!, target], road.path.id);
+        return !!hit && family.has(hit.pathId) && relay(road.path.id, [...from, hit.point], hit);
+      });
+    if (!joined) {
       gates.push({ bearing: road.bearing, pathId: road.path.id, line: road.line });
       continue;
     }

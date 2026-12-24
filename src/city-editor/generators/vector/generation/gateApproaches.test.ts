@@ -4,10 +4,13 @@ import obern from "@/city-editor/data/fixtures/obern-20261027.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
+import { spreadApproaches } from "./gateApproaches";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { vectorWallChoice } from "./wallShape";
 
@@ -29,6 +32,55 @@ function skeletonOf(json: unknown) {
 }
 
 describe("approach roads spread round the wall and cross it square (pre-acceptance U1)", () => {
+  it("joins a road running beside another outside the wall, where the link between them is shorter than a road", () => {
+    // 2103:19 Sidearis: two of FMG's roads reach the wall 2 m apart, and no turn of the wall kept their gates apart.
+    const doc = createVectorDocument("side-by-side", 1500),
+      lay = (id: string, points: [number, number][]) => {
+        doc.paths[id] = {
+          id,
+          revision: 0,
+          role: "road",
+          origin: "imported",
+          editPolicy: "fixed",
+          source: curveSource(points, "polyline", false),
+          width: { leftMeters: 2.5, rightMeters: 2.5, stations: [] }
+        };
+      };
+    lay("fmg-road:8:7", [
+      [0, 0],
+      [-750, 279]
+    ]);
+    lay("fmg-road:9:8", [
+      [0, 0],
+      [-63, 24],
+      [-118, 48],
+      [-149, 57],
+      [-750, 288]
+    ]);
+    // Roads all round the town leave no free bearing to spread to.
+    for (let i = 0; i < 7; i++) {
+      const b = ((205 + i * 45) * Math.PI) / 180;
+      lay(`fmg-road:${i + 1}:${i}`, [
+        [0, 0],
+        [750 * Math.cos(b), 750 * Math.sin(b)]
+      ]);
+    }
+    doc.site = {
+      kind: "fmg",
+      id: "test",
+      revision: 0,
+      transform: { originMapUnits: [0, 0], metersPerMapUnit: 1, localAxes: "east-north" },
+      center: [0, 0],
+      domain: [],
+      water: [],
+      fixedPaths: [],
+      crossings: []
+    };
+    const merges = spreadApproaches(doc, [0, 0], 140, 180);
+    expect(merges).toEqual([{ roadId: "fmg-road:9:8", intoRoadId: "fmg-road:8:7" }]);
+    const line = samplePath(doc.paths["fmg-road:9:8"]).map(q => q.point);
+    expect(Math.min(...line.map(q => Math.hypot(...q)))).toBeGreaterThan(170);
+  });
   it("keeps FMG approaches from one side apart at their gates and lays each road square through its gate", () => {
     // Erente's three roads into the centre reach the wall within 49 degrees; they once took gates 13 degrees apart.
     const doc = skeletonOf(fixture),
