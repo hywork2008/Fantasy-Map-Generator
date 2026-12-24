@@ -28,6 +28,7 @@ import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { descriptorRoadIndex, vectorApproachBands } from "./approachBands";
 import { vectorWorksSite } from "./guilds";
+import { joinedLand } from "./joinedLand";
 import { CIVIC_PLAZA_ID } from "./market";
 import { vectorTownExtent } from "./townExtent";
 
@@ -193,7 +194,7 @@ export function raiseVectorCommerce(
       .filter(r => regionsExceed([r], site.domain, 1e-3));
   const next: VectorCityDocument = {
     ...doc,
-    site: outside.length ? { ...site, domain: regionBoolean(site.domain, outside, "union") } : site,
+    site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
     environment: {
       features: {},
       hidden: [],

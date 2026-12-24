@@ -2,8 +2,8 @@ import { Gunzip, gzipSync, strFromU8, strToU8 } from "fflate";
 import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { isDetachedFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
-import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
 import { removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/fabric/lines";
 import { generationFingerprint } from "@/city-editor/generators/vector/generation/pipeline";
 import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {

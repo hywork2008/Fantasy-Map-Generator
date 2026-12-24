@@ -646,7 +646,7 @@ export function createVectorGenerationPanel(
       ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey)
       : wallLess
         ? editorText("cityEditor.vector.settings.groupUnwalled" as EditorMessageKey)
-        : "";
+        : editorText("cityEditor.vector.settings.wallsHint" as EditorMessageKey);
     frameScale.disabled = frameLimit.disabled = village || !editorInput;
     frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
     frameLimit.title = village ? text("frameVillage") : text("frameLimitTip");

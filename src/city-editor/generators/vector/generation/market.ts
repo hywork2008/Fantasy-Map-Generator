@@ -274,7 +274,7 @@ export function raiseVectorHarborMarket(
               : "gate";
   // The mesh editor's grounds first, then, where none of them is clear, a finer reach behind every quay with the
   // ground turned too: a meshless shore road runs close behind the quay (docs/analytics/ce-meshless-fmg-20261205.md E).
-  const tries: { root: (typeof roots)[number]; depth: number; shift: number; turned: boolean }[] = [];
+  const tries: { root: (typeof roots)[number]; depth: number; shift: number; turned: boolean; angle?: number }[] = [];
   for (const root of roots)
     for (const depth of [QUAY_STRIP_METERS + HARBOR_MARKET.halfDepth, 30, 42, 56])
       for (const shift of [0, 14, -14, 28, -28]) tries.push({ root, depth, shift, turned: false });
@@ -286,11 +286,18 @@ export function raiseVectorHarborMarket(
           const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * FINER_STEP_METERS;
           tries.push({ root, depth, shift, turned });
         }
+  // The blocks behind the quays of a town laid out in uneven blocks lie every way: the ground turns with them.
+  if (doc.context.townPlan)
+    for (const angle of [15, -15, 30, -30, 45, -45, 60, -60, 75, -75])
+      for (const root of roots)
+        for (let depth = 24; depth <= 70; depth += FINER_STEP_METERS)
+          for (let shift = -40; shift <= 40; shift += FINER_STEP_METERS)
+            tries.push({ root, depth, shift, turned: false, angle: (angle * Math.PI) / 180 });
   // Grounds that stand partly beyond the town's land, clear of the frame: tried after every ground within it, those
   // standing out least first, and the land then takes the market in (as it takes a millhouse beyond it).
   const beyond: { boundary: VectorPolygon; c: Point; out: number }[] = [],
     frameHalf = doc.frame.extentMeters / 2;
-  for (const [index, { root, depth, shift, turned }] of tries.entries()) {
+  for (const [index, { root, depth, shift, turned, angle }] of tries.entries()) {
     const half = turned ? { halfAlong: HARBOR_MARKET.halfDepth, halfDepth: HARBOR_MARKET.halfAlong } : HARBOR_MARKET;
     // Past the quay and its handling strip, within the market's reach of it.
     if (index >= mesh && depth - half.halfDepth < QUAY_STRIP_METERS) continue;
@@ -300,9 +307,13 @@ export function raiseVectorHarborMarket(
         root.point[0] + root.inward[0] * depth + u[0] * shift,
         root.point[1] + root.inward[1] * depth + u[1] * shift
       ],
+      along: Point = angle
+        ? [u[0] * Math.cos(angle) - u[1] * Math.sin(angle), u[0] * Math.sin(angle) + u[1] * Math.cos(angle)]
+        : u,
+      across: Point = angle ? [along[1], -along[0]] : root.inward,
       corner = (a: number, b: number): Point => [
-        c[0] + u[0] * a + root.inward[0] * b,
-        c[1] + u[1] * a + root.inward[1] * b
+        c[0] + along[0] * a + across[0] * b,
+        c[1] + along[1] * a + across[1] * b
       ],
       outer = [
         corner(-half.halfAlong, -half.halfDepth),

@@ -49,7 +49,7 @@ describe("generated sea harbour (feature parity P5b)", () => {
   });
 
   it("raises a river port with short bank piers and a barge on an inland river town (P5b-3)", () => {
-    const seed = "w2",
+    const seed = "w4",
       settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };
     settings.config = {
       ...settings.config,

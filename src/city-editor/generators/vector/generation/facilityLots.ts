@@ -8,6 +8,7 @@ import {
   isSimplePolygon,
   nearestOnPolyline,
   pointInPolygon,
+  polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
 import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
@@ -17,7 +18,12 @@ import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { builtFeatureReservations, featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { fabricLaneId, fabricStreetId } from "@/city-editor/generators/vector/fabric/lines";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
-import { gateOpening, junctionSurface, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  gateOpening,
+  junctionSurface,
+  nearestRoadAnchor,
+  riverBridgeDecks
+} from "@/city-editor/generators/vector/geometry/network";
 import {
   containsRegion,
   regionArea,
@@ -40,6 +46,7 @@ import type { TanneryBends } from "@/city-editor/types/vector/urban";
 import type { VectorPerimeterPlan } from "./perimeter";
 import { recordableCellRing, restRectangle } from "./perimeter";
 import { TANNERS_ROW_DEFAULTS, type TannersRowYard, tannersRow } from "./tannersRow";
+import { vectorWorksHalf } from "./townExtent";
 import { waterDistance } from "./urbanPacking";
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
@@ -95,7 +102,11 @@ export function placeFacilitiesOnLots(
   /** Street blocks kept free of facilities: a park ward becomes the park's lawn after the houses. */
   barredCell: (cellId: string) => boolean = () => false,
   /** Experimental compact-v2 packing limits (docs/plan/ce-meshless-compact-block-improvements.md Task E-2). */
-  options?: { compactV2?: boolean }
+  options?: {
+    compactV2?: boolean;
+    /** Land beyond the core that takes the shops and workshops the core has no room for (an unwalled town's edge). */
+    spill?: (p: Point) => boolean;
+  }
 ): FacilityLotResult {
   const result: FacilityLotResult = { placed: [], unplaced: [], cells: new Set() };
   if (!requests.length || !doc.site) return result;
@@ -109,6 +120,7 @@ export function placeFacilitiesOnLots(
     draw: h.draw,
     centroid: polygonCentroid(h.polygon),
     hull: convexHull(h.polygon),
+    convex: isConvexRing(h.polygon),
     core: inside(polygonCentroid(h.polygon)),
     box: boxOf(h.polygon)
   }));
@@ -129,11 +141,11 @@ export function placeFacilitiesOnLots(
    * seed never succeeds later for the same model. */
   const failed = new Map<string, Set<number>>();
   const cellRings = new Map(plan.districts.flatMap(d => d.cells.map(c => [c.id, c.ring] as const)));
-  const { lines, lineIndex, surfaceOf } = facilityLines(doc, plan),
+  const { lines, lineIndex, crossIndex, surfaceOf } = facilityLines(doc, plan),
     /** Whether a street or lane of the plan runs into a parcel (the CE lots keep off them; a site wider than its seed
      * lot can still reach a bend), tested on the line surfaces the fabric records keep. */
     crossesLine = (site: VectorPolygon) =>
-      lineIndex.search(boxOf(site.outer, 4)).some(item => {
+      crossIndex.search(boxOf(site.outer, 4)).some(item => {
         const line = lines[item.k];
         if (!line.fabric) return false;
         const surface = surfaceOf(item.k);
@@ -177,7 +189,7 @@ export function placeFacilitiesOnLots(
   };
   // The tanners' row was reserved on the bank before the street plan; each yard now opens onto the street, lane or
   // road before its door, or gives its bank back.
-  const row = connectTanneryRow(doc, rowIds, { lines, lineIndex, surfaceOf });
+  const row = connectTanneryRow(doc, rowIds, { lines, lineIndex, crossIndex, surfaceOf });
   result.placed.push(...row.placed);
   result.unplaced.push(...row.unplaced);
   // Workshops close up into rows: a lot beside a facility comes first, then a lot of a street block holding one
@@ -193,7 +205,9 @@ export function placeFacilitiesOnLots(
         : 2;
   // Smiths and chandlers among the houses along the roads, apart (§8.14).
   const roadside: Point[] = [];
-  for (const request of requests) {
+  // Shops and workshops the core has no room for stand on the edge of an unwalled town after all the others.
+  const queue = requests.map(request => ({ request, spilt: false }));
+  for (const { request, spilt } of queue) {
     // A wet tannery stands only in the tanners' row, reserved on the bank before the street plan. One the row did
     // not take (an edit keeps the row as it was, and lays no new one) is reported, not dropped.
     if (isWetTannery(request)) {
@@ -212,7 +226,13 @@ export function placeFacilitiesOnLots(
     const failedHere = failed.get(asset.id) ?? new Set<number>();
     failed.set(asset.id, failedHere);
     const seeds = lots
-      .filter(l => !used.has(l.i) && !failedHere.has(l.i) && l.core !== outskirts && cellAllows(l.cellId, 1, l.core))
+      .filter(
+        l =>
+          !used.has(l.i) &&
+          !failedHere.has(l.i) &&
+          (spilt ? !l.core && !!options?.spill?.(l.centroid) : l.core !== outskirts) &&
+          cellAllows(l.cellId, 1, l.core || spilt)
+      )
       .filter(l => !wantsWater || waterOf(l.i) <= request.riverbankMaxDistanceMeters! + 30)
       // Beyond the wall the lots clear of the other smiths and chandlers come first, then the rest.
       .map(l => ({
@@ -301,13 +321,15 @@ export function placeFacilitiesOnLots(
           .map(item => lots[item.i])
           .filter(l => Math.abs(plotArea(intersectConvex(hull, l.hull))) > 0.5);
         if (!under.length || under.some(l => used.has(l.i) || l.cellId !== seed.cellId)) continue;
-        if (!cellAllows(seed.cellId, under.length, seed.core)) continue;
+        if (!cellAllows(seed.cellId, under.length, seed.core || spilt)) continue;
         // The site lies wholly in the street block: every sample of it falls inside the block's outline.
         const ring = cellRings.get(seed.cellId)!,
           inRing = ringTest(seed.cellId, ring),
-          box = boxOf(hull);
+          box = boxOf(hull),
+          // Every sample of an outline surely inside the block is too.
+          surelyInBlock = ringSurelyInside(hull, ring);
         let covered = true;
-        for (let x = box.minX + SAMPLE_METERS / 2; covered && x < box.maxX; x += SAMPLE_METERS)
+        for (let x = box.minX + SAMPLE_METERS / 2; !surelyInBlock && covered && x < box.maxX; x += SAMPLE_METERS)
           for (let y = box.minY + SAMPLE_METERS / 2; y < box.maxY; y += SAMPLE_METERS) {
             if (!pointInPolygon([x, y], hull)) continue;
             if (!inRing([x, y])) {
@@ -330,6 +352,7 @@ export function placeFacilitiesOnLots(
                 Math.max(a[1], b[1]) + reach < box.minY
               )
                 return false;
+              if (apartFromConvex(a, b, reach, hull)) return false;
               const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
                 n: Point = l
                   ? [(-(b[1] - a[1]) / l) * (lane.widthMeters / 2), ((b[0] - a[0]) / l) * (lane.widthMeters / 2)]
@@ -352,7 +375,7 @@ export function placeFacilitiesOnLots(
         // leaves of them, so the row runs on wall to wall (pre-acceptance U3). Its outline keeps off land taken.
         let site: VectorPolygon = { outer: hull, holes: [] };
         // The samples can miss a corner of the outline across the block's edge, which the whole lots used to hide.
-        if (!ringSurelyInside(hull, ring) && regionsExceed([site], [{ outer: ring, holes: [] }], 0.01)) continue;
+        if (!surelyInBlock && regionsExceed([site], [{ outer: ring, holes: [] }], 0.01)) continue;
         if (
           occupied
             .search(boxOf(site.outer))
@@ -467,6 +490,8 @@ export function placeFacilitiesOnLots(
           }
           area += backRowHits * 250;
         }
+        // A slide that wastes no less than the best one is not taken, whatever its parcel would be.
+        if (best && area >= best.area) continue;
         // On burgage plots the house fronts' leftovers stay yard: joined to the parcel they made slivers and spikes
         // and reached the streets the fronts lie on (B3 lays facilities on whole plots instead).
         if (absorbed.length && !plan.plotFabric) {
@@ -493,6 +518,8 @@ export function placeFacilitiesOnLots(
               // lattice the lots are joined on can draw the parcel's edge a hair inside a footprint that stood on
               // the outline alone, which validation then refuses (docs/analytics/ce-meshless-fmg-20261205.md).
               !regionsExceed(footprint, parcel, 1e-5) &&
+              // A leftover can fold the parcel's edge back along itself, which validation reads as land outside it.
+              !regionsExceed(parcel, parcel, 1e-5) &&
               // The door keeps standing on the parcel as validation tests it.
               candidate.building!.entrances.every(e => containsRegion(parcel, e.point))
             ) {
@@ -516,9 +543,10 @@ export function placeFacilitiesOnLots(
               l =>
                 !used.has(l.i) &&
                 l.cellId === seed.cellId &&
-                regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5)
+                // A convex lot under the outline by half a square metre is under the parcel, which holds the outline.
+                ((l.convex && under.includes(l)) || regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5))
             );
-          if (!cellAllows(seed.cellId, siteBlocked.length, seed.core)) continue;
+          if (!cellAllows(seed.cellId, siteBlocked.length, seed.core || spilt)) continue;
           blocked = siteBlocked;
         }
         if (!best || area < best.area) best = { placement: candidate, under: blocked, site, area };
@@ -545,6 +573,7 @@ export function placeFacilitiesOnLots(
       result.cells.add(cellId);
     }
     if (placement) result.placed.push(placement.id);
+    else if (options?.spill && !spilt && !outskirts && !wantsWater) queue.push({ request, spilt: true });
     else
       result.unplaced.push({
         id: request.id,
@@ -554,14 +583,56 @@ export function placeFacilitiesOnLots(
   return result;
 }
 
+/** Whether a lot is surely convex: three or four corners, all turning one way (false: unknown). */
+function isConvexRing(ring: Point[]): boolean {
+  if (ring.length > 4) return false;
+  let way = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      c = ring[(i + 2) % ring.length],
+      turn = Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
+    if (!turn || (way && turn !== way)) return false;
+    way = turn;
+  }
+  return way !== 0;
+}
+
+/** Whether everything within `reach` of the segment ab surely lies outside a convex ring: beyond one of its edges. */
+function apartFromConvex(a: Point, b: Point, reach: number, ring: Point[]): boolean {
+  const way = Math.sign(polygonArea(ring));
+  if (!way) return false;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i],
+      q = ring[(i + 1) % ring.length],
+      dx = q[0] - p[0],
+      dy = q[1] - p[1],
+      least = (reach + 1e-6) * Math.hypot(dx, dy);
+    // Signed distances times the edge's length, positive on the ring's outer side.
+    if (
+      least > 0 &&
+      way * (dx * (a[1] - p[1]) - dy * (a[0] - p[0])) > least &&
+      way * (dx * (b[1] - p[1]) - dy * (b[0] - p[0])) > least
+    )
+      return true;
+  }
+  return false;
+}
+
 /** Lines a facility's front may face: CE streets and lanes (by their fabric ids) and the main roads (by anchor),
  * with an index and their recorded surfaces. */
 export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan) {
   // Lines a front may face: CE streets and lanes (by their fabric ids) and the main roads (by anchor).
-  const lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string }[] = [];
+  // `back`: a street along the open country (`withBackStreets`), which no door faces and no parcel stands across.
+  const lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string; back?: true }[] = [];
   for (const d of plan.districts) {
     for (const [k, l] of d.streets.entries())
-      lines.push({ points: l.points, widthMeters: l.widthMeters, fabric: fabricStreetId(d.id, k) });
+      lines.push({
+        points: l.points,
+        widthMeters: l.widthMeters,
+        fabric: fabricStreetId(d.id, k),
+        ...(d.back?.has(k) ? { back: true as const } : {})
+      });
     // A street block the record cannot keep loses its lanes with it: no door opens onto them.
     for (const c of d.cells.filter(c => c.lanes.length && recordableCellRing(c.ring)))
       for (const [k, l] of c.lanes.entries())
@@ -589,9 +660,12 @@ export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan
       }
     return surfaces.get(k);
   };
-  const lineIndex = new RBush<Box & { k: number }>();
-  lineIndex.load(lines.map((l, k) => ({ ...boxOf(l.points), k })));
-  return { lines, lineIndex, surfaceOf };
+  const lineIndex = new RBush<Box & { k: number }>(),
+    crossIndex = new RBush<Box & { k: number }>(),
+    items = lines.map((l, k) => ({ ...boxOf(l.points), k }));
+  lineIndex.load(items.filter(item => !lines[item.k].back));
+  crossIndex.load(items);
+  return { lines, lineIndex, crossIndex, surfaceOf };
 }
 
 /** A polyline with its first and last points moved outward along their segments by `by` metres. */
@@ -608,7 +682,7 @@ function lengthened(points: Point[], by: number): Point[] {
 export function facilityLand(doc: VectorCityDocument) {
   const occupied = new RBush<Box & { polygon: VectorPolygon }>();
   occupied.load(vectorOccupiedSites(doc, "reserved").map(polygon => ({ ...boxOf(polygon.outer), polygon })));
-  // Gate openings and junction discs are kept clear exactly as validation tests them, as the houses keep them.
+  // Gate openings, junction discs and bridges are kept clear exactly as validation tests them, as the houses keep them.
   const protectedLand = new RBush<Box & { polygon: VectorPolygon }>();
   protectedLand.load(
     [
@@ -616,7 +690,8 @@ export function facilityLand(doc: VectorCityDocument) {
       ...Object.keys(doc.connections.nodes).flatMap(id => {
         const junction = junctionSurface(doc, id);
         return junction ? [junction] : [];
-      })
+      }),
+      ...riverBridgeDecks(doc)
     ].map(polygon => ({ ...boxOf(polygon.outer), polygon }))
   );
   return { occupied, protectedLand };
@@ -750,11 +825,13 @@ function riverCourses(doc: VectorCityDocument): Point[][] {
  * land lies on. */
 /** Minimum downstream clearance from the town wall / core before the tanners' row begins, when the river reach allows. */
 const TANNERY_TOWN_CLEARANCE_METERS = 70;
+/** Land of an unwalled town's core this near the river's middle fronts it. */
+const CORE_BANK_METERS = 60;
 
 function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeters: number, neededMeters = 0) {
   const water = allVectorWater(doc),
     center = doc.site!.center,
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     // The bank walk tests tens of thousands of points against the same water: each polygon's outline is indexed once.
     within = (polygons: VectorPolygon[]) => {
       const probes = polygons.map(w => {
@@ -807,6 +884,12 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
         if (ws > below) below = ws;
       }
     }
+    // So does the core of an unwalled town in uneven blocks, where it fronts the river.
+    for (const land of doc.context.townPlan?.core ?? [])
+      for (const p of land.outer) {
+        const ch = nearestOnPolyline(p, line);
+        if (ch.dist <= CORE_BANK_METERS) below = Math.max(below, s[ch.segIndex] + ch.t * BANK_STEP_METERS);
+      }
     // Keep the stinking tanners' row clear of the town centre / wall when the downstream reach has room for the yards.
     let maxDownstreamS = below;
     for (let k = 0; k < line.length; k++) {
@@ -927,7 +1010,7 @@ export function reserveTanneryRow(
   const asset = row[0].asset,
     entrance = asset.entrances.find(e => e.required) ?? asset.entrances[0],
     fp = placementFootprint(WET_TANNERY_MODEL, asset.bvModel!.quality)!,
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     frameRing: Point[] = [
       [-half, -half],
       [half, -half],
@@ -1232,6 +1315,7 @@ export function connectTanneryRow(
   ctx: {
     lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string }[];
     lineIndex: RBush<Box & { k: number }>;
+    crossIndex: RBush<Box & { k: number }>;
     surfaceOf: (k: number) => VectorPolygon | undefined;
   }
 ): { placed: string[]; unplaced: FacilityLotResult["unplaced"] } {
@@ -1260,7 +1344,7 @@ export function connectTanneryRow(
     const reach = end ? Math.hypot(end[0] - door[0], end[1] - door[1]) : 0;
     // A street or lane of the plan that still runs into the yard (a sliver block beside it) takes the bank back.
     const reserved = p.building!.reserved,
-      crossed = ctx.lineIndex
+      crossed = ctx.crossIndex
         .search(
           boxOf(
             reserved.flatMap(r => r.outer),

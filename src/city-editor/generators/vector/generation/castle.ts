@@ -89,6 +89,7 @@ import {
 } from "./fortFacilities";
 import { layFortGateBridge, removeFortGateBridge } from "./fortGateBridge";
 import { gradeNaturalApproach } from "./fortRoads";
+import { joinedLand } from "./joinedLand";
 import { CART_GRADE, gradedRoute, roundCorners, segmentCrossingIndex } from "./reliefRoutes";
 
 export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
@@ -352,6 +353,8 @@ export function reserveVectorCastle(
     score?: (score: number) => void;
     why?: (reason: string) => void;
     preferInterior?: boolean;
+    /** The town's edge first, for a town whose main roads and centre come before its castle. */
+    preferEdge?: boolean;
     /** Receives the ground round a fort's precinct the streets laid later keep off: its gate's approach reserve. */
     approachKeepOut?: (keepOut: VectorPolygon) => void;
   } = {}
@@ -360,7 +363,11 @@ export function reserveVectorCastle(
   if (!castle || !doc.site) return false;
   const sited = castleSiting(doc, settings),
     { hub, radius, sizes, angles } = sited,
-    positions = options.preferInterior ? ["central", "edge"] : sited.positions;
+    positions = options.preferInterior
+      ? ["central", "edge"]
+      : options.preferEdge
+        ? ["edge", "central"]
+        : sited.positions;
   const roads = Object.values(doc.paths).filter(p => p.role === "road"),
     walls = Object.values(doc.paths).filter(p => p.role === "wall"),
     outerWall = walls
@@ -788,7 +795,7 @@ export function reserveVectorCastle(
     const site = besideSite();
     if (!site) return false;
     doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
-    doc.site = { ...doc.site!, domain: regionBoolean(doc.site!.domain, [site], "union") };
+    doc.site = { ...doc.site!, domain: joinedLand(regionBoolean(doc.site!.domain, [site], "union")) };
     return true;
   };
   if (doc.environment?.relief) {

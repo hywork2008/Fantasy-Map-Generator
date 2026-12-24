@@ -21,6 +21,7 @@ import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { facilityLand } from "./facilityLots";
 import { vectorApproachBands } from "./suburbs";
+import { vectorWorksHalf } from "./townExtent";
 
 const ROPEWALK_MODEL = opusRopewalkModelId(OPUS_ROPEWALK.depth);
 /** The walk lies behind the row of plots facing the road (their inns and shops keep the frontage), this far off the
@@ -178,7 +179,7 @@ export function reserveRopewalks(
       .filter(p => p.role === "road")
       .map(pathSurface),
     water = allVectorWater(doc),
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     taken: VectorPolygon[] = [],
     width = OPUS_ROPEWALK.width,
     longest = doc.site.descriptor?.burg.port ? PORT_LONGEST : INLAND_LONGEST,

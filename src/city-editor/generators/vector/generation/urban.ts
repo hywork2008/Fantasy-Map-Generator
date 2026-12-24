@@ -9,13 +9,13 @@ import {
   economyHorseMills
 } from "@/city-editor/generators/populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "@/city-editor/generators/vector/editing/fabricHouses";
-import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
+  indexedContains,
   regionArea,
   regionBoolean,
   regionsOverlap
@@ -48,6 +48,7 @@ import { isMiningWorks, reserveMiningWorks } from "./miningWorks";
 import { layoutVectorParks } from "./parks";
 import {
   assemblePerimeterDistricts,
+  carriedDetachedLines,
   joinPerimeterPlan,
   type PerimeterCellResult,
   type PerimeterRequest,
@@ -65,7 +66,9 @@ import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";
 import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
+import { trimTownDeadEnds } from "./townDeadEnds";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
+import { townEdgeLand, townOutskirts, withBackStreets } from "./townOutskirts";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import {
   createUrbanPacker,
@@ -320,12 +323,14 @@ function* vectorUrbanSteps(
   }
   if (!doc.site || !doc.generation || doc.generation.inputRevision !== doc.revision)
     throw new Error("urban-skeleton-required");
+  if (doc.context.townPlan) delete doc.context.townPlan.vacant;
   const baseGeneration = structuredClone(continuation?.baseGeneration ?? doc.generation),
     baseConnections = structuredClone(continuation?.baseConnections ?? doc.connections),
     baseContext = structuredClone(continuation?.baseContext ?? doc.context),
     basePaths = Object.keys(doc.paths).filter(id => !continuation?.ownedPaths.includes(id)),
     manual = Object.keys(doc.placements).filter(id => !continuation?.retainedPlacements.includes(id)),
     reasons: string[] = [];
+  if (baseContext.townPlan) delete baseContext.townPlan.vacant;
   timed("source-validation-and-clone");
   const sourceSite = structuredClone(doc.site),
     required =
@@ -416,14 +421,15 @@ function* vectorUrbanSteps(
     run?.housingAttempts === undefined;
   // A house detached from fabric records is occupancy for the CE plan; cutting it out would give its whole
   // skeleton block a hole, and a block with holes holds no CE district.
+  let detachedLines = continuation?.fabricDetachedLines ?? kept?.detachedLines ?? {};
+  /** The roads the user made of the plan's own lines, while the plan still draws those lines. */
+  const ownLines = new Set(Object.values(detachedLines).flatMap(list => list.map(l => l.pathId)));
   const deriveLaneBlocks = () =>
     deriveVectorBlocks(
       {
         ...doc,
         // A road detached from fabric records lies inside its block: cutting the block would give it a hole.
-        paths: Object.fromEntries(
-          Object.entries(doc.paths).filter(([, p]) => !(organicMode && isDetachedFabricLinePath(p)))
-        ),
+        paths: Object.fromEntries(Object.entries(doc.paths).filter(([, p]) => !(organicMode && ownLines.has(p.id)))),
         placements: Object.fromEntries(
           Object.entries(doc.placements).filter(
             ([id, p]) => !continuation?.retainedPlacements.includes(id) && !(organicMode && isDetachedFabricHouse(p))
@@ -441,11 +447,18 @@ function* vectorUrbanSteps(
   // A roadside village has no round site: its core reaches part way out along its roads, first as the plan expects
   // them to run, then as they were laid (ce-meshless-roadside-burgage-village.md V5).
   let villageCore = villageFabric ? VILLAGE_CORE_SHARE * villageReachMeters(required) : 0;
+  const planCore = !walls.length && doc.context.townPlan?.core?.length ? doc.context.townPlan.core : undefined,
+    inPlanCore = planCore && indexedContains(planCore),
+    // A town in uneven blocks lays its works beside its roads as one with a wall does: its edge stands for the wall.
+    ownEdge = planCore && organicMode && settings.mode === "medieval-facilities" && !continuation,
+    pastEdge = walls.length || ownEdge ? inside : undefined;
   const core = (p: Point) =>
-    walls.length
-      ? inside(p)
-      : Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]) <
-        (villageFabric ? villageCore : radius * 0.65);
+    inPlanCore
+      ? inPlanCore(p)
+      : walls.length
+        ? inside(p)
+        : Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]) <
+          (villageFabric ? villageCore : radius * 0.65);
   timed("programme-and-domain/domain-and-walls");
   // The tanners' row is reserved on the bank below the town before the street plan, so streets and lots keep off it.
   const tanneryRow =
@@ -479,9 +492,9 @@ function* vectorUrbanSteps(
     !continuation &&
     organicMode &&
     settings.mode === "medieval-facilities" &&
-    Object.values(doc.paths).some(p => p.role === "wall")
+    (ownEdge || Object.values(doc.paths).some(p => p.role === "wall"))
       ? // A coastal town's wall is open to the shore and makes no circuit: the ropewalks close it themselves.
-        reserveRopewalks(doc, requests, walls.length ? inside : undefined)
+        reserveRopewalks(doc, requests, pastEdge)
       : { placed: [], sites: [], unplaced: [] };
   for (const site of ropewalks.sites) protectedRegions.push(structuredClone(site));
   timed("programme-and-domain/ropewalks");
@@ -491,8 +504,8 @@ function* vectorUrbanSteps(
     !continuation &&
     organicMode &&
     settings.mode === "medieval-facilities" &&
-    Object.values(doc.paths).some(p => p.role === "wall")
-      ? reserveEdgeWorks(doc, requests, walls.length ? inside : undefined)
+    (ownEdge || Object.values(doc.paths).some(p => p.role === "wall"))
+      ? reserveEdgeWorks(doc, requests, pastEdge)
       : { placed: [], sites: [], offMap: [] };
   for (const site of edgeWorks.sites) protectedRegions.push(structuredClone(site));
   timed("programme-and-domain/edge-works");
@@ -709,15 +722,36 @@ function* vectorUrbanSteps(
     domain.push(...structuredClone(village.land));
     organic = { ...joinPerimeterPlan(doc, village.districts, settings), plotFabric: "burgage-village", village: true };
   } else if (organicMode) {
-    const { context, jobs } = perimeterJobs(doc, blocks, settings);
-    const streets = (yield { kind: "streets", context, jobs }) as PerimeterStreetPlan[];
-    const cells = (yield {
-      kind: "cells",
-      context,
-      jobs: perimeterCellJobs(context, streets)
-    }) as PerimeterCellResult[];
-    organic = joinPerimeterPlan(doc, assemblePerimeterDistricts(streets, cells), settings);
+    for (;;) {
+      const { context, jobs } = perimeterJobs(doc, blocks, settings, ownLines);
+      const streets = (yield { kind: "streets", context, jobs }) as PerimeterStreetPlan[];
+      const cells = (yield {
+        kind: "cells",
+        context,
+        jobs: perimeterCellJobs(context, streets)
+      }) as PerimeterCellResult[];
+      const laid = assemblePerimeterDistricts(streets, cells),
+        carried = carriedDetachedLines(
+          doc,
+          laid.map(d => d.district),
+          detachedLines
+        );
+      detachedLines = carried.lines;
+      if (!carried.lost.length) {
+        organic = joinPerimeterPlan(doc, laid, settings, ownLines);
+        break;
+      }
+      // The blocks were laid out otherwise and no longer draw a street the user made a road of: it stays as a road of
+      // the town, and the blocks are laid out again round it. Each round leaves fewer of the plan's own lines.
+      for (const id of carried.lost) ownLines.delete(id);
+      blocks = deriveLaneBlocks();
+    }
   }
+  // The edge of a town in uneven blocks turns its back on the fields: no door opens onto a street along them, which is
+  // kept only where it joins others.
+  const outskirts =
+    organic && doc.context.townPlan && !walls.length ? townOutskirts(doc, organic.districts, ownLines) : undefined;
+  if (organic && outskirts) organic = { ...organic, districts: withBackStreets(organic.districts, outskirts) };
   const adoptLane = (
     points: Point[],
     anchor: (typeof laneCandidates)[number]["anchor"],
@@ -786,6 +820,7 @@ function* vectorUrbanSteps(
       polygon: { outer: b.outer, holes: b.holes }
     };
   });
+  const districtOfCell = new Map(organic?.districts.flatMap(d => d.cells.map(c => [c.id, d.id] as const)));
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
   // An open town's ward mix takes its whole land, as the mesh editor's takes every urban cell, so its slums lie at its
   // edge and its park may stand there (P9e-4); the shanty then lies beyond its land, as beyond the mesh editor's
@@ -794,9 +829,10 @@ function* vectorUrbanSteps(
     wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
       // A fort, which has no shanty, is the compound engine's (burg-group plan G2).
       shanty: wantsShanty(doc),
-      cityRadiusMeters: openWards ? radius : radius * 0.65
+      cityRadiusMeters: openWards ? radius : radius * 0.65,
+      ...(outskirts ? { atEdge: (id: string) => outskirts.open(districtOfCell.get(id) ?? "") } : {})
     });
-  const districts = planned.map(({ core: _core, ...d }) => {
+  let districts = planned.map(({ core: _core, ...d }) => {
     const ward = wards.get(d.id);
     return ward ? { ...d, ...ward } : d;
   });
@@ -863,17 +899,12 @@ function* vectorUrbanSteps(
       barred = (id: string) => !villageFabric && wards.get(id)?.ward === "park",
       lots = organic.plotFabric
         ? placeFacilitiesOnPlots(doc, organic, facilityRequests, core, tanneryRow.placed, barred)
-        : placeFacilitiesOnLots(
-            doc,
-            organic,
-            facilityRequests,
-            core,
-            tanneryRow.placed,
-            barred,
-            isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
+        : placeFacilitiesOnLots(doc, organic, facilityRequests, core, tanneryRow.placed, barred, {
+            ...(isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
               ? { compactV2: true }
-              : undefined
-          );
+              : {}),
+            ...(planCore ? { spill: inside } : {})
+          });
     unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap, ...miningWorks.offMap);
     ownedPlacements.push(...lots.placed);
     unplacedFacilities.push(...lots.unplaced);
@@ -941,7 +972,7 @@ function* vectorUrbanSteps(
       inside,
       continuation?.fabricDraw,
       continuation?.fabricCleared ?? kept?.cleared,
-      continuation?.fabricDetachedLines ?? kept?.detachedLines,
+      detachedLines,
       settings.lotOccupancy ?? 1,
       id => wardHeightKind(wards.get(id)?.ward),
       // The shanty, and (on legacy fabrics) the roadside ribbon beyond the wall, stand whatever the demand (P6h, P7a).
@@ -955,11 +986,21 @@ function* vectorUrbanSteps(
         (residential || villageFabric || wards.get(id)?.ward !== "park") &&
         // The market ground inside the main gate of a town with approach commerce stays open (P9f).
         !inMarketFunnel(commercePlan, polygon) &&
-        suburbanLots(id, polygon, residential, spare),
+        (outskirts && !growth
+          ? // Its edge thins out by its own rules; the stench of the tanners' yards keeps houses off as elsewhere.
+            suburbanLots(id, polygon, true, spare) &&
+            (residential || outskirts.keeps(districtOfCell.get(id) ?? "", polygon, inside(polygonCentroid(polygon))))
+          : suburbanLots(id, polygon, residential, spare) &&
+            (residential ||
+              !outskirts ||
+              !inside(polygonCentroid(polygon)) ||
+              outskirts.keeps(districtOfCell.get(id) ?? "", polygon, true))),
       facilityCells,
-      growth
+      growth,
+      outskirts && { ...outskirts, keepsCell: id => wards.get(id)?.ward === "park" }
     );
     reattachFabricEntrances(doc);
+    if (outskirts) trimTownDeadEnds(doc, outskirts);
     housingAttempts = organic.houses.length;
     remaining -= placed.dwellings;
     housingStop = remaining > 0 ? "frontage" : "demand-met";
@@ -993,6 +1034,18 @@ function* vectorUrbanSteps(
   }
   if (run?.profile) run.profile.housingMs = performance.now() - housingStarted;
   timed("housing-placement");
+  // The edge's street blocks left without a house go back to the fields, their parcels with them.
+  if (outskirts && organic && doc.fabric) {
+    const land = townEdgeLand(doc, organic.districts, outskirts, blocks, id => wards.get(id)?.ward === "park"),
+      { vacant } = land,
+      outlines = new Map(land.parcels.map(b => [b.id, b.outer]));
+    blocks = land.parcels;
+    districts = districts.flatMap(d => {
+      const outer = outlines.get(d.id);
+      return outer ? [{ ...d, polygon: { ...d.polygon, outer } }] : [];
+    });
+    if (vacant.length) doc.context.townPlan = { ...doc.context.townPlan!, vacant };
+  }
   const all = [...manual, ...facilities, ...ownedPlacements.filter(id => !facilities.includes(id))].sort(
     (a, b) => Number(inside(doc.placements[b].position)) - Number(inside(doc.placements[a].position))
   );
@@ -1042,7 +1095,7 @@ function* vectorUrbanSteps(
       .filter(c => !!c.inside === inner)
       .reduce((n, c) => n + c.houses.dwellings.reduce((m, d, i) => m + (c.detached.includes(i) ? 0 : d), 0), 0);
   const residualLand = organic
-    ? vectorPerimeterResidual(doc, organic.blocks)
+    ? vectorPerimeterResidual(doc, blocks)
     : deriveVectorBlocks(doc, protectedRegions).map(b => ({ outer: b.outer, holes: b.holes }));
   timed("residual-land");
   doc.site = sourceSite;

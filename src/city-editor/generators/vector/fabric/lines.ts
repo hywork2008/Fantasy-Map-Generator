@@ -1,6 +1,7 @@
 import RBush from "rbush";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFabric } from "@/city-editor/types/vector/fabric";
 import { unpackLine } from "./pack";
 
@@ -8,6 +9,15 @@ import { unpackLine } from "./pack";
 export const fabricStreetId = (districtId: string, index: number) => `${districtId}~s${index}`;
 /** Lane `index` of a street-block record. */
 export const fabricLaneId = (cellId: string, index: number) => `${cellId}~l${index}`;
+
+/** A road the user detached from the fabric records (`detachFabricLine`). */
+export const isDetachedFabricLinePath = (path: VectorPath) => path.id.startsWith("fabric-line:");
+/** The roads a town's blocks are planned from. A road detached from the fabric records (`own`) is the plan's own line:
+ * planned from too, it would turn the block's edge into a main road and the plan would no longer draw that line. */
+export const plannedRoads = (doc: VectorCityDocument, own: ReadonlySet<string>): VectorPath[] =>
+  Object.values(doc.paths).filter(p => p.role === "road" && !own.has(p.id));
+/** An end this near a fabric line joins it. */
+export const FABRIC_JOIN_METERS = 0.1;
 
 /** Centreline and width of a fabric street or lane, or undefined when the record no longer has it. */
 export function fabricLine(

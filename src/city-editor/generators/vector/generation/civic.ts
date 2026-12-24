@@ -23,7 +23,7 @@ import { MODERN_BURIAL_PERIODS } from "@/city-editor/generators/wards";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFeature } from "@/city-editor/types/vector/environment";
-import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorBurialSite, VectorCivicOptions, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { type BurialCultureProfile, getBurialCulturePreset } from "@/data/burialCultures";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { raiseVectorChurchyardFurniture } from "./civicFurniture";
@@ -39,19 +39,7 @@ const box = (center: Point, width: number, height: number) => ({
   holes: [] as Point[][]
 });
 
-/** Where a culture buries its dead (the mesh editor's cemetery zoning, `wards.ts`): beside the church, outside the
- * town along an approach road, or on a river bank. */
-export type VectorBurialSite = "churchyard" | "extramural" | "riverbank" | "none";
-type CivicOptions = {
-  plaza: boolean;
-  temple: boolean;
-  burial?: VectorBurialSite;
-  /** A capital (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): a plaza a third wider and a church of at least
-   * the large town church's tier (3). */
-  capital?: boolean;
-  /** A capital without its castle: its palace or government hall on the plaza's far side from the church. */
-  palace?: boolean;
-};
+type CivicOptions = VectorCivicOptions;
 /** A capital's least church tier sized as for this population (tier 3, `town-church-large`), and its plaza's widening. */
 const CAPITAL_CIVIC_POPULATION = 3000;
 const CAPITAL_PLAZA_SCALE = 1.35;
@@ -297,19 +285,49 @@ export function vectorCivicOffset(doc: VectorCityDocument, boundaries: readonly 
 
 const grow = (b: Bounds, by: number): Bounds => ({ x0: b.x0 - by, x1: b.x1 + by, y0: b.y0 - by, y1: b.y1 + by });
 
+/** A civic centre whose ground is already chosen (`townSites.ts`), its buildings turned by the angles given. */
+export interface PlacedCivicCentre {
+  specs: {
+    id: string;
+    kind: VectorFeature["kind"];
+    boundary: VectorPolygon;
+    center: Point;
+    /** A churchyard's axes: along its gate's side, and away from the gate. */
+    axes?: [Point, Point];
+  }[];
+  church?: { center: Point; angle: number };
+  palace?: { center: Point; angle: number };
+}
+/** `box` turned by `angle` about its centre. */
+const turnedBox = (center: Point, width: number, height: number, angle: number) =>
+  angle
+    ? {
+        outer: box([0, 0], width, height).outer.map(
+          ([x, y]): Point => [
+            center[0] + x * Math.cos(angle) - y * Math.sin(angle),
+            center[1] + x * Math.sin(angle) + y * Math.cos(angle)
+          ]
+        ),
+        holes: [] as Point[][]
+      }
+    : box(center, width, height);
+const facing = (degrees: number) => ((degrees % 360) + 360) % 360;
+
 /** Reserve central civic land before routing or housing. No facility search or city mesh is used. An FMG city or a
  * synthesized site takes it where its roads and water leave room (`vectorCivicOffset`); false when none does. The
  * cemetery is laid or sited whether or not the town has a church. */
 export function seedVectorCivicCentre(
   doc: VectorCityDocument,
   options: CivicOptions,
-  profile: BurialCultureProfile = getBurialCulturePreset("medieval_parish")
+  profile: BurialCultureProfile = getBurialCulturePreset("medieval_parish"),
+  placed?: PlacedCivicCentre
 ): boolean {
   const road = Object.values(doc.paths).find(p => p.role === "road");
   if (!doc.site || !road) return false;
   const laid = vectorCivicLayout(doc.context.targetPopulation ?? 0, options),
-    offset: Point | undefined =
-      doc.site.kind === "fmg" && laid.specs.length
+    offset: Point | undefined = placed
+      ? [0, 0]
+      : doc.site.kind === "fmg" && laid.specs.length
         ? vectorCivicOffset(
             doc,
             laid.specs.map(s => s.boundary)
@@ -319,14 +337,19 @@ export function seedVectorCivicCentre(
   const at = (p: Point): Point => [p[0] + offset[0], p[1] + offset[1]],
     layout = {
       ...laid,
-      churchCenter: at(laid.churchCenter),
-      specs: laid.specs.map(s => ({
-        ...s,
-        center: at(s.center),
-        boundary: { outer: s.boundary.outer.map(at), holes: [] as Point[][] }
-      }))
+      churchCenter: placed?.church?.center ?? at(laid.churchCenter),
+      palaceCenter: placed ? placed.palace?.center : laid.palaceCenter,
+      specs:
+        placed?.specs ??
+        laid.specs.map(s => ({
+          ...s,
+          center: at(s.center),
+          boundary: { outer: s.boundary.outer.map(at), holes: [] as Point[][] }
+        }))
     },
     { church, churchCenter } = layout,
+    churchAngle = placed?.church?.angle ?? 0,
+    palaceAngle = placed?.palace?.angle ?? 0,
     specs: (Omit<(typeof layout.specs)[number], "boundary"> & { boundary: VectorPolygon; axes?: [Point, Point] })[] = [
       ...layout.specs
     ];
@@ -380,13 +403,13 @@ export function seedVectorCivicCentre(
   if (palaceFeature && layout.palaceCenter) {
     const footprint = placementFootprint(CIVIC_PALACE_MODEL_ID, "low");
     if (!footprint) throw Error("civic-palace-model");
-    const site = box(layout.palaceCenter, footprint.halfX * 2, footprint.halfZ * 2),
+    const site = turnedBox(layout.palaceCenter, footprint.halfX * 2, footprint.halfZ * 2, palaceAngle),
       id = "civic:palace";
     doc.placements[id] = {
       id,
       modelId: CIVIC_PALACE_MODEL_ID,
       position: layout.palaceCenter,
-      facingDegrees: 0,
+      facingDegrees: facing((palaceAngle * 180) / Math.PI),
       origin: "manual",
       editPolicy: "editable",
       site,
@@ -403,19 +426,19 @@ export function seedVectorCivicCentre(
     };
     palaceFeature.placementIds.push(id);
   }
-  if (options.temple) {
+  if (options.temple && (!placed || placed.church)) {
     const f = doc.environment.features["feature:civic-church"],
       // Every tier has a BV model; the site is its measured envelope (west front at -X, as the basilica).
       modelId = church.modelId,
       footprint = placementFootprint(modelId, "low");
     if (!footprint) throw Error("civic-church-model");
-    const site = box(churchCenter, footprint.halfX * 2, footprint.halfZ * 2),
+    const site = turnedBox(churchCenter, footprint.halfX * 2, footprint.halfZ * 2, churchAngle),
       id = "civic:church";
     doc.placements[id] = {
       id,
       modelId,
       position: churchCenter,
-      facingDegrees: 180,
+      facingDegrees: facing(180 + (churchAngle * 180) / Math.PI),
       origin: "manual",
       editPolicy: "editable",
       site,
@@ -500,8 +523,9 @@ export function seedVectorCivicCentre(
 export function connectVectorCivicCentre(doc: VectorCityDocument) {
   const features = Object.values(doc.environment?.features ?? {}).filter(f => f.id.startsWith("feature:civic-"));
   if (!features.length) return;
-  // The lanes between the precincts first: a churchyard's gate opens onto the lane by the church.
-  const lanes = layCivicLanes(doc);
+  // The lanes between the precincts first: a churchyard's gate opens onto the lane by the church. A town laid out in
+  // uneven blocks has the streets round them instead.
+  const lanes = doc.context.townPlan ? [] : layCivicLanes(doc);
   const roads = Object.values(doc.paths).filter(p => p.role === "road");
   const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   for (const f of features) {

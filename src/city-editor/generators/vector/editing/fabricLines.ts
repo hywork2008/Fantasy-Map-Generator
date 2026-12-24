@@ -1,6 +1,10 @@
 import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
-import { FABRIC_ENTRANCE_TOLERANCE_METERS } from "@/city-editor/generators/vector/fabric/houses";
-import { fabricLine, isDetachedFabricLine, nearestFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import {
+  FABRIC_JOIN_METERS,
+  fabricLine,
+  isDetachedFabricLine,
+  nearestFabricLine
+} from "@/city-editor/generators/vector/fabric/lines";
 import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
 import { pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
@@ -13,7 +17,6 @@ import { curveSource } from "./paths";
 
 /** Path id of fabric line `<owner>~<s|l><n>`. */
 export const detachedLinePathId = (lineId: string) => `fabric-line:${lineId.replace("~", ":")}`;
-export const isDetachedFabricLinePath = (path: VectorPath) => path.id.startsWith("fabric-line:");
 
 const parse = (lineId: string) => {
   const match = /^(.+)~([sl])(0|[1-9]\d*)$/.exec(lineId);
@@ -63,7 +66,7 @@ export function detachFabricLine(
       continue;
     }
     const p: Point = end === 0 ? line.points[0] : line.points.at(-1)!,
-      hit = nearestFabricLine(doc.fabric, p, FABRIC_ENTRANCE_TOLERANCE_METERS * 5, lineId);
+      hit = nearestFabricLine(doc.fabric, p, FABRIC_JOIN_METERS, lineId);
     if (hit) joins.push({ end, line: hit.id });
   }
   const entry: VectorFabricDetachedLine = { index: ref.index, pathId, joins };

@@ -100,6 +100,13 @@ const WALL_SETTINGS = new Set([
   "townMoat"
 ]);
 
+/** What some of them say while they are in use. */
+const WALL_HINTS: Readonly<Record<string, string>> = {
+  walls: "wallsHint",
+  walledAreaShare: "walledAreaShareHint",
+  wallTowerSpacing: "wallTowerSpacingHint"
+};
+
 /** Castle settings a fort on natural ground does not read. */
 const NATURAL_FORT_UNUSED = new Set(["castleSiteTerrain", "castleGround", "castleGroundRise"]);
 /** The features a compound's own engine never lays (docs/plan/ce-meshless-burg-group-generation.md §4.0 (4)). */
@@ -572,7 +579,6 @@ export function createVectorCitySettingsPanel(
   share.step = "5";
   share.dataset.citySetting = "walledAreaShare";
   share.placeholder = text("auto");
-  share.title = text("walledAreaShareHint");
   const shareOf = () => (s().walledAreaShare === undefined ? "" : String(Math.round(s().walledAreaShare! * 100)));
   share.value = shareOf();
   scope.listen(share, "change", () => {
@@ -590,7 +596,6 @@ export function createVectorCitySettingsPanel(
   towerSpacing.max = String(WALL_TOWER_SPACING_RANGE.max);
   towerSpacing.step = "5";
   towerSpacing.dataset.citySetting = "wallTowerSpacing";
-  towerSpacing.title = text("wallTowerSpacingHint");
   const towerSpacingOf = () => String(wallTowerSpacingMeters(s().wallTowerSpacingMeters));
   towerSpacing.value = towerSpacingOf();
   scope.listen(towerSpacing, "change", () => {
@@ -1103,7 +1108,8 @@ export function createVectorCitySettingsPanel(
       for (const element of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]")) {
         const key = element.dataset.citySetting ?? "";
         if (WALL_SETTINGS.has(key)) element.disabled = fixedSite && key === "walls";
-        if (WALL_SETTINGS.has(key) || COMPOUND_UNUSED.has(key)) element.title = "";
+        if (WALL_SETTINGS.has(key) || COMPOUND_UNUSED.has(key))
+          element.title = WALL_HINTS[key] ? text(WALL_HINTS[key]) : "";
         if (!unused.has(key)) continue;
         element.disabled = true;
         element.title = WALL_SETTINGS.has(key)
