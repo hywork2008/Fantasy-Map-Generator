@@ -10,6 +10,8 @@ import {
   setMineralGeologicalProvinces
 } from "@/extensions/economy/economyContext";
 import { generateGeologicalProvinces, PROVINCE_ORDER } from "@/generators/geologicalProvinces";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import {
   FUEL_MINERAL_COMMODITIES,
   type GeologicalProvinceKind,
@@ -470,7 +472,9 @@ export class MineralResourcesModule {
       const districtId = districts.length + 1;
       const depositId = deposits.length + 1;
       const capacityMultiplier = type === "ironSand" ? 0.16 : 0.1;
-      const capacity = Math.max(4, Math.round(180 * richness * capacityMultiplier));
+      const regionFactor =
+        type === "ironSand" ? (ECONOMY_REGION_DATA[getEconomyRegionProfile()].ironSandCapacityFactor ?? 1) : 1;
+      const capacity = Math.max(4, Math.round(180 * richness * capacityMultiplier * regionFactor));
       const lifeYears = type === "ironSand" ? 45 : 3;
       const reserveTons = capacity * lifeYears;
       deposits.push({

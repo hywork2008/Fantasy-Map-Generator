@@ -64,6 +64,20 @@ const JAPAN_CLOTH: RegionGoods["overrides"] = {
   Aketon: { value: 0.25 }
 };
 
+/**
+ * Salt, iron and fuel (docs/plan/salt-iron-fuel-japan.md §3). Iron weighed 3.3 times its price in rice in the 1445
+ * toll book of Hyogo (Arai 2000), after 5-9 before 1300 and before 2-3 in Edo times; salt cost 0.23-0.7 of rice by
+ * the koku from then to 1566. A tana of firewood, about 1.9 m3, cost a quarter of a koku of rice in Iwate in 1881,
+ * the only price found.
+ */
+const JAPAN_MATERIALS: RegionGoods["overrides"] = {
+  Salt: { value: 0.05 },
+  "Iron Ore": { value: 1 },
+  "Iron Ingot": { value: 7 },
+  Wood: { value: 0.4 },
+  Charcoal: { value: 0.03 }
+};
+
 const trade = (
   weight: TradeScale,
   bulk: TradeScale,
@@ -213,6 +227,7 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
       // Sake stands in for ale under the same good until it has its own (docs/plan/staple-crops-japan.md §6.3).
       Vinegar: { recipes: [{ Rice: 0.4 }] },
       ...JAPAN_CLOTH,
+      ...JAPAN_MATERIALS,
       // The Oil good, of olives elsewhere, is perilla oil in barrels of 110 kg.
       Oil: { value: 1.6, demandCoverage: {}, chance: 0, distribution: undefined, recipes: [{ "Perilla Seed": 0.95 }] },
       // Salted fish, shellfish and game, but no beef.

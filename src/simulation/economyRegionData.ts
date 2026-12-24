@@ -62,6 +62,8 @@ export interface EconomyRegionData {
    * grain's price (aleDemand.ts). Absent = the same every month, as small ale stood in for water.
    */
   readonly drinkFollowsGrainPrice?: boolean;
+  /** What an iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
+  readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
 }
@@ -190,7 +192,30 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
         reference: "under the 0.46 L a head Osaka alone shipped in 1698; clothing-light-sake-japan.md §4.2"
       },
       townSoap: NOT_USED,
-      horseshoes: NOT_USED
+      horseshoes: NOT_USED,
+      // Roofs were thatch, board, bark and tile, and tableware wood, lacquer and clay.
+      townLead: NOT_USED,
+      parishLead: NOT_USED,
+      townPewter: NOT_USED,
+      // With what went into miso, pickles and salted fish: half of the 20 kg or so a head made in the 1800s.
+      householdSalt: {
+        amount: 10,
+        certainty: "model",
+        reference:
+          "4.7-5 million koku a year at the end of Edo, before the great salt fields half; salt-iron-fuel-japan.md §2.1"
+      },
+      // Iwate burned 2.6 tana a household of 5.8 in 1881, about 0.85 m3 a head at 9 C: 0.35 for the hearth's cooking
+      // and half of 1.0 for the cold. No bread is baked.
+      cookingFuel: {
+        amount: 0.35,
+        certainty: "model",
+        reference: "Iwate 1881 by the shared hearth's share; salt-iron-fuel-japan.md §2.3"
+      },
+      heatingFuel: {
+        amount: 1,
+        certainty: "model",
+        reference: "Iwate 1881 less the cooking; salt-iron-fuel-japan.md §2.3"
+      }
     },
     // Rice was hulled and lightly polished, barley pounded; sake keeps about a third of the rice's calories.
     grainUse: { drinkShareOfKcal: 0.02, foodRetention: 0.92, drinkRetention: 0.35 },
@@ -221,6 +246,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     brewingGrains: ["Rice"],
     // The survey of 1886 has 95 cattle in 100 at farm work and the rest at carts (unused-goods-japan.md §2.2).
     herds: { cattleFollowersPerDraughtOx: 0, pastoralCattle: false },
+    // Iron came from river and hill sand: with it the country makes the 0.17 kg a head of about 1550.
+    ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).
     householdHoneyKg: 0,
     fieldCropping: {
