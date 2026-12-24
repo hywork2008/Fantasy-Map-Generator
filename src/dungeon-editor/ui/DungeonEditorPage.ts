@@ -21,6 +21,8 @@ import {
 } from "@/dungeon-editor/core/types";
 import { exportDungeonJson, exportDungeonSvg, readDungeonFile } from "@/dungeon-editor/io/dungeonEditorFile";
 import { escapeXml, renderDungeonSvg } from "@/dungeon-editor/render/svg";
+import { editorHtml } from "@/i18n/editorMessages";
+import { mountHabitatPanel } from "./habitatPanel";
 
 type Selection = { kind: "space" | "boundary" | "opening"; id: string } | null;
 const numberField = (name: keyof GenerationSettings, label: string, min: number, max: number, step = 0.25): string =>
@@ -45,8 +47,8 @@ export function mountDungeonEditor(root: HTMLElement): { dispose: () => void; ge
   let generationDiagnostics: Diagnostic[] = [];
   let pan: { pointerId: number; x: number; y: number; viewBox: [number, number, number, number] } | null = null;
   const controller = new AbortController();
-  root.innerHTML = `<div class="de-app">
-    <header class="de-header"><div class="de-brand"><span class="de-brand-mark" aria-hidden="true">▥</span><div><h1>Dungeon Editor</h1><small>FANTASY MAP GENERATOR / INTERIORS</small></div></div><div class="de-header-actions"><button type="button" class="de-button" data-action="undo">戻す</button><button type="button" class="de-button" data-action="redo">やり直す</button><button type="button" class="de-button" data-action="open">JSON を開く</button><button type="button" class="de-button" data-action="save">JSON 保存</button><button type="button" class="de-button" data-action="svg">SVG 出力</button><input type="file" data-file accept=".json,application/json" hidden /></div></header>
+  root.innerHTML = `<div class="de-app" lang="ja">
+    <header class="de-header"><div class="de-brand"><span class="de-brand-mark" aria-hidden="true">▥</span><div><h1>Dungeon Editor</h1><small>FANTASY MAP GENERATOR / INTERIORS</small></div></div><div class="de-header-actions"><button type="button" class="de-button" data-action="habitat">${editorHtml("dungeonEditor.habitat.open")}</button><button type="button" class="de-button" data-action="undo">戻す</button><button type="button" class="de-button" data-action="redo">やり直す</button><button type="button" class="de-button" data-action="open">JSON を開く</button><button type="button" class="de-button" data-action="save">JSON 保存</button><button type="button" class="de-button" data-action="svg">SVG 出力</button><input type="file" data-file accept=".json,application/json" hidden /></div></header>
     <main class="de-workspace">
       <aside class="de-panel de-generator"><p class="de-eyebrow">01 / GENERATE</p><h2>施設の平面をつくる</h2><p class="de-note">中庭を囲む隊商宿、または部屋と通路のダンジョンを生成します。</p>
         <form class="de-generation-form"><label class="de-field">生成方式<select name="strategy"><option value="caravanserai">隊商宿 / Caravanserai</option><option value="room-corridor">部屋と通路 / Dungeon</option></select></label><label class="de-field">Seed<input name="seed" type="text" maxlength="128" required /></label>
@@ -62,7 +64,7 @@ export function mountDungeonEditor(root: HTMLElement): { dispose: () => void; ge
       <section class="de-viewport" aria-label="ダンジョン平面"><div class="de-canvas-toolbar"><div class="de-tools"><button class="de-button is-active" type="button" data-tool="select">選択</button><button class="de-button" type="button" data-tool="door">扉を追加</button><button class="de-button" type="button" data-tool="pan">移動</button></div><div class="de-tools"><button class="de-button" type="button" data-action="zoom-out" aria-label="縮小">−</button><button class="de-button" type="button" data-action="zoom-in" aria-label="拡大">＋</button><button class="de-button" type="button" data-action="fit">全体表示</button></div></div><div class="de-canvas"></div><div class="de-map-caption">ホイールで拡大 / 移動ツールでドラッグ</div></section>
       <aside class="de-panel de-inspector-panel"><p class="de-eyebrow">02 / PLAN</p><div class="de-stats"></div><p class="de-eyebrow">03 / INSPECT & EDIT</p><div class="de-inspector"></div><hr class="de-rule" /><p class="de-eyebrow">VALIDATION</p><div class="de-diagnostics"></div></aside>
     </main><footer class="de-footer"><span class="de-status" role="status" aria-live="polite"></span><span>単層平面 · meters</span></footer>
-  </div>`;
+  </div><div class="de-habitat-overlay"></div>`;
   const query = <T extends Element>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (!element) throw new Error(`Dungeon Editor: missing ${selector}`);
@@ -72,6 +74,7 @@ export function mountDungeonEditor(root: HTMLElement): { dispose: () => void; ge
   const canvas = query<HTMLDivElement>(".de-canvas");
   const inspector = query<HTMLDivElement>(".de-inspector");
   const input = (name: string): HTMLInputElement | HTMLSelectElement => query(`[name="${name}"]`);
+  const habitat = mountHabitatPanel(query<HTMLDivElement>(".de-habitat-overlay"), controller.signal);
   const setStatus = (text: string) => {
     message = text;
     query(".de-status").textContent = text;
@@ -302,6 +305,9 @@ export function mountDungeonEditor(root: HTMLElement): { dispose: () => void; ge
         case "save":
           exportDungeonJson(history.document);
           setStatus("編集可能な JSON を保存しました。");
+          break;
+        case "habitat":
+          habitat.open();
           break;
         case "svg":
           exportDungeonSvg(history.document, viewOptions());

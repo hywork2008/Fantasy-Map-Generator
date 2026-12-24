@@ -64,6 +64,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .de-valid { font-size: 11px; color: var(--accent); line-height: 1.8; }
 .de-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; font-size: 10px; border-top: 1px solid var(--line); background: #fffef9; color: var(--muted); }
 .de-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-habitat-overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: #34463e80; }
+.de-habitat { width: min(1080px, 100%); max-height: 100%; overflow: auto; padding: 20px 24px; background: #fffef9; border-radius: 6px; }
+.de-habitat header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.de-habitat h2 { margin: 0; font-size: 16px; }
+.de-habitat-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; align-items: end; }
+.de-habitat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; grid-column: 1 / -1; }
+.de-habitat-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px 0; border-block: 1px solid var(--line); }
+.de-habitat-facts strong { font-size: 20px; }
+.de-habitat-table { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.de-habitat-table caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+.de-habitat-table th, .de-habitat-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.de-habitat-table thead th { color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 1100px) {
   .de-workspace { grid-template-columns: 240px minmax(0, 1fr) 215px; }

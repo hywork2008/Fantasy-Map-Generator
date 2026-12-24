@@ -3,6 +3,7 @@
 2026-12-23
 
 - docs/plan/ce-meshless-mining-town.md - FMG の鉱山の町（`mining_town`）を CE meshless で村でなく鉱山の町として生成する設計書。集落群に `mining_town` を足し、鉱山と炉の人手（`economy.mining`）から竪坑・選鉱場・製錬所・炭小屋の数を出して町の縁の外に並べ、町の店の割合も変える。MV に作業場のモデル4つ（`mining-works.*`）を足す。同日に実装し、`ce:perf` で8つの鉱山の町を確かめた（[ce-meshless-fmg-20261223.md](../analytics/ce-meshless-fmg-20261223.md)）。[mineral-earth-composition.md](mineral-earth-composition.md) の判断 9 の CE と MV の分
+- docs/plan/closed-habitat-life-support.md - 閉じた施設で n 人が暮らすための酸素・水・食料・養分・電力・排熱の必要量を NASA の基準値から計算し、Biosphere 2 の不足（畑の面積、光、土の呼吸、コンクリートの CO₂ 吸収）と、備蓄型 luxury bunker の弱点（外気と燃料への依存）を評価する設計書。完全版バイオスフィア（`biosphere`）から循環を外した3等級のバンカー（`hybrid`・`recycling`・`stockpile`）の設備構成を DE でランダム生成する段階 H1 を実装。次は DE の複数階（段階 H2）
 
 2026-12-22
 
