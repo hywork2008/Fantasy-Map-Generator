@@ -22,6 +22,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorWatermill } from "@/city-editor/types/vector/watermill";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { joinedLand } from "./joinedLand";
 import { onReachableLand, vectorReachableLand } from "./reachability";
 
 /**
@@ -163,7 +164,7 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
       .filter(r => regionsExceed([r], site.domain, 1e-3));
   const next: VectorCityDocument = {
     ...doc,
-    site: outside.length ? { ...site, domain: regionBoolean(site.domain, outside, "union") } : site,
+    site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
     environment: { features: {}, hidden: [], ...doc.environment, watermills }
   };
   return validateVectorWatermills(next).length

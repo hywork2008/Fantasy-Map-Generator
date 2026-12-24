@@ -101,7 +101,11 @@ export function placeFacilitiesOnLots(
   /** Street blocks kept free of facilities: a park ward becomes the park's lawn after the houses. */
   barredCell: (cellId: string) => boolean = () => false,
   /** Experimental compact-v2 packing limits (docs/plan/ce-meshless-compact-block-improvements.md Task E-2). */
-  options?: { compactV2?: boolean }
+  options?: {
+    compactV2?: boolean;
+    /** Land beyond the core that takes the shops and workshops the core has no room for (an unwalled town's edge). */
+    spill?: (p: Point) => boolean;
+  }
 ): FacilityLotResult {
   const result: FacilityLotResult = { placed: [], unplaced: [], cells: new Set() };
   if (!requests.length || !doc.site) return result;
@@ -199,7 +203,9 @@ export function placeFacilitiesOnLots(
         : 2;
   // Smiths and chandlers among the houses along the roads, apart (§8.14).
   const roadside: Point[] = [];
-  for (const request of requests) {
+  // Shops and workshops the core has no room for stand on the edge of an unwalled town after all the others.
+  const queue = requests.map(request => ({ request, spilt: false }));
+  for (const { request, spilt } of queue) {
     // A wet tannery stands only in the tanners' row, reserved on the bank before the street plan. One the row did
     // not take (an edit keeps the row as it was, and lays no new one) is reported, not dropped.
     if (isWetTannery(request)) {
@@ -218,7 +224,13 @@ export function placeFacilitiesOnLots(
     const failedHere = failed.get(asset.id) ?? new Set<number>();
     failed.set(asset.id, failedHere);
     const seeds = lots
-      .filter(l => !used.has(l.i) && !failedHere.has(l.i) && l.core !== outskirts && cellAllows(l.cellId, 1, l.core))
+      .filter(
+        l =>
+          !used.has(l.i) &&
+          !failedHere.has(l.i) &&
+          (spilt ? !l.core && !!options?.spill?.(l.centroid) : l.core !== outskirts) &&
+          cellAllows(l.cellId, 1, l.core || spilt)
+      )
       .filter(l => !wantsWater || waterOf(l.i) <= request.riverbankMaxDistanceMeters! + 30)
       // Beyond the wall the lots clear of the other smiths and chandlers come first, then the rest.
       .map(l => ({
@@ -307,7 +319,7 @@ export function placeFacilitiesOnLots(
           .map(item => lots[item.i])
           .filter(l => Math.abs(plotArea(intersectConvex(hull, l.hull))) > 0.5);
         if (!under.length || under.some(l => used.has(l.i) || l.cellId !== seed.cellId)) continue;
-        if (!cellAllows(seed.cellId, under.length, seed.core)) continue;
+        if (!cellAllows(seed.cellId, under.length, seed.core || spilt)) continue;
         // The site lies wholly in the street block: every sample of it falls inside the block's outline.
         const ring = cellRings.get(seed.cellId)!,
           inRing = ringTest(seed.cellId, ring),
@@ -499,6 +511,8 @@ export function placeFacilitiesOnLots(
               // lattice the lots are joined on can draw the parcel's edge a hair inside a footprint that stood on
               // the outline alone, which validation then refuses (docs/analytics/ce-meshless-fmg-20261205.md).
               !regionsExceed(footprint, parcel, 1e-5) &&
+              // A leftover can fold the parcel's edge back along itself, which validation reads as land outside it.
+              !regionsExceed(parcel, parcel, 1e-5) &&
               // The door keeps standing on the parcel as validation tests it.
               candidate.building!.entrances.every(e => containsRegion(parcel, e.point))
             ) {
@@ -524,7 +538,7 @@ export function placeFacilitiesOnLots(
                 l.cellId === seed.cellId &&
                 regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5)
             );
-          if (!cellAllows(seed.cellId, siteBlocked.length, seed.core)) continue;
+          if (!cellAllows(seed.cellId, siteBlocked.length, seed.core || spilt)) continue;
           blocked = siteBlocked;
         }
         if (!best || area < best.area) best = { placement: candidate, under: blocked, site, area };
@@ -551,6 +565,7 @@ export function placeFacilitiesOnLots(
       result.cells.add(cellId);
     }
     if (placement) result.placed.push(placement.id);
+    else if (options?.spill && !spilt && !outskirts && !wantsWater) queue.push({ request, spilt: true });
     else
       result.unplaced.push({
         id: request.id,

@@ -1,4 +1,3 @@
-import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
@@ -10,7 +9,6 @@ import {
   type VectorPolygon
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -18,6 +16,8 @@ import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castle";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
 import { siteDisk } from "./input";
+import { joinedLand } from "./joinedLand";
+import { vectorGroundSlope } from "./steepLand";
 import { planTownPatches } from "./townPatches";
 import { placeTownCivicCentre } from "./townSites";
 
@@ -31,7 +31,6 @@ const CORE_SHARE = 0.78;
 const PLOT_LAND_SHARE: Record<string, number> = { burgage: 0.85, "burgage-dense": 1.06 };
 const STREET_PREFIX = "auto-street:";
 const EPS_METERS = 1e-6;
-const PINCH_METERS = 0.02;
 
 /** The round site the main roads of a town laid out in uneven blocks are routed on; its civic centre from an earlier
  * run goes, as it is laid on the blocks of this one. Mutates the document. */
@@ -64,37 +63,6 @@ const townBurial = (doc: VectorCityDocument) =>
     doc.context.historicalPeriod
   ).profile;
 
-/** Land whose outline meets itself at a corner two blocks share is joined there, over a square metre or so: a site
- * keeps simple outlines. */
-function unpinched(land: VectorPolygon[]): VectorPolygon[] {
-  const rings = land.flatMap(p => [p.outer, ...p.holes]);
-  if (rings.every(r => simpleContour(r, true))) return land;
-  const corners = rings.flatMap(r =>
-    r.filter((p, i) =>
-      r.some((q, j) => {
-        const b = r[(j + 1) % r.length];
-        return j !== i && (j + 1) % r.length !== i && nearestOnPolyline(p, [q, b]).dist < PINCH_METERS;
-      })
-    )
-  );
-  return regionBoolean(
-    [
-      ...land,
-      ...corners.map(([x, y]) => ({
-        outer: [
-          [x - 0.6, y - 0.6],
-          [x + 0.6, y - 0.6],
-          [x + 0.6, y + 0.6],
-          [x - 0.6, y + 0.6]
-        ] as Point[],
-        holes: []
-      }))
-    ],
-    [],
-    "union"
-  );
-}
-
 /**
  * The town laid out along its main roads (docs/plan/ce-meshless-unwalled-irregular-town.md §5): its land in whole
  * uneven blocks, the streets between them, and the square, church and churchyard in blocks of their own. The roads
@@ -112,6 +80,7 @@ export function layIrregularTown(
   const site = doc.site!,
     plan = doc.context.townPlan!,
     water = allVectorWater(doc),
+    slope = vectorGroundSlope(doc),
     castle = doc.regions[CASTLE_SITE_ID],
     reserved: VectorPolygon[] = [...(castle ? [{ outer: castle.outer, holes: castle.holes }] : []), ...keepOut],
     dry = regionBoolean(site.domain, [...water, ...reserved], "difference").reduce((n, p) => n + regionArea(p), 0),
@@ -130,12 +99,20 @@ export function layIrregularTown(
       water,
       quaySide,
       reserved,
+      ...(slope
+        ? {
+            gradeAt: (p: Point) => {
+              const g = slope(p);
+              return Math.hypot(g.x, g.y);
+            }
+          }
+        : {}),
       areaMeters2: dry * (PLOT_LAND_SHARE[doc.context.requestedSettings?.plotFabric ?? ""] ?? 1),
       halfExtentMeters: doc.frame.extentMeters / 2 - 20,
       ...(doc.frame.mapExtentMeters ? { shownHalfMeters: doc.frame.mapExtentMeters / 2 } : {})
     }),
     inCastle = !!castle && castle.outer.every(p => containsRegion([siteDisk(site.center, plan.radiusMeters)], p));
-  site.domain = unpinched(
+  site.domain = joinedLand(
     regionBoolean(
       [...patches.flatMap(p => p.land), ...(inCastle && castle ? [{ outer: castle.outer, holes: castle.holes }] : [])],
       [],

@@ -25,6 +25,7 @@ import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
+import { joinedLand } from "./joinedLand";
 
 /** Land beside the approach roads beyond the town a yard may take: square pieces this wide, out to this far. */
 const OUTSIDE_SPOT_METERS = 44;
@@ -191,7 +192,7 @@ export function raiseVectorGuilds(
   const outside = works.yards.map(y => ring(y.polygon)).filter(y => regionsExceed([y], site.domain, 1e-3));
   const next: VectorCityDocument = {
     ...doc,
-    site: outside.length ? { ...site, domain: regionBoolean(site.domain, outside, "union") } : site,
+    site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
     environment: { features: {}, hidden: [], ...doc.environment, guilds: works }
   };
   return validateVectorGuilds(next).length ? { document: doc, wanted, placed: 0 } : { document: next, wanted, placed };

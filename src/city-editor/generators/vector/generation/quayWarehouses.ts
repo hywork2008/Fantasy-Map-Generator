@@ -6,6 +6,7 @@ import type { VectorQuayWarehouse } from "@/city-editor/types/vector/commerce";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorWorksSite } from "./guilds";
+import { joinedLand } from "./joinedLand";
 
 /**
  * The port warehouses of an FMG port's economy on its quays (port-freight-queue-and-warehouses.md §6, feature
@@ -48,7 +49,7 @@ export function raiseVectorQuayWarehouses(
     commerce = doc.environment.commerce ?? { yards: [] };
   const next: VectorCityDocument = {
     ...doc,
-    site: outside.length ? { ...site, domain: regionBoolean(site.domain, outside, "union") } : site,
+    site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
     environment: { ...doc.environment, commerce: { ...commerce, warehouses } }
   };
   return validateVectorCommerce(next).length

@@ -89,6 +89,7 @@ import {
 } from "./fortFacilities";
 import { layFortGateBridge, removeFortGateBridge } from "./fortGateBridge";
 import { gradeNaturalApproach } from "./fortRoads";
+import { joinedLand } from "./joinedLand";
 import { CART_GRADE, gradedRoute, roundCorners, segmentCrossingIndex } from "./reliefRoutes";
 
 export { CASTLE_FEATURE_ID, CASTLE_SITE_ID };
@@ -794,7 +795,7 @@ export function reserveVectorCastle(
     const site = besideSite();
     if (!site) return false;
     doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
-    doc.site = { ...doc.site!, domain: regionBoolean(doc.site!.domain, [site], "union") };
+    doc.site = { ...doc.site!, domain: joinedLand(regionBoolean(doc.site!.domain, [site], "union")) };
     return true;
   };
   if (doc.environment?.relief) {

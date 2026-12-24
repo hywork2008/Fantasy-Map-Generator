@@ -126,6 +126,8 @@ import { fitWallToGround, vectorWallGround } from "./wallTerrain";
 import { raiseVectorWatermills } from "./watermills";
 
 /** Sine of the shallowest angle a road or river may cross a generated wall shape at (20 degrees). */
+/** Free stretches of shore, 20 m apart, an unwalled town in uneven blocks tries for its harbour. */
+const PORT_STRETCHES = 12;
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
 /** Side street width relative to a main street (5 m to 3 m by default). */
 const MINOR_STREET_WIDTH_RATIO = 0.6;
@@ -1963,6 +1965,13 @@ function skeleton(
       const fallback = raiseVectorPortLand(landward, true);
       return fallback.document === landward ? undefined : fallback;
     });
+    // An unwalled town in uneven blocks then looks along the shore.
+    if (patches)
+      for (let stretch = 1; stretch <= PORT_STRETCHES; stretch++)
+        tries.push(() => {
+          const along = raiseVectorPortLand(landward, true, stretch);
+          return along.document === landward ? undefined : along;
+        });
     for (const next of tries) {
       const tried = next();
       if (!tried) continue;

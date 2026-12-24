@@ -60,6 +60,8 @@ export interface TownPatchInput {
   reserved: VectorPolygon[];
   /** Dry land the town needs, in m². */
   areaMeters2: number;
+  /** How steep the ground is at a point (rise over run), on relief. */
+  gradeAt?: (p: Point) => number;
   /** Half the map's side: no patch reaches beyond. */
   halfExtentMeters: number;
   /** Half the side of the map shown, about the origin, when the town is laid out on a wider range: the town keeps to it
@@ -83,6 +85,12 @@ const HUB_WELD_METERS = 14;
 /** A patch on a main road is taken as if nearer by this factor; one across the river as if this much farther. */
 const ROAD_PULL = 0.72;
 const BANK_PENALTY_METERS = 70;
+/** Ground steeper than this puts a patch off, as if farther by so many metres for each unit of grade past it. */
+const EASY_GRADE = 0.1;
+const GRADE_PENALTY_METERS = 600;
+/** A patch this steep holds hardly a house (`UNBUILDABLE_GROUND_SLOPE`, 0.35). */
+const STEEPEST_GRADE = 0.3;
+const STEEP_PENALTY_METERS = 300;
 /** One reaching past the map shown, as if this much farther: what is built there is lost to the city. */
 const OFF_MAP_PENALTY_METERS = 150;
 /** Unevenness of the town's edge: each patch's cost varies by up to this share either way. */
@@ -305,6 +313,18 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
         (c.corners.some((v, k) => alongRoad(v, c.corners[(k + 1) % c.corners.length])) ||
           roads.some(r => r.some(p => pointInPolygon(p, c.ring))))
     ),
+    grades = new Map<number, number>(),
+    /** The mean grade of a patch's ground, at its centre and corners. */
+    grade = (i: number) => {
+      if (!input.gradeAt) return 0;
+      let g = grades.get(i);
+      if (g === undefined) {
+        const at = [cells[i]!.centre, ...cells[i]!.ring];
+        g = at.reduce((n, p) => n + input.gradeAt!(p), 0) / at.length;
+        grades.set(i, g);
+      }
+      return g;
+    },
     usable = (i: number) => {
       const c = cells[i];
       return !!c && c.area >= MIN_PATCH_M2 && c.area >= LEAST_DRY_SHARE * Math.abs(polygonArea(c.ring));
@@ -315,6 +335,8 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
       return (
         distance(c.centre, hub) * (onRoad[i] ? ROAD_PULL : 1) * (1 + (2 * noise - 1) * EDGE_NOISE) +
         (c.bank === hubBank ? 0 : BANK_PENALTY_METERS) +
+        Math.max(0, grade(i) - EASY_GRADE) * GRADE_PENALTY_METERS +
+        (grade(i) > STEEPEST_GRADE ? STEEP_PENALTY_METERS : 0) +
         (shown !== undefined && c.ring.some(p => Math.max(Math.abs(p[0]), Math.abs(p[1])) > shown)
           ? OFF_MAP_PENALTY_METERS
           : 0)

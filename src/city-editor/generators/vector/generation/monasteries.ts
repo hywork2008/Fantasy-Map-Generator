@@ -29,6 +29,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { joinedLand } from "./joinedLand";
 
 /** The mesh editor's precinct rules (`aerialLandmarks.ts`): a block pulled back from its streets and big enough. */
 const STREET_VERGE = 1.8;
@@ -389,7 +390,7 @@ export function raiseVectorMonasteries(
     });
   const next: VectorCityDocument = {
     ...doc,
-    site: beyond.length ? { ...site, domain: regionBoolean(site.domain, beyond, "union") } : site,
+    site: beyond.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, beyond, "union")) } : site,
     environment: { features: {}, hidden: [], ...doc.environment, monasteries: houses }
   };
   return validateVectorMonasteries(next).length

@@ -1782,6 +1782,25 @@ function usedLanes(
         if (j !== i && at(p, j) <= LANE_JOIN_METERS) used.add(j);
       });
     }
+  // Lanes still cut off from every street and road: the shortest way out over the lanes that end on them.
+  const outlet = (i: number) => cell.attachments.some(a => a.lane === i) || cell.mouths.some(m => m.lane === i),
+    meet = (i: number, j: number) =>
+      [cell.lanes[i].points[0], cell.lanes[i].points.at(-1)!].some(p => at(p, j) <= LANE_JOIN_METERS) ||
+      [cell.lanes[j].points[0], cell.lanes[j].points.at(-1)!].some(p => at(p, i) <= LANE_JOIN_METERS);
+  for (const start of [...used]) {
+    const from = new Map<number, number | undefined>([[start, undefined]]);
+    let out: number | undefined;
+    for (const i of from.keys()) {
+      if (outlet(i)) {
+        out = i;
+        break;
+      }
+      cell.lanes.forEach((_, j) => {
+        if (!from.has(j) && meet(i, j)) from.set(j, i);
+      });
+    }
+    for (let i = out; i !== undefined; i = from.get(i)) used.add(i);
+  }
   return used;
 }
 

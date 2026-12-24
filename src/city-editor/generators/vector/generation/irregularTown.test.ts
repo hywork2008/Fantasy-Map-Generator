@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import chechevsk from "@/city-editor/data/fixtures/chechevsk-quay-rounding-20261205.json";
+import obern from "@/city-editor/data/fixtures/obern-20261027.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
@@ -12,6 +14,7 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { measureUnwalledTown } from "@/city-editor/generators/vector/validation/unwalledTownMetrics";
+import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
 import type { Point } from "@/city-editor/types/primitives";
 import { verifyCeImportFidelity } from "@/city-simulator/core/ceImportVerify";
 import { vectorInputFromEditor } from "./editorInput";
@@ -44,7 +47,7 @@ const patchInput = (seed: string) => ({
   halfExtentMeters: 600
 });
 
-function townInput(seed: string, population: number) {
+function townInput(seed: string, population: number, bay = false) {
   const settings = {
     ...defaultGenerationSettings(),
     facilityLayout: "population" as const,
@@ -52,7 +55,11 @@ function townInput(seed: string, population: number) {
     settlementGroup: "city" as const,
     population: defaultPopulationSettings(population)
   };
-  settings.config = { ...settings.config, features: { ...settings.config.features, walls: false } };
+  settings.config = {
+    ...settings.config,
+    ...(bay ? { coast: "bay" as const, rivers: [] } : {}),
+    features: { ...settings.config.features, walls: false, ...(bay ? { port: true } : {}) }
+  };
   return vectorInputFromEditor({
     settings,
     seed,
@@ -79,6 +86,16 @@ describe("planTownPatches", () => {
     for (const [a, b] of streets)
       for (const road of cross)
         expect(nearestOnPolyline([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], road).dist).toBeGreaterThan(3);
+  });
+
+  it("turns away from steep ground", () => {
+    // The hill lies east of the centre: level to 60 m out, then 1 in 4.
+    const gradeAt = (p: Point) => (p[0] > 60 ? 0.25 : 0),
+      east = (input: Parameters<typeof planTownPatches>[0]) =>
+        planTownPatches(input)
+          .patches.filter(p => p.centre[0] > 60)
+          .reduce((n, p) => n + p.areaMeters2, 0);
+    expect(east({ ...patchInput("hill"), gradeAt })).toBeLessThan(east(patchInput("hill")) * 0.7);
   });
 
   it("gives the same land for the same seed", () => {
@@ -186,6 +203,38 @@ describe("an unwalled town", () => {
     expect(parks.length).toBeGreaterThan(0);
     expect(regionsOverlap(parks, city.context.townPlan!.vacant!, 1e-3)).toBe(false);
     expect(verifyCeImportFidelity(city).ok).toBe(true);
+  }, 60_000);
+
+  it("leaves FMG's roads and bridges where they are", () => {
+    for (const burg of [obern, chechevsk]) {
+      const { source, task } = meshlessHandoffRequest(JSON.stringify(burg)),
+        town = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true }).document;
+      expect(town.context.townPlan?.core?.length).toBeGreaterThan(0);
+      expect(Object.keys(source.connections.bridges).length).toBeGreaterThan(0);
+      for (const [id, path] of Object.entries(source.paths)) expect(town.paths[id]?.source).toEqual(path.source);
+      for (const [id, bridge] of Object.entries(source.connections.bridges))
+        expect(town.connections.bridges[id]).toEqual(bridge);
+    }
+  }, 60_000);
+
+  it("finds room for the crafts of a sea port but the tanners, who need a river", () => {
+    const skeleton = generateVectorSkeleton(townInput("a", 5000, true), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "a",
+        port: true
+      }).document,
+      city = generateVectorUrban(skeleton, {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities",
+        population: 5000,
+        plotFabric: "compact-medium-v2"
+      }),
+      report = city.urban!.report;
+    expect(validateVectorDocument(city)).toEqual([]);
+    expect(city.environment?.harbor?.quays.length).toBeGreaterThan(0);
+    expect(report.unplacedPopulation).toBe(0);
+    // Its core, full of 230 shops and workshops, sends the rest to its edge: 48 found no room before it did.
+    expect(report.unplacedFacilities.filter(f => !f.id.includes(":tanning:")).length).toBeLessThanOrEqual(2);
   }, 60_000);
 
   it("takes the round town when a wall is picked after all", () => {

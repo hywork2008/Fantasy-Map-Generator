@@ -111,13 +111,16 @@ export function raiseVectorPortLand(
    * before it), a town whose wall stops at the shore takes a port quarter beside the wall, and a village's quayside
    * runs along the shore rather than square to the village on a point where the shore turns.
    */
-  fallback = false
+  fallback = false,
+  /** The free stretch of shore to take, the nearest being 1, where the shore nearest the centre holds no harbour: an
+   * unwalled town in uneven blocks can have its streets, blocks or ferries there. */
+  stretch = 0
 ): {
   document: VectorCityDocument;
   reachMeters?: number;
 } {
   try {
-    return raise(doc, fallback);
+    return raise(doc, fallback, stretch);
   } catch {
     // A polygon operation that fails on the shore leaves the town without its port quarter, not without a skeleton.
     return { document: doc };
@@ -125,7 +128,8 @@ export function raiseVectorPortLand(
 }
 function raise(
   doc: VectorCityDocument,
-  fallback: boolean
+  fallback: boolean,
+  stretch: number
 ): {
   document: VectorCityDocument;
   reachMeters?: number;
@@ -252,6 +256,12 @@ function raise(
             0,
             VILLAGE_QUAYSIDE_TRIES
           );
+        if (stretch) {
+          const regions = taken();
+          return candidates
+            .filter(c => c.inland && c.d <= PORT_REACH_METERS && free(c, regions))
+            .slice(stretch - 1, stretch);
+        }
         if (!village && !openWall) return [nearest];
         const regions = taken(),
           open = candidates.filter(c => c.inland && c.d <= PORT_REACH_METERS && free(c, regions));

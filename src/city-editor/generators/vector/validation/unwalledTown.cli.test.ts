@@ -3,10 +3,11 @@
  * Draws and measures unwalled towns for the review of docs/plan/ce-meshless-unwalled-irregular-town.md §7–§8, from a
  * standalone city's default settings with a town group and no wall.
  *
- *   CE_TOWN_OUT=/tmp/towns CE_TOWN_CASES=city:5000:compact-medium-v2:a[:dry|bay|riverport][,…] \
+ *   CE_TOWN_OUT=/tmp/towns CE_TOWN_CASES=city:5000:compact-medium-v2:a[:dry|bay|riverport|slope|dome|basin|valley][,…] \
  *     npx vitest run src/city-editor/generators/vector/validation/unwalledTown.cli.test.ts
  *
- * `dry` has no river, `bay` a sea harbour, `riverport` quays on its river. Each case writes `<case>.svg` and `<case>.json` (the city), and a line of `metrics.jsonl`.
+ * `dry` has no river, `bay` a sea harbour, `riverport` quays on its river; `slope`, `dome`, `basin` and `valley` lay it on
+ * that relief. Each case writes `<case>.svg` and `<case>.json` (the city), and a line of `metrics.jsonl`.
  */
 import fs from "node:fs";
 import { join } from "node:path";
@@ -19,10 +20,11 @@ import { vectorStandaloneSettings } from "@/city-editor/generators/vector/genera
 import { serializeVectorSvg } from "@/city-editor/services/io/vector/exports";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { SettlementGroup } from "@/city-editor/types/generationSettings";
+import type { ElevationPreset, SettlementGroup } from "@/city-editor/types/generationSettings";
 import { validateVectorDocument } from "./document";
 import { measureUnwalledTown } from "./unwalledTownMetrics";
 
+const RELIEF: readonly ElevationPreset[] = ["slope", "dome", "basin", "valley"];
 const OUT = process.env.CE_TOWN_OUT,
   CASES = process.env.CE_TOWN_CASES?.split(",").filter(Boolean) ?? [];
 
@@ -41,6 +43,7 @@ it.skipIf(!OUT || !CASES.length).each(CASES.length ? CASES : ["none"])(
         ...standalone,
         settlementGroup: group as SettlementGroup,
         plotFabric: plotFabric as PlotFabric,
+        ...(RELIEF.includes(land as ElevationPreset) ? { elevationPreset: land as ElevationPreset } : {}),
         config: {
           ...standalone.config,
           ...(land === "dry" ? { rivers: [] } : {}),

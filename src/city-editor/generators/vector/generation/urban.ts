@@ -881,17 +881,12 @@ function* vectorUrbanSteps(
       barred = (id: string) => !villageFabric && wards.get(id)?.ward === "park",
       lots = organic.plotFabric
         ? placeFacilitiesOnPlots(doc, organic, facilityRequests, core, tanneryRow.placed, barred)
-        : placeFacilitiesOnLots(
-            doc,
-            organic,
-            facilityRequests,
-            core,
-            tanneryRow.placed,
-            barred,
-            isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
+        : placeFacilitiesOnLots(doc, organic, facilityRequests, core, tanneryRow.placed, barred, {
+            ...(isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
               ? { compactV2: true }
-              : undefined
-          );
+              : {}),
+            ...(planCore ? { spill: inside } : {})
+          });
     unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap, ...miningWorks.offMap);
     ownedPlacements.push(...lots.placed);
     unplacedFacilities.push(...lots.unplaced);
