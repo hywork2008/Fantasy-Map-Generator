@@ -2756,6 +2756,8 @@
     "harvestTithePaymentTip": "How the farm families pay the harvest tithe. In kind: a tenth of each grain harvest is set aside before the families store or sell it; the parish sells it to the market and its purse takes the price, so the families' purse is not drawn. In cash: the families pay a tenth of the harvest's value (their own store too) from their purse.",
     "harvestTithePayment_kind": "In kind",
     "harvestTithePayment_cash": "In cash",
+    "landTaxHarvestShare": "Land tax in kind (share of harvest)",
+    "landTaxHarvestShareTip": "Share of the harvest of the region's main staple (rice in Japan, wheat in Europe) set aside for the lords of the land before the families store or sell any. The lords sell what the market buys and their purses take the price; what is left feeds their men in the villages and goes back to the larders there. Japanese maps start at 0.33, European ones at 0 (the tithe instead).",
     "lordPurseMonthlySpend": "Lords' monthly spending",
     "lordPurseMonthlySpendTip": "Share of each undetailed lord's purse (rent, market tolls, mill multure, mine royalties; a parish's tithe) that the household spends each month at its seat town. It is split as the Earl of Lancaster's household account of 1313-14: food and drink 51%, clothing 15%, horses 7%, wax and candles 4%, plate and gifts 3%, fees, messengers and the rest 20%. The household's people live in the town's population and eat by its demand, so the food share, the fees and goods the market lacks are paid to the town's households as cash. No source fixes the pace; 0.25 keeps about four months of income in hand. 0: purses only fill, the earlier rule.",
     "millMultureShare": "Mill multure",

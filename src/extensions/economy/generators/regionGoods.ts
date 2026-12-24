@@ -75,7 +75,11 @@ const JAPAN_MATERIALS: RegionGoods["overrides"] = {
   "Iron Ore": { value: 1 },
   "Iron Ingot": { value: 7 },
   Wood: { value: 0.4 },
-  Charcoal: { value: 0.03 }
+  Charcoal: { value: 0.03 },
+  // Nobunaga's rates of 1569: ten ryo of gold for 15 kan of coin, ten of silver for 2; a ryo of about 16.5 g and
+  // 2.8 kan to 1 SP (docs/plan/money-nengu-japan.md §2.3).
+  "Gold Ingot": { value: 32 },
+  "Silver Ingot": { value: 4.3 }
 };
 
 const trade = (

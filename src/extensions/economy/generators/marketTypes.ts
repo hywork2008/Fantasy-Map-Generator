@@ -436,6 +436,8 @@ export interface MarketClaims {
   ruralGrain?: number;
   /** The parishes' tithe grain within `ruralGrain`, repaid to the parish purse (lordsDues.ts). */
   titheGrain?: number;
+  /** The land tax grain within `ruralGrain`, repaid to the lords of the land (lordsDues.ts). */
+  landTaxGrain?: number;
   /** Hay bought at the cut on credit, repaid to the farms as the Fodder sells (Simulation settings `hayPayment`). */
   ruralHay?: number;
   /**
@@ -693,6 +695,8 @@ export interface FoodLedger {
    * harvest, by crop good id (0 without a crop catalogue; lords-share.md §2.2).
    */
   parishGrainStore?: Record<number, number>;
+  /** Land tax grain (the main staple) in the lords' storehouses, sold as the market has room (foodProduction.ts). */
+  landTaxStore?: number;
   /** The parish's new tithe grain of each calendar month, last seen; a year of it caps the barn. */
   parishTitheByMonth?: number[];
   /** Physical, non-mixed crop lots. Aggregate fields above are a compatibility summary only. */

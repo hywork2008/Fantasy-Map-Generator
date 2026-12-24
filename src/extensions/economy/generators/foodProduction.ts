@@ -36,7 +36,13 @@ import {
 import { reportGranary, trackGranary } from "./granaryMoves";
 import { recordFarmgateCost } from "./harvestCashReserve";
 import { creditRuralHouseholdWealth } from "./householdWealth";
-import { accrueHarvestTithe, creditTitheGrainSale, HARVEST_TITHE_SHARE, isTitheInKind } from "./lordsDues";
+import {
+  accrueHarvestTithe,
+  creditLandTaxSale,
+  creditTitheGrainSale,
+  HARVEST_TITHE_SHARE,
+  isTitheInKind
+} from "./lordsDues";
 import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodMoney";
 import type { FoodLedger, Market } from "./marketTypes";
 import { accrueFarmgateCredit } from "./payables";
@@ -135,6 +141,11 @@ export const RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS = 1;
  * reserve; the rest is fed to animals, brewed or lost (docs/plan/unsold-harvest-household-store.md).
  */
 export const RURAL_HOUSEHOLD_SURPLUS_STORE_YEARS = 1;
+/**
+ * Land tax rice the lords keep in their storehouses to sell later in the year, up to this many months of what the
+ * market buys (model value, docs/plan/money-nengu-japan.md §3.1).
+ */
+const LAND_TAX_STORE_MONTHS = 6;
 /** Yearly loss of household grain above the reserve; traditional stores lose 10-20% a year (provisional). */
 export const RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS = 0.15;
 
@@ -581,7 +592,8 @@ export class FoodProductionModule {
     producedThisQuarter: number,
     farmgateUnitCost: number,
     annualUrbanDemand: number,
-    titheBought = 0
+    titheBought = 0,
+    landTaxBought = 0
   ): void {
     const cost = producedThisQuarter > 0 ? rn(producedThisQuarter * farmgateUnitCost, 2) : 0;
     const treasury = market.marketTreasury ?? {
@@ -608,12 +620,16 @@ export class FoodProductionModule {
     const titheDue = rn(titheBought * farmgateUnitCost, 2);
     const tithePaid = rn(paidFromBalance * titheShare, 2);
     const titheOwed = rn(titheDue - tithePaid, 2);
+    // So is the lords' land tax grain, paid to them.
+    const landTaxDue = rn(landTaxBought * farmgateUnitCost, 2);
+    const landTaxPaid = rn(paidFromBalance * Math.min(1 - titheShare, landTaxBought / producedThisQuarter), 2);
     // What was not paid is owed to the farms, capped at about a year's sales (payables.ts).
     accrueFarmgateCredit(
       treasury,
       cost - paidFromBalance,
       titheOwed,
-      rn(annualUrbanDemand * farmgateUnitCost * FARMGATE_PAYABLE_YEARS, 2)
+      rn(annualUrbanDemand * farmgateUnitCost * FARMGATE_PAYABLE_YEARS, 2),
+      rn(landTaxDue - landTaxPaid, 2)
     );
     market.marketTreasury = treasury;
 
@@ -622,7 +638,8 @@ export class FoodProductionModule {
     // the remainder, owed as grain credit (payables.ts), is an IOU settleUrbanRevenue() credits later, once retail
     // sales repay it.
     if (titheDue > 0) creditTitheGrainSale(market, titheDue, tithePaid);
-    creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid, 2), "food.farmgate");
+    if (landTaxDue > 0) creditLandTaxSale(market, landTaxDue, landTaxPaid);
+    creditRuralHouseholdWealth(market, rn(paidFromBalance - tithePaid - landTaxPaid, 2), "food.farmgate");
   }
 
   /**
@@ -681,6 +698,9 @@ export class FoodProductionModule {
     const cropGoods = getGoods().filter(good => Boolean(good.crop));
 
     const titheInKind = isTitheInKind();
+    const landTaxShare = getMarketSettings().landTaxHarvestShare;
+    const mainStapleId = getMainStapleGood(cropGoods)?.i;
+    const landTaxCropId = landTaxShare > 0 ? mainStapleId : undefined;
     const ration = getGrainRation();
     const ruralNeedLots = getRuralNeedLots(ration);
     const townNeedLots = getTownNeedLots(ration);
@@ -694,6 +714,8 @@ export class FoodProductionModule {
       let periodHarvest = 0;
       let periodNormalHarvest = 0;
       const titheByCrop = new Map<number, number>();
+      // The lords' share of the main staple's harvest, set aside too (docs/plan/money-nengu-japan.md §3.1).
+      let landTaxIntake = 0;
       // Each cell's larder target and stock after this harvest, for the parish's alms.
       const cellLarders: { cellId: number; target: number }[] = [];
       // The farm families' own larders, outside the market: harvest kept and surplus lost.
@@ -704,6 +726,7 @@ export class FoodProductionModule {
       const cellWholesale: {
         cellId: number;
         wholesale: number;
+        landTax: number;
         cap: number;
       }[] = [];
 
@@ -762,7 +785,18 @@ export class FoodProductionModule {
         periodNormalHarvest += normalAnnualHarvest * harvestWeight;
         const tithe = titheInKind ? fieldHarvest * HARVEST_TITHE_SHARE : 0;
         titheIntake += tithe;
-        const harvest = fieldHarvest - tithe;
+        let landTax = 0;
+        // The mix lists a crop twice where some of its fields are irrigated.
+        for (const entry of landTaxCropId === undefined ? [] : cropMix)
+          if (entry.good.i === landTaxCropId)
+            for (const harvestMonth of months)
+              landTax +=
+                annualHarvest *
+                entry.share *
+                (getCropHarvestWeight(entry.good, cellId, harvestMonth, entry.irrigated) ?? 0) *
+                landTaxShare;
+        landTaxIntake += landTax;
+        const harvest = fieldHarvest - tithe - landTax;
         for (const harvestMonth of cropMix.length ? months : []) {
           recordCropResidueHarvest(
             cellId,
@@ -798,9 +832,9 @@ export class FoodProductionModule {
           larderIntake += retainedByHouseholds;
           wholesale -= retainedByHouseholds;
           const cap = householdTarget + ruralGrainEaters * ruralNeedLots * RURAL_HOUSEHOLD_SURPLUS_STORE_YEARS;
-          if (wholesale > 0) cellWholesale.push({ cellId, wholesale, cap });
+          if (wholesale > 0 || landTax > 0) cellWholesale.push({ cellId, wholesale, landTax, cap });
         }
-        annualMarketFoodIntake += wholesale + tithe;
+        annualMarketFoodIntake += wholesale + tithe + landTax;
 
         // Food Ledger keeps wheat-equivalent nutrition, while every unit also
         // retains a real crop identity for consumption and player trade.
@@ -814,7 +848,14 @@ export class FoodProductionModule {
             0
           );
           const share = harvestWeight > 0 ? (entry.share * periodShare) / harvestWeight : 0;
-          cropWholesale.set(entry.good.i, (cropWholesale.get(entry.good.i) ?? 0) + (wholesale + tithe) * share);
+          let offered = (wholesale + tithe) * share;
+          if (landTax > 0) {
+            // The families offer the crops left to them, with less of the taxed one.
+            const taxed = entry.good.i === landTaxCropId ? fieldHarvest * share * landTaxShare : 0;
+            const left = Math.max(0, (fieldHarvest - tithe) * share - taxed);
+            offered = (harvest > 0 ? (wholesale * left) / harvest : 0) + tithe * share + taxed;
+          }
+          cropWholesale.set(entry.good.i, (cropWholesale.get(entry.good.i) ?? 0) + offered);
           if (tithe > 0) titheByCrop.set(entry.good.i, (titheByCrop.get(entry.good.i) ?? 0) + tithe * share);
         }
         if (tithe > 0 && !cropMix.length) titheByCrop.set(0, (titheByCrop.get(0) ?? 0) + tithe);
@@ -927,6 +968,15 @@ export class FoodProductionModule {
           desiredByGood.set(goodId, desired);
           totalDesired += desired;
         }
+        // Where the families keep their other grain, the lords' land tax fills what the market still lacks.
+        if (landTaxCropId !== undefined && landTaxIntake > 0) {
+          const wanted = desiredByGood.get(landTaxCropId) ?? 0;
+          const spare = Math.min((cropWholesale.get(landTaxCropId) ?? 0) - wanted, purchasable - totalDesired);
+          if (spare > 0) {
+            desiredByGood.set(landTaxCropId, wanted + spare);
+            totalDesired += spare;
+          }
+        }
         const desiredScale = totalDesired > 0 ? Math.min(1, purchasable / totalDesired) : 0;
         for (const [goodId, amount] of cropWholesale) {
           const bought = (desiredByGood.get(goodId) ?? 0) * desiredScale;
@@ -965,8 +1015,15 @@ export class FoodProductionModule {
         }
       }
       const barnSold = barnUnits * barnShare;
-      annualMarketFoodIntake += barnUnits;
-      const foodProduced = rn(freshBought + barnSold, 2);
+      // Then the lords' storehouse, by the same rule.
+      const stored = mainStapleId === undefined ? 0 : Math.max(0, ledger.landTaxStore ?? 0);
+      const storeSold = Math.min(stored, Math.max(0, barnRoom - barnSold));
+      if (stored > 0 && mainStapleId !== undefined) {
+        offeredByCrop.set(mainStapleId, (offeredByCrop.get(mainStapleId) ?? 0) + stored);
+        cropWholesale.set(mainStapleId, (cropWholesale.get(mainStapleId) ?? 0) + storeSold);
+      }
+      annualMarketFoodIntake += barnUnits + stored;
+      const foodProduced = rn(freshBought + barnSold + storeSold, 2);
       const titheBought = (titheByCrop.size > 0 ? titheFreshBought : titheIntake * purchaseShare) + barnSold;
       // Only this harvest's sales: the barn's grain is stock offered again every month, and counting it
       // as a sale each time inflated the offers (docs/analytics/price-spread-20261126.md §2).
@@ -974,9 +1031,27 @@ export class FoodProductionModule {
       recordFieldHarvest(ledger, months, periodHarvest, periodNormalHarvest);
       // What the Market does not buy goes back to the barns of the cells that offered it.
       let keptByHouseholds = 0;
+      const landTaxBought =
+        landTaxIntake > 0 ? landTaxIntake * (cropShareByGood.get(landTaxCropId ?? 0) ?? purchaseShare) : 0;
+      // The lords store what they may sell later; the rest is the villages'.
+      const storeCap = (annualPurchaseDemand * LAND_TAX_STORE_MONTHS) / 12;
+      const toStore = Math.min(landTaxIntake - landTaxBought, Math.max(0, storeCap - (stored - storeSold)));
+      const landTaxStored = stored - storeSold + toStore;
+      if (landTaxStored > 0) ledger.landTaxStore = rn(landTaxStored, 2);
+      else delete ledger.landTaxStore;
+      const landTaxUnsoldShare = landTaxIntake > 0 ? 1 - (landTaxBought + toStore) / landTaxIntake : 0;
+      let familiesUnsoldShare = 1 - purchaseShare;
+      if (landTaxIntake > 0) {
+        // The crops sell unevenly, and the lords offer one of them only: the families' unsold part is the rest.
+        const offered = freshIntake - titheIntake - landTaxIntake;
+        const bought = freshBought - titheFreshBought - landTaxBought;
+        familiesUnsoldShare = offered > 0 ? minmax(1 - bought / offered, 0, 1) : 0;
+      }
       if (purchaseShare < 1)
-        for (const { cellId, wholesale, cap } of cellWholesale) {
-          const kept = Math.min(wholesale * (1 - purchaseShare), Math.max(0, cap - ruralHouseholdFoodStock[cellId]));
+        for (const { cellId, wholesale, landTax, cap } of cellWholesale) {
+          // The land tax the lords do not sell feeds their men, who live in the villages that paid it.
+          const unsold = wholesale * familiesUnsoldShare + landTax * landTaxUnsoldShare;
+          const kept = Math.min(unsold, Math.max(0, cap - ruralHouseholdFoodStock[cellId]));
           ruralHouseholdFoodStock[cellId] += kept;
           keptByHouseholds += kept;
         }
@@ -1014,7 +1089,10 @@ export class FoodProductionModule {
         parishGrainStats.alms = rn(parishGrainStats.alms + alms, 2);
         parishGrainStats.lost = rn(parishGrainStats.lost + Math.max(0, left), 2);
       }
-      ledger.unsoldHarvest = rn(annualMarketFoodIntake - foodProduced - keptByHouseholds - parishKept - alms, 2);
+      ledger.unsoldHarvest = rn(
+        annualMarketFoodIntake - foodProduced - keptByHouseholds - parishKept - alms - landTaxStored,
+        2
+      );
       recordAnnualGranaryFlow(
         market,
         stapleFoodGood?.i,
@@ -1027,7 +1105,15 @@ export class FoodProductionModule {
 
       const previousPrice = stapleFoodGood ? (market.goods[stapleFoodGood.i]?.price ?? stapleFoodGood.value) : 1;
       const farmgateUnitCost = rn(previousPrice * FARMGATE_PRICE_SHARE, 2);
-      this.settleFarmgatePayment(market, months, foodProduced, farmgateUnitCost, annualPurchaseDemand, titheBought);
+      this.settleFarmgatePayment(
+        market,
+        months,
+        foodProduced,
+        farmgateUnitCost,
+        annualPurchaseDemand,
+        titheBought,
+        landTaxBought + storeSold
+      );
       // The tithe is a tenth of the whole grain harvest: the families' own store and what they offered.
       accrueHarvestTithe(market, rn((larderIntake + freshIntake) * farmgateUnitCost, 2));
 

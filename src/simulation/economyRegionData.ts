@@ -66,6 +66,8 @@ export interface EconomyRegionData {
   readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
+  /** The first period in which its mints strike gold and silver coin (minting.ts). Absent = always. */
+  readonly mintsFrom?: HistoricalPeriod;
 }
 
 /** A drink the towns took up beside the region's own, and when. */
@@ -136,7 +138,11 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
       spinningLaborDaysPerKg: 3,
       // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).
-      ruralTownNeedStapleKg: 20
+      ruralTownNeedStapleKg: 20,
+      // The land tax instead of a tithe: 5 to of rice a tan in Yamaguni (1504-62), 500 mon of the Hojo, of some 1.5
+      // koku; what the villages' own rentiers took stays in the villages (docs/plan/money-nengu-japan.md §2.1).
+      harvestTithe: "off",
+      landTaxHarvestShare: 0.33
     },
     needs: {
       staple: {
@@ -250,6 +256,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).
     householdHoneyKg: 0,
+    // China's coin served until the Keicho gold and silver of 1601.
+    mintsFrom: "maritimeEra",
     fieldCropping: {
       tropical: JAPAN_WARM,
       mediterranean: JAPAN_WARM,

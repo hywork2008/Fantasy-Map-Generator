@@ -844,6 +844,11 @@ export type MarketSettings = {
    */
   harvestTithePayment: HarvestTithePaymentMode;
   /**
+   * Share of the harvest of the region's main staple set aside in kind for the lords of the land, who sell to the
+   * market what it buys; the rest feeds their men in the villages (docs/plan/money-nengu-japan.md §3.1). 0: none.
+   */
+  landTaxHarvestShare: number;
+  /**
    * Longest journey in days a great house carries ordinary wool cloth between markets (the day cap of
    * other goods is 50; docs/plan/wool-cloth-village-trade.md §9). 50 is the earlier rule.
    */
@@ -1287,6 +1292,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   lordsRentIncomeShare: 0.16,
   harvestTithe: "on",
   harvestTithePayment: "kind",
+  landTaxHarvestShare: 0,
   woolClothMaxTradeDays: 90,
   metalMaxTradeDays: 90,
   charcoalMaxTradeDays: 0.5,
@@ -1551,6 +1557,7 @@ export const MARKET_SETTING_LIMITS = {
   windmillMinMeanUtilization: { min: 0, max: 1, step: 0.05 },
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
+  landTaxHarvestShare: { min: 0, max: 0.7, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   metalMaxTradeDays: { min: 25, max: 150, step: 5 },
   charcoalMaxTradeDays: { min: 0.5, max: 5, step: 0.5 },
@@ -2177,6 +2184,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", parsed.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
+    landTaxHarvestShare: clamp("landTaxHarvestShare", parsed.landTaxHarvestShare),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
     charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", parsed.charcoalMaxTradeDays),
@@ -2461,6 +2469,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     lordsRentIncomeShare: clamp("lordsRentIncomeShare", next.lordsRentIncomeShare),
     harvestTithe: harvestTitheMode(next.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
+    landTaxHarvestShare: clamp("landTaxHarvestShare", next.landTaxHarvestShare),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
     charcoalMaxTradeDays: clamp("charcoalMaxTradeDays", next.charcoalMaxTradeDays),

@@ -129,3 +129,29 @@ describe("MintingModule", () => {
     });
   });
 });
+
+describe("Japan's coin (docs/plan/money-nengu-japan.md §3.2)", () => {
+  afterEach(() => {
+    clearEconomyContext();
+    worldContext.options = {} as typeof worldContext.options;
+  });
+
+  it.each([
+    ["ageOfExploration", false],
+    ["maritimeEra", true]
+  ] as const)("in the %s, strikes gold and silver: %s", (historicalPeriod, strikes) => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.options = { economyRegionProfile: "japanSengoku", historicalPeriod } as typeof worldContext.options;
+    worldContext.pack = {
+      burgs: [0, { i: 1, state: 1, market: 1, population: 20 }],
+      states: [{ i: 0 } as State, { i: 1, rural: 100, urban: 20, treasury: 0 } as State]
+    } as unknown as PackedGraph;
+    setGoods([{ i: 1, name: "Gold Ingot", tags: ["ingot"], value: 32, unit: "kg", icon: "gold", color: "#fc0" }]);
+    setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 5, price: 32 } } }]);
+    Markets.sync();
+    Minting.generate();
+    getMintLedgers()[0].circulation = 0;
+    Minting.settleMonthly();
+    expect(getMintLedgers()[0].lastMintedValue > 0).toBe(strikes);
+  });
+});

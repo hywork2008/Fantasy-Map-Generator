@@ -4160,6 +4160,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.landTaxHarvestShareTip")}>
+            <td />
+            <td>{t("simulation.landTaxHarvestShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landTaxHarvestShare"
+                min={MARKET_SETTING_LIMITS.landTaxHarvestShare.min}
+                max={MARKET_SETTING_LIMITS.landTaxHarvestShare.max}
+                step={MARKET_SETTING_LIMITS.landTaxHarvestShare.step}
+                value={marketSettings.landTaxHarvestShare}
+                onChange={v => updateMarketSetting("landTaxHarvestShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.harvestTitheTip")}>
             <td />
             <td>

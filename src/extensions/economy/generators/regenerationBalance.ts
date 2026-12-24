@@ -62,9 +62,10 @@ export interface OffAccountMoney {
 }
 
 export const CLAIM_KINDS = [
-  // A market's claims (payables.ts). `titheGrain` is part of `ruralGrain` and `grainTrade` part of `trade`.
+  // A market's claims (payables.ts). `titheGrain` and `landTaxGrain` are parts of `ruralGrain` and `grainTrade` part of `trade`.
   "ruralGrain",
   "titheGrain",
+  "landTaxGrain",
   "ruralHay",
   "ruralGoods",
   "craft",
@@ -228,6 +229,7 @@ function readGoods(): Record<string, number> {
     add("home:wool", market.homeWoolStock);
     for (const [cropId, units] of Object.entries(market.foodLedger?.parishGrainStore ?? {}))
       add(`parishGrain:${cropId}`, units);
+    add("landTaxGrain", market.foodLedger?.landTaxStore);
     const containers = market.returnableContainerLedger;
     if (!containers) continue;
     add("container:wineCask", containers.wineCasksInService);

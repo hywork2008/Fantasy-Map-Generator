@@ -168,6 +168,7 @@
     "lordsRentIncomeShare": 0.16,
     "harvestTithe": "on",
     "harvestTithePayment": "kind",
+    "landTaxHarvestShare": 0,
     "woolClothMaxTradeDays": 90,
     "metalMaxTradeDays": 90,
     "charcoalMaxTradeDays": 0.5,

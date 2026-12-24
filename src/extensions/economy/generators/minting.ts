@@ -8,6 +8,9 @@ import {
 } from "@/extensions/economy/economyContext";
 import { measureTickStep, rn } from "@/extensions/hostUtils";
 import { pow } from "@/simulation/deterministicMath";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { postMarketCash, postStateCash, setMarketCash, setRuralHouseholdCash, setUrbanHouseholdCash } from "./accounts";
 import {
   getCurrencySufficiency,
@@ -56,6 +59,12 @@ const START_CALIBRATION_MONTHS = 24;
 /** Bounds of the start calibration of a State's currency demand (`MintLedger.demandScale`). */
 const MIN_DEMAND_SCALE = 0.25;
 const MAX_DEMAND_SCALE = 4;
+
+/** Whether the map's region struck coin of its own yet; until then its coin came from abroad. */
+function strikesCoin(): boolean {
+  const from = ECONOMY_REGION_DATA[getEconomyRegionProfile()].mintsFrom;
+  return !from || historicalPeriodIndex(getWorldContext().options?.historicalPeriod) >= historicalPeriodIndex(from);
+}
 
 const mean = (range: readonly [number, number]) => (range[0] + range[1]) / 2;
 
@@ -152,6 +161,7 @@ export class MintingModule {
     }
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
     const states = getWorldContext().pack.states;
+    const coinMetals = strikesCoin() ? METAL_COIN_VALUES : [];
 
     for (const ledger of getMintLedgers()) {
       ledger.currencyDemand = this.getCurrencyDemand(ledger.stateId);
@@ -162,7 +172,7 @@ export class MintingModule {
       if (!state || state.removed || !ledger.mintMarketId) continue;
 
       let remainingDemand = Math.max(0, ledger.currencyDemand * TARGET_MONTHS_OF_CURRENCY - ledger.circulation);
-      for (const [metal, coinValue] of METAL_COIN_VALUES) {
+      for (const [metal, coinValue] of coinMetals) {
         if (remainingDemand <= 0) break;
         const good = goodsByName.get(metal);
         if (!good) continue;
@@ -201,6 +211,7 @@ export class MintingModule {
   private mintMoneySupply(wear: ReadonlyMap<number, number>): void {
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
     const { states, burgs } = getWorldContext().pack;
+    const coinMetals = strikesCoin() ? METAL_COIN_VALUES : [];
     const stocks = getStateMoneyStocks();
     const ledgerByState = new Map(getMintLedgers().map(ledger => [ledger.stateId, ledger]));
     // A State founded since the ledgers were built gets one now.
@@ -236,7 +247,7 @@ export class MintingModule {
       for (const market of getMarkets()) {
         if (!market || burgs[market.centerBurgId]?.state !== ledger.stateId) continue;
         let minted = 0;
-        for (const [metal] of METAL_COIN_VALUES) {
+        for (const [metal] of coinMetals) {
           const good = goodsByName.get(metal);
           const price = good?.value ?? 0;
           const marketPrice = good ? (market.goods[good.i]?.price ?? 0) : 0;

@@ -51,6 +51,8 @@
 | `mainStaple`（同上） | 主な穀物 | 主食の穀物 | 地図の始まりの蔵に入る穀物。日本は米、無い地域は小麦 |
 | `eatsBread`（`ECONOMY_REGION_DATA`） | 粉をひくか | パンを食べるか | `false` の地域（日本）では、どの作物も粉にせず、製粉所も石臼も使わない（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.5） |
 | `ironSandCapacityFactor`（`ECONOMY_REGION_DATA`） | 砂鉄の量の倍率 | 砂鉄の鉱床の能力 | 砂鉄の鉱床1か所が1年に出す量を、共通の値の何倍にするか。日本は3（[salt-iron-fuel-japan.md](plan/salt-iron-fuel-japan.md) §3） |
+| `mintsFrom`（`ECONOMY_REGION_DATA`） | 貨幣を造り始める時代 | 造幣の始まり | その地域の国が金銀の貨幣を造り始める時代（`historicalPeriod`）。日本は `maritimeEra`（1600年ごろ）で、それより前は地金を貨幣にしない（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.2） |
+| `landTaxHarvestShare`（`MarketSettings`） | 現物の年貢 | 年貢の割合、本年貢 | 主な主食の収穫のうち、土地の領主が現物で取る割合。日本0.33、ほかは0（[money-nengu-japan.md](plan/money-nengu-japan.md) §3.1） |
 | `drinkFollowsGrainPrice`（`ECONOMY_REGION_DATA`） | 酒が米の値段に従うか | 酒の量 | 町が飲む量を、米が安い月に増やし、高い月に減らす。日本だけが使う（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.3） |
 | `goodRoles`（`ECONOMY_REGION_DATA`） | 品の役の表 | 代わりの品 | 共通の品がヨーロッパでする役を、その地域ではどの品がするか。例: `Beer` の役は日本では `Sake`（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §3） |
 | `disabledUntil`（`REGION_GOODS`） | 後の時代に来た品 | 使えるようになる時代 | その時代より前は使わない品。日本のビール・蝋燭・たばこ |

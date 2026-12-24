@@ -479,6 +479,63 @@ describe("FoodProduction", () => {
     expect(peasTotal).toBe(0);
   });
 
+  it("sells the lords' land tax grain to the market and leaves the rest of it in the villages", () => {
+    const crop = (i: number, name: "Wheat" | "Peas") =>
+      ({
+        i,
+        name,
+        tags: ["food", "crop", "stapleCrop"],
+        value: 1,
+        crop: STAPLE_CROP_PROFILES[name]
+      }) as unknown as Good;
+    const run = (landTaxHarvestShare: number) => {
+      setMarketSettings({ landTaxHarvestShare });
+      const market: any = { i: 1, goods: {} };
+      vi.mocked(getGoods).mockReturnValue([
+        { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as unknown as Good,
+        crop(2, "Wheat"),
+        crop(3, "Peas")
+      ]);
+      vi.mocked(getWorldContext).mockReturnValue({
+        ...mockWorldContext,
+        populationRate: 1,
+        grid: { cells: { temp: new Float32Array([12]), prec: new Float32Array([8]) } },
+        biomesData: { tags: [["arable"]] },
+        pack: {
+          cells: { i: [0], g: [0], h: [25], biomeCode: [0], r: [0], pop: [10], capacity: [40] },
+          burgs: [{ i: 0 }, { i: 1, market: 1, population: 2 }]
+        }
+      } as any);
+      vi.mocked(getMarkets).mockReturnValue([market]);
+      vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+      vi.mocked(getCultivableArea).mockReturnValue(new Float32Array([10]));
+      vi.mocked(getCultivatedArea).mockReturnValue(new Float32Array([10]));
+      vi.mocked(getFoodPotential).mockReturnValue(new Float32Array([12]));
+      ruralHouseholdFoodStock = new Float32Array([0]);
+      let bought = 0;
+      for (let month = 1; month <= 12; month++) {
+        FoodProduction.generateMonthlyLedger(month, month - 1);
+        bought += market.foodLedger.foodProduced;
+      }
+      const { landTaxStore = 0 } = market.foodLedger;
+      return {
+        bought,
+        larder: ruralHouseholdFoodStock[0] + landTaxStore,
+        landTaxStore,
+        claims: market.marketTreasury.claims
+      };
+    };
+    const untaxed = run(0);
+    const taxed = run(0.33);
+    setMarketSettings({ landTaxHarvestShare: 0 });
+    expect(untaxed.claims.landTaxGrain).toBeUndefined();
+    expect(taxed.claims.landTaxGrain).toBeGreaterThan(0);
+    expect(taxed.claims.landTaxGrain).toBeLessThanOrEqual(taxed.claims.ruralGrain);
+    expect(taxed.landTaxStore).toBeGreaterThan(0);
+    // No grain is made or lost by the tax.
+    expect(taxed.bought + taxed.larder).toBeCloseTo(untaxed.bought + untaxed.larder, 1);
+  });
+
   it("buys back what the granary sent to other markets or lost over the last year", () => {
     const ledger = emptyFoodLedger();
     // 1.2 left the granary over the last year (sent away or spoiled), 0.6 sent away since the last purchase.
