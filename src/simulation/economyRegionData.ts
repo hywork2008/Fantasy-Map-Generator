@@ -69,6 +69,10 @@ export interface EconomyRegionData {
   readonly drinkFollowsGrainPrice?: boolean;
   /** The gun its soldiers carry, and what one of them takes (firearmSupply.ts). Absent = Muskets, by population point. */
   readonly firearms?: RegionFirearms;
+  /** Saltpeter its ports buy abroad for the States' powder, from a year on, and the goods that pay for it (saltpeterImport.ts). */
+  readonly saltpeterImport?: { readonly from: number; readonly paidWith: readonly string[] };
+  /** Whether a State without a market of its own buys its army's goods on its capital's (militaryResources.ts). Absent = it buys none. */
+  readonly statesBuyOnForeignMarkets?: boolean;
   /** Tonnes of sulfur a year from its volcanoes, whatever else the geology has (mineralResources.ts). Absent = none. */
   readonly volcanicSulfurTons?: number;
   /** Adult work days in a lot of a good, in place of the shared labour (craftDemandCalibration.ts). */
@@ -288,6 +292,10 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // Half a kilogram of powder and one of shot a gunner a year in peace: some 45 shots of a 6 momme ball (22.5 g) with
     // about half its weight of powder (model values).
     firearms: { good: "Matchlock", until: "steamEra", powderKgPerSoldierYear: 0.5, shotKgPerSoldierYear: 1 },
+    // Three markets served twenty States on the calibration maps, and seventeen of them ordered no arms at all.
+    statesBuyOnForeignMarkets: true,
+    // It came with the guns, from China and Siam through Sakai and Kyushu, for what Japan shipped: sulfur, silver, copper.
+    saltpeterImport: { from: 1543, paidWith: ["Sulfur", "Copper Ingot", "Silver Ingot"] },
     // The nine ships of 1451 took 397,500 kin of sulfur, about 240 t, to Ming China: that much a year here (model value).
     volcanicSulfurTons: 240,
     // technology-path-japan.md §5.3. A matchlock at 192 days, what is left of its price at the town wage; saltpeter at

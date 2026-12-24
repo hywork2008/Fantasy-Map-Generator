@@ -67,6 +67,7 @@ import { tickManpower } from "./manpower";
 import { Military } from "./military-generator";
 import { advancePopulationLossClock, resetPopulationLossTracker } from "./populationLossTracker";
 import { advancePortDevelopment } from "./portDevelopment";
+import { rearmArchersAnnual } from "./rearmament";
 import { advanceAllRegimentMovement } from "./regimentMovement";
 import { advanceSeasonalClimate } from "./seasonalClimate";
 import { createSimulationSystemRegistry, type SimulationStepContext, type SimulationSystem } from "./simulationSystem";
@@ -471,13 +472,21 @@ registerSimulationSystem({
 registerSimulationSystem({
   id: "technology.tick",
   phase: "economy",
-  reads: ["map.politics", "map.settlements", "simulation.states", "extension.economy", "extension.shipbuilding"],
-  writes: ["simulation.states"],
+  reads: [
+    "map.politics",
+    "map.settlements",
+    "simulation.states",
+    "simulation.military",
+    "extension.economy",
+    "extension.shipbuilding"
+  ],
+  writes: ["simulation.states", "simulation.military"],
   cadence: { every: 1 },
   profileLabel: "technologyProgress",
   run: (_context, writer) => {
     if (settleTechnologyAnnual(simulationContext.currentYear)) {
       writer.markChanged("simulation.states");
+      if (rearmArchersAnnual()) writer.markChanged("simulation.military");
     }
   }
 });

@@ -9,6 +9,11 @@ import type { EconomyRegionProfile } from "@/types/economyRegion";
 export interface TechnologyPath {
   /** The years from which a technology stands at a stage, oldest first; before the first one it is locked. */
   readonly timelines: Readonly<Record<string, TechnologyTimeline>>;
+  /**
+   * Technologies that came from abroad, by the year: from then on a State gets the timeline's stages while the
+   * simulation runs, whatever it lacks of its own (technologyArrival.ts). The others it has to work out itself.
+   */
+  readonly fromAbroad: Readonly<Record<string, number>>;
   /** From this year on the region starts as the period has it: its timelines end before. */
   readonly until: number;
   /**
@@ -340,6 +345,35 @@ const JAPAN: TechnologyPath = {
     ...JAPAN_SEA,
     ...JAPAN_MEDICINE_AND_SCIENCE,
     ...JAPAN_STEAM
+  },
+  // Cupellation from Korea; guns, powder and navigation with the Portuguese; Dutch books; and from 1853 the West.
+  fromAbroad: {
+    improvedMining: 1533,
+    blackPowder: 1543,
+    cornedPowder: 1543,
+    massFirearms: 1543,
+    saltpeterProduction: 1543,
+    distillation: 1546,
+    cannonFoundry: 1576,
+    oceanNavigation: 1604,
+    laboratoryGlassware: 1670,
+    surgicalAnatomy: 1774,
+    experimentalNaturalPhilosophy: 1776,
+    analyticalChemistry: 1837,
+    artilleryTactics: 1842,
+    precisionInstrumentMaking: 1851,
+    oceanGoingHulls: 1853,
+    navalGunnery: 1855,
+    precisionBoringAndMeasurement: 1856,
+    gunpowderFortification: 1857,
+    earlyPublicHealth: 1858,
+    hospitalMedicine: 1861,
+    standardCharts: 1871,
+    fourCourseRotation: 1875,
+    selectiveLivestockBreeding: 1875,
+    numericalClinicalMethod: 1875,
+    germTheory: 1885,
+    ...Object.fromEntries(Object.entries(JAPAN_STEAM).map(([id, timeline]) => [id, timeline[0][0]]))
   },
   until: 1910,
   // With it guns are some 80% of the bows and guns in 1600, as in that year's wounds (§3.1).

@@ -8,6 +8,8 @@ import {
 import { addCivilianMalePeople, isManpowerSimEnabled, Military } from "@/extensions/hostCore";
 import { rn } from "@/extensions/hostUtils";
 import { getGunpowderDemandTechMultiplier } from "@/generators/technologyProgress";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
 import { getArmsMonthlyReplacementShare, getArmsSetsPerSoldier } from "./armsStockpile";
 import { getFirearmAmmunitionPerPoint, getFirearmGoodName, getFirearmLotsPerPoint } from "./firearmSupply";
@@ -274,7 +276,12 @@ export class MilitaryResourcesModule {
           a.i - b.i
         );
       })[0];
-    return market?.i ?? null;
+    if (market) return market.i;
+    // A State whose towns all trade on markets centred abroad buys on its capital's, or its armies would never order
+    // anything. Only where a region says so: elsewhere such States still go without (technology-path-japan.md §5.4).
+    if (!ECONOMY_REGION_DATA[getEconomyRegionProfile()].statesBuyOnForeignMarkets) return null;
+    const capital = burgs[getWorldContext().pack.states[stateId]?.capital ?? 0];
+    return capital?.i && !capital.removed && capital.market ? capital.market : null;
   }
 
   /** Shared source of truth for Metallurg's finished military-Good work orders. */

@@ -241,6 +241,13 @@ import {
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
 import {
+  areTechnologyArrivalsEnabled,
+  getTechnologyArrivalYears,
+  setTechnologyArrivalsEnabled,
+  setTechnologyArrivalYears,
+  TECHNOLOGY_ARRIVAL_YEARS_LIMITS
+} from "@/simulation/technologyArrivalSettings";
+import {
   getTownAlePoorLiters,
   getTownAleTaxedShare,
   getTreelessTownAleWoodland,
@@ -345,6 +352,8 @@ export const SimulationSettingsTab: React.FC = () => {
   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
+  const [technologyArrivals, setTechnologyArrivalsState] = useState(areTechnologyArrivalsEnabled);
+  const [technologyArrivalYears, setTechnologyArrivalYearsState] = useState(getTechnologyArrivalYears);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
   const [erroneousAbandonmentRate, setErroneousAbandonmentRateState] = useState(getErroneousAbandonmentRate);
   const generationSpacing = getMarketGenerationSpacing(
@@ -560,6 +569,35 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={v =>
                   setStoredMapSetting("technologyRequirementEase", clampTechnologyRequirementEase(v), true)
                 }
+              />
+            </td>
+          </tr>
+
+          <tr data-tip={t("simulation.technologyArrivalsTip")}>
+            <td />
+            <td>
+              <label htmlFor="technologyArrivals">{t("simulation.technologyArrivals")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="technologyArrivals"
+                type="checkbox"
+                checked={technologyArrivals}
+                onChange={e => setTechnologyArrivalsState(setTechnologyArrivalsEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.technologyArrivalYearsTip")}>
+            <td />
+            <td>{t("simulation.technologyArrivalYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="technologyArrivalYears"
+                min={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.min}
+                max={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.max}
+                step={TECHNOLOGY_ARRIVAL_YEARS_LIMITS.step}
+                value={technologyArrivalYears}
+                onChange={v => setTechnologyArrivalYearsState(setTechnologyArrivalYears(Number(v)))}
               />
             </td>
           </tr>

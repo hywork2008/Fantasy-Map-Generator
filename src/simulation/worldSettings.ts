@@ -86,6 +86,10 @@ export const WORLD_SETTING_KEYS = [
   "fmg-technology-erroneous-knowledge",
   /** Yearly share of practitioners giving up superseded knowledge (technology-tree-and-erroneous-knowledge.md §5.3). */
   "fmg-technology-erroneous-abandonment-rate",
+  /** "off": nothing comes from abroad while a map with its own course of technology runs (technology-path-japan.md §4.4). */
+  "fmg-technology-arrivals",
+  /** Years that knowledge takes from a State to its neighbour (technology-path-japan.md §4.4). */
+  "fmg-technology-arrival-years-per-border",
   /** "off": Economy's craft/guild/academy labor without the calibration (docs/plan/craft-demand-calibration.md §4.2). */
   "fmg-economy-apply-calibration",
   /** Skew of every character Nobility creates: "none", "youngMaleHeavy" or "youngFemaleHeavy". */

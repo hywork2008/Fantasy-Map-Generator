@@ -90,6 +90,7 @@ import {
 } from "./footwearDemand";
 import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
+import { settleSaltpeterImport } from "./saltpeterImport";
 // Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
 import "./forgeCharcoalFloor";
 // Registers the brick the towns' builders lay as the brickmakers' floor.
@@ -3799,6 +3800,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         tick: "production:byproductExport",
         cancelCheckBefore: true,
         run: () => settleByproductExport()
+      },
+      {
+        id: "settleSaltpeterImport",
+        moves: ["goods"],
+        tick: "production:saltpeterImport",
+        run: () => settleSaltpeterImport()
       },
       {
         id: "settleLivestockFeed",
