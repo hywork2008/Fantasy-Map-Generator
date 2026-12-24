@@ -21,7 +21,7 @@ import type { Market } from "./marketTypes";
 import { setStock } from "./stockMoves";
 
 /** Finished weapons a thief can carry off; ammunition is held in State stockpiles instead. */
-export const WEAPON_GOOD_NAMES: readonly string[] = ["Arms", "Muskets", "Artillery"];
+export const WEAPON_GOOD_NAMES: readonly string[] = ["Arms", "Muskets", "Matchlock", "Artillery"];
 
 /** Last bucket of `weaponStockAge`: this many months old or older. */
 export const WEAPON_AGE_MAX_MONTHS = 12;

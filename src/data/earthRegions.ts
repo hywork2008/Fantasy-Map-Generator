@@ -85,6 +85,8 @@ export interface EarthRegion {
   undrainedLand?: readonly (readonly (readonly [number, number])[])[];
   /** The region's own population table. Applies while the map window is the region's own bbox. */
   people?: EarthRegionPeople;
+  /** Lon/lat of the volcanoes its sulfur was dug at (economyRegionData.ts `volcanicSulfurTons`). Applies like `people`. */
+  sulfurVolcanoes?: readonly (readonly [number, number])[];
   /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
   secondRainSeason?: EarthSecondRainSeason;
   /**
@@ -292,6 +294,13 @@ export const JAPAN_ISLANDS_REGION: EarthRegion = {
   excludedLand: [JAPAN_NEIGHBOURING_LAND, KATORI_INLAND_SEA],
   undrainedLand: [TONE_ARAKAWA_LOWLAND],
   people: JAPAN_1550_PEOPLE,
+  // Satsuma's Iojima, the Kuju and Garan volcanoes of Bungo, Kusatsu-Shirane and Nasu.
+  sulfurVolcanoes: [
+    [130.3, 30.79],
+    [131.3, 33.2],
+    [138.53, 36.64],
+    [139.96, 37.12]
+  ],
   secondRainSeason: { windBearing: 270, share: 0.5 },
   // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts
   // alone give 4-7: the mean shortfall of 17 stations (JMA 1991-2020 normals; 5.4-7.2 °C).

@@ -9,7 +9,7 @@ import type { GoodData, GoodTradeProfile, TradeScale, TradeTrend } from "./goods
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
 import { withDrinkContainers } from "./returnableContainers";
 import { TEXTILE_RECIPES } from "./textileRecipeContracts";
-import { PRESERVED_FISH_ASH, PRESERVED_FISH_WOOD_RECIPE } from "./woodRecipeContracts";
+import { PRESERVED_FISH_ASH, PRESERVED_FISH_WOOD_RECIPE, WOOD_RECIPE_CONTRACTS } from "./woodRecipeContracts";
 
 /**
  * What each economy region changes from the goods catalogue (docs/plan/economy-region-profile.md §3.3).
@@ -80,6 +80,17 @@ const JAPAN_MATERIALS: RegionGoods["overrides"] = {
   // 2.8 kan to 1 SP (docs/plan/money-nengu-japan.md §2.3).
   "Gold Ingot": { value: 32 },
   "Silver Ingot": { value: 4.3 }
+};
+
+/**
+ * Saltpeter leached from the old soil under houses (kodoho): 2,274 kg of soil and 341 kg of ash (1 to 6.7 of soil, as
+ * the old recipes have it) gave 18.8 kg a house in Nanbu (Nozawa et al. 2020). The wood boils down some 150 L of water
+ * a kilogram of saltpeter, at a quarter of its heat (estimate). Priced at its cost (technology-path-japan.md §5.3).
+ */
+const JAPAN_GUNPOWDER_GOODS: RegionGoods["overrides"] = {
+  Saltpeter: { value: 22, recipes: [{ Ash: 363, Wood: 20 }], recipeTechnologies: ["saltpeterProduction"] },
+  Gunpowder: { value: 2.5 },
+  Bullets: { value: 9 }
 };
 
 const trade = (
@@ -196,6 +207,24 @@ const JAPAN_ADDED: readonly GoodData[] = [
     demandCoverage: {},
     tradeHeading: "manufactures",
     trade: trade(3, 3, 2, 1, 0, 3, 3)
+  },
+  {
+    // The gun of Tanegashima, Kunitomo and Sakai, a hundred to a lot. 8.5 kan of coin each about 1581, worked out from a
+    // levy of the Hojo (Kawato), or 9 koku of rice: 2.9 SP a gun.
+    name: "Matchlock",
+    ...WOOD_RECIPE_CONTRACTS.Muskets,
+    recipeTechnologies: ["highTempFurnace"],
+    warEconomyType: "military",
+    tags: ["military"],
+    icon: "good-musket",
+    color: "#c9b18f",
+    value: 290,
+    chance: 0,
+    unit: "piece",
+    retailLotSize: 0.01,
+    demandCoverage: {},
+    tradeHeading: "arms",
+    trade: trade(3, 3, 4, 2, 0, 5, 3)
   }
 ];
 
@@ -231,6 +260,7 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
       Vinegar: { recipes: [{ Rice: 0.4 }] },
       ...JAPAN_CLOTH,
       ...JAPAN_MATERIALS,
+      ...JAPAN_GUNPOWDER_GOODS,
       // The Oil good, of olives elsewhere, is perilla oil in barrels of 110 kg.
       Oil: { value: 1.6, demandCoverage: {}, chance: 0, distribution: undefined, recipes: [{ "Perilla Seed": 0.95 }] },
       // Haze-wax candles. Perilla stands in for the haze berries, pressed for a fifth of their weight (19% at a works in
@@ -253,7 +283,13 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
     added: JAPAN_ADDED,
     disabled: JAPAN_UNUSED_GOODS,
     // Tobacco came at the end of the 16th century, haze-wax candles spread in the 17th; beer was brewed from the 1870s.
-    disabledUntil: { Tobacco: "maritimeEra", Candles: "maritimeEra", Beer: "industrialChemistryEra" }
+    // Western muskets came in the 1830s-60s.
+    disabledUntil: {
+      Tobacco: "maritimeEra",
+      Candles: "maritimeEra",
+      Beer: "industrialChemistryEra",
+      Muskets: "steamEra"
+    }
   }
 };
 

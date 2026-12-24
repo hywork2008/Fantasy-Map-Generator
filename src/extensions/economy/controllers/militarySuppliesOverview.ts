@@ -4,6 +4,7 @@ import {
   getMilitaryResourceLedgers,
   getWorldContext
 } from "@/extensions/economy/economyContext";
+import { isFirearmGood } from "@/extensions/economy/generators/firearmSupply";
 import { isMountedUnit } from "@/extensions/economy/generators/militaryLogistics";
 import {
   type MilitarySuppliesOverviewRow,
@@ -33,10 +34,12 @@ export function refreshMilitarySuppliesOverview(): void {
 
   for (const asset of getMetallurgAssetLedgers()) {
     if (asset.ownerKind !== "state") continue;
-    const goodName = goodNameById.get(asset.productGoodId);
+    const storedName = goodNameById.get(asset.productGoodId);
+    // One column for whichever gun the map has.
+    const goodName = isFirearmGood(storedName) ? "Muskets" : storedName;
     if (!goodName || !isAssetGoodName(goodName)) continue;
     const assets = assetsByState.get(asset.ownerId) ?? {};
-    assets[goodName] = asset.serviceableUnits;
+    assets[goodName] = (assets[goodName] ?? 0) + asset.serviceableUnits;
     assetsByState.set(asset.ownerId, assets);
   }
 

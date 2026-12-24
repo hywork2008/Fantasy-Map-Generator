@@ -383,6 +383,7 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   Arms: byMass("set", "500 kg of arms", 500, 0.5, "crate", "recipe"),
   Arrows: byMass("quiver", "100 kg", 100, 0.3, "crate", "model"),
   Bullets: byMass("pouch", "1 t of shot", TONNE_KG, 6.0, "crate", "recipe"),
+  Matchlock: byMass("piece", "500 kg (about 100 matchlocks)", 500, 0.5, "crate", "recipe"),
   Muskets: byMass("piece", "500 kg (about 100 muskets)", 500, 0.5, "crate", "recipe"),
   // A gun on its carriage is drawn by its own team but loads a cart or hold like any heavy piece.
   Artillery: byMass("cannon", "2 t", 2000, 1.5, "bulk", "recipe"),

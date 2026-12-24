@@ -9,6 +9,8 @@ import {
   setMineralDistricts,
   setMineralGeologicalProvinces
 } from "@/extensions/economy/economyContext";
+import { findNearestLandCells } from "@/generators/earthRegionPeople";
+import { getShownEarthRegion } from "@/generators/earthRegionWindow";
 import { generateGeologicalProvinces, PROVINCE_ORDER } from "@/generators/geologicalProvinces";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
@@ -228,6 +230,8 @@ const MIN_IRON_DEPOSITS_PER_STATE = 0.3;
 const MAX_IRON_DEPOSITS_PER_STATE = 0.8;
 const MIN_IRON_DEPOSITS = 3;
 const MAX_SECONDARY_IRON_SITES_PER_PRIMARY = 2;
+/** Sulfur sites of a volcanic region on a map without its real volcanoes. */
+const SULFUR_SITES_WITHOUT_PLACES = 4;
 
 /**
  * Phase-1 deterministic pseudo-geology. Terrain height, drainage and map seed remain the only
@@ -321,6 +325,7 @@ export class MineralResourcesModule {
     }
 
     this.addSecondaryIronDeposits(seed, provinces, districts, deposits);
+    this.addVolcanicSulfur(seed, provinces, districts, deposits);
     // "random" keeps the geology's draw (docs/plan/mineral-earth-composition.md §15).
     if ((getWorldContext().options.mineralDepositMode ?? "historical") === "historical")
       applyHistoricalOutputRatios(deposits);
@@ -433,6 +438,62 @@ export class MineralResourcesModule {
       evidence.push("magneticAnomaly");
     }
     return evidence.length ? evidence : undefined;
+  }
+
+  /**
+   * The sulfur of a region known for it (`volcanicSulfurTons`, docs/plan/technology-path-japan.md §4.5): at its real
+   * volcanoes where the map shows them, else on its highest cells. Placed last, so no other deposit moves.
+   */
+  private addVolcanicSulfur(
+    seed: string,
+    provinces: readonly MineralGeologicalProvince[],
+    districts: MineralDistrict[],
+    deposits: MineralDeposit[]
+  ): void {
+    const tons = ECONOMY_REGION_DATA[getEconomyRegionProfile()].volcanicSulfurTons;
+    if (!tons) return;
+    const world = getWorldContext();
+    const { cells } = world.pack;
+    const used = new Set(deposits.map(deposit => deposit.cell));
+    const places = getShownEarthRegion(world)?.sulfurVolcanoes;
+    const sites = places
+      ? findNearestLandCells(world, places)
+      : provinces
+          .flatMap(province => province.cells)
+          .filter(cell => !used.has(cell))
+          .sort((a, b) => cells.h[b] - cells.h[a] || a - b)
+          .slice(0, SULFUR_SITES_WITHOUT_PLACES);
+    for (const cell of sites) {
+      const province = provinces.find(candidate => candidate.cells.includes(cell));
+      if (!province) continue;
+      const i = deposits.length + 1;
+      const districtId = districts.length + 1;
+      const annualCapacityTons = Math.round((tons / sites.length) * 100) / 100;
+      const reserveTons = Math.round(annualCapacityTons * (300 + 200 * this.hash(seed, "volcanic-sulfur", cell)));
+      deposits.push({
+        i,
+        districtId,
+        cell,
+        type: "volcanicSulfur",
+        primaryCommodity: "sulfur",
+        commodities: ["sulfur"],
+        yields: [{ commodity: "sulfur", annualCapacityTons, reserveTons }],
+        richness: 3,
+        depth: "surface",
+        groundwaterPressure: getGroundwaterPressureForCell(cell),
+        accessibility: this.getAccessibility(cell),
+        discovered: false,
+        exhausted: false
+      });
+      districts.push({
+        i: districtId,
+        type: "volcanicSulfur",
+        provinceId: province.i,
+        cell,
+        depositIds: [i],
+        richness: 3
+      });
+    }
   }
 
   /**

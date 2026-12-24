@@ -56,6 +56,28 @@ export function getCellArea(world: Readonly<WorldContext>, cellId: number): Eart
   return people && findArea(people, ...getLonLat(world, cellId));
 }
 
+/** The land cell nearest each of the places, each cell once. */
+export function findNearestLandCells(
+  world: Readonly<WorldContext>,
+  places: readonly (readonly [number, number])[]
+): number[] {
+  const { cells } = world.pack;
+  const nearest = places.map(place => {
+    let best = -1;
+    let least = Number.POSITIVE_INFINITY;
+    for (const cellId of cells.i) {
+      if (cells.h[cellId] < 20) continue;
+      const distance = getDistance2(getLonLat(world, cellId), place);
+      if (distance < least) {
+        least = distance;
+        best = cellId;
+      }
+    }
+    return best;
+  });
+  return [...new Set(nearest.filter(cellId => cellId >= 0))];
+}
+
 /** Whether towns may stand in the cell: not in the areas the region's table leaves without any. */
 export function allowsTowns(world: Readonly<WorldContext>, cellId: number): boolean {
   return !getCellArea(world, cellId)?.townless;

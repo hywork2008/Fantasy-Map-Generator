@@ -4,6 +4,7 @@
  */
 
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { byEconomyRegion, getPerPersonNeeds, type PerPersonNeeds } from "@/simulation/regionalNeeds";
@@ -919,6 +920,8 @@ export function getLaborPointsPerLotAtDefaultRate(goodName: string): number | un
     const share = goodName === "Linen Garments" || goodName === "Ramie Garments" ? LINEN_WARDROBE_TAILORING_SHARE : 1;
     return (settings.tailorLaborDaysPerWardrobe * WARDROBES_PER_LOT * share) / PERSON_DAYS_PER_LABOR_POINT;
   }
+  const regionDays = ECONOMY_REGION_DATA[getEconomyRegionProfile()].laborDaysPerLot?.[goodName];
+  if (regionDays !== undefined) return regionDays / PERSON_DAYS_PER_LABOR_POINT;
   const authored =
     getGoodDemandCalibration(goodName)?.laborPointsPerLotAtDefaultRate ??
     UNCALIBRATED_LABOR_POINTS_PER_LOT[goodName] ??

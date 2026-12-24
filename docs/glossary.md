@@ -58,6 +58,8 @@
 | `disabledUntil`（`REGION_GOODS`） | 後の時代に来た品 | 使えるようになる時代 | その時代より前は使わない品。日本のビール・蝋燭・たばこ |
 | `laterGoods`（`ECONOMY_REGION_DATA`） | 後から並んだ品の量 | 後の時代の蝋燭 | 地域の品（日本の灯明の油）と並んで使われるようになった共通の品の、1人1年の量。時代ごとに持つ（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.5） |
 | `TECHNOLOGY_PATHS`（`technologyPath`） | 技術の道筋 | 技術の年表、日本の技術史 | 地域ごとに、技術が何年からどの段階かを持つ年表。新しい地図の始まりの段階を決める。日本の地図だけが持つ（[technology-path-japan.md](plan/technology-path-japan.md) §4.1） |
+| `Matchlock` | 火縄銃 | 鉄砲、種子島 | 日本の銃の品。100挺で1ロット。`steamEra` からは `Muskets` に代わる（[technology-path-japan.md](plan/technology-path-japan.md) §5.3） |
+| `firearms`（`ECONOMY_REGION_DATA`） | 地域の銃と兵1人の量 | 銃の数え方 | 国の兵が持つ銃の品と、1人が1年に使う火薬・弾の量。日本だけが持つ（同） |
 | `herds`（`ECONOMY_REGION_DATA`） | 地域の牛の群れ | 牛の数 | 耕牛のほかに置く牛（乳牛・肉牛）と、牛の群れで暮らす人の有無。日本はどちらも無し（[unused-goods-japan.md](plan/unused-goods-japan.md) §3） |
 | `labourDaysPerHectare`（`StapleCropProfile`） | 作物の人日 | 農作業の日数 | 1 ha・1作の、耕起から脱穀までの人日。日本の作物だけが持つ。無い作物は共通の30人日（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.4） |
 | `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |

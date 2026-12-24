@@ -673,6 +673,13 @@ function getTechnologyPath(year: number): TechnologyPath | undefined {
   return path && year < path.until ? path : undefined;
 }
 
+/** What is left of the archers' levy beside the State's guns: all of it but where the map's path has guns replace bows. */
+export function getArcherLevyShare(stateId: number): number {
+  const replaced = getTechnologyPath(simulationContext.currentYear)?.archersReplacedByGuns ?? 0;
+  if (!replaced) return 1;
+  return 1 - replaced * getTechnologyAdoptionShare({ id: "massFirearms", minimum: "demonstrated" }, stateId);
+}
+
 /** Whether the map's region has its own course of technology, so that the period's own tables may run ahead of it. */
 export function followsTechnologyPath(year = simulationContext.currentYear): boolean {
   return getTechnologyPath(year) !== undefined;

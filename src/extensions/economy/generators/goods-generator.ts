@@ -20,7 +20,11 @@ import {
   type ShipbuildingMaterialId
 } from "@/extensions/hostTypes";
 import { rn, TIME } from "@/extensions/hostUtils";
-import { getTechnologyProgressEntries } from "@/generators/technologyProgress";
+import {
+  followsTechnologyPath,
+  getPeriodStartStage,
+  getTechnologyProgressEntries
+} from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
@@ -190,7 +194,9 @@ export function getDemandTargets(population: number): number[] {
   return DEMAND_PRIORITY.map(category => population * DEMAND_TARGET_FACTORS[category]);
 }
 
-const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets"]);
+const GUNPOWDER_ERA_GOODS = new Set(["sulfur", "gunpowder", "artillery", "bullets", "muskets", "matchlock"]);
+/** The gunpowder-era goods nobody makes or wants until guns are used; sulfur was dug and shipped long before. */
+const isGunGood = (good: Pick<Good, "name">) => isGunpowderEraGood(good) && good.name !== "Sulfur";
 
 /** The Goods the gunpowder-era setting (`gunpowderEraEnabled`) switches on and off. */
 const gunpowderEraByName = new Map<string, boolean>();
@@ -245,6 +251,8 @@ export function isGoodEnabled(good: Pick<Good, "name" | "requiredTechnology">): 
     return false;
   }
   if (isGoodDisabledInRegion(good.name)) return false;
+  // Where the region has its own course of technology, the period does not tell whether guns have come.
+  if (isGunGood(good) && followsTechnologyPath() && !worldKnowsTechnology("massFirearms")) return false;
   if (good.requiredTechnology && !worldKnowsTechnology(good.requiredTechnology, "demonstrated")) return false;
   return true;
 }
@@ -279,13 +287,25 @@ const GUNPOWDER_ERA_PRICE_MULTIPLIER: Readonly<Record<HistoricalPeriod, number>>
   rocketryEra: 1
 };
 
+/** On a map with its own course of technology: what guns cost over their later price while they are new (model values). */
+const NEW_GUN_PRICE_MULTIPLIER: Readonly<Record<TechnologyStage, number>> = {
+  locked: 2,
+  known: 2,
+  demonstrated: 1.5,
+  adopted: 1,
+  diffused: 1
+};
+
 /** Mutates `goods` in place, scaling GUNPOWDER_ERA_GOODS values by the current historicalPeriod. */
 function applyHistoricalPeriodPricing(goods: Good[]): void {
   const period = getWorldContext().options.historicalPeriod ?? "ageOfExploration";
-  const multiplier = GUNPOWDER_ERA_PRICE_MULTIPLIER[period] ?? 1;
+  const ownPath = followsTechnologyPath();
+  const multiplier = ownPath
+    ? NEW_GUN_PRICE_MULTIPLIER[getPeriodStartStage("massFirearms")]
+    : (GUNPOWDER_ERA_PRICE_MULTIPLIER[period] ?? 1);
   if (multiplier === 1) return;
   for (const good of goods) {
-    if (!GUNPOWDER_ERA_GOODS.has(good.name.toLowerCase())) continue;
+    if (!(ownPath ? isGunGood(good) : isGunpowderEraGood(good))) continue;
     good.value = rn(good.value * multiplier, 2);
   }
 }

@@ -11,6 +11,11 @@ export interface TechnologyPath {
   readonly timelines: Readonly<Record<string, TechnologyTimeline>>;
   /** From this year on the region starts as the period has it: its timelines end before. */
   readonly until: number;
+  /**
+   * Share of the archers a State levies that gives way to its gunners as mass firearms spread (military-generator.ts).
+   * Absent = archers serve on beside the first guns, as on every other map.
+   */
+  readonly archersReplacedByGuns?: number;
 }
 export type TechnologyTimeline = readonly (readonly [year: number, stage: TechnologyStage])[];
 
@@ -39,10 +44,10 @@ const JAPAN_GUNS = {
     [1600, "diffused"]
   ],
   saltpeterProduction: [
-    [1557, "known"],
-    [1570, "demonstrated"],
-    [1600, "adopted"],
-    [1700, "diffused"]
+    [1543, "known"],
+    [1557, "demonstrated"],
+    [1570, "adopted"],
+    [1650, "diffused"]
   ],
   cannonFoundry: [
     [1576, "known"],
@@ -336,7 +341,9 @@ const JAPAN: TechnologyPath = {
     ...JAPAN_MEDICINE_AND_SCIENCE,
     ...JAPAN_STEAM
   },
-  until: 1910
+  until: 1910,
+  // With it guns are some 80% of the bows and guns in 1600, as in that year's wounds (§3.1).
+  archersReplacedByGuns: 0.8
 };
 
 /** By the map's economy region, not by a state's culture: every state of a Japanese map follows Japan's (§6, 1). */

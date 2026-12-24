@@ -67,12 +67,27 @@ export interface EconomyRegionData {
    * grain's price (aleDemand.ts). Absent = the same every month, as small ale stood in for water.
    */
   readonly drinkFollowsGrainPrice?: boolean;
+  /** The gun its soldiers carry, and what one of them takes (firearmSupply.ts). Absent = Muskets, by population point. */
+  readonly firearms?: RegionFirearms;
+  /** Tonnes of sulfur a year from its volcanoes, whatever else the geology has (mineralResources.ts). Absent = none. */
+  readonly volcanicSulfurTons?: number;
+  /** Adult work days in a lot of a good, in place of the shared labour (craftDemandCalibration.ts). */
+  readonly laborDaysPerLot?: Readonly<Record<string, number>>;
   /** What an iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
   readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
   /** The first period in which its mints strike gold and silver coin (minting.ts). Absent = always. */
   readonly mintsFrom?: HistoricalPeriod;
+}
+
+export interface RegionFirearms {
+  /** The region's own gun, one a soldier. */
+  readonly good: "Matchlock";
+  /** The period from which its soldiers carry Muskets instead. */
+  readonly until: HistoricalPeriod;
+  readonly powderKgPerSoldierYear: number;
+  readonly shotKgPerSoldierYear: number;
 }
 
 /** A drink the towns took up beside the region's own, and when. */
@@ -270,6 +285,14 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     brewingGrains: ["Rice"],
     // The survey of 1886 has 95 cattle in 100 at farm work and the rest at carts (unused-goods-japan.md §2.2).
     herds: { cattleFollowersPerDraughtOx: 0, pastoralCattle: false },
+    // Half a kilogram of powder and one of shot a gunner a year in peace: some 45 shots of a 6 momme ball (22.5 g) with
+    // about half its weight of powder (model values).
+    firearms: { good: "Matchlock", until: "steamEra", powderKgPerSoldierYear: 0.5, shotKgPerSoldierYear: 1 },
+    // The nine ships of 1451 took 397,500 kin of sulfur, about 240 t, to Ming China: that much a year here (model value).
+    volcanicSulfurTons: 240,
+    // technology-path-japan.md §5.3. A matchlock at 192 days, what is left of its price at the town wage; saltpeter at
+    // some 10 days for the 19 kg of one old house's soil, dug, leached and boiled; powder and shot by hand.
+    laborDaysPerLot: { Matchlock: 19_200, Saltpeter: 530, Gunpowder: 20, Bullets: 40 },
     // Iron came from river and hill sand: with it the country makes the 0.17 kg a head of about 1550.
     ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).

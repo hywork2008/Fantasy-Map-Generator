@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-24 |
-| 状態 | 2026-12-24、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 T0・T1（§5.1）と T2（§5.2）を実装して計測した。次は T3 |
+| 状態 | 2026-12-24、判断 1〜8 を全て案 A で確定（ユーザーの決定）。同日、段階 T0・T1（§5.1）・T2（§5.2）・T3（§5.3）を実装して計測した。次は T4 |
 | きっかけ | 1780年の日本の地図を計測した時に、火薬・銃と技術がヨーロッパの時代の区切りだけで決まっていることが分かった。技術を直すと経済の結果も変わるので、日本の校正の続きより先に決める |
 | 範囲 | 日本の地図で、どの技術がいつ解放されるか。火薬・銃・硝石・硫黄の品と、銃兵・砲兵の数。値段や量の校正、城の形（CE）、医療の知識は扱わない |
 | 関連 | [economy-region-profile.md](economy-region-profile.md)、[classical-antiquity-historical-period.md](classical-antiquity-historical-period.md) §11（東アジアの火薬の先行）、[military-era-progression.md](military-era-progression.md)、[technology-development-roadmap.md](technology-development-roadmap.md) |
@@ -142,7 +142,7 @@ interface TechnologyPath {
 | 黒色火薬 `blackPowder` | 1274 既知、1543 実証、1560 実用、1600 普及 |
 | 粒状火薬 `cornedPowder` | 1543 既知、1555 実証、1575 実用、1600 普及 |
 | 大量火器 `massFirearms` | 1543 既知、1555 実証、1575 実用、1600 普及 |
-| 硝石づくり `saltpeterProduction` | 1557 既知、1570 実証、1600 実用、1700 普及 |
+| 硝石づくり `saltpeterProduction` | 1543 既知、1557 実証、1570 実用、1650 普及（T3 で直した。§5.3） |
 | 大砲鋳造 `cannonFoundry` | 1576 既知、1842 実証、1852 実用、1865 普及 |
 | 砲術 `artilleryTactics` | 1600 既知、1842 実証、1860 実用 |
 | 火器対応築城 `gunpowderFortification` | 1576 既知、1600 実証、1857 実用 |
@@ -275,6 +275,46 @@ T3 までに1550年の銃兵・四圃輪作・外洋船が消えるので、今�
 - **T5 で、収量と耕地の校正をやり直す。** 日本の作物の収量（`JAPAN_CROP_OVERRIDES`）は、四圃輪作が入った状態で合わせた値である。
 - 使う量が15%より大きく変わった品は、塩漬けの食品（0.59倍）・陶器（0.77倍）・美術品（1.17倍）だけだった（1年に50ロットより多く使う品）。理由は調べていない。
 
+### 5.3 実装の記録（T3、2026-12-24）
+
+**品物**（日本だけ。[regionGoods.ts](../../src/extensions/economy/generators/regionGoods.ts)、[economyRegionData.ts](../../src/simulation/economyRegionData.ts)）:
+
+| 品 | 値 | 作り方と手間 | 元 |
+| --- | --- | --- | --- |
+| 火縄銃 `Matchlock`（100挺） | 290 SP（1挺 米 約1.35トン） | マスケット銃と同じ材料、1挺192日 | 1581年の北条氏の役の額から1挺 8貫500文（川戸）、秀吉のころ9石【検索】。手間は値から逆算【推計】 |
+| 硝石 `Saltpeter`（1トン） | 22 SP | 灰363袋、薪20ロット、530日 | 南部藩の古土法。床下土2,274 kg から18.8 kg【直読: 野澤ほか 2020 の表2】。灰は土の重さの約6.7分の1【直読: 野澤ほか 2019】。薪と手間は【推計】 |
+| 火薬 `Gunpowder`（108 kg） | 2.5 SP | 手間20日 | 材料と手間から【モデル】 |
+| 弾 `Bullets`（1トン） | 9 SP | 手間40日 | 同 |
+| 硫黄 | 共通の5 SP | 薩摩硫黄島・豊後・草津白根・那須の4か所で年240トン | 1451年の遣明船9艘に397,500斤（約240トン）【検索】。1年の量としたのは【モデル】 |
+
+- **火縄銃と `Muskets` の切り替え**: `Muskets` は `steamEra` から。国が注文する銃は `getFirearmGoodName()`（[firearmSupply.ts](../../src/extensions/economy/generators/firearmSupply.ts)）で決める。
+- **数え方**: 共通の銃は、兵の人数でなく人口点に1組で数えていた。1600年の日本では約4.3万人に約370挺である（[arms-stockpile.md](arms-stockpile.md) §6 で確かめずに残した点）。日本では1人1挺、1年に火薬0.5 kg・弾1 kg とした（`firearms`【モデル】）。**ヨーロッパの数え方は変えていない。**
+- **伝来の前**: 大量火器が実証になるまで（1555年より前）、銃・火薬・弾・大砲は品として使わない。硫黄は使う。
+- **値の倍率**: 時代の代わりに年表で決める。実証の間は1.5倍【モデル】。
+- **弓兵**: 大量火器の普及に合わせ、募兵を最大で8割減らす（`archersReplacedByGuns`）。
+- **硝石の年表を早めた**: 1570年には五箇山の塩硝が本願寺へ納められているので、実用を1600年から1570年にした。前の年表では1580年に火薬を作れなかった。
+
+作ったばかりの日本の地図（シード4102）と、12か月動かした結果（平和・平年）:
+
+| 開始の年 | 銃兵 | 弓兵 | 銃の割合 | 史料 | 火薬を作る量（108 kg の樽） | 硝石を作る量 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1550 | 0 | 80,845 | 0% | — | 0 | 0 |
+| 1580 | 47,460 | 32,443 | 59% | 54%（1580年代の傷） | 20 | 2.3トン |
+| 1600 | 63,521 | 16,145 | 80% | 80%（1600年の傷） | 38 | 2.0トン |
+| 1780 | 63,521 | 16,145 | 80% | — | 25 | 2.7トン |
+
+硝石の欄の1580年と、火薬の1580年は、年表を直した後の値。
+
+ヨーロッパは、3つの時代の始まりと12か月後の全ての区分が一致した。
+
+**残っていること**
+
+1. **硝石が足りない。** 1600年の銃兵の1年分の火薬は約250樽で、作れたのは38樽である。硝石は約20トン要るが、約2トンしか作られない。町が作る量は、需要の行が無い品では、手間1点に1ロットまでという共通の上限で止まる【コード】。上限が原因かは試していない。
+2. **1555〜1570年は硝石を作れず、輸入も無い。** 史実では輸入に頼っていた。T4 で、伝来とあわせて輸入を扱う。
+3. 火縄銃の市場の値段は約76 SP で、値の4分の1まで下がる。始まりの在庫が約110ロットあり、買うのは国だけ（1年 約10ロット）のためとみられる。
+4. 弾の大半（1年 約340〜360トン）は町の狩りの需要が使う。日本の量として正しいかは確かめていない。
+5. 銃の費用が国の支出をどれだけ増やすかは測っていない（T5）。
+
 ## 6. 判断
 
 2026-12-24、全て案 A で確定した（ユーザーの決定）。
@@ -304,6 +344,9 @@ T3 までに1550年の銃兵・四圃輪作・外洋船が消えるので、今�
 - 国友と伝来: [村瀬拓磨「鉄砲の伝来と国友を中心とした伝播」](https://lab.kuas.ac.jp/~jinbungakkai/pdf/2017/h2017_04.pdf)、[根来戦記の世界](https://negorosenki.hatenablog.com/entry/2022/10/19/084756)【検索】
 - 硝石: [薬史学雑誌55(2) 2020](https://www.jstage.jst.go.jp/article/jjhp/55/2/55_179/_pdf/-char/ja)、[薬史学雑誌59(2) 2024](https://www.jstage.jst.go.jp/article/jjhp/59/2/59_140/_pdf/-char/en)、[科研費 21K00253](https://kaken.nii.ac.jp/ja/report/KAKENHI-PROJECT-21K00253/21K002532021hokoku/)【検索】
 - 大砲: [国交省の解説](https://www.mlit.go.jp/tagengo-db/common/001653330.pdf)、[幕末の鋳物の大砲](https://www.jstage.jst.go.jp/article/jfes/72/2/72_117/_pdf)、[佐賀藩](https://sagaprise.jp/thesagacontinues/kagaku01.html)【検索】
+- 銃の値段: [川戸貴史（現代ビジネス）](https://gendai.media/articles/-/72981)、[最上義光歴史館](https://mogamiyoshiaki.jp/?l=531599&p=log)【検索】
+- 硝石の歩留まり: [野澤ほか 薬史学雑誌54(2) 2019](https://www.jstage.jst.go.jp/article/jjhp/54/2/54_94/_pdf)、[同55(2) 2020](https://www.jstage.jst.go.jp/article/jjhp/55/2/55_179/_pdf/-char/ja)【直読: 収量の節と表2】
+- 硫黄: [名古屋学院大学のコラム（遣明船）](https://www.ngu.jp/intercultural/column/episode5/)、[豊後の硫黄](https://proto.harisen.jp/mono/mono/iou-bungo.htm)【検索】
 - 軍役と統制: [軍役の表（個人ブログ）](https://ubu3blog.at.webry.info/201910/article_12.html)、[火縄銃（Wikipedia）](https://ja.wikipedia.org/wiki/火縄銃)、[大船建造の禁](https://sakakumo.com/history-word/ban-on-large-shipbuilding/)【検索】
 - 鉱山: [化学と教育72(7) 2024](https://www.jstage.jst.go.jp/article/kakyoshi/72/7/72_288/_pdf/-char/en)、[石見銀山の歴史](https://shimane-mkyo.com/vol06/s02)、[水の文化61号（佐渡）](https://www.mizu.gr.jp/kikanshi/no61/04.html)、[日本銀行金融研究所の図録](https://www.imes.boj.or.jp/cm/research/zuroku/mod/kinginzan_zuroku_part2.pdf)【検索】
 - 蒸留: [酒類総合研究所](https://www.nrib.go.jp/sake/story/pdf/ShochuNo01.pdf)【検索】
