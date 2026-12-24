@@ -218,7 +218,7 @@
 - **水域と湿地**: `excludedLand` に香取海、`undrainedLand` に利根川・荒川の低地を足した。
 - **川の点**: 上限40点（`riverTermMax`。ほかの地図は250点まで）。
 - **町**: 倍率は固定の値でなく、1万人以上の町の合計が全国の5%になるように、地図ごとに計算する（`fitTownsToRegionPeople()`）。約10万人の町は、**京都に一番近い町**とした。近畿で一番大きい町にすると、播磨や丹後の町が選ばれたためである。
-- 北海道（`Ezo`）には町を置かない。
+- 北海道（`Ezo`）には町を置かない（`allowsTowns()`）。地図を作る時、町の作り直し（Tools の `regenerateBurgs`）、鉱山町（`foundMiningTown()`）の3つで守る。後の2つは2026-12-24に足した。前は作り直すたびに北海道に6〜15の町ができていた。シミュレーション中に国家が海を渡って開く港（`frontierIncorporation.ts`）は止めていない。
 - 経済の地域や開始年に関係なく、`japan-islands` を元の範囲で使えば効く。
 
 作ったばかりの地図（道具は [check.mjs](../analytics/japan-population-20261223/check.mjs)）:

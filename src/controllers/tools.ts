@@ -9,7 +9,7 @@ import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { isDesertBiome, isNomadicBiome } from "@/data/biomeCatalog";
 import { rankCells } from "@/generators/cellRanking";
-import { fitTownsToRegionPeople } from "@/generators/earthRegionPeople";
+import { allowsTowns, fitTownsToRegionPeople } from "@/generators/earthRegionPeople";
 import { getPreferredDispersedFrontierStarts } from "@/generators/frontierStartPlacement";
 import { refreshRiverHydrology } from "@/generators/riverHydrology";
 import { applyInitialSettlementPattern } from "@/generators/settlementPattern";
@@ -856,7 +856,7 @@ async function regenerateBurgs(): Promise<void> {
 
     const score = new Int16Array(cells.s.map((s: number) => s * Math.random()));
     const sorted = cells.i
-      .filter((i: number) => score[i] > 0 && cells.culture[i])
+      .filter((i: number) => score[i] > 0 && cells.culture[i] && allowsTowns(worldContext, i))
       .sort((a: number, b: number) => score[b] - score[a]);
     const existingStatesCount = states.filter((s: State) => s.i && !s.removed).length;
     const manorsInputEl = getElementById("manorsInput") as HTMLInputElement;
