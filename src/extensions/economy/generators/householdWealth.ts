@@ -31,6 +31,7 @@ import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from 
 import { getEconomyStartProfile } from "./economyStartMode";
 import { getBurgMonthlyFoodBill } from "./foodLedgerConsumption";
 import { emptyFoodLedger } from "./foodProduction";
+import { WAIN_KG } from "./goodMeasureCatalog";
 import { getHarvestCashReserve } from "./harvestCashReserve";
 import { getBurgAverageMonthlyFuelCost } from "./heating";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -42,7 +43,7 @@ import {
   MerchantTradeCapital
 } from "./merchantTradeCapital";
 import { craftClaims, settlePayables, sumClaims } from "./payables";
-import { getSubsistenceWage } from "./subsistenceWage";
+import { getLocalStaplePrice, getSubsistenceWage } from "./subsistenceWage";
 
 /**
  * One-time bootstrap for a Market's rural household wallet, from the same population-point scale
@@ -533,12 +534,15 @@ export const RURAL_TOWN_SPEND_DUES_SHARE = 0.25;
 /** Most of its purse farm families spend in town in one month, whatever the rule. */
 const RURAL_TOWN_SPEND_MAX_SHARE = 0.5;
 
-/** Farm families' monthly town need in coins: the per-head need at today's local wage level. */
+/** Farm families' monthly town need in coins: the per-head need at today's local wage level, or in the staple. */
 function getRuralTownNeed(market: Market, purse: number): number {
   const ledger = market.foodLedger!;
   const people = getMarketRuralPopulation(getWorldContext(), market.i);
   const wage = getSubsistenceWage(market);
   if (!(people > 0) || !(wage > 0)) return 0;
+  const { ruralTownNeedStapleKg, ruralTownServices } = getMarketSettings();
+  if (ruralTownNeedStapleKg > 0)
+    return (people * (ruralTownNeedStapleKg / WAIN_KG) * getLocalStaplePrice(market) * ruralTownServices) / 12;
   // A purse spent to nothing before the need was first asked for would leave the country without a need in town for
   // good, and the towns without their main income: the need is then that of the purse the families began with.
   let perHead = ledger.ruralTownNeedPerHead ?? 0;
@@ -547,7 +551,7 @@ function getRuralTownNeed(market: Market, purse: number): number {
     perHead = (basis * RURAL_HOUSEHOLD_TOWN_SPEND_SHARE) / (people * wage);
     ledger.ruralTownNeedPerHead = perHead;
   }
-  return perHead * getMarketSettings().ruralTownServices * people * wage;
+  return perHead * ruralTownServices * people * wage;
 }
 
 /**

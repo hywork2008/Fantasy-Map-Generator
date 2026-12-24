@@ -36,6 +36,7 @@
     "ruralSpendElasticityAbove": 1,
     "ruralSpendElasticityBelow": 0.5,
     "ruralTownServices": 1,
+    "ruralTownNeedStapleKg": 0,
     "ruralTownPaymentShare": 0.3,
     "ruralImputedRent": 0.1,
     "farmToolShortfallLabour": 0.5,

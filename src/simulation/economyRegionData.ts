@@ -132,7 +132,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       gardenFibreSquareMetresPerPerson: 28,
       gardenFibreKgPerSquareMetre: 0.03,
       // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
-      spinningLaborDaysPerKg: 3
+      spinningLaborDaysPerKg: 3,
+      // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).
+      ruralTownNeedStapleKg: 20
     },
     needs: {
       staple: {

@@ -414,6 +414,12 @@ export type MarketSettings = {
   ruralSpendElasticityBelow: number;
   /** Multiplier on the per-head need fixed at a market's first month from the `purseShare` amount. */
   ruralTownServices: number;
+  /**
+   * That need as kilograms of the staple a person a year at the local price, the same for every market. 0 fixes it
+   * market by market from the purse it holds when first asked, which differs by what was bought before
+   * (docs/plan/clothing-light-sake-japan.md §5.3).
+   */
+  ruralTownNeedStapleKg: number;
   /** Share of farm families' town budget kept for their payments to the towns; goods from stock take at most the rest. */
   ruralTownPaymentShare: number;
   /** Imputed rent of farm houses, a share of the rural staple value; counted in GDP only (docs/plan/rent-and-services-1300.md §4). */
@@ -1149,6 +1155,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralSpendElasticityAbove: 1,
   ruralSpendElasticityBelow: 0.5,
   ruralTownServices: 1,
+  ruralTownNeedStapleKg: 0,
   ruralTownPaymentShare: 0.3,
   ruralImputedRent: 0.1,
   farmToolShortfallLabour: 0.5,
@@ -1438,6 +1445,7 @@ export const MARKET_SETTING_LIMITS = {
   ruralSpendElasticityAbove: { min: 0, max: 2, step: 0.05 },
   ruralSpendElasticityBelow: { min: 0, max: 2, step: 0.05 },
   ruralTownServices: { min: 0, max: 5, step: 0.05 },
+  ruralTownNeedStapleKg: { min: 0, max: 100, step: 1 },
   ruralTownPaymentShare: { min: 0, max: 1, step: 0.05 },
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   farmToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
@@ -2029,6 +2037,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", parsed.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", parsed.ruralTownServices),
+    ruralTownNeedStapleKg: clamp("ruralTownNeedStapleKg", parsed.ruralTownNeedStapleKg),
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", parsed.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
     farmToolShortfallLabour: clamp("farmToolShortfallLabour", parsed.farmToolShortfallLabour),
@@ -2319,6 +2328,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
     ruralSpendElasticityBelow: clamp("ruralSpendElasticityBelow", next.ruralSpendElasticityBelow),
     ruralTownServices: clamp("ruralTownServices", next.ruralTownServices),
+    ruralTownNeedStapleKg: clamp("ruralTownNeedStapleKg", next.ruralTownNeedStapleKg),
     ruralTownPaymentShare: clamp("ruralTownPaymentShare", next.ruralTownPaymentShare),
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
     farmToolShortfallLabour: clamp("farmToolShortfallLabour", next.farmToolShortfallLabour),

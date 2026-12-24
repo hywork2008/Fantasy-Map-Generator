@@ -2507,6 +2507,8 @@
     "ruralSpendElasticityBelowTip": "How their spending follows a purse below the reserve: below 1 they cut back less than the purse falls, so it does not reach zero. Used with Need.",
     "ruralTownPaymentShare": "Farm town payments (share of budget)",
     "ruralTownPaymentShareTip": "Share of farm families' monthly town budget kept for what they pay the towns' craftsmen, millers, smiths and market dues, which is most of the town households' income. Goods from the market's stock (boots, candles, cheese, ale) take at most the rest, so a poor countryside cuts both instead of leaving its towns nothing. 0 buys the stocked goods first and pays the towns only what is left. Used with Need.",
+    "ruralTownNeedStapleKg": "Farm town need, kg of staple",
+    "ruralTownNeedStapleKgTip": "What a farm person needs to spend in town a year, as kilograms of the staple at the local price, the same for every market. 0 fixes it market by market from the purse held when it is first asked for, so it can differ many times over between markets. Japanese maps start at 20. Used with Need.",
     "ruralTownServices": "Farm town need",
     "ruralTownServicesTip": "Multiplier on the per-head town need, which is fixed at a market's first month from the Purse share amount and then follows the local wage. Used with Need.",
     "ruralImputedRent": "Farm house rent (× rural staple)",

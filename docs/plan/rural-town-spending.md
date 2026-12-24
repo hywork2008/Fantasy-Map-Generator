@@ -86,6 +86,7 @@ Simulation settingsの市場の項（[marketSettings.ts](../../src/simulation/ma
 | `ruralPurseMonths` | 3 | 財布の蓄えの目標、月の必要額の何か月分（四季の支払日の1季） |
 | `ruralSpendElasticityAbove` | 1 | 財布が目標より多い時の弾力ε |
 | `ruralSpendElasticityBelow` | 0.5 | 財布が目標より少ない時の弾力ε |
+| `ruralTownNeedStapleKg` | 0（日本は20） | 1人1年に町で要る額を、主食の重さで全市場同じに決める。0なら始めの月の財布から決める（2026-12-24、[clothing-light-sake-japan.md](clothing-light-sake-japan.md) §5.3） |
 | `ruralTownServices` | 1 | 在庫を持たない払いの、始めの月の今の決まりの額に掛ける倍率（§4.5） |
 
 町の金庫に入る25%（`RURAL_TOWN_SPEND_DUES_SHARE`）は変えない。

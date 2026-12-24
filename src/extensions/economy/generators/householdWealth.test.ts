@@ -117,6 +117,22 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(small.treasury! + getHouseholdWealth(2) - before[1]).toBeCloseTo(spent * 0.25, 1);
     });
 
+    it("asks the same of every market's farms where the need is set in the staple, whatever they hold", () => {
+      const market = setUpSplitMarket();
+      const need = (purse: number) => {
+        market.foodLedger = { ruralHouseholdWealth: purse } as never;
+        const budget = openRuralTownBudget(market) / (1 - getMarketSettings().ruralTownPaymentShare);
+        // Between 1.3 and 3 months of need they spend need x (purse / reserve)^e; undo the purse to read the need.
+        const { ruralPurseMonths, ruralSpendElasticityBelow: e } = getMarketSettings();
+        return (budget / (purse / ruralPurseMonths) ** e) ** (1 / (1 - e));
+      };
+      setMarketSettings({ ...getMarketSettings(), ruralTownNeedStapleKg: 100 });
+      const [thin, thicker] = [need(0.6), need(1)];
+      setMarketSettings({ ...getMarketSettings(), ruralTownNeedStapleKg: 0 });
+      expect(thin).toBeGreaterThan(0);
+      expect(thicker / thin).toBeCloseTo(1, 1);
+    });
+
     it("gives the towns their farm customers back after a purse spent to nothing at the start", () => {
       const market = setUpSplitMarket();
       market.foodLedger = { ruralHouseholdWealth: 0 } as never;
