@@ -152,9 +152,9 @@ describe("Japanese crops", () => {
       { cropGoods, climateByCell }
     );
     const kgPerFieldHa = profile.yieldPerArea[0] * 1.36;
-    // The tables' own sum for warm Japan is 1,550 kg net of seed at full suitability (§4.3).
-    expect(kgPerFieldHa).toBeGreaterThan(1300);
-    expect(kgPerFieldHa).toBeLessThan(1600);
+    // The tables' own sum for warm Japan is about 1,740 kg net of seed at full suitability (§4.3).
+    expect(kgPerFieldHa).toBeGreaterThan(1450);
+    expect(kgPerFieldHa).toBeLessThan(1800);
 
     const europe = useWorld("europe1300", KYOTO);
     expect(getFieldSownShare(worldContext, 0, europe.cropGoods, europe)).toBeUndefined();

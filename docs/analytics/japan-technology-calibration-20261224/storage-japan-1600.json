@@ -1,0 +1,1 @@
+{"template": "japan-islands", "points": "4", "prec": "100", "initialSettlementPattern": "standard", "culturesSet": "oriental", "year": "1600", "historicalPeriod": "maritimeEra", "fmg-extensions": "{\"state\": {\"enabledExtensions\": {\"characters\": true, \"economy\": true, \"nobility\": true, \"shipbuilding\": true}}, \"version\": 0}", "economyRegionProfile": "japanSengoku"}

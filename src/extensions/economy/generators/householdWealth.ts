@@ -46,6 +46,15 @@ import { craftClaims, settlePayables, sumClaims } from "./payables";
 import { getLocalStaplePrice, getSubsistenceWage } from "./subsistenceWage";
 
 /**
+ * What a farm family starts with, over what a town family does (`householdWealthPerPopulation`). Until 2026-12-24
+ * only the first market of a new map was given its families' purses and the others split those, so the farms of a
+ * whole map held 6-16% of the profile's amount on the European calibration maps. Every market is seeded now, with the
+ * mean of what they held, which the economy was calibrated on
+ * (docs/analytics/japan-technology-calibration-20261224.md §5).
+ */
+const RURAL_START_PURSE_SHARE = 0.11;
+
+/**
  * One-time bootstrap for a Market's rural household wallet, from the same population-point scale
  * as `householdWealthPerPopulation` — see that profile field's doc comment. `cells.pop` is
  * unscaled population points, the same unit `burg.population` uses.
@@ -60,7 +69,7 @@ function seedRuralHouseholdWealth(market: Market): number {
     if (marketCellColumn[cellId] !== market.i || pack.cells.h[cellId] < 20) continue;
     ruralPopulationPoints += Math.max(0, pack.cells.pop[cellId] ?? 0);
   }
-  return rn(ruralPopulationPoints * profile.householdWealthPerPopulation, 2);
+  return rn(ruralPopulationPoints * profile.householdWealthPerPopulation * RURAL_START_PURSE_SHARE, 2);
 }
 
 function ensureRuralHouseholdWealthSeeded(market: Market): number {
@@ -68,7 +77,11 @@ function ensureRuralHouseholdWealthSeeded(market: Market): number {
   if (market.foodLedger.ruralHouseholdWealth === undefined) {
     const moved = transferToNewMarket(market);
     if (moved !== null) setRuralHouseholdCash(market.foodLedger, moved, "rural.newMarket");
-    else setRuralHouseholdCash(market.foodLedger, seedRuralHouseholdWealth(market), "rural.seed");
+    else {
+      // A new map: every market at once, or the next ones would pass for markets founded in mid-game.
+      for (const each of new Set([market, ...getMarkets()]))
+        if (each.foodLedger) setRuralHouseholdCash(each.foodLedger, seedRuralHouseholdWealth(each), "rural.seed");
+    }
   }
   return market.foodLedger.ruralHouseholdWealth!;
 }

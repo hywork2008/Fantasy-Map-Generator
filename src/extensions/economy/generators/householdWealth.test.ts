@@ -283,6 +283,25 @@ describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", (
       expect(drawStateRuralHouseholdWealth(1, 100)).toBe(0);
     });
 
+    it("gives every market of a new map its families' purses, and a market founded later only a share of them", () => {
+      setUpSplitMarket();
+      const ledger = () => ({ ruralFoodStressQuarters: 0, urbanFoodStressQuarters: 0 }) as never;
+      const markets = [1, 2, 3].map(i => ({ i, centerBurgId: 0, color: "#fff", goods: {} }) as Market);
+      setMarketCellColumn(Uint16Array.from([0, 1, 2, 2]));
+      setMarkets(markets.slice(0, 2));
+      for (const market of markets) market.foodLedger = ledger();
+
+      const first = getRuralHouseholdWealth(markets[0]);
+      expect(first).toBeGreaterThan(0);
+      expect(getRuralHouseholdWealth(markets[1])).toBeCloseTo(first, 2); // 10 points of country people each.
+
+      setMarketCellColumn(Uint16Array.from([0, 1, 2, 3]));
+      setMarkets(markets);
+      expect(getRuralHouseholdWealth(markets[2])).toBeGreaterThan(0);
+      const held = markets.reduce((sum, market) => sum + getRuralHouseholdWealth(market), 0);
+      expect(held).toBeCloseTo(2 * first, 1);
+    });
+
     it("seeds, credits, and debits a Market's rural wallet directly", () => {
       const market = setUpSplitMarket();
       expect(getRuralHouseholdWealth(market)).toBe(0); // no foodLedger yet.
