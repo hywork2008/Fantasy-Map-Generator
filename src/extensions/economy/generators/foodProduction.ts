@@ -106,8 +106,36 @@ const FARMGATE_PAYABLE_YEARS = 1;
  * harvests are uneven keeps its demand until the next harvest instead (getHarvestBridgeReserve).
  */
 const EXPORT_RESERVE_MONTHS = 3;
-/** Months of annual demand a deficit Market tries to recover toward via imports. */
+/** Most months of annual demand a Market fills up to with grain from other markets. */
 const IMPORT_TARGET_MONTHS = 6;
+/** Least months of demand it wants in stock when its own farmers' next sales are near. */
+const IMPORT_GUARD_MONTHS = 1;
+
+/**
+ * Stock a Market brings in grain for: what it eats until its own farmers next sell, up to IMPORT_TARGET_MONTHS. It used
+ * to be those six months whatever the farms had to sell, more than the market buys of them (getGrainPurchaseCap: the
+ * months to the next sales, three at least, and the carry-over). Kinki then bought abroad every month while 97% of what
+ * its own farms offered went unsold, and its money left with it (docs/analytics/japan-grain-imports-20261224.md).
+ * Until a year of offers is known it wants the export reserve, which the start stock holds.
+ *
+ * `lastMonthDraw`: after a bad harvest the farm families come to buy in the last months before the next one, several
+ * times the year's mean a month, so the guard is never less than what the last month took.
+ */
+function getImportTarget(
+  annualDemand: number,
+  offers: readonly number[] | undefined,
+  month: number,
+  lastMonthDraw: number
+): number {
+  const known = offers?.length === 12 && offers.every(offer => offer >= 0);
+  return Math.min(
+    annualDemand * (IMPORT_TARGET_MONTHS / 12),
+    Math.max(
+      lastMonthDraw * IMPORT_GUARD_MONTHS,
+      getHarvestBridgeReserve(annualDemand, offers, month, known ? IMPORT_GUARD_MONTHS : EXPORT_RESERVE_MONTHS)
+    )
+  );
+}
 /** Initial-map/first-enable seed: months of annual demand held in Age0 and in Age1 each. */
 const INITIAL_STOCK_MONTHS_PER_BUCKET = 3;
 /**
@@ -1173,7 +1201,13 @@ export class FoodProductionModule {
         EXPORT_RESERVE_MONTHS
       );
       ledger.exportReserve = rn(exportReserve, 2);
-      const importTarget = annualDemand * (IMPORT_TARGET_MONTHS / 12);
+      const eaten = ledger.monthlyConsumption;
+      const importTarget = getImportTarget(
+        annualDemand,
+        ledger.offeredIntakeByMonth,
+        months[months.length - 1],
+        eaten ? eaten.urbanNeed + eaten.ruralFromMarket : 0
+      );
 
       ledger.foodProduced = foodProduced;
       ledger.ruralNeed = ruralNeed;

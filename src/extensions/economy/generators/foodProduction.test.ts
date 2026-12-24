@@ -160,18 +160,33 @@ describe("FoodProduction", () => {
     expect(market1.marketTreasury.claims?.ruralGrain).toBeGreaterThan(0);
   });
 
-  it("does not count the brewers' grain as the eaters' stock when sizing imports", () => {
+  it("keeps the eaters' reserve from the brewers, so their grain calls for no imports", () => {
     vi.mocked(getAnnualBrewingGrain).mockReturnValue(500 * 12);
 
     FoodProduction.generateQuarterlyLedger(0);
 
-    // Market 1 holds the quarter's harvest and keeps the urban quarter back from export. The
-    // brewers' six months (3,000) would take all that is exportable, so only the urban quarter is
-    // the eaters', a quarter short of their six-month target.
+    // The brewers' six months (3,000) would take all that is exportable; the urban quarter stays the eaters'.
     const urbanQuarter = (5000 * TOWN_NEED) / 4;
     const ledger = mockWorldContext.pack.markets[0].foodLedger;
     expect(ledger.exportable).toBeCloseTo((30000 * RURAL_NEED * 0.625) / 4 - urbanQuarter, 0);
-    expect(ledger.importNeed).toBeCloseTo(urbanQuarter, 0);
+    expect(ledger.brewingReserve).toBeCloseTo(ledger.exportable, 2);
+    expect(ledger.importNeed).toBe(0);
+  });
+
+  it("wants from other markets only what it eats until its own farmers next sell", () => {
+    const target = (laterOffers: number, ruralFromMarket = 0) => {
+      const market = mockWorldContext.pack.markets[0];
+      FoodProduction.generateQuarterlyLedger(0);
+      // January to March are written by the quarter itself.
+      market.foodLedger.offeredIntakeByMonth = new Array(12).fill(laterOffers);
+      market.foodLedger.monthlyConsumption = { urbanNeed: 0, ruralFromMarket };
+      FoodProduction.generateQuarterlyLedger(0);
+      return market.foodLedger.targetStock;
+    };
+    const month = (5000 * TOWN_NEED) / 12;
+    expect(target(100_000)).toBeCloseTo(month, 0);
+    expect(target(100_000, 3 * month)).toBeCloseTo(3 * month, 0); // Farm families buying before the harvest.
+    expect(target(0)).toBeCloseTo(6 * month, 0); // One harvest a year, just in: the most it fills up to.
   });
 
   it("adds harvest monthly while retaining the legacy three-month ageing bands", () => {
