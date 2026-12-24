@@ -3,12 +3,14 @@ import {
   clearEconomyContext,
   getConstructionOperations,
   getQuarryOperations,
+  getSaltworks,
   getVolcanicOperations,
   initEconomyContext,
   setConstructionOperations,
   setMarketCellColumn,
   setMarkets,
   setQuarryOperations,
+  setSaltworks,
   setVolcanicOperations
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
@@ -17,6 +19,7 @@ import { reanchorBurgWorks } from "./burgWorksMarkets";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import type { Market } from "./marketTypes";
 import type { QuarryOperation } from "./quarryOperationsTypes";
+import type { Saltworks } from "./saltLogisticsTypes";
 import type { VolcanicOperation } from "./volcanicOperationsTypes";
 
 beforeEach(() => {
@@ -33,6 +36,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setQuarryOperations([]);
+  setSaltworks([]);
   setVolcanicOperations([]);
   setConstructionOperations([]);
   clearEconomyContext();
@@ -69,4 +73,17 @@ it("leaves a burg that no live market serves alone", () => {
 
   expect(reanchorBurgWorks()).toBe(0);
   expect(getQuarryOperations().map(operation => operation.marketId)).toEqual([1, 2]);
+});
+
+it("moves saltworks to the market whose land holds their shore, and leaves those no live market serves", () => {
+  setMarketCellColumn(Uint16Array.from([0, 2, 2, 9]));
+  setSaltworks([
+    { i: 1, cellId: 1, marketId: 1, annualCapacityBags: 900 },
+    { i: 2, cellId: 2, marketId: 2 },
+    { i: 3, cellId: 3, marketId: 1 }
+  ] as Saltworks[]);
+
+  expect(reanchorBurgWorks()).toBe(1);
+  expect(getSaltworks().map(works => works.marketId)).toEqual([2, 2, 1]);
+  expect(getSaltworks()[0].annualCapacityBags).toBe(900);
 });
