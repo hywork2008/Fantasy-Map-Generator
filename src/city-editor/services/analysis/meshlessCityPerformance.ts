@@ -63,6 +63,21 @@ export function meshlessHandoffRequest(
   return { share, editorInput, ...request };
 }
 
+/** `<kind>: { placed, unplaced }` of a mining town's works, or null in any other town. */
+function miningWorksMetrics(doc: VectorCityDocument) {
+  if (doc.context.settlementGroup !== "mining_town") return null;
+  const works: Record<string, { placed: number; unplaced: number }> = {},
+    count = (id: string, key: "placed" | "unplaced") => {
+      const kind = /:mine:([a-z]+):/.exec(id)?.[1];
+      if (!kind) return;
+      works[kind] ??= { placed: 0, unplaced: 0 };
+      works[kind][key]++;
+    };
+  for (const id of Object.keys(doc.placements)) count(id, "placed");
+  for (const f of doc.urban?.report.unplacedFacilities ?? []) count(f.id, "unplaced");
+  return works;
+}
+
 /** Counts that tell whether a generated meshless city is complete, kept small enough for a JSONL row. */
 export function meshlessQualityMetrics(doc: VectorCityDocument) {
   const report = doc.urban?.report;
@@ -96,6 +111,8 @@ export function meshlessQualityMetrics(doc: VectorCityDocument) {
     placedFacilities: report?.placedFacilities ?? null,
     unplacedFacilities: report?.unplacedFacilities.length ?? null,
     unplacedFacilityReasons,
+    // A mining town's works by kind, asked for and standing (docs/plan/ce-meshless-mining-town.md §9).
+    miningWorks: miningWorksMetrics(doc),
     urbanReasons: report?.reasons ?? [],
     diagnostics: byCode,
     // The check that refused a warned feature, where the generator records it (`code:reason`).

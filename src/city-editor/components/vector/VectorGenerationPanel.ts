@@ -653,6 +653,10 @@ export function createVectorGenerationPanel(
     const isTerrain = generationMode.value === "terrain";
     skeletonButton.disabled = isTerrain || usesCompoundEngine(group);
     skeletonButton.title = skeletonButton.disabled && !isTerrain ? text("compoundNoSkeleton") : "";
+    // A mining town is always built with its facilities (docs/plan/ce-meshless-mining-town.md §3).
+    mode.disabled = group === "mining_town";
+    if (mode.disabled) mode.value = "medieval-facilities";
+    mode.title = mode.disabled ? text("miningFacilities") : "";
     settlementGroupResolved.hidden = settlementGroup.value !== "auto";
     settlementGroupResolved.textContent = editorText(
       "cityEditor.vector.generation.settlementGroupResolved" as EditorMessageKey,

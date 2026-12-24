@@ -22,12 +22,22 @@ export function bridgeSkewPenaltyMeters(skewDegrees: number): number {
   return Math.max(0, Math.abs(skewDegrees) - BRIDGE_SKEW_PREFERRED_DEGREES) * BRIDGE_SKEW_PENALTY_METERS_PER_DEGREE;
 }
 
-/** Candidate skews to try, square first: 0, ±preferred, ±limit (deduplicated, within the limit). */
+/** Generators stay this far inside the limit. CE judges a bridge against the river's whole course under the deck,
+ * plus a curve sampling allowance, so a bridge designed at exactly the limit fails on any curved river. */
+export const BRIDGE_SKEW_DESIGN_MARGIN_DEGREES = 0.5;
+
+/** The largest skew a generator may design for an allowance of `limitDegrees`. */
+export function bridgeSkewDesignLimit(limitDegrees: number): number {
+  return Math.max(0, Math.min(BRIDGE_SKEW_MAX_DEGREES, limitDegrees) - BRIDGE_SKEW_DESIGN_MARGIN_DEGREES);
+}
+
+/** Candidate skews to try: 0, ±preferred, then degree by degree up to the design limit, so a bridge turns no
+ * further than its site needs. */
 export function bridgeSkewCandidates(limitDegrees: number): number[] {
-  const limit = Math.max(0, Math.min(BRIDGE_SKEW_MAX_DEGREES, limitDegrees));
+  const limit = bridgeSkewDesignLimit(limitDegrees);
   const result = [0];
-  for (const step of [Math.min(BRIDGE_SKEW_PREFERRED_DEGREES, limit), limit])
-    if (step > 0 && !result.includes(step)) result.push(step, -step);
+  for (let step = BRIDGE_SKEW_PREFERRED_DEGREES; step < limit; step++) result.push(step, -step);
+  if (limit > 0) result.push(limit, -limit);
   return result;
 }
 

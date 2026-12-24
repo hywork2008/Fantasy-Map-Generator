@@ -429,6 +429,7 @@
         "settlementGroupResolved": "Auto: generated as {{value0}}",
         "compoundNoSkeleton": "A compound is generated whole: use Generate city.",
         "outsideMap": "Housed beyond the map",
+        "miningFacilities": "A mining town is always generated with its facilities: its shafts, dressing floors and smelting houses are among them.",
         "settlementGroupOptions": {
           "auto": "Auto (the FMG burg's group, or by the settings)",
           "capital": "Capital",
@@ -438,6 +439,7 @@
           "monastery": "Monastery",
           "caravanserai": "Caravanserai",
           "trading_post": "Trading post",
+          "mining_town": "Mining town",
           "village": "Village",
           "hamlet": "Hamlet"
         },

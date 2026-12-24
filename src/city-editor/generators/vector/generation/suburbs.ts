@@ -1,6 +1,7 @@
 import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
 import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
+import type { MiningTownProgramme } from "@/city-editor/generators/miningTownProgramme";
 import { buildPopulationFacilityRequests } from "@/city-editor/generators/populationFacilityRequests";
 import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "@/city-editor/generators/suburbanLanduse";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
@@ -477,11 +478,14 @@ export function vectorFacilityLand(
   port: boolean,
   facilityLayout: string | undefined,
   culture: OpusWorkhomeCulture,
-  horseMills?: number
+  horseMills?: number,
+  /** A mining town's crews: its trades are its own; its works stand on ground of their own, not counted here. */
+  mining?: MiningTownProgramme
 ): VectorFacilityLand {
   if (facilityLayout !== "population" || !population) return NO_FACILITY_LAND;
   const land = { coreM2: 0, outskirtsM2: 0, riversideM2: 0 };
-  for (const r of buildPopulationFacilityRequests(population, { period, port, culture, horseMills }).requests) {
+  for (const r of buildPopulationFacilityRequests(population, { period, port, culture, horseMills, mining }).requests) {
+    if (r.id.includes(":mine:")) continue;
     const m2 =
       r.asset.minimumSite.reduce((n, p) => n + regionArea({ outer: p.outer, holes: [] }), 0) * FACILITY_PARCEL_FACTOR;
     if (r.zone !== "outskirts") land.coreM2 += m2 * FACILITY_CORE_DISPLACEMENT;

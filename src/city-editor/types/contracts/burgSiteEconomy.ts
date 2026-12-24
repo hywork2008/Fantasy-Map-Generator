@@ -22,6 +22,12 @@ export interface BurgSiteEconomy {
    */
   mills?: { wind: number; water: number; horse?: number };
   /**
+   * The mines and furnaces that belong to the burg, their crews in real people at full staffing
+   * (docs/plan/ce-meshless-mining-town.md §5). Absent without any, and on an older profile. City Editor reads it for a
+   * mining town (`burg.group` "mining_town").
+   */
+  mining?: SiteMining;
+  /**
    * Monthly harvest weights (12, January first) of each perennial crop under the burg's climate,
    * keyed by the perennial crop catalogue. City Editor times orchard fruit from them
    * (docs/plan/bv-tree-seasonal-appearance.md §8.1). Absent on an older profile.
@@ -84,4 +90,9 @@ export interface SiteTradePartner {
   mode: "land" | "river" | "sea";
   routeId: number | null;
   mainGoods: string[];
+}
+
+export interface SiteMining {
+  mines: { type: string; commodities: string[]; crewPeople: number }[];
+  smelters: { crewPeople: number }[];
 }

@@ -4,6 +4,7 @@ import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
 import { isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { facilityMonasteryKinds, requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
 import { bastionEra } from "@/city-editor/generators/generation/skeleton/wallShapes";
+import { miningTownProgramme } from "@/city-editor/generators/miningTownProgramme";
 import { economyHorseMills } from "@/city-editor/generators/populationFacilityRequests";
 import { planPopulation } from "@/city-editor/generators/populationPlan";
 import { riverSettings } from "@/city-editor/generators/site/siteConfig";
@@ -41,6 +42,7 @@ import { vectorGrowthBudget } from "./growthPlan";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
+import { miningMapMeters } from "./miningGround";
 import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { isRoadsideVillagePlan, resolveVectorSettlementGroup, usesCompoundEngine } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
@@ -120,7 +122,14 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // pattern: never as a roadside village.
   const group = resolveVectorSettlementGroup(settings),
     compound = usesCompoundEngine(group) && isVectorCompoundGroup(group) ? group : undefined,
-    villagePlan = isRoadsideVillagePlan(settings) && !compound;
+    villagePlan = isRoadsideVillagePlan(settings) && !compound,
+    // A mining town's crews: its trades, and the ground beyond it its works need (docs/plan/ce-meshless-mining-town.md).
+    mining =
+      group === "mining_town" && settings.population
+        ? miningTownProgramme(settings.population.targetPopulation, settings.descriptor?.economy)
+        : undefined,
+    /** The map a town of this radius takes at least, for its works beyond it. */
+    worksMap = (radius: number) => (mining ? miningMapMeters(radius, mining) : 0);
   const village = villagePlan && !settings.descriptor;
   const input =
     village && settings.population
@@ -253,8 +262,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   };
   const synthesize = (siteFrame: typeof frame) => {
     const town = ownFrame
-        ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH
-        : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3),
+        ? Math.max(siteFrame.cityRadiusMeters * 2 * WALLED_REACH, worksMap(siteFrame.cityRadiusMeters))
+        : Math.max(
+            input.frame.extentMeters,
+            siteFrame.extentMeters,
+            siteFrame.cityRadiusMeters * 3,
+            worksMap(siteFrame.cityRadiusMeters)
+          ),
       { range } = generationSpan(town, siteFrame.cityRadiusMeters);
     const site = synthSite("largeTown", settings.config, seed, {
       ...siteFrame,
@@ -365,8 +379,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const plainForm = riverSettings(settings.config)[0]?.form === "gentle" ? "gentle" : "straight";
   const plainSite = (radius: number, civic: boolean) => {
     const town = ownFrame
-        ? radius * 2 * WALLED_REACH
-        : Math.max(radius * 3, input.frame.extentMeters, frame.extentMeters),
+        ? Math.max(radius * 2 * WALLED_REACH, worksMap(radius))
+        : Math.max(radius * 3, input.frame.extentMeters, frame.extentMeters, worksMap(radius)),
       { range } = generationSpan(town, radius);
     const site = syntheticVectorInput(
       seed,
@@ -490,7 +504,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
           !!descriptor.burg.port,
           settings.facilityLayout,
           vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
-          economyHorseMills(descriptor.economy)
+          economyHorseMills(descriptor.economy),
+          mining
         ).coreM2
       ),
       // On burgage plots a facility takes whole plots, its yard with it (plan §6).
@@ -565,8 +580,13 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // the descriptor's roads, rivers and coast reach that window, wider than the map the editor fits the town in. A
   // roadside village keeps its map, which already reaches as far as its roads must run.
   if (descriptor && settings.descriptor && !villagePlan) {
-    const town = descriptor.frame.extentMeters,
-      exported = descriptor.regionalContext ? requiredSiteExtent(descriptor.regionalContext.coverageBounds) : town;
+    const exported = descriptor.regionalContext
+        ? requiredSiteExtent(descriptor.regionalContext.coverageBounds)
+        : descriptor.frame.extentMeters,
+      town = Math.max(
+        descriptor.frame.extentMeters,
+        Math.min(exported, Math.ceil(worksMap(descriptor.frame.cityRadiusMeters)))
+      );
     span = { town, range: Math.max(town, Math.min(exported, frameLimit * descriptor.frame.cityRadiusMeters)) };
     descriptor.frame.extentMeters = span.range;
   }
@@ -662,7 +682,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       vectorFeature(settings, "port"),
       settings.facilityLayout,
       vectorTownCulture(vectorTownProfile(first)),
-      economyHorseMills(settings.descriptor?.economy)
+      economyHorseMills(settings.descriptor?.economy),
+      mining
     ).coreM2
   );
   // The religious houses the skeleton will found take whole blocks of the houses' land too (P6c); a walled town's

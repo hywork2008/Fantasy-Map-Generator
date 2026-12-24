@@ -114,7 +114,8 @@ export type WallShape = "organic" | "round" | "oval" | "square" | "polygon" | "b
 export type WallShapeChoice = "auto" | WallShape;
 
 /** FMG's nine default burg groups (`getDefaultGroups`), as CE meshless generates them
- * (docs/plan/ce-meshless-burg-group-generation.md §4.1). */
+ * (docs/plan/ce-meshless-burg-group-generation.md §4.1), and the mining town FMG founds at a large mine
+ * (docs/plan/ce-meshless-mining-town.md). */
 export type ResolvedSettlementGroup =
   | "capital"
   | "city"
@@ -123,6 +124,7 @@ export type ResolvedSettlementGroup =
   | "monastery"
   | "caravanserai"
   | "trading_post"
+  | "mining_town"
   | "village"
   | "hamlet";
 /** A settlement group as chosen: `auto` resolves it from the FMG burg or the standalone settings. */

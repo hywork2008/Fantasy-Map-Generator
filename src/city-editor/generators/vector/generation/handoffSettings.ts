@@ -5,7 +5,7 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
 
 /** FMG burg groups opened as towns: compact plots on medium blocks. */
-const TOWN_GROUPS = new Set(["capital", "city", "town"]);
+const TOWN_GROUPS = new Set(["capital", "city", "town", "mining_town"]);
 /** FMG burg groups of villages: the roadside village, or burgage plots with yards inside a wall above 1,000 people. */
 const VILLAGE_GROUPS = new Set(["village", "hamlet"]);
 const WALLED_VILLAGE_POPULATION = 1000;
@@ -15,7 +15,7 @@ const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_p
 /**
  * The settings an FMG city opens the meshless editor with (P9k-1, the user's decision 2026-11-30): the plot pattern
  * by its burg group and wall, and a round town wall.
- * - Capital, city, town: compact plots on medium blocks (block edge multiplier 1.5).
+ * - Capital, city, town, mining town: compact plots on medium blocks (block edge multiplier 1.5).
  * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards, or dense
  *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
  * - Fort: the compound engine's castle, camp and huts (docs/plan/ce-meshless-burg-group-generation.md G2), which lay

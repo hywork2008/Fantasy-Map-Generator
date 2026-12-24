@@ -995,8 +995,10 @@ describe("CE fixed physical crossing handoff", () => {
       });
       editorRoot.querySelector(".ce-map")!.dispatchEvent(drop);
       await vi.waitFor(() => expect(editorRoot.querySelectorAll("[data-fixed-approach-id]")).toHaveLength(1));
-      const scaleLabel = [...editorRoot.querySelectorAll("label")].find(label => label.textContent?.trim() === "Scale");
-      const scale = scaleLabel!.querySelector("input")!;
+      // The object tool has a "Scale" input too, named by aria-label; this is the map's own.
+      const scale = [...editorRoot.querySelectorAll("label")]
+        .find(label => label.textContent?.trim() === "Scale" && !label.querySelector("[aria-label]"))!
+        .querySelector("input")!;
       scale.value = "2";
       editorRoot.querySelector<HTMLButtonElement>("button[title='Scale all map geometry']")!.click();
       expect(editorRoot.querySelectorAll("[data-fixed-approach-id]")).toHaveLength(0);

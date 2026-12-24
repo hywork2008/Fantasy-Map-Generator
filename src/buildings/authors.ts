@@ -1,6 +1,7 @@
 /** AI models credited for BV models. These names are the only accepted author spellings. */
 export const AUTHORS = [
   "Codex GPT-6.1 Sol",
+  "Claude Opus 5.6",
   "Claude Opus 5.5",
   "Claude Sonnet 5.5",
   "Grok",

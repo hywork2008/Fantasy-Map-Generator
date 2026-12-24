@@ -405,6 +405,7 @@ describe("settings meshless does not generate (feature parity P1)", () => {
       "monastery",
       "caravanserai",
       "trading_post",
+      "mining_town",
       "village",
       "hamlet",
       "town"
@@ -437,6 +438,12 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     ui.syncSettlementGroup();
     expect(group.value).toBe("hamlet");
     expect(field("wall").disabled).toBe(true);
+    // A mining town is built with its facilities, whatever the building generation picked (ce-meshless-mining-town.md).
+    pick("mining_town");
+    expect(field("mode").disabled).toBe(true);
+    expect((field("mode") as HTMLSelectElement).value).toBe("medieval-facilities");
+    pick("town");
+    expect(field("mode").disabled).toBe(false);
   });
   it("generates a city as the settlement group chosen, unwalled when the group has no wall", async () => {
     const editorInput: VectorEditorGenerationInput = {

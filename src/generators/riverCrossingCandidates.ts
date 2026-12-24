@@ -45,6 +45,25 @@ export interface ProvisionalRiverCrossing {
   /** External approach corridors still require directional search and curvature validation. */
   status: "provisional";
 }
+/** The river's frame at one site, kept by a caller that tries several skews there. */
+export interface RiverSiteSample {
+  geometry: PhysicalRiverGeometry;
+  arcLengthMeters: number;
+  localWindowMeters: number;
+  sample: ReturnType<typeof sampleRiverAxis>;
+}
+export function sampleRiverSite(
+  geometry: PhysicalRiverGeometry,
+  arcLengthMeters: number,
+  localWindowMeters: number
+): RiverSiteSample {
+  return {
+    geometry,
+    arcLengthMeters,
+    localWindowMeters,
+    sample: sampleRiverAxis(geometry.axis, arcLengthMeters, localWindowMeters)
+  };
+}
 export interface CrossingCandidateInput {
   id: number;
   geometry: PhysicalRiverGeometry;
@@ -113,7 +132,11 @@ function clippedEdge(
   }
   return [lower, upper];
 }
-export function createProvisionalRiverCrossing(input: CrossingCandidateInput): CrossingCandidateResult {
+/** `site` saves sampling the river again; one taken elsewhere on the river is ignored. */
+export function createProvisionalRiverCrossing(
+  input: CrossingCandidateInput,
+  site?: RiverSiteSample
+): CrossingCandidateResult {
   const { geometry, dimensions: d } = input;
   const targetWater = input.waterIndex ? input.waterIndex.getSnapshot(geometry.water) : geometry.water;
   if (!targetWater || (input.waterIndex && input.otherWater.length)) return { reason: "invalid-input" };
@@ -128,7 +151,12 @@ export function createProvisionalRiverCrossing(input: CrossingCandidateInput): C
   const skewDegrees = input.skewDegrees ?? 0;
   if (!Number.isFinite(skewDegrees) || Math.abs(skewDegrees) > BRIDGE_SKEW_MAX_DEGREES)
     return { reason: "invalid-input" };
-  const sample = sampleRiverAxis(geometry.axis, input.arcLengthMeters, d.localWindowMeters);
+  const { sample } =
+    site?.geometry === geometry &&
+    site.arcLengthMeters === input.arcLengthMeters &&
+    site.localWindowMeters === d.localWindowMeters
+      ? site
+      : sampleRiverSite(geometry, input.arcLengthMeters, d.localWindowMeters);
   if (!sample) return { reason: "unstable-axis" };
   const { point: q, tangent: tRiver } = sample;
   // Turn the river frame as one: the deck runs along nCrossing, its width along `lateral`.
@@ -188,19 +216,25 @@ export function createProvisionalRiverCrossing(input: CrossingCandidateInput): C
   if (![dryA, dryB].every(input.supportsDryFootprint)) return { reason: "unsupported-bank" };
   if (touchesWater(deck, true)) return { reason: "compound-crossing" };
   // Every boundary in the occupied deck must belong to the same local pair of banks.
+  // Nearly all bank edges lie wholly beside the deck; `reach` covers it in any direction, with a metre to spare.
+  const reach = Math.max(Math.abs(deckLo), Math.abs(deckHi)) + halfWidth + 1;
+  const minX = q[0] - reach,
+    maxX = q[0] + reach,
+    minY = q[1] - reach,
+    maxY = q[1] + reach;
   for (let r = 0; r < targetWater.rings.length; r++) {
     const ring = targetWater.rings[r];
     for (let i = 0; i < ring.length; i++) {
-      const clipped = clippedEdge(
-        ring[i],
-        ring[(i + 1) % ring.length],
-        q,
-        lateral,
-        nCrossing,
-        deckLo,
-        deckHi,
-        halfWidth
-      );
+      const start = ring[i],
+        end = ring[i + 1 === ring.length ? 0 : i + 1];
+      if (
+        (start[0] < minX && end[0] < minX) ||
+        (start[0] > maxX && end[0] > maxX) ||
+        (start[1] < minY && end[1] < minY) ||
+        (start[1] > maxY && end[1] > maxY)
+      )
+        continue;
+      const clipped = clippedEdge(start, end, q, lateral, nCrossing, deckLo, deckHi, halfWidth);
       if (!clipped) continue;
       const ref = targetWater.bankReferences?.[r]?.[i];
       if (

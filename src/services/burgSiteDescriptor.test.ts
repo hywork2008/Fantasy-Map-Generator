@@ -21,8 +21,14 @@ import type { Grid } from "@/types/Grid";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { ProcessingProfiler } from "@/utils/processingProfiler";
 import { populationWindowMeters } from "@/utils/requiredSiteBounds";
-import { countBurgRoadLegs, getBurgSiteDescriptor } from "./burgSiteDescriptor";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "./fixedBurgCrossingContract";
+import { countBurgRoadLegs, getBurgSiteDescriptor, getHandoffSiteDescriptor } from "./burgSiteDescriptor";
+import {
+  FIXED_SITE_CROSSING_BUDGETS,
+  fixedCrossingsMatchFrame,
+  validFixedBurgCrossings
+} from "./fixedBurgCrossingContract";
+import { buildPolylineRiverAxis } from "./riverGeometry";
+import { SettlementGeometrySession } from "./settlementGeometrySession";
 
 import { settlementRiverGeometry } from "./settlementRiverSite";
 
@@ -721,6 +727,72 @@ describe("getBurgSiteDescriptor", () => {
       0
     );
     expect(river.widthMeters).not.toBe(segment.widthsMeters[i]);
+  });
+
+  it("caps widened handoff extent to fixedCrossings coverageBounds for large bridged towns", () => {
+    worldContext.pack.burgs[1].population = 40;
+    worldContext.pack.cells.v = [[0]];
+    worldContext.pack.rivers[0].cellHydrology = { 4: { waterDepth: 3 } } as never;
+    const geometry = {
+      axis: buildPolylineRiverAxis(1, 1, [
+        [100200, 95000],
+        [100200, 105000]
+      ])!,
+      water: {
+        id: 1,
+        rings: [
+          [
+            [100195, 95000],
+            [100205, 95000],
+            [100205, 105000],
+            [100195, 105000]
+          ]
+        ] as [number, number][][],
+        bankReferences: [
+          [
+            null,
+            { side: "right" as const, arcStart: 0, arcEnd: 10000 },
+            null,
+            { side: "left" as const, arcStart: 10000, arcEnd: 0 }
+          ]
+        ]
+      }
+    };
+    const prepareSpy = vi.spyOn(SettlementGeometrySession.prototype, "prepare").mockImplementation(() => {});
+    const riversSpy = vi.spyOn(SettlementGeometrySession.prototype, "rivers").mockReturnValue([1]);
+    const resolveSpy = vi
+      .spyOn(SettlementGeometrySession.prototype, "resolve")
+      .mockReturnValue({ geometry, geometryVersion: 1 } as never);
+    const terrainSpy = vi.spyOn(SettlementGeometrySession.prototype, "terrain").mockReturnValue([
+      {
+        id: 0,
+        ring: [
+          [90000, 90000],
+          [110000, 90000],
+          [110000, 110000],
+          [90000, 110000]
+        ]
+      }
+    ]);
+    try {
+      const descriptor = getHandoffSiteDescriptor(1)!;
+      expect(descriptor.fixedCrossings?.schemaVersion).toBe(4);
+      expect(descriptor.fixedCrossings?.crossings.length).toBeGreaterThan(0);
+      const coverage = descriptor.fixedCrossings!.coverageBounds!;
+      expect(coverage).toBeDefined();
+      expect(descriptor.frame.cityRadiusMeters * 10).toBeGreaterThan(coverage.maxX - coverage.minX);
+      expect(descriptor.frame.extentMeters).toBeLessThanOrEqual(
+        2 * Math.min(-coverage.minX, -coverage.minY, coverage.maxX, coverage.maxY)
+      );
+      expect(fixedCrossingsMatchFrame(descriptor.fixedCrossings!, descriptor.frame)).toBe(true);
+      const shared = decodeShare(encodeShare(shareFromDescriptor(descriptor as unknown as CESite)));
+      expect(shared?.descriptor?.fixedCrossings).toEqual(JSON.parse(JSON.stringify(descriptor.fixedCrossings)));
+    } finally {
+      prepareSpy.mockRestore();
+      riversSpy.mockRestore();
+      resolveSpy.mockRestore();
+      terrainSpy.mockRestore();
+    }
   });
 
   it("uses the same map scale for river widths, centreline and physical banks", () => {

@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { getMineOperations, getMineralDeposits, getWorldContext } from "@/extensions/economy/economyContext";
+import { miningForBurg } from "@/extensions/economy/generators/burgSiteEconomy";
 import { getMineEmploymentPeople } from "@/extensions/economy/generators/mineOperations";
 import {
   foundMiningTownsForOperations,
@@ -78,6 +79,10 @@ it("founds a mining town for a large mine away from towns, and houses the mine t
     expect(town.group).toBe(MINING_TOWN_GROUP);
     expect(world.options.burgs.groups.some(group => group.name === MINING_TOWN_GROUP)).toBe(true);
     expect(mine!.burgId).toBe(town.i);
+    // City Editor is handed the mine with its crew at full staffing (docs/plan/ce-meshless-mining-town.md §5).
+    expect(miningForBurg(town.i!)?.mines).toEqual([
+      { type: deposit.type, commodities: deposit.commodities, crewPeople: Math.round(crew) }
+    ]);
     expect(town.population! * getWorldContext().populationRate).toBeCloseTo((crew + furnaceCrew) * 2, 3);
     expect(peopleOf()).toBeCloseTo(people, 6);
     expect(Object.keys(cells.routes[deposit.cell] ?? {}).length).toBeGreaterThan(0);

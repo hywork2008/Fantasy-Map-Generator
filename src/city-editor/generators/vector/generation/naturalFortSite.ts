@@ -5,12 +5,16 @@
  * break of slope round it and its gate stands where the way comes up.
  */
 import { pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { Heap } from "@/city-editor/generators/vector/geometry/heap";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
-import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { createHeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
 import { extractThresholdPolygons } from "@/city-editor/generators/vector/terrain/heightmapHydrology";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { castleCourtEarthwork } from "./castleFooting";
 import {
   cellAt,
@@ -107,6 +111,8 @@ export interface NaturalFortSiteInput {
   /** Where roads leave the map (an FMG burg's), and where they may cross its rivers; else anywhere, on dry land. */
   exits?: readonly Point[];
   crossings?: readonly FortCrossing[];
+  /** Exact water polygons (`allVectorWater`) so narrow channels and surveyed water match `buildVectorFeature`. */
+  waterPolygons?: readonly VectorPolygon[];
 }
 
 /** The cells a castle of `count` cells takes round `seed`: the nearest ground, steep slopes and water kept out. */
@@ -491,6 +497,22 @@ function findGate(
     });
     // An approach that ends where the map does leaves no highway to join.
     if (line.length < 2) continue;
+    if (input.waterPolygons?.length) {
+      try {
+        const approachSurface = pathSurface({
+          id: "approach-probe",
+          revision: 0,
+          role: "road",
+          origin: "automatic",
+          editPolicy: "editable",
+          source: curveSource(approach, "polyline", false),
+          width: { leftMeters: 1.2, rightMeters: 1.2, stations: [] }
+        });
+        if (regionsOverlap([approachSurface], input.waterPolygons, 1e-5)) continue;
+      } catch {
+        continue;
+      }
+    }
     // A road is drawn only where its height can be settled within the limits (§6.1).
     if (
       grade <= FORT_WAY_GRADE &&
@@ -578,7 +600,7 @@ export const suitsFort = (site: NaturalFortSite, lowland = false) =>
  * `grade`. `rough` takes a way of any grade: for land that has no other (§3).
  */
 export function findNaturalFortSite(input: NaturalFortSiteInput, rough = false): NaturalFortSite | undefined {
-  const land = readFortLand(input.heightAt, input.wetAt, input.extentMeters),
+  const land = readFortLand(input.heightAt, input.wetAt, input.extentMeters, input.waterPolygons),
     keepShore = input.precinctMeters + 8,
     scratch: Scratch = {
       cost: new Float64Array(land.n * land.n),
@@ -618,10 +640,16 @@ export function findNaturalFortSite(input: NaturalFortSiteInput, rough = false):
         const traced = traceCurtain(land, ward.cells, input.maxCorners ?? 14);
         if (!traced) continue;
         const fitted = fitToBrow(land, input.heightAt, traced, keepShore),
+          ringDry = (candidate: Point[]) => {
+            if (!input.waterPolygons?.length) return true;
+            const precinct = offsetRing(candidate, input.precinctMeters);
+            return precinct.length >= 3 && !regionsOverlap([{ outer: precinct, holes: [] }], input.waterPolygons, 1e-5);
+          },
           // A curtain that comes to a point on the ridge the way comes along has no side for a gate there: it gets one.
           door =
-            findGate(land, input, fitted, grade) ??
+            (ringDry(fitted) ? findGate(land, input, fitted, grade) : undefined) ??
             gateFronts(land, input.heightAt, fitted, grade)
+              .filter(ringDry)
               .map(front => findGate(land, input, front, grade))
               .find(d => d !== undefined);
         if (!door) continue;

@@ -22,17 +22,47 @@ const RIVER_CURVE_ALPHA = 0.1;
 /** Samples per cubic when looking for the coast crossing, refined by bisection afterwards. */
 const SAMPLES_PER_CUBIC = 32;
 const BISECTION_STEPS = 24;
+/** Widening (map units) of the box around the searched cubics. */
+const HULL_MARGIN = 1e-6;
 
 export function riverMouthAtCoast(world: World): boolean {
   return world.options?.riverMouthAtCoast === true;
 }
 
-function insideRing(p: readonly number[], ring: readonly (readonly number[])[]): boolean {
-  let inside = false;
+interface Box {
+  minX: number;
+  minY: number;
+  maxY: number;
+}
+
+/**
+ * The edges of a ring (x, y of both ends in turn) that a ray to +x can cross from some point of `box`: a continent's
+ * ring holds tens of thousands, a river mouth sees a handful.
+ */
+function ringEdgesNear(ring: readonly (readonly number[])[], box: Box): number[] {
+  const edges: number[] = [];
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i],
       b = ring[j];
-    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+    if (a[1] > box.maxY && b[1] > box.maxY) continue;
+    if (a[1] < box.minY && b[1] < box.minY) continue;
+    if (a[0] < box.minX && b[0] < box.minX) continue;
+    edges.push(a[0], a[1], b[0], b[1]);
+  }
+  return edges;
+}
+
+/** Even-odd test of a point over `ringEdgesNear` edges. */
+function insideEdges(p: readonly number[], edges: readonly number[]): boolean {
+  const x = p[0],
+    y = p[1];
+  let inside = false;
+  for (let k = 0; k < edges.length; k += 4) {
+    const ax = edges[k],
+      ay = edges[k + 1],
+      bx = edges[k + 2],
+      by = edges[k + 3];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
   }
   return inside;
 }
@@ -106,7 +136,17 @@ export function findRiverCoastCut(world: World, river: Readonly<River>, meandere
   if (ring.length < 3) return null;
   const within = (c: RiverCubic) =>
     c.some(p => p[0] >= bounds.minX && p[0] <= bounds.maxX && p[1] >= bounds.minY && p[1] <= bounds.maxY);
-  const onLand = (c: RiverCubic, t: number) => insideRing(evaluateRiverCubic(c, t).point, ring);
+  // A cubic stays in the hull of its control points; the margin covers rounding.
+  const reach: Box = { minX: Infinity, minY: Infinity, maxY: -Infinity };
+  for (const cubic of cubics)
+    if (within(cubic))
+      for (const p of cubic) {
+        reach.minX = Math.min(reach.minX, p[0] - HULL_MARGIN);
+        reach.minY = Math.min(reach.minY, p[1] - HULL_MARGIN);
+        reach.maxY = Math.max(reach.maxY, p[1] + HULL_MARGIN);
+      }
+  const edges = ringEdgesNear(ring, reach);
+  const onLand = (c: RiverCubic, t: number) => insideEdges(evaluateRiverCubic(c, t).point, edges);
 
   // Walk downstream-to-upstream: the first land sample marks the last exit to the sea.
   let entered = false;

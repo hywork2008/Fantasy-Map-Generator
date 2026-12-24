@@ -3,6 +3,7 @@
  * the finished ground, its curtain follows the ground, and its road runs down the way that was found to it.
  */
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -67,6 +68,7 @@ export function siteNaturalFort(
     {
       heightAt: terrain.heightAt,
       wetAt: p => terrain.waterAt(p) !== null,
+      waterPolygons: allVectorWater(doc),
       extentMeters: doc.frame.extentMeters,
       areaM2,
       precinctMeters: meters,
@@ -97,7 +99,12 @@ export function buildNaturalFort(
   const diagnostics: VectorGeneration["diagnostics"] = [],
     before = new Set(Object.keys(doc.paths)),
     terrainNow = vectorTerrain(doc),
-    land = readFortLand(terrainNow.heightAt, p => terrainNow.waterAt(p) !== null, doc.frame.extentMeters),
+    land = readFortLand(
+      terrainNow.heightAt,
+      p => terrainNow.waterAt(p) !== null,
+      doc.frame.extentMeters,
+      allVectorWater(doc)
+    ),
     course = { ring: site.ring, gate: site.gate, way: site.approach },
     // The FMG road the way leaves the map by, or a road of the fort's own.
     end = site.road.at(-1)!,

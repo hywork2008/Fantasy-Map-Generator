@@ -7,6 +7,9 @@ type Point = [number, number];
 type World = Readonly<WorldContext>;
 type Shapes = Map<number, FractalizedShape | null>;
 
+/** Tiles per axis a tile key tells apart (a map has a few hundred at most). */
+const TILE_KEY_SPAN = 1 << 20;
+
 /**
  * Even-odd point-in-ring test over horizontal bands: a ray from the point crosses only the edges
  * of its band. Rings sampled at metre tolerance hold tens of thousands of points, and the lane
@@ -19,8 +22,9 @@ class RingIndex {
   private readonly maxY: number;
   private readonly bandHeight: number;
   private readonly bandCount: number;
-  /** Edge start indices (into `ring`) per band. */
-  private readonly bands: Int32Array[];
+  /** Edge start indices (into `ring`), band after band; band k holds entries `starts[k]` to `starts[k + 1]`. */
+  private readonly edges: Int32Array;
+  private readonly starts: Int32Array;
   constructor(private readonly ring: readonly (readonly number[])[]) {
     let minX = Infinity,
       maxX = -Infinity,
@@ -37,15 +41,22 @@ class RingIndex {
     const count = Math.max(1, Math.min(65536, Math.ceil(ring.length / 2)));
     this.bandCount = count;
     this.bandHeight = (maxY - minY) / count || 1;
-    const lists: number[][] = Array.from({ length: count }, () => []);
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i],
-        b = ring[(i + 1) % ring.length];
-      const lo = this.band(Math.min(a[1], b[1])),
-        hi = this.band(Math.max(a[1], b[1]));
-      for (let k = lo; k <= hi; k++) lists[k].push(i);
+    // Count each band's edges, then lay the bands out one after another.
+    const n = ring.length;
+    const low = new Int32Array(n),
+      high = new Int32Array(n);
+    this.starts = new Int32Array(count + 1);
+    for (let i = 0; i < n; i++) {
+      const ya = ring[i][1],
+        yb = ring[i + 1 === n ? 0 : i + 1][1];
+      low[i] = this.band(Math.min(ya, yb));
+      high[i] = this.band(Math.max(ya, yb));
+      for (let k = low[i]; k <= high[i]; k++) this.starts[k + 1]++;
     }
-    this.bands = lists.map(list => Int32Array.from(list));
+    for (let k = 0; k < count; k++) this.starts[k + 1] += this.starts[k];
+    const next = this.starts.slice(0, count);
+    this.edges = new Int32Array(this.starts[count]);
+    for (let i = 0; i < n; i++) for (let k = low[i]; k <= high[i]; k++) this.edges[next[k]++] = i;
   }
   private band(y: number): number {
     return Math.max(0, Math.min(this.bandCount - 1, Math.floor((y - this.minY) / this.bandHeight)));
@@ -54,29 +65,26 @@ class RingIndex {
   crosses(a: readonly number[], b: readonly number[]): boolean {
     if (Math.max(a[0], b[0]) < this.minX || Math.min(a[0], b[0]) > this.maxX) return false;
     if (Math.max(a[1], b[1]) < this.minY || Math.min(a[1], b[1]) > this.maxY) return false;
-    const { ring } = this;
-    const lo = this.band(Math.min(a[1], b[1])),
-      hi = this.band(Math.max(a[1], b[1]));
-    for (let k = lo; k <= hi; k++) {
-      const band = this.bands[k];
-      for (let j = 0; j < band.length; j++) {
-        const i = band[j];
-        if (segmentsIntersect(a, b, ring[i], ring[(i + 1) % ring.length])) return true;
-      }
+    const { ring, edges } = this;
+    const from = this.starts[this.band(Math.min(a[1], b[1]))],
+      to = this.starts[this.band(Math.max(a[1], b[1])) + 1];
+    for (let j = from; j < to; j++) {
+      const i = edges[j];
+      if (segmentsIntersect(a, b, ring[i], ring[i + 1 === ring.length ? 0 : i + 1])) return true;
     }
     return false;
   }
-  contains(p: readonly number[]): boolean {
-    if (p[0] < this.minX || p[0] > this.maxX || p[1] < this.minY || p[1] > this.maxY) return false;
-    const { ring } = this;
-    const band = this.bands[this.band(p[1])];
+  contains(x: number, y: number): boolean {
+    if (x < this.minX || x > this.maxX || y < this.minY || y > this.maxY) return false;
+    const { ring, edges } = this;
+    const band = this.band(y);
+    const to = this.starts[band + 1];
     let inside = false;
-    for (let k = 0; k < band.length; k++) {
-      const i = band[k];
+    for (let k = this.starts[band]; k < to; k++) {
+      const i = edges[k];
       const a = ring[i],
-        b = ring[(i + 1) % ring.length];
-      if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0])
-        inside = !inside;
+        b = ring[i + 1 === ring.length ? 0 : i + 1];
+      if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
     }
     return inside;
   }
@@ -106,7 +114,8 @@ function segmentsIntersect(
 export class DrawnLand {
   private readonly tree;
   private readonly tile: number;
-  private readonly rings = new Map<string, RingIndex | null>();
+  /** Feature id → tile key → that tile's piece of the feature's outline. */
+  private readonly rings = new Map<number, Map<number, RingIndex | null>>();
   private readonly tolerance: number;
   /** Nearest cell site of each raster square's centre (a start for the walk in `cellOf`). */
   private readonly raster: Int32Array;
@@ -173,8 +182,14 @@ export class DrawnLand {
   private ring(featureId: number, x: number, y: number): RingIndex | null {
     const tx = Math.floor(x / this.tile),
       ty = Math.floor(y / this.tile);
-    const key = `${featureId}:${tx}:${ty}`;
-    if (this.rings.has(key)) return this.rings.get(key)!;
+    let tiles = this.rings.get(featureId);
+    if (!tiles) {
+      tiles = new Map();
+      this.rings.set(featureId, tiles);
+    }
+    const key = tx * TILE_KEY_SPAN + ty;
+    const known = tiles.get(key);
+    if (known !== undefined) return known;
     const feature = this.world.pack.features[featureId];
     let ring: RingIndex | null = null;
     if (feature?.vertices?.length) {
@@ -191,7 +206,7 @@ export class DrawnLand {
         if (points.length >= 3) ring = new RingIndex(points);
       }
     }
-    this.rings.set(key, ring);
+    tiles.set(key, ring);
     return ring;
   }
   /**
@@ -219,29 +234,31 @@ export class DrawnLand {
     const { cells, features } = this.world.pack;
     const cell = this.cellOf(x, y);
     if (cell === undefined) return false;
-    const around = [cell, ...(cells.c[cell] ?? [])];
-    const land = around.filter(c => cells.h[c] >= 20);
-    if (land.length === around.length) {
-      // Inland, unless a lake shore is near.
-      const lakes = new Set(around.filter(c => features[cells.f[c]]?.type === "lake").map(c => cells.f[c]));
-      return ![...lakes].some(id => {
-        const ring = this.ring(id, x, y);
-        return ring ? ring.contains([x, y]) : false;
-      });
+    const around = cells.c[cell] ?? [];
+    const { h, f } = cells;
+    let landCells = 0;
+    for (let k = -1; k < around.length; k++) if (h[k < 0 ? cell : around[k]] >= 20) landCells++;
+    if (!landCells) return false;
+    const inland = landCells === around.length + 1;
+    // Asked for every grid point near a coast: plain loops, a feature met twice in a row is asked once.
+    if (!inland) {
+      let onFeature = false;
+      for (let k = -1, last = -1; k < around.length && !onFeature; k++) {
+        const c = k < 0 ? cell : around[k];
+        if (h[c] < 20 || f[c] === last) continue;
+        last = f[c];
+        const ring = this.ring(last, x, y);
+        onFeature = ring ? ring.contains(x, y) : h[cell] >= 20;
+      }
+      if (!onFeature) return false;
     }
-    if (!land.length) return false;
-    const landFeatures = new Set(land.map(c => cells.f[c]));
-    const onFeature = [...landFeatures].some(id => {
-      const ring = this.ring(id, x, y);
-      return ring ? ring.contains([x, y]) : cells.h[cell] >= 20;
-    });
-    if (!onFeature) return false;
-    const lakes = new Set(
-      around.filter(c => cells.h[c] < 20 && features[cells.f[c]]?.type === "lake").map(c => cells.f[c])
-    );
-    return ![...lakes].some(id => {
-      const ring = this.ring(id, x, y);
-      return ring ? ring.contains([x, y]) : false;
-    });
+    // Off the lakes: any near an inland point, the water ones near a coast.
+    for (let k = -1, last = -1; k < around.length; k++) {
+      const c = k < 0 ? cell : around[k];
+      if ((!inland && h[c] >= 20) || f[c] === last || features[f[c]]?.type !== "lake") continue;
+      last = f[c];
+      if (this.ring(last, x, y)?.contains(x, y)) return false;
+    }
+    return true;
   }
 }

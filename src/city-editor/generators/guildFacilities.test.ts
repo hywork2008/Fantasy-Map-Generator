@@ -122,6 +122,22 @@ describe("sanitizeBurgSiteEconomy", () => {
       mills: { wind: 1.2, water: 0 }
     });
     expect(kept?.mills).toEqual({ wind: 1, water: 0 });
+    expect("horse" in kept!.mills!).toBe(false);
+    const withHorse = sanitizeBurgSiteEconomy({
+      version: 1,
+      year: 1350,
+      guilds: [],
+      mills: { wind: 0, water: 1, horse: 2.4 }
+    });
+    expect(withHorse?.mills).toEqual({ wind: 0, water: 1, horse: 2 });
+    const badHorse = sanitizeBurgSiteEconomy({
+      version: 1,
+      year: 1350,
+      guilds: [],
+      mills: { wind: 1, water: 1, horse: -3 }
+    });
+    expect(badHorse?.mills).toEqual({ wind: 1, water: 1 });
+    expect("horse" in badHorse!.mills!).toBe(false);
     const dropped = sanitizeBurgSiteEconomy({
       version: 1,
       year: 1350,

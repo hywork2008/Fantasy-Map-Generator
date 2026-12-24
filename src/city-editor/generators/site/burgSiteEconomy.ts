@@ -3,6 +3,7 @@ import type {
   BurgSiteEconomy,
   SiteGuild,
   SiteLodging,
+  SiteMining,
   SitePortWarehouse,
   SiteStorageYard,
   SiteTradePartner
@@ -66,6 +67,7 @@ export function sanitizeBurgSiteEconomy(raw: unknown): BurgSiteEconomy | null {
     facilities: lodgingFrom(raw.facilities),
     tradePartners: partnersFrom(raw.tradePartners),
     ...millsFrom(raw.mills),
+    ...miningFrom(raw.mining),
     ...portWarehouseFrom(raw.portWarehouse)
   };
 }
@@ -89,12 +91,34 @@ function portWarehouseFrom(raw: unknown): { portWarehouse: SitePortWarehouse } |
   };
 }
 
-function millsFrom(raw: unknown): { mills: { wind: number; water: number } } | Record<string, never> {
+function millsFrom(raw: unknown): { mills: { wind: number; water: number; horse?: number } } | Record<string, never> {
   if (!isRecord(raw)) return {};
   const wind = countOf(raw.wind);
   const water = countOf(raw.water);
   if (wind === undefined || water === undefined) return {};
-  return { mills: { wind, water } };
+  const horse = countOf(raw.horse);
+  return { mills: { wind, water, ...(horse !== undefined ? { horse } : {}) } };
+}
+
+function miningFrom(raw: unknown): { mining: SiteMining } | Record<string, never> {
+  if (!isRecord(raw)) return {};
+  const entries = (list: unknown) => (Array.isArray(list) ? list.filter(isRecord) : []),
+    crew = (entry: Record<string, unknown>) => countOf(entry.crewPeople) ?? 0,
+    mines = entries(raw.mines).flatMap(entry =>
+      crew(entry) > 0
+        ? [
+            {
+              type: typeof entry.type === "string" ? entry.type : "",
+              commodities: Array.isArray(entry.commodities)
+                ? entry.commodities.filter((c): c is string => typeof c === "string")
+                : [],
+              crewPeople: crew(entry)
+            }
+          ]
+        : []
+    ),
+    smelters = entries(raw.smelters).flatMap(entry => (crew(entry) > 0 ? [{ crewPeople: crew(entry) }] : []));
+  return mines.length || smelters.length ? { mining: { mines, smelters } } : {};
 }
 
 function countOf(value: unknown): number | undefined {

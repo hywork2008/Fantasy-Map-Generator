@@ -43,6 +43,8 @@ import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./ho
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { cropVectorCityToMap, vectorTownBounds } from "./mapCrop";
+import { vectorMiningTown } from "./miningGround";
+import { isMiningWorks, reserveMiningWorks } from "./miningWorks";
 import { layoutVectorParks } from "./parks";
 import {
   assemblePerimeterDistricts,
@@ -340,7 +342,8 @@ function* vectorUrbanSteps(
             port: !!doc.site.descriptor?.burg.port,
             culture: vectorTownCulture(vectorTownProfile(doc)),
             plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village",
-            horseMills: economyHorseMills(doc.site.descriptor?.economy)
+            horseMills: economyHorseMills(doc.site.descriptor?.economy),
+            mining: vectorMiningTown(doc, settings.population)
           })
             // The town's guildhall raised in its market place with the civic centre (plan W5c) is not placed again.
             .requests.filter(r => !(doc.placements[TOWN_GUILDHALL_ID] && r.id.endsWith(":guild:town")))
@@ -493,6 +496,19 @@ function* vectorUrbanSteps(
       : { placed: [], sites: [], offMap: [] };
   for (const site of edgeWorks.sites) protectedRegions.push(structuredClone(site));
   timed("programme-and-domain/edge-works");
+  // A mining town's shafts, dressing floors and furnaces on ground of their own (docs/plan/ce-meshless-mining-town.md).
+  const miningWorks =
+    !continuation && organicMode && requests.some(isMiningWorks)
+      ? reserveMiningWorks(
+          doc,
+          requests,
+          protectedRegions,
+          anchors => joinVectorGenerationAnchors(doc, anchors),
+          walls.length ? inside : undefined
+        )
+      : { placed: [], sites: [], lanes: [], offMap: [] };
+  for (const site of miningWorks.sites) protectedRegions.push(structuredClone(site));
+  timed("programme-and-domain/mining-works");
   // The street plan keeps off the yards and their revetments.
   // A little wider than the yards themselves: a lane ending on the block's edge, rounded to the centimetre, must not
   // reach into a yard.
@@ -511,7 +527,7 @@ function* vectorUrbanSteps(
   let blocks = deriveLaneBlocks();
   timed("base-blocks");
   const ownedPaths: string[] = [...(continuation?.ownedPaths ?? [])];
-  ownedPaths.push(...tanneryRow.lanes, ...tanneryRow.leats);
+  ownedPaths.push(...tanneryRow.lanes, ...tanneryRow.leats, ...miningWorks.lanes);
   run?.progress?.("lanes");
   const laneStarted = performance.now();
   // Frontage-rooted cul-de-sacs follow free land; no cells, vertex snapping or global grid.
@@ -603,7 +619,8 @@ function* vectorUrbanSteps(
   const ownedPlacements: string[] = [
       ...(continuation?.retainedPlacements ?? []),
       ...ropewalks.placed,
-      ...edgeWorks.placed
+      ...edgeWorks.placed,
+      ...miningWorks.placed
     ],
     unplacedFacilities: NonNullable<VectorCityDocument["urban"]>["report"]["unplacedFacilities"] = [];
   let facilityAttempts = 0;
@@ -680,7 +697,8 @@ function* vectorUrbanSteps(
               !isWetTannery(r) &&
               !tanneryRow.unplaced.some(u => u.id === r.id) &&
               !ropewalks.placed.includes(`urban:${r.id}`) &&
-              !edgeWorks.placed.includes(`urban:${r.id}`)
+              !edgeWorks.placed.includes(`urban:${r.id}`) &&
+              !isMiningWorks(r)
           )
           .reduce((n, r) => n + (/:(guild|inn|hall)/.test(r.id) ? 2 : 1), 0) * VILLAGE_FACILITY_ROOM
     });
@@ -838,7 +856,8 @@ function* vectorUrbanSteps(
           !ownedPlacements.includes(`urban:${r.id}`) &&
           !tanneryRow.unplaced.some(u => u.id === r.id) &&
           !ropewalks.unplaced.some(u => u.id === r.id) &&
-          !edgeWorks.offMap.some(u => u.id === r.id)
+          !edgeWorks.offMap.some(u => u.id === r.id) &&
+          !isMiningWorks(r)
       ),
       // A park ward stays a lawn (P7c); its lots never take a facility.
       barred = (id: string) => !villageFabric && wards.get(id)?.ward === "park",
@@ -855,7 +874,7 @@ function* vectorUrbanSteps(
               ? { compactV2: true }
               : undefined
           );
-    unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap);
+    unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap, ...miningWorks.offMap);
     ownedPlacements.push(...lots.placed);
     unplacedFacilities.push(...lots.unplaced);
     facilityCells = lots.cells;

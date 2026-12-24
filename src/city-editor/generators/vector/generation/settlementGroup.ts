@@ -4,7 +4,8 @@ import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/typ
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { chosenSettlementGroup, vectorFortChoice } from "./castleChoice";
 
-/** FMG's nine default burg groups, in the order `getDefaultGroups` defines them. */
+/** FMG's burg groups CE generates: the nine defaults in the order `getDefaultGroups` defines them, and the mining
+ * town (docs/plan/ce-meshless-mining-town.md). */
 export const RESOLVED_SETTLEMENT_GROUPS: readonly ResolvedSettlementGroup[] = [
   "capital",
   "city",
@@ -12,6 +13,7 @@ export const RESOLVED_SETTLEMENT_GROUPS: readonly ResolvedSettlementGroup[] = [
   "monastery",
   "caravanserai",
   "trading_post",
+  "mining_town",
   "village",
   "hamlet",
   "town"
@@ -84,16 +86,13 @@ const hasAnyBiomeTag = (descriptor: BurgSiteDescriptor, tags: readonly string[])
   !!descriptor.biome?.tags?.some(tag => tags.includes(tag));
 
 /**
- * The group of an FMG burg (plan §4.2 A): its own group when it is one of FMG's nine, else the burg's flags, its
+ * The group of an FMG burg (plan §4.2 A): its own group when CE generates it, else the burg's flags, its
  * people (CE's real people, not FMG's thousands) and its biome. The caps of the fort, monastery, caravanserai and
  * trading post are a little above FMG's defaults, for worlds of another population rate and for custom groups.
  */
 export function fmgSettlementGroup(descriptor: BurgSiteDescriptor): ResolvedSettlementGroup {
   const burg = descriptor.burg;
   if (isResolvedSettlementGroup(burg.group)) return burg.group;
-  // CE has no layout of its own for a mining town yet: it opens as a village
-  // (docs/plan/mineral-earth-composition.md §4.5, Decision 9A).
-  if (burg.group === "mining_town") return "village";
   const pop = burg.population;
   if (burg.capital) return "capital";
   if (burg.citadel && !burg.walls && !burg.plaza && !burg.port && pop <= 1500) return "fort";

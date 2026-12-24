@@ -10,6 +10,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { CIVIC_PLAZA_ID } from "./market";
+import { vectorMiningTown } from "./miningGround";
 
 /** The hall's back stands this far inside the market place's edge. */
 const EDGE_METERS = 0.5;
@@ -143,7 +144,8 @@ export function townGuildhallRole(doc: VectorCityDocument): EnclosedGuildRole | 
   const town = buildPopulationFacilityRequests(population, {
     period: doc.context.historicalPeriod,
     port: !!doc.site?.descriptor?.burg.port,
-    culture: vectorTownCulture(vectorTownProfile(doc))
+    culture: vectorTownCulture(vectorTownProfile(doc)),
+    mining: vectorMiningTown(doc)
   }).requests.find(r => r.id.endsWith(":guild:town"));
   return /^trade-hall\.guild-enclosed\.([a-z-]+)$/.exec(town?.asset.bvModel?.id ?? "")?.[1] as
     | EnclosedGuildRole
