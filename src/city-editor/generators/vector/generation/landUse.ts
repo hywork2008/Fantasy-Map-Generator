@@ -10,7 +10,14 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandUse, VectorLandUseClass, VectorLandUseKind } from "@/city-editor/types/vector/landUse";
 import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "@/types/biome";
-import { unpinched, vectorCountryside, vectorForestSettings, vectorLandscapeClimate, vectorTreesGrow } from "./forest";
+import {
+  mendedPieces,
+  unpinched,
+  vectorCountryside,
+  vectorForestSettings,
+  vectorLandscapeClimate,
+  vectorTreesGrow
+} from "./forest";
 import { vectorFurlongs } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
 import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
@@ -155,9 +162,9 @@ const inFrame = (regions: VectorPolygon[], half: number): VectorPolygon[] => {
   return regions.map(r => ({ outer: r.outer.map(clamp), holes: r.holes.map(h => h.map(clamp)) }));
 };
 
-const clean = (regions: VectorPolygon[]) =>
+const clean = (regions: VectorPolygon[], split: (region: VectorPolygon) => VectorPolygon[]) =>
   regions
-    .flatMap(unpinched)
+    .flatMap(split)
     .filter(
       r => regionArea(r) >= MIN_ZONE_M2 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))
     );
@@ -215,11 +222,15 @@ export function raiseVectorLandUse(
     [unploughed, ungrazed] = slope ? steepGround(slope, countryside, [ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE]) : [[], []],
     steepFor: Partial<Record<VectorLandUseKind, VectorPolygon[]>> = { arable: unploughed, pasture: ungrazed };
   let taken: VectorPolygon[] = [];
+  const split = doc.context.townPlan?.vacant?.length ? mendedPieces : unpinched;
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
     if (!ground.length) return;
     const steep = steepFor[kind] ?? [],
       kept = regionBoolean(open, ground, "intersection"),
-      regions = clean(regionBoolean(kept, [...taken, ...steep], "difference").filter(x => x.outer.length >= 3));
+      regions = clean(
+        regionBoolean(kept, [...taken, ...steep], "difference").filter(x => x.outer.length >= 3),
+        split
+      );
     if (!regions.length) return;
     zones.set(kind, [...(zones.get(kind) ?? []), ...regions]);
     taken = regionBoolean([...taken, ...regions], [], "union");
@@ -233,7 +244,7 @@ export function raiseVectorLandUse(
   // A wet land mows what it does not plough round the town.
   claim("meadow", reach(town, r.meadowTown, box, townAll));
   claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : reach(town, r.pasture, box, townAll));
-  const wild = clean(regionBoolean(countryside, taken, "difference"));
+  const wild = clean(regionBoolean(countryside, taken, "difference"), split);
   if (wild.length) zones.set("wild", wild);
   if (!zones.size) return doc;
   const half = doc.frame.extentMeters / 2;

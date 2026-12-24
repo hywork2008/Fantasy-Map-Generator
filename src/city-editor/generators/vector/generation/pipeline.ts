@@ -114,6 +114,7 @@ import { isCompoundSkeleton, vectorSettlementGroupOf } from "./settlementGroup";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
 import { clipVectorDomainToWall, raiseVectorRibbonLand, vectorFacilityLand, vectorRibbonShortfall } from "./suburbs";
 import { raiseTownGuildhall, townGuildhallRole } from "./townGuildhall";
+import { raiseTownRoadside } from "./townOutskirts";
 import {
   isVectorWallShape,
   VECTOR_WALL_WIDTH_METERS,
@@ -1809,12 +1810,13 @@ function skeleton(
     joinVectorGenerationAnchors(doc, all);
   }
   timed("road-materialization");
+  let roadside: VectorPolygon[] = [];
   if (patches) {
     // The town after its main roads: the castle at its edge, its land and streets, its civic centre.
     rebuildRoadGraph(doc);
     siteCastle();
     const hill = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-    layIrregularTown(
+    roadside = layIrregularTown(
       doc,
       hill?.kind === "castle-landform" ? [castleLandformFootprint(hill, 4)] : [],
       settings.port ? quayWater() : [],
@@ -2114,6 +2116,10 @@ function skeleton(
     // Dwellings the interior cannot hold lengthen the ribbon, which keeps a barbican's reach in its era (W2).
     // The interior is counted at the storeys its houses take: a tradition without varied heights builds every house
     // at its period's standard (docs/analytics/ce-meshless-fmg-20261205.md, L).
+    // A town in uneven blocks lines its main roads with the blocks beside them instead, unless its growth plan (P9b)
+    // lays out the roadside.
+    const ownRoadside = patches && !doc.site?.descriptor?.urbanMorphology;
+    if (ownRoadside) doc = raiseTownRoadside(doc, roadside);
     const period = doc.context.historicalPeriod ?? "ageOfExploration",
       shortfall = vectorRibbonShortfall(
         doc,
@@ -2130,15 +2136,17 @@ function skeleton(
         ),
         !!settings.wallShare
       );
-    const ribbon = raiseVectorRibbonLand(
-      doc,
-      !!faubourg.added,
-      shortfall.dwellings,
-      barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
-      shortfall.riverside,
-      !!settings.wallShare,
-      shortfall.works
-    );
+    const ribbon = ownRoadside
+      ? { document: doc, unplacedLength: 0 }
+      : raiseVectorRibbonLand(
+          doc,
+          !!faubourg.added,
+          shortfall.dwellings,
+          barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
+          shortfall.riverside,
+          !!settings.wallShare,
+          shortfall.works
+        );
     doc = ribbon.document;
     if (ribbon.unplacedLength > 0)
       diagnostics.push({

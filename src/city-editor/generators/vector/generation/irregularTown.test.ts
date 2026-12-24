@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
-import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { measureUnwalledTown } from "@/city-editor/generators/vector/validation/unwalledTownMetrics";
 import type { Point } from "@/city-editor/types/primitives";
@@ -111,6 +113,44 @@ describe("an unwalled town", () => {
     expect(twice.environment!.features["feature:civic-plaza"].boundary).toEqual(
       once.environment!.features["feature:civic-plaza"].boundary
     );
+  }, 60_000);
+
+  it("thins out at its edge and gives the ground its houses leave back to the fields", () => {
+    const skeleton = generateVectorSkeleton(townInput("b", 2000), { ...DEFAULT_VECTOR_GENERATION, seed: "b" }).document,
+      settings = {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities" as const,
+        population: 2000,
+        plotFabric: "compact-medium-v2" as const
+      },
+      city = generateVectorUrban(skeleton, settings),
+      vacant = city.context.townPlan!.vacant ?? [],
+      houses = vectorOccupiedSites({ ...city, placements: {} }, "reserved");
+    expect(validateVectorDocument(city)).toEqual([]);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+    expect(vacant.reduce((n, p) => n + regionArea(p), 0)).toBeGreaterThan(1000);
+    expect(regionsOverlap(vacant, houses, 1e-3)).toBe(false);
+    // The fields come up to the houses.
+    expect(
+      regionsOverlap(
+        vacant,
+        (city.environment!.landUse?.zones ?? []).flatMap(z => z.regions),
+        100
+      )
+    ).toBe(true);
+    // A row of houses beyond the town, on the main roads only.
+    const outside = houses.filter(h => !regionsOverlap([h], city.site!.edge!, 1e-3)),
+      main = Object.values(city.paths)
+        .filter(p => p.role === "road" && !p.id.startsWith("auto-street:"))
+        .map(p => samplePath(p).map(q => q.point));
+    expect(outside.length).toBeGreaterThan(0);
+    for (const h of outside)
+      expect(Math.min(...main.map(l => Math.min(...h.outer.map(q => nearestOnPolyline(q, l).dist))))).toBeLessThan(16);
+    // Generated again on its own document, the land given back is worked out afresh.
+    const again = generateVectorUrban(city, settings);
+    expect(validateVectorDocument(again)).toEqual([]);
+    expect(again.urban!.baseContext.townPlan!.vacant).toBeUndefined();
+    expect(again.context.townPlan!.vacant!.length).toBeGreaterThan(0);
   }, 60_000);
 
   it("takes the round town when a wall is picked after all", () => {

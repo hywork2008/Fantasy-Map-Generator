@@ -61,6 +61,7 @@ import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";
 import { vectorTownExtent } from "./townExtent";
+import type { TownOutskirts } from "./townOutskirts";
 import { perimeterHouseDwellings } from "./urbanCapacity";
 import { nearestRoadAnchor } from "./urbanPacking";
 import { vectorUrbanAlgorithm } from "./urbanState";
@@ -1706,6 +1707,40 @@ export function pruneUnusedDistrictStreets(
   return { streets: prunedStreets, mouths: prunedMouths, oldToNew };
 }
 
+/** Lanes of a street block a door opens onto, or that lead from one of those to a street. */
+function usedLanes(
+  cell: CellPlan,
+  houses: readonly { entrance: number[] }[],
+  origin: Point,
+  doorLines: ReadonlySet<string>,
+  detached: readonly Point[][]
+): Set<number> {
+  const at = (p: Point, lane: number) => nearestOnPolyline(p, cell.lanes[lane].points).dist,
+    used = new Set<number>(),
+    doors = houses.map((h): Point => [origin[0] + h.entrance[2] / 100, origin[1] + h.entrance[3] / 100]);
+  cell.lanes.forEach(({ points }, i) => {
+    if (
+      doorLines.has(`${cell.id}~l${i}`) ||
+      doors.some(p => at(p, i) <= 0.5) ||
+      detached.some(
+        d =>
+          d.length === points.length && d.every((p, k) => Math.hypot(p[0] - points[k][0], p[1] - points[k][1]) <= 0.02)
+      )
+    )
+      used.add(i);
+  });
+  for (const i of used)
+    for (const end of [0, 1] as const) {
+      if (cell.attachments.some(a => a.lane === i && a.end === end)) continue;
+      const p = end === 0 ? cell.lanes[i].points[0] : cell.lanes[i].points.at(-1)!;
+      // Joining a growing set: a lane added here is followed in its turn.
+      cell.lanes.forEach((_, j) => {
+        if (j !== i && at(p, j) <= 0.1) used.add(j);
+      });
+    }
+  return used;
+}
+
 export function placeVectorPerimeterHouses(
   doc: VectorCityDocument,
   plan: VectorPerimeterPlan,
@@ -1736,7 +1771,11 @@ export function placeVectorPerimeterHouses(
     region: (polygon: Point[], spare?: boolean) => string | undefined;
     budget: Record<string, number>;
     reach: (polygon: Point[]) => number;
-  }
+  },
+  /** The edge of an unwalled town in uneven blocks (docs/plan/ce-meshless-unwalled-irregular-town.md §5.6): its build
+   * order, and its street blocks without a house, which are not recorded; `keepsCell` names those kept all the same
+   * (a park). */
+  outskirts?: TownOutskirts & { keepsCell: (cellId: string) => boolean }
 ): { dwellings: number; houses: number } {
   // A detached line stays detached only where the plan drew the same line again; anything else is refused,
   // because the plan's new line would run beside or across the user's road.
@@ -1846,6 +1885,8 @@ export function placeVectorPerimeterHouses(
           d = Math.hypot(c[0] - centre[0], c[1] - centre[1]),
           beyondWall = !!wall && cells.has(h.cellId) && !cellInside(h.cellId),
           spread = beyondWall ? Math.min(1, Math.max(0, d - reach) / outward) : Math.min(1, d / reach);
+        if (outskirts && cells.has(h.cellId))
+          return [h, outskirts.rank(h.districtId, h.polygon, cellInside(h.cellId), h.draw)] as const;
         return [h, (1 - CENTRE_WEIGHT) * h.draw + CENTRE_WEIGHT * spread] as const;
       })
     );
@@ -1892,10 +1933,12 @@ export function placeVectorPerimeterHouses(
     // (pre-acceptance U3).
     // A town that grows by its growth plan builds its outside budget first (P9e-2).
     beyond = (h: (typeof plan.houses)[number]) =>
-      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? (budgeted(h) ? -1 : 1) : 0,
+      (wall || edge) && cells.has(h.cellId) && !cellInside(h.cellId) ? (budgeted(h) ? -1 : outskirts ? 0 : 1) : 0,
     // A burgage rear house (B5) comes after every front house on its side of the wall: the yards fill up only once
     // the fronts are built (the burgage cycle). Compact lots have none, so their order is as it was.
-    rear = (h: (typeof plan.houses)[number]) => (h.rear ? 1 : 0),
+    // The blocks an unwalled town surrounds fill their yards before it builds farther out from its streets.
+    rear = (h: (typeof plan.houses)[number]) =>
+      h.rear && outskirts?.depth(h.districtId, h.polygon) !== undefined ? 1 : h.rear && !outskirts ? 1 : 0,
     order = plan.houses
       .filter(h => !h.outbuilding)
       .sort((a, b) => beyond(a) - beyond(b) || rear(a) - rear(b) || rank.get(a)! - rank.get(b)! || a.draw - b.draw);
@@ -2068,16 +2111,26 @@ export function placeVectorPerimeterHouses(
     )
   );
   const doorLines = new Set([...directDoorLines].map(l => l.replace(/~[sl]\d+$/, "")));
-  const streetRemaps = new Map<string, Map<number, number>>();
+  const streetRemaps = new Map<string, Map<number, number>>(),
+    laneRemaps = new Map<string, Map<number, number>>(),
+    /** The lines of a record the user moved to paths. */
+    detachedOf = (owner: string): Point[][] =>
+      (detachedLines[owner] ?? []).flatMap(dl => {
+        const source = doc.paths[dl.pathId]?.source;
+        return source?.kind === "curve" ? [[source.segments[0].from, ...source.segments.map(s => s.to)]] : [];
+      });
   for (const district of plan.districts) {
     const origin = roundedOrigin(district.outline),
       outline = packPoints(district.outline, origin);
+    // So does one at the edge of an unwalled town in uneven blocks: it goes back to the fields.
+    const open = !!outskirts?.open(district.id);
     // Beyond the wall a street block stands only where it holds a house (gate-ribbon plan W2): the roadside land
     // laid out for a shortfall that the interior met after all is not drawn as empty blocks and lanes.
     const kept = district.cells.filter(
       c =>
         cells.has(c.id) &&
-        (cellInside(c.id) ||
+        ((cellInside(c.id) && !open) ||
+          !!outskirts?.keepsCell(c.id) ||
           facilityCells.has(c.id) ||
           doorLines.has(c.id) ||
           !!adopted.get(c.id)?.length ||
@@ -2086,24 +2139,37 @@ export function placeVectorPerimeterHouses(
     );
     if (
       !kept.length &&
-      !district.cells.some(c => cells.has(c.id) && cellInside(c.id)) &&
+      (open || !district.cells.some(c => cells.has(c.id) && cellInside(c.id))) &&
       !detachedLines[district.id]?.length &&
       !doorLines.has(district.id)
     )
       continue;
-    const meaningfulCells = kept.filter(
-      c =>
-        facilityCells.has(c.id) ||
-        doorLines.has(c.id) ||
-        !!adopted.get(c.id)?.length ||
-        !!cleared[c.id]?.length ||
-        !!detachedLines[c.id]?.length ||
-        (cellInside(c.id) && Math.abs(polygonArea(c.ring)) >= MIN_OPEN_CELL_AREA_M2)
+    // The lanes and streets of such a block are kept where a door opens onto them, not round its outline.
+    const lanesKept = new Map(
+      open
+        ? kept.map(c => [
+            c.id,
+            usedLanes(c, adopted.get(c.id) ?? [], origins.get(c.id)!, directDoorLines, detachedOf(c.id))
+          ])
+        : []
     );
+    const meaningfulCells = open
+      ? []
+      : kept.filter(
+          c =>
+            facilityCells.has(c.id) ||
+            doorLines.has(c.id) ||
+            !!adopted.get(c.id)?.length ||
+            !!cleared[c.id]?.length ||
+            !!detachedLines[c.id]?.length ||
+            (cellInside(c.id) && Math.abs(polygonArea(c.ring)) >= MIN_OPEN_CELL_AREA_M2)
+        );
     const requiredStreets = new Set<number>();
     for (let i = 0; i < district.streets.length; i++) {
       if (directDoorLines.has(`${district.id}~s${i}`)) requiredStreets.add(i);
     }
+    for (const c of kept)
+      for (const a of c.attachments) if (lanesKept.get(c.id)?.has(a.lane)) requiredStreets.add(a.street);
     // Keep streets that any adopted house's entrance opens onto.
     for (const c of kept) {
       const cellOrigin = origins.get(c.id);
@@ -2118,10 +2184,7 @@ export function placeVectorPerimeterHouses(
       }
     }
     // Keep streets corresponding to user-detached lines so continuation keeps their indices intact.
-    for (const dl of detachedLines[district.id] ?? []) {
-      const path = doc.paths[dl.pathId],
-        pts =
-          path?.source.kind === "curve" ? [path.source.segments[0].from, ...path.source.segments.map(s => s.to)] : [];
+    for (const pts of detachedOf(district.id)) {
       if (pts.length >= 2) {
         const match = district.streets.findIndex(
           s =>
@@ -2161,18 +2224,23 @@ export function placeVectorPerimeterHouses(
         offsets.push(coords.length / 2);
         coords.push(...h.ring);
       }
+      const kept = lanesKept.get(cell.id),
+        laneOf = new Map(cell.lanes.flatMap((_, i) => (!kept || kept.has(i) ? [i] : [])).map((i, n) => [i, n])),
+        lanes = cell.lanes.filter((_, i) => laneOf.has(i));
+      if (kept) laneRemaps.set(cell.id, laneOf);
       const remappedAttachments = cell.attachments.flatMap(a => {
-        const ni = pruned.oldToNew.get(a.street);
-        return ni === undefined ? [] : [{ ...a, street: ni }];
+        const ni = pruned.oldToNew.get(a.street),
+          lane = laneOf.get(a.lane);
+        return ni === undefined || lane === undefined ? [] : [{ ...a, lane, street: ni }];
       });
       const value: Omit<VectorFabricCell, "hash"> = {
         id: cell.id,
         districtId: district.id,
         origin: cellOrigin,
         ring: rings.get(cell.id)!,
-        lanes: packLines(cell.lanes, cellOrigin),
+        lanes: packLines(lanes, cellOrigin),
         attachments: remappedAttachments,
-        mouths: cell.mouths,
+        mouths: cell.mouths.flatMap(m => (laneOf.has(m.lane) ? [{ ...m, lane: laneOf.get(m.lane)! }] : [])),
         houses: {
           offsets,
           coords,
@@ -2183,7 +2251,7 @@ export function placeVectorPerimeterHouses(
         },
         detached: [],
         ...(cleared[cell.id]?.length ? { cleared: [...cleared[cell.id]] } : {}),
-        ...(detachedLines[cell.id]?.length ? { detachedLines: carried(cell.id, cell.lanes) } : {}),
+        ...(detachedLines[cell.id]?.length ? { detachedLines: carried(cell.id, lanes) } : {}),
         inside: cellInside(cell.id),
         ...(cell.plots ? { plots: packedPlots(cell.plots, cellOrigin, cell.drains) } : {})
       };
@@ -2195,10 +2263,10 @@ export function placeVectorPerimeterHouses(
     if (!p.building) continue;
     for (const e of p.building.entrances) {
       if (!e.fabricLine) continue;
-      const m = /^(.+)~s(\d+)$/.exec(e.fabricLine);
+      const m = /^(.+)~([sl])(\d+)$/.exec(e.fabricLine);
       if (!m) continue;
-      const ni = streetRemaps.get(m[1])?.get(Number(m[2]));
-      if (ni !== undefined) e.fabricLine = `${m[1]}~s${ni}`;
+      const ni = (m[2] === "s" ? streetRemaps : laneRemaps).get(m[1])?.get(Number(m[3]));
+      if (ni !== undefined) e.fabricLine = `${m[1]}~${m[2]}${ni}`;
     }
   }
   for (const [owner, list] of Object.entries(detachedLines))

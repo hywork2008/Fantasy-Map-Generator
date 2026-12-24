@@ -66,6 +66,7 @@ import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";
 import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
+import { townEdgeLand, townOutskirts, withoutBackStreets } from "./townOutskirts";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import {
   createUrbanPacker,
@@ -320,12 +321,14 @@ function* vectorUrbanSteps(
   }
   if (!doc.site || !doc.generation || doc.generation.inputRevision !== doc.revision)
     throw new Error("urban-skeleton-required");
+  if (doc.context.townPlan) delete doc.context.townPlan.vacant;
   const baseGeneration = structuredClone(continuation?.baseGeneration ?? doc.generation),
     baseConnections = structuredClone(continuation?.baseConnections ?? doc.connections),
     baseContext = structuredClone(continuation?.baseContext ?? doc.context),
     basePaths = Object.keys(doc.paths).filter(id => !continuation?.ownedPaths.includes(id)),
     manual = Object.keys(doc.placements).filter(id => !continuation?.retainedPlacements.includes(id)),
     reasons: string[] = [];
+  if (baseContext.townPlan) delete baseContext.townPlan.vacant;
   timed("source-validation-and-clone");
   const sourceSite = structuredClone(doc.site),
     required =
@@ -718,6 +721,10 @@ function* vectorUrbanSteps(
     }) as PerimeterCellResult[];
     organic = joinPerimeterPlan(doc, assemblePerimeterDistricts(streets, cells), settings);
   }
+  // The edge of a town in uneven blocks turns its back on the fields: no street runs along them.
+  const outskirts =
+    organic && doc.context.townPlan && !walls.length ? townOutskirts(doc, organic.districts) : undefined;
+  if (organic && outskirts) organic = { ...organic, districts: withoutBackStreets(organic.districts, outskirts) };
   const adoptLane = (
     points: Point[],
     anchor: (typeof laneCandidates)[number]["anchor"],
@@ -796,7 +803,7 @@ function* vectorUrbanSteps(
       shanty: wantsShanty(doc),
       cityRadiusMeters: openWards ? radius : radius * 0.65
     });
-  const districts = planned.map(({ core: _core, ...d }) => {
+  let districts = planned.map(({ core: _core, ...d }) => {
     const ward = wards.get(d.id);
     return ward ? { ...d, ...ward } : d;
   });
@@ -932,6 +939,7 @@ function* vectorUrbanSteps(
       budget: growthBudget,
       reach: (polygon: Point[]) => wallDistance(polygonCentroid(polygon))
     };
+  const districtOfCell = new Map(organic?.districts.flatMap(d => d.cells.map(c => [c.id, d.id] as const)));
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric);
     const placed = placeVectorPerimeterHouses(
@@ -955,9 +963,18 @@ function* vectorUrbanSteps(
         (residential || villageFabric || wards.get(id)?.ward !== "park") &&
         // The market ground inside the main gate of a town with approach commerce stays open (P9f).
         !inMarketFunnel(commercePlan, polygon) &&
-        suburbanLots(id, polygon, residential, spare),
+        (outskirts && !growth
+          ? // Its edge thins out by its own rules; the stench of the tanners' yards keeps houses off as elsewhere.
+            suburbanLots(id, polygon, true, spare) &&
+            (residential || outskirts.keeps(districtOfCell.get(id) ?? "", polygon, inside(polygonCentroid(polygon))))
+          : suburbanLots(id, polygon, residential, spare) &&
+            (residential ||
+              !outskirts ||
+              !inside(polygonCentroid(polygon)) ||
+              outskirts.keeps(districtOfCell.get(id) ?? "", polygon, true))),
       facilityCells,
-      growth
+      growth,
+      outskirts && { ...outskirts, keepsCell: id => wards.get(id)?.ward === "park" }
     );
     reattachFabricEntrances(doc);
     housingAttempts = organic.houses.length;
@@ -993,6 +1010,18 @@ function* vectorUrbanSteps(
   }
   if (run?.profile) run.profile.housingMs = performance.now() - housingStarted;
   timed("housing-placement");
+  // The edge's street blocks left without a house go back to the fields, their parcels with them.
+  if (outskirts && organic && doc.fabric) {
+    const land = townEdgeLand(doc, organic.districts, outskirts, blocks, id => wards.get(id)?.ward === "park"),
+      { vacant } = land,
+      outlines = new Map(land.parcels.map(b => [b.id, b.outer]));
+    blocks = land.parcels;
+    districts = districts.flatMap(d => {
+      const outer = outlines.get(d.id);
+      return outer ? [{ ...d, polygon: { ...d.polygon, outer } }] : [];
+    });
+    if (vacant.length) doc.context.townPlan = { ...doc.context.townPlan!, vacant };
+  }
   const all = [...manual, ...facilities, ...ownedPlacements.filter(id => !facilities.includes(id))].sort(
     (a, b) => Number(inside(doc.placements[b].position)) - Number(inside(doc.placements[a].position))
   );
@@ -1042,7 +1071,7 @@ function* vectorUrbanSteps(
       .filter(c => !!c.inside === inner)
       .reduce((n, c) => n + c.houses.dwellings.reduce((m, d, i) => m + (c.detached.includes(i) ? 0 : d), 0), 0);
   const residualLand = organic
-    ? vectorPerimeterResidual(doc, organic.blocks)
+    ? vectorPerimeterResidual(doc, blocks)
     : deriveVectorBlocks(doc, protectedRegions).map(b => ({ outer: b.outer, holes: b.holes }));
   timed("residual-land");
   doc.site = sourceSite;

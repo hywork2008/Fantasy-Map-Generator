@@ -43,6 +43,8 @@ export interface TownPatchPlan {
   patches: TownPatch[];
   /** Streets between the town's patches, main roads left out. */
   streets: [Point, Point][];
+  /** Land beside the main roads just beyond the town, for the row of houses there (§5.6). */
+  roadside: VectorPolygon[];
 }
 export interface TownPatchInput {
   seed: string;
@@ -80,6 +82,12 @@ const ROAD_PULL = 0.72;
 const BANK_PENALTY_METERS = 70;
 /** Unevenness of the town's edge: each patch's cost varies by up to this share either way. */
 const EDGE_NOISE = 0.15;
+/** Share of its land a patch with a side on the open country counts for: its houses keep to its streets (§5.6). */
+const EDGE_LAND_SHARE = 0.85;
+/** The row beyond the town reaches out this far, and this share of the town's radius, more or less by `ROADSIDE_NOISE`. */
+const ROADSIDE_METERS = 40;
+const ROADSIDE_SHARE = 0.35;
+const ROADSIDE_NOISE = 0.5;
 const MIN_PATCH_M2 = 500;
 /** A patch mostly in the water is no block, but a strip of shore is: a port stands on it. */
 const LEAST_DRY_SHARE = 0.12;
@@ -314,12 +322,16 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
       .sort((a, b) => a.d - b.d)[0];
   if (!start || start.d === Infinity) throw new Error("town-patches");
   frontier.set(start.i, 0);
-  let held = 0;
+  /** What the town holds, its edge counted for the houses it keeps. */
+  const held = () =>
+    taken.reduce(
+      (n, i) => n + cells[i]!.area * (neighbours[i].some(j => !inTown.has(j) && usable(j)) ? EDGE_LAND_SHARE : 1),
+      0
+    );
   const take = (i: number) => {
     frontier.delete(i);
     taken.push(i);
     inTown.add(i);
-    held += cells[i]!.area;
     for (const j of neighbours[i])
       if (!inTown.has(j) && !frontier.has(j) && usable(j)) {
         // The town reaches another bank along a road over the bridge, not by a patch facing it across the water.
@@ -327,11 +339,28 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
         frontier.set(j, cost(j));
       }
   };
-  while (frontier.size && held < input.areaMeters2)
+  while (frontier.size && held() < input.areaMeters2)
     take([...frontier].reduce((a, b) => (b[1] < a[1] || (b[1] === a[1] && b[0] < a[0]) ? b : a))[0]);
   // No open country inside the town.
   for (let i = 0; i < cells.length; i++)
     if (!inTown.has(i) && usable(i) && neighbours[i].length && neighbours[i].every(j => inTown.has(j))) take(i);
+
+  // Beyond the town, the patches beside its main roads, one after another out along them.
+  const roadside: number[] = [],
+    edge = taken.flatMap(i => cells[i]!.corners.map(v => vertices[v]));
+  for (const queue = taken.filter(i => onRoad[i]), seen = new Set(queue); queue.length; ) {
+    const i = queue.shift()!;
+    for (const j of neighbours[i]) {
+      if (seen.has(j) || inTown.has(j) || !onRoad[j] || !usable(j)) continue;
+      seen.add(j);
+      const reach =
+        (ROADSIDE_METERS + ROADSIDE_SHARE * radius) *
+        (1 + (2 * makeRng(`${input.seed}:town-roadside:${j}`)() - 1) * ROADSIDE_NOISE);
+      if (Math.min(...edge.map(p => distance(p, cells[j]!.centre))) > reach) continue;
+      roadside.push(j);
+      queue.push(j);
+    }
+  }
 
   // The streets run between the town's patches. A stretch cut off from the main roads is joined to them along the
   // town's edge.
@@ -451,6 +480,7 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
         onRoad: onRoad[i]
       };
     }),
-    streets: [...streets.keys()].map(key => runs.get(key)!)
+    streets: [...streets.keys()].map(key => runs.get(key)!),
+    roadside: roadside.flatMap(i => cells[i]!.land)
   };
 }

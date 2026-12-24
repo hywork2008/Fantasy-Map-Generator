@@ -42,7 +42,7 @@ describe("market areas and ships of the meshless editor (feature parity P9k-2)",
     // Along the south-western approach, 20 m off it, outside the town's houses.
     const { document, featureId, stalls } = addVectorMarketArea(city, {
         setting: "street",
-        center: [-260.64, -282.4],
+        center: [-306.3, -321.3],
         widthMeters: 30,
         depthMeters: 24,
         rotationDegrees: -139.6
@@ -64,7 +64,7 @@ describe("market areas and ships of the meshless editor (feature parity P9k-2)",
     expect(() =>
       addVectorMarketArea(document, {
         setting: "street",
-        center: [-260.64, -282.4],
+        center: [-306.3, -321.3],
         widthMeters: 30,
         depthMeters: 24,
         rotationDegrees: -139.6
@@ -73,7 +73,7 @@ describe("market areas and ships of the meshless editor (feature parity P9k-2)",
     expect(() =>
       addVectorMarketArea(city, {
         setting: "hall-front",
-        center: [-260.64, -282.4],
+        center: [-306.3, -321.3],
         widthMeters: 30,
         depthMeters: 24,
         rotationDegrees: -139.6,

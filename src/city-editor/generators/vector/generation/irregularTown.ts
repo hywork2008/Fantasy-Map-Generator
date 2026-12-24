@@ -91,7 +91,8 @@ function unpinched(land: VectorPolygon[]): VectorPolygon[] {
 /**
  * The town laid out along its main roads (docs/plan/ce-meshless-unwalled-irregular-town.md §5): its land in whole
  * uneven blocks, the streets between them, and the square, church and churchyard in blocks of their own. The roads
- * are already laid, and a castle already has its ground. Mutates the document.
+ * are already laid, and a castle already has its ground. Mutates the document; returns the land beside the main roads
+ * just beyond the town.
  */
 export function layIrregularTown(
   doc: VectorCityDocument,
@@ -100,7 +101,7 @@ export function layIrregularTown(
   /** The water its port's quays are built on; none for a town without one. */
   quaySide: VectorPolygon[],
   blocksOf: (doc: VectorCityDocument) => VectorBlock[]
-): void {
+): VectorPolygon[] {
   const site = doc.site!,
     plan = doc.context.townPlan!,
     water = allVectorWater(doc),
@@ -109,7 +110,7 @@ export function layIrregularTown(
     dry = regionBoolean(site.domain, [...water, ...reserved], "difference").reduce((n, p) => n + regionArea(p), 0),
     roads = Object.values(doc.paths).filter(p => p.role === "road"),
     lines = roads.map(r => samplePath(r).map(s => s.point)),
-    { patches, streets } = planTownPatches({
+    { patches, streets, roadside } = planTownPatches({
       seed: doc.recipe.seed,
       hub: site.center,
       roads: lines,
@@ -177,4 +178,5 @@ export function layIrregularTown(
   rebuildRoadGraph(doc);
   const placed = placeTownCivicCentre(doc.context.targetPopulation, plan.civic, patches, blocksOf(doc), site.center);
   seedVectorCivicCentre(doc, plan.civic, townBurial(doc), placed);
+  return roadside;
 }

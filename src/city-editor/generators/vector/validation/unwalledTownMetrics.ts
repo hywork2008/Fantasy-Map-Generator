@@ -18,7 +18,7 @@ export interface UnwalledTownMetrics {
   roadsideShare: number;
   /** K4: land of the street blocks, in hectares. */
   blockHectares: number;
-  /** K5: share of that land in blocks with neither house nor facility. */
+  /** K5: share of that land in blocks with neither house nor facility, parks aside. */
   emptyBlockShare: number;
   houses: number;
 }
@@ -40,6 +40,7 @@ export function measureUnwalledTown(doc: VectorCityDocument): UnwalledTownMetric
       ring: [...p.site.outer, p.site.outer[0]]
     })),
     features = Object.values(doc.environment?.features ?? {}).map(f => [...f.boundary.outer, f.boundary.outer[0]]);
+  const parks = new Set(doc.urban?.parks?.map(p => p.id));
   let area = 0,
     empty = 0;
   for (const cell of Object.values(doc.fabric?.cells ?? {})) {
@@ -66,6 +67,7 @@ export function measureUnwalledTown(doc: VectorCityDocument): UnwalledTownMetric
     }
     area += a;
     const c = polygonCentroid(ring);
+    if (parks.has(cell.id)) continue;
     if (built < a * EMPTY_COVER && !sites.some(s => distance(s.c, c) < Math.sqrt(a) / 2)) empty += a;
   }
   const step = Math.max(1, Math.ceil(houses.length / ORDER_SAMPLES)),

@@ -242,10 +242,16 @@ function validPath(v: RecordValue, legacy: boolean): v is unknown & VectorPath &
 }
 
 /** Strict native codec validation. Missing/unknown references are never repaired here. */
+/** Land as the generation records it: an outline and its holes. */
+const landPolygon = (v: unknown) => {
+  const ring = (r: unknown) => Array.isArray(r) && r.length >= 3 && r.length <= 16000 && r.every(point);
+  return keys(v, ["outer", "holes"], []) && record(v) && ring(v.outer) && Array.isArray(v.holes) && v.holes.every(ring);
+};
 /** The plan of an unwalled town's blocks (docs/plan/ce-meshless-unwalled-irregular-town.md). */
 const townPlan = (v: unknown) =>
-  keys(v, ["kind", "radiusMeters", "civic"], []) &&
+  keys(v, ["kind", "radiusMeters", "civic"], ["vacant"]) &&
   record(v) &&
+  (v.vacant === undefined || (Array.isArray(v.vacant) && v.vacant.length <= 2000 && v.vacant.every(landPolygon))) &&
   v.kind === "patches" &&
   positive(v.radiusMeters) &&
   keys(v.civic, ["plaza", "temple"], ["burial", "capital", "palace"]) &&

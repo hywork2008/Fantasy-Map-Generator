@@ -68,6 +68,27 @@ export function unpinched(region: VectorPolygon): VectorPolygon[] {
   }));
 }
 
+const simple = (r: VectorPolygon) => simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true));
+
+/**
+ * `unpinched`, for ground cut along an unwalled town's thinned edge: its many corners can leave a pinch finer than the
+ * split finds, for which a whole side of the countryside would be dropped. Such a piece is drawn again on whole
+ * centimetres.
+ */
+export function mendedPieces(region: VectorPolygon): VectorPolygon[] {
+  const pieces = unpinched(region);
+  if (pieces.every(simple)) return pieces;
+  const whole = (ring: Point[]) =>
+    ring.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
+  try {
+    return regionBoolean([{ outer: whole(region.outer), holes: region.holes.map(whole) }], [], "union").flatMap(
+      unpinched
+    );
+  } catch {
+    return pieces;
+  }
+}
+
 /** Quads along a line, `width` wide: the mesh editor's corridor clearances. */
 function corridor(line: Point[], width: number): VectorPolygon[] {
   const half = width / 2,
@@ -151,9 +172,13 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
     },
     { bands } = vectorApproachBands(doc),
     glacis = Math.max(STANDARD_GLACIS_METERS, ...bands.map(b => b.clearance)),
+    // What an unwalled town's edge gave back to the fields is no longer town (§5.6 of the irregular town's plan).
+    vacant = doc.context.townPlan?.vacant ?? [],
+    townGround = vacant.length
+      ? regionBoolean([...doc.site.domain, ...townLand], vacant, "difference")
+      : [...doc.site.domain, ...townLand],
     keepOut: VectorPolygon[] = [
-      ...doc.site.domain,
-      ...townLand,
+      ...townGround,
       ...allVectorWater(doc),
       ...featureReservations(doc),
       ...castleApproachExclusion(doc)
@@ -175,7 +200,7 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
     ];
   // Sites within the town's land are cut with it already: only the others go to the kernel (most are houses). A site
   // lies within a piece of it when the piece holds its vertices and no edge of the piece reaches the site's box.
-  const town = [...doc.site.domain, ...townLand].map(polygon => ({
+  const town = townGround.map(polygon => ({
       box: boxOf(polygon.outer),
       probe: regionProbe(polygon)
     })),
@@ -195,7 +220,7 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
   const land = (cut: VectorPolygon[]) =>
     // A piece pinched where pieces of town meet at a corner is split there, not dropped (roadside village V6).
     regionBoolean([frame], cut, "difference")
-      .flatMap(unpinched)
+      .flatMap(vacant.length ? mendedPieces : unpinched)
       .filter(
         r =>
           regionArea(r) >= MIN_REGION_M2 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true))

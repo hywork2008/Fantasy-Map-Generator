@@ -188,6 +188,8 @@ export interface VectorCityDocument {
       kind: "patches";
       radiusMeters: number;
       civic: import("./generation").VectorCivicOptions;
+      /** Land at the town's edge its houses left, given back to the fields by the urban pass. */
+      vacant?: import("./generation").VectorPolygon[];
     };
     /** The stronghold a fort's ground was built for (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.2,
      * §13), shown beside its `Relief scale`. Absent: no stronghold ground. */
