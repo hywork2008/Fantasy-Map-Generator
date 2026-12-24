@@ -267,8 +267,16 @@ describe("technologyProgress", () => {
     expect(stagesIn(1500, 11)("cannonFoundry")).toBe("locked");
     // 25 is Hawaiian, a people without iron on any other map.
     expect(stagesIn(1550)(IRON_TOOLS_TECHNOLOGY_ID)).toBe("diffused");
-    // What the path does not list starts as the period has it.
-    expect(stagesIn(1550)("improvedMining")).toBe("diffused");
+    // Going abroad was forbidden in 1635: a later start may have less than an earlier one.
+    expect([1550, 1620, 1700, 1860].map(year => stagesIn(year)("oceanGoingHulls"))).toEqual([
+      "known",
+      "demonstrated",
+      "known",
+      "demonstrated"
+    ]);
+    expect(stagesIn(1550)("fourCourseRotation")).toBe("locked");
+    // After the timelines' end the period decides again.
+    expect(stagesIn(1910)("fourCourseRotation")).toBe("diffused");
   });
 
   it("lists technologies of the graph in the paths, each by ascending years", () => {
@@ -279,6 +287,14 @@ describe("technologyProgress", () => {
         const years = timeline.map(([year]) => year);
         expect(years).toEqual([...new Set(years)].sort((a, b) => a - b));
       }
+  });
+
+  it("dates every technology of the first five eras in Japan's path", () => {
+    const missing = TECHNOLOGY_DEFINITIONS.filter(
+      def => def.era >= 1 && def.era <= 5 && !TECHNOLOGY_PATHS.japanSengoku!.timelines[def.id]
+    ).map(def => def.id);
+    // Magic, which no history dates.
+    expect(missing).toEqual(["arcaneGremlinWarding"]);
   });
 
   it("starts the ironless traditions without iron tools and has them learn iron from a neighbour (iron-distribution.md §5 J-1.8)", () => {

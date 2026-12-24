@@ -591,8 +591,9 @@ function applyIronlessTraditionCap(
 export function getPeriodStartStage(technologyId: string): TechnologyStage {
   const def = getTechnologyDefinition(technologyId);
   if (!def) return "locked";
-  const timeline = getTechnologyPath()?.timelines[technologyId];
-  if (timeline) return getTimelineStage(timeline, simulationContext.currentYear);
+  const { currentYear } = simulationContext;
+  const timeline = getTechnologyPath(currentYear)?.timelines[technologyId];
+  if (timeline) return getTimelineStage(timeline, currentYear);
   return resolveStartStage(def, worldContext.options?.historicalPeriod) ?? "locked";
 }
 
@@ -667,14 +668,20 @@ function resolveStartStage(
 }
 
 /** The live map's own course of technology, where its region has one (docs/plan/technology-path-japan.md §4.1). */
-function getTechnologyPath(): TechnologyPath | undefined {
-  return TECHNOLOGY_PATHS[getEconomyRegionProfile()];
+function getTechnologyPath(year: number): TechnologyPath | undefined {
+  const path = TECHNOLOGY_PATHS[getEconomyRegionProfile()];
+  return path && year < path.until ? path : undefined;
+}
+
+/** Whether the map's region has its own course of technology, so that the period's own tables may run ahead of it. */
+export function followsTechnologyPath(year = simulationContext.currentYear): boolean {
+  return getTechnologyPath(year) !== undefined;
 }
 
 /** The stage a state starts with in the year: by the map's path, or by its period and the state's own bias. */
 function resolveStateStartStage(def: TechnologyDefinition, stateId: number, year: number): TechnologyStage | undefined {
   const period = worldContext.options?.historicalPeriod;
-  const path = getTechnologyPath();
+  const path = getTechnologyPath(year);
   const timeline = path?.timelines[def.id];
   if (timeline) return getTimelineStage(timeline, year);
   const start = applyMaritimeStartBias(def, resolveStartStage(def, period), stateId);
