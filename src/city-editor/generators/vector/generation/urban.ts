@@ -66,6 +66,7 @@ import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";
 import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
+import { trimTownDeadEnds } from "./townDeadEnds";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
 import { townEdgeLand, townOutskirts, withBackStreets } from "./townOutskirts";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
@@ -982,6 +983,7 @@ function* vectorUrbanSteps(
       outskirts && { ...outskirts, keepsCell: id => wards.get(id)?.ward === "park" }
     );
     reattachFabricEntrances(doc);
+    if (outskirts) trimTownDeadEnds(doc, outskirts);
     housingAttempts = organic.houses.length;
     remaining -= placed.dwellings;
     housingStop = remaining > 0 ? "frontage" : "demand-met";

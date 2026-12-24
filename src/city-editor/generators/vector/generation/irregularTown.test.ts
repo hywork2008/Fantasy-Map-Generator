@@ -4,6 +4,7 @@ import obern from "@/city-editor/data/fixtures/obern-20261027.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import {
   containsRegion,
   regionArea,
@@ -203,6 +204,37 @@ describe("an unwalled town", () => {
     expect(parks.length).toBeGreaterThan(0);
     expect(regionsOverlap(parks, city.context.townPlan!.vacant!, 1e-3)).toBe(false);
     expect(verifyCeImportFidelity(city).ok).toBe(true);
+  }, 60_000);
+
+  it("runs no street out into the fields past the last house on it", () => {
+    const skeleton = generateVectorSkeleton(townInput("b", 2000), { ...DEFAULT_VECTOR_GENERATION, seed: "b" }).document,
+      city = generateVectorUrban(skeleton, {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities",
+        population: 2000,
+        plotFabric: "compact-medium-v2"
+      }),
+      fabric = city.fabric!,
+      vacant = city.context.townPlan!.vacant!.map(v => [...v.outer, v.outer[0]]),
+      buildings = vectorOccupiedSites(city, "reserved").map(b => [...b.outer, b.outer[0]]),
+      lines = [
+        ...Object.values(fabric.districts).flatMap(d =>
+          d.streets.widths.map((_, i) => unpackLine(d.streets, i, d.origin))
+        ),
+        ...Object.values(fabric.cells).flatMap(c => c.lanes.widths.map((_, i) => unpackLine(c.lanes, i, c.origin)))
+      ],
+      roads = Object.values(city.paths)
+        .filter(p => p.role === "road")
+        .map(p => samplePath(p).map(q => q.point)),
+      gap = (p: Point, of: Point[][]) => Math.min(...of.map(l => nearestOnPolyline(p, l).dist)),
+      // The ends in the open: by the land given back, on no other line.
+      open = lines.flatMap(l =>
+        [l[0], l.at(-1)!].filter(p => gap(p, vacant) < 5 && gap(p, [...lines.filter(o => o !== l), ...roads]) > 2.5)
+      );
+    expect(validateVectorDocument(city)).toEqual([]);
+    expect(open.length).toBeGreaterThan(0);
+    // A door may stand a little back from the end of its lane.
+    for (const p of open) expect(gap(p, buildings)).toBeLessThan(15);
   }, 60_000);
 
   it("leaves FMG's roads and bridges where they are", () => {

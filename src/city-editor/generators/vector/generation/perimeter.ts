@@ -60,6 +60,7 @@ import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";
+import { drawsPlannedLine } from "./townDeadEnds";
 import { vectorTownExtent } from "./townExtent";
 import type { TownOutskirts } from "./townOutskirts";
 import { perimeterHouseDwellings } from "./urbanCapacity";
@@ -1766,10 +1767,7 @@ function usedLanes(
     if (
       doorLines.has(`${cell.id}~l${i}`) ||
       doors.some(p => at(p, i) <= 0.5) ||
-      detached.some(
-        d =>
-          d.length === points.length && d.every((p, k) => Math.hypot(p[0] - points[k][0], p[1] - points[k][1]) <= 0.02)
-      )
+      detached.some(d => drawsPlannedLine(d, points))
     )
       used.add(i);
   });
@@ -1848,12 +1846,7 @@ export function placeVectorPerimeterHouses(
         line = planned[l.index],
         points =
           path?.source.kind === "curve" ? [path.source.segments[0].from, ...path.source.segments.map(s => s.to)] : [];
-      if (
-        !line ||
-        line.points.length !== points.length ||
-        line.points.some((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]) > 0.02)
-      )
-        throw new Error(`dependency-protected-path:${l.pathId}`);
+      if (!line || !drawsPlannedLine(points, line.points)) throw new Error(`dependency-protected-path:${l.pathId}`);
       return structuredClone(l);
     });
   const heights = vectorHousingHeights(doc),
@@ -2254,11 +2247,7 @@ export function placeVectorPerimeterHouses(
     // Keep streets corresponding to user-detached lines so continuation keeps their indices intact.
     for (const pts of detachedOf(district.id)) {
       if (pts.length >= 2) {
-        const match = district.streets.findIndex(
-          s =>
-            s.points.length === pts.length &&
-            s.points.every((p, idx) => Math.hypot(p[0] - pts[idx][0], p[1] - pts[idx][1]) <= 0.02)
-        );
+        const match = district.streets.findIndex(s => drawsPlannedLine(pts, s.points));
         if (match >= 0) requiredStreets.add(match);
       }
     }
