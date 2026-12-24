@@ -243,6 +243,22 @@ describe("meshless city settings without the mesh editor", () => {
     }
   });
 
+  it("keeps the wall settings' hints while they are in use, and says why when they are not", () => {
+    const ui = mount();
+    try {
+      const hint = (key: string) => ui.field<HTMLElement>(key).title,
+        keys = ["walls", "walledAreaShare", "wallTowerSpacing"];
+      const inUse = keys.map(hint);
+      expect(inUse.every(Boolean)).toBe(true);
+      ui.pick("settlementGroup", "hamlet");
+      expect(new Set(keys.map(hint)).size).toBe(1);
+      ui.pick("settlementGroup", "city");
+      expect(keys.map(hint)).toEqual(inUse);
+    } finally {
+      ui.dispose();
+    }
+  });
+
   it("chooses the settlement group and turns off what the group does not use (burg-group plan §4.3)", () => {
     const ui = mount();
     try {

@@ -8,6 +8,7 @@ import {
   isSimplePolygon,
   nearestOnPolyline,
   pointInPolygon,
+  polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
 import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
@@ -119,6 +120,7 @@ export function placeFacilitiesOnLots(
     draw: h.draw,
     centroid: polygonCentroid(h.polygon),
     hull: convexHull(h.polygon),
+    convex: isConvexRing(h.polygon),
     core: inside(polygonCentroid(h.polygon)),
     box: boxOf(h.polygon)
   }));
@@ -323,9 +325,11 @@ export function placeFacilitiesOnLots(
         // The site lies wholly in the street block: every sample of it falls inside the block's outline.
         const ring = cellRings.get(seed.cellId)!,
           inRing = ringTest(seed.cellId, ring),
-          box = boxOf(hull);
+          box = boxOf(hull),
+          // Every sample of an outline surely inside the block is too.
+          surelyInBlock = ringSurelyInside(hull, ring);
         let covered = true;
-        for (let x = box.minX + SAMPLE_METERS / 2; covered && x < box.maxX; x += SAMPLE_METERS)
+        for (let x = box.minX + SAMPLE_METERS / 2; !surelyInBlock && covered && x < box.maxX; x += SAMPLE_METERS)
           for (let y = box.minY + SAMPLE_METERS / 2; y < box.maxY; y += SAMPLE_METERS) {
             if (!pointInPolygon([x, y], hull)) continue;
             if (!inRing([x, y])) {
@@ -348,6 +352,7 @@ export function placeFacilitiesOnLots(
                 Math.max(a[1], b[1]) + reach < box.minY
               )
                 return false;
+              if (apartFromConvex(a, b, reach, hull)) return false;
               const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
                 n: Point = l
                   ? [(-(b[1] - a[1]) / l) * (lane.widthMeters / 2), ((b[0] - a[0]) / l) * (lane.widthMeters / 2)]
@@ -370,7 +375,7 @@ export function placeFacilitiesOnLots(
         // leaves of them, so the row runs on wall to wall (pre-acceptance U3). Its outline keeps off land taken.
         let site: VectorPolygon = { outer: hull, holes: [] };
         // The samples can miss a corner of the outline across the block's edge, which the whole lots used to hide.
-        if (!ringSurelyInside(hull, ring) && regionsExceed([site], [{ outer: ring, holes: [] }], 0.01)) continue;
+        if (!surelyInBlock && regionsExceed([site], [{ outer: ring, holes: [] }], 0.01)) continue;
         if (
           occupied
             .search(boxOf(site.outer))
@@ -485,6 +490,8 @@ export function placeFacilitiesOnLots(
           }
           area += backRowHits * 250;
         }
+        // A slide that wastes no less than the best one is not taken, whatever its parcel would be.
+        if (best && area >= best.area) continue;
         // On burgage plots the house fronts' leftovers stay yard: joined to the parcel they made slivers and spikes
         // and reached the streets the fronts lie on (B3 lays facilities on whole plots instead).
         if (absorbed.length && !plan.plotFabric) {
@@ -536,7 +543,8 @@ export function placeFacilitiesOnLots(
               l =>
                 !used.has(l.i) &&
                 l.cellId === seed.cellId &&
-                regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5)
+                // A convex lot under the outline by half a square metre is under the parcel, which holds the outline.
+                ((l.convex && under.includes(l)) || regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5))
             );
           if (!cellAllows(seed.cellId, siteBlocked.length, seed.core || spilt)) continue;
           blocked = siteBlocked;
@@ -573,6 +581,42 @@ export function placeFacilitiesOnLots(
       });
   }
   return result;
+}
+
+/** Whether a lot is surely convex: three or four corners, all turning one way (false: unknown). */
+function isConvexRing(ring: Point[]): boolean {
+  if (ring.length > 4) return false;
+  let way = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length],
+      c = ring[(i + 2) % ring.length],
+      turn = Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
+    if (!turn || (way && turn !== way)) return false;
+    way = turn;
+  }
+  return way !== 0;
+}
+
+/** Whether everything within `reach` of the segment ab surely lies outside a convex ring: beyond one of its edges. */
+function apartFromConvex(a: Point, b: Point, reach: number, ring: Point[]): boolean {
+  const way = Math.sign(polygonArea(ring));
+  if (!way) return false;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i],
+      q = ring[(i + 1) % ring.length],
+      dx = q[0] - p[0],
+      dy = q[1] - p[1],
+      least = (reach + 1e-6) * Math.hypot(dx, dy);
+    // Signed distances times the edge's length, positive on the ring's outer side.
+    if (
+      least > 0 &&
+      way * (dx * (a[1] - p[1]) - dy * (a[0] - p[0])) > least &&
+      way * (dx * (b[1] - p[1]) - dy * (b[0] - p[0])) > least
+    )
+      return true;
+  }
+  return false;
 }
 
 /** Lines a facility's front may face: CE streets and lanes (by their fabric ids) and the main roads (by anchor),
