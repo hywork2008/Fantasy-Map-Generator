@@ -360,6 +360,8 @@ export type FoodProcessingGoodLedger = {
   deliveredExport: number;
   /** Household demand that could not be met this cycle. */
   unmetDemand: number;
+  /** What the households took of a brewed drink in the last month: brewed and drunk within it, it leaves no stock to price. */
+  lastMonthDrawn?: number;
   /** Harvest the market's own cells took in and handled, all cycles (docs/plan/grape-season-and-wine-country.md). */
   cellHarvest?: number;
   /** The same in the current production cycle. */

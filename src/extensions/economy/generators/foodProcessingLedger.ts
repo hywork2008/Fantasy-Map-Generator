@@ -589,6 +589,17 @@ export function getMarketDairyDemandPerHead(market: Market, people = getMarketPe
   );
 }
 
+/**
+ * What a month's demand for a good is weighed against when it is priced: its stock, and for a brewed drink what the
+ * households took last month too. Ale and sake are brewed to the month's demand and drunk within it, so their stock
+ * alone is near nothing however well the towns are served, and their markup stood at its ceiling for good
+ * (docs/analytics/sake-price-20261225.md). Before the first month they count as served.
+ */
+export function getPricedSupply(market: Market, goodName: string, stock: number, monthlyDemand: number): number {
+  if (!isBrewedDrink(goodName)) return stock;
+  return stock + (getGoodLedger(market, goodName)?.lastMonthDrawn ?? monthlyDemand);
+}
+
 export function getMonthlyHouseholdDemand(market: Market, goodName: string): number {
   const people = getMarketPeople(market);
   switch (goodName) {
@@ -1144,6 +1155,7 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
     });
   }
   ledger.householdConsumption += consumed;
+  if (isBrewedDrink(goodName)) ledger.lastMonthDrawn = rn(consumed, 4);
   const unmet = Math.max(0, remainingDemand - consumed);
   ledger.unmetDemand += unmet;
   if (isReturnedCaskDrink(goodName) && consumed > 0) {
