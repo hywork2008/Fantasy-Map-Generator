@@ -46,6 +46,13 @@ const sourceFiles = [
   "src/extensions/economy/generators/agriculturalLandUse.ts",
   "src/extensions/economy/generators/cropAcreageShares.ts",
   "src/extensions/economy/generators/goods-generator.ts",
+  // The goods catalogue (crop rows) is split out of goods-generator.ts.
+  "src/extensions/economy/generators/goods/goodsCatalog.ts",
+  "src/extensions/economy/generators/goods/catalogSlice1.ts",
+  "src/extensions/economy/generators/goods/catalogSlice2.ts",
+  "src/extensions/economy/generators/goods/catalogSlice3.ts",
+  "src/extensions/economy/generators/goods/catalogSlice4.ts",
+  "src/extensions/economy/generators/goods/goodsCatalogConstants.ts",
   "src/extensions/economy/generators/floodHazard.ts",
   "src/extensions/economy/generators/foodConstants.ts",
   "src/generators/settlementClearance.ts"
