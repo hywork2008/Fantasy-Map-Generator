@@ -62,6 +62,9 @@ export interface TownPatchInput {
   areaMeters2: number;
   /** Half the map's side: no patch reaches beyond. */
   halfExtentMeters: number;
+  /** Half the side of the map shown, about the origin, when the town is laid out on a wider range: the town keeps to it
+   * while it has room. */
+  shownHalfMeters?: number;
 }
 
 /** Spacing of the patches at the centre, and its growth with the distance from it. */
@@ -80,6 +83,8 @@ const HUB_WELD_METERS = 14;
 /** A patch on a main road is taken as if nearer by this factor; one across the river as if this much farther. */
 const ROAD_PULL = 0.72;
 const BANK_PENALTY_METERS = 70;
+/** One reaching past the map shown, as if this much farther: what is built there is lost to the city. */
+const OFF_MAP_PENALTY_METERS = 150;
 /** Unevenness of the town's edge: each patch's cost varies by up to this share either way. */
 const EDGE_NOISE = 0.15;
 /** Share of its land a patch with a side on the open country counts for: its houses keep to its streets (§5.6). */
@@ -176,7 +181,7 @@ function patchSites(input: TownPatchInput, half: number, spacing: (p: Point) => 
 }
 
 export function planTownPatches(input: TownPatchInput): TownPatchPlan {
-  const { hub, roads } = input,
+  const { hub, roads, shownHalfMeters: shown } = input,
     radius = Math.sqrt(input.areaMeters2 / Math.PI),
     half = Math.min(input.halfExtentMeters, radius * 2.4 + 60),
     local = (p: Point): Point => [p[0] - hub[0], p[1] - hub[1]],
@@ -309,7 +314,10 @@ export function planTownPatches(input: TownPatchInput): TownPatchPlan {
         noise = makeRng(`${input.seed}:town-patch:${i}`)();
       return (
         distance(c.centre, hub) * (onRoad[i] ? ROAD_PULL : 1) * (1 + (2 * noise - 1) * EDGE_NOISE) +
-        (c.bank === hubBank ? 0 : BANK_PENALTY_METERS)
+        (c.bank === hubBank ? 0 : BANK_PENALTY_METERS) +
+        (shown !== undefined && c.ring.some(p => Math.max(Math.abs(p[0]), Math.abs(p[1])) > shown)
+          ? OFF_MAP_PENALTY_METERS
+          : 0)
       );
     };
 

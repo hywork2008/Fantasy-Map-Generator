@@ -36,7 +36,7 @@ import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vec
 import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
 import { packLines, packPoints, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
-import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { gateOpening, junctionSurface, riverBridgeDecks } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing, sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
@@ -87,6 +87,9 @@ interface DistrictPlan {
   streets: FabricLine[];
   mouths: VectorFabricDistrict["mouths"];
   cells: CellPlan[];
+  /** Streets along the open country, by index (`withBackStreets`): no door opens onto one, and it is kept only where it
+   * joins others. */
+  back?: ReadonlySet<number>;
 }
 export interface VectorPerimeterPlan {
   districts: DistrictPlan[];
@@ -1707,6 +1710,47 @@ export function pruneUnusedDistrictStreets(
   return { streets: prunedStreets, mouths: prunedMouths, oldToNew };
 }
 
+/** Houses farther than this from the streets of an unwalled town's edge stand behind its front row. */
+const EDGE_FRONT_METERS = 12;
+/** Lanes meet within this. */
+const LANE_JOIN_METERS = 0.1;
+/** A lane ends on a street within this (`T_JUNCTION_TOLERANCE_M`). */
+const LANE_STREET_METERS = 1.5;
+
+/** Streets the lanes kept lead onto. Lanes joined to one another reach a street along the open country (`back`) only when
+ * they reach no other street or road. */
+function streetsOfLanes(
+  cell: CellPlan,
+  lanes: ReadonlySet<number>,
+  streets: readonly FabricLine[],
+  back: ReadonlySet<number> | undefined
+): Set<number> {
+  const out = new Set<number>(),
+    seen = new Set<number>(),
+    ends = (i: number) => [cell.lanes[i].points[0], cell.lanes[i].points.at(-1)!],
+    meets = (i: number, line: FabricLine, within: number) =>
+      ends(i).some(p => nearestOnPolyline(p, line.points).dist <= within) ||
+      [line.points[0], line.points.at(-1)!].some(p => nearestOnPolyline(p, cell.lanes[i].points).dist <= within);
+  for (const start of lanes) {
+    if (seen.has(start)) continue;
+    const joined = new Set([start]);
+    for (const i of joined)
+      for (const j of lanes) if (!joined.has(j) && meets(i, cell.lanes[j], LANE_JOIN_METERS)) joined.add(j);
+    for (const i of joined) seen.add(i);
+    // A lane can end on a street its record does not name (the end of one a hair off the outline).
+    const reached = streets.flatMap((s, k) =>
+        cell.attachments.some(a => a.street === k && joined.has(a.lane)) ||
+        [...joined].some(i => meets(i, s, LANE_STREET_METERS))
+          ? [k]
+          : []
+      ),
+      fronts = reached.filter(k => !back?.has(k));
+    for (const k of fronts) out.add(k);
+    if (!fronts.length && reached.length && !cell.mouths.some(m => joined.has(m.lane))) out.add(reached[0]);
+  }
+  return out;
+}
+
 /** Lanes of a street block a door opens onto, or that lead from one of those to a street. */
 function usedLanes(
   cell: CellPlan,
@@ -1735,7 +1779,7 @@ function usedLanes(
       const p = end === 0 ? cell.lanes[i].points[0] : cell.lanes[i].points.at(-1)!;
       // Joining a growing set: a lane added here is followed in its turn.
       cell.lanes.forEach((_, j) => {
-        if (j !== i && at(p, j) <= 0.1) used.add(j);
+        if (j !== i && at(p, j) <= LANE_JOIN_METERS) used.add(j);
       });
     }
   return used;
@@ -1810,7 +1854,8 @@ export function placeVectorPerimeterHouses(
       ...Object.keys(doc.connections.nodes).flatMap(id => {
         const junction = junctionSurface(doc, id);
         return junction ? [junction] : [];
-      })
+      }),
+      ...riverBridgeDecks(doc)
     ],
     protectedIndex = new RBush<{ minX: number; minY: number; maxX: number; maxY: number; polygon: VectorPolygon }>();
   protectedIndex.load(protectedLand.map(polygon => ({ ...boxOf(polygon.outer), polygon })));
@@ -1841,7 +1886,7 @@ export function placeVectorPerimeterHouses(
   const lineIndex = new RBush<{ minX: number; minY: number; maxX: number; maxY: number; points: Point[] }>();
   lineIndex.load([
     ...plan.districts
-      .flatMap(d => [...d.streets, ...d.cells.flatMap(c => c.lanes)])
+      .flatMap(d => [...d.streets.filter((_, i) => !d.back?.has(i)), ...d.cells.flatMap(c => c.lanes)])
       .map(l => ({ ...boxOf(l.points), points: l.points })),
     ...Object.values(doc.paths)
       .filter(p => p.role === "road")
@@ -1973,7 +2018,8 @@ export function placeVectorPerimeterHouses(
         : heights.storeys(
             vectorHouseHeightKey(house.cellId, rank.get(house)!),
             house.cellId,
-            cellInside(house.cellId),
+            // Behind the front row of an unwalled town's edge the houses are as low as beyond a wall.
+            cellInside(house.cellId) && (outskirts?.depth(house.districtId, polygon) ?? 0) <= EDGE_FRONT_METERS,
             heightKind(house.cellId)
           ),
       storeys =
@@ -2168,8 +2214,11 @@ export function placeVectorPerimeterHouses(
     for (let i = 0; i < district.streets.length; i++) {
       if (directDoorLines.has(`${district.id}~s${i}`)) requiredStreets.add(i);
     }
-    for (const c of kept)
-      for (const a of c.attachments) if (lanesKept.get(c.id)?.has(a.lane)) requiredStreets.add(a.street);
+    for (const c of kept) {
+      const lanes = lanesKept.get(c.id);
+      if (lanes)
+        for (const street of streetsOfLanes(c, lanes, district.streets, district.back)) requiredStreets.add(street);
+    }
     // Keep streets that any adopted house's entrance opens onto.
     for (const c of kept) {
       const cellOrigin = origins.get(c.id);

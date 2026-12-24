@@ -197,26 +197,14 @@ export function townOutskirts(
   };
 }
 
-/** The districts without the streets that run along the open country behind the houses of the town's edge. */
-export function withoutBackStreets(
+/** The districts with the streets that run along the open country behind the houses of the town's edge marked. */
+export function withBackStreets(
   districts: VectorPerimeterPlan["districts"],
   outskirts: TownOutskirts
 ): VectorPerimeterPlan["districts"] {
   return districts.map(d => {
-    if (!outskirts.open(d.id)) return d;
-    const index = new Map(
-      d.streets.flatMap((s, i) => (outskirts.back(d.id, s.points) ? [] : [i])).map((from, to) => [from, to])
-    );
-    if (index.size === d.streets.length) return d;
-    return {
-      ...d,
-      streets: d.streets.filter((_, i) => index.has(i)),
-      mouths: d.mouths.flatMap(m => (index.has(m.street) ? [{ ...m, street: index.get(m.street)! }] : [])),
-      cells: d.cells.map(c => ({
-        ...c,
-        attachments: c.attachments.flatMap(a => (index.has(a.street) ? [{ ...a, street: index.get(a.street)! }] : []))
-      }))
-    };
+    const back = outskirts.open(d.id) ? d.streets.flatMap((s, i) => (outskirts.back(d.id, s.points) ? [i] : [])) : [];
+    return back.length ? { ...d, back: new Set(back) } : d;
   });
 }
 

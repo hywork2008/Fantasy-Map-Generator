@@ -23,6 +23,12 @@ import { placeTownCivicCentre } from "./townSites";
 
 /** A street between two of the town's blocks: narrower than a main road (`villageArms`' 4 m and up). */
 const PATCH_STREET_METERS = 3.6;
+/** Share of the town's land that is its core: shops and workshops of the town stand on it, those of the outskirts (smiths,
+ * chandlers, glaziers) beyond it. A round town's core is 0.65 of its radius across, 0.42 of its land. */
+const CORE_SHARE = 0.78;
+/** Land the town takes against the round site's, by its plots: a burgage town's blocks of whole plots held its people on
+ * less, a dense one's, its edge thinned, on a little more. */
+const PLOT_LAND_SHARE: Record<string, number> = { burgage: 0.85, "burgage-dense": 1.06 };
 const STREET_PREFIX = "auto-street:";
 const EPS_METERS = 1e-6;
 const PINCH_METERS = 0.02;
@@ -38,6 +44,7 @@ export function resetTownPlan(doc: VectorCityDocument): void {
   if (doc.environment?.landscape)
     doc.environment.landscape.cemeteries = doc.environment.landscape.cemeteries.filter(c => c.id !== "civic:cemetery");
   delete doc.site.edge;
+  delete plan.core;
   doc.site.domain = [siteDisk(doc.site.center, plan.radiusMeters)];
 }
 
@@ -123,8 +130,9 @@ export function layIrregularTown(
       water,
       quaySide,
       reserved,
-      areaMeters2: dry,
-      halfExtentMeters: doc.frame.extentMeters / 2 - 20
+      areaMeters2: dry * (PLOT_LAND_SHARE[doc.context.requestedSettings?.plotFabric ?? ""] ?? 1),
+      halfExtentMeters: doc.frame.extentMeters / 2 - 20,
+      ...(doc.frame.mapExtentMeters ? { shownHalfMeters: doc.frame.mapExtentMeters / 2 } : {})
     }),
     inCastle = !!castle && castle.outer.every(p => containsRegion([siteDisk(site.center, plan.radiusMeters)], p));
   site.domain = unpinched(
@@ -134,6 +142,15 @@ export function layIrregularTown(
       "union"
     )
   );
+  // Its core: the patches it took first, to their share of its land.
+  const held = patches.reduce((n, p) => n + p.areaMeters2, 0);
+  let within = 0;
+  plan.core = patches
+    .filter(p => {
+      within += p.areaMeters2;
+      return within <= held * CORE_SHARE;
+    })
+    .flatMap(p => p.land);
   // The streets join at their shared corners, and onto the main road they end on.
   const ends = new Map<string, { p: Point; anchors: CurveAnchor[] }>();
   let number = 0;

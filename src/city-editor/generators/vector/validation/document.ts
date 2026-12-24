@@ -249,9 +249,11 @@ const landPolygon = (v: unknown) => {
 };
 /** The plan of an unwalled town's blocks (docs/plan/ce-meshless-unwalled-irregular-town.md). */
 const townPlan = (v: unknown) =>
-  keys(v, ["kind", "radiusMeters", "civic"], ["vacant"]) &&
+  keys(v, ["kind", "radiusMeters", "civic"], ["core", "vacant"]) &&
   record(v) &&
-  (v.vacant === undefined || (Array.isArray(v.vacant) && v.vacant.length <= 2000 && v.vacant.every(landPolygon))) &&
+  [v.vacant, v.core].every(
+    land => land === undefined || (Array.isArray(land) && land.length <= 2000 && land.every(landPolygon))
+  ) &&
   v.kind === "patches" &&
   positive(v.radiusMeters) &&
   keys(v.civic, ["plaza", "temple"], ["burial", "capital", "palace"]) &&

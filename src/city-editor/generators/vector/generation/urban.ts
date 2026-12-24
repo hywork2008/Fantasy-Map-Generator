@@ -16,6 +16,7 @@ import { featureReservations } from "@/city-editor/generators/vector/environment
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
+  indexedContains,
   regionArea,
   regionBoolean,
   regionsOverlap
@@ -66,7 +67,7 @@ import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";
 import { vectorApproachBands, vectorSuburbanLots, vectorWallOutskirts } from "./suburbs";
 import { TOWN_GUILDHALL_ID } from "./townGuildhall";
-import { townEdgeLand, townOutskirts, withoutBackStreets } from "./townOutskirts";
+import { townEdgeLand, townOutskirts, withBackStreets } from "./townOutskirts";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import {
   createUrbanPacker,
@@ -444,11 +445,18 @@ function* vectorUrbanSteps(
   // A roadside village has no round site: its core reaches part way out along its roads, first as the plan expects
   // them to run, then as they were laid (ce-meshless-roadside-burgage-village.md V5).
   let villageCore = villageFabric ? VILLAGE_CORE_SHARE * villageReachMeters(required) : 0;
+  const planCore = !walls.length && doc.context.townPlan?.core?.length ? doc.context.townPlan.core : undefined,
+    inPlanCore = planCore && indexedContains(planCore),
+    // A town in uneven blocks lays its works beside its roads as one with a wall does: its edge stands for the wall.
+    ownEdge = planCore && organicMode && settings.mode === "medieval-facilities" && !continuation,
+    pastEdge = walls.length || ownEdge ? inside : undefined;
   const core = (p: Point) =>
-    walls.length
-      ? inside(p)
-      : Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]) <
-        (villageFabric ? villageCore : radius * 0.65);
+    inPlanCore
+      ? inPlanCore(p)
+      : walls.length
+        ? inside(p)
+        : Math.hypot(p[0] - sourceSite.center[0], p[1] - sourceSite.center[1]) <
+          (villageFabric ? villageCore : radius * 0.65);
   timed("programme-and-domain/domain-and-walls");
   // The tanners' row is reserved on the bank below the town before the street plan, so streets and lots keep off it.
   const tanneryRow =
@@ -482,9 +490,9 @@ function* vectorUrbanSteps(
     !continuation &&
     organicMode &&
     settings.mode === "medieval-facilities" &&
-    Object.values(doc.paths).some(p => p.role === "wall")
+    (ownEdge || Object.values(doc.paths).some(p => p.role === "wall"))
       ? // A coastal town's wall is open to the shore and makes no circuit: the ropewalks close it themselves.
-        reserveRopewalks(doc, requests, walls.length ? inside : undefined)
+        reserveRopewalks(doc, requests, pastEdge)
       : { placed: [], sites: [], unplaced: [] };
   for (const site of ropewalks.sites) protectedRegions.push(structuredClone(site));
   timed("programme-and-domain/ropewalks");
@@ -494,8 +502,8 @@ function* vectorUrbanSteps(
     !continuation &&
     organicMode &&
     settings.mode === "medieval-facilities" &&
-    Object.values(doc.paths).some(p => p.role === "wall")
-      ? reserveEdgeWorks(doc, requests, walls.length ? inside : undefined)
+    (ownEdge || Object.values(doc.paths).some(p => p.role === "wall"))
+      ? reserveEdgeWorks(doc, requests, pastEdge)
       : { placed: [], sites: [], offMap: [] };
   for (const site of edgeWorks.sites) protectedRegions.push(structuredClone(site));
   timed("programme-and-domain/edge-works");
@@ -721,10 +729,11 @@ function* vectorUrbanSteps(
     }) as PerimeterCellResult[];
     organic = joinPerimeterPlan(doc, assemblePerimeterDistricts(streets, cells), settings);
   }
-  // The edge of a town in uneven blocks turns its back on the fields: no street runs along them.
+  // The edge of a town in uneven blocks turns its back on the fields: no door opens onto a street along them, which is
+  // kept only where it joins others.
   const outskirts =
     organic && doc.context.townPlan && !walls.length ? townOutskirts(doc, organic.districts) : undefined;
-  if (organic && outskirts) organic = { ...organic, districts: withoutBackStreets(organic.districts, outskirts) };
+  if (organic && outskirts) organic = { ...organic, districts: withBackStreets(organic.districts, outskirts) };
   const adoptLane = (
     points: Point[],
     anchor: (typeof laneCandidates)[number]["anchor"],
@@ -793,6 +802,7 @@ function* vectorUrbanSteps(
       polygon: { outer: b.outer, holes: b.holes }
     };
   });
+  const districtOfCell = new Map(organic?.districts.flatMap(d => d.cells.map(c => [c.id, d.id] as const)));
   // The economic wards of the town's districts, by the mesh editor's ward mix (P6g).
   // An open town's ward mix takes its whole land, as the mesh editor's takes every urban cell, so its slums lie at its
   // edge and its park may stand there (P9e-4); the shanty then lies beyond its land, as beyond the mesh editor's
@@ -801,7 +811,8 @@ function* vectorUrbanSteps(
     wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
       // A fort, which has no shanty, is the compound engine's (burg-group plan G2).
       shanty: wantsShanty(doc),
-      cityRadiusMeters: openWards ? radius : radius * 0.65
+      cityRadiusMeters: openWards ? radius : radius * 0.65,
+      ...(outskirts ? { atEdge: (id: string) => outskirts.open(districtOfCell.get(id) ?? "") } : {})
     });
   let districts = planned.map(({ core: _core, ...d }) => {
     const ward = wards.get(d.id);
@@ -939,7 +950,6 @@ function* vectorUrbanSteps(
       budget: growthBudget,
       reach: (polygon: Point[]) => wallDistance(polygonCentroid(polygon))
     };
-  const districtOfCell = new Map(organic?.districts.flatMap(d => d.cells.map(c => [c.id, d.id] as const)));
   if (organic && remaining > 0) {
     const compactV2 = isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric);
     const placed = placeVectorPerimeterHouses(

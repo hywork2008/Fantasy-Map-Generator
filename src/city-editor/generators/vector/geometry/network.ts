@@ -9,6 +9,7 @@ import type {
   VectorGate,
   VectorPath
 } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
 import {
   bridgeSkewDegrees,
@@ -89,6 +90,18 @@ export const bridgeUsesPath = (bridge: VectorBridge, has: (pathId: string) => bo
 const DRY_BRIDGE = { minLengthMeters: 2, minWidthMeters: 1, maxWidthMeters: 40, maxGrade: 0.1 };
 
 /** A deck is one straight axis, including dry, full-width landing cross-sections. */
+/** The decks of the document's bridges over its rivers, landings included, as `bridgeGeometry` tests them: no parcel or
+ * house stands on one. */
+export function riverBridgeDecks(document: Pick<VectorCityDocument, "connections" | "paths">): VectorPolygon[] {
+  return Object.values(document.connections.bridges).flatMap(bridge => {
+    const road = document.paths[bridge.roadPathId];
+    if (!road || !isRiverBridge(bridge)) return [];
+    const from = evaluateAnchor(road, bridge.from),
+      to = evaluateAnchor(road, bridge.to),
+      half = Math.max(...[bridge.from, bridge.to].flatMap(a => Object.values(widthAt(road, a))));
+    return distance(from, to) < 1e-6 ? [] : [{ outer: corridor(from, to, half * 2), holes: [] }];
+  });
+}
 export function bridgeGeometry(
   document: VectorCityDocument,
   bridge: VectorBridge,

@@ -17,7 +17,12 @@ import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { builtFeatureReservations, featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { fabricLaneId, fabricStreetId } from "@/city-editor/generators/vector/fabric/lines";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
-import { gateOpening, junctionSurface, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  gateOpening,
+  junctionSurface,
+  nearestRoadAnchor,
+  riverBridgeDecks
+} from "@/city-editor/generators/vector/geometry/network";
 import {
   containsRegion,
   regionArea,
@@ -40,6 +45,7 @@ import type { TanneryBends } from "@/city-editor/types/vector/urban";
 import type { VectorPerimeterPlan } from "./perimeter";
 import { recordableCellRing, restRectangle } from "./perimeter";
 import { TANNERS_ROW_DEFAULTS, type TannersRowYard, tannersRow } from "./tannersRow";
+import { vectorWorksHalf } from "./townExtent";
 import { waterDistance } from "./urbanPacking";
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
@@ -129,11 +135,11 @@ export function placeFacilitiesOnLots(
    * seed never succeeds later for the same model. */
   const failed = new Map<string, Set<number>>();
   const cellRings = new Map(plan.districts.flatMap(d => d.cells.map(c => [c.id, c.ring] as const)));
-  const { lines, lineIndex, surfaceOf } = facilityLines(doc, plan),
+  const { lines, lineIndex, crossIndex, surfaceOf } = facilityLines(doc, plan),
     /** Whether a street or lane of the plan runs into a parcel (the CE lots keep off them; a site wider than its seed
      * lot can still reach a bend), tested on the line surfaces the fabric records keep. */
     crossesLine = (site: VectorPolygon) =>
-      lineIndex.search(boxOf(site.outer, 4)).some(item => {
+      crossIndex.search(boxOf(site.outer, 4)).some(item => {
         const line = lines[item.k];
         if (!line.fabric) return false;
         const surface = surfaceOf(item.k);
@@ -177,7 +183,7 @@ export function placeFacilitiesOnLots(
   };
   // The tanners' row was reserved on the bank before the street plan; each yard now opens onto the street, lane or
   // road before its door, or gives its bank back.
-  const row = connectTanneryRow(doc, rowIds, { lines, lineIndex, surfaceOf });
+  const row = connectTanneryRow(doc, rowIds, { lines, lineIndex, crossIndex, surfaceOf });
   result.placed.push(...row.placed);
   result.unplaced.push(...row.unplaced);
   // Workshops close up into rows: a lot beside a facility comes first, then a lot of a street block holding one
@@ -558,10 +564,16 @@ export function placeFacilitiesOnLots(
  * with an index and their recorded surfaces. */
 export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan) {
   // Lines a front may face: CE streets and lanes (by their fabric ids) and the main roads (by anchor).
-  const lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string }[] = [];
+  // `back`: a street along the open country (`withBackStreets`), which no door faces and no parcel stands across.
+  const lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string; back?: true }[] = [];
   for (const d of plan.districts) {
     for (const [k, l] of d.streets.entries())
-      lines.push({ points: l.points, widthMeters: l.widthMeters, fabric: fabricStreetId(d.id, k) });
+      lines.push({
+        points: l.points,
+        widthMeters: l.widthMeters,
+        fabric: fabricStreetId(d.id, k),
+        ...(d.back?.has(k) ? { back: true as const } : {})
+      });
     // A street block the record cannot keep loses its lanes with it: no door opens onto them.
     for (const c of d.cells.filter(c => c.lanes.length && recordableCellRing(c.ring)))
       for (const [k, l] of c.lanes.entries())
@@ -589,9 +601,12 @@ export function facilityLines(doc: VectorCityDocument, plan: VectorPerimeterPlan
       }
     return surfaces.get(k);
   };
-  const lineIndex = new RBush<Box & { k: number }>();
-  lineIndex.load(lines.map((l, k) => ({ ...boxOf(l.points), k })));
-  return { lines, lineIndex, surfaceOf };
+  const lineIndex = new RBush<Box & { k: number }>(),
+    crossIndex = new RBush<Box & { k: number }>(),
+    items = lines.map((l, k) => ({ ...boxOf(l.points), k }));
+  lineIndex.load(items.filter(item => !lines[item.k].back));
+  crossIndex.load(items);
+  return { lines, lineIndex, crossIndex, surfaceOf };
 }
 
 /** A polyline with its first and last points moved outward along their segments by `by` metres. */
@@ -608,7 +623,7 @@ function lengthened(points: Point[], by: number): Point[] {
 export function facilityLand(doc: VectorCityDocument) {
   const occupied = new RBush<Box & { polygon: VectorPolygon }>();
   occupied.load(vectorOccupiedSites(doc, "reserved").map(polygon => ({ ...boxOf(polygon.outer), polygon })));
-  // Gate openings and junction discs are kept clear exactly as validation tests them, as the houses keep them.
+  // Gate openings, junction discs and bridges are kept clear exactly as validation tests them, as the houses keep them.
   const protectedLand = new RBush<Box & { polygon: VectorPolygon }>();
   protectedLand.load(
     [
@@ -616,7 +631,8 @@ export function facilityLand(doc: VectorCityDocument) {
       ...Object.keys(doc.connections.nodes).flatMap(id => {
         const junction = junctionSurface(doc, id);
         return junction ? [junction] : [];
-      })
+      }),
+      ...riverBridgeDecks(doc)
     ].map(polygon => ({ ...boxOf(polygon.outer), polygon }))
   );
   return { occupied, protectedLand };
@@ -750,11 +766,13 @@ function riverCourses(doc: VectorCityDocument): Point[][] {
  * land lies on. */
 /** Minimum downstream clearance from the town wall / core before the tanners' row begins, when the river reach allows. */
 const TANNERY_TOWN_CLEARANCE_METERS = 70;
+/** Land of an unwalled town's core this near the river's middle fronts it. */
+const CORE_BANK_METERS = 60;
 
 function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeters: number, neededMeters = 0) {
   const water = allVectorWater(doc),
     center = doc.site!.center,
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     // The bank walk tests tens of thousands of points against the same water: each polygon's outline is indexed once.
     within = (polygons: VectorPolygon[]) => {
       const probes = polygons.map(w => {
@@ -807,6 +825,12 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
         if (ws > below) below = ws;
       }
     }
+    // So does the core of an unwalled town in uneven blocks, where it fronts the river.
+    for (const land of doc.context.townPlan?.core ?? [])
+      for (const p of land.outer) {
+        const ch = nearestOnPolyline(p, line);
+        if (ch.dist <= CORE_BANK_METERS) below = Math.max(below, s[ch.segIndex] + ch.t * BANK_STEP_METERS);
+      }
     // Keep the stinking tanners' row clear of the town centre / wall when the downstream reach has room for the yards.
     let maxDownstreamS = below;
     for (let k = 0; k < line.length; k++) {
@@ -927,7 +951,7 @@ export function reserveTanneryRow(
   const asset = row[0].asset,
     entrance = asset.entrances.find(e => e.required) ?? asset.entrances[0],
     fp = placementFootprint(WET_TANNERY_MODEL, asset.bvModel!.quality)!,
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     frameRing: Point[] = [
       [-half, -half],
       [half, -half],
@@ -1232,6 +1256,7 @@ export function connectTanneryRow(
   ctx: {
     lines: { points: Point[]; widthMeters: number; fabric?: string; road?: string }[];
     lineIndex: RBush<Box & { k: number }>;
+    crossIndex: RBush<Box & { k: number }>;
     surfaceOf: (k: number) => VectorPolygon | undefined;
   }
 ): { placed: string[]; unplaced: FacilityLotResult["unplaced"] } {
@@ -1260,7 +1285,7 @@ export function connectTanneryRow(
     const reach = end ? Math.hypot(end[0] - door[0], end[1] - door[1]) : 0;
     // A street or lane of the plan that still runs into the yard (a sliver block beside it) takes the bank back.
     const reserved = p.building!.reserved,
-      crossed = ctx.lineIndex
+      crossed = ctx.crossIndex
         .search(
           boxOf(
             reserved.flatMap(r => r.outer),

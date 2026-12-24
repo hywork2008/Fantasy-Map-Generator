@@ -188,6 +188,9 @@ export interface VectorCityDocument {
       kind: "patches";
       radiusMeters: number;
       civic: import("./generation").VectorCivicOptions;
+      /** The land the town took first, from its centre: its core, where an open round town's is the middle of its disc.
+       * Set with its blocks; absent in a town laid out before it was kept. */
+      core?: import("./generation").VectorPolygon[];
       /** Land at the town's edge its houses left, given back to the fields by the urban pass. */
       vacant?: import("./generation").VectorPolygon[];
     };

@@ -11,6 +11,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { facilityLand } from "./facilityLots";
 import { vectorApproachBands } from "./suburbs";
+import { vectorWorksHalf } from "./townExtent";
 
 /**
  * Kiln works stand out of town, apart (docs/plan/ce-outskirts-workshop-sizes.md §8.14, §8.15): tile kilns just
@@ -72,7 +73,7 @@ export function reserveEdgeWorks(
       .filter(p => p.role === "road")
       .map(pathSurface),
     water = allVectorWater(doc),
-    half = doc.frame.extentMeters / 2,
+    half = vectorWorksHalf(doc),
     taken: VectorPolygon[] = [],
     centres: Point[] = [];
   const clear = (site: VectorPolygon) => {

@@ -69,7 +69,12 @@ export const streetBlockOf = (districtId: string) => districtId.replace(/:parcel
 export function assignVectorWards(
   doc: VectorCityDocument,
   districts: readonly { id: string; inside: boolean; core: boolean; polygon: VectorPolygon }[],
-  options: { shanty?: boolean; cityRadiusMeters?: number } = {}
+  options: {
+    shanty?: boolean;
+    cityRadiusMeters?: number;
+    /** Whether a street block lies at the edge of an unwalled town in uneven blocks, open to the fields. */
+    atEdge?: (blockId: string) => boolean;
+  } = {}
 ): Map<string, VectorWard> {
   // A ward is a street block, as a mesh cell is in the mesh editor; its parcels share it.
   const group = (core: boolean) => {
@@ -141,6 +146,25 @@ export function assignVectorWards(
         .filter(p => p.role === "river" && p.id !== "town-moat")
         .map(p => samplePath(p).map(q => q.point))
     });
+    // A park at the edge would lie bare among the fields there: it changes places with a craftsmen's block the town
+    // surrounds, the nearest to it.
+    if (options.atEdge)
+      for (const [i, ward] of [...wards].filter(([i, w]) => w === "park" && options.atEdge!(town[i].id))) {
+        const [j] =
+          [...wards]
+            .filter(([k, w]) => w === "craftsmen" && !options.atEdge!(town[k].id))
+            .map(([k]) => {
+              const [a, b] = [spots[i].centroid, spots[k].centroid];
+              return [k, Math.hypot(a[0] - b[0], a[1] - b[1])] as const;
+            })
+            .sort((a, b) => a[1] - b[1] || a[0] - b[0])[0] ?? [];
+        if (j === undefined) break;
+        wards.set(i, "craftsmen");
+        wards.set(j, ward);
+        const domain = craftDomains.get(j);
+        craftDomains.delete(j);
+        if (domain) craftDomains.set(i, domain);
+      }
     for (const [i, ward] of wards) {
       const craftDomain = craftDomains.get(i);
       out.set(town[i].id, craftDomain ? { ward, craftDomain } : { ward });

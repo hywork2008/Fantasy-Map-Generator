@@ -1,4 +1,4 @@
-import { nearestOnPolyline, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { cellHouseCount, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import { villageArms } from "@/city-editor/generators/vector/generation/villagePlan";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -68,7 +68,8 @@ export function measureUnwalledTown(doc: VectorCityDocument): UnwalledTownMetric
     area += a;
     const c = polygonCentroid(ring);
     if (parks.has(cell.id)) continue;
-    if (built < a * EMPTY_COVER && !sites.some(s => distance(s.c, c) < Math.sqrt(a) / 2)) empty += a;
+    if (built < a * EMPTY_COVER && !sites.some(s => distance(s.c, c) < Math.sqrt(a) / 2 || pointInPolygon(s.c, ring)))
+      empty += a;
   }
   const step = Math.max(1, Math.ceil(houses.length / ORDER_SAMPLES)),
     orders = houses

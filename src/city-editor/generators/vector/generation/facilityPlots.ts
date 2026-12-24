@@ -117,9 +117,9 @@ export function placeFacilitiesOnPlots(
   const result: FacilityLotResult = { placed: [], unplaced: [], cells: new Set() };
   if (!requests.length || !doc.site) return result;
   const center = doc.site.center;
-  const { lines, lineIndex, surfaceOf } = facilityLines(doc, plan),
+  const { lines, lineIndex, crossIndex, surfaceOf } = facilityLines(doc, plan),
     { occupied, protectedLand } = facilityLand(doc);
-  const tanners = connectTanneryRow(doc, rowIds, { lines, lineIndex, surfaceOf });
+  const tanners = connectTanneryRow(doc, rowIds, { lines, lineIndex, crossIndex, surfaceOf });
   result.placed.push(...tanners.placed);
   result.unplaced.push(...tanners.unplaced);
 
@@ -201,7 +201,7 @@ export function placeFacilitiesOnPlots(
   for (const p of plots) if (p.kind === "row") cellHouses.set(p.cellId, [...(cellHouses.get(p.cellId) ?? []), p]);
   /** Whether a street or lane of the plan runs into the parcel, on the line surfaces the records keep. */
   const crossesLine = (site: VectorPolygon) =>
-    lineIndex.search(boxOf(site.outer, 4)).some(item => {
+    crossIndex.search(boxOf(site.outer, 4)).some(item => {
       const line = lines[item.k];
       if (!line.fabric) return false;
       const surface = surfaceOf(item.k);

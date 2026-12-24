@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
-import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { measureUnwalledTown } from "@/city-editor/generators/vector/validation/unwalledTownMetrics";
 import type { Point } from "@/city-editor/types/primitives";
+import { verifyCeImportFidelity } from "@/city-simulator/core/ceImportVerify";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { planTownPatches } from "./townPatches";
@@ -151,6 +157,35 @@ describe("an unwalled town", () => {
     expect(validateVectorDocument(again)).toEqual([]);
     expect(again.urban!.baseContext.townPlan!.vacant).toBeUndefined();
     expect(again.context.townPlan!.vacant!.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("keeps its crafts in its core, its works beyond its edge and its parks among its houses", () => {
+    const skeleton = generateVectorSkeleton(townInput("a", 5000), { ...DEFAULT_VECTOR_GENERATION, seed: "a" }).document,
+      city = generateVectorUrban(skeleton, {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities",
+        population: 5000,
+        plotFabric: "compact-medium-v2"
+      }),
+      core = city.context.townPlan!.core!,
+      edge = city.site!.edge!,
+      sitesOf = (trade: string) =>
+        Object.values(city.placements)
+          .filter(p => p.id.includes(`:workshop:${trade}:`))
+          .map(p => p.position);
+    expect(validateVectorDocument(city)).toEqual([]);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+    // The round town of the same people found room for 115 of its 232 (plan §13.2).
+    expect(city.urban!.report.placedFacilities).toBeGreaterThanOrEqual(220);
+    expect(sitesOf("tailoring").every(p => containsRegion(core, p))).toBe(true);
+    for (const trade of ["ropemaking", "limeAndTile", "tanning"])
+      expect(sitesOf(trade).some(p => containsRegion(core, p))).toBe(false);
+    expect(sitesOf("ropemaking").every(p => !containsRegion(edge, p))).toBe(true);
+    // A park has houses of the town on every side: its lawn never meets the land given back to the fields.
+    const parks = city.urban!.parks!.flatMap(p => p.lawns.map(outer => ({ outer, holes: [] })));
+    expect(parks.length).toBeGreaterThan(0);
+    expect(regionsOverlap(parks, city.context.townPlan!.vacant!, 1e-3)).toBe(false);
+    expect(verifyCeImportFidelity(city).ok).toBe(true);
   }, 60_000);
 
   it("takes the round town when a wall is picked after all", () => {
