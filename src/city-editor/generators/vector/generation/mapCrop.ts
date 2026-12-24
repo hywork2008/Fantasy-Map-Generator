@@ -571,7 +571,11 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
   if (env) {
     const keep = <T>(items: T[] | undefined) => items?.filter(item => !beyond(item));
     if (env.monasteries)
-      for (const [id, m] of Object.entries(env.monasteries)) if (beyond(m.precinct)) delete env.monasteries[id];
+      for (const [id, m] of Object.entries(env.monasteries)) {
+        // One the map's edge cuts goes too: the site no longer holds its precinct (`validateVectorMonasteries`).
+        const cut = regionBoolean([{ outer: m.precinct, holes: [] }], [square], "difference");
+        if (beyond(m.precinct) || cut.some(p => regionArea(p) >= 1)) delete env.monasteries[id];
+      }
     if (env.guilds) env.guilds = { halls: keep(env.guilds.halls)!, yards: keep(env.guilds.yards)! };
     if (env.inns) env.inns = keep(env.inns);
     if (env.commerce)

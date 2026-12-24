@@ -242,6 +242,22 @@ function validPath(v: RecordValue, legacy: boolean): v is unknown & VectorPath &
 }
 
 /** Strict native codec validation. Missing/unknown references are never repaired here. */
+/** The plan of an unwalled town's blocks (docs/plan/ce-meshless-unwalled-irregular-town.md). */
+const townPlan = (v: unknown) =>
+  keys(v, ["kind", "radiusMeters", "civic"], []) &&
+  record(v) &&
+  v.kind === "patches" &&
+  positive(v.radiusMeters) &&
+  keys(v.civic, ["plaza", "temple"], ["burial", "capital", "palace"]) &&
+  record(v.civic) &&
+  ["plaza", "temple", "capital", "palace"].every(
+    k =>
+      (v.civic as Record<string, unknown>)[k] === undefined ||
+      typeof (v.civic as Record<string, unknown>)[k] === "boolean"
+  ) &&
+  (v.civic.burial === undefined ||
+    ["churchyard", "extramural", "riverbank", "none"].includes(v.civic.burial as string));
+
 export function validateVectorDocument(
   value: unknown,
   legacy: boolean | 2 | 3 | 4 | 5 | 6 = false,
@@ -310,12 +326,14 @@ export function validateVectorDocument(
               "frameLimit",
               "settlementGroup",
               "fortStronghold",
-              "terrainSummary"
+              "terrainSummary",
+              "townPlan"
             ]
     ) ||
     (value.context.fortStronghold !== undefined && !fortStrongholdSummary(value.context.fortStronghold)) ||
     (value.context.terrainSummary !== undefined && !terrainSummary(value.context.terrainSummary)) ||
     (value.context.settlementGroup !== undefined && !isResolvedSettlementGroup(value.context.settlementGroup)) ||
+    (value.context.townPlan !== undefined && !townPlan(value.context.townPlan)) ||
     (value.context.frameScale !== undefined &&
       (!finite(value.context.frameScale) || (value.context.frameScale as number) < 1)) ||
     (value.context.frameLimit !== undefined &&

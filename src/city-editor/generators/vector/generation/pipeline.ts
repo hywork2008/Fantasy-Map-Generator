@@ -93,6 +93,7 @@ import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { vectorHousingHeights } from "./housingHeights";
 import { raiseVectorInns } from "./inns";
 import { unavailableRoadBearings } from "./input";
+import { layIrregularTown, resetTownPlan, seedPlannedCivicCentre } from "./irregularTown";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import {
@@ -747,7 +748,8 @@ export function deriveVectorBlocks(doc: VectorCityDocument, extra: VectorPolygon
   const roads = Object.values(doc.paths).filter(p => p.role === "road"),
     land = splitOverlappingOutlines(
       openTouchingHoles(despike(regionBoolean(freeLand(doc), [...roads.map(pathSurface), ...extra], "difference")))
-    ),
+      // A thread the clip leaves where three street ends meet folds onto itself and encloses nothing.
+    ).filter(p => regionArea(p) >= 1e-3 || simpleContour(p.outer, true)),
     reachable = reachablePaths(doc, doc.site!.center);
   return land.map((polygon, i) => {
     const frontage = roads.flatMap(p => frontages(polygon, p));
@@ -901,6 +903,7 @@ function skeleton(
     )
       throw new Error("edited-generation");
     delete doc.generation;
+    resetTownPlan(doc);
     // A generated castle goes with the paths it owns.
     if (doc.environment?.features[CASTLE_FEATURE_ID]) {
       for (const placement of doc.environment.features[CASTLE_FEATURE_ID].placementIds)
@@ -932,6 +935,14 @@ function skeleton(
       doc = removeVectorPath(doc, id);
   }
   delete doc.generation;
+  // An unwalled town laid out in uneven blocks (docs/plan/ce-meshless-unwalled-irregular-town.md): its roads are routed
+  // on the round site before anything stands in their way. A wall picked after all takes the round town.
+  const patches =
+    !!doc.context.townPlan &&
+    settings.wall === "none" &&
+    !isCompoundSkeleton(settings) &&
+    !Object.values(doc.paths).some(p => p.role === "wall");
+  if (!patches) seedPlannedCivicCentre(doc);
   const stages: VectorGenerationResult["stages"] = [{ id: "inputs", document: structuredClone(doc) }],
     before = new Set(Object.keys(doc.paths)),
     center = doc.site!.center;
@@ -1603,48 +1614,51 @@ function skeleton(
     diagnostics.push({ code: "castle-integration-unavailable", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   // Non-integrated placements (`detached` and `interior`) tried in fallback order when not already placed on the wall.
   let castleReason = "blocks-streets";
-  if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
-    const nonWallModes = castlePlacementOrder.filter(m => !isWallIntegratedPlacement(m));
-    const modesToTry: ResolvedCastlePlacementMode[] = nonWallModes.length ? nonWallModes : ["detached", "interior"];
-    for (const mode of modesToTry) {
-      if (mode === "detached") {
-        const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid, {
-          allowAnyLand: true,
-          onExistingHill: v => (castleExistingHill = v)
-        });
-        if (apart) {
-          doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
-          resolvedCastlePlacement = "detached";
+  const siteCastle = () => {
+    if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
+      const nonWallModes = castlePlacementOrder.filter(m => !isWallIntegratedPlacement(m));
+      const modesToTry: ResolvedCastlePlacementMode[] = nonWallModes.length ? nonWallModes : ["detached", "interior"];
+      for (const mode of modesToTry) {
+        if (mode === "detached") {
+          const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid, {
+            allowAnyLand: true,
+            onExistingHill: v => (castleExistingHill = v)
+          });
+          if (apart) {
+            doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
+            resolvedCastlePlacement = "detached";
+            break;
+          }
+        } else if (
+          reserveVectorCastle(doc, settings, options.castleAvoid, {
+            ...(patches ? { preferEdge: true } : { preferInterior: true }),
+            why: reason => (castleReason = reason),
+            approachKeepOut: keepOut => (castleApproachKeepOut = keepOut)
+          })
+        ) {
+          resolvedCastlePlacement = "interior";
           break;
         }
-      } else if (
-        reserveVectorCastle(doc, settings, options.castleAvoid, {
-          preferInterior: true,
-          why: reason => (castleReason = reason),
-          approachKeepOut: keepOut => (castleApproachKeepOut = keepOut)
-        })
-      ) {
-        resolvedCastlePlacement = "interior";
-        break;
       }
     }
-  }
-  if (settings.castle && doc.regions[CASTLE_SITE_ID] && resolvedCastlePlacement) {
-    applyCastleSiteLandform(
-      doc,
-      settings,
-      doc.regions[CASTLE_SITE_ID],
-      resolvedCastlePlacement,
-      castleExistingHill || (settings.settlement === "fort" && hasFortStrongholdRelief(doc))
-    );
-  }
-  if (settings.castle && !doc.regions[CASTLE_SITE_ID])
-    diagnostics.push({
-      code: "castle-unplaced",
-      entityId: CASTLE_FEATURE_ID,
-      severity: "warning",
-      reason: castleReason
-    });
+    if (settings.castle && doc.regions[CASTLE_SITE_ID] && resolvedCastlePlacement) {
+      applyCastleSiteLandform(
+        doc,
+        settings,
+        doc.regions[CASTLE_SITE_ID],
+        resolvedCastlePlacement,
+        castleExistingHill || (settings.settlement === "fort" && hasFortStrongholdRelief(doc))
+      );
+    }
+    if (settings.castle && !doc.regions[CASTLE_SITE_ID])
+      diagnostics.push({
+        code: "castle-unplaced",
+        entityId: CASTLE_FEATURE_ID,
+        severity: "warning",
+        reason: castleReason
+      });
+  };
+  if (!patches) siteCastle();
   // A bastioned wall's bastions are gun platforms: reserved before the streets, so no block or house stands there.
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
@@ -1700,10 +1714,13 @@ function skeleton(
   }
   // A port's quays need a street down to the water (P5b): one to the bank nearest the centre, ended a few metres
   // inland. The rest of the town is reached by the lanes round its blocks.
+  // Only a water whose port toggle is on takes quays.
+  const quayWater = () => {
+    const served = vectorPortWater(doc);
+    return vectorHarborWater(doc)?.flatMap(b => (served(b.river) ? [b.polygon] : [])) ?? allVectorWater(doc);
+  };
   if (settings.port) {
-    // Only a water whose port toggle is on takes quays.
-    const served = vectorPortWater(doc),
-      portWater = vectorHarborWater(doc)?.flatMap(b => (served(b.river) ? [b.polygon] : [])) ?? allVectorWater(doc);
+    const portWater = quayWater();
     const shore = portWater
       .flatMap(w => [w.outer, ...w.holes])
       .flatMap(r => densify([...r, r[0]], 4))
@@ -1792,6 +1809,20 @@ function skeleton(
     joinVectorGenerationAnchors(doc, all);
   }
   timed("road-materialization");
+  if (patches) {
+    // The town after its main roads: the castle at its edge, its land and streets, its civic centre.
+    rebuildRoadGraph(doc);
+    siteCastle();
+    const hill = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    layIrregularTown(
+      doc,
+      hill?.kind === "castle-landform" ? [castleLandformFootprint(hill, 4)] : [],
+      settings.port ? quayWater() : [],
+      deriveVectorBlocks
+    );
+    free = freeLand(doc);
+    timed("town-blocks");
+  }
   const roads = Object.values(doc.paths).filter(p => p.role === "road");
   for (let i = 0; i < roads.length; i++)
     for (let j = i + 1; j < roads.length; j++)

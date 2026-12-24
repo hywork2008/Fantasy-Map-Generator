@@ -233,6 +233,15 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   /** The share of a walled town's castle land that lies inside the town. */
   const CASTLE_LAND_INSIDE_SHARE = 0.7;
   const castleReach = Math.sqrt(castleM2) * (0.6 + Math.SQRT1_2) + MESHLESS_SITE_RIM_METERS;
+  /** An unwalled town is laid out along its main roads in uneven blocks, its centre after them: its site is only the
+   * land it needs (docs/plan/ce-meshless-unwalled-irregular-town.md). */
+  const patches =
+    wall.wall === "none" &&
+    !compound &&
+    !villagePlan &&
+    !settings.townFortification &&
+    !!settings.population &&
+    input.lotOccupancy !== undefined;
   let sides = autoBastions ? vectorBastionCount(seed, 0) : wall.wallSides;
   const wallShare = () => (isVectorWallShape(wall.wall) ? vectorWallAreaShare(seed, wall.wall, sides) : 1),
     walledScale = (dwellings: number) =>
@@ -423,7 +432,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       layVillageStreet(doc, villageReachMeters(getUrbanDwellings(settings.population.targetPopulation)));
     return doc;
   };
-  const build = (radius: number, civic = true) => {
+  const build = (radius: number, civicLand = true) => {
+    const civic = civicLand && !patches;
     let doc = descriptor
       ? // A synthesized site's roads run over its rivers; an FMG city's bring their certified crossings (P5a).
         settings.descriptor
@@ -432,7 +442,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
           settings.townFortification && !village
           ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
           : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
-      : plainSite(radius, civic);
+      : plainSite(radius, civicLand);
     // A town generated wider than its map keeps the map its size gives and the map it is cut to (plan §10.2). One
     // whose range is its map is generated as it was, whatever its multiplier: the map cannot grow past the range.
     if (span && span.range > span.town) {
@@ -457,7 +467,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         : Math.max(input.frame.extentMeters, frame.extentMeters, doc.frame.extentMeters);
       doc.site!.id = "standalone-ce-site";
       // Before the fortress routes and the civic centre are laid on the approaches.
-      applyRelief(doc, civic);
+      applyRelief(doc, civicLand);
       // A bastioned town replaces the approach roads with the fortress routes, so it comes before the civic
       // centre that takes its access from them (P4c).
       if (settings.townFortification && !village) {
@@ -468,9 +478,25 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
     if (!native) {
-      applyRelief(doc, civic);
+      applyRelief(doc, civicLand);
       // An FMG city or a synthesized site takes its civic centre where its roads and water leave room (P9d).
       if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
+    }
+    if (patches && civicLand) {
+      const centre = doc.site!.center;
+      doc.context.townPlan = {
+        kind: "patches",
+        radiusMeters: Math.max(
+          ...doc.site!.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))
+        ),
+        civic: {
+          plaza: !!civicOptions.plaza,
+          temple: !!civicOptions.temple,
+          burial: civicOptions.burial,
+          ...("capital" in civicOptions && civicOptions.capital ? { capital: true } : {}),
+          ...("palace" in civicOptions && civicOptions.palace ? { palace: true } : {})
+        }
+      };
     }
     return doc;
   };

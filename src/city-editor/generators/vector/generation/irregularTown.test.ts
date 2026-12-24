@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { measureUnwalledTown } from "@/city-editor/generators/vector/validation/unwalledTownMetrics";
+import type { Point } from "@/city-editor/types/primitives";
+import { vectorInputFromEditor } from "./editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
+import { planTownPatches } from "./townPatches";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
+
+const cross: Point[][] = [
+  [
+    [-600, 0],
+    [0, 0]
+  ],
+  [
+    [600, 40],
+    [0, 0]
+  ],
+  [
+    [60, -600],
+    [0, 0]
+  ]
+];
+const patchInput = (seed: string) => ({
+  seed,
+  hub: [0, 0] as Point,
+  roads: cross,
+  rivers: [],
+  water: [],
+  reserved: [],
+  areaMeters2: 130_000,
+  halfExtentMeters: 600
+});
+
+function townInput(seed: string, population: number) {
+  const settings = {
+    ...defaultGenerationSettings(),
+    facilityLayout: "population" as const,
+    plotFabric: "compact-medium-v2" as const,
+    settlementGroup: "city" as const,
+    population: defaultPopulationSettings(population)
+  };
+  settings.config = { ...settings.config, features: { ...settings.config.features, walls: false } };
+  return vectorInputFromEditor({
+    settings,
+    seed,
+    frame: { extentMeters: 1200, cityRadiusMeters: 250, blockSizeMeters: 50 },
+    lotOccupancy: 1
+  });
+}
+
+describe("planTownPatches", () => {
+  it("takes whole patches up to the land the town needs, their edges on the main roads", () => {
+    const { patches, streets } = planTownPatches(patchInput("patches")),
+      held = patches.reduce((n, p) => n + p.areaMeters2, 0);
+    expect(held).toBeGreaterThanOrEqual(130_000);
+    expect(held).toBeLessThan(130_000 * 1.15);
+    expect(
+      regionBoolean(
+        patches.flatMap(p => p.land),
+        [],
+        "union"
+      ).reduce((n, p) => n + regionArea(p), 0)
+    ).toBeCloseTo(held, -2);
+    // The hub lies on the patches' corners, not inside a patch the roads would cut.
+    expect(patches.filter(p => p.ring.some(q => Math.hypot(...q) < 1e-6)).length).toBeGreaterThanOrEqual(3);
+    for (const [a, b] of streets)
+      for (const road of cross)
+        expect(nearestOnPolyline([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], road).dist).toBeGreaterThan(3);
+  });
+
+  it("gives the same land for the same seed", () => {
+    expect(planTownPatches(patchInput("same"))).toEqual(planTownPatches(patchInput("same")));
+  });
+});
+
+describe("an unwalled town", () => {
+  it("keeps its main roads straight past a square in a block beside them", () => {
+    const input = townInput("a", 3000);
+    expect(input.context.townPlan?.kind).toBe("patches");
+    expect(Object.keys(input.environment?.features ?? {})).toEqual([]);
+    const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "a" }).document,
+      features = skeleton.environment!.features;
+    expect(features["feature:civic-plaza"]).toBeDefined();
+    expect(features["feature:civic-church"]).toBeDefined();
+    expect(features["feature:civic-cemetery"]).toBeDefined();
+    expect(pointInPolygon(skeleton.site!.center, features["feature:civic-plaza"].boundary.outer)).toBe(false);
+    const city = generateVectorUrban(skeleton, {
+      ...DEFAULT_VECTOR_URBAN,
+      mode: "medieval-facilities",
+      population: 3000,
+      plotFabric: "compact-medium-v2"
+    });
+    expect(validateVectorDocument(city)).toEqual([]);
+    const metrics = measureUnwalledTown(city);
+    expect(Math.max(...metrics.roadBends)).toBeLessThan(1.1);
+    expect(metrics.localOrder).toBeLessThan(0.75);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+  }, 60_000);
+
+  it("lays the same town when its skeleton is generated again", () => {
+    const settings = { ...DEFAULT_VECTOR_GENERATION, seed: "b" },
+      once = generateVectorSkeleton(townInput("b", 2000), settings).document,
+      twice = generateVectorSkeleton(once, settings).document;
+    expect(twice.site!.domain).toEqual(once.site!.domain);
+    expect(Object.keys(twice.paths).sort()).toEqual(Object.keys(once.paths).sort());
+    expect(twice.environment!.features["feature:civic-plaza"].boundary).toEqual(
+      once.environment!.features["feature:civic-plaza"].boundary
+    );
+  }, 60_000);
+
+  it("takes the round town when a wall is picked after all", () => {
+    const { document } = generateVectorSkeleton(townInput("a", 2000), {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed: "a",
+      wall: "ellipse"
+    });
+    expect(document.context.townPlan).toBeUndefined();
+    expect(document.environment!.features["feature:civic-plaza"]).toBeDefined();
+    expect(Object.keys(document.paths).some(id => id.startsWith("auto-street:"))).toBe(false);
+  }, 60_000);
+});

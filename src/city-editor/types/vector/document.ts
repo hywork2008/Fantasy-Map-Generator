@@ -181,6 +181,14 @@ export interface VectorCityDocument {
     /** The settlement group the city was generated as (docs/plan/ce-meshless-burg-group-generation.md §4.1); the
      * group chosen, `auto` included, stays in `requestedSettings`. */
     settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
+    /** An unwalled town laid out in uneven blocks along its main roads (docs/plan/ce-meshless-unwalled-irregular-town.md):
+     * the skeleton lays its roads first, then its land, its civic centre and its streets. `radiusMeters`: the round site
+     * holding the land it needs, on which its roads are routed. Absent: the town is laid on its site as given. */
+    townPlan?: {
+      kind: "patches";
+      radiusMeters: number;
+      civic: import("./generation").VectorCivicOptions;
+    };
     /** The stronghold a fort's ground was built for (docs/plan/ce-meshless-fort-steep-stronghold-relief.md §5.2,
      * §13), shown beside its `Relief scale`. Absent: no stronghold ground. */
     fortStronghold?: VectorFortStrongholdSummary;

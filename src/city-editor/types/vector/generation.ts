@@ -33,6 +33,20 @@ export interface VectorSite {
   }[];
   descriptor?: BurgSiteDescriptor;
 }
+/** Where a culture buries its dead (the mesh editor's cemetery zoning, `wards.ts`): beside the church, outside the
+ * town along an approach road, or on a river bank. */
+export type VectorBurialSite = "churchyard" | "extramural" | "riverbank" | "none";
+/** What a town's civic centre holds. */
+export interface VectorCivicOptions {
+  plaza: boolean;
+  temple: boolean;
+  burial?: VectorBurialSite;
+  /** A capital (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): a plaza a third wider and a church of at least
+   * the large town church's tier (3). */
+  capital?: boolean;
+  /** A capital without its castle: its palace or government hall on the plaza's far side from the church. */
+  palace?: boolean;
+}
 export interface VectorGenerationSettings {
   seed: string;
   roadWidthMeters: number;

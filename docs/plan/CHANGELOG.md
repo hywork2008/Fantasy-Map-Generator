@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-24
+
+- docs/plan/ce-meshless-unwalled-irregular-town.md - メッシュなし CE の市壁のない町（`wall === "none"`）を、円形の敷地からでなく、不揃いな多角形の街区を幹道に沿って丸ごと足して作る設計案。CE mesh-first の市壁なしと TownGeneratorTS を手本に、幹道を先に通して広場を街区の1つにし、縁だけ家を間引く。初版（短冊形区画を幹道沿いに並べる方式）は試作が却下されたので取り下げ、作り直した試作と、却下された案を落とす指標を記録。判断 1〜4 は案 A で確定し、P0・P1 を実装（画像の確認待ち）
+
 2026-12-23
 
 - docs/plan/ce-meshless-mining-town.md - FMG の鉱山の町（`mining_town`）を CE meshless で村でなく鉱山の町として生成する設計書。集落群に `mining_town` を足し、鉱山と炉の人手（`economy.mining`）から竪坑・選鉱場・製錬所・炭小屋の数を出して町の縁の外に並べ、町の店の割合も変える。MV に作業場のモデル4つ（`mining-works.*`）を足す。同日に実装し、`ce:perf` で8つの鉱山の町を確かめた（[ce-meshless-fmg-20261223.md](../analytics/ce-meshless-fmg-20261223.md)）。[mineral-earth-composition.md](mineral-earth-composition.md) の判断 9 の CE と MV の分
