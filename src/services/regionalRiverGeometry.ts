@@ -228,6 +228,11 @@ export class RegionalRiverGeometry {
       Object.freeze(ring);
     }
     Object.freeze(rings);
+    // Frozen throughout, the water is known immutable: its index need not fingerprint it on every use.
+    for (const refs of references) {
+      for (const ref of refs) if (ref) Object.freeze(ref);
+      Object.freeze(refs);
+    }
     Object.freeze(references);
     Object.freeze(water);
     const result: RegionalRiverSuccess = {

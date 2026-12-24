@@ -459,6 +459,8 @@ function sampleCubicBezier(
   sampleCubicBezier(x0123, y0123, x123, y123, x23, y23, x3, y3, toleranceSq, out);
 }
 
+const NO_BOUNDS: SampleBounds = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
+
 /**
  * Sample the geometry evaluated in buildCoastlinePath as a dense polyline.
  * This ensures WebGL Mask and Path layers use the exact equivalent of the SVG Q/C curves.
@@ -472,20 +474,22 @@ export function sampleCoastlineShape(
   bounds?: SampleBounds
 ): [number, number][] {
   const { points, origIndices } = shape;
-  const misses = (...xy: number[]) => {
-    if (!bounds) return false;
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-    for (let k = 0; k < xy.length; k += 2) {
-      minX = Math.min(minX, xy[k]);
-      maxX = Math.max(maxX, xy[k]);
-      minY = Math.min(minY, xy[k + 1]);
-      maxY = Math.max(maxY, xy[k + 1]);
-    }
-    return maxX < bounds.minX || minX > bounds.maxX || maxY < bounds.minY || minY > bounds.maxY;
-  };
+  const { minX, minY, maxX, maxY } = bounds ?? NO_BOUNDS;
+  // Called for every span of a continent's coast: fixed arguments, no arrays (a quadratic repeats its last point).
+  const misses = (
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    cx: number,
+    cy: number,
+    dx: number,
+    dy: number
+  ): boolean =>
+    (ax < minX && bx < minX && cx < minX && dx < minX) ||
+    (ax > maxX && bx > maxX && cx > maxX && dx > maxX) ||
+    (ay < minY && by < minY && cy < minY && dy < minY) ||
+    (ay > maxY && by > maxY && cy > maxY && dy > maxY);
   const N = points.length;
   const M = origIndices.length;
   if (N < 3 || M < 3) return points;
@@ -521,7 +525,7 @@ export function sampleCoastlineShape(
       const my = (cpy + npy) / 2;
 
       if (atMid) {
-        if (misses(cx, cy, cpx, cpy, mx, my)) out.push([mx, my]);
+        if (misses(cx, cy, cpx, cpy, mx, my, mx, my)) out.push([mx, my]);
         else sampleQuadraticBezier(cx, cy, cpx, cpy, mx, my, toleranceSq, out);
       } else {
         out.push([mx, my]);

@@ -164,6 +164,8 @@ export class BankRouteGraph {
   private readonly separators: Separator[] = [];
   private readonly buckets = new Map<number, number[]>();
   private readonly bucketSize: number;
+  /** Bounding box of each separator (minX, minY, maxX, maxY), to skip the far ones of a bucket cheaply. */
+  private readonly boxes: Float64Array;
   private maxHalf = 0;
   private readonly bucketCols: number;
   private readonly stamp: Uint32Array;
@@ -217,6 +219,13 @@ export class BankRouteGraph {
     this.bucketCols = Math.max(1, Math.ceil(world.graphWidth / this.bucketSize) + 2);
     this.buildSeparators();
     this.stamp = new Uint32Array(this.separators.length);
+    this.boxes = new Float64Array(this.separators.length * 4);
+    this.separators.forEach((s, id) => {
+      this.boxes[id * 4] = Math.min(s.ax, s.bx);
+      this.boxes[id * 4 + 1] = Math.min(s.ay, s.by);
+      this.boxes[id * 4 + 2] = Math.max(s.ax, s.bx);
+      this.boxes[id * 4 + 3] = Math.max(s.ay, s.by);
+    });
 
     // Cells the separators pass (sampled every half grid step).
     const touched = new Set<number>();
@@ -867,7 +876,7 @@ export class BankRouteGraph {
     return (gy + 1) * this.bucketCols + (gx + 1);
   }
 
-  /** Separators whose buckets meet the box. */
+  /** Separators whose buckets meet the box (some lie outside it). */
   private near(minX: number, minY: number, maxX: number, maxY: number, visit: (s: Separator) => unknown): void {
     const size = this.bucketSize;
     this.stampValue++;
@@ -894,14 +903,26 @@ export class BankRouteGraph {
 
   /** True when the segment crosses a river centreline. */
   crosses(p: Point, q: Point): boolean {
-    let hit = false;
-    this.near(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), s => {
-      if (segmentsCross(p, q, [s.ax, s.ay], [s.bx, s.by])) {
-        hit = true;
-        return true;
+    // Asked hundreds of thousands of times per map: walks the buckets itself, without allocating.
+    const { boxes, bucketSize: size } = this;
+    const minX = Math.min(p[0], q[0]),
+      minY = Math.min(p[1], q[1]),
+      maxX = Math.max(p[0], q[0]),
+      maxY = Math.max(p[1], q[1]);
+    const gx1 = Math.floor(maxX / size),
+      gy1 = Math.floor(maxY / size);
+    for (let gx = Math.floor(minX / size); gx <= gx1; gx++)
+      for (let gy = Math.floor(minY / size); gy <= gy1; gy++) {
+        const list = this.buckets.get(this.bucketKey(gx, gy));
+        if (!list) continue;
+        for (let k = 0; k < list.length; k++) {
+          const box = list[k] * 4;
+          if (boxes[box] > maxX || boxes[box + 2] < minX || boxes[box + 1] > maxY || boxes[box + 3] < minY) continue;
+          const s = this.separators[list[k]];
+          if (segmentsCross(p, q, [s.ax, s.ay], [s.bx, s.by])) return true;
+        }
       }
-    });
-    return hit;
+    return false;
   }
 
   /** True when a road leg stays on dry land: it crosses no centreline and keeps off the physical water. */
@@ -913,21 +934,28 @@ export class BankRouteGraph {
       .map((r, k) => (r ? { at: k ? q : p, r } : null))
       .filter(e => e !== null);
     let clear = true;
-    this.near(
-      Math.min(p[0], q[0]) - reach,
-      Math.min(p[1], q[1]) - reach,
-      Math.max(p[0], q[0]) + reach,
-      Math.max(p[1], q[1]) + reach,
-      s => {
-        const a: Point = [s.ax, s.ay],
-          b: Point = [s.bx, s.by];
-        if (wet.some(e => pointSegmentDistance(e!.at, a, b) < e!.r)) return;
-        if (segmentsCross(p, q, a, b) || segmentDistance(p, q, a, b) <= s.half + margin) {
-          clear = false;
-          return true;
-        }
+    const minX = Math.min(p[0], q[0]),
+      minY = Math.min(p[1], q[1]),
+      maxX = Math.max(p[0], q[0]),
+      maxY = Math.max(p[1], q[1]);
+    this.near(minX - reach, minY - reach, maxX + reach, maxY + reach, s => {
+      // Farther than its own reach along one axis: neither crossed nor too close.
+      const own = (s.half + margin) * REJECT_SLACK;
+      if (
+        (s.ax > maxX + own && s.bx > maxX + own) ||
+        (s.ax < minX - own && s.bx < minX - own) ||
+        (s.ay > maxY + own && s.by > maxY + own) ||
+        (s.ay < minY - own && s.by < minY - own)
+      )
+        return;
+      const a: Point = [s.ax, s.ay],
+        b: Point = [s.bx, s.by];
+      if (wet.some(e => pointSegmentDistance(e!.at, a, b) < e!.r)) return;
+      if (segmentsCross(p, q, a, b) || segmentDistance(p, q, a, b) <= s.half + margin) {
+        clear = false;
+        return true;
       }
-    );
+    });
     return clear && this.onDrawnLand(p, q);
   }
 
@@ -1018,11 +1046,30 @@ export class BankRouteGraph {
 
   /** Distance from a point to the nearest physical river water (map units), searched up to `within`. */
   private waterClearance(p: Point, within: number): number {
+    // As hot as `crosses`. A separator listed in two buckets is only measured twice.
+    const { boxes, bucketSize: size } = this;
+    const x = p[0],
+      y = p[1];
+    const gx1 = Math.floor((x + within) / size),
+      gy1 = Math.floor((y + within) / size);
     let best = Infinity;
-    this.near(p[0] - within, p[1] - within, p[0] + within, p[1] + within, s => {
-      const d = pointSegmentDistance(p, [s.ax, s.ay], [s.bx, s.by]) - s.half;
-      if (d < best) best = d;
-    });
+    for (let gx = Math.floor((x - within) / size); gx <= gx1; gx++)
+      for (let gy = Math.floor((y - within) / size); gy <= gy1; gy++) {
+        const list = this.buckets.get(this.bucketKey(gx, gy));
+        if (!list) continue;
+        for (let k = 0; k < list.length; k++) {
+          const s = this.separators[list[k]];
+          // The box is no farther than the segment: skip it when even the box cannot beat `best`.
+          const reach = best + s.half;
+          if (reach < 0) continue;
+          const box = list[k] * 4;
+          const gapX = Math.max(boxes[box] - x, x - boxes[box + 2], 0),
+            gapY = Math.max(boxes[box + 1] - y, y - boxes[box + 3], 0);
+          if (gapX * gapX + gapY * gapY > reach * reach * REJECT_SLACK) continue;
+          const d = pointSegmentDistance(p, [s.ax, s.ay], [s.bx, s.by]) - s.half;
+          if (d < best) best = d;
+        }
+      }
     return best;
   }
 
@@ -1401,6 +1448,19 @@ function orientation(a: readonly number[], b: readonly number[], c: readonly num
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 }
 
+/** Factor on a distance bound used to skip work, so rounding never skips a separator the exact test would keep. */
+const REJECT_SLACK = 1 + 1e-9;
+
+/** True when `w`, a point on the line through u–v, lies within the segment. */
+function withinSegment(u: readonly number[], v: readonly number[], w: readonly number[]): boolean {
+  return (
+    Math.min(u[0], v[0]) <= w[0] &&
+    w[0] <= Math.max(u[0], v[0]) &&
+    Math.min(u[1], v[1]) <= w[1] &&
+    w[1] <= Math.max(u[1], v[1])
+  );
+}
+
 /** Proper or touching intersection of two segments. */
 export function segmentsCross(p: Point, q: Point, a: Point, b: Point): boolean {
   const d1 = orientation(a, b, p),
@@ -1408,15 +1468,10 @@ export function segmentsCross(p: Point, q: Point, a: Point, b: Point): boolean {
     d3 = orientation(p, q, a),
     d4 = orientation(p, q, b);
   if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
-  const on = (u: readonly number[], v: readonly number[], w: readonly number[]) =>
-    Math.min(u[0], v[0]) <= w[0] &&
-    w[0] <= Math.max(u[0], v[0]) &&
-    Math.min(u[1], v[1]) <= w[1] &&
-    w[1] <= Math.max(u[1], v[1]);
-  if (d1 === 0 && on(a, b, p)) return true;
-  if (d2 === 0 && on(a, b, q)) return true;
-  if (d3 === 0 && on(p, q, a)) return true;
-  if (d4 === 0 && on(p, q, b)) return true;
+  if (d1 === 0 && withinSegment(a, b, p)) return true;
+  if (d2 === 0 && withinSegment(a, b, q)) return true;
+  if (d3 === 0 && withinSegment(p, q, a)) return true;
+  if (d4 === 0 && withinSegment(p, q, b)) return true;
   return false;
 }
 

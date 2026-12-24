@@ -5,7 +5,9 @@ import { MIN_NAVIGABLE_FLUX } from "@/generators/river-generator";
 import {
   type CrossingCandidateInput,
   createProvisionalRiverCrossing,
-  type ProvisionalRiverCrossing
+  type ProvisionalRiverCrossing,
+  type RiverSiteSample,
+  sampleRiverSite
 } from "@/generators/riverCrossingCandidates";
 import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
 import type { Burg, Route } from "@/types/models";
@@ -294,9 +296,10 @@ export function ensureConvergingWorldRiverRoads(
         const candidateGeometry = { ...geometry, water: snapshot };
         const remaining = legs.filter(leg => !adoptedLegs.has(leg.id));
         if (!remaining.length) break;
-        const waterBounds = polygonBounds(geometry.water.rings);
+        // The snapshot is the same water, and the crossing search indexes its edges anyway.
+        const waterBounds = polygonBounds(snapshot.rings);
         const crossingLegs = remaining.filter(leg =>
-          legTouchesRiverWater(origin, leg, geometry.water, waterBounds, Math.SQRT2 * half, 5)
+          legTouchesRiverWater(origin, leg, snapshot, waterBounds, Math.SQRT2 * half, 5)
         );
         if (!crossingLegs.length) continue;
         // One shared bridge: masonry if it carries a main road, otherwise timber.
@@ -389,6 +392,8 @@ export function ensureConvergingWorldRiverRoads(
           string,
           { crossing: ProvisionalRiverCrossing; input: CrossingCandidateInput } | null
         >();
+        // Every skew at one arc shares the river's frame there.
+        const siteSamples = new Map<number, RiverSiteSample>();
         while (true) {
           const activeLegs = crossingLegs.filter(leg => !adoptedLegs.has(leg.id));
           if (!activeLegs.length) break;
@@ -429,9 +434,14 @@ export function ensureConvergingWorldRiverRoads(
                     },
                     supportsDryFootprint: supports
                   };
-                  const created = measureProcessing(profiler, "crossing-candidates", () =>
-                    createProvisionalRiverCrossing(input)
-                  );
+                  const created = measureProcessing(profiler, "crossing-candidates", () => {
+                    let site = siteSamples.get(arc);
+                    if (!site) {
+                      site = sampleRiverSite(candidateGeometry, arc, input.dimensions.localWindowMeters);
+                      siteSamples.set(arc, site);
+                    }
+                    return createProvisionalRiverCrossing(input, site);
+                  });
                   item = "candidate" in created ? { crossing: created.candidate, input } : null;
                   candidateCache.set(cacheKey, item);
                 }

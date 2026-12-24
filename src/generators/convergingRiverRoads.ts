@@ -87,8 +87,19 @@ export function convergeRiverRoadLegs(
 ): ConvergingRiverRoads | null {
   const { prevalidated = false, profiler } = options;
   if (!Number.isFinite(maximumRejoinDistanceMeters) || maximumRejoinDistanceMeters <= 0) return null;
-  let best: { value: ConvergingRiverRoads; cost: number } | null = null;
+  type AdoptedLeg = ConvergingRiverRoads["legs"][number];
+  /** The far-bank arms do not change which bridge wins: they are shaped for the winner only. */
+  let best: { crossing: ProvisionalRiverCrossing; legs: (() => AdoptedLeg)[]; cost: number } | null = null;
+  const joined = legs.filter(leg => leg.points.length >= 2 && distance(leg.points[0], origin) <= 1e-7);
+  /** True when a bridge can no longer win: `cost` only grows, and at most `count` legs may still join it. */
+  const beaten = (count: number, cost: number) =>
+    best !== null && (count < best.legs.length || (count === best.legs.length && cost >= best.cost));
   for (const { crossing: c, input } of candidates) {
+    const nearA = side(origin, c) < 0;
+    const near = nearA ? c.approachA : c.approachB;
+    const far = nearA ? c.approachB : c.approachA;
+    let cost = distance(origin, near) + distance(near, far) + bridgeSkewPenaltyMeters(c.skewDegrees);
+    if (distance(origin, near) > maximumRejoinDistanceMeters || beaten(joined.length, cost)) continue;
     if (!prevalidated && !measureProcessing(profiler, "validate", () => validateProvisionalRiverCrossing(c, input)))
       continue;
     const target = input.waterIndex?.getSnapshot(input.geometry.water);
@@ -107,14 +118,10 @@ export function convergeRiverRoadLegs(
           : water.some(area => footprintTouchesWater(footprint, area)))
       );
     };
-    const nearA = side(origin, c) < 0;
-    const near = nearA ? c.approachA : c.approachB;
-    const far = nearA ? c.approachB : c.approachA;
-    if (distance(origin, near) > maximumRejoinDistanceMeters || !dry(origin, near)) continue;
+    if (!dry(origin, near)) continue;
     const direction = nearA ? 1 : -1;
     const farSide = direction * side(far, c) + input.dimensions.roadWidthMeters * 2;
-    const adopted: ConvergingRiverRoads["legs"][number][] = [];
-    let cost = distance(origin, near) + distance(near, far) + bridgeSkewPenaltyMeters(c.skewDegrees);
+    const adopted: (() => AdoptedLeg)[] = [];
     const farDeck = nearA ? c.deckB : c.deckA;
     const axisLength = distance(farDeck, far);
     const axis: RiverPoint | null =
@@ -128,8 +135,9 @@ export function convergeRiverRoadLegs(
           (targetIndex ? targetIndex.touches(footprint) : footprintTouchesWater(footprint, input.geometry.water))
         );
       });
-    for (const leg of legs) {
-      if (leg.points.length < 2 || distance(leg.points[0], origin) > 1e-7) continue;
+    for (let index = 0; index < joined.length; index++) {
+      if (beaten(adopted.length + joined.length - index, cost)) break;
+      const leg = joined[index];
       for (let i = 1; i < leg.points.length; i++) {
         const a = leg.points[i - 1],
           b = leg.points[i];
@@ -153,16 +161,17 @@ export function convergeRiverRoadLegs(
           break;
         }
         if (!rejoin) continue;
+        const plain = rejoin;
         // Same adoption and cost as a plain rejoin; only the far-bank shape
         // changes, to leave the bridge straight when a nearby rejoin allows it.
-        cost += distance(far, rejoin);
-        const arm = axis
-          ? measureProcessing(profiler, "exit-arm", () =>
-              straightExitArm(leg, i, far, axis, origin, farSide, direction, rejoin!)
-            )
-          : null;
-        adopted.push(
-          arm
+        cost += distance(far, plain);
+        adopted.push(() => {
+          const arm = axis
+            ? measureProcessing(profiler, "exit-arm", () =>
+                straightExitArm(leg, i, far, axis, origin, farSide, direction, plain)
+              )
+            : null;
+          return arm
             ? {
                 id: leg.id,
                 points: [...trunkOf(c, nearA, origin), ...arm.points],
@@ -171,11 +180,11 @@ export function convergeRiverRoadLegs(
               }
             : {
                 id: leg.id,
-                points: [...trunkOf(c, nearA, origin), rejoin, ...leg.points.slice(i)],
+                points: [...trunkOf(c, nearA, origin), plain, ...leg.points.slice(i)],
                 rejoinSegment: i,
                 sourceStart: 6
-              }
-        );
+              };
+        });
         break;
       }
     }
@@ -256,18 +265,9 @@ export function convergeRiverRoadLegs(
       }
       return null;
     }
-    if (!adopted.length) continue;
-    const value: ConvergingRiverRoads = {
-      crossing: c,
-      trunk: adopted[0].points.slice(0, 5),
-      legs: adopted
-    };
-    if (
-      !best ||
-      adopted.length > best.value.legs.length ||
-      (adopted.length === best.value.legs.length && cost < best.cost)
-    )
-      best = { value, cost };
+    if (adopted.length && !beaten(adopted.length, cost)) best = { crossing: c, legs: adopted, cost };
   }
-  return best?.value ?? null;
+  if (!best) return null;
+  const shaped = best.legs.map(shape => shape());
+  return { crossing: best.crossing, trunk: shaped[0].points.slice(0, 5), legs: shaped };
 }
