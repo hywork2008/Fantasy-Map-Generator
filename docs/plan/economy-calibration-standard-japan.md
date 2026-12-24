@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | :--- | :--- |
 | 作成日 | 2026-12-23 |
-| 状態 | 2026-12-23、§6 の判断 1〜8 を全て案 A で確定（ユーザーの決定） |
+| 状態 | 2026-12-23、§6 の判断 1〜8 を全て案 A で確定（ユーザーの決定）。2026-12-25、計測できる9つの指標が全て幅に入った（[今の値](../analytics/japan-standard-remeasure-20261225.md)）。人夫と大工の日給は判断5で後に回している |
 | 目的 | 経済の地域 `japanSengoku` の校正で、比べる年・場所・物差し・指標・合格の幅・終わりの条件を先に決める。値の実装はしない |
 | 元にした形 | ヨーロッパの基準 [economy-calibration-standard.md](economy-calibration-standard.md) |
 | 関連 | [economy-region-profile.md](economy-region-profile.md)（値を置く所）、[whale-horse-meat-20261223.md](../analytics/whale-horse-meat-20261223.md)、[per-person-needs.md](per-person-needs.md) |
@@ -145,7 +145,7 @@
 2. `japan-islands` の農村の人口は約125〜160万人で、目標の約0.1倍しか無い。地図の海が広いほど土地の人口が減る作りも、理由の1つである（同 §7.4）。1 と米の作付けの表を入れた後に測り直す。雪で閉じる高さ（`h` 60以上）のセルは日本列島の約11%で、冬の道の閉鎖の影響も見る。
 3. 文化のセット `oriental` の地図で、日本の名前の文化は1つだけだった。国と町の名を日本にするには、別の設定が要る。経済の値には関わらないので、後に回せる。
 4. §3.3 の史料を調べる。『15〜17世紀における物価変動の研究』（1962年）と『日本史資料総覧』の中世物価表が候補【検索】。
-5. 主食と作付け（米・麦・雑穀の割合、二毛作、精米と酒）の設計書を作った（[staple-crops-japan.md](staple-crops-japan.md)、2026-12-23）。判断 1〜9 を全て案 A で確定し、段階 J0（夏と冬の気温の差）・J1（作付けの表と二毛作）・J2（1人の穀物と、醸造の穀物）・J3（農作業）・J4（粉ひき）・J5（人口の見積もりに使う収量の表）を実装した。J6 で計測し、収量・1人あたりの耕地・1人の生産は3枚とも合格の幅に入った（[japan-staples-20261223.md](../analytics/japan-staples-20261223.md)）。農村の穀物を減らす計算も日本では外した（同 §4.5、判断10）。次は人口（[population-japan.md](population-japan.md)）も実装し、人口・耕地・収量・1人の生産・町の割合が幅に入った。続けて賃金と米の値段（[wages-rice-price-japan.md](wages-rice-price-japan.md)、2026-12-24）を実装し、平均の日給（玄米 約5.6 kg）と米の値段（約1 SP）が幅に入った。使わない品（[unused-goods-japan.md](unused-goods-japan.md)、同日）も実装し、1人あたりの GDP と第1次産業の割合が幅に入った。衣服・灯り・酒（[clothing-light-sake-japan.md](clothing-light-sake-japan.md)、同日）も実装し、指標は幅に入ったまま。塩・鉄・燃料（[salt-iron-fuel-japan.md](salt-iron-fuel-japan.md)、同日）も実装し、量と値段が幅に入った。判断8の順で最後の貨幣と年貢（[money-nengu-japan.md](money-nengu-japan.md)、同日）も実装した。年貢は史料の割合で動き、指標は幅に入ったまま。これで判断8の段階は全て終わった。残るのは、近畿のお金が尽きること（地図4104の5年目）、使う鉄が目安の6〜8割にとどまること、職人と人夫の賃金の差（判断5で後に回した）である。
+5. 主食と作付け（米・麦・雑穀の割合、二毛作、精米と酒）の設計書を作った（[staple-crops-japan.md](staple-crops-japan.md)、2026-12-23）。判断 1〜9 を全て案 A で確定し、段階 J0（夏と冬の気温の差）・J1（作付けの表と二毛作）・J2（1人の穀物と、醸造の穀物）・J3（農作業）・J4（粉ひき）・J5（人口の見積もりに使う収量の表）を実装した。J6 で計測し、収量・1人あたりの耕地・1人の生産は3枚とも合格の幅に入った（[japan-staples-20261223.md](../analytics/japan-staples-20261223.md)）。農村の穀物を減らす計算も日本では外した（同 §4.5、判断10）。次は人口（[population-japan.md](population-japan.md)）も実装し、人口・耕地・収量・1人の生産・町の割合が幅に入った。続けて賃金と米の値段（[wages-rice-price-japan.md](wages-rice-price-japan.md)、2026-12-24）を実装し、平均の日給（玄米 約5.6 kg）と米の値段（約1 SP）が幅に入った。使わない品（[unused-goods-japan.md](unused-goods-japan.md)、同日）も実装し、1人あたりの GDP と第1次産業の割合が幅に入った。衣服・灯り・酒（[clothing-light-sake-japan.md](clothing-light-sake-japan.md)、同日）も実装し、指標は幅に入ったまま。塩・鉄・燃料（[salt-iron-fuel-japan.md](salt-iron-fuel-japan.md)、同日）も実装し、量と値段が幅に入った。判断8の順で最後の貨幣と年貢（[money-nengu-japan.md](money-nengu-japan.md)、同日）も実装した。年貢は史料の割合で動き、指標は幅に入ったまま。これで判断8の段階は全て終わった。残るのは、近畿のお金が尽きること（地図4104の5年目）、使う鉄が目安の6〜8割にとどまること、職人と人夫の賃金の差（判断5で後に回した）である。 **追記（2026-12-25）**: 近畿などのお金が尽きる問題は、穀物の輸入の決まりを直して無くなった。技術の道筋の後の直しを全て入れて測り直した今の値は [japan-standard-remeasure-20261225.md](../analytics/japan-standard-remeasure-20261225.md) にある。参考の指標では、酒の値段（史料の2.5〜3.8倍）が幅の外に残る。
 
 ## 8. 出典
 
