@@ -1,9 +1,28 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WorldContext } from "@/context/worldContext";
 import { JAPAN_ISLANDS_REGION, JAPAN_REGION } from "@/data/earthRegions";
 import { JAPAN_1550_PEOPLE } from "@/data/japan1550";
 import type { Burg } from "@/types/models";
-import { allowsTowns, findArea, fitTownsToRegionPeople, getCellArea, isUndrainedLand } from "./earthRegionPeople";
+import {
+  allowsTowns,
+  findArea,
+  fitCapacityToRegionPeople,
+  fitTownsToRegionPeople,
+  getCellArea,
+  isUndrainedLand
+} from "./earthRegionPeople";
+import { INITIAL_POPULATION_FRACTION_OF_K } from "./initialPopulationCohorts";
+
+/** People points the fields of each cell feed, whatever its capacity. */
+const fields = vi.hoisted(() => [1e6, 1e6, 1e6, 1e6]);
+vi.mock("./estimatedFoodProduction", () => ({
+  estimateCellFoodProduction: () => ({ yieldKgPerHa: fields.map(() => 1000) })
+}));
+vi.mock("./subsistenceCapacity", () => ({
+  calculateSubsistence: (world: WorldContext) => ({
+    subsistenceCapacity: fields.map((most, id) => Math.min(most, world.pack.cells.capacity[id]))
+  })
+}));
 
 const { north, south, west, east } = JAPAN_ISLANDS_REGION;
 const PLACES = { kyoto: [135.77, 35.01], hakata: [130.4, 33.59], sapporo: [141.35, 43.06], kurihashi: [139.72, 36.05] };
@@ -65,6 +84,19 @@ describe("the people of the japan-islands region", () => {
     const world = mapOf(JAPAN_ISLANDS_REGION.id);
     expect([0, 1, 2, 3].map(cell => allowsTowns(world, cell))).toEqual([true, true, false, true]);
     expect([0, 1, 2, 3].map(cell => isUndrainedLand(world, cell))).toEqual([false, false, false, true]);
+  });
+
+  it("fits each area's country people, and leaves the capacity of one short of land near what its fields feed", () => {
+    const world = mapOf(JAPAN_ISLANDS_REGION.id);
+    const { cells } = world.pack;
+    cells.capacity = new Float32Array([10, 10, 10, 10]);
+    const wanted = (cell: number) =>
+      (getCellArea(world, cell)!.people * JAPAN_1550_PEOPLE.countryShare) / 1000 / INITIAL_POPULATION_FRACTION_OF_K;
+    fields[1] = wanted(1) * 0.8;
+    fitCapacityToRegionPeople(world);
+    for (const cell of [0, 2, 3]) expect(cells.capacity[cell] / wanted(cell)).toBeCloseTo(1, 2);
+    expect(cells.capacity[1]).toBeGreaterThan(fields[1]);
+    expect(cells.capacity[1]).toBeLessThan(fields[1] * 2);
   });
 
   it("gives the big towns their share, Kyoto the largest", () => {

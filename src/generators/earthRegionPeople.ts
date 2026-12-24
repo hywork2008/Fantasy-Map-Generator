@@ -15,6 +15,8 @@ import { calculateSubsistence } from "./subsistenceCapacity";
 /** The fields cap some cells below their share, so the areas are fitted in rounds; one short of land stays short. */
 const FIT_ROUNDS = 40;
 const FIT_TOLERANCE = 0.005;
+/** An area whose people rise by less than this in a round, though still short of the table, has no fields left. */
+const FIT_LEAST_RISE = 0.001;
 const RADIANS_PER_DEGREE = Math.PI / 180;
 
 function getLonLat(world: Readonly<WorldContext>, cellId: number): readonly [number, number] {
@@ -88,6 +90,7 @@ export function fitCapacityToRegionPeople(world: WorldContext): void {
   }
 
   const rate = Math.max(1, world.populationRate || 1);
+  const lastSettled = new Map<EarthRegionArea, number>();
   for (let round = 0; round < FIT_ROUNDS; round++) {
     const { subsistenceCapacity } = calculateSubsistence(world);
     let widest = 0;
@@ -95,6 +98,12 @@ export function fitCapacityToRegionPeople(world: WorldContext): void {
       const settled = ids.reduce((sum, id) => sum + subsistenceCapacity[id], 0) * INITIAL_POPULATION_FRACTION_OF_K;
       if (!(settled > 0)) continue;
       const factor = (area.people * people.countryShare) / rate / settled;
+      // More capacity would feed nobody there, and the towns, sized by the fields' share of it, would shrink to nothing.
+      if (factor - 1 > FIT_TOLERANCE && settled < (lastSettled.get(area) ?? 0) * (1 + FIT_LEAST_RISE)) {
+        cellsByArea.delete(area);
+        continue;
+      }
+      lastSettled.set(area, settled);
       widest = Math.max(widest, Math.abs(factor - 1));
       for (const id of ids) cells.capacity[id] *= factor;
     }
