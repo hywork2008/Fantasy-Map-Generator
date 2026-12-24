@@ -4,9 +4,10 @@
  */
 
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { byEconomyRegion, getPerPersonNeeds, type PerPersonNeeds } from "@/simulation/regionalNeeds";
-import { goodInRole, sharedGoodOf } from "@/simulation/regionGoodRoles";
+import { getLaterGoodKgPerPerson, goodInRole, sharedGoodOf } from "@/simulation/regionGoodRoles";
 import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
@@ -767,13 +768,19 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
 ];
 
 /** The rows of the live map's economy region. */
-export const getGoodDemandCalibrations = byEconomyRegion((region): readonly GoodDemandCalibrationRow[] =>
-  // A region's own good takes the row of the good whose part it plays.
-  buildGoodDemandCalibrations(getPerPersonNeeds(region)).map(row => ({
-    ...row,
-    goodName: goodInRole(row.goodName, region)
-  }))
-);
+export const getGoodDemandCalibrations = byEconomyRegion((region): readonly GoodDemandCalibrationRow[] => {
+  const rows = buildGoodDemandCalibrations(getPerPersonNeeds(region));
+  const { laterGoods } = ECONOMY_REGION_DATA[region];
+  return [
+    // A region's own good takes the row of the good whose part it plays.
+    ...rows.map(row => ({ ...row, goodName: goodInRole(row.goodName, region) })),
+    // The shared good, where it came later beside that one, keeps a row too; its amount follows the period
+    // (getAnnualLotsPerTownPerson).
+    ...rows
+      .filter(row => laterGoods?.[row.goodName])
+      .map(row => ({ ...row, annualLotsPerPerson: 0, sources: ["laterGoods in economyRegionData.ts"] }))
+  ];
+});
 const getCalibrationByGood = byEconomyRegion(
   region => new Map(getGoodDemandCalibrations(region).map(row => [row.goodName, row]))
 );
@@ -1090,7 +1097,10 @@ export function getAnnualLotsPerTownPerson(
   // effective era/setting per-person candle rate (not the countryside multiplier).
   if (row.goodName === "Tallow Candles" && isRuralTallowCandlesHomeDip())
     return getEffectiveCandleKgPerPerson() / CANDLE_KG_PER_LOT;
-  if (!isCountrysideGood(row.goodName)) return row.annualLotsPerPerson;
+  if (!isCountrysideGood(row.goodName)) {
+    const laterKg = getLaterGoodKgPerPerson(row.goodName);
+    return laterKg === undefined ? row.annualLotsPerPerson : laterKg / GOOD_MEASURES[row.goodName].kg;
+  }
   return (getCountrysideAnnualLotsPerPerson(row.goodName) ?? 0) * getMarketBuyerFactor(market);
 }
 

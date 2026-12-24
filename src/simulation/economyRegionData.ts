@@ -55,6 +55,11 @@ export interface EconomyRegionData {
   readonly goodRoles?: Readonly<Record<string, string>>;
   /** Drinks that came beside the region's own (brewedDrinks.ts). */
   readonly laterDrinks?: Readonly<Record<string, LaterDrink>>;
+  /**
+   * Shared goods that came beside the region's own in their part (`goodRoles`): kilograms a person of town and
+   * country a year, by period; none before the first one named (getLaterGoodKgPerPerson in regionGoodRoles.ts).
+   */
+  readonly laterGoods?: Readonly<Record<string, Readonly<Partial<Record<HistoricalPeriod, number>>>>>;
   /** Wains of grain in 1,000 L of the brewers' drink. Absent = ale's (foodLots.ts). */
   readonly grainLotsPerDrinkLot?: number;
   /**
@@ -241,6 +246,19 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       Beer: {
         grains: ["Barley"],
         litersPerAdult: { industrialChemistryEra: 0.5, petroleumEra: 4, rocketryEra: 55 }
+      }
+    },
+    // Haze-wax candles, for temples, theatres and the rich beside the oil lamps. Model values: Osaka shipped few in
+    // 1714, and two of the wax domains, Uwajima and Kurume, made about 1,100 t about 1870, for some 33 million people
+    // (clothing-light-sake-japan.md §4.5). Nothing was found on the later periods, which keep the last amount.
+    laterGoods: {
+      Candles: {
+        maritimeEra: 0.01,
+        preIndustrialEra: 0.05,
+        steamEra: 0.05,
+        industrialChemistryEra: 0.05,
+        petroleumEra: 0.05,
+        rocketryEra: 0.05
       }
     },
     drinkStandsInForWater: false,

@@ -1,3 +1,4 @@
+import { worldContext } from "@/context/worldContext";
 import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { getEconomyRegionProfile } from "./economyRegion";
 import { ECONOMY_REGION_DATA } from "./economyRegionData";
@@ -16,4 +17,15 @@ export function sharedGoodOf(name: string): string {
   for (const { goodRoles } of Object.values(ECONOMY_REGION_DATA))
     for (const [shared, own] of Object.entries(goodRoles ?? {})) if (own === name) return shared;
   return name;
+}
+
+/**
+ * Kilograms a person uses a year of a shared good that came beside the region's own (`laterGoods`): 0 before its
+ * time, undefined for any other good.
+ */
+export function getLaterGoodKgPerPerson(name: string): number | undefined {
+  const byPeriod = ECONOMY_REGION_DATA[getEconomyRegionProfile()].laterGoods?.[name];
+  if (!byPeriod) return undefined;
+  const period = worldContext.options?.historicalPeriod;
+  return (period && byPeriod[period]) || 0;
 }

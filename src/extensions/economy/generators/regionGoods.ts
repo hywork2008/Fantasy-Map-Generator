@@ -228,12 +228,15 @@ export const REGION_GOODS: Readonly<Record<EconomyRegionProfile, RegionGoods>> =
   japanSengoku: {
     overrides: {
       ...JAPAN_CROPS,
-      // Sake stands in for ale under the same good until it has its own (docs/plan/staple-crops-japan.md §6.3).
       Vinegar: { recipes: [{ Rice: 0.4 }] },
       ...JAPAN_CLOTH,
       ...JAPAN_MATERIALS,
       // The Oil good, of olives elsewhere, is perilla oil in barrels of 110 kg.
       Oil: { value: 1.6, demandCoverage: {}, chance: 0, distribution: undefined, recipes: [{ "Perilla Seed": 0.95 }] },
+      // Haze-wax candles. Perilla stands in for the haze berries, pressed for a fifth of their weight (19% at a works in
+      // Buzen in 1850). The raw wax cost 6-7 kg of rice a kilogram there: 2.7-3 momme of silver a kin, with rice at
+      // 111-121 a koku in Osaka (docs/plan/clothing-light-sake-japan.md §4.5).
+      Candles: { value: 1.5, recipes: [{ "Perilla Seed": 1.1 }] },
       // Salted fish, shellfish and game, but no beef.
       "Preserved food": {
         recipes: [

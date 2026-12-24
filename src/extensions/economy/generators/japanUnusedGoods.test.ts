@@ -3,6 +3,7 @@ import { worldContext } from "@/context/worldContext";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { getBrewersGrains, getLaterDrinkLiters, getMainBrewedDrink } from "./brewedDrinks";
+import { getCalibratedMonthlyLots, getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
 import { getCatalogueRows } from "./goods-generator";
 import { isGoodDisabledInRegion, REGION_GOODS } from "./regionGoods";
 
@@ -69,5 +70,34 @@ describe("sake and beer in Japan", () => {
     expect([isGoodDisabledInRegion("Sake"), isGoodDisabledInRegion("Beer")]).toEqual([false, false]);
     expect(getLaterDrinkLiters("Beer")).toBeGreaterThan(0);
     expect([...getBrewersGrains()].sort()).toEqual(["Barley", "Rice"]);
+  });
+});
+
+describe("lamp oil and candles in Japan", () => {
+  const { options } = worldContext;
+  afterEach(() => {
+    worldContext.options = options;
+  });
+  const lots = (goodName: string) => getCalibratedMonthlyLots({ goodName, laborPeopleBurg: 12_000, port: false });
+
+  it("makes no candles in 1550, and candles beside the oil from 1600, at a candle maker's labour", () => {
+    worldContext.options = {
+      economyRegionProfile: "japanSengoku",
+      historicalPeriod: "ageOfExploration"
+    } as typeof options;
+    expect(isGoodDisabledInRegion("Candles")).toBe(true);
+    expect(lots("Candles")).toBe(0);
+    const oil = lots("Lamp Oil");
+    expect(oil).toBeGreaterThan(0);
+
+    worldContext.options = {
+      economyRegionProfile: "japanSengoku",
+      historicalPeriod: "preIndustrialEra"
+    } as typeof options;
+    expect(isGoodDisabledInRegion("Candles")).toBe(false);
+    // 0.05 kg a person in blocks of 100 kg.
+    expect(lots("Candles")).toBeCloseTo((12_000 * 0.05) / 100 / 12, 9);
+    expect(lots("Lamp Oil")).toBe(oil);
+    expect(getLaborPointsPerLotAtDefaultRate("Candles")).toBe(getLaborPointsPerLotAtDefaultRate("Lamp Oil"));
   });
 });

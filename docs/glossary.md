@@ -56,6 +56,7 @@
 | `drinkFollowsGrainPrice`（`ECONOMY_REGION_DATA`） | 酒が米の値段に従うか | 酒の量 | 町が飲む量を、米が安い月に増やし、高い月に減らす。日本だけが使う（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.3） |
 | `goodRoles`（`ECONOMY_REGION_DATA`） | 品の役の表 | 代わりの品 | 共通の品がヨーロッパでする役を、その地域ではどの品がするか。例: `Beer` の役は日本では `Sake`（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §3） |
 | `disabledUntil`（`REGION_GOODS`） | 後の時代に来た品 | 使えるようになる時代 | その時代より前は使わない品。日本のビール・蝋燭・たばこ |
+| `laterGoods`（`ECONOMY_REGION_DATA`） | 後から並んだ品の量 | 後の時代の蝋燭 | 地域の品（日本の灯明の油）と並んで使われるようになった共通の品の、1人1年の量。時代ごとに持つ（[clothing-light-sake-japan.md](plan/clothing-light-sake-japan.md) §4.5） |
 | `herds`（`ECONOMY_REGION_DATA`） | 地域の牛の群れ | 牛の数 | 耕牛のほかに置く牛（乳牛・肉牛）と、牛の群れで暮らす人の有無。日本はどちらも無し（[unused-goods-japan.md](plan/unused-goods-japan.md) §3） |
 | `labourDaysPerHectare`（`StapleCropProfile`） | 作物の人日 | 農作業の日数 | 1 ha・1作の、耕起から脱穀までの人日。日本の作物だけが持つ。無い作物は共通の30人日（[staple-crops-japan.md](plan/staple-crops-japan.md) §6.4） |
 | `getFieldSownShare` | 1年に植える割合 | 作付けの回数 | 耕地1 ha が1年に植えられる ha 数。1を超えると二毛作がある |
