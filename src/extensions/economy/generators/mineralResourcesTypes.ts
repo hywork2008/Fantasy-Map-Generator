@@ -75,6 +75,7 @@ export type MineralDistrictType =
  * but remains hidden until the survey succeeds; it is not a player-facing map layer.
  */
 /**
+ * `workedIronSand`: a district known for its iron sand for centuries (docs/plan/iron-production-japan.md §3).
  * `copperOxideOutcrop`: the green and blue oxidised cap (malachite, azurite, gossan) over a shallow copper
  * deposit (docs/plan/mineral-earth-composition.md §4.2).
  */
@@ -82,6 +83,7 @@ export type MineralSurveyEvidence =
   | "ironOxideOutcrop"
   | "copperOxideOutcrop"
   | "riverIronSand"
+  | "workedIronSand"
   | "bogIron"
   | "magneticAnomaly";
 

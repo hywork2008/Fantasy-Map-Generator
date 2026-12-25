@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { JAPAN_ISLANDS_REGION } from "@/data/earthRegions";
 import {
   clearEconomyContext,
   getMineralDeposits,
@@ -9,6 +10,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import {
   applyHistoricalOutputRatios,
   getGroundwaterPressureForCell,
@@ -280,6 +282,58 @@ describe("MineralResourcesModule", () => {
     expect(
       ironDeposits.every(deposit => ["bandedIron", "skarn", "chromite", "nickelLaterite"].includes(deposit.type))
     ).toBe(true);
+  });
+
+  it("puts Japan's iron in its known sand districts alone, leaving the other metals as drawn (iron-production-japan.md §3)", () => {
+    const { west, east, south, north } = JAPAN_ISLANDS_REGION;
+    const [columns, rows] = [40, 40];
+    const cells = Array.from({ length: columns * rows }, (_, i) => i);
+    worldContext.graphWidth = columns;
+    worldContext.graphHeight = rows;
+    worldContext.mapCoordinates = {
+      lonW: west,
+      lonE: east,
+      lonT: east - west,
+      latS: south,
+      latN: north,
+      latT: north - south
+    };
+    worldContext.pack = {
+      cells: {
+        i: cells,
+        h: Uint8Array.from(cells, cell => [76, 61, 43, 32, 26][cell % 5]),
+        r: Uint16Array.from(cells, cell => (cell % 5 === 4 ? 1 : 0)),
+        p: cells.map(cell => [(cell % columns) + 0.5, Math.floor(cell / columns) + 0.5])
+      }
+    } as unknown as PackedGraph;
+    const otherMetals = () =>
+      getMineralDeposits()
+        .flatMap(({ cell, yields }) => yields.map(yieldInfo => ({ cell, ...yieldInfo })))
+        .filter(({ commodity }) => commodity !== "iron");
+    const options = worldContext.options;
+    worldContext.options = { ...options, economyRegionProfile: "japanSengoku" } as typeof options;
+    MineralResources.generate();
+    const drawn = otherMetals();
+
+    worldContext.options = { ...worldContext.options, earthRegion: { id: "japan-islands" } } as typeof options;
+    MineralResources.generate();
+    worldContext.options = options;
+
+    const deposits = getMineralDeposits();
+    const iron = deposits.filter(deposit => deposit.commodities.includes("iron"));
+    expect(iron.length).toBeGreaterThan(5);
+    expect(
+      iron.every(({ type, surveyEvidence }) => type === "ironSand" && surveyEvidence?.[0] === "workedIronSand")
+    ).toBe(true);
+    expect(iron.reduce((sum, deposit) => sum + deposit.yields[0].annualCapacityTons, 0)).toBeCloseTo(
+      ECONOMY_REGION_DATA.japanSengoku.ironSandOreTons ?? 0,
+      0
+    );
+    // The volcanoes' sulfur moves to its real places too.
+    const metals = (rows: typeof drawn) => rows.filter(({ commodity }) => commodity !== "sulfur");
+    expect(metals(otherMetals())).toEqual(metals(drawn));
+    expect(deposits.map(deposit => deposit.i)).toEqual(deposits.map((_, index) => index + 1));
+    expect(getMineralDistricts().map(district => district.depositIds)).toEqual(deposits.map(deposit => [deposit.i]));
   });
 
   it("generates river iron sand downstream from a reachable primary iron deposit", () => {

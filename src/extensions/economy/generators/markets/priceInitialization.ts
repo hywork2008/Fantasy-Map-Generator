@@ -20,6 +20,7 @@ import {
   hasSettledPrice,
   isPricedByHouseholdDemand,
   isStockPricedByproduct,
+  isStockPricedIngot,
   LAPLACE_PRICE_SMOOTHING,
   MARKET_MARGIN,
   NARROW_MARGIN_MARKUP_SHARE,
@@ -300,7 +301,10 @@ export function initializeMarketPrices(network: MarketNetwork): void {
           ? WOOD_STOCK_COVER_MONTHS
           : good.name === "Stone" && getEconomyCalibrationState().applyCalibration
             ? QUARRY_STOCK_MONTHS
-            : 1;
+            : // The furnaces work at full crews up to these months of ingots.
+              isStockPricedIngot(good)
+              ? Math.max(1, getMarketSettings().smelterHiringStockMonths)
+              : 1;
       const pricedStock = (marketGood.stock + unsoldWool) / coverMonths;
       const domesticTarget = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);
       let targetPrice = domesticTarget;

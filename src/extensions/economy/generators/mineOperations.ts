@@ -59,7 +59,8 @@ const MAX_STATE_SURVEY_HOPS = 20;
 const KNOWN_SURFACE_EVIDENCE: ReadonlySet<MineralSurveyEvidence> = new Set([
   "ironOxideOutcrop",
   "copperOxideOutcrop",
-  "bogIron"
+  "bogIron",
+  "workedIronSand"
 ]);
 
 export interface StateProspectingInput {

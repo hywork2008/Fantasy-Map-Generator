@@ -56,7 +56,7 @@
 
 ## 5. 残っていること
 
-- 上の鉄の値段。
+- 上の鉄の値段。（同日に直した。[iron-production-japan.md](../plan/iron-production-japan.md)）
 - 戦のある時と、不作の年の指標（食料の不足だけは [japan-grain-imports-20261224.md](japan-grain-imports-20261224.md) §4.2 で見た）。
 
 ## 6. 全量の出力

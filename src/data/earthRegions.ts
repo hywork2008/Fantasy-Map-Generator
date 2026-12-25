@@ -87,6 +87,11 @@ export interface EarthRegion {
   people?: EarthRegionPeople;
   /** Lon/lat of the volcanoes its sulfur was dug at (economyRegionData.ts `volcanicSulfurTons`). Applies like `people`. */
   sulfurVolcanoes?: readonly (readonly [number, number])[];
+  /**
+   * Where its iron sand was worked, each with its share of the region's ore (economyRegionData.ts `ironSandOreTons`).
+   * On such a map no other deposit holds iron. Applies like `people`.
+   */
+  ironSandDistricts?: readonly { readonly place: readonly [number, number]; readonly share: number }[];
   /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
   secondRainSeason?: EarthSecondRainSeason;
   /**
@@ -300,6 +305,24 @@ export const JAPAN_ISLANDS_REGION: EarthRegion = {
     [131.3, 33.2],
     [138.53, 36.64],
     [139.96, 37.12]
+  ],
+  // Of the iron works dug from the late Heian to the early Edo period, Izumo and Mutsu have the most, 34 each of 160,
+  // then Iwami, Aki, Dewa, Echigo and Higo (Notoya 2019). The hills of Chugoku made 87% of the country's sand iron in
+  // 1879; seven tenths here, for 1550 (model values, docs/plan/iron-production-japan.md §3).
+  ironSandDistricts: [
+    { place: [133.0, 35.2], share: 0.15 }, // Izumo: Nita and Iishi
+    { place: [132.45, 34.9], share: 0.13 }, // Iwami: Ochi
+    { place: [133.4, 35.2], share: 0.1 }, // Hoki: Hino
+    { place: [132.35, 34.65], share: 0.09 }, // Aki: Yamagata
+    { place: [133.05, 34.95], share: 0.08 }, // Bingo: Nuka and Mikami
+    { place: [133.45, 35.0], share: 0.06 }, // Bitchu: Niimi
+    { place: [134.4, 35.15], share: 0.05 }, // Harima: Chigusa
+    { place: [133.9, 35.15], share: 0.04 }, // Mimasaka
+    { place: [141.6, 40.1], share: 0.08 }, // Mutsu: Kuji
+    { place: [140.8, 37.6], share: 0.05 }, // Mutsu: Namekata
+    { place: [140.1, 39.9], share: 0.05 }, // Dewa: Akita
+    { place: [138.9, 37.4], share: 0.05 }, // Echigo
+    { place: [130.6, 32.95], share: 0.07 } // Higo: Tamana
   ],
   secondRainSeason: { windBearing: 270, share: 0.5 },
   // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts

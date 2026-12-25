@@ -230,6 +230,8 @@ const MIN_IRON_DEPOSITS_PER_STATE = 0.3;
 const MAX_IRON_DEPOSITS_PER_STATE = 0.8;
 const MIN_IRON_DEPOSITS = 3;
 const MAX_SECONDARY_IRON_SITES_PER_PRIMARY = 2;
+/** Years a district's iron sand lasts at its yearly yield: Chugoku's was worked from the sixth century to the twentieth. */
+const IRON_SAND_DISTRICT_LIFE_YEARS = 500;
 /** Sulfur sites of a volcanic region on a map without its real volcanoes. */
 const SULFUR_SITES_WITHOUT_PLACES = 4;
 
@@ -329,6 +331,8 @@ export class MineralResourcesModule {
     // "random" keeps the geology's draw (docs/plan/mineral-earth-composition.md §15).
     if ((getWorldContext().options.mineralDepositMode ?? "historical") === "historical")
       applyHistoricalOutputRatios(deposits);
+    // After the ratios, so the other metals stay what the draw gives them.
+    this.placeRegionIronSand(provinces, districts, deposits);
 
     setMineralGeologicalProvinces(provinces);
     setMineralDistricts(districts);
@@ -493,6 +497,82 @@ export class MineralResourcesModule {
         depositIds: [i],
         richness: 3
       });
+    }
+  }
+
+  /**
+   * The iron of a region known for its iron sand (`ironSandOreTons`, docs/plan/iron-production-japan.md §3), where the
+   * map shows its real districts: those alone hold iron, and the drawn deposits keep only their other metals.
+   */
+  private placeRegionIronSand(
+    provinces: readonly MineralGeologicalProvince[],
+    districts: MineralDistrict[],
+    deposits: MineralDeposit[]
+  ): void {
+    const tons = ECONOMY_REGION_DATA[getEconomyRegionProfile()].ironSandOreTons;
+    const world = getWorldContext();
+    const places = getShownEarthRegion(world)?.ironSandDistricts;
+    if (!tons || !places?.length) return;
+    const shareByCell = new Map<number, number>();
+    for (const { place, share } of places) {
+      const [cell] = findNearestLandCells(world, [place]);
+      if (cell !== undefined) shareByCell.set(cell, (shareByCell.get(cell) ?? 0) + share);
+    }
+
+    const kept = deposits.filter(deposit => {
+      if (!deposit.commodities.includes("iron")) return true;
+      deposit.commodities = deposit.commodities.filter(commodity => commodity !== "iron");
+      deposit.yields = deposit.yields.filter(yieldInfo => yieldInfo.commodity !== "iron");
+      if (!deposit.commodities.length) return false;
+      if (deposit.primaryCommodity === "iron") deposit.primaryCommodity = deposit.commodities[0]!;
+      const evidence = deposit.surveyEvidence?.filter(
+        sign => sign !== "ironOxideOutcrop" && sign !== "magneticAnomaly"
+      );
+      deposit.surveyEvidence = evidence?.length ? evidence : undefined;
+      return true;
+    });
+    const districtById = new Map(districts.map(district => [district.i, district]));
+    districts.length = 0;
+    deposits.length = 0;
+    // Ids run on without gaps, one district to a deposit.
+    const push = (deposit: MineralDeposit, district: Omit<MineralDistrict, "i" | "depositIds">): void => {
+      const i = deposits.length + 1;
+      deposits.push({ ...deposit, i, districtId: i });
+      districts.push({ ...district, i, depositIds: [i] });
+    };
+    for (const deposit of kept) push(deposit, districtById.get(deposit.districtId)!);
+
+    const provinceByCell = new Map(provinces.flatMap(province => province.cells.map(cell => [cell, province.i])));
+    const richness = 2;
+    for (const [cell, share] of shareByCell) {
+      const provinceId = provinceByCell.get(cell);
+      if (!provinceId) continue;
+      const annualCapacityTons = Math.round(tons * share * 100) / 100;
+      push(
+        {
+          i: 0,
+          districtId: 0,
+          cell,
+          type: "ironSand",
+          primaryCommodity: "iron",
+          commodities: ["iron"],
+          yields: [
+            {
+              commodity: "iron",
+              annualCapacityTons,
+              reserveTons: Math.round(annualCapacityTons * IRON_SAND_DISTRICT_LIFE_YEARS)
+            }
+          ],
+          richness,
+          depth: "surface",
+          groundwaterPressure: getGroundwaterPressureForCell(cell),
+          surveyEvidence: ["workedIronSand"],
+          accessibility: this.getAccessibility(cell),
+          discovered: false,
+          exhausted: false
+        },
+        { type: "ironSand", provinceId, cell, richness }
+      );
     }
   }
 

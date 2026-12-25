@@ -77,7 +77,17 @@ export interface EconomyRegionData {
   readonly volcanicSulfurTons?: number;
   /** Adult work days in a lot of a good, in place of the shared labour (craftDemandCalibration.ts). */
   readonly laborDaysPerLot?: Readonly<Record<string, number>>;
-  /** What an iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
+  /**
+   * Tonnes of ore a year the iron sand districts of its own Earth region yield together, in place of the drawn iron
+   * (mineralResources.ts, EarthRegion `ironSandDistricts`). Absent = the geology's draw everywhere.
+   */
+  readonly ironSandOreTons?: number;
+  /**
+   * Whether bar iron is priced each month from the months of it in stock, no sale moving it (marketPricing.ts
+   * `isStockPricedIngot`). Absent = every tonne sold lifts it by 1% of its value, whatever the stock.
+   */
+  readonly ironPricedByStock?: boolean;
+  /** What a drawn iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
   readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
   readonly householdHoneyKg?: number;
@@ -301,7 +311,12 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // technology-path-japan.md §5.3. A matchlock at 192 days, what is left of its price at the town wage; saltpeter at
     // some 10 days for the 19 kg of one old house's soil, dug, leached and boiled; powder and shot by hand.
     laborDaysPerLot: { Matchlock: 19_200, Saltpeter: 530, Gunpowder: 20, Bullets: 40 },
-    // Iron came from river and hill sand: with it the country makes the 0.17 kg a head of about 1550.
+    // Some 2,400 t of iron about 1550, between the 1,000 and 3,000 t of Arai (1999), takes 3,000 t of ore at the
+    // furnaces' yield of 0.8; the pits keep some four fifths of their crews at the price the ore fetches.
+    ironSandOreTons: 3700,
+    // Four markets serve the country: at 60 t sold a month the Kinai paid 1.7 times the value on five months' stock.
+    ironPricedByStock: true,
+    // On other terrain than Japan's own, sand from the drawn rivers and hills gives as much.
     ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).
     householdHoneyKg: 0,

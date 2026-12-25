@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { worldContext } from "@/context/worldContext";
+import type { EconomyRegionProfile } from "@/types/economyRegion";
 import { customerBuyPrice, isPricedByHouseholdDemand } from "./marketPricing";
 import { Markets } from "./markets-generator";
 
@@ -14,4 +16,15 @@ it("does not let a sale push the price of the towns' Brick, Clay and Stone", () 
   expect(isPricedByHouseholdDemand({ name: "Clay" })).toBe(true);
   expect(isPricedByHouseholdDemand({ name: "Stone" })).toBe(true);
   expect(isPricedByHouseholdDemand({ name: "Marble" })).toBe(false);
+});
+
+it("does not let a sale push bar iron in Japan, where the months in stock price it, but does in Europe", () => {
+  const options = worldContext.options;
+  const pricedByStock = (economyRegionProfile: EconomyRegionProfile) => {
+    worldContext.options = { economyRegionProfile } as typeof options;
+    return isPricedByHouseholdDemand({ name: "Iron Ingot" });
+  };
+  expect(pricedByStock("japanSengoku")).toBe(true);
+  expect(pricedByStock("europe1300")).toBe(false);
+  worldContext.options = options;
 });

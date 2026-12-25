@@ -1,5 +1,7 @@
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { minmax, rn } from "@/extensions/hostUtils";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
+import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getGoodDemandCalibration } from "./craftDemandCalibration";
@@ -129,8 +131,18 @@ export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
     HOUSEHOLD_DEMAND_PRICED_GOODS.has(good.name) ||
     isTownSoapDemandGood(good) ||
     isPricedByTownTargets(good) ||
+    isStockPricedIngot(good) ||
     isTownMasonryDemandGood(good)
   );
+}
+
+/**
+ * Bar iron where the region prices it by its stock (`ironPricedByStock`). Elsewhere each tonne sold lifts it by 1% of
+ * its value and the monthly pricing takes back two fifths, so the price follows the size of the market
+ * (docs/plan/iron-supply.md §26.12, option W2; docs/plan/iron-production-japan.md §4).
+ */
+export function isStockPricedIngot(good: Pick<Good, "name">): boolean {
+  return good.name === "Iron Ingot" && ECONOMY_REGION_DATA[getEconomyRegionProfile()].ironPricedByStock === true;
 }
 
 const TOWN_MASONRY_GOODS: ReadonlySet<string> = new Set(["Brick", "Clay", "Stone"]);
