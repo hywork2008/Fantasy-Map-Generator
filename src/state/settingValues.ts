@@ -54,7 +54,7 @@ export interface SettingValues {
    * Era 3-8 filter (technologyOverview era labels, docs/plan/technology-development-roadmap.md
    * §3): each seeds every technology-graph node below that era as "diffused" and every node in
    * that era itself as "demonstrated", same mechanism as the legacy 4 values already use for the
-   * era-2 gunpowder chain — see technologyProgress.ts's HISTORICAL_PERIOD_FRONTIER_ERA.
+   * era-2 gunpowder chain — see HISTORICAL_PERIOD_FRONTIER_ERA in technologyProgress/periodStartStages.ts.
    */
   historicalPeriod: HistoricalPeriod;
   /** Romance diversity options shaping character romantic compatibility */

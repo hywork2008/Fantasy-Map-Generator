@@ -8,7 +8,7 @@
  * spread.
  * - `.balance`: market cash and personal cash accounts are all migrated. MarketTreasury.balance is readonly, so the
  *   type checker guards market cash too.
- * - `.treasury`: town, state and domain guild treasuries are all migrated. technologyProgress.ts writes a signal
+ * - `.treasury`: town, state and domain guild treasuries are all migrated. buildStateSignals.ts writes a signal
  *   named treasury, not money, and stays listed. startMoney.ts scales a guild chapter's treasury, which nothing
  *   else writes yet, and stays listed.
  * - `.wealth`: a Character's money in the Economy extension is all migrated. The Characters extension does not
@@ -74,7 +74,7 @@ const RULES: Rule[] = [
     pattern: /\.treasury\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/startMoney.ts", 1],
-      ["src/generators/technologyProgress.ts", 1]
+      ["src/generators/technologyProgress/signals/buildStateSignals.ts", 1]
     ])
   },
   {

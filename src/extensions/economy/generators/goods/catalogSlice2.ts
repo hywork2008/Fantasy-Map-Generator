@@ -564,7 +564,7 @@ export const CATALOG_SLICE_2: GoodData[] = [
     // like most other Goods recipes: 75% Saltpeter / 10% Sulfur / 15% Charcoal is the classic
     // "corned powder" ratio (Wikipedia's "Gunpowder" article cites the same figures) that
     // European powder-makers had already converged on by the Age of Exploration (~1450-1600,
-    // this catalogue's default historicalPeriod — see technologyProgress.ts's
+    // this catalogue's default historicalPeriod — see technologyProgress/periodStartStages.ts's
     // GUNPOWDER_ERA2_START_STAGE_BY_PERIOD, which seeds "cornedPowder" as already demonstrated
     // by this period) and which then endured essentially unchanged into the 19th century. The
     // previous 0.5/0.25/0.5 (40/20/40) split under-weighted Saltpeter relative to even the

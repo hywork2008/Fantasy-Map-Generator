@@ -351,7 +351,7 @@ export function prehistoryThresholdsMet(thresholds: PrehistoryThresholds, signal
   return true;
 }
 
-/** Same "prerequisite must be at least adopted" rule as the real `prerequisitesMet` (technologyProgress.ts). */
+/** Same "prerequisite must be at least adopted" rule as the real `prerequisitesMet` (technologyProgress/advanceStage.ts). */
 export function prehistoryPrerequisitesMet(
   def: PrehistoryTechnologyDefinition,
   stageOf: (id: string) => TechnologyStage

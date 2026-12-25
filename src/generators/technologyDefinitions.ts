@@ -13,7 +13,7 @@ import type { TechnologyDefinition, TechnologyWorldGates } from "./technologyTyp
 
 /**
  * Stage 0: mature medieval baseline — seeded diffused at map init from highMedieval onward.
- * Earlier periods seed some of these lower (technologyProgress.ts EARLY_PERIOD_START_STAGE);
+ * Earlier periods seed some of these lower (technologyProgress/periodStartStages.ts EARLY_PERIOD_START_STAGE);
  * the thresholds below only matter for those maps (classical-antiquity-historical-period.md §5.1).
  */
 const START_PROFILE: readonly TechnologyDefinition[] = [
@@ -38,9 +38,10 @@ const START_PROFILE: readonly TechnologyDefinition[] = [
     scope: "state",
     prerequisites: [],
     startStage: "diffused",
-    // Every state starts with it but the ironless traditions (technologyProgress.ts IRONLESS_TRADITIONS). They learn
-    // of iron from a bordering state that uses it, try it once their smiths hold some metalworking, and take it up a
-    // generation later (docs/plan/iron-distribution.md §5 J-1.8; model years, no source).
+    // Every state starts with it but the ironless traditions (technologyProgress/traditionStartStages.ts
+    // IRONLESS_TRADITIONS). They learn of iron from a bordering state that uses it, try it once their smiths hold
+    // some metalworking, and take it up a generation later (docs/plan/iron-distribution.md §5 J-1.8; model years,
+    // no source).
     known: { min: { ironToolsNeighbours: 1 } },
     demonstrated: { min: { metallurgy: 0.08 } },
     adopted: {},
@@ -631,7 +632,7 @@ const ERA_5: readonly TechnologyDefinition[] = [
   // threshold below sits above the higher of the two prerequisites' own adopted floors — textiles
   // (factoryOrganization's 0.42) is pushed well past its guaranteed value to stay a real gate,
   // since neither prerequisite raises it further on its own. Effect: getMechanizedTextilesEffect /
-  // getMechanizedTextilesOutputMultiplier (technologyProgress.ts) apply a Cloth/Garments/Sails
+  // getMechanizedTextilesOutputMultiplier (technologyProgress/stateEffects.ts) apply a Cloth/Garments/Sails
   // output bonus at production-generator.ts's textiles-domain step, alongside the existing guild-
   // technique bonus — "Cloth 生産量増、職人構成と都市雇用の変化" from the roadmap row's result column.
   {
@@ -855,7 +856,7 @@ const ERA_6: readonly TechnologyDefinition[] = [
   },
   // docs/plan/phosphate-fertilizer-vertical-slice.md §3.5. demonstrated/adopted read
   // phosphateFertilizerTrialYears/phosphateFertilizerPlantCount, sourced from
-  // PhosphateFertilizerPlants (§3.7) via technologyProgress.ts (§3.6).
+  // PhosphateFertilizerPlants (§3.7) via technologyProgress/signals/ (§3.6).
   {
     id: "phosphateFertilizer",
     label: "Phosphate fertilizer",
@@ -880,7 +881,7 @@ const ERA_6: readonly TechnologyDefinition[] = [
   // above standardMachineWorks's own adopted threshold (0.7) so it isn't automatically met the
   // moment the prerequisite is adopted. demonstrated/adopted read modernSteelmakingTrialYears/
   // modernSteelmakingInstallations, sourced from SteelConverterPlant (§3.2) via
-  // technologyProgress.ts (§3.3).
+  // technologyProgress/signals/ (§3.3).
   {
     id: "modernSteelmaking",
     label: "Modern steelmaking",
@@ -1143,7 +1144,7 @@ const ERA_7: readonly TechnologyDefinition[] = [
   // treasury (320) sit above highPressureChemicalApparatus's own adopted floor (0.65/290) so this
   // node is not automatically satisfied the instant its prerequisite adopts. demonstrated/adopted
   // read oilRefineryTrialYears/oilRefineryInstallations, sourced from OilRefineryPlant (§3.7) via
-  // technologyProgress.ts (§3.4).
+  // technologyProgress/signals/ (§3.4).
   {
     id: "oilRefiningAndFractionation",
     label: "Oil refining and fractional distillation",
