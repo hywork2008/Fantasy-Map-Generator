@@ -1,21 +1,16 @@
 import { useTranslation } from "react-i18next";
+import { getWorldContext } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { isGoodEligibleForSlot, LOADOUT_SLOT_IDS } from "@/extensions/characters/loadoutEquip";
-import { type EconomyGoodSnapshot, getEconomyInventoryRows } from "./economyReadings";
+import { getEconomyInventoryRows, readGoodsById } from "./economyReadings";
 import { QUALITY_OPTIONS, slotLabelKey, sourceLabelKey } from "./loadoutSlots";
 import type { LoadoutCommands } from "./useLoadoutCommands";
 
 /** What the character wears and carries, slot by slot. */
-export function LoadoutTab({
-  character,
-  goodById,
-  commands
-}: {
-  character: Character;
-  goodById: ReadonlyMap<number, EconomyGoodSnapshot>;
-  commands: LoadoutCommands;
-}) {
+export function LoadoutTab({ character, commands }: { character: Character; commands: LoadoutCommands }) {
   const { t } = useTranslation();
+  // Read on every draw: Economy fills its goods, and a loaded map replaces them, inside the same pack object.
+  const goodById = readGoodsById(getWorldContext().pack);
   const inventoryRows = getEconomyInventoryRows(character);
   return (
     <div>

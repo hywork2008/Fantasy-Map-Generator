@@ -1,9 +1,9 @@
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dnd5ePreset } from "@/extensions/characters/abilityPresets";
 import { inferRoleClass } from "@/extensions/characters/backstoryProfile";
-import { getCharacters, getSelectedAbilityPreset, getWorldContext } from "@/extensions/characters/charactersContext";
+import { getCharacters, getSelectedAbilityPreset } from "@/extensions/characters/charactersContext";
 import { setPlayerCharacter } from "@/extensions/characters/controllers/playerCharacter";
 import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
@@ -15,7 +15,6 @@ import { readCharacterSheet } from "./characterDetails/characterSheet";
 import type { CraftSkillCategory } from "./characterDetails/craftSkillCatalog";
 import { Dnd5eTab } from "./characterDetails/Dnd5eTab";
 import { downloadCharacterCsv } from "./characterDetails/detailsCsv";
-import { readGoodsById } from "./characterDetails/economyReadings";
 import { InventoryTab } from "./characterDetails/InventoryTab";
 import { LoadoutTab } from "./characterDetails/LoadoutTab";
 import { PersonalInformation } from "./characterDetails/PersonalInformation";
@@ -60,9 +59,7 @@ export const CharacterDetailsDialog: React.FC = () => {
     if (!isOpen) clearCharacterDetailsHistory();
   }, [isOpen, clearCharacterDetailsHistory]);
 
-  const { pack } = getWorldContext();
   const character = getCharacters().find(c => c.i === selectedCharacterId);
-  const goodById = useMemo(() => readGoodsById(pack), [pack]);
   const loadoutCommands = useLoadoutCommands(character);
   const hasStateAffinitiesTab = character ? inferRoleClass(character) === "ruler" : false;
   const hasDnd5eTab = getSelectedAbilityPreset().id === dnd5ePreset.id;
@@ -161,7 +158,7 @@ export const CharacterDetailsDialog: React.FC = () => {
           <CraftSkillsTab character={character} craftCategory={craftCategory} onSelectCategory={setCraftCategory} />
         )}
         {activeTab === "personality" && <PersonalityTab sheet={sheet} />}
-        {activeTab === "loadout" && <LoadoutTab character={character} goodById={goodById} commands={loadoutCommands} />}
+        {activeTab === "loadout" && <LoadoutTab character={character} commands={loadoutCommands} />}
         {activeTab === "inventory" && <InventoryTab character={character} commands={loadoutCommands} />}
         <DynasticTies sheet={sheet} />
         {hasStateAffinitiesTab && activeTab === "stateAffinities" && <StateAffinitiesTab sheet={sheet} />}
