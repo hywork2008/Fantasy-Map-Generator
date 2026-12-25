@@ -125,12 +125,22 @@ export function completeRoadRouter(
   let retryCurtainInterior: Set<Id> | undefined = curtainInterior;
   if (!retryCurtainInterior && !openRim && barrierWalls.size) {
     const landFaces = Object.values(mesh.faces).filter(face => face.properties.water === "land");
+    // An old-town wall stands inside the town. Where the outer curtain is open the flood
+    // would stop at it and leave the outer town outside, so only the outer curtain bounds.
+    const outerWalls = new Set(
+      [...barrierWalls].filter(id => {
+        const { leftFace, rightFace } = mesh.edges[id];
+        const left = leftFace ? mesh.faces[leftFace].properties.wallRing : undefined;
+        const right = rightFace ? mesh.faces[rightFace].properties.wallRing : undefined;
+        return left === undefined || right === undefined || left === right;
+      })
+    );
     const exteriorLand = new Set<Id>();
     const queue: Id[] = [];
     for (const edge of Object.values(mesh.edges)) {
       if (edge.leftFace && edge.rightFace) continue;
       for (const id of [edge.leftFace, edge.rightFace]) {
-        if (id && mesh.faces[id].properties.water === "land" && !barrierWalls.has(edge.id) && !exteriorLand.has(id)) {
+        if (id && mesh.faces[id].properties.water === "land" && !outerWalls.has(edge.id) && !exteriorLand.has(id)) {
           exteriorLand.add(id);
           queue.push(id);
         }
@@ -138,7 +148,7 @@ export function completeRoadRouter(
     }
     for (const id of queue) {
       for (const ref of mesh.faces[id].boundary) {
-        if (barrierWalls.has(ref.edgeId)) continue;
+        if (outerWalls.has(ref.edgeId)) continue;
         const edge = mesh.edges[ref.edgeId];
         const other = edge.leftFace === id ? edge.rightFace : edge.leftFace;
         if (other && mesh.faces[other].properties.water === "land" && !exteriorLand.has(other)) {
