@@ -48,6 +48,8 @@ src/city-editor/
   types/contracts/               # 各ドメインの共有データ契約
   generators/                    # メッシュ、編集制約、都市・建物等の計算
   generators/generation/         # 設定、計画、反映、routing、再試行、preview
+  generators/vector/generation/urban.ts     # meshlessモードの町の生成の入口（町を造る順）
+  generators/vector/generation/urbanSteps/  # 町の生成の段階（入力・土地・予約地・街路・区・施設・住宅・記録）
   renderers/                     # SVG構築・描画専用形状・派生cache
   renderers/overlays/             # 選択・ホバー・計測・操作preview
   renderers/cityView.ts           # meshモードの3D表示の入口（開閉・描画ループ・操作）
