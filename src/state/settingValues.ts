@@ -129,7 +129,7 @@ export interface SettingValues {
    * is visually indistinguishable from a gap. "intensity" instead fills every ocean cell's polygon
    * by currentSpeed alone (pale = calm, dark = strong), giving full, gapless coverage — useful for
    * spotting continuous calm/rough regions a sparse arrow field can hide. See
-   * buildOceanCurrentPaths()/buildOceanCurrentIntensityPolygons() (deckDataAdapters.ts).
+   * buildOceanCurrentPaths()/buildOceanCurrentIntensityPolygons() (deckData/windsAndCurrents.ts).
    */
   oceanCurrentRenderMode: "path" | "intensity";
   /**

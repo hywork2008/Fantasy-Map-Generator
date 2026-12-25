@@ -102,7 +102,7 @@ export class FloatingRoutes {
 
     const [red, green, blue, alpha = 255] = route.color;
     // route.dashArray is normalized to multiples of path width (see getNormalizedDashArray in
-    // deckDataAdapters.ts) for deck.gl's PathStyleExtension; convert back to world-space lengths.
+    // deckData/paths.ts) for deck.gl's PathStyleExtension; convert back to world-space lengths.
     const [dashRatio = 0, gapRatio = 0] = route.dashArray ?? [];
     const dashSize = dashRatio * route.width;
     const gapSize = gapRatio * route.width;

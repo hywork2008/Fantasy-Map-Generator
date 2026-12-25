@@ -1789,7 +1789,7 @@ function buildLayerSignatures(
     "toggleLabels",
     ["map.topology", "map.politics", "map.settlements", "presentation.styles"],
     // states() (cell membership + color) is included because state label rotation is approximated
-    // from each state's cell geometry (computeStateOrientationAngles in deckDataAdapters.ts) — a
+    // from each state's cell geometry (computeStateOrientationAngles in deckData/labels.ts) — a
     // border edit that doesn't move `state.pole`/`center` would otherwise leave a stale angle.
     () => `${scope}|${labelsSignature(pack.states, pack.burgs)}|${states()}|${labelStyleKey}`,
     labelStyleKey

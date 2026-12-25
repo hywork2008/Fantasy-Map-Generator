@@ -262,7 +262,7 @@ document describes, independent of trade routes.
 
 - Two visualizations, selected by `OptionsState.oceanCurrentRenderMode` (Options → Generation →
   "Ocean current rendering," applies live, no regenerate needed):
-  - **`"path"` (default)**: `buildOceanCurrentPaths()` (`src/renderers/webgl/adapters/deckDataAdapters.ts`)
+  - **`"path"` (default)**: `buildOceanCurrentPaths()` (`src/renderers/webgl/adapters/deckData/windsAndCurrents.ts`)
     emits one short `DeckPath` line segment per open-ocean grid cell: oriented along
     `currentAngle`, length and width scaled by `currentSpeed`, colored by `waterTemp` on a
     cold-blue → warm-red scale (`OceanCurrentConstants.RENDER_TEMP_MIN/MAX` — a tighter,

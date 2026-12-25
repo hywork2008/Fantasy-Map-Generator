@@ -14,7 +14,7 @@ deck.gl 化は `svg` / `webglHybrid` の並列レンダラーとして開始済�
 | Canvas / layer 再取得 | `src/initViewLayers.ts` の `webglMapCanvas` 生成・再取得 |
 | deck.gl インスタンス | `src/renderers/webgl/deckRenderer.ts` |
 | deck.gl レイヤー組み立て | `src/renderers/webgl/buildDeckLayers.ts` |
-| WorldContext から deck.gl data への変換 | `src/renderers/webgl/adapters/deckDataAdapters.ts` |
+| WorldContext から deck.gl data への変換 | `src/renderers/webgl/adapters/deckData/`（公開の入口は `deckDataAdapters.ts`） |
 | SVG / WebGL hybrid 表示ポリシー | `src/renderers/webgl/hybridLayerPolicy.ts` |
 | WebGL pick bridge | `src/types/webglPicking.ts`, `src/services/mapInteraction.ts` |
 | E2E | `tests/e2e/webgl-hybrid.spec.ts`, `tests/e2e/helpers/fmg-helpers.ts` |
@@ -491,7 +491,7 @@ npx playwright test tests/e2e/load-map.spec.ts
 
 ## 実装ルール
 
-- 新しい WebGL レイヤーは `buildDeckLayers.ts` に直接巨大化させず、まず `deckDataAdapters.ts` に `WorldContext -> deck data` の純粋変換を追加する。
+- 新しい WebGL レイヤーは `buildDeckLayers.ts` に直接巨大化させず、まず `adapters/deckData/` のレイヤー別のファイルに `WorldContext -> deck data` の純粋変換を追加し、`deckDataAdapters.ts` から公開する。
 - adapter は `Readonly<WorldContext>` / `Readonly<ViewContext>` を受け取り、DOMを書き換えない。
 - SVG属性を読む必要がある場合は、style extraction関数として局所化し、adapter本体にDOM依存を広げない。
 - `any` は使わない。未知のdeck.gl propsや外部データは `unknown` から型ガードする。
