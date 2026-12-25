@@ -26,10 +26,13 @@ import {
 import { postBurgCash, postMarketCash, postStateCash } from "@/extensions/economy/generators/accounts";
 import { drawFoodForExport, returnFoodExportToLedger } from "@/extensions/economy/generators/foodCoLoad";
 import { trackGranary } from "@/extensions/economy/generators/granaryMoves";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "@/extensions/economy/generators/householdWealth";
 import type { FoodLedger, Market } from "@/extensions/economy/generators/marketTypes";
 import { nominal } from "@/extensions/economy/generators/moneyScale";
 import { getRightOwnerAccount } from "@/extensions/economy/generators/rightsOwnership";
+import {
+  creditRuralHouseholdWealth,
+  debitRuralHouseholdWealth
+} from "@/extensions/economy/generators/ruralHouseholdWealth";
 import { getTradeableStapleCropUnits } from "@/extensions/economy/generators/stapleCropInventory";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";

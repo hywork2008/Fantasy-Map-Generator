@@ -21,7 +21,7 @@ import {
   settleAnnualColdClimateKnowledge,
   settleMonthlyHeating
 } from "./heating";
-import { getRuralHouseholdWealth } from "./householdWealth";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { healthPressureFromSanitation } from "./urbanWaterInstitutions";
 
 function installMarket(temperature: number, woodStock: number, coalStock: number, householdWealth = 1_000_000): void {

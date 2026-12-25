@@ -20,8 +20,8 @@ import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";
+import { sumClaims } from "./marketClaims";
 import type { Market } from "./marketTypes";
-import { sumClaims } from "./payables";
 
 /** Weight of the latest month in the running monthly craft spending. */
 const CRAFT_SPEND_SMOOTHING = 1 / 6;

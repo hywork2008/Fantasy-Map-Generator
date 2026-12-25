@@ -5,13 +5,13 @@ import { setMarketSettings } from "@/simulation/marketSettings";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
   DEFAULT_QUARTERLY_WEIGHTS,
-  emptyFoodLedger,
   FoodProduction,
   getGlobalQuarterlyFoodWeights,
   getStartHarvestBridge,
   RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS
 } from "./foodProduction";
 import type { Good } from "./goodsGeneratorTypes";
+import { emptyFoodLedger } from "./stapleFood";
 
 /** A country person's and a town person's grain a year, in lots. */
 const RURAL_NEED = getRuralNeedLots(getGrainRation());

@@ -16,8 +16,8 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { GuildChapters } from "./guildChapters";
-import { getRuralHouseholdWealth } from "./householdWealth";
 import type { FoodLedger } from "./marketTypes";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   getAffordableTextileDemand,
   getBlanketProductionHeadroom,

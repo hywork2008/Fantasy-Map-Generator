@@ -13,10 +13,12 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { settleMonthlyFoodConsumption } from "./foodLedgerConsumption";
-import { emptyFoodLedger, FoodProduction } from "./foodProduction";
+import { FoodProduction } from "./foodProduction";
 import { Goods } from "./goods-generator";
-import { getRuralHouseholdWealth, moveFarmHoldings } from "./householdWealth";
+import { moveFarmHoldings } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
+import { emptyFoodLedger } from "./stapleFood";
 
 /**
  * End-to-end regression guard for the Food Ledger v2 milestone: drives several simulated

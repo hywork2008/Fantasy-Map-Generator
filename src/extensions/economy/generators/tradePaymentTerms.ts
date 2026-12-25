@@ -12,8 +12,8 @@ import { pow } from "@/simulation/deterministicMath";
 import { worldSettings } from "@/simulation/worldSettings";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
+import { claimsBy } from "./marketClaims";
 import type { Market, TradePaymentTerms } from "./marketTypes";
-import { claimsBy } from "./payables";
 import { TradeSecurity } from "./tradeSecurity";
 
 export const TRADE_PAYMENT_TERMS_SETTING = "fmg-trade-payment-terms";

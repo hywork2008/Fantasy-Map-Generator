@@ -34,12 +34,12 @@ import { getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import { drawFoodForExport, foodDeliveredShare, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { getExportCropGoodId } from "./foodImportNetwork";
-import { getStapleFoodGood } from "./foodProduction";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { sellableGrain } from "./grainArbitrage";
 import { payStateHouseholds } from "./householdWealth";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
+import { getStapleFoodGood } from "./stapleFood";
 
 export interface FormReliefNorm {
   /** Relief size against a high-medieval monarchy-sized reference (§4.2). */

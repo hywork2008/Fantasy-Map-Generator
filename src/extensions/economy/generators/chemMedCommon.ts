@@ -11,7 +11,6 @@ import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ChemistryFailureReason } from "./chemistryTypes";
 import { isGoodEnabled } from "./goods-generator";
 import { consumeForSmelting } from "./marketStockConsumption";
-import { Markets } from "./markets-generator";
 import { setStock } from "./stockMoves";
 
 export const APOTHECARY_BUDGET = 12;
@@ -160,7 +159,7 @@ export function consumeNamed(marketId: number, name: string, amount: number, pay
   const good = findGood(name);
   if (!good || amount <= 0) return 0;
   if (!isGoodEnabled(good) && name !== "Sulfuric Acid") return 0;
-  if (payerStateId === undefined) return Markets.consumeForSmelting(marketId, good.i, amount, 0.85);
+  if (payerStateId === undefined) return consumeForSmelting(marketId, good.i, amount, 0.85);
   const state = getWorldContext().pack.states?.[payerStateId];
   if (!state?.i || state.removed) return 0;
   return consumeForSmelting(marketId, good.i, amount, 0.85, "smelting", { kind: "state", state }, "chemMed.materials");

@@ -100,7 +100,9 @@ vi.mock("./householdWealth", () => ({
   getMeanRuralMonthlyIncome: () => purses.meanIncome,
   openRuralTownBudget: () => purses.rural,
   recordRuralTownGoodsPaid: () => undefined,
-  getUrbanHouseholdSpendable: () => purses.town,
+  getUrbanHouseholdSpendable: () => purses.town
+}));
+vi.mock("./ruralHouseholdWealth", () => ({
   debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
     const paid = Math.min(purses.rural, amount);
     purses.rural -= paid;

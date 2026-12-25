@@ -14,6 +14,7 @@ import { recordFoodMarketIntake } from "../foodProcessingLedger";
 import { type Good, isGoodEnabled } from "../goods-generator";
 import { recordGoodFlow } from "../goodsBalanceLedger";
 import { getCraftDomainForGood } from "../guildKnowledgeTypes";
+import { addCraftClaim, craftClaims, ensureCraftClaims } from "../marketClaims";
 import { observeMarketGoodMoney } from "../marketGoodMoney";
 import {
   applyMarketPressure,
@@ -24,7 +25,7 @@ import {
 import { getMarketGood } from "../marketPurchases";
 import type { Deal, Market } from "../marketTypes";
 import { payRemovedTown } from "../orphanedAssets";
-import { addCraftClaim, craftClaims, ensureCraftClaims, settlePayables } from "../payables";
+import { settlePayables } from "../payables";
 import { roundMarketPrice } from "../priceElasticity";
 import { addWholesaleGoodStock } from "../retailInventory";
 import { setStock } from "../stockMoves";

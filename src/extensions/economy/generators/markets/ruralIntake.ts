@@ -18,13 +18,13 @@ import { FARMGATE_PRICE_SHARE } from "../foodProduction";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import { recordAnnualKeptWool, recordAnnualUnsold } from "../goodsAnnualBalance";
 import { recordGoodFlow } from "../goodsBalanceLedger";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "../householdWealth";
+import { readClaim, writeClaim } from "../marketClaims";
 import { observeMarketGoodMoney } from "../marketGoodMoney";
 import { getPriceFloor, LAPLACE_PRICE_SMOOTHING, PRICE_CEILING_FACTOR, PRICE_FLOOR_FACTOR } from "../marketPricing";
 import { getMarketGood } from "../marketPurchases";
 import type { Market } from "../marketTypes";
-import { readClaim, writeClaim } from "../payables";
 import { addWholesaleGoodStock } from "../retailInventory";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "../ruralHouseholdWealth";
 import { postStock, setStock } from "../stockMoves";
 import type { MarketNetwork } from "./marketNetwork";
 

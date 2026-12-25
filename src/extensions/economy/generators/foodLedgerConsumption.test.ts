@@ -24,8 +24,8 @@ vi.mock("./rightsOwnership", async importActual => ({
   getLordPurses: () => purses
 }));
 const millTowns = vi.hoisted(() => new Set<number>());
-vi.mock("./millCapacity", async importActual => ({
-  ...(await importActual<typeof import("./millCapacity")>()),
+vi.mock("./townMills", async importActual => ({
+  ...(await importActual<typeof import("./townMills")>()),
   getMillTownIds: () => millTowns
 }));
 vi.mock("./innStays", () => ({

@@ -23,10 +23,10 @@
  * - A lord's purse, written through a variable named `purses` (`purses[key] =`, the name every caller uses for
  *   getLordPurses()): all migrated. heating.ts names its town household purses `purses` too and stays listed.
  * - A market's claims (§4.4: the farms' grain, tithe, hay and goods credit, the salt works', merchant houses' and
- *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only payables.ts writes them
+ *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only marketClaims.ts writes them
  *   (`.claims.salt[k] =`, `.claims ??=`, `delete x.claims…`, and the fields saves held them in before,
  *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …). The Economy slice migration (economy/archiveMigrations.ts)
- *   moves those old fields into `claims` when a save is read; it does not import payables.ts, which would close an
+ *   moves those old fields into `claims` when a save is read; it does not import marketClaims.ts, which would close an
  *   import cycle through the host's slice registry.
  * - `.stock` (Phase 4, §4.5): a market's goods stock goes through stockMoves.ts (postStock / setStock). The files
  *   listed still write it directly. Some of them write a `stock` that is not goods: a guild's, an academy's or the
@@ -126,7 +126,7 @@ const RULES: Rule[] = [
       `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
     notMigrated: new Map(),
-    owner: "src/extensions/economy/generators/payables.ts",
+    owner: "src/extensions/economy/generators/marketClaims.ts",
     migration: "src/extensions/economy/archiveMigrations.ts"
   },
   {

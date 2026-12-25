@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-// Spied rather than replaced through importOriginal: these modules are in import cycles, where a factory still
-// loading leaves some of its readers with the real functions, depending on the order of the imports.
 vi.mock("./footwearDemand", { spy: true });
 vi.mock("./householdWealth", { spy: true });
 vi.mock("./husbandry", { spy: true });
+vi.mock("./ruralHouseholdWealth", { spy: true });
 
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
@@ -42,18 +41,13 @@ import "./forgeCharcoalFloor";
 import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
-import {
-  debitRuralHouseholdWealth,
-  getRuralHouseholdWealth,
-  openRuralTownBudget,
-  peekRuralTownGoodsBudget,
-  recordRuralTownGoodsPaid
-} from "./householdWealth";
+import { openRuralTownBudget, peekRuralTownGoodsBudget, recordRuralTownGoodsPaid } from "./householdWealth";
 import { getWorkingHorseTargetsAtCell } from "./husbandry";
 import { clearIronToolsDemandShares } from "./ironToolsDemand";
 import { settleIronwareBuyers } from "./ironwareBuyers";
 import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { planStartToolsStock, seedStartToolsStock } from "./startToolsStock";
 

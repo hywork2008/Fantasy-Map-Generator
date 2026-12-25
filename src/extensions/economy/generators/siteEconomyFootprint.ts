@@ -27,7 +27,7 @@ import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccup
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS } from "./foodProduction";
 import type { Good } from "./goodsGeneratorTypes";
-import { getGranaryReserveMultiplier } from "./publicWorks";
+import { getGranaryReserveMultiplier } from "./granaryReserve";
 
 /** Square metres of ground per lot. Livestock is per head; the rest follow the good's unit. */
 export const STORAGE_AREA_M2 = {

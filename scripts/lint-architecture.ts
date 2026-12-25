@@ -14,8 +14,7 @@ import path from "path";
  *    Flags: --update, --accept-new, --summary.
  * 2. Extension generator trees must not import host or local Renderer modules
  *    (tick / simulation systems stay pure; UI draw lives in index/controllers).
- * 3. No new static import cycle anywhere in src
- *    (scripts/architecture/cycles.ts; residual edges in scripts/cycle-allowlist.json, shrink-only).
+ * 3. No static import cycle anywhere in src (scripts/architecture/cycles.ts; no allowlist).
  * 4. Type-only imports (`import type` / `export type`) are always allowed.
  */
 
@@ -110,20 +109,19 @@ const violations: string[] = [];
 
 // ── 1. Host layers ───────────────────────────────────────────────────────────
 const args = process.argv.slice(2);
-const lintOptions = {
+const layerErrors = checkLayers({
   update: args.includes("--update"),
   acceptNew: args.includes("--accept-new"),
   summary: args.includes("--summary")
-};
-const allowlistErrors = [...checkLayers(lintOptions), ...checkCycles(lintOptions)];
+});
 if (args.includes("--summary") || args.includes("--update")) {
-  if (allowlistErrors.length) {
-    console.error(allowlistErrors.join("\n  "));
+  if (layerErrors.length) {
+    console.error(layerErrors.join("\n  "));
     process.exit(1);
   }
   process.exit(0);
 }
-violations.push(...allowlistErrors);
+violations.push(...layerErrors, ...checkCycles());
 
 // ── 2. Extension generators (simulation data owners) ─────────────────────────
 for (const file of getSourceFiles(path.join(ROOT, "src/extensions"))) {

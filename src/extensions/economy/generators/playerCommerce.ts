@@ -16,7 +16,6 @@ import { simEvents } from "@/simulation/events";
 import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash, postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
-import { getStapleFoodGood } from "./foodProduction";
 import { Goods, isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { floorToRetailLot, formatRetailQuantity, getRetailLotSize, isRetailLotQuantity } from "./goodsTradeLots";
@@ -30,6 +29,7 @@ import {
 } from "./retailInventory";
 import type { CharacterInventoryCostBasis, PlayerMarketTransaction } from "./retailInventoryTypes";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits, returnTradeableStapleCrop } from "./stapleCropInventory";
+import { getStapleFoodGood } from "./stapleFood";
 import { postStock, setStock } from "./stockMoves";
 
 export interface PlayerMarketQuote {

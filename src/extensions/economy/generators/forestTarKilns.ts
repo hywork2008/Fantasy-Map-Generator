@@ -19,11 +19,12 @@ import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getFellableWood, harvestWood } from "./forestStock";
+import { ledgerOf } from "./forestTarKilnLedger";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { MerchantYardMaterials } from "./merchantYardMaterials";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { postStock } from "./stockMoves";
 import { getStrategicProductionDemandByGood } from "./strategicProductionDemand";
 import { TransportAssetOrders } from "./transportAssetOrders";
@@ -40,44 +41,9 @@ const TAR_DRAW_SMOOTHING = 0.5;
 /** Pine share of a forest canopy: conifer stands are pine, mixed stands half. */
 const PINE_SHARE_BY_CANOPY: Readonly<Record<string, number>> = { conifer: 1, mixed: 0.5 };
 
-export interface ForestTarKilnLedger {
-  /** Tar drawn from the market since the last settlement. */
-  drawThisMonth: number;
-  /** Running monthly Tar draw. */
-  monthlyDraw: number;
-  /** Most tar the market's pine-forest farms could burn in a month. */
-  capacityLots: number;
-  /** Tar burned at the last settlement, barrels. */
-  lots: number;
-  /** Wood felled at the last settlement, Wood units. */
-  woodFelled: number;
-  cumulativeLots: number;
-  cumulativeWoodFelled: number;
-}
-
-function ledgerOf(market: Market): ForestTarKilnLedger {
-  market.forestTarKilns ??= {
-    drawThisMonth: 0,
-    monthlyDraw: 0,
-    capacityLots: 0,
-    lots: 0,
-    woodFelled: 0,
-    cumulativeLots: 0,
-    cumulativeWoodFelled: 0
-  };
-  return market.forestTarKilns;
-}
-
 /** Whether this market's own tar kilns supply its Tar, so its towns do not make it. */
 export function hasForestTarKilns(market: Market | undefined): boolean {
   return (market?.forestTarKilns?.capacityLots ?? 0) > 0 && getMarketSettings().forestTarKilns === "on";
-}
-
-/** Counts Tar drawn from the market for ropes, ships, river craft and trade; called from the goods-flow ledger. */
-export function recordTarDraw(market: Market, units: number): void {
-  if (!(units > 0)) return;
-  const ledger = ledgerOf(market);
-  ledger.drawThisMonth = rn(ledger.drawThisMonth + units, 4);
 }
 
 /**

@@ -77,9 +77,6 @@ export const WORKS_ANNUAL_DECAY = 0.04;
 export const ROAD_BUDGET_SHARE = 0.5;
 export const HARBOR_BUDGET_SHARE = 0.25;
 
-/** Extra `BURG_TARGET_RESERVE_DAYS` a fully built-out public granary buys (as a multiplier). */
-export const GRANARY_MAX_RESERVE_BONUS = 1;
-
 export interface PublicWorksSettlement {
   stateId: number;
   spent: number;
@@ -96,13 +93,6 @@ export function getPublicWorksSettlements(): PublicWorksSettlement[] {
 
 export function clearPublicWorksSettlements(): void {
   _settlementByState.clear();
-}
-
-/** Reserve-days multiplier this burg's public granary earns (1 = no granary). */
-export function getGranaryReserveMultiplier(burg: Pick<Burg, "publicWorks">): number {
-  const granary = burg.publicWorks?.granary ?? 0;
-  if (!(granary > 0)) return 1;
-  return 1 + GRANARY_MAX_RESERVE_BONUS * Math.min(1, granary);
 }
 
 function ensureBurgWorks(burg: Burg): NonNullable<Burg["publicWorks"]> {

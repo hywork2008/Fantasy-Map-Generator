@@ -22,13 +22,17 @@ import {
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
 import { getEconomySlice } from "@/extensions/economy/context/economyApi";
-import { getMineOperations, getMineralDeposits, getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  getMarketById,
+  getMineOperations,
+  getMineralDeposits,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { ensureHoldingsLedger } from "@/extensions/nobility/holdings/ledgerRefresh";
 import type { NobleHolding } from "@/extensions/nobility/holdings/types";
 import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { postBurgCash, postCharacterCash, postDepartmentCash, postLordPurseCash, postStateCash } from "./accounts";
-import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";
 
 import { RIGHT_OWNER_KINDS, type RightOwner } from "./rightsOwnershipTypes";
@@ -185,7 +189,7 @@ function mineSite(operation: MineOperation): MineSite | undefined {
   if (cellId === undefined) return undefined;
   const stateId = pack.cells.state?.[cellId] || liveBurg(operation.burgId)?.state || 0;
   const cellTown = pack.cells.burg?.[cellId] ?? 0;
-  const townId = liveBurg(cellTown) ? cellTown : (Markets.get(operation.marketId)?.centerBurgId ?? 0);
+  const townId = liveBurg(cellTown) ? cellTown : (getMarketById(operation.marketId)?.centerBurgId ?? 0);
   return { stateId, cellId, townId };
 }
 

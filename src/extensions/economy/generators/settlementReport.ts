@@ -37,8 +37,8 @@ import type { SettlementRequest } from "@/extensions/economy/monthlySettlement";
 import { addTickStepObserver } from "@/extensions/hostUtils";
 import { type AccountKind, addMoneyLedger } from "./accounts";
 import { currentStocks, granaryGoodIds, restartGoodsBalanceInterval } from "./goodsBalanceLedger";
+import { claimsBy, craftClaims, type KeyedClaim, readClaim, type ScalarClaim } from "./marketClaims";
 import { type MoneyBalances, readMoneyBalances } from "./moneyBalances";
-import { claimsBy, craftClaims, type KeyedClaim, readClaim, type ScalarClaim } from "./payables";
 import { getRunningSettlementStep, type MoveTarget, stockMoveTarget } from "./settlementSteps";
 import { addStockLedger, type StockStore } from "./stockMoves";
 

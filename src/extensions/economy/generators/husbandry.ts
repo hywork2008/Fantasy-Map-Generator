@@ -82,9 +82,9 @@ import {
   PASTORAL_HEADS_PER_RURAL_PERSON,
   PASTURE_FEED_UTILIZATION
 } from "./livestockHerdTargetPolicy";
-import { getHorseMillHorsesAtCell } from "./millCapacity";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
+import { getHorseMillHorsesAtCell } from "./townMills";
 import { getWinterSlaughterWorkPlan } from "./winterSlaughter";
 import { EXPERIMENTAL_CARCASS_PROFILES } from "./winterSlaughterPolicy";
 import { getWoolHerdFactorForMarketId } from "./woolHerdBalance";

@@ -33,7 +33,6 @@ import { ExportStaging } from "./exportStaging";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
-import { getRuralHouseholdWealth } from "./householdWealth";
 import { getCommercialRecipeByproducts, settleCellFreshFood } from "./markets/cellFreshFood";
 import { isWartimeImportDemandGood, wartimeTradeReserveMultiplier } from "./markets/globalTradeOpportunities";
 import { calculateGoodDemand, collectConsumerDemand, collectIndustrialDemand } from "./markets/marketDemand";
@@ -45,6 +44,7 @@ import type { Caravan, Market, TradeRouteSegment, TransportReservation } from ".
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   getShipwrightWagePerPersonMonth,
   type ShipwrightWagePayment,

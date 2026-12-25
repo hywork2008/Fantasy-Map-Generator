@@ -7,10 +7,10 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { getGranaryReserveMultiplier } from "./granaryReserve";
 import type { TradeRouteSegment } from "./marketTypes";
 import {
   GRANARY_WORKS_COST_PER_STEP,
-  getGranaryReserveMultiplier,
   getPublicWorksSettlements,
   HARBOR_WORKS_COST_PER_STEP,
   PublicWorks,

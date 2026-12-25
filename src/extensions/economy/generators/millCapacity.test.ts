@@ -12,18 +12,15 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketS
 import type { DamSite } from "./damTypes";
 import type { Good } from "./goods-generator";
 import type { FoodLedger, Market } from "./marketTypes";
+import { drawTradeableGrain, marketTownFlourSacksPerMonth, millCountsForBurg, settleMilling } from "./millCapacity";
 import {
   burgForDamSite,
-  drawTradeableGrain,
   getHorseMillHorsesAtCell,
-  marketTownFlourSacksPerMonth,
-  millCountsForBurg,
   prevailingWindDeg,
   replanTownMills,
   resetTownMillStocks,
-  settleMilling,
   windmillsAllowed
-} from "./millCapacity";
+} from "./townMills";
 
 /** The water's width FMG draws each river at, by river id (`riverWidthProfile`). */
 const riverWidths = vi.hoisted(() => new Map<number, number>());

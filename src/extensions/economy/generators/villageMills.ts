@@ -20,19 +20,19 @@ import { getFullGrainNeeds, getRuralStapleShare } from "@/generators/grainRation
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
-import { breadShareOfCrop, homeQuernShare, lordWouldForbidQuerns } from "./grainDietForms";
+import { millersForSacks } from "./millCapacity";
+import { getCurrentCropMix } from "./production-utils";
+import { breadShareOfCrop, homeQuernShare, lordWouldForbidQuerns } from "./quernRules";
+import { getRuralGrainDietShare } from "./ruralDiet";
 import {
   grainPerFlourBatch,
-  millersForSacks,
   millPlanStrays,
   replanTownMills,
   resetTownMillStocks,
   riverMillCapacity,
   windmillsAllowed,
   windmillUtilization
-} from "./millCapacity";
-import { getCurrentCropMix } from "./production-utils";
-import { getRuralGrainDietShare } from "./ruralDiet";
+} from "./townMills";
 
 /** One market's village mills, pairs of stones each, with what the monthly settlement reads of its countryside. */
 export interface VillageMillStock {

@@ -9,12 +9,12 @@ import { getSliceArray, setSliceArray } from "@/extensions/economy/context/econo
 import { getGoods, getMarketById, getWorldContext } from "@/extensions/economy/economyContext";
 import { postExternal, setStateCash } from "@/extensions/economy/generators/accounts";
 import { syncStapleFoodMarketStock } from "@/extensions/economy/generators/foodCoLoad";
-import { getStapleFoodGood } from "@/extensions/economy/generators/foodProduction";
 import type { Good } from "@/extensions/economy/generators/goods-generator";
 import { granaryGoodId, granaryStock } from "@/extensions/economy/generators/goodsAnnualBalance";
 import type { Market } from "@/extensions/economy/generators/marketTypes";
 import { markRetailInventoryDirty } from "@/extensions/economy/generators/retailInventory";
 import { adjustGranaryForDebug } from "@/extensions/economy/generators/stapleCropInventory";
+import { getStapleFoodGood } from "@/extensions/economy/generators/stapleFood";
 import { postStock, replaceStockRow, setStock } from "@/extensions/economy/generators/stockMoves";
 import { StrategicProcurement } from "@/extensions/economy/generators/strategicProcurement";
 import {

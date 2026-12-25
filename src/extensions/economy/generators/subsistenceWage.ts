@@ -1,8 +1,8 @@
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
-import { getStapleFoodGood } from "./foodProduction";
 import type { Market } from "./marketTypes";
+import { getStapleFoodGood } from "./stapleFood";
 
 /**
  * Craft wage as a multiple of a worker's own food bill (docs/plan/craft-wage-subsistence-scale.md).

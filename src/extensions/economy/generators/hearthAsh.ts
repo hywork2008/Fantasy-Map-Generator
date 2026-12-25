@@ -11,6 +11,7 @@ import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Good } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import { ledgerOf } from "./hearthAshLedger";
 import type { Market } from "./marketTypes";
 import { postStock } from "./stockMoves";
 import { ASH_LOTS_PER_WOOD_LOT, POTASH_ASH_SACKS_PER_BARREL } from "./woodRecipeContracts";
@@ -21,28 +22,6 @@ export const HEARTH_ASH_RESERVE_MONTHS = 3;
 export const HEARTH_ASH_MIN_STOCK_SACKS = POTASH_ASH_SACKS_PER_BARREL;
 /** Weight of the latest month in the running monthly Ash use. */
 const ASH_USE_SMOOTHING = 0.5;
-
-export interface HearthAshLedger {
-  /** Ash drawn from the market (recipes and town demand) since the last heating settlement. */
-  useThisMonth: number;
-  /** Running monthly Ash use. */
-  monthlyUse: number;
-  /** Hearth ash bought from the town households at the last settlement. */
-  collected: number;
-  cumulativeCollected: number;
-}
-
-function ledgerOf(market: Market): HearthAshLedger {
-  market.hearthAshLedger ??= { useThisMonth: 0, monthlyUse: 0, collected: 0, cumulativeCollected: 0 };
-  return market.hearthAshLedger;
-}
-
-/** Counts Ash the market's recipes and towns drew; called from the goods-flow ledger. */
-export function recordAshUse(market: Market, units: number): void {
-  if (!(units > 0)) return;
-  const ledger = ledgerOf(market);
-  ledger.useThisMonth = rn(ledger.useThisMonth + units, 4);
-}
 
 /** Sacks the market buys from hearths that burned `woodLots` this month, given its stock and use. */
 export function getHearthAshPurchase(woodLots: number, stock: number, monthlyUse: number): number {

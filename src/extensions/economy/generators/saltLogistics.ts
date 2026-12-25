@@ -20,12 +20,13 @@ import { getPerPersonNeeds } from "@/simulation/regionalNeeds";
 import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { type CellLivestockSodium, getCellLivestockSodium, settleLivestockSaltDeficit } from "./livestockSodium";
+import { readClaim, writeClaim } from "./marketClaims";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import type { Market } from "./marketTypes";
 import { getOpenAccountCommitments } from "./merchantTradeCapital";
-import { readClaim, settlePayables, writeClaim } from "./payables";
+import { settlePayables } from "./payables";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   buyHouseholdSalt,
   getSaltRoute,

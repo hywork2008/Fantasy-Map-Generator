@@ -20,7 +20,6 @@ import { DEFAULT_PEOPLE_PER_POPULATION_POINT, laborPeople, peopleToPoints } from
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getGuildBonus } from "./guildKnowledge";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import { HORSES_PER_MARKET_HEAD } from "./liveAnimalScale";
 import { moveOwnedLivestock } from "./livestockLots";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -28,6 +27,7 @@ import type { Caravan, Market, MerchantLandAssetBalance, TransportAssetOrder } f
 import { getUncommittedTradeCapital } from "./merchantTradeCapital";
 import { computeLandFleetNeedCounts, MerchantTransportAssets } from "./merchantTransportAssets";
 import { RIVER_BARGE_ROPE_COILS, RIVER_BARGE_WOOD_UNITS } from "./riverBargeMaterials";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";

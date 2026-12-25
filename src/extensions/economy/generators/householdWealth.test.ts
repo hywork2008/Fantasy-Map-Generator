@@ -10,11 +10,8 @@ import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTy
 import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
-  creditRuralHouseholdWealth,
-  debitRuralHouseholdWealth,
   drawStateRuralHouseholdWealth,
   drawStateUrbanHouseholdWealth,
-  getRuralHouseholdWealth,
   moveFarmHoldings,
   openRuralTownBudget,
   payOutMarketSurplus,
@@ -26,6 +23,7 @@ import {
   stateOwnsRuralLand
 } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 describe("householdWealth (docs/plan/economy-coupling-audit.md L2 Phase 2/3)", () => {
   beforeEach(() => {

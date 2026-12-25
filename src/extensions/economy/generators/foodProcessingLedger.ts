@@ -62,7 +62,6 @@ import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getStorageClimateLossMultiplier } from "./grainStorage";
 import {
   closeRuralIncomeMonth,
-  debitRuralHouseholdWealth,
   getMeanRuralMonthlyIncome,
   getUrbanHouseholdSpendable,
   openRuralTownBudget,
@@ -70,10 +69,11 @@ import {
   recordRuralTownGoodsPaid
 } from "./householdWealth";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
+import { addRuralGoodsReceivable, addTownGoodsReceivable, claimsBy, readClaim } from "./marketClaims";
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
-import { addRuralGoodsReceivable, addTownGoodsReceivable, claimsBy, readClaim, settlePayables } from "./payables";
+import { settlePayables } from "./payables";
 import {
   type ContainerCirculation,
   DRINK_CONTAINERS,
@@ -87,6 +87,7 @@ import {
   returnDrunkContainers,
   rollContainerFillRate
 } from "./returnableContainers";
+import { debitRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getMonthlyTownSoapDemand, isTownSoapGood, SOFT_SOAP, WHITE_SOAP } from "./townSoap";

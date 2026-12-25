@@ -9,12 +9,8 @@ import { RiverConstants } from "../src/data/constants";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getGoods, getMarketCellColumn, getRuralFoodCapacity } from "../src/extensions/economy/economyContext";
 import { WAIN_KG } from "../src/extensions/economy/generators/goodMeasureCatalog";
-import { breadShareOfCrop } from "../src/extensions/economy/generators/grainDietForms";
-import {
-  grainPerFlourBatch,
-  riverMillCapacity,
-  windmillUtilization
-} from "../src/extensions/economy/generators/millCapacity";
+import { breadShareOfCrop } from "../src/extensions/economy/generators/quernRules";
+import { grainPerFlourBatch, riverMillCapacity, windmillUtilization } from "../src/extensions/economy/generators/townMills";
 import { getCurrentCropMix } from "../src/extensions/economy/generators/production-utils";
 import { getRuralGrainDietShare } from "../src/extensions/economy/generators/ruralDiet";
 import { getFullGrainNeeds, getRuralStapleShare } from "../src/generators/grainRation";

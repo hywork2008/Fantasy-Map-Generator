@@ -9,9 +9,9 @@ import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualHomeDemand } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market, TextileLedger } from "./marketTypes";
 import { setRuntimeOnly } from "./runtimeOnly";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   estimateRuralTextileProduction,
   type RuralTextileProduction,
