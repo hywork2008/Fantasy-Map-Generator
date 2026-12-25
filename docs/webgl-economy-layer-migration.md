@@ -15,7 +15,7 @@ Economy は `ExtensionAPI.addLayers()` で所有する SVG layer を追加し、
 ## 実装済み
 
 - `ExtensionAPI.registerWebglLayers()` は dynamic extension でも利用できる declarative `ExtensionWebglLayerSpec` を受け付ける。extension は host module や `@deck.gl/*` class を import せず、polygon / scatter の data descriptor だけを返す。
-- host `extensionWebglLayerRegistry` が enabled extension の descriptor を保持し、`buildDeckLayers()` が host-owned `SolidPolygonLayer` / `ScatterplotLayer` に変換する。extension enable / disable で登録 / 解除されるため、deck instance の lifecycle と SVG fallback は host のまま保たれる。extension data cache signature は次の高頻度 extension を追加する前に API として拡張する。
+- host `extensionWebglLayerRegistry` が enabled extension の descriptor を保持し、`buildDeckLayers()`（`deckLayers/extensionLayers.ts` の `buildExtensionLayers()`）が host-owned `SolidPolygonLayer` / `ScatterplotLayer` に変換する。extension enable / disable で登録 / 解除されるため、deck instance の lifecycle と SVG fallback は host のまま保たれる。extension data cache signature は次の高頻度 extension を追加する前に API として拡張する。
 - Economy は `toggleGoods` で生産 cell polygon と産地 marker、`toggleMarketsLayer` で market area cell polygon と market center marker を提供する。hybrid 中は既存の `#goods` / `#marketsLayerFill` / `#marketsLayer` SVG を非表示にして二重描画を防ぐ。
 - `.map` load 時は host SVG の可視性から復元できない extension toggle を現在の active state のまま保持する。E2E は Economy の依存 extension を UI から有効化し、WebGL layer id、非空 data、SVG 非表示、DOM 再取得を検証する。
 

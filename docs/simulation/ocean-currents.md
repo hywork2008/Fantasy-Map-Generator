@@ -275,8 +275,8 @@ document describes, independent of trade routes.
     clearly bounded shape rather than an absence of arrows. Added specifically because the "path"
     mode's per-cell skip made it hard to visually confirm exactly where the resolved field reads
     calm vs. rough (e.g. distinguishing a genuinely damped dead-end from a rendering gap).
-- Rendered via a bespoke block in `buildDeckLayers.ts` (same shape as the existing
-  `toggleSeaCurrents` block) rather than through the generic `WEBGL_PATH_LAYERS` list, because that
+- Rendered via its own `buildOceanCurrentLayers()` in `deckLayers/currentLayers.ts` (same shape as
+  `buildSeaCurrentLayers()` there) rather than through the generic `WEBGL_PATH_LAYERS` list, because that
   list's paths are styled from live SVG dash/paint extraction (`webglStyleExtractors.ts`) for
   layers with a real SVG counterpart (roads, borders, routes...); this layer's color is entirely
   data-driven and has no SVG layer to extract from — same reasoning `toggleSeaCurrents` already

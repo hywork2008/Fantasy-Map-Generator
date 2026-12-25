@@ -13,7 +13,7 @@ deck.gl 化は `svg` / `webglHybrid` の並列レンダラーとして開始済�
 | モード切替 | `src/actions.ts` の `setRenderMode()` |
 | Canvas / layer 再取得 | `src/initViewLayers.ts` の `webglMapCanvas` 生成・再取得 |
 | deck.gl インスタンス | `src/renderers/webgl/deckRenderer.ts` |
-| deck.gl レイヤー組み立て | `src/renderers/webgl/buildDeckLayers.ts` |
+| deck.gl レイヤー組み立て | `src/renderers/webgl/buildDeckLayers.ts`（重なり順と公開の入口）、`src/renderers/webgl/deckLayers/`（種類別のレイヤーとデータのキャッシュ）、`src/renderers/webgl/deckLayers/signatures/`（キャッシュの署名） |
 | WorldContext から deck.gl data への変換 | `src/renderers/webgl/adapters/deckData/`（公開の入口は `deckDataAdapters.ts`） |
 | SVG / WebGL hybrid 表示ポリシー | `src/renderers/webgl/hybridLayerPolicy.ts` |
 | WebGL pick bridge | `src/types/webglPicking.ts`, `src/services/mapInteraction.ts` |
@@ -364,11 +364,11 @@ polygon layer の binary geometry 化（`Float32Array` の positions/colors を�
 
 ### 6.2 burg / marker / military アイコンの atlas 化
 
-現状 `buildBurgIconSymbols()` (`deckDataAdapters.ts#L709`) は `type: "burg" | "anchor"` のみを出力し、`buildDeckLayers.ts` がこの2種類の画像を固定 (`BURG_ICON_URLS`) でハードコードしている。SVG版 (`draw-burg-icons.ts`) は burg group の `data-icon` 属性で任意の `#icon-*` symbol を指定できるが、WebGL側はこれを無視している。military unit icon (`buildMilitaryRegimentSymbols()` / `getMilitaryEmblem()`) は SVG版とほぼ同じ emoji/外部画像判定ロジック (`isExternalMarkerIcon`) が既に移植済みで、この項目の対象外とする。
+現状 `buildBurgIconSymbols()` (`deckDataAdapters.ts#L709`) は `type: "burg" | "anchor"` のみを出力し、`deckLayers/settlementLayers.ts` の `buildBurgIconLayers()` がこの2種類の画像を固定 (`deckLayers/iconImages.ts` の `BURG_ICON_URLS`) でハードコードしている。SVG版 (`draw-burg-icons.ts`) は burg group の `data-icon` 属性で任意の `#icon-*` symbol を指定できるが、WebGL側はこれを無視している。military unit icon (`buildMilitaryRegimentSymbols()` / `getMilitaryEmblem()`) は SVG版とほぼ同じ emoji/外部画像判定ロジック (`isExternalMarkerIcon`) が既に移植済みで、この項目の対象外とする。
 
 - [x] SVG版で `data-icon` が参照しうる `#icon-*` symbol の一覧を洗い出す。
 - [x] 洗い出した symbol 群を一枚の icon atlas 画像として事前生成する処理を追加する（`IconLayer` の `iconAtlas` + `iconMapping`）。→ 明示的な `iconAtlas`/`iconMapping` ではなく、6.1 の coa と同じ「`getIcon` が distinct `{id,url}` を返す auto-packing」方式を転用した（詳細は開始ログ）。生成タイミングは symbol ごとに初回参照時（起動時ではなく遅延）。
-- [x] `buildBurgIconSymbols()` が `data-icon` 由来の icon id を持つようにし、`buildDeckLayers.ts` の burg icon `IconLayer` をハードコード2種から `iconAtlas` 参照に切り替える。
+- [x] `buildBurgIconSymbols()` が `data-icon` 由来の icon id を持つようにし、`buildBurgIconLayers()` の burg icon `IconLayer` をハードコード2種から `iconAtlas` 参照に切り替える。
 - [x] military unit icon は現状の `TextLayer` + `IconLayer` ペアを維持し、atlas化は行わない。SVG版との差分が見つかった場合のみ追従修正する。→ 今回は変更なし。
 - [x] external marker image (`isExternalIcon`) の CORS / 読み込み失敗時フォールバックを定義する。画像読み込みの成否を URL 単位でキャッシュし、失敗した URL は次回以降プレースホルダー icon にフォールバックする。
 - [x] E2E で、複数の `data-icon` を持つ burg が対応する icon（丸以外）で描画されること、読み込み失敗 marker がフォールバック表示になることを検証する。
@@ -389,7 +389,7 @@ polygon layer の binary geometry 化（`Float32Array` の positions/colors を�
 
 > 更新: 国家ラベルはこの後の方針変更で SVG overlay に戻した。以下の state label の直線・回転近似は履歴であり、現在 `fmg-webgl-labels` が描くのは burg label のみである。burg label のフォント、halo、CJK 対応は引き続き有効。
 
-現状 `buildDeckLayers.ts` の label `TextLayer` (`fmg-webgl-labels`) は `getPosition` / `getText` / `getSize` / `getColor` / `getTextAnchor` のみで、`fontFamily` / `getAngle` / halo (`outlineWidth`/`outlineColor`) はいずれも未設定。state label の湾曲 `textPath` 配置 (`draw-state-labels.ts` のレイキャスト + 自動フィット) は `TextLayer` の直線ベースラインでは再現できない。
+現状 `deckLayers/settlementLayers.ts` の `buildLabelLayers()` が作る label `TextLayer` (`fmg-webgl-labels`) は `getPosition` / `getText` / `getSize` / `getColor` / `getTextAnchor` のみで、`fontFamily` / `getAngle` / halo (`outlineWidth`/`outlineColor`) はいずれも未設定。state label の湾曲 `textPath` 配置 (`draw-state-labels.ts` のレイキャスト + 自動フィット) は `TextLayer` の直線ベースラインでは再現できない。
 
 - [x] 受け入れ基準を先に決める: state label の湾曲配置は再現不可能と判断し、直線 + 回転角（state polygon の主軸角度などから近似）で代替する。この差分は恒久的なものとして Phase 3 の SVG attribute audit 表に反映する。→ 反映済み(下記の追記を参照)。
 - [x] burg label / state label の `TextLayer` に `fontFamily` / `fontSettings` を明示し、既存 CSS フォントスタックと CJK グリフの表示を確認する。
@@ -491,7 +491,7 @@ npx playwright test tests/e2e/load-map.spec.ts
 
 ## 実装ルール
 
-- 新しい WebGL レイヤーは `buildDeckLayers.ts` に直接巨大化させず、まず `adapters/deckData/` のレイヤー別のファイルに `WorldContext -> deck data` の純粋変換を追加し、`deckDataAdapters.ts` から公開する。
+- 新しい WebGL レイヤーは `buildDeckLayers.ts` に直接巨大化させず、まず `adapters/deckData/` のレイヤー別のファイルに `WorldContext -> deck data` の純粋変換を追加し、`deckDataAdapters.ts` から公開する。レイヤーの組立ては `deckLayers/` の種類別のファイル、署名は `deckLayers/signatures/` に置き、`buildDeckLayers()` には重なり順の呼出しだけを足す。
 - adapter は `Readonly<WorldContext>` / `Readonly<ViewContext>` を受け取り、DOMを書き換えない。
 - SVG属性を読む必要がある場合は、style extraction関数として局所化し、adapter本体にDOM依存を広げない。
 - `any` は使わない。未知のdeck.gl propsや外部データは `unknown` から型ガードする。

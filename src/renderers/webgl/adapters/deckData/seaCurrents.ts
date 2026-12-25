@@ -18,7 +18,7 @@ export interface DeckSeaCurrentPolygon {
 /**
  * Ocean cells traversed by "searoutes" routes, tagged with their normalized position along the
  * route (origin -> destination). Geometry/phase only — deliberately excludes color, which
- * `getSeaCurrentColor` computes fresh every animation frame in buildDeckLayers, so this cacheable
+ * `getSeaCurrentColor` computes fresh every animation frame in buildSeaCurrentLayers, so this cacheable
  * data never needs busting just because time moved on.
  *
  * "searoutes" routes are not exclusively open ocean: generateSeaRoutes paths purely on cell

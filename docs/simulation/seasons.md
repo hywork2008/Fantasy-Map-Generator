@@ -57,7 +57,7 @@
   `"economy"` フェーズより必ず先に毎tick実行される。同一tick内で経済系（`heating.ts` 等）が常に最新の
   `seasonalTemp` を読めることが保証される。
 - 生成後・レガシーロード後・`.fmg` の `world.replace` 後に再計算する。旧モデルの保存済み表示と月バケットは新しい派生値の検証に使わない。年平均・人口・在庫・農地はこの再計算で変更しない。
-- **表示**: WebGL（`buildTemperaturePolygons`、`buildDeckLayers.ts` の `"temperature"` レイヤー）と
+- **表示**: WebGL（`buildTemperaturePolygons`、`deckLayers/cellOverlayLayers.ts` の `"temperature"` レイヤー）と
   SVG（`draw-temperature.ts`）はいずれも `seasonalTemp ?? temp` を読む（未計算時・旧セーブ読み込み時は
   年間平均にフォールバック）。WebGLは `"simulation.cells"` トピックの変更で `renderCoordinator.ts` が
   自動的に再描画チェックをスケジュールする。**SVG側にはtick駆動の自動再描画経路を追加していない**
