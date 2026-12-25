@@ -5,7 +5,8 @@ import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geome
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorInputFromEditor } from "./editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton, TOWN_MOAT_ID } from "./pipeline";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
+import { TOWN_MOAT_ID } from "./townMoat";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { vectorWallChoice } from "./wallShape";
 

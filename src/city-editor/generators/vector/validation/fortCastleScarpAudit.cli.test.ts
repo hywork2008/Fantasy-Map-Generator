@@ -12,7 +12,8 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { it } from "vitest";
 import { pointInPolygon } from "@/city-editor/generators/geom";
-import { CASTLE_FEATURE_ID, restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castleWorks";
 import {
   matchesVectorUrbanFingerprint,
   vectorUrbanFingerprint

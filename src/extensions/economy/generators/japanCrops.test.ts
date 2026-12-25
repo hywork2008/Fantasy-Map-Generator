@@ -9,8 +9,8 @@ import { calculateAgriculturalLandProfile, getCropMix, getFieldSownShare } from 
 import { getAleDemandMultiplier, getDrinkPlentyMultiplier } from "./aleDemand";
 import { getBrewingGrains, getMainStapleGood } from "./cropAcreageShares";
 import { Goods } from "./goods-generator";
-import { breadShareOfCrop } from "./grainDietForms";
 import { JAPAN_CROP_OVERRIDES } from "./japanCrops";
+import { breadShareOfCrop } from "./quernRules";
 import { getSubsistenceWage } from "./subsistenceWage";
 
 /** One 100 km² lowland cell of loam with 1,500 mm of rain a year and 1,000 people. */

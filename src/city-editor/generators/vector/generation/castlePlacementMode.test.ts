@@ -11,8 +11,8 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorReliefCastleLandformPart } from "@/city-editor/types/vector/relief";
-import { vectorCastleAssembly } from "./castle";
 import { CASTLE_FEATURE_ID } from "./castleIds";
+import { vectorCastleAssembly } from "./castleKitAssembly";
 import { resolveCastlePlacementMode, resolveCastleSiteTerrain } from "./castlePlacementMode";
 
 const emptyDoc = (): Pick<VectorCityDocument, "site" | "environment"> => ({

@@ -36,7 +36,11 @@ cityEditor: path.resolve(__dirname, "src/city-editor/index.html")
 ```text
 src/city-editor/
   index.html / main.ts           # 独立MPA入口
-  components/CityEditorPage.ts    # mount、所有状態とcontrollerの配線
+  components/CityEditorPage.ts    # mount、モードの切り替え、画面とcontrollerの組立て
+  components/generateWindow.ts    # Generateウィンドウのタブと設定の配置
+  components/vector/citySettings/ # meshlessモードの都市設定の欄（種類ごとの欄・使えるかの判定・タブへの振り分け）
+  controllers/editorCommands.ts   # 全controllerの生成と、複数のcontrollerにまたがる操作
+  controllers/sessionDefaults.ts  # 4つの所有状態の初期値
   components/                    # 常設画面・control構築
   controllers/                   # 編集・パネル・ツール・生成要求の調停
   state/editorSession.ts         # 文書・生成要求・表示・操作状態の所有
@@ -44,8 +48,16 @@ src/city-editor/
   types/contracts/               # 各ドメインの共有データ契約
   generators/                    # メッシュ、編集制約、都市・建物等の計算
   generators/generation/         # 設定、計画、反映、routing、再試行、preview
+  generators/vector/generation/urban.ts     # meshlessモードの町の生成の入口（町を造る順）
+  generators/vector/generation/urbanSteps/  # 町の生成の段階（入力・土地・予約地・街路・区・施設・住宅・記録）
+  generators/vector/generation/perimeter.ts      # meshlessモードの街区の計画の入口（地区ごとの計画と組立て。Workerも使う）
+  generators/vector/generation/perimeterPlan/    # 街区の計画の部品（地区の輪郭・街路・街区・計画の控え・道への接続・家の配置・記録）
   renderers/                     # SVG構築・描画専用形状・派生cache
   renderers/overlays/             # 選択・ホバー・計測・操作preview
+  renderers/cityView.ts           # meshモードの3D表示の入口（開閉・描画ループ・操作）
+  renderers/city3d/               # meshモードの3D表示の部品（描画の準備・層・視点・選択）
+  renderers/vector/scene3d.ts     # meshlessモードの3Dシーンの入口（層を重ねる順）
+  renderers/vector/scene/         # meshlessモードの3Dシーンの層（地面・水辺・城・林・壁・家）
   services/io/                   # native文書codec、ファイル出力、MFCG、FMG受渡し
   services/                      # Worker通信・ブラウザーlifetime
   services/analysis/             # CLIの入力読込・計測・監査の調停

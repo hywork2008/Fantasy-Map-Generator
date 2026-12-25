@@ -1,7 +1,7 @@
 import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
 import { treeCrown } from "@/city-editor/generators/vector/geometry/landscape";
 import type { VectorLandscape } from "@/city-editor/types/vector/landscape";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 export function vectorLandscapeSurfaces(plan: VectorLandscape): VectorRenderSurface[] {
   const out: VectorRenderSurface[] = [];

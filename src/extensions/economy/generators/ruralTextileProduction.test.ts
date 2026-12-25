@@ -15,8 +15,9 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getLaborPointsPerLotAtDefaultRate } from "./craftDemandCalibration";
-import { type Good, Goods } from "./goods-generator";
+import { Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
+import { calculateGoodDemand, calculateMarketTradeDemand } from "./markets/marketDemand";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
 import { estimateRuralTextileProduction, settleRuralTextileProduction } from "./ruralTextileProduction";
@@ -451,41 +452,21 @@ describe("rural household wool processing", () => {
     const [id, units] = Object.entries(orders.inputs).find(([, units]) => units > 0)!;
     const good = getGoods().find(good => good.i === +id)!;
     good.priceElasticity = -1;
-    const api = Markets as unknown as {
-      calculateGoodDemand(
-        good: Good,
-        urban: number,
-        textile: number,
-        consumer: number,
-        industrial: number,
-        price: number,
-        marketId: number
-      ): number;
-      calculateMarketTradeDemand(
-        good: Good,
-        marketId: number,
-        urban: number,
-        textile: number,
-        consumer: number,
-        industrial: number,
-        ctx: unknown
-      ): number;
-    };
-    expect(api.calculateGoodDemand(good, 10, 100, 0.2, 0.3, good.value * 2, 1)).toBeCloseTo(units + 2.5, 8);
+    expect(calculateGoodDemand(Markets, good, 10, 100, 0.2, 0.3, good.value * 2, 1)).toBeCloseTo(units + 2.5, 8);
     const ctx = {
       strategicDemandByMarket: new Map(),
       luxuryBudgets: null,
       textileOrdersByMarket: new Map([[1, orders]])
     };
-    const expected = api.calculateGoodDemand(good, 10, 100, 0.2, 0.3, market.goods[good.i].price, 1);
-    expect(api.calculateMarketTradeDemand(good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
+    const expected = calculateGoodDemand(Markets, good, 10, 100, 0.2, 0.3, market.goods[good.i].price, 1);
+    expect(calculateMarketTradeDemand(Markets, good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
     // The wool the families went without is trade demand for wool only (docs/plan/sheep-target-setting.md §8).
     const wool = byName("Wool");
     market.goods[wool.i] ??= { stock: 0, price: wool.value };
-    const woolDemand = api.calculateGoodDemand(wool, 10, 100, 0.2, 0.3, market.goods[wool.i].price, 1);
+    const woolDemand = calculateGoodDemand(Markets, wool, 10, 100, 0.2, 0.3, market.goods[wool.i].price, 1);
     market.ruralTextileProduction = { ...market.ruralTextileProduction!, woolShortLots: 2.5 };
-    expect(api.calculateMarketTradeDemand(wool, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(woolDemand + 2.5, 8);
-    expect(api.calculateMarketTradeDemand(good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
+    expect(calculateMarketTradeDemand(Markets, wool, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(woolDemand + 2.5, 8);
+    expect(calculateMarketTradeDemand(Markets, good, 1, 10, 100, 0.2, 0.3, ctx)).toBeCloseTo(expected, 8);
   });
 
   it.each([0, 0.5, 100])(

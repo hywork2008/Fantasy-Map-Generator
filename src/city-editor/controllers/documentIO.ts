@@ -1,3 +1,5 @@
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
 import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
 import {
   type CitySizePreset,
@@ -40,21 +42,20 @@ import { generationStages } from "./generationStages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface DocumentIOContext {
+  generationUi: Pick<GenerationPanelUi, "stepStatus">;
+  documentUi: Pick<
+    DocumentPanelUi,
+    "size" | "syncGridParamControls" | "gridKindSelect" | "hexSizeInput" | "hexSizeValue" | "syncGridKindUi"
+  >;
+
   openVectorDocument: (document: VectorCityDocument) => void;
   fixedApproachProvider: FixedApproachProvider;
   scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   showNotice: (value: string, redraw?: boolean) => void;
   generationLog: { reset: () => void; append: (sample: GenerationSample, seed: string) => void };
   rebuildEditorIndexes: () => void;
-  stepStatus: HTMLOutputElement;
   syncGenerateControls: () => void;
   clearGridEvo: () => void;
-  size: HTMLSelectElement;
-  syncGridParamControls: () => void;
-  gridKindSelect: HTMLSelectElement;
-  hexSizeInput: HTMLInputElement;
-  hexSizeValue: HTMLSpanElement;
-  syncGridKindUi: () => void;
   failureDebugInput: HTMLInputElement;
   runCompleteGeneration: () => void;
   runGenerationStage: (stage: GenerationStage) => void;
@@ -151,7 +152,7 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
     ctx.generation.stepIndex = -1;
     ctx.generation.urbanCoreHighlight = null;
     ctx.generation.stepOverlayPaths = null;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.generation.lastGeneratedStep = null;
     const recipe = ctx.documents.documentState.fabric?.generation;
     ctx.generation.completeSource = recipe ? clone(recipe.input) : null;
@@ -239,7 +240,7 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
       stage: stage && !["buildings"].includes(stage.id) ? stage.id : undefined,
       seed: ctx.generation.generateSeed,
       grid: ctx.documents.gridKind,
-      size: ctx.size.value as CitySizePreset,
+      size: ctx.documentUi.size.value as CitySizePreset,
       hexSizeMeters: ctx.documents.gridKind === "hex" ? ctx.documents.hexSizeMeters : undefined,
       gridSeed: ctx.documents.gridSeed,
       patchParams: ctx.documents.gridKind === "evolution" ? { ...ctx.generation.gridEvoParams } : undefined,
@@ -296,13 +297,13 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
       readMaxPatchesPreference(),
       resolveMaxPatches(ctx.generation.gridEvoParams.nPatches)
     );
-    ctx.syncGridParamControls();
+    ctx.documentUi.syncGridParamControls();
     ctx.documents.measureTownCells = share.measureBlockSize === true;
-    ctx.size.value = share.size;
-    ctx.gridKindSelect.value = ctx.documents.gridKind;
-    ctx.hexSizeInput.value = String(ctx.documents.hexSizeMeters);
-    ctx.hexSizeValue.textContent = formatDistance(ctx.documents.hexSizeMeters);
-    ctx.syncGridKindUi();
+    ctx.documentUi.size.value = share.size;
+    ctx.documentUi.gridKindSelect.value = ctx.documents.gridKind;
+    ctx.documentUi.hexSizeInput.value = String(ctx.documents.hexSizeMeters);
+    ctx.documentUi.hexSizeValue.textContent = formatDistance(ctx.documents.hexSizeMeters);
+    ctx.documentUi.syncGridKindUi();
     Object.assign(
       ctx.generation.generateSettings,
       defaultGenerationSettings(),
@@ -366,7 +367,7 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
     ctx.generation.stepIndex = -1;
     ctx.generation.urbanCoreHighlight = null;
     ctx.generation.stepOverlayPaths = null;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.generation.lastGeneratedStep = null;
     ctx.display.showBlockMesh = false;
     ctx.clearGridEvo();

@@ -31,10 +31,10 @@ import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingL
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
-import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { setStock } from "./stockMoves";
 import { observeTownToolsPurchase, recordTownToolsPurchase } from "./townToolStock";

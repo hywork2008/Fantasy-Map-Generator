@@ -8,13 +8,10 @@
  * from a generated document.
  */
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit, segmentsIntersect } from "@/city-editor/generators/geom";
-import {
-  CASTLE_FEATURE_ID,
-  laidCastleSiteTerrain,
-  vectorCastleAssembly,
-  vectorFortApproachPlan
-} from "@/city-editor/generators/vector/generation/castle";
-import { FORT_GATE_BRIDGE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorFortApproachPlan } from "@/city-editor/generators/vector/generation/castleApproach";
+import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
+import { laidCastleSiteTerrain } from "@/city-editor/generators/vector/generation/castleLandform";
 import { fortApproachCompatible } from "@/city-editor/generators/vector/generation/fortApproach";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";

@@ -32,11 +32,11 @@ import { getHouseholdWealth } from "./burgMarketLedgers";
 import { getCouncilSupport } from "./councilAssembly";
 import { Goods } from "./goods-generator";
 import { recordGoodFlow, setGoodFlowObserver } from "./goodsBalanceLedger";
-import { getRuralHouseholdWealth } from "./householdWealth";
 import { buyMarketGoods } from "./marketPurchases";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   buyHouseholdSalt,
   clearSaltRouteCache,

@@ -7,9 +7,9 @@
 
 import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
-import { emptyFoodLedger } from "./foodProduction";
 import type { FoodLedger, Market } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";
+import { emptyFoodLedger } from "./stapleFood";
 import { postStock } from "./stockMoves";
 
 function storedGrain(ledger: FoodLedger | undefined): number {

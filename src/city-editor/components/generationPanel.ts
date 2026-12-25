@@ -28,81 +28,69 @@ import { buildForestControls } from "./forestControls";
 import { renderGenerationSettingFeedback } from "./generationSettingFeedback";
 import { syncGenerationSections } from "./generationWorkspace";
 import { buildPopulationControls } from "./populationControls";
+/** The parts of the generation panel that the page and the controllers read or place. */
+export interface GenerationPanelUi {
+  biomeControls: { root: HTMLLabelElement; sync: () => void };
+  appearanceControls: { root: HTMLDivElement; viewControls: HTMLDivElement; sync: () => void };
+  forestControls: { root: HTMLDivElement; view: HTMLDivElement; sync: () => void };
+  populationControls: HTMLDivElement;
+  skeletonControls: HTMLDivElement;
+  fortificationControls: HTMLDivElement;
+  wallShapeControls: HTMLDivElement;
+  settingFeedback: HTMLDivElement;
+  syncSkeletonControls: () => void;
+  currentBuildingPatternSelect: HTMLSelectElement;
+  historicalPeriodSelect: HTMLSelectElement;
+  layoutSelect: HTMLSelectElement;
+  buildingPatternSelect: HTMLSelectElement;
+  coastSelect: HTMLSelectElement;
+  seaWallSelect: HTMLSelectElement;
+  wallMaterialSelect: HTMLSelectElement;
+  riversSelect: HTMLSelectElement;
+  riverPlacementSelect: HTMLSelectElement;
+  reliefInput: HTMLInputElement;
+  featureInputs: Map<"walls" | "citadel" | "plaza" | "temple" | "port" | "shanty", HTMLInputElement>;
+  featureGrid: HTMLDivElement;
+  stageContainer: HTMLDivElement;
+  stageSlider: HTMLInputElement;
+  setStageStep: (step: number) => void;
+  urbanNPatchesInput: HTMLInputElement;
+  urbanCoreModeSelect: HTMLSelectElement;
+  walledShareInput: HTMLInputElement;
+  inferredHistoryWalls: () => { townWallRings: "single" | "double"; walledAreaShare: number } | null;
+  townWallRingsValue: () => "single" | "double" | "razed";
+  townWallRingsSelect: HTMLSelectElement;
+  townWallBuildOrderSelect: HTMLSelectElement;
+  wallFallbackNotice: (doc: CityDocument, checkpoint?: boolean) => string;
+  housingSummary: HTMLOutputElement;
+  avoidSeaInput: HTMLInputElement;
+  farNodeSelect: HTMLSelectElement;
+  bearingsInput: HTMLInputElement;
+  bearingsLabel: HTMLLabelElement;
+  syncBearingsRow: () => void;
+  stepStatus: HTMLOutputElement;
+  stepRow: HTMLDivElement;
+  syncStepControls: () => void;
+  blockMeshInput: HTMLInputElement;
+  gridLinesInput: HTMLInputElement;
+  coreLayerInput: HTMLInputElement;
+  regionalLayerInput: HTMLInputElement;
+  renderQualitySelect: HTMLSelectElement;
+  meshToggleRow: HTMLDivElement;
+  importedBox: HTMLDivElement;
+  importedText: HTMLDivElement;
+  seedInput: HTMLInputElement;
+  seedLabel: HTMLLabelElement;
+  copyLinkButton: HTMLButtonElement;
+}
+
 export interface GenerationPanelContext {
   openVectorDocument: () => void;
   restoringSession?: boolean;
   select: (values: string[], selected: string) => HTMLSelectElement;
   syncCity3d: () => void;
   documents: DocumentsState;
-  panelEventContext: () => {
-    readonly scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
-    readonly landmarkSelect: HTMLSelectElement;
-    readonly interaction: InteractionState;
-    readonly refresh: () => void;
-    readonly landmarkAngle: HTMLInputElement;
-    readonly updateLandmarkPreview: () => void;
-    readonly landmarkFile: HTMLInputElement;
-    readonly documents: DocumentsState;
-    readonly commit: (next: CityDocument, label?: string) => void;
-    readonly showNotice: (value: string, redraw?: boolean) => void;
-    readonly shipSelect: HTMLSelectElement;
-    readonly shipSizeInput: HTMLInputElement;
-    readonly updateShipPreview: () => void;
-    readonly shipAngle: HTMLInputElement;
-    readonly hexSizeInput: HTMLInputElement;
-    readonly hexSizeValue: HTMLSpanElement;
-    readonly gridKindSelect: HTMLSelectElement;
-    readonly syncGridKindUi: () => void;
-    readonly showLabelsInput: HTMLInputElement;
-    readonly display: DisplayState;
-    readonly redrawMap: () => void;
-    readonly brushSizeInput: HTMLInputElement;
-    readonly brushSizeValue: HTMLSpanElement;
-    readonly brushSizeText: () => string;
-    readonly updateWardBrushPreview: (event?: PointerEvent) => void;
-    readonly eraseTargetInput: HTMLSelectElement;
-    readonly junctionMaxGapInput: HTMLInputElement;
-    readonly junctionMaxGapValue: HTMLSpanElement;
-    readonly refreshJunctionGapScale: () => void;
-    readonly gridEvoSlider: HTMLInputElement;
-    readonly generation: GenerationState;
-    readonly syncGridEvoUi: () => void;
-    readonly currentBuildingPatternSelect: HTMLSelectElement;
-    readonly syncGenerateControls: () => void;
-    readonly historicalPeriodSelect: HTMLSelectElement;
-    readonly layoutSelect: HTMLSelectElement;
-    readonly buildingPatternSelect: HTMLSelectElement;
-    readonly coastSelect: HTMLSelectElement;
-    readonly seaWallSelect: HTMLSelectElement;
-    readonly wallMaterialSelect: HTMLSelectElement;
-    readonly riversSelect: HTMLSelectElement;
-    readonly riverPlacementSelect: HTMLSelectElement;
-    readonly stageSlider: HTMLInputElement;
-    readonly setStageStep: (step: number) => void;
-    readonly urbanNPatchesInput: HTMLInputElement;
-    readonly urbanCoreModeSelect: HTMLSelectElement;
-    readonly rerunLastStage: () => void;
-    readonly walledShareInput: HTMLInputElement;
-    readonly townWallBuildOrderSelect: HTMLSelectElement;
-    syncStageUi: (step: number) => void;
-    readonly townWallRingsSelect: HTMLSelectElement;
-    readonly inferredHistoryWalls: () => { townWallRings: "single" | "double"; walledAreaShare: number } | null;
-    readonly farNodeSelect: HTMLSelectElement;
-    readonly syncBearingsRow: () => void;
-    readonly bearingsInput: HTMLInputElement;
-    readonly renderQualitySelect: HTMLSelectElement;
-    readonly seedInput: HTMLInputElement;
-    readonly runCompleteGeneration: () => void;
-    readonly map: HTMLDivElement;
-    readonly importMapFile: (file: File | undefined) => Promise<void>;
-    readonly hideWardBrushPreview: () => void;
-    readonly hideCircularWallPreview: () => void;
-    readonly finishDrag: (event: PointerEvent) => void;
-    readonly scheduleRedraw: () => void;
-    readonly updateViewport: (zoomChanged?: boolean) => void;
-    readonly updateCircularWallPreview: (event?: PointerEvent) => void;
-    readonly refreshScaleBar: () => void;
-  };
+  panelEventContext: () => PanelEventsContext;
   documentPanel: import("./editorControls").FloatingWindow;
   sizeLabel: HTMLLabelElement;
   gridKindLabel: HTMLLabelElement;
@@ -130,68 +118,79 @@ export interface GenerationPanelContext {
   applyStandaloneSite: () => void;
   copyShareLink: (button: HTMLButtonElement) => Promise<void>;
 }
-export function buildGenerationPanel(ctx: GenerationPanelContext) {
-  const events: PanelEventsContext = Object.create(ctx.panelEventContext());
-  Object.defineProperties(events, {
-    currentBuildingPatternSelect: { get: () => currentBuildingPatternSelect },
-    periodOptions: { get: () => periodOptions },
-    historicalPeriodSelect: { get: () => historicalPeriodSelect },
-    periodOptionLabels: { get: () => periodOptionLabels },
-    layoutSelect: { get: () => layoutSelect },
-    buildingPatternSelect: { get: () => buildingPatternSelect },
-    coastSelect: { get: () => coastSelect },
-    SEA_WALL_LABELS: { get: () => SEA_WALL_LABELS },
-    seaWallSelect: { get: () => seaWallSelect },
-    seaWallOrder: { get: () => seaWallOrder },
-    WALL_MATERIAL_LABELS: { get: () => WALL_MATERIAL_LABELS },
-    wallMaterialSelect: { get: () => wallMaterialSelect },
-    riversSelect: { get: () => riversSelect },
-    riverPlacementSelect: { get: () => riverPlacementSelect },
-    reliefInput: { get: () => reliefInput },
-    featureInputs: { get: () => featureInputs },
-    featureGrid: { get: () => featureGrid },
-    stageContainer: { get: () => stageContainer },
-    stageHeader: { get: () => stageHeader },
-    stageBadge: { get: () => stageBadge },
-    stageProgress: { get: () => stageProgress },
-    stageSlider: { get: () => stageSlider },
-    stagePrevBtn: { get: () => stagePrevBtn },
-    stageNextBtn: { get: () => stageNextBtn },
-    stageSliderRow: { get: () => stageSliderRow },
-    changeStageStep: { get: () => changeStageStep },
-    setStageStep: { get: () => setStageStep },
-    urbanNPatchesInput: { get: () => urbanNPatchesInput },
-    urbanCoreModeSelect: { get: () => urbanCoreModeSelect },
-    walledShareInput: { get: () => walledShareInput },
-    inferredHistoryWalls: { get: () => inferredHistoryWalls },
-    townWallRingsValue: { get: () => townWallRingsValue },
-    townWallRingsSelect: { get: () => townWallRingsSelect },
-    townWallBuildOrderSelect: { get: () => townWallBuildOrderSelect },
-    wallFallbackNotice: { get: () => wallFallbackNotice },
-    housingSummary: { get: () => housingSummary },
-    avoidSeaInput: { get: () => avoidSeaInput },
-    FAR_NODE_MODES: { get: () => FAR_NODE_MODES },
-    farNodeSelect: { get: () => farNodeSelect },
-    bearingsInput: { get: () => bearingsInput },
-    bearingsLabel: { get: () => bearingsLabel },
-    syncBearingsRow: { get: () => syncBearingsRow },
-    stepStatus: { get: () => stepStatus },
-    stepPrevButton: { get: () => stepPrevButton },
-    stepNextButton: { get: () => stepNextButton },
-    stepRow: { get: () => stepRow },
-    blockMeshInput: { get: () => blockMeshInput },
-    gridLinesInput: { get: () => gridLinesInput },
-    coreLayerInput: { get: () => coreLayerInput },
-    regionalLayerInput: { get: () => regionalLayerInput },
-    renderQualitySelect: { get: () => renderQualitySelect },
-    meshToggleRow: { get: () => meshToggleRow },
-    importedBox: { get: () => importedBox },
-    importedHeading: { get: () => importedHeading },
-    importedText: { get: () => importedText },
-    standaloneButton: { get: () => standaloneButton },
-    seedInput: { get: () => seedInput },
-    seedLabel: { get: () => seedLabel },
-    copyLinkButton: { get: () => copyLinkButton }
+export function buildGenerationPanel(ctx: GenerationPanelContext): GenerationPanelUi {
+  // Events are bound while the panel is still being built, so its own parts are read when they are needed.
+  const events: PanelEventsContext = Object.create(ctx.panelEventContext(), {
+    generationUi: {
+      value: {
+        get currentBuildingPatternSelect() {
+          return currentBuildingPatternSelect;
+        },
+        get historicalPeriodSelect() {
+          return historicalPeriodSelect;
+        },
+        get layoutSelect() {
+          return layoutSelect;
+        },
+        get buildingPatternSelect() {
+          return buildingPatternSelect;
+        },
+        get coastSelect() {
+          return coastSelect;
+        },
+        get seaWallSelect() {
+          return seaWallSelect;
+        },
+        get wallMaterialSelect() {
+          return wallMaterialSelect;
+        },
+        get riversSelect() {
+          return riversSelect;
+        },
+        get riverPlacementSelect() {
+          return riverPlacementSelect;
+        },
+        get stageSlider() {
+          return stageSlider;
+        },
+        get setStageStep() {
+          return setStageStep;
+        },
+        get urbanNPatchesInput() {
+          return urbanNPatchesInput;
+        },
+        get urbanCoreModeSelect() {
+          return urbanCoreModeSelect;
+        },
+        get walledShareInput() {
+          return walledShareInput;
+        },
+        get townWallBuildOrderSelect() {
+          return townWallBuildOrderSelect;
+        },
+        get townWallRingsSelect() {
+          return townWallRingsSelect;
+        },
+        get inferredHistoryWalls() {
+          return inferredHistoryWalls;
+        },
+        get farNodeSelect() {
+          return farNodeSelect;
+        },
+        get syncBearingsRow() {
+          return syncBearingsRow;
+        },
+        get bearingsInput() {
+          return bearingsInput;
+        },
+        get renderQualitySelect() {
+          return renderQualitySelect;
+        },
+        get seedInput() {
+          return seedInput;
+        }
+      } satisfies PanelEventsContext["generationUi"]
+    }
   });
   const currentBuildingPatternSelect = ctx.select(
     ["legacy", "medieval"],

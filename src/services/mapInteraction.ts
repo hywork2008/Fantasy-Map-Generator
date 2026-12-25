@@ -150,7 +150,7 @@ function isSingleClickEditablePick(detail: WebglPickDetail): boolean {
 /**
  * Collapses candidates that resolve to the same editable entity so the chooser doesn't list it
  * twice. Rivers are picked per bank-to-bank segment (`river-segment-{index}-{river.i}`, see
- * buildRiverPolygons in deckDataAdapters.ts), so a single click can return several segments of
+ * buildRiverPolygons in deckData/rivers.ts), so a single click can return several segments of
  * the same river; they all open the same River Editor, so only the first is kept.
  */
 function dedupePickCandidates(candidates: WebglPickDetail[]): WebglPickDetail[] {

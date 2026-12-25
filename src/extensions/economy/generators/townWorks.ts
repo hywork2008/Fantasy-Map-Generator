@@ -4,7 +4,7 @@ import { getGrainRation } from "@/generators/grainRation";
 import { postBurgCash } from "./accounts";
 import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getTownNeedLots } from "./foodConstants";
-import { getStapleFoodGood } from "./foodProduction";
+import { getStapleFoodGood } from "./stapleFood";
 
 /**
  * Months of the town's food bill its households should hold before the town stops hiring for

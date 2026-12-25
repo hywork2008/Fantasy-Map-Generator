@@ -40,7 +40,6 @@ import { GOOD_MEASURES, WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import { getEffectiveCandleKgPerPerson, getLivestockBodyProfile } from "./livestockBodyPolicy";
 import { getMarketLeanCarcassFactors } from "./livestockFeedState";
 import { getMarketSaltCarcassFactors } from "./livestockSodium";
@@ -48,6 +47,7 @@ import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Market } from "./marketTypes";
 import { rennetBarrelsFromCalfAbomasa } from "./rennet";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { setStock } from "./stockMoves";
 
 /**

@@ -11,7 +11,7 @@ import { getMarketCellColumn } from "../src/extensions/economy/context/cellTable
 import { getStateSaltLedgers } from "../src/extensions/economy/context/industry";
 import { getGoods, getMarkets } from "../src/extensions/economy/context/trade";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "../src/extensions/economy/generators/currencySufficiency";
-import { getRuralHouseholdWealth, setRuralHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/householdWealth";
+import { getRuralHouseholdWealth, setRuralHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/ruralHouseholdWealth";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 

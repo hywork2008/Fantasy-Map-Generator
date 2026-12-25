@@ -8,7 +8,7 @@
  * - a sea or lake harbour town stands Rres − min(20 m, Rres/4) inland of the drawn shore at its
  *   haven edge (the quay strip of `settledShorePort`), on the drawn land of its own cell;
  * - a river or estuary town takes the dry bank site the river search finds inside its own cell
- *   (burgs-generator `riverBankSteps`).
+ *   (`riverBankSteps` in generators/burgs/riverBankSearch.ts).
  *
  * After placement every harbour is checked (H2 quay area, H3 distance band). A water frontage that
  * fails is dropped from the town's ports; a town left with none is an inland town. The final

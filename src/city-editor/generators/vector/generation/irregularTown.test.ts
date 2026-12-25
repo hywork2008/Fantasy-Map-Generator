@@ -21,7 +21,7 @@ import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshless
 import type { Point } from "@/city-editor/types/primitives";
 import { verifyCeImportFidelity } from "@/city-simulator/core/ceImportVerify";
 import { vectorInputFromEditor } from "./editorInput";
-import { carriedDetachedLines } from "./perimeter";
+import { carriedDetachedLines } from "./perimeterPlan/detachedLines";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { planTownPatches } from "./townPatches";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

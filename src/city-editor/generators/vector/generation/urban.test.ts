@@ -6,7 +6,7 @@ import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { residentialStoreys } from "@/utils/urbanMorphology";
 import { syntheticVectorInput } from "./input";
-import { CENTRE_WEIGHT } from "./perimeter";
+import { CENTRE_WEIGHT } from "./perimeterPlan/buildOrder";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { perimeterHouseDwellings } from "./urbanCapacity";

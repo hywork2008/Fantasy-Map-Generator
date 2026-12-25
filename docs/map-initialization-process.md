@@ -771,7 +771,7 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | [src/generators/generationSteps.ts](../src/generators/generationSteps.ts) | 生成の段の一覧（`GENERATION_STEPS`）と段の実行器 |
 | [src/initViewLayers.ts](../src/initViewLayers.ts) | ホスト SVG レイヤーの作成・再取得・保存互換補完 |
 | [src/renderers/layers.ts](../src/renderers/layers.ts) | ホストレイヤー定義（`MAP_LAYERS`）・描画順（`MAP_LAYER_DRAW_STEPS`）・一括消去 |
-| [src/runtime/worldRuntime.ts](../src/runtime/worldRuntime.ts) | staged generation、検証、fullReplace commit |
+| [src/runtime/worldRuntime.ts](../src/runtime/worldRuntime.ts) | 世界の変更の公開の入口。staged generation・検証・fullReplace commit は [legacyWorldRuntime.ts](../src/runtime/legacyWorldRuntime.ts)、各コマンドの処理は [worldCommands/](../src/runtime/worldCommands/) |
 | [src/runtime/renderCoordinator.ts](../src/runtime/renderCoordinator.ts) | commit を描画・presentation 投影へ接続 |
 | [src/runtime/mapReadyTaskCoordinator.ts](../src/runtime/mapReadyTaskCoordinator.ts) | コア描画後の拡張 task の順序・進捗・取消を管理 |
 | [src/runtime/dualPortPlacementTask.ts](../src/runtime/dualPortPlacementTask.ts) | 新規生成とロード後の港再配置・水際検査 |
@@ -793,7 +793,7 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | [src/extensions/characters/simulation.ts](../src/extensions/characters/simulation.ts) | 組織台帳の Map Ready task |
 | [src/extensions/nobility/simulation.ts](../src/extensions/nobility/simulation.ts) | Nobility の Map Ready task |
 | [src/extensions/shipbuilding/simulation.ts](../src/extensions/shipbuilding/simulation.ts) | 造船 task、初期艦隊、在庫要求 |
-| [src/generators/routes-generator.ts](../src/generators/routes-generator.ts) | 道路生成・収束・横断・通航検証の順序 |
+| [src/generators/routes-generator.ts](../src/generators/routes-generator.ts) | 道路生成・収束・横断・通航検証の順序。各工程の中身は [src/generators/routes/](../src/generators/routes/) |
 | [src/services/convergingWorldRiverRoads.ts](../src/services/convergingWorldRiverRoads.ts) | 世界の道路・河川収束準備とキャッシュキー |
 | [src/services/riverRouteCrossings.ts](../src/services/riverRouteCrossings.ts) | 道路・河川交差の計画 |
 | [src/services/settlementGeometrySession.ts](../src/services/settlementGeometrySession.ts) | 都市配置と水面・地形の索引 session |

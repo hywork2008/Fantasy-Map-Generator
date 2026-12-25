@@ -55,3 +55,26 @@ it("keeps the values a map saved since K3 carries, whatever the host's", async (
     host.dispose();
   }
 }, 300_000);
+
+it("gives the emblems of an archive saved without a charge one that every later load repeats", async () => {
+  const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
+  const host = createNodeSimulationHost({ extensions: [] });
+  try {
+    await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    const readCharge = (i: number) => host.world.pack.states[i].coa?.charges?.[0].charge;
+    const state = host.world.pack.states.find(({ i, removed, coa }) => i && !removed && coa?.charges?.length);
+    if (!state?.coa?.charges) throw new Error("The fixture has no state with a charge");
+    const { i } = state;
+    delete (state.coa.charges[0] as { charge?: string }).charge;
+    const broken = await host.saveArchive();
+
+    await host.loadArchive(broken);
+    const repaired = readCharge(i);
+    expect(repaired).toMatch(/^[a-z]\w+$/i);
+    expect(repaired).not.toBe("undefined");
+    await host.loadArchive(broken);
+    expect(readCharge(i)).toBe(repaired);
+  } finally {
+    host.dispose();
+  }
+}, 300_000);

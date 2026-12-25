@@ -47,7 +47,7 @@ it("finishes the live edits without restoring the old source or reclassifying ce
     clearFailurePreview: vi.fn(),
     generationLog: { reset: vi.fn() },
     syncStageUi: vi.fn(),
-    stepStatus: document.createElement("output"),
+    generationUi: { stepStatus: document.createElement("output") },
     rebuildEditorIndexes: vi.fn(),
     refresh: vi.fn(),
     showNotice: vi.fn(),

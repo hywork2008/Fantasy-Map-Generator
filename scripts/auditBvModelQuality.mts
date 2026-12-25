@@ -1,7 +1,8 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import ts from "typescript";
+// TypeScript 7 has no compiler API; the pinned 6 keeps createSourceFile (as scripts/architecture/layers.ts).
+import ts from "@typescript/typescript6";
 import { SHIP_VARIANTS } from "../src/buildings/ships/shipVariants";
 
 const root = process.cwd();
@@ -37,18 +38,32 @@ for (const name of (await readdir("src/buildings/catalogue")).filter(name => nam
   add({ category: "Catalogue", id: record.id, name: record.name, source, highAuthors: [], evidence: "catalogueMassing; Low" });
 }
 
-// Discover the named model definitions actually imported by BV, rather than CE-only models.
-const viewer = ts.createSourceFile("main.ts", await readFile("src/model-viewer/main.ts", "utf8"), ts.ScriptTarget.Latest, true);
+// Discover the named model definitions actually imported by BV, rather than CE-only models. The studies
+// (src/model-viewer/studies) import them, each by a relative path or by the "@/" alias.
+const studiesRoot = "src/model-viewer/studies";
+const symbolsBySource = new Map<string, Set<string>>();
+for (const name of (await readdir(studiesRoot, { recursive: true })).sort()) {
+  if (!name.endsWith(".ts") || name.endsWith(".test.ts")) continue;
+  const file = path.join(studiesRoot, name);
+  const study = ts.createSourceFile(file, await readFile(file, "utf8"), ts.ScriptTarget.Latest, true);
+  for (const statement of study.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const specifier = statement.moduleSpecifier.text;
+    const source = `${specifier.startsWith("@/") ? path.join("src", specifier.slice(2)) : path.join(path.dirname(file), specifier)}.ts`;
+    if (!source.startsWith("src/buildings/")) continue;
+    const clause = statement.importClause;
+    if (!clause || clause.isTypeOnly || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) continue;
+    const symbols = clause.namedBindings.elements.filter(el => !el.isTypeOnly).map(el => (el.propertyName ?? el.name).text);
+    if (!symbols.length) continue;
+    const known = symbolsBySource.get(source) ?? new Set<string>();
+    for (const symbol of symbols) known.add(symbol);
+    symbolsBySource.set(source, known);
+  }
+}
+// A moved folder must not pass as an audit without these models.
+if (!symbolsBySource.size) throw new Error(`No model imports found in ${studiesRoot}`);
 const seen = new Set<string>();
-for (const statement of viewer.statements) {
-  if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-  const relative = statement.moduleSpecifier.text;
-  if (!relative.startsWith("../buildings/")) continue;
-  const clause = statement.importClause;
-  if (!clause || clause.isTypeOnly || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) continue;
-  const symbols = clause.namedBindings.elements.filter(el => !el.isTypeOnly).map(el => (el.propertyName ?? el.name).text);
-  if (!symbols.length) continue;
-  const source = path.normalize(path.join("src/model-viewer", `${relative}.ts`));
+for (const [source, symbols] of [...symbolsBySource].sort(([a], [b]) => (a < b ? -1 : 1))) {
   const module = await load(source);
   for (const symbol of symbols) {
     if (!/^[A-Z][A-Z_]+$/.test(symbol)) continue;

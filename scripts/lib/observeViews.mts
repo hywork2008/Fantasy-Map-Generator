@@ -1,5 +1,5 @@
 import { getCropResidueState } from "../../src/extensions/economy/context/cropResidues";
-import { claimsBy, readClaim } from "../../src/extensions/economy/generators/payables";
+import { claimsBy, readClaim } from "../../src/extensions/economy/generators/marketClaims";
 import { observeFoodSystem } from "../../src/extensions/economy/generators/foodObservation";
 import { getWinterSlaughterState } from "../../src/extensions/economy/context/winterSlaughter";
 import { getMarketCellColumn, type CumulativeCellFoodFlow } from "../../src/extensions/economy/context/cellTables";

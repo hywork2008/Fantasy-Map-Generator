@@ -1,36 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-// The farm families of the market (getMarketBuyerFactor: the market's people over its towns') and their purse.
-const farms = vi.hoisted(() => ({ buyerFactor: 1, purse: 0, paid: 0 }));
-vi.mock("./footwearDemand", async importOriginal => ({
-  ...(await importOriginal<typeof import("./footwearDemand")>()),
-  getMarketBuyerFactor: () => farms.buyerFactor
-}));
-vi.mock("./householdWealth", async importOriginal => ({
-  ...(await importOriginal<typeof import("./householdWealth")>()),
-  openRuralTownBudget: () => farms.purse,
-  peekRuralTownGoodsBudget: () => farms.purse,
-  getRuralHouseholdWealth: () => farms.purse,
-  recordRuralTownGoodsPaid: () => undefined,
-  debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
-    const paid = Math.min(farms.purse, amount);
-    farms.purse -= paid;
-    farms.paid += paid;
-    return paid;
-  }
-}));
-
-// The working horses' teams of each cell and the horse target they are part of (husbandry.ts
-// getWorkingHorseTargetsAtCell): the whole target works, so all 150 grown horses do.
-const teams = vi.hoisted(() => ({ farm: 1000, mill: 0, herd: 0 }));
-vi.mock("./husbandry", async importOriginal => ({
-  ...(await importOriginal<typeof import("./husbandry")>()),
-  getWorkingHorseTargetsAtCell: () => ({
-    farm: teams.farm,
-    mill: teams.mill,
-    total: teams.farm + teams.mill + teams.herd
-  })
-}));
+vi.mock("./footwearDemand", { spy: true });
+vi.mock("./householdWealth", { spy: true });
+vi.mock("./husbandry", { spy: true });
+vi.mock("./ruralHouseholdWealth", { spy: true });
 
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
@@ -63,23 +36,53 @@ import {
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getFarmToolSetsPerHectare } from "./farmToolsDemand";
+import { getMarketBuyerFactor } from "./footwearDemand";
 import "./forgeCharcoalFloor";
 import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
+import { openRuralTownBudget, peekRuralTownGoodsBudget, recordRuralTownGoodsPaid } from "./householdWealth";
+import { getWorkingHorseTargetsAtCell } from "./husbandry";
 import { clearIronToolsDemandShares } from "./ironToolsDemand";
 import { settleIronwareBuyers } from "./ironwareBuyers";
 import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { planStartToolsStock, seedStartToolsStock } from "./startToolsStock";
 
 const HORSESHOES_ID = 1;
 const TOOLS_ID = 2;
 /** 100 breeding and 50 old horses wear 150 × 0.8 kg a year: 1.2 lots, 0.1 a month. */
+// The farm families of the market (getMarketBuyerFactor: the market's people over its towns') and their purse.
+const farms = { buyerFactor: 1, purse: 0, paid: 0 };
+// The working horses' teams of each cell and the horse target they are part of (husbandry.ts
+// getWorkingHorseTargetsAtCell): the whole target works, so all 150 grown horses do.
+const teams = { farm: 1000, mill: 0, herd: 0 };
+
+function replaceFarmsAndTeams(): void {
+  vi.mocked(getMarketBuyerFactor).mockImplementation(() => farms.buyerFactor);
+  vi.mocked(openRuralTownBudget).mockImplementation(() => farms.purse);
+  vi.mocked(peekRuralTownGoodsBudget).mockImplementation(() => farms.purse);
+  vi.mocked(getRuralHouseholdWealth).mockImplementation(() => farms.purse);
+  vi.mocked(recordRuralTownGoodsPaid).mockImplementation(() => undefined);
+  vi.mocked(debitRuralHouseholdWealth).mockImplementation((_market, amount) => {
+    const paid = Math.min(farms.purse, amount);
+    farms.purse -= paid;
+    farms.paid += paid;
+    return paid;
+  });
+  vi.mocked(getWorkingHorseTargetsAtCell).mockImplementation(() => ({
+    farm: teams.farm,
+    mill: teams.mill,
+    total: teams.farm + teams.mill + teams.herd
+  }));
+}
+
 const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 
 function setup(stateTreasury: number): void {
+  replaceFarmsAndTeams();
   clearHorseIronwareBudget();
   clearFarmToolsFloor();
   teams.farm = 1000;

@@ -48,77 +48,47 @@ import { openCitySimulatorWithDocument } from "@/city-simulator/core/handoff";
 import { editorOptionText, editorText } from "@/i18n/editorMessages";
 import { div, text } from "./editorControls";
 import { buildMarketAreaControls } from "./marketAreaControls";
+/** The parts of the document panel that the page and the controllers read or place. */
+export interface DocumentPanelUi {
+  size: HTMLSelectElement;
+  gridKindSelect: HTMLSelectElement;
+  hexSizeInput: HTMLInputElement;
+  hexSizeValue: HTMLSpanElement;
+  hexSizeLabel: HTMLLabelElement;
+  gridKindLabel: HTMLLabelElement;
+  syncGridKindUi: () => void;
+  sizeLabel: HTMLLabelElement;
+  undoButton: HTMLButtonElement;
+  redoButton: HTMLButtonElement;
+  scaleInput: HTMLInputElement;
+  showLabelsInput: HTMLInputElement;
+  brushSizeInput: HTMLInputElement;
+  brushSizeValue: HTMLSpanElement;
+  brushSizeLabel: HTMLLabelElement;
+  eraseTargetInput: HTMLSelectElement;
+  junctionMaxGapInput: HTMLInputElement;
+  junctionMaxGapValue: HTMLSpanElement;
+  junctionGapLine: HTMLDivElement;
+  junctionGapLength: HTMLSpanElement;
+  junctionMaxGapLabel: HTMLLabelElement;
+  finishButton: HTMLButtonElement;
+  smoothingModeInput: HTMLSelectElement;
+  documentActions: HTMLDivElement;
+  syncMarketControls: () => void;
+  syncGridParamControls: () => void;
+  gridEvoSlider: HTMLInputElement;
+  gridEvoFirstButton: HTMLButtonElement;
+  gridEvoPrevButton: HTMLButtonElement;
+  gridEvoNextButton: HTMLButtonElement;
+  gridEvoLastButton: HTMLButtonElement;
+  gridEvoLabel: HTMLOutputElement;
+  gridEvoAdoptButton: HTMLButtonElement;
+  gridEvoControls: HTMLDivElement;
+}
+
 export interface DocumentPanelContext {
   select: (values: string[], selected: string) => HTMLSelectElement;
-  panelEventContext: () => {
-    readonly scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
-    readonly landmarkSelect: HTMLSelectElement;
-    readonly interaction: InteractionState;
-    readonly refresh: () => void;
-    readonly landmarkAngle: HTMLInputElement;
-    readonly updateLandmarkPreview: () => void;
-    readonly landmarkFile: HTMLInputElement;
-    readonly documents: DocumentsState;
-    readonly commit: (next: CityDocument, label?: string) => void;
-    readonly showNotice: (value: string, redraw?: boolean) => void;
-    readonly shipSelect: HTMLSelectElement;
-    readonly shipSizeInput: HTMLInputElement;
-    readonly updateShipPreview: () => void;
-    readonly shipAngle: HTMLInputElement;
-    readonly hexSizeInput: HTMLInputElement;
-    readonly hexSizeValue: HTMLSpanElement;
-    readonly gridKindSelect: HTMLSelectElement;
-    readonly syncGridKindUi: () => void;
-    readonly showLabelsInput: HTMLInputElement;
-    readonly display: DisplayState;
-    readonly redrawMap: () => void;
-    readonly brushSizeInput: HTMLInputElement;
-    readonly brushSizeValue: HTMLSpanElement;
-    readonly brushSizeText: () => string;
-    readonly updateWardBrushPreview: (event?: PointerEvent) => void;
-    readonly eraseTargetInput: HTMLSelectElement;
-    readonly junctionMaxGapInput: HTMLInputElement;
-    readonly junctionMaxGapValue: HTMLSpanElement;
-    readonly refreshJunctionGapScale: () => void;
-    readonly gridEvoSlider: HTMLInputElement;
-    readonly generation: GenerationState;
-    readonly syncGridEvoUi: () => void;
-    readonly currentBuildingPatternSelect: HTMLSelectElement;
-    readonly syncGenerateControls: () => void;
-    readonly historicalPeriodSelect: HTMLSelectElement;
-    readonly layoutSelect: HTMLSelectElement;
-    readonly buildingPatternSelect: HTMLSelectElement;
-    readonly coastSelect: HTMLSelectElement;
-    readonly seaWallSelect: HTMLSelectElement;
-    readonly wallMaterialSelect: HTMLSelectElement;
-    readonly riversSelect: HTMLSelectElement;
-    readonly riverPlacementSelect: HTMLSelectElement;
-    readonly stageSlider: HTMLInputElement;
-    readonly setStageStep: (step: number) => void;
-    readonly urbanNPatchesInput: HTMLInputElement;
-    readonly urbanCoreModeSelect: HTMLSelectElement;
-    readonly rerunLastStage: () => void;
-    readonly walledShareInput: HTMLInputElement;
-    readonly townWallBuildOrderSelect: HTMLSelectElement;
-    syncStageUi: (step: number) => void;
-    readonly townWallRingsSelect: HTMLSelectElement;
-    readonly inferredHistoryWalls: () => { townWallRings: "single" | "double"; walledAreaShare: number } | null;
-    readonly farNodeSelect: HTMLSelectElement;
-    readonly syncBearingsRow: () => void;
-    readonly bearingsInput: HTMLInputElement;
-    readonly renderQualitySelect: HTMLSelectElement;
-    readonly seedInput: HTMLInputElement;
-    readonly runCompleteGeneration: () => void;
-    readonly map: HTMLDivElement;
-    readonly importMapFile: (file: File | undefined) => Promise<void>;
-    readonly hideWardBrushPreview: () => void;
-    readonly hideCircularWallPreview: () => void;
-    readonly finishDrag: (event: PointerEvent) => void;
-    readonly scheduleRedraw: () => void;
-    readonly updateViewport: (zoomChanged?: boolean) => void;
-    readonly updateCircularWallPreview: (event?: PointerEvent) => void;
-    readonly refreshScaleBar: () => void;
-  };
+  panelEventContext: () => PanelEventsContext & { map: HTMLDivElement };
   rangeInput: (value: string, min: string, max: string, step: string) => HTMLInputElement;
   label: (value: string, control: HTMLElement) => HTMLLabelElement;
   documents: DocumentsState;
@@ -162,66 +132,46 @@ export interface DocumentPanelContext {
   toggleLabel: (caption: string, input: HTMLInputElement) => HTMLLabelElement;
   adoptGridEvo: () => void;
 }
-export function buildDocumentPanel(ctx: DocumentPanelContext) {
-  const events: PanelEventsContext = Object.create(ctx.panelEventContext());
-  Object.defineProperties(events, {
-    size: { get: () => size },
-    gridKindSelect: { get: () => gridKindSelect },
-    hexSizeInput: { get: () => hexSizeInput },
-    hexSizeValue: { get: () => hexSizeValue },
-    hexSizeControl: { get: () => hexSizeControl },
-    hexSizeLabel: { get: () => hexSizeLabel },
-    gridKindLabel: { get: () => gridKindLabel },
-    syncGridKindUi: { get: () => syncGridKindUi },
-    newButton: { get: () => newButton },
-    freeformButton: { get: () => freeformButton },
-    convertButton: { get: () => convertButton },
-    sizeLabel: { get: () => sizeLabel },
-    undoButton: { get: () => undoButton },
-    redoButton: { get: () => redoButton },
-    exportButton: { get: () => exportButton },
-    exportSvgButton: { get: () => exportSvgButton },
-    importButton: { get: () => importButton },
-    scaleInput: { get: () => scaleInput },
-    showLabelsInput: { get: () => showLabelsInput },
-    brushSizeInput: { get: () => brushSizeInput },
-    brushSizeValue: { get: () => brushSizeValue },
-    brushSizeControl: { get: () => brushSizeControl },
-    brushSizeLabel: { get: () => brushSizeLabel },
-    eraseTargetInput: { get: () => eraseTargetInput },
-    eraseTargetLabel: { get: () => eraseTargetLabel },
-    junctionMaxGapInput: { get: () => junctionMaxGapInput },
-    junctionMaxGapValue: { get: () => junctionMaxGapValue },
-    junctionMaxGapSliderRow: { get: () => junctionMaxGapSliderRow },
-    junctionGapScale: { get: () => junctionGapScale },
-    junctionGapLine: { get: () => junctionGapLine },
-    junctionGapLength: { get: () => junctionGapLength },
-    junctionMaxGapControl: { get: () => junctionMaxGapControl },
-    junctionMaxGapLabel: { get: () => junctionMaxGapLabel },
-    scaleButton: { get: () => scaleButton },
-    finishButton: { get: () => finishButton },
-    smoothingModeInput: { get: () => smoothingModeInput },
-    smoothGroupsButton: { get: () => smoothGroupsButton },
-    actions: { get: () => actions },
-    documentActions: { get: () => documentActions },
-    gridParamLabels: { get: () => gridParamLabels },
-    gridParamControls: { get: () => gridParamControls },
-    gridParamDefault: { get: () => gridParamDefault },
-    syncGridParamControls: { get: () => syncGridParamControls },
-    gridEvoBuildButton: { get: () => gridEvoBuildButton },
-    gridEvoReseedButton: { get: () => gridEvoReseedButton },
-    gridEvoSlider: { get: () => gridEvoSlider },
-    gridEvoFirstButton: { get: () => gridEvoFirstButton },
-    gridEvoPrevButton: { get: () => gridEvoPrevButton },
-    gridEvoNextButton: { get: () => gridEvoNextButton },
-    gridEvoLastButton: { get: () => gridEvoLastButton },
-    gridEvoLabel: { get: () => gridEvoLabel },
-    gridEvoSliderRow: { get: () => gridEvoSliderRow },
-    gridLayerInputs: { get: () => gridLayerInputs },
-    gridLayerRow: { get: () => gridLayerRow },
-    gridEvoAdoptButton: { get: () => gridEvoAdoptButton },
-    gridEvoBuildRow: { get: () => gridEvoBuildRow },
-    gridEvoControls: { get: () => gridEvoControls }
+export function buildDocumentPanel(ctx: DocumentPanelContext): DocumentPanelUi {
+  // Events are bound while the panel is still being built, so its own parts are read when they are needed.
+  const events: PanelEventsContext = Object.create(ctx.panelEventContext(), {
+    documentUi: {
+      value: {
+        get hexSizeInput() {
+          return hexSizeInput;
+        },
+        get hexSizeValue() {
+          return hexSizeValue;
+        },
+        get gridKindSelect() {
+          return gridKindSelect;
+        },
+        get syncGridKindUi() {
+          return syncGridKindUi;
+        },
+        get showLabelsInput() {
+          return showLabelsInput;
+        },
+        get brushSizeInput() {
+          return brushSizeInput;
+        },
+        get brushSizeValue() {
+          return brushSizeValue;
+        },
+        get eraseTargetInput() {
+          return eraseTargetInput;
+        },
+        get junctionMaxGapInput() {
+          return junctionMaxGapInput;
+        },
+        get junctionMaxGapValue() {
+          return junctionMaxGapValue;
+        },
+        get gridEvoSlider() {
+          return gridEvoSlider;
+        }
+      } satisfies PanelEventsContext["documentUi"]
+    }
   });
   const size = ctx.select(Object.keys(CITY_SIZE_PRESETS), DEFAULT_CITY_SIZE);
   size.className = "ce-map-size";

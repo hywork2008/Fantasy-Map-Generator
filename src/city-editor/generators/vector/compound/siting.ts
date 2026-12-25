@@ -1,10 +1,10 @@
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
 import { polygonCentroid } from "@/city-editor/generators/geom";
-import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import { vectorCastleGlacis } from "@/city-editor/generators/vector/generation/castle";
-import { deriveVectorBlocks, joinVectorGenerationAnchors } from "@/city-editor/generators/vector/generation/pipeline";
+import { vectorCastleGlacis } from "@/city-editor/generators/vector/generation/castleGlacis";
+import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/landBlocks";
 import { nearestRoadAnchor } from "@/city-editor/generators/vector/generation/urbanPacking";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {

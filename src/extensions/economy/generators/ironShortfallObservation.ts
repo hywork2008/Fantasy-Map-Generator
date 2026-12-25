@@ -21,9 +21,9 @@ import { getMarketCellColumn } from "../context/cellTables";
 import { getCraftDomainEmploymentRecords, getGoods, getMarkets, getWorldContext } from "../economyContext";
 import { getFarmToolLabourMultiplier, WORKABLE_DAYS_PER_ADULT } from "./agriculturalLandUse";
 import { resolveAgTechStockByCell } from "./developmentPotential";
-import { getStapleFoodGood } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { getIngotGoodName, getOreAndIngotWorksByMarket } from "./mineralResources";
+import { getStapleFoodGood } from "./stapleFood";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getFeltTownToolStock, getTownToolOutputMultiplier, getTownToolStock } from "./townToolStock";
 

@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { GOOD_MEASURES } from "../src/extensions/economy/generators/goodMeasureCatalog";
 import { GOODS_DATA } from "../src/extensions/economy/generators/goods-generator";
+import { splitGeneratorSources } from "./lib/economySources.mts";
 
 const roles: Record<string, string> = {
   Tar: "pyrolysis-feedstock-and-process-fuel",
@@ -74,6 +75,7 @@ if (Object.keys(roles).some(name => name !== "Steamship" && !goods.includes(name
 const sourcePaths = [
   "scripts/auditWoodRecipes.mts",
   "src/extensions/economy/generators/goods-generator.ts",
+  ...splitGeneratorSources("goods"),
   "src/extensions/economy/generators/goodMeasureCatalog.ts",
   "src/extensions/economy/generators/foodLots.ts",
   "src/extensions/economy/generators/foodConstants.ts",

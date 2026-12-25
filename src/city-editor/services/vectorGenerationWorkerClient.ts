@@ -1,8 +1,8 @@
-import {
-  type PerimeterCellResult,
-  type PerimeterStreetPlan,
-  rememberPerimeterResults
-} from "@/city-editor/generators/vector/generation/perimeter";
+import { rememberPerimeterResults } from "@/city-editor/generators/vector/generation/perimeterPlan/planCache";
+import type {
+  PerimeterCellResult,
+  PerimeterStreetPlan
+} from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import type { VectorGenerationResult } from "@/city-editor/generators/vector/generation/pipeline";
 import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
 import { acceptValidatedContent } from "@/city-editor/generators/vector/validation/document";

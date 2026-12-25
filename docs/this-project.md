@@ -48,6 +48,7 @@ FMG 本体のフォルダを5つの層に分け、import は上の層から下�
 
 - 層の表は [scripts/architecture/layers.ts](../scripts/architecture/layers.ts) にあり、`npm run lint:architecture`（`lint:legacy` に含まれる）が検査する。表に無いフォルダ（`extensions`、CE・RE・DE・MV など）は検査しない。
 - 今ある違反は [scripts/layer-allowlist.json](../scripts/layer-allowlist.json) に載せてあり、**減らす方向にしか変えられない**。違反を直したら `npm run lint:architecture -- --update` で一覧を縮める。新しい違反をやむを得ず足す時だけ `--update --accept-new` を使い、理由をレビューで説明する。`--summary` で今の違反を層の組ごとに一覧にできる。
+- 値の import の循環は、`src` のどこにも作らない。同じ `npm run lint:architecture` が検査する（[scripts/architecture/cycles.ts](../scripts/architecture/cycles.ts)）。型だけの import と動的な `import()` は数えない。許可リストは無い。循環ができたら、両方が使う宣言を下位のモジュールへ移して解く（例: `payables.ts` と `householdWealth.ts` が使う農村家計の財布は `ruralHouseholdWealth.ts`）。
 - 生成・描画・`utils` から設定を読む時は、React の束ね（`useGenerationRequest()`・`useAppPreferences()`・`useMapSetting()`）ではなく vanilla の入れ物（`generationRequestStore`・`appPreferencesStore`）か `mapSetting()` を読む。中身は同じ。
 - `utils` には、ほかの層を呼ばない物だけを置く。地図のデータ（`worldContext`）や設定のストアを読む物は `services` か `generators` へ、ダイアログや DOM を扱う物は `ui/helpers` へ置く。
 - 経緯: [upstream-architecture-adoption.md](plan/upstream-architecture-adoption.md) の U1。

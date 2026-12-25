@@ -9,10 +9,10 @@ import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { postMarketCash, postStateCash } from "./accounts";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { customerBuyPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 /** Who pays for a draw: a town's households, a market's rural households, or a State's treasury. */
 export type StockDrawPayer =

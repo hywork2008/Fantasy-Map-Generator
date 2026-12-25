@@ -69,7 +69,7 @@ const FOLDER_LAYERS: Record<string, Layer> = {
   dom: "ui"
 };
 
-const TEST_FILE = /\.(?:test|spec)\.tsx?$|\.d\.ts$/;
+export const TEST_FILE = /\.(?:test|spec)\.tsx?$|\.d\.ts$/;
 
 function layerOf(file: string): Layer | null {
   if (file in FILE_LAYERS) return FILE_LAYERS[file];
@@ -77,7 +77,7 @@ function layerOf(file: string): Layer | null {
   return match ? (FOLDER_LAYERS[match[1]] ?? null) : null;
 }
 
-function listSourceFiles(directory: string): string[] {
+export function listSourceFiles(directory: string): string[] {
   const absolute = path.join(ROOT, directory);
   if (!fs.existsSync(absolute)) return [];
   return fs.readdirSync(absolute, { withFileTypes: true }).flatMap(entry => {
@@ -104,7 +104,7 @@ interface Edge {
 }
 
 /** Executable edges only: type-only imports and `import("…")` types may cross layers. */
-function collectEdges(file: string): Edge[] {
+export function collectEdges(file: string): Edge[] {
   const source = fs.readFileSync(path.join(ROOT, file), "utf8");
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const edges: Edge[] = [];

@@ -12,10 +12,12 @@ import { curtainMetrics } from "@/city-editor/generators/vector/validation/fortC
 import { castleSite } from "@/city-editor/generators/vector/validation/naturalTerrainMetrics";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
-import { CASTLE_FEATURE_ID, restyleVectorCastle, vectorCastleAssembly, vectorFortFacilityLayout } from "./castle";
 import { CASTLE_COURT_ID, footWall } from "./castleFooting";
-import { FORT_GATE_BRIDGE_ID } from "./castleIds";
+import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID } from "./castleIds";
+import { vectorCastleAssembly } from "./castleKitAssembly";
+import { vectorFortFacilityLayout } from "./castlePlan";
 import { CASTLE_SCARP_ID } from "./castleScarp";
+import { restyleVectorCastle } from "./castleWorks";
 import { FORT_WAY_ID } from "./naturalFort";
 import { findNaturalFortSite } from "./naturalFortSite";
 import { vectorUrbanFingerprint } from "./urbanState";

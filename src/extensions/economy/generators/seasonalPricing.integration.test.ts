@@ -104,8 +104,7 @@ describe("seasonal staple-crop price cycle (integration)", () => {
     // stock/price creation wouldn't run until the first harvest month if left to `{}`.
     const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: { 0: { stock: 0, price: 1 } } };
     setMarkets([market1]);
-    // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-    marketsModule["marketById"] = [undefined as unknown as Market, market1];
+    marketsModule.marketById = [undefined as unknown as Market, market1];
   });
 
   afterEach(() => {

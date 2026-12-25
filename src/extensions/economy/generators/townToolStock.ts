@@ -1,7 +1,7 @@
 /**
  * The town tool stock (docs/plan/iron-distribution.md §5 J-1.10 option F-town): the share of the craftsmen's tools a
  * market's town holds, 0..1, an EWMA of each year's share of its Tools it could buy (settleIronwareBuyers). Where short,
- * a craft lot takes more labour (`townToolShortfallLabour`, production-generator.ts executeManufacture) and the guilds
+ * a craft lot takes more labour (`townToolShortfallLabour`, production/manufacture.ts executeManufacture) and the guilds
  * gain technique more slowly (`townToolShortfallTechnique`, guildKnowledge.ts); the loss of technique is not changed.
  *
  * As the farm tool stock (farmToolsDemand.ts, §5 J-1.4): undefined is a full stock (a new map, a save before it, a

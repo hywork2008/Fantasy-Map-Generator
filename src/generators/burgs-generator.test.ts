@@ -5,6 +5,7 @@ import * as settlementRiverSite from "@/services/settlementRiverSite";
 import type { Grid } from "@/types/Grid";
 import type { Burg } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
+import { defineFeatures } from "./burgs/burgFeatures";
 import { Burgs } from "./burgs-generator";
 import type { FrontierSegment } from "./frontierAnalysis";
 import { Names } from "./names-generator";
@@ -1022,7 +1023,7 @@ const emptyStrategicContext: StrategicContext = {
   maxS: 0
 };
 
-const callDefineFeatures = (burg: Burg, context: StrategicContext) => (Burgs as any).defineFeatures(burg, context);
+const callDefineFeatures = (burg: Burg, context: StrategicContext) => defineFeatures(Burgs.worldContext, burg, context);
 
 describe("BurgsModule.defineFeatures — strategic citadel bonus", () => {
   beforeEach(() => {
@@ -1241,6 +1242,10 @@ describe("cooperative river-town placement", () => {
     worldContext.pack = structuredClone(pack);
     let tick = 0;
     const now = vi.spyOn(performance, "now").mockImplementation(() => (tick += 10));
+    // A browser has no setImmediate, which would let the whole placement finish before a 1 ms timer.
+    // Without a MessageChannel every yield is a timer queued behind this one, so the order is fixed.
+    vi.stubGlobal("setImmediate", undefined);
+    vi.stubGlobal("MessageChannel", undefined);
     let timerRan = false;
     const timer = setTimeout(() => {
       timerRan = true;
@@ -1252,6 +1257,7 @@ describe("cooperative river-town placement", () => {
     } finally {
       clearTimeout(timer);
       now.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 });

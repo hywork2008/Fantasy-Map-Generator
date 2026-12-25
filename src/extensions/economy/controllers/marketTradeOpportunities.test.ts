@@ -137,7 +137,8 @@ describe("market trade opportunities", () => {
     expect(rows.map(row => row.targetMarketName)).not.toContain("Remoteport");
   });
 
-  it("fabricates nearby opportunities when current prices have no natural spread", () => {
+  // docs/analytics/wool-caravan-speculation-20261219.md: a merchant carries nothing at a loss.
+  it("lists no opportunity where the prices leave no profit, whatever the stocks", () => {
     getMarkets()[0].goods[1] = { stock: 20, price: 10 };
     getMarkets()[1].goods[1] = { stock: 5, price: 10 };
     getMarkets()[2].goods[1] = { stock: 5, price: 10 };
@@ -145,31 +146,7 @@ describe("market trade opportunities", () => {
     setSelectedGoodId(1);
     refresh();
 
-    const rows = getMarketTradeOpportunitiesState().rows;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.some(row => row.sourceMarketName === "Cheapport" && row.targetMarketName === "Dearport")).toBe(true);
-    expect(rows.every(row => row.distance <= 400)).toBe(true);
-    expect(rows.every(row => row.unitProfit > 0)).toBe(true);
-  });
-
-  it("fabricates a one-way nearby opportunity even when stock and prices match", () => {
-    getMarkets()[0].goods[1] = { stock: 10, price: 10 };
-    getMarkets()[1].goods[1] = { stock: 10, price: 10 };
-    getMarkets()[2].goods[1] = { stock: 10, price: 10 };
-
-    setSelectedGoodId(1);
-    refresh();
-
-    const rows = getMarketTradeOpportunitiesState().rows;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every(row => row.distance <= 400)).toBe(true);
-    expect(rows.every(row => row.unitProfit > 0)).toBe(true);
-    const nearPairRows = rows.filter(
-      row =>
-        (row.sourceMarketName === "Cheapport" && row.targetMarketName === "Dearport") ||
-        (row.sourceMarketName === "Dearport" && row.targetMarketName === "Cheapport")
-    );
-    expect(nearPairRows).toHaveLength(1);
+    expect(getMarketTradeOpportunitiesState().rows).toEqual([]);
   });
 
   it("skips market pairs that are not connected by routes when a trade route graph exists", () => {

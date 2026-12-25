@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { TRADITION_PERIODS } from "@/data/civilizationTraditions";
-import { windmillsAllowed } from "@/extensions/economy/generators/millCapacity";
+import { windmillsAllowed } from "@/extensions/economy/generators/townMills";
 import { waterTechCeilings } from "@/extensions/economy/generators/urbanWaterTech";
 import { periodUnitModifier, periodUnitTypeModifier } from "@/generators/military-generator";
-import { domesticRoadHubPolicy } from "@/generators/routes-generator";
+import { domesticRoadHubPolicy } from "@/generators/routes/domesticRoadHubs";
 import { bridgeCrossingLimitForPeriod } from "@/utils/bridgeCrossingPolicy";
 import { bridgeSkewLimitForTier, bridgeSkewTierForPeriod } from "@/utils/bridgeSkewPolicy";
 import { defaultGunpowderEraEnabled } from "@/utils/gunpowderEra";

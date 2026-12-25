@@ -11,4 +11,4 @@ Nightscape 中は **Show glowing routes** を有効にすると、浮遊ルー�
 - 元の道路・小道・海路の色と破線パターンを引き継ぐ
 - `toggleRoutes` レイヤーが有効な場合だけ描画する
 
-`src/renderers/three-d-renderer.ts`
+`src/renderers/threeD/floatingRoutes.ts`（`FloatingRoutes`）

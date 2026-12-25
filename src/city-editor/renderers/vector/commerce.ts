@@ -1,5 +1,5 @@
 import type { VectorCommerceWorks } from "@/city-editor/types/vector/commerce";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 const COLOR: Record<string, string> = {
   livestockPen: "#c9b98e",

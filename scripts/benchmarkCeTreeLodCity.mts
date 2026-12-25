@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import type { CityDocument } from "../src/city-editor/types/document";
+import { city3dViewSources } from "./lib/ceSources.mts";
 
 const shadows = process.env.CE_FOREST_SHADOWS === "1";
 const urban = true;
@@ -300,7 +301,7 @@ try {
         sampling: "12 warm-up + 64 measured frames per camera pose; includes measured LOD stalls"
       },
       sourceSha256: Object.fromEntries([
-        "scripts/benchmarkCeTreeLodCity.mts", "src/city-editor/renderers/cityView.ts",
+        "scripts/benchmarkCeTreeLodCity.mts", ...city3dViewSources(),
         "src/city3d/three/forestMeshes.ts", "src/city3d/three/forestTreeDetails.ts",
         "src/buildings/landscape/trees.ts", "src/buildings/landscape/treeQuality.ts",
         "src/city3d/adoption.ts", "src/city-editor/renderers/landscapeTreeSpecies.ts"

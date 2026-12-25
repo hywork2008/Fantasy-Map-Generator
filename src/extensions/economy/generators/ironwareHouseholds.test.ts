@@ -17,7 +17,10 @@ vi.mock("./householdWealth", async importOriginal => ({
   ...(await importOriginal<typeof import("./householdWealth")>()),
   openRuralTownBudget: () => purses.rural,
   recordRuralTownGoodsPaid: () => undefined,
-  getUrbanHouseholdSpendable: () => purses.town,
+  getUrbanHouseholdSpendable: () => purses.town
+}));
+vi.mock("./ruralHouseholdWealth", async importOriginal => ({
+  ...(await importOriginal<typeof import("./ruralHouseholdWealth")>()),
   debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
     const paid = Math.min(purses.rural, amount);
     purses.rural -= paid;

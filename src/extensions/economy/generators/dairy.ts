@@ -6,7 +6,7 @@
  * geographic mismatch the user reported (Cheese-producing regions not matching where the animals
  * actually are), but as a side effect dropped Cheese out of the burg-craft recipe pipeline
  * entirely: no more Salt/Vinegar preservation demand, and no more craft employment/guild
- * participation (production-generator.ts only tracks recipe-bearing "productiveGoods").
+ * participation (production/productionIndex.ts only tracks recipe-bearing "productiveGoods").
  *
  * Phase K (2026-08-07, this revision) restores both by inserting a `Milk` good as the local,
  * short-lived intermediate — mirroring how Grapes feeds Wine, but at one more remove:
@@ -21,7 +21,7 @@
  *     in the exact cell. Cheese uses the standard Market-purchase recipe (`{ Milk: 10, Salt: 0.25 }`
  *     and alternatives) so preservation inputs can still travel into dairy regions and cheese-making
  *     burgs receive ordinary craft employment again
- *     (production-generator.ts's `productiveGoods` loop, `craftWorkersByBurg` accounting).
+ *     (production/productionIndex.ts's `productiveGoods` loop, `craftWorkersByBurg` accounting).
  *   - Guild-domain participation (docs/plan/knowledge-guild-system.md's `CRAFT_DOMAIN_BY_GOOD_NAME`)
  *     is deliberately left unmapped for Cheese, matching that system's own stated policy — "plain
  *     food/luxury draws...deliberately absent and simply get no guild bonus" — no food/dairy domain

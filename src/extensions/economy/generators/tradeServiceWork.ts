@@ -4,7 +4,7 @@
  * town's bread, the alewives' and coopers' selling and carting of the ale and casks the town made,
  * and the old-clothes dealers' and cobblers' mending. The selling and carting are kept apart from
  * the making (the goods' lot labour) so the services can be tuned by themselves (§8 item 4).
- * Pure: the production cycle records the points (production-generator.ts recordCarcassAndBreadWork).
+ * Pure: the production cycle records the points (production/burgProduction.ts recordCarcassAndBreadWork).
  */
 
 import { getMarketSettings } from "@/simulation/marketSettings";

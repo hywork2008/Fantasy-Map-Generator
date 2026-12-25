@@ -1,7 +1,7 @@
 /**
  * Mechanical cold-storage depots: a State-funded capital asset that backs
  * mechanicalRefrigeration's demonstrated/adopted thresholds and produces the storageCapacity
- * settleCellFreshFood() (markets-generator.ts) draws on to rescue otherwise-lost fresh-food
+ * settleCellFreshFood() (markets/cellFreshFood.ts) draws on to rescue otherwise-lost fresh-food
  * surplus into general Market stock.
  * Design: docs/plan/mechanical-refrigeration-and-cold-chain.md §3.5 — same shape as
  * powerStations.ts, minus Firebrick/Copper Wire (a cold-storage compressor is neither a

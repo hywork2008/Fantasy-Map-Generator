@@ -1,5 +1,6 @@
 import type { SimulationContext } from "@/context/simulationContext";
 import type { WorldContext } from "@/context/worldContext";
+import { repairMissingEmblemCharges } from "@/generators/emblem/repairCharges";
 import { presentationData } from "@/runtime/presentationData";
 import {
   decodeWorldArchive,
@@ -107,11 +108,12 @@ export function checkLoadedSettings(document: {
 
 /**
  * Decodes a `.fmg` and brings its settings in (§3.3 1.–4.): the archive's version sections, E, the
- * settings check, then the document's shape check. The result is ready for `world.replace`.
+ * settings check, the emblem repair, then the document's shape check. The result is ready for `world.replace`.
  */
 export async function decodeLoadedWorldArchive(archive: RawArchive): Promise<ValidatedWorld> {
   const migrated = await decodeWorldArchive(archive);
   prepareLoadedSettings(migrated.document);
+  repairMissingEmblemCharges(migrated.document.world.pack);
   return worldMigrationPipeline.validate(migrated);
 }
 

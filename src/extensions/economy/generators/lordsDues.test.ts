@@ -9,11 +9,11 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import type { NobleHolding } from "@/extensions/nobility/holdings/types";
 import { setMarketSettings } from "@/simulation/marketSettings";
-import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { accrueHarvestTithe, creditLandTaxSale, creditTitheGrainSale, settleLordsDues } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
 import { repayRuralGrainPayable } from "./payables";
 import { getLordPurses } from "./rightsOwnership";
+import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 const ledger: NobleHolding[] = [];
 vi.mock("@/extensions/nobility/nobilityContext", () => ({

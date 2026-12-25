@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/limit-heavy-processes.py",
+            "timeout": 10,
+            "statusMessage": "Checking for heavy processes..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/typecheck-on-stop.sh",
+            "timeout": 120,
+            "statusMessage": "Type checking..."
+          }
+        ]
+      }
+    ]
+  }
+}

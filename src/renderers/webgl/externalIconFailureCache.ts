@@ -1,7 +1,7 @@
 // Tracks external marker image URLs (user-provided http/data:image marker icons) that deck.gl's
 // IconLayer failed to load, so buildMarkerSymbols() can fall back to no icon instead of leaving a
 // broken/blank image on the map indefinitely. Populated via IconLayer's `onIconError` callback in
-// buildDeckLayers.ts, not by this module itself — it has no loading logic of its own.
+// deckLayers/markerLayers.ts, not by this module itself — it has no loading logic of its own.
 const failedUrls = new Set<string>();
 let cacheVersion = 0;
 

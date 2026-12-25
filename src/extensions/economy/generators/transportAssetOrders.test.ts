@@ -16,7 +16,8 @@ import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketS
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getLivestockLotLedger } from "./livestockLots";
-import { MerchantTransportAssets, RIVER_BARGE_ROPE_COILS } from "./merchantTransportAssets";
+import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { RIVER_BARGE_ROPE_COILS } from "./riverBargeMaterials";
 import { TransportAssetOrders } from "./transportAssetOrders";
 
 /** A wright's month at the craft wage, with no grain market (`getSubsistenceWage`): 1.5 × 0.43 / 12. */

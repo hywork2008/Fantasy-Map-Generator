@@ -1,5 +1,5 @@
 import type { GateInn } from "@/city-editor/types/vector/inn";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** An inn as the mesh editor draws it: a ring of rooms round an open stable yard. */
 export function vectorInnSurfaces(inns: GateInn[]): VectorRenderSurface[] {

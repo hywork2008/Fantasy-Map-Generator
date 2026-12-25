@@ -21,14 +21,14 @@ import { postMarketCash } from "./accounts";
 import { calculatePhysicalAreaHectares } from "./agriculturalLandUse";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
+import { ledgerOf } from "./forestGlasshouseLedger";
 import { getFellableWood, harvestWood } from "./forestStock";
 import { GLASSMAKER_FOUNDING_MONTHS, getFoundingHouses, settleGlassmakerYear } from "./glassmakerHouses";
 import { WAIN_KG } from "./goodMeasureCatalog";
-import type { Good } from "./goods-generator";
-import { isGoodEnabled } from "./goods-generator";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { postStock, setStock } from "./stockMoves";
 
 /** Solid cubic metres of wood one Wood unit holds (`WOOD_M3_PER_UNIT`). */
@@ -59,61 +59,9 @@ const GLASSHOUSE_MONTHLY_FELLING_SHARE = 0.01;
 export const GLASSHOUSE_RESERVE_MONTHS = 3;
 const GLASS_DRAW_SMOOTHING = 0.5;
 
-export interface ForestGlasshouseLedger {
-  /** Glass drawn from the market since the last settlement. */
-  drawThisMonth: number;
-  /** Running monthly Glass draw. */
-  monthlyDraw: number;
-  /** Most glass the market's forest people could make in a month. */
-  capacityLots: number;
-  /** Glass made at the last settlement, wains. */
-  lots: number;
-  /** Wood felled at the last settlement, Wood units. */
-  woodFelled: number;
-  cumulativeLots: number;
-  cumulativeWoodFelled: number;
-  /** Huts' worth of glassmaker families in the market (glassmakerHouses.ts); absent until seeded. */
-  houses?: number;
-  /** Simulation year the houses were last settled in. */
-  housesYear?: number;
-  /** Settlements since the start while the houses are being counted, and the highest running draw in them. */
-  foundingMonths?: number;
-  foundingDraw?: number;
-  /** Settlements since the last yearly settlement. */
-  yearMonths?: number;
-  /** Glass made since the last yearly settlement, wains. */
-  yearLots?: number;
-  /** Glass wanted since the last yearly settlement but not made for want of families, wains. */
-  yearShortLots?: number;
-  /** The last yearly settlement's change in houses. */
-  housesGrown?: number;
-  housesLeft?: number;
-  housesArrived?: number;
-}
-
-function ledgerOf(market: Market): ForestGlasshouseLedger {
-  market.forestGlasshouses ??= {
-    drawThisMonth: 0,
-    monthlyDraw: 0,
-    capacityLots: 0,
-    lots: 0,
-    woodFelled: 0,
-    cumulativeLots: 0,
-    cumulativeWoodFelled: 0
-  };
-  return market.forestGlasshouses;
-}
-
 /** Whether this market's own glasshouses supply its Glass, so its towns do not make it. */
 export function hasForestGlasshouses(market: Market | undefined): boolean {
   return (market?.forestGlasshouses?.capacityLots ?? 0) > 0;
-}
-
-/** Counts Glass the market's towns and recipes drew; called from the goods-flow ledger. */
-export function recordGlassDraw(market: Market, units: number): void {
-  if (!(units > 0)) return;
-  const ledger = ledgerOf(market);
-  ledger.drawThisMonth = rn(ledger.drawThisMonth + units, 4);
 }
 
 /** The White sand a wain of potash glass takes, from Glass's own sand-and-potash recipe. */

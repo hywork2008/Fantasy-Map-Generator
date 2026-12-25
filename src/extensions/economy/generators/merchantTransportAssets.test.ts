@@ -11,14 +11,13 @@ import { worldContext } from "@/extensions/hostCore";
 import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
 import type { Good } from "./goodsGeneratorTypes";
 import type { TransportAllocation } from "./marketTypes";
+import { LAND_HIRE_SHARE, MerchantTransportAssets } from "./merchantTransportAssets";
 import {
-  LAND_HIRE_SHARE,
-  MerchantTransportAssets,
   RIVER_BARGE_ROPE_COILS,
   RIVER_BARGE_ROPE_RECOVERY_SHARE,
   RIVER_BARGE_SALVAGE_WOOD_SHARE,
   RIVER_BARGE_WOOD_UNITS
-} from "./merchantTransportAssets";
+} from "./riverBargeMaterials";
 
 const steam = vi.hoisted(() => ({ adopted: false }));
 vi.mock("@/generators/technologyProgress", async importOriginal => ({

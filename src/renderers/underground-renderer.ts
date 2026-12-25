@@ -7,7 +7,7 @@
  * outline, closer to the "something is under here" convention of a geological cross-section map
  * than to a political choropleth. `getVertexPath` (draw-zones.ts's technique) draws each domain's
  * outer boundary from its cell membership. Entrances get a small marker so they read as the
- * domain's surface mouths, sharing the "caves" marker icon (markers-generator.ts).
+ * domain's surface mouths, sharing the "caves" marker icon (markers/markerTypes.ts).
  *
  * Empty on non-Fantasy maps: `pack.subterraneanDomains` is `[]` there (main.ts's generation
  * gate), so this renders nothing — no separate Fantasy check needed here.

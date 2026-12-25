@@ -24,7 +24,7 @@ import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/gene
 import type { VectorPark } from "@/city-editor/types/vector/urban";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { roadToFerryLanding } from "./ferries";
-import type { PerimeterDistrictResult } from "./perimeter";
+import type { PerimeterDistrictResult } from "./perimeterPlan/types";
 
 /**
  * The village of `burgage-village` (docs/plan/ce-meshless-roadside-burgage-village.md V2): no round site is cut into

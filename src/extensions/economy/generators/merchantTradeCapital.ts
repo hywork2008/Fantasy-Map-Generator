@@ -26,8 +26,8 @@ import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { isLongDistanceTradeEnabled } from "./longDistanceTradeSettings";
+import { claimsBy, dropKeyedClaim, pruneKeyedClaims, sumClaims, writeKeyedClaim } from "./marketClaims";
 import type { Market, MarketTreasury, TradeCapitalAccount } from "./marketTypes";
-import { claimsBy, dropKeyedClaim, pruneKeyedClaims, sumClaims, writeKeyedClaim } from "./payables";
 
 export { isLongDistanceTradeEnabled, LONG_DISTANCE_TRADE_SETTING } from "./longDistanceTradeSettings";
 

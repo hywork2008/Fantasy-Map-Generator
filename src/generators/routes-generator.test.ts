@@ -5,61 +5,27 @@ import type { Burg, PrunedRoute, Route } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { findPath } from "@/utils/pathUtils";
 import { MIN_NAVIGABLE_FLUX, Rivers } from "./river-generator";
+import { addCoastalBackboneEdges, calculateAugmentedEdges, calculateUrquhartEdges } from "./routes/burgEdges";
+import { sortBurgsByStateAndFeature } from "./routes/burgGroups";
+import { createRoutesData } from "./routes/createRoutesData";
+import { getDomesticRoadHubs } from "./routes/domesticRoadHubs";
 import {
-  type LandRouteMode,
   landRouteElevationModifier,
   landRoutePeakMultiplier,
   landRouteSlopeModifier,
-  landRouteTerrainMultiplier,
-  Routes
-} from "./routes-generator";
-
-type RoutesGraphInternals = {
-  calculateUrquhartEdges(points: [number, number][]): number[][];
-  calculateAugmentedEdges(points: [number, number][]): number[][];
-  addCoastalBackboneEdges(
-    points: [number, number][],
-    portEdges: [number, number][],
-    coastalPortIndices: number[]
-  ): [number, number][];
-  getPoints(group: string, cells: number[], points: [number, number][]): [number, number, number][];
-  createCostEvaluator(options: {
-    isWater: boolean;
-    connections: Map<string, boolean>;
-    seaRouteGenerationMode?: "legacy" | "augmented";
-    landMode?: LandRouteMode;
-    landRouteGenerationMode?: "legacy" | "elevationAware";
-  }): (current: number, next: number) => number;
-  sortBurgsByStateAndFeature(
-    burgs: { i?: number; removed?: boolean; state?: number; feature?: number; capital?: number; port?: number }[]
-  ): {
-    burgsByStateFeature: { feature: number; stateId: number; burgs: { i?: number }[] }[];
-    capitalsByStateFeature: { feature: number; stateId: number; burgs: { i?: number }[] }[];
-    portsByStateFeature: { feature: number; stateId: number; burgs: { i?: number }[] }[];
-  };
-  generateSeaRoutes(
-    connections: Map<string, boolean>,
-    seaRouteGenerationMode: "legacy" | "augmented"
-  ): {
-    feature: number;
-    cells: number[];
-  }[];
-};
-
-type RouteGenerationInternals = {
-  createRoutesData(
-    routes: { i: number; group: string; feature: number; points: [number, number, number][] }[],
-    seaRouteGenerationMode: "legacy" | "augmented"
-  ): { i: number; group: string; feature: number; points: [number, number, number][] }[];
-};
+  landRouteTerrainMultiplier
+} from "./routes/landRouteCost";
+import { createCostEvaluator } from "./routes/pathCost";
+import { repairPrunedRouteGaps } from "./routes/routeGapRepair";
+import { getPoints } from "./routes/routePoints";
+import { generateSeaRoutes } from "./routes/seaRoutes";
+import { Routes } from "./routes-generator";
 
 function normalizeEdges(edges: number[][]): Set<string> {
   return new Set(edges.map(([from, to]) => `${Math.min(from, to)}-${Math.max(from, to)}`));
 }
 
 describe("RoutesModule sea-route graph modes", () => {
-  const graphInternals = Routes as unknown as RoutesGraphInternals;
-
   it("restores the closest Urquhart-removed Delaunay edge for each affected port", () => {
     const points: [number, number][] = [
       [0, 0],
@@ -68,8 +34,8 @@ describe("RoutesModule sea-route graph modes", () => {
       [10, 10]
     ];
 
-    const legacyEdges = normalizeEdges(graphInternals.calculateUrquhartEdges(points));
-    const augmentedEdges = normalizeEdges(graphInternals.calculateAugmentedEdges(points));
+    const legacyEdges = normalizeEdges(calculateUrquhartEdges(points));
+    const augmentedEdges = normalizeEdges(calculateAugmentedEdges(points));
 
     expect(legacyEdges.has("1-2")).toBe(false);
     expect(augmentedEdges.has("1-2")).toBe(true);
@@ -83,21 +49,19 @@ describe("RoutesModule sea-route graph modes", () => {
       [4, 0], // navigable river port
       [8, 0] // coastal port
     ];
-    const combinedEdges = normalizeEdges(graphInternals.addCoastalBackboneEdges(points, [[0, 1]], [0, 2]));
+    const combinedEdges = normalizeEdges(addCoastalBackboneEdges(points, [[0, 1]], [0, 2]));
 
     expect(combinedEdges).toEqual(new Set(["0-1", "0-2"]));
   });
 });
 
 describe("RoutesModule domestic network grouping", () => {
-  const graphInternals = Routes as unknown as RoutesGraphInternals;
-
   it("keeps same-feature Burgs and ports in separate State networks", () => {
-    const groups = graphInternals.sortBurgsByStateAndFeature([
+    const groups = sortBurgsByStateAndFeature([
       { i: 1, state: 1, feature: 7, capital: 1, port: 3 },
       { i: 2, state: 2, feature: 7, capital: 1, port: 3 },
       { i: 3, state: 0, feature: 7, capital: 1, port: 3 }
-    ]);
+    ] as Burg[]);
 
     expect(groups.burgsByStateFeature.map(group => group.stateId)).toEqual([1, 2]);
     expect(groups.capitalsByStateFeature.map(group => group.stateId)).toEqual([1, 2]);
@@ -106,8 +70,6 @@ describe("RoutesModule domestic network grouping", () => {
 });
 
 describe("RoutesModule settlement foundation trails", () => {
-  const routeGenerationInternals = Routes as unknown as RouteGenerationInternals;
-
   beforeEach(() => {
     worldContext.pack = {
       cells: {
@@ -136,15 +98,13 @@ describe("RoutesModule settlement foundation trails", () => {
   });
 
   it("does not materialize planned village links until their sites become Burgs", () => {
-    const routes = routeGenerationInternals.createRoutesData([], "augmented");
+    const routes = createRoutesData(Routes, [], "augmented");
 
     expect(routes).toEqual([]);
   });
 });
 
 describe("RoutesModule settlement connections", () => {
-  const routeGenerationInternals = Routes as unknown as RouteGenerationInternals;
-
   beforeEach(() => {
     worldContext.pack = {
       cells: {
@@ -182,7 +142,7 @@ describe("RoutesModule settlement connections", () => {
     ] as typeof worldContext.pack.burgs;
     worldContext.options = { initialSettlementPattern: "standard" } as typeof worldContext.options;
 
-    const routes = routeGenerationInternals.createRoutesData([], "augmented");
+    const routes = createRoutesData(Routes, [], "augmented");
 
     expect(routes).toEqual([expect.objectContaining({ group: "trails", cells: [0, 1], international: true })]);
     expect(routes.some(route => route.group === "roads")).toBe(false);
@@ -200,7 +160,7 @@ describe("RoutesModule settlement connections", () => {
       internationalRoutePolicy: "none"
     } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
   });
 
   it("connects a State capital to its domestic burg hub by road", () => {
@@ -212,7 +172,7 @@ describe("RoutesModule settlement connections", () => {
     ] as typeof worldContext.pack.burgs;
     worldContext.options = { initialSettlementPattern: "standard" } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "roads", cells: [0, 1] })
     ]);
   });
@@ -226,7 +186,7 @@ describe("RoutesModule settlement connections", () => {
     ] as typeof worldContext.pack.burgs;
     worldContext.options = { initialSettlementPattern: "frontier" } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
   });
 
   it("connects peaceful neighboring scattered States with an international trail", () => {
@@ -246,7 +206,7 @@ describe("RoutesModule settlement connections", () => {
       internationalRoutePolicy: "peacefulNeighbors"
     } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "trails", cells: [0, 1], international: true })
     ]);
   });
@@ -268,7 +228,7 @@ describe("RoutesModule settlement connections", () => {
       internationalRoutePolicy: "peacefulNeighbors"
     } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
   });
 
   it("connects hostile neighboring States with the all-adjacent policy", () => {
@@ -288,7 +248,7 @@ describe("RoutesModule settlement connections", () => {
       internationalRoutePolicy: "allAdjacentStates"
     } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "trails", cells: [0, 1], international: true })
     ]);
   });
@@ -312,7 +272,7 @@ describe("RoutesModule settlement connections", () => {
     ] as typeof worldContext.pack.burgs;
     worldContext.options = { initialSettlementPattern: "standard" } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
   });
 
   it("connects autonomous burgs inside the same settlement region with local trails", () => {
@@ -339,20 +299,19 @@ describe("RoutesModule settlement connections", () => {
     };
     worldContext.options = { initialSettlementPattern: "scattered" } as typeof worldContext.options;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "trails", cells: [0, 1, 2] })
     ]);
 
     worldContext.pack.cells.state[1] = 1;
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
 
     worldContext.pack.cells.state = undefined as unknown as typeof worldContext.pack.cells.state;
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([]);
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([]);
   });
 });
 
 describe("RoutesModule pruned route gap repair", () => {
-  const internals = Routes as unknown as { repairPrunedRouteGaps(prunedRoutes: PrunedRoute[]): void };
   // 0 - 1 - 2   cell 1 is on a river the removed road cannot cross;
   // |   |   |   the southern row is the only detour.
   // 3 - 4 - 5
@@ -412,7 +371,7 @@ describe("RoutesModule pruned route gap repair", () => {
 
   it("joins burgs stranded by a removed road with a detour around the impassable river cell", () => {
     const record = impassableRoad();
-    internals.repairPrunedRouteGaps([record]);
+    repairPrunedRouteGaps(Routes, [record]);
 
     expect(worldContext.pack.routes).toEqual([expect.objectContaining({ i: 1, group: "roads", feature: 1 })]);
     expect(worldContext.pack.routes[0].cells).not.toContain(1);
@@ -427,7 +386,7 @@ describe("RoutesModule pruned route gap repair", () => {
       { i: 1, group: "trails", feature: 1, cells: [0, 3, 4, 5, 2], points: [] } as unknown as Route
     ];
     const record = impassableRoad();
-    internals.repairPrunedRouteGaps([record]);
+    repairPrunedRouteGaps(Routes, [record]);
 
     expect(worldContext.pack.routes).toHaveLength(1);
     expect(record.repair).toBe("connected");
@@ -509,8 +468,6 @@ describe("RoutesModule connectRailway", () => {
 });
 
 describe("RoutesModule settlement water connections", () => {
-  const routeGenerationInternals = Routes as unknown as RouteGenerationInternals;
-
   beforeEach(() => {
     worldContext.pack = {
       cells: {
@@ -592,7 +549,7 @@ describe("RoutesModule settlement water connections", () => {
     } as typeof worldContext.options;
     worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "searoutes", cells: [0, 1, 2], international: true })
     ]);
   });
@@ -635,7 +592,7 @@ describe("RoutesModule settlement water connections", () => {
     } as typeof worldContext.options;
     worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "searoutes", cells: [0, 1, 2] })
     ]);
   });
@@ -682,7 +639,7 @@ describe("RoutesModule settlement water connections", () => {
     } as typeof worldContext.options;
     worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
 
-    expect(routeGenerationInternals.createRoutesData([], "augmented")).toEqual([
+    expect(createRoutesData(Routes, [], "augmented")).toEqual([
       expect.objectContaining({ group: "searoutes", cells: [0, 1, 2] })
     ]);
   });
@@ -693,7 +650,7 @@ describe("RoutesModule settlement water connections", () => {
     worldContext.pack.burgs[2].port = 2;
     Routes.sync();
 
-    const routes = routeGenerationInternals.createRoutesData([], "augmented");
+    const routes = createRoutesData(Routes, [], "augmented");
 
     expect(routes).toEqual([
       expect.objectContaining({
@@ -712,7 +669,7 @@ describe("RoutesModule settlement water connections", () => {
     worldContext.pack.burgs[2].y = -5;
     Routes.sync();
 
-    const [route] = routeGenerationInternals.createRoutesData([], "augmented");
+    const [route] = createRoutesData(Routes, [], "augmented");
 
     expect(route.points.at(-2)).toEqual([20, 0, 2]);
     expect(route.points.at(-1)).toEqual([23, -5, 2]);
@@ -732,7 +689,7 @@ describe("RoutesModule settlement water connections", () => {
       ] as [number, number, number][]
     };
 
-    const routes = routeGenerationInternals.createRoutesData([lockedRoad], "augmented");
+    const routes = createRoutesData(Routes, [lockedRoad], "augmented");
 
     expect(routes).toEqual([
       lockedRoad,
@@ -741,7 +698,6 @@ describe("RoutesModule settlement water connections", () => {
   });
 
   it("does not treat river-only ports as international sea ports", () => {
-    const graphInternals = Routes as unknown as RoutesGraphInternals;
     worldContext.pack.cells.state = [1, 0, 2];
     worldContext.pack.burgs = [
       { i: 0 },
@@ -754,17 +710,16 @@ describe("RoutesModule settlement water connections", () => {
     } as typeof worldContext.options;
     Routes.sync();
 
-    expect(graphInternals.generateSeaRoutes(new Map(), "augmented")).toEqual([]);
+    expect(generateSeaRoutes(Routes, new Map(), "augmented")).toEqual([]);
 
     worldContext.options.initialSettlementPattern = "frontier";
-    expect(graphInternals.generateSeaRoutes(new Map(), "augmented")).toEqual([]);
+    expect(generateSeaRoutes(Routes, new Map(), "augmented")).toEqual([]);
 
     worldContext.options.initialSettlementPattern = "standard";
     expect(Routes.connectPort(0, 1)).toBeUndefined();
   });
 
   it("does not chart searoutes on frontier land-origin maps even with ocean ports", () => {
-    const graphInternals = Routes as unknown as RoutesGraphInternals;
     worldContext.pack = {
       cells: {
         c: [[1], [0, 2], [1]],
@@ -813,12 +768,11 @@ describe("RoutesModule settlement water connections", () => {
       seaRouteGenerationMode: "augmented"
     } as typeof worldContext.options;
 
-    expect(graphInternals.generateSeaRoutes(new Map(), "augmented")).toEqual([]);
+    expect(generateSeaRoutes(Routes, new Map(), "augmented")).toEqual([]);
     expect(Routes.connectPort(0, 1)).toBeUndefined();
   });
 
   it("charts searoutes on frontier seaborne maps between true ocean ports", () => {
-    const graphInternals = Routes as unknown as RoutesGraphInternals;
     worldContext.pack = {
       cells: {
         c: [[1], [0, 2], [1]],
@@ -868,13 +822,12 @@ describe("RoutesModule settlement water connections", () => {
     worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
     Routes.sync();
 
-    expect(graphInternals.generateSeaRoutes(new Map(), "augmented")).toEqual([
+    expect(generateSeaRoutes(Routes, new Map(), "augmented")).toEqual([
       expect.objectContaining({ feature: 1, cells: [0, 1, 2] })
     ]);
   });
 
   it("does not open a sea lane from a lake-drain port that only stores the ocean feature id", () => {
-    const graphInternals = Routes as unknown as RoutesGraphInternals;
     worldContext.pack = {
       cells: {
         c: [[1], [0, 2], [1]],
@@ -923,7 +876,7 @@ describe("RoutesModule settlement water connections", () => {
     } as typeof worldContext.options;
     Routes.sync();
 
-    expect(graphInternals.generateSeaRoutes(new Map(), "augmented")).toEqual([]);
+    expect(generateSeaRoutes(Routes, new Map(), "augmented")).toEqual([]);
   });
 
   it("does not join a river-only port to an existing sea lane", () => {
@@ -974,8 +927,6 @@ describe("RoutesModule settlement water connections", () => {
 });
 
 describe("RoutesModule river-aware water cost", () => {
-  const routeInternals = Routes as unknown as RoutesGraphInternals;
-
   beforeEach(() => {
     worldContext.pack = {
       cells: {
@@ -1026,7 +977,7 @@ describe("RoutesModule river-aware water cost", () => {
     worldContext.pack.cells.r[3] = 0;
     worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
 
-    const getLandRouteCost = routeInternals.createCostEvaluator({ isWater: false, connections: new Map() });
+    const getLandRouteCost = createCostEvaluator(Routes, { isWater: false, connections: new Map() });
 
     expect(getLandRouteCost(1, 2)).toBe(Infinity);
     expect(getLandRouteCost(2, 1)).toBe(Infinity);
@@ -1036,7 +987,7 @@ describe("RoutesModule river-aware water cost", () => {
 
   it("does not expose river edges through the sea-route cost evaluator", () => {
     setupTwoRiverPack();
-    const getSeaRouteCost = routeInternals.createCostEvaluator({ isWater: true, connections: new Map() });
+    const getSeaRouteCost = createCostEvaluator(Routes, { isWater: true, connections: new Map() });
 
     expect(getSeaRouteCost(1, 2)).toBe(Infinity);
     expect(getSeaRouteCost(2, 3)).toBe(Infinity);
@@ -1044,7 +995,7 @@ describe("RoutesModule river-aware water cost", () => {
 
   it("uses the pre-river-fix water evaluator in legacy mode", () => {
     setupTwoRiverPack();
-    const getLegacySeaRouteCost = routeInternals.createCostEvaluator({
+    const getLegacySeaRouteCost = createCostEvaluator(Routes, {
       isWater: true,
       connections: new Map(),
       seaRouteGenerationMode: "legacy"
@@ -1165,7 +1116,7 @@ describe("RoutesModule river-aware water cost", () => {
       g: [0, 0, 0]
     } as unknown as PackedGraph["cells"];
 
-    const getLegacySeaRouteCost = routeInternals.createCostEvaluator({
+    const getLegacySeaRouteCost = createCostEvaluator(Routes, {
       isWater: true,
       connections: new Map(),
       seaRouteGenerationMode: "legacy"
@@ -1209,7 +1160,8 @@ describe("RoutesModule river-aware water cost", () => {
     } as unknown as PackedGraph;
 
     expect(
-      routeInternals.getPoints(
+      getPoints(
+        Routes.worldContext,
         "searoutes",
         [0, 1],
         [
@@ -1568,8 +1520,6 @@ describe("RoutesModule.addMeandering", () => {
 });
 
 describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)", () => {
-  const routeInternals = Routes as unknown as RoutesGraphInternals;
-
   function setupHabitableBiomes() {
     worldContext.biomesData = {
       habitability: Array.from({ length: 32 }, () => 100)
@@ -1684,7 +1634,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
     } as unknown as PackedGraph;
     worldContext.distanceScale = 1;
     worldContext.options = { landRouteElevationAversion: 1 } as typeof worldContext.options;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1699,7 +1649,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
   it("prefers a longer lowland corridor over a short high ridge for elevationAware roads", () => {
     setupLowlandCorridorPack(80);
     worldContext.options = { landRouteElevationAversion: 1 } as typeof worldContext.options;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1736,7 +1686,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
         f: [1, 1, 1, 1]
       }
     } as unknown as PackedGraph;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1765,7 +1715,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
     // Direct 0-1-2 climbs h=70; lowland 0-3-4-5-2 stays low.
     setupLowlandCorridorPack(70);
     worldContext.options = { landRouteElevationAversion: 1 } as typeof worldContext.options;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1779,7 +1729,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
   it("aversion 0 allows the short high ridge (regenerate-dialog coefficient off)", () => {
     setupLowlandCorridorPack(80);
     worldContext.options = { landRouteElevationAversion: 0 } as typeof worldContext.options;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1791,7 +1741,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
 
   it("legacy land mode still takes the short high ridge when the valley is longer", () => {
     setupLowlandCorridorPack(80);
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1804,7 +1754,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
   it("still connects when the only corridor is a mountain pass", () => {
     setupPassOnlyPack();
     worldContext.options = { landRouteElevationAversion: 1 } as typeof worldContext.options;
-    const getCost = routeInternals.createCostEvaluator({
+    const getCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
@@ -1822,13 +1772,13 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
     // the roads/trails sensitivity gap.
     setupLowlandCorridorPack(55);
     worldContext.options = { landRouteElevationAversion: 1 } as typeof worldContext.options;
-    const roadCost = routeInternals.createCostEvaluator({
+    const roadCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "roads",
       landRouteGenerationMode: "elevationAware"
     });
-    const trailCost = routeInternals.createCostEvaluator({
+    const trailCost = createCostEvaluator(Routes, {
       isWater: false,
       connections: new Map(),
       landMode: "trails",
@@ -1893,7 +1843,7 @@ describe("land route elevation aversion (docs/plan/land-route-elevation-cost.md)
       }
     } as unknown as PackedGraph;
     worldContext.grid = { cells: { temp: [20, 20, 20] } } as unknown as Grid;
-    const getSea = routeInternals.createCostEvaluator({
+    const getSea = createCostEvaluator(Routes, {
       isWater: true,
       connections: new Map(),
       seaRouteGenerationMode: "legacy"
@@ -1918,8 +1868,7 @@ describe("road hubs before population is finalized", () => {
         { i: 2, cell: 1, x: 1, y: 0 },
         { i: 3, cell: 2, x: 2, y: 0 }
       ];
-      const internals = Routes as unknown as { getDomesticRoadHubs(burgs: Burg[]): Burg[] };
-      expect(internals.getDomesticRoadHubs(burgs).map(burg => burg.i)).toEqual([1, 3]);
+      expect(getDomesticRoadHubs(Routes.worldContext, burgs).map(burg => burg.i)).toEqual([1, 3]);
       expect(burgs.every(burg => burg.population === undefined)).toBe(true);
     } finally {
       worldContext.pack = previousPack;

@@ -28,7 +28,7 @@ import { replaceStockRow } from "./stockMoves";
  */
 
 // Raw goods whose biomeOutput approximates each shipbuilding material's local production chain
-// (goods-generator.ts GOODS_DATA): Tar's only recipe is Wood; Ropes' only recipe is Hemp; Sails'
+// (goods/goodsCatalog.ts GOODS_DATA): Tar's only recipe is Wood; Ropes' only recipe is Hemp; Sails'
 // recipe (Cloth) accepts Sheep or Hemp (Silk, Cloth's third option, has no biomeOutput to sample).
 // Nails come of iron, which the mines dig, not the biomes (getIronSelfSufficiency).
 const MATERIAL_RAW_GOOD_NAMES: Record<Exclude<ShipbuildingMaterialId, "Nails">, readonly string[]> = {

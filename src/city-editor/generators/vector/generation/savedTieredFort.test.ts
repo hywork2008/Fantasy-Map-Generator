@@ -16,18 +16,15 @@ import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { detectWallWaterViolations } from "@/city-simulator/core/ceImportVerify";
-import {
-  CASTLE_FEATURE_ID,
-  castleOutpostSearchInput,
-  restyleVectorCastle,
-  vectorCastleAssembly,
-  vectorFortFacilityLayout
-} from "./castle";
+import { CASTLE_FEATURE_ID } from "./castleIds";
+import { vectorCastleAssembly } from "./castleKitAssembly";
 import { castleOutpostFloorHolds, castleOutpostReserve, castleOutpostsFromEarthworks } from "./castleOutposts";
 import { castleOutpostWarnings, vectorCastleOutposts } from "./castleOutpostWorks";
+import { vectorFortFacilityLayout } from "./castlePlan";
 import { CASTLE_SCARP_ID } from "./castleScarp";
 import { castleTierLevelAt, castleTierParent } from "./castleTierPlan";
 import { castleTiersFromEarthworks } from "./castleTiers";
+import { castleOutpostSearchInput, restyleVectorCastle } from "./castleWorks";
 
 const tieredFort = () => structuredClone(saved) as unknown as VectorCityDocument;
 

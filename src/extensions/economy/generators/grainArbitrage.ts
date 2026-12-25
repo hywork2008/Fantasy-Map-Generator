@@ -18,11 +18,11 @@ import { transferMarketCash } from "./accounts";
 import { drawFoodForExport, foodDeliveredShare, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getExportCropGoodId, getSecurityRisk } from "./foodImportNetwork";
 import { forecastStaplePrice } from "./foodLedgerConsumption";
-import { getStapleFoodGood } from "./foodProduction";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import type { Good } from "./goodsGeneratorTypes";
+import { claimsBy, sumClaims, writeKeyedClaim } from "./marketClaims";
 import type { FoodLedger, Market } from "./marketTypes";
-import { claimsBy, sumClaims, writeKeyedClaim } from "./payables";
+import { getStapleFoodGood } from "./stapleFood";
 
 export interface GrainTradeQuote {
   durationDays: number;

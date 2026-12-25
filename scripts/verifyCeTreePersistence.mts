@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { city3dViewSources } from "./lib/ceSources.mts";
 
 const output = resolve("docs/analytics/ce-tree-persistence-20261029");
 const raw = resolve("docs/analytics/raw/ce-tree-persistence-20261029");
@@ -143,7 +144,7 @@ try {
   const glacierHash=states.find(state=>state.label === "glacier").documentSha256;
   for (const label of ["undo-glacier","reload-taiga","final"]) assert.equal(states.find(state=>state.label === label).documentSha256,taigaHash);
   for (const label of ["redo-glacier","reload-glacier"]) assert.equal(states.find(state=>state.label === label).documentSha256,glacierHash);
-  const sources=["scripts/verifyCeTreePersistence.mts","src/city-editor/components/biomeControls.ts","src/city-editor/generators/cityBiome.ts","src/city-editor/generators/history.ts","src/city-editor/services/io/documentCodec.ts","src/city-editor/renderers/cityView.ts","src/city3d/three/forestTreeDetails.ts","src/city3d/adoption.ts"];
+  const sources=["scripts/verifyCeTreePersistence.mts","src/city-editor/components/biomeControls.ts","src/city-editor/generators/cityBiome.ts","src/city-editor/generators/history.ts","src/city-editor/services/io/documentCodec.ts",...city3dViewSources(),"src/city3d/three/forestTreeDetails.ts","src/city3d/adoption.ts"];
   writeFileSync(resolve(output,"results.json"),`${JSON.stringify({ conditions:"Actual CE UI: fixed small city, biome changes, undo/redo, editable JSON, 3D reopening and page-local display preferences. No performance claim.",...setup,input:{ path:inputPath,bytes:inputBytes.length,sha256:createHash("sha256").update(inputBytes).digest("hex") },sourceSha256:Object.fromEntries(sources.map(path=>[path,createHash("sha256").update(readFileSync(path)).digest("hex")])),states,localDisplay,savedRecords,reloadPreferences:{ quality:"light",representation:"all-trees" },errors },null,2)}\n`);
   console.log(`Verified ${states.length} CE persistence states; ${setup.gpu}`);
 } finally { await browser?.close();await server.close(); }

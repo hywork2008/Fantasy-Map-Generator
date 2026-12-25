@@ -54,7 +54,7 @@ export interface SettingValues {
    * Era 3-8 filter (technologyOverview era labels, docs/plan/technology-development-roadmap.md
    * §3): each seeds every technology-graph node below that era as "diffused" and every node in
    * that era itself as "demonstrated", same mechanism as the legacy 4 values already use for the
-   * era-2 gunpowder chain — see technologyProgress.ts's HISTORICAL_PERIOD_FRONTIER_ERA.
+   * era-2 gunpowder chain — see HISTORICAL_PERIOD_FRONTIER_ERA in technologyProgress/periodStartStages.ts.
    */
   historicalPeriod: HistoricalPeriod;
   /** Romance diversity options shaping character romantic compatibility */
@@ -64,7 +64,7 @@ export interface SettingValues {
   romanceDiversityUniqueOffset: boolean;
   /**
    * Debug/override generation option (docs/plan/modern-urban-water-treatment-and-governance.md
-   * §11.2/§19): when enabled, cultures-generator.ts's `defineCultureType` skips its normal
+   * §11.2/§19): when enabled, cultures/cultureType.ts's `defineCultureType` skips its normal
    * terrain/era/probability-based decision entirely and assigns every culture on the map
    * `CultureType: "Industrial"` — the single highest `modernizationAffinity` prior (0.85, §11.3),
    * guaranteeing Industrial-culture nations (and the generation-time water/sewer infrastructure
@@ -129,7 +129,7 @@ export interface SettingValues {
    * is visually indistinguishable from a gap. "intensity" instead fills every ocean cell's polygon
    * by currentSpeed alone (pale = calm, dark = strong), giving full, gapless coverage — useful for
    * spotting continuous calm/rough regions a sparse arrow field can hide. See
-   * buildOceanCurrentPaths()/buildOceanCurrentIntensityPolygons() (deckDataAdapters.ts).
+   * buildOceanCurrentPaths()/buildOceanCurrentIntensityPolygons() (deckData/windsAndCurrents.ts).
    */
   oceanCurrentRenderMode: "path" | "intensity";
   /**

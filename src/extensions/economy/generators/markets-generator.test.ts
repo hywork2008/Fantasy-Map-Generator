@@ -33,19 +33,18 @@ import { ExportStaging } from "./exportStaging";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
-import { getRuralHouseholdWealth } from "./householdWealth";
-import {
-  getCommercialRecipeByproducts,
-  getWoolDealerRoom,
-  isWartimeImportDemandGood,
-  keepHomeWool,
-  MarketsModule,
-  wartimeTradeReserveMultiplier
-} from "./markets-generator";
+import { getCommercialRecipeByproducts, settleCellFreshFood } from "./markets/cellFreshFood";
+import { isWartimeImportDemandGood, wartimeTradeReserveMultiplier } from "./markets/globalTradeOpportunities";
+import { calculateGoodDemand, collectConsumerDemand, collectIndustrialDemand } from "./markets/marketDemand";
+import { expandMarkets } from "./markets/marketTerritories";
+import { keepHomeWool } from "./markets/ruralIntake";
+import { getWoolDealerRoom, getWoolIntakeCaps } from "./markets/woolTrade";
+import { MarketsModule } from "./markets-generator";
 import type { Caravan, Market, TradeRouteSegment, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   getShipwrightWagePerPersonMonth,
   type ShipwrightWagePayment,
@@ -167,8 +166,9 @@ describe("MarketsModule", () => {
       setMarkets([market]);
       // biome-ignore lint/complexity/useLiteralKeys: source-cell integration fixture
       marketsModule["indexMarkets"]();
-      // biome-ignore lint/complexity/useLiteralKeys: exercise physical household allocation
-      marketsModule["settleCellFreshFood"](
+      settleCellFreshFood(
+        marketsModule,
+        marketsModule.ruralIntake,
         [{ cellId: 0, marketId: 1, collectionBurgId: 0, goodId: 1, monthlyUnits: [1000] }],
         0
       );
@@ -208,8 +208,9 @@ describe("MarketsModule", () => {
         if (flow.category === "recipeInput") flows.push(flow);
       });
       try {
-        // biome-ignore lint/complexity/useLiteralKeys: exercise the source-cell production stage
-        marketsModule["settleCellFreshFood"](
+        settleCellFreshFood(
+          marketsModule,
+          marketsModule.ruralIntake,
           [0, 1].map(cellId => ({
             cellId,
             marketId: 1,
@@ -254,8 +255,7 @@ describe("MarketsModule", () => {
           smoothedDraw: 12
         }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: exercise existing test fixture lookup
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       worldContext.pack.cells = {
         i: new Uint16Array([0]),
@@ -306,8 +306,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 100, price: 10 } },
         marketTreasury: { balance: 0 }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market1];
+      marketsModule.marketById = [market1, market1];
       setMarkets([market1]);
       const burg: Burg = { i: 1, market: 1, treasury: 15 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -346,8 +345,7 @@ describe("MarketsModule", () => {
         color: "#ff0000",
         goods: { 0: { stock: 100, price: 10 } }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1];
+      marketsModule.marketById = [market1];
       setMarkets([market1]);
       const burg: Burg = { i: 1, market: 1, treasury: 0.05 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -362,8 +360,7 @@ describe("MarketsModule", () => {
         color: "#ff0000",
         goods: { 0: { stock: 100, price: 10 } }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1, treasury: 100 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -396,8 +393,7 @@ describe("MarketsModule", () => {
       worldContext.options.gunpowderEraEnabled = false;
       setEconomyCalibrationState({ applyCalibration: true });
       try {
-        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-        const demand = marketsModule["collectIndustrialDemand"](getGoods(), [0.01]);
+        const demand = collectIndustrialDemand(getGoods(), [0.01]);
         expect(demand[1]).toBeCloseTo(0.01, 9);
         expect(demand[2]).toBeCloseTo(0.003, 9);
         expect(demand[3] ?? 0).toBe(0);
@@ -413,8 +409,7 @@ describe("MarketsModule", () => {
         color: "#ff0000",
         goods: { 0: { stock: 100, price: 1 } }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1, treasury: 100 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -442,8 +437,7 @@ describe("MarketsModule", () => {
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
       setMarkets([market1, market2]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       marketsModule.runGlobalTrade();
       expect(getDeals()).toHaveLength(1);
       // Goods remain in transit until the spawned caravan reaches the importer.
@@ -489,8 +483,7 @@ describe("MarketsModule", () => {
         { burgId: 2, marketId: 2, merchants: [], warIntensity: 0 },
         { burgId: 3, marketId: 3, merchants: [], warIntensity: 2 }
       ]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [undefined as unknown as Market, exporter, peaceImporter, warImporter];
+      marketsModule.marketById = [undefined as unknown as Market, exporter, peaceImporter, warImporter];
 
       marketsModule.runGlobalTrade();
 
@@ -548,8 +541,7 @@ describe("MarketsModule", () => {
       setMarkets([market1, market2]);
       setMetallurgWorkOrders([order]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
 
       marketsModule.runGlobalTrade();
 
@@ -600,8 +592,7 @@ describe("MarketsModule", () => {
         }
       ]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2, burg3];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2, market3];
+      marketsModule.marketById = [market1, market2, market3];
       const speculated: number[] = [];
       setTradeStageObserver(event => {
         if (event.stage === "speculative" && event.goodId === 0) speculated.push(event.importerId);
@@ -655,8 +646,7 @@ describe("MarketsModule", () => {
       // option R1).
       setExportStagingLots([{ id: 1, marketId: 3, destinationMarketId: 2, goodId: 0, units: 0.1, unitCost: 5 }]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
 
       marketsModule.runGlobalTrade();
 
@@ -693,8 +683,7 @@ describe("MarketsModule", () => {
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
       setMarkets([market1, market2]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
 
       marketsModule.runGlobalTrade();
 
@@ -723,7 +712,7 @@ describe("MarketsModule", () => {
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
 
       const getMarketTradeRoute = vi.spyOn(
-        marketsModule as unknown as { getMarketTradeRoute(source: Burg, target: Burg): unknown },
+        marketsModule.tradeRoutes as unknown as { getMarketTradeRoute(source: Burg, target: Burg): unknown },
         "getMarketTradeRoute"
       );
 
@@ -760,8 +749,7 @@ describe("MarketsModule", () => {
         { i: 1, salesTax: 0.2 },
         { i: 2, salesTax: 0.1 }
       ] as unknown as PackedGraph["states"];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       marketsModule.runGlobalTrade();
 
       const tradeDeal = getDeals().find(d => d.sellerType === "market" && d.seller === 1 && d.buyerType === "market");
@@ -797,8 +785,7 @@ describe("MarketsModule", () => {
         { i: 1, salesTax: 0 },
         { i: 2, salesTax: 0, importDuty: 0.1 }
       ] as unknown as PackedGraph["states"];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       marketsModule.runGlobalTrade();
 
       const tradeDeal = getDeals().find(d => d.sellerType === "market" && d.seller === 1 && d.buyerType === "market");
@@ -833,8 +820,7 @@ describe("MarketsModule", () => {
         { i: 0, salesTax: 0 },
         { i: 1, salesTax: 0, importDuty: 0.1 }
       ] as unknown as PackedGraph["states"];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       marketsModule.runGlobalTrade();
 
       const tradeDeal = getDeals().find(d => d.sellerType === "market" && d.seller === 1 && d.buyerType === "market");
@@ -879,10 +865,7 @@ describe("MarketsModule", () => {
         }
       ];
       const route = { distance: 500, distanceKm: 500, freightKm: 500, durationDays: 20, segments };
-      vi.spyOn(
-        marketsModule as unknown as { getCachedMarketTradeRoutes: () => unknown },
-        "getCachedMarketTradeRoutes"
-      ).mockReturnValue({ 1: { 2: route }, 2: {} });
+      vi.spyOn(marketsModule.tradeRoutes, "getCachedMarketTradeRoutes").mockReturnValue({ 1: { 2: route }, 2: {} });
 
       const floors = marketsModule.collectLandedCostFloors(getGoods(), new Map([[1, new Set(["iron ingot"])]]));
       const freight = getTransportCost(500, getGoods()[0], segments);
@@ -1445,14 +1428,12 @@ describe("MarketsModule", () => {
         marketTreasury: { balance: 0 }
       };
       setMarkets([market]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarketSettings({ woolExport: "barterAndCoin", woolExportPriceShare: 1 });
       try {
+        marketsModule.ruralIntake.woolIntakeCaps = getWoolIntakeCaps(marketsModule);
         // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-        marketsModule["woolIntakeCaps"] = marketsModule["getWoolIntakeCaps"]();
-        // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-        marketsModule["buyRuralGood"](market, wool, market.goods[1], 1);
+        marketsModule.ruralIntake["buyRuralGood"](market, wool, market.goods[1], 1);
         expect(market.marketTreasury?.claims?.ruralGoods).toBeCloseTo(36 * FARMGATE_PRICE_SHARE, 6);
       } finally {
         setMarketSettings(DEFAULT_MARKET_SETTINGS);
@@ -1476,8 +1457,7 @@ describe("MarketsModule", () => {
       const burg2: Burg = { i: 2, x: 900, y: 0, population: 100, market: 2 } as unknown as Burg;
       setMarkets([market1, market2]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       marketsModule.runGlobalTrade();
 
       expect(getDeals()).toEqual([]);
@@ -1502,8 +1482,7 @@ describe("MarketsModule", () => {
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
       setMarkets([market1, market2]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
 
       marketsModule.runGlobalTrade();
 
@@ -1530,8 +1509,7 @@ describe("MarketsModule", () => {
       const burg2: Burg = { i: 2, x: 200, y: 100, population: 100, market: 2 } as unknown as Burg;
       setMarkets([market1, market2]);
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market2];
+      marketsModule.marketById = [market1, market2];
       const speculated: { from: number; to: number }[] = [];
       setTradeStageObserver(event => {
         if (event.stage === "speculative") speculated.push({ from: event.exporterId, to: event.importerId });
@@ -1548,8 +1526,7 @@ describe("MarketsModule", () => {
     it("addMarket() should claim only the center burg's cell and preserve existing borders", () => {
       const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: {} };
       setMarkets([market1]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1];
+      marketsModule.marketById = [market1];
 
       const centerBurg: Burg = { i: 2, cell: 3 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, cell: 0 } as unknown as Burg, centerBurg];
@@ -1571,8 +1548,7 @@ describe("MarketsModule", () => {
     it("addMarket() should reject a burg that already centers a market", () => {
       const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: {} };
       setMarkets([market1]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1];
+      marketsModule.marketById = [market1];
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, { i: 1, cell: 0 } as unknown as Burg];
       worldContext.pack.cells = { i: [0], market: Uint16Array.from([1]) } as unknown as PackedGraph["cells"];
 
@@ -1613,8 +1589,7 @@ describe("MarketsModule", () => {
         pop: [10, 10, 10, 10],
         market: Uint16Array.from([1, 1, 2, 2])
       } as unknown as PackedGraph["cells"];
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [undefined as unknown as Market, rich, poor];
+      marketsModule.marketById = [undefined as unknown as Market, rich, poor];
       // Its towns' caravans and the carts they booked do not hold it up; they go to the absorbing market.
       setCaravans([
         { i: 7, seller: 2, sellerType: "burg", buyer: 2, buyerType: "market", state: "transit" } as Caravan
@@ -1637,8 +1612,7 @@ describe("MarketsModule", () => {
     it("addMarket() spaced: a promoted town opens a market only beyond the generation spacing", () => {
       const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: {} };
       setMarkets([market1]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1];
+      marketsModule.marketById = [market1];
       const near = { i: 2, cell: 1, y: 0 } as unknown as Burg;
       const far = { i: 3, cell: 2, y: 0 } as unknown as Burg;
       worldContext.pack.burgs = [
@@ -1672,8 +1646,7 @@ describe("MarketsModule", () => {
       setMarkets([market1]);
       const index: Market[] = [];
       index[market1.i] = market1;
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = index;
+      marketsModule.marketById = index;
 
       worldContext.pack.cells = {
         i: [0, 1, 2],
@@ -1718,8 +1691,7 @@ describe("MarketsModule", () => {
       setMarkets([market1]);
       const index: Market[] = [];
       index[market1.i] = market1;
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = index;
+      marketsModule.marketById = index;
 
       worldContext.pack.cells = {
         i: [0, 1],
@@ -1740,8 +1712,7 @@ describe("MarketsModule", () => {
       const good = getGoods()[0];
       const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: {} };
       setMarkets([market1]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market1];
+      marketsModule.marketById = [market1, market1];
       worldContext.pack.burgs = [
         { i: 0 } as Burg,
         { i: 1, market: 1, x: 0, y: 0 } as Burg,
@@ -1812,8 +1783,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 0, price: 10 } },
         marketTreasury: { balance: 100 }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market1, market1];
+      marketsModule.marketById = [market1, market1];
       setMarkets([market1]);
       const burg: Burg = { i: 1, market: 1, state: 1 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -1839,8 +1809,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 0, price: 10 } },
         marketTreasury: { balance: 0 }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1 } as unknown as Burg;
 
@@ -1857,8 +1826,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 0, price: 10 } },
         marketTreasury: { balance: 100 }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1 } as unknown as Burg;
 
@@ -1877,8 +1845,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 0, price: 10 } },
         marketTreasury: { balance: 0 }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1, treasury: 0 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -1925,8 +1892,7 @@ describe("MarketsModule", () => {
           claims: { ruralGoods: 80, craft: { 1: { 0: [4, 40] } } }
         }
       };
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [market, market];
+      marketsModule.marketById = [market, market];
       setMarkets([market]);
       const burg: Burg = { i: 1, market: 1, treasury: 0 } as unknown as Burg;
       worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg];
@@ -1971,8 +1937,7 @@ describe("MarketsModule", () => {
       setMarkets([destination]);
       setGoods([ore]);
       vi.mocked(Goods.get).mockImplementation((id: number) => (id === ore.i ? ore : undefined));
-      // biome-ignore lint/complexity/useLiteralKeys: emulate a loaded map before Markets.sync()
-      marketsModule["marketById"] = [];
+      marketsModule.marketById = [];
 
       expect(marketsModule.addMineSupply(4, 4, 2.5)).toBe(2.5);
       expect(destination.goods[4].stock).toBe(2.5);
@@ -2049,8 +2014,7 @@ describe("MarketsModule", () => {
       // biome-ignore lint/complexity/useLiteralKeys: private factory under test
       const markets = marketsModule["createMarkets"]() as Market[];
       setMarkets(markets);
-      // biome-ignore lint/complexity/useLiteralKeys: private expansion under test
-      const territories = marketsModule["expandMarkets"](markets) as Uint16Array;
+      const territories = expandMarkets(markets);
 
       const marketByBurg = Object.fromEntries(markets.map(market => [market.centerBurgId, market.i]));
       expect(territories[0]).toBe(marketByBurg[1]);
@@ -2149,8 +2113,7 @@ describe("MarketsModule", () => {
         goods: { 0: { stock: 0, price: 20 } }
       };
       setMarkets([market1, market2]);
-      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
-      marketsModule["marketById"] = [];
+      marketsModule.marketById = [];
       marketsModule.sync();
 
       marketsModule.runGlobalTrade();
@@ -2208,8 +2171,7 @@ describe("MarketsModule shipbuilding material consumption", () => {
       }
     };
     setMarkets([market]);
-    // biome-ignore lint/complexity/useLiteralKeys: public consumption is tested against a controlled market index
-    marketsModule["marketById"] = [market, market];
+    marketsModule.marketById = [market, market];
   });
 
   afterEach(() => {
@@ -2367,8 +2329,7 @@ describe("MarketsModule shipbuilding material consumption", () => {
   });
 
   it("resolves a loaded market before the transient market index is synchronized", () => {
-    // biome-ignore lint/complexity/useLiteralKeys: emulate a loaded map before Markets.sync()
-    marketsModule["marketById"] = [];
+    marketsModule.marketById = [];
 
     expect(marketsModule.tryConsumeShipbuildingMaterials(1, { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 })).toEqual({
       status: "fulfilled"
@@ -2378,11 +2339,11 @@ describe("MarketsModule shipbuilding material consumption", () => {
 });
 
 describe("MarketsModule craft calibration demand", () => {
-  let marketsModule: MarketsModule;
+  let _marketsModule: MarketsModule;
 
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    marketsModule = new MarketsModule();
+    _marketsModule = new MarketsModule();
     worldContext.options = { gunpowderEraEnabled: true } as typeof worldContext.options;
     setEconomyCalibrationState({ applyCalibration: false });
   });
@@ -2396,8 +2357,7 @@ describe("MarketsModule craft calibration demand", () => {
     const wood = { i: 1, name: "Wood", demandCoverage: { utilities: 1 } } as Good;
     const barrels = { i: 2, name: "Barrels", demandCoverage: { utilities: 1 } } as Good;
     const goods = [wood, barrels];
-    // biome-ignore lint/complexity/useLiteralKeys: private collector
-    const off = marketsModule["collectConsumerDemand"](goods);
+    const off = collectConsumerDemand(goods);
     expect(off[2]).toBeCloseTo(off[1]);
     expect(off[2]).toBeCloseTo(DEMAND_TARGET_FACTORS.utilities / 2);
   });
@@ -2406,8 +2366,7 @@ describe("MarketsModule craft calibration demand", () => {
     const wood = { i: 1, name: "Wood", demandCoverage: { utilities: 1 } } as Good;
     const barrels = { i: 2, name: "Barrels", demandCoverage: { utilities: 1 } } as Good;
     setEconomyCalibrationState({ applyCalibration: true });
-    // biome-ignore lint/complexity/useLiteralKeys: private collector
-    const on = marketsModule["collectConsumerDemand"]([wood, barrels]);
+    const on = collectConsumerDemand([wood, barrels]);
     expect(on[2]).toBe(0);
     expect(on[1]).toBeCloseTo(DEMAND_TARGET_FACTORS.utilities);
   });
@@ -2436,12 +2395,10 @@ describe("MarketsModule craft calibration demand", () => {
     try {
       const consumer: number[] = [];
       consumer[10] = 1;
-      // biome-ignore lint/complexity/useLiteralKeys: private collector
-      const off = marketsModule["collectIndustrialDemand"]([beer], consumer);
+      const off = collectIndustrialDemand([beer], consumer);
       expect(off[2]).toBeCloseTo(0.32);
       setEconomyCalibrationState({ applyCalibration: true });
-      // biome-ignore lint/complexity/useLiteralKeys: private collector
-      const on = marketsModule["collectIndustrialDemand"]([beer], consumer);
+      const on = collectIndustrialDemand([beer], consumer);
       expect(on[2]).toBeCloseTo(0.08);
     } finally {
       if (previousGet) vi.mocked(Goods.get).mockImplementation(previousGet);
@@ -2504,7 +2461,7 @@ describe("uneaten live animals", () => {
     const market = { i: 1, goods: { 1: { stock: 1, price: 10 } }, rawGoodDemand: { 1: 2 } } as unknown as Market;
     const take = (offered: number) =>
       // biome-ignore lint/complexity/useLiteralKeys: private intake
-      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+      new MarketsModule().ruralIntake["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
     const room = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - 1;
     expect(take(50)).toBeCloseTo(room, 8);
     expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(50 - room, 4);
@@ -2530,7 +2487,7 @@ describe("uneaten live animals", () => {
     } as unknown as Market;
     const take = (offered: number) =>
       // biome-ignore lint/complexity/useLiteralKeys: private intake
-      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+      new MarketsModule().ruralIntake["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
     const keep = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
     const taken = take(50);
     expect(market.marketTreasury?.balance).toBeCloseTo(1000 - taken * 10 * FARMGATE_PRICE_SHARE, 2);
@@ -2579,23 +2536,16 @@ describe("shared clothing trade demand", () => {
       { i: 1, centerBurgId: 1, color: "", goods: { 1: { stock: 0, price: 8 }, 2: { stock: 0, price: 130 } } }
     ]);
     setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 0 }]);
-    const market = new MarketsModule() as unknown as {
-      calculateGoodDemand(
-        good: Good,
-        urban: number,
-        textile: number,
-        consumer: number,
-        industrial: number,
-        price: number,
-        marketId: number
-      ): number;
-    };
-    expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBe(0);
-    expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBe(0);
+    const market = new MarketsModule();
+    expect(calculateGoodDemand(market, blankets, 10, 10, 0, 0, 8, 1)).toBe(0);
+    expect(calculateGoodDemand(market, garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBe(0);
     // A purse that pays for the wardrobes and the blankets both.
     setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 10_000 }]);
-    expect(market.calculateGoodDemand(blankets, 10, 10, 0, 0, 8, 1)).toBeCloseTo(((10_000 / 5) * 2) / 8 / 100 / 12, 10);
-    expect(market.calculateGoodDemand(garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBeCloseTo(
+    expect(calculateGoodDemand(market, blankets, 10, 10, 0, 0, 8, 1)).toBeCloseTo(
+      ((10_000 / 5) * 2) / 8 / 100 / 12,
+      10
+    );
+    expect(calculateGoodDemand(market, garments, 10, 10, DEMAND_TARGET_FACTORS.clothing, 0, 130, 1)).toBeCloseTo(
       (10 * getWardrobesPerPersonYear().total) / 12,
       10
     );
@@ -2614,17 +2564,14 @@ describe("shared clothing trade demand", () => {
     });
     const garments = good(1, "Garments");
     const linen = good(2, "Linen Garments");
-    const market = new MarketsModule() as unknown as {
-      collectConsumerDemand(goods: Good[]): number[];
-      calculateGoodDemand(good: Good, urban: number, textile: number, consumer: number, industrial: number): number;
-    };
+    const market = new MarketsModule();
     setGoods([garments]);
-    const before = market.calculateGoodDemand(garments, 10, 100, market.collectConsumerDemand([garments])[1], 0);
+    const before = calculateGoodDemand(market, garments, 10, 100, collectConsumerDemand([garments])[1], 0);
     const wool = good(3, "Wool Garments");
     setGoods([garments, linen, wool]);
-    const factors = market.collectConsumerDemand([garments, linen, wool]);
+    const factors = collectConsumerDemand([garments, linen, wool]);
     const after = [garments, linen, wool].reduce(
-      (sum, g) => sum + market.calculateGoodDemand(g, 10, 100, factors[g.i], 0),
+      (sum, g) => sum + calculateGoodDemand(market, g, 10, 100, factors[g.i], 0),
       0
     );
     expect(after).toBeCloseTo(before, 10);

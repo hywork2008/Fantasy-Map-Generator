@@ -11,7 +11,8 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
-import { millCountsForBurg, settleMilling, WINDMILL_REFERENCE_WORKING_SHARE } from "./millCapacity";
+import { millCountsForBurg, settleMilling } from "./millCapacity";
+import { WINDMILL_REFERENCE_WORKING_SHARE } from "./townMills";
 
 const windmillFraction = vi.hoisted(() => ({ value: 0.5 }));
 vi.mock("@/extensions/hostCore", async importOriginal => ({

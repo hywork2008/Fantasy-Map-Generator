@@ -1,5 +1,5 @@
+import { addCraftClaim } from "./marketClaims";
 import type { Market } from "./marketTypes";
-import { addCraftClaim } from "./payables";
 
 /**
  * Takes `units` of a good out of the market's consignment from its towns without paying for them:

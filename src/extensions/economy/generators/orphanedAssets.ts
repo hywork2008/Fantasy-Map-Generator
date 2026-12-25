@@ -1,6 +1,6 @@
 /**
  * Who takes over what a removed town, state or province held (docs/plan/economy/orphaned-asset-attribution.md §2, §3.4,
- * §4 items 2 and 4; settlement-remaining-tasks.md T24). The editor removes these records (worldRuntime.ts removeBurg,
+ * §4 items 2 and 4; settlement-remaining-tasks.md T24). The editor removes these records (runtime/worldCommands: removeBurg,
  * removeState, mergeStates, removeEntity "province"); the economy hands over their money and debts first, inside the
  * same commit (CoreRemovalHandler), so nothing is lost and nothing lies dead on a removed record.
  *

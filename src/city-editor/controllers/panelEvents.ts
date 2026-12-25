@@ -1,3 +1,6 @@
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
+import type { ToolPaletteUi } from "@/city-editor/components/toolPalette";
 import { orientTempleHybrid } from "@/city-editor/generators/civicPlacement";
 import { setBuildingPattern } from "@/city-editor/generators/fabricDistricts";
 import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
@@ -26,84 +29,89 @@ import { formatDistance } from "@/city-editor/utils/editorUnits";
 import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 export interface PanelEventsContext {
+  toolUi: Pick<
+    ToolPaletteUi,
+    "landmarkSelect" | "landmarkAngle" | "landmarkFile" | "shipSelect" | "shipSizeInput" | "shipAngle"
+  >;
+  documentUi: Pick<
+    DocumentPanelUi,
+    | "hexSizeInput"
+    | "hexSizeValue"
+    | "gridKindSelect"
+    | "syncGridKindUi"
+    | "showLabelsInput"
+    | "brushSizeInput"
+    | "brushSizeValue"
+    | "eraseTargetInput"
+    | "junctionMaxGapInput"
+    | "junctionMaxGapValue"
+    | "gridEvoSlider"
+  >;
+  generationUi: Pick<
+    GenerationPanelUi,
+    | "currentBuildingPatternSelect"
+    | "historicalPeriodSelect"
+    | "layoutSelect"
+    | "buildingPatternSelect"
+    | "coastSelect"
+    | "seaWallSelect"
+    | "wallMaterialSelect"
+    | "riversSelect"
+    | "riverPlacementSelect"
+    | "stageSlider"
+    | "setStageStep"
+    | "urbanNPatchesInput"
+    | "urbanCoreModeSelect"
+    | "walledShareInput"
+    | "townWallBuildOrderSelect"
+    | "townWallRingsSelect"
+    | "inferredHistoryWalls"
+    | "farNodeSelect"
+    | "syncBearingsRow"
+    | "bearingsInput"
+    | "renderQualitySelect"
+    | "seedInput"
+  >;
+
   scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
-  landmarkSelect: HTMLSelectElement;
   interaction: InteractionState;
   refresh: () => void;
-  landmarkAngle: HTMLInputElement;
   updateLandmarkPreview: () => void;
-  landmarkFile: HTMLInputElement;
   documents: DocumentsState;
   commit: (next: CityDocument, label?: string) => void;
   showNotice: (value: string, redraw?: boolean) => void;
-  shipSelect: HTMLSelectElement;
-  shipSizeInput: HTMLInputElement;
   updateShipPreview: () => void;
-  shipAngle: HTMLInputElement;
-  hexSizeInput: HTMLInputElement;
-  hexSizeValue: HTMLSpanElement;
-  gridKindSelect: HTMLSelectElement;
-  syncGridKindUi: () => void;
-  showLabelsInput: HTMLInputElement;
   display: DisplayState;
   redrawMap: () => void;
-  brushSizeInput: HTMLInputElement;
-  brushSizeValue: HTMLSpanElement;
   brushSizeText: () => string;
   updateWardBrushPreview: (event?: PointerEvent) => void;
-  eraseTargetInput: HTMLSelectElement;
-  junctionMaxGapInput: HTMLInputElement;
-  junctionMaxGapValue: HTMLSpanElement;
   refreshJunctionGapScale: () => void;
-  gridEvoSlider: HTMLInputElement;
   generation: GenerationState;
   syncGridEvoUi: () => void;
-  currentBuildingPatternSelect: HTMLSelectElement;
   syncGenerateControls: () => void;
-  historicalPeriodSelect: HTMLSelectElement;
-  layoutSelect: HTMLSelectElement;
-  buildingPatternSelect: HTMLSelectElement;
-  coastSelect: HTMLSelectElement;
-  seaWallSelect: HTMLSelectElement;
-  wallMaterialSelect: HTMLSelectElement;
-  riversSelect: HTMLSelectElement;
-  riverPlacementSelect: HTMLSelectElement;
-  stageSlider: HTMLInputElement;
-  setStageStep: (step: number) => void;
-  urbanNPatchesInput: HTMLInputElement;
-  urbanCoreModeSelect: HTMLSelectElement;
   rerunLastStage: () => void;
-  walledShareInput: HTMLInputElement;
-  townWallBuildOrderSelect: HTMLSelectElement;
   syncStageUi: (step: number) => void;
-  townWallRingsSelect: HTMLSelectElement;
-  inferredHistoryWalls: () => { townWallRings: "single" | "double"; walledAreaShare: number } | null;
-  farNodeSelect: HTMLSelectElement;
-  syncBearingsRow: () => void;
-  bearingsInput: HTMLInputElement;
-  renderQualitySelect: HTMLSelectElement;
-  seedInput: HTMLInputElement;
   runCompleteGeneration: () => void;
 }
 export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) {
   switch (binding) {
     case "landmarkSelect:change": {
-      ctx.scope.listen(ctx.landmarkSelect, "change", () => {
-        ctx.interaction.landmarkAssetId = ctx.landmarkSelect.value;
+      ctx.scope.listen(ctx.toolUi.landmarkSelect, "change", () => {
+        ctx.interaction.landmarkAssetId = ctx.toolUi.landmarkSelect.value;
         ctx.refresh();
       });
       break;
     }
     case "landmarkAngle:change": {
-      ctx.scope.listen(ctx.landmarkAngle, "change", () => {
-        ctx.interaction.landmarkRotationDegrees = Number(ctx.landmarkAngle.value) || 0;
+      ctx.scope.listen(ctx.toolUi.landmarkAngle, "change", () => {
+        ctx.interaction.landmarkRotationDegrees = Number(ctx.toolUi.landmarkAngle.value) || 0;
         ctx.updateLandmarkPreview();
       });
       break;
     }
     case "landmarkFile:change": {
-      ctx.scope.listen(ctx.landmarkFile, "change", () => {
-        const file = ctx.landmarkFile.files?.[0];
+      ctx.scope.listen(ctx.toolUi.landmarkFile, "change", () => {
+        const file = ctx.toolUi.landmarkFile.files?.[0];
         if (!file) return;
         void file.text().then(source => {
           if (!ctx.scope.active) return;
@@ -139,84 +147,84 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "shipSelect:change": {
-      ctx.scope.listen(ctx.shipSelect, "change", () => {
-        ctx.interaction.shipType = ctx.shipSelect.value as ShipType;
+      ctx.scope.listen(ctx.toolUi.shipSelect, "change", () => {
+        ctx.interaction.shipType = ctx.toolUi.shipSelect.value as ShipType;
         ctx.interaction.shipSizeMeters = SHIP_SPECS[ctx.interaction.shipType].defaultSizeMeters;
-        ctx.shipSizeInput.value = String(ctx.interaction.shipSizeMeters);
+        ctx.toolUi.shipSizeInput.value = String(ctx.interaction.shipSizeMeters);
         ctx.updateShipPreview();
         ctx.refresh();
       });
       break;
     }
     case "shipSizeInput:input": {
-      ctx.scope.listen(ctx.shipSizeInput, "input", () => {
+      ctx.scope.listen(ctx.toolUi.shipSizeInput, "input", () => {
         ctx.interaction.shipSizeMeters =
-          Number(ctx.shipSizeInput.value) || SHIP_SPECS[ctx.interaction.shipType].defaultSizeMeters;
+          Number(ctx.toolUi.shipSizeInput.value) || SHIP_SPECS[ctx.interaction.shipType].defaultSizeMeters;
         ctx.updateShipPreview();
       });
       break;
     }
     case "shipAngle:input": {
-      ctx.scope.listen(ctx.shipAngle, "input", () => {
-        ctx.interaction.shipAngleDegrees = Number(ctx.shipAngle.value) || 0;
+      ctx.scope.listen(ctx.toolUi.shipAngle, "input", () => {
+        ctx.interaction.shipAngleDegrees = Number(ctx.toolUi.shipAngle.value) || 0;
         ctx.updateShipPreview();
       });
       break;
     }
     case "hexSizeInput:input": {
-      ctx.scope.listen(ctx.hexSizeInput, "input", () => {
-        ctx.documents.hexSizeMeters = Number(ctx.hexSizeInput.value);
-        ctx.hexSizeValue.textContent = formatDistance(ctx.documents.hexSizeMeters);
+      ctx.scope.listen(ctx.documentUi.hexSizeInput, "input", () => {
+        ctx.documents.hexSizeMeters = Number(ctx.documentUi.hexSizeInput.value);
+        ctx.documentUi.hexSizeValue.textContent = formatDistance(ctx.documents.hexSizeMeters);
       });
       break;
     }
     case "gridKindSelect:change": {
-      ctx.scope.listen(ctx.gridKindSelect, "change", () => {
-        ctx.documents.gridKind = ctx.gridKindSelect.value as GridKind;
-        ctx.syncGridKindUi();
+      ctx.scope.listen(ctx.documentUi.gridKindSelect, "change", () => {
+        ctx.documents.gridKind = ctx.documentUi.gridKindSelect.value as GridKind;
+        ctx.documentUi.syncGridKindUi();
       });
       break;
     }
     case "showLabelsInput:change": {
-      ctx.scope.listen(ctx.showLabelsInput, "change", () => {
-        ctx.display.showSelectionLabels = ctx.showLabelsInput.checked;
+      ctx.scope.listen(ctx.documentUi.showLabelsInput, "change", () => {
+        ctx.display.showSelectionLabels = ctx.documentUi.showLabelsInput.checked;
         ctx.redrawMap();
       });
       break;
     }
     case "brushSizeInput:input": {
-      ctx.scope.listen(ctx.brushSizeInput, "input", () => {
-        ctx.interaction.brushSizeCells = Number(ctx.brushSizeInput.value);
-        ctx.brushSizeValue.textContent = ctx.brushSizeText();
+      ctx.scope.listen(ctx.documentUi.brushSizeInput, "input", () => {
+        ctx.interaction.brushSizeCells = Number(ctx.documentUi.brushSizeInput.value);
+        ctx.documentUi.brushSizeValue.textContent = ctx.brushSizeText();
         ctx.updateWardBrushPreview();
       });
       break;
     }
     case "eraseTargetInput:change": {
-      ctx.scope.listen(ctx.eraseTargetInput, "change", () => {
-        ctx.interaction.eraseTarget = ctx.eraseTargetInput.value as EraseTarget;
+      ctx.scope.listen(ctx.documentUi.eraseTargetInput, "change", () => {
+        ctx.interaction.eraseTarget = ctx.documentUi.eraseTargetInput.value as EraseTarget;
       });
       break;
     }
     case "junctionMaxGapInput:input": {
-      ctx.scope.listen(ctx.junctionMaxGapInput, "input", () => {
-        ctx.interaction.junctionMaxGapMeters = Number(ctx.junctionMaxGapInput.value);
-        ctx.junctionMaxGapValue.textContent = formatDistance(ctx.interaction.junctionMaxGapMeters);
+      ctx.scope.listen(ctx.documentUi.junctionMaxGapInput, "input", () => {
+        ctx.interaction.junctionMaxGapMeters = Number(ctx.documentUi.junctionMaxGapInput.value);
+        ctx.documentUi.junctionMaxGapValue.textContent = formatDistance(ctx.interaction.junctionMaxGapMeters);
         ctx.refreshJunctionGapScale();
       });
       break;
     }
     case "gridEvoSlider:input": {
-      ctx.scope.listen(ctx.gridEvoSlider, "input", () => {
-        ctx.generation.gridEvoIndex = Number(ctx.gridEvoSlider.value);
+      ctx.scope.listen(ctx.documentUi.gridEvoSlider, "input", () => {
+        ctx.generation.gridEvoIndex = Number(ctx.documentUi.gridEvoSlider.value);
         ctx.syncGridEvoUi();
         ctx.redrawMap();
       });
       break;
     }
     case "currentBuildingPatternSelect:change": {
-      ctx.scope.listen(ctx.currentBuildingPatternSelect, "change", () => {
-        const pattern = ctx.currentBuildingPatternSelect.value as "legacy" | "medieval";
+      ctx.scope.listen(ctx.generationUi.currentBuildingPatternSelect, "change", () => {
+        const pattern = ctx.generationUi.currentBuildingPatternSelect.value as "legacy" | "medieval";
         ctx.generation.generateSettings.buildingPattern = pattern;
         ctx.commit(
           setBuildingPattern(ctx.documents.documentState, pattern),
@@ -231,8 +239,9 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "historicalPeriodSelect:change": {
-      ctx.scope.listen(ctx.historicalPeriodSelect, "change", () => {
-        const period = ctx.historicalPeriodSelect.value as import("@/city-editor/types/document").HistoricalPeriod;
+      ctx.scope.listen(ctx.generationUi.historicalPeriodSelect, "change", () => {
+        const period = ctx.generationUi.historicalPeriodSelect
+          .value as import("@/city-editor/types/document").HistoricalPeriod;
         ctx.generation.generateSettings.historicalPeriod = period;
         const next = { ...ctx.documents.documentState, historicalPeriod: period };
         const plaza = next.elements.find(e => e.kind === "plaza");
@@ -251,22 +260,22 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "layoutSelect:change": {
-      ctx.scope.listen(ctx.layoutSelect, "change", () => {
-        const val = ctx.layoutSelect.value as CityLayout;
+      ctx.scope.listen(ctx.generationUi.layoutSelect, "change", () => {
+        const val = ctx.generationUi.layoutSelect.value as CityLayout;
         ctx.generation.generateSettings.layout = val;
         ctx.generation.generateSettings.config.layout = val;
       });
       break;
     }
     case "buildingPatternSelect:change": {
-      ctx.scope.listen(ctx.buildingPatternSelect, "change", () => {
+      ctx.scope.listen(ctx.generationUi.buildingPatternSelect, "change", () => {
         const currentStage = generationStages(ctx.generation.generateSettings).find(
           stage => stage.step === ctx.generation.currentStageStep
         );
-        const facilities = ctx.buildingPatternSelect.value === "medieval-facilities";
+        const facilities = ctx.generationUi.buildingPatternSelect.value === "medieval-facilities";
         ctx.generation.generateSettings.buildingPattern = facilities
           ? "medieval"
-          : (ctx.buildingPatternSelect.value as "legacy" | "medieval");
+          : (ctx.generationUi.buildingPatternSelect.value as "legacy" | "medieval");
         ctx.generation.generateSettings.facilityLayout = facilities ? "population" : undefined;
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
@@ -278,8 +287,8 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "coastSelect:change": {
-      ctx.scope.listen(ctx.coastSelect, "change", () => {
-        ctx.generation.generateSettings.config.coast = ctx.coastSelect.value as SiteConfig["coast"];
+      ctx.scope.listen(ctx.generationUi.coastSelect, "change", () => {
+        ctx.generation.generateSettings.config.coast = ctx.generationUi.coastSelect.value as SiteConfig["coast"];
         ctx.generation.generateSettings.config.rivers = riversForCount(
           ctx.generation.generateSettings.config,
           ctx.generation.generateSettings.config.rivers.length
@@ -288,33 +297,34 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "seaWallSelect:change": {
-      ctx.scope.listen(ctx.seaWallSelect, "change", () => {
-        ctx.generation.generateSettings.config.wall.coast = ctx.seaWallSelect.value as WallCoastChoice;
+      ctx.scope.listen(ctx.generationUi.seaWallSelect, "change", () => {
+        ctx.generation.generateSettings.config.wall.coast = ctx.generationUi.seaWallSelect.value as WallCoastChoice;
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
       });
       break;
     }
     case "wallMaterialSelect:change": {
-      ctx.scope.listen(ctx.wallMaterialSelect, "change", () => {
-        ctx.generation.generateSettings.config.wall.material = ctx.wallMaterialSelect.value as WallMaterialChoice;
+      ctx.scope.listen(ctx.generationUi.wallMaterialSelect, "change", () => {
+        ctx.generation.generateSettings.config.wall.material = ctx.generationUi.wallMaterialSelect
+          .value as WallMaterialChoice;
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
       });
       break;
     }
     case "riversSelect:change": {
-      ctx.scope.listen(ctx.riversSelect, "change", () => {
+      ctx.scope.listen(ctx.generationUi.riversSelect, "change", () => {
         ctx.generation.generateSettings.config.rivers = riversForCount(
           ctx.generation.generateSettings.config,
-          Number(ctx.riversSelect.value)
+          Number(ctx.generationUi.riversSelect.value)
         );
       });
       break;
     }
     case "riverPlacementSelect:change": {
-      ctx.scope.listen(ctx.riverPlacementSelect, "change", () => {
-        ctx.generation.generateSettings.riverPlacement = ctx.riverPlacementSelect
+      ctx.scope.listen(ctx.generationUi.riverPlacementSelect, "change", () => {
+        ctx.generation.generateSettings.riverPlacement = ctx.generationUi.riverPlacementSelect
           .value as GenerationSettings["riverPlacement"];
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
@@ -322,23 +332,23 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "stageSlider:input": {
-      ctx.scope.listen(ctx.stageSlider, "input", () => {
-        const step = Number(ctx.stageSlider.value);
-        ctx.setStageStep(step);
+      ctx.scope.listen(ctx.generationUi.stageSlider, "input", () => {
+        const step = Number(ctx.generationUi.stageSlider.value);
+        ctx.generationUi.setStageStep(step);
       });
       break;
     }
     case "urbanNPatchesInput:change": {
-      ctx.scope.listen(ctx.urbanNPatchesInput, "change", () => {
-        const raw = ctx.urbanNPatchesInput.value.trim();
+      ctx.scope.listen(ctx.generationUi.urbanNPatchesInput, "change", () => {
+        const raw = ctx.generationUi.urbanNPatchesInput.value.trim();
         if (raw === "") {
           ctx.generation.generateSettings.urbanNPatches = undefined;
           return;
         }
         const n = Math.round(Number(raw));
         if (!Number.isFinite(n) || n < 1) {
-          ctx.urbanCoreModeSelect.value = ctx.generation.generateSettings.urbanCoreMode ?? "legacy";
-          ctx.urbanNPatchesInput.value =
+          ctx.generationUi.urbanCoreModeSelect.value = ctx.generation.generateSettings.urbanCoreMode ?? "legacy";
+          ctx.generationUi.urbanNPatchesInput.value =
             ctx.generation.generateSettings.urbanNPatches != null
               ? String(ctx.generation.generateSettings.urbanNPatches)
               : "";
@@ -349,8 +359,10 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "urbanCoreModeSelect:change": {
-      ctx.scope.listen(ctx.urbanCoreModeSelect, "change", () => {
-        ctx.generation.generateSettings.urbanCoreMode = ctx.urbanCoreModeSelect.value as "legacy" | "compact";
+      ctx.scope.listen(ctx.generationUi.urbanCoreModeSelect, "change", () => {
+        ctx.generation.generateSettings.urbanCoreMode = ctx.generationUi.urbanCoreModeSelect.value as
+          | "legacy"
+          | "compact";
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
         ctx.generation.completeResultSettings = null;
@@ -359,12 +371,12 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "walledShareInput:change": {
-      ctx.scope.listen(ctx.walledShareInput, "change", () => {
-        const raw = ctx.walledShareInput.value.trim();
+      ctx.scope.listen(ctx.generationUi.walledShareInput, "change", () => {
+        const raw = ctx.generationUi.walledShareInput.value.trim();
         const n = Number(raw);
         if (!raw) ctx.generation.generateSettings.walledAreaShare = undefined;
         else if (Number.isFinite(n) && n >= 5 && n <= 100) ctx.generation.generateSettings.walledAreaShare = n / 100;
-        ctx.walledShareInput.value =
+        ctx.generationUi.walledShareInput.value =
           ctx.generation.generateSettings.walledAreaShare === undefined
             ? ""
             : String(ctx.generation.generateSettings.walledAreaShare * 100);
@@ -372,9 +384,9 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "townWallBuildOrderSelect:change": {
-      ctx.scope.listen(ctx.townWallBuildOrderSelect, "change", () => {
+      ctx.scope.listen(ctx.generationUi.townWallBuildOrderSelect, "change", () => {
         ctx.generation.generateSettings.townWallBuildOrder =
-          ctx.townWallBuildOrderSelect.value === "inner-first" ? "inner-first" : undefined;
+          ctx.generationUi.townWallBuildOrderSelect.value === "inner-first" ? "inner-first" : undefined;
         delete ctx.generation.generateSettings.townWallDefensePolicy;
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
@@ -384,12 +396,12 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "townWallRingsSelect:change": {
-      ctx.scope.listen(ctx.townWallRingsSelect, "change", () => {
-        const value = ctx.townWallRingsSelect.value;
+      ctx.scope.listen(ctx.generationUi.townWallRingsSelect, "change", () => {
+        const value = ctx.generationUi.townWallRingsSelect.value;
         ctx.generation.generateSettings.townWallRings =
-          value === "single" ? (ctx.inferredHistoryWalls() ? "single" : undefined) : "double";
+          value === "single" ? (ctx.generationUi.inferredHistoryWalls() ? "single" : undefined) : "double";
         ctx.generation.generateSettings.innerWallState = value === "razed" ? "razed" : undefined;
-        ctx.townWallBuildOrderSelect.disabled = value === "single";
+        ctx.generationUi.townWallBuildOrderSelect.disabled = value === "single";
         ctx.generation.completeResult = null;
         clearGenerationPreviewCache();
         ctx.generation.completeResultSettings = null;
@@ -398,39 +410,40 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
       break;
     }
     case "farNodeSelect:change": {
-      ctx.scope.listen(ctx.farNodeSelect, "change", () => {
-        ctx.generation.streets.farNode = ctx.farNodeSelect.value as FarNodeMode;
-        ctx.syncBearingsRow();
+      ctx.scope.listen(ctx.generationUi.farNodeSelect, "change", () => {
+        ctx.generation.streets.farNode = ctx.generationUi.farNodeSelect.value as FarNodeMode;
+        ctx.generationUi.syncBearingsRow();
       });
       break;
     }
     case "bearingsInput:change": {
-      ctx.scope.listen(ctx.bearingsInput, "change", () => {
-        const parsed = ctx.bearingsInput.value
+      ctx.scope.listen(ctx.generationUi.bearingsInput, "change", () => {
+        const parsed = ctx.generationUi.bearingsInput.value
           .split(/[,\s]+/)
           .map(s => Number(s))
           .filter(n => Number.isFinite(n));
         ctx.generation.streets.manualBearings = parsed.length ? parsed.map(n => ((n % 360) + 360) % 360) : undefined;
-        ctx.bearingsInput.value = ctx.generation.streets.manualBearings?.map(n => String(n)).join(", ") ?? "";
+        ctx.generationUi.bearingsInput.value =
+          ctx.generation.streets.manualBearings?.map(n => String(n)).join(", ") ?? "";
       });
       break;
     }
     case "renderQualitySelect:change": {
-      ctx.scope.listen(ctx.renderQualitySelect, "change", () => ctx.redrawMap());
+      ctx.scope.listen(ctx.generationUi.renderQualitySelect, "change", () => ctx.redrawMap());
       break;
     }
     case "seedInput:input": {
-      ctx.scope.listen(ctx.seedInput, "input", () => {
-        ctx.generation.generateSeed = ctx.seedInput.value;
+      ctx.scope.listen(ctx.generationUi.seedInput, "input", () => {
+        ctx.generation.generateSeed = ctx.generationUi.seedInput.value;
       });
       break;
     }
     case "seedInput:keydown": {
-      ctx.scope.listen(ctx.seedInput, "keydown", event => {
+      ctx.scope.listen(ctx.generationUi.seedInput, "keydown", event => {
         if (event.key !== "Enter") return;
         event.preventDefault();
         if (!ctx.generation.generateSeed.trim()) ctx.generation.generateSeed = randomSeed();
-        ctx.seedInput.value = ctx.generation.generateSeed;
+        ctx.generationUi.seedInput.value = ctx.generation.generateSeed;
         ctx.runCompleteGeneration();
       });
       break;

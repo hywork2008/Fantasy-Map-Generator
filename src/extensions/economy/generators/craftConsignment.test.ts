@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
+import { craftClaims } from "./marketClaims";
 import type { Market } from "./marketTypes";
-import { craftClaims } from "./payables";
 
 const BEER = 7;
 

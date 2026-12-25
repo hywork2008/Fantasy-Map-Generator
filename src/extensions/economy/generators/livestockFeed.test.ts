@@ -37,7 +37,7 @@ import { getMilkOutput } from "./dairy";
 import { getDomesticatedCarryingCapacity } from "./faunaPopulation";
 import { getRuralNeedLots } from "./foodConstants";
 import { WAIN_KG } from "./goodMeasureCatalog";
-import { type Good, Goods } from "./goods-generator";
+import { Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { getGrazedCarryingCapacity } from "./husbandry";
 import {
@@ -68,6 +68,7 @@ import {
 } from "./livestockFeedState";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
 import { FALLOW_GRAZING_DM_KG_PER_HA } from "./livestockHerdTargetPolicy";
+import { calculateGoodDemand } from "./markets/marketDemand";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
 import { MilitaryResources } from "./militaryResources";
@@ -276,26 +277,19 @@ describe("physical livestock feed budget", () => {
         unmetDemand: {}
       }
     ]);
-    const demand = Markets as unknown as {
-      calculateGoodDemand(
-        good: Good,
-        urban: number,
-        textile: number,
-        consumer: number,
-        industrial: number,
-        price: number,
-        marketId: number
-      ): number;
-    };
     const season = (price: number) => getFodderSeasonDemandLots(market, price);
     // Farm need plus the army's monthly ration of 10, with no hay cut recorded yet.
     expect(season(fodder.value)).toBeGreaterThan(10);
-    expect(demand.calculateGoodDemand(fodder, 10, 10, 0.4, 0.2, fodder.value, 1)).toBeCloseTo(season(fodder.value) + 6);
-    expect(demand.calculateGoodDemand(fodder, 10, 10, 0.4, 0.2, fodder.value * 2, 1)).toBeCloseTo(
+    expect(calculateGoodDemand(Markets, fodder, 10, 10, 0.4, 0.2, fodder.value, 1)).toBeCloseTo(
+      season(fodder.value) + 6
+    );
+    expect(calculateGoodDemand(Markets, fodder, 10, 10, 0.4, 0.2, fodder.value * 2, 1)).toBeCloseTo(
       season(fodder.value * 2) + 3
     );
     fodder.demandCoverage = {};
-    expect(demand.calculateGoodDemand(fodder, 10, 10, 0, 0, fodder.value * 2, 1)).toBeCloseTo(season(fodder.value * 2));
+    expect(calculateGoodDemand(Markets, fodder, 10, 10, 0, 0, fodder.value * 2, 1)).toBeCloseTo(
+      season(fodder.value * 2)
+    );
   });
 
   it("prices hay against what farms spend until the next cut, not one month or their whole need", () => {

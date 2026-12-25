@@ -14,20 +14,19 @@ import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
+import { DAYS_PER_YEAR, dailyNeedPerPerson, getBurgDailyNeed } from "./burgFoodNeed";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
-import { BURG_TARGET_RESERVE_DAYS, emptyFoodLedger, getStapleFoodGood } from "./foodProduction";
-import type { Good } from "./goods-generator";
-import { isGoodEnabled } from "./goods-generator";
+import { BURG_TARGET_RESERVE_DAYS } from "./foodProduction";
+import { type Good, isGoodEnabled } from "./goods-generator";
 import { granaryStock, recordAnnualGranaryDraw, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import {
   buildDietFormsRecord,
   type DietFormsRecord,
   getCropBreadShare,
-  homeQuernShare,
   openQuernRule,
   ruralDietForms,
   type TownDietForms,
@@ -35,19 +34,22 @@ import {
 } from "./grainDietForms";
 import { getHarvestBridgeReserve } from "./grainStorage";
 import { trackGranary } from "./granaryMoves";
-import { debitRuralHouseholdWealth } from "./householdWealth";
+import { getGranaryReserveMultiplier } from "./granaryReserve";
 import { getTemporaryLodgerPopulationPointsByBurg } from "./innStays";
 import { getParishAlms, rollParishAlms, spendParishAlms } from "./lordsDues";
 import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodMoney";
 import type { FoodLedger, Market } from "./marketTypes";
-import { grainPerFlourBatch, millersForSacks } from "./millCapacity";
+import { millersForSacks } from "./millCapacity";
 import { settlePayables } from "./payables";
 import { roundMarketPrice } from "./priceElasticity";
-import { getGranaryReserveMultiplier } from "./publicWorks";
+import { homeQuernShare } from "./quernRules";
 import { getTownRightOwner } from "./rightsOwnership";
 import { getRuralGrainDietShare } from "./ruralDiet";
+import { debitRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { drawStapleCropFood } from "./stapleCropInventory";
+import { emptyFoodLedger, getStapleFoodGood } from "./stapleFood";
 import { setStock } from "./stockMoves";
+import { grainPerFlourBatch } from "./townMills";
 import { getVillageMillStock, villageMillsAtWork } from "./villageMills";
 
 const STRESS_THRESHOLD = 0.05;
@@ -186,12 +188,6 @@ export function getStaplePriceMultiplier(coverage: number, seasonal = 1): number
     coverage < 1 ? kingLawMultiplier(1 - coverage) : pow(coverage, -1 / Math.abs(stapleSurplusElasticity));
   return minmax(multiplier * seasonal, staplePriceFloor, staplePriceCeiling);
 }
-const DAYS_PER_YEAR = 365.2425;
-
-/** A town person's daily grain (towns and their lodgers). */
-function dailyNeedPerPerson(): number {
-  return getTownNeedLots(getGrainRation()) / DAYS_PER_YEAR;
-}
 
 /** Draws up to `amount` from the ledger's stock, oldest bucket first. Returns the amount actually drawn. */
 function drawFromLedgerFifo(ledger: FoodLedger, amount: number): number {
@@ -222,20 +218,6 @@ function drawFromLedgerFifoNow(ledger: FoodLedger, amount: number): number {
   remaining -= fromAge0;
 
   return rn(amount - remaining, 2);
-}
-
-function getBurgDailyNeed(burg: Burg, populationRate: number, urbanization: number): number {
-  return (burg.population ?? 0) * populationRate * urbanization * dailyNeedPerPerson();
-}
-
-/** A town's food bill this month at its market's retail staple price (docs/plan/town-household-reserve.md). */
-export function getBurgMonthlyFoodBill(burg: Burg, market: Market): number {
-  const world = getWorldContext();
-  const staple = getStapleFoodGood();
-  const price = staple ? (market.goods[staple.i]?.price ?? 0) : 0;
-  if (!(price > 0)) return 0;
-  const need = getBurgDailyNeed(burg, world.populationRate ?? 1000, world.urbanization ?? 1) * (DAYS_PER_YEAR / 12);
-  return need * price;
 }
 
 function getTemporaryLodgerDailyNeed(populationPoints: number, populationRate: number, urbanization: number): number {

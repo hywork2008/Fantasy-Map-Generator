@@ -27,7 +27,7 @@ it("keeps the farmland snapshot in the completed result while earlier stages hid
     clearFailurePreview: vi.fn(),
     generationLog: { reset: vi.fn() },
     syncStageUi: vi.fn(),
-    stepStatus: document.createElement("output"),
+    generationUi: { stepStatus: document.createElement("output") },
     rebuildEditorIndexes: vi.fn(),
     showNotice: vi.fn(),
     redrawMap: vi.fn(),

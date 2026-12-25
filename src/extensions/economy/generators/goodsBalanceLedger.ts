@@ -15,12 +15,12 @@
 
 import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
-import { recordGlassDraw } from "./forestGlasshouses";
-import { recordTarDraw } from "./forestTarKilns";
+import { recordGlassDraw } from "./forestGlasshouseLedger";
+import { recordTarDraw } from "./forestTarKilnLedger";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import { isGoodEnabled, isMineOrFurnaceGood } from "./goods-generator";
 import { granaryStock, recordAnnualGoodFlow } from "./goodsAnnualBalance";
-import { recordAshUse } from "./hearthAsh";
+import { recordAshUse } from "./hearthAshLedger";
 import { recordLivestockLotFlow } from "./livestockLots";
 import {
   getCirculation,

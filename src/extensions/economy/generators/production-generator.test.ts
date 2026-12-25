@@ -28,12 +28,13 @@ import { type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
-import {
-  isGoodManufacturableInState,
-  ProductionModule,
-  settlePomaceWineMarketProcessing,
-  solveRuralBudgetScale
-} from "./production-generator";
+import { buildRemainingCalibratedLots } from "./production/burgProductionState";
+import { solveRuralBudgetScale } from "./production/householdPurchases";
+import { isGoodManufacturableInState } from "./production/manufacture";
+import { settlePomaceWineMarketProcessing } from "./production/pomaceWine";
+import { buildRecipesArray } from "./production/productionIndex";
+import { runWorkerLoop, settleCalibratedProduction } from "./production/workerLoop";
+import { ProductionModule } from "./production-generator";
 import type { ProductionConstraint, ProductionCycleDiagnostic } from "./productionDiagnostics";
 import type { MfgRecord, ProductionRecord } from "./productionRecordTypes";
 
@@ -87,13 +88,9 @@ describe("ProductionModule byproducts", () => {
       ] as Good[];
       setGoods(goods);
       Goods.sync();
-      const production = new ProductionModule() as unknown as { buildRecipesArray(goods: Good[]): { good: Good }[] };
-      expect(production.buildRecipesArray(goods).map(recipe => recipe.good.name)).toEqual(["Harness team"]);
+      expect(buildRecipesArray(goods).map(recipe => recipe.good.name)).toEqual(["Harness team"]);
       worldContext.options.winterLivestockSlaughter = "off";
-      expect(production.buildRecipesArray(goods).map(recipe => recipe.good.name)).toEqual([
-        "Preserved food",
-        "Harness team"
-      ]);
+      expect(buildRecipesArray(goods).map(recipe => recipe.good.name)).toEqual(["Preserved food", "Harness team"]);
     } finally {
       worldContext.options = previous;
     }
@@ -830,7 +827,6 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
   });
 
   type LoopHarness = {
-    runWorkerLoop(index: unknown, state: unknown): { total: number };
     makeProductionDecision: (...args: unknown[]) => unknown;
     executeManufacture: (...args: unknown[]) => { yieldLots: number; laborUsed: number };
   };
@@ -886,7 +882,8 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
       return action.good === work ? { yieldLots: 1, laborUsed: 1 } : { yieldLots: 0, laborUsed: 0 };
     };
 
-    const { total } = production.runWorkerLoop(
+    const { total } = runWorkerLoop(
+      production as never,
       { priorityGoods: [], productiveGoods: [failingGoal, missingInput, work] },
       {
         burg: { i: 0, cell: 0 },
@@ -927,7 +924,8 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     };
 
     // 5,000 people: 15 shoemakers a thousand, 75 people, 0.075 points; the stage stops at 1.5 times.
-    production.runWorkerLoop(
+    runWorkerLoop(
+      production as never,
       { priorityGoods: [], productiveGoods: [boots, perfume] },
       {
         burg: { i: 0, cell: 0, state: 0 },
@@ -970,7 +968,8 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     production.getVillageShoemakerLots = (_state, target) => (target.i === boots.i ? 75 : 0);
     production.getVillageShoemakerPoints = () => 0.01;
 
-    const usage = production.runWorkerLoop(
+    const usage = runWorkerLoop(
+      production as never,
       { priorityGoods: [], productiveGoods: [boots] },
       {
         burg: { i: 0, cell: 0, state: 0 },
@@ -1092,18 +1091,12 @@ describe("linen clothing preparation", () => {
     setMarkets([{ i: 1, centerBurgId: 1, goods: {}, merchantOrderLots: { 1: 4 } }] as never);
     Markets.sync();
     const planner = new ProductionModule() as unknown as {
-      worldContext: unknown;
       getUrbanPopulationOfMarket(id: number): number;
-      buildRemainingCalibratedLots(
-        burg: unknown,
-        population: number,
-        index: unknown,
-        marketId: number
-      ): { remainingCalibratedLots: Map<number, number> };
     };
     planner.getUrbanPopulationOfMarket = () => 10;
     setEconomyCalibrationState({ applyCalibration: true });
-    const { remainingCalibratedLots } = planner.buildRemainingCalibratedLots(
+    const { remainingCalibratedLots } = buildRemainingCalibratedLots(
+      planner as never,
       { i: 1 },
       5,
       { productiveGoods: goods },
@@ -1135,22 +1128,12 @@ describe("linen clothing preparation", () => {
       ])
     };
     const skipped = new Set<number>();
-    const planner = new ProductionModule() as unknown as {
-      settleCalibratedProduction(
-        state: unknown,
-        id: number,
-        lots: number,
-        labor: number,
-        calibrated: boolean,
-        skipped: Set<number>
-      ): void;
-    };
-    planner.settleCalibratedProduction(state, 2, 0.15, 0.1, true, skipped);
+    settleCalibratedProduction(state, 2, 0.15, 0.1, true, skipped);
     expect(state.remainingCalibratedLots.get(1)).toBeCloseTo(0.05, 10);
     expect(state.remainingCalibratedLots.get(2)).toBeCloseTo(0.05, 10);
     expect(state.remainingCalibratedLots.get(3)).toBe(0.2);
     expect(state.remainingCalibratedLots.get(4)).toBeCloseTo(0.05, 10);
-    planner.settleCalibratedProduction(state, 1, 0.05, 0.04, true, skipped);
+    settleCalibratedProduction(state, 1, 0.05, 0.04, true, skipped);
     expect(skipped.has(1)).toBe(true);
     expect(skipped.has(2)).toBe(true);
     expect(skipped.has(3)).toBe(false);

@@ -12,9 +12,11 @@ import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { settingText } from "./citySettings/settingFields";
+import { type SettingTabs, TERRAIN_KEYS, WALL_CASTLE_KEYS } from "./citySettings/settingTabs";
 import { createVectorCitySettingsPanel } from "./VectorCitySettingsPanel";
 
-const mount = (descriptor?: BurgSiteDescriptor) => {
+const mount = (descriptor?: BurgSiteDescriptor, tabs?: SettingTabs) => {
   const root = document.createElement("div"),
     panel = document.createElement("div");
   root.append(panel);
@@ -37,7 +39,8 @@ const mount = (descriptor?: BurgSiteDescriptor) => {
     input,
     () => history.document,
     (doc, label) => history.commit(doc, label),
-    () => changes++
+    () => changes++,
+    { tabs }
   );
   const field = <T extends HTMLElement>(key: string) => panel.querySelector<T>(`[data-city-setting="${key}"]`)!;
   const pick = (key: string, value: string) => {
@@ -47,6 +50,7 @@ const mount = (descriptor?: BurgSiteDescriptor) => {
     element.dispatchEvent(new Event("change"));
   };
   return {
+    panel,
     input,
     history,
     field,
@@ -443,6 +447,54 @@ describe("meshless city settings without the mesh editor", () => {
       expect(walls.disabled).toBe(false);
     } finally {
       ui.dispose();
+    }
+  });
+
+  it("puts every castle and wall setting in the Walls tab, and names only settings that exist", () => {
+    const tabs: SettingTabs = {
+      basic: document.createElement("div"),
+      terrain: document.createElement("div"),
+      walls: document.createElement("div")
+    };
+    const ui = mount(undefined, tabs);
+    try {
+      const keysOf = (tab: HTMLElement) =>
+        [...tab.querySelectorAll<HTMLElement>("[data-city-setting]")].map(element => element.dataset.citySetting!);
+      expect(keysOf(tabs.walls).sort()).toEqual([...WALL_CASTLE_KEYS].sort());
+      expect(keysOf(tabs.terrain).sort()).toEqual([...TERRAIN_KEYS].sort());
+      expect(keysOf(tabs.basic).filter(key => /^(castle|wall|citadel)/.test(key))).toEqual([]);
+    } finally {
+      ui.dispose();
+    }
+  });
+
+  it("gives every setting its own hint back when Terrain mode is left", () => {
+    const linked = fixture.descriptor as unknown as BurgSiteDescriptor;
+    for (const descriptor of [undefined, linked]) {
+      const ui = mount(descriptor);
+      try {
+        const states = () =>
+          [...ui.panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")].map(element => [
+            element.dataset.citySetting ?? element.className,
+            element.title,
+            element.disabled
+          ]);
+        const before = states(),
+          bearings = ui.field("approachBearings").title,
+          commerce = ui.field("approachCommerce").title;
+        // The first sync already keeps the hints the controls were made with.
+        expect(bearings).toBe(settingText("approachBearingsHint"));
+        expect(commerce).toBe(settingText("approachCommerceHint"));
+        ui.input.settings.mode = "terrain";
+        ui.refresh();
+        expect(ui.field("coast").title).toBe(settingText("terrainModeUnused"));
+        expect(ui.field("terrainRotation").title).toBe(settingText("terrainRotationHint"));
+        delete ui.input.settings.mode;
+        ui.refresh();
+        expect(states()).toEqual(before);
+      } finally {
+        ui.dispose();
+      }
     }
   });
 });

@@ -13,7 +13,7 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { facilityLand } from "./facilityLots";
+import { facilityLand } from "./facilityLand";
 import { MAP_MARGIN_METERS, PLOT_DEPTH, PLOT_WIDTH, YARD_MARGIN_METERS } from "./miningGround";
 import { vectorApproachBands } from "./suburbs";
 import { waterDistance } from "./urbanPacking";

@@ -9,7 +9,7 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { facilityLand } from "./facilityLots";
+import { facilityLand } from "./facilityLand";
 import { vectorApproachBands } from "./suburbs";
 import { vectorWorksHalf } from "./townExtent";
 

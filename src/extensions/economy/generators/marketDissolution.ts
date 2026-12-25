@@ -45,7 +45,6 @@ import { getFarmToolStock } from "./farmToolsDemand";
 import { reportGranary } from "./granaryMoves";
 import { getLivestockLotLedger } from "./livestockLots";
 import { parishPurseKey } from "./lordsDues";
-import type { Caravan, FoodLedger, Market, MarketTreasury } from "./marketTypes";
 import {
   claimsBy,
   dropKeyedClaim,
@@ -54,7 +53,8 @@ import {
   readClaim,
   writeClaim,
   writeKeyedClaim
-} from "./payables";
+} from "./marketClaims";
+import type { Caravan, FoodLedger, Market, MarketTreasury } from "./marketTypes";
 import { getLordPurses } from "./rightsOwnership";
 import { transferStapleCropShare } from "./stapleCropInventory";
 import { reportStockGone, setStock } from "./stockMoves";

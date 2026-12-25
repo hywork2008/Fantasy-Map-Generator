@@ -118,7 +118,7 @@ const LEGACY_FIELDS = {
 } as const satisfies Record<string, keyof MarketClaims>;
 
 /**
- * Moves a save's claims from the separate MarketTreasury fields into `claims` (payables.ts). A treasury without the
+ * Moves a save's claims from the separate MarketTreasury fields into `claims` (marketClaims.ts). A treasury without the
  * old fields is left as it is. An unpaid farmgate grain credit of 0 is not kept: it reads as 0 when absent.
  */
 export function migrateLegacyClaims(treasury: MarketTreasury): void {

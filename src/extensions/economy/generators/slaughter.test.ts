@@ -10,8 +10,8 @@ import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
-import { getRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   clearPrepaidStapleBills,
   getUrbanMeatKgPerPersonYear,

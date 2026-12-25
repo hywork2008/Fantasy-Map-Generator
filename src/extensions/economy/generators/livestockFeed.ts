@@ -20,13 +20,12 @@ import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
 import { getRuralNeedLots } from "./foodConstants";
-import { getStapleFoodGood, RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
+import { RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { HERD_MEAT_OFFTAKE } from "./herdDiet";
-import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import {
   calculateHusbandryDemand,
   getArableWinterFodderKg,
@@ -53,7 +52,9 @@ import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
+import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
+import { getStapleFoodGood } from "./stapleFood";
 import { postStock, setStock } from "./stockMoves";
 import { getWoolOutput } from "./woolProduction";
 
@@ -328,7 +329,7 @@ export function getFodderSeasonDemandLots(
 
 /**
  * Fodder price at which the season's demand meets `stockLots` in stock, as the monthly price pass
- * reckons it (markets-generator.ts `initializeMarketPrices`, without its smoothing from the last
+ * reckons it (markets/priceInitialization.ts `initializeMarketPrices`, without its smoothing from the last
  * price). Farm spending falls as the price rises, so it is iterated by geometric means.
  */
 export function getFodderClearingPrice(market: Market, stockLots: number): number {

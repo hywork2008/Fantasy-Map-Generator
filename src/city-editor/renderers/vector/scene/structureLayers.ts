@@ -1,0 +1,130 @@
+import * as THREE from "three";
+import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
+import { createDryBridge, createTownBridgesAt } from "@/city3d/three/bridgeMeshes";
+import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
+import { createTownRoads } from "@/city3d/three/roadMeshes";
+import { createStructureMassing } from "@/city3d/three/structureMeshes";
+import { createTownWallParts } from "@/city3d/three/townWallMeshes";
+import type { VectorRenderData } from "../renderDataTypes";
+import type { SceneContext, VectorSceneLayer } from "./sceneContext";
+
+// The mesh editor's land lies at LAND_Y and its water at WATER_Y; here the land is at the datum.
+const LEVEL_GROUND = { heightAt: () => LAND_Y, surfaceAt: () => LAND_Y };
+
+type StructureOwner = NonNullable<VectorRenderData["structures"]>[number];
+
+/** Walls, towers, gates and bridges use the mesh editor's structure massing, one group per owner for picking. */
+export function addStructures(ctx: SceneContext): void {
+  const { data, layer } = ctx;
+  for (const owner of data.structures ?? []) {
+    if (!owner.parts.length) continue;
+    layer(
+      `structure:${owner.owner}`,
+      [
+        owner,
+        data.wallProfile,
+        data.wallPeriod,
+        !!data.terrain,
+        data.terrain ? data.revision : 0,
+        fortificationPartsAvailable()
+      ],
+      () => bridgeModel(ctx, owner) ?? structureModel(ctx, owner)
+    );
+  }
+}
+
+/** The modular bridge of an owner that has a site for one, if a model spans it. */
+function bridgeModel(
+  { data, datum }: SceneContext,
+  owner: StructureOwner
+): Omit<VectorSceneLayer, "stamp"> | undefined {
+  // On relief the modular bridge stands on its heads' level over the river's own water (P9j-4), as its
+  // massing deck did; on flat ground on the mesh editor's land and water levels.
+  const onRelief = !!data.terrain && owner.bridgeLevel !== undefined && !!data.ground;
+  if (!owner.bridgeSite || (data.terrain && !onRelief)) return undefined;
+  const head = owner.bridgeLevel ?? 0,
+    dry = onRelief ? owner.dryBridge : undefined,
+    bridges = dry
+      ? createDryBridge(owner.bridgeSite, dry)
+      : onRelief
+        ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
+            data.ground!.waterAt(p)
+          )
+        : createTownBridgesAt([owner.bridgeSite], LEVEL_GROUND, () => WATER_Y),
+    holder = new THREE.Group();
+  if (bridges.replaced.size) {
+    holder.position.set(-data.center[0], onRelief ? -datum : -datum - LAND_Y, data.center[1]);
+    holder.userData = {
+      id: owner.owner,
+      kind: owner.kind,
+      representation: "bv-bridge"
+    };
+    holder.add(bridges.group);
+    return {
+      object: holder,
+      dispose: () => bridges.dispose(),
+      massed: [owner.owner]
+    };
+  }
+  bridges.dispose();
+  return undefined;
+}
+
+/** An owner's walls: stone curtains as BV parts, the rest as massing. */
+function structureModel(
+  { data, datum, quality, prototypes, onPartsLoaded }: SceneContext,
+  owner: StructureOwner
+): Omit<VectorSceneLayer, "stamp"> {
+  // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
+  // rest (timber walls, footings, bridges).
+  const stonework =
+    owner.kind === "wall" && owner.material === "stone"
+      ? createTownWallParts(owner.parts, prototypes, quality, {
+          profile: data.wallProfile ?? "legacy",
+          period: data.wallPeriod,
+          wallIds: [owner.owner],
+          gates: owner.gates ?? [],
+          onPartsLoaded
+        })
+      : undefined;
+  const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),
+    holder = new THREE.Group();
+  if (stonework) holder.add(stonework.group);
+  // Massing is in plan metres at absolute heights; the scene group sits at the centre and the datum.
+  holder.position.set(-data.center[0], -datum, data.center[1]);
+  holder.userData = {
+    id: owner.owner,
+    kind: owner.kind,
+    representation: "structure-massing"
+  };
+  holder.add(meshes.group);
+  return {
+    object: holder,
+    dispose: () => {
+      stonework?.dispose();
+      meshes.dispose();
+    },
+    massed: [owner.owner]
+  };
+}
+
+/**
+ * Roads use the mesh editor's wearing-course meshes. Their outlines stay as hidden pick targets, so a road or fabric line
+ * is still selected by its own id. Returns whether there are any.
+ */
+export function addRoads({ data, datum, layer }: SceneContext): boolean {
+  if (!data.roads?.ribbons.length) return false;
+  const heightAt = data.surfaces.find(s => s.kind === "road" && s.heightAt)?.heightAt;
+  // A relief's height function is not data: such roads are rebuilt every time (key by the document revision).
+  // On relief each road rides its own profile, level across; its edges' faces and steps are drawn apart (P8d).
+  const surfaceAt = data.reliefRoads?.surfaceAt ?? heightAt;
+  layer("roads", [data.roads, surfaceAt ? data.revision : 0], () => {
+    const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, surfaceAt),
+      holder = new THREE.Group();
+    // The mesh editor's land lies at LAND_Y and its roads just above; here the land is at the datum.
+    holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
+    holder.add(roads.parent);
+    return { object: holder, dispose: () => roads.dispose() };
+  });
+  return true;
+}

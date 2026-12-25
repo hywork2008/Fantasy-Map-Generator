@@ -13,7 +13,7 @@ import {
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPlacement } from "@/city-editor/types/vector/document";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A building beside a street house: its plan ring and the height of its eaves above the datum. */
 export interface SideNeighbour {

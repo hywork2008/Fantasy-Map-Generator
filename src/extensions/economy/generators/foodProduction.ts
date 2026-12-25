@@ -25,7 +25,6 @@ import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { resolveFoodImportNetwork } from "./foodImportNetwork";
 import { getAnnualBrewingGrain, refreshAleHouseholdDemand } from "./foodProcessingLedger";
-import type { Good } from "./goods-generator";
 import { recordAnnualGranaryFlow, recordAnnualUnsold } from "./goodsAnnualBalance";
 import {
   getHarvestBridgeReserve,
@@ -35,7 +34,6 @@ import {
 } from "./grainStorage";
 import { reportGranary, trackGranary } from "./granaryMoves";
 import { recordFarmgateCost } from "./harvestCashReserve";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import {
   accrueHarvestTithe,
   creditLandTaxSale,
@@ -43,12 +41,13 @@ import {
   HARVEST_TITHE_SHARE,
   isTitheInKind
 } from "./lordsDues";
+import { accrueFarmgateCredit } from "./marketClaims";
 import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodMoney";
 import type { FoodLedger, Market } from "./marketTypes";
-import { accrueFarmgateCredit } from "./payables";
 import { getCellHarvestWeights, getCropHarvestWeight, getCurrentCropMix } from "./production-utils";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { getRuralGrainDietShare } from "./ruralDiet";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import {
   advanceStapleCropInventoryQuarterly,
   applyStapleCropStorageCap,
@@ -57,6 +56,7 @@ import {
   type QuarterlyStorageLoss,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
+import { emptyFoodLedger, getStapleFoodGood } from "./stapleFood";
 import { replaceStockRow, setStock } from "./stockMoves";
 
 export { GROSS_FOOD_NEED } from "./foodConstants";
@@ -266,13 +266,6 @@ function getGrainPurchaseCap(
   );
 }
 
-export function getStapleFoodGood(): Good | undefined {
-  return (
-    getGoods().find(good => good.name === "Grain" && good.tags?.includes("stapleFood")) ??
-    getGoods().find(good => good.tags?.includes("stapleFood"))
-  );
-}
-
 /**
  * Remembers what farmers offered in each calendar month, for the harvest-bridge reserve. Months
  * not yet seen hold -1, so the reserve keeps its floor until a whole year is known.
@@ -331,33 +324,6 @@ function recordGranaryOutflow(ledger: FoodLedger, months: readonly number[], out
 
 function getAnnualGranaryOutflow(ledger: FoodLedger | undefined): number {
   return (ledger?.outflowByMonth ?? []).reduce((sum, units) => sum + Math.max(0, units), 0);
-}
-
-/** Empty accounting only: no bootstrap food, household provisions or cash. */
-export function emptyFoodLedger(): FoodLedger {
-  return {
-    foodProduced: 0,
-    ruralNeed: 0,
-    urbanNeed: 0,
-    exportable: 0,
-    importNeed: 0,
-    targetStock: 0,
-    satisfiedImport: 0,
-    importCapacityBonus: 0,
-    foodStockAge0: 0,
-    foodStockAge1: 0,
-    foodStockAge2: 0,
-    foodStockAge3: 0,
-    foodStockAge0UnitCost: 0,
-    foodStockAge1UnitCost: 0,
-    foodStockAge2UnitCost: 0,
-    foodStockAge3UnitCost: 0,
-    storageOverflow: 0,
-    ruralFoodStressQuarters: 0,
-    urbanFoodStressQuarters: 0,
-    ruralSevereDeficitQuarters: 0,
-    urbanSevereDeficitQuarters: 0
-  };
 }
 
 export class FoodProductionModule {

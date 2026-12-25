@@ -87,19 +87,20 @@ it.each([false, true])("draws shared roadway once and selects either logical rou
     map,
     documents: { documentState: document },
     interaction,
-    display: { showSelectionLabels: false },
-    faceElementsById: new Map()
+    display: { showSelectionLabels: false }
   } as MapDisplayContext);
   const routes = createRoutesController({
     map,
     documents: { documentState: document },
     interaction,
-    routeEdgesByGroup: new Map(
-      document.featureGroups.map(group => [
-        group.id,
-        group.kind === "road" ? group.segments.map(ref => ref.edgeId) : []
-      ])
-    )
+    spatialIndex: {
+      routeEdgesByGroup: new Map(
+        document.featureGroups.map(group => [
+          group.id,
+          group.kind === "road" ? group.segments.map(ref => ref.edgeId) : []
+        ])
+      )
+    }
   } as RoutesContext);
   const shared = selected[0];
   for (const groupId of ["long", "short", null]) {

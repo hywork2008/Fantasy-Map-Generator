@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
-import { emptyFoodLedger } from "./foodProduction";
 import type { Market } from "./marketTypes";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { getStapleCropInventory, refreshLegacyFoodLedgerTotals } from "./stapleCropInventory";
+import { emptyFoodLedger } from "./stapleFood";
 
 describe("moveProvisionsToNewMarkets", () => {
   beforeEach(() => {

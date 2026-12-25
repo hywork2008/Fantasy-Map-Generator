@@ -47,7 +47,7 @@ export function waterTechCeilings(
       case "ageOfExploration":
         return { waterLifting: 0.85, municipalSanitation: 0.78, sanitaryEngineering: 0.4 };
       // Era 3-8 (docs/plan/technology-development-roadmap.md §3), matching the Technology
-      // Overview dialog's Era filter and technologyProgress.ts's HISTORICAL_PERIOD_FRONTIER_ERA:
+      // Overview dialog's Era filter and HISTORICAL_PERIOD_FRONTIER_ERA (technologyProgress/periodStartStages.ts):
       // each later era keeps raising the soft ceiling, with sanitaryEngineering (the most
       // "industrial" component) climbing fastest since it's the one this file's header comment
       // calls out as "not free in 1200".

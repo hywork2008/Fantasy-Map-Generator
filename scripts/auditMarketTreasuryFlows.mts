@@ -6,7 +6,7 @@
  * in accessors; a treasury object built and assigned in one step is caught by the `marketTreasury`
  * setter. Read-only apart from the accessors. Usage: auditMarketTreasuryFlows.mts <archive.fmg> <output.json> [months]
  */
-import { readClaim } from "../src/extensions/economy/generators/payables";
+import { readClaim } from "../src/extensions/economy/generators/marketClaims";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { getMarkets } from "../src/extensions/economy/context/trade";

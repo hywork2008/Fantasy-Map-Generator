@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { VectorRenderData } from "./renderData";
+import type { VectorRenderData } from "./renderDataTypes";
 import { createVectorScene } from "./scene3d";
 
 describe("metre precision at a translated local frame", () => {

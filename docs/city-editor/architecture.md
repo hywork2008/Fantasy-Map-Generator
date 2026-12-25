@@ -106,6 +106,8 @@ SVGエクスポートはservices/ioが調停し、SVG構築はrenderersが担当
 
 `CityEditorPage.ts` は画面の組立てと接続の入口へ縮小する。各パネル・ツールは必要な操作APIと表示データだけを受け取り、ページ内の全ローカル変数を共有しない。
 
+meshモードのcontrollerは、1つのeditorオブジェクト（`EditorContext`、[editorCommands.ts](../../src/city-editor/controllers/editorCommands.ts)）を共通の引数に取り、使う項目だけを自分のContext型に書く。パネルの項目は組立ての途中で入るので、controllerは作成時にではなく操作の実行時に読む（`scope` と `controls` は最初からある）。新しい操作はcontrollerが返せば全体から使える。複数のcontrollerにまたがる操作は `createEditorCommands()` に置く。
+
 一時UIは開く時に構築し、閉じる時に生成DOM、listener、timer、observer、非同期処理、文書参照を解放する。常設画面はmount/unmount単位で同じ責任を持つ。折り畳みと破棄を区別し、UIを破棄しても設定は失わない。
 
 すべての長寿命参照について所有者と解除地点を定める。キャッシュは文書の置換・関連変更で無効化し、前文書を保持しない。Workerの遅延結果は要求IDや世代で確認し、終了済み画面や置換済み文書へ反映しない。履歴・ログ・キャッシュは無制限に増やさない。

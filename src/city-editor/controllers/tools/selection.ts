@@ -1,4 +1,5 @@
 import { pointInPolygon } from "@/city-editor/controllers/editorGeometry";
+import type { SpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import { facePoints } from "@/city-editor/generators/mesh";
 import type { DisplayState, DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
 import type { Id, Point } from "@/city-editor/types/document";
@@ -6,11 +7,8 @@ import type { RenderSelection } from "@/city-editor/types/selection";
 import { isRoutePaintTool } from "./toolTypes";
 
 export interface SelectionContext {
+  spatialIndex: Pick<SpatialIndex, "faceBucketSize" | "vertexBuckets" | "edgeIdsByVertex" | "faceBuckets">;
   map: HTMLDivElement;
-  faceBucketSize: number;
-  vertexBuckets: Map<string, string[]>;
-  edgeIdsByVertex: Map<string, string[]>;
-  faceBuckets: Map<string, string[]>;
   routeAtEvent: (
     event: Event,
     point: Point,
@@ -35,14 +33,14 @@ export function createSelectionController(ctx: SelectionContext) {
   function closestVertexId(point: [number, number]): Id | null {
     // Accept a roughly 12 px drop target regardless of the current zoom.
     const radius = (ctx.display.halfView * 24) / Math.max(ctx.map.getBoundingClientRect().width, 1);
-    const span = Math.max(1, Math.ceil(radius / ctx.faceBucketSize));
-    const originX = Math.floor(point[0] / ctx.faceBucketSize);
-    const originY = Math.floor(point[1] / ctx.faceBucketSize);
+    const span = Math.max(1, Math.ceil(radius / ctx.spatialIndex.faceBucketSize));
+    const originX = Math.floor(point[0] / ctx.spatialIndex.faceBucketSize);
+    const originY = Math.floor(point[1] / ctx.spatialIndex.faceBucketSize);
     let nearest: Id | null = null;
     let nearestDistance = radius;
     for (let x = originX - span; x <= originX + span; x++) {
       for (let y = originY - span; y <= originY + span; y++) {
-        for (const vertexId of ctx.vertexBuckets.get(`${x},${y}`) ?? []) {
+        for (const vertexId of ctx.spatialIndex.vertexBuckets.get(`${x},${y}`) ?? []) {
           const vertex = ctx.documents.documentState.mesh.vertices[vertexId];
           if (!vertex) continue;
           const distance = Math.hypot(vertex.point[0] - point[0], vertex.point[1] - point[1]);
@@ -62,7 +60,7 @@ export function createSelectionController(ctx: SelectionContext) {
     const radius = (ctx.display.halfView * 26) / Math.max(ctx.map.getBoundingClientRect().width, 1);
     let candidate: Id | null = null;
     let distance = radius;
-    for (const edgeId of ctx.edgeIdsByVertex.get(vertexId) ?? []) {
+    for (const edgeId of ctx.spatialIndex.edgeIdsByVertex.get(vertexId) ?? []) {
       const edge = ctx.documents.documentState.mesh.edges[edgeId];
       if (!edge) continue;
       const otherId = edge.a === vertexId ? edge.b : edge.a;
@@ -78,8 +76,8 @@ export function createSelectionController(ctx: SelectionContext) {
   }
 
   function faceAtPoint(point: Point): Id | null {
-    const key = `${Math.floor(point[0] / ctx.faceBucketSize)},${Math.floor(point[1] / ctx.faceBucketSize)}`;
-    for (const faceId of ctx.faceBuckets.get(key) ?? []) {
+    const key = `${Math.floor(point[0] / ctx.spatialIndex.faceBucketSize)},${Math.floor(point[1] / ctx.spatialIndex.faceBucketSize)}`;
+    for (const faceId of ctx.spatialIndex.faceBuckets.get(key) ?? []) {
       const face = ctx.documents.documentState.mesh.faces[faceId];
       if (face && pointInPolygon(point, facePoints(ctx.documents.documentState.mesh, face))) return face.id;
     }

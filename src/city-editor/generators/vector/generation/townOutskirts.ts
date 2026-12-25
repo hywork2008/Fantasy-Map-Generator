@@ -17,7 +17,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { unpinched } from "./forest";
-import type { VectorPerimeterPlan } from "./perimeter";
+import type { VectorPerimeterPlan } from "./perimeterPlan/types";
 import { OPEN_SEAM_METERS, wallBerm } from "./suburbs";
 import { streetBlockOf } from "./wards";
 

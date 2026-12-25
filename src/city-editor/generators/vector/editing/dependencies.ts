@@ -1,9 +1,6 @@
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import {
-  deriveVectorBlocks,
-  generationFingerprint,
-  reachablePaths
-} from "@/city-editor/generators/vector/generation/pipeline";
+import { generationFingerprint } from "@/city-editor/generators/vector/generation/generationFingerprint";
+import { deriveVectorBlocks, reachablePaths } from "@/city-editor/generators/vector/generation/landBlocks";
 import { generateVectorUrban, type VectorUrbanRun } from "@/city-editor/generators/vector/generation/urban";
 import { waterDistance } from "@/city-editor/generators/vector/generation/urbanPacking";
 import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";

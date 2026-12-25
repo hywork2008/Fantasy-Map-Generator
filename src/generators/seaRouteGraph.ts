@@ -5,7 +5,7 @@ import { isSeaLane } from "@/utils/routeVessel";
 /**
  * Navigable graph over every charted "searoutes" route, keyed by cell id (a route's cells
  * are always port land cells at the endpoints and water cells in between — see
- * routes-generator.ts's generateSeaRoutes()). Naval reachability/distance checks should
+ * generateSeaRoutes() in routes/seaRoutes.ts). Naval reachability/distance checks should
  * go through this instead of straight-line distance: without a charted lane there is no
  * safe crossing in an era without reliable open-ocean navigation, so two cells not
  * connected here are treated as unreachable by sea, not just "far".

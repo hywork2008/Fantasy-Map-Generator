@@ -21,11 +21,9 @@ import { dirname, join } from "node:path";
 import { it } from "vitest";
 import index from "@/city-editor/data/references/castles/index.json";
 import { polygonArea } from "@/city-editor/generators/geom";
-import {
-  CASTLE_FEATURE_ID,
-  vectorCastleAssembly,
-  vectorFortFacilityLayout
-} from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
+import { vectorFortFacilityLayout } from "@/city-editor/generators/vector/generation/castlePlan";
 import { generateVectorTerrain } from "@/city-editor/generators/vector/generation/terrainGeneration";
 import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";

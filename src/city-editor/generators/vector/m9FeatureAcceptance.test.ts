@@ -25,7 +25,7 @@ import type { FreeformCity } from "@/city-editor/types/freeformCity";
 import { reconcileVectorEdit } from "./editing/dependencies";
 import { featureReservations } from "./environmentState";
 import { legacyLandscapeFixture } from "./fixtures/legacyLandscape";
-import { deriveVectorBlocks } from "./generation/pipeline";
+import { deriveVectorBlocks } from "./generation/landBlocks";
 import { containsRegion, regionArea, regionBoolean } from "./geometry/regions";
 import { activeVectorHarborCargo, vectorHarborNavigation, vectorShipFootprint } from "./harbor";
 import { regenerateVectorLandscape } from "./landscape";

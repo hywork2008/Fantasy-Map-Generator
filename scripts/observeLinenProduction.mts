@@ -13,12 +13,13 @@ import { getEconomyCalibrationState } from "../src/extensions/economy/state/econ
 import { getMarketTextileDemandProfile } from "../src/extensions/economy/generators/textileDemand";
 import { ProductionModule } from "../src/extensions/economy/generators/production-generator";
 import type { MfgRecord, ProductionRecord } from "../src/extensions/economy/generators/productionRecordTypes";
+import { splitGeneratorSources } from "./lib/economySources.mts";
 
 const [input, output, label, count = "36"] = process.argv.slice(2);
 const months = Number(count);
 if (!input || !output || !label || !Number.isSafeInteger(months) || months < 1) throw new Error("Invalid arguments");
 const names = new Set(["Flax", "Wool", "Hemp", "Cotton", "Cloth", "Linen", "Garments", "Linen Garments", "Fine Wool Cloth", "Fine Wool Garments"]);
-const paths = ["scripts/observeLinenProduction.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts", "src/extensions/economy/generators/textileRecipeContracts.ts", "src/extensions/economy/generators/textileDemand.ts", "src/extensions/economy/generators/guildKnowledgeTypes.ts", "src/extensions/economy/generators/occupationalCalibration.ts"];
+const paths = ["scripts/observeLinenProduction.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", ...splitGeneratorSources("goods", "markets", "production"), "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts", "src/extensions/economy/generators/textileRecipeContracts.ts", "src/extensions/economy/generators/textileDemand.ts", "src/extensions/economy/generators/guildKnowledgeTypes.ts", "src/extensions/economy/generators/occupationalCalibration.ts"];
 const sourceHashes = Object.fromEntries(paths.map(path => [path, createHash("sha256").update(readFileSync(path)).digest("hex")]));
 const bytes = readFileSync(input);
 const host = createNodeSimulationHost();

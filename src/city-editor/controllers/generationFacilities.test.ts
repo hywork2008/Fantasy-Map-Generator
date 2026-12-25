@@ -100,7 +100,7 @@ it.each([false, true])("shows facilities before housing during stage playback (c
     failureDebugInput: document.createElement("input"),
     appendGenerationException: vi.fn(),
     syncStageUi: vi.fn(),
-    stepStatus: document.createElement("output"),
+    generationUi: { stepStatus: document.createElement("output") },
     rebuildEditorIndexes: vi.fn(),
     showNotice: vi.fn(),
     redrawMap: vi.fn()

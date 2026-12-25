@@ -1,7 +1,7 @@
 import type { Monastery, PrecinctBuilding } from "@/city-editor/generators/monasteryLayout";
 import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
 import type { Point } from "@/city-editor/types/primitives";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** Heights of a precinct's buildings by role, as massing (the catalogue has no precinct models in meshless yet). */
 const HEIGHT: Record<PrecinctBuilding["role"], number> = {

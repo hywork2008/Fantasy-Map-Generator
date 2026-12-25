@@ -53,7 +53,7 @@
    - 例: `src/buildings/medieval/<author><ModelName>.ts`（船舶なら `src/buildings/ships/` など既存配置に合わせる）。
    - `export const <NAME>_AUTHOR: Author = "<AIモデル名>";` と生成関数を定義する。
 2. **既存のモデル定義ファイルにバリアントを追加する**
-   - `src/buildings/medieval/<NN>-<group>Models.ts`（または該当カテゴリの `*Variants.ts` と [src/model-viewer/main.ts](../src/model-viewer/main.ts)）で、`variants` 配列に `variantId(family, level, AUTHOR)` を持つエントリを追加する。
+   - `src/buildings/medieval/<NN>-<group>Models.ts`（または該当カテゴリの `*Variants.ts` と [src/model-viewer/studies/](../src/model-viewer/studies/) の種類ごとのファイル。船なら `ships/`、作者ごとの表示は `authors.register()` で登録する）で、`variants` 配列に `variantId(family, level, AUTHOR)` を持つエントリを追加する。
    - 既存モデルに `presentation`（選択メニュー）や `seasons`・`appearances` がある場合は、`applies(variantId)` が新バリアントでも `true` を返すようにし、`create(variantId, values)` でバリアント ID に応じて新しい生成関数へ振り分ける。
 3. **CE の採用設定（`CE_ADOPTION`）を更新する**
    - [src/city3d/adoption.ts](../src/city3d/adoption.ts) の `CE_ADOPTION` は、同一 `family`・`level` に競合する複数バリアントが存在する時に採用先を 1 つ指定する仕組みである。未登録のまま複数バリアントにすると `adopt()` が例外を投げる。
@@ -62,7 +62,7 @@
 ### ケース B: 新しいモデル（新 ID / 新タスク）を追加する場合
 
 1. **モデル生成モジュールと定義ファイルを作成する**
-   - 中世建物・設備・小物系は `src/buildings/medieval/<NN>-<name>Models.ts` を追加し、`MedievalModel[]` として `export const models` を公開する（`src/model-viewer/main.ts` が自動読込する）。
+   - 中世建物・設備・小物系は `src/buildings/medieval/<NN>-<name>Models.ts` を追加し、`MedievalModel[]` として `export const models` を公開する（[src/model-viewer/studies/medieval/medievalModels.ts](../src/model-viewer/studies/medieval/medievalModels.ts) が自動読込する）。
    - `id`, `task`, `author`, `name`, `size`, `note`, `create`, `variants`（必要に応じ `presentation`, `placementEnvelope`, `facets`、建築・施設モデルの場合は `materials`）を設定する。
 2. **バリアント一覧へ登録する**
    - 中世系は [src/buildings/medieval/medievalVariants.ts](../src/buildings/medieval/medievalVariants.ts) の `MEDIEVAL_VARIANTS` に追加する（他カテゴリは対応する `*Variants.ts` を経由して [src/buildings/variants.ts](../src/buildings/variants.ts) へ登録する）。

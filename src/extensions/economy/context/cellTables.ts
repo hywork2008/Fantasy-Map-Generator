@@ -191,9 +191,9 @@ export function getOrCreateNonFoodFaunaProductionSnapshot(): Record<string, numb
 
 /**
  * Sparse goodId → cumulative units ever placed into a market, owned by the economy slice.
- * Two independent event sources feed it, both in markets-generator.ts: Markets.sell() (a Burg selling
- * its own craft-manufactured output — the production-generator.ts:594 call site, matching
- * production-overview.ts's own "sold" deal-kind naming) and addRuralOutput() (a cell's rural/biome
+ * Two independent event sources feed it, both in generators/markets/: sell() in burgSales.ts (a Burg selling
+ * its own craft-manufactured output — called from the production cycle, matching
+ * production-overview.ts's own "sold" deal-kind naming) and addRuralOutput() in ruralIntake.ts (a cell's rural/biome
  * harvest — Grapes, Milk, Fish, Game, Wood, ... — reaching the market; these are never manufactured by
  * a Burg, so no Deal exists for them). 2026-08-08 (docs/temp/0807-alcoholic.md): the addRuralOutput()
  * half was added after the Goods Editor's Sales column shipped with only the sell() half — craft goods
@@ -289,7 +289,7 @@ export function recordCumulativeCellFoodReserveOutput(goodId: number, units: num
 /**
  * Sparse "marketId:goodId" → cumulative units ever placed into THAT market's stock, owned by the
  * economy slice. Same two event sources as getOrCreateCumulativeMarketIntake() (Markets.sell() and
- * addRuralOutput() in markets-generator.ts), just market-scoped instead of world-wide. Lets a
+ * addRuralOutput() in markets/ruralIntake.ts), just market-scoped instead of world-wide. Lets a
  * per-market consumer recover how much actually flowed INTO a market between two points in time,
  * not just where its stock number happened to net out to — see
  * getOrCreateNonFoodFaunaProductionSnapshot()'s doc-comment for why that distinction matters.

@@ -1,3 +1,5 @@
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
 import { bastionedEditRejection } from "@/city-editor/generators/bastionedTown/edit";
 import { refreshCastleLayouts } from "@/city-editor/generators/castleLayout";
 import { sizePresetForExtent } from "@/city-editor/generators/document";
@@ -17,6 +19,9 @@ import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 import { emptySelection } from "./tools/toolTypes";
 export interface EditingContext {
+  generationUi: Pick<GenerationPanelUi, "stepStatus">;
+  documentUi: Pick<DocumentPanelUi, "size">;
+
   scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   documents: DocumentsState;
   refresh: () => void;
@@ -25,9 +30,7 @@ export interface EditingContext {
   clearGridEvo: () => void;
   rememberFailureGenerationState: () => void;
   rebuildEditorIndexes: () => void;
-  stepStatus: HTMLOutputElement;
   display: DisplayState;
-  size: HTMLSelectElement;
   syncStageUi: (step: number) => void;
   syncGenerateControls: () => void;
   interaction: InteractionState;
@@ -80,7 +83,7 @@ export function createEditingController(ctx: EditingContext) {
     if (next.frame.extentMeters !== ctx.documents.documentState.frame.extentMeters) {
       ctx.display.halfView = next.frame.extentMeters / 2;
       ctx.display.viewCenter = [0, 0];
-      ctx.size.value = sizePresetForExtent(next.frame.extentMeters);
+      ctx.documentUi.size.value = sizePresetForExtent(next.frame.extentMeters);
     }
     ctx.documents.documentState = next;
     const playback = ctx.generation.generationHistory.get(ctx.documents.history.currentEntryKey);
@@ -103,7 +106,7 @@ export function createEditingController(ctx: EditingContext) {
       ctx.generation.lastGeneratedStep = playback.lastStage;
       ctx.generation.activeStepStage = playback.activeStage;
       ctx.generation.stepIndex = playback.stepIndex;
-      ctx.stepStatus.textContent = playback.stepStatus;
+      ctx.generationUi.stepStatus.textContent = playback.stepStatus;
       ctx.generation.urbanCoreHighlight = playback.coreHighlight ? new Set(playback.coreHighlight) : null;
       ctx.generation.stepOverlayPaths = playback.overlayPaths ? clone(playback.overlayPaths) : null;
       ctx.display.hideBuildings = playback.hideBuildings;
@@ -123,7 +126,7 @@ export function createEditingController(ctx: EditingContext) {
       ctx.generation.lastGeneratedStep = null;
       ctx.generation.activeStepStage = null;
       ctx.generation.stepIndex = -1;
-      ctx.stepStatus.textContent = "";
+      ctx.generationUi.stepStatus.textContent = "";
       ctx.generation.urbanCoreHighlight = null;
       ctx.generation.stepOverlayPaths = null;
       ctx.display.hideBuildings = false;

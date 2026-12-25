@@ -9,7 +9,7 @@ import { it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";

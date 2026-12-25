@@ -1,6 +1,7 @@
 # 交易品
 
-主実装: `src/extensions/economy/generators/goods-generator.ts`（`GOODS_DATA`）。
+主実装: `src/extensions/economy/generators/goods/`（一覧 `GOODS_DATA` は `goodsCatalog.ts` が `catalogSlice1.ts`〜`catalogSlice4.ts` をつなぐ）。`goods-generator.ts` は外から読む窓口で、再エクスポートだけを持つ。
+並び順が既定の商品IDになるので、商品は `catalogSlice4.ts` の末尾にだけ足す。
 
 ## カタログ編集
 
@@ -55,7 +56,7 @@ Goods Editor の `Potential` は、セル資源と Burg の現時点の能力か
 
 ### 生産量の整数化（実装済み）
 
-`liveAnimal` タグ付き商品は、他の商品のように小数点以下の連続量として市場在庫に加算されない。実装は `generators/liveAnimalCatch.ts`（`rollLiveAnimalCatch`）で、`markets-generator.ts` の `addRuralOutput()` がこのタグを検出した際に介在する。
+`liveAnimal` タグ付き商品は、他の商品のように小数点以下の連続量として市場在庫に加算されない。実装は `generators/liveAnimalCatch.ts`（`rollLiveAnimalCatch`）で、`generators/markets/ruralIntake.ts` の `addRuralOutput()` がこのタグを検出した際に介在する。
 
 アルゴリズムは「漏れバケツ」型の確率的丸め（Bresenham 型直線描画アルゴリズムの乱数版）:
 
@@ -76,7 +77,7 @@ accumulator -= caught
 
 生産（上記）は整数化されても、**市場間の卸取引は元々どの商品も連続量で動く**ため、`unit: "head"` の商品（liveAnimal はすべて該当）でも卸取引を経由すると端数在庫が生まれ得た。具体的には:
 
-- `runGlobalTrade()`（`markets-generator.ts`）が算出する取引量 `units`
+- `runGlobalTrade()`（`generators/markets/globalTrade.ts`）が算出する取引量 `units`
 - `ExportStaging.seedInheritedExportWarehouseIfNeeded()`（`exportStaging.ts`）が生成する「ゲーム開始時点で商人がすでに買い付け済みだったことにする」初期倉庫ロット
 
 のどちらも、既存の小売ロット制約 `getRetailLotSize()` / `floorToRetailLot()`（`goodsTradeLots.ts`。`unit` が `INDIVISIBLE_UNITS`＝`head`/`ship`/`cannon`/`slave` 等、または `cargo.handlingClass === "live"` の商品はロットサイズ 1）を、取引量が確定する箇所で通すことで整数化している。これにより「開始時点で在庫 0.4 匹」のようなケースは発生しなくなる。プレイヤー向け小売購入（Character Market）は元々この関数でロット制約済みだった。

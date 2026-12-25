@@ -5,7 +5,7 @@ import { computeNaturalFloodRisk } from "./floodHazard";
 import type { LeveeSite } from "./leveeTypes";
 
 /** A seed cell needs at least this much natural flood risk to start a reach. Same bar
- *  urbanWaterSystem.ts already uses as its own "flood-conscious siting" threshold. */
+ *  urbanWater/civicWaterworks.ts already uses as its own "flood-conscious siting" threshold. */
 const LEVEE_RISK_THRESHOLD = 0.45;
 /** A reach continues downstream while risk stays at or above this looser bar. */
 const LEVEE_CONTINUE_THRESHOLD = 0.3;

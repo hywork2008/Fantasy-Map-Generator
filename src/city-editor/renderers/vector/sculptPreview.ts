@@ -35,7 +35,7 @@ const BRUSH_COLORS: Record<TerrainBrushKind, number> = {
 
 const clamp = (value: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, value));
 
-/** Computes linear vertex color matching `renderData.ts` (`earthOrRock`). */
+/** Computes linear vertex color matching `terrainMesh.ts` (`earthOrRock`). */
 export function earthOrRockLinearColor(slope: number, out = new THREE.Color()): THREE.Color {
   const rock = clamp((slope - 0.7) / 0.5, 0, 1);
   const r = 0.925 + (0.55 - 0.925) * rock;

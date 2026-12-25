@@ -16,7 +16,7 @@ import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { castleApproachExclusion } from "./castle";
+import { castleApproachExclusion } from "./castleApproach";
 import { vectorSiteBiome } from "./housingCulture";
 import { vectorApproachBands } from "./suburbs";
 

@@ -262,7 +262,7 @@ document describes, independent of trade routes.
 
 - Two visualizations, selected by `OptionsState.oceanCurrentRenderMode` (Options → Generation →
   "Ocean current rendering," applies live, no regenerate needed):
-  - **`"path"` (default)**: `buildOceanCurrentPaths()` (`src/renderers/webgl/adapters/deckDataAdapters.ts`)
+  - **`"path"` (default)**: `buildOceanCurrentPaths()` (`src/renderers/webgl/adapters/deckData/windsAndCurrents.ts`)
     emits one short `DeckPath` line segment per open-ocean grid cell: oriented along
     `currentAngle`, length and width scaled by `currentSpeed`, colored by `waterTemp` on a
     cold-blue → warm-red scale (`OceanCurrentConstants.RENDER_TEMP_MIN/MAX` — a tighter,
@@ -275,8 +275,8 @@ document describes, independent of trade routes.
     clearly bounded shape rather than an absence of arrows. Added specifically because the "path"
     mode's per-cell skip made it hard to visually confirm exactly where the resolved field reads
     calm vs. rough (e.g. distinguishing a genuinely damped dead-end from a rendering gap).
-- Rendered via a bespoke block in `buildDeckLayers.ts` (same shape as the existing
-  `toggleSeaCurrents` block) rather than through the generic `WEBGL_PATH_LAYERS` list, because that
+- Rendered via its own `buildOceanCurrentLayers()` in `deckLayers/currentLayers.ts` (same shape as
+  `buildSeaCurrentLayers()` there) rather than through the generic `WEBGL_PATH_LAYERS` list, because that
   list's paths are styled from live SVG dash/paint extraction (`webglStyleExtractors.ts`) for
   layers with a real SVG counterpart (roads, borders, routes...); this layer's color is entirely
   data-driven and has no SVG layer to extract from — same reasoning `toggleSeaCurrents` already
@@ -307,7 +307,7 @@ seasonal path in isolation, or a route leg whose points carry no cell id):
   against a local current, is now rewarded or penalized correctly; the old code treated any
   non-east-west edge as unaffected.
 - **`src/extensions/economy/generators/caravanMovement.ts`, `getSeaConditionMultiplier()`** (called
-  from `caravans.ts`'s `bakeCaravanTravelLegs()`): same alignment-projection logic, sampling the
+  from `caravans/travelLegs.ts`'s `bakeCaravanTravelLegs()`): same alignment-projection logic, sampling the
   current at the sea leg's starting route point (`TradeRoutePoint`'s optional cell-id element,
   resolved to a grid cell the same way). The existing opt-in gate is unchanged — `strength`
   (`CaravanMovementSettings.seaCurrentStrength`, default 0) still has to be nonzero for *either*
@@ -319,7 +319,7 @@ gets a sensible coarse east/west effect until it's next regenerated or resaved. 
 implementation changes `getCurrentDirection()` itself — it's still the single source of truth for
 that fallback and for any other consumer that wants the coarse global signal on purpose.
 
-Not wired here: `src/generators/routes-generator.ts`'s `getWaterPathCost()`/
+Not wired here: `src/generators/routes/pathCost.ts`'s `getWaterPathCost()`/
 `getAugmentedWaterPathCost()`, which choose sea-route *geometry* (topology/pathfinding), not travel
 *speed* — currents biasing which route gets charted in the first place (e.g. preferring a longer
 leg that rides a strong current) is a distinct, separately-scoped follow-up.

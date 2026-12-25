@@ -23,9 +23,9 @@ import {
   getArmsMonthlyBuildUpShare,
   getArmsMonthlyReplacementShare,
   getArmsSetsPerSoldier,
-  getHarnessMonthlyReplacementShare
+  getHarnessMonthlyReplacementShare,
+  HARNESS_SETS_PER_LOT
 } from "./armsStockpile";
-import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { type FirearmGoodName, getFirearmGoodName, getFirearmLotsPerPoint, isFirearmGood } from "./firearmSupply";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";

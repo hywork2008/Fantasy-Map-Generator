@@ -1,8 +1,5 @@
-import {
-  CASTLE_FEATURE_ID,
-  vectorCastleQuarters,
-  vectorFortFacilityLayout
-} from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorCastleQuarters, vectorFortFacilityLayout } from "@/city-editor/generators/vector/generation/castlePlan";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";

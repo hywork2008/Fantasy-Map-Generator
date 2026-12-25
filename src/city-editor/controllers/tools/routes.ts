@@ -1,4 +1,5 @@
 import { pointToSegmentDistance } from "@/city-editor/controllers/editorGeometry";
+import type { SpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import {
   appendEdge,
   appendRiverVertex,
@@ -13,14 +14,12 @@ import { editorText } from "@/i18n/editorMessages";
 import { targetId } from "./toolTypes";
 
 export interface RoutesContext {
+  spatialIndex: Pick<SpatialIndex, "edgeIdsByVertex" | "routeEdgesByGroup" | "routeGroupsByEdge">;
   commit: (next: CityDocument, label?: string) => void;
   scheduleRedraw: () => void;
   rememberFailureGenerationState: () => void;
   rebuildEditorIndexes: () => void;
-  edgeIdsByVertex: Map<string, string[]>;
   map: HTMLDivElement;
-  routeGroupsByEdge: Map<string, string[]>;
-  routeEdgesByGroup: Map<string, string[]>;
   documents: Pick<DocumentsState, "documentState" | "history">;
   interaction: Pick<InteractionState, "activeGroupId" | "selection" | "routeStroke">;
   display: Pick<DisplayState, "halfView">;
@@ -178,7 +177,7 @@ export function createRoutesController(ctx: RoutesContext) {
     const directionLength = Math.hypot(direction[0], direction[1]) || 1;
     let nearest: Id | null = null;
     let nearestScore = Number.POSITIVE_INFINITY;
-    for (const edgeId of ctx.edgeIdsByVertex.get(endpointId) ?? []) {
+    for (const edgeId of ctx.spatialIndex.edgeIdsByVertex.get(endpointId) ?? []) {
       const edge = ctx.documents.documentState.mesh.edges[edgeId];
       if (!edge || groupUsesEdge(ctx.documents.documentState, group, edgeId)) continue;
       const otherId = edge.a === endpointId ? edge.b : edge.a;
@@ -257,10 +256,10 @@ export function createRoutesController(ctx: RoutesContext) {
     const activeGroup = ctx.interaction.activeGroupId
       ? ctx.documents.documentState.featureGroups.find(group => group.id === ctx.interaction.activeGroupId)
       : null;
-    const directEdgeGroups = directEdgeId ? (ctx.routeGroupsByEdge.get(directEdgeId) ?? []) : [];
+    const directEdgeGroups = directEdgeId ? (ctx.spatialIndex.routeGroupsByEdge.get(directEdgeId) ?? []) : [];
     const group = directGroupId
       ? ctx.documents.documentState.featureGroups.find(candidate => candidate.id === directGroupId)
-      : directEdgeId && activeGroup && ctx.routeEdgesByGroup.get(activeGroup.id)?.includes(directEdgeId)
+      : directEdgeId && activeGroup && ctx.spatialIndex.routeEdgesByGroup.get(activeGroup.id)?.includes(directEdgeId)
         ? activeGroup
         : directEdgeId
           ? ctx.documents.documentState.featureGroups.find(candidate => candidate.id === directEdgeGroups[0])
@@ -268,7 +267,7 @@ export function createRoutesController(ctx: RoutesContext) {
     if (!group) return allowNearby ? closestRouteAtPoint(point, allowLocked) : null;
     if (group.locked && !allowLocked) return null;
     const edgeId =
-      directEdgeId && ctx.routeEdgesByGroup.get(group.id)?.includes(directEdgeId)
+      directEdgeId && ctx.spatialIndex.routeEdgesByGroup.get(group.id)?.includes(directEdgeId)
         ? directEdgeId
         : closestGroupEdgeId(group, point);
     return edgeId ? { groupId: group.id, edgeId } : null;
@@ -281,7 +280,7 @@ export function createRoutesController(ctx: RoutesContext) {
     for (const group of ctx.documents.documentState.featureGroups) {
       if (group.locked && !allowLocked) continue;
       const hitRadius = Math.max(group.style.widthMeters / 2 + metersPerPixel * 8, metersPerPixel * 12);
-      for (const edgeId of ctx.routeEdgesByGroup.get(group.id) ?? []) {
+      for (const edgeId of ctx.spatialIndex.routeEdgesByGroup.get(group.id) ?? []) {
         const edge = ctx.documents.documentState.mesh.edges[edgeId];
         if (!edge) continue;
         const a = ctx.documents.documentState.mesh.vertices[edge.a]?.point;
@@ -299,7 +298,7 @@ export function createRoutesController(ctx: RoutesContext) {
   function closestGroupEdgeId(group: FeatureGroup, point: Point): Id | null {
     let nearest: Id | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
-    for (const edgeId of ctx.routeEdgesByGroup.get(group.id) ?? []) {
+    for (const edgeId of ctx.spatialIndex.routeEdgesByGroup.get(group.id) ?? []) {
       const edge = ctx.documents.documentState.mesh.edges[edgeId];
       if (!edge) continue;
       const a = ctx.documents.documentState.mesh.vertices[edge.a]?.point;

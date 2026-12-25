@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getHouseholdWealth, setHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/burgMarketLedgers";
-import { setRuralHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/householdWealth";
+import { setRuralHouseholdWealthFlowObserver } from "../src/extensions/economy/generators/ruralHouseholdWealth";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { setMarketSettings } from "../src/simulation/marketSettings";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";

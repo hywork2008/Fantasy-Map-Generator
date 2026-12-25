@@ -1,5 +1,8 @@
 import { dispatchVectorGenerationAsync } from "@/city-editor/generators/vector/generation/dispatch";
-import type { PerimeterCellResult, PerimeterStreetPlan } from "@/city-editor/generators/vector/generation/perimeter";
+import type {
+  PerimeterCellResult,
+  PerimeterStreetPlan
+} from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
 import { validatedContentKey } from "@/city-editor/generators/vector/validation/document";
 import { createVectorDistrictPool, vectorDistrictWorkerCount } from "./vectorDistrictPool";

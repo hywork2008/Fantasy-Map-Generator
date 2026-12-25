@@ -413,7 +413,7 @@ The economy extension (`src/extensions/economy/`) is the canonical example. It d
 | [index.tsx](../src/extensions/economy/index.tsx) | Full `init`/`cleanup` lifecycle, all registration calls, `subscribeExtensionState`, `registerLayerToggle`, `registerDrawLayerHook`, `TradeAnimation.bind` |
 | [economyContext.ts](../src/extensions/economy/economyContext.ts) | Context holder pattern |
 | [types.ts](../src/extensions/economy/types.ts) | Module augmentation for `PackedGraph` and `PackedGraphCells` |
-| [generators/goods-generator.ts](../src/extensions/economy/generators/goods-generator.ts) | Generator class with private getter pattern |
+| [generators/goods/goodsRegistry.ts](../src/extensions/economy/generators/goods/goodsRegistry.ts) | Generator class with private getter pattern |
 | [generators/markets-generator.ts](../src/extensions/economy/generators/markets-generator.ts) | Generator with inline helper replacing host `States.getSalesTax()` |
 | [generators/trade-animation.ts](../src/extensions/economy/generators/trade-animation.ts) | Animated layer with `bind`/`start`/`stop` |
 | [renderers/draw-goods.ts](../src/extensions/economy/renderers/draw-goods.ts) | Pure SVG renderer using `getViewContext()` |

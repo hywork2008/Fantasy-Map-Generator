@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { payForDrawnStock, payForStockDraw } from "./stockDrawPayment";
 
 vi.mock("./marketPricing", () => ({ customerBuyPrice: (price: number) => price }));
@@ -10,7 +10,7 @@ vi.mock("./burgMarketLedgers", () => ({
   getHouseholdWealth: vi.fn(() => 0),
   debitHouseholdWealth: vi.fn((_burgId: number, amount: number) => amount)
 }));
-vi.mock("./householdWealth", () => ({
+vi.mock("./ruralHouseholdWealth", () => ({
   getRuralHouseholdWealth: vi.fn(() => 0),
   debitRuralHouseholdWealth: vi.fn((_market: Market, amount: number) => amount),
   creditRuralHouseholdWealth: vi.fn()

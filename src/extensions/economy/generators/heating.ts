@@ -31,9 +31,9 @@ import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { settleHearthAsh } from "./hearthAsh";
-import { creditRuralHouseholdWealth } from "./householdWealth";
 import type { HeatingLedger, Market } from "./marketTypes";
 import { fuelPriceShares, getPeatGood, PEAT_HEAT_PER_BALE } from "./peatFuel";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { setStock } from "./stockMoves";
 
 /** Key that ties rural production's monthly Wood record to the same month's heating. */

@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getMarkets } from "../src/extensions/economy/context/trade";
 import { getHouseholdWealth } from "../src/extensions/economy/generators/burgMarketLedgers";
-import { getStapleFoodGood } from "../src/extensions/economy/generators/foodProduction";
+import { getStapleFoodGood } from "../src/extensions/economy/generators/stapleFood";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
 const [input, output, length = "84"] = process.argv.slice(2);
 const host = createNodeSimulationHost();

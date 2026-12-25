@@ -1,3 +1,4 @@
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
 import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
 import { generationPhaseLabel } from "@/city-editor/generators/generationDiagnostics";
 import { clone } from "@/city-editor/generators/mesh";
@@ -13,7 +14,8 @@ import { editorText } from "@/i18n/editorMessages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GenerationPlaybackContext {
-  stepStatus: HTMLOutputElement;
+  generationUi: Pick<GenerationPanelUi, "stepStatus">;
+
   clearGridEvo: () => void;
   rebuildEditorIndexes: () => void;
   failureDebugSummary: HTMLDivElement;
@@ -63,7 +65,7 @@ export function createGenerationPlaybackController(ctx: GenerationPlaybackContex
       lastStage: ctx.generation.lastGeneratedStep,
       activeStage: ctx.generation.activeStepStage,
       stepIndex: ctx.generation.stepIndex,
-      stepStatus: ctx.stepStatus.textContent ?? "",
+      stepStatus: ctx.generationUi.stepStatus.textContent ?? "",
       coreHighlight: ctx.generation.urbanCoreHighlight ? new Set(ctx.generation.urbanCoreHighlight) : null,
       overlayPaths: ctx.generation.stepOverlayPaths ? clone(ctx.generation.stepOverlayPaths) : null,
       hideBuildings: ctx.display.hideBuildings,
@@ -91,7 +93,7 @@ export function createGenerationPlaybackController(ctx: GenerationPlaybackContex
     ctx.generation.lastGeneratedStep = null;
     ctx.generation.activeStepStage = null;
     ctx.generation.stepIndex = -1;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.generation.urbanCoreHighlight = null;
     ctx.generation.stepOverlayPaths = null;
     ctx.display.hideBuildings = false;

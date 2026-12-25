@@ -16,7 +16,8 @@ import {
 } from "../src/extensions/economy/economyContext";
 import { WAIN_KG } from "../src/extensions/economy/generators/goodMeasureCatalog";
 import { getMarketRuralPopulation } from "../src/extensions/economy/generators/marketPopulation";
-import { grainPerFlourBatch, millCountsForBurg } from "../src/extensions/economy/generators/millCapacity";
+import { millCountsForBurg } from "../src/extensions/economy/generators/millCapacity";
+import { grainPerFlourBatch } from "../src/extensions/economy/generators/townMills";
 import { getVillageMillersByCell, getVillageMillStock } from "../src/extensions/economy/generators/villageMills";
 import { advanceWorld, createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { getMarketSettings } from "../src/simulation/marketSettings";

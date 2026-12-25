@@ -1,9 +1,9 @@
 import type { ClayPitLedger } from "./clayPits";
 import type { ReturnedCaskDrink } from "./foodLots";
-import type { ForestGlasshouseLedger } from "./forestGlasshouses";
-import type { ForestTarKilnLedger } from "./forestTarKilns";
+import type { ForestGlasshouseLedger } from "./forestGlasshouseLedger";
+import type { ForestTarKilnLedger } from "./forestTarKilnLedger";
 import type { DietFormsRecord, TownDietForms } from "./grainDietForms";
-import type { HearthAshLedger } from "./hearthAsh";
+import type { HearthAshLedger } from "./hearthAshLedger";
 import type { MonthlyMillingRecord } from "./millCapacity";
 import type { ContainerCirculation } from "./returnableContainers";
 import type { RuralTextileProduction } from "./ruralTextileProductionTypes";
@@ -475,7 +475,7 @@ export interface MarketClaims {
 export interface MarketTreasury {
   /** Liquid purchasing power used to pay rural Grain producers. Written only through accounts.ts. */
   readonly balance: number;
-  /** What the market owes and is owed; read and written only through payables.ts (§4.4 of the settlement plan). */
+  /** What the market owes and is owed; read and written only through marketClaims.ts (§4.4 of the settlement plan). */
   claims?: MarketClaims;
   /** Farmgate cost of the harvest bought in each calendar month, last seen (index 0 = January; harvestCashReserve.ts). */
   farmgateCostByMonth?: number[];
@@ -767,7 +767,7 @@ export interface Deal {
   /**
    * Import duty owed to the importer's state, distinct from `tax` (the exporter's sales tax).
    * Zero/undefined for a domestic deal (both markets in the same state) — see
-   * `MarketsModule.getImportDuty()`. docs/plan/economy-coupling-audit.md L10.
+   * `getImportDuty()` (markets/tradeTerms.ts). docs/plan/economy-coupling-audit.md L10.
    */
   importTax?: number;
   distance?: number;

@@ -8,8 +8,9 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { readClaim, sumClaims } from "./marketClaims";
 import type { FoodLedger, Market, MarketTreasury } from "./marketTypes";
-import { readClaim, settlePayables, sumClaims } from "./payables";
+import { settlePayables } from "./payables";
 
 describe("payables (docs/plan/economy/advance-time-economy-pipeline.md §4.4)", () => {
   it("moves a save's claims from the separate treasury fields into the one claims record", () => {

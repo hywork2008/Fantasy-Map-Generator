@@ -11,12 +11,12 @@
  * pathfinding — the physics of "where can this State protect a headwater and gravity-feed it to a
  * Burg" is the same question for a legacy Roman aqueduct and for a newly negotiated scheme.
  *
- * One-directional import boundary: this file must never import from urbanWaterSystem.ts.
+ * One-directional import boundary: this file must never import from urbanWaterSystem.ts or urbanWater/.
  * urbanWaterSystem.ts imports `getRegionalSchemeConnectedBurgIds` FROM here (to fold an operating
  * scheme's benefit into computeUrbanWaterSystem()'s hasUpstreamIntake — see that file's
  * `hasRegionalWaterConnection`) — importing back would be a cycle. `actualUrbanPeople`/
  * `modernizationAffinityForBurg`-equivalents below are therefore small local duplicates of
- * urbanWaterSystem.ts's private helpers, not shared imports.
+ * the helpers in urbanWater/, not shared imports.
  *
  * Deliberate scope cuts (documented so they are not silently forgotten, matching Phase 2's own
  * §12.4-style disclosure):
@@ -98,13 +98,13 @@ function sumRecord(record: Record<string | number, number> | undefined): number 
   return sum;
 }
 
-/** Local duplicate of urbanWaterSystem.ts's private actualUrbanPeople() — see the file header's
+/** Local duplicate of actualUrbanPeople() in urbanWater/waterMath.ts — see the file header's
  *  import-boundary note for why this isn't a shared import. */
 function urbanPeople(burg: Burg, populationRate: number, urbanization: number): number {
   return Math.max(0, burg.population ?? 0) * Math.max(0, populationRate) * Math.max(0, urbanization);
 }
 
-/** Local duplicate of urbanWaterSystem.ts's private modernizationAffinityForBurg(). */
+/** Local duplicate of modernizationAffinityForBurg() in urbanWater/burgReadings.ts. */
 function modernizationAffinityForBurg(burg: Burg): number {
   const culture = getWorldContext().pack.cultures?.[burg.culture ?? 0];
   return getCultureModernizationAffinity(culture ?? {});

@@ -6,13 +6,12 @@
  * (regularised 1738, abolished 1787–1790) called up each rural parish for 8–40 days a year.
  */
 
-import { getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
+import { getMarketById, getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { payStateHouseholds } from "./householdWealth";
-import { Markets } from "./markets-generator";
 
 /** Wages' share of a works project's cost; the rest is stone, lime, timber and carting bought at market. */
 export const WORKS_LABOUR_SHARE = 0.6;
@@ -51,7 +50,7 @@ export function getRoadCashCost(state: Pick<State, "form">, cost: number): numbe
 }
 
 function creditMarket(marketId: number | undefined, amount: number): boolean {
-  const market = marketId ? Markets.get(marketId) : undefined;
+  const market = marketId ? getMarketById(marketId) : undefined;
   if (!market || !(amount > 0)) return false;
   const treasury = market.marketTreasury ?? { balance: 0 };
   postMarketCash(treasury, amount, "works.payment");

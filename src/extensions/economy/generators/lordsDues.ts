@@ -33,9 +33,9 @@ import { ensureHoldingsLedger } from "@/extensions/nobility/holdings/ledgerRefre
 import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postLordPurseCash, setRuralHouseholdCash } from "./accounts";
-import { debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
 import { getLordPurses, getRightOwnerAccount, type RightOwner } from "./rightsOwnership";
+import { debitRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 /** The purse of a market's parish clergy, which receives its tithe. */
 export const parishPurseKey = (marketId: number) => `parish:${marketId}`;

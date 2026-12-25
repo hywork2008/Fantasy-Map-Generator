@@ -1,0 +1,167 @@
+import * as THREE from "three";
+import type { TownWaterPart } from "@/city-editor/generators/townWater";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
+import { applyForestGroundTexture, createForestGroundTexture } from "@/city3d/three/forestGroundTexture";
+import { createTownWaterParts } from "@/city3d/three/waterMeshes";
+import type { VectorRenderData } from "../renderDataTypes";
+import type { SceneContext } from "./sceneContext";
+import { shape } from "./sceneGeometry";
+
+/** The drawn water of a flat site as the mesh editor's water parts; relief keeps its own water surfaces. */
+function flatWaterParts(data: VectorRenderData): TownWaterPart[] {
+  // Flat water uses the mesh editor's water tops and bank skirts, sunk below a ground cut open for it.
+  return data.terrain
+    ? []
+    : (data.water ?? []).flatMap(w =>
+        w.polygons.flatMap(p => {
+          if (!p.holes.length)
+            return [
+              {
+                kind: w.kind,
+                polygon: p.outer.map(q => [q[0], q[1]] as Point)
+              }
+            ];
+          // Parts are plain rings; an island splits the water into its triangles, which share unskirted edges.
+          const vertices = [p.outer, ...p.holes].flat();
+          return THREE.ShapeUtils.triangulateShape(
+            p.outer.map(q => new THREE.Vector2(...q)),
+            p.holes.map(h => h.map(q => new THREE.Vector2(...q)))
+          ).map(t => ({
+            kind: w.kind,
+            polygon: t.map(i => [vertices[i][0], vertices[i][1]] as Point)
+          }));
+        })
+      );
+}
+
+/** The flat land, with `cutouts` left open. */
+function flatGroundGeometry(data: VectorRenderData, cutouts: VectorPolygon[]): THREE.BufferGeometry {
+  if (!cutouts.length) return new THREE.PlaneGeometry(data.extentMeters, data.extentMeters);
+  const half = data.extentMeters / 2,
+    [x, y] = data.center;
+  const polygons = regionBoolean(
+    [
+      {
+        outer: [
+          [x - half, y - half],
+          [x + half, y - half],
+          [x + half, y + half],
+          [x - half, y + half]
+        ],
+        holes: []
+      }
+    ],
+    cutouts,
+    "difference"
+  );
+  const geometry = new THREE.ShapeGeometry(polygons.map(p => shape(p, data.center)));
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
+/** The relief's surface about the scene's centre and datum, in the plan's ground colours. */
+function reliefGeometry(
+  terrain: NonNullable<VectorRenderData["terrain"]>,
+  center: readonly [number, number],
+  datum: number
+): THREE.BufferGeometry {
+  const groundGeometry = new THREE.BufferGeometry();
+  groundGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      terrain.points.flatMap(p => [p[0] - center[0], p[1] - datum, -p[2] + center[1]]),
+      3
+    )
+  );
+  groundGeometry.setIndex(terrain.indices);
+  if (terrain.colors) {
+    // The plan's colours are sRGB; vertex colours are linear.
+    const linear = new THREE.Color(),
+      colors = terrain.colors.slice();
+    for (let i = 0; i < colors.length; i += 3) {
+      linear.setRGB(colors[i], colors[i + 1], colors[i + 2], THREE.SRGBColorSpace);
+      colors[i] = linear.r;
+      colors[i + 1] = linear.g;
+      colors[i + 2] = linear.b;
+    }
+    groundGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  }
+  groundGeometry.computeVertexNormals();
+  return groundGeometry;
+}
+
+/**
+ * On relief the woodland's floor is the mesh editor's forest ground cover, painted on the ground rather than
+ * laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre.
+ */
+function paintForestCover(
+  { data, disposers }: SceneContext,
+  forest: NonNullable<VectorRenderData["forest"]>,
+  reliefMaterial: THREE.MeshStandardMaterial
+): void {
+  const [cx, cy] = data.center,
+    extent = data.extentMeters + 2 * Math.max(Math.abs(cx), Math.abs(cy)),
+    regions = forest.regions.map((r, i) => {
+      const outer = r.outer.map((p): Point => [p[0] - cx, p[1] - cy]),
+        xs = outer.map(p => p[0]),
+        ys = outer.map(p => p[1]);
+      return {
+        id: `environment:forest:${i}`,
+        outer,
+        holes: r.holes.map(h => h.map((p): Point => [p[0] - cx, p[1] - cy])),
+        sourceFaceIds: [],
+        areaM2: regionArea(r),
+        bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number]
+      };
+    }),
+    cover = createForestGroundTexture(
+      {
+        frame: { extentMeters: extent },
+        forestSettings: { density: forest.density }
+      } as unknown as CityDocument,
+      { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 }
+    );
+  applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent);
+  disposers.push(() => cover.dispose());
+}
+
+/** The ground of the scene: the relief, or the flat land with its water cut out and laid in. */
+export function layGround(ctx: SceneContext): { ground: THREE.Mesh; hasWaterParts: boolean; forestCover: boolean } {
+  const { data, datum, group, disposers, material, layer } = ctx;
+  const waterParts = flatWaterParts(data);
+  const cutouts = [
+    ...(data.groundCutouts ?? []),
+    ...(waterParts.length ? (data.water ?? []).flatMap(w => w.polygons) : [])
+  ];
+  const groundGeometry = data.terrain
+    ? reliefGeometry(data.terrain, data.center, datum)
+    : flatGroundGeometry(data, cutouts);
+  const reliefMaterial = data.terrain?.colors
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })
+    : undefined;
+  if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
+  const forestCover = !!(reliefMaterial && data.forest?.regions.length);
+  if (reliefMaterial && data.forest?.regions.length) paintForestCover(ctx, data.forest, reliefMaterial);
+  const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
+  ground.userData.hasReliefTerrain = Boolean(data.terrain);
+  if (!data.terrain) {
+    if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.01, 0);
+  }
+  group.add(ground);
+  disposers.push(() => ground.geometry.dispose());
+  if (waterParts.length)
+    layer("water", [waterParts], () => {
+      const water = createTownWaterParts(waterParts),
+        holder = new THREE.Group();
+      // The mesh editor's land lies at LAND_Y; here the land is at the datum.
+      holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
+      holder.add(water.parent);
+      return { object: holder, dispose: () => water.dispose() };
+    });
+  return { ground, hasWaterParts: waterParts.length > 0, forestCover };
+}

@@ -57,7 +57,7 @@
   `"economy"` フェーズより必ず先に毎tick実行される。同一tick内で経済系（`heating.ts` 等）が常に最新の
   `seasonalTemp` を読めることが保証される。
 - 生成後・レガシーロード後・`.fmg` の `world.replace` 後に再計算する。旧モデルの保存済み表示と月バケットは新しい派生値の検証に使わない。年平均・人口・在庫・農地はこの再計算で変更しない。
-- **表示**: WebGL（`buildTemperaturePolygons`、`buildDeckLayers.ts` の `"temperature"` レイヤー）と
+- **表示**: WebGL（`buildTemperaturePolygons`、`deckLayers/cellOverlayLayers.ts` の `"temperature"` レイヤー）と
   SVG（`draw-temperature.ts`）はいずれも `seasonalTemp ?? temp` を読む（未計算時・旧セーブ読み込み時は
   年間平均にフォールバック）。WebGLは `"simulation.cells"` トピックの変更で `renderCoordinator.ts` が
   自動的に再描画チェックをスケジュールする。**SVG側にはtick駆動の自動再描画経路を追加していない**
@@ -87,7 +87,7 @@
   線形ブレンドしている。この式は `strength` の値によらず4季節の平均を常にちょうど1.0に保つ
   （表自体の平均が1.0であるため）。結果として、高緯度セルは実質フル振幅の季節サイクルを維持しつつ、
   赤道付近のセルはほぼ一年中同じ生産量になる。
-- **価格側には新しいコードを追加していない**。`markets-generator.ts` の `initializeMarketPrices()` に
+- **価格側には新しいコードを追加していない**。`generators/markets/priceInitialization.ts` の `initializeMarketPrices()` に
   既にある `ratio = (demand+smoothing)/(stock+smoothing)` という需給比の価格式が、秋の在庫急増を
   自動的に安値として、端境期（収穫直前）の在庫枯渇を自動的に高値として反映する。これは意図的な設計判断:
   在庫駆動の値動きで十分であることを `seasonalPricing.integration.test.ts`（実際の
@@ -95,7 +95,7 @@
   ただし `PRICE_FLOOR_FACTOR`/`PRICE_CEILING_FACTOR`（0.25倍〜3倍）の値幅次第では収穫直後〜端境期の間、
   価格が底値付近に張り付く期間が長く出ることがある（在庫が需要に対して極端に多いケース）。将来これが
   「変動が微妙すぎる」方向で問題になった場合は、`customerBuyPrice()`/`customerSellPrice()`
-  （`markets-generator.ts#L706-714`、`getWarPriceModifier()` と同じ読み取り時オーバーレイのパターン）に
+  （`generators/marketPricing.ts`・`generators/markets/customerPrices.ts`、`getWarPriceModifier()` と同じ読み取り時オーバーレイのパターン）に
   季節価格モディファイアを追加する拡張余地を残してある。
 
 ## 5. 冬季の道路閉鎖（`src/generators/landRouteGraph.ts`）

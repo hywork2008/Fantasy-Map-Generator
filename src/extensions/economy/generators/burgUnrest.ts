@@ -36,7 +36,7 @@ import { getBurgBonds, getBurgHinterlands } from "./burgHinterlands";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { appendCouncilLog } from "./councilSession";
 import { getFormReliefNorm, getPeopleReliefNeed, getRulerCompassion } from "./famineRelief";
-import { creditRuralHouseholdWealth } from "./householdWealth";
+import { creditRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 /** §4.8 thresholds and effects. Provisional values. */
 export const UNREST_RULES = {

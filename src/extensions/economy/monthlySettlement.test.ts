@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRODUCTION_CYCLE_STEPS } from "./generators/production-generator";
+import { PRODUCTION_CYCLE_STEPS } from "./generators/production/productionCycle";
 import { listSettlementStepIds, RIGHT_HOLDERS } from "./generators/settlementSteps";
 import { MONTHLY_SETTLEMENT_STEPS, parseSettlementRequest } from "./monthlySettlement";
 

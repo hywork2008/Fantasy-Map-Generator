@@ -61,7 +61,7 @@ import {
 } from "@/region-editor/render/svg";
 import { ZoomPerfRecorder } from "./zoomPerf";
 
-/** FMG burgs-generator.ts の getDefaultGroups に準拠した都市種別（+ 旧 metropolis） */
+/** FMG burgGroups.ts の getDefaultGroups に準拠した都市種別（+ 旧 metropolis） */
 function settlementTypeOptions(): ReadonlyArray<readonly [string, string]> {
   return [
     ["capital", editorText("regionEditor.messages.capital")],

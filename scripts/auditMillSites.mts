@@ -8,13 +8,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getDamSites, getGoods, getMarketCellColumn } from "../src/extensions/economy/economyContext";
 import { WAIN_KG } from "../src/extensions/economy/generators/goodMeasureCatalog";
-import {
-  burgForDamSite,
-  grainPerFlourBatch,
-  millCountsForBurg,
-  riverMillCapacity,
-  windmillUtilization
-} from "../src/extensions/economy/generators/millCapacity";
+import { millCountsForBurg } from "../src/extensions/economy/generators/millCapacity";
+import { burgForDamSite, grainPerFlourBatch, riverMillCapacity, windmillUtilization } from "../src/extensions/economy/generators/townMills";
 import { getFullGrainNeeds } from "../src/generators/grainRation";
 import { createNodeSimulationHost } from "../src/simulation/adapters/node";
 import { getMarketSettings } from "../src/simulation/marketSettings";

@@ -22,9 +22,9 @@ import { setHorseGoodFloorProvider } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { getHorseshoeLotsPerHorse, getWorkingHorsesByMarket } from "./horseshoeDemand";
-import { getRuralHouseholdWealth } from "./householdWealth";
 import { getIronToolsDemandShareForState } from "./ironToolsShare";
 import { customerBuyPrice } from "./marketPricing";
+import { getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 
 /** A market's month of one horse good: what its working horses wear out, what their owners buy, and the price paid. */
 export interface HorseGoodOrder {

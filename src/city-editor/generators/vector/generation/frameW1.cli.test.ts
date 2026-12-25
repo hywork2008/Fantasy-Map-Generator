@@ -15,7 +15,8 @@ import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
-import { type PerimeterRequest, planPerimeterRequest } from "./perimeter";
+import { planPerimeterRequest } from "./perimeter";
+import type { PerimeterRequest } from "./perimeterPlan/types";
 import { generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban, generateVectorUrbanAsync } from "./urban";
 

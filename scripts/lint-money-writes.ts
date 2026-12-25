@@ -8,13 +8,13 @@
  * spread.
  * - `.balance`: market cash and personal cash accounts are all migrated. MarketTreasury.balance is readonly, so the
  *   type checker guards market cash too.
- * - `.treasury`: town, state and domain guild treasuries are all migrated. technologyProgress.ts writes a signal
+ * - `.treasury`: town, state and domain guild treasuries are all migrated. buildStateSignals.ts writes a signal
  *   named treasury, not money, and stays listed. startMoney.ts scales a guild chapter's treasury, which nothing
  *   else writes yet, and stays listed.
  * - `.wealth`: a Character's money in the Economy extension is all migrated. The Characters extension does not
  *   depend on the economy, so its theft and bribe writes (characterSimulationHooks.ts) stay listed; with the economy
  *   on they reach the personal cash account through the bound accessor and post as `character.wealth`.
- *   backstoryProfile.ts writes a commitment weight named wealth, not money.
+ *   commitmentWeights.ts writes a commitment weight named wealth, not money.
  * - `.householdWealth` / `.ruralHouseholdWealth`: town and farm household purses are all migrated.
  * - `.householdPurse`, `.departmentBalances…` and a department written through a variable named `balances`
  *   (`balances.x =`, `balances[key] =`, the name every caller uses): a ruler's purse and the departments are all
@@ -23,10 +23,10 @@
  * - A lord's purse, written through a variable named `purses` (`purses[key] =`, the name every caller uses for
  *   getLordPurses()): all migrated. heating.ts names its town household purses `purses` too and stays listed.
  * - A market's claims (§4.4: the farms' grain, tithe, hay and goods credit, the salt works', merchant houses' and
- *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only payables.ts writes them
+ *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only marketClaims.ts writes them
  *   (`.claims.salt[k] =`, `.claims ??=`, `delete x.claims…`, and the fields saves held them in before,
  *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …). The Economy slice migration (economy/archiveMigrations.ts)
- *   moves those old fields into `claims` when a save is read; it does not import payables.ts, which would close an
+ *   moves those old fields into `claims` when a save is read; it does not import marketClaims.ts, which would close an
  *   import cycle through the host's slice registry.
  * - `.stock` (Phase 4, §4.5): a market's goods stock goes through stockMoves.ts (postStock / setStock). The files
  *   listed still write it directly. Some of them write a `stock` that is not goods: a guild's, an academy's or the
@@ -74,14 +74,14 @@ const RULES: Rule[] = [
     pattern: /\.treasury\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
       ["src/extensions/economy/generators/startMoney.ts", 1],
-      ["src/generators/technologyProgress.ts", 1]
+      ["src/generators/technologyProgress/signals/buildStateSignals.ts", 1]
     ])
   },
   {
     field: "wealth",
     pattern: /\.wealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
-      ["src/extensions/characters/backstoryProfile.ts", 3],
+      ["src/extensions/characters/backstoryProfile/commitment/commitmentWeights.ts", 3],
       ["src/extensions/characters/characterSimulationHooks.ts", 4]
     ])
   },
@@ -126,7 +126,7 @@ const RULES: Rule[] = [
       `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
     notMigrated: new Map(),
-    owner: "src/extensions/economy/generators/payables.ts",
+    owner: "src/extensions/economy/generators/marketClaims.ts",
     migration: "src/extensions/economy/archiveMigrations.ts"
   },
   {

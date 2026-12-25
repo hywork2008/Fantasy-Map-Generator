@@ -1,5 +1,5 @@
 /**
- * Shared natural flood-risk hazard formula — extracted from urbanWaterSystem.ts's
+ * Shared natural flood-risk hazard formula — extracted from urbanWater/geography.ts's
  * readBurgWaterGeography() so rural flood-protection consumers (agriculturalLandUse.ts,
  * leveeSites.ts) can reuse the same 0..1 proxy without duplicating the tuning.
  * Design: docs/plan/river-levee-and-flood-damage.md §3.1.
@@ -20,7 +20,7 @@ export interface FloodHazardCells {
 /**
  * 0..1 proxy for flood exposure: low elevation, high river flux, wetland biome, and heavy
  * precipitation each push it up. Deliberately independent of urban stormwater drainage
- * (urbanWaterSystem.ts's own `floodExposure`) — see economyContext.ts:558's "intentionally
+ * (urbanWater/waterQuality.ts's own `floodExposure`) — see economyContext.ts:558's "intentionally
  * remain independent investments" note, which this formula's rural/urban split continues.
  */
 export function computeNaturalFloodRisk(args: {

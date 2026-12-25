@@ -128,7 +128,7 @@ export function planCellFoodRescue(
  * or preserve (harvestedUnits - producedUnits, the gap the planner above deliberately leaves
  * unrecorded — see its own doc-comment) can instead reach Market stock directly via cold-chain
  * capacity, with no conversion recipe. Pure bookkeeping: this does not call planCellFoodRescue()
- * or touch its plan — the caller (markets-generator.ts's settleCellFreshFood()) is responsible for
+ * or touch its plan — the caller (markets/cellFreshFood.ts's settleCellFreshFood()) is responsible for
  * tracking and decrementing the shared per-state capacity pool across cells in the same month.
  * Design: docs/plan/mechanical-refrigeration-and-cold-chain.md §3.6-3.7.
  */

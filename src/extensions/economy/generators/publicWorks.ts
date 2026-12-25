@@ -77,9 +77,6 @@ export const WORKS_ANNUAL_DECAY = 0.04;
 export const ROAD_BUDGET_SHARE = 0.5;
 export const HARBOR_BUDGET_SHARE = 0.25;
 
-/** Extra `BURG_TARGET_RESERVE_DAYS` a fully built-out public granary buys (as a multiplier). */
-export const GRANARY_MAX_RESERVE_BONUS = 1;
-
 export interface PublicWorksSettlement {
   stateId: number;
   spent: number;
@@ -96,13 +93,6 @@ export function getPublicWorksSettlements(): PublicWorksSettlement[] {
 
 export function clearPublicWorksSettlements(): void {
   _settlementByState.clear();
-}
-
-/** Reserve-days multiplier this burg's public granary earns (1 = no granary). */
-export function getGranaryReserveMultiplier(burg: Pick<Burg, "publicWorks">): number {
-  const granary = burg.publicWorks?.granary ?? 0;
-  if (!(granary > 0)) return 1;
-  return 1 + GRANARY_MAX_RESERVE_BONUS * Math.min(1, granary);
 }
 
 function ensureBurgWorks(burg: Burg): NonNullable<Burg["publicWorks"]> {
@@ -139,8 +129,8 @@ function findRouteById(routes: readonly Route[], routeId: number): Route | undef
 
 /**
  * Records one caravan departure on every land route it will travel. Called from both departure
- * paths in caravans.ts (commercial sailing and state procurement); sea and river legs leave no
- * mark because no budget maintains them.
+ * paths, commercial sailing (caravans/departure.ts) and state procurement
+ * (caravans/strategicDispatch.ts); sea and river legs leave no mark because no budget maintains them.
  */
 export function recordRouteTraffic(segments: readonly TradeRouteSegment[]): void {
   const routes = getWorldContext().pack?.routes;

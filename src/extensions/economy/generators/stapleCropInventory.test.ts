@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { emptyFoodLedger } from "./foodProduction";
 import {
   drawStapleCropFood,
   drawTradeableStapleCrops,
   getStapleCropInventory,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
+import { emptyFoodLedger } from "./stapleFood";
 
 describe("drawStapleCropFood", () => {
   it("eats each age tier across its crops in proportion to their stock, oldest first", () => {
