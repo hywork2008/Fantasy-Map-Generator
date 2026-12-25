@@ -137,7 +137,7 @@
 
 | 識別子 | 呼び名 | ほかの呼び名 | 意味 |
 | --- | --- | --- | --- |
-| `initializeMarketPrices` | 値付け | 値段の計算 | 毎月、品ごとに需要と在庫から目標の値段を決め、値段をそこへ近づける処理（markets-generator.ts） |
+| `initializeMarketPrices` | 値付け | 値段の計算 | 毎月、品ごとに需要と在庫から目標の値段を決め、値段をそこへ近づける処理（markets/priceInitialization.ts） |
 | `relaxMarketPrice`、`PRICE_ADJUSTMENT_RATE` | 近づけ | 値段の動き、値段の遅れ | 値段を毎月、目標との差の4割だけ動かす |
 | `LAPLACE_PRICE_SMOOTHING` | 比の足し | ラプラスの平滑化 | 需要 ÷ 在庫の比の両方に足す5。在庫0 でも値段が無限にならない |
 | `getLocalTradePriceMultiplier`、`applyLocalTradePriceBias` | 町の倍率 | 地元の補正、地元の在庫の補正、局所バイアス | 値付けの後に全ての品の値段に掛けていた0.75〜1.45 の倍率。在庫 ÷（人口 × 品の重み）の押しと、市場と品ごとに固定の擬似乱数の偏り（`getMarketBias`）の和。2026-12-21 に消した（[arms-stockpile.md](plan/arms-stockpile.md) §9.13 H13） |

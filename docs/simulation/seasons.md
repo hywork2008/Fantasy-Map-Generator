@@ -87,7 +87,7 @@
   線形ブレンドしている。この式は `strength` の値によらず4季節の平均を常にちょうど1.0に保つ
   （表自体の平均が1.0であるため）。結果として、高緯度セルは実質フル振幅の季節サイクルを維持しつつ、
   赤道付近のセルはほぼ一年中同じ生産量になる。
-- **価格側には新しいコードを追加していない**。`markets-generator.ts` の `initializeMarketPrices()` に
+- **価格側には新しいコードを追加していない**。`generators/markets/priceInitialization.ts` の `initializeMarketPrices()` に
   既にある `ratio = (demand+smoothing)/(stock+smoothing)` という需給比の価格式が、秋の在庫急増を
   自動的に安値として、端境期（収穫直前）の在庫枯渇を自動的に高値として反映する。これは意図的な設計判断:
   在庫駆動の値動きで十分であることを `seasonalPricing.integration.test.ts`（実際の
@@ -95,7 +95,7 @@
   ただし `PRICE_FLOOR_FACTOR`/`PRICE_CEILING_FACTOR`（0.25倍〜3倍）の値幅次第では収穫直後〜端境期の間、
   価格が底値付近に張り付く期間が長く出ることがある（在庫が需要に対して極端に多いケース）。将来これが
   「変動が微妙すぎる」方向で問題になった場合は、`customerBuyPrice()`/`customerSellPrice()`
-  （`markets-generator.ts#L706-714`、`getWarPriceModifier()` と同じ読み取り時オーバーレイのパターン）に
+  （`generators/marketPricing.ts`・`generators/markets/customerPrices.ts`、`getWarPriceModifier()` と同じ読み取り時オーバーレイのパターン）に
   季節価格モディファイアを追加する拡張余地を残してある。
 
 ## 5. 冬季の道路閉鎖（`src/generators/landRouteGraph.ts`）
