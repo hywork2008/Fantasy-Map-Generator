@@ -93,7 +93,7 @@ class CulturesModule {
       c.base = c.base % nameBases.length;
     });
 
-    assignCultureRaces(pack, cultures);
+    assignCultureRaces(worldContext, pack, cultures);
 
     TIME && console.timeEnd("generateCultures");
   }

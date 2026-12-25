@@ -1,3 +1,4 @@
+import type { WorldContext } from "@/context/worldContext";
 import { defaultMonoRacialForRaceKey, isFantasyCulturesSet } from "@/data/raceCivicStance";
 import { createDefaultRaces, DEFAULT_RACE_KEY, raceIdByKey, UNKNOWN_RACE_ID } from "@/data/races";
 import { mapSetting } from "@/simulation/mapOptions";
@@ -5,7 +6,7 @@ import type { Culture, RaceKey } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
 
 /** Bind each culture to a race id; seed pack.races when missing. Drops transient raceKey. */
-export function assignCultureRaces(pack: PackedGraph, cultures: Culture[]): void {
+export function assignCultureRaces(world: WorldContext, pack: PackedGraph, cultures: Culture[]): void {
   if (!pack.races?.length) pack.races = createDefaultRaces();
   const races = pack.races;
 
@@ -28,7 +29,7 @@ export function assignCultureRaces(pack: PackedGraph, cultures: Culture[]): void
     // See src/data/raceCivicStance.ts and multi-race-geopolitics.md.
     if (c.monoRacial === undefined) {
       const raceKey = (races[c.race]?.key ?? key) as RaceKey;
-      const culturesSet = mapSetting("culturesSet");
+      const culturesSet = mapSetting("culturesSet", world);
       c.monoRacial = isFantasyCulturesSet(culturesSet) ? defaultMonoRacialForRaceKey(raceKey, Math.random) : true;
     }
   }
