@@ -137,7 +137,7 @@ Four different facts. Do not treat them as one.
 
 | Fact | Meaning | Who decides |
 | :--- | :--- | :--- |
-| Harbor / `burg.port` | This burg can load cargo onto water | `burgs-generator` (`selectPorts`) |
+| Harbor / `burg.port` | This burg can load cargo onto water | `src/generators/burgs/portSelection.ts` (`selectPorts`) |
 | Shipyard candidate | Ocean haven + nearby forest (`forestRatio ≥ 0.3`) | `computeShipyardCandidates` |
 | Hull / vessel asset | An actual ship | `seedInitialFleets` or later construction |
 | Searoute | A charted sea lane on the map | `generateSeaRoutes` and friends (`src/generators/routes/seaRoutes.ts`) |

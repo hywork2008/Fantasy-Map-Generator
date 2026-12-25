@@ -773,7 +773,7 @@ export interface Marker {
 /**
  * Standalone frontier fort/marcher-castle marker guarding a hostile land border at a
  * chokepoint (river crossing, mountain pass, or road). Independent of any burg — distinct
- * from the "fort" burg group (see burgs-generator.ts getDefaultGroups()) and from a burg's
+ * from the "fort" burg group (see getDefaultGroups() in generators/burgs/burgGroups.ts) and from a burg's
  * own `citadel` flag.
  */
 export interface FrontierFort {

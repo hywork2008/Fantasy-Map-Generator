@@ -6,7 +6,7 @@ describe("settlementIcons (Burg Types & SVG Icons)", () => {
   const theme = THEMES.schley;
 
   describe("normalizeSettlementType", () => {
-    it("burgs-generator.ts の全デフォルトグループを正確に正規化する", () => {
+    it("burgGroups.ts の全デフォルトグループを正確に正規化する", () => {
       expect(normalizeSettlementType("capital")).toBe("capital");
       expect(normalizeSettlementType("city")).toBe("city");
       expect(normalizeSettlementType("town")).toBe("town");

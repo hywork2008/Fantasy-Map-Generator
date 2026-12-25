@@ -76,7 +76,7 @@ export function createBurgProductionState(
     const modifier = getModifiers(good, burg.cell);
     // No lower clamp (matches the rural counterpart, getCellProduction in production-utils.ts):
     // burg.population is the raw pre-scaling population score (~0.05-20, the same unit
-    // burgs-generator.ts's group thresholds use — e.g. fort: max 1, village: 0.1-2), so a MIN
+    // burgGroups.ts's getDefaultGroups() thresholds use — e.g. fort: max 1, village: 0.1-2), so a MIN
     // floor here would give every hamlet/village/fort the same flat bonus regardless of how far
     // below that floor its actual size is. See docs/analytics/urban-resource-bonus-rebalance.md.
     const bonus = Math.min(population * BONUS_URBAN_PRODUCTION, MAX_BONUS_PRODUCTION);

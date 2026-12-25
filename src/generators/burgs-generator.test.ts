@@ -5,6 +5,7 @@ import * as settlementRiverSite from "@/services/settlementRiverSite";
 import type { Grid } from "@/types/Grid";
 import type { Burg } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
+import { defineFeatures } from "./burgs/burgFeatures";
 import { Burgs } from "./burgs-generator";
 import type { FrontierSegment } from "./frontierAnalysis";
 import { Names } from "./names-generator";
@@ -1022,7 +1023,7 @@ const emptyStrategicContext: StrategicContext = {
   maxS: 0
 };
 
-const callDefineFeatures = (burg: Burg, context: StrategicContext) => (Burgs as any).defineFeatures(burg, context);
+const callDefineFeatures = (burg: Burg, context: StrategicContext) => defineFeatures(Burgs.worldContext, burg, context);
 
 describe("BurgsModule.defineFeatures — strategic citadel bonus", () => {
   beforeEach(() => {

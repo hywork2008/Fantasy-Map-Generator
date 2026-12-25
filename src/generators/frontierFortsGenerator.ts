@@ -16,7 +16,7 @@ import { Names } from "./names-generator";
 
 /**
  * Only Rival/Enemy-grade hostility (or a war-boosted Suspicion) earns a standalone fort —
- * the same threat semantics `getStrategicCitadelBonus` (burgs-generator.ts) already keys
+ * the same threat semantics `getStrategicCitadelBonus` (burgs/burgFeatures.ts) already keys
  * off of, not a new threat concept.
  */
 const MIN_THREAT_FOR_FORT = 0.5;
@@ -49,7 +49,7 @@ interface Chokepoint {
  * Places standalone "frontier fort" markers at real chokepoints (river crossings, mountain
  * passes, roads) along hostile land borders — independent of any burg, guarding the frontier
  * the way a medieval marcher-castle chain would. Distinct from a burg's own `citadel` flag
- * and from the `"fort"` *burg group* (burgs-generator.ts getDefaultGroups()) — see
+ * and from the `"fort"` *burg group* (burgs/burgGroups.ts getDefaultGroups()) — see
  * FrontierFort's doc comment in models.ts.
  */
 class FrontierFortsModule {

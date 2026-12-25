@@ -20,7 +20,7 @@ const MIN_FOREST_RATIO = 0.3;
  * sea access). Pure derived data — reads pack.burgs/cells/features, mutates nothing.
  *
  * burg.port is NOT used here: it stores the id of the water feature the port trades on
- * (see burgs-generator.ts), which for lake burgs is resolved via
+ * (see generators/burgs/portCandidates.ts), which for lake burgs is resolved via
  * Rivers.resolveLakeDrainFeature() to whatever that lake's outlet river eventually
  * drains into — so a small headwater lake many cells upstream, if its river chain
  * reaches the sea, gets burg.port set to the ocean's feature id even though the burg

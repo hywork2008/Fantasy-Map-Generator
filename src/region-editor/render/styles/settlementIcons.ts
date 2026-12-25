@@ -2,7 +2,7 @@ import type { SettlementType } from "@/region-editor/core/types";
 import type { ThemeColors } from "./themes";
 
 /**
- * FMG の burgs-generator.ts (getDefaultGroups) に準拠した都市種類別 SVG アイコン
+ * FMG の generators/burgs/burgGroups.ts (getDefaultGroups) に準拠した都市種類別 SVG アイコン
  * 原点はシンボルの底面中心 (0, 0)
  */
 

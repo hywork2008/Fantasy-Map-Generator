@@ -32,7 +32,7 @@ const RURAL_TO_SETTLEMENT_SHARE = 0.3;
 const MAX_STATE_URBAN_SHARE = 0.18;
 const SETTLEMENT_SPACING_HOPS = 2;
 /**
- * Burg.waterSecurity at/above this carries no epidemic mortality — matches the burgs-generator.ts
+ * Burg.waterSecurity at/above this carries no epidemic mortality — matches the foundInitialBurgs.ts
  * seed value, so an Economy-off (or pre-UrbanWater) burg always sits at exactly zero pressure.
  * Design: docs/plan/epidemic-cholera-and-water-security.md §3.3.
  */
