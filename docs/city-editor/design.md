@@ -38,6 +38,7 @@ src/city-editor/
   index.html / main.ts           # 独立MPA入口
   components/CityEditorPage.ts    # mount、モードの切り替え、画面とcontrollerの組立て
   components/generateWindow.ts    # Generateウィンドウのタブと設定の配置
+  components/vector/citySettings/ # meshlessモードの都市設定の欄（種類ごとの欄・使えるかの判定・タブへの振り分け）
   controllers/editorCommands.ts   # 全controllerの生成と、複数のcontrollerにまたがる操作
   controllers/sessionDefaults.ts  # 4つの所有状態の初期値
   components/                    # 常設画面・control構築
