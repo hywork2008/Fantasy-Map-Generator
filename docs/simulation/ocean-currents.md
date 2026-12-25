@@ -319,7 +319,7 @@ gets a sensible coarse east/west effect until it's next regenerated or resaved. 
 implementation changes `getCurrentDirection()` itself — it's still the single source of truth for
 that fallback and for any other consumer that wants the coarse global signal on purpose.
 
-Not wired here: `src/generators/routes-generator.ts`'s `getWaterPathCost()`/
+Not wired here: `src/generators/routes/pathCost.ts`'s `getWaterPathCost()`/
 `getAugmentedWaterPathCost()`, which choose sea-route *geometry* (topology/pathfinding), not travel
 *speed* — currents biasing which route gets charted in the first place (e.g. preferring a longer
 leg that rides a strong current) is a distinct, separately-scoped follow-up.

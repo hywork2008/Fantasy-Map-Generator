@@ -23,7 +23,7 @@ export function overviewRoutes(): void {
 }
 
 // preserve getLength method from src/generators/routes-generator.ts
-// commit 2757b684ac2b5f3a10f3aabbd7a1cccb6727c868
+// commit 2757b684ac2b5f3a10f3aabbd7a1cccb6727c868 (now getRouteLength in src/generators/routes/routeQueries.ts)
 export function getExactLength(routeId: string): number {
   if (!view.customization) return 0;
   const path = view.routes.select(`#route${routeId}`).node() as SVGPathElement;

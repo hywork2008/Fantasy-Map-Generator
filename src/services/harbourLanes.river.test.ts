@@ -3,7 +3,7 @@ import { riverLaneGeometry } from "./harbourLanes";
 import { catmullRomRiverCubics, evaluateRiverCubic } from "./riverCurveGeometry";
 
 // A bending river: the lane's control points are its centreline points, plus each quay and its
-// projection on the chord (routes-generator alongRiverToBurg).
+// projection on the chord (alongRiverToBurg in src/generators/routes/riverRoutes.ts).
 const centre: [number, number, number][] = [
   [0, 0, 1],
   [10, 4, 2],

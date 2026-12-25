@@ -10,7 +10,7 @@ This document is the living spec. Implementation lives in:
 | Capital spacing | `frontierPolitySpacing` in the same option files; region floor in `settlementPattern.ts` |
 | Capital landmass / landing | `src/generators/frontierStartPlacement.ts` |
 | True ocean port | `src/utils/oceanPort.ts` |
-| Sea lanes | `src/generators/routes-generator.ts` |
+| Sea lanes | `src/generators/routes/seaRoutes.ts` |
 | Starter hulls | `src/extensions/shipbuilding/generators/initialFleet.ts` |
 | UI | Options → Generation (`GenerationSettingsTab`) |
 
@@ -140,7 +140,7 @@ Four different facts. Do not treat them as one.
 | Harbor / `burg.port` | This burg can load cargo onto water | `burgs-generator` (`selectPorts`) |
 | Shipyard candidate | Ocean haven + nearby forest (`forestRatio ≥ 0.3`) | `computeShipyardCandidates` |
 | Hull / vessel asset | An actual ship | `seedInitialFleets` or later construction |
-| Searoute | A charted sea lane on the map | `Routes.generateSeaRoutes` and friends |
+| Searoute | A charted sea lane on the map | `generateSeaRoutes` and friends (`src/generators/routes/seaRoutes.ts`) |
 
 ### 4.1 True ocean port
 

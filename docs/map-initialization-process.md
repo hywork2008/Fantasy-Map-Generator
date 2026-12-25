@@ -793,7 +793,7 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | [src/extensions/characters/simulation.ts](../src/extensions/characters/simulation.ts) | 組織台帳の Map Ready task |
 | [src/extensions/nobility/simulation.ts](../src/extensions/nobility/simulation.ts) | Nobility の Map Ready task |
 | [src/extensions/shipbuilding/simulation.ts](../src/extensions/shipbuilding/simulation.ts) | 造船 task、初期艦隊、在庫要求 |
-| [src/generators/routes-generator.ts](../src/generators/routes-generator.ts) | 道路生成・収束・横断・通航検証の順序 |
+| [src/generators/routes-generator.ts](../src/generators/routes-generator.ts) | 道路生成・収束・横断・通航検証の順序。各工程の中身は [src/generators/routes/](../src/generators/routes/) |
 | [src/services/convergingWorldRiverRoads.ts](../src/services/convergingWorldRiverRoads.ts) | 世界の道路・河川収束準備とキャッシュキー |
 | [src/services/riverRouteCrossings.ts](../src/services/riverRouteCrossings.ts) | 道路・河川交差の計画 |
 | [src/services/settlementGeometrySession.ts](../src/services/settlementGeometrySession.ts) | 都市配置と水面・地形の索引 session |

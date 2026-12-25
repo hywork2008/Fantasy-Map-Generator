@@ -964,7 +964,7 @@ export interface DeckSeaCurrentPolygon {
  * data never needs busting just because time moved on.
  *
  * "searoutes" routes are not exclusively open ocean: generateSeaRoutes paths purely on cell
- * height/temperature (routes-generator.ts), with no ocean/lake distinction, so two ports on the
+ * height/temperature (generators/routes/seaRoutes.ts), with no ocean/lake distinction, so two ports on the
  * same (especially closed/outlet-less) lake can be connected by a route that never touches open
  * water. Real lakes have no current worth animating, so lake cells are skipped here — phase is
  * still computed against the route's full cell sequence (not the filtered one) so a lake crossing
