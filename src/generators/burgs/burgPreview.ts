@@ -1,10 +1,10 @@
-import { type WorldContext, worldContext } from "@/context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { isArableBiome, isColdBiome, isDesertBiome, isNomadicBiome, isSnowBiome } from "@/data/biomeCatalog";
 import { countBurgRoadLegs } from "@/services/burgSiteDescriptor";
 import { pow } from "@/simulation/deterministicMath";
 import type { Burg } from "@/types/models";
 import { each, minmax, normalize, rn } from "@/utils";
-import { Routes } from "../routes-generator";
+import { getConnectivityRate, isCrossroad } from "../routes/routeQueries";
 
 export function getBurgPreview(world: WorldContext, burg: Burg): { link: string | null; preview: string | null } {
   const { options } = world;
@@ -22,12 +22,12 @@ export function getBurgPreview(world: WorldContext, burg: Burg): { link: string 
 }
 
 function createWatabouCityLinks(world: WorldContext, burg: Burg) {
-  const { pack, seed, populationRate, urbanization } = world;
+  const { pack, seed, populationRate, urbanization, urbanDensity } = world;
   const cells = pack.cells;
   const { i, name, population: burgPopulation, cell } = burg;
   const burgSeed = String(burg.MFCG ?? seed + String(burg.i).padStart(4, "0"));
 
-  const sizeRaw = 2.13 * pow((burgPopulation! * populationRate) / worldContext.urbanDensity, 0.385);
+  const sizeRaw = 2.13 * pow((burgPopulation! * populationRate) / urbanDensity, 0.385);
   const size = minmax(Math.ceil(sizeRaw), 6, 100);
   const population = rn(burgPopulation! * populationRate * urbanization);
 
@@ -51,14 +51,14 @@ function createWatabouCityLinks(world: WorldContext, burg: Burg) {
   const citadel = +(burg.citadel as number);
   const urban_castle = +(citadel && each(2)(i as number));
 
-  const hub = Routes.isCrossroad(cell);
+  const hub = isCrossroad(world, cell);
   const walls = +(burg.walls as number);
   const plaza = +(burg.plaza as number);
   const temple = +(burg.temple as number);
   const shantytown = +(burg.shanty as number);
 
   // pass the real number of land-route legs as the gate count; -1 lets watabou decide
-  const gates = countBurgRoadLegs(burg) || -1;
+  const gates = countBurgRoadLegs(burg, world) || -1;
 
   const style = "natural";
 
@@ -103,7 +103,7 @@ function createWatabouVillageLinks(world: WorldContext, burg: Burg) {
   else if (cells.r[cell]) tags.push("river");
   else if (pop < 200 && each(4)(cell)) tags.push("pond");
 
-  const connectivityRate = Routes.getConnectivityRate(cell);
+  const connectivityRate = getConnectivityRate(world, cell);
   tags.push(connectivityRate > 1 ? "highway" : connectivityRate === 1 ? "dead end" : "isolated");
 
   const biome = cells.biomeCode[cell];

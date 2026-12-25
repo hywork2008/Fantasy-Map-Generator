@@ -35,7 +35,7 @@ export function getRouteRenderPoints(
   pack?: PackedGraph
 ): number[][] {
   const drawn = pack && pack !== world.pack ? { ...world, pack } : world;
-  return routeRenderPoints(drawn, route, mapSetting("distanceUnit"));
+  return routeRenderPoints(drawn, route, mapSetting("distanceUnit", world));
 }
 
 export function getRoutePath(

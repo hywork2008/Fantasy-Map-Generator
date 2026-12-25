@@ -1,11 +1,11 @@
 import { simulationContext } from "@/context/simulationContext";
-import { worldContext } from "@/context/worldContext";
+import { type WorldContext, worldContext } from "@/context/worldContext";
 import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
 import { getCellClimateNormals } from "@/generators/cellClimateNormals";
 import { getCellWindRose } from "@/generators/cellWindClimate";
 import { getConstrainedNetworkConnections } from "@/generators/constrainedLandNetwork";
 import { getCultureBurialProfile } from "@/generators/cultureBurialProfile";
-import { Routes } from "@/generators/routes-generator";
+import { getRouteRenderPoints } from "@/generators/routes/routePaths";
 import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
 import { initializeBurgMorphology } from "@/runtime/worldRuntime";
 import { mapSetting } from "@/simulation/mapOptions";
@@ -593,15 +593,16 @@ function burgCivilization(burg: Burg, hasRiver: boolean): Pick<BurgSiteDescripto
 }
 
 /** Number of land route legs radiating from the burg — used as the watabou `gates` hint. */
-export function countBurgRoadLegs(burg: Burg): number {
-  const { pack } = worldContext;
-  if (!pack.routes?.length) return 0;
-  return collectRouteLegs(burg).filter(({ route }) => route.group !== "searoutes").length;
+export function countBurgRoadLegs(burg: Burg, world: WorldContext = worldContext): number {
+  if (!world.pack.routes?.length) return 0;
+  return collectBurgRouteLegs(burgRoadContext(burg, undefined, world), burg).filter(
+    ({ route }) => route.group !== "searoutes"
+  ).length;
 }
 
-function getMetersPerMapUnit(): number {
-  const unit = mapSetting("distanceUnit");
-  return mapUnitMeters(worldContext.distanceScale, unit);
+function getMetersPerMapUnit(world: WorldContext = worldContext): number {
+  const unit = mapSetting("distanceUnit", world);
+  return mapUnitMeters(world.distanceScale, unit);
 }
 
 /** Sized so City Editor fills the town at the culture's Lot occupancy guide. */
@@ -1046,20 +1047,24 @@ function getDownstreamContext(
   return { terminal: "unknown", distanceMeters: rn(distanceMapUnits * metersPerMapUnit), bearingDeg };
 }
 
-function burgRoadContext(burg: Burg, preparedRoads?: PreparedWorldRiverRoads): BurgRoadContext {
-  const unit = mapSetting("distanceUnit");
+function burgRoadContext(
+  burg: Burg,
+  preparedRoads?: PreparedWorldRiverRoads,
+  world: WorldContext = worldContext
+): BurgRoadContext {
+  const unit = mapSetting("distanceUnit", world);
   let physical: ReturnType<typeof getWorldLandConnectionCurrent> | undefined;
   let connections: ReturnType<typeof getConstrainedNetworkConnections> | undefined;
   return {
-    pack: worldContext.pack,
-    populationRate: worldContext.populationRate,
-    urbanization: worldContext.urbanization,
-    metersPerMapUnit: getMetersPerMapUnit(),
-    landConnectionGeneration: !!worldContext.options.landConnectionGeneration,
-    renderPoints: route => Routes.getRenderPoints(route, worldContext.pack),
-    facilities: preparedRoads ? convergedBurgFacilities(worldContext, unit, burg.i!, preparedRoads) : [],
+    pack: world.pack,
+    populationRate: world.populationRate,
+    urbanization: world.urbanization,
+    metersPerMapUnit: getMetersPerMapUnit(world),
+    landConnectionGeneration: !!world.options.landConnectionGeneration,
+    renderPoints: route => getRouteRenderPoints(world, route),
+    facilities: preparedRoads ? convergedBurgFacilities(world, unit, burg.i!, preparedRoads) : [],
     registeredConnectionAt: route => {
-      physical ??= getWorldLandConnectionCurrent(worldContext, unit);
+      physical ??= getWorldLandConnectionCurrent(world, unit);
       const edge = physical?.snapshot.network.edges.find(e => e.id === route.registeredConnectionId && !e.reverse);
       if (!edge || !physical) return null;
       if (!edge.crossing) return { from: edge.from, to: edge.to };
@@ -1075,9 +1080,7 @@ function burgRoadContext(burg: Burg, preparedRoads?: PreparedWorldRiverRoads): B
     }
   };
 }
-function collectRouteLegs(burg: Burg, profiler?: ProcessingProfiler) {
-  return collectBurgRouteLegs(burgRoadContext(burg), burg, profiler);
-}
+
 function collectRoadEntries(
   burg: Burg,
   toLocal: (x: number, y: number) => [number, number],
