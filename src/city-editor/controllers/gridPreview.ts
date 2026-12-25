@@ -1,4 +1,6 @@
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
 import { clamp } from "@/city-editor/components/editorControls";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
 import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
 import { buildGridEvolution } from "@/city-editor/generators/gridEvolution";
 import { meshFromCells, validate } from "@/city-editor/generators/mesh";
@@ -15,16 +17,20 @@ import { editorText } from "@/i18n/editorMessages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GridPreviewContext {
+  documentUi: Pick<
+    DocumentPanelUi,
+    | "gridEvoSlider"
+    | "gridEvoFirstButton"
+    | "gridEvoPrevButton"
+    | "gridEvoNextButton"
+    | "gridEvoLastButton"
+    | "gridEvoAdoptButton"
+    | "gridEvoLabel"
+  >;
+  generationUi: Pick<GenerationPanelUi, "stepStatus">;
+
   showNotice: (value: string, redraw?: boolean) => void;
   redrawMap: () => void;
-  gridEvoSlider: HTMLInputElement;
-  gridEvoFirstButton: HTMLButtonElement;
-  gridEvoPrevButton: HTMLButtonElement;
-  gridEvoNextButton: HTMLButtonElement;
-  gridEvoLastButton: HTMLButtonElement;
-  gridEvoAdoptButton: HTMLButtonElement;
-  gridEvoLabel: HTMLOutputElement;
-  stepStatus: HTMLOutputElement;
   rebuildEditorIndexes: () => void;
   refresh: () => void;
   documents: Pick<DocumentsState, "documentState" | "history" | "referenceImage">;
@@ -85,23 +91,23 @@ export function createGridPreviewController(ctx: GridPreviewContext) {
     const stages = ctx.generation.gridEvoStages;
     const has = !!stages && stages.length > 0;
     for (const button of [
-      ctx.gridEvoSlider,
-      ctx.gridEvoFirstButton,
-      ctx.gridEvoPrevButton,
-      ctx.gridEvoNextButton,
-      ctx.gridEvoLastButton,
-      ctx.gridEvoAdoptButton
+      ctx.documentUi.gridEvoSlider,
+      ctx.documentUi.gridEvoFirstButton,
+      ctx.documentUi.gridEvoPrevButton,
+      ctx.documentUi.gridEvoNextButton,
+      ctx.documentUi.gridEvoLastButton,
+      ctx.documentUi.gridEvoAdoptButton
     ]) {
       button.disabled = !has;
     }
     if (!has || !stages) {
-      ctx.gridEvoLabel.textContent = "";
+      ctx.documentUi.gridEvoLabel.textContent = "";
       return;
     }
     ctx.generation.gridEvoIndex = clamp(ctx.generation.gridEvoIndex, 0, stages.length - 1);
-    ctx.gridEvoSlider.max = String(stages.length - 1);
-    ctx.gridEvoSlider.value = String(ctx.generation.gridEvoIndex);
-    ctx.gridEvoLabel.textContent = `${ctx.generation.gridEvoIndex + 1} / ${stages.length} · ${stages[ctx.generation.gridEvoIndex].label}`;
+    ctx.documentUi.gridEvoSlider.max = String(stages.length - 1);
+    ctx.documentUi.gridEvoSlider.value = String(ctx.generation.gridEvoIndex);
+    ctx.documentUi.gridEvoLabel.textContent = `${ctx.generation.gridEvoIndex + 1} / ${stages.length} · ${stages[ctx.generation.gridEvoIndex].label}`;
   }
 
   function gridOverlayForRender(): GridOverlay | null {
@@ -145,7 +151,7 @@ export function createGridPreviewController(ctx: GridPreviewContext) {
     ctx.generation.stepIndex = -1;
     ctx.generation.urbanCoreHighlight = null;
     ctx.generation.stepOverlayPaths = null;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.generation.lastGeneratedStep = null;
     ctx.generation.completeSource = null;
     ctx.generation.completeResult = null;

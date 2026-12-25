@@ -1,4 +1,8 @@
 import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import type { DecorationUi } from "@/city-editor/components/decorationControls";
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
+import type { ToolPaletteUi } from "@/city-editor/components/toolPalette";
 import { buildBlockFabric, documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
 import { buildLandmarkLaneNetwork } from "@/city-editor/generators/landmarkLaneNetwork";
 import { placeLandmark, transformLandmarkPolygons } from "@/city-editor/generators/landmarks";
@@ -34,7 +38,7 @@ import type {
   InteractionState
 } from "@/city-editor/state/editorSession";
 import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
-import type { CityDocument, Id, LandmarkAsset, Tool, WardKind } from "@/city-editor/types/document";
+import type { CityDocument, Id, LandmarkAsset, Tool } from "@/city-editor/types/document";
 import { formatDistance, niceScale } from "@/city-editor/utils/editorUnits";
 import { editorText } from "@/i18n/editorMessages";
 import { placementLabel, previewBuilding } from "./tools/buildingTool";
@@ -42,43 +46,67 @@ import { ledgerActive, ledgerPreviewLine, ledgerPreviewOk, ledgerStatusText } fr
 import { isBrushTool } from "./tools/toolTypes";
 import { currentWayPreview, rubberCenterline, wayStatusText } from "./tools/wayTool";
 export interface MapDisplayContext {
+  toolUi: Pick<
+    ToolPaletteUi,
+    | "landmarkSelect"
+    | "landmarkControls"
+    | "shipControls"
+    | "objectControls"
+    | "buildingUi"
+    | "wayUi"
+    | "ledgerUi"
+    | "elevationControls"
+    | "toolButtons"
+    | "paintButtons"
+  >;
+  generationUi: Pick<
+    GenerationPanelUi,
+    | "currentBuildingPatternSelect"
+    | "historicalPeriodSelect"
+    | "walledShareInput"
+    | "inferredHistoryWalls"
+    | "blockMeshInput"
+    | "gridLinesInput"
+    | "housingSummary"
+    | "renderQualitySelect"
+    | "coreLayerInput"
+    | "regionalLayerInput"
+  >;
+  documentUi: Pick<
+    DocumentPanelUi,
+    | "undoButton"
+    | "redoButton"
+    | "brushSizeInput"
+    | "brushSizeLabel"
+    | "brushSizeValue"
+    | "junctionMaxGapInput"
+    | "junctionMaxGapLabel"
+    | "junctionMaxGapValue"
+    | "junctionGapLine"
+    | "junctionGapLength"
+  >;
+  decorationUi: Pick<
+    DecorationUi,
+    | "vacantTreesInput"
+    | "generateVacantTreesButton"
+    | "regenerateFarmlandButton"
+    | "farmlandSystemSelect"
+    | "farmlandYearInput"
+    | "farmlandSummary"
+    | "farmlandModeSelect"
+    | "farmlandRangeSelect"
+    | "farmlandDirectionSelect"
+    | "farmlandCoverageInput"
+  >;
+
   scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   documents: DocumentsState;
-  landmarkSelect: HTMLSelectElement;
   interaction: InteractionState;
-  landmarkControls: HTMLDivElement;
-  shipControls: HTMLDivElement;
-  objectControls: HTMLDivElement;
-  buildingControls: HTMLDivElement;
-  buildingStatus: HTMLOutputElement;
-  syncBuildingFacing: (degrees: number) => void;
-  syncBuildingModel: () => void;
-  wayControls: HTMLDivElement;
-  wayStatus: HTMLOutputElement;
   syncWayList: () => void;
-  ledgerControls: HTMLDivElement;
-  ledgerStatus: HTMLOutputElement;
   syncLedgerList: () => void;
-  elevationControls: HTMLDivElement;
-  currentBuildingPatternSelect: HTMLSelectElement;
-  historicalPeriodSelect: HTMLSelectElement;
-  walledShareInput: HTMLInputElement;
-  inferredHistoryWalls: () => { townWallRings: "single" | "double"; walledAreaShare: number } | null;
   map: HTMLDivElement;
-  toolButtons: Map<Tool, HTMLButtonElement>;
-  undoButton: HTMLButtonElement;
-  redoButton: HTMLButtonElement;
-  blockMeshInput: HTMLInputElement;
   display: DisplayState;
-  gridLinesInput: HTMLInputElement;
-  paintButtons: Map<"sea" | WardKind | "erase", HTMLButtonElement>;
-  brushSizeInput: HTMLInputElement;
-  brushSizeLabel: HTMLLabelElement;
-  brushSizeValue: HTMLSpanElement;
   brushSizeText: () => string;
-  junctionMaxGapInput: HTMLInputElement;
-  junctionMaxGapLabel: HTMLLabelElement;
-  junctionMaxGapValue: HTMLSpanElement;
   hideWardBrushPreview: () => void;
   updateWardBrushPreview: (event?: PointerEvent) => void;
   hideCircularWallPreview: () => void;
@@ -91,29 +119,13 @@ export interface MapDisplayContext {
   generation: GenerationState;
   failureDebugSummary: HTMLDivElement;
   closeFailurePreview: HTMLButtonElement;
-  housingSummary: HTMLOutputElement;
   documentForOutput: (current: CityDocument) => CityDocument;
   syncCity3d: () => void;
   gridOverlayForRender: () => GridOverlay | null;
   root: HTMLElement;
-  renderQualitySelect: HTMLSelectElement;
-  coreLayerInput: HTMLInputElement;
   elevationTintInput: HTMLInputElement;
-  vacantTreesInput: HTMLInputElement;
-  generateVacantTreesButton: HTMLButtonElement;
-  regenerateFarmlandButton: HTMLButtonElement;
-  farmlandSystemSelect: HTMLSelectElement;
-  farmlandYearInput: HTMLInputElement;
-  farmlandSummary: HTMLOutputElement;
-  farmlandModeSelect: HTMLSelectElement;
-  farmlandRangeSelect: HTMLSelectElement;
-  farmlandDirectionSelect: HTMLSelectElement;
-  farmlandCoverageInput: HTMLInputElement;
-  regionalLayerInput: HTMLInputElement;
   scaleLine: HTMLDivElement;
   scaleLabel: HTMLOutputElement;
-  junctionGapLine: HTMLDivElement;
-  junctionGapLength: HTMLSpanElement;
 }
 export function createMapDisplayController(ctx: MapDisplayContext) {
   // Coalesce the map redraws that fire on every pointermove (pan, vertex drag,
@@ -154,8 +166,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     ruralFingerprint = documentFabricFingerprint(document);
     const fingerprint = ruralFingerprint;
     ruralStatus.set(document, "running");
-    ctx.farmlandSummary.hidden = false;
-    ctx.farmlandSummary.textContent = editorText("cityEditor.messages.farmlandRunning");
+    ctx.decorationUi.farmlandSummary.hidden = false;
+    ctx.decorationUi.farmlandSummary.textContent = editorText("cityEditor.messages.farmlandRunning");
     // Two frames let the completed town paint before cloning input for the worker.
     ctx.scope.frame(() =>
       ctx.scope.frame(() => {
@@ -209,7 +221,7 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
       )
     ];
     ctx.scope.replaceChildren(
-      ctx.landmarkSelect,
+      ctx.toolUi.landmarkSelect,
       ...assets.map(asset => {
         const option = document.createElement("option");
         option.value = `${asset.id}@${asset.revision}`;
@@ -221,69 +233,74 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
       const option = document.createElement("option");
       option.textContent = editorText("cityEditor.messages.importReviewedAsset");
       option.value = "";
-      ctx.landmarkSelect.appendChild(option);
+      ctx.toolUi.landmarkSelect.appendChild(option);
     }
     if (!assets.some(asset => `${asset.id}@${asset.revision}` === ctx.interaction.landmarkAssetId))
       ctx.interaction.landmarkAssetId = assets.length ? `${assets[0].id}@${assets[0].revision}` : "";
-    ctx.landmarkSelect.value = ctx.interaction.landmarkAssetId;
-    ctx.landmarkControls.hidden = ctx.interaction.tool !== "landmark";
-    ctx.objectControls.hidden = ctx.interaction.tool !== "object";
-    ctx.buildingControls.hidden = ctx.interaction.tool !== "building";
-    ctx.wayControls.hidden = ctx.interaction.tool !== "way";
+    ctx.toolUi.landmarkSelect.value = ctx.interaction.landmarkAssetId;
+    ctx.toolUi.landmarkControls.hidden = ctx.interaction.tool !== "landmark";
+    ctx.toolUi.objectControls.hidden = ctx.interaction.tool !== "object";
+    ctx.toolUi.buildingUi.controls.hidden = ctx.interaction.tool !== "building";
+    ctx.toolUi.wayUi.controls.hidden = ctx.interaction.tool !== "way";
     ctx.syncWayList();
     const freeform = Boolean(ctx.documents.documentState.freeform);
     const meshTools = new Set<Tool>(["vertex", "road", "wall", "wardWall", "junction", "face", "elevation"]);
-    for (const [id, button] of ctx.toolButtons) {
+    for (const [id, button] of ctx.toolUi.toolButtons) {
       button.hidden = (freeform && meshTools.has(id)) || (!freeform && id === "zone");
       if (button.hidden && id === ctx.interaction.tool) ctx.interaction.tool = "select";
     }
-    ctx.ledgerControls.hidden = !ledgerActive(ctx.documents.documentState, ctx.interaction);
+    ctx.toolUi.ledgerUi.controls.hidden = !ledgerActive(ctx.documents.documentState, ctx.interaction);
     ctx.syncLedgerList();
-    ctx.shipControls.hidden = ctx.interaction.tool !== "ship";
-    ctx.elevationControls.hidden = ctx.interaction.tool !== "elevation";
-    ctx.currentBuildingPatternSelect.value =
+    ctx.toolUi.shipControls.hidden = ctx.interaction.tool !== "ship";
+    ctx.toolUi.elevationControls.hidden = ctx.interaction.tool !== "elevation";
+    ctx.generationUi.currentBuildingPatternSelect.value =
       ctx.documents.documentState.buildingPattern ??
       (ctx.documents.documentState.fabric?.version === 5 ? "medieval" : "legacy");
-    ctx.historicalPeriodSelect.value =
+    ctx.generationUi.historicalPeriodSelect.value =
       (ctx.generation.generateSettings.population ? ctx.generation.generateSettings.historicalPeriod : undefined) ??
       ctx.documents.documentState.historicalPeriod ??
       "ageOfExploration";
-    ctx.walledShareInput.placeholder = editorText("cityEditor.messages.autoCityEditorPage", {
+    ctx.generationUi.walledShareInput.placeholder = editorText("cityEditor.messages.autoCityEditorPage", {
       value0: Math.round(
-        (ctx.inferredHistoryWalls()?.walledAreaShare ??
+        (ctx.generationUi.inferredHistoryWalls()?.walledAreaShare ??
           defaultWalledAreaShare(ctx.documents.documentState.frame.extentMeters)) * 100
       )
     });
     ctx.elevationTintInput.checked = ctx.documents.documentState.showElevationTint !== false;
-    ctx.vacantTreesInput.checked = !!ctx.documents.documentState.vacantLotTrees?.visible;
-    ctx.vacantTreesInput.disabled = !ctx.documents.documentState.vacantLotTrees;
-    ctx.regenerateFarmlandButton.disabled =
+    ctx.decorationUi.vacantTreesInput.checked = !!ctx.documents.documentState.vacantLotTrees?.visible;
+    ctx.decorationUi.vacantTreesInput.disabled = !ctx.documents.documentState.vacantLotTrees;
+    ctx.decorationUi.regenerateFarmlandButton.disabled =
       ctx.documents.documentState.appearance !== "town" || ctx.display.hideBuildings;
-    ctx.farmlandModeSelect.value = ctx.documents.documentState.ruralFieldSettings?.mode ?? "manual";
-    ctx.farmlandRangeSelect.value = ctx.documents.documentState.ruralFieldSettings?.range ?? "whole-frame";
-    ctx.farmlandDirectionSelect.value = ctx.documents.documentState.ruralFieldSettings?.direction ?? "all";
-    ctx.farmlandCoverageInput.value = String(ctx.documents.documentState.ruralFieldSettings?.coveragePercent ?? 70);
+    ctx.decorationUi.farmlandModeSelect.value = ctx.documents.documentState.ruralFieldSettings?.mode ?? "manual";
+    ctx.decorationUi.farmlandRangeSelect.value = ctx.documents.documentState.ruralFieldSettings?.range ?? "whole-frame";
+    ctx.decorationUi.farmlandDirectionSelect.value = ctx.documents.documentState.ruralFieldSettings?.direction ?? "all";
+    ctx.decorationUi.farmlandCoverageInput.value = String(
+      ctx.documents.documentState.ruralFieldSettings?.coveragePercent ?? 70
+    );
     for (const input of [
-      ctx.farmlandModeSelect,
-      ctx.farmlandRangeSelect,
-      ctx.farmlandDirectionSelect,
-      ctx.farmlandCoverageInput
+      ctx.decorationUi.farmlandModeSelect,
+      ctx.decorationUi.farmlandRangeSelect,
+      ctx.decorationUi.farmlandDirectionSelect,
+      ctx.decorationUi.farmlandCoverageInput
     ])
-      input.disabled = ctx.regenerateFarmlandButton.disabled;
-    ctx.farmlandSystemSelect.value = ctx.documents.documentState.ruralFieldSettings?.system ?? "auto";
-    ctx.farmlandYearInput.value = String(ctx.documents.documentState.ruralFieldSettings?.rotationYear ?? 0);
-    ctx.farmlandSystemSelect.disabled = ctx.regenerateFarmlandButton.disabled;
-    ctx.farmlandYearInput.disabled = ctx.regenerateFarmlandButton.disabled;
-    ctx.generateVacantTreesButton.disabled =
+      input.disabled = ctx.decorationUi.regenerateFarmlandButton.disabled;
+    ctx.decorationUi.farmlandSystemSelect.value = ctx.documents.documentState.ruralFieldSettings?.system ?? "auto";
+    ctx.decorationUi.farmlandYearInput.value = String(
+      ctx.documents.documentState.ruralFieldSettings?.rotationYear ?? 0
+    );
+    ctx.decorationUi.farmlandSystemSelect.disabled = ctx.decorationUi.regenerateFarmlandButton.disabled;
+    ctx.decorationUi.farmlandYearInput.disabled = ctx.decorationUi.regenerateFarmlandButton.disabled;
+    ctx.decorationUi.generateVacantTreesButton.disabled =
       ctx.documents.documentState.appearance !== "town" || ctx.display.hideBuildings;
     ctx.map.classList.toggle("ce-map--select", ctx.interaction.tool === "select");
     ctx.map.classList.toggle("ce-map--brush", isBrushTool(ctx.interaction.tool) || ctx.interaction.tool === "wardWall");
-    for (const [id, button] of ctx.toolButtons) button.classList.toggle("is-active", id === ctx.interaction.tool);
-    ctx.undoButton.disabled = !ctx.documents.history.canUndo;
-    ctx.redoButton.disabled = !ctx.documents.history.canRedo;
-    ctx.blockMeshInput.checked = ctx.display.showBlockMesh || ctx.interaction.tool !== "select";
-    ctx.gridLinesInput.checked = ctx.display.showGridLines;
-    for (const [kind, button] of ctx.paintButtons) {
+    for (const [id, button] of ctx.toolUi.toolButtons)
+      button.classList.toggle("is-active", id === ctx.interaction.tool);
+    ctx.documentUi.undoButton.disabled = !ctx.documents.history.canUndo;
+    ctx.documentUi.redoButton.disabled = !ctx.documents.history.canRedo;
+    ctx.generationUi.blockMeshInput.checked = ctx.display.showBlockMesh || ctx.interaction.tool !== "select";
+    ctx.generationUi.gridLinesInput.checked = ctx.display.showGridLines;
+    for (const [kind, button] of ctx.toolUi.paintButtons) {
       if (freeform) button.hidden = true;
       else if (kind === "farm") button.hidden = ctx.documents.documentState.gridKind !== "evolution";
       else button.hidden = false;
@@ -295,12 +312,12 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
               (kind === "erase" ? ctx.interaction.wardBrush === null : ctx.interaction.wardBrush === kind)
       );
     }
-    ctx.brushSizeInput.disabled = !isBrushTool(ctx.interaction.tool);
-    ctx.brushSizeLabel.classList.toggle("is-disabled", !isBrushTool(ctx.interaction.tool));
-    ctx.brushSizeValue.textContent = ctx.brushSizeText();
-    ctx.junctionMaxGapInput.disabled = ctx.interaction.tool !== "junction";
-    ctx.junctionMaxGapLabel.classList.toggle("is-disabled", ctx.interaction.tool !== "junction");
-    ctx.junctionMaxGapValue.textContent = formatDistance(ctx.interaction.junctionMaxGapMeters);
+    ctx.documentUi.brushSizeInput.disabled = !isBrushTool(ctx.interaction.tool);
+    ctx.documentUi.brushSizeLabel.classList.toggle("is-disabled", !isBrushTool(ctx.interaction.tool));
+    ctx.documentUi.brushSizeValue.textContent = ctx.brushSizeText();
+    ctx.documentUi.junctionMaxGapInput.disabled = ctx.interaction.tool !== "junction";
+    ctx.documentUi.junctionMaxGapLabel.classList.toggle("is-disabled", ctx.interaction.tool !== "junction");
+    ctx.documentUi.junctionMaxGapValue.textContent = formatDistance(ctx.interaction.junctionMaxGapMeters);
     if (!isBrushTool(ctx.interaction.tool)) ctx.hideWardBrushPreview();
     else ctx.updateWardBrushPreview();
     if (ctx.interaction.tool !== "wardWall") ctx.hideCircularWallPreview();
@@ -380,8 +397,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
           selectedEdgeId: ctx.interaction.selection.edgeId
         })
       );
-      ctx.housingSummary.hidden = true;
-      ctx.farmlandSummary.hidden = true;
+      ctx.generationUi.housingSummary.hidden = true;
+      ctx.decorationUi.farmlandSummary.hidden = true;
       faceElementsById.clear();
       wardLandmarksGroup = null;
       wardLandmarkElementsById.clear();
@@ -405,9 +422,9 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
       sample => ctx.root.dispatchEvent(new CustomEvent("city-render-diagnostics", { detail: sample })),
       ctx.display.hideBuildings,
       ctx.display.hideStreetLines,
-      ctx.renderQualitySelect.value as RenderQuality,
+      ctx.generationUi.renderQualitySelect.value as RenderQuality,
       false,
-      { core: ctx.coreLayerInput.checked, regional: ctx.regionalLayerInput.checked },
+      { core: ctx.generationUi.coreLayerInput.checked, regional: ctx.generationUi.regionalLayerInput.checked },
       { modelQuality: readModelQualityPreference(), fmgLinked: Boolean(ctx.generation.generateSettings.descriptor) },
       {
         representation: readForestViewPreferences().representation,
@@ -429,7 +446,7 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     }
     ctx.scope.replaceChildren(ctx.map, svg);
     const rural = svg.getAttribute("data-rural-fields");
-    ctx.farmlandSummary.hidden = !rural;
+    ctx.decorationUi.farmlandSummary.hidden = !rural;
     if (rural) {
       const diagnostic = JSON.parse(rural) as {
         cultivatedAreaM2: number;
@@ -437,14 +454,14 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
         shortfallReason?: "terrain" | "access" | "space" | "minimum-plot";
         suitabilitySource?: "survey" | "biome-estimate" | "unknown";
       };
-      ctx.farmlandSummary.textContent = editorText("cityEditor.messages.farmlandSummary", {
+      ctx.decorationUi.farmlandSummary.textContent = editorText("cityEditor.messages.farmlandSummary", {
         area: (diagnostic.cultivatedAreaM2 / 10_000).toFixed(1),
         shortfall: (diagnostic.shortfallAreaM2 / 10_000).toFixed(1)
       });
       if (diagnostic.shortfallAreaM2 > 1 && diagnostic.shortfallReason)
-        ctx.farmlandSummary.textContent += ` · ${editorText(`cityEditor.messages.farmlandReason_${diagnostic.shortfallReason}`)}`;
+        ctx.decorationUi.farmlandSummary.textContent += ` · ${editorText(`cityEditor.messages.farmlandReason_${diagnostic.shortfallReason}`)}`;
       if (diagnostic.suitabilitySource)
-        ctx.farmlandSummary.textContent += ` · ${editorText(`cityEditor.messages.farmlandSource_${diagnostic.suitabilitySource}`)}`;
+        ctx.decorationUi.farmlandSummary.textContent += ` · ${editorText(`cityEditor.messages.farmlandSource_${diagnostic.suitabilitySource}`)}`;
     }
     const current = ctx.documents.documentState;
     if (ruralDocument && (ruralDocument !== current || ruralFingerprint !== documentFabricFingerprint(current))) {
@@ -454,9 +471,9 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
       ruralDocument = undefined;
     }
     if (current.ruralFieldVersion === 2 && !rural) {
-      ctx.farmlandSummary.hidden = false;
+      ctx.decorationUi.farmlandSummary.hidden = false;
       const status = ruralStatus.get(current);
-      ctx.farmlandSummary.textContent = editorText(
+      ctx.decorationUi.farmlandSummary.textContent = editorText(
         status === "running"
           ? "cityEditor.messages.farmlandRunning"
           : status === "stopped"
@@ -475,8 +492,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     const outerBuildings = Number(svg.getAttribute("data-outskirts-buildings") ?? 0);
     const oldTownBuildings = Number(svg.getAttribute("data-old-town-buildings") ?? 0);
     const buildingCount = coreBuildings + outerBuildings;
-    ctx.housingSummary.hidden = buildingCount === 0;
-    ctx.housingSummary.textContent = !buildingCount
+    ctx.generationUi.housingSummary.hidden = buildingCount === 0;
+    ctx.generationUi.housingSummary.textContent = !buildingCount
       ? ""
       : oldTownBuildings
         ? editorText("cityEditor.messages.buildingsOldTownBetweenWallsOutside", {
@@ -491,11 +508,14 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
             value2: Math.round((outerBuildings / buildingCount) * 100)
           });
     if (ctx.documents.documentState.urbanMorphology && svg.hasAttribute("data-residential-capacity")) {
-      ctx.housingSummary.textContent += ` · ${editorText("cityEditor.messages.residentialCapacitySummary", {
-        value0: Number(svg.getAttribute("data-residential-capacity")).toLocaleString(),
-        value1: Number(svg.getAttribute("data-assigned-outside-dwellings")).toLocaleString(),
-        value2: Number(svg.getAttribute("data-unplaced-dwellings")).toLocaleString()
-      })}`;
+      ctx.generationUi.housingSummary.textContent += ` · ${editorText(
+        "cityEditor.messages.residentialCapacitySummary",
+        {
+          value0: Number(svg.getAttribute("data-residential-capacity")).toLocaleString(),
+          value1: Number(svg.getAttribute("data-assigned-outside-dwellings")).toLocaleString(),
+          value2: Number(svg.getAttribute("data-unplaced-dwellings")).toLocaleString()
+        }
+      )}`;
     }
     const population = svg.hasAttribute("data-population-report")
       ? (JSON.parse(
@@ -503,8 +523,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
         ) as import("@/city-editor/types/contracts/population").PopulationReport)
       : ctx.documents.documentState.populationReport;
     if (population) {
-      ctx.housingSummary.hidden = false;
-      ctx.housingSummary.textContent = editorText("cityEditor.messages.populationSummary", {
+      ctx.generationUi.housingSummary.hidden = false;
+      ctx.generationUi.housingSummary.textContent = editorText("cityEditor.messages.populationSummary", {
         population: population.targetPopulation.toLocaleString(),
         dwellings: ctx.documents.documentState.populationPlan?.requiredDwellings.toLocaleString(),
         buildings: population.estimatedBuildings.toLocaleString(),
@@ -568,16 +588,16 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
   function updateBuildingPreview(): void {
     const svg = ctx.map.querySelector("svg");
     svg?.querySelector(".ce-building-preview")?.remove();
-    ctx.syncBuildingModel();
+    ctx.toolUi.buildingUi.syncFromInteraction();
     if (ctx.interaction.tool !== "building") {
-      ctx.buildingStatus.textContent = "";
+      ctx.toolUi.buildingUi.status.textContent = "";
       return;
     }
     const preview = previewBuilding(ctx.documents.documentState, ctx.interaction);
     const label = preview ? placementLabel(preview) : "";
-    ctx.buildingStatus.textContent = label;
-    ctx.buildingStatus.style.color = preview && !preview.ok ? "#c62828" : "#2e7d32";
-    ctx.syncBuildingFacing(preview?.facingDegrees ?? ctx.interaction.buildingFacingDegrees);
+    ctx.toolUi.buildingUi.status.textContent = label;
+    ctx.toolUi.buildingUi.status.style.color = preview && !preview.ok ? "#c62828" : "#2e7d32";
+    ctx.toolUi.buildingUi.syncFacing(preview?.facingDegrees ?? ctx.interaction.buildingFacingDegrees);
     if (!svg || !preview) return;
     svg.querySelector(".ce-map-scene")?.appendChild(
       renderFootprintSvg({
@@ -594,13 +614,13 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     svg?.querySelector(".ce-ledger-draft")?.remove();
     const drawing = ledgerActive(ctx.documents.documentState, ctx.interaction);
     if (!drawing) {
-      ctx.ledgerStatus.textContent = "";
+      ctx.toolUi.ledgerUi.status.textContent = "";
       return;
     }
     const points = ledgerPreviewLine(ctx.interaction);
     const ok = ledgerPreviewOk(ctx.documents.documentState, ctx.interaction);
-    ctx.ledgerStatus.textContent = ledgerStatusText(ctx.documents.documentState, ctx.interaction);
-    ctx.ledgerStatus.style.color = ok ? "#2e7d32" : "#c62828";
+    ctx.toolUi.ledgerUi.status.textContent = ledgerStatusText(ctx.documents.documentState, ctx.interaction);
+    ctx.toolUi.ledgerUi.status.style.color = ok ? "#2e7d32" : "#c62828";
     if (!svg || points.length < 2) return;
     svg.querySelector(".ce-map-scene")?.appendChild(
       renderLedgerDraft({
@@ -617,8 +637,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     const drawing = ctx.interaction.tool === "way";
     const preview = drawing ? currentWayPreview(ctx.documents.documentState, ctx.interaction) : null;
     if (drawing) {
-      ctx.wayStatus.textContent = wayStatusText(preview, ctx.interaction.wayPoints?.length ?? 0);
-      ctx.wayStatus.style.color = preview && !preview.ok ? "#c62828" : "#2e7d32";
+      ctx.toolUi.wayUi.status.textContent = wayStatusText(preview, ctx.interaction.wayPoints?.length ?? 0);
+      ctx.toolUi.wayUi.status.style.color = preview && !preview.ok ? "#c62828" : "#2e7d32";
     }
     const ways = ctx.documents.documentState.terrain?.ways ?? [];
     const rubber = drawing ? rubberCenterline(ctx.interaction) : [];
@@ -893,8 +913,8 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     if (width <= 0) return;
     const metersPerPixel = (ctx.display.halfView * 2) / width;
     const pixelLength = Math.max(1, ctx.interaction.junctionMaxGapMeters / metersPerPixel);
-    ctx.junctionGapLine.style.width = `${pixelLength}px`;
-    ctx.junctionGapLength.textContent = editorText("cityEditor.messages.edgeThreshold", {
+    ctx.documentUi.junctionGapLine.style.width = `${pixelLength}px`;
+    ctx.documentUi.junctionGapLength.textContent = editorText("cityEditor.messages.edgeThreshold", {
       value0: formatDistance(ctx.interaction.junctionMaxGapMeters)
     });
   }

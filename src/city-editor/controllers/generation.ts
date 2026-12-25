@@ -1,3 +1,5 @@
+import type { DocumentPanelUi } from "@/city-editor/components/documentPanel";
+import type { GenerationPanelUi } from "@/city-editor/components/generationPanel";
 import { describeImportedSite } from "@/city-editor/components/importedSite";
 import { inheritBuildingAppearance, withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
 import { inheritBuildingHeightLimits } from "@/city-editor/generators/buildingHeightLimits";
@@ -43,6 +45,36 @@ import { buildableLandFaceIds, STEP_FNS } from "./generationSteps";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GenerationContext {
+  documentUi: Pick<DocumentPanelUi, "size">;
+  generationUi: Pick<
+    GenerationPanelUi,
+    | "stepStatus"
+    | "wallFallbackNotice"
+    | "seedInput"
+    | "syncSkeletonControls"
+    | "buildingPatternSelect"
+    | "layoutSelect"
+    | "coastSelect"
+    | "seaWallSelect"
+    | "wallMaterialSelect"
+    | "riversSelect"
+    | "riverPlacementSelect"
+    | "reliefInput"
+    | "featureInputs"
+    | "urbanCoreModeSelect"
+    | "urbanNPatchesInput"
+    | "walledShareInput"
+    | "townWallRingsSelect"
+    | "townWallRingsValue"
+    | "townWallBuildOrderSelect"
+    | "avoidSeaInput"
+    | "farNodeSelect"
+    | "bearingsInput"
+    | "bearingsLabel"
+    | "importedBox"
+    | "importedText"
+  >;
+
   root: HTMLElement;
   scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   rememberGenerationState: (seed?: string, stage?: number) => void;
@@ -52,43 +84,17 @@ export interface GenerationContext {
   failureDebugInput: HTMLInputElement;
   cancelGeneration: HTMLButtonElement;
   appendGenerationException: (error: unknown, seed: string) => void;
-  size: HTMLSelectElement;
   showFailurePreview: (preview: GenerationDebugPreview, heading: string) => void;
   showNotice: (value: string, redraw?: boolean) => void;
   documentForOutput: (current: CityDocument) => CityDocument;
-  stepStatus: HTMLOutputElement;
   syncStageUi: (step: number) => void;
   rebuildEditorIndexes: () => void;
   refresh: () => void;
   resetCity3dCamera?: () => void;
-  wallFallbackNotice: (doc: CityDocument, checkpoint?: boolean) => string;
   redrawMap: () => void;
-  seedInput: HTMLInputElement;
-  syncSkeletonControls?: () => void;
   moatInputs: Map<"town" | "castle", HTMLInputElement>;
   castleInputs: Map<keyof CastleSettings, HTMLSelectElement | HTMLInputElement>;
-  buildingPatternSelect: HTMLSelectElement;
-  layoutSelect: HTMLSelectElement;
-  coastSelect: HTMLSelectElement;
-  seaWallSelect: HTMLSelectElement;
-  wallMaterialSelect: HTMLSelectElement;
-  riversSelect: HTMLSelectElement;
-  riverPlacementSelect: HTMLSelectElement;
-  reliefInput: HTMLInputElement;
-  featureInputs: Map<"citadel" | "walls" | "port" | "plaza" | "temple" | "shanty", HTMLInputElement>;
-  urbanCoreModeSelect: HTMLSelectElement;
-  urbanNPatchesInput: HTMLInputElement;
-  walledShareInput: HTMLInputElement;
-  townWallRingsSelect: HTMLSelectElement;
-  townWallRingsValue: () => "single" | "double" | "razed";
-  townWallBuildOrderSelect: HTMLSelectElement;
-  avoidSeaInput: HTMLInputElement;
-  farNodeSelect: HTMLSelectElement;
-  bearingsInput: HTMLInputElement;
-  bearingsLabel: HTMLLabelElement;
-  importedBox: HTMLDivElement;
   synthControls: HTMLDivElement;
-  importedText: HTMLDivElement;
   documents: Pick<DocumentsState, "documentState" | "history" | "gridKind" | "referenceImage" | "importedOrigin">;
   interaction: Pick<InteractionState, "selection" | "activeGroupId" | "tool">;
   generation: Pick<
@@ -123,7 +129,7 @@ export function createGenerationController(ctx: GenerationContext) {
       return;
     ctx.display.halfView = next.frame.extentMeters / 2;
     ctx.display.viewCenter = [0, 0];
-    ctx.size.value = sizePresetForExtent(next.frame.extentMeters);
+    ctx.documentUi.size.value = sizePresetForExtent(next.frame.extentMeters);
   }
   function runCompleteGeneration(): void {
     if (!ctx.scope.active) return;
@@ -292,7 +298,7 @@ export function createGenerationController(ctx: GenerationContext) {
         const context = {
           seed: ctx.generation.generateSeed,
           grid: source.gridKind ?? ctx.documents.gridKind,
-          size: ctx.size.value,
+          size: ctx.documentUi.size.value,
           extentMeters: source.frame.extentMeters,
           cityRadiusMeters: source.frame.cityRadiusMeters,
           faces: Object.keys(source.mesh.faces).length
@@ -385,7 +391,7 @@ export function createGenerationController(ctx: GenerationContext) {
       ctx.generation.lastGeneratedStep = null;
       ctx.generation.activeStepStage = null;
       ctx.generation.stepIndex = -1;
-      ctx.stepStatus.textContent = "";
+      ctx.generationUi.stepStatus.textContent = "";
       ctx.generation.urbanCoreHighlight = null;
       ctx.generation.stepOverlayPaths = null;
       ctx.documents.referenceImage = null;
@@ -401,14 +407,14 @@ export function createGenerationController(ctx: GenerationContext) {
       ctx.rebuildEditorIndexes();
       ctx.resetCity3dCamera?.();
       ctx.refresh();
-      ctx.syncSkeletonControls?.();
+      ctx.generationUi.syncSkeletonControls?.();
       // Double walls fall back to one curtain when the mesh has no room for an old
       // town (docs/plan/ce-multi-ring-walls.md §5); say why instead of staying silent.
       const doubleFallback =
         (ctx.generation.generateSettings.mode ?? "city") === "city" &&
         ctx.generation.generateSettings.townWallRings === "double" &&
         townCircuits(ctx.documents.documentState).length < 2
-          ? ctx.wallFallbackNotice(ctx.documents.documentState)
+          ? ctx.generationUi.wallFallbackNotice(ctx.documents.documentState)
           : "";
       ctx.showNotice(
         [
@@ -468,7 +474,7 @@ export function createGenerationController(ctx: GenerationContext) {
     ctx.generation.stepIndex = -1;
     ctx.generation.urbanCoreHighlight = null;
     ctx.generation.stepOverlayPaths = null;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.display.showBlockMesh = false;
     ctx.display.hideBuildings = false;
     ctx.display.hideStreetLines = true;
@@ -601,11 +607,11 @@ export function createGenerationController(ctx: GenerationContext) {
     const innerCheckpoint = stage.wallCheckpoint === "innerWall" || stage.wallCheckpoint === "firstInnerGates";
     const wallFallback =
       innerCheckpoint && next.townWallGeneration?.fallbackReason
-        ? ctx.wallFallbackNotice(next, true)
+        ? ctx.generationUi.wallFallbackNotice(next, true)
         : ctx.generation.generateSettings.townWallRings === "double" &&
             next.appearance === "town" &&
             townCircuits(next).length < 2
-          ? ctx.wallFallbackNotice(next)
+          ? ctx.generationUi.wallFallbackNotice(next)
           : "";
     if (["farmland", "conceal"].includes(stage.id)) {
       ctx.generation.completeResult = next;
@@ -623,7 +629,7 @@ export function createGenerationController(ctx: GenerationContext) {
     ctx.generation.activeStepStage = stage.id;
     ctx.syncStageUi(stage.step);
     ctx.generation.stepIndex = -1;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     // ③ itself keeps showing the debug tint on its finished core (nothing else
     // marks `buildable` on the document); every other stage already has its
     // own visual cue (river / walls+gates / roads / ward colours) and needs none.
@@ -698,7 +704,7 @@ export function createGenerationController(ctx: GenerationContext) {
       ctx.generation.lastGeneratedStep;
     ctx.generation.urbanCoreHighlight = result.highlightFaces ?? null;
     ctx.generation.stepOverlayPaths = result.overlayPaths ?? null;
-    ctx.stepStatus.textContent = `${label}: ${result.detail ?? ""}`;
+    ctx.generationUi.stepStatus.textContent = `${label}: ${result.detail ?? ""}`;
     // Stepping past either end re-shows the same document: keep the history clean.
     if (JSON.stringify(result.document) === JSON.stringify(ctx.documents.documentState)) {
       ctx.showNotice(
@@ -727,7 +733,7 @@ export function createGenerationController(ctx: GenerationContext) {
     syncGenerateControls();
     ctx.generation.stepIndex = -1;
     ctx.generation.stepOverlayPaths = null;
-    ctx.stepStatus.textContent = "";
+    ctx.generationUi.stepStatus.textContent = "";
     ctx.generation.lastGeneratedStep = null;
     ctx.generation.currentStageStep =
       generationStages(ctx.generation.generateSettings).find(s => s.id === "farmland")?.step ?? 17;
@@ -776,7 +782,7 @@ export function createGenerationController(ctx: GenerationContext) {
             ? "cityEditor.messages.newFort"
             : "cityEditor.messages.newCity"
       );
-    ctx.seedInput.value = ctx.generation.generateSeed;
+    ctx.generationUi.seedInput.value = ctx.generation.generateSeed;
     if (ctx.documents.documentState.castleStyle !== undefined)
       ctx.generation.generateSettings.castle = {
         ...ctx.generation.generateSettings.castle,
@@ -789,11 +795,11 @@ export function createGenerationController(ctx: GenerationContext) {
           DEFAULT_CASTLE_SETTINGS[key] ??
           (key === "groundRiseMeters" ? DEFAULT_CASTLE_RISE_METERS : "auto")
       );
-    ctx.buildingPatternSelect.value =
+    ctx.generationUi.buildingPatternSelect.value =
       ctx.generation.generateSettings.facilityLayout === "population"
         ? "medieval-facilities"
         : (ctx.generation.generateSettings.buildingPattern ?? "legacy");
-    const parent = ctx.buildingPatternSelect.parentElement;
+    const parent = ctx.generationUi.buildingPatternSelect.parentElement;
     if (parent) {
       let summary = parent.querySelector<HTMLElement>(".ce-facility-summary");
       if (!summary) {
@@ -822,23 +828,25 @@ export function createGenerationController(ctx: GenerationContext) {
         })}`;
       }
     }
-    ctx.layoutSelect.value =
+    ctx.generationUi.layoutSelect.value =
       ctx.generation.generateSettings.layout ?? ctx.generation.generateSettings.config.layout ?? "auto";
-    ctx.coastSelect.value = ctx.generation.generateSettings.config.coast;
+    ctx.generationUi.coastSelect.value = ctx.generation.generateSettings.config.coast;
     if (!ctx.generation.generateSettings.config.wall) {
       ctx.generation.generateSettings.config.wall = { envelope: "auto", coast: "auto", line: "auto", material: "auto" };
     }
-    ctx.seaWallSelect.value = WALL_COAST_CHOICES.includes(ctx.generation.generateSettings.config.wall.coast)
+    ctx.generationUi.seaWallSelect.value = WALL_COAST_CHOICES.includes(
+      ctx.generation.generateSettings.config.wall.coast
+    )
       ? ctx.generation.generateSettings.config.wall.coast
       : "auto";
-    ctx.wallMaterialSelect.value = WALL_MATERIAL_CHOICES.includes(
+    ctx.generationUi.wallMaterialSelect.value = WALL_MATERIAL_CHOICES.includes(
       ctx.generation.generateSettings.config.wall.material as WallMaterialChoice
     )
       ? (ctx.generation.generateSettings.config.wall.material as WallMaterialChoice)
       : "auto";
-    ctx.riversSelect.value = String(Math.min(2, ctx.generation.generateSettings.config.rivers.length));
-    ctx.riverPlacementSelect.value = ctx.generation.generateSettings.riverPlacement ?? "through";
-    ctx.reliefInput.checked = ctx.generation.generateSettings.config.relief;
+    ctx.generationUi.riversSelect.value = String(Math.min(2, ctx.generation.generateSettings.config.rivers.length));
+    ctx.generationUi.riverPlacementSelect.value = ctx.generation.generateSettings.riverPlacement ?? "through";
+    ctx.generationUi.reliefInput.checked = ctx.generation.generateSettings.config.relief;
     const elevationPreset = ctx.root.querySelector<HTMLSelectElement>(".ce-elevation-preset");
     if (elevationPreset) elevationPreset.value = ctx.generation.generateSettings.elevationPreset ?? "flat";
     const elevationRotation = ctx.root.querySelector<HTMLInputElement>(".ce-elevation-rotation");
@@ -905,40 +913,42 @@ export function createGenerationController(ctx: GenerationContext) {
     }
     const convertCells = ctx.root.querySelector<HTMLButtonElement>(".ce-convert-cells");
     if (convertCells) convertCells.disabled = !fieldModeAllowed(ctx.documents.documentState.frame.extentMeters);
-    for (const [key, input] of ctx.featureInputs)
+    for (const [key, input] of ctx.generationUi.featureInputs)
       input.checked = (ctx.generation.generateSettings.descriptor?.burg ??
         ctx.generation.generateSettings.config.features)[key];
-    ctx.urbanCoreModeSelect.value = ctx.generation.generateSettings.urbanCoreMode ?? "legacy";
-    ctx.urbanNPatchesInput.value =
+    ctx.generationUi.urbanCoreModeSelect.value = ctx.generation.generateSettings.urbanCoreMode ?? "legacy";
+    ctx.generationUi.urbanNPatchesInput.value =
       ctx.generation.generateSettings.urbanNPatches != null
         ? String(ctx.generation.generateSettings.urbanNPatches)
         : "";
-    ctx.walledShareInput.value =
+    ctx.generationUi.walledShareInput.value =
       ctx.generation.generateSettings.walledAreaShare === undefined
         ? ""
         : String(ctx.generation.generateSettings.walledAreaShare * 100);
-    ctx.townWallRingsSelect.value = ctx.townWallRingsValue();
-    ctx.townWallBuildOrderSelect.value = ctx.generation.generateSettings.townWallBuildOrder ?? "outer-first";
-    ctx.townWallBuildOrderSelect.disabled = ctx.townWallRingsValue() === "single";
+    ctx.generationUi.townWallRingsSelect.value = ctx.generationUi.townWallRingsValue();
+    ctx.generationUi.townWallBuildOrderSelect.value =
+      ctx.generation.generateSettings.townWallBuildOrder ?? "outer-first";
+    ctx.generationUi.townWallBuildOrderSelect.disabled = ctx.generationUi.townWallRingsValue() === "single";
     if (!ctx.generation.generateSettings.streets) {
       ctx.generation.generateSettings.streets = { farNode: "descriptorEnd", avoidSea: true, foldSmoothing: true };
     }
-    ctx.avoidSeaInput.checked = ctx.generation.generateSettings.streets.avoidSea !== false;
+    ctx.generationUi.avoidSeaInput.checked = ctx.generation.generateSettings.streets.avoidSea !== false;
     const approachCommerce = ctx.root.querySelector<HTMLInputElement>(".ce-approach-commerce");
     if (approachCommerce) approachCommerce.checked = ctx.generation.generateSettings.approachCommerce === "on";
-    ctx.farNodeSelect.value = ctx.generation.generateSettings.streets.farNode ?? "descriptorEnd";
-    ctx.bearingsInput.value =
+    ctx.generationUi.farNodeSelect.value = ctx.generation.generateSettings.streets.farNode ?? "descriptorEnd";
+    ctx.generationUi.bearingsInput.value =
       ctx.generation.generateSettings.streets.manualBearings?.map(n => String(n)).join(", ") ?? "";
-    ctx.bearingsLabel.style.display = ctx.farNodeSelect.value === "manualBearings" ? "" : "none";
-    ctx.syncSkeletonControls?.();
+    ctx.generationUi.bearingsLabel.style.display =
+      ctx.generationUi.farNodeSelect.value === "manualBearings" ? "" : "none";
+    ctx.generationUi.syncSkeletonControls?.();
     const imported = ctx.generation.generateSettings.descriptor != null;
-    ctx.importedBox.hidden = !imported;
+    ctx.generationUi.importedBox.hidden = !imported;
     const importedFeaturesNotice = ctx.root.querySelector<HTMLElement>(".ce-imported-features-notice");
     if (importedFeaturesNotice) importedFeaturesNotice.hidden = !imported;
     ctx.synthControls.hidden = imported;
     if (imported && ctx.generation.generateSettings.descriptor) {
       ctx.scope.replaceChildren(
-        ctx.importedText,
+        ctx.generationUi.importedText,
         ...describeImportedSite(ctx.generation.generateSettings.descriptor, ctx.documents.importedOrigin)
       );
     }

@@ -136,3 +136,5 @@ export function buildDecorationControls(ctx: {
     farmlandSummary
   };
 }
+
+export type DecorationUi = ReturnType<typeof buildDecorationControls>;

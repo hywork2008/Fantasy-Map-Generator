@@ -242,3 +242,5 @@ export function buildToolPalette(ctx: {
     paintGrid
   };
 }
+
+export type ToolPaletteUi = ReturnType<typeof buildToolPalette>;

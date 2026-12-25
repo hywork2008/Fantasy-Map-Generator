@@ -237,6 +237,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getEditingController() {
     if (!editingController)
       editingController = createEditingController({
+        get generationUi() {
+          return generationUi;
+        },
+        get documentUi() {
+          return documentUi;
+        },
         scope,
         documents,
         refresh,
@@ -245,13 +251,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         clearGridEvo,
         rememberFailureGenerationState,
         rebuildEditorIndexes,
-        get stepStatus() {
-          return stepStatus;
-        },
         display,
-        get size() {
-          return size;
-        },
         get syncStageUi() {
           return syncStageUi;
         },
@@ -274,146 +274,38 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   }
   function panelEventContext() {
     return {
-      scope,
-      get landmarkSelect() {
-        return landmarkSelect;
+      get toolUi() {
+        return toolUi;
       },
+      get documentUi() {
+        return documentUi;
+      },
+      get generationUi() {
+        return generationUi;
+      },
+      scope,
       interaction,
       refresh,
-      get landmarkAngle() {
-        return landmarkAngle;
-      },
       updateLandmarkPreview,
-      get landmarkFile() {
-        return landmarkFile;
-      },
       documents,
       commit,
       showNotice,
-      get shipSelect() {
-        return shipSelect;
-      },
-      get shipSizeInput() {
-        return shipSizeInput;
-      },
       updateShipPreview,
       updateBuildingPreview,
-      get shipAngle() {
-        return shipAngle;
-      },
-      get hexSizeInput() {
-        return hexSizeInput;
-      },
-      get hexSizeValue() {
-        return hexSizeValue;
-      },
-      get gridKindSelect() {
-        return gridKindSelect;
-      },
-      get syncGridKindUi() {
-        return syncGridKindUi;
-      },
-      get showLabelsInput() {
-        return showLabelsInput;
-      },
       display,
       redrawMap,
-      get brushSizeInput() {
-        return brushSizeInput;
-      },
-      get brushSizeValue() {
-        return brushSizeValue;
-      },
       brushSizeText,
       updateWardBrushPreview,
-      get eraseTargetInput() {
-        return eraseTargetInput;
-      },
-      get junctionMaxGapInput() {
-        return junctionMaxGapInput;
-      },
-      get junctionMaxGapValue() {
-        return junctionMaxGapValue;
-      },
       refreshJunctionGapScale,
-      get gridEvoSlider() {
-        return gridEvoSlider;
-      },
       generation,
       syncGridEvoUi,
-      get currentBuildingPatternSelect() {
-        return currentBuildingPatternSelect;
-      },
       syncGenerateControls,
-      get historicalPeriodSelect() {
-        return historicalPeriodSelect;
-      },
-      get layoutSelect() {
-        return layoutSelect;
-      },
-      get buildingPatternSelect() {
-        return buildingPatternSelect;
-      },
-      get coastSelect() {
-        return coastSelect;
-      },
-      get seaWallSelect() {
-        return seaWallSelect;
-      },
-      get wallMaterialSelect() {
-        return wallMaterialSelect;
-      },
-      get riversSelect() {
-        return riversSelect;
-      },
-      get riverPlacementSelect() {
-        return riverPlacementSelect;
-      },
-      get stageSlider() {
-        return stageSlider;
-      },
-      get setStageStep() {
-        return setStageStep;
-      },
-      get urbanNPatchesInput() {
-        return urbanNPatchesInput;
-      },
-      get urbanCoreModeSelect() {
-        return urbanCoreModeSelect;
-      },
       rerunLastStage,
-      get walledShareInput() {
-        return walledShareInput;
-      },
-      get townWallBuildOrderSelect() {
-        return townWallBuildOrderSelect;
-      },
       get syncStageUi() {
         return syncStageUi;
       },
       set syncStageUi(value) {
         syncStageUi = value;
-      },
-      get townWallRingsSelect() {
-        return townWallRingsSelect;
-      },
-      get inferredHistoryWalls() {
-        return inferredHistoryWalls;
-      },
-      get farNodeSelect() {
-        return farNodeSelect;
-      },
-      get syncBearingsRow() {
-        return syncBearingsRow;
-      },
-      get bearingsInput() {
-        return bearingsInput;
-      },
-      get renderQualitySelect() {
-        return renderQualitySelect;
-      },
-      get seedInput() {
-        return seedInput;
       },
       runCompleteGeneration,
       get map() {
@@ -436,51 +328,30 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getMapDisplayController() {
     if (!mapDisplayController)
       mapDisplayController = createMapDisplayController({
+        get toolUi() {
+          return toolUi;
+        },
+        get generationUi() {
+          return generationUi;
+        },
+        get documentUi() {
+          return documentUi;
+        },
+        get decorationUi() {
+          return decorationUi;
+        },
         get syncCity3d() {
           return syncCity3d;
         },
         scope,
         documents,
-        get landmarkSelect() {
-          return landmarkSelect;
-        },
         interaction,
-        get landmarkControls() {
-          return landmarkControls;
-        },
-        get objectControls() {
-          return objectControls;
-        },
-        get buildingControls() {
-          return buildingUi.controls;
-        },
-        get buildingStatus() {
-          return buildingUi.status;
-        },
-        get syncBuildingFacing() {
-          return buildingUi.syncFacing;
-        },
-        get syncBuildingModel() {
-          return buildingUi.syncFromInteraction;
-        },
-        get wayControls() {
-          return wayUi.controls;
-        },
-        get wayStatus() {
-          return wayUi.status;
-        },
         get syncWayList() {
-          return () => wayUi.sync(documents.documentState.terrain?.ways ?? []);
-        },
-        get ledgerControls() {
-          return ledgerUi.controls;
-        },
-        get ledgerStatus() {
-          return ledgerUi.status;
+          return () => toolUi.wayUi.sync(documents.documentState.terrain?.ways ?? []);
         },
         get syncLedgerList() {
           return () =>
-            ledgerUi.sync(
+            toolUi.ledgerUi.sync(
               interaction.tool,
               (documents.documentState.terrain?.features ?? []).filter(
                 (feature): feature is import("@/city-editor/types/terrain").TerrainRiverCorridor =>
@@ -489,65 +360,11 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
               documents.documentState.freeform?.zones ?? []
             );
         },
-        get shipControls() {
-          return shipControls;
-        },
-        get elevationControls() {
-          return elevationControls;
-        },
-        get currentBuildingPatternSelect() {
-          return currentBuildingPatternSelect;
-        },
-        get historicalPeriodSelect() {
-          return historicalPeriodSelect;
-        },
-        get walledShareInput() {
-          return walledShareInput;
-        },
-        get inferredHistoryWalls() {
-          return inferredHistoryWalls;
-        },
         get map() {
           return map;
         },
-        get toolButtons() {
-          return toolButtons;
-        },
-        get undoButton() {
-          return undoButton;
-        },
-        get redoButton() {
-          return redoButton;
-        },
-        get blockMeshInput() {
-          return blockMeshInput;
-        },
         display,
-        get gridLinesInput() {
-          return gridLinesInput;
-        },
-        get paintButtons() {
-          return paintButtons;
-        },
-        get brushSizeInput() {
-          return brushSizeInput;
-        },
-        get brushSizeLabel() {
-          return brushSizeLabel;
-        },
-        get brushSizeValue() {
-          return brushSizeValue;
-        },
         brushSizeText,
-        get junctionMaxGapInput() {
-          return junctionMaxGapInput;
-        },
-        get junctionMaxGapLabel() {
-          return junctionMaxGapLabel;
-        },
-        get junctionMaxGapValue() {
-          return junctionMaxGapValue;
-        },
         hideWardBrushPreview,
         updateWardBrushPreview,
         hideCircularWallPreview,
@@ -566,67 +383,19 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get closeFailurePreview() {
           return closeFailurePreview;
         },
-        get housingSummary() {
-          return housingSummary;
-        },
         documentForOutput,
         gridOverlayForRender,
         get root() {
           return root;
         },
-        get renderQualitySelect() {
-          return renderQualitySelect;
-        },
         get elevationTintInput() {
           return elevationTintInput;
-        },
-        get vacantTreesInput() {
-          return vacantTreesInput;
-        },
-        get farmlandSystemSelect() {
-          return farmlandSystemSelect;
-        },
-        get farmlandYearInput() {
-          return farmlandYearInput;
-        },
-        get farmlandModeSelect() {
-          return farmlandModeSelect;
-        },
-        get farmlandRangeSelect() {
-          return farmlandRangeSelect;
-        },
-        get farmlandDirectionSelect() {
-          return farmlandDirectionSelect;
-        },
-        get farmlandCoverageInput() {
-          return farmlandCoverageInput;
-        },
-        get farmlandSummary() {
-          return farmlandSummary;
-        },
-        get regenerateFarmlandButton() {
-          return regenerateFarmlandButton;
-        },
-        get generateVacantTreesButton() {
-          return generateVacantTreesButton;
-        },
-        get coreLayerInput() {
-          return coreLayerInput;
-        },
-        get regionalLayerInput() {
-          return regionalLayerInput;
         },
         get scaleLine() {
           return scaleLine;
         },
         get scaleLabel() {
           return scaleLabel;
-        },
-        get junctionGapLine() {
-          return junctionGapLine;
-        },
-        get junctionGapLength() {
-          return junctionGapLength;
         }
       });
     return mapDisplayController;
@@ -690,6 +459,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getGenerationController() {
     if (!generationController)
       generationController = createGenerationController({
+        get documentUi() {
+          return documentUi;
+        },
+        get generationUi() {
+          return generationUi;
+        },
         root,
         resetCity3dCamera: () => resetCity3dCamera(),
         scope,
@@ -708,15 +483,9 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
           return cancelGeneration;
         },
         appendGenerationException,
-        get size() {
-          return size;
-        },
         showFailurePreview,
         showNotice,
         documentForOutput,
-        get stepStatus() {
-          return stepStatus;
-        },
         get syncStageUi() {
           return syncStageUi;
         },
@@ -725,87 +494,15 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         },
         rebuildEditorIndexes,
         refresh,
-        get wallFallbackNotice() {
-          return wallFallbackNotice;
-        },
         redrawMap,
-        get seedInput() {
-          return seedInput;
-        },
-        get syncSkeletonControls() {
-          return syncSkeletonControls;
-        },
         get moatInputs() {
           return moatInputs;
         },
         get castleInputs() {
           return castleInputs;
         },
-        get buildingPatternSelect() {
-          return buildingPatternSelect;
-        },
-        get layoutSelect() {
-          return layoutSelect;
-        },
-        get coastSelect() {
-          return coastSelect;
-        },
-        get seaWallSelect() {
-          return seaWallSelect;
-        },
-        get wallMaterialSelect() {
-          return wallMaterialSelect;
-        },
-        get riversSelect() {
-          return riversSelect;
-        },
-        get riverPlacementSelect() {
-          return riverPlacementSelect;
-        },
-        get reliefInput() {
-          return reliefInput;
-        },
-        get featureInputs() {
-          return featureInputs;
-        },
-        get urbanCoreModeSelect() {
-          return urbanCoreModeSelect;
-        },
-        get urbanNPatchesInput() {
-          return urbanNPatchesInput;
-        },
-        get walledShareInput() {
-          return walledShareInput;
-        },
-        get townWallRingsSelect() {
-          return townWallRingsSelect;
-        },
-        get townWallRingsValue() {
-          return townWallRingsValue;
-        },
-        get townWallBuildOrderSelect() {
-          return townWallBuildOrderSelect;
-        },
-        get avoidSeaInput() {
-          return avoidSeaInput;
-        },
-        get farNodeSelect() {
-          return farNodeSelect;
-        },
-        get bearingsInput() {
-          return bearingsInput;
-        },
-        get bearingsLabel() {
-          return bearingsLabel;
-        },
-        get importedBox() {
-          return importedBox;
-        },
         get synthControls() {
           return synthControls;
-        },
-        get importedText() {
-          return importedText;
         },
         documents,
         interaction,
@@ -818,8 +515,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getGenerationPlaybackController() {
     if (!generationPlaybackController)
       generationPlaybackController = createGenerationPlaybackController({
-        get stepStatus() {
-          return stepStatus;
+        get generationUi() {
+          return generationUi;
         },
         clearGridEvo,
         rebuildEditorIndexes,
@@ -845,6 +542,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getDocumentIOController() {
     if (!documentIOController)
       documentIOController = createDocumentIOController({
+        get generationUi() {
+          return generationUi;
+        },
+        get documentUi() {
+          return documentUi;
+        },
         openVectorDocument,
         get fixedApproachProvider() {
           return fixedApproachProvider;
@@ -855,29 +558,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
           return generationLog;
         },
         rebuildEditorIndexes,
-        get stepStatus() {
-          return stepStatus;
-        },
         syncGenerateControls,
         clearGridEvo,
-        get size() {
-          return size;
-        },
-        get syncGridParamControls() {
-          return syncGridParamControls;
-        },
-        get gridKindSelect() {
-          return gridKindSelect;
-        },
-        get hexSizeInput() {
-          return hexSizeInput;
-        },
-        get hexSizeValue() {
-          return hexSizeValue;
-        },
-        get syncGridKindUi() {
-          return syncGridKindUi;
-        },
         get failureDebugInput() {
           return failureDebugInput;
         },
@@ -897,32 +579,14 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getGridPreviewController() {
     if (!gridPreviewController)
       gridPreviewController = createGridPreviewController({
+        get documentUi() {
+          return documentUi;
+        },
+        get generationUi() {
+          return generationUi;
+        },
         showNotice,
         redrawMap,
-        get gridEvoSlider() {
-          return gridEvoSlider;
-        },
-        get gridEvoFirstButton() {
-          return gridEvoFirstButton;
-        },
-        get gridEvoPrevButton() {
-          return gridEvoPrevButton;
-        },
-        get gridEvoNextButton() {
-          return gridEvoNextButton;
-        },
-        get gridEvoLastButton() {
-          return gridEvoLastButton;
-        },
-        get gridEvoAdoptButton() {
-          return gridEvoAdoptButton;
-        },
-        get gridEvoLabel() {
-          return gridEvoLabel;
-        },
-        get stepStatus() {
-          return stepStatus;
-        },
         rebuildEditorIndexes,
         refresh,
         documents,
@@ -1387,25 +1051,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     showContextMenu
   });
 
-  const {
-    toolButtons,
-    facilityPanel,
-    landmarkControls,
-    landmarkSelect,
-    landmarkAngle,
-    landmarkFile,
-    shipControls,
-    shipSelect,
-    shipSizeInput,
-    shipAngle,
-    objectControls,
-    buildingUi,
-    wayUi,
-    ledgerUi,
-    elevationControls,
-    paintButtons,
-    paintGrid
-  } = buildToolPalette({
+  const toolUi = buildToolPalette({
     scope,
     controls,
     toolbar: toolbar.content,
@@ -1428,42 +1074,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     "shipAngle:input"
   ] as const)
     bindPanelEvents(panelEventContext(), event);
-  const {
-    size,
-    gridKindSelect,
-    hexSizeInput,
-    hexSizeValue,
-    hexSizeLabel,
-    gridKindLabel,
-    syncGridKindUi,
-    sizeLabel,
-    undoButton,
-    redoButton,
-    scaleInput,
-    showLabelsInput,
-    brushSizeInput,
-    brushSizeValue,
-    brushSizeLabel,
-    eraseTargetInput,
-    junctionMaxGapInput,
-    junctionMaxGapValue,
-    junctionGapLine,
-    junctionGapLength,
-    junctionMaxGapLabel,
-    finishButton,
-    smoothingModeInput,
-    documentActions,
-    syncMarketControls,
-    syncGridParamControls,
-    gridEvoSlider,
-    gridEvoFirstButton,
-    gridEvoPrevButton,
-    gridEvoNextButton,
-    gridEvoLastButton,
-    gridEvoLabel,
-    gridEvoAdoptButton,
-    gridEvoControls
-  } = buildDocumentPanel({
+  const documentUi = buildDocumentPanel({
     select,
     panelEventContext,
     rangeInput,
@@ -1477,7 +1088,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     interaction,
     display,
     get stepStatus() {
-      return stepStatus;
+      return generationUi.stepStatus;
     },
     clearGridEvo,
     clearMeasurement,
@@ -1492,7 +1103,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     commit,
     toolbar,
     divider,
-    paintGrid,
+    paintGrid: toolUi.paintGrid,
     scope,
     runGridEvo,
     makeButton,
@@ -1517,60 +1128,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   });
   toolbar.content.append(divider(), text(editorText("cityEditor.manualCompletion.title")), manualCompletionGrid);
 
-  const {
-    populationControls,
-    biomeControls,
-    appearanceControls,
-    forestControls,
-    currentBuildingPatternSelect,
-    historicalPeriodSelect,
-    skeletonControls,
-    fortificationControls,
-    wallShapeControls,
-    settingFeedback,
-    syncSkeletonControls,
-    layoutSelect,
-    buildingPatternSelect,
-    coastSelect,
-    seaWallSelect,
-    wallMaterialSelect,
-    riversSelect,
-    riverPlacementSelect,
-    reliefInput,
-    featureInputs,
-    featureGrid,
-    stageContainer,
-    stageSlider,
-    setStageStep,
-    urbanNPatchesInput,
-    urbanCoreModeSelect,
-    walledShareInput,
-    inferredHistoryWalls,
-    townWallRingsValue,
-    townWallRingsSelect,
-    townWallBuildOrderSelect,
-    wallFallbackNotice,
-    housingSummary,
-    avoidSeaInput,
-    farNodeSelect,
-    bearingsInput,
-    bearingsLabel,
-    syncBearingsRow,
-    stepStatus,
-    stepRow,
-    syncStepControls,
-    blockMeshInput,
-    gridLinesInput,
-    coreLayerInput,
-    regionalLayerInput,
-    renderQualitySelect,
-    meshToggleRow,
-    importedBox,
-    importedText,
-    seedInput,
-    seedLabel,
-    copyLinkButton
-  } = buildGenerationPanel({
+  const generationUi = buildGenerationPanel({
     openVectorDocument,
     restoringSession: !!retainedLanguage,
     select,
@@ -1580,15 +1138,15 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     documents,
     panelEventContext,
     documentPanel,
-    sizeLabel,
-    gridKindLabel,
-    hexSizeLabel,
-    documentActions,
+    sizeLabel: documentUi.sizeLabel,
+    gridKindLabel: documentUi.gridKindLabel,
+    hexSizeLabel: documentUi.hexSizeLabel,
+    documentActions: documentUi.documentActions,
     label,
-    scaleInput,
-    smoothingModeInput,
+    scaleInput: documentUi.scaleInput,
+    smoothingModeInput: documentUi.smoothingModeInput,
     divider,
-    gridEvoControls,
+    gridEvoControls: documentUi.gridEvoControls,
     syncGridEvoUi,
     generation,
     checkbox,
@@ -1660,9 +1218,9 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   });
   const synthControls = div("ce-generate-synth ce-terrain-generation-controls");
   synthControls.append(
-    label(editorText("cityEditor.messages.coast"), coastSelect),
-    label(editorText("cityEditor.messages.rivers"), riversSelect),
-    toggleLabel(editorText("cityEditor.messages.reliefHilltop"), reliefInput)
+    label(editorText("cityEditor.messages.coast"), generationUi.coastSelect),
+    label(editorText("cityEditor.messages.rivers"), generationUi.riversSelect),
+    toggleLabel(editorText("cityEditor.messages.reliefHilltop"), generationUi.reliefInput)
   );
   const randomizeGeographyButton = makeButton(editorText("cityEditor.messages.randomizeGeography"), () => {
     generation.generateSettings.config = randomGeography();
@@ -1684,19 +1242,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       editorText("cityEditor.messages.showElevationTint")
     );
   });
-  const {
-    decorationControls,
-    vacantTreesInput,
-    generateVacantTreesButton,
-    regenerateFarmlandButton,
-    farmlandSystemSelect,
-    farmlandYearInput,
-    farmlandModeSelect,
-    farmlandRangeSelect,
-    farmlandDirectionSelect,
-    farmlandCoverageInput,
-    farmlandSummary
-  } = buildDecorationControls({
+  const decorationUi = buildDecorationControls({
     scope,
     controls,
     documents,
@@ -1723,30 +1269,30 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       generation.generateSettings.forestSettings = { version: 1, mode: "surroundings", density: "standard" };
     if (mode === "fort") {
       cityModeGrid = {
-        size: size.value,
+        size: documentUi.size.value,
         grid: documents.gridKind,
         hexSize: documents.hexSizeMeters,
         source: clone(generation.completeSource ?? documents.documentState)
       };
-      size.value = "micro";
+      documentUi.size.value = "micro";
       documents.gridKind = "hex";
       documents.hexSizeMeters = 20;
     } else if (cityModeGrid) {
-      size.value = cityModeGrid.size;
+      documentUi.size.value = cityModeGrid.size;
       documents.gridKind = cityModeGrid.grid;
       documents.hexSizeMeters = cityModeGrid.hexSize;
     }
-    gridKindSelect.value = documents.gridKind;
-    hexSizeInput.value = String(documents.hexSizeMeters);
-    hexSizeInput.dispatchEvent(new Event("input"));
-    syncGridKindUi();
+    documentUi.gridKindSelect.value = documents.gridKind;
+    documentUi.hexSizeInput.value = String(documents.hexSizeMeters);
+    documentUi.hexSizeInput.dispatchEvent(new Event("input"));
+    documentUi.syncGridKindUi();
     generation.completeSource =
       mode !== "fort" && cityModeGrid
         ? clone(cityModeGrid.source)
         : mode === "terrain"
           ? clone(generation.completeSource ?? documents.documentState)
           : createGridDocument({
-              size: size.value as import("@/city-editor/generators/document").CitySizePreset,
+              size: documentUi.size.value as import("@/city-editor/generators/document").CitySizePreset,
               grid: documents.gridKind,
               hexSizeMeters: documents.hexSizeMeters,
               seed: documents.gridSeed
@@ -1802,24 +1348,24 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   );
   importedFeaturesNotice.className = "ce-imported-features-notice";
   cityGenerationControls.append(
-    generationSection("cityEditor.messages.features", [featureGrid, importedFeaturesNotice])
+    generationSection("cityEditor.messages.features", [generationUi.featureGrid, importedFeaturesNotice])
   );
   const basics = div();
   const cityBasics = div("ce-city-generation-controls");
   cityBasics.append(
-    importedBox,
-    generationSection("cityEditor.generationWorkspace.population", [populationControls]),
+    generationUi.importedBox,
+    generationSection("cityEditor.generationWorkspace.population", [generationUi.populationControls]),
     generationSection("cityEditor.generationWorkspace.structure", [
-      skeletonControls,
-      standaloneSettings(label(editorText("cityEditor.messages.cityLayout"), layoutSelect))
+      generationUi.skeletonControls,
+      standaloneSettings(label(editorText("cityEditor.messages.cityLayout"), generationUi.layoutSelect))
     ]),
     standaloneSettings(randomizeGeographyButton)
   );
   basics.append(
-    seedLabel,
+    generationUi.seedLabel,
     completeGenerationButton,
-    copyLinkButton,
-    label(editorText("cityEditor.messages.historicalPeriod"), historicalPeriodSelect),
+    generationUi.copyLinkButton,
+    label(editorText("cityEditor.messages.historicalPeriod"), generationUi.historicalPeriodSelect),
     cityBasics
   );
   const elements = div();
@@ -1847,24 +1393,24 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     generationSection(
       "cityEditor.messages.rivers",
       [
-        standaloneSettings(label(editorText("cityEditor.messages.riverPlacement"), riverPlacementSelect)),
+        standaloneSettings(label(editorText("cityEditor.messages.riverPlacement"), generationUi.riverPlacementSelect)),
         label(editorText("cityEditor.messages.riverDrop"), riverDropControl)
       ],
       "rivers"
     )
   );
   cityElements.append(
-    wallShapeControls,
+    generationUi.wallShapeControls,
     generationSection(
       "cityEditor.messages.walls",
       [
-        fortificationControls,
-        label(editorText("cityEditor.messages.wallMaterial"), wallMaterialSelect),
-        label(editorText("cityEditor.messages.coastalWalls"), seaWallSelect),
+        generationUi.fortificationControls,
+        label(editorText("cityEditor.messages.wallMaterial"), generationUi.wallMaterialSelect),
+        label(editorText("cityEditor.messages.coastalWalls"), generationUi.seaWallSelect),
         moatInputs.get("town")!.closest("label")!,
-        label(editorText("cityEditor.messages.townWallRings"), townWallRingsSelect),
-        label(editorText("cityEditor.messages.townWallBuildOrder"), townWallBuildOrderSelect),
-        label(editorText("cityEditor.messages.urbanAreaInsideWalls"), walledShareInput),
+        label(editorText("cityEditor.messages.townWallRings"), generationUi.townWallRingsSelect),
+        label(editorText("cityEditor.messages.townWallBuildOrder"), generationUi.townWallBuildOrderSelect),
+        label(editorText("cityEditor.messages.urbanAreaInsideWalls"), generationUi.walledShareInput),
         label(editorText("cityEditor.messages.wallTowerSpacing"), wallTowerSpacingInput)
       ],
       "walls"
@@ -1875,12 +1421,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       "citadel"
     ),
     generationSection("cityEditor.generationWorkspace.housing", [
-      label(editorText("cityEditor.messages.buildingGeneration"), buildingPatternSelect),
-      label(editorText("cityEditor.messages.urbanCoreAllocationMode"), urbanCoreModeSelect),
-      housingSummary
+      label(editorText("cityEditor.messages.buildingGeneration"), generationUi.buildingPatternSelect),
+      label(editorText("cityEditor.messages.urbanCoreAllocationMode"), generationUi.urbanCoreModeSelect),
+      generationUi.housingSummary
     ]),
     generationSection("cityEditor.generationWorkspace.streets", [
-      toggleLabel(editorText("cityEditor.messages.avoidSea"), avoidSeaInput),
+      toggleLabel(editorText("cityEditor.messages.avoidSea"), generationUi.avoidSeaInput),
       (() => {
         const input = checkbox(generation.generateSettings.approachCommerce === "on", checked => {
           if (checked) generation.generateSettings.approachCommerce = "on";
@@ -1890,43 +1436,43 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         input.title = editorText("cityEditor.messages.approachCommerceHint");
         return toggleLabel(editorText("cityEditor.messages.approachCommerce"), input);
       })(),
-      label(editorText("cityEditor.messages.streetFarEnd"), farNodeSelect),
-      bearingsLabel
+      label(editorText("cityEditor.messages.streetFarEnd"), generationUi.farNodeSelect),
+      generationUi.bearingsLabel
     ])
   );
   // Attach dependent controls to their owning elements without discarding saved values.
   terraceStepInput.closest("label")!.dataset.generationRequires = "terraces";
-  seaWallSelect.closest("label")!.dataset.generationRequires = "coast";
-  riverPlacementSelect.closest("label")!.dataset.generationRequires = "singleRiver,walls";
+  generationUi.seaWallSelect.closest("label")!.dataset.generationRequires = "coast";
+  generationUi.riverPlacementSelect.closest("label")!.dataset.generationRequires = "singleRiver,walls";
   const castleStyleControl = castleInputs.get("style")!.closest("label")!;
   elements.append(
     generationSection("cityEditor.generationWorkspace.appearance", [
-      label(editorText("cityEditor.messages.currentBuildingGeneration"), currentBuildingPatternSelect),
-      appearanceControls.root,
+      label(editorText("cityEditor.messages.currentBuildingGeneration"), generationUi.currentBuildingPatternSelect),
+      generationUi.appearanceControls.root,
       castleStyleControl
     ]),
     cityElements
   );
   elements.prepend(synthControls, terrainElements);
-  elements.append(generationSection("cityEditor.forest.title", [forestControls.root]));
+  elements.append(generationSection("cityEditor.forest.title", [generationUi.forestControls.root]));
   const view = div();
   view.append(
     generationSection("cityEditor.generationWorkspace.layers", [
-      meshToggleRow,
-      toggleLabel(editorText("cityEditor.messages.showUrbanCore"), coreLayerInput),
-      toggleLabel(editorText("cityEditor.messages.showFMGSurroundings"), regionalLayerInput),
+      generationUi.meshToggleRow,
+      toggleLabel(editorText("cityEditor.messages.showUrbanCore"), generationUi.coreLayerInput),
+      toggleLabel(editorText("cityEditor.messages.showFMGSurroundings"), generationUi.regionalLayerInput),
       toggleLabel(editorText("cityEditor.messages.showElevationTint"), elevationTintInput)
     ]),
-    label(editorText("cityEditor.messages.renderQuality"), renderQualitySelect),
-    appearanceControls.viewControls,
-    generationSection("cityEditor.forest.title", [forestControls.view])
+    label(editorText("cityEditor.messages.renderQuality"), generationUi.renderQualitySelect),
+    generationUi.appearanceControls.viewControls,
+    generationSection("cityEditor.forest.title", [generationUi.forestControls.view])
   );
   const debug = div();
   const cityDebug = div("ce-city-generation-controls");
   cityDebug.append(
     generationSection("cityEditor.generationStages.title", [
-      stageContainer,
-      stepRow,
+      generationUi.stageContainer,
+      generationUi.stepRow,
       Object.assign(
         makeButton(editorText("cityEditor.messages.generateFromEdits"), () => {
           getMapDisplayController().cancelFarmland();
@@ -1934,7 +1480,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         }),
         { className: "ce-generate-from-edits", title: editorText("cityEditor.messages.generateFromEditsHelp") }
       ),
-      label(editorText("cityEditor.messages.3NPatchesBlankAuto"), urbanNPatchesInput)
+      label(editorText("cityEditor.messages.3NPatchesBlankAuto"), generationUi.urbanNPatchesInput)
     ])
   );
   debug.append(
@@ -1944,14 +1490,14 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     cityDebug
   );
   const decoration = div();
-  decoration.append(decorationControls);
+  decoration.append(decorationUi.decorationControls);
   generatePanel.content.append(
     label(editorText("cityEditor.messages.generationMode"), generationModeSelect),
     newGenerationButton,
     generationProgress,
     cancelGeneration,
     cityGenerationControls,
-    settingFeedback,
+    generationUi.settingFeedback,
     generationTabs(scope, [
       { id: "basics", title: "cityEditor.generationWorkspace.basics", content: basics },
       { id: "elements", title: "cityEditor.generationWorkspace.elements", content: elements },
@@ -2031,7 +1577,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     restore,
     documents,
     clearFailurePreview,
-    finishButton,
+    finishButton: documentUi.finishButton,
     hideContextMenu,
     clearMeasurement,
     refresh,
@@ -2078,11 +1624,11 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     getSettings: () => ({
       forestView: readForestViewPreferences(),
       modelQuality: readModelQualityPreference(),
-      renderQuality: renderQualitySelect.value,
+      renderQuality: generationUi.renderQualitySelect.value,
       terrainSpacing: readTerrainSpacingPreference(),
       riverDropMeters: riverDropMeters(generation.generateSettings.riverDropMeters),
-      coreLayer: coreLayerInput.checked,
-      regionalLayer: regionalLayerInput.checked,
+      coreLayer: generationUi.coreLayerInput.checked,
+      regionalLayer: generationUi.regionalLayerInput.checked,
       hideBuildings: display.hideBuildings,
       hideStreetLines: display.hideStreetLines
     })
@@ -2116,7 +1662,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       restoreLanguageControls(root, retainedLanguage.ui);
       syncGenerateControls();
       syncStageUi(generation.currentStageStep);
-      stepStatus.textContent = retainedLanguage.stepStatus;
+      generationUi.stepStatus.textContent = retainedLanguage.stepStatus;
       failureDebugSummary.textContent = retainedLanguage.failureSummary.text;
       failureDebugSummary.hidden = retainedLanguage.failureSummary.hidden;
       closeFailurePreview.hidden = retainedLanguage.failureSummary.closeHidden;
@@ -2158,7 +1704,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       lifetime: languageLifetime,
       camera: city3d.getPerformance?.()?.camera ?? null,
       cityModeGrid,
-      stepStatus: stepStatus.textContent ?? "",
+      stepStatus: generationUi.stepStatus.textContent ?? "",
       failureSummary: {
         text: failureDebugSummary.textContent ?? "",
         hidden: Boolean(failureDebugSummary.hidden),
@@ -2268,12 +1814,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   }
 
   function refresh(): void {
-    syncStepControls();
-    biomeControls.sync();
-    appearanceControls.sync();
-    forestControls.sync();
+    generationUi.syncStepControls();
+    generationUi.biomeControls.sync();
+    generationUi.appearanceControls.sync();
+    generationUi.forestControls.sync();
     getMapDisplayController().refresh();
-    syncMarketControls();
+    documentUi.syncMarketControls();
     syncCity3d();
   }
 
@@ -2284,10 +1830,10 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
    * redo, over the whole mesh, work already done for the touched cells.
    */
   function refreshUiOnly(): void {
-    syncStepControls();
-    biomeControls.sync();
-    appearanceControls.sync();
-    forestControls.sync();
+    generationUi.syncStepControls();
+    generationUi.biomeControls.sync();
+    generationUi.appearanceControls.sync();
+    generationUi.forestControls.sync();
     getMapDisplayController().refreshUiOnly();
   }
 
@@ -2411,7 +1957,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   }
 
   function renderInspector(): void {
-    facilityPanel.sync();
+    toolUi.facilityPanel.sync();
     getInspectorController().renderInspector();
   }
 
@@ -2558,7 +2104,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
 
   function syncGenerateControls(): void {
     getGenerationController().syncGenerateControls();
-    syncStepControls();
+    generationUi.syncStepControls();
   }
 
   function importedFrame() {
