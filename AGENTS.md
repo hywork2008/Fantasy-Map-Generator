@@ -89,6 +89,7 @@ CEにおいて、城壁（`role === "wall"`）は海・湖などの非河川水�
 ### 型検査
 
 - TypeScriptのファイルを修正した後は `npm run typecheck`（数秒）を実行し、エラーが無いことを確かめてから作業を終える。`npm run lint` とコミット時のフックは型を検査しない。
+- Claude Code では、`src` の TypeScript に未コミットの変更がある時、応答の終わりにフック（[typecheck-on-stop.sh](scripts/hooks/typecheck-on-stop.sh)、設定は `.claude/settings.json`）が型検査を行い、エラーがあれば作業を続けさせる。
 - `tsconfig.json` は `*.test.ts` を検査の対象から外している。テストだけの変更は、そのテストを実行して確かめる。
 
 ### ファイルの分割
