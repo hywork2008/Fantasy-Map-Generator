@@ -9,7 +9,7 @@ import {
   economyHorseMills
 } from "@/city-editor/generators/populationFacilityRequests";
 import { isDetachedFabricHouse, reattachFabricEntrances } from "@/city-editor/generators/vector/editing/fabricHouses";
-import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
@@ -40,6 +40,7 @@ import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTa
 import { placeFacilitiesOnPlots } from "./facilityPlots";
 import { vectorAbsorbedBlocks, vectorGrowthPlan, vectorGrowthRecord, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { deriveVectorBlocks } from "./landBlocks";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { cropVectorCityToMap, vectorTownBounds } from "./mapCrop";
@@ -61,7 +62,6 @@ import {
   type VectorPerimeterPlan,
   vectorPerimeterResidual
 } from "./perimeter";
-import { deriveVectorBlocks, joinVectorGenerationAnchors } from "./pipeline";
 import { isRearWorks } from "./rearWorksAssets";
 import { reserveRopewalks } from "./ropewalks";
 import { wantsShanty } from "./shanty";

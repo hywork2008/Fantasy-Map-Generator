@@ -24,7 +24,7 @@ import type { Point } from "@/city-editor/types/document";
 import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
-import { reachablePaths } from "./pipeline";
+import { reachablePaths } from "./landBlocks";
 import {
   VECTOR_HOUSE_FLOOR_AREA,
   VECTOR_HOUSE_SHARE,

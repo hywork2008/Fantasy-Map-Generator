@@ -1,8 +1,8 @@
 import { nearestOnPolyline, pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
 import type { Monastery, MonasteryKind } from "@/city-editor/generators/monasteryLayout";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/landBlocks";
 import { raiseVectorMonasteries } from "@/city-editor/generators/vector/generation/monasteries";
-import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/pipeline";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";

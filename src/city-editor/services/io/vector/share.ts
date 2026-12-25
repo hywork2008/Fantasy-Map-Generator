@@ -4,7 +4,7 @@ import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { isDetachedFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
 import { removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
 import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/fabric/lines";
-import { generationFingerprint } from "@/city-editor/generators/vector/generation/pipeline";
+import { generationFingerprint } from "@/city-editor/generators/vector/generation/generationFingerprint";
 import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   matchesVectorUrbanFingerprint,

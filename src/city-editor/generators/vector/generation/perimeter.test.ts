@@ -3,8 +3,9 @@ import { fabricLineSurface } from "@/city-editor/generators/vector/editing/fabri
 import { packLines, unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { syntheticVectorInput } from "./input";
+import { deriveVectorBlocks } from "./landBlocks";
 import { perimeterJobs, planVectorPerimeter, pruneUnusedDistrictStreets, recordableLinePoints } from "./perimeter";
-import { DEFAULT_VECTOR_GENERATION, deriveVectorBlocks, generateVectorSkeleton } from "./pipeline";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN } from "./urban";
 
 describe("vector perimeter districts", () => {
