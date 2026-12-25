@@ -17,6 +17,7 @@ import {
   UNKNOWN_RACE_ID
 } from "@/data/races";
 import { Burgs } from "@/generators/burgs-generator";
+import { repairMissingEmblemCharges } from "@/generators/emblem/repairCharges";
 import { Features } from "@/generators/features";
 import { ensureFuneralRemainsSeeded } from "@/generators/funeralRites";
 import { calculateVoronoi } from "@/generators/grid-generator";
@@ -429,6 +430,7 @@ export async function parseLoadedData(
       migrateRegisteredExtensionSlices(staged.simulation.extensions, undefined);
       // The same settings intake and check as a `.fmg` (options-three-sections.md §3.3 2.–3.).
       prepareLoadedSettings(staged);
+      repairMissingEmblemCharges(staged.world.pack);
       assertValidWorldDocument(staged);
       applyLoadTimeline(staged.simulation, staged.world.seed);
       const commit = await worldRuntime.dispatch({

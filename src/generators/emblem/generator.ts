@@ -9,7 +9,7 @@ import { ordinaries } from "./ordinaries";
 import { positions } from "./positions";
 import { shields } from "./shields";
 import { createTinctures } from "./tinctures";
-import { typeMapping } from "./typeMapping";
+import { getTypeCharges } from "./typeMapping";
 
 // Emblem types are defined in src/types/emblem.ts to avoid circular dependencies.
 // Re-exported here for backwards-compat with consumers that import from this module.
@@ -84,7 +84,8 @@ class EmblemGeneratorModule {
     if (addCharge) {
       const charge = (() => {
         if (parent?.charges && P((kinship as number) - 0.1)) return parent.charges[0].charge;
-        if (type && type !== "Generic" && P(0.3)) return rw(typeMapping[type]);
+        const typeCharges = getTypeCharges(type);
+        if (typeCharges && P(0.3)) return rw(typeCharges);
         return this.selectCharge(ordinary || divisioned ? charges.types : charges.single);
       })();
       const chargeDataEntry = charges.data[charge] || {};

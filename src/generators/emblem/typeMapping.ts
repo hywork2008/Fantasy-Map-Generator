@@ -1,5 +1,10 @@
+import type { CultureType } from "@/types/models";
+
+/** Every culture type but Generic has charges of its own; the rest are types only burgs get. */
+export type EmblemChargeType = Exclude<CultureType, "Generic"> | "City" | "Capital" | "Cathedra";
+
 // Charges specific to culture or burg type (FMG-only config, not coming from Armoria)
-export const typeMapping: Record<string, Record<string, number>> = {
+export const typeMapping: Record<EmblemChargeType, Record<string, number>> = {
   Naval: {
     anchor: 3,
     drakkar: 1,
@@ -105,6 +110,50 @@ export const typeMapping: Record<string, Record<string, number>> = {
     talbotSejant: 1,
     stagPassant: 21
   },
+  Desert: {
+    camel: 3,
+    palmTree: 3,
+    scorpion: 2,
+    sabre: 2,
+    crescent: 2,
+    sunInSplendour: 2,
+    falcon: 1,
+    snake: 1,
+    pot: 1
+  },
+  Marsh: {
+    heron: 3,
+    frog: 2,
+    windmill: 2,
+    duck: 1,
+    swan: 1,
+    dragonfly: 1,
+    raft: 1,
+    boat: 1,
+    pike: 1,
+    hook: 1
+  },
+  Industrial: {
+    gear: 3,
+    anvil: 2,
+    wheel: 2,
+    mallet: 1,
+    millstone: 1,
+    pincers: 1,
+    saw: 1,
+    trowel: 1,
+    drawingCompass: 1
+  },
+  Colonial: {
+    caravel: 3,
+    anchor: 2,
+    armillarySphere: 1,
+    compassRose: 1,
+    lighthouse: 1,
+    axe: 1,
+    plough: 1,
+    tower: 1
+  },
   // Selection based on type
   City: {
     key: 4,
@@ -185,3 +234,8 @@ export const typeMapping: Record<string, Record<string, number>> = {
     skull: 1
   }
 };
+
+/** The charges of a type, or undefined for Generic, for no type and for a type that has none. */
+export function getTypeCharges(type: string | undefined): Record<string, number> | undefined {
+  return type ? (typeMapping as Record<string, Record<string, number> | undefined>)[type] : undefined;
+}
