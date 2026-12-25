@@ -49,6 +49,10 @@ src/city-editor/
   generators/generation/         # 設定、計画、反映、routing、再試行、preview
   renderers/                     # SVG構築・描画専用形状・派生cache
   renderers/overlays/             # 選択・ホバー・計測・操作preview
+  renderers/cityView.ts           # meshモードの3D表示の入口（開閉・描画ループ・操作）
+  renderers/city3d/               # meshモードの3D表示の部品（描画の準備・層・視点・選択）
+  renderers/vector/scene3d.ts     # meshlessモードの3Dシーンの入口（層を重ねる順）
+  renderers/vector/scene/         # meshlessモードの3Dシーンの層（地面・水辺・城・林・壁・家）
   services/io/                   # native文書codec、ファイル出力、MFCG、FMG受渡し
   services/                      # Worker通信・ブラウザーlifetime
   services/analysis/             # CLIの入力読込・計測・監査の調停
