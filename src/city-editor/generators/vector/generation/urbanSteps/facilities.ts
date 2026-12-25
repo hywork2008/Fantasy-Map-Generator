@@ -2,11 +2,9 @@ import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacil
 import { isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { facilityUseOf } from "@/city-editor/generators/facilityUses";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
-import {
-  placeFacilitiesOnLots,
-  refitRetainedFacilities
-} from "@/city-editor/generators/vector/generation/facilityLots";
+import { placeFacilitiesOnLots } from "@/city-editor/generators/vector/generation/facilityLots";
 import { placeFacilitiesOnPlots } from "@/city-editor/generators/vector/generation/facilityPlots";
+import { refitRetainedFacilities } from "@/city-editor/generators/vector/generation/facilityRefit";
 import { isMiningWorks } from "@/city-editor/generators/vector/generation/miningWorks";
 import type { VectorPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import {

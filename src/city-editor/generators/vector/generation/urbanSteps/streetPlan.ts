@@ -1,4 +1,3 @@
-import { isWetTannery } from "@/city-editor/generators/vector/generation/facilityLots";
 import { isMiningWorks } from "@/city-editor/generators/vector/generation/miningWorks";
 import { assemblePerimeterDistricts } from "@/city-editor/generators/vector/generation/perimeter";
 import { perimeterCellJobs } from "@/city-editor/generators/vector/generation/perimeterPlan/cells";
@@ -10,6 +9,7 @@ import type {
   PerimeterStreetPlan,
   VectorPerimeterPlan
 } from "@/city-editor/generators/vector/generation/perimeterPlan/types";
+import { isWetTannery } from "@/city-editor/generators/vector/generation/tanneryRowSteps/wetTannery";
 import {
   type TownOutskirts,
   townOutskirts,

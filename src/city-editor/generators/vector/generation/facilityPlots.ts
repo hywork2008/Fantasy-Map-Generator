@@ -18,14 +18,10 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { growthRandom } from "@/utils/urbanMorphology";
-import {
-  connectTanneryRow,
-  type FacilityLotResult,
-  facilityLand,
-  facilityLines,
-  isWetTannery,
-  ROADSIDE_APART_METERS
-} from "./facilityLots";
+import { facilityLand } from "./facilityLand";
+import { facilityLines } from "./facilityLines";
+import type { FacilityLotResult } from "./facilityLotSteps/result";
+import { ROADSIDE_APART_METERS } from "./facilityLotSteps/seeds";
 import { CIVIC_PLAZA_ID } from "./market";
 import type { VectorPerimeterPlan } from "./perimeterPlan/types";
 import {
@@ -38,6 +34,8 @@ import {
   rearWorksAsset,
   shopHouseAsset
 } from "./rearWorksAssets";
+import { connectTanneryRow } from "./tanneryRowSteps/doors";
+import { isWetTannery } from "./tanneryRowSteps/wetTannery";
 import { waterDistance } from "./urbanPacking";
 import { fittedWorkhomeAsset, type WorkhomeFit } from "./workhomeAssets";
 

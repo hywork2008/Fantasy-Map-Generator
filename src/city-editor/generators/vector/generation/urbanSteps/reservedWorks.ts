@@ -1,11 +1,11 @@
 import { polygonCentroid } from "@/city-editor/generators/geom";
 import { joinVectorGenerationAnchors } from "@/city-editor/generators/vector/editing/network";
 import { reserveEdgeWorks } from "@/city-editor/generators/vector/generation/edgeWorks";
-import { reserveTanneryRow } from "@/city-editor/generators/vector/generation/facilityLots";
 import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/landBlocks";
 import { raiseVectorOpenLandmarks } from "@/city-editor/generators/vector/generation/landmarks";
 import { isMiningWorks, reserveMiningWorks } from "@/city-editor/generators/vector/generation/miningWorks";
 import { reserveRopewalks } from "@/city-editor/generators/vector/generation/ropewalks";
+import { reserveTanneryRow } from "@/city-editor/generators/vector/generation/tanneryReservation";
 import { vectorWindmillSiting } from "@/city-editor/generators/vector/generation/windmillSiting";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";

@@ -19,7 +19,7 @@ import type { LandmarkAsset } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { facilityLand } from "./facilityLots";
+import { facilityLand } from "./facilityLand";
 import { vectorApproachBands } from "./suburbs";
 import { vectorWorksHalf } from "./townExtent";
 
