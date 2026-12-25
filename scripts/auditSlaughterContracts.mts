@@ -17,7 +17,7 @@ const sourcePaths = ["scripts/auditSlaughterContracts.mts", ...[
   "faunaPopulation", "liveAnimalCatch", "liveAnimalScale", "production-utils", "markets-generator",
   "production-generator", "slaughter", "goods-generator", "goodMeasureCatalog", "foodProcessingLedger", "rennet",
   "woodRecipeContracts"
-].map(name => `src/extensions/economy/generators/${name}.ts`), ...splitGeneratorSources("markets", "production")];
+].map(name => `src/extensions/economy/generators/${name}.ts`), ...splitGeneratorSources("goods", "markets", "production")];
 const sourceHashes = Object.fromEntries(sourcePaths.map(path => [path, hash(readFileSync(path))]));
 
 function inspect(goods: Good[]) {

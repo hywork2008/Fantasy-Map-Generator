@@ -80,7 +80,7 @@ try {
   samples.push(snapshot());
   console.error(`[wood:${label}] ${month + 1}/${months}`);
  }
- const paths = ["scripts/observeWoodRecipes.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", ...splitGeneratorSources("markets", "production"), "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts"];
+ const paths = ["scripts/observeWoodRecipes.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", ...splitGeneratorSources("goods", "markets", "production"), "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts"];
  writeFileSync(output, JSON.stringify({label, inputSha256: createHash("sha256").update(bytes).digest("hex"), seed: host.world.seed,
  populationRate: host.world.populationRate, settlementPattern: host.world.options.initialSettlementPattern,
  sourceHashes: Object.fromEntries(paths.map(path => [path, createHash("sha256").update(readFileSync(path)).digest("hex")])),
