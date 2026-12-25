@@ -17,6 +17,7 @@ export const HouseholdGoodsRows = () => (
     <MarketSliderRow setting="urbanHouseholdReserveMonths" />
     <MarketSliderRow setting="ruralSpendElasticityAbove" />
     <MarketSliderRow setting="ruralSpendElasticityBelow" />
+    <MarketSliderRow setting="ruralTownNeedStapleKg" />
     <MarketSliderRow setting="ruralTownServices" />
     <MarketSliderRow setting="ruralTownPaymentShare" />
     <MarketSliderRow setting="ruralImputedRent" />

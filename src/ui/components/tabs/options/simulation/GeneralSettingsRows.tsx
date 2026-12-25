@@ -14,9 +14,10 @@ import {
 import {
   applyEconomyPreset,
   detectEconomyPreset,
-  ECONOMY_PRESET_IDS,
-  type EconomyPresetId
+  type EconomyPresetId,
+  getEconomyPresetIds
 } from "@/simulation/economyPresets";
+import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import {
   ERRONEOUS_ABANDONMENT_RATE_LIMITS,
   getErroneousAbandonmentRate,
@@ -30,6 +31,13 @@ import {
   type SettlementRebuildPeopleMode,
   type SettlementRebuildShipsMode
 } from "@/simulation/settlementRebuild";
+import {
+  areTechnologyArrivalsEnabled,
+  getTechnologyArrivalYears,
+  setTechnologyArrivalsEnabled,
+  setTechnologyArrivalYears,
+  TECHNOLOGY_ARRIVAL_YEARS_LIMITS
+} from "@/simulation/technologyArrivalSettings";
 import { useAppPreferences } from "@/store/appPreferencesState";
 import { useGenerationRequest } from "@/store/generationRequestState";
 import { useMapSetting, useMapValue } from "@/store/mapOptionsState";
@@ -38,9 +46,9 @@ import { SliderInput } from "@/ui/components/SliderInput";
 import { lock } from "@/ui/helpers/domUtils";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 import { useMarketSettings } from "./marketSettingsContext";
-import { StoredCheckboxRow } from "./settingRows";
+import { StoredCheckboxRow, StoredSliderRow } from "./settingRows";
 
-/** Economy preset, population, wars and technology. */
+/** Economy region and preset, population, wars and technology. */
 export const GeneralSettingsRows = () => {
   const { t } = useTranslation();
   const { marketSettings, setMarketSettingsState } = useMarketSettings();
@@ -65,10 +73,16 @@ export const GeneralSettingsRows = () => {
     updateOption(key, value);
     lock(key as string);
   };
-  const activeEconomyPreset = detectEconomyPreset(marketSettings);
+  const economyRegionProfile = useMapValue(getEconomyRegionProfile);
+  const activeEconomyPreset = detectEconomyPreset(marketSettings, economyRegionProfile);
   const [erroneousAbandonmentRate, setErroneousAbandonmentRateState] = useState(getErroneousAbandonmentRate);
   return (
     <>
+      <tr data-tip={t("simulation.economyRegionTip")}>
+        <td />
+        <td>{t("generation.economyRegion")}</td>
+        <td colSpan={2}>{t(`generation.economyRegions.${economyRegionProfile}`)}</td>
+      </tr>
       <tr data-tip={t("simulation.economyPresetTip")}>
         <td />
         <td>
@@ -83,7 +97,7 @@ export const GeneralSettingsRows = () => {
               if (id !== "custom") setMarketSettingsState(applyEconomyPreset(id as EconomyPresetId));
             }}
           >
-            {ECONOMY_PRESET_IDS.map(id => (
+            {getEconomyPresetIds(economyRegionProfile).map(id => (
               <option key={id} value={id}>
                 {t(`simulation.economyPreset_${id}`)}
               </option>
@@ -248,6 +262,17 @@ export const GeneralSettingsRows = () => {
           />
         </td>
       </tr>
+      <StoredCheckboxRow
+        id="technologyArrivals"
+        read={areTechnologyArrivalsEnabled}
+        write={setTechnologyArrivalsEnabled}
+      />
+      <StoredSliderRow
+        id="technologyArrivalYears"
+        limits={TECHNOLOGY_ARRIVAL_YEARS_LIMITS}
+        read={getTechnologyArrivalYears}
+        write={setTechnologyArrivalYears}
+      />
       <StoredCheckboxRow
         id="erroneousKnowledge"
         read={isErroneousKnowledgeEnabled}
