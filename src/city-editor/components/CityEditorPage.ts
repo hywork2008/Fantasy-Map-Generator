@@ -1,64 +1,35 @@
-import { createContextMenuController } from "@/city-editor/controllers/contextMenu";
-import { createDocumentIOController } from "@/city-editor/controllers/documentIO";
-import { createEditingController } from "@/city-editor/controllers/editing";
-import { createGenerationController } from "@/city-editor/controllers/generation";
+import {
+  createEditorCommands,
+  type EditorCommands,
+  type EditorContext
+} from "@/city-editor/controllers/editorCommands";
 import { generationLogPanel } from "@/city-editor/controllers/generationLogPanel";
-import { createGenerationPlaybackController } from "@/city-editor/controllers/generationPlayback";
-import { generationStages } from "@/city-editor/controllers/generationStages";
-import { createGridPreviewController } from "@/city-editor/controllers/gridPreview";
-import { createHistoryController } from "@/city-editor/controllers/history";
-import { createInspectorController } from "@/city-editor/controllers/inspector";
-import { createLayersController } from "@/city-editor/controllers/layers";
-import { createMapDisplayController } from "@/city-editor/controllers/mapDisplay";
 import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
-import { createSpatialIndexController, type SpatialIndex } from "@/city-editor/controllers/spatialIndex";
-import { createBrushesController } from "@/city-editor/controllers/tools/brushes";
-import { createDragCompletionController } from "@/city-editor/controllers/tools/dragCompletion";
+import {
+  initializeDisplay,
+  initializeDocuments,
+  initializeGeneration,
+  initializeInteraction
+} from "@/city-editor/controllers/sessionDefaults";
+import { createSpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import { bindKeyboard } from "@/city-editor/controllers/tools/keyboard";
-import { commitDrawnLedger, ledgerRejectText } from "@/city-editor/controllers/tools/ledgerTool";
 import { bindMapAuxiliary } from "@/city-editor/controllers/tools/mapAuxiliary";
 import { bindMapClick } from "@/city-editor/controllers/tools/mapClick";
 import { bindMapContext } from "@/city-editor/controllers/tools/mapContext";
 import { bindPointerDown } from "@/city-editor/controllers/tools/pointerDown";
 import { bindPointerMove } from "@/city-editor/controllers/tools/pointerMove";
-import { createRoutesController } from "@/city-editor/controllers/tools/routes";
-import { createSelectionController } from "@/city-editor/controllers/tools/selection";
-import { commitDrawnWay, wayRejectText } from "@/city-editor/controllers/tools/wayTool";
 import { cityFixedApproachProvider } from "@/city-editor/generators/automaticFixedApproaches";
-import { createGridDocument, DEFAULT_CITY_SIZE, DEFAULT_GRID_KIND } from "@/city-editor/generators/document";
-import { restoreFixedCrossingApproaches } from "@/city-editor/generators/fixedApproachAdoption";
 import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
-import { defaultGenerationSettings, randomGeography, randomSeed } from "@/city-editor/generators/generation/settings";
-import { DEFAULT_HEX_SIZE_METERS } from "@/city-editor/generators/hexGrid";
-import { DocumentHistory } from "@/city-editor/generators/history";
 import { clone } from "@/city-editor/generators/mesh";
-import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
-import { riverDropMeters } from "@/city-editor/generators/riverSurface";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import {
   vectorHandoffSettings,
   vectorStandaloneSettings
 } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
-import {
-  DEFAULT_WALL_TOWER_SPACING_METERS,
-  WALL_TOWER_SPACING_RANGE,
-  wallTowerSpacingMeters
-} from "@/city-editor/generators/wallTowerSpacing";
-import { type City3dMountOptions, mountCity3d } from "@/city-editor/renderers/cityView";
 import { clearRenderDerivedCaches } from "@/city-editor/renderers/derivedCaches";
-import type { GridOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
-import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
-import {
-  readMaxPatchesPreference,
-  readModelQualityPreference,
-  readSimplificationPreferences,
-  readTerrainSpacingPreference
-} from "@/city-editor/services/browserPreferences";
 import { beginEditorMount } from "@/city-editor/services/editorLifetime";
-import { readForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
-import { type ImportedCityMap, pickCityMap } from "@/city-editor/services/io/cityEditorFile";
-import { type CityEditorShare, readIncomingCity } from "@/city-editor/services/io/incomingCity";
+import { readIncomingCity } from "@/city-editor/services/io/incomingCity";
 import { decodeVectorShare } from "@/city-editor/services/io/vector/share";
 import type {
   DisplayState,
@@ -68,25 +39,19 @@ import type {
 } from "@/city-editor/state/editorSession";
 import { createDocumentsState } from "@/city-editor/state/editorSession";
 import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
-import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
-import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
-import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
-import type { CityDocument, FeatureGroup, Id, LandmarkAsset, Point } from "@/city-editor/types/document";
-import type { ContextMenuAction, RoutePaintKind, RouteStroke } from "@/city-editor/types/editor";
+import type { CityDocument } from "@/city-editor/types/document";
 import type { EditorDocument } from "@/city-editor/types/editorDocument";
-import type { GenerationSettings, GenerationStage } from "@/city-editor/types/generation";
-import type { RenderSelection } from "@/city-editor/types/selection";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import { editorOptionText, editorText, setEditorPageMetadata } from "@/i18n/editorMessages";
+import { editorText, setEditorPageMetadata } from "@/i18n/editorMessages";
 import { changeLanguage } from "@/i18n/index";
-import { createBuildingPlacement3d } from "./buildingPlacement3d";
-import { buildCastleControls } from "./castleControls";
-import { buildDecorationControls } from "./decorationControls";
+import { type City3dView, mountCity3dView } from "./city3dView";
 import { buildDocumentPanel } from "./documentPanel";
-import { createEditorControls, div, text } from "./editorControls";
-import { buildElevationReliefControls } from "./elevationReliefControls";
+import { createEditorControls, text } from "./editorControls";
+import { buildEditorLayout } from "./editorLayout";
+import { buildGenerateWindow } from "./generateWindow";
+import type { CityModeGrid } from "./generationModeControl";
 import { buildGenerationPanel } from "./generationPanel";
-import { generationSection, generationTabs, standaloneSettings } from "./generationWorkspace";
+import { buildGenerationStatus } from "./generationStatus";
 import {
   captureLanguageUi,
   EditorLanguageLifetime,
@@ -95,11 +60,8 @@ import {
   restoreLanguageUi
 } from "./languagePanel";
 import { buildManualCompletionPanel } from "./manualCompletionPanel";
-import { mountModelAuthorsPanel } from "./modelAuthorsPanel";
-import { createModeSwitch, type EditorMode } from "./modeSwitch";
+import type { EditorMode } from "./modeSwitch";
 import { mountOperationHelp } from "./operationHelp";
-import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
-import { buildTerrainFieldControls } from "./terrainFieldControls";
 import { buildToolPalette } from "./toolPalette";
 import { mountVectorCityEditor, type VectorEditorSession } from "./vector/VectorEditorPage";
 
@@ -119,10 +81,10 @@ interface CityEditorLanguageSession {
   ui: ReturnType<typeof captureLanguageUi>;
   lifetime: EditorLanguageLifetime;
   camera: import("@/city-editor/renderers/renderMetrics").City3dPerformanceSnapshot["camera"];
-  cityModeGrid: { size: string; grid: DocumentsState["gridKind"]; hexSize: number; source: CityDocument } | undefined;
+  cityModeGrid: CityModeGrid | undefined;
   stepStatus: string;
   failureSummary: { text: string; hidden: boolean; closeHidden: boolean };
-  city3d?: ReturnType<typeof mountCity3d>;
+  city3d?: City3dView;
 }
 const languageSessions = new WeakMap<HTMLElement, CityEditorLanguageSession>();
 const meshModeSessions = new WeakMap<HTMLElement, CityEditorLanguageSession>();
@@ -212,8 +174,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   });
   // A language rebuild hands the live 3D scene and derived caches to the next mount.
   let languageHandoff = false;
-  let syncCity3d = (): void => {};
-  let resetCity3dCamera = (): void => {};
+  /** The page opened a shared link or an FMG city: its settings are kept when the meshless editor opens. */
+  let sharedSettings = false;
   const documents = createDocumentsState(previous => {
     if (previous) clearRenderDerivedCaches(previous);
     documents.lastOutputDocInput = null;
@@ -225,1425 +187,78 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   const generation = { acceptingResult: false } as GenerationState;
   const display = {} as DisplayState;
   const controls = createEditorControls(scope);
-  const spatialIndex: SpatialIndex = {
-    routeEdgesByGroup: new Map(),
-    routeGroupsByEdge: new Map(),
-    edgeIdsByVertex: new Map(),
-    faceBuckets: new Map(),
-    vertexBuckets: new Map(),
-    faceBucketSize: 0
-  };
-  let editingController: ReturnType<typeof createEditingController> | undefined;
-  function getEditingController() {
-    if (!editingController)
-      editingController = createEditingController({
-        get generationUi() {
-          return generationUi;
-        },
-        get documentUi() {
-          return documentUi;
-        },
-        scope,
-        documents,
-        refresh,
-        generation,
-        showNotice,
-        clearGridEvo,
-        rememberFailureGenerationState,
-        rebuildEditorIndexes,
-        display,
-        get syncStageUi() {
-          return syncStageUi;
-        },
-        set syncStageUi(value) {
-          syncStageUi = value;
-        },
-        syncGenerateControls,
-        interaction
-      });
-    return editingController;
-  }
-  let spatialIndexController: ReturnType<typeof createSpatialIndexController> | undefined;
-  function getSpatialIndexController() {
-    if (!spatialIndexController)
-      spatialIndexController = createSpatialIndexController({
-        spatialIndex,
-        documents
-      });
-    return spatialIndexController;
-  }
-  function panelEventContext() {
-    return {
-      get toolUi() {
-        return toolUi;
-      },
-      get documentUi() {
-        return documentUi;
-      },
-      get generationUi() {
-        return generationUi;
-      },
-      scope,
-      interaction,
-      refresh,
-      updateLandmarkPreview,
-      documents,
-      commit,
-      showNotice,
-      updateShipPreview,
-      updateBuildingPreview,
-      display,
-      redrawMap,
-      brushSizeText,
-      updateWardBrushPreview,
-      refreshJunctionGapScale,
-      generation,
-      syncGridEvoUi,
-      syncGenerateControls,
-      rerunLastStage,
-      get syncStageUi() {
-        return syncStageUi;
-      },
-      set syncStageUi(value) {
-        syncStageUi = value;
-      },
-      runCompleteGeneration,
-      get map() {
-        return map;
-      },
-      importMapFile,
-      hideWardBrushPreview,
-      hideCircularWallPreview,
-      get finishDrag() {
-        return finishDrag;
-      },
-      scheduleRedraw,
-      updateViewport,
-      updateCircularWallPreview,
-      refreshScaleBar
-    };
-  }
-
-  let mapDisplayController: ReturnType<typeof createMapDisplayController> | undefined;
-  function getMapDisplayController() {
-    if (!mapDisplayController)
-      mapDisplayController = createMapDisplayController({
-        get toolUi() {
-          return toolUi;
-        },
-        get generationUi() {
-          return generationUi;
-        },
-        get documentUi() {
-          return documentUi;
-        },
-        get decorationUi() {
-          return decorationUi;
-        },
-        get syncCity3d() {
-          return syncCity3d;
-        },
-        scope,
-        documents,
-        interaction,
-        get syncWayList() {
-          return () => toolUi.wayUi.sync(documents.documentState.terrain?.ways ?? []);
-        },
-        get syncLedgerList() {
-          return () =>
-            toolUi.ledgerUi.sync(
-              interaction.tool,
-              (documents.documentState.terrain?.features ?? []).filter(
-                (feature): feature is import("@/city-editor/types/terrain").TerrainRiverCorridor =>
-                  feature.kind === "riverCorridor"
-              ),
-              documents.documentState.freeform?.zones ?? []
-            );
-        },
-        get map() {
-          return map;
-        },
-        display,
-        brushSizeText,
-        hideWardBrushPreview,
-        updateWardBrushPreview,
-        hideCircularWallPreview,
-        updateCircularWallPreview,
-        renderInspector,
-        renderGroups,
-        renderHistory,
-        get status() {
-          return status;
-        },
-        updateMeasureOverlay,
-        generation,
-        get failureDebugSummary() {
-          return failureDebugSummary;
-        },
-        get closeFailurePreview() {
-          return closeFailurePreview;
-        },
-        documentForOutput,
-        gridOverlayForRender,
-        get root() {
-          return root;
-        },
-        get elevationTintInput() {
-          return elevationTintInput;
-        },
-        get scaleLine() {
-          return scaleLine;
-        },
-        get scaleLabel() {
-          return scaleLabel;
-        }
-      });
-    return mapDisplayController;
-  }
-  let inspectorController: ReturnType<typeof createInspectorController> | undefined;
-  function getInspectorController() {
-    if (!inspectorController)
-      inspectorController = createInspectorController({
-        controls,
-        scope,
-        commit,
-        runContextAction,
-        showNotice,
-        showContextMenuAt,
-        get inspector() {
-          return inspector;
-        },
-        applySelection,
-        preservedLandmarkLanes,
-        refresh,
-        documents,
-        interaction
-      });
-    return inspectorController;
-  }
-  let historyController: ReturnType<typeof createHistoryController> | undefined;
-  function getHistoryController() {
-    if (!historyController)
-      historyController = createHistoryController({
-        controls,
-        scope,
-        get historyPanel() {
-          return historyPanel;
-        },
-        rememberGenerationState,
-        showNotice,
-        refreshUiOnly,
-        restore,
-        documents
-      });
-    return historyController;
-  }
-  let layersController: ReturnType<typeof createLayersController> | undefined;
-  function getLayersController() {
-    if (!layersController)
-      layersController = createLayersController({
-        controls,
-        scope,
-        get groups() {
-          return groups;
-        },
-        refresh,
-        commit,
-        showNotice,
-        documents,
-        interaction
-      });
-    return layersController;
-  }
-  let generationController: ReturnType<typeof createGenerationController> | undefined;
-  function getGenerationController() {
-    if (!generationController)
-      generationController = createGenerationController({
-        get documentUi() {
-          return documentUi;
-        },
-        get generationUi() {
-          return generationUi;
-        },
-        root,
-        resetCity3dCamera: () => resetCity3dCamera(),
-        scope,
-        rememberGenerationState,
-        clearFailurePreview,
-        get generationLog() {
-          return generationLog;
-        },
-        get generationProgress() {
-          return generationProgress;
-        },
-        get failureDebugInput() {
-          return failureDebugInput;
-        },
-        get cancelGeneration() {
-          return cancelGeneration;
-        },
-        appendGenerationException,
-        showFailurePreview,
-        showNotice,
-        documentForOutput,
-        get syncStageUi() {
-          return syncStageUi;
-        },
-        set syncStageUi(value) {
-          syncStageUi = value;
-        },
-        rebuildEditorIndexes,
-        refresh,
-        redrawMap,
-        get moatInputs() {
-          return moatInputs;
-        },
-        get castleInputs() {
-          return castleInputs;
-        },
-        get synthControls() {
-          return synthControls;
-        },
-        documents,
-        interaction,
-        generation,
-        display
-      });
-    return generationController;
-  }
-  let generationPlaybackController: ReturnType<typeof createGenerationPlaybackController> | undefined;
-  function getGenerationPlaybackController() {
-    if (!generationPlaybackController)
-      generationPlaybackController = createGenerationPlaybackController({
-        get generationUi() {
-          return generationUi;
-        },
-        clearGridEvo,
-        rebuildEditorIndexes,
-        get failureDebugSummary() {
-          return failureDebugSummary;
-        },
-        get closeFailurePreview() {
-          return closeFailurePreview;
-        },
-        refresh,
-        redrawMap,
-        get generationLog() {
-          return generationLog;
-        },
-        documents,
-        interaction,
-        generation,
-        display
-      });
-    return generationPlaybackController;
-  }
-  let documentIOController: ReturnType<typeof createDocumentIOController> | undefined;
-  function getDocumentIOController() {
-    if (!documentIOController)
-      documentIOController = createDocumentIOController({
-        get generationUi() {
-          return generationUi;
-        },
-        get documentUi() {
-          return documentUi;
-        },
-        openVectorDocument,
-        get fixedApproachProvider() {
-          return fixedApproachProvider;
-        },
-        scope,
-        showNotice,
-        get generationLog() {
-          return generationLog;
-        },
-        rebuildEditorIndexes,
-        syncGenerateControls,
-        clearGridEvo,
-        get failureDebugInput() {
-          return failureDebugInput;
-        },
-        runCompleteGeneration,
-        runGenerationStage,
-        get syncStageUi() {
-          return syncStageUi;
-        },
-        documents,
-        interaction,
-        generation,
-        display
-      });
-    return documentIOController;
-  }
-  let gridPreviewController: ReturnType<typeof createGridPreviewController> | undefined;
-  function getGridPreviewController() {
-    if (!gridPreviewController)
-      gridPreviewController = createGridPreviewController({
-        get documentUi() {
-          return documentUi;
-        },
-        get generationUi() {
-          return generationUi;
-        },
-        showNotice,
-        redrawMap,
-        rebuildEditorIndexes,
-        refresh,
-        documents,
-        interaction,
-        generation,
-        display
-      });
-    return gridPreviewController;
-  }
-  let brushesController: ReturnType<typeof createBrushesController> | undefined;
-  function getBrushesController() {
-    if (!brushesController)
-      brushesController = createBrushesController({
-        spatialIndex,
-        faceAtPoint,
-        get map() {
-          return map;
-        },
-        patchFaceRender,
-        scheduleRedraw,
-        get syncCity3d() {
-          return syncCity3d;
-        },
-        get canvas() {
-          return canvas;
-        },
-        get wardBrushPreview() {
-          return wardBrushPreview;
-        },
-        get circularWallCenter() {
-          return circularWallCenter;
-        },
-        get circularWallPreview() {
-          return circularWallPreview;
-        },
-        localPoint,
-        documents,
-        interaction,
-        display
-      });
-    return brushesController;
-  }
-  let routesController: ReturnType<typeof createRoutesController> | undefined;
-  function getRoutesController() {
-    if (!routesController)
-      routesController = createRoutesController({
-        spatialIndex,
-        commit,
-        scheduleRedraw,
-        rememberFailureGenerationState,
-        rebuildEditorIndexes,
-        get map() {
-          return map;
-        },
-        documents,
-        interaction,
-        display
-      });
-    return routesController;
-  }
-  let selectionController: ReturnType<typeof createSelectionController> | undefined;
-  function getSelectionController() {
-    if (!selectionController)
-      selectionController = createSelectionController({
-        spatialIndex,
-        get map() {
-          return map;
-        },
-        routeAtEvent,
-        updateHoverOverlay,
-        patchSelectionRender,
-        redrawMap,
-        refreshUiOnly,
-        documents,
-        interaction,
-        display
-      });
-    return selectionController;
-  }
-  let contextMenuController: ReturnType<typeof createContextMenuController> | undefined;
-  function getContextMenuController() {
-    if (!contextMenuController)
-      contextMenuController = createContextMenuController({
-        controls,
-        commit,
-        showNotice,
-        scope,
-        get contextMenu() {
-          return contextMenu;
-        },
-        updateHoverOverlay,
-        get map() {
-          return map;
-        },
-        interaction,
-        display
-      });
-    return contextMenuController;
-  }
-  const {
-    floatingWindow,
-    makeButton,
-    makeIconButton,
-    numberInput,
-    rangeInput,
-    checkbox,
-    toggleLabel,
-    select,
-    label,
-    divider
-  } = controls;
   if (!retainedLanguage) {
     clearGenerationPreviewCache();
     clearRenderDerivedCaches();
   }
   const fixedApproachProvider = options.fixedApproachProvider ?? cityFixedApproachProvider;
-  documents.lastOutputDocInput = null;
-  documents.lastOutputDocProvider = null;
-  documents.lastOutputDocResult = null;
-
-  function documentForOutput(current: CityDocument): CityDocument {
-    if (!fixedApproachProvider || current.fixedCrossingApproaches === undefined) return current;
-    if (
-      current === documents.lastOutputDocInput &&
-      fixedApproachProvider === documents.lastOutputDocProvider &&
-      documents.lastOutputDocResult
-    ) {
-      return documents.lastOutputDocResult;
-    }
-    const checked = restoreFixedCrossingApproaches(current, fixedApproachProvider);
-    // Discard any previous object authorization when the current contract fails.
-    const result = "document" in checked ? checked.document : clone(current);
-    documents.lastOutputDocInput = current;
-    documents.lastOutputDocProvider = fixedApproachProvider;
-    documents.lastOutputDocResult = result;
-    return result;
-  }
-  documents.gridSeed = randomSeed();
-  documents.documentState = initialDocument
-    ? clone(initialDocument)
-    : createGridDocument({
-        size: DEFAULT_CITY_SIZE,
-        grid: DEFAULT_GRID_KIND,
-        seed: documents.gridSeed
-      });
-  documents.gridKind = DEFAULT_GRID_KIND;
-  /** Fitted hamlet import: the scale bar's cell length follows the mesh, not 50 m. */
-  documents.measureTownCells = false;
-  documents.hexSizeMeters = DEFAULT_HEX_SIZE_METERS;
-  documents.history = new DocumentHistory(
-    documents.documentState,
-    editorText("cityEditor.messages.initialState"),
-    undefined,
-    fixedApproachProvider
-  );
-  // An imported MFCG SVG backdrop can be a multi-megabyte data URL. Keep it out
-  // of `documentState` so it is never cloned into a history snapshot or an
-  // undo/redo step; it is re-attached only for export and passed to the
-  // renderer separately.
-  documents.referenceImage = null;
-  interaction.tool = "select";
-  interaction.landmarkAssetId = "";
-  interaction.landmarkRotationDegrees = 0;
-  interaction.landmarkHoverPoint = null;
-  interaction.objectType = "trebuchet";
-  interaction.objectScale = 1;
-  interaction.objectAngleDegrees = 0;
-  interaction.buildingModelId = "house:mediterranean";
-  interaction.buildingQuality = undefined;
-  interaction.buildingPalette = undefined;
-  interaction.buildingFacingDegrees = 0;
-  interaction.buildingHoverPoint = null;
-  interaction.buildingAnchor = null;
-  interaction.buildingGesture = "move";
-  interaction.buildingShift = false;
-  interaction.buildingCtrl = false;
-  interaction.buildingFine = false;
-  interaction.buildingEditId = null;
-  interaction.wayProfile = "stepped";
-  interaction.waySurface = "dirt";
-  interaction.wayGrade = "cart";
-  interaction.wayWidthMeters = 2;
-  interaction.wayPoints = [];
-  interaction.wayHoverPoint = null;
-  interaction.riverWidthMeters = 8;
-  interaction.zoneKind = "park";
-  interaction.ledgerPoints = [];
-  interaction.ledgerHover = null;
-  interaction.shipType = "small";
-  interaction.shipSizeMeters = SHIP_SPECS.small.defaultSizeMeters;
-  interaction.shipAngleDegrees = 0;
-  interaction.shipHoverPoint = null;
-
-  interaction.shipDrag = null;
-  interaction.shipDragBefore = null;
-  interaction.landmarkLaneSource = null;
-  interaction.landmarkLanes = [];
-  interaction.selection = { faceId: null, edgeId: null, vertexId: null, groupId: null, inspectedId: null };
-  interaction.inspectedInfo = null;
-  interaction.activeGroupId = null;
-  interaction.dragBefore = null;
-  interaction.dragMergeCandidateId = null;
-  interaction.isVertexDragging = false;
-  interaction.isWardPainting = false;
-  interaction.wardPaintChanged = false;
-  interaction.edgePaintChanged = false;
-  interaction.paintedWardFaceIds = new Set<Id>();
-  interaction.paintedEdgeIds = new Set<Id>();
-  interaction.isJunctionPainting = false;
-  interaction.junctionPaintChanged = false;
-  interaction.circularWallStroke = null;
-  interaction.routeDrag = null;
-  interaction.routeStroke = null;
-  interaction.routePreview = null;
-  interaction.routePreviewFaceId = null;
-  interaction.isPanning = false;
-  interaction.isSpacePressed = false;
-  display.showSelectionLabels = false;
-  interaction.wardBrush = "market";
-  // Erase remains a Ward brush so it can use the same size and preview, but it
-  // may also remove routes placed on mesh edges.
-  interaction.eraseTarget = "both";
-  // The brush is expressed in macro cells, so its size stays meaningful when
-  // switching between city presets or changing the map scale.
-  interaction.brushSizeCells = 1;
-  interaction.elevationBrush = "raise";
-  interaction.elevationPowerMeters = 2;
-  interaction.elevationStampPoint = null;
-  interaction.junctionMaxGapMeters = 8;
-  interaction.wardBrushPointer = null;
-  interaction.circularWallPointer = null;
-  interaction.hasPanned = false;
-  interaction.suppressNextClick = false;
-  interaction.lastPanX = 0;
-  interaction.lastPanY = 0;
-  display.viewCenter = [0, 0];
-  interaction.closeContextMenuOnPointerMove = false;
-  display.notice = "";
-  interaction.measureFrom = null;
-  interaction.measureTo = null;
-  /** The page opened a shared link or an FMG city: its settings are kept when the meshless editor opens. */
-  let sharedSettings = false;
-  generation.generateSettings = {
-    ...defaultGenerationSettings(),
-    buildingPattern: "medieval",
-    // The generation under development is the default, so Generate city shows its state at once: population
-    // facilities on burgage plots (docs/plan/ce-burgage-plot-fabric.md).
-    facilityLayout: "population",
-    plotFabric: "burgage-dense",
-    townWallRings: "single"
-  };
-  // Shown in the Generate panel and encoded in a shareable `city-editor/#…`
-  // link. Re-rolled by "🎲 新しい都市"; every stage regenerates THIS town so
-  // ①→⑧ stay consistent with each other.
-  generation.generateSeed = randomSeed();
-  display.hideBuildings = false;
-  /** Stage ⑬. Same document as ⑫; the town drawing omits intramural roads and block lanes. */
-  display.hideStreetLines = false;
-  // The complete-city stage; population facilities insert a stage before it.
-  generation.currentStageStep = generationStages(generation.generateSettings).find(s => s.id === "buildings")!.step;
-  let syncStageUi: (step: number) => void = () => {};
-  documents.importedOrigin = null;
-  generation.completeSource = null;
-  generation.completeResult = null;
-  generation.completeResultSettings = null;
-  generation.generationHistory = new WeakMap<
-    object,
-    {
-      source: CityDocument;
-      result: CityDocument | null;
-      resultSettings: string | null;
-      settings: GenerationSettings;
-      seed: string;
-      stage: number;
-      lastStage: number | null;
-      activeStage: GenerationStage["id"] | null;
-      stepIndex: number;
-      stepStatus: string;
-      coreHighlight: Set<Id> | null;
-      overlayPaths: Point[][] | null;
-      hideBuildings: boolean;
-      hideStreetLines: boolean;
-    }
-  >();
-  generation.generationJob = null;
-  scope.own(() => {
-    generation.generationJob?.cancel();
-    generation.generationJob = null;
-    if (!languageHandoff) {
-      clearGenerationPreviewCache();
-      clearRenderDerivedCaches();
-    }
-    generation.completeSource = null;
-    generation.completeResult = null;
-    documents.lastOutputDocInput = null;
-    documents.lastOutputDocResult = null;
-    documents.lastOutputDocProvider = null;
-    documents.referenceImage = null;
-    generation.gridEvoStages = null;
-  });
-  generation.generationSamples = [];
-  generation.generationLogHover = { ids: [], seed: "" };
-  generation.pendingFailurePreview = null;
-  generation.failurePreview = null;
-  generation.failureRenderContext = null;
-  generation.failurePreviewHistoryIndex = null;
-  const failureDebugInput = checkbox(false, checked => {
-    if (!checked) clearFailurePreview();
-  });
-  failureDebugInput.setAttribute("aria-label", editorText("cityEditor.messages.debugShowGenerationFailurePreview"));
-  const failureDebugSummary = document.createElement("div");
-  failureDebugSummary.className = "ce-generation-debug-summary";
-  failureDebugSummary.setAttribute("aria-live", "polite");
-  failureDebugSummary.hidden = true;
-  const closeFailurePreview = makeButton(editorText("cityEditor.messages.closeFailureHighlighting"), () =>
-    clearFailurePreview()
-  );
-  closeFailurePreview.hidden = true;
-  const generationProgress = document.createElement("output");
-  generationProgress.className = "ce-generation-progress";
-  generationProgress.setAttribute("aria-live", "polite");
-  const cancelGeneration = makeButton(editorText("cityEditor.messages.cancelGeneration"), () =>
-    generation.generationJob?.cancel()
-  );
-  cancelGeneration.hidden = true;
-  // Keep the document and settings stable until the result is committed.
-  for (const eventName of ["click", "pointerdown", "change", "input", "keydown"]) {
-    scope.listen(
-      root,
-      eventName,
-      event => {
-        if (!generation.generationJob || event.target === cancelGeneration) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      },
-      true
-    );
-  }
-
-  display.showBlockMesh = false;
-  display.showGridLines = false;
-  generation.lastGeneratedStep = null;
-  // Per-loop process scrub (towngen-comparison.md): ◀/▶ steps through
-  // WHICHEVER of the generation processes was last activated (by pressing its stage
-  // button, or by ◀/▶ itself), one loop iteration at a time. `stepIndex` is
-  // -1 = nothing stepped yet, so the first ▶ press lands on iteration 0.
-  // `urbanCoreHighlight` / `stepOverlayPaths` are transient render tints for
-  // the two stages with nothing else on the document to show a partial result
-  // (③'s `buildable` has no fill of its own; ①/② are a walk, not cells) —
-  // cleared whenever a different stage becomes active.
-  generation.activeStepStage = null;
-  generation.stepIndex = -1;
-  generation.urbanCoreHighlight = null;
-  generation.stepOverlayPaths = null;
-  // Document panel "Grid evolution" (Phase G1): the TownGeneratorTS-style
-  // spiral-scatter → incremental-Voronoi → central-relax pipeline captured one
-  // for-loop iteration at a time. `gridEvoStages` is a transient preview overlay
-  // (not on the document) until "採用" adopts a stage's cells as the new mesh.
-  generation.gridEvoParams = {
-    ...DEFAULT_PATCH_PARAMS,
-    maxPatches: readMaxPatchesPreference()
-  };
-  generation.gridEvoSeed = randomSeed();
-  generation.gridEvoStages = null;
-  generation.gridEvoIndex = 0;
-  display.gridEvoLayers = { showCells: true, showDelaunay: false, showSites: true };
-  display.halfView = documents.documentState.frame.extentMeters / 2;
+  initializeDocuments(documents, initialDocument, fixedApproachProvider);
+  initializeInteraction(interaction);
+  initializeGeneration(generation);
+  initializeDisplay(display, documents.documentState);
+  scope.own(releaseSession);
   if (retainedLanguage) {
     Object.assign(documents, retainedLanguage.documents);
     Object.assign(generation, retainedLanguage.generation);
     Object.assign(display, retainedLanguage.display);
     Object.assign(interaction, retainedLanguage.interaction);
   }
-  spatialIndex.faceBucketSize = documents.documentState.frame.blockSizeMeters * 2;
 
-  const canvas = div("ce-canvas");
-  canvas.append(
-    createModeSwitch(scope, "mesh", () => {
-      openVectorDocument();
-    })
-  );
-  const map = div("ce-map");
-  const wardBrushPreview = div("ce-ward-brush-preview");
-  wardBrushPreview.hidden = true;
-  const circularWallPreview = div("ce-wall-circle-preview");
-  circularWallPreview.hidden = true;
-  const circularWallCenter = div("ce-wall-center-marker");
-  circularWallCenter.textContent = "+";
-  circularWallCenter.hidden = true;
-  canvas.appendChild(map);
-  canvas.appendChild(wardBrushPreview);
-  canvas.append(circularWallPreview, circularWallCenter);
-  const toolbar = floatingWindow("ce-toolbar", editorText("cityEditor.messages.tools"));
-  const documentPanel = floatingWindow("ce-document", editorText("cityEditor.messages.document"));
-  const inspector = floatingWindow("ce-inspector", editorText("cityEditor.messages.inspector"));
-  const groups = floatingWindow("ce-groups", editorText("cityEditor.messages.objects"));
-  const historyPanel = floatingWindow("ce-history", editorText("cityEditor.messages.history"));
-  const logPanel = floatingWindow("ce-generation-log", editorText("cityEditor.messages.generationLog"));
-  const generationLog = generationLogPanel(logPanel.content, hoverGenerationLogObjects);
-  const generatePanel = floatingWindow("ce-generate", editorText("cityEditor.messages.generate"));
-  const status = document.createElement("output");
-  status.className = "ce-status";
-  const scaleBar = div("ce-scale-bar");
-  const scaleLine = div("ce-scale-bar-line");
-  const scaleLabel = document.createElement("output");
-  scaleLabel.className = "ce-scale-bar-label";
-  scaleBar.append(scaleLine, scaleLabel);
-  const contextMenu = div("ce-context-menu");
-  contextMenu.hidden = true;
-  contextMenu.setAttribute("role", "menu");
-  scope.replaceChildren(
+  // Filled in as the windows are built; see EditorContext.
+  const editor = {
     root,
-    canvas,
-    toolbar.root,
-    documentPanel.root,
-    inspector.root,
-    groups.root,
-    historyPanel.root,
-    logPanel.root,
-    generatePanel.root,
-    status,
-    scaleBar,
-    contextMenu
-  );
-  bindPointerDown({
-    scope,
-    contextMenu,
-    map,
-    hideContextMenu,
-    flushRedraw,
-    interaction,
-    localPoint,
-    documents,
-    updateCircularWallPreview,
-    canPaintAtPoint,
-    paintCellsAtPoint,
-    optimizeJunctionsAtPoint,
-    closestMeshEdgeId,
-    routeEndpointOnEdge,
-    refresh,
-    closestVertexId,
-    routeHitRadius,
-    routeAtEvent
-  });
-  bindMapContext({
-    scope,
-    contextMenu,
-    map,
-    flushRedraw,
-    documents,
-    localPoint,
-    interaction,
-    faceAtPoint,
-    closestVertexId,
-    refresh,
-    runContextAction,
-    closestGroupEdgeId,
-    localPointAt,
-    setDistanceFromHere,
-    setDistanceToHere,
-    clearMeasurement,
-    showContextMenu
-  });
-
-  const toolUi = buildToolPalette({
     scope,
     controls,
-    toolbar: toolbar.content,
     documents,
     interaction,
-    display,
-    commit,
-    refresh,
-    updateShipPreview,
-    updateBuildingPreview,
-    updateWayPreview,
-    updateLedgerPreview
-  });
-  for (const event of [
-    "landmarkSelect:change",
-    "landmarkAngle:change",
-    "landmarkFile:change",
-    "shipSelect:change",
-    "shipSizeInput:input",
-    "shipAngle:input"
-  ] as const)
-    bindPanelEvents(panelEventContext(), event);
-  const documentUi = buildDocumentPanel({
-    select,
-    panelEventContext,
-    rangeInput,
-    label,
-    documents,
-    makeIconButton,
     generation,
-    importedFrame,
+    display,
     fixedApproachProvider,
-    generationLog,
-    interaction,
-    display,
-    get stepStatus() {
-      return generationUi.stepStatus;
-    },
-    clearGridEvo,
-    clearMeasurement,
-    rebuildEditorIndexes,
-    refresh,
-    restore,
-    showNotice,
-    documentForOutput,
-    importDocument,
-    numberInput,
-    brushSizeText,
-    commit,
-    toolbar,
-    divider,
-    paintGrid: toolUi.paintGrid,
-    scope,
-    runGridEvo,
-    makeButton,
-    stepGridEvo,
-    checkbox,
-    redrawMap,
-    toggleLabel,
-    adoptGridEvo
-  });
-
-  const manualCompletionGrid = buildManualCompletionPanel({
-    controls,
-    documents,
-    interaction,
-    generation,
-    commit,
-    showNotice,
-    generateFromEdits() {
-      getMapDisplayController().cancelFarmland();
-      getGenerationController().generateFromEdits();
-    }
-  });
-  toolbar.content.append(divider(), text(editorText("cityEditor.manualCompletion.title")), manualCompletionGrid);
-
-  const generationUi = buildGenerationPanel({
+    spatialIndex: createSpatialIndex(documents.documentState.frame.blockSizeMeters * 2),
     openVectorDocument,
-    restoringSession: !!retainedLanguage,
-    select,
-    get syncCity3d() {
-      return syncCity3d;
-    },
-    documents,
-    panelEventContext,
-    documentPanel,
-    sizeLabel: documentUi.sizeLabel,
-    gridKindLabel: documentUi.gridKindLabel,
-    hexSizeLabel: documentUi.hexSizeLabel,
-    documentActions: documentUi.documentActions,
-    label,
-    scaleInput: documentUi.scaleInput,
-    smoothingModeInput: documentUi.smoothingModeInput,
-    divider,
-    gridEvoControls: documentUi.gridEvoControls,
-    syncGridEvoUi,
-    generation,
-    checkbox,
-    toggleLabel,
-    makeIconButton,
-    get syncStageUi() {
-      return syncStageUi;
-    },
-    set syncStageUi(value) {
-      syncStageUi = value;
-    },
-    runGenerationStage,
-    numberInput,
-    runStep,
-    display,
-    interaction,
-    refresh,
-    redrawMap,
-    makeButton,
-    applyStandaloneSite,
-    copyShareLink
-  });
+    syncStageUi: () => {},
+    syncCity3d: () => {},
+    resetCity3dCamera: () => {}
+  } as unknown as EditorContext & EditorCommands;
+  Object.assign(editor, createEditorCommands(editor));
+  const statusUi = buildGenerationStatus(editor);
+  const layout = buildEditorLayout({ root, scope, controls, openVectorDocument });
+  const { canvas, toolbar, documentPanel } = layout;
+  Object.assign(editor, statusUi, layout);
+  // The new log panel clears its hover marks on the map at once, so it needs the layout in the editor.
+  const generationLog = generationLogPanel(layout.logPanel.content, editor.hoverGenerationLogObjects);
+  editor.generationLog = generationLog;
+  bindPointerDown(editor);
+  bindMapContext(editor);
 
-  const moatInputs = new Map<"town" | "castle", HTMLInputElement>();
-  for (const scope of ["town", "castle"] as const) {
-    const input = checkbox(!!generation.generateSettings.moats?.[scope], checked => {
-      generation.generateSettings.moats = { ...generation.generateSettings.moats, [scope]: checked };
-      generation.completeResult = null;
-      clearGenerationPreviewCache();
-      runContextAction(() => {
-        const next = structuredClone(documents.documentState);
-        if (next.fabric?.generation)
-          next.fabric.generation.settings.moats = { ...next.fabric.generation.settings.moats, [scope]: checked };
-        for (const circuit of next.defenseCircuits ?? []) {
-          if (circuit.scope === scope && !circuit.locked)
-            circuit.moat = { enabled: checked, widthMeters: circuit.moat?.widthMeters ?? (scope === "town" ? 12 : 8) };
-        }
-        return next;
-      }, editorOptionText("moat"));
-    });
-    input.className = `ce-moat-${scope}`;
-    moatInputs.set(scope, input);
-    const row = toggleLabel(
-      scope === "town"
-        ? editorText("cityEditor.messages.townWallOuterMoat")
-        : editorText("cityEditor.messages.citadelOuterMoat"),
-      input
-    );
-    row.classList.add("ce-moat-settings");
-  }
-
-  const { castleControls, castleInputs } = buildCastleControls({
-    scope,
-    controls,
-    documents,
-    generation,
-    commit,
-    rememberGenerationState,
-    syncGenerateControls
+  buildPanels();
+  const generateWindow = buildGenerateWindow({
+    ...editor,
+    content: layout.generatePanel.content,
+    statusUi,
+    cityModeGrid: retainedLanguage?.cityModeGrid,
+    syncCity3d: () => editor.syncCity3d()
   });
-  const { terrainFieldSelect, convertCellsButton, terraceSelect, terraceStepInput } = buildTerrainFieldControls({
-    scope,
-    controls,
-    documents,
-    generation,
-    commit,
-    showNotice,
-    syncGenerateControls
-  });
-  const synthControls = div("ce-generate-synth ce-terrain-generation-controls");
-  synthControls.append(
-    label(editorText("cityEditor.messages.coast"), generationUi.coastSelect),
-    label(editorText("cityEditor.messages.rivers"), generationUi.riversSelect),
-    toggleLabel(editorText("cityEditor.messages.reliefHilltop"), generationUi.reliefInput)
-  );
-  const randomizeGeographyButton = makeButton(editorText("cityEditor.messages.randomizeGeography"), () => {
-    generation.generateSettings.config = randomGeography();
-    if (generation.generateSettings.generationMethod === "skeleton-first") {
-      generation.generateSettings.config.features.citadel = false;
-      generation.generateSettings.config.layout = "organic";
-      generation.generateSettings.layout = "organic";
-    }
-    generation.generateSeed = randomSeed();
-    syncGenerateControls();
-    generation.stepIndex = -1;
-    rerunLastStage();
-    showNotice(editorText("cityEditor.messages.geographyRandomized"));
-  });
-
-  const elevationTintInput = checkbox(documents.documentState.showElevationTint !== false, visible => {
-    commit(
-      { ...documents.documentState, showElevationTint: visible },
-      editorText("cityEditor.messages.showElevationTint")
-    );
-  });
-  const decorationUi = buildDecorationControls({
-    scope,
-    controls,
-    documents,
-    display,
-    commit,
-    generateFarmland: () => getMapDisplayController().generateFarmland()
-  });
-
-  let cityModeGrid:
-    | { size: string; grid: typeof documents.gridKind; hexSize: number; source: CityDocument }
-    | undefined = retainedLanguage?.cityModeGrid;
-  const generationModeSelect = select(["city", "fort", "terrain"], generation.generateSettings.mode ?? "city");
-  generationModeSelect.className = "ce-generation-mode";
-  generationModeSelect.options[0].textContent = editorText("cityEditor.messages.cityMode");
-  generationModeSelect.options[1].textContent = editorText("cityEditor.messages.fortMode");
-  generationModeSelect.options[2].textContent = editorText("cityEditor.messages.terrainMode");
-  scope.listen(generationModeSelect, "change", () => {
-    const mode = generationModeSelect.value as "city" | "fort" | "terrain";
-    generation.generateSettings.mode = mode;
-    generation.generateSettings.generationRetry = undefined;
-    generation.completeResult = documents.documentState;
-    generation.lastGeneratedStep = null;
-    if (mode === "terrain" && !generation.generateSettings.forestSettings)
-      generation.generateSettings.forestSettings = { version: 1, mode: "surroundings", density: "standard" };
-    if (mode === "fort") {
-      cityModeGrid = {
-        size: documentUi.size.value,
-        grid: documents.gridKind,
-        hexSize: documents.hexSizeMeters,
-        source: clone(generation.completeSource ?? documents.documentState)
-      };
-      documentUi.size.value = "micro";
-      documents.gridKind = "hex";
-      documents.hexSizeMeters = 20;
-    } else if (cityModeGrid) {
-      documentUi.size.value = cityModeGrid.size;
-      documents.gridKind = cityModeGrid.grid;
-      documents.hexSizeMeters = cityModeGrid.hexSize;
-    }
-    documentUi.gridKindSelect.value = documents.gridKind;
-    documentUi.hexSizeInput.value = String(documents.hexSizeMeters);
-    documentUi.hexSizeInput.dispatchEvent(new Event("input"));
-    documentUi.syncGridKindUi();
-    generation.completeSource =
-      mode !== "fort" && cityModeGrid
-        ? clone(cityModeGrid.source)
-        : mode === "terrain"
-          ? clone(generation.completeSource ?? documents.documentState)
-          : createGridDocument({
-              size: documentUi.size.value as import("@/city-editor/generators/document").CitySizePreset,
-              grid: documents.gridKind,
-              hexSizeMeters: documents.hexSizeMeters,
-              seed: documents.gridSeed
-            });
-    syncGenerateControls();
-  });
-  const completeGenerationButton = makeButton(editorText("cityEditor.messages.generateCompleteCity"), () =>
-    runCompleteGeneration()
-  );
-  completeGenerationButton.classList.add("ce-complete-generation");
-  const newGenerationButton = makeButton(editorText("cityEditor.messages.newCity"), () => rollNewTown());
-  newGenerationButton.classList.add("ce-new-generation");
-  const {
-    elevationPresetSelect,
-    elevationRotationInput,
-    elevationReliefControl,
-    updateElevationReliefButton,
-    riverDropControl
-  } = buildElevationReliefControls({
-    scope,
-    controls,
-    documents,
-    generation,
-    commit,
-    syncGenerateControls,
-    syncCity3d: () => syncCity3d()
-  });
-  // Curtain tower spacing: towers are laid when the walls are drawn, so a generated town takes a new value at once.
-  const wallTowerSpacingInput = numberInput(
-    String(wallTowerSpacingMeters(generation.generateSettings.wallTowerSpacingMeters)),
-    String(WALL_TOWER_SPACING_RANGE.min),
-    "5"
-  );
-  wallTowerSpacingInput.max = String(WALL_TOWER_SPACING_RANGE.max);
-  wallTowerSpacingInput.title = editorText("cityEditor.messages.wallTowerSpacingHelp");
-  scope.listen(wallTowerSpacingInput, "change", () => {
-    const spacing = wallTowerSpacingMeters(Number(wallTowerSpacingInput.value));
-    wallTowerSpacingInput.value = String(spacing);
-    if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete generation.generateSettings.wallTowerSpacingMeters;
-    else generation.generateSettings.wallTowerSpacingMeters = spacing;
-    const generated = documents.documentState.fabric?.generation;
-    if (!generated || wallTowerSpacingMeters(generated.settings.wallTowerSpacingMeters) === spacing) return;
-    const next = clone(documents.documentState);
-    if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete next.fabric!.generation!.settings.wallTowerSpacingMeters;
-    else next.fabric!.generation!.settings.wallTowerSpacingMeters = spacing;
-    commit(next, editorText("cityEditor.messages.updateWallTowerSpacing"));
-  });
-  const cityGenerationControls = div("ce-city-generation-controls ce-generation-overview");
-  const importedFeaturesNotice = text(
-    editorText("cityEditor.generationWorkspace.importedFeatures", {
-      action: editorText("cityEditor.messages.useStandaloneSite")
-    })
-  );
-  importedFeaturesNotice.className = "ce-imported-features-notice";
-  cityGenerationControls.append(
-    generationSection("cityEditor.messages.features", [generationUi.featureGrid, importedFeaturesNotice])
-  );
-  const basics = div();
-  const cityBasics = div("ce-city-generation-controls");
-  cityBasics.append(
-    generationUi.importedBox,
-    generationSection("cityEditor.generationWorkspace.population", [generationUi.populationControls]),
-    generationSection("cityEditor.generationWorkspace.structure", [
-      generationUi.skeletonControls,
-      standaloneSettings(label(editorText("cityEditor.messages.cityLayout"), generationUi.layoutSelect))
-    ]),
-    standaloneSettings(randomizeGeographyButton)
-  );
-  basics.append(
-    generationUi.seedLabel,
-    completeGenerationButton,
-    generationUi.copyLinkButton,
-    label(editorText("cityEditor.messages.historicalPeriod"), generationUi.historicalPeriodSelect),
-    cityBasics
-  );
-  const elements = div();
-  const cityElements = div("ce-city-generation-controls");
-  const terrainElements = div("ce-terrain-generation-controls");
-  terrainElements.append(
-    generationSection("cityEditor.generationWorkspace.terrain", [
-      label(editorText("cityEditor.messages.elevationPreset"), elevationPresetSelect),
-      label(editorText("cityEditor.messages.elevationRotation"), elevationRotationInput),
-      label(editorText("cityEditor.messages.elevationRelief"), elevationReliefControl),
-      updateElevationReliefButton,
-      standaloneSettings(
-        label(editorText("cityEditor.messages.terrainField"), terrainFieldSelect),
-        convertCellsButton,
-        (() => {
-          const controls = div("ce-city-generation-controls");
-          controls.append(
-            label(editorText("cityEditor.messages.terraces"), terraceSelect),
-            label(editorText("cityEditor.messages.terraceStep"), terraceStepInput)
-          );
-          return controls;
-        })()
-      )
-    ]),
-    generationSection(
-      "cityEditor.messages.rivers",
-      [
-        standaloneSettings(label(editorText("cityEditor.messages.riverPlacement"), generationUi.riverPlacementSelect)),
-        label(editorText("cityEditor.messages.riverDrop"), riverDropControl)
-      ],
-      "rivers"
-    )
-  );
-  cityElements.append(
-    generationUi.wallShapeControls,
-    generationSection(
-      "cityEditor.messages.walls",
-      [
-        generationUi.fortificationControls,
-        label(editorText("cityEditor.messages.wallMaterial"), generationUi.wallMaterialSelect),
-        label(editorText("cityEditor.messages.coastalWalls"), generationUi.seaWallSelect),
-        moatInputs.get("town")!.closest("label")!,
-        label(editorText("cityEditor.messages.townWallRings"), generationUi.townWallRingsSelect),
-        label(editorText("cityEditor.messages.townWallBuildOrder"), generationUi.townWallBuildOrderSelect),
-        label(editorText("cityEditor.messages.urbanAreaInsideWalls"), generationUi.walledShareInput),
-        label(editorText("cityEditor.messages.wallTowerSpacing"), wallTowerSpacingInput)
-      ],
-      "walls"
-    ),
-    generationSection(
-      "cityEditor.messages.citadel",
-      [castleControls, moatInputs.get("castle")!.closest("label")!],
-      "citadel"
-    ),
-    generationSection("cityEditor.generationWorkspace.housing", [
-      label(editorText("cityEditor.messages.buildingGeneration"), generationUi.buildingPatternSelect),
-      label(editorText("cityEditor.messages.urbanCoreAllocationMode"), generationUi.urbanCoreModeSelect),
-      generationUi.housingSummary
-    ]),
-    generationSection("cityEditor.generationWorkspace.streets", [
-      toggleLabel(editorText("cityEditor.messages.avoidSea"), generationUi.avoidSeaInput),
-      (() => {
-        const input = checkbox(generation.generateSettings.approachCommerce === "on", checked => {
-          if (checked) generation.generateSettings.approachCommerce = "on";
-          else delete generation.generateSettings.approachCommerce;
-        });
-        input.className = "ce-approach-commerce";
-        input.title = editorText("cityEditor.messages.approachCommerceHint");
-        return toggleLabel(editorText("cityEditor.messages.approachCommerce"), input);
-      })(),
-      label(editorText("cityEditor.messages.streetFarEnd"), generationUi.farNodeSelect),
-      generationUi.bearingsLabel
-    ])
-  );
-  // Attach dependent controls to their owning elements without discarding saved values.
-  terraceStepInput.closest("label")!.dataset.generationRequires = "terraces";
-  generationUi.seaWallSelect.closest("label")!.dataset.generationRequires = "coast";
-  generationUi.riverPlacementSelect.closest("label")!.dataset.generationRequires = "singleRiver,walls";
-  const castleStyleControl = castleInputs.get("style")!.closest("label")!;
-  elements.append(
-    generationSection("cityEditor.generationWorkspace.appearance", [
-      label(editorText("cityEditor.messages.currentBuildingGeneration"), generationUi.currentBuildingPatternSelect),
-      generationUi.appearanceControls.root,
-      castleStyleControl
-    ]),
-    cityElements
-  );
-  elements.prepend(synthControls, terrainElements);
-  elements.append(generationSection("cityEditor.forest.title", [generationUi.forestControls.root]));
-  const view = div();
-  view.append(
-    generationSection("cityEditor.generationWorkspace.layers", [
-      generationUi.meshToggleRow,
-      toggleLabel(editorText("cityEditor.messages.showUrbanCore"), generationUi.coreLayerInput),
-      toggleLabel(editorText("cityEditor.messages.showFMGSurroundings"), generationUi.regionalLayerInput),
-      toggleLabel(editorText("cityEditor.messages.showElevationTint"), elevationTintInput)
-    ]),
-    label(editorText("cityEditor.messages.renderQuality"), generationUi.renderQualitySelect),
-    generationUi.appearanceControls.viewControls,
-    generationSection("cityEditor.forest.title", [generationUi.forestControls.view])
-  );
-  const debug = div();
-  const cityDebug = div("ce-city-generation-controls");
-  cityDebug.append(
-    generationSection("cityEditor.generationStages.title", [
-      generationUi.stageContainer,
-      generationUi.stepRow,
-      Object.assign(
-        makeButton(editorText("cityEditor.messages.generateFromEdits"), () => {
-          getMapDisplayController().cancelFarmland();
-          getGenerationController().generateFromEdits();
-        }),
-        { className: "ce-generate-from-edits", title: editorText("cityEditor.messages.generateFromEditsHelp") }
-      ),
-      label(editorText("cityEditor.messages.3NPatchesBlankAuto"), generationUi.urbanNPatchesInput)
-    ])
-  );
-  debug.append(
-    toggleLabel(editorText("cityEditor.messages.debugShowGenerationFailurePreview"), failureDebugInput),
-    failureDebugSummary,
-    closeFailurePreview,
-    cityDebug
-  );
-  const decoration = div();
-  decoration.append(decorationUi.decorationControls);
-  generatePanel.content.append(
-    label(editorText("cityEditor.messages.generationMode"), generationModeSelect),
-    newGenerationButton,
-    generationProgress,
-    cancelGeneration,
-    cityGenerationControls,
-    generationUi.settingFeedback,
-    generationTabs(scope, [
-      { id: "basics", title: "cityEditor.generationWorkspace.basics", content: basics },
-      { id: "elements", title: "cityEditor.generationWorkspace.elements", content: elements },
-      { id: "view", title: "cityEditor.generationWorkspace.view", content: view },
-      { id: "debug", title: "cityEditor.generationWorkspace.debug", content: debug },
-      { id: "decoration", title: "cityEditor.generationWorkspace.decoration", content: decoration }
-    ])
-  );
-  syncGenerateControls();
+  Object.assign(editor, generateWindow);
+  editor.syncGenerateControls();
   mountOperationHelp(root, scope, () => generation.generateSettings);
 
-  bindPointerMove({
-    scope,
-    map,
-    interaction,
-    localPoint,
-    documents,
-    scheduleRedraw,
-    updateLandmarkPreview,
-    updateShipPreview,
-    updateBuildingPreview,
-    updateWayPreview,
-    updateLedgerPreview,
-    updateCircularWallPreview,
-    updateWardBrushPreview,
-    paintCellsAtPoint,
-    optimizeJunctionsAtPoint,
-    extendRouteStroke,
-    faceAtPoint,
-    updateRoutePreview,
-    generation,
-    closestMergeCandidate,
-    updateHover,
-    localPointAt,
-    display,
-    updateViewport
+  bindPointerMove(editor);
+  bindMapClick(editor);
+  bindKeyboard({ ...editor, finishButton: editor.documentUi.finishButton });
+  bindMapAuxiliary(editor);
+  editor.rebuildEditorIndexes();
+  const city3d = mountCity3dView({
+    ...editor,
+    retained: retainedLanguage?.city3d,
+    isHandedOver: () => languageHandoff
   });
-
-  const { finishDrag } = createDragCompletionController({
-    interaction,
-    map,
-    commit,
-    documents,
-    refresh,
-    updateRoutePreview,
-    rememberFailureGenerationState,
-    rebuildEditorIndexes,
-    paintHistoryLabel,
-    showNotice,
-    finishRouteStroke,
-    localPoint,
-    routeAtEvent,
-    refreshUiOnly
-  });
-
-  bindMapClick({
-    scope,
-    map,
-    interaction,
-    documents,
-    localPoint,
-    selectedLandmarkAsset,
-    showNotice,
-    preservedLandmarkLanes,
-    commit,
-    routeAtEvent,
-    applySelection,
-    refresh,
-    appendSelectedRiverVertex,
-    appendSelectedEdge
-  });
-
-  bindKeyboard({
-    scope,
-    generation,
-    interaction,
-    restore,
-    documents,
-    clearFailurePreview,
-    finishButton: documentUi.finishButton,
-    hideContextMenu,
-    clearMeasurement,
-    refresh,
-    contextMenu,
-    refreshScaleBar,
-    updateBuildingPreview,
-    updateWayPreview,
-    finishWay,
-    updateLedgerPreview,
-    finishLedger
-  });
-
-  bindMapAuxiliary(panelEventContext());
-  rebuildEditorIndexes();
-  const city3dOptions: City3dMountOptions = {
-    canvasHost: canvas,
-    map,
-    scope,
-    getDocument: () => documents.documentState,
-    getViewHalfSize: () => display.halfView,
-    getViewCenter: () => display.viewCenter,
-    onReturnTo2d: (center, halfView) => getMapDisplayController().adopt3dView(center, halfView),
-    getModelQuality: readModelQualityPreference,
-    getSimplification: readSimplificationPreferences,
-    getForestQuality: () => readForestViewPreferences().quality,
-    isFmgLinked: () => Boolean(generation.generateSettings.descriptor),
-    getTerrainSpacing: readTerrainSpacingPreference,
-    getRiverDropMeters: () => riverDropMeters(generation.generateSettings.riverDropMeters),
-    placement: createBuildingPlacement3d({ documents, interaction, commit, showNotice, updateBuildingPreview })
-  };
-  const city3d = retainedLanguage?.city3d ?? mountCity3d(city3dOptions);
-  if (retainedLanguage?.city3d) city3d.adopt(city3dOptions);
-  syncCity3d = () => city3d.sync();
-  resetCity3dCamera = () => city3d.resetCamera();
-  scope.own(() => {
-    if (!languageHandoff) city3d.dispose();
-  });
-  const performancePanel = mountPerformancePanel({
-    host: canvas,
-    map,
-    scope,
-    getCity: () => meshPerformanceCity(documents.documentState),
-    get3d: () => city3d.getPerformance(),
-    getSettings: () => ({
-      forestView: readForestViewPreferences(),
-      modelQuality: readModelQualityPreference(),
-      renderQuality: generationUi.renderQualitySelect.value,
-      terrainSpacing: readTerrainSpacingPreference(),
-      riverDropMeters: riverDropMeters(generation.generateSettings.riverDropMeters),
-      coreLayer: generationUi.coreLayerInput.checked,
-      regionalLayer: generationUi.regionalLayerInput.checked,
-      hideBuildings: display.hideBuildings,
-      hideStreetLines: display.hideStreetLines
-    })
-  });
-  scope.own(() => performancePanel.dispose());
-  const modelAuthorsPanel = mountModelAuthorsPanel({
-    host: canvas,
-    scope,
-    getModelVariants: () => city3d.getModelVariants()
-  });
-  scope.own(() => modelAuthorsPanel.dispose());
+  editor.syncCity3d = () => city3d.sync();
+  editor.resetCity3dCamera = () => city3d.resetCamera();
   mountLanguagePanel({
     host: canvas,
     scope,
-    showError: showNotice,
+    showError: editor.showNotice,
     async changeLanguage(language) {
       if (generation.generationJob) return;
       const retained = captureSession();
@@ -1658,41 +273,119 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     }
   });
   try {
-    if (retainedLanguage) {
-      restoreLanguageControls(root, retainedLanguage.ui);
-      syncGenerateControls();
-      syncStageUi(generation.currentStageStep);
-      generationUi.stepStatus.textContent = retainedLanguage.stepStatus;
-      failureDebugSummary.textContent = retainedLanguage.failureSummary.text;
-      failureDebugSummary.hidden = retainedLanguage.failureSummary.hidden;
-      closeFailurePreview.hidden = retainedLanguage.failureSummary.closeHidden;
-      refresh();
-      for (const sample of generation.generationSamples) generationLog.append(sample, generation.generateSeed);
-      if (retainedLanguage.camera) city3d.restoreView(retainedLanguage.camera);
-      restoreLanguageUi(root, retainedLanguage.ui);
-      return editorDisposer(root, languageLifetime);
+    if (retainedLanguage) resumeSession(retainedLanguage);
+    else openInitialCity(initialDocument);
+  } catch (error) {
+    editor.refresh();
+    editor.showNotice(
+      error instanceof Error ? error.message : editorText("cityEditor.messages.couldNotLoadFMGRegionData")
+    );
+  }
+
+  // The bound handle follows language rebuilds without retaining this mount's closures.
+  return editorDisposer(root, languageLifetime);
+
+  function releaseSession(): void {
+    generation.generationJob?.cancel();
+    generation.generationJob = null;
+    if (!languageHandoff) {
+      clearGenerationPreviewCache();
+      clearRenderDerivedCaches();
     }
+    generation.completeSource = null;
+    generation.completeResult = null;
+    documents.lastOutputDocInput = null;
+    documents.lastOutputDocResult = null;
+    documents.lastOutputDocProvider = null;
+    documents.referenceImage = null;
+    generation.gridEvoStages = null;
+  }
+
+  /** The tool palette, the Document window and the Generate panel's controls, in the order they depend on each other. */
+  function buildPanels(): void {
+    editor.toolUi = buildToolPalette({ ...editor, toolbar: toolbar.content });
+    for (const event of [
+      "landmarkSelect:change",
+      "landmarkAngle:change",
+      "landmarkFile:change",
+      "shipSelect:change",
+      "shipSizeInput:input",
+      "shipAngle:input"
+    ] as const)
+      bindPanelEvents(editor, event);
+    editor.documentUi = buildDocumentPanel({
+      ...controls,
+      ...editor,
+      toolbar,
+      paintGrid: editor.toolUi.paintGrid,
+      get stepStatus() {
+        return editor.generationUi.stepStatus;
+      },
+      panelEventContext: () => editor
+    });
+    toolbar.content.append(
+      controls.divider(),
+      text(editorText("cityEditor.manualCompletion.title")),
+      buildManualCompletionPanel(editor)
+    );
+    const { sizeLabel, gridKindLabel, hexSizeLabel, documentActions, scaleInput, smoothingModeInput, gridEvoControls } =
+      editor.documentUi;
+    editor.generationUi = buildGenerationPanel({
+      ...controls,
+      ...editor,
+      documentPanel,
+      sizeLabel,
+      gridKindLabel,
+      hexSizeLabel,
+      documentActions,
+      scaleInput,
+      smoothingModeInput,
+      gridEvoControls,
+      openVectorDocument,
+      restoringSession: !!retainedLanguage,
+      // Set after this panel is built, so read when used.
+      syncCity3d: () => editor.syncCity3d(),
+      get syncStageUi() {
+        return editor.syncStageUi;
+      },
+      set syncStageUi(value) {
+        editor.syncStageUi = value;
+      },
+      panelEventContext: () => editor
+    });
+  }
+
+  function resumeSession(retained: CityEditorLanguageSession): void {
+    restoreLanguageControls(root, retained.ui);
+    editor.syncGenerateControls();
+    editor.syncStageUi(generation.currentStageStep);
+    editor.generationUi.stepStatus.textContent = retained.stepStatus;
+    statusUi.failureDebugSummary.textContent = retained.failureSummary.text;
+    statusUi.failureDebugSummary.hidden = retained.failureSummary.hidden;
+    statusUi.closeFailurePreview.hidden = retained.failureSummary.closeHidden;
+    editor.refresh();
+    for (const sample of generation.generationSamples) generationLog.append(sample, generation.generateSeed);
+    if (retained.camera) city3d.restoreView(retained.camera);
+    restoreLanguageUi(root, retained.ui);
+  }
+
+  /** The given document, the shared link or FMG city in the address, or a new city. */
+  function openInitialCity(initialDocument: CityDocument | undefined): void {
     const incoming = initialDocument ? null : readIncomingCity();
-    if (initialDocument) applyImportedMap({ document: clone(initialDocument), source: "city-editor" });
+    if (initialDocument) editor.applyImportedMap({ document: clone(initialDocument), source: "city-editor" });
     // An FMG city opens in the meshless editor, which generates it there (P9k-1, the user's decision 2026-11-30):
     // the mesh city is not generated first.
     // A shared link keeps the editor it was made in.
     const fmgSite =
       incoming?.origin === "world" && !!incoming.share.descriptor && !incoming.share.input && !incoming.share.stage;
     sharedSettings = !!incoming;
-    if (incoming) applyShare(incoming.share, incoming.origin, !fmgSite);
-    else if (!initialDocument) refresh();
+    if (incoming) editor.applyShare(incoming.share, incoming.origin, !fmgSite);
+    else if (!initialDocument) editor.refresh();
     if (fmgSite) {
-      refresh();
+      editor.refresh();
       openVectorDocument(undefined, true);
     } else if (!initialDocument && options.startMode === "meshless") openVectorDocument();
-  } catch (error) {
-    refresh();
-    showNotice(error instanceof Error ? error.message : editorText("cityEditor.messages.couldNotLoadFMGRegionData"));
   }
-
-  // The bound handle follows language rebuilds without retaining this mount's closures.
-  return editorDisposer(root, languageLifetime);
 
   function captureSession(): CityEditorLanguageSession {
     return {
@@ -1703,12 +396,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       ui: captureLanguageUi(root),
       lifetime: languageLifetime,
       camera: city3d.getPerformance?.()?.camera ?? null,
-      cityModeGrid,
-      stepStatus: generationUi.stepStatus.textContent ?? "",
+      cityModeGrid: generateWindow.getCityModeGrid(),
+      stepStatus: editor.generationUi.stepStatus.textContent ?? "",
       failureSummary: {
-        text: failureDebugSummary.textContent ?? "",
-        hidden: Boolean(failureDebugSummary.hidden),
-        closeHidden: Boolean(closeFailurePreview.hidden)
+        text: statusUi.failureDebugSummary.textContent ?? "",
+        hidden: Boolean(statusUi.failureDebugSummary.hidden),
+        closeHidden: Boolean(statusUi.closeFailurePreview.hidden)
       }
     };
   }
@@ -1746,449 +439,4 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     session.sourceDocument = clone(documents.documentState);
     mountVectorMode(root, options, session);
   }
-
-  function appendSelectedEdge(edgeId: Id, kind: "road" | "wall"): void {
-    getRoutesController().appendSelectedEdge(edgeId, kind);
-  }
-
-  function appendSelectedRiverVertex(vertexId: Id): void {
-    getRoutesController().appendSelectedRiverVertex(vertexId);
-  }
-
-  function commit(next: CityDocument, label = editorText("cityEditor.messages.edit")): void {
-    getEditingController().commit(next, label);
-  }
-
-  function runContextAction(
-    operation: () => CityDocument | null,
-    label = editorText("cityEditor.messages.edit")
-  ): void {
-    getContextMenuController().runContextAction(operation, label);
-  }
-
-  function showContextMenu(event: MouseEvent, actions: ContextMenuAction[]): void {
-    getContextMenuController().showContextMenu(event, actions);
-  }
-
-  function showContextMenuAt(clientX: number, clientY: number, actions: ContextMenuAction[]): void {
-    getContextMenuController().showContextMenuAt(clientX, clientY, actions);
-  }
-
-  function hideContextMenu(): void {
-    getContextMenuController().hideContextMenu();
-  }
-
-  function setDistanceFromHere(point: [number, number]): void {
-    getContextMenuController().setDistanceFromHere(point);
-  }
-
-  function setDistanceToHere(point: [number, number]): void {
-    getContextMenuController().setDistanceToHere(point);
-  }
-
-  function clearMeasurement(): void {
-    getContextMenuController().clearMeasurement();
-  }
-
-  function updateMeasureOverlay(): void {
-    getContextMenuController().updateMeasureOverlay();
-  }
-
-  function rememberGenerationState(
-    seed = generation.completeResult?.generationSeed ??
-      documents.documentState.generationSeed ??
-      generation.generateSeed,
-    stage = generation.currentStageStep
-  ): void {
-    getGenerationPlaybackController().rememberGenerationState(seed, stage);
-  }
-
-  /** Editing a rejected city must not turn its repaired mesh into the input
-   * for earlier stages when that edit is restored through History. */
-  function rememberFailureGenerationState(): void {
-    getGenerationPlaybackController().rememberFailureGenerationState();
-  }
-
-  function restore(next: CityDocument | null): void {
-    getEditingController().restore(next);
-  }
-
-  function refresh(): void {
-    generationUi.syncStepControls();
-    generationUi.biomeControls.sync();
-    generationUi.appearanceControls.sync();
-    generationUi.forestControls.sync();
-    getMapDisplayController().refresh();
-    documentUi.syncMarketControls();
-    syncCity3d();
-  }
-
-  /**
-   * Everything refresh() does except the map redraw. Ward/sea painting calls
-   * this directly after finishing a stroke, since it already kept the SVG
-   * current itself (patchFaceRender) and a redrawMap() pass here would just
-   * redo, over the whole mesh, work already done for the touched cells.
-   */
-  function refreshUiOnly(): void {
-    generationUi.syncStepControls();
-    generationUi.biomeControls.sync();
-    generationUi.appearanceControls.sync();
-    generationUi.forestControls.sync();
-    getMapDisplayController().refreshUiOnly();
-  }
-
-  /** Repaint on the next frame, collapsing bursts of pointermove events. */
-  function scheduleRedraw(): void {
-    getMapDisplayController().scheduleRedraw();
-  }
-
-  /** Force a pending frame-deferred repaint now, before code reads the SVG
-   *  (hit-testing, getScreenCTM) and would otherwise see stale geometry. */
-  function flushRedraw(): void {
-    getMapDisplayController().flushRedraw();
-  }
-
-  // Panning/zooming changes only the camera, never rebuild the city's SVG or fabric.
-  function updateViewport(zoomChanged = false): void {
-    getMapDisplayController().updateViewport(zoomChanged);
-  }
-
-  function showFailurePreview(preview: GenerationDebugPreview, heading: string): void {
-    getGenerationPlaybackController().showFailurePreview(preview, heading);
-  }
-
-  function clearFailurePreview(): void {
-    getGenerationPlaybackController().clearFailurePreview();
-  }
-
-  function redrawMap(): void {
-    getMapDisplayController().redrawMap();
-    syncCity3d();
-  }
-
-  function selectedLandmarkAsset(): LandmarkAsset | null {
-    return getMapDisplayController().selectedLandmarkAsset();
-  }
-
-  function preservedLandmarkLanes(): InfillLane[] {
-    return getMapDisplayController().preservedLandmarkLanes();
-  }
-
-  function updateShipPreview(): void {
-    getMapDisplayController().updateShipPreview();
-  }
-
-  function updateBuildingPreview(): void {
-    getMapDisplayController().updateBuildingPreview();
-  }
-
-  function updateWayPreview(): void {
-    getMapDisplayController().updateWayPreview();
-  }
-
-  function updateLedgerPreview(): void {
-    getMapDisplayController().updateLedgerPreview();
-  }
-
-  function finishLedger(): void {
-    const placed = commitDrawnLedger(documents.documentState, interaction);
-    if ("error" in placed) {
-      showNotice(ledgerRejectText(placed.error));
-      updateLedgerPreview();
-      return;
-    }
-    commit(
-      placed.document,
-      editorText(interaction.tool === "zone" ? "cityEditor.messages.zoneFinish" : "cityEditor.messages.freeRiverFinish")
-    );
-  }
-
-  function finishWay(): void {
-    const placed = commitDrawnWay(documents.documentState, interaction);
-    if ("error" in placed) {
-      showNotice(wayRejectText(placed.preview));
-      updateWayPreview();
-      return;
-    }
-    commit(placed.document, editorText("cityEditor.messages.wayFinish"));
-  }
-
-  function updateLandmarkPreview(): void {
-    getMapDisplayController().updateLandmarkPreview();
-  }
-
-  /**
-   * Patch one face's rendered fill and Ward-landmark marker in place, without
-   * a full redrawMap() pass. Only ward/sea painting may call this: it never
-   * adds, removes, or moves a vertex/edge and never touches featureGroups,
-   * gates, or elements. Cemetery layers are updated separately when needed.
-   */
-  function patchFaceRender(faceId: Id): void {
-    getMapDisplayController().patchFaceRender(faceId);
-  }
-
-  function updateRoutePreview(): void {
-    getMapDisplayController().updateRoutePreview();
-  }
-
-  /** Repaint only the hover marks (glowing route, edge, nearest vertex). */
-  function updateHoverOverlay(): void {
-    getMapDisplayController().updateHoverOverlay();
-  }
-
-  /**
-   * Fast path: update selection highlight CSS classes, selection labels and hover
-   * overlay in place without rebuilding the entire SVG (which contains thousands of nodes).
-   */
-  function patchSelectionRender(): boolean {
-    return getMapDisplayController().patchSelectionRender();
-  }
-
-  function applySelection(nextSelection: RenderSelection): void {
-    getSelectionController().applySelection(nextSelection);
-  }
-
-  function refreshScaleBar(): void {
-    getMapDisplayController().refreshScaleBar();
-  }
-
-  function refreshJunctionGapScale(): void {
-    getMapDisplayController().refreshJunctionGapScale();
-  }
-
-  function renderInspector(): void {
-    toolUi.facilityPanel.sync();
-    getInspectorController().renderInspector();
-  }
-
-  function renderGroups(): void {
-    getLayersController().renderGroups();
-  }
-
-  function appendGenerationException(error: unknown, seed: string): void {
-    getGenerationPlaybackController().appendGenerationException(error, seed);
-  }
-
-  function hoverGenerationLogObjects(ids: string[], seed: string): void {
-    getMapDisplayController().hoverGenerationLogObjects(ids, seed);
-  }
-
-  function renderHistory(): void {
-    getHistoryController().renderHistory();
-  }
-
-  function localPoint(event: PointerEvent): [number, number] {
-    return getSelectionController().localPoint(event);
-  }
-
-  function closestVertexId(point: [number, number]): Id | null {
-    return getSelectionController().closestVertexId(point);
-  }
-
-  function closestMergeCandidate(vertexId: Id): Id | null {
-    return getSelectionController().closestMergeCandidate(vertexId);
-  }
-
-  function rebuildEditorIndexes(): void {
-    getSpatialIndexController().rebuildEditorIndexes();
-  }
-
-  function faceAtPoint(point: Point): Id | null {
-    return getSelectionController().faceAtPoint(point);
-  }
-
-  function updateHover(event: PointerEvent): void {
-    getSelectionController().updateHover(event);
-  }
-
-  function paintCellsAtPoint(point: Point): void {
-    getBrushesController().paintCellsAtPoint(point);
-  }
-
-  function canPaintAtPoint(point: Point): boolean {
-    return getBrushesController().canPaintAtPoint(point);
-  }
-
-  function paintHistoryLabel(): string {
-    return getBrushesController().paintHistoryLabel();
-  }
-
-  function brushSizeText(): string {
-    return getBrushesController().brushSizeText();
-  }
-
-  function optimizeJunctionsAtPoint(point: Point): void {
-    getBrushesController().optimizeJunctionsAtPoint(point);
-  }
-
-  function updateWardBrushPreview(event?: PointerEvent): void {
-    getBrushesController().updateWardBrushPreview(event);
-  }
-
-  function hideWardBrushPreview(): void {
-    getBrushesController().hideWardBrushPreview();
-  }
-
-  function updateCircularWallPreview(event?: PointerEvent): void {
-    getBrushesController().updateCircularWallPreview(event);
-  }
-
-  function hideCircularWallPreview(): void {
-    getBrushesController().hideCircularWallPreview();
-  }
-
-  function extendRouteStroke(point: Point): void {
-    getRoutesController().extendRouteStroke(point);
-  }
-
-  function finishRouteStroke(stroke: RouteStroke, point: Point): void {
-    getRoutesController().finishRouteStroke(stroke, point);
-  }
-
-  function closestMeshEdgeId(point: Point, radiusPixels: number): Id | null {
-    return getRoutesController().closestMeshEdgeId(point, radiusPixels);
-  }
-
-  function routeEndpointOnEdge(kind: RoutePaintKind, edgeId: Id, point: Point): { groupId: Id; vertexId: Id } | null {
-    return getRoutesController().routeEndpointOnEdge(kind, edgeId, point);
-  }
-
-  function routeHitRadius(pixels = 18): number {
-    return getRoutesController().routeHitRadius(pixels);
-  }
-
-  function routeAtEvent(
-    event: Event,
-    point: Point,
-    allowNearby: boolean,
-    allowLocked = false
-  ): { groupId: Id; edgeId: Id } | null {
-    return getRoutesController().routeAtEvent(event, point, allowNearby, allowLocked);
-  }
-
-  function closestGroupEdgeId(group: FeatureGroup, point: Point): Id | null {
-    return getRoutesController().closestGroupEdgeId(group, point);
-  }
-
-  function localPointAt(clientX: number, clientY: number): [number, number] {
-    return getSelectionController().localPointAt(clientX, clientY);
-  }
-
-  async function importDocument(): Promise<void> {
-    const current = scope.ticket("import");
-    const parsed = await pickCityMap(fixedApproachProvider);
-    if (!current()) return;
-    applyImportedMap(parsed);
-  }
-
-  async function importMapFile(file: File | undefined): Promise<void> {
-    return getDocumentIOController().importMapFile(file);
-  }
-
-  function applyImportedMap(parsed: ImportedCityMap | null): void {
-    getDocumentIOController().applyImportedMap(parsed);
-  }
-
-  function showNotice(value: string, redraw = true): void {
-    if (!scope.active) return;
-    display.notice = value;
-    if (redraw) refresh();
-    else refreshUiOnly();
-    scope.timeout(() => {
-      if (display.notice !== value) return;
-      display.notice = "";
-      if (redraw) refresh();
-      else refreshUiOnly();
-    }, 1800);
-  }
-
-  function syncGenerateControls(): void {
-    getGenerationController().syncGenerateControls();
-    generationUi.syncStepControls();
-  }
-
-  function importedFrame() {
-    return getDocumentIOController().importedFrame();
-  }
-
-  async function copyShareLink(button: HTMLButtonElement): Promise<void> {
-    return getDocumentIOController().copyShareLink(button);
-  }
-
-  function applyStandaloneSite(): void {
-    getDocumentIOController().applyStandaloneSite();
-  }
-
-  function applyShare(share: CityEditorShare, origin: IncomingOrigin, generate = true): void {
-    getDocumentIOController().applyShare(share, origin, generate);
-  }
-
-  /** Roll a new random town, then re-show it at whatever stage is on screen. */
-  function rollNewTown(): void {
-    getGenerationController().rollNewTown();
-  }
-
-  function rerunLastStage(): void {
-    getMapDisplayController().cancelFarmland();
-    getGenerationController().rerunLastStage();
-  }
-
-  function runCompleteGeneration(): void {
-    getMapDisplayController().cancelFarmland();
-    getGenerationController().runCompleteGeneration();
-  }
-
-  function runGenerationStage(stage: GenerationStage): void {
-    getMapDisplayController().cancelFarmland();
-    getGenerationController().runGenerationStage(stage);
-  }
-
-  /** ◀/▶: scrub whichever process ①…⑨ was last activated one loop iteration at
-   * a time, right on the mesh (towngen-comparison.md) — independent of the
-   * stage buttons themselves, which still jump straight to the finished result. */
-  function runStep(delta: number): void {
-    getGenerationController().runStep(delta);
-  }
-
-  // --- Grid evolution (Phase G1) --------------------------------------------
-
-  /** Rebuild the captured stages for the current params + seed, and jump to the
-   * final one. Runs on the Preview button and live on every parameter-slider
-   * `input` — `buildGridEvolution` is ~25 ms (stage count is capped), fast
-   * enough to run per tick. */
-  function runGridEvo(): void {
-    getGridPreviewController().runGridEvo();
-  }
-
-  function stepGridEvo(delta: number): void {
-    getGridPreviewController().stepGridEvo(delta);
-  }
-
-  function clearGridEvo(): void {
-    getGridPreviewController().clearGridEvo();
-  }
-
-  function syncGridEvoUi(): void {
-    getGridPreviewController().syncGridEvoUi();
-  }
-
-  function gridOverlayForRender(): GridOverlay | null {
-    return getGridPreviewController().gridOverlayForRender();
-  }
-
-  /** Replace the document mesh with the shown stage's cells. Topology changes
-   * wholesale, so feature groups / gates / elements are cleared (design §5.1
-   * transfer report is a later milestone). */
-  function adoptGridEvo(): void {
-    getGridPreviewController().adoptGridEvo();
-  }
 }
-
-/** A ◀/▶ step result, unified across all generation processes — mirrors
- * `GenerationStepResult` but also carries ③'s face-tint highlight, since that
- * one adapts `generateUrbanPatchStep`'s own (slightly different) shape. */
-
-/** The exact land faces a Generate press just marked buildable — the ③ urban-
- * core debug highlight's source set (towngen-comparison.md §2.1). */
-
-/** Whether a circular Ward brush reaches any part of a cell polygon. */

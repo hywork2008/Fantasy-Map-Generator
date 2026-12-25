@@ -19,6 +19,18 @@ export interface SpatialIndexContext {
   spatialIndex: SpatialIndex;
   documents: DocumentsState;
 }
+/** An empty index with face buckets `faceBucketSize` metres wide. */
+export function createSpatialIndex(faceBucketSize: number): SpatialIndex {
+  return {
+    routeEdgesByGroup: new Map(),
+    routeGroupsByEdge: new Map(),
+    edgeIdsByVertex: new Map(),
+    faceBuckets: new Map(),
+    vertexBuckets: new Map(),
+    faceBucketSize
+  };
+}
+
 export function createSpatialIndexController(ctx: SpatialIndexContext) {
   function rebuildEditorIndexes(): void {
     const edgeByVertices = new Map<string, Id>();
