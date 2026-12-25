@@ -3,7 +3,7 @@ import type { BlenderModelData } from "./blenderModel";
 
 // A generated facility is sized and its height saved from its Low model, then drawn at the viewer's quality; CE's
 // meshless 3D draws a plain box where the drawn model's height differs from the saved one by over 1 cm
-// (scene3d.ts, `model-height-mismatch`). So the two levels of a Blender model must share one envelope.
+// (vector/scene/placedModels.ts, `model-height-mismatch`). So the two levels of a Blender model must share one envelope.
 const files = import.meta.glob<BlenderModelData>("./models/*.json", { eager: true, import: "default" });
 const pairs = Object.keys(files)
   .filter(path => path.endsWith(".low.json"))

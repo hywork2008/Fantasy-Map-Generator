@@ -1,0 +1,279 @@
+import * as THREE from "three";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "@/city-editor/renderers/seasonControls";
+import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
+import type { Point } from "@/city-editor/types/primitives";
+import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
+import { treeSeason } from "@/city3d/treeSeason";
+import type { VectorRenderData } from "../renderDataTypes";
+
+export type CameraUpdate = (
+  camera: THREE.PerspectiveCamera,
+  height: number
+) => { changed: boolean; pending: boolean; detailedHouses?: number };
+export interface VectorSceneLayer {
+  stamp: string;
+  object: THREE.Object3D;
+  dispose(): void;
+  cameraUpdate?: CameraUpdate;
+  resolve?: (hit: THREE.Intersection) => string | undefined;
+  /** Ids and kinds whose plan surfaces the layer's models replace, and structure owners it draws. */
+  bvOwners?: readonly string[];
+  bvKinds?: readonly string[];
+  massed?: readonly string[];
+  /** The forest layer's quality switch, kept with the layer so a reused forest still takes it. */
+  setQuality?: (quality: Forest3dQuality) => boolean;
+}
+
+/** Compact content key of a layer's inputs (FNV-1a over the JSON, two lanes). */
+export function stampOf(...parts: unknown[]): string {
+  const value = JSON.stringify(parts);
+  let a = 0x811c9dc5,
+    b = 0x9e3779b9;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x85ebca6b);
+  }
+  return `${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}${value.length}`;
+}
+
+/**
+ * The 3D layers a view keeps between redraws, as the mesh editor's view keeps its layers by stamp: a redraw of the
+ * same view rebuilds only the layers whose inputs changed (houses, forest, open spaces, facilities, religious houses,
+ * water, piers, wells, roads and each wall or bridge owner). The BV prototype cache lives here too, so a kept layer's
+ * shared models outlive the scene that built it.
+ */
+export class VectorSceneLayers {
+  readonly cache = createBvPrototypeCache();
+  private layers = new Map<string, VectorSceneLayer>();
+  private used = new Set<string>();
+  /** Layers built (not reused) by the last scene, for tests and diagnostics. */
+  built: string[] = [];
+  begin() {
+    this.used.clear();
+    this.built = [];
+  }
+  take(key: string, stamp: string, build: () => Omit<VectorSceneLayer, "stamp">): VectorSceneLayer {
+    this.used.add(key);
+    const kept = this.layers.get(key);
+    if (kept?.stamp === stamp) return kept;
+    kept?.dispose();
+    const layer = { ...build(), stamp };
+    this.layers.set(key, layer);
+    this.built.push(key);
+    return layer;
+  }
+  /** Releases the layers the last scene did not use. */
+  end() {
+    for (const [key, layer] of this.layers)
+      if (!this.used.has(key)) {
+        layer.object.removeFromParent();
+        layer.dispose();
+        this.layers.delete(key);
+      }
+  }
+  dispose() {
+    for (const layer of this.layers.values()) layer.dispose();
+    this.layers.clear();
+  }
+}
+
+export interface VectorSceneOptions {
+  quality?: ModelQuality;
+  layers?: VectorSceneLayers;
+  /** The mesh editor's simplification: "off" draws every house and tree at full detail (no camera LOD budget). */
+  simplification?: SimplificationPreferences;
+  /** The forest's starting quality; the view's automatic quality changes it in place (`setForestQuality`). */
+  forestQuality?: Forest3dQuality;
+  /** The trees' display month, as the mesh editor's season controls set it (P9j-1); its default when omitted. */
+  season?: SeasonSettings;
+  /** Called when Blender-built wall parts that were still loading join the scene, so the view redraws. */
+  onPartsLoaded?: () => void;
+}
+
+/** What the parts of one scene share: its data and display choices, its materials and the group they add to. */
+export interface SceneContext {
+  data: VectorRenderData;
+  quality: ModelQuality;
+  placementQuality: "low" | "high";
+  /** Whether houses and trees may drop detail with the camera's distance. */
+  urbanLod: boolean;
+  outskirtsLod: boolean;
+  forestQuality: Forest3dQuality | undefined;
+  season: ReturnType<typeof treeSeason>;
+  onPartsLoaded: (() => void) | undefined;
+  /** The scene's origin height. */
+  datum: number;
+  /** The mesh editor's parts stand on the relief through its height and foundation functions (P8b). */
+  onRelief:
+    | { relief: true; heightAt: (point: Point) => number; foundationAt: (ring: readonly Point[]) => number }
+    | undefined;
+  /** Whether the models that need level ground or a finished relief can be drawn. */
+  drawsOn: boolean;
+  group: THREE.Group;
+  warnings: string[];
+  disposers: (() => void)[];
+  /** The prototypes of the BV models, shared by the layers. */
+  prototypes: VectorSceneLayers["cache"];
+  /** Ids and kinds whose plan surfaces the layers' models replace, and structure owners they draw. */
+  bvOwners: Set<string>;
+  bvKinds: Set<string>;
+  massed: Set<string>;
+  cameraUpdates: CameraUpdate[];
+  houseResolvers: ((hit: THREE.Intersection) => string | undefined)[];
+  material: (color: string) => THREE.MeshStandardMaterial;
+  groundMaterial: (color: string, order: number) => THREE.MeshStandardMaterial;
+  waterMaterial: (color: string) => THREE.MeshStandardMaterial;
+  /** A kept or rebuilt layer, placed in this scene. */
+  layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
+}
+
+/** The scene's materials, one per colour and use. */
+function createSceneMaterials() {
+  const materials = new Map<string, THREE.MeshStandardMaterial>();
+  const material = (color: string) => {
+    let m = materials.get(color);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide
+      });
+      materials.set(color, m);
+    }
+    return m;
+  };
+  /** Ground surfaces on relief: pulled toward the camera in depth instead of lifted off the ground. */
+  const groundMaterial = (color: string, order: number) => {
+    // Stacked ground surfaces (land use, then furlongs, yards…) keep their plan order by their elevation; all ride
+    // 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
+    const units = -4 - Math.round(order * 1000),
+      key = `ground:${color}:${units}`;
+    let m = materials.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: units / 2,
+        polygonOffsetUnits: units
+      });
+      materials.set(key, m);
+    }
+    return m;
+  };
+  /** Water on relief: a slight offset over the bank where the two meet, the same at every distance. */
+  const waterMaterial = (color: string) => {
+    const key = `water:${color}`;
+    let m = materials.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.9,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4
+      });
+      materials.set(key, m);
+    }
+    return m;
+  };
+  const disposeMaterials = () => {
+    for (const m of materials.values()) m.dispose();
+    materials.clear();
+  };
+  return { material, groundMaterial, waterMaterial, disposeMaterials };
+}
+
+/** Starts a scene of `data`: an empty group and the means to fill it. */
+export function createSceneContext(
+  data: VectorRenderData,
+  options: VectorSceneOptions
+): { ctx: SceneContext; layers: VectorSceneLayers; dispose: () => void } {
+  const simplification = options.simplification ?? { urban: "auto", outskirts: "auto" };
+  const quality = options.quality ?? "high";
+  const group = new THREE.Group(),
+    disposers: (() => void)[] = [];
+  const layers = options.layers ?? new VectorSceneLayers(),
+    ownLayers = !options.layers;
+  layers.begin();
+  const datum = data.terrain?.points[0]?.[1] ?? 0;
+  group.position.set(data.center[0], datum, -data.center[1]);
+  group.userData = {
+    format: "fmg-vector-city-render",
+    revision: data.revision,
+    stage: data.stage,
+    units: "meters",
+    north: "-Z",
+    originEastNorth: data.center,
+    datumMeters: datum
+  };
+  const { material, groundMaterial, waterMaterial, disposeMaterials } = createSceneMaterials();
+  const cameraUpdates: CameraUpdate[] = [],
+    houseResolvers: ((hit: THREE.Intersection) => string | undefined)[] = [],
+    bvOwners = new Set<string>(),
+    bvKinds = new Set<string>(),
+    massed = new Set<string>();
+  /** A kept or rebuilt layer, placed in this scene. */
+  const layer = (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => {
+    const l = layers.take(key, stampOf(quality, data.center, datum, ...inputs), build);
+    group.add(l.object);
+    if (l.cameraUpdate) cameraUpdates.push(l.cameraUpdate);
+    if (l.resolve) houseResolvers.push(l.resolve);
+    for (const id of l.bvOwners ?? []) bvOwners.add(id);
+    for (const kind of l.bvKinds ?? []) bvKinds.add(kind);
+    for (const id of l.massed ?? []) massed.add(id);
+    return l;
+  };
+  let disposed = false;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    group.clear();
+    for (const release of disposers) release();
+    if (ownLayers) layers.dispose();
+    disposeMaterials();
+  };
+  // The trees' look in the descriptor's month, or for a standalone town the mesh editor's default display month
+  // and latitude (July at 45°): leaf-out, autumn colours and bare branches (P2d-8). The viewer may pick another
+  // month, and a standalone town's latitude, as in the mesh editor (P9j-1).
+  const shown = options.season ?? DEFAULT_SEASON_SETTINGS,
+    season = treeSeason(data.seasonDescriptor, shown.month, {
+      latitude: shown.latitude,
+      month: shown.standaloneMonth
+    });
+  const onRelief = data.ground
+    ? { relief: true as const, heightAt: data.ground.heightAt, foundationAt: data.ground.foundationAt }
+    : undefined;
+  const ctx: SceneContext = {
+    data,
+    quality,
+    placementQuality: quality === "low" ? "low" : "high",
+    urbanLod: simplification.urban !== "off",
+    outskirtsLod: simplification.outskirts !== "off",
+    forestQuality: options.forestQuality,
+    season,
+    onPartsLoaded: options.onPartsLoaded,
+    datum,
+    onRelief,
+    drawsOn: !data.terrain || !!onRelief,
+    group,
+    warnings: [...data.warnings],
+    disposers,
+    prototypes: layers.cache,
+    bvOwners,
+    bvKinds,
+    massed,
+    cameraUpdates,
+    houseResolvers,
+    material,
+    groundMaterial,
+    waterMaterial,
+    layer
+  };
+  return { ctx, layers, dispose };
+}
