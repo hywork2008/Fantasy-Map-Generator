@@ -87,15 +87,11 @@ export interface MapDisplayContext {
   renderGroups: () => void;
   renderHistory: () => void;
   status: HTMLOutputElement;
-  redrawHandle: number;
   updateMeasureOverlay: () => void;
   generation: GenerationState;
   failureDebugSummary: HTMLDivElement;
   closeFailurePreview: HTMLButtonElement;
   housingSummary: HTMLOutputElement;
-  faceElementsById: Map<string, SVGPathElement>;
-  wardLandmarksGroup: SVGGElement | null;
-  wardLandmarkElementsById: Map<string, SVGGElement>;
   documentForOutput: (current: CityDocument) => CityDocument;
   syncCity3d: () => void;
   gridOverlayForRender: () => GridOverlay | null;
@@ -120,6 +116,16 @@ export interface MapDisplayContext {
   junctionGapLength: HTMLSpanElement;
 }
 export function createMapDisplayController(ctx: MapDisplayContext) {
+  // Coalesce the map redraws that fire on every pointermove (pan, vertex drag,
+  // paint, route stroke) into one repaint per animation frame. A full
+  // renderEditorSvg() pass rebuilds thousands of nodes on a Medium/Large grid.
+  let redrawHandle = 0;
+  // Rebuilt every full redrawMap() pass; patchFaceRender() uses these to
+  // update one face's <path>/landmark in place after a ward/sea paint,
+  // instead of a full renderEditorSvg() pass over the whole mesh.
+  let faceElementsById = new Map<Id, SVGPathElement>();
+  let wardLandmarkElementsById = new Map<Id, SVGGElement>();
+  let wardLandmarksGroup: SVGGElement | null = null;
   let ruralRun: ReturnType<typeof startRuralFields> | undefined;
   let ruralDocument: CityDocument | undefined;
   let ruralFingerprint = "";
@@ -312,14 +318,14 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     refreshScaleBar();
   }
   function scheduleRedraw(): void {
-    if (ctx.redrawHandle) return;
-    ctx.redrawHandle = ctx.scope.frame(() => {
-      ctx.redrawHandle = 0;
+    if (redrawHandle) return;
+    redrawHandle = ctx.scope.frame(() => {
+      redrawHandle = 0;
       redrawMap();
     });
   }
   function flushRedraw(): void {
-    if (ctx.redrawHandle) redrawMap();
+    if (redrawHandle) redrawMap();
   }
   function updateViewport(zoomChanged = false): void {
     const svg = ctx.map.querySelector("svg");
@@ -344,9 +350,9 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
   }
   function redrawMap(): void {
     if (!ctx.scope.active) return;
-    if (ctx.redrawHandle) {
-      ctx.scope.cancelFrame(ctx.redrawHandle);
-      ctx.redrawHandle = 0;
+    if (redrawHandle) {
+      ctx.scope.cancelFrame(redrawHandle);
+      redrawHandle = 0;
     }
     const box = `${ctx.display.viewCenter[0] - ctx.display.halfView} ${-ctx.display.viewCenter[1] - ctx.display.halfView} ${ctx.display.halfView * 2} ${ctx.display.halfView * 2}`;
     if (
@@ -376,9 +382,9 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
       );
       ctx.housingSummary.hidden = true;
       ctx.farmlandSummary.hidden = true;
-      ctx.faceElementsById.clear();
-      ctx.wardLandmarksGroup = null;
-      ctx.wardLandmarkElementsById.clear();
+      faceElementsById.clear();
+      wardLandmarksGroup = null;
+      wardLandmarkElementsById.clear();
       updateGenerationLogHover();
       return;
     }
@@ -509,12 +515,12 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     // Index the per-face nodes this pass just built so a later ward/sea paint
     // can patch just the touched faces (patchFaceRender) instead of forcing
     // another full pass over the whole mesh.
-    ctx.faceElementsById = new Map(
+    faceElementsById = new Map(
       Array.from(svg.querySelectorAll<SVGPathElement>(".ce-face"), el => [el.getAttribute("data-face") as Id, el])
     );
-    ctx.wardLandmarksGroup = svg.querySelector<SVGGElement>(".ce-ward-landmarks");
-    ctx.wardLandmarkElementsById = new Map(
-      Array.from(ctx.wardLandmarksGroup?.children ?? [], el => [
+    wardLandmarksGroup = svg.querySelector<SVGGElement>(".ce-ward-landmarks");
+    wardLandmarkElementsById = new Map(
+      Array.from(wardLandmarksGroup?.children ?? [], el => [
         (el.getAttribute("data-element") as string).slice("ward-".length),
         el as SVGGElement
       ])
@@ -729,17 +735,17 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
   function patchFaceRender(faceId: Id): void {
     const face = ctx.documents.documentState.mesh.faces[faceId];
     if (!face) return;
-    const path = ctx.faceElementsById.get(faceId);
+    const path = faceElementsById.get(faceId);
     if (path) path.setAttribute("class", faceClassName(face, ctx.interaction.selection.faceId === faceId));
     const svg = ctx.map.querySelector("svg");
     if (svg && ctx.documents.documentState.showElevationTint !== false)
       syncCellReliefFace(svg, ctx.documents.documentState.mesh, face);
-    ctx.wardLandmarkElementsById.get(faceId)?.remove();
-    ctx.wardLandmarkElementsById.delete(faceId);
+    wardLandmarkElementsById.get(faceId)?.remove();
+    wardLandmarkElementsById.delete(faceId);
     const landmark = renderFaceWardLandmark(ctx.documents.documentState.mesh, face, ctx.documents.documentState);
-    if (landmark && ctx.wardLandmarksGroup) {
-      ctx.wardLandmarksGroup.appendChild(landmark);
-      ctx.wardLandmarkElementsById.set(faceId, landmark as SVGGElement);
+    if (landmark && wardLandmarksGroup) {
+      wardLandmarksGroup.appendChild(landmark);
+      wardLandmarkElementsById.set(faceId, landmark as SVGGElement);
     }
   }
   function updateRoutePreview(): void {
@@ -787,7 +793,7 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
 
     if (ctx.interaction.selection.faceId) {
       const faceEl =
-        ctx.faceElementsById.get(ctx.interaction.selection.faceId) ??
+        faceElementsById.get(ctx.interaction.selection.faceId) ??
         svg.querySelector<SVGElement>(`[data-face="${ctx.interaction.selection.faceId}"]`);
       faceEl?.classList.add("ce-selected");
     }

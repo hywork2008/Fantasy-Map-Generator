@@ -11,7 +11,7 @@ import { createInspectorController } from "@/city-editor/controllers/inspector";
 import { createLayersController } from "@/city-editor/controllers/layers";
 import { createMapDisplayController } from "@/city-editor/controllers/mapDisplay";
 import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
-import { createSpatialIndexController } from "@/city-editor/controllers/spatialIndex";
+import { createSpatialIndexController, type SpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import { createBrushesController } from "@/city-editor/controllers/tools/brushes";
 import {
   aimBuilding,
@@ -292,40 +292,41 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   let languageHandoff = false;
   let syncCity3d = (): void => {};
   let resetCity3dCamera = (): void => {};
+  const documents = createDocumentsState(previous => {
+    if (previous) clearRenderDerivedCaches(previous);
+    documents.lastOutputDocInput = null;
+    documents.lastOutputDocResult = null;
+    scope.invalidate("import");
+    if (!generation.acceptingResult) generation.generationJob?.cancel();
+  });
+  const interaction = {} as InteractionState;
+  const generation = { acceptingResult: false } as GenerationState;
+  const display = {} as DisplayState;
+  const controls = createEditorControls(scope);
+  const spatialIndex: SpatialIndex = {
+    routeEdgesByGroup: new Map(),
+    routeGroupsByEdge: new Map(),
+    edgeIdsByVertex: new Map(),
+    faceBuckets: new Map(),
+    vertexBuckets: new Map(),
+    faceBucketSize: 0
+  };
   let editingController: ReturnType<typeof createEditingController> | undefined;
   function getEditingController() {
     if (!editingController)
       editingController = createEditingController({
-        get scope() {
-          return scope;
-        },
-        get documents() {
-          return documents;
-        },
-        get refresh() {
-          return refresh;
-        },
-        get generation() {
-          return generation;
-        },
-        get showNotice() {
-          return showNotice;
-        },
-        get clearGridEvo() {
-          return clearGridEvo;
-        },
-        get rememberFailureGenerationState() {
-          return rememberFailureGenerationState;
-        },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
+        scope,
+        documents,
+        refresh,
+        generation,
+        showNotice,
+        clearGridEvo,
+        rememberFailureGenerationState,
+        rebuildEditorIndexes,
         get stepStatus() {
           return stepStatus;
         },
-        get display() {
-          return display;
-        },
+        display,
         get size() {
           return size;
         },
@@ -335,12 +336,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         set syncStageUi(value) {
           syncStageUi = value;
         },
-        get syncGenerateControls() {
-          return syncGenerateControls;
-        },
-        get interaction() {
-          return interaction;
-        }
+        syncGenerateControls,
+        interaction
       });
     return editingController;
   }
@@ -348,92 +345,37 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getSpatialIndexController() {
     if (!spatialIndexController)
       spatialIndexController = createSpatialIndexController({
-        get edgeIdsByVertex() {
-          return edgeIdsByVertex;
-        },
-        set edgeIdsByVertex(value) {
-          edgeIdsByVertex = value;
-        },
-        get documents() {
-          return documents;
-        },
-        get routeEdgesByGroup() {
-          return routeEdgesByGroup;
-        },
-        set routeEdgesByGroup(value) {
-          routeEdgesByGroup = value;
-        },
-        get routeGroupsByEdge() {
-          return routeGroupsByEdge;
-        },
-        set routeGroupsByEdge(value) {
-          routeGroupsByEdge = value;
-        },
-        get faceBucketSize() {
-          return faceBucketSize;
-        },
-        set faceBucketSize(value) {
-          faceBucketSize = value;
-        },
-        get faceBuckets() {
-          return faceBuckets;
-        },
-        set faceBuckets(value) {
-          faceBuckets = value;
-        },
-        get vertexBuckets() {
-          return vertexBuckets;
-        },
-        set vertexBuckets(value) {
-          vertexBuckets = value;
-        }
+        spatialIndex,
+        documents
       });
     return spatialIndexController;
   }
   function panelEventContext() {
     return {
-      get scope() {
-        return scope;
-      },
+      scope,
       get landmarkSelect() {
         return landmarkSelect;
       },
-      get interaction() {
-        return interaction;
-      },
-      get refresh() {
-        return refresh;
-      },
+      interaction,
+      refresh,
       get landmarkAngle() {
         return landmarkAngle;
       },
-      get updateLandmarkPreview() {
-        return updateLandmarkPreview;
-      },
+      updateLandmarkPreview,
       get landmarkFile() {
         return landmarkFile;
       },
-      get documents() {
-        return documents;
-      },
-      get commit() {
-        return commit;
-      },
-      get showNotice() {
-        return showNotice;
-      },
+      documents,
+      commit,
+      showNotice,
       get shipSelect() {
         return shipSelect;
       },
       get shipSizeInput() {
         return shipSizeInput;
       },
-      get updateShipPreview() {
-        return updateShipPreview;
-      },
-      get updateBuildingPreview() {
-        return updateBuildingPreview;
-      },
+      updateShipPreview,
+      updateBuildingPreview,
       get shipAngle() {
         return shipAngle;
       },
@@ -452,24 +394,16 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       get showLabelsInput() {
         return showLabelsInput;
       },
-      get display() {
-        return display;
-      },
-      get redrawMap() {
-        return redrawMap;
-      },
+      display,
+      redrawMap,
       get brushSizeInput() {
         return brushSizeInput;
       },
       get brushSizeValue() {
         return brushSizeValue;
       },
-      get brushSizeText() {
-        return brushSizeText;
-      },
-      get updateWardBrushPreview() {
-        return updateWardBrushPreview;
-      },
+      brushSizeText,
+      updateWardBrushPreview,
       get eraseTargetInput() {
         return eraseTargetInput;
       },
@@ -479,24 +413,16 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       get junctionMaxGapValue() {
         return junctionMaxGapValue;
       },
-      get refreshJunctionGapScale() {
-        return refreshJunctionGapScale;
-      },
+      refreshJunctionGapScale,
       get gridEvoSlider() {
         return gridEvoSlider;
       },
-      get generation() {
-        return generation;
-      },
-      get syncGridEvoUi() {
-        return syncGridEvoUi;
-      },
+      generation,
+      syncGridEvoUi,
       get currentBuildingPatternSelect() {
         return currentBuildingPatternSelect;
       },
-      get syncGenerateControls() {
-        return syncGenerateControls;
-      },
+      syncGenerateControls,
       get historicalPeriodSelect() {
         return historicalPeriodSelect;
       },
@@ -533,9 +459,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       get urbanCoreModeSelect() {
         return urbanCoreModeSelect;
       },
-      get rerunLastStage() {
-        return rerunLastStage;
-      },
+      rerunLastStage,
       get walledShareInput() {
         return walledShareInput;
       },
@@ -569,36 +493,20 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       get seedInput() {
         return seedInput;
       },
-      get runCompleteGeneration() {
-        return runCompleteGeneration;
-      },
+      runCompleteGeneration,
       get map() {
         return map;
       },
-      get importMapFile() {
-        return importMapFile;
-      },
-      get hideWardBrushPreview() {
-        return hideWardBrushPreview;
-      },
-      get hideCircularWallPreview() {
-        return hideCircularWallPreview;
-      },
+      importMapFile,
+      hideWardBrushPreview,
+      hideCircularWallPreview,
       get finishDrag() {
         return finishDrag;
       },
-      get scheduleRedraw() {
-        return scheduleRedraw;
-      },
-      get updateViewport() {
-        return updateViewport;
-      },
-      get updateCircularWallPreview() {
-        return updateCircularWallPreview;
-      },
-      get refreshScaleBar() {
-        return refreshScaleBar;
-      }
+      scheduleRedraw,
+      updateViewport,
+      updateCircularWallPreview,
+      refreshScaleBar
     };
   }
 
@@ -609,18 +517,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get syncCity3d() {
           return syncCity3d;
         },
-        get scope() {
-          return scope;
-        },
-        get documents() {
-          return documents;
-        },
+        scope,
+        documents,
         get landmarkSelect() {
           return landmarkSelect;
         },
-        get interaction() {
-          return interaction;
-        },
+        interaction,
         get landmarkControls() {
           return landmarkControls;
         },
@@ -698,9 +600,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get blockMeshInput() {
           return blockMeshInput;
         },
-        get display() {
-          return display;
-        },
+        display,
         get gridLinesInput() {
           return gridLinesInput;
         },
@@ -716,9 +616,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get brushSizeValue() {
           return brushSizeValue;
         },
-        get brushSizeText() {
-          return brushSizeText;
-        },
+        brushSizeText,
         get junctionMaxGapInput() {
           return junctionMaxGapInput;
         },
@@ -728,42 +626,18 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get junctionMaxGapValue() {
           return junctionMaxGapValue;
         },
-        get hideWardBrushPreview() {
-          return hideWardBrushPreview;
-        },
-        get updateWardBrushPreview() {
-          return updateWardBrushPreview;
-        },
-        get hideCircularWallPreview() {
-          return hideCircularWallPreview;
-        },
-        get updateCircularWallPreview() {
-          return updateCircularWallPreview;
-        },
-        get renderInspector() {
-          return renderInspector;
-        },
-        get renderGroups() {
-          return renderGroups;
-        },
-        get renderHistory() {
-          return renderHistory;
-        },
+        hideWardBrushPreview,
+        updateWardBrushPreview,
+        hideCircularWallPreview,
+        updateCircularWallPreview,
+        renderInspector,
+        renderGroups,
+        renderHistory,
         get status() {
           return status;
         },
-        get redrawHandle() {
-          return redrawHandle;
-        },
-        set redrawHandle(value) {
-          redrawHandle = value;
-        },
-        get updateMeasureOverlay() {
-          return updateMeasureOverlay;
-        },
-        get generation() {
-          return generation;
-        },
+        updateMeasureOverlay,
+        generation,
         get failureDebugSummary() {
           return failureDebugSummary;
         },
@@ -773,30 +647,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get housingSummary() {
           return housingSummary;
         },
-        get faceElementsById() {
-          return faceElementsById;
-        },
-        set faceElementsById(value) {
-          faceElementsById = value;
-        },
-        get wardLandmarksGroup() {
-          return wardLandmarksGroup;
-        },
-        set wardLandmarksGroup(value) {
-          wardLandmarksGroup = value;
-        },
-        get wardLandmarkElementsById() {
-          return wardLandmarkElementsById;
-        },
-        set wardLandmarkElementsById(value) {
-          wardLandmarkElementsById = value;
-        },
-        get documentForOutput() {
-          return documentForOutput;
-        },
-        get gridOverlayForRender() {
-          return gridOverlayForRender;
-        },
+        documentForOutput,
+        gridOverlayForRender,
         get root() {
           return root;
         },
@@ -857,49 +709,22 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       });
     return mapDisplayController;
   }
-  const documents = createDocumentsState(previous => {
-    if (previous) clearRenderDerivedCaches(previous);
-    documents.lastOutputDocInput = null;
-    documents.lastOutputDocResult = null;
-    scope.invalidate("import");
-    if (!generation.acceptingResult) generation.generationJob?.cancel();
-  });
-  const interaction = {} as InteractionState;
-  const generation = { acceptingResult: false } as GenerationState;
-  const display = {} as DisplayState;
-  const controls = createEditorControls(scope);
   let inspectorController: ReturnType<typeof createInspectorController> | undefined;
   function getInspectorController() {
     if (!inspectorController)
       inspectorController = createInspectorController({
         controls,
-        get scope() {
-          return scope;
-        },
-        get commit() {
-          return commit;
-        },
-        get runContextAction() {
-          return runContextAction;
-        },
-        get showNotice() {
-          return showNotice;
-        },
-        get showContextMenuAt() {
-          return showContextMenuAt;
-        },
+        scope,
+        commit,
+        runContextAction,
+        showNotice,
+        showContextMenuAt,
         get inspector() {
           return inspector;
         },
-        get applySelection() {
-          return applySelection;
-        },
-        get preservedLandmarkLanes() {
-          return preservedLandmarkLanes;
-        },
-        get refresh() {
-          return refresh;
-        },
+        applySelection,
+        preservedLandmarkLanes,
+        refresh,
         documents,
         interaction
       });
@@ -910,48 +735,14 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     if (!historyController)
       historyController = createHistoryController({
         controls,
-        get historyListEl() {
-          return historyListEl;
-        },
-        set historyListEl(value) {
-          historyListEl = value;
-        },
-        get historyRows() {
-          return historyRows;
-        },
-        set historyRows(value) {
-          historyRows = value;
-        },
-        get scope() {
-          return scope;
-        },
+        scope,
         get historyPanel() {
           return historyPanel;
         },
-        get historyClearButton() {
-          return historyClearButton;
-        },
-        set historyClearButton(value) {
-          historyClearButton = value;
-        },
-        get rememberGenerationState() {
-          return rememberGenerationState;
-        },
-        get showNotice() {
-          return showNotice;
-        },
-        get refreshUiOnly() {
-          return refreshUiOnly;
-        },
-        get historySummaryEl() {
-          return historySummaryEl;
-        },
-        set historySummaryEl(value) {
-          historySummaryEl = value;
-        },
-        get restore() {
-          return restore;
-        },
+        rememberGenerationState,
+        showNotice,
+        refreshUiOnly,
+        restore,
         documents
       });
     return historyController;
@@ -961,21 +752,13 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     if (!layersController)
       layersController = createLayersController({
         controls,
-        get scope() {
-          return scope;
-        },
+        scope,
         get groups() {
           return groups;
         },
-        get refresh() {
-          return refresh;
-        },
-        get commit() {
-          return commit;
-        },
-        get showNotice() {
-          return showNotice;
-        },
+        refresh,
+        commit,
+        showNotice,
         documents,
         interaction
       });
@@ -987,15 +770,9 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       generationController = createGenerationController({
         root,
         resetCity3dCamera: () => resetCity3dCamera(),
-        get scope() {
-          return scope;
-        },
-        get rememberGenerationState() {
-          return rememberGenerationState;
-        },
-        get clearFailurePreview() {
-          return clearFailurePreview;
-        },
+        scope,
+        rememberGenerationState,
+        clearFailurePreview,
         get generationLog() {
           return generationLog;
         },
@@ -1008,21 +785,13 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get cancelGeneration() {
           return cancelGeneration;
         },
-        get appendGenerationException() {
-          return appendGenerationException;
-        },
+        appendGenerationException,
         get size() {
           return size;
         },
-        get showFailurePreview() {
-          return showFailurePreview;
-        },
-        get showNotice() {
-          return showNotice;
-        },
-        get documentForOutput() {
-          return documentForOutput;
-        },
+        showFailurePreview,
+        showNotice,
+        documentForOutput,
         get stepStatus() {
           return stepStatus;
         },
@@ -1032,18 +801,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         set syncStageUi(value) {
           syncStageUi = value;
         },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
-        get refresh() {
-          return refresh;
-        },
+        rebuildEditorIndexes,
+        refresh,
         get wallFallbackNotice() {
           return wallFallbackNotice;
         },
-        get redrawMap() {
-          return redrawMap;
-        },
+        redrawMap,
         get seedInput() {
           return seedInput;
         },
@@ -1136,24 +899,16 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get stepStatus() {
           return stepStatus;
         },
-        get clearGridEvo() {
-          return clearGridEvo;
-        },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
+        clearGridEvo,
+        rebuildEditorIndexes,
         get failureDebugSummary() {
           return failureDebugSummary;
         },
         get closeFailurePreview() {
           return closeFailurePreview;
         },
-        get refresh() {
-          return refresh;
-        },
-        get redrawMap() {
-          return redrawMap;
-        },
+        refresh,
+        redrawMap,
         get generationLog() {
           return generationLog;
         },
@@ -1172,27 +927,17 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get fixedApproachProvider() {
           return fixedApproachProvider;
         },
-        get scope() {
-          return scope;
-        },
-        get showNotice() {
-          return showNotice;
-        },
+        scope,
+        showNotice,
         get generationLog() {
           return generationLog;
         },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
+        rebuildEditorIndexes,
         get stepStatus() {
           return stepStatus;
         },
-        get syncGenerateControls() {
-          return syncGenerateControls;
-        },
-        get clearGridEvo() {
-          return clearGridEvo;
-        },
+        syncGenerateControls,
+        clearGridEvo,
         get size() {
           return size;
         },
@@ -1214,12 +959,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get failureDebugInput() {
           return failureDebugInput;
         },
-        get runCompleteGeneration() {
-          return runCompleteGeneration;
-        },
-        get runGenerationStage() {
-          return runGenerationStage;
-        },
+        runCompleteGeneration,
+        runGenerationStage,
         get syncStageUi() {
           return syncStageUi;
         },
@@ -1234,12 +975,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getGridPreviewController() {
     if (!gridPreviewController)
       gridPreviewController = createGridPreviewController({
-        get showNotice() {
-          return showNotice;
-        },
-        get redrawMap() {
-          return redrawMap;
-        },
+        showNotice,
+        redrawMap,
         get gridEvoSlider() {
           return gridEvoSlider;
         },
@@ -1264,12 +1001,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get stepStatus() {
           return stepStatus;
         },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
-        get refresh() {
-          return refresh;
-        },
+        rebuildEditorIndexes,
+        refresh,
         documents,
         interaction,
         generation,
@@ -1281,30 +1014,13 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getBrushesController() {
     if (!brushesController)
       brushesController = createBrushesController({
-        get faceAtPoint() {
-          return faceAtPoint;
-        },
-        get faceBucketSize() {
-          return faceBucketSize;
-        },
-        set faceBucketSize(value) {
-          faceBucketSize = value;
-        },
-        get faceBuckets() {
-          return faceBuckets;
-        },
-        set faceBuckets(value) {
-          faceBuckets = value;
-        },
+        spatialIndex,
+        faceAtPoint,
         get map() {
           return map;
         },
-        get patchFaceRender() {
-          return patchFaceRender;
-        },
-        get scheduleRedraw() {
-          return scheduleRedraw;
-        },
+        patchFaceRender,
+        scheduleRedraw,
         get syncCity3d() {
           return syncCity3d;
         },
@@ -1320,9 +1036,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         get circularWallPreview() {
           return circularWallPreview;
         },
-        get localPoint() {
-          return localPoint;
-        },
+        localPoint,
         documents,
         interaction,
         display
@@ -1333,38 +1047,13 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getRoutesController() {
     if (!routesController)
       routesController = createRoutesController({
-        get commit() {
-          return commit;
-        },
-        get scheduleRedraw() {
-          return scheduleRedraw;
-        },
-        get rememberFailureGenerationState() {
-          return rememberFailureGenerationState;
-        },
-        get rebuildEditorIndexes() {
-          return rebuildEditorIndexes;
-        },
-        get edgeIdsByVertex() {
-          return edgeIdsByVertex;
-        },
-        set edgeIdsByVertex(value) {
-          edgeIdsByVertex = value;
-        },
+        spatialIndex,
+        commit,
+        scheduleRedraw,
+        rememberFailureGenerationState,
+        rebuildEditorIndexes,
         get map() {
           return map;
-        },
-        get routeGroupsByEdge() {
-          return routeGroupsByEdge;
-        },
-        set routeGroupsByEdge(value) {
-          routeGroupsByEdge = value;
-        },
-        get routeEdgesByGroup() {
-          return routeEdgesByGroup;
-        },
-        set routeEdgesByGroup(value) {
-          routeEdgesByGroup = value;
         },
         documents,
         interaction,
@@ -1376,48 +1065,15 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function getSelectionController() {
     if (!selectionController)
       selectionController = createSelectionController({
+        spatialIndex,
         get map() {
           return map;
         },
-        get faceBucketSize() {
-          return faceBucketSize;
-        },
-        set faceBucketSize(value) {
-          faceBucketSize = value;
-        },
-        get vertexBuckets() {
-          return vertexBuckets;
-        },
-        set vertexBuckets(value) {
-          vertexBuckets = value;
-        },
-        get edgeIdsByVertex() {
-          return edgeIdsByVertex;
-        },
-        set edgeIdsByVertex(value) {
-          edgeIdsByVertex = value;
-        },
-        get faceBuckets() {
-          return faceBuckets;
-        },
-        set faceBuckets(value) {
-          faceBuckets = value;
-        },
-        get routeAtEvent() {
-          return routeAtEvent;
-        },
-        get updateHoverOverlay() {
-          return updateHoverOverlay;
-        },
-        get patchSelectionRender() {
-          return patchSelectionRender;
-        },
-        get redrawMap() {
-          return redrawMap;
-        },
-        get refreshUiOnly() {
-          return refreshUiOnly;
-        },
+        routeAtEvent,
+        updateHoverOverlay,
+        patchSelectionRender,
+        redrawMap,
+        refreshUiOnly,
         documents,
         interaction,
         display
@@ -1429,21 +1085,13 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     if (!contextMenuController)
       contextMenuController = createContextMenuController({
         controls,
-        get commit() {
-          return commit;
-        },
-        get showNotice() {
-          return showNotice;
-        },
-        get scope() {
-          return scope;
-        },
+        commit,
+        showNotice,
+        scope,
         get contextMenu() {
           return contextMenu;
         },
-        get updateHoverOverlay() {
-          return updateHoverOverlay;
-        },
+        updateHoverOverlay,
         get map() {
           return map;
         },
@@ -1726,28 +1374,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     Object.assign(display, retainedLanguage.display);
     Object.assign(interaction, retainedLanguage.interaction);
   }
-  let routeEdgesByGroup = new Map<Id, Id[]>();
-  let routeGroupsByEdge = new Map<Id, Id[]>();
-  let edgeIdsByVertex = new Map<Id, Id[]>();
-  let faceBuckets = new Map<string, Id[]>();
-  let vertexBuckets = new Map<string, Id[]>();
-  let faceBucketSize = documents.documentState.frame.blockSizeMeters * 2;
-  // Coalesce the map redraws that fire on every pointermove (pan, vertex drag,
-  // paint, route stroke) into one repaint per animation frame. A full
-  // renderEditorSvg() pass rebuilds thousands of nodes on a Medium/Large grid.
-  let redrawHandle = 0;
-  // renderHistory() reuses these row nodes across calls instead of rebuilding
-  // the whole list every edit (see renderHistory for why).
-  let historyListEl: HTMLDivElement | null = null;
-  let historySummaryEl: HTMLElement | null = null;
-  let historyClearButton: HTMLButtonElement | null = null;
-  let historyRows: HTMLButtonElement[] = [];
-  // Rebuilt every full redrawMap() pass; patchFaceRender() uses these to
-  // update one face's <path>/landmark in place after a ward/sea paint,
-  // instead of a full renderEditorSvg() pass over the whole mesh.
-  let faceElementsById = new Map<Id, SVGPathElement>();
-  let wardLandmarkElementsById = new Map<Id, SVGGElement>();
-  let wardLandmarksGroup: SVGGElement | null = null;
+  spatialIndex.faceBucketSize = documents.documentState.frame.blockSizeMeters * 2;
 
   const canvas = div("ce-canvas");
   canvas.append(
@@ -1799,113 +1426,43 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     contextMenu
   );
   bindPointerDown({
-    get scope() {
-      return scope;
-    },
-    get contextMenu() {
-      return contextMenu;
-    },
-    get map() {
-      return map;
-    },
-    get hideContextMenu() {
-      return hideContextMenu;
-    },
-    get flushRedraw() {
-      return flushRedraw;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get localPoint() {
-      return localPoint;
-    },
-    get documents() {
-      return documents;
-    },
-    get updateCircularWallPreview() {
-      return updateCircularWallPreview;
-    },
-    get canPaintAtPoint() {
-      return canPaintAtPoint;
-    },
-    get paintCellsAtPoint() {
-      return paintCellsAtPoint;
-    },
-    get optimizeJunctionsAtPoint() {
-      return optimizeJunctionsAtPoint;
-    },
-    get closestMeshEdgeId() {
-      return closestMeshEdgeId;
-    },
-    get routeEndpointOnEdge() {
-      return routeEndpointOnEdge;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get closestVertexId() {
-      return closestVertexId;
-    },
-    get routeHitRadius() {
-      return routeHitRadius;
-    },
-    get routeAtEvent() {
-      return routeAtEvent;
-    }
+    scope,
+    contextMenu,
+    map,
+    hideContextMenu,
+    flushRedraw,
+    interaction,
+    localPoint,
+    documents,
+    updateCircularWallPreview,
+    canPaintAtPoint,
+    paintCellsAtPoint,
+    optimizeJunctionsAtPoint,
+    closestMeshEdgeId,
+    routeEndpointOnEdge,
+    refresh,
+    closestVertexId,
+    routeHitRadius,
+    routeAtEvent
   });
   bindMapContext({
-    get scope() {
-      return scope;
-    },
-    get contextMenu() {
-      return contextMenu;
-    },
-    get map() {
-      return map;
-    },
-    get flushRedraw() {
-      return flushRedraw;
-    },
-    get documents() {
-      return documents;
-    },
-    get localPoint() {
-      return localPoint;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get faceAtPoint() {
-      return faceAtPoint;
-    },
-    get closestVertexId() {
-      return closestVertexId;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get runContextAction() {
-      return runContextAction;
-    },
-    get closestGroupEdgeId() {
-      return closestGroupEdgeId;
-    },
-    get localPointAt() {
-      return localPointAt;
-    },
-    get setDistanceFromHere() {
-      return setDistanceFromHere;
-    },
-    get setDistanceToHere() {
-      return setDistanceToHere;
-    },
-    get clearMeasurement() {
-      return clearMeasurement;
-    },
-    get showContextMenu() {
-      return showContextMenu;
-    }
+    scope,
+    contextMenu,
+    map,
+    flushRedraw,
+    documents,
+    localPoint,
+    interaction,
+    faceAtPoint,
+    closestVertexId,
+    refresh,
+    runContextAction,
+    closestGroupEdgeId,
+    localPointAt,
+    setDistanceFromHere,
+    setDistanceToHere,
+    clearMeasurement,
+    showContextMenu
   });
 
   const toolButtons = new Map<Tool, HTMLButtonElement>();
@@ -2107,111 +1664,43 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     gridEvoAdoptButton,
     gridEvoControls
   } = buildDocumentPanel({
-    get select() {
-      return select;
-    },
-    get panelEventContext() {
-      return panelEventContext;
-    },
-    get rangeInput() {
-      return rangeInput;
-    },
-    get label() {
-      return label;
-    },
-    get documents() {
-      return documents;
-    },
-    get makeIconButton() {
-      return makeIconButton;
-    },
-    get generation() {
-      return generation;
-    },
-    get importedFrame() {
-      return importedFrame;
-    },
-    get fixedApproachProvider() {
-      return fixedApproachProvider;
-    },
-    get generationLog() {
-      return generationLog;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get display() {
-      return display;
-    },
+    select,
+    panelEventContext,
+    rangeInput,
+    label,
+    documents,
+    makeIconButton,
+    generation,
+    importedFrame,
+    fixedApproachProvider,
+    generationLog,
+    interaction,
+    display,
     get stepStatus() {
       return stepStatus;
     },
-    get clearGridEvo() {
-      return clearGridEvo;
-    },
-    get clearMeasurement() {
-      return clearMeasurement;
-    },
-    get rebuildEditorIndexes() {
-      return rebuildEditorIndexes;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get restore() {
-      return restore;
-    },
-    get showNotice() {
-      return showNotice;
-    },
-    get documentForOutput() {
-      return documentForOutput;
-    },
-    get importDocument() {
-      return importDocument;
-    },
-    get numberInput() {
-      return numberInput;
-    },
-    get brushSizeText() {
-      return brushSizeText;
-    },
-    get commit() {
-      return commit;
-    },
-    get toolbar() {
-      return toolbar;
-    },
-    get divider() {
-      return divider;
-    },
-    get paintGrid() {
-      return paintGrid;
-    },
-    get scope() {
-      return scope;
-    },
-    get runGridEvo() {
-      return runGridEvo;
-    },
-    get makeButton() {
-      return makeButton;
-    },
-    get stepGridEvo() {
-      return stepGridEvo;
-    },
-    get checkbox() {
-      return checkbox;
-    },
-    get redrawMap() {
-      return redrawMap;
-    },
-    get toggleLabel() {
-      return toggleLabel;
-    },
-    get adoptGridEvo() {
-      return adoptGridEvo;
-    }
+    clearGridEvo,
+    clearMeasurement,
+    rebuildEditorIndexes,
+    refresh,
+    restore,
+    showNotice,
+    documentForOutput,
+    importDocument,
+    numberInput,
+    brushSizeText,
+    commit,
+    toolbar,
+    divider,
+    paintGrid,
+    scope,
+    runGridEvo,
+    makeButton,
+    stepGridEvo,
+    checkbox,
+    redrawMap,
+    toggleLabel,
+    adoptGridEvo
   });
 
   // Stages of "New city" that no drawing tool reproduces, applied to the live edits.
@@ -2337,99 +1826,43 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   } = buildGenerationPanel({
     openVectorDocument,
     restoringSession: !!retainedLanguage,
-    get select() {
-      return select;
-    },
+    select,
     get syncCity3d() {
       return syncCity3d;
     },
-    get documents() {
-      return documents;
-    },
-    get panelEventContext() {
-      return panelEventContext;
-    },
-    get documentPanel() {
-      return documentPanel;
-    },
-    get sizeLabel() {
-      return sizeLabel;
-    },
-    get gridKindLabel() {
-      return gridKindLabel;
-    },
-    get hexSizeLabel() {
-      return hexSizeLabel;
-    },
-    get documentActions() {
-      return documentActions;
-    },
-    get label() {
-      return label;
-    },
-    get scaleInput() {
-      return scaleInput;
-    },
-    get smoothingModeInput() {
-      return smoothingModeInput;
-    },
-    get divider() {
-      return divider;
-    },
-    get gridEvoControls() {
-      return gridEvoControls;
-    },
-    get syncGridEvoUi() {
-      return syncGridEvoUi;
-    },
-    get generation() {
-      return generation;
-    },
-    get checkbox() {
-      return checkbox;
-    },
-    get toggleLabel() {
-      return toggleLabel;
-    },
-    get makeIconButton() {
-      return makeIconButton;
-    },
+    documents,
+    panelEventContext,
+    documentPanel,
+    sizeLabel,
+    gridKindLabel,
+    hexSizeLabel,
+    documentActions,
+    label,
+    scaleInput,
+    smoothingModeInput,
+    divider,
+    gridEvoControls,
+    syncGridEvoUi,
+    generation,
+    checkbox,
+    toggleLabel,
+    makeIconButton,
     get syncStageUi() {
       return syncStageUi;
     },
     set syncStageUi(value) {
       syncStageUi = value;
     },
-    get runGenerationStage() {
-      return runGenerationStage;
-    },
-    get numberInput() {
-      return numberInput;
-    },
-    get runStep() {
-      return runStep;
-    },
-    get display() {
-      return display;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get redrawMap() {
-      return redrawMap;
-    },
-    get makeButton() {
-      return makeButton;
-    },
-    get applyStandaloneSite() {
-      return applyStandaloneSite;
-    },
-    get copyShareLink() {
-      return copyShareLink;
-    }
+    runGenerationStage,
+    numberInput,
+    runStep,
+    display,
+    interaction,
+    refresh,
+    redrawMap,
+    makeButton,
+    applyStandaloneSite,
+    copyShareLink
   });
 
   const moatInputs = new Map<"town" | "castle", HTMLInputElement>();
@@ -3149,222 +2582,84 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   mountOperationHelp(root, scope, () => generation.generateSettings);
 
   bindPointerMove({
-    get scope() {
-      return scope;
-    },
-    get map() {
-      return map;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get localPoint() {
-      return localPoint;
-    },
-    get documents() {
-      return documents;
-    },
-    get scheduleRedraw() {
-      return scheduleRedraw;
-    },
-    get updateLandmarkPreview() {
-      return updateLandmarkPreview;
-    },
-    get updateShipPreview() {
-      return updateShipPreview;
-    },
-    get updateBuildingPreview() {
-      return updateBuildingPreview;
-    },
-    get updateWayPreview() {
-      return updateWayPreview;
-    },
-    get updateLedgerPreview() {
-      return updateLedgerPreview;
-    },
-    get updateCircularWallPreview() {
-      return updateCircularWallPreview;
-    },
-    get updateWardBrushPreview() {
-      return updateWardBrushPreview;
-    },
-    get paintCellsAtPoint() {
-      return paintCellsAtPoint;
-    },
-    get optimizeJunctionsAtPoint() {
-      return optimizeJunctionsAtPoint;
-    },
-    get extendRouteStroke() {
-      return extendRouteStroke;
-    },
-    get faceAtPoint() {
-      return faceAtPoint;
-    },
-    get updateRoutePreview() {
-      return updateRoutePreview;
-    },
-    get generation() {
-      return generation;
-    },
-    get closestMergeCandidate() {
-      return closestMergeCandidate;
-    },
-    get updateHover() {
-      return updateHover;
-    },
-    get localPointAt() {
-      return localPointAt;
-    },
-    get display() {
-      return display;
-    },
-    get updateViewport() {
-      return updateViewport;
-    }
+    scope,
+    map,
+    interaction,
+    localPoint,
+    documents,
+    scheduleRedraw,
+    updateLandmarkPreview,
+    updateShipPreview,
+    updateBuildingPreview,
+    updateWayPreview,
+    updateLedgerPreview,
+    updateCircularWallPreview,
+    updateWardBrushPreview,
+    paintCellsAtPoint,
+    optimizeJunctionsAtPoint,
+    extendRouteStroke,
+    faceAtPoint,
+    updateRoutePreview,
+    generation,
+    closestMergeCandidate,
+    updateHover,
+    localPointAt,
+    display,
+    updateViewport
   });
 
   const { finishDrag } = createDragCompletionController({
-    get interaction() {
-      return interaction;
-    },
-    get map() {
-      return map;
-    },
-    get commit() {
-      return commit;
-    },
-    get documents() {
-      return documents;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get updateRoutePreview() {
-      return updateRoutePreview;
-    },
-    get rememberFailureGenerationState() {
-      return rememberFailureGenerationState;
-    },
-    get rebuildEditorIndexes() {
-      return rebuildEditorIndexes;
-    },
-    get paintHistoryLabel() {
-      return paintHistoryLabel;
-    },
-    get showNotice() {
-      return showNotice;
-    },
-    get finishRouteStroke() {
-      return finishRouteStroke;
-    },
-    get localPoint() {
-      return localPoint;
-    },
-    get routeAtEvent() {
-      return routeAtEvent;
-    },
-    get refreshUiOnly() {
-      return refreshUiOnly;
-    }
+    interaction,
+    map,
+    commit,
+    documents,
+    refresh,
+    updateRoutePreview,
+    rememberFailureGenerationState,
+    rebuildEditorIndexes,
+    paintHistoryLabel,
+    showNotice,
+    finishRouteStroke,
+    localPoint,
+    routeAtEvent,
+    refreshUiOnly
   });
 
   bindMapClick({
-    get scope() {
-      return scope;
-    },
-    get map() {
-      return map;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get documents() {
-      return documents;
-    },
-    get localPoint() {
-      return localPoint;
-    },
-    get selectedLandmarkAsset() {
-      return selectedLandmarkAsset;
-    },
-    get showNotice() {
-      return showNotice;
-    },
-    get preservedLandmarkLanes() {
-      return preservedLandmarkLanes;
-    },
-    get commit() {
-      return commit;
-    },
-    get routeAtEvent() {
-      return routeAtEvent;
-    },
-    get applySelection() {
-      return applySelection;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get appendSelectedRiverVertex() {
-      return appendSelectedRiverVertex;
-    },
-    get appendSelectedEdge() {
-      return appendSelectedEdge;
-    }
+    scope,
+    map,
+    interaction,
+    documents,
+    localPoint,
+    selectedLandmarkAsset,
+    showNotice,
+    preservedLandmarkLanes,
+    commit,
+    routeAtEvent,
+    applySelection,
+    refresh,
+    appendSelectedRiverVertex,
+    appendSelectedEdge
   });
 
   bindKeyboard({
-    get scope() {
-      return scope;
-    },
-    get generation() {
-      return generation;
-    },
-    get interaction() {
-      return interaction;
-    },
-    get restore() {
-      return restore;
-    },
-    get documents() {
-      return documents;
-    },
-    get clearFailurePreview() {
-      return clearFailurePreview;
-    },
-    get finishButton() {
-      return finishButton;
-    },
-    get hideContextMenu() {
-      return hideContextMenu;
-    },
-    get clearMeasurement() {
-      return clearMeasurement;
-    },
-    get refresh() {
-      return refresh;
-    },
-    get contextMenu() {
-      return contextMenu;
-    },
-    get refreshScaleBar() {
-      return refreshScaleBar;
-    },
-    get updateBuildingPreview() {
-      return updateBuildingPreview;
-    },
-    get updateWayPreview() {
-      return updateWayPreview;
-    },
-    get finishWay() {
-      return finishWay;
-    },
-    get updateLedgerPreview() {
-      return updateLedgerPreview;
-    },
-    get finishLedger() {
-      return finishLedger;
-    }
+    scope,
+    generation,
+    interaction,
+    restore,
+    documents,
+    clearFailurePreview,
+    finishButton,
+    hideContextMenu,
+    clearMeasurement,
+    refresh,
+    contextMenu,
+    refreshScaleBar,
+    updateBuildingPreview,
+    updateWayPreview,
+    finishWay,
+    updateLedgerPreview,
+    finishLedger
   });
 
   bindMapAuxiliary(panelEventContext());

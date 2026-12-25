@@ -1,4 +1,5 @@
 import { circleIntersectsPolygon, pointToSegmentDistance } from "@/city-editor/controllers/editorGeometry";
+import type { SpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
 import { removeEdgesFromGroups } from "@/city-editor/generators/features";
 import { polygonCentroid } from "@/city-editor/generators/geom";
@@ -11,9 +12,8 @@ import { editorText } from "@/i18n/editorMessages";
 import { isBrushTool } from "./toolTypes";
 
 export interface BrushesContext {
+  spatialIndex: Pick<SpatialIndex, "faceBucketSize" | "faceBuckets">;
   faceAtPoint: (point: Point) => Id | null;
-  faceBucketSize: number;
-  faceBuckets: Map<string, string[]>;
   map: HTMLDivElement;
   patchFaceRender: (faceId: Id) => void;
   scheduleRedraw: () => void;
@@ -60,13 +60,13 @@ export function createBrushesController(ctx: BrushesContext) {
       return faceId ? [faceId] : [];
     }
     const faceIds = new Set<Id>();
-    const minX = Math.floor((center[0] - radius) / ctx.faceBucketSize);
-    const maxX = Math.floor((center[0] + radius) / ctx.faceBucketSize);
-    const minY = Math.floor((center[1] - radius) / ctx.faceBucketSize);
-    const maxY = Math.floor((center[1] + radius) / ctx.faceBucketSize);
+    const minX = Math.floor((center[0] - radius) / ctx.spatialIndex.faceBucketSize);
+    const maxX = Math.floor((center[0] + radius) / ctx.spatialIndex.faceBucketSize);
+    const minY = Math.floor((center[1] - radius) / ctx.spatialIndex.faceBucketSize);
+    const maxY = Math.floor((center[1] + radius) / ctx.spatialIndex.faceBucketSize);
     for (let x = minX; x <= maxX; x++) {
       for (let y = minY; y <= maxY; y++) {
-        for (const faceId of ctx.faceBuckets.get(`${x},${y}`) ?? []) faceIds.add(faceId);
+        for (const faceId of ctx.spatialIndex.faceBuckets.get(`${x},${y}`) ?? []) faceIds.add(faceId);
       }
     }
     return [...faceIds].filter(faceId => {
