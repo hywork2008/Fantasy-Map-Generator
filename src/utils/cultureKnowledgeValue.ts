@@ -21,7 +21,7 @@ export const KNOWLEDGE_VALUE_PRIOR: Record<CultureType, number> = {
   Hunting: 0.28,
   Nomadic: 0.22,
   // Added 2026-08-23 alongside docs/plan/modern-urban-water-treatment-and-governance.md's culture
-  // additions (cultures-generator.ts's defineCultureType). Desert/Marsh keep the same "settled
+  // additions (cultures/cultureType.ts's defineCultureType). Desert/Marsh keep the same "settled
   // trade/agrarian culture" range as River/Lake, since oasis caravan hubs and delta farming both
   // historically produced literate administrative centers. Industrial/Colonial trend high:
   // engineering culture and imported institutions respectively.
@@ -54,7 +54,7 @@ function gaussianSample(mean: number, deviation: number, rng: () => number): num
 
 /**
  * Rolls a fresh knowledgeValue for a culture of the given type. Called once per culture at
- * generation time (cultures-generator.ts) and to hydrate legacy saves/locked cultures missing
+ * generation time (cultures/culturePlacement.ts) and to hydrate legacy saves/locked cultures missing
  * the field.
  */
 export function rollCultureKnowledgeValue(type: CultureType | undefined, rng: () => number = Math.random): number {

@@ -626,7 +626,7 @@ function recreateStates(): State[] | null {
     const capitalBiome = worldContext.pack.cells.biomeCode[capital.cell];
     // "Desert" (2026-08-23, docs/plan/modern-urban-water-treatment-and-governance.md) split off
     // of Nomadic — check it first so a manually-placed capital on desert biome doesn't fall into
-    // the steppe-pastoralist branch, mirroring cultures-generator.ts's defineCultureType.
+    // the steppe-pastoralist branch, mirroring cultures/cultureType.ts's defineCultureType.
     const isDesertCell = isDesertBiome(worldContext.biomesData, capitalBiome);
     const nomadic = !isDesertCell && isNomadicBiome(worldContext.biomesData, capitalBiome);
     const cultureType = worldContext.pack.cultures[culture!].type;

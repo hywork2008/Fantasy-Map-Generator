@@ -64,7 +64,7 @@ export interface SettingValues {
   romanceDiversityUniqueOffset: boolean;
   /**
    * Debug/override generation option (docs/plan/modern-urban-water-treatment-and-governance.md
-   * §11.2/§19): when enabled, cultures-generator.ts's `defineCultureType` skips its normal
+   * §11.2/§19): when enabled, cultures/cultureType.ts's `defineCultureType` skips its normal
    * terrain/era/probability-based decision entirely and assigns every culture on the map
    * `CultureType: "Industrial"` — the single highest `modernizationAffinity` prior (0.85, §11.3),
    * guaranteeing Industrial-culture nations (and the generation-time water/sewer infrastructure

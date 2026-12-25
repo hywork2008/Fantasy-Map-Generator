@@ -35,8 +35,8 @@ import type { Culture, CultureType } from "@/types/models";
  * - Colonial (0.7): infrastructure standards transplanted from the metropole rather than
  *   organically grown, so nominally high — see the doc's own caveat that this can be uneven
  *   across a colonial city's quarters, which this single scalar does not capture.
- * - Industrial (0.85): the archetype this whole roadmap exists to serve — see cultures-
- *   generator.ts's defineCultureType for its era gate.
+ * - Industrial (0.85): the archetype this whole roadmap exists to serve — see
+ *   cultures/cultureType.ts's defineCultureType for its era gate.
  */
 export const MODERNIZATION_AFFINITY_PRIOR: Record<CultureType, number> = {
   Generic: 0.4,
@@ -75,7 +75,7 @@ function gaussianSample(mean: number, deviation: number, rng: () => number): num
 
 /**
  * Rolls a fresh modernizationAffinity for a culture of the given type. Called once per culture at
- * generation time (cultures-generator.ts) and to hydrate legacy saves/locked cultures missing
+ * generation time (cultures/culturePlacement.ts) and to hydrate legacy saves/locked cultures missing
  * the field.
  */
 export function rollCultureModernizationAffinity(

@@ -5,10 +5,10 @@ import type { Point } from "lineclip";
  * docs/plan/modern-urban-water-treatment-and-governance.md) extend the original geography-driven
  * set: "Desert" splits arid oasis/caravan settlement off of "Nomadic" (both used to share the
  * biome's "nomadic" tag, forcing every desert cell into steppe-pastoralist behavior even next to
- * a river or harbor — see cultures-generator.ts's defineCultureType), "Marsh" splits coastal
+ * a river or harbor — see cultures/cultureType.ts's defineCultureType), "Marsh" splits coastal
  * delta/polder farmers off of "Hunting" (which otherwise lumps them in with inland swamp
  * foragers), and "Industrial"/"Colonial" are era-gated archetypes that can only appear once
- * `historicalPeriod` is late enough — see cultures-generator.ts's defineCultureType for the exact
+ * `historicalPeriod` is late enough — see cultures/cultureType.ts's defineCultureType for the exact
  * gates. None of these change the meaning of the pre-existing seven values.
  */
 export const CULTURE_TYPES = [

@@ -80,7 +80,7 @@ function clamp01(value: number): number {
 
 /**
  * §4's Stage B ("slow sand filtration…first half of era 5") — the earliest era any modern treatment can appear,
- * matching cultures-generator.ts's "Industrial" culture-type era gate (steamEra+). This is the
+ * matching cultures/cultureType.ts's "Industrial" culture-type era gate (steamEra+). This is the
  * OUTER gate for the whole ladder; each ladder's Tier 1→2/2→3 steps (Phase 4/5) add their own
  * per-State gates on top, since a blanket era string can't express "this particular State's
  * chemistry/engineering".
