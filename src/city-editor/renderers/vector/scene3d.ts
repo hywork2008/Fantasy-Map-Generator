@@ -47,7 +47,7 @@ import { treeSeason } from "@/city3d/treeSeason";
 import { fabricDoorFrontage } from "./fabricDoors";
 import { createVectorLandscapeTrees } from "./landscapeTrees";
 import { STONE_COLOR } from "./reliefYards";
-import type { VectorRenderData, VectorRenderSurface } from "./renderData";
+import type { VectorRenderData, VectorRenderSurface } from "./renderDataTypes";
 import { placedStreetHouseSides, streetHouseSideNeighbours } from "./streetHouseSides";
 import { projectTerrainGeometry } from "./terrainGeometry";
 import { villageWorkshop3d } from "./villageHouses";

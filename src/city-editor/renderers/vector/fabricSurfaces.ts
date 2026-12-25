@@ -1,0 +1,242 @@
+import { lotMassing, massingContext } from "@/city-editor/generators/buildingMassing";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { alignTerraceRoofs } from "@/city-editor/generators/terraceRoofs";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import {
+  cellHouseCount,
+  cellHouseRing,
+  fabricHouseId,
+  unpackLine,
+  unpackPoints
+} from "@/city-editor/generators/vector/fabric/pack";
+import { vectorSiteBiome } from "@/city-editor/generators/vector/generation/housingCulture";
+import { vectorHouseHeightKey, vectorHousingHeights } from "@/city-editor/generators/vector/generation/housingHeights";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { EXPOSURE_MAX_METERS } from "@/city-editor/generators/vector/terrain";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorFabricLines } from "@/city-editor/types/vector/fabric";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
+import type { DrawnTerrain } from "./finishedGround";
+import { vectorHouseAppearance } from "./houseAppearance";
+import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, treeCrowns } from "./plotSurfaces";
+import type { VectorRenderSurface } from "./renderDataTypes";
+import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
+import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
+
+/** Storey height of generated houses. */
+export const FABRIC_STOREY_METERS = 3.2;
+
+/** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
+export function addFabricSurfaces({
+  doc,
+  terrain,
+  placer: { surfaces, entrances, streetLevel, reachedFloor, plinth, add },
+  frame,
+  center,
+  extent,
+  houses: drawHouses,
+  warnings,
+  yardTrees
+}: {
+  doc: VectorCityDocument;
+  terrain: DrawnTerrain;
+  placer: SurfacePlacer;
+  frame: VectorPolygon;
+  center: Point;
+  extent: number;
+  /** Whether the drawn stage has its houses. */
+  houses: boolean;
+  warnings: string[];
+  yardTrees: VectorLandscapeTree[];
+}): void {
+  if (!doc.fabric) return;
+  const withinFrame = (ring: Point[]) =>
+    ring.every(
+      p =>
+        p[0] > center[0] - extent / 2 &&
+        p[0] < center[0] + extent / 2 &&
+        p[1] > center[1] - extent / 2 &&
+        p[1] < center[1] + extent / 2
+    ); // Streets of a district and lanes of a street block are drawn as one surface: their union, because lines
+  // overlap at every junction. A union over the clipping budget falls back to one surface per line.
+  const surface = (id: string, points: Point[], widthMeters: number): VectorPolygon | undefined => {
+    try {
+      const path: VectorPath = {
+        id,
+        revision: 0,
+        role: "road",
+        origin: "automatic",
+        editPolicy: "editable",
+        source: curveSource(points, "polyline", false),
+        width: { leftMeters: widthMeters / 2, rightMeters: widthMeters / 2, stations: [] }
+      };
+      return pathSurface(path);
+    } catch {
+      warnings.push(`fabric-line:${id}`);
+      return undefined;
+    }
+  };
+  const road = (id: string, polygons: VectorPolygon[]) =>
+    add({ id, kind: "road", polygons, color: "#c7ae84", heightMeters: 0.04, elevationMeters: 0.02 });
+  const lines = (
+    owner: string,
+    kind: "s" | "l",
+    packed: VectorFabricLines,
+    origin: Point,
+    detached: { index: number }[] = []
+  ) => {
+    const parts: [string, VectorPolygon][] = [];
+    for (let i = 0; i < packed.widths.length; i++) {
+      // A line moved to a `VectorPath` is drawn as that path.
+      if (detached.some(l => l.index === i)) continue;
+      const id = `${owner}~${kind}${i}`,
+        polygon = surface(id, unpackLine(packed, i, origin), packed.widths[i]);
+      if (polygon) parts.push([id, polygon]);
+    }
+    if (!parts.length) return;
+    try {
+      road(
+        `${owner}~${kind}`,
+        regionBoolean(
+          parts.map(p => p[1]),
+          [],
+          "union",
+          false
+        )
+      );
+    } catch {
+      for (const [id, polygon] of parts) road(id, [polygon]);
+    }
+  };
+  // The mesh editor's massing rules read the period, climate and culture of the FMG burg.
+  const descriptor = doc.site?.descriptor,
+    massing = massingContext({
+      period: doc.context.historicalPeriod,
+      // A standalone town's chosen biome too (P9j-3), as the mesh editor's massing reads the city's biome.
+      biome: descriptor?.biome ?? (vectorSiteBiome(descriptor, doc.context.requestedSettings) as BurgSiteBiome),
+      civilization: descriptor?.civilization,
+      seed: doc.recipe.seed
+    }),
+    heights = vectorHousingHeights(doc),
+    appearance = vectorHouseAppearance(doc),
+    // A roadside village draws its single-storey buildings with the Opus village models (plan V4).
+    villageProfile = doc.urban?.settings.plotFabric === "burgage-village" ? vectorVillageProfile(doc) : undefined;
+  for (const district of Object.values(doc.fabric.districts))
+    lines(district.id, "s", district.streets, district.origin, district.detachedLines);
+  const facilitySites = Object.values(doc.placements).flatMap(p =>
+    p.building?.kind === "facility" ? [p.site.outer] : []
+  );
+  for (const cell of Object.values(doc.fabric.cells)) {
+    lines(cell.id, "l", cell.lanes, cell.origin, cell.detachedLines);
+    // Burgage plots (docs/plan/ce-burgage-plot-fabric.md B4): yards and their boundary walls, under the houses.
+    // On relief each house's floor is levelled first: its yard's terraces start from it (natural relief §5.7).
+    const plotDoor = plotDoorOf(cell),
+      floors = new Map<number, { floor: number; low: number; high: number }>();
+    if (terrain.relief)
+      for (let i = 0; i < cellHouseCount(cell); i++) {
+        const ring = cellHouseRing(cell, i),
+          [door, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
+          // A front house takes the street's level; a rear house set back in its yard levels its floor to its own
+          // doorway's ground so its door meets the yard naturally (§5.1).
+          nearStreet = nearestOnPolyline(access, [...ring, ring[0]]).dist <= STREET_REACH_METERS,
+          { level, entry } = reachedFloor(
+            ring,
+            access,
+            nearStreet ? streetLevel(access) : undefined,
+            door,
+            EXPOSURE_MAX_METERS
+          );
+        floors.set(i, level);
+        entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry ?? null });
+      }
+    if (cell.plots && cellHouseCount(cell)) {
+      // Yards and plot walls follow the natural relief without cutting the ground mesh, avoiding sawtooth cuts along
+      // plot edges; buildings keep level floors and stone plinths (§5.1, §5.7).
+      const plotSurfaces = burgagePlotSurfaces(cell, warnings, facilitySites);
+      plotSurfaces.forEach(add);
+      // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).
+      const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),
+        trees = burgageYardTrees(cell, [...houseRings, ...facilitySites]);
+      yardTrees.push(...trees);
+      if (trees.length) add(treeCrowns(`${cell.id}~trees`, trees));
+    }
+    if (!drawHouses) continue;
+    // One surface per street block: 2D draws it as one path, 3D batches it by storeys.
+    const detached = new Set(cell.detached),
+      polygons: VectorPolygon[] = [],
+      houses: NonNullable<VectorRenderSurface["houses"]> = {
+        ids: [],
+        heightsMeters: [],
+        elevationsMeters: [],
+        massing: [],
+        appearance: [],
+        doors: []
+      },
+      plain: { id: string; massing: BuildingMassing }[] = [],
+      plainRings: Point[][] = [];
+    if (villageProfile) houses.village = [];
+    for (let i = 0; i < cellHouseCount(cell); i++) {
+      if (detached.has(i)) continue;
+      const id = fabricHouseId(cell.id, i),
+        ring = cellHouseRing(cell, i),
+        parts = withinFrame(ring)
+          ? [{ outer: ring, holes: [] }]
+          : regionBoolean([{ outer: ring, holes: [] }], [frame], "intersection"),
+        [door, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
+        level = terrain.relief ? (floors.get(i) ?? terrain.floorAt(ring, access)) : undefined,
+        elevation = level ? level.floor : 0.1 + (terrain.hasRelief ? terrain.foundationAt(id, ring) : 0);
+      if (level) plinth(id, ring, level);
+      for (const part of parts) {
+        polygons.push(part);
+        houses.ids.push(id);
+        houses.doors!.push([door, access]);
+        houses.heightsMeters.push(cell.houses.storeys[i] * FABRIC_STOREY_METERS);
+        houses.elevationsMeters.push(elevation);
+        if (houses.village) {
+          houses.village.push(villageHouse3d(cell, i, villageProfile!, id));
+          continue;
+        }
+        const storeys = cell.houses.storeys[i];
+        plainRings.push(part.outer);
+        plain.push({
+          id,
+          massing: lotMassing(
+            massing,
+            { polygon: part.outer, role: "main" },
+            storeys,
+            heights.floors(vectorHouseHeightKey(cell.id, cell.houses.draws[i]), storeys),
+            undefined,
+            id
+          )
+        });
+      }
+    }
+    // Houses that share walls roof as a terrace (house-kit.md §5.2): ridges along the row, no hip between houses.
+    if (!houses.village && plain.length > 1) {
+      const aligned = alignTerraceRoofs(plain.map((house, k) => ({ polygon: plainRings[k], massing: house.massing })));
+      aligned.forEach((massing, k) => {
+        plain[k].massing = massing;
+      });
+    }
+    for (const styled of appearance(cell.id, !cell.inside, plain)) {
+      houses.massing!.push(styled.massing);
+      houses.appearance!.push(styled.appearance);
+    }
+    if (polygons.length)
+      surfaces.push({
+        id: cell.id,
+        kind: "building",
+        polygons,
+        color: "#99816b",
+        heightMeters: Math.max(...houses.heightsMeters),
+        elevationMeters: Math.min(...houses.elevationsMeters),
+        buildingKind: "housing",
+        houses
+      });
+  }
+}

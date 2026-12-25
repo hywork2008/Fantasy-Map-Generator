@@ -1,6 +1,6 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorOpenLandmarks } from "@/city-editor/types/vector/landmark";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 const disc = (center: Point, radius: number, steps = 16): Point[] =>
   Array.from({ length: steps }, (_, i): Point => {

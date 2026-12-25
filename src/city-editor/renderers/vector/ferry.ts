@@ -3,7 +3,7 @@ import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
 import { FERRY_JETTY, ferryJetties } from "@/city-editor/generators/vector/ferry";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorFerry } from "@/city-editor/types/vector/ferry";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A ferry as the mesh editor draws it: its two crossings and towpaths, plank jetties and landing stages. */
 export function vectorFerrySurfaces(f: VectorFerry): VectorRenderSurface[] {

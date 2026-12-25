@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { VectorRenderData } from "./renderData";
+import type { VectorRenderData } from "./renderDataTypes";
 
 const owned = vi.hoisted(() => ({ dispose: vi.fn() }));
 vi.mock("./scene3d", () => ({

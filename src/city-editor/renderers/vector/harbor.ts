@@ -3,7 +3,7 @@ import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
 import { vectorShipFootprint } from "@/city-editor/generators/vector/harbor";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorHarborPlan } from "@/city-editor/types/vector/harbor";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 export function vectorHarborSurfaces(plan: VectorHarborPlan): VectorRenderSurface[] {
   const surfaces: VectorRenderSurface[] = [];

@@ -1,5 +1,5 @@
 import type { GuildHall, GuildYard, GuildYardKind } from "@/city-editor/types/vector/guild";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 const YARD_COLOR: Record<GuildYardKind, string> = {
   bleachingField: "#d9dcc8",

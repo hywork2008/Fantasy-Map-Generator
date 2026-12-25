@@ -4,7 +4,7 @@ import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions"
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** The saved arrays use outer-ring stations; hole and clip vertices interpolate those same stations. */
 function levelAt(outer: Point[], levels: number[], point: Point) {

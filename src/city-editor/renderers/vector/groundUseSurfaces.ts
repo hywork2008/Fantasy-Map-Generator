@@ -1,0 +1,218 @@
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
+import type { VectorRenderSurface } from "./renderDataTypes";
+
+/** A rainwater cistern's stone curb is this tall above the ground. */
+const CISTERN_CURB_METERS = 0.6;
+
+/** The open land by its use, and the woodland over it. */
+export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
+  const surfaces: VectorRenderSurface[] = [];
+  // Open land by use (U5b), under the woodland: tilled, mown, grazed, and wild ground in the biome's ground colour.
+  const landUse = doc.environment?.landUse;
+  if (landUse) {
+    const wildColor =
+      landUse.landClass === "desert"
+        ? "#e3d3a4"
+        : landUse.landClass === "steppe"
+          ? "#d6cf9a"
+          : landUse.landClass === "wetland"
+            ? "#a9bfa0"
+            : landUse.landClass === "cold"
+              ? "#c9cbbd"
+              : "#b9c48f";
+    const colors = { arable: "#d9c98c", meadow: "#a8cc7e", pasture: "#c3d394", wild: wildColor } as const;
+    for (const zone of landUse.zones)
+      surfaces.push({
+        id: `environment:land-use:${zone.kind}`,
+        kind: "feature",
+        featureKind: "farm",
+        pieceRole: `land-use-${zone.kind}`,
+        polygons: zone.regions,
+        color: colors[zone.kind],
+        elevationMeters: 0.005,
+        heightMeters: 0
+      });
+    // Furlongs (U5c): each great field in its course of the rotation, each selion in its holder's own shade of the
+    // course ("each patch growing its own crop", Slater 1907); the arable between bundles shows as headland.
+    const shades: Record<VectorFurlongCourse, string[]> = {
+      winter: ["#cfb56a", "#d9c27a", "#e2cd8a", "#c6ab62"],
+      spring: ["#bfc37a", "#c9cb86", "#d3d394", "#b6bb72"],
+      fallow: ["#b8bf94", "#c2c79f", "#aeb68a", "#c9c9a6"]
+    };
+    const buckets = new Map<string, VectorPolygon[]>();
+    for (const f of landUse.furlongs ?? [])
+      f.strips.forEach((strip, i) => {
+        // Neighbours always differ; the shade otherwise follows a fixed hash of the furlong and selion.
+        const h = (i * 2 + ((Number(f.id.replace(/\D/g, "")) * 7 + ((i * i) % 5)) % 2)) % 4,
+          key = `${f.course}:${h}`;
+        buckets.set(key, [...(buckets.get(key) ?? []), strip]);
+      });
+    for (const [key, polygons] of buckets) {
+      const [course, h] = key.split(":") as [VectorFurlongCourse, string];
+      surfaces.push({
+        id: `environment:land-use:furlong-${course}-${h}`,
+        kind: "feature",
+        featureKind: "farm",
+        pieceRole: `land-use-furlong-${course}`,
+        polygons,
+        color: shades[course][Number(h)],
+        elevationMeters: 0.006,
+        heightMeters: 0
+      });
+    }
+  }
+  if (doc.environment?.forest)
+    surfaces.push({
+      id: "environment:forest",
+      kind: "feature",
+      featureKind: "forest",
+      pieceRole: `forest-${doc.environment.forest.density}`,
+      polygons: doc.environment.forest.regions,
+      color: "#5f7f4e",
+      elevationMeters: 0.01,
+      heightMeters: 0
+    });
+  return surfaces;
+}
+
+/** Wells, basins, cisterns and ponds with their access paths. */
+export function waterPointSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
+  const surfaces: VectorRenderSurface[] = [];
+  // Water points (P7d), in the mesh editor's colours (aerialLandmarksSvg): rim, water, access path.
+  for (const w of doc.urban?.wells ?? []) {
+    const disc = (r: number) => ({
+      outer: Array.from(
+        { length: 12 },
+        (_, k): Point => [
+          w.center[0] + Math.cos((k / 12) * Math.PI * 2) * r,
+          w.center[1] + Math.sin((k / 12) * Math.PI * 2) * r
+        ]
+      ),
+      holes: []
+    });
+    const [a, b] = [w.access[0], w.access.at(-1)!],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      n: Point = [(-(b[1] - a[1]) / l) * 0.5, ((b[0] - a[0]) / l) * 0.5];
+    surfaces.push(
+      {
+        id: `urban:water:${w.id}:access`,
+        kind: "feature",
+        featureKind: "well",
+        pieceRole: "access",
+        polygons: [
+          {
+            outer: [
+              [a[0] + n[0], a[1] + n[1]],
+              [b[0] + n[0], b[1] + n[1]],
+              [b[0] - n[0], b[1] - n[1]],
+              [a[0] - n[0], a[1] - n[1]]
+            ],
+            holes: []
+          }
+        ],
+        color: "#c9b48f",
+        elevationMeters: 0.03,
+        heightMeters: 0
+      },
+      {
+        id: `urban:water:${w.id}`,
+        kind: "feature",
+        featureKind: "well",
+        pieceRole: w.kind === "well" || w.kind === "publicBasin" ? "bv-well" : w.kind,
+        // A cistern has no BV model: its stone curb stands round the water as a low ring.
+        polygons: [
+          w.kind === "cistern" ? { outer: disc(w.radius).outer, holes: [disc(w.radius * 0.65).outer] } : disc(w.radius)
+        ],
+        color: w.kind === "pond" ? "#88a5a0" : "#d0c8b7",
+        elevationMeters: 0.05,
+        heightMeters: w.kind === "cistern" ? CISTERN_CURB_METERS : 0
+      }
+    );
+    if (w.kind !== "pond")
+      surfaces.push({
+        id: `urban:water:${w.id}:water`,
+        kind: "feature",
+        featureKind: "well",
+        pieceRole: w.kind === "well" || w.kind === "publicBasin" ? "bv-well" : "water",
+        polygons: [disc(w.radius * 0.65)],
+        color: "#719ca8",
+        // A cistern's water stands just below its curb's top.
+        elevationMeters: w.kind === "cistern" ? CISTERN_CURB_METERS - 0.15 : 0.06,
+        heightMeters: 0
+      });
+  }
+  return surfaces;
+}
+
+/** The park wards. */
+export function parkSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
+  const surfaces: VectorRenderSurface[] = [];
+  // Park wards (P7c): the mesh editor's lawn, walkway and canopy colours (openSpaceSites).
+  for (const park of doc.urban?.parks ?? []) {
+    surfaces.push({
+      id: `urban:park:${park.id}`,
+      kind: "feature",
+      featureKind: "park",
+      pieceRole: "lawn",
+      polygons: park.lawns.map(outer => ({ outer, holes: [] })),
+      color: "#7ea867",
+      elevationMeters: 0.025,
+      heightMeters: 0
+    });
+    const walk = park.paths.flatMap(line =>
+      line.slice(1).flatMap((b, i) => {
+        const a = line[i],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 1e-6) return [];
+        const n: Point = [(-(b[1] - a[1]) / l) * 0.9, ((b[0] - a[0]) / l) * 0.9];
+        return [
+          {
+            outer: [
+              [a[0] + n[0], a[1] + n[1]],
+              [b[0] + n[0], b[1] + n[1]],
+              [b[0] - n[0], b[1] - n[1]],
+              [a[0] - n[0], a[1] - n[1]]
+            ] as Point[],
+            holes: []
+          }
+        ];
+      })
+    );
+    if (walk.length)
+      surfaces.push({
+        id: `urban:park:${park.id}:walk`,
+        kind: "feature",
+        featureKind: "park",
+        pieceRole: "walk",
+        polygons: walk,
+        color: "#d8d1bf",
+        elevationMeters: 0.045,
+        heightMeters: 0
+      });
+    if (park.trees.length)
+      surfaces.push({
+        id: `urban:park:${park.id}:trees`,
+        kind: "feature",
+        featureKind: "park",
+        // 3D draws the species models instead (P2d-1); the 2D plan keeps the crowns.
+        pieceRole: "landscape-tree",
+        polygons: park.trees.map(t => ({
+          outer: Array.from(
+            { length: 10 },
+            (_, k): Point => [
+              t.center[0] + Math.cos((k / 10) * Math.PI * 2) * t.radius,
+              t.center[1] + Math.sin((k / 10) * Math.PI * 2) * t.radius
+            ]
+          ),
+          holes: []
+        })),
+        color: "#4f7a45",
+        elevationMeters: 0.07,
+        heightMeters: 0
+      });
+  }
+  return surfaces;
+}

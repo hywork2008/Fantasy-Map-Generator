@@ -6,7 +6,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorHouseProfile } from "./houseAppearance";
-import type { VillageHouse3d } from "./renderData";
+import type { VillageHouse3d } from "./renderDataTypes";
 
 /** A footprint at least this long is a longhouse (plan §14.2: 12–19 m); a shorter home is a cottage. */
 const LONGHOUSE_MIN_METERS = 11.5;

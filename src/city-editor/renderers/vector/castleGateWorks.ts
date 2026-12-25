@@ -5,7 +5,7 @@ import type { CastleOutpostWorks } from "@/city-editor/generators/vector/generat
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorRenderSurface } from "./renderData";
+import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** The thickness of an outwork's wall in the plan view. */
 const OUTWORK_WALL_METERS = 1.6;

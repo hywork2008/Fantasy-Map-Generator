@@ -33,7 +33,7 @@ export interface VectorLighting {
 }
 
 import { vectorPickHouse, vectorPickOwner } from "./picking";
-import type { VectorRenderData } from "./renderData";
+import type { VectorRenderData } from "./renderDataTypes";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
 import { createVectorSculptOverlay, patchGroundGeometryFromGrid, type VectorSculptBrushCursor } from "./sculptPreview";
 
