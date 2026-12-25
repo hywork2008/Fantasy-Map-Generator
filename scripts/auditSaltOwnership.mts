@@ -10,6 +10,7 @@ import {
   getSaltOwnerAccount
 } from "../src/extensions/economy/generators/saltOwnership";
 import { setTickStepObserver } from "../src/generators/tickProfiler";
+import { economyRegistrationSources } from "./lib/economySources.mts";
 const host = createNodeSimulationHost();
 const input = process.argv[2] ?? "docs/analytics/inputs/salt-s0-aligned-20261023/province-101.fmg";
 const output = process.argv[3] ?? "docs/analytics/salt-s4-ownership-20261023.json";
@@ -69,6 +70,7 @@ try {
     "scripts/lib/observeViews.mts",
     "src/extensions/economy/generators/saltLogisticsTypes.ts",
     "src/extensions/economy/simulation.ts",
+    ...economyRegistrationSources(),
     "src/extensions/economy/controllers/market-overview.ts",
     "src/extensions/economy/ui/dialogs/MarketOverviewDialog.tsx",
     "src/extensions/economy/generators/saltOwnership.ts",
