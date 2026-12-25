@@ -47,7 +47,7 @@ export function* shiftSteps(work: PlacementWork, options: BurgShiftOptions): Gen
       work.reservedRiverSites.set(burg.i, [burg.x, burg.y]);
   }
   try {
-    yield* work.geometrySession.prepareSteps(work.worldContext, mapSetting("distanceUnit"));
+    yield* work.geometrySession.prepareSteps(work.worldContext, mapSetting("distanceUnit", work.worldContext));
     const harbourModel = harbourModelEnabled(work.worldContext);
     for (const burg of burgs) {
       if (!burg.i || burg.lock) continue;
@@ -111,7 +111,10 @@ export function* shiftSteps(work: PlacementWork, options: BurgShiftOptions): Gen
       }
     // Harbour model (H3): a frontage without a quay in reach is dropped; nothing moves the town.
     if (harbourModel) {
-      work.worldContext.pack.harbourSiting = settleHarbourPorts(work.worldContext, mapSetting("distanceUnit"));
+      work.worldContext.pack.harbourSiting = settleHarbourPorts(
+        work.worldContext,
+        mapSetting("distanceUnit", work.worldContext)
+      );
       // Every town reserves Rres (§4.1): its land roads meet it at gates on that circle (H5).
       for (const burg of burgs) {
         if (!burg.i || burg.removed || (burg.siteRadiusMeters ?? 0) > 0) continue;

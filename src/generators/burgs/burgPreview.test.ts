@@ -59,6 +59,6 @@ it.each(["watabou-city", "watabou-village"])("draws the %s link from the world i
   expect(link().toString()).toBe(expected);
   if (preview === "watabou-city") {
     expect(link().get("gates")).toBe("4");
-    expect(link().get("hub")).toBe("true");
+    expect(link().get("hub")).toBe("1");
   } else expect(link().get("tags")).not.toContain("dead end");
 });

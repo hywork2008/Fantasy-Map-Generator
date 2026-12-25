@@ -45,7 +45,7 @@ function drawnShorePosition(work: PlacementWork, cellId: number, haven: number, 
   const world = work.worldContext;
   const mode = world.options.portCoastPlacement;
   if (!mode) return null; // maps generated before the option keep the legacy slide
-  const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
+  const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit", world));
   if (!(metersPerMapUnit > 0)) return null;
   if (mode === "pinned") return pinnedShorePortPosition(world.pack.cells.p[cellId] as Point, edge, metersPerMapUnit);
   // The module is a singleton: drop shapes from a previous map or feature set.
@@ -91,7 +91,7 @@ export function sitedHarbourTown(work: PlacementWork, burg: Burg, haven: number)
   const world = work.worldContext;
   const { pack } = world;
   const edge = getSharedEdgeMidpoint(work.worldContext, burg.cell, haven);
-  const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
+  const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit", world));
   if (!edge || !(metersPerMapUnit > 0)) return null;
   const people = provisionalPopulation(work.worldContext, burg);
   const radius = reservationRadiusMeters(

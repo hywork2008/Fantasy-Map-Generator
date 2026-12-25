@@ -51,7 +51,7 @@ function createWatabouCityLinks(world: WorldContext, burg: Burg) {
   const citadel = +(burg.citadel as number);
   const urban_castle = +(citadel && each(2)(i as number));
 
-  const hub = isCrossroad(world, cell);
+  const hub = +isCrossroad(world, cell);
   const walls = +(burg.walls as number);
   const plaza = +(burg.plaza as number);
   const temple = +(burg.temple as number);

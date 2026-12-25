@@ -12,7 +12,7 @@ import type { RouteWork } from "./routeWork";
 /** Sea quays for harbour-model maps (H4), or null where lanes keep their cell-edge anchors. */
 export function prepareRouteHarbourLanes(world: WorldContext): HarbourLanes | null {
   if (!harbourModelEnabled(world) || !allowsGeneratedSeaLanes(world.options)) return null;
-  return prepareHarbourLanes(world, mapSetting("distanceUnit"));
+  return prepareHarbourLanes(world, mapSetting("distanceUnit", world));
 }
 
 /** A port that may open sea lanes: a true ocean port and, on harbour-model maps, one with a sea quay. */

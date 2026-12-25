@@ -103,7 +103,7 @@ export function developPort(work: PlacementWork, burg: Burg): boolean {
         riverSiteStatus: prior.riverSiteStatus
       };
       const session = settlementGeometrySession(work.worldContext);
-      session.prepare(work.worldContext, mapSetting("distanceUnit"));
+      session.prepare(work.worldContext, mapSetting("distanceUnit", work.worldContext));
       const steps = resiteOnRiverBankSteps(work, river, [burg.x, burg.y], session);
       let step = steps.next();
       while (!step.done) step = steps.next();

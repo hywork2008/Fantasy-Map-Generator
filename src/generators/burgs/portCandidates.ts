@@ -23,7 +23,7 @@ export type PortCandidate = {
  * capacity (`elevationFactor`, applied in portCapacity.ts) — it never excludes the candidate.
  */
 export function elevationAllowsFormalHarbor(world: WorldContext, cellId: number): boolean {
-  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
+  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent", world));
   const { tier } = evaluateHarborElevation(world.pack.cells.h[cellId], heightExponent);
   return tier !== "unsuitable";
 }

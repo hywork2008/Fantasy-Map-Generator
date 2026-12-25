@@ -40,7 +40,10 @@ export function createRoutesData(work: RouteWork, routes: Route[], seaRouteGener
 
   // Harbour-model maps (H5): land roads search a graph that keeps the river banks apart.
   work.bankGraph = harbourModelEnabled(work.worldContext)
-    ? measureGenerationStep("bankRouteGraph", () => new BankRouteGraph(work.worldContext, mapSetting("distanceUnit")))
+    ? measureGenerationStep(
+        "bankRouteGraph",
+        () => new BankRouteGraph(work.worldContext, mapSetting("distanceUnit", work.worldContext))
+      )
     : null;
   // Settlement-plan nodes and frontier outposts are population sites, not
   // route endpoints. Every generated network is based on actual burgs.

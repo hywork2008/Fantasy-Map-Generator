@@ -104,7 +104,7 @@ class RoutesModule implements RouteWork {
       measureGenerationStep("repair-pruned-route-gaps", () => repairPrunedRouteGaps(this, prunedRoutes));
     if (worldContext.options.landConnectionGeneration) {
       const physical = measureGenerationStep("generateWorldLandConnections", () =>
-        generateWorldLandConnections(worldContext, mapSetting("distanceUnit"))
+        generateWorldLandConnections(worldContext, mapSetting("distanceUnit", worldContext))
       );
       if ("routes" in physical) {
         pack.routes = [...pack.routes.filter(route => route.group === "searoutes" || route.lock), ...physical.routes];

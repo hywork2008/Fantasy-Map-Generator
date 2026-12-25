@@ -58,7 +58,7 @@ export function* riverBankSteps(
   const burg = burgOverride ?? pack.burgs.find(b => b?.i && b.cell === cellId);
   const river = pack.rivers.find(r => r.i === cells.r[cellId]);
   if (!river) return source;
-  const unit = mapSetting("distanceUnit");
+  const unit = mapSetting("distanceUnit", world);
   const session = sessionOverride ?? work.geometrySession ?? new SettlementGeometrySession();
   if (!sessionOverride && !work.geometrySession) session.prepare(world, unit);
   const prepared = session.source(river.i);

@@ -82,7 +82,7 @@ export function createCostEvaluator(
   // Shared with travel time (route-grade-movement.md): grade is rise/run in real terrain, not
   // the raw pack height index, so a generated road's steepness and its later-computed travel
   // difficulty agree on what "steep" means.
-  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
+  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent", work.worldContext));
   const isNavigableRiverLeg = (current: number, next: number): boolean => {
     const riverIds = pack.cells.r as Uint16Array | number[] | undefined;
     const flux = pack.cells.fl as Uint16Array | number[] | undefined;

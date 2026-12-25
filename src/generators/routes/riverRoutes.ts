@@ -193,7 +193,7 @@ export function opensRiverLane(world: WorldContext, burg: Burg | undefined): boo
 /** Where a river lane ends at a town: its river quay on harbour-model maps, else the town. */
 function riverLaneEnd(world: WorldContext, burg: Burg): { x: number; y: number } | null {
   if (!harbourModelEnabled(world)) return { x: burg.x, y: burg.y };
-  const metres = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
+  const metres = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit", world));
   const bank = riverQuay(burg, metres);
   return bank ? { x: bank.quay[0], y: bank.quay[1] } : null;
 }

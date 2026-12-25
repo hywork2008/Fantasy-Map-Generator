@@ -80,12 +80,10 @@ export function supportsTown(
     )
   )
     return false;
-  const elevations = touched.map(t =>
-    heightToMeters(cells.h[t.id], normalizeHeightExponent(mapSetting("heightExponent")))
-  );
+  const exponent = normalizeHeightExponent(mapSetting("heightExponent", world));
+  const elevations = touched.map(t => heightToMeters(cells.h[t.id], exponent));
   // Bounded terrain proxy: relief over the core and slopes to adjacent land centres.
   if ((Math.max(...elevations) - Math.min(...elevations)) / (2 * radius) > 0.15) return false;
-  const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   return touched.every(t =>
     (cells.c?.[t.id] ?? []).every(next => {
       if (cells.h[next] < 20) return true;
