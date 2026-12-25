@@ -129,8 +129,8 @@ function findRouteById(routes: readonly Route[], routeId: number): Route | undef
 
 /**
  * Records one caravan departure on every land route it will travel. Called from both departure
- * paths in caravans.ts (commercial sailing and state procurement); sea and river legs leave no
- * mark because no budget maintains them.
+ * paths, commercial sailing (caravans/departure.ts) and state procurement
+ * (caravans/strategicDispatch.ts); sea and river legs leave no mark because no budget maintains them.
  */
 export function recordRouteTraffic(segments: readonly TradeRouteSegment[]): void {
   const routes = getWorldContext().pack?.routes;

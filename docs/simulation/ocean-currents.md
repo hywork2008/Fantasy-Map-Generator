@@ -307,7 +307,7 @@ seasonal path in isolation, or a route leg whose points carry no cell id):
   against a local current, is now rewarded or penalized correctly; the old code treated any
   non-east-west edge as unaffected.
 - **`src/extensions/economy/generators/caravanMovement.ts`, `getSeaConditionMultiplier()`** (called
-  from `caravans.ts`'s `bakeCaravanTravelLegs()`): same alignment-projection logic, sampling the
+  from `caravans/travelLegs.ts`'s `bakeCaravanTravelLegs()`): same alignment-projection logic, sampling the
   current at the sea leg's starting route point (`TradeRoutePoint`'s optional cell-id element,
   resolved to a grid cell the same way). The existing opt-in gate is unchanged — `strength`
   (`CaravanMovementSettings.seaCurrentStrength`, default 0) still has to be nonzero for *either*
