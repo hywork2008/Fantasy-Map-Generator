@@ -14,7 +14,6 @@ import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import { castleOutpostSearchInput } from "./castle";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import {
   CASTLE_OUTPOST_ID_PREFIX,
@@ -26,6 +25,7 @@ import {
   castleOutpostsFromEarthworks,
   isCastleOutpostId
 } from "./castleOutposts";
+import { castleOutpostSearchInput } from "./castleWorks";
 
 /** The main castle's curtain the outposts' walls follow (§7.1): its material, its height and its thickness. */
 export interface CastleOutpostWallSpec {

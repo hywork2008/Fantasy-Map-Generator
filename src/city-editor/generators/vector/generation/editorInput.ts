@@ -26,14 +26,9 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
-import {
-  castleGlacisWidth,
-  castleSizeArea,
-  EXPECTED_CASTLE_QUARTERS,
-  expectedBastionedCastle,
-  garrisonCastleSize
-} from "./castle";
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
+import { castleGlacisWidth } from "./castleGlacis";
+import { castleSizeArea, EXPECTED_CASTLE_QUARTERS, expectedBastionedCastle, garrisonCastleSize } from "./castleProfile";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortTargetPrecinctArea } from "./fortCurtain";

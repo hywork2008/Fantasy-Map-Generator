@@ -61,24 +61,19 @@ import type {
   VectorPolygon
 } from "@/city-editor/types/vector/generation";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
-import {
-  applyCastleSiteLandform,
-  CASTLE_FEATURE_ID,
-  CASTLE_SITE_ID,
-  castleLandformFootprint,
-  castleSiteToAvoid,
-  detachedVectorCastleSite,
-  integratedVectorCastleSite,
-  raiseVectorCastle,
-  reserveVectorCastle,
-  vectorCastleProfile
-} from "./castle";
+import { raiseVectorCastle } from "./castle";
 import { fortKeepsToItsBank } from "./castleChoice";
+import { detachedVectorCastleSite } from "./castleDetachedSite";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { integratedVectorCastleSite } from "./castleIntegratedSite";
+import { applyCastleSiteLandform, castleLandformFootprint } from "./castleLandform";
 import {
   castlePlacementFallbackOrder,
   isWallIntegratedPlacement,
   resolveCastlePlacementMode
 } from "./castlePlacementMode";
+import { vectorCastleProfile } from "./castleProfile";
+import { castleSiteToAvoid, reserveVectorCastle } from "./castleSite";
 import { connectVectorCivicCentre } from "./civic";
 import { raiseVectorPlazaFurniture, vectorCrossTown, vectorPlazaKeepsBasin } from "./civicFurniture";
 import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";

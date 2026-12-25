@@ -1,6 +1,7 @@
 import { clipPolylineToExterior, clipPolylineToInterior } from "@/city-editor/generators/concealStreets";
 import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
-import { CASTLE_FEATURE_ID, castleApproachBridgeCutout } from "@/city-editor/generators/vector/generation/castle";
+import { castleApproachBridgeCutout } from "@/city-editor/generators/vector/generation/castleApproach";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";

@@ -13,7 +13,7 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
-import { CASTLE_SITE_ID } from "./castle";
+import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";

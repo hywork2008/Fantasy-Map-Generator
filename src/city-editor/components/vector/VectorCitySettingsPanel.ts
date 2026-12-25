@@ -24,12 +24,12 @@ import {
   riverSettings,
   withPortTargets
 } from "@/city-editor/generators/site/siteConfig";
-import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
 import {
   chosenSettlementGroup,
   FORT_APPROACH_MODES,
   MAX_CASTLE_RISE_METERS
 } from "@/city-editor/generators/vector/generation/castleChoice";
+import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castleWorks";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import {
   VECTOR_FACILITY_KINDS,

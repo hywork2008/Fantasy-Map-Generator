@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPECTED_CASTLE_QUARTERS } from "@/city-editor/generators/vector/generation/castle";
+import { EXPECTED_CASTLE_QUARTERS } from "@/city-editor/generators/vector/generation/castleProfile";
 import { CITADEL_QUARTERS, estimateTownWallPhysicalBill } from "./townWallEstimate";
 import { evaluatePhysicalBill, PENCE_PER_SP } from "./valuation";
 

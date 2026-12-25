@@ -12,15 +12,12 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { CastleSettings } from "@/city-editor/types/castle";
-import {
-  CASTLE_FEATURE_ID,
-  CASTLE_SITE_ID,
-  restyleVectorCastle,
-  vectorCastleAssembly,
-  vectorCastleGlacis,
-  vectorCastleProfile
-} from "./castle";
 import { vectorCastleChoice, vectorFortChoice } from "./castleChoice";
+import { vectorCastleGlacis } from "./castleGlacis";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { vectorCastleAssembly } from "./castleKitAssembly";
+import { vectorCastleProfile } from "./castleProfile";
+import { restyleVectorCastle } from "./castleWorks";
 import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

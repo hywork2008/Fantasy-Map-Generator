@@ -5,7 +5,8 @@ import moury from "@/city-editor/data/fixtures/moury-walled-burgage-village-2026
 import rorysameizi from "@/city-editor/data/fixtures/rorysameizi-gate-stub-20261205.json";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
-import { CASTLE_FEATURE_ID, vectorCastleGlacis } from "./castle";
+import { vectorCastleGlacis } from "./castleGlacis";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban } from "./urban";
 

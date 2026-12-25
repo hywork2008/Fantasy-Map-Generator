@@ -8,15 +8,10 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGeneration, VectorGenerationSettings } from "@/city-editor/types/vector/generation";
-import {
-  CASTLE_FEATURE_ID,
-  CASTLE_SITE_ID,
-  castleSizeArea,
-  laidCastleSiteTerrain,
-  precinctAroundCurtain,
-  raiseVectorCastle,
-  vectorCastleProfile
-} from "./castle";
+import { raiseVectorCastle } from "./castle";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
+import { laidCastleSiteTerrain, precinctAroundCurtain } from "./castleLandform";
+import { castleSizeArea, vectorCastleProfile } from "./castleProfile";
 import { compatibleFortApproachMode, resolveFortApproachMode } from "./fortApproach";
 import { fortTargetCurtainArea } from "./fortCurtain";
 import { readFortLand } from "./fortLand";

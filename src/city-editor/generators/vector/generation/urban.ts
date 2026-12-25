@@ -33,7 +33,7 @@ import type { VectorFabricDetachedLine } from "@/city-editor/types/vector/fabric
 import type { VectorLandUse } from "@/city-editor/types/vector/landUse";
 import type { VectorStage, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
-import { vectorCastleGlacis } from "./castle";
+import { vectorCastleGlacis } from "./castleGlacis";
 import { inMarketFunnel, vectorCommercePlan } from "./commerce";
 import { reserveEdgeWorks } from "./edgeWorks";
 import { isWetTannery, placeFacilitiesOnLots, refitRetainedFacilities, reserveTanneryRow } from "./facilityLots";

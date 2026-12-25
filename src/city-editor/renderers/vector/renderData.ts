@@ -22,7 +22,8 @@ import {
   unpackLine,
   unpackPoints
 } from "@/city-editor/generators/vector/fabric/pack";
-import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
 import {
   CASTLE_OUTPOST_WALL_SHARE,
   vectorCastleOutposts

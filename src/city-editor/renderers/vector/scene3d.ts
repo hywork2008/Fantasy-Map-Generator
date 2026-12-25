@@ -12,7 +12,7 @@ import { createRopeFerry } from "@/buildings/ships/ropeFerry";
 import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
 import { polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import type { TownWaterPart } from "@/city-editor/generators/townWater";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorTownCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "@/city-editor/renderers/seasonControls";

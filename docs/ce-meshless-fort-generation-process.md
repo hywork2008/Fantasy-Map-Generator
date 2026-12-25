@@ -15,7 +15,7 @@ dispatchVectorGeneration(source, task)                          [dispatch.ts]
   │    ├─ [1] 自然の地形（FMG の町は地図の標高）と川・海         [naturalFortGround.ts, landscapeEvolution.ts, heightmapHydrology.ts]
   │    ├─ [2] 城の場所と、そこへ着く道の線                       [naturalFortSite.ts, fortLand.ts]
   │    │        よい場所が無ければ [1] から引き直す（最大 6 回）
-  │    ├─ [3] 地面に沿う城壁・建物・城門アプローチ               [naturalFort.ts, castle.ts, castleFooting.ts, castleScarp.ts]
+  │    ├─ [3] 地面に沿う城壁・建物・城門アプローチ               [naturalFort.ts, castle.ts, castleWorks.ts, castleFooting.ts, castleScarp.ts]
   │    ├─ [4] 登城路と街道の高さの列を解き、路盤として保存       [fortRoads.ts, fortLand.ts]
   │    │        城門の前の堀には陸橋を架ける                     [fortGateBridge.ts]
   │    └─ [5] 森
@@ -59,10 +59,10 @@ vectorCityRequest(editorInput, choices)                         [editorCity.ts]
 
 dispatchVectorGeneration(source, { kind: "city", ... })         [dispatch.ts]
   ├─ generateVectorSkeleton(source, settings)                   [pipeline.ts]
-  │    ├─ [7]  城郭敷地の予約・段状の城（CastleTier）の計画      [castle.ts, castleTiers.ts, castleTierPlan.ts]
+  │    ├─ [7]  城郭敷地の予約・段状の城（CastleTier）の計画      [castleSite.ts, castleTiers.ts, castleTierPlan.ts]
   │    ├─ [8]  山麓ハブへの道路骨格（auto-road）接続             [pipeline.ts, routes.ts]
   │    └─ [9]  城郭建設・登城路探索・路盤土工・城門アプローチ・出丸配置・森林生成
-  │         │                                                   [castle.ts, fortApproach.ts, castleOutposts.ts, forest.ts]
+  │         │                                                   [castle.ts, castleWorks.ts, fortApproach.ts, castleOutposts.ts, forest.ts]
   │         ├─ buildForMode() ＋ strongholdAscentRoute()
   │         ├─ layVectorCastleWorks()
   │         │    ├─ rampCastleGateTier() / raiseCastlePlatform()
@@ -152,7 +152,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [7] 城郭敷地の予約と段状の城（`CastleTier`）の計画
 
-- **場所**: `src/city-editor/generators/vector/generation/pipeline.ts`, `castle.ts`（`reserveVectorCastle`, `steppedFortSites`）, `castleTiers.ts`, `castleTierPlan.ts`
+- **場所**: `src/city-editor/generators/vector/generation/pipeline.ts`, `castleSite.ts`（`reserveVectorCastle`）, `castleTiers.ts`, `castleTierPlan.ts`
 - **処理内容**:
   - `rock.brow` の中心 `castlePoint` を最優先候補として城郭敷地 `CASTLE_SITE_ID` を予約する。
   - `steppedFortSites` が `court.heightAt`（=[6] の評価値）を用いて段状の城（`CastleTier`）の生成を試みる。最大 9 段（主軸 `main`＋側翼 `flank-1` / `flank-2`）、隣接段差 `2.5〜12 m`、城壁回廊（walled corridor）接続の比高差上限 `40 m`、城内総比高上限 `hill: 15 m / upland: 60 m / mountain: 120 m` の制約で各段を `platform` 土工（`feature:castle:tier:<n>:<role>`）として計画する。
@@ -166,7 +166,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [9] 城郭建設・登城路探索・路盤土工・城門アプローチ・出丸配置・森林生成
 
-- **場所**: `src/city-editor/generators/vector/generation/castle.ts`（`raiseVectorCastle`, `strongholdAscentRoute`, `layVectorCastleWorks`, `gradeCastleApproach`, `layCastleOutposts`）, `fortApproach.ts`, `castleOutposts.ts`, `forest.ts`
+- **場所**: `src/city-editor/generators/vector/generation/castle.ts`（`raiseVectorCastle`）, `castleAscent.ts`（`ascentRoute`）, `castleWorks.ts`（`layVectorCastleWorks`, `layCastleOutposts`）, `castleApproachGrading.ts`（`gradeCastleApproach`）, `fortApproach.ts`, `castleOutposts.ts`, `forest.ts`
 - **処理内容**:
   1. `strongholdAscentRoute`: 城門から外向き法線へ出た点 `out` を起点に、`vectorGroundNow(doc)`（=[6] の評価値）の上で `gradedRoute`（勾配上限 `10% → 18% → 35% → 55%`）により山麓街道へ繋ぐ登城路 `feature:castle:approach` を探索する。自然斜面（`way.natural`）上で直進区間 `full` が急降下（`ASCENT_STRAIGHT_MAX_FALL` 超）になる場合は、城壁直外の短い距離 `clear`（`ASCENT_GATE_CLEAR_METERS`）へ短縮してから斜面沿いの探索へ移る。
   2. `layVectorCastleWorks`:

@@ -1,11 +1,9 @@
 import { townWallStyle, townWallTowerPart } from "@/buildings/fortifications/townWallStyle";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
-import {
-  CASTLE_FEATURE_ID,
-  castleCurtainInset,
-  vectorCastleAssembly
-} from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
+import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
