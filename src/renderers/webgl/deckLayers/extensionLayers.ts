@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { IconLayer, PathLayer, ScatterplotLayer, SolidPolygonLayer } from "@deck.gl/layers";
 import type { ExtensionWebglIconDatum, ExtensionWebglPathDatum } from "@/types/extension-api";
 import { getExtensionWebglLayers } from "../extensionWebglLayerRegistry";
@@ -14,7 +14,7 @@ export function buildExtensionLayers(context: DeckLayerContext): LayersList {
         new SolidPolygonLayer({
           id: `fmg-webgl-extension-${layer.id}`,
           data: layer.data,
-          coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+          coordinateSystem: "cartesian",
           getPolygon: datum => datum.polygon,
           getFillColor: datum => datum.fillColor,
           pickable: layer.pickable ?? false
@@ -28,7 +28,7 @@ export function buildExtensionLayers(context: DeckLayerContext): LayersList {
         new ScatterplotLayer({
           id: `fmg-webgl-extension-${layer.id}`,
           data: layer.data,
-          coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+          coordinateSystem: "cartesian",
           getPosition: datum => datum.position,
           getFillColor: datum => datum.fillColor,
           getLineColor: datum => datum.lineColor ?? datum.fillColor,
@@ -48,7 +48,7 @@ export function buildExtensionLayers(context: DeckLayerContext): LayersList {
         new IconLayer<ExtensionWebglIconDatum>({
           id: `fmg-webgl-extension-${layer.id}`,
           data: layer.data as ExtensionWebglIconDatum[],
-          coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+          coordinateSystem: "cartesian",
           getPosition: (datum: ExtensionWebglIconDatum) => datum.position as [number, number],
           getAngle: (datum: ExtensionWebglIconDatum) => (datum.angle * 180) / Math.PI,
           getSize: (datum: ExtensionWebglIconDatum) => datum.size,
@@ -73,7 +73,7 @@ export function buildExtensionLayers(context: DeckLayerContext): LayersList {
         new PathLayer<ExtensionWebglPathDatum>({
           id: `fmg-webgl-extension-${layer.id}`,
           data: layer.data as ExtensionWebglPathDatum[],
-          coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+          coordinateSystem: "cartesian",
           getPath: (datum: ExtensionWebglPathDatum) => datum.path as [number, number][],
           getColor: (datum: ExtensionWebglPathDatum) => datum.color,
           getWidth: (datum: ExtensionWebglPathDatum) => datum.width,

@@ -621,6 +621,8 @@ export const DeckGlRenderer = {
       canvas,
       width: viewContext.svgWidth,
       height: viewContext.svgHeight,
+      // Clicks and hovers use the synchronous picking methods, which WebGPU does not have.
+      deviceProps: { type: "webgl" },
       controller: false,
       views: new OrthographicView({ controller: false, flipY: true }),
       viewState: getOrthographicViewState(viewContext),

@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import { simulationContext } from "@/context/simulationContext";
 import {
@@ -23,7 +23,7 @@ export function buildPrecipitationLayers(context: DeckLayerContext): LayersList 
           buildPrecipitationSymbols(worldContext, viewContext.focusScope, precipitationPaint.color)
         )
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.position,
       getRadius: datum => datum.radius,
       getFillColor: datum => datum.fillColor,
@@ -43,7 +43,7 @@ export function buildWindLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("path:winds", signatures.byLayer.winds, () =>
         buildWindPaths(worldContext, viewContext.focusScope, simulationContext.currentMonth)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPath: datum => datum.path,
       getColor: datum => datum.color,
       getWidth: datum => datum.width,

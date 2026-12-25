@@ -54,7 +54,7 @@ function createModel(kind: OpenSpaceModel, season?: TreeSeason): CityStructureMe
 
 function shapeOf(ring: Point[], holes: Point[][] = []): THREE.Shape {
   const shape = new THREE.Shape(ring.map(p => new THREE.Vector2(...p)));
-  shape.holes = holes.map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p))));
+  shape.holes.push(...holes.map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p)))));
   return shape;
 }
 

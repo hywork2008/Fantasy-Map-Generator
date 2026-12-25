@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { BitmapLayer, SolidPolygonLayer } from "@deck.gl/layers";
 import { renderOceanDepthToOffscreenCanvas } from "@/renderers/ocean-layers";
 import {
@@ -40,7 +40,7 @@ export function buildGroundLayers(context: DeckLayerContext): LayersList {
     new SolidPolygonLayer<DeckCellPolygon>({
       id: "fmg-webgl-background",
       data: getCachedDeckData("background", signatures.background, () => buildBackgroundPolygons(worldContext)),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: () => oceanColor,
       pickable: false
@@ -51,7 +51,7 @@ export function buildGroundLayers(context: DeckLayerContext): LayersList {
           new SolidPolygonLayer<DeckLandMaskPolygon>({
             id: LAND_MASK_ID,
             data: landMaskPolygons,
-            coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+            coordinateSystem: "cartesian",
             getPolygon: datum => datum.polygon,
             getFillColor: datum => datum.fillColor,
             operation: "mask",
@@ -67,7 +67,7 @@ export function buildGroundLayers(context: DeckLayerContext): LayersList {
             data: getCachedDeckData("enclosure", signatures.byLayer.enclosure, () =>
               buildEnclosurePolygons(worldContext, viewContext.focusScope)
             ),
-            coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+            coordinateSystem: "cartesian",
             getPolygon: datum => datum.polygon,
             getFillColor: datum => datum.fillColor,
             pickable: false
@@ -79,7 +79,7 @@ export function buildGroundLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("land", `${signatures.land}${landTopologySuffix}`, () =>
         buildLandPolygonsBase(worldContext, viewContext.focusScope, landFill, landCells, cellLayerOpacities.landmass)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => datum.fillColor,
       pickable: true
@@ -107,7 +107,7 @@ function buildOceanDepthLayer(context: DeckLayerContext): LayersList {
   return [
     new BitmapLayer({
       id: "fmg-webgl-ocean-depth",
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       image: oceanDepthCanvas,
       // bounds = [left, bottom, right, top] in CARTESIAN space (Y increases downward).
       // The OffscreenCanvas is drawn with Y=0 at the top (standard Canvas convention), so

@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { PathLayer, PolygonLayer, SolidPolygonLayer } from "@deck.gl/layers";
 import { riverDrawZoom } from "@/utils/riverShape";
 import {
@@ -33,7 +33,7 @@ export function buildLakeLayers(context: DeckLayerContext): LayersList {
           group => lakePaint[group]?.fill ?? lakePaint.freshwater.fill
         )
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => datum.fillColor,
       pickable: true
@@ -49,7 +49,7 @@ export function buildLakeLayers(context: DeckLayerContext): LayersList {
           group => lakePaint[group]?.strokeWidth ?? lakePaint.freshwater.strokeWidth
         )
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPath: datum => datum.path,
       getColor: datum => datum.color,
       getWidth: datum => datum.width,
@@ -65,7 +65,7 @@ export function buildLakeLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("polygon:lava-flows", signatures.byLayer["lava-flows"], () =>
         buildLavaFlowPolygons(worldContext, viewContext.focusScope, lavaFill)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => datum.fillColor,
       pickable: false
@@ -83,7 +83,7 @@ export function buildIceLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("polygon:ice", signatures.byLayer.ice, () =>
         buildIcePolygons(worldContext, viewContext.focusScope, icePaint.fill, icePaint.stroke, icePaint.strokeWidth)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => datum.fillColor,
       getLineColor: datum => datum.lineColor,
@@ -107,7 +107,7 @@ export function buildRiverLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("polygon:rivers", signatures.byLayer.rivers, () =>
         buildRiverPolygons(worldContext, viewContext.focusScope, riverPaint.color, riverDrawZoom(viewContext.scale))
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => datum.fillColor,
       pickable: true

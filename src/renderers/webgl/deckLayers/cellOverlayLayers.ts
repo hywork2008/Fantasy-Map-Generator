@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import type { ViewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { type DeathWindow, getCombatDeathsByCell } from "@/generators/populationLossTracker";
@@ -161,7 +161,7 @@ export function buildCellOverlayLayers(context: DeckLayerContext): LayersList {
         data: getCachedDeckData(`polygon:${layer.id}`, layerSignature, () =>
           layer.build(worldContext, viewContext, landCells, combatDeathWindow)
         ),
-        coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+        coordinateSystem: "cartesian",
         getPolygon: datum => datum.polygon,
         getFillColor: datum => datum.fillColor,
         pickable: true
@@ -189,7 +189,7 @@ export function buildCellOverlayLayers(context: DeckLayerContext): LayersList {
                   : undefined
             )
           ),
-          coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+          coordinateSystem: "cartesian",
           getPath: datum => datum.path,
           getColor: datum => datum.color,
           getWidth: datum => datum.width,

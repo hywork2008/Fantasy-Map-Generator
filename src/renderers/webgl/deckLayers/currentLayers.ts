@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { PathLayer, SolidPolygonLayer } from "@deck.gl/layers";
 import { appPreferencesStore } from "@/state/appPreferencesStore";
 import {
@@ -29,7 +29,7 @@ export function buildSeaCurrentLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("polygon:seaCurrents", signatures.byLayer.seaCurrents, () =>
         buildSeaCurrentCellPolygons(worldContext, viewContext.focusScope)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPolygon: datum => datum.polygon,
       getFillColor: datum => getSeaCurrentColor(datum.phase, seaCurrentTimeSeconds),
       // getFillColor's output depends on seaCurrentTimeSeconds, not on `data` (which is cached
@@ -61,7 +61,7 @@ export function buildOceanCurrentLayers(context: DeckLayerContext): LayersList {
         data: getCachedDeckData("polygon:oceanCurrentsIntensity", signatures.byLayer.oceanCurrents, () =>
           buildOceanCurrentIntensityPolygons(worldContext, viewContext.focusScope)
         ),
-        coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+        coordinateSystem: "cartesian",
         getPolygon: datum => datum.polygon,
         getFillColor: datum => datum.fillColor,
         pickable: false
@@ -74,7 +74,7 @@ export function buildOceanCurrentLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("path:oceanCurrents", signatures.byLayer.oceanCurrents, () =>
         buildOceanCurrentPaths(worldContext, viewContext.focusScope)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPath: datum => datum.path,
       getColor: datum => datum.color,
       getWidth: datum => datum.width,

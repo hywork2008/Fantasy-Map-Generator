@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { IconLayer, TextLayer } from "@deck.gl/layers";
 import { EMBLEM_ICON_RASTER_SIZE } from "@/renderers/emblem-renderer";
 import {
@@ -25,7 +25,7 @@ export function buildEmblemLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("icons:emblems", signatures.byLayer.emblems, () =>
         buildEmblemIcons(worldContext, viewContext.focusScope, emblemStyle.sizes, emblemStyle.opacity, appServices)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.position,
       getIcon: datum =>
         datum.iconUrl
@@ -59,7 +59,7 @@ export function buildBurgIconLayers(context: DeckLayerContext): LayersList {
       data: getCachedDeckData("icons:burgs", signatures.byLayer.burgIcons, () =>
         buildBurgIconSymbols(worldContext, viewContext.focusScope, burgIconStyle)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.position,
       getIcon: datum =>
         datum.iconUrl
@@ -103,7 +103,7 @@ export function buildLabelLayers(context: DeckLayerContext): LayersList {
         // editable geometry. deck.gl only owns the straight burg labels here.
         buildLabelSymbols(worldContext, viewContext.focusScope, labelStyle, { includeStateLabels: false })
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.position,
       getText: datum => datum.text,
       getSize: datum => datum.size,

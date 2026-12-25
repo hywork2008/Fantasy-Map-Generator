@@ -28,7 +28,7 @@ export type MonasteryContext = ReturnType<typeof monasteryContext>;
 
 function shape(ring: Point[], holes: Point[][] = []): THREE.Shape {
   const result = new THREE.Shape(ring.map(p => new THREE.Vector2(...p)));
-  result.holes = holes.map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p))));
+  result.holes.push(...holes.map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p)))));
   return result;
 }
 

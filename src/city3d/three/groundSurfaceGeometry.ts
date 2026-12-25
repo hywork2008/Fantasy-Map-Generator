@@ -9,7 +9,7 @@ export function groundSurfaceGeometry(
   spacing = 8
 ): THREE.BufferGeometry {
   const shape = new THREE.Shape(surface.ring.map(p => new THREE.Vector2(...p)));
-  shape.holes = (surface.holes ?? []).map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p))));
+  shape.holes.push(...(surface.holes ?? []).map(hole => new THREE.Path(hole.map(p => new THREE.Vector2(...p)))));
   const { shape: ring, holes } = shape.extractPoints(12);
   const points = [...ring, ...holes.flat()];
   const positions: number[] = [];

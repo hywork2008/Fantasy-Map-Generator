@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { IconLayer } from "@deck.gl/layers";
 import { buildMarkerSymbols, type DeckMarkerSymbol } from "../adapters/deckDataAdapters";
 import { getCachedEmojiIconUrl, pickEmojiIconResolution } from "../emojiIconCache";
@@ -23,7 +23,7 @@ export function buildMarkerLayers(context: DeckLayerContext): LayersList {
     new IconLayer<DeckMarkerSymbol>({
       id: "fmg-webgl-markers",
       data: markerData,
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.position,
       getIcon: datum => ({
         id: `pin:${datum.pin}:${datum.fillColor}:${datum.strokeColor}`,
@@ -45,7 +45,7 @@ export function buildMarkerLayers(context: DeckLayerContext): LayersList {
       data: markerData.filter(
         marker => !marker.isExternalIcon && marker.icon && !!getCachedEmojiIconUrl(marker.icon, emojiIconResolution)
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.textPosition,
       getIcon: datum => {
         const url = getCachedEmojiIconUrl(datum.icon, emojiIconResolution) || EMPTY_ICON_URL;
@@ -67,7 +67,7 @@ export function buildMarkerLayers(context: DeckLayerContext): LayersList {
     new IconLayer<DeckMarkerSymbol>({
       id: "fmg-webgl-marker-images",
       data: markerData.filter(marker => marker.isExternalIcon),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPosition: datum => datum.imagePosition,
       getIcon: datum => ({
         id: datum.icon,

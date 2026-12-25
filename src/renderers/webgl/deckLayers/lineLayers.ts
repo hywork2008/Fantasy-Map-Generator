@@ -1,4 +1,4 @@
-import { COORDINATE_SYSTEM, type LayersList } from "@deck.gl/core";
+import type { LayersList } from "@deck.gl/core";
 import { PathLayer } from "@deck.gl/layers";
 import type { ViewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
@@ -106,7 +106,7 @@ export function buildCoastlineLayers(context: DeckLayerContext): LayersList {
           group => coastlinePaint[group]?.strokeWidth ?? coastlinePaint.sea_island.strokeWidth
         )
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPath: datum => datum.path,
       getColor: datum => datum.color,
       getWidth: datum => datum.width,
@@ -164,7 +164,7 @@ function buildPathLayer(context: DeckLayerContext, layer: PathLayerEntry): Layer
           paintStyles: pathPaintStyles
         })
       ),
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      coordinateSystem: "cartesian",
       getPath: datum => datum.path,
       getColor: datum => datum.color,
       getWidth: datum => datum.width,
