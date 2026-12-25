@@ -153,8 +153,7 @@ function updateMode(ui: SettingControls, { fixedSite, isTerrainMode }: SiteState
   for (const control of ui.terrainModeControls) {
     const { element } = control;
     setHidden(control, !isTerrainMode);
-    element.disabled = !isTerrainMode;
-    element.title = isTerrainMode ? (ui.terrainHints.get(element) ?? "") : text("terrainOnlyMode");
+    if (!isTerrainMode) setUnused(element, text("terrainOnlyMode"));
   }
   const siteOnly = [
     ui.coast,
@@ -190,26 +189,23 @@ function updateMode(ui: SettingControls, { fixedSite, isTerrainMode }: SiteState
     setUnused(element, text("terrainModeUnused"));
 }
 
-/** Makes the controls whose only limit is Terrain mode usable again. */
-function resetControls(ui: SettingControls): void {
+type HintedElement = HTMLInputElement | HTMLSelectElement;
+
+/** The controls of the panel with the hint each was made with, read before any of them is turned off. */
+export function settingHints(ui: SettingControls, roots: readonly HTMLElement[]): ReadonlyMap<HintedElement, string> {
   const elements = [
-    ui.periodControl,
-    ui.burialControl,
-    ui.buildingPatternControl,
-    ui.cultureControl,
-    ui.housingClimateControl,
-    ui.housingWallsControl,
-    ui.buildingHeightsControl,
-    ui.commerce,
-    ui.portCoast,
-    ...ui.portRivers
-  ].map(control => control.element);
-  for (const element of [...elements, ...ui.limits.querySelectorAll("input")]) {
+    ...settingElements(roots).map(([, element]) => element),
+    ...ui.limits.querySelectorAll<HTMLInputElement>("input")
+  ];
+  return new Map(elements.map(element => [element, element.title]));
+}
+
+/** Makes every control usable again, with its own hint: what limits one now is set anew after this. */
+function resetControls(hints: ReadonlyMap<HintedElement, string>): void {
+  for (const [element, hint] of hints) {
     element.disabled = false;
-    element.title = "";
+    element.title = hint;
   }
-  ui.forestModeControl.element.disabled = false;
-  ui.forestDensityControl.element.disabled = false;
 }
 
 /** Turns on the controls the settlement, its site and the mode read, and says why the others are off. */
@@ -217,10 +213,11 @@ export function updateSettingAvailability(
   ui: SettingControls,
   settings: GenerationSettings,
   doc: VectorCityDocument,
-  roots: readonly HTMLElement[]
+  roots: readonly HTMLElement[],
+  hints: ReadonlyMap<HintedElement, string>
 ): void {
   const state = siteState(settings);
-  resetControls(ui);
+  resetControls(hints);
   updateSite(ui, state);
   updateFortGround(ui, state, doc);
   updateCastle(ui, state);

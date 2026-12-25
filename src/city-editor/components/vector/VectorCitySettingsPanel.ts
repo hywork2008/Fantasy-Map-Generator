@@ -3,7 +3,7 @@ import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { castleFields } from "./citySettings/castleFields";
 import { housingFields } from "./citySettings/housingFields";
-import { type SettingControls, updateSettingAvailability } from "./citySettings/settingAvailability";
+import { type SettingControls, settingHints, updateSettingAvailability } from "./citySettings/settingAvailability";
 import { createSettingFields, settingText } from "./citySettings/settingFields";
 import { arrangeSettingTabs, type SettingTabs } from "./citySettings/settingTabs";
 import { approachFields, featureFields, periodAndGroupFields, siteFields } from "./citySettings/siteFields";
@@ -38,12 +38,13 @@ export function createVectorCitySettingsPanel(
   const roots = options?.tabs ? [options.tabs.basic, options.tabs.terrain, options.tabs.walls] : [body];
   const sync = () => {
     fields.syncControls();
-    updateSettingAvailability(controls, input.settings, read(), roots);
+    updateSettingAvailability(controls, input.settings, read(), roots, hints);
   };
   const fields = createSettingFields({ scope, input, body, read, commit, changed, sync });
   const controls = buildSettingControls(fields);
   if (options?.hideSettlementGroup) controls.settlementGroup.element.parentElement!.hidden = true;
   if (options?.tabs) arrangeSettingTabs(body, options.tabs);
+  const hints = settingHints(controls, roots);
   sync();
   return { refresh: sync };
 }

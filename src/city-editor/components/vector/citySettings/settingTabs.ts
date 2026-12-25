@@ -1,6 +1,7 @@
 import { WALL_SETTINGS } from "./wallSettings";
 
-const TERRAIN_KEYS = new Set([
+/** The settings of the Terrain tab, by their `data-city-setting`. */
+export const TERRAIN_KEYS: ReadonlySet<string> = new Set([
   "terrainArchetype",
   "terrainReliefClass",
   "terrainWaterPreset",
@@ -19,7 +20,6 @@ const TERRAIN_KEYS = new Set([
   "fortRelief",
   "elevationRelief",
   "approachBearings",
-  "forest",
   "forestMode",
   "forestDensity",
   "biome",
@@ -29,20 +29,19 @@ const TERRAIN_KEYS = new Set([
   "portRiver2"
 ]);
 
-const WALL_CASTLE_KEYS = new Set([
+/** The settings of the Walls tab: the town wall and the castle. */
+export const WALL_CASTLE_KEYS: ReadonlySet<string> = new Set([
   ...WALL_SETTINGS,
   "citadel",
-  "castlePlacement",
+  "castlePlacementMode",
   "castleSiteTerrain",
-  "castleApproach",
+  "castleApproachMode",
+  "castleSize",
+  "castleForm",
+  "castleGround",
+  "castleMoat",
   "castleGroundRise",
-  "castleStyle",
-  "fortApproach",
-  "bastionedTown",
-  "bastionOutworks",
-  "bastionDitch",
-  "bastionStreetPlan",
-  "bastionDimensionPolicy"
+  "castleStyle"
 ]);
 
 export interface SettingTabs {

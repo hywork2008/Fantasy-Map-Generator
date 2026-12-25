@@ -101,11 +101,5 @@ export function terrainModeFields(fields: SettingFields) {
     terrainErosionControl,
     terrainRotationControl
   ];
-  /** What the controls say while Terrain mode uses them. */
-  const terrainHints = new Map<HTMLElement, string>([
-    [terrainArchetypeControl.element, text("terrainArchetypeHint")],
-    [terrainReliefClassControl.element, text("terrainReliefClassHint")],
-    [terrainRotationControl.element, text("terrainRotationHint")]
-  ]);
-  return { terrainModeControls, terrainHints };
+  return { terrainModeControls };
 }
