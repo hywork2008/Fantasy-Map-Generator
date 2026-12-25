@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A mine's crew of 10 required workers stands for 8,000 people (8 points at the default rate).
-vi.mock("./mineOperations", () => ({ getMineRequiredWorkers: () => 10, getMineEmploymentPeople: () => 8000 }));
+vi.mock("./mineOperations", async importOriginal => ({
+  ...(await importOriginal<typeof import("./mineOperations")>()),
+  getMineRequiredWorkers: () => 10,
+  getMineEmploymentPeople: () => 8000
+}));
 
 import {
   clearEconomyContext,
