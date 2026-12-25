@@ -13,7 +13,7 @@
 
 import { WOOD_M3_PER_UNIT } from "@/generators/forestStock";
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
-import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
+import { HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
   KILOGRAMS_PER_CHEESE_LOT,

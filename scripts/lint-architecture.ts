@@ -1,3 +1,4 @@
+import { checkCycles } from "./architecture/cycles";
 import { checkLayers } from "./architecture/layers";
 import { checkCityEditorArchitecture } from "./city-editor/architecture";
 import { raceBoundaryViolations } from "./races/checkBoundaries";
@@ -13,7 +14,9 @@ import path from "path";
  *    Flags: --update, --accept-new, --summary.
  * 2. Extension generator trees must not import host or local Renderer modules
  *    (tick / simulation systems stay pure; UI draw lives in index/controllers).
- * 3. Type-only imports (`import type` / `export type`) are always allowed.
+ * 3. No new static import cycle anywhere in src
+ *    (scripts/architecture/cycles.ts; residual edges in scripts/cycle-allowlist.json, shrink-only).
+ * 4. Type-only imports (`import type` / `export type`) are always allowed.
  */
 
 const ROOT = path.join(import.meta.dirname, "..");
@@ -101,25 +104,26 @@ function relativePosix(file: string): string {
   return path.relative(ROOT, file).split(path.sep).join("/");
 }
 
-console.log("Architecture lint (layers, extension generators, races, CE)...");
+console.log("Architecture lint (layers, import cycles, extension generators, races, CE)...");
 
 const violations: string[] = [];
 
 // ── 1. Host layers ───────────────────────────────────────────────────────────
 const args = process.argv.slice(2);
-const layerErrors = checkLayers({
+const lintOptions = {
   update: args.includes("--update"),
   acceptNew: args.includes("--accept-new"),
   summary: args.includes("--summary")
-});
+};
+const allowlistErrors = [...checkLayers(lintOptions), ...checkCycles(lintOptions)];
 if (args.includes("--summary") || args.includes("--update")) {
-  if (layerErrors.length) {
-    console.error(layerErrors.join("\n  "));
+  if (allowlistErrors.length) {
+    console.error(allowlistErrors.join("\n  "));
     process.exit(1);
   }
   process.exit(0);
 }
-violations.push(...layerErrors);
+violations.push(...allowlistErrors);
 
 // ── 2. Extension generators (simulation data owners) ─────────────────────────
 for (const file of getSourceFiles(path.join(ROOT, "src/extensions"))) {

@@ -1,6 +1,6 @@
 import type { BaseType, Selection } from "d3";
 import { curveBundle, line, max, min } from "d3";
-import { viewLayerService as view } from "@/services/viewLayerService";
+import { viewContext as view } from "@/context/viewContext";
 import type { Grid } from "@/types/Grid";
 import { C_12, getColorScheme } from "@/utils/colorUtils";
 import { getGridPolygon } from "@/utils/graphUtils";

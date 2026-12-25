@@ -75,9 +75,6 @@ export interface GoodDemandCalibrationRow {
   sources: readonly string[];
 }
 
-// The harness constants live with the arms stockpile; re-exported for the modules that read them here.
-export { getHarnessAnnualLotsPerHorse, HARNESS_SETS_PER_LOT };
-
 /** Grown horses a person in the Horseshoes row's fallback rate (0.00085 lots of 0.008 a horse). */
 const FALLBACK_GROWN_HORSES_PER_PERSON = 0.10625;
 

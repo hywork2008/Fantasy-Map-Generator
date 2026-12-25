@@ -14,8 +14,8 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import { rn } from "@/extensions/hostUtils";
 import { simEvents } from "@/simulation/events";
 import { postMarketCash, setTradeCapital } from "./accounts";
+import { HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
-import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, laborPeople, peopleToPoints } from "./craftScale";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getGuildBonus } from "./guildKnowledge";
@@ -26,12 +26,8 @@ import { moveOwnedLivestock } from "./livestockLots";
 import { getMarketRuralPopulation } from "./marketPopulation";
 import type { Caravan, Market, MerchantLandAssetBalance, TransportAssetOrder } from "./marketTypes";
 import { getUncommittedTradeCapital } from "./merchantTradeCapital";
-import {
-  computeLandFleetNeedCounts,
-  MerchantTransportAssets,
-  RIVER_BARGE_ROPE_COILS,
-  RIVER_BARGE_WOOD_UNITS
-} from "./merchantTransportAssets";
+import { computeLandFleetNeedCounts, MerchantTransportAssets } from "./merchantTransportAssets";
+import { RIVER_BARGE_ROPE_COILS, RIVER_BARGE_WOOD_UNITS } from "./riverBargeMaterials";
 import { postStock, setStock } from "./stockMoves";
 import { getSubsistenceWage } from "./subsistenceWage";
 import { getLandTransportDefinition, RIVER_BARGE_TRANSPORT } from "./tradeCargo";

@@ -39,6 +39,11 @@ import type {
   TransportAllocation,
   TransportReservation
 } from "./marketTypes";
+import {
+  RIVER_BARGE_ROPE_RECOVERY_SHARE,
+  RIVER_BARGE_SALVAGE_WOOD_SHARE,
+  RIVER_BARGE_WOOD_UNITS
+} from "./riverBargeMaterials";
 import { seaDepartureMarketId, stageSegments } from "./seaRoutePorts";
 import { isSeaClosed } from "./seaSeason";
 import { postStock } from "./stockMoves";
@@ -98,23 +103,6 @@ const IDLE_LAND_ASSET_RELEASE_CYCLES = 6;
  */
 const LOCAL_CARRIERS_PER_THOUSAND_RURAL = { packTrain: 0.2, cart: 0.2, wagon: 0.1 } as const;
 export const RIVER_BARGE_CARGO_CAPACITY_SLOTS = RIVER_BARGE_TRANSPORT.cargoCapacitySlots;
-/** Wood one river barge is built from (its TransportAssetOrder blueprint). */
-export const RIVER_BARGE_WOOD_UNITS = 5;
-/**
- * Share of that wood recovered when a one-way craft is broken up downstream. A Mississippi
- * flatboat broken up at New Orleans fetched about a quarter of what it cost to build, labour,
- * pitch and rope included; the planks were most of what was left (docs/plan/river-vessels-and-
- * downstream-trade.md §10).
- */
-export const RIVER_BARGE_SALVAGE_WOOD_SHARE = 0.5;
-/**
- * Rope one river barge is bound with, in 450 kg coils: about 90 kg to lash some forty logs to their
- * cross-beams and to moor and steer the raft (an estimate; docs/plan/forest-tar-kilns.md §8). The
- * rope is already tarred (Ropes' recipe), so the raft takes no Tar of its own.
- */
-export const RIVER_BARGE_ROPE_COILS = 0.2;
-/** Share of that rope taken back when the raft is broken up downstream; the rest is cut or worn. */
-export const RIVER_BARGE_ROPE_RECOVERY_SHARE = 0.8;
 /** Weight of the latest cycle in the smoothed barge departures. */
 const RIVER_DEPARTURE_SMOOTHING = 0.2;
 /** A market keeps barges built ahead only once it sends at least this many a cycle. */
