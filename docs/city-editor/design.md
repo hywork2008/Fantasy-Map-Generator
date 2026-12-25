@@ -36,7 +36,10 @@ cityEditor: path.resolve(__dirname, "src/city-editor/index.html")
 ```text
 src/city-editor/
   index.html / main.ts           # 独立MPA入口
-  components/CityEditorPage.ts    # mount、所有状態とcontrollerの配線
+  components/CityEditorPage.ts    # mount、モードの切り替え、画面とcontrollerの組立て
+  components/generateWindow.ts    # Generateウィンドウのタブと設定の配置
+  controllers/editorCommands.ts   # 全controllerの生成と、複数のcontrollerにまたがる操作
+  controllers/sessionDefaults.ts  # 4つの所有状態の初期値
   components/                    # 常設画面・control構築
   controllers/                   # 編集・パネル・ツール・生成要求の調停
   state/editorSession.ts         # 文書・生成要求・表示・操作状態の所有
