@@ -1,15 +1,15 @@
 import { isWetTannery } from "@/city-editor/generators/vector/generation/facilityLots";
 import { isMiningWorks } from "@/city-editor/generators/vector/generation/miningWorks";
-import {
-  assemblePerimeterDistricts,
-  carriedDetachedLines,
-  joinPerimeterPlan,
-  type PerimeterCellResult,
-  type PerimeterStreetPlan,
-  perimeterCellJobs,
-  perimeterJobs,
-  type VectorPerimeterPlan
-} from "@/city-editor/generators/vector/generation/perimeter";
+import { assemblePerimeterDistricts } from "@/city-editor/generators/vector/generation/perimeter";
+import { perimeterCellJobs } from "@/city-editor/generators/vector/generation/perimeterPlan/cells";
+import { carriedDetachedLines } from "@/city-editor/generators/vector/generation/perimeterPlan/detachedLines";
+import { perimeterJobs } from "@/city-editor/generators/vector/generation/perimeterPlan/districtJobs";
+import { joinPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeterPlan/joinPlan";
+import type {
+  PerimeterCellResult,
+  PerimeterStreetPlan,
+  VectorPerimeterPlan
+} from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import {
   type TownOutskirts,
   townOutskirts,

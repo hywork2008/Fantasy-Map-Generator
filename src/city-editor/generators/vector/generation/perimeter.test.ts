@@ -4,7 +4,10 @@ import { packLines, unpackLine } from "@/city-editor/generators/vector/fabric/pa
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { syntheticVectorInput } from "./input";
 import { deriveVectorBlocks } from "./landBlocks";
-import { perimeterJobs, planVectorPerimeter, pruneUnusedDistrictStreets, recordableLinePoints } from "./perimeter";
+import { planVectorPerimeter } from "./perimeter";
+import { perimeterJobs } from "./perimeterPlan/districtJobs";
+import { recordableLinePoints } from "./perimeterPlan/records";
+import { pruneUnusedDistrictStreets } from "./perimeterPlan/streetPruning";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN } from "./urban";
 

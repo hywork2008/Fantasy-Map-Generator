@@ -27,7 +27,7 @@ import {
   ROADSIDE_APART_METERS
 } from "./facilityLots";
 import { CIVIC_PLAZA_ID } from "./market";
-import type { VectorPerimeterPlan } from "./perimeter";
+import type { VectorPerimeterPlan } from "./perimeterPlan/types";
 import {
   fitRearWorks,
   pairedRearTrade,

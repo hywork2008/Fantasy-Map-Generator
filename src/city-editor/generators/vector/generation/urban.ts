@@ -10,13 +10,10 @@ import { deriveVectorBlocks } from "./landBlocks";
 import { raiseVectorLandUse } from "./landUse";
 import { cropVectorCityToMap } from "./mapCrop";
 import { layoutVectorParks } from "./parks";
-import {
-  type PerimeterCellResult,
-  type PerimeterStreetPlan,
-  planPerimeterRequest,
-  rememberPerimeterResults,
-  vectorPerimeterResidual
-} from "./perimeter";
+import { planPerimeterRequest } from "./perimeter";
+import { rememberPerimeterResults } from "./perimeterPlan/planCache";
+import { vectorPerimeterResidual } from "./perimeterPlan/residual";
+import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeterPlan/types";
 import { townEdgeLand } from "./townOutskirts";
 import { allocateVectorResidents, vectorPlacementDwellings } from "./urbanCapacity";
 import { createUrbanPacker, type UrbanSearchStats } from "./urbanPacking";

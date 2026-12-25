@@ -4,7 +4,7 @@ import type { ResolvedSettlementGroup } from "@/city-editor/types/generationSett
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
-import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeter";
+import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeterPlan/types";
 import { generateVectorSkeleton, type VectorGenerationResult } from "./pipeline";
 import { usesCompoundEngine, vectorSettlementGroupOf } from "./settlementGroup";
 import { generateVectorTerrain } from "./terrainGeneration";

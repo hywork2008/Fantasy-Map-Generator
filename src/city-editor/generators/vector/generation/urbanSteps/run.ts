@@ -3,7 +3,7 @@ import type {
   PerimeterCellResult,
   PerimeterRequest,
   PerimeterStreetPlan
-} from "@/city-editor/generators/vector/generation/perimeter";
+} from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFabricDetachedLine } from "@/city-editor/types/vector/fabric";
 

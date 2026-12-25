@@ -8,7 +8,7 @@ import {
 } from "@/city-editor/generators/vector/generation/facilityLots";
 import { placeFacilitiesOnPlots } from "@/city-editor/generators/vector/generation/facilityPlots";
 import { isMiningWorks } from "@/city-editor/generators/vector/generation/miningWorks";
-import type { VectorPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeter";
+import type { VectorPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import {
   type createUrbanPacker,
   FACILITY_SEARCH_LIMITS,

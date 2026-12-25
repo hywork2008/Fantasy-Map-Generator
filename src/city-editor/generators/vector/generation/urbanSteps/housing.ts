@@ -8,7 +8,7 @@ import {
   vectorGrowthPlan,
   vectorGrowthRegionOf
 } from "@/city-editor/generators/vector/generation/growthPlan";
-import { placeVectorPerimeterHouses } from "@/city-editor/generators/vector/generation/perimeter";
+import { placeVectorPerimeterHouses } from "@/city-editor/generators/vector/generation/perimeterPlan/houses";
 import {
   vectorApproachBands,
   vectorSuburbanLots,
@@ -127,22 +127,20 @@ export function buildFabricHouses(
   if (remaining <= 0) return { attempts: 0, stop: "demand-met" };
   const { doc, source, settings, continuation } = town,
     { wards } = areas;
-  const placed = placeVectorPerimeterHouses(
-    doc,
-    perimeter,
-    remaining,
-    town.ground.inside,
-    continuation?.fabricDraw,
-    continuation?.fabricCleared ?? source.kept?.cleared,
-    town.detachedLines,
-    settings.lotOccupancy ?? 1,
-    id => wardHeightKind(wards.get(id)?.ward),
-    alwaysBuilt(town, areas),
-    lotKeeper(town, works, areas, outskirts, !!growth),
+  const placed = placeVectorPerimeterHouses(doc, perimeter, {
+    required: remaining,
+    inside: town.ground.inside,
+    keepDraw: continuation?.fabricDraw,
+    cleared: continuation?.fabricCleared ?? source.kept?.cleared,
+    detachedLines: town.detachedLines,
+    lotOccupancy: settings.lotOccupancy ?? 1,
+    heightKind: id => wardHeightKind(wards.get(id)?.ward),
+    alwaysBuilt: alwaysBuilt(town, areas),
+    keepsLot: lotKeeper(town, works, areas, outskirts, !!growth),
     facilityCells,
-    growthRegions(doc, growth),
-    outskirts && { ...outskirts, keepsCell: id => wards.get(id)?.ward === "park" }
-  );
+    growth: growthRegions(doc, growth),
+    outskirts: outskirts && { ...outskirts, keepsCell: id => wards.get(id)?.ward === "park" }
+  });
   reattachFabricEntrances(doc);
   if (outskirts) trimTownDeadEnds(doc, outskirts);
   return {
