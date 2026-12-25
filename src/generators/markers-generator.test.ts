@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PackedGraph } from "@/types/PackedGraph";
-import { Markers } from "./markers-generator";
-
-type BattlefieldCandidateLister = {
-  listBattlefields(pack: PackedGraph): number[];
-};
+import type { MarkerHost } from "./markers/markerHost";
+import { listBattlefields } from "./markers/relicMarkers";
 
 describe("Markers battlefield candidates", () => {
   it("excludes cells belonging to states without a campaign", () => {
@@ -26,8 +23,8 @@ describe("Markers battlefield candidates", () => {
       ]
     } as unknown as PackedGraph;
 
-    const listBattlefields = (Markers as unknown as BattlefieldCandidateLister).listBattlefields.bind(Markers);
+    const host = { occupied: [] as boolean[] } as MarkerHost;
 
-    expect(Array.from(listBattlefields(pack))).toEqual([1]);
+    expect(Array.from(listBattlefields(host, pack))).toEqual([1]);
   });
 });
