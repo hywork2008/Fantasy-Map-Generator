@@ -6,7 +6,7 @@ import { peopleToPoints } from "./craftScale";
  * Craft/manufacturing employment (weavers, tailors, smiths, and other Burg-anchored artisans
  * working recipe-based Goods such as Cloth/Garments — docs/plan/urban-employment-demand.md §3.7,
  * Phase 6). Unlike mining/smelting/quarrying (§3.2), there is no separate "required workers"
- * formula derived from a fixed physical capacity: `production-generator.ts`'s generic worker
+ * formula derived from a fixed physical capacity: `production/workerLoop.ts`'s generic worker
  * loop (`runWorkerLoop`) already decides, every production cycle, how many of a Burg's
  * population points go into manufacturing recipe-based Goods to cover local demand plus
  * tradeable surplus. This module only smooths that raw per-cycle observation into a stable

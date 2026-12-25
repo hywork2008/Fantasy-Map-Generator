@@ -129,7 +129,7 @@ const MODERN_LIME_BUDGET_SHARE = 0.015;
  * feedstock. Without a cap, this module's uncoordinated draw could exhaust either Good's entire
  * local stock purely by which settle step happens to run first in a given cycle — this bounds that
  * to a minority share regardless of ordering, so the established consumer always keeps the
- * majority. Matches the existing precedent of consumeForMint's 0.2 cap in markets-generator.ts. */
+ * majority. Matches the existing precedent of consumeForMint's 0.2 cap in markets/stockMovements.ts. */
 const MODERN_TREATMENT_GOOD_MAX_STOCK_SHARE = 0.2;
 
 function projectScale(people: number): number {

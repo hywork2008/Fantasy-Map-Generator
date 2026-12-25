@@ -2,7 +2,7 @@
  * Rural Peat as fuel (docs/plan/saltworks-fuel-procurement.md F2). Where bogs, fens and moors give
  * no forest, rural households cut and dry peat for their own hearths first and for the market's
  * fuel buyers after, only up to the stock the market draws down, as rural Wood is
- * (markets-generator.ts `supplyRuralWood`). Resource cells keep their own Peat output besides.
+ * (markets/ruralWood.ts `supplyRuralWood`). Resource cells keep their own Peat output besides.
  */
 
 import {

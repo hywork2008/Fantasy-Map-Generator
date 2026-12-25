@@ -2,13 +2,13 @@
  * Viticulture Output Allocation — docs/plan/biome-goods-producer-ecosystem.md §9.4 (Phase 5).
  *
  * Wine and Raisins both draw on the same harvested Grapes stock and the same Burg craft labour
- * pool, and production-generator.ts's makeProductionDecision() is winner-take-all per decision
+ * pool, and production/productionPlanning.ts's makeProductionDecision() is winner-take-all per decision
  * block with zero cross-cycle memory (BurgProductionState is rebuilt fresh every cycle) — so
  * without this module, which of the two "wins" a given cycle is decided purely by that cycle's
  * live Market price/demand snapshot and can flip cycle to cycle with no dampening.
  *
  * This module tracks a persisted, slowly-drifting "preference share" per (burg, good) for Wine and
- * Raisins, exposed as a small multiplier that production-generator.ts blends into
+ * Raisins, exposed as a small multiplier that production/productionPlanning.ts blends into
  * demandEffect.multiplier next to the existing strategicDemandMultiplier (makeProductionDecision).
  * The share drifts toward each cycle's instantaneous demand signal at a rate inversely proportional
  * to `good.trade.durability` (§9.4) — Wine (durability 5) drifts slower than Raisins (durability
@@ -39,7 +39,7 @@ function getShareKey(burgId: number, goodName: string): string {
 /**
  * This cycle's raw, unsmoothed preference for `good` relative to the other tracked good(s): live
  * Market sell price x current stock scarcity (low stock = high momentary demand pull). Deliberately
- * a lightweight proxy independent of production-generator.ts's own heavier planGoodAction()
+ * a lightweight proxy independent of production/productionPlanning.ts's own heavier planGoodAction()
  * scoring — this module only needs a directional signal to smooth toward, not an exact profit
  * projection.
  */
@@ -52,7 +52,7 @@ function getInstantaneousDemandWeight(market: Market, good: Good): number {
 
 /**
  * Advances every tracked good's smoothed share one cycle for `burgId`. Call once per Burg per
- * production cycle (production-generator.ts's produceForBurg, alongside smoothCraftWorkers) — NOT
+ * production cycle (production/burgProduction.ts's produceForBurg, alongside smoothCraftWorkers) — NOT
  * from inside the per-worker-step decision loop, so the share only moves once per cycle regardless
  * of how many decision blocks that cycle contains. The bias read back inside that same cycle's
  * makeProductionDecision() therefore reflects the *previous* cycle's market snapshot — an
@@ -86,7 +86,7 @@ export function advanceViticultureAllocationShares(burgId: number, market: Marke
 
 /**
  * 0..2-ish multiplier blended into demandEffect.multiplier for Wine/Raisins in
- * production-generator.ts's makeProductionDecision(), mirroring how getStrategicDemandMultiplier is
+ * production/productionPlanning.ts's makeProductionDecision(), mirroring how getStrategicDemandMultiplier is
  * already blended in. 1 (no-op) for every other good, and whenever no smoothed share has been
  * recorded yet for this (burg, good) pair.
  */

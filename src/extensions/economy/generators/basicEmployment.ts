@@ -75,10 +75,10 @@ interface MarketWorkforceSlot extends BasicEmploymentSlot {
  * (§3.5) from it, into `basicEmploymentSummary` (Phase 4). Market-anchored `"trade"`
  * employment (§3.3, Phase 2) is read here, not reallocated: `LaborMarket.workersByOccupation`
  * is already reconciled monthly against the Market's own workforce pool
- * (`reconcileStrategicLaborMarkets` in `production-generator.ts`), so this only attributes the
+ * (`reconcileStrategicLaborMarkets` in `strategicLaborMarkets.ts`), so this only attributes the
  * current trade headcount to its market's `centerBurgId` — it does not compete for, or draw
  * down, that Burg's adult pool a second time here. Craft/manufacturing employment (§3.7, Phase
- * 6) follows the same read-only pattern: `production-generator.ts`'s worker loop already
+ * 6) follows the same read-only pattern: `production/workerLoop.ts`'s worker loop already
  * decides monthly how much of a Burg's population goes into recipe-based Goods, so this only
  * reads the smoothed `craftEmployment` figure. The remaining `LaborMarket` occupations —
  * forestry/sailmaking/ropeMaking/tarBurning (§3.8, Phase 7) — are read the same read-only way as

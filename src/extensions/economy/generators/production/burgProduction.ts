@@ -282,7 +282,7 @@ export function sellInventoryToMarket(
     // means: crediting gross revenue made a cheap-input/high-markup good (e.g. Paper off ~1-value
     // Hemp) the guild's best earner purely through sale volume, independent of how much profit it
     // actually turned. costBasis is this cycle's average local ingredient cost for the good,
-    // captured alongside its price in initializeMarketPrices() (markets-generator.ts). Goods with
+    // captured alongside its price in initializeMarketPrices() (markets/priceInitialization.ts). Goods with
     // no guild domain (local-resource bonuses, unmapped goods) stay entirely burg.treasury, as before.
     const domain = state.burg.i ? getCraftDomainForGood(good.name) : null;
     let guildShare = 0;

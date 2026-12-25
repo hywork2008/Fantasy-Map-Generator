@@ -114,7 +114,7 @@ const JAPAN_ADDED: readonly GoodData[] = [
     chance: 0,
     unit: "wain",
     tradeHeading: "food",
-    // Priced by its stock only with a distribution (markets-generator.ts initializeMarketPrices); no cell is rich in it.
+    // Priced by its stock only with a distribution (markets/priceInitialization.ts); no cell is rich in it.
     distribution: 'biomeTag("arable") || biomeTag("forest")',
     biomeOutputByTag: { arable: 0.2, forest: 0.2 }
   },

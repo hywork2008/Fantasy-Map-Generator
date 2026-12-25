@@ -328,7 +328,7 @@ export function getFodderSeasonDemandLots(
 
 /**
  * Fodder price at which the season's demand meets `stockLots` in stock, as the monthly price pass
- * reckons it (markets-generator.ts `initializeMarketPrices`, without its smoothing from the last
+ * reckons it (markets/priceInitialization.ts `initializeMarketPrices`, without its smoothing from the last
  * price). Farm spending falls as the price rises, so it is iterated by geometric means.
  */
 export function getFodderClearingPrice(market: Market, stockLots: number): number {

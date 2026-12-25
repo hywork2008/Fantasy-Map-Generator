@@ -9,7 +9,7 @@ import type { Good } from "./goodsGeneratorTypes";
 
 /**
  * Stage a State needs in a Good's requiredTechnology to manufacture it. (The Good first enters the
- * world catalogue when any State reaches "demonstrated" — isGoodEnabled in goods-generator.ts.)
+ * world catalogue when any State reaches "demonstrated" — isGoodEnabled in goods/goodsRules.ts.)
  */
 export const GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM: TechnologyStage = "adopted";
 

@@ -45,7 +45,7 @@ export class PowerGridInvestmentModule {
     const burgs = pack.burgs ?? [];
 
     // Market has no population field of its own — same aggregation
-    // Markets.calculatePopulationByMarket() does internally (markets-generator.ts, private),
+    // calculatePopulationByMarket() does (markets/marketDemand.ts),
     // duplicated locally per fertilizerInvestment.ts's "recompute per module" convention.
     const populationByMarket = new Map<number, number>();
     for (const burg of burgs) {

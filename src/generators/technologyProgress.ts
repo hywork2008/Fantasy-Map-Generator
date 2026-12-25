@@ -139,7 +139,7 @@ export function getTechnologyProgressEntries(): readonly TechnologyProgress[] {
 
 /**
  * getTechnologyStage() is the single hottest technology read — every tech-gated Good candidate
- * in the per-burg production worker loop (production-generator.ts's runWorkerLoop/
+ * in the per-burg production worker loop (production/workerLoop.ts's runWorkerLoop/
  * makeProductionDecision, via isGoodManufacturableInState) calls it once per candidate, many
  * thousand times per simulated year. `progress` has grown to (technologies × states) entries as
  * the tech graph expanded (77 technologies as of 2026-08-21, most "state"-scoped), so a linear

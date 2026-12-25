@@ -474,7 +474,7 @@ export function registerEconomyTickSystems(api: SimulationExtensionAPI, owe: Set
     LNGPlants.settleAnnual();
     // LNG/Machine Parts only, independent of every other plant above. storageCapacity is a
     // State-wide pool (no powerGrid-style two-stage abstraction) that settleCellFreshFood()
-    // (markets-generator.ts) reads directly. docs/plan/mechanical-refrigeration-and-cold-
+    // (generators/markets/cellFreshFood.ts) reads directly. docs/plan/mechanical-refrigeration-and-cold-
     // chain.md §3.5.
     ColdStorageDepots.settleAnnual();
     settleChemMedPracticeDecay();
