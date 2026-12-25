@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorldContext } from "@/context/worldContext";
-import { getNightscapeRouteGlowWidthScale, getWaterSurfaceHeight } from "./three-d-renderer";
+import { getNightscapeRouteGlowWidthScale } from "./threeD/floatingRoutes";
+import { getWaterSurfaceHeight } from "./threeD/waterSurface";
 
 function createWaterWorld(gridFeatureType: "ocean" | "lake", packedLakeHeight = 20): WorldContext {
   return {
