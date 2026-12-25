@@ -13,16 +13,9 @@ import { createMapDisplayController } from "@/city-editor/controllers/mapDisplay
 import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
 import { createSpatialIndexController, type SpatialIndex } from "@/city-editor/controllers/spatialIndex";
 import { createBrushesController } from "@/city-editor/controllers/tools/brushes";
-import {
-  aimBuilding,
-  applyBuildingPlace,
-  buildingModelName,
-  cancelBuildingGesture,
-  previewBuilding
-} from "@/city-editor/controllers/tools/buildingTool";
 import { createDragCompletionController } from "@/city-editor/controllers/tools/dragCompletion";
 import { bindKeyboard } from "@/city-editor/controllers/tools/keyboard";
-import { cancelLedger, commitDrawnLedger, ledgerRejectText } from "@/city-editor/controllers/tools/ledgerTool";
+import { commitDrawnLedger, ledgerRejectText } from "@/city-editor/controllers/tools/ledgerTool";
 import { bindMapAuxiliary } from "@/city-editor/controllers/tools/mapAuxiliary";
 import { bindMapClick } from "@/city-editor/controllers/tools/mapClick";
 import { bindMapContext } from "@/city-editor/controllers/tools/mapContext";
@@ -30,46 +23,17 @@ import { bindPointerDown } from "@/city-editor/controllers/tools/pointerDown";
 import { bindPointerMove } from "@/city-editor/controllers/tools/pointerMove";
 import { createRoutesController } from "@/city-editor/controllers/tools/routes";
 import { createSelectionController } from "@/city-editor/controllers/tools/selection";
-import { cancelWay, commitDrawnWay, wayRejectText } from "@/city-editor/controllers/tools/wayTool";
+import { commitDrawnWay, wayRejectText } from "@/city-editor/controllers/tools/wayTool";
 import { cityFixedApproachProvider } from "@/city-editor/generators/automaticFixedApproaches";
-import { withCastleStyle } from "@/city-editor/generators/castleAppearance";
-import { DEFAULT_CASTLE_SETTINGS } from "@/city-editor/generators/castlePlacement";
 import { createGridDocument, DEFAULT_CITY_SIZE, DEFAULT_GRID_KIND } from "@/city-editor/generators/document";
-import {
-  applyElevationRelief,
-  ELEVATION_PRESETS,
-  ELEVATION_RELIEF_MAX,
-  ELEVATION_RELIEF_MIN,
-  ELEVATION_RELIEF_STEP,
-  elevationReliefScale,
-  elevationRotationDegrees,
-  isElevationPreset,
-  presetAmplitude
-} from "@/city-editor/generators/elevationPreset";
 import { restoreFixedCrossingApproaches } from "@/city-editor/generators/fixedApproachAdoption";
-import { removeRiver, removeZone } from "@/city-editor/generators/freeform/commitLedger";
-import { removeWay } from "@/city-editor/generators/freeform/commitWay";
-import { snapFacing } from "@/city-editor/generators/freeform/facing";
 import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
 import { defaultGenerationSettings, randomGeography, randomSeed } from "@/city-editor/generators/generation/settings";
 import { DEFAULT_HEX_SIZE_METERS } from "@/city-editor/generators/hexGrid";
 import { DocumentHistory } from "@/city-editor/generators/history";
-import {
-  type CivicElementKind,
-  createCastlePlanFromCells,
-  finishManualGeometry,
-  placeCivicElement,
-  registerTownFromWalls,
-  settleManualCity
-} from "@/city-editor/generators/manualCompletion";
 import { clone } from "@/city-editor/generators/mesh";
 import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
-import { RIVER_DROP_MIN, riverDropMeters, riverDropUpperFor } from "@/city-editor/generators/riverSurface";
-import { regenerateRuralLand } from "@/city-editor/generators/roadsideFarms";
-import { DEFAULT_TERRACE_STEP_METERS } from "@/city-editor/generators/terracePlanning";
-import { DEFAULT_CASTLE_RISE_METERS } from "@/city-editor/generators/terrainEditing";
-import { convertCellsToField } from "@/city-editor/generators/terrainField/cellsToField";
-import { installNaturalTerrainField } from "@/city-editor/generators/terrainGeneration";
+import { riverDropMeters } from "@/city-editor/generators/riverSurface";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import {
   vectorHandoffSettings,
@@ -81,7 +45,6 @@ import {
   WALL_TOWER_SPACING_RANGE,
   wallTowerSpacingMeters
 } from "@/city-editor/generators/wallTowerSpacing";
-import { CASTLE_STYLE_PROFILES } from "@/city-editor/renderers/castlePatterns";
 import { type City3dMountOptions, mountCity3d } from "@/city-editor/renderers/cityView";
 import { clearRenderDerivedCaches } from "@/city-editor/renderers/derivedCaches";
 import type { GridOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
@@ -108,28 +71,20 @@ import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedA
 import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
 import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
 import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
-import type {
-  CastleSettings,
-  CityDocument,
-  FeatureGroup,
-  Id,
-  LandmarkAsset,
-  Point,
-  Tool,
-  WardKind
-} from "@/city-editor/types/document";
+import type { CityDocument, FeatureGroup, Id, LandmarkAsset, Point } from "@/city-editor/types/document";
 import type { ContextMenuAction, RoutePaintKind, RouteStroke } from "@/city-editor/types/editor";
 import type { EditorDocument } from "@/city-editor/types/editorDocument";
 import type { GenerationSettings, GenerationStage } from "@/city-editor/types/generation";
 import type { RenderSelection } from "@/city-editor/types/selection";
-import type { TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import { type EditorMessageKey, editorOptionText, editorText, setEditorPageMetadata } from "@/i18n/editorMessages";
+import { editorOptionText, editorText, setEditorPageMetadata } from "@/i18n/editorMessages";
 import { changeLanguage } from "@/i18n/index";
-import { buildBuildingControls } from "./buildingControls";
+import { createBuildingPlacement3d } from "./buildingPlacement3d";
+import { buildCastleControls } from "./castleControls";
+import { buildDecorationControls } from "./decorationControls";
 import { buildDocumentPanel } from "./documentPanel";
 import { createEditorControls, div, text } from "./editorControls";
-import { buildFacilityPanel } from "./facilityPanel";
+import { buildElevationReliefControls } from "./elevationReliefControls";
 import { buildGenerationPanel } from "./generationPanel";
 import { generationSection, generationTabs, standaloneSettings } from "./generationWorkspace";
 import {
@@ -139,47 +94,14 @@ import {
   restoreLanguageControls,
   restoreLanguageUi
 } from "./languagePanel";
-import { buildLedgerControls } from "./ledgerControls";
+import { buildManualCompletionPanel } from "./manualCompletionPanel";
 import { mountModelAuthorsPanel } from "./modelAuthorsPanel";
 import { createModeSwitch, type EditorMode } from "./modeSwitch";
-import { buildObjectControls } from "./objectControls";
 import { mountOperationHelp } from "./operationHelp";
 import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
+import { buildTerrainFieldControls } from "./terrainFieldControls";
+import { buildToolPalette } from "./toolPalette";
 import { mountVectorCityEditor, type VectorEditorSession } from "./vector/VectorEditorPage";
-import { buildWayControls } from "./wayControls";
-
-const TOOLS: Array<[Tool, EditorMessageKey, string]> = [
-  ["select", "cityEditor.messages.selectAndMove", "↖"],
-  ["landmark", "cityEditor.messages.placeHistoricLandmark", "⌂"],
-  ["object", "cityEditor.messages.placeObjects", "⚒"],
-  ["building", "cityEditor.messages.placeBuilding", "▢"],
-  ["way", "cityEditor.messages.drawWay", "∿"],
-  ["zone", "cityEditor.messages.drawZone", "▨"],
-  ["ship", "cityEditor.messages.placeShips", "⛵"],
-  ["vertex", "cityEditor.messages.editVertices", "⌘"],
-  ["road", "cityEditor.messages.drawRoad", "╱"],
-  ["wall", "cityEditor.messages.drawWall", "▥"],
-  ["river", "cityEditor.messages.drawRiver", "〰"],
-  ["wardWall", "cityEditor.messages.drawCircularWardWall", "◯"],
-  ["junction", "cityEditor.messages.cleanShortJunctions", "⌬"],
-  ["face", "cityEditor.messages.editCell", "⬡"],
-  ["elevation", "cityEditor.messages.editElevation", "▴"]
-];
-
-const PAINT_BRUSHES: Array<{ kind: WardKind | "sea" | "erase"; label: string }> = [
-  { kind: "market", label: "💰" },
-  { kind: "castle", label: "🏰" },
-  { kind: "merchant", label: "⚖️" },
-  { kind: "craftsmen", label: "🛠️" },
-  { kind: "patriciate", label: "🏛️" },
-  { kind: "harbor", label: "⚓" },
-  { kind: "park", label: "🌳" },
-  { kind: "cemetery", label: "🪦" },
-  { kind: "farm", label: "🌾" },
-  { kind: "empty", label: "󠁪󠁪 " },
-  { kind: "erase", label: "🧹" },
-  { kind: "sea", label: "🌊" }
-];
 
 export interface CityEditorOptions {
   /** Complete current water/support/passage contract; retained only in this editor session. */
@@ -1465,169 +1387,47 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     showContextMenu
   });
 
-  const toolButtons = new Map<Tool, HTMLButtonElement>();
-  const toolGrid = div("ce-icon-row");
-  for (const [id, labelKey, icon] of TOOLS) {
-    const button = makeIconButton(icon, editorText(labelKey), () => {
-      interaction.tool = id;
-      if (id === "object") objectUi.sync();
-      if (id !== "way") cancelWay(interaction);
-      cancelLedger(interaction);
-      if (id === "building") {
-        interaction.buildingEditId = null;
-        interaction.buildingGesture = "move";
-        interaction.buildingShift = false;
-      }
-      if (id !== "select") {
-        interaction.inspectedInfo = null;
-        interaction.selection.inspectedId = null;
-      } else {
-        display.showBlockMesh = false;
-      }
-      refresh();
-    });
-    toolButtons.set(id, button);
-    toolGrid.appendChild(button);
-  }
-  toolbar.content.appendChild(toolGrid);
-  const facilityPanel = buildFacilityPanel({ scope, getDocument: () => documents.documentState, commit });
-  toolbar.content.appendChild(facilityPanel.root);
-  const landmarkControls = div("ce-landmark-controls");
-  const landmarkSelect = document.createElement("select");
-  bindPanelEvents(panelEventContext(), "landmarkSelect:change");
-  landmarkSelect.setAttribute("aria-label", editorText("cityEditor.messages.historicLandmarkAsset"));
-
-  const landmarkAngle = document.createElement("input");
-  bindPanelEvents(panelEventContext(), "landmarkAngle:change");
-  landmarkAngle.type = "number";
-  landmarkAngle.min = "-180";
-  landmarkAngle.max = "180";
-  landmarkAngle.step = "15";
-  landmarkAngle.value = "0";
-  landmarkAngle.title = editorText("cityEditor.messages.landmarkRotationInDegrees");
-
-  const landmarkFile = document.createElement("input");
-  bindPanelEvents(panelEventContext(), "landmarkFile:change");
-  landmarkFile.type = "file";
-  landmarkFile.accept = ".json,application/json";
-  landmarkFile.title = editorText("cityEditor.messages.importAReviewedLandmarkAssetJSON");
-
-  landmarkControls.append(landmarkSelect, landmarkAngle, landmarkFile);
-  toolbar.content.appendChild(landmarkControls);
-
-  const shipControls = div("ce-ship-controls");
-  const shipSelect = document.createElement("select");
-  bindPanelEvents(panelEventContext(), "shipSelect:change");
-  shipSelect.setAttribute("aria-label", editorText("cityEditor.messages.shipType"));
-  for (const [key, spec] of Object.entries(SHIP_SPECS)) {
-    const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = `${spec.label}`;
-    shipSelect.appendChild(opt);
-  }
-  shipSelect.value = interaction.shipType;
-
-  const shipSizeInput = document.createElement("input");
-  bindPanelEvents(panelEventContext(), "shipSizeInput:input");
-  shipSizeInput.type = "number";
-  shipSizeInput.min = "6";
-  shipSizeInput.max = String(Math.max(...Object.values(SHIP_SPECS).map(spec => spec.maxSizeMeters)));
-  shipSizeInput.step = "1";
-  shipSizeInput.value = String(interaction.shipSizeMeters);
-  shipSizeInput.title = editorText("cityEditor.messages.shipLengthInMetres");
-
-  const shipAngle = document.createElement("input");
-  bindPanelEvents(panelEventContext(), "shipAngle:input");
-  shipAngle.type = "number";
-  shipAngle.min = "-180";
-  shipAngle.max = "180";
-  shipAngle.step = "15";
-  shipAngle.value = "0";
-  shipAngle.title = editorText("cityEditor.messages.shipRotationInDegrees");
-
-  shipControls.append(
+  const {
+    toolButtons,
+    facilityPanel,
+    landmarkControls,
+    landmarkSelect,
+    landmarkAngle,
+    landmarkFile,
+    shipControls,
     shipSelect,
-    label(editorText("cityEditor.messages.lengthM"), shipSizeInput),
-    label(editorText("cityEditor.messages.angle"), shipAngle)
-  );
-  toolbar.content.appendChild(shipControls);
-  const objectUi = buildObjectControls(
+    shipSizeInput,
+    shipAngle,
+    objectControls,
+    buildingUi,
+    wayUi,
+    ledgerUi,
+    elevationControls,
+    paintButtons,
+    paintGrid
+  } = buildToolPalette({
     scope,
+    controls,
+    toolbar: toolbar.content,
+    documents,
     interaction,
-    () => {
-      if (interaction.tool === "object") updateShipPreview();
-    },
-    () => documents.documentState.historicalPeriod ?? "ageOfExploration"
-  );
-  const objectControls = objectUi.controls;
-  toolbar.content.appendChild(objectControls);
-  const buildingUi = buildBuildingControls(scope, interaction, () => updateBuildingPreview());
-  toolbar.content.appendChild(buildingUi.controls);
-  const wayUi = buildWayControls(
-    scope,
-    interaction,
-    () => updateWayPreview(),
-    id => {
-      commit(removeWay(documents.documentState, id), editorText("cityEditor.messages.wayDelete"));
-    }
-  );
-  toolbar.content.appendChild(wayUi.controls);
-  const ledgerUi = buildLedgerControls(
-    scope,
-    interaction,
-    () => updateLedgerPreview(),
-    id => commit(removeRiver(documents.documentState, id), editorText("cityEditor.messages.freeRiverDelete")),
-    id => commit(removeZone(documents.documentState, id), editorText("cityEditor.messages.zoneDelete"))
-  );
-  toolbar.content.appendChild(ledgerUi.controls);
-
-  const elevationControls = div("ce-elevation-controls");
-  const elevationMode = select(["raise", "lower", "smooth"], interaction.elevationBrush);
-  elevationMode.setAttribute("aria-label", editorText("cityEditor.messages.elevationBrush"));
-  const elevationModeLabel = (value: string) =>
-    editorText(
-      value === "lower"
-        ? "cityEditor.messages.elevationLower"
-        : value === "smooth"
-          ? "cityEditor.messages.elevationSmooth"
-          : "cityEditor.messages.elevationRaise"
-    );
-  for (const option of elevationMode.options) option.textContent = elevationModeLabel(option.value);
-  scope.listen(elevationMode, "change", () => {
-    interaction.elevationBrush =
-      elevationMode.value === "lower" || elevationMode.value === "smooth" ? elevationMode.value : "raise";
+    display,
+    commit,
+    refresh,
+    updateShipPreview,
+    updateBuildingPreview,
+    updateWayPreview,
+    updateLedgerPreview
   });
-  const elevationPower = numberInput(String(interaction.elevationPowerMeters), "0.1", "0.1");
-  elevationPower.title = editorText("cityEditor.messages.elevationPower");
-  scope.listen(elevationPower, "input", () => {
-    const power = Number(elevationPower.value);
-    if (Number.isFinite(power) && power >= 0.1) interaction.elevationPowerMeters = power;
-  });
-  elevationControls.hidden = true;
-  elevationControls.append(elevationMode, label(editorText("cityEditor.messages.elevationPower"), elevationPower));
-  toolbar.content.appendChild(elevationControls);
-
-  const paintButtons = new Map<WardKind | "sea" | "erase", HTMLButtonElement>();
-  const paintGrid = div("ce-icon-row");
-  for (const { kind, label: paintLabel } of PAINT_BRUSHES) {
-    const paintButton = makeButton(paintLabel, () => {
-      interaction.inspectedInfo = null;
-      interaction.selection.inspectedId = null;
-      if (kind === "sea") interaction.tool = "sea";
-      else {
-        interaction.wardBrush = kind === "erase" ? null : kind;
-        interaction.tool = "ward";
-      }
-      refresh();
-    });
-    paintButton.title =
-      kind === "erase"
-        ? editorText("cityEditor.messages.eraseWardAssignments")
-        : editorText("cityEditor.messages.paintCells", { value0: editorOptionText(kind) });
-    paintButton.className = "ce-icon-button";
-    paintButtons.set(kind, paintButton);
-    paintGrid.appendChild(paintButton);
-  }
+  for (const event of [
+    "landmarkSelect:change",
+    "landmarkAngle:change",
+    "landmarkFile:change",
+    "shipSelect:change",
+    "shipSizeInput:input",
+    "shipAngle:input"
+  ] as const)
+    bindPanelEvents(panelEventContext(), event);
   const {
     size,
     gridKindSelect,
@@ -1703,71 +1503,18 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     adoptGridEvo
   });
 
-  // Stages of "New city" that no drawing tool reproduces, applied to the live edits.
-  const manualCompletionAction = (
-    labelKey: EditorMessageKey,
-    failureKey: EditorMessageKey,
-    operation: () => CityDocument | null
-  ): HTMLButtonElement =>
-    makeButton(editorText(labelKey), () => {
-      let next: CityDocument | null = null;
-      try {
-        next = operation();
-      } catch (error) {
-        console.error(error);
-      }
-      if (next) commit(next, editorText(labelKey));
-      else showNotice(editorText(failureKey));
-    });
-  const selectedFaceId = () => interaction.selection.faceId ?? null;
-  const placeCivic = (kind: CivicElementKind) => () => {
-    const faceId = selectedFaceId();
-    return faceId ? placeCivicElement(documents.documentState, faceId, kind) : null;
-  };
-  const manualSeed = () => documents.documentState.generationSeed ?? generation.generateSeed;
-  const manualCompletionGrid = div("ce-manual-completion");
-  manualCompletionGrid.append(
-    manualCompletionAction(
-      "cityEditor.manualCompletion.registerTown",
-      "cityEditor.manualCompletion.registerTownFailed",
-      () => registerTownFromWalls(documents.documentState)
-    ),
-    manualCompletionAction(
-      "cityEditor.manualCompletion.castlePlan",
-      "cityEditor.manualCompletion.castlePlanFailed",
-      () => createCastlePlanFromCells(documents.documentState, selectedFaceId())
-    ),
-    manualCompletionAction(
-      "cityEditor.manualCompletion.plaza",
-      "cityEditor.manualCompletion.selectLandCell",
-      placeCivic("plaza")
-    ),
-    manualCompletionAction(
-      "cityEditor.manualCompletion.temple",
-      "cityEditor.manualCompletion.selectLandCell",
-      placeCivic("temple")
-    ),
-    manualCompletionAction(
-      "cityEditor.manualCompletion.harbor",
-      "cityEditor.manualCompletion.selectHarborCell",
-      placeCivic("harbor")
-    ),
-    manualCompletionAction(
-      "cityEditor.manualCompletion.finishGeometry",
-      "cityEditor.manualCompletion.finishGeometryFailed",
-      () => finishManualGeometry(documents.documentState, manualSeed())
-    ),
-    manualCompletionAction("cityEditor.manualCompletion.settle", "cityEditor.manualCompletion.settleFailed", () =>
-      settleManualCity(documents.documentState, manualSeed(), {
-        historicalPeriod: generation.generateSettings.historicalPeriod
-      })
-    ),
-    makeButton(editorText("cityEditor.messages.generateFromEdits"), () => {
+  const manualCompletionGrid = buildManualCompletionPanel({
+    controls,
+    documents,
+    interaction,
+    generation,
+    commit,
+    showNotice,
+    generateFromEdits() {
       getMapDisplayController().cancelFarmland();
       getGenerationController().generateFromEdits();
-    })
-  );
-  for (const button of manualCompletionGrid.querySelectorAll("button")) button.title = button.textContent ?? "";
+    }
+  });
   toolbar.content.append(divider(), text(editorText("cityEditor.manualCompletion.title")), manualCompletionGrid);
 
   const {
@@ -1893,184 +1640,24 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     row.classList.add("ce-moat-settings");
   }
 
-  const castleControls = div("ce-castle-settings");
-  const castleInputs = new Map<keyof CastleSettings, HTMLSelectElement | HTMLInputElement>();
-  const castleChoices: Array<[keyof CastleSettings, string, string[]]> = [
-    ["position", editorText("cityEditor.messages.castlePosition"), ["auto", "edge", "central"]],
-    ["relationship", editorText("cityEditor.messages.relationshipToTownWalls"), ["auto", "integrated", "detached"]],
-    ["form", editorText("cityEditor.messages.castleForm"), ["auto", "keep-bailey", "courtyard"]],
-    ["size", editorText("cityEditor.messages.castleSize"), ["auto", "small", "standard", "large"]],
-    ["style", editorText("cityEditor.messages.castleStyle"), ["auto", ...Object.keys(CASTLE_STYLE_PROFILES)]],
-    ["ground", editorText("cityEditor.messages.castlePlatform"), ["auto", "natural", "cliff", "slope"]]
-  ];
-  for (const [key, title, choices] of castleChoices) {
-    const input = select(
-      choices,
-      String(generation.generateSettings.castle?.[key] ?? DEFAULT_CASTLE_SETTINGS[key] ?? "auto")
-    );
-    const titles: Record<string, string> = {
-      get auto() {
-        return editorText("cityEditor.messages.automaticPeriodAndCulture");
-      },
-      get edge() {
-        return editorText("cityEditor.messages.edgeOfTheCity");
-      },
-      get central() {
-        return editorText("cityEditor.messages.cityCentre");
-      },
-      get integrated() {
-        return editorText("cityEditor.messages.integratedWithTownWalls");
-      },
-      get detached() {
-        return editorText("cityEditor.messages.detachedEnclosure");
-      },
-      "keep-bailey": editorText("cityEditor.messages.keepAndCourtyard"),
-      get courtyard() {
-        return editorText("cityEditor.messages.residenceAroundACourtyard");
-      },
-      get small() {
-        return editorText("cityEditor.messages.smallShipSvg");
-      },
-      get standard() {
-        return editorText("cityEditor.messages.standard");
-      },
-      get large() {
-        return editorText("cityEditor.messages.largeShipSvg");
-      },
-      ...Object.fromEntries(Object.entries(CASTLE_STYLE_PROFILES).map(([k, p]) => [k, p.label])),
-      ...(key === "ground"
-        ? {
-            auto: editorText("cityEditor.messages.castleGroundKeep"),
-            natural: editorText("cityEditor.messages.castlePlatformNatural"),
-            cliff: editorText("cityEditor.messages.castlePlatformCliff"),
-            slope: editorText("cityEditor.messages.castlePlatformSlope")
-          }
-        : {})
-    };
-    for (const option of input.options) option.textContent = titles[option.value] ?? option.value;
-    castleInputs.set(key, input);
-    if (key === "style") {
-      input.className = "ce-generate-castle-style";
-      input.setAttribute("aria-label", title);
-    }
-    scope.listen(input, "change", () => {
-      if (key === "style") {
-        const style = input.value as NonNullable<CastleSettings["style"]>;
-        generation.completeSource ??= clone(documents.documentState);
-        rememberGenerationState();
-        generation.generateSettings.castle = { ...generation.generateSettings.castle, style };
-        generation.generateSettings.legacyCastles = false;
-        clearGenerationPreviewCache();
-        const next = withCastleStyle(documents.documentState, style);
-        commit(next, editorText("cityEditor.messages.castleStyleChange"));
-        if (documents.documentState === next) {
-          generation.completeSource = withCastleStyle(generation.completeSource, style);
-          generation.completeResult = next.appearance === "town" ? next : null;
-          generation.completeResultSettings =
-            next.appearance === "town" ? JSON.stringify(generation.generateSettings) : null;
-          rememberGenerationState();
-        }
-        syncGenerateControls();
-        return;
-      }
-      generation.generateSettings.castle = { ...generation.generateSettings.castle, [key]: input.value };
-      // "auto" ground keeps whatever platform the edited castle had.
-      if (key === "ground" && input.value === "auto") delete generation.generateSettings.castle.ground;
-      if (
-        generation.generateSettings.castle.position === "central" &&
-        generation.generateSettings.castle.relationship === "integrated"
-      )
-        generation.generateSettings.castle.relationship = "detached";
-      generation.generateSettings.legacyCastles = false;
-      syncGenerateControls();
-    });
-    castleControls.append(label(title, input));
-  }
-  const riseInput = numberInput(
-    String(generation.generateSettings.castle?.groundRiseMeters ?? DEFAULT_CASTLE_RISE_METERS),
-    "0",
-    "1"
-  );
-  castleInputs.set("groundRiseMeters", riseInput);
-  scope.listen(riseInput, "change", () => {
-    const rise = Number(riseInput.value);
-    if (!(Number.isFinite(rise) && rise >= 0)) return;
-    generation.generateSettings.castle = { ...generation.generateSettings.castle, groundRiseMeters: rise };
-    syncGenerateControls();
+  const { castleControls, castleInputs } = buildCastleControls({
+    scope,
+    controls,
+    documents,
+    generation,
+    commit,
+    rememberGenerationState,
+    syncGenerateControls
   });
-  castleControls.append(label(editorText("cityEditor.messages.castleGroundRise"), riseInput));
-  // Terraces level the site's relief into flat steps; streets cross them as ramps or stairs.
-  const terrainFieldSelect = select(
-    ["off", "dome", "crag", "spur", "meander", "escarpment", "noise"],
-    generation.generateSettings.terrainField?.template === "cells"
-      ? "off"
-      : (generation.generateSettings.terrainField?.template ?? "off")
-  );
-  terrainFieldSelect.className = "ce-terrain-field";
-  const terrainFieldLabel = (value: string) =>
-    editorText(
-      value === "off"
-        ? "cityEditor.messages.terrainFieldOff"
-        : value === "dome"
-          ? "cityEditor.messages.terrainFieldDome"
-          : value === "crag"
-            ? "cityEditor.messages.terrainFieldCrag"
-            : value === "spur"
-              ? "cityEditor.messages.terrainFieldSpur"
-              : value === "meander"
-                ? "cityEditor.messages.terrainFieldMeander"
-                : value === "escarpment"
-                  ? "cityEditor.messages.terrainFieldEscarpment"
-                  : "cityEditor.messages.terrainFieldNoise"
-    );
-  for (const option of terrainFieldSelect.options) option.textContent = terrainFieldLabel(option.value);
-  scope.listen(terrainFieldSelect, "change", () => {
-    const template = terrainFieldSelect.value;
-    if (template === "off") delete generation.generateSettings.terrainField;
-    else {
-      generation.generateSettings.terrainField = {
-        template: template as TerrainTemplateId
-      };
-      generation.generateSettings.elevationPreset = "flat";
-      const castle = generation.generateSettings.castle ?? {};
-      generation.generateSettings.castle = {
-        ...castle,
-        ground: castle.ground ?? "cliff",
-        groundRiseMeters: castle.groundRiseMeters ?? 0
-      };
-    }
-    syncGenerateControls();
+  const { terrainFieldSelect, convertCellsButton, terraceSelect, terraceStepInput } = buildTerrainFieldControls({
+    scope,
+    controls,
+    documents,
+    generation,
+    commit,
+    showNotice,
+    syncGenerateControls
   });
-  const convertCellsButton = makeButton(editorText("cityEditor.messages.convertCellElevations"), () => {
-    const next = convertCellsToField(documents.documentState);
-    if (!next) {
-      showNotice(editorText("cityEditor.messages.buildingNeedsField"));
-      return;
-    }
-    commit(next, editorText("cityEditor.messages.convertCellElevations"));
-    generation.generateSettings.elevationPreset = "flat";
-    delete generation.generateSettings.terrainField;
-    syncGenerateControls();
-  });
-  convertCellsButton.className = "ce-convert-cells";
-  const terraceSelect = select(["natural", "terraces"], generation.generateSettings.terraces ? "terraces" : "natural");
-  for (const option of terraceSelect.options)
-    option.textContent = editorText(
-      option.value === "terraces" ? "cityEditor.messages.terracesOn" : "cityEditor.messages.terracesOff"
-    );
-  const terraceStepInput = numberInput(
-    String(generation.generateSettings.terraces?.stepMeters ?? DEFAULT_TERRACE_STEP_METERS),
-    "1",
-    "0.5"
-  );
-  const applyTerraces = () => {
-    const step = Number(terraceStepInput.value);
-    if (terraceSelect.value === "terraces" && Number.isFinite(step) && step > 0)
-      generation.generateSettings.terraces = { stepMeters: step };
-    else delete generation.generateSettings.terraces;
-  };
-  scope.listen(terraceSelect, "change", applyTerraces);
-  scope.listen(terraceStepInput, "change", applyTerraces);
   const synthControls = div("ce-generate-synth ce-terrain-generation-controls");
   synthControls.append(
     label(editorText("cityEditor.messages.coast"), coastSelect),
@@ -2097,110 +1684,26 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
       editorText("cityEditor.messages.showElevationTint")
     );
   });
-  const vacantTreesInput = checkbox(false, visible => {
-    const current = documents.documentState;
-    if (!current.vacantLotTrees) return;
-    commit(
-      { ...current, vacantLotTrees: { ...current.vacantLotTrees, visible } },
-      editorText("cityEditor.messages.showVacantLotTrees")
-    );
+  const {
+    decorationControls,
+    vacantTreesInput,
+    generateVacantTreesButton,
+    regenerateFarmlandButton,
+    farmlandSystemSelect,
+    farmlandYearInput,
+    farmlandModeSelect,
+    farmlandRangeSelect,
+    farmlandDirectionSelect,
+    farmlandCoverageInput,
+    farmlandSummary
+  } = buildDecorationControls({
+    scope,
+    controls,
+    documents,
+    display,
+    commit,
+    generateFarmland: () => getMapDisplayController().generateFarmland()
   });
-  const generateVacantTreesButton = makeButton(editorText("cityEditor.messages.generateVacantLotTrees"), () => {
-    const current = documents.documentState;
-    if (current.appearance !== "town" || display.hideBuildings) return;
-    commit(
-      { ...current, vacantLotTrees: { seed: randomSeed(), visible: true } },
-      editorText("cityEditor.messages.generateVacantLotTrees")
-    );
-  });
-  const regenerateFarmlandButton = makeButton(editorText("cityEditor.messages.regenerateFarmland"), () => {
-    if (documents.documentState.appearance !== "town" || display.hideBuildings) return;
-    const current = documents.documentState;
-    commit(
-      regenerateRuralLand({
-        ...current,
-        ruralFieldSettings: {
-          ...current.ruralFieldSettings,
-          mode: current.ruralFieldSettings?.mode === "off" ? "manual" : current.ruralFieldSettings?.mode,
-          coveragePercent: current.ruralFieldSettings?.coveragePercent ?? 70
-        }
-      }),
-      editorText("cityEditor.messages.regenerateFarmland")
-    );
-    getMapDisplayController().generateFarmland();
-  });
-  const farmlandSystemSelect = select(["auto", "open-field", "bocage", "planned", "mechanized"], "auto");
-  const farmlandSystems = ["auto", "open-field", "bocage", "planned", "mechanized"] as const;
-  for (const [index, option] of Array.from(farmlandSystemSelect.options).entries())
-    option.textContent = editorText(`cityEditor.messages.farmlandSystem_${farmlandSystems[index]}`);
-  farmlandSystemSelect.setAttribute("aria-label", editorText("cityEditor.messages.farmlandSystem"));
-  const farmlandYearInput = document.createElement("input");
-  farmlandYearInput.type = "number";
-  farmlandYearInput.min = "0";
-  farmlandYearInput.step = "1";
-  farmlandYearInput.style.width = "5em";
-  farmlandYearInput.setAttribute("aria-label", editorText("cityEditor.messages.farmlandYear"));
-  const farmlandModeSelect = select(["manual", "background", "off"], "manual");
-  for (const [i, value] of (["manual", "background", "off"] as const).entries())
-    farmlandModeSelect.options[i].textContent = editorText(`cityEditor.messages.farmlandMode_${value}`);
-  farmlandModeSelect.setAttribute("aria-label", editorText("cityEditor.messages.farmlandGeneration"));
-  const farmlandRangeSelect = select(["whole-frame", "near-city"], "whole-frame");
-  for (const [i, value] of (["whole-frame", "near-city"] as const).entries())
-    farmlandRangeSelect.options[i].textContent = editorText(`cityEditor.messages.farmlandRange_${value}`);
-  farmlandRangeSelect.setAttribute("aria-label", editorText("cityEditor.messages.farmlandRange"));
-  const farmlandDirectionSelect = select(["all", "north", "east", "south", "west"], "all");
-  for (const [i, value] of (["all", "north", "east", "south", "west"] as const).entries())
-    farmlandDirectionSelect.options[i].textContent = editorText(`cityEditor.messages.farmlandDirection_${value}`);
-  farmlandDirectionSelect.setAttribute("aria-label", editorText("cityEditor.messages.farmlandDirection"));
-  const farmlandCoverageInput = document.createElement("input");
-  Object.assign(farmlandCoverageInput, { type: "number", min: "0", max: "100", step: "10", value: "70" });
-  farmlandCoverageInput.style.width = "5em";
-  farmlandCoverageInput.setAttribute("aria-label", editorText("cityEditor.messages.farmlandCoverage"));
-  const farmlandSummary = document.createElement("output");
-  farmlandSummary.hidden = true;
-  const updateFarmland = () => {
-    const current = documents.documentState;
-    const year = Number(farmlandYearInput.value);
-    const coverage = Number(farmlandCoverageInput.value);
-    if (!Number.isSafeInteger(year) || year < 0 || !Number.isFinite(coverage) || coverage < 0 || coverage > 100) return;
-    const system = farmlandSystemSelect.value as NonNullable<CityDocument["ruralFieldSettings"]>["system"] | "auto";
-    commit(
-      regenerateRuralLand({
-        ...current,
-        ruralFieldSettings: {
-          ...current.ruralFieldSettings,
-          system: system === "auto" ? undefined : system,
-          rotationYear: year,
-          mode: farmlandModeSelect.value as "manual" | "background" | "off",
-          range: farmlandRangeSelect.value as "near-city" | "whole-frame",
-          direction: farmlandDirectionSelect.value as "all" | "north" | "east" | "south" | "west",
-          coveragePercent: coverage
-        }
-      }),
-      editorText("cityEditor.messages.regenerateFarmland")
-    );
-  };
-  scope.listen(farmlandSystemSelect, "change", updateFarmland);
-  scope.listen(farmlandYearInput, "change", updateFarmland);
-  for (const input of [farmlandModeSelect, farmlandRangeSelect, farmlandDirectionSelect, farmlandCoverageInput])
-    scope.listen(input, "change", updateFarmland);
-  const decorationControls = div("ce-city-decoration");
-  decorationControls.append(
-    generationSection("cityEditor.generationWorkspace.trees", [
-      generateVacantTreesButton,
-      toggleLabel(editorText("cityEditor.messages.showVacantLotTrees"), vacantTreesInput)
-    ]),
-    generationSection("cityEditor.generationWorkspace.farmland", [
-      regenerateFarmlandButton,
-      label(editorText("cityEditor.messages.farmlandGeneration"), farmlandModeSelect),
-      label(editorText("cityEditor.messages.farmlandRange"), farmlandRangeSelect),
-      label(editorText("cityEditor.messages.farmlandDirection"), farmlandDirectionSelect),
-      label(editorText("cityEditor.messages.farmlandCoverage"), farmlandCoverageInput),
-      label(editorText("cityEditor.messages.farmlandSystem"), farmlandSystemSelect),
-      label(editorText("cityEditor.messages.farmlandYear"), farmlandYearInput),
-      farmlandSummary
-    ])
-  );
 
   let cityModeGrid:
     | { size: string; grid: typeof documents.gridKind; hexSize: number; source: CityDocument }
@@ -2256,142 +1759,21 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   completeGenerationButton.classList.add("ce-complete-generation");
   const newGenerationButton = makeButton(editorText("cityEditor.messages.newCity"), () => rollNewTown());
   newGenerationButton.classList.add("ce-new-generation");
-  const elevationPresetSelect = select([...ELEVATION_PRESETS], generation.generateSettings.elevationPreset ?? "flat");
-  elevationPresetSelect.className = "ce-elevation-preset";
-  elevationPresetSelect.title = editorText("cityEditor.messages.elevationPresetHelp");
-  const elevationPresetLabel = (value: string) =>
-    editorText(
-      value === "slope"
-        ? "cityEditor.messages.elevationSlope"
-        : value === "dome"
-          ? "cityEditor.messages.elevationDome"
-          : value === "basin"
-            ? "cityEditor.messages.elevationBasin"
-            : value === "valley"
-              ? "cityEditor.messages.elevationValley"
-              : "cityEditor.messages.elevationFlat"
-    );
-  for (const option of elevationPresetSelect.options) option.textContent = elevationPresetLabel(option.value);
-  scope.listen(elevationPresetSelect, "change", () => {
-    const value = elevationPresetSelect.value;
-    generation.generateSettings.elevationPreset = isElevationPreset(value) ? value : "flat";
-    if (generation.generateSettings.elevationPreset !== "flat") delete generation.generateSettings.terrainField;
-    syncGenerateControls();
+  const {
+    elevationPresetSelect,
+    elevationRotationInput,
+    elevationReliefControl,
+    updateElevationReliefButton,
+    riverDropControl
+  } = buildElevationReliefControls({
+    scope,
+    controls,
+    documents,
+    generation,
+    commit,
+    syncGenerateControls,
+    syncCity3d: () => syncCity3d()
   });
-  const elevationRotationInput = numberInput(
-    String(elevationRotationDegrees(generation.generateSettings.elevationRotation) ?? ""),
-    "0",
-    "any"
-  );
-  elevationRotationInput.max = "360";
-  elevationRotationInput.className = "ce-elevation-rotation";
-  elevationRotationInput.placeholder = editorText("cityEditor.messages.elevationRotationAuto");
-  elevationRotationInput.title = editorText("cityEditor.messages.elevationRotationHelp");
-  elevationRotationInput.disabled = !["slope", "valley"].includes(
-    generation.generateSettings.elevationPreset ?? "flat"
-  );
-  scope.listen(elevationRotationInput, "change", () => {
-    if (!elevationRotationInput.validity.valid) return;
-    const rotation =
-      elevationRotationInput.value === "" ? undefined : elevationRotationDegrees(elevationRotationInput.valueAsNumber);
-    if (rotation === undefined) delete generation.generateSettings.elevationRotation;
-    else generation.generateSettings.elevationRotation = rotation;
-    elevationRotationInput.value = String(rotation ?? "");
-    applyElevationReliefToDocument();
-  });
-  const elevationReliefInput = rangeInput(
-    String(elevationReliefScale(generation.generateSettings.elevationRelief)),
-    String(ELEVATION_RELIEF_MIN),
-    String(ELEVATION_RELIEF_MAX),
-    String(ELEVATION_RELIEF_STEP)
-  );
-  elevationReliefInput.className = "ce-elevation-relief";
-  elevationReliefInput.title = editorText("cityEditor.messages.elevationReliefHelp");
-  const elevationReliefValue = document.createElement("span");
-  elevationReliefValue.className = "ce-elevation-relief-value";
-  const elevationReliefControl = div("ce-elevation-relief-control");
-  elevationReliefControl.append(elevationReliefInput, elevationReliefValue);
-  const updateElevationReliefButton = makeButton(editorText("cityEditor.messages.updateElevationRelief"), () => {
-    applyElevationReliefToDocument();
-  });
-  updateElevationReliefButton.className = "ce-update-elevation-relief";
-  updateElevationReliefButton.title = editorText("cityEditor.messages.elevationReliefHelp");
-  updateElevationReliefButton.disabled = (generation.generateSettings.elevationPreset ?? "flat") === "flat";
-  function paintElevationReliefReadout(): void {
-    const scale = elevationReliefScale(Number(elevationReliefInput.value));
-    elevationReliefValue.textContent = editorText("cityEditor.messages.elevationReliefValue", {
-      value0: scale.toFixed(1),
-      value1: String(presetAmplitude(documents.documentState.frame.extentMeters, scale))
-    });
-  }
-  function rememberElevationRelief(): void {
-    const scale = elevationReliefScale(Number(elevationReliefInput.value));
-    if (scale === ELEVATION_RELIEF_MIN) delete generation.generateSettings.elevationRelief;
-    else generation.generateSettings.elevationRelief = scale;
-    paintElevationReliefReadout();
-    showRiverDrop(riverDropMeters(generation.generateSettings.riverDropMeters));
-  }
-  function applyElevationReliefToDocument(): void {
-    rememberElevationRelief();
-    const preset = generation.generateSettings.elevationPreset ?? "flat";
-    if (preset === "flat") return;
-    if (generation.generateSettings.mode === "terrain") {
-      const next = clone(documents.documentState);
-      installNaturalTerrainField(next, generation.generateSettings, generation.generateSeed);
-      if (next.fabric?.generation) next.fabric.generation.settings = clone(generation.generateSettings);
-      commit(next, editorText("cityEditor.messages.updateElevationRelief"));
-      return;
-    }
-    const next = applyElevationRelief(documents.documentState, {
-      elevationPreset: preset,
-      elevationRelief: generation.generateSettings.elevationRelief,
-      elevationRotation: generation.generateSettings.elevationRotation,
-      elevationSeed: generation.generateSeed
-    });
-    if (next !== documents.documentState) {
-      commit(next, editorText("cityEditor.messages.updateElevationRelief"));
-    }
-  }
-  scope.listen(elevationReliefInput, "input", () => {
-    rememberElevationRelief();
-  });
-  scope.listen(elevationReliefInput, "change", () => {
-    applyElevationReliefToDocument();
-  });
-  paintElevationReliefReadout();
-  const riverDropInput = rangeInput(
-    String(riverDropMeters(generation.generateSettings.riverDropMeters)),
-    String(RIVER_DROP_MIN),
-    String(RIVER_DROP_MIN),
-    "1"
-  );
-  riverDropInput.className = "ce-river-drop";
-  riverDropInput.title = editorText("cityEditor.messages.riverDropHelp");
-  const riverDropValue = document.createElement("span");
-  riverDropValue.className = "ce-river-drop-value";
-  const riverDropControl = div("ce-river-drop-control");
-  riverDropControl.append(riverDropInput, riverDropValue);
-  function riverDropMax(): number {
-    const planned =
-      (generation.generateSettings.elevationPreset ?? "flat") === "flat"
-        ? 0
-        : 2 + presetAmplitude(documents.documentState.frame.extentMeters, generation.generateSettings.elevationRelief);
-    return riverDropUpperFor(documents.documentState, planned);
-  }
-  function showRiverDrop(drop: number): void {
-    const max = riverDropMax();
-    const shown = Math.min(max, drop);
-    riverDropInput.max = String(max);
-    riverDropInput.value = String(shown);
-    if (shown === RIVER_DROP_MIN) delete generation.generateSettings.riverDropMeters;
-    else generation.generateSettings.riverDropMeters = shown;
-    riverDropValue.textContent = editorText("cityEditor.messages.riverDropValue", { value0: String(shown) });
-  }
-  scope.listen(riverDropInput, "input", () => {
-    showRiverDrop(riverDropMeters(Number(riverDropInput.value)));
-    syncCity3d();
-  });
-  showRiverDrop(riverDropMeters(generation.generateSettings.riverDropMeters));
   // Curtain tower spacing: towers are laid when the walls are drawn, so a generated town takes a new value at once.
   const wallTowerSpacingInput = numberInput(
     String(wallTowerSpacingMeters(generation.generateSettings.wallTowerSpacingMeters)),
@@ -2678,54 +2060,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     isFmgLinked: () => Boolean(generation.generateSettings.descriptor),
     getTerrainSpacing: readTerrainSpacingPreference,
     getRiverDropMeters: () => riverDropMeters(generation.generateSettings.riverDropMeters),
-    placement: {
-      active: () => interaction.tool === "building",
-      rotating: () => interaction.tool === "building" && interaction.buildingGesture === "rotate",
-      hover(point, ctrl) {
-        aimBuilding(interaction, point, ctrl);
-        updateBuildingPreview();
-      },
-      place(point, _shift, ctrl) {
-        aimBuilding(interaction, point, ctrl);
-        const placed = applyBuildingPlace(documents.documentState, interaction);
-        if (!placed) return;
-        if ("error" in placed) {
-          showNotice(placed.error);
-          return;
-        }
-        commit(
-          placed.document,
-          editorText(placed.editing ? "cityEditor.messages.updateObject" : "cityEditor.messages.placeCityEditorPage", {
-            value0: buildingModelName(interaction.buildingModelId)
-          })
-        );
-      },
-      cancel() {
-        cancelBuildingGesture(interaction);
-        updateBuildingPreview();
-      },
-      wheel(delta, ctrl, fine) {
-        interaction.buildingCtrl = ctrl;
-        interaction.buildingFine = fine;
-        interaction.buildingFacingDegrees = snapFacing(
-          interaction.buildingFacingDegrees + delta,
-          ctrl ? 15 : null,
-          !fine
-        );
-        updateBuildingPreview();
-      },
-      ghost() {
-        const preview = previewBuilding(documents.documentState, interaction);
-        if (!preview) return null;
-        return {
-          building: preview.building,
-          plot: preview.plot,
-          level: preview.level,
-          ok: preview.ok,
-          facingDegrees: preview.facingDegrees
-        };
-      }
-    }
+    placement: createBuildingPlacement3d({ documents, interaction, commit, showNotice, updateBuildingPreview })
   };
   const city3d = retainedLanguage?.city3d ?? mountCity3d(city3dOptions);
   if (retainedLanguage?.city3d) city3d.adopt(city3dOptions);
