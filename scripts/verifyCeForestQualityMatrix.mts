@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { city3dViewSources } from "./lib/ceSources.mts";
 
 const output = resolve("docs/analytics/ce-forest-quality-matrix-20261029");
 mkdirSync(output, { recursive: true });
@@ -129,7 +130,7 @@ try {
   }
   const finalMemory = await page.evaluate(() => (window as any).forestMatrix.finish());
   assert.deepEqual(finalMemory,{ geometries: 0, textures: 0 }); assert.deepEqual(errors,[]);
-  const sources = ["scripts/verifyCeForestQualityMatrix.mts", "src/city3d/three/forestMeshes.ts", "src/city3d/three/forestTreeDetails.ts", "src/city-editor/renderers/sunLighting.ts", "src/city-editor/renderers/cityView.ts", "src/buildings/landscape/trees.ts", "src/buildings/landscape/treeQuality.ts", "src/city3d/adoption.ts"];
+  const sources = ["scripts/verifyCeForestQualityMatrix.mts", "src/city3d/three/forestMeshes.ts", "src/city3d/three/forestTreeDetails.ts", "src/city-editor/renderers/sunLighting.ts", ...city3dViewSources(), "src/buildings/landscape/trees.ts", "src/buildings/landscape/treeQuality.ts", "src/city3d/adoption.ts"];
   writeFileSync(resolve(output,"results.json"),`${JSON.stringify({ ...setup, conditions: "3 runtime policy fixtures x 3 quality settings x 2 simplification settings x 2 shadow settings x 3 views = 108 fixed forest-layer cases. Native flora/adoption unchanged. Not full CE, frame/GPU timing or p95.", sourceSha256: Object.fromEntries(sources.map(path => [path,createHash("sha256").update(readFileSync(path)).digest("hex")])), results, releases, finalMemory, errors },null,2)}\n`);
   console.log(`Verified ${results.length} quality/simplification/shadow cases; ${setup.gpu}`);
 } finally { await browser?.close(); await server.close(); }
