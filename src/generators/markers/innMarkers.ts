@@ -1,6 +1,5 @@
 /** Roadside inns and taverns: candidates, names and menus. */
 
-import { worldContext } from "@/context/worldContext";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { capitalize, P, ra } from "@/utils";
 import { Routes } from "../routes-generator";
@@ -258,7 +257,7 @@ export function listInns(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.pop[i] > 5 && Routes.isCrossroad(i));
 }
 
-export function addInn(id: string) {
+export function addInn(host: MarkerHost, id: string) {
   const typeName = P(0.3) ? "inn" : "tavern";
   const isAnimalThemed = P(0.7);
   const animal = ra(INN_ANIMALS);
@@ -271,5 +270,5 @@ export function addInn(id: string) {
   const course = `${ra(COOKING_METHODS)} ${meal}`.toLowerCase();
   const drink = `${P(0.5) ? ra(DRINK_TYPES) : ra(COLORS)} ${ra(DRINKS)}`.toLowerCase();
   const legend = `A big and famous roadside ${typeName}. Delicious ${course} with ${drink} is served here.`;
-  worldContext.notes.push({ id, name: `The ${name}`, legend });
+  host.worldContext.notes.push({ id, name: `The ${name}`, legend });
 }

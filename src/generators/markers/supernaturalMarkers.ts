@@ -1,6 +1,5 @@
 /** Portals, rifts, burials, necropolises and chance encounters. */
 
-import { worldContext } from "@/context/worldContext";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { ra, rw } from "@/utils";
 import { Names } from "../names-generator";
@@ -30,7 +29,7 @@ export function listRifts(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.pop[i] <= 3 && biomesData.habitability[cells.biomeCode[i]]);
 }
 
-export function addRift(id: string) {
+export function addRift(host: MarkerHost, id: string) {
   const types = ["Demonic", "Interdimensional", "Abyssal", "Cosmic", "Cataclysmic", "Subterranean", "Ancient"];
 
   const descriptions = [
@@ -44,17 +43,17 @@ export function addRift(id: string) {
   const riftType = ra(types);
   const name = `${riftType} Rift`;
   const legend = `A rumoured ${riftType.toLowerCase()} rift in this area is causing ${ra(descriptions)}.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listDisturbedBurial(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.h[i] >= 20 && cells.pop[i] > 2);
 }
 
-export function addDisturbedBurial(id: string) {
+export function addDisturbedBurial(host: MarkerHost, id: string) {
   const name = "Disturbed Burial";
   const legend = "A burial site has been disturbed in this area, causing the dead to rise and attack the living.";
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listNecropolis(host: MarkerHost, { cells }: PackedGraph) {
@@ -97,9 +96,9 @@ export function listEncounters(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.h[i] >= 20 && cells.pop[i] > 1);
 }
 
-export function addEncounter(id: string, cell: number) {
+export function addEncounter(host: MarkerHost, id: string, cell: number) {
   const name = "Random encounter";
   const encounterSeed = cell; // use just cell Id to not overwhelm the Vercel KV database
   const legend = `<div>You have encountered a character.</div><iframe src="https://deorum.vercel.app/encounter/${encounterSeed}" width="375" height="600" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }

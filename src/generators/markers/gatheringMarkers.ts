@@ -1,6 +1,5 @@
 /** Events that draw a crowd: circuses, jousts, fairs and dances. */
 
-import { worldContext } from "@/context/worldContext";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { ra } from "@/utils";
 import { Routes } from "../routes-generator";
@@ -35,7 +34,7 @@ export function listCircuses(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.culture[i] && cells.h[i] >= 20 && Routes.isConnected(i));
 }
 
-export function addCircus(id: string) {
+export function addCircus(host: MarkerHost, id: string) {
   const adjectives = [
     "Fantastical",
     "Wondrous",
@@ -50,7 +49,7 @@ export function addCircus(id: string) {
   const adjective = ra(adjectives);
   const name = `Travelling ${adjective} Circus`;
   const legend = `Roll up, roll up, this ${adjective.toLowerCase()} circus is here for a limited time only.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listJousts(host: MarkerHost, { cells, burgs }: PackedGraph) {

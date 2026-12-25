@@ -1,6 +1,5 @@
 /** Brigands on the roads and pirates on the sea routes. */
 
-import { worldContext } from "@/context/worldContext";
 import { isDesertBiome, isForestBiome, isNomadicBiome, isWetlandBiome } from "@/data/biomeCatalog";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { ra, rw } from "@/utils";
@@ -64,10 +63,10 @@ export function listPirates(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.h[i] < 20 && Routes.isConnected(i));
 }
 
-export function addPirates(id: string) {
+export function addPirates(host: MarkerHost, id: string) {
   const name = "Pirates";
   const legend = "Pirate ships have been spotted in these waters.";
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 function getGangLocality(host: MarkerHost, biome: number, height: number) {

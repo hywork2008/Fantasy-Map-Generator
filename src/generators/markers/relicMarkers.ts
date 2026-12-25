@@ -1,6 +1,5 @@
 /** What the past left behind: battlefields, dungeons, statues and ruins. */
 
-import { worldContext } from "@/context/worldContext";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { generateDate, ra, rand } from "@/utils";
 import { Names } from "../names-generator";
@@ -110,9 +109,9 @@ export function listRuins(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.culture[i] && cells.h[i] >= 20 && cells.h[i] < 60);
 }
 
-export function addRuins(id: string) {
+export function addRuins(host: MarkerHost, id: string) {
   const ruinType = ra(RUIN_TYPES);
   const name = `Ruined ${ruinType}`;
   const legend = `Ruins of an ancient ${ruinType.toLowerCase()}. Untold riches may lie within.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }

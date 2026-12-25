@@ -1,6 +1,5 @@
 /** Monsters of lakes, seas and hills. */
 
-import { worldContext } from "@/context/worldContext";
 import { mapSetting } from "@/simulation/mapOptions";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { gauss, ra } from "@/utils";
@@ -103,7 +102,7 @@ export function addSeaMonster(host: MarkerHost, id: string) {
   const name = `${Names.getCultureShort(host.worldContext, host.viewContext, host.appServices, 0)} Monster`;
   const length = gauss(25, 10, 10, 100);
   const legend = `Old sailors tell stories of a gigantic sea monster inhabiting these dangerous waters. Rumors say it can be ${length} ${mapSetting("heightUnit", host.worldContext)} long.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listHillMonsters(host: MarkerHost, { cells }: PackedGraph) {

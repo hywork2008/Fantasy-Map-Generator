@@ -162,7 +162,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 10,
       multiplier: 1,
       list: pack => listInns(host, pack),
-      add: addInn
+      add: id => addInn(host, id)
     },
     {
       type: "lighthouses",
@@ -293,7 +293,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 300,
       multiplier: 1,
       list: pack => listPirates(host, pack),
-      add: addPirates
+      add: id => addPirates(host, id)
     },
     {
       type: "statues",
@@ -311,7 +311,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 1200,
       multiplier: 1,
       list: pack => listRuins(host, pack),
-      add: addRuins
+      add: id => addRuins(host, id)
     },
     {
       type: "libraries",
@@ -329,7 +329,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 1000,
       multiplier: 1,
       list: pack => listCircuses(host, pack),
-      add: addCircus
+      add: id => addCircus(host, id)
     },
     {
       type: "jousts",
@@ -366,7 +366,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 1000,
       multiplier: 1,
       list: pack => listMigrations(host, pack),
-      add: addMigration
+      add: id => addMigration(host, id)
     },
     {
       type: "dances",
@@ -384,7 +384,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 400,
       multiplier: 1,
       list: pack => listMirage(host, pack),
-      add: addMirage
+      add: id => addMirage(host, id)
     },
     {
       type: "caves",
@@ -412,7 +412,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 3000,
       multiplier: +isFantasy,
       list: pack => listRifts(host, pack),
-      add: addRift
+      add: id => addRift(host, id)
     },
     {
       type: "disturbed-burials",
@@ -421,7 +421,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 3000,
       multiplier: +isFantasy,
       list: pack => listDisturbedBurial(host, pack),
-      add: addDisturbedBurial
+      add: id => addDisturbedBurial(host, id)
     },
     {
       type: "necropolises",
@@ -439,7 +439,7 @@ export function createDefaultMarkerConfig(host: MarkerHost): MarkerConfig[] {
       each: 600,
       multiplier: 1,
       list: pack => listEncounters(host, pack),
-      add: addEncounter
+      add: (id, cell) => addEncounter(host, id, cell)
     }
   ];
 }

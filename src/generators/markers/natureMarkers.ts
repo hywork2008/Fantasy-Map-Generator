@@ -1,6 +1,5 @@
 /** Natural sights: volcanoes, springs, waterfalls, migrations, mirages and caves. */
 
-import { worldContext } from "@/context/worldContext";
 import { getBiomeCode, getBiomeKey } from "@/data/biomeCatalog";
 import { getFriendlyHeight } from "@/services/heightFormat";
 import type { PackedGraph } from "@/types/PackedGraph";
@@ -155,12 +154,12 @@ export function listMigrations(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.h[i] >= 20 && cells.pop[i] <= 2);
 }
 
-export function addMigration(id: string) {
+export function addMigration(host: MarkerHost, id: string) {
   const animalChoice = ra(MIGRATING_ANIMALS);
 
   const name = `${animalChoice} migration`;
   const legend = `A huge group of ${animalChoice.toLowerCase()} are migrating, whether part of their annual routine, or something more extraordinary.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listMirage(host: MarkerHost, { cells }: PackedGraph) {
@@ -169,13 +168,13 @@ export function listMirage(host: MarkerHost, { cells }: PackedGraph) {
   return cells.i.filter(i => !host.occupied[i] && cells.biomeCode[i] === hotDesert);
 }
 
-export function addMirage(id: string) {
+export function addMirage(host: MarkerHost, id: string) {
   const adjectives = ["Entrancing", "Diaphanous", "Illusory", "Distant", "Peculiar"];
 
   const mirageAdjective = ra(adjectives);
   const name = `${mirageAdjective} mirage`;
   const legend = `This ${mirageAdjective.toLowerCase()} mirage has been luring travellers out of their way for eons.`;
-  worldContext.notes.push({ id, name, legend });
+  host.worldContext.notes.push({ id, name, legend });
 }
 
 export function listCaves(host: MarkerHost, { cells }: PackedGraph) {
