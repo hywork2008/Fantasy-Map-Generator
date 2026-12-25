@@ -83,10 +83,10 @@ export interface EconomyRegionData {
    */
   readonly ironSandOreTons?: number;
   /**
-   * Whether bar iron is priced each month from the months of it in stock, no sale moving it (marketPricing.ts
-   * `isStockPricedIngot`). Absent = every tonne sold lifts it by 1% of its value, whatever the stock.
+   * Goods priced each month from their stock against the demand, no sale moving them (marketPricing.ts
+   * `isPricedByStock`). Any other good rises by 1% of its value with every unit sold, whatever the stock.
    */
-  readonly ironPricedByStock?: boolean;
+  readonly pricedByStock?: readonly string[];
   /** What a drawn iron sand deposit yields over the shared model's (mineralResources.ts). Absent = the same. */
   readonly ironSandCapacityFactor?: number;
   /** Honey a person eats a year, the default of householdHoneySettings.ts. Absent = the European one. */
@@ -173,6 +173,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       spinningLaborDaysPerKg: 3,
       // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).
       ruralTownNeedStapleKg: 20,
+      // A hoe to each farm of about 1 ha: its edge of some 1.3 kg cost a third of a new hoe a year to keep in Ushioe
+      // in 1716. Sickles and plough tips are left out (docs/plan/tools-iron-japan.md §3).
+      farmToolKgPerHectare: 0.4,
       // The land tax instead of a tithe: 5 to of rice a tan in Yamaguni (1504-62), 500 mon of the Hojo, of some 1.5
       // koku; what the villages' own rentiers took stays in the villages (docs/plan/money-nengu-japan.md §2.1).
       harvestTithe: "off",
@@ -233,6 +236,12 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       },
       townSoap: NOT_USED,
       horseshoes: NOT_USED,
+      // What the 0.165 kg of iron a head leaves the craftsmen after the farms' tools, nails, pots and arms.
+      townTools: {
+        amount: 0.3,
+        certainty: "model",
+        reference: "the remainder of about 2,400 t of iron a year in 1550; tools-iron-japan.md §3"
+      },
       // Roofs were thatch, board, bark and tile, and tableware wood, lacquer and clay.
       townLead: NOT_USED,
       parishLead: NOT_USED,
@@ -311,11 +320,11 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
     // technology-path-japan.md §5.3. A matchlock at 192 days, what is left of its price at the town wage; saltpeter at
     // some 10 days for the 19 kg of one old house's soil, dug, leached and boiled; powder and shot by hand.
     laborDaysPerLot: { Matchlock: 19_200, Saltpeter: 530, Gunpowder: 20, Bullets: 40 },
-    // Some 2,400 t of iron about 1550, between the 1,000 and 3,000 t of Arai (1999), takes 3,000 t of ore at the
-    // furnaces' yield of 0.8; the pits keep some four fifths of their crews at the price the ore fetches.
-    ironSandOreTons: 3700,
-    // Four markets serve the country: at 60 t sold a month the Kinai paid 1.7 times the value on five months' stock.
-    ironPricedByStock: true,
+    // Some 2,400 t of iron about 1550, between the 1,000 and 3,000 t of Arai (1999), at the furnaces' yield of 0.8.
+    ironSandOreTons: 3000,
+    // Four markets serve the country: at 60 t of iron sold a month the Kinai paid 1.7 times the value on five months'
+    // stock, and the sacks the smiths bought held charcoal at the ceiling, so the furnaces could not bid for ore.
+    pricedByStock: ["Iron Ingot", "Charcoal"],
     // On other terrain than Japan's own, sand from the drawn rivers and hills gives as much.
     ironSandCapacityFactor: 3,
     // Honey was a medicine and a gift, no everyday sweetener (model value).

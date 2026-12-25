@@ -1,5 +1,5 @@
 // The ingot price's month: at each change of it, who moved it (docs/plan/iron-production-japan.md §4).
-// Usage (repo root): FMG_CONFLICT_AUTONOMY=peace npx tsx <this> <map.fmg> <months> <market id>
+// Usage (repo root): FMG_CONFLICT_AUTONOMY=peace npx tsx <this> <map.fmg> <months> <market id> [good]
 import { readFileSync } from "node:fs";
 import { applyConflictAutonomyFromEnv } from "../../../scripts/lib/conflictAutonomyFromEnv.mts";
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
@@ -12,7 +12,7 @@ await loadWorld(host, new Uint8Array(readFileSync(input)));
 (host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": "off" };
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: 0 });
-const ingot = getGoods().find(good => good.name === "Iron Ingot")!.i;
+const ingot = getGoods().find(good => good.name === (process.argv[5] ?? "Iron Ingot"))!.i;
 const row: any = getMarkets().find(market => market.i === Number(marketId))!.goods[ingot];
 let price = row.price;
 let moves: Record<string, [number, number]> = {};
@@ -34,6 +34,6 @@ for (let month = 1; month <= Number(length); month++) {
   await advanceWorld(host, { months: 1 });
   const market = getMarkets().find(m => m.i === Number(marketId))!;
   const same = market.goods[ingot] === row;
-  process.stderr.write(`${month} ${same} price ${price.toFixed(2)} stock ${row.stock.toFixed(0)} demand ${(market.rawGoodDemand?.[ingot] ?? 0).toFixed(0)} ${JSON.stringify(Object.fromEntries(Object.entries(moves).map(([k, [d, n]]) => [k, `${d.toFixed(2)} x${n}`])))}\n`);
+  process.stderr.write(`${month} ${same} price ${price.toFixed(4)} stock ${row.stock.toFixed(0)} demand ${(market.rawGoodDemand?.[ingot] ?? 0).toFixed(0)} ${JSON.stringify(Object.fromEntries(Object.entries(moves).map(([k, [d, n]]) => [k, `${d.toFixed(4)} x${n}`])))}\n`);
 }
 process.exit(0);
