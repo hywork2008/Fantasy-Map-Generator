@@ -1,7 +1,7 @@
 import { getBurgProductPerThousandResidents } from "@/extensions/economy/burgEconomySummary";
 import { getBurgProductionRecords, getDeals, getWorldContext } from "@/extensions/economy/economyContext";
 import { Goods } from "@/extensions/economy/generators/goods-generator";
-import { isDealRecord, isMfgRecord } from "@/extensions/economy/generators/production-generator";
+import { isDealRecord, isMfgRecord } from "@/extensions/economy/generators/production/productionRecords";
 import {
   type ProductionOverviewRow,
   setProductionOverviewState

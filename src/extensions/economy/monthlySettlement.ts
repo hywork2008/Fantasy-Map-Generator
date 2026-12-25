@@ -3,7 +3,7 @@
  *
  * `production.settle` runs this list once per calendar month owed. The `economy.foodCalendar` tick system only counts
  * the months crossed; the food calendar (FOOD_CALENDAR) is the list's first group (Phase 6). Production.produce() is
- * one step here and its own order is PRODUCTION_CYCLE_STEPS (production-generator.ts). monthlySettlement.test.ts
+ * one step here and its own order is PRODUCTION_CYCLE_STEPS (production/productionCycle.ts). monthlySettlement.test.ts
  * prints the two together as the one order of a month.
  *
  * Fast-Forward runs the food calendar for each month for real and replaces the rest of the list with

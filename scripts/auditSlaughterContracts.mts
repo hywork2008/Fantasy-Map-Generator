@@ -8,6 +8,7 @@ import { Goods, type Good } from "../src/extensions/economy/generators/goods-gen
 import { animalsPerMarketHead } from "../src/extensions/economy/generators/liveAnimalScale";
 import { singleIngredientHeads } from "../src/extensions/economy/generators/slaughter";
 import { hasPhysicalWoodRecipe } from "../src/extensions/economy/generators/woodRecipeContracts";
+import { splitGeneratorSources } from "./lib/economySources.mts";
 
 const [output, ...inputs] = process.argv.slice(2);
 if (!output) throw new Error("Usage: auditSlaughterContracts.mts output.json [input.fmg ...]");
@@ -16,7 +17,7 @@ const sourcePaths = ["scripts/auditSlaughterContracts.mts", ...[
   "faunaPopulation", "liveAnimalCatch", "liveAnimalScale", "production-utils", "markets-generator",
   "production-generator", "slaughter", "goods-generator", "goodMeasureCatalog", "foodProcessingLedger", "rennet",
   "woodRecipeContracts"
-].map(name => `src/extensions/economy/generators/${name}.ts`)];
+].map(name => `src/extensions/economy/generators/${name}.ts`), ...splitGeneratorSources("markets", "production")];
 const sourceHashes = Object.fromEntries(sourcePaths.map(path => [path, hash(readFileSync(path))]));
 
 function inspect(goods: Good[]) {

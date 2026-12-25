@@ -10,6 +10,7 @@ import { GOOD_MEASURES } from "../src/extensions/economy/generators/goodMeasureC
 import { setGoodFlowObserver } from "../src/extensions/economy/generators/goodsBalanceLedger";
 import { ProductionModule } from "../src/extensions/economy/generators/production-generator";
 import type { MfgRecord, ProductionRecord } from "../src/extensions/economy/generators/productionRecordTypes";
+import { splitGeneratorSources } from "./lib/economySources.mts";
 
 const [input, output, label, count = "36"] = process.argv.slice(2);
 const months = Number(count);
@@ -79,7 +80,7 @@ try {
   samples.push(snapshot());
   console.error(`[wood:${label}] ${month + 1}/${months}`);
  }
- const paths = ["scripts/observeWoodRecipes.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts"];
+ const paths = ["scripts/observeWoodRecipes.mts", "src/extensions/economy/generators/goods-generator.ts", "src/extensions/economy/generators/production-generator.ts", "src/extensions/economy/generators/markets-generator.ts", ...splitGeneratorSources("markets", "production"), "src/extensions/economy/generators/goodMeasureCatalog.ts", "src/extensions/economy/generators/craftDemandCalibration.ts"];
  writeFileSync(output, JSON.stringify({label, inputSha256: createHash("sha256").update(bytes).digest("hex"), seed: host.world.seed,
  populationRate: host.world.populationRate, settlementPattern: host.world.options.initialSettlementPattern,
  sourceHashes: Object.fromEntries(paths.map(path => [path, createHash("sha256").update(readFileSync(path)).digest("hex")])),

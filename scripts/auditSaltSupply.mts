@@ -13,6 +13,7 @@ import { SALT_LIVESTOCK_ANNUAL_KG, SALT_LIVESTOCK_NATURAL_SHARE } from "../src/e
 
 import { SALT_POLICY_RULES } from "../src/extensions/economy/generators/saltPolicy";
 import { SALT_PRODUCTION_POLICY } from "../src/extensions/economy/generators/saltProduction";
+import { splitGeneratorSources } from "./lib/economySources.mts";
 
 const [input, output, length = "12"] = process.argv.slice(2);
 const months = Number(length);
@@ -120,7 +121,7 @@ try {
     sourceTreeSha256: sha256(JSON.stringify(sourceHashes)),
     sourceHashScope: "git-tracked src (excluding deprecated city-generator), scripts, public, package-lock.json, plus this runner and saltProduction.ts/saltFinance.ts/saltPolicy.ts",
     sourceHashes: Object.fromEntries(["scripts/auditSaltSupply.mts", "scripts/lib/observeViews.mts",
-      "src/extensions/economy/generators/saltLogistics.ts", "src/extensions/economy/generators/saltProduction.ts", "src/extensions/economy/generators/saltFinance.ts", "src/extensions/economy/generators/saltPolicy.ts", "src/extensions/economy/generators/production-generator.ts"]
+      "src/extensions/economy/generators/saltLogistics.ts", "src/extensions/economy/generators/saltProduction.ts", "src/extensions/economy/generators/saltFinance.ts", "src/extensions/economy/generators/saltPolicy.ts", "src/extensions/economy/generators/production-generator.ts", ...splitGeneratorSources("production")]
       .map(path => [path, sourceHashes[path]])),
     seed: host.world.seed, settlementPattern: host.world.options.initialSettlementPattern, initialProfile,
     worldSettings: sim.worldSettings, months,
