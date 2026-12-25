@@ -7,11 +7,11 @@
  * same for the wastewater ladder — Tier 1→2 (trickling filter / biological treatment) and Tier 2→3
  * (activated sludge / effluent control) — reusing the same shared upgrade-progress meter per ladder
  * rather than adding a new one per step (§15.1/§16.1). Giants keep their generation-time seeded
- * Tier 1 on both ladders (urbanWaterSystem.ts's `computeUrbanWaterSystem`) regardless of this
+ * Tier 1 on both ladders (urbanWater/carriedState.ts) regardless of this
  * module; this module only ever raises OTHER burgs toward and past that same floor through play.
  *
  * Deliberately kept separate from the legacy `WaterWorksProjectKind`/`settleBurgWaterInvestment`
- * machinery (urbanWaterSystem.ts, urbanWaterTech.ts): the legacy system is one unified `tier`
+ * machinery (urbanWater/, urbanWaterTech.ts): the legacy system is one unified `tier`
  * ladder (open ditches → sanitary separation), while `drinkingTreatmentTier` and
  * `wastewaterTreatmentTier` are a second, independent axis that only starts once the legacy tier
  * groundwork already exists (§4 of the doc treats "protected gravity waterworks" — the legacy
@@ -109,7 +109,7 @@ const SANITARY_ENGINEERING_MIN_FOR_BIOLOGICAL = 0.32;
 /** §16: activated sludge is the more demanding step past trickling filter. */
 const SANITARY_ENGINEERING_MIN_FOR_ACTIVATED_SLUDGE = 0.5;
 
-// Smaller than the legacy WATER_CONSTRUCTION_BUDGET_SHARE (0.12, urbanWaterSystem.ts) — this is a
+// Smaller than the legacy WATER_CONSTRUCTION_BUDGET_SHARE (0.12, urbanWater/construction.ts) — this is a
 // secondary initiative layered on top of whatever the legacy ladder is already spending on, not a
 // replacement for it. Both draw from the same Burg treasury each settles in the same annual pass.
 const MODERN_CONSTRUCTION_BUDGET_SHARE = 0.06;
