@@ -14,7 +14,7 @@
  * - `.wealth`: a Character's money in the Economy extension is all migrated. The Characters extension does not
  *   depend on the economy, so its theft and bribe writes (characterSimulationHooks.ts) stay listed; with the economy
  *   on they reach the personal cash account through the bound accessor and post as `character.wealth`.
- *   backstoryProfile.ts writes a commitment weight named wealth, not money.
+ *   commitmentWeights.ts writes a commitment weight named wealth, not money.
  * - `.householdWealth` / `.ruralHouseholdWealth`: town and farm household purses are all migrated.
  * - `.householdPurse`, `.departmentBalances…` and a department written through a variable named `balances`
  *   (`balances.x =`, `balances[key] =`, the name every caller uses): a ruler's purse and the departments are all
@@ -81,7 +81,7 @@ const RULES: Rule[] = [
     field: "wealth",
     pattern: /\.wealth\s*(=(?!=)|\+=|-=|\*=|\/=)/,
     notMigrated: new Map([
-      ["src/extensions/characters/backstoryProfile.ts", 3],
+      ["src/extensions/characters/backstoryProfile/commitment/commitmentWeights.ts", 3],
       ["src/extensions/characters/characterSimulationHooks.ts", 4]
     ])
   },
