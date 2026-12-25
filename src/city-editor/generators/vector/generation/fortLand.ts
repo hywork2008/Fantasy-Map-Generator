@@ -3,7 +3,6 @@
  * terrain.md §3, §6): a highway keeps to an easy grade, and the castle's own approach climbs from it to the gate,
  * never down again. Nothing here changes the ground.
  */
-import { pointInPolygon } from "@/city-editor/generators/geom";
 import { Heap } from "@/city-editor/generators/vector/geometry/heap";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import type { Point } from "@/city-editor/types/primitives";
@@ -45,6 +44,26 @@ export interface FortCrossing {
 
 const DIAGONAL = Math.SQRT2;
 
+/**
+ * `pointInPolygon` for the points of one row, asked from left to right: the ring's crossings of the row are found
+ * once, not at every point. Undefined where the ring does not cross the row.
+ */
+function rowInside(ring: readonly Point[], y: number): ((x: number) => boolean) | undefined {
+  const crossings: number[] = [];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i],
+      [xj, yj] = ring[j];
+    if (yi > y !== yj > y) crossings.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+  }
+  if (!crossings.length) return undefined;
+  crossings.sort((a, b) => a - b);
+  let passed = 0;
+  return x => {
+    while (passed < crossings.length && crossings[passed] <= x) passed++;
+    return (crossings.length - passed) % 2 === 1;
+  };
+}
+
 export function readFortLand(
   heightAt: (p: Point) => number,
   wetAt: (p: Point) => boolean,
@@ -84,13 +103,19 @@ export function readFortLand(
         q1 = clamp(Math.ceil((maxX + half) / step)),
         r0 = clamp(Math.floor((minY + half) / step)),
         r1 = clamp(Math.ceil((maxY + half) / step));
-      for (let r = r0; r <= r1; r++)
+      for (let r = r0; r <= r1; r++) {
+        const y = -half + r * step,
+          inOuter = rowInside(poly.outer, y);
+        if (!inOuter) continue;
+        const inHoles = poly.holes.flatMap(hole => rowInside(hole, y) ?? []);
         for (let q = q0; q <= q1; q++) {
-          const i = r * n + q;
-          if (shore[i] === 0) continue;
-          const p: Point = [-half + q * step, -half + r * step];
-          if (pointInPolygon(p, poly.outer) && !poly.holes.some(h => pointInPolygon(p, h))) shore[i] = 0;
+          const x = -half + q * step;
+          // Every row test is asked at each point: they walk along the row.
+          let wet = inOuter(x);
+          for (const inHole of inHoles) if (inHole(x)) wet = false;
+          if (wet) shore[r * n + q] = 0;
         }
+      }
       for (const ring of [poly.outer, ...poly.holes]) {
         for (let k = 0; k < ring.length; k++) {
           const a = ring[k],
