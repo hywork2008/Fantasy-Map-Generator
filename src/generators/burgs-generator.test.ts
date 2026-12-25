@@ -1242,6 +1242,10 @@ describe("cooperative river-town placement", () => {
     worldContext.pack = structuredClone(pack);
     let tick = 0;
     const now = vi.spyOn(performance, "now").mockImplementation(() => (tick += 10));
+    // A browser has no setImmediate, which would let the whole placement finish before a 1 ms timer.
+    // Without a MessageChannel every yield is a timer queued behind this one, so the order is fixed.
+    vi.stubGlobal("setImmediate", undefined);
+    vi.stubGlobal("MessageChannel", undefined);
     let timerRan = false;
     const timer = setTimeout(() => {
       timerRan = true;
@@ -1253,6 +1257,7 @@ describe("cooperative river-town placement", () => {
     } finally {
       clearTimeout(timer);
       now.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 });
