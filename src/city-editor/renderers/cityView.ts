@@ -16,6 +16,7 @@ import { type CityTerrain, cityTerrain, cityTerrainStamp } from "@/city-editor/g
 import { collectTownRoads, townRoadStamp } from "@/city-editor/generators/townRoads";
 import { townWaterStamp } from "@/city-editor/generators/townWater";
 import { waterPolygons } from "@/city-editor/generators/waterGeometry";
+import { firstVisibleHit, zoomBySurfaceDistance } from "@/city-editor/renderers/cursorZoom";
 import type { FloorUse, RoofForm, RoofMaterial, WallMaterial } from "@/city-editor/types/contracts/buildingMassing";
 import type { ForestPlan, ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
@@ -660,6 +661,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
       // can lift it into the air, collapsing dolly and pan distances above the city.
       controls.screenSpacePanning = false;
       controls.maxPolarAngle = Math.PI / 2 - 0.05;
+      zoomBySurfaceDistance(controls, camera, canvas, surfaceAt);
       controls.addEventListener("change", requestCameraRender);
       return true;
     };
@@ -1060,6 +1062,38 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
     requestRender();
   };
 
+  const cityPickables = () => [
+    ...(massing?.pickables ?? []),
+    ...(structures?.pickables ?? []),
+    ...(townWalls?.pickables ?? []),
+    ...(specialBuildings?.pickables ?? []),
+    ...(regionalHouses?.pickables ?? []),
+    ...(facilities?.pickables ?? []),
+    ...(bridges?.pickables ?? []),
+    ...(wells?.pickables ?? [])
+  ];
+
+  const terrainPoint = (ray: THREE.Ray): Point | null =>
+    terrain &&
+    terrainRayPoint(
+      terrain.heightAt,
+      {
+        origin: [ray.origin.x, -ray.origin.z, ray.origin.y],
+        direction: [ray.direction.x, -ray.direction.z, ray.direction.y]
+      },
+      20000
+    );
+
+  /** The first point of a building or the ground on a ray. */
+  const surfaceAt = (caster: THREE.Raycaster): THREE.Vector3 | null => {
+    const building = firstVisibleHit(caster.intersectObjects(cityPickables(), false));
+    const point = terrainPoint(caster.ray);
+    const ground = point && terrain ? new THREE.Vector3(point[0], terrain.heightAt(point), -point[1]) : null;
+    if (!building || !ground) return building ?? ground;
+    const { origin } = caster.ray;
+    return origin.distanceTo(building) < origin.distanceTo(ground) ? building : ground;
+  };
+
   const groundPoint = (event: PointerEvent): Point | null => {
     if (!renderer || !camera || !terrain) return null;
     const rect = renderer.domElement.getBoundingClientRect();
@@ -1069,15 +1103,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
       -((event.clientY - rect.top) / rect.height) * 2 + 1
     );
     raycaster.setFromCamera(pointerNdc, camera);
-    const ray = raycaster.ray;
-    return terrainRayPoint(
-      terrain.heightAt,
-      {
-        origin: [ray.origin.x, -ray.origin.z, ray.origin.y],
-        direction: [ray.direction.x, -ray.direction.z, ray.direction.y]
-      },
-      20000
-    );
+    return terrainPoint(raycaster.ray);
   };
 
   const syncGhost = () => {
@@ -1141,19 +1167,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
       -((event.clientY - rect.top) / rect.height) * 2 + 1
     );
     raycaster.setFromCamera(pointerNdc, camera);
-    const hit = raycaster.intersectObjects(
-      [
-        ...(massing?.pickables ?? []),
-        ...(structures?.pickables ?? []),
-        ...(townWalls?.pickables ?? []),
-        ...(specialBuildings?.pickables ?? []),
-        ...(regionalHouses?.pickables ?? []),
-        ...(facilities?.pickables ?? []),
-        ...(bridges?.pickables ?? []),
-        ...(wells?.pickables ?? [])
-      ],
-      false
-    )[0];
+    const hit = raycaster.intersectObjects(cityPickables(), false)[0];
     if (!hit?.face) {
       clearHighlight();
       readout.hidden = true;

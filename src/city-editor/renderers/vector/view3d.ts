@@ -4,6 +4,7 @@ import { WebGPURenderer } from "three/webgpu";
 import type { ModelQuality } from "@/buildings/modelQuality";
 import type { DirtyGridBounds } from "@/city-editor/generators/vector/editing/terrainSculpt";
 import type { HeightmapGrid } from "@/city-editor/generators/vector/terrain/heightmapEngine";
+import { firstVisibleHit, zoomBySurfaceDistance } from "@/city-editor/renderers/cursorZoom";
 import { type FogSettings, readFogSettings } from "@/city-editor/renderers/fogControls";
 import { ForestAutoQuality } from "@/city-editor/renderers/forestAutoQuality";
 import {
@@ -190,6 +191,13 @@ export function mountVector3d(
     const hits = ray.intersectObject(model.group, true);
     return hits.length ? hits[hits.length - 1].point.y : model.group.position.y;
   };
+  // Orbiting can carry the camera into a hill, where the underside of the ground would stop it: no surface counts there.
+  const upward = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+  zoomBySurfaceDistance(controls, camera, renderer.domElement, ray => {
+    upward.ray.origin.copy(ray.ray.origin);
+    if (upward.intersectObject(model.ground, false).length) return null;
+    return firstVisibleHit(ray.intersectObject(model.group, true));
+  });
   // Straight above the 2D view at its scale. A tiny +Z offset defines screen-up at the pole without a visible tilt.
   const framePlan = (plan: VectorPlanView) => {
     const halfView = Math.max(1, plan.halfView),

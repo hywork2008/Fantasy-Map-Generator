@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
-if (!Element.prototype.setPointerCapture) Element.prototype.setPointerCapture = () => {};
+// jsdom has it, but throws for the pointers these events make up.
+Element.prototype.setPointerCapture = () => {};
 let root: HTMLElement;
 afterEach(() => root?.remove());
 
