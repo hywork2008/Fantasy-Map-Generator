@@ -65,7 +65,7 @@ class BiomesModule {
         .filter((neibCellId: number) => heights[neibCellId] >= this.MIN_LAND_HEIGHT)
         .map((c: number) => prec[gridReference[c]])
         .concat([moisture]);
-      return rn(4 + (mean(moistAround) as number));
+      return rn(BiomeConstants.MOISTURE_BASE + (mean(moistAround) as number));
     };
 
     const hasOceanNeighbor = (cellId: number): boolean => {
