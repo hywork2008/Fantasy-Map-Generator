@@ -1,7 +1,6 @@
 import { worldContext } from "@/context/worldContext";
 import { pow } from "@/simulation/deterministicMath";
 import { mapSetting } from "@/simulation/mapOptions";
-import { rand } from "@/utils";
 import { TIME } from "@/utils/debug";
 import { mapDensityCells } from "@/utils/mapScope";
 import { getShownEarthRegion, type MapWindow } from "./earthRegionWindow";
@@ -37,8 +36,7 @@ export function generatePrecipitation() {
     winds: worldContext.options.winds,
     secondSeason: getSecondRainSeason(worldContext),
     resolutionModifier: cellsNumberModifier,
-    precipitationPercent: prec,
-    randomInteger: rand
+    precipitationPercent: prec
   });
   gridCells.prec = model.precipitation;
   gridCells.precHalf = model.precipitationHalf;

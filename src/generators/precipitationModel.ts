@@ -23,7 +23,6 @@ export interface PrecipitationModelInput {
   readonly resolutionModifier: number;
   /** World Configurator global atmospheric-moisture setting, where 100 is standard. */
   readonly precipitationPercent: number;
-  readonly randomInteger: (min: number, max: number) => number;
 }
 
 export interface PrecipitationSecondSeason {
@@ -109,8 +108,7 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
     latT,
     winds,
     resolutionModifier,
-    precipitationPercent,
-    randomInteger
+    precipitationPercent
   } = input;
   const cellCount = elevations.length;
   const precipitation = new Float32Array(cellCount);
@@ -190,9 +188,9 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
         const nextCell = current + next;
         const nextElevation = elevations[nextCell];
         if ((elevations[current] ?? 0) < 20) {
-          if (nextElevation !== undefined && nextElevation >= 20) {
-            precipitation[nextCell] += Math.max(humidity / randomInteger(10, 20), 1);
-          } else {
+          // The first land cell takes its rain in its own step, by the rule of all land. Rain added to it here as
+          // well, out of no moisture, made coasts about 1.4 times as wet (docs/analytics/britain-rain-20261226.md §7).
+          if (nextElevation === undefined || nextElevation < 20) {
             const recharge = 5 * safeResolutionModifier * moistureMultiplier;
             humidity = Math.min(humidity + recharge, sourceMaximumHumidity);
             precipitation[current] += recharge;

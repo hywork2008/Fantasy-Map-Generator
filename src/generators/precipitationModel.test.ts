@@ -7,8 +7,6 @@ import {
   type PrecipitationModelInput
 } from "./precipitationModel";
 
-const CONSTANT_RANDOM_INTEGER = (minimum: number, maximum: number) => Math.floor((minimum + maximum) / 2);
-
 function generate(precipitationPercent: number, winds: readonly number[] = [90, 90, 90, 90, 90, 90]) {
   const cellsX = 6;
   const cellsY = 6;
@@ -23,8 +21,7 @@ function generate(precipitationPercent: number, winds: readonly number[] = [90, 
     latT: 10,
     winds,
     resolutionModifier: 1,
-    precipitationPercent,
-    randomInteger: CONSTANT_RANDOM_INTEGER
+    precipitationPercent
   };
   return generateAnnualPrecipitation(input);
 }
@@ -62,13 +59,35 @@ describe("generateAnnualPrecipitation", () => {
       latT: 10,
       winds: [90, 90, 90, 90, 90, 90],
       resolutionModifier: 1,
-      precipitationPercent: 100,
-      randomInteger: CONSTANT_RANDOM_INTEGER
+      precipitationPercent: 100
     });
 
     expect(result.windDirections.westerly).toHaveLength(cellsY);
     expect(result.windDirections.easterly).toHaveLength(0);
     expect(result.precipitation[2]).toBeGreaterThan(result.precipitation[5]);
+  });
+});
+
+describe("rain where the wind comes ashore", () => {
+  it("falls by the same rule as on the land behind", () => {
+    const cellsX = 12;
+    const cellsY = 4;
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45,
+      latS: 35,
+      latT: 10,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    });
+    const [shore, inland] = [precipitation[4], precipitation[5]];
+    expect(inland).toBeGreaterThan(0);
+    expect(shore).toBeGreaterThanOrEqual(inland);
+    expect(shore).toBeLessThan(inland * 1.25);
   });
 });
 
@@ -90,8 +109,7 @@ describe("second rain season", () => {
     latT: 10,
     winds: [90, 90, 90, 90, 90, 90],
     resolutionModifier: 1,
-    precipitationPercent: 100,
-    randomInteger: (min: number) => min
+    precipitationPercent: 100
   };
   const east = [270, 270, 270, 270, 270, 270];
   const leeCell = 8 + 2 * cellsX;
