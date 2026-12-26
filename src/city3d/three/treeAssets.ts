@@ -20,14 +20,40 @@ type Foliage = "leaf" | "autumn" | "bare";
 
 /** Linear multipliers on the atlas, so each tier reads as the medium tier does where they meet (120 m). */
 const FOLIAGE_TINTS: Record<TreeAssetId, Record<Foliage, Record<TreeAssetTier, Rgb>>> = {
+  "european-beech": {
+    leaf: { near: [0.8, 0.84, 0.8], mid: [0.8, 0.85, 0.79], far: [0.85, 0.89, 0.86] },
+    autumn: { near: [2.04, 0.67, 0.46], mid: [2.06, 0.67, 0.44], far: [2.14, 0.72, 0.49] },
+    bare: { near: [0.89, 0.89, 0.9], mid: [0.86, 0.85, 0.84], far: [0.93, 0.9, 0.9] }
+  },
+  "pedunculate-oak": {
+    leaf: { near: [0.8, 0.85, 0.77], mid: [0.79, 0.85, 0.76], far: [0.81, 0.86, 0.78] },
+    autumn: { near: [1.54, 0.84, 0.58], mid: [1.53, 0.82, 0.54], far: [1.56, 0.84, 0.58] },
+    bare: { near: [0.94, 0.95, 0.97], mid: [0.96, 0.97, 0.97], far: [1.02, 1.03, 1.01] }
+  },
   "small-leaved-lime": {
     leaf: { near: [0.74, 0.77, 0.77], mid: [0.73, 0.76, 0.76], far: [0.73, 0.76, 0.76] },
     autumn: { near: [1.8, 1.11, 0.78], mid: [1.77, 1.08, 0.77], far: [1.77, 1.08, 0.77] },
     bare: { near: [0.8, 0.88, 0.9], mid: [0.8, 0.88, 0.9], far: [0.8, 0.88, 0.9] }
   }
 };
-/** Hue range of turning sprays, from one that lags green to one that has gone gold. */
-const AUTUMN_SPREAD = 0.34;
+/** Turning sprays run between two multipliers on the autumn tint: from one that lags behind to one that has turned. */
+const AUTUMN_TURN: Record<TreeAssetId, readonly [Rgb, Rgb]> = {
+  // Yellow-green through copper to red-brown.
+  "european-beech": [
+    [0.86, 1.3, 1.2],
+    [1.14, 0.7, 0.8]
+  ],
+  // Olive through gold to russet.
+  "pedunculate-oak": [
+    [0.8, 1.16, 1],
+    [1.2, 0.84, 1]
+  ],
+  // Green to gold.
+  "small-leaved-lime": [
+    [0.83, 1.0425, 1.17],
+    [1.17, 0.9575, 0.83]
+  ]
+};
 /** The atlas's lower quarter is bark. */
 const BARK_V = 0.75;
 /** Lower than the usual 0.5: the smoothed edge of alpha-to-coverage starts here, and distant crowns stay full. */
@@ -208,6 +234,7 @@ function paint(geometry: THREE.BufferGeometry, id: TreeAssetId, tier: TreeAssetT
     uv = geometry.getAttribute("uv"),
     position = geometry.getAttribute("position");
   const tint = FOLIAGE_TINTS[id][foliage][tier],
+    [early, late] = AUTUMN_TURN[id],
     scale = 1 / TREE_ASSET_MANIFEST.trees[id].colourScale;
   const colors = new Float32Array(source.count * 3);
   for (let i = 0; i < source.count; i++)
@@ -227,12 +254,9 @@ function paint(geometry: THREE.BufferGeometry, id: TreeAssetId, tier: TreeAssetT
       if (painted[v]) continue;
       painted[v] = 1;
       const turn =
-        foliage === "autumn"
-          ? (positionHash(position.getX(owner), position.getY(owner), position.getZ(owner)) - 0.5) * AUTUMN_SPREAD
-          : 0;
-      colors[v * 3] *= tint[0] * (1 + turn);
-      colors[v * 3 + 1] *= tint[1] * (1 - turn * 0.25);
-      colors[v * 3 + 2] *= tint[2] * (1 - turn);
+        foliage === "autumn" ? positionHash(position.getX(owner), position.getY(owner), position.getZ(owner)) : 0;
+      for (let c = 0; c < 3; c++)
+        colors[v * 3 + c] *= tint[c] * (foliage === "autumn" ? early[c] + (late[c] - early[c]) * turn : 1);
       mean.r += colors[v * 3];
       mean.g += colors[v * 3 + 1];
       mean.b += colors[v * 3 + 2];

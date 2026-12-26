@@ -203,8 +203,9 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
   },
   pedunculate_oak: {
     lod: {
-      selection: "pixels",
-      budget: "bounded",
+      selection: "distance",
+      // Mixed with the lime in one wood: the same distance tiers, not what a shared budget leaves over.
+      budget: "quality-first",
       heightMeters: 18,
       forestHeightToRadius: 2.3,
       models: {
@@ -217,8 +218,9 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
   },
   european_beech: {
     lod: {
-      selection: "pixels",
-      budget: "bounded",
+      selection: "distance",
+      // Mixed with the lime in one wood: the same distance tiers, not what a shared budget leaves over.
+      budget: "quality-first",
       heightMeters: 20,
       forestHeightToRadius: 3.2,
       models: {

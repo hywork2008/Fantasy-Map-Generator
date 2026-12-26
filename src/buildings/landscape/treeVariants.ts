@@ -6,6 +6,7 @@ import { createNorwaySpruceOpus } from "./norwaySpruceOpus";
 import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./seasonalLooks";
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";
 import { createTemperateTreeCodexMedium } from "./temperateTreeCodexMedium";
+import type { TreeAssetId } from "./treeAssetManifest";
 import { TREE_QUALITIES, type TreeQuality } from "./treeQuality";
 import type { TreeAppearanceOptions } from "./treeSeasonLayers";
 import {
@@ -441,47 +442,124 @@ function tieredVariants(species: TreeSpecies): TreeVariant[] {
       }
     );
   }
-  if (species === "garden_parkland") variants.push(...blenderLimes(family));
+  const textured = BLENDER_EDITIONS[species];
+  if (textured) variants.push(...blenderEditions(species, textured));
+  const distant = DISTANT_TINTS[species];
+  if (distant) variants.push(distantEdition(species, distant));
   return variants;
 }
 
+type Rgb = readonly [number, number, number];
+
+/**
+ * The plain low tier in the colours the Blender tiers have where they hand over to it (400 m): linear multipliers on its
+ * wood and on its crown in leaf and in autumn. Its own colours stand out against the lime of the same wood.
+ */
+const DISTANT_TINTS: Partial<Record<TreeSpecies, Record<"wood" | "leaf" | "autumn", Rgb>>> = {
+  european_beech: { wood: [0.83, 0.82, 0.77], leaf: [0.8, 0.73, 0.75], autumn: [0.74, 0.72, 0.5] },
+  pedunculate_oak: { wood: [0.6, 0.55, 0.5], leaf: [0.66, 0.61, 0.61], autumn: [0.74, 0.75, 0.42] }
+};
+
+function distantEdition(species: TreeSpecies, tints: Record<"wood" | "leaf" | "autumn", Rgb>): TreeVariant {
+  const author = "Claude Opus 5.6",
+    family = treeFamily(species);
+  return {
+    id: variantId(family, "low", author, "toned"),
+    family,
+    level: "low",
+    author,
+    edition: "toned",
+    basedOn: [variantId(family, "low", TREE_AUTHORS[species])],
+    credits: [
+      { author, date: "2026-12-26", note: "Geometry unchanged; wood and crown take the colours of the Blender tiers" }
+    ],
+    create: options => {
+      const model = createLandscapeTree(species, "low", options);
+      const turned = options?.appearance === "autumn" || options?.autumnPalette;
+      model.pickables.forEach(({ geometry }, part) => {
+        const color = geometry.getAttribute("color");
+        const [r, g, b] = part === 0 ? tints.wood : turned ? tints.autumn : tints.leaf;
+        for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) * r, color.getY(i) * g, color.getZ(i) * b);
+      });
+      return model;
+    }
+  };
+}
+
+interface BlenderEdition {
+  asset: TreeAssetId;
+  /** Its branches follow the registered ultra tier; otherwise the tree is a design of its own. */
+  onRegisteredBranches: boolean;
+  notes: Record<"medium" | "high" | "ultra", string>;
+}
+
 /** Leaf sprays and twigs as alpha-cut cards, built in Blender (assets-src/trees) and loaded when first drawn. */
-function blenderLimes(family: string): TreeVariant[] {
-  const author = "Claude Opus 5.6";
-  const ultra = variantId(family, "ultra", author, "blender");
+const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
+  garden_parkland: {
+    asset: "small-leaved-lime",
+    onRegisteredBranches: true,
+    notes: {
+      medium:
+        "The ultra edition with 187 cards twice as wide as the high edition's on a trunk and straight limbs; in winter one card per twig grows from bent limbs",
+      high: "The ultra edition with 845 larger cards in place of 2,880 and no twig wood",
+      ultra:
+        "Blender-built on the Codex branch skeleton: heart-shaped leaves drawn as four sprays on one atlas, ridged bark, crown-envelope normals; autumn colour turns spray by spray, and winter has its own zigzag twigs with buds"
+    }
+  },
+  european_beech: {
+    asset: "european-beech",
+    onRegisteredBranches: false,
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built high-forest beech with its own branches: a clean silver-grey bole kept to the top, climbing limbs that level out, two-ranked oval leaves held in flat plates, copper autumn from yellow-green to red-brown, and winter zigzag twigs with long pointed buds"
+    }
+  },
+  pedunculate_oak: {
+    asset: "pedunculate-oak",
+    onRegisteredBranches: false,
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built woodland oak with its own branches: a stout buttressed bole that breaks up into crooked limbs of unequal reach, lobed leaves in rosettes gathered into tufts, plated bark, autumn from olive to russet, and winter shoots ending in bud clusters"
+    }
+  }
+};
+
+function blenderEditions(species: TreeSpecies, { asset, onRegisteredBranches, notes }: BlenderEdition): TreeVariant[] {
+  const author = "Claude Opus 5.6",
+    family = treeFamily(species),
+    ultra = variantId(family, "ultra", author, "blender");
   return (
     [
-      [
-        "medium",
-        "far",
-        "The ultra edition with 187 cards twice as wide as the high edition's on a trunk and straight limbs; in winter one card per twig grows from bent limbs"
-      ],
-      ["high", "mid", "The ultra edition with 845 larger cards in place of 2,880 and no twig wood"],
-      [
-        "ultra",
-        "near",
-        "Blender-built on the Codex branch skeleton: heart-shaped leaves drawn as four sprays on one atlas, ridged bark, crown-envelope normals; autumn colour turns spray by spray, and winter has its own zigzag twigs with buds"
-      ]
+      ["medium", "far"],
+      ["high", "mid"],
+      ["ultra", "near"]
     ] as const
-  ).map(([level, tier, note]) => {
+  ).map(([level, tier]) => {
     // The tree each level drew before.
-    const standIn = variantId(family, level, level === "medium" ? "Claude Opus 5.5" : "Codex GPT-6.1 Sol");
+    const standIn = variantId(
+      family,
+      level,
+      level === "medium" && COMPARISON_MEDIUM[species] ? "Claude Opus 5.5" : TREE_AUTHORS[species]
+    );
+    const basedOn = level !== "ultra" ? [ultra] : onRegisteredBranches ? [standIn] : undefined;
     return {
       id: variantId(family, level, author, "blender"),
       family,
       level,
       author,
       edition: "blender",
-      basedOn: level === "ultra" ? [standIn] : [ultra],
-      credits: [{ author, date: "2026-12-26", note }],
+      ...(basedOn && { basedOn }),
+      credits: [{ author, date: "2026-12-26", note: notes[level] }],
       files: {
         standIn,
-        ready: options => treeAssetReady("small-leaved-lime", options),
-        load: options => loadTreeAsset("small-leaved-lime", options)
+        ready: options => treeAssetReady(asset, options),
+        load: options => loadTreeAsset(asset, options)
       },
-      create: options =>
-        createTreeAssetModel("small-leaved-lime", tier, options) ??
-        createLandscapeTree("garden_parkland", level, options)
+      create: options => createTreeAssetModel(asset, tier, options) ?? createLandscapeTree(species, level, options)
     };
   });
 }

@@ -37,6 +37,28 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       note: "Leaves and twigs from the high tier's atlas, so 120 m no longer turns leaf sprays into facets; 2,043 to 518 triangles in leaf, 2,380 to 518 in winter"
     }
   },
+  ...Object.fromEntries(
+    (["european-beech", "pedunculate-oak"] as const).map(species => [
+      `tree.${species}`,
+      {
+        low: {
+          variant: `tree.${species}@low#claude-opus-5.6~toned`,
+          since: "2026-12-26",
+          note: "The same silhouette in the colours of the nearer tiers, so distant crowns do not stand out from the lime"
+        },
+        ...Object.fromEntries(
+          (["medium", "high", "ultra"] as const).map(level => [
+            level,
+            {
+              variant: `tree.${species}@${level}#claude-opus-5.6~blender`,
+              since: "2026-12-26",
+              note: "Textured sprays and bark beside the Blender lime of the same wood, with a tenth of the single-leaf triangles"
+            }
+          ])
+        )
+      }
+    ])
+  ),
   "tree.norway-spruce": Object.fromEntries(
     (["low", "medium", "high", "ultra"] as const).map(level => [
       level,

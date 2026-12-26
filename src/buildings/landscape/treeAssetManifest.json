@@ -2,6 +2,186 @@
   "version": 1,
   "ktx": "ktx version: v4.4.2",
   "trees": {
+    "european-beech": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "european-beech/leafy.glb",
+          "bytes": 420152,
+          "sha256": "e958e3bed0075dceaf19ae695f69b20c569023f2f253a6521055e02f56661e17",
+          "extent": {
+            "radius": 6.3644,
+            "height": 20.2037
+          },
+          "tiers": {
+            "near": {
+              "node": "european-beech-leafy-near",
+              "triangles": 7664,
+              "vertices": 12250,
+              "cards": 2500
+            },
+            "mid": {
+              "node": "european-beech-leafy-mid",
+              "triangles": 2220,
+              "vertices": 3775,
+              "cards": 810
+            },
+            "far": {
+              "node": "european-beech-leafy-far",
+              "triangles": 520,
+              "vertices": 904,
+              "cards": 170
+            }
+          },
+          "texture": {
+            "file": "european-beech/leafy.ktx2",
+            "bytes": 1478695,
+            "sha256": "54d89a41e6d8b7bdd09fa776ad65a5c315017dad1401f89da6f1a10cc12c4e83",
+            "width": 2048,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2544,
+              0.3981,
+              0.1475
+            ]
+          }
+        },
+        "bare": {
+          "file": "european-beech/bare.glb",
+          "bytes": 176320,
+          "sha256": "cb36fa6cbf607cec601e9b64b8b5e30ac8ecd808a8ab38d7862f2ed587c2df86",
+          "extent": {
+            "radius": 6.3644,
+            "height": 20.2037
+          },
+          "tiers": {
+            "near": {
+              "node": "european-beech-bare-near",
+              "triangles": 3884,
+              "vertices": 4690,
+              "cards": 610
+            },
+            "mid": {
+              "node": "european-beech-bare-mid",
+              "triangles": 1664,
+              "vertices": 2279,
+              "cards": 244
+            },
+            "far": {
+              "node": "european-beech-bare-far",
+              "triangles": 574,
+              "vertices": 812,
+              "cards": 122
+            }
+          },
+          "texture": {
+            "file": "european-beech/bare.ktx2",
+            "bytes": 508126,
+            "sha256": "22e09d398fe788a14d4233de0836a64e9f0b0dfe287e4ea82b49a31c21f808bc",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2343,
+              0.1838,
+              0.143
+            ]
+          }
+        }
+      }
+    },
+    "pedunculate-oak": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "pedunculate-oak/leafy.glb",
+          "bytes": 397328,
+          "sha256": "1440e90f1575aa1eb2b075723ebadf059a263c168de0e7e4070748b7fce157bc",
+          "extent": {
+            "radius": 7.7034,
+            "height": 17.4141
+          },
+          "tiers": {
+            "near": {
+              "node": "pedunculate-oak-leafy-near",
+              "triangles": 6864,
+              "vertices": 11539,
+              "cards": 2480
+            },
+            "mid": {
+              "node": "pedunculate-oak-leafy-mid",
+              "triangles": 2024,
+              "vertices": 3615,
+              "cards": 820
+            },
+            "far": {
+              "node": "pedunculate-oak-leafy-far",
+              "triangles": 456,
+              "vertices": 832,
+              "cards": 180
+            }
+          },
+          "texture": {
+            "file": "pedunculate-oak/leafy.ktx2",
+            "bytes": 1439138,
+            "sha256": "0faffce0947cba4b2ebbf085078035db9dd6fbc88a9cbb717142f9c7a77969ae",
+            "width": 2048,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2743,
+              0.3577,
+              0.1559
+            ]
+          }
+        },
+        "bare": {
+          "file": "pedunculate-oak/bare.glb",
+          "bytes": 163744,
+          "sha256": "09ca93d3a86554bae137b68de9b6eb8a50707836920becaccfdf59f1cad0e907",
+          "extent": {
+            "radius": 7.7034,
+            "height": 17.4141
+          },
+          "tiers": {
+            "near": {
+              "node": "pedunculate-oak-bare-near",
+              "triangles": 3150,
+              "vertices": 4111,
+              "cards": 623
+            },
+            "mid": {
+              "node": "pedunculate-oak-bare-mid",
+              "triangles": 1380,
+              "vertices": 2019,
+              "cards": 267
+            },
+            "far": {
+              "node": "pedunculate-oak-bare-far",
+              "triangles": 518,
+              "vertices": 868,
+              "cards": 178
+            }
+          },
+          "texture": {
+            "file": "pedunculate-oak/bare.ktx2",
+            "bytes": 495856,
+            "sha256": "7e3374ac5c047e9a79de3684175717ef968aa0ad9ac3edc76977f2c05388d7c5",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.163,
+              0.1143,
+              0.0673
+            ]
+          }
+        }
+      }
+    },
     "small-leaved-lime": {
       "blender": "5.3.1",
       "colourScale": 0.7,

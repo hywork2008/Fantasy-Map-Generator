@@ -32,6 +32,6 @@ export interface TreeAssetInfo {
 export const TREE_ASSET_MANIFEST = manifestJson as {
   version: number;
   ktx: string;
-  trees: Record<"small-leaved-lime", TreeAssetInfo>;
+  trees: Record<"european-beech" | "pedunculate-oak" | "small-leaved-lime", TreeAssetInfo>;
 };
 export type TreeAssetId = keyof typeof TREE_ASSET_MANIFEST.trees;

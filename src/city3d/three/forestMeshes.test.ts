@@ -415,6 +415,21 @@ it("draws only adopted lime distance tiers, even beyond the former replacement c
   forest.dispose();
 });
 
+it("draws every beech and oak of a mixed wood as itself, never as a generic crown, at the lowest forest quality", () => {
+  const doc = document();
+  doc.biome = { id: 6, key: "temperateDeciduousForest", name: "Mixed wood", color: "green" };
+  const forest = createTownForest(doc, plan(), undefined, "light");
+  try {
+    forest.update(camera(), 720);
+    expect([...forest.stats.detailedSpecies].sort()).toEqual(["european_beech", "garden_parkland", "pedunculate_oak"]);
+    expect(forest.stats.detailedTrees).toBeGreaterThan(256);
+    expect(forest.stats.trees).toBe(forest.stats.detailedTrees);
+    expect(forest.stats.shadowTriangles).toBeLessThanOrEqual(FOREST_3D_BUDGET.light.shadowTriangles);
+  } finally {
+    forest.dispose();
+  }
+});
+
 it.each(["marine", "tundra", "glacier", "lavaField"])(
   "rejects a stale %s forest plan even with simplification disabled",
   key => {

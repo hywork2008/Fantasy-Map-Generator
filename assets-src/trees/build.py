@@ -18,9 +18,11 @@ if HERE not in sys.path:
 
 import bpy  # noqa: E402
 
+import european_beech  # noqa: E402
+import pedunculate_oak  # noqa: E402
 import small_leaved_lime  # noqa: E402
 
-TREES = (small_leaved_lime,)
+TREES = (european_beech, pedunculate_oak, small_leaved_lime)
 
 
 def export(objects, path):
