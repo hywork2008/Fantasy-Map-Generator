@@ -1,20 +1,10 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import {
-  CROP_TILE_METERS,
-  type CropPlan,
-  cropHash,
-  cropTileKey,
-  latticeGround,
-  WEED_FLOATS,
-  WEED_METERS,
-  WEED_PATCH_METERS,
-  WEED_PLANTS,
-  WEED_ROOM,
-  weedChances,
-  weedKinds
-} from "./cropFieldPlan";
+import { type CropPlan, cropTileKey } from "./cropFieldPlan";
+import { cropHash, latticeGround } from "./cropNoise";
 import { type CropHabit, HEADLAND_HABIT } from "./cropPeriod";
+import { CROP_TILE_METERS, WEED_FLOATS, WEED_ROOM } from "./cropPlanSettings";
+import { WEED_METERS, WEED_PATCH_METERS, WEED_PLANTS, weedChances, weedKinds } from "./cropWeedKinds";
 
 /** Edges are kept by bands of this many metres of y, so that a point is tested against the few beside it. */
 const BAND_METERS = 4;

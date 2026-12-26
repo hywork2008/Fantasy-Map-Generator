@@ -2,8 +2,8 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
-import type { CropFurlong } from "@/city3d/three/cropFieldPlan";
 import { SPRING_CROPS, type SpringCrop } from "@/city3d/three/cropPeriod";
+import type { CropFurlong } from "@/city3d/three/cropStrips";
 import { springCropOf } from "@/city3d/three/springCrops";
 import type { VectorRenderSurface } from "./renderDataTypes";
 

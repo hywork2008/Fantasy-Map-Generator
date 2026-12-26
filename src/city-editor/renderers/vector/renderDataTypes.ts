@@ -15,7 +15,7 @@ import type { VectorHarborShip } from "@/city-editor/types/vector/harbor";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { Monastery } from "@/city-editor/types/vector/monastery";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
-import type { CropFurlong } from "@/city3d/three/cropFieldPlan";
+import type { CropFurlong } from "@/city3d/three/cropStrips";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { vectorFerryBoat } from "./ferry";

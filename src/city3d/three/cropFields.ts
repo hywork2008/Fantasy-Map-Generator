@@ -3,25 +3,21 @@ import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { type CropAssets, type GroundAssets, loadCropAssets, loadGroundAssets } from "./cropAssets";
+import { type CropPlan, type CropSurface, cropTileKey, cropTileRoom, planCrop } from "./cropFieldPlan";
+import { type CropHabit, type CropKind, cropHabit, FALLOW_HABIT, type FieldKind, HEADLAND_HABIT } from "./cropPeriod";
 import {
   CLUMP_ATTRIBUTES,
   CLUMP_FLOATS,
   CROP_FADE,
   CROP_TILE_METERS,
-  type CropFurlong,
-  type CropPlan,
-  type CropSurface,
-  cropTileKey,
-  cropTileRoom,
   GROUND_PLANT_FADE,
-  planCrop,
   SIDE_PUSH,
   STAND_FADE,
   STAND_TILE_METERS,
   WEED_FLOATS,
   WEED_ROOM
-} from "./cropFieldPlan";
-import { type CropHabit, type CropKind, cropHabit, FALLOW_HABIT, type FieldKind, HEADLAND_HABIT } from "./cropPeriod";
+} from "./cropPlanSettings";
+import type { CropFurlong } from "./cropStrips";
 import { type CropWeeds, createCropWeeds, instanced, weedSpriteGeometry } from "./cropWeeds";
 import { insideAny, planHeadland } from "./headlandPlan";
 

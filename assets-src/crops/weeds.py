@@ -460,7 +460,7 @@ def cockle_seed(p):
     cockle_leaves(p, main, ((1.2, 0.77, 0.08),))
 
 
-# The order is the `weeds` list of the manifest; src/city3d/three/cropFieldPlan.ts picks among a kind's plants.
+# The order is the `weeds` list of the manifest; src/city3d/three/cropWeedKinds.ts picks among a kind's plants.
 PLANTS = (
     ("poppy", "open", poppy_open),
     ("poppy", "wide", poppy_wide),

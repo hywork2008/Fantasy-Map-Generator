@@ -26,8 +26,8 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import { CANOPY_DEPTH, CROP_FADE, SIDE_PUSH, STAND_FADE } from "./cropFieldPlan";
 import type { CropHabit, CropKind } from "./cropPeriod";
+import { CANOPY_DEPTH, CROP_FADE, SIDE_PUSH, STAND_FADE } from "./cropPlanSettings";
 import { CLUMP_SINK, weedMaterial } from "./cropWeedMaterials";
 import { SOIL_UNDER_CORN } from "./groundMaterials";
 

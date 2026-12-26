@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
-import { WEED_PLANTS } from "./cropFieldPlan";
 import {
   CROP_BY_PERIOD,
   type CropKind,
@@ -10,6 +9,7 @@ import {
   WHEAT_BY_PERIOD,
   wheatHabit
 } from "./cropPeriod";
+import { WEED_PLANTS } from "./cropWeedKinds";
 
 it("grows tall landraces up to the 18th century and ever shorter wheat after it", () => {
   const heights = HISTORICAL_PERIODS.map(period => wheatHabit(period).height);

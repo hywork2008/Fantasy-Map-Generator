@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { CropAssetWeeds } from "@/buildings/landscape/cropAssetManifest";
-import { CROP_TILE_METERS, WEED_FLOATS, WEED_SWAP } from "./cropFieldPlan";
+import { CROP_TILE_METERS, WEED_FLOATS, WEED_SWAP } from "./cropPlanSettings";
 
 /**
  * The weeds of a field (docs/plan/ce-meshless-crop-fields.md): pictures of them wherever clumps stand, and beside

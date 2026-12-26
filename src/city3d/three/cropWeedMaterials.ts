@@ -23,7 +23,7 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import type { CropAssetWeeds } from "@/buildings/landscape/cropAssetManifest";
-import { CROP_FADE, GROUND_PLANT_FADE, WEED_SWAP } from "./cropFieldPlan";
+import { CROP_FADE, GROUND_PLANT_FADE, WEED_SWAP } from "./cropPlanSettings";
 
 /** Linear multipliers that bring models and pictures to one brightness. */
 const GAIN = { models: 1.0, sprites: 1.1 } as const;

@@ -1,16 +1,9 @@
 import { expect, it } from "vitest";
 import type { Point } from "@/city-editor/types/primitives";
-import {
-  CLUMP_FLOATS,
-  CROP_TILE_METERS,
-  type CropFurlong,
-  cropTileRoom,
-  planCrop,
-  STAND_TILE_METERS,
-  WEED_FLOATS,
-  WEED_ROOM
-} from "./cropFieldPlan";
+import { cropTileRoom, planCrop } from "./cropFieldPlan";
 import { type CropHabit, WHEAT_BY_PERIOD } from "./cropPeriod";
+import { CLUMP_FLOATS, CROP_TILE_METERS, STAND_TILE_METERS, WEED_FLOATS, WEED_ROOM } from "./cropPlanSettings";
+import type { CropFurlong } from "./cropStrips";
 
 const inside = ([x, y]: Point, ring: readonly Point[]) => {
   let hit = false;

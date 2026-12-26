@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { CROP_TILE_METERS, WEED_FLOATS, WEED_ROOM } from "./cropFieldPlan";
 import { SPRING_CROPS } from "./cropPeriod";
+import { CROP_TILE_METERS, WEED_FLOATS, WEED_ROOM } from "./cropPlanSettings";
 import { planHeadland } from "./headlandPlan";
 import { SPRING_SHARES, springCropOf } from "./springCrops";
 

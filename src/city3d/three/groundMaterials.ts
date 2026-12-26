@@ -22,7 +22,7 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import { STAND_FADE } from "./cropFieldPlan";
+import { STAND_FADE } from "./cropPlanSettings";
 import { weedMaterial } from "./cropWeedMaterials";
 
 /** The relief a picture's alpha stands for, metres, a little more than it was made with: the light is soft. */

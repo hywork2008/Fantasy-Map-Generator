@@ -218,7 +218,7 @@ def thistle(p):
             p.add([root - w * 0.5, root + w * 0.5, root + d * 0.0135 + w, root + d * 0.0135 - w], [(0, 1, 2), (0, 2, 3)], colours)
 
 
-# The order is the `weeds` list of the manifest; src/city3d/three/cropFieldPlan.ts picks among a kind's plants.
+# The order is the `weeds` list of the manifest; src/city3d/three/cropWeedKinds.ts picks among a kind's plants.
 PLANTS = (
     ("grass", "low", grass_low),
     ("grass", "tall", grass_tall),

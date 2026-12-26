@@ -1,31 +1,24 @@
 import type { Point } from "@/city-editor/types/primitives";
-import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { type CropHabit, GROUND_PLANT_KINDS, WEED_KINDS, type WeedKind, wheatHabit } from "./cropPeriod";
+import { cropHash, latticeGround, noise, smooth } from "./cropNoise";
+import { type CropHabit, wheatHabit } from "./cropPeriod";
+import { CANOPY_DEPTH, CLUMP_FLOATS, CROP_TILE_METERS, SIDE_RISE, WEED_FLOATS, WEED_ROOM } from "./cropPlanSettings";
+import {
+  type Column,
+  type CropFurlong,
+  contains,
+  edgeNormal,
+  inward,
+  openDistance,
+  readStrips,
+  type Strip
+} from "./cropStrips";
+import { WEED_METERS, WEED_PATCH_METERS, WEED_PLANTS, weedChances, weedKinds } from "./cropWeedKinds";
 
 /**
  * Where a crop stands on the open fields, from the ploughed strips alone (docs/plan/ce-meshless-crop-fields.md): the
  * canopy's surface, the crop's sides and the clumps of one tile. Plain numbers, the same for the same strips.
  */
 
-/** The strips of one bundle sown with one crop, in plan metres. */
-export interface CropFurlong {
-  id: string;
-  /** Direction of the strips, radians from the +x axis. */
-  angle: number;
-  strips: readonly VectorPolygon[];
-}
-
-/** Distances from the camera, in metres, over which clumps of cards give way to the canopy's surface alone. */
-export const CROP_FADE = { start: 34, end: 60 } as const;
-/** Distances over which modelled stalks give way to the cards alone. */
-export const STAND_FADE = { start: 7, end: 11 } as const;
-/** On open ground plants thin out over these distances: the ground's own picture goes on without them. */
-export const GROUND_PLANT_FADE = { start: 24, end: 44 } as const;
-/** A weed nearer than this is drawn as its model, further off as pictures of it. */
-export const WEED_SWAP = 9;
-/** Sides of the squares whose clumps are made, culled and released as one: clumps of cards, and modelled stalks. */
-export const CROP_TILE_METERS = 16;
-export const STAND_TILE_METERS = 4;
 /** Spacing of the jittered grid the clumps grow on (both squares hold whole cells), and of the row along an open edge. */
 const CLUMP_METERS = 0.8;
 const EDGE_CLUMP_METERS = 0.5;
@@ -33,81 +26,8 @@ const EDGE_ROW_INSET = 0.36;
 /** Room for a square's clumps: its grid, and the rows of the edges that cross it. */
 export const cropTileRoom = (meters: number) =>
   Math.round(meters / CLUMP_METERS) ** 2 + Math.ceil((meters * 4) / EDGE_CLUMP_METERS);
-/** Floats per clump: place and turn, size and lean, tint, and the soil's slope towards local +x and +z. */
-export const CLUMP_ATTRIBUTES = { clumpPlace: 4, clumpShape: 4, clumpTint: 3, clumpSlope: 2 } as const;
-export const CLUMP_FLOATS = Object.values(CLUMP_ATTRIBUTES).reduce((n, size) => n + size, 0);
-/** Beside the camera the crop's side stands this far back from the strip's edge, among its outermost stalks. */
-export const SIDE_PUSH = 0.14;
-/** Room for a CROP_TILE_METERS square's weeds, and floats per plant: place and turn, height, lean and WEED_PLANTS number + tone. */
-export const WEED_ROOM = 1024;
-export const WEED_FLOATS = 8;
-/** On open ground every plant stands whole, at `low` to `high` times the size of its model. */
-const GROUND_PLANTS = {
-  grass: {
-    plants: [
-      [0, 0.3],
-      [1, 0.4],
-      [2, 0.3]
-    ],
-    low: 0.55,
-    high: 1.15,
-    max: 2
-  },
-  mayweed: { plants: [[3, 1]], low: 0.7, high: 1.1, max: 2 },
-  dock: { plants: [[4, 1]], low: 0.5, high: 0.9, max: 2 },
-  thistle: { plants: [[5, 1]], low: 0.6, high: 1.1, max: 2 }
-} as const;
-/**
- * The manifest's plants of each kind and their shares: near the harvest many poppies stand in seed. Heights are shares of
- * the corn's, up to the tallest the plant grows (drawn up among the straw): most flower under the ears, a few beside them.
- */
-export const WEED_PLANTS: Readonly<
-  Record<
-    WeedKind,
-    { plants: readonly (readonly [plant: number, share: number])[]; low: number; high: number; max: number }
-  >
-> = {
-  poppy: {
-    plants: [
-      [0, 0.27],
-      [1, 0.24],
-      [2, 0.14],
-      [3, 0.35]
-    ],
-    low: 0.58,
-    high: 0.93,
-    max: 1.35
-  },
-  cornflower: {
-    plants: [
-      [4, 0.6],
-      [5, 0.4]
-    ],
-    low: 0.6,
-    high: 0.95,
-    max: 1.4
-  },
-  corncockle: {
-    plants: [
-      [6, 0.55],
-      [7, 0.45]
-    ],
-    low: 0.6,
-    high: 0.97,
-    max: 1.45
-  },
-  ...GROUND_PLANTS
-};
-/** Weeds: a jittered grid whose places are taken seldom, and often in a kind's patches (measured in squares of WEED_PATCH_METERS). */
-export const WEED_METERS = 0.5;
-export const WEED_PATCH_METERS = 2;
-const WEED_CHANCE = { anywhere: 0.012, patch: 0.42 } as const;
 /** Along the field's edge the corn is thinner and the weeds are more. */
 const WEED_EDGE = { meters: 2, more: 0.8 } as const;
-/** The canopy's surface lies this far under the tops of the ears. */
-export const CANOPY_DEPTH = 0.15;
-/** The picture of the crop's side reaches this far over the mean height, for the tallest ears. */
-export const SIDE_RISE = 0.2;
 /** Where straw has gone down, the share of its height it keeps, and how far it leans. */
 const LODGED = { height: 0.5, lean: 1.5 } as const;
 /**
@@ -133,231 +53,11 @@ const SIDE_STEP = 2.4;
 /** Where straw has gone down, a facet's length is split into so many, or neighbouring strips would part at the seam. */
 const LODGED_SPLIT = 4;
 const ACROSS = [0, 0.14, 0.5, 0.86, 1];
-/** Spacing of the ground samples the crop follows. */
-const GROUND_STEP = 4;
 
-/** Part of a strip between two of its vertices: its sides are straight there. */
-interface Column {
-  u0: number;
-  u1: number;
-  low0: number;
-  low1: number;
-  high0: number;
-  high1: number;
-}
 /** The soil's facets on a column: where it is cut along the strip, 0..1, and the height of each cut's points ACROSS. */
 interface SoilFacets {
   along: number[];
   heights: number[];
-}
-type Edge = [ax: number, ay: number, bx: number, by: number];
-interface Strip {
-  serial: number;
-  furlong: number;
-  cos: number;
-  sin: number;
-  rings: readonly (readonly Point[])[];
-  box: [number, number, number, number];
-  columns: Column[];
-  /** Edges with none of the crop beyond them. */
-  open: Edge[];
-}
-
-/** Hash of two lattice coordinates and a salt, 0..1. */
-export function cropHash(x: number, y: number, salt: number): number {
-  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(salt | 0, 0x9e3779b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-/** Smooth noise over the plan, -1..1, with features about `size` metres across. */
-function noise(x: number, y: number, size: number, salt: number): number {
-  const gx = x / size,
-    gy = y / size,
-    ix = Math.floor(gx),
-    iy = Math.floor(gy),
-    ease = (t: number) => t * t * (3 - 2 * t),
-    fx = ease(gx - ix),
-    fy = ease(gy - iy);
-  const row = (j: number) => cropHash(ix, j, salt) * (1 - fx) + cropHash(ix + 1, j, salt) * fx;
-  return (row(iy) * (1 - fy) + row(iy + 1) * fy) * 2 - 1;
-}
-
-const inRings = (x: number, y: number, rings: readonly (readonly Point[])[]) => {
-  let inside = false;
-  for (const ring of rings)
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [ax, ay] = ring[i],
-        [bx, by] = ring[j];
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
-    }
-  return inside;
-};
-
-const contains = (s: Strip, x: number, y: number) =>
-  x >= s.box[0] && y >= s.box[1] && x <= s.box[2] && y <= s.box[3] && inRings(x, y, s.rings);
-
-const smooth = (t: number) => {
-  const c = Math.max(0, Math.min(1, t));
-  return c * c * (3 - 2 * c);
-};
-
-/** The strip cut square to its direction at each of its vertices; holes and several arms are kept apart. */
-function columnsOf(rings: readonly (readonly Point[])[], cos: number, sin: number): Column[] {
-  const edges = rings.flatMap(ring => {
-    const turned = ring.map(([x, y]): Point => [x * cos + y * sin, -x * sin + y * cos]);
-    return turned.map((a, i) => [a, turned[(i + 1) % turned.length]] as const);
-  });
-  const stations = [...new Set(edges.map(([a]) => a[0]))]
-    .sort((a, b) => a - b)
-    .filter((u, i, all) => !i || u - all[i - 1] > 1e-6);
-  const columns: Column[] = [];
-  for (let i = 1; i < stations.length; i++) {
-    const u0 = stations[i - 1],
-      u1 = stations[i],
-      mid = (u0 + u1) / 2;
-    const crossing = edges
-      .filter(([a, b]) => a[0] > mid !== b[0] > mid)
-      .map(([a, b]) => {
-        const at = (u: number) => a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]);
-        return [at(u0), at(u1)] as const;
-      })
-      .sort((a, b) => a[0] + a[1] - b[0] - b[1]);
-    for (let k = 1; k < crossing.length; k += 2) {
-      const [low0, low1] = crossing[k - 1],
-        [high0, high1] = crossing[k];
-      if (high0 - low0 + high1 - low1 > 0.02) columns.push({ u0, u1, low0, low1, high0, high1 });
-    }
-  }
-  return columns;
-}
-
-function readStrips(furlongs: readonly CropFurlong[]): Strip[] {
-  const strips: Strip[] = [];
-  furlongs.forEach((furlong, f) => {
-    const cos = Math.cos(furlong.angle),
-      sin = Math.sin(furlong.angle),
-      bundle = furlong.strips
-        .filter(({ outer }) => outer.length >= 3)
-        .map(({ outer, holes }, i): Strip => {
-          const xs = outer.map(p => p[0]),
-            ys = outer.map(p => p[1]),
-            rings = [outer, ...holes];
-          return {
-            serial: strips.length + i,
-            furlong: f,
-            cos,
-            sin,
-            rings,
-            box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
-            columns: columnsOf(rings, cos, sin),
-            open: []
-          };
-        });
-    for (const strip of bundle) {
-      const { box } = strip,
-        near = bundle.filter(
-          s =>
-            s !== strip &&
-            s.box[0] <= box[2] + 1 &&
-            s.box[2] >= box[0] - 1 &&
-            s.box[1] <= box[3] + 1 &&
-            s.box[3] >= box[1] - 1
-        );
-      for (const ring of strip.rings)
-        ring.forEach(([ax, ay], i) => {
-          const [bx, by] = ring[(i + 1) % ring.length],
-            length = Math.hypot(bx - ax, by - ay);
-          if (length < 1e-6) return;
-          const nx = ((by - ay) / length) * 0.05,
-            ny = (-(bx - ax) / length) * 0.05;
-          const sown = (t: number) => {
-            const x = ax + (bx - ax) * t,
-              y = ay + (by - ay) * t;
-            // One side of the edge is the strip itself; the other has to be a neighbour.
-            return near.some(s => contains(s, x + nx, y + ny) || contains(s, x - nx, y - ny));
-          };
-          if (!(sown(0.1) && sown(0.5) && sown(0.9))) strip.open.push([ax, ay, bx, by]);
-        });
-    }
-    strips.push(...bundle);
-  });
-  return strips;
-}
-
-/** Unit direction from an edge into its strip. */
-function edgeNormal(strip: Strip, [ax, ay, bx, by]: Edge): Point {
-  const length = Math.hypot(bx - ax, by - ay),
-    nx = -(by - ay) / length,
-    ny = (bx - ax) / length;
-  return contains(strip, (ax + bx) / 2 + nx * 0.02, (ay + by) / 2 + ny * 0.02) ? [nx, ny] : [-nx, -ny];
-}
-
-/** Where a point on the open edge moves when the sides stand back; the edges of a corner add up. Local axes. */
-function inward(strip: Strip, x: number, y: number): Point {
-  let nx = 0,
-    ny = 0;
-  for (const edge of strip.open) {
-    const [ax, ay, bx, by] = edge,
-      t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
-    if (Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y) > 0.05) continue;
-    const [ex, ey] = edgeNormal(strip, edge),
-      along = nx * ex + ny * ey;
-    // Nearly straight on: the same side again. Round a corner: both sides count.
-    if (along > 0.9) continue;
-    // In a sharp corner the two directions nearly cancel out: go on until the point stands back from both sides.
-    const reach = along < 0 ? Math.min(12, 1 / (1 + along)) : 1;
-    nx = (nx + ex) * reach;
-    ny = (ny + ey) * reach;
-  }
-  return [nx, -ny];
-}
-
-function openDistance(strip: Strip, x: number, y: number): number {
-  let best = Infinity;
-  for (const [ax, ay, bx, by] of strip.open) {
-    const dx = bx - ax,
-      dy = by - ay,
-      t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    best = Math.min(best, (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2);
-  }
-  return Math.sqrt(best);
-}
-
-const ALL_WEEDS: readonly WeedKind[] = [...WEED_KINDS, ...GROUND_PLANT_KINDS];
-export const weedKinds = (habit: CropHabit) => ALL_WEEDS.filter(kind => (habit.weeds[kind] ?? 0) > 0);
-/** How likely a plant of each kind is at a place of the grid. */
-export const weedChances = (habit: CropHabit, kinds: readonly WeedKind[], x: number, y: number) =>
-  kinds.map(kind => {
-    const salt = 40 + ALL_WEEDS.indexOf(kind) * 2,
-      patch = smooth((noise(x, y, 13, salt) + 0.5 * noise(x, y, 5, salt + 1) - 0.25) / 0.6);
-    return habit.weeds[kind]! * (WEED_CHANCE.anywhere + WEED_CHANCE.patch * patch);
-  });
-
-/** Sampled once per lattice point and shared by canopy and clumps, so both follow one ground. */
-export function latticeGround(heightAt: (p: Point) => number): (x: number, y: number) => number {
-  const known = new Map<number, number>();
-  const at = (i: number, j: number) => {
-    const key = (i + 32768) * 65536 + (j + 32768);
-    let h = known.get(key);
-    if (h === undefined) {
-      h = heightAt([i * GROUND_STEP, j * GROUND_STEP]);
-      known.set(key, h);
-    }
-    return h;
-  };
-  return (x, y) => {
-    const gx = x / GROUND_STEP,
-      gy = y / GROUND_STEP,
-      i = Math.floor(gx),
-      j = Math.floor(gy),
-      fx = gx - i,
-      fy = gy - j;
-    return (
-      (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy
-    );
-  };
 }
 
 /** Flat arrays of one bundle's canopy and sides. Local axes: x east, y up, z south, about `origin` and `datum`. */
