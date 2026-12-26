@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ROAD_TOP_Y } from "@/city3d/core/roadGeometry";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
 import { createDryBridge, createTownBridgesAt } from "@/city3d/three/bridgeMeshes";
 import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
@@ -9,6 +10,8 @@ import type { VectorRenderData } from "../renderDataTypes";
 import type { SceneContext, VectorSceneLayer } from "./sceneContext";
 
 // The mesh editor's land lies at LAND_Y and its water at WATER_Y; here the land is at the datum.
+/** On relief the road meets a bridge this far over its `bridgeLevel` (`vectorTerrain`). */
+const HEAD_TO_ROAD_METERS = 0.3;
 const LEVEL_GROUND = { heightAt: () => LAND_Y, surfaceAt: () => LAND_Y };
 
 type StructureOwner = NonNullable<VectorRenderData["structures"]>[number];
@@ -47,10 +50,14 @@ function bridgeModel(
     bridges = dry
       ? createDryBridge(owner.bridgeSite, dry)
       : onRelief
-        ? createTownBridgesAt([owner.bridgeSite], { heightAt: () => head, surfaceAt: () => head }, p =>
-            data.ground!.waterAt(p)
+        ? createTownBridgesAt(
+            [owner.bridgeSite],
+            { heightAt: () => head, surfaceAt: () => head },
+            p => data.ground!.waterAt(p),
+            undefined,
+            HEAD_TO_ROAD_METERS
           )
-        : createTownBridgesAt([owner.bridgeSite], LEVEL_GROUND, () => WATER_Y),
+        : createTownBridgesAt([owner.bridgeSite], LEVEL_GROUND, () => WATER_Y, undefined, ROAD_TOP_Y - LAND_Y),
     holder = new THREE.Group();
   if (bridges.replaced.size) {
     holder.position.set(-data.center[0], onRelief ? -datum : -datum - LAND_Y, data.center[1]);

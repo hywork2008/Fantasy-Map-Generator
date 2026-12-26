@@ -1,5 +1,5 @@
 import { pointInPolygon } from "@/city-editor/generators/geom";
-import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
+import { isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { regionContains } from "@/city-editor/generators/vector/geometry/regions";
 import { sampledWidth, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -8,6 +8,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { RiverShores } from "@/city3d/three/shoreMap";
 import type { RoadRibbon } from "@/utils/roadSurface";
+import { drawnBridge } from "./bridgeSpan";
 import type { DrawnTerrain } from "./finishedGround";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { bankStyle, planRiverBanks } from "./riverBankPlan";
@@ -60,7 +61,7 @@ export function vectorRiverShores({
       bridges: Object.values(doc.connections.bridges)
         .filter(isRiverBridge)
         .map(b => {
-          const { from, to } = bridgeGeometry(doc, b, waters),
+          const { from, to } = drawnBridge(doc, b, waters),
             { leftMeters, rightMeters } = doc.paths[b.roadPathId].width;
           return { from, to, half: Math.max(leftMeters, rightMeters) };
         }),

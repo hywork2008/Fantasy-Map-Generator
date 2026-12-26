@@ -11,11 +11,15 @@ export interface ModularBridgeSpec {
   deckHeight: number;
   endDeckHeight?: number;
   waterHeight: number;
+  /** How far the middle stands over the line between the two ends; less where the slope would pass 1 in 10. */
+  crownMeters?: number;
   /** Preferred bay size. All regular bays share one geometry; no full-bridge stretching. */
   spanMeters?: number;
   /** Clear navigation opening. The double lifting leaves are shown closed. */
   movableOpeningMeters?: number;
 }
+/** Steepest climb to a bridge's crown: loaded carts go over it. */
+const MAX_CROWN_GRADE = 0.1;
 export type BridgeModelQuality = "high" | "low";
 export const MODULAR_BRIDGE = {
   author: "Codex GPT-6.1 Sol",
@@ -197,11 +201,24 @@ export function createModularBridge(
     spec.spanMeters ?? (spec.material === "stone" ? MODULAR_BRIDGE.stoneSpanMeters : MODULAR_BRIDGE.timberSpanMeters);
   if (!Number.isFinite(preferred) || preferred < 2 || preferred > 24)
     throw new RangeError("Bridge bays must be between 2 and 24 metres");
-  const slope = (end - spec.deckHeight) / spec.length,
-    tilt = Math.atan(slope),
-    cosine = Math.cos(tilt);
-  const deckAt = (x: number) => spec.deckHeight + (x + spec.length / 2) * slope;
-  const regularCount = Math.max(1, Math.ceil(spec.length / preferred));
+  const slope = (end - spec.deckHeight) / spec.length;
+  const wanted = spec.movableOpeningMeters ? 0 : (spec.crownMeters ?? 0);
+  if (!Number.isFinite(wanted) || wanted < 0) throw new RangeError("Invalid bridge crown");
+  let regularCount = Math.max(1, Math.ceil(spec.length / preferred));
+  // A crowned bridge has a level bay in its middle, for boats, and none of its piers there.
+  if (wanted > 0 && regularCount % 2 === 0) regularCount++;
+  const crownShare = (x: number) => 1 - ((2 * x) / spec.length) ** 2,
+    // The first bay is the steepest.
+    crown =
+      regularCount < 3
+        ? 0
+        : Math.min(
+            wanted,
+            (MAX_CROWN_GRADE * spec.length) / regularCount / crownShare(spec.length * (0.5 - 1 / regularCount))
+          ),
+    lineAt = (x: number) => spec.deckHeight + (x + spec.length / 2) * slope,
+    /** The deck over a bay's end; each bay runs straight between its two. */
+    nodeAt = (x: number) => lineAt(x) + crown * crownShare(x);
   const pitch = spec.length / regularCount;
   const pierWidth = Math.min(1.8, pitch * 0.24);
   const opening = spec.movableOpeningMeters ?? 0;
@@ -209,7 +226,7 @@ export function createModularBridge(
     throw new RangeError("Invalid movable bridge opening");
   const bays: Array<{ a: number; b: number; lifting?: boolean }> = [];
   const fill = (a: number, b: number) => {
-    const n = Math.max(1, Math.ceil((b - a) / preferred));
+    const n = crown > 0 ? regularCount : Math.max(1, Math.ceil((b - a) / preferred));
     for (let i = 0; i < n; i++) bays.push({ a: a + ((b - a) * i) / n, b: a + ((b - a) * (i + 1)) / n });
   };
   if (opening > 0) {
@@ -218,6 +235,10 @@ export function createModularBridge(
     bays.push({ a: -half, b: half, lifting: true });
     fill(half, spec.length / 2);
   } else fill(-spec.length / 2, spec.length / 2);
+  const deckAt = (x: number) => {
+    const bay = bays.find(b => x <= b.b) ?? bays[bays.length - 1];
+    return nodeAt(bay.a) + ((nodeAt(bay.b) - nodeAt(bay.a)) * (x - bay.a)) / (bay.b - bay.a);
+  };
   const group = new THREE.Group();
   group.name = `modular-${spec.material}-bridge`;
   const pickables: THREE.Mesh[] = [],
@@ -238,13 +259,16 @@ export function createModularBridge(
     group.add(mesh);
     pickables.push(mesh);
   };
-  const groups = new Map<string, { length: number; lifting: boolean; matrices: THREE.Matrix4[] }>();
+  const groups = new Map<string, { length: number; lifting: boolean; low: number; matrices: THREE.Matrix4[] }>();
   for (const bay of bays) {
-    const length = (bay.b - bay.a) / cosine,
-      key = `${bay.lifting ?? false}:${length.toFixed(8)}`;
+    const tilt = Math.atan((nodeAt(bay.b) - nodeAt(bay.a)) / (bay.b - bay.a)),
+      length = (bay.b - bay.a) / Math.cos(tilt),
+      // Bays share their shape along a straight deck; under a crown the middle ones have room for a higher arch.
+      low = crown > 0 ? Math.min(nodeAt(bay.a), nodeAt(bay.b)) : Math.min(spec.deckHeight, end),
+      key = `${bay.lifting ?? false}:${length.toFixed(6)}:${low.toFixed(3)}`;
     let entry = groups.get(key);
     if (!entry) {
-      entry = { length, lifting: !!bay.lifting, matrices: [] };
+      entry = { length, lifting: !!bay.lifting, low, matrices: [] };
       groups.set(key, entry);
     }
     const mid = (bay.a + bay.b) / 2;
@@ -257,7 +281,7 @@ export function createModularBridge(
     );
   }
   for (const entry of groups.values()) {
-    const available = Math.min(spec.deckHeight, end) - spec.waterHeight - MODULAR_BRIDGE.deckThicknessMeters - 0.5;
+    const available = entry.low - spec.waterHeight - MODULAR_BRIDGE.deckThicknessMeters - 0.5;
     const rise = Math.max(0.2, Math.min(entry.length * 0.24, available));
     const geometry = bayGeometry(
       entry.lifting ? "timber" : spec.material,

@@ -3,7 +3,7 @@ import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
-import { bridgeGeometry, gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -14,6 +14,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { drawnBridge } from "./bridgeSpan";
 import { placeCastleWorks } from "./castleSurfaces";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
@@ -190,7 +191,7 @@ export function vectorRenderData(
     add({
       id: b.id,
       kind: "bridge",
-      polygons: [{ outer: bridgeGeometry(doc, b, waters).deck, holes: [] }],
+      polygons: [{ outer: drawnBridge(doc, b, waters).deck, holes: [] }],
       color: b.structure === "stone" ? "#a69d8c" : "#a98050",
       heightMeters: 0.3,
       elevationMeters: terrain.hasRelief ? terrain.bridgeElevation(b.id) : 0.16
