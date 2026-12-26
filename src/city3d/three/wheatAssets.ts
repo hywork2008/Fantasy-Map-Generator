@@ -8,6 +8,8 @@ import type { WheatHabit } from "./wheatPeriod";
 export interface WheatAssets {
   cards: THREE.BufferGeometry;
   stand: THREE.BufferGeometry;
+  /** The weeds of the manifest, one by one. */
+  weeds: THREE.BufferGeometry[];
   textures: Record<"cards" | "edge" | "canopy", THREE.Texture>;
   createMaterials(habit: WheatHabit, groundOffset?: number): WheatMaterials;
   /** Layers drawn with the textures; their GPU copies go with the last one. */
@@ -38,16 +40,16 @@ async function load(loaders: BlenderAssetLoaders): Promise<WheatAssets> {
     import("./wheatMaterials")
   ]);
   model.scene.updateMatrixWorld(true);
-  const piece = (name: keyof typeof info.pieces) => {
-    const { node } = info.pieces[name],
-      mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(node));
+  const piece = ({ node }: { node: string }) => {
+    const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(node));
     if (!(mesh instanceof THREE.Mesh)) throw new Error(`Crop model ${info.file}: no mesh ${node}`);
     return floatGeometry(mesh.geometry, mesh.matrixWorld);
   };
   const textures = { cards, edge, canopy };
   return {
-    cards: piece("cards"),
-    stand: piece("stand"),
+    cards: piece(info.pieces.cards),
+    stand: piece(info.pieces.stand),
+    weeds: info.weeds.plants.map(piece),
     textures,
     createMaterials: (habit, groundOffset) => wheatMaterials(textures, loaders.alphaToCoverage, habit, groundOffset),
     users: 0

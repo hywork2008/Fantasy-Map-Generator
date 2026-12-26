@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import type { WheatAssets } from "./wheatAssets";
 import { createWheatFields, wheatTileLimit } from "./wheatFields";
 
@@ -15,10 +16,18 @@ beforeEach(() => {
   assets = {
     cards: new THREE.PlaneGeometry(),
     stand: new THREE.PlaneGeometry(),
+    weeds: CROP_ASSET_MANIFEST.crops.wheat.weeds.plants.map(() => new THREE.PlaneGeometry()),
     textures: { cards: texture(), edge: texture(), canopy: texture() },
     createMaterials: () => {
       const material = () => new THREE.MeshBasicMaterial();
-      return { cards: material(), stand: material(), canopy: material(), sides: material() };
+      return {
+        cards: material(),
+        stand: material(),
+        weeds: material(),
+        weedModels: material(),
+        canopy: material(),
+        sides: material()
+      };
     },
     users: 0
   };
@@ -125,7 +134,13 @@ it("keeps a bounded pool of tiles on a long walk, none of them pickable or casti
       expect(hits).toHaveLength(0);
     }
   }
-  const { cards, stand } = fields.stats;
+  const { cards, stand, weeds } = fields.stats;
+  // One mesh of pictures, and at most one of every model.
+  const named = (name: string) => fields.group.children.filter(child => child.name === name) as THREE.Mesh[];
+  expect(named("wheat-weeds")).toHaveLength(1);
+  expect(named("wheat-weedmodels").length).toBeLessThanOrEqual(assets.weeds.length);
+  expect(weeds.models).toBeGreaterThan(0);
+  expect(weeds.models).toBeLessThan(weeds.plants / 5);
   expect(cards.clumps).toBeGreaterThan(5000);
   expect(stand.clumps).toBeGreaterThan(200);
   expect(cards.made).toBeLessThanOrEqual(wheatTileLimit("cards"));
@@ -133,6 +148,7 @@ it("keeps a bounded pool of tiles on a long walk, none of them pickable or casti
   // High above the field there is only the canopy's surface.
   settle(fields, camera(0, 200, 0));
   expect(fields.stats.cards.tiles + fields.stats.stand.tiles).toBe(0);
+  expect(fields.stats.weeds).toEqual({ plants: 0, models: 0 });
   fields.dispose();
   expect(freed.size).toBe(geometries.size);
   expect(assets.users).toBe(0);

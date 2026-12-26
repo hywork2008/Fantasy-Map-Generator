@@ -5,6 +5,8 @@ import {
   WHEAT_CLUMP_FLOATS,
   WHEAT_STAND_TILE_METERS,
   WHEAT_TILE_METERS,
+  WHEAT_WEED_FLOATS,
+  WHEAT_WEED_ROOM,
   type WheatFurlong,
   wheatTileRoom
 } from "./wheatFieldPlan";
@@ -144,6 +146,56 @@ it("follows the height of the time in canopy and sides, on the same roots", () =
   expect(sideTop(old) - sideTop(modern)).toBeCloseTo(highMedieval.height - rocketryEra.height, 6);
   const roots = (p: typeof old) => clumps(WHEAT_TILE_METERS, p).map(c => c.slice(0, 3));
   expect(roots(modern)).toEqual(roots(old));
+});
+
+it("plants flowers in patches inside the strips, under the ears, and hardly any once there are weedkillers", () => {
+  const field: WheatFurlong = {
+    id: "square",
+    angle: 0,
+    strips: [
+      {
+        outer: [
+          [0, 0],
+          [160, 0],
+          [160, 160],
+          [0, 160]
+        ],
+        holes: []
+      }
+    ]
+  };
+  const flowers = (habit: WheatHabit) => {
+    const wheat = plan(undefined, habit, field),
+      buffer = new Float32Array(WHEAT_WEED_ROOM * WHEAT_WEED_FLOATS),
+      squares: number[] = [];
+    for (let ix = 0; ix < 10; ix++)
+      for (let iy = 0; iy < 10; iy++) {
+        const count = wheat.fillWeeds(ix, iy, buffer);
+        squares.push(count);
+        for (let o = 0; o < count * WHEAT_WEED_FLOATS; o += WHEAT_WEED_FLOATS) {
+          for (const v of [
+            (ix + 0.5) * WHEAT_TILE_METERS + buffer[o],
+            (iy + 0.5) * WHEAT_TILE_METERS - buffer[o + 2]
+          ]) {
+            expect(v).toBeGreaterThan(0.15);
+            expect(v).toBeLessThan(159.85);
+          }
+          expect(buffer[o + 4]).toBeGreaterThan(habit.height * 0.4);
+          expect(buffer[o + 4]).toBeLessThan(habit.height * 1.1);
+        }
+      }
+    return squares;
+  };
+  const sum = (squares: number[]) => squares.reduce((a, b) => a + b, 0),
+    old = flowers(WHEAT_BY_PERIOD.highMedieval),
+    modern = flowers(WHEAT_BY_PERIOD.rocketryEra);
+  // About one plant a square metre, thick in some squares and nearly none in others.
+  expect(sum(old) / 160 ** 2).toBeGreaterThan(0.3);
+  expect(sum(old) / 160 ** 2).toBeLessThan(1.5);
+  const sorted = [...old].sort((a, b) => a - b);
+  expect(sorted[90]).toBeGreaterThan(4 * sorted[10]);
+  expect(sum(modern)).toBeLessThan(0.05 * sum(old));
+  expect(flowers(WHEAT_BY_PERIOD.highMedieval)).toEqual(old);
 });
 
 it("lays a small part of the tall straw flat, away from the edges, and none of the short", () => {

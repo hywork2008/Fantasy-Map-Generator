@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
-import { WHEAT_BY_PERIOD, wheatHabit } from "./wheatPeriod";
+import { WEED_PLANTS } from "./wheatFieldPlan";
+import { WEED_KINDS, WHEAT_BY_PERIOD, wheatHabit } from "./wheatPeriod";
 
 it("grows tall landraces up to the 18th century and ever shorter wheat after it", () => {
   const heights = HISTORICAL_PERIODS.map(period => wheatHabit(period).height);
@@ -13,4 +14,14 @@ it("grows tall landraces up to the 18th century and ever shorter wheat after it"
 it("has a model as tall as the tallest wheat: shorter wheat is cut from it, never stretched", () => {
   const { heightMeters } = CROP_ASSET_MANIFEST.crops.wheat;
   expect(Math.max(...Object.values(WHEAT_BY_PERIOD).map(h => h.height))).toBe(heightMeters);
+});
+
+it("draws every kind of weed from its own models, none taller than they are", () => {
+  const { plants, heightMeters } = CROP_ASSET_MANIFEST.crops.wheat.weeds;
+  const used = WEED_KINDS.flatMap(kind => WEED_PLANTS[kind].plants.map(([plant]) => [plant, kind]));
+  expect(used).toEqual(plants.map(({ kind }, i) => [i, kind]));
+  for (const kind of WEED_KINDS) {
+    expect(WEED_PLANTS[kind].plants.reduce((n, [, share]) => n + share, 0)).toBeCloseTo(1, 6);
+    expect(WEED_PLANTS[kind].max).toBeLessThanOrEqual(heightMeters);
+  }
 });

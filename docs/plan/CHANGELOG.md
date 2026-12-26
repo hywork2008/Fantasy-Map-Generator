@@ -2,7 +2,7 @@
 
 2026-12-26
 
-- docs/plan/ce-meshless-wheat-field.md - メッシュなし CE の3D表示で、三圃制の冬作の短冊（`landUse.furlongs` の `course: "winter"`）を実った小麦畑として描く試作の設計。Blender の素材、畝の起伏、時代別の草丈（1.6〜0.9 m）、距離別の描画、史料と仮定、残る点。
+- docs/plan/ce-meshless-wheat-field.md - メッシュなし CE の3D表示で、三圃制の冬作の短冊（`landUse.furlongs` の `course: "winter"`）を実った小麦畑として描く試作の設計。Blender の素材、畝の起伏、時代別の草丈（1.6〜0.9 m）と雑草の花、距離別の描画、史料と仮定、残る点。
 
 2026-12-24
 

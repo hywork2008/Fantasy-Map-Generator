@@ -28,6 +28,17 @@ export interface CropAssetInfo extends CropAssetFile {
   heightMeters: number;
   /** `cards`: a clump of cut-out cards; `stand`: modelled stalks for beside the camera. */
   pieces: Record<"cards" | "stand", { node: string; triangles: number; vertices: number }>;
+  /**
+   * Weeds, one model each; `kind`s stand together. The last cell of `cards` holds pictures `sprite.meters` in size, in
+   * rows and columns of `sprite.grid`: two upright ones of each plant, square to each other, reaching up to
+   * `sprite.topMeters`, then those from above, two to a place.
+   */
+  weeds: {
+    /** Height of the highest flowers. */
+    heightMeters: number;
+    sprite: { meters: number[]; topMeters: number; grid: number };
+    plants: { kind: string; node: string; triangles: number; vertices: number }[];
+  };
   /** `edge`: the crop's side, tiling along it; `canopy`: the crop from above, tiling both ways, height in its alpha. */
   textures: Record<"cards" | "edge" | "canopy", CropAssetTexture>;
 }

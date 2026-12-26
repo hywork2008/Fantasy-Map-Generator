@@ -17,15 +17,76 @@
           "vertices": 837
         }
       },
+      "weeds": {
+        "heightMeters": 1.5,
+        "sprite": {
+          "meters": [
+            0.3,
+            0.6
+          ],
+          "topMeters": 1.53,
+          "grid": 5
+        },
+        "plants": [
+          {
+            "kind": "poppy",
+            "node": "weed-poppy-open",
+            "triangles": 448,
+            "vertices": 433
+          },
+          {
+            "kind": "poppy",
+            "node": "weed-poppy-wide",
+            "triangles": 464,
+            "vertices": 380
+          },
+          {
+            "kind": "poppy",
+            "node": "weed-poppy-young",
+            "triangles": 568,
+            "vertices": 479
+          },
+          {
+            "kind": "poppy",
+            "node": "weed-poppy-seed",
+            "triangles": 460,
+            "vertices": 291
+          },
+          {
+            "kind": "cornflower",
+            "node": "weed-cornflower-pair",
+            "triangles": 726,
+            "vertices": 633
+          },
+          {
+            "kind": "cornflower",
+            "node": "weed-cornflower-late",
+            "triangles": 448,
+            "vertices": 384
+          },
+          {
+            "kind": "corncockle",
+            "node": "weed-corncockle-open",
+            "triangles": 595,
+            "vertices": 533
+          },
+          {
+            "kind": "corncockle",
+            "node": "weed-corncockle-seed",
+            "triangles": 546,
+            "vertices": 488
+          }
+        ]
+      },
       "blender": "5.3.1",
       "file": "wheat/wheat.glb",
-      "bytes": 18960,
-      "sha256": "bcfff2e70d7e801d7275612c8d628ab35837620b720d9327d28ea0e48148cb32",
+      "bytes": 96156,
+      "sha256": "298cd6d367f23c84ac07116e68b43e077e32a3663a9afab65e9b683784d8c94a",
       "textures": {
         "cards": {
           "file": "wheat/cards.ktx2",
-          "bytes": 1780783,
-          "sha256": "11b27763c7ada47519ba882e691de79b412297b98ef669e7564c9a89c586aa19",
+          "bytes": 1449301,
+          "sha256": "90465456a30f68365ae2e080b621f51e10d028a9a55f82ff113843bc81f336ce",
           "width": 1920,
           "height": 1280,
           "meters": [

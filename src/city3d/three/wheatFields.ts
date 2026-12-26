@@ -8,6 +8,8 @@ import {
   WHEAT_STAND_FADE,
   WHEAT_STAND_TILE_METERS,
   WHEAT_TILE_METERS,
+  WHEAT_WEED_FLOATS,
+  WHEAT_WEED_ROOM,
   type WheatFurlong,
   type WheatPlan,
   wheatTileKey,
@@ -15,6 +17,7 @@ import {
 } from "./wheatFieldPlan";
 import type { WheatMaterials } from "./wheatMaterials";
 import { type WheatHabit, wheatHabit } from "./wheatPeriod";
+import { createWheatWeeds, instanced, type WheatWeeds, weedSpriteGeometry } from "./wheatWeeds";
 
 /** A tile's clumps reach this far over its sides, further where straw goes down, and over the crop's mean height. */
 const CLUMP_REACH = { standing: 1.2, lodged: 1.8 } as const;
@@ -46,6 +49,8 @@ interface Tile {
   count: number;
   buffer: THREE.InstancedInterleavedBuffer;
   mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
+  /** The flowers among the clumps of cards. */
+  weeds?: { plants: Float32Array; count: number };
 }
 
 export interface WheatFields {
@@ -55,8 +60,8 @@ export interface WheatFields {
   /** The flat fields the wheat stands on: hidden while it is drawn. They stay pick targets. */
   cover(flat: readonly THREE.Object3D[]): void;
   readonly drawn: boolean;
-  /** Tiles in place, tiles ever made and clumps in place. */
-  readonly stats: Record<PieceName, { tiles: number; made: number; clumps: number }>;
+  /** Tiles in place, tiles ever made and clumps in place; flowers in place and how many of them are models. */
+  readonly stats: Record<PieceName, { tiles: number; made: number; clumps: number }> & { weeds: WheatWeeds["stats"] };
   dispose(): void;
 }
 
@@ -103,7 +108,9 @@ export function createWheatFields(
     plan: WheatPlan | undefined,
     assets: WheatAssets | undefined,
     materials: WheatMaterials | undefined,
-    pieces: Record<PieceName, THREE.BufferGeometry> | undefined;
+    pieces: Record<PieceName, THREE.BufferGeometry> | undefined,
+    weedPieces: THREE.BufferGeometry[] = [],
+    weeds: WheatWeeds | undefined;
 
   const addMesh = <G extends THREE.BufferGeometry>(geometry: G, material: THREE.Material, name: string) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -120,6 +127,17 @@ export function createWheatFields(
     assets.users++;
     materials = assets.createMaterials(habit, options.groundOffset);
     pieces = { cards: assets.cards.clone(), stand: assets.stand.clone() };
+    if (Object.values(habit.weeds).some(share => share > 0)) {
+      const { weeds: sprites, weedModels } = materials,
+        [picture, ...models] = [weedSpriteGeometry(), ...assets.weeds.map(model => model.clone())];
+      weedPieces = [picture, ...models];
+      weeds = createWheatWeeds(
+        { piece: picture, addMesh: geometry => addMesh(geometry, sprites, "wheat-weeds") },
+        models.map(piece => ({ piece, addMesh: geometry => addMesh(geometry, weedModels, "wheat-weedmodels") })),
+        group,
+        top
+      );
+    }
     plan = planWheat(furlongs, options.tintOf, options.heightAt, options.origin, options.datum, habit);
     const float = (values: number[], size: number) => new THREE.Float32BufferAttribute(values, size);
     for (const { canopy, sides } of plan.surfaces) {
@@ -176,16 +194,13 @@ export function createWheatFields(
         new Float32Array(wheatTileRoom(layer.meters) * WHEAT_CLUMP_FLOATS),
         WHEAT_CLUMP_FLOATS
       ),
-      geometry = new THREE.InstancedBufferGeometry(),
-      piece = pieces![layer.piece];
-    geometry.setIndex(piece.index);
-    for (const [name, attribute] of Object.entries(piece.attributes)) geometry.setAttribute(name, attribute);
-    for (const [i, name] of ["clumpPlace", "clumpShape", "clumpTint"].entries())
-      geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4));
+      piece = pieces![layer.piece],
+      geometry = instanced(piece, buffer, ["clumpPlace", "clumpShape", "clumpTint"]);
     geometry.boundingBox = new THREE.Box3();
     geometry.boundingSphere = new THREE.Sphere();
     const mesh = addMesh(geometry, materials![layer.piece], `wheat-${layer.piece}`);
-    return { key: 0, x: 0, z: 0, ground: 0, count: 0, buffer, mesh };
+    const plants = weeds && layer.piece === "cards" && new Float32Array(WHEAT_WEED_ROOM * WHEAT_WEED_FLOATS);
+    return { key: 0, x: 0, z: 0, ground: 0, count: 0, buffer, mesh, weeds: plants ? { plants, count: 0 } : undefined };
   };
 
   const fill = (layer: (typeof layers)[number], key: number, ix: number, iy: number) => {
@@ -208,6 +223,7 @@ export function createWheatFields(
     geometry.boundingBox!.getBoundingSphere(geometry.boundingSphere!);
     mesh.position.set(tile.x, ground, tile.z);
     if (count) group.add(mesh);
+    if (tile.weeds) tile.weeds.count = plan!.fillWeeds(ix, iy, tile.weeds.plants);
     layer.tiles.set(key, tile);
   };
 
@@ -230,7 +246,7 @@ export function createWheatFields(
         made,
         clumps: [...tiles.values()].reduce((n, tile) => n + tile.count, 0)
       });
-      return { cards: of(layers[0]), stand: of(layers[1]) };
+      return { cards: of(layers[0]), stand: of(layers[1]), weeds: weeds?.stats ?? { plants: 0, models: 0 } };
     },
     cover(next) {
       flat = next;
@@ -264,7 +280,8 @@ export function createWheatFields(
             if (distance < range) missing.push({ layer, distance, key, ix, iy });
           }
       }
-      if (!missing.length) return { changed, pending: false };
+      const plantWeeds = (stale: boolean) => !!weeds?.update(layers[0].tiles.values(), local, stale);
+      if (!missing.length) return { changed: plantWeeds(changed) || changed, pending: false };
       missing.sort((a, b) => a.distance - b.distance);
       const started = performance.now();
       let next = 0,
@@ -274,6 +291,7 @@ export function createWheatFields(
         if (!layer.pool.length) fresh++;
         fill(layer, key, ix, iy);
       } while (next < missing.length && fresh < NEW_TILES_PER_FRAME && performance.now() - started < TILE_BUDGET_MS);
+      plantWeeds(true);
       return { changed: true, pending: next < missing.length };
     },
     dispose() {
@@ -285,7 +303,8 @@ export function createWheatFields(
         pool.length = 0;
       }
       for (const geometry of surfaces) geometry.dispose();
-      for (const geometry of Object.values(pieces ?? {})) geometry.dispose();
+      weeds?.dispose();
+      for (const geometry of [...Object.values(pieces ?? {}), ...weedPieces]) geometry.dispose();
       for (const material of Object.values(materials ?? {})) (material as THREE.Material).dispose();
       if (assets && --assets.users === 0) for (const map of Object.values(assets.textures)) map.dispose();
       group.clear();

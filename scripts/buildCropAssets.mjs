@@ -61,9 +61,9 @@ async function main() {
   }
   const manifest = { version: 1, ktx: execFileSync(ktx, ["--version"]).toString().trim(), crops };
   fs.writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
-  for (const [id, { bytes, pieces, textures }] of Object.entries(crops))
+  for (const [id, { bytes, pieces, weeds, textures }] of Object.entries(crops))
     console.log(
-      `${id}: model ${(bytes / 1024).toFixed(0)} KiB, triangles ${Object.values(pieces).map(p => p.triangles).join(" / ")}, textures ${Object.entries(textures).map(([use, t]) => `${use} ${(t.bytes / 1024).toFixed(0)}`).join(", ")} KiB`
+      `${id}: model ${(bytes / 1024).toFixed(0)} KiB, triangles ${Object.values(pieces).map(p => p.triangles).join(" / ")}, weeds ${weeds.plants.map(p => p.triangles).join(" / ")}, textures ${Object.entries(textures).map(([use, t]) => `${use} ${(t.bytes / 1024).toFixed(0)}`).join(", ")} KiB`
     );
 }
 

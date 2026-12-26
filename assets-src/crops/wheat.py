@@ -15,6 +15,7 @@ import os
 import bpy
 import numpy as np
 
+import weeds
 from atlas import to_linear, write_atlas
 
 ID = "wheat"
@@ -183,26 +184,6 @@ class Stalk:
         return mesh
 
 
-class Weed(Stalk):
-    """Flowers of the medieval corn: poppy, cornflower or corncockle on a thin green stem."""
-
-    # Colour, radius and how far under the ears the lowest of them flower.
-    KINDS = {"poppy": ("c8321c", 0.034, 0.35), "cornflower": ("4a5fb4", 0.018, 0.28), "corncockle": ("a5558f", 0.02, 0.18)}
-
-    def __init__(self, rng, kind):
-        self.verts, self.faces, self.colours, self.light = [], [], [], False
-        colour, radius, under = self.KINDS[kind]
-        petals, h = srgb(colour), MEAN_HEIGHT - under + rng.random() * 0.16
-        points = [np.array([math.sin(t * 2.0 + h * 9) * 0.02 * t, math.cos(t * 1.7) * 0.02 * t, h * t]) for t in np.linspace(0, 1, 9)]
-        self.tube(points, [0.0016] * 9, GREEN * 0.7, GREEN)
-        count = {"poppy": 4, "cornflower": 9, "corncockle": 5}[kind]
-        for i in range(count):
-            a = 2 * math.pi * i / count
-            d, w = np.array([math.cos(a), math.sin(a), 0.45]), np.array([-math.sin(a), math.cos(a), 0]) * radius * 2.4 / count
-            top = points[-1]
-            self.add([top, top + d * radius * 0.7 - w, top + d * radius * 1.1, top + d * radius * 0.7 + w], [(0, 1, 2, 3)], petals * (0.8 + rng.random() * 0.4))
-
-
 # ------------------------------------------------------------------ renders
 
 
@@ -217,13 +198,13 @@ def material(name, build):
     return m
 
 
-def straw_shader(tree):
+def straw_shader(tree, spread_of=(0.78, 1.18)):
     """The painted colour, a little lighter or darker from stalk to stalk, letting some light through."""
     colour = tree.nodes.new("ShaderNodeVertexColor")
     colour.layer_name = "Col"
     info = tree.nodes.new("ShaderNodeObjectInfo")
     spread = tree.nodes.new("ShaderNodeMapRange")
-    spread.inputs["To Min"].default_value, spread.inputs["To Max"].default_value = 0.78, 1.18
+    spread.inputs["To Min"].default_value, spread.inputs["To Max"].default_value = spread_of
     scale = tree.nodes.new("ShaderNodeVectorMath")
     scale.operation = "SCALE"
     diffuse, through = tree.nodes.new("ShaderNodeBsdfDiffuse"), tree.nodes.new("ShaderNodeBsdfTranslucent")
@@ -272,6 +253,7 @@ class Studio:
         scene.collection.objects.link(self.camera)
         scene.camera = self.camera
         self.straw, self.height = material("straw", straw_shader), material("height", height_shader)
+        self.painted = material("painted", lambda tree: straw_shader(tree, (1.0, 1.0)))
         self.objects = []
 
     def place(self, mesh, x, y, turn=0.0, scale=1.0, tilt=(0.0, 0.0)):
@@ -319,24 +301,62 @@ def standing_shade(size, tall):
 SIDE = (math.pi / 2, 0, 0)
 
 
-def card_textures(studio, stalks, weeds, rng):
+def weed_sprites(studio):
+    """The weeds one by one, for the last cell: two upright pictures of each, square to each other, then those from above."""
+    grid, (width, height) = weeds.SPRITE_GRID, CELL_PX
+    wide, tall = width // grid, height // grid
+    linear, alpha, cells = np.zeros((height, width, 3), np.float32), np.zeros((height, width), np.float32), []
+
+    def draw(x, y, size, location, rotation):
+        rows, columns = slice(y, y + size[1]), slice(x, x + size[0])
+        linear[rows, columns], a = studio.render(size, weeds.SPRITE_W, location, rotation, 96)
+        # A stem is about a texel thick: without help it would fail the alpha test in places.
+        alpha[rows, columns] = np.minimum(1, a * 1.8)
+        cells.append((y, y + size[1], x, x + size[0]))
+
+    middle = weeds.SPRITE_TOP - weeds.SPRITE_H / 2
+    plants = weeds.build_plants()
+    for i, (kind, state, (verts, _, colours, faces)) in enumerate(plants):
+        mesh = bpy.data.meshes.new(f"{kind}-{state}")
+        mesh.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
+        attribute = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        attribute.data.foreach_set("color", np.c_[colours, np.ones(len(colours))].astype(np.float32).ravel())
+        mesh.materials.append(studio.painted)
+        mesh.shade_smooth()
+        studio.place(mesh, 0, 0)
+        for view, (location, rotation) in enumerate((((0, -5, middle), SIDE), ((5, 0, middle), (math.pi / 2, 0, math.pi / 2)))):
+            slot = 2 * i + view
+            draw(slot % grid * wide, slot // grid * tall, (wide, tall), location, rotation)
+        slot = 2 * len(plants) + i // 2
+        draw(slot % grid * wide, slot // grid * tall + i % 2 * wide, (wide, wide), (0, 0, 10), (0, 0, 0))
+        studio.clear()
+    return linear, alpha, cells
+
+
+def card_textures(studio, stalks, rng):
     width, height = CELL_PX
     linear = np.zeros((height, width * CARD_CELLS, 3), np.float32)
     alpha = np.zeros((height, width * CARD_CELLS), np.float32)
-    for cell in range(CARD_CELLS):
-        count = 56
-        for i in range(count):
-            x = ((i + rng.random()) / count - 0.5) * (CARD_W - 0.4)
-            studio.place(stalks[rng.integers(len(stalks))], x, rng.random() * 0.2, rng.random() * 6.28, 0.97 + rng.random() * 0.1)
-        # The last cell stands for a weedy patch.
-        if cell == CARD_CELLS - 1:
-            for i, mesh in enumerate(weeds):
-                studio.place(mesh, (i + 0.5) / len(weeds) * 0.7 - 0.35, -0.03, i * 1.7)
+    count = 56
+    poses = [
+        [
+            (((i + rng.random()) / count - 0.5) * (CARD_W - 0.4), rng.integers(len(stalks)), rng.random() * 0.2, rng.random() * 6.28, 0.97 + rng.random() * 0.1)
+            for i in range(count)
+        ]
+        for _ in range(CARD_CELLS)
+    ]
+    for cell in range(CARD_CELLS - 1):
+        for x, stalk, y, turn, scale in poses[cell]:
+            studio.place(stalks[stalk], x, y, turn, scale)
         rgb, a = studio.render(CELL_PX, CARD_W, (0, -5, CARD_H / 2), SIDE, 32)
         studio.clear()
         columns = slice(cell * width, (cell + 1) * width)
         linear[:, columns], alpha[:, columns] = rgb * standing_shade(CELL_PX, CARD_H), a
-    cells = [(0, height, i * width, (i + 1) * width) for i in range(CARD_CELLS)]
+    # The last cell holds no wheat.
+    left = (CARD_CELLS - 1) * width
+    linear[:, left:], alpha[:, left:], sprites = weed_sprites(studio)
+    cells = [(0, height, i * width, (i + 1) * width) for i in range(CARD_CELLS - 1)]
+    cells += [(y0, y1, x0 + left, x1 + left) for y0, y1, x0, x1 in sprites]
     write_atlas(studio.folder, f"{ID}-cards", linear, alpha, cells, 1.12)
     return linear, alpha
 
@@ -480,6 +500,14 @@ def stand(rng):
     return piece
 
 
+def weed(plant):
+    verts, normals, colours, faces = plant
+    piece = Piece()
+    piece.points, piece.normals, piece.colours, piece.faces = list(verts), list(normals), list(colours), faces
+    piece.uvs = [(0.0, 0.0)] * len(verts)
+    return piece
+
+
 def build(folder, pieces_only=False):
     """Writes the model and, unless `pieces_only`, the textures; returns the facts for the manifest."""
     if pieces_only:
@@ -494,8 +522,9 @@ def build_textures(folder):
     rng = np.random.default_rng(1206)
     studio = Studio(folder)
     stalks = [Stalk(rng).mesh(f"stalk{i}") for i in range(32)]
-    weeds = [Weed(rng, kind).mesh(kind) for kind in ("cornflower", "poppy", "corncockle", "poppy", "cornflower")]
-    card, card_alpha = card_textures(studio, stalks, weeds, rng)
+    # Numbers an earlier version used up: without them every picture of the wheat would change.
+    rng.random(36)
+    card, card_alpha = card_textures(studio, stalks, rng)
     edge_texture(studio, stalks, rng)
     canopy = canopy_texture(studio, stalks, rng)
     top = slice(0, int(CELL_PX[1] * 0.4))
@@ -520,6 +549,11 @@ def build_pieces(folder):
         piece = make(rng)
         objects.append(piece.object(f"{ID}-{name}"))
         pieces[name] = {"node": f"{ID}-{name}", "triangles": len(piece.faces), "vertices": len(piece.points)}
+    plants = []
+    for kind, state, plant in weeds.build_plants():
+        piece, node = weed(plant), f"weed-{kind}-{state}"
+        objects.append(piece.object(node))
+        plants.append({"kind": kind, "node": node, "triangles": len(piece.faces), "vertices": len(piece.points)})
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -540,4 +574,9 @@ def build_pieces(folder):
         "heightMeters": MEAN_HEIGHT,
         "file": f"{ID}.glb",
         "pieces": pieces,
+        "weeds": {
+            "heightMeters": weeds.HEIGHT,
+            "sprite": {"meters": [weeds.SPRITE_W, weeds.SPRITE_H], "topMeters": weeds.SPRITE_TOP, "grid": weeds.SPRITE_GRID},
+            "plants": plants,
+        },
     }

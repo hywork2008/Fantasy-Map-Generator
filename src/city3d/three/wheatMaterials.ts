@@ -25,7 +25,7 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import { WHEAT_CANOPY_DEPTH, WHEAT_FADE, WHEAT_STAND_FADE } from "./wheatFieldPlan";
+import { WHEAT_CANOPY_DEPTH, WHEAT_FADE, WHEAT_STAND_FADE, WHEAT_WEED_SWAP } from "./wheatFieldPlan";
 import type { WheatHabit } from "./wheatPeriod";
 
 /**
@@ -46,13 +46,20 @@ const RIM_PUSH = 0.2;
 /** Cards inside the field start this far under the dropped canopy, which hides what is lower. */
 const CARD_FOOT = 0.2;
 /** Linear multipliers that bring the three pictures to one brightness: the crop from above is mostly its own shade. */
-const GAIN = { cards: 1.0, stand: 1.0, edge: 1.35, canopy: 2.85 } as const;
+const GAIN = { cards: 1.0, stand: 1.0, edge: 1.35, canopy: 2.85, weeds: 1.0, sprites: 1.1 } as const;
+/** Sine of the angle over a weed from which its picture from above takes the place of the upright ones. */
+const WEED_STEEP = 0.6;
+/** What stands under the ears stands in the shade of the corn: metres under its height, and the light left there. */
+const WEED_SHADE = { start: 0.15, end: 1.2, least: 0.5 } as const;
 /** From the side one sees ears, not the shade between them. */
 const GRAZING = 0.35;
 
 export interface WheatMaterials {
   cards: THREE.Material;
   stand: THREE.Material;
+  /** The weeds' pictures, and their models beside the camera. */
+  weeds: THREE.Material;
+  weedModels: THREE.Material;
   canopy: THREE.Material;
   sides: THREE.Material;
 }
@@ -104,19 +111,89 @@ export function wheatMaterials(
     const painted = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(tint.xyz);
     if (stand) material.colorNode = painted.mul(GAIN.stand);
     else {
-      // A few clumps show the weedy picture in place of their first.
-      const weedy = habit.weeds
-          ? step(0.9, tint.w)
-              .mul(step(uv().x, 1 / 3))
-              .mul(2 / 3)
-          : float(0),
-        // A foot moved up along the card takes the picture's higher part with it.
-        up = level.sub(p.y).div(info.textures.cards.meters[1]),
-        texel = texture(maps.cards, varying(uv().add(vec2(weedy, up.negate()))));
+      // A foot moved up along the card takes the picture's higher part with it.
+      const up = level.sub(p.y).div(info.textures.cards.meters[1]),
+        texel = texture(maps.cards, varying(uv().add(vec2(0, up.negate()))));
       material.colorNode = vec4(texel.rgb.mul(painted).mul(GAIN.cards), 1);
       // A card's straight foot would show on a slope; the crop's side stands behind it down to the soil.
       material.opacityNode = texel.a.mul(step(0.08, varying(level.sub(cut))));
     }
+    return material;
+  };
+
+  /** One plant, as its model or as its pictures: the same place, height and bend, and one or the other at any distance. */
+  const weed = (model: boolean) => {
+    const place = attribute<"vec4">("weedPlace", "vec4"),
+      shape = attribute<"vec4">("weedShape", "vec4"),
+      c = cos(place.w),
+      s = sin(place.w),
+      turn = (p: Node<"vec3">) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
+    const ray = cameraPosition.sub(modelWorldMatrix.mul(vec4(place.xyz, 1)).xyz),
+      distance = ray.length(),
+      // `view`: the two upright pictures, or the one from above. Steeply from above only that one shows, else only those.
+      view = model ? float(0) : attribute<"float">("view", "float"),
+      above = step(1.5, view),
+      steep = step(WEED_STEEP, ray.y.sub(shape.x).div(distance)),
+      shown = mix(steep.oneMinus(), steep, above)
+        .mul(step(WHEAT_WEED_SWAP, distance))
+        .mul(step(distance, WHEAT_FADE.end)),
+      grown = model ? step(distance, WHEAT_WEED_SWAP) : shown,
+      p = turn(positionGeometry),
+      // Planted lower, the plant loses the foot of its stem.
+      foot = float(info.weeds.heightMeters).sub(shape.x),
+      level = p.y.max(foot),
+      rise = level.sub(foot).mul(grown),
+      bend = rise.mul(rise).mul(0.75),
+      tone = shape.w.fract().mul(0.24).add(0.88),
+      under = float(habit.height).sub(rise),
+      shade = varying(
+        mix(float(1), float(WEED_SHADE.least), smoothstep(WEED_SHADE.start, WEED_SHADE.end, under)).mul(tone)
+      );
+    const material = new MeshLambertNodeMaterial({
+      side: THREE.DoubleSide,
+      ...(model ? {} : { alphaTest: 0.38, alphaToCoverage })
+    });
+    material.positionNode = vec3(
+      place.x.add(p.x.mul(grown)).add(shape.y.mul(bend)),
+      place.y.add(rise).sub(smoothstep(WHEAT_FADE.start, WHEAT_FADE.end, distance).mul(CLUMP_SINK)),
+      place.z.add(p.z.mul(grown)).add(shape.z.mul(bend))
+    );
+    material.normalNode = normalize(varying(transformNormalToView(turn(normalGeometry))));
+    if (model) {
+      material.colorNode = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(shade).mul(GAIN.weeds);
+      return material;
+    }
+    // `uv` spans one picture.
+    const { sprite, plants } = info.weeds,
+      cells = info.textures.cards.cells!,
+      plant = shape.w.floor(),
+      half = plant.mul(0.5).floor(),
+      slot = select(above.greaterThan(0.5), half.add(plants.length * 2), plant.mul(2).add(view)),
+      row = slot.div(sprite.grid).add(0.001).floor(),
+      column = slot.sub(row.mul(sprite.grid)),
+      // Upright, the height gives the row, so that the pictures keep their place on a plant cut short.
+      down = mix(
+        float(sprite.topMeters).sub(level).div(sprite.meters[1]).clamp(0.004, 0.99),
+        uv()
+          .y.add(plant.sub(half.mul(2)))
+          .mul(0.5),
+        above
+      );
+    const texel = texture(
+      maps.cards,
+      varying(
+        vec2(
+          column
+            .add(uv().x)
+            .div(sprite.grid)
+            .add(cells - 1)
+            .div(cells),
+          row.add(down).div(sprite.grid)
+        )
+      )
+    );
+    material.colorNode = vec4(texel.rgb.mul(shade).mul(GAIN.sprites), 1);
+    material.opacityNode = texel.a;
     return material;
   };
 
@@ -191,5 +268,5 @@ export function wheatMaterials(
     sides.opacityNode = select(at.y.lessThan(habit.height - 0.7), float(1), texel.a);
   }
 
-  return { cards: clump(false), stand: clump(true), canopy, sides };
+  return { cards: clump(false), stand: clump(true), weeds: weed(false), weedModels: weed(true), canopy, sides };
 }
