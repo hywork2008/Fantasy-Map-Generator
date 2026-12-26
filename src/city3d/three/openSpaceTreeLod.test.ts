@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedTree, sceneVariants } from "@/city3d/adoption";
+import { drawableTree, sceneVariants } from "@/city3d/adoption";
 import { createTownOpenSpaces } from "./openSpaceMeshes";
 
 function camera() {
@@ -62,7 +62,7 @@ it("draws four camera-distance tiers together, culls off-screen trees and switch
     ["ultra", 1]
   ]);
   expect(sceneVariants(model.group)).toEqual(
-    ["low", "medium", "high", "ultra"].map(quality => adoptedTree("garden_parkland", quality).id).sort()
+    ["low", "medium", "high", "ultra"].map(quality => drawableTree("garden_parkland", quality).variant.id).sort()
   );
   const residentGroups = [...model.group.children];
   const resources = new Set<THREE.BufferGeometry | THREE.Material>();

@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { treeQualityAtDistance } from "@/buildings/landscape/treeQuality";
 import { createLandscapeTree, type TreeSpecies } from "@/buildings/landscape/trees";
-import { CE_ADOPTION, sceneVariants } from "@/city3d/adoption";
+import { CE_ADOPTION, drawableTree, sceneVariants } from "@/city3d/adoption";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
+import { createForestTreeTiles } from "./forestTreeTiles";
 
 it("limits simultaneously selected species, evicts inactive prototypes and admits species from later views", () => {
   const parent = new THREE.Group();
@@ -173,7 +175,8 @@ it("switches an adopted medium variant without reusing the previous author's cac
   const original = adoption.variant;
   try {
     expect(details.update(camera, 720, [site], budget).tiers.medium).toBe(1);
-    expect(sceneVariants(group)).toEqual([original]);
+    // Without a renderer the adopted model is not loaded, so its stand-in by another author is drawn.
+    expect(sceneVariants(group)).toEqual([drawableTree("garden_parkland", "medium").variant.id]);
     adoption.variant = "tree.garden-parkland@medium#codex-gpt-6.1-sol";
     details.reset();
     expect(details.update(camera, 720, [site], budget).tiers.medium).toBe(1);
@@ -273,3 +276,189 @@ it.each(["kapok", "red_mangrove"] as const)(
     }
   }
 );
+
+describe("tile selection", () => {
+  const budget = { triangles: Infinity, calls: Infinity, shadowTriangles: 0 };
+  /** Rows of limes on a square field, as one generic mesh. */
+  function field(side: number, spacing: number, species: TreeSpecies = "garden_parkland") {
+    const geometry = new THREE.BoxGeometry(1, 10, 1),
+      material = new THREE.MeshLambertMaterial();
+    const mesh = new THREE.InstancedMesh(geometry, material, side * side);
+    const sites = Array.from({ length: side * side }, (_, index): ForestTreeSite => {
+      const x = (index % side) * spacing,
+        z = -Math.floor(index / side) * spacing;
+      mesh.setMatrixAt(index, new THREE.Matrix4().makeScale(3, 1, 3).setPosition(x, 0, z));
+      return { id: String(index), point: [x, -z], radius: 3, size: 1, species, mesh, index };
+    });
+    const free = () => {
+      mesh.dispose();
+      geometry.dispose();
+      material.dispose();
+    };
+    return { mesh, sites, free };
+  }
+  function drawn(group: THREE.Group) {
+    const tiers = new Map<string, string>();
+    group.traverseVisible(object => {
+      if (!(object instanceof THREE.InstancedMesh) || !object.name.startsWith("forest-bv-")) return;
+      const matrix = new THREE.Matrix4();
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, matrix);
+        const key = `${matrix.elements[12]},${matrix.elements[14]}`;
+        expect(tiers.has(key)).toBe(false);
+        tiers.set(key, object.userData.treeQuality);
+      }
+    });
+    return tiers;
+  }
+  /** What a visit to every single tree selects. */
+  function expected(sites: readonly ForestTreeSite[], camera: THREE.PerspectiveCamera) {
+    camera.updateMatrixWorld(true);
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    );
+    const tiers = new Map<string, string>();
+    for (const { point } of sites) {
+      const center = new THREE.Vector3(point[0], 5, -point[1]);
+      if (frustum.intersectsSphere(new THREE.Sphere(center, Math.hypot(3, 5))))
+        tiers.set(`${point[0]},${-point[1]}`, treeQualityAtDistance(camera.position.distanceTo(center)));
+    }
+    return tiers;
+  }
+
+  it("matches a tree-by-tree selection for tiles in one band, across bands and cut by the view", () => {
+    const { sites, free } = field(40, 16);
+    const group = new THREE.Group(),
+      details = createForestTreeDetails(group);
+    const tiles = createForestTreeTiles(sites);
+    const camera = new THREE.PerspectiveCamera(45, 1.6, 0.1, 5000);
+    try {
+      for (const [position, target] of [
+        [
+          [320, 1200, -320],
+          [320, 0, -321]
+        ],
+        [
+          [320, 12, 40],
+          [320, 4, -300]
+        ],
+        [
+          [322, 12, 40],
+          [322, 4, -300]
+        ],
+        [
+          [100, 6, -100],
+          [600, 6, -500]
+        ],
+        [
+          [320, 90, -100],
+          [320, 0, -320]
+        ]
+      ]) {
+        camera.position.fromArray(position);
+        camera.lookAt(new THREE.Vector3().fromArray(target));
+        details.reset();
+        const stats = details.update(camera, 720, tiles, budget);
+        const wanted = expected(sites, camera);
+        expect(wanted.size).toBeGreaterThan(0);
+        expect(drawn(group)).toEqual(wanted);
+        expect(stats.trees).toBe(wanted.size);
+      }
+    } finally {
+      details.dispose();
+      free();
+    }
+  });
+
+  it("casts shadows from the nearest trees that fit the budget and keeps every tree once", () => {
+    const { sites, free } = field(20, 16);
+    const group = new THREE.Group(),
+      details = createForestTreeDetails(group);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+    camera.position.set(150, 900, 700);
+    camera.lookAt(150, 0, -150);
+    try {
+      const tiles = createForestTreeTiles(sites);
+      const all = details.update(camera, 720, tiles, budget);
+      expect(all.tiers.low).toBe(400);
+      details.reset();
+      const each = all.triangles / all.trees;
+      const stats = details.update(camera, 720, tiles, { ...budget, shadowTriangles: each * 30.5 });
+      expect(stats.shadowTriangles).toBe(each * 30);
+      const center = new THREE.Vector3();
+      const nearest = sites
+        .map(({ id, point }) => {
+          center.set(point[0], 5, -point[1]);
+          const distance = camera.position.distanceTo(center);
+          const { x, y } = center.project(camera);
+          return { id, rank: distance * (1 + 0.15 * (x * x + y * y)) };
+        })
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, 30);
+      expect(
+        stats.shadowKey
+          .split("|")
+          .map(key => key.split(":")[0])
+          .sort()
+      ).toEqual(nearest.map(({ id }) => id).sort());
+      expect(drawn(group).size).toBe(400);
+    } finally {
+      details.dispose();
+      free();
+    }
+  });
+
+  it("uploads nothing while the visible tiles keep their tiers, and only the changed end otherwise", () => {
+    const { sites, free } = field(20, 16);
+    const group = new THREE.Group(),
+      details = createForestTreeDetails(group);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+    const look = (x: number, y: number) => {
+      camera.position.set(x, y, -150);
+      camera.lookAt(x, 0, -151);
+      details.reset();
+      return details.update(camera, 720, tiles, budget);
+    };
+    const tiles = createForestTreeTiles(sites);
+    try {
+      look(150, 1000);
+      const mesh = group.getObjectByName("forest-bv-garden_parkland-low-plain") as THREE.InstancedMesh;
+      const { version } = mesh.instanceMatrix;
+      mesh.instanceMatrix.clearUpdateRanges(); // As the renderer does after an upload.
+      expect(look(152, 1001).trees).toBe(400);
+      expect(mesh.count).toBe(400);
+      expect(mesh.instanceMatrix.version).toBe(version);
+      // A view that cuts the field keeps the whole tiles in front of the buffer.
+      const cut = look(320, 420);
+      expect(cut.trees).toBeLessThan(400);
+      expect(drawn(group)).toEqual(expected(sites, camera));
+    } finally {
+      details.dispose();
+      free();
+    }
+  });
+
+  it("masks and restores the drawn generic mesh, and leaves an undrawn one alone", () => {
+    const { mesh, sites, free } = field(4, 10, "sacred_yew");
+    const group = new THREE.Group(),
+      details = createForestTreeDetails(group);
+    group.add(mesh);
+    const original = mesh.instanceMatrix.array.slice();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+    camera.position.set(15, 30, 60);
+    camera.lookAt(15, 0, -15);
+    const tiles = createForestTreeTiles(sites);
+    try {
+      expect(details.update(camera, 720, tiles, budget).trees).toBe(16);
+      for (let i = 0; i < 16; i++) expect(mesh.instanceMatrix.array[i * 16]).toBe(0);
+      details.reset();
+      expect(mesh.instanceMatrix.array).toEqual(original);
+      mesh.visible = false;
+      expect(details.update(camera, 720, tiles, budget).trees).toBe(16);
+      expect(mesh.instanceMatrix.array).toEqual(original);
+    } finally {
+      details.dispose();
+      free();
+    }
+  });
+});

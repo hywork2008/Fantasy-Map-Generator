@@ -12,7 +12,8 @@ import type { CityTerrain } from "@/city-editor/types/terrain";
 import { FOREST_3D_BUDGET } from "@/city3d/forestBudget";
 import type { TreeSeason } from "@/city3d/treeSeason";
 import { growthHash } from "@/utils/urbanMorphology";
-import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
+import { createForestTreeDetails } from "./forestTreeDetails";
+import { createForestTreeTiles, type ForestTreeSite, type ForestTreeTile } from "./forestTreeTiles";
 
 export type Forest3dQuality = "light" | "standard" | "high";
 export { FOREST_3D_BUDGET };
@@ -46,6 +47,8 @@ interface TreeLayer {
   triangles: number;
   calls: number;
   meshes: THREE.InstancedMesh[];
+  /** The placements of all meshes, by species and square. */
+  tiles: ForestTreeTile[];
 }
 export interface Forest3dStats {
   quality: Forest3dQuality;
@@ -170,12 +173,17 @@ export function createTownForest(
   initialQuality: Forest3dQuality = "standard",
   simplify = true,
   initialSeason?: TreeSeason,
-  groundCoverOnTerrain = false
+  groundCoverOnTerrain = false,
+  /** Asks for a frame: tree models that were still loading can be drawn. */
+  onModelsLoaded?: () => void
 ) {
   if (!landscapeHasTrees(document)) plan = { ...plan, regions: [], forestFaceIds: [], areaM2: 0 };
   const group = new THREE.Group();
   group.name = "ce-forest";
-  const details = createForestTreeDetails(group, undefined, initialSeason);
+  const details = createForestTreeDetails(group, undefined, initialSeason, () => {
+    signature = "";
+    onModelsLoaded?.();
+  });
   const seed = document.generationSeed ?? document.fabric?.seed ?? document.format;
   const heightAt = terrain?.heightAt ?? (() => 0);
   const density = document.forestSettings?.density ?? "standard";
@@ -495,6 +503,7 @@ export function createTownForest(
       batches.set(batch, sites);
     }
     const meshes: THREE.InstancedMesh[] = [];
+    const tiles: ForestTreeTile[] = [];
     let trees = 0,
       triangles = 0;
     for (const [batch, sites] of batches) {
@@ -520,7 +529,9 @@ export function createTownForest(
         mesh.setMatrixAt(i, matrix);
       });
       mesh.userData.qualityFirst = batch.includes(":quality-first:");
-      mesh.userData.forestSites = sites.map((site, index) => ({ ...site, mesh, index }));
+      const placed: ForestTreeSite[] = sites.map((site, index) => ({ ...site, mesh, index }));
+      mesh.userData.forestSites = placed;
+      tiles.push(...createForestTreeTiles(placed));
       mesh.computeBoundingBox();
       mesh.computeBoundingSphere();
       mesh.receiveShadow = true;
@@ -530,7 +541,7 @@ export function createTownForest(
       trees += sites.length;
       triangles += count(proto) * sites.length;
     }
-    const layer = { group: root, trees, triangles, calls: meshes.length, meshes };
+    const layer = { group: root, trees, triangles, calls: meshes.length, meshes, tiles };
     cache.set(key, layer);
     costs.set(key, { trees, triangles, calls: meshes.length });
     stats.builds++;
@@ -603,7 +614,7 @@ export function createTownForest(
         detailedSpecies: [],
         detailedTiers: { low: 0, medium: 0, high: 0, ultra: 0 }
       });
-      const detailSites: ForestTreeSite[] = [];
+      const detailTiles: ForestTreeTile[] = [];
       const used = new Set<string>(),
         casters: string[] = [];
       const boundedVisible = visible.filter(({ chunk, distance: dist }) => {
@@ -627,8 +638,8 @@ export function createTownForest(
             stats.triangles += count(mesh.geometry) * mesh.count;
             stats.calls++;
           }
-          detailSites.push(...(mesh.userData.forestSites as ForestTreeSite[]));
         }
+        detailTiles.push(...layer.tiles);
         return false;
       });
       const triangleLimit = !simplify ? Infinity : quality === "high" ? 320000 : budget.triangles;
@@ -711,12 +722,8 @@ export function createTownForest(
             if (chunk.floor) chunk.floor.visible = true;
             chunk.mode = mode;
             used.add(`${chunk.id}:${mode}`);
-            for (const mesh of layer.meshes)
-              detailSites.push(
-                ...(mesh.userData.forestSites as ForestTreeSite[]).filter(
-                  site => hasTreeQualityLevels(site.species) || (quality === "high" && mode === "near")
-                )
-              );
+            for (const tile of layer.tiles)
+              if (hasTreeQualityLevels(tile.species) || (quality === "high" && mode === "near")) detailTiles.push(tile);
             if (mode === "near")
               for (const mesh of layer.meshes) {
                 const cost = count(mesh.geometry) * mesh.count;
@@ -737,11 +744,11 @@ export function createTownForest(
         layer.group.removeFromParent();
         cache.delete(key);
       }
-      if (detailSites.length) {
+      if (detailTiles.length) {
         const result = details.update(
           camera,
           viewportHeight,
-          detailSites,
+          detailTiles,
           {
             triangles: Math.max(0, budget.triangles - stats.triangles),
             calls: Math.max(0, budget.calls - stats.calls),
