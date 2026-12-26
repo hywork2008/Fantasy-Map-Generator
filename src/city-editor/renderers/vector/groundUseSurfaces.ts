@@ -20,6 +20,8 @@ export const FURLONG_ROLES: Readonly<Record<VectorFurlongCourse, string>> = {
   fallow: "land-use-furlong-fallow"
 };
 export const ARABLE_ROLE = "land-use-arable";
+/** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
+export const WILD_ROLE = "land-use-wild";
 
 /** The open land by its use, and the woodland over it. */
 export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {

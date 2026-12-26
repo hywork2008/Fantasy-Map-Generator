@@ -6,6 +6,7 @@ import { createCropFields } from "@/city3d/three/cropFields";
 import { type CropHabit, cropHabit, type FieldKind, SPRING_CROPS } from "@/city3d/three/cropPeriod";
 import type { CropFurlong } from "@/city3d/three/cropStrips";
 import { createForestFloor } from "@/city3d/three/forestFloor";
+import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { fallowGreenness } from "@/city3d/three/springCrops";
@@ -13,6 +14,7 @@ import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG
 import { createVectorLandscapeTrees } from "../landscapeTrees";
 import type { VectorRenderData } from "../renderDataTypes";
 import { forestSceneDocument, woodlandSpecies } from "./forestScene";
+import type { GroundPaint } from "./ground";
 import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
 /** The single trees of the landscape. */
@@ -164,7 +166,8 @@ function addForestFloor(
   { data, datum, season, onRelief, onPartsLoaded, layer }: SceneContext,
   forest: NonNullable<VectorRenderData["forest"]>,
   meshes: readonly THREE.Object3D[],
-  painted: boolean
+  painted: boolean,
+  land: GroundCover | undefined
 ): void {
   if (!woodlandSpecies(forest).length) return;
   const { cover, setSeason } = layer("forest-floor", [forest, data.extentMeters, onRelief ? data.revision : 0], () => {
@@ -186,19 +189,22 @@ function addForestFloor(
       object: holder,
       dispose: () => floor.dispose(),
       cameraUpdate: camera => floor.update(camera),
-      cover: flat => floor.cover(flat, painted),
+      cover: (flat, around) => floor.cover(flat, painted, around),
       setSeason: next => floor.setSeason(next)
     };
   });
   setSeason?.(season);
-  cover?.(meshes);
+  cover?.(meshes, land);
 }
 
 /**
  * Woodland as the mesh editor's forest (P2d-6): floor, far crowns and near trees by the camera, in the town's climate and
  * the settings' density. Its flat surface stays in the 2D plan only; the relief's `ground` shows its floor. Returns the switch of its detail.
  */
-export function addForest(ctx: SceneContext, forestCover: boolean, ground: THREE.Mesh): VectorSceneLayer["setQuality"] {
+export function addForest(
+  ctx: SceneContext,
+  { ground, forestCover, land }: GroundPaint
+): VectorSceneLayer["setQuality"] {
   const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (!data.forest || !drawsOn) return undefined;
   const { object, setQuality } = layer(
@@ -262,7 +268,7 @@ export function addForest(ctx: SceneContext, forestCover: boolean, ground: THREE
       };
     }
   );
-  addForestFloor(ctx, data.forest, forestCover ? [ground] : flatFloors(object), forestCover);
+  addForestFloor(ctx, data.forest, forestCover ? [ground] : flatFloors(object), forestCover, land);
   if (ctx.forestQuality) setQuality?.(ctx.forestQuality);
   return setQuality;
 }

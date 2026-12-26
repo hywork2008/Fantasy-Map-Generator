@@ -462,7 +462,7 @@ export function mountVector3d(
     const hit = ray.intersectObject(model.group, true)[0],
       detailed = hit ? model.pickHouse(hit) : undefined,
       house = hit && !detailed ? vectorPickHouse(hit.object, hit.faceIndex) : null,
-      id = detailed ?? house?.id ?? (hit ? vectorPickOwner(hit.object) : null);
+      id = detailed ?? house?.id ?? (hit ? (vectorPickOwner(hit.object) ?? model.pickLand(hit)) : null);
     if (id) {
       renderer.domElement.dataset.vectorSelected = id;
       let owner = hit.object;

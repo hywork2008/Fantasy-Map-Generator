@@ -19,6 +19,7 @@ import {
   forestEdgeMap,
   forestEdgeTexture
 } from "./forestFloorPlan";
+import type { GroundCover } from "./forestGroundTexture";
 
 /** Squares of boulders and plants kept in memory: about twice what lies in range. */
 const KEPT_TILES = 480;
@@ -26,8 +27,8 @@ const KEPT_TILES = 480;
 export interface ForestFloor {
   /** Boulders and plants, in plan metres: x east, y up from sea level, z south. */
   group: THREE.Group;
-  /** Takes over the meshes the floor shows on: the relief's ground, or the flat floors of the woodland. */
-  cover(meshes: readonly THREE.Object3D[], painted: boolean): void;
+  /** Takes over the meshes the floor shows on: the relief's ground with its `land`, or the woodland's flat floors. */
+  cover(meshes: readonly THREE.Object3D[], painted: boolean, land?: GroundCover): void;
   setSeason(season: TreeSeason | undefined): void;
   update(camera: THREE.PerspectiveCamera): { changed: boolean; pending: boolean };
   readonly drawn: boolean;
@@ -71,19 +72,25 @@ export function createForestFloor(options: {
     materials: ForestFloorMaterials | undefined,
     edges: ReturnType<typeof forestEdgeMap> | undefined,
     edgeTexture: THREE.DataTexture | undefined,
-    covered: { meshes: readonly THREE.Object3D[]; painted: boolean } = { meshes: [], painted: false },
+    covered: { meshes: readonly THREE.Object3D[]; painted: boolean; land?: GroundCover } = {
+      meshes: [],
+      painted: false
+    },
     standing = "",
     count = 0;
 
   const lay = () => {
     if (!materials) return;
-    const { meshes, painted } = covered;
+    const { meshes, painted, land } = covered;
     for (const mesh of meshes) {
       if (!(mesh instanceof THREE.Mesh)) continue;
-      const key = String(painted);
+      const key = `${painted}:${land?.map.uuid ?? ""}`;
       let floor = floors.get(key);
       if (!floor) {
-        floor = materials.floor(painted ? options.center : [0, 0], painted);
+        // The land's map is new in every scene, so the floors of earlier ones are of no more use.
+        for (const old of floors.values()) old.dispose();
+        floors.clear();
+        floor = materials.floor(painted ? options.center : [0, 0], painted, land);
         floors.set(key, floor);
       }
       mesh.material = floor;
@@ -209,8 +216,8 @@ export function createForestFloor(options: {
     get items() {
       return count;
     },
-    cover(meshes, painted) {
-      covered = { meshes, painted };
+    cover(meshes, painted, land) {
+      covered = { meshes, painted, land };
       lay();
     },
     setSeason(next) {

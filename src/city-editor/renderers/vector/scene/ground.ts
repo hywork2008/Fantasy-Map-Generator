@@ -6,8 +6,14 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { forestFloorLook, forestFloorPlain } from "@/city3d/three/forestFloorLook";
-import { applyForestGroundTexture, createForestGroundTexture } from "@/city3d/three/forestGroundTexture";
+import {
+  applyForestGroundTexture,
+  createForestGroundTexture,
+  createLandCover,
+  type GroundCover
+} from "@/city3d/three/forestGroundTexture";
 import { createTownWaterParts } from "@/city3d/three/waterMeshes";
+import { WILD_ROLE } from "../groundUseSurfaces";
 import type { VectorRenderData } from "../renderDataTypes";
 import { woodlandSpecies } from "./forestScene";
 import type { SceneContext } from "./sceneContext";
@@ -97,44 +103,68 @@ function reliefGeometry(
 }
 
 /**
- * On relief the woodland's floor is the mesh editor's forest ground cover, painted on the ground rather than
- * laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre. It is the plain
+ * On relief the wild land and the woodland's floor are painted on the ground rather than laid over it as polygons, which
+ * its ridges would cut through (P9j-4). Ground positions are about the centre. The woodland's paint is the plain
  * stand-in of the textured floor (`addForest`), in the crowns' colour of the month.
  */
-function paintForestCover(
-  { data, season, disposers }: SceneContext,
-  forest: NonNullable<VectorRenderData["forest"]>,
-  reliefMaterial: THREE.MeshStandardMaterial
-): void {
-  const [cx, cy] = data.center,
+function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMaterial): Omit<GroundPaint, "ground"> {
+  const { data, season, disposers } = ctx,
+    [cx, cy] = data.center,
+    about = (ring: readonly Point[]) => ring.map((p): Point => [p[0] - cx, p[1] - cy]),
     extent = data.extentMeters + 2 * Math.max(Math.abs(cx), Math.abs(cy)),
-    regions = forest.regions.map((r, i) => {
-      const outer = r.outer.map((p): Point => [p[0] - cx, p[1] - cy]),
+    wild = ctx.unpainted ? undefined : data.surfaces.find(s => s.pieceRole === WILD_ROLE),
+    forest = data.forest?.regions.length ? data.forest : undefined,
+    land =
+      wild &&
+      createLandCover(
+        // It runs on under the woodland, whose frayed edge would show a line of bare earth between the two.
+        [...wild.polygons, ...(forest?.regions ?? [])].map(p => ({ outer: about(p.outer), holes: p.holes.map(about) })),
+        wild.color,
+        extent
+      );
+  let cover = land?.map;
+  if (forest) {
+    const regions = forest.regions.map((r, i) => {
+      const outer = about(r.outer),
         xs = outer.map(p => p[0]),
         ys = outer.map(p => p[1]);
       return {
         id: `environment:forest:${i}`,
         outer,
-        holes: r.holes.map(h => h.map((p): Point => [p[0] - cx, p[1] - cy])),
+        holes: r.holes.map(about),
         sourceFaceIds: [],
         areaM2: regionArea(r),
         bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number]
       };
-    }),
+    });
     cover = createForestGroundTexture(
       {
         frame: { extentMeters: extent },
         forestSettings: { density: forest.density }
       } as unknown as CityDocument,
       { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 },
-      forestFloorPlain(forestFloorLook(woodlandSpecies(forest), season))
+      forestFloorPlain(forestFloorLook(woodlandSpecies(forest), season)),
+      land
     );
-  applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent);
-  disposers.push(() => cover.dispose());
+  }
+  if (cover) applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent, "colour");
+  disposers.push(() => {
+    cover?.dispose();
+    land?.map.dispose();
+  });
+  return { forestCover: !!forest, land };
+}
+
+/** The ground, and what is painted on it. */
+export interface GroundPaint {
+  ground: THREE.Mesh;
+  forestCover: boolean;
+  /** The wild land, whose surface is then not drawn. */
+  land?: GroundCover;
 }
 
 /** The ground of the scene: the relief, or the flat land with its water cut out and laid in. */
-export function layGround(ctx: SceneContext): { ground: THREE.Mesh; hasWaterParts: boolean; forestCover: boolean } {
+export function layGround(ctx: SceneContext): GroundPaint & { hasWaterParts: boolean } {
   const { data, datum, group, disposers, material, layer } = ctx;
   const waterParts = flatWaterParts(data);
   const cutouts = [
@@ -148,8 +178,7 @@ export function layGround(ctx: SceneContext): { ground: THREE.Mesh; hasWaterPart
     ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })
     : undefined;
   if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
-  const forestCover = !!(reliefMaterial && data.forest?.regions.length);
-  if (reliefMaterial && data.forest?.regions.length) paintForestCover(ctx, data.forest, reliefMaterial);
+  const paint = reliefMaterial ? paintGround(ctx, reliefMaterial) : { forestCover: false };
   const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
   ground.userData.hasReliefTerrain = Boolean(data.terrain);
   if (!data.terrain) {
@@ -167,5 +196,5 @@ export function layGround(ctx: SceneContext): { ground: THREE.Mesh; hasWaterPart
       holder.add(water.parent);
       return { object: holder, dispose: () => water.dispose() };
     });
-  return { ground, hasWaterParts: waterParts.length > 0, forestCover };
+  return { ground, hasWaterParts: waterParts.length > 0, ...paint };
 }

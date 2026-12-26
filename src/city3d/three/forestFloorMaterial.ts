@@ -35,6 +35,7 @@ import { type ForestDensity, standGrowth } from "@/city-editor/generators/forest
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import { type ForestFloorLook, MAX_TONES } from "./forestFloorLook";
 import { EDGE_REACH, type ForestEdgeMap, floorLight } from "./forestFloorPlan";
+import { type GroundCover, ROCK_RED } from "./forestGroundTexture";
 
 /** Linear multipliers: the pictures hold the shade between leaves as well. */
 const GAIN = { litter: 1.75, needles: 1.7, earth: 1.55, pieces: 0.9 } as const;
@@ -59,8 +60,11 @@ const SHADE = { open: 0.62, closed: 0.48 } as const;
 const DRY_SOIL = [1.9, 1.75, 1.5] as const;
 
 export interface ForestFloorMaterials {
-  /** For a mesh whose vertices are plan metres about `origin`; `painted` adds it to the ground's own vertex colours. */
-  floor(origin: readonly [number, number], painted: boolean): THREE.Material;
+  /**
+   * For a mesh whose vertices are plan metres about `origin`; `painted` adds it to the ground's own vertex colours, over
+   * the `land` that covers them outside the wood.
+   */
+  floor(origin: readonly [number, number], painted: boolean, land?: GroundCover): THREE.Material;
   pieces: THREE.Material;
   setLook(look: ForestFloorLook): void;
 }
@@ -217,7 +221,7 @@ export function forestFloorMaterials(
 
   return {
     setLook,
-    floor(origin, painted) {
+    floor(origin, painted, land) {
       const p = varying(vec2(positionGeometry.x.add(origin[0]), positionGeometry.z.negate().add(origin[1]))),
         { colour, cover } = floorAt(p);
       if (!painted) {
@@ -230,8 +234,15 @@ export function forestFloorMaterials(
         // The geometric normal, so that smoothed vertex normals cannot grow a wood on a cliff.
         face = normalize(cross(dFdx(ground), dFdy(ground))),
         slope = length(face.xz).div(max(abs(face.y), 0.0001)),
-        rock = smoothstep(ROCK_SLOPE * 0.9, ROCK_SLOPE * 1.1, slope);
-      material.colorNode = mix(attribute<"vec3">("color", "vec3"), colour, cover.mul(rock.oneMinus()));
+        soft = smoothstep(ROCK_SLOPE * 0.9, ROCK_SLOPE * 1.1, slope).oneMinus(),
+        bare = attribute<"vec3">("color", "vec3"),
+        // The map is about the centre, as the ground's own vertices are.
+        around = land && texture(land.map, vec2(ground.x, ground.z.negate()).div(land.extent).add(0.5));
+      material.colorNode = mix(
+        around ? mix(bare, around.rgb, around.a.mul(smoothstep(ROCK_RED.to, ROCK_RED.from, bare.r))) : bare,
+        colour,
+        cover.mul(soft)
+      );
       return material;
     },
     pieces: pieceMaterial()

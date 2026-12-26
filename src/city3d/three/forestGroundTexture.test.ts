@@ -6,7 +6,7 @@ import { cityTerrain } from "@/city-editor/generators/terrainElevation";
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { Point } from "@/city-editor/types/document";
-import { createForestGroundTexture } from "./forestGroundTexture";
+import { createForestGroundTexture, createLandCover } from "./forestGroundTexture";
 import { terrainFieldMeshes } from "./terrainFieldMesh";
 
 const rectangle = (low: number, high: number): Point[] => [
@@ -47,6 +47,36 @@ describe("forest cover on the existing terrain surface", () => {
     expect(alpha(45, 0)).toBe(0);
     expect(data.byteLength).toBeLessThanOrEqual(4 * 1024 * 1024);
     texture.dispose();
+  });
+
+  it("covers land in one colour, with its share of each pixel on the edge", () => {
+    // 128 pixels over 128 m, so the square's east edge crosses its pixels half-way.
+    const { map, extent } = createLandCover(
+      [
+        {
+          outer: [
+            [-20, -20],
+            [20.5, -20],
+            [20.5, 20],
+            [-20, 20]
+          ],
+          holes: [rectangle(-4, 4)]
+        }
+      ],
+      "#b9c48f",
+      128
+    );
+    const pixel = (x: number, y: number) => {
+      const at = (Math.floor(y + 64) * 128 + Math.floor(x + 64)) * 4;
+      return [...map.image.data!.slice(at, at + 4)];
+    };
+    expect(extent).toBe(128);
+    expect(pixel(10, 10)[3]).toBe(255);
+    expect(pixel(20, 0)[3]).toBe(128);
+    expect(pixel(0, 0)[3]).toBe(0);
+    // Uncovered pixels hold the colour too, so filtering does not darken the edge.
+    expect(pixel(40, 0).slice(0, 3)).toEqual(pixel(10, 10).slice(0, 3));
+    map.dispose();
   });
 
   it("adds no ground vertices or draw calls and disposes its shared texture with the terrain", () => {
