@@ -127,6 +127,13 @@ export function straightenBurgApproaches(
 const relinkable = (route: Route) =>
   route.group !== "searoutes" && !route.lock && route.registeredConnectionId === undefined;
 
+let relocatedRouteRevision = 0;
+
+/** Rises whenever a relocated town's land routes are redrawn, which changes neither the routes' number nor their links. */
+export function getRelocatedRouteRevision(): number {
+  return relocatedRouteRevision;
+}
+
 /** Land routes that ended at a town's old position follow it to the new one. Sea lanes end at the port anchor. */
 export function reconnectRelocatedBurgLandRoutes(
   routes: Route[],
@@ -138,8 +145,9 @@ export function reconnectRelocatedBurgLandRoutes(
 ): void {
   if (Math.hypot(after.x - before.x, after.y - before.y) <= 1e-7) return;
   for (const route of routes) {
-    if (relinkable(route) && route.points.some(p => samePosition(p, before)))
-      connectRelocatedBurg(route, before, after, dryLink, replaced);
+    if (!relinkable(route) || !route.points.some(p => samePosition(p, before))) continue;
+    connectRelocatedBurg(route, before, after, dryLink, replaced);
+    relocatedRouteRevision++;
   }
 }
 

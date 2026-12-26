@@ -466,6 +466,9 @@ function register(api: SimulationExtensionAPI): () => void {
       const { years: deltaYears, months: deltaMonths, days: deltaDays } = context.delta;
       const effectiveDeltaYears = deltaYears + deltaMonths / 12 + deltaDays / 365.2425;
       const { burgs, states } = getWorldContext().pack;
+      // Every day from the ports and the forest of the day: kept from the load, a port founded since built nothing
+      // until the map was saved and loaded again (docs/analytics/reload-shipyards-and-routes-20261227.md).
+      recomputeShipyards();
       ensureLoadedFleetTargets();
       runShipyardTick(
         _candidates,
@@ -510,8 +513,13 @@ function register(api: SimulationExtensionAPI): () => void {
     dependsOn: ["economy.initialization"],
     run: context => {
       if (!context.isCurrent() || !api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
-      if (readReference(api.simulationContext)?.tasks.includes("shipbuilding.initialization")) return;
-      if (!api.isExtensionEnabled(SHIPBUILDING_EXTENSION_ID)) return;
+      if (readReference(api.simulationContext)?.tasks.includes("shipbuilding.initialization")) {
+        // The reference worker made the fleets and queues, which came with its document; the yards and port
+        // capacities are never saved, so its own copies stayed in the worker.
+        recomputeShipyards();
+        notifyShipbuildingChanged({ redrawShipyards: true });
+        return;
+      }
       measureGenerationStep("generateShipbuilding", () => {
         // A brand-new map reuses burg/state ids from 0, so queue/tech/completed-hull
         // state tied to the previous map's ids must not carry over.

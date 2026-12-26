@@ -1,6 +1,7 @@
 import FlatQueue from "flatqueue";
-import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getSimulationMonth, getSimulationYear, getWorldContext } from "@/extensions/economy/economyContext";
 import { buildRiverNavigationGraph, mapSetting, type Point } from "@/extensions/hostCore";
+import { getRelocatedRouteRevision } from "@/services/relocatedBurgRoutes";
 import { calculateLandTravelDays } from "@/services/routeGrade";
 import { appStoreStorage } from "@/state/optionLocks";
 import { normalizeHeightExponent } from "@/utils/height";
@@ -45,10 +46,17 @@ export class TradeAnimationModule {
   // findRoutePath() runs a full Dijkstra search over the cell graph (state arrays sized
   // 3x cell count) — expensive on real maps, and callers (Shipbuilding's daily procurement
   // demand, Caravans, market trade-opportunity scans) repeatedly ask for the same
-  // (startCell, endCell) pairs every simulated day. The route network only changes on map
-  // (re)generation or a caravan-speed / grade setting change, so cache results between those
-  // points instead of re-running the search for every call. See clearRouteCache().
+  // (startCell, endCell) pairs every simulated day, so results are kept until the network they
+  // were searched on changes (syncRouteNetwork(), clearRouteCache()).
   private routePathCache = new Map<string, RoutePath | null>();
+  /** The network the cached paths were searched on. */
+  private routeNetwork: {
+    routes: unknown;
+    cellRoutes: unknown;
+    routeCount: number;
+    relocated: number;
+    month: number;
+  } | null = null;
   private routeLookupCache: {
     isSeaRoute: Map<number, boolean>;
     isPavedRoute: Map<number, boolean>;
@@ -123,6 +131,7 @@ export class TradeAnimationModule {
   findRoutePath(startCell: number, endCell: number): RoutePath | null {
     if (startCell === endCell) return null;
 
+    this.syncRouteNetwork();
     const movement = CaravanMovement.getOptions();
     const cacheKey = [
       startCell,
@@ -157,6 +166,32 @@ export class TradeAnimationModule {
     this.routeLookupCache = null;
     this.edgeDaysCache.clear();
     this.routeEdgesCache = null;
+  }
+
+  /**
+   * Drops the cached paths when a route was added or removed, or its links or course were redrawn: new ports,
+   * mines and towns join the network while the world advances, and a path kept from before them sent the caravans
+   * the old way until the map was reloaded (docs/analytics/reload-shipyards-and-routes-20261227.md). A new month
+   * drops them too, for what a path also depends on without a route changing: the harbour works and the borders.
+   */
+  private syncRouteNetwork(): void {
+    const { pack } = getWorldContext();
+    const routes = pack.routes;
+    const cellRoutes = pack.cells.routes;
+    const routeCount = routes?.length ?? 0;
+    const relocated = getRelocatedRouteRevision();
+    const month = getSimulationYear() * 12 + getSimulationMonth();
+    const known = this.routeNetwork;
+    if (
+      known?.routes === routes &&
+      known.cellRoutes === cellRoutes &&
+      known.routeCount === routeCount &&
+      known.relocated === relocated &&
+      known.month === month
+    )
+      return;
+    this.clearRouteCache();
+    this.routeNetwork = { routes, cellRoutes, routeCount, relocated, month };
   }
 
   /** Clears the edge travel days when a setting they are graded with has changed since they were cached. */

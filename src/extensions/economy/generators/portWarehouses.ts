@@ -13,6 +13,8 @@ import {
   getMarkets,
   getMerchantOrganizations,
   getPortWarehouses,
+  getSimulationDay,
+  getSimulationMonth,
   getSimulationYear,
   getWorldContext,
   setPortWarehouses
@@ -89,8 +91,9 @@ const LAYOUT_MIN_FLOOR_M2 = { quayRow: 250, compound: 3000, stateStore: 8000, do
 const MONTH_DECAY = 11 / 12;
 
 let portByMarket: Map<number, number> | null = null;
-/** The pack the port lookup was built for; a loaded or new map rebuilds it. */
+/** The pack and day the port lookup was built for: new ports open and the towns' order by people changes. */
 let portByMarketPack: unknown = null;
+let portByMarketDate = 0;
 
 function buildPortByMarket(): Map<number, number> {
   const best = new Map<number, { burgId: number; population: number }>();
@@ -107,9 +110,11 @@ function buildPortByMarket(): Map<number, number> {
 /** The market's largest port burg: where its sea cargo waits and its ordered hulls are based. */
 export function getMarketPortBurgId(marketId: number): number | undefined {
   const pack = getWorldContext().pack;
-  if (!portByMarket || portByMarketPack !== pack) {
+  const date = (getSimulationYear() * 12 + getSimulationMonth()) * 31 + getSimulationDay();
+  if (!portByMarket || portByMarketPack !== pack || portByMarketDate !== date) {
     portByMarket = buildPortByMarket();
     portByMarketPack = pack;
+    portByMarketDate = date;
   }
   return portByMarket.get(marketId);
 }
