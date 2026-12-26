@@ -35,7 +35,7 @@ function buildScene(ctx: SceneContext) {
   addCastleOutposts(ctx);
   addStockade(ctx);
   addOpenSpaces(ctx);
-  const setForestQuality = addForest(ctx, forestCover);
+  const setForestQuality = addForest(ctx, forestCover, ground);
   const coverFields = addOpenFields(ctx);
   addWells(ctx);
   addStructures(ctx);

@@ -1,16 +1,18 @@
 import * as THREE from "three";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
-import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { CropFurlong } from "@/city3d/three/cropFieldPlan";
 import { createCropFields } from "@/city3d/three/cropFields";
 import { type CropHabit, cropHabit, type FieldKind, SPRING_CROPS } from "@/city3d/three/cropPeriod";
+import { createForestFloor } from "@/city3d/three/forestFloor";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { fallowGreenness } from "@/city3d/three/springCrops";
 import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
+import type { VectorRenderData } from "../renderDataTypes";
+import { forestSceneDocument, woodlandSpecies } from "./forestScene";
 import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
 /** The single trees of the landscape. */
@@ -148,36 +150,63 @@ export function addOpenSpaces(ctx: SceneContext): void {
     });
 }
 
+/** The woodland's own floors on level ground. */
+const flatFloors = (forest: THREE.Object3D) => {
+  const floors: THREE.Object3D[] = [];
+  forest.traverse(o => {
+    if (o.name.startsWith("forest-floor-")) floors.push(o);
+  });
+  return floors;
+};
+
+/** The textured floor under the woodland, with its boulders and undergrowth: a layer of its own, kept from month to month. */
+function addForestFloor(
+  { data, datum, season, onRelief, onPartsLoaded, layer }: SceneContext,
+  forest: NonNullable<VectorRenderData["forest"]>,
+  meshes: readonly THREE.Object3D[],
+  painted: boolean
+): void {
+  if (!woodlandSpecies(forest).length) return;
+  const { cover, setSeason } = layer("forest-floor", [forest, data.extentMeters, onRelief ? data.revision : 0], () => {
+    const floor = createForestFloor({
+        regions: forest.regions,
+        density: forest.density,
+        species: woodlandSpecies(forest),
+        season,
+        seed: forest.seed,
+        center: data.center,
+        extentMeters: data.extentMeters,
+        heightAt: onRelief?.heightAt,
+        onLoaded: onPartsLoaded
+      }),
+      holder = new THREE.Group();
+    holder.position.set(-data.center[0], -datum, data.center[1]);
+    holder.add(floor.group);
+    return {
+      object: holder,
+      dispose: () => floor.dispose(),
+      cameraUpdate: camera => floor.update(camera),
+      cover: flat => floor.cover(flat, painted),
+      setSeason: next => floor.setSeason(next)
+    };
+  });
+  setSeason?.(season);
+  cover?.(meshes);
+}
+
 /**
  * Woodland as the mesh editor's forest (P2d-6): floor, far crowns and near trees by the camera, in the town's climate and
- * the settings' density. Its flat surface stays in the 2D plan only. Returns the switch of its detail.
+ * the settings' density. Its flat surface stays in the 2D plan only; the relief's `ground` shows its floor. Returns the switch of its detail.
  */
-export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneLayer["setQuality"] {
+export function addForest(ctx: SceneContext, forestCover: boolean, ground: THREE.Mesh): VectorSceneLayer["setQuality"] {
   const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (!data.forest || !drawsOn) return undefined;
-  const { setQuality } = layer(
+  const { object, setQuality } = layer(
     "forest",
     [data.forest, season, outskirtsLod, onRelief ? data.revision : 0, forestCover],
     () => {
       const f = data.forest!,
-        forestDocument = {
-          format: "vector-forest",
-          generationSeed: f.seed,
-          forestSettings: { density: f.density },
-          ...(f.climate.biome ? { biome: f.climate.biome } : {}),
-          buildingAppearanceContext: {
-            temperatureC: f.climate.temperatureC
-          },
-          fabric: {
-            generation: {
-              settings: {
-                descriptor: {
-                  climate: { biomeKey: f.climate.climateBiomeKey }
-                }
-              }
-            }
-          }
-        } as unknown as CityDocument,
+        forestDocument = forestSceneDocument(f),
         regions = f.regions.map((r, i) => {
           const xs = r.outer.map(p => p[0]),
             ys = r.outer.map(p => p[1]);
@@ -233,6 +262,7 @@ export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneL
       };
     }
   );
+  addForestFloor(ctx, data.forest, forestCover ? [ground] : flatFloors(object), forestCover);
   if (ctx.forestQuality) setQuality?.(ctx.forestQuality);
   return setQuality;
 }

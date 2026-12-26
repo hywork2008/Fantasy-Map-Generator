@@ -33,7 +33,7 @@ export interface GroundAssets extends Shared<"plants" | "soil" | "turf"> {
 }
 
 /** Once per page: a new renderer drops the old one's transcoder, so an unfinished load starts again with the new one's. */
-function shared<T>(load: (loaders: BlenderAssetLoaders) => Promise<T>): () => Promise<T> | null {
+export function sharedAssets<T>(load: (loaders: BlenderAssetLoaders) => Promise<T>): () => Promise<T> | null {
   let loaded: T | undefined, pending: { loaders: BlenderAssetLoaders; promise: Promise<T> } | undefined;
   return () => {
     if (loaded) return Promise.resolve(loaded);
@@ -81,7 +81,7 @@ async function loadPieces(loaders: BlenderAssetLoaders, file: string) {
 }
 
 const crop = (kind: CropKind) =>
-  shared(async (loaders): Promise<CropAssets> => {
+  sharedAssets(async (loaders): Promise<CropAssets> => {
     const { file, pieces, weeds, textures: maps } = CROP_ASSET_MANIFEST.crops[kind];
     const [piece, cards, edge, canopy, { cropMaterials }] = await Promise.all([
       loadPieces(loaders, file),
@@ -111,7 +111,7 @@ const crops: Record<CropKind, ReturnType<typeof crop>> = {
 /** Null while no renderer can say which textures it takes, or when it cannot draw node materials. */
 export const loadCropAssets = (kind: CropKind): Promise<CropAssets> | null => crops[kind]();
 
-export const loadGroundAssets: () => Promise<GroundAssets> | null = shared(async loaders => {
+export const loadGroundAssets: () => Promise<GroundAssets> | null = sharedAssets(async loaders => {
   const { file, pieces, weeds, textures: maps } = CROP_ASSET_MANIFEST.ground;
   const [piece, plants, soil, turf, { groundMaterials }] = await Promise.all([
     loadPieces(loaders, file),

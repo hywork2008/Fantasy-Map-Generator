@@ -24,6 +24,8 @@ export interface VectorSceneLayer {
   massed?: readonly string[];
   /** The forest layer's quality switch, kept with the layer so a reused forest still takes it. */
   setQuality?: (quality: Forest3dQuality) => boolean;
+  /** Shows another month without building the layer again. */
+  setSeason?: (season: ReturnType<typeof treeSeason>) => void;
   /** Takes the scene's flat surfaces the layer stands on, new in every scene. */
   cover?: (flat: readonly THREE.Object3D[]) => void;
 }

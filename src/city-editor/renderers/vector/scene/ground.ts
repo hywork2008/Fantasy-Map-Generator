@@ -5,9 +5,11 @@ import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { LAND_Y } from "@/city3d/core/waterGeometry";
+import { forestFloorLook, forestFloorPlain } from "@/city3d/three/forestFloorLook";
 import { applyForestGroundTexture, createForestGroundTexture } from "@/city3d/three/forestGroundTexture";
 import { createTownWaterParts } from "@/city3d/three/waterMeshes";
 import type { VectorRenderData } from "../renderDataTypes";
+import { woodlandSpecies } from "./forestScene";
 import type { SceneContext } from "./sceneContext";
 import { shape } from "./sceneGeometry";
 
@@ -96,10 +98,11 @@ function reliefGeometry(
 
 /**
  * On relief the woodland's floor is the mesh editor's forest ground cover, painted on the ground rather than
- * laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre.
+ * laid over it as polygons that a slope would cut through (P9j-4). Ground positions are about the centre. It is the plain
+ * stand-in of the textured floor (`addForest`), in the crowns' colour of the month.
  */
 function paintForestCover(
-  { data, disposers }: SceneContext,
+  { data, season, disposers }: SceneContext,
   forest: NonNullable<VectorRenderData["forest"]>,
   reliefMaterial: THREE.MeshStandardMaterial
 ): void {
@@ -123,7 +126,8 @@ function paintForestCover(
         frame: { extentMeters: extent },
         forestSettings: { density: forest.density }
       } as unknown as CityDocument,
-      { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 }
+      { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 },
+      forestFloorPlain(forestFloorLook(woodlandSpecies(forest), season))
     );
   applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent);
   disposers.push(() => cover.dispose());

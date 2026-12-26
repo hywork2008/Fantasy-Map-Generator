@@ -21,11 +21,16 @@ import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** A bounded, plan-space ground-cover mask shared by every terrain chunk. No extra surface geometry. */
-export function createForestGroundTexture(document: CityDocument, plan: ForestPlan): THREE.DataTexture {
+export function createForestGroundTexture(
+  document: CityDocument,
+  plan: ForestPlan,
+  /** Linear; the density's summer green without it. */
+  cover?: THREE.Color
+): THREE.DataTexture {
   const extent = document.frame.extentMeters;
   const size = Math.min(1024, Math.max(128, 2 ** Math.ceil(Math.log2(extent / 2))));
   const data = new Uint8Array(size * size * 4);
-  const color = new THREE.Color(document.forestSettings?.density === "sparse" ? "#85966a" : "#60734b");
+  const color = cover ?? new THREE.Color(document.forestSettings?.density === "sparse" ? "#85966a" : "#60734b");
   const pixel = (point: Point): Point => [(point[0] / extent + 0.5) * size, (point[1] / extent + 0.5) * size];
   for (const region of plan.regions) {
     const rings = [region.outer, ...region.holes].map(ring => ring.map(pixel));
