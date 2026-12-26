@@ -22,6 +22,7 @@ import { getRuralPopulationByMarket } from "./householdWealth";
 import { getReservedParishAlms, parishPurseKey } from "./lordsDues";
 import { buyMarketGoods } from "./marketPurchases";
 import type { Market } from "./marketTypes";
+import { recordPayableShare } from "./payableDemand";
 import { getLordPurses } from "./rightsOwnership";
 import { setStock } from "./stockMoves";
 
@@ -136,6 +137,7 @@ export function settleIronwareHouseholds(): void {
         ruralPeople: (ruralPoints.get(market.i) ?? 0) * (world.populationRate ?? 1000)
       });
       const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false, good.i);
+      recordPayableShare(market, good.i, units, bought);
       if (!(bought > 0)) continue;
       setStock(marketGood, good.i, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
       recordGoodFlow({

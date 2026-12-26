@@ -257,7 +257,8 @@ export function settleForestGlasshouses(): void {
       goodId: sand.i,
       units: sandUnits,
       marketId: market.i,
-      relatedGoodId: glass.i
+      relatedGoodId: glass.i,
+      ...(ownSand ? { offMarket: true } : {})
     });
 
     postStock(row, glass.i, lots, "forestGlass.output", 4);

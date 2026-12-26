@@ -118,6 +118,7 @@ import {
   getFoodProcessingProductionHeadroom,
   getMonthlyHouseholdContainerDemand,
   getMonthlyHouseholdDemand,
+  getMonthlyHouseholdMarketDemand,
   getPricedSupply,
   recordBeerCaskFilling,
   recordCellFoodHarvest,
@@ -373,6 +374,18 @@ describe("foodProcessingLedger", () => {
     recordFoodDeliveredExport(market, "Cheese", 0.75);
 
     expect(market.foodProcessingLedger!.Cheese).toMatchObject({ marketIntake: 0.75, deliveredExport: 0.75 });
+  });
+
+  it("asks the market only for the cheese the producing cells did not eat, as the households then buy it", () => {
+    const need = getMonthlyHouseholdDemand(market, "Cheese");
+    recordCellFoodHouseholdConsumption(market, "Cheese", need * 0.4);
+    expect(getMonthlyHouseholdMarketDemand(market, "Cheese")).toBeCloseTo(need * 0.6, 9);
+    market.goods[2].stock = need * 10;
+    const before = market.goods[2].stock;
+    settleFoodProcessingHouseholds();
+    expect(before - market.goods[2].stock).toBeCloseTo(need * 0.6, 6);
+    recordCellFoodHouseholdConsumption(market, "Cheese", need * 2);
+    expect(getMonthlyHouseholdMarketDemand(market, "Cheese")).toBe(0);
   });
 
   it("applies source-cell consumption only to the current household settlement", () => {

@@ -79,6 +79,7 @@ import {
   GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE,
   getHorseDraughtShare,
   getSheepPerRuralPerson,
+  NON_WORKING_CATTLE_PER_RURAL_PERSON,
   PASTORAL_HEADS_PER_RURAL_PERSON,
   PASTURE_FEED_UTILIZATION
 } from "./livestockHerdTargetPolicy";
@@ -348,10 +349,17 @@ function getLocalHerdTargets(world: Readonly<WorldContext>, cellId: number): Loc
   const herds = ECONOMY_REGION_DATA[getEconomyRegionProfile()].herds;
   const goatShare = suited("Goats") ? GOAT_SHARE_OF_SMALL_STOCK_IN_BROWSE : 0;
   const targets: Record<string, number> = {};
-  if (kept("Cattle"))
-    targets.Cattle =
-      draught * (1 - horseShare) * (1 + (herds?.cattleFollowersPerDraughtOx ?? CATTLE_FOLLOWERS_PER_DRAUGHT_OX)) +
+  if (kept("Cattle")) {
+    const oxen = draught * (1 - horseShare);
+    const followersAndPastoral =
+      oxen * (herds?.cattleFollowersPerDraughtOx ?? CATTLE_FOLLOWERS_PER_DRAUGHT_OX) +
       (herds?.pastoralCattle === false ? 0 : pastoralHeads("Cattle"));
+    // Every farming household's, so none without fields. A region with herds of its own keeps no cattle beyond them;
+    // the desert keeps goats and camels instead.
+    const leastNonWorking =
+      herds || tags.includes("desert") || !(cultivated > 0) ? 0 : people * NON_WORKING_CATTLE_PER_RURAL_PERSON;
+    targets.Cattle = oxen + Math.max(followersAndPastoral, leastNonWorking);
+  }
   // The town's horse mills keep their own teams (grain-milling-methods.md §10.2, decision 6).
   if (kept("Horses"))
     targets.Horses = draught * horseShare + pastoralHeads("Horses") + getHorseMillHorsesAtCell(cellId);

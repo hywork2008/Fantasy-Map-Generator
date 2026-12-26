@@ -9,7 +9,7 @@ import type { Market } from "./marketTypes";
 describe("raw processing use", () => {
   afterEach(() => clearEconomyContext());
 
-  it("counts the recipes' draws of raw goods and of the flock's wool, not of made goods", () => {
+  it("counts the recipes' draws on the market, raw goods and made, but not what never stood in its stock", () => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
     const good = (i: number, name: string, distribution?: string) =>
       ({ i, name, tags: [], unit: "", value: 1, icon: "", color: "", distribution }) as unknown as Good;
@@ -18,8 +18,9 @@ describe("raw processing use", () => {
     setMarkets([market]);
     for (const goodId of [1, 2, 3])
       recordGoodFlow({ direction: "sink", category: "recipeInput", goodId, units: 2, marketId: 1 });
+    recordGoodFlow({ direction: "sink", category: "recipeInput", goodId: 3, units: 5, marketId: 1, offMarket: true });
     // Wool has no cell distribution, but the price and the farms' sales follow what the weavers draw
     // (docs/plan/raw-good-processing-demand.md §2).
-    expect(market.rawProcessingUse).toEqual({ 1: 2, 2: 2 });
+    expect(market.rawProcessingUse).toEqual({ 1: 2, 2: 2, 3: 2 });
   });
 });

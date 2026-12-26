@@ -83,4 +83,9 @@ export interface GoodFlowRecord {
   readonly guildDomain?: CraftKnowledgeDomain;
   /** Recipe output Good when this is a manufacturing input. */
   readonly relatedGoodId?: number;
+  /**
+   * The units never stood in the market's stock (cloth a farm family or a commissioned weaver wove and sewed at once, sand a glasshouse dug):
+   * a use of the good, but no draw on the market, so it is not demand for its price.
+   */
+  readonly offMarket?: true;
 }

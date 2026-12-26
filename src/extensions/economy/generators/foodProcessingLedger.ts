@@ -73,6 +73,7 @@ import { addRuralGoodsReceivable, addTownGoodsReceivable, claimsBy, readClaim } 
 import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getMarketRuralPopulation, getMarketWoodlandShares } from "./marketPopulation";
 import type { FoodProcessingGoodLedger, Market, ReturnableContainerLedger } from "./marketTypes";
+import { getPayableShare, recordPayableShare } from "./payableDemand";
 import { settlePayables } from "./payables";
 import {
   type ContainerCirculation,
@@ -1121,6 +1122,32 @@ function takeTownPart(
   return free;
 }
 
+/**
+ * What the producing cells' households ate of a good this cycle, outside the market's stock. The market's fresh
+ * grapes are the towns' alone; the vineyard cells' own eating is outside their demand.
+ */
+function getLocalHouseholdUse(market: Market, goodName: string): number {
+  if (goodName === "Grapes") return 0;
+  const ledgers = market.foodProcessingLedger as Record<string, FoodProcessingGoodLedger | undefined> | undefined;
+  return ledgers?.[goodName]?.localHouseholdConsumptionThisCycle ?? 0;
+}
+
+/**
+ * The month's household demand left for the market's stock, for its price: the need of all the market's people
+ * less what the producing cells already ate, as drawHouseholdDemand buys it. The cells' harvest is settled before
+ * the prices. Priced from the whole need, half the cheese it asked for never came to the market
+ * (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A4).
+ */
+export function getMonthlyHouseholdMarketDemand(market: Market, goodName: string): number {
+  const wanted = Math.max(0, getMonthlyHouseholdDemand(market, goodName) - getLocalHouseholdUse(market, goodName));
+  if (!(wanted > 0) || !PRICED_BY_PAYABLE_DEMAND.has(goodName)) return wanted;
+  const good = getGoods().find(candidate => candidate.name === goodName);
+  return good ? wanted * getPayableShare(market, good.i) : wanted;
+}
+
+/** Foods the farm families buy last from their month's budget in town, priced from what they can pay for. */
+const PRICED_BY_PAYABLE_DEMAND: ReadonlySet<string> = new Set(["Cider", "Perry", "Raisins", "Honey"]);
+
 /** Draws the market's household demand for a good from its stock; returns the demand left unmet. */
 function drawHouseholdDemand(market: Market, goodName: string, demand: number, payment: HouseholdTakePayment): number {
   const good = getGoods().find(candidate => candidate.name === goodName);
@@ -1129,8 +1156,7 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
   const marketGood = market.goods[good.i];
   // Source-cell household use has already been recorded before the production cycle reaches this
   // market-level settlement. Only the remaining demand may draw from Market stock.
-  // The market's fresh grapes are the towns' alone; the vineyard cells' own eating is outside it.
-  const localUse = goodName === "Grapes" ? 0 : (ledger.localHouseholdConsumptionThisCycle ?? 0);
+  const localUse = getLocalHouseholdUse(market, goodName);
   const remainingDemand = Math.max(0, demand - localUse);
   const available = Math.max(0, marketGood?.stock ?? 0);
   let consumed = Math.min(available, remainingDemand);
@@ -1144,7 +1170,9 @@ function drawHouseholdDemand(market: Market, goodName: string, demand: number, p
     const ruralDemand = Math.max(0, demand - townDemand - localUse);
     ruralShare = townDemand + ruralDemand > 0 ? ruralDemand / (townDemand + ruralDemand) : 0;
   }
+  const offered = consumed;
   consumed = takeHouseholdGoods(market, good.i, consumed, marketGood?.price ?? 0, townsOnly, ruralShare, payment);
+  if (PRICED_BY_PAYABLE_DEMAND.has(goodName)) recordPayableShare(market, good.i, offered, consumed);
   if (marketGood) setStock(marketGood, good.i, Math.max(0, marketGood.stock - consumed), "food.householdDraw");
   if (consumed > 0) {
     recordGoodFlow({

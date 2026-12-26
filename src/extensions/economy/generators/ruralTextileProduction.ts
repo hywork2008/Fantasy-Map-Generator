@@ -426,7 +426,8 @@ function runRuralTextileProduction(
       goodId: cloth.i,
       units: produced * clothPerProduct,
       marketId: market.i,
-      relatedGoodId: good.i
+      relatedGoodId: good.i,
+      ...(chain.weavesCloth ? { offMarket: true } : {})
     });
     recordGoodFlow({
       direction: "source",
@@ -526,7 +527,8 @@ function runRuralTextileProduction(
         category: "recipeInput",
         goodId: chain.cloth.i,
         units: linen,
-        relatedGoodId: chain.product.i
+        relatedGoodId: chain.product.i,
+        offMarket: true
       },
       { direction: "source", category: "ruralCraft", goodId: chain.product.i, units },
       { direction: "sink", category: "householdTextiles", goodId: chain.product.i, units }

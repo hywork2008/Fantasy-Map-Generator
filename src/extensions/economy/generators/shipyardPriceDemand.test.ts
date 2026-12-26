@@ -45,6 +45,23 @@ describe("ShipyardPriceDemand (shipyard-material-pricing.md)", () => {
     expect(Object.fromEntries(ShipyardPriceDemand.getMonthlyDrawByGood(2))).toEqual({ 2: 1.5, 3: 1.5, 4: 0.75 });
   });
 
+  it("asks no price for a keel not yet weighed, but keeps its next draw from the town", () => {
+    const yard = {
+      burgId: 5,
+      stateId: 1,
+      marketId: 2,
+      workPoints: 7.5,
+      workPointsPerYear: 30,
+      materials: materials(1.5)
+    };
+    ShipyardPriceDemand.update([], [{ ...yard, settledWorkPoints: 0, settledMaterials: materials(0) }]);
+    expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).size).toBe(0);
+    expect(ShipyardPriceDemand.getNextDrawByGood(2).size).toBeGreaterThan(0);
+    // One settled hull of the two in the window: a month of its own points.
+    ShipyardPriceDemand.update([], [{ ...yard, settledWorkPoints: 5, settledMaterials: materials(1) }]);
+    expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).get(3)).toBeCloseTo(0.5);
+  });
+
   it("takes all of what a hull needs when less than a month is left", () => {
     ShipyardPriceDemand.update(
       [

@@ -122,7 +122,10 @@ const HOUSEHOLD_DEMAND_PRICED_GOODS: ReadonlySet<string> = new Set([
   "Mead",
   "Wine",
   "Cheese",
-  "Raisins"
+  "Raisins",
+  // Priced from the casks its drinks wear out (getMonthlyHouseholdContainerDemand): at 1% of the value a cask, the
+  // thousands a market's coopers sell in a month held them at the floor whatever the demand.
+  "Barrels"
 ]);
 
 export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {

@@ -243,7 +243,8 @@ function runTextileCommissions(
             units: made * chain.clothPerProduct,
             marketId: market.i,
             burgId: worker.burgId,
-            relatedGoodId: chain.product.i
+            relatedGoodId: chain.product.i,
+            offMarket: true
           });
         }
         recordGoodFlow({

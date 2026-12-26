@@ -3,17 +3,29 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getWoolBarterExportDemand } from "../byproductExport";
+import { takeMeanClothUse } from "../clothUse";
 import { getGoodDemandCalibration } from "../craftDemandCalibration";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "../currencySufficiency";
 import { isOrchardDrink } from "../foodLots";
 import { getRecipeCostChoice } from "../foodProcessingEconomics";
-import { getMonthlyHouseholdDemand, getPricedSupply } from "../foodProcessingLedger";
+import {
+  getMonthlyHouseholdContainerDemand,
+  getMonthlyHouseholdMarketDemand,
+  getPricedSupply
+} from "../foodProcessingLedger";
 import { type Good, Goods, isGoodEnabled, isMineOrFurnaceGood } from "../goods-generator";
 import { recordAnnualDemand } from "../goodsAnnualBalance";
 import { getMarketTradeMinimumUnits } from "../goodsTradeLots";
 import { applyFodderValue, applyHouseholdGoodValues } from "../householdGoodValues";
 import { getIronwareTradeDemandByMarket, getParishLeadDemandByMarket } from "../ironwareTradeDemand";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "../livestockHerdTargetPolicy";
+import {
+  isLuxuryValueDemandEnabled,
+  LUXURY_STOCK_CYCLES,
+  luxuryBudgetByMarketTier,
+  luxuryStockTarget
+} from "../luxuryDemand";
+import { isLuxuryDemandGood } from "../luxuryTiers";
 import {
   getPriceFloor,
   getRawGoodTargetPrice,
@@ -35,9 +47,10 @@ import { getMarketGood } from "../marketPurchases";
 import type { Market } from "../marketTypes";
 import { getTradeCargo, isMarketTradePermitted } from "../merchantOrganizations";
 import { getOreAndIngotWorksByMarket } from "../mineralResources";
+import { getPayableShare } from "../payableDemand";
 import { expectedPortStorageUnitCost } from "../portWarehouses";
 import { relaxMarketPrice, roundMarketPrice } from "../priceElasticity";
-import { isReturnableDrink } from "../returnableContainers";
+import { isDrinkContainer, isReturnableDrink } from "../returnableContainers";
 import { ShipyardPriceDemand } from "../shipyardPriceDemand";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "../startLineStock";
 import { getTextileMarketOrders } from "../textileDemand";
@@ -106,8 +119,14 @@ export function initializeMarketPrices(network: MarketNetwork): void {
   const goods = getGoods()
     .filter(isGoodEnabled)
     .filter(good => !good.tags.includes("stapleFood") && !hasSettledPrice(good));
-  const consumerDemandFactors = collectConsumerDemand(goods);
-  const industrialDemandFactors = collectIndustrialDemand(goods, consumerDemandFactors);
+  // The towns buy their luxuries from a budget (luxuryDemand.ts), as the trade already asks for them; their makers'
+  // ingredients keep the per-head derivation, as there (docs/analytics/demand-vs-use-europe-20261226.md §3.2 B3).
+  const luxuryBudgets = isLuxuryValueDemandEnabled()
+    ? luxuryBudgetByMarketTier(getWorldContext().pack.burgs)
+    : undefined;
+  const fullConsumerDemandFactors = collectConsumerDemand(goods);
+  const consumerDemandFactors = luxuryBudgets ? collectConsumerDemand(goods, true) : fullConsumerDemandFactors;
+  const industrialDemandFactors = collectIndustrialDemand(goods, fullConsumerDemandFactors);
   const { average: avgIngredientsCostByGood, byRecipe: recipeBaseCostsByGood } = calculateAverageBaseCostByGood(goods);
   const populationByMarket = calculatePopulationByMarket();
   const textilePopulationByMarket = calculateTextilePopulationByMarket();
@@ -159,6 +178,13 @@ export function initializeMarketPrices(network: MarketNetwork): void {
   for (const market of getMarkets()) {
     const population = populationByMarket[market.i] || 0;
     const textileOrders = getTextileMarketOrders(market);
+    // A month of the towns' luxury budgets for a good, at its price. The lords' and characters' buying is left out: with
+    // it the Glass rose a tenth, sold two fifths less and called in fewer glassmakers (demand-fixes-20261226.md).
+    const luxuryMonth = (good: Good): number =>
+      luxuryBudgets && isLuxuryDemandGood(good)
+        ? luxuryStockTarget(luxuryBudgets.get(market.i), good, market.goods[good.i]?.price || good.value) /
+          LUXURY_STOCK_CYCLES
+        : 0;
     // Money-supply price level (docs/plan/money-supply-mint.md §4.3): the value every price and
     // price band is reckoned from. 1 when the setting is off.
     const priceLevel = getMarketPriceLevel(market);
@@ -227,7 +253,7 @@ export function initializeMarketPrices(network: MarketNetwork): void {
               market.goods[good.i]?.price,
               market.i,
               textileOrders
-            ),
+            ) + luxuryMonth(good),
             processingUse?.[good.i] ?? 0
           );
           market.rawGoodDemand[good.i] = rn(demand, 4);
@@ -266,7 +292,8 @@ export function initializeMarketPrices(network: MarketNetwork): void {
           ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) +
             (isExportDemandCounted(good, oreAndIngotWorks.get(market.i)) ? (mineralExports[good.i] ?? 0) : 0)
           : 0) +
-        (townMasonryDemand.get(market.i)?.get(good.i) ?? 0);
+        (townMasonryDemand.get(market.i)?.get(good.i) ?? 0) +
+        luxuryMonth(good);
       // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
       // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
       // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
@@ -276,8 +303,11 @@ export function initializeMarketPrices(network: MarketNetwork): void {
           ? (getTownPeople(market.i) * HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR[good.name]) / 12
           : 0;
       // The larger, not the sum: the modelled demand already holds the rural weaving orders.
-      const demand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0, yardBirdDemand);
-      market.rawGoodDemand[good.i] = rn(demand, 4);
+      const intakeDemand = woodDraw ?? Math.max(modelledDemand, processingUse?.[good.i] ?? 0, yardBirdDemand);
+      market.rawGoodDemand[good.i] = rn(intakeDemand, 4);
+      // The honey the households eat is in the price, not in the record above: the buying from the farms adds it there
+      // itself (buyRuralGood). Left out of both, a market short of honey priced it as if only the brewers of mead asked.
+      const demand = intakeDemand + (good.name === "Honey" ? getMonthlyHouseholdMarketDemand(market, good.name) : 0);
       recordAnnualDemand(market, good.i, demand);
       // Include foreign export demand in port wool pricing (without inflating domestic rawGoodDemand keep).
       // initializeMarketPrices() runs after collectRuralProduction() and before settleByproductExport(),
@@ -380,28 +410,38 @@ export function initializeMarketPrices(network: MarketNetwork): void {
 
       const consumerDemand = consumerDemandFactors[good.i] || 0;
       const industrialDemand = industrialDemandFactors[good.i] || 0;
+      const clothUse = takeMeanClothUse(market, good);
       const householdDemand =
         townTargets && getGoodDemandCalibration(good.name)?.householdPurchase
           ? (townTargets.get(market.i)?.get(good.i) ?? 0)
-          : isOrchardDrink(good.name) || (isPricedByHouseholdDemand(good) && !isPricedByStock(good))
-            ? getMonthlyHouseholdDemand(market, good.name)
-            : calculateGoodDemand(
-                network,
-                good,
-                population,
-                textilePopulationByMarket[market.i] || population,
-                consumerDemand,
-                industrialDemand,
-                marketGood.price,
-                market.i,
-                textileOrders
+          : isOrchardDrink(good.name) ||
+              (isPricedByHouseholdDemand(good) && !isPricedByStock(good) && !isDrinkContainer(good.name))
+            ? getMonthlyHouseholdMarketDemand(market, good.name)
+            : Math.max(
+                clothUse ??
+                  luxuryMonth(good) +
+                    calculateGoodDemand(
+                      network,
+                      good,
+                      population,
+                      textilePopulationByMarket[market.i] || population,
+                      consumerDemand,
+                      industrialDemand,
+                      marketGood.price,
+                      market.i,
+                      textileOrders
+                    ),
+                clothUse === undefined ? (processingUse?.[good.i] ?? 0) : (textileOrders.inputs[good.i] ?? 0),
+                // The casks and jars the households' drinks wear out, as the coopers' floor counts them: priced from
+                // no demand at all, a cask kept a quarter of its markup whatever its stock.
+                isDrinkContainer(good.name) ? getMonthlyHouseholdContainerDemand(market, good) : 0
               );
       // The yards' coming month of sails, ropes and tar: no household asks for them, so without it
       // their price stayed at cost on an empty stock (shipyard-material-pricing.md).
       const demand = Math.max(
         householdDemand +
           (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
-          (ironwareDemand.get(market.i)?.get(good.i) ?? 0) +
+          (ironwareDemand.get(market.i)?.get(good.i) ?? 0) * getPayableShare(market, good.i) +
           (townCharcoalFloor?.goodId === good.i ? (townCharcoalFloor.lots.get(market.i) ?? 0) : 0) +
           (townMasonryDemand.get(market.i)?.get(good.i) ?? 0),
         townToolsFloor?.goodId === good.i ? (townToolsFloor.lots.get(market.i) ?? 0) : 0

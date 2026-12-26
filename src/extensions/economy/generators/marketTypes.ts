@@ -16,10 +16,14 @@ export interface Market {
    */
   byproductUse?: Record<number, { intake: number; stock: number; shipped: number; use?: number; inflow?: number }>;
   /**
-   * Raw goods drawn by recipes (town workshops, rural weaving) since the last price pass, by good
+   * Goods drawn from the market by recipes (town workshops, rural weaving) since the last price pass, by good
    * id; the pass prices from it and starts it again (docs/plan/raw-good-processing-demand.md).
    */
   rawProcessingUse?: Record<number, number>;
+  /** Share of what its households last asked of a good, and found in stock, that they paid for (payableDemand.ts). */
+  payableShares?: Record<number, number>;
+  /** Each cloth's use since the last price pass and in up to twelve months before it, by good id (clothUse.ts). */
+  clothUse?: Record<number, { month: number; past: number[] }>;
   /**
    * Ore and ingots the inter-market trade took from this market since the last price pass, by good
    * id; the pass counts them in the good's demand and starts it again (docs/plan/iron-supply.md §16.5 option J).

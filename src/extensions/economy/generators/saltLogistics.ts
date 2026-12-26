@@ -864,6 +864,7 @@ export class SaltLogisticsModule {
           if (source.i !== demand.market.i)
             recordSaltLanding(
               demand.market,
+              salt,
               bags,
               quote + freight,
               destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)
@@ -962,6 +963,7 @@ export class SaltLogisticsModule {
           );
           recordSaltLanding(
             demand.market,
+            salt,
             output,
             quote + freight,
             destinationGood.stock + (inboundBagsByMarketId.get(demand.market.i) ?? 0)

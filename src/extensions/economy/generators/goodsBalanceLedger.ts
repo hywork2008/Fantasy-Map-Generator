@@ -15,6 +15,7 @@
 
 import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { isClothUse, recordClothUse } from "./clothUse";
 import { recordGlassDraw } from "./forestGlasshouseLedger";
 import { recordTarDraw } from "./forestTarKilnLedger";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
@@ -278,13 +279,15 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
     const market = findById(getMarkets(), flow.marketId);
     if (market) market.saltProcessingInputBags = (market.saltProcessingInputBags ?? 0) + flow.units;
   }
-  // Raw goods' recipe draws price them in the next pass (docs/plan/raw-good-processing-demand.md).
+  // Recipe draws on the market price a good in the next pass, raw or made (docs/plan/raw-good-processing-demand.md):
+  // Potash, Woad and the cloths were asked for only by the per-head factors
+  // (docs/analytics/demand-vs-use-europe-20261226.md §3.2 B2).
   if (
     flow.direction === "sink" &&
     flow.category === "recipeInput" &&
     flow.marketId !== undefined &&
-    // Wool is shorn from the standing flock and has no cell distribution, but it is priced the same way.
-    (good?.distribution || good?.name === "Wool")
+    !flow.offMarket &&
+    good
   ) {
     const market = findById(getMarkets(), flow.marketId);
     if (market) {
@@ -292,6 +295,10 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
       const use = market.rawProcessingUse;
       use[good.i] = (use[good.i] ?? 0) + flow.units;
     }
+  }
+  if (good && flow.marketId !== undefined && isClothUse(good.name, flow)) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) recordClothUse(market, flow);
   }
   // Ore and ingots shipped out price their market in the next pass (docs/plan/iron-supply.md §16.5 option J).
   if (

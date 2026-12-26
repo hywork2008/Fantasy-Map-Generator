@@ -892,7 +892,7 @@ const WARDROBES_PER_LOT = 1000;
  */
 export const LINEN_WARDROBE_TAILORING_SHARE = 2.16 / 4;
 /** Cloth whose fibre is prepared and spun before the weaving its row counts (setting `spinningLaborDaysPerKg`). */
-const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
+export const SPUN_CLOTH_GOODS: ReadonlySet<string> = new Set([
   "Cloth",
   "Wool Cloth",
   "Undyed Wool Cloth",

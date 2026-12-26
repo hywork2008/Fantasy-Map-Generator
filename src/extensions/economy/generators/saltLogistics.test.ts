@@ -737,8 +737,8 @@ describe("SaltLogisticsModule", () => {
     const market = getMarkets()[0];
     const salt = Goods.get(1)!;
     market.saltLandedUnitCost = undefined;
-    recordSaltLanding(market, 100, 2, 0);
-    recordSaltLanding(market, 100, 4, 300);
+    recordSaltLanding(market, salt, 100, 2, 0);
+    recordSaltLanding(market, salt, 100, 4, 300);
     // 300 bags held at 2 and 100 new at 4: the mean, not the last cargo's 4.
     expect(market.saltLandedUnitCost).toBeCloseTo(2.5, 10);
     const reference = Math.max(getSaltValuePrice(market, salt), 2.5);
@@ -753,6 +753,15 @@ describe("SaltLogisticsModule", () => {
     market.goods[1] = { stock: 400, price: reference };
     priceSalt(market, salt, 100);
     expect(market.goods[1].price).toBeLessThanOrEqual(reference);
+  });
+
+  it("counts stock with no landed cost at the salt's value, not at the first far haul's cost", () => {
+    const market = getMarkets()[0];
+    const salt = Goods.get(1)!;
+    market.saltLandedUnitCost = undefined;
+    const value = getSaltValuePrice(market, salt);
+    recordSaltLanding(market, salt, 10, value * 10, 990);
+    expect(market.saltLandedUnitCost).toBeCloseTo(value * 1.09, 10);
   });
 
   it("wholesales fresh salt from the value at the source's price levels, not its retail price (§10.36)", () => {

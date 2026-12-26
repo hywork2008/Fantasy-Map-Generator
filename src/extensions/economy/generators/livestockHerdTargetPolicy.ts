@@ -51,6 +51,13 @@ export function getHorseDraughtShare(period: string | undefined): number {
  */
 export const CATTLE_FOLLOWERS_PER_DRAUGHT_OX = 2;
 /**
+ * The least non-working cattle (cows, calves, beef) per rural inhabitant: 1.67 million for 3.82 million agricultural
+ * people in 1300 (Allen 2005, Tables 2-3). Milk, meat and hides follow the people, not the hectares that feed them:
+ * where better rain fed a person from fewer fields, the followers of the teams alone left the maps a fifth fewer cattle
+ * a head than before and a hide in three short (docs/analytics/cattle-after-rain-20261227.md).
+ */
+export const NON_WORKING_CATTLE_PER_RURAL_PERSON = 1.67 / 3.82;
+/**
  * Sheep for domestic wool, mutton and manure per rural inhabitant: the default of the `sheepPerRuralPerson`
  * setting (docs/plan/sheep-target-setting.md, labor-per-good.md §10.7). 3.5 is within England's 3.4-4.8 sheep
  * a head of c.1300 (Broadberry Table 4, Allen Table 2) and about what the homes' clothes of per-person-needs.md

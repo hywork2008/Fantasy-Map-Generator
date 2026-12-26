@@ -28,7 +28,7 @@ import {
 } from "./husbandry";
 import { withLivestockFeedPeriod } from "./livestockFeedState";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
-import { FALLOW_GRAZING_DM_KG_PER_HA } from "./livestockHerdTargetPolicy";
+import { FALLOW_GRAZING_DM_KG_PER_HA, NON_WORKING_CATTLE_PER_RURAL_PERSON } from "./livestockHerdTargetPolicy";
 import { WET_PASTORAL_DIET_SHARE_MAX } from "./ruralDiet";
 
 const CATTLE_GOOD = {
@@ -140,18 +140,36 @@ describe("husbandry", () => {
       const goats = { ...CATTLE_GOOD, i: 5, name: "Goats", biomeOutputByTag: { scrub: 0.1 } };
       setGoods([CATTLE_GOOD, SHEEP_GOOD, horses, goats] as never);
       worldContext.pack.landUse!.cells[0]!.allocatedAreaHa = 200;
-      // 0.29 x 200 ha = 58 working beasts, capped at 0.36 per person = 36; 40% horses, each ox
-      // with two followers. No pastoral herds in forest.
+      // 0.29 x 200 ha = 58 working beasts, capped at 0.36 per person = 36; 40% horses, and the
+      // oxen's two followers each are just short of the least non-working cattle a person. No pastoral herds in forest.
       const targets = getLivestockHerdTargets(worldContext, 0);
       expect(targets.Horses).toBeCloseTo(14.4);
-      expect(targets.Cattle).toBeCloseTo(21.6 * 3);
+      const cattle = 21.6 + 100 * NON_WORKING_CATTLE_PER_RURAL_PERSON;
+      expect(targets.Cattle).toBeCloseTo(cattle);
       expect(targets.Sheep).toBeCloseTo(130);
       expect(targets.Goats).toBeUndefined();
       const fallowHa = (200 * 0.33 * FALLOW_GRAZING_DM_KG_PER_HA) / 1500;
       expect(getGrazedFallowPastureEquivalentHectares(worldContext, 0)).toBeCloseTo(fallowHa);
       expect(calculateDesiredPastureAreaHectares(worldContext, 0, true)).toBeCloseTo(
-        64.8 * CATTLE_HA + 14.4 * (3500 / 1200) + 130 * SHEEP_HA - fallowHa
+        cattle * CATTLE_HA + 14.4 * (3500 / 1200) + 130 * SHEEP_HA - fallowHa
       );
+    });
+
+    it("keeps the milk and beef cattle by the people where few fields feed them, but not in the desert", () => {
+      grasslandCellWorld(1000);
+      worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+      setGoods([CATTLE_GOOD] as never);
+      worldContext.pack.landUse!.cells[0]!.allocatedAreaHa = 100;
+      worldContext.biomesData = biomesData({ 1: ["forest"] }) as never;
+      const oxen = 100 * 0.29;
+      expect(getLivestockHerdTargets(worldContext, 0).Cattle).toBeCloseTo(
+        oxen + 1000 * NON_WORKING_CATTLE_PER_RURAL_PERSON
+      );
+      // The pastoral herd counts toward the least, not on top of it.
+      worldContext.biomesData = biomesData({ 1: ["grassland"] }) as never;
+      expect(getLivestockHerdTargets(worldContext, 0).Cattle).toBeCloseTo(oxen * 3 + 500);
+      worldContext.biomesData = biomesData({ 1: ["desert"] }) as never;
+      expect(getLivestockHerdTargets(worldContext, 0).Cattle).toBeCloseTo(oxen * 3);
     });
 
     it("applies terrain share to workable land left rather than trimming target need when land is ample", () => {

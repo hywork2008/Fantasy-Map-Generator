@@ -217,6 +217,13 @@ export interface ShipbuildingYardMaterialOutlook {
   materials: ShipbuildingMaterials;
   /** Woodland cell the yard fells first; its fellable Wood is taken off the Wood demand. */
   timberCellId?: number;
+  /**
+   * The points and materials of `workPoints` on hulls whose keel is settled: materials drawn, or the keel approved and
+   * waiting for them. The rest is work banked for a keel that may yet be refused; it is not demand for the price
+   * (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A2). Absent on outlooks written before it: all count.
+   */
+  settledWorkPoints?: number;
+  settledMaterials?: ShipbuildingMaterials;
   /** The yard's work in a year, so Economy can take a month of the window (shipyard-material-pricing.md §3). */
   workPointsPerYear?: number;
 }
@@ -533,6 +540,8 @@ function isShipbuildingYardMaterialOutlook(value: unknown): value is Shipbuildin
     isNonNegative(yard.workPoints) &&
     isMaterials(yard.materials) &&
     (yard.timberCellId === undefined || Number.isInteger(yard.timberCellId)) &&
+    (yard.settledWorkPoints === undefined || isNonNegative(yard.settledWorkPoints)) &&
+    (yard.settledMaterials === undefined || isMaterials(yard.settledMaterials)) &&
     (yard.workPointsPerYear === undefined || isNonNegative(yard.workPointsPerYear))
   );
 }

@@ -34,6 +34,7 @@ import { getHorseMarketsByState } from "./horseIronwareBudget";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { recordPayableShare } from "./payableDemand";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { setStock } from "./stockMoves";
@@ -141,7 +142,11 @@ export function settleIronwareBuyers(): void {
         if (market.farmToolsYear) market.farmToolsYear[1] = rn(market.farmToolsYear[1] + units, 6);
       }
       // The farm families' share: the floor's head count over the town's (getMarketBuyerFactor), as the smiths make it.
-      if (country) buyFarmShare(market, good.i, lots.farm, spare());
+      if (country) {
+        const offered = Math.min(lots.town + lots.farm, spare() + townBought);
+        const farmBought = buyFarmShare(market, good.i, lots.farm, spare());
+        recordPayableShare(market, good.i, offered, townBought + farmBought);
+      }
     }
   }
 
