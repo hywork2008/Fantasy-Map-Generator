@@ -7,6 +7,7 @@ import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMes
 import { createTownShips } from "@/city3d/three/shipMeshes";
 import type { VectorRenderSurface } from "../renderDataTypes";
 import { streetHouseSideNeighbours } from "../streetHouseSides";
+import { surfaceTiles } from "../surfaceTiles";
 import { projectTerrainGeometry } from "../terrainGeometry";
 import { villageWorkshop3d } from "../villageHouses";
 import { type ModelHeights, placeBuildingModel, type SideNeighbours } from "./placedModels";
@@ -220,7 +221,9 @@ function surfaceGeometry(
           bevelEnabled: false,
           curveSegments: 1
         })
-      : new THREE.ShapeGeometry(shape(polygon, data.center));
+      : new THREE.ShapeGeometry(
+          (surface.heightAt ? surfaceTiles(polygon) : [polygon]).map(part => shape(part, data.center))
+        );
   if (!surface.elevations) geometry.rotateX(-Math.PI / 2);
   if (surface.heightAt) {
     const original = geometry;

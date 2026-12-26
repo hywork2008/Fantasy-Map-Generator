@@ -106,6 +106,8 @@ const harborPads = (doc: VectorCityDocument): HarborPad[] => {
 };
 /** A quay touching another (a yard behind it) is one level ground with it: pads within this of each other. */
 const QUAY_TOUCH_METERS = 1;
+/** The water this near a quay is its berth: no bank slopes into it. */
+const QUAY_BERTH_METERS = 3;
 /** Touching quays share a level while the river beside them falls no more than this. */
 const QUAY_GROUP_FALL_METERS = 1;
 /**
@@ -623,6 +625,22 @@ function buildTerrain(doc: VectorCityDocument) {
       )?.level ?? null,
     /** The harbour's quays and yards (ground) and piers (decks), each at its level, on natural relief. */
     quays,
+    /** The rivers' water, bed and banks as they are cut into the ground. */
+    rivers,
+    /** The nearest station of a river to a point in its water or on its edge, else null. */
+    riverStation: (river: TerrainRiverCorridor, p: Point) =>
+      corridorStation(river, p, Math.max(...river.widthsMeters) / 2 + 0.05),
+    /** Whether a point lies in the sea or a lake on natural relief. */
+    inStandingWater: (p: Point) => (coast?.waterAt(p) ?? null) !== null,
+    /** Whether a point lies on a quay, yard or pier, or within `QUAY_BERTH_METERS` of one. */
+    nearQuay: (p: Point) =>
+      quays.some(
+        q =>
+          pointInPolygon(p, q.polygon.outer) ||
+          q.polygon.outer.some(
+            (a, i) => segmentDistance(p, a, q.polygon.outer[(i + 1) % q.polygon.outer.length]) < QUAY_BERTH_METERS
+          )
+      ),
     hasRelief: !!source || !!relief,
     relief,
     field,

@@ -75,7 +75,10 @@ export function createFinishedGround(terrain: DrawnTerrain, roads: VectorStreetS
   };
   const groundAtFromNatural = (p: Point, natural: number): number => {
     const h = yardGroundFromNatural(p, natural);
-    return roads ? roads.finishGround(p, h) : h;
+    if (!roads) return h;
+    const finished = roads.finishGround(p, h);
+    // A bank under the water is not eased up to a riverside street: its waterline would be ragged.
+    return finished > h && terrain.waterAt(p) !== null ? h : finished;
   };
   const groundAt = (p: Point): number => groundAtFromNatural(p, terrain.heightAt(p));
   const yardGroundAt = (p: Point): number => yardGroundFromNatural(p, terrain.heightAt(p));

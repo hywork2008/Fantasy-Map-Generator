@@ -33,6 +33,7 @@ import { addFacilityPlinths, addFeatureSurfaces, addPlacementSurfaces } from "./
 import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
 import type { VectorRenderData } from "./renderDataTypes";
+import { withRiverBanks } from "./riverBanks";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
@@ -71,7 +72,7 @@ export function vectorRenderData(
     warnings: string[] = [];
   /** Yard trees of burgage plots (B5): derived from the plots when drawn, never saved. */
   const yardTrees: VectorLandscapeTree[] = [];
-  const terrain = vectorTerrain(doc);
+  const terrain = withRiverBanks(vectorTerrain(doc));
   const hiddenFeatures = new Set(doc.environment?.hidden ?? []);
   const hiddenPaths = new Set(
     Object.values(doc.environment?.features ?? {})
