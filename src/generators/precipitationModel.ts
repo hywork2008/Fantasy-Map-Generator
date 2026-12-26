@@ -56,6 +56,9 @@ export interface PrecipitationModelResult {
 const LATITUDE_MODIFIERS = [4, 2, 2, 2, 1, 1, 2, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1, 0.5] as const;
 const MAX_PASSABLE_ELEVATION = 85;
 const MAX_PRECIPITATION_PROXY = 255;
+/** Cell size of an ordinary random map (10,000 cells, about 5,170 km wide), which the loss per cell was set for. */
+const STANDARD_CELL_KM = 38.6;
+const KM_PER_LATITUDE_DEGREE = 111.2;
 
 /**
  * Annual precipitation: the field of the map's winds, or its blend with a second season's field.
@@ -114,6 +117,11 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
   const precipitation = new Float32Array(cellCount);
   const moistureMultiplier = Math.max(0, precipitationPercent) / 100;
   const safeResolutionModifier = Math.max(resolutionModifier, Number.EPSILON);
+  // Smaller cells each take less of the moisture, or a map of a small area rains out at its coasts
+  // (docs/analytics/britain-rain-20261226.md §7.2). Denser grids already do by the resolution modifier.
+  const cellKm = (latT * KM_PER_LATITUDE_DEGREE) / cellsY;
+  const cellsPerMoistureLoss =
+    10 * Math.max(safeResolutionModifier, cellKm > 0 ? Math.sqrt(STANDARD_CELL_KM / cellKm) : 0);
   const { westerly, easterly, northerlyCount, southerlyCount } = scanWindSources(
     cellCount,
     cellsX,
@@ -208,7 +216,7 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
   }
 
   function getRainfall(humidity: number, current: number, nextCell: number): number {
-    const normalLoss = Math.max(humidity / (10 * safeResolutionModifier), 1);
+    const normalLoss = Math.max(humidity / cellsPerMoistureLoss, 1);
     const elevationDifference = Math.max((elevations[nextCell] ?? 0) - (elevations[current] ?? 0), 0);
     const terrainRise = (elevations[nextCell] ?? 0) / 70;
     const terrainModifier = terrainRise * terrainRise;

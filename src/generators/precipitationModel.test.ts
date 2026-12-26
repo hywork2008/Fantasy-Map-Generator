@@ -91,6 +91,40 @@ describe("rain where the wind comes ashore", () => {
   });
 });
 
+describe("moisture lost per cell", () => {
+  /** Rain on the first and the eighth land cell of a flat coast under a west wind. */
+  const coastAndInland = (latT: number, resolutionModifier = 1) => {
+    const cellsX = 14;
+    const cellsY = 10;
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45,
+      latS: 45 - latT,
+      latT,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier,
+      precipitationPercent: 100
+    });
+    return [precipitation[4], precipitation[11]];
+  };
+
+  it("spreads the rain over more cells where cells are smaller than on an ordinary map", () => {
+    const [coast, inland] = coastAndInland(3.5); // 39 km cells
+    const [smallCoast, smallInland] = coastAndInland(1); // 11 km cells
+    expect(smallCoast).toBeLessThan(coast);
+    expect(smallCoast / smallInland).toBeLessThan(coast / inland);
+  });
+
+  it("leaves maps of larger cells as they are, and does not count a dense grid twice", () => {
+    expect(coastAndInland(10)).toEqual(coastAndInland(3.5));
+    // Four times the cells on the same area: half the cell size, the modifier's own √2.
+    expect(coastAndInland(1.75, Math.SQRT2)).toEqual(coastAndInland(3.5, Math.SQRT2));
+  });
+});
+
 describe("second rain season", () => {
   /** A 12 × 6 island behind a ridge on its western side, so a west wind leaves the east dry. */
   const cellsX = 12;
