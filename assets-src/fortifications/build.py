@@ -30,6 +30,7 @@ import high_medieval  # noqa: E402
 import late_roman  # noqa: E402
 import material  # noqa: E402
 import roman  # noqa: E402
+import timber  # noqa: E402
 import towers  # noqa: E402
 
 PART_CLASSES = (
@@ -46,6 +47,9 @@ PART_CLASSES = (
     high_medieval.TwinRoundGate,
     artillery.Roundel,
     artillery.ArtilleryGate,
+    timber.PalisadeGate,
+    timber.Watchtower,
+    timber.TimberGateTower,
 )
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
@@ -75,7 +79,15 @@ ARTILLERY_SOURCES = [
     {"title": "Wikipedia · Battery tower", "url": "https://en.wikipedia.org/wiki/Battery_tower"},
     {"title": "Wikipedia · City walls of Nuremberg", "url": "https://en.wikipedia.org/wiki/City_walls_of_Nuremberg"},
 ]
+TIMBER_SOURCES = [
+    {"title": "Wikipedia · Palisade", "url": "https://en.wikipedia.org/wiki/Palisade"},
+    {"title": "Wikipedia · Motte-and-bailey castle", "url": "https://en.wikipedia.org/wiki/Motte-and-bailey_castle"},
+    {"title": "Wikipedia · Ringwork", "url": "https://en.wikipedia.org/wiki/Ringwork"},
+    {"title": "Wikipedia · Ostrog (fortress)", "url": "https://en.wikipedia.org/wiki/Ostrog_(fortress)"},
+]
 STYLE_SOURCES = {
+    "timber-palisade": TIMBER_SOURCES,
+    "timber-towered": TIMBER_SOURCES,
     "roman": ROMAN_SOURCES,
     "late-roman": LATE_ROMAN_SOURCES,
     "high-medieval-square": HIGH_MEDIEVAL_SOURCES,
@@ -86,7 +98,7 @@ STYLE_SOURCES = {
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers, roman, late_roman, high_medieval, artillery):
+    for module in (common, masonry, material, towers, roman, late_roman, high_medieval, artillery, timber):
         importlib.reload(module)
     PARTS.clear()
     PARTS.update({
@@ -105,6 +117,9 @@ def reload():
             high_medieval.TwinRoundGate,
             artillery.Roundel,
             artillery.ArtilleryGate,
+            timber.PalisadeGate,
+            timber.Watchtower,
+            timber.TimberGateTower,
         )
     })
 

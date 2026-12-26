@@ -1,4 +1,5 @@
-import { circuitRing } from "@/city-editor/generators/fortifications";
+import { type TownWallStyle, timberWallStyle } from "@/buildings/fortifications/townWallStyle";
+import { castleWallIds, circuitRing } from "@/city-editor/generators/fortifications";
 import { polygonCentroid } from "@/city-editor/generators/geom";
 import { townCenter } from "@/city-editor/generators/passages";
 import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
@@ -63,6 +64,18 @@ export function resolveWallGeometry(
     walkwayWidth,
     innerWallWidth
   };
+}
+
+/** The timber style of a town's wooden wall; undefined for a stone wall and a castle's. */
+export function townTimberWallStyle(document: CityDocument, group: EdgeFeatureGroup): TownWallStyle | undefined {
+  if (group.wallMaterial !== "wood" || castleWallIds(document).has(group.id)) return;
+  return timberWallStyle(document.populationPlan?.settings.targetPopulation);
+}
+
+/** A wall's walkway setting; a plain palisade has no walk unless the user asked for one. */
+export function townWallWalkway(document: CityDocument, group: EdgeFeatureGroup): EdgeFeatureGroup["walkway"] {
+  if ((group.walkway ?? "auto") !== "auto") return group.walkway;
+  return townTimberWallStyle(document, group) === "timber-palisade" ? "none" : group.walkway;
 }
 
 /**
@@ -204,7 +217,7 @@ export function renderWallStructure(
 
   const material = wall.wallMaterial ?? "stone";
   const width = wall.style.widthMeters;
-  const geom = resolveWallGeometry(width, material, wall.walkway);
+  const geom = resolveWallGeometry(width, material, townWallWalkway(document, wall));
   const center = interiorPoint ?? wallInteriorPoint(document, wall);
 
   if (material === "wood") {

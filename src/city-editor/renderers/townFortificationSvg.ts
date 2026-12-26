@@ -18,7 +18,7 @@ import { gateHasMoat } from "./moatSvg";
 import { modularFortressOwnsCircuit, modularFortressOwnsGate, modularFortressOwnsWall } from "./modularFortress";
 import { curtainTowerId, curtainTowerSpacing, gateTowerClearance, townCurtainTowerAt } from "./structureMassing";
 import { edgeGroupPoints, element } from "./svgPrimitives";
-import { renderGateDecoration, renderTowerDecoration } from "./wallSvg";
+import { renderGateDecoration, renderTowerDecoration, townTimberWallStyle } from "./wallSvg";
 export function renderTownFortifications(
   document: CityDocument,
   tool: Tool = "select",
@@ -106,6 +106,8 @@ export function renderTownFortifications(
   }
   for (const group of document.featureGroups) {
     if (group.kind !== "wall") continue;
+    // A plain palisade has no towers.
+    if (townTimberWallStyle(document, group) === "timber-palisade") continue;
     if (
       isNewStyleCastleWall(document, group.id) ||
       modularFortressOwnsWall(document, group.id) ||

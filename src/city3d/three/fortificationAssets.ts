@@ -34,7 +34,8 @@ const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   "late-roman-mixtum": [1.2, 1.15, 1.1],
   "high-medieval-rubble": [1.25, 1.2, 1.15],
   "rusticated-sandstone": [1.25, 1.2, 1.15],
-  timber: [1.2, 1.15, 1.1]
+  timber: [1.2, 1.15, 1.1],
+  "palisade-log": [1.35, 1.3, 1.2]
 };
 
 const parts = new Map<string, Promise<LoadedFortificationPart>>();

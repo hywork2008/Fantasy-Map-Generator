@@ -11,7 +11,22 @@ import type { Viewer } from "./studyView";
 
 type FortificationPart = Awaited<ReturnType<typeof loadFortificationPart>>;
 
-const FORTIFICATION_AUTHOR: Author = "Claude Opus 5.5";
+const authorOf = (info: FortificationPartInfo): Author =>
+  info.style.startsWith("timber-") ? "Claude Opus 5.6" : "Claude Opus 5.5";
+/** What each timber part is, and why it is built so (docs/plan/timber-town-walls.md). */
+const TIMBER_CONSTRUCTION: Readonly<Record<string, string>> = {
+  "timber-palisade.gate":
+    "The gate of a plain log palisade, as round a motte-and-bailey or a frontier village: two earth-fast posts tied " +
+    "by a double head beam, raking props against the pull of the leaves, and ledged plank leaves opening inward. " +
+    "Proportions are interpretive.",
+  "timber-towered.watchtower":
+    "A watchtower on a timber wall with a fighting walk: four earth-fast posts, log-clad toward the field and open " +
+    "and braced toward the town, carrying a boarded platform under a shingled roof. The wall-walk passes through at " +
+    "4.5 m. Proportions are interpretive.",
+  "timber-towered.gate-tower":
+    "The gate tower of a timber wall: a passage between two log-clad piers under a roofed gate chamber that joins " +
+    "the wall-walks on both sides. Proportions are interpretive."
+};
 const LOD_LABELS = ["LOD0 · near", "LOD1 · standard distance", "LOD2 · far"];
 
 /** Town wall parts built in Blender (docs/plan/town-wall-period-variants.md): glTF + KTX2 from the manifest. */
@@ -124,7 +139,7 @@ function partFacts(info: FortificationPartInfo, part: FortificationPart, size: T
   const material = FORTIFICATION_MANIFEST.materials[info.material];
   return [
     fact("Model", `${info.id} · style ${info.style}`),
-    fact("Created by", FORTIFICATION_AUTHOR),
+    fact("Created by", authorOf(info)),
     fact("Built with", `Blender ${info.blender} script (assets-src/fortifications), seed ${info.seed}`),
     fact("LOD triangles", lodTriangles(info.lods)),
     fact("Mesh dimensions", sizeText(size)),
@@ -143,11 +158,12 @@ function partFacts(info: FortificationPartInfo, part: FortificationPart, size: T
     ),
     fact(
       "Construction",
-      "A D-shaped curtain tower of c. 1300–1450. The semicircular field face offers no corner to rams, miners or " +
-        "missiles and leaves little dead ground; the straight flanks carry the curtain at an 8 m wall-walk. A " +
-        "battered talus with a roll cordon thickens the foot, cross-shaped arrow loops pierce the drum in two " +
-        "tiers, and three-step corbels carry a crenellated parapet whose open slots between the corbels are " +
-        "stone machicolations, the successor of timber hoardings. Proportions are interpretive."
+      TIMBER_CONSTRUCTION[info.id] ??
+        "A D-shaped curtain tower of c. 1300–1450. The semicircular field face offers no corner to rams, miners or " +
+          "missiles and leaves little dead ground; the straight flanks carry the curtain at an 8 m wall-walk. A " +
+          "battered talus with a roll cordon thickens the foot, cross-shaped arrow loops pierce the drum in two " +
+          "tiers, and three-step corbels carry a crenellated parapet whose open slots between the corbels are " +
+          "stone machicolations, the successor of timber hoardings. Proportions are interpretive."
     )
   ];
 }

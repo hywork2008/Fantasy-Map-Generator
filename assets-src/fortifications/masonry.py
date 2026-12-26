@@ -131,6 +131,27 @@ STYLES = {
         "cool": (0.29, 0.27, 0.24),
         "mortar": (0.035, 0.03, 0.025),
     },
+    # Peeled, weathered logs for palisades (docs/plan/timber-town-walls.md): four logs side by side along u, each the
+    # full length of the tile and nearly without a gap, because the geometry gives the round. Parts and curtains map
+    # one course round a log and stretch the tile to 6 m of its height, so the grain is baked that much shorter.
+    "palisade-log": {
+        "courses": 4,
+        "course": (0.5, 0.5),
+        "length": (2.0, 2.0),
+        # Every log ends at the tile's edge, which the parts keep at the footing.
+        "start": 0.0,
+        "min_end": 0.4,
+        "split": 2.5,
+        "gap": 0.004,
+        "bevel": (0.004, 0.008),
+        "swell": 0.012,
+        "chip": 0.006,
+        "grain": True,
+        "grain_along": 0.3,
+        "warm": (0.36, 0.26, 0.165),
+        "cool": (0.31, 0.275, 0.225),
+        "mortar": (0.05, 0.04, 0.03),
+    },
 }
 # Seconds each map took in the last bake (the first includes building the stones' modifier stacks).
 TIMINGS = {}
@@ -144,7 +165,7 @@ def _course_heights(rng, style):
 
 def _course_stones(rng, style):
     """Stone spans along one course, wrapping across the tile so the course closes seamlessly."""
-    start = rng.uniform(0, TILE_METERS)
+    start = style["start"] if "start" in style else rng.uniform(0, TILE_METERS)
     spans, x = [], start
     while x < start + TILE_METERS - 1e-6:
         length = rng.uniform(*style["length"])
@@ -186,7 +207,7 @@ def _stone_material(style):
         # Wood grain: noise stretched along the board (object X), in fine streaks across it.
         stretch = nodes.new("ShaderNodeVectorMath")
         stretch.operation = "MULTIPLY"
-        stretch.inputs[1].default_value = (0.08, 3.5, 3.5)
+        stretch.inputs[1].default_value = (style.get("grain_along", 0.08), 3.5, 3.5)
         links.new(coords.outputs["Object"], stretch.inputs[0])
         links.new(stretch.outputs["Vector"], noise.inputs["Vector"])
         noise.inputs["Detail"].default_value = 10.0

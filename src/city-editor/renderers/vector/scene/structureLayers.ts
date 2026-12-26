@@ -82,13 +82,14 @@ function structureModel(
   { data, datum, quality, prototypes, onPartsLoaded }: SceneContext,
   owner: StructureOwner
 ): Omit<VectorSceneLayer, "stamp"> {
-  // Stone town walls take the mesh editor's BV curtain, towers and gatehouses (P2d-2); the massing keeps the
-  // rest (timber walls, footings, bridges).
+  // Town walls take the mesh editor's curtain, towers and gatehouses (P2d-2), timber ones in their own style; the
+  // massing keeps the rest (footings, bridges).
   const stonework =
-    owner.kind === "wall" && owner.material === "stone"
+    owner.kind === "wall" && (owner.material === "stone" || owner.timberStyle)
       ? createTownWallParts(owner.parts, prototypes, quality, {
           profile: data.wallProfile ?? "legacy",
           period: data.wallPeriod,
+          style: owner.timberStyle,
           wallIds: [owner.owner],
           gates: owner.gates ?? [],
           onPartsLoaded

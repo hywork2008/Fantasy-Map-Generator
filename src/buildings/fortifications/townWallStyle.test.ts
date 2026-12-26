@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { fortificationPart } from "./fortificationManifest";
 import {
+  timberWallStyle,
   townWallFramePoint,
   townWallGatePart,
   townWallHasCurtain,
@@ -35,7 +36,7 @@ describe("town wall styles", () => {
     const frame = townWallStationFrame(part, [10, 0], [5, 0], [10, 50], 8);
     expect(frame.field[0]).toBeCloseTo(0);
     expect(frame.field[1]).toBeCloseTo(-1);
-    expect(frame.scale).toBe(townWallPartScale(8));
+    expect(frame.scale).toBe(townWallPartScale(8, part));
     const front = townWallFramePoint(frame, 0, 5);
     expect(front[1]).toBeLessThan(0);
     // Part +X, field +Z and up form a right-handed frame: +X is the field turned a quarter left.
@@ -102,5 +103,18 @@ describe("town wall styles", () => {
     const passage = gate.sockets.find(socket => socket.kind === "passage");
     expect(passage?.kind === "passage" && passage.lanes).toBe(2);
     expect(townWallHasCurtain("roman")).toBe(true);
+  });
+
+  it("gives a small place a plain palisade and a larger one a timber wall with watchtowers", () => {
+    expect(timberWallStyle(499)).toBe("timber-palisade");
+    expect(timberWallStyle(500)).toBe("timber-towered");
+    expect(timberWallStyle(undefined)).toBe("timber-towered");
+    expect(townWallTowerPart("timber-palisade", "any")).toBeUndefined();
+    expect(townWallGatePart("timber-palisade")!.id).toBe("timber-palisade.gate");
+    const tower = townWallTowerPart("timber-towered", "any")!;
+    expect(tower.id).toBe("timber-towered.watchtower");
+    expect(townWallGatePart("timber-towered")!.id).toBe("timber-towered.gate-tower");
+    // Timber parts are modelled at the timber wall's own height, so they stand at full size on it.
+    expect(townWallPartScale(4.5, tower)).toBe(1);
   });
 });

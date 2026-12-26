@@ -60,6 +60,26 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
   });
 });
 
+describe("meshless timber town walls (docs/plan/timber-town-walls.md)", () => {
+  it("draws a small place's palisade without towers and a larger one's wall with watchtowers", () => {
+    const wallOf = (targetPopulation: number) => {
+      const doc = structuredClone(city);
+      doc.generation!.settings.wallMaterial = "wood";
+      doc.context.targetPopulation = targetPopulation;
+      return vectorStructures(doc).find(s => s.kind === "wall")!;
+    };
+    const small = wallOf(300),
+      large = wallOf(800);
+    expect(small.timberStyle).toBe("timber-palisade");
+    expect(small.parts.some(p => p.kind === "tower")).toBe(false);
+    expect(small.parts.filter(p => p.kind === "wall").every(p => p.parapet === "none")).toBe(true);
+    expect(large.timberStyle).toBe("timber-towered");
+    const towers = large.parts.filter(p => p.kind === "tower" && !p.id.endsWith(":foundation"));
+    expect(towers.length).toBeGreaterThan(0);
+    expect(towers.every(p => p.partFrame?.part === "timber-towered.watchtower")).toBe(true);
+  });
+});
+
 describe("a wall run out into a river", () => {
   it("is founded on the river's bed instead of standing on the water", () => {
     const doc = structuredClone(city),

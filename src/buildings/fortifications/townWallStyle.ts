@@ -3,7 +3,8 @@ import { type FortificationPartInfo, fortificationPart } from "./fortificationMa
 
 /**
  * Town wall styles by historical period (docs/plan/town-wall-period-variants.md §5.1, decisions 3–6 of §9). One
- * town's circuit takes one style; its parts come from the Blender-built manifest.
+ * town's circuit takes one style; its parts come from the Blender-built manifest. Timber walls take their style from
+ * the town's size instead (`timberWallStyle`, docs/plan/timber-town-walls.md).
  */
 export type TownWallStyle =
   | "roman"
@@ -11,7 +12,9 @@ export type TownWallStyle =
   | "high-medieval-square"
   | "high-medieval-round"
   | "late-medieval"
-  | "artillery";
+  | "artillery"
+  | "timber-palisade"
+  | "timber-towered";
 
 /**
  * Share of a circuit's masonry volume laid as fired brick: the tile lacing courses of late-Roman town walls. In
@@ -34,7 +37,8 @@ const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
   "high-medieval-round": ["high-medieval.round-tower"],
   artillery: ["artillery.roundel"],
   // Decision 6: D-shaped or square flanking towers, one kind per town.
-  "late-medieval": ["late-medieval.d-tower", "late-medieval.square-tower"]
+  "late-medieval": ["late-medieval.d-tower", "late-medieval.square-tower"],
+  "timber-towered": ["timber-towered.watchtower"]
 };
 
 /** The Blender-built gate of each style; styles without one keep the procedural gate. */
@@ -44,7 +48,9 @@ const STYLE_GATES: Partial<Record<TownWallStyle, string>> = {
   "high-medieval-square": "high-medieval.gate-tower",
   "high-medieval-round": "high-medieval.twin-round-gate",
   "late-medieval": "late-medieval.gatehouse",
-  artillery: "artillery.gate"
+  artillery: "artillery.gate",
+  "timber-palisade": "timber-palisade.gate",
+  "timber-towered": "timber-towered.gate-tower"
 };
 
 /** Styles whose curtain CE sweeps along the wall line (townWallCurtain.ts) instead of the Codex modules. */
@@ -57,8 +63,8 @@ const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set([
   "artillery"
 ]);
 
-/** The model's wall-walk height, metres: a tower is scaled so this meets the curtain's walk. */
-const MODEL_WALK_METERS = 8;
+/** People from which a timber wall has a fighting walk and watchtowers; a smaller place has a plain palisade. */
+export const TIMBER_TOWERED_MIN_PEOPLE = 500;
 
 /** FNV-1a of a string to [0, 1): a stable per-town draw. */
 function unitHash(key: string): number {
@@ -93,6 +99,15 @@ export function townWallStyle(period: HistoricalPeriod | string | undefined, see
   }
 }
 
+/** The style of a town's timber circuit by its people; a town of unknown size keeps its towers. */
+export function timberWallStyle(people: number | undefined): TownWallStyle {
+  return people !== undefined && people < TIMBER_TOWERED_MIN_PEOPLE ? "timber-palisade" : "timber-towered";
+}
+
+export function isTimberWallStyle(style: TownWallStyle | undefined): boolean {
+  return style === "timber-palisade" || style === "timber-towered";
+}
+
 /** The tower part a town of this style strings along its curtain, if the style has one built. */
 export function townWallTowerPart(style: TownWallStyle | undefined, seed: string): FortificationPartInfo | undefined {
   const towers = style ? STYLE_TOWERS[style] : undefined;
@@ -117,8 +132,9 @@ export function townWallPartStyle(partId: string): TownWallStyle | undefined {
 }
 
 /** Uniform scale that brings a part's wall-walk to the curtain's (`wallHeight` is the curtain body height). */
-export function townWallPartScale(wallHeight: number): number {
-  return Math.max(0.6, Math.min(1.5, wallHeight / MODEL_WALK_METERS));
+export function townWallPartScale(wallHeight: number, part: FortificationPartInfo): number {
+  const walk = part.sockets.find(socket => socket.kind === "curtain")?.walkHeight ?? wallHeight;
+  return Math.max(0.6, Math.min(1.5, wallHeight / walk));
 }
 
 type Point = [number, number];
@@ -157,5 +173,5 @@ export function townWallStationFrame(
   const length = Math.hypot(tangent[0], tangent[1]) || 1;
   let field: Point = [-tangent[1] / length, tangent[0] / length];
   if (field[0] * (point[0] - inside[0]) + field[1] * (point[1] - inside[1]) < 0) field = [-field[0], -field[1]];
-  return { part: part.id, point, field, scale: townWallPartScale(wallHeight) };
+  return { part: part.id, point, field, scale: townWallPartScale(wallHeight, part) };
 }
