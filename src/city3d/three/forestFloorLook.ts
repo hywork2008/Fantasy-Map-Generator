@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { TREE_PHENOLOGY } from "@/buildings/landscape/treePhenology";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { closesCanopy } from "@/city-editor/generators/forestStand";
 import { drawableTree } from "@/city3d/adoption";
 import { type TreeSeason, treeLookOptions } from "@/city3d/treeSeason";
 import { createBvPrototypeCache } from "./bvInstances";
@@ -39,6 +40,8 @@ export interface ForestFloorLook {
   crowns: ForestCrownTone[];
   /** Shares of the trees by what they lay on the ground. */
   ground: Record<Ground, number>;
+  /** Share of the trees that stay low and open even in a dense wood. */
+  low: number;
   /** Shares of the leaf-shedding trees that are turning, and that are bare. */
   autumn: number;
   bare: number;
@@ -125,6 +128,7 @@ export function forestFloorLook(sample: readonly TreeSpecies[], season: TreeSeas
   return {
     crowns: crowns.map(crown => ({ ...crown, share: crown.share / kept })),
     ground,
+    low: sample.filter(species => !closesCanopy("dense", species)).length / total,
     autumn: shedding ? autumn / shedding : 0,
     bare: shedding ? bare / shedding : 0,
     fresh: turned ? [mean(0), mean(1), mean(2)] : [0, 0, 0]

@@ -377,6 +377,39 @@ describe("meshless city settings without the mesh editor", () => {
     }
   });
 
+  it("shows the forest mode a fort is generated with, and leaves it unchosen when only the density is set", () => {
+    const ui = mount();
+    try {
+      const shown = () => ui.field<HTMLSelectElement>("forestMode").value;
+      expect(shown()).toBe("legacy");
+      ui.pick("settlementGroup", "fort");
+      expect(shown()).toBe("surroundings");
+      for (const density of ["dense", "sparse", "standard", "dense"]) {
+        ui.pick("forestDensity", density);
+        expect(ui.input.settings.forestSettings).toBeUndefined();
+        expect(ui.input.settings.forestDensity).toBe(density);
+        expect(shown()).toBe("surroundings");
+      }
+      ui.pick("fortTerrain", "off");
+      expect(shown()).toBe("legacy");
+      ui.pick("fortTerrain", "auto");
+      expect(shown()).toBe("surroundings");
+      ui.pick("settlementGroup", "town");
+      expect(shown()).toBe("legacy");
+      expect(ui.field<HTMLSelectElement>("forestDensity").value).toBe("dense");
+      // A mode picked takes the density along, and holds for every settlement.
+      ui.pick("settlementGroup", "fort");
+      ui.pick("forestMode", "legacy");
+      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "dense" });
+      expect(ui.input.settings.forestDensity).toBeUndefined();
+      ui.pick("forestDensity", "sparse");
+      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "sparse" });
+      expect(shown()).toBe("legacy");
+    } finally {
+      ui.dispose();
+    }
+  });
+
   it("enables 7 Terrain-mode controls, Relief scale, and forest in Terrain mode, hiding Settlement terrain controls (Phase T4)", () => {
     const ui = mount();
     try {

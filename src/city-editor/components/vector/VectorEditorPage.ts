@@ -656,7 +656,12 @@ export function mountVectorCityEditor(
   scope.listen(generateWindow.content, "change", event => {
     const target = event.target as HTMLElement;
     const genField = target.dataset?.generationField ?? "";
-    if (["plotFabric", "settlementGroup", "generationMode", "terrainType", "terrainReliefClass"].includes(genField)) {
+    // The people too: `auto` resolves a small castle town to a fort.
+    if (
+      ["plotFabric", "settlementGroup", "population", "generationMode", "terrainType", "terrainReliefClass"].includes(
+        genField
+      )
+    ) {
       citySettingsPanel?.refresh();
     }
     if (genField === "generationMode") {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { ForestPiece } from "@/buildings/landscape/forestAssetManifest";
+import type { ForestDensity } from "@/city-editor/generators/forestStand";
 import type { Point } from "@/city-editor/types/primitives";
 import type { ForestFloorLook, Rgb } from "./forestFloorLook";
 
@@ -9,7 +10,6 @@ export interface ForestFloorRegion {
   outer: readonly (readonly [number, number])[];
   holes: readonly (readonly (readonly [number, number])[])[];
 }
-export type ForestDensity = "sparse" | "standard" | "dense";
 
 /** The distance to the wood's edge is kept up to this many metres on both sides. */
 export const EDGE_REACH = 16;
@@ -104,8 +104,13 @@ export function forestEdgeTexture({ data, size }: ForestEdgeMap): THREE.DataText
   return map;
 }
 
-/** Daylight that reaches the floor well inside a wood of each density. */
-export const FLOOR_LIGHT: Record<ForestDensity, number> = { sparse: 0.55, standard: 0.32, dense: 0.12 };
+/** Daylight that reaches the floor well inside a wood of each density; dense: under closed crowns, and under low trees. */
+const FLOOR_LIGHT = { sparse: 0.55, standard: 0.32, dense: { closed: 0.04, open: 0.12 } } as const;
+export function floorLight(density: ForestDensity, { low }: Pick<ForestFloorLook, "low">): number {
+  if (density !== "dense") return FLOOR_LIGHT[density];
+  const { closed, open } = FLOOR_LIGHT.dense;
+  return closed + (open - closed) * low;
+}
 
 /** Things on the floor are made in squares of this side; the camera sees each kind up to its range. */
 export const FLOOR_TILE = 32;
@@ -151,12 +156,23 @@ function clumps(seed: number, x: number, y: number, scale: number): number {
   return (corner(0, 0) * (1 - u) + corner(1, 0) * u) * (1 - v) + (corner(0, 1) * (1 - u) + corner(1, 1) * u) * v;
 }
 
+/** Half the width of each piece where it meets the ground, for one of size 1: that far it keeps from a trunk. */
+const REACH: Record<ForestPiece, number> = {
+  rock0: 0.5,
+  rock1: 0.5,
+  rock2: 0.5,
+  log: 1.5,
+  fern: 0.35,
+  shrub: 0.3,
+  grass: 0.12
+};
+
 /** Tries a hectare. What grows needs light, boulders come in groups. */
 const TRIES = { rock: 26, stone: 95, log: 5, fern: 420, shrub: 170, grass: 520 } as const;
 
 /**
  * What lies and grows in one square of the floor, the same whenever it is asked for. `edge` gives the metres inside the
- * wood's edge.
+ * wood's edge, `trunk` whether a tree stands within some metres of a place.
  */
 export function floorItems(
   seed: number,
@@ -164,11 +180,12 @@ export function floorItems(
   iy: number,
   edge: (x: number, y: number) => number,
   density: ForestDensity,
-  look: Pick<ForestFloorLook, "ground" | "autumn" | "bare">
+  look: Pick<ForestFloorLook, "ground" | "autumn" | "bare" | "low">,
+  trunk: (x: number, y: number, reach: number) => boolean = () => false
 ): FloorItem[] {
   const random = generator(seed, ix, iy),
     items: FloorItem[] = [],
-    light = FLOOR_LIGHT[density],
+    light = floorLight(density, look),
     { dry, needles } = look.ground,
     // Plants that die back are brown in autumn and mostly gone once the trees are bare.
     dying = Math.min(1, look.autumn + look.bare),
@@ -187,7 +204,8 @@ export function floorItems(
         luck = random(),
         made = make(random),
         inside = edge(x, y);
-      if (inside > made.size + EDGE_FRAY && luck < chance(x, y, inside)) items.push({ x, y, turn, ...made });
+      if (inside > made.size + EDGE_FRAY && luck < chance(x, y, inside) && !trunk(x, y, REACH[made.piece] * made.size))
+        items.push({ x, y, turn, ...made });
     }
   };
   const grey = (r: () => number): Rgb => {

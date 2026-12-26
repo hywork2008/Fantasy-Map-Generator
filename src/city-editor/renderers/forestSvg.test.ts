@@ -76,6 +76,21 @@ describe("shared forest SVG", () => {
     expect(broadleaves).toBeGreaterThan(0);
   });
 
+  it("draws the closed crowns of a dense wood, with small trees along its edge", () => {
+    const doc = city();
+    doc.forestSettings = { ...settings, density: "dense" };
+    const radii = (edge: boolean) =>
+      [
+        ...renderForestLayer(doc, plan(400), "detailed", 1, { representation: "all-trees" }).querySelectorAll(
+          `use[data-forest-edge="${edge}"]`
+        )
+      ].map(tree => Number(tree.getAttribute("transform")!.match(/scale\(([\d.]+)/)![1]));
+    expect(radii(false).length).toBeGreaterThan(100);
+    expect(Math.min(...radii(false))).toBeGreaterThanOrEqual(4.5);
+    expect(Math.max(...radii(false))).toBeLessThanOrEqual(6.3);
+    expect(Math.max(...radii(true))).toBeLessThanOrEqual(5);
+  });
+
   it("preserves exact forest area and holes at every quality, with a fill-only minimal layer", () => {
     const doc = city(),
       forest = plan();

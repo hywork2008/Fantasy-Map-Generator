@@ -5,6 +5,7 @@ import {
 } from "@/city-editor/generators/vector/generation/facilityCounts";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import { defaultForestMode } from "./naturalGround";
 import { autoLabel, type SettingFields, settingText as text } from "./settingFields";
 
 /** Facility counts, as the mesh editor's facility panel sets them: read on the next generation (P9i-2). */
@@ -92,22 +93,21 @@ export function townFields(fields: SettingFields) {
     () => s().buildingPattern ?? "medieval",
     v => (s().buildingPattern = v)
   );
+  const forestDensity = () => s().forestSettings?.density ?? s().forestDensity ?? "standard";
   const forestModeControl = select(
     "forestMode",
     ["legacy", "farmland", "surroundings"] as const,
-    () => s().forestSettings?.mode ?? (s().mode === "terrain" ? "surroundings" : "legacy"),
-    v => (s().forestSettings = { version: 1, density: s().forestSettings?.density ?? "standard", mode: v })
+    () => s().forestSettings?.mode ?? defaultForestMode(s()),
+    v => {
+      s().forestSettings = { version: 1, density: forestDensity(), mode: v };
+      delete s().forestDensity;
+    }
   );
-  const forestDensityControl = select(
-    "forestDensity",
-    ["sparse", "standard", "dense"] as const,
-    () => s().forestSettings?.density ?? "standard",
-    v =>
-      (s().forestSettings = {
-        version: 1,
-        mode: s().forestSettings?.mode ?? (s().mode === "terrain" ? "surroundings" : "legacy"),
-        density: v
-      })
-  );
+  const forestDensityControl = select("forestDensity", ["sparse", "standard", "dense"] as const, forestDensity, v => {
+    const chosen = s().forestSettings;
+    // A mode not chosen stays so: it follows the settlement and its ground, whatever the density.
+    if (chosen) s().forestSettings = { ...chosen, density: v };
+    else s().forestDensity = v;
+  });
   return { burialControl, buildingPatternControl, forestModeControl, forestDensityControl };
 }

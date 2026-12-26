@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ForestPiece, ForestTextureUse } from "@/buildings/landscape/forestAssetManifest";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { type ForestDensity, trunkTest } from "@/city-editor/generators/forestStand";
 import type { Point } from "@/city-editor/types/primitives";
 import type { TreeSeason } from "@/city3d/treeSeason";
 import { instanced } from "./cropWeeds";
@@ -13,7 +14,6 @@ import {
   FLOOR_ITEM_RANGE,
   FLOOR_TILE,
   type FloorItem,
-  type ForestDensity,
   type ForestFloorRegion,
   floorItems,
   forestEdgeMap,
@@ -47,6 +47,7 @@ export function createForestFloor(options: {
   /** Species of trees taken evenly over the wood. */
   species: readonly TreeSpecies[];
   season: TreeSeason | undefined;
+  /** The seed the trees were placed with. */
   seed: string;
   center: readonly [number, number];
   extentMeters: number;
@@ -134,7 +135,7 @@ export function createForestFloor(options: {
     const key = `${ix},${iy}`;
     let items = tiles.get(key);
     if (items) tiles.delete(key);
-    else items = floorItems(seed, ix, iy, edges!.at, density, look);
+    else items = floorItems(seed, ix, iy, edges!.at, density, look, trunkTest(options.seed, density));
     tiles.set(key, items);
     return items;
   };

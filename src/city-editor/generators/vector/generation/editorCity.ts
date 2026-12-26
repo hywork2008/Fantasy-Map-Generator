@@ -219,6 +219,7 @@ export function vectorTerrainRequest(
   editorInput: VectorEditorGenerationInput | undefined,
   choices: VectorTerrainChoices
 ): VectorTerrainRequest {
+  const density = editorInput?.settings.forestDensity;
   const extentMeters = Math.max(
     400,
     editorInput?.settings.descriptor?.frame.extentMeters ??
@@ -236,7 +237,9 @@ export function vectorTerrainRequest(
         historicalPeriod: editorInput?.settings.historicalPeriod ?? editorInput?.settings.descriptor?.historicalPeriod,
         descriptor: editorInput?.settings.descriptor,
         terrainGeneration: choices.terrainGeneration ?? editorInput?.settings.terrainGeneration,
-        forestSettings: choices.forestSettings ?? editorInput?.settings.forestSettings,
+        // A density alone leaves the mode to the terrain's default.
+        forestSettings:
+          choices.forestSettings ?? editorInput?.settings.forestSettings ?? (density ? { density } : undefined),
         reliefScale: choices.reliefScale ?? editorInput?.settings.elevationRelief
       }
     }

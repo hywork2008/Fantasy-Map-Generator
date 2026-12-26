@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { type ForestDensity, standTree, trunkTest } from "@/city-editor/generators/forestStand";
 import { treeSeason } from "@/city3d/treeSeason";
 import { createForestFloor } from "./forestFloor";
 import { forestFloorLook, forestFloorPlain } from "./forestFloorLook";
-import { EDGE_REACH, type FloorItem, type ForestDensity, floorItems, forestEdgeMap } from "./forestFloorPlan";
+import { EDGE_REACH, type FloorItem, floorItems, forestEdgeMap } from "./forestFloorPlan";
 
 const square = (low: number, high: number): [number, number][] => [
   [low, low],
@@ -71,6 +72,25 @@ describe("where the forest floor lies", () => {
     for (const { x, y, size } of [...dense, ...sparse]) expect(map.at(x, y)).toBeGreaterThan(size);
     expect(count(sparse, /fern|shrub|grass/)).toBeGreaterThan(count(dense, /fern|shrub|grass/));
     expect(count(dense, /rock/)).toBeGreaterThan(count(sparse, /rock/));
+  });
+
+  it("takes away only what would stand in a trunk", () => {
+    const look = forestFloorLook(WOOD, at(7)),
+      deep = () => EDGE_REACH,
+      lay = (trunk?: ReturnType<typeof trunkTest>) =>
+        [0, 1, 2, 3].flatMap(ix => [0, 1, 2, 3].flatMap(iy => floorItems(7, ix, iy, deep, "standard", look, trunk))),
+      all = lay(),
+      kept = lay(trunkTest("wood", "standard"));
+    expect(kept.length).toBeLessThan(all.length);
+    expect(all).toEqual(expect.arrayContaining(kept));
+    for (const { x, y, size, piece } of kept) {
+      if (!piece.startsWith("rock")) continue;
+      for (let gx = Math.floor(x / 8) - 1; gx <= Math.floor(x / 8) + 1; gx++)
+        for (let gy = Math.floor(y / 8) - 1; gy <= Math.floor(y / 8) + 1; gy++) {
+          const tree = standTree("wood", "standard", gx, gy);
+          if (tree) expect(Math.hypot(tree.point[0] - x, tree.point[1] - y)).toBeGreaterThan(size / 2);
+        }
+    }
   });
 });
 

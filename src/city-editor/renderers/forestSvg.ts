@@ -1,4 +1,5 @@
 import { forestTreeCandidates, forestTreeRandom } from "@/city-editor/generators/forestCandidates";
+import { FOREST_STANDS, planCrownRadius } from "@/city-editor/generators/forestStand";
 import {
   landscapeHasTrees,
   landscapeTreeBiome,
@@ -143,7 +144,7 @@ export function renderForestLayer(
   layer.appendChild(trees);
   const limit = quality === "light" ? FOREST_SVG_ELEMENT_LIMIT.light : FOREST_SVG_ELEMENT_LIMIT.detailed;
   const available = Math.max(0, limit - layer.querySelectorAll("*").length);
-  const probability = density === "sparse" ? 0.5 : density === "dense" ? 1 : 0.8;
+  const probability = FOREST_STANDS[density].chance;
   const ground = document.fabric?.generation?.settings.mode === "terrain" ? cityTerrain(document) : undefined;
   const samples = forestTreeCandidates(plan, seed, options.representation === "all-trees")
     .filter(
@@ -153,9 +154,14 @@ export function renderForestLayer(
     )
     .slice(0, available);
   for (const tree of samples) {
-    const radius = 3.5 + forestTreeRandom(`${seed}:${tree.id}:radius`) * 1.5;
     const species = landscapeTreeSpecies("garden_parkland", document, tree.point, "woodland");
     if (!species) continue;
+    // Trees right on the edge stay small in a closed wood too, as they do in 3D.
+    const radius = planCrownRadius(
+      tree.edge ? "standard" : density,
+      species,
+      forestTreeRandom(`${seed}:${tree.id}:radius`)
+    );
     const needle = ["norway_spruce", "western_red_cedar", "silver_fir", "canary_pine", "scots_pine"].includes(species);
     const angle = forestTreeRandom(`${seed}:${tree.id}:angle`) * 360;
     trees.appendChild(

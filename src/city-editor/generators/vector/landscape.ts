@@ -1,6 +1,7 @@
 import { treeLodProfile } from "@/buildings/landscape/trees";
 import { layoutCultureCemeteryOnSite } from "@/city-editor/generators/cultureCemeteryLayout";
 import { forestTreeCandidates, forestTreeRandom } from "@/city-editor/generators/forestCandidates";
+import { FOREST_STANDS, fittingCrown, planCrownRadius } from "@/city-editor/generators/forestStand";
 import { polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
 import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 import { type LandscapeClimate, treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
@@ -17,6 +18,7 @@ import { prepareVectorEdit } from "./editing/dependencies";
 import { featureReservations } from "./environmentState";
 import { treeCrown, VECTOR_LANDSCAPE_TREE_LIMIT } from "./geometry/landscape";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
+import { distanceToSegment } from "./geometry/rings";
 import { pathSurface } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";
 import { vectorOccupiedSites } from "./occupancy";
@@ -103,7 +105,9 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
     radius: number,
     preferred: Parameters<typeof treeSpeciesForClimate>[0],
     context: "woodland" | "planting",
-    domain?: VectorPolygon[]
+    domain?: VectorPolygon[],
+    /** Share of its full height a smaller tree has reached. */
+    grown = 1
   ) => {
     if (landscape.trees.length >= VECTOR_LANDSCAPE_TREE_LIMIT) return;
     const species = treeSpeciesForClimate(preferred, landscape.context, point, context);
@@ -113,7 +117,7 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
       ownerId,
       point: [...point],
       radiusMeters: radius,
-      heightMeters: treeLodProfile(species)?.heightMeters ?? 10,
+      heightMeters: (treeLodProfile(species)?.heightMeters ?? 10) * grown,
       angleRadians: forestTreeRandom(`${landscape.context.seed}:${id}:angle`) * Math.PI * 2,
       species
     };
@@ -153,18 +157,33 @@ export function rebuildVectorLandscape(doc: VectorCityDocument): void {
     landscape.context.seed,
     true
   );
-  const probability = forest.settings.density === "sparse" ? 0.5 : forest.settings.density === "dense" ? 1 : 0.8;
-  for (const tree of candidates)
-    if (forestTreeRandom(`${landscape.context.seed}:${tree.id}:density`) < probability)
-      addTree(
-        `landscape:forest-tree:${tree.id}`,
-        "landscape:forest",
-        tree.point,
-        3.5 + forestTreeRandom(`${landscape.context.seed}:${tree.id}:radius`) * 1.5,
-        "garden_parkland",
-        "woodland",
-        regions
-      );
+  const { density } = forest.settings,
+    { chance, closed } = FOREST_STANDS[density],
+    edges = regions
+      .flatMap(r => [r.outer, ...r.holes])
+      .flatMap(ring => ring.map((a, i) => [a, ring[(i + 1) % ring.length]] as const));
+  for (const tree of candidates) {
+    if (landscape.trees.length >= VECTOR_LANDSCAPE_TREE_LIMIT) break;
+    if (forestTreeRandom(`${landscape.context.seed}:${tree.id}:density`) >= chance) continue;
+    const species = treeSpeciesForClimate("garden_parkland", landscape.context, tree.point, "woodland");
+    if (!species) continue;
+    const full = planCrownRadius(density, species, forestTreeRandom(`${landscape.context.seed}:${tree.id}:radius`)),
+      radius =
+        closed && !tree.edge
+          ? fittingCrown(density, full, Math.min(...edges.map(([a, b]) => distanceToSegment(tree.point, a, b))))
+          : full;
+    if (radius === undefined) continue;
+    addTree(
+      `landscape:forest-tree:${tree.id}`,
+      "landscape:forest",
+      tree.point,
+      radius,
+      "garden_parkland",
+      "woodland",
+      regions,
+      radius / full
+    );
+  }
 }
 
 export function regenerateVectorLandscape(

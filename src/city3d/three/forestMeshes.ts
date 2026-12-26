@@ -3,6 +3,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { TREE_LOD_DISTANCES } from "@/buildings/landscape/treeQuality";
 import { hasTreeQualityLevels, type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
 import { forestContains } from "@/city-editor/generators/forestGeometry";
+import {
+  crownRadius,
+  fittingCrown,
+  STAND_CELL,
+  standGrowth,
+  standTree,
+  treeHeightScale,
+  widestCrown
+} from "@/city-editor/generators/forestStand";
 import { landscapeHasTrees, naturalTreeSuitability } from "@/city-editor/generators/landscapeVegetation";
 import { bounds, intersectConvex, PlotIndex, plotArea } from "@/city-editor/generators/parcelGeometry";
 import { landscapeTreeSpecies } from "@/city-editor/renderers/landscapeTreeSpecies";
@@ -180,10 +189,6 @@ export function createTownForest(
   if (!landscapeHasTrees(document)) plan = { ...plan, regions: [], forestFaceIds: [], areaM2: 0 };
   const group = new THREE.Group();
   group.name = "ce-forest";
-  const details = createForestTreeDetails(group, undefined, initialSeason, () => {
-    signature = "";
-    onModelsLoaded?.();
-  });
   const seed = document.generationSeed ?? document.fabric?.seed ?? document.format;
   const heightAt = terrain?.heightAt ?? (() => 0);
   const density = document.forestSettings?.density ?? "standard";
@@ -199,7 +204,7 @@ export function createTownForest(
       .reduce((n, edge) => Math.min(n, distance(p, edge.a, edge.b)), reach);
     const t = Math.min(1, nearest / 10),
       blend = t * t * (3 - 2 * t);
-    return heightAt(p) + 1.5 + noise(p[0], p[1], seed) + blend * 3.5;
+    return heightAt(p) + (1.5 + noise(p[0], p[1], seed) + blend * 3.5) * growth;
   };
   const owned = new Set<THREE.BufferGeometry>();
   const makeMesh = (g: THREE.BufferGeometry, name: string) => {
@@ -243,6 +248,29 @@ export function createTownForest(
       source.push(ring);
     }
   }
+  // Species sampled once over the woodland, to weigh the canopy's seasonal colour.
+  const stride = Math.max(1, Math.ceil(source.length / CANOPY_SAMPLES));
+  const sampledSpecies = source.flatMap((triangle, i) => {
+    if (i % stride) return [];
+    const p: Point = [
+      (triangle[0][0] + triangle[1][0] + triangle[2][0]) / 3,
+      (triangle[0][1] + triangle[1][1] + triangle[2][1]) / 3
+    ];
+    const species = landscapeTreeSpecies("garden_parkland", document, p, "woodland");
+    return species ? [species] : [];
+  });
+  /** The far crowns stand as high as the trees they take the place of. */
+  const growth = standGrowth(density, sampledSpecies);
+  const details = createForestTreeDetails(
+    group,
+    undefined,
+    initialSeason,
+    () => {
+      signature = "";
+      onModelsLoaded?.();
+    },
+    growth
+  );
   // A straight triangle between samples can sink into a convex hill. Refine only where
   // curvature would put the forest floor below the ground, retaining the shared budget.
   const floorTriangle = (target: Parts, tri: Point[], depth = 0): void => {
@@ -329,14 +357,14 @@ export function createTownForest(
         }
     }
     for (const d of data.values()) d.baseVertices = (d.floor.positions.length + d.far.positions.length) / 3;
-    const cap = (p: Point, radius: number) => {
+    const cap = (p: Point, radius: number, tall: number) => {
       if (!fits(p, radius)) return;
       const d = data.get(`${Math.floor(p[0] / FAR_CHUNK)},${Math.floor(p[1] / FAR_CHUNK)}`);
       if (!d) return;
       const shade = 0.8 + random(`${seed}:clump:${p}`) * 0.3;
       for (let i = 0; i < crownPositions.count; i++) {
         const q: Point = [p[0] + crownPositions.getX(i) * radius, p[1] - crownPositions.getZ(i) * radius];
-        vertex(d.far, q, heightAt(q) + 6.5 + crownPositions.getY(i) * 5, crownColor, shade);
+        vertex(d.far, q, heightAt(q) + (6.5 + crownPositions.getY(i) * 5) * tall, crownColor, shade);
       }
     };
     for (const id of cells) {
@@ -346,7 +374,8 @@ export function createTownForest(
           (x + 0.3 + random(`${seed}:${id}:clump-x`) * 0.4) * cell,
           (y + 0.3 + random(`${seed}:${id}:clump-y`) * 0.4) * cell
         ],
-        Math.min(24, cell * 0.6)
+        Math.min(24, cell * 0.6),
+        growth
       );
     }
     for (const region of plan.regions)
@@ -363,7 +392,9 @@ export function createTownForest(
                 a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * 4.2,
                 a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * 4.2
               ],
-              3.5
+              3.5,
+              // The trees at the edge stay small.
+              1
             );
           }
         }
@@ -380,17 +411,6 @@ export function createTownForest(
     }
   }
   crownShape.dispose();
-  // Species sampled once over the woodland, to weigh the canopy's seasonal colour.
-  const stride = Math.max(1, Math.ceil(source.length / CANOPY_SAMPLES));
-  const sampledSpecies = source.flatMap((triangle, i) => {
-    if (i % stride) return [];
-    const p: Point = [
-      (triangle[0][0] + triangle[1][0] + triangle[2][0]) / 3,
-      (triangle[0][1] + triangle[1][1] + triangle[2][1]) / 3
-    ];
-    const species = landscapeTreeSpecies("garden_parkland", document, p, "woodland");
-    return species ? [species] : [];
-  });
   const tintCanopy = (season: TreeSeason | undefined) => {
     const tint = forestCanopyTint(sampledSpecies, season);
     material.color.copy(tint);
@@ -407,7 +427,7 @@ export function createTownForest(
     far.geometry.userData.forestBaseVertices = d.baseVertices;
     if (floor) floor.visible = false;
     const box = far.geometry.boundingBox!.clone();
-    box.max.y += 8;
+    box.max.y += 8 * growth;
     chunks.push({ id, far, floor, box, mode: "far" });
   }
   const fallbackGeometry = chunks.length
@@ -448,33 +468,36 @@ export function createTownForest(
   const chunkSites = (chunk: Chunk): Candidate[] => {
     const [cx, cy] = chunk.id.split(",").map(Number);
     const sites: Candidate[] = [];
-    const chance = density === "sparse" ? 0.5 : density === "dense" ? 1 : 0.8;
-    for (let gx = cx * 32; gx < (cx + 1) * 32; gx++)
-      for (let gy = cy * 32; gy < (cy + 1) * 32; gy++) {
-        const id = `${gx},${gy}`;
-        if (random(`${seed}:tree:${id}:density`) > chance) continue;
-        const p: Point = [
-          (gx + 0.2 + random(`${seed}:tree:${id}:x`) * 0.6) * 8,
-          (gy + 0.2 + random(`${seed}:tree:${id}:y`) * 0.6) * 8
-        ];
+    const side = FAR_CHUNK / STAND_CELL,
+      reach = widestCrown(density) + 1;
+    for (let gx = cx * side; gx < (cx + 1) * side; gx++)
+      for (let gy = cy * side; gy < (cy + 1) * side; gy++) {
+        const tree = standTree(seed, density, gx, gy);
+        if (!tree) continue;
+        const { id, point: p } = tree;
         if (random(`${seed}:tree:${id}:environment`) > naturalTreeSuitability(document, p, heightAt)) continue;
-        const radius = 2.7 + random(`${seed}:tree:${id}:radius`) * 1.3;
         const nearby = regionIndex.query([p[0], p[1], p[0], p[1]]);
         const region = nearby.find(r => forestContains(r, p));
         if (!region) continue;
-        // A complete crown disk must fit, including at concave openings and water banks.
-        if (
-          boundary
-            .query([p[0] - radius, p[1] - radius, p[0] + radius, p[1] + radius])
-            .some(e => distance(p, e.a, e.b) < radius + 0.1)
-        )
-          continue;
         const species = landscapeTreeSpecies("garden_parkland", document, p, "woodland");
         if (!species) continue;
-        const heightToRadius = treeLodProfile(species)?.forestHeightToRadius;
-        const size =
-          (0.8 + random(`${seed}:tree:${id}:size`) * 0.4) *
-          (heightToRadius === undefined ? 1 : (radius * heightToRadius) / 10);
+        // A complete crown disk must fit, including at concave openings and water banks.
+        const clearance = boundary
+          .query([p[0] - reach, p[1] - reach, p[0] + reach, p[1] + reach])
+          .reduce((n, e) => Math.min(n, distance(p, e.a, e.b)), Infinity);
+        const radius = fittingCrown(
+          density,
+          crownRadius(density, species, random(`${seed}:tree:${id}:radius`)),
+          clearance
+        );
+        if (radius === undefined) continue;
+        const size = treeHeightScale(
+          density,
+          species,
+          radius,
+          random(`${seed}:tree:${id}:size`),
+          treeLodProfile(species)?.forestHeightToRadius
+        );
         sites.push({ id, species, point: p, radius, size });
       }
     qualityPolicy.set(
@@ -665,7 +688,7 @@ export function createTownForest(
         stats.calls += boundedVisible.length;
         stats.triangles += boundedVisible.reduce((n, c) => n + count(c.chunk.far.geometry), 0);
         for (const { chunk, distance: dist } of boundedVisible) {
-          const pixels = (8 * scale) / Math.max(1, dist);
+          const pixels = (8 * growth * scale) / Math.max(1, dist);
           const previous = chunk.mode;
           const target: LOD = !simplify
             ? "near"

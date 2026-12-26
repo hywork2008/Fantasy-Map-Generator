@@ -85,6 +85,46 @@ describe("forest geometry and budgets", () => {
     }
   });
 
+  it("fills a dense wood to its edges and narrow strips with crowns that fit, and leaves clearings and water free", () => {
+    const wood = plan(),
+      strip = forestRegions([{ faceId: "strip", polygon: rect(-256, 296, 512, 9) }])[0],
+      p = { ...wood, regions: [...wood.regions, strip], areaM2: wood.areaM2 + strip.areaM2 },
+      trees = (density: "standard" | "dense") => {
+        const doc = document();
+        doc.forestSettings = { ...doc.forestSettings!, density };
+        const forest = createTownForest(doc, p, undefined, "high", false);
+        forest.update(camera(0, 5000, 1), 720);
+        const found = [...instances(forest.group).values()].map(({ elements: m }) => ({
+          at: [m[12], -m[14]] as Point,
+          radius: Math.hypot(m[0], m[2])
+        }));
+        forest.dispose();
+        return found.filter(({ radius }) => radius > 0);
+      },
+      dense = trees("dense"),
+      thin = trees("standard"),
+      inStrip = (list: typeof dense) => list.filter(({ at }) => at[1] > 296).length,
+      // Between two and four metres inside the outer edge.
+      atEdge = (list: typeof dense) =>
+        list.filter(({ at: [x, y] }) => {
+          const inside = 256 - Math.max(Math.abs(x), Math.abs(y));
+          return inside > 2 && inside < 4;
+        }).length;
+    for (const { at, radius } of dense)
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4,
+          rim: Point = [at[0] + Math.cos(a) * radius, at[1] + Math.sin(a) * radius];
+        expect(p.regions.some(region => forestContains(region, rim))).toBe(true);
+      }
+    const deep = dense.filter(
+      ({ at: [x, y] }) => Math.max(Math.abs(x), Math.abs(y)) > 60 && Math.max(Math.abs(x), Math.abs(y)) < 240
+    );
+    expect(deep.reduce((n, { radius }) => n + radius, 0) / deep.length).toBeCloseTo(5.4, 1);
+    expect(inStrip(dense)).toBeGreaterThan(20);
+    expect(inStrip(dense)).toBeGreaterThan(inStrip(thin));
+    expect(atEdge(dense)).toBeGreaterThan(atEdge(thin));
+  });
+
   it("cuts the same openings through floor and canopy and samples the terrain instead of a horizontal plate", () => {
     const p = plan(),
       heightAt = ([x, y]: Point) => 20 + x * 0.05 + y * 0.02;

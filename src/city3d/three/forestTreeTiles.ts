@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TREE_LOD_DISTANCES } from "@/buildings/landscape/treeQuality";
+import { TREE_LOD_DISTANCES, type TreeQuality, treeQualityAtDistance } from "@/buildings/landscape/treeQuality";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
 import type { Point } from "@/city-editor/types/document";
 
@@ -133,6 +133,9 @@ export class TreeView {
   y = 0;
   z = 0;
   private near = 0;
+  /** `farScale` moves the limit of the plainest models, whose switch shows most, for trees larger than usual. */
+  constructor(readonly farScale = 1) {}
+
   private readonly frustum = new THREE.Frustum();
   private readonly viewProjection = new THREE.Matrix4();
   private camera!: THREE.PerspectiveCamera;
@@ -207,6 +210,15 @@ export class TreeView {
     );
   }
 
+  private get mediumLimit() {
+    return TREE_LOD_DISTANCES.medium * this.farScale;
+  }
+
+  qualityAt(distance: number): TreeQuality {
+    const quality = treeQualityAtDistance(distance);
+    return quality === "low" && distance < this.mediumLimit ? "medium" : quality;
+  }
+
   /** The tier shared by all trees of the tile, or TREE_MIXED when a tier boundary may cross it. */
   tileTier(tile: ForestTreeTile): number {
     const { min, max } = tile.centerBox;
@@ -218,8 +230,9 @@ export class TreeView {
         Math.max(this.y - min.y, max.y - this.y),
         Math.max(this.z - min.z, max.z - this.z)
       );
-    if (near >= TREE_LOD_DISTANCES.medium) return 0;
-    if (near >= TREE_LOD_DISTANCES.high && far < TREE_LOD_DISTANCES.medium) return 1;
+    const medium = this.mediumLimit;
+    if (near >= medium) return 0;
+    if (near >= TREE_LOD_DISTANCES.high && far < medium) return 1;
     if (near >= TREE_LOD_DISTANCES.ultra && far < TREE_LOD_DISTANCES.high) return 2;
     if (far < TREE_LOD_DISTANCES.ultra) return 3;
     return TREE_MIXED;

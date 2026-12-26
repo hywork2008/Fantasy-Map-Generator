@@ -137,6 +137,9 @@ export interface GenerationSettings {
    * existing house-sized blocks. */
   plotFabric?: import("./contracts/burgage").PlotFabric;
   forestSettings?: import("./contracts/forest").ForestSettings;
+  /** CE meshless: the woodland density chosen while the forest mode is left to the generator. Read only without
+   * `forestSettings`, which always names a mode. */
+  forestDensity?: import("./contracts/forest").ForestSettings["density"];
   buildingHeightLimit?: import("./contracts/buildingHeightLimits").BuildingHeightLimit;
 
   /** Automatic housing-area calibration; never changes in-block lot dimensions. */

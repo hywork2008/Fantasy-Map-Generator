@@ -31,9 +31,10 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import { FOREST_ASSET_MANIFEST, type ForestTextureUse } from "@/buildings/landscape/forestAssetManifest";
+import { type ForestDensity, standGrowth } from "@/city-editor/generators/forestStand";
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import { type ForestFloorLook, MAX_TONES } from "./forestFloorLook";
-import { EDGE_REACH, FLOOR_LIGHT, type ForestDensity, type ForestEdgeMap } from "./forestFloorPlan";
+import { EDGE_REACH, type ForestEdgeMap, floorLight } from "./forestFloorPlan";
 
 /** Linear multipliers: the pictures hold the shade between leaves as well. */
 const GAIN = { litter: 1.75, needles: 1.7, earth: 1.55, pieces: 0.9 } as const;
@@ -53,6 +54,8 @@ const FALLEN = [0.72, 0.5, 0.45] as const;
 /** Linear multipliers on the picture of the litter: months after its fall, and under bare trees. */
 const AGED = [0.84, 0.98, 1.1] as const,
   FADED = [0.98, 1.04, 1.12] as const;
+/** What the floor keeps of its brightness in the shade of an open wood, and under a closed one in leaf. */
+const SHADE = { open: 0.62, closed: 0.48 } as const;
 const DRY_SOIL = [1.9, 1.75, 1.5] as const;
 
 export interface ForestFloorMaterials {
@@ -79,7 +82,13 @@ export function forestFloorMaterials(
     litterShare = uniform(1),
     /** How much the colours of neighbouring crowns differ: most while they turn. */
     lively = uniform(0),
-    undergrowth = uniform(new THREE.Vector3());
+    undergrowth = uniform(new THREE.Vector3()),
+    shade = uniform(SHADE.open as number),
+    /** The pictures show the crowns of the thinner woods: they grow with the trees. */
+    growth = standGrowth(
+      density,
+      first.crowns.map(({ species }) => species)
+    );
 
   const setLook = (look: ForestFloorLook) => {
     let sum = 0;
@@ -99,6 +108,9 @@ export function forestFloorMaterials(
     // By summer the leaves have half rotted, and in deep shade nothing hides the soil.
     litterShare.value = (0.62 + 0.38 * Math.min(1, look.autumn + look.bare)) * (1 - 0.8 * look.ground.dry);
     lively.value = look.autumn;
+    // Bare crowns let the light through.
+    const closed = density === "dense" ? (1 - look.low) * (1 - look.bare) : 0;
+    shade.value = SHADE.open + (SHADE.closed - SHADE.open) * closed;
     const { meanColour } = info.litter,
       turned = look.autumn * 0.7;
     fresh.value.set(
@@ -129,7 +141,7 @@ export function forestFloorMaterials(
         .sub(1)
         .mul(EDGE_REACH),
       canopy = (maps.crowns ?? maps.spires)!,
-      canopyMeters = info.crowns.meters[0],
+      canopyMeters = info.crowns.meters[0] * growth,
       heights = (maps.crowns ? info.crowns : info.spires).means![3],
       // The canopy's heights read coarsely: thick and thin patches some twenty and some seventy metres across.
       broad = texture(canopy, turned(p, 233, 0.8, 0.6))
@@ -160,21 +172,21 @@ export function forestFloorMaterials(
         0.62,
         litterShare.add(uneven.mul(1.1)).add(shed.a.mul(0.3)).sub(soilAt.a.mul(0.34)).sub(0.12)
       ),
-      light = smoothstep(0, 13, inside).oneMinus().mul(0.6).add(FLOOR_LIGHT[density]),
+      light = smoothstep(0, 13, inside).oneMinus().mul(0.6).add(floorLight(density, first)),
       grown = smoothstep(
         0.35,
         0.85,
         light.add(wide.mul(1.6)).add(broad.mul(0.8)).add(soilAt.a.mul(0.25)).sub(0.08)
       ).mul(0.7),
       floor = mix(mix(soil, shed.rgb, covered), undergrowth.mul(soilAt.a.mul(1.1).add(0.45)), grown).mul(
-        mix(float(0.62), float(1), light.min(1))
+        mix(shade, float(1), light.min(1))
       );
 
     // Far: the closed canopy from above, every crown in the colour of one of the wood's trees.
     const crownsAt = (map: THREE.Texture, meters: number) =>
         mix(texture(map, p.div(meters)), texture(map, turned(p, meters * 0.87, 0.6, 0.8)), swap),
       broadleaved = maps.crowns && crownsAt(maps.crowns, canopyMeters),
-      pointed = maps.spires && crownsAt(maps.spires, info.spires.meters[0]),
+      pointed = maps.spires && crownsAt(maps.spires, info.spires.meters[0] * growth),
       level = (sample: Node<"vec4">, mean: number) => sample.r.div(mean),
       seen = (broadleaved ?? pointed)!,
       merged = smoothstep(MERGE.start, MERGE.end, length(fwidth(p))),

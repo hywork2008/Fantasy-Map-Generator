@@ -1,10 +1,5 @@
 import * as THREE from "three";
-import {
-  TREE_QUALITIES,
-  type TreeQuality,
-  treeQualityAtDistance,
-  treeQualityAtPixels
-} from "@/buildings/landscape/treeQuality";
+import { TREE_QUALITIES, type TreeQuality, treeQualityAtPixels } from "@/buildings/landscape/treeQuality";
 import { type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
 import { drawableTree, markVariant } from "@/city3d/adoption";
 import { type TreeSeason, treeLookOptions } from "@/city3d/treeSeason";
@@ -55,7 +50,9 @@ export function createForestTreeDetails(
   parent: THREE.Group,
   treeLimit?: number,
   initialSeason?: TreeSeason,
-  onModelsLoaded?: () => void
+  onModelsLoaded?: () => void,
+  /** How much larger than usual the trees are: they keep their leaves that much farther away. */
+  farScale = 1
 ) {
   let season = initialSeason;
   /** Prototype identity of a species this month: the bounded slots count prototypes, not species. */
@@ -74,7 +71,7 @@ export function createForestTreeDetails(
   let serial = 0;
   /** Looks whose files were asked for, and when to ask again. */
   const requests = new Map<string, number>();
-  const view = new TreeView(),
+  const view = new TreeView(farScale),
     queue = new TreeQueue(),
     offscreenQueue = new TreeQueue();
   const looseTiles = new WeakMap<readonly ForestTreeSite[], ForestTreeTile[]>();
@@ -205,7 +202,7 @@ export function createForestTreeDetails(
               (10 * tile.sites[i].size * pixelScale) / (2 * Math.max(1, distance)),
               TREE_QUALITIES[previousTreeTierAt(tile, i)]
             )
-          : treeQualityAtDistance(distance);
+          : view.qualityAt(distance);
         tiers[i] = TREE_QUALITIES.indexOf(quality);
       }
     }
@@ -368,7 +365,7 @@ export function createForestTreeDetails(
         const quality = !profile
           ? "ultra"
           : profile.selection === "distance"
-            ? treeQualityAtDistance(distance)
+            ? view.qualityAt(distance)
             : treeQualityAtPixels((10 * site.size * scale) / (2 * Math.max(1, distance)), selected.get(site.id));
         // A cheaper tier stands in when the budget is short; trees without tiers have only one model.
         let tier = TREE_QUALITIES.indexOf(quality),
