@@ -64,7 +64,9 @@ export function createTownOpenSpaces(
   terrain?: Pick<CityTerrain, "heightAt" | "foundationAt">,
   cameraTreeLod = true,
   /** Park and churchyard trees in the month's look; the view rebuilds open spaces on a new month. */
-  season?: TreeSeason
+  season?: TreeSeason,
+  /** Asks for a frame: tree models that were still loading can be drawn. */
+  onModelsLoaded?: () => void
 ) {
   const group = new THREE.Group();
   group.name = "ce-open-spaces";
@@ -144,8 +146,9 @@ export function createTownOpenSpaces(
     batches.set(site.model, list);
   }
   for (const [kind, sites] of batches) {
-    if (cameraTreeLod && isTreeModel(kind) && hasTreeQualityLevels(kind)) {
-      const layer = createOpenSpaceTreeLod(kind, sites, heightAt, season);
+    // A tree built from files is swapped in when they arrive, which only the LOD layer does.
+    if (isTreeModel(kind) && hasTreeQualityLevels(kind) && (cameraTreeLod || adoptedTree(kind).files)) {
+      const layer = createOpenSpaceTreeLod(kind, sites, heightAt, season, onModelsLoaded, cameraTreeLod);
       treeLayers.push(layer);
       group.add(layer.group);
       continue;

@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
 import { TREE_VARIANTS, treeFamily, treeLevel } from "@/buildings/landscape/treeVariants";
 import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
@@ -21,14 +22,19 @@ export interface Adoption {
 export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
   "tree.garden-parkland": {
     high: {
-      variant: "tree.garden-parkland@high#codex-gpt-6.1-sol",
-      since: "2026-10-28",
-      note: "Kept while the Opus high tier and its light edition are compared in BV"
+      variant: "tree.garden-parkland@high#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Textured leaf sprays look finer than the enlarged single leaves of the Codex high tier, with a tenth of its triangles (21,626 to 2,114)"
+    },
+    ultra: {
+      variant: "tree.garden-parkland@ultra#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Textured leaf sprays on the same branches, chosen over the Codex tree side by side; 84,098 to 7,154 triangles"
     },
     medium: {
-      variant: "tree.garden-parkland@medium#claude-opus-5.5",
-      since: "2026-10-29",
-      note: "Matches the high-tier silhouette with fewer triangles (2,446 to 1,888)"
+      variant: "tree.garden-parkland@medium#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Leaves and twigs from the high tier's atlas, so 120 m no longer turns leaf sprays into facets; 2,043 to 518 triangles in leaf, 2,380 to 518 in winter"
     }
   },
   "tree.norway-spruce": Object.fromEntries(
@@ -369,6 +375,19 @@ export function adoptedVariant(family: string, level: string): ModelVariantInfo 
 
 export function adoptedTree(species: TreeSpecies, quality = "ultra") {
   return adopt(TREE_VARIANTS, treeFamily(species), treeLevel(species, quality));
+}
+
+/**
+ * What draws an adopted tree now: the adopted variant, or its stand-in with the files still to load. Every caller that
+ * draws trees asks again later, so the adopted one replaces its stand-in.
+ */
+export function drawableTree(species: TreeSpecies, quality: string, options?: TreeAppearanceOptions) {
+  const variant = adoptedTree(species, quality),
+    { files } = variant;
+  if (!files) return { variant };
+  const standIn = TREE_VARIANTS.find(entry => entry.id === files.standIn);
+  if (!standIn) throw new Error(`Stand-in ${files.standIn} is not registered`);
+  return files.ready(options) ? { variant, replaces: standIn.id } : { variant: standIn, files };
 }
 
 /** A prototype definition that draws the adopted variant and names it for the scene's author list. */

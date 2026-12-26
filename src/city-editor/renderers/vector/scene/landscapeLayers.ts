@@ -19,10 +19,10 @@ export function addLandscapeTrees(ctx: SceneContext): void {
 
 /** Cemeteries' graves, markers, chapels, walls and trees (P2d-5). */
 export function addOpenSpaces(ctx: SceneContext): void {
-  const { data, datum, season, outskirtsLod, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (data.openSpaces && drawsOn)
     layer("open-spaces", [data.openSpaces, season, outskirtsLod, onRelief ? data.revision : 0], () => {
-      const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season),
+      const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season, onPartsLoaded),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], -datum, data.center[1]);
       holder.userData = {
@@ -48,7 +48,7 @@ export function addOpenSpaces(ctx: SceneContext): void {
  * the settings' density. Its flat surface stays in the 2D plan only. Returns the switch of its detail.
  */
 export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneLayer["setQuality"] {
-  const { data, datum, season, outskirtsLod, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (!data.forest || !drawsOn) return undefined;
   const { setQuality } = layer(
     "forest",
@@ -104,7 +104,8 @@ export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneL
           ctx.forestQuality ?? "standard",
           outskirtsLod,
           season,
-          forestCover
+          forestCover,
+          onPartsLoaded
         ),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], -datum, data.center[1]);

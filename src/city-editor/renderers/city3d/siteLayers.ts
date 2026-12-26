@@ -20,7 +20,12 @@ import type { LandLayers } from "./landLayers";
 import type { CitySceneInputs, LayerUpdate } from "./layerInputs";
 
 /** The religious houses, open spaces, fields, placed objects and the harbour. Each is drawn again when its stamp changes. */
-export function createSiteLayers(scene: THREE.Scene, prototypes: BvPrototypeCache, land: LandLayers) {
+export function createSiteLayers(
+  scene: THREE.Scene,
+  prototypes: BvPrototypeCache,
+  land: LandLayers,
+  requestRender: () => void
+) {
   let monasteries: CityStructureMeshes | null = null;
   let monasteryStamp: string | null = null;
   let openSpaces: ReturnType<typeof createTownOpenSpaces> | null = null;
@@ -70,7 +75,7 @@ export function createSiteLayers(scene: THREE.Scene, prototypes: BvPrototypeCach
       );
       if (openSpaces) scene.remove(openSpaces.group);
       openSpaces?.dispose();
-      openSpaces = createTownOpenSpaces(openSpacePlan, terrain ?? undefined, true, season);
+      openSpaces = createTownOpenSpaces(openSpacePlan, terrain ?? undefined, true, season, requestRender);
       scene.add(openSpaces.group);
       openSpaceStamp = stamp;
     };

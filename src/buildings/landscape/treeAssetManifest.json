@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "ktx": "ktx version: v4.4.2",
+  "trees": {
+    "small-leaved-lime": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "small-leaved-lime/leafy.glb",
+          "bytes": 444260,
+          "sha256": "44c7297f99d895f7c033196bbc3d4f8840f11e6116cd7c82e6b93bae0e83d6dd",
+          "extent": {
+            "radius": 5.6785,
+            "height": 11.2436
+          },
+          "tiers": {
+            "near": {
+              "node": "small-leaved-lime-leafy-near",
+              "triangles": 7154,
+              "vertices": 13197,
+              "cards": 2880
+            },
+            "mid": {
+              "node": "small-leaved-lime-leafy-mid",
+              "triangles": 2114,
+              "vertices": 3864,
+              "cards": 845
+            },
+            "far": {
+              "node": "small-leaved-lime-leafy-far",
+              "triangles": 518,
+              "vertices": 924,
+              "cards": 187
+            }
+          },
+          "texture": {
+            "file": "small-leaved-lime/leafy.ktx2",
+            "bytes": 1047011,
+            "sha256": "284dda16294090fb10c2d06051f66eab1870ed6a1ec1fd8c4f63316137cf7944",
+            "width": 2048,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2614,
+              0.3818,
+              0.1556
+            ]
+          }
+        },
+        "bare": {
+          "file": "small-leaved-lime/bare.glb",
+          "bytes": 209744,
+          "sha256": "dc79fb79e650ae643b58fee3990a00756065f18d6be5eb7f0ad488c916c24138",
+          "extent": {
+            "radius": 5.4722,
+            "height": 10.9293
+          },
+          "tiers": {
+            "near": {
+              "node": "small-leaved-lime-bare-near",
+              "triangles": 3274,
+              "vertices": 5437,
+              "cards": 940
+            },
+            "mid": {
+              "node": "small-leaved-lime-bare-mid",
+              "triangles": 1898,
+              "vertices": 2917,
+              "cards": 360
+            },
+            "far": {
+              "node": "small-leaved-lime-bare-far",
+              "triangles": 572,
+              "vertices": 810,
+              "cards": 110
+            }
+          },
+          "texture": {
+            "file": "small-leaved-lime/bare.ktx2",
+            "bytes": 417895,
+            "sha256": "ac9e113bdffc7c01c6945e86a6940bfbeedd55f580e18252d118b189d9b16982",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1527,
+              0.0875,
+              0.0541
+            ]
+          }
+        }
+      }
+    }
+  }
+}

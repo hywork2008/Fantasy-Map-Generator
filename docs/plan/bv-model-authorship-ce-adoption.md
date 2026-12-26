@@ -366,6 +366,14 @@ CEの3D表示がBVのモデルを作るすべての箇所を、版の一覧と�
 - ブラウザでも、CE本体の森林描画関数で平地のライム林を描き、1,073本すべてが採用済みモデルであることを確認した（ultra 8本、high 101本、medium 668本、low 296本）。汎用モデル0、8描画呼び出し、約416万三角形。投稿画像そのものの都市データを使った確認ではない。
 - 次に性能を調整する場合は、共通の距離閾値・各採用モデルの軽量化を対象とし、木ごとの予算フォールバックを復活させない。
 
+### 10.8 ライムのBlender版high・ultra（2026-12-26）
+
+- `tree.garden-parkland@high#claude-opus-5.6~blender` と `@ultra#claude-opus-5.6~blender` を登録し、CEで採用した。従来のhigh・ultraはMVの「Created by」で選べる。
+- 版は、読み込むファイルと代わりに描く版を `files`（`TreeFiles`）に持つ。CEは `drawableTree` で、いま描ける版を選ぶ。作者の一覧には、実際に描いている版だけが出る。
+- MVは、読み込みが終わってから表示する。正面図と上面図は、切り抜きの板を描けないので、代わりの版の形で描く。
+- 同じ日に `@medium#claude-opus-5.6~blender` も登録・採用した。代わりに描く版は、それまで採用していた `@medium#claude-opus-5.5`。
+- 構成は [ce-forest-biome-tree-lod-tasks.md §10](ce-forest-biome-tree-lod-tasks.md)。
+
 ### 10.6 トウヒ（Norway spruce）のOpus版high（2026-10-29）
 
 - 目的：Codexのhigh・ultraは、横から枝と幹がよく見える。トウヒらしく見える版を比較用に作った。`docs/plan/ce-forest-biome-tree-lod-tasks.md` の最初のタスクで、Codexが北方樹種の4品質を作った後の比較用である。

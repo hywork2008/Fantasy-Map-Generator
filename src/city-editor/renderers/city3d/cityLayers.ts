@@ -37,8 +37,8 @@ export function createCityLayers(scene: THREE.Scene, ground: THREE.Mesh, request
   const prototypes = createBvPrototypeCache();
   const land = createLandLayers(scene, ground);
   const buildings = createBuildingLayers({ scene, ground, prototypes, land, requestRender });
-  const site = createSiteLayers(scene, prototypes, land);
-  const woodland = createWoodlandLayer(scene);
+  const site = createSiteLayers(scene, prototypes, land, requestRender);
+  const woodland = createWoodlandLayer(scene, requestRender);
   let simplification: SimplificationPreferences = { urban: "auto", outskirts: "auto" };
 
   function refresh(city: CityDocument, settings: CityDrawSettings): CityRefresh {

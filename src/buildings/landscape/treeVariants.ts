@@ -1,6 +1,7 @@
 import type { Author } from "@/buildings/authors";
 import { type ModelCredit, type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
+import { createTreeAssetModel, loadTreeAsset, treeAssetReady } from "@/city3d/three/treeAssets";
 import { createNorwaySpruceOpus } from "./norwaySpruceOpus";
 import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./seasonalLooks";
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";
@@ -71,8 +72,20 @@ const TIERS_ADDED: ModelCredit = {
   commit: "45e24d51d"
 };
 
+/** Files a tree is built from, loaded once per page and look. Until then its stand-in is drawn, never nothing. */
+export interface TreeFiles {
+  /** The registered variant that stands in, at the same level. */
+  standIn: string;
+  ready(options?: TreeAppearanceOptions): boolean;
+  /** Loads what `create` needs for this look; null while the page has no renderer to load for. */
+  load(options?: TreeAppearanceOptions): Promise<void> | null;
+}
+
 /** Tree variants take the seasonal look; factories without seasonal layers ignore it. */
-export type TreeVariant = ModelVariant<[TreeAppearanceOptions?]>;
+export interface TreeVariant extends ModelVariant<[TreeAppearanceOptions?]> {
+  /** Present when `create` needs loaded files; before they are ready, `create` builds the stand-in. */
+  files?: TreeFiles;
+}
 
 /**
  * Another author's edition takes the same recolouring looks as the registered tiers. Editions
@@ -428,7 +441,49 @@ function tieredVariants(species: TreeSpecies): TreeVariant[] {
       }
     );
   }
+  if (species === "garden_parkland") variants.push(...blenderLimes(family));
   return variants;
+}
+
+/** Leaf sprays and twigs as alpha-cut cards, built in Blender (assets-src/trees) and loaded when first drawn. */
+function blenderLimes(family: string): TreeVariant[] {
+  const author = "Claude Opus 5.6";
+  const ultra = variantId(family, "ultra", author, "blender");
+  return (
+    [
+      [
+        "medium",
+        "far",
+        "The ultra edition with 187 cards twice as wide as the high edition's on a trunk and straight limbs; in winter one card per twig grows from bent limbs"
+      ],
+      ["high", "mid", "The ultra edition with 845 larger cards in place of 2,880 and no twig wood"],
+      [
+        "ultra",
+        "near",
+        "Blender-built on the Codex branch skeleton: heart-shaped leaves drawn as four sprays on one atlas, ridged bark, crown-envelope normals; autumn colour turns spray by spray, and winter has its own zigzag twigs with buds"
+      ]
+    ] as const
+  ).map(([level, tier, note]) => {
+    // The tree each level drew before.
+    const standIn = variantId(family, level, level === "medium" ? "Claude Opus 5.5" : "Codex GPT-6.1 Sol");
+    return {
+      id: variantId(family, level, author, "blender"),
+      family,
+      level,
+      author,
+      edition: "blender",
+      basedOn: level === "ultra" ? [standIn] : [ultra],
+      credits: [{ author, date: "2026-12-26", note }],
+      files: {
+        standIn,
+        ready: options => treeAssetReady("small-leaved-lime", options),
+        load: options => loadTreeAsset("small-leaved-lime", options)
+      },
+      create: options =>
+        createTreeAssetModel("small-leaved-lime", tier, options) ??
+        createLandscapeTree("garden_parkland", level, options)
+    };
+  });
 }
 
 const GROVE_NOTES = {

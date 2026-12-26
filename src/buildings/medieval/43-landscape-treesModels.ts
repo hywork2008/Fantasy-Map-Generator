@@ -1,4 +1,5 @@
 import { TREE_APPEARANCES, TREE_PHENOLOGY, type TreeAppearance } from "@/buildings/landscape/treePhenology";
+import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import {
   createLandscapeTree,
   hasTreeQualityLevels,
@@ -81,7 +82,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
     biomes: ["grassland", "temperateDeciduousForest", "centralEuropeanGreatForest"],
     name: "Small-leaved lime · Tilia cordata",
     size: [13, 13, 13],
-    note: "Open-grown summer Tilia cordata, native to western and central Europe. Tapered branching timber, root flare and individually folded heart-shaped leaves; shared with CE park trees. Natural tree for medieval gardens and churchyards; not a modern cultivar. Botanical reference: https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/133243-small-leaved-lime-sli/"
+    note: "Open-grown summer Tilia cordata, native to western and central Europe. Tapered branching timber, root flare and individually folded heart-shaped leaves; shared with CE park trees. The Blender edition from medium to ultra, adopted by CE, draws leaf sprays and winter twigs as cards cut out of one texture. Natural tree for medieval gardens and churchyards; not a modern cultivar. Botanical reference: https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/133243-small-leaved-lime-sli/"
   },
   norway_spruce: {
     biomes: [
@@ -257,14 +258,29 @@ function seasons(species: TreeSpecies): MedievalModel["seasons"] {
     if (profile.leafHabit === "deciduous" && (appearance === "fruit" || appearance === "harvested"))
       options.push({ id: `${appearance}+autumn`, label: `${APPEARANCE_LABELS[appearance]} · autumn colours` });
   }
+  const variantOf = (id: string) => {
+    const variant = TREE_VARIANTS.find(entry => entry.id === id);
+    if (!variant) throw new Error(`Unknown tree variant ${id}`);
+    return variant;
+  };
+  const lookOf = (season: string): TreeAppearanceOptions => {
+    const [appearance, palette] = season.split("+");
+    return { appearance: appearance as TreeAppearance, autumnPalette: palette === "autumn" };
+  };
   return {
     default: profile.defaultAppearance,
     options,
-    create(variantId, season) {
-      const variant = TREE_VARIANTS.find(entry => entry.id === variantId);
-      if (!variant) throw new Error(`Unknown tree variant ${variantId}`);
-      const [appearance, palette] = season.split("+");
-      return variant.create({ appearance: appearance as TreeAppearance, autumnPalette: palette === "autumn" });
+    create: (variantId, season) => variantOf(variantId).create(lookOf(season)),
+    files(variantId, season) {
+      const { files } = variantOf(variantId);
+      const look = lookOf(season);
+      return (
+        files && {
+          ready: files.ready(look),
+          load: () => files.load(look),
+          createOutline: () => variantOf(files.standIn).create(look)
+        }
+      );
     }
   };
 }

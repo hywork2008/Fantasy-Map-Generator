@@ -1,0 +1,62 @@
+"""Builds the textured trees in Blender: the Blender stage of `npm run assets:trees`.
+
+Writes, for each tree, one uncompressed GLB per look (its distance tiers as nodes, no materials), the mip levels of its
+atlases as PNG, and `<tree>.json` with the facts scripts/buildTreeAssets.mjs puts into the manifest.
+
+    blender --background --factory-startup --python assets-src/trees/build.py -- --out temp/trees/raw
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import bpy  # noqa: E402
+
+import small_leaved_lime  # noqa: E402
+
+TREES = (small_leaved_lime,)
+
+
+def export(objects, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_normals=True,
+        export_texcoords=True,
+        export_materials="NONE",
+        export_vertex_color="ACTIVE",
+    )
+    for obj in objects:
+        bpy.data.objects.remove(obj)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
+    out = os.path.abspath(args.out)
+    os.makedirs(out, exist_ok=True)
+    for tree in TREES:
+        started = time.time()
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        info = tree.build(out, export)
+        info["blender"] = bpy.app.version_string
+        with open(os.path.join(out, f"{tree.ID}.json"), "w", encoding="utf-8") as file:
+            json.dump(info, file, indent=2)
+        counts = {look: {tier: t["triangles"] for tier, t in entry["tiers"].items()} for look, entry in info["looks"].items()}
+        print(f"[trees] {tree.ID}: {counts} in {time.time() - started:.1f}s", flush=True)
+
+
+main()

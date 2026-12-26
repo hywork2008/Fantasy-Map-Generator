@@ -1,7 +1,7 @@
 import type { MedievalModel } from "@/buildings/medieval/modelKit";
 import { meshProjection } from "@/buildings/meshProjection";
 import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
-import { label } from "../../page/facts";
+import { fact, label } from "../../page/facts";
 import { modelBounds } from "../modelBounds";
 import type { Viewer } from "../studyView";
 import { medievalFacts } from "./medievalFacts";
@@ -43,12 +43,21 @@ function addMedievalModel(viewer: Viewer, category: HTMLElement, definition: Med
   const finest = () => definition.variants && adoptedAt(definition, qualityLevels(definition).at(-1)!);
 
   const show = (variant: Variant | undefined = finest()) => {
-    view.begin({ button, titles: ["Front elevation", "Top view"] });
+    const study = view.begin({ button, titles: ["Front elevation", "Top view"] });
     authors.setLevelAuthors(id, variant && levelAuthors(definition, variant, show));
     authors.select(id, definition.name);
     const shown = resolveView(definition, choices, variant);
     const options = medievalOptions(definition, fileTask, choices, shown, show);
     if (options.length) view.addOptions(...options);
+    const files = variant && choices.season ? definition.seasons?.files?.(variant.id, choices.season) : undefined;
+    if (files && !files.ready) {
+      const loading = files.load() ?? Promise.reject(new Error("No renderer to load the model for"));
+      loading.then(
+        () => view.isCurrent(study) && show(variant),
+        error => view.isCurrent(study) && view.appendFacts(fact("Load error", String(error)))
+      );
+      return;
+    }
     // Components and custom compositions must not overwrite the registered assembly's metrics.
     if (isPreview(definition, choices, shown))
       view.compare({
@@ -73,7 +82,9 @@ function addMedievalModel(viewer: Viewer, category: HTMLElement, definition: Med
     const radius = Math.max(size.x, size.y, size.z, 0.6);
     stage.aimAround(center, radius, [1.15, 0.9, 1.3]);
     stage.setGroundRadius(radius * 0.85);
-    view.plans(meshProjection(model, "side"), meshProjection(model, "top"));
+    const outline = files?.createOutline();
+    view.plans(meshProjection(outline ?? model, "side"), meshProjection(outline ?? model, "top"));
+    outline?.dispose();
     view.appendFacts(...medievalFacts(definition, fileTask, choices, shown, model, measured));
     view.appendPartsPanel(model);
   };
