@@ -37,7 +37,7 @@ describe("generateAnnualPrecipitation", () => {
   });
 
   it("saturates converging high-moisture paths instead of wrapping them into dry values", () => {
-    const veryWet = generate(500, [120, 120, 120, 120, 120, 120]).precipitation;
+    const veryWet = generate(2000, [120, 120, 120, 120, 120, 120]).precipitation;
 
     expect(Array.from(veryWet).every(value => value >= 0 && value <= 255)).toBe(true);
     expect(Array.from(veryWet)).toContain(255);
@@ -148,6 +148,53 @@ describe("rain far from the sea", () => {
     const row = rain();
     expect(row[60]).toBeGreaterThanOrEqual(2);
     expect(row[60]).toBeLessThan(row[4]);
+  });
+
+  it("does not pour the wind's whole moisture on the cell below a high range or at the map's edge", () => {
+    const flat = rain();
+    const withRange = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) =>
+        i % cellsX < 4 ? 10 : i % cellsX === 20 ? 95 : 25
+      ),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    }).precipitation;
+    expect(withRange[19]).toBeGreaterThan(flat[19]);
+    expect(withRange[19]).toBeLessThanOrEqual(40);
+    // The summit gets rain of its own, and the land behind less than without the range.
+    expect(withRange[20]).toBeGreaterThan(0);
+    const behind = (row: Uint8Array) => row.slice(21, 41).reduce((sum, value) => sum + value, 0);
+    expect(behind(withRange)).toBeGreaterThan(0);
+    expect(behind(withRange)).toBeLessThan(behind(flat));
+    // The last row, where nothing lies past the edge.
+    const last = cellsX * cellsY - 1;
+    expect(flat[last]).toBeLessThanOrEqual(flat[last - 1]);
+  });
+
+  it("falls on frozen summits too", () => {
+    const summit = { elevation: 95, temperature: -8 };
+    const { precipitation } = generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) =>
+        i % cellsX < 4 ? 10 : i % cellsX === 20 ? summit.elevation : 25
+      ),
+      temperatures: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX === 20 ? summit.temperature : 10)),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    });
+    expect(precipitation[20]).toBeGreaterThan(0);
   });
 
   it("grows with the region's own moisture", () => {

@@ -56,7 +56,6 @@ export interface PrecipitationModelResult {
 }
 
 const LATITUDE_MODIFIERS = [4, 2, 2, 2, 1, 1, 2, 2, 2, 2, 3, 3, 2, 2, 1, 1, 1, 0.5] as const;
-const MAX_PASSABLE_ELEVATION = 85;
 const MAX_PRECIPITATION_PROXY = 255;
 /** Cell size of an ordinary random map (10,000 cells, about 5,170 km wide), which CELLS_PER_MOISTURE_LOSS is for. */
 const STANDARD_CELL_KM = 38.6;
@@ -70,6 +69,11 @@ const CELLS_PER_MOISTURE_LOSS = 20;
 const LAND_EVAPORATION_SHARE = 0.6;
 /** Scales the moisture the sea gives and, with it, the rain that slopes wring out. */
 const SEA_MOISTURE_SCALE = 0.85;
+/**
+ * Most of the wind's moisture one cell can take, however steep. Without it the cell below a range got up to 20,000 mm
+ * (docs/analytics/inland-rain-20261226.md §8); with it the wettest get about 4,000.
+ */
+const MAX_MOISTURE_SHARE_PER_CELL = 0.15;
 const KM_PER_LATITUDE_DEGREE = 111.2;
 
 /**
@@ -205,11 +209,12 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
         step < steps && current >= 0 && current < cellCount;
         step++, current += next
       ) {
-        if ((temperatures[current] ?? -128) < -5) continue;
-
         const nextCell = current + next;
-        const nextElevation = elevations[nextCell];
+        // Past the last step lies the map's edge, or the far end of the next row.
+        const nextElevation = step < steps - 1 ? elevations[nextCell] : undefined;
         if ((elevations[current] ?? 0) < 20) {
+          // Frozen sea gives no moisture. Frozen land still takes its share, as snow.
+          if ((temperatures[current] ?? -128) < -5) continue;
           // The first land cell takes its rain in its own step, by the rule of all land. Rain added to it here as
           // well, out of no moisture, made coasts about 1.4 times as wet (docs/analytics/britain-rain-20261226.md §7).
           if (nextElevation === undefined || nextElevation < 20) {
@@ -220,20 +225,22 @@ function accumulatePrecipitation(input: PrecipitationModelInput): {
           continue;
         }
 
-        const isPassable = nextElevation !== undefined && nextElevation <= MAX_PASSABLE_ELEVATION;
-        const rainfall = isPassable ? getRainfall(humidity, current, nextCell) : humidity;
+        const rainfall = getRainfall(humidity, elevations[current] ?? 0, nextElevation);
         precipitation[current] += rainfall;
-        humidity = isPassable ? humidity - rainfall * (1 - LAND_EVAPORATION_SHARE) : 0;
+        // No range stops the wind: the slopes dry it, and the summits need their snow to feed the rivers
+        // (docs/analytics/inland-rain-20261226.md §9).
+        humidity -= rainfall * (1 - LAND_EVAPORATION_SHARE);
       }
     }
   }
 
-  function getRainfall(humidity: number, current: number, nextCell: number): number {
+  function getRainfall(humidity: number, elevation: number, nextElevation = elevation): number {
     const normalLoss = humidity / cellsPerMoistureLoss;
-    const elevationDifference = Math.max((elevations[nextCell] ?? 0) - (elevations[current] ?? 0), 0);
-    const terrainRise = (elevations[nextCell] ?? 0) / 70;
+    const elevationDifference = Math.max(nextElevation - elevation, 0);
+    const terrainRise = nextElevation / 70;
     const terrainModifier = terrainRise * terrainRise;
-    return Math.min(normalLoss + moistureScale * elevationDifference * terrainModifier, humidity);
+    const slopeRain = moistureScale * elevationDifference * terrainModifier;
+    return Math.min(normalLoss + slopeRain, humidity * MAX_MOISTURE_SHARE_PER_CELL);
   }
 }
 

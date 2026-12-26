@@ -6,7 +6,7 @@
  */
 import { getAnnualPrecipitationProxy } from "./precipitationUnits";
 
-/** Cells above this height stop growth, as they stop humidity in precipitationModel.ts. */
+/** Cells above this height stop growth: a high range parts the weather of its two sides. */
 export const CLIMATE_ZONE_BARRIER_HEIGHT = 85;
 /** Largest distance from a zone's seed cell, km. */
 export const CLIMATE_ZONE_RADIUS_KM = 250;
