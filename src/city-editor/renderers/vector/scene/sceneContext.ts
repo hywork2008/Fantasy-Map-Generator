@@ -24,6 +24,8 @@ export interface VectorSceneLayer {
   massed?: readonly string[];
   /** The forest layer's quality switch, kept with the layer so a reused forest still takes it. */
   setQuality?: (quality: Forest3dQuality) => boolean;
+  /** Takes the scene's flat surfaces the layer stands on, new in every scene. */
+  cover?: (flat: readonly THREE.Object3D[]) => void;
 }
 
 /** Compact content key of a layer's inputs (FNV-1a over the JSON, two lanes). */
@@ -130,6 +132,12 @@ export interface SceneContext {
   layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
 }
 
+/**
+ * Depth offset of a ground surface on relief. Stacked surfaces (land use, then furlongs, yards…) keep their plan order by
+ * their elevation; all ride 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
+ */
+export const groundOffsetUnits = (order: number) => -4 - Math.round(order * 1000);
+
 /** The scene's materials, one per colour and use. */
 function createSceneMaterials() {
   const materials = new Map<string, THREE.MeshStandardMaterial>();
@@ -147,9 +155,7 @@ function createSceneMaterials() {
   };
   /** Ground surfaces on relief: pulled toward the camera in depth instead of lifted off the ground. */
   const groundMaterial = (color: string, order: number) => {
-    // Stacked ground surfaces (land use, then furlongs, yards…) keep their plan order by their elevation; all ride
-    // 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
-    const units = -4 - Math.round(order * 1000),
+    const units = groundOffsetUnits(order),
       key = `ground:${color}:${units}`;
     let m = materials.get(key);
     if (!m) {

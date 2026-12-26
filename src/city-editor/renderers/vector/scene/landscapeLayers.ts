@@ -4,8 +4,11 @@ import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
+import { createWheatFields, type WheatFields } from "@/city3d/three/wheatFields";
+import { wheatHabit } from "@/city3d/three/wheatPeriod";
+import { FURLONG_ELEVATION_METERS, WINTER_FURLONG_ROLE } from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
-import type { SceneContext, VectorSceneLayer } from "./sceneContext";
+import { groundOffsetUnits, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
 /** The single trees of the landscape. */
 export function addLandscapeTrees(ctx: SceneContext): void {
@@ -15,6 +18,43 @@ export function addLandscapeTrees(ctx: SceneContext): void {
       const trees = createVectorLandscapeTrees(data.landscapeTrees!, data.center, datum, season);
       return { object: trees.group, dispose: () => trees.dispose() };
     });
+}
+
+/**
+ * Tints of neighbouring holders' wheat, linear multipliers on the crop's pictures: ripe gold, paler and browner straw.
+ * They carry the pictures towards the pale gold a ripe field has from the air, beside the plan's colours.
+ */
+const WHEAT_TINTS = [
+  [1.12, 1.24, 1.4],
+  [1.22, 1.33, 1.56],
+  [1.04, 1.13, 1.22],
+  [1.17, 1.22, 1.26],
+  [1.1, 1.2, 1.46]
+] as const;
+
+/** Standing wheat on the field in winter corn. Returns what hides the flat strips, once they are drawn. */
+export function addWheat(ctx: SceneContext): (() => void) | undefined {
+  const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
+  if (!data.wheat?.length || !drawsOn) return undefined;
+  const habit = wheatHabit(data.wallPeriod);
+  const { cover } = layer("wheat", [data.wheat, habit, onRelief ? data.revision : 0], () => {
+    const fields: WheatFields = createWheatFields(data.wheat!, {
+      tintOf: strip => WHEAT_TINTS[(strip * 7 + ((strip * strip) % 5)) % WHEAT_TINTS.length],
+      heightAt: onRelief?.heightAt,
+      groundOffset: onRelief ? groundOffsetUnits(FURLONG_ELEVATION_METERS) : 0,
+      origin: data.center,
+      datum,
+      habit,
+      onLoaded: onPartsLoaded
+    });
+    return {
+      object: fields.group,
+      dispose: () => fields.dispose(),
+      cameraUpdate: camera => fields.update(camera),
+      cover: flat => fields.cover(flat)
+    };
+  });
+  return () => cover?.(group.children.filter(child => child.userData.pieceRole === WINTER_FURLONG_ROLE));
 }
 
 /** Cemeteries' graves, markers, chapels, walls and trees (P2d-5). */

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "ktx": "ktx version: v4.4.2",
+  "crops": {
+    "wheat": {
+      "colourScale": 0.7,
+      "heightMeters": 1.6,
+      "pieces": {
+        "cards": {
+          "node": "wheat-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "wheat-stand",
+          "triangles": 1065,
+          "vertices": 837
+        }
+      },
+      "blender": "5.3.1",
+      "file": "wheat/wheat.glb",
+      "bytes": 18960,
+      "sha256": "bcfff2e70d7e801d7275612c8d628ab35837620b720d9327d28ea0e48148cb32",
+      "textures": {
+        "cards": {
+          "file": "wheat/cards.ktx2",
+          "bytes": 1780783,
+          "sha256": "11b27763c7ada47519ba882e691de79b412297b98ef669e7564c9a89c586aa19",
+          "width": 1920,
+          "height": 1280,
+          "meters": [
+            0.9375,
+            1.875
+          ],
+          "cells": 3,
+          "meanColour": [
+            0.4602,
+            0.2987,
+            0.0947
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "wheat/edge.ktx2",
+          "bytes": 872818,
+          "sha256": "ee45f739aa7dc47b737d1d8e34665c0aaeac98647ad937736f50af003efc8460",
+          "width": 1024,
+          "height": 768,
+          "meters": [
+            2.4,
+            1.8
+          ],
+          "meanColour": [
+            0.4602,
+            0.2987,
+            0.0947
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "wheat/canopy.ktx2",
+          "bytes": 1240527,
+          "sha256": "5a3460f2f2db4ef0237bc722e1a030e3d00b98e6b2ff842652a384e0e4459c26",
+          "width": 1024,
+          "height": 1024,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.1899,
+            0.119,
+            0.0389
+          ],
+          "levels": 11
+        }
+      }
+    }
+  }
+}

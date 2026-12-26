@@ -26,6 +26,7 @@
     "test:e2e": "playwright test",
     "assets:fortifications": "node scripts/buildFortificationAssets.mjs",
     "assets:trees": "node scripts/buildTreeAssets.mjs",
+    "assets:crops": "node scripts/buildCropAssets.mjs",
     "lint": "biome check --write && npm run lint:legacy",
     "lint:legacy": "tsx scripts/lint-legacy-ui.ts && npm run lint:world-writers && npm run lint:architecture && npm run lint:sim-boundary && npm run lint:money-writes && npm run lint:i18n",
     "lint:world-writers": "tsx scripts/lint-world-writers.ts",

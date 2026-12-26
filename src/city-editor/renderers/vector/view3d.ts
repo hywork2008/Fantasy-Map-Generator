@@ -153,6 +153,7 @@ export function mountVector3d(
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.receiveShadow = true;
+      if (mesh.userData.castsNoShadow) return;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       // Flat ground pieces (fields, yards, the glacis) lie a little over the ground: they cast no shadow on it.
       const extent = new THREE.Box3().setFromObject(mesh);

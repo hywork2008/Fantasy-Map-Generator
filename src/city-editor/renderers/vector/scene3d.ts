@@ -12,7 +12,7 @@ import {
   addStockade,
   addWells
 } from "./scene/landmarkLayers";
-import { addForest, addLandscapeTrees, addOpenSpaces } from "./scene/landscapeLayers";
+import { addForest, addLandscapeTrees, addOpenSpaces, addWheat } from "./scene/landscapeLayers";
 import { addObjectMarkers, addObjects } from "./scene/placedModels";
 import { addReliefPrisms, addReliefRoads } from "./scene/reliefLayers";
 import { createSceneContext, type SceneContext, type VectorSceneOptions } from "./scene/sceneContext";
@@ -36,10 +36,12 @@ function buildScene(ctx: SceneContext) {
   addStockade(ctx);
   addOpenSpaces(ctx);
   const setForestQuality = addForest(ctx, forestCover);
+  const coverWheat = addWheat(ctx);
   addWells(ctx);
   addStructures(ctx);
   const roadsDrawn = addRoads(ctx);
   const buildings = drawSurfaces(ctx, { roadsDrawn, waterDrawn: hasWaterParts });
+  coverWheat?.();
   addObjects(ctx, buildings);
   addObjectMarkers(ctx, buildings.objectMarkers);
   addVillageHouses(ctx, buildings);

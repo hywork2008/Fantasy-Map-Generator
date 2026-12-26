@@ -2,10 +2,15 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
+import type { WheatFurlong } from "@/city3d/three/wheatFieldPlan";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A rainwater cistern's stone curb is this tall above the ground. */
 const CISTERN_CURB_METERS = 0.6;
+/** The strips lie just over the arable. */
+export const FURLONG_ELEVATION_METERS = 0.006;
+/** The flat strips of winter corn, which standing wheat covers in 3D. */
+export const WINTER_FURLONG_ROLE = "land-use-furlong-winter";
 
 /** The open land by its use, and the woodland over it. */
 export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
@@ -59,7 +64,7 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
         pieceRole: `land-use-furlong-${course}`,
         polygons,
         color: shades[course][Number(h)],
-        elevationMeters: 0.006,
+        elevationMeters: FURLONG_ELEVATION_METERS,
         heightMeters: 0
       });
     }
@@ -76,6 +81,13 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
       heightMeters: 0
     });
   return surfaces;
+}
+
+/** The great field under winter corn, which the 3D view draws as standing wheat. */
+export function wheatFurlongs(doc: VectorCityDocument): WheatFurlong[] {
+  return (doc.environment?.landUse?.furlongs ?? [])
+    .filter(f => f.course === "winter")
+    .map(({ id, angle, strips }) => ({ id, angle, strips }));
 }
 
 /** Wells, basins, cisterns and ponds with their access paths. */

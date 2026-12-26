@@ -16,6 +16,7 @@ import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { Monastery } from "@/city-editor/types/vector/monastery";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
+import type { WheatFurlong } from "@/city3d/three/wheatFieldPlan";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { vectorFerryBoat } from "./ferry";
 import type { VectorStreetSurface } from "./reliefStreets";
@@ -124,7 +125,7 @@ export interface VectorRenderData {
   structures?: ReturnType<typeof vectorStructures>;
   /** The culture profile of the mesh editor's BV town towers and gates (P2d-2). */
   wallProfile?: BuildingAppearanceProfile;
-  /** The town's historical period, which picks the stone curtain towers' model. */
+  /** The town's historical period, which picks the stone curtain towers' model and the height of the wheat. */
   wallPeriod?: HistoricalPeriod;
   /** A roadside village's region for its Opus village models: its houses, and the 3D shape of its workshops' street
    * houses (docs/plan/ce-meshless-roadside-burgage-village.md V7). */
@@ -156,6 +157,9 @@ export interface VectorRenderData {
   };
   /** The FMG burg's site descriptor, for the trees' seasonal look (P2d-8); absent for a standalone town. */
   seasonDescriptor?: import("@/city-editor/types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
+  /** The open field in winter corn, drawn as standing wheat in 3D (docs/plan/ce-meshless-wheat-field.md). Its strips'
+   * surfaces stay as the 2D plan, the pick targets and what is shown until the wheat is loaded. */
+  wheat?: WheatFurlong[];
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */
   piers?: { id: string; deck: Point[]; depth: number }[];
   /** Ferry boats moored at their town jetties (P9g-3), for 3D on a flat site. */
