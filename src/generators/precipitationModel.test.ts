@@ -125,13 +125,44 @@ describe("moisture lost per cell", () => {
   });
 });
 
+describe("rain far from the sea", () => {
+  /** A flat continent 70 cells (2,700 km) deep under a west wind. */
+  const cellsX = 74;
+  const cellsY = 4;
+  const rain = (regionalMoisture?: number) =>
+    generateAnnualPrecipitation({
+      cellsX,
+      cellsY,
+      elevations: Array.from({ length: cellsX * cellsY }, (_, i) => (i % cellsX < 4 ? 10 : 25)),
+      temperatures: new Int8Array(cellsX * cellsY).fill(10),
+      latN: 45.7,
+      latS: 44.3,
+      latT: 1.4,
+      winds: [90, 90, 90, 90, 90, 90],
+      regionalMoisture,
+      resolutionModifier: 1,
+      precipitationPercent: 100
+    }).precipitation;
+
+  it("thins out inland but never stops, as the land gives moisture back", () => {
+    const row = rain();
+    expect(row[60]).toBeGreaterThanOrEqual(2);
+    expect(row[60]).toBeLessThan(row[4]);
+  });
+
+  it("grows with the region's own moisture", () => {
+    expect(rain(1)).toEqual(rain());
+    expect(rain(1.4)[4]).toBeGreaterThan(rain()[4]);
+  });
+});
+
 describe("second rain season", () => {
   /** A 12 × 6 island behind a ridge on its western side, so a west wind leaves the east dry. */
   const cellsX = 12;
   const cellsY = 6;
   const elevations = Array.from({ length: cellsX * cellsY }, (_, i) => {
     const x = i % cellsX;
-    return x < 2 || x > 9 ? 10 : x === 3 ? 70 : 25;
+    return x < 2 || x > 9 ? 10 : x === 3 ? 90 : 25;
   });
   const input = {
     cellsX,
@@ -176,7 +207,7 @@ describe("second rain season", () => {
       options: { earthRegion: id ? { id } : undefined, winds: input.winds },
       mapCoordinates
     });
-    expect(getSecondRainSeason(world("japan-islands"))).toEqual({ winds: east, share: 0.5 });
+    expect(getSecondRainSeason(world("japan-islands"))).toEqual({ winds: east, share: 0.3 });
     expect(getSecondRainSeason(world("japan-islands", { ...window, latN: 60, latS: 43.3 }))).toBeUndefined();
     expect(getSecondRainSeason(world("japan"))).toBeUndefined();
     expect(getSecondRainSeason(world(undefined))).toBeUndefined();

@@ -94,6 +94,8 @@ export interface EarthRegion {
   ironSandDistricts?: readonly { readonly place: readonly [number, number]; readonly share: number }[];
   /** Regions with two rain-bearing seasons. Applies while the map window is the region's own bbox. */
   secondRainSeason?: EarthSecondRainSeason;
+  /** How moist its sea winds are against the rest of the world's (absent: 1). Applies like `people`. */
+  rainMoisture?: number;
   /**
    * Added to the seasonal half-amplitude of the monthly temperatures, °C, where the distance to the
    * sea alone misjudges it (docs/plan/staple-crops-japan.md §3.1). The annual mean is unchanged.
@@ -324,7 +326,10 @@ export const JAPAN_ISLANDS_REGION: EarthRegion = {
     { place: [138.9, 37.4], share: 0.05 }, // Echigo
     { place: [130.6, 32.95], share: 0.07 } // Higo: Tamana
   ],
-  secondRainSeason: { windBearing: 270, share: 0.5 },
+  secondRainSeason: { windBearing: 270, share: 0.3 },
+  // Warm currents on both sides: at 1 the 17 stations get 0.65 times their normals (JMA stations by NOAA GHCN-M,
+  // 1991-2020; docs/analytics/inland-rain-20261226.md §5.2).
+  rainMoisture: 1.4,
   // The winter monsoon off the continent gives Japan a half-amplitude of 10-13 °C where its coasts
   // alone give 4-7: the mean shortfall of 17 stations (JMA 1991-2020 normals; 5.4-7.2 °C).
   seasonalAmplitudeOffsetC: 6.4,

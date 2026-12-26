@@ -35,6 +35,7 @@ export function generatePrecipitation() {
     latT: worldContext.mapCoordinates.latT ?? 0,
     winds: worldContext.options.winds,
     secondSeason: getSecondRainSeason(worldContext),
+    regionalMoisture: getShownEarthRegion(worldContext)?.rainMoisture,
     resolutionModifier: cellsNumberModifier,
     precipitationPercent: prec
   });
