@@ -107,6 +107,7 @@ export function createCityLayers(scene: THREE.Scene, ground: THREE.Mesh, request
       // Sky walls are scenery, not occluders or part of the city's shadow bounds.
       if (object.userData.ceSky) return;
       if (object.userData.ceForest) return;
+      if (object.userData.castsNoShadow) return;
       object.receiveShadow = true;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       object.castShadow =

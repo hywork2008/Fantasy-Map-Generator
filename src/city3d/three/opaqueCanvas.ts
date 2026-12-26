@@ -30,6 +30,8 @@ export function createOpaqueCanvas(): { mesh: THREE.Mesh; dispose(): void } {
   mesh.frustumCulled = false;
   mesh.renderOrder = Number.MAX_SAFE_INTEGER;
   mesh.raycast = () => {};
+  // The shadow pass does not know vertexNode: it would draw the bare triangle at the middle of the town.
+  mesh.userData.castsNoShadow = true;
   return {
     mesh,
     dispose() {
