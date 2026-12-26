@@ -49,21 +49,50 @@ describe("forest cover on the existing terrain surface", () => {
     texture.dispose();
   });
 
+  it("carries the nearest land's colour on under what is drawn over it", () => {
+    const half = (west: number, east: number) => ({
+        outer: [
+          [west, -20],
+          [east, -20],
+          [east, 20],
+          [west, 20]
+        ] as Point[],
+        holes: []
+      }),
+      layers = [
+        { regions: [half(-40, -10)], color: "#ff0000" },
+        { regions: [half(10, 40)], color: "#0000ff" }
+      ],
+      { map } = createLandCover(layers, 128, [half(-10, 10)]),
+      pixel = (x: number, y = 0) => {
+        const at = (Math.floor(y + 64) * 128 + Math.floor(x + 64)) * 4;
+        return [...map.image.data!.slice(at, at + 4)];
+      };
+    expect(pixel(-5)).toEqual([255, 0, 0, 255]);
+    expect(pixel(5)).toEqual([0, 0, 255, 255]);
+    expect(pixel(0, 30)[3]).toBe(0);
+    map.dispose();
+  });
+
   it("covers land in one colour, with its share of each pixel on the edge", () => {
     // 128 pixels over 128 m, so the square's east edge crosses its pixels half-way.
     const { map, extent } = createLandCover(
       [
         {
-          outer: [
-            [-20, -20],
-            [20.5, -20],
-            [20.5, 20],
-            [-20, 20]
+          regions: [
+            {
+              outer: [
+                [-20, -20],
+                [20.5, -20],
+                [20.5, 20],
+                [-20, 20]
+              ],
+              holes: [rectangle(-4, 4)]
+            }
           ],
-          holes: [rectangle(-4, 4)]
+          color: "#b9c48f"
         }
       ],
-      "#b9c48f",
       128
     );
     const pixel = (x: number, y: number) => {

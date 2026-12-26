@@ -12,8 +12,9 @@ import {
   createLandCover,
   type GroundCover
 } from "@/city3d/three/forestGroundTexture";
+import { createShoreMap } from "@/city3d/three/shoreMap";
 import { createTownWaterParts } from "@/city3d/three/waterMeshes";
-import { WILD_ROLE } from "../groundUseSurfaces";
+import { ARABLE_ROLE, PAINTED_ROLES } from "../groundUseSurfaces";
 import type { VectorRenderData } from "../renderDataTypes";
 import { woodlandSpecies } from "./forestScene";
 import type { SceneContext } from "./sceneContext";
@@ -103,7 +104,7 @@ function reliefGeometry(
 }
 
 /**
- * On relief the wild land and the woodland's floor are painted on the ground rather than laid over it as polygons, which
+ * On relief the open grassland, the rivers' shores and the woodland's floor are painted on the ground rather than laid over it as polygons, which
  * its ridges would cut through (P9j-4). Ground positions are about the centre. The woodland's paint is the plain
  * stand-in of the textured floor (`addForest`), in the crowns' colour of the month.
  */
@@ -112,19 +113,28 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
     [cx, cy] = data.center,
     about = (ring: readonly Point[]) => ring.map((p): Point => [p[0] - cx, p[1] - cy]),
     extent = data.extentMeters + 2 * Math.max(Math.abs(cx), Math.abs(cy)),
-    wild = ctx.unpainted ? undefined : data.surfaces.find(s => s.pieceRole === WILD_ROLE),
+    open = ctx.unpainted ? [] : data.surfaces.filter(s => PAINTED_ROLES.includes(s.pieceRole ?? "")),
+    shore = ctx.unpainted || !data.shores ? undefined : createShoreMap(data.shores, data.center, data.extentMeters),
+    regions = (polygons: readonly VectorPolygon[]) =>
+      polygons.map(p => ({ outer: about(p.outer), holes: p.holes.map(about) })),
     forest = data.forest?.regions.length ? data.forest : undefined,
-    land =
-      wild &&
-      createLandCover(
-        // It runs on under the woodland, whose frayed edge would show a line of bare earth between the two.
-        [...wild.polygons, ...(forest?.regions ?? [])].map(p => ({ outer: about(p.outer), holes: p.holes.map(about) })),
-        wild.color,
-        extent
-      );
+    land: GroundCover | undefined =
+      open.length || shore
+        ? {
+            ...createLandCover(
+              open.map(s => ({ regions: regions(s.polygons), color: s.color })),
+              extent,
+              regions([
+                ...(forest?.regions ?? []),
+                ...data.surfaces.flatMap(s => (s.pieceRole === ARABLE_ROLE ? s.polygons : []))
+              ])
+            ),
+            shore
+          }
+        : undefined;
   let cover = land?.map;
   if (forest) {
-    const regions = forest.regions.map((r, i) => {
+    const woods = forest.regions.map((r, i) => {
       const outer = about(r.outer),
         xs = outer.map(p => p[0]),
         ys = outer.map(p => p[1]);
@@ -142,15 +152,17 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
         frame: { extentMeters: extent },
         forestSettings: { density: forest.density }
       } as unknown as CityDocument,
-      { regions, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 },
+      { regions: woods, forestFaceIds: [], areaM2: 0, protectedFarmCount: 0, protectedFarmAreaM2: 0 },
       forestFloorPlain(forestFloorLook(woodlandSpecies(forest), season)),
       land
     );
   }
-  if (cover) applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent, "colour");
+  if (cover)
+    applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent, "colour", shore);
   disposers.push(() => {
     cover?.dispose();
     land?.map.dispose();
+    shore?.map.dispose();
   });
   return { forestCover: !!forest, land };
 }
@@ -159,7 +171,7 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
 export interface GroundPaint {
   ground: THREE.Mesh;
   forestCover: boolean;
-  /** The wild land, whose surface is then not drawn. */
+  /** The open land and the shores, whose surfaces are then not drawn. */
   land?: GroundCover;
 }
 

@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
 import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
-import { WILD_ROLE } from "./groundUseSurfaces";
+import { PAINTED_ROLES } from "./groundUseSurfaces";
 import type { VectorRenderData } from "./renderDataTypes";
 import { layGround } from "./scene/ground";
 import { addFerryBoats, addPiers } from "./scene/harborLayers";
@@ -18,6 +18,7 @@ import { addForest, addLandscapeTrees, addOpenFields, addOpenSpaces } from "./sc
 import { addObjectMarkers, addObjects } from "./scene/placedModels";
 import { addReliefPrisms, addReliefRoads } from "./scene/reliefLayers";
 import { createSceneContext, type SceneContext, type VectorSceneOptions } from "./scene/sceneContext";
+import { addShores } from "./scene/shoreLayers";
 import { addRoads, addStructures } from "./scene/structureLayers";
 import { drawSurfaces } from "./scene/surfaceMeshes";
 
@@ -40,17 +41,18 @@ function buildScene(ctx: SceneContext) {
   addOpenSpaces(ctx);
   const setForestQuality = addForest(ctx, laid);
   const coverFields = addOpenFields(ctx);
+  addShores(ctx);
   addWells(ctx);
   addStructures(ctx);
   const roadsDrawn = addRoads(ctx);
-  const buildings = drawSurfaces(ctx, { roadsDrawn, waterDrawn: hasWaterParts, wildPainted: !!land });
+  const buildings = drawSurfaces(ctx, { roadsDrawn, waterDrawn: hasWaterParts, landPainted: !!land });
   coverFields();
   addObjects(ctx, buildings);
   addObjectMarkers(ctx, buildings.objectMarkers);
   addVillageHouses(ctx, buildings);
   addMassingHouses(ctx, buildings.massingHouses);
   addHouseBatches(ctx, buildings.houseBatches);
-  return { ground, setForestQuality, wildPainted: !!land };
+  return { ground, setForestQuality, landPainted: !!land };
 }
 
 /**
@@ -61,7 +63,7 @@ function buildScene(ctx: SceneContext) {
 export function createVectorScene(data: VectorRenderData, options: VectorSceneOptions = {}) {
   const { ctx, layers, dispose } = createSceneContext(data, options);
   try {
-    const { ground, setForestQuality, wildPainted } = buildScene(ctx);
+    const { ground, setForestQuality, landPainted } = buildScene(ctx);
     // Layers of the previous drawing this one no longer has are released, and measured models no layer baked.
     layers.end();
     layers.cache.dropOffers();
@@ -92,9 +94,10 @@ export function createVectorScene(data: VectorRenderData, options: VectorSceneOp
       },
       /** The id of land painted on the ground at a hit, which has no surface of its own to hit. */
       pickLand(hit: THREE.Intersection) {
-        if (!wildPainted || hit.object !== ground) return undefined;
-        const wild = data.surfaces.find(s => s.pieceRole === WILD_ROLE);
-        return wild && containsRegion(wild.polygons, [hit.point.x, -hit.point.z]) ? wild.id : undefined;
+        if (!landPainted || hit.object !== ground) return undefined;
+        const point: [number, number] = [hit.point.x, -hit.point.z];
+        return data.surfaces.find(s => PAINTED_ROLES.includes(s.pieceRole ?? "") && containsRegion(s.polygons, point))
+          ?.id;
       },
       /** The house id of a hit on a detailed BV house. */
       pickHouse(hit: THREE.Intersection) {

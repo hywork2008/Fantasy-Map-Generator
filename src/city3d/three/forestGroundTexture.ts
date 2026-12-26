@@ -19,12 +19,16 @@ import {
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { ShoreMap } from "./shoreMap";
+import { shorePaint } from "./shorePaint";
 
 /** A cover painted on the ground: its linear colour, and in alpha where it lies. */
 export interface GroundCover {
   map: THREE.DataTexture;
   /** Metres along a side of the square the map covers, about the plan's centre. */
   extent: number;
+  /** The rivers' shores, laid over the cover. */
+  shore?: ShoreMap;
 }
 
 const mapSize = (extent: number) => Math.min(1024, Math.max(128, 2 ** Math.ceil(Math.log2(extent / 2))));
@@ -74,27 +78,93 @@ function coverTexture(data: Uint8Array<ArrayBuffer>, size: number, name: string)
 /** Lines read in each row of a land cover's pixels, for an even edge. */
 const EDGE_LINES = 4;
 
-/** One colour over regions about the plan's centre. The colour fills the whole map, so that its edges do not darken. */
-export function createLandCover(
-  regions: readonly { outer: readonly Point[]; holes: readonly (readonly Point[])[] }[],
-  color: string,
-  extent: number
-): GroundCover {
-  const size = mapSize(extent),
-    data = new Uint8Array(size * size * 4),
-    { r, g, b } = new THREE.Color(color),
-    pixel = [r, g, b].map(v => Math.round(v * 255)),
-    // The share of each pixel that lies in the regions; those that meet inside a pixel add up.
-    share = new Float32Array(size * size);
+/** The share of each pixel that lies in the regions; those that meet inside a pixel add up. */
+function shareOf(regions: LandLayer["regions"], size: number, extent: number): Float32Array {
+  const share = new Float32Array(size * size);
   for (const { outer, holes } of regions)
     regionSpans([outer, ...holes], size, extent, EDGE_LINES, (row, from, to) => {
       const end = Math.min(size, to);
       for (let column = Math.max(0, Math.floor(from)); column < end; column++)
         share[row * size + column] += (Math.min(end, column + 1) - Math.max(from, column)) / EDGE_LINES;
     });
+  return share;
+}
+
+/** Carries the covered pixels' colours on, step by step, into the pixels of `share`. */
+function spreadUnder(share: Float32Array, size: number, total: Float32Array, sums: Float32Array): void {
+  const from = new Int32Array(size * size).fill(-1),
+    queue: number[] = [];
+  for (let i = 0; i < total.length; i++)
+    if (total[i] > 0) {
+      from[i] = i;
+      if (share[i] > 0 || total[i] < 1) queue.push(i);
+      else if (
+        (i % size > 0 && !total[i - 1]) ||
+        (i % size < size - 1 && !total[i + 1]) ||
+        (i >= size && !total[i - size]) ||
+        (i < size * (size - 1) && !total[i + size])
+      )
+        queue.push(i);
+    }
+  const own = total.slice();
+  for (let head = 0; head < queue.length; head++) {
+    const i = queue[head],
+      x = i % size;
+    for (const [j, there] of [
+      [i - 1, x > 0],
+      [i + 1, x < size - 1],
+      [i - size, i >= size],
+      [i + size, i + size < size * size]
+    ] as const)
+      if (there && from[j] < 0 && share[j] > 0) {
+        from[j] = from[i];
+        queue.push(j);
+      }
+  }
+  const colors = sums.slice();
   for (let i = 0; i < share.length; i++) {
-    data.set(pixel, i * 4);
-    data[i * 4 + 3] = Math.round(Math.min(1, share[i]) * 255);
+    const more = Math.min(share[i], 1 - own[i]),
+      source = from[i];
+    if (more <= 0 || source < 0) continue;
+    for (let c = 0; c < 3; c++) sums[i * 3 + c] += (colors[source * 3 + c] / own[source]) * more;
+    total[i] += more;
+  }
+}
+
+export interface LandLayer {
+  regions: readonly { outer: readonly Point[]; holes: readonly (readonly Point[])[] }[];
+  color: string;
+}
+
+/**
+ * The colours of the land over regions about the plan's centre; a layer covers only what the ones before it leave. The
+ * land runs on, in the colour nearest to it, `under` what is drawn over it: along a frayed or a sharp edge a line of
+ * bare earth would show otherwise. The first colour fills the rest of the map, so that edges do not darken.
+ */
+export function createLandCover(
+  layers: readonly LandLayer[],
+  extent: number,
+  under: LandLayer["regions"] = []
+): GroundCover {
+  const size = mapSize(extent),
+    data = new Uint8Array(size * size * 4),
+    colors = layers.map(({ color }) => new THREE.Color(color).toArray().map(v => v * 255)),
+    base = colors[0] ?? [0, 0, 0],
+    total = new Float32Array(size * size),
+    sums = new Float32Array(size * size * 3);
+  layers.forEach(({ regions }, k) => {
+    const share = shareOf(regions, size, extent);
+    for (let i = 0; i < share.length; i++) {
+      const own = Math.min(share[i], 1 - total[i]);
+      if (own <= 0) continue;
+      total[i] += own;
+      for (let c = 0; c < 3; c++) sums[i * 3 + c] += colors[k][c] * own;
+    }
+  });
+  if (layers.length && under.length) spreadUnder(shareOf(under, size, extent), size, total, sums);
+  for (let i = 0; i < total.length; i++) {
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(total[i] > 0 ? sums[i * 3 + c] / total[i] : base[c]);
+    data[i * 4 + 3] = Math.round(total[i] * 255);
   }
   return { map: coverTexture(data, size, "ce-land-cover"), extent };
 }
@@ -141,7 +211,9 @@ export function applyForestGroundTexture(
   texture: THREE.DataTexture,
   extent: number,
   /** Where rock stays bare: by the slope of the drawn face, or by the ground's vertex colours (`ROCK_RED`). */
-  rock: "face" | "colour" = "face"
+  rock: "face" | "colour" = "face",
+  /** Rivers' shores laid over the cover; drawn by the node renderers only. */
+  shore?: ShoreMap
 ): void {
   const soft =
     rock === "face"
@@ -161,7 +233,7 @@ export function applyForestGroundTexture(
         `#include <color_fragment>\nvec4 ceCover = texture2D(ceForestGround, ceGroundPoint / ceForestExtent + 0.5);\n// Use the geometric surface normal, so smoothed vertex normals cannot green a cliff.\nvec3 ceSurfaceNormal = normalize(cross(dFdx(ceGroundPosition), dFdy(ceGroundPosition)));\nfloat ceSlope = length(ceSurfaceNormal.xz) / max(abs(ceSurfaceNormal.y), 0.0001);\nceCover.a *= ${soft};\ndiffuseColor.rgb = mix(diffuseColor.rgb, ceCover.rgb, ceCover.a);`
       );
   };
-  material.customProgramCacheKey = () => `ce-forest-ground-v3-${rock}`;
+  material.customProgramCacheKey = () => `ce-forest-ground-v3-${rock}${shore ? `-${shore.map.uuid}` : ""}`;
   // WebGPURenderer copies this method onto the node material. It runs after vertex colors,
   // matching the GLSL mix, which WebGL still applies through onBeforeCompile above.
   const coverMap = tslTexture(texture);
@@ -183,5 +255,6 @@ export function applyForestGroundTexture(
           : smoothstep(ROCK_RED.to, ROCK_RED.from, diffuseColor.r);
       const weight = sample.a.mul(soft);
       diffuseColor.rgb.assign(mix(diffuseColor.rgb, sample.rgb, weight));
+      if (shore) diffuseColor.rgb.assign(shorePaint(diffuseColor.rgb, point, shore));
     };
 }

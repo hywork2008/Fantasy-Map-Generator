@@ -5,7 +5,9 @@ import type { DrawnTerrain } from "./finishedGround";
 import type { VectorStreetSurface } from "./reliefStreets";
 import { type ReliefPrism, STONE_COLOR } from "./reliefYards";
 import type { VectorRenderSurface } from "./renderDataTypes";
+import { bankStyle } from "./riverBankPlan";
 import { planRiverRevetments } from "./riverRevetments";
+import { isFort } from "./riverShores";
 
 /** A quay's stone face reaches this far below its top: past the deepest bed beside it (P8i-3). */
 const QUAY_FACE_DEPTH_METERS = 12;
@@ -60,7 +62,8 @@ export function settleSurfacesOnRelief({
       };
     }
     // Stone revetments where a street runs along a river high over its water (§5.2.5, P8i-3).
-    if (roads)
+    // A fort leaves its river as it is (docs/plan/ce-meshless-river-shores.md §3).
+    if (roads && !isFort(doc))
       prisms.push(
         ...planRiverRevetments(
           Object.values(doc.paths)
@@ -77,7 +80,8 @@ export function settleSurfacesOnRelief({
           p => roads.surfaceAt(p),
           p =>
             terrain.quayLevelAt(p) !== null ||
-            terrain.bridgeHeads.some(h => Math.hypot(p[0] - h.point[0], p[1] - h.point[1]) < h.widthMeters)
+            terrain.bridgeHeads.some(h => Math.hypot(p[0] - h.point[0], p[1] - h.point[1]) < h.widthMeters),
+          bankStyle(doc.context.historicalPeriod)
         )
       );
   }

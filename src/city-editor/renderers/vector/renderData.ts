@@ -34,6 +34,7 @@ import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
 import type { VectorRenderData } from "./renderDataTypes";
 import { withRiverBanks } from "./riverBanks";
+import { vectorRiverShores } from "./riverShores";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
@@ -286,8 +287,10 @@ export function vectorRenderData(
   const faces = roads ? roads.faces(yardGroundAt, ringCover(prisms.map(p => p.ring))) : [];
   if (roads) prisms.push(...roads.footways, ...roads.squareSteps);
   if (roads) prisms.push(...outsideStairPrisms(roads, pendingStairs, groundAt));
+  const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
   return {
     water,
+    ...(shores ? { shores } : {}),
     // The castle kit draws the castle's own curtain and gate (C6).
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),

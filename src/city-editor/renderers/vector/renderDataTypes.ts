@@ -17,6 +17,7 @@ import type { Monastery } from "@/city-editor/types/vector/monastery";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import type { CropFurlong } from "@/city3d/three/cropStrips";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
+import type { RiverShores } from "@/city3d/three/shoreMap";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { vectorFerryBoat } from "./ferry";
 import type { OpenFields } from "./groundUseSurfaces";
@@ -172,4 +173,6 @@ export interface VectorRenderData {
   /** Flat sites only: the drawn water by the mesh editor's water kind, for its water and bank meshes in 3D.
    * The `river` surfaces stay as pick targets. Relief and harbours keep their own surfaces. */
   water?: { id: string; kind: TownWaterKind; polygons: VectorPolygon[] }[];
+  /** The rivers' shores and held banks in 3D (docs/plan/ce-meshless-river-shores.md). */
+  shores?: RiverShores;
 }

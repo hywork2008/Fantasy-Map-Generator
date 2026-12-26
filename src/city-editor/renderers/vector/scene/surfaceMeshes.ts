@@ -5,7 +5,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMeshes";
 import { createTownShips } from "@/city3d/three/shipMeshes";
-import { WILD_ROLE } from "../groundUseSurfaces";
+import { PAINTED_ROLES } from "../groundUseSurfaces";
 import type { VectorRenderSurface } from "../renderDataTypes";
 import { streetHouseSideNeighbours } from "../streetHouseSides";
 import { surfaceTiles } from "../surfaceTiles";
@@ -244,19 +244,19 @@ function surfaceGeometry(
 
 /**
  * Draws the plan surfaces that no layer draws, and gathers their buildings. The roads and the flat site's water have
- * meshes of their own when `roadsDrawn` and `waterDrawn`; their outlines stay as hidden pick targets. Wild land that is
- * `wildPainted` on the ground has none.
+ * meshes of their own when `roadsDrawn` and `waterDrawn`; their outlines stay as hidden pick targets. Open land that is
+ * `landPainted` on the ground has none.
  */
 export function drawSurfaces(
   ctx: SceneContext,
-  { roadsDrawn, waterDrawn, wildPainted }: { roadsDrawn: boolean; waterDrawn: boolean; wildPainted: boolean }
+  { roadsDrawn, waterDrawn, landPainted }: { roadsDrawn: boolean; waterDrawn: boolean; landPainted: boolean }
 ): SceneBuildings {
   const { data, warnings } = ctx;
   const buildings = createSceneBuildings();
   const modelHeights: ModelHeights = new Map();
   const sideNeighbours: SideNeighbours = data.villageProfile ? [] : streetHouseSideNeighbours(data.surfaces);
   for (const surface of data.surfaces) {
-    if (isDrawnElsewhere(ctx, surface) || (wildPainted && surface.pieceRole === WILD_ROLE)) continue;
+    if (isDrawnElsewhere(ctx, surface) || (landPainted && PAINTED_ROLES.includes(surface.pieceRole ?? ""))) continue;
     if (collectHouses(ctx, surface, buildings)) continue;
     if (addHarborModel(ctx, surface)) continue;
     if (collectVillageWorkshop(ctx, surface, buildings)) continue;

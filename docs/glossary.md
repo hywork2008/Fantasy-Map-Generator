@@ -237,6 +237,9 @@
 | `castleOutpostGateWings` | 袖壁 | Wing wall | 関門の門塔から道に直角に左右へ延びる壁。地面が道より 4 m 上がるか 6 m 下がる所まで、または回り込めない急斜面まで届く。地面に沿って段違いに下りる |
 | `CASTLE_OUTPOST_STRETCH`（`searchCastleOutposts` の `stretch`） | 守る区間 | ガード区間 | 登城路のうち出郭を置く区間。城門アプローチの構えの 20 m 先から、城門までの高低差の 35% まで下がる所（450 m まで） |
 | `castle-outpost-orphan`（`castleOutpostWarnings`） | 道から外れた出郭 | — | 利用者が登城路を直し、道が床を通らなくなった関門・小郭。城を作り直すまで門を描かず、警告とする |
+| `BankKind`: `shore` | 河原 | 川辺、砂州、river shore | 川の縁の、小石や小岩の見える自然の岸（[ce-meshless-river-shores.md](plan/ce-meshless-river-shores.md)） |
+| `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
+| `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |
 | `bermMeters`（`kind: "scarp"`） | 犬走り | berm | 切岸のうち、城壁の線から平らに残す幅（城壁の厚さの半分を含む） |
 | `toeMeters`（`kind: "scarp"`） | 切岸の裾 | toe | 城壁の線の各点から、切岸が削る範囲の外端までの距離。元の地面と切岸の形が交わる所 |
