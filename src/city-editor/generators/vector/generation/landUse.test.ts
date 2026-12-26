@@ -85,7 +85,7 @@ describe("open-field furlongs on the arable (pre-acceptance U5c)", () => {
       expect(new Set(furlongs.filter(f => f.field === field).map(f => f.course)).size).toBe(1);
   });
 
-  // docs/plan/ce-meshless-wheat-field.md: the 3D view's wheat is this data as it stands; the plan's surfaces are kept.
+  // docs/plan/ce-meshless-crop-fields.md: the 3D view's wheat is this data as it stands; the plan's surfaces are kept.
   it("hands only the field in winter corn to the 3D view as wheat, off roads and water", () => {
     const doc = town("temperateDeciduousForest"),
       winter = doc.environment!.landUse!.furlongs!.filter(f => f.course === "winter"),
@@ -106,6 +106,21 @@ describe("open-field furlongs on the arable (pre-acceptance U5c)", () => {
     expect(regionBoolean(strips, wet, "intersection").reduce((n, r) => n + regionArea(r), 0)).toBeLessThan(1);
     const { landUse: _hidden, ...environment } = doc.environment!;
     expect(vectorRenderData({ ...doc, environment }).wheat).toBeUndefined();
+    expect(vectorRenderData({ ...doc, environment }).openFields).toBeUndefined();
+  });
+
+  it("sows every spring strip with one crop, the same each time, and hands on the fallow and the arable as they are", () => {
+    const doc = town("temperateDeciduousForest"),
+      { furlongs, zones } = doc.environment!.landUse!,
+      { spring, fallow, arable } = vectorRenderData(doc).openFields!,
+      stripsOf = (course: string) => furlongs!.filter(f => f.course === course).flatMap(f => f.strips);
+    expect(Object.keys(spring)).toEqual(["barley", "oats", "beans"]);
+    const sown = Object.values(spring).flatMap(crop => crop.flatMap(f => f.strips));
+    expect(sown).toHaveLength(stripsOf("spring").length);
+    expect(new Set(sown)).toEqual(new Set(stripsOf("spring")));
+    expect(fallow.flatMap(f => f.strips)).toEqual(stripsOf("fallow"));
+    expect(arable).toEqual(zones.find(zone => zone.kind === "arable")!.regions);
+    expect(vectorRenderData(structuredClone(doc)).openFields).toEqual({ spring, fallow, arable });
   });
 
   // ce-meshless-fmg-20261205.md A: FMG's river runs on for kilometres past the frame; the meadow along it was drawn as

@@ -2,11 +2,14 @@ import * as THREE from "three";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { CropFurlong } from "@/city3d/three/cropFieldPlan";
+import { createCropFields } from "@/city3d/three/cropFields";
+import { type CropHabit, cropHabit, type FieldKind, SPRING_CROPS } from "@/city3d/three/cropPeriod";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
-import { createWheatFields, type WheatFields } from "@/city3d/three/wheatFields";
-import { wheatHabit } from "@/city3d/three/wheatPeriod";
-import { FURLONG_ELEVATION_METERS, WINTER_FURLONG_ROLE } from "../groundUseSurfaces";
+import { fallowGreenness } from "@/city3d/three/springCrops";
+import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
 import { groundOffsetUnits, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
@@ -20,41 +23,100 @@ export function addLandscapeTrees(ctx: SceneContext): void {
     });
 }
 
+type Tint = readonly [number, number, number];
 /**
- * Tints of neighbouring holders' wheat, linear multipliers on the crop's pictures: ripe gold, paler and browner straw.
- * They carry the pictures towards the pale gold a ripe field has from the air, beside the plan's colours.
+ * Tints of neighbouring holders' crops, linear multipliers on the crop's pictures: ripe gold, paler and browner straw.
+ * They carry the pictures towards the pale gold a ripe field has from the air, beside the plan's colours. The spring
+ * corn's are paler and greener, and the ploughed soil's follow how long it has lain dry.
  */
-const WHEAT_TINTS = [
-  [1.12, 1.24, 1.4],
-  [1.22, 1.33, 1.56],
-  [1.04, 1.13, 1.22],
-  [1.17, 1.22, 1.26],
-  [1.1, 1.2, 1.46]
-] as const;
+const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
+  wheat: [
+    [1.12, 1.24, 1.4],
+    [1.22, 1.33, 1.56],
+    [1.04, 1.13, 1.22],
+    [1.17, 1.22, 1.26],
+    [1.1, 1.2, 1.46]
+  ],
+  barley: [
+    [1.18, 1.17, 1.14],
+    [1.26, 1.26, 1.26],
+    [1.1, 1.08, 1.0],
+    [1.22, 1.19, 1.1],
+    [1.14, 1.15, 1.16]
+  ],
+  oats: [
+    [1.28, 1.18, 0.98],
+    [1.36, 1.27, 1.12],
+    [1.18, 1.13, 0.88],
+    [1.32, 1.2, 0.94],
+    [1.24, 1.18, 1.02]
+  ],
+  beans: [
+    [1.2, 1.18, 1.1],
+    [1.32, 1.26, 1.12],
+    [1.12, 1.15, 1.1],
+    [1.36, 1.24, 1.0],
+    [1.2, 1.22, 1.18]
+  ],
+  fallow: [
+    [1.0, 1.0, 1.0],
+    [1.14, 1.15, 1.16],
+    [0.9, 0.89, 0.88],
+    [1.08, 1.05, 1.0],
+    [1.02, 1.05, 1.1]
+  ],
+  headland: [[1, 1, 1]]
+};
 
-/** Standing wheat on the field in winter corn. Returns what hides the flat strips, once they are drawn. */
-export function addWheat(ctx: SceneContext): (() => void) | undefined {
-  const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
-  if (!data.wheat?.length || !drawsOn) return undefined;
-  const habit = wheatHabit(data.wallPeriod);
-  const { cover } = layer("wheat", [data.wheat, habit, onRelief ? data.revision : 0], () => {
-    const fields: WheatFields = createWheatFields(data.wheat!, {
-      tintOf: strip => WHEAT_TINTS[(strip * 7 + ((strip * strip) % 5)) % WHEAT_TINTS.length],
-      heightAt: onRelief?.heightAt,
-      groundOffset: onRelief ? groundOffsetUnits(FURLONG_ELEVATION_METERS) : 0,
-      origin: data.center,
-      datum,
-      habit,
-      onLoaded: onPartsLoaded
-    });
-    return {
-      object: fields.group,
-      dispose: () => fields.dispose(),
-      cameraUpdate: camera => fields.update(camera),
-      cover: flat => fields.cover(flat)
-    };
-  });
-  return () => cover?.(group.children.filter(child => child.userData.pieceRole === WINTER_FURLONG_ROLE));
+/**
+ * The open fields in 3D (docs/plan/ce-meshless-crop-fields.md): wheat, each spring crop, the fallow and the headlands' grass,
+ * one layer each. Returns what hides the flat surfaces under those that are drawn.
+ */
+export function addOpenFields(ctx: SceneContext): () => void {
+  const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx,
+    covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [];
+  if (!drawsOn) return () => {};
+  const add = (
+    kind: FieldKind,
+    furlongs: readonly CropFurlong[],
+    roles: string[],
+    habit?: CropHabit,
+    arable?: readonly VectorPolygon[]
+  ) => {
+    const tints = TINTS[kind],
+      { cover } = layer(kind, [furlongs, habit, arable, onRelief ? data.revision : 0], () => {
+        const fields = createCropFields(kind, furlongs, {
+          tintOf: strip => tints[(strip * 7 + ((strip * strip) % 5)) % tints.length],
+          heightAt: onRelief?.heightAt,
+          groundOffset: onRelief ? groundOffsetUnits(arable ? ARABLE_ELEVATION_METERS : FURLONG_ELEVATION_METERS) : 0,
+          origin: data.center,
+          datum,
+          habit,
+          weediness: fallowGreenness,
+          arable,
+          onLoaded: onPartsLoaded
+        });
+        return {
+          object: fields.group,
+          dispose: () => fields.dispose(),
+          cameraUpdate: camera => fields.update(camera),
+          cover: flat => fields.cover(flat)
+        };
+      });
+    if (cover) covers.push({ roles, cover });
+  };
+  if (data.wheat?.length) add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
+  if (data.openFields) {
+    const { spring, fallow, arable } = data.openFields;
+    for (const crop of SPRING_CROPS)
+      if (spring[crop]) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
+    if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
+    const all = [data.wheat ?? [], ...SPRING_CROPS.map(crop => spring[crop] ?? []), fallow].flat();
+    add("headland", all, [ARABLE_ROLE], undefined, arable);
+  }
+  return () => {
+    for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));
+  };
 }
 
 /** Cemeteries' graves, markers, chapels, walls and trees (P2d-5). */

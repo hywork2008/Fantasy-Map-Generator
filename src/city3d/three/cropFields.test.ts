@@ -1,22 +1,23 @@
 import * as THREE from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import type { WheatAssets } from "./wheatAssets";
-import { createWheatFields, wheatTileLimit } from "./wheatFields";
+import type { CropAssets, GroundAssets } from "./cropAssets";
+import { createCropFields, cropTileLimit } from "./cropFields";
 
-const loadWheatAssets = vi.hoisted(() => vi.fn());
-vi.mock("./wheatAssets", () => ({ loadWheatAssets }));
+const { loadCropAssets, loadGroundAssets } = vi.hoisted(() => ({ loadCropAssets: vi.fn(), loadGroundAssets: vi.fn() }));
+vi.mock("./cropAssets", () => ({ loadCropAssets, loadGroundAssets }));
 
-let load: PromiseWithResolvers<WheatAssets>;
-let assets: WheatAssets;
+let load: PromiseWithResolvers<CropAssets>;
+let assets: CropAssets;
+let ground: GroundAssets;
 beforeEach(() => {
-  load = Promise.withResolvers<WheatAssets>();
-  loadWheatAssets.mockReset().mockImplementation(() => load.promise);
+  load = Promise.withResolvers<CropAssets>();
+  loadCropAssets.mockReset().mockImplementation(() => load.promise);
   const texture = () => new THREE.Texture();
   assets = {
     cards: new THREE.PlaneGeometry(),
     stand: new THREE.PlaneGeometry(),
-    weeds: CROP_ASSET_MANIFEST.crops.wheat.weeds.plants.map(() => new THREE.PlaneGeometry()),
+    weeds: CROP_ASSET_MANIFEST.crops.wheat.weeds!.plants.map(() => new THREE.PlaneGeometry()),
     textures: { cards: texture(), edge: texture(), canopy: texture() },
     createMaterials: () => {
       const material = () => new THREE.MeshBasicMaterial();
@@ -31,6 +32,22 @@ beforeEach(() => {
     },
     users: 0
   };
+  const material = () => new THREE.MeshBasicMaterial();
+  ground = {
+    clods: new THREE.PlaneGeometry(),
+    weeds: CROP_ASSET_MANIFEST.ground.weeds.plants.map(() => new THREE.PlaneGeometry()),
+    textures: { plants: texture(), soil: texture(), turf: texture() },
+    createMaterials: () => ({
+      soil: material(),
+      floor: material(),
+      turf: material(),
+      clods: material(),
+      weeds: material(),
+      weedModels: material()
+    }),
+    users: 0
+  };
+  loadGroundAssets.mockReset().mockImplementation(() => Promise.resolve(ground));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -41,7 +58,8 @@ const camera = (x: number, y: number, z: number) => {
 };
 const flat = () => [new THREE.Object3D(), new THREE.Object3D()];
 const field = (onLoaded?: () => void) =>
-  createWheatFields(
+  createCropFields(
+    "wheat",
     [
       {
         id: "a",
@@ -74,7 +92,7 @@ it("keeps the flat fields until its files are there, then hides them and asks fo
   fields.cover(under);
   fields.update(at);
   fields.update(at);
-  expect(loadWheatAssets).toHaveBeenCalledTimes(1);
+  expect(loadCropAssets).toHaveBeenCalledTimes(1);
   expect(under.every(o => o.visible)).toBe(true);
   expect(fields.group.children).toHaveLength(0);
   load.resolve(assets);
@@ -100,7 +118,7 @@ it("keeps the flat fields when the files cannot be loaded, and does not ask for 
   await Promise.resolve();
   for (let i = 0; i < 5; i++) expect(fields.update(camera(i, 1.7, 0)).pending).toBe(false);
   expect(under.every(o => o.visible)).toBe(true);
-  expect(loadWheatAssets).toHaveBeenCalledTimes(1);
+  expect(loadCropAssets).toHaveBeenCalledTimes(1);
 });
 
 it("draws nothing when closed while loading", async () => {
@@ -143,8 +161,8 @@ it("keeps a bounded pool of tiles on a long walk, none of them pickable or casti
   expect(weeds.models).toBeLessThan(weeds.plants / 5);
   expect(cards.clumps).toBeGreaterThan(5000);
   expect(stand.clumps).toBeGreaterThan(200);
-  expect(cards.made).toBeLessThanOrEqual(wheatTileLimit("cards"));
-  expect(stand.made).toBeLessThanOrEqual(wheatTileLimit("stand"));
+  expect(cards.made).toBeLessThanOrEqual(cropTileLimit("cards"));
+  expect(stand.made).toBeLessThanOrEqual(cropTileLimit("stand"));
   // High above the field there is only the canopy's surface.
   settle(fields, camera(0, 200, 0));
   expect(fields.stats.cards.tiles + fields.stats.stand.tiles).toBe(0);
@@ -152,4 +170,59 @@ it("keeps a bounded pool of tiles on a long walk, none of them pickable or casti
   fields.dispose();
   expect(freed.size).toBe(geometries.size);
   expect(assets.users).toBe(0);
+});
+
+const square = (from: number, to: number) => ({
+  outer: [
+    [from, from],
+    [to, from],
+    [to, to],
+    [from, to]
+  ] as [number, number][],
+  holes: []
+});
+
+it("lays soil under a crop only while the camera is near it, and lets go of it", async () => {
+  const fields = field();
+  fields.update(camera(0, 1.7, 0));
+  load.resolve(assets);
+  await load.promise;
+  await vi.waitFor(() => expect(ground.users).toBe(1));
+  const floor = () => fields.group.children.filter(child => child.name === "wheat-floor");
+  settle(fields, camera(0, 1.7, 0));
+  expect(floor().map(mesh => mesh.visible)).toEqual([true]);
+  settle(fields, camera(0, 900, 0));
+  expect(floor().map(mesh => mesh.visible)).toEqual([false]);
+  fields.dispose();
+  expect(ground.users).toBe(0);
+});
+
+it("draws the fallow and the headlands' grass in place of their flat surfaces, and gives those back", async () => {
+  const flatArable = new THREE.Mesh(new THREE.PlaneGeometry()),
+    freed = vi.fn(),
+    options = { tintOf: () => [1, 1, 1] as const, origin: [0, 0] as const, datum: 0 },
+    strips = [{ id: "a", angle: 0.3, strips: [square(-20, 20)] }],
+    fallow = createCropFields("fallow", strips, options),
+    headland = createCropFields("headland", strips, { ...options, arable: [square(-60, 60)] });
+  flatArable.geometry.addEventListener("dispose", freed);
+  headland.cover([flatArable]);
+  for (const fields of [fallow, headland]) fields.update(camera(0, 1.7, 0));
+  expect(flatArable.visible).toBe(true);
+  await vi.waitFor(() => expect(ground.users).toBe(2));
+  for (const fields of [fallow, headland]) settle(fields, camera(0, 1.7, 0));
+  const names = (fields: typeof fallow) => new Set(fields.group.children.map(child => child.name));
+  expect(names(fallow)).toEqual(new Set(["fallow-soil", "fallow-stand", "fallow-weeds", "fallow-weedmodels"]));
+  // No bare strip's worth of models: the headland begins 20 m from the camera.
+  expect(names(headland)).toEqual(new Set(["headland-turf", "headland-weeds"]));
+  expect(flatArable.visible).toBe(false);
+  // The next scene brings its own arable: one overlay, on that one's geometry.
+  const next = new THREE.Mesh(new THREE.PlaneGeometry());
+  headland.cover([next]);
+  const turf = headland.group.children.filter(child => child.name === "headland-turf") as THREE.Mesh[];
+  expect(turf.map(mesh => mesh.geometry)).toEqual([next.geometry]);
+  for (const fields of [fallow, headland]) fields.dispose();
+  expect(next.visible).toBe(true);
+  // The scene owns the borrowed geometry.
+  expect(freed).not.toHaveBeenCalled();
+  expect(ground.users).toBe(0);
 });

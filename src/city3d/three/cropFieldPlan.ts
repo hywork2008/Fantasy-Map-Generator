@@ -1,14 +1,14 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { WEED_KINDS, type WeedKind, type WheatHabit, wheatHabit } from "./wheatPeriod";
+import { type CropHabit, GROUND_PLANT_KINDS, WEED_KINDS, type WeedKind, wheatHabit } from "./cropPeriod";
 
 /**
- * Where wheat stands on the open fields, from the ploughed strips alone (docs/plan/ce-meshless-wheat-field.md): the
+ * Where a crop stands on the open fields, from the ploughed strips alone (docs/plan/ce-meshless-crop-fields.md): the
  * canopy's surface, the crop's sides and the clumps of one tile. Plain numbers, the same for the same strips.
  */
 
-/** A bundle of parallel strips sown with wheat, in plan metres. */
-export interface WheatFurlong {
+/** The strips of one bundle sown with one crop, in plan metres. */
+export interface CropFurlong {
   id: string;
   /** Direction of the strips, radians from the +x axis. */
   angle: number;
@@ -16,26 +16,44 @@ export interface WheatFurlong {
 }
 
 /** Distances from the camera, in metres, over which clumps of cards give way to the canopy's surface alone. */
-export const WHEAT_FADE = { start: 34, end: 60 } as const;
+export const CROP_FADE = { start: 34, end: 60 } as const;
 /** Distances over which modelled stalks give way to the cards alone. */
-export const WHEAT_STAND_FADE = { start: 7, end: 11 } as const;
+export const STAND_FADE = { start: 7, end: 11 } as const;
+/** On open ground plants thin out over these distances: the ground's own picture goes on without them. */
+export const GROUND_PLANT_FADE = { start: 24, end: 44 } as const;
 /** A weed nearer than this is drawn as its model, further off as pictures of it. */
-export const WHEAT_WEED_SWAP = 9;
+export const WEED_SWAP = 9;
 /** Sides of the squares whose clumps are made, culled and released as one: clumps of cards, and modelled stalks. */
-export const WHEAT_TILE_METERS = 16;
-export const WHEAT_STAND_TILE_METERS = 4;
+export const CROP_TILE_METERS = 16;
+export const STAND_TILE_METERS = 4;
 /** Spacing of the jittered grid the clumps grow on (both squares hold whole cells), and of the row along an open edge. */
 const CLUMP_METERS = 0.8;
 const EDGE_CLUMP_METERS = 0.5;
 const EDGE_ROW_INSET = 0.36;
 /** Room for a square's clumps: its grid, and the rows of the edges that cross it. */
-export const wheatTileRoom = (meters: number) =>
+export const cropTileRoom = (meters: number) =>
   Math.round(meters / CLUMP_METERS) ** 2 + Math.ceil((meters * 4) / EDGE_CLUMP_METERS);
 /** Floats per clump: place and turn, size and lean, tint and a random number. */
-export const WHEAT_CLUMP_FLOATS = 12;
-/** Room for a WHEAT_TILE_METERS square's weeds, and floats per plant: place and turn, height, lean and WEED_PLANTS number + tone. */
-export const WHEAT_WEED_ROOM = 1024;
-export const WHEAT_WEED_FLOATS = 8;
+export const CLUMP_FLOATS = 12;
+/** Room for a CROP_TILE_METERS square's weeds, and floats per plant: place and turn, height, lean and WEED_PLANTS number + tone. */
+export const WEED_ROOM = 1024;
+export const WEED_FLOATS = 8;
+/** On open ground every plant stands whole, at `low` to `high` times the size of its model. */
+const GROUND_PLANTS = {
+  grass: {
+    plants: [
+      [0, 0.3],
+      [1, 0.4],
+      [2, 0.3]
+    ],
+    low: 0.55,
+    high: 1.15,
+    max: 2
+  },
+  mayweed: { plants: [[3, 1]], low: 0.7, high: 1.1, max: 2 },
+  dock: { plants: [[4, 1]], low: 0.5, high: 0.9, max: 2 },
+  thistle: { plants: [[5, 1]], low: 0.6, high: 1.1, max: 2 }
+} as const;
 /**
  * The manifest's plants of each kind and their shares: near the harvest many poppies stand in seed. Heights are shares of
  * the corn's, up to the tallest the plant grows (drawn up among the straw): most flower under the ears, a few beside them.
@@ -74,18 +92,19 @@ export const WEED_PLANTS: Readonly<
     low: 0.6,
     high: 0.97,
     max: 1.45
-  }
+  },
+  ...GROUND_PLANTS
 };
 /** Weeds: a jittered grid whose places are taken seldom, and often in a kind's patches (measured in squares of WEED_PATCH_METERS). */
-const WEED_METERS = 0.5;
-const WEED_PATCH_METERS = 2;
+export const WEED_METERS = 0.5;
+export const WEED_PATCH_METERS = 2;
 const WEED_CHANCE = { anywhere: 0.012, patch: 0.42 } as const;
 /** Along the field's edge the corn is thinner and the weeds are more. */
 const WEED_EDGE = { meters: 2, more: 0.8 } as const;
 /** The canopy's surface lies this far under the tops of the ears. */
-export const WHEAT_CANOPY_DEPTH = 0.15;
+export const CANOPY_DEPTH = 0.15;
 /** The picture of the crop's side reaches this far over the mean height, for the tallest ears. */
-export const WHEAT_SIDE_RISE = 0.2;
+export const SIDE_RISE = 0.2;
 /** Where straw has gone down, the share of its height it keeps, and how far it leans. */
 const LODGED = { height: 0.5, lean: 1.5 } as const;
 /**
@@ -128,12 +147,12 @@ interface Strip {
   rings: readonly (readonly Point[])[];
   box: [number, number, number, number];
   columns: Column[];
-  /** Edges with no wheat beyond them. */
+  /** Edges with none of the crop beyond them. */
   open: Edge[];
 }
 
 /** Hash of two lattice coordinates and a salt, 0..1. */
-export function wheatHash(x: number, y: number, salt: number): number {
+export function cropHash(x: number, y: number, salt: number): number {
   let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(salt | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -149,7 +168,7 @@ function noise(x: number, y: number, size: number, salt: number): number {
     ease = (t: number) => t * t * (3 - 2 * t),
     fx = ease(gx - ix),
     fy = ease(gy - iy);
-  const row = (j: number) => wheatHash(ix, j, salt) * (1 - fx) + wheatHash(ix + 1, j, salt) * fx;
+  const row = (j: number) => cropHash(ix, j, salt) * (1 - fx) + cropHash(ix + 1, j, salt) * fx;
   return (row(iy) * (1 - fy) + row(iy + 1) * fy) * 2 - 1;
 }
 
@@ -202,7 +221,7 @@ function columnsOf(rings: readonly (readonly Point[])[], cos: number, sin: numbe
   return columns;
 }
 
-function readStrips(furlongs: readonly WheatFurlong[]): Strip[] {
+function readStrips(furlongs: readonly CropFurlong[]): Strip[] {
   const strips: Strip[] = [];
   furlongs.forEach((furlong, f) => {
     const cos = Math.cos(furlong.angle),
@@ -275,8 +294,10 @@ function inward(strip: Strip, x: number, y: number): Point {
       along = nx * ex + ny * ey;
     // Nearly straight on: the same side again. Round a corner: both sides count.
     if (along > 0.9) continue;
-    nx += ex;
-    ny += ey;
+    // In a sharp corner the two directions nearly cancel out: go on until the point stands back from both sides.
+    const reach = along < 0 ? Math.min(12, 1 / (1 + along)) : 1;
+    nx = (nx + ex) * reach;
+    ny = (ny + ey) * reach;
   }
   return [nx, -ny];
 }
@@ -292,8 +313,18 @@ function openDistance(strip: Strip, x: number, y: number): number {
   return Math.sqrt(best);
 }
 
+const ALL_WEEDS: readonly WeedKind[] = [...WEED_KINDS, ...GROUND_PLANT_KINDS];
+export const weedKinds = (habit: CropHabit) => ALL_WEEDS.filter(kind => (habit.weeds[kind] ?? 0) > 0);
+/** How likely a plant of each kind is at a place of the grid. */
+export const weedChances = (habit: CropHabit, kinds: readonly WeedKind[], x: number, y: number) =>
+  kinds.map(kind => {
+    const salt = 40 + ALL_WEEDS.indexOf(kind) * 2,
+      patch = smooth((noise(x, y, 13, salt) + 0.5 * noise(x, y, 5, salt + 1) - 0.25) / 0.6);
+    return habit.weeds[kind]! * (WEED_CHANCE.anywhere + WEED_CHANCE.patch * patch);
+  });
+
 /** Sampled once per lattice point and shared by canopy and clumps, so both follow one ground. */
-function latticeGround(heightAt: (p: Point) => number): (x: number, y: number) => number {
+export function latticeGround(heightAt: (p: Point) => number): (x: number, y: number) => number {
   const known = new Map<number, number>();
   const at = (i: number, j: number) => {
     const key = (i + 32768) * 65536 + (j + 32768);
@@ -318,7 +349,7 @@ function latticeGround(heightAt: (p: Point) => number): (x: number, y: number) =
 }
 
 /** Flat arrays of one bundle's canopy and sides. Local axes: x east, y up, z south, about `origin` and `datum`. */
-export interface WheatSurface {
+export interface CropSurface {
   furlong: number;
   /** `push`: inward direction at an open edge, how far across to the ridge's crown the point lies (0 furrow), and its height above the soil. */
   canopy: { position: number[]; push: number[]; crop: number[]; index: number[] };
@@ -326,42 +357,47 @@ export interface WheatSurface {
   sides: { position: number[]; push: number[]; edge: number[]; crop: number[]; index: number[] };
 }
 
-export interface WheatPlan {
-  surfaces: WheatSurface[];
-  /** Whether the square of side `meters` may hold wheat. */
+export interface CropPlan {
+  surfaces: CropSurface[];
+  /** Whether the square of side `meters` may hold any of the crop. */
   hasTile(ix: number, iy: number, meters: number): boolean;
-  /** Writes a square's clumps about its centre and returns their number and heights; `out` has `wheatTileRoom`. */
+  /** Writes a square's clumps about its centre and returns their number and heights; `out` has `cropTileRoom`. */
   fillTile(
     ix: number,
     iy: number,
     meters: number,
     out: Float32Array
   ): { count: number; low: number; high: number; ground: number };
-  /** Writes the flowers of a WHEAT_TILE_METERS square, WHEAT_WEED_FLOATS each, and returns their number; `out` has WHEAT_WEED_ROOM. */
+  /** Writes the flowers of a CROP_TILE_METERS square, WEED_FLOATS each, and returns their number; `out` has WEED_ROOM. */
   fillWeeds(ix: number, iy: number, out: Float32Array): number;
   /** The ground under a square's centre, for its distance to the camera. */
   tileGround(ix: number, iy: number, meters: number): number;
 }
 
-export const wheatTileKey = (ix: number, iy: number) => (ix + 32768) * 65536 + (iy + 32768);
+export const cropTileKey = (ix: number, iy: number) => (ix + 32768) * 65536 + (iy + 32768);
 
-export function planWheat(
-  furlongs: readonly WheatFurlong[],
+export function planCrop(
+  furlongs: readonly CropFurlong[],
   /** A tint per strip number, linear. */
   tintOf: (strip: number) => readonly [number, number, number],
   heightAt: ((p: Point) => number) | undefined,
   origin: readonly [number, number] = [0, 0],
   datum = 0,
-  habit: WheatHabit = wheatHabit(undefined)
-): WheatPlan {
+  habit: CropHabit = wheatHabit(undefined),
+  /** The share of its weeds a strip bears, 0..1. */
+  weediness: (strip: number) => number = () => 1
+): CropPlan {
   const strips = readStrips(furlongs),
     groundAt = heightAt ? latticeGround(heightAt) : () => datum;
   /** How far the crop has gone down, 0..1: a few patches some metres across, clear of the open edges. */
-  const lodged = (x: number, y: number, open: number) =>
-    habit.lodges && open > 1.5
-      ? smooth((noise(x, y, 14, 7) + 0.35 * noise(x, y, 5, 8) + 0.5 * noise(x, y, 60, 9) - 0.95) / 0.3) *
-        smooth((open - 1.5) / 2)
-      : 0;
+  const lodged = (x: number, y: number, open: number) => {
+    if (!habit.lodges || open <= 1.5) return 0;
+    // Most places are ruled out by the first of the three waves.
+    const broad = noise(x, y, 14, 7);
+    if (broad <= 0.1) return 0;
+    const sum = broad + 0.35 * noise(x, y, 5, 8) + 0.5 * noise(x, y, 60, 9);
+    return smooth((sum - 0.95) / 0.3) * smooth((open - 1.5) / 2);
+  };
   /** The soil's rise above the ground, the crop's height as a share of `habit.height`, and its fall. */
   const crop = (strip: Strip, x: number, y: number, open: number) => {
     const u = x * strip.cos + y * strip.sin,
@@ -412,9 +448,9 @@ export function planWheat(
     }
     return out;
   };
-  const sideTop = habit.height + WHEAT_SIDE_RISE;
+  const sideTop = habit.height + SIDE_RISE;
   const surfaces = furlongs.map(
-    (_, furlong): WheatSurface => ({
+    (_, furlong): CropSurface => ({
       furlong,
       canopy: { position: [], push: [], crop: [], index: [] },
       sides: { position: [], push: [], edge: [], crop: [], index: [] }
@@ -439,7 +475,7 @@ export function planWheat(
             y = u * strip.sin + v * strip.cos,
             open = openDistance(strip, x, y),
             { ridge, height } = crop(strip, x, y, open),
-            rise = (habit.height - WHEAT_CANOPY_DEPTH) * height;
+            rise = Math.max(0, habit.height - CANOPY_DEPTH) * height;
           canopy.push.push(...(open < 0.05 ? inward(strip, x, y) : [0, 0]), 1 - (2 * t - 1) ** 2, rise);
           canopy.position.push(...local(x, y, groundAt(x, y) + ridge + rise));
           canopy.crop.push(...tint, strip.serial);
@@ -453,13 +489,13 @@ export function planWheat(
           canopy.index.push(a, b, b + 1, a, b + 1, a + 1);
         }
     }
-    for (const [ax, ay, bx, by] of strip.open) {
+    for (const [ax, ay, bx, by] of habit.height ? strip.open : []) {
       const length = Math.hypot(bx - ax, by - ay),
         steps = Math.max(1, Math.ceil(length / SIDE_STEP)),
         base = sides.position.length / 3;
       const [nx, ny] = edgeNormal(strip, [ax, ay, bx, by]);
       // The picture starts elsewhere on every side.
-      const start = wheatHash(Math.round(ax * 10), Math.round(ay * 10), 3) * 2.4;
+      const start = cropHash(Math.round(ax * 10), Math.round(ay * 10), 3) * 2.4;
       for (let i = 0; i <= steps; i++) {
         const s = i / steps,
           x = ax + (bx - ax) * s,
@@ -478,9 +514,9 @@ export function planWheat(
         sides.index.push(a, a + 2, a + 3, a, a + 3, a + 1);
       }
     }
-    for (let ix = Math.floor(strip.box[0] / WHEAT_TILE_METERS); ix * WHEAT_TILE_METERS <= strip.box[2]; ix++)
-      for (let iy = Math.floor(strip.box[1] / WHEAT_TILE_METERS); iy * WHEAT_TILE_METERS <= strip.box[3]; iy++) {
-        const key = wheatTileKey(ix, iy),
+    for (let ix = Math.floor(strip.box[0] / CROP_TILE_METERS); ix * CROP_TILE_METERS <= strip.box[2]; ix++)
+      for (let iy = Math.floor(strip.box[1] / CROP_TILE_METERS); iy * CROP_TILE_METERS <= strip.box[3]; iy++) {
+        const key = cropTileKey(ix, iy),
           list = tiles.get(key);
         if (list) list.push(strip);
         else tiles.set(key, [strip]);
@@ -490,8 +526,8 @@ export function planWheat(
   const tileGround = (ix: number, iy: number, meters: number) =>
     groundAt((ix + 0.5) * meters, (iy + 0.5) * meters) - datum;
   const stripsAt = (ix: number, iy: number, meters: number) => {
-    const k = meters / WHEAT_TILE_METERS;
-    return tiles.get(wheatTileKey(Math.floor((ix + 0.5) * k), Math.floor((iy + 0.5) * k)));
+    const k = meters / CROP_TILE_METERS;
+    return tiles.get(cropTileKey(Math.floor((ix + 0.5) * k), Math.floor((iy + 0.5) * k)));
   };
   return {
     surfaces,
@@ -502,14 +538,14 @@ export function planWheat(
         ground = tileGround(ix, iy, meters),
         cx = (ix + 0.5) * meters,
         cy = (iy + 0.5) * meters,
-        room = Math.min(wheatTileRoom(meters), Math.floor(out.length / WHEAT_CLUMP_FLOATS));
+        room = Math.min(cropTileRoom(meters), Math.floor(out.length / CLUMP_FLOATS));
       let count = 0,
         low = Infinity,
         high = -Infinity;
       /** `hx`, `hy`: what the clump's random numbers hang on, so that both sizes of square draw the same clump. */
       const add = (strip: Strip, x: number, y: number, open: number, hx: number, hy: number) => {
         const { ridge, height, down } = crop(strip, x, y, open),
-          tone = 0.9 + 0.2 * wheatHash(hx, hy, 13),
+          tone = 0.9 + 0.2 * cropHash(hx, hy, 13),
           tint = tintOf(strip.serial),
           bottom = groundAt(x, y) + ridge - datum - ground;
         low = Math.min(low, bottom);
@@ -519,28 +555,28 @@ export function planWheat(
           windX = noise(x, y, 17, 4),
           windY = noise(x, y, 17, 5),
           fall = (down * LODGED.lean) / Math.max(0.05, Math.hypot(windX, windY));
-        const o = count++ * WHEAT_CLUMP_FLOATS;
+        const o = count++ * CLUMP_FLOATS;
         out[o] = x - cx;
         out[o + 1] = bottom;
         out[o + 2] = cy - y;
-        out[o + 3] = wheatHash(hx, hy, 14) * Math.PI * 2;
+        out[o + 3] = cropHash(hx, hy, 14) * Math.PI * 2;
         // Beside the edge a clump is narrower, so its stalks keep inside the strip.
-        out[o + 4] = Math.min(1, 0.35 + open);
-        out[o + 5] = height * (0.94 + 0.12 * wheatHash(hx, hy, 12));
-        out[o + 6] = windX * (comb + fall) + (wheatHash(hx, hy, 15) - 0.5) * 0.12;
-        out[o + 7] = windY * (comb + fall) + (wheatHash(hx, hy, 16) - 0.5) * 0.12;
+        out[o + 4] = Math.min(1, (habit.slimness ?? 0.35) + open);
+        out[o + 5] = height * (0.94 + 0.12 * cropHash(hx, hy, 12));
+        out[o + 6] = windX * (comb + fall) + (cropHash(hx, hy, 15) - 0.5) * 0.12;
+        out[o + 7] = windY * (comb + fall) + (cropHash(hx, hy, 16) - 0.5) * 0.12;
         out[o + 8] = tint[0] * tone;
         out[o + 9] = tint[1] * tone;
         out[o + 10] = tint[2] * tone;
-        out[o + 11] = wheatHash(hx, hy, 17);
+        out[o + 11] = cropHash(hx, hy, 17);
       };
       const cells = Math.round(meters / CLUMP_METERS);
       for (let i = 0; i < cells; i++)
         for (let j = 0; j < cells; j++) {
           const gx = ix * cells + i,
             gy = iy * cells + j,
-            x = (gx + wheatHash(gx, gy, 10)) * CLUMP_METERS,
-            y = (gy + wheatHash(gx, gy, 11)) * CLUMP_METERS,
+            x = (gx + cropHash(gx, gy, 10)) * CLUMP_METERS,
+            y = (gy + cropHash(gx, gy, 11)) * CLUMP_METERS,
             strip = here.find(s => contains(s, x, y));
           if (!strip) continue;
           const open = openDistance(strip, x, y);
@@ -549,7 +585,7 @@ export function planWheat(
       // The outermost stalks, which one sees down to the soil, stand in a closer row.
       const x0 = ix * meters,
         y0 = iy * meters;
-      for (const strip of here)
+      for (const strip of habit.height ? here : [])
         strip.open.forEach((edge, e) => {
           const [ax, ay, bx, by] = edge,
             reach = EDGE_ROW_INSET + 0.2;
@@ -565,8 +601,8 @@ export function planWheat(
             [nx, ny] = edgeNormal(strip, edge);
           for (let k = 0; k < steps && count < room; k++) {
             const hx = strip.serial * 64 + e,
-              s = (k + 0.2 + 0.6 * wheatHash(hx, k, 20)) / steps,
-              inset = EDGE_ROW_INSET + 0.15 * (wheatHash(hx, k, 21) - 0.4),
+              s = (k + 0.2 + 0.6 * cropHash(hx, k, 20)) / steps,
+              inset = EDGE_ROW_INSET + 0.15 * (cropHash(hx, k, 21) - 0.4),
               x = ax + (bx - ax) * s + nx * inset,
               y = ay + (by - ay) * s + ny * inset;
             if (x < x0 || y < y0 || x >= x0 + meters || y >= y0 + meters || !contains(strip, x, y)) continue;
@@ -577,7 +613,7 @@ export function planWheat(
       return { count, low: count ? low : 0, high: count ? high : 0, ground };
     },
     fillWeeds(ix, iy, out) {
-      const meters = WHEAT_TILE_METERS,
+      const meters = CROP_TILE_METERS,
         here = stripsAt(ix, iy, meters) ?? [],
         ground = tileGround(ix, iy, meters),
         cx = (ix + 0.5) * meters,
@@ -585,52 +621,49 @@ export function planWheat(
         cells = meters / WEED_METERS,
         blocks = meters / WEED_PATCH_METERS,
         each = cells / blocks,
-        kinds = WEED_KINDS.filter(kind => habit.weeds[kind] > 0);
+        kinds = weedKinds(habit);
       let count = 0;
       const plant = (gx: number, gy: number, chances: readonly number[]) => {
-        const draw = wheatHash(gx, gy, 30),
+        const draw = cropHash(gx, gy, 30),
           total = chances.reduce((n, c) => n + c, 0);
         if (draw >= total * (1 + WEED_EDGE.more)) return;
-        const x = (gx + wheatHash(gx, gy, 31)) * WEED_METERS,
-          y = (gy + wheatHash(gx, gy, 32)) * WEED_METERS,
+        const x = (gx + cropHash(gx, gy, 31)) * WEED_METERS,
+          y = (gy + cropHash(gx, gy, 32)) * WEED_METERS,
           strip = here.find(s => contains(s, x, y));
         if (!strip) return;
         const open = openDistance(strip, x, y),
           more = 1 + WEED_EDGE.more * (1 - smooth(open / WEED_EDGE.meters));
-        if (open < EDGE_CLEARANCE || draw >= total * more) return;
+        const share = more * weediness(strip.serial);
+        if (open < EDGE_CLEARANCE || draw >= total * share) return;
         const { ridge, height, down } = crop(strip, x, y, open);
         if (down > 0.2) return;
         let k = 0;
-        for (let rest = draw / more - chances[0]; rest >= 0 && k < kinds.length - 1; rest -= chances[k]) k++;
+        for (let rest = draw / share - chances[0]; rest >= 0 && k < kinds.length - 1; rest -= chances[k]) k++;
         const { plants, ...reach } = WEED_PLANTS[kinds[k]];
         let i = 0;
-        for (let rest = wheatHash(gx, gy, 33) - plants[0][1]; rest >= 0 && i < plants.length - 1; rest -= plants[i][1])
+        for (let rest = cropHash(gx, gy, 33) - plants[0][1]; rest >= 0 && i < plants.length - 1; rest -= plants[i][1])
           i++;
-        const o = count++ * WHEAT_WEED_FLOATS;
+        const o = count++ * WEED_FLOATS;
         out[o] = x - cx;
         out[o + 1] = groundAt(x, y) + ridge - datum - ground;
         out[o + 2] = cy - y;
-        out[o + 3] = wheatHash(gx, gy, 34) * Math.PI * 2;
+        out[o + 3] = cropHash(gx, gy, 34) * Math.PI * 2;
         out[o + 4] = Math.min(
           reach.max,
-          habit.height * height * (reach.low + (reach.high - reach.low) * wheatHash(gx, gy, 35))
+          (habit.height * height || 1) * (reach.low + (reach.high - reach.low) * cropHash(gx, gy, 35))
         );
         // They bend with the corn round them, less than it does.
         const comb = 0.12 * Math.max(0, noise(x, y, 31, 6) + 0.35);
-        out[o + 5] = noise(x, y, 17, 4) * comb + (wheatHash(gx, gy, 36) - 0.5) * 0.16;
-        out[o + 6] = noise(x, y, 17, 5) * comb + (wheatHash(gx, gy, 37) - 0.5) * 0.16;
-        out[o + 7] = plants[i][0] + 0.999 * wheatHash(gx, gy, 38);
+        out[o + 5] = noise(x, y, 17, 4) * comb + (cropHash(gx, gy, 36) - 0.5) * 0.16;
+        out[o + 6] = noise(x, y, 17, 5) * comb + (cropHash(gx, gy, 37) - 0.5) * 0.16;
+        out[o + 7] = plants[i][0] + 0.999 * cropHash(gx, gy, 38);
       };
-      const room = Math.min(WHEAT_WEED_ROOM, Math.floor(out.length / WHEAT_WEED_FLOATS));
+      const room = Math.min(WEED_ROOM, Math.floor(out.length / WEED_FLOATS));
       for (let bx = 0; kinds.length && bx < blocks; bx++)
         for (let by = 0; by < blocks; by++) {
           const x = cx + (bx + 0.5 - blocks / 2) * WEED_PATCH_METERS,
             y = cy + (by + 0.5 - blocks / 2) * WEED_PATCH_METERS,
-            chances = kinds.map(kind => {
-              const salt = 40 + WEED_KINDS.indexOf(kind) * 2,
-                patch = smooth((noise(x, y, 13, salt) + 0.5 * noise(x, y, 5, salt + 1) - 0.25) / 0.6);
-              return habit.weeds[kind] * (WEED_CHANCE.anywhere + WEED_CHANCE.patch * patch);
-            });
+            chances = weedChances(habit, kinds, x, y);
           for (let i = 0; i < each; i++)
             for (let j = 0; j < each && count < room; j++)
               plant(ix * cells + bx * each + i, iy * cells + by * each + j, chances);

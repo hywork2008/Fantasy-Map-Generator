@@ -20,7 +20,7 @@ import { vectorDefenseSurfaces } from "./defense";
 import { addFabricSurfaces } from "./fabricSurfaces";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { createFinishedGround, vectorReliefStreets } from "./finishedGround";
-import { landUseSurfaces, parkSurfaces, waterPointSurfaces, wheatFurlongs } from "./groundUseSurfaces";
+import { landUseSurfaces, openFields, parkSurfaces, waterPointSurfaces, wheatFurlongs } from "./groundUseSurfaces";
 import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
@@ -254,7 +254,8 @@ export function vectorRenderData(
     ),
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
-  const wheat = wheatFurlongs(doc);
+  const wheat = wheatFurlongs(doc),
+    fields = openFields(doc);
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));
   // On level ground the water lies a metre under the land, as in the mesh editor, a harbour's too: its quays stand
   // over it and its ships float on it. A harbour's site water has no surface of its own (its plane stands for it).
@@ -313,6 +314,7 @@ export function vectorRenderData(
     openSpaces: vectorOpenSpaces(doc),
     seasonDescriptor: doc.site?.descriptor,
     ...(wheat.length ? { wheat } : {}),
+    ...(fields ? { openFields: fields } : {}),
     ...(doc.environment?.forest
       ? {
           forest: {

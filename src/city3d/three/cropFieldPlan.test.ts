@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
 import type { Point } from "@/city-editor/types/primitives";
 import {
-  planWheat,
-  WHEAT_CLUMP_FLOATS,
-  WHEAT_STAND_TILE_METERS,
-  WHEAT_TILE_METERS,
-  WHEAT_WEED_FLOATS,
-  WHEAT_WEED_ROOM,
-  type WheatFurlong,
-  wheatTileRoom
-} from "./wheatFieldPlan";
-import { WHEAT_BY_PERIOD, type WheatHabit } from "./wheatPeriod";
+  CLUMP_FLOATS,
+  CROP_TILE_METERS,
+  type CropFurlong,
+  cropTileRoom,
+  planCrop,
+  STAND_TILE_METERS,
+  WEED_FLOATS,
+  WEED_ROOM
+} from "./cropFieldPlan";
+import { type CropHabit, WHEAT_BY_PERIOD } from "./cropPeriod";
 
 const inside = ([x, y]: Point, ring: readonly Point[]) => {
   let hit = false;
@@ -46,7 +46,7 @@ const POND: Point[] = (
     [46, 11]
   ] as Point[]
 ).map(turn);
-const FIELD: WheatFurlong = {
+const FIELD: CropFurlong = {
   id: "a",
   angle: ANGLE,
   strips: [
@@ -55,20 +55,20 @@ const FIELD: WheatFurlong = {
   ]
 };
 const sown = (p: Point) => FIELD.strips.some(s => inside(p, s.outer) && !s.holes.some(h => inside(p, h)));
-const plan = (heightAt?: (p: Point) => number, habit?: WheatHabit, field = FIELD) =>
-  planWheat([field], () => [1, 1, 1], heightAt, [0, 0], 0, habit);
+const plan = (heightAt?: (p: Point) => number, habit?: CropHabit, field = FIELD) =>
+  planCrop([field], () => [1, 1, 1], heightAt, [0, 0], 0, habit);
 
 /** Every clump of the field in plan metres, by tiles of the given side. */
 function clumps(meters: number, wheat = plan()) {
   const out: number[][] = [],
-    buffer = new Float32Array(wheatTileRoom(meters) * WHEAT_CLUMP_FLOATS);
+    buffer = new Float32Array(cropTileRoom(meters) * CLUMP_FLOATS);
   for (let ix = Math.floor(-60 / meters); ix * meters < 160; ix++)
     for (let iy = Math.floor(-60 / meters); iy * meters < 100; iy++) {
       if (!wheat.hasTile(ix, iy, meters)) continue;
       const { count, ground } = wheat.fillTile(ix, iy, meters, buffer);
-      expect(count).toBeLessThanOrEqual(wheatTileRoom(meters));
+      expect(count).toBeLessThanOrEqual(cropTileRoom(meters));
       for (let i = 0; i < count; i++) {
-        const [x, h, z, ...rest] = buffer.subarray(i * WHEAT_CLUMP_FLOATS, (i + 1) * WHEAT_CLUMP_FLOATS);
+        const [x, h, z, ...rest] = buffer.subarray(i * CLUMP_FLOATS, (i + 1) * CLUMP_FLOATS);
         out.push([(ix + 0.5) * meters + x, (iy + 0.5) * meters - z, h + ground, ...rest]);
       }
     }
@@ -76,7 +76,7 @@ function clumps(meters: number, wheat = plan()) {
 }
 
 it("roots every clump in a strip, clear of its open edges, and leaves no gap between neighbouring strips", () => {
-  const all = clumps(WHEAT_TILE_METERS);
+  const all = clumps(CROP_TILE_METERS);
   expect(all.length).toBeGreaterThan(1.3 * (90 * 18 - 24));
   for (const [x, y] of all)
     for (const [dx, dy] of [
@@ -96,9 +96,9 @@ it("roots every clump in a strip, clear of its open edges, and leaves no gap bet
 
 it("gives the same clumps on every call and in squares of either size", () => {
   const key = (c: number[]) => c.map(v => v.toFixed(3)).join();
-  const large = clumps(WHEAT_TILE_METERS).map(key).sort();
-  expect(clumps(WHEAT_TILE_METERS).map(key).sort()).toEqual(large);
-  expect(clumps(WHEAT_STAND_TILE_METERS).map(key).sort()).toEqual(large);
+  const large = clumps(CROP_TILE_METERS).map(key).sort();
+  expect(clumps(CROP_TILE_METERS).map(key).sort()).toEqual(large);
+  expect(clumps(STAND_TILE_METERS).map(key).sort()).toEqual(large);
 });
 
 it("covers the strips exactly with a canopy that follows the ground", () => {
@@ -144,12 +144,12 @@ it("follows the height of the time in canopy and sides, on the same roots", () =
   expect(top(old) - top(modern)).toBeGreaterThan(0.6);
   const sideTop = (p: typeof old) => Math.max(...p.surfaces[0].sides.edge.filter((_, i) => i % 2 === 1));
   expect(sideTop(old) - sideTop(modern)).toBeCloseTo(highMedieval.height - rocketryEra.height, 6);
-  const roots = (p: typeof old) => clumps(WHEAT_TILE_METERS, p).map(c => c.slice(0, 3));
+  const roots = (p: typeof old) => clumps(CROP_TILE_METERS, p).map(c => c.slice(0, 3));
   expect(roots(modern)).toEqual(roots(old));
 });
 
 it("plants flowers in patches inside the strips, under the ears, and hardly any once there are weedkillers", () => {
-  const field: WheatFurlong = {
+  const field: CropFurlong = {
     id: "square",
     angle: 0,
     strips: [
@@ -164,19 +164,16 @@ it("plants flowers in patches inside the strips, under the ears, and hardly any 
       }
     ]
   };
-  const flowers = (habit: WheatHabit) => {
+  const flowers = (habit: CropHabit) => {
     const wheat = plan(undefined, habit, field),
-      buffer = new Float32Array(WHEAT_WEED_ROOM * WHEAT_WEED_FLOATS),
+      buffer = new Float32Array(WEED_ROOM * WEED_FLOATS),
       squares: number[] = [];
     for (let ix = 0; ix < 10; ix++)
       for (let iy = 0; iy < 10; iy++) {
         const count = wheat.fillWeeds(ix, iy, buffer);
         squares.push(count);
-        for (let o = 0; o < count * WHEAT_WEED_FLOATS; o += WHEAT_WEED_FLOATS) {
-          for (const v of [
-            (ix + 0.5) * WHEAT_TILE_METERS + buffer[o],
-            (iy + 0.5) * WHEAT_TILE_METERS - buffer[o + 2]
-          ]) {
+        for (let o = 0; o < count * WEED_FLOATS; o += WEED_FLOATS) {
+          for (const v of [(ix + 0.5) * CROP_TILE_METERS + buffer[o], (iy + 0.5) * CROP_TILE_METERS - buffer[o + 2]]) {
             expect(v).toBeGreaterThan(0.15);
             expect(v).toBeLessThan(159.85);
           }
@@ -199,7 +196,7 @@ it("plants flowers in patches inside the strips, under the ears, and hardly any 
 });
 
 it("lays a small part of the tall straw flat, away from the edges, and none of the short", () => {
-  const field: WheatFurlong = {
+  const field: CropFurlong = {
     id: "wide",
     angle: 0,
     strips: Array.from({ length: 40 }, (_, i) => ({
@@ -212,21 +209,21 @@ it("lays a small part of the tall straw flat, away from the edges, and none of t
       holes: []
     }))
   };
-  const fallen = (habit: WheatHabit) => {
+  const fallen = (habit: CropHabit) => {
     const wheat = plan(undefined, habit, field),
-      buffer = new Float32Array(wheatTileRoom(WHEAT_TILE_METERS) * WHEAT_CLUMP_FLOATS);
+      buffer = new Float32Array(cropTileRoom(CROP_TILE_METERS) * CLUMP_FLOATS);
     let all = 0,
       down = 0;
     for (let ix = -13; ix < 13; ix++)
       for (let iy = -13; iy < 13; iy++) {
-        if (!wheat.hasTile(ix, iy, WHEAT_TILE_METERS)) continue;
-        const { count } = wheat.fillTile(ix, iy, WHEAT_TILE_METERS, buffer);
+        if (!wheat.hasTile(ix, iy, CROP_TILE_METERS)) continue;
+        const { count } = wheat.fillTile(ix, iy, CROP_TILE_METERS, buffer);
         all += count;
-        for (let o = 0; o < count * WHEAT_CLUMP_FLOATS; o += WHEAT_CLUMP_FLOATS) {
+        for (let o = 0; o < count * CLUMP_FLOATS; o += CLUMP_FLOATS) {
           if (Math.hypot(buffer[o + 6], buffer[o + 7]) < 0.5) continue;
           down++;
-          const x = (ix + 0.5) * WHEAT_TILE_METERS + buffer[o],
-            y = (iy + 0.5) * WHEAT_TILE_METERS - buffer[o + 2];
+          const x = (ix + 0.5) * CROP_TILE_METERS + buffer[o],
+            y = (iy + 0.5) * CROP_TILE_METERS - buffer[o + 2];
           expect(200 - Math.max(Math.abs(x), Math.abs(y))).toBeGreaterThan(1.5);
         }
       }

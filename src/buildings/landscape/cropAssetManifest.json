@@ -136,6 +136,349 @@
           "levels": 11
         }
       }
+    },
+    "barley": {
+      "colourScale": 0.7,
+      "heightMeters": 1.3,
+      "pieces": {
+        "cards": {
+          "node": "barley-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "barley-stand",
+          "triangles": 1296,
+          "vertices": 1206
+        }
+      },
+      "blender": "5.3.1",
+      "file": "barley/barley.glb",
+      "bytes": 24624,
+      "sha256": "c00e327962931b124cc1f529cb478e520df214203293fb926de89ead873b3f53",
+      "textures": {
+        "cards": {
+          "file": "barley/cards.ktx2",
+          "bytes": 1075359,
+          "sha256": "b9c801e774fb2e6fb1d78d377d7c9800fdb2e263f2604bb15286ae65b8b5bc2d",
+          "width": 1280,
+          "height": 1024,
+          "meters": [
+            0.9375,
+            1.5
+          ],
+          "cells": 2,
+          "meanColour": [
+            0.4816,
+            0.3909,
+            0.1926
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "barley/edge.ktx2",
+          "bytes": 612284,
+          "sha256": "9fe11395a4f987f1425fb65b2648d7e85a4d7618fc4dde60e5c981f0aad44404",
+          "width": 1024,
+          "height": 640,
+          "meters": [
+            2.4,
+            1.5
+          ],
+          "meanColour": [
+            0.4816,
+            0.3909,
+            0.1926
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "barley/canopy.ktx2",
+          "bytes": 721326,
+          "sha256": "9a9307af8e8fbc7fbf0e6b8cf15a92ccb6b2a2e31aa731ad89afbe253c63cefd",
+          "width": 768,
+          "height": 768,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.2385,
+            0.189,
+            0.0883
+          ],
+          "meanHeight": 0.482,
+          "levels": 9
+        }
+      }
+    },
+    "oats": {
+      "colourScale": 0.7,
+      "heightMeters": 1.25,
+      "pieces": {
+        "cards": {
+          "node": "oats-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "oats-stand",
+          "triangles": 1152,
+          "vertices": 1458
+        }
+      },
+      "blender": "5.3.1",
+      "file": "oats/oats.glb",
+      "bytes": 29276,
+      "sha256": "0fbcc8435c02c10ab0a4efbb23c0467ff426daa7de976148faae3500962e43d2",
+      "textures": {
+        "cards": {
+          "file": "oats/cards.ktx2",
+          "bytes": 1222118,
+          "sha256": "baeef3522ceeacd76bed6778263e81350f5c7ab00701aec8788a9eb61dd7c3db",
+          "width": 1280,
+          "height": 1024,
+          "meters": [
+            0.9375,
+            1.5
+          ],
+          "cells": 2,
+          "meanColour": [
+            0.3774,
+            0.3406,
+            0.1762
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "oats/edge.ktx2",
+          "bytes": 610650,
+          "sha256": "0ffec0d857c5be528c696bdfc0280189d81f51ee56e677ec6833dac9abc7f899",
+          "width": 1024,
+          "height": 640,
+          "meters": [
+            2.4,
+            1.5
+          ],
+          "meanColour": [
+            0.3774,
+            0.3406,
+            0.1762
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "oats/canopy.ktx2",
+          "bytes": 718531,
+          "sha256": "c0d6a45f2bac84b235ada667a38d5fed434fc02ec0c2e19f4741c7b552a495ca",
+          "width": 768,
+          "height": 768,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.1703,
+            0.1529,
+            0.0747
+          ],
+          "meanHeight": 0.578,
+          "levels": 9
+        }
+      }
+    },
+    "beans": {
+      "colourScale": 0.7,
+      "heightMeters": 1.2,
+      "pieces": {
+        "cards": {
+          "node": "beans-cards",
+          "triangles": 24,
+          "vertices": 36
+        },
+        "stand": {
+          "node": "beans-stand",
+          "triangles": 1540,
+          "vertices": 1444
+        }
+      },
+      "blender": "5.3.1",
+      "file": "beans/beans.glb",
+      "bytes": 30100,
+      "sha256": "647c259b688cc98d86fa32a3cd18cba276adaaf4191dec23b448ffc92dbeb97d",
+      "textures": {
+        "cards": {
+          "file": "beans/cards.ktx2",
+          "bytes": 929784,
+          "sha256": "c9d6f4a4cb533d9839ed952b18227889572f48d24095aee70b4d846eae566121",
+          "width": 1280,
+          "height": 1024,
+          "meters": [
+            0.9375,
+            1.5
+          ],
+          "cells": 2,
+          "meanColour": [
+            0.1772,
+            0.2014,
+            0.0762
+          ],
+          "levels": 8
+        },
+        "edge": {
+          "file": "beans/edge.ktx2",
+          "bytes": 581802,
+          "sha256": "9107291593c11544353fb7fdc09af636bf2dedd2b49b8212f222ecd043c598b2",
+          "width": 1024,
+          "height": 640,
+          "meters": [
+            2.4,
+            1.5
+          ],
+          "meanColour": [
+            0.1772,
+            0.2014,
+            0.0762
+          ],
+          "levels": 8
+        },
+        "canopy": {
+          "file": "beans/canopy.ktx2",
+          "bytes": 685057,
+          "sha256": "a537d59f94b716747f07aca1e3a6520e1a5a7b439d9b2b8532b5775eea654366",
+          "width": 768,
+          "height": 768,
+          "meters": [
+            3,
+            3
+          ],
+          "meanColour": [
+            0.1215,
+            0.1394,
+            0.055
+          ],
+          "meanHeight": 0.676,
+          "levels": 9
+        }
+      }
+    }
+  },
+  "ground": {
+    "colourScale": 0.7,
+    "pieces": {
+      "clods": {
+        "node": "ground-clods",
+        "triangles": 676,
+        "vertices": 2028
+      }
+    },
+    "weeds": {
+      "heightMeters": 0.83,
+      "sprite": {
+        "meters": [
+          0.42,
+          0.84
+        ],
+        "topMeters": 0.83,
+        "grid": 4
+      },
+      "plants": [
+        {
+          "kind": "grass",
+          "node": "weed-grass-low",
+          "triangles": 420,
+          "vertices": 390
+        },
+        {
+          "kind": "grass",
+          "node": "weed-grass-tall",
+          "triangles": 364,
+          "vertices": 338
+        },
+        {
+          "kind": "grass",
+          "node": "weed-grass-seeding",
+          "triangles": 1142,
+          "vertices": 969
+        },
+        {
+          "kind": "mayweed",
+          "node": "weed-mayweed-open",
+          "triangles": 1360,
+          "vertices": 1485
+        },
+        {
+          "kind": "dock",
+          "node": "weed-dock-seed",
+          "triangles": 2134,
+          "vertices": 1525
+        },
+        {
+          "kind": "thistle",
+          "node": "weed-thistle-open",
+          "triangles": 880,
+          "vertices": 908
+        }
+      ]
+    },
+    "blender": "5.3.1",
+    "file": "ground/ground.glb",
+    "bytes": 146372,
+    "sha256": "854606bf671566aeed2fa12c3df51b55659aaa1ba047d3733826b7f2861f93e1",
+    "textures": {
+      "plants": {
+        "file": "ground/plants.ktx2",
+        "bytes": 403300,
+        "sha256": "24fbfd7f2abece5c3d0f6a5c03b19b1b0d429fc72eae3ab78e8e8f020e5e757f",
+        "width": 768,
+        "height": 1536,
+        "meters": [
+          0.42,
+          0.84
+        ],
+        "meanColour": [
+          0.1935,
+          0.1966,
+          0.073
+        ],
+        "levels": 8
+      },
+      "soil": {
+        "file": "ground/soil.ktx2",
+        "bytes": 515403,
+        "sha256": "0dbb54da66a8704072cf2870470c19101f14d134c87a5871b19162e6ff837e5f",
+        "width": 768,
+        "height": 768,
+        "meters": [
+          3,
+          3
+        ],
+        "meanColour": [
+          0.1875,
+          0.1202,
+          0.06
+        ],
+        "meanHeight": 0.161,
+        "levels": 9
+      },
+      "turf": {
+        "file": "ground/turf.ktx2",
+        "bytes": 662574,
+        "sha256": "cf28149818b9a3d04db77300108d93eb5df98ee0894e98d17ad1b75a62bcb1bc",
+        "width": 768,
+        "height": 768,
+        "meters": [
+          3,
+          3
+        ],
+        "meanColour": [
+          0.1029,
+          0.1001,
+          0.0336
+        ],
+        "meanHeight": 0.199,
+        "levels": 9
+      }
     }
   }
 }

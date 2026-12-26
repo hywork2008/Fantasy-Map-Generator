@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import { WHEAT_TILE_METERS, WHEAT_WEED_FLOATS, WHEAT_WEED_SWAP } from "./wheatFieldPlan";
+import type { CropAssetWeeds } from "@/buildings/landscape/cropAssetManifest";
+import { CROP_TILE_METERS, WEED_FLOATS, WEED_SWAP } from "./cropFieldPlan";
 
 /**
- * The weeds among the wheat (docs/plan/ce-meshless-wheat-field.md): pictures of them wherever clumps stand, and beside
+ * The weeds of a field (docs/plan/ce-meshless-crop-fields.md): pictures of them wherever clumps stand, and beside
  * the camera the models the pictures were taken of, on the same plants.
  */
 
@@ -11,12 +11,13 @@ import { WHEAT_TILE_METERS, WHEAT_WEED_FLOATS, WHEAT_WEED_SWAP } from "./wheatFi
 const NEAR_STEP = 0.5;
 
 /** Two upright pictures square to each other, drawn out down to the soil, and one from above. */
-export function weedSpriteGeometry(): THREE.BufferGeometry {
-  const { sprite } = CROP_ASSET_MANIFEST.crops.wheat.weeds,
-    half = sprite.meters[0] / 2,
+export function weedSpriteGeometry(
+  { sprite }: CropAssetWeeds,
+  /** Height of the picture from above. */
+  flat: number
+): THREE.BufferGeometry {
+  const half = sprite.meters[0] / 2,
     top = sprite.topMeters,
-    // The picture from above lies at the height of the flowers.
-    flat = top - 0.07,
     position: number[] = [],
     uv: number[] = [],
     view: number[] = [],
@@ -75,7 +76,7 @@ export interface WeedPiece {
   addMesh: AddMesh;
 }
 
-export interface WheatWeeds {
+export interface CropWeeds {
   /** Plants the flowers of `tiles` round the camera; `stale` when squares have come or gone. True when they changed. */
   update(tiles: Iterable<WeedTile>, camera: THREE.Vector3, stale: boolean): boolean;
   readonly stats: { plants: number; models: number };
@@ -85,7 +86,7 @@ export interface WheatWeeds {
 /** One mesh of a piece, in `group` while it has plants; its buffer grows with them. */
 function planting({ piece, addMesh }: WeedPiece, group: THREE.Group) {
   const make = (room: number) => {
-    const buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(room * WHEAT_WEED_FLOATS), WHEAT_WEED_FLOATS),
+    const buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(room * WEED_FLOATS), WEED_FLOATS),
       geometry = instanced(piece, buffer, ["weedPlace", "weedShape"]);
     geometry.boundingSphere = new THREE.Sphere();
     geometry.instanceCount = 0;
@@ -110,11 +111,11 @@ function planting({ piece, addMesh }: WeedPiece, group: THREE.Group) {
         now.array.set(array);
       }
       const { array } = now,
-        at = count++ * WHEAT_WEED_FLOATS;
+        at = count++ * WEED_FLOATS;
       array[at] = x;
       array[at + 1] = y;
       array[at + 2] = z;
-      for (let k = 3; k < WHEAT_WEED_FLOATS; k++) array[at + k] = plants[o + k];
+      for (let k = 3; k < WEED_FLOATS; k++) array[at + k] = plants[o + k];
     },
     show(centre: THREE.Vector3, reach: number) {
       const { mesh, buffer } = now;
@@ -124,7 +125,7 @@ function planting({ piece, addMesh }: WeedPiece, group: THREE.Group) {
         return;
       }
       buffer.clearUpdateRanges();
-      buffer.addUpdateRange(0, count * WHEAT_WEED_FLOATS);
+      buffer.addUpdateRange(0, count * WEED_FLOATS);
       buffer.needsUpdate = true;
       mesh.geometry.boundingSphere!.set(centre, reach);
       if (!mesh.parent) group.add(mesh);
@@ -137,14 +138,14 @@ function planting({ piece, addMesh }: WeedPiece, group: THREE.Group) {
 }
 
 /** Few enough plants for one mesh of pictures, and one of every model that stands near. */
-export function createWheatWeeds(
+export function createCropWeeds(
   pictures: WeedPiece,
   models: readonly WeedPiece[],
   group: THREE.Group,
   /** Height of the crop's tops, for the bounds. */
   top: number
-): WheatWeeds {
-  const reach = WHEAT_WEED_SWAP + NEAR_STEP,
+): CropWeeds {
+  const reach = WEED_SWAP + NEAR_STEP,
     at = new THREE.Vector3(Number.POSITIVE_INFINITY, 0, 0),
     far = planting(pictures, group),
     near = models.map(model => planting(model, group));
@@ -160,12 +161,12 @@ export function createWheatWeeds(
       let extent = 0;
       for (const { x, z, ground, weeds } of tiles) {
         if (!weeds?.count) continue;
-        const half = WHEAT_TILE_METERS / 2 + reach,
+        const half = CROP_TILE_METERS / 2 + reach,
           beside = Math.abs(camera.x - x) < half && Math.abs(camera.z - z) < half;
         if (!stale && !beside) continue;
         extent = Math.max(extent, Math.hypot(x - camera.x, ground - camera.y, z - camera.z));
         const { plants, count } = weeds;
-        for (let o = 0; o < count * WHEAT_WEED_FLOATS; o += WHEAT_WEED_FLOATS) {
+        for (let o = 0; o < count * WEED_FLOATS; o += WEED_FLOATS) {
           const px = x + plants[o],
             py = ground + plants[o + 1],
             pz = z + plants[o + 2];
@@ -174,7 +175,7 @@ export function createWheatWeeds(
             near[Math.floor(plants[o + 7])].add(plants, o, px, py, pz);
         }
       }
-      if (stale) far.show(at, extent + WHEAT_TILE_METERS + top);
+      if (stale) far.show(at, extent + CROP_TILE_METERS + top);
       for (const planted of near) planted.show(at, reach + top);
       return true;
     },

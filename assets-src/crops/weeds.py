@@ -1,8 +1,8 @@
 """Flowering weeds of the old cornfields: common poppy, cornflower and corncockle, at their real size.
 
 Every plant is modelled once. Beside the camera the model itself is drawn; further off a few upright pictures of it,
-which `sprites` lists for the wheat's atlas, so both show the same plant (src/city3d/three/wheatWeeds.ts).
-Sizes are from floras (docs/plan/ce-meshless-wheat-field.md §2). Metres, z up.
+which `sprites` lists for the wheat's atlas, so both show the same plant (src/city3d/three/cropWeeds.ts).
+Sizes are from floras (docs/plan/ce-meshless-crop-fields.md §2). Metres, z up.
 """
 
 import math
@@ -460,7 +460,7 @@ def cockle_seed(p):
     cockle_leaves(p, main, ((1.2, 0.77, 0.08),))
 
 
-# The order is the `weeds` list of the manifest; src/city3d/three/wheatFieldPlan.ts picks among a kind's plants.
+# The order is the `weeds` list of the manifest; src/city3d/three/cropFieldPlan.ts picks among a kind's plants.
 PLANTS = (
     ("poppy", "open", poppy_open),
     ("poppy", "wide", poppy_wide),
