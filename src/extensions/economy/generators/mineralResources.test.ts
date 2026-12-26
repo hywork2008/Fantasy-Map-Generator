@@ -284,6 +284,47 @@ describe("MineralResourcesModule", () => {
     ).toBe(true);
   });
 
+  it("adds mines in iron-bearing rock until the States' ore meets the people's use (iron-price-europe-20261226.md §4)", () => {
+    const { cells } = worldContext.pack;
+    const saved = { rate: worldContext.populationRate, urbanization: worldContext.urbanization };
+    // The upper half of the cells is claimed.
+    cells.state = Uint16Array.from(cells.i, cell => (cell < 120 ? 0 : 1)) as typeof cells.state;
+    const generate = (people: number) => {
+      cells.pop = Float32Array.from(cells.i, () => people / cells.i.length / 1000) as typeof cells.pop;
+      MineralResources.generate();
+      return structuredClone(getMineralDeposits());
+    };
+    const known = (deposits: MineralDeposit[]) =>
+      deposits
+        .filter(deposit => deposit.depth !== "deep" && deposit.cell >= 120)
+        .flatMap(deposit => deposit.yields)
+        .reduce((sum, y) => (y.commodity === "iron" ? sum + y.annualCapacityTons : sum), 0);
+    try {
+      worldContext.populationRate = 1000;
+      worldContext.urbanization = 1;
+      const drawn = generate(0);
+      const people = ((known(drawn) + 2000) / ECONOMY_REGION_DATA.europe1300.ironOreKgPerPerson!) * 1000;
+      const topped = generate(people);
+      const target = known(drawn) + 2000;
+      expect(Math.abs(known(topped) - target)).toBeLessThanOrEqual(180);
+
+      const key = (deposit: MineralDeposit) => `${deposit.type}:${deposit.cell}`;
+      const before = new Set(drawn.map(key));
+      const added = topped.filter(deposit => !before.has(key(deposit)));
+      expect(added.length).toBeGreaterThan(2);
+      const rocks = new Map(getMineralGeologicalProvinces().flatMap(p => p.cells.map(cell => [cell, p.kind])));
+      for (const deposit of added.filter(d => d.type === "skarn")) expect(rocks.get(deposit.cell)).toBe("orogen");
+      for (const deposit of added.filter(d => d.type === "bandedIron")) expect(rocks.get(deposit.cell)).toBe("shield");
+      expect(new Set(topped.map(deposit => deposit.cell)).size).toBe(topped.length);
+
+      // A map whose drawn iron is enough stays as drawn.
+      expect(generate(1000).map(key)).toEqual(drawn.map(key));
+    } finally {
+      worldContext.populationRate = saved.rate;
+      worldContext.urbanization = saved.urbanization;
+    }
+  });
+
   it("puts Japan's iron in its known sand districts alone, leaving the other metals as drawn (iron-production-japan.md §3)", () => {
     const { west, east, south, north } = JAPAN_ISLANDS_REGION;
     const [columns, rows] = [40, 40];

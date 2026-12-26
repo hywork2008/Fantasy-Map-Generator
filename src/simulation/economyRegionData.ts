@@ -83,6 +83,11 @@ export interface EconomyRegionData {
    */
   readonly ironSandOreTons?: number;
   /**
+   * Iron ore a person a year a new map's mines can dig in all; the generator adds mines up to it, wherever the rock
+   * bears them (mineralResources.ts `topUpIronToPeople`). Absent = the geology's draw alone.
+   */
+  readonly ironOreKgPerPerson?: number;
+  /**
    * Goods priced each month from their stock against the demand, no sale moving them (marketPricing.ts
    * `isPricedByStock`). Any other good rises by 1% of its value with every unit sold, whatever the stock.
    */
@@ -159,7 +164,13 @@ const NOT_USED = {
 } as const satisfies NeedOverride;
 
 export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyRegionData>> = {
-  europe1300: { marketSettings: {}, needs: {} },
+  europe1300: {
+    marketSettings: {},
+    needs: {},
+    // 0.2 kg of iron a head at a yield of 0.8: England about 1300 made 0.17-0.22 kg and imported more
+    // (docs/analytics/iron-price-europe-20261226.md §4).
+    ironOreKgPerPerson: 0.25
+  },
   japanSengoku: {
     marketSettings: {
       townBreadDietShare: 0,

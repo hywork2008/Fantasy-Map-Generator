@@ -27,6 +27,7 @@ import { Markets } from "./markets-generator";
 import type { TradeRouteSegment } from "./marketTypes";
 import {
   getMinedGoodName,
+  INITIAL_OPERATION_ACCESSIBILITY,
   type MineOperation,
   type MineralCommodity,
   type MineralDeposit,
@@ -42,7 +43,6 @@ import { getRouteFreightModeFactor, getTransportCost } from "./tradeOpportunityE
 import { getRouteDistanceKm } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 
-const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const PROSPECTING_ACCESSIBILITY = 0.35;
 /** How much toolsInvestmentStock=1 (IndustrialTechInvestment) raises extractionFactor. */
 const MINE_TECH_BONUS_MAX = 0.3;
