@@ -167,9 +167,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
   europe1300: {
     marketSettings: {},
     needs: {},
-    // 0.2 kg of iron a head at a yield of 0.8: England about 1300 made 0.17-0.22 kg and imported more
-    // (docs/analytics/iron-price-europe-20261226.md §4).
-    ironOreKgPerPerson: 0.25
+    // 0.2 kg of iron a head at a yield of 0.8, from mines that dig about 0.78 of what they could: England about 1300
+    // made 0.17-0.22 kg and imported more (docs/analytics/iron-price-europe-20261226.md §4, iron-price-2104-20261227.md §9).
+    ironOreKgPerPerson: 0.32
   },
   japanSengoku: {
     marketSettings: {
