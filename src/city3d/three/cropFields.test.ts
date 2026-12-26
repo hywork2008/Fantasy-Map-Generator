@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import type { CropAssets, GroundAssets } from "./cropAssets";
-import { createCropFields, cropTileLimit } from "./cropFields";
+import { createCropFields, cropSunk, cropTileLimit } from "./cropFields";
 
 const { loadCropAssets, loadGroundAssets } = vi.hoisted(() => ({ loadCropAssets: vi.fn(), loadGroundAssets: vi.fn() }));
 vi.mock("./cropAssets", () => ({ loadCropAssets, loadGroundAssets }));
@@ -10,7 +10,9 @@ vi.mock("./cropAssets", () => ({ loadCropAssets, loadGroundAssets }));
 let load: PromiseWithResolvers<CropAssets>;
 let assets: CropAssets;
 let ground: GroundAssets;
+let sunk: { value: number };
 beforeEach(() => {
+  sunk = { value: 0 };
   load = Promise.withResolvers<CropAssets>();
   loadCropAssets.mockReset().mockImplementation(() => load.promise);
   const texture = () => new THREE.Texture();
@@ -22,6 +24,7 @@ beforeEach(() => {
     createMaterials: () => {
       const material = () => new THREE.MeshBasicMaterial();
       return {
+        sunk,
         cards: material(),
         stand: material(),
         weeds: material(),
@@ -225,4 +228,38 @@ it("draws the fallow and the headlands' grass in place of their flat surfaces, a
   // The scene owns the borrowed geometry.
   expect(freed).not.toHaveBeenCalled();
   expect(ground.users).toBe(0);
+});
+
+it("sinks the canopy below a camera that comes down into the crop, and leaves it alone from outside and above", async () => {
+  for (const height of [0.8, 0.9, 1.25, 1.6]) {
+    // The canopy lies up to half a metre under the ears' and never nearer to the soil than 0.35 m (cropMaterials.ts).
+    const rise = height - 0.15,
+      canopy = rise - Math.min(0.5, rise - 0.35);
+    let last = 1;
+    for (let eye = 0.3; eye < height + 1; eye += 0.02) {
+      const share = cropSunk(height, eye, 5);
+      expect(canopy * (1 - share)).toBeLessThan(eye);
+      expect(share).toBeLessThanOrEqual(last);
+      expect(last - share).toBeLessThan(0.08);
+      last = share;
+    }
+    expect(cropSunk(height, height / 2, 5)).toBe(1);
+    expect(cropSunk(height, height + 0.15, 5)).toBe(0);
+    // The camera sees nothing nearer than a metre: that far outside it looks past the crop's side already.
+    expect(cropSunk(height, height / 2, -1)).toBe(1);
+    expect(cropSunk(height, height / 2, -1.7)).toBe(0);
+  }
+  const fields = field();
+  fields.update(camera(0, 1.7, 0));
+  load.resolve(assets);
+  await load.promise;
+  const at = (x: number, y: number) => {
+    settle(fields, camera(x, y, 0));
+    return sunk.value;
+  };
+  expect(at(0, 1)).toBe(1);
+  expect(at(0, 3)).toBe(0);
+  expect(at(403, 1)).toBe(0);
+  expect(at(396, 0.8)).toBe(1);
+  fields.dispose();
 });

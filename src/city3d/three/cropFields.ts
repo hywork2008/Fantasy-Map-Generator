@@ -4,6 +4,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { type CropAssets, type GroundAssets, loadCropAssets, loadGroundAssets } from "./cropAssets";
 import {
+  CLUMP_ATTRIBUTES,
   CLUMP_FLOATS,
   CROP_FADE,
   CROP_TILE_METERS,
@@ -14,6 +15,7 @@ import {
   cropTileRoom,
   GROUND_PLANT_FADE,
   planCrop,
+  SIDE_PUSH,
   STAND_FADE,
   STAND_TILE_METERS,
   WEED_FLOATS,
@@ -21,7 +23,7 @@ import {
 } from "./cropFieldPlan";
 import { type CropHabit, type CropKind, cropHabit, FALLOW_HABIT, type FieldKind, HEADLAND_HABIT } from "./cropPeriod";
 import { type CropWeeds, createCropWeeds, instanced, weedSpriteGeometry } from "./cropWeeds";
-import { planHeadland } from "./headlandPlan";
+import { insideAny, planHeadland } from "./headlandPlan";
 
 /** A tile's clumps reach this far over its sides, further where straw goes down, and over the crop's mean height. */
 const CLUMP_REACH = { standing: 1.2, lodged: 1.8 } as const;
@@ -33,8 +35,25 @@ const NEW_TILES_PER_FRAME = 6;
 
 /** The soil under a crop is drawn while the camera is this near to a bundle of its strips: further off the crop hides it. */
 const FLOOR_RANGE = 60;
-/** The fallow's ridges run out at the level of the flat field, just over it. */
+/** The soil's ridges run out at the level of the flat field, just over it. */
 const SOIL_LIFT = 0.02;
+/** What lies beside a crop's edge is looked up this far out. */
+const BEYOND = 0.3;
+/** The soil under a crop ends behind its side, or a line of it would show along the grass. */
+const SOIL_INSET = SIDE_PUSH + 0.06;
+
+/**
+ * A camera down in the crop looks under the canopy. It sinks while the camera comes down from just over the ears to
+ * `low` of the crop's height, and before the camera, which draws nothing nearer than a metre, comes in from the side.
+ */
+const SUNK = { over: 0.1, low: 0.6, outside: { start: 1.6, end: 1 } } as const;
+const ease = (from: number, to: number, at: number) => {
+  const t = Math.max(0, Math.min(1, (at - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+/** How far the canopy has sunk, 0..1, for a camera this high over the soil and this far inside the crop's edge. */
+export const cropSunk = (height: number, eye: number, inside: number): number =>
+  (1 - ease(height * SUNK.low, height + SUNK.over, eye)) * ease(-SUNK.outside.start, -SUNK.outside.end, inside);
 
 /** The two pieces, each in squares of its own size within its own range. */
 const PIECES = {
@@ -97,6 +116,8 @@ export function createCropFields(
     weediness?: (strip: number) => number;
     /** The arable the headlands are part of; `furlongs` are then all the strips on it. */
     arable?: readonly VectorPolygon[];
+    /** Every strip of the arable, whatever it bears: a crop's soil ends at its stalks where none of them lies beyond. */
+    ploughed?: readonly VectorPolygon[];
     /** Depth offset units of the flat surfaces it takes the place of, when they are drawn with one. */
     groundOffset?: number;
     /** Asks for a frame once there is more to draw. */
@@ -128,7 +149,8 @@ export function createCropFields(
     plan: CropPlan | undefined,
     turf: THREE.Material | undefined,
     weedPieces: THREE.BufferGeometry[] = [],
-    weeds: CropWeeds | undefined;
+    weeds: CropWeeds | undefined,
+    sunk: { value: number } | undefined;
   const pieces: Partial<Record<PieceName, { geometry: THREE.BufferGeometry; material: THREE.Material }>> = {},
     used: { textures: Record<string, THREE.Texture>; users: number }[] = [];
   const use = (assets: (typeof used)[number]) => {
@@ -182,7 +204,8 @@ export function createCropFields(
 
   const showCrop = (crop: CropKind, assets: CropAssets) => {
     use(assets);
-    const made = assets.createMaterials(habit, options.groundOffset);
+    const { sunk: sinking, ...made } = assets.createMaterials(habit, options.groundOffset);
+    sunk = sinking;
     materials.push(...(Object.values(made) as THREE.Material[]));
     pieces.cards = { geometry: assets.cards.clone(), material: made.cards };
     pieces.stand = { geometry: assets.stand.clone(), material: made.stand };
@@ -225,11 +248,22 @@ export function createCropFields(
       { position, push, crop } = canopy,
       down = [...position],
       ways = [...push],
-      strips = [...crop];
+      strips = [...crop],
+      ploughed = bare || !options.ploughed ? () => true : insideAny(options.ploughed);
     for (let i = 0; i < push.length / 4; i++) {
-      down[i * 3 + 1] += bare ? SOIL_LIFT : -push[i * 4 + 3];
+      down[i * 3 + 1] += SOIL_LIFT - (bare ? 0 : push[i * 4 + 3]);
       // At an open edge the light comes in from the side.
-      const open = push[i * 4] || push[i * 4 + 1] ? 1 : 0;
+      const [inX, inZ] = [push[i * 4], push[i * 4 + 1]],
+        open = inX || inZ ? 1 : 0;
+      if (open) {
+        const reach = BEYOND / Math.hypot(inX, inZ),
+          x = position[i * 3] - inX * reach + options.origin[0],
+          y = options.origin[1] - position[i * 3 + 2] + inZ * reach;
+        if (!ploughed(x, y)) {
+          down[i * 3] += inX * SOIL_INSET;
+          down[i * 3 + 2] += inZ * SOIL_INSET;
+        }
+      }
       ways.splice(i * 4, 4, cos, sin, push[i * 4 + 2], open);
       if (bare) strips[i * 4 + 3] += 0.99 * (options.weediness?.(crop[i * 4 + 3]) ?? 1);
       else strips.splice(i * 4, 3, 1, 1, 1);
@@ -273,7 +307,7 @@ export function createCropFields(
   /** Soil at the feet of a crop that stands already. */
   const showFloor = (assets: GroundAssets) => {
     use(assets);
-    const { floor, ...others } = assets.createMaterials();
+    const { floor, ...others } = assets.createMaterials(options.groundOffset);
     for (const material of Object.values(others) as THREE.Material[]) material.dispose();
     materials.push(floor);
     for (const surface of plan!.surfaces) {
@@ -328,7 +362,7 @@ export function createCropFields(
         new Float32Array(cropTileRoom(layer.meters) * CLUMP_FLOATS),
         CLUMP_FLOATS
       ),
-      geometry = instanced(piece.geometry, buffer, ["clumpPlace", "clumpShape", "clumpTint"]);
+      geometry = instanced(piece.geometry, buffer, CLUMP_ATTRIBUTES);
     geometry.boundingBox = new THREE.Box3();
     geometry.boundingSphere = new THREE.Sphere();
     return { ...blank, buffer, mesh: addMesh(geometry, piece.material, `${kind}-${layer.piece}`) };
@@ -395,6 +429,12 @@ export function createCropFields(
         px = local.x + options.origin[0],
         py = options.origin[1] - local.z;
       let changed = false;
+      if (sunk) {
+        const here = plan!.standingAt(px, py),
+          next = here ? cropSunk(habit.height, local.y - here.soil, here.inside) : 0;
+        changed = next !== sunk.value;
+        sunk.value = next;
+      }
       for (const mesh of floors) {
         const { center, radius } = mesh.geometry.boundingSphere!,
           near = center.distanceTo(local) < radius + FLOOR_RANGE;

@@ -11,7 +11,7 @@ import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { fallowGreenness } from "@/city3d/three/springCrops";
 import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
-import { groundOffsetUnits, type SceneContext, type VectorSceneLayer } from "./sceneContext";
+import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
 /** The single trees of the landscape. */
 export function addLandscapeTrees(ctx: SceneContext): void {
@@ -74,7 +74,9 @@ const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
  */
 export function addOpenFields(ctx: SceneContext): () => void {
   const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx,
-    covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [];
+    covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [],
+    fields = data.openFields,
+    ploughed = [data.wheat ?? [], ...SPRING_CROPS.map(crop => fields?.spring[crop] ?? []), fields?.fallow ?? []].flat();
   if (!drawsOn) return () => {};
   const add = (
     kind: FieldKind,
@@ -84,35 +86,36 @@ export function addOpenFields(ctx: SceneContext): () => void {
     arable?: readonly VectorPolygon[]
   ) => {
     const tints = TINTS[kind],
-      { cover } = layer(kind, [furlongs, habit, arable, onRelief ? data.revision : 0], () => {
-        const fields = createCropFields(kind, furlongs, {
+      { cover } = layer(kind, [furlongs, habit, arable, fields, onRelief ? data.revision : 0], () => {
+        const made = createCropFields(kind, furlongs, {
           tintOf: strip => tints[(strip * 7 + ((strip * strip) % 5)) % tints.length],
-          heightAt: onRelief?.heightAt,
+          // On the ground surfaces it stands among, which would cover its soil otherwise.
+          heightAt: onRelief && (point => onRelief.heightAt(point) + RELIEF_LIFT_METERS),
           groundOffset: onRelief ? groundOffsetUnits(arable ? ARABLE_ELEVATION_METERS : FURLONG_ELEVATION_METERS) : 0,
           origin: data.center,
           datum,
           habit,
           weediness: fallowGreenness,
           arable,
+          ploughed: ploughed.flatMap(f => f.strips),
           onLoaded: onPartsLoaded
         });
         return {
-          object: fields.group,
-          dispose: () => fields.dispose(),
-          cameraUpdate: camera => fields.update(camera),
-          cover: flat => fields.cover(flat)
+          object: made.group,
+          dispose: () => made.dispose(),
+          cameraUpdate: camera => made.update(camera),
+          cover: flat => made.cover(flat)
         };
       });
     if (cover) covers.push({ roles, cover });
   };
   if (data.wheat?.length) add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
-  if (data.openFields) {
-    const { spring, fallow, arable } = data.openFields;
+  if (fields) {
+    const { spring, fallow, arable } = fields;
     for (const crop of SPRING_CROPS)
       if (spring[crop]) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
     if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
-    const all = [data.wheat ?? [], ...SPRING_CROPS.map(crop => spring[crop] ?? []), fallow].flat();
-    add("headland", all, [ARABLE_ROLE], undefined, arable);
+    add("headland", ploughed, [ARABLE_ROLE], undefined, arable);
   }
   return () => {
     for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));

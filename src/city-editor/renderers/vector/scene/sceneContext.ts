@@ -132,9 +132,12 @@ export interface SceneContext {
   layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
 }
 
+/** How far the ground surfaces ride over the ground lattice on relief. */
+export const RELIEF_LIFT_METERS = 0.12;
+
 /**
  * Depth offset of a ground surface on relief. Stacked surfaces (land use, then furlongs, yards…) keep their plan order by
- * their elevation; all ride 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
+ * their elevation; all ride RELIEF_LIFT_METERS over the coarser ground lattice, whose chords would otherwise poke through them.
  */
 export const groundOffsetUnits = (order: number) => -4 - Math.round(order * 1000);
 

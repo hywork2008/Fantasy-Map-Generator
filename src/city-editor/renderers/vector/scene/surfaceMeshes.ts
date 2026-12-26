@@ -11,7 +11,7 @@ import { projectTerrainGeometry } from "../terrainGeometry";
 import { villageWorkshop3d } from "../villageHouses";
 import { type ModelHeights, placeBuildingModel, type SideNeighbours } from "./placedModels";
 import { createSceneBuildings, type SceneBuildings } from "./sceneBuildings";
-import type { SceneContext } from "./sceneContext";
+import { RELIEF_LIFT_METERS, type SceneContext } from "./sceneContext";
 import { appendHousePrism, elevatedGeometry, shape } from "./sceneGeometry";
 
 /** House prisms are batched by tile, so a pick ray rejects most houses by bounding sphere. */
@@ -191,7 +191,9 @@ function addSurfaceMeshes(ctx: SceneContext, surface: VectorRenderSurface, hidde
     if (hidden) mesh.visible = false;
     mesh.position.y = surface.elevations
       ? 0
-      : surface.elevationMeters - (surface.heightAt ? 0 : datum) + (surface.heightAt && data.ground ? 0.12 : 0);
+      : surface.elevationMeters -
+        (surface.heightAt ? 0 : datum) +
+        (surface.heightAt && data.ground ? RELIEF_LIFT_METERS : 0);
     mesh.userData = {
       id: surface.id,
       kind: surface.kind,

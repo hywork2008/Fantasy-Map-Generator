@@ -33,8 +33,11 @@ const EDGE_ROW_INSET = 0.36;
 /** Room for a square's clumps: its grid, and the rows of the edges that cross it. */
 export const cropTileRoom = (meters: number) =>
   Math.round(meters / CLUMP_METERS) ** 2 + Math.ceil((meters * 4) / EDGE_CLUMP_METERS);
-/** Floats per clump: place and turn, size and lean, tint and a random number. */
-export const CLUMP_FLOATS = 12;
+/** Floats per clump: place and turn, size and lean, tint, and the soil's slope towards local +x and +z. */
+export const CLUMP_ATTRIBUTES = { clumpPlace: 4, clumpShape: 4, clumpTint: 3, clumpSlope: 2 } as const;
+export const CLUMP_FLOATS = Object.values(CLUMP_ATTRIBUTES).reduce((n, size) => n + size, 0);
+/** Beside the camera the crop's side stands this far back from the strip's edge, among its outermost stalks. */
+export const SIDE_PUSH = 0.14;
 /** Room for a CROP_TILE_METERS square's weeds, and floats per plant: place and turn, height, lean and WEED_PLANTS number + tone. */
 export const WEED_ROOM = 1024;
 export const WEED_FLOATS = 8;
@@ -116,10 +119,14 @@ const RIDGE_METERS = 0.38;
 const FULL_RIDGE_WIDTH = 5;
 /** The wet furrow bears a shorter crop. */
 const FURROW_LOSS = 0.16;
+/** Where a strip ends in a point its facets can be steep; a clump leans its feet no further than this. */
+const STEEPEST = 0.6;
 /** The ridge runs out this far from the bundle's edge. */
 const RIDGE_TAPER = 2.5;
 /** No clump is rooted nearer to the bundle's edge. */
 const EDGE_CLEARANCE = 0.2;
+/** How far outside the crop `standingAt` still tells of it. */
+const NEARBY = 2;
 /** Longest side of the canopy's facets along the strip, and of a side's panel. */
 const CANOPY_STEP = 5;
 const SIDE_STEP = 2.4;
@@ -137,6 +144,11 @@ interface Column {
   low1: number;
   high0: number;
   high1: number;
+}
+/** The soil's facets on a column: where it is cut along the strip, 0..1, and the height of each cut's points ACROSS. */
+interface SoilFacets {
+  along: number[];
+  heights: number[];
 }
 type Edge = [ax: number, ay: number, bx: number, by: number];
 interface Strip {
@@ -359,6 +371,8 @@ export interface CropSurface {
 
 export interface CropPlan {
   surfaces: CropSurface[];
+  /** How far inside the crop's outer edge a point is (negative outside), and the soil there; none far from the crop. */
+  standingAt(x: number, y: number): { inside: number; soil: number } | undefined;
   /** Whether the square of side `meters` may hold any of the crop. */
   hasTile(ix: number, iy: number, meters: number): boolean;
   /** Writes a square's clumps about its centre and returns their number and heights; `out` has `cropTileRoom`. */
@@ -448,6 +462,50 @@ export function planCrop(
     }
     return out;
   };
+  const facets = new Map<Column, SoilFacets>();
+  /**
+   * The soil as it is drawn, whose facets cut the ridge's round back: height over `datum`, and slope towards +x and +y.
+   * Feet set on the round ridge itself would hang over it.
+   */
+  const soilAt = (strip: Strip, x: number, y: number): { height: number; slope: Point } | undefined => {
+    const u = x * strip.cos + y * strip.sin,
+      v = -x * strip.sin + y * strip.cos;
+    for (const c of strip.columns) {
+      if (u < c.u0 || u > c.u1) continue;
+      const lowAt = (s: number) => c.low0 + (c.low1 - c.low0) * s,
+        widthAt = (s: number) => c.high0 + (c.high1 - c.high0) * s - lowAt(s),
+        s = (u - c.u0) / (c.u1 - c.u0),
+        t = (v - lowAt(s)) / Math.max(1e-6, widthAt(s));
+      if (t < -1e-6 || t > 1 + 1e-6) continue;
+      const { along, heights } = facets.get(c)!,
+        next = (stops: readonly number[], at: number) => {
+          const k = stops.findIndex(stop => stop >= at);
+          return Math.max(1, k < 0 ? stops.length - 1 : k);
+        };
+      const i = next(along, s),
+        k = next(ACROSS, t);
+      const corner = (di: number, dk: number) => {
+        const cut = along[i - di];
+        return [
+          c.u0 + (c.u1 - c.u0) * cut,
+          lowAt(cut) + widthAt(cut) * ACROSS[k - dk],
+          heights[(i - di) * ACROSS.length + k - dk]
+        ] as const;
+      };
+      // The two facets of a quad meet along the line from its first corner to the last, as in the canopy's index.
+      const [au, av, ah] = corner(1, 1),
+        [bu, bv, bh] = corner(0, 0),
+        [cu, cv, ch] = (bu - au) * (v - av) - (bv - av) * (u - au) < 0 ? corner(0, 1) : corner(1, 0);
+      const area = (bu - au) * (cv - av) - (bv - av) * (cu - au);
+      if (Math.abs(area) < 1e-6) return { height: ah, slope: [0, 0] };
+      const du = ((bh - ah) * (cv - av) - (ch - ah) * (bv - av)) / area,
+        dv = ((ch - ah) * (bu - au) - (bh - ah) * (cu - au)) / area;
+      return {
+        height: ah + du * (u - au) + dv * (v - av),
+        slope: [du * strip.cos - dv * strip.sin, du * strip.sin + dv * strip.cos]
+      };
+    }
+  };
   const sideTop = habit.height + SIDE_RISE;
   const surfaces = furlongs.map(
     (_, furlong): CropSurface => ({
@@ -464,7 +522,9 @@ export function planCrop(
     for (const c of strip.columns) {
       const along = canopyStations(strip, c),
         steps = along.length - 1,
-        base = canopy.position.length / 3;
+        base = canopy.position.length / 3,
+        heights: number[] = [];
+      facets.set(c, { along, heights });
       for (const s of along) {
         const u = c.u0 + (c.u1 - c.u0) * s,
           low = c.low0 + (c.low1 - c.low0) * s,
@@ -476,6 +536,7 @@ export function planCrop(
             open = openDistance(strip, x, y),
             { ridge, height } = crop(strip, x, y, open),
             rise = Math.max(0, habit.height - CANOPY_DEPTH) * height;
+          heights.push(groundAt(x, y) + ridge - datum);
           canopy.push.push(...(open < 0.05 ? inward(strip, x, y) : [0, 0]), 1 - (2 * t - 1) ** 2, rise);
           canopy.position.push(...local(x, y, groundAt(x, y) + ridge + rise));
           canopy.crop.push(...tint, strip.serial);
@@ -532,6 +593,25 @@ export function planCrop(
   return {
     surfaces,
     tileGround,
+    standingAt(x, y) {
+      let best: { inside: number; soil: number } | undefined;
+      const beside = new Set<Strip>();
+      for (const dx of [-NEARBY, NEARBY])
+        for (const dy of [-NEARBY, NEARBY])
+          for (const strip of stripsAt(
+            Math.floor((x + dx) / CROP_TILE_METERS),
+            Math.floor((y + dy) / CROP_TILE_METERS),
+            CROP_TILE_METERS
+          ) ?? [])
+            beside.add(strip);
+      for (const strip of beside) {
+        if (contains(strip, x, y))
+          return { inside: openDistance(strip, x, y), soil: soilAt(strip, x, y)?.height ?? groundAt(x, y) - datum };
+        const inside = -openDistance(strip, x, y);
+        if (inside > -NEARBY && !(best && best.inside >= inside)) best = { inside, soil: groundAt(x, y) - datum };
+      }
+      return best;
+    },
     hasTile: (ix, iy, meters) => !!stripsAt(ix, iy, meters),
     fillTile(ix, iy, meters, out) {
       const here = stripsAt(ix, iy, meters) ?? [],
@@ -545,9 +625,11 @@ export function planCrop(
       /** `hx`, `hy`: what the clump's random numbers hang on, so that both sizes of square draw the same clump. */
       const add = (strip: Strip, x: number, y: number, open: number, hx: number, hy: number) => {
         const { ridge, height, down } = crop(strip, x, y, open),
+          soil = soilAt(strip, x, y),
           tone = 0.9 + 0.2 * cropHash(hx, hy, 13),
           tint = tintOf(strip.serial),
-          bottom = groundAt(x, y) + ridge - datum - ground;
+          bottom = (soil?.height ?? groundAt(x, y) + ridge - datum) - ground,
+          steep = (slope: number) => Math.max(-STEEPEST, Math.min(STEEPEST, slope));
         low = Math.min(low, bottom);
         high = Math.max(high, bottom);
         // Wind and rain comb the crop the same way over some metres; single clumps differ a little.
@@ -568,7 +650,8 @@ export function planCrop(
         out[o + 8] = tint[0] * tone;
         out[o + 9] = tint[1] * tone;
         out[o + 10] = tint[2] * tone;
-        out[o + 11] = cropHash(hx, hy, 17);
+        out[o + 11] = steep(soil?.slope[0] ?? 0);
+        out[o + 12] = -steep(soil?.slope[1] ?? 0);
       };
       const cells = Math.round(meters / CLUMP_METERS);
       for (let i = 0; i < cells; i++)
@@ -645,7 +728,7 @@ export function planCrop(
           i++;
         const o = count++ * WEED_FLOATS;
         out[o] = x - cx;
-        out[o + 1] = groundAt(x, y) + ridge - datum - ground;
+        out[o + 1] = (soilAt(strip, x, y)?.height ?? groundAt(x, y) + ridge - datum) - ground;
         out[o + 2] = cy - y;
         out[o + 3] = cropHash(gx, gy, 34) * Math.PI * 2;
         out[o + 4] = Math.min(

@@ -21,7 +21,7 @@ const BAND_METERS = 4;
 type Edge = readonly [ax: number, ay: number, bx: number, by: number];
 
 /** Whether a point lies in one of many polygons that do not overlap (their shared edges count twice, so not at all). */
-function insideAny(polygons: readonly VectorPolygon[]): (x: number, y: number) => boolean {
+export function insideAny(polygons: readonly VectorPolygon[]): (x: number, y: number) => boolean {
   const bands = new Map<number, Edge[]>();
   for (const { outer, holes } of polygons)
     for (const ring of [outer, ...holes])
@@ -70,6 +70,7 @@ export function planHeadland(
     groundAt((ix + 0.5) * meters, (iy + 0.5) * meters) - datum;
   return {
     surfaces: [],
+    standingAt: () => undefined,
     tileGround,
     hasTile: (ix, iy, meters) => meters === CROP_TILE_METERS && tiles.has(cropTileKey(ix, iy)),
     fillTile: (ix, iy, meters) => ({ count: 0, low: 0, high: 0, ground: tileGround(ix, iy, meters) }),

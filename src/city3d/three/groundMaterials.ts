@@ -31,6 +31,10 @@ const RELIEF = { soil: 0.16, turf: 0.1 } as const;
 const GAIN = { soil: 2.6, turf: 3.1, clods: 1.6 } as const;
 /** Light left on the soil among standing corn, and at its open edge. */
 const UNDER_CORN = { deep: 0.5, edge: 0.8 } as const;
+/** Height a crop's soil gains with the distance on relief: a share of it, and the most in metres, under every canopy. */
+const FLOOR_LIFT = { share: 0.01, most: 0.3 } as const;
+/** What the soil's mean colour is multiplied by among standing corn. */
+export const SOIL_UNDER_CORN = GAIN.soil * UNDER_CORN.deep;
 const AIRY = { start: 50, end: 500, tint: [1.22, 1.24, 1.3] } as const;
 /** Trodden soil shows through the headland's grass where the coarse patches are thinnest. */
 const BARE = { from: 0.2, to: 0.36, most: 0.55 } as const;
@@ -112,6 +116,12 @@ export function groundMaterials(
       fine = texture(maps.soil, at),
       crown = varying(push.z);
     if (under) {
+      // The flat surfaces' depth offset would cover it, and one of its own would draw facets seen edge-on through the
+      // stalks: the further off, the higher it lies among them.
+      if (groundOffset) {
+        const distance = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz.sub(cameraPosition).length();
+        material.positionNode = positionGeometry.add(vec3(0, distance.mul(FLOOR_LIFT.share).min(FLOOR_LIFT.most), 0));
+      }
       const straw = varying(crop.xyz),
         light = mix(float(UNDER_CORN.deep), float(UNDER_CORN.edge), varying(push.w));
       material.colorNode = fine.rgb.mul(straw).mul(light).mul(GAIN.soil);
@@ -162,7 +172,7 @@ export function groundMaterials(
   {
     const place = attribute<"vec4">("clumpPlace", "vec4"),
       shape = attribute<"vec4">("clumpShape", "vec4"),
-      tint = attribute<"vec4">("clumpTint", "vec4"),
+      tint = attribute<"vec3">("clumpTint", "vec3"),
       c = cos(place.w),
       s = sin(place.w),
       turn = (p: Node<"vec3">) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s))),
@@ -171,7 +181,7 @@ export function groundMaterials(
       p = turn(positionGeometry).mul(grown.mul(shape.x));
     clods.positionNode = place.xyz.add(p);
     clods.normalNode = normalize(varying(transformNormalToView(turn(normalGeometry))));
-    clods.colorNode = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(tint.xyz).mul(GAIN.clods);
+    clods.colorNode = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(tint).mul(GAIN.clods);
   }
 
   const weed = (model: boolean) =>

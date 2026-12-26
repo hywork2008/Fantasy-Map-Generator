@@ -234,3 +234,37 @@ it("lays a small part of the tall straw flat, away from the edges, and none of t
   expect(share).toBeLessThan(0.05);
   expect(fallen(WHEAT_BY_PERIOD.rocketryEra)).toBe(0);
 });
+
+it("roots every clump on the facets the soil is drawn with, and gives it their slope", () => {
+  const hill = plan(([x, y]) => 20 + 3 * Math.sin(x / 25) + y * 0.08),
+    { position, push, index } = hill.surfaces[0].canopy;
+  // The soil's mesh is the canopy's, let down by the crop's height.
+  const facets = Array.from({ length: index.length / 3 }, (_, t) =>
+    [0, 1, 2].map(k => {
+      const i = index[t * 3 + k];
+      return [position[i * 3], -position[i * 3 + 2], position[i * 3 + 1] - push[i * 4 + 3]];
+    })
+  );
+  const roots = clumps(CROP_TILE_METERS, hill);
+  let checked = 0;
+  for (const root of roots.filter((_, i) => i % 7 === 0)) {
+    const [x, y, h] = root,
+      [slopeX, slopeZ] = root.slice(-2);
+    for (const [a, b, c] of facets) {
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (area < 0.01) continue;
+      const heightAt = (px: number, py: number) => {
+        const s = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / area,
+          t = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / area;
+        return { within: s > 0.01 && t > 0.01 && s + t < 0.99, height: a[2] + s * (b[2] - a[2]) + t * (c[2] - a[2]) };
+      };
+      const here = heightAt(x, y);
+      if (!here.within) continue;
+      checked++;
+      expect(h).toBeCloseTo(here.height, 3);
+      expect(slopeX).toBeCloseTo(heightAt(x + 1, y).height - here.height, 3);
+      expect(slopeZ).toBeCloseTo(heightAt(x, y - 1).height - here.height, 3);
+    }
+  }
+  expect(checked).toBeGreaterThan(roots.length / 7 / 1.2);
+});

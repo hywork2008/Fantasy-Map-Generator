@@ -17,6 +17,7 @@ import {
   step,
   texture,
   transformNormalToView,
+  uniform,
   uv,
   varying,
   vec2,
@@ -25,9 +26,10 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
-import { CANOPY_DEPTH, CROP_FADE, STAND_FADE } from "./cropFieldPlan";
+import { CANOPY_DEPTH, CROP_FADE, SIDE_PUSH, STAND_FADE } from "./cropFieldPlan";
 import type { CropHabit, CropKind } from "./cropPeriod";
 import { CLUMP_SINK, weedMaterial } from "./cropWeedMaterials";
+import { SOIL_UNDER_CORN } from "./groundMaterials";
 
 /**
  * Beside the camera the canopy's surface lies low among the stalks, dark, and closes the gaps between the clumps; over
@@ -40,11 +42,16 @@ const dropOf = (canopyRise: Node<"float">) => canopyRise.sub(CANOPY_FLOOR).clamp
 /** Camera heights over the crop between which the canopy keeps the share `drop` of its drop. */
 const ABOVE = { start: 2, end: 9, drop: 0.3 } as const;
 const AIRY = { start: 70, end: 600 } as const;
-const SIDE_PUSH = 0.14;
 /** The canopy's rim stands back a little further than the side, or the two would flicker where they meet. */
 const RIM_PUSH = 0.2;
 /** Cards inside the field start this far under the dropped canopy, which hides what is lower. */
 const CARD_FOOT = 0.2;
+/** With the camera down in the crop the canopy lies this far under the soil, and the cards stand on it. */
+const CANOPY_SUNK = 0.05;
+/** How far the normals of the modelled stalks lean to the sky. */
+const STALK_UP = 0.6;
+/** Feet go this far into the soil. */
+const ROOTED = 0.03;
 /**
  * Linear multipliers that bring the three pictures to one brightness: the crop from above is mostly its own shade. `relief`
  * is the canopy picture's mean height, and `airy` carries the crop far away towards the plan's pale colours.
@@ -65,6 +72,8 @@ const LOOKS: Readonly<Record<CropKind, CropLook>> = {
 const GRAZING = 0.35;
 
 export interface CropMaterials {
+  /** How far the canopy has sunk out of the way of a camera down in the crop, 0..1 (`cropSunk`). */
+  sunk: { value: number };
   cards: THREE.Material;
   stand: THREE.Material;
   /** The weeds' pictures, and their models beside the camera, for a crop that has them. */
@@ -85,13 +94,15 @@ export function cropMaterials(
   const info = CROP_ASSET_MANIFEST.crops[kind],
     look = LOOKS[kind],
     // The crop is modelled at its tallest. A shorter one loses the foot of its straw: the ears keep their size.
-    cut = Math.max(0, info.heightMeters - habit.height);
+    cut = Math.max(0, info.heightMeters - habit.height),
+    sunk = uniform(0);
   const farAt = (world: Node<"vec3">) => smoothstep(CROP_FADE.start, CROP_FADE.end, world.sub(cameraPosition).length());
 
   const clump = (stand: boolean) => {
     const place = attribute<"vec4">("clumpPlace", "vec4"),
       shape = attribute<"vec4">("clumpShape", "vec4"),
-      tint = attribute<"vec4">("clumpTint", "vec4"),
+      tint = attribute<"vec3">("clumpTint", "vec3"),
+      slope = attribute<"vec2">("clumpSlope", "vec2"),
       c = cos(place.w),
       s = sin(place.w),
       turn = (p: Node<"vec3">) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
@@ -104,30 +115,38 @@ export function cropMaterials(
         : step(distance, CROP_FADE.end),
       over = shape.y.mul(habit.height - CANOPY_DEPTH),
       // `shape.x` is 1 only inside the field, where the canopy covers the soil.
-      hidden = stand ? float(0) : over.sub(dropOf(over)).sub(CARD_FOOT).max(0).div(shape.y).mul(step(0.999, shape.x)),
+      hidden = stand
+        ? float(0)
+        : over.sub(dropOf(over)).mul(sunk.oneMinus()).sub(CARD_FOOT).max(0).div(shape.y).mul(step(0.999, shape.x)),
       level = p.y.max(hidden.add(cut)),
       rise = level.sub(cut).mul(shape.y).mul(grown),
-      bend = rise.mul(rise).mul(0.75);
+      bend = rise.mul(rise).mul(0.75),
+      side = p.xz.mul(shape.x).mul(grown),
+      // The feet follow the soil's slope, the ears keep their level.
+      foot = dot(side, slope).sub(ROOTED).mul(level.sub(cut).div(habit.height).oneMinus().max(0));
     const material = new MeshLambertNodeMaterial({
       side: THREE.DoubleSide,
       ...(stand ? {} : { alphaTest: 0.38, alphaToCoverage })
     });
     material.positionNode = vec3(
-      place.x.add(p.x.mul(shape.x).mul(grown)).add(shape.z.mul(bend)),
-      place.y.add(rise).sub(far.mul(CLUMP_SINK)),
-      place.z.add(p.z.mul(shape.x).mul(grown)).add(shape.w.mul(bend))
+      place.x.add(side.x).add(shape.z.mul(bend)),
+      place.y.add(rise).add(foot).sub(far.mul(CLUMP_SINK)),
+      place.z.add(side.y).add(shape.w.mul(bend))
     );
     // Both faces of a card take the crop's own normal: a sheet of stalks has no lit front and dark back.
-    material.normalNode = normalize(varying(transformNormalToView(turn(normalGeometry))));
-    const painted = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(tint.xyz);
+    // A modelled leaf is a single sheet: one that hangs, or was wound face down, takes as much of the sky as the stalks.
+    const normal = stand
+      ? vec3(normalGeometry.x, normalGeometry.y.abs().max(STALK_UP), normalGeometry.z)
+      : normalGeometry;
+    material.normalNode = normalize(varying(transformNormalToView(turn(normal))));
+    const painted = attribute<"vec3">("color", "vec3").div(info.colourScale).mul(tint);
     if (stand) material.colorNode = painted;
     else {
       // A foot moved up along the card takes the picture's higher part with it.
       const up = level.sub(p.y).div(info.textures.cards.meters[1]),
         texel = texture(maps.cards, varying(uv().add(vec2(0, up.negate()))));
       material.colorNode = vec4(texel.rgb.mul(painted), 1);
-      // A card's straight foot would show on a slope; the crop's side stands behind it down to the soil.
-      material.opacityNode = texel.a.mul(step(0.08, varying(level.sub(cut))));
+      material.opacityNode = texel.a;
     }
     return material;
   };
@@ -150,7 +169,9 @@ export function cropMaterials(
       ),
       drop = far.oneMinus().mul(above.mul(1 - ABOVE.drop).oneMinus()),
       edge = attribute<"vec4">("push", "vec4"),
-      fall = drop.mul(dropOf(edge.w)),
+      // As the camera comes down through the ears it sinks ahead of it, into the soil: seen from below it would hang in the air.
+      buried = sunk.mul(far.oneMinus()),
+      fall = mix(drop.mul(dropOf(edge.w)), edge.w.add(CANOPY_SUNK), buried),
       // The deeper it lies among the stalks, the darker.
       shown = varying(fall.div(CANOPY_DROP).oneMinus()),
       push = edge.xy.mul(far.oneMinus().mul(RIM_PUSH)),
@@ -177,12 +198,15 @@ export function cropMaterials(
     const airy = varying(
       smoothstep(AIRY.start, AIRY.end, modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz.sub(cameraPosition).length())
     );
-    canopy.colorNode = mix(blended, ears, grazing.mul(grazing).mul(GRAZING))
+    const straw = mix(blended, ears, grazing.mul(grazing).mul(GRAZING))
       .mul(uneven)
       .mul(crop.xyz)
       .mul(look.canopy)
       .mul(mix(vec3(1, 1, 1), vec3(...look.airy), airy))
       .mul(mix(float(0.5), float(1), smoothstep(0, 0.85, shown)));
+    // It goes into the soil in the soil's colour, and stands in for it where the camera cuts the soil off close by.
+    const soil = vec3(...(CROP_ASSET_MANIFEST.ground.textures.soil.meanColour as [number, number, number]));
+    canopy.colorNode = mix(straw, soil.mul(SOIL_UNDER_CORN), varying(smoothstep(0.55, 0.95, buried)));
   }
 
   const sides = new MeshLambertNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.4, alphaToCoverage });
@@ -220,6 +244,7 @@ export function cropMaterials(
       among: habit.height
     });
   return {
+    sunk,
     cards: clump(false),
     stand: clump(true),
     canopy,

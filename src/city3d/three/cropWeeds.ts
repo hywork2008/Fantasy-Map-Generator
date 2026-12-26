@@ -48,17 +48,20 @@ export function weedSpriteGeometry(
   return geometry;
 }
 
-/** `piece` drawn once for every entry of `buffer`, whose floats are read as the vec4 attributes `names`. */
+/** `piece` drawn once for every entry of `buffer`, whose floats are read as attributes of these names and sizes. */
 export function instanced(
   piece: THREE.BufferGeometry,
   buffer: THREE.InstancedInterleavedBuffer,
-  names: readonly string[]
+  sizes: Readonly<Record<string, number>>
 ): THREE.InstancedBufferGeometry {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setIndex(piece.index);
   for (const [name, attribute] of Object.entries(piece.attributes)) geometry.setAttribute(name, attribute);
-  for (const [i, name] of names.entries())
-    geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4));
+  let offset = 0;
+  for (const [name, size] of Object.entries(sizes)) {
+    geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, size, offset));
+    offset += size;
+  }
   return geometry;
 }
 
@@ -87,7 +90,7 @@ export interface CropWeeds {
 function planting({ piece, addMesh }: WeedPiece, group: THREE.Group) {
   const make = (room: number) => {
     const buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(room * WEED_FLOATS), WEED_FLOATS),
-      geometry = instanced(piece, buffer, ["weedPlace", "weedShape"]);
+      geometry = instanced(piece, buffer, { weedPlace: 4, weedShape: 4 });
     geometry.boundingSphere = new THREE.Sphere();
     geometry.instanceCount = 0;
     return { room, buffer, array: buffer.array as Float32Array, mesh: addMesh(geometry) };
