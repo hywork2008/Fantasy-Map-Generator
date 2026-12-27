@@ -16,10 +16,33 @@ import type { CityStructureMeshes } from "./structureMeshes";
  */
 
 type Rgb = readonly [number, number, number];
-type Foliage = "leaf" | "autumn" | "bare";
+type Foliage = "leaf" | "turning" | "autumn" | "bare" | "bloom";
+type Tints = Record<TreeAssetTier, Rgb>;
+const everyTier = (tint: Rgb): Tints => ({ near: tint, mid: tint, far: tint });
 
 /** Linear multipliers on the atlas, so each tier reads as the medium tier does where they meet (120 m). */
-const FOLIAGE_TINTS: Record<TreeAssetId, Record<Foliage, Record<TreeAssetTier, Rgb>>> = {
+const FOLIAGE_TINTS: Record<TreeAssetId, Record<"leaf" | "autumn" | "bare", Tints> & { bloom?: Tints }> = {
+  "edo-higan-cherry": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.4, 0.2, 0.24]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([1.15, 1.13, 1.13])
+  },
+  ginkgo: {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.9, 1.35, 0.25]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  "japanese-maple": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.25, 0.13, 0.19]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  "japanese-zelkova": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.9, 0.54, 0.2]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
   "european-beech": {
     leaf: { near: [0.8, 0.84, 0.8], mid: [0.8, 0.85, 0.79], far: [0.85, 0.89, 0.86] },
     autumn: { near: [2.04, 0.67, 0.46], mid: [2.06, 0.67, 0.44], far: [2.14, 0.72, 0.49] },
@@ -38,6 +61,26 @@ const FOLIAGE_TINTS: Record<TreeAssetId, Record<Foliage, Record<TreeAssetTier, R
 };
 /** Turning sprays run between two multipliers on the autumn tint: from one that lags behind to one that has turned. */
 const AUTUMN_TURN: Record<TreeAssetId, readonly [Rgb, Rgb]> = {
+  // Red, a few sprays still orange.
+  "edo-higan-cherry": [
+    [1.05, 1.7, 1],
+    [0.95, 0.3, 1]
+  ],
+  // The last green to clear yellow.
+  ginkgo: [
+    [0.86, 1.05, 1.3],
+    [1.1, 0.97, 0.8]
+  ],
+  // Scarlet to deep red.
+  "japanese-maple": [
+    [1.1, 1.7, 0.9],
+    [0.9, 0.3, 1.1]
+  ],
+  // Amber to red-orange.
+  "japanese-zelkova": [
+    [1, 1.45, 1],
+    [1, 0.55, 1]
+  ],
   // Yellow-green through copper to red-brown.
   "european-beech": [
     [0.86, 1.3, 1.2],
@@ -54,6 +97,18 @@ const AUTUMN_TURN: Record<TreeAssetId, readonly [Rgb, Rgb]> = {
     [1.17, 0.9575, 0.83]
   ]
 };
+/** The month before: from leaves still green to the first yellow ones, on the plain atlas. */
+const FIRST_TURN: readonly [Rgb, Rgb] = [
+  [0.8, 0.86, 0.6],
+  [2.5, 1.3, 0.26]
+];
+/** How far each tree has got then, from its last sprays to its first; the maple is late. */
+const FIRST_TURNED: Partial<Record<TreeAssetId, readonly [number, number]>> = {
+  "edo-higan-cherry": [0, 0.85],
+  ginkgo: [0.3, 1],
+  "japanese-maple": [0, 0.5],
+  "japanese-zelkova": [0.15, 0.95]
+};
 /** The atlas's lower quarter is bark. */
 const BARK_V = 0.75;
 /** Lower than the usual 0.5: the smoothed edge of alpha-to-coverage starts here, and distant crowns stay full. */
@@ -66,7 +121,7 @@ const FADE = {
   start: 1.4 * TREE_LOD_DISTANCES.high,
   end: TREE_LOD_DISTANCES.medium,
   mix: 0.75,
-  cut: { leafy: 0.12, bare: 0.42 }
+  cut: { leafy: 0.12, bare: 0.42, bloom: 0.12 }
 } as const;
 
 interface Fade {
@@ -91,13 +146,17 @@ interface Pending {
 const loaded = new Map<string, LoadedLook>();
 const pending = new Map<string, Pending>();
 
-const lookOf = (options?: TreeAppearanceOptions): TreeAssetLook => (options?.appearance === "bare" ? "bare" : "leafy");
-const foliageOf = (options?: TreeAppearanceOptions): Foliage =>
+const lookOf = (id: TreeAssetId, options?: TreeAppearanceOptions): TreeAssetLook =>
   options?.appearance === "bare"
     ? "bare"
-    : options?.appearance === "autumn" || options?.autumnPalette
-      ? "autumn"
-      : "leaf";
+    : options?.appearance === "bloom" && TREE_ASSET_MANIFEST.trees[id].looks.bloom
+      ? "bloom"
+      : "leafy";
+const foliageOf = (look: TreeAssetLook, options?: TreeAppearanceOptions): Foliage => {
+  if (look !== "leafy") return look;
+  if (options?.appearance === "turning") return "turning";
+  return options?.appearance === "autumn" || options?.autumnPalette ? "autumn" : "leaf";
+};
 
 /** Both faces of a card take the crown's own normal: a leaf spray has no lit front and dark back. */
 async function materialFactory({
@@ -158,7 +217,7 @@ async function materialFactory({
 }
 
 async function loadLook(loaders: BlenderAssetLoaders, id: TreeAssetId, look: TreeAssetLook): Promise<LoadedLook> {
-  const info = TREE_ASSET_MANIFEST.trees[id].looks[look];
+  const info = TREE_ASSET_MANIFEST.trees[id].looks[look]!;
   const base = `${import.meta.env.BASE_URL}models/trees/`;
   const [model, texture, createMaterial] = await Promise.all([
     loaders.gltf.loadAsync(base + info.file),
@@ -188,7 +247,7 @@ async function loadLook(loaders: BlenderAssetLoaders, id: TreeAssetId, look: Tre
 }
 
 export function treeAssetReady(id: TreeAssetId, options?: TreeAppearanceOptions): boolean {
-  return loaded.has(`${id}/${lookOf(options)}`);
+  return loaded.has(`${id}/${lookOf(id, options)}`);
 }
 
 /**
@@ -196,7 +255,7 @@ export function treeAssetReady(id: TreeAssetId, options?: TreeAppearanceOptions)
  * and leaves the next call to try again. A new renderer drops the old one's transcoder, so its unfinished loads restart.
  */
 export function loadTreeAsset(id: TreeAssetId, options?: TreeAppearanceOptions): Promise<void> | null {
-  const look = lookOf(options),
+  const look = lookOf(id, options),
     key = `${id}/${look}`;
   if (loaded.has(key)) return Promise.resolve();
   const loaders = blenderAssetLoaders();
@@ -233,8 +292,11 @@ function paint(geometry: THREE.BufferGeometry, id: TreeAssetId, tier: TreeAssetT
   const source = geometry.getAttribute("color"),
     uv = geometry.getAttribute("uv"),
     position = geometry.getAttribute("position");
-  const tint = FOLIAGE_TINTS[id][foliage][tier],
-    [early, late] = AUTUMN_TURN[id],
+  const turning = foliage === "turning",
+    tint: Rgb = turning ? [1, 1, 1] : FOLIAGE_TINTS[id][foliage]![tier],
+    [early, late] = turning ? FIRST_TURN : AUTUMN_TURN[id],
+    [from, to] = (turning && FIRST_TURNED[id]) || [0, 1],
+    varied = turning || foliage === "autumn",
     scale = 1 / TREE_ASSET_MANIFEST.trees[id].colourScale;
   const colors = new Float32Array(source.count * 3);
   for (let i = 0; i < source.count; i++)
@@ -253,10 +315,10 @@ function paint(geometry: THREE.BufferGeometry, id: TreeAssetId, tier: TreeAssetT
       parent[v] = owner;
       if (painted[v]) continue;
       painted[v] = 1;
-      const turn =
-        foliage === "autumn" ? positionHash(position.getX(owner), position.getY(owner), position.getZ(owner)) : 0;
-      for (let c = 0; c < 3; c++)
-        colors[v * 3 + c] *= tint[c] * (foliage === "autumn" ? early[c] + (late[c] - early[c]) * turn : 1);
+      const turn = varied
+        ? from + (to - from) * positionHash(position.getX(owner), position.getY(owner), position.getZ(owner))
+        : 0;
+      for (let c = 0; c < 3; c++) colors[v * 3 + c] *= tint[c] * (varied ? early[c] + (late[c] - early[c]) * turn : 1);
       mean.r += colors[v * 3];
       mean.g += colors[v * 3 + 1];
       mean.b += colors[v * 3 + 2];
@@ -273,12 +335,12 @@ export function createTreeAssetModel(
   tier: TreeAssetTier,
   options?: TreeAppearanceOptions
 ): CityStructureMeshes | undefined {
-  const look = lookOf(options),
+  const look = lookOf(id, options),
     files = loaded.get(`${id}/${look}`);
   if (!files) return undefined;
   const geometry = files.tiers[tier].clone();
-  const painted = paint(geometry, id, tier, foliageOf(options));
-  const [r, g, b] = TREE_ASSET_MANIFEST.trees[id].looks[look].texture.cardColour;
+  const painted = paint(geometry, id, tier, foliageOf(look, options));
+  const [r, g, b] = TREE_ASSET_MANIFEST.trees[id].looks[look]!.texture.cardColour;
   const fade = { colour: painted.multiply(new THREE.Color(r, g, b)), cut: FADE.cut[look] };
   const material = files.createMaterial(files.texture, tier === "far" ? fade : undefined);
   files.users++;
@@ -286,7 +348,7 @@ export function createTreeAssetModel(
   mesh.name = `${id}-${look}-${tier}`;
   // Instances draw this mesh as it is: its cut-out cannot be baked into vertex colours (bvInstances.ts).
   mesh.userData.instancePrototype = true;
-  geometry.userData = { treeExtent: TREE_ASSET_MANIFEST.trees[id].looks[look].extent };
+  geometry.userData = { treeExtent: TREE_ASSET_MANIFEST.trees[id].looks[look]!.extent };
   const group = new THREE.Group();
   group.name = id;
   group.add(mesh);

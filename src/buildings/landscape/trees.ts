@@ -10,6 +10,7 @@ import { createEuropeanHornbeam } from "./europeanHornbeam";
 import { createEuropeanPear } from "./europeanPear";
 import { createEuropeanPlum } from "./europeanPlum";
 import { createEuropeanYew } from "./europeanYew";
+import { createJapaneseTree } from "./japaneseTrees";
 import { createLemon } from "./lemon";
 import { createMediterraneanMontaneTree } from "./mediterraneanMontaneTrees";
 import { createOliveOrchard } from "./oliveOrchard";
@@ -539,6 +540,43 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
         ultra: options => createSacredGardenTree("peaceful_willow", "ultra", options)
       }
     }
+  },
+  edo_higan_cherry: {
+    lod: {
+      selection: "distance",
+      budget: "quality-first",
+      heightMeters: 11,
+      // The proportions it was built with: its crown is wider than other trees' (forestStand.ts).
+      forestHeightToRadius: 1.9,
+      models: perQuality(quality => options => createJapaneseTree("edo_higan_cherry", quality, options))
+    }
+  },
+  japanese_maple: {
+    lod: {
+      selection: "distance",
+      budget: "quality-first",
+      heightMeters: 8.4,
+      forestHeightToRadius: 2.1,
+      models: perQuality(quality => options => createJapaneseTree("japanese_maple", quality, options))
+    }
+  },
+  ginkgo: {
+    lod: {
+      selection: "distance",
+      budget: "quality-first",
+      heightMeters: 20,
+      forestHeightToRadius: 3.8,
+      models: perQuality(quality => options => createJapaneseTree("ginkgo", quality, options))
+    }
+  },
+  japanese_zelkova: {
+    lod: {
+      selection: "distance",
+      budget: "quality-first",
+      heightMeters: 19,
+      forestHeightToRadius: 2.8,
+      models: perQuality(quality => options => createJapaneseTree("japanese_zelkova", quality, options))
+    }
   }
 };
 
@@ -546,6 +584,10 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
 const NATIVE_SEASONS: Partial<Record<TreeSpecies, true>> = {
   domestic_apple: true,
   european_beech: true,
+  edo_higan_cherry: true,
+  japanese_maple: true,
+  ginkgo: true,
+  japanese_zelkova: true,
   olive_orchard: true,
   date_palm_orchard: true,
   date_palm_orchard_male: true,

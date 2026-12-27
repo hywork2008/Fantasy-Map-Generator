@@ -16,6 +16,7 @@ import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { isVegetationRegion } from "@/data/vegetationRegions";
 import { castleApproachExclusion } from "./castleApproach";
 import { vectorSiteBiome } from "./housingCulture";
 import { vectorApproachBands } from "./suburbs";
@@ -132,9 +133,11 @@ export function vectorTreesGrow(doc: VectorCityDocument): boolean {
 export function vectorLandscapeClimate(doc: VectorCityDocument): LandscapeClimate {
   const descriptor = doc.site?.descriptor,
     // A standalone town's biome chosen in the city settings too (P9j-3).
-    biome = descriptor?.biome ?? vectorSiteBiome(undefined, doc.context.requestedSettings);
+    biome = descriptor?.biome ?? vectorSiteBiome(undefined, doc.context.requestedSettings),
+    vegetation = doc.context.requestedSettings?.vegetation;
   return {
     ...(biome ? { biome: biome as BurgSiteBiome } : {}),
+    ...(isVegetationRegion(vegetation) ? { vegetation } : {}),
     temperatureC: descriptor?.climate?.temperatureC,
     climateBiomeKey: descriptor?.climate?.biomeKey
   };

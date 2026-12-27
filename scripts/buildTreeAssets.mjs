@@ -8,7 +8,8 @@
  * public/models/trees/<tree>/<look>.{glb,ktx2}, and the manifest src/buildings/landscape/treeAssetManifest.json,
  * which the app imports and the manifest test checks.
  *
- * Usage: node scripts/buildTreeAssets.mjs [--skip-blender]
+ * Usage: node scripts/buildTreeAssets.mjs [--skip-blender] [--only ginkgo,japanese-maple]
+ * `--only` builds the named trees and keeps the manifest entries of the others.
  * Env: BLENDER (default /Applications/Blender.app/Contents/MacOS/Blender), KTX (see scripts/lib/blenderAssets.mjs).
  */
 import { execFileSync } from "node:child_process";
@@ -41,13 +42,15 @@ function record(file) {
 }
 
 async function main() {
+  const at = process.argv.indexOf("--only"),
+    only = at < 0 ? undefined : process.argv[at + 1].split(",");
   if (!process.argv.includes("--skip-blender")) {
     fs.rmSync(RAW, { recursive: true, force: true });
-    runBlender(path.join(ROOT, "assets-src/trees/build.py"), ["--out", RAW]);
+    runBlender(path.join(ROOT, "assets-src/trees/build.py"), ["--out", RAW, ...(only ? ["--only", only.join(",")] : [])]);
   }
   const io = await createModelIo();
   const ktx = ktxBinary();
-  const trees = {};
+  const trees = only ? JSON.parse(fs.readFileSync(MANIFEST, "utf8")).trees : {};
   for (const name of fs.readdirSync(RAW).filter(name => name.endsWith(".json")).sort()) {
     const info = JSON.parse(fs.readFileSync(path.join(RAW, name), "utf8"));
     fs.mkdirSync(path.join(OUT, info.id), { recursive: true });
@@ -60,7 +63,9 @@ async function main() {
     }
     trees[info.id] = { blender: info.blender, colourScale: info.colourScale, looks };
   }
-  const manifest = { version: 1, ktx: execFileSync(ktx, ["--version"]).toString().trim(), trees };
+  // The same order whichever trees were built.
+  const sorted = Object.fromEntries(Object.entries(trees).sort(([a], [b]) => a.localeCompare(b)));
+  const manifest = { version: 1, ktx: execFileSync(ktx, ["--version"]).toString().trim(), trees: sorted };
   fs.writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`Manifest: ${path.relative(ROOT, MANIFEST)}`);
   for (const [id, tree] of Object.entries(trees))

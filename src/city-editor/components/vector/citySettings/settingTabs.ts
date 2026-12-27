@@ -22,6 +22,7 @@ export const TERRAIN_KEYS: ReadonlySet<string> = new Set([
   "approachBearings",
   "forestMode",
   "forestDensity",
+  "vegetation",
   "biome",
   "port",
   "portCoast",

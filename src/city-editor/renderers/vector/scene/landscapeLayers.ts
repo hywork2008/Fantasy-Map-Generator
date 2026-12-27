@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { cherryGroves } from "@/city-editor/generators/vegetationRegions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { createCropFields } from "@/city3d/three/cropFields";
@@ -175,6 +176,7 @@ function addForestFloor(
         regions: forest.regions,
         density: forest.density,
         species: woodlandSpecies(forest),
+        groves: cherryGroves({ ...forest.climate, seed: forest.seed }),
         season,
         seed: forest.seed,
         center: data.center,

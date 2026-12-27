@@ -131,7 +131,8 @@ def thin(rings, keep):
 
 
 def wood(b, tier, look, roots, shape):
-    k, bare = b.skeleton, look == "bare"
+    # A tree in blossom shows its winter wood.
+    k, bare = b.skeleton, look != "leafy"
     near, far = tier == "near", tier == "far"
     first = len(b.points)
     b.tube(thin(k.trunk, 4) if far else k.trunk, 5 if far else 16 if near else 9, not bare)
@@ -152,12 +153,13 @@ def scatter(rng):
     return d * np.cbrt(rng.random())
 
 
-def leafy(skeleton, tier, spec):
+def leafy(skeleton, tier, spec, look="leafy"):
     """Cards fill each cluster; they lie as flat as `spec.lie` says and darken towards its underside."""
-    b = Builder(skeleton, spec.LEAF_CELLS, {"near": 11, "mid": 12, "far": 13}[tier])
-    wood(b, tier, "leafy", spec.ROOTS, spec.shape_trunk)
+    cells, cards = (spec.BLOOM_CELLS, spec.BLOOM) if look == "bloom" else (spec.LEAF_CELLS, spec.LEAFY)
+    b = Builder(skeleton, cells, {"near": 11, "mid": 12, "far": 13}[tier])
+    wood(b, tier, look, spec.ROOTS, spec.shape_trunk)
     timber, rng = len(b.faces), b.rng
-    total, size, spread = spec.LEAFY[tier]
+    total, size, spread = cards[tier]
     weights = np.array([rh * rh * (0.5 + rv) for _, _, rh, rv in skeleton.clusters])
     counts = np.maximum(1, np.floor(np.cumsum(weights) / weights.sum() * total + 0.5)).astype(int)
     counts = np.maximum(1, np.diff(np.r_[0, counts]))
@@ -175,7 +177,15 @@ def leafy(skeleton, tier, spec):
             h = size * 1.5 * (0.85 + rng.random() * 0.3)
             t = np.clip(tone * (0.74 + rng.random() * 0.52), 0.6, 1.3)
             tint = (t * warm, t, t * 0.97)
-            b.card(tip + offset, stem, h / 1.5, h, int(rng.integers(spec.LEAF_CELLS)), tint, tip, rng.random() < 0.5, facing, shade)
+            b.card(tip + offset, stem, h / 1.5, h, int(rng.integers(cells)), tint, tip, rng.random() < 0.5, facing, shade)
+    return b, timber
+
+
+def bloom(skeleton, tier, spec):
+    """Blossom in place of leaves on the winter wood; light passes through petals, so the crown stays pale inside."""
+    b, timber = leafy(skeleton, tier, spec, "bloom")
+    first = b.faces[timber][0]
+    b.colours[first:] = [tuple(1 - (1 - c) * 0.45 for c in colour) for colour in b.colours[first:]]
     return b, timber
 
 
@@ -222,12 +232,16 @@ def build(spec, folder, export):
     """Writes the mip PNGs and one GLB per look; returns the facts for the manifest."""
     skeleton = spec.skeleton()
     looks, scale = {}, None
-    for look, make in (("leafy", leafy), ("bare", bare)):
+    makers = {"leafy": leafy, "bare": bare, **({"bloom": bloom} if hasattr(spec, "BLOOM") else {})}
+    for look, make in makers.items():
         name = f"{spec.ID}-{look}"
-        rng = np.random.default_rng(71 if look == "leafy" else 72)
+        rng = np.random.default_rng({"leafy": 71, "bare": 72, "bloom": 73}[look])
         if look == "leafy":
             drawings = [spec.leaf_spray(rng, i) for i in range(spec.LEAF_CELLS)]
             texture, alpha = leaf_texture(folder, name, drawings, spec.bark(rng, spec.LEAF_CELLS * CELL_W))
+        elif look == "bloom":
+            drawings = [spec.blossom_spray(rng, i) for i in range(spec.BLOOM_CELLS)]
+            texture, _ = leaf_texture(folder, name, drawings, spec.bark(rng, spec.BLOOM_CELLS * CELL_W))
         else:
             cells = [spec.twig_spray(rng, i) for i in range(spec.TWIG_CELLS)]
             texture = twig_texture(folder, name, cells, spec.bark(rng, spec.TWIG_CELLS * CELL_W))

@@ -2,6 +2,7 @@
 
 2026-12-27
 
+- docs/plan/ce-japanese-seasonal-trees.md - メッシュなし CE に Blender 製の桜（エドヒガン）・楓・銀杏・欅を加え、森と公園の木の組み合わせを選ぶ「植生の地域」（`vegetation`。日本の里山・山地・花と紅葉の名所）を設ける設計と、負荷の計測
 - docs/plan/ce-meshless-river-shores.md - メッシュなし CE の3D表示の河原・護岸・堤の設計。勾配・曲がり・橋・道・家との近さと時代で岸の種類と材料を決め、起伏のある町は地形に直接塗り、平地の町は水際の斜面を足す。調べた事実と仮定、残る点。
 - docs/plan/timber-town-walls.md - 木の市壁（`wallMaterial: "wood"`）を量塊から Blender の部品に替える設計。人口 500 人未満は丸太の柵、500 人以上は通路・物見櫓・櫓門のある木の壁。型の選び方、材質、部品、残る点。
 

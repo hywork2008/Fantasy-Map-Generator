@@ -224,6 +224,26 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
     name: "Weeping willow · Salix babylonica",
     size: [13, 13, 10],
     note: "Salix babylonica of East Asian gardens and graveyards: a short, deeply ridged trunk, ascending main limbs and curtains of pendulous whips clothed in narrow yellow-green lance leaves hanging almost to the ground. Shared with CE cemeteries and waterside parks. Illustrative dimensions. Botanical reference: https://en.wikipedia.org/wiki/Salix_babylonica"
+  },
+  edo_higan_cherry: {
+    name: "Edo-higan cherry · Prunus itosakura",
+    size: [12, 12, 11.5],
+    note: "Wild upright higan cherry of Japan: a short bole, long arching limbs and a wide crown that flowers whitish pink before its leaves. Leaves turn yellow, then red in autumn. An illustrative tree, not a measured specimen, the weeping garden form or the modern Somei-yoshino hybrid; fruit is omitted. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://en.wikipedia.org/wiki/Prunus_itosakura"
+  },
+  japanese_maple: {
+    name: "Japanese maple · Acer palmatum",
+    size: [9.6, 9.6, 8.8],
+    note: "Small wood-edge Acer palmatum with a low forked stem, foliage in level tiers and leaves cut into seven lobes; yellow to deep red in autumn. An illustrative tree, not a cultivar; flowers and winged fruit are omitted. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://www.rhs.org.uk/plants/225/acer-palmatum/details"
+  },
+  ginkgo: {
+    name: "Ginkgo · Ginkgo biloba",
+    size: [10.8, 10.8, 20.5],
+    note: "Temple-yard Ginkgo biloba with a straight leader, climbing limbs and fan leaves bunched on short spurs; clear yellow in autumn. An illustrative tree, not a measured specimen; seeds are omitted. Drawn in CE parks, temple yards and scenic woods where the vegetation region is one of Japan. Botanical reference: https://en.wikipedia.org/wiki/Ginkgo_biloba"
+  },
+  japanese_zelkova: {
+    name: "Japanese zelkova · Zelkova serrata",
+    size: [15.4, 15.4, 19.5],
+    note: "Keyaki of Japanese villages and roads: a short grey bole that opens like a vase into many steep limbs, with toothed pointed leaves; yellow, orange and red-brown in autumn. An illustrative tree, not a cultivar. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://www.treesandshrubsonline.org/articles/zelkova/zelkova-serrata/"
   }
 };
 
@@ -238,6 +258,7 @@ const APPEARANCE_LABELS: Record<TreeAppearance, string> = {
   bare: "Bare branches",
   bloom: "In flower",
   leaf: "In leaf",
+  turning: "Turning, green to yellow",
   unripe: "Unripe fruit",
   fruit: "Ripe fruit",
   harvested: "Harvested",

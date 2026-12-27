@@ -63,8 +63,10 @@ function standardKey(key?: string): StandardBiomeKey | undefined {
 }
 
 export function landscapeClimate(document?: CityDocument): LandscapeClimate {
+  const vegetation = document?.fabric?.generation?.settings.vegetation;
   return {
     ...(document?.biome ? { biome: document.biome } : {}),
+    ...(vegetation ? { vegetation } : {}),
     temperatureC:
       document?.fabric?.generation?.settings.descriptor?.climate?.temperatureC ??
       document?.buildingAppearanceContext?.temperatureC,

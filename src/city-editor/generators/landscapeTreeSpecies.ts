@@ -3,6 +3,7 @@ import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 import type { Point } from "@/city-editor/types/primitives";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { treeBiomeForClimate } from "./landscapeVegetation";
+import { regionalTree } from "./vegetationRegions";
 
 export function treeSpeciesForClimate(
   preferred: TreeSpecies,
@@ -12,7 +13,9 @@ export function treeSpeciesForClimate(
 ): TreeSpecies | undefined {
   const zone = treeBiomeForClimate(climate),
     temperature = climate.temperatureC,
-    seed = climate.seed;
+    seed = climate.seed,
+    regional = regionalTree(preferred, climate, zone, point, context);
+  if (regional) return regional;
   switch (zone) {
     case "none":
       return undefined;

@@ -241,6 +241,7 @@
 | `castle-outpost-orphan`（`castleOutpostWarnings`） | 道から外れた出郭 | — | 利用者が登城路を直し、道が床を通らなくなった関門・小郭。城を作り直すまで門を描かず、警告とする |
 | `BankKind`: `shore` | 河原 | 川辺、砂州、river shore | 川の縁の、小石や小岩の見える自然の岸（[ce-meshless-river-shores.md](plan/ce-meshless-river-shores.md)） |
 | `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
+| `vegetation` | 植生の地域 | 植生プリセット、地域の植生、vegetation region | メッシュなし CE の森・公園・墓地の木の組み合わせ。値なし（既定）は生物群系の木（[ce-japanese-seasonal-trees.md](plan/ce-japanese-seasonal-trees.md)） |
 | `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |
 | `bermMeters`（`kind: "scarp"`） | 犬走り | berm | 切岸のうち、城壁の線から平らに残す幅（城壁の厚さの半分を含む） |

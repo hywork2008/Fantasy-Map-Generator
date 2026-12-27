@@ -1,10 +1,15 @@
 import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "@/city-editor/generators/facilitySettings";
+import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import {
   VECTOR_FACILITY_KINDS,
   vectorPlacedFacilityCount
 } from "@/city-editor/generators/vector/generation/facilityCounts";
+import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
+import { growsRegionalFlora } from "@/city-editor/generators/vegetationRegions";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
+import { VEGETATION_REGIONS } from "@/data/vegetationRegions";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import { applySetting } from "./appliedSetting";
 import { defaultForestMode } from "./naturalGround";
 import { autoLabel, type SettingFields, settingText as text } from "./settingFields";
 
@@ -60,6 +65,28 @@ function addFacilityField({ scope, s, read, changed, add, row }: SettingFields):
   add({ element: facilityKind, sync: syncFacility });
 }
 
+/** The regional flora: it redraws the open city's trees at once, and says when the climate keeps the biome's own. */
+function addVegetationField(fields: SettingFields): void {
+  const { s, read, add, select } = fields,
+    note = document.createElement("small");
+  const { element } = select(
+    "vegetation",
+    ["", ...VEGETATION_REGIONS],
+    () => s().vegetation ?? "",
+    value => applySetting(fields, "vegetation", value, text("changeVegetation")),
+    value => text(`vegetationRegions.${value || "biome"}`)
+  );
+  note.textContent = text("vegetationUnsuited");
+  element.parentElement!.append(note);
+  add({
+    element: note,
+    sync: () => {
+      const climate = vectorLandscapeClimate(read());
+      note.hidden = !s().vegetation || growsRegionalFlora(treeBiomeForClimate(climate), climate.temperatureC);
+    }
+  });
+}
+
 /** The facilities, street layout, burial custom, building pattern and forest. */
 export function townFields(fields: SettingFields) {
   const { s, select } = fields;
@@ -109,5 +136,6 @@ export function townFields(fields: SettingFields) {
     if (chosen) s().forestSettings = { ...chosen, density: v };
     else s().forestDensity = v;
   });
+  addVegetationField(fields);
   return { burialControl, buildingPatternControl, forestModeControl, forestDensityControl };
 }

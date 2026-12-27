@@ -15,9 +15,11 @@ import {
   FLOOR_TILE,
   type FloorItem,
   type ForestFloorRegion,
+  type ForestGroves,
   floorItems,
   forestEdgeMap,
-  forestEdgeTexture
+  forestEdgeTexture,
+  forestGroveTexture
 } from "./forestFloorPlan";
 import type { GroundCover } from "./forestGroundTexture";
 
@@ -48,6 +50,8 @@ export function createForestFloor(options: {
   /** Species of trees taken evenly over the wood. */
   species: readonly TreeSpecies[];
   season: TreeSeason | undefined;
+  /** Groves the trees were placed in. */
+  groves?: ForestGroves;
   /** The seed the trees were placed with. */
   seed: string;
   center: readonly [number, number];
@@ -72,6 +76,7 @@ export function createForestFloor(options: {
     materials: ForestFloorMaterials | undefined,
     edges: ReturnType<typeof forestEdgeMap> | undefined,
     edgeTexture: THREE.DataTexture | undefined,
+    groveTexture: THREE.DataTexture | undefined,
     covered: { meshes: readonly THREE.Object3D[]; painted: boolean; land?: GroundCover } = {
       meshes: [],
       painted: false
@@ -117,12 +122,14 @@ export function createForestFloor(options: {
         });
         edges = forestEdgeMap(regions, options.center, options.extentMeters);
         edgeTexture = forestEdgeTexture(edges);
+        groveTexture = options.groves && forestGroveTexture(options.groves, edges);
         materials = forestFloorMaterials(
           maps as typeof maps & { earth: THREE.Texture },
           edges,
           edgeTexture,
           density,
-          look
+          look,
+          groveTexture && { map: groveTexture, species: options.groves!.species }
         );
         for (const [name, shape] of Object.entries(shapes))
           pieces.set(name as ForestPiece, { geometry: shape.clone(), room: 0 });
@@ -251,6 +258,7 @@ export function createForestFloor(options: {
       for (const floor of floors.values()) floor.dispose();
       materials?.pieces.dispose();
       edgeTexture?.dispose();
+      groveTexture?.dispose();
       for (const { geometry, mesh } of pieces.values()) {
         mesh?.geometry.dispose();
         geometry.dispose();

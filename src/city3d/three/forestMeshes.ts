@@ -488,7 +488,8 @@ export function createTownForest(
         const radius = fittingCrown(
           density,
           crownRadius(density, species, random(`${seed}:tree:${id}:radius`)),
-          clearance
+          clearance,
+          species
         );
         if (radius === undefined) continue;
         const size = treeHeightScale(

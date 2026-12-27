@@ -2,6 +2,138 @@
   "version": 1,
   "ktx": "ktx version: v4.4.2",
   "trees": {
+    "edo-higan-cherry": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "edo-higan-cherry/leafy.glb",
+          "bytes": 320900,
+          "sha256": "71ab19e59ad42d6f3833e23c8861783f41aa853c2768b099ee6c58c9d9176f6a",
+          "extent": {
+            "radius": 5.8,
+            "height": 11
+          },
+          "tiers": {
+            "near": {
+              "node": "edo-higan-cherry-leafy-near",
+              "triangles": 5784,
+              "vertices": 9240,
+              "cards": 1900
+            },
+            "mid": {
+              "node": "edo-higan-cherry-leafy-mid",
+              "triangles": 1662,
+              "vertices": 2855,
+              "cards": 620
+            },
+            "far": {
+              "node": "edo-higan-cherry-leafy-far",
+              "triangles": 400,
+              "vertices": 704,
+              "cards": 140
+            }
+          },
+          "texture": {
+            "file": "edo-higan-cherry/leafy.ktx2",
+            "bytes": 734112,
+            "sha256": "24ff1e6274ce48ea0e1cc97c56e11421f6d8e1301904354a69df3eaf11eba611",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2164,
+              0.3265,
+              0.1254
+            ]
+          }
+        },
+        "bare": {
+          "file": "edo-higan-cherry/bare.glb",
+          "bytes": 149332,
+          "sha256": "2f0c05879cc433a76d2bb05c4b87374531e9e2771ebb99d437226a51c020c8d0",
+          "extent": {
+            "radius": 5.8,
+            "height": 11
+          },
+          "tiers": {
+            "near": {
+              "node": "edo-higan-cherry-bare-near",
+              "triangles": 2980,
+              "vertices": 3632,
+              "cards": 498
+            },
+            "mid": {
+              "node": "edo-higan-cherry-bare-mid",
+              "triangles": 1322,
+              "vertices": 1907,
+              "cards": 249
+            },
+            "far": {
+              "node": "edo-higan-cherry-bare-far",
+              "triangles": 542,
+              "vertices": 868,
+              "cards": 166
+            }
+          },
+          "texture": {
+            "file": "edo-higan-cherry/bare.ktx2",
+            "bytes": 399141,
+            "sha256": "1ff302a39da2cb77cdf0d94dcecc0dbb75534eca362435532048c23e30b800f6",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1403,
+              0.0768,
+              0.0619
+            ]
+          }
+        },
+        "bloom": {
+          "file": "edo-higan-cherry/bloom.glb",
+          "bytes": 298904,
+          "sha256": "839725116322879794c07f9c3925952bc6d859180d390ea2bcfe6089940de986",
+          "extent": {
+            "radius": 5.8,
+            "height": 11
+          },
+          "tiers": {
+            "near": {
+              "node": "edo-higan-cherry-bloom-near",
+              "triangles": 5384,
+              "vertices": 8440,
+              "cards": 1700
+            },
+            "mid": {
+              "node": "edo-higan-cherry-bloom-mid",
+              "triangles": 2024,
+              "vertices": 3311,
+              "cards": 600
+            },
+            "far": {
+              "node": "edo-higan-cherry-bloom-far",
+              "triangles": 490,
+              "vertices": 764,
+              "cards": 140
+            }
+          },
+          "texture": {
+            "file": "edo-higan-cherry/bloom.ktx2",
+            "bytes": 800283,
+            "sha256": "b175410f75cb2bcb4c17cbea2d0d681a896950127e0e21be5d472ea4bfa15a17",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.7474,
+              0.5489,
+              0.5974
+            ]
+          }
+        }
+      }
+    },
     "european-beech": {
       "blender": "5.3.1",
       "colourScale": 0.7,
@@ -87,6 +219,276 @@
               0.2343,
               0.1838,
               0.143
+            ]
+          }
+        }
+      }
+    },
+    "ginkgo": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "ginkgo/leafy.glb",
+          "bytes": 389496,
+          "sha256": "2ccec9002741853e2f82e6b5671bffd43daa98006ebc0271154a41882612ecb0",
+          "extent": {
+            "radius": 5.2,
+            "height": 20
+          },
+          "tiers": {
+            "near": {
+              "node": "ginkgo-leafy-near",
+              "triangles": 7300,
+              "vertices": 11294,
+              "cards": 2250
+            },
+            "mid": {
+              "node": "ginkgo-leafy-mid",
+              "triangles": 2046,
+              "vertices": 3470,
+              "cards": 740
+            },
+            "far": {
+              "node": "ginkgo-leafy-far",
+              "triangles": 506,
+              "vertices": 880,
+              "cards": 166
+            }
+          },
+          "texture": {
+            "file": "ginkgo/leafy.ktx2",
+            "bytes": 800679,
+            "sha256": "2d328dbeea9cae6043847126fd22853a2365fb8f33c20e2376c398894411f030",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2979,
+              0.413,
+              0.1563
+            ]
+          }
+        },
+        "bare": {
+          "file": "ginkgo/bare.glb",
+          "bytes": 169444,
+          "sha256": "106bc5099453b1e7cb43830672993170b14ce0efda67524427b593cf201ae205",
+          "extent": {
+            "radius": 5.2,
+            "height": 20
+          },
+          "tiers": {
+            "near": {
+              "node": "ginkgo-bare-near",
+              "triangles": 3950,
+              "vertices": 4594,
+              "cards": 575
+            },
+            "mid": {
+              "node": "ginkgo-bare-mid",
+              "triangles": 1566,
+              "vertices": 2150,
+              "cards": 230
+            },
+            "far": {
+              "node": "ginkgo-bare-far",
+              "triangles": 548,
+              "vertices": 772,
+              "cards": 115
+            }
+          },
+          "texture": {
+            "file": "ginkgo/bare.ktx2",
+            "bytes": 412193,
+            "sha256": "50ac2a64c21ee4c7cd5997c1776cf32e067aff149b0c988101154c52db010014",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2429,
+              0.1957,
+              0.1362
+            ]
+          }
+        }
+      }
+    },
+    "japanese-maple": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "japanese-maple/leafy.glb",
+          "bytes": 314352,
+          "sha256": "6f01e51d5676b6f5b67e9f5bb2204cc07ff24c4f070e30897aecfb104c8f83b2",
+          "extent": {
+            "radius": 4.6,
+            "height": 8.4
+          },
+          "tiers": {
+            "near": {
+              "node": "japanese-maple-leafy-near",
+              "triangles": 5680,
+              "vertices": 9152,
+              "cards": 1900
+            },
+            "mid": {
+              "node": "japanese-maple-leafy-mid",
+              "triangles": 1598,
+              "vertices": 2750,
+              "cards": 600
+            },
+            "far": {
+              "node": "japanese-maple-leafy-far",
+              "triangles": 384,
+              "vertices": 676,
+              "cards": 135
+            }
+          },
+          "texture": {
+            "file": "japanese-maple/leafy.ktx2",
+            "bytes": 897892,
+            "sha256": "20a66dc1fc3c52f73dc168c37a4b7c0b801cd96a4823bf1fe80cc1dfda0fe9a7",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.293,
+              0.4136,
+              0.1341
+            ]
+          }
+        },
+        "bare": {
+          "file": "japanese-maple/bare.glb",
+          "bytes": 141796,
+          "sha256": "c9adf8f23f3d3d5fba156b8bd08c3213f502c14d37a2106d6a52b14b66a3ad96",
+          "extent": {
+            "radius": 4.6,
+            "height": 8.4
+          },
+          "tiers": {
+            "near": {
+              "node": "japanese-maple-bare-near",
+              "triangles": 2828,
+              "vertices": 3448,
+              "cards": 474
+            },
+            "mid": {
+              "node": "japanese-maple-bare-mid",
+              "triangles": 1256,
+              "vertices": 1810,
+              "cards": 237
+            },
+            "far": {
+              "node": "japanese-maple-bare-far",
+              "triangles": 514,
+              "vertices": 824,
+              "cards": 158
+            }
+          },
+          "texture": {
+            "file": "japanese-maple/bare.ktx2",
+            "bytes": 431004,
+            "sha256": "9211a3c93359cce33d740f93a3741c2a2755951d5e5756888b6ef1aa9d4b0b1f",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2021,
+              0.0889,
+              0.0614
+            ]
+          }
+        }
+      }
+    },
+    "japanese-zelkova": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "japanese-zelkova/leafy.glb",
+          "bytes": 411384,
+          "sha256": "8dcdfc61a5700ebf51602d59b5c9bbdc39584024754d8a25effc782fc8f71d58",
+          "extent": {
+            "radius": 7.4,
+            "height": 19
+          },
+          "tiers": {
+            "near": {
+              "node": "japanese-zelkova-leafy-near",
+              "triangles": 7596,
+              "vertices": 12085,
+              "cards": 2450
+            },
+            "mid": {
+              "node": "japanese-zelkova-leafy-mid",
+              "triangles": 2096,
+              "vertices": 3640,
+              "cards": 800
+            },
+            "far": {
+              "node": "japanese-zelkova-leafy-far",
+              "triangles": 490,
+              "vertices": 872,
+              "cards": 176
+            }
+          },
+          "texture": {
+            "file": "japanese-zelkova/leafy.ktx2",
+            "bytes": 815886,
+            "sha256": "7a968d477ef87622f521669e4ac75b63ac3e155c993f7313b46792a4223168cd",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2351,
+              0.3359,
+              0.1344
+            ]
+          }
+        },
+        "bare": {
+          "file": "japanese-zelkova/bare.glb",
+          "bytes": 179060,
+          "sha256": "3d79a18aed04d23126c16e12c1f7ed03ef12b86cc764dfc0f61db3d6c04f7d33",
+          "extent": {
+            "radius": 7.4,
+            "height": 19
+          },
+          "tiers": {
+            "near": {
+              "node": "japanese-zelkova-bare-near",
+              "triangles": 3966,
+              "vertices": 4825,
+              "cards": 635
+            },
+            "mid": {
+              "node": "japanese-zelkova-bare-mid",
+              "triangles": 1652,
+              "vertices": 2320,
+              "cards": 254
+            },
+            "far": {
+              "node": "japanese-zelkova-bare-far",
+              "triangles": 500,
+              "vertices": 748,
+              "cards": 127
+            }
+          },
+          "texture": {
+            "file": "japanese-zelkova/bare.ktx2",
+            "bytes": 447007,
+            "sha256": "38da7b552e18f6e90c05128acc213bff774ef342ba3bdd65a1cf55cd3f925a65",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1834,
+              0.136,
+              0.0992
             ]
           }
         }

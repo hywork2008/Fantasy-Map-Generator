@@ -409,7 +409,9 @@ export function drawableTree(species: TreeSpecies, quality: string, options?: Tr
   if (!files) return { variant };
   const standIn = TREE_VARIANTS.find(entry => entry.id === files.standIn);
   if (!standIn) throw new Error(`Stand-in ${files.standIn} is not registered`);
-  return files.ready(options) ? { variant, replaces: standIn.id } : { variant: standIn, files };
+  if (!files.ready(options)) return { variant: standIn, files };
+  // A stand-in that is also a level of its own goes on being drawn there.
+  return standIn.level === variant.level ? { variant, replaces: standIn.id } : { variant };
 }
 
 /** A prototype definition that draws the adopted variant and names it for the scene's author list. */

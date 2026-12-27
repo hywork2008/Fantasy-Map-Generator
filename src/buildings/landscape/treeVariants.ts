@@ -2,6 +2,7 @@ import type { Author } from "@/buildings/authors";
 import { type ModelCredit, type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createTreeAssetModel, loadTreeAsset, treeAssetReady } from "@/city3d/three/treeAssets";
+import { JAPANESE_TREES, type JapaneseTree } from "./japaneseTrees";
 import { createNorwaySpruceOpus } from "./norwaySpruceOpus";
 import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./seasonalLooks";
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";
@@ -54,7 +55,11 @@ export const TREE_AUTHORS: Record<TreeSpecies, Author> = {
   mediterranean_cypress: "Claude Opus 5.5",
   oriental_evergreen: "Claude Opus 5.5",
   sacred_bodhi_and_fig: "Claude Opus 5.5",
-  peaceful_willow: "Claude Opus 5.5"
+  peaceful_willow: "Claude Opus 5.5",
+  edo_higan_cherry: "Claude Opus 5.6",
+  japanese_maple: "Claude Opus 5.6",
+  ginkgo: "Claude Opus 5.6",
+  japanese_zelkova: "Claude Opus 5.6"
 };
 
 export function treeFamily(species: TreeSpecies): string {
@@ -103,7 +108,27 @@ function seasonalEdition(
   return look ? applySeasonalLook(look, quality, create(), options) : create();
 }
 
+/** Trees made in Blender from the start: only the distant silhouette is modelled in code. */
+function blenderOnlyVariants(species: JapaneseTree): TreeVariant[] {
+  const family = treeFamily(species),
+    author = TREE_AUTHORS[species];
+  return [
+    {
+      id: variantId(family, "low", author),
+      family,
+      level: "low",
+      author,
+      credits: [
+        { author, date: "2026-12-27", note: "Fitted foliage masses in the size and colours of the Blender tree" }
+      ],
+      create: options => createLandscapeTree(species, "low", options)
+    },
+    ...blenderEditions(species, BLENDER_EDITIONS[species]!)
+  ];
+}
+
 function tieredVariants(species: TreeSpecies): TreeVariant[] {
+  if ((JAPANESE_TREES as readonly TreeSpecies[]).includes(species)) return blenderOnlyVariants(species as JapaneseTree);
   const family = treeFamily(species);
   // Historical comparison models are explicit overrides, never a fallback for a new species.
   const comparisonMedium = COMPARISON_MEDIUM[species];
@@ -490,6 +515,9 @@ interface BlenderEdition {
   asset: TreeAssetId;
   /** Its branches follow the registered ultra tier; otherwise the tree is a design of its own. */
   onRegisteredBranches: boolean;
+  /** The level whose registered tree stands in at every level; otherwise each level has its own. */
+  standInLevel?: "low";
+  date?: string;
   notes: Record<"medium" | "high" | "ultra", string>;
 }
 
@@ -525,10 +553,61 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
       ultra:
         "Blender-built woodland oak with its own branches: a stout buttressed bole that breaks up into crooked limbs of unequal reach, lobed leaves in rosettes gathered into tufts, plated bark, autumn from olive to russet, and winter shoots ending in bud clusters"
     }
+  },
+  edo_higan_cherry: {
+    asset: "edo-higan-cherry",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built wild higan cherry: long arching limbs from a short bole, bark with level pores, umbels of notched whitish-pink flowers on bare twigs from an atlas of their own, pointed leaves, yellow to red autumn and winter twigs"
+    }
+  },
+  japanese_maple: {
+    asset: "japanese-maple",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built wood-edge maple: a stem forked low, foliage in level tiers, seven-lobed leaves on slender stalks, autumn from yellow to deep red and paired winter twigs"
+    }
+  },
+  ginkgo: {
+    asset: "ginkgo",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple ginkgo: a leader kept to the top, limbs climbing at about 45 degrees, fan leaves bunched on short spurs, clear yellow autumn and stout knobbed winter shoots"
+    }
+  },
+  japanese_zelkova: {
+    asset: "japanese-zelkova",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built keyaki: a short bole that opens like a vase into steep limbs, smooth grey bark shedding flakes, toothed pointed leaves, autumn from yellow to red-brown and a fan of fine winter twigs"
+    }
   }
 };
 
-function blenderEditions(species: TreeSpecies, { asset, onRegisteredBranches, notes }: BlenderEdition): TreeVariant[] {
+function blenderEditions(
+  species: TreeSpecies,
+  { asset, onRegisteredBranches, standInLevel, date = "2026-12-26", notes }: BlenderEdition
+): TreeVariant[] {
   const author = "Claude Opus 5.6",
     family = treeFamily(species),
     ultra = variantId(family, "ultra", author, "blender");
@@ -542,7 +621,7 @@ function blenderEditions(species: TreeSpecies, { asset, onRegisteredBranches, no
     // The tree each level drew before.
     const standIn = variantId(
       family,
-      level,
+      standInLevel ?? level,
       level === "medium" && COMPARISON_MEDIUM[species] ? "Claude Opus 5.5" : TREE_AUTHORS[species]
     );
     const basedOn = level !== "ultra" ? [ultra] : onRegisteredBranches ? [standIn] : undefined;
@@ -553,7 +632,7 @@ function blenderEditions(species: TreeSpecies, { asset, onRegisteredBranches, no
       author,
       edition: "blender",
       ...(basedOn && { basedOn }),
-      credits: [{ author, date: "2026-12-26", note: notes[level] }],
+      credits: [{ author, date, note: notes[level] }],
       files: {
         standIn,
         ready: options => treeAssetReady(asset, options),

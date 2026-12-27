@@ -1,4 +1,5 @@
 import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
+import { parkCrownRadius } from "@/city-editor/generators/forestStand";
 import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { collectOpenSpacePlan, type OpenSpacePlan } from "@/city-editor/renderers/openSpaceSites";
@@ -23,7 +24,7 @@ function vectorParkTrees(doc: VectorCityDocument): VectorLandscapeTree[] {
           id: `urban:park:${park.id}:tree:${i}`,
           ownerId: `urban:park:${park.id}`,
           point: t.center,
-          radiusMeters: t.radius,
+          radiusMeters: parkCrownRadius(species, t.radius),
           heightMeters: treeLodProfile(species)?.heightMeters ?? 10,
           angleRadians:
             (((t.center[0] * 12.9898 + t.center[1] * 78.233) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2),

@@ -227,8 +227,13 @@ export function vectorTerrainRequest(
       editorInput?.frame.extentMeters ??
       1200
   );
+  const source = createVectorDocument(choices.seed, extentMeters),
+    asked = editorInput?.settings;
+  // The land takes its choices from the task; the flora is read from the document whenever it is drawn.
+  if (asked?.vegetation)
+    source.context.requestedSettings = structuredClone({ config: asked.config, vegetation: asked.vegetation });
   return {
-    source: createVectorDocument(choices.seed, extentMeters),
+    source,
     task: {
       kind: "terrain",
       settings: {

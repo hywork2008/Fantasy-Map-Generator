@@ -31,6 +31,7 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import { FOREST_ASSET_MANIFEST, type ForestTextureUse } from "@/buildings/landscape/forestAssetManifest";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
 import { type ForestDensity, standGrowth } from "@/city-editor/generators/forestStand";
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import { type ForestFloorLook, MAX_TONES } from "./forestFloorLook";
@@ -75,12 +76,15 @@ export function forestFloorMaterials(
   edgeMap: Pick<ForestEdgeMap, "corner" | "meters">,
   edge: THREE.Texture,
   density: ForestDensity,
-  first: ForestFloorLook
+  first: ForestFloorLook,
+  /** Where one species stands in groves of its own, and which. */
+  groves?: { map: THREE.Texture; species: TreeSpecies }
 ): ForestFloorMaterials {
   const info = FOREST_ASSET_MANIFEST.textures,
     tones = Array.from({ length: MAX_TONES }, () => uniform(new THREE.Vector4())),
     cuts = Array.from({ length: MAX_TONES }, () => uniform(2)),
     meanTone = uniform(new THREE.Vector4()),
+    groveTone = uniform(new THREE.Vector4()),
     fresh = uniform(new THREE.Vector3(1, 1, 1)),
     needleShare = uniform(0),
     dry = uniform(0),
@@ -97,17 +101,24 @@ export function forestFloorMaterials(
 
   const setLook = (look: ForestFloorLook) => {
     let sum = 0;
-    const mean = new THREE.Vector4();
+    const mean = new THREE.Vector4(),
+      grove = look.crowns.find(({ species }) => species === groves?.species),
+      mixed = look.crowns.filter(crown => crown !== grove),
+      // A wood of nothing else has its one tone everywhere.
+      crowns = mixed.length ? mixed : look.crowns,
+      total = crowns.reduce((n, { share }) => n + share, 0) || 1;
     tones.forEach((tone, i) => {
-      const crown = look.crowns[i];
+      const crown = crowns[i];
       // Beyond any crown's number: never picked.
       cuts[i].value = crown ? sum : 2;
       if (!crown) return;
       tone.value.set(...crown.colour, crown.state === "bare" ? 0 : 1);
-      mean.addScaledVector(tone.value, crown.share);
-      sum += crown.share;
+      mean.addScaledVector(tone.value, crown.share / total);
+      sum += crown.share / total;
     });
     meanTone.value.copy(mean);
+    if (grove) groveTone.value.set(...grove.colour, grove.state === "bare" ? 0 : 1);
+    else groveTone.value.copy(mean);
     needleShare.value = look.ground.needles;
     dry.value = look.ground.dry;
     // By summer the leaves have half rotted, and in deep shade nothing hides the soil.
@@ -199,7 +210,14 @@ export function forestFloorMaterials(
       wobble = fract(number.mul(17.3)).sub(0.5);
     let tone: Node<"vec4"> = tones[0];
     for (let i = 1; i < MAX_TONES; i++) tone = mix(tone, tones[i], step(cuts[i], number));
-    const single = mix(tone, meanTone, merged),
+    const scattered = mix(tone, meanTone, merged),
+      single = groves
+        ? mix(
+            scattered,
+            groveTone,
+            smoothstep(0.35, 0.65, texture(groves.map, p.sub(vec2(...edgeMap.corner)).div(edgeMap.meters)).r)
+          )
+        : scattered,
       shine =
         broadleaved && pointed
           ? mix(level(broadleaved, info.crowns.means![0]), level(pointed, info.spires.means![0]), needleShare)

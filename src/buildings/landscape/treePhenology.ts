@@ -10,6 +10,7 @@ export const TREE_APPEARANCES = [
   "bare",
   "bloom",
   "leaf",
+  "turning",
   "unripe",
   "fruit",
   "harvested",
@@ -88,6 +89,11 @@ const FOREST_DECIDUOUS: TreePhenologyProfile = {
   leafHabit: "deciduous",
   appearances: ["bare", "leaf", "autumn"],
   defaultAppearance: "leaf"
+};
+/** Two months of colour: from green to yellow, then from yellow to red. */
+const COLOURFUL_DECIDUOUS: TreePhenologyProfile = {
+  ...FOREST_DECIDUOUS,
+  appearances: ["bare", "leaf", "turning", "autumn"]
 };
 const POME_ORCHARD = ["bare", "bloom", "leaf", "fruit", "harvested"] as const;
 
@@ -241,7 +247,17 @@ export const TREE_PHENOLOGY: Record<TreeSpecies, TreePhenologyProfile> = {
   mediterranean_cypress: EVERGREEN,
   oriental_evergreen: EVERGREEN,
   sacred_bodhi_and_fig: { ...EVERGREEN, appearances: ["leaf", "bare", "flush"] },
-  peaceful_willow: FOREST_DECIDUOUS
+  peaceful_willow: FOREST_DECIDUOUS,
+  // Grown for its flowers: fruit is not drawn, so blossom follows the end of the bare season.
+  edo_higan_cherry: {
+    leafHabit: "deciduous",
+    appearances: ["bare", "bloom", "leaf", "turning", "autumn"],
+    defaultAppearance: "leaf",
+    bloom: "beforeLeaves"
+  },
+  japanese_maple: COLOURFUL_DECIDUOUS,
+  ginkgo: COLOURFUL_DECIDUOUS,
+  japanese_zelkova: COLOURFUL_DECIDUOUS
 };
 
 /** Substitutes for appearances a species does not support, nearest look first. */
@@ -249,6 +265,7 @@ const FALLBACKS: Record<TreeAppearance, readonly TreeAppearance[]> = {
   bare: ["leaf"],
   bloom: ["unripe", "leaf", "harvested"],
   leaf: ["harvested", "unripe"],
+  turning: ["leaf", "harvested"],
   unripe: ["leaf", "harvested"],
   fruit: [],
   harvested: ["leaf", "unripe"],
@@ -376,6 +393,8 @@ export function resolveTreeAppearanceYear(species: TreeSpecies, input: TreeSeaso
     year.fill("leaf");
     if (blooms && profile.bloom === "summer")
       for (let m = 0; m < 12; m++) if (position(cycle!, m) >= TREE_DORMANCY.summerBloomFraction) year[m] = "bloom";
+    if (blooms && profile.bloom === "beforeLeaves")
+      for (let m = 0; m < 12; m++) if (phases[m] === "leaf" && phases[(m + 11) % 12] === "bare") year[m] = "bloom";
   }
 
   if (phases) {
@@ -385,6 +404,13 @@ export function resolveTreeAppearanceYear(species: TreeSpecies, input: TreeSeaso
       // Developing and ripe fruit keep their look under autumn colours; after harvest the leaves turn.
       else if (phases[m] === "autumn" && (year[m] === "leaf" || year[m] === "harvested")) year[m] = "autumn";
     }
+  }
+
+  if (phases && profile.appearances.includes("turning")) {
+    // The first of two autumn months; before a single one, the last month in leaf.
+    const first = year.findIndex((look, m) => look === "autumn" && year[(m + 11) % 12] !== "autumn"),
+      month = first < 0 || year[(first + 1) % 12] === "autumn" ? first : (first + 11) % 12;
+    if (month >= 0 && (year[month] === "autumn" || year[month] === "leaf")) year[month] = "turning";
   }
 
   if (!input.waterBuffered && input.drySeason?.status === "seasonal") {

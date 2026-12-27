@@ -225,6 +225,9 @@ export interface GenerationSettings {
   /** Meshless: a standalone town's biome (a standard biome's key), as the mesh editor's biome control sets the
    * document's `biome`; an FMG city keeps its own. Read on the next generation. */
   biomeKey?: string;
+  /** Meshless: the regional flora of the woods, parks and churchyards; absent is the biome's own trees. Applied at
+   * once (docs/plan/ce-japanese-seasonal-trees.md). */
+  vegetation?: import("@/data/vegetationRegions").VegetationRegion;
   /** "double" adds an old-town wall inside the outer wall (`walledAreaShare` then sizes
    * the old town and the outer wall encloses the whole built-up area). Circulade and
    * Bram layouts stay single. Default "single". */

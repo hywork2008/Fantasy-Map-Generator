@@ -3,7 +3,7 @@
 Writes, for each tree, one uncompressed GLB per look (its distance tiers as nodes, no materials), the mip levels of its
 atlases as PNG, and `<tree>.json` with the facts scripts/buildTreeAssets.mjs puts into the manifest.
 
-    blender --background --factory-startup --python assets-src/trees/build.py -- --out temp/trees/raw
+    blender --background --factory-startup --python assets-src/trees/build.py -- --out temp/trees/raw [--only ginkgo,...]
 """
 
 import argparse
@@ -18,11 +18,15 @@ if HERE not in sys.path:
 
 import bpy  # noqa: E402
 
+import edo_higan_cherry  # noqa: E402
 import european_beech  # noqa: E402
+import ginkgo  # noqa: E402
+import japanese_maple  # noqa: E402
+import japanese_zelkova  # noqa: E402
 import pedunculate_oak  # noqa: E402
 import small_leaved_lime  # noqa: E402
 
-TREES = (european_beech, pedunculate_oak, small_leaved_lime)
+TREES = (edo_higan_cherry, european_beech, ginkgo, japanese_maple, japanese_zelkova, pedunculate_oak, small_leaved_lime)
 
 
 def export(objects, path):
@@ -47,10 +51,12 @@ def export(objects, path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
+    parser.add_argument("--only", help="ids of the trees to build, separated by commas")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
-    for tree in TREES:
+    chosen = args.only.split(",") if args.only else [tree.ID for tree in TREES]
+    for tree in (tree for tree in TREES if tree.ID in chosen):
         started = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         info = tree.build(out, export)

@@ -52,6 +52,16 @@ const LOW_TREES: ReadonlySet<TreeSpecies> = new Set([
 const SLENDER = 3.6;
 const CONIFERS: ReadonlySet<TreeSpecies> = new Set(["norway_spruce", "silver_fir", "western_red_cedar"]);
 
+/** Trees that spread wider than the others of a wood: how much, and the widest they get, in metres. */
+const SPREADING: Partial<Record<TreeSpecies, number>> = { edo_higan_cherry: 1.5 };
+const WIDEST_SPREAD = 7.5;
+const spread = (species: TreeSpecies, radius: number): number =>
+  Math.max(radius, Math.min(WIDEST_SPREAD, radius * (SPREADING[species] ?? 1)));
+
+/** Radius in a park, planted for a crown of `radius`; no wider than the tree's own model. */
+export const parkCrownRadius = (species: TreeSpecies, radius: number): number =>
+  Math.max(radius, Math.min(5.8, spread(species, radius)));
+
 /** The smallest crown at the edge of a closed wood, in metres. */
 export const SMALLEST_CROWN = 2.2;
 /** Every crown stays this far inside the wood, in metres. */
@@ -62,21 +72,28 @@ export const closesCanopy = (density: ForestDensity, species: TreeSpecies): bool
 
 const radiusOf = ({ min, span }: Crowns, roll: number) => min + roll * span;
 /** The widest crown any tree of the wood can have. */
-export const widestCrown = (density: ForestDensity): number => radiusOf(FOREST_STANDS[density].crown, 1);
+export const widestCrown = (density: ForestDensity): number =>
+  Math.max(radiusOf(FOREST_STANDS[density].crown, 1), WIDEST_SPREAD);
 
 /** Radius of a standing tree. `roll`: 0..1. */
 export const crownRadius = (density: ForestDensity, species: TreeSpecies, roll: number): number =>
-  radiusOf(closesCanopy(density, species) ? FOREST_STANDS[density].crown : OPEN, roll);
+  spread(species, radiusOf(closesCanopy(density, species) ? FOREST_STANDS[density].crown : OPEN, roll));
 
 /** Radius on the plan and of a saved tree. */
 export const planCrownRadius = (density: ForestDensity, species: TreeSpecies, roll: number): number =>
-  radiusOf(closesCanopy(density, species) ? FOREST_STANDS[density].planCrown : OPEN_PLAN, roll);
+  spread(species, radiusOf(closesCanopy(density, species) ? FOREST_STANDS[density].planCrown : OPEN_PLAN, roll));
 
-/** The crown that fits with the wood's edge `clearance` metres away, or none. */
-export function fittingCrown(density: ForestDensity, radius: number, clearance: number): number | undefined {
+/** The crown that fits with the wood's edge `clearance` metres away, or none. A spreading tree gives up its extra width. */
+export function fittingCrown(
+  density: ForestDensity,
+  radius: number,
+  clearance: number,
+  species?: TreeSpecies
+): number | undefined {
   if (clearance >= radius + EDGE_GAP) return radius;
   const smaller = clearance - EDGE_GAP;
-  return FOREST_STANDS[density].closed && smaller >= SMALLEST_CROWN ? smaller : undefined;
+  if (FOREST_STANDS[density].closed) return smaller >= SMALLEST_CROWN ? smaller : undefined;
+  return smaller >= radius / ((species && SPREADING[species]) ?? 1) ? smaller : undefined;
 }
 
 /** Height of a standing tree in units of ten metres. `heightToRadius`: the species' own proportions, where known. */

@@ -57,4 +57,14 @@ describe("how a wood stands", () => {
       expect(inTrunk("dense", point[0] + 1.2, point[1])).toBe(false);
     }
   });
+
+  it("spreads the cherry half as wide again, and only gives up that much at the wood's edge", () => {
+    for (const roll of [0, 0.5, 1])
+      expect(crownRadius("standard", "edo_higan_cherry", roll)).toBeCloseTo(
+        crownRadius("standard", "european_beech", roll) * 1.5
+      );
+    expect(fittingCrown("standard", 4.5, 3.6, "edo_higan_cherry")).toBeCloseTo(3.5);
+    expect(fittingCrown("standard", 4.5, 2.9, "edo_higan_cherry")).toBeUndefined();
+    expect(crownRadius("dense", "edo_higan_cherry", 1)).toBe(7.5);
+  });
 });

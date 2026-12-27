@@ -12,7 +12,7 @@ export interface TreeAssetFile {
 /** `near` serves the ultra tier, `mid` the high tier, `far` the medium tier. */
 export type TreeAssetTier = "near" | "mid" | "far";
 /** One model and atlas per foliage state; leaf colours of the month are painted on when a model is made. */
-export type TreeAssetLook = "leafy" | "bare";
+export type TreeAssetLook = "leafy" | "bare" | "bloom";
 
 export interface TreeAssetLookInfo extends TreeAssetFile {
   /** Visible crown radius and height in metres: card corners are transparent and reach further. */
@@ -26,12 +26,22 @@ export interface TreeAssetInfo {
   blender: string;
   /** Vertex colours are stored multiplied by this, to stay below 1. */
   colourScale: number;
-  looks: Record<TreeAssetLook, TreeAssetLookInfo>;
+  /** `bloom`: only trees that flower before their leaves. */
+  looks: Record<"leafy" | "bare", TreeAssetLookInfo> & { bloom?: TreeAssetLookInfo };
 }
 
 export const TREE_ASSET_MANIFEST = manifestJson as {
   version: number;
   ktx: string;
-  trees: Record<"european-beech" | "pedunculate-oak" | "small-leaved-lime", TreeAssetInfo>;
+  trees: Record<
+    | "edo-higan-cherry"
+    | "european-beech"
+    | "ginkgo"
+    | "japanese-maple"
+    | "japanese-zelkova"
+    | "pedunculate-oak"
+    | "small-leaved-lime",
+    TreeAssetInfo
+  >;
 };
 export type TreeAssetId = keyof typeof TREE_ASSET_MANIFEST.trees;

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { ForestPiece } from "@/buildings/landscape/forestAssetManifest";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
 import type { ForestDensity } from "@/city-editor/generators/forestStand";
 import type { Point } from "@/city-editor/types/primitives";
 import type { ForestFloorLook, Rgb } from "./forestFloorLook";
@@ -97,6 +98,29 @@ export function forestEdgeMap(
 export function forestEdgeTexture({ data, size }: ForestEdgeMap): THREE.DataTexture {
   const map = new THREE.DataTexture(data, size, size, THREE.RedFormat);
   map.name = "forest-edge";
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+/** Groves of one species apart from the rest of the wood: the crowns drawn on the floor keep to them too. */
+export interface ForestGroves {
+  species: TreeSpecies;
+  at(x: number, y: number): boolean;
+}
+
+/** Metres a texel of the groves' map. */
+const GROVE_CELL = 6;
+export function forestGroveTexture({ at }: ForestGroves, { corner, meters }: ForestEdgeMap): THREE.DataTexture {
+  const size = Math.min(512, Math.max(16, 2 ** Math.ceil(Math.log2(meters / GROVE_CELL)))),
+    place = (index: number, from: number) => from + ((index + 0.5) * meters) / size,
+    data = Uint8Array.from({ length: size * size }, (_, i) =>
+      at(place(i % size, corner[0]), place(Math.floor(i / size), corner[1])) ? 255 : 0
+    ),
+    map = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  map.name = "forest-groves";
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = true;

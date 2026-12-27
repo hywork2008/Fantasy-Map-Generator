@@ -17,7 +17,14 @@ export const forestSceneDocument = (f: Forest) =>
     forestSettings: { density: f.density },
     ...(f.climate.biome ? { biome: f.climate.biome } : {}),
     buildingAppearanceContext: { temperatureC: f.climate.temperatureC },
-    fabric: { generation: { settings: { descriptor: { climate: { biomeKey: f.climate.climateBiomeKey } } } } }
+    fabric: {
+      generation: {
+        settings: {
+          vegetation: f.climate.vegetation,
+          descriptor: { climate: { biomeKey: f.climate.climateBiomeKey } }
+        }
+      }
+    }
   }) as unknown as CityDocument;
 
 /** The stretches of a level line that lie inside a region. */
