@@ -24,15 +24,19 @@ import date_palm  # noqa: E402
 import edo_higan_cherry  # noqa: E402
 import european_beech  # noqa: E402
 import european_hornbeam  # noqa: E402
+import european_yew  # noqa: E402
 import ginkgo  # noqa: E402
+import italian_cypress  # noqa: E402
 import japanese_maple  # noqa: E402
 import japanese_zelkova  # noqa: E402
 import kapok  # noqa: E402
 import norway_spruce  # noqa: E402
 import olive  # noqa: E402
+import oriental_arborvitae  # noqa: E402
 import pedunculate_oak  # noqa: E402
 import red_mangrove  # noqa: E402
 import rowan  # noqa: E402
+import sacred_fig  # noqa: E402
 import saxaul  # noqa: E402
 import scots_pine  # noqa: E402
 import silver_birch  # noqa: E402
@@ -40,6 +44,7 @@ import silver_fir  # noqa: E402
 import small_leaved_lime  # noqa: E402
 import tamarisk  # noqa: E402
 import umbrella_thorn  # noqa: E402
+import weeping_willow  # noqa: E402
 import western_red_cedar  # noqa: E402
 
 TREES = (
@@ -49,15 +54,19 @@ TREES = (
     edo_higan_cherry,
     european_beech,
     european_hornbeam,
+    european_yew,
     ginkgo,
+    italian_cypress,
     japanese_maple,
     japanese_zelkova,
     kapok,
     norway_spruce,
     olive,
+    oriental_arborvitae,
     pedunculate_oak,
     red_mangrove,
     rowan,
+    sacred_fig,
     saxaul,
     scots_pine,
     silver_birch,
@@ -65,6 +74,7 @@ TREES = (
     small_leaved_lime,
     tamarisk,
     umbrella_thorn,
+    weeping_willow,
     western_red_cedar,
 )
 

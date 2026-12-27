@@ -1,6 +1,6 @@
 # 生物群系の樹木の Blender 版
 
-作成日：2026-12-28。状態：森の16種を実装済み。公園・墓地・果樹の樹種は未着手（§6）。
+作成日：2026-12-28。状態：森の16種と、墓地・公園の5種を実装済み。果樹園の樹種は未着手（§6）。
 
 ## 1. 目的
 
@@ -31,6 +31,16 @@
 | `kapok` | カポック | `tropicalRainforest`、`cloudForest`、`floodedForest` | 7,976・2,462・598 | 乾季の落葉 |
 | `red_mangrove` | オオバヒルギ | `mangrove` | 6,508・1,994・564 | |
 
+墓地と公園の木（同日に追加）。段は従来どおり画面での大きさ（`pixels`）で選ぶ。
+
+| 識別子（`TreeSpecies`） | 木 | モデル | 三角形 | 別の姿 |
+| --- | --- | --- | --- | --- |
+| `sacred_yew` | ヨーロッパイチイ | `european-yew` | 7,984・2,254・656 | |
+| `mediterranean_cypress` | イトスギ | `italian-cypress` | 4,760・1,684・344 | |
+| `oriental_evergreen` | コノテガシワ | `oriental-arborvitae` | 7,260・2,082・564 | |
+| `sacred_bodhi_and_fig` | インドボダイジュ | `sacred-fig` | 8,152・2,350・544 | 乾季の落葉 |
+| `peaceful_willow` | シダレヤナギ | `weeping-willow` | 6,756・1,926・518 | 冬 |
+
 ## 3. 作り方
 
 - `npm run assets:trees -- --only <id>` で1種ずつ作り直せる。スクリプトは `assets-src/trees/`。既存7種のうちブナとイチョウを作り直し、出力がバイト単位で変わらないことを確かめた。
@@ -43,6 +53,7 @@
 - 紅葉するのはシラカバ（黄）・シデ（くすんだ黄）・ナナカマド（橙〜暗い赤）。ハンノキは緑のまま落葉する。
 - 乾季は、アンブレラソーンの葉の板を45%だけ残し（`sparse`）、カポックは葉を落とす。雨の戻る月（`flush`）は明るい葉の色にする。
 - ナツメヤシの未熟（`unripe`）と熟した実（`fruit`）は、同じ房の絵を使う。従来の版にあった黄から茶への色の違いは無い。
+- インドボダイジュの新しい葉（`flush`）は赤銅色、シダレヤナギの紅葉は黄。イチイの赤い仮種皮とインドボダイジュの実は描かない。
 - オリーブの未熟の月は、実の無い姿にする。従来の版は緑の実を描いていた。
 
 ## 5. CE での扱い
@@ -50,6 +61,14 @@
 - シデとヨーロッパアカマツの段の選び方を、画面サイズと予算の分け合い（`pixels`・`bounded`）から、同じ森のほかの木と同じ距離の段（`distance`・`quality-first`）へ変えた（`trees.ts`）。
 - 読み込み中と失敗時は、CE がそれまで採用していた版を描く（`standInEdition`）。従来の版は MV の「Created by」で選べる。
 - 遠景の色は、`medium` の板の平均色と `low` の樹冠の平均色の比から求めた。ブナとナラで同じ計算をすると、既存の調整値がその約1.14倍だったので、同じ比率を掛けた。
+
+### 5.1 墓地の木の直し
+
+- 墓地の木は、保存した木（`landscape.trees`）と公園・墓地の配置（`openSpaces`）の両方で描かれ、近くの木に遠景用の樹冠が重なっていた。公園・墓地の配置が描く木を、もう一方の層から除いた（`addLandscapeTrees`）。
+- 樹冠の半径の指定が無い墓地の木は、どの樹種も半径 4 m に広げられ、イトスギが太くなっていた。樹種の縦横比（`forestHeightToRadius`）から決め、上限を 4 m とした（`openSpaceTreeLod.ts`）。CE mesh-first の墓地にも効く。
+- 墓地の設定4つ（`medieval_parish`・`roman_via_appia`・`edo_temple_town`・`hindu_shmashana`）で確かめた。シダレヤナギを指定する設定は無いので、イチイの墓地の木を検証の中だけで差し替えて見た。インドボダイジュの落葉と新葉は、モデルの切り替わりと色の値だけを確かめた。
+
+### 5.2 負荷
 
 GPU の1コマの時間（ms）。M4、1600×900、影あり、森の密度 standard、7月、同じ町。
 
@@ -72,12 +91,11 @@ CE の設定欄のバイオーム（`biomeKey`）は次に都市を生成する�
 
 次に進める順：
 
-1. 墓地と公園の木：イチイ（`sacred_yew`）、イトスギ（`mediterranean_cypress`）、コノテガシワ（`oriental_evergreen`）、インドボダイジュ（`sacred_bodhi_and_fig`）、シダレヤナギ（`peaceful_willow`）。
-2. 果樹園の木：リンゴ、セイヨウナシ、プラム、イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブとナツメヤシ3種。
+1. 果樹園の木：リンゴ、セイヨウナシ、プラム、イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブとナツメヤシ3種。
 
 修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来のシナノキのまま。
 
 ## 7. 参考
 
-- 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle。
+- 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle、Taxus baccata、Cupressus sempervirens、Platycladus、Ficus religiosa、Salix babylonica。
 - 枝の付き方と樹冠の輪郭は、資料に記載の無いものが多く、一般的な姿から作った。寸法は従来のモデルに近い見た目用の値で、実測ではない。

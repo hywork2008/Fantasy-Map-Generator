@@ -584,6 +584,54 @@
         }
       }
     },
+    "european-yew": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "european-yew/leafy.glb",
+          "bytes": 431228,
+          "sha256": "3a9ca9764fec36099502edd9c526769a960acacf1642672b924743f1343e4df2",
+          "extent": {
+            "radius": 5.6,
+            "height": 7.8
+          },
+          "tiers": {
+            "near": {
+              "node": "european-yew-leafy-near",
+              "triangles": 7984,
+              "vertices": 12446,
+              "cards": 2500
+            },
+            "mid": {
+              "node": "european-yew-leafy-mid",
+              "triangles": 2254,
+              "vertices": 3840,
+              "cards": 820
+            },
+            "far": {
+              "node": "european-yew-leafy-far",
+              "triangles": 656,
+              "vertices": 1172,
+              "cards": 235
+            }
+          },
+          "texture": {
+            "file": "european-yew/leafy.ktx2",
+            "bytes": 652972,
+            "sha256": "b01f03f9cb9ad83c00b67c4e5c91717b3652e12a53c641f8a4617fa9f837ba11",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.0871,
+              0.1639,
+              0.0771
+            ]
+          }
+        }
+      }
+    },
     "ginkgo": {
       "blender": "5.3.1",
       "colourScale": 0.7,
@@ -669,6 +717,54 @@
               0.2429,
               0.1957,
               0.1362
+            ]
+          }
+        }
+      }
+    },
+    "italian-cypress": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "italian-cypress/leafy.glb",
+          "bytes": 317856,
+          "sha256": "f2f635966ad892b77b6de64b2efceb0969f755ecccbf50e13aa7eccc2773cf17",
+          "extent": {
+            "radius": 1.163,
+            "height": 14.4
+          },
+          "tiers": {
+            "near": {
+              "node": "italian-cypress-leafy-near",
+              "triangles": 4760,
+              "vertices": 8806,
+              "cards": 2000
+            },
+            "mid": {
+              "node": "italian-cypress-leafy-mid",
+              "triangles": 1684,
+              "vertices": 3074,
+              "cards": 681
+            },
+            "far": {
+              "node": "italian-cypress-leafy-far",
+              "triangles": 344,
+              "vertices": 636,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "italian-cypress/leafy.ktx2",
+            "bytes": 565801,
+            "sha256": "11589341c58ee587e3ce4fc6de41922443d6e4e462e5d39fe6bed61c64b6e7de",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.0974,
+              0.1652,
+              0.0836
             ]
           }
         }
@@ -1082,6 +1178,54 @@
         }
       }
     },
+    "oriental-arborvitae": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "oriental-arborvitae/leafy.glb",
+          "bytes": 360988,
+          "sha256": "a1999955cd1f94290dbc2210dbea9b703b500f85bbc800f5cfe1bba03d812b5f",
+          "extent": {
+            "radius": 2.784,
+            "height": 9.6
+          },
+          "tiers": {
+            "near": {
+              "node": "oriental-arborvitae-leafy-near",
+              "triangles": 7260,
+              "vertices": 10276,
+              "cards": 1900
+            },
+            "mid": {
+              "node": "oriental-arborvitae-leafy-mid",
+              "triangles": 2082,
+              "vertices": 3270,
+              "cards": 630
+            },
+            "far": {
+              "node": "oriental-arborvitae-leafy-far",
+              "triangles": 564,
+              "vertices": 932,
+              "cards": 147
+            }
+          },
+          "texture": {
+            "file": "oriental-arborvitae/leafy.ktx2",
+            "bytes": 603075,
+            "sha256": "c81d4956cb29c2a4c7a90687ba14a40cfcffa0d210646144b79729ce09e98bb9",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1486,
+              0.2343,
+              0.1069
+            ]
+          }
+        }
+      }
+    },
     "pedunculate-oak": {
       "blender": "5.3.1",
       "colourScale": 0.7,
@@ -1389,6 +1533,96 @@
               0.2325,
               0.2822,
               0.1162
+            ]
+          }
+        }
+      }
+    },
+    "sacred-fig": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "sacred-fig/leafy.glb",
+          "bytes": 449892,
+          "sha256": "0e28cb7941faf96e62b653a961d98ecb581046f0a09188c9fb58367da3dd9e3f",
+          "extent": {
+            "radius": 8.387,
+            "height": 10.4
+          },
+          "tiers": {
+            "near": {
+              "node": "sacred-fig-leafy-near",
+              "triangles": 8152,
+              "vertices": 13097,
+              "cards": 2700
+            },
+            "mid": {
+              "node": "sacred-fig-leafy-mid",
+              "triangles": 2350,
+              "vertices": 4060,
+              "cards": 880
+            },
+            "far": {
+              "node": "sacred-fig-leafy-far",
+              "triangles": 544,
+              "vertices": 956,
+              "cards": 185
+            }
+          },
+          "texture": {
+            "file": "sacred-fig/leafy.ktx2",
+            "bytes": 710286,
+            "sha256": "9ac6ca0530cc54b9fcf0f5b7aee042fdd054d109105d18de18cd4b1d31d1550c",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2001,
+              0.307,
+              0.121
+            ]
+          }
+        },
+        "bare": {
+          "file": "sacred-fig/bare.glb",
+          "bytes": 171232,
+          "sha256": "b2f58cd5047facb99702035c9ac9ce72c95fcdfd53834c786901c32103e8118f",
+          "extent": {
+            "radius": 8.387,
+            "height": 10.4
+          },
+          "tiers": {
+            "near": {
+              "node": "sacred-fig-bare-near",
+              "triangles": 3902,
+              "vertices": 4597,
+              "cards": 575
+            },
+            "mid": {
+              "node": "sacred-fig-bare-mid",
+              "triangles": 1608,
+              "vertices": 2204,
+              "cards": 230
+            },
+            "far": {
+              "node": "sacred-fig-bare-far",
+              "triangles": 548,
+              "vertices": 772,
+              "cards": 115
+            }
+          },
+          "texture": {
+            "file": "sacred-fig/bare.ktx2",
+            "bytes": 354916,
+            "sha256": "81232e79f38b8b9d42330f656582cafc3dba208986e06d46cd935de7fb23444f",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2854,
+              0.2434,
+              0.1699
             ]
           }
         }
@@ -1893,6 +2127,96 @@
               0.2212,
               0.2937,
               0.1412
+            ]
+          }
+        }
+      }
+    },
+    "weeping-willow": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "weeping-willow/leafy.glb",
+          "bytes": 365960,
+          "sha256": "0f56006e837f699c6a5278bc9da7d052eba923c39772fbc0dd911e9ef487a67f",
+          "extent": {
+            "radius": 6.82,
+            "height": 9.4
+          },
+          "tiers": {
+            "near": {
+              "node": "weeping-willow-leafy-near",
+              "triangles": 6756,
+              "vertices": 10506,
+              "cards": 2100
+            },
+            "mid": {
+              "node": "weeping-willow-leafy-mid",
+              "triangles": 1926,
+              "vertices": 3275,
+              "cards": 700
+            },
+            "far": {
+              "node": "weeping-willow-leafy-far",
+              "triangles": 518,
+              "vertices": 916,
+              "cards": 181
+            }
+          },
+          "texture": {
+            "file": "weeping-willow/leafy.ktx2",
+            "bytes": 856277,
+            "sha256": "ab2b7386b52df22cb3686337a894cf12c578e4420fa8abc1c5cf6192d59b4345",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.271,
+              0.3373,
+              0.1438
+            ]
+          }
+        },
+        "bare": {
+          "file": "weeping-willow/bare.glb",
+          "bytes": 286656,
+          "sha256": "9d4da47a18b8edd0b7bf0f47552ef1eece4f7865fc23be255a938f5aa7afe9fd",
+          "extent": {
+            "radius": 6.82,
+            "height": 9.4
+          },
+          "tiers": {
+            "near": {
+              "node": "weeping-willow-bare-near",
+              "triangles": 5060,
+              "vertices": 7114,
+              "cards": 1252
+            },
+            "mid": {
+              "node": "weeping-willow-bare-mid",
+              "triangles": 2282,
+              "vertices": 3651,
+              "cards": 626
+            },
+            "far": {
+              "node": "weeping-willow-bare-far",
+              "triangles": 908,
+              "vertices": 1528,
+              "cards": 313
+            }
+          },
+          "texture": {
+            "file": "weeping-willow/bare.ktx2",
+            "bytes": 397740,
+            "sha256": "757b4765eaedcdbfbd81afad16e6b7d4ee4ba05b13f0fe4788e7ebb70d82a706",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2984,
+              0.214,
+              0.0519
             ]
           }
         }

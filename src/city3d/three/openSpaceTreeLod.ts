@@ -6,6 +6,9 @@ import type { TreeSeason } from "@/city3d/treeSeason";
 import { createForestTreeDetails } from "./forestTreeDetails";
 import { createForestTreeTiles, type ForestTreeSite } from "./forestTreeTiles";
 
+/** The widest crown of a tree planted without a planned one, in metres of radius. */
+const CHURCHYARD_CROWN = 4;
+
 /** Park/churchyard trees use the same BV tiers and camera selection as woodland trees. */
 export function createOpenSpaceTreeLod(
   species: TreeSpecies,
@@ -28,8 +31,11 @@ export function createOpenSpaceTreeLod(
     onModelsLoaded?.();
   });
   const candidates: ForestTreeSite[] = sites.map((site, index) => {
-    const height = site.height ?? treeLodProfile(species)?.heightMeters ?? 10;
-    const radius = site.radius ?? (site.width ? site.width / 2 : 4);
+    const profile = treeLodProfile(species),
+      height = site.height ?? profile?.heightMeters ?? 10,
+      // Without a planned crown a tree keeps its own proportions, up to the room a churchyard gives it.
+      natural = Math.min(CHURCHYARD_CROWN, height / (profile?.forestHeightToRadius ?? 0));
+    const radius = site.radius ?? (site.width ? site.width / 2 : natural);
     const matrix = new THREE.Matrix4().compose(
       new THREE.Vector3(site.point[0], heightAt(site.point) + 0.05, -site.point[1]),
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), site.angle),

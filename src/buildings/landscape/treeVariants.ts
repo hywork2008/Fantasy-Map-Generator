@@ -494,6 +494,11 @@ interface DistantTints {
  * wood and on its crown in leaf and in autumn. Its own colours stand out against the lime of the same wood.
  */
 const DISTANT_TINTS: Partial<Record<TreeSpecies, DistantTints>> = {
+  sacred_yew: { wood: [1.07, 1.24, 1.27], leaf: [0.43, 0.4, 0.4], date: "2026-12-28" },
+  mediterranean_cypress: { wood: [1.33, 1.84, 2.37], leaf: [0.7, 0.63, 0.6], date: "2026-12-28" },
+  oriental_evergreen: { wood: [1.59, 2.21, 2.78], leaf: [0.63, 0.54, 0.58], date: "2026-12-28" },
+  sacred_bodhi_and_fig: { wood: [1.31, 1.22, 1.16], leaf: [0.76, 0.72, 0.73], date: "2026-12-28" },
+  peaceful_willow: { wood: [2.19, 2.24, 2.22], leaf: [0.5, 0.52, 0.6], autumn: [0.67, 0.56, 0.24], date: "2026-12-28" },
   norway_spruce: { wood: [1.71, 2.24, 2.64], leaf: [0.68, 0.57, 0.47], date: "2026-12-28" },
   silver_birch: { wood: [0.67, 0.64, 0.63], leaf: [0.57, 0.58, 0.51], autumn: [0.74, 0.59, 0.18], date: "2026-12-28" },
   european_hornbeam: {
@@ -773,6 +778,61 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
       high: "The ultra edition with a third of the cards, each larger, and no twig wood",
       ultra:
         "Blender-built mangrove: a short bole on fifteen arching, forking prop roots dark up to the tide mark, thick leaves in rosettes and hanging propagules; evergreen"
+    }
+  },
+  sacred_yew: {
+    asset: "european-yew",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built churchyard yew: a thick bole of grown-together flutes in thin red-brown bark, low spreading limbs and a broad dark dome of two-ranked needle sprays; evergreen, without arils"
+    }
+  },
+  mediterranean_cypress: {
+    asset: "italian-cypress",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built graveyard cypress: a tight dark spindle, a twelfth as wide as tall, of standing scale-leaf sprays with a few round brown cones; evergreen"
+    }
+  },
+  oriental_evergreen: {
+    asset: "oriental-arborvitae",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple arborvitae: a short stripped bole twisting into three upright leaders, and flat sprays that stand on edge like fans, with small bluish cones; evergreen"
+    }
+  },
+  sacred_bodhi_and_fig: {
+    asset: "sacred-fig",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple fig: a ribbed pale bole, great arching limbs with a few aerial roots, and heart-shaped leaves drawn out into tails; bare for a short part of the dry season, copper-pink when the leaves return"
+    }
+  },
+  peaceful_willow: {
+    asset: "weeping-willow",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built graveyard willow: a ridged short bole, arching limbs and curtains of long whips with narrow leaves that reach down towards the ground, gold autumn, and bare yellow-brown whips in winter"
     }
   },
   edo_higan_cherry: {

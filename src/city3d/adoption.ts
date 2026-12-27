@@ -78,7 +78,13 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         "saxaul",
         "tamarisk",
         "kapok",
-        "red-mangrove"
+        "red-mangrove",
+        // Of churchyards, tombs and parks.
+        "sacred-yew",
+        "mediterranean-cypress",
+        "oriental-evergreen",
+        "sacred-bodhi-and-fig",
+        "peaceful-willow"
       ] as const
     ).map(species => [
       `tree.${species}`,
@@ -101,13 +107,6 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
-  "tree.sacred-yew": {
-    medium: {
-      variant: "tree.sacred-yew@medium#claude-opus-5.5",
-      since: "2026-10-29",
-      note: "Matches the high-tier silhouette with fewer triangles (2,446 to 1,827)"
-    }
-  },
   "ship.galleon": {
     low: {
       variant: "ship.galleon@low#codex-gpt-6.1-sol",

@@ -152,30 +152,17 @@ it("keeps tree ground level at the site height while roots remain underground", 
       { heightAt: () => 10, foundationAt: () => 10 },
       false
     );
-    // The lime's adopted model loads from files, so it is drawn by the camera even with the tree LOD off.
-    if (kind === "garden_parkland") {
-      model.update(camera, 720);
-      const drawn: THREE.InstancedMesh[] = [];
-      model.group.traverseVisible(object => {
-        if (object instanceof THREE.InstancedMesh && object.count) drawn.push(object);
-      });
-      expect(drawn.map(mesh => mesh.userData.treeQuality)).toEqual(["ultra"]);
-      const placed = new THREE.Matrix4();
-      drawn[0].getMatrixAt(0, placed);
-      expect(placed.elements[13]).toBeCloseTo(10.05, 4);
-      expect(drawn[0].geometry.boundingBox!.min.y * placed.elements[5]).toBeCloseTo(-0.35, 1);
-      model.dispose();
-      continue;
-    }
-    const wood =
-      model.pickables.find(
-        mesh => mesh.geometry.boundingBox?.min.y !== undefined && mesh.geometry.boundingBox.min.y < 0
-      ) ?? model.pickables[0];
-    wood.geometry.computeBoundingBox();
-    expect(wood.geometry.boundingBox!.min.y).toBeCloseTo(-0.35, 3);
-    const matrix = new THREE.Matrix4();
-    (wood as THREE.InstancedMesh).getMatrixAt(0, matrix);
-    expect(matrix.elements[13]).toBeCloseTo(10.05, 4);
+    // The adopted models load from files, so the camera draws them even with the tree LOD off.
+    model.update(camera, 720);
+    const drawn: THREE.InstancedMesh[] = [];
+    model.group.traverseVisible(object => {
+      if (object instanceof THREE.InstancedMesh && object.count) drawn.push(object);
+    });
+    expect(drawn.map(mesh => mesh.userData.treeQuality)).toEqual(["ultra"]);
+    const placed = new THREE.Matrix4();
+    drawn[0].getMatrixAt(0, placed);
+    expect(placed.elements[13]).toBeCloseTo(10.05, 4);
+    expect(drawn[0].geometry.boundingBox!.min.y * placed.elements[5]).toBeCloseTo(-0.35, 1);
     model.dispose();
   }
 });

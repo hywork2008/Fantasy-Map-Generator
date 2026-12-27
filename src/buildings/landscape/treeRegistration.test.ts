@@ -40,7 +40,9 @@ it("propagates a newly tiered species' factories and policy through BV, woodland
   let park: { dispose(): void } | undefined;
   try {
     const { TREE_VARIANTS, treeFamily } = await import("./treeVariants");
-    const variants = TREE_VARIANTS.filter(variant => variant.family === treeFamily("peaceful_willow"));
+    const variants = TREE_VARIANTS.filter(
+      variant => variant.family === treeFamily("peaceful_willow") && !variant.edition
+    );
     expect(variants.map(variant => variant.level)).toEqual(TREE_QUALITIES);
     for (const quality of TREE_QUALITIES) {
       const model = variants.find(variant => variant.level === quality)!.create();

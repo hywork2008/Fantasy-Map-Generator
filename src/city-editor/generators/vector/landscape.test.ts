@@ -69,6 +69,18 @@ describe("native landscape regeneration", () => {
     expect(trees.children.length).toBeGreaterThan(0);
     expect(data.landscapeTrees?.map(t => t.species)).toEqual(plan.trees.map(t => t.species));
     scene.dispose();
+    // The open spaces draw a cemetery's trees themselves: none may stand there twice.
+    const [first, ...others] = data.landscapeTrees!;
+    const shared = createVectorScene({
+      ...data,
+      openSpaces: { surfaces: [], sites: [{ model: first.species, point: first.point, angle: 0 }] }
+    });
+    const single: string[] = [];
+    shared.group.children
+      .find(n => n.name === "vector-landscape-trees")!
+      .traverse(o => single.push(...(o.userData.landscapeTrees ?? []).map((t: { id: string }) => t.id)));
+    expect(new Set(single)).toEqual(new Set(others.map(t => t.id)));
+    shared.dispose();
   });
 
   it("clips automatic field rows around woodland while preserving a locked field", () => {

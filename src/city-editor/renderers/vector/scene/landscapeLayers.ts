@@ -18,12 +18,14 @@ import { forestSceneDocument, woodlandSpecies } from "./forestScene";
 import type { GroundPaint } from "./ground";
 import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
-/** The single trees of the landscape. */
+/** The single trees of the landscape, but for those of the cemeteries: the open spaces draw them with their own tiers. */
 export function addLandscapeTrees(ctx: SceneContext): void {
   const { data, datum, season, layer } = ctx;
   if (data.landscapeTrees?.length)
-    layer("landscape-trees", [data.landscapeTrees, season], () => {
-      const trees = createVectorLandscapeTrees(data.landscapeTrees!, data.center, datum, season);
+    layer("landscape-trees", [data.landscapeTrees, data.openSpaces, season], () => {
+      const drawn = new Set(data.openSpaces?.sites.map(site => site.point.join()));
+      const single = data.landscapeTrees!.filter(tree => !drawn.has(tree.point.join()));
+      const trees = createVectorLandscapeTrees(single, data.center, datum, season);
       return { object: trees.group, dispose: () => trees.dispose() };
     });
 }

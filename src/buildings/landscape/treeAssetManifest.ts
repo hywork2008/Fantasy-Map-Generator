@@ -40,15 +40,19 @@ export const TREE_ASSET_MANIFEST = manifestJson as {
     | "edo-higan-cherry"
     | "european-beech"
     | "european-hornbeam"
+    | "european-yew"
     | "ginkgo"
+    | "italian-cypress"
     | "japanese-maple"
     | "japanese-zelkova"
     | "kapok"
     | "norway-spruce"
     | "olive"
+    | "oriental-arborvitae"
     | "pedunculate-oak"
     | "red-mangrove"
     | "rowan"
+    | "sacred-fig"
     | "saxaul"
     | "scots-pine"
     | "silver-birch"
@@ -56,6 +60,7 @@ export const TREE_ASSET_MANIFEST = manifestJson as {
     | "small-leaved-lime"
     | "tamarisk"
     | "umbrella-thorn"
+    | "weeping-willow"
     | "western-red-cedar",
     TreeAssetInfo
   >;

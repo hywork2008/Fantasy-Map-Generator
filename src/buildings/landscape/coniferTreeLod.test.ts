@@ -3,14 +3,6 @@ import { expect, it, vi } from "vitest";
 import { adoptedTree } from "@/city3d/adoption";
 import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import { TREE_QUALITIES } from "./treeQuality";
-import type { TreeSpecies } from "./treeSpecies";
-
-const GARDEN: ReadonlySet<TreeSpecies> = new Set([
-  "mediterranean_cypress",
-  "oriental_evergreen",
-  "sacred_bodhi_and_fig",
-  "peaceful_willow"
-]);
 
 it.each([
   "western_red_cedar",
@@ -35,11 +27,8 @@ it.each([
   reference.dispose();
   for (const quality of TREE_QUALITIES) {
     const variant = adoptedTree(species, quality);
-    // CE adopts Blender trees except in the garden species; without a renderer they build the tree they replaced.
-    const garden = GARDEN.has(species);
-    expect(variant.author).toBe(
-      !garden ? "Claude Opus 5.6" : quality === "ultra" ? "Claude Opus 5.5" : "Codex GPT-6.1 Sol"
-    );
+    // Without a renderer a Blender tree builds the tree it replaced.
+    expect(variant.author).toBe("Claude Opus 5.6");
     const model = variant.create();
     const bounds = new THREE.Box3().setFromObject(model.group);
     const size = bounds.getSize(new THREE.Vector3());

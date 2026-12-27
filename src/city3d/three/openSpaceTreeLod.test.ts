@@ -43,6 +43,21 @@ it.each([
   }
 });
 
+it("keeps a churchyard tree's own proportions where no crown was planned, and no wider than its place", () => {
+  const radiusOf = (species: "mediterranean_cypress" | "sacred_bodhi_and_fig") => {
+    const model = createTownOpenSpaces({ surfaces: [], sites: [{ model: species, point: [0, 30], angle: 0 }] });
+    model.update(camera(), 720);
+    const matrix = new THREE.Matrix4();
+    model.group.traverseVisible(object => {
+      if (object instanceof THREE.InstancedMesh && object.count) object.getMatrixAt(0, matrix);
+    });
+    model.dispose();
+    return new THREE.Vector3().setFromMatrixScale(matrix).x;
+  };
+  expect(radiusOf("mediterranean_cypress")).toBeCloseTo(1.16, 1);
+  expect(radiusOf("sacred_bodhi_and_fig")).toBeCloseTo(4, 5);
+});
+
 it("draws four camera-distance tiers together, culls off-screen trees and switches on camera movement without rebuilding surfaces", () => {
   const model = createTownOpenSpaces({
     surfaces: [],

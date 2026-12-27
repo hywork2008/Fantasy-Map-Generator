@@ -63,6 +63,20 @@ const FOLIAGE_TINTS: Record<TreeAssetId, { leaf: Tints } & Partial<Record<Foliag
   },
   "umbrella-thorn": { leaf: everyTier([0.85, 0.88, 0.82]), flush: everyTier([1.05, 1.1, 0.7]) },
   "western-red-cedar": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "european-yew": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "italian-cypress": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "oriental-arborvitae": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  // New leaves come out copper-pink.
+  "sacred-fig": {
+    leaf: everyTier([0.82, 0.86, 0.8]),
+    flush: everyTier([1.85, 0.82, 0.85]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  "weeping-willow": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([1.95, 1.2, 0.4]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
   "edo-higan-cherry": {
     leaf: everyTier([0.8, 0.84, 0.78]),
     autumn: everyTier([2.4, 0.2, 0.24]),
@@ -106,6 +120,11 @@ const AUTUMN_TURN: Partial<Record<TreeAssetId, readonly [Rgb, Rgb]>> = {
   "silver-birch": [
     [0.72, 1.06, 1.2],
     [1.12, 0.95, 0.8]
+  ],
+  // The last green to gold.
+  "weeping-willow": [
+    [0.72, 1.05, 1.1],
+    [1.12, 0.94, 0.85]
   ],
   // Yellow-green to old gold.
   "european-hornbeam": [
