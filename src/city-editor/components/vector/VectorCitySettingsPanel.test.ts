@@ -3,8 +3,10 @@ import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { vectorTerrainRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
@@ -119,6 +121,21 @@ describe("meshless city settings without the mesh editor", () => {
       expect(vectorHousingCulture(vectorInputFromEditor(ui.input))).toBe("stone-upland");
       ui.pick("housingCulture", "");
       expect(vectorHousingCulture(ui.history.document)).toBeUndefined();
+    } finally {
+      ui.dispose();
+    }
+  });
+
+  it("redraws the open city's trees in the chosen regional flora and keeps it for the next one", () => {
+    const ui = mount();
+    try {
+      ui.pick("vegetation", "japanScenic");
+      expect(vectorLandscapeClimate(ui.history.document).vegetation).toBe("japanScenic");
+      expect(vectorLandscapeClimate(vectorInputFromEditor(ui.input)).vegetation).toBe("japanScenic");
+      const { source } = vectorTerrainRequest(ui.input, { seed: "flora" });
+      expect(vectorLandscapeClimate(source).vegetation).toBe("japanScenic");
+      ui.pick("vegetation", "");
+      expect(vectorLandscapeClimate(ui.history.document)).not.toHaveProperty("vegetation");
     } finally {
       ui.dispose();
     }
@@ -374,6 +391,39 @@ describe("meshless city settings without the mesh editor", () => {
       expect(linkedUi.field<HTMLSelectElement>("fortRelief").disabled).toBe(true);
     } finally {
       linkedUi.dispose();
+    }
+  });
+
+  it("shows the forest mode a fort is generated with, and leaves it unchosen when only the density is set", () => {
+    const ui = mount();
+    try {
+      const shown = () => ui.field<HTMLSelectElement>("forestMode").value;
+      expect(shown()).toBe("legacy");
+      ui.pick("settlementGroup", "fort");
+      expect(shown()).toBe("surroundings");
+      for (const density of ["dense", "sparse", "standard", "dense"]) {
+        ui.pick("forestDensity", density);
+        expect(ui.input.settings.forestSettings).toBeUndefined();
+        expect(ui.input.settings.forestDensity).toBe(density);
+        expect(shown()).toBe("surroundings");
+      }
+      ui.pick("fortTerrain", "off");
+      expect(shown()).toBe("legacy");
+      ui.pick("fortTerrain", "auto");
+      expect(shown()).toBe("surroundings");
+      ui.pick("settlementGroup", "town");
+      expect(shown()).toBe("legacy");
+      expect(ui.field<HTMLSelectElement>("forestDensity").value).toBe("dense");
+      // A mode picked takes the density along, and holds for every settlement.
+      ui.pick("settlementGroup", "fort");
+      ui.pick("forestMode", "legacy");
+      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "dense" });
+      expect(ui.input.settings.forestDensity).toBeUndefined();
+      ui.pick("forestDensity", "sparse");
+      expect(ui.input.settings.forestSettings).toEqual({ version: 1, mode: "legacy", density: "sparse" });
+      expect(shown()).toBe("legacy");
+    } finally {
+      ui.dispose();
     }
   });
 

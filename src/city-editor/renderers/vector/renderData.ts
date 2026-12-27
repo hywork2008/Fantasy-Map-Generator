@@ -3,7 +3,7 @@ import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
-import { bridgeGeometry, gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -14,13 +14,14 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { drawnBridge } from "./bridgeSpan";
 import { placeCastleWorks } from "./castleSurfaces";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
 import { addFabricSurfaces } from "./fabricSurfaces";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { createFinishedGround, vectorReliefStreets } from "./finishedGround";
-import { landUseSurfaces, parkSurfaces, waterPointSurfaces } from "./groundUseSurfaces";
+import { landUseSurfaces, openFields, parkSurfaces, waterPointSurfaces, wheatFurlongs } from "./groundUseSurfaces";
 import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
@@ -33,6 +34,8 @@ import { addFacilityPlinths, addFeatureSurfaces, addPlacementSurfaces } from "./
 import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
 import type { VectorRenderData } from "./renderDataTypes";
+import { withRiverBanks } from "./riverBanks";
+import { vectorRiverShores } from "./riverShores";
 import { vectorRoadRibbons } from "./roadRibbons";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
@@ -71,7 +74,7 @@ export function vectorRenderData(
     warnings: string[] = [];
   /** Yard trees of burgage plots (B5): derived from the plots when drawn, never saved. */
   const yardTrees: VectorLandscapeTree[] = [];
-  const terrain = vectorTerrain(doc);
+  const terrain = withRiverBanks(vectorTerrain(doc));
   const hiddenFeatures = new Set(doc.environment?.hidden ?? []);
   const hiddenPaths = new Set(
     Object.values(doc.environment?.features ?? {})
@@ -188,7 +191,7 @@ export function vectorRenderData(
     add({
       id: b.id,
       kind: "bridge",
-      polygons: [{ outer: bridgeGeometry(doc, b, waters).deck, holes: [] }],
+      polygons: [{ outer: drawnBridge(doc, b, waters).deck, holes: [] }],
       color: b.structure === "stone" ? "#a69d8c" : "#a98050",
       heightMeters: 0.3,
       elevationMeters: terrain.hasRelief ? terrain.bridgeElevation(b.id) : 0.16
@@ -254,6 +257,8 @@ export function vectorRenderData(
     ),
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
+  const wheat = wheatFurlongs(doc),
+    fields = openFields(doc);
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));
   // On level ground the water lies a metre under the land, as in the mesh editor, a harbour's too: its quays stand
   // over it and its ships float on it. A harbour's site water has no surface of its own (its plane stands for it).
@@ -283,8 +288,10 @@ export function vectorRenderData(
   const faces = roads ? roads.faces(yardGroundAt, ringCover(prisms.map(p => p.ring))) : [];
   if (roads) prisms.push(...roads.footways, ...roads.squareSteps);
   if (roads) prisms.push(...outsideStairPrisms(roads, pendingStairs, groundAt));
+  const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
   return {
     water,
+    ...(shores ? { shores } : {}),
     // The castle kit draws the castle's own curtain and gate (C6).
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
@@ -311,6 +318,8 @@ export function vectorRenderData(
     monasteries: Object.values(doc.environment?.monasteries ?? {}),
     openSpaces: vectorOpenSpaces(doc),
     seasonDescriptor: doc.site?.descriptor,
+    ...(wheat.length ? { wheat } : {}),
+    ...(fields ? { openFields: fields } : {}),
     ...(doc.environment?.forest
       ? {
           forest: {

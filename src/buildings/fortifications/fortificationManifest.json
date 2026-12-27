@@ -151,6 +151,31 @@
           "pngBytes": 555581
         }
       }
+    },
+    "palisade-log": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/palisade-log-color.ktx2",
+          "bytes": 69808,
+          "sha256": "eafd9927264d63621ddc30cd399e7993d54839d93ba6294f190eb4a9740c8807",
+          "pngBytes": 530060
+        },
+        "orm": {
+          "file": "textures/palisade-log-orm.ktx2",
+          "bytes": 92292,
+          "sha256": "4263080d4f36c0563c95cc1c14f33f03e2fdcefa010d4a1fe9ce241d7f4ff306",
+          "pngBytes": 437667
+        },
+        "normal": {
+          "file": "textures/palisade-log-normal.ktx2",
+          "bytes": 367661,
+          "sha256": "b691b3b874c82725948f3d7c975bcbc25a1f7f2eb21888e7fd2cb1a1b4efc066",
+          "pngBytes": 201427
+        }
+      }
     }
   },
   "parts": [
@@ -162,8 +187,8 @@
         {
           "name": "lod0",
           "node": "artillery.gate.lod0",
-          "triangles": 3256,
-          "vertices": 1758
+          "triangles": 3128,
+          "vertices": 1694
         },
         {
           "name": "lod1",
@@ -448,8 +473,8 @@
         }
       ],
       "file": "artillery/artillery.gate.glb",
-      "bytes": 83188,
-      "sha256": "53ab79258d2685c224ade8e354f53c647f5b9897b30111620efffc5d2baa4705"
+      "bytes": 80180,
+      "sha256": "5422df59a76a59a5c420d4297ab44f8f048e3eb5cd6b870889e0db2c28857ee8"
     },
     {
       "id": "artillery.roundel",
@@ -459,8 +484,8 @@
         {
           "name": "lod0",
           "node": "artillery.roundel.lod0",
-          "triangles": 1574,
-          "vertices": 837
+          "triangles": 1510,
+          "vertices": 805
         },
         {
           "name": "lod1",
@@ -725,8 +750,8 @@
         }
       ],
       "file": "artillery/artillery.roundel.glb",
-      "bytes": 41000,
-      "sha256": "7648c3aedeb4a803d1efe1ab1a69ffbf6be7365db84d17b40c98be2a4ae4d213"
+      "bytes": 39376,
+      "sha256": "396704c4f64b72cd5315a64a5eefa2f681982bae1eab0f1e3c727fbd00b19cec"
     },
     {
       "id": "high-medieval.gate-tower",
@@ -3243,6 +3268,414 @@
       "file": "roman/roman.square-tower.glb",
       "bytes": 16232,
       "sha256": "dc9bdb2cbbb13f60bad0bf754e8714708dff8f6f84ba5abb41b75d04efe7bed0"
+    },
+    {
+      "id": "timber-palisade.gate",
+      "style": "timber-palisade",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "timber-palisade.gate.lod0",
+          "triangles": 668,
+          "vertices": 370
+        },
+        {
+          "name": "lod1",
+          "node": "timber-palisade.gate.lod1",
+          "triangles": 380,
+          "vertices": 226
+        },
+        {
+          "name": "lod2",
+          "node": "timber-palisade.gate.lod2",
+          "triangles": 72,
+          "vertices": 48
+        }
+      ],
+      "material": "palisade-log",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "timber-palisade.gate.lod0-trim",
+            "triangles": 96,
+            "vertices": 64
+          },
+          {
+            "name": "lod1",
+            "node": "timber-palisade.gate.lod1-trim",
+            "triangles": 24,
+            "vertices": 16
+          },
+          {
+            "name": "lod2",
+            "node": "timber-palisade.gate.lod2-trim",
+            "triangles": 24,
+            "vertices": 16
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -4.209,
+          -0.055,
+          -2.5
+        ],
+        "max": [
+          4.21,
+          5,
+          0.25
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -4.2,
+            3.2,
+            0
+          ],
+          "curtainWidth": 0.4,
+          "walkHeight": 3.2
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            4.2,
+            3.2,
+            0
+          ],
+          "curtainWidth": 0.4,
+          "walkHeight": 3.2
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.8,
+          "clearHeight": 3.7
+        }
+      ],
+      "footprint": [
+        [
+          4.2,
+          -0.3
+        ],
+        [
+          4.2,
+          0.3
+        ],
+        [
+          -4.2,
+          0.3
+        ],
+        [
+          -4.2,
+          -0.3
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Palisade",
+          "url": "https://en.wikipedia.org/wiki/Palisade"
+        },
+        {
+          "title": "Wikipedia · Motte-and-bailey castle",
+          "url": "https://en.wikipedia.org/wiki/Motte-and-bailey_castle"
+        },
+        {
+          "title": "Wikipedia · Ringwork",
+          "url": "https://en.wikipedia.org/wiki/Ringwork"
+        },
+        {
+          "title": "Wikipedia · Ostrog (fortress)",
+          "url": "https://en.wikipedia.org/wiki/Ostrog_(fortress)"
+        }
+      ],
+      "file": "timber-palisade/timber-palisade.gate.glb",
+      "bytes": 42928,
+      "sha256": "53b40384e64d29e318ebfaaf22209e3392e2e93ed2277a6e7ce20dccc8225150"
+    },
+    {
+      "id": "timber-towered.gate-tower",
+      "style": "timber-towered",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "timber-towered.gate-tower.lod0",
+          "triangles": 2644,
+          "vertices": 1464
+        },
+        {
+          "name": "lod1",
+          "node": "timber-towered.gate-tower.lod1",
+          "triangles": 1368,
+          "vertices": 812
+        },
+        {
+          "name": "lod2",
+          "node": "timber-towered.gate-tower.lod2",
+          "triangles": 216,
+          "vertices": 144
+        }
+      ],
+      "material": "palisade-log",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "timber-towered.gate-tower.lod0-trim",
+            "triangles": 160,
+            "vertices": 106
+          },
+          {
+            "name": "lod1",
+            "node": "timber-towered.gate-tower.lod1-trim",
+            "triangles": 76,
+            "vertices": 50
+          },
+          {
+            "name": "lod2",
+            "node": "timber-towered.gate-tower.lod2-trim",
+            "triangles": 76,
+            "vertices": 50
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -5,
+          0,
+          -4.3
+        ],
+        "max": [
+          5,
+          9.9,
+          2.65
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -4.3,
+            4.5,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 4.5
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            4.3,
+            4.5,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 4.5
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.8,
+          "clearHeight": 3.9
+        }
+      ],
+      "footprint": [
+        [
+          4.5,
+          -2.1
+        ],
+        [
+          4.5,
+          2.1
+        ],
+        [
+          -4.5,
+          2.1
+        ],
+        [
+          -4.5,
+          -2.1
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Palisade",
+          "url": "https://en.wikipedia.org/wiki/Palisade"
+        },
+        {
+          "title": "Wikipedia · Motte-and-bailey castle",
+          "url": "https://en.wikipedia.org/wiki/Motte-and-bailey_castle"
+        },
+        {
+          "title": "Wikipedia · Ringwork",
+          "url": "https://en.wikipedia.org/wiki/Ringwork"
+        },
+        {
+          "title": "Wikipedia · Ostrog (fortress)",
+          "url": "https://en.wikipedia.org/wiki/Ostrog_(fortress)"
+        }
+      ],
+      "file": "timber-towered/timber-towered.gate-tower.glb",
+      "bytes": 127640,
+      "sha256": "a66df2e0881c66ecd54797a1e944b28a3ec39add287d57254ce82140cf492243"
+    },
+    {
+      "id": "timber-towered.watchtower",
+      "style": "timber-towered",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "timber-towered.watchtower.lod0",
+          "triangles": 1834,
+          "vertices": 1029
+        },
+        {
+          "name": "lod1",
+          "node": "timber-towered.watchtower.lod1",
+          "triangles": 782,
+          "vertices": 465
+        },
+        {
+          "name": "lod2",
+          "node": "timber-towered.watchtower.lod2",
+          "triangles": 84,
+          "vertices": 56
+        }
+      ],
+      "material": "palisade-log",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "timber-towered.watchtower.lod0-trim",
+            "triangles": 122,
+            "vertices": 81
+          },
+          {
+            "name": "lod1",
+            "node": "timber-towered.watchtower.lod1-trim",
+            "triangles": 74,
+            "vertices": 49
+          },
+          {
+            "name": "lod2",
+            "node": "timber-towered.watchtower.lod2-trim",
+            "triangles": 74,
+            "vertices": 49
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -2.95,
+          -0.01,
+          -3.049
+        ],
+        "max": [
+          2.95,
+          12,
+          3.35
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.1,
+            4.5,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 4.5
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.1,
+            4.5,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 4.5
+        }
+      ],
+      "footprint": [
+        [
+          2.25,
+          -1.8499999999999999
+        ],
+        [
+          2.25,
+          2.65
+        ],
+        [
+          -2.25,
+          2.65
+        ],
+        [
+          -2.25,
+          -1.8499999999999999
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Palisade",
+          "url": "https://en.wikipedia.org/wiki/Palisade"
+        },
+        {
+          "title": "Wikipedia · Motte-and-bailey castle",
+          "url": "https://en.wikipedia.org/wiki/Motte-and-bailey_castle"
+        },
+        {
+          "title": "Wikipedia · Ringwork",
+          "url": "https://en.wikipedia.org/wiki/Ringwork"
+        },
+        {
+          "title": "Wikipedia · Ostrog (fortress)",
+          "url": "https://en.wikipedia.org/wiki/Ostrog_(fortress)"
+        }
+      ],
+      "file": "timber-towered/timber-towered.watchtower.glb",
+      "bytes": 86352,
+      "sha256": "4cc7c642f5af4f515066e4164a7caf61e53eac1dbd0491c15ef4b25186728aa8"
     }
   ]
 }

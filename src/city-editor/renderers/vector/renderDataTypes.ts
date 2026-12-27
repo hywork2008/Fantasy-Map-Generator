@@ -15,9 +15,12 @@ import type { VectorHarborShip } from "@/city-editor/types/vector/harbor";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { Monastery } from "@/city-editor/types/vector/monastery";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import type { CropFurlong } from "@/city3d/three/cropStrips";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
+import type { RiverShores } from "@/city3d/three/shoreMap";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { vectorFerryBoat } from "./ferry";
+import type { OpenFields } from "./groundUseSurfaces";
 import type { VectorStreetSurface } from "./reliefStreets";
 import type { ReliefPrism } from "./reliefYards";
 import type { vectorRoadRibbons } from "./roadRibbons";
@@ -124,7 +127,7 @@ export interface VectorRenderData {
   structures?: ReturnType<typeof vectorStructures>;
   /** The culture profile of the mesh editor's BV town towers and gates (P2d-2). */
   wallProfile?: BuildingAppearanceProfile;
-  /** The town's historical period, which picks the stone curtain towers' model. */
+  /** The town's historical period, which picks the stone curtain towers' model and the height of the crops. */
   wallPeriod?: HistoricalPeriod;
   /** A roadside village's region for its Opus village models: its houses, and the 3D shape of its workshops' street
    * houses (docs/plan/ce-meshless-roadside-burgage-village.md V7). */
@@ -156,6 +159,11 @@ export interface VectorRenderData {
   };
   /** The FMG burg's site descriptor, for the trees' seasonal look (P2d-8); absent for a standalone town. */
   seasonDescriptor?: import("@/city-editor/types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
+  /** The open field in winter corn, drawn as standing wheat in 3D (docs/plan/ce-meshless-crop-fields.md). Its strips'
+   * surfaces stay as the 2D plan, the pick targets and what is shown until the wheat is loaded. */
+  wheat?: CropFurlong[];
+  /** The spring crops, the fallow and the headlands, drawn in 3D over their flat surfaces in the same way. */
+  openFields?: OpenFields;
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */
   piers?: { id: string; deck: Point[]; depth: number }[];
   /** Ferry boats moored at their town jetties (P9g-3), for 3D on a flat site. */
@@ -165,4 +173,6 @@ export interface VectorRenderData {
   /** Flat sites only: the drawn water by the mesh editor's water kind, for its water and bank meshes in 3D.
    * The `river` surfaces stay as pick targets. Relief and harbours keep their own surfaces. */
   water?: { id: string; kind: TownWaterKind; polygons: VectorPolygon[] }[];
+  /** The rivers' shores and held banks in 3D (docs/plan/ce-meshless-river-shores.md). */
+  shores?: RiverShores;
 }

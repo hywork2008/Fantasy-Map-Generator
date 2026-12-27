@@ -366,3 +366,34 @@ T01・T02は密度・外形の切替差、T04はOpus採用の指定と現行Code
 シナノキlow／mediumは141／2,043三角形、イチイは152／2,104三角形。high／ultraの全geometry属性・indexは変更前と完全一致。実寸／CE正規化・2種4品質3仰角・2方位と小倍率で計144比較、260本の林と実BVの採用8品質を確認した。関連6ファイル64件のVitestと変更ソース5ファイルのBiome検査が成功。確認画像はOS一時ディレクトリだけに作成し、確認後に削除した。
 
 両種とも不透明な房と個別葉の透け方の差は残るが、大きな幅・被覆の差を緩和した条件付き受入とする。全20樹種・全29バイオームの今回の計画を完了し、次の拡張候補は公園・墓地の全域予算と代替描画とする。詳細は [調整記録](../analytics/ce-tree-temperate-adjustment-20261029.md)。
+
+## 10. シナノキの最高品質・高品質をテクスチャ付きのBlender版へ置き換え（2026-12-26）
+
+カメラから40 m未満（`ultra`）と40〜120 m（`high`）のシナノキ（`garden_parkland`）を、葉や小枝の絵を切り抜いた板で描く版に置き換えた。`low`、距離の境目、配置、樹種の選び方は変えていない（`medium` は §10.1）。
+
+- 元データは `assets-src/trees/`、生成は `npm run assets:trees`（[buildTreeAssets.mjs](../../scripts/buildTreeAssets.mjs)）。出力は `public/models/trees/small-leaved-lime/`、大きさとSHA-256の一覧は `treeAssetManifest.json`。
+- 葉のある木（`leafy`）と冬の木（`bare`）で、モデルとテクスチャを1組ずつ持つ。紅葉は葉の板の頂点色で塗り分けるので、追加の読み込みは無い。必要な組だけを、初めて描く時に読む。
+- 三角形は葉のある木で 7,154（近）・2,114（中）、冬の木で 3,274・1,898。冬の `medium` は 2,380 なので、冬だけは中景用の方が少ない。
+- 読み込みは [treeAssets.ts](../../src/city3d/three/treeAssets.ts)。城壁の部品と読み込み器を共有する（`blenderAssetLoaders.ts`）。読み込み中と失敗時は、版の `files.standIn` が指す従来の木を描く。届いたら次の更新で入れ替え、描き直しと影の更新を求める。失敗した時は30秒空けてから再び試す。
+- 焼き込み（`bvInstances.ts` の `bake`）は絵の付いた材質を扱わない。`userData.instancePrototype` の付いた1つのメッシュは、焼かずにそのまま使う。
+- WebGPURenderer の WebGL 2 代替描画では、葉の縁のぼかし（alpha-to-coverage）を使わない。縁に背景の白が出るため。
+- 修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来の木のまま。
+
+### 10.1 120〜400 m（`medium`）もBlender版へ（2026-12-26）
+
+- 段は `far`（`leafy.glb`・`bare.glb` の3つ目のノード）。テクスチャは近い段と共用で、近・中の段の形とテクスチャは変わっていない。三角形は葉のある木518、冬の木572（従来は2,043・2,380）。
+- 冬の板は、枝先ではなく太枝から生やす。細い枝の形を省くので、枝先から始めると宙に浮いた点に見える。
+- `far` の材質だけ、168〜400 mで板の色を平均色へ寄せ、切り抜きの閾値を `low` の濃さに合わせる（`treeAssets.ts` の `FADE`）。影の切り抜きは変えない。
+- 葉の縁のぼかし（alpha-to-coverage）は、縁の画素の不透明度を1未満で残す。WebGPURenderer はsRGBへの変換でその画素を暗くするので、最後に不透明度だけを1へ戻す三角形を1枚描く（[opaqueCanvas.ts](../../src/city3d/three/opaqueCanvas.ts)）。葉の材質のブレンドで防ぐと、Apple GPUの隠面除去が効かず、森の縁で2.9 msが6.8 msになる。
+- 従来の `medium`（Opus 5.5）は、読み込み中と失敗時の代わりに使い、MVの「Created by」でも選べる。
+
+### 10.2 ブナとナラもBlender版へ（2026-12-26）
+
+- 対象は `european_beech`（ヨーロッパブナ、Fagus sylvatica）と `pedunculate_oak`（ヨーロッパナラ、Quercus robur）。CEは森だけで使うので、林内の樹形にした。樹高・樹冠の半径・配置は変えていない。
+- 混交林で丸い汎用の形になっていたのは、2種の予算が `bounded`（森全体で30万三角形の残りを分け合う）で、汎用の木がその予算を先に使うためだった。シナノキと同じ `quality-first`・距離の段（40・120・400 m）へ変えた（`trees.ts`）。シデとヨーロッパアカマツは `bounded` のまま。
+- 枝の骨格は従来の木を写さず、資料から作った。葉の房・冬の小枝・樹皮の描画と段の組み立ては `foliage.py`（3種で共用）と `broadleaf.py`（ブナとナラで共用）。シナノキの出力はバイト単位で変わらない。
+- 冬の小枝のテクスチャは、縮小段ごとに線を描き直す。線は最低約1.4画素の太さにし、細い枝から順に省く。平均で縮めると線が点に途切れるため。
+- 紅葉は、板ごとに `AUTUMN_TURN` の2色の間で塗る。ブナは黄緑から赤茶、ナラはオリーブから朽葉色。
+- （2026-12-28 に置き換え：`low` は Blender 版から作る殻になった。[ce-biome-blender-trees.md](ce-biome-blender-trees.md) §7）`low` は従来の形のまま、色だけを近い段に合わせた版（`~toned`）を使う。従来の色はシナノキの約1.6倍明るく、遠景で浮く。
+- メッシュなしの3Dは、開いた直後は影の上限（`FOREST_3D_BUDGET` の `shadowTriangles`）の内側の近い木だけ、太陽などの設定を変えた後は全部の木が影を落とす（`view3d.ts` の `relight`、以前から）。全景で上限を守ると、影のある所だけ円く暗く見える。全部に落とさせても、毎コマ影を描き直して最大1.4 msの増加だった。
+- 形の資料: [Forest Research（ブナ）](https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/beech-be/)・[同（ナラ）](https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/131559-pedunculate-oak-pok-2/)、Virginia Tech Dendrology（[ブナ](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=121)・[ナラ](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=551)）、Wikipedia（[Fagus sylvatica](https://en.wikipedia.org/wiki/Fagus_sylvatica)・[Quercus robur](https://en.wikipedia.org/wiki/Quercus_robur)）。紅葉の色は、ナラの赤茶（RHS）を除き資料に記載が無く、一般的な見た目に合わせた。

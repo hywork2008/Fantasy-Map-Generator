@@ -88,4 +88,62 @@ describe("meshless woodland as the mesh editor's forest (feature parity P2d-6)",
       scene.dispose();
     }
   });
+
+  it("paints wild land on the relief instead of laying a surface that its ridges cut through", () => {
+    const settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(3000),
+        historicalPeriod: "lateMedieval" as const,
+        elevationPreset: "slope" as const
+      },
+      seed = "p9j4-wild",
+      { document } = generateVectorSkeleton(
+        vectorInputFromEditor({
+          settings,
+          seed,
+          frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+          lotOccupancy: 1
+        }),
+        { ...DEFAULT_VECTOR_GENERATION, seed, wall: "ellipse" }
+      ),
+      square = (low: number, high: number): [number, number][] => [
+        [low, low],
+        [high, low],
+        [high, high],
+        [low, high]
+      ],
+      doc = {
+        ...document,
+        environment: {
+          ...document.environment!,
+          landUse: {
+            version: 1 as const,
+            landClass: "temperate" as const,
+            zones: [
+              { kind: "wild" as const, regions: [{ outer: square(200, 500), holes: [square(300, 400)] }], areaM2: 8e4 }
+            ]
+          }
+        }
+      },
+      data = vectorRenderData(doc, "regions"),
+      id = "environment:land-use:wild",
+      drawn = (scene: ReturnType<typeof createVectorScene>) => scene.group.children.some(o => o.userData.id === id),
+      hit = (scene: ReturnType<typeof createVectorScene>, x: number, y: number) =>
+        scene.pickLand({ object: scene.ground, point: new THREE.Vector3(x, 0, -y) } as unknown as THREE.Intersection);
+    const view = createVectorScene(data),
+      file = createVectorScene(data, { unpainted: true });
+    try {
+      expect(drawn(view)).toBe(false);
+      expect((view.ground.material as THREE.Material & { setupDiffuseColor?: unknown }).setupDiffuseColor).toBeTypeOf(
+        "function"
+      );
+      expect(hit(view, 250, 250)).toBe(id);
+      expect(hit(view, 350, 350)).toBeUndefined();
+      // A glTF file cannot hold the paint, so it keeps the surface.
+      expect(drawn(file)).toBe(true);
+    } finally {
+      view.dispose();
+      file.dispose();
+    }
+  });
 });

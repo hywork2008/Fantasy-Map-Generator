@@ -6,6 +6,13 @@ import type { ModelPartFactory } from "@/buildings/modelPartTypes";
 import type { ModelVariant } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
+export interface ModelFiles {
+  ready: boolean;
+  /** Null while the page has no renderer to load for. */
+  load(): Promise<void> | null;
+  createOutline(): CityStructureMeshes;
+}
+
 export interface MedievalModel {
   id: string;
   name: string;
@@ -45,6 +52,9 @@ export interface MedievalModel {
     default: string;
     options: readonly { id: string; label: string }[];
     create(variantId: string, season: string): CityStructureMeshes;
+    /** For a variant drawn from loaded files: what to wait for, and the solid model that stands for its cut-out cards
+     * in the plans. */
+    files?(variantId: string, season: string): ModelFiles | undefined;
   };
   appearances?: {
     default: string;

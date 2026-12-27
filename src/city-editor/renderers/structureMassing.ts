@@ -52,7 +52,7 @@ import { resolveCastleStyle } from "./castlePatterns";
 import { isNewStyleCastleCircuit, isNewStyleCastleGate, isNewStyleCastleWall } from "./castleStyle";
 import { fortSiteStructures } from "./fortSiteMassing";
 import { modularFortressOwnsCircuit, modularFortressOwnsWall, modularFortressStructures } from "./modularFortress";
-import { resolveWallGeometry, wallInteriorPoint } from "./wallSvg";
+import { resolveWallGeometry, townTimberWallStyle, townWallWalkway, wallInteriorPoint } from "./wallSvg";
 
 const STONE_WALK = 8;
 const STONE_BARE = 5;
@@ -290,7 +290,9 @@ function curtainTowers(
   out: StructureMassing[]
 ): void {
   if (isNewStyleCastleWall(document, group.id)) return;
-  const info = castleWallIds(document).has(group.id) ? undefined : townCurtainTowerPart(document);
+  const info = castleWallIds(document).has(group.id) ? undefined : townCurtainTowerPart(document, group);
+  // A plain palisade has no towers.
+  if (townTimberWallStyle(document, group) && !info) return;
   curtainTowersAlong(
     {
       wallId: group.id,
@@ -340,7 +342,7 @@ export function curtainTowersAlong(
   const radius = wall.widthMeters * 0.8;
   for (const station of curtainTowerStations(points, spacing, wall.skip)) {
     const id = curtainTowerId(wall.wallId, station);
-    if (wall.part && material === "stone") {
+    if (wall.part) {
       const a = points[station.segment - 1],
         b = points[station.segment];
       const frame = townWallStationFrame(
@@ -378,7 +380,7 @@ export function curtainTowersAlong(
 
 /**
  * The Blender-built tower on a curtain station of a town wall, framed as the massing frames it (so the 2D plan draws
- * the same footprint); undefined where the wall keeps round towers (timber, castle walls, styles without parts).
+ * the same footprint); undefined where the wall keeps round towers (castle walls, styles without parts).
  */
 export function townCurtainTowerAt(
   document: CityDocument,
@@ -386,14 +388,15 @@ export function townCurtainTowerAt(
   points: readonly Point[],
   station: CurtainTowerStation
 ): { frame: TownWallPartFrame; footprint: Point[] } | undefined {
-  if (group.wallMaterial === "wood" || castleWallIds(document).has(group.id)) return;
-  const info = townCurtainTowerPart(document);
+  if (castleWallIds(document).has(group.id)) return;
+  const info = townCurtainTowerPart(document, group);
   const a = points[station.segment - 1],
     b = points[station.segment];
   if (!info || !a || !b) return;
+  const material: StructureMaterial = group.wallMaterial === "wood" ? "wood" : "stone";
   const height = wallBodyHeight(
-    "stone",
-    resolveWallGeometry(group.style.widthMeters, "stone", group.walkway).hasWalkway
+    material,
+    resolveWallGeometry(group.style.widthMeters, material, townWallWalkway(document, group)).hasWalkway
   );
   const frame = townWallStationFrame(
     info,
@@ -405,9 +408,14 @@ export function townCurtainTowerAt(
   return { frame, footprint: townWallPartFootprint(frame, info) };
 }
 
-/** The Blender-built curtain tower of a town's wall style (late-medieval towns so far), if any. */
-export function townCurtainTowerPart(document: CityDocument): FortificationPartInfo | undefined {
+/** The Blender-built curtain tower of a town wall's style, if any. */
+export function townCurtainTowerPart(
+  document: CityDocument,
+  group: EdgeFeatureGroup
+): FortificationPartInfo | undefined {
   const seed = document.generationSeed ?? "";
+  const timber = townTimberWallStyle(document, group);
+  if (timber) return townWallTowerPart(timber, seed);
   return townWallTowerPart(townWallStyle(document.historicalPeriod, seed), seed);
 }
 
@@ -928,7 +936,7 @@ export function collectCityStructures(document: CityDocument): StructureMassing[
     const points = wallPoints(document, group);
     if (points.length < 2) continue;
     const material: StructureMaterial = group.wallMaterial === "wood" ? "wood" : "stone";
-    const profile = resolveWallGeometry(group.style.widthMeters, material, group.walkway);
+    const profile = resolveWallGeometry(group.style.widthMeters, material, townWallWalkway(document, group));
     const body = bastionWalls.has(group.id)
       ? BASTION_HEIGHT - (profile.hasWalkway ? (material === "wood" ? WOOD_LIP : STONE_LIP) : 0)
       : wallBodyHeight(material, profile.hasWalkway) + (castle.has(group.id) ? 2 : 0);
@@ -946,7 +954,7 @@ export function collectCityStructures(document: CityDocument): StructureMassing[
         gaps: gaps.get(id) ?? [],
         material: item.group.wallMaterial === "wood" ? "wood" : "stone",
         widthMeters: item.group.style.widthMeters,
-        walkway: item.group.walkway,
+        walkway: townWallWalkway(document, item.group),
         height: item.height,
         anchor: wallInteriorPoint(document, item.group)
       },

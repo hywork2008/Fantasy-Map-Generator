@@ -9,34 +9,9 @@ import { buildingHeightLimitControls } from "@/city-editor/components/buildingHe
 import { DEFAULT_BUILDING_HEIGHT_POLICY } from "@/city-editor/generators/buildingHeightPolicy";
 import { VECTOR_BIOMES, vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
-import { urbanOwnership } from "./ownership";
+import { applySetting } from "./appliedSetting";
 import { autoLabel, type SettingFields, settingText as text } from "./settingFields";
-
-type RequestedSettings = NonNullable<VectorCityDocument["context"]["requestedSettings"]>;
-type HousingLook = "buildingAppearanceProfile" | "buildingAppearanceClimate" | "buildingWallFinish";
-
-/** The housing's culture, climate and wall finish change its look only: they apply to the open city at once and to the
- * next one (the mesh editor's appearance controls, P9j-3). An empty value leaves the look to the site. */
-function applyLook({ s, read, commit }: SettingFields, key: HousingLook, value: string, label: string): void {
-  const store = (settings: object) => {
-    const looks = settings as Partial<Record<HousingLook, string>>;
-    if (value) looks[key] = value;
-    else delete looks[key];
-  };
-  store(s());
-  const doc = read(),
-    // A city generated before the culture was display-only carries it in its ownership evidence: re-stamp it.
-    keepOwnership = urbanOwnership(doc),
-    requested: RequestedSettings = {
-      ...(doc.context.requestedSettings ?? { config: structuredClone(s().config) })
-    } as RequestedSettings;
-  store(requested);
-  doc.context.requestedSettings = requested;
-  keepOwnership(doc);
-  commit(doc, label);
-}
 
 /** The look of the houses, the town's biome and the heights of its buildings. */
 export function housingFields(fields: SettingFields) {
@@ -49,7 +24,7 @@ export function housingFields(fields: SettingFields) {
         .buildingAppearanceProfile ??
       vectorHousingCulture(read()) ??
       "",
-    value => applyLook(fields, "buildingAppearanceProfile", value, text("changeHousingCulture")),
+    value => applySetting(fields, "buildingAppearanceProfile", value, text("changeHousingCulture")),
     autoLabel,
     { resync: false }
   );
@@ -63,7 +38,7 @@ export function housingFields(fields: SettingFields) {
       key,
       ["", ...values],
       () => (s()[key] as string | undefined) ?? "",
-      value => applyLook(fields, key, value, text("changeHousingAppearance")),
+      value => applySetting(fields, key, value, text("changeHousingAppearance")),
       value => (value ? editorText(labels[value]) : text("auto")),
       { resync: false, rowKey }
     );

@@ -31,10 +31,10 @@ LODS = {
 
 
 def port(assembly, solid, outline, s, y0, y1, lod, width=0.8):
-    """A gun port: on LOD0 a stepped splay cut into the solid, dark at the back; on LOD1 a dark patch."""
+    """A gun port: a plain rectangular opening with straight reveals, dark at the back (LOD0), or a dark patch (LOD1).
+    Town gun ports mostly splayed inward, behind the face, so nothing widens toward the field."""
     if lod["recess"]:
         piece_recess(solid, outline, "arc", s - width / 2, s + width / 2, y0, y1, 0.7)
-        piece_recess(solid, outline, "arc", s - width, s + width, y0 - 0.25, y1 + 0.25, 0.25)
     else:
         block(assembly.details, outline, "arc", s - width / 2, s + width / 2, -0.02, 0.03, y0, y1, SLIT)
 

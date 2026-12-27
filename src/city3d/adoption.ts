@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
 import { TREE_VARIANTS, treeFamily, treeLevel } from "@/buildings/landscape/treeVariants";
 import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
@@ -14,56 +15,111 @@ export interface Adoption {
   note?: string;
 }
 
+/** The low tier taken from the Blender tree itself. */
+function distantTree(species: string): Adoption {
+  return {
+    variant: `tree.${species}@low#claude-opus-5.6~distant`,
+    since: "2026-12-28",
+    note: "Outline, light and colours of the nearer tiers in about a hundred triangles while in leaf, a quarter to a half of the tree it replaces"
+  };
+}
+
 /**
  * The developer's choice of BV variant for each family and level CE draws. Only levels with
  * competing variants need an entry; a level with a single variant adopts it implicitly.
  */
 export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
   "tree.garden-parkland": {
+    low: distantTree("garden-parkland"),
     high: {
-      variant: "tree.garden-parkland@high#codex-gpt-6.1-sol",
-      since: "2026-10-28",
-      note: "Kept while the Opus high tier and its light edition are compared in BV"
+      variant: "tree.garden-parkland@high#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Textured leaf sprays look finer than the enlarged single leaves of the Codex high tier, with a tenth of its triangles (21,626 to 2,114)"
+    },
+    ultra: {
+      variant: "tree.garden-parkland@ultra#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Textured leaf sprays on the same branches, chosen over the Codex tree side by side; 84,098 to 7,154 triangles"
     },
     medium: {
-      variant: "tree.garden-parkland@medium#claude-opus-5.5",
-      since: "2026-10-29",
-      note: "Matches the high-tier silhouette with fewer triangles (2,446 to 1,888)"
+      variant: "tree.garden-parkland@medium#claude-opus-5.6~blender",
+      since: "2026-12-26",
+      note: "Leaves and twigs from the high tier's atlas, so 120 m no longer turns leaf sprays into facets; 2,043 to 518 triangles in leaf, 2,380 to 518 in winter"
     }
   },
-  "tree.norway-spruce": Object.fromEntries(
-    (["low", "medium", "high", "ultra"] as const).map(level => [
-      level,
+  ...Object.fromEntries(
+    (["european-beech", "pedunculate-oak"] as const).map(species => [
+      `tree.${species}`,
       {
-        variant: `tree.norway-spruce@${level}#claude-opus-5.5~plate`,
-        since: "2026-10-29",
-        note: "Opus plate spruce of boreal and high-montane stands at every tier"
+        low: distantTree(species),
+        ...Object.fromEntries(
+          (["medium", "high", "ultra"] as const).map(level => [
+            level,
+            {
+              variant: `tree.${species}@${level}#claude-opus-5.6~blender`,
+              since: "2026-12-26",
+              note: "Textured sprays and bark beside the Blender lime of the same wood, with a tenth of the single-leaf triangles"
+            }
+          ])
+        )
       }
     ])
   ),
+  // The trees of the other biomes (docs/plan/ce-biome-blender-trees.md).
   ...Object.fromEntries(
     (
       [
-        ["olive", "drupes", "Stalked olives in the shared fruit layer replace the triangle markers"],
-        ["date-palm", "bunches", "Branched date bunches in the shared fruit layer replace the marker axes"]
+        "norway-spruce",
+        "silver-birch",
+        "european-hornbeam",
+        "scots-pine",
+        "silver-fir",
+        "western-red-cedar",
+        "black-alder",
+        "rowan",
+        "canary-pine",
+        "olive",
+        "date-palm",
+        "umbrella-thorn",
+        "saxaul",
+        "tamarisk",
+        "kapok",
+        "red-mangrove",
+        // Of churchyards, tombs and parks.
+        "sacred-yew",
+        "mediterranean-cypress",
+        "oriental-evergreen",
+        "sacred-bodhi-and-fig",
+        "peaceful-willow",
+        // Of backyards; the plum stands only in the model viewer.
+        "domestic-apple",
+        "european-pear",
+        "european-plum"
       ] as const
-    ).map(([species, edition, note]) => [
+    ).map(species => [
       `tree.${species}`,
-      Object.fromEntries(
-        (["low", "medium", "high", "ultra"] as const).map(level => [
-          level,
-          { variant: `tree.${species}@${level}#claude-opus-5.5~${edition}`, since: "2026-10-30", note }
-        ])
-      )
+      {
+        low: distantTree(species),
+        ...Object.fromEntries(
+          (["medium", "high", "ultra"] as const).map(level => [
+            level,
+            {
+              variant: `tree.${species}@${level}#claude-opus-5.6~blender`,
+              since: "2026-12-28",
+              note: "Textured foliage and bark, as in the temperate woods, so that a change of biome keeps the same look"
+            }
+          ])
+        )
+      }
     ])
   ),
-  "tree.sacred-yew": {
-    medium: {
-      variant: "tree.sacred-yew@medium#claude-opus-5.5",
-      since: "2026-10-29",
-      note: "Matches the high-tier silhouette with fewer triangles (2,446 to 1,827)"
-    }
-  },
+  // The nearer tiers of these have no rival.
+  ...Object.fromEntries(
+    (["edo-higan-cherry", "japanese-maple", "ginkgo", "japanese-zelkova"] as const).map(species => [
+      `tree.${species}`,
+      { low: distantTree(species) }
+    ])
+  ),
   "ship.galleon": {
     low: {
       variant: "ship.galleon@low#codex-gpt-6.1-sol",
@@ -369,6 +425,21 @@ export function adoptedVariant(family: string, level: string): ModelVariantInfo 
 
 export function adoptedTree(species: TreeSpecies, quality = "ultra") {
   return adopt(TREE_VARIANTS, treeFamily(species), treeLevel(species, quality));
+}
+
+/**
+ * What draws an adopted tree now: the adopted variant, or its stand-in with the files still to load. Every caller that
+ * draws trees asks again later, so the adopted one replaces its stand-in.
+ */
+export function drawableTree(species: TreeSpecies, quality: string, options?: TreeAppearanceOptions) {
+  const variant = adoptedTree(species, quality),
+    { files } = variant;
+  if (!files) return { variant };
+  const standIn = TREE_VARIANTS.find(entry => entry.id === files.standIn);
+  if (!standIn) throw new Error(`Stand-in ${files.standIn} is not registered`);
+  if (!files.ready(options)) return { variant: standIn, files };
+  // A stand-in that is also a level of its own goes on being drawn there.
+  return standIn.level === variant.level ? { variant, replaces: standIn.id } : { variant };
 }
 
 /** A prototype definition that draws the adopted variant and names it for the scene's author list. */

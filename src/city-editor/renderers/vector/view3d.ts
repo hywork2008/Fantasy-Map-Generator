@@ -21,6 +21,7 @@ import type { SimplificationPreferences } from "@/city-editor/types/contracts/si
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorWaterSource } from "@/city-editor/types/vector/relief";
 import { fortificationPartsAvailable, setFortificationRenderer } from "@/city3d/three/fortificationAssets";
+import { createOpaqueCanvas } from "@/city3d/three/opaqueCanvas";
 
 /** Thinner than this, a mesh is a ground piece and casts no shadow. */
 const FLAT_RISE_METERS = 0.3;
@@ -124,6 +125,8 @@ export function mountVector3d(
     camera = new THREE.PerspectiveCamera(45, 1, 1, Math.max(10000, data.extentMeters * 20));
   const sculptOverlay = createVectorSculptOverlay(data.extentMeters);
   scene.add(sculptOverlay.group);
+  const opaqueCanvas = createOpaqueCanvas();
+  scene.add(opaqueCanvas.mesh);
   const bounds = new THREE.Box3().setFromObject(model.group),
     targetHeight = (bounds.min.y + bounds.max.y) / 2;
   scene.add(model.group, new THREE.HemisphereLight(0xffffff, 0x706552, 2.3));
@@ -150,6 +153,7 @@ export function mountVector3d(
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.receiveShadow = true;
+      if (mesh.userData.castsNoShadow) return;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       // Flat ground pieces (fields, yards, the glacis) lie a little over the ground: they cast no shadow on it.
       const extent = new THREE.Box3().setFromObject(mesh);
@@ -458,7 +462,7 @@ export function mountVector3d(
     const hit = ray.intersectObject(model.group, true)[0],
       detailed = hit ? model.pickHouse(hit) : undefined,
       house = hit && !detailed ? vectorPickHouse(hit.object, hit.faceIndex) : null,
-      id = detailed ?? house?.id ?? (hit ? vectorPickOwner(hit.object) : null);
+      id = detailed ?? house?.id ?? (hit ? (vectorPickOwner(hit.object) ?? model.pickLand(hit)) : null);
     if (id) {
       renderer.domElement.dataset.vectorSelected = id;
       let owner = hit.object;
@@ -668,6 +672,7 @@ export function mountVector3d(
       renderer.domElement.removeEventListener("lostpointercapture", lostPointerCapture);
       clearSelection();
       sculptOverlay.dispose();
+      opaqueCanvas.dispose();
       sky.dispose();
       light.shadow.dispose();
       controls.dispose();

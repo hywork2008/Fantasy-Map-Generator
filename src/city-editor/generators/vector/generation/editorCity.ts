@@ -219,6 +219,7 @@ export function vectorTerrainRequest(
   editorInput: VectorEditorGenerationInput | undefined,
   choices: VectorTerrainChoices
 ): VectorTerrainRequest {
+  const density = editorInput?.settings.forestDensity;
   const extentMeters = Math.max(
     400,
     editorInput?.settings.descriptor?.frame.extentMeters ??
@@ -226,8 +227,13 @@ export function vectorTerrainRequest(
       editorInput?.frame.extentMeters ??
       1200
   );
+  const source = createVectorDocument(choices.seed, extentMeters),
+    asked = editorInput?.settings;
+  // The land takes its choices from the task; the flora is read from the document whenever it is drawn.
+  if (asked?.vegetation)
+    source.context.requestedSettings = structuredClone({ config: asked.config, vegetation: asked.vegetation });
   return {
-    source: createVectorDocument(choices.seed, extentMeters),
+    source,
     task: {
       kind: "terrain",
       settings: {
@@ -236,7 +242,9 @@ export function vectorTerrainRequest(
         historicalPeriod: editorInput?.settings.historicalPeriod ?? editorInput?.settings.descriptor?.historicalPeriod,
         descriptor: editorInput?.settings.descriptor,
         terrainGeneration: choices.terrainGeneration ?? editorInput?.settings.terrainGeneration,
-        forestSettings: choices.forestSettings ?? editorInput?.settings.forestSettings,
+        // A density alone leaves the mode to the terrain's default.
+        forestSettings:
+          choices.forestSettings ?? editorInput?.settings.forestSettings ?? (density ? { density } : undefined),
         reliefScale: choices.reliefScale ?? editorInput?.settings.elevationRelief
       }
     }

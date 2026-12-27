@@ -89,7 +89,12 @@ export function createTownBridgesAt(
   bridgeSites: readonly BridgeSite[],
   terrain: Pick<CityTerrain, "heightAt" | "surfaceAt"> | undefined,
   waterAt: (point: Point) => number,
-  quality: ModelQuality = "high"
+  quality: ModelQuality = "high",
+  /**
+   * Metres over the banks at which the road runs on to the bridge. The bridge then rises to its middle for the water to
+   * pass under it; without this its whole deck stands over its banks.
+   */
+  roadOverBank?: number
 ) {
   const group = new THREE.Group();
   group.name = "ce-modular-bridges";
@@ -112,12 +117,18 @@ export function createTownBridgesAt(
     const bankA = site.banks?.[0] ?? ([a[0] - dx * 2, a[1] - dy * 2] as Point);
     const bankB = site.banks?.[1] ?? ([b[0] + dx * 2, b[1] + dy * 2] as Point);
     const bankAt = (p: Point) => terrain?.surfaceAt(p) ?? terrain?.heightAt(p) ?? 0;
+    const over = roadOverBank ?? DECK_OVER_BANK_METERS,
+      least = water + (roadOverBank === undefined ? DECK_OVER_WATER_METERS : ROAD_OVER_WATER_METERS),
+      startDeck = Math.max(bankAt(bankA) + over, least),
+      endDeck = Math.max(bankAt(bankB) + over, least);
     const spec: ModularBridgeSpec = {
       material: site.material,
       length,
       width: site.widthMeters,
-      deckHeight: Math.max(bankAt(bankA) + DECK_OVER_BANK_METERS, water + DECK_OVER_WATER_METERS) - bed,
-      endDeckHeight: Math.max(bankAt(bankB) + DECK_OVER_BANK_METERS, water + DECK_OVER_WATER_METERS) - bed,
+      deckHeight: startDeck - bed,
+      endDeckHeight: endDeck - bed,
+      crownMeters:
+        roadOverBank === undefined ? 0 : Math.max(0, water + CROWN_OVER_WATER_METERS - (startDeck + endDeck) / 2),
       waterHeight: water - bed,
       movableOpeningMeters: Math.min(site.openingMeters, Math.max(0, length - 4))
     };
@@ -166,6 +177,9 @@ export function createTownBridgesAt(
 /** The parts set a bridge's walking surface this far over its banks, and at least this far over its water. */
 const DECK_OVER_BANK_METERS = 0.95;
 const DECK_OVER_WATER_METERS = 1;
+/** Where a bridge starts at its road's level: its ends over the water at the least, and its middle if its slope allows. */
+const ROAD_OVER_WATER_METERS = 0.35;
+const CROWN_OVER_WATER_METERS = 1.9;
 /** How far a dry bridge's piers go down into the lowest ground under it. */
 const DRY_FOOTING_METERS = 2.5;
 

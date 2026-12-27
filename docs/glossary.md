@@ -209,6 +209,8 @@
 | `MonasteryProfile`（`Monastery.profile`） | 修道院の外観区分 | 信仰別の外観 | 修道院集落の修道院を、どの信仰・時代の外観で描くか（`latin`・`orthodox`・`protestant`・`classical`・`islamic`・`dharmic`・`eastAsian`・`folk`） |
 | `compound-han-*`（`doc.environment.inns`、`kind: "caravanserai"`） | 隊商宿の本館・第2宿 | ハン | 隊商宿集落の中庭型の宿。80・200・380 人の 3 段の大きさ |
 | `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
+| `timber-palisade`（`TownWallStyle`） | 丸太の柵 | 木柵、パリセード | 人口 500 人未満の町の木の市壁。通路も塔も無い |
+| `timber-towered`（`TownWallStyle`） | 櫓つきの木の壁 | 木の市壁の発展型 | 人口 500 人以上の町の木の市壁。板の通路・物見櫓・櫓門を持つ |
 | `mining-works.*`（`miningWorks.ts` の `reserveMiningWorks`） | 鉱山の作業場 | 作業場の区画 | CE meshless の鉱山の町が町の縁の外に置く、竪坑・選鉱場・製錬所・炭小屋（[ce-meshless-mining-town.md](plan/ce-meshless-mining-town.md)） |
 | `mine-lane:<n>` | 鉱山の小路 | — | 町から出る道と作業場をつなぐ幅 3 m の道 |
 | `feature:civic-palace`（`VectorFeature["kind"] === "palace"`） | 王宮・庁舎 | 首都の庁舎 | 城を持たない首都の広場に、教会の反対側に置く王宮または庁舎（モデル `medieval-town-hall`） |
@@ -237,6 +239,10 @@
 | `castleOutpostGateWings` | 袖壁 | Wing wall | 関門の門塔から道に直角に左右へ延びる壁。地面が道より 4 m 上がるか 6 m 下がる所まで、または回り込めない急斜面まで届く。地面に沿って段違いに下りる |
 | `CASTLE_OUTPOST_STRETCH`（`searchCastleOutposts` の `stretch`） | 守る区間 | ガード区間 | 登城路のうち出郭を置く区間。城門アプローチの構えの 20 m 先から、城門までの高低差の 35% まで下がる所（450 m まで） |
 | `castle-outpost-orphan`（`castleOutpostWarnings`） | 道から外れた出郭 | — | 利用者が登城路を直し、道が床を通らなくなった関門・小郭。城を作り直すまで門を描かず、警告とする |
+| `BankKind`: `shore` | 河原 | 川辺、砂州、river shore | 川の縁の、小石や小岩の見える自然の岸（[ce-meshless-river-shores.md](plan/ce-meshless-river-shores.md)） |
+| `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
+| `vegetation` | 植生の地域 | 植生プリセット、地域の植生、vegetation region | メッシュなし CE の森・公園・墓地の木の組み合わせ。値なし（既定）は生物群系の木（[ce-japanese-seasonal-trees.md](plan/ce-japanese-seasonal-trees.md)） |
+| `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |
 | `bermMeters`（`kind: "scarp"`） | 犬走り | berm | 切岸のうち、城壁の線から平らに残す幅（城壁の厚さの半分を含む） |
 | `toeMeters`（`kind: "scarp"`） | 切岸の裾 | toe | 城壁の線の各点から、切岸が削る範囲の外端までの距離。元の地面と切岸の形が交わる所 |

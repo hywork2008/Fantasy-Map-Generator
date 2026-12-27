@@ -1074,6 +1074,15 @@
         "buildingPattern": "Building pattern",
         "forestMode": "Forest",
         "forestDensity": "Forest density",
+        "vegetation": "Vegetation region",
+        "changeVegetation": "Change vegetation region",
+        "vegetationRegions": {
+          "biome": "As the biome",
+          "japanSatoyama": "Japan: satoyama (warm temperate)",
+          "japanMountain": "Japan: mountains (cool temperate)",
+          "japanScenic": "Japan: blossom and autumn colour"
+        },
+        "vegetationUnsuited": "These trees do not grow in this climate: the trees of the biome are drawn.",
         "housingCulture": "Housing culture",
         "changeHousingCulture": "Change housing culture",
         "housingClimate": "Housing climate",

@@ -5,6 +5,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { naturalCliffHachures, scarpHachures, strongholdCliffHachures } from "./cliffHachures";
 import type { DrawnTerrain, FinishedGround } from "./finishedGround";
 import type { VectorRenderData } from "./renderDataTypes";
+import { riverBankPoints } from "./riverBanks";
 
 /** A lattice cell the natural ground falls across steeper than this (rise over run) is a cliff's, refined (§11.1). */
 const CLIFF_CELL_GRADE = 1.5;
@@ -148,6 +149,12 @@ export function vectorTerrainMesh({
           if (Math.max(c00, c10, c01, c11) - Math.min(c00, c10, c01, c11) > 0.15) mark[y * count + x] = 1;
         }
       if (cliffs) for (let i = 0; i < mark.length; i++) if (cliffs[i]) mark[i] = 1;
+      // A river's bank falls to the bed within a cell: drawn coarsely, its waterline would be a row of teeth.
+      for (const p of riverBankPoints(terrain, step / 2)) {
+        const x = Math.floor((p[0] - originX) / step),
+          y = Math.floor((p[1] - originY) / step);
+        if (x >= 0 && x < count && y >= 0 && y < count) mark[y * count + x] = 1;
+      }
       // A scarp's face is drawn finely however gentle (an earth face is 40°, under the cliff grade), so its brow and
       // foot stay sharp lines and the berm does not sag into it (castle scarp §8.1).
       if (scarps.length)

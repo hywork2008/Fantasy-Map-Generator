@@ -1,4 +1,5 @@
 import { TREE_APPEARANCES, TREE_PHENOLOGY, type TreeAppearance } from "@/buildings/landscape/treePhenology";
+import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import {
   createLandscapeTree,
   hasTreeQualityLevels,
@@ -69,19 +70,19 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
     biomes: ["temperateDeciduousForest", "centralEuropeanGreatForest"],
     name: "Pedunculate oak · Quercus robur",
     size: [16, 16, 18],
-    note: "Summer Quercus robur with a stout furrowed grey-brown bole, crooked spreading forks, a broad irregular crown and folded lobed leaves. Illustrative woodland dimensions, not a measured mature maximum, cultivar or a model for all oak species. Acorns and seasonal changes are omitted. Mixed with beech and lime in explicit European woodland biomes; existing park and cemetery preferences remain unchanged. Botanical references: https://www.forestryengland.uk/tree-species/english-oak and https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/131559-pedunculate-oak-pok-2/"
+    note: "Summer Quercus robur with a stout furrowed grey-brown bole, crooked spreading forks, a broad irregular crown and folded lobed leaves. Illustrative woodland dimensions, not a measured mature maximum, cultivar or a model for all oak species. Acorns are omitted. The Blender edition from medium to ultra, adopted by CE, has its own branches, with leaf sprays, winter twigs and bark from one texture; the Distant edition draws the same tree as a plain shell at low. Mixed with beech and lime in explicit European woodland biomes; existing park and cemetery preferences remain unchanged. Botanical references: https://www.forestryengland.uk/tree-species/english-oak and https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/131559-pedunculate-oak-pok-2/"
   },
   european_beech: {
     biomes: ["temperateDeciduousForest", "centralEuropeanGreatForest"],
     name: "European beech · Fagus sylvatica",
     size: [13, 13, 20],
-    note: "Summer woodland Fagus sylvatica with a clear smooth grey bole, ascending limbs, a domed crown and folded oval green leaves. Illustrative 20 m tree, not a measured mature maximum or a cultivar. Mixed with oak and lime in explicit European woodland biomes; existing park and cemetery preferences remain unchanged. Botanical references: https://www.forestryengland.uk/tree-species/beech and https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/beech-be/"
+    note: "Summer woodland Fagus sylvatica with a clear smooth grey bole, ascending limbs, a domed crown and folded oval green leaves. Illustrative 20 m tree, not a measured mature maximum or a cultivar. The Blender edition from medium to ultra, adopted by CE, has its own branches, with leaf sprays, winter twigs and bark from one texture; the Distant edition draws the same tree as a plain shell at low. Mixed with oak and lime in explicit European woodland biomes; existing park and cemetery preferences remain unchanged. Botanical references: https://www.forestryengland.uk/tree-species/beech and https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/beech-be/"
   },
   garden_parkland: {
     biomes: ["grassland", "temperateDeciduousForest", "centralEuropeanGreatForest"],
     name: "Small-leaved lime · Tilia cordata",
     size: [13, 13, 13],
-    note: "Open-grown summer Tilia cordata, native to western and central Europe. Tapered branching timber, root flare and individually folded heart-shaped leaves; shared with CE park trees. Natural tree for medieval gardens and churchyards; not a modern cultivar. Botanical reference: https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/133243-small-leaved-lime-sli/"
+    note: "Open-grown summer Tilia cordata, native to western and central Europe. Tapered branching timber, root flare and individually folded heart-shaped leaves; shared with CE park trees. The Blender edition from medium to ultra, adopted by CE, draws leaf sprays and winter twigs as cards cut out of one texture. Natural tree for medieval gardens and churchyards; not a modern cultivar. Botanical reference: https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/133243-small-leaved-lime-sli/"
   },
   norway_spruce: {
     biomes: [
@@ -136,7 +137,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   umbrella_thorn: {
     biomes: ["savanna", "tropicalSeasonalForest", "tropicalDryForest"],
     name: "Umbrella thorn acacia · Vachellia tortilis",
-    size: [12, 12, 8],
+    size: [12.6, 12.6, 8.2],
     note: "Savanna Vachellia tortilis with a short fissured trunk forking low into ascending limbs and a flat parasol crown of tiny bipinnate leaf pads. Shared with CE savanna and dry tropical parks. Thorns and pods are below viewing scale. Illustrative dimensions. Botanical reference: https://en.wikipedia.org/wiki/Vachellia_tortilis"
   },
   saxaul: {
@@ -177,7 +178,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   silver_fir: {
     biomes: ["montaneForest"],
     name: "Silver fir · Abies alba",
-    size: [8, 8, 20],
+    size: [9.4, 9.4, 20],
     note: "Montane Abies alba with a smooth whitish-grey trunk, regular whorls of level branches carrying flat two-ranked needle sprays, a columnar crown rounding off at the top and upright cones on the highest branches. Shared with CE mountain-forest parks and cemeteries. Illustrative summer tree. Botanical reference: https://forest.jrc.ec.europa.eu/media/atlas/Abies_alba.pdf"
   },
   red_mangrove: {
@@ -195,7 +196,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   rowan: {
     biomes: ["alpineTundra", "heathMoorland"],
     name: "Rowan · Sorbus aucuparia",
-    size: [7, 7, 10],
+    size: [7.8, 7.8, 10],
     note: "Upland Sorbus aucuparia of heath and moor edges: a short smooth grey-brown stem, ascending limbs in a light oval crown, pinnate leaves of paired toothed leaflets and flat-topped clusters of scarlet late-summer berries. Shared with CE heath, moorland and upland parks and churchyards. Illustrative dimensions. Botanical reference: https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/rowan/"
   },
   canary_pine: {
@@ -223,6 +224,26 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
     name: "Weeping willow · Salix babylonica",
     size: [13, 13, 10],
     note: "Salix babylonica of East Asian gardens and graveyards: a short, deeply ridged trunk, ascending main limbs and curtains of pendulous whips clothed in narrow yellow-green lance leaves hanging almost to the ground. Shared with CE cemeteries and waterside parks. Illustrative dimensions. Botanical reference: https://en.wikipedia.org/wiki/Salix_babylonica"
+  },
+  edo_higan_cherry: {
+    name: "Edo-higan cherry · Prunus itosakura",
+    size: [12, 12, 11.5],
+    note: "Wild upright higan cherry of Japan: a short bole, long arching limbs and a wide crown that flowers whitish pink before its leaves. Leaves turn yellow, then red in autumn. An illustrative tree, not a measured specimen, the weeping garden form or the modern Somei-yoshino hybrid; fruit is omitted. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://en.wikipedia.org/wiki/Prunus_itosakura"
+  },
+  japanese_maple: {
+    name: "Japanese maple · Acer palmatum",
+    size: [9.6, 9.6, 8.8],
+    note: "Small wood-edge Acer palmatum with a low forked stem, foliage in level tiers and leaves cut into seven lobes; yellow to deep red in autumn. An illustrative tree, not a cultivar; flowers and winged fruit are omitted. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://www.rhs.org.uk/plants/225/acer-palmatum/details"
+  },
+  ginkgo: {
+    name: "Ginkgo · Ginkgo biloba",
+    size: [10.8, 10.8, 20.5],
+    note: "Temple-yard Ginkgo biloba with a straight leader, climbing limbs and fan leaves bunched on short spurs; clear yellow in autumn. An illustrative tree, not a measured specimen; seeds are omitted. Drawn in CE parks, temple yards and scenic woods where the vegetation region is one of Japan. Botanical reference: https://en.wikipedia.org/wiki/Ginkgo_biloba"
+  },
+  japanese_zelkova: {
+    name: "Japanese zelkova · Zelkova serrata",
+    size: [15.4, 15.4, 19.5],
+    note: "Keyaki of Japanese villages and roads: a short grey bole that opens like a vase into many steep limbs, with toothed pointed leaves; yellow, orange and red-brown in autumn. An illustrative tree, not a cultivar. Drawn in CE where the vegetation region is one of Japan. Botanical reference: https://www.treesandshrubsonline.org/articles/zelkova/zelkova-serrata/"
   }
 };
 
@@ -237,6 +258,7 @@ const APPEARANCE_LABELS: Record<TreeAppearance, string> = {
   bare: "Bare branches",
   bloom: "In flower",
   leaf: "In leaf",
+  turning: "Turning, green to yellow",
   unripe: "Unripe fruit",
   fruit: "Ripe fruit",
   harvested: "Harvested",
@@ -257,14 +279,29 @@ function seasons(species: TreeSpecies): MedievalModel["seasons"] {
     if (profile.leafHabit === "deciduous" && (appearance === "fruit" || appearance === "harvested"))
       options.push({ id: `${appearance}+autumn`, label: `${APPEARANCE_LABELS[appearance]} · autumn colours` });
   }
+  const variantOf = (id: string) => {
+    const variant = TREE_VARIANTS.find(entry => entry.id === id);
+    if (!variant) throw new Error(`Unknown tree variant ${id}`);
+    return variant;
+  };
+  const lookOf = (season: string): TreeAppearanceOptions => {
+    const [appearance, palette] = season.split("+");
+    return { appearance: appearance as TreeAppearance, autumnPalette: palette === "autumn" };
+  };
   return {
     default: profile.defaultAppearance,
     options,
-    create(variantId, season) {
-      const variant = TREE_VARIANTS.find(entry => entry.id === variantId);
-      if (!variant) throw new Error(`Unknown tree variant ${variantId}`);
-      const [appearance, palette] = season.split("+");
-      return variant.create({ appearance: appearance as TreeAppearance, autumnPalette: palette === "autumn" });
+    create: (variantId, season) => variantOf(variantId).create(lookOf(season)),
+    files(variantId, season) {
+      const { files } = variantOf(variantId);
+      const look = lookOf(season);
+      return (
+        files && {
+          ready: files.ready(look),
+          load: () => files.load(look),
+          createOutline: () => variantOf(files.standIn).create(look)
+        }
+      );
     }
   };
 }

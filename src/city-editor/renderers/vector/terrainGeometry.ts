@@ -3,6 +3,8 @@ import type { Point } from "@/city-editor/types/primitives";
 
 /** Floats a projected surface may hold (200,000 triangles). */
 const RENDER_BUDGET = 1800000;
+/** Halvings of one source triangle: each of its edges some ten times over. */
+const MAX_DEPTH = 32;
 
 /**
  * Subdivide only derived triangles. Analytical paths and saved footprint boundaries never move. A surface too large to
@@ -49,38 +51,43 @@ function project(
   };
   type Vertex = [number, number, number];
   const minCutSpacing = Math.min(spacing, 1);
+  const length = (p: Vertex, q: Vertex) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+  /**
+   * Whether an edge must be halved: it is longer than the spacing, or the ground leaves its chord. A cut or retaining edge
+   * crossing it bends it by half its height at the midpoint, a plain slope (however steep) not at all; a bank's lip can
+   * show little at the midpoint, so a longer edge that bends at all is also looked at a quarter in from either end.
+   */
+  const splits = (p: Vertex, q: Vertex, long: number) => {
+    if (long > spacing) return true;
+    if (!refine || long <= minCutSpacing) return false;
+    const hp = sample(p[0], p[2]),
+      hq = sample(q[0], q[2]),
+      bend = (t: number) => Math.abs(sample(p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t) - (hp + (hq - hp) * t));
+    const middle = bend(0.5);
+    if (middle > 0.2) return true;
+    return middle > 0.05 && long > 2 * minCutSpacing && (bend(0.25) > 0.15 || bend(0.75) > 0.15);
+  };
+  // Each edge is judged by itself, so the triangles on its two sides halve it at the same points and no slit opens.
   const split = (a: Vertex, b: Vertex, c: Vertex, depth: number) => {
     if (out.length > RENDER_BUDGET) throw Error("terrain-render-budget");
-    const length = (p: Vertex, q: Vertex) => Math.hypot(p[0] - q[0], p[2] - q[2]);
-    const edges = [length(a, b), length(b, c), length(c, a)],
-      longest = Math.max(...edges);
-    if (depth >= 12) {
-      for (const v of [a, b, c]) out.push(v[0], v[1] + sample(v[0], v[2]), v[2]);
+    const corners = [a, b, c];
+    let at = -1,
+      longest = 0;
+    if (depth < MAX_DEPTH)
+      for (let i = 0; i < 3; i++) {
+        const long = length(corners[i], corners[(i + 1) % 3]);
+        if (long > longest && splits(corners[i], corners[(i + 1) % 3], long)) {
+          at = i;
+          longest = long;
+        }
+      }
+    if (at < 0) {
+      for (const v of corners) out.push(v[0], v[1] + sample(v[0], v[2]), v[2]);
       return;
     }
-    if (longest <= spacing) {
-      const ha = sample(a[0], a[2]),
-        hb = sample(b[0], b[2]),
-        hc = sample(c[0], c[2]),
-        // How far the ground leaves the flat triangle at its edges' midpoints: a cut or retaining edge crossing the
-        // triangle bends it by half its height there, a plain slope (however steep) not at all.
-        bend = !refine
-          ? 0
-          : Math.max(
-              Math.abs(sample((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) - (ha + hb) / 2),
-              Math.abs(sample((b[0] + c[0]) / 2, (b[2] + c[2]) / 2) - (hb + hc) / 2),
-              Math.abs(sample((c[0] + a[0]) / 2, (c[2] + a[2]) / 2) - (hc + ha) / 2)
-            );
-      // Refine triangles straddling a cut or retaining edge so a coarse chord does not drape over levelled buildings.
-      if (longest <= minCutSpacing || bend <= 0.2) {
-        out.push(a[0], a[1] + ha, a[2], b[0], b[1] + hb, b[2], c[0], c[1] + hc, c[2]);
-        return;
-      }
-    }
-    const i = edges.indexOf(longest),
-      u = [a, b, c][i],
-      v = [b, c, a][i],
-      w = [c, a, b][i],
+    const u = corners[at],
+      v = corners[(at + 1) % 3],
+      w = corners[(at + 2) % 3],
       mid: Vertex = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2];
     split(u, mid, w, depth + 1);
     split(mid, v, w, depth + 1);

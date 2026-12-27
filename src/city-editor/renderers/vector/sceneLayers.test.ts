@@ -4,6 +4,7 @@ import { defaultPopulationSettings } from "@/city-editor/generators/populationPl
 import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
 
@@ -54,6 +55,36 @@ describe("meshless 3D layers kept between redraws, as the mesh editor's view kee
       scene.dispose();
       scene = full;
       expect(layers.built).toEqual(["houses"]);
+      // Another period grows wheat of another height; one with the same wheat keeps the field.
+      const wheat = [
+        {
+          id: "f",
+          angle: 0,
+          strips: [
+            {
+              outer: [
+                [500, 0],
+                [580, 0],
+                [580, 8],
+                [500, 8]
+              ] as [number, number][],
+              holes: []
+            }
+          ]
+        }
+      ];
+      const sown = (period: HistoricalPeriod) => {
+        const next = createVectorScene(
+          { ...vectorRenderData(restyled, "housing"), wheat, wallPeriod: period },
+          { layers }
+        );
+        scene.dispose();
+        scene = next;
+        return layers.built.includes("wheat");
+      };
+      expect(
+        ["lateMedieval", "highMedieval", "steamEra", "steamEra", "rocketryEra"].map(p => sown(p as HistoricalPeriod))
+      ).toEqual([true, false, true, false, true]);
     } finally {
       scene.dispose();
       layers.dispose();

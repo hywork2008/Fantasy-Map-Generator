@@ -182,6 +182,10 @@ const MEDIEVAL_IDS: Record<string, ModelFacets> = {
   "oriental-evergreen": tree(["east-asian"], "ornamental", "sacred"),
   "sacred-bodhi-and-fig": tree(["south-asian"], "sacred"),
   "peaceful-willow": tree(["east-asian"], "ornamental", "wetland"),
+  "edo-higan-cherry": tree(["east-asian"], "ornamental", "woodland"),
+  "japanese-maple": tree(["east-asian"], "ornamental", "woodland"),
+  ginkgo: tree(["east-asian"], "ornamental", "sacred"),
+  "japanese-zelkova": tree(["east-asian"], "ornamental", "woodland"),
   // Cemetery facilities (task 44): traditions from several culture areas.
   "ossuary-charnel-house": s(MEDIEVAL_ON, EU, "burial"),
   "preaching-cross-calvary": s(MEDIEVAL_ON, EU, "burial", "worship"),

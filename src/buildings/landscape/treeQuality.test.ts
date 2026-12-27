@@ -49,7 +49,8 @@ it.each([
   for (const level of TREE_QUALITIES) {
     const variant = adoptedTree(species, level);
     expect(variants.map(entry => entry.id)).toContain(variant.id);
-    const model = variant.create();
+    // The shells of the Blender trees have tests of their own (distantTree.test.ts).
+    const model = level === "low" ? createLandscapeTree(species, level) : variant.create();
     const triangles = model.pickables.reduce(
       (sum, mesh) => sum + (mesh.geometry.index?.count ?? mesh.geometry.getAttribute("position").count) / 3,
       0
@@ -96,7 +97,7 @@ it.each([
   "european_hornbeam",
   "scots_pine"
 ] as const)("retains the broad native crown dimensions at the low transition for %s", species => {
-  const low = adoptedTree(species, "low").create();
+  const low = createLandscapeTree(species, "low");
   const high = adoptedTree(species, "high").create();
   try {
     const lowSize = new THREE.Box3().setFromObject(low.group).getSize(new THREE.Vector3());

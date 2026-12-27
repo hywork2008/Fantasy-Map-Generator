@@ -47,7 +47,7 @@ export async function vectorGlb(doc: VectorCityDocument, stage?: VectorStage): P
     import("three/examples/jsm/exporters/GLTFExporter.js"),
     import("@/city-editor/renderers/vector/scene3d")
   ]);
-  const scene = createVectorScene(vectorRenderData(doc, stage));
+  const scene = createVectorScene(vectorRenderData(doc, stage), { unpainted: true });
   const THREE = await import("three"),
     converted = new Map<string, import("three").MeshStandardMaterial>();
   scene.group.traverse(object => {

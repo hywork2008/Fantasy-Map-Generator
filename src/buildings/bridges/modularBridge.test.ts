@@ -91,3 +91,35 @@ it("retains low-quality silhouettes while omitting high-quality stone joints and
     low.dispose();
   }
 });
+
+it("rises to a level middle bay, no steeper than a cart climbs, with its ends where they were", () => {
+  const flat = createModularBridge({ ...spec, length: 18, deckHeight: 4, waterHeight: 3 }),
+    crowned = createModularBridge({ ...spec, length: 18, deckHeight: 4, waterHeight: 3, crownMeters: 0.8 }),
+    decks = (model: typeof flat) => {
+      const out: { x: number; y: number; tilt: number }[] = [],
+        matrix = new THREE.Matrix4(),
+        turn = new THREE.Euler();
+      for (const mesh of model.pickables)
+        if (mesh instanceof THREE.InstancedMesh && mesh.name === "bridge-repeated-bays")
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, matrix);
+            out.push({
+              x: matrix.elements[12],
+              y: matrix.elements[13],
+              tilt: Math.tan(turn.setFromRotationMatrix(matrix).z)
+            });
+          }
+      return out.sort((a, b) => a.x - b.x);
+    };
+  expect(decks(flat).every(bay => bay.y === 4 && bay.tilt === 0)).toBe(true);
+  const [first, middle, last] = decks(crowned);
+  expect(crowned.bayCount).toBe(3);
+  expect(middle.tilt).toBeCloseTo(0, 6);
+  expect(middle.y).toBeGreaterThan(4.5);
+  expect(first.tilt).toBeLessThanOrEqual(0.1 + 1e-6);
+  expect(last.tilt).toBeCloseTo(-first.tilt, 6);
+  // The first bay starts at the end's own height.
+  expect(first.y - first.tilt * 3).toBeCloseTo(4, 6);
+  flat.dispose();
+  crowned.dispose();
+});

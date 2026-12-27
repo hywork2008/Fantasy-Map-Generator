@@ -1,11 +1,16 @@
-import { townWallStyle, townWallTowerPart } from "@/buildings/fortifications/townWallStyle";
+import {
+  type TownWallStyle,
+  timberWallStyle,
+  townWallStyle,
+  townWallTowerPart
+} from "@/buildings/fortifications/townWallStyle";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
 import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
-import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
+import { isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -25,6 +30,7 @@ import type { StructureMassing, StructureMaterial } from "@/city-editor/types/co
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { TownWallGate } from "@/city3d/three/townWallMeshes";
+import { drawnBridge } from "./bridgeSpan";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
 /** Straightening tolerance: curved walls become short straight runs the straight-module masonry can follow. */
@@ -75,6 +81,8 @@ export interface VectorStructureOwner {
   kind: "wall" | "bridge" | "landmark";
   parts: StructureMassing[];
   material?: StructureMaterial;
+  /** A timber wall's style (docs/plan/timber-town-walls.md); a stone wall's follows its towers or the period. */
+  timberStyle?: TownWallStyle;
   gates?: TownWallGate[];
   bridgeSite?: BridgeSite;
   /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
@@ -210,7 +218,13 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         doc.generation?.pathRevisions[wall.id] !== undefined ? doc.generation.settings.wallMaterial : undefined,
       material: StructureMaterial =
         feature?.settings.culture === "timber" || (!feature && generated === "wood") ? "wood" : "stone",
-      profile = resolveWallGeometry(widthMeters, material, undefined),
+      timberStyle =
+        material === "wood"
+          ? timberWallStyle(doc.urban?.report.targetPopulation || doc.context.targetPopulation || undefined)
+          : undefined,
+      // A plain palisade has neither walk nor towers.
+      walkway = timberStyle === "timber-palisade" ? "none" : undefined,
+      profile = resolveWallGeometry(widthMeters, material, walkway),
       height = wallBodyHeight(material, profile.hasWalkway),
       ring = { outer: points, holes: [] },
       inside = containsRegion([ring], doc.site?.center ?? [0, 0])
@@ -240,34 +254,35 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         half: gate.widthMeters / 2
       }));
     const towerPart = townWallTowerPart(
-      townWallStyle(doc.context.historicalPeriod, doc.recipe?.seed ?? ""),
+      timberStyle ?? townWallStyle(doc.context.historicalPeriod, doc.recipe?.seed ?? ""),
       doc.recipe?.seed ?? ""
     );
-    curtainTowersAlong(
-      {
-        wallId: wall.id,
-        points,
-        material,
-        widthMeters,
-        height,
-        spacing,
-        part: towerPart ? { info: towerPart, inside } : undefined,
-        // A curtain tower closer to a gate's flanking tower than half the usual gap between towers is left out,
-        // so no row of towers crowds a gate.
-        skip: p =>
-          gates.some(
-            g =>
-              Math.hypot(g.point[0] - p[0], g.point[1] - p[1]) <
-              Math.max(
-                widthMeters * 3,
-                g.gate.kind === "passage"
-                  ? g.gate.widthMeters / 2 + widthMeters * GATE_TOWER_SCALE + widthMeters * 0.8 + spacing / 2
-                  : 0
-              )
-          ) || containsRegion(water, p)
-      },
-      parts
-    );
+    if (towerPart || !timberStyle)
+      curtainTowersAlong(
+        {
+          wallId: wall.id,
+          points,
+          material,
+          widthMeters,
+          height,
+          spacing,
+          part: towerPart ? { info: towerPart, inside } : undefined,
+          // A curtain tower closer to a gate's flanking tower than half the usual gap between towers is left out,
+          // so no row of towers crowds a gate.
+          skip: p =>
+            gates.some(
+              g =>
+                Math.hypot(g.point[0] - p[0], g.point[1] - p[1]) <
+                Math.max(
+                  widthMeters * 3,
+                  g.gate.kind === "passage"
+                    ? g.gate.widthMeters / 2 + widthMeters * GATE_TOWER_SCALE + widthMeters * 0.8 + spacing / 2
+                    : 0
+                )
+            ) || containsRegion(water, p)
+        },
+        parts
+      );
     for (const g of gates)
       if (g.gate.kind === "passage")
         gateMassesAt(parts, {
@@ -287,7 +302,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         gaps,
         material,
         widthMeters,
-        walkway: undefined,
+        walkway,
         height,
         anchor: inside
       },
@@ -319,6 +334,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       kind: "wall",
       parts,
       material,
+      ...(timberStyle ? { timberStyle } : {}),
       // Passage gates' crossings, for the mesh editor's BV gatehouse (P2d-2).
       gates: gates
         .filter(g => g.gate.kind === "passage")
@@ -330,7 +346,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     const dry = isRiverBridge(bridge) ? undefined : terrain.dryBridges.find(b => b.id === bridge.id);
     if (dry && !dry.clear) continue;
     const road = doc.paths[bridge.roadPathId],
-      { from, to } = bridgeGeometry(doc, bridge, waters),
+      { from, to } = drawnBridge(doc, bridge, waters),
       level = terrain.hasRelief ? terrain.bridgeElevation(bridge.id) : 0;
     const width = road.width.leftMeters + road.width.rightMeters;
     out.push({

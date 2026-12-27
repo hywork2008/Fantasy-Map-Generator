@@ -1,4 +1,5 @@
 import type { Point } from "@/city-editor/types/primitives";
+import type { BankStyle } from "@/city3d/three/shoreMap";
 import type { StreetHit } from "./reliefStreets";
 import { type ReliefPrism, STONE_COLOR } from "./reliefYards";
 
@@ -18,6 +19,13 @@ const REVETMENT_FOOT_METERS = 1.5;
 const STATION_METERS = 2;
 const STEP_METERS = 0.25;
 const WALK_COLOR = "#c9bfa9";
+/** The wall by what the town holds its banks with. */
+const WALL_COLOR: Readonly<Record<BankStyle, string>> = {
+  wattle: "#77624a",
+  pitching: STONE_COLOR,
+  masonry: "#b0a898",
+  concrete: "#b4b4ae"
+};
 
 export interface RevetmentRiver {
   centerline: Point[];
@@ -31,7 +39,8 @@ export function planRiverRevetments(
   groundAt: (p: Point) => number,
   streetAt: (p: Point) => StreetHit | null,
   /** Where something else holds the bank (a quay, a bridge's head). */
-  skip: (p: Point) => boolean
+  skip: (p: Point) => boolean,
+  style: BankStyle = "pitching"
 ): ReliefPrism[] {
   const prisms: ReliefPrism[] = [];
   rivers.forEach((river, r) => {
@@ -73,7 +82,7 @@ export function planRiverRevetments(
           ring,
           bottom: ends.map(h => h.foot),
           top: ends.map(h => h.top),
-          sideColor: STONE_COLOR,
+          sideColor: WALL_COLOR[style],
           capColor: WALK_COLOR
         });
       }

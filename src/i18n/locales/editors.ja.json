@@ -1074,6 +1074,15 @@
         "buildingPattern": "建物パターン",
         "forestMode": "森林",
         "forestDensity": "森林の密度",
+        "vegetation": "植生の地域",
+        "changeVegetation": "植生の地域を変更",
+        "vegetationRegions": {
+          "biome": "生物群系のまま",
+          "japanSatoyama": "日本の里山（暖温帯）",
+          "japanMountain": "日本の山地（冷温帯）",
+          "japanScenic": "日本の花と紅葉の名所"
+        },
+        "vegetationUnsuited": "この気候では地域の植生が育たないため、生物群系の木を描きます。",
         "housingCulture": "住宅の外観の文化",
         "changeHousingCulture": "住宅の外観の文化を変更",
         "housingClimate": "住宅の気候",

@@ -253,6 +253,18 @@ describe("generateVectorTerrain (Phase T2)", () => {
     expect(crag.environment?.forest?.regions.length).toBeGreaterThan(0);
     expect(validateVectorForest(crag)).toEqual([]);
 
+    // A density alone grows the woodland of the default mode at that density.
+    const [byDefault, chosen] = [{}, { mode: "surroundings" as const }].map(
+      mode =>
+        generateVectorTerrain(undefined, {
+          seed: "forest-default",
+          terrainGeneration: { archetype: "isolated-crag" },
+          forestSettings: { ...mode, density: "dense" }
+        }).document.environment?.forest
+    );
+    expect(byDefault).toMatchObject({ mode: "surroundings", density: "dense" });
+    expect(byDefault).toEqual(chosen);
+
     // Confirm steep polygon extraction produces non-empty zones on dramatic cliffs.
     const lattice = crag.environment!.relief!.parts.find((p): p is VectorReliefLatticePart => p.kind === "lattice")!;
     const grid = createHeightmapGrid([0, 0], crag.frame.extentMeters, lattice.columns);

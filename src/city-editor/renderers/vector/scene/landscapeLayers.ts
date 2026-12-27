@@ -1,28 +1,144 @@
 import * as THREE from "three";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
-import type { CityDocument } from "@/city-editor/types/document";
+import { cherryGroves } from "@/city-editor/generators/vegetationRegions";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { createCropFields } from "@/city3d/three/cropFields";
+import { type CropHabit, cropHabit, type FieldKind, SPRING_CROPS } from "@/city3d/three/cropPeriod";
+import type { CropFurlong } from "@/city3d/three/cropStrips";
+import { createForestFloor } from "@/city3d/three/forestFloor";
+import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
+import { fallowGreenness } from "@/city3d/three/springCrops";
+import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
-import type { SceneContext, VectorSceneLayer } from "./sceneContext";
+import type { VectorRenderData } from "../renderDataTypes";
+import { forestSceneDocument, woodlandSpecies } from "./forestScene";
+import type { GroundPaint } from "./ground";
+import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
 
-/** The single trees of the landscape. */
+/** The single trees of the landscape, but for those of the cemeteries: the open spaces draw them with their own tiers. */
 export function addLandscapeTrees(ctx: SceneContext): void {
-  const { data, datum, season, layer } = ctx;
+  const { data, datum, season, outskirtsLod, onPartsLoaded, layer } = ctx;
   if (data.landscapeTrees?.length)
-    layer("landscape-trees", [data.landscapeTrees, season], () => {
-      const trees = createVectorLandscapeTrees(data.landscapeTrees!, data.center, datum, season);
-      return { object: trees.group, dispose: () => trees.dispose() };
+    layer("landscape-trees", [data.landscapeTrees, data.openSpaces, season, outskirtsLod], () => {
+      const drawn = new Set(data.openSpaces?.sites.map(site => site.point.join()));
+      const single = data.landscapeTrees!.filter(tree => !drawn.has(tree.point.join()));
+      const trees = createVectorLandscapeTrees(single, data.center, datum, season, onPartsLoaded, outskirtsLod);
+      return {
+        object: trees.group,
+        dispose: () => trees.dispose(),
+        cameraUpdate: (camera, height) => ({ changed: trees.update(camera, height), pending: false })
+      };
     });
+}
+
+type Tint = readonly [number, number, number];
+/**
+ * Tints of neighbouring holders' crops, linear multipliers on the crop's pictures: ripe gold, paler and browner straw.
+ * They carry the pictures towards the pale gold a ripe field has from the air, beside the plan's colours. The spring
+ * corn's are paler and greener, and the ploughed soil's follow how long it has lain dry.
+ */
+const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
+  wheat: [
+    [1.12, 1.24, 1.4],
+    [1.22, 1.33, 1.56],
+    [1.04, 1.13, 1.22],
+    [1.17, 1.22, 1.26],
+    [1.1, 1.2, 1.46]
+  ],
+  barley: [
+    [1.18, 1.17, 1.14],
+    [1.26, 1.26, 1.26],
+    [1.1, 1.08, 1.0],
+    [1.22, 1.19, 1.1],
+    [1.14, 1.15, 1.16]
+  ],
+  oats: [
+    [1.28, 1.18, 0.98],
+    [1.36, 1.27, 1.12],
+    [1.18, 1.13, 0.88],
+    [1.32, 1.2, 0.94],
+    [1.24, 1.18, 1.02]
+  ],
+  beans: [
+    [1.2, 1.18, 1.1],
+    [1.32, 1.26, 1.12],
+    [1.12, 1.15, 1.1],
+    [1.36, 1.24, 1.0],
+    [1.2, 1.22, 1.18]
+  ],
+  fallow: [
+    [1.0, 1.0, 1.0],
+    [1.14, 1.15, 1.16],
+    [0.9, 0.89, 0.88],
+    [1.08, 1.05, 1.0],
+    [1.02, 1.05, 1.1]
+  ],
+  headland: [[1, 1, 1]]
+};
+
+/**
+ * The open fields in 3D (docs/plan/ce-meshless-crop-fields.md): wheat, each spring crop, the fallow and the headlands' grass,
+ * one layer each. Returns what hides the flat surfaces under those that are drawn.
+ */
+export function addOpenFields(ctx: SceneContext): () => void {
+  const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx,
+    covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [],
+    fields = data.openFields,
+    ploughed = [data.wheat ?? [], ...SPRING_CROPS.map(crop => fields?.spring[crop] ?? []), fields?.fallow ?? []].flat();
+  if (!drawsOn) return () => {};
+  const add = (
+    kind: FieldKind,
+    furlongs: readonly CropFurlong[],
+    roles: string[],
+    habit?: CropHabit,
+    arable?: readonly VectorPolygon[]
+  ) => {
+    const tints = TINTS[kind],
+      { cover } = layer(kind, [furlongs, habit, arable, fields, onRelief ? data.revision : 0], () => {
+        const made = createCropFields(kind, furlongs, {
+          tintOf: strip => tints[(strip * 7 + ((strip * strip) % 5)) % tints.length],
+          // On the ground surfaces it stands among, which would cover its soil otherwise.
+          heightAt: onRelief && (point => onRelief.heightAt(point) + RELIEF_LIFT_METERS),
+          groundOffset: onRelief ? groundOffsetUnits(arable ? ARABLE_ELEVATION_METERS : FURLONG_ELEVATION_METERS) : 0,
+          origin: data.center,
+          datum,
+          habit,
+          weediness: fallowGreenness,
+          arable,
+          ploughed: ploughed.flatMap(f => f.strips),
+          onLoaded: onPartsLoaded
+        });
+        return {
+          object: made.group,
+          dispose: () => made.dispose(),
+          cameraUpdate: camera => made.update(camera),
+          cover: flat => made.cover(flat)
+        };
+      });
+    if (cover) covers.push({ roles, cover });
+  };
+  if (data.wheat?.length) add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
+  if (fields) {
+    const { spring, fallow, arable } = fields;
+    for (const crop of SPRING_CROPS)
+      if (spring[crop]) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
+    if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
+    add("headland", ploughed, [ARABLE_ROLE], undefined, arable);
+  }
+  return () => {
+    for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));
+  };
 }
 
 /** Cemeteries' graves, markers, chapels, walls and trees (P2d-5). */
 export function addOpenSpaces(ctx: SceneContext): void {
-  const { data, datum, season, outskirtsLod, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (data.openSpaces && drawsOn)
     layer("open-spaces", [data.openSpaces, season, outskirtsLod, onRelief ? data.revision : 0], () => {
-      const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season),
+      const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season, onPartsLoaded),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], -datum, data.center[1]);
       holder.userData = {
@@ -43,36 +159,68 @@ export function addOpenSpaces(ctx: SceneContext): void {
     });
 }
 
+/** The woodland's own floors on level ground. */
+const flatFloors = (forest: THREE.Object3D) => {
+  const floors: THREE.Object3D[] = [];
+  forest.traverse(o => {
+    if (o.name.startsWith("forest-floor-")) floors.push(o);
+  });
+  return floors;
+};
+
+/** The textured floor under the woodland, with its boulders and undergrowth: a layer of its own, kept from month to month. */
+function addForestFloor(
+  { data, datum, season, onRelief, onPartsLoaded, layer }: SceneContext,
+  forest: NonNullable<VectorRenderData["forest"]>,
+  meshes: readonly THREE.Object3D[],
+  painted: boolean,
+  land: GroundCover | undefined
+): void {
+  if (!woodlandSpecies(forest).length) return;
+  const { cover, setSeason } = layer("forest-floor", [forest, data.extentMeters, onRelief ? data.revision : 0], () => {
+    const floor = createForestFloor({
+        regions: forest.regions,
+        density: forest.density,
+        species: woodlandSpecies(forest),
+        groves: cherryGroves({ ...forest.climate, seed: forest.seed }),
+        season,
+        seed: forest.seed,
+        center: data.center,
+        extentMeters: data.extentMeters,
+        heightAt: onRelief?.heightAt,
+        onLoaded: onPartsLoaded
+      }),
+      holder = new THREE.Group();
+    holder.position.set(-data.center[0], -datum, data.center[1]);
+    holder.add(floor.group);
+    return {
+      object: holder,
+      dispose: () => floor.dispose(),
+      cameraUpdate: camera => floor.update(camera),
+      cover: (flat, around) => floor.cover(flat, painted, around),
+      setSeason: next => floor.setSeason(next)
+    };
+  });
+  setSeason?.(season);
+  cover?.(meshes, land);
+}
+
 /**
  * Woodland as the mesh editor's forest (P2d-6): floor, far crowns and near trees by the camera, in the town's climate and
- * the settings' density. Its flat surface stays in the 2D plan only. Returns the switch of its detail.
+ * the settings' density. Its flat surface stays in the 2D plan only; the relief's `ground` shows its floor. Returns the switch of its detail.
  */
-export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneLayer["setQuality"] {
-  const { data, datum, season, outskirtsLod, onRelief, drawsOn, layer } = ctx;
+export function addForest(
+  ctx: SceneContext,
+  { ground, forestCover, land }: GroundPaint
+): VectorSceneLayer["setQuality"] {
+  const { data, datum, season, outskirtsLod, onRelief, onPartsLoaded, drawsOn, layer } = ctx;
   if (!data.forest || !drawsOn) return undefined;
-  const { setQuality } = layer(
+  const { object, setQuality } = layer(
     "forest",
     [data.forest, season, outskirtsLod, onRelief ? data.revision : 0, forestCover],
     () => {
       const f = data.forest!,
-        forestDocument = {
-          format: "vector-forest",
-          generationSeed: f.seed,
-          forestSettings: { density: f.density },
-          ...(f.climate.biome ? { biome: f.climate.biome } : {}),
-          buildingAppearanceContext: {
-            temperatureC: f.climate.temperatureC
-          },
-          fabric: {
-            generation: {
-              settings: {
-                descriptor: {
-                  climate: { biomeKey: f.climate.climateBiomeKey }
-                }
-              }
-            }
-          }
-        } as unknown as CityDocument,
+        forestDocument = forestSceneDocument(f),
         regions = f.regions.map((r, i) => {
           const xs = r.outer.map(p => p[0]),
             ys = r.outer.map(p => p[1]);
@@ -104,7 +252,8 @@ export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneL
           ctx.forestQuality ?? "standard",
           outskirtsLod,
           season,
-          forestCover
+          forestCover,
+          onPartsLoaded
         ),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], -datum, data.center[1]);
@@ -127,6 +276,7 @@ export function addForest(ctx: SceneContext, forestCover: boolean): VectorSceneL
       };
     }
   );
+  addForestFloor(ctx, data.forest, forestCover ? [ground] : flatFloors(object), forestCover, land);
   if (ctx.forestQuality) setQuality?.(ctx.forestQuality);
   return setQuality;
 }

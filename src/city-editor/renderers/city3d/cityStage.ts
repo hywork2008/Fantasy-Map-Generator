@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { WebGPURenderer } from "three/webgpu";
 import { zoomBySurfaceDistance } from "@/city-editor/renderers/cursorZoom";
 import { setFortificationRenderer } from "@/city3d/three/fortificationAssets";
+import { createOpaqueCanvas } from "@/city3d/three/opaqueCanvas";
 
 /** The renderer with its scene, camera, sun and ground: what the 3D view keeps from its first opening to its disposal. */
 export interface CityStage {
@@ -50,6 +51,8 @@ function furnishStage(renderer: WebGPURenderer, canvas: HTMLCanvasElement, optio
   ground.position.y = -0.2;
   ground.receiveShadow = true;
   scene.add(ground);
+  const opaqueCanvas = createOpaqueCanvas();
+  scene.add(opaqueCanvas.mesh);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
   controls.zoomToCursor = true;
@@ -69,6 +72,7 @@ function furnishStage(renderer: WebGPURenderer, canvas: HTMLCanvasElement, optio
     dispose() {
       ground.geometry.dispose();
       groundMaterial.dispose();
+      opaqueCanvas.dispose();
       controls.removeEventListener("change", options.onCameraChange);
       controls.dispose();
       sun.shadow.dispose();

@@ -4,7 +4,9 @@ import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@
 import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
 import { FORTIFICATION_MANIFEST } from "@/buildings/fortifications/fortificationManifest";
 import {
+  isTimberWallStyle,
   type TownWallStyle,
+  timberWallStyle,
   townWallGatePart,
   townWallHasCurtain,
   townWallPartScale,
@@ -29,6 +31,7 @@ import {
   loadFortificationMaterial,
   loadFortificationPart
 } from "./fortificationAssets";
+import { PALISADE_PROFILES, PLAIN_PALISADE, palisadeGeometry } from "./townPalisade";
 import { CURTAIN_PROFILES, curtainGeometry } from "./townWallCurtain";
 
 const part = (name: "wall" | "bare" | "tower" | "gate") =>
@@ -246,7 +249,10 @@ export interface TownWallGate {
   frame: { point: [number, number]; tangent: [number, number]; inward: [number, number] };
 }
 
-/** High-quality stone town defenses only. The ordinary layer retains every unaccepted part. */
+/**
+ * High-quality town defenses only, the stone walls and the timber ones each in their style. The ordinary layer retains
+ * every unaccepted part.
+ */
 export function createTownWalls(
   city: CityDocument,
   structures: readonly StructureMassing[],
@@ -266,9 +272,29 @@ export function createTownWalls(
       ? buildingAppearanceProfile({ profile: city.buildingAppearanceProfile, context, rural: false })
       : "legacy";
   const castles = castleWallIds(city);
-  const wallIds = city.featureGroups
-    .filter(wall => wall.kind === "wall" && wall.wallMaterial !== "wood" && !castles.has(wall.id))
-    .map(wall => wall.id);
+  const townWalls = city.featureGroups.flatMap(wall => (wall.kind === "wall" && !castles.has(wall.id) ? [wall] : []));
+  const stoneIds = townWalls.filter(wall => wall.wallMaterial !== "wood").map(wall => wall.id);
+  const timberIds = townWalls.filter(wall => wall.wallMaterial === "wood").map(wall => wall.id);
+  const stone = createTownWallParts(structures, cache, quality, {
+    profile,
+    period: context.period,
+    wallIds: stoneIds,
+    gates: gatesOfWalls(city, stoneIds, quality),
+    onPartsLoaded
+  });
+  if (!timberIds.length) return stone;
+  const timber = createTownWallParts(structures, cache, quality, {
+    profile,
+    style: timberWallStyle(city.populationPlan?.settings.targetPopulation),
+    wallIds: timberIds,
+    gates: gatesOfWalls(city, timberIds, quality),
+    onPartsLoaded
+  });
+  return stoneIds.length ? bothTownWalls(stone, timber, structures) : timber;
+}
+
+/** The town gates in the given walls, with their crossings at high quality. */
+function gatesOfWalls(city: CityDocument, wallIds: readonly string[], quality: ModelQuality): TownWallGate[] {
   const gates: TownWallGate[] = [];
   for (const gate of city.gates ?? []) {
     if (gate.ownerCastleId || (gate.role && gate.role !== "town")) continue;
@@ -281,17 +307,41 @@ export function createTownWalls(
     const frame = quality === "high" ? gateCrossingFrame(city, gate.vertexId) : null;
     if (frame) gates.push({ id: gate.id, frame });
   }
-  return createTownWallParts(structures, cache, quality, {
-    profile,
-    period: context.period,
-    wallIds,
-    gates,
-    onPartsLoaded
-  });
+  return gates;
+}
+
+/** A town with a stone wall and a timber one, as one layer. */
+function bothTownWalls(
+  stone: TownWallLayer,
+  timber: TownWallLayer,
+  structures: readonly StructureMassing[]
+): TownWallLayer {
+  const group = new THREE.Group();
+  group.name = stone.group.name;
+  group.userData.modelVariants = stone.group.userData.modelVariants;
+  group.add(stone.group, timber.group);
+  return {
+    group,
+    // Parts that load later join their own layer's list.
+    get pickables() {
+      return [...stone.pickables, ...timber.pickables];
+    },
+    replaced: new Set([...stone.replaced, ...timber.replaced]),
+    indexOf: hit => Math.max(stone.indexOf(hit), timber.indexOf(hit)),
+    resolve(hit) {
+      const index = this.indexOf(hit);
+      return index < 0 ? undefined : structures[index];
+    },
+    dispose() {
+      stone.dispose();
+      timber.dispose();
+      group.clear();
+    }
+  };
 }
 
 /**
- * The BV stonework of town walls without cells: stone curtain runs of `wallIds` (ids `wall:<id>:…`), their curtain
+ * The BV models of town walls without cells: curtain runs of `wallIds` (ids `wall:<id>:…`), their curtain
  * towers (`tower-<id>-…`) and the gates' flank pair and lintel (`gate:<id>:…`) at the given crossings. Shared by
  * the mesh editor and the meshless editor (P2d-2).
  */
@@ -324,7 +374,12 @@ export function createTownWallParts(
   const style = town.style ?? (framed ? townWallPartStyle(framed.part) : townWallStyle(town.period, ""));
   // Styles built in Blender replace the Codex modules only where a renderer can load their parts (never in tests).
   const modern = fortificationPartsAvailable();
+  // Timber walls have no Codex modules: without a renderer the massing draws them.
+  const timber = isTimberWallStyle(style);
+  const material = timber ? "wood" : "stone";
+  const palisade = modern && style ? PALISADE_PROFILES[style] : undefined;
   const curtainProfile = modern && townWallHasCurtain(style) && style ? CURTAIN_PROFILES[style] : undefined;
+  const curtainMaterial = (curtainProfile ?? palisade)?.material;
   const gatePart = modern ? townWallGatePart(style) : undefined;
   // Blender-built towers (`partFrame`), by part id; drawn wherever a renderer can load them (never in tests, which
   // keep their massing).
@@ -365,11 +420,11 @@ export function createTownWallParts(
     pieces.push(geometry);
     return true;
   };
-  if (quality === "high") {
+  if (quality === "high" && (modern || !timber)) {
     const walls = structures.filter(
       part =>
         part.kind === "wall" &&
-        part.material === "stone" &&
+        part.material === material &&
         !part.sections &&
         !part.wallWalkModified &&
         !part.id.endsWith(":foundation") &&
@@ -378,14 +433,17 @@ export function createTownWallParts(
     for (const part of walls) {
       const path = ribbon(part);
       if (!path) continue;
-      if (curtainProfile) {
-        const geometry = curtainGeometry(
-          path,
-          part.widthMeters! / 2,
-          curtainProfile,
-          FORTIFICATION_MANIFEST.materials[curtainProfile.material].tileMeters,
-          part.parapet !== "none"
-        );
+      if (curtainProfile || palisade) {
+        const halfWidth = part.widthMeters! / 2;
+        const geometry = curtainProfile
+          ? curtainGeometry(
+              path,
+              halfWidth,
+              curtainProfile,
+              FORTIFICATION_MANIFEST.materials[curtainProfile.material].tileMeters,
+              part.parapet !== "none"
+            )
+          : palisadeGeometry(path, halfWidth, part.parapet === "none" ? PLAIN_PALISADE : palisade!);
         const count = geometry.getAttribute("position").count;
         geometry.setAttribute(
           "buildingIndex",
@@ -424,7 +482,7 @@ export function createTownWallParts(
     for (const [index, part] of structures.entries()) {
       if (
         part.kind !== "tower" ||
-        part.material !== "stone" ||
+        part.material !== material ||
         !part.footprint?.length ||
         part.id.endsWith(":foundation") ||
         !wallIds.some(id => part.id.startsWith(`tower-${id}-`))
@@ -483,7 +541,7 @@ export function createTownWallParts(
       const own = structures.filter(
         part =>
           part.kind === "gate" &&
-          part.material === "stone" &&
+          part.material === material &&
           [`gate:${gate.id}:flank:0`, `gate:${gate.id}:flank:1`, `gate:${gate.id}:lintel`].includes(part.id)
       );
       const lintel = own.find(part => part.id.endsWith(":lintel"));
@@ -496,7 +554,10 @@ export function createTownWallParts(
         const [a, b] = lintel.centerline;
         const opening = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const wallHeight = flanks[0].heightMeters - 2.5;
-        const scale = Math.min(GATE_MAX_SCALE, Math.max(townWallPartScale(wallHeight), opening / passage.passageWidth));
+        const scale = Math.min(
+          GATE_MAX_SCALE,
+          Math.max(townWallPartScale(wallHeight, gatePart), opening / passage.passageWidth)
+        );
         const list = towerPlacements.get(gatePart.id) ?? [];
         list.push({
           index: structures.indexOf(lintel),
@@ -565,12 +626,12 @@ export function createTownWallParts(
     for (const piece of curtains) piece.dispose();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    const materialId = curtainProfile!.material;
+    const materialId = curtainMaterial!;
     const shared = loadedFortificationMaterial(materialId);
-    // Until the shared masonry maps arrive, a plain stone colour stands in for them.
+    // Until the shared maps arrive, a plain colour stands in for them.
     const mesh = new THREE.Mesh(
       geometry,
-      shared ?? new THREE.MeshStandardMaterial({ color: 0xc8bea9, roughness: 0.9 })
+      shared ?? new THREE.MeshStandardMaterial({ color: timber ? 0x8f7a5e : 0xc8bea9, roughness: 0.9 })
     );
     mesh.name = "fortification-curtains";
     curtainMeshes.push(mesh);
@@ -624,8 +685,7 @@ export function createTownWallParts(
         if (towers.includes(mesh as THREE.BatchedMesh)) continue;
         mesh.geometry.dispose();
         // The curtains' masonry material is shared with the page once loaded.
-        if (curtainMeshes.includes(mesh) && mesh.material === loadedFortificationMaterial(curtainProfile!.material))
-          continue;
+        if (curtainMeshes.includes(mesh) && mesh.material === loadedFortificationMaterial(curtainMaterial!)) continue;
         (mesh.material as THREE.Material).dispose();
       }
       for (const mesh of towers) mesh.dispose();
@@ -666,4 +726,5 @@ function partMatrix(frame: NonNullable<StructureMassing["partFrame"]>, base: num
   );
 }
 
-export type TownWalls = ReturnType<typeof createTownWalls>;
+type TownWallLayer = ReturnType<typeof createTownWallParts>;
+export type TownWalls = TownWallLayer;

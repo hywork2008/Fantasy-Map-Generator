@@ -1,10 +1,14 @@
 import type { Author } from "@/buildings/authors";
 import { type ModelCredit, type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
+import { createTreeAssetModel, loadTreeAsset, treeAssetReady } from "@/city3d/three/treeAssets";
+import { createDistantTree } from "./distantTree";
+import { JAPANESE_TREES, type JapaneseTree } from "./japaneseTrees";
 import { createNorwaySpruceOpus } from "./norwaySpruceOpus";
 import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./seasonalLooks";
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";
 import { createTemperateTreeCodexMedium } from "./temperateTreeCodexMedium";
+import type { TreeAssetId } from "./treeAssetManifest";
 import { TREE_QUALITIES, type TreeQuality } from "./treeQuality";
 import type { TreeAppearanceOptions } from "./treeSeasonLayers";
 import {
@@ -52,7 +56,11 @@ export const TREE_AUTHORS: Record<TreeSpecies, Author> = {
   mediterranean_cypress: "Claude Opus 5.5",
   oriental_evergreen: "Claude Opus 5.5",
   sacred_bodhi_and_fig: "Claude Opus 5.5",
-  peaceful_willow: "Claude Opus 5.5"
+  peaceful_willow: "Claude Opus 5.5",
+  edo_higan_cherry: "Claude Opus 5.6",
+  japanese_maple: "Claude Opus 5.6",
+  ginkgo: "Claude Opus 5.6",
+  japanese_zelkova: "Claude Opus 5.6"
 };
 
 export function treeFamily(species: TreeSpecies): string {
@@ -71,8 +79,20 @@ const TIERS_ADDED: ModelCredit = {
   commit: "45e24d51d"
 };
 
+/** Files a tree is built from, loaded once per page and look. Until then its stand-in is drawn, never nothing. */
+export interface TreeFiles {
+  /** The registered variant that stands in, at the same level. */
+  standIn: string;
+  ready(options?: TreeAppearanceOptions): boolean;
+  /** Loads what `create` needs for this look; null while the page has no renderer to load for. */
+  load(options?: TreeAppearanceOptions): Promise<void> | null;
+}
+
 /** Tree variants take the seasonal look; factories without seasonal layers ignore it. */
-export type TreeVariant = ModelVariant<[TreeAppearanceOptions?]>;
+export interface TreeVariant extends ModelVariant<[TreeAppearanceOptions?]> {
+  /** Present when `create` needs loaded files; before they are ready, `create` builds the stand-in. */
+  files?: TreeFiles;
+}
 
 /**
  * Another author's edition takes the same recolouring looks as the registered tiers. Editions
@@ -89,7 +109,28 @@ function seasonalEdition(
   return look ? applySeasonalLook(look, quality, create(), options) : create();
 }
 
+/** Trees made in Blender from the start: only the distant silhouette is modelled in code. */
+function blenderOnlyVariants(species: JapaneseTree): TreeVariant[] {
+  const family = treeFamily(species),
+    author = TREE_AUTHORS[species];
+  return [
+    {
+      id: variantId(family, "low", author),
+      family,
+      level: "low",
+      author,
+      credits: [
+        { author, date: "2026-12-27", note: "Fitted foliage masses in the size and colours of the Blender tree" }
+      ],
+      create: options => createLandscapeTree(species, "low", options)
+    },
+    ...blenderEditions(species, BLENDER_EDITIONS[species]!),
+    distantEdition(species, BLENDER_EDITIONS[species]!.asset)
+  ];
+}
+
 function tieredVariants(species: TreeSpecies): TreeVariant[] {
+  if ((JAPANESE_TREES as readonly TreeSpecies[]).includes(species)) return blenderOnlyVariants(species as JapaneseTree);
   const family = treeFamily(species);
   // Historical comparison models are explicit overrides, never a fallback for a new species.
   const comparisonMedium = COMPARISON_MEDIUM[species];
@@ -428,7 +469,439 @@ function tieredVariants(species: TreeSpecies): TreeVariant[] {
       }
     );
   }
+  const textured = BLENDER_EDITIONS[species];
+  if (textured) {
+    const plain = [...variants],
+      /** The tree each level drew before. */
+      replaced = (level: TreeQuality) =>
+        plain.find(variant => variant.level === level && variant.edition === textured.standInEdition)!;
+    variants.push(...blenderEditions(species, textured, replaced), distantEdition(species, textured.asset));
+  }
   return variants;
+}
+
+/** The low tier made from the Blender tree itself; the plain one before it stays for comparison. */
+function distantEdition(species: TreeSpecies, asset: TreeAssetId): TreeVariant {
+  const author = "Claude Opus 5.6",
+    family = treeFamily(species);
+  return {
+    id: variantId(family, "low", author, "distant"),
+    family,
+    level: "low",
+    author,
+    edition: "distant",
+    basedOn: [variantId(family, "ultra", author, "blender")],
+    credits: [
+      {
+        author,
+        date: "2026-12-28",
+        note: "An opaque shell round the leaf cards of the ultra edition, with their light, normals and mean colours, on the wood that shows below it"
+      }
+    ],
+    create: options => createDistantTree(asset, options)
+  };
+}
+
+interface BlenderEdition {
+  asset: TreeAssetId;
+  /** Its branches follow the registered ultra tier; otherwise the tree is a design of its own. */
+  onRegisteredBranches: boolean;
+  /** The level whose registered tree stands in at every level; otherwise each level has its own. */
+  standInLevel?: "low";
+  /** The edition CE drew before, where that was not the plain one. */
+  standInEdition?: string;
+  date?: string;
+  notes: Record<"medium" | "high" | "ultra", string>;
+}
+
+/** Leaf sprays and twigs as alpha-cut cards, built in Blender (assets-src/trees) and loaded when first drawn. */
+const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
+  garden_parkland: {
+    asset: "small-leaved-lime",
+    onRegisteredBranches: true,
+    notes: {
+      medium:
+        "The ultra edition with 187 cards twice as wide as the high edition's on a trunk and straight limbs; in winter one card per twig grows from bent limbs",
+      high: "The ultra edition with 845 larger cards in place of 2,880 and no twig wood",
+      ultra:
+        "Blender-built on the Codex branch skeleton: heart-shaped leaves drawn as four sprays on one atlas, ridged bark, crown-envelope normals; autumn colour turns spray by spray, and winter has its own zigzag twigs with buds"
+    }
+  },
+  european_beech: {
+    asset: "european-beech",
+    onRegisteredBranches: false,
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built high-forest beech with its own branches: a clean silver-grey bole kept to the top, climbing limbs that level out, two-ranked oval leaves held in flat plates, copper autumn from yellow-green to red-brown, and winter zigzag twigs with long pointed buds"
+    }
+  },
+  pedunculate_oak: {
+    asset: "pedunculate-oak",
+    onRegisteredBranches: false,
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built woodland oak with its own branches: a stout buttressed bole that breaks up into crooked limbs of unequal reach, lobed leaves in rosettes gathered into tufts, plated bark, autumn from olive to russet, and winter shoots ending in bud clusters"
+    }
+  },
+  norway_spruce: {
+    asset: "norway-spruce",
+    onRegisteredBranches: false,
+    standInEdition: "plate",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built boreal spruce: a dark spire of whorled limbs that sag and turn up at the tip, needle sprays hanging from them, scaly red-brown bark; evergreen"
+    }
+  },
+  silver_birch: {
+    asset: "silver-birch",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built birch: a white stem scarred with black and rugged at the foot, thin climbing limbs with hanging sprays of small toothed leaves, clear yellow autumn and purple-brown winter twigs"
+    }
+  },
+  european_hornbeam: {
+    asset: "european-hornbeam",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built hornbeam: a fluted steel-grey bole that breaks into many climbing limbs, a dense crown of pleated toothed leaves, old-gold autumn and winter twigs with pressed buds"
+    }
+  },
+  scots_pine: {
+    asset: "scots-pine",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built woodland Scots pine: a long clean bole, grey-brown below and orange above, dead snags, and an uneven crown of blue-green needle cushions; evergreen"
+    }
+  },
+  silver_fir: {
+    asset: "silver-fir",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mountain fir: a pale straight bole, level limbs in regular tiers with flat glossy sprays, and a blunt top; evergreen"
+    }
+  },
+  western_red_cedar: {
+    asset: "western-red-cedar",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built rainforest cedar: a swollen fluted base, J-shaped limbs, hanging fern-like sprays of scale leaves and a nodding leader; evergreen"
+    }
+  },
+  black_alder: {
+    asset: "black-alder",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built carr alder: three dark stems from one stool, notched round leaves that fall green, and small black cones with catkins on the winter twigs"
+    }
+  },
+  rowan: {
+    asset: "rowan",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mountain rowan: a slim grey stem beside a second one, leaves of thirteen leaflets, and sprays of their own for cream flower heads and for scarlet berries; orange to dark red autumn"
+    }
+  },
+  canary_pine: {
+    asset: "canary-pine",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built Canary pine: thick russet bark blackened by fire at the foot, tufts sprouting from the trunk, tiers of limbs and long drooping needles; evergreen"
+    }
+  },
+  olive: {
+    asset: "olive",
+    onRegisteredBranches: false,
+    standInEdition: "drupes",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built old olive: a folded, spiralling bole that parts into twisted stems, narrow leaves with a third showing their whitish underside, and sprays of their own with dark drupes"
+    }
+  },
+  date_palm: {
+    asset: "date-palm",
+    onRegisteredBranches: false,
+    standInEdition: "bunches",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with 24 flat fronds in place of 54 folded ones, cut from the same atlases",
+      high: "The ultra edition with 40 fronds of three segments in place of 54 of five",
+      ultra:
+        "Blender-built oasis palm: a stem armoured with leaf bases, fronds as folded ribbons that bow under their weight, suckers at the foot, and flower strands or date bunches from atlases of their own"
+    }
+  },
+  umbrella_thorn: {
+    asset: "umbrella-thorn",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built savanna thorn: a low fork, ribs that rise and level out under a flat, thin parasol of feathered leaves; the dry season drops half of the sprays, the rains bring lighter ones"
+    }
+  },
+  saxaul: {
+    asset: "saxaul",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra: "Blender-built desert saxaul: crooked pale stems and hanging tufts of leafless jointed green shoots"
+    }
+  },
+  tamarisk: {
+    asset: "tamarisk",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built tamarisk: thin stems arching from one root, grey-green feathery plumes, sprays of their own with pink spikes, and fine red winter twigs"
+    }
+  },
+  kapok: {
+    asset: "kapok",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built kapok: plank buttresses, a tall smooth grey bole, level limbs in four storeys and hand-shaped leaves; bare for part of the dry season, lighter when the leaves return"
+    }
+  },
+  red_mangrove: {
+    asset: "red-mangrove",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mangrove: a short bole on fifteen arching, forking prop roots dark up to the tide mark, thick leaves in rosettes and hanging propagules; evergreen"
+    }
+  },
+  sacred_yew: {
+    asset: "european-yew",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built churchyard yew: a thick bole of grown-together flutes in thin red-brown bark, low spreading limbs and a broad dark dome of two-ranked needle sprays; evergreen, without arils"
+    }
+  },
+  mediterranean_cypress: {
+    asset: "italian-cypress",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built graveyard cypress: a tight dark spindle, a twelfth as wide as tall, of standing scale-leaf sprays with a few round brown cones; evergreen"
+    }
+  },
+  oriental_evergreen: {
+    asset: "oriental-arborvitae",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple arborvitae: a short stripped bole twisting into three upright leaders, and flat sprays that stand on edge like fans, with small bluish cones; evergreen"
+    }
+  },
+  sacred_bodhi_and_fig: {
+    asset: "sacred-fig",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple fig: a ribbed pale bole, great arching limbs with a few aerial roots, and heart-shaped leaves drawn out into tails; bare for a short part of the dry season, copper-pink when the leaves return"
+    }
+  },
+  peaceful_willow: {
+    asset: "weeping-willow",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built graveyard willow: a ridged short bole, arching limbs and curtains of long whips with narrow leaves that reach down towards the ground, gold autumn, and bare yellow-brown whips in winter"
+    }
+  },
+  domestic_apple: {
+    asset: "domestic-apple",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built backyard apple: a short bole with shed flakes, low spreading limbs and a round dense crown, with sprays of their own for pink-flushed blossom among young leaves and for red-cheeked fruit; dull gold autumn and winter twigs"
+    }
+  },
+  european_pear: {
+    asset: "european-pear",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built pear: a leader kept to the top, steep limbs in a tall egg-shaped crown, glossy leaves, white blossom on bare twigs, necked yellow-green fruit and orange to red autumn"
+    }
+  },
+  european_plum: {
+    asset: "european-plum",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built plum: a small tree forked low into a vase of dark limbs, white blossom on bare twigs, bloomed purple fruit and yellow autumn"
+    }
+  },
+  edo_higan_cherry: {
+    asset: "edo-higan-cherry",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built wild higan cherry: long arching limbs from a short bole, bark with level pores, umbels of notched whitish-pink flowers on bare twigs from an atlas of their own, pointed leaves, yellow to red autumn and winter twigs"
+    }
+  },
+  japanese_maple: {
+    asset: "japanese-maple",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built wood-edge maple: a stem forked low, foliage in level tiers, seven-lobed leaves on slender stalks, autumn from yellow to deep red and paired winter twigs"
+    }
+  },
+  ginkgo: {
+    asset: "ginkgo",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built temple ginkgo: a leader kept to the top, limbs climbing at about 45 degrees, fan leaves bunched on short spurs, clear yellow autumn and stout knobbed winter shoots"
+    }
+  },
+  japanese_zelkova: {
+    asset: "japanese-zelkova",
+    onRegisteredBranches: false,
+    standInLevel: "low",
+    date: "2026-12-27",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built keyaki: a short bole that opens like a vase into steep limbs, smooth grey bark shedding flakes, toothed pointed leaves, autumn from yellow to red-brown and a fan of fine winter twigs"
+    }
+  }
+};
+
+function blenderEditions(
+  species: TreeSpecies,
+  { asset, onRegisteredBranches, standInLevel, date = "2026-12-26", notes }: BlenderEdition,
+  replaced?: (level: TreeQuality) => TreeVariant
+): TreeVariant[] {
+  const author = "Claude Opus 5.6",
+    family = treeFamily(species),
+    ultra = variantId(family, "ultra", author, "blender");
+  return (
+    [
+      ["medium", "far"],
+      ["high", "mid"],
+      ["ultra", "near"]
+    ] as const
+  ).map(([level, tier]) => {
+    const before = level === "medium" && COMPARISON_MEDIUM[species] ? undefined : replaced?.(level);
+    const standIn =
+      before?.id ??
+      variantId(family, standInLevel ?? level, COMPARISON_MEDIUM[species] ? "Claude Opus 5.5" : TREE_AUTHORS[species]);
+    const basedOn = level !== "ultra" ? [ultra] : onRegisteredBranches ? [standIn] : undefined;
+    return {
+      id: variantId(family, level, author, "blender"),
+      family,
+      level,
+      author,
+      edition: "blender",
+      ...(basedOn && { basedOn }),
+      credits: [{ author, date, note: notes[level] }],
+      files: {
+        standIn,
+        ready: options => treeAssetReady(asset, options),
+        load: options => loadTreeAsset(asset, options)
+      },
+      create: options =>
+        createTreeAssetModel(asset, tier, options) ??
+        before?.create(options) ??
+        createLandscapeTree(species, level, options)
+    };
+  });
 }
 
 const GROVE_NOTES = {

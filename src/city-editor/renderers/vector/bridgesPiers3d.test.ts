@@ -6,6 +6,11 @@ import { vectorInputFromEditor } from "@/city-editor/generators/vector/generatio
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import { bridgeGeometry, isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
+import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import { ABUTMENT_METERS, drawnBridge } from "./bridgeSpan";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
 
@@ -39,6 +44,36 @@ describe("meshless bridges and piers as the mesh editor's 3D models (feature par
       expect(new THREE.Box3().setFromObject(holders[0]).max.y).toBeGreaterThan(0);
     } finally {
       scene.dispose();
+    }
+  });
+
+  it("draws a bridge from bank to bank at its road's level, clear of the roads along the river", () => {
+    const city = generateVectorSkeleton(syntheticVectorInput("p2-walls", 220, true), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "p2-walls",
+        wall: "ellipse"
+      }).document,
+      waters = vectorWaterSurfaces(city),
+      bridges = Object.values(city.connections.bridges).filter(isRiverBridge);
+    expect(bridges.length).toBeGreaterThan(0);
+    for (const bridge of bridges) {
+      const whole = bridgeGeometry(city, bridge, waters),
+        drawn = drawnBridge(city, bridge, waters),
+        water = waters.get(bridge.riverAnchor.pathId)!,
+        edges = [water.outer, ...water.holes].flatMap(ring =>
+          ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as const)
+        ),
+        length = (b: { from: Point; to: Point }) => Math.hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]);
+      expect(length(drawn)).toBeLessThanOrEqual(length(whole));
+      for (const side of [
+        [drawn.deck[0], drawn.deck[3]],
+        [drawn.deck[1], drawn.deck[2]]
+      ]) {
+        const gap = Math.min(...side.flatMap(p => edges.map(([a, b]) => pointSegmentDistance(p, a, b))));
+        // Its nearer corner stands on the abutment, no further inland.
+        expect(gap).toBeGreaterThanOrEqual(ABUTMENT_METERS - 1e-6);
+        expect(gap).toBeLessThan(ABUTMENT_METERS + 0.25);
+      }
     }
   });
 

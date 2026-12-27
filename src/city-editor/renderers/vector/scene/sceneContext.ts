@@ -4,6 +4,7 @@ import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "@/city-editor/rend
 import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
 import type { Point } from "@/city-editor/types/primitives";
 import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { treeSeason } from "@/city3d/treeSeason";
 import type { VectorRenderData } from "../renderDataTypes";
@@ -24,6 +25,10 @@ export interface VectorSceneLayer {
   massed?: readonly string[];
   /** The forest layer's quality switch, kept with the layer so a reused forest still takes it. */
   setQuality?: (quality: Forest3dQuality) => boolean;
+  /** Shows another month without building the layer again. */
+  setSeason?: (season: ReturnType<typeof treeSeason>) => void;
+  /** Takes the scene's flat surfaces the layer stands on, new in every scene. */
+  cover?: (flat: readonly THREE.Object3D[], land?: GroundCover) => void;
 }
 
 /** Compact content key of a layer's inputs (FNV-1a over the JSON, two lanes). */
@@ -89,6 +94,8 @@ export interface VectorSceneOptions {
   forestQuality?: Forest3dQuality;
   /** The trees' display month, as the mesh editor's season controls set it (P9j-1); its default when omitted. */
   season?: SeasonSettings;
+  /** Draws all land as surfaces of its own, for a file that cannot hold what the view paints on the ground. */
+  unpainted?: boolean;
   /** Called when Blender-built wall parts that were still loading join the scene, so the view redraws. */
   onPartsLoaded?: () => void;
 }
@@ -104,6 +111,7 @@ export interface SceneContext {
   forestQuality: Forest3dQuality | undefined;
   season: ReturnType<typeof treeSeason>;
   onPartsLoaded: (() => void) | undefined;
+  unpainted: boolean;
   /** The scene's origin height. */
   datum: number;
   /** The mesh editor's parts stand on the relief through its height and foundation functions (P8b). */
@@ -130,6 +138,15 @@ export interface SceneContext {
   layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
 }
 
+/** How far the ground surfaces ride over the ground lattice on relief. */
+export const RELIEF_LIFT_METERS = 0.12;
+
+/**
+ * Depth offset of a ground surface on relief. Stacked surfaces (land use, then furlongs, yards…) keep their plan order by
+ * their elevation; all ride RELIEF_LIFT_METERS over the coarser ground lattice, whose chords would otherwise poke through them.
+ */
+export const groundOffsetUnits = (order: number) => -4 - Math.round(order * 1000);
+
 /** The scene's materials, one per colour and use. */
 function createSceneMaterials() {
   const materials = new Map<string, THREE.MeshStandardMaterial>();
@@ -147,9 +164,7 @@ function createSceneMaterials() {
   };
   /** Ground surfaces on relief: pulled toward the camera in depth instead of lifted off the ground. */
   const groundMaterial = (color: string, order: number) => {
-    // Stacked ground surfaces (land use, then furlongs, yards…) keep their plan order by their elevation; all ride
-    // 0.12 m over the coarser ground lattice, whose chords would otherwise poke through them.
-    const units = -4 - Math.round(order * 1000),
+    const units = groundOffsetUnits(order),
       key = `ground:${color}:${units}`;
     let m = materials.get(key);
     if (!m) {
@@ -258,6 +273,7 @@ export function createSceneContext(
     forestQuality: options.forestQuality,
     season,
     onPartsLoaded: options.onPartsLoaded,
+    unpainted: !!options.unpainted,
     datum,
     onRelief,
     drawsOn: !data.terrain || !!onRelief,

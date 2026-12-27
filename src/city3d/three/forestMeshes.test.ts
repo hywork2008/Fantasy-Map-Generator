@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLandscapeTree } from "@/buildings/landscape/trees";
 import { createDocument } from "@/city-editor/generators/document";
 import { forestContains, forestRegions } from "@/city-editor/generators/forestGeometry";
 import { withForestSettings } from "@/city-editor/generators/forestLandCover";
 import * as flora from "@/city-editor/renderers/landscapeTreeSpecies";
 import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { Point } from "@/city-editor/types/document";
+import { drawableTree } from "@/city3d/adoption";
 import { createTownForest, FOREST_3D_BUDGET } from "./forestMeshes";
 
 afterEach(() => vi.restoreAllMocks());
@@ -83,6 +83,46 @@ describe("forest geometry and budgets", () => {
     } finally {
       forest.dispose();
     }
+  });
+
+  it("fills a dense wood to its edges and narrow strips with crowns that fit, and leaves clearings and water free", () => {
+    const wood = plan(),
+      strip = forestRegions([{ faceId: "strip", polygon: rect(-256, 296, 512, 9) }])[0],
+      p = { ...wood, regions: [...wood.regions, strip], areaM2: wood.areaM2 + strip.areaM2 },
+      trees = (density: "standard" | "dense") => {
+        const doc = document();
+        doc.forestSettings = { ...doc.forestSettings!, density };
+        const forest = createTownForest(doc, p, undefined, "high", false);
+        forest.update(camera(0, 5000, 1), 720);
+        const found = [...instances(forest.group).values()].map(({ elements: m }) => ({
+          at: [m[12], -m[14]] as Point,
+          radius: Math.hypot(m[0], m[2])
+        }));
+        forest.dispose();
+        return found.filter(({ radius }) => radius > 0);
+      },
+      dense = trees("dense"),
+      thin = trees("standard"),
+      inStrip = (list: typeof dense) => list.filter(({ at }) => at[1] > 296).length,
+      // Between two and four metres inside the outer edge.
+      atEdge = (list: typeof dense) =>
+        list.filter(({ at: [x, y] }) => {
+          const inside = 256 - Math.max(Math.abs(x), Math.abs(y));
+          return inside > 2 && inside < 4;
+        }).length;
+    for (const { at, radius } of dense)
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4,
+          rim: Point = [at[0] + Math.cos(a) * radius, at[1] + Math.sin(a) * radius];
+        expect(p.regions.some(region => forestContains(region, rim))).toBe(true);
+      }
+    const deep = dense.filter(
+      ({ at: [x, y] }) => Math.max(Math.abs(x), Math.abs(y)) > 60 && Math.max(Math.abs(x), Math.abs(y)) < 240
+    );
+    expect(deep.reduce((n, { radius }) => n + radius, 0) / deep.length).toBeCloseTo(5.4, 1);
+    expect(inStrip(dense)).toBeGreaterThan(20);
+    expect(inStrip(dense)).toBeGreaterThan(inStrip(thin));
+    expect(atEdge(dense)).toBeGreaterThan(atEdge(thin));
   });
 
   it("cuts the same openings through floor and canopy and samples the terrain instead of a horizontal plate", () => {
@@ -258,13 +298,12 @@ describe("forest geometry and budgets", () => {
     expect(bv.length).toBeGreaterThan(0);
     let detailedTriangles = 0;
     for (const mesh of bv) {
-      const source = createLandscapeTree("mediterranean_cypress", mesh.userData.treeQuality);
-      const modelTriangles = source.pickables.reduce(
-        (sum, m) => sum + m.geometry.getAttribute("position").count / 3,
-        0
-      );
+      const triangles = ({ geometry }: THREE.Mesh) =>
+        (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+      const source = drawableTree("mediterranean_cypress", mesh.userData.treeQuality).variant.create();
+      const modelTriangles = source.pickables.reduce((sum, m) => sum + triangles(m), 0);
       source.dispose();
-      expect(mesh.geometry.getAttribute("position").count / 3).toBe(modelTriangles);
+      expect(triangles(mesh)).toBe(modelTriangles);
       detailedTriangles += modelTriangles * mesh.count;
       for (let i = 0; i < mesh.count; i++) {
         const m = new THREE.Matrix4();
@@ -413,6 +452,21 @@ it("draws only adopted lime distance tiers, even beyond the former replacement c
   forest.update(c, 720);
   expect(forest.stats.detailedTrees).toBe(0);
   forest.dispose();
+});
+
+it("draws every beech and oak of a mixed wood as itself, never as a generic crown, at the lowest forest quality", () => {
+  const doc = document();
+  doc.biome = { id: 6, key: "temperateDeciduousForest", name: "Mixed wood", color: "green" };
+  const forest = createTownForest(doc, plan(), undefined, "light");
+  try {
+    forest.update(camera(), 720);
+    expect([...forest.stats.detailedSpecies].sort()).toEqual(["european_beech", "garden_parkland", "pedunculate_oak"]);
+    expect(forest.stats.detailedTrees).toBeGreaterThan(256);
+    expect(forest.stats.trees).toBe(forest.stats.detailedTrees);
+    expect(forest.stats.shadowTriangles).toBeLessThanOrEqual(FOREST_3D_BUDGET.light.shadowTriangles);
+  } finally {
+    forest.dispose();
+  }
 });
 
 it.each(["marine", "tundra", "glacier", "lavaField"])(

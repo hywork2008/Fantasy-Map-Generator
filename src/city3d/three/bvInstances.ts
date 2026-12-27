@@ -35,9 +35,28 @@ function mirrorGeometry(geometry: THREE.BufferGeometry): void {
 }
 interface Prototype {
   geometry: THREE.BufferGeometry;
-  material: THREE.MeshLambertMaterial;
+  material: THREE.Material;
   bounds: THREE.Box3;
   references: number;
+  /** Frees a prototype that is a model's own mesh; a baked one frees its geometry and material. */
+  dispose?(): void;
+}
+
+/** A model that is one mesh marked `userData.instancePrototype`, such as a tree of alpha-cut cards, is drawn as it is. */
+function ownPrototype(model: CityStructureMeshes, mirrorX = false): Prototype | undefined {
+  const [mesh, ...rest] = model.pickables;
+  if (!mesh?.userData.instancePrototype || rest.length || mirrorX) return;
+  mesh.updateWorldMatrix(true, false);
+  mesh.geometry.applyMatrix4(mesh.matrixWorld);
+  mesh.geometry.computeBoundingBox();
+  mesh.geometry.computeBoundingSphere();
+  return {
+    geometry: mesh.geometry,
+    material: mesh.material as THREE.Material,
+    bounds: mesh.geometry.boundingBox!.clone(),
+    references: 0,
+    dispose: () => model.dispose()
+  };
 }
 
 /** Bake opaque, solid-color BV parts once. Source factories retain ownership of their resources; a `built` model
@@ -57,6 +76,8 @@ function bake(definition: BvDefinition, built?: CityStructureMeshes): Prototype 
     };
   }
   const model = built ?? definition.create();
+  const own = ownPrototype(model, definition.mirrorX);
+  if (own) return own;
   const parts: THREE.BufferGeometry[] = [];
   try {
     model.group.updateMatrixWorld(true);
@@ -150,8 +171,11 @@ export function createBvPrototypeCache() {
           released = true;
           if (--owned.references === 0) {
             entries.delete(key);
-            owned.geometry.dispose();
-            owned.material.dispose();
+            if (owned.dispose) owned.dispose();
+            else {
+              owned.geometry.dispose();
+              owned.material.dispose();
+            }
           }
         }
       };

@@ -10,7 +10,7 @@ import { prepareTownFacts } from "../townFacts";
 import type { CitySceneInputs } from "./layerInputs";
 
 /** The forest and the automatic choice of its detail from the frames drawn while the camera moves. */
-export function createWoodlandLayer(scene: THREE.Scene) {
+export function createWoodlandLayer(scene: THREE.Scene, requestRender: () => void) {
   const quality = new ForestAutoQuality();
   let forest: TownForest | null = null;
   let source: ForestPlan | null = null;
@@ -57,7 +57,8 @@ export function createWoodlandLayer(scene: THREE.Scene) {
             quality.effective,
             outskirtsLod,
             season,
-            Boolean(terrain?.field)
+            Boolean(terrain?.field),
+            requestRender
           )
         : null;
       if (forest) scene.add(forest.group);

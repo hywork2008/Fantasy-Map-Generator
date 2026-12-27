@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "ktx": "ktx version: v4.4.2",
+  "pieces": {
+    "rock0": {
+      "node": "rock0",
+      "triangles": 240,
+      "vertices": 720
+    },
+    "rock1": {
+      "node": "rock1",
+      "triangles": 232,
+      "vertices": 696
+    },
+    "rock2": {
+      "node": "rock2",
+      "triangles": 238,
+      "vertices": 714
+    },
+    "fern": {
+      "node": "fern",
+      "triangles": 234,
+      "vertices": 702
+    },
+    "shrub": {
+      "node": "shrub",
+      "triangles": 768,
+      "vertices": 792
+    },
+    "grass": {
+      "node": "grass",
+      "triangles": 340,
+      "vertices": 340
+    },
+    "log": {
+      "node": "log",
+      "triangles": 146,
+      "vertices": 92
+    }
+  },
+  "colourScale": 0.7,
+  "blender": "5.3.1",
+  "file": "forest.glb",
+  "bytes": 85600,
+  "sha256": "c291637ace7807d56725860ef3af1f3f87d05c014e0d6abf788d0473592a93f9",
+  "textures": {
+    "litter": {
+      "file": "litter.ktx2",
+      "bytes": 586774,
+      "sha256": "f8c01c18dcfad1db2fc4ab97d2de4f944aaaee6f2dbd35e879a1f2f577cd124d",
+      "width": 768,
+      "height": 768,
+      "meters": [
+        3,
+        3
+      ],
+      "meanColour": [
+        0.1224,
+        0.0589,
+        0.0251
+      ],
+      "meanAlpha": 0.859,
+      "levels": 9
+    },
+    "earth": {
+      "file": "earth.ktx2",
+      "bytes": 452730,
+      "sha256": "8216a123799ea607d8e0d3c185d9767fb6bb53ed06e9f7e7292c7517e75a9a52",
+      "width": 768,
+      "height": 768,
+      "meters": [
+        3,
+        3
+      ],
+      "meanColour": [
+        0.0846,
+        0.0509,
+        0.0282
+      ],
+      "meanAlpha": 0.521,
+      "levels": 9
+    },
+    "crowns": {
+      "file": "crowns.ktx2",
+      "bytes": 1330082,
+      "sha256": "63e5e56b51d430382236530ce7e5c8eba96186e58574ce1d6f7de1fa2f471a20",
+      "width": 1024,
+      "height": 1024,
+      "meters": [
+        64,
+        64
+      ],
+      "means": [
+        0.3532,
+        0.4986,
+        0.2025,
+        0.5968
+      ],
+      "levels": 9
+    },
+    "needles": {
+      "file": "needles.ktx2",
+      "bytes": 667140,
+      "sha256": "150912ba1c4dec50331d31f3a61234e6c2444ea2de105657f613819cf42a2df5",
+      "width": 768,
+      "height": 768,
+      "meters": [
+        3,
+        3
+      ],
+      "meanColour": [
+        0.1032,
+        0.0462,
+        0.0188
+      ],
+      "meanAlpha": 0.703,
+      "levels": 9
+    },
+    "spires": {
+      "file": "spires.ktx2",
+      "bytes": 1219402,
+      "sha256": "2122d48d64a5ab3962f6445707bdc28f9435b969f4a3523709395d93656ba705",
+      "width": 1024,
+      "height": 1024,
+      "meters": [
+        64,
+        64
+      ],
+      "means": [
+        0.3374,
+        0.5043,
+        0,
+        0.2723
+      ],
+      "levels": 9
+    }
+  }
+}

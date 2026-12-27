@@ -2,10 +2,28 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
+import { SPRING_CROPS, type SpringCrop } from "@/city3d/three/cropPeriod";
+import type { CropFurlong } from "@/city3d/three/cropStrips";
+import { springCropOf } from "@/city3d/three/springCrops";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A rainwater cistern's stone curb is this tall above the ground. */
 const CISTERN_CURB_METERS = 0.6;
+/** The strips lie just over the arable. */
+export const FURLONG_ELEVATION_METERS = 0.006;
+/** The arable lies this far over the plan; what is seen of it between the strips is headland. */
+export const ARABLE_ELEVATION_METERS = 0.005;
+/** The flat strips and the arable round them, which crops, soil and grass cover in 3D. */
+export const FURLONG_ROLES: Readonly<Record<VectorFurlongCourse, string>> = {
+  winter: "land-use-furlong-winter",
+  spring: "land-use-furlong-spring",
+  fallow: "land-use-furlong-fallow"
+};
+export const ARABLE_ROLE = "land-use-arable";
+/** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
+export const WILD_ROLE = "land-use-wild";
+/** Land painted on a relief rather than laid over it: its edges, unlike a field's, may run into one another. */
+export const PAINTED_ROLES: readonly string[] = [WILD_ROLE, "land-use-meadow", "land-use-pasture"];
 
 /** The open land by its use, and the woodland over it. */
 export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
@@ -32,7 +50,7 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
         pieceRole: `land-use-${zone.kind}`,
         polygons: zone.regions,
         color: colors[zone.kind],
-        elevationMeters: 0.005,
+        elevationMeters: ARABLE_ELEVATION_METERS,
         heightMeters: 0
       });
     // Furlongs (U5c): each great field in its course of the rotation, each selion in its holder's own shade of the
@@ -59,7 +77,7 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
         pieceRole: `land-use-furlong-${course}`,
         polygons,
         color: shades[course][Number(h)],
-        elevationMeters: 0.006,
+        elevationMeters: FURLONG_ELEVATION_METERS,
         heightMeters: 0
       });
     }
@@ -76,6 +94,37 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
       heightMeters: 0
     });
   return surfaces;
+}
+
+/** The great field under winter corn, which the 3D view draws as standing wheat. */
+export const wheatFurlongs = (doc: VectorCityDocument): CropFurlong[] => furlongsIn(doc, "winter");
+
+const furlongsIn = (doc: VectorCityDocument, course: VectorFurlongCourse): CropFurlong[] =>
+  (doc.environment?.landUse?.furlongs ?? [])
+    .filter(f => f.course === course)
+    .map(({ id, angle, strips }) => ({ id, angle, strips }));
+
+/** The rest of the arable as the 3D view draws it; the plan and the city's data know only the courses. */
+export interface OpenFields {
+  /** The spring field's strips by what each holder has sown. */
+  spring: Partial<Record<SpringCrop, CropFurlong[]>>;
+  fallow: CropFurlong[];
+  /** All of the arable, strips and headlands. */
+  arable: VectorPolygon[];
+}
+
+export function openFields(doc: VectorCityDocument): OpenFields | undefined {
+  const arable = (doc.environment?.landUse?.zones ?? []).flatMap(zone => (zone.kind === "arable" ? zone.regions : []));
+  if (!arable.length) return undefined;
+  const sown = furlongsIn(doc, "spring"),
+    spring: OpenFields["spring"] = {};
+  for (const crop of SPRING_CROPS) {
+    const furlongs = sown
+      .map(f => ({ ...f, strips: f.strips.filter((_, i) => springCropOf(f.id, i) === crop) }))
+      .filter(f => f.strips.length);
+    if (furlongs.length) spring[crop] = furlongs;
+  }
+  return { spring, fallow: furlongsIn(doc, "fallow"), arable };
 }
 
 /** Wells, basins, cisterns and ponds with their access paths. */

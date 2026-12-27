@@ -9,9 +9,9 @@ const weightsIn = (...months: number[]) => Array.from({ length: 12 }, (_, m) => 
 const looks = (states: { appearance: string }[]) => states.map(state => state.appearance).join(" ");
 
 describe("tree phenology", () => {
-  it("registers the 97 appearances of the design and resolves only supported ones", () => {
+  it("registers the 114 appearances of the design and resolves only supported ones", () => {
     // Includes six dry-season appearances for the three X01 species.
-    expect(TREE_SPECIES.reduce((sum, species) => sum + TREE_PHENOLOGY[species].appearances.length, 0)).toBe(97);
+    expect(TREE_SPECIES.reduce((sum, species) => sum + TREE_PHENOLOGY[species].appearances.length, 0)).toBe(114);
     for (const species of TREE_SPECIES) {
       const profile = TREE_PHENOLOGY[species];
       expect(profile.appearances).toContain(profile.defaultAppearance);
@@ -35,6 +35,18 @@ describe("tree phenology", () => {
     );
     // Alder leaves fall green.
     expect(looks(resolveTreeAppearanceYear("black_alder", climate(TEMPERATE)))).not.toContain("autumn");
+  });
+
+  it("flowers the cherry once, as the bare season ends, and not where there is none", () => {
+    const cherry = (monthlyMeanTemperatureC: number[]) =>
+      looks(resolveTreeAppearanceYear("edo_higan_cherry", { monthlyMeanTemperatureC }));
+    // Monthly means of Kyoto, about.
+    expect(cherry([4.8, 5.4, 8.8, 14.4, 19.5, 23.3, 27.3, 28.5, 24.4, 18.4, 12.5, 7.2])).toBe(
+      "bare bare bare bloom leaf leaf leaf leaf leaf turning autumn bare"
+    );
+    // A long autumn turns in its own first month, so summer keeps its length.
+    expect(cherry(MEDITERRANEAN)).toBe("bare bare bare bloom leaf leaf leaf leaf leaf turning autumn bare");
+    expect(cherry(TROPICAL)).not.toContain("bloom");
   });
 
   it("mirrors the year in the southern hemisphere through temperatures alone", () => {

@@ -34,6 +34,10 @@ export const TREE_SPECIES = [
   "mediterranean_cypress",
   "oriental_evergreen",
   "sacred_bodhi_and_fig",
-  "peaceful_willow"
+  "peaceful_willow",
+  "edo_higan_cherry",
+  "japanese_maple",
+  "ginkgo",
+  "japanese_zelkova"
 ] as const;
 export type TreeSpecies = (typeof TREE_SPECIES)[number];
