@@ -187,8 +187,8 @@
         {
           "name": "lod0",
           "node": "artillery.gate.lod0",
-          "triangles": 3256,
-          "vertices": 1758
+          "triangles": 3128,
+          "vertices": 1694
         },
         {
           "name": "lod1",
@@ -473,8 +473,8 @@
         }
       ],
       "file": "artillery/artillery.gate.glb",
-      "bytes": 83188,
-      "sha256": "53ab79258d2685c224ade8e354f53c647f5b9897b30111620efffc5d2baa4705"
+      "bytes": 80180,
+      "sha256": "5422df59a76a59a5c420d4297ab44f8f048e3eb5cd6b870889e0db2c28857ee8"
     },
     {
       "id": "artillery.roundel",
@@ -484,8 +484,8 @@
         {
           "name": "lod0",
           "node": "artillery.roundel.lod0",
-          "triangles": 1574,
-          "vertices": 837
+          "triangles": 1510,
+          "vertices": 805
         },
         {
           "name": "lod1",
@@ -750,8 +750,8 @@
         }
       ],
       "file": "artillery/artillery.roundel.glb",
-      "bytes": 41000,
-      "sha256": "7648c3aedeb4a803d1efe1ab1a69ffbf6be7365db84d17b40c98be2a4ae4d213"
+      "bytes": 39376,
+      "sha256": "396704c4f64b72cd5315a64a5eefa2f681982bae1eab0f1e3c727fbd00b19cec"
     },
     {
       "id": "high-medieval.gate-tower",
