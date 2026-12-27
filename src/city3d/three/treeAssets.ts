@@ -5,6 +5,7 @@ import {
   type TreeAssetLook,
   type TreeAssetTier
 } from "@/buildings/landscape/treeAssetManifest";
+import type { TreeAppearance } from "@/buildings/landscape/treePhenology";
 import { TREE_LOD_DISTANCES } from "@/buildings/landscape/treeQuality";
 import { positionHash, type TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import { type BlenderAssetLoaders, blenderAssetLoaders, floatGeometry } from "./blenderAssetLoaders";
@@ -16,12 +17,52 @@ import type { CityStructureMeshes } from "./structureMeshes";
  */
 
 type Rgb = readonly [number, number, number];
-type Foliage = "leaf" | "turning" | "autumn" | "bare" | "bloom";
+type Foliage = "leaf" | "flush" | "turning" | "autumn" | "bare" | "bloom" | "fruit";
 type Tints = Record<TreeAssetTier, Rgb>;
 const everyTier = (tint: Rgb): Tints => ({ near: tint, mid: tint, far: tint });
 
-/** Linear multipliers on the atlas, so each tier reads as the medium tier does where they meet (120 m). */
-const FOLIAGE_TINTS: Record<TreeAssetId, Record<"leaf" | "autumn" | "bare", Tints> & { bloom?: Tints }> = {
+/**
+ * Linear multipliers on the atlas, so each tier reads as the medium tier does where they meet (120 m). A foliage without
+ * its own takes that of the leaves.
+ */
+const FOLIAGE_TINTS: Record<TreeAssetId, { leaf: Tints } & Partial<Record<Foliage, Tints>>> = {
+  "black-alder": { leaf: everyTier([0.85, 0.88, 0.82]), bare: everyTier([0.9, 0.9, 0.9]) },
+  "canary-pine": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "date-palm": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "european-hornbeam": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.7, 1.2, 0.35]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  kapok: {
+    leaf: everyTier([0.85, 0.88, 0.82]),
+    flush: everyTier([1.25, 1.12, 0.7]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  "norway-spruce": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  olive: { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "red-mangrove": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  rowan: {
+    leaf: everyTier([0.85, 0.88, 0.82]),
+    autumn: everyTier([2.6, 0.62, 0.35]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([0.92, 0.92, 0.9])
+  },
+  saxaul: { leaf: everyTier([0.8, 0.84, 0.78]) },
+  "scots-pine": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "silver-birch": {
+    leaf: everyTier([0.8, 0.84, 0.78]),
+    autumn: everyTier([2.7, 1.4, 0.28]),
+    bare: everyTier([0.9, 0.9, 0.9])
+  },
+  "silver-fir": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  tamarisk: {
+    leaf: everyTier([0.85, 0.88, 0.82]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([1.3, 0.98, 1.2])
+  },
+  "umbrella-thorn": { leaf: everyTier([0.85, 0.88, 0.82]), flush: everyTier([1.05, 1.1, 0.7]) },
+  "western-red-cedar": { leaf: everyTier([0.85, 0.88, 0.82]) },
   "edo-higan-cherry": {
     leaf: everyTier([0.8, 0.84, 0.78]),
     autumn: everyTier([2.4, 0.2, 0.24]),
@@ -60,7 +101,22 @@ const FOLIAGE_TINTS: Record<TreeAssetId, Record<"leaf" | "autumn" | "bare", Tint
   }
 };
 /** Turning sprays run between two multipliers on the autumn tint: from one that lags behind to one that has turned. */
-const AUTUMN_TURN: Record<TreeAssetId, readonly [Rgb, Rgb]> = {
+const AUTUMN_TURN: Partial<Record<TreeAssetId, readonly [Rgb, Rgb]>> = {
+  // Green-gold to clear yellow.
+  "silver-birch": [
+    [0.72, 1.06, 1.2],
+    [1.12, 0.95, 0.8]
+  ],
+  // Yellow-green to old gold.
+  "european-hornbeam": [
+    [0.74, 1.1, 1.1],
+    [1.14, 0.86, 0.85]
+  ],
+  // Orange to dark red.
+  rowan: [
+    [1.05, 1.6, 1],
+    [0.88, 0.32, 1]
+  ],
   // Red, a few sprays still orange.
   "edo-higan-cherry": [
     [1.05, 1.7, 1],
@@ -109,6 +165,15 @@ const FIRST_TURNED: Partial<Record<TreeAssetId, readonly [number, number]>> = {
   "japanese-maple": [0, 0.5],
   "japanese-zelkova": [0.15, 0.95]
 };
+/** What a tree shows where its files are named otherwise; `default`: without a month, as in the other editions. */
+const SHOWS: Partial<Record<TreeAssetId, Partial<Record<TreeAppearance | "default", TreeAssetLook>>>> = {
+  "date-palm": { default: "fruit", unripe: "fruit" },
+  olive: { default: "fruit" },
+  rowan: { default: "fruit" },
+  tamarisk: { default: "bloom" }
+};
+/** Share of the sprays that a dry season leaves on the tree. */
+const SPARSE = 0.45;
 /** The atlas's lower quarter is bark. */
 const BARK_V = 0.75;
 /** Lower than the usual 0.5: the smoothed edge of alpha-to-coverage starts here, and distant crowns stay full. */
@@ -121,7 +186,7 @@ const FADE = {
   start: 1.4 * TREE_LOD_DISTANCES.high,
   end: TREE_LOD_DISTANCES.medium,
   mix: 0.75,
-  cut: { leafy: 0.12, bare: 0.42, bloom: 0.12 }
+  cut: { leafy: 0.12, bare: 0.42, bloom: 0.12, fruit: 0.12 }
 } as const;
 
 interface Fade {
@@ -146,15 +211,16 @@ interface Pending {
 const loaded = new Map<string, LoadedLook>();
 const pending = new Map<string, Pending>();
 
-const lookOf = (id: TreeAssetId, options?: TreeAppearanceOptions): TreeAssetLook =>
-  options?.appearance === "bare"
-    ? "bare"
-    : options?.appearance === "bloom" && TREE_ASSET_MANIFEST.trees[id].looks.bloom
-      ? "bloom"
-      : "leafy";
+function lookOf(id: TreeAssetId, options?: TreeAppearanceOptions): TreeAssetLook {
+  const appearance = options?.appearance,
+    own = appearance === "bare" || appearance === "bloom" || appearance === "fruit" ? appearance : "leafy",
+    look = SHOWS[id]?.[appearance ?? "default"] ?? own;
+  return TREE_ASSET_MANIFEST.trees[id].looks[look] ? look : "leafy";
+}
 const foliageOf = (look: TreeAssetLook, options?: TreeAppearanceOptions): Foliage => {
+  if (look === "fruit" && options?.autumnPalette) return "autumn";
   if (look !== "leafy") return look;
-  if (options?.appearance === "turning") return "turning";
+  if (options?.appearance === "turning" || options?.appearance === "flush") return options.appearance;
   return options?.appearance === "autumn" || options?.autumnPalette ? "autumn" : "leaf";
 };
 
@@ -284,49 +350,68 @@ export function loadTreeAsset(id: TreeAssetId, options?: TreeAppearanceOptions):
   return waiting.promise;
 }
 
+/** For each vertex the one that stands for its card, or -1 on the wood. A card's two triangles share an edge. */
+function cardOwners(geometry: THREE.BufferGeometry): Int32Array {
+  const uv = geometry.getAttribute("uv"),
+    index = geometry.index!,
+    owners = new Int32Array(uv.count).fill(-1);
+  for (let t = 0; t < index.count; t += 3) {
+    const corners = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+    if (uv.getY(corners[0]) >= BARK_V) continue;
+    const owner = corners.map(v => owners[v]).find(v => v >= 0) ?? corners[0];
+    for (const v of corners) if (owners[v] < 0) owners[v] = owner;
+  }
+  return owners;
+}
+
 /**
  * Bark keeps its colour; leaf and twig cards take the foliage colour of the month, turning spray by spray.
  * Returns the mean colour painted on the cards.
  */
 function paint(geometry: THREE.BufferGeometry, id: TreeAssetId, tier: TreeAssetTier, foliage: Foliage): THREE.Color {
   const source = geometry.getAttribute("color"),
-    uv = geometry.getAttribute("uv"),
     position = geometry.getAttribute("position");
   const turning = foliage === "turning",
-    tint: Rgb = turning ? [1, 1, 1] : FOLIAGE_TINTS[id][foliage]![tier],
-    [early, late] = turning ? FIRST_TURN : AUTUMN_TURN[id],
+    tints = FOLIAGE_TINTS[id],
+    tint: Rgb = turning ? [1, 1, 1] : (tints[foliage] ?? tints.leaf)[tier],
+    turn = turning ? FIRST_TURN : foliage === "autumn" ? AUTUMN_TURN[id] : undefined,
     [from, to] = (turning && FIRST_TURNED[id]) || [0, 1],
-    varied = turning || foliage === "autumn",
     scale = 1 / TREE_ASSET_MANIFEST.trees[id].colourScale;
   const colors = new Float32Array(source.count * 3);
   for (let i = 0; i < source.count; i++)
     for (let c = 0; c < 3; c++) colors[i * 3 + c] = source.getComponent(i, c) * scale;
-  const index = geometry.index!;
-  // A card is two triangles over four vertices of its own; the first vertex decides for all four.
-  const painted = new Uint8Array(source.count);
-  const parent = new Int32Array(source.count).fill(-1);
+  const owners = cardOwners(geometry);
   const mean = new THREE.Color(0, 0, 0);
   let cards = 0;
-  for (let t = 0; t < index.count; t += 3) {
-    const corners = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
-    if (uv.getY(corners[0]) >= BARK_V) continue;
-    const owner = corners.map(v => parent[v]).find(v => v >= 0) ?? corners[0];
-    for (const v of corners) {
-      parent[v] = owner;
-      if (painted[v]) continue;
-      painted[v] = 1;
-      const turn = varied
-        ? from + (to - from) * positionHash(position.getX(owner), position.getY(owner), position.getZ(owner))
-        : 0;
-      for (let c = 0; c < 3; c++) colors[v * 3 + c] *= tint[c] * (varied ? early[c] + (late[c] - early[c]) * turn : 1);
-      mean.r += colors[v * 3];
-      mean.g += colors[v * 3 + 1];
-      mean.b += colors[v * 3 + 2];
-      cards++;
-    }
+  for (let v = 0; v < source.count; v++) {
+    const owner = owners[v];
+    if (owner < 0) continue;
+    const turned = turn
+      ? from + (to - from) * positionHash(position.getX(owner), position.getY(owner), position.getZ(owner))
+      : 0;
+    for (let c = 0; c < 3; c++)
+      colors[v * 3 + c] *= tint[c] * (turn ? turn[0][c] + (turn[1][c] - turn[0][c]) * turned : 1);
+    mean.r += colors[v * 3];
+    mean.g += colors[v * 3 + 1];
+    mean.b += colors[v * 3 + 2];
+    cards++;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   return mean.multiplyScalar(1 / Math.max(1, cards));
+}
+
+/** Drops whole sprays, always the same ones, until SPARSE of them are left. Wood stays. */
+function thinOut(geometry: THREE.BufferGeometry) {
+  const owners = cardOwners(geometry),
+    position = geometry.getAttribute("position"),
+    index = geometry.index!,
+    kept: number[] = [];
+  for (let t = 0; t < index.count; t += 3) {
+    const owner = owners[index.getX(t)];
+    if (owner < 0 || positionHash(position.getX(owner), position.getY(owner), position.getZ(owner)) < SPARSE)
+      kept.push(index.getX(t), index.getX(t + 1), index.getX(t + 2));
+  }
+  geometry.setIndex(kept);
 }
 
 /** A model in metres from the loaded files, or undefined while they are not loaded. The caller disposes it. */
@@ -340,6 +425,7 @@ export function createTreeAssetModel(
   if (!files) return undefined;
   const geometry = files.tiers[tier].clone();
   const painted = paint(geometry, id, tier, foliageOf(look, options));
+  if (options?.appearance === "sparse") thinOut(geometry);
   const [r, g, b] = TREE_ASSET_MANIFEST.trees[id].looks[look]!.texture.cardColour;
   const fade = { colour: painted.multiply(new THREE.Color(r, g, b)), cut: FADE.cut[look] };
   const material = files.createMaterial(files.texture, tier === "far" ? fade : undefined);

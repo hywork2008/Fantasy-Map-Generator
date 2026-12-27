@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { adoptedTree } from "@/city3d/adoption";
 import { TREE_ASSET_MANIFEST, type TreeAssetFile } from "./treeAssetManifest";
 import { createLandscapeTree } from "./trees";
+import { TREE_VARIANTS } from "./treeVariants";
 
 const MODELS = join(resolve(__dirname, "../../.."), "public/models/trees");
 
@@ -19,6 +20,14 @@ it("matches the tree models and atlases byte for byte", () => {
       check(look);
       check(look.texture);
     }
+});
+
+it("gives every textured tree a registered stand-in of the same species", () => {
+  for (const variant of TREE_VARIANTS.filter(entry => entry.files)) {
+    const standIn = TREE_VARIANTS.find(entry => entry.id === variant.files!.standIn);
+    expect(standIn?.family, variant.id).toBe(variant.family);
+    expect(standIn!.files, variant.id).toBeUndefined();
+  }
 });
 
 it.each([

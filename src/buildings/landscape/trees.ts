@@ -176,8 +176,9 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
   },
   scots_pine: {
     lod: {
-      selection: "pixels",
-      budget: "bounded",
+      selection: "distance",
+      // Mixed with the lime in one wood: the same distance tiers, not what a shared budget leaves over.
+      budget: "quality-first",
       heightMeters: 21,
       forestHeightToRadius: 3.8,
       models: {
@@ -190,8 +191,9 @@ const BASE_DEFINITIONS: Record<TreeSpecies, TreeDefinition> = {
   },
   european_hornbeam: {
     lod: {
-      selection: "pixels",
-      budget: "bounded",
+      selection: "distance",
+      // Mixed with the lime in one wood: the same distance tiers, not what a shared budget leaves over.
+      budget: "quality-first",
       heightMeters: 16.5,
       forestHeightToRadius: 3.3,
       models: {

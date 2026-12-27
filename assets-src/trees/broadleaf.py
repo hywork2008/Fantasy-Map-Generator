@@ -1,6 +1,14 @@
 """Broadleaf trees grown from their own limbs: leaf sprays gathered in plates or tufts, and winter twigs that stay lines.
 
 A tree module describes the limbs, the foliage clusters and the drawings; this file turns them into tiers and atlases.
+A module may also give what most trees do without:
+  ALONG, STRAY, HANG   how closely a spray follows its branch, how far it strays from it, how much it hangs
+  LEAFY_LOOKS          further looks on the summer wood: {"fruit": one drawing per leaf cell}; no TWIG_CELLS: evergreen
+  LIMBS                per tier (every n-th limb, rings kept), for trees with many limbs hidden in their foliage
+  SIZED                cards grow and shrink with the clusters they fill
+  FAR_THIN             the far tier leaves clusters out where it has fewer cards than there are clusters
+  shape_wood(b, first) colours or bends all the wood of every tier
+  leafy(...)           foliage that is no scatter of cards, in place of the function here
 """
 
 import math
@@ -138,14 +146,24 @@ def wood(b, tier, look, roots, shape):
     b.tube(thin(k.trunk, 4) if far else k.trunk, 5 if far else 16 if near else 9, not bare)
     if shape and not far:
         shape(b, first)
-    if not far:
+    if roots and not far:
         b.roots(*roots)
-    for rings in k.limbs:
+    every, keep = getattr(b, "limbs", {}).get(tier, (1, None))
+    for rings in k.limbs[::every]:
         rings = [(p, max(r, 0.035)) for p, r in rings] if far else rings
-        b.tube(thin(rings, 3 if bare or not far else 2) if not near else rings, 3 if far else 6 if near else 4, not bare)
+        keep_now = keep or (len(rings) if near else 3 if bare or not far else 2)
+        b.tube(thin(rings, keep_now), 3 if far else 6 if near else 4, not bare)
     if near or (bare and not far):
         for rings in k.branches:
             b.tube(rings if near else [(p, max(r, 0.016)) for p, r in thin(rings, 2)], 3, not bare)
+    if b.shape_wood:
+        b.shape_wood(b, first)
+
+
+def builder(skeleton, cells, seed, spec):
+    b = Builder(skeleton, cells, seed)
+    b.limbs, b.shape_wood = getattr(spec, "LIMBS", {}), getattr(spec, "shape_wood", None)
+    return b
 
 
 def scatter(rng):
@@ -156,14 +174,20 @@ def scatter(rng):
 def leafy(skeleton, tier, spec, look="leafy"):
     """Cards fill each cluster; they lie as flat as `spec.lie` says and darken towards its underside."""
     cells, cards = (spec.BLOOM_CELLS, spec.BLOOM) if look == "bloom" else (spec.LEAF_CELLS, spec.LEAFY)
-    b = Builder(skeleton, cells, {"near": 11, "mid": 12, "far": 13}[tier])
-    wood(b, tier, look, spec.ROOTS, spec.shape_trunk)
+    b = builder(skeleton, cells, {"near": 11, "mid": 12, "far": 13}[tier], spec)
+    wood(b, tier, "bloom" if look == "bloom" else "leafy", spec.ROOTS, spec.shape_trunk)
+    along, stray, hang = getattr(spec, "ALONG", 0.7), getattr(spec, "STRAY", 0.45), V(0, getattr(spec, "HANG", 0), 0)
     timber, rng = len(b.faces), b.rng
     total, size, spread = cards[tier]
-    weights = np.array([rh * rh * (0.5 + rv) for _, _, rh, rv in skeleton.clusters])
+    clusters = skeleton.clusters
+    if tier == "far" and getattr(spec, "FAR_THIN", False) and len(clusters) > total:
+        clusters = [clusters[int(i * len(clusters) / total)] for i in range(total)]
+    weights = np.array([rh * rh * (0.5 + rv) for _, _, rh, rv in clusters])
     counts = np.maximum(1, np.floor(np.cumsum(weights) / weights.sum() * total + 0.5)).astype(int)
     counts = np.maximum(1, np.diff(np.r_[0, counts]))
-    for (base, tip, rh, rv), count in zip(skeleton.clusters, counts):
+    mean = np.mean([rh for _, _, rh, _ in clusters])
+    for (base, tip, rh, rv), count in zip(clusters, counts):
+        fit = float(np.clip((rh / mean) ** 0.7, 0.4, 1.3)) if getattr(spec, "SIZED", False) else 1.0
         away = unit((tip - base) * V(1, 0.4, 1))
         tone, warm = 0.86 + rng.random() * 0.28, 0.95 + rng.random() * 0.10
 
@@ -172,9 +196,9 @@ def leafy(skeleton, tier, spec, look="leafy"):
 
         for _ in range(count):
             offset = scatter(rng) * V(rh, rv, rh) * spread
-            stem = unit(away * 0.7 + offset * V(1, 0.5, 1) / rh + rng.normal(size=3) * V(0.45, spec.DROOP, 0.45))
+            stem = unit(away * along + offset * V(1, 0.5, 1) / rh + rng.normal(size=3) * V(stray, spec.DROOP, stray) - hang)
             facing = unit(V(0, 1, 0) * spec.LIE + rng.normal(size=3))
-            h = size * 1.5 * (0.85 + rng.random() * 0.3)
+            h = size * 1.5 * (0.85 + rng.random() * 0.3) * fit
             t = np.clip(tone * (0.74 + rng.random() * 0.52), 0.6, 1.3)
             tint = (t * warm, t, t * 0.97)
             b.card(tip + offset, stem, h / 1.5, h, int(rng.integers(cells)), tint, tip, rng.random() < 0.5, facing, shade)
@@ -191,7 +215,7 @@ def bloom(skeleton, tier, spec):
 
 def bare(skeleton, tier, spec):
     """Twig cards fan out from each branch end to where the leaves were, so both looks share one outline."""
-    b = Builder(skeleton, spec.TWIG_CELLS, {"near": 21, "mid": 22, "far": 23}[tier])
+    b = builder(skeleton, spec.TWIG_CELLS, {"near": 21, "mid": 22, "far": 23}[tier], spec)
     wood(b, tier, "bare", spec.ROOTS, spec.shape_trunk)
     timber, rng = len(b.faces), b.rng
     far, per = tier == "far", spec.BARE[tier]
@@ -232,13 +256,23 @@ def build(spec, folder, export):
     """Writes the mip PNGs and one GLB per look; returns the facts for the manifest."""
     skeleton = spec.skeleton()
     looks, scale = {}, None
-    makers = {"leafy": leafy, "bare": bare, **({"bloom": bloom} if hasattr(spec, "BLOOM") else {})}
+    summer = getattr(spec, "LEAFY_LOOKS", {})
+    crown = getattr(spec, "leafy", leafy)
+    makers = {"leafy": crown}
+    if hasattr(spec, "TWIG_CELLS"):
+        makers["bare"] = bare
+    if hasattr(spec, "BLOOM"):
+        makers["bloom"] = bloom
+    makers.update({look: lambda k, tier, spec, look=look: crown(k, tier, spec, look + "-on-leaves") for look in summer})
     for look, make in makers.items():
         name = f"{spec.ID}-{look}"
-        rng = np.random.default_rng({"leafy": 71, "bare": 72, "bloom": 73}[look])
+        rng = np.random.default_rng({"leafy": 71, "bare": 72, "bloom": 73, "fruit": 74}[look])
         if look == "leafy":
             drawings = [spec.leaf_spray(rng, i) for i in range(spec.LEAF_CELLS)]
             texture, alpha = leaf_texture(folder, name, drawings, spec.bark(rng, spec.LEAF_CELLS * CELL_W))
+        elif look in summer:
+            drawings = [summer[look](rng, i) for i in range(spec.LEAF_CELLS)]
+            texture, _ = leaf_texture(folder, name, drawings, spec.bark(rng, spec.LEAF_CELLS * CELL_W))
         elif look == "bloom":
             drawings = [spec.blossom_spray(rng, i) for i in range(spec.BLOOM_CELLS)]
             texture, _ = leaf_texture(folder, name, drawings, spec.bark(rng, spec.BLOOM_CELLS * CELL_W))

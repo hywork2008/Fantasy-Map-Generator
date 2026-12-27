@@ -137,7 +137,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   umbrella_thorn: {
     biomes: ["savanna", "tropicalSeasonalForest", "tropicalDryForest"],
     name: "Umbrella thorn acacia · Vachellia tortilis",
-    size: [12, 12, 8],
+    size: [12.6, 12.6, 8.2],
     note: "Savanna Vachellia tortilis with a short fissured trunk forking low into ascending limbs and a flat parasol crown of tiny bipinnate leaf pads. Shared with CE savanna and dry tropical parks. Thorns and pods are below viewing scale. Illustrative dimensions. Botanical reference: https://en.wikipedia.org/wiki/Vachellia_tortilis"
   },
   saxaul: {
@@ -178,7 +178,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   silver_fir: {
     biomes: ["montaneForest"],
     name: "Silver fir · Abies alba",
-    size: [8, 8, 20],
+    size: [9.4, 9.4, 20],
     note: "Montane Abies alba with a smooth whitish-grey trunk, regular whorls of level branches carrying flat two-ranked needle sprays, a columnar crown rounding off at the top and upright cones on the highest branches. Shared with CE mountain-forest parks and cemeteries. Illustrative summer tree. Botanical reference: https://forest.jrc.ec.europa.eu/media/atlas/Abies_alba.pdf"
   },
   red_mangrove: {
@@ -196,7 +196,7 @@ const TREES: Record<TreeSpecies, TreeEntry> = {
   rowan: {
     biomes: ["alpineTundra", "heathMoorland"],
     name: "Rowan · Sorbus aucuparia",
-    size: [7, 7, 10],
+    size: [7.8, 7.8, 10],
     note: "Upland Sorbus aucuparia of heath and moor edges: a short smooth grey-brown stem, ascending limbs in a light oval crown, pinnate leaves of paired toothed leaflets and flat-topped clusters of scarlet late-summer berries. Shared with CE heath, moorland and upland parks and churchyards. Illustrative dimensions. Botanical reference: https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/rowan/"
   },
   canary_pine: {

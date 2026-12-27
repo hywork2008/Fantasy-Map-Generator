@@ -18,15 +18,55 @@ if HERE not in sys.path:
 
 import bpy  # noqa: E402
 
+import black_alder  # noqa: E402
+import canary_pine  # noqa: E402
+import date_palm  # noqa: E402
 import edo_higan_cherry  # noqa: E402
 import european_beech  # noqa: E402
+import european_hornbeam  # noqa: E402
 import ginkgo  # noqa: E402
 import japanese_maple  # noqa: E402
 import japanese_zelkova  # noqa: E402
+import kapok  # noqa: E402
+import norway_spruce  # noqa: E402
+import olive  # noqa: E402
 import pedunculate_oak  # noqa: E402
+import red_mangrove  # noqa: E402
+import rowan  # noqa: E402
+import saxaul  # noqa: E402
+import scots_pine  # noqa: E402
+import silver_birch  # noqa: E402
+import silver_fir  # noqa: E402
 import small_leaved_lime  # noqa: E402
+import tamarisk  # noqa: E402
+import umbrella_thorn  # noqa: E402
+import western_red_cedar  # noqa: E402
 
-TREES = (edo_higan_cherry, european_beech, ginkgo, japanese_maple, japanese_zelkova, pedunculate_oak, small_leaved_lime)
+TREES = (
+    black_alder,
+    canary_pine,
+    date_palm,
+    edo_higan_cherry,
+    european_beech,
+    european_hornbeam,
+    ginkgo,
+    japanese_maple,
+    japanese_zelkova,
+    kapok,
+    norway_spruce,
+    olive,
+    pedunculate_oak,
+    red_mangrove,
+    rowan,
+    saxaul,
+    scots_pine,
+    silver_birch,
+    silver_fir,
+    small_leaved_lime,
+    tamarisk,
+    umbrella_thorn,
+    western_red_cedar,
+)
 
 
 def export(objects, path):

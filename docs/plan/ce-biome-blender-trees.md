@@ -1,0 +1,83 @@
+# 生物群系の樹木の Blender 版
+
+作成日：2026-12-28。状態：森の16種を実装済み。公園・墓地・果樹の樹種は未着手（§6）。
+
+## 1. 目的
+
+メッシュなし CE の3Dで、生物群系（バイオーム）を切り替えても同じ質感の木が並ぶように、森に出る樹種を Blender で作ったモデルとテクスチャへ置き換える。シナノキ・ブナ・ナラは [ce-forest-biome-tree-lod-tasks.md](ce-forest-biome-tree-lod-tasks.md) §10、日本の4種は [ce-japanese-seasonal-trees.md](ce-japanese-seasonal-trees.md) で済んでいる。これで、標準の生物群系の森に出る木は全て Blender 版になった。
+
+置き換えたのは 400 m までの3段（`ultra`・`high`・`medium`）。400 m 以遠（`low`）は従来の形のまま、色だけを Blender 版に合わせた版（`~toned`）を使う。
+
+## 2. 樹種
+
+三角形は葉のある木の近・中・遠。「別の姿」は、葉とは別のモデルとテクスチャを持つもの。
+
+| 識別子（`TreeSpecies`） | 木 | 主な生物群系 | 三角形 | 別の姿 |
+| --- | --- | --- | --- | --- |
+| `norway_spruce` | ヨーロッパトウヒ | `taiga`、`borealPeatland` | 7,040・2,172・460 | |
+| `silver_birch` | シラカバ | 同上 | 5,588・1,614・450 | 冬 |
+| `european_hornbeam` | ヨーロッパシデ | `centralEuropeanGreatForest` | 7,608・2,122・516 | 冬 |
+| `scots_pine` | ヨーロッパアカマツ | `centralEuropeanGreatForest` | 6,144・1,894・474 | |
+| `silver_fir` | ヨーロッパモミ | `montaneForest` | 6,424・2,214・474 | |
+| `western_red_cedar` | ベイスギ | `temperateRainforest`、`temperateConiferousForest` | 7,384・2,894・488 | |
+| `black_alder` | ハンノキ | `wetland`、`floodedForest` | 7,176・2,004・538 | 冬 |
+| `rowan` | ナナカマド | `alpineTundra`、`heathMoorland` | 5,756・1,668・442 | 冬・花・実 |
+| `canary_pine` | カナリアマツ | `volcanicSoil`、`volcanicBarrens` | 7,044・1,972・524 | |
+| `olive` | オリーブ | `mediterraneanWoodlandScrub` | 5,832・1,810・422 | 実 |
+| `date_palm` | ナツメヤシ | `hotDesert`、`savanna` ほか | 1,476・708・146 | 花・実 |
+| `umbrella_thorn` | アンブレラソーン | `savanna`、`tropicalSeasonalForest`、`tropicalDryForest` | 5,916・1,748・422 | |
+| `saxaul` | サクサウール | `coldDesert`、`coldSteppe` | 3,944・1,216・382 | |
+| `tamarisk` | ギョリュウ | `xericShrubland` | 5,336・1,546・410 | 冬・花 |
+| `kapok` | カポック | `tropicalRainforest`、`cloudForest`、`floodedForest` | 7,976・2,462・598 | 乾季の落葉 |
+| `red_mangrove` | オオバヒルギ | `mangrove` | 6,508・1,994・564 | |
+
+## 3. 作り方
+
+- `npm run assets:trees -- --only <id>` で1種ずつ作り直せる。スクリプトは `assets-src/trees/`。既存7種のうちブナとイチョウを作り直し、出力がバイト単位で変わらないことを確かめた。
+- `broadleaf.py` に、常緑樹（冬の姿なし）・葉のある枝に付く花と実（`LEAFY_LOOKS`）・垂れる枝（`HANG`）などの指定を足した。一覧はファイルの冒頭。
+- 針葉樹の共通部分は `needles.py`：針葉の付いた枝の絵、円錐形の樹冠の陰影、両側に葉の付く枝。
+- ナツメヤシは板の散布ではなく、羽状の葉を折れたリボンで作る（`date_palm.py` の `leafy`）。
+
+## 4. 季節
+
+- 紅葉するのはシラカバ（黄）・シデ（くすんだ黄）・ナナカマド（橙〜暗い赤）。ハンノキは緑のまま落葉する。
+- 乾季は、アンブレラソーンの葉の板を45%だけ残し（`sparse`）、カポックは葉を落とす。雨の戻る月（`flush`）は明るい葉の色にする。
+- ナツメヤシの未熟（`unripe`）と熟した実（`fruit`）は、同じ房の絵を使う。従来の版にあった黄から茶への色の違いは無い。
+- オリーブの未熟の月は、実の無い姿にする。従来の版は緑の実を描いていた。
+
+## 5. CE での扱い
+
+- シデとヨーロッパアカマツの段の選び方を、画面サイズと予算の分け合い（`pixels`・`bounded`）から、同じ森のほかの木と同じ距離の段（`distance`・`quality-first`）へ変えた（`trees.ts`）。
+- 読み込み中と失敗時は、CE がそれまで採用していた版を描く（`standInEdition`）。従来の版は MV の「Created by」で選べる。
+- 遠景の色は、`medium` の板の平均色と `low` の樹冠の平均色の比から求めた。ブナとナラで同じ計算をすると、既存の調整値がその約1.14倍だったので、同じ比率を掛けた。
+
+GPU の1コマの時間（ms）。M4、1600×900、影あり、森の密度 standard、7月、同じ町。
+
+| 生物群系 | 森の縁 | 全景 |
+| --- | --- | --- |
+| `temperateDeciduousForest`（既存のシナノキ・ブナ・ナラ） | 4.2 | 9.2 |
+| `taiga` | 4.5 | 12.1 |
+| `montaneForest` | 4.8 | 14.5 |
+| `temperateRainforest` | 4.0 | 14.2 |
+| `tropicalRainforest` | 4.6 | 13.6 |
+| `hotDesert` | 2.2 | 10.6 |
+
+全景の差は、変えていない `low` の形の三角形の数による。
+
+確認した範囲：下の14の生物群系の7月の森の縁と鳥瞰、うち4つの5・9・10・11・1月。`taiga`、`centralEuropeanGreatForest`、`montaneForest`、`temperateRainforest`、`wetland`、`heathMoorland`、`volcanicSoil`、`mediterraneanWoodlandScrub`、`hotDesert`、`savanna`、`coldSteppe`、`xericShrubland`、`tropicalRainforest`、`mangrove`。残りの生物群系は同じ樹種を使うが、個別には撮っていない。
+
+CE の設定欄のバイオーム（`biomeKey`）は次に都市を生成する時に効く。開いている都市の木は変わらない（以前から）。
+
+## 6. 残り
+
+次に進める順：
+
+1. 墓地と公園の木：イチイ（`sacred_yew`）、イトスギ（`mediterranean_cypress`）、コノテガシワ（`oriental_evergreen`）、インドボダイジュ（`sacred_bodhi_and_fig`）、シダレヤナギ（`peaceful_willow`）。
+2. 果樹園の木：リンゴ、セイヨウナシ、プラム、イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブとナツメヤシ3種。
+
+修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来のシナノキのまま。
+
+## 7. 参考
+
+- 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle。
+- 枝の付き方と樹冠の輪郭は、資料に記載の無いものが多く、一般的な姿から作った。寸法は従来のモデルに近い見た目用の値で、実測ではない。

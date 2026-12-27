@@ -12,7 +12,7 @@ export interface TreeAssetFile {
 /** `near` serves the ultra tier, `mid` the high tier, `far` the medium tier. */
 export type TreeAssetTier = "near" | "mid" | "far";
 /** One model and atlas per foliage state; leaf colours of the month are painted on when a model is made. */
-export type TreeAssetLook = "leafy" | "bare" | "bloom";
+export type TreeAssetLook = "leafy" | "bare" | "bloom" | "fruit";
 
 export interface TreeAssetLookInfo extends TreeAssetFile {
   /** Visible crown radius and height in metres: card corners are transparent and reach further. */
@@ -26,21 +26,37 @@ export interface TreeAssetInfo {
   blender: string;
   /** Vertex colours are stored multiplied by this, to stay below 1. */
   colourScale: number;
-  /** `bloom`: only trees that flower before their leaves. */
-  looks: Record<"leafy" | "bare", TreeAssetLookInfo> & { bloom?: TreeAssetLookInfo };
+  /** Evergreens have no `bare`; `bloom` and `fruit` only where flowers or fruit show from afar. */
+  looks: { leafy: TreeAssetLookInfo } & Partial<Record<TreeAssetLook, TreeAssetLookInfo>>;
 }
 
 export const TREE_ASSET_MANIFEST = manifestJson as {
   version: number;
   ktx: string;
   trees: Record<
+    | "black-alder"
+    | "canary-pine"
+    | "date-palm"
     | "edo-higan-cherry"
     | "european-beech"
+    | "european-hornbeam"
     | "ginkgo"
     | "japanese-maple"
     | "japanese-zelkova"
+    | "kapok"
+    | "norway-spruce"
+    | "olive"
     | "pedunculate-oak"
-    | "small-leaved-lime",
+    | "red-mangrove"
+    | "rowan"
+    | "saxaul"
+    | "scots-pine"
+    | "silver-birch"
+    | "silver-fir"
+    | "small-leaved-lime"
+    | "tamarisk"
+    | "umbrella-thorn"
+    | "western-red-cedar",
     TreeAssetInfo
   >;
 };

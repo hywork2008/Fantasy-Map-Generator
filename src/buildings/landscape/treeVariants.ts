@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import type { Author } from "@/buildings/authors";
 import { type ModelCredit, type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
@@ -467,25 +468,58 @@ function tieredVariants(species: TreeSpecies): TreeVariant[] {
       }
     );
   }
-  const textured = BLENDER_EDITIONS[species];
-  if (textured) variants.push(...blenderEditions(species, textured));
-  const distant = DISTANT_TINTS[species];
-  if (distant) variants.push(distantEdition(species, distant));
+  const textured = BLENDER_EDITIONS[species],
+    distant = DISTANT_TINTS[species],
+    /** The tree each level drew before. */
+    replaced = (level: TreeQuality) =>
+      variants.find(variant => variant.level === level && variant.edition === textured?.standInEdition)!;
+  const added = [
+    ...(textured ? blenderEditions(species, textured, replaced) : []),
+    ...(distant ? [distantEdition(species, distant, replaced("low"))] : [])
+  ];
+  variants.push(...added);
   return variants;
 }
 
 type Rgb = readonly [number, number, number];
+interface DistantTints {
+  wood: Rgb;
+  leaf: Rgb;
+  autumn?: Rgb;
+  date?: string;
+}
 
 /**
  * The plain low tier in the colours the Blender tiers have where they hand over to it (400 m): linear multipliers on its
  * wood and on its crown in leaf and in autumn. Its own colours stand out against the lime of the same wood.
  */
-const DISTANT_TINTS: Partial<Record<TreeSpecies, Record<"wood" | "leaf" | "autumn", Rgb>>> = {
+const DISTANT_TINTS: Partial<Record<TreeSpecies, DistantTints>> = {
+  norway_spruce: { wood: [1.71, 2.24, 2.64], leaf: [0.68, 0.57, 0.47], date: "2026-12-28" },
+  silver_birch: { wood: [0.67, 0.64, 0.63], leaf: [0.57, 0.58, 0.51], autumn: [0.74, 0.59, 0.18], date: "2026-12-28" },
+  european_hornbeam: {
+    wood: [0.68, 0.72, 0.68],
+    leaf: [0.57, 0.54, 0.49],
+    autumn: [0.76, 0.64, 0.22],
+    date: "2026-12-28"
+  },
+  scots_pine: { wood: [1.97, 1.86, 1.78], leaf: [0.58, 0.54, 0.48], date: "2026-12-28" },
+  silver_fir: { wood: [0.65, 0.63, 0.6], leaf: [0.63, 0.55, 0.58], date: "2026-12-28" },
+  western_red_cedar: { wood: [0.98, 1.62, 2.23], leaf: [0.57, 0.55, 0.54], date: "2026-12-28" },
+  black_alder: { wood: [1.63, 1.68, 1.71], leaf: [0.75, 0.74, 0.68], date: "2026-12-28" },
+  rowan: { wood: [1.16, 1.25, 1.25], leaf: [0.64, 0.65, 0.65], autumn: [0.78, 0.93, 0.27], date: "2026-12-28" },
+  canary_pine: { wood: [1.86, 2.06, 2.22], leaf: [0.72, 0.68, 0.65], date: "2026-12-28" },
+  olive: { wood: [1.83, 1.88, 1.98], leaf: [0.63, 0.65, 0.6], date: "2026-12-28" },
+  date_palm: { wood: [1.22, 1.33, 1.46], leaf: [0.48, 0.54, 0.49], date: "2026-12-28" },
+  umbrella_thorn: { wood: [2.64, 2.74, 2.58], leaf: [0.67, 0.74, 0.7], date: "2026-12-28" },
+  saxaul: { wood: [1.43, 1.37, 1.32], leaf: [0.62, 0.65, 0.63], date: "2026-12-28" },
+  tamarisk: { wood: [1.62, 2.63, 3.4], leaf: [0.47, 0.51, 0.47], date: "2026-12-28" },
+  kapok: { wood: [1.35, 1.35, 1.35], leaf: [0.58, 0.63, 0.58], date: "2026-12-28" },
+  red_mangrove: { wood: [1.72, 1.64, 1.68], leaf: [1.06, 0.75, 0.71], date: "2026-12-28" },
   european_beech: { wood: [0.83, 0.82, 0.77], leaf: [0.8, 0.73, 0.75], autumn: [0.74, 0.72, 0.5] },
   pedunculate_oak: { wood: [0.6, 0.55, 0.5], leaf: [0.66, 0.61, 0.61], autumn: [0.74, 0.75, 0.42] }
 };
 
-function distantEdition(species: TreeSpecies, tints: Record<"wood" | "leaf" | "autumn", Rgb>): TreeVariant {
+function distantEdition(species: TreeSpecies, tints: DistantTints, plain: TreeVariant): TreeVariant {
   const author = "Claude Opus 5.6",
     family = treeFamily(species);
   return {
@@ -494,17 +528,24 @@ function distantEdition(species: TreeSpecies, tints: Record<"wood" | "leaf" | "a
     level: "low",
     author,
     edition: "toned",
-    basedOn: [variantId(family, "low", TREE_AUTHORS[species])],
+    basedOn: [plain.id],
     credits: [
-      { author, date: "2026-12-26", note: "Geometry unchanged; wood and crown take the colours of the Blender tiers" }
+      {
+        author,
+        date: tints.date ?? "2026-12-26",
+        note: "Geometry unchanged; wood and crown take the colours of the Blender tiers"
+      }
     ],
     create: options => {
-      const model = createLandscapeTree(species, "low", options);
+      const model = plain.create(options);
       const turned = options?.appearance === "autumn" || options?.autumnPalette;
-      model.pickables.forEach(({ geometry }, part) => {
+      model.pickables.forEach(({ geometry, material }, part) => {
         const color = geometry.getAttribute("color");
-        const [r, g, b] = part === 0 ? tints.wood : turned ? tints.autumn : tints.leaf;
-        for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) * r, color.getY(i) * g, color.getZ(i) * b);
+        const [r, g, b] = part === 0 ? tints.wood : (turned && tints.autumn) || tints.leaf;
+        if (!color) (material as THREE.MeshLambertMaterial).color.multiply(new THREE.Color(r, g, b));
+        else
+          for (let i = 0; i < color.count; i++)
+            color.setXYZ(i, color.getX(i) * r, color.getY(i) * g, color.getZ(i) * b);
       });
       return model;
     }
@@ -517,6 +558,8 @@ interface BlenderEdition {
   onRegisteredBranches: boolean;
   /** The level whose registered tree stands in at every level; otherwise each level has its own. */
   standInLevel?: "low";
+  /** The edition CE drew before, where that was not the plain one. */
+  standInEdition?: string;
   date?: string;
   notes: Record<"medium" | "high" | "ultra", string>;
 }
@@ -552,6 +595,184 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
       high: "The ultra edition with a third of the cards, each larger, and no twig wood",
       ultra:
         "Blender-built woodland oak with its own branches: a stout buttressed bole that breaks up into crooked limbs of unequal reach, lobed leaves in rosettes gathered into tufts, plated bark, autumn from olive to russet, and winter shoots ending in bud clusters"
+    }
+  },
+  norway_spruce: {
+    asset: "norway-spruce",
+    onRegisteredBranches: false,
+    standInEdition: "plate",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built boreal spruce: a dark spire of whorled limbs that sag and turn up at the tip, needle sprays hanging from them, scaly red-brown bark; evergreen"
+    }
+  },
+  silver_birch: {
+    asset: "silver-birch",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built birch: a white stem scarred with black and rugged at the foot, thin climbing limbs with hanging sprays of small toothed leaves, clear yellow autumn and purple-brown winter twigs"
+    }
+  },
+  european_hornbeam: {
+    asset: "european-hornbeam",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built hornbeam: a fluted steel-grey bole that breaks into many climbing limbs, a dense crown of pleated toothed leaves, old-gold autumn and winter twigs with pressed buds"
+    }
+  },
+  scots_pine: {
+    asset: "scots-pine",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built woodland Scots pine: a long clean bole, grey-brown below and orange above, dead snags, and an uneven crown of blue-green needle cushions; evergreen"
+    }
+  },
+  silver_fir: {
+    asset: "silver-fir",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mountain fir: a pale straight bole, level limbs in regular tiers with flat glossy sprays, and a blunt top; evergreen"
+    }
+  },
+  western_red_cedar: {
+    asset: "western-red-cedar",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built rainforest cedar: a swollen fluted base, J-shaped limbs, hanging fern-like sprays of scale leaves and a nodding leader; evergreen"
+    }
+  },
+  black_alder: {
+    asset: "black-alder",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built carr alder: three dark stems from one stool, notched round leaves that fall green, and small black cones with catkins on the winter twigs"
+    }
+  },
+  rowan: {
+    asset: "rowan",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mountain rowan: a slim grey stem beside a second one, leaves of thirteen leaflets, and sprays of their own for cream flower heads and for scarlet berries; orange to dark red autumn"
+    }
+  },
+  canary_pine: {
+    asset: "canary-pine",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built Canary pine: thick russet bark blackened by fire at the foot, tufts sprouting from the trunk, tiers of limbs and long drooping needles; evergreen"
+    }
+  },
+  olive: {
+    asset: "olive",
+    onRegisteredBranches: false,
+    standInEdition: "drupes",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built old olive: a folded, spiralling bole that parts into twisted stems, narrow leaves with a third showing their whitish underside, and sprays of their own with dark drupes"
+    }
+  },
+  date_palm: {
+    asset: "date-palm",
+    onRegisteredBranches: false,
+    standInEdition: "bunches",
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with 24 flat fronds in place of 54 folded ones, cut from the same atlases",
+      high: "The ultra edition with 40 fronds of three segments in place of 54 of five",
+      ultra:
+        "Blender-built oasis palm: a stem armoured with leaf bases, fronds as folded ribbons that bow under their weight, suckers at the foot, and flower strands or date bunches from atlases of their own"
+    }
+  },
+  umbrella_thorn: {
+    asset: "umbrella-thorn",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built savanna thorn: a low fork, ribs that rise and level out under a flat, thin parasol of feathered leaves; the dry season drops half of the sprays, the rains bring lighter ones"
+    }
+  },
+  saxaul: {
+    asset: "saxaul",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra: "Blender-built desert saxaul: crooked pale stems and hanging tufts of leafless jointed green shoots"
+    }
+  },
+  tamarisk: {
+    asset: "tamarisk",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built tamarisk: thin stems arching from one root, grey-green feathery plumes, sprays of their own with pink spikes, and fine red winter twigs"
+    }
+  },
+  kapok: {
+    asset: "kapok",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built kapok: plank buttresses, a tall smooth grey bole, level limbs in four storeys and hand-shaped leaves; bare for part of the dry season, lighter when the leaves return"
+    }
+  },
+  red_mangrove: {
+    asset: "red-mangrove",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built mangrove: a short bole on fifteen arching, forking prop roots dark up to the tide mark, thick leaves in rosettes and hanging propagules; evergreen"
     }
   },
   edo_higan_cherry: {
@@ -606,7 +827,8 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
 
 function blenderEditions(
   species: TreeSpecies,
-  { asset, onRegisteredBranches, standInLevel, date = "2026-12-26", notes }: BlenderEdition
+  { asset, onRegisteredBranches, standInLevel, date = "2026-12-26", notes }: BlenderEdition,
+  replaced?: (level: TreeQuality) => TreeVariant
 ): TreeVariant[] {
   const author = "Claude Opus 5.6",
     family = treeFamily(species),
@@ -618,12 +840,10 @@ function blenderEditions(
       ["ultra", "near"]
     ] as const
   ).map(([level, tier]) => {
-    // The tree each level drew before.
-    const standIn = variantId(
-      family,
-      standInLevel ?? level,
-      level === "medium" && COMPARISON_MEDIUM[species] ? "Claude Opus 5.5" : TREE_AUTHORS[species]
-    );
+    const before = level === "medium" && COMPARISON_MEDIUM[species] ? undefined : replaced?.(level);
+    const standIn =
+      before?.id ??
+      variantId(family, standInLevel ?? level, COMPARISON_MEDIUM[species] ? "Claude Opus 5.5" : TREE_AUTHORS[species]);
     const basedOn = level !== "ultra" ? [ultra] : onRegisteredBranches ? [standIn] : undefined;
     return {
       id: variantId(family, level, author, "blender"),
@@ -638,7 +858,10 @@ function blenderEditions(
         ready: options => treeAssetReady(asset, options),
         load: options => loadTreeAsset(asset, options)
       },
-      create: options => createTreeAssetModel(asset, tier, options) ?? createLandscapeTree(species, level, options)
+      create: options =>
+        createTreeAssetModel(asset, tier, options) ??
+        before?.create(options) ??
+        createLandscapeTree(species, level, options)
     };
   });
 }

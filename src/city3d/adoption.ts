@@ -59,30 +59,46 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
-  "tree.norway-spruce": Object.fromEntries(
-    (["low", "medium", "high", "ultra"] as const).map(level => [
-      level,
-      {
-        variant: `tree.norway-spruce@${level}#claude-opus-5.5~plate`,
-        since: "2026-10-29",
-        note: "Opus plate spruce of boreal and high-montane stands at every tier"
-      }
-    ])
-  ),
+  // The trees of the other biomes (docs/plan/ce-biome-blender-trees.md).
   ...Object.fromEntries(
     (
       [
-        ["olive", "drupes", "Stalked olives in the shared fruit layer replace the triangle markers"],
-        ["date-palm", "bunches", "Branched date bunches in the shared fruit layer replace the marker axes"]
+        "norway-spruce",
+        "silver-birch",
+        "european-hornbeam",
+        "scots-pine",
+        "silver-fir",
+        "western-red-cedar",
+        "black-alder",
+        "rowan",
+        "canary-pine",
+        "olive",
+        "date-palm",
+        "umbrella-thorn",
+        "saxaul",
+        "tamarisk",
+        "kapok",
+        "red-mangrove"
       ] as const
-    ).map(([species, edition, note]) => [
+    ).map(species => [
       `tree.${species}`,
-      Object.fromEntries(
-        (["low", "medium", "high", "ultra"] as const).map(level => [
-          level,
-          { variant: `tree.${species}@${level}#claude-opus-5.5~${edition}`, since: "2026-10-30", note }
-        ])
-      )
+      {
+        low: {
+          variant: `tree.${species}@low#claude-opus-5.6~toned`,
+          since: "2026-12-28",
+          note: "The silhouette CE drew before, in the colours of the Blender tiers"
+        },
+        ...Object.fromEntries(
+          (["medium", "high", "ultra"] as const).map(level => [
+            level,
+            {
+              variant: `tree.${species}@${level}#claude-opus-5.6~blender`,
+              since: "2026-12-28",
+              note: "Textured foliage and bark, as in the temperate woods, so that a change of biome keeps the same look"
+            }
+          ])
+        )
+      }
     ])
   ),
   "tree.sacred-yew": {
