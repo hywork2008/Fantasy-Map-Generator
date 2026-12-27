@@ -9,6 +9,7 @@ import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./s
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";
 import { createTemperateTreeCodexMedium } from "./temperateTreeCodexMedium";
 import type { TreeAssetId } from "./treeAssetManifest";
+import { TREE_PHENOLOGY } from "./treePhenology";
 import { TREE_QUALITIES, type TreeQuality } from "./treeQuality";
 import type { TreeAppearanceOptions } from "./treeSeasonLayers";
 import {
@@ -486,6 +487,7 @@ interface DistantTints {
   wood: Rgb;
   leaf: Rgb;
   autumn?: Rgb;
+  bloom?: Rgb;
   date?: string;
 }
 
@@ -494,6 +496,27 @@ interface DistantTints {
  * wood and on its crown in leaf and in autumn. Its own colours stand out against the lime of the same wood.
  */
 const DISTANT_TINTS: Partial<Record<TreeSpecies, DistantTints>> = {
+  domestic_apple: {
+    wood: [0.8, 0.74, 0.66],
+    leaf: [0.6, 0.55, 0.56],
+    autumn: [0.64, 0.62, 0.27],
+    bloom: [0.78, 0.71, 0.66],
+    date: "2026-12-28"
+  },
+  european_pear: {
+    wood: [0.64, 0.61, 0.54],
+    leaf: [0.67, 0.58, 0.6],
+    autumn: [0.8, 0.87, 0.26],
+    bloom: [0.92, 0.85, 0.82],
+    date: "2026-12-28"
+  },
+  european_plum: {
+    wood: [0.45, 0.41, 0.41],
+    leaf: [0.54, 0.51, 0.58],
+    autumn: [0.68, 0.74, 0.25],
+    bloom: [0.88, 0.83, 0.8],
+    date: "2026-12-28"
+  },
   sacred_yew: { wood: [1.07, 1.24, 1.27], leaf: [0.43, 0.4, 0.4], date: "2026-12-28" },
   mediterranean_cypress: { wood: [1.33, 1.84, 2.37], leaf: [0.7, 0.63, 0.6], date: "2026-12-28" },
   oriental_evergreen: { wood: [1.59, 2.21, 2.78], leaf: [0.63, 0.54, 0.58], date: "2026-12-28" },
@@ -511,13 +534,19 @@ const DISTANT_TINTS: Partial<Record<TreeSpecies, DistantTints>> = {
   silver_fir: { wood: [0.65, 0.63, 0.6], leaf: [0.63, 0.55, 0.58], date: "2026-12-28" },
   western_red_cedar: { wood: [0.98, 1.62, 2.23], leaf: [0.57, 0.55, 0.54], date: "2026-12-28" },
   black_alder: { wood: [1.63, 1.68, 1.71], leaf: [0.75, 0.74, 0.68], date: "2026-12-28" },
-  rowan: { wood: [1.16, 1.25, 1.25], leaf: [0.64, 0.65, 0.65], autumn: [0.78, 0.93, 0.27], date: "2026-12-28" },
+  rowan: {
+    wood: [1.16, 1.25, 1.25],
+    leaf: [0.64, 0.65, 0.65],
+    autumn: [0.78, 0.93, 0.27],
+    bloom: [0.47, 0.55, 0.44],
+    date: "2026-12-28"
+  },
   canary_pine: { wood: [1.86, 2.06, 2.22], leaf: [0.72, 0.68, 0.65], date: "2026-12-28" },
   olive: { wood: [1.83, 1.88, 1.98], leaf: [0.63, 0.65, 0.6], date: "2026-12-28" },
   date_palm: { wood: [1.22, 1.33, 1.46], leaf: [0.48, 0.54, 0.49], date: "2026-12-28" },
   umbrella_thorn: { wood: [2.64, 2.74, 2.58], leaf: [0.67, 0.74, 0.7], date: "2026-12-28" },
   saxaul: { wood: [1.43, 1.37, 1.32], leaf: [0.62, 0.65, 0.63], date: "2026-12-28" },
-  tamarisk: { wood: [1.62, 2.63, 3.4], leaf: [0.47, 0.51, 0.47], date: "2026-12-28" },
+  tamarisk: { wood: [1.62, 2.63, 3.4], leaf: [0.47, 0.51, 0.47], bloom: [0.78, 0.6, 0.67], date: "2026-12-28" },
   kapok: { wood: [1.35, 1.35, 1.35], leaf: [0.58, 0.63, 0.58], date: "2026-12-28" },
   red_mangrove: { wood: [1.72, 1.64, 1.68], leaf: [1.06, 0.75, 0.71], date: "2026-12-28" },
   european_beech: { wood: [0.83, 0.82, 0.77], leaf: [0.8, 0.73, 0.75], autumn: [0.74, 0.72, 0.5] },
@@ -543,10 +572,14 @@ function distantEdition(species: TreeSpecies, tints: DistantTints, plain: TreeVa
     ],
     create: options => {
       const model = plain.create(options);
-      const turned = options?.appearance === "autumn" || options?.autumnPalette;
+      const shown = options?.appearance ?? TREE_PHENOLOGY[species].defaultAppearance,
+        crown =
+          (shown === "bloom" && tints.bloom) ||
+          ((shown === "autumn" || options?.autumnPalette) && tints.autumn) ||
+          tints.leaf;
       model.pickables.forEach(({ geometry, material }, part) => {
         const color = geometry.getAttribute("color");
-        const [r, g, b] = part === 0 ? tints.wood : (turned && tints.autumn) || tints.leaf;
+        const [r, g, b] = part === 0 ? tints.wood : crown;
         if (!color) (material as THREE.MeshLambertMaterial).color.multiply(new THREE.Color(r, g, b));
         else
           for (let i = 0; i < color.count; i++)
@@ -833,6 +866,39 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
       high: "The ultra edition with a third of the cards, each larger, and no twig wood",
       ultra:
         "Blender-built graveyard willow: a ridged short bole, arching limbs and curtains of long whips with narrow leaves that reach down towards the ground, gold autumn, and bare yellow-brown whips in winter"
+    }
+  },
+  domestic_apple: {
+    asset: "domestic-apple",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built backyard apple: a short bole with shed flakes, low spreading limbs and a round dense crown, with sprays of their own for pink-flushed blossom among young leaves and for red-cheeked fruit; dull gold autumn and winter twigs"
+    }
+  },
+  european_pear: {
+    asset: "european-pear",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built pear: a leader kept to the top, steep limbs in a tall egg-shaped crown, glossy leaves, white blossom on bare twigs, necked yellow-green fruit and orange to red autumn"
+    }
+  },
+  european_plum: {
+    asset: "european-plum",
+    onRegisteredBranches: false,
+    date: "2026-12-28",
+    notes: {
+      medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlases",
+      high: "The ultra edition with a third of the cards, each larger, and no twig wood",
+      ultra:
+        "Blender-built plum: a small tree forked low into a vase of dark limbs, white blossom on bare twigs, bloomed purple fruit and yellow autumn"
     }
   },
   edo_higan_cherry: {

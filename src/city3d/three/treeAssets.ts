@@ -63,6 +63,24 @@ const FOLIAGE_TINTS: Record<TreeAssetId, { leaf: Tints } & Partial<Record<Foliag
   },
   "umbrella-thorn": { leaf: everyTier([0.85, 0.88, 0.82]), flush: everyTier([1.05, 1.1, 0.7]) },
   "western-red-cedar": { leaf: everyTier([0.85, 0.88, 0.82]) },
+  "domestic-apple": {
+    leaf: everyTier([0.82, 0.86, 0.8]),
+    autumn: everyTier([2.1, 1.05, 0.4]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([1.1, 1.08, 1.08])
+  },
+  "european-pear": {
+    leaf: everyTier([0.82, 0.86, 0.8]),
+    autumn: everyTier([2.7, 0.85, 0.35]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([1.1, 1.08, 1.08])
+  },
+  "european-plum": {
+    leaf: everyTier([0.82, 0.86, 0.8]),
+    autumn: everyTier([2.35, 1.15, 0.35]),
+    bare: everyTier([0.9, 0.9, 0.9]),
+    bloom: everyTier([1.1, 1.08, 1.08])
+  },
   "european-yew": { leaf: everyTier([0.85, 0.88, 0.82]) },
   "italian-cypress": { leaf: everyTier([0.85, 0.88, 0.82]) },
   "oriental-arborvitae": { leaf: everyTier([0.85, 0.88, 0.82]) },
@@ -120,6 +138,21 @@ const AUTUMN_TURN: Partial<Record<TreeAssetId, readonly [Rgb, Rgb]>> = {
   "silver-birch": [
     [0.72, 1.06, 1.2],
     [1.12, 0.95, 0.8]
+  ],
+  // Olive to dull gold.
+  "domestic-apple": [
+    [0.72, 1.12, 1],
+    [1.1, 0.9, 0.9]
+  ],
+  // Orange to red.
+  "european-pear": [
+    [0.95, 1.5, 1],
+    [1, 0.45, 1]
+  ],
+  // Yellow with a little orange.
+  "european-plum": [
+    [0.82, 1.1, 1.1],
+    [1.12, 0.78, 0.9]
   ],
   // The last green to gold.
   "weeping-willow": [
@@ -187,6 +220,9 @@ const FIRST_TURNED: Partial<Record<TreeAssetId, readonly [number, number]>> = {
 /** What a tree shows where its files are named otherwise; `default`: without a month, as in the other editions. */
 const SHOWS: Partial<Record<TreeAssetId, Partial<Record<TreeAppearance | "default", TreeAssetLook>>>> = {
   "date-palm": { default: "fruit", unripe: "fruit" },
+  "domestic-apple": { default: "fruit" },
+  "european-pear": { default: "fruit" },
+  "european-plum": { default: "fruit" },
   olive: { default: "fruit" },
   rowan: { default: "fruit" },
   tamarisk: { default: "bloom" }
@@ -237,7 +273,7 @@ function lookOf(id: TreeAssetId, options?: TreeAppearanceOptions): TreeAssetLook
   return TREE_ASSET_MANIFEST.trees[id].looks[look] ? look : "leafy";
 }
 const foliageOf = (look: TreeAssetLook, options?: TreeAppearanceOptions): Foliage => {
-  if (look === "fruit" && options?.autumnPalette) return "autumn";
+  if ((look === "fruit" || look === "leafy") && options?.autumnPalette) return "autumn";
   if (look !== "leafy") return look;
   if (options?.appearance === "turning" || options?.appearance === "flush") return options.appearance;
   return options?.appearance === "autumn" || options?.autumnPalette ? "autumn" : "leaf";

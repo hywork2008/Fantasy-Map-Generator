@@ -20,13 +20,17 @@ import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext, type VectorSc
 
 /** The single trees of the landscape, but for those of the cemeteries: the open spaces draw them with their own tiers. */
 export function addLandscapeTrees(ctx: SceneContext): void {
-  const { data, datum, season, layer } = ctx;
+  const { data, datum, season, outskirtsLod, onPartsLoaded, layer } = ctx;
   if (data.landscapeTrees?.length)
-    layer("landscape-trees", [data.landscapeTrees, data.openSpaces, season], () => {
+    layer("landscape-trees", [data.landscapeTrees, data.openSpaces, season, outskirtsLod], () => {
       const drawn = new Set(data.openSpaces?.sites.map(site => site.point.join()));
       const single = data.landscapeTrees!.filter(tree => !drawn.has(tree.point.join()));
-      const trees = createVectorLandscapeTrees(single, data.center, datum, season);
-      return { object: trees.group, dispose: () => trees.dispose() };
+      const trees = createVectorLandscapeTrees(single, data.center, datum, season, onPartsLoaded, outskirtsLod);
+      return {
+        object: trees.group,
+        dispose: () => trees.dispose(),
+        cameraUpdate: (camera, height) => ({ changed: trees.update(camera, height), pending: false })
+      };
     });
 }
 

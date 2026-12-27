@@ -21,9 +21,12 @@ import bpy  # noqa: E402
 import black_alder  # noqa: E402
 import canary_pine  # noqa: E402
 import date_palm  # noqa: E402
+import domestic_apple  # noqa: E402
 import edo_higan_cherry  # noqa: E402
 import european_beech  # noqa: E402
 import european_hornbeam  # noqa: E402
+import european_pear  # noqa: E402
+import european_plum  # noqa: E402
 import european_yew  # noqa: E402
 import ginkgo  # noqa: E402
 import italian_cypress  # noqa: E402
@@ -51,9 +54,12 @@ TREES = (
     black_alder,
     canary_pine,
     date_palm,
+    domestic_apple,
     edo_higan_cherry,
     european_beech,
     european_hornbeam,
+    european_pear,
+    european_plum,
     european_yew,
     ginkgo,
     italian_cypress,

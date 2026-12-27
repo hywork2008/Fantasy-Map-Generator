@@ -1,93 +1,61 @@
 import * as THREE from "three";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
-import { adoptedTree } from "@/city3d/adoption";
-import { createBvInstances, createBvPrototypeCache } from "@/city3d/three/bvInstances";
-import { type TreeSeason, treeLookOptions } from "@/city3d/treeSeason";
+import { createOpenSpaceTreeLod } from "@/city3d/three/openSpaceTreeLod";
+import type { TreeSeason } from "@/city3d/treeSeason";
 
-/** Species BV geometry shares the persisted canopy radius, height, heading and ground datum. */
+/**
+ * Single trees of the landscape, such as the fruit trees of backyards: they keep the saved crown radius, height, heading
+ * and ground, and take their detail from the camera as park trees do. Nothing is drawn before the first `update`.
+ */
 export function createVectorLandscapeTrees(
   trees: (VectorLandscapeTree & { elevationMeters: number })[],
   origin: Point,
   datum: number,
-  season?: TreeSeason
+  season?: TreeSeason,
+  onModelsLoaded?: () => void,
+  /** False draws every tree at full detail. */
+  simplify = true
 ) {
-  const definitions = new Map<
-    VectorLandscapeTree["species"],
-    {
-      definition: {
-        id: string;
-        cacheKey: string;
-        variant: string;
-        create: () => ReturnType<ReturnType<typeof adoptedTree>["create"]>;
-      };
-      radius: number;
-      height: number;
+  const group = new THREE.Group();
+  group.name = "vector-landscape-trees";
+  group.userData = {
+    id: "landscape:trees",
+    kind: "feature",
+    featureKind: "landscape",
+    representation: "bv-landscape"
+  };
+  const layers = [...new Set(trees.map(tree => tree.species))].map(species => {
+    const own = trees.filter(tree => tree.species === species),
+      place = (tree: VectorLandscapeTree): Point => [tree.point[0] - origin[0], tree.point[1] - origin[1]],
+      heights = new Map(own.map(tree => [place(tree).join(), tree.elevationMeters - datum]));
+    const layer = createOpenSpaceTreeLod(
+      species,
+      own.map(tree => ({
+        model: species,
+        point: place(tree),
+        angle: tree.angleRadians,
+        radius: tree.radiusMeters,
+        height: tree.heightMeters
+      })),
+      point => heights.get(point.join()) ?? 0,
+      season,
+      onModelsLoaded,
+      simplify
+    );
+    layer.group.userData.landscapeTrees = own.map(({ id }) => ({ id, species }));
+    group.add(layer.group);
+    return layer;
+  });
+  return {
+    group,
+    update(camera: THREE.PerspectiveCamera, viewportHeight: number) {
+      let changed = false;
+      for (const layer of layers) changed = layer.update(camera, viewportHeight) || changed;
+      return changed;
+    },
+    dispose() {
+      for (const layer of layers) layer.dispose();
     }
-  >();
-  const models: ReturnType<ReturnType<typeof adoptedTree>["create"]>[] = [];
-  try {
-    for (const species of new Set(trees.map(t => t.species))) {
-      const variant = adoptedTree(species, "low"),
-        look = treeLookOptions(season?.look(species)),
-        model = variant.create(look.options);
-      models.push(model);
-      model.group.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model.group),
-        v = new THREE.Vector3();
-      let radius = 0;
-      model.group.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return;
-        const positions = object.geometry.getAttribute("position");
-        for (let i = 0; i < positions.count; i++) {
-          v.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld);
-          radius = Math.max(radius, Math.hypot(v.x, v.z));
-        }
-      });
-      if (radius <= 0 || bounds.max.y <= 0) throw Error("landscape-tree-model");
-      definitions.set(species, {
-        definition: {
-          id: `landscape-tree:${species}`,
-          cacheKey: `${variant.id}${look.suffix}`,
-          variant: variant.id,
-          create: () => variant.create(look.options)
-        },
-        radius,
-        height: bounds.max.y
-      });
-    }
-    const sites = trees.map(tree => {
-      const model = definitions.get(tree.species)!;
-      return {
-        id: tree.id,
-        ownerId: tree.ownerId,
-        species: tree.species,
-        definition: model.definition,
-        matrix: new THREE.Matrix4().compose(
-          new THREE.Vector3(tree.point[0] - origin[0], tree.elevationMeters - datum, -tree.point[1] + origin[1]),
-          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), tree.angleRadians),
-          new THREE.Vector3(
-            tree.radiusMeters / model.radius,
-            tree.heightMeters / model.height,
-            tree.radiusMeters / model.radius
-          )
-        )
-      };
-    });
-    const result = createBvInstances(sites, createBvPrototypeCache());
-    result.group.name = "vector-landscape-trees";
-    result.group.userData = {
-      id: "landscape:trees",
-      kind: "feature",
-      featureKind: "landscape",
-      representation: "bv-landscape"
-    };
-    for (const mesh of result.pickables)
-      mesh.userData.landscapeTrees = result.accepted
-        .filter(s => s.definition.id === mesh.name.replace(/-instances$/, ""))
-        .map(s => ({ id: s.id, species: s.species }));
-    return result;
-  } finally {
-    for (const model of models) model.dispose();
-  }
+  };
 }

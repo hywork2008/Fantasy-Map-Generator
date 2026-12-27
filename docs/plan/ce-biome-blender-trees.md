@@ -1,6 +1,6 @@
 # 生物群系の樹木の Blender 版
 
-作成日：2026-12-28。状態：森の16種と、墓地・公園の5種を実装済み。果樹園の樹種は未着手（§6）。
+作成日：2026-12-28。状態：森の16種、墓地・公園の5種、果樹の3種を実装済み。残りは CE に出ない果樹園の9種（§6）。
 
 ## 1. 目的
 
@@ -41,11 +41,20 @@
 | `sacred_bodhi_and_fig` | インドボダイジュ | `sacred-fig` | 8,152・2,350・544 | 乾季の落葉 |
 | `peaceful_willow` | シダレヤナギ | `weeping-willow` | 6,756・1,926・518 | 冬 |
 
+果樹（同日に追加）。CE に出るのは町家の裏庭（`burgageYardTrees`）のリンゴとナシで、プラムは MV だけ。
+
+| 識別子（`TreeSpecies`） | 木 | モデル | 三角形 | 別の姿 |
+| --- | --- | --- | --- | --- |
+| `domestic_apple` | リンゴ | `domestic-apple` | 5,704・1,670・428 | 冬・花・実 |
+| `european_pear` | セイヨウナシ | `european-pear` | 6,220・1,802・458 | 冬・花・実 |
+| `european_plum` | プラム | `european-plum` | 5,204・1,530・406 | 冬・花・実 |
+
 ## 3. 作り方
 
 - `npm run assets:trees -- --only <id>` で1種ずつ作り直せる。スクリプトは `assets-src/trees/`。既存7種のうちブナとイチョウを作り直し、出力がバイト単位で変わらないことを確かめた。
 - `broadleaf.py` に、常緑樹（冬の姿なし）・葉のある枝に付く花と実（`LEAFY_LOOKS`）・垂れる枝（`HANG`）などの指定を足した。一覧はファイルの冒頭。
 - 針葉樹の共通部分は `needles.py`：針葉の付いた枝の絵、円錐形の樹冠の陰影、両側に葉の付く枝。
+- 果樹の共通部分は `orchard.py`：五弁の花の房と、枝から下がる実。
 - ナツメヤシは板の散布ではなく、羽状の葉を折れたリボンで作る（`date_palm.py` の `leafy`）。
 
 ## 4. 季節
@@ -53,6 +62,7 @@
 - 紅葉するのはシラカバ（黄）・シデ（くすんだ黄）・ナナカマド（橙〜暗い赤）。ハンノキは緑のまま落葉する。
 - 乾季は、アンブレラソーンの葉の板を45%だけ残し（`sparse`）、カポックは葉を落とす。雨の戻る月（`flush`）は明るい葉の色にする。
 - ナツメヤシの未熟（`unripe`）と熟した実（`fruit`）は、同じ房の絵を使う。従来の版にあった黄から茶への色の違いは無い。
+- リンゴは若葉と一緒に、ナシとプラムは葉の出る前の枝に花を付ける。未熟の月（`unripe`）と収穫後は、実の無い葉の姿にする。
 - インドボダイジュの新しい葉（`flush`）は赤銅色、シダレヤナギの紅葉は黄。イチイの赤い仮種皮とインドボダイジュの実は描かない。
 - オリーブの未熟の月は、実の無い姿にする。従来の版は緑の実を描いていた。
 
@@ -68,7 +78,12 @@
 - 樹冠の半径の指定が無い墓地の木は、どの樹種も半径 4 m に広げられ、イトスギが太くなっていた。樹種の縦横比（`forestHeightToRadius`）から決め、上限を 4 m とした（`openSpaceTreeLod.ts`）。CE mesh-first の墓地にも効く。
 - 墓地の設定4つ（`medieval_parish`・`roman_via_appia`・`edo_temple_town`・`hindu_shmashana`）で確かめた。シダレヤナギを指定する設定は無いので、イチイの墓地の木を検証の中だけで差し替えて見た。インドボダイジュの落葉と新葉は、モデルの切り替わりと色の値だけを確かめた。
 
-### 5.2 負荷
+### 5.2 裏庭の木
+
+- 裏庭などの単独の木の層（`landscape-trees`）は、距離に関係なく `low` だけを描いていた。公園の木と同じ仕組み（`createOpenSpaceTreeLod`）に替え、近くでは Blender 版を描く（`landscapeTrees.ts`）。
+- `low` の色合わせに花の月の倍率（`bloom`）を足した。葉の倍率のままでは、遠くの花が暗くなるため。ナナカマドとギョリュウにも入れた。
+
+### 5.3 負荷
 
 GPU の1コマの時間（ms）。M4、1600×900、影あり、森の密度 standard、7月、同じ町。
 
@@ -91,11 +106,11 @@ CE の設定欄のバイオーム（`biomeKey`）は次に都市を生成する�
 
 次に進める順：
 
-1. 果樹園の木：リンゴ、セイヨウナシ、プラム、イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブとナツメヤシ3種。
+1. 果樹園の木9種：イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブ、ナツメヤシ3種。どれも CE のどこにも置かれず、MV で見られるだけなので、作るのは CE に果樹園を置く時でよい。
 
 修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来のシナノキのまま。
 
 ## 7. 参考
 
-- 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle、Taxus baccata、Cupressus sempervirens、Platycladus、Ficus religiosa、Salix babylonica。
+- 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle、Taxus baccata、Cupressus sempervirens、Platycladus、Ficus religiosa、Salix babylonica、Apple、Pyrus communis、Prunus domestica。ナシは樹形の記載がほとんど無く、一般的な姿から作った。
 - 枝の付き方と樹冠の輪郭は、資料に記載の無いものが多く、一般的な姿から作った。寸法は従来のモデルに近い見た目用の値で、実測ではない。

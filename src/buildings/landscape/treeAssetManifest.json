@@ -272,6 +272,180 @@
         }
       }
     },
+    "domestic-apple": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "domestic-apple/leafy.glb",
+          "bytes": 309732,
+          "sha256": "5f676f9b1336ac7fec26e1d08f451906eb52c1dd30d996fecb180b423f18a1d7",
+          "extent": {
+            "radius": 3.8,
+            "height": 6.1
+          },
+          "tiers": {
+            "near": {
+              "node": "domestic-apple-leafy-near",
+              "triangles": 5704,
+              "vertices": 8906,
+              "cards": 1800
+            },
+            "mid": {
+              "node": "domestic-apple-leafy-mid",
+              "triangles": 1670,
+              "vertices": 2820,
+              "cards": 600
+            },
+            "far": {
+              "node": "domestic-apple-leafy-far",
+              "triangles": 428,
+              "vertices": 748,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "domestic-apple/leafy.ktx2",
+            "bytes": 797547,
+            "sha256": "1563319c5e032552e364490fd10127d762a73a3a637bd05c2e21d07e8f23150d",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2103,
+              0.3102,
+              0.1301
+            ]
+          }
+        },
+        "bare": {
+          "file": "domestic-apple/bare.glb",
+          "bytes": 124388,
+          "sha256": "ebf602b814c079b63cb44ba2f55ec1ae9f30950621cffa2c64c734b4ef2ee794",
+          "extent": {
+            "radius": 3.8,
+            "height": 6.1
+          },
+          "tiers": {
+            "near": {
+              "node": "domestic-apple-bare-near",
+              "triangles": 2914,
+              "vertices": 3326,
+              "cards": 405
+            },
+            "mid": {
+              "node": "domestic-apple-bare-mid",
+              "triangles": 1166,
+              "vertices": 1564,
+              "cards": 162
+            },
+            "far": {
+              "node": "domestic-apple-bare-far",
+              "triangles": 408,
+              "vertices": 564,
+              "cards": 81
+            }
+          },
+          "texture": {
+            "file": "domestic-apple/bare.ktx2",
+            "bytes": 386844,
+            "sha256": "524a8f492dd1ab2ce89d9904b84bd611f1cf04e90ea5884c4c838c694870b790",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1883,
+              0.122,
+              0.0858
+            ]
+          }
+        },
+        "bloom": {
+          "file": "domestic-apple/bloom.glb",
+          "bytes": 309732,
+          "sha256": "a7d12d7bc81325851140447248b7c0a04fb1d0410c94f1a7deb110a5a6340c20",
+          "extent": {
+            "radius": 3.8,
+            "height": 6.1
+          },
+          "tiers": {
+            "near": {
+              "node": "domestic-apple-bloom-near",
+              "triangles": 5704,
+              "vertices": 8906,
+              "cards": 1800
+            },
+            "mid": {
+              "node": "domestic-apple-bloom-mid",
+              "triangles": 1670,
+              "vertices": 2820,
+              "cards": 600
+            },
+            "far": {
+              "node": "domestic-apple-bloom-far",
+              "triangles": 428,
+              "vertices": 748,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "domestic-apple/bloom.ktx2",
+            "bytes": 736238,
+            "sha256": "2aba970520ad8a877cf764412e078e741c3fccccaa02d76deecc3ea485e3fb3a",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.647,
+              0.5476,
+              0.4894
+            ]
+          }
+        },
+        "fruit": {
+          "file": "domestic-apple/fruit.glb",
+          "bytes": 309732,
+          "sha256": "8d5ebfbf151b2d9a75e89161117f0405290cbaa62065afc94306494f882e5369",
+          "extent": {
+            "radius": 3.8,
+            "height": 6.1
+          },
+          "tiers": {
+            "near": {
+              "node": "domestic-apple-fruit-near",
+              "triangles": 5704,
+              "vertices": 8906,
+              "cards": 1800
+            },
+            "mid": {
+              "node": "domestic-apple-fruit-mid",
+              "triangles": 1670,
+              "vertices": 2820,
+              "cards": 600
+            },
+            "far": {
+              "node": "domestic-apple-fruit-far",
+              "triangles": 428,
+              "vertices": 748,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "domestic-apple/fruit.ktx2",
+            "bytes": 807825,
+            "sha256": "c88cb89a308849e5d8d6b694aef9906c97be56d13ae1d2ac3fa53cca48c6a7ee",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.2297,
+              0.3115,
+              0.1277
+            ]
+          }
+        }
+      }
+    },
     "edo-higan-cherry": {
       "blender": "5.3.1",
       "colourScale": 0.7,
@@ -579,6 +753,354 @@
               0.1627,
               0.1269,
               0.0921
+            ]
+          }
+        }
+      }
+    },
+    "european-pear": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "european-pear/leafy.glb",
+          "bytes": 334256,
+          "sha256": "c7f5509a0b96b9b46198a01f98d1c4171a4f67d95e6542996c0943d9108fb933",
+          "extent": {
+            "radius": 3,
+            "height": 8.8
+          },
+          "tiers": {
+            "near": {
+              "node": "european-pear-leafy-near",
+              "triangles": 6220,
+              "vertices": 9530,
+              "cards": 1900
+            },
+            "mid": {
+              "node": "european-pear-leafy-mid",
+              "triangles": 1802,
+              "vertices": 3005,
+              "cards": 630
+            },
+            "far": {
+              "node": "european-pear-leafy-far",
+              "triangles": 458,
+              "vertices": 788,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "european-pear/leafy.ktx2",
+            "bytes": 717631,
+            "sha256": "709f418b86fbf8546708b63caceb935b5abd02b9d1af4dfc2c43b208a85a6247",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1673,
+              0.287,
+              0.1081
+            ]
+          }
+        },
+        "bare": {
+          "file": "european-pear/bare.glb",
+          "bytes": 136852,
+          "sha256": "72eac14db12cb7e1d5e43ff9c0bed43c8235e69aee6a291d97c8ce1db671e121",
+          "extent": {
+            "radius": 3,
+            "height": 8.8
+          },
+          "tiers": {
+            "near": {
+              "node": "european-pear-bare-near",
+              "triangles": 3300,
+              "vertices": 3690,
+              "cards": 440
+            },
+            "mid": {
+              "node": "european-pear-bare-mid",
+              "triangles": 1278,
+              "vertices": 1701,
+              "cards": 176
+            },
+            "far": {
+              "node": "european-pear-bare-far",
+              "triangles": 482,
+              "vertices": 652,
+              "cards": 88
+            }
+          },
+          "texture": {
+            "file": "european-pear/bare.ktx2",
+            "bytes": 377147,
+            "sha256": "65683fc7a86ed249b8caa37af137a61ef647a8b372821fd8c77d60c27bf6a0d0",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.174,
+              0.1228,
+              0.073
+            ]
+          }
+        },
+        "bloom": {
+          "file": "european-pear/bloom.glb",
+          "bytes": 309140,
+          "sha256": "f4aae40e1886391b6b5fa301539dd93b962cebeb6cb1b75375d2a53ac185ef7c",
+          "extent": {
+            "radius": 3,
+            "height": 8.8
+          },
+          "tiers": {
+            "near": {
+              "node": "european-pear-bloom-near",
+              "triangles": 5820,
+              "vertices": 8730,
+              "cards": 1700
+            },
+            "mid": {
+              "node": "european-pear-bloom-mid",
+              "triangles": 2126,
+              "vertices": 3397,
+              "cards": 600
+            },
+            "far": {
+              "node": "european-pear-bloom-far",
+              "triangles": 596,
+              "vertices": 880,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "european-pear/bloom.ktx2",
+            "bytes": 687246,
+            "sha256": "c0501caeb3c218eae2cb0df5b85c37ae3d0348ee2e893422109c1702aaa8a0df",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.6711,
+              0.6533,
+              0.5788
+            ]
+          }
+        },
+        "fruit": {
+          "file": "european-pear/fruit.glb",
+          "bytes": 334256,
+          "sha256": "2ea930b92917cb8ef88b33fc02b00094fac1b038ac32b1332751b096bafb1651",
+          "extent": {
+            "radius": 3,
+            "height": 8.8
+          },
+          "tiers": {
+            "near": {
+              "node": "european-pear-fruit-near",
+              "triangles": 6220,
+              "vertices": 9530,
+              "cards": 1900
+            },
+            "mid": {
+              "node": "european-pear-fruit-mid",
+              "triangles": 1802,
+              "vertices": 3005,
+              "cards": 630
+            },
+            "far": {
+              "node": "european-pear-fruit-far",
+              "triangles": 458,
+              "vertices": 788,
+              "cards": 145
+            }
+          },
+          "texture": {
+            "file": "european-pear/fruit.ktx2",
+            "bytes": 732024,
+            "sha256": "67611657a0fe129751940e30150482f1fda0d1dff2c72b3c78479f1c7108e1d5",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1912,
+              0.299,
+              0.1087
+            ]
+          }
+        }
+      }
+    },
+    "european-plum": {
+      "blender": "5.3.1",
+      "colourScale": 0.7,
+      "looks": {
+        "leafy": {
+          "file": "european-plum/leafy.glb",
+          "bytes": 285980,
+          "sha256": "d4730b3dd9a53048e20a0bda957ad125a7eab365e7ba8b1fb97f870e0a71eb77",
+          "extent": {
+            "radius": 2.8,
+            "height": 6
+          },
+          "tiers": {
+            "near": {
+              "node": "european-plum-leafy-near",
+              "triangles": 5204,
+              "vertices": 8140,
+              "cards": 1650
+            },
+            "mid": {
+              "node": "european-plum-leafy-mid",
+              "triangles": 1530,
+              "vertices": 2580,
+              "cards": 550
+            },
+            "far": {
+              "node": "european-plum-leafy-far",
+              "triangles": 406,
+              "vertices": 712,
+              "cards": 140
+            }
+          },
+          "texture": {
+            "file": "european-plum/leafy.ktx2",
+            "bytes": 782145,
+            "sha256": "c0b10222f47a6f6a63a64703582b6d87219dd4a9550fbde1700ea744f5a13633",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1817,
+              0.2802,
+              0.122
+            ]
+          }
+        },
+        "bare": {
+          "file": "european-plum/bare.glb",
+          "bytes": 112828,
+          "sha256": "b5e596affd4c749b6d3c4e6ca96df0a15e403aa38552e65567a8eb431833cf08",
+          "extent": {
+            "radius": 2.8,
+            "height": 6
+          },
+          "tiers": {
+            "near": {
+              "node": "european-plum-bare-near",
+              "triangles": 2634,
+              "vertices": 3000,
+              "cards": 365
+            },
+            "mid": {
+              "node": "european-plum-bare-mid",
+              "triangles": 1058,
+              "vertices": 1412,
+              "cards": 146
+            },
+            "far": {
+              "node": "european-plum-bare-far",
+              "triangles": 368,
+              "vertices": 508,
+              "cards": 73
+            }
+          },
+          "texture": {
+            "file": "european-plum/bare.ktx2",
+            "bytes": 368536,
+            "sha256": "c71db830c381701e789b35211e2267da1f94910f49b55c4baac89c25891d6b20",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1251,
+              0.0751,
+              0.0579
+            ]
+          }
+        },
+        "bloom": {
+          "file": "european-plum/bloom.glb",
+          "bytes": 269032,
+          "sha256": "97cb845e29bb19df8c52e6048b6f81911eb6e9e7d7360ac2ca5f0869d63c1f2d",
+          "extent": {
+            "radius": 2.8,
+            "height": 6
+          },
+          "tiers": {
+            "near": {
+              "node": "european-plum-bloom-near",
+              "triangles": 4904,
+              "vertices": 7540,
+              "cards": 1500
+            },
+            "mid": {
+              "node": "european-plum-bloom-mid",
+              "triangles": 1826,
+              "vertices": 2948,
+              "cards": 530
+            },
+            "far": {
+              "node": "european-plum-bloom-far",
+              "triangles": 502,
+              "vertices": 776,
+              "cards": 140
+            }
+          },
+          "texture": {
+            "file": "european-plum/bloom.ktx2",
+            "bytes": 671041,
+            "sha256": "93a7144ee8d199627142ed6a0700fe2dffacaf1df2a878a1bd7970d0643f917d",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.6501,
+              0.6486,
+              0.5755
+            ]
+          }
+        },
+        "fruit": {
+          "file": "european-plum/fruit.glb",
+          "bytes": 285980,
+          "sha256": "a95a931e749e4e5bd6a2070a6d6ca46e984bb71e47a96c6bfb819638d39a3d30",
+          "extent": {
+            "radius": 2.8,
+            "height": 6
+          },
+          "tiers": {
+            "near": {
+              "node": "european-plum-fruit-near",
+              "triangles": 5204,
+              "vertices": 8140,
+              "cards": 1650
+            },
+            "mid": {
+              "node": "european-plum-fruit-mid",
+              "triangles": 1530,
+              "vertices": 2580,
+              "cards": 550
+            },
+            "far": {
+              "node": "european-plum-fruit-far",
+              "triangles": 406,
+              "vertices": 712,
+              "cards": 140
+            }
+          },
+          "texture": {
+            "file": "european-plum/fruit.ktx2",
+            "bytes": 784776,
+            "sha256": "b817d75e53b554dfd9054c66f71bd707c2b1f9c9141de36135125a0133503786",
+            "width": 1024,
+            "height": 1024,
+            "levels": 8,
+            "cardColour": [
+              0.1863,
+              0.2775,
+              0.1301
             ]
           }
         }

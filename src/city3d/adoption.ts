@@ -84,7 +84,11 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         "mediterranean-cypress",
         "oriental-evergreen",
         "sacred-bodhi-and-fig",
-        "peaceful-willow"
+        "peaceful-willow",
+        // Of backyards; the plum stands only in the model viewer.
+        "domestic-apple",
+        "european-pear",
+        "european-plum"
       ] as const
     ).map(species => [
       `tree.${species}`,
