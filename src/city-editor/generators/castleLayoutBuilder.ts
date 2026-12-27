@@ -79,7 +79,7 @@ export interface FortressPlan {
 const BASE_CASTLE_WALL_METERS = 4.2;
 
 /** Signed turns use polygon winding, so concave corners are rejected in either order. */
-function outwardCorner(ring: Point[], index: number): boolean {
+export function outwardCorner(ring: Point[], index: number): boolean {
   const a = ring[(index + ring.length - 1) % ring.length];
   const b = ring[index];
   const c = ring[(index + 1) % ring.length];

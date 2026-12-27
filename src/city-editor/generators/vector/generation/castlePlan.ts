@@ -84,6 +84,7 @@ export function vectorCastlePlan(
   const plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
     wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
     artillery: styled.replaced,
+    singleCurtain: tiers.length > 0,
     ...(motteAt ? { motteAt } : {}),
     ...(multiWard ? { fortMultiWard: multiWard } : {})
   });

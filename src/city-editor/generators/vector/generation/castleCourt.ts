@@ -5,8 +5,8 @@ import {
   offsetPolygon
 } from "@/city-editor/generators/castleLayoutBuilder";
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
-import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import type { Point } from "@/city-editor/types/primitives";
+import { clearInnerTowers, layInnerCurtain } from "./castleInnerWard";
 import { type FortMultiWardPlan, fortInnerRampFootprints } from "./fortCurtain";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
@@ -55,6 +55,8 @@ export function fitVectorCastlePlan(
     motteAt?: (motte: { centre: Point; radius: number }) => Point | undefined;
     /** Two-tier inner/outer ward layout for large forts (Phase F2). */
     fortMultiWard?: FortMultiWardPlan;
+    /** No inner curtain whatever the style draws: a stepped castle's tiers are its wards. */
+    singleCurtain?: boolean;
   }
 ): FortressPlan {
   if (options.fortMultiWard) {
@@ -64,7 +66,7 @@ export function fitVectorCastlePlan(
     else plan.ramparts.push({ kind: "inner_wall", polygon: mw.innerRing, strokeWidth: options.wallWidthMeters });
     plan.courtyards.push({ polygon: mw.innerRing, texture: "stone" });
   } else {
-    widenOuterWard(plan, ring);
+    layInnerCurtain(plan, ring, gatePoint, !!options.singleCurtain);
   }
   const inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
     wall = options.wallWidthMeters / 2 + COURT_WALK_METERS,
@@ -84,6 +86,7 @@ export function fitVectorCastlePlan(
         tower.kind = "gun_tower";
         tower.radius = (tower.radius ?? 3.5) * GUN_TOWER_SCALE;
       }
+  clearInnerTowers(plan, ring);
   if (!court) {
     plan.buildings = [];
     return plan;
@@ -299,35 +302,6 @@ function addCurtainRanges(plan: FortressPlan, court: Point[], gates: Point[], ke
       plan.buildings.push({ id: `curtain-range-${++n}`, kind, polygon, roofStyle: "lean_to" });
     }
   }
-}
-
-/**
- * A concentric castle's outer ward (castle overhaul, 2026-11-27): the style draws its inner curtain 7.5 m inside the
- * outer, a lane rather than a ward, so the two curtains read as one doubled wall. Concentric castles kept a ward
- * between them, some 10 m at Harlech to some 18 m at Beaumaris: here 15% of the castle's side, 10 to 20 m.
- */
-const OUTER_WARD = { share: 0.15, min: 10, max: 20 };
-function widenOuterWard(plan: FortressPlan, ring: Point[]) {
-  const inner = plan.ramparts.find(r => r.kind === "inner_wall");
-  if (!inner || inner.polygon.length !== ring.length) return;
-  const side = Math.sqrt(Math.abs(polygonArea(ring))),
-    ward = Math.min(OUTER_WARD.max, Math.max(OUTER_WARD.min, side * OUTER_WARD.share));
-  let widened: Point[];
-  try {
-    // A true inset: the ward is as wide along every side as at the corners.
-    widened = offsetRing(ring, -ward);
-  } catch {
-    return;
-  }
-  if (Math.sqrt(Math.abs(polygonArea(widened))) < 20) return;
-  const old = inner.polygon;
-  // Its towers and its court go with it; the hall and chapel are fitted into the new court below.
-  for (const tower of plan.towers) {
-    const i = old.findIndex(p => Math.hypot(p[0] - tower.point[0], p[1] - tower.point[1]) < 1e-6);
-    if (i >= 0) tower.point = widened[i];
-  }
-  for (const court of plan.courtyards) if (court.polygon === old) court.polygon = widened;
-  inner.polygon = widened;
 }
 
 /** The inner ward's gate passage, and the way into its court kept clear of buildings. */

@@ -145,10 +145,14 @@ export function castleAssemblyInput(
     // of (a town of 1,000 behind a palisade still has a stone castle with stone towers).
     timber = plan.style === "motte-bailey",
     material = timber ? ("timber" as const) : ("stone" as const),
-    curtainHeight = CURTAIN_HEIGHT[plan.style] ?? CURTAIN_HEIGHT_METERS,
     thickness = timber ? 0.5 : (plan.wallWidthMeters ?? 4.2) * 0.7,
     inside = g(polygonCentroid(ring)),
     inner = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
+    // A concentric castle with room for one curtain alone builds that one to a single curtain's height.
+    curtainHeight =
+      plan.style === "concentric" && !inner
+        ? CURTAIN_HEIGHT_METERS
+        : (CURTAIN_HEIGHT[plan.style] ?? CURTAIN_HEIGHT_METERS),
     motte = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon,
     motteCentre = motte && polygonCentroid(motte),
     motteRadius =
