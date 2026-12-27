@@ -142,7 +142,9 @@ def finish_texture(folder, name, linear, alpha, strip, growth):
 def texture_facts(name, linear, alpha):
     cover = alpha[:CELL_H, :, None]
     mean = (linear[:CELL_H] * cover).sum((0, 1)) / cover.sum()
-    return {"name": name, "width": linear.shape[1], "height": ATLAS_H, "cardColour": [round(float(c), 4) for c in mean]}
+    bark = linear[CELL_H:].reshape(-1, 3).mean(0)
+    colours = {"cardColour": mean, "barkColour": bark}
+    return {"name": name, "width": linear.shape[1], "height": ATLAS_H, **{k: [round(float(c), 4) for c in v] for k, v in colours.items()}}
 
 
 class Builder:

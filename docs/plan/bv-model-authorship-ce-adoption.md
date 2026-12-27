@@ -373,6 +373,7 @@ CEの3D表示がBVのモデルを作るすべての箇所を、版の一覧と�
 - MVは、読み込みが終わってから表示する。正面図と上面図は、切り抜きの板を描けないので、代わりの版の形で描く。
 - 同じ日に `@medium#claude-opus-5.6~blender` も登録・採用した。代わりに描く版は、それまで採用していた `@medium#claude-opus-5.5`。
 - 同じ日に、ブナ（`tree.european-beech`）とナラ（`tree.pedunculate-oak`）の medium・high・ultra の `~blender` 版と、low の `~toned` 版（形は従来のまま、色だけ変更）を登録・採用した。
+- 2026-12-28 に、Blender 版のある31種の low に `~distant` 版（Blender 版から作る殻）を登録・採用し、`~toned` 版を消した（[ce-biome-blender-trees.md](ce-biome-blender-trees.md) §7）。
 - 構成は [ce-forest-biome-tree-lod-tasks.md §10](ce-forest-biome-tree-lod-tasks.md)。
 
 ### 10.6 トウヒ（Norway spruce）のOpus版high（2026-10-29）

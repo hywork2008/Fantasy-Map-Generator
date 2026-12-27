@@ -52,21 +52,3 @@ it.each([
   expect(mid.triangles).toBeLessThan(triangles("high"));
   expect(near.triangles).toBeLessThan(triangles("ultra"));
 });
-
-it.each(["european_beech", "pedunculate_oak"] as const)(
-  "tones the distant %s down without moving a vertex",
-  species => {
-    const plain = createLandscapeTree(species, "low"),
-      toned = adoptedTree(species, "low").create();
-    plain.pickables.forEach(({ geometry }, part) => {
-      const other = toned.pickables[part].geometry;
-      expect(other.getAttribute("position").array).toEqual(geometry.getAttribute("position").array);
-      for (const channel of [0, 1, 2])
-        expect(other.getAttribute("color").getComponent(0, channel)).toBeLessThan(
-          geometry.getAttribute("color").getComponent(0, channel)
-        );
-    });
-    plain.dispose();
-    toned.dispose();
-  }
-);

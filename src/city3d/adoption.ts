@@ -15,12 +15,22 @@ export interface Adoption {
   note?: string;
 }
 
+/** The low tier taken from the Blender tree itself. */
+function distantTree(species: string): Adoption {
+  return {
+    variant: `tree.${species}@low#claude-opus-5.6~distant`,
+    since: "2026-12-28",
+    note: "Outline, light and colours of the nearer tiers in about a hundred triangles while in leaf, a quarter to a half of the tree it replaces"
+  };
+}
+
 /**
  * The developer's choice of BV variant for each family and level CE draws. Only levels with
  * competing variants need an entry; a level with a single variant adopts it implicitly.
  */
 export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
   "tree.garden-parkland": {
+    low: distantTree("garden-parkland"),
     high: {
       variant: "tree.garden-parkland@high#claude-opus-5.6~blender",
       since: "2026-12-26",
@@ -41,11 +51,7 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
     (["european-beech", "pedunculate-oak"] as const).map(species => [
       `tree.${species}`,
       {
-        low: {
-          variant: `tree.${species}@low#claude-opus-5.6~toned`,
-          since: "2026-12-26",
-          note: "The same silhouette in the colours of the nearer tiers, so distant crowns do not stand out from the lime"
-        },
+        low: distantTree(species),
         ...Object.fromEntries(
           (["medium", "high", "ultra"] as const).map(level => [
             level,
@@ -93,11 +99,7 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
     ).map(species => [
       `tree.${species}`,
       {
-        low: {
-          variant: `tree.${species}@low#claude-opus-5.6~toned`,
-          since: "2026-12-28",
-          note: "The silhouette CE drew before, in the colours of the Blender tiers"
-        },
+        low: distantTree(species),
         ...Object.fromEntries(
           (["medium", "high", "ultra"] as const).map(level => [
             level,
@@ -109,6 +111,13 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
           ])
         )
       }
+    ])
+  ),
+  // The nearer tiers of these have no rival.
+  ...Object.fromEntries(
+    (["edo-higan-cherry", "japanese-maple", "ginkgo", "japanese-zelkova"] as const).map(species => [
+      `tree.${species}`,
+      { low: distantTree(species) }
     ])
   ),
   "ship.galleon": {

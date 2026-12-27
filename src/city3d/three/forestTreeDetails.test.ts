@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { treeQualityAtDistance } from "@/buildings/landscape/treeQuality";
 import { createLandscapeTree, type TreeSpecies } from "@/buildings/landscape/trees";
-import { CE_ADOPTION, drawableTree, sceneVariants } from "@/city3d/adoption";
+import { adoptedTree, CE_ADOPTION, drawableTree, sceneVariants } from "@/city3d/adoption";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
 import { createForestTreeTiles } from "./forestTreeTiles";
 
@@ -255,8 +255,12 @@ it.each(["kapok", "red_mangrove"] as const)(
         details.reset();
         camera.position.set(0, 5, distance);
         camera.lookAt(0, 5, 0);
-        const source = createLandscapeTree(species, quality);
-        const bounds = new THREE.Box3().setFromObject(source.group);
+        const source =
+          quality === "low" ? adoptedTree(species, quality).create() : createLandscapeTree(species, quality);
+        const bounds = new THREE.Box3().setFromObject(source.group),
+          // A shell stands for a crown whose ragged edge reaches further, so it states that size.
+          extent = source.pickables[0].geometry.userData.treeExtent as { height: number } | undefined,
+          height = extent?.height ?? bounds.max.y;
         source.dispose();
         expect(
           details.update(camera, 720, [site], { triangles: Infinity, calls: Infinity, shadowTriangles: 0 }).trees
@@ -264,8 +268,8 @@ it.each(["kapok", "red_mangrove"] as const)(
         const model = group.getObjectByName(`forest-bv-${species}-${quality}-plain`) as THREE.InstancedMesh;
         model.geometry.computeBoundingBox();
         const fitted = model.geometry.boundingBox!;
-        expect(fitted.max.y).toBeCloseTo(10, 5);
-        expect(fitted.min.y).toBeCloseTo((bounds.min.y * 10) / bounds.max.y, 5);
+        expect(fitted.max.y).toBeCloseTo((bounds.max.y * 10) / height, 5);
+        expect(fitted.min.y).toBeCloseTo((bounds.min.y * 10) / height, 5);
         expect(fitted.min.y).toBeLessThan(0);
       }
     } finally {

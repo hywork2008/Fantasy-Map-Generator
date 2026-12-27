@@ -7,8 +7,10 @@
  * Stage 2 (this script): compresses the geometry with meshopt and the atlases to KTX2 (KTX-Software `ktx`):
  * public/models/trees/<tree>/<look>.{glb,ktx2}, and the manifest src/buildings/landscape/treeAssetManifest.json,
  * which the app imports and the manifest test checks.
+ * Stage 3 (scripts/lib/distantTrees.mjs): the shells drawn beyond 400 m, from the compressed models of stage 2:
+ * src/buildings/landscape/distantTrees.json. With --only-distant nothing else runs.
  *
- * Usage: node scripts/buildTreeAssets.mjs [--skip-blender] [--only ginkgo,japanese-maple]
+ * Usage: node scripts/buildTreeAssets.mjs [--skip-blender] [--only ginkgo,japanese-maple] [--only-distant]
  * `--only` builds the named trees and keeps the manifest entries of the others.
  * Env: BLENDER (default /Applications/Blender.app/Contents/MacOS/Blender), KTX (see scripts/lib/blenderAssets.mjs).
  */
@@ -16,11 +18,13 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { compressModel, createModelIo, ktxBinary, runBlender, sha256 } from "./lib/blenderAssets.mjs";
+import { distantTrees } from "./lib/distantTrees.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "temp/trees/raw");
 const OUT = path.join(ROOT, "public/models/trees");
 const MANIFEST = path.join(ROOT, "src/buildings/landscape/treeAssetManifest.json");
+const DISTANT = path.join(ROOT, "src/buildings/landscape/distantTrees.json");
 /** Leaf outlines live in the alpha channel, which ETC1S blurs: UASTC, with the mip levels the Blender stage drew. */
 const ENCODING = [
   "--format", "R8G8B8A8_SRGB", "--assign-tf", "srgb", "--assign-primaries", "bt709",
@@ -32,7 +36,7 @@ function encodeAtlas(ktx, texture, output) {
   for (let level = 0; fs.existsSync(path.join(RAW, `${texture.name}-mip${level}.png`)); level++)
     mips.push(path.join(RAW, `${texture.name}-mip${level}.png`));
   execFileSync(ktx, ["create", ...ENCODING, "--levels", String(mips.length), ...mips, output], { stdio: "inherit" });
-  return { width: texture.width, height: texture.height, levels: mips.length, cardColour: texture.cardColour };
+  return { width: texture.width, height: texture.height, levels: mips.length, cardColour: texture.cardColour, barkColour: texture.barkColour };
 }
 
 /** A written file's place under public/models/trees, size and hash. */
@@ -41,7 +45,16 @@ function record(file) {
   return { file, bytes: bytes.byteLength, sha256: sha256(bytes) };
 }
 
+async function writeDistant(io, trees) {
+  const shells = await distantTrees(io, trees, OUT);
+  fs.writeFileSync(DISTANT, `${JSON.stringify(shells)}\n`);
+  for (const [id, looks] of Object.entries(shells))
+    console.log(`${id} distant: triangles ${Object.entries(looks).map(([look, { index }]) => `${look} ${index.length / 3}`).join(", ")}`);
+}
+
 async function main() {
+  if (process.argv.includes("--only-distant"))
+    return writeDistant(await createModelIo(), JSON.parse(fs.readFileSync(MANIFEST, "utf8")).trees);
   const at = process.argv.indexOf("--only"),
     only = at < 0 ? undefined : process.argv[at + 1].split(",");
   if (!process.argv.includes("--skip-blender")) {
@@ -73,6 +86,7 @@ async function main() {
       console.log(
         `${id} ${look}: model ${(bytes / 1024).toFixed(0)} KiB, atlas ${(texture.bytes / 1024).toFixed(0)} KiB, triangles ${Object.values(tiers).map(tier => tier.triangles).join(" / ")}`
       );
+  await writeDistant(io, sorted);
 }
 
 await main();

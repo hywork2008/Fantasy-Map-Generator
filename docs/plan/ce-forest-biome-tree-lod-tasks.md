@@ -394,6 +394,6 @@ T01・T02は密度・外形の切替差、T04はOpus採用の指定と現行Code
 - 枝の骨格は従来の木を写さず、資料から作った。葉の房・冬の小枝・樹皮の描画と段の組み立ては `foliage.py`（3種で共用）と `broadleaf.py`（ブナとナラで共用）。シナノキの出力はバイト単位で変わらない。
 - 冬の小枝のテクスチャは、縮小段ごとに線を描き直す。線は最低約1.4画素の太さにし、細い枝から順に省く。平均で縮めると線が点に途切れるため。
 - 紅葉は、板ごとに `AUTUMN_TURN` の2色の間で塗る。ブナは黄緑から赤茶、ナラはオリーブから朽葉色。
-- `low` は従来の形のまま、色だけを近い段に合わせた版（`~toned`）を使う。従来の色はシナノキの約1.6倍明るく、遠景で浮く。
+- （2026-12-28 に置き換え：`low` は Blender 版から作る殻になった。[ce-biome-blender-trees.md](ce-biome-blender-trees.md) §7）`low` は従来の形のまま、色だけを近い段に合わせた版（`~toned`）を使う。従来の色はシナノキの約1.6倍明るく、遠景で浮く。
 - メッシュなしの3Dは、開いた直後は影の上限（`FOREST_3D_BUDGET` の `shadowTriangles`）の内側の近い木だけ、太陽などの設定を変えた後は全部の木が影を落とす（`view3d.ts` の `relight`、以前から）。全景で上限を守ると、影のある所だけ円く暗く見える。全部に落とさせても、毎コマ影を描き直して最大1.4 msの増加だった。
 - 形の資料: [Forest Research（ブナ）](https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/beech-be/)・[同（ナラ）](https://www.forestresearch.gov.uk/tools-and-resources/tree-species-database/131559-pedunculate-oak-pok-2/)、Virginia Tech Dendrology（[ブナ](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=121)・[ナラ](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=551)）、Wikipedia（[Fagus sylvatica](https://en.wikipedia.org/wiki/Fagus_sylvatica)・[Quercus robur](https://en.wikipedia.org/wiki/Quercus_robur)）。紅葉の色は、ナラの赤茶（RHS）を除き資料に記載が無く、一般的な見た目に合わせた。

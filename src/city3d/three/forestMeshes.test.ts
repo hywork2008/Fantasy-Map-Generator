@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLandscapeTree } from "@/buildings/landscape/trees";
 import { createDocument } from "@/city-editor/generators/document";
 import { forestContains, forestRegions } from "@/city-editor/generators/forestGeometry";
 import { withForestSettings } from "@/city-editor/generators/forestLandCover";
 import * as flora from "@/city-editor/renderers/landscapeTreeSpecies";
 import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { Point } from "@/city-editor/types/document";
+import { drawableTree } from "@/city3d/adoption";
 import { createTownForest, FOREST_3D_BUDGET } from "./forestMeshes";
 
 afterEach(() => vi.restoreAllMocks());
@@ -298,13 +298,12 @@ describe("forest geometry and budgets", () => {
     expect(bv.length).toBeGreaterThan(0);
     let detailedTriangles = 0;
     for (const mesh of bv) {
-      const source = createLandscapeTree("mediterranean_cypress", mesh.userData.treeQuality);
-      const modelTriangles = source.pickables.reduce(
-        (sum, m) => sum + m.geometry.getAttribute("position").count / 3,
-        0
-      );
+      const triangles = ({ geometry }: THREE.Mesh) =>
+        (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+      const source = drawableTree("mediterranean_cypress", mesh.userData.treeQuality).variant.create();
+      const modelTriangles = source.pickables.reduce((sum, m) => sum + triangles(m), 0);
       source.dispose();
-      expect(mesh.geometry.getAttribute("position").count / 3).toBe(modelTriangles);
+      expect(triangles(mesh)).toBe(modelTriangles);
       detailedTriangles += modelTriangles * mesh.count;
       for (let i = 0; i < mesh.count; i++) {
         const m = new THREE.Matrix4();

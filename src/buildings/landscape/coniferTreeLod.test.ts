@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { adoptedTree } from "@/city3d/adoption";
 import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import { TREE_QUALITIES } from "./treeQuality";
+import { createLandscapeTree } from "./trees";
 
 it.each([
   "western_red_cedar",
@@ -29,7 +30,8 @@ it.each([
     const variant = adoptedTree(species, quality);
     // Without a renderer a Blender tree builds the tree it replaced.
     expect(variant.author).toBe("Claude Opus 5.6");
-    const model = variant.create();
+    // The shells of the Blender trees have tests of their own (distantTree.test.ts).
+    const model = quality === "low" ? createLandscapeTree(species, quality) : variant.create();
     const bounds = new THREE.Box3().setFromObject(model.group);
     const size = bounds.getSize(new THREE.Vector3());
     expect(bounds.min.y).toBeCloseTo(-0.35, 3);
@@ -94,7 +96,7 @@ it.each([
 
 it.each(["low", "medium"] as const)("retains mangrove prop-root footprints at %s detail", quality => {
   const source = adoptedTree("red_mangrove", "ultra").create();
-  const reduced = adoptedTree("red_mangrove", quality).create();
+  const reduced = createLandscapeTree("red_mangrove", quality);
   const footprint = (model: typeof source) => {
     const vertices = model.pickables[0].geometry.getAttribute("position");
     const points: THREE.Vector2[] = [];

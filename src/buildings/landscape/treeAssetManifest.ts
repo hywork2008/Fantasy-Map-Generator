@@ -18,8 +18,14 @@ export interface TreeAssetLookInfo extends TreeAssetFile {
   /** Visible crown radius and height in metres: card corners are transparent and reach further. */
   extent: { radius: number; height: number };
   tiers: Record<TreeAssetTier, { node: string; triangles: number; vertices: number; cards: number }>;
-  /** `cardColour`: mean linear colour of what is drawn on the cards. */
-  texture: TreeAssetFile & { width: number; height: number; levels: number; cardColour: number[] };
+  /** `cardColour`, `barkColour`: mean linear colours of what is drawn on the cards and of the bark. */
+  texture: TreeAssetFile & {
+    width: number;
+    height: number;
+    levels: number;
+    cardColour: number[];
+    barkColour: number[];
+  };
 }
 
 export interface TreeAssetInfo {

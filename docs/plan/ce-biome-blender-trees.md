@@ -6,7 +6,7 @@
 
 メッシュなし CE の3Dで、生物群系（バイオーム）を切り替えても同じ質感の木が並ぶように、森に出る樹種を Blender で作ったモデルとテクスチャへ置き換える。シナノキ・ブナ・ナラは [ce-forest-biome-tree-lod-tasks.md](ce-forest-biome-tree-lod-tasks.md) §10、日本の4種は [ce-japanese-seasonal-trees.md](ce-japanese-seasonal-trees.md) で済んでいる。これで、標準の生物群系の森に出る木は全て Blender 版になった。
 
-置き換えたのは 400 m までの3段（`ultra`・`high`・`medium`）。400 m 以遠（`low`）は従来の形のまま、色だけを Blender 版に合わせた版（`~toned`）を使う。
+400 m までの3段（`ultra`・`high`・`medium`）はテクスチャ付き、400 m 以遠（`low`）はそのモデルから自動で作る簡素な形（`~distant`、§7）を使う。
 
 ## 2. 樹種
 
@@ -70,7 +70,6 @@
 
 - シデとヨーロッパアカマツの段の選び方を、画面サイズと予算の分け合い（`pixels`・`bounded`）から、同じ森のほかの木と同じ距離の段（`distance`・`quality-first`）へ変えた（`trees.ts`）。
 - 読み込み中と失敗時は、CE がそれまで採用していた版を描く（`standInEdition`）。従来の版は MV の「Created by」で選べる。
-- 遠景の色は、`medium` の板の平均色と `low` の樹冠の平均色の比から求めた。ブナとナラで同じ計算をすると、既存の調整値がその約1.14倍だったので、同じ比率を掛けた。
 
 ### 5.1 墓地の木の直し
 
@@ -81,7 +80,6 @@
 ### 5.2 裏庭の木
 
 - 裏庭などの単独の木の層（`landscape-trees`）は、距離に関係なく `low` だけを描いていた。公園の木と同じ仕組み（`createOpenSpaceTreeLod`）に替え、近くでは Blender 版を描く（`landscapeTrees.ts`）。
-- `low` の色合わせに花の月の倍率（`bloom`）を足した。葉の倍率のままでは、遠くの花が暗くなるため。ナナカマドとギョリュウにも入れた。
 
 ### 5.3 負荷
 
@@ -96,7 +94,7 @@ GPU の1コマの時間（ms）。M4、1600×900、影あり、森の密度 stan
 | `tropicalRainforest` | 4.6 | 13.6 |
 | `hotDesert` | 2.2 | 10.6 |
 
-全景の差は、変えていない `low` の形の三角形の数による。
+この表は遠景を作り直す前の値。作り直した後は §7。
 
 確認した範囲：下の14の生物群系の7月の森の縁と鳥瞰、うち4つの5・9・10・11・1月。`taiga`、`centralEuropeanGreatForest`、`montaneForest`、`temperateRainforest`、`wetland`、`heathMoorland`、`volcanicSoil`、`mediterraneanWoodlandScrub`、`hotDesert`、`savanna`、`coldSteppe`、`xericShrubland`、`tropicalRainforest`、`mangrove`。残りの生物群系は同じ樹種を使うが、個別には撮っていない。
 
@@ -110,7 +108,31 @@ CE の設定欄のバイオーム（`biomeKey`）は次に都市を生成する�
 
 修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来のシナノキのまま。
 
-## 7. 参考
+## 7. 遠景の作り直し（2026-12-28）
+
+従来の `low` は1本 140〜470 三角形で、その3〜7割が遠くから見えない幹と枝だった。全景の描画時間のうち 6〜11 ms が木だった。
+
+- 近い段（`near`）の葉の板から、樹冠の外形・法線・陰影を拾い、不透明な殻にする（[distantTrees.mjs](../../scripts/lib/distantTrees.mjs)）。葉のある木は1本 76〜138 三角形。幹と支柱根は `far` の段から取る。
+- 冬の木は、枝を十字に組んだ薄い板、小枝を細い板にする（152〜294 三角形）。ナツメヤシは殻でなく、葉ごとの板にする。
+- 色は `src/buildings/landscape/distantTree.ts` が、テクスチャの平均色（`cardColour`・`barkColour`）と月ごとの塗り（`treeAssetColours.ts`）から計算する。`medium` が 400 m で寄っていく色と同じ元から出すので、樹種ごとの倍率表（旧 `DISTANT_TINTS`）は要らなくなり、`~toned` の版は消した。
+- 出力は `src/buildings/landscape/distantTrees.json`（約 0.4 MB）。`npm run assets:trees` が最後に作り、`-- --only-distant` で遠景だけを作り直せる。読み込みを待たずに描ける。
+- シナノキ・ブナ・ナラ・日本の4種を含む、Blender 版のある31種すべてで採用した。
+
+全景（木 約17,000本）の GPU の1コマの時間（ms）。条件は §5.3 と同じ、7月。
+
+| 生物群系 | 前 | 後 | 木を消した時 |
+| --- | --- | --- | --- |
+| `temperateDeciduousForest` | 9.3 | 3.9 | 3.2 |
+| `taiga` | 11.9 | 4.7 | 4.0 |
+| `montaneForest` | 13.8 | 3.8 | 3.1 |
+| `temperateRainforest` | 13.6 | 3.8 | 3.1 |
+| `tropicalRainforest` | 13.0 | 3.6 | 3.1 |
+| `hotDesert` | 10.3 | 4.0 | 3.1 |
+| `savanna` | 9.2 | 3.7 | 3.1 |
+
+1月の全景は `temperateDeciduousForest` 4.8、`wetland` 5.3（作り直す前の冬は測っていない）。鳥瞰は、近い段が大半なので 0.2〜0.7 ms の差にとどまる。
+
+## 8. 参考
 
 - 形の資料は Wikipedia の各種のページ（2026-12-28 に確認）：Picea abies、Betula pendula、Carpinus betulus、Pinus sylvestris、Abies alba、Thuja plicata、Alnus glutinosa、Sorbus aucuparia、Pinus canariensis、Olive、Date palm、Vachellia tortilis、Haloxylon ammodendron、Tamarix gallica、Ceiba pentandra、Rhizophora mangle、Taxus baccata、Cupressus sempervirens、Platycladus、Ficus religiosa、Salix babylonica、Apple、Pyrus communis、Prunus domestica。ナシは樹形の記載がほとんど無く、一般的な姿から作った。
 - 枝の付き方と樹冠の輪郭は、資料に記載の無いものが多く、一般的な姿から作った。寸法は従来のモデルに近い見た目用の値で、実測ではない。
