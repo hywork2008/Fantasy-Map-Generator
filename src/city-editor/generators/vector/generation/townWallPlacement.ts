@@ -3,8 +3,11 @@ import { setWallCircuit } from "@/city-editor/generators/vector/editing/network"
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { ringDistance } from "@/city-editor/generators/vector/geometry/rings";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
@@ -13,6 +16,7 @@ import type { VectorGeneration, VectorGenerationSettings, VectorPolygon } from "
 import { CASTLE_SITE_ID } from "./castleIds";
 import { integratedVectorCastleSite } from "./castleIntegratedSite";
 import { isWallIntegratedPlacement } from "./castlePlacementMode";
+import { castleCurtainInset } from "./castleProfile";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
 import { type DeferredInnerWall, layInnerWall } from "./innerWall";
 import { addTownMoat, MOAT_BERM_METERS, TOWN_MOAT_ID, TOWN_MOAT_WIDTH_METERS } from "./townMoat";
@@ -120,6 +124,22 @@ export function placeTownWall(
         squareWallCrossings(next, id, withMoat ? MOAT_BERM_METERS + TOWN_MOAT_WIDTH_METERS + 10 : undefined);
         next = gateWall(next, id, settings);
         assertGatesApart(next, id);
+        if (wallCastlePlacement && next.regions[CASTLE_SITE_ID]) {
+          const castleSite = next.regions[CASTLE_SITE_ID];
+          let curtainRing: Point[];
+          try {
+            curtainRing = offsetRing(castleSite.outer, -castleCurtainInset(next, settings, true, castleSite.outer));
+          } catch {
+            curtainRing = castleSite.outer;
+          }
+          const castleCourt: VectorPolygon = { outer: curtainRing, holes: [] };
+          if (
+            Object.values(next.paths).some(
+              p => p.role === "road" && regionsOverlap([pathSurface(p)], [castleCourt], 1e-5)
+            )
+          )
+            throw new Error("road-crosses-castle");
+        }
         if (curtainGates) assertCurtainGates(next, id, settings, frame, { rotation, scale: outerScale });
         if (withMoat) {
           next = addTownMoat(next, id, settings);

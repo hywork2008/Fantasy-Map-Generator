@@ -2,7 +2,7 @@ import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/gen
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
 import { distance, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
-import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { containsRegion, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -278,6 +278,7 @@ export function squareWallCrossings(
     ring = samplePath(wall).map(s => s.point),
     half = Math.max(wall.width.leftMeters, wall.width.rightMeters),
     water = allVectorWater(doc),
+    reserved = Object.values(doc.regions).filter(r => r.kind === "reservation"),
     bridged = new Set(Object.values(doc.connections.bridges).map(b => b.roadPathId)),
     center = doc.site!.center;
   // Roads toward an enemy or a rival (FMG's diplomacy of the next town), with the paths joined to them.
@@ -408,9 +409,23 @@ export function squareWallCrossings(
           }
         options.unshift(...bends);
       }
+      const clearsReservations = (o: Point[]) => {
+        if (!reserved.length) return true;
+        try {
+          const surface = pathSurface({
+            ...road,
+            source: curveSource(cleanCourse(o), "polyline", false),
+            width: { ...road.width, stations: [] }
+          });
+          return !regionsOverlap([surface], reserved, 1e-5);
+        } catch {
+          return false;
+        }
+      };
       const next = options.find(
         o =>
           !wet(o.slice(head.length, o.length - tail.length)) &&
+          clearsReservations(o) &&
           foldsFree({
             ...road,
             source: curveSource(cleanCourse(o), "polyline", false),

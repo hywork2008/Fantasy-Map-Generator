@@ -17,7 +17,14 @@ import { CASTLE_FEATURE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import { castleStyleOf, TARGET_AREA, vectorCastleProfile } from "./castleProfile";
 import { square } from "./castleRings";
-import { CASTLE_SITE_FALL, castleSiting, reserveVectorCastle, siteScore, terrainCastlePolygon } from "./castleSite";
+import {
+  CASTLE_RISE_WEIGHT,
+  CASTLE_SITE_FALL,
+  castleSiting,
+  reserveVectorCastle,
+  siteScore,
+  terrainCastlePolygon
+} from "./castleSite";
 
 /** A height apart from the town takes the castle when it stands this much over the ground about it (§4.3, C7). */
 const DETACHED_MIN_PROMINENCE_METERS = 10;
@@ -107,7 +114,10 @@ export function detachedVectorCastleSite(
             continue;
           if (fall > CASTLE_SITE_FALL * 2) continue;
           const score =
-            prominence + rise * 0.5 - Math.max(0, fall - CASTLE_SITE_FALL) * 100 - (reach - townRadius) * 0.02;
+            prominence +
+            rise * CASTLE_RISE_WEIGHT -
+            Math.max(0, fall - CASTLE_SITE_FALL) * 100 -
+            (reach - townRadius) * 0.02;
           if (best && score <= best.score) continue;
           if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
           best = { site, score };

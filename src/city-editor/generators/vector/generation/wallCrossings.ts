@@ -5,6 +5,7 @@ import {
   withInPlaceEdits
 } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
 import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
 import { distance, unit, widthAt } from "@/city-editor/generators/vector/geometry/network";
@@ -53,6 +54,11 @@ export function extendApproachesThroughWall(
   const wall = doc.paths[wallId],
     ring = samplePath(wall).map(s => s.point),
     water = allVectorWater(doc),
+    blocked = [
+      ...water,
+      ...featureReservations(doc),
+      ...Object.values(doc.regions).filter(r => r.kind === "reservation")
+    ],
     inset = wall.width.leftMeters + wall.width.rightMeters + settings.clearanceMeters + settings.roadWidthMeters;
   let number = 0;
   for (const road of Object.values(doc.paths).filter(
@@ -92,7 +98,7 @@ export function extendApproachesThroughWall(
       source: curveSource([from, to], "polyline", false),
       width: { leftMeters: road.width.leftMeters, rightMeters: road.width.rightMeters, stations: [] }
     };
-    if (regionsOverlap([pathSurface(path)], water, 1e-5)) continue;
+    if (regionsOverlap([pathSurface(path)], blocked, 1e-5)) continue;
     doc.paths[id] = path;
     joinVectorGenerationAnchors(doc, [inner, { pathId: id, segmentId: pathSegmentIds(path)[0], t: 0 }]);
     extended.add(road.id);

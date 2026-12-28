@@ -640,13 +640,6 @@ function buildMotteBailey(ring: Point[], center: Point, gatePoint: Point, _parts
     roofStyle: "timber_deck"
   });
 
-  // Watchtower atop the keep
-  plan.towers.push({
-    kind: "wood_watchtower",
-    point: motteCenter,
-    radius: 3.0
-  });
-
   // 3. Bailey (外郭・居住と防衛の平地)
   // The bailey court covers the precinct ground
   plan.courtyards.push({

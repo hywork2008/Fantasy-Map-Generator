@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
-import { pointInPolygon } from "@/city-editor/generators/geom";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
 import { cellHouseCount, cellHouseRing } from "@/city-editor/generators/vector/fabric/pack";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
@@ -16,7 +19,8 @@ import { vectorCastleChoice, vectorFortChoice } from "./castleChoice";
 import { vectorCastleGlacis } from "./castleGlacis";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { vectorCastleAssembly } from "./castleKitAssembly";
-import { vectorCastleProfile } from "./castleProfile";
+import { castleCurtainInset, vectorCastleProfile } from "./castleProfile";
+import { siteScore } from "./castleSite";
 import { restyleVectorCastle } from "./castleWorks";
 import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromEditor } from "./editorInput";
@@ -533,5 +537,101 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       expect(legDir[0] * outDir[0] + legDir[1] * outDir[1]).toBeGreaterThan(0.99);
       expect(outLen).toBeLessThanOrEqual(legLen + 1e-6);
     }
+  });
+
+  it("avoids stacking a watchtower on top of the motte keep in early medieval castles", () => {
+    const { urban } = city("audit-city-01", false, "earlyMedieval");
+    const castle = urban.environment!.features[CASTLE_FEATURE_ID];
+    expect(castle).toBeDefined();
+    const structures = castle.pieces.filter(p => p.role === "structure");
+    expect(structures.length).toBeGreaterThan(0);
+    for (let i = 0; i < structures.length; i++) {
+      const ci = polygonCentroid(structures[i].polygon.outer);
+      for (let j = i + 1; j < structures.length; j++) {
+        const cj = polygonCentroid(structures[j].polygon.outer);
+        expect(Math.hypot(ci[0] - cj[0], ci[1] - cj[1])).toBeGreaterThanOrEqual(1.5);
+      }
+    }
+    const data = vectorRenderData(urban);
+    expect(data.castle!.input.buildings.some(b => b.kind === "timber-keep")).toBe(true);
+  });
+
+  it("keeps approach roads out of an integrated castle's curtain enclosure", () => {
+    const seed = "integrated-no-road",
+      settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: "highMedieval" as const,
+        wallShape: "organic" as const,
+        population: defaultPopulationSettings(3000)
+      };
+    settings.config = {
+      ...settings.config,
+      coast: "none" as const,
+      rivers: [],
+      features: { ...settings.config.features, walls: true, citadel: true, plaza: true, temple: true }
+    };
+    const wall = vectorWallChoice(settings, seed, "highMedieval");
+    const doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...wall,
+      castle: { position: "auto", size: "small", placementMode: "inner-wall" }
+    }).document;
+    const castle = doc.environment!.features[CASTLE_FEATURE_ID];
+    const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+    expect(castle).toBeDefined();
+    expect(pathIsClosed(curtain)).toBe(false);
+    const fullCurtain = {
+      outer: offsetRing(
+        castle.boundary.outer,
+        -castleCurtainInset(doc, doc.generation!.settings, true, castle.boundary.outer)
+      ),
+      holes: []
+    };
+    const otherRoads = Object.values(doc.paths).filter(
+      p => p.role === "road" && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`)
+    );
+    expect(otherRoads.length).toBeGreaterThan(0);
+    for (const road of otherRoads) {
+      expect(regionsOverlap([pathSurface(road)], [fullCurtain], 1e-5)).toBe(false);
+    }
+  });
+
+  it("prefers uphill ground over downhill slopes for castle siting", () => {
+    const slope = ([x]: [number, number]) => x * 0.1;
+    const squareAt = (cx: number): [number, number][] => [
+      [cx - 20, -20],
+      [cx + 20, -20],
+      [cx + 20, 20],
+      [cx - 20, 20]
+    ];
+    expect(siteScore(squareAt(80), 40, slope, false, 0)).toBeGreaterThan(siteScore(squareAt(-80), 40, slope, false, 0));
+    expect(siteScore(squareAt(80), 40, slope, true, 0)).toBeGreaterThan(siteScore(squareAt(-80), 40, slope, true, 0));
+
+    const seed = "slope-uphill-inner",
+      settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: "highMedieval" as const,
+        wallShape: "organic" as const,
+        elevationPreset: "slope" as const,
+        elevationRelief: 1,
+        population: defaultPopulationSettings(3500)
+      };
+    settings.config = {
+      ...settings.config,
+      coast: "none" as const,
+      rivers: [],
+      features: { ...settings.config.features, walls: true, citadel: true, plaza: true, temple: true }
+    };
+    const wall = vectorWallChoice(settings, seed, "highMedieval");
+    const doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...wall,
+      castle: { position: "auto", size: "small", placementMode: "inner-wall" }
+    }).document;
+    const castle = doc.environment!.features[CASTLE_FEATURE_ID];
+    const ground = vectorTerrain(doc).heightAt;
+    expect(ground(polygonCentroid(castle.boundary.outer))).toBeGreaterThanOrEqual(ground(doc.site!.center));
   });
 });

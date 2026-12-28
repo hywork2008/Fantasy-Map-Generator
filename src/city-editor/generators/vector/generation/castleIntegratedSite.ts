@@ -16,7 +16,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { CASTLE_MOAT_METERS, castleCurtainInset, castleStyleOf, TARGET_AREA } from "./castleProfile";
 import { densifyLine, square } from "./castleRings";
-import { castleSiting, siteScore } from "./castleSite";
+import { castleSiting, siteMeanElevation, siteScore } from "./castleSite";
 
 /** At most this share of the walled town is castle (castle overhaul §4.5, C0). */
 const CASTLE_TOWN_SHARE = 0.25;
@@ -197,20 +197,28 @@ export function integratedVectorCastleSite(
         : mode === "outer-wall"
           ? OUTER_WALL_PROTRUSIONS
           : STRADDLING_PROTRUSIONS;
+  const hubElev = height ? height(hub) : 0;
+  let overallBest: (NonNullable<ReturnType<typeof candidate>> & { score: number; meanElev: number }) | undefined;
   for (const sz of sizes) {
     if (TARGET_AREA[sz] > townArea * CASTLE_TOWN_SHARE) continue;
     const side = Math.sqrt(TARGET_AREA[sz]);
-    let best: (NonNullable<ReturnType<typeof candidate>> & { score: number }) | undefined;
+    let best: (NonNullable<ReturnType<typeof candidate>> & { score: number; meanElev: number }) | undefined;
     for (const param of params)
       for (const angle of angles) {
         const found = candidate(side, param, angle);
         if (!found) continue;
         if (!height) return found;
-        const score = siteScore(found.site.outer, side, height, motte, height(hub));
-        if (!best || score > best.score) best = { ...found, score };
+        const score = siteScore(found.site.outer, side, height, motte, hubElev);
+        if (!best || score > best.score)
+          best = { ...found, score, meanElev: siteMeanElevation(found.site.outer, height) };
       }
-    if (best) return { site: best.site, wall: best.wall, closed: best.closed };
+    if (best) {
+      const inverted = motte ? best.meanElev < hubElev - 2 : best.meanElev < hubElev;
+      if (!inverted) return { site: best.site, wall: best.wall, closed: best.closed };
+      if (!overallBest || best.score > overallBest.score) overallBest = best;
+    }
   }
+  if (overallBest) return { site: overallBest.site, wall: overallBest.wall, closed: overallBest.closed };
   return undefined;
 }
 

@@ -100,11 +100,7 @@ export function fitVectorCastlePlan(
     if (to) {
       moveMotte(plan, c, radius, p => [p[0] + to[0] - c[0], p[1] + to[1] - c[1]]);
       // The bailey's corner towers give way to the mound now standing at its edge.
-      plan.towers = plan.towers.filter(
-        t =>
-          Math.hypot(t.point[0] - to[0], t.point[1] - to[1]) < 1e-6 ||
-          Math.hypot(t.point[0] - to[0], t.point[1] - to[1]) > radius + 2
-      );
+      plan.towers = plan.towers.filter(t => Math.hypot(t.point[0] - to[0], t.point[1] - to[1]) > radius + 2);
     }
   }
   const centre = polygonCentroid(court),

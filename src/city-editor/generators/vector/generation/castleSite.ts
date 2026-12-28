@@ -525,16 +525,22 @@ export function reserveVectorCastle(
   }
   const bestReliefSite = () => {
     const height = vectorTerrain(doc).heightAt,
+      hubElev = height(hub),
       motte = castleStyleOf(castle.style, doc).style === "motte-bailey";
+    let overallBest: { side: number; site: VectorPolygon; score: number; meanElev: number } | undefined;
     for (const sz of sizes) {
       const scored = [...new Set(positions)]
         .flatMap(position => candidates(position, sz))
-        .map(c => ({ ...c, score: siteScore(c.site.outer, c.side, height, motte, height(hub)) }))
+        .map(c => ({ ...c, score: siteScore(c.site.outer, c.side, height, motte, hubElev) }))
         .sort((a, b) => b.score - a.score);
       const best = scored.find(c => fits(c.site));
-      if (best) return best;
+      if (!best) continue;
+      const meanElev = siteMeanElevation(best.site.outer, height);
+      const inverted = motte ? meanElev < hubElev - 2 : meanElev < hubElev;
+      if (!inverted) return best;
+      if (!overallBest || best.score > overallBest.score) overallBest = { ...best, meanElev };
     }
-    return undefined;
+    return overallBest;
   };
   // On natural relief the castle reads the ground (docs/plan/ce-meshless-natural-relief.md §6.4): a stone castle
   // takes the most prominent site, a motte the low ground; both keep off ground too steep to build its court on.
@@ -694,9 +700,22 @@ export function castleSiteToAvoid(
 /** Above this fall across its court, a castle site is penalised: its bailey or ward would stand on a slope. */
 export const CASTLE_SITE_FALL = 0.15;
 
+/** Weight applied to elevation above the town centre when scoring castle sites. */
+export const CASTLE_RISE_WEIGHT = 1.2;
+
+/** Mean elevation across a site's centroid and outline vertices. */
+export function siteMeanElevation(ring: Point[], height: (p: Point) => number): number {
+  const center: Point = [
+    ring.reduce((n, p) => n + p[0], 0) / ring.length,
+    ring.reduce((n, p) => n + p[1], 0) / ring.length
+  ];
+  return (height(center) + ring.reduce((sum, p) => sum + height(p), 0)) / (ring.length + 1);
+}
+
 /**
  * A castle site on relief (§6.4): its prominence over the ground about it (positive for a hill top or a spur's end),
- * for a stone castle, or its lowness for a motte; less for a court on steep ground.
+ * for a stone castle, or its lowness for a motte; less for a court on steep ground. Both penalize sites lower than
+ * the town centre so castles do not end up commanded by the town they overlook.
  */
 export function siteScore(
   ring: Point[],
@@ -729,7 +748,11 @@ export function siteScore(
     }),
     mean = (values: number[]) => values.reduce((n, v) => n + v, 0) / values.length,
     prominence = mean(inside) - mean(around),
+    rise = mean(inside) - town,
     fall = (Math.max(...inside) - Math.min(...inside)) / (side * 0.9),
-    steep = Math.max(0, fall - CASTLE_SITE_FALL) * 100;
-  return (motte ? -prominence : prominence + (mean(inside) - town) * 0.5) - steep;
+    steep = Math.max(0, fall - CASTLE_SITE_FALL) * 100,
+    heightScore = motte
+      ? -prominence + Math.min(0, rise + 2) * 1.5
+      : prominence + rise * CASTLE_RISE_WEIGHT + Math.min(0, rise) * 2.0;
+  return heightScore - steep;
 }

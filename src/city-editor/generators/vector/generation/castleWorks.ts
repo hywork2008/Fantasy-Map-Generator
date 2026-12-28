@@ -201,7 +201,15 @@ export function layVectorCastleWorks(
     }
   }
   const beforeTowers = pieces.length;
-  for (const t of plan.towers)
+  const existingStructures = pieces.filter(p => p.role === "structure");
+  for (const t of plan.towers) {
+    // Skip towers whose centre overlaps an existing structure (e.g. a watchtower sitting on top of a keep).
+    if (
+      existingStructures.some(
+        p => distance(polygonCentroid(p.polygon.outer), t.point) < 1.5 || pointInPolygon(t.point, p.polygon.outer)
+      )
+    )
+      continue;
     piece(
       "structure",
       t.polygon ??
@@ -213,6 +221,7 @@ export function layVectorCastleWorks(
       TOWER_HEIGHT[t.kind] ?? 14,
       t.kind === "wood_watchtower" ? "#6f5538" : t.kind === "star_bastion" ? "#8c8670" : "#7f796f"
     );
+  }
   const towersKept = pieces.length - beforeTowers;
   // The works before the gate are not pieces: they may stand beyond the precinct, over the ditch, and the 2D view
   // draws them from the same `resolveFortGateWorks` as the 3D kit (`vectorCastleAssembly`'s `gateWorks`).
