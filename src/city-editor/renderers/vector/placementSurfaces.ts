@@ -1,7 +1,11 @@
 import { packedMarketPitch } from "@/buildings/medieval/marketPresentation";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
 import { tanneryWaterWorks } from "@/city-editor/generators/vector/generation/tanneryWaterWorks";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
@@ -115,10 +119,12 @@ export function addFeatureSurfaces({
     // A feature's own earthworks (a castle's motte and ditch) are drawn by the ground itself: its flat surfaces, laid
     // over a mound or into a ditch, would only fight the ground there (natural relief §7.1).
     const earthworks = (doc.environment?.relief?.earthworks ?? []).some(w => w.ownerId === feature.id);
+    const groundPolygons =
+      feature.kind === "castle" ? integratedCastleGround(doc, feature.id, feature.boundary) : [feature.boundary];
     add({
       id: feature.id,
       kind: "feature",
-      polygons: [feature.boundary],
+      polygons: groundPolygons,
       color,
       heightMeters: 0,
       elevationMeters: 0.015,
@@ -204,5 +210,30 @@ export function addFacilityPlinths(
         { low } = terrain.groundRange(ring);
       plinth(mill.id, ring, { floor, low });
     }
+  }
+}
+
+/**
+ * Clip an integrated castle's ground rectangle to the town wall and castle curtain (plus any town-side castle moat),
+ * so its moat margin does not protrude onto the field side of the town wall in 2D plan view.
+ */
+function integratedCastleGround(doc: VectorCityDocument, featureId: string, boundary: VectorPolygon): VectorPolygon[] {
+  const townWall = doc.paths["auto-wall"],
+    curtainPath = doc.paths[`${featureId}:curtain`],
+    settings = doc.generation?.settings;
+  if (!townWall || !curtainPath || !settings || pathIsClosed(curtainPath)) return [boundary];
+  try {
+    const fullCurtain: VectorPolygon = {
+        outer: offsetRing(boundary.outer, -castleCurtainInset(doc, settings, true, boundary.outer)),
+        holes: []
+      },
+      keep: VectorPolygon[] = [fullCurtain];
+    if (pathIsClosed(townWall)) keep.push({ outer: samplePath(townWall).map(s => s.point), holes: [] });
+    const moatPath = doc.paths[`${featureId}:moat`];
+    if (moatPath) keep.push(pathSurface(moatPath));
+    const clipped = regionBoolean([boundary], regionBoolean(keep, [], "union"), "intersection");
+    return clipped.length ? clipped : [boundary];
+  } catch {
+    return [boundary];
   }
 }

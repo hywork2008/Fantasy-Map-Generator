@@ -6,7 +6,7 @@ import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { castleOutpostProblems } from "@/city-editor/generators/vector/generation/castleOutposts";
 import { castleTierProblems } from "@/city-editor/generators/vector/generation/castleTiers";
-import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
   regionBoolean,
@@ -307,9 +307,16 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         historicalPeriodIndex(doc.context.historicalPeriod) < historicalPeriodIndex("ageOfExploration")
       )
         throw Error();
+      // Kept in sync with TOWN_MOAT_ID in generation/townMoat.ts to avoid a validation/editing import cycle.
+      const castleCurtain = f.kind === "castle" ? doc.paths[`${f.id}:curtain`] : undefined;
+      const integratedCastle = !!castleCurtain && !pathIsClosed(castleCurtain);
       const foreignWater = allVectorWater({
         ...doc,
-        paths: Object.fromEntries(Object.entries(doc.paths).filter(([id]) => !f.pathIds.includes(id)))
+        paths: Object.fromEntries(
+          Object.entries(doc.paths).filter(
+            ([pathId]) => !f.pathIds.includes(pathId) && !(integratedCastle && pathId === "auto-moat")
+          )
+        )
       });
       if (regionsOverlap([f.boundary], foreignWater, 1e-5)) throw Error();
       if (

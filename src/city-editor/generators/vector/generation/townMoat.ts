@@ -2,8 +2,11 @@ import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
 import { distance, unit, widthAt } from "@/city-editor/generators/vector/geometry/network";
+import { offsetSimpleRing } from "@/city-editor/generators/vector/geometry/regions";
 import { compactRing, offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 
@@ -27,7 +30,8 @@ export function addTownMoat(
       .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 1e-6),
     ring = compactRing(distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled, 0.05),
     half = TOWN_MOAT_WIDTH_METERS / 2,
-    line = offsetRing(ring, Math.max(wall.width.leftMeters, wall.width.rightMeters) + MOAT_BERM_METERS + half);
+    moatOffset = Math.max(wall.width.leftMeters, wall.width.rightMeters) + MOAT_BERM_METERS + half,
+    line = outerMoatLine(ring, moatOffset);
   doc.paths[TOWN_MOAT_ID] = {
     id: TOWN_MOAT_ID,
     revision: 0,
@@ -68,4 +72,17 @@ export function addTownMoat(
       };
     }
   return doc;
+}
+
+/** Offset the wall ring outward for the moat, falling back to Clipper round-offset when short castle-junction steps fold. */
+function outerMoatLine(ring: Point[], meters: number): Point[] {
+  try {
+    return offsetRing(ring, meters);
+  } catch {
+    const offset = offsetSimpleRing(ring, meters);
+    if (!offset) throw new Error("offset-split");
+    const rounded = compactRing(offset, 0.5);
+    if (!simpleContour(rounded, true)) throw new Error("offset-split");
+    return rounded;
+  }
 }

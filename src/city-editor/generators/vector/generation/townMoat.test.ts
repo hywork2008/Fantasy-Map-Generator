@@ -4,6 +4,7 @@ import { defaultPopulationSettings } from "@/city-editor/generators/populationPl
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { TOWN_MOAT_ID } from "./townMoat";
@@ -53,5 +54,41 @@ describe("meshless town moat from the mesh editor's settings (feature parity P4c
     const { skeleton } = city("m59");
     expect(skeleton.document.paths[TOWN_MOAT_ID]).toBeUndefined();
     expect(skeleton.document.generation!.diagnostics.map(d => d.code)).toContain("town-moat-unplaced");
+  });
+
+  it("keeps a town moat around an organic walled city with an inner-wall castle", () => {
+    const seed = "audit-city-02",
+      settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: "highMedieval" as const,
+        wallShape: "organic" as const,
+        population: defaultPopulationSettings(4000),
+        moats: { town: true, castle: true },
+        config: {
+          ...defaultGenerationSettings().config,
+          coast: "none" as const,
+          rivers: [],
+          features: {
+            ...defaultGenerationSettings().config.features,
+            walls: true,
+            citadel: true,
+            plaza: true,
+            temple: true
+          }
+        }
+      },
+      wall = vectorWallChoice(settings, seed, "highMedieval"),
+      skeleton = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed,
+        ...wall
+      }).document;
+    expect(skeleton.paths[TOWN_MOAT_ID]).toBeDefined();
+    expect(skeleton.environment?.features[CASTLE_FEATURE_ID]).toBeDefined();
+    expect(
+      Object.values(skeleton.connections.bridges).filter(b => b.riverAnchor?.pathId === TOWN_MOAT_ID).length
+    ).toBeGreaterThan(0);
+    expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("town-moat-unplaced");
+    expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("castle-unplaced");
   });
 });

@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
@@ -50,5 +53,24 @@ describe("one adopted geometry contract", () => {
     expect(box.min.y).toBeGreaterThanOrEqual(WATER_Y - LAND_Y - 0.02);
     expect(box.max.y).toBeGreaterThan(6);
     scene.dispose();
+  });
+  it("clips an integrated castle's ground surface to the town wall and curtain", () => {
+    const doc = generateVectorSkeleton(
+      syntheticVectorInput("castle-clip", 220, false, false, [], 2.5, "straight", 1600),
+      {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "castle-clip",
+        wall: "organic",
+        castle: { position: "auto", size: "small", placementMode: "inner-wall", moat: true }
+      }
+    ).document;
+    const castle = doc.environment?.features[CASTLE_FEATURE_ID];
+    expect(castle).toBeDefined();
+    const data = vectorRenderData(doc, "regions");
+    const ground = data.surfaces.find(s => s.id === CASTLE_FEATURE_ID && s.pieceRole === "ground")!;
+    const rawArea = Math.abs(regionArea(castle!.boundary));
+    const drawnArea = ground.polygons.reduce((sum, p) => sum + Math.abs(regionArea(p)), 0);
+    expect(drawnArea).toBeGreaterThan(0);
+    expect(drawnArea).toBeLessThan(rawArea);
   });
 });

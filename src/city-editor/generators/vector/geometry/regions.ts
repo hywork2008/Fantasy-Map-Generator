@@ -677,3 +677,23 @@ export function convexIntersection(subject: Point[], convex: Point[]): VectorPol
   // Counter-clockwise, as the kernel returns an outline.
   return [{ outer: polygonArea(points) > 0 ? points.reverse() : points, holes: [] }];
 }
+
+/**
+ * Offsets a simple closed ring outward by `meters` using Clipper round joins, so concave corners and short wall steps
+ * merge cleanly without self-intersection. Returns undefined when the offset does not produce a single outer ring.
+ */
+export function offsetSimpleRing(ring: Point[], meters: number): Point[] | undefined {
+  if (ring.length < 3 || !Number.isFinite(meters)) return undefined;
+  const SCALE = 1024;
+  const origSign = Math.sign(polygonArea(ring));
+  const path = ring.map(([x, y]) => ({ X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }));
+  if (!ClipperLib.Clipper.Orientation(path)) path.reverse();
+  const offset = new ClipperLib.ClipperOffset(2, 0.25 * SCALE);
+  offset.AddPath(path, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
+  const solution: ClipperTypes.Paths = [];
+  offset.Execute(solution, meters * SCALE);
+  if (solution.length !== 1 || solution[0].length < 3) return undefined;
+  const out: Point[] = solution[0].map(p => [p.X / SCALE, p.Y / SCALE]);
+  if (origSign !== 0 && Math.sign(polygonArea(out)) !== origSign) out.reverse();
+  return out;
+}

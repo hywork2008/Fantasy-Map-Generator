@@ -11,6 +11,7 @@ import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { connectVectorAnchors, createVectorGate, networkId, rebuildRoadGraph } from "./editing/network";
 import { curveSource } from "./editing/paths";
 import { featureReservations } from "./environmentState";
+import { TOWN_MOAT_ID } from "./generation/townMoat";
 import { evaluateAnchor } from "./geometry/curves";
 import { nearestRoadAnchor } from "./geometry/network";
 import { containsRegion, regionArea, regionsExceed, regionsOverlap } from "./geometry/regions";
@@ -162,8 +163,15 @@ export function buildVectorFeature(
       .map(pathSurface)
   ];
   if (overlap([f.boundary], obstacles)) throw Error("feature-occupied");
-  const waters = allVectorWater(doc);
-  if (overlap([f.boundary], waters)) throw Error("feature-dry-site-required");
+  const waters = allVectorWater(doc),
+    dryWaters =
+      draft.integrated && doc.paths[TOWN_MOAT_ID]
+        ? allVectorWater({
+            ...doc,
+            paths: Object.fromEntries(Object.entries(doc.paths).filter(([pathId]) => pathId !== TOWN_MOAT_ID))
+          })
+        : waters;
+  if (overlap([f.boundary], dryWaters)) throw Error("feature-dry-site-required");
   const addPath = (name: string, role: VectorPath["role"], points: Point[], half: number, closed = false) => {
     const pathId = `${id}:${name}`;
     doc.paths[pathId] = {

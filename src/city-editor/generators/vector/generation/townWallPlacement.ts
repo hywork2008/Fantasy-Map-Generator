@@ -117,7 +117,7 @@ export function placeTownWall(
         if (outerClosed) next = setWallCircuit(next, id);
         if (isVectorWallShape(shape) || inner) extendApproachesThroughWall(next, id, center, settings, tried);
         // With a moat the straight run reaches past it, so its bridge stands on one straight piece of road.
-        squareWallCrossings(next, id, withMoat ? MOAT_BERM_METERS + TOWN_MOAT_WIDTH_METERS + 4 : undefined);
+        squareWallCrossings(next, id, withMoat ? MOAT_BERM_METERS + TOWN_MOAT_WIDTH_METERS + 10 : undefined);
         next = gateWall(next, id, settings);
         assertGatesApart(next, id);
         if (curtainGates) assertCurtainGates(next, id, settings, frame, { rotation, scale: outerScale });
