@@ -4,6 +4,7 @@ import { DEBUG, rn } from "@/extensions/hostUtils";
 import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { getContainerReuseCost } from "@/simulation/containerReuseSettings";
+import { getClothSaleHeadroom } from "../clothUse";
 import { laborPointsForLots } from "../craftDemandCalibration";
 import { hasViableFoodProcessingMargin } from "../foodProcessingEconomics";
 import { ensureContainerCirculation } from "../foodProcessingLedger";
@@ -408,6 +409,12 @@ export function planProductionDecision(
           laborPointsForLots(good.name, 1, Math.max(0, getWorldContext().populationRate ?? 0) || 1)
         );
         units = Math.min(fraction / perLot, state.remainingCalibratedLots.get(good.i) ?? Infinity);
+        // Cloth woven for sale only: what a town's tailors need is planned under the garment's own goal.
+        const room =
+          getClothSaleHeadroom(state.market, good, state.inventory[good.i] || 0) +
+          (state.orderedCalibratedLots.get(good.i) ?? 0);
+        if (room <= 0) constraints?.add("excessStock");
+        units = Math.min(units, room);
       }
       if (HOUSEHOLD_GARMENT_NAMES.has(good.name))
         units = Math.min(
