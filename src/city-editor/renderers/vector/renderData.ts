@@ -15,6 +15,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { resolveBlockGroundStyle } from "./blockTextures";
 import { drawnBridge } from "./bridgeSpan";
 import { placeCastleWorks } from "./castleSurfaces";
 import { vectorCommerceSurfaces } from "./commerce";
@@ -125,22 +126,19 @@ export function vectorRenderData(
     ["regions", "blocksAndLanes", "facilities", "housing"].includes(stage) &&
     doc.generation?.inputRevision === doc.revision
   )
-    for (const b of urban && stage === "regions" ? urban.baseGeneration.blocks : doc.generation.blocks)
+    for (const b of urban && stage === "regions" ? urban.baseGeneration.blocks : doc.generation.blocks) {
+      const district = urban && stage !== "regions" ? urban.districts.find(d => d.id === b.id) : undefined;
+      const ground = resolveBlockGroundStyle(doc, b, district);
       add({
         id: b.id,
         kind: "block",
         polygons: [b],
-        color:
-          urban && stage !== "regions"
-            ? { commerce: "#ddd0a6", craft: "#d5c2ab", hazard: "#c9b6b0", river: "#b9cec7", residential: "#d5d1a9" }[
-                urban.districts.find(d => d.id === b.id)?.use ?? "residential"
-              ]
-            : b.reachable
-              ? "#d5d1a9"
-              : "#d9c9b9",
+        color: ground.fallbackColor,
+        pieceRole: ground.pieceRole,
         heightMeters: 0,
         elevationMeters: 0.01
       });
+    }
   for (const p of paths.filter(p => p.role === "road"))
     add({
       id: p.id,

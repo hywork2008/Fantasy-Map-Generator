@@ -7,7 +7,12 @@ import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "@/c
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { gateOpening } from "@/city-editor/generators/vector/geometry/network";
-import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import {
+  containsRegion,
+  offsetSimpleRing,
+  regionArea,
+  regionBoolean
+} from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -124,6 +129,10 @@ export const OPEN_SEAM_METERS = 2;
 const ROAD_FRONTAGE_METERS = 8;
 /** Half the width of the roadside ribbon land either side of its approach: one row of lots each side. */
 const RIBBON_HALF_METERS = 28;
+/** Clearance kept from natural river banks so extramural ribbons stay off floodplains. */
+const RIVER_FLOODPLAIN_BUFFER_METERS = 14;
+/** Minimum ribbon run before a natural river crossing needed to truncate the ribbon on the near bank. */
+const MIN_BEFORE_RIVER_METERS = 30;
 /** Dwellings a built-up roadside strip of one row each side holds per metre of road (gate-ribbon plan W0: street
  * blocks hold 0.017 dwellings per m², about 50 m² of blocks per metre of road). Provisional until measured on the
  * strips themselves. */
@@ -431,12 +440,15 @@ export function vectorRibbonShortfall(
   const perM2 = INTERIOR_DWELLINGS_PER_M2 * (storeys / 2.25) * lotOccupancy,
     required = site.descriptor?.burg.dwellings ?? getUrbanDwellings(doc.context.targetPopulation ?? 0),
     // The outskirts facilities stand beyond the wall whatever the interior holds; their land is counted as the
-    // dwellings it would take on the roadside. Riverside works (tanneries, dyers) go to the strips below the town.
-    works = Math.ceil(facilities.outskirtsM2 * perM2),
+    // dwellings it would take on the roadside. Core facilities that spill beyond a tight walled interior also take
+    // roadside land so housing keeps its budget. Riverside works (tanneries, dyers) go to the strips below the town.
+    interiorFreeM2 = vectorInteriorFreeM2(doc, outskirts),
+    spilledCoreM2 = Math.max(0, facilities.coreM2 - interiorFreeM2),
+    works = Math.ceil((facilities.outskirtsM2 + spilledCoreM2) * perM2),
     riverside = Math.ceil(facilities.riversideM2 * perM2),
     // Burgage plots take their yards with them: the interior holds that many times fewer houses (`burgageLandFactor`).
     interiorAt = (perStorey: number) =>
-      (Math.max(0, vectorInteriorFreeM2(doc, outskirts) - facilities.coreM2) * perStorey * 0.9) /
+      (Math.max(0, interiorFreeM2 - facilities.coreM2) * perStorey * 0.9) /
       burgageLandFactor(doc.context.requestedSettings ?? {});
   if (profile) {
     // A town that grows by its growth plan (P9e-2) builds its outside budget beyond its land first, then fills its
@@ -570,9 +582,18 @@ export function raiseVectorRibbonLand(
     clean = takers.filter(b => !nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES))),
     banks = below.length ? below : clean.length ? clean : takers;
   const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
-  /** Land no strip takes: the water, the reserved features, and the town's own land with its glacis or seam. */
+  // Natural river floodplain clearance so extramural ribbons stop clear of flood-prone banks (artificial moats aside).
+  const riverFloodplains: VectorPolygon[] = Object.values(doc.paths)
+    .filter(p => p.role === "river" && !p.id.includes("moat"))
+    .flatMap(p => {
+      const surface = pathSurface(p);
+      const buffered = offsetSimpleRing(surface.outer, RIVER_FLOODPLAIN_BUFFER_METERS);
+      return [buffered ? { outer: buffered, holes: [] } : surface];
+    });
+  /** Land no strip takes: the water, river floodplains, the reserved features, and the town's own land with its glacis or seam. */
   const obstacles: VectorPolygon[] = [
     ...allVectorWater(doc),
+    ...riverFloodplains,
     ...featureReservations(doc),
     ...(open
       ? // An open town's strips stand a seam apart from its own land, so its street blocks keep their outlines.
@@ -666,6 +687,14 @@ export function raiseVectorRibbonLand(
     let run = line.slice(first, last + 1),
       wanted = planned;
     const from = (i: number) => along[first + i] - along[first];
+    // Stop the ribbon before a natural river floodplain when enough room already exists on the town side,
+    // so suburbs do not leap across the river into disconnected strips on the far bank.
+    if (riverFloodplains.length) {
+      const crossIdx = run.findIndex(pt => containsRegion(riverFloodplains, pt));
+      if (crossIdx >= 2 && from(crossIdx - 1) >= MIN_BEFORE_RIVER_METERS) {
+        run = run.slice(0, crossIdx);
+      }
+    }
     /** Land a growing approach's dwellings lack on the strip the frame and the water leave it, in m². */
     let landShort: number | undefined;
     if (growth) {

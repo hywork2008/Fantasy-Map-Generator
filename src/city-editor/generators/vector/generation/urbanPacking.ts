@@ -40,8 +40,14 @@ export const polygonBounds = (p: VectorPolygon) => ({
   maxY: Math.max(...p.outer.map(p => p[1]))
 });
 export function waterDistance(doc: VectorCityDocument, polygons: VectorPolygon[]): number {
+  const natural = allVectorWater({
+    ...doc,
+    paths: Object.fromEntries(
+      Object.entries(doc.paths).filter(([, p]) => !(p.role === "river" && p.id.includes("moat")))
+    )
+  });
   let result = Infinity;
-  for (const water of allVectorWater(doc))
+  for (const water of natural)
     for (const ring of [water.outer, ...water.holes])
       for (let i = 0; i < ring.length; i++)
         for (const p of polygons.flatMap(p => p.outer))

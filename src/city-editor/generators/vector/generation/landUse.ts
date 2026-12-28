@@ -214,7 +214,7 @@ export function raiseVectorLandUse(
       .filter(p => p.role === "road")
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
     rivers = Object.values(doc.paths)
-      .filter(p => p.role === "river" && p.id !== "town-moat")
+      .filter(p => p.role === "river" && !p.id.includes("moat"))
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
     zones = new Map<VectorLandUseKind, VectorPolygon[]>();
   // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).

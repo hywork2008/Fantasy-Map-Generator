@@ -316,4 +316,33 @@ describe("an open town's wards and shanty (feature parity P9e-4)", () => {
     expect(Math.max(0, ...nearPassageOutside)).toBeLessThan(12);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
+
+  it("keeps extramural ribbon strips off natural river floodplains and leaves artificial moats out of meadows", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(4000) };
+    settings.config = {
+      ...settings.config,
+      coast: "none",
+      rivers: ["beside"],
+      features: { ...settings.config.features, walls: true, citadel: true, plaza: true, temple: true }
+    };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 250, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "ribbon-river", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "ribbon-river", input.context.historicalPeriod ?? "lateMedieval"),
+      skeleton = generateVectorSkeleton(input, {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: "ribbon-river",
+        ...wall
+      }).document,
+      city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 4000, lotOccupancy: 1 }),
+      river = Object.values(city.paths).find(p => p.role === "river" && !p.id.includes("moat"))!;
+    expect(river).toBeDefined();
+    const riverLine = samplePath(river).map(s => s.point);
+    const halfW = river.width.leftMeters;
+    const outsideDistricts = city.urban!.districts.filter(d => !d.inside);
+    // Extramural suburb blocks must stay well clear of the river channel (floodplain buffer).
+    for (const d of outsideDistricts) {
+      const c = polygonCentroid(d.polygon.outer);
+      expect(nearestOnPolyline(c, riverLine).dist).toBeGreaterThanOrEqual(halfW + 10);
+    }
+  });
 });

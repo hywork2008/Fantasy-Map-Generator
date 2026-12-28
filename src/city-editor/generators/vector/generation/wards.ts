@@ -143,7 +143,7 @@ export function assignVectorWards(
         ),
       economy: site?.descriptor?.economy,
       rivers: Object.values(doc.paths)
-        .filter(p => p.role === "river" && p.id !== "town-moat")
+        .filter(p => p.role === "river" && !p.id.includes("moat"))
         .map(p => samplePath(p).map(q => q.point))
     });
     // A park at the edge would lie bare among the fields there: it changes places with a craftsmen's block the town

@@ -9,6 +9,7 @@ import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { TOWN_MOAT_ID } from "./townMoat";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
+import { waterDistance } from "./urbanPacking";
 import { vectorWallChoice } from "./wallShape";
 
 const frame = { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 };
@@ -90,5 +91,7 @@ describe("meshless town moat from the mesh editor's settings (feature parity P4c
     ).toBeGreaterThan(0);
     expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("town-moat-unplaced");
     expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("castle-unplaced");
+    // Artificial town and castle moats are not treated as natural river water for district classification.
+    expect(waterDistance(skeleton, skeleton.site!.domain)).toBe(Infinity);
   });
 });
