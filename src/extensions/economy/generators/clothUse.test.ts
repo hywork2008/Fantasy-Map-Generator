@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getClothSaleHeadroom, isClothUse, recordClothUse, takeMeanClothUse } from "./clothUse";
+import { closeStockLimitedUse, getStockRoom, isCountedUse, recordClothUse, takeMeanClothUse } from "./clothUse";
 import type { GoodFlowRecord } from "./goodFlowTypes";
 import type { Market } from "./marketTypes";
 
@@ -15,13 +15,13 @@ const flow = (over: Partial<GoodFlowRecord>): GoodFlowRecord => ({
 
 describe("clothUse", () => {
   it("counts what the market's cloth is used for, not cloth sent away or woven and sewn at home", () => {
-    expect(isClothUse("Linen", flow({}))).toBe(true);
-    expect(isClothUse("Linen", flow({ category: "funeral" }))).toBe(true);
-    expect(isClothUse("Linen", flow({ direction: "transfer", category: "burgShelfUse" }))).toBe(false);
-    expect(isClothUse("Linen", flow({ offMarket: true }))).toBe(false);
-    expect(isClothUse("Linen", flow({ category: "exportDeparture" }))).toBe(false);
-    expect(isClothUse("Linen", flow({ direction: "source", category: "burgCraft" }))).toBe(false);
-    expect(isClothUse("Linen Garments", flow({}))).toBe(false);
+    expect(isCountedUse("Linen", flow({}))).toBe(true);
+    expect(isCountedUse("Linen", flow({ category: "funeral" }))).toBe(true);
+    expect(isCountedUse("Linen", flow({ direction: "transfer", category: "burgShelfUse" }))).toBe(false);
+    expect(isCountedUse("Linen", flow({ offMarket: true }))).toBe(false);
+    expect(isCountedUse("Linen", flow({ category: "exportDeparture" }))).toBe(false);
+    expect(isCountedUse("Linen", flow({ direction: "source", category: "burgCraft" }))).toBe(false);
+    expect(isCountedUse("Linen Garments", flow({}))).toBe(false);
   });
 
   it("prices from the mean of the last twelve months, so one empty month does not end the demand", () => {
@@ -39,12 +39,27 @@ describe("clothUse", () => {
   it("leaves weavers three months of the market's use, less what is in stock", () => {
     const market = (past: number[], stock: number) =>
       ({ i: 1, goods: { 1: { stock } }, clothUse: { 1: { month: 0, past } } }) as unknown as Market;
-    expect(getClothSaleHeadroom(market([6, 2], 5), LINEN, 1)).toBe(6);
-    expect(getClothSaleHeadroom(market([6, 2], 500), LINEN, 0)).toBe(0);
+    expect(getStockRoom(market([6, 2], 5), LINEN, 1)).toBe(6);
+    expect(getStockRoom(market([6, 2], 500), LINEN, 0)).toBe(0);
     // A market that used none can still be woven a little for.
-    expect(getClothSaleHeadroom(market([0, 0], 0), LINEN, 0)).toBe(3);
+    expect(getStockRoom(market([0, 0], 0), LINEN, 0)).toBe(3);
     // No limit before a month of use is known, nor for the other cloths.
-    expect(getClothSaleHeadroom(market([], 500), LINEN, 0)).toBe(Number.POSITIVE_INFINITY);
-    expect(getClothSaleHeadroom(market([6], 500), { i: 1, name: "Ramie Cloth" }, 0)).toBe(Number.POSITIVE_INFINITY);
+    expect(getStockRoom(market([], 500), LINEN, 0)).toBe(Number.POSITIVE_INFINITY);
+    expect(getStockRoom(market([6], 500), { i: 1, name: "Ramie Cloth" }, 0)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("bounds woad, timber and volcanic ash by their use, what other markets take of them included", () => {
+    const WOAD = { i: 1, name: "Woad" };
+    expect(isCountedUse("Woad", flow({ category: "exportDeparture" }))).toBe(true);
+    expect(isCountedUse("Woad", flow({ category: "navyExport" }))).toBe(false);
+    expect(isCountedUse("Madder", flow({}))).toBe(false);
+    const market = { i: 1, goods: { 1: { stock: 4 } } } as unknown as Market;
+    closeStockLimitedUse(market, [WOAD, { i: 2, name: "Madder" }]);
+    expect(getStockRoom(market, WOAD, 0)).toBe(Number.POSITIVE_INFINITY);
+    recordClothUse(market, flow({}));
+    closeStockLimitedUse(market, [WOAD, { i: 2, name: "Madder" }]);
+    expect(getStockRoom(market, WOAD, 0)).toBe(14);
+    expect(market.clothUse?.[2]).toBeUndefined();
+    expect(getStockRoom({ ...market, clothUse: { 1: { month: 0, past: [0] } } }, { i: 1, name: "Timber" }, 0)).toBe(8);
   });
 });

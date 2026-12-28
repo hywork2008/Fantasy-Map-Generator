@@ -15,7 +15,7 @@
 
 import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
-import { isClothUse, recordClothUse } from "./clothUse";
+import { isCountedUse, recordClothUse } from "./clothUse";
 import { recordGlassDraw } from "./forestGlasshouseLedger";
 import { recordTarDraw } from "./forestTarKilnLedger";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
@@ -296,7 +296,7 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
       use[good.i] = (use[good.i] ?? 0) + flow.units;
     }
   }
-  if (good && flow.marketId !== undefined && isClothUse(good.name, flow)) {
+  if (good && flow.marketId !== undefined && isCountedUse(good.name, flow)) {
     const market = findById(getMarkets(), flow.marketId);
     if (market) recordClothUse(market, flow);
   }

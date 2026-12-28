@@ -6,6 +6,7 @@ import {
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "../accounts";
+import { getStockRoom } from "../clothUse";
 import { getMarketPriceLevel } from "../currencySufficiency";
 import type { FaunaCohorts } from "../faunaPopulationTypes";
 import { isOrchardDrink } from "../foodLots";
@@ -233,11 +234,13 @@ export class RuralIntake {
       const dealer = good.name === "Wool" ? (this.woolDealerRoom.get(market.i) ?? 0) : 0;
       bought = Math.min(offered, room + dealer);
       if (dealer > 0) this.woolDealerRoom.set(market.i, Math.max(0, dealer - Math.max(0, bought - room)));
-      if (bought < offered) {
-        market.unsoldRuralGoods ??= {};
-        market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
-        recordAnnualUnsold(market, good.i, offered - bought);
-      }
+    }
+    // Whatever its price: woad's does not follow its stock, and stood over the value on a century of it.
+    bought = Math.min(bought, getStockRoom(market, good, 0));
+    if (bought < offered) {
+      market.unsoldRuralGoods ??= {};
+      market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - bought, 4);
+      recordAnnualUnsold(market, good.i, offered - bought);
     }
     if (!(bought > 0)) return 0;
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought

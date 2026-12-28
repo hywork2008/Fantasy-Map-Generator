@@ -8,6 +8,7 @@ import {
   getWorldContext,
   setVolcanicOperations
 } from "@/extensions/economy/economyContext";
+import { getStockRoom } from "./clothUse";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
@@ -44,6 +45,12 @@ export interface VolcanicSiteCandidate {
  */
 export function getVolcanicRequiredWorkers(candidate: Pick<VolcanicSiteCandidate, "ashNeighborCount">): number {
   return REQUIRED_WORKERS_BASE + candidate.ashNeighborCount * REQUIRED_WORKERS_PER_NEIGHBOR;
+}
+
+/** Ash a month a site digs with the crew it has. */
+function getFullMonthlyAsh(operation: Pick<VolcanicOperation, "volcanicWorkers" | "ashNeighborCount">): number {
+  const extractionFactor = Math.max(0, Math.min(1, operation.volcanicWorkers / getVolcanicRequiredWorkers(operation)));
+  return (BASE_ANNUAL_ASH_TONS_PER_WORKER * operation.volcanicWorkers * extractionFactor) / 12;
 }
 
 /**
@@ -129,12 +136,31 @@ export class VolcanicOperationsModule {
     setVolcanicOperations([]);
   }
 
+  /** Share of a full month's ash the works of each market dig: no more than its stock has room for (clothUse.ts). */
+  private getAshShares(ashGood: { i: number; name: string }): Map<number, number> {
+    const fullByMarket = new Map<number, number>();
+    for (const operation of getVolcanicOperations())
+      if (operation.active)
+        fullByMarket.set(
+          operation.marketId,
+          (fullByMarket.get(operation.marketId) ?? 0) + getFullMonthlyAsh(operation)
+        );
+    const shares = new Map<number, number>();
+    for (const [marketId, full] of fullByMarket) {
+      const market = Markets.get(marketId);
+      if (market && full > 0) shares.set(marketId, Math.min(1, getStockRoom(market, ashGood, 0) / full));
+    }
+    return shares;
+  }
+
   /** Settles one Economy production month into market stock, mirroring QuarryOperations.produceMonth(). */
   produceMonth(): void {
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
     const ashGood = goodsByName.get("volcanic ash");
     const sulfurGood = goodsByName.get("sulfur");
     const obsidianGood = goodsByName.get("obsidian");
+
+    const ashShares = ashGood ? this.getAshShares(ashGood) : new Map<number, number>();
 
     for (const operation of getVolcanicOperations()) {
       if (!operation.active) continue;
@@ -144,7 +170,7 @@ export class VolcanicOperationsModule {
       let outputValue = 0;
 
       if (ashGood && isGoodEnabled(ashGood)) {
-        const monthlyAsh = (BASE_ANNUAL_ASH_TONS_PER_WORKER * operation.volcanicWorkers * extractionFactor) / 12;
+        const monthlyAsh = getFullMonthlyAsh(operation) * (ashShares.get(operation.marketId) ?? 1);
         const supplied = Markets.addMineSupply(operation.marketId, ashGood.i, monthlyAsh);
         outputValue += getMarketValue(operation.marketId, ashGood.i, supplied, ashGood.value);
       }

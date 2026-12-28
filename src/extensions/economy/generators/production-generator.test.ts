@@ -1085,7 +1085,7 @@ describe("linen clothing preparation", () => {
       icon: "",
       color: ""
     });
-    const goods = [good(1, "Matchlock"), good(2, "Artillery"), good(3, "Instruments")];
+    const goods = [good(1, "Matchlock"), good(2, "Artillery"), good(3, "Instruments"), good(4, "Sword")];
     setGoods(goods);
     Goods.sync();
     setMarkets([{ i: 1, centerBurgId: 1, goods: {}, merchantOrderLots: { 1: 4 } }] as never);
@@ -1105,6 +1105,53 @@ describe("linen clothing preparation", () => {
     expect(remainingCalibratedLots.get(1)).toBeCloseTo(2, 6); // Half the market's town people, half its merchants' order.
     expect(remainingCalibratedLots.get(2)).toBe(0);
     expect(remainingCalibratedLots.has(3)).toBe(false);
+    expect(remainingCalibratedLots.get(4)).toBe(0); // Nobody buys single arms (medievalArmourContracts.ts).
+  });
+
+  it("weaves linen for sale up to the room in the market's stock, but all a garment needs", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    const flax = { ...Goods.getDefaultGood("Flax")!, i: 1 };
+    const linen = { ...Goods.getDefaultGood("Linen")!, i: 2, recipes: [{ 1: 10 }] };
+    setGoods([flax, linen]);
+    Goods.sync();
+    const make = (goalGoodId: number): number => {
+      const burg = { i: 1, cell: 0, market: 1, population: 10, treasury: 1000 };
+      worldContext.pack.burgs = [burg as Burg];
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "",
+        goods: { 1: { stock: 0, price: 0.3 }, 2: { stock: 4, price: 18 } },
+        clothUse: { 2: { month: 0, past: [2] } }
+      };
+      setMarkets([market]);
+      const state = {
+        burg,
+        market,
+        inventory: [0, 1000],
+        demandCoverage: [],
+        records: [] as ProductionRecord[],
+        ingredientCosts: 0,
+        productionDiagnostics: { rows: [], steps: 0, maxSteps: 0 } as ProductionCycleDiagnostic,
+        smithingProgramByGood: new Map<string, never>(),
+        strategicLaborMarket: undefined,
+        strategicDemandByGood: new Map<number, never>(),
+        orderedCalibratedLots: new Map<number, number>()
+      };
+      const action = {
+        good: linen,
+        ingredients: [{ goodId: 1, amount: 10 }],
+        byproducts: [],
+        maxYield: 100,
+        ingredientCostPerUnit: 0,
+        smithingProgram: null
+      };
+      const decision = { action, candidates: [] as [], goalGoodId, laborProductivity: 1 };
+      const planner = new ProductionModule() as unknown as ManufactureHarness;
+      return planner.executeManufacture(state, { demandCoverageByGood: [] }, decision, 1).yieldLots;
+    };
+    expect(make(2)).toBeCloseTo(2, 8); // Three months of a use of 2, less the 4 in stock.
+    expect(make(3)).toBeGreaterThan(2);
   });
 
   it("shares the basic clothing production ceiling without touching luxury apparel", () => {

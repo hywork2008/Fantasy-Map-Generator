@@ -3,7 +3,7 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getWoolBarterExportDemand } from "../byproductExport";
-import { takeMeanClothUse } from "../clothUse";
+import { closeStockLimitedUse, takeMeanClothUse } from "../clothUse";
 import { getGoodDemandCalibration } from "../craftDemandCalibration";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "../currencySufficiency";
 import { isOrchardDrink } from "../foodLots";
@@ -202,6 +202,7 @@ export function initializeMarketPrices(network: MarketNetwork): void {
     market.mineralExports = {};
     market.rawGoodDemand = {};
     market.ruralPriceTerms = {};
+    closeStockLimitedUse(market, goods);
 
     // First pass: raw goods - price from demand/supply ratio
     for (const good of goods) {

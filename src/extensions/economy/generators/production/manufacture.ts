@@ -57,6 +57,7 @@ import { getDrinkContainerUse, withNewContainers } from "./drinkContainers";
 import { recordBurgShelf } from "./householdPurchases";
 import { manufactureCapObserver } from "./productionObservers";
 import type { BurgProductionState, ProductionDecision, ProductionIndex } from "./productionTypes";
+import { getStockLimitedLots } from "./stockLimitedLots";
 
 /** State-scoped technology availability for otherwise globally registered manufactured goods. */
 export function isGoodManufacturableInState(good: Pick<Good, "name" | "requiredTechnology">, stateId: number): boolean {
@@ -155,6 +156,8 @@ export function executeManufacture(
       getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory))
     );
   }
+  // Made for its own sake only: what a town makes on the way to another good is bounded by that good.
+  if (decision.goalGoodId === good.i) actualYield = Math.min(actualYield, getStockLimitedLots(state, good));
   if (good.name === "Wool Blankets") {
     actualYield = Math.min(actualYield, getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0));
   }

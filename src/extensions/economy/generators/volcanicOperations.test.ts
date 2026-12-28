@@ -126,6 +126,20 @@ describe("VolcanicOperationsModule", () => {
     expect(marketGoods[3].stock).toBeGreaterThan(0); // Obsidian
   });
 
+  it("digs no more Ash than its market's stock has room for, and the Sulfur as before", () => {
+    setUpWorld([1, 2, 3, 4]);
+    setMineralGeologicalProvinces([{ i: 1, kind: "volcanic", cells: [1, 2, 3] }]);
+    VolcanicOperations.generate();
+    VolcanicOperations.produceMonth();
+    const market = getMarkets()[0];
+    const sulfur = market.goods[2].stock;
+    market.clothUse = { 1: { month: 0, past: [2] } };
+    market.goods[1].stock = 5;
+    VolcanicOperations.produceMonth();
+    expect(market.goods[1].stock).toBeCloseTo(6, 6); // Three months of a use of 2.
+    expect(market.goods[2].stock).toBeCloseTo(sulfur * 2, 6);
+  });
+
   it("supplies no Sulfur/Obsidian when the site's ring is entirely the fertile volcanicSoil flank", () => {
     // Neighbor 3 (volcanicSoil) only — no lavaField/volcanicBarrens core in range.
     setUpWorld([3]);

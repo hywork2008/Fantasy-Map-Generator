@@ -1440,6 +1440,24 @@ describe("MarketsModule", () => {
       }
     });
 
+    it("buys woad only up to months of its use, though its price stands over its value", () => {
+      const woad = { i: 1, name: "Woad", tags: ["dye", "perennialCrop"], value: 4, unit: "bag", icon: "", color: "" };
+      setGoods([woad]);
+      Goods.sync();
+      const market: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 1: { stock: 10, price: 5 } },
+        rawGoodDemand: { 1: 7 },
+        clothUse: { 1: { month: 0, past: [6, 2] } }
+      };
+      setMarkets([market]);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      expect(marketsModule.ruralIntake["buyRuralGood"](market, woad, market.goods[1], 300)).toBeCloseTo(2, 6);
+      expect(market.unsoldRuralGoods?.[1]).toBeCloseTo(298, 4);
+    });
+
     it("runGlobalTrade() should skip low-value trades beyond their value-density day limit", () => {
       const market1: Market = {
         i: 1,

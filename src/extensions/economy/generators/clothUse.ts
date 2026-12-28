@@ -1,5 +1,6 @@
 /**
- * What each market really uses of its cloths, for their price (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A3).
+ * What each market really uses of its cloths, for their price (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A3),
+ * and of the goods whose makers stop at that use (STOCK_LIMITED_GOODS).
  * The per-head factors asked the cloth of the clothes a town would wear if its tailors made them all, three to six
  * times what the tailors, the funerals and the lords took, so the price stayed up over a growing stock. The mean of
  * the last twelve months rather than the last month's use: a market out of cloth uses none, and a price that followed
@@ -11,23 +12,33 @@ import type { Market } from "./marketTypes";
 
 const CLOTH_USE_MONTHS = 12;
 
-/** Sinks that are not a use of the cloth in this market. */
-const NOT_USED_HERE: ReadonlySet<string> = new Set([
-  "exportDeparture",
-  "navyExport",
-  "stapleExport",
-  "spoilage",
-  "theft"
+/**
+ * Goods made or bought in only up to months of the market's use, with the units a month a market is taken to use at
+ * the least, so that the work can start again where the shelves were bare. Each had piled up for years:
+ * - Linen: its floor is the cloth of all the linen the towns wear, many times what is bought, so the reserve counted in
+ *   months of that floor never stopped the weavers (docs/analytics/linen-value-1300-20261228.md §7).
+ * - Timber, Woad, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
+ *   takes three beams at once and a dam two, hence Timber's larger least use.
+ */
+const STOCK_LIMITED_GOODS: ReadonlyMap<string, number> = new Map([
+  ["Linen", 1],
+  ["Timber", 4],
+  ["Woad", 1],
+  ["Volcanic Ash", 1]
 ]);
 
+/** Sinks that are not a use of the good in this market. */
+const NOT_USED_HERE: ReadonlySet<string> = new Set(["navyExport", "stapleExport", "spoilage", "theft"]);
+
 /**
- * Whether a flow is some cloth used from the market's stock. Not what a town's workshops use off their own shelf: the
- * price weighs the use against the market's stock, and that cloth is in neither.
+ * Whether a flow is a counted good used from the market's stock. Not what a town's workshops use off their own shelf: the
+ * price weighs the use against the market's stock, and that cloth is in neither. Cloth sent to another market is no use
+ * for its price; of the other goods it is, since a volcano's market supplies the rest.
  */
-export function isClothUse(goodName: string, flow: GoodFlowRecord): boolean {
-  return (
-    SPUN_CLOTH_GOODS.has(goodName) && flow.direction === "sink" && !flow.offMarket && !NOT_USED_HERE.has(flow.category)
-  );
+export function isCountedUse(goodName: string, flow: GoodFlowRecord): boolean {
+  if (flow.direction !== "sink" || flow.offMarket || NOT_USED_HERE.has(flow.category)) return false;
+  if (SPUN_CLOTH_GOODS.has(goodName)) return flow.category !== "exportDeparture";
+  return STOCK_LIMITED_GOODS.has(goodName);
 }
 
 /** Adds a use to the month's. The market's first pricing opens the count, so that every month in it is whole. */
@@ -36,45 +47,49 @@ export function recordClothUse(market: Market, flow: GoodFlowRecord): void {
   if (use) use.month += flow.units;
 }
 
+/** Closes the month of a good's use and returns the months kept; undefined in a market's first pricing. */
+function closeUseMonth(market: Market, goodId: number): readonly number[] | undefined {
+  market.clothUse ??= {};
+  const use = market.clothUse[goodId];
+  if (!use) {
+    market.clothUse[goodId] = { month: 0, past: [] };
+    return undefined;
+  }
+  use.past = [...use.past, use.month].slice(-CLOTH_USE_MONTHS);
+  use.month = 0;
+  return use.past;
+}
+
+const mean = (months: readonly number[]): number => months.reduce((sum, units) => sum + units, 0) / months.length;
+
 /**
  * Closes the month of a cloth's use and returns the mean of the last twelve, for the monthly pricing; undefined for a
  * good that is no cloth and in a market's first pricing, before a month of use is known.
  */
 export function takeMeanClothUse(market: Market, good: { i: number; name: string }): number | undefined {
   if (!SPUN_CLOTH_GOODS.has(good.name)) return undefined;
-  market.clothUse ??= {};
-  const use = market.clothUse[good.i];
-  if (!use) {
-    market.clothUse[good.i] = { month: 0, past: [] };
-    return undefined;
-  }
-  use.past = [...use.past, use.month].slice(-CLOTH_USE_MONTHS);
-  use.month = 0;
-  return use.past.reduce((sum, units) => sum + units, 0) / use.past.length;
+  const past = closeUseMonth(market, good.i);
+  return past && mean(past);
+}
+
+/** Closes the month of the stock-limited goods that are no cloth: their use bounds their making, not their price. */
+export function closeStockLimitedUse(market: Market, goods: readonly { i: number; name: string }[]): void {
+  for (const good of goods)
+    if (STOCK_LIMITED_GOODS.has(good.name) && !SPUN_CLOTH_GOODS.has(good.name)) closeUseMonth(market, good.i);
 }
 
 /**
- * Cloths whose town weavers stop at the market's use. Linen's floor is the cloth of all the linen the towns wear, many
- * times what is bought, so the reserve counted in months of that floor never stopped them
- * (docs/analytics/linen-value-1300-20261228.md §7).
+ * Units of a good a market still has room for: CALIBRATED_RESERVE_MONTHS of its mean use, less its stock and the maker's
+ * own shelf. Infinity for other goods and before a month of use is known.
  */
-const WOVEN_TO_USE: ReadonlySet<string> = new Set(["Linen"]);
-
-/** Units a month a market is taken to use at the least, so that weaving can start again where the shelves were bare. */
-const MIN_MONTHLY_CLOTH_USE = 1;
-
-/**
- * Units of a cloth a town may still weave for sale: CALIBRATED_RESERVE_MONTHS of the market's mean use, less its stock
- * and the town's own shelf. Infinity for other goods and before a month of use is known.
- */
-export function getClothSaleHeadroom(
+export function getStockRoom(
   market: Pick<Market, "clothUse" | "goods">,
   good: { i: number; name: string },
   localInventory: number
 ): number {
-  const past = WOVEN_TO_USE.has(good.name) ? market.clothUse?.[good.i]?.past : undefined;
-  if (!past?.length) return Number.POSITIVE_INFINITY;
-  const monthlyUse = Math.max(MIN_MONTHLY_CLOTH_USE, past.reduce((sum, units) => sum + units, 0) / past.length);
+  const leastUse = STOCK_LIMITED_GOODS.get(good.name);
+  const past = leastUse === undefined ? undefined : market.clothUse?.[good.i]?.past;
+  if (leastUse === undefined || !past?.length) return Number.POSITIVE_INFINITY;
   const stock = Math.max(0, market.goods[good.i]?.stock ?? 0) + Math.max(0, localInventory);
-  return Math.max(0, monthlyUse * CALIBRATED_RESERVE_MONTHS - stock);
+  return Math.max(0, Math.max(leastUse, mean(past)) * CALIBRATED_RESERVE_MONTHS - stock);
 }

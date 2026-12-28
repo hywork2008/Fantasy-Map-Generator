@@ -7,6 +7,7 @@ import { CELL_FOOD_PRESERVATION_LABOR_SHARE } from "../cellFoodRescue";
 import { domainShare, laborPointsForLots } from "../craftDemandCalibration";
 import { laborPeople, peopleToPoints } from "../craftScale";
 import { getMarketPriceLevel } from "../currencySufficiency";
+import { isMadeToOrder } from "../firearmSupply";
 import {
   getMarketBuyerFactor,
   getRuralChandlerPeople,
@@ -419,6 +420,8 @@ export function runWorkerLoop(
       const priceLevel = state.market ? getMarketPriceLevel(state.market) : 1;
       const phase2Candidates = index.productiveGoods.filter(good => {
         if (skippedGoodIds.has(good.i)) return false;
+        // No order, no work: ranked, each of them would win a step only to make nothing.
+        if (isMadeToOrder(good.name) && (state.remainingCalibratedLots.get(good.i) ?? 1) <= 0.001) return false;
         // Suppress overproduction of uncalibrated manufactured goods sitting in surplus at depressed
         // prices (priceRatio <= 0.5 and stock >= 2), where the 0.25 markup floor would otherwise
         // keep Phase 2 manufacturing them forever.
