@@ -851,9 +851,9 @@ export const CATALOG_SLICE_4: GoodData[] = [
     tags: ["clothing"],
     icon: "good-garments",
     color: "#e5d9bd",
-    // Materials plus labour at the 1300 wage (multiple 5), the cost at 85% of the value, at today's tailoring
-    // (docs/plan/labor-per-good.md §10.19); was 165 (wage-multiple-1300.md §4).
-    value: 123,
+    // 12 bales of Linen (216) plus tailoring at the 1300 multiple-5 wage (8.54), at 85% of value
+    // (docs/plan/labor-per-good.md §10.19); was 123 before Linen was repriced to c.1300 levels.
+    value: 264,
     chance: 0,
     // 1,000 lighter wardrobes, 2.16 t after 10% cutting loss from twelve 200 kg bales.
     recipes: TEXTILE_RECIPES["Linen Garments"],

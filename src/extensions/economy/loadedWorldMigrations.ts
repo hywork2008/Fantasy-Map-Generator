@@ -28,6 +28,7 @@ import {
   migrateLeatherByproduct,
   migrateLeatherGoods,
   migrateLegacyOreIngotGoods,
+  migrateLinen1300Values,
   migrateLinenBale,
   migrateLinenGarmentGoods,
   migrateLiveAnimalTags,
@@ -226,6 +227,12 @@ const GOODS_CATALOG_STEPS_V7: readonly (() => boolean)[] = [
   migrateMeasuredCargoSlots
 ];
 
+/** Steps added after version 7. */
+const GOODS_CATALOG_STEPS_V8: readonly (() => boolean)[] = [
+  // docs/analytics/linen-value-1300-20261228.md: Linen and Linen Garments at c.1300 values, Aketon made of Cloth.
+  migrateLinen1300Values
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -257,7 +264,7 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 7,
+    version: 8,
     run: () => {
       const options = getWorldContext().options;
       // Every step so far brings an older European catalogue up to date, prices included; catalogues of another
@@ -272,23 +279,26 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
           GOODS_CATALOG_STEPS_V4,
           GOODS_CATALOG_STEPS_V5,
           GOODS_CATALOG_STEPS_V6,
-          GOODS_CATALOG_STEPS_V7
+          GOODS_CATALOG_STEPS_V7,
+          GOODS_CATALOG_STEPS_V8
         ]
           .slice(version - 1)
           .flat();
-      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 6)
-        ? after(6)
-        : isRepairAtVersion(options, "economy.goodsCatalog", 5)
-          ? after(5)
-          : isRepairAtVersion(options, "economy.goodsCatalog", 4)
-            ? after(4)
-            : isRepairAtVersion(options, "economy.goodsCatalog", 3)
-              ? after(3)
-              : isRepairAtVersion(options, "economy.goodsCatalog", 2)
-                ? after(2)
-                : isRepairAtVersion(options, "economy.goodsCatalog", 1)
-                  ? after(1)
-                  : [...GOODS_CATALOG_STEPS, ...after(1)];
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 7)
+        ? after(7)
+        : isRepairAtVersion(options, "economy.goodsCatalog", 6)
+          ? after(6)
+          : isRepairAtVersion(options, "economy.goodsCatalog", 5)
+            ? after(5)
+            : isRepairAtVersion(options, "economy.goodsCatalog", 4)
+              ? after(4)
+              : isRepairAtVersion(options, "economy.goodsCatalog", 3)
+                ? after(3)
+                : isRepairAtVersion(options, "economy.goodsCatalog", 2)
+                  ? after(2)
+                  : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+                    ? after(1)
+                    : [...GOODS_CATALOG_STEPS, ...after(1)];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;

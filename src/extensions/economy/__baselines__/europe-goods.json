@@ -6497,7 +6497,7 @@
     ],
     "icon": "good-linen",
     "color": "#f5f0e6",
-    "value": 8,
+    "value": 18,
     "chance": 0,
     "recipes": [
       {
@@ -9462,7 +9462,7 @@
     ],
     "icon": "good-garments",
     "color": "#e5d9bd",
-    "value": 123,
+    "value": 264,
     "chance": 0,
     "recipes": [
       {
@@ -10270,7 +10270,7 @@
     "chance": 0,
     "recipes": [
       {
-        "148": 0.0075,
+        "88": 0.000375,
         "149": 0.003
       }
     ],

@@ -512,6 +512,38 @@ export function migrateCostShareValues(): boolean {
   return applyValueChanges(COST_SHARE_VALUE_CHANGES);
 }
 
+/**
+ * Linen and Linen Garments raised toward the price by weight of an English chemise of 1313
+ * (docs/analytics/linen-value-1300-20261228.md): Linen 8 -> 18, Linen Garments 123 -> 264.
+ * Only values still at their former defaults change.
+ */
+export const LINEN_1300_VALUE_CHANGES: Readonly<Record<string, readonly [number, number]>> = {
+  Linen: [8, 18],
+  "Linen Garments": [123, 264]
+};
+
+/**
+ * Applies LINEN_1300_VALUE_CHANGES and switches Aketon's former default linen recipe
+ * (1.5 kg, dearer than the piece at the new value) to coarse common cloth (`Cloth`), keeping any user-edited recipe.
+ */
+export function migrateLinen1300Values(): boolean {
+  let changed = applyValueChanges(LINEN_1300_VALUE_CHANGES);
+  const goods = getGoods();
+  const aketon = goods.find(good => good.name === "Aketon");
+  const linen = goods.find(good => good.name === "Linen");
+  const cloth = goods.find(good => good.name === "Cloth");
+  const cotton = goods.find(good => good.name === "Cotton");
+  if (aketon?.recipes?.length === 1 && linen && cloth && cotton) {
+    const recipe = aketon.recipes[0];
+    const keys = Object.keys(recipe);
+    if (keys.length === 2 && recipe[linen.i] === 0.0075 && recipe[cotton.i] === 0.003) {
+      aketon.recipes = [{ [cloth.i]: Math.round((1.5 / 4000) * 1e6) / 1e6, [cotton.i]: 0.003 }];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function migrateWardrobeWeight(): boolean {
   const goods = getGoods();
   const clothIds = new Set(

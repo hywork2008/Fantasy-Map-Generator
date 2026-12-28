@@ -41,6 +41,7 @@ import {
   migrateInkBarrel,
   migrateLeatherByproduct,
   migrateLegacyOreIngotGoods,
+  migrateLinen1300Values,
   migrateLinenBale,
   migrateLinenGarmentGoods,
   migrateLiveAnimalTags,
@@ -355,12 +356,14 @@ describe("GoodsModule", () => {
         // Cloth from wool is the same: Wool Cloth is the wool route, and Cloth takes wool only where
         // it sells well under its value (docs/plan/wool-chain-prices-1300.md §4). So are the bronze routes
         // of Tools, Cauldrons and Sculptures, since copper is priced over its 1300 charcoal
-        // (docs/plan/charcoal-value-1300.md Decision 17A): iron and marble are their routes.
+        // (docs/plan/charcoal-value-1300.md Decision 17A): iron and marble are their routes. Sails' primary
+        // route is Cloth (0.08); Linen is an alternative only where linen sells well under its value.
         const fallback = (name: string, input: string) =>
           good.name === name && Object.keys(recipe).some(id => goodsById.get(+id)?.name === input);
         if (
           fallback("Tar", "Resin") ||
           fallback("Cloth", "Wool") ||
+          fallback("Sails", "Linen") ||
           fallback("Tools", "Bronze") ||
           fallback("Cauldrons", "Bronze") ||
           fallback("Sculptures", "Bronze")
@@ -548,6 +551,32 @@ describe("GoodsModule", () => {
     expect(woolCloth.value).toBe(297);
     expect(garments.value).toBe(120);
     expect(migrateCostShareValues()).toBe(false);
+  });
+
+  it("moves only former Linen defaults and Aketon's former linen recipe to c.1300 levels once", () => {
+    goodsModule.restoreDefaults();
+    const goods = getGoods();
+    const linen = goods.find(good => good.name === "Linen")!;
+    const linenGarments = goods.find(good => good.name === "Linen Garments")!;
+    const aketon = goods.find(good => good.name === "Aketon")!;
+    const cloth = goods.find(good => good.name === "Cloth")!;
+    const cotton = goods.find(good => good.name === "Cotton")!;
+    linen.value = 8;
+    linenGarments.value = 123;
+    aketon.recipes = [{ [linen.i]: 0.0075, [cotton.i]: 0.003 }];
+    expect(migrateLinen1300Values()).toBe(true);
+    expect(linen.value).toBe(18);
+    expect(linenGarments.value).toBe(264);
+    expect(aketon.recipes).toEqual([{ [cloth.i]: 0.000375, [cotton.i]: 0.003 }]);
+    expect(migrateLinen1300Values()).toBe(false);
+
+    linen.value = 11;
+    linenGarments.value = 150;
+    aketon.recipes = [{ [linen.i]: 0.01, [cotton.i]: 0.003 }];
+    expect(migrateLinen1300Values()).toBe(false);
+    expect(linen.value).toBe(11);
+    expect(linenGarments.value).toBe(150);
+    expect(aketon.recipes).toEqual([{ [linen.i]: 0.01, [cotton.i]: 0.003 }]);
   });
 
   it("appends ordinary wool goods by saved ids without rewriting existing stocks or custom goods", () => {
