@@ -296,15 +296,16 @@ function raise(
           shore[1] + t[1] * along + u[1] * inland
         ],
         quayside = quaysideAt(shore, u),
-        // The road ends behind the quays, a street their cart paths reach. On the last try, a walled town's wall can
-        // run nearer the shore than that: the road ends on the strip between, off the wall, where the quays are.
-        underWall = fallback && wall ? wallDistance(shore, u) : Infinity,
+        // The road ends behind the quays; keep it on the strip before the wall whenever the wall stands near the shore.
+        underWall = wall ? wallDistance(shore, u) : Infinity,
         roadEnd = Math.min(QUAYSIDE.roadEnd, underWall - QUAYSIDE_WALL_METERS - HARBOR_ROAD_HALF_METERS - 1),
         end = at(0, roadEnd);
       if (roadEnd < QUAYSIDE_MIN_ROAD_END_METERS) return false;
       // The harbour road: from the nearest point of a road to the quayside (a walled town's from outside its wall),
       // crossing no wall. An open town's street may lead it straight out of the town.
-      const outside = (p: Point) => !wall || !pointInPolygon(p, town!),
+      const crosses = (a: Point, b: Point) =>
+          walls.filter(line => line.slice(1).some((q, i) => segmentsIntersect(a, b, line[i], q))).length,
+        outside = (p: Point) => !wall || !pointInPolygon(p, town!),
         starts = Object.values(next.paths)
           .filter(p => p.role === "road")
           .flatMap(p =>
@@ -320,16 +321,14 @@ function raise(
           }))
           .sort((a, b) => a.d - b.d),
         start = starts[0];
-      // A road already reaches the quayside: the land alone.
-      if (start && start.d < HARBOR_ROAD_MIN_METERS) {
+      // A road already reaches the quayside on the same side of the wall: the land alone.
+      if (start && start.d < HARBOR_ROAD_MIN_METERS && !crosses(start.point, end)) {
         quaysides.push(quayside);
         farthest = Math.max(farthest, best + QUAYSIDE.halfAlong);
         return true;
       }
-      const crosses = (a: Point, b: Point) =>
-          walls.filter(line => line.slice(1).some((q, i) => segmentsIntersect(a, b, line[i], q))).length,
-        // Else a walled town's street goes out through a water gate in its wall, on the line to the quay.
-        waterGate =
+      // Else a walled town's street goes out through a water gate in its wall, on the line to the quay.
+      const waterGate =
           wall && (!start || crosses(start.point, end))
             ? (() => {
                 const reserved = [...featureReservations(next), ...Object.values(next.placements).map(p => p.site)],

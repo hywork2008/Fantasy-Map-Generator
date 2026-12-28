@@ -292,4 +292,30 @@ describe("harbour types, warehouses and the closed sea wall (feature parity P9g-
         )
       ).toBeLessThan(1);
   });
+
+  it("keeps a harbour on a bay with a closed sea wall and citadel instead of dropping it", () => {
+    const seed = "audit-city-09",
+      settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: "lateMedieval" as const,
+        wallShape: "organic" as const,
+        population: defaultPopulationSettings(5000)
+      };
+    settings.config = {
+      ...settings.config,
+      coast: "bay",
+      rivers: [],
+      features: { ...settings.config.features, port: true, walls: true, citadel: true, plaza: true, temple: true },
+      wall: { ...settings.config.wall, coast: "seaWall" }
+    };
+    const wall = vectorWallChoice(settings, seed, "lateMedieval");
+    const doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed,
+      ...wall
+    }).document;
+    expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
+    expect(doc.environment?.harbor).toBeDefined();
+    expect(validateVectorHarbor(doc)).toEqual([]);
+  });
 });

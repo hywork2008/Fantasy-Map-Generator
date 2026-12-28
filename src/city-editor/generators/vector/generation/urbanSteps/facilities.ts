@@ -130,7 +130,7 @@ export function placeFabricFacilities(
           ...(isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
             ? { compactV2: true }
             : {}),
-          ...(ground.planCore ? { spill: ground.inside } : {})
+          ...(ground.planCore ? { spill: ground.inside } : ground.walls.length ? { spill: () => true } : {})
         });
   unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap, ...miningWorks.offMap);
   ownedPlacements.push(...lots.placed);
