@@ -19,8 +19,10 @@ import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { roadEndpoints } from "./roadPorts";
 
-/** Sine of the shallowest angle a road or river may cross a generated wall shape at (20 degrees). */
+/** Sine of the shallowest angle a road may cross a generated wall shape at (20 degrees). */
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
+/** Sine of the shallowest angle a river may cross a generated wall shape at (45 degrees), keeping water gates narrow. */
+const RIVER_WALL_CROSSING_SINE = Math.sin((45 * Math.PI) / 180);
 /**
  * A wall shape can pass inside the end of an approach road that a site-sized ellipse always enclosed: a square's
  * sides run 0.71 of the way out. Such a road is continued straight toward the centre until just inside the wall,
@@ -112,8 +114,9 @@ export function wallCrossingsFit(
     for (const hit of pathIntersections(wall, other)) {
       const a = unit(evaluateAnchor(wall, hit.a, true)),
         b = unit(evaluateAnchor(other, hit.b, true)),
-        sine = Math.abs(a[0] * b[1] - a[1] * b[0]);
-      if (sine < WALL_CROSSING_SINE) return false;
+        sine = Math.abs(a[0] * b[1] - a[1] * b[0]),
+        minSine = other.role === "river" ? RIVER_WALL_CROSSING_SINE : WALL_CROSSING_SINE;
+      if (sine < minSine) return false;
       const width = widthAt(other, hit.b),
         at = evaluateAnchor(wall, hit.a),
         opening = (width.left + width.right) / sine + 2 * settings.clearanceMeters + 0.1;

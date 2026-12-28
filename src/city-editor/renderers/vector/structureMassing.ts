@@ -23,7 +23,8 @@ import {
   gateMassesAt,
   landmarkAssetStructures,
   wallBodyHeight,
-  wallRunsWithOpenings
+  wallRunsWithOpenings,
+  waterGateMassesAt
 } from "@/city-editor/renderers/structureMassing";
 import { resolveWallGeometry } from "@/city-editor/renderers/wallSvg";
 import type { StructureMassing, StructureMaterial } from "@/city-editor/types/contracts/structureMassing";
@@ -128,7 +129,7 @@ function standOnRelief(
   ground: (p: Point) => number
 ) {
   const floors = new Map(gates.map(g => [g.gate.id, gateFloor(ground, g.point)]));
-  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel)$/.exec(part.id)?.[1];
+  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel|grate)$/.exec(part.id)?.[1];
   const towers = parts.filter(p => p.kind === "tower" && p.footprint).map(p => polygonCentroid(p.footprint!));
   const out: StructureMassing[] = [];
   for (const part of parts) {
@@ -275,7 +276,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
                 Math.hypot(g.point[0] - p[0], g.point[1] - p[1]) <
                 Math.max(
                   widthMeters * 3,
-                  g.gate.kind === "passage"
+                  g.gate.kind === "passage" || g.gate.kind === "water"
                     ? g.gate.widthMeters / 2 + widthMeters * GATE_TOWER_SCALE + widthMeters * 0.8 + spacing / 2
                     : 0
                 )
@@ -283,18 +284,20 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         },
         parts
       );
-    for (const g of gates)
-      if (g.gate.kind === "passage")
-        gateMassesAt(parts, {
-          gateId: g.gate.id,
-          point: g.point,
-          tangent: g.tangent,
-          inward: g.inward,
-          material,
-          wallWidth: widthMeters,
-          wallHeight: height,
-          opening: g.gate.widthMeters
-        });
+    for (const g of gates) {
+      const frame = {
+        gateId: g.gate.id,
+        point: g.point,
+        tangent: g.tangent,
+        inward: g.inward,
+        material,
+        wallWidth: widthMeters,
+        wallHeight: height,
+        opening: g.gate.widthMeters
+      };
+      if (g.gate.kind === "passage") gateMassesAt(parts, frame);
+      else if (g.gate.kind === "water") waterGateMassesAt(parts, frame);
+    }
     wallRunsWithOpenings(
       {
         wallId: wall.id,

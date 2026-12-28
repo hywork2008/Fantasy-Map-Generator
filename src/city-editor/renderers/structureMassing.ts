@@ -837,6 +837,70 @@ export function gateMassesAt(
   );
 }
 
+/** A water gate's two bank towers, overhead arch span, and lowered portcullis grate across a river opening. */
+export function waterGateMassesAt(
+  out: StructureMassing[],
+  gate: {
+    gateId: string;
+    point: Point;
+    /** Unit vector along the wall. */
+    tangent: Point;
+    /** Unit vector into the town. */
+    inward: Point;
+    material: StructureMaterial;
+    wallWidth: number;
+    wallHeight: number;
+    opening: number;
+  }
+): void {
+  const { material, wallHeight, opening } = gate;
+  const side = gate.wallWidth * GATE_TOWER_SCALE;
+  const along = gate.tangent;
+  const across = gate.inward;
+  const half = opening / 2;
+  const left: Point = [gate.point[0] - along[0] * half, gate.point[1] - along[1] * half];
+  const right: Point = [gate.point[0] + along[0] * half, gate.point[1] + along[1] * half];
+  for (const sign of [-1, 1]) {
+    const center: Point = [
+      gate.point[0] + along[0] * sign * (half + side / 2),
+      gate.point[1] + along[1] * sign * (half + side / 2)
+    ];
+    pushFootprint(out, {
+      id: `gate:${gate.gateId}:flank:${sign < 0 ? 0 : 1}`,
+      kind: "gate",
+      material,
+      ring: square(center, along, across, side),
+      height: wallHeight + 2.5,
+      roof: "pyramid"
+    });
+  }
+  const clearance = Math.min(wallHeight * 0.45, 3.0);
+  out.push(
+    blank({
+      id: `gate:${gate.gateId}:lintel`,
+      kind: "gate",
+      material,
+      centerline: [left, right],
+      widthMeters: gate.wallWidth,
+      heightMeters: Math.max(1.2, wallHeight - clearance),
+      baseElevationMeters: clearance,
+      roof: "none"
+    })
+  );
+  out.push(
+    blank({
+      id: `gate:${gate.gateId}:grate`,
+      kind: "gate",
+      material: "wood",
+      centerline: [left, right],
+      widthMeters: Math.min(0.6, gate.wallWidth * 0.35),
+      heightMeters: Math.max(0.8, clearance - 0.2),
+      baseElevationMeters: 0.2,
+      roof: "none"
+    })
+  );
+}
+
 function addBridges(document: CityDocument, out: StructureMassing[]): void {
   const limit = documentBridgeSkewLimit(document);
   for (const deck of bridgeDecks(document)) {

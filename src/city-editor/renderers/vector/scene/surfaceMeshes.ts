@@ -42,6 +42,7 @@ function isDrawnElsewhere(ctx: SceneContext, surface: VectorRenderSurface): bool
   if (isReplacedByModel(ctx, surface)) return true;
   if (surface.pieceRole === "pier" && data.piers?.some(p => p.id === surface.id) && !data.terrain) return true;
   if (surface.pieceRole === "landscape-tree" || (surface.pieceRole === "bv-well" && data.wells?.length)) return true;
+  if (surface.kind === "wall" && surface.pieceRole === "water-gate-2d") return true;
   if ((surface.kind === "wall" || surface.kind === "bridge") && massed.has(surface.id)) return true;
   // A placed landmark is drawn as its structure massing (P9k-3).
   if (surface.kind === "building" && surface.buildingKind === "landmark" && massed.has(surface.id)) return true;

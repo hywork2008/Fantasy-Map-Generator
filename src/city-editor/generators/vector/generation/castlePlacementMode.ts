@@ -8,22 +8,24 @@ import type {
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 
-/** Historical-frequency base weights for walled towns (4 > 1 > 2 > 3 > 5, ce-meshless-castle-placement-variants.md §5.2). */
+/** Historical-frequency base weights for walled towns (ce-meshless-castle-placement-variants.md §5.2).
+ * Detached castles are excluded from automatic selection on walled cities so a city wall cannot shield the town
+ * against a distant lord's castle. */
 const WALLED_BASE_WEIGHTS: Readonly<Record<ResolvedCastlePlacementMode, number>> = {
-  "inner-wall": 40,
-  detached: 25,
-  "outer-wall": 20,
-  straddling: 10,
-  interior: 5
+  "inner-wall": 50,
+  detached: 0,
+  "outer-wall": 25,
+  straddling: 15,
+  interior: 10
 };
 
 /** Fallback order when a chosen placement mode cannot fit (ce-meshless-castle-placement-variants.md §5.4). */
 const FALLBACK_ORDERS: Readonly<Record<ResolvedCastlePlacementMode, readonly ResolvedCastlePlacementMode[]>> = {
   detached: ["detached", "outer-wall", "inner-wall", "straddling", "interior"],
   "inner-wall": ["inner-wall", "straddling", "outer-wall", "interior"],
-  "outer-wall": ["outer-wall", "straddling", "inner-wall", "detached", "interior"],
+  "outer-wall": ["outer-wall", "straddling", "inner-wall", "interior"],
   straddling: ["straddling", "inner-wall", "outer-wall", "interior"],
-  interior: ["interior", "inner-wall", "detached"]
+  interior: ["interior", "inner-wall"]
 };
 
 export const isWallIntegratedPlacement = (
@@ -98,7 +100,7 @@ export function resolveCastlePlacementMode(
     }
     if (castle.position === "edge") {
       if (!options.hasWall) return "detached";
-      return drawWeighted(rng, { "inner-wall": 45, detached: 25, "outer-wall": 20, straddling: 10 });
+      return drawWeighted(rng, { "inner-wall": 55, "outer-wall": 30, straddling: 15 });
     }
   }
 
@@ -106,16 +108,14 @@ export function resolveCastlePlacementMode(
 
   // Unwalled towns (§5.1).
   if (!options.hasWall) {
+    if (options.hasNaturalDetachedHill) return "detached";
     return drawWeighted(rng, allowLandform ? { detached: 70, interior: 30 } : { detached: 50, interior: 50 });
   }
 
-  // Existing prominent natural height outside the town takes priority on auto (castle overhaul C7 & §6.3).
-  if (options.hasNaturalDetachedHill) return "detached";
-
-  // Walled towns (§5.2 + §5.3).
+  // Walled towns (§5.2 + §5.3). A detached castle on a walled city lets the town wall protect the town against the
+  // castle, so automatic selection stays integrated or interior even when a hill exists outside the wall.
   const weights: Record<ResolvedCastlePlacementMode, number> = { ...WALLED_BASE_WEIGHTS };
   if (!allowLandform) {
-    weights.detached *= 0.5;
     weights["inner-wall"] *= 1.2;
   }
   if (options.bastionCitadel || settings.wall === "bastioned") {

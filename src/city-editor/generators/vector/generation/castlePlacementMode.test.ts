@@ -21,7 +21,7 @@ const emptyDoc = (): Pick<VectorCityDocument, "site" | "environment"> => ({
 });
 
 describe("castlePlacementMode and castle site terrain", () => {
-  it("follows historical frequency order (4 > 1 > 2 > 3 > 5) on walled towns with relief", () => {
+  it("excludes detached on walled towns under auto and follows wall-integrated frequency order", () => {
     const doc = emptyDoc();
     doc.environment = {
       features: {},
@@ -46,10 +46,41 @@ describe("castlePlacementMode and castle site terrain", () => {
       );
       counts[mode]++;
     }
-    expect(counts["inner-wall"]).toBeGreaterThan(counts.detached);
-    expect(counts.detached).toBeGreaterThan(counts["outer-wall"]);
+    expect(counts.detached).toBe(0);
+    expect(counts["inner-wall"]).toBeGreaterThan(counts["outer-wall"]);
     expect(counts["outer-wall"]).toBeGreaterThan(counts.straddling);
     expect(counts.straddling).toBeGreaterThan(counts.interior);
+
+    // Even with a prominent hill outside the wall, auto on a walled city stays off detached.
+    expect(
+      resolveCastlePlacementMode(
+        doc,
+        { seed: "hill-walled", wall: "organic", castle: { position: "auto", size: "auto" } },
+        { hasWall: true, hasNaturalDetachedHill: true }
+      )
+    ).not.toBe("detached");
+
+    // Unwalled towns with a natural hill still pick detached.
+    expect(
+      resolveCastlePlacementMode(
+        doc,
+        { seed: "hill-unwalled", wall: "none", castle: { position: "auto", size: "auto" } },
+        { hasWall: false, hasNaturalDetachedHill: true }
+      )
+    ).toBe("detached");
+
+    // Explicit detached still applies on a walled town.
+    expect(
+      resolveCastlePlacementMode(
+        doc,
+        {
+          seed: "explicit-detached",
+          wall: "organic",
+          castle: { position: "auto", size: "auto", placementMode: "detached" }
+        },
+        { hasWall: true }
+      )
+    ).toBe("detached");
   });
 
   it("maps legacy position/relationship settings cleanly and blocks interior for bastion citadels", () => {

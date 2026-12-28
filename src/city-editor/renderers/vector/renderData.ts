@@ -3,7 +3,8 @@ import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
-import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening, junctionSurface, unit } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -179,6 +180,62 @@ export function vectorRenderData(
           : 0,
       elevationMeters: p.role === "wall" ? 0.1 : 0.08
     });
+  }
+  for (const g of Object.values(doc.connections.gates)) {
+    if (g.kind !== "water" || hidden.has(g.wallPathId)) continue;
+    const wall = doc.paths[g.wallPathId];
+    if (!wall) continue;
+    const point = evaluateAnchor(wall, g.anchor),
+      tangent = unit(evaluateAnchor(wall, g.anchor, true)),
+      normal: Point = [-tangent[1], tangent[0]],
+      wallW = wall.width.leftMeters + wall.width.rightMeters,
+      halfSpan = g.widthMeters / 2,
+      archHalf = Math.max(1.2, wallW * 0.85) / 2,
+      towerSide = Math.max(3.6, wallW * 2.2),
+      towerHalf = towerSide / 2,
+      rect = (center: Point, halfAlong: number, halfAcross: number): Point[] => [
+        [
+          center[0] - tangent[0] * halfAlong - normal[0] * halfAcross,
+          center[1] - tangent[1] * halfAlong - normal[1] * halfAcross
+        ],
+        [
+          center[0] + tangent[0] * halfAlong - normal[0] * halfAcross,
+          center[1] + tangent[1] * halfAlong - normal[1] * halfAcross
+        ],
+        [
+          center[0] + tangent[0] * halfAlong + normal[0] * halfAcross,
+          center[1] + tangent[1] * halfAlong + normal[1] * halfAcross
+        ],
+        [
+          center[0] - tangent[0] * halfAlong + normal[0] * halfAcross,
+          center[1] - tangent[1] * halfAlong + normal[1] * halfAcross
+        ]
+      ];
+    // 2D plan overlay for river water gates; 3D renders the towers, arch span and portcullis via structureMassing.
+    add({
+      id: `water-gate:${g.id}:arch`,
+      kind: "wall",
+      pieceRole: "water-gate-2d",
+      polygons: [{ outer: rect(point, halfSpan, archHalf), holes: [] }],
+      color: "#7f766e",
+      heightMeters: 0,
+      elevationMeters: 0.14
+    });
+    for (const sign of [-1, 1] as const) {
+      const center: Point = [
+        point[0] + tangent[0] * sign * (halfSpan + towerHalf),
+        point[1] + tangent[1] * sign * (halfSpan + towerHalf)
+      ];
+      add({
+        id: `water-gate:${g.id}:tower:${sign < 0 ? 0 : 1}`,
+        kind: "wall",
+        pieceRole: "water-gate-2d",
+        polygons: [{ outer: rect(center, towerHalf, towerHalf), holes: [] }],
+        color: "#504740",
+        heightMeters: 0,
+        elevationMeters: 0.16
+      });
+    }
   }
   const waters = vectorWaterSurfaces(doc);
   for (const b of Object.values(doc.connections.bridges)) {

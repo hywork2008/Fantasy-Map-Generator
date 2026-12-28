@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { wallCrossingsFit } from "@/city-editor/generators/vector/generation/wallCrossings";
 import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -22,7 +23,8 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
     const data = vectorRenderData(city, "regions"),
       walls = data.structures!.filter(s => s.kind === "wall"),
       bridges = data.structures!.filter(s => s.kind === "bridge"),
-      passages = Object.values(city.connections.gates).filter(g => g.kind === "passage");
+      passages = Object.values(city.connections.gates).filter(g => g.kind === "passage"),
+      waterGates = Object.values(city.connections.gates).filter(g => g.kind === "water");
     expect(walls).toHaveLength(1);
     const parts = walls[0].parts;
     expect(parts.filter(p => p.kind === "wall").length).toBe(Object.keys(city.connections.gates).length);
@@ -31,6 +33,11 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
       expect(parts.filter(p => p.id.startsWith(`gate:${gate.id}:flank:`))).toHaveLength(2);
       expect(parts.some(p => p.id === `gate:${gate.id}:lintel`)).toBe(true);
     }
+    for (const gate of waterGates) {
+      expect(parts.filter(p => p.id.startsWith(`gate:${gate.id}:flank:`))).toHaveLength(2);
+      expect(parts.some(p => p.id === `gate:${gate.id}:lintel`)).toBe(true);
+      expect(parts.some(p => p.id === `gate:${gate.id}:grate`)).toBe(true);
+    }
     // No curtain tower crowds a gate's flanking towers: the gap is at least half the default spacing (25 m).
     const towers = parts.filter(p => p.kind === "tower" && p.footprint),
       flanks = parts.filter(p => p.kind === "gate" && p.footprint);
@@ -38,10 +45,50 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
       for (const flank of flanks)
         for (const a of tower.footprint!)
           for (const b of flank.footprint!) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(20);
-    // No barbican: a gate is its two flanks and the lintel.
-    expect(parts.filter(p => p.kind === "gate")).toHaveLength(passages.length * 3);
+    // Passage gates add two flanks and a lintel; water gates add two bank towers, a lintel and a grate.
+    expect(parts.filter(p => p.kind === "gate")).toHaveLength(passages.length * 3 + waterGates.length * 4);
     expect(bridges.length).toBe(Object.keys(city.connections.bridges).length);
     expect(bridges.length).toBeGreaterThan(0);
+  });
+
+  it("rejects shallow river crossings below 45 degrees and allows steeper ones", () => {
+    const wall = {
+      id: "wall",
+      revision: 0,
+      role: "wall" as const,
+      origin: "automatic" as const,
+      editPolicy: "editable" as const,
+      source: curveSource(
+        [
+          [-100, 0],
+          [100, 0]
+        ],
+        "polyline",
+        false
+      ),
+      width: { leftMeters: 1, rightMeters: 1, stations: [] }
+    };
+    const riverAt = (degrees: number) => {
+      const rad = (degrees * Math.PI) / 180;
+      const dx = Math.cos(rad) * 100,
+        dy = Math.sin(rad) * 100;
+      return {
+        ...wall,
+        id: "river",
+        role: "river" as const,
+        source: curveSource(
+          [
+            [-dx, -dy],
+            [dx, dy]
+          ],
+          "polyline",
+          false
+        ),
+        width: { leftMeters: 6, rightMeters: 6, stations: [] }
+      };
+    };
+    expect(wallCrossingsFit(wall, [riverAt(25)], DEFAULT_VECTOR_GENERATION)).toBe(false);
+    expect(wallCrossingsFit(wall, [riverAt(50)], DEFAULT_VECTOR_GENERATION)).toBe(true);
   });
   it("draws them with the shared structure meshes instead of extruded outlines, picked by their owner", () => {
     const data = vectorRenderData(city, "regions"),
