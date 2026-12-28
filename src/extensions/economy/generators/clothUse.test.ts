@@ -79,7 +79,7 @@ describe("clothUse", () => {
         rawGoodDemand: { 1: demand },
         clothUse: { 1: { month: 0, past } }
       }) as unknown as Market;
-    for (const name of ["Madder", "Olives", "Chestnuts", "Dates"]) {
+    for (const name of ["Madder", "Indigo", "Olives", "Chestnuts", "Dates"]) {
       expect(getHarvestYearRoom(market([6, 2], 5, 1), { i: 1, name })).toBe(43);
       expect(getHarvestYearRoom(market([], 0, 3), { i: 1, name })).toBe(36);
       expect(getHarvestYearRoom(market([0], 700, 0), { i: 1, name })).toBe(0);

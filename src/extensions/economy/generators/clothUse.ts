@@ -41,8 +41,9 @@ const HARVEST_YEAR_MONTHS = 12;
  * (docs/analytics/field-crop-stock-20261228.md). Every lot the presses drew raised their price and nothing brought it
  * down, so olives stood at three times their value on ten years of stock, and the markets bought all or nearly none of
  * the crop as the price level sat under or over 1. They are priced and bought in against a year of their need.
+ * Indigo, Japan's woad, stood at the ceiling on thirty years of the dyers' use (docs/analytics/indigo-stock-20261229.md).
  */
-const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Olives", "Chestnuts", "Dates"]);
+const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Indigo", "Olives", "Chestnuts", "Dates"]);
 
 /** Goods whose use is counted for a limit of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom). */
 const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry"]);
