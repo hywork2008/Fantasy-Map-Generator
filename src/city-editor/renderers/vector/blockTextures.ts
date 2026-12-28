@@ -1,3 +1,4 @@
+import RBush from "rbush";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { vectorSiteBiome } from "@/city-editor/generators/vector/generation/housingCulture";
 import { type PathSample, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -502,36 +503,53 @@ function inIndexedPoly(pt: Point, poly: IndexedPoly): boolean {
   return true;
 }
 
-function inAnyPolygon(pt: Point, polys: readonly IndexedPoly[], pad = 0): boolean {
+interface IndexedPoint {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  point: Point;
+}
+
+function inPolyIndex(pt: Point, index: RBush<IndexedPoly>, pad = 0): boolean {
+  const hits = index.search({ minX: pt[0] - pad, minY: pt[1] - pad, maxX: pt[0] + pad, maxY: pt[1] + pad });
+  if (!hits.length) return false;
   const test = (p: Point) => {
-    for (const poly of polys) {
+    for (const poly of hits) {
       if (inIndexedPoly(p, poly)) return true;
     }
     return false;
   };
   if (test(pt)) return true;
   if (pad > 0) {
+    const diag = pad * Math.SQRT1_2;
     if (test([pt[0] + pad, pt[1]])) return true;
     if (test([pt[0] - pad, pt[1]])) return true;
     if (test([pt[0], pt[1] + pad])) return true;
     if (test([pt[0], pt[1] - pad])) return true;
+    if (test([pt[0] + diag, pt[1] + diag])) return true;
+    if (test([pt[0] + diag, pt[1] - diag])) return true;
+    if (test([pt[0] - diag, pt[1] + diag])) return true;
+    if (test([pt[0] - diag, pt[1] - diag])) return true;
   }
   return false;
 }
 
-function collectIndexed(
+function buildPolyIndex(
   surfaces: Readonly<VectorRenderData>["surfaces"],
   predicate: (s: VectorRenderData["surfaces"][number]) => boolean
-): IndexedPoly[] {
-  const out: IndexedPoly[] = [];
+): RBush<IndexedPoly> {
+  const tree = new RBush<IndexedPoly>();
+  const items: IndexedPoly[] = [];
   for (const s of surfaces) {
     if (!predicate(s)) continue;
     for (const p of s.polygons) {
       const idx = indexPolygon(p);
-      if (idx) out.push(idx);
+      if (idx) items.push(idx);
     }
   }
-  return out;
+  if (items.length) tree.load(items);
+  return tree;
 }
 
 export function buildUrbanTreeLayer(
@@ -554,31 +572,54 @@ export function buildUrbanTreeLayer(
   const inFrame = (pt: Point) =>
     pt[0] > cx - half + 2 && pt[0] < cx + half - 2 && pt[1] > cy - half + 2 && pt[1] < cy + half - 2;
 
-  const blockPolys = collectIndexed(blockSurfaces, () => true);
-  const buildings = collectIndexed(data.surfaces, s => s.kind === "building");
-  const water = collectIndexed(
+  const blockPolys = buildPolyIndex(blockSurfaces, () => true);
+  const buildings = buildPolyIndex(
     data.surfaces,
-    s => s.kind === "river" || s.pieceRole === "harbor-water" || s.pieceRole === "ditch"
+    s =>
+      s.kind === "building" ||
+      (s.kind === "feature" &&
+        (s.heightMeters > 0 || ["structure", "quay", "pier", "cargo", "stall", "ship"].includes(s.pieceRole ?? "")))
   );
-  const roads = collectIndexed(data.surfaces, s => s.kind === "road" || s.kind === "junction" || s.kind === "bridge");
-  const walls = collectIndexed(data.surfaces, s => s.kind === "wall");
+  const water = buildPolyIndex(
+    data.surfaces,
+    s =>
+      s.kind === "river" || s.pieceRole === "harbor-water" || s.pieceRole === "ditch" || s.pieceRole === "ditch-water"
+  );
+  const roads = buildPolyIndex(
+    data.surfaces,
+    s => s.kind === "road" || s.kind === "junction" || s.kind === "bridge" || s.kind === "access"
+  );
+  const walls = buildPolyIndex(data.surfaces, s => s.kind === "wall");
 
   const placed: { point: Point; radius: number; variant: "a" | "b"; angle: number }[] = [];
-  const existingPoints: Point[] = (data.landscapeTrees ?? []).map(t => t.point);
+  const treePoints = new RBush<IndexedPoint>();
+  const existingItems: IndexedPoint[] = (data.landscapeTrees ?? []).map(t => ({
+    minX: t.point[0],
+    minY: t.point[1],
+    maxX: t.point[0],
+    maxY: t.point[1],
+    point: t.point
+  }));
+  if (existingItems.length) treePoints.load(existingItems);
 
   const farEnough = (pt: Point, minDist: number) => {
     const d2 = minDist * minDist;
-    for (const p of existingPoints) {
-      const dx = p[0] - pt[0],
-        dy = p[1] - pt[1];
-      if (dx * dx + dy * dy < d2) return false;
-    }
-    for (const t of placed) {
-      const dx = t.point[0] - pt[0],
-        dy = t.point[1] - pt[1];
+    const nearby = treePoints.search({
+      minX: pt[0] - minDist,
+      minY: pt[1] - minDist,
+      maxX: pt[0] + minDist,
+      maxY: pt[1] + minDist
+    });
+    for (const item of nearby) {
+      const dx = item.point[0] - pt[0],
+        dy = item.point[1] - pt[1];
       if (dx * dx + dy * dy < d2) return false;
     }
     return true;
+  };
+  const recordTree = (point: Point, radius: number, variant: "a" | "b", angle: number) => {
+    placed.push({ point, radius, variant, angle });
+    treePoints.insert({ minX: point[0], minY: point[1], maxX: point[0], maxY: point[1], point });
   };
 
   // Street trees along major avenues and roads.
@@ -597,7 +638,6 @@ export function buildUrbanTreeLayer(
     }
     if (samples.length < 2) continue;
     const totalLen = samples.at(-1)!.distance;
-    const offset = totalWidth / 2 + 1.6;
     let sampleIdx = 0;
     for (let dist = streetSpacing * 0.5; dist < totalLen - streetSpacing * 0.3; dist += streetSpacing) {
       if (placed.length >= MAX_URBAN_TREES) break;
@@ -619,16 +659,22 @@ export function buildUrbanTreeLayer(
         const key = `${seed}:st:${path.id}:${Math.round(dist)}:${side}`;
         if (growthRandom(`${key}:keep`) < streetSkipChance) continue;
         if (growthRandom(`${key}:biome`) > densityFactor) continue;
+        const radius = 1.9 + growthRandom(`${key}:r`) * 1.1;
+        const offset = totalWidth / 2 + radius + 0.4;
         const cand: Point = [px + nx * offset * side, py + ny * offset * side];
         if (!inFrame(cand)) continue;
-        if (!inAnyPolygon(cand, blockPolys)) continue;
-        if (inAnyPolygon(cand, water) || inAnyPolygon(cand, walls) || inAnyPolygon(cand, roads)) continue;
-        if (inAnyPolygon(cand, buildings, 1.2)) continue;
-        if (!farEnough(cand, 4.5)) continue;
-        const radius = 1.9 + growthRandom(`${key}:r`) * 1.1;
+        if (!inPolyIndex(cand, blockPolys)) continue;
+        if (
+          inPolyIndex(cand, water, radius * 0.9) ||
+          inPolyIndex(cand, walls, radius * 0.9) ||
+          inPolyIndex(cand, roads, radius * 0.55)
+        )
+          continue;
+        if (inPolyIndex(cand, buildings, radius * 0.9)) continue;
+        if (!farEnough(cand, Math.max(4.5, radius * 2.1))) continue;
         const variant = growthRandom(`${key}:v`) < 0.5 ? "a" : "b";
         const angle = growthRandom(`${key}:a`) * 360;
-        placed.push({ point: cand, radius, variant, angle });
+        recordTree(cand, radius, variant, angle);
       }
     }
   }
@@ -651,19 +697,24 @@ export function buildUrbanTreeLayer(
           if (placed.length >= MAX_URBAN_TREES) break;
           const key = `${seed}:bt:${surface.id}:${Math.round(x)},${Math.round(y)}`;
           if (growthRandom(`${key}:keep`) > keepChance) continue;
+          const radius = 1.8 + growthRandom(`${key}:r`) * 1.6;
           const cand: Point = [
             x + (growthRandom(`${key}:jx`) - 0.5) * step * 0.72,
             y + (growthRandom(`${key}:jy`) - 0.5) * step * 0.72
           ];
           if (!inFrame(cand)) continue;
           if (!inIndexedPoly(cand, idx)) continue;
-          if (inAnyPolygon(cand, water) || inAnyPolygon(cand, walls) || inAnyPolygon(cand, roads)) continue;
-          if (inAnyPolygon(cand, buildings, 1.6)) continue;
-          if (!farEnough(cand, 5.0)) continue;
-          const radius = 1.8 + growthRandom(`${key}:r`) * 1.6;
+          if (
+            inPolyIndex(cand, water, radius * 0.9) ||
+            inPolyIndex(cand, walls, radius * 0.9) ||
+            inPolyIndex(cand, roads, radius * 0.75)
+          )
+            continue;
+          if (inPolyIndex(cand, buildings, radius * 0.9)) continue;
+          if (!farEnough(cand, Math.max(5.0, radius * 2.1))) continue;
           const variant = growthRandom(`${key}:v`) < 0.5 ? "a" : "b";
           const angle = growthRandom(`${key}:a`) * 360;
-          placed.push({ point: cand, radius, variant, angle });
+          recordTree(cand, radius, variant, angle);
         }
       }
     }

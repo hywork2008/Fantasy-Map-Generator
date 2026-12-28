@@ -26,6 +26,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { joinedLand } from "./joinedLand";
+import { isNaturalRiverPath } from "./townMoat";
 
 /** Land beside the approach roads beyond the town a yard may take: square pieces this wide, out to this far. */
 const OUTSIDE_SPOT_METERS = 44;
@@ -138,7 +139,7 @@ export function vectorWorksSite(doc: VectorCityDocument, blocks: VectorBlock[]) 
     spots: outside => (outside ? outer : inner),
     rivers: () =>
       Object.values(doc.paths)
-        .filter(p => p.role === "river" && p.id !== "town-moat")
+        .filter(isNaturalRiverPath)
         .map(p => ({
           points: samplePath(p).map(s => s.point),
           widthMeters: p.width.leftMeters + p.width.rightMeters,

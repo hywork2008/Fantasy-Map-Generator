@@ -18,6 +18,7 @@ import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { vectorWorksSite } from "./guilds";
 import { onReachableLand, vectorReachableLand } from "./reachability";
+import { isNaturalRiverPath } from "./townMoat";
 import { vectorWindmillSiting } from "./windmillSiting";
 
 /** The mesh editor builds no permanent gallows below this many buildings unless a count is set. */
@@ -65,7 +66,7 @@ export function raiseVectorOpenLandmarks(
     descriptor = site.descriptor,
     isIsolatedFort = doc.context.settlementGroup === "fort",
     buildings = getUrbanDwellings(doc.context.targetPopulation ?? 0),
-    rivers = Object.values(doc.paths).some(p => p.role === "river" && p.id !== "town-moat"),
+    rivers = Object.values(doc.paths).some(isNaturalRiverPath),
     // An isolated fort has no rural village or judicial town around it: skip windmills and permanent gallows unless
     // explicitly requested in settings.
     count = isIsolatedFort

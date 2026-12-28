@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { createVectorExample } from "@/city-editor/generators/vector/document";
 import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { serializeVectorSvg } from "@/city-editor/services/io/vector/exports";
@@ -8,6 +9,7 @@ import type { VectorLandUseClass } from "@/city-editor/types/vector/landUse";
 import type { VectorUrban } from "@/city-editor/types/vector/urban";
 import saved from "../../../../docs/analytics/ce-meshless-m5-synthetic-20261107.json";
 import { resolveBlockGroundBiome, resolveBlockGroundStyle } from "./blockTextures";
+import { vectorRenderData } from "./renderData";
 
 function makeDoc(landClass?: VectorLandUseClass, historicalPeriod?: VectorCityDocument["context"]["historicalPeriod"]) {
   const doc = createVectorExample();
@@ -96,6 +98,22 @@ describe("blockTextures", () => {
       expect(block.getAttribute("fill")).toMatch(/^url\(#ce-vector-ground-/);
       expect(block.getAttribute("data-vector-ground-style")).toMatch(/^(cobble|concrete|packed-earth|earth-weeds)$/);
     }
-    expect(parsed.querySelector("[data-vector-urban-trees]")).not.toBeNull();
+    const treeLayer = parsed.querySelector("[data-vector-urban-trees]");
+    expect(treeLayer).not.toBeNull();
+    const uses = Array.from(treeLayer!.querySelectorAll("use"));
+    expect(uses.length).toBeGreaterThan(0);
+    const data = vectorRenderData(doc, "housing");
+    const blocked = data.surfaces
+      .filter(s => s.kind === "building" || s.kind === "river" || s.kind === "wall")
+      .flatMap(s => s.polygons);
+    for (const el of uses) {
+      const m = /translate\(([-\d.]+)\s+([-\d.]+)\)/.exec(el.getAttribute("transform") ?? "");
+      expect(m).not.toBeNull();
+      const pt: [number, number] = [Number(m![1]), -Number(m![2])];
+      for (const poly of blocked) {
+        const inside = pointInPolygon(pt, poly.outer) && !poly.holes.some(h => pointInPolygon(pt, h));
+        expect(inside).toBe(false);
+      }
+    }
   });
 });

@@ -352,4 +352,36 @@ describe("burgage plots in the meshless CE (docs/plan/ce-burgage-plot-fabric.md 
     expect(wide.urban!.report.unplacedDwellings).toBe(0);
     expect(lanes(wide)).toBeLessThan(lanes(medium));
   });
+
+  it("spills excess core facilities outside a tight walled coastal town on burgage-dense plots", () => {
+    const seed = "coastal-burgage-spill",
+      settings = {
+        ...defaultGenerationSettings(),
+        plotFabric: "burgage-dense" as const,
+        facilityLayout: "population" as const,
+        population: defaultPopulationSettings(4000)
+      };
+    settings.config = {
+      ...settings.config,
+      coast: "bay",
+      rivers: [],
+      features: { ...settings.config.features, port: true, walls: true, citadel: true, plaza: true, temple: true },
+      wall: { ...settings.config.wall, coast: "opening" }
+    };
+    const frame = { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, seed, input.context.historicalPeriod ?? "highMedieval"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }).document,
+      doc = generateVectorUrban(skeleton, {
+        ...DEFAULT_VECTOR_URBAN,
+        mode: "medieval-facilities",
+        population: 4000,
+        lotOccupancy: 1,
+        plotFabric: "burgage-dense"
+      });
+    expect(doc.urban!.report.placedFacilities + doc.urban!.report.unplacedFacilities.length).toBe(
+      doc.urban!.report.requiredFacilities
+    );
+    expect(doc.urban!.report.placedFacilities).toBeGreaterThan(0);
+  });
 });

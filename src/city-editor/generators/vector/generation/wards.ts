@@ -12,6 +12,7 @@ import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorCommercePlan, vectorTownGates } from "./commerce";
 import { CIVIC_PLAZA_ID } from "./market";
 import { descriptorRoadIndex } from "./suburbs";
+import { isNaturalRiverPath } from "./townMoat";
 
 /** Street blocks this close are neighbours across a street; one this close to the wall line lies along it. */
 const NEIGHBOUR_METERS = 14;
@@ -143,7 +144,7 @@ export function assignVectorWards(
         ),
       economy: site?.descriptor?.economy,
       rivers: Object.values(doc.paths)
-        .filter(p => p.role === "river" && !p.id.includes("moat"))
+        .filter(isNaturalRiverPath)
         .map(p => samplePath(p).map(q => q.point))
     });
     // A park at the edge would lie bare among the fields there: it changes places with a craftsmen's block the town

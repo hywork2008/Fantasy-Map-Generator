@@ -22,7 +22,21 @@ import { roadEndpoints } from "./roadPorts";
 /** Sine of the shallowest angle a road may cross a generated wall shape at (20 degrees). */
 const WALL_CROSSING_SINE = Math.sin((20 * Math.PI) / 180);
 /** Sine of the shallowest angle a river may cross a generated wall shape at (45 degrees), keeping water gates narrow. */
-const RIVER_WALL_CROSSING_SINE = Math.sin((45 * Math.PI) / 180);
+export const RIVER_WALL_CROSSING_SINE = Math.sin((45 * Math.PI) / 180);
+
+/** Minimum crossing sine between `wall` and any path in `rivers`, or `Infinity` when none cross. */
+export function minRiverCrossingSine(wall: VectorPath, rivers: readonly VectorPath[]): number {
+  let minSine = Infinity;
+  for (const river of rivers) {
+    for (const hit of pathIntersections(wall, river)) {
+      const a = unit(evaluateAnchor(wall, hit.a, true)),
+        b = unit(evaluateAnchor(river, hit.b, true)),
+        sine = Math.abs(a[0] * b[1] - a[1] * b[0]);
+      if (sine < minSine) minSine = sine;
+    }
+  }
+  return minSine;
+}
 /**
  * A wall shape can pass inside the end of an approach road that a site-sized ellipse always enclosed: a square's
  * sides run 0.71 of the way out. Such a road is continued straight toward the centre until just inside the wall,

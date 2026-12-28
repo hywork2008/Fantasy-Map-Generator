@@ -30,6 +30,7 @@ import {
 } from "./approachBands";
 import { vectorAnchorStrips, vectorGrowthBudget, vectorGrowthPlan, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingHeights } from "./housingHeights";
+import { isNaturalRiverPath } from "./townMoat";
 
 export { descriptorRoadIndex, openTownRing, type VectorGrowthBand, vectorApproachBands, vectorGrowthBands };
 
@@ -583,13 +584,17 @@ export function raiseVectorRibbonLand(
     banks = below.length ? below : clean.length ? clean : takers;
   const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
   // Natural river floodplain clearance so extramural ribbons stop clear of flood-prone banks (artificial moats aside).
-  const riverFloodplains: VectorPolygon[] = Object.values(doc.paths)
-    .filter(p => p.role === "river" && !p.id.includes("moat"))
-    .flatMap(p => {
-      const surface = pathSurface(p);
-      const buffered = offsetSimpleRing(surface.outer, RIVER_FLOODPLAIN_BUFFER_METERS);
-      return [buffered ? { outer: buffered, holes: [] } : surface];
-    });
+  const representedRivers = new Set((doc.site?.water ?? []).flatMap(w => (w.riverPathId ? [w.riverPathId] : [])));
+  const naturalRiverSurfaces: VectorPolygon[] = [
+    ...(doc.site?.water ?? []).filter(w => w.riverPathId).flatMap(w => w.polygons),
+    ...Object.values(doc.paths)
+      .filter(p => isNaturalRiverPath(p) && !representedRivers.has(p.id))
+      .map(pathSurface)
+  ];
+  const riverFloodplains: VectorPolygon[] = naturalRiverSurfaces.flatMap(surface => {
+    const buffered = offsetSimpleRing(surface.outer, RIVER_FLOODPLAIN_BUFFER_METERS);
+    return [buffered ? { outer: buffered, holes: [] } : surface];
+  });
   /** Land no strip takes: the water, river floodplains, the reserved features, and the town's own land with its glacis or seam. */
   const obstacles: VectorPolygon[] = [
     ...allVectorWater(doc),

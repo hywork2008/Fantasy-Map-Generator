@@ -25,6 +25,7 @@ import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } fro
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { reachablePaths } from "./landBlocks";
+import { isMoatPath } from "./townMoat";
 import {
   VECTOR_HOUSE_FLOOR_AREA,
   VECTOR_HOUSE_SHARE,
@@ -42,9 +43,7 @@ export const polygonBounds = (p: VectorPolygon) => ({
 export function waterDistance(doc: VectorCityDocument, polygons: VectorPolygon[]): number {
   const natural = allVectorWater({
     ...doc,
-    paths: Object.fromEntries(
-      Object.entries(doc.paths).filter(([, p]) => !(p.role === "river" && p.id.includes("moat")))
-    )
+    paths: Object.fromEntries(Object.entries(doc.paths).filter(([, p]) => !isMoatPath(p)))
   });
   let result = Infinity;
   for (const water of natural)

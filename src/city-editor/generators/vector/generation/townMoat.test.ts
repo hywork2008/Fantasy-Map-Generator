@@ -9,7 +9,7 @@ import { validateVectorEnvironment } from "@/city-editor/generators/vector/valid
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
-import { TOWN_MOAT_ID } from "./townMoat";
+import { isMoatPath, isNaturalRiverPath, TOWN_MOAT_ID } from "./townMoat";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { waterDistance } from "./urbanPacking";
 import { vectorWallChoice } from "./wallShape";
@@ -95,6 +95,15 @@ describe("meshless town moat from the mesh editor's settings (feature parity P4c
     expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("castle-unplaced");
     // Artificial town and castle moats are not treated as natural river water for district classification.
     expect(waterDistance(skeleton, skeleton.site!.domain)).toBe(Infinity);
+    expect(Object.values(skeleton.paths).filter(isNaturalRiverPath)).toEqual([]);
+    expect(isMoatPath({ id: TOWN_MOAT_ID, role: "river" })).toBe(true);
+    expect(isMoatPath({ id: "feature:castle:moat", role: "river" })).toBe(true);
+    expect(isMoatPath({ id: "river:0", role: "river" })).toBe(false);
+    expect(isMoatPath({ id: "road:0", role: "road" })).toBe(false);
+    expect(isNaturalRiverPath({ id: TOWN_MOAT_ID, role: "river" })).toBe(false);
+    expect(isNaturalRiverPath({ id: "feature:castle:moat", role: "river" })).toBe(false);
+    expect(isNaturalRiverPath({ id: "river:0", role: "river" })).toBe(true);
+    expect(isNaturalRiverPath({ id: "road:0", role: "road" })).toBe(false);
     expect(validateVectorEnvironment(skeleton)).toEqual([]);
 
     // Moving a castle structure onto the town moat must still fail environment validation.

@@ -7,10 +7,16 @@ import { compactRing, offsetRing } from "@/city-editor/generators/vector/geometr
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
-import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 
 export const TOWN_MOAT_ID = "auto-moat";
+/** Whether a river-role path is an artificial defensive moat (town or castle moat), not a natural river. */
+export const isMoatPath = (path: Pick<VectorPath, "id" | "role">): boolean =>
+  path.role === "river" && (path.id === TOWN_MOAT_ID || path.id.includes("moat"));
+/** Natural river paths, excluding artificial town and castle moats. */
+export const isNaturalRiverPath = (path: Pick<VectorPath, "id" | "role">): boolean =>
+  path.role === "river" && !isMoatPath(path);
 /** The mesh editor's town moat (`circuits.ts`: 12 m) and the berm between it and the wall foot. */
 export const TOWN_MOAT_WIDTH_METERS = 12,
   MOAT_BERM_METERS = 6;

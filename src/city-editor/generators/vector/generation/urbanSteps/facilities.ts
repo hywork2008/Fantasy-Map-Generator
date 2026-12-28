@@ -124,13 +124,22 @@ export function placeFabricFacilities(
     ),
     // A park ward stays a lawn (P7c); its lots never take a facility.
     barred = (id: string) => !villageFabric && wards.get(id)?.ward === "park",
+    spill = ground.planCore ? ground.inside : ground.walls.length ? () => true : undefined,
     lots = plan.plotFabric
-      ? placeFacilitiesOnPlots(doc, plan, requests, ground.core, tanneryRow.placed, barred)
+      ? placeFacilitiesOnPlots(
+          doc,
+          plan,
+          requests,
+          ground.core,
+          tanneryRow.placed,
+          barred,
+          ...(spill ? [{ spill }] : [])
+        )
       : placeFacilitiesOnLots(doc, plan, requests, ground.core, tanneryRow.placed, barred, {
           ...(isCompactV2Fabric(settings.plotFabric) || isSubdividedFabric(settings.plotFabric)
             ? { compactV2: true }
             : {}),
-          ...(ground.planCore ? { spill: ground.inside } : ground.walls.length ? { spill: () => true } : {})
+          ...(spill ? { spill } : {})
         });
   unplacedFacilities.push(...tanneryRow.unplaced, ...ropewalks.unplaced, ...edgeWorks.offMap, ...miningWorks.offMap);
   ownedPlacements.push(...lots.placed);

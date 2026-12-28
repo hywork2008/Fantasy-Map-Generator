@@ -110,7 +110,11 @@ export function placeFacilitiesOnPlots(
   /** Yards of the tanners' row, reserved before the street plan (`reserveTanneryRow`). */
   rowIds: readonly string[] = [],
   /** Street blocks kept free of facilities: a park ward becomes the park's lawn after the houses. */
-  barredCell: (cellId: string) => boolean = () => false
+  barredCell: (cellId: string) => boolean = () => false,
+  options?: {
+    /** Land beyond the core that takes shops and workshops the core has no room for. */
+    spill?: (p: Point) => boolean;
+  }
 ): FacilityLotResult {
   const result: FacilityLotResult = { placed: [], unplaced: [], cells: new Set() };
   if (!requests.length || !doc.site) return result;
@@ -206,7 +210,8 @@ export function placeFacilitiesOnPlots(
       return !!surface && regionsOverlap([site], [surface], 1e-6);
     });
 
-  for (const request of requests) {
+  const queue = requests.map(request => ({ request, spilt: false }));
+  for (const { request, spilt } of queue) {
     // A wet tannery stands only in the tanners' row, reserved on the bank before the street plan. One the row did
     // not take (an edit keeps the row as it was, and lays no new one) is reported, not dropped.
     if (isWetTannery(request)) {
@@ -229,7 +234,12 @@ export function placeFacilitiesOnPlots(
       // never takes more than its building needs.
       limit = (isLarge(request) ? MAX_PLOTS_LARGE : MAX_PLOTS) * (dense ? 2 : 1);
     const seeds = plots
-      .filter(p => !used.has(p.i) && p.core !== outskirts && p.kind !== "row")
+      .filter(
+        p =>
+          !used.has(p.i) &&
+          (spilt ? !p.core && !!options?.spill?.(p.centroid) : p.core !== outskirts) &&
+          p.kind !== "row"
+      )
       // Rows and street blocks already holding their share of facilities give no seed.
       .filter(p => rowRoom(rows.get(p.row)!) >= 1 && cellRoom(p.cellId) >= 1)
       .filter(p => !wantsWater || waterOf(p) <= request.riverbankMaxDistanceMeters! + 30)
@@ -371,6 +381,8 @@ export function placeFacilitiesOnPlots(
       occupied.insert({ ...boxOf(placement.site.outer), polygon: placement.site });
       result.cells.add(run[0].cellId);
       result.placed.push(placement.id, ...(rear ? [rear.id] : []));
+    } else if (options?.spill && !spilt && !outskirts && !wantsWater) {
+      queue.push({ request, spilt: true });
     } else
       result.unplaced.push({
         id: request.id,

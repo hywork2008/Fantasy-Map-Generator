@@ -15,8 +15,8 @@ import type { VectorGenerationSettings } from "@/city-editor/types/vector/genera
 import { riverBankWall, riverBankWallScale } from "./riverBankWall";
 import { roadEndpoints } from "./roadPorts";
 import { seaWallLine } from "./seaWallLine";
-import { TOWN_MOAT_ID } from "./townMoat";
-import { wallCrossingsFit } from "./wallCrossings";
+import { isNaturalRiverPath, TOWN_MOAT_ID } from "./townMoat";
+import { minRiverCrossingSine, RIVER_WALL_CROSSING_SINE, wallCrossingsFit } from "./wallCrossings";
 import { isVectorWallShape, VECTOR_WALL_WIDTH_METERS, vectorBastionCount, vectorUnitWallRing } from "./wallShape";
 import { fitWallToGround, vectorWallGround } from "./wallTerrain";
 
@@ -259,11 +259,30 @@ export function townWallOutlines(
       );
     // The checks above are geometric; a rotation whose gates still fail validation gives way to the next one.
     // A river that grazes the outline (in and out within one stretch of wall) does so at every turn of a round
-    // outline; drawn a little smaller, the wall stands clear of the bend.
+    // outline; drawn a little smaller, the wall stands clear of the bend. When falling back past `fits`, prefer
+    // outlines that still meet rivers at >= 45°, and otherwise rank by steepest river crossing.
+    const naturalRivers = fixed.filter(isNaturalRiverPath);
+    const rankFallback = (group: { rotation: number; scale: number }[]) => {
+      if (!naturalRivers.length) return group;
+      return group
+        .map((turn, idx) => {
+          let sine = Infinity;
+          try {
+            sine = minRiverCrossingSine(wallPath(outerSource(turn.rotation, turn.scale)), naturalRivers);
+          } catch {
+            sine = -1;
+          }
+          return { turn, idx, sine, steep: sine >= RIVER_WALL_CROSSING_SINE };
+        })
+        .sort(
+          (a, b) => Number(b.steep) - Number(a.steep) || (a.steep ? a.idx - b.idx : b.sine - a.sine || a.idx - b.idx)
+        )
+        .map(item => item.turn);
+    };
     attempts.push(
       ...fits,
-      ...turns.filter(t => t.scale === 1 && !fits.includes(t)),
-      ...turns.filter(t => t.scale !== 1 && !fits.includes(t))
+      ...rankFallback(turns.filter(t => t.scale === 1 && !fits.includes(t))),
+      ...rankFallback(turns.filter(t => t.scale !== 1 && !fits.includes(t)))
     );
     // Last, drawn further in or out: a fixed FMG bridge lying across the wall's band at every size above is left
     // outside the town, or taken inside it. Only outlines clear of every road, river and deck are tried; a moat
@@ -280,6 +299,26 @@ export function townWallOutlines(
   }
   // A preset outline cannot turn; eased in or out a little it meets a river or road that grazes it (a meandering
   // river can run along it) at a steeper angle (docs/plan/ce-outskirts-workshop-sizes.md §8.23).
-  else attempts.push(...(wallShareScales ?? [1, 0.96, 1.04, 0.92, 1.08]).map(scale => ({ rotation: 0, scale })));
+  else {
+    const scales = wallShareScales ?? [1, 0.96, 1.04, 0.92, 1.08];
+    const naturalRivers = Object.values(doc.paths).filter(isNaturalRiverPath);
+    if (!naturalRivers.length) attempts.push(...scales.map(scale => ({ rotation: 0, scale })));
+    else {
+      const ranked = scales
+        .map((scale, idx) => {
+          let sine = Infinity;
+          try {
+            sine = minRiverCrossingSine(preset(id, scale), naturalRivers);
+          } catch {
+            sine = -1;
+          }
+          return { scale, idx, sine, steep: sine >= RIVER_WALL_CROSSING_SINE };
+        })
+        .sort(
+          (a, b) => Number(b.steep) - Number(a.steep) || (a.steep ? a.idx - b.idx : b.sine - a.sine || a.idx - b.idx)
+        );
+      attempts.push(...ranked.map(({ scale }) => ({ rotation: 0, scale })));
+    }
+  }
   return { attempts, resized, holdsCivic, wallPath, ringAt, outerRing, openLine, outerSource, preset };
 }

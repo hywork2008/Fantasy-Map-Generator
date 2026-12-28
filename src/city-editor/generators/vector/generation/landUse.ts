@@ -21,6 +21,7 @@ import {
 import { vectorFurlongs } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
 import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
+import { isNaturalRiverPath } from "./townMoat";
 
 /** Pieces smaller than this are slivers between the zones, left to the wild ground. */
 const MIN_ZONE_M2 = 400;
@@ -214,7 +215,7 @@ export function raiseVectorLandUse(
       .filter(p => p.role === "road")
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
     rivers = Object.values(doc.paths)
-      .filter(p => p.role === "river" && !p.id.includes("moat"))
+      .filter(isNaturalRiverPath)
       .map(p => ({ points: samplePath(p).map(s => s.point) })),
     zones = new Map<VectorLandUseKind, VectorPolygon[]>();
   // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).

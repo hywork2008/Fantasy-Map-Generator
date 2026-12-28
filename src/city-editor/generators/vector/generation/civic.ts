@@ -27,6 +27,7 @@ import type { VectorBurialSite, VectorCivicOptions, VectorPolygon } from "@/city
 import { type BurialCultureProfile, getBurialCulturePreset } from "@/data/burialCultures";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { raiseVectorChurchyardFurniture } from "./civicFurniture";
+import { isNaturalRiverPath } from "./townMoat";
 import { MESHLESS_SITE_RIM_METERS } from "./urbanSizing";
 
 const box = (center: Point, width: number, height: number) => ({
@@ -691,8 +692,7 @@ function siteVectorCemetery(
     depth = size.depthMeters,
     length = Math.max(size.lengthMeters, site === "extramural" ? 30 : 20);
   const candidates: { boundary: VectorPolygon; center: Point; axes: [Point, Point]; score: number }[] = [];
-  const lines =
-    site === "extramural" ? roads : Object.values(doc.paths).filter(p => p.role === "river" && p.id !== "town-moat");
+  const lines = site === "extramural" ? roads : Object.values(doc.paths).filter(isNaturalRiverPath);
   for (const line of lines) {
     const offset =
       site === "extramural"

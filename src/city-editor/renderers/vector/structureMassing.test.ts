@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
-import { wallCrossingsFit } from "@/city-editor/generators/vector/generation/wallCrossings";
+import { minRiverCrossingSine, wallCrossingsFit } from "@/city-editor/generators/vector/generation/wallCrossings";
 import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -90,6 +90,9 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
     };
     expect(wallCrossingsFit(wall, [riverAt(25)], DEFAULT_VECTOR_GENERATION)).toBe(false);
     expect(wallCrossingsFit(wall, [riverAt(50)], DEFAULT_VECTOR_GENERATION)).toBe(true);
+    expect(minRiverCrossingSine(wall, [])).toBe(Infinity);
+    expect(minRiverCrossingSine(wall, [riverAt(30)])).toBeCloseTo(0.5, 5);
+    expect(minRiverCrossingSine(wall, [riverAt(60), riverAt(30)])).toBeCloseTo(0.5, 5);
   });
   it("draws them with the shared structure meshes instead of extruded outlines, picked by their owner", () => {
     const data = vectorRenderData(city, "regions"),
