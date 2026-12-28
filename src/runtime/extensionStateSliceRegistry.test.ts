@@ -19,7 +19,12 @@ import {
 import { ensureBuiltinStateSlicesRegistered } from "./extensionStateSlices";
 import { withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
-import { createWorldDocument, worldMigrationPipeline } from "./worldArchive";
+import {
+  ChunkedWorldCodecAdapter,
+  createWorldDocument,
+  decodeWorldArchive,
+  worldMigrationPipeline
+} from "./worldArchive";
 import { createWorldRuntime } from "./worldRuntime";
 
 function sampleWorld(): WorldContext {
@@ -93,6 +98,35 @@ describe("extension state slice registration lifecycle", () => {
     expect(document.opaqueExtensionChunks[0]?.extensionId).toBe("foreign-mod");
     expect(document.opaqueExtensionChunks[0]?.coreReferences).toBe("unknown");
     expect(document.opaqueExtensionChunks[0]?.mediaType).toBe(EXTENSION_SLICE_MEDIA_TYPE);
+  });
+
+  it("saves the live world as it stood at the call, without changing it", async () => {
+    const world = sampleWorld();
+    const simulation = sampleSimulation();
+    const runtime = createWorldRuntime(world, simulation);
+    const expected = await runtime.captureArchiveDocument();
+    // Through JSON: jsdom's structuredClone returns another realm's objects, which never compare equal.
+    const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
+    const before = plain({ world, simulation });
+
+    const saving = runtime.encodeArchive(new ChunkedWorldCodecAdapter());
+    expect(plain({ world, simulation })).toEqual(before);
+    const savedYear = simulation.currentYear;
+    simulation.currentYear += 1;
+
+    const bytes = new Uint8Array(await (await saving).arrayBuffer());
+    const { document } = await decodeWorldArchive({ header: bytes.subarray(0, 4), blob: new Blob([bytes]) });
+    expect(document.simulation.currentYear).toBe(savedYear);
+    expect(plain(document.world)).toEqual(plain(expected.world));
+    expect(plain(document.simulation)).toEqual(plain(expected.simulation));
+  });
+
+  it("saves an unregistered extension's data as an opaque chunk", async () => {
+    const runtime = createWorldRuntime(sampleWorld(), sampleSimulation({ "foreign-mod": { marker: "keep-me" } }));
+    const bytes = new Uint8Array(await (await runtime.encodeArchive(new ChunkedWorldCodecAdapter())).arrayBuffer());
+    const { document } = await decodeWorldArchive({ header: bytes.subarray(0, 4), blob: new Blob([bytes]) });
+    expect(document.simulation.extensions?.["foreign-mod"]).toBeUndefined();
+    expect(document.opaqueExtensionChunks.map(chunk => chunk.extensionId)).toEqual(["foreign-mod"]);
   });
 
   it("promotes an opaque chunk after registerStateSlice migrate+validate", async () => {

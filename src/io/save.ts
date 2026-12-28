@@ -98,7 +98,7 @@ export async function prepareWorldArchive(): Promise<Blob> {
   // Generation and the Options field write the name to the map; an older map that never had one
   // takes the field's value once, as every save did before (docs/plan/options-sections.md O3).
   worldContext.options.mapName ||= generationRequestStore.getState().mapName;
-  return worldArchiveCodec.encode(await worldRuntime.captureArchiveDocument());
+  return worldRuntime.encodeArchive(worldArchiveCodec);
 }
 
 function prepareMapDataFromSvg(): string {

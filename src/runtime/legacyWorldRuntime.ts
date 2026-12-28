@@ -7,6 +7,7 @@ import {
   assertRegisteredSliceCoreDeletesAllowed,
   demoteUnregisteredExtensionSlices,
   type ExtensionStateSliceSpec,
+  isStateSliceRegistered,
   registerStateSliceSpec,
   tryPromoteOpaqueChunk
 } from "./extensionStateSliceRegistry";
@@ -19,7 +20,9 @@ import {
   assertValidWorldDocument,
   type CoreEntityKind,
   createWorldDocument,
+  createWorldDocumentView,
   WORLD_ARCHIVE_SCHEMA_VERSION,
+  type WorldArchiveCodec,
   type WorldDocument
 } from "./worldArchive";
 import { applyEditCommand } from "./worldCommands/applyEditCommand";
@@ -91,6 +94,8 @@ export interface WorldRuntime {
   registerWorldGenerateHandler(handler: WorldGenerateHandler): () => void;
   /** Places a read barrier on the runtime queue without publishing a commit. */
   captureArchiveDocument(): Promise<WorldDocument>;
+  /** Encodes the world as it stands now, without a second copy of it in memory. Every save goes through here. */
+  encodeArchive(codec: WorldArchiveCodec): Promise<Blob>;
   /**
    * Capture the live world as a rollback snapshot without demoting extensions.
    * Used by staged generate / legacy-load apply so a failed apply can restore.
@@ -277,6 +282,22 @@ export class LegacyWorldRuntime implements WorldRuntime {
     // Unregistered extension data must leave the host as opaque chunks, never
     // as validated simulation.extensions entries the next host cannot own.
     return demoteUnregisteredExtensionSlices(document);
+  }
+
+  async encodeArchive(codec: WorldArchiveCodec): Promise<Blob> {
+    // Turning an unregistered extension's data into an opaque chunk awaits, so that case needs a real snapshot.
+    ensureBuiltinStateSlicesRegistered();
+    if (Object.keys(this.simulation.extensions ?? {}).some(id => !isStateSliceRegistered(id))) {
+      return codec.encode(await this.captureArchiveDocument());
+    }
+    if (this.generating) {
+      throw new Error("WorldRuntime cannot capture an archive while world.generate is running");
+    }
+    syncSimulationRngToContext(this.simulation);
+    // No await between the view and the codec's read of it: the view shares the live world's values.
+    return codec.encode(
+      createWorldDocumentView(this.world, this.simulation, this.presentation, this.opaqueExtensionChunks)
+    );
   }
 
   captureRollbackDocument(): WorldDocument {
