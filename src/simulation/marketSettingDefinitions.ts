@@ -184,6 +184,14 @@ export const MARKET_SETTING_DEFINITIONS = {
    * account (docs/plan/labor-per-good.md §10.33); 0 takes nothing on account, and they take the rest without paying.
    */
   townGoodsCreditMonths: number(2, 0, 12, 0.5),
+  /**
+   * Share of the households of a town outside the wine country that buy wine (docs/plan/wine-buyers.md §3.1): a drink of
+   * lords, clergy and rich burgesses there. The lower 55% of the English households of 1299 bought none (Horrell 2023);
+   * 0.15 is provisional.
+   */
+  wineBuyerShare: number(0.15, 0, 1, 0.05),
+  /** Wine an adult of those households wants in a year, litres; they take only what they pay for. */
+  wineBuyerLiters: number(PER_PERSON_NEEDS.importedWine.amount, 0, 365, 5),
   /** How their spending follows the purse above that reserve: 1 spends the purse over `ruralPurseMonths`. */
   ruralSpendElasticityAbove: number(1, 0, 2, 0.05),
   /** ...and below it: under 1, they cut back less than the purse falls and it never pins at zero. */
@@ -856,6 +864,11 @@ export const MARKET_SETTING_DEFINITIONS = {
   cheeseMakingDaysPerMilkLot: number(10, 1, 60, 1),
   /** Most of its own milk, as cheese, a farm family eats with `ruralDairyUse` eat; the rest it sells. */
   ruralCheeseEatShare: number(0.5, 0, 1, 0.05),
+  /**
+   * Most of their land's honey the farm families eat; they sell the rest (docs/plan/wine-buyers.md §8). With no limit
+   * their kilogram a head took 84% of it, and the towns and mead-makers went short at 1.8 times the value.
+   */
+  ruralHoneyEatShare: number(0.5, 0, 1, 0.05),
   /** Half-life of the dairy tradition, years. */
   dairyTraditionHalfLifeYears: number(10, 1, 50, 1),
   /** Most animal protein (meat, cheese, milk) a person eats a day, g; dairy demand above it is dropped. */

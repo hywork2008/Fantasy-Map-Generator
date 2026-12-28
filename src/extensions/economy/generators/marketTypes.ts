@@ -370,10 +370,8 @@ export type FoodProcessingGoodLedger = {
   cellHarvest?: number;
   /** The same in the current production cycle. */
   cellHarvestThisCycle?: number;
-  /** Wine only: wine made in the market in the current production cycle. */
-  madeThisCycle?: number;
-  /** Wine only: wine made in each of the last 12 production cycles, oldest first. */
-  madeMonths?: number[];
+  /** Wine only: wine the towns' households paid for in each of the last 12 production cycles, oldest first. */
+  townBoughtMonths?: number[];
   /** Beer only: ordinary household demand before unsafe-water substitution is applied. */
   baselineHouseholdDemand?: number;
   /** Beer only: demand added because drinking water is unsafe or insecure. */

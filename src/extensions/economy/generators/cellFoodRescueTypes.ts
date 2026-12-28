@@ -34,6 +34,11 @@ export type CellFreshFoodInput = {
    * units, made before the famine reserve (docs/plan/dairy-supply-use.md §3.2). Absent = none.
    */
   ownPreservedDemandUnits?: number;
+  /**
+   * The residents' own drinking of `commercialPath`'s output from their harvest (the vintners' wine), in output units,
+   * made before anything is made for the market (docs/plan/wine-buyers.md §3.1). Absent = none.
+   */
+  ownDrinkDemandUnits?: number;
 };
 
 /** Sparse, persisted reserves: values are raw-fresh equivalents keyed by source Good id. */
@@ -54,6 +59,8 @@ export type CellFreshFoodOutcome = {
   spoiledForMissingSuppliesUnits: number;
   /** `reservePath` output the residents ate this month from their own harvest. */
   ownPreservedEatenUnits?: number;
+  /** `commercialPath` output the residents drink from their own harvest, outside the market. */
+  ownDrunkUnits?: number;
 };
 
 export type CellFoodRescuePlan = {

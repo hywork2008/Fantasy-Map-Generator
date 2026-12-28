@@ -1,6 +1,6 @@
 /**
  * What each market really uses of its cloths, for their price (docs/analytics/demand-vs-use-europe-20261226.md §3.1 A3),
- * and of the goods whose makers stop at that use (STOCK_LIMITED_GOODS).
+ * and of the goods whose makers stop at that use (STOCK_LIMITED_GOODS, and the drinks the cells press for sale).
  * The per-head factors asked the cloth of the clothes a town would wear if its tailors made them all, three to six
  * times what the tailors, the funerals and the lords took, so the price stayed up over a growing stock. The mean of
  * the last twelve months rather than the last month's use: a market out of cloth uses none, and a price that followed
@@ -19,6 +19,8 @@ const CLOTH_USE_MONTHS = 12;
  *   months of that floor never stopped the weavers (docs/analytics/linen-value-1300-20261228.md §7).
  * - Timber, Woad, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
  *   takes three beams at once and a dam two, hence Timber's larger least use.
+ * - Honey: over its value the market bought every lot, and the towns pay for a fraction of what they would eat
+ *   (docs/plan/wine-buyers.md §8).
  * - Volcanic Ash keeps a year: a few markets supply all the others, and on three months the ash they sent out, their own
  *   use and so their digging shrank together, a quarter of the Roman Concrete with them
  *   (docs/analytics/overstock-limits-20261228.md §4).
@@ -27,8 +29,15 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; read
   ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
   ["Woad", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Volcanic Ash", { leastUse: 1, months: 12 }]
 ]);
+
+/** Goods whose use is counted for a limit of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom). */
+const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry"]);
+
+const isUseBounded = (goodName: string): boolean =>
+  STOCK_LIMITED_GOODS.has(goodName) || USE_COUNTED_GOODS.has(goodName);
 
 /** Sinks that are not a use of the good in this market. */
 const NOT_USED_HERE: ReadonlySet<string> = new Set(["navyExport", "stapleExport", "spoilage", "theft"]);
@@ -41,7 +50,7 @@ const NOT_USED_HERE: ReadonlySet<string> = new Set(["navyExport", "stapleExport"
 export function isCountedUse(goodName: string, flow: GoodFlowRecord): boolean {
   if (flow.direction !== "sink" || flow.offMarket || NOT_USED_HERE.has(flow.category)) return false;
   if (SPUN_CLOTH_GOODS.has(goodName)) return flow.category !== "exportDeparture";
-  return STOCK_LIMITED_GOODS.has(goodName);
+  return isUseBounded(goodName);
 }
 
 /** Adds a use to the month's. The market's first pricing opens the count, so that every month in it is whole. */
@@ -75,10 +84,16 @@ export function takeMeanClothUse(market: Market, good: { i: number; name: string
   return past && mean(past);
 }
 
-/** Closes the month of the stock-limited goods that are no cloth: their use bounds their making, not their price. */
+/** Closes the month of the use-bounded goods that are no cloth: their use bounds their making, not their price. */
 export function closeStockLimitedUse(market: Market, goods: readonly { i: number; name: string }[]): void {
   for (const good of goods)
-    if (STOCK_LIMITED_GOODS.has(good.name) && !SPUN_CLOTH_GOODS.has(good.name)) closeUseMonth(market, good.i);
+    if (isUseBounded(good.name) && !SPUN_CLOTH_GOODS.has(good.name)) closeUseMonth(market, good.i);
+}
+
+/** The mean of a good's use over the last twelve months counted; 0 before a month of it is known. */
+export function getMeanMonthlyUse(market: Pick<Market, "clothUse">, goodId: number): number {
+  const past = market.clothUse?.[goodId]?.past;
+  return past?.length ? mean(past) : 0;
 }
 
 /**

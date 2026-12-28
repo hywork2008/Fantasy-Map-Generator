@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 町のエール | 大人 300 L | 町の人 | 満額を飲む家の割合（`fmg-town-ale-taxed-share`、既定 0.4）、貧しい家の量（`fmg-town-ale-poor-liters`） | 町の醸造（Beer）。下限が無く、利益の順で作る | `ALE_TARGETS.urbanLitersPerAdultYear`（foodLots.ts）、townAleSettings.ts |
 | 農村のエール | 大人 48 L | 農村 | 水の安全で最大5割増し | 農家が自分の穀物で醸す | `ALE_TARGETS.baselineLitersPerAdultYear` |
-| 葡萄酒 | 大人 8 L（葡萄の地域）、1 L（ほかへ運ばれる分） | 市場の全員 | 葡萄の地域 | 葡萄畑の圧搾（農村） | `WINE_TARGETS`（foodLots.ts） |
+| 葡萄酒 | 葡萄の地域は大人 8 L。ほかの地域は、買う家の大人 30 L（`wineBuyerLiters`） | 葡萄の地域は町の全員と、葡萄畑のセルの農家（自分の酒）。ほかの地域は町の家の15%（`wineBuyerShare`） | 葡萄の地域、払えた分だけ（[wine-buyers.md](wine-buyers.md)） | 葡萄畑の圧搾（農村） | `getWineTargets()`（foodLots.ts）、市場の設定 |
 | 林檎酒・梨酒 | 大人 6 L・3 L | 市場の全員 | — | 果樹園の圧搾（農村） | `ORCHARD_TARGETS` |
 | 樽 | 飲み物の量から（樽の入れ替え） | 町 | 飲み物の量 | 樽屋（Barrels） | `getMonthlyHouseholdContainerDemand()`（foodProcessingLedger.ts） |
 

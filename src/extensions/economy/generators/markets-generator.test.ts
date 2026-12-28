@@ -37,7 +37,7 @@ import { getCommercialRecipeByproducts, settleCellFreshFood } from "./markets/ce
 import { isWartimeImportDemandGood, wartimeTradeReserveMultiplier } from "./markets/globalTradeOpportunities";
 import { calculateGoodDemand, collectConsumerDemand, collectIndustrialDemand } from "./markets/marketDemand";
 import { expandMarkets } from "./markets/marketTerritories";
-import { keepHomeWool } from "./markets/ruralIntake";
+import { keepHomeHoney, keepHomeWool } from "./markets/ruralIntake";
 import { getWoolDealerRoom, getWoolIntakeCaps } from "./markets/woolTrade";
 import { MarketsModule } from "./markets-generator";
 import type { Caravan, Market, TradeRouteSegment, TransportReservation } from "./marketTypes";
@@ -178,6 +178,28 @@ describe("MarketsModule", () => {
       );
     });
 
+    it("leaves the farm families the honey they eat before the market buys any (docs/plan/wine-buyers.md §8)", () => {
+      const honey = { i: 7, name: "Honey", tags: ["food"], value: 1.5 } as Good;
+      const market = { i: 1, goods: {} } as Market;
+      const flows: GoodFlowRecord[] = [];
+      setGoodFlowObserver(flow => flows.push(flow));
+      try {
+        expect(keepHomeHoney(market, honey, 10, 4)).toEqual({ offered: 6, left: 0 });
+        // At most half the take (`ruralHoneyEatShare`): the rest is sold.
+        expect(keepHomeHoney(market, honey, 6, 4)).toEqual({ offered: 3, left: 1 });
+        expect(keepHomeHoney(market, honey, 3, 0)).toEqual({ offered: 3, left: 0 });
+      } finally {
+        setGoodFlowObserver(null);
+      }
+      // Eaten off the market: in the yearly balance, but no use of the market's stock.
+      expect(flows.map(flow => [flow.direction, flow.units, flow.offMarket])).toEqual([
+        ["source", 4, true],
+        ["sink", 4, true],
+        ["source", 3, true],
+        ["sink", 3, true]
+      ]);
+    });
+
     it.each(["Cider", "Perry"])("makes %s only from surplus fruit and shared repair material", drinkName => {
       const fruitName = drinkName === "Cider" ? "Apples" : "Pears";
       const goods = [
@@ -227,7 +249,12 @@ describe("MarketsModule", () => {
       expect(market.goods[2].stock).toBeCloseTo(0.0025, 12);
       expect(market.goods[3].stock).toBeCloseTo(0, 12);
       expect(flows).toEqual([expect.objectContaining({ goodId: 3, units: 0.001 })]);
-      expect(market.foodProcessingLedger?.[fruitName]?.processingConsumption).toBeCloseTo(0.3 + 0.0025 * 1.5);
+      // The 200 orchard people first press their own year's drink (docs/plan/wine-buyers.md §8): 6 L of cider or 3 L of
+      // perry an adult, which the market neither sells nor finds casks for.
+      const ownLots = (200 * 0.65 * (drinkName === "Cider" ? 6 : 3)) / 1_000;
+      expect(market.foodProcessingLedger?.[fruitName]?.processingConsumption).toBeCloseTo(
+        0.3 + (ownLots + 0.0025) * 1.5
+      );
       expect(market.foodProcessingLedger?.[fruitName]?.householdConsumption).toBeCloseTo(0.1);
       expect(market.foodProcessingLedger?.[drinkName]?.marketIntake).toBeCloseTo(0.0025);
       expect(market.returnableContainerLedger?.orchardCasks?.[drinkName]).toEqual({

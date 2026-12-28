@@ -162,16 +162,18 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "wine-country markets; grape-season-and-wine-country.md"
+    reference: "wine country: every townsman, and the vineyard cells' people from their own vines; wine-buyers.md §3.1"
   },
   importedWine: {
     goods: ["Wine"],
-    amount: 1,
+    amount: 30,
     unit: "L",
     per: "adult",
-    whose: "market",
-    certainty: "model",
-    reference: "markets the wine is carried to"
+    whose: "town",
+    certainty: "provisional",
+    setting: "wineBuyerLiters",
+    reference:
+      "The wine-buying households (wineBuyerShare) of towns outside the wine country: England's 2.4-4.2 L a head of c.1300 drunk by them alone; wine-buyers.md §3.1"
   },
   cider: {
     goods: ["Cider"],
@@ -180,7 +182,8 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "vintage-and-orchard-yield.md"
+    reference:
+      "the towns, and the orchard cells' people from their own fruit; vintage-and-orchard-yield.md, wine-buyers.md §8"
   },
   perry: {
     goods: ["Perry"],
@@ -189,7 +192,8 @@ export const PER_PERSON_NEEDS = {
     per: "adult",
     whose: "market",
     certainty: "model",
-    reference: "vintage-and-orchard-yield.md"
+    reference:
+      "the towns, and the orchard cells' people from their own fruit; vintage-and-orchard-yield.md, wine-buyers.md §8"
   },
   // Clothing, footwear and bedding
   // An adult of an ordinary household; children and poor households by WARDROBE_CHILD_FACTOR and

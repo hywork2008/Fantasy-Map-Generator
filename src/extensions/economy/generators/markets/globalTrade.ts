@@ -1,6 +1,6 @@
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
-import { isOrchardDrink } from "../foodLots";
-import { getMonthlyHouseholdDemand } from "../foodProcessingLedger";
+import { isCellPressedDrink } from "../foodLots";
+import { getMonthlyHouseholdMarketDemand } from "../foodProcessingLedger";
 import { isGoodEnabled } from "../goods-generator";
 import { type IncrementalBatchOptions, runBatchedYielding } from "../incrementalBatching";
 import { isLuxuryValueDemandEnabled, luxuryBudgetByMarketTier } from "../luxuryDemand";
@@ -66,9 +66,11 @@ export function buildGlobalTradeContext(network: MarketNetwork): GlobalTradeCont
   addMercurialTherapyDemand(goods, strategicDemandByMarket);
   addMerchantYardMaterialDemand(goods, strategicDemandByMarket);
   for (const market of getMarkets()) {
-    for (const good of goods.filter(good => isOrchardDrink(good.name))) {
+    // Wine, cider and perry are ordered as far as the towns pay for them: no per-head factor asks for wine, so the
+    // towns outside the wine country stood empty beside its full cellars (docs/plan/wine-buyers.md §3.2, §8).
+    for (const good of goods.filter(good => isCellPressedDrink(good.name))) {
       const demand = strategicDemandByMarket.get(market.i) ?? new Map<number, number>();
-      demand.set(good.i, (demand.get(good.i) ?? 0) + getMonthlyHouseholdDemand(market, good.name));
+      demand.set(good.i, (demand.get(good.i) ?? 0) + getMonthlyHouseholdMarketDemand(market, good.name));
       strategicDemandByMarket.set(market.i, demand);
     }
   }

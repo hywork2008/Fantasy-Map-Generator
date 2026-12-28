@@ -79,7 +79,9 @@ const purses = vi.hoisted(() => ({
 const settings = vi.hoisted(() => ({
   householdGoodsPayment: "countryside" as "countryside" | "pay",
   ruralGoodsCreditMonths: 2,
-  townGoodsCreditMonths: 2
+  townGoodsCreditMonths: 2,
+  wineBuyerShare: 0.15,
+  wineBuyerLiters: 30
 }));
 vi.mock("@/simulation/marketSettings", async importOriginal => ({
   ...(await importOriginal<typeof import("@/simulation/marketSettings")>()),
@@ -120,6 +122,7 @@ import {
   getMonthlyHouseholdDemand,
   getMonthlyHouseholdMarketDemand,
   getPricedSupply,
+  getWineCountryShare,
   recordBeerCaskFilling,
   recordCellFoodHarvest,
   recordCellFoodHouseholdConsumption,
@@ -159,24 +162,40 @@ describe("foodProcessingLedger", () => {
     settings.householdGoodsPayment = "countryside";
   });
 
-  it("drinks wine-country wine as far as the market made it, and eats fresh grapes in the vintage only", () => {
+  it("asks wine of the richer townsfolk only, and of every townsman in the wine country", () => {
     market.foodProcessingLedger = undefined;
-    const imported = (1_000 * 0.65 * 1) / 12 / 200;
-    const extra = (1_000 * 0.65 * 7) / 12 / 200;
-    // 1,000 townsfolk, no grapes yet: imported wine, no fresh grapes.
-    expect(getMonthlyHouseholdDemand(market, "Wine")).toBeCloseTo(imported, 6);
+    // 1,000 townsfolk; the countryside asks the market for none.
+    ruralPopulation.people = 9_000;
+    expect(getMonthlyHouseholdDemand(market, "Wine")).toBeCloseTo((1_000 * 0.65 * 0.15 * 30) / 12 / 200, 6);
     expect(getMonthlyHouseholdDemand(market, "Grapes")).toBe(0);
     recordCellFoodHarvest(market, "Grapes", 5);
-    // Vines alone are not wine country yet: no wine made, so the towns still drink imported wine.
-    expect(getMonthlyHouseholdDemand(market, "Wine")).toBeCloseTo(imported, 6);
+    const country = (1_000 * 0.65 * 8) / 12 / 200;
+    expect(getMonthlyHouseholdDemand(market, "Wine")).toBeCloseTo(country, 6);
     // 2 kg a head over the 45 days of the vintage.
     expect(getMonthlyHouseholdDemand(market, "Grapes")).toBeCloseTo((1_000 * 2) / (45 / (365 / 12)) / 1_000, 6);
-    // Half a year of wine-country drinking made in the cellars.
-    recordWineCaskFilling(market, extra * 6, 0);
+    // Only the wine the towns paid for takes the place of their ale: a month of the year's twelve.
+    expect(getWineCountryShare(market)).toBe(0);
+    market.goods[5].stock = 10;
     settleFoodProcessingHouseholds();
+    expect(getWineCountryShare(market)).toBeCloseTo(1 / 12, 4);
     expect(getMonthlyHouseholdDemand(market, "Grapes")).toBe(0);
-    expect(getMonthlyHouseholdDemand(market, "Wine")).toBeCloseTo(imported + extra / 2, 6);
-    market.foodProcessingLedger = undefined;
+  });
+
+  it("leaves the wine the towns cannot pay for in stock, and prices and presses by what they pay for", () => {
+    recordCellFoodHarvest(market, "Grapes", 5);
+    const wanted = getMonthlyHouseholdDemand(market, "Wine");
+    market.goods[5].stock = 10;
+    purses.town = 0;
+    settleFoodProcessingHouseholds();
+    expect(market.goods[5].stock).toBe(10);
+    expect(getMonthlyHouseholdMarketDemand(market, "Wine")).toBe(0);
+    market.goods[5].stock = 0;
+    expect(getFoodProcessingProductionHeadroom(market, "Wine", 0)).toBe(0);
+    // A year of what is used, once more than the towns pay for is (the lords, the vinegar makers, other markets).
+    market.clothUse = { 5: { month: 0, past: [wanted, wanted * 3] } };
+    expect(getFoodProcessingProductionHeadroom(market, "Wine", 0)).toBeCloseTo(wanted * 2 * 12, 6);
+    market.clothUse = undefined;
+    market.payableShares = undefined;
   });
 
   it("puts the towns' raisins from Christmas to Lent, and spoils stock beyond a year of them", () => {

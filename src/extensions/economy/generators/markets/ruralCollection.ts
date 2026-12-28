@@ -57,6 +57,7 @@ export class RuralCollection {
     const cells = getWorldContext().pack.cells;
     const marketIds = new Set(getMarkets().map(market => market.i));
     this.intake.woolDealerRoom = getWoolDealerRoom(getMarkets());
+    this.intake.homeHoneyLeft = new Map();
     this.intake.woolPortRoom = getWoolBarterPortRoom();
     this.intake.woolIntakeCaps = getWoolIntakeCaps(this.network);
     // What the farms keep over the purchase cap is counted per month of intake.

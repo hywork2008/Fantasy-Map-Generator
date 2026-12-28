@@ -1,9 +1,11 @@
 import { getLivestockDispatchTable } from "@/extensions/economy/context/cellTables";
 import {
   getOrCreateCumulativeGoodsSales,
-  getOrCreateMarketGoodProductionTotals
+  getOrCreateMarketGoodProductionTotals,
+  getWorldContext
 } from "@/extensions/economy/economyContext";
 import { minmax, rn } from "@/extensions/hostUtils";
+import { getHouseholdHoneyKilograms } from "@/simulation/householdHoneySettings";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "../accounts";
 import { getStockRoom } from "../clothUse";
@@ -16,11 +18,13 @@ import {
   recordFoodMarketIntake
 } from "../foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "../foodProduction";
+import { GOOD_MEASURES } from "../goodMeasureCatalog";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import { recordAnnualKeptWool, recordAnnualUnsold } from "../goodsAnnualBalance";
 import { recordGoodFlow } from "../goodsBalanceLedger";
 import { readClaim, writeClaim } from "../marketClaims";
 import { observeMarketGoodMoney } from "../marketGoodMoney";
+import { getMarketRuralPopulation } from "../marketPopulation";
 import { getPriceFloor, LAPLACE_PRICE_SMOOTHING, PRICE_CEILING_FACTOR, PRICE_FLOOR_FACTOR } from "../marketPricing";
 import { getMarketGood } from "../marketPurchases";
 import type { Market } from "../marketTypes";
@@ -50,6 +54,25 @@ export function keepHomeWool(market: Market, amount: number): number {
   market.homeWoolStock = (market.homeWoolStock ?? 0) + kept;
   recordAnnualKeptWool(market, kept);
   return amount - kept;
+}
+
+/**
+ * Keeps the farm families' own honey from the month's take before any is offered to the market, up to `left` lots of
+ * what they still eat this month and `ruralHoneyEatShare` of the take, and returns the rest (docs/plan/wine-buyers.md §8). Sold whole, it was bought back by
+ * families that could pay for 1-3% of it.
+ */
+export function keepHomeHoney(
+  market: Market,
+  good: Good,
+  amount: number,
+  left: number
+): { offered: number; left: number } {
+  const kept = Math.min(amount * getMarketSettings().ruralHoneyEatShare, Math.max(0, left));
+  if (!(kept > 0)) return { offered: amount, left };
+  const flow = { goodId: good.i, units: kept, marketId: market.i, offMarket: true } as const;
+  recordGoodFlow({ ...flow, direction: "source", category: "ruralHarvest" });
+  recordGoodFlow({ ...flow, direction: "sink", category: "householdFood" });
+  return { offered: amount - kept, left: left - kept };
 }
 
 /** Live animals kept for work, war or company, not for meat (no "food" tag). */
@@ -122,7 +145,23 @@ export class RuralIntake {
   /** The most each market pays the farms for a lot of wool this month (getWoolIntakeCaps). */
   woolIntakeCaps = new Map<number, number>();
 
+  /** Honey the farm families of each market still eat of their own this month; filled as a market's first lot comes. */
+  homeHoneyLeft = new Map<number, number>();
+
   constructor(private readonly network: MarketNetwork) {}
+
+  /** What of a month's take the farms offer the market, once their homes have kept their own. */
+  private offerAfterHomes(market: Market, good: Good, amount: number): number {
+    if (good.name === "Wool") return keepHomeWool(market, amount);
+    if (good.name !== "Honey") return amount;
+    const month =
+      (getMarketRuralPopulation(getWorldContext(), market.i) * getHouseholdHoneyKilograms()) /
+      12 /
+      GOOD_MEASURES.Honey.kg;
+    const { offered, left } = keepHomeHoney(market, good, amount, this.homeHoneyLeft.get(market.i) ?? month);
+    this.homeHoneyLeft.set(market.i, left);
+    return offered;
+  }
 
   addRuralOutput(
     marketId: number,
@@ -141,7 +180,7 @@ export class RuralIntake {
     // Live arrivals have already been selected and debited in real animals at source. Other rural
     // goods are bought from the farms up to what the market can sell and paid for at the farmgate;
     // the rest stays with the farms (docs/plan/rural-goods-farmgate-payment.md §3).
-    const offered = good.name === "Wool" ? keepHomeWool(market, amount) : amount;
+    const offered = this.offerAfterHomes(market, good, amount);
     if (offered <= 0) return;
     const resolvedAmount = isFarmgatePaidRuralGood(good)
       ? this.buyRuralGood(market, good, marketGood, offered)

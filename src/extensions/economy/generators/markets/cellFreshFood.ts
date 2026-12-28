@@ -1,3 +1,4 @@
+import { NEEDS_ADULT_SHARE } from "@/data/perPersonNeeds";
 import {
   getColdStorageDepots,
   getGoods,
@@ -12,9 +13,13 @@ import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "../cellFoodR
 import type { CellFreshFoodInput } from "../cellFoodRescueTypes";
 import {
   CELL_FRUIT_PROCESSING_WORK_DAYS_PER_LOT,
+  getOrchardTargets,
+  getWineTargets,
   isCellPressedDrink,
   isOrchardDrink,
-  KILOGRAMS_PER_CHEESE_LOT
+  KILOGRAMS_PER_CHEESE_LOT,
+  LITERS_PER_ORCHARD_DRINK_LOT,
+  LITERS_PER_WINE_LOT
 } from "../foodLots";
 import { hasViableFoodProcessingMargin } from "../foodProcessingEconomics";
 import {
@@ -87,6 +92,37 @@ export function getCellFoodProcessingLabourPerUnit(
       : CELL_FRUIT_PROCESSING_WORK_DAYS_PER_LOT[goodName];
   if (days === undefined) return catalogueLabourPerUnit;
   return days / (WORKABLE_DAYS_PER_ADULT_PER_MONTH * Math.max(1, populationRate || 1));
+}
+
+/** What an adult of the cells that press a drink drinks of their own in a year, and the litres of its lot. */
+function getOwnDrinkTarget(drinkName: string): { liters: number; litersPerLot: number } | null {
+  if (drinkName === "Wine")
+    return { liters: getWineTargets().regionalLitersPerAdultYear, litersPerLot: LITERS_PER_WINE_LOT };
+  const orchard = getOrchardTargets();
+  if (drinkName === "Cider")
+    return { liters: orchard.ciderLitersPerAdultYear, litersPerLot: LITERS_PER_ORCHARD_DRINK_LOT };
+  if (drinkName === "Perry")
+    return { liters: orchard.perryLitersPerAdultYear, litersPerLot: LITERS_PER_ORCHARD_DRINK_LOT };
+  return null;
+}
+
+/**
+ * Wine, cider or perry the people of a vineyard or orchard cell press for their own year (docs/plan/wine-buyers.md
+ * §3.1, §8), in lots, laid down over the harvest's months as the fruit comes in.
+ */
+export function getOwnDrinkDemand(
+  drinkName: string | undefined,
+  residentWorkforce: number,
+  monthlyFruit: readonly number[],
+  monthIndex: number
+): number | undefined {
+  const target = drinkName ? getOwnDrinkTarget(drinkName) : null;
+  if (!target) return undefined;
+  const year = monthlyFruit.reduce((sum, units) => sum + Math.max(0, units), 0);
+  if (!(year > 0)) return 0;
+  const people = Math.max(0, residentWorkforce) * Math.max(1, getWorldContext().populationRate || 1);
+  const lots = (people * NEEDS_ADULT_SHARE * target.liters) / target.litersPerLot;
+  return (lots * Math.max(0, monthlyFruit[monthIndex] ?? 0)) / year;
 }
 
 /**
@@ -223,7 +259,8 @@ export function settleCellFreshFood(
                 // They sell the rest: the manors sold most of their cheese (dairy-supply-use.md §8).
                 ((entry.monthlyUnits[monthIndex] ?? 0) * dairySettings.ruralCheeseEatShare) / reservePath.inputPerOutput
               )
-            : 0
+            : 0,
+        ownDrinkDemandUnits: getOwnDrinkDemand(commercialGood?.name, residentWorkforce, entry.monthlyUnits, monthIndex)
       });
       marketBySourceGood.set(sourceGood.i, entry);
       harvestedBySourceGood.set(sourceGood.i, entry.monthlyUnits[monthIndex] ?? 0);
@@ -281,6 +318,16 @@ export function settleCellFreshFood(
         recordAnnualCellStoreFlow(cellId, sourceGood.i, "sink", "recipeInput", ownEaten * ownPath.inputPerOutput);
         recordAnnualCellStoreFlow(cellId, ownGood?.i, "source", "ruralCraft", ownEaten);
         recordAnnualCellStoreFlow(cellId, ownGood?.i, "sink", "householdFood", ownEaten);
+      }
+      const ownDrunk = outcome.ownDrunkUnits ?? 0;
+      const ownDrinkPath = ownDrunk > 0 ? getPaths(sourceGood).commercialPath : null;
+      if (ownDrinkPath) {
+        // Kept, casked and drunk on the holding: neither the market's stock and casks nor its demand sees it.
+        const inputUnits = ownDrunk * ownDrinkPath.inputPerOutput;
+        recordFoodProcessingConsumption(market, sourceGood.name, inputUnits);
+        recordAnnualCellStoreFlow(cellId, sourceGood.i, "sink", "recipeInput", inputUnits);
+        recordAnnualCellStoreFlow(cellId, ownDrinkPath.outputGoodId, "source", "ruralCraft", ownDrunk);
+        recordAnnualCellStoreFlow(cellId, ownDrinkPath.outputGoodId, "sink", "householdFood", ownDrunk);
       }
       if (outcome.reserveInputUnits > 0) {
         recordFoodProcessingConsumption(market, sourceGood.name, outcome.reserveInputUnits);

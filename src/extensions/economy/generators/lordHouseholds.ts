@@ -4,13 +4,13 @@
  * Each month every undetailed lord's purse (rightsOwnership.ts `getLordPurses`) spends a share of its
  * balance at the market of its seat town, split as the household account of Thomas, Earl of Lancaster,
  * for 1313-14 (Stow, *Survay of London*; total about £7,958): pantry, buttery, kitchen, wine, groceries
- * and fish about 51%; liveries, furs, linen and the countess's wardrobe about 15%; great horses, their
+ * and fish about 51%, of which the wine £105, 1.3%; liveries, furs, linen and the countess's wardrobe about 15%; great horses, their
  * keepers and saddles about 7%; wax and candles about 4%; silver plate and gifts about 3%; fees to
  * retainers, messengers and the rest about 20%. The household's people (family, servants, retainers)
  * already live in the seat town's population and eat by its demand, so the food share is paid to the
  * town's households as cash, like the fees and services; buying food again would feed them twice. Only
- * the goods a lord buys above a townsman's demand (fine clothing, horses, wax, plate) are bought
- * directly. Goods the market lacks are paid as cash too, so no money stays idle. A lord who is a
+ * the goods a lord buys above a townsman's demand (fine clothing, horses, wax, plate, and the wine the
+ * towns' demand leaves to the rich, docs/plan/wine-buyers.md §3.1) are bought directly. Goods the market lacks are paid as cash too, so no money stays idle. A lord who is a
  * simulated person spends through that person instead (characterLuxuryPurchases.ts).
  */
 
@@ -30,11 +30,12 @@ import { customerBuyPrice } from "./marketPricing";
 import { buyMarketGoods } from "./marketPurchases";
 import { getLordPurses } from "./rightsOwnership";
 
-export type LordSpendingCategory = "food" | "clothing" | "horses" | "lighting" | "luxuries" | "services";
+export type LordSpendingCategory = "food" | "wine" | "clothing" | "horses" | "lighting" | "luxuries" | "services";
 
 /** Shares of a lord's household spending (Lancaster 1313-14). */
 export const LORD_SPENDING_SHARES: Readonly<Record<LordSpendingCategory, number>> = {
-  food: 0.51,
+  food: 0.497,
+  wine: 0.013,
   clothing: 0.15,
   horses: 0.07,
   lighting: 0.04,
@@ -43,7 +44,8 @@ export const LORD_SPENDING_SHARES: Readonly<Record<LordSpendingCategory, number>
 };
 
 /** Goods the other categories buy, by catalogue name. */
-const CATEGORY_GOODS: Readonly<Record<"clothing" | "horses" | "lighting", readonly string[]>> = {
+const CATEGORY_GOODS: Readonly<Record<"wine" | "clothing" | "horses" | "lighting", readonly string[]>> = {
+  wine: ["Wine"],
   clothing: [
     "Fine Wool Cloth",
     "Scarlet Cloth",
@@ -108,7 +110,7 @@ function goodsByName(names: readonly string[]): Good[] {
 function spendingLines(): SpendingLine[] {
   const byTier = luxuryGoodsByTier();
   return [
-    ...(["clothing", "horses", "lighting"] as const).map(category => ({
+    ...(["wine", "clothing", "horses", "lighting"] as const).map(category => ({
       share: LORD_SPENDING_SHARES[category],
       goods: goodsByName(CATEGORY_GOODS[category])
     })),

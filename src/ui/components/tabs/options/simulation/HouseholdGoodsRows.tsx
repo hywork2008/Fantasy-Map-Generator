@@ -11,6 +11,9 @@ export const HouseholdGoodsRows = () => (
     <MarketSelectRow setting="householdGoodsPayment" modes={HOUSEHOLD_GOODS_PAYMENT_MODES} />
     <MarketSliderRow setting="ruralGoodsCreditMonths" />
     <MarketSliderRow setting="townGoodsCreditMonths" />
+    <MarketSliderRow setting="wineBuyerShare" />
+    <MarketSliderRow setting="wineBuyerLiters" />
+    <MarketSliderRow setting="ruralHoneyEatShare" />
     <MarketSelectRow setting="freeGoodsTownPayment" modes={FREE_GOODS_TOWN_PAYMENT_MODES} />
     <MarketSelectRow setting="ruralTownSpending" modes={RURAL_TOWN_SPENDING_MODES} />
     <MarketSliderRow setting="ruralPurseMonths" />
