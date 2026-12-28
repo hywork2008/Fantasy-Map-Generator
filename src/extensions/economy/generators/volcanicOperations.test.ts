@@ -134,9 +134,9 @@ describe("VolcanicOperationsModule", () => {
     const market = getMarkets()[0];
     const sulfur = market.goods[2].stock;
     market.clothUse = { 1: { month: 0, past: [2] } };
-    market.goods[1].stock = 5;
+    market.goods[1].stock = 23;
     VolcanicOperations.produceMonth();
-    expect(market.goods[1].stock).toBeCloseTo(6, 6); // Three months of a use of 2.
+    expect(market.goods[1].stock).toBeCloseTo(24, 6); // A year of a use of 2.
     expect(market.goods[2].stock).toBeCloseTo(sulfur * 2, 6);
   });
 

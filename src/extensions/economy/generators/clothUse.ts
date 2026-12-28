@@ -13,18 +13,21 @@ import type { Market } from "./marketTypes";
 const CLOTH_USE_MONTHS = 12;
 
 /**
- * Goods made or bought in only up to months of the market's use, with the units a month a market is taken to use at
+ * Goods made or bought in only up to `months` of the market's use, with the units a month a market is taken to use at
  * the least, so that the work can start again where the shelves were bare. Each had piled up for years:
  * - Linen: its floor is the cloth of all the linen the towns wear, many times what is bought, so the reserve counted in
  *   months of that floor never stopped the weavers (docs/analytics/linen-value-1300-20261228.md §7).
  * - Timber, Woad, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
  *   takes three beams at once and a dam two, hence Timber's larger least use.
+ * - Volcanic Ash keeps a year: a few markets supply all the others, and on three months the ash they sent out, their own
+ *   use and so their digging shrank together, a quarter of the Roman Concrete with them
+ *   (docs/analytics/overstock-limits-20261228.md §4).
  */
-const STOCK_LIMITED_GOODS: ReadonlyMap<string, number> = new Map([
-  ["Linen", 1],
-  ["Timber", 4],
-  ["Woad", 1],
-  ["Volcanic Ash", 1]
+const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; readonly months: number }> = new Map([
+  ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Woad", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Volcanic Ash", { leastUse: 1, months: 12 }]
 ]);
 
 /** Sinks that are not a use of the good in this market. */
@@ -79,7 +82,7 @@ export function closeStockLimitedUse(market: Market, goods: readonly { i: number
 }
 
 /**
- * Units of a good a market still has room for: CALIBRATED_RESERVE_MONTHS of its mean use, less its stock and the maker's
+ * Units of a good a market still has room for: the good's months of its mean use, less its stock and the maker's
  * own shelf. Infinity for other goods and before a month of use is known.
  */
 export function getStockRoom(
@@ -87,9 +90,9 @@ export function getStockRoom(
   good: { i: number; name: string },
   localInventory: number
 ): number {
-  const leastUse = STOCK_LIMITED_GOODS.get(good.name);
-  const past = leastUse === undefined ? undefined : market.clothUse?.[good.i]?.past;
-  if (leastUse === undefined || !past?.length) return Number.POSITIVE_INFINITY;
+  const limit = STOCK_LIMITED_GOODS.get(good.name);
+  const past = limit && market.clothUse?.[good.i]?.past;
+  if (!limit || !past?.length) return Number.POSITIVE_INFINITY;
   const stock = Math.max(0, market.goods[good.i]?.stock ?? 0) + Math.max(0, localInventory);
-  return Math.max(0, Math.max(leastUse, mean(past)) * CALIBRATED_RESERVE_MONTHS - stock);
+  return Math.max(0, Math.max(limit.leastUse, mean(past)) * limit.months - stock);
 }
