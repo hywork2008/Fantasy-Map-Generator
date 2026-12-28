@@ -75,6 +75,7 @@
     "fmg:perf": "node scripts/benchmarkFmgGeneration.mjs",
     "fmg:heap": "node scripts/measureWorldHeap.mjs",
     "fmg:small": "node scripts/generateSmallMaps.mjs",
+    "measure:maps": "node scripts/measureMaps.mjs",
     "lab:classify": "node scripts/labClassify.mjs",
     "lab:collect": "node scripts/labCollect.mjs",
     "lab:report": "node scripts/labReport.mjs",

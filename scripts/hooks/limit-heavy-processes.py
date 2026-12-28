@@ -2,7 +2,7 @@
 """Claude Code PreToolUse hook for Bash (.claude/settings.json): keeps heavy commands from running at the same time.
 
 Refuses a command that puts work in the background or runs it in parallel, and one that may be heavy while a heavy
-process runs or memory is short. See the rule on heavy processes in AGENTS.md. Any fault here lets the command through.
+process runs or memory is short. Maps are measured two at a time only through scripts/measureMaps.mjs. See the rule on heavy processes in AGENTS.md. Any fault here lets the command through.
 """
 import json
 import re
@@ -14,6 +14,8 @@ MAY_BE_HEAVY = re.compile(r"(?:^|[\s;|&(/])(?:node|npm|npx|tsx|vitest|playwright
 RUNNING = re.compile(
     r"node_modules/(?:\.bin/)?vitest|typescript/(?:bin|lib)/tsc|@typescript/\S*/tsc|playwright test"
     r"|ms-playwright/chromium|chrome-headless"
+    # Map measurements: the runner that may pair them, and probes started by hand.
+    r"|scripts/measureMaps\.mjs|docs/(?:analytics|run)/\S+\.m[jt]s"
 )
 # A shell only mentions the process it runs, which is listed itself.
 SHELL = re.compile(r"\s*\d+ (?:\S*/)?-?(?:ba|z|da)?sh\s")

@@ -130,19 +130,22 @@ cp docs/analytics/<話題>-<日付>/probe.mts $wt/docs/analytics/<話題>-<日�
 
 ### 6.2 並べ方
 
-- 1本あたり約1 GB を使う。並べるのは4本まで（16 GB の Mac）。
-- 前の4本と後の4本は、2組に分けて順に走らせる。
+- 同時に動かすのは2枚まで。必ず `npm run measure:maps`（[measureMaps.mjs](../../scripts/measureMaps.mjs)）を使い、`&` や `nohup` で並べない（AGENTS.md「重い処理の同時実行の制限」）。
+- 1枚の最大メモリは 2.7 GB（world-2104、36か月、ヒープ上限 2048 MB、2026-12-28）。2枚で約 5.4 GB を使うので、始める前に空きを 6 GB ほど用意する。
+- 前の組が全て終わってから、後の組を走らせる。計測の間は、テスト・lint・ビルドなどを始めない。
 
 ```sh
-out=docs/analytics/raw/<話題>-<日付>
-mkdir -p $out
-for s in 2101 2103 2104 2113; do
-  NODE_OPTIONS=--max-old-space-size=1536 nohup npx tsx docs/analytics/<話題>-<日付>/probe.mts \
-    <地図の組>/world-$s.fmg $out/after-$s.jsonl 36 > $out/after-$s.log 2>&1 &
-done
-# 終わるまで待つ（バックグラウンドで）
-while pgrep -f "<話題>-<日付>/probe.mts" >/dev/null; do sleep 30; done
+npm run measure:maps -- --probe docs/analytics/<話題>-<日付>/probe.mts \
+  --out docs/analytics/raw/<話題>-<日付> --prefix after- --months 36 \
+  <地図の組>/world-{2101,2103,2104,2113}.fmg
 ```
+
+- 出力は `<out>/after-2104.jsonl`、記録は同じ場所の `after-2104.log`。拡張子は `--ext json` で変える。
+- 前のコード（§6.1）を走らせる時は `--root $wt --prefix before-` を付ける。`--probe` は `$wt` からの相対で書く。
+- 環境変数（`FMG_CONFLICT_AUTONOMY`、`FMG_SETTINGS` など）は、そのまま観測のスクリプトに渡る。
+- 時間がかかるので、Claude Code では `run_in_background` で1回だけ起動する。
+- 空きメモリが足りない時や、スワップが 512 MB を超えて増えた時は、自動で1枚ずつになる。
+- 1枚でも失敗すると、次の地図を始めずに終わり、残りの地図を表示する。途中保存（`resumableRun.mts`）を使うスクリプトは、同じ引数で残りの地図を走らせると続きから始まる。
 
 ### 6.3 組み合わせ
 

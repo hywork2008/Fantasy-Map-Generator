@@ -55,6 +55,7 @@ docs/planフォルダに新しい設計書を作製した時は、docs/plan/CHAN
 速さよりメモリを優先する。「早く終わらせる」という指示があっても守る。
 
 - 重い処理（ブラウザー、Vitest、型検査、lint、ビルド、都市や地図の生成・計測・新旧比較）は、同時に1つだけ動かす。画面の検証に使う開発サーバー1つとブラウザー1つの組は、1つと数える。
+- 例外は地図の計測で、`npm run measure:maps`（[measureMaps.mjs](scripts/measureMaps.mjs)）を使う時だけ2枚まで同時に動かせる。計測の間は、ほかの重い処理を始めない。使い方は [economy-calibration-loop.md](docs/tools/economy-calibration-loop.md) §6.2。
 - `&`、`xargs -P`、`Promise.all`、バックグラウンド実行、サブエージェント、シャードで重い処理を並べない。フックに拒否されたら、別の書き方で避けず、順に実行する。
 - Vitest は1回の起動にまとめ、`maxWorkers` を増やさない。
 - 初めての重い処理は、小さい範囲で時間とメモリ（子プロセスを含む）を測ってから全体を動かす。
