@@ -1008,6 +1008,31 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(4);
     });
 
+    it("brings the price of a yearly crop down on years of stock, and lays in a year of it at any price", () => {
+      const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 3 };
+      delete olives.distribution;
+      delete olives.recipes;
+      setGoods([olives]);
+      Goods.sync();
+      const glutted = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 5000, price: 9 } },
+        rawProcessingUse: { 0: 4 }
+      } as Market;
+      setMarkets([glutted]);
+      for (let month = 0; month < 12; month++) marketsModule.initializeMarketPrices();
+      expect(glutted.goods[0].price).toBeLessThan(olives.value);
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      const buy = (market: Market) => marketsModule.ruralIntake["buyRuralGood"](market, olives, market.goods[0], 1000);
+      expect(buy(glutted)).toBe(0);
+      for (const price of [1, 9]) {
+        const short = { ...glutted, goods: { 0: { stock: 8, price } }, clothUse: {}, rawGoodDemand: { 0: 4 } };
+        expect(buy(short)).toBeCloseTo(40, 6);
+      }
+    });
+
     it("reprices empty source-cell fruit quotes toward the farmgate reference", () => {
       const fruit = { ...getGoods()[0], name: "Apples", tags: ["food", "freshFood"], value: 0.7 };
       delete fruit.distribution;

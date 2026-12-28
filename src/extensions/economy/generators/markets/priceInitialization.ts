@@ -3,7 +3,7 @@ import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCa
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getWoolBarterExportDemand } from "../byproductExport";
-import { closeStockLimitedUse, takeMeanClothUse } from "../clothUse";
+import { closeStockLimitedUse, getHarvestYearMonthlyStock, getHarvestYearNeed, takeMeanClothUse } from "../clothUse";
 import { getGoodDemandCalibration } from "../craftDemandCalibration";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "../currencySufficiency";
 import { isOrchardDrink } from "../foodLots";
@@ -238,8 +238,8 @@ export function initializeMarketPrices(network: MarketNetwork): void {
       // it and only sales pressure moved it, to 0.3 of its value (docs/plan/raw-good-processing-demand.md).
       const shornGood = processingUse !== undefined && good.name === "Wool";
       if (!good.distribution && !mineOrFurnaceGood && !farmgateReferenceGood && !shornGood) {
-        // A raw good the farms grow with no cell distribution (olives, dates, chestnuts) is priced
-        // elsewhere, but the market still buys the farms' crop up to the months of its demand
+        // A raw good the farms grow with no cell distribution (olives, dates, chestnuts) has no price from
+        // the ratio below, but the market still buys the farms' crop up to the months of its demand
         // (buyRuralGood). Without a record a market whose olives were below their value bought none, and
         // its oil presses went without (docs/analytics/trade-direction-20261130.md §3.1).
         if (!good.recipes?.length && isFarmgatePaidRuralGood(good)) {
@@ -259,6 +259,17 @@ export function initializeMarketPrices(network: MarketNetwork): void {
           );
           market.rawGoodDemand[good.i] = rn(demand, 4);
           recordAnnualDemand(market, good.i, demand);
+          const need = getHarvestYearNeed(market, good);
+          if (need !== undefined) {
+            const row = getMarketGood(market, good);
+            const reference = good.value * priceLevel;
+            row.price = relaxMarketPrice(
+              row.price > 0 ? row.price : reference,
+              getRawGoodTargetPrice(good, reference, need, getHarvestYearMonthlyStock(row.stock)),
+              getPriceFloor(good, reference),
+              reference * PRICE_CEILING_FACTOR
+            );
+          }
         }
         continue;
       }

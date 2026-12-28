@@ -8,7 +8,7 @@ import { minmax, rn } from "@/extensions/hostUtils";
 import { getHouseholdHoneyKilograms } from "@/simulation/householdHoneySettings";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "../accounts";
-import { getStockRoom } from "../clothUse";
+import { getHarvestYearRoom, getStockRoom } from "../clothUse";
 import { getMarketPriceLevel } from "../currencySufficiency";
 import type { FaunaCohorts } from "../faunaPopulationTypes";
 import { isOrchardDrink } from "../foodLots";
@@ -256,7 +256,11 @@ export class RuralIntake {
     // At a port the market also holds the wool the foreign buyers take this month for the return goods and
     // the inland markets' keep, and no more (docs/plan/wool-closed-market.md §2.2 の3).
     const portRoom = good.name === "Wool" ? (this.woolPortRoom.get(market.i) ?? 0) : 0;
-    if (demandRecord && marketGood.price < baseValue) {
+    // A crop gathered once a year is bought in for the year, whatever its price.
+    const yearRoom = demandRecord ? getHarvestYearRoom(market, good) : undefined;
+    if (yearRoom !== undefined) {
+      bought = Math.min(offered, yearRoom);
+    } else if (demandRecord && marketGood.price < baseValue) {
       // Recipes and the modelled demand are in the record; the households' own table (honey) is not.
       // The families' spinning wheels want the wool their clothes and blankets went without; their
       // own draws are in the record, so a short month must not hold the next month's buying short.

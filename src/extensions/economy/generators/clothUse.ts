@@ -33,11 +33,22 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; read
   ["Volcanic Ash", { leastUse: 1, months: 12 }]
 ]);
 
+/** Months from one harvest to the next: what a market lays in of a crop gathered once a year. */
+const HARVEST_YEAR_MONTHS = 12;
+
+/**
+ * Field crops gathered once a year that no cell distribution or recipe priced
+ * (docs/analytics/field-crop-stock-20261228.md). Every lot the presses drew raised their price and nothing brought it
+ * down, so olives stood at three times their value on ten years of stock, and the markets bought all or nearly none of
+ * the crop as the price level sat under or over 1. They are priced and bought in against a year of their need.
+ */
+const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Olives", "Chestnuts", "Dates"]);
+
 /** Goods whose use is counted for a limit of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom). */
 const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry"]);
 
 const isUseBounded = (goodName: string): boolean =>
-  STOCK_LIMITED_GOODS.has(goodName) || USE_COUNTED_GOODS.has(goodName);
+  STOCK_LIMITED_GOODS.has(goodName) || USE_COUNTED_GOODS.has(goodName) || HARVEST_YEAR_GOODS.has(goodName);
 
 /** Sinks that are not a use of the good in this market. */
 const NOT_USED_HERE: ReadonlySet<string> = new Set(["navyExport", "stapleExport", "spoilage", "theft"]);
@@ -94,6 +105,31 @@ export function closeStockLimitedUse(market: Market, goods: readonly { i: number
 export function getMeanMonthlyUse(market: Pick<Market, "clothUse">, goodId: number): number {
   const past = market.clothUse?.[goodId]?.past;
   return past?.length ? mean(past) : 0;
+}
+
+/**
+ * Lots a month a market needs of a crop gathered once a year: its mean use, or its recorded demand where that is more,
+ * since a market that has none to sell uses none. Undefined for other goods.
+ */
+export function getHarvestYearNeed(
+  market: Pick<Market, "clothUse" | "rawGoodDemand">,
+  good: { i: number; name: string }
+): number | undefined {
+  if (!HARVEST_YEAR_GOODS.has(good.name)) return undefined;
+  return Math.max(getMeanMonthlyUse(market, good.i), market.rawGoodDemand?.[good.i] ?? 0);
+}
+
+/** A stock of a yearly crop as the months of a harvest year share it, to weigh against a month's need in its price. */
+export const getHarvestYearMonthlyStock = (stock: number): number => Math.max(0, stock) / HARVEST_YEAR_MONTHS;
+
+/** Lots of a yearly crop a market still buys in: a year of its need less its stock. Undefined for other goods. */
+export function getHarvestYearRoom(
+  market: Pick<Market, "clothUse" | "goods" | "rawGoodDemand">,
+  good: { i: number; name: string }
+): number | undefined {
+  const need = getHarvestYearNeed(market, good);
+  if (need === undefined) return undefined;
+  return Math.max(0, need * HARVEST_YEAR_MONTHS - Math.max(0, market.goods[good.i]?.stock ?? 0));
 }
 
 /**
