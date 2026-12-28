@@ -7,6 +7,7 @@ import { wallCrossingsFit } from "@/city-editor/generators/vector/generation/wal
 import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { renderVectorDocument } from "./documentSvg";
 import { vectorPickOwner } from "./picking";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
@@ -104,6 +105,18 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
     expect(wallMesh).toBeDefined();
     expect(new THREE.Box3().setFromObject(wallMesh!).max.y).toBeGreaterThan(4);
     scene.dispose();
+  });
+
+  it("draws 2D water gates as non-interactive overlays without fake wall surface ids", () => {
+    const svg = renderVectorDocument(city, undefined, undefined, "regions");
+    const waterGates = Array.from(svg.querySelectorAll("[data-vector-water-gate]"));
+    expect(waterGates.length).toBeGreaterThan(0);
+    for (const el of waterGates) {
+      expect(el.getAttribute("pointer-events")).toBe("none");
+      expect(el.getAttribute("data-vector-surface")).toBeNull();
+      expect(el.getAttribute("data-vector-role")).toBeNull();
+    }
+    expect(svg.querySelectorAll('[data-vector-surface^="water-gate:"]')).toHaveLength(0);
   });
 });
 

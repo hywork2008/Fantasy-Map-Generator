@@ -3,10 +3,11 @@ import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
 import { tanneryWaterWorks } from "@/city-editor/generators/vector/generation/tanneryWaterWorks";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -228,7 +229,10 @@ function integratedCastleGround(doc: VectorCityDocument, featureId: string, boun
         holes: []
       },
       keep: VectorPolygon[] = [fullCurtain];
-    if (pathIsClosed(townWall)) keep.push({ outer: samplePath(townWall).map(s => s.point), holes: [] });
+    const sampled = samplePath(townWall).map(s => s.point),
+      wallRing = sampled.length > 1 && distance(sampled[0], sampled.at(-1)!) < 1e-6 ? sampled.slice(0, -1) : sampled;
+    if (wallRing.length >= 3 && simpleContour(wallRing, true)) keep.push({ outer: wallRing, holes: [] });
+    else if (!pathIsClosed(townWall) && doc.site?.domain.length) keep.push(...doc.site.domain);
     const moatPath = doc.paths[`${featureId}:moat`];
     if (moatPath) keep.push(pathSurface(moatPath));
     const clipped = regionBoolean([boundary], regionBoolean(keep, [], "union"), "intersection");

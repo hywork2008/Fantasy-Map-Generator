@@ -205,6 +205,13 @@ export function buildVectorFeature(
       !ring.every(p => containsRegion([f.boundary], p))
     )
       throw Error("feature-defense-space");
+    // Integrated castles may share an outer moat margin with the town moat, but the curtain enclosure itself must stay dry.
+    if (
+      draft.integrated &&
+      doc.paths[TOWN_MOAT_ID] &&
+      overlap([{ outer: ring, holes: [] }], [pathSurface(doc.paths[TOWN_MOAT_ID])])
+    )
+      throw Error("feature-dry-site-required");
     if (draft.integrated && draft.moatWidthMeters > 0 && !draft.integrated.moat) throw Error("feature-moat-integrated");
     const wall = draft.integrated
         ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)

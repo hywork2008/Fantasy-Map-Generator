@@ -13,7 +13,11 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorReliefCastleLandformPart } from "@/city-editor/types/vector/relief";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorCastleAssembly } from "./castleKitAssembly";
-import { resolveCastlePlacementMode, resolveCastleSiteTerrain } from "./castlePlacementMode";
+import {
+  castlePlacementFallbackOrder,
+  resolveCastlePlacementMode,
+  resolveCastleSiteTerrain
+} from "./castlePlacementMode";
 
 const emptyDoc = (): Pick<VectorCityDocument, "site" | "environment"> => ({
   site: undefined,
@@ -51,14 +55,14 @@ describe("castlePlacementMode and castle site terrain", () => {
     expect(counts["outer-wall"]).toBeGreaterThan(counts.straddling);
     expect(counts.straddling).toBeGreaterThan(counts.interior);
 
-    // Even with a prominent hill outside the wall, auto on a walled city stays off detached.
+    // A prominent natural hill outside the wall still takes priority on auto (castle overhaul C7 & §6.3).
     expect(
       resolveCastlePlacementMode(
         doc,
         { seed: "hill-walled", wall: "organic", castle: { position: "auto", size: "auto" } },
         { hasWall: true, hasNaturalDetachedHill: true }
       )
-    ).not.toBe("detached");
+    ).toBe("detached");
 
     // Unwalled towns with a natural hill still pick detached.
     expect(
@@ -81,6 +85,12 @@ describe("castlePlacementMode and castle site terrain", () => {
         { hasWall: true }
       )
     ).toBe("detached");
+  });
+
+  it("keeps detached in unwalled interior fallbacks while excluding it on walled non-detached fallbacks", () => {
+    expect(castlePlacementFallbackOrder("interior", false)).toEqual(["interior", "detached"]);
+    expect(castlePlacementFallbackOrder("interior", true)).toEqual(["interior", "inner-wall"]);
+    expect(castlePlacementFallbackOrder("outer-wall", true)).not.toContain("detached");
   });
 
   it("maps legacy position/relationship settings cleanly and blocks interior for bastion citadels", () => {

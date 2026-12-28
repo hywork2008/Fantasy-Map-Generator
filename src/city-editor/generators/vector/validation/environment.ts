@@ -14,7 +14,7 @@ import {
   regionsOverlap
 } from "@/city-editor/generators/vector/geometry/regions";
 import { ringInside } from "@/city-editor/generators/vector/geometry/routing";
-import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorGuilds } from "@/city-editor/generators/vector/guild";
 import { validateVectorHarbor } from "@/city-editor/generators/vector/harbor";
@@ -319,6 +319,12 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         )
       });
       if (regionsOverlap([f.boundary], foreignWater, 1e-5)) throw Error();
+      if (integratedCastle && doc.paths["auto-moat"]) {
+        const townMoatWater = [pathSurface(doc.paths["auto-moat"])];
+        if (regionsOverlap([pathSurface(castleCurtain)], townMoatWater, 1e-5)) throw Error();
+        if (f.pieces.some(p => p.role !== "ground" && regionsOverlap([p.polygon], townMoatWater, 1e-5))) throw Error();
+        if (f.placementIds.some(id => regionsOverlap([doc.placements[id].site], townMoatWater, 1e-5))) throw Error();
+      }
       if (
         f.kind === "harbor" &&
         f.pieces.filter(p => p.role === "ship").some(p => regionsExceed([p.polygon], foreignWater, 1e-5))

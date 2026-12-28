@@ -115,6 +115,7 @@ export function renderVectorDocument(
     building: "data-vector-placement"
   };
   for (const surface of data.surfaces) {
+    const isWaterGate2d = surface.kind === "wall" && surface.pieceRole === "water-gate-2d";
     const attrs: Record<string, string> = {
       d: surface.polygons
         .flatMap(p => [p.outer, ...p.holes])
@@ -123,14 +124,16 @@ export function renderVectorDocument(
       "fill-rule": "evenodd",
       fill: surface.color,
       // A street block's generated houses share one path; the house is resolved from the click point.
-      [surface.houses ? "data-vector-fabric-cell" : attributes[surface.kind]]: surface.id
+      ...(isWaterGate2d
+        ? { "data-vector-water-gate": surface.id, "pointer-events": "none" }
+        : { [surface.houses ? "data-vector-fabric-cell" : attributes[surface.kind]]: surface.id })
     };
     if (surface.kind === "block" && surface.pieceRole?.startsWith("ground-")) {
       const style = surface.pieceRole.slice("ground-".length) as BlockGroundStyle;
       attrs.fill = groundPatterns[style] ?? surface.color;
       attrs["data-vector-ground-style"] = style;
     }
-    if (["road", "river", "wall"].includes(surface.kind)) attrs["data-vector-role"] = surface.kind;
+    if (!isWaterGate2d && ["road", "river", "wall"].includes(surface.kind)) attrs["data-vector-role"] = surface.kind;
     if (surface.kind === "river" && document.site?.water.some(w => w.id === surface.id))
       attrs["data-vector-surveyed-water"] = surface.id;
     if (surface.kind === "building") {

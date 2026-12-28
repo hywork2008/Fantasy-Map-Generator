@@ -1,11 +1,17 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { createVectorExample } from "@/city-editor/generators/vector/document";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
-import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { serializeVectorSvg } from "@/city-editor/services/io/vector/exports";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
@@ -71,6 +77,56 @@ describe("one adopted geometry contract", () => {
     const rawArea = Math.abs(regionArea(castle!.boundary));
     const drawnArea = ground.polygons.reduce((sum, p) => sum + Math.abs(regionArea(p)), 0);
     expect(drawnArea).toBeGreaterThan(0);
+    expect(drawnArea).toBeLessThan(rawArea);
+  });
+  it("keeps the town-side ground of an integrated castle on an open coast wall while clipping the field side", () => {
+    const seed = "open-coast-castle-clip",
+      settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: "highMedieval" as const,
+        wallShape: "organic" as const,
+        population: defaultPopulationSettings(4000),
+        moats: { town: false, castle: true },
+        config: {
+          ...defaultGenerationSettings().config,
+          coast: "bay" as const,
+          rivers: [],
+          features: {
+            ...defaultGenerationSettings().config.features,
+            port: true,
+            walls: true,
+            citadel: true,
+            plaza: true,
+            temple: true
+          },
+          wall: { ...defaultGenerationSettings().config.wall, coast: "opening" as const }
+        }
+      },
+      frame = { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 },
+      wall = vectorWallChoice(settings, seed, "highMedieval"),
+      doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed,
+        ...wall,
+        castle: { position: "auto", size: "small", placementMode: "inner-wall", moat: true }
+      }).document;
+    expect(pathIsClosed(doc.paths["auto-wall"])).toBe(false);
+    expect(pathIsClosed(doc.paths[`${CASTLE_FEATURE_ID}:curtain`])).toBe(false);
+    const castle = doc.environment!.features[CASTLE_FEATURE_ID];
+    expect(castle).toBeDefined();
+    const fullCurtain = {
+      outer: offsetRing(
+        castle.boundary.outer,
+        -castleCurtainInset(doc, doc.generation!.settings, true, castle.boundary.outer)
+      ),
+      holes: []
+    };
+    const data = vectorRenderData(doc, "regions");
+    const ground = data.surfaces.find(s => s.id === CASTLE_FEATURE_ID && s.pieceRole === "ground")!;
+    const curtainArea = Math.abs(regionArea(fullCurtain));
+    const rawArea = Math.abs(regionArea(castle.boundary));
+    const drawnArea = ground.polygons.reduce((sum, p) => sum + Math.abs(regionArea(p)), 0);
+    expect(drawnArea).toBeGreaterThan(curtainArea);
     expect(drawnArea).toBeLessThan(rawArea);
   });
 });

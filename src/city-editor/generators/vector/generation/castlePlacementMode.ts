@@ -25,7 +25,7 @@ const FALLBACK_ORDERS: Readonly<Record<ResolvedCastlePlacementMode, readonly Res
   "inner-wall": ["inner-wall", "straddling", "outer-wall", "interior"],
   "outer-wall": ["outer-wall", "straddling", "inner-wall", "interior"],
   straddling: ["straddling", "inner-wall", "outer-wall", "interior"],
-  interior: ["interior", "inner-wall"]
+  interior: ["interior", "inner-wall", "detached"]
 };
 
 export const isWallIntegratedPlacement = (
@@ -108,12 +108,14 @@ export function resolveCastlePlacementMode(
 
   // Unwalled towns (§5.1).
   if (!options.hasWall) {
-    if (options.hasNaturalDetachedHill) return "detached";
     return drawWeighted(rng, allowLandform ? { detached: 70, interior: 30 } : { detached: 50, interior: 50 });
   }
 
-  // Walled towns (§5.2 + §5.3). A detached castle on a walled city lets the town wall protect the town against the
-  // castle, so automatic selection stays integrated or interior even when a hill exists outside the wall.
+  // Existing prominent natural height outside the town takes priority on auto (castle overhaul C7 & §6.3).
+  if (options.hasNaturalDetachedHill) return "detached";
+
+  // Walled towns (§5.2 + §5.3). On flat or gentle relief without a commanding outer hill, detached castles are
+  // excluded from automatic selection so a city wall cannot shield the town against a distant lord's castle.
   const weights: Record<ResolvedCastlePlacementMode, number> = { ...WALLED_BASE_WEIGHTS };
   if (!allowLandform) {
     weights["inner-wall"] *= 1.2;
@@ -121,7 +123,6 @@ export function resolveCastlePlacementMode(
   if (options.bastionCitadel || settings.wall === "bastioned") {
     weights["outer-wall"] *= 1.6;
     weights.straddling *= 1.5;
-    weights.detached *= 1.2;
     if (options.bastionCitadel) weights.interior = 0;
   }
   if (settings.innerWall) weights.interior *= 3.0;
@@ -136,7 +137,8 @@ export function castlePlacementFallbackOrder(
   hasWall: boolean
 ): readonly ResolvedCastlePlacementMode[] {
   const order = FALLBACK_ORDERS[preferred];
-  return hasWall ? order : order.filter(m => !isWallIntegratedPlacement(m));
+  if (!hasWall) return order.filter(m => !isWallIntegratedPlacement(m));
+  return preferred === "detached" ? order : order.filter(m => m !== "detached");
 }
 
 export interface CastleSiteTerrainResolveOptions {

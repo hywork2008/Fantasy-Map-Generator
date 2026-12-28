@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorEnvironment } from "@/city-editor/generators/vector/validation/environment";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
@@ -93,5 +95,17 @@ describe("meshless town moat from the mesh editor's settings (feature parity P4c
     expect(skeleton.generation?.diagnostics.map(d => d.code)).not.toContain("castle-unplaced");
     // Artificial town and castle moats are not treated as natural river water for district classification.
     expect(waterDistance(skeleton, skeleton.site!.domain)).toBe(Infinity);
+    expect(validateVectorEnvironment(skeleton)).toEqual([]);
+
+    // Moving a castle structure onto the town moat must still fail environment validation.
+    const bad = structuredClone(skeleton);
+    const moatPt = samplePath(bad.paths[TOWN_MOAT_ID])[0].point;
+    const structure = bad.environment!.features[CASTLE_FEATURE_ID].pieces.find(p => p.role !== "ground")!;
+    const [ox, oy] = structure.polygon.outer[0];
+    structure.polygon = {
+      outer: structure.polygon.outer.map(([x, y]) => [x - ox + moatPt[0], y - oy + moatPt[1]]),
+      holes: []
+    };
+    expect(validateVectorEnvironment(bad).length).toBeGreaterThan(0);
   });
 });

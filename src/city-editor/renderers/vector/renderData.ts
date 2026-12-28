@@ -180,7 +180,7 @@ export function vectorRenderData(
     });
   }
   for (const g of Object.values(doc.connections.gates)) {
-    if (g.kind !== "water" || hidden.has(g.wallPathId)) continue;
+    if (g.kind !== "water" || hidden.has(g.wallPathId) || defenseWalls.has(g.wallPathId)) continue;
     const wall = doc.paths[g.wallPathId];
     if (!wall) continue;
     const point = evaluateAnchor(wall, g.anchor),
