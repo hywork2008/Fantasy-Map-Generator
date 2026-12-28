@@ -32,7 +32,7 @@ import {
   isBrewedDrink
 } from "./brewedDrinks";
 import { closeTownIncomeMonth, debitHouseholdWealth, getMeanTownMonthlyIncome } from "./burgMarketLedgers";
-import { getMeanMonthlyUse } from "./clothUse";
+import { getLastMonthUse, getMeanMonthlyUse } from "./clothUse";
 import { claimConsignedSold, releaseConsignedUnpaid } from "./craftConsignment";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { type DairyDemandPerHead, getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
@@ -604,9 +604,14 @@ export function getMarketDairyDemandPerHead(market: Market, people = getMarketPe
  * What a month's demand for a good is weighed against when it is priced: its stock, and for a brewed drink what the
  * households took last month too. Ale and sake are brewed to the month's demand and drunk within it, so their stock
  * alone is near nothing however well the towns are served, and their markup stood at its ceiling for good
- * (docs/analytics/sake-price-20261225.md). Before the first month they count as served.
+ * (docs/analytics/sake-price-20261225.md). Before the first month they count as served. The towns' pottery sells in the
+ * month it is fired just so (docs/analytics/ceramics-buyers-20261229.md).
  */
 export function getPricedSupply(market: Market, goodName: string, stock: number, monthlyDemand: number): number {
+  if (goodName === "Ceramics") {
+    const good = getGoods().find(candidate => candidate.name === goodName);
+    return stock + ((good && getLastMonthUse(market, good.i)) ?? monthlyDemand);
+  }
   if (!isBrewedDrink(goodName)) return stock;
   return stock + (getGoodLedger(market, goodName)?.lastMonthDrawn ?? monthlyDemand);
 }

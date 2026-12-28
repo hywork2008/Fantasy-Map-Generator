@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。次に進めるのは T6。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。次に進めるのは T7。
 
 ## 1. 調べ方と前提
 
@@ -80,7 +80,10 @@
 
 ### 優先度 中: 作る目標が使用より大きい品
 
-- [ ] **T6. 陶器（`Ceramics`）**: 15〜21か月分で、緩やかに増える。農村の窯の分が多い。町と農村のどちらが余りを作るかを分ける。
+- [x] **T6. 陶器（`Ceramics`）**: 15〜21か月分で、緩やかに増える。農村の窯の分が多い。町と農村のどちらが余りを作るかを分ける。
+  - 調べた結果（2026-12-29、[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）: 作っていたのは町の工房だけ。農村の窯と見えたのは、返ってきた飲み物の器だった。陶器を買う家がいなかった。
+  - 直し: 町が1人 年2 kg の目標まで買い、値段は在庫と先月の使用で決める。3年目の在庫は2,492〜4,312荷 → 320〜565荷、値段は値の0.26倍 → 0.63〜0.81倍。
+- [ ] **T22. 農村の陶器**: 農家が使う陶器と村の窯がモデルに無い。史料では陶器の多くは村の窯から来た。量の史料を探し、市場を通さない自家の分にするか、農家が町で買う分にするかを決める。
 - [ ] **T7. 毛の布（`Wool Cloth`）**: 在庫71〜134で、3年目の市場での使用は0〜2。
   - 調べる: 町の仕立て屋が毛の布を使わない理由（元手の不足か、`Garments` に先を越されるか。[wardrobe-fibre-buying-20261119.md](../analytics/wardrobe-fibre-buying-20261119.md) §2）。止めるだけでは毛の衣服の不足は直らない。毛の布と毛の衣服は校正の行。
 - [ ] **T8. 紙（`Paper`）**: 市場での使用が0。町が自分の棚の紙を使っている分（`burgShelfUse`）を分けて見る。

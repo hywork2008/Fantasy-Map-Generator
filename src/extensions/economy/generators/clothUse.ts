@@ -45,8 +45,11 @@ const HARVEST_YEAR_MONTHS = 12;
  */
 const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Indigo", "Olives", "Chestnuts", "Dates"]);
 
-/** Goods whose use is counted for a limit of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom). */
-const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry"]);
+/**
+ * Goods whose use is counted for a rule of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom)
+ * and the towns' pottery, sold in the month it is fired (getPricedSupply).
+ */
+const USE_COUNTED_GOODS: ReadonlySet<string> = new Set(["Wine", "Cider", "Perry", "Ceramics"]);
 
 const isUseBounded = (goodName: string): boolean =>
   STOCK_LIMITED_GOODS.has(goodName) || USE_COUNTED_GOODS.has(goodName) || HARVEST_YEAR_GOODS.has(goodName);
@@ -107,6 +110,10 @@ export function getMeanMonthlyUse(market: Pick<Market, "clothUse">, goodId: numb
   const past = market.clothUse?.[goodId]?.past;
   return past?.length ? mean(past) : 0;
 }
+
+/** A good's use in the last month counted; undefined before a month of it is known. */
+export const getLastMonthUse = (market: Pick<Market, "clothUse">, goodId: number): number | undefined =>
+  market.clothUse?.[goodId]?.past.at(-1);
 
 /**
  * Lots a month a market needs of a crop gathered once a year: its mean use, or its recorded demand where that is more,

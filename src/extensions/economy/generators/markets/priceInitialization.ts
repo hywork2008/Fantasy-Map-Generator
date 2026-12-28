@@ -425,7 +425,9 @@ export function initializeMarketPrices(network: MarketNetwork): void {
       const clothUse = takeMeanClothUse(market, good);
       const householdDemand =
         townTargets && getGoodDemandCalibration(good.name)?.householdPurchase
-          ? (townTargets.get(market.i)?.get(good.i) ?? 0)
+          ? (townTargets.get(market.i)?.get(good.i) ?? 0) +
+            // The brewers fill the same pots the households buy for the kitchen.
+            (isDrinkContainer(good.name) ? getMonthlyHouseholdContainerDemand(market, good) : 0)
           : isOrchardDrink(good.name) ||
               (isPricedByHouseholdDemand(good) && !isPricedByStock(good) && !isDrinkContainer(good.name))
             ? getMonthlyHouseholdMarketDemand(market, good.name)

@@ -49,7 +49,8 @@ vi.mock("@/extensions/economy/economyContext", () => ({
     { i: 14, name: "Iron", tags: ["metal"] },
     { i: 15, name: "Barrels", tags: ["storage"] },
     { i: 18, name: "Soap", tags: ["luxury"] },
-    { i: 19, name: "Castile Soap", tags: ["luxury"] }
+    { i: 19, name: "Castile Soap", tags: ["luxury"] },
+    { i: 20, name: "Ceramics", tags: ["storage"] }
   ],
   recordCumulativeCellFoodProcessing: vi.fn(),
   getWorldContext: () => ({
@@ -505,6 +506,12 @@ describe("foodProcessingLedger", () => {
     settleFoodProcessingHouseholds();
     expect(getPricedSupply(market, "Beer", market.goods[7].stock, demand)).toBeCloseTo(demand / 4, 3);
     expect(getPricedSupply(market, "Milk", 3, demand)).toBe(3);
+  });
+
+  it("prices pottery against what was used of it last month, not against its empty stock", () => {
+    const use = (past: number[]) => ({ ...market, clothUse: { 20: { month: 0, past } } }) as Market;
+    expect(getPricedSupply(use([]), "Ceramics", 1, 8)).toBe(9); // Not a month used yet.
+    expect(getPricedSupply(use([8, 2]), "Ceramics", 1, 8)).toBe(3);
   });
 
   it.each([0.25, 2])("settles ale by demand and supply regardless of price (stock share %s)", stockShare => {

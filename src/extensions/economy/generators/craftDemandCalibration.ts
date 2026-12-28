@@ -538,12 +538,16 @@ const buildGoodDemandCalibrations = (needs: PerPersonNeeds): readonly GoodDemand
     inlandShare: 0.7,
     portShare: 0.7,
     provenances: ["householdPerCapita"],
-    // Household earthenware ~2 kg/person/year (~10 kg/household/year) in 400 kg wains (0.005 wain/person/year).
-    annualLotsPerPerson: needs.ceramics.amount / 400,
+    // Household earthenware ~2 kg/person/year (~10 kg/household/year), in goodMeasureCatalog.ts's WAIN_KG, not imported:
+    // that module imports this one.
+    annualLotsPerPerson: needs.ceramics.amount / (STAPLE_NEED_KG_PER_PERSON_YEAR / GROSS_FOOD_NEED),
     fixtureLotsPerMonth: 3.75,
     laborPointsPerLotAtDefaultRate: 0.000672,
     residualWeight: 0,
-    sources: ["~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"]
+    // Made to the townspeople's need and bought by no one, the ware of the first year stood unsold at a quarter of its
+    // value (docs/analytics/ceramics-buyers-20261229.md).
+    householdPurchase: true,
+    sources: ["~2 kg pottery/person/year in 465 kg wains (0.0043 wain/person/year)"]
   },
   {
     goodName: "Glass",
