@@ -36,6 +36,7 @@
     "sim": "tsx scripts/sim.mts",
     "iron:metric": "tsx scripts/ironMetric.mts",
     "economy:baseline": "tsx scripts/economyBaseline.mts",
+    "economy:impact": "tsx scripts/economyImpact.mts",
     "sim:server": "tsx scripts/simServer.mts",
     "ce:generate": "tsx --import ./scripts/lib/rawLoader.mts scripts/ce-cs-loop.ts",
     "ce:server": "tsx --import ./scripts/lib/rawLoader.mts scripts/ceCsServer.mts",

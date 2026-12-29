@@ -123,6 +123,7 @@
 
 ## 4. 進め方
 
+- 始める前に `npm run economy:impact -- <品>` で影響先を引き、一緒に見る品をタスクに書く（[economy-causal-map.md](../tools/economy-causal-map.md)）。
 - 1つのタスクごとに直し、2枚を12か月で前後比べしてから、4枚を36か月で校正の表と比べる。
 - 直さないと決めた品は、理由を [settled-questions.md](settled-questions.md) に書き、ここの印を付ける。
 - 使用で止める形にする時は、`clothUse.ts` の `STOCK_LIMITED_GOODS` に足せば、町の加工品には効く。農家から買う品は `buyRuralGood()` で同じ表を見る。
