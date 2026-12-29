@@ -170,7 +170,7 @@ E2 の続き: §6「雇用を需要から積み上げる方針」を、町の職
 方針に合わせて、需要から出す値に置き換える。
 
 - パン・菓子のサービスの仕事: パン焼きの人数を、業種の表 × 町の人が食べた割合で出す（`recordCarcassAndBreadWork()`、production-generator.ts）。焼いたパンの量 × 1単位の手間にする。（L4 で置き換えた。[labor-per-good.md](labor-per-good.md) §10.8）
-- 工房の地元の段の業種の枠: 業種の表 × `LOCAL_STAGE_CRAFT_CAP`（1.5）（`runWorkerLoop()`）。
+- 工房の地元の段の業種の枠: 業種の表 × `LOCAL_STAGE_CRAFT_CAP`（1.5）（`runWorkerLoop()`）。（2026-12-29 に外した。[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）
 - ギルドの枠: 業種の表 × 品の割合（`domainShare`）＋注文（`getCalibratedLaborBudget()`）。
 - 職人が支える働き手: 職人 × 比（`fmg-craft-service-ratio`）。サービス業の手間を需要から出せたら、この比は照合の値にする。（L5 で洗濯・床屋・水運び・運びを量から出し、比は照合の値にした。[labor-per-good.md](labor-per-good.md) §10.10）
 

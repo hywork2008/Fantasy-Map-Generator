@@ -24,14 +24,11 @@ import { Markets } from "../markets-generator";
 import {
   type ExpectedWorkerArgs,
   expectedDomainWorkerPoints,
-  expectedWorkerPoints,
-  getOccupationalRowForGood,
-  type OccupationalCalibrationRow,
-  type OccupationalPool
+  getOccupationalRowForGood
 } from "../occupationalCalibration";
 import { recordProductionDiagnostic } from "../productionDiagnostics";
 import { getStrategicLaborAllocationWeight } from "../strategicProductionDemand";
-import { HOUSEHOLD_GARMENT_NAMES } from "../textileRecipeContracts";
+import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
 import { TransportAssetOrders } from "../transportAssetOrders";
 import { SMITH_REPAIR_SHARE } from "./burgProductionState";
 import { beginRankingPhase } from "./productionObservers";
@@ -47,8 +44,13 @@ import type { BurgProductionState, CraftWorkerUsage, ProductionDecision, Product
  */
 export const STRATEGIC_PRIORITY_LABOR_SHARE = 0.15;
 
-/** The local stage's labor for one craft, as a multiple of its urban-table headcount (urban-craft-staffing.md §3 decision 3). */
-export const LOCAL_STAGE_CRAFT_CAP = 1.5;
+/**
+ * Lots an attempt of the local stage plans at most. The plan only asks whether the good can be made and what is to be
+ * prepared for it: it fails unless the shelves hold the inputs of all it plans, while executeManufacture() sizes the
+ * batch to the shelves, the purse and the lots left. Planned whole, a town's glass waited for a full lot's potash
+ * (docs/analytics/weaver-craft-cap-20261229.md §3).
+ */
+export const LOCAL_STAGE_PLAN_LOTS = 0.1;
 
 /** Planning attempts the local stage gives one good in a cycle. */
 export const LOCAL_STAGE_ATTEMPTS_PER_GOOD = 4;
@@ -171,45 +173,31 @@ export function runWorkerLoop(
 
   // Phase 1a, the local stage (docs/plan/urban-craft-staffing.md §6.2): before the orders and the
   // profit ranking, each guild good with a calibrated floor gets workshop labor up to the town's
-  // own monthly need, each craft up to LOCAL_STAGE_CRAFT_CAP times its urban-table headcount.
+  // own monthly need, bounded by the town's hands alone: the need already sets the labor, and a limit
+  // from the urban table set the crafts of one row against each other (weaver-craft-cap-20261229.md).
   // Ranked by profit alone, a town's shoemakers and coopers lost every step to whatever paid best
   // (§2.2). A good whose materials or margin fail is left, its reason in the planning diagnostics.
   beginRankingPhase("local", step);
   if (applyCalibration) {
-    let expectedArgs: ReturnType<typeof getExpectedWorkerArgs> | null = null;
-    const craftLaborLeft = new Map<OccupationalPool, number>();
-    const craftLeft = (row: OccupationalCalibrationRow): number => {
-      let left = craftLaborLeft.get(row.pool);
-      if (left == null) {
-        expectedArgs ??= getExpectedWorkerArgs(state, populationRate);
-        left = expectedWorkerPoints({ ...expectedArgs, row }) * LOCAL_STAGE_CRAFT_CAP;
-        craftLaborLeft.set(row.pool, left);
-      }
-      return left;
-    };
-    const spend = (row: OccupationalCalibrationRow, domain: CraftKnowledgeDomain | null, labor: number) => {
-      craftLaborLeft.set(row.pool, craftLeft(row) - labor);
+    const spend = (domain: CraftKnowledgeDomain | null, labor: number) => {
       workersUsed += labor;
       if (domain) byDomain.set(domain, (byDomain.get(domain) ?? 0) + labor);
     };
 
     // The towns' Charcoal comes first, so the smiths after it find their fuel in the market
     // (docs/plan/arms-stockpile.md §9.5 option S2). Charcoal has no guild row: burning it was the colliers'
-    // work in the woods, outside the town crafts, so its labor is bounded by its own floor, not a craft's.
-    const localGoods: { good: Good; row: OccupationalCalibrationRow | null }[] = [];
+    // work in the woods, outside the town crafts, so its labor counts for no guild domain.
+    const localGoods: { good: Good; guildCraft: boolean }[] = [];
     const charcoal = index.productiveGoods.find(good => good.name === "Charcoal");
-    if (charcoal) localGoods.push({ good: charcoal, row: null });
-    // The blankets come before the cloths their weavers sell: they take little work and are the household's own, and last
-    // in the order they found the weavers' labor spent (docs/analytics/town-blankets-20261229.md).
-    const blankets = index.productiveGoods.filter(good => good.name === "Wool Blankets");
-    for (const good of [...blankets, ...index.productiveGoods.filter(good => !blankets.includes(good))]) {
-      const row = getOccupationalRowForGood(good.name);
-      if (row) localGoods.push({ good, row });
-    }
-    // The brickmakers' labor is bounded by their floor too, what the builders lay (townBrickFloor.ts). They come
-    // last: the potters need the same Clay for the households' ware.
+    if (charcoal) localGoods.push({ good: charcoal, guildCraft: false });
+    // The glaziers come after the soap boilers: the towns' Potash is burned for the soap alone (floorFromSoapPotash).
+    const glass = index.productiveGoods.filter(good => good.name === "Glass");
+    for (const good of [...index.productiveGoods.filter(good => !glass.includes(good)), ...glass])
+      if (getOccupationalRowForGood(good.name)) localGoods.push({ good, guildCraft: true });
+    // The brickmakers' floor is what the builders lay (townBrickFloor.ts). They come last: the potters need the same
+    // Clay for the households' ware.
     const brick = index.productiveGoods.find(good => good.name === "Brick");
-    if (brick) localGoods.push({ good: brick, row: null });
+    if (brick) localGoods.push({ good: brick, guildCraft: false });
 
     // One good's local attempts, up to `lotsLeft()` of the good itself. The stage spends none of
     // the Burg's steps: a step is a population point of work, and a town of 3,000 people with
@@ -220,17 +208,19 @@ export function runWorkerLoop(
     // an attempt found no materials or margin, or spent no labour.
     const runLocalAttempts = (
       good: Good,
-      row: OccupationalCalibrationRow | null,
+      guildCraft: boolean,
       lotsLeft: () => number,
       crew?: { left: number }
     ): boolean => {
       const laborPerLot = laborPointsForLots(good.name, 1, populationRate);
       for (let attempt = 0; attempt < LOCAL_STAGE_ATTEMPTS_PER_GOOD; attempt++) {
         if (lotsLeft() <= 0.001) break;
-        const townLeft = Math.min(state.workforce - workersUsed, row ? craftLeft(row) : lotsLeft() * laborPerLot);
+        const townLeft = state.workforce - workersUsed;
         const workersLeft = crew ? crew.left : townLeft;
-        const workerFraction = Math.min(1, workersLeft);
-        if (workerFraction <= 1e-9) break;
+        if (workersLeft <= 1e-9) break;
+        // The planner counts a textile in its real labor and any other good in lots.
+        const planLots = Math.min(lotsLeft(), LOCAL_STAGE_PLAN_LOTS);
+        const planSize = Math.min(workersLeft, hasPhysicalTextileRecipe(good.name) ? planLots * laborPerLot : planLots);
 
         const decision = stages.makeProductionDecision(
           index,
@@ -239,7 +229,7 @@ export function runWorkerLoop(
           state.demandCoverage,
           state.activeGoalGoodId,
           workersLeft,
-          workerFraction,
+          planSize,
           [good]
         );
         if (!decision) return false; // No materials or no margin this cycle.
@@ -262,7 +252,7 @@ export function runWorkerLoop(
         if (byCrew) {
           crew.left -= laborUsed;
           villageWorkersUsed += laborUsed;
-        } else if (row) spend(row, getCraftDomainForGood(actionGood.name), laborUsed);
+        } else if (guildCraft) spend(getCraftDomainForGood(actionGood.name), laborUsed);
         else workersUsed += laborUsed;
         // A good whose whole target, orders included, is made is done for the cycle.
         if ((state.remainingCalibratedLots.get(actionGood.i) ?? 1) <= 0.001) skippedGoodIds.add(actionGood.i);
@@ -273,12 +263,12 @@ export function runWorkerLoop(
     };
 
     const failedGoodIds = new Set<number>();
-    for (const { good, row } of localGoods) {
+    for (const { good, guildCraft } of localGoods) {
       state.activeGoalGoodId = null;
       // The farm families' share of the market's shoes is the village shoemakers' work; the town's
       // shoemakers make the townsfolk's (docs/plan/labor-per-good.md §8 item 3).
       const villageLots = stages.getVillageShoemakerLots(state, good);
-      if (!runLocalAttempts(good, row, () => getLocalCalibratedLots(state, good.i) - villageLots))
+      if (!runLocalAttempts(good, guildCraft, () => getLocalCalibratedLots(state, good.i) - villageLots))
         failedGoodIds.add(good.i);
       if (villageLots > 0.001) {
         const start = getLocalCalibratedLots(state, good.i);
@@ -286,7 +276,7 @@ export function runWorkerLoop(
         state.activeGoalGoodId = null;
         runLocalAttempts(
           good,
-          row,
+          guildCraft,
           () =>
             Math.min(
               villageLots - (start - getLocalCalibratedLots(state, good.i)),
@@ -300,14 +290,12 @@ export function runWorkerLoop(
     // Repair (§3 decision 4): the smiths mend a share of the Tools the town could not forge. It
     // makes no Good; the townsfolk pay the smiths, who are townsfolk too, so no purse changes.
     const tools = index.productiveGoods.find(good => good.name === "Tools");
-    const smithing = tools && getOccupationalRowForGood(tools.name);
-    if (tools && smithing && failedGoodIds.has(tools.i)) {
+    if (tools && failedGoodIds.has(tools.i)) {
       const repairLabor = Math.min(
         getLocalCalibratedLots(state, tools.i) * laborPointsForLots(tools.name, 1, populationRate) * SMITH_REPAIR_SHARE,
-        craftLeft(smithing),
         state.workforce - workersUsed
       );
-      if (repairLabor > 1e-9) spend(smithing, "metallurgy", repairLabor);
+      if (repairLabor > 1e-9) spend("metallurgy", repairLabor);
     }
   }
 
