@@ -1,5 +1,6 @@
 import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
 import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
+import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import type { MiningTownProgramme } from "@/city-editor/generators/miningTownProgramme";
 import { buildPopulationFacilityRequests } from "@/city-editor/generators/populationFacilityRequests";
@@ -378,13 +379,12 @@ export function clipVectorDomainToWall(
 export function vectorWallOutskirts(doc: VectorCityDocument): VectorPolygon[] | undefined {
   return doc.generation?.settings.wallShare && outerWallRing(doc) ? doc.site?.edge : undefined;
 }
-/** Glacis kept beyond a wall without approach bands to measure it on. */
-const DEFAULT_GLACIS_METERS = 25;
-
 /** The glacis before a wall: the least clearance of its approach bands. */
 function vectorGlacisMeters(doc: VectorCityDocument): number {
   const clearances = vectorApproachBands(doc).bands.map(b => b.clearance);
-  return clearances.length ? Math.min(...clearances) : DEFAULT_GLACIS_METERS;
+  return clearances.length
+    ? Math.min(...clearances)
+    : standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed);
 }
 
 /** Free land inside the outer wall: the site there less water, reserved ground, placements and every path. With
@@ -582,7 +582,9 @@ export function raiseVectorRibbonLand(
   const below = bands.filter(b => downstream(b.points)),
     clean = takers.filter(b => !nearTanneries(b.points.slice(0, TANNERY_REACH_SAMPLES))),
     banks = below.length ? below : clean.length ? clean : takers;
-  const glacis = bands.length ? Math.min(...bands.map(b => b.clearance)) : 25;
+  const glacis = bands.length
+    ? Math.min(...bands.map(b => b.clearance))
+    : standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed);
   // Natural river floodplain clearance so extramural ribbons stop clear of flood-prone banks (artificial moats aside).
   const representedRivers = new Set((doc.site?.water ?? []).flatMap(w => (w.riverPathId ? [w.riverPathId] : [])));
   const naturalRiverSurfaces: VectorPolygon[] = [

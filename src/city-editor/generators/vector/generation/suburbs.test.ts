@@ -7,6 +7,7 @@ import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/gener
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
+import { vectorCountryside } from "./forest";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { curvedRibbon, raiseVectorRibbonLand, vectorApproachBands, vectorGrowthBands } from "./suburbs";
@@ -344,5 +345,50 @@ describe("an open town's wards and shanty (feature parity P9e-4)", () => {
       const c = polygonCentroid(d.polygon.outer);
       expect(nearestOnPolyline(c, riverLine).dist).toBeGreaterThanOrEqual(halfW + 10);
     }
+  });
+
+  it("shrinks glacis clearance for early medieval towns and varies deterministically by seed", () => {
+    const buildPeriod = (period: "earlyMedieval" | "lateMedieval", seed: string) => {
+      const settings = {
+        ...defaultGenerationSettings(),
+        historicalPeriod: period,
+        population: defaultPopulationSettings(3000),
+        wallShape: "round" as const
+      };
+      settings.config = {
+        ...settings.config,
+        coast: "none",
+        rivers: [],
+        relief: false,
+        features: { ...settings.config.features, walls: true, shanty: false, port: false }
+      };
+      const frame = { extentMeters: 1200, cityRadiusMeters: 220, blockSizeMeters: 50 },
+        input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }),
+        wall = vectorWallChoice(settings, seed, period),
+        skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }).document,
+        city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 3000, lotOccupancy: 1 }),
+        wallRing = samplePath(city.paths["auto-wall"]).map(s => s.point),
+        closedWall = [...wallRing, wallRing[0]],
+        { bands } = vectorApproachBands(city),
+        countryside = vectorCountryside(city, city.urban!.domain),
+        countrysideMinGap = Math.min(
+          ...countryside.flatMap(r =>
+            r.outer.filter(p => !pointInPolygon(p, wallRing)).map(p => nearestOnPolyline(p, closedWall).dist)
+          )
+        );
+      return { clearances: bands.map(b => b.clearance), countrysideMinGap };
+    };
+
+    const earlyA = buildPeriod("earlyMedieval", "glacis-seed-a");
+    const earlyA2 = buildPeriod("earlyMedieval", "glacis-seed-a");
+    const earlyB = buildPeriod("earlyMedieval", "glacis-seed-b");
+    const lateA = buildPeriod("lateMedieval", "glacis-seed-a");
+
+    expect(earlyA.clearances).toEqual(earlyA2.clearances);
+    expect(Math.max(...earlyA.clearances)).toBeLessThan(Math.min(...lateA.clearances));
+    expect(earlyA.clearances.every(c => c >= 8 && c <= 16)).toBe(true);
+    expect(lateA.clearances.every(c => c >= 20 && c <= 36)).toBe(true);
+    expect(earlyA.countrysideMinGap).toBeLessThan(lateA.countrysideMinGap);
+    expect(earlyA.clearances).not.toEqual(earlyB.clearances);
   });
 });

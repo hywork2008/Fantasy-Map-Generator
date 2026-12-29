@@ -116,7 +116,11 @@ export function vectorApproachBands(
         road && (road.traffic != null || road.trafficRank != null)
           ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
           : null;
-    const band = suburbanProfile(undefined, vectorTownExtent(doc), !!outer, use);
+    const band = suburbanProfile(undefined, vectorTownExtent(doc), !!outer, use, {
+      period: doc.context.historicalPeriod,
+      seed: doc.recipe.seed,
+      approachKey: p.id
+    });
     return [{ groupId: p.id, points: line, ...band, ...(outer ? {} : { clearance: 0 }) }];
   });
   return { bands, walls, ring, closed: !!closed, open: !outer };

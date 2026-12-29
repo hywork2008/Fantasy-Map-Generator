@@ -1,4 +1,4 @@
-import type { ApproachBeyond, CityDocument } from "@/city-editor/types/document";
+import type { ApproachBeyond, CityDocument, HistoricalPeriod } from "@/city-editor/types/document";
 import type { Id, Point } from "@/city-editor/types/primitives";
 import { relationDefense } from "@/utils/urbanMorphology";
 import { evaluateApproachBeyond, externalGateRoads, normalizeApproachBeyond } from "./approachBeyond";
@@ -7,10 +7,13 @@ import {
   barbicanEra,
   curtainSegments,
   type GlacisBarbican,
+  glacisClearanceMeters,
   glacisOutworks,
   MAX_BARBICAN_REACH_METERS,
   polygonClearsGlacis,
-  polygonClearsOutworks
+  polygonClearsOutworks,
+  STANDARD_GLACIS_METERS,
+  standardGlacisMeters
 } from "./defenseClearance";
 import { featureGroupVertices } from "./features";
 import { chord } from "./fieldChord";
@@ -30,7 +33,8 @@ export function suburbanProfile(
   beyond: ApproachBeyond | undefined,
   extentMeters: number,
   hasWalls: boolean,
-  use: RoadUse | null
+  use: RoadUse | null,
+  options?: { period?: HistoricalPeriod; seed?: string; approachKey?: string }
 ): { profile: SuburbanProfile; clearance: number; length: number } {
   const norm = normalizeApproachBeyond(beyond);
   const assessment = evaluateApproachBeyond(beyond, { extentMeters, hasWalls });
@@ -49,7 +53,8 @@ export function suburbanProfile(
         : assessment?.utilityLevel === "high" || assessment?.utilityLevel === "critical"
           ? "trade"
           : "rural";
-  const clearance = profile === "frontier" ? 70 : profile === "rural" ? 30 : 25;
+  const kind = profile === "frontier" ? "frontier" : profile === "rural" ? "rural" : "standard";
+  const clearance = glacisClearanceMeters(kind, options?.period, options);
   const length = profile === "trade" ? (use ? tradeRibbonMeters(use.traffic) : 200) : profile === "granary" ? 50 : 60;
   return { profile, clearance, length };
 }
@@ -66,6 +71,7 @@ export function approachBands(document: CityDocument): ApproachBand[] {
   const hasWalls = document.featureGroups.some(group => group.kind === "wall");
   const gateVertices = new Set(townGates(document).map(gate => gate.vertexId));
   const half = document.frame.extentMeters / 2;
+  const seed = document.generationSeed ?? document.fabric?.seed;
   return externalGateRoads(document).flatMap(({ group }) => {
     const ids = featureGroupVertices(document, group);
     const points = ids.map(id => document.mesh.vertices[id]?.point).filter((p): p is Point => !!p);
@@ -80,12 +86,20 @@ export function approachBands(document: CityDocument): ApproachBand[] {
       )
     );
     const band = document.urbanMorphology
-      ? { profile: "rural" as const, clearance: pressure > 0.5 ? 70 : 25, length: 500 }
+      ? {
+          profile: "rural" as const,
+          clearance: glacisClearanceMeters(pressure > 0.5 ? "frontier" : "standard", document.historicalPeriod, {
+            seed,
+            approachKey: group.id
+          }),
+          length: 500
+        }
       : suburbanProfile(
           group.beyond,
           document.frame.extentMeters,
           hasWalls,
-          roadUse(document, group.sourceRoad?.index, group.sourceRoad?.routeId)
+          roadUse(document, group.sourceRoad?.index, group.sourceRoad?.routeId),
+          { period: document.historicalPeriod, seed, approachKey: group.id }
         );
     return [{ groupId: group.id, points, gateVertexId: ids.find(id => gateVertices.has(id)), ...band }];
   });
@@ -96,6 +110,7 @@ export interface SuburbanLotContext {
   bands: readonly ApproachBand[];
   wallDistance(point: Point): number;
   slack: number;
+  defaultClearance?: number;
 }
 
 function nearestBand(bands: readonly ApproachBand[], p: Point) {
@@ -119,7 +134,7 @@ export function suburbanLotKept(polygon: Point[], key: string, suburb: boolean, 
   const near = nearestBand(ctx.bands, center);
   const { wallDistance } = ctx;
   if (suburb) {
-    const glacis = near?.road.clearance ?? 25;
+    const glacis = near?.road.clearance ?? ctx.defaultClearance ?? STANDARD_GLACIS_METERS;
     return !polygon.some(p => wallDistance(p) < glacis);
   }
   if (
@@ -174,7 +189,12 @@ export function shapeSuburbanFabric(document: CityDocument, fabric: DistrictFabr
     const face = document.mesh.faces[id];
     return !!face && isSuburb(face, districtOf.get(id));
   };
-  const ctx: SuburbanLotContext = { bands: approaches, wallDistance, slack };
+  const ctx: SuburbanLotContext = {
+    bands: approaches,
+    wallDistance,
+    slack,
+    defaultClearance: standardGlacisMeters(document.historicalPeriod, document.generationSeed ?? document.fabric?.seed)
+  };
   const buildings = fabric.buildings.filter(
     building =>
       !outskirts(building.faceId) || suburbanLotKept(building.polygon, building.faceId, suburb(building.faceId), ctx)
@@ -289,7 +309,16 @@ export function respectsDefenseClearance(
   const bands = approachBands(document);
   return polygonClearsGlacis(
     polygon,
-    { active: true, walls, bands, outworks: glacisOutworks(document, barbicans, bands) },
+    {
+      active: true,
+      walls,
+      bands,
+      outworks: glacisOutworks(document, barbicans, bands),
+      defaultClearance: standardGlacisMeters(
+        document.historicalPeriod,
+        document.generationSeed ?? document.fabric?.seed
+      )
+    },
     minClearance
   );
 }

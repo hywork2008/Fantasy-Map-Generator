@@ -6,7 +6,6 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { ROW_WALL_CLEARANCE_METERS } from "./rowLand";
 
 /** Shortest run worth a leat, in yards. */
 export const LEAT_MIN_YARDS = 3;
@@ -26,6 +25,7 @@ interface LeatObstacles {
   protectedLand: VectorPolygon[];
   occupied: VectorPolygon[];
   half: number;
+  wallClearanceMeters: number;
 }
 
 /** The path, the bank its yards line, and the ground between it and the river. */
@@ -102,7 +102,7 @@ function leatFor(
   const meets = (r: VectorPolygon) => regionsOverlap([surface], [r], 1e-5);
   if (ctx.roads.some(meets)) return undefined;
   if ([...ctx.setAside, ...ctx.protectedLand, ...ctx.occupied].some(meets)) return undefined;
-  if (ctx.walls.some(w => points.some(p => nearestOnPolyline(p, w).dist < ROW_WALL_CLEARANCE_METERS))) return undefined;
+  if (ctx.walls.some(w => points.some(p => nearestOnPolyline(p, w).dist < ctx.wallClearanceMeters))) return undefined;
   // The yards' bank: the leat's land edge along its straight reach.
   const edge = LEAT_WIDTH_METERS / 2 + 0.1,
     bank = [at(lead + edge, h + edge), at(l - lead - edge, h + edge)];

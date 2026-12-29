@@ -1,3 +1,4 @@
+import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { pointInPolygon, polygonArea, segmentSegmentHit, segmentsIntersect } from "@/city-editor/generators/geom";
 import {
   createVectorGate,
@@ -44,8 +45,6 @@ const HARBOR_LANE_HALF_METERS = 14;
 const HARBOR_ROAD_MIN_METERS = 20;
 /** The harbour road's half width: a branch road's. */
 const HARBOR_ROAD_HALF_METERS = 2.5;
-/** A walled town's port land keeps off its wall by a glacis; an open town's by a seam (P9e-1). */
-const WALL_GLACIS_METERS = 25;
 /** A quayside keeps this far off a wall it lies under (a port's sea wall). */
 const QUAYSIDE_WALL_METERS = 4;
 const OPEN_SEAM_METERS = 2;
@@ -499,12 +498,11 @@ function raise(
             "difference"
           )
         : [],
-    // A quayside under a sea wall keeps only off the wall itself; the lane to it keeps the glacis.
-    added = regionBoolean(
-      [...cut(quaysides, QUAYSIDE_WALL_METERS), ...cut(lanes, WALL_GLACIS_METERS)],
-      [],
-      "union"
-    ).filter(r => regionArea(r) > 200);
+    // A quayside under a sea wall keeps only off the wall itself; the lane to it keeps the period glacis.
+    wallGlacis = standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed),
+    added = regionBoolean([...cut(quaysides, QUAYSIDE_WALL_METERS), ...cut(lanes, wallGlacis)], [], "union").filter(
+      r => regionArea(r) > 200
+    );
   if (!added.length) return { document: doc };
   const domain = regionBoolean(site.domain, added, "union");
   if (!domain.every(p => simpleContour(p.outer, true) && p.holes.every(h => simpleContour(h, true))))

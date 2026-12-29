@@ -20,7 +20,7 @@ City Editor（CE）における城壁外（`settlement === "outskirts"`）の土
 中世後期の西欧・中欧における城壁都市周辺の景観は、「防衛の必要性」「都市の市場経済（生鮮品物流）」「伝統的な農業構造」によって、城門と街道を中心とした同心円・リボン状の明快なグラデーションを形成していた。
 
 ### ① 防衛クリアランスゾーン（グラシス / 堀周辺）
-* **史実**: 城壁および城門の直下（数十〜100m程度）は、防衛側が射界と見通しを確保し、敵軍の伏兵や攻城兵器の接近を早期に発見するため、高木や恒久的な建造物の建築が厳しく禁止されていた。
+* **史実**: 城壁および城門の直下は、防衛側が射界と見通しを確保し、敵軍の伏兵や攻城兵器の接近を早期に発見するため、高木や恒久的な建造物の建築が制限されていた。ただしその幅は時代によって大きく異なり、中世初期〜盛期は堀・犬走り・最低限の見通し（10〜18 m 程度）で平時には門外町（フォーブール）が堀際まで迫ることが多かったのに対し、火砲が普及する中世後期〜海洋時代（大航海時代〜近世初頭）にかけて 25〜85 m 規模の広い射界・斜堤（Glacis）が義務化された（§8 参照）。
 * **景観**: 水堀・空堀、または放牧草地・見通しの良い芝地（Glacis）。
 
 ### ② 街道沿い城外集落（フォールブール / Vorstadt / Faubourg）
@@ -46,12 +46,14 @@ City Editor（CE）における城壁外（`settlement === "outskirts"`）の土
 
 各街道の `group.beyond` を既存の評価ロジック `evaluateApproachBeyond()` で解析し、得られる「有用性（utilityLevel）」と「防衛脅威度（defenseLevel）」から、沿道の土地利用を4つのプロファイルに分類する。
 
-| プロファイル | 判定条件 | 沿道集落（住宅） | 近郊菜園 | 開放耕地 | 防衛クリアランス |
+| プロファイル | 判定条件 | 沿道集落（住宅） | 近郊菜園 | 開放耕地 | 防衛クリアランス（※`lateMedieval` 基準） |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **A. 幹線交易路<br>(Trade Highway)** | 有用度: high / critical<br>脅威度: safe / low / medium | 長大なリボン集落<br>（門から150〜200m、宿・店が密に連続） | 集落裏手および直後に生垣菜園（幅30m） | 菜園の外側に展開（幅90m） | 標準（25m） |
 | **B. 穀倉供給路<br>(Granary Road)** | 役割: granary<br>または 規模: village | 小規模な農家・納屋・集積所（数軒のみ、長さ50m） | 沿道沿いに小規模（幅30m、長さ100m） | **主役**：街道両脇を埋め尽くす長大な畝（幅140m以上） | 標準（25m） |
 | **C. 軍事最前線・敵国警戒路<br>(Frontier / Threat)** | 脅威度: critical / high<br>（Enemy, Rival, 要塞など） | **完全排除（0軒）**<br>奇襲防止・視界確保のため建築厳禁 | なし | 作物は作らず低草地・放牧地（荒地） | **大幅拡大（70m）** |
 | **D. 地方閑散路<br>(Rural Byway)** | その他<br>（過疎村、中立国、小集落） | まばらな開拓農家（数軒、長さ60m） | 沿道に小さなパッチ状菜園 | 中規模な開放耕地 | やや広め（30m） |
+
+※ 防衛クリアランス列の数値は中世後期（`lateMedieval`）の基準値。実際の値は時代（`HistoricalPeriod`）と都市シード・門ごとの決定論的揺らぎ（§8 `GLACIS_POLICY_BY_PERIOD` / `glacisClearanceMeters`）で決まる。
 
 ---
 
@@ -78,9 +80,9 @@ City Editor（CE）における城壁外（`settlement === "outskirts"`）の土
 ```
 
 ### ゾーン定義詳細
-1. **Zone 0（防衛クリアランス / 0〜25〜70m）**:
+1. **Zone 0（防衛クリアランス / 時代別・最小 8 m〜85 m 基準＋揺らぎ）**:
    * 城壁および城門から一定距離内は、いかなる建物・畑も配置しない。
-   * プロファイルC（敵国）ではクリアランス幅を 70m に拡大。
+   * 距離は時代（`HistoricalPeriod`）ごとの基準値とシードによる決定論的揺らぎで算出する（`lateMedieval` 基準で標準 25 m / 地方閑散路 30 m / 敵国側 `frontier` 70 m。詳細は §8）。
 2. **Zone 1（沿道リボン集落 / 路肩オフセット + 0〜15m）**:
    * 街道の左右両側に、街道中心線から幅オフセット（道幅/2 + 1.2m）を空けて配置。
    * 街道にファサードを向けた短冊状の建物ロット。網目小道は作らず、直接街道にアクセスする。
@@ -146,3 +148,42 @@ Generateパネルの「市街地コアの確保方式」で切り替える。`Ge
 中心部から広場・城郭などの自動配置候補を計画し、③の強調表示も中心部だけを対象とする。手動固定・ロック済みの施設は従来通り保護する。城壁はこの中心部の境界から計画し、既存の河川回避・横断処理を続ける。修正版だけで河川との重なりや全生成失敗が解消することを保証するものではない。
 
 修正版では従来の広い郊外住宅帯をコア確保と一緒に予約しない。郊外の建物・農地は街道と実際の城壁を基準にする土地利用処理が担当する。従来方式は変更せず比較用に残す。
+
+## 8. 時代別の防衛クリアランスと揺らぎ設計
+
+### 8.1 背景
+従来、標準（`standard`）・地方閑散路（`rural`）・軍事最前線（`frontier`）の防衛クリアランスは全時代一律で `25 m / 30 m / 70 m` に固定されており、中世初期〜盛期でも市壁全周に広い空白帯が生じて門外町（フォーブール）や農地との一体感が損なわれていた。
+
+これを解消するため、築城史・火器の発達段階に応じた 12 時代（`HistoricalPeriod`）別の基準値と、シードに基づく決定論的な揺らぎを `src/city-editor/generators/defenseClearance.ts` に一本化する。
+
+### 8.2 時代別基準値（`GLACIS_POLICY_BY_PERIOD`）
+
+| 時代（`HistoricalPeriod`） | `standard` (m) | `rural` (m) | `frontier` (m) | `jitter`（±比率） | 築城・戦術上の背景 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `classicalAntiquity` | 12 | 15 | 30 | 0.20 | 古代の堀・犬走り（ポメリウム的緩衝帯）。平時は門外が比較的近い |
+| `lateAntiquity` | 15 | 18 | 40 | 0.20 | 異民族侵入期。壁外の小規模な整理が進む |
+| `earlyMedieval` | 10 | 12 | 25 | 0.25 | 堀・土塁と最小限の見通し。平時は門外町が堀際まで張り付きやすい |
+| `highMedieval` | 15 | 18 | 45 | 0.25 | 石壁・弓弩の時代。門前整理と国境警戒路での射界確保が進む |
+| `lateMedieval` | 25 | 30 | 70 | 0.20 | 初期火砲・攻城戦の普及。従来の設計書基準値（未指定時の既定） |
+| `ageOfExploration` | 28 | 32 | 75 | 0.15 | 攻城砲の普及により壁外の建築禁止帯がさらに厳格化 |
+| `maritimeEra` | 32 | 38 | 85 | 0.15 | 稜堡式要塞・斜堤（glacis）制度の全盛期（別系統の `bastionedTown` も存在） |
+| `preIndustrialEra` | 20 | 24 | 60 | 0.25 | 既存市壁都市での部分解体・郊外浸透が始まり、都市間のばらつきが大きい |
+| `steamEra` | 12 | 15 | 30 | 0.20 | 市壁の軍事的意味が薄れ、駅・倉庫・市街が壁際へ再接近 |
+| `industrialChemistryEra` | 10 | 12 | 20 | 0.15 | 近代都市化により最小限の環状空地・堀跡のみが残存 |
+| `petroleumEra` | 10 | 12 | 15 | 0.15 | 同上 |
+| `rocketryEra` | 10 | 12 | 15 | 0.15 | 同上 |
+
+* `period` 未指定または未知値の場合、`glacisPolicyForPeriod` は `lateMedieval`（`25 / 30 / 70 m`）を返し、既存の互換性を保つ。
+* 算出値の下限は `MIN_GLACIS_METERS = 8 m` とし、市壁厚やゲート開口との幾何干渉を防ぐ。
+
+### 8.3 決定論的揺らぎ（`glacisClearanceMeters`）
+* FNV-1a 32-bit ハッシュを `[-1, 1]` に写像して用いる。
+* `seed` 未指定時は基準値そのものを返す。
+* `seed` 指定時は、都市全体の傾向（70%）と門・街道 `approachKey` ごとの微差（30%）を組み合わせて `±jitter` の範囲で増減させ、小数第 1 位で丸めた上で `MIN_GLACIS_METERS` 以上にクランプする。
+  * `standardGlacisMeters(period, seed)` は `approachKey` なしの都市標準値を返す。
+
+### 8.4 適用範囲と市壁全周／門前の分離
+* 共通ポリシー（`defenseClearance.ts`）を mesh-first・meshless の双方へ適用する：
+  * mesh-first: `suburbanLanduse.ts`（`suburbanProfile` / `approachBands` / `shapeSuburbanFabric` / `respectsDefenseClearance`）、`aerialLandmarks.ts`、`forestPlan.ts`、`defenseClearance.ts`（`glacisOutworks` / `GlacisField.defaultClearance`）。
+  * meshless: `approachBands.ts`（`vectorApproachBands`）、`suburbs.ts`（`vectorGlacisMeters` / `raiseVectorRibbonLand`）、`forest.ts`（`vectorCountryside`）、`portLand.ts`（港湾道路の市壁離隔）、`tanneryRowSteps/`（`surveyRowLand` の `wallClearanceMeters`）。
+* 森林・農地のくり抜き（`forestPlan.ts` / `vectorCountryside`）では、従来のように全門の最大値（例: `frontier` 門の `70 m`）を市壁全周へ一律適用せず、非 `frontier` 街道の最小値を市壁全周に用い、それを `0.5 m` 以上超える門にのみ門前追加クリアランス（`forestPlan.ts` は街道先頭区間、`vectorCountryside` は門点の円盤 `glacisDisc`）を加える。これにより無関係な方角の市壁全周に過大な空白帯が生じるのを防ぐ。

@@ -3,7 +3,7 @@ import type { CityDocument, Point } from "@/city-editor/types/document";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import { polygonReserved } from "./bastionedTown/reserve";
 import type { DistrictFabric } from "./blockInfill.types";
-import { curtainSegments, glacisOutworks, STANDARD_GLACIS_METERS } from "./defenseClearance";
+import { curtainSegments, glacisOutworks, standardGlacisMeters } from "./defenseClearance";
 import { FixedRoadReservation } from "./fixedRoadReservation";
 import { type ForestPart, forestRegions } from "./forestGeometry";
 import { forestLandCover } from "./forestLandCover";
@@ -89,8 +89,38 @@ export function buildForestPlan(
   for (const lane of fabric.lanes)
     if (!lane.kind || document.mesh.faces[lane.faceId]?.properties.locked) line(lane.points, lane.widthMeters + 4);
   const bands = approachBands(document);
-  const clearance = Math.max(STANDARD_GLACIS_METERS, ...bands.map(band => band.clearance));
+  const baseClearance = standardGlacisMeters(
+    document.historicalPeriod,
+    document.generationSeed ?? document.fabric?.seed
+  );
+  const normalClearances = bands.filter(band => band.profile !== "frontier").map(band => band.clearance);
+  const clearance = normalClearances.length
+    ? Math.min(...normalClearances)
+    : bands.length
+      ? Math.min(...bands.map(band => band.clearance))
+      : baseClearance;
   for (const wall of curtainSegments(document)) line(wall, clearance * 2);
+  // Keep extra clearance in front of gates whose approach demands a wider field of fire (e.g. frontier roads)
+  // without widening the strip around the rest of the curtain.
+  for (const band of bands) {
+    if (band.clearance <= clearance + 0.5 || band.points.length < 2) continue;
+    const front: Point[] = [band.points[0]];
+    let remaining = band.clearance;
+    for (let i = 1; i < band.points.length && remaining > 0; i++) {
+      const a = band.points[i - 1];
+      const b = band.points[i];
+      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (seg <= 1e-6) continue;
+      if (seg >= remaining) {
+        const t = remaining / seg;
+        front.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        break;
+      }
+      front.push(b);
+      remaining -= seg;
+    }
+    if (front.length >= 2) line(front, band.clearance * 2);
+  }
   for (const outwork of glacisOutworks(document, fabric.aerialLandmarks?.barbicans ?? [], bands))
     for (const points of outwork.lines) line(points, outwork.clearance * 2);
   const parts: ForestPart[] = [];

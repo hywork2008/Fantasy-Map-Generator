@@ -1,4 +1,4 @@
-import { STANDARD_GLACIS_METERS } from "@/city-editor/generators/defenseClearance";
+import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
@@ -156,6 +156,18 @@ const boxOf = (ring: Point[]) => {
   }
   return { minX, minY, maxX, maxY };
 };
+/** Regular 16-gon disc for extra clearance in front of a gate whose approach requires a wider glacis. */
+function glacisDisc(center: Point, radius: number): VectorPolygon {
+  const sides = 16;
+  return {
+    outer: Array.from({ length: sides }, (_, i): Point => {
+      const a = (i / sides) * Math.PI * 2;
+      return [center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius];
+    }),
+    holes: []
+  };
+}
+
 /**
  * The countryside: the frame without the town's land, its water, the roads (4 m beyond their width), the wall's
  * glacis on both sides, every reserved site and `townLand` (the urban domain once built), in pieces of woodland size. The mesh editor's forest plan keeps the
@@ -174,7 +186,16 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
       holes: []
     },
     { bands } = vectorApproachBands(doc),
-    glacis = Math.max(STANDARD_GLACIS_METERS, ...bands.map(b => b.clearance)),
+    baseGlacis = standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed),
+    normalClearances = bands.filter(b => b.profile !== "frontier").map(b => b.clearance),
+    wallGlacis = normalClearances.length
+      ? Math.min(...normalClearances)
+      : bands.length
+        ? Math.min(...bands.map(b => b.clearance))
+        : baseGlacis,
+    gateDiscs = bands
+      .filter(b => b.clearance > wallGlacis + 0.5 && b.points.length > 0)
+      .map(b => glacisDisc(b.points[0], b.clearance)),
     // What an unwalled town's edge gave back to the fields is no longer town (§5.6 of the irregular town's plan).
     vacant = doc.context.townPlan?.vacant ?? [],
     townGround = vacant.length
@@ -196,10 +217,11 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
           : p.role === "wall"
             ? corridor(
                 samplePath(p).map(s => s.point),
-                glacis * 2
+                wallGlacis * 2
               )
             : []
-      )
+      ),
+      ...gateDiscs
     ];
   // Sites within the town's land are cut with it already: only the others go to the kernel (most are houses). A site
   // lies within a piece of it when the piece holds its vertices and no edge of the piece reaches the site's box.

@@ -18,7 +18,7 @@ import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { TanneryBends } from "@/city-editor/types/vector/urban";
 import type { BankRun } from "./banks";
 import { LEAT_MIN_YARDS, tryTannersLeat } from "./leat";
-import { ROW_WALL_CLEARANCE_METERS, type RowLand } from "./rowLand";
+import type { RowLand } from "./rowLand";
 import { WET_TANNERY_MODEL } from "./wetTannery";
 
 /** A run whose bank holds fewer yards than this share of its length in frontages gets a leat. */
@@ -140,7 +140,7 @@ function siteFree(site: VectorPolygon, land: RowLand): boolean {
   const meets = (other: VectorPolygon) => regionsOverlap([site], [other], 1e-7);
   return !(
     land.water.some(meets) ||
-    land.walls.some(w => site.outer.some(p => nearestOnPolyline(p, w).dist < ROW_WALL_CLEARANCE_METERS)) ||
+    land.walls.some(w => site.outer.some(p => nearestOnPolyline(p, w).dist < land.wallClearanceMeters)) ||
     land.setAside.some(meets) ||
     land.occupied.search(boxOf(site.outer)).some(o => meets(o.polygon)) ||
     land.protectedLand.some(o => surfacesOverlap(site, o)) ||

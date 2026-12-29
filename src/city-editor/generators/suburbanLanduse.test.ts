@@ -36,6 +36,30 @@ describe("suburbanProfile", () => {
       clearance: 70
     });
   });
+
+  it("scales clearance by historical period with deterministic per-approach jitter", () => {
+    const early = suburbanProfile("city", 1200, true, null, { period: "earlyMedieval" });
+    const high = suburbanProfile("city", 1200, true, null, { period: "highMedieval" });
+    const late = suburbanProfile("city", 1200, true, null, { period: "lateMedieval" });
+    expect(early.clearance).toBe(10);
+    expect(high.clearance).toBe(15);
+    expect(late.clearance).toBe(25);
+    expect(suburbanProfile("enemy", 1200, true, null, { period: "earlyMedieval" }).clearance).toBe(25);
+
+    const a = suburbanProfile("city", 1200, true, null, {
+      period: "maritimeEra",
+      seed: "s1",
+      approachKey: "road:1"
+    });
+    const b = suburbanProfile("city", 1200, true, null, {
+      period: "maritimeEra",
+      seed: "s1",
+      approachKey: "road:1"
+    });
+    expect(a.clearance).toBe(b.clearance);
+    expect(a.clearance).toBeGreaterThanOrEqual(32 * 0.85 - 0.1);
+    expect(a.clearance).toBeLessThanOrEqual(32 * 1.15 + 0.1);
+  });
 });
 
 describe("sanitizeBurgSiteEconomy lodging", () => {

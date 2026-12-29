@@ -3,11 +3,90 @@
 // the same profile from the outer face of the outwork. The barbican is the defense.
 
 import type { CityDocument, HistoricalPeriod, Id, Point } from "@/city-editor/types/document";
-import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
+import { HISTORICAL_PERIODS, isHistoricalPeriod } from "@/types/historicalPeriod";
 import { nearestOnPolyline, pointInPolygon, segmentsIntersect } from "./geom";
 
-/** Trade and granary approaches. Rural is 30 m and a frontier road is 70 m. */
+/** Trade and granary approaches in late medieval towns. Rural is 30 m and a frontier road is 70 m. */
 export const STANDARD_GLACIS_METERS = 25;
+
+/** Minimum glacis kept outside a town wall so lots clear the curtain thickness and gate openings. */
+export const MIN_GLACIS_METERS = 8;
+
+export type GlacisKind = "standard" | "rural" | "frontier";
+
+export interface GlacisPeriodPolicy {
+  readonly standard: number;
+  readonly rural: number;
+  readonly frontier: number;
+  readonly jitter: number;
+}
+
+/**
+ * Period-appropriate clearance outside town walls and gates, before seeded jitter.
+ * Early/high medieval walls kept ditches, berms and modest sightlines (suburbs often hugged the ditch in peacetime);
+ * late medieval to maritime artillery eras mandated wide clear fields of fire; modern eras retained only narrow strips.
+ */
+export const GLACIS_POLICY_BY_PERIOD: Readonly<Record<HistoricalPeriod, GlacisPeriodPolicy>> = {
+  classicalAntiquity: { standard: 12, rural: 15, frontier: 30, jitter: 0.2 },
+  lateAntiquity: { standard: 15, rural: 18, frontier: 40, jitter: 0.2 },
+  earlyMedieval: { standard: 10, rural: 12, frontier: 25, jitter: 0.25 },
+  highMedieval: { standard: 15, rural: 18, frontier: 45, jitter: 0.25 },
+  lateMedieval: { standard: 25, rural: 30, frontier: 70, jitter: 0.2 },
+  ageOfExploration: { standard: 28, rural: 32, frontier: 75, jitter: 0.15 },
+  maritimeEra: { standard: 32, rural: 38, frontier: 85, jitter: 0.15 },
+  preIndustrialEra: { standard: 20, rural: 24, frontier: 60, jitter: 0.25 },
+  steamEra: { standard: 12, rural: 15, frontier: 30, jitter: 0.2 },
+  industrialChemistryEra: { standard: 10, rural: 12, frontier: 20, jitter: 0.15 },
+  petroleumEra: { standard: 10, rural: 12, frontier: 15, jitter: 0.15 },
+  rocketryEra: { standard: 10, rural: 12, frontier: 15, jitter: 0.15 }
+};
+
+/** Glacis policy for a historical period; unset or unknown values keep the late medieval baseline (25 / 30 / 70 m). */
+export function glacisPolicyForPeriod(period?: HistoricalPeriod): GlacisPeriodPolicy {
+  return period && isHistoricalPeriod(period) ? GLACIS_POLICY_BY_PERIOD[period] : GLACIS_POLICY_BY_PERIOD.lateMedieval;
+}
+
+/** Deterministic FNV-1a 32-bit hash mapped to [-1, 1]. */
+function signedUnitHash(key: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return ((hash >>> 0) / 0xffffffff) * 2 - 1;
+}
+
+export interface GlacisClearanceOptions {
+  seed?: string;
+  approachKey?: string;
+}
+
+/**
+ * Compute the defense clearance distance (in metres) for an approach kind and period.
+ * When `options.seed` is provided, applies deterministic jitter combining city-wide tendency (70%)
+ * and per-approach variation (30%), clamped to `MIN_GLACIS_METERS`.
+ */
+export function glacisClearanceMeters(
+  kind: GlacisKind,
+  period?: HistoricalPeriod,
+  options?: GlacisClearanceOptions
+): number {
+  const policy = glacisPolicyForPeriod(period);
+  const base = policy[kind];
+  const seed = options?.seed;
+  if (!seed) return base;
+  const cityUnit = signedUnitHash(`glacis:city:${seed}`);
+  const approachKey = options?.approachKey;
+  const offset = approachKey
+    ? (cityUnit * 0.7 + signedUnitHash(`glacis:approach:${seed}:${approachKey}`) * 0.3) * policy.jitter
+    : cityUnit * policy.jitter;
+  return Math.max(MIN_GLACIS_METERS, Math.round(base * (1 + offset) * 10) / 10);
+}
+
+/** Standard (non-frontier, non-rural) glacis distance for a period and optional city seed. */
+export function standardGlacisMeters(period?: HistoricalPeriod, seed?: string): number {
+  return glacisClearanceMeters("standard", period, seed ? { seed } : undefined);
+}
 
 /**
  * Room kept in the roadside window until the real barbican is known.
@@ -49,6 +128,7 @@ export interface GlacisField {
   walls: Point[][];
   bands: readonly GlacisBand[];
   outworks: readonly GlacisOutwork[];
+  defaultClearance?: number;
 }
 
 export function curtainSegments(document: CityDocument): Point[][] {
@@ -134,8 +214,8 @@ function centroid(points: Point[]): Point {
   ];
 }
 
-function clearanceAt(point: Point, bands: readonly GlacisBand[]): number {
-  if (!bands.length) return STANDARD_GLACIS_METERS;
+function clearanceAt(point: Point, bands: readonly GlacisBand[], fallback = STANDARD_GLACIS_METERS): number {
+  if (!bands.length) return fallback;
   let best = bands[0];
   let dist = nearestOnPolyline(point, best.points).dist;
   for (let i = 1; i < bands.length; i++) {
@@ -148,9 +228,13 @@ function clearanceAt(point: Point, bands: readonly GlacisBand[]): number {
   return best.clearance;
 }
 
-export function requiredClearance(polygon: Point[], bands: readonly GlacisBand[]): number {
-  let required = clearanceAt(centroid(polygon), bands);
-  for (const point of polygon) required = Math.max(required, clearanceAt(point, bands));
+export function requiredClearance(
+  polygon: Point[],
+  bands: readonly GlacisBand[],
+  fallback = STANDARD_GLACIS_METERS
+): number {
+  let required = clearanceAt(centroid(polygon), bands, fallback);
+  for (const point of polygon) required = Math.max(required, clearanceAt(point, bands, fallback));
   return required;
 }
 
@@ -183,7 +267,9 @@ export function glacisOutworks(
       gateVertexId: gate.vertexId,
       lines,
       reachMeters: outwardReach(origin, lines),
-      clearance: band?.clearance ?? STANDARD_GLACIS_METERS
+      clearance:
+        band?.clearance ??
+        standardGlacisMeters(document.historicalPeriod, document.generationSeed ?? document.fabric?.seed)
     });
   }
   return out;
@@ -196,7 +282,7 @@ export function glacisOutworks(
  */
 export function polygonClearsGlacis(polygon: Point[], field: GlacisField, minClearance = 0): boolean {
   if (!field.active || polygon.length < 3) return true;
-  const need = Math.max(minClearance, requiredClearance(polygon, field.bands));
+  const need = Math.max(minClearance, requiredClearance(polygon, field.bands, field.defaultClearance));
   if (gapToLines(polygon, field.walls) + 1e-6 < need) return false;
   return polygonClearsOutworks(polygon, field.outworks);
 }

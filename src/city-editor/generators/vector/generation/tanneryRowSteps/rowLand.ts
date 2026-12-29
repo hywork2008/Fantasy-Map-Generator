@@ -1,4 +1,5 @@
 import RBush from "rbush";
+import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { builtFeatureReservations, featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { type Box, boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import { vectorWorksHalf } from "@/city-editor/generators/vector/generation/townExtent";
@@ -10,9 +11,6 @@ import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-
-/** Open ground kept between a town wall and the row (its glacis). */
-export const ROW_WALL_CLEARANCE_METERS = 25;
 
 export type RowLand = ReturnType<typeof surveyRowLand>;
 
@@ -48,7 +46,9 @@ export function surveyRowLand(doc: VectorCityDocument) {
     roads,
     water: allVectorWater(doc),
     walls,
-    setAside
+    setAside,
+    /** Open ground kept between a town wall and the row (its period glacis). */
+    wallClearanceMeters: standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed)
   };
 }
 

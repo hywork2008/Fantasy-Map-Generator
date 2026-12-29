@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import {
+  GLACIS_POLICY_BY_PERIOD,
   type GlacisField,
   type GlacisOutwork,
   gapToLines,
+  glacisClearanceMeters,
+  glacisPolicyForPeriod,
+  MIN_GLACIS_METERS,
   polygonClearsGlacis,
-  polygonClearsOutworks
+  polygonClearsOutworks,
+  standardGlacisMeters
 } from "./defenseClearance";
 
 function square(x: number, y: number, half: number): [number, number][] {
@@ -114,5 +120,55 @@ describe("defense clearance", () => {
 
   it("does not pull an open town into a glacis", () => {
     expect(polygonClearsGlacis(square(5, 50, 2), { ...wall, active: false })).toBe(true);
+  });
+
+  it("defines period-scaled glacis policies for every historical period", () => {
+    for (const period of HISTORICAL_PERIODS) {
+      const policy = GLACIS_POLICY_BY_PERIOD[period];
+      expect(policy.standard).toBeGreaterThanOrEqual(MIN_GLACIS_METERS);
+      expect(policy.rural).toBeGreaterThanOrEqual(policy.standard);
+      expect(policy.frontier).toBeGreaterThanOrEqual(policy.rural);
+      expect(policy.jitter).toBeGreaterThan(0);
+    }
+    expect(glacisPolicyForPeriod("earlyMedieval").standard).toBeLessThan(
+      glacisPolicyForPeriod("highMedieval").standard
+    );
+    expect(glacisPolicyForPeriod("highMedieval").standard).toBeLessThan(glacisPolicyForPeriod("lateMedieval").standard);
+    expect(glacisPolicyForPeriod("lateMedieval").standard).toBeLessThan(
+      glacisPolicyForPeriod("ageOfExploration").standard
+    );
+    expect(glacisPolicyForPeriod("ageOfExploration").standard).toBeLessThan(
+      glacisPolicyForPeriod("maritimeEra").standard
+    );
+    expect(glacisPolicyForPeriod("preIndustrialEra").standard).toBeGreaterThan(
+      glacisPolicyForPeriod("steamEra").standard
+    );
+    expect(glacisPolicyForPeriod("steamEra").standard).toBeGreaterThanOrEqual(
+      glacisPolicyForPeriod("industrialChemistryEra").standard
+    );
+  });
+
+  it("defaults unset periods to late medieval baselines and applies deterministic bounded jitter", () => {
+    expect(glacisClearanceMeters("standard")).toBe(25);
+    expect(glacisClearanceMeters("rural")).toBe(30);
+    expect(glacisClearanceMeters("frontier")).toBe(70);
+    expect(standardGlacisMeters("earlyMedieval")).toBe(10);
+
+    const policy = GLACIS_POLICY_BY_PERIOD.lateMedieval;
+    const samples = Array.from({ length: 20 }, (_, i) =>
+      glacisClearanceMeters("standard", "lateMedieval", { seed: `seed-${i}` })
+    );
+    expect(glacisClearanceMeters("standard", "lateMedieval", { seed: "seed-3" })).toBe(samples[3]);
+    expect(new Set(samples).size).toBeGreaterThan(1);
+    for (const value of samples) {
+      expect(value).toBeGreaterThanOrEqual(Math.max(MIN_GLACIS_METERS, policy.standard * (1 - policy.jitter) - 0.1));
+      expect(value).toBeLessThanOrEqual(policy.standard * (1 + policy.jitter) + 0.1);
+    }
+
+    const perApproach = Array.from({ length: 12 }, (_, i) =>
+      glacisClearanceMeters("standard", "highMedieval", { seed: "same-city", approachKey: `gate-${i}` })
+    );
+    expect(new Set(perApproach).size).toBeGreaterThan(1);
+    for (const value of perApproach) expect(value).toBeGreaterThanOrEqual(MIN_GLACIS_METERS);
   });
 });

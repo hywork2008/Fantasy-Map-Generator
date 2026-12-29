@@ -29,7 +29,7 @@ import {
   type GlacisOutwork,
   glacisOutworks,
   polygonClearsGlacis,
-  STANDARD_GLACIS_METERS
+  standardGlacisMeters
 } from "./defenseClearance";
 import { placeDomesticWater } from "./domesticWater";
 import { facilityLodging, facilityMonasteryKinds, facilityStorage, facilityWorksPlan } from "./facilitySettings";
@@ -336,14 +336,26 @@ class Site {
     if (!this.curtains.length || polygon.length < 3) return true;
     return polygonClearsGlacis(
       polygon,
-      { active: true, walls: this.curtains, bands: this.bands, outworks: this.outworks },
+      {
+        active: true,
+        walls: this.curtains,
+        bands: this.bands,
+        outworks: this.outworks,
+        defaultClearance: standardGlacisMeters(
+          this.document.historicalPeriod,
+          this.document.generationSeed ?? this.document.fabric?.seed
+        )
+      },
       minClearance
     );
   }
 
   approachClearance(groupId: string): number {
     if (!this.curtains.length) return 0;
-    return this.bands.find(band => band.groupId === groupId)?.clearance ?? STANDARD_GLACIS_METERS;
+    return (
+      this.bands.find(band => band.groupId === groupId)?.clearance ??
+      standardGlacisMeters(this.document.historicalPeriod, this.document.generationSeed ?? this.document.fabric?.seed)
+    );
   }
 
   outworkReach(groupId: string): number {
