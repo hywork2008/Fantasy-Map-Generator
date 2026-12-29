@@ -217,10 +217,13 @@ export function buildRemainingCalibratedLots(
         marketLots = floor;
         lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
       }
-      // The farm families buy off the same shelf what they cannot make at home: with the townsfolk's own wardrobes for
-      // a floor, they took half of what the tailors made (docs/analytics/wool-cloth-stock-20261229.md).
-      if (market && marketLaborPeople > 0 && HOUSEHOLD_GARMENT_NAMES.has(good.name)) {
-        const ordered = getTextileMarketOrders(market).wardrobes;
+      // The farm families buy off the same shelf what they cannot make at home: with the townsfolk's own wardrobes and
+      // blankets for a floor, they took half of what the towns made (docs/analytics/wool-cloth-stock-20261229.md,
+      // docs/analytics/town-blankets-20261229.md).
+      const garment = HOUSEHOLD_GARMENT_NAMES.has(good.name);
+      if (market && marketLaborPeople > 0 && (garment || good.name === "Wool Blankets")) {
+        const orders = getTextileMarketOrders(market);
+        const ordered = garment ? orders.wardrobes : orders.blankets;
         if (ordered > marketLots) {
           marketLots = ordered;
           lots = (marketLots * laborPeopleBurg) / marketLaborPeople;

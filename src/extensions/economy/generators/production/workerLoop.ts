@@ -199,7 +199,10 @@ export function runWorkerLoop(
     const localGoods: { good: Good; row: OccupationalCalibrationRow | null }[] = [];
     const charcoal = index.productiveGoods.find(good => good.name === "Charcoal");
     if (charcoal) localGoods.push({ good: charcoal, row: null });
-    for (const good of index.productiveGoods) {
+    // The blankets come before the cloths their weavers sell: they take little work and are the household's own, and last
+    // in the order they found the weavers' labor spent (docs/analytics/town-blankets-20261229.md).
+    const blankets = index.productiveGoods.filter(good => good.name === "Wool Blankets");
+    for (const good of [...blankets, ...index.productiveGoods.filter(good => !blankets.includes(good))]) {
       const row = getOccupationalRowForGood(good.name);
       if (row) localGoods.push({ good, row });
     }

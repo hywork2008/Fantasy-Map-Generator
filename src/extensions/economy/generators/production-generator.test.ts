@@ -945,6 +945,45 @@ describe("runWorkerLoop steps (port-freight-queue-and-warehouses.md §10.23)", (
     expect(made.slice(1).every(entry => entry.name === "Perfume")).toBe(true);
   });
 
+  it("has the weavers make the households' blankets before the cloth they sell takes their labor", () => {
+    setEconomyCalibrationState({ applyCalibration: true });
+    worldContext.populationRate = 1000;
+    worldContext.options = { ...worldContext.options, historicalPeriod: "highMedieval" };
+    const cloth = good(1, "Wool Cloth");
+    const blankets = good(2, "Wool Blankets");
+    const production = new ProductionModule() as unknown as LoopHarness;
+    const made: string[] = [];
+    production.makeProductionDecision = (...args: unknown[]) => {
+      const goal = (args[7] as Good[])[0];
+      return goal ? { action: { good: goal }, candidates: [], goalGoodId: goal.i, laborProductivity: 1 } : null;
+    };
+    production.executeManufacture = (...args: unknown[]) => {
+      const { name } = (args[2] as { action: { good: Good } }).action.good;
+      const labor = args[3] as number;
+      made.push(name);
+      return { yieldLots: labor / laborPointsForLots(name, 1, 1000), laborUsed: labor };
+    };
+    runWorkerLoop(
+      production as never,
+      { priorityGoods: [], productiveGoods: [cloth, blankets] },
+      {
+        burg: { i: 0, cell: 0, state: 0 },
+        population: 5,
+        workforce: 1,
+        activeGoalGoodId: null,
+        strategicDemandByGood: new Map(),
+        remainingCalibratedLots: new Map([
+          [cloth.i, 1000],
+          [blankets.i, 0.1]
+        ]),
+        orderedCalibratedLots: new Map(),
+        demandTargets: [],
+        demandCoverage: []
+      }
+    );
+    expect(made.slice(0, 2)).toEqual(["Wool Blankets", "Wool Cloth"]);
+  });
+
   it("makes the farm families' Boots with the village shoemakers, outside the town's workforce (labor-per-good.md §8)", () => {
     setEconomyCalibrationState({ applyCalibration: true });
     worldContext.populationRate = 1000;

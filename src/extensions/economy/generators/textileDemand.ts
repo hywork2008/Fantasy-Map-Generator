@@ -495,27 +495,34 @@ function textileSettlementRequest(market: Market) {
   const blanket = getGoods().find(good => good.name === "Wool Blankets" && isGoodEnabled(good));
   const blanketStock = blanket ? Math.max(0, market.goods[blanket.i]?.stock ?? 0) : 0;
   // The farm families leave to the shelf only what the towns do not buy of it. Counting on their share by heads, nine
-  // tenths, they sewed that much less at home and then found the towns had bought it
-  // (docs/analytics/wool-cloth-stock-20261229.md).
-  const wardrobeOrders = (buyer: TextileBuyer) =>
-    Math.min(
-      wardrobe.populationLots > 0 ? (wardrobe.monthlyDemand * buyer.populationLots) / wardrobe.populationLots : 0,
-      buyer.budget / garmentPrice
-    );
-  const townOrders = buyers.reduce((sum, buyer) => sum + (buyer.rural ? 0 : wardrobeOrders(buyer)), 0);
-  const shelfForFamilies = Math.min(Math.max(0, wardrobeStock - townOrders), rural ? wardrobeOrders(rural) : 0);
+  // tenths, they made that much less at home and then found the towns had bought it
+  // (docs/analytics/wool-cloth-stock-20261229.md, docs/analytics/town-blankets-20261229.md).
+  const wardrobePerLot = wardrobe.populationLots > 0 ? wardrobe.monthlyDemand / wardrobe.populationLots : 0;
+  const beddingPerLot = wardrobe.populationLots > 0 ? bedding.monthlyDemand / wardrobe.populationLots : 0;
+  const blanketPrice = textilePrice(market, BLANKET_NAMES);
+  const wardrobeOrders = buyers.map(buyer =>
+    Math.min(wardrobePerLot * buyer.populationLots, buyer.budget / garmentPrice)
+  );
+  const blanketOrders = buyers.map((buyer, index) =>
+    Math.min(beddingPerLot * buyer.populationLots, beddingBudgets[index] / blanketPrice)
+  );
+  const leftByTowns = (stock: number, orders: readonly number[]) =>
+    Math.max(0, stock - orders.reduce((sum, units, index) => sum + (index === ruralIndex ? 0 : units), 0));
+  const wardrobesLeft = leftByTowns(wardrobeStock, wardrobeOrders);
+  const blanketsLeft = leftByTowns(blanketStock, blanketOrders);
   const request: Parameters<typeof settleRuralTextileProduction> = [
     market,
-    Math.max(0, wardrobe.monthlyDemand * ruralShare - shelfForFamilies),
-    Math.max(0, bedding.monthlyDemand - Math.min(blanketStock, affordableFinishedDemand(market, true))) * ruralShare,
+    Math.max(0, wardrobe.monthlyDemand * ruralShare - Math.min(wardrobesLeft, wardrobeOrders[ruralIndex] ?? 0)),
+    Math.max(0, bedding.monthlyDemand * ruralShare - Math.min(blanketsLeft, blanketOrders[ruralIndex] ?? 0)),
     Math.max(0, (rural?.budget ?? 0) - (beddingBudgets[ruralIndex] ?? 0)),
     beddingBudgets[ruralIndex] ?? 0,
     {
       wardrobeNeed: wardrobe.monthlyDemand * ruralShare,
       wardrobePrice: garmentPrice,
       blanketNeed: bedding.monthlyDemand * ruralShare,
-      blanketStock: blanketStock * ruralShare,
-      blanketPrice: textilePrice(market, BLANKET_NAMES)
+      // What the families' savings buy of it is reckoned with their work (runRuralTextileProduction()).
+      blanketStock: blanketsLeft,
+      blanketPrice
     }
   ];
   return { buyers, rural, ruralIndex, beddingBudgets, request };

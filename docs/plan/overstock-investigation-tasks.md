@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。次に進めるのは T8。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。次に進めるのは T23。
 
 ## 1. 調べ方と前提
 
@@ -90,7 +90,10 @@
   - 直し: 枠に農村の家が頼む分を足し、農村の家は町が買った残りだけを当てにし、衣服の作る上限を毛の分と亜麻の分で数え、毛の布の在庫を使用の3か月分までにした。3年目の在庫は70〜133 → 9〜13ロット、毛の衣服は0〜6 → 73〜109ロット。日本の町の衣服も21・35% → 97・88%になった。
   - 残り: T23・T24。
 - [ ] **T23. 町の亜麻布の衣服（`Linen Garments`）**: 町の衣服の要る量の約42%は亜麻の分だが、町の仕立て屋は年19〜79ロットしか作らない。町の衣服が6割を超えない理由である。止まる理由は亜麻の不足で、市場の亜麻は全て売り切れている（[linen-rebalance-20261229.md](../analytics/linen-rebalance-20261229.md) §4）。史料に合う亜麻の量と、農家の庭の亜麻を町へ売る形を調べる。
-- [ ] **T24. 町の毛布（`Wool Blankets`）の減り**: T7 の後、町の毛布が49〜51% → 38〜43%に減った。衣服の値段が上がって毛布に回るお金が減ったのか、工房が作らないのかを分ける。
+- [x] **T24. 町の毛布（`Wool Blankets`）の減り**: T7 の後、町の毛布が49〜51% → 38〜43%に減った。衣服の値段が上がって毛布に回るお金が減ったのか、工房が作らないのかを分ける。
+  - 調べた結果（2026-12-29、[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）: お金ではなく、工房が作らなかった。織り手の人手の枠を、売り物の布が先に使っていた。前から約50%だったのは、農村の家が半分を買っていたため。
+  - 直し: 毛布を売り物の布より先に作り、枠に農村の注文を足し、農村の家は町が買った残りだけを当てにする。3年目の町の毛布は69〜83%になった。残りは主に貧しい町の財布のためとみられる。
+- [ ] **T25. 織り手の人手の枠（`LOCAL_STAGE_CRAFT_CAP`）**: `2101` では、382町のうち約308町が毎月、織り手の枠（業種の表の人数の1.5倍）を使い切るが、町の働き手は約7%しか使われていない。枠があるので、毛布と布の順番の問題が起きる（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md) §4.1）。枠を需要から出すか、要らなくするかを決める。
 - [ ] **T8. 紙（`Paper`）**: 市場での使用が0。町が自分の棚の紙を使っている分（`burgShelfUse`）を分けて見る。
 - [ ] **T9. 多いが横ばいの品**: 鍋（`Cauldrons`、81〜126か月分）、帆（`Sails`、59〜163）、上等の毛の布（`Fine Wool Cloth`、30〜85）、緋の布（`Scarlet Cloth`、41〜228）、上等の毛の衣服（`Fine Wool Garments`、30〜90）、釘（`Nails`、15〜21）。
   - 調べる: 1年目に積まれた在庫が残っているだけか、毎月の作りすぎと傷みが釣り合っているのか。前者なら、地図を作る時の在庫か1年目の目標を見る。

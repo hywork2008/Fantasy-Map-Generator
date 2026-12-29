@@ -156,6 +156,14 @@ describe("rural household wool processing", () => {
       expect(market.ruralTextileProduction!.garments).toBeCloseTo(ruralNeed, 3);
     });
 
+    it("counts on the blankets, too, only for what the town does not buy of them", () => {
+      const { market } = addTown();
+      const need = getMarketBlanketDemandProfile(1).monthlyDemand;
+      market.goods[byName("Wool Blankets").i].stock = (need * 10) / 110;
+      settleTextileHouseholdDemand();
+      expect(market.ruralTextileProduction!.blankets).toBeCloseTo((need * 100) / 110, 3);
+    });
+
     it("sets the tailors to the families' orders as well as the townsfolk's wardrobes", () => {
       setEconomyCalibrationState({ applyCalibration: true });
       setHouseholdTextileWorkers(Float32Array.from([0])); // The families sew nothing at home.
@@ -171,6 +179,10 @@ describe("rural household wool processing", () => {
         1
       );
       expect(remainingCalibratedLots.get(byName("Wool Garments").i)).toBeCloseTo(orders / 2, 6);
+      expect(remainingCalibratedLots.get(byName("Wool Blankets").i)).toBeCloseTo(
+        getTextileMarketOrders(market).blankets / 2,
+        6
+      );
     });
   });
 
