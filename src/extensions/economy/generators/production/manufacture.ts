@@ -44,11 +44,7 @@ import { SmithingWorkshopAccounting } from "../smithingWorkshopLedger";
 import { setStock } from "../stockMoves";
 import { getManufactureWageRate } from "../strategicLaborMarkets";
 import { getSubsistenceWage } from "../subsistenceWage";
-import {
-  getBlanketProductionHeadroom,
-  getGarmentProductionHeadroom,
-  getHouseholdGarmentInventory
-} from "../textileDemand";
+import { getBlanketProductionHeadroom, getGarmentProductionHeadroom } from "../textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
 import { getFeltTownToolStock, getTownToolOutputMultiplier } from "../townToolStock";
 import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
@@ -151,10 +147,7 @@ export function executeManufacture(
   const wageCostPerLot = laborPerLot * wageRate;
 
   if (HOUSEHOLD_GARMENT_NAMES.has(good.name)) {
-    actualYield = Math.min(
-      actualYield,
-      getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory))
-    );
+    actualYield = Math.min(actualYield, getGarmentProductionHeadroom(state.market, state.inventory, good));
   }
   // Made for its own sake only: what a town makes on the way to another good is bounded by that good.
   if (decision.goalGoodId === good.i) actualYield = Math.min(actualYield, getStockLimitedLots(state, good));

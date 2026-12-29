@@ -51,6 +51,9 @@ describe("clothUse", () => {
     expect(getStockRoom(market([6, 2], 500), LINEN, 0)).toBe(0);
     // A market that used none can still be woven a little for.
     expect(getStockRoom(market([0, 0], 0), LINEN, 0)).toBe(3);
+    // Wool cloth comes in lots of 4 t: its least use is a twentieth of a lot.
+    expect(getStockRoom(market([0, 0], 0), { i: 1, name: "Wool Cloth" }, 0)).toBeCloseTo(0.15, 9);
+    expect(getStockRoom(market([0.4, 0.2], 0.5), { i: 1, name: "Undyed Wool Cloth" }, 0)).toBeCloseTo(0.4, 9);
     // No limit before a month of use is known, nor for the other cloths.
     expect(getStockRoom(market([], 500), LINEN, 0)).toBe(Number.POSITIVE_INFINITY);
     expect(getStockRoom(market([6], 500), { i: 1, name: "Ramie Cloth" }, 0)).toBe(Number.POSITIVE_INFINITY);

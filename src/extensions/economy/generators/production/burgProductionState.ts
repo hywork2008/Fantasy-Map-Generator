@@ -29,6 +29,8 @@ import {
 } from "../smithingProductProgram";
 import type { LaborMarket } from "../strategicLaborMarkets";
 import { getStrategicProductionDemandByGood, type StrategicProductionDemand } from "../strategicProductionDemand";
+import { getTextileMarketOrders } from "../textileDemand";
+import { HOUSEHOLD_GARMENT_NAMES } from "../textileRecipeContracts";
 import {
   getMonthlySoapPotashFloor,
   getMonthlyTownSoapFloor,
@@ -214,6 +216,15 @@ export function buildRemainingCalibratedLots(
         }
         marketLots = floor;
         lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
+      }
+      // The farm families buy off the same shelf what they cannot make at home: with the townsfolk's own wardrobes for
+      // a floor, they took half of what the tailors made (docs/analytics/wool-cloth-stock-20261229.md).
+      if (market && marketLaborPeople > 0 && HOUSEHOLD_GARMENT_NAMES.has(good.name)) {
+        const ordered = getTextileMarketOrders(market).wardrobes;
+        if (ordered > marketLots) {
+          marketLots = ordered;
+          lots = (marketLots * laborPeopleBurg) / marketLaborPeople;
+        }
       }
       const reserve = calibratedReserveFactor(market?.goods[good.i]?.stock ?? 0, marketLots);
       calibratedTargetTrace?.set(good.i, [lots, reserve]);

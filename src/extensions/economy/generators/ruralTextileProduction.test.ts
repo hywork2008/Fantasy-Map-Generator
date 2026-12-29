@@ -11,6 +11,7 @@ import {
   setMarketCellColumn,
   setMarkets
 } from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
@@ -20,6 +21,7 @@ import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { calculateGoodDemand, calculateMarketTradeDemand } from "./markets/marketDemand";
 import { Markets } from "./markets-generator";
 import type { FoodLedger } from "./marketTypes";
+import { buildRemainingCalibratedLots } from "./production/burgProductionState";
 import { estimateRuralTextileProduction, settleRuralTextileProduction } from "./ruralTextileProduction";
 import {
   getMarketBlanketDemandProfile,
@@ -136,6 +138,41 @@ describe("rural household wool processing", () => {
       expect(flows.some(flow => flow.goodId === byName(product).i && flow.category === "householdTextiles")).toBe(true);
     }
   );
+
+  describe("with a town at the market", () => {
+    const addTown = () => {
+      worldContext.pack.burgs = [undefined, { i: 1, cell: 0, market: 1, population: 10 }] as never;
+      setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1_000_000 }]);
+      const market = getMarkets()[0];
+      market.foodLedger!.ruralHouseholdWealth = 1_000_000;
+      const need = getMarketTextileDemandProfile(1).monthlyDemand;
+      return { market, townNeed: (need * 10) / 110, ruralNeed: (need * 100) / 110 };
+    };
+
+    it("lets the families count on the shelf only for what the town does not buy of it", () => {
+      const { market, townNeed, ruralNeed } = addTown();
+      market.goods[byName("Wool Garments").i].stock = townNeed;
+      settleTextileHouseholdDemand();
+      expect(market.ruralTextileProduction!.garments).toBeCloseTo(ruralNeed, 3);
+    });
+
+    it("sets the tailors to the families' orders as well as the townsfolk's wardrobes", () => {
+      setEconomyCalibrationState({ applyCalibration: true });
+      setHouseholdTextileWorkers(Float32Array.from([0])); // The families sew nothing at home.
+      setFarmLaborRequired(Float32Array.from([1000]));
+      const { market, townNeed } = addTown();
+      const orders = getTextileMarketOrders(market).wardrobes;
+      expect(orders).toBeGreaterThan(townNeed * 2);
+      const { remainingCalibratedLots } = buildRemainingCalibratedLots(
+        { getUrbanPopulationOfMarket: () => 10, householdContainerLots: new Map() } as never,
+        { i: 1, market: 1 } as never,
+        5,
+        { productiveGoods: getGoods() } as never,
+        1
+      );
+      expect(remainingCalibratedLots.get(byName("Wool Garments").i)).toBeCloseTo(orders / 2, 6);
+    });
+  });
 
   it("makes linen clothes from the families' garden flax, unpaid and outside the market stock", () => {
     setMarketSettings({

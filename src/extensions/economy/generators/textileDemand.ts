@@ -70,12 +70,6 @@ export const MIN_TEXTILE_MARGIN_FLOOR = MIN_TEXTILE_ORDER_LOTS * MIN_TEXTILE_MON
 const MIN_TEXTILE_WORKERS = 2;
 const linenGarmentsName = () => goodInRole("Linen Garments");
 
-export function getHouseholdGarmentInventory(inventory: readonly number[]): number {
-  return getGoods()
-    .filter(good => HOUSEHOLD_GARMENT_NAMES.has(good.name))
-    .reduce((sum, good) => sum + Math.max(0, inventory[good.i] ?? 0), 0);
-}
-
 /** The linen part of a wardrobe, or none where the catalogue has no linen garments to buy. */
 function marketLinenShare(): number {
   return getGoods().some(good => good.name === linenGarmentsName() && isGoodEnabled(good))
@@ -500,9 +494,19 @@ function textileSettlementRequest(market: Market) {
     .reduce((sum, good) => sum + Math.max(0, market.goods[good.i]?.stock ?? 0), 0);
   const blanket = getGoods().find(good => good.name === "Wool Blankets" && isGoodEnabled(good));
   const blanketStock = blanket ? Math.max(0, market.goods[blanket.i]?.stock ?? 0) : 0;
+  // The farm families leave to the shelf only what the towns do not buy of it. Counting on their share by heads, nine
+  // tenths, they sewed that much less at home and then found the towns had bought it
+  // (docs/analytics/wool-cloth-stock-20261229.md).
+  const wardrobeOrders = (buyer: TextileBuyer) =>
+    Math.min(
+      wardrobe.populationLots > 0 ? (wardrobe.monthlyDemand * buyer.populationLots) / wardrobe.populationLots : 0,
+      buyer.budget / garmentPrice
+    );
+  const townOrders = buyers.reduce((sum, buyer) => sum + (buyer.rural ? 0 : wardrobeOrders(buyer)), 0);
+  const shelfForFamilies = Math.min(Math.max(0, wardrobeStock - townOrders), rural ? wardrobeOrders(rural) : 0);
   const request: Parameters<typeof settleRuralTextileProduction> = [
     market,
-    Math.max(0, wardrobe.monthlyDemand - Math.min(wardrobeStock, affordableFinishedDemand(market, false))) * ruralShare,
+    Math.max(0, wardrobe.monthlyDemand * ruralShare - shelfForFamilies),
     Math.max(0, bedding.monthlyDemand - Math.min(blanketStock, affordableFinishedDemand(market, true))) * ruralShare,
     Math.max(0, (rural?.budget ?? 0) - (beddingBudgets[ruralIndex] ?? 0)),
     beddingBudgets[ruralIndex] ?? 0,
@@ -713,18 +717,35 @@ export function getBlanketProductionHeadroom(market: Market, localInventory: num
   );
 }
 
-/** Caps a single burg's Garment output to the market's next month of actual household replacement demand. */
-export function getGarmentProductionHeadroom(market: Market, localInventory: number): number {
-  const garments = getGoods().filter(good => HOUSEHOLD_GARMENT_NAMES.has(good.name));
+/**
+ * Caps a burg's output of an ordinary wardrobe to the market's next month of household orders. The households buy the
+ * wool and the linen part each from its own fibre, linen alone standing in for the other (settleHouseholdTextiles()):
+ * the wool side is made up to its part, and what lies unsold of it beyond that part does not stop the linen. Counted as
+ * one shelf, Japan's unsold cotton clothes kept the towns' tailors from the ramie ones
+ * (docs/analytics/wool-cloth-stock-20261229.md).
+ */
+export function getGarmentProductionHeadroom(
+  market: Market,
+  inventory: readonly number[],
+  good: { name: string }
+): number {
+  const garments = getGoods().filter(entry => HOUSEHOLD_GARMENT_NAMES.has(entry.name));
   if (!garments.length) return 0;
-  const profile = getMarketTextileDemandProfile(market.i);
-  const marketStock = garments.reduce((sum, good) => sum + Math.max(0, market.goods[good.i]?.stock ?? 0), 0);
-  return Math.max(
-    0,
-    Math.min(profile.monthlyDemand, getAffordableTextileDemand(market, false)) -
-      marketStock -
-      Math.max(0, localInventory)
+  const orders = Math.min(
+    getMarketTextileDemandProfile(market.i).monthlyDemand,
+    getAffordableTextileDemand(market, false)
   );
+  const linenName = linenGarmentsName();
+  const woolPart = orders * (1 - marketLinenShare());
+  let linen = 0;
+  let wool = 0;
+  for (const garment of garments) {
+    const held = Math.max(0, market.goods[garment.i]?.stock ?? 0) + Math.max(0, inventory[garment.i] ?? 0);
+    if (garment.name === linenName) linen += held;
+    else wool += held;
+  }
+  const room = orders - Math.min(wool, woolPart) - linen;
+  return Math.max(0, good.name === linenName ? room : Math.min(room, woolPart - wool));
 }
 
 /**

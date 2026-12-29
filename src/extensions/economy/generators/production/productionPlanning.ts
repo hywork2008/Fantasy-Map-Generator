@@ -22,7 +22,6 @@ import {
   getAffordableTextileDemand,
   getBlanketProductionHeadroom,
   getGarmentProductionHeadroom,
-  getHouseholdGarmentInventory,
   getMarketBlanketDemandProfile,
   getMarketTextileDemandProfile,
   withTextileOrdersCache
@@ -413,8 +412,7 @@ export function planProductionDecision(
       if (HOUSEHOLD_GARMENT_NAMES.has(good.name))
         units = Math.min(
           units,
-          getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory)) +
-            merchantOrderLots(good)
+          getGarmentProductionHeadroom(state.market, state.inventory, good) + merchantOrderLots(good)
         );
     }
     const room = getStockLimitedLots(state, good);
@@ -432,7 +430,7 @@ export function planProductionDecision(
         : getMarketTextileDemandProfile(state.market.i);
       const headroom = blankets
         ? getBlanketProductionHeadroom(state.market, state.inventory[good.i] || 0)
-        : getGarmentProductionHeadroom(state.market, getHouseholdGarmentInventory(state.inventory));
+        : getGarmentProductionHeadroom(state.market, state.inventory, good);
       if (headroom <= 0)
         constraints?.add(
           demand.monthlyDemand <= 0

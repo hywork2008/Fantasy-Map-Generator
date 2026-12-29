@@ -512,6 +512,7 @@ describe("foodProcessingLedger", () => {
     const use = (past: number[]) => ({ ...market, clothUse: { 20: { month: 0, past } } }) as Market;
     expect(getPricedSupply(use([]), "Ceramics", 1, 8)).toBe(9); // Not a month used yet.
     expect(getPricedSupply(use([8, 2]), "Ceramics", 1, 8)).toBe(3);
+    expect(getPricedSupply(market, "Wool Cloth", 1, 8)).toBe(1); // The wool cloths by their stock alone.
   });
 
   it.each([0.25, 2])("settles ale by demand and supply regardless of price (stock share %s)", stockShare => {

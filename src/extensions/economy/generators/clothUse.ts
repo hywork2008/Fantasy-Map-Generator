@@ -17,6 +17,9 @@ const CLOTH_USE_MONTHS = 12;
  * the least, so that the work can start again where the shelves were bare. Each had piled up for years:
  * - Linen: its floor is the cloth of all the linen the towns wear, many times what is bought, so the reserve counted in
  *   months of that floor never stopped the weavers (docs/analytics/linen-value-1300-20261228.md §7).
+ * - Wool Cloth, Undyed Wool Cloth: the same floor, the cloth of every wardrobe in wool, kept its three months on the
+ *   shelves while the tailors used next to none (docs/analytics/wool-cloth-stock-20261229.md). Their least use is
+ *   Linen's bale of 200 kg, in lots of 4 t.
  * - Timber, Woad, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
  *   takes three beams at once and a dam two, hence Timber's larger least use.
  * - Honey: over its value the market bought every lot, and the towns pay for a fraction of what they would eat
@@ -27,6 +30,8 @@ const CLOTH_USE_MONTHS = 12;
  */
 const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; readonly months: number }> = new Map([
   ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
+  ["Undyed Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
   ["Woad", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],

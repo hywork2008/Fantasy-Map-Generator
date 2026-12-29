@@ -166,9 +166,17 @@ describe("textile household demand", () => {
     market.goods[6] = { stock: 2, price: 10 };
     market.goods[8] = { stock: 0.5, price: 9 };
     market.goods[7] = { stock: 9, price: 30 };
-    expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
     const demand = getMarketTextileDemandProfile(1).monthlyDemand;
     const linenPart = demand * getLinenWardrobeShare();
+    // The unsold wool side beyond its part stops its own making, not the linen's.
+    expect(getGarmentProductionHeadroom(market, [], { name: "Garments" })).toBe(0);
+    expect(getGarmentProductionHeadroom(market, [], { name: "Linen Garments" })).toBeCloseTo(
+      Math.max(0, linenPart - 2),
+      10
+    );
+    market.goods[6].stock = 0;
+    expect(getGarmentProductionHeadroom(market, [], { name: "Linen Garments" })).toBeCloseTo(linenPart, 10);
+    market.goods[6].stock = 2;
     settleTextileHouseholdDemand();
     // The cheaper linen does not make the wool part while wool and cloth garments are on the shelf.
     expect(market.goods[6].stock).toBeCloseTo(2 - linenPart, 2);
@@ -181,7 +189,12 @@ describe("textile household demand", () => {
     settleTextileHouseholdDemand();
     expect(linenLeft - market.goods[6].stock).toBeCloseTo(Math.min(linenLeft, demand), 2);
     market.goods[6].stock = 0.5;
-    expect(getGarmentProductionHeadroom(market, 0.25)).toBeCloseTo(demand - 0.75, 10);
+    const held = [0, 0, 0, 0, 0, 0.25];
+    expect(getGarmentProductionHeadroom(market, held, { name: "Linen Garments" })).toBeCloseTo(demand - 0.75, 10);
+    expect(getGarmentProductionHeadroom(market, held, { name: "Garments" })).toBeCloseTo(
+      Math.min(demand - 0.75, demand - linenPart - 0.25),
+      10
+    );
   });
 
   it("buys the undyed part of the wool wardrobes undyed and the rest dyed, then each for the other", () => {
@@ -248,7 +261,7 @@ describe("textile household demand", () => {
     market.foodLedger!.ruralHouseholdWealth = 0;
     expect(getAffordableTextileDemand(market, false)).toBe(0);
     expect(getAffordableTextileDemand(market, true)).toBe(0);
-    expect(getGarmentProductionHeadroom(market, 0)).toBe(0);
+    expect(getGarmentProductionHeadroom(market, [], { name: "Garments" })).toBe(0);
     expect(getBlanketProductionHeadroom(market, 0)).toBe(0);
     settleTextileHouseholdDemand();
     expect(market.goods[5].stock).toBe(4);
