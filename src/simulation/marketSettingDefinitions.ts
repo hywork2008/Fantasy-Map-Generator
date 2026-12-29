@@ -764,8 +764,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   townGrainDietShare: number(0.75, 0.6, 0.8, 0.05),
   stapleSeasonalRisePerMonth: number(0.025, 0, 0.06, 0.005),
   ruralGoodsStockMonths: number(2, 0.5, 12, 0.5),
-  /** Garden ground a country person gives to flax for the family's linen (docs/plan/garden-flax-hemp.md §3.3). */
-  gardenFibreSquareMetresPerPerson: number(15, 0, 60, 1),
+  /**
+   * The most garden ground a country person gives to flax, for the family's linen and then the towns' weavers. The linen
+   * of both takes about 20 m2 at the yield below, more in a cold market (docs/analytics/town-linen-20261230.md §3); 15
+   * was set before the linen clothes grew to their present need. No c.1300 plot size was found.
+   */
+  gardenFibreSquareMetresPerPerson: number(25, 0, 60, 1),
   /** Flax fibre a square metre of garden gives in a year, kg (same plan §3.2; provisional). */
   gardenFibreKgPerSquareMetre: number(0.04, 0.01, 0.1, 0.005),
   /**

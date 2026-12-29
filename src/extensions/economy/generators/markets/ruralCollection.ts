@@ -12,6 +12,7 @@ import { getWoolBarterPortRoom } from "../byproductExport";
 import { supplyRuralClay } from "../clayPits";
 import { withRegionalDemandShareCache } from "../faunaPopulation";
 import { withMarketPeopleCache } from "../foodProcessingLedger";
+import { sellGardenFlax } from "../gardenFlax";
 import { Goods, getFreshFoodProfile, isGoodEnabled } from "../goods-generator";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "../heating";
 import { getHouseTimberShare, getHousingRecipe } from "../housingRecipes";
@@ -115,6 +116,8 @@ export class RuralCollection {
       );
 
     this.applyRuralTotals(index.standard);
+    // After the trade crop is in, the gardens sell what the towns' weavers still lack.
+    sellGardenFlax((market, good, units) => this.intake.takeGardenCrop(market, good, units));
     // After the gathered clay is in, the farms dig what the stock still lacks (clayPits.ts).
     supplyRuralClay(
       (cellId, marketId) => this.getCollectionBurgId(cellId, marketId, collectionBurgs),

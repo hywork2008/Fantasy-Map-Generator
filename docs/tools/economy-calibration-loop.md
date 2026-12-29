@@ -178,7 +178,11 @@ npm run measure:maps -- --probe docs/analytics/<話題>-<日付>/probe.mts \
 
 全量の出力（JSONL）は Git 管理外の `docs/analytics/raw/<話題>-<日付>/` に置く（AGENTS.md「観測データの保存」）。
 
-### 8.2 設計書
+### 8.2 知見のページ
+
+- その品の [economy-knowledge](../economy-knowledge/README.md) のページに、修正の履歴を1行足し、「今の形」を書き換える。無ければ作り、目次に足す。
+
+### 8.3 設計書
 
 - 設計書に、ユーザーの決定（日付）と進み具合（結果の要約、記録へのリンク）と、次の「決めること（案）」を書く。案には推奨を付ける。
 - 新しい設計書を作った時は、[docs/plan/CHANGELOG.md](../plan/CHANGELOG.md) に足す。

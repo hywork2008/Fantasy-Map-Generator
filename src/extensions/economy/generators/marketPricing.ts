@@ -3,6 +3,7 @@ import { minmax, rn } from "@/extensions/hostUtils";
 import { getEconomyRegionProfile } from "@/simulation/economyRegion";
 import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { goodInRole } from "@/simulation/regionGoodRoles";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getGoodDemandCalibration } from "./craftDemandCalibration";
 import { getMintPriceFloor } from "./currencySufficiency";
@@ -135,6 +136,7 @@ export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
     isTownSoapDemandGood(good) ||
     isPricedByTownTargets(good) ||
     isPricedByStock(good) ||
+    isGardenFibre(good) ||
     isTownMasonryDemandGood(good)
   );
 }
@@ -146,6 +148,16 @@ export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
  */
 export function isPricedByStock(good: Pick<Good, "name">): boolean {
   return ECONOMY_REGION_DATA[getEconomyRegionProfile()].pricedByStock?.includes(good.name) ?? false;
+}
+
+/**
+ * The flax (in Japan the ramie) the farm families sell from their gardens as far as the towns' weavers want it
+ * (gardenFlax.ts): priced each month from that want against the months of it the market keeps. At 1% of the value a
+ * bundle, the thousands the weavers buy in a month held it at the ceiling over a full stock
+ * (docs/analytics/town-linen-20261230.md).
+ */
+export function isGardenFibre(good: Pick<Good, "name">): boolean {
+  return good.name === goodInRole("Flax");
 }
 
 const TOWN_MASONRY_GOODS: ReadonlySet<string> = new Set(["Brick", "Clay", "Stone"]);

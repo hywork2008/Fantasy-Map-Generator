@@ -18,6 +18,7 @@ import {
   recordFoodMarketIntake
 } from "../foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "../foodProduction";
+import type { GoodFlowRecord } from "../goodFlowTypes";
 import { GOOD_MEASURES } from "../goodMeasureCatalog";
 import { type Good, Goods, isGoodEnabled } from "../goods-generator";
 import { recordAnnualKeptWool, recordAnnualUnsold } from "../goodsAnnualBalance";
@@ -189,16 +190,7 @@ export class RuralIntake {
         : amount;
     if (resolvedAmount <= 0) return;
 
-    postStock(
-      marketGood,
-      good.i,
-      resolvedAmount,
-      "rural.harvest",
-      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
-    );
-    recordGoodFlow({
-      direction: "source",
-      category: "ruralHarvest",
+    this.takeIn(market, good, marketGood, collectionBurgId, resolvedAmount, {
       livestockSourceCellId: good.tags.includes("liveAnimal") ? sourceCellId : undefined,
       livestockCohorts:
         sourceCellId === undefined
@@ -207,14 +199,44 @@ export class RuralIntake {
               getLivestockDispatchTable()?.[`${sourceCellId}:${good.name}`]?.observation?.cohortHeads,
               // The ages of the animals the market took, when it took fewer than were offered.
               (dispatchedShare * resolvedAmount) / amount
-            ),
-      goodId,
-      units: resolvedAmount,
-      marketId,
+            )
+    });
+  }
+
+  /** Buys a crop of the families' gardens that they offer only as far as the market wants it; the rest stays theirs. */
+  takeGardenCrop(market: Market, good: Good, units: number): void {
+    const marketGood = getMarketGood(market, good);
+    this.payForRuralGood(market, good, marketGood, units);
+    this.takeIn(market, good, marketGood, market.centerBurgId, units);
+  }
+
+  /** Puts what a market took in from the farms into its stock and the records. */
+  private takeIn(
+    market: Market,
+    good: Good,
+    marketGood: Market["goods"][number],
+    collectionBurgId: number,
+    units: number,
+    livestock: Pick<GoodFlowRecord, "livestockSourceCellId" | "livestockCohorts"> = {}
+  ): void {
+    postStock(
+      marketGood,
+      good.i,
+      units,
+      "rural.harvest",
+      isOrchardDrink(good.name) || good.tags.includes("liveAnimal") ? null : 2
+    );
+    recordGoodFlow({
+      direction: "source",
+      category: "ruralHarvest",
+      ...livestock,
+      goodId: good.i,
+      units,
+      marketId: market.i,
       burgId: collectionBurgId || undefined
     });
-    recordFoodMarketIntake(market, good.name, resolvedAmount);
-    if (collectionBurgId) addWholesaleGoodStock(collectionBurgId, marketId, goodId, resolvedAmount);
+    recordFoodMarketIntake(market, good.name, units);
+    if (collectionBurgId) addWholesaleGoodStock(collectionBurgId, market.i, good.i, units);
 
     // 2026-08-08 (docs/temp/0807-alcoholic.md): rural/biome-produced goods (Grapes, Milk, Fish, Game,
     // Wood, ...) enter a market's stock through this path, never through sell() below — they're not
@@ -228,16 +250,16 @@ export class RuralIntake {
     const salesTable = getOrCreateCumulativeGoodsSales();
     if (salesTable)
       salesTable[good.i] = isOrchardDrink(good.name)
-        ? (salesTable[good.i] ?? 0) + resolvedAmount
-        : rn((salesTable[good.i] ?? 0) + resolvedAmount, 2);
+        ? (salesTable[good.i] ?? 0) + units
+        : rn((salesTable[good.i] ?? 0) + units, 2);
 
     // Market-scoped counterpart — see the matching call site in sell() above.
     const marketProductionTable = getOrCreateMarketGoodProductionTotals();
     if (marketProductionTable) {
-      const key = `${marketId}:${goodId}`;
+      const key = `${market.i}:${good.i}`;
       marketProductionTable[key] = isOrchardDrink(good.name)
-        ? (marketProductionTable[key] ?? 0) + resolvedAmount
-        : rn((marketProductionTable[key] ?? 0) + resolvedAmount, 2);
+        ? (marketProductionTable[key] ?? 0) + units
+        : rn((marketProductionTable[key] ?? 0) + units, 2);
     }
   }
 
@@ -286,6 +308,12 @@ export class RuralIntake {
       recordAnnualUnsold(market, good.i, offered - bought);
     }
     if (!(bought > 0)) return 0;
+    this.payForRuralGood(market, good, marketGood, bought);
+    return bought;
+  }
+
+  /** Pays the farms for `bought` units at the farmgate. */
+  private payForRuralGood(market: Market, good: Good, marketGood: Market["goods"][number], bought: number): void {
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
@@ -300,7 +328,6 @@ export class RuralIntake {
       amount: -bought * price * FARMGATE_PRICE_SHARE,
       units: bought
     });
-    return bought;
   }
 
   /**

@@ -2877,7 +2877,7 @@
     "ruralGoodsStockMonths": "農村の産物の在庫の月数",
     "ruralGoodsStockMonthsTip": "市場が羊毛・蜂蜜・繊維・果物などの農村の産物を、値段の80%で農家から買う需要の月数です。超えた分は農家の手元に残ります。中世の仲買は売れる見込みの分を買いました。2は仮値です。",
     "gardenFibreSquareMetresPerPerson": "庭の亜麻の面積（1人あたり m²）",
-    "gardenFibreSquareMetresPerPersonTip": "農村の人1人あたり、家の亜麻布のために亜麻を育てる庭の面積です。中世の農家は庭で亜麻と麻を育てました。家は、衣服の亜麻の分を先に庭の亜麻から家の人手で作り、残りは市場の繊維と布を買います。お金は払いません。0で切ります。15は仮値です。",
+    "gardenFibreSquareMetresPerPersonTip": "農村の人1人あたり、家の亜麻布のために亜麻を育てる庭の面積です。中世の農家は庭で亜麻と麻を育てました。家は、衣服の亜麻の分を先に庭の亜麻から家の人手で作り、残りは市場の繊維と布を買います。お金は払いません。自分の分を超えた亜麻は、町の織り手が要る分だけ市場へ売ります。0で切ります。25は、農村と町の亜麻の衣服の必要量から出した仮値です。",
     "gardenFibreKgPerSquareMetre": "庭の亜麻の取れ高（kg/m²）",
     "gardenFibreKgPerSquareMetreTip": "庭1 m² から1年に取れる亜麻の繊維です。0.04（1 ha 約400 kg）は仮値で、史料で確かめていません。",
     "woolWardrobesPerAdultYear": "毛の衣服（大人1人・年の着数）",

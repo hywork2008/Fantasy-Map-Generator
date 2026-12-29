@@ -503,12 +503,13 @@
       "provenances": [
         "householdPerCapita"
       ],
-      "annualLotsPerPerson": 0.005,
+      "annualLotsPerPerson": 0.0043,
       "fixtureLotsPerMonth": 3.75,
       "laborPointsPerLotAtDefaultRate": 0.000672,
       "residualWeight": 0,
+      "householdPurchase": true,
       "sources": [
-        "~2 kg pottery/person/year in 400 kg wains (0.005 wain/person/year)"
+        "~2 kg pottery/person/year in 465 kg wains (0.0043 wain/person/year)"
       ]
     },
     {

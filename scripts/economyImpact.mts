@@ -2,7 +2,7 @@
 /**
  * What a change to one good or setting reaches (docs/tools/economy-causal-map.md): what it is made of and goes into,
  * who takes the same inputs before it, which purses pay for it and in what order, what the sensitivity runs measured,
- * the rows of the causal map that name it, and the earlier records about it. Read before calibrating a good, so that
+ * the page of what earlier calibrations found, the rows of the causal map that name it, and the earlier records about it. Read before calibrating a good, so that
  * the goods it moves are watched and the earlier calibrations are not undone unknowingly.
  *
  *   npm run economy:impact -- Nails                        # a good, by its name (English or Japanese)
@@ -33,6 +33,7 @@ import { ECONOMY_REGION_PROFILES, type EconomyRegionProfile } from "../src/types
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MAP_DOC = "docs/tools/economy-causal-map.md";
+const KNOWLEDGE = "docs/economy-knowledge/goods";
 const SENSITIVITY = "docs/analytics/economy-sensitivity-20261229/summary.json";
 
 const { values: options, positionals } = parseArgs({
@@ -105,6 +106,17 @@ function printMapRows(pattern: RegExp): void {
     .split("\n")
     .filter(line => /^\| [A-Z]\d+ /.test(line) && line.match(pattern));
   console.log(rows.length ? rows.join("\n") : "none");
+}
+
+/** The page that gathers what earlier calibrations of a good found, by the line of it that lists its goods. */
+function printKnowledge(name: string): void {
+  const pages = readdirSync(resolve(ROOT, KNOWLEDGE)).filter(page =>
+    read(`${KNOWLEDGE}/${page}`)
+      .split("\n", 5)
+      .some(line => !line.startsWith("#") && line.includes(`\`${name}\``))
+  );
+  heading("Knowledge page: read it first (docs/economy-knowledge/README.md)");
+  console.log(pages.map(page => `- ${KNOWLEDGE}/${page}`).join("\n") || "none yet");
 }
 
 /** The first line of a record's conclusions, or its first paragraph. */
@@ -195,6 +207,8 @@ function printGood(good: Good, goods: readonly Good[]): void {
       `calibrated floor: ${row.annualLotsPerPerson ?? "-"} lots a person a year, from ${row.provenances.join(", ")}${row.householdPurchase ? "; the towns buy the floor first (householdPurchase)" : ""}`
     );
   else console.log("no calibrated floor (craftDemandCalibration.ts)");
+
+  printKnowledge(good.name);
 
   heading("Made of (share of the good's value in brackets)");
   for (const recipe of good.recipes ?? []) {

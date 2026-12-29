@@ -2877,7 +2877,7 @@
     "ruralGoodsStockMonths": "Rural goods stock months",
     "ruralGoodsStockMonthsTip": "Months of demand a market buys from the farms in wool, honey, fibres, fruit and other rural goods, paying 80% of its price. What is over stays with the farms. Medieval dealers bought what they could sell; 2 is provisional.",
     "gardenFibreSquareMetresPerPerson": "Garden flax per person (m²)",
-    "gardenFibreSquareMetresPerPersonTip": "Garden ground each country person gives to flax for the family's own linen. Medieval peasants grew flax and hemp in their crofts. The families make the linen part of their clothes from it first, with their own work, and buy fibre and cloth for the rest; nothing is paid. 0 turns it off. 15 is provisional.",
+    "gardenFibreSquareMetresPerPersonTip": "Garden ground each country person gives to flax for the family's own linen. Medieval peasants grew flax and hemp in their crofts. The families make the linen part of their clothes from it first, with their own work, and buy fibre and cloth for the rest; nothing is paid. They sell what they do not need as far as the towns' weavers want it. 0 turns it off. 25 is provisional, from the linen the country and the towns need.",
     "gardenFibreKgPerSquareMetre": "Garden flax yield (kg/m²)",
     "gardenFibreKgPerSquareMetreTip": "Flax fibre a square metre of garden gives in a year. 0.04 (about 400 kg a hectare) is provisional and unchecked against sources.",
     "woolWardrobesPerAdultYear": "Wool suits a year (an adult)",

@@ -215,7 +215,7 @@
     "townGrainDietShare": 0.75,
     "stapleSeasonalRisePerMonth": 0.025,
     "ruralGoodsStockMonths": 2,
-    "gardenFibreSquareMetresPerPerson": 15,
+    "gardenFibreSquareMetresPerPerson": 25,
     "gardenFibreKgPerSquareMetre": 0.04,
     "woolWardrobesPerAdultYear": 0.625,
     "linenWardrobesPerAdultYear": 0.46,

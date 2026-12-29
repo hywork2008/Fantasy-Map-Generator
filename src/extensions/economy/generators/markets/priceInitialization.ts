@@ -30,6 +30,7 @@ import {
   getPriceFloor,
   getRawGoodTargetPrice,
   hasSettledPrice,
+  isGardenFibre,
   isPricedByHouseholdDemand,
   isPricedByStock,
   isStockPricedByproduct,
@@ -346,7 +347,9 @@ export function initializeMarketPrices(network: MarketNetwork): void {
             : // The furnaces work at full crews up to these months of ingots.
               isPricedByStock(good)
               ? Math.max(1, getMarketSettings().smelterHiringStockMonths)
-              : 1;
+              : isGardenFibre(good)
+                ? Math.max(1, getMarketSettings().ruralGoodsStockMonths)
+                : 1;
       const pricedStock = (marketGood.stock + unsoldWool) / coverMonths;
       const domesticTarget = getRawGoodTargetPrice(good, baseValue, demand, pricedStock);
       let targetPrice = domesticTarget;
