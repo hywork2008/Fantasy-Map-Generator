@@ -324,6 +324,7 @@
           "inner-first-fallback": "The old town could not be walled before its streets; its wall was cut into the streets instead",
           "inner-wall-unplaced": "No old-town wall line crossed the streets cleanly; the town keeps its outer wall alone",
           "castle-postern-unplaced": "No place on the castle's outer wall reaches a road outside the town; the castle has no postern",
+          "parish-church-unplaced": "The town had no room for some of its parish churches",
           "town-moat-dry": "The ground round the wall slopes too much to hold water, so the town moat is a dry ditch",
           "town-moat-unplaced": "No turn of the wall let every road cross the town moat squarely; the wall stands without a moat",
           "castle-unplaced": "No castle precinct fitted in or beside the town clear of streets, water and the civic centre",

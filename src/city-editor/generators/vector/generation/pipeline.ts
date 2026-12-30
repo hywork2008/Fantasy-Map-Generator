@@ -47,6 +47,7 @@ import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { CIVIC_PLAZA_ID, HARBOR_MARKET_ID, raiseVectorPlazaMarket } from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
+import { hasParishChurches, PARISH_CHURCH_PREFIX, raiseParishChurches } from "./parishChurches";
 import { raisePortHarbor } from "./portHarbor";
 import { assertRoadsBridged, bridgeRivers } from "./riverBridges";
 import { joinedRoads, portClearOfEdges, roadEndpoints } from "./roadPorts";
@@ -189,7 +190,8 @@ function skeleton(
   // lays them again.
   if (doc.environment?.commerce) delete doc.environment.commerce;
   if (doc.environment?.watermills) delete doc.environment.watermills;
-  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID]) {
+  const parishes = Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith(PARISH_CHURCH_PREFIX));
+  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID, ...parishes]) {
     const feature = doc.environment?.features[id];
     if (!feature) continue;
     for (const placement of feature.placementIds) delete doc.placements[placement];
@@ -556,7 +558,7 @@ function skeleton(
   timed("connections-and-validation/road-joins");
   // The market street of a town with approach commerce, a step wider inside its gate (P9f-2).
   widenVectorMarketStreet(doc);
-  connectVectorCivicCentre(doc);
+  connectVectorCivicCentre(doc, !compound && hasParishChurches(doc, settings));
   // An English-style town's guildhall stands in its market place before the stalls set out round it (plan W5c). A
   // square too small for it keeps the hall among the town's facilities, as designed, so nothing is reported.
   const townHall = doc.environment?.features[CIVIC_PLAZA_ID] && townGuildhallRole(doc);
@@ -664,6 +666,17 @@ function skeleton(
         entityId: String(housed.wanted - founded),
         severity: "warning",
         ...(housed.reason ? { reason: housed.reason } : {})
+      });
+  }
+  // The lesser parish churches, once the religious houses have their blocks. Only a town laid with a varied centre
+  // (`VectorCivicOptions.varied`) keeps them; its site was sized for them.
+  if (!compound && hasParishChurches(doc, settings)) {
+    const parishes = raiseParishChurches(doc);
+    if (parishes.placed < parishes.wanted)
+      diagnostics.push({
+        code: "parish-church-unplaced",
+        entityId: String(parishes.wanted - parishes.placed),
+        severity: "warning"
       });
   }
   timed("connections-and-validation/monasteries");

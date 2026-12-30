@@ -170,34 +170,45 @@ function openTouchingHolesOnce(polygons: VectorPolygon[]): VectorPolygon[] {
     );
   });
 }
+/** Bands 2 cm wide along every edge of a ring. */
+const edgeBands = (ring: readonly Point[]): VectorPolygon[] =>
+  ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      l = Math.hypot(dx, dy) || 1,
+      nx = (-dy / l) * 0.01,
+      ny = (dx / l) * 0.01,
+      ex = (dx / l) * 0.01,
+      ey = (dy / l) * 0.01;
+    return {
+      outer: [
+        [a[0] - ex + nx, a[1] - ey + ny],
+        [b[0] + ex + nx, b[1] + ey + ny],
+        [b[0] + ex - nx, b[1] + ey - ny],
+        [a[0] - ex - nx, a[1] - ey - ny]
+      ] as Point[],
+      holes: []
+    };
+  });
 /** A road whose side lies exactly on a block edge can leave the clipped land as one ring whose edges overlap
  * (two blocks joined along a shared line), which is not a simple outline. Such a ring is shaved by 1 cm along
- * every edge, which separates the pieces; simple outlines are kept untouched. */
+ * every edge, which separates the pieces; simple outlines are kept untouched. A hole can come out the same way (a
+ * turned civic centre's lane along its precincts, a rounding apart): it is grown by 1 cm, which closes the seam. */
 function splitOverlappingOutlines(polygons: VectorPolygon[]): VectorPolygon[] {
-  return polygons.flatMap(polygon => {
-    if (simpleContour(polygon.outer, true)) return [polygon];
-    const ring = polygon.outer,
-      shave = ring.map((a, i) => {
-        const b = ring[(i + 1) % ring.length],
-          dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          l = Math.hypot(dx, dy) || 1,
-          nx = (-dy / l) * 0.01,
-          ny = (dx / l) * 0.01,
-          ex = (dx / l) * 0.01,
-          ey = (dy / l) * 0.01;
-        return {
-          outer: [
-            [a[0] - ex + nx, a[1] - ey + ny],
-            [b[0] + ex + nx, b[1] + ey + ny],
-            [b[0] + ex - nx, b[1] + ey - ny],
-            [a[0] - ex - nx, a[1] - ey - ny]
-          ] as Point[],
-          holes: []
-        };
-      });
-    return regionBoolean([polygon], shave, "difference");
-  });
+  return polygons
+    .flatMap(polygon => {
+      const seamed = polygon.holes.filter(h => !simpleContour(h, true));
+      if (!seamed.length) return [polygon];
+      return regionBoolean(
+        [{ outer: polygon.outer, holes: polygon.holes.filter(h => !seamed.includes(h)) }],
+        seamed.flatMap(h => [{ outer: h, holes: [] }, ...edgeBands(h)]),
+        "difference"
+      );
+    })
+    .flatMap(polygon =>
+      simpleContour(polygon.outer, true) ? [polygon] : regionBoolean([polygon], edgeBands(polygon.outer), "difference")
+    );
 }
 export function deriveVectorBlocks(doc: VectorCityDocument, extra: VectorPolygon[] = []): VectorBlock[] {
   const roads = Object.values(doc.paths).filter(p => p.role === "road"),
