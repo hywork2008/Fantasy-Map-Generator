@@ -14,6 +14,7 @@ import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
+import { settleBodyReserve } from "./bodyReserve";
 import { DAYS_PER_YEAR, dailyNeedPerPerson, getBurgDailyNeed } from "./burgFoodNeed";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -454,7 +455,7 @@ export function computeUrbanFoodSecurity(urbanShortfallRate: number, urbanSevere
 }
 
 /**
- * Each town's food security from its own shortfall this month and its own streak of severe-deficit
+ * Each town's food security from its own shortfall over the quarter and its own streak of severe-deficit
  * quarters (docs/plan/grain-price-integration.md §10.11). The towns of a market buy from one granary
  * but each from its own households' money, so a town that paid for its grain is not starved because
  * its neighbours could not. `previous` a number (an old save) starts each streak at the market's.
@@ -462,12 +463,12 @@ export function computeUrbanFoodSecurity(urbanShortfallRate: number, urbanSevere
 function setBurgFoodSecurity(
   ledger: FoodLedger,
   marketBurgs: Burg[],
-  burgFood: Map<number, { needed: number; satisfied: number }>,
+  quarter: Readonly<Record<string, { needed: number; satisfied: number }>>,
   previous: Record<string, number> | number
 ): void {
   const streaks: Record<string, number> = {};
   for (const burg of marketBurgs) {
-    const food = burgFood.get(burg.i ?? 0);
+    const food = quarter[burg.i ?? 0];
     const rate = food && food.needed > 0 ? minmax((food.needed - food.satisfied) / food.needed, 0, 1) : 0;
     const before = typeof previous === "number" ? previous : (previous[burg.i ?? 0] ?? 0);
     const streak = rate >= SEVERE_DEFICIT_THRESHOLD ? before + 1 : 0;
@@ -554,8 +555,9 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
     rollParishAlms(market, settlementMonth);
     let almsLeft = getParishAlms(market);
-    /** Each town's need this month, its lodgers' included, and what it got (§10.11). */
-    const burgFood = new Map<number, { needed: number; satisfied: number }>();
+    /** Each town's need this quarter, its lodgers' included, and what it got (§10.11). */
+    ledger.townFoodThisQuarter ??= {};
+    const quarterFood = ledger.townFoodThisQuarter;
     const quernTown = openQuernRule();
     // The bread each town buys as flour: what it wants less the households' home share (§14, option A).
     const breadShare = Math.max(0, getMarketSettings().townBreadDietShare);
@@ -629,10 +631,12 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         "food.lodgers"
       );
       urbanRevenue += lodgerPaid;
-      burgFood.set(burgId, {
-        needed: needed + flourEaten + temporaryDraw.needed,
-        satisfied: satisfied + flourEaten + temporaryDraw.satisfied
-      });
+      const soFar = quarterFood[burgId] ?? { needed: 0, satisfied: 0 };
+      quarterFood[burgId] = {
+        needed: soFar.needed + needed + flourEaten + temporaryDraw.needed,
+        satisfied: soFar.satisfied + satisfied + flourEaten + temporaryDraw.satisfied
+      };
+      settleBodyReserve(burg, needed + flourEaten, satisfied + flourEaten);
       observation.lodgerNeed += temporaryDraw.needed;
       observation.lodgerSupplied += temporaryDraw.satisfied;
       observation.lodgerPaid += lodgerPaid;
@@ -695,7 +699,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       const previous = ledger.urbanSevereDeficitQuartersByBurg;
       const marketStreak = ledger.urbanSevereDeficitQuarters ?? 0;
       updateStressCounters(ledger, ruralShortfallRate, urbanShortfallRate);
-      setBurgFoodSecurity(ledger, marketBurgs, burgFood, previous ?? marketStreak);
+      setBurgFoodSecurity(ledger, marketBurgs, quarterFood, previous ?? marketStreak);
+      ledger.townFoodThisQuarter = {};
     }
 
     if (stapleFoodGood) {

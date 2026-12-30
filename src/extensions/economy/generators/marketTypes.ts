@@ -723,6 +723,11 @@ export interface FoodLedger {
    */
   urbanSevereDeficitQuartersByBurg?: Record<string, number>;
   /**
+   * The staple each town needed and got in the quarter so far, by Burg id: `burg.foodSecurity` is set from the whole
+   * quarter, not its last month (docs/plan/living-shortfall-penalties.md §3.4). Emptied at quarter-end.
+   */
+  townFoodThisQuarter?: Record<string, { needed: number; satisfied: number }>;
+  /**
    * The rural population's own pooled cash under this Market's catchment (docs/plan/
    * economy-coupling-audit.md L2 Phase 2). Credited by farmgate payments in foodProduction.ts
    * (both the immediate cash portion and, later, the deferred grain credit (`claims.ruralGrain`, payables.ts) once urban

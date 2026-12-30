@@ -458,13 +458,20 @@ export interface Burg {
   waterSecurity?: number;
   /**
    * Urban staple-food security from 0 (famine) to 1 (fully fed). Economy writes this at
-   * food-ledger quarter-end from the town's own shortfall that month and its severe-deficit streak
+   * food-ledger quarter-end from the town's own shortfall over the quarter and its severe-deficit streak
    * (`FoodLedger.urbanSevereDeficitQuartersByBurg`, docs/plan/grain-price-integration.md §10.11).
    * Missing on old saves and Economy-off maps — treat as 1 (no famine pressure).
    * Host demography reads this without importing Economy (same shape as `waterSecurity`).
    * docs/plan/economy-coupling-audit.md L3.
    */
   foodSecurity?: number;
+  /**
+   * How well fed the town's people have been, from 0 (starved) to 1 (strong). Economy lowers it in a month short of
+   * food and lets it recover in a full one; host demography multiplies the deaths of cold, bad water and childhood
+   * by up to `weaknessDeathMultiple`. Missing on old saves, new towns and Economy-off maps: treat as 1.
+   * docs/plan/living-shortfall-penalties.md §3.4.
+   */
+  bodyReserve?: number;
   /**
    * How cold the town's people were this month (0..1): the unheated share of the heating need, joined with thin
    * bedding and clothes (`householdTextiles`), weighted by how cold the month is. Economy writes it; host demography turns it

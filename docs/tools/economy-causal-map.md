@@ -173,6 +173,7 @@ flowchart LR
 | T6 | 亜麻の衣服の必要量（`linenWardrobesPerAdultYear`、既定0.46） | `Flax`・`Linen`・`Linen Garments`、`Wool Blankets` | 庭の広さ（`gardenFibreSquareMetresPerPerson`、既定25）が足りる間は↑で↑、足りなくなると↓。蓄えがあるので**3年目に出る** | 3年 | [town-linen](../analytics/town-linen-20261230.md) |
 | T7 | 町に出る衣服の量 | `Wool Blankets` | ↑で、貧しい町の毛布↓。町の衣服が約25ポイント増え、毛布が11〜16ポイント減った | 同じ月 | [town-linen](../analytics/town-linen-20261230.md) §5 |
 | T8 | 町の衣服と毛布の届き | 寒さ（`coldExposure`）と町の老人・子供の死、`Wool Blankets`・衣服の町の需要 | 届き↓で、持っている割合（`householdTextiles`）が薄くなり、0.75を下回ると寒さ↑。お金が戻ると買い戻しで需要↑ | 衣服は約1年から、毛布は約3年から | [living-shortfall-p2](../analytics/living-shortfall-p2-20261230.md) |
+| T9 | 町の主食の届き | 体の蓄え（`bodyReserve`）と、寒さ・水・子供の病気の死 | 届き↓で蓄え↓、死↑。収穫7割の年の後、町の年の死亡が+7〜9% | 不足から約2か月で増え、消えた後も半年ほど残る | [living-shortfall-p3](../analytics/living-shortfall-p3-20261230.md) |
 | T5 | 農村の畑と干し草の仕事 | 農家が作る布 | ↑で↓。糸と布は余った日だけ | 同じ月 | コード |
 
 ### 食べ物と、お金

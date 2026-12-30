@@ -694,6 +694,25 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(burg.foodSecurity).toBeLessThan(URBAN_FOOD_FAMINE_DEATH_BAND);
   });
 
+  it("judges a town's food by the whole quarter, not by its last month", () => {
+    const burg = { i: 1, market: 1, removed: false, population: 10, foodReserve: 0 } as any;
+    mockWorldContext.pack.burgs = [burg];
+    const foodLedger = makeLedger({ foodStockAge0: 0 });
+    setMarket({ i: 1, centerBurgId: 1, color: "#fff", goods: {}, foodLedger } as Market);
+
+    settleMonthlyFoodConsumption(1);
+    settleMonthlyFoodConsumption(2);
+    expect(burg.bodyReserve).toBe(0);
+    foodLedger.foodStockAge0 = 1_000_000;
+    settleMonthlyFoodConsumption(3);
+
+    // Two empty months of three: a severe quarter, the first of a streak.
+    expect(burg.foodSecurity).toBeCloseTo(1 - (2 / 3) * (1 - URBAN_FOOD_FAMINE_DEATH_BAND), 2);
+    expect(foodLedger.urbanSevereDeficitQuartersByBurg).toEqual({ 1: 1 });
+    expect(foodLedger.townFoodThisQuarter).toEqual({});
+    expect(burg.bodyReserve).toBeCloseTo(0.15, 6);
+  });
+
   it("sets each town's food security from its own purchases, not the market's", () => {
     const rich = { i: 1, market: 1, removed: false, population: 1200, foodReserve: 0 } as any;
     const poor = { i: 2, market: 1, removed: false, population: 1200, foodReserve: 0 } as any;

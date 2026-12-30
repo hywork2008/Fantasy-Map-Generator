@@ -108,11 +108,30 @@ describe("simulateDemographics cold mortality", () => {
     }
   });
 
+  it("kills more in a weak town than hunger and cold do apart, and births do not make up for it", () => {
+    setTestSettings({ demographicBirthRate: 0, demographicChildMortalityRate: 0.2 });
+    const left = (cold: number, reserve: number | undefined) => {
+      worldContext.pack = makeWorld(cold);
+      worldContext.pack.burgs[1]!.bodyReserve = reserve;
+      simulateDemographics(1 / 12);
+      return worldContext.pack.burgs[1]!.population!;
+    };
+    const well = left(0, undefined);
+    expect(left(0, 1)).toBe(well);
+    expect(left(1, 1)).toBe(left(1, undefined));
+    const lostToCold = well - left(1, 1);
+    const lostToWeakness = well - left(0, 0);
+    expect(lostToWeakness).toBeGreaterThan(0);
+    expect(well - left(1, 0)).toBeGreaterThan((lostToCold + lostToWeakness) * 1.2);
+  });
+
   it("reports every town death once, by reason, in people", () => {
     worldContext.pack = makeWorld(1);
     const burg = worldContext.pack.burgs[1]!;
     burg.foodSecurity = 0.4;
     burg.waterSecurity = 10;
+    burg.bodyReserve = 0.5;
+    setTestSettings({ demographicBirthRate: 0, demographicChildMortalityRate: 0.2 });
     worldContext.populationRate = 500;
     const seen: Record<string, number> = {};
     setTownVitalObserver((burgId, reason, people) => {
@@ -127,6 +146,10 @@ describe("simulateDemographics cold mortality", () => {
     expect(seen.hunger).toBeGreaterThan(0);
     expect(seen.cold).toBeGreaterThan(0);
     expect(seen.water).toBeGreaterThan(0);
+    // Half starved, at the default 2 for a starved town: half as many again of each.
+    expect(seen.coldWeak).toBeCloseTo(seen.cold / 2, 6);
+    expect(seen.waterWeak).toBeCloseTo(seen.water / 2, 6);
+    expect(seen.childhoodWeak).toBeCloseTo(seen.childhood / 2, 6);
     const { birth = 0, birthForgone: _forgone, ...deaths } = seen;
     const died = Object.values(deaths).reduce((sum, people) => sum + people, 0);
     expect(died - birth).toBeCloseTo((1000 - burg.population!) * 500 * (worldContext.urbanization || 1), 3);

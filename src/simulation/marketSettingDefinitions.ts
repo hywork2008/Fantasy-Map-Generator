@@ -500,6 +500,17 @@ export const MARKET_SETTING_DEFINITIONS = {
   blanketColdWeight: number(0.5, 0, 1, 0.05),
   /** Share of a town's warmth lost with no clothes bought at all. Model value (§3.3, §4). */
   clothesColdWeight: number(0.4, 0, 1, 0.05),
+  /** Strength (0 to 1) a town's people lose in a month without any staple; a part shortage takes its part. Model value (docs/plan/living-shortfall-penalties.md §3.4). */
+  bodyReserveLoss: number(0.5, 0, 1, 0.05),
+  /** Strength a town's people regain in a month eaten in full. Model value (§3.4). */
+  bodyReserveRecovery: number(0.15, 0.01, 1, 0.01),
+  /**
+   * How many times the usual a starved town (strength 0) dies of cold, bad water and childhood illness; 1 turns it off.
+   * 2 is set by the deaths of a bad year: about 7% more for a tenth and a half less purchasing power, as in England
+   * before 1650 (Kelly & Ó Gráda, §4); 3 gave 12-15%. Below the 2.5 to 8.4 times of underweight children (Pelletier et
+   * al. 1994), being laid on the whole town.
+   */
+  weaknessDeathMultiple: number(2, 1, 8, 0.25),
   byproductExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),

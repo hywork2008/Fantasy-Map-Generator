@@ -124,6 +124,7 @@
 | `homeWoolKeepMonths` | 取り置く月数 | `HOME_WOOL_KEEP_MONTHS`（前の定数） | 家が取り置く、家の羊毛の月の必要量（`woolNeedLots`）の月数。設定で、新しい地図での既定は6 |
 | `householdTextiles` | 持っている割合（毛布・衣服） | 持っている量、`h` | 町の家が持っている毛布と衣服が、要る数の何割か（町ごと、0〜1）。毎月の「届く割合」（買えた量 ÷ 月の必要量）と区別する |
 | `coldExposure` | 寒さ | — | 町の人がその月にどれだけ寒かったか（0〜1）。薪の不足・薄い毛布と衣服を合わせ、月の気温で重みを付ける |
+| `bodyReserve` | 体の蓄え、体力 | `n`、弱さの元 | 町の人がどれだけ食べてきたか（町ごと、0〜1）。足りない月に減り、足りた月に戻る。低いと、寒さ・悪い水・子供の病気の死が増える（`weaknessDeathMultiple`）。飢えそのものの死は `foodSecurity` による |
 | `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |
 
 ## 市場の間の取引

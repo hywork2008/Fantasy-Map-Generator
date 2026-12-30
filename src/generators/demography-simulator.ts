@@ -119,7 +119,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
   const demographicBirthRate = mapSetting("demographicBirthRate");
   const demographicChildMortalityRate = mapSetting("demographicChildMortalityRate");
   const baseGrowthRate = demographicBirthRate;
-  const { coldElderDeathRate } = getMarketSettings();
+  const { coldElderDeathRate, weaknessDeathMultiple } = getMarketSettings();
   const populationRate = worldContext.populationRate || 1;
   /** Batch natural/famine/epidemic point losses per state, convert once to people. */
   const naturalPts = new Map<number, number>();
@@ -291,7 +291,19 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     observeVital("age", elderDeaths);
     observeVital("childhood", childDeaths);
 
-    children = Math.max(0, children - childrenToAdults - childDeaths);
+    // The hungry die more of what kills anyway: a multiple of the usual deaths, not deaths added to them
+    // (docs/plan/living-shortfall-penalties.md §3.4). Economy writes bodyReserve monthly; unset is strong.
+    const bodyReserve = typeof burg.bodyReserve === "number" ? Math.max(0, Math.min(1, burg.bodyReserve)) : 1;
+    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * (1 - bodyReserve);
+    // Kept out of the natural deaths below, which births make up for.
+    const weakChildDeaths = Math.max(0, Math.min(children - childDeaths, childDeaths * (weakness - 1)));
+    if (weakChildDeaths > 0) {
+      addLoss(epidemicPts, stateId, weakChildDeaths);
+      processFuneralDeaths(burg.cell, weakChildDeaths * urbanPopulationRate);
+      observeVital("childhoodWeak", weakChildDeaths);
+    }
+
+    children = Math.max(0, children - childrenToAdults - childDeaths - weakChildDeaths);
     maleAdults = Math.max(0, maleAdults + childrenToAdults / 2 - adultsToEldersMale);
     femaleAdults = Math.max(0, femaleAdults + childrenToAdults / 2 - adultsToEldersFemale);
     elders = Math.max(0, elders + adultsToEldersMale + adultsToEldersFemale - elderDeaths);
@@ -373,7 +385,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     // coldExposure monthly; rural households cut their own fuel and are excluded, like famine.
     const coldExposure = typeof burg.coldExposure === "number" ? Math.max(0, Math.min(1, burg.coldExposure)) : 0;
     if (coldExposure > 0) {
-      const elderRate = Math.min(0.99, coldExposure * coldElderDeathRate * deltaYears);
+      const elderRate = Math.min(0.99, coldExposure * coldElderDeathRate * weakness * deltaYears);
       const beforeCold = children + maleAdults + femaleAdults + elders;
       elders *= 1 - elderRate;
       children *= 1 - elderRate * COLD_CHILD_DEATH_SHARE;
@@ -383,7 +395,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       // Recorded as disease: most winter deaths were of chills, pneumonia and influenza.
       addLoss(epidemicPts, stateId, coldDeaths);
       processFuneralDeaths(burg.cell, coldDeaths * urbanPopulationRate);
-      observeVital("cold", coldDeaths);
+      observeVital("cold", coldDeaths / weakness);
+      observeVital("coldWeak", coldDeaths - coldDeaths / weakness);
     }
 
     // Epidemic mortality: independent of food supply/roomForGrowth above — a well-fed, growing
@@ -393,7 +406,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const waterSecurity = typeof burg.waterSecurity === "number" ? burg.waterSecurity : EPIDEMIC_WATER_SAFE_THRESHOLD;
     if (waterSecurity < EPIDEMIC_WATER_SAFE_THRESHOLD) {
       const pressure = (EPIDEMIC_WATER_SAFE_THRESHOLD - waterSecurity) / EPIDEMIC_WATER_SAFE_THRESHOLD;
-      const epidemicRate = Math.min(0.99, pressure * pressure * deltaYears * EPIDEMIC_RATE_SCALE);
+      const epidemicRate = Math.min(0.99, pressure * pressure * deltaYears * EPIDEMIC_RATE_SCALE * weakness);
       const beforeEpidemic = children + maleAdults + femaleAdults + elders;
       children *= 1 - epidemicRate;
       maleAdults *= 1 - epidemicRate;
@@ -404,7 +417,9 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         burg.cell,
         (beforeEpidemic - (children + maleAdults + femaleAdults + elders)) * urbanPopulationRate
       );
-      observeVital("water", beforeEpidemic - (children + maleAdults + femaleAdults + elders));
+      const waterDeaths = beforeEpidemic - (children + maleAdults + femaleAdults + elders);
+      observeVital("water", waterDeaths / weakness);
+      observeVital("waterWeak", waterDeaths - waterDeaths / weakness);
     }
 
     const newPop = children + maleAdults + femaleAdults + elders;

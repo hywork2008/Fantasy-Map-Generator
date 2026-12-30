@@ -5,9 +5,21 @@
  *
  * Reasons: `age` and `childhood` are the natural rates; `crowding` is the loss above the town's carrying capacity;
  * `hunger` is the famine loss from `Burg.foodSecurity`; `cold` from `Burg.coldExposure`; `water` from
- * `Burg.waterSecurity`. `birth` counts the children born and `birthForgone` those not born for want of food.
+ * `Burg.waterSecurity`. `childhoodWeak`, `coldWeak` and `waterWeak` are the further deaths among people weakened by
+ * hunger (`Burg.bodyReserve`), left out of the reasons above. `birth` counts the children born and `birthForgone` those not born for want of food.
  */
-export type TownVitalReason = "age" | "childhood" | "crowding" | "hunger" | "cold" | "water" | "birth" | "birthForgone";
+export type TownVitalReason =
+  | "age"
+  | "childhood"
+  | "crowding"
+  | "hunger"
+  | "cold"
+  | "water"
+  | "childhoodWeak"
+  | "coldWeak"
+  | "waterWeak"
+  | "birth"
+  | "birthForgone";
 
 /** `people` is a headcount: population points times populationRate and urbanization. */
 export type TownVitalObserver = (burgId: number, reason: TownVitalReason, people: number) => void;
