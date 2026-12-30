@@ -244,7 +244,6 @@ export function yardPlacement(
       districtId: "tanners-row",
       provenance: "bv",
       dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-      heightMeters: asset.bvModel?.heightMeters ?? 6,
       footprint: asset.footprint.map(p => ({ outer: ring(p.outer), holes: [] })),
       reserved,
       // Joined to its street by connectTanneryRow: the door, and a stub one metre before it.

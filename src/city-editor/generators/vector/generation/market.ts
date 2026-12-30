@@ -161,7 +161,6 @@ export function raiseVectorMarketDay(
       appearance: { quality: "high", ...(palette ? { palette } : {}), activity: "market-day" },
       display: {
         kind: "object",
-        heightMeters: 2.5,
         footprint: [{ outer: stall.plot, holes: [] }],
         provenance: "copied",
         note: "Market stall laid by the mesh editor's market rules; excluded from residential capacity.",

@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import { placeableObject } from "@/buildings/placeableObjects";
 import { placementFootprint } from "@/buildings/placementModels";
 import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
@@ -64,14 +63,6 @@ export function addVectorObject(
   const site = { outer, holes: [] as Point[][] };
   const obstacles = [...Object.values(source.paths).map(pathSurface), ...vectorOccupiedSites(source, "site")];
   if (regionsOverlap([site], obstacles, 1e-5)) throw new Error("object-obstacle");
-  const model = definition.create();
-  let height: number;
-  try {
-    const bounds = new THREE.Box3().setFromObject(model.group, true);
-    height = bounds.max.y - bounds.min.y;
-  } finally {
-    model.dispose();
-  }
   let placementId = "";
   const document = commitVectorBeside(source, doc => {
     let n = 1;
@@ -88,7 +79,6 @@ export function addVectorObject(
       accesses: [],
       display: {
         kind: "object",
-        heightMeters: height,
         footprint: [structuredClone(site)],
         provenance: "copied",
         note: "Catalogue object placed by hand at metre scale."

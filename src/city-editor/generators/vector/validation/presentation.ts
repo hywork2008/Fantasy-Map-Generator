@@ -13,9 +13,8 @@ export function validateVectorPresentation(doc: VectorCityDocument): string[] {
     if (
       !["housing", "facility", "landmark", "object"].includes(d.kind) ||
       !["copied", "massing"].includes(d.provenance) ||
-      !Number.isFinite(d.heightMeters) ||
-      d.heightMeters <= 0 ||
-      d.heightMeters > 500 ||
+      (d.heightMeters !== undefined &&
+        (!Number.isFinite(d.heightMeters) || d.heightMeters <= 0 || d.heightMeters > 500)) ||
       typeof d.note !== "string" ||
       d.note.length > 500 ||
       !Array.isArray(d.footprint) ||

@@ -399,6 +399,7 @@ HY の依頼で、CE meshless の既定の都市で多く描かれる物から�
   - CE の meshless 3D（`scene3d.ts`）は、生成した施設を Low のモデルで大きさと高さを決めて保存する。描く時は、Low と High の足跡が同じなら見る人の品質（High）で描く。
   - その時、描くモデルの高さが保存した高さと 1 cm より違うと `model-height-mismatch` として、モデルの代わりに箱を描く。
   - 皮なめし場は、屋根の草葺きの厚さ（High 0.28 m、Low 0.22 m）とベベルで、高さが Low 4.564 m、High 4.592 m と 2.8 cm 違っていた。
+- 追記（2026-12-29）: 高さの照合は無くした。高さの違いでは箱にならない（[ce-building-height-from-model.md](ce-building-height-from-model.md)）。
 - 直し:
   - `tannery.py` の屋根の厚さを両方 Low と同じ 0.22 m にし、屋根と棟のベベルを外した。高さは両方 Low の 4.564 m のままで、Low の高さを保存した既存の町もそのまま Blender 版で描ける。足跡は変わらない。
   - 再発を防ぐテスト `blenderLevelsAgree.test.ts` を足した。Blender のモデルで Low と High の平面（x、z の範囲）が同じなら、高さも 1 cm 以内でそろうことを確かめる。

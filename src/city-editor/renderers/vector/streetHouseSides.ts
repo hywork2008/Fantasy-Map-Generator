@@ -13,6 +13,7 @@ import {
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPlacement } from "@/city-editor/types/vector/document";
+import { placedWallHeight } from "./placedHeight";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A building beside a street house: its plan ring and the height of its eaves above the datum. */
@@ -127,10 +128,7 @@ export function streetHouseSideNeighbours(
     }
     const p = surface.placement;
     if (!p) continue;
-    // A street house's eaves; any other building's saved height.
-    const tops = p.exterior && streetHouseStoreyTops(p.modelId, p.exterior),
-      height = tops?.at(-1) ?? p.building?.heightMeters ?? p.display?.heightMeters;
-    if (height === undefined) continue;
+    const height = placedWallHeight(p);
     for (const polygon of surface.polygons)
       result.push({
         id: p.id,

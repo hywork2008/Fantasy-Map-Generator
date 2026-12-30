@@ -1,17 +1,10 @@
-import { opusGuildHouseHeight } from "@/buildings/medieval/opusGuildHouse";
 import {
   type OpusGuildHouseExterior,
   opusGuildHouseModel,
   opusGuildHouseSpecKey,
   opusGuildHouseSpecOf
 } from "@/buildings/medieval/opusGuildHouseProfiles";
-import { opusRearWorksHeight } from "@/buildings/medieval/opusRearWorks";
-import {
-  type OpusRearWorksExterior,
-  opusRearWorksModel,
-  opusRearWorksSpecOf
-} from "@/buildings/medieval/opusRearWorksProfiles";
-import { opusWorkhomeHeight } from "@/buildings/medieval/opusWorkhome";
+import { type OpusRearWorksExterior, opusRearWorksModel } from "@/buildings/medieval/opusRearWorksProfiles";
 import {
   OPUS_WORKHOME_FRONTS,
   OPUS_WORKHOME_PRESET_ENVELOPES,
@@ -86,9 +79,6 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
       for (let step = 0; step < 3 && neighbours.includes(keyOf(exterior)); step++)
         exterior.shade = ((exterior.shade + 1) % 3) as 0 | 1 | 2;
       p.exterior = exterior;
-      const height = opusGuildHouseHeight(opusGuildHouseSpecOf(p.modelId, exterior)!);
-      p.building.heightMeters = height;
-      if (p.display) p.display.heightMeters = height;
       dressed.push({ outer: p.site.outer, key: keyOf(exterior) });
       continue;
     }
@@ -103,9 +93,6 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
           shade: Math.min(2, Math.floor(r("shade") * 3)) as 0 | 1 | 2
         };
       p.exterior = exterior;
-      const height = opusRearWorksHeight(opusRearWorksSpecOf(p.modelId, exterior)!);
-      p.building.heightMeters = height;
-      if (p.display) p.display.heightMeters = height;
       continue;
     }
     const model = opusWorkhomeModel(p.modelId);
@@ -135,9 +122,6 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
       else if (step < 4) exterior.shade = ((exterior.shade + 1) % 3) as 0 | 1 | 2;
       else exterior.shop = exterior.shop === "open" ? "closed" : "open";
     p.exterior = exterior;
-    const height = opusWorkhomeHeight(opusWorkhomeSpecOf(p.modelId, exterior)!);
-    p.building.heightMeters = height;
-    if (p.display) p.display.heightMeters = height;
     dressed.push({ outer: p.site.outer, key: keyOf(exterior) });
   }
 }

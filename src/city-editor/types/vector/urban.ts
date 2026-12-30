@@ -36,6 +36,8 @@ export interface VectorBuilding {
   districtId: string;
   provenance: "bv" | "provisional";
   dimensionSource: string;
+  /** Only of a building no model draws (`provisional`): a model's height is the model's own, whatever a save from
+   * before 2026-12-29 says (docs/plan/ce-building-height-from-model.md). */
   heightMeters?: number;
   footprint: VectorPolygon[];
   reserved: VectorPolygon[];

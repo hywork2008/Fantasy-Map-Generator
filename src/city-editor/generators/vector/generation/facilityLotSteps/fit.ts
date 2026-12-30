@@ -190,7 +190,7 @@ function facilityPlacement(
       districtId: seed.cellId,
       provenance: asset.bvModel ? "bv" : "provisional",
       dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-      heightMeters: asset.bvModel?.heightMeters ?? 6,
+      ...(asset.bvModel ? {} : { heightMeters: 6 }),
       footprint,
       reserved: [site],
       entrances: [

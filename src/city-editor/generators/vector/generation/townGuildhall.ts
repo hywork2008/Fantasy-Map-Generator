@@ -120,7 +120,6 @@ export function raiseTownGuildhall(doc: VectorCityDocument, role: EnclosedGuildR
         appearance: { quality: "high" },
         display: {
           kind: "object",
-          heightMeters: asset.bvModel!.heightMeters,
           footprint,
           provenance: "copied",
           note: "The town's guildhall in its market place, laid with the civic centre; excluded from residential capacity.",

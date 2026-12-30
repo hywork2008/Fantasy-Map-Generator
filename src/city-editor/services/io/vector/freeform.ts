@@ -1,7 +1,5 @@
-import * as THREE from "three";
-import { placeableObject } from "@/buildings/placeableObjects";
 import { frontAxisOf, rotationFromFacing } from "@/buildings/placementContract";
-import { placementDefinition, placementFootprint, placementQuality } from "@/buildings/placementModels";
+import { placementFootprint, placementQuality } from "@/buildings/placementModels";
 import { parseFreeformCity } from "@/city-editor/generators/freeform/freeformCity";
 import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
@@ -92,17 +90,6 @@ export function vectorFromFreeform(
       [-footprint.halfX, footprint.halfZ]
     ].map(([x, z]) => [p.position[0] + x * c + z * s, p.position[1] + x * s - z * c]);
     const id = `freeform:placement:${p.id}`;
-    const definition = placementDefinition(p.modelId, p.quality, p.palette, { activity }),
-      model = definition?.create() ?? placeableObject(p.modelId)?.create();
-    let height = 6;
-    if (model) {
-      try {
-        const bounds = new THREE.Box3().setFromObject(model.group, true);
-        height = bounds.max.y - bounds.min.y;
-      } finally {
-        model.dispose();
-      }
-    }
     doc.placements[id] = {
       id,
       modelId: p.modelId,
@@ -114,7 +101,6 @@ export function vectorFromFreeform(
       accesses: [],
       display: {
         kind: "object",
-        heightMeters: height,
         footprint: [{ outer, holes: [] }],
         provenance: "copied",
         note: "Freeform footprint and authored pad level retained; model detail follows its saved appearance."

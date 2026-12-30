@@ -341,7 +341,6 @@ function placeWorks(doc: VectorCityDocument, request: BVFacilityRequest, plot: P
       districtId: "mining-works",
       provenance: "bv",
       dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-      heightMeters: asset.bvModel!.heightMeters,
       footprint: asset.footprint.map(p => ({ outer: p.outer.map(transform), holes: [] })),
       reserved: [site],
       entrances: [

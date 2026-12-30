@@ -177,7 +177,7 @@ export function placeVectorLandmark(
       accesses: anchors,
       display: {
         kind: "landmark",
-        heightMeters: asset.bvModel?.heightMeters ?? Math.max(...footprint.map(p => massingHeight(p.outer))),
+        ...(asset.bvModel ? {} : { heightMeters: Math.max(...footprint.map(p => massingHeight(p.outer))) }),
         footprint: footprint.map(p => ({ outer: p.outer, holes: p.holes })),
         provenance: asset.bvModel ? "copied" : "massing",
         note: `${asset.name}`.slice(0, 200)

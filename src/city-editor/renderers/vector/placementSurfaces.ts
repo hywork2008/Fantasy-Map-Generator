@@ -12,6 +12,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { DrawnTerrain } from "./finishedGround";
+import { placedWallHeight } from "./placedHeight";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import type { SurfacePlacer } from "./surfacePlacer";
 
@@ -79,7 +80,7 @@ export function addPlacementSurfaces({
       kind: "building",
       polygons: b?.footprint ?? display?.footprint ?? [p.site],
       color: b?.kind === "facility" || display?.kind === "facility" ? "#ac7858" : "#99816b",
-      heightMeters: b?.heightMeters ?? display?.heightMeters ?? (b?.storeys ? b.storeys * 3.2 : 6),
+      heightMeters: placedWallHeight(p),
       elevationMeters: 0.1,
       placement: p,
       provisional: b?.provenance === "provisional" || display?.provenance === "massing",

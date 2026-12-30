@@ -126,7 +126,8 @@ export interface VectorPlacement {
   exterior?: import("@/buildings/medieval/streetHouses").StreetHouseExterior;
   display?: {
     kind: "housing" | "facility" | "landmark" | "object";
-    heightMeters: number;
+    /** Only of a plain outline (`massing`), as `VectorBuilding.heightMeters`. */
+    heightMeters?: number;
     footprint: import("./generation").VectorPolygon[];
     provenance: "copied" | "massing";
     note: string;

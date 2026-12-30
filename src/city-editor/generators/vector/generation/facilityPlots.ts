@@ -618,7 +618,7 @@ function layFacility(
       districtId: run[0].cellId,
       provenance: asset.bvModel ? "bv" : "provisional",
       dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-      heightMeters: asset.bvModel?.heightMeters ?? 6,
+      ...(asset.bvModel ? {} : { heightMeters: 6 }),
       footprint,
       reserved: [site],
       entrances: [
@@ -762,7 +762,6 @@ function layRearWorks(
       districtId: house.building!.districtId,
       provenance: "bv",
       dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-      heightMeters: asset.bvModel!.heightMeters,
       footprint,
       reserved: [site],
       entrances: [

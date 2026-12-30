@@ -1,8 +1,6 @@
-import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
 import { opusWorkhomeSpecKey, opusWorkhomeSpecOf } from "@/buildings/medieval/opusWorkhomeProfiles";
-import { placementDefinition } from "@/buildings/placementModels";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
@@ -79,27 +77,17 @@ describe("Opus workhomes in a compact CE town (docs/plan/bv-workhome-facade-vari
       }
   });
 
-  it("draws every workhome as its model, its saved height that of its street front", () => {
+  it("draws every workhome as its model", () => {
     const ids = new Set(workhomes.map(p => p.id));
     const bad = warningsOf(doc).filter(w => ids.has(w.slice(w.indexOf(":") + 1)));
     expect(bad).toEqual([]);
   });
 
   it("keeps drawing a workhome saved before W3 as the Codex study it was sized on", () => {
-    // A save from before W3: no street front, the Codex height, and an edit since (its fingerprint is stale).
+    // A save from before W3: no street front, and an edit since (its fingerprint is stale).
     const legacy = structuredClone(doc);
     legacy.revision++;
-    for (const p of Object.values(legacy.placements)) {
-      if (!p.exterior) continue;
-      delete p.exterior;
-      const model = placementDefinition(p.modelId, "low", undefined, { workhome: "codex" })!.create();
-      try {
-        const box = new THREE.Box3().setFromObject(model.group, true);
-        p.building!.heightMeters = box.max.y - box.min.y;
-      } finally {
-        model.dispose();
-      }
-    }
+    for (const p of Object.values(legacy.placements)) delete p.exterior;
     const ids = new Set(workhomes.map(p => p.id));
     expect(warningsOf(legacy).filter(w => ids.has(w.slice(w.indexOf(":") + 1)))).toEqual([]);
   });

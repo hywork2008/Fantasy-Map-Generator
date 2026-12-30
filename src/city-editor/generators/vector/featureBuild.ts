@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import { packedMarketPitch } from "@/buildings/medieval/marketPresentation";
 import { placeableObject } from "@/buildings/placeableObjects";
 import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
@@ -387,15 +386,6 @@ export function buildVectorFeature(
       [-footprint.halfX, footprint.halfZ]
     ].map(([x, z]) => [center[0] + x * c + z * s, center[1] + x * s - z * c]);
     if (regionsExceed([{ outer, holes: [] }], [f.boundary], 1e-5)) throw Error("feature-model-space");
-    const model = definition.create();
-    let height = 0;
-    try {
-      const bounds = new THREE.Box3().setFromObject(model.group, true);
-      height = bounds.max.y - bounds.min.y;
-    } finally {
-      model.dispose();
-    }
-    if (height > draft.heightMeters) throw Error("feature-model-height");
     const placementId = `${id}:asset`;
     doc.placements[placementId] = {
       id: placementId,
@@ -408,7 +398,6 @@ export function buildVectorFeature(
       accesses: [access],
       display: {
         kind: "facility",
-        heightMeters: height,
         footprint: [{ outer, holes: [] }],
         provenance: "copied",
         note: "Authored BV asset at metre scale, reserved within an accessible vector feature."

@@ -187,7 +187,6 @@ export function reserveEdgeWorks(
               districtId: "edge-works",
               provenance: "bv",
               dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-              heightMeters: asset.bvModel?.heightMeters ?? 6,
               footprint: asset.footprint.map(p => ({ outer: p.outer.map(transform), holes: [] })),
               reserved: [site],
               entrances: [

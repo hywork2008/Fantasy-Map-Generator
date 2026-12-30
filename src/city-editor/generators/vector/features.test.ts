@@ -120,7 +120,7 @@ describe("M8 feature reservations and persisted detail", () => {
     const feature = Object.values(doc.environment!.features)[0];
     expect(feature.placementIds).toHaveLength(1);
     const p = doc.placements[feature.placementIds[0]];
-    expect(p.display!.heightMeters).toBeGreaterThan(0);
+    expect(p.display!.heightMeters).toBeUndefined();
     const scene = createVectorScene(vectorRenderData(doc));
     expect(scene.group.children.find(o => o.userData.id === p.id)?.userData.representation).toBe("bv");
     scene.dispose();

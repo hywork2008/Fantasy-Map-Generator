@@ -1,4 +1,4 @@
-import { placementFootprint, placementHeight } from "@/buildings/placementModels";
+import { placementFootprint } from "@/buildings/placementModels";
 import { layoutCultureCemeteryOnSite } from "@/city-editor/generators/cultureCemeteryLayout";
 import { nearestOnPolyline, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { civicSizeForPopulation } from "@/city-editor/generators/housing";
@@ -418,7 +418,6 @@ export function seedVectorCivicCentre(
       appearance: { quality: "low" },
       display: {
         kind: "landmark",
-        heightMeters: placementHeight(CIVIC_PALACE_MODEL_ID, "low") ?? 15,
         footprint: [site],
         provenance: "copied",
         note: "The capital's palace or government hall on its plaza; excluded from residential capacity.",
@@ -447,7 +446,6 @@ export function seedVectorCivicCentre(
       appearance: { quality: "low" },
       display: {
         kind: "landmark",
-        heightMeters: church.heightMeters,
         footprint: [site],
         provenance: "copied",
         note: `Church (tier ${church.tier}) sized for the population; excluded from residential capacity.`,

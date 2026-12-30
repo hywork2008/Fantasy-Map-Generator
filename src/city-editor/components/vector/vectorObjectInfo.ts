@@ -1,6 +1,7 @@
 import { placeableObject } from "@/buildings/placeableObjects";
 import { polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
+import { placedFullHeight } from "@/city-editor/renderers/vector/placedHeight";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -66,9 +67,7 @@ export function vectorObjectInfo(
       position: p.position,
       ...(areaMeters2 > 0 ? { areaMeters2 } : {}),
       ...(p.building?.storeys ? { storeys: p.building.storeys } : {}),
-      ...(p.building?.heightMeters || p.display?.heightMeters
-        ? { heightMeters: p.building?.heightMeters ?? p.display?.heightMeters }
-        : {}),
+      heightMeters: placedFullHeight(p),
       editPolicy: p.editPolicy
     };
   }

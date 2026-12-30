@@ -51,7 +51,6 @@ function placedModel(ctx: SceneContext, p: Placement, elevationMeters: number, s
     // The housing culture is display-only: the town's current one replaces the culture saved at generation.
     front =
       p.exterior && data.wallProfile ? { ...p.exterior, culture: vectorTownCulture(data.wallProfile) } : p.exterior,
-    recultured = !!front && front.culture !== p.exterior?.culture,
     // Side walls no neighbour hides are drawn as seen (docs/plan/ce-workhome-exposed-sides.md): display-only.
     sides = front && placedStreetHouseSides(p, front, elevationMeters, sideNeighbours),
     workhome =
@@ -63,7 +62,7 @@ function placedModel(ctx: SceneContext, p: Placement, elevationMeters: number, s
       }) ?? placeableObject(p.modelId),
     // A street house fitted to its plot (W4, W5b) stands on its own envelope, not its preset's.
     footprint = front?.widthMeters ? workhomeFootprint(p.modelId, front) : placementFootprint(p.modelId, level);
-  return definition && footprint ? { definition, footprint, level, workhome, recultured } : undefined;
+  return definition && footprint ? { definition, footprint, level, workhome } : undefined;
 }
 
 /** Whether the surface's plan is the `footprint` at the placement's position and facing. */
@@ -110,7 +109,8 @@ function measuredHeight(ctx: SceneContext, modelHeights: ModelHeights, definitio
 
 /**
  * Has the object layer draw a building's authored model, if its envelope still matches the adopted footprint. The
- * footprint is the authority: any other building keeps its massing, and is named in the warnings.
+ * footprint is the authority: any other building keeps its massing, and is named in the warnings. The height is the
+ * model's own and is not compared with a saved one (docs/plan/ce-building-height-from-model.md).
  */
 export function placeBuildingModel(
   ctx: SceneContext,
@@ -120,22 +120,16 @@ export function placeBuildingModel(
   modelHeights: ModelHeights,
   sideNeighbours: SideNeighbours
 ): boolean {
-  const { datum, warnings } = ctx;
+  const { datum } = ctx;
   const placed = placedModel(ctx, p, surface.elevationMeters, sideNeighbours);
   if (!placed) return false;
-  const { definition, footprint, level, workhome, recultured } = placed;
+  const { definition, footprint, level, workhome } = placed;
   const angle = (p.facingDegrees * Math.PI) / 180;
   // Pieces laid by the mesh editor's own rules (market stalls, the civic church) are its models: they stand
   // at their position and facing even where the saved plot is the layout's, not the catalogue envelope (P2d-4).
   const laid = p.display?.provenance === "copied" && !p.building;
   if (!laid && !fillsFootprint(surface, p, angle, footprint)) return false;
   const modelHeight = measuredHeight(ctx, modelHeights, definition);
-  // A laid piece's display height is the plan's estimate; the model is the authority.
-  const savedHeight = laid || recultured ? undefined : (p.building?.heightMeters ?? p.display?.heightMeters);
-  if (savedHeight !== undefined && Math.abs(modelHeight - savedHeight) > 0.01) {
-    warnings.push(`model-height-mismatch:${p.id}`);
-    return false;
-  }
   buildings.objectItems.push({
     id: p.id,
     kind: "object",
@@ -160,7 +154,6 @@ export function placeBuildingModel(
     depth: footprint.halfZ * 2,
     height: modelHeight
   });
-  if (savedHeight === undefined && !laid) warnings.push(`height-unverified:${p.id}`);
   return true;
 }
 

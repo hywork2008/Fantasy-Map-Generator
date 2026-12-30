@@ -102,7 +102,6 @@ function place(doc: VectorCityDocument, id: string, modelId: string, at: Point, 
     appearance: { quality: "high" },
     display: {
       kind: "object",
-      heightMeters: 3,
       footprint: [{ outer: site, holes: [] }],
       provenance: "copied",
       note: "Civic furniture laid with the civic centre; excluded from residential capacity.",

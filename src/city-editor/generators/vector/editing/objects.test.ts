@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { placeableObjectsFor } from "@/buildings/placeablePeriod";
 import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { placedFullHeight } from "@/city-editor/renderers/vector/placedHeight";
 import { addVectorObject, removeVectorObject } from "./objects";
 
 it("offers period models by default and every model when the period is ignored", () => {
@@ -20,7 +21,9 @@ it("places a B-2 on free ground regardless of the city's period, refuses obstacl
   const p = document.placements[placementId];
   expect(p.modelId).toBe("b2");
   expect(p.display?.kind).toBe("object");
-  expect(p.display?.heightMeters).toBeCloseTo(5.18, 2);
+  // Its model says how high it stands, not the document.
+  expect(p.display?.heightMeters).toBeUndefined();
+  expect(placedFullHeight(p)).toBeCloseTo(5.18, 2);
   expect(document.revision).toBe(source.revision + 1);
   // The same spot is now taken, and a model may not reach past the frame.
   expect(() => addVectorObject(document, "tigerI", [-168, -168], 0)).toThrow("object-obstacle");

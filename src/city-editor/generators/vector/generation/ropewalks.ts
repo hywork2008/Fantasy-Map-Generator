@@ -398,7 +398,6 @@ export function reserveRopewalks(
         districtId: "ropewalks",
         provenance: "bv",
         dimensionSource: asset.dimensionSource ?? "Provisional dimensions",
-        heightMeters: asset.bvModel?.heightMeters ?? 6,
         footprint: asset.footprint.map(p => ({ outer: p.outer.map(fit.transform), holes: [] })),
         reserved: [fit.site],
         entrances: [
