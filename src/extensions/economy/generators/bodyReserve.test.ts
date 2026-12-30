@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Burg } from "@/extensions/hostTypes";
-import { settleBodyReserve } from "./bodyReserve";
+import { getTownWorkCapacity, settleBodyReserve } from "./bodyReserve";
 
 const reserveAfter = (months: number, eatenShare: number, bodyReserve?: number): number => {
   const burg = { i: 1, bodyReserve } as Burg;
@@ -20,5 +20,12 @@ describe("body reserve", () => {
     expect(reserveAfter(2, 0)).toBe(0);
     expect(reserveAfter(2, 1, 0)).toBeCloseTo(0.3, 6);
     expect(reserveAfter(7, 1, 0)).toBe(1);
+  });
+
+  it("takes nothing from the work of a fed and warm town, and some from a hungry or cold one", () => {
+    expect(getTownWorkCapacity({ i: 1 } as Burg)).toBe(1);
+    expect(getTownWorkCapacity({ i: 1, bodyReserve: 1, coldExposure: 0 } as Burg)).toBe(1);
+    expect(getTownWorkCapacity({ i: 1, bodyReserve: 0.7 } as Burg)).toBeCloseTo(0.91, 6);
+    expect(getTownWorkCapacity({ i: 1, bodyReserve: 0, coldExposure: 1 } as Burg)).toBeCloseTo(0.6, 6);
   });
 });

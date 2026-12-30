@@ -84,7 +84,7 @@ export function executeManufacture(
   index: ProductionIndex,
   decision: ProductionDecision,
   laborBudget: number
-): { yieldLots: number; laborUsed: number } {
+): { yieldLots: number; laborUsed: number; undoneLots?: number } {
   const { good, ingredients, byproducts, maxYield, ingredientCostPerUnit, smithingProgram } = decision.action;
   const cultureModifier = getModifiers(good, state.burg.cell);
   // The Burg's craft guild for this Good's domain (GuildKnowledge.settleAnnual()) applies as an
@@ -139,7 +139,10 @@ export function executeManufacture(
   const desiredLots = laborBudget / laborPerLot;
   caps.labour = desiredLots;
   caps.laborPerLot = laborPerLot;
-  let actualYield = Math.min(desiredLots, maxYield);
+  // Work left undone earlier in the month by hungry or cold hands is offered here only to be taken off again below.
+  const workCapacity = state.workCapacity ?? 1;
+  const undone = workCapacity < 1 ? (state.undoneLots?.get(good.i) ?? 0) : 0;
+  let actualYield = Math.min(desiredLots + undone, maxYield);
   // A State's military order is made on the town's own money and bought by the State from the market
   // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
   const availableFunds = state.burg.treasury ?? 0;
@@ -161,7 +164,7 @@ export function executeManufacture(
   // (craftDemandCalibration.ts), and with nothing else to stop it Tar and Spinning Wheels ran to
   // thousands of lots a month (urban-craft-staffing.md §10.2, §10.3).
   if (applyCalibration && !getGoodDemandCalibration(good.name) && !Number.isFinite(foodHeadroom))
-    actualYield = Math.min(actualYield, laborBudget);
+    actualYield = Math.min(actualYield, laborBudget + undone);
 
   // Cap production by what the Burg (or State military fund) can actually afford. Without this,
   // ingredient purchases below had no budget check (Markets.buy() defaults to an unlimited budget)
@@ -227,6 +230,14 @@ export function executeManufacture(
   }
   if (actualYield <= 0.001)
     return failed(costPerLot > 0 && availableFunds / costPerLot <= 0.001 ? "funds" : "outputTarget");
+  let undoneLots = 0;
+  if (workCapacity < 1) {
+    const offered = Math.max(0, actualYield - undone);
+    actualYield = offered * workCapacity;
+    undoneLots = offered - actualYield;
+    state.undoneLots?.set(good.i, undone + undoneLots);
+    if (actualYield <= 0.001) return failed("productivity");
+  }
   const laborUsed = actualYield * laborPerLot;
   observeCaps(actualYield, null);
 
@@ -420,7 +431,7 @@ export function executeManufacture(
     wagesPaid: wageBill,
     materialCost
   });
-  return { yieldLots: produced, laborUsed };
+  return { yieldLots: produced, laborUsed, undoneLots: undoneLots * filledPerLot };
 }
 
 /** Places unavoidable manufacturing residue directly into the local market, without a sale. */

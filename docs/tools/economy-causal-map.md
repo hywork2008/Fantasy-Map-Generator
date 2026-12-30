@@ -175,6 +175,7 @@ flowchart LR
 | T8 | 町の衣服と毛布の届き | 寒さ（`coldExposure`）と町の老人・子供の死、`Wool Blankets`・衣服の町の需要 | 届き↓で、持っている割合（`householdTextiles`）が薄くなり、0.75を下回ると寒さ↑。お金が戻ると買い戻しで需要↑ | 衣服は約1年から、毛布は約3年から | [living-shortfall-p2](../analytics/living-shortfall-p2-20261230.md) |
 | T9 | 町の主食の届き | 体の蓄え（`bodyReserve`）と、寒さ・水・子供の病気の死 | 届き↓で蓄え↓、死↑。収穫7割の年の後、町の年の死亡が+7〜9% | 不足から約2か月で増え、消えた後も半年ほど残る | [living-shortfall-p3](../analytics/living-shortfall-p3-20261230.md) |
 | T10 | 町の食料・薪・布の値段 | 財布の薄い町が買う肉と建材 | ↑で↓。先に取り置くため | 同じ月 | [living-shortfall-p4](../analytics/living-shortfall-p4-20261230.md) §4 |
+| T11 | 町の体の蓄え（`bodyReserve`）と寒さ | 町の工房の仕事と、大工・石工の賃金 → 町の家の財布 → 食料 | 蓄え↓・寒さ↑で↓（輪になる）。飢えきった町で仕事 −30%。町の入りの約3分の1にしか効かないので、輪は弱い | 同じ月 | [living-shortfall-p5](../analytics/living-shortfall-p5-20261231.md) |
 | T5 | 農村の畑と干し草の仕事 | 農家が作る布 | ↑で↓。糸と布は余った日だけ | 同じ月 | コード |
 
 ### 食べ物と、お金

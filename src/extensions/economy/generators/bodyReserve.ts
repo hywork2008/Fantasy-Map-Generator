@@ -19,3 +19,16 @@ export function settleBodyReserve(burg: Burg, needed: number, eaten: number): vo
   const change = shortage < FULL_MONTH_SHORTAGE ? bodyReserveRecovery : -shortage * bodyReserveLoss;
   burg.bodyReserve = rn(Math.max(0, Math.min(1, (burg.bodyReserve ?? 1) + change)), 4);
 }
+
+/**
+ * The work a town's craftsmen and builders manage this month over their usual, 1 when fed and warm: the hungry and the
+ * cold make less, and nobody else in the town has their trade (docs/plan/living-shortfall-penalties.md §3.5). It is laid
+ * on what is made, not on the number of hands: three in five of a town's have no work and would stand in at once.
+ */
+export function getTownWorkCapacity(burg: Burg): number {
+  const { hungerWorkLoss, coldWorkLoss } = getMarketSettings();
+  const share = (value: number) => Math.max(0, Math.min(1, value));
+  const hunger = hungerWorkLoss * (1 - share(burg.bodyReserve ?? 1));
+  const cold = coldWorkLoss * share(burg.coldExposure ?? 0);
+  return Math.max(0, 1 - hunger - cold);
+}

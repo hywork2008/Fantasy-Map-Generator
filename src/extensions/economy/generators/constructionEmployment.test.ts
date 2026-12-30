@@ -633,6 +633,26 @@ describe("ConstructionOperationsModule", () => {
     expect(grow(0).stock).toBe(0);
   });
 
+  it("pays a hungry town's builders for less, and builds less", () => {
+    const build = (bodyReserve?: number) => {
+      setUpWorld();
+      ConstructionOperations.generate();
+      const [operation] = getConstructionOperations();
+      emptyTown(operation);
+      operation.carpenterWorkers = 100;
+      const burg = worldContext.pack.burgs[1];
+      burg.treasury = 1e9;
+      burg.bodyReserve = bodyReserve;
+      creditHouseholdWealth(1, 1e6, "test");
+      ConstructionOperations.produceMonth();
+      return { stock: getConstructionOperations()[0].dwellingStock, wages: 1e9 - (burg.treasury ?? 0) };
+    };
+    const fed = build();
+    const starved = build(0);
+    expect(starved.wages).toBeCloseTo(fed.wages * 0.7, 2);
+    expect(starved.stock).toBeCloseTo(fed.stock * 0.7, 3);
+  });
+
   it("does not use sizeTarget in Δdwellings (full housing gap growth, K14)", () => {
     setUpWorld();
     ConstructionOperations.generate();

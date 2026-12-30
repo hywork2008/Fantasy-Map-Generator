@@ -599,6 +599,44 @@ describe("ProductionModule byproducts", () => {
       expect(laborUsed).toBeCloseTo(0.7, 6);
     });
 
+    it("leaves the hungry craftsmen's share undone for the month, however often it is tried", () => {
+      setEconomyCalibrationState({ applyCalibration: true });
+      worldContext.populationRate = 1000;
+      const wood = { i: 12, name: "Wood", tags: [], value: 1, unit: "wain", icon: "", color: "" } as Good;
+      const mill = { i: 11, name: "Mill", tags: [], value: 3, unit: "piece", icon: "", color: "" } as Good;
+      setGoods([mill, wood]);
+      Goods.sync();
+      const makeAll = (workCapacity: number, batch: number) => {
+        const production = new ProductionModule() as unknown as ManufactureHarness;
+        const state = Object.assign(harnessState(), { workCapacity, undoneLots: new Map<number, number>() });
+        state.inventory[12] = 10;
+        const action = {
+          good: mill,
+          ingredients: [{ goodId: 12, amount: 1 }],
+          byproducts: [],
+          maxYield: 100,
+          ingredientCostPerUnit: 0,
+          smithingProgram: null
+        };
+        let made = 0;
+        for (let attempt = 0; attempt < 30; attempt++)
+          made += production.executeManufacture(
+            state,
+            { demandCoverageByGood: [] },
+            { action, candidates: [], goalGoodId: 11, laborProductivity: 1 },
+            batch
+          ).yieldLots;
+        return { made, woodLeft: state.inventory[12] };
+      };
+      expect(makeAll(1, 100).made).toBeCloseTo(10, 1);
+      // Wood for ten: eight are made, in one go or in many, and the wood for two is left.
+      for (const batch of [100, 1]) {
+        const { made, woodLeft } = makeAll(0.8, batch);
+        expect(made).toBeCloseTo(8, 1);
+        expect(woodLeft).toBeCloseTo(2, 1);
+      }
+    });
+
     it("returns laborUsed 0 (not the offered budget) when an ingredient purchase fails", () => {
       setEconomyCalibrationState({ applyCalibration: true });
       worldContext.populationRate = 1000;

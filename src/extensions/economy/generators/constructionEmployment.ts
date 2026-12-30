@@ -14,6 +14,7 @@ import type { Burg, CultureType } from "@/extensions/hostTypes";
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash } from "./accounts";
+import { getTownWorkCapacity } from "./bodyReserve";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, pointsToPeople } from "./craftScale";
@@ -684,7 +685,9 @@ export class ConstructionOperationsModule {
           populationRate
         );
       }
-      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople);
+      // Hungry and cold builders do, and are paid for, less of the work.
+      const capacity = getTownWorkCapacity(burg);
+      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople * capacity) * capacity;
       masonFactor *= paidShare;
       carpenterFactor *= paidShare;
 

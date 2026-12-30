@@ -151,6 +151,8 @@
     "bodyReserveLoss": 0.5,
     "bodyReserveRecovery": 0.15,
     "weaknessDeathMultiple": 2,
+    "hungerWorkLoss": 0.3,
+    "coldWorkLoss": 0.1,
     "byproductExport": "staple",
     "beeswaxExport": "staple",
     "woolExport": "barterAndCoin",

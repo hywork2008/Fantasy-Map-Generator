@@ -159,9 +159,16 @@ export function runWorkerLoop(
         applyCalibration && state.remainingCalibratedLots.has(decision.action.good.i)
           ? getCalibratedLaborBudget(state, decision.action.good, workersLeft, populationRate)
           : workerFraction;
-      const { yieldLots, laborUsed } = stages.executeManufacture(state, index, decision, laborBudget);
+      const { yieldLots, laborUsed, undoneLots = 0 } = stages.executeManufacture(state, index, decision, laborBudget);
       const spent = applyCalibration ? laborUsed : workerFraction;
-      settleCalibratedProduction(state, decision.action.good.i, yieldLots, laborUsed, applyCalibration, skippedGoodIds);
+      settleCalibratedProduction(
+        state,
+        decision.action.good.i,
+        yieldLots + undoneLots,
+        laborUsed,
+        applyCalibration,
+        skippedGoodIds
+      );
       workersUsed += spent;
       priorityWorkUsed += spent;
       if (applyCalibration && laborUsed <= 1e-9) giveBackFailedStep(decision);
@@ -244,11 +251,11 @@ export function runWorkerLoop(
             : Math.min(1, townLeft);
         // The town's own need only; its orders are made in phase 1b and phase 2.
         if (actionGood.i === good.i) laborBudget = Math.min(laborBudget, lotsLeft() * laborPerLot);
-        const { yieldLots, laborUsed } = stages.executeManufacture(state, index, decision, laborBudget);
+        const { yieldLots, laborUsed, undoneLots = 0 } = stages.executeManufacture(state, index, decision, laborBudget);
         // A failure here is the town's purse or margin, not the State's: phase 1b's state-funded
         // orders and phase 2 still try the good, so it is not skipped for the rest of the cycle.
         const localSkips = new Set<number>();
-        settleCalibratedProduction(state, actionGood.i, yieldLots, laborUsed, true, localSkips);
+        settleCalibratedProduction(state, actionGood.i, yieldLots + undoneLots, laborUsed, true, localSkips);
         if (byCrew) {
           crew.left -= laborUsed;
           villageWorkersUsed += laborUsed;
@@ -364,12 +371,16 @@ export function runWorkerLoop(
             applyCalibration && state.remainingCalibratedLots.has(decision.action.good.i)
               ? getCalibratedLaborBudget(state, decision.action.good, workersLeft, populationRate)
               : workerFraction;
-          const { yieldLots, laborUsed } = stages.executeManufacture(state, index, decision, laborBudget);
+          const {
+            yieldLots,
+            laborUsed,
+            undoneLots = 0
+          } = stages.executeManufacture(state, index, decision, laborBudget);
           const spent = applyCalibration ? laborUsed : workerFraction;
           settleCalibratedProduction(
             state,
             decision.action.good.i,
-            yieldLots,
+            yieldLots + undoneLots,
             laborUsed,
             applyCalibration,
             skippedGoodIds
@@ -444,9 +455,20 @@ export function runWorkerLoop(
       applyCalibration && state.remainingCalibratedLots.has(chosenGood.i)
         ? getCalibratedLaborBudget(state, chosenGood, workersLeft, populationRate)
         : workerFraction;
-    const { yieldLots, laborUsed } = stages.executeManufacture(state, index, stickyDecision, laborBudget);
+    const {
+      yieldLots,
+      laborUsed,
+      undoneLots = 0
+    } = stages.executeManufacture(state, index, stickyDecision, laborBudget);
     const spent = applyCalibration ? laborUsed : workerFraction;
-    settleCalibratedProduction(state, chosenGood.i, yieldLots, laborUsed, applyCalibration, skippedGoodIds);
+    settleCalibratedProduction(
+      state,
+      chosenGood.i,
+      yieldLots + undoneLots,
+      laborUsed,
+      applyCalibration,
+      skippedGoodIds
+    );
     workersUsed += spent;
     if (applyCalibration && laborUsed <= 1e-9) giveBackFailedStep(stickyDecision);
     // A stuck good (zero output this attempt) must not keep winning the sticky slot — force a
@@ -567,6 +589,7 @@ export function skipFailedGoal(
 export function settleCalibratedProduction(
   state: BurgProductionState,
   goodId: number,
+  /** The lots made, and those hungry or cold hands left undone: neither is still to be made this month. */
   yieldLots: number,
   laborUsed: number,
   applyCalibration: boolean,

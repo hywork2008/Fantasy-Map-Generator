@@ -28,6 +28,8 @@ export const HouseholdGoodsRows = () => (
     <MarketSliderRow setting="bodyReserveLoss" />
     <MarketSliderRow setting="bodyReserveRecovery" />
     <MarketSliderRow setting="weaknessDeathMultiple" />
+    <MarketSliderRow setting="hungerWorkLoss" />
+    <MarketSliderRow setting="coldWorkLoss" />
     <MarketSliderRow setting="ruralSpendElasticityAbove" />
     <MarketSliderRow setting="ruralSpendElasticityBelow" />
     <MarketSliderRow setting="ruralTownNeedStapleKg" />

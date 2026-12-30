@@ -511,6 +511,14 @@ export const MARKET_SETTING_DEFINITIONS = {
    * al. 1994), being laid on the whole town.
    */
   weaknessDeathMultiple: number(2, 1, 8, 0.25),
+  /**
+   * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
+   * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
+   * 1986). docs/plan/living-shortfall-penalties.md §3.5.
+   */
+  hungerWorkLoss: number(0.3, 0, 1, 0.05),
+  /** Share of the same work lost in a month at 0 °C without heating. Model value (§3.5). */
+  coldWorkLoss: number(0.1, 0, 1, 0.05),
   byproductExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),

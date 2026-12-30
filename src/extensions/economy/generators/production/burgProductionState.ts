@@ -2,6 +2,7 @@ import { getGoodCellColumn, getStrategicProcurementOrders, getWorldContext } fro
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { getTownWorkCapacity } from "../bodyReserve";
 import { type ConstructionOperation, getConstructionProductivityMultiplier } from "../constructionEmployment";
 import {
   calibratedReserveFactor,
@@ -94,11 +95,15 @@ export function createBurgProductionState(
     }
   }
 
+  const workCapacity = getTownWorkCapacity(burg);
+
   return {
     burg,
     market,
     population,
-    workforce,
+    workforce: workforce * workCapacity,
+    workCapacity,
+    undoneLots: new Map(),
     demandTargets,
     inventory,
     demandCoverage,
