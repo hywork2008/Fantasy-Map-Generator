@@ -1,7 +1,14 @@
 import { type BridgeTransport, resolveBridgeCrossingLimit } from "./bridgeCrossingPolicy";
 import type { NavigationVessel, RiverBridgeTechnology, RiverCrossingPlan } from "./riverCrossing.types";
 
-export const RIVER_CARGO_VESSEL: NavigationVessel = { draftMeters: 0.8, beamMeters: 4, airDraftMeters: 4 };
+/** River boats strike the mast at a bridge, so a time without movable spans still bridges its navigable rivers
+ * (docs/plan/river-city-crossings-and-navigation.md, "Struck masts"). */
+export const RIVER_CARGO_VESSEL: NavigationVessel = {
+  draftMeters: 0.8,
+  beamMeters: 4,
+  airDraftMeters: 4,
+  loweredAirDraftMeters: 2
+};
 export const SEA_SAILING_VESSEL: NavigationVessel = { draftMeters: 3.5, beamMeters: 10, airDraftMeters: 25 };
 
 export function riverBridgeTechnology(
@@ -26,9 +33,23 @@ export function riverBridgeTechnology(
   }
   return defaults;
 }
+/** Whether the period's bridges can let a vessel through at all, over or by an opening span. */
+export function periodBridgesPass(vessel: NavigationVessel, tech: RiverBridgeTechnology): boolean {
+  const beam = vessel.beamMeters + 2;
+  return (
+    tech.movableOpeningMeters >= beam ||
+    (tech.fixedClearanceMeters >= vessel.airDraftMeters + 1 && tech.maxSupportedSpanMeters >= beam)
+  );
+}
 export function vesselFitsRiver(depth: number | null | undefined, vessel: NavigationVessel): boolean {
   // Legacy rivers without a depth survey retain their old reachability.
   return depth === null || depth === undefined || !Number.isFinite(depth) || depth >= vessel.draftMeters + 0.3;
+}
+/** Whether a vessel passes a crossing built by `planRiverCrossing`; a ferry leaves the channel open. */
+export function vesselPassesCrossing(plan: RiverCrossingPlan, vessel: NavigationVessel): boolean {
+  if (plan.kind !== "fixedBridge" && plan.kind !== "movableBridge") return true;
+  const airDraft = (plan.mastStruck && vessel.loweredAirDraftMeters) || vessel.airDraftMeters;
+  return plan.clearanceMeters >= airDraft + 1 && plan.openingMeters >= vessel.beamMeters + 2;
 }
 export function planRiverCrossing(input: {
   widthMeters: number;
@@ -62,16 +83,18 @@ export function planRiverCrossing(input: {
   if (width > tech.maxSupportedSpanMeters && depth !== null && depth > tech.maxPierDepthMeters)
     return fallback("deepFoundations");
   const opens = Boolean(input.vessel && tech.movableOpeningMeters >= input.vessel.beamMeters + 2),
-    airDraft = (!opens && input.vessel?.loweredAirDraftMeters) || input.vessel?.airDraftMeters;
-  if (
-    !navigation ||
-    (tech.fixedClearanceMeters >= airDraft! + 1 && tech.maxSupportedSpanMeters >= input.vessel!.beamMeters + 2)
-  ) {
+    // Where no span opens, the bridge need only clear a boat that strikes its mast.
+    struck = opens ? undefined : input.vessel?.loweredAirDraftMeters,
+    clears = (airDraft: number) =>
+      tech.fixedClearanceMeters >= airDraft + 1 && tech.maxSupportedSpanMeters >= input.vessel!.beamMeters + 2,
+    standing = !navigation || clears(input.vessel!.airDraftMeters);
+  if (standing || (struck !== undefined && width >= input.vessel!.beamMeters + 2 && clears(struck))) {
     return {
       ...base,
       kind: "fixedBridge",
       openingMeters: Math.min(width, tech.maxSupportedSpanMeters),
-      reason: "fixedClearance"
+      reason: "fixedClearance",
+      ...(standing ? {} : { mastStruck: true as const })
     };
   }
   if (opens && width >= input.vessel!.beamMeters + 2) {

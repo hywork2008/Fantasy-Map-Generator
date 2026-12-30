@@ -6,6 +6,7 @@ import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generat
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { ferriesWhereUnbridged } from "./ferries";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -56,5 +57,24 @@ describe("ferries on rivers no bridge of the period spans (feature parity P5b-4)
     });
     expect(city.environment?.ferries).toEqual(skeleton.environment?.ferries);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
+});
+
+describe("an FMG river meant for a bridge (docs/plan/river-city-crossings-and-navigation.md)", () => {
+  it("keeps a ferry where a road crosses it and FMG certified no bridge for the town", () => {
+    const d = synthSite("smallTown", { ...DEFAULT_SITE_CONFIG, coast: "none", rivers: ["through"] }, "ferry"),
+      river = d.rivers[0];
+    river.crossing = {
+      kind: "fixedBridge",
+      widthMeters: river.widthMeters,
+      depthMeters: 3,
+      clearanceMeters: 4,
+      openingMeters: 20,
+      navigationRequired: true,
+      reason: "fixedClearance"
+    };
+    expect(ferriesWhereUnbridged(d).rivers[0].crossing?.kind).toBe("ferry");
+    // A river no road crosses keeps FMG's word.
+    expect(ferriesWhereUnbridged({ ...d, roads: [] }).rivers[0].crossing?.kind).toBe("fixedBridge");
   });
 });

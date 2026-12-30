@@ -34,6 +34,7 @@ import { castleSizeArea, EXPECTED_CASTLE_QUARTERS, expectedBastionedCastle, garr
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout, vectorCivicPlan } from "./civic";
 import { vectorCrossTown } from "./civicFurniture";
 import { curveSynthesizedRivers } from "./curvedRivers";
+import { ferriesWhereUnbridged } from "./ferries";
 import { fortTargetPrecinctArea } from "./fortCurtain";
 import { fortifyVectorInput } from "./fortress";
 import { vectorGrowthBudget } from "./growthPlan";
@@ -314,7 +315,14 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR +
         parishM2(settings.descriptor)
       : 0;
-  let descriptor = native ? undefined : structuredClone(settings.descriptor ?? synthesize(frame));
+  let descriptor = native
+    ? undefined
+    : structuredClone(
+        // A fort keeps to its own bank, and what bridge its approach needs is its own planner's.
+        settings.descriptor && group !== "fort"
+          ? ferriesWhereUnbridged(settings.descriptor)
+          : (settings.descriptor ?? synthesize(frame))
+      );
   // An FMG roadside village is laid along its roads too (plan §5.1), but its map was the population window of a
   // round town (about 400 m): its tofts stopped short of half their need. Its map is widened as a standalone
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).

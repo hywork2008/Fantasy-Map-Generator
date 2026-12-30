@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "./riverCrossing";
+import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL, vesselPassesCrossing } from "./riverCrossing";
 
 describe("river crossing feasibility", () => {
   it("uses a fixed bridge when the vessel clears it", () => {
@@ -13,12 +13,19 @@ describe("river crossing feasibility", () => {
     expect(planRiverCrossing({ ...input, period: "ageOfExploration" }).kind).toBe("movableBridge");
     expect(planRiverCrossing({ ...input, period: "earlyMedieval" }).kind).toBe("ferry");
   });
-  it("lets boats that strike their masts pass a fixed bridge where no movable span is known", () => {
-    const boat = { ...RIVER_CARGO_VESSEL, loweredAirDraftMeters: 2 },
-      river = { widthMeters: 12, depthMeters: 2 };
-    expect(planRiverCrossing({ ...river, period: "earlyMedieval", vessel: boat }).kind).toBe("fixedBridge");
-    expect(planRiverCrossing({ ...river, period: "earlyMedieval", vessel: RIVER_CARGO_VESSEL }).kind).toBe("ferry");
-    expect(planRiverCrossing({ ...river, period: "highMedieval", vessel: boat }).kind).toBe("movableBridge");
+  it("bridges a boat river where no movable span is known, for boats that strike their masts", () => {
+    const river = { widthMeters: 12, depthMeters: 2, vessel: RIVER_CARGO_VESSEL };
+    for (const period of ["classicalAntiquity", "earlyMedieval"]) {
+      const plan = planRiverCrossing({ ...river, period });
+      expect(plan).toMatchObject({ kind: "fixedBridge", mastStruck: true });
+      expect(vesselPassesCrossing(plan, RIVER_CARGO_VESSEL)).toBe(true);
+      expect(vesselPassesCrossing(plan, SEA_SAILING_VESSEL)).toBe(false);
+      // A ship that keeps its mast, or a channel narrower than the boat's passage, still needs the ferry.
+      expect(planRiverCrossing({ ...river, depthMeters: 5, period, vessel: SEA_SAILING_VESSEL }).kind).toBe("ferry");
+      expect(planRiverCrossing({ ...river, period, widthMeters: 5 }).kind).toBe("ferry");
+    }
+    expect(planRiverCrossing({ ...river, period: "highMedieval" }).kind).toBe("movableBridge");
+    expect(planRiverCrossing({ ...river, period: "ageOfExploration" }).mastStruck).toBeUndefined();
   });
   it("does not require movement for a high modern bridge", () => {
     expect(

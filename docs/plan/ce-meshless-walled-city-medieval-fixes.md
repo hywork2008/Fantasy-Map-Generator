@@ -153,7 +153,7 @@
 | 町の横を通る（12件） | 0 → 12 | 12 → 0 |
 | 海へ注ぐ（12件） | 1 → 12 | 12 → 0 |
 
-対象は独立したCEの町だけである。FMGから開いた町は、FMGが決めた渡り方（`crossing`）に従うので、中世初期の世界では渡し船のまま残る。FMGの規則を変えると、道と航路、交易も変わる。
+FMGの世界地図とFMGから開いた町にも、同じ日に同じ規則を入れた（[river-city-crossings-and-navigation.md](river-city-crossings-and-navigation.md) の「帆柱を倒す川船」）。
 
 ## 6. 残る点
 

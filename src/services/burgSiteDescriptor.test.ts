@@ -554,7 +554,7 @@ describe("getBurgSiteDescriptor", () => {
       rightBankSegments: [],
       depthMeters: 3.25,
       hydrology: { cellId: 0, waterDepth: 3.25, surfaceVelocity: 1.2, waterTemperature: 14 },
-      navigationVessel: { draftMeters: 0.8, beamMeters: 4, airDraftMeters: 4 },
+      navigationVessel: { draftMeters: 0.8, beamMeters: 4, airDraftMeters: 4, loweredAirDraftMeters: 2 },
       crossing: { depthMeters: 3.25, navigationRequired: true }
     });
     const ceSite = structuredClone(descriptor) as CESite;

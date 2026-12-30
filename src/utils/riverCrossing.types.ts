@@ -20,6 +20,8 @@ export interface RiverCrossingPlan {
   widthMeters: number;
   depthMeters: number | null;
   navigationRequired: boolean;
+  /** Boats pass this fixed bridge only with the mast struck (`loweredAirDraftMeters`). */
+  mastStruck?: true;
   clearanceMeters: number;
   openingMeters: number;
   reason:
