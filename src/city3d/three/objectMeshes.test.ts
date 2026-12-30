@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { objectDrawing, PLACEABLE_OBJECTS } from "@/buildings/placeableObjects";
+import { PLACEABLE_OBJECTS } from "@/buildings/placeableObjects";
 import type { CityElement } from "@/city-editor/types/document";
-import { createTownObjects } from "./objectMeshes";
+import { createTownObjects, placeableBounds } from "./objectMeshes";
 
 it.each(PLACEABLE_OBJECTS)(
   "renders the BV $id model at the requested size, orientation and ground height",
@@ -21,7 +21,8 @@ it.each(PLACEABLE_OBJECTS)(
     try {
       expect(layer.accepted).toHaveLength(1);
       const bounds = new THREE.Box3().setFromObject(layer.group);
-      const original = objectDrawing(definition).bounds.getSize(new THREE.Vector3());
+      // The model CE adopts for the object (a Blender mill, say), not necessarily its first.
+      const original = placeableBounds(definition.id).getSize(new THREE.Vector3());
       expect(bounds.min.y).toBeCloseTo(8, 4);
       expect(bounds.getCenter(new THREE.Vector3()).x).toBeCloseTo(37, 4);
       expect(bounds.getCenter(new THREE.Vector3()).z).toBeCloseTo(12, 4);

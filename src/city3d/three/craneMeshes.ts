@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { createHarborCrane, models } from "@/buildings/medieval/35-harbor-cranesModels";
+import { createHarborCrane, type HarborCraneDimensions, models } from "@/buildings/medieval/35-harbor-cranesModels";
+import { createBlenderHarborCrane } from "@/buildings/medieval/blenderHarborCrane";
 import { createHighHarborCrane } from "@/buildings/medieval/harborCraneParts";
 import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
 import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
@@ -20,11 +21,22 @@ export function createTownCranes(
   quality: ModelQuality = "standard"
 ) {
   const sites = cranes.map(crane => {
-    const model = crane.kind === "treadwheel" ? models[0] : models[1];
-    // Roman equipment keeps its existing Low display; a medieval winch is not a Roman High model.
-    const tier = crane.kind === "romanMagnaRota" ? "default" : resolveModelQuality(quality, ["high", "low"] as const);
+    // A Roman quay has its own treadwheel crane on shear legs (blenderHarborCrane.ts), not a medieval winch.
+    const roman = crane.kind === "romanMagnaRota";
+    const model = models.find(
+      m =>
+        m.id ===
+        (roman ? "harbor-roman-crane" : crane.kind === "treadwheel" ? "harbor-treadwheel-crane" : "harbor-winch-crane")
+    )!;
+    const tier = resolveModelQuality(quality, ["high", "low"] as const);
     const variant = adopt(MEDIEVAL_VARIANTS, medievalFamily(model), tier);
-    const create = tier === "high" ? createHighHarborCrane : createHarborCrane;
+    const create =
+      variant.edition === "blender"
+        ? (treadwheel: boolean, d: HarborCraneDimensions) =>
+            createBlenderHarborCrane(roman ? "roman" : treadwheel, d, tier === "high" ? "high" : "low")
+        : tier === "high"
+          ? createHighHarborCrane
+          : createHarborCrane;
     return {
       id: crane.id,
       definition: {

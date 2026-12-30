@@ -147,7 +147,11 @@ def build_bundle(module_name, prefix):
     module.bundle(OUT_DIR)
 
 
-BUNDLES = {"rear-works-parts": ("rearparts", "rear-works-part")}
+BUNDLES = {
+    "rear-works-parts": ("rearparts", "rear-works-part"),
+    "monastery-parts": ("monastery", "monastery-part"),
+    "harbor-crane-parts": ("crane", "harbor-crane-part"),
+}
 
 
 def main():

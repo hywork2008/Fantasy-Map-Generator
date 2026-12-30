@@ -107,6 +107,9 @@ def export_vertices(objects, colour_of, path, meta):
     # [first triangle, count] and the paint's own sRGB colour, which the runtime divides out.
     tint_runs, tint_rgb = [], None
     for obj in objects:
+        # A ghost casts shade in the bake (the wall a part stands against) but is not part of the model.
+        if obj.get("ghost", False):
+            continue
         paint = obj.get("paint")
         tinted = paint is not None and bool(paint.get("tint", False))
         start = len(positions) // 9

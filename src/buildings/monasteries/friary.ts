@@ -1,10 +1,16 @@
-import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type Author, DEFAULT_AUTHOR } from "@/buildings/authors";
 import { compactModel } from "@/buildings/compactModel";
 import type { TreeQuality } from "@/buildings/landscape/treeQuality";
 import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
 import { variantId } from "@/buildings/modelVariants";
 import { fitMonastery, type Monastery, type MonasteryKind } from "@/city-editor/generators/monasteryLayout";
 import { makeRng } from "@/city-editor/generators/prng";
+import {
+  blenderMonasteryBuilds,
+  createBlenderMonasteryBuilding,
+  createBlenderMonasteryCloister,
+  createBlenderMonasteryWall
+} from "./blenderMonastery";
 import { createHighFriaryBuilding, createHighFriaryCloister, createHighFriaryWall } from "./friaryDetails";
 import {
   createMonasteryBuilding,
@@ -16,6 +22,9 @@ import {
   monasteryContext
 } from "./monasteryComponents";
 import { createHighOrthodoxBuilding } from "./orthodoxDetails";
+
+/** Who made the Blender religious houses (blenderMonastery.ts). */
+export const BLENDER_MONASTERY_AUTHOR: Author = "Claude Opus 5.5";
 
 /** A fixed example of the same fitted programme used by generated CE religious houses. */
 export function monasteryPreviewPlan(kind: MonasteryKind = "friary"): Monastery {
@@ -53,6 +62,11 @@ export interface MonasteryRenderOptions {
   vegetationQuality?: TreeQuality;
   /** Keep the original standalone well available without coupling it to the building tier. */
   wellQuality?: "low" | "default";
+  /**
+   * The Latin houses' church, ranges, towers, gatehouse, cloister and wall on Blender parts (blenderMonastery.ts,
+   * mv-blender-variable-kits.md V6); domes and other faiths' houses keep these builders.
+   */
+  architecture?: "blender";
 }
 
 /** Enumerate factories without constructing any geometry or changing the saved plan. */
@@ -66,13 +80,21 @@ export function monasteryPartFactories(
   const context = monasteryContext(plan, elevation, foundationBottom);
   const { scale } = context;
   const result: ModelPartFactory[] = [];
+  const blender = options.architecture === "blender";
   const add = (
     id: string,
     role: string,
     create: ModelPartFactory["create"],
     quality: ModelPartFactory["quality"] = "low",
-    basedOn?: string[]
-  ) => result.push({ id: `${plan.id}:${id}`, role, quality, author: DEFAULT_AUTHOR, basedOn, create });
+    basedOn?: string[],
+    author: Author = DEFAULT_AUTHOR
+  ) => result.push({ id: `${plan.id}:${id}`, role, quality, author, basedOn, create });
+  const latin =
+    blender &&
+    blenderMonasteryBuilds(
+      context,
+      plan.buildings.findIndex(b => b.role === "church")
+    );
   if (foundationBottom < elevation - 0.01)
     add("foundation", "foundation", () =>
       createMonasterySlab(
@@ -100,31 +122,61 @@ export function monasteryPartFactories(
       createMonasterySlab("herb-bed", bed, [], elevation + 0.04, 0.15 * scale, "earth")
     );
   for (const [index, building] of plan.buildings.entries())
-    add(
-      `building:${index}`,
-      building.role,
-      () =>
-        high
-          ? plan.kind === "orthodoxMonastery"
-            ? createHighOrthodoxBuilding(context, index)
-            : createHighFriaryBuilding(context, index)
-          : createMonasteryBuilding(context, index),
-      high ? "high" : "low"
-    );
+    if (blender && blenderMonasteryBuilds(context, index))
+      add(
+        `building:${index}`,
+        building.role,
+        () => createBlenderMonasteryBuilding(context, index, high),
+        high ? "high" : "low",
+        undefined,
+        BLENDER_MONASTERY_AUTHOR
+      );
+    else
+      add(
+        `building:${index}`,
+        building.role,
+        () =>
+          high
+            ? plan.kind === "orthodoxMonastery"
+              ? createHighOrthodoxBuilding(context, index)
+              : createHighFriaryBuilding(context, index)
+            : createMonasteryBuilding(context, index),
+        high ? "high" : "low"
+      );
   if (plan.walk)
-    add(
-      "cloister",
-      "cloister",
-      () => (high ? createHighFriaryCloister(context) : createMonasteryCloister(context)),
-      high ? "high" : "low"
-    );
+    if (latin)
+      add(
+        "cloister",
+        "cloister",
+        () => createBlenderMonasteryCloister(context, high),
+        high ? "high" : "low",
+        undefined,
+        BLENDER_MONASTERY_AUTHOR
+      );
+    else
+      add(
+        "cloister",
+        "cloister",
+        () => (high ? createHighFriaryCloister(context) : createMonasteryCloister(context)),
+        high ? "high" : "low"
+      );
   if (plan.wall.length > 1)
-    add(
-      "wall",
-      "precinct-wall",
-      () => (high ? createHighFriaryWall(context) : createMonasteryWall(context)),
-      high ? "high" : "low"
-    );
+    if (latin)
+      add(
+        "wall",
+        "precinct-wall",
+        () => createBlenderMonasteryWall(context, high),
+        high ? "high" : "low",
+        undefined,
+        BLENDER_MONASTERY_AUTHOR
+      );
+    else
+      add(
+        "wall",
+        "precinct-wall",
+        () => (high ? createHighFriaryWall(context) : createMonasteryWall(context)),
+        high ? "high" : "low"
+      );
   for (const [index] of plan.trees.entries()) {
     const quality = options.vegetationQuality ?? "low";
     add(`tree:${index}`, "vegetation", () => createMonasteryTree(context, index, quality), quality, [

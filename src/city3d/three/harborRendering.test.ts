@@ -144,8 +144,8 @@ it("adopts actual crane High geometry, keeps Low separate, and releases quality-
   const high = createTownCranes(cranes, () => 3, cache, "high");
   expect(cache.size).toBe(4);
   expect(sceneVariants(high.group)).toEqual([
-    "medieval.harbor-treadwheel-crane@high#codex-gpt-6.1-sol",
-    "medieval.harbor-winch-crane@high#codex-gpt-6.1-sol"
+    "medieval.harbor-treadwheel-crane@high#claude-opus-5.5~blender",
+    "medieval.harbor-winch-crane@high#claude-opus-5.5~blender"
   ]);
   expect(sceneVariants(low.group).every(id => id.includes("@low#"))).toBe(true);
   high.accepted.forEach((site, i) => {
@@ -163,9 +163,9 @@ it("adopts actual crane High geometry, keeps Low separate, and releases quality-
   expect(cache.size).toBe(2);
   high.dispose();
   expect(cache.size).toBe(0);
-  // An unsupported Roman rig keeps its existing display tier, even at the High setting.
+  // A Roman rig is the Roman treadwheel crane on shear legs.
   const roman = createTownCranes([{ ...cranes[0], kind: "romanMagnaRota" }], () => 0, cache, "high");
-  expect(sceneVariants(roman.group)).toEqual(["medieval.harbor-winch-crane@default#codex-gpt-6.1-sol"]);
+  expect(sceneVariants(roman.group)).toEqual(["medieval.harbor-roman-crane@high#claude-opus-5.5~blender"]);
   roman.dispose();
   expect(cache.size).toBe(0);
 });

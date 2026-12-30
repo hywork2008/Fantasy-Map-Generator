@@ -12,7 +12,8 @@ const plan = monasteryPreviewPlan("orthodoxMonastery"),
   definition = models[0];
 
 it("preserves the original Orthodox Low and default while registering explicit Low and High", () => {
-  expect(definition.variants!.map(v => v.level)).toEqual(["low", "high"]);
+  // The Codex editions; the Blender ones (blenderMonastery.ts) follow them.
+  expect(definition.variants!.filter(v => v.edition !== "blender").map(v => v.level)).toEqual(["low", "high"]);
   const legacy = MONASTERY_VARIANTS.find(
     v => v.family === "monastery.orthodoxMonastery" && v.level === "default"
   )!.create();

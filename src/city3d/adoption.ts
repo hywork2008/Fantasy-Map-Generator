@@ -237,13 +237,23 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       note: "BV comparison tier; CE places only the High tier."
     }
   },
-  "medieval.harbor-treadwheel-crane": {
-    high: {
-      variant: "medieval.harbor-treadwheel-crane@high#codex-gpt-6.1-sol",
-      since: "2026-11-15",
-      note: "Grok 4.7 High is a BV comparison edition. CE keeps the Codex High and its cargo-quay dimensions."
-    }
-  },
+  // The harbour cranes on Blender parts, fitted to the same cargo-quay dimensions (mv-blender-variable-kits.md §4.2b).
+  // The Codex High and Grok 4.7 High stay BV comparison editions; a Roman quay has its own crane on shear legs.
+  ...Object.fromEntries(
+    (["treadwheel", "winch", "roman"] as const).map(kind => [
+      `medieval.harbor-${kind}-crane`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.harbor-${kind}-crane@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender open post crane: plinth, cross sills and struts, treadwheel or winch, sheave and hook; jib and ropes fitted to the quay's reach and heights"
+          }
+        ])
+      )
+    ])
+  ),
   // Kit houses on the measured, possibly skewed lot outline (docs/plan/house-kit.md §5).
   "house.polygon": Object.fromEntries(
     (["low", "high"] as const).map(level => [
@@ -660,6 +670,22 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       note: "Blender-built public fountain: octagonal clamped slab basin on a step, central column with four bronze spouts (docs/plan/mv-blender-models.md §41)"
     }
   },
+  // The Latin and Orthodox religious houses on Blender parts along the fitted plan (mv-blender-variable-kits.md V6).
+  ...Object.fromEntries(
+    (["friary", "abbey", "orthodoxMonastery"] as const).map(kind => [
+      `monastery.${kind}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `monastery.${kind}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender stonework (lancets or round windows, buttresses, portals, cloister arcade, bellcote or belfry, drum and onion dome, gate arch, coping) on CE's walls and roofs along the fitted plan"
+          }
+        ])
+      )
+    ])
+  ),
   "well.medieval": {
     default: {
       variant: "well.medieval@default#claude-opus-5.5~blender",

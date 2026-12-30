@@ -1,18 +1,24 @@
+import * as THREE from "three";
 import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
+import { createKitHouseGeometry } from "@/buildings/houses/kitHouses";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { EnclosedGuildRole } from "./enclosedGuildTrades";
 import type { Surface } from "./modelKit";
 import {
   OPUS_GUILD_HOUSE_STUBE,
+  type OpusGuildHouseLayout,
   type OpusGuildHouseSpec,
   opusGuildHouseLayout,
-  opusGuildHouseSpecKey
+  opusGuildHouseSpecKey,
+  STUBE_PITCH
 } from "./opusGuildHouseProfiles";
 import { TradeKit, type TradeQuality, WALL_THICKNESS, type WallOpening } from "./opusTradeKit";
 import {
   archHead,
   archRise,
   groundShell,
+  kitStreetHouse,
+  kitWorkhome,
   PLINTH,
   raiseStreetHouse,
   streetDoor,
@@ -82,7 +88,9 @@ export function createOpusGuildHouse(input: OpusGuildHouseSpec, quality: TradeQu
 }
 /** The model's kit parts before baking. */
 function buildOpusGuildHouse(input: OpusGuildHouseSpec, quality: TradeQuality): CityStructureMeshes {
-  const l = opusGuildHouseLayout(input),
+  const layout = opusGuildHouseLayout(input);
+  if (kitWorkhome(layout)) return buildKitGuildHouse(layout, quality);
+  const l = layout,
     spec = l.spec,
     k = new TradeKit(`opus-guild-house-${spec.role}-${quality}`, quality === "high", streetHouseColors(l)),
     t = WALL_THICKNESS,
@@ -143,6 +151,47 @@ function buildOpusGuildHouse(input: OpusGuildHouseSpec, quality: TradeQuality): 
   const x = spec.mirror ? l.door.a - 0.35 : l.door.b + 0.35;
   k.signBracket(x, l.z1, l.ground - 0.15, (cx, cy, cz) => guildDevice(k, spec.role, cx, cy, cz));
   return k.finish();
+}
+
+/**
+ * The guild house on the house kit, as the shop-houses are (mv-blender-variable-kits.md V5): the kit builds its walls
+ * in the town's finish, the stone ground storey under its portal arch, the barred windows beside it and the Stube's
+ * row of windows above; the guild's sign hangs beside the portal from the house's own kit.
+ */
+function buildKitGuildHouse(l: OpusGuildHouseLayout, quality: TradeQuality): CityStructureMeshes {
+  const spec = l.spec;
+  const { house, options } = kitStreetHouse(
+    l,
+    quality,
+    [l.ground, ...l.heights],
+    "storage",
+    // The same windows and chimney whichever sides are seen and whichever guild meets there.
+    opusGuildHouseSpecKey({ ...spec, sides: undefined, role: "textiles" }),
+    x0 => ({
+      shops: [],
+      arched: l.stoneGround,
+      groundWindows: l.groundWindows.map(u => u - x0),
+      frontRow: { level: 1, at: l.stubeWindows.map(u => u - x0), pitch: STUBE_PITCH }
+    })
+  );
+  const geometry = createKitHouseGeometry(house, "high", options);
+  const k = new TradeKit(`opus-kit-guild-house-${spec.role}-${quality}`, quality === "high", streetHouseColors(l));
+  const x = spec.mirror ? l.door.a - 0.35 : l.door.b + 0.35;
+  k.signBracket(x, l.z1, l.ground - 0.15, (cx, cy, cz) => guildDevice(k, spec.role, cx, cy, cz));
+  const parts = k.finish();
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "kit-house";
+  parts.group.add(mesh);
+  parts.pickables.push(mesh);
+  return {
+    ...parts,
+    dispose: () => {
+      parts.dispose();
+      geometry.dispose();
+      material.dispose();
+    }
+  };
 }
 
 const heights = new Map<string, number>();

@@ -803,3 +803,98 @@ HY の依頼で、CE meshless の既定の都市で多く描かれる物から�
 - 戻し方: `KIT_WALL_FINISHES` から 1 行を外すと、その仕上げは前の作りに戻る。
 - 数値: 店の家の三角形は、全ての文化・幅・階数で上限（Low 1,800・High 7,000、`opusWorkhome.test.ts`）に収めた。そのために、石の大きさを 0.45〜1.0 m にし、Low のアーチの迫石を 3 つにした。
 - 確認: `kitHouses.test.ts`、`opusWorkhome.test.ts`、`workhomeShell.test.ts`、`workhomeTrades.test.ts`、`regionalHouseMeshes.test.ts`、`placementFootprints.test.ts`、`structuralClearance.test.ts` ほか。CE の町（シード `18s0vtz`、`northern-wooded`・`stone-upland`・`mediterranean`）の 3D 画面と、店の家の並びを Blender で描いて目視した。
+
+## 52. 托鉢修道院・大修道院・正教会の修道院（`monastery.friary`・`monastery.abbey`・`monastery.orthodoxMonastery`、2026-12-30）
+
+町の修道院（30 都市で 9）。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V6。
+
+- 史料:
+  - 托鉢修道院: 長い単廊の説教用の身廊、段のある控え壁の間の高い尖頭窓、数段の西の戸口とその上の尖頭窓の組、塔の代わりに棟をまたぐ小さな鐘楼。Martin, *Franciscan Architecture in England*（1937）、レディングのグレーフライアーズ（1285〜1311 年ごろ）、ノリッジのブラックフライアーズ（1440〜70 年）。
+  - 大修道院: 低い壁の上の対の小柱に載る回廊のアーチ、小さな尖頭窓と半円頭の戸口の寝所・食堂の棟、鐘の段に対の鎧戸付きの開口を持つ交差部の塔。フォントネー（1139〜47 年）、モワサックの回廊（1100 年）、ビルドワス（1150〜80 年ごろ）。
+  - 境内の塀の鞍形の笠石と、門楼の幅の広い尖頭アーチ。バトル修道院の門楼（1338 年）。
+- 作り方: 修道院の平面（`Monastery`）は区画ごとに形が変わる。そのため、壁・屋根・床は CE が平面の多角形に沿って作る（`blenderMonastery.ts`）。石の細部は Blender の部品（`monastery.py`、12 種、計画の単位の大きさで作り、CE が修道院の縮尺で置く）にした:
+  - 尖頭窓、西の窓（3 つの尖頭窓と庇の繰形）、控え壁、西の戸口（3 段の迫り、小柱、樫の扉、上の小破風）
+  - 棟の小窓と戸口、回廊のアーケード 1 間（低い壁・対の小柱・尖頭アーチ・上の壁、1.6 単位）と隅の柱
+  - 鐘楼（托鉢修道院）、鐘の段の開口（大修道院の塔）、門のアーチ、塀の笠石（1 m、伸ばす）
+- CE の作り:
+  - 壁は段積みの石で、石ごとに色を変え、足元を暗くする。
+  - 屋根は教会がスレート、棟が瓦で、段ごとに色を変える。後陣は半円錐の屋根、塔は低い四角錐の屋根。
+  - 窓と控え壁は、他の建物や回廊が接していない面だけに置く。他の建物の中に入る壁は、平面の交わりで正確に切る。
+  - 門楼は 1 辺目と 3 辺目の壁を通路の分だけ開け、尖頭アーチの上を石でふさぎ、通路の側壁と尖頭のヴォールトを張る。
+- 高さは平面の約束（`monasteryContext`）のまま: 教会の壁 7.2、棟と門楼 5.4、交差部の塔 14、鐘塔 10、回廊の軒 2.8（中庭側）と 3.3（棟側）、塀 1.8（単位は修道院の縮尺の m）。
+- 正教会の修道院（2026-12-30 に追加）:
+  - 史料は、ネルリ川の生神女庇護聖堂（1165 年）、キリロ・ベロゼルスキー修道院とフェラポントフ修道院の聖堂（15 世紀）、Brumfield, *A History of Russian Architecture*（1993）。
+  - 十字形の聖堂の腕は、漆喰の白い壁、半円頭の窓（`round-window`）、半円の戸口（`round-portal`）、控え壁なし、緑に塗った鉄の屋根で作る。
+  - ドームは、12 面のドラム（`drum`、1 面おきに窓）と玉ねぎ屋根（`onion`、金の玉と 3 本の横木の十字架）。ドラムは平面のドラムの半径と高さ（教会の棟より 2 単位上まで）に合わせて伸ばす。
+  - 鐘塔は半円の開口と四角錐の屋根の上の小さな玉ねぎ屋根、棟の窓は半円頭。
+  - 三角形（見本の平面）: Low 8,988・High 45,128。
+- ほかの信仰や時代の修道院（2026-12-30 に追加。正教会の平面に載り、`profile` が `latin`・`orthodox` 以外の物。CE の生成では町の宗教に応じてまれに出る）:
+  - 前の作り（`monasteryComponents.ts` の `domeCrown`・`bellTowerFor`）の信仰ごとの冠の違いは、そのまま残した。家の見た目は `blenderMonastery.ts` の `STYLES` の様式表で決め、教会は正教会の平面の腕として作る。
+  - Blender の部品を 9 種足した（`monastery.py`）: 四角い窓、古典の戸口（三角破風）、馬蹄形の窓（木の格子）、低いドーム（小さな頂塔付き）、イスラームの尖頭ドーム（真鍮の頂華と三日月）、ストゥーパ（アンダ・ハルミカ・5 段の傘）、重層屋根（反った軒の 2 層の寄棟）、ミナレット（16 単位、張り出しのバルコニーと尖った笠）、4 層の塔。
+  - 信仰ごとの様式（壁・屋根・窓・戸口・冠・塔）:
+    - 古典の聖域: 大理石張りの切石と素焼き瓦、四角い窓と古典の戸口、低いドーム、四角い塔。ウィトルウィウス 4 巻とパンテオンによる。
+    - プロテスタントの学寮: 白い漆喰とスレート、低いドーム、四角い塔。
+    - 民間の祠: 土色の荒石と草葺き色の屋根、低いドーム、四角い塔。
+    - イスラームの修道場（ハーンカー）: 白い漆喰と土色の屋根、馬蹄形の窓、尖頭ドーム、ミナレット。カイロのファラジ・イブン・バルクークのハーンカー（1400〜11 年）による。
+    - ダルマ系の僧院（ヴィハーラ）: 黄土色の漆喰と素焼き瓦、ストゥーパ、塔。サーンチーとナーランダーによる。
+    - 東アジアの寺院の僧院: 白い漆喰と濃い灰色の瓦、重層屋根、塔。法隆寺による。
+  - 三角形（見本の平面）: Low 5,612〜8,336・High 25,176〜34,064。
+- 区画の部品（中庭・庭・畑・木・井戸・基礎）と部品の ID は前と同じ。保存した部品の選び方（`partIds`）もそのまま使える。
+- 登録:
+  - `siteVariants.ts` の `MONASTERY_VARIANTS` に `monastery.friary|abbey@low|high#claude-opus-5.5~blender` を足し、CE の採用を切り替えた。
+  - 作りは `friary.ts` の `monasteryPartFactories` の `architecture: "blender"` で選ぶ。
+  - 共通部品の作り（`common.py`）に、焼き込みの陰にだけ使って書き出さない物（`ghost`、部品の後ろの壁）を足した。
+- 数値（三角形、見本の平面）: 托鉢修道院 Low 7,628・High 33,746、大修道院 Low 9,769・High 45,091（木と井戸を含む）。
+- 確認: `blenderMonastery.test.ts`（部品の ID、作り手、区画の内側、中庭が空に開き回廊は屋根の下、門の通路が通れる、正教会は前のまま）、`friaryMeshes.test.ts`、`friaryDetails.test.ts`、`monasteryParts.test.ts`。CE の町（シード `18s0vtz`）の 3D 画面で見た。
+
+## 53. 港のクレーン（`medieval.harbor-treadwheel-crane`・`medieval.harbor-winch-crane`、2026-12-30）
+
+港の荷揚げ場のクレーン。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の §4.2b。
+
+- 史料: 中世の港の開いた柱クレーン。樫の柱を十字の土台に載せ、4 本の斜めの支えで支える（柱の風車の台と同じ）。柱に腕を載せて下に支柱を入れ、腕の先に滑車を付ける。
+  - 典拠は、聖ルチア伝の画家のブルッヘの眺め（1480〜90 年ごろ）のクレーン、リューネブルクのクレーン（初出 1330 年）、Matthies, "Medieval treadwheels"（*Technology and Culture* 33, 1992）。
+  - 踏み車は径約 3.4 m で、2 つの輪を輻で支え、間に踏み板を張って内側を歩く。軸は 2 つの架台に載り、綱は軸に巻く。
+  - 踏み車は腕の面の横に置き、軸を横へ延ばして、巻き胴を腕の面（柱の真後ろ）に置く。こうすると、巻き胴・柱・腕が前後に一列に並び、綱は踏み車を横切らずに真っ直ぐ巻き取られる（HY の指摘、2026-12-30。図は buffaloah.com/a/DCTNRY/c/crane6.jpg）。ローマの大車輪クレーン（§55）も同じ踏み車を使う。
+  - 腕の先の滑車は腕の下に吊るさず、腕の端に止めた鉄の頬板（`jib-head`）で腕より 0.42 m 前へ突き出す。綱は滑車の上を腕から離れて通り、腕と擦れない（HY の指摘、2026-12-30）。
+  - 手巻きは、2 つの A 形の台の上の胴を、2 本の鉄のクランクで回す（マチェヨフスキ聖書、1250 年ごろ）。
+- 作り方: 腕の長さ、滑車の高さ、鉤の高さは、CE が荷揚げ場の計画から決める。柱・腕・支柱・綱は、CE が長さに合わせて伸ばす（`blenderHarborCrane.ts`）。決まった大きさの部品（`crane.py`、10 種）は次のとおり:
+  - 石の台（CE の足場と同じ x −3.7〜2.5 m・左右 2 m）、十字の土台と支え、柱（1 m を伸ばす）、柱の頭と綱の導き車
+  - 角材（1 m を伸ばして回す）、滑車、鉤と滑車の台、綱（1 m）、踏み車、手巻き
+- CE の約束:
+  - 部品は前と同じく、台・枠・動力・綱の 4 つ。
+  - 滑車は `jib-pulley` で、腕の長さと滑車の高さの所に中心がある（2D の図の円と同じ）。
+  - 鉤の綱 `vertical-hoist-rope` は、腕の長さの所で、鉤の高さから滑車の高さまで下がる。
+  - 荷は載せない。
+- 登録: `35-harbor-cranesModels.ts` の 2 つに `…@low|high#claude-opus-5.5~blender` を足した（MV の Quality「Blender Low」「Blender High」、CE の荷揚げ場の寸法の見本もそのまま使える）。CE の採用を切り替え、`craneMeshes.ts` は採用した版で作るようにした。
+  - Codex High と Grok 4.7 High は MV の比べる版として残した。
+  - ローマの大車輪（`romanMagnaRota`）は前の Codex の作りのまま。
+- 数値（三角形、踏み車と手巻きの 2 基）: High 2,792。
+- 確認: `harborCraneDetails.test.ts`、`grokHarborCrane.test.ts`、`harborRendering.test.ts`。Blender で描いて見た。
+
+## 54. 職人の会館（`medieval.trade-hall.guild-house.<組合>`、2026-12-30）
+
+町の通りの組合の会館（30 都市で 5）。店の家と同じく住宅キットで作る（§51、`opusGuildHouse.ts` の `buildKitGuildHouse`）。
+
+- 史料と寸法は前の Opus の会館のまま（チューリッヒのハウス・ツム・リューデン、1348 年に石造に建て替え。コンスタンツのローゼンガルテン）。
+- 作り方:
+  - 1 階は石積み（`northern-wooded` だけ木）、戸口はアーチ。戸口の横に鉄格子の窓（`KitHouseOptions.groundWindows`）。
+  - 2 階の会議室（Stube）は、表に窓を詰めて並べる（`frontRow`、0.78 m おき）。
+  - 上の階と屋根は町の仕上げ（木骨・板張り・漆喰）。組合の看板は戸口の横。
+- 店の家と会館は、通りの家をキットに載せる共通の作り（`opusWorkhome.ts` の `kitStreetHouse`）を使う。
+- 戻し方: `KIT_WALL_FINISHES` から仕上げを外すと、その町の会館も前の作りに戻る。
+- 平面は前の作りと 1 cm 以内で同じ（`placementFootprints.json` は変わらない）。高さの表（`placementHeights.json`）は作り直した。
+- 確認: `opusGuildHouse.test.ts`（全ての文化・幅・階数で区画の内側と三角形の上限、Low と High の高さ）、`placementFootprints.test.ts`。Blender で並べて描いて見た。
+
+## 55. ローマの大車輪クレーン（`medieval.harbor-roman-crane`、2026-12-30）
+
+古典古代・古代末期の港のクレーン（CE の `romanMagnaRota`）。前は中世の手巻きクレーンの Codex 版を描いていた。
+
+- 史料: ハテリウスの墓の浮彫（ローマ、100 年ごろ）の大車輪クレーン。ウィトルウィウス『建築について』10 巻 2 章の複滑車（polyspastos）。
+- 作り方（`blenderHarborCrane.ts` の `romanCranePartFactories`）:
+  - 2 本の斜めの脚（はさみ脚）を、石の台の上の 2 本の土台材から腕の長さの所の頭まで立て、間に横木を渡す。
+  - 頭から台の後ろの角へ 2 本の控え綱を張る。踏み車は脚の後ろに置く。
+  - 綱は軸から頭の滑車へ通し、3 本の綱の複滑車で鉤まで下ろす。
+  - 部品は §53 と同じ（`crane.py`）。
+- CE の約束は §53 と同じ: 4 つの部品、滑車 `jib-pulley`、鉤の綱 `vertical-hoist-rope`。
+- 登録: `35-harbor-cranesModels.ts` に MV のモデル「Roman treadwheel crane (magna rota)」を足した（Blender Low・High のみ）。CE の採用に足し、`craneMeshes.ts` はローマの港でこのモデルを選ぶ。
+- 確認: `harborRendering.test.ts`、`harborCraneDetails.test.ts`。Blender で描いて見た。

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { isMarketModel } from "@/buildings/medieval/marketPresentation";
-import { objectDrawing, placeableObject } from "@/buildings/placeableObjects";
+import { placeableObject } from "@/buildings/placeableObjects";
 import { placementPose } from "@/buildings/placementContract";
 import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
 import { OBJECT_VARIANTS } from "@/buildings/siteVariants";
@@ -17,6 +17,25 @@ function objectDefinition(id: string): BvDefinition {
     definitions.set(id, result);
   }
   return result;
+}
+
+const adoptedBounds = new Map<string, THREE.Box3>();
+/**
+ * The bounds of the model CE draws for a placeable object: the adopted edition, which may differ from the object's
+ * first model (the Blender mills, mv-blender-variable-kits.md V1, V2), so the object stands centred on its point.
+ */
+export function placeableBounds(id: string): THREE.Box3 {
+  let bounds = adoptedBounds.get(id);
+  if (!bounds) {
+    const model = objectDefinition(id).create();
+    try {
+      bounds = new THREE.Box3().setFromObject(model.group, true);
+    } finally {
+      model.dispose();
+    }
+    adoptedBounds.set(id, bounds);
+  }
+  return bounds;
 }
 
 const mirroredDefinitions = new WeakMap<BvDefinition, BvDefinition>();
@@ -45,7 +64,7 @@ export function createTownObjects(
     if (item.kind !== "object" || !item.point || !item.objectType) return [];
     const placeable = placeableObject(item.objectType);
     if (placeable) {
-      const { bounds } = objectDrawing(placeable);
+      const bounds = placeableBounds(placeable.id);
       const scale = objectScale(item.objectScale);
       const center = bounds.getCenter(new THREE.Vector3());
       const matrix = new THREE.Matrix4()

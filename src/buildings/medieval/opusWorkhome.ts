@@ -572,14 +572,14 @@ function buildOpusWorkhome(input: OpusWorkhomeSpec, quality: TradeQuality): City
  * The shop-house is built on the house kit (house-kit.md §12, mv-blender-variable-kits.md V5): framed, boarded or
  * limewashed walls, square-headed shops or round-arched ones over a stone ground storey.
  */
-export const kitWorkhome = (l: OpusWorkhomeLayout) =>
+export const kitWorkhome = (l: OpusStreetLayout) =>
   KIT_WALL_FINISHES[kitWorkhomeFinish(l)] !== undefined && (KIT_ARCHED_WORKHOMES || (!l.arched && !l.stoneGround));
 /**
  * The round-arched shop-houses with a stone ground storey (Mediterranean, stone upland) on the kit too
  * (mv-blender-variable-kits.md V5); false puts them back on the workhome's own walls.
  */
 const KIT_ARCHED_WORKHOMES = true;
-const kitWorkhomeFinish = (l: OpusWorkhomeLayout) =>
+const kitWorkhomeFinish = (l: OpusStreetLayout) =>
   l.finish === "boarding" ? "timber-boarding" : l.finish === "frame" ? "plaster-infill" : "limewash";
 
 /** The kit's stall board: its top and its middle out from the wall (assets-src/models/house_parts.py, shop). */
@@ -632,6 +632,36 @@ export function kitWorkhomeHouse(
   l: OpusWorkhomeLayout,
   quality: TradeQuality
 ): { house: PolygonHouseSpec; options: KitHouseOptions } {
+  const spec = l.spec;
+  return kitStreetHouse(
+    l,
+    quality,
+    [l.ground, ...Array.from({ length: spec.storeys - 1 }, () => l.upper)],
+    "retail",
+    // The same windows and chimney whichever sides are seen (so a placement keeps its saved height) and whatever
+    // the trade: the trade shows by its goods and sign, not by the house.
+    opusWorkhomeSpecKey({ ...spec, sides: undefined, role: "tailoring" }),
+    x0 => ({
+      shops: l.shops.map(o => ({ a: o.a - x0, b: o.b - x0 })),
+      shopsOpen: spec.shop === "open",
+      arched: l.arched
+    })
+  );
+}
+
+/**
+ * A street house of the Opus layouts (a shop-house, a guild house) on the house kit: its plan inside the walls, party
+ * walls where no side is seen, eaves to the plot's margins, its storeys, roof and finish. `front` gives what its
+ * street front fixes, from the front's first corner (x0).
+ */
+export function kitStreetHouse(
+  l: OpusStreetLayout,
+  quality: TradeQuality,
+  storeys: readonly number[],
+  groundUse: "retail" | "storage",
+  seedKey: string,
+  front: (x0: number) => Partial<KitHouseOptions>
+): { house: PolygonHouseSpec; options: KitHouseOptions } {
   const spec = l.spec,
     { z0, z1 } = l;
   // A side left out of `sides` is a party wall, hidden by the neighbour (ce-workhome-exposed-sides.md).
@@ -655,19 +685,16 @@ export function kitWorkhomeHouse(
   const halfW = spec.widthMeters / 2,
     halfD = spec.depthMeters / 2;
   const reach = [halfD - z1 - l.jetty, halfW - x1, z0 + halfD, x0 + halfW].map(m => Math.max(0, m - KIT_EAVES_SPARE));
-  const floors = [
-    { level: 0, use: "retail" as const, heightMeters: l.ground },
-    ...Array.from({ length: spec.storeys - 1 }, (_, i) => ({
-      level: i + 1,
-      use: "residential" as const,
-      heightMeters: l.upper
-    }))
-  ];
+  const floors = storeys.map((heightMeters, level) => ({
+    level,
+    use: level === 0 ? groundUse : ("residential" as const),
+    heightMeters
+  }));
   const house = {
     footprint,
     entrance: [(l.door.a + l.door.b) / 2, -z1],
     massing: {
-      storeys: spec.storeys,
+      storeys: floors.length,
       floors,
       cellar: false,
       jettyMeters: l.jetty,
@@ -700,12 +727,8 @@ export function kitWorkhomeHouse(
       reach,
       jettyLevels: 1,
       lean: quality === "low",
-      // The same windows and chimney whichever sides are seen (so a placement keeps its saved height) and whatever
-      // the trade: the trade shows by its goods and sign, not by the house.
-      seed: hashString(opusWorkhomeSpecKey({ ...spec, sides: undefined, role: "tailoring" })),
-      shops: l.shops.map(o => ({ a: o.a - x0, b: o.b - x0 })),
-      shopsOpen: spec.shop === "open",
-      arched: l.arched,
+      seed: hashString(seedKey),
+      ...front(x0),
       ...(l.stoneGround ? { groundFinish: "stone" as const, groundWall: l.colors.plinth } : {})
     }
   };

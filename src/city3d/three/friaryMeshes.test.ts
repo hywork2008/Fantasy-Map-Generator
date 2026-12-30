@@ -18,19 +18,21 @@ it.each(["low", "standard", "high"] as const)(
   quality => {
     const plans = [friaryPreviewPlan(), monasteryPreviewPlan("abbey"), monasteryPreviewPlan("orthodoxMonastery")];
     const level = quality === "high" ? "high" : "low";
+    // CE adopts the Blender religious houses (mv-blender-variable-kits.md V6).
     const sources = plans.map(plan =>
       createMonastery(plan, 12, 7.8, {
         architectureQuality: level,
         vegetationQuality: quality === "standard" ? "medium" : quality,
-        wellQuality: quality === "high" ? "default" : "low"
+        wellQuality: quality === "high" ? "default" : "low",
+        architecture: "blender"
       })
     );
     const merged = createTownMonasteries(plans, { foundationAt: () => 12, heightAt: () => 8 }, quality);
     try {
       expect(merged.group.userData.modelVariants.filter((id: string) => id.startsWith("monastery."))).toEqual([
-        `monastery.friary@${level}#codex-gpt-6.1-sol`,
-        `monastery.abbey@${level}#codex-gpt-6.1-sol`,
-        `monastery.orthodoxMonastery@${level}#codex-gpt-6.1-sol`
+        `monastery.friary@${level}#claude-opus-5.5~blender`,
+        `monastery.abbey@${level}#claude-opus-5.5~blender`,
+        `monastery.orthodoxMonastery@${level}#claude-opus-5.5~blender`
       ]);
       expect(collectModelMetrics(merged.group).triangles).toBe(
         sources.reduce((sum, source) => sum + collectModelMetrics(source.group).triangles, 0)
@@ -121,7 +123,7 @@ it("budgets attached vegetation explicitly in BV and CE while allowing an indepe
   const spy = vi.spyOn(landscapeTrees, "createLandscapeTree");
   const models = [] as ReturnType<typeof createFriary>[];
   try {
-    const bv = createFriary(plan);
+    const bv = createFriary(plan, 0, 0, { architecture: "blender" });
     models.push(bv);
     const ce = createTownMonasteries([plan], undefined, "low");
     models.push(ce);
@@ -241,7 +243,7 @@ it.each(["abbey", "orthodoxMonastery"] as const)(
     const model = createTownMonasteries([plan], { foundationAt: () => 12, heightAt: () => 8 });
     expect(model.pickables).toHaveLength(1);
     expect(Array.from(model.pickables[0].geometry.getAttribute("position").array).every(Number.isFinite)).toBe(true);
-    expect(model.group.userData.modelVariants).toContain(`monastery.${kind}@low#codex-gpt-6.1-sol`);
+    expect(model.group.userData.modelVariants).toContain(`monastery.${kind}@low#claude-opus-5.5~blender`);
     expect(new THREE.Box3().setFromObject(model.group).min.y).toBeCloseTo(7.8);
     const detailed = createMonastery(plan);
     expect(detailed.pickables.some(mesh => mesh.name === "friary-bell")).toBe(false);

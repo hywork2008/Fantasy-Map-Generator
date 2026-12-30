@@ -18,7 +18,7 @@ import { createBlenderWindmill } from "./mills/blenderMills";
 import { createBlenderWaterMill } from "./mills/blenderWaterMill";
 import { LOW_BANK_WATER_MILLS } from "./mills/waterMill";
 import { type ModelVariant, variantId } from "./modelVariants";
-import { createFriary, createMonastery, monasteryPreviewPlan } from "./monasteries/friary";
+import { BLENDER_MONASTERY_AUTHOR, createFriary, createMonastery, monasteryPreviewPlan } from "./monasteries/friary";
 import { PLACEABLE_OBJECTS } from "./placeableObjects";
 import {
   CONTAINER_KINDS,
@@ -314,6 +314,30 @@ export const FRIARY_VARIANTS = [
   }))
 ];
 
+/**
+ * The Latin and Orthodox religious houses on Blender parts (blenderMonastery.ts, mv-blender-variable-kits.md V6): the same fitted
+ * plan, site parts and well; the church, ranges, towers, gatehouse, cloister and wall are Claude Opus 5.5's.
+ */
+const BLENDER_MONASTERY_VARIANTS = (["friary", "abbey", "orthodoxMonastery"] as const).flatMap(kind =>
+  (["low", "high"] as const).map(level => ({
+    id: variantId(`monastery.${kind}`, level, BLENDER_MONASTERY_AUTHOR, "blender"),
+    family: `monastery.${kind}`,
+    level,
+    author: BLENDER_MONASTERY_AUTHOR,
+    edition: "blender",
+    basedOn: [
+      variantId("tree.garden-parkland", "low", DEFAULT_AUTHOR),
+      variantId("well.medieval", "low", DEFAULT_AUTHOR)
+    ],
+    create: (
+      plan = monasteryPreviewPlan(kind),
+      elevation = 0,
+      bottom = elevation,
+      options: Parameters<typeof createMonastery>[3] = {}
+    ) => createMonastery(plan, elevation, bottom, { ...options, architectureQuality: level, architecture: "blender" })
+  }))
+);
+
 /** Every generated religious-house programme uses the same BV and CE assembly. */
 export const MONASTERY_VARIANTS = [
   ...FRIARY_VARIANTS,
@@ -346,7 +370,8 @@ export const MONASTERY_VARIANTS = [
       variantId("tree.garden-parkland", "low", DEFAULT_AUTHOR),
       variantId("well.medieval", "low", DEFAULT_AUTHOR)
     ]
-  }))
+  })),
+  ...BLENDER_MONASTERY_VARIANTS
 ];
 
 /** Citadel and inn buildings sized from saved CE plans; quality tiers follow the house tiers. */

@@ -1,6 +1,11 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
-import { variantId as makeVariantId } from "@/buildings/modelVariants";
+import { type ModelVariant, variantId as makeVariantId } from "@/buildings/modelVariants";
 import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
+import {
+  BLENDER_HARBOR_CRANE_AUTHOR,
+  blenderHarborCranePartFactories,
+  createBlenderHarborCrane
+} from "./blenderHarborCrane";
 import { createGrokHarborCrane, GROK_HARBOR_CRANE, grokHarborCranePartFactories } from "./grokHarborCrane";
 import {
   checkedHarborCraneDimensions,
@@ -96,13 +101,47 @@ export const models: MedievalModel[] = [
     size: [15, 7, 10],
     note: "Smaller hand-winch harbor crane with drum, twin cranks, braced mast and lifting tackle. A regional alternative to a treadwheel; no quay is included.",
     create: () => createHarborCrane(false)
+  },
+  {
+    author: BLENDER_HARBOR_CRANE_AUTHOR,
+    id: "harbor-roman-crane",
+    name: "Roman treadwheel crane (magna rota)",
+    task: 35,
+    size: [15, 7, 10],
+    note: "Roman harbour crane on shear legs held by stays, a treadwheel behind and a compound pulley of three falls (polyspastos), after the Haterii relief and Vitruvius X.2. Blender parts fitted to the quay's reach.",
+    create: () => createBlenderHarborCrane("roman", undefined, "low")
   }
 ];
 
-registerHighVariants(models, {
-  "harbor-treadwheel-crane": () => createHighHarborCrane(true),
-  "harbor-winch-crane": () => createHighHarborCrane(false)
-});
+// The Roman crane has only its Blender editions (below).
+registerHighVariants(
+  models.filter(model => model.id !== "harbor-roman-crane"),
+  {
+    "harbor-treadwheel-crane": () => createHighHarborCrane(true),
+    "harbor-winch-crane": () => createHighHarborCrane(false)
+  }
+);
+
+// The cranes on Blender parts (assets-src/models/crane.py, blenderHarborCrane.ts, mv-blender-variable-kits.md §4.2b):
+// an open post crane on cross sills with a treadwheel or a hand winch, its jib and ropes fitted to the quay's plan.
+for (const model of models) {
+  const kind = model.id === "harbor-roman-crane" ? "roman" : model.id === "harbor-treadwheel-crane";
+  const family = `medieval.${model.id}`;
+  const author = BLENDER_HARBOR_CRANE_AUTHOR;
+  model.variants = [
+    ...(model.variants ?? []),
+    ...(["low", "high"] as const).map((level): ModelVariant & { label: string } => ({
+      id: makeVariantId(family, level, author, "blender"),
+      family,
+      author,
+      edition: "blender",
+      level,
+      label: level === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author, date: "2026-12-30", note: "Blender parts from a bpy script, fitted to the crane's reach" }],
+      create: () => createBlenderHarborCrane(kind, undefined, level)
+    }))
+  ];
+}
 for (const model of models) {
   model.partPresets = [
     { id: "study", name: "Compact study" },
@@ -116,6 +155,12 @@ for (const model of models) {
         : undefined;
     const variant = model.variants?.find(v => v.id === variantId);
     if (variant?.author === GROK_HARBOR_CRANE.author) return grokHarborCranePartFactories(dimensions);
+    if (variant?.edition === "blender" || model.id === "harbor-roman-crane")
+      return blenderHarborCranePartFactories(
+        model.id === "harbor-roman-crane" ? "roman" : treadwheel,
+        dimensions,
+        variant?.level === "high" ? "high" : "low"
+      );
     return variant?.level === "high"
       ? harborCranePartFactories(treadwheel, dimensions)
       : [

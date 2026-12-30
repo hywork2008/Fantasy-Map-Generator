@@ -15,16 +15,16 @@ function boxOf(meshes: readonly THREE.Object3D[]) {
 const STUDY: HarborCraneDimensions = { reach: 4.35, pulleyHeight: 4.45, hookHeight: 1.1, showCargo: false };
 const QUAY: HarborCraneDimensions = { ...HARBOR_CRANE_PROFILES.treadwheel, showCargo: false };
 
-it("registers a Grok 4.7 high edition and leaves CE on the Codex high", () => {
+it("registers a Grok 4.7 high edition and leaves CE on the Blender edition", () => {
   const definition = models.find(model => model.id === "harbor-treadwheel-crane")!;
   const grok = definition.variants!.filter(variant => variant.author === "Grok 4.7");
   expect(grok.map(variant => variant.level)).toEqual(["high"]);
   expect(grok[0].id).toBe("medieval.harbor-treadwheel-crane@high#grok-4.7");
   expect(grok[0].basedOn).toBeUndefined();
   expect(adoptedVariant("medieval.harbor-treadwheel-crane", "high").id).toBe(
-    "medieval.harbor-treadwheel-crane@high#codex-gpt-6.1-sol"
+    "medieval.harbor-treadwheel-crane@high#claude-opus-5.5~blender"
   );
-  expect(adoptedVariant("medieval.harbor-treadwheel-crane", "low").author).toBe("Codex GPT-6.1 Sol");
+  expect(adoptedVariant("medieval.harbor-treadwheel-crane", "low").author).toBe("Claude Opus 5.5");
   const winch = models.find(model => model.id === "harbor-winch-crane")!;
   expect(winch.variants!.some(variant => variant.author === "Grok 4.7")).toBe(false);
 });

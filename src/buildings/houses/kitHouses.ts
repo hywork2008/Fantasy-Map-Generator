@@ -265,6 +265,10 @@ export interface KitHouseOptions {
   groundWall?: keyof typeof BUILDING_PALETTES;
   /** The street door and shops under round stone arches, the shops with a stone counter (the Midi's shop-house). */
   arched?: boolean;
+  /** Barred windows on the ground storey's street front, at these distances from its first corner (a guild house). */
+  groundWindows?: readonly number[];
+  /** A row of close-set windows across the street front of one storey, `pitch` apart (a guild's Stube). */
+  frontRow?: { level: number; at: readonly number[]; pitch: number };
 }
 
 export function createKitHouseGeometry(
@@ -708,7 +712,30 @@ function wallDetails(
     openings.push({ s0: c - width / 2, s1: c + width / 2, z0: sill - 0.1, z1: sill + wh + 0.1 });
     return true;
   };
-  if (isFront && level > 0) {
+  const row = options.frontRow;
+  if (isFront && level === 0 && options.groundWindows) {
+    // Barred windows beside the door: the ground storey kept the guild's chest and stores.
+    for (const c of options.groundWindows)
+      if (tryWindow("window2", c, 0.72, 0.91) && !options.lean)
+        for (const dx of [-0.2, 0, 0.2])
+          slab(f, rect(c + dx - 0.015, sill - 0.02, c + dx + 0.015, sill + 0.74), 0.1, 0.13, ROLE_COLOURS.iron!);
+  } else if (isFront && row && level === row.level) {
+    // A row of close-set lights across the front (a guild's Stube, Reihenfenster): two-light parts side by side.
+    for (const c of row.at) {
+      if (!fits(0.72) || c - row.pitch / 2 < 0.25 || c + row.pitch / 2 > length - 0.25) continue;
+      // Each light in its frame, the posts between the lights shared; a sill runs under the row at High.
+      slab(f, rect(c - row.pitch / 2, sill - 0.06, c + row.pitch / 2, sill + 0.78), 0, 0.03, scale(frame, 0.9));
+      slab(
+        f,
+        rect(c - row.pitch / 2 + 0.07, sill, c + row.pitch / 2 - 0.07, sill + 0.72),
+        0.03,
+        0.035,
+        ROLE_COLOURS.dark!
+      );
+      if (!options.lean) slab(f, rect(c - row.pitch / 2, sill - 0.1, c + row.pitch / 2, sill - 0.04), 0, 0.1, frame);
+      openings.push({ s0: c - row.pitch / 2, s1: c + row.pitch / 2, z0: sill - 0.1, z1: sill + 0.82 });
+    }
+  } else if (isFront && level > 0) {
     // The street front of an upper floor: a long window of four lights, with a smaller one where there is room.
     const placedWide = length >= 2.6 && tryWindow("window4", length * 0.58, 0.8, 1.65);
     if (!placedWide) tryWindow("window2", length / 2, 0.72, 0.91);

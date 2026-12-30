@@ -37,7 +37,7 @@ const PORTAL_WIDTH = 1.2;
 const POST = 0.4;
 /** The Stube's row of close-set windows (Reihenfenster): pane width and spacing, kept off the corners. */
 const STUBE_PANE = 0.62;
-const STUBE_PITCH = 0.78;
+export const STUBE_PITCH = 0.78;
 const STUBE_CORNER = 0.45;
 
 export interface OpusGuildHouseLayout extends OpusStreetLayout {
