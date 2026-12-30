@@ -2688,6 +2688,8 @@
     "bellowsLeatherPerLotTip": "Optional cattle hides bought for forge bellows when making Tools, Arms, and Horseshoes (0.4x for Iron Ingot and Steel); never blocks production. 0: none.",
     "urbanHouseholdReserveMonths": "Town household reserve (months)",
     "urbanHouseholdReserveMonthsTip": "Months of a town's essentials, its food at the local retail price and an average month's fuel, that its households keep before spending on trades and services. Town income comes mostly after the harvest, so the reserve carries the households through winter and spring. 0 spends from the first coin.",
+    "coldElderDeathRate": "Deaths from cold (elders a year)",
+    "coldElderDeathRateTip": "Share of a town's elders who die in a year of cold as deep as an unheated month at 0 °C; children die at half this rate and working adults at a tenth. Only towns that cannot buy or find their fuel are cold. 0.1 adds about 3% to a town's yearly deaths for each 1 °C of an unheated winter, near what parish records of northern Sweden show for 1749-1859. 0 turns deaths from cold off.",
     "byproductPriceStockMonths": "By-product price stock (months)",
     "byproductPriceStockMonthsTip": "Months of the towns' use of hides, tallow and rennet at which a market's stock prices them at their value; more stock is cheaper, less dearer. Their surplus keeps up to 12 months before it spoils, and the ports keep 6 before selling off the map. 4 puts hides inside the prices of about 1300 (an ox hide for some 80-120 kg of wheat). 1 compares the stock with a single month of use, which held them at the floor whenever a market kept a few months.",
     "byproductExport": "Hide and tallow export",

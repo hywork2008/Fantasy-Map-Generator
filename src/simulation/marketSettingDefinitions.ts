@@ -481,6 +481,13 @@ export const MARKET_SETTING_DEFINITIONS = {
    * its households keep before spending on trades and services (docs/plan/town-household-reserve.md).
    */
   urbanHouseholdReserveMonths: number(6, 0, 12, 0.5),
+  /**
+   * Yearly death rate of a town's elders at `Burg.coldExposure` 1, a month at 0 °C without heating; children die at
+   * half of it, working adults at a tenth. 0.1: four unheated winter months 1 °C colder add 2.6-3.7% to a town's yearly
+   * deaths, against 2-3% per 1 °C of winter in northern Sweden, 1749-1859 (Rocklöv et al. 2014) and about 2% in
+   * England (Lee 1981, by citation). docs/plan/living-shortfall-penalties.md §4, §7.1.
+   */
+  coldElderDeathRate: number(0.1, 0, 1, 0.01),
   byproductExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),

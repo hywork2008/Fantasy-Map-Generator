@@ -141,6 +141,7 @@
     "bellowsLeatherPerLot": 0.05,
     "byproductPriceStockMonths": 4,
     "urbanHouseholdReserveMonths": 6,
+    "coldElderDeathRate": 0.1,
     "byproductExport": "staple",
     "beeswaxExport": "staple",
     "woolExport": "barterAndCoin",

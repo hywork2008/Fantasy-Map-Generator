@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { worldContext } from "@/context/worldContext";
+import { setMarketSettings } from "@/simulation/marketSettings";
 import { setTestSettings } from "@/test-support/settings";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
 import { resetPopulationLossTracker } from "./populationLossTracker";
+import { setTownVitalObserver } from "./townVitalObserver";
 
 /**
  * Cold mortality driven by burg.coldExposure — a town that cannot buy or find its fuel.
@@ -89,9 +91,44 @@ describe("simulateDemographics cold mortality", () => {
     simulateDemographics(1 / 12);
     const cold = worldContext.pack.burgs[1]!.demographics!;
 
-    // One fully unheated month at 0 °C: 2.5% of the old, half that of children, a tenth of adults.
-    expect(1 - cold.elders / warm.elders).toBeCloseTo(0.025, 4);
-    expect(1 - cold.children / warm.children).toBeCloseTo(0.0125, 4);
-    expect(1 - cold.maleAdults / warm.maleAdults).toBeCloseTo(0.0025, 4);
+    // One fully unheated month at 0 °C at the default 0.1 a year, half that for children, a tenth for adults.
+    expect(1 - cold.elders / warm.elders).toBeCloseTo(0.1 / 12, 5);
+    expect(1 - cold.children / warm.children).toBeCloseTo(0.05 / 12, 5);
+    expect(1 - cold.maleAdults / warm.maleAdults).toBeCloseTo(0.01 / 12, 5);
+  });
+
+  it("turns the deaths of cold off at a rate of 0", () => {
+    setMarketSettings({ coldElderDeathRate: 0 });
+    try {
+      worldContext.pack = makeWorld(1);
+      simulateDemographics(1 / 12);
+      expect(worldContext.pack.burgs[1]!.population).toBeCloseTo(1000, 5);
+    } finally {
+      setMarketSettings({ coldElderDeathRate: 0.1 });
+    }
+  });
+
+  it("reports every town death once, by reason, in people", () => {
+    worldContext.pack = makeWorld(1);
+    const burg = worldContext.pack.burgs[1]!;
+    burg.foodSecurity = 0.4;
+    burg.waterSecurity = 10;
+    worldContext.populationRate = 500;
+    const seen: Record<string, number> = {};
+    setTownVitalObserver((burgId, reason, people) => {
+      expect(burgId).toBe(1);
+      seen[reason] = (seen[reason] ?? 0) + people;
+    });
+    try {
+      simulateDemographics(1 / 12);
+    } finally {
+      setTownVitalObserver(null);
+    }
+    expect(seen.hunger).toBeGreaterThan(0);
+    expect(seen.cold).toBeGreaterThan(0);
+    expect(seen.water).toBeGreaterThan(0);
+    const { birth = 0, birthForgone: _forgone, ...deaths } = seen;
+    const died = Object.values(deaths).reduce((sum, people) => sum + people, 0);
+    expect(died - birth).toBeCloseTo((1000 - burg.population!) * 500 * (worldContext.urbanization || 1), 3);
   });
 });
