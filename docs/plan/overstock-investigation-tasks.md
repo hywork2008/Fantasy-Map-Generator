@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。次に進めるのは T27。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 は、[living-shortfall-penalties.md](living-shortfall-penalties.md) の判断を待つ。
 
 ## 1. 調べ方と前提
 
@@ -96,6 +96,7 @@
   - 残り: T27。
 - [ ] **T27. 町の毛布と衣服のお金の分け方**: T23 の後、町の毛布が71〜83% → 56〜72%に減った。町の家は、布に使えるお金（毎月、財布の5%。`MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE`）で衣服を先に買い、毛布は残りで買う。貧しい町で毛布の分が残らない。
   - 決める: 衣服を先にする今の形を保つか、必要な代金の比で分けるか、5%を見直すか。`2101` の町の家の財布が3年で約2割減ることも、分けて見る。
+  - 2026-12-30、ユーザーの決定: 不足のペナルティ（寒さ・栄養）を先に作り、同じ物差しで案を比べる。設計は [living-shortfall-penalties.md](living-shortfall-penalties.md)（案A〜E は §5）。町ごとの計測では、毛布は財布の少ない町でほぼ0%、豊かな町でほぼ100%に分かれていた（[town-living-20261230.md](../analytics/town-living-20261230.md)）。
 - [x] **T24. 町の毛布（`Wool Blankets`）の減り**: T7 の後、町の毛布が49〜51% → 38〜43%に減った。衣服の値段が上がって毛布に回るお金が減ったのか、工房が作らないのかを分ける。
   - 調べた結果（2026-12-29、[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）: お金ではなく、工房が作らなかった。織り手の人手の枠を、売り物の布が先に使っていた。前から約50%だったのは、農村の家が半分を買っていたため。
   - 直し: 毛布を売り物の布より先に作り、枠に農村の注文を足し、農村の家は町が買った残りだけを当てにする。3年目の町の毛布は69〜83%になった。残りは主に貧しい町の財布のためとみられる。

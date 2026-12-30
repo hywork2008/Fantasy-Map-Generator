@@ -74,7 +74,7 @@ flowchart LR
 
 ## 5. 残っていること
 
-- 町の毛布が減ったこと（T27）。町の家の布の予算の分け方の決めごと。
+- 町の毛布が減ったこと（T27）。町の家の布の予算の分け方の決めごと。寒さと栄養のペナルティを先に作ってから決める（[living-shortfall-penalties.md](../../plan/living-shortfall-penalties.md)）。
 - 1300年ごろの庭の広さ・取れ高と、1人あたりの亜麻布の量の史料。読みたい文献: A. F. Sutton, "The early linen and worsted industry of Norfolk", *Norfolk Archaeology* 40（1989）、C. Dyer, *Peasants Making History*（2022）。
 - 日本の麻布1反の行の出し直し（麻布の値段が約17%下がった）。
 - 肌着1枚の重さ（0.3〜0.6 kg）は仮の値で、校正の行の2倍の幅はこのため。
