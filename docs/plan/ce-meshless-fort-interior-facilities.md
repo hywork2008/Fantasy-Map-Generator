@@ -174,3 +174,44 @@ FMG の `fort` 人口（既定 10〜1,000 人、倍率変更時最大 ~2,000 人
 5. `fort.gatehouse.*` / `fort.barbican-gate` は中央通路が所定寸法で貫通している。
 6. LOD0 / LOD1 / LOD2 が所定の三角形目安に収まり、法線反転・NaN が無い。
 7. マニフェスト検査テストおよび MV 上での 3D・正面図・上面図表示に破綻が無く、`Created by` が正しく設定されている。
+
+---
+
+## 7. 作製の記録（Phase F5、2026-12-31）
+
+HY の依頼で、CE meshless の既定の砦（`settlementGroup: "fort"`、人口 800、中世後期）に出る城の要素を Blender の詳細モデルに替えた。7 つのシード（人口 800 が 5 つ、300 と 60 が 1 つずつ）で作った城の要素を数え、出る物をすべて対象にした。
+
+### 7.1 作った物
+
+| 物 | 部品 | 作り |
+| --- | --- | --- |
+| 城内の建物 14 種 | §3.1・§3.2 の施設（門楼を除く）と、3 階建ての `fort.curtain-barracks.module-3` | 1 棟が 1 つの部品。§3 の寸法。高さ `H` は棟までで、煙突と飾りだけがそれを越える |
+| 円塔・角塔 | `fort.drum-tower.*`・`fort.square-tower.*` | 裾・2 m の階・頭に分け、CE が塔の高さまで積む。高さ 16 m 以上の円塔は瓦の円錐屋根 |
+| 門楼（外門・内門・バービカンの外門） | `fort.gatehouse.passage`・`storey`・`head` | 通路は貫通し、落とし格子を上げ、扉を開いた姿。城壁の高さより 4 m 高く積む |
+| 跳ね橋 | `fort.drawbridge-span` | 板・桁・鎖・石の橋台 |
+| 石の城壁 | `fort.curtain-loop`（矢狭間）と、CE が線に沿って作る壁 | 市壁の幕壁（`townWallCurtain.ts`）と同じ作り。高さの違う壁どうしの角も留めでつなぐ |
+
+- 史料と根拠はスクリプトの冒頭に書いた。比率は推定を含む。
+- 材質は市壁の石積み（`masonry`・`high-medieval-rubble`）と木（`timber`）を共用し、瓦（`roof-tile`）・スレート（`roof-slate`）・漆喰（`lime-plaster`）を足した。屋根は小さい瓦が多いので、石を並べて焼く代わりに numpy で高さから計算する（`surfaces.py`）。
+- 軒下・窓の奥・壁の根元の陰は、頂点の色に焼き込む。
+- LOD0 の三角形は、大主塔が 13,251、大兵舎が 10,448 で、§4.4 の目安（6,000）を超える。大主塔は 1 棟だけで、LOD0 は 150 m より近い時にだけ描く。上限は `fortFacilityManifest.ts` の `FORT_FACILITY_TRIANGLE_BUDGETS`。
+- 作り直しは `npm run assets:fort`（全部で約 20 秒）。
+
+### 7.2 CE での描き方
+
+- `castlePlacement.ts` の `placeCastle` が、城の入力（`CastleKitInput`）から部品の位置を決める。`castleCurtain.ts` が石の城壁を作り、`castleMeshes.ts` の `createCastle` がまとめて描く。描画の呼び出しは材質ごとに 1 回。
+- 部品を読み込むまでと、読み込めない所（テストなど）では、前の簡易モデル（`castleKit.ts`）を描く。
+- 配置・収容人数・保存データは変えていない。前に保存した砦も新しいモデルで描く。
+- 町の城（`citadel`）と散らばった城の出城も同じ仕組みで描くので、石の城壁・円塔・角塔・門楼が新しくなる。
+- 建物の床から下は 2 m まで部品が持ち、それより深い所は石積みの基礎を CE が足す。起伏の上の建物に付ける無地の台座は、砦の建物には描かない（石積みを隠すため。`castleSurfaces.ts`）。
+
+### 7.3 残した物
+
+- 簡易モデルのまま: 町の城の主塔・大広間など（§3 の施設 ID を持たない、大きさが変わる物）、稜堡、砲塔、木の城、石の斜路・階段・高架橋、ラヴリン。
+- 時代差: 石の砦はどの時代も中世後期の形で描く。
+- §3 の `fort.gatehouse.small`・`twin`、`fort.viaduct-pier.module`、`fort.stone-bridge.module` は、配置側が出さないので作っていない。
+
+### 7.4 確認
+
+- `fortFacilityManifest.test.ts`（ファイルの一致、材質、三角形の上限、§3 の寸法）、`castlePlacement.test.ts`（塔に隙間がない、門と建物の向き、通路の空き、木の城は前のまま）。
+- MV の「Fort parts (Blender)」で部品を 1 つずつ見られる。CE の 3D 画面で、シード `elbxny` などの砦を見た。

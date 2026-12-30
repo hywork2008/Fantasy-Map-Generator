@@ -14,7 +14,6 @@ import {
   FORT_FACILITY_CATALOG,
   type FortFacilityId,
   facilityFootprint,
-  hasAuthoredFortFacilityModel,
   layoutFortFacilities
 } from "@/city-editor/generators/vector/generation/fortFacilities";
 import type { Point } from "@/city-editor/types/primitives";
@@ -56,7 +55,7 @@ function polygonsOverlapStrict(a: Point[], b: Point[]): boolean {
 }
 
 describe("fortFacilities (Phase F4)", () => {
-  it("defines all 16 interior + 4 approach facility specs and fallback hook", () => {
+  it("defines all 16 interior + 4 approach facility specs", () => {
     expect(Object.keys(FORT_FACILITY_CATALOG)).toHaveLength(20);
     for (const id of [...INTERIOR_IDS, ...APPROACH_IDS]) {
       const entry = FORT_FACILITY_CATALOG[id];
@@ -65,7 +64,6 @@ describe("fortFacilities (Phase F4)", () => {
       expect(entry.depthMeters).toBeGreaterThan(0);
       expect(entry.heightMeters).toBeGreaterThan(0);
       expect(entry.foundationSkirtMeters).toBeGreaterThanOrEqual(2.0);
-      expect(hasAuthoredFortFacilityModel(id)).toBe(false);
     }
   });
 

@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { createCastleAssembly } from "@/buildings/fortresses/castleKit";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import type { Point } from "@/city-editor/types/primitives";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
+import { createCastle } from "@/city3d/three/castleMeshes";
 import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
+import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
 import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
 import type { SceneContext } from "./sceneContext";
@@ -62,11 +63,11 @@ export function addMonasteries(ctx: SceneContext): void {
 
 /** The generated castle as the castle kit's parts (castle overhaul C6): its raised pieces give way; its court stays. */
 export function addCastle(ctx: SceneContext): void {
-  const { data, datum, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, onRelief, drawsOn, onPartsLoaded, layer } = ctx;
   if (data.castle && drawsOn)
-    layer("castle", [data.castle, onRelief ? data.revision : 0], () => {
+    layer("castle", [data.castle, onRelief ? data.revision : 0, fortificationPartsAvailable()], () => {
       const castle = data.castle!,
-        model = createCastleAssembly(castle.input),
+        model = createCastle(castle.input, onPartsLoaded),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], castle.baseMeters - datum, data.center[1]);
       holder.userData = { kind: "feature", featureKind: "castle", representation: "castle-kit" };
@@ -83,12 +84,12 @@ export function addCastle(ctx: SceneContext): void {
 
 /** The scattered castle's outposts (scattered castle §7.1): one kit each, on its own floor. */
 export function addCastleOutposts(ctx: SceneContext): void {
-  const { data, datum, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, onRelief, drawsOn, onPartsLoaded, layer } = ctx;
   if (data.castleOutposts?.length && drawsOn)
-    layer("castle-outposts", [data.castleOutposts, onRelief ? data.revision : 0], () => {
+    layer("castle-outposts", [data.castleOutposts, onRelief ? data.revision : 0, fortificationPartsAvailable()], () => {
       const holder = new THREE.Group(),
         models = data.castleOutposts!.map(outpost => {
-          const model = createCastleAssembly(outpost.input);
+          const model = createCastle(outpost.input, onPartsLoaded);
           model.group.position.y = outpost.baseMeters;
           holder.add(model.group);
           return model;
@@ -107,11 +108,11 @@ export function addCastleOutposts(ctx: SceneContext): void {
 
 /** A trading post's palisaded court as the castle kit's timber parts (burg-group plan G5): its raised pieces give way. */
 export function addStockade(ctx: SceneContext): void {
-  const { data, datum, onRelief, drawsOn, layer } = ctx;
+  const { data, datum, onRelief, drawsOn, onPartsLoaded, layer } = ctx;
   if (data.stockade && drawsOn)
-    layer("stockade", [data.stockade, onRelief ? data.revision : 0], () => {
+    layer("stockade", [data.stockade, onRelief ? data.revision : 0, fortificationPartsAvailable()], () => {
       const stockade = data.stockade!,
-        model = createCastleAssembly(stockade.input),
+        model = createCastle(stockade.input, onPartsLoaded),
         holder = new THREE.Group();
       holder.position.set(-data.center[0], stockade.baseMeters - datum, data.center[1]);
       holder.userData = { kind: "feature", featureKind: "stockade", representation: "castle-kit" };

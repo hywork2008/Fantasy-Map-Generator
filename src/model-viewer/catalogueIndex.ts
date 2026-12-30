@@ -93,6 +93,7 @@ const VIEWER_ENTRIES: Record<string, ModelFacets> = {
 const VIEWER_PREFIXES: [string, ModelFacets][] = [
   ["barbican-", BARBICAN],
   ["castle-kit-", f("structure", span("earlyMedieval", "preIndustrialEra"), EU, ["fortification", "military"])],
+  ["fort-part-", f("structure", span("highMedieval", "ageOfExploration"), EU, ["fortification", "military"])],
   ["sign-", SIGN],
   ["container-", CONTAINER]
 ];

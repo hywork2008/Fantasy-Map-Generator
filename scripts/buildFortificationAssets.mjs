@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { compressModel, createModelIo, ktxBinary, runBlender, sha256 } from "./lib/blenderAssets.mjs";
+import { compressModel, createModelIo, encodeMap, ktxBinary, MAP_ENCODINGS, runBlender, sha256 } from "./lib/blenderAssets.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "temp/fortifications/raw");
@@ -28,37 +28,18 @@ const args = process.argv.slice(2);
 const flag = name => args.includes(name);
 const parts = args.flatMap((arg, i) => (arg === "--part" ? [args[i + 1]] : []));
 
-/**
- * Texture encodings (§5.3): colour and ORM in ETC1S, the normal map in UASTC with RDO so zstd packs it tighter.
- * The normal map keeps all three channels: `--normal-mode` drops Z, which three.js does not rebuild.
- */
-const ENCODING = {
-  color: ["--format", "R8G8B8_SRGB", "--assign-tf", "srgb", "--assign-primaries", "bt709", "--encode", "basis-lz", "--clevel", "4", "--qlevel", "200"],
-  orm: ["--format", "R8G8B8_UNORM", "--assign-tf", "linear", "--assign-primaries", "none", "--encode", "basis-lz", "--clevel", "4", "--qlevel", "200"],
-  normal: [
-    "--format", "R8G8B8_UNORM", "--assign-tf", "linear", "--assign-primaries", "none", "--encode", "uastc", "--uastc-quality", "2",
-    "--uastc-rdo", "--uastc-rdo-l", "1", "--zstd", "18"
-  ]
-};
-
 function runBlenderStage() {
   const extra = [...parts.flatMap(part => ["--part", part]), ...(flag("--rebake") ? ["--rebake"] : [])];
   runBlender(path.join(ROOT, "assets-src/fortifications/build.py"), ["--out", RAW, ...extra]);
-}
-
-function encodeKtx(ktx, key, input, work) {
-  const output = path.join(work, `${key}.ktx2`);
-  execFileSync(ktx, ["create", ...ENCODING[key], "--generate-mipmap", input, output], { stdio: "inherit" });
-  return fs.readFileSync(output);
 }
 
 /** The shared masonry maps: PNGs from the Blender stage to KTX2 files every part's material reads. */
 function finishTextures(ktx, material) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "fortification-"));
   const textures = {};
-  for (const key of Object.keys(ENCODING)) {
+  for (const key of Object.keys(MAP_ENCODINGS)) {
     const png = path.join(RAW, "textures", `${material}-${key}.png`);
-    const bytes = encodeKtx(ktx, key, png, work);
+    const bytes = encodeMap(ktx, key, png, work);
     const file = `textures/${material}-${key}.ktx2`;
     fs.mkdirSync(path.join(OUT, "textures"), { recursive: true });
     fs.writeFileSync(path.join(OUT, file), bytes);

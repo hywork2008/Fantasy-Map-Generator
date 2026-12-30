@@ -570,7 +570,8 @@ const OUTWORK = {
   barbican: { thickness: 1.4, height: 6, material: "stone" as const },
   ravelin: { thickness: 3, height: 3.5, material: "stone" as const }
 };
-function outworkPart(kit: ModelKit, outwork: KitOutwork) {
+/** An outwork's wall and its passages as gates; only a barbican's outer passage (the second) has a gate tower. */
+export function outworkWorks(outwork: KitOutwork): { wall: KitWall; gates: KitGate[]; centre: KitPoint } {
   const style = OUTWORK[outwork.kind],
     o = outwork.outline,
     // Each passage opens across the side of the outline it stands on.
@@ -602,9 +603,8 @@ function outworkPart(kit: ModelKit, outwork: KitOutwork) {
       };
     });
   const centre: KitPoint = [o.reduce((n, p) => n + p[0], 0) / o.length, o.reduce((n, p) => n + p[1], 0) / o.length];
-  wallPart(
-    kit,
-    {
+  return {
+    wall: {
       line: o,
       closed: true,
       thicknessMeters: style.thickness,
@@ -612,15 +612,20 @@ function outworkPart(kit: ModelKit, outwork: KitOutwork) {
       material: style.material,
       ...(outwork.skirtMeters ? { skirtMeters: outwork.skirtMeters } : {})
     },
-    centre,
-    gates
-  );
+    gates,
+    centre
+  };
+}
+
+function outworkPart(kit: ModelKit, outwork: KitOutwork) {
+  const { wall, gates, centre } = outworkWorks(outwork);
+  wallPart(kit, wall, centre, gates);
   // The barbican's outer gate is a gate tower of its own; the inner passage is the castle's gate behind it.
   if (outwork.kind === "barbican" && gates[1]) gatePart(kit, gates[1]);
 }
 
 /** A rectangle's centre, length (along its first side), depth and direction. */
-function frame(outline: readonly KitPoint[]) {
+export function frame(outline: readonly KitPoint[]) {
   const [p0, p1, , p3] = outline,
     length = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]),
     depth = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]),

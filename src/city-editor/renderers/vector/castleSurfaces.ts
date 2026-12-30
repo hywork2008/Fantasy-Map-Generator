@@ -47,6 +47,11 @@ export function placeCastleWorks({
       }
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
+    // A fort's buildings carry their own footings down to the ground: a plinth round them would hide their stonework.
+    if (castle.input.buildings.length && castle.input.buildings.every(b => b.skirtMeters)) {
+      const pieces = new Set(doc.environment?.features?.[CASTLE_FEATURE_ID]?.pieces.map(p => p.id));
+      for (let i = prisms.length - 1; i >= 0; i--) if (pieces.has(prisms[i].id)) prisms.splice(i, 1);
+    }
   }
   // The scattered castle's outposts (scattered castle §7): walls of the main castle's curtain's material and height.
   const curtainWall = castle?.input.walls[0],

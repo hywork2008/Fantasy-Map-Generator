@@ -6,6 +6,7 @@ import {
   type FortificationPartInfo,
   fortificationPart
 } from "@/buildings/fortifications/fortificationManifest";
+import { FORT_FACILITY_MANIFEST } from "@/buildings/fortresses/fortFacilityManifest";
 import { blenderAssetLoaders, floatGeometry, setBlenderAssetRenderer } from "./blenderAssetLoaders";
 
 /**
@@ -26,6 +27,7 @@ export interface LoadedFortificationPart {
 }
 
 export const FORTIFICATION_MODELS_URL = `${import.meta.env.BASE_URL}models/fortifications/`;
+export const FORT_FACILITY_MODELS_URL = `${import.meta.env.BASE_URL}models/fort-facilities/`;
 
 /** Linear multiplier on each material's baked albedo, so the stone reads as light as the scene's Lambert walls. */
 const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
@@ -35,7 +37,10 @@ const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   "high-medieval-rubble": [1.25, 1.2, 1.15],
   "rusticated-sandstone": [1.25, 1.2, 1.15],
   timber: [1.2, 1.15, 1.1],
-  "palisade-log": [1.35, 1.3, 1.2]
+  "palisade-log": [1.35, 1.3, 1.2],
+  "roof-tile": [1.15, 1.1, 1.05],
+  "roof-slate": [1.3, 1.3, 1.3],
+  "lime-plaster": [1.2, 1.18, 1.12]
 };
 
 const parts = new Map<string, Promise<LoadedFortificationPart>>();
@@ -58,13 +63,13 @@ export function loadedFortificationPart(id: string): LoadedFortificationPart | u
 function loadMaterial(id: string, loader: KTX2Loader): Promise<THREE.MeshStandardMaterial> {
   let promise = materials.get(id);
   if (promise) return promise;
-  const info = FORTIFICATION_MANIFEST.materials[id];
+  const own = FORTIFICATION_MANIFEST.materials[id],
+    info = own ?? FORT_FACILITY_MANIFEST.materials[id],
+    folder = own ? FORTIFICATION_MODELS_URL : FORT_FACILITY_MODELS_URL;
   if (!info) return Promise.reject(new Error(`Fortification material ${id} is not in the manifest`));
   promise = (async () => {
     const [color, normal, orm] = await Promise.all(
-      (["color", "normal", "orm"] as const).map(key =>
-        loader.loadAsync(`${FORTIFICATION_MODELS_URL}${info.textures[key].file}`)
-      )
+      (["color", "normal", "orm"] as const).map(key => loader.loadAsync(`${folder}${info.textures[key].file}`))
     );
     for (const texture of [color, normal, orm]) {
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -93,7 +98,7 @@ function loadMaterial(id: string, loader: KTX2Loader): Promise<THREE.MeshStandar
   return promise;
 }
 
-/** A shared fortification material (manifest `materials` key), loaded once per page; never dispose it. */
+/** A shared material (`materials` key of the town walls' or the fort's manifest), loaded once per page; never dispose it. */
 export function loadFortificationMaterial(id: string): Promise<THREE.MeshStandardMaterial> {
   const loaders = blenderAssetLoaders();
   if (!loaders) return Promise.reject(new Error("No renderer for fortification materials"));
