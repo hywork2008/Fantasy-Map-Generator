@@ -127,6 +127,24 @@ const specs: Spec[] = [
     )
   },
   {
+    id: "town-church-large",
+    family: "medieval.town-church-large",
+    levels: LEVELS,
+    plan: [-17.6225, -9.925, 17.6225, 9.925],
+    height: 27.8,
+    triangles: { low: 12000, high: 48000 },
+    // Through the south porch to the inner door, and up to the west door: where CE brings its outside stairs.
+    ways: [
+      ...passage(1.95, 0.75, 10.4, 6.2),
+      ...[-0.8, 0, 0.8].flatMap(u =>
+        [0.2, 1.1, 1.95].map((y): [Vec, Vec] => [
+          [-18.4, y, -1.45 + u],
+          [-16.8, y, -1.45 + u]
+        ])
+      )
+    ]
+  },
+  {
     id: "stone-cottage",
     family: "medieval.stone-cottage",
     levels: ["low", "high", "default"],

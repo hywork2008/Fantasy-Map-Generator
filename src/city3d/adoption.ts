@@ -384,6 +384,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.town-church-large": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.town-church-large@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built 15th-century town church: clerestoried nave, battlemented aisles, west tower with a leaded spire, two-storeyed south porch; same footprint, height and doors (docs/plan/mv-blender-models.md §33)"
+      }
+    ])
+  ),
   "medieval.stone-cottage": Object.fromEntries(
     (["low", "high", "default"] as const).map(level => [
       level,

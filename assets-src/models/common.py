@@ -60,11 +60,14 @@ def _hemisphere(count):
 def bake_ambient_occlusion(objects, rays=96, distance=0.5):
     """Ambient occlusion per corner into each object's `ao` colour attribute, from the objects themselves and the
     ground (z = 0). Cast in Python with fixed directions rather than baked in Cycles, so every run gives the same
-    values whatever the order of a face's corners."""
+    values whatever the order of a face's corners. An object with `casts` = False takes shade but casts none: thin
+    pieces laid on a surface would otherwise blacken the few vertices of that surface they happen to cover."""
     for obj in objects:
         triangulate(obj)
     vertices, polygons = [], []
     for obj in objects:
+        if not obj.get("casts", True):
+            continue
         offset = len(vertices)
         vertices.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
         polygons.extend([offset + i for i in p.vertices] for p in obj.data.polygons)

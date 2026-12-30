@@ -385,11 +385,11 @@
   "groundY": 0
  },
  "town-church-large:high": {
-  "halfX": 17.655000686645508,
-  "halfZ": 9.957500457763672,
+  "halfX": 17.622499465942383,
+  "halfZ": 9.925000190734863,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -0.03999999910593033
+  "groundY": 0
  },
  "town-church-large:low": {
   "halfX": 17.622499465942383,

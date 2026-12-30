@@ -1,9 +1,13 @@
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import largeHigh from "@/buildings/blender/models/town-church-large.high.json";
+import largeLow from "@/buildings/blender/models/town-church-large.low.json";
 import {
   COLLEGIATE_CHURCH,
   createTownChurch,
   LARGE_TOWN_PARISH_CHURCH,
   MARKET_TOWN_PARISH_CHURCH
 } from "@/buildings/churches/townChurch";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
 
@@ -46,3 +50,21 @@ registerHighVariants(models, {
   "town-church-large": () => createTownChurch(LARGE_TOWN_PARISH_CHURCH, "high"),
   "town-church-collegiate": () => createTownChurch(COLLEGIATE_CHURCH, "high")
 });
+
+// The Blender-built church (assets-src/models/townchurch.py, docs/plan/mv-blender-models.md §33): a 15th-century
+// rebuilding with a five-bay clerestoried nave, battlemented aisles, a west tower with a leaded spire and a two-storeyed
+// south porch, on the same footprint and with the same doors.
+const large = models.find(entry => entry.id === "town-church-large")!;
+large.variants = [
+  ...(large.variants ?? []),
+  ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+    id: variantId("medieval.town-church-large", quality, "Claude Opus 5.6", "blender"),
+    family: "medieval.town-church-large",
+    author: "Claude Opus 5.6",
+    edition: "blender",
+    level: quality,
+    label: quality === "low" ? "Blender Low" : "Blender High",
+    credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+    create: () => blenderModelMeshes((quality === "low" ? largeLow : largeHigh) as unknown as BlenderModelData)
+  }))
+];
