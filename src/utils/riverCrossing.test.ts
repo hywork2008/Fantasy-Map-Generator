@@ -13,6 +13,13 @@ describe("river crossing feasibility", () => {
     expect(planRiverCrossing({ ...input, period: "ageOfExploration" }).kind).toBe("movableBridge");
     expect(planRiverCrossing({ ...input, period: "earlyMedieval" }).kind).toBe("ferry");
   });
+  it("lets boats that strike their masts pass a fixed bridge where no movable span is known", () => {
+    const boat = { ...RIVER_CARGO_VESSEL, loweredAirDraftMeters: 2 },
+      river = { widthMeters: 12, depthMeters: 2 };
+    expect(planRiverCrossing({ ...river, period: "earlyMedieval", vessel: boat }).kind).toBe("fixedBridge");
+    expect(planRiverCrossing({ ...river, period: "earlyMedieval", vessel: RIVER_CARGO_VESSEL }).kind).toBe("ferry");
+    expect(planRiverCrossing({ ...river, period: "highMedieval", vessel: boat }).kind).toBe("movableBridge");
+  });
   it("does not require movement for a high modern bridge", () => {
     expect(
       planRiverCrossing({

@@ -15,7 +15,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGeneration, VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { fortKeepsToItsBank } from "./castleChoice";
-import { isFerryRiver } from "./ferries";
+import { isFerryRiver, riverBridgeStructure } from "./ferries";
 import { roadEndpoints } from "./roadPorts";
 import { vectorSettlementGroupOf } from "./settlementGroup";
 import { addTownDitch, isTownDitch } from "./townMoat";
@@ -80,7 +80,7 @@ export function bridgeRivers(
             anchor,
             settings.roadWidthMeters,
             settings.roadWidthMeters / 2 + settings.clearanceMeters + 2,
-            "stone"
+            riverBridgeStructure(doc)
           );
           bridged = outside ? roadThroughGate(proposed, doc, settings, outside, stranded?.end) : proposed;
           break;

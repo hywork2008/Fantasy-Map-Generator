@@ -12,23 +12,35 @@ import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteD
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFerry } from "@/city-editor/types/vector/ferry";
-import { planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
+import { type NavigationVessel, planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
+import { DEPTH_PER_WIDTH } from "./riverDefence";
 
 /** A road end this near a river's water is a landing on its bank. */
 const LANDING_REACH_METERS = 3;
 
-/** The crossing an FMG river's period allows (bridge or ferry), as the mesh editor plans it. */
+/** The river boats of a standalone town: they strike the mast at a bridge, so a time without movable spans still
+ * bridges its navigable rivers (docs/plan/ce-meshless-walled-city-medieval-fixes.md D8). */
+const TOWN_RIVER_BOAT: NavigationVessel = { ...RIVER_CARGO_VESSEL, loweredAirDraftMeters: 2 };
+
+/** River bridges are of timber in the early Middle Ages, of stone in every other period. */
+export const riverBridgeStructure = (doc: Pick<VectorCityDocument, "context">): "stone" | "timber" =>
+  doc.context.historicalPeriod === "earlyMedieval" ? "timber" : "stone";
+
+/** The crossing an FMG river's period allows (bridge or ferry): FMG's own plan where the world gives one. */
 export function descriptorRiverCrossing(d: BurgSiteDescriptor, source: BurgSiteDescriptor["rivers"][number]) {
-  return (
-    source.crossing ??
-    planRiverCrossing({
-      widthMeters: source.widthMeters ?? 0,
-      depthMeters: source.depthMeters,
-      period: d.historicalPeriod,
-      transport: d.transport,
-      vessel: source.navigationVessel ?? RIVER_CARGO_VESSEL
-    })
-  );
+  if (source.crossing) return source.crossing;
+  const widthMeters = source.widthMeters ?? 0,
+    plan = (depthMeters: number | null | undefined) =>
+      planRiverCrossing({
+        widthMeters,
+        depthMeters,
+        period: d.historicalPeriod,
+        transport: d.transport,
+        vessel: source.navigationVessel ?? TOWN_RIVER_BOAT
+      }),
+    surveyed = plan(source.depthMeters);
+  // Piers are refused in water of unknown depth: a river of no survey is taken as deep as the town's defences take it.
+  return surveyed.reason === "unknownDepth" ? plan(widthMeters * DEPTH_PER_WIDTH) : surveyed;
 }
 
 /** The FMG river a site's river path was drawn from, and the crossing its period allows. */

@@ -19,12 +19,13 @@ function town(
   population: number,
   wallShape: WallShape,
   elevationPreset: ElevationPreset,
-  citadel = false
+  citadel = false,
+  port?: "earlyMedieval"
 ) {
   const base = defaultGenerationSettings(),
     settings = {
       ...base,
-      historicalPeriod: "lateMedieval" as const,
+      historicalPeriod: port ?? ("lateMedieval" as const),
       facilityLayout: "population" as const,
       plotFabric: "burgage" as const,
       population: defaultPopulationSettings(population),
@@ -36,7 +37,7 @@ function town(
         rivers: ["through" as const],
         riverForms: ["gentle" as const],
         layout: "organic" as const,
-        features: { ...base.config.features, walls: true, plaza: true, temple: true, citadel, port: false }
+        features: { ...base.config.features, walls: true, plaza: true, temple: true, citadel, port: !!port }
       }
     },
     input = { seed, settings, frame: createGridDocument({ size: "medium", grid: "voronoi" }).frame, lotOccupancy: 1 },
@@ -99,5 +100,15 @@ describe("ways through a closed town wall (docs/plan/ce-meshless-walled-city-med
     const data = vectorRenderData(doc);
     expect(data.castle!.input.gates.filter(g => g.postern)).toHaveLength(1);
     expect(data.structures!.flatMap(s => s.parts).some(p => p.id.startsWith(`gate:${postern[0].id}:`))).toBe(false);
+  });
+});
+
+describe("an early medieval river port", () => {
+  it("bridges its river in timber, with no ferry", () => {
+    const doc = town("early-bridge-1", 5000, "round", "flat", false, "earlyMedieval"),
+      bridges = Object.values(doc.connections.bridges);
+    expect(bridges.length).toBeGreaterThan(0);
+    expect(new Set(bridges.map(b => b.structure))).toEqual(new Set(["timber"]));
+    expect(Object.keys(doc.environment?.ferries ?? {})).toHaveLength(0);
   });
 });

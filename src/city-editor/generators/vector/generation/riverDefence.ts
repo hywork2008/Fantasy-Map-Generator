@@ -9,7 +9,7 @@ import { isNaturalRiverPath } from "./townMoat";
 /** Water this deep stops men on foot, so towers with a chain between them bar it; anything less needs a wall or a gate. */
 export const DEEP_RIVER_METERS = 2;
 /** A river of unknown depth is taken this deep for its width, as the mesh editor's river beds are cut. */
-const DEPTH_PER_WIDTH = 0.1;
+export const DEPTH_PER_WIDTH = 0.1;
 /** The widest span of a water gate's arch: twice a river cargo vessel's beam. */
 export const WATER_GATE_SPAN_METERS = 8;
 

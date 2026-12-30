@@ -61,10 +61,11 @@ export function planRiverCrossing(input: {
   if (navigation && width > tech.maxSupportedSpanMeters && depth === null) return fallback("unknownDepth");
   if (width > tech.maxSupportedSpanMeters && depth !== null && depth > tech.maxPierDepthMeters)
     return fallback("deepFoundations");
+  const opens = Boolean(input.vessel && tech.movableOpeningMeters >= input.vessel.beamMeters + 2),
+    airDraft = (!opens && input.vessel?.loweredAirDraftMeters) || input.vessel?.airDraftMeters;
   if (
     !navigation ||
-    (tech.fixedClearanceMeters >= input.vessel!.airDraftMeters + 1 &&
-      tech.maxSupportedSpanMeters >= input.vessel!.beamMeters + 2)
+    (tech.fixedClearanceMeters >= airDraft! + 1 && tech.maxSupportedSpanMeters >= input.vessel!.beamMeters + 2)
   ) {
     return {
       ...base,
@@ -73,7 +74,7 @@ export function planRiverCrossing(input: {
       reason: "fixedClearance"
     };
   }
-  if (tech.movableOpeningMeters >= input.vessel!.beamMeters + 2 && width >= input.vessel!.beamMeters + 2) {
+  if (opens && width >= input.vessel!.beamMeters + 2) {
     return {
       ...base,
       kind: "movableBridge",
