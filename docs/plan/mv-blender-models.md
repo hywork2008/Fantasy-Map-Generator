@@ -563,3 +563,74 @@ HY の依頼で、CE meshless の既定の都市で多く描かれる物から�
 - 数値: `low` 10,796 三角形（前 1,590）、`high` 43,976 三角形（前 130,828）。Low は増えたが、街に 1 棟だけなので許した。
 - 共通処理（`common.py`）: 部品に `casts = False` を付けると、陰は受けるが落とさない。薄く重ねた石や鉛の継ぎ目が、下の面の頂点を覆って黒ずませるのを防ぐ。付けない部品の結果は変わらない（`lych-gate` を作り直して SHA-256 が一致）。
 - 確認: `blenderPlotsAndFurniture.test.ts`（外形・高さ・2 つの入口の空き・採用）。都市 `mvrank-lateMedieval-1` を CE の 3D 画面に読み込み、High の表示を見た。2 回流して SHA-256 が一致した。
+
+## 34. 残りの一覧の作り直しと綱打ち場（`medieval.trade-workshop.dedicated-ropewalk[-108|-180|-300]`、2026-12-30）
+
+- HY の依頼（2026-12-29）: CE meshless の都市で描かれるモデルのうち、Blender 版でない物を作って置き換える。
+- 一覧: `npm run mv:rank`（6 時代 × 5 都市、[mv-model-ranking.md](../analytics/mv-model-ranking.md)）で、採用が `~blender` でないファミリーを数えた。
+  - 固定形状の上位: 綱打ち場 34、絞首台 22、魚の台 21、市場のギルド会館 19、修道院の井戸 17、印刷所 14、托鉢修道会 9、市場町の教会 8、囲いのギルド会館 8、魚の屋台 8、帆船（キャラベル）7、水盤 6、段の市の十字架 6、陶工 5、樽と箱 7、港のクレーン 8、晒し台 1。
+  - 区画で形が変わる物（📐）: 住宅のキット（Blender の部品で作り済み）、町家（`trade-workhome.*`）、裏の作業場（`rear-works.*`）、風車・水車、橋、修道院。作り方を先に決める（§30）。
+  - 樹木は別の作業（`feature/blender-trees`）で進んでいる。
+- 綱打ち場の史料は [opus-ropewalk.md](opus-ropewalk.md) §2 と同じ（Hebert の綱打ち、ハンブルクの Reeperbahn、Seilerböcke）。
+- 形（`assets-src/models/ropewalk.py`、長さは `configure` でモデル ID から）:
+  - 頭（道の側、+Z）に板張りの麻の小屋（石の土台、瓦の切妻、道への戸と綱打ち場への広い口）。中に麻の俵 3、くし台とくし 2 枚（`high` は鉄の歯）、くず麻の山、麻の束を掛けた竿。
+  - 小屋の背から 2 本柱へ下る板の差し掛けの下に、西の筋の紡ぎ車（直径 1.7 m、輻 4 本、ハンドル）と whirl の板（4 本、帯ひも）、東の筋の撚り板（方杖の 2 柱、ヘイバー 3 本）。
+  - 約 6.6 m おきの杭（横木、`high` は釘）。糸 4 本は中ほどの杭の紡ぎ手まで、筋 3 本は撚り子（溝付きの円錐と橇）まで、撚った綱は足の後ろ橇（重しの石 3）まで。足に糸のリール。両脇と足は 2 段の横木の柵。
+  - Low と High は同じ物を持ち、違いは細部（歯・釘・板の目地・瓦の段）と分割の数だけ（[ce-building-height-from-model.md](ce-building-height-from-model.md) §2 の決定）。
+- CE の約束: 区画（6 m × 54・108・180・300 m）と道の側の戸（幅 1.6 m）はそのまま。高さは 5.19 m から 4.84 m（高さは照合しないので保存した都市も描ける）。
+- 数値（三角形、Low / High）: 54 m 2,391 / 11,494、108 m 3,015 / 14,942、180 m 3,855 / 19,606、300 m 5,247 / 27,294。
+- 登録: 4 つのファミリーに `…@low|high#claude-opus-5.5~blender`、`adoption.ts` で CE の採用を切り替えた（Opus 版の 54 m の項目を置き換え、長い 3 つは新しく足した）。`build.py` は、モジュールに `configure(model_id)` があれば呼ぶ（1 本のスクリプトで複数のモデル）。
+- 確認: `blenderRopewalk.test.ts`（採用、区画、両方の段の高さ、戸口の空き、頂点の色）、`opusRopewalk.test.ts`。
+
+## 35. 常設の絞首台（`medieval.permanent-town-gallows`、2026-12-30）
+
+- 史料: 裁判権のある町は町の外の高みに刑場を置いた。長く使う物は石の柱に木の梁を渡した「Hochgericht」で、Ernen（ヴァレー州、現地の記銘 1447 年、1703 年に修理）は 3 本の柱の足元を低い壁でつなぐ。Messern の 3 本の柱は高さ 4.9〜5.4 m、径 1.3〜1.45 m。Visby の Galgberget は低い石の輪の中に柱が立つ（13 世紀）。出典は Wikipedia「Patibular fork」と現地の記録で、寸法は確かめ切れていない。
+- 形（`gallows.py`）: 三角に立つ荒石の丸柱 3 本（径 1.24 m、高さ 4.9 m、笠石、`high` は段の目地）、足元をつなぐ高さ 1 m の低い壁と丸い笠、柱頭に渡した樫の梁 3 本（`high` は鉄の留め）、1 本の柱に立て掛けた梯子。縄・人・遺骸は描かない。
+- CE の約束: 前の 8 × 7 × 6 m に収まる（5.56 × 6.6 m、高さ 5.46 m）。CE は丘の四角に合わせて置く（`facilityMeshes.ts`）。
+- 数値: `low` 560、`high` 5,384 三角形。
+- 登録: `36-gallowsModels.ts` に `…@low|high|default#claude-opus-5.5~blender`（`default` は High の形）、CE の採用を 3 つとも切り替えた。Blender 版は部品を持たない（`parts` は空）。
+- 確認: `blenderGallows.test.ts`、`gallowsDetails.test.ts`（採用の期待を Blender 版に直した）。
+
+## 36. 市場の魚の台と魚の屋台（`medieval.market-fish-table`、`medieval.market-fish-booth`、2026-12-30）
+
+- 史料は §15 の魚屋と同じ（ロンドンの Stocks の魚屋の台と庇の下の屋台、Old Fish Street の「fishboards」、Poulton-le-Fylde の Fish Stones、下の戸板を台に・上の戸板を庇にする店の正面、生け簀の桶・鰻の籠・ニシンの樽・干し鱈）。
+- 形（`marketfish.py`、モデル ID で切り替え）:
+  - 魚の台: 架台 2 脚の板（3 枚）、客の側に垂らした染めた布、左に石の板と大きな魚（鱈）3、中ほどにニシンの盆（12）、右に鯛の盆と鰻の籠。板の後ろは簀の子の上に、生きた魚の桶、塩漬けニシンの桶、干し鱈と叩き台と木槌。
+  - 魚の屋台: 4 本柱の板張りの小屋に板の片流れ屋根（前が高い）、後ろに戸口。前は下の戸板を腕木で下ろした台と、上の戸板を突っ張りで上げた庇、庇の前に染めた布の垂れ。中に石脚の魚の石台、盆の魚、生け簀の桶、ニシンの桶と樽、干し鱈、梁から吊った干し鱈。前に客の立つ石の段。
+  - 閉じた屋台（`closed-low`・`closed-high`）: 上下の戸板を閉じて鉄の閂、後ろの戸も閉じ、品物は無い。CE が市の閉じた日に描く（`marketDisplay` で Blender 版の時だけ差し替え。ほかの閉じた市は今まで通り）。
+  - 染めた布は `"tint": True` で、市場の色（`MARKET_CLOTH_COLORS`）を選べる（§17 と同じ）。
+- CE の約束: どちらも前の平面（台 x -1.815..1.775・z -1.0103..1.4625、屋台 x -2.02..2.0・z ±1.6238）にそろえた（差は 5 mm 以内）。閉じた屋台も同じ平面。
+- 数値（Low / High）: 魚の台 1,904 / 5,124、魚の屋台 1,944 / 6,768（閉じた形 216 / 1,024）。
+- 確認: `blenderMarketFish.test.ts`（採用、保存した平面、色替えは布だけ、閉じた屋台）、`marketPresentation.test.ts`（閉じた屋台の部品の期待を直した）。
+
+## 37. 市場のギルド会館（`medieval.trade-hall.guild-market-arcade.<業種>`、2026-12-30）
+
+- 史料: 市場町のギルド会館は市場に建ち、1 階を市に開き、上にギルドの広間を置いた。Thaxted のギルドホール（エセックス、1390 年ごろ刃物屋が建て始め、15 世紀後半に完成）は「石を敷いた開いた市場の建物」で「市を開けるようアーケードにした」。上の階へは裏の階段で上がる（Historic England、Heritage Gateway MEX4995）。Faversham のギルドホール（1574 年、list entry 1343844）も開いた市場のアーケードの上に広間を持つ。
+- 形（`guildhall.py`）:
+  - 1 階: CE の型の「石のアーケード」に合わせ、0.58 m 角の石の柱 12 本（柱頭の帯・礎石）と尖頭アーチ（k 0.55）、石敷きの床と前の舗装、広間の床の梁と根太（`high`）、柱の上の帯石。2 つの検査台と腰掛け。
+  - 2 階: 細かく柱を立てた木骨の壁、方立ての入ったガラス窓（前 4、後ろ 2、両妻 1 ずつ）、東の妻の戸（内へ開けた）、勾配約 32° の平瓦の屋根、妻の陸梁・束・小屋梁。
+  - 前の中央に戸口と木の露台（樫の方杖、手すり）。CE の型の上の通り道が前の中央まで続くので置いた（布告の場所としての推定で、史料の根拠ではない）。
+  - 東の外階段: 石の踊り場（戸 z -2.3）と 17 段の段、外側の胸壁。Thaxted の階段は裏で、外の石段は CE の型の約束による。
+  - 業種ごとの品物（革・布・パンと小樽・壺・鉄の品・本・見本）は別の小さなモデル（`guild-market-arcade-goods.<業種>`）にし、TS で会館と 1 つのメッシュにまとめる（`blenderModelsMerged`）。会館は 10 業種で 1 つ。
+- CE の約束（`MARKET_GUILD_HALL`、`marketGuildHall.test.ts` の検査をすべて通す）: 外形の上限、1 階の入口（x 5.625、幅 2 m・高さ 2.1 m）、2 階の戸（z -2.3、幅 1.1 m）、階段の踏面の高さと上の空き、1 階と 2 階の通り道、`userData.placementSpec`。平面は前と 4 mm 以内。
+- 数値: 会館 `low` 3,512、`high` 18,136 三角形。品物は 1 業種 100〜300。
+- 登録: 10 のファミリーに `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。Blender 版は部品を持たない。囲いのギルド会館（`guild-enclosed`）はまだ。
+- 確認: `blenderGuildhall.test.ts`（10 業種の採用、保存した平面、入口・階段・2 階の戸の空き）、`marketGuildHall.test.ts`（採用の期待だけ Blender 版に直した）、`workhomeExteriors3d.test.ts`。
+
+## 38. 修道院の井戸（2026-12-30）
+
+- 托鉢修道会・修道院の中庭の井戸（`monasteryComponents.ts` の `createMonasteryWell`）は、CE の High（`wellQuality: "default"`）で §6 の Blender の井戸を描くようにした。Low は Codex の簡単な井戸のまま。`friary.ts` の部品の印も Blender 版の ID にした。
+- 確認: `friaryMeshes.test.ts`（井戸の印と三角形の数の期待を直した）。
+
+## 39. 早い時代の印刷所（`medieval.early-printing-workshop`、2026-12-30）
+
+大航海時代の町の印刷所（30 都市で 14、CE の採用は Codex の Low）。
+
+- 史料:
+  - Jost Amman の木版「Der Buchdrucker」（『身分と職の書』、フランクフルト 1568 年、Hans Sachs の詩）。奥で 2 人の植字工が窓辺で二段の活字箱から活字を拾い、前に原稿を留める。中ほどで刷り手 2 人が刷り機に向かい、1 人がインク玉で版にインクを付ける。手前に刷った紙と白い紙の山（大英博物館・Wellcome Collection の目録の説明）。
+  - 手引きの刷り機の部品（Moxon 1683 年の記述と同じ、手引き印刷の時代を通じて変わらない）: 2 本の柱（cheek）を頭木（head）と下の横木（winter）でつなぎ、上に笠木。ねじを棒（bar）で回して圧盤（platen）を押す。台車（carriage）はレールの上を圧盤の下から出入りし、版を入れた箱（coffin）、端に蝶番で付けたチンパンとフリスケットを載せ、ハンドル（rounce）で巻き込む。刷った紙は頭上の綱に掛けて乾かした。
+- 形（`printing.py`）: 木骨・漆喰の1室の仕事場（8 × 5 m、平瓦の切妻）。植字工に光を入れるため窓はすべて開けた（中を黒い板でふさがない）。中に刷り機（台車は +x へ、チンパンとフリスケットを上げた形）、インク台とインク玉 2 つ、植字台 2 つ（上下の活字箱、留めた原稿、腰掛け）、紙の台と白い紙の山、刷った紙の山、インクの小樽、頭上の綱 2 本に掛けた紙。
+- CE の約束: 通りの戸（x = 0、幅 1.4 m、`populationFacilityRequests.ts`）。平面は前の Low（x ±4.3、z -3.8765..1.8765）に 1 cm 以内でそろえた。前の Codex は Low と High で平面が違ったが、Blender 版は同じ。
+- 数値: `low` 1,936、`high` 11,028 三角形。
+- 登録: `38-printing-modelsModels.ts` に `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。印刷組合の会館（`printers-guild-hall`）は変えていない。
+- 確認: `blenderPrinting.test.ts`（採用、保存した Low の平面、戸口の空き）、`printingHigh.test.ts`（変種の並びの期待を直した）。

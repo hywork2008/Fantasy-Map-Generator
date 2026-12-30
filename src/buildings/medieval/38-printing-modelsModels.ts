@@ -1,4 +1,8 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import printingHigh from "@/buildings/blender/models/early-printing-workshop.high.json";
+import printingLow from "@/buildings/blender/models/early-printing-workshop.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { assembleCivicHallParts } from "./civicHallParts";
 import { assemblyHall } from "./civicParts";
 import { createHighGuildHall, guildHallPartFactories } from "./guildHallParts";
@@ -68,20 +72,44 @@ registerHighVariants(models, {
   "early-printing-workshop": () => assembleCivicHallParts("printing-workshop-high", printingWorkshopPartFactories()),
   "printers-guild-hall": () => createHighGuildHall("printing")
 });
+// The Blender-built printing workshop (assets-src/models/printing.py, docs/plan/mv-blender-models.md §39): a framed
+// workshop with open windows, the common press with its carriage, tympan and frisket, the ink block and balls, two
+// compositors' frames, the paper bank and sheets drying overhead, after Jost Amman's "Buchdrucker" (1568).
+{
+  const workshop = models.find(model => model.id === "early-printing-workshop")!;
+  const family = "medieval.early-printing-workshop";
+  workshop.variants = [
+    ...(workshop.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? printingLow : printingHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
 for (const model of models) {
   model.parts = variantId =>
-    model.variants?.find(variant => variant.id === variantId)?.level === "high"
-      ? model.id === "early-printing-workshop"
-        ? printingWorkshopPartFactories()
-        : guildHallPartFactories("printing")
-      : [
-          {
-            id: `${model.id}:legacy`,
-            role: "legacy-assembly",
-            quality: "low",
-            author: DEFAULT_AUTHOR,
-            create: () => model.create()
-          }
-        ];
+    // The Blender edition is one baked mesh with no parts of its own to list.
+    variantId?.includes("~blender")
+      ? []
+      : model.variants?.find(variant => variant.id === variantId)?.level === "high"
+        ? model.id === "early-printing-workshop"
+          ? printingWorkshopPartFactories()
+          : guildHallPartFactories("printing")
+        : [
+            {
+              id: `${model.id}:legacy`,
+              role: "legacy-assembly",
+              quality: "low",
+              author: DEFAULT_AUTHOR,
+              create: () => model.create()
+            }
+          ];
   model.assembleParts = parts => assembleCivicHallParts(model.id, parts);
 }

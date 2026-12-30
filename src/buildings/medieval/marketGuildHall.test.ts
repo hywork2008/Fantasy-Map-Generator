@@ -54,7 +54,10 @@ it.each(models.flatMap(model => model.variants!.map(variant => ({ model, variant
         expect(box.max.getComponent(axis)).toBeLessThanOrEqual(profile.envelope.max[axis] + 1e-5);
       }
       expect(output.group.userData.placementSpec).toEqual(profile);
-      expect(adoptedVariant(variant.family, variant.level).id).toBe(variant.id);
+      // CE adopts the Blender hall (docs/plan/mv-blender-models.md §37); every edition keeps the same ports.
+      expect(adoptedVariant(variant.family, variant.level).id).toBe(
+        `${variant.family}@${variant.level}#claude-opus-5.5~blender`
+      );
       expect(ray(output, 0, 1, 4, 0, 0, -1, 1).length).toBeGreaterThan(0); // The rejected draft entrance hits a pier.
       for (const dx of [-0.8, 0, 0.8])
         for (const h of [0.4, 1.3, 2.1]) expect(ray(output, 5.625 + dx, 0.14 + h, 3.9, 0, 0, -1, 0.8)).toHaveLength(0);

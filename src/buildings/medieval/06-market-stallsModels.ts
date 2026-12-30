@@ -2,6 +2,12 @@ import * as THREE from "three";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import breadHigh from "@/buildings/blender/models/market-bread-stall.high.json";
 import breadLow from "@/buildings/blender/models/market-bread-stall.low.json";
+import fishBoothClosedHigh from "@/buildings/blender/models/market-fish-booth.closed-high.json";
+import fishBoothClosedLow from "@/buildings/blender/models/market-fish-booth.closed-low.json";
+import fishBoothHigh from "@/buildings/blender/models/market-fish-booth.high.json";
+import fishBoothLow from "@/buildings/blender/models/market-fish-booth.low.json";
+import fishTableHigh from "@/buildings/blender/models/market-fish-table.high.json";
+import fishTableLow from "@/buildings/blender/models/market-fish-table.low.json";
 import clothHigh from "@/buildings/blender/models/market-goods-booth.high.json";
 import clothLow from "@/buildings/blender/models/market-goods-booth.low.json";
 import grainHigh from "@/buildings/blender/models/market-grain-table.high.json";
@@ -223,6 +229,52 @@ registerHighVariants(models, {
   ];
 }
 
+// The Blender-built fish table and fish booth (assets-src/models/marketfish.py, docs/plan/mv-blender-models.md §36): an
+// open trestle board with a stone slab of large fish, trays of herring and bream, a basket of eels, live fish and salted
+// herring in tubs behind; and a boarded booth under a pent roof with its counter let down and its hood propped up,
+// fish stones, tubs, a herring barrel and stockfish, which shuts with both shutters. The dyed cloths take the palette.
+const BLENDER_FISH: Record<string, Record<string, unknown>> = {
+  "market-fish-table": { low: fishTableLow, high: fishTableHigh },
+  "market-fish-booth": {
+    low: fishBoothLow,
+    high: fishBoothHigh,
+    "closed-low": fishBoothClosedLow,
+    "closed-high": fishBoothClosedHigh
+  }
+};
+const blenderFishIds = new Map<string, { model: string; quality: "low" | "high" }>();
+for (const id of Object.keys(BLENDER_FISH)) {
+  const model = models.find(item => item.id === id)!;
+  const family = `medieval.${id}`;
+  const data = (quality: string) => BLENDER_FISH[id][quality] as BlenderModelData;
+  model.variants = [
+    ...(model.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => {
+      const variant = variantId(family, quality, "Claude Opus 5.5", "blender");
+      blenderFishIds.set(variant, { model: id, quality });
+      return {
+        id: variant,
+        family,
+        author: "Claude Opus 5.5",
+        edition: "blender",
+        level: quality,
+        label: quality === "low" ? "Blender Low" : "Blender High",
+        credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+        create: () => blenderModelMeshes(data(quality))
+      };
+    })
+  ];
+  const appearances = model.appearances!;
+  const paletted = appearances.create;
+  appearances.create = (variant, palette) => {
+    const blender = blenderFishIds.get(variant);
+    if (!blender) return paletted(variant, palette);
+    return blenderModelMeshes(data(blender.quality), {
+      tint: MARKET_CLOTH_COLORS[isMarketPalette(palette) ? palette : "ochre"]
+    });
+  };
+}
+
 for (const model of models)
   model.marketDisplay = {
     create(variantId, palette, activity, detail) {
@@ -242,7 +294,13 @@ for (const model of models)
           source.dispose();
         }
       }
-      if (activity === "closed") return createClosedMarketBooth(variant.level === "high" ? "high" : "low", color);
+      if (activity === "closed") {
+        // The Blender fish booth shuts its own shutters; every other closed pitch shows the Codex booth.
+        const blender = blenderFishIds.get(variant.id);
+        if (blender?.model === "market-fish-booth")
+          return blenderModelMeshes(BLENDER_FISH["market-fish-booth"][`closed-${blender.quality}`] as BlenderModelData);
+        return createClosedMarketBooth(variant.level === "high" ? "high" : "low", color);
+      }
       return model.appearances ? model.appearances.create(variant.id, color) : variant.create();
     }
   };

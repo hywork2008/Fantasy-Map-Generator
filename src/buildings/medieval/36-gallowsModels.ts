@@ -1,4 +1,8 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import gallowsHigh from "@/buildings/blender/models/permanent-town-gallows.high.json";
+import gallowsLow from "@/buildings/blender/models/permanent-town-gallows.low.json";
+import { type ModelVariant, variantId as makeVariantId } from "@/buildings/modelVariants";
 import { assembleGallowsParts, createHighGallows, gallowsPartFactories } from "./gallowsParts";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
@@ -40,18 +44,44 @@ export const models: MedievalModel[] = [
 ];
 
 registerHighVariants(models, { "permanent-town-gallows": createHighGallows });
+
+// The Blender-built gallows (assets-src/models/gallows.py, docs/plan/mv-blender-models.md §35): three rubble pillars
+// joined by low walls with oak beams across their heads, after the surviving Hochgerichte of Ernen and Messern. CE's
+// default draws its High form.
+{
+  const model = models[0];
+  const family = "medieval.permanent-town-gallows";
+  const author = "Claude Opus 5.5";
+  model.variants = [
+    ...(model.variants ?? []),
+    ...(["low", "high", "default"] as const).map((level): ModelVariant & { label: string } => ({
+      id: makeVariantId(family, level, author, "blender"),
+      family,
+      author,
+      edition: "blender",
+      level,
+      label: level === "low" ? "Blender Low" : level === "high" ? "Blender High" : "Blender",
+      credits: [{ author, date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((level === "low" ? gallowsLow : gallowsHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
 for (const model of models) {
   model.parts = variantId =>
-    model.variants?.find(variant => variant.id === variantId)?.level === "high"
-      ? gallowsPartFactories()
-      : [
-          {
-            id: `${model.id}:legacy`,
-            role: "legacy-assembly",
-            quality: "low",
-            author: DEFAULT_AUTHOR,
-            create: () => model.create()
-          }
-        ];
+    // The Blender edition is one baked mesh with no parts of its own to list.
+    variantId?.includes("~blender")
+      ? []
+      : model.variants?.find(variant => variant.id === variantId)?.level === "high"
+        ? gallowsPartFactories()
+        : [
+            {
+              id: `${model.id}:legacy`,
+              role: "legacy-assembly",
+              quality: "low",
+              author: DEFAULT_AUTHOR,
+              create: () => model.create()
+            }
+          ];
   model.assembleParts = assembleGallowsParts;
 }

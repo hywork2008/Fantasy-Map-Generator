@@ -45,6 +45,25 @@ MODELS = {
     "market-goods-booth": "marketcloth",
     "stone-cottage": "stonecottage",
     "town-church-large": "townchurch",
+    "trade-workshop.dedicated-ropewalk": "ropewalk",
+    "trade-workshop.dedicated-ropewalk-108": "ropewalk",
+    "trade-workshop.dedicated-ropewalk-180": "ropewalk",
+    "trade-workshop.dedicated-ropewalk-300": "ropewalk",
+    "permanent-town-gallows": "gallows",
+    "market-fish-table": "marketfish",
+    "market-fish-booth": "marketfish",
+    "guild-market-arcade": "guildhall",
+    "early-printing-workshop": "printing",
+    "guild-market-arcade-goods.textiles": "guildhall",
+    "guild-market-arcade-goods.leather": "guildhall",
+    "guild-market-arcade-goods.baking": "guildhall",
+    "guild-market-arcade-goods.brewing": "guildhall",
+    "guild-market-arcade-goods.victualling": "guildhall",
+    "guild-market-arcade-goods.woodworking": "guildhall",
+    "guild-market-arcade-goods.metallurgy": "guildhall",
+    "guild-market-arcade-goods.glassware-pottery": "guildhall",
+    "guild-market-arcade-goods.masonry": "guildhall",
+    "guild-market-arcade-goods.book-trades": "guildhall",
 }
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 
@@ -53,6 +72,8 @@ def build(model_id):
     common.check_version()
     module = importlib.import_module(MODELS[model_id])
     importlib.reload(module)
+    if hasattr(module, "configure"):  # one script for several models (the ropewalk's lengths)
+        module.configure(model_id)
     levels = getattr(module, "LEVELS", ("default",))
     for level in levels:
         common.reset_scene()

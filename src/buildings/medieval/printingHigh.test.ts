@@ -15,7 +15,8 @@ it("retains original Low geometry and CE defaults while registering explicit Hig
     "45fe94f3c6e522e0fb849ffae2befc046dc6487f5df69e503e120f92d623dee6"
   ];
   models.forEach((definition, i) => {
-    expect(definition.variants!.map(v => v.level)).toEqual(["low", "high"]);
+    // The Codex Low and High come first; the printing workshop adds its Blender editions after them.
+    expect(definition.variants!.slice(0, 2).map(v => v.level)).toEqual(["low", "high"]);
     expect(medievalDefinition(definition).variant).toBe(`medieval.${definition.id}@default#codex-gpt-6.1-sol`);
     const low = definition.variants![0].create();
     try {

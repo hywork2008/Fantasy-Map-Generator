@@ -1,5 +1,14 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
-import { variantId } from "@/buildings/modelVariants";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import walk54High from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk.high.json";
+import walk54Low from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk.low.json";
+import walk108High from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-108.high.json";
+import walk108Low from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-108.low.json";
+import walk180High from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-180.high.json";
+import walk180Low from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-180.low.json";
+import walk300High from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-300.high.json";
+import walk300Low from "@/buildings/blender/models/trade-workshop.dedicated-ropewalk-300.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import { ModelKit } from "./modelKit";
 import { createOpusRopewalk, OPUS_ROPEWALK } from "./opusRopewalk";
@@ -94,3 +103,31 @@ export const models: MedievalModel[] = [
     };
   })
 ];
+
+// The Blender-built ropewalks (assets-src/models/ropewalk.py, docs/plan/mv-blender-models.md §34): the boarded hemp
+// house with its hackling bench at the head, the pentice over the great wheel and the breast-board, stakes every
+// 6.6 m, yarns to the spinner at the middle stake, strands to the top and the laid rope to the traveller; one script
+// for each of the CE lengths, on the same plots and doors.
+const BLENDER_WALKS: Record<number, Record<"low" | "high", unknown>> = {
+  54: { low: walk54Low, high: walk54High },
+  108: { low: walk108Low, high: walk108High },
+  180: { low: walk180Low, high: walk180High },
+  300: { low: walk300Low, high: walk300High }
+};
+for (const length of OPUS_ROPEWALK_LENGTHS) {
+  const walk = models.find(model => model.id === opusRopewalkModelId(length))!;
+  const walkFamily = `medieval.${walk.id}`;
+  walk.variants = [
+    ...(walk.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(walkFamily, quality, OPUS, "blender"),
+      family: walkFamily,
+      author: OPUS,
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: OPUS, date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes(BLENDER_WALKS[length][quality] as BlenderModelData)
+    }))
+  ];
+}

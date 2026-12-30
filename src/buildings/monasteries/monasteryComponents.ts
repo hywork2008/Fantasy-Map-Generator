@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import medievalWellBlender from "@/buildings/blender/models/well.medieval.json";
 import type { TreeQuality } from "@/buildings/landscape/treeQuality";
 import { createLandscapeTree } from "@/buildings/landscape/trees";
 import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
-import { createMedievalWellModel } from "@/buildings/wells/medievalWell";
 import { createLowMedievalWellModel } from "@/buildings/wells/medievalWellLow";
 import type { Monastery } from "@/city-editor/generators/monasteryLayout";
 import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
@@ -423,7 +424,10 @@ export function createMonasteryWell(context: MonasteryContext, quality: "low" | 
   const k = new ModelKit("monastery-well");
   if (context.plan.well)
     k.attach(
-      quality === "low" ? createLowMedievalWellModel() : createMedievalWellModel(),
+      // The detailed cloister well is the Blender town well CE adopts (docs/plan/mv-blender-models.md §6).
+      quality === "low"
+        ? createLowMedievalWellModel()
+        : blenderModelMeshes(medievalWellBlender as unknown as BlenderModelData),
       planVertex(context.plan.well, context.elevation)
     );
   return k.finish();

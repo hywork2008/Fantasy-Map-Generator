@@ -134,7 +134,9 @@ export function monasteryPartFactories(
   if (plan.well) {
     const quality = options.wellQuality ?? "low";
     add("well", "well", () => createMonasteryWell(context, quality), quality, [
-      variantId("well.medieval", quality, DEFAULT_AUTHOR)
+      quality === "low"
+        ? variantId("well.medieval", "low", DEFAULT_AUTHOR)
+        : variantId("well.medieval", "default", "Claude Opus 5.5", "blender")
     ]);
   }
   return result;

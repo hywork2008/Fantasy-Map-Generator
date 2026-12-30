@@ -11,12 +11,12 @@ import { createTimberLadder } from "./timberLadder";
 
 const definition = models[0];
 
-it("registers an explicit Codex High while retaining the original Low and default adoption", () => {
-  expect(definition.variants!.map(variant => variant.level)).toEqual(["low", "high"]);
+it("registers an explicit Codex High beside the original Low; CE adopts the Blender gallows", () => {
+  expect(definition.variants!.slice(0, 2).map(variant => variant.level)).toEqual(["low", "high"]);
   const high = definition.variants![1];
   expect(high.author).toBe("Codex GPT-6.1 Sol");
-  expect(adoptedVariant(high.family, "high").id).toBe(high.id);
-  expect(medievalDefinition(definition).variant).toContain("@default#codex-gpt-6.1-sol");
+  expect(adoptedVariant(high.family, "high").id).toBe(`${high.family}@high#claude-opus-5.5~blender`);
+  expect(medievalDefinition(definition).variant).toContain("@default#claude-opus-5.5~blender");
   const low = definition.variants![0].create();
   try {
     expect(landmarkFingerprint(low.group)).toBe("43976496de21173ec0e265c0f3fc1599762eea2337af27620910c5c41d266432");

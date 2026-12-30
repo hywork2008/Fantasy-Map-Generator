@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
 import { TREE_VARIANTS, treeFamily, treeLevel } from "@/buildings/landscape/treeVariants";
+import { ENCLOSED_GUILD_TRADES } from "@/buildings/medieval/enclosedGuildTrades";
 import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
 import type { MedievalModel } from "@/buildings/medieval/modelKit";
 import { WORKHOME_TRADE_COMBINATIONS } from "@/buildings/medieval/workhomeTradeProfiles";
@@ -172,15 +173,20 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
-  // The Opus ropewalk rebuilt from the rope-makers' trade (docs/plan/opus-ropewalk.md), on the earlier plot.
-  "medieval.trade-workshop.dedicated-ropewalk": Object.fromEntries(
-    (["low", "high"] as const).map(level => [
-      level,
-      {
-        variant: `medieval.trade-workshop.dedicated-ropewalk@${level}#claude-opus-5.5`,
-        since: "2026-11-19",
-        note: "Opus hand ropewalk with hemp house, wheel, tackle-board, stakes and traveller; same 6 x 54 m plot and door"
-      }
+  // The ropewalk of every CE length, rebuilt in Blender (docs/plan/mv-blender-models.md §34) on the Opus plots.
+  ...Object.fromEntries(
+    ["", "-108", "-180", "-300"].map(length => [
+      `medieval.trade-workshop.dedicated-ropewalk${length}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.trade-workshop.dedicated-ropewalk${length}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built hand ropewalk: boarded hemp house with hackling bench, pentice over the great wheel and breast-board, stakes, yarns, top and traveller; same plot and door"
+          }
+        ])
+      )
     ])
   ),
   // The Opus shop-house (docs/plan/bv-workhome-facade-variation.md W3). A placement saved before it keeps the Codex
@@ -311,6 +317,41 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.permanent-town-gallows": Object.fromEntries(
+    (["low", "high", "default"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.permanent-town-gallows@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-30",
+        note: "Blender-built masonry gallows: three rubble pillars joined by low walls, oak beams across their heads, a ladder; empty (docs/plan/mv-blender-models.md §35)"
+      }
+    ])
+  ),
+  ...Object.fromEntries(
+    ENCLOSED_GUILD_TRADES.map(({ id: role }) => [
+      `medieval.trade-hall.guild-market-arcade.${role}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.trade-hall.guild-market-arcade.${role}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built market-side guildhall: stone arcade of pointed arches, close-studded upper hall, tiled roof, outside east stair; same doors, stair and plan (docs/plan/mv-blender-models.md §37)"
+          }
+        ])
+      )
+    ])
+  ),
+  "medieval.early-printing-workshop": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.early-printing-workshop@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-30",
+        note: "Blender-built printing workshop: framed room with open windows, common press, ink block, compositors' frames, paper bank and drying lines (docs/plan/mv-blender-models.md §39)"
+      }
+    ])
+  ),
   "medieval.village-chapel": Object.fromEntries(
     (["low", "high", "default"] as const).map(level => [
       level,
@@ -372,6 +413,21 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         since: "2026-12-29",
         note: "Blender-built stepped churchyard cross: three octagonal steps, broached socket stone, tapering octagonal shaft, knop and cross; same 2.4 m footprint (docs/plan/mv-blender-models.md §27)"
       }
+    ])
+  ),
+  ...Object.fromEntries(
+    ["market-fish-table", "market-fish-booth"].map(id => [
+      `medieval.${id}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.${id}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built fish pitch: fish on boards and stone, live and salted fish in tubs, eels, stockfish; the booth shuts with its two shutters (docs/plan/mv-blender-models.md §36)"
+          }
+        ])
+      )
     ])
   ),
   "medieval.market-grain-table": Object.fromEntries(

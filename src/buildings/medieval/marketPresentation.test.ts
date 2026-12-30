@@ -54,7 +54,8 @@ it.each(models)("$id preserves daytime models and fits its distance silhouette i
 it("closes the permanent booth with shutters and clears its goods and stock", () => {
   const model = placementDefinition("market-fish-booth", "high", "madder", { activity: "closed" })!.create();
   try {
-    expect(modelParts(model.group).map(p => p.id)).toEqual(["stall-shell"]);
+    // CE adopts the Blender booth (docs/plan/mv-blender-models.md §36): one baked mesh, no parts to list.
+    expect(modelParts(model.group)).toEqual([]);
     model.group.updateMatrixWorld(true);
     const shutter = new THREE.Raycaster(new THREE.Vector3(0.125, 1.6, 2), new THREE.Vector3(0, 0, -1), 0, 1);
     expect(shutter.intersectObjects(model.pickables).length).toBeGreaterThan(0);

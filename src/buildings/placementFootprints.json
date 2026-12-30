@@ -140,15 +140,15 @@
   "groundY": -2.3841857821338408e-8
  },
  "early-printing-workshop:high": {
-  "halfX": 4.364999771118164,
-  "halfZ": 2.8600000143051147,
+  "halfX": 4.300000190734863,
+  "halfZ": 2.870899975299835,
   "centerX": 0,
-  "centerZ": -0.8000000715255737,
+  "centerZ": -0.9999999403953552,
   "groundY": 0
  },
  "early-printing-workshop:low": {
   "halfX": 4.300000190734863,
-  "halfZ": 2.876454232779208,
+  "halfZ": 2.8812999725341797,
   "centerX": 0,
   "centerZ": -1,
   "groundY": 0
@@ -246,31 +246,31 @@
  },
  "market-fish-booth:high": {
   "halfX": 2.009999990463257,
-  "halfZ": 1.623834490776062,
+  "halfZ": 1.6238500475883484,
   "centerX": -0.009999990463256836,
-  "centerZ": 0,
-  "groundY": -1.2665986315330002e-10
+  "centerZ": 0.000050008296966552734,
+  "groundY": 0
  },
  "market-fish-booth:low": {
   "halfX": 2.009999990463257,
-  "halfZ": 1.623834490776062,
+  "halfZ": 1.6238500475883484,
   "centerX": -0.009999990463256836,
-  "centerZ": 0,
-  "groundY": -1.2665986315330002e-10
+  "centerZ": 0.000050008296966552734,
+  "groundY": 0
  },
  "market-fish-table:high": {
   "halfX": 1.7950000166893005,
-  "halfZ": 1.2363749742507935,
+  "halfZ": 1.2364000082015991,
   "centerX": -0.020000040531158447,
-  "centerZ": 0.22612500190734863,
-  "groundY": -1.2665986315330002e-10
+  "centerZ": 0.22609996795654297,
+  "groundY": 0
  },
  "market-fish-table:low": {
   "halfX": 1.7950000166893005,
-  "halfZ": 1.2363749742507935,
+  "halfZ": 1.2364000082015991,
   "centerX": -0.020000040531158447,
-  "centerZ": 0.22612500190734863,
-  "groundY": -1.2665986315330002e-10
+  "centerZ": 0.22609996795654297,
+  "groundY": 0
  },
  "market-goods-booth:high": {
   "halfX": 2.299999952316284,
@@ -554,142 +554,142 @@
  },
  "trade-hall.guild-market-arcade.baking:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.baking:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.book-trades:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.book-trades:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.brewing:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.brewing:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.glassware-pottery:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.glassware-pottery:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.leather:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.leather:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.masonry:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.masonry:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.metallurgy:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.metallurgy:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.textiles:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.textiles:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.victualling:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.victualling:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.woodworking:high": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3810999393463135,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.5288999080657959,
   "groundY": 0
  },
  "trade-hall.guild-market-arcade.woodworking:low": {
   "halfX": 8.542500019073486,
-  "halfZ": 4.384999871253967,
+  "halfZ": 4.3850998878479,
   "centerX": 0.6775002479553223,
-  "centerZ": 0.5249999761581421,
+  "centerZ": 0.524899959564209,
   "groundY": 0
  },
  "trade-workhome.workhome-narrow.skeleton:high": {

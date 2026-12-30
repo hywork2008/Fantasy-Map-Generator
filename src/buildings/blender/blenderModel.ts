@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
@@ -58,6 +59,37 @@ export function blenderModelMeshes(data: BlenderModelData, options: BlenderModel
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.name = data.id;
+  group.add(mesh);
+  return {
+    group,
+    pickables: [mesh],
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+    }
+  };
+}
+
+/**
+ * Several Blender models drawn as one vertex-coloured mesh, owned by the caller: a building and the small model of
+ * what stands in it (the goods of a trade), built and baked apart so one building serves every trade.
+ */
+export function blenderModelsMerged(
+  parts: readonly BlenderModelData[],
+  options: BlenderModelOptions = {}
+): CityStructureMeshes {
+  const pieces = parts.map(data => blenderModelGeometry(data, options));
+  const geometry = mergeGeometries(pieces)!;
+  for (const piece of pieces) piece.dispose();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = parts[0].id;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const group = new THREE.Group();
+  group.name = parts[0].id;
   group.add(mesh);
   return {
     group,

@@ -39,12 +39,14 @@ it.each(["low", "standard", "high"] as const)(
       const treeLevel = quality === "standard" ? "medium" : quality;
       const wellLevel = quality === "high" ? "default" : "low";
       expect(merged.group.userData.modelVariants).toContain(`tree.garden-parkland@${treeLevel}#codex-gpt-6.1-sol`);
-      expect(merged.group.userData.modelVariants).toContain(`well.medieval@${wellLevel}#codex-gpt-6.1-sol`);
+      expect(merged.group.userData.modelVariants).toContain(
+        wellLevel === "low" ? "well.medieval@low#codex-gpt-6.1-sol" : "well.medieval@default#claude-opus-5.5~blender"
+      );
       for (const part of modelParts(merged.group)) {
         if (part.role === "vegetation") expect(part.quality).toBe(treeLevel);
         if (part.role === "well") {
           expect(part.quality).toBe(wellLevel);
-          expect(part.triangles).toBe(quality === "high" ? 11284 : 632);
+          expect(part.triangles).toBe(quality === "high" ? 5746 : 632);
         }
       }
       expect(merged.pickables).toHaveLength(1);
