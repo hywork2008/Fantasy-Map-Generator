@@ -267,6 +267,21 @@ function localHeatingFuels(
  * (docs/plan/town-household-reserve.md); 0 where the market sells no fuel.
  */
 export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): number {
+  return fuelCostAt(burg, market, (cells, cell) => cells.temp?.[cell]);
+}
+
+/** The same at the month's own temperature. */
+export function getBurgMonthlyFuelCost(burg: Burg, market: Market): number {
+  return fuelCostAt(burg, market, (cells, cell) => cells.seasonalTemp?.[cell] ?? cells.temp?.[cell]);
+}
+
+type GridCells = ReturnType<typeof getWorldContext>["grid"]["cells"];
+
+function fuelCostAt(
+  burg: Burg,
+  market: Market,
+  readTemperature: (cells: GridCells, cell: number) => number | undefined
+): number {
   const world = getWorldContext();
   const people =
     Math.max(0, burg.population ?? 0) * Math.max(1, world.populationRate ?? 1) * Math.max(0, world.urbanization ?? 1);
@@ -274,8 +289,8 @@ export function getBurgAverageMonthlyFuelCost(burg: Burg, market: Market): numbe
   const wood = getGoods().find(good => good.name === "Wood" && isGoodEnabled(good));
   const fuel = localHeatingFuels(market, wood, getPeatGood())[0];
   if (!fuel || !(fuel.price > 0)) return 0;
-  const annualMean = world.grid.cells.temp?.[world.pack.cells.g[burg.cell]];
-  const temperature = Number.isFinite(annualMean) ? (annualMean as number) : COMFORT_TEMPERATURE_C;
+  const temperatureC = readTemperature(world.grid.cells, world.pack.cells.g[burg.cell]);
+  const temperature = Number.isFinite(temperatureC) ? (temperatureC as number) : COMFORT_TEMPERATURE_C;
   const units = (people / PEOPLE_PER_HEATING_MARKET_LOT) * getFuelPerLot(market.heatingLedger, temperature);
   return (units * fuel.price) / fuel.heatPerUnit;
 }

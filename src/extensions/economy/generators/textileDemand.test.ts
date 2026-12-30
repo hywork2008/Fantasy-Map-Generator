@@ -14,6 +14,7 @@ import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCa
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { getBurgMonthlyFoodBill } from "./burgFoodNeed";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { GuildChapters } from "./guildChapters";
 import type { FoodLedger } from "./marketTypes";
@@ -323,6 +324,38 @@ describe("textile household demand", () => {
     expect(town.supplied).toBeGreaterThan(town.need);
     expect(farms.wanted).toBe(farms.need);
     expect(burg.householdTextiles!.clothes).toBeGreaterThan(1 - 1 / 24);
+  });
+
+  it("puts a town's food first, then clothes and blankets alike as far as the purse goes", () => {
+    const market = getMarkets()[0];
+    setGoods([
+      ...getGoods(),
+      { i: 6, name: "Wool Blankets", value: 20, tags: ["clothing"], unit: "lot", icon: "", color: "" },
+      { i: 7, name: "Grain", value: 1, tags: ["stapleFood"], unit: "wain", icon: "", color: "" }
+    ]);
+    market.goods[7] = { stock: 0, price: 1 };
+    const bought = (householdWealth: number) => {
+      market.goods[5] = { stock: 100, price: 20 };
+      market.goods[6] = { stock: 100, price: 20 };
+      worldContext.pack.burgs[1]!.householdTextiles = undefined;
+      setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth }]);
+      settleTextileHouseholdDemand();
+      const share = (ledger: typeof market.textileLedger) => {
+        const town = ledger!.settlementDiagnostics!.buyers.find(buyer => buyer.burgId === 1)!;
+        return town.supplied / town.need;
+      };
+      return { clothes: share(market.textileLedger), blankets: share(market.blanketLedger) };
+    };
+    const food = getBurgMonthlyFoodBill(worldContext.pack.burgs[1]!, market);
+    expect(food).toBeGreaterThan(0);
+    expect(bought(food)).toEqual({ clothes: 0, blankets: 0 });
+    const some = bought(food + 1.5);
+    expect(some.clothes).toBeGreaterThan(0.1);
+    expect(some.clothes).toBeLessThan(0.9);
+    expect(some.blankets).toBeCloseTo(some.clothes, 1);
+    const enough = bought(food + 100);
+    expect(enough.clothes).toBeCloseTo(1, 1);
+    expect(enough.blankets).toBeCloseTo(1, 1);
   });
 
   it("lets money held for wardrobes that are not on the shelf buy bedding", () => {

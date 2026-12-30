@@ -25,7 +25,6 @@ import { Production } from "../generators/production-generator";
 import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
 import { QuarryOperations } from "../generators/quarryOperations";
 import { closeSettlementPeriod, restartSettlementPeriod } from "../generators/settlementReport";
-import { clearPrepaidStapleBills } from "../generators/slaughter";
 import { SmelterOperations } from "../generators/smelterOperations";
 import { refreshStateEconomySummaries } from "../generators/stateEconomySummary";
 import { Taxes } from "../generators/taxes-generator";
@@ -58,7 +57,6 @@ export function registerProductionCommands(api: SimulationExtensionAPI): (() => 
         const settlementHost = { synchronizePlayerCommerce, requestMetallurgMaterials, compactLivestockLots };
         if (request.kind === "fastForward") {
           runFoodCalendarMonths(request, settlementHost);
-          clearPrepaidStapleBills();
           measureTickStep("production:fastForward", () =>
             applyFastForwardEconomySettlement(request.monthsElapsed, resolveFastAdvanceRates(), api.appServices.rng)
           );

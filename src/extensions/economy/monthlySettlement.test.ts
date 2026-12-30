@@ -7,7 +7,6 @@ import { MONTHLY_SETTLEMENT_STEPS, parseSettlementRequest } from "./monthlySettl
 // Changing it changes the numbers: update this list only together with a baseline comparison.
 const MONTHLY_ORDER = [
   "foodCalendar/settleMonthlyFoodConsumption",
-  "foodCalendar/recordStapleBillPaid",
   "foodCalendar/FoodProduction.generateMonthlyLedger",
   "foodCalendar/Markets.settleGrainArbitrage",
   "foodCalendar/ConstructionOperations.constrainEffectiveCapacity",

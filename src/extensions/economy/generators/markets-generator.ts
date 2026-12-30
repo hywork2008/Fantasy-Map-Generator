@@ -154,11 +154,13 @@ export class MarketsModule implements MarketNetwork {
     goodId: number,
     requestedUnits: number,
     stockShare: number,
-    payerBurgId: number
+    payerBurgId: number,
+    keep = 0
   ): number {
     return this.consumeForSmelting(marketId, goodId, requestedUnits, stockShare, "construction", {
       kind: "burg",
-      burgId: payerBurgId
+      burgId: payerBurgId,
+      keep
     });
   }
 

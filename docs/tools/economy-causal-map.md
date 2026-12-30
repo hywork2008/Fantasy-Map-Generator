@@ -80,7 +80,7 @@ flowchart LR
 
 ## 4. 誰のお金が、どの順に減るか
 
-1か月の処理は101ある。財布を動かす所だけを、`--purse` で順に出せる。
+1か月の処理は100ある。財布を動かす所だけを、`--purse` で順に出せる。
 
 ### 農家（`ruralHousehold`）
 
@@ -100,7 +100,7 @@ flowchart LR
 ### 町の家（`urbanHousehold`）と町の金庫（`burg`）
 
 - 靴・蝋燭・建材・保存食・贅沢品は、**町の金庫**が買う（`fillDemandFromMarket()`）。必要量のある品が先で、その後は食べ物などの種類ごとに、安い品から買う。
-- 主食・塩・衣服・毛布・鍋・薪は、**町の家**が買う。
+- 主食・塩・衣服・毛布・鍋・薪・肉・家の建材は、**町の家**が買う。来月の食料と薪を取り置き、残りで毛布と衣服を代金の比で買う。建材と肉は、布の代金も取り置いた後の残りから（`getTownNeedsKept()`、2026-12-31）。
 - 工房の材料と賃金も町の金庫から出る。食べ物以外の買い物は、工房の1か月分のお金を残す（`getCraftMonthlySpend()`）。
 
 ### お金が足りない時
@@ -167,13 +167,14 @@ flowchart LR
 | 番号 | 変えるもの | 動くもの | 向き・仕組み | いつ | 証拠 |
 | --- | --- | --- | --- | --- | --- |
 | T1 | `Garments`・`Wool Garments`・`Linen Garments` のどれか | ほかの2つ | 1つの衣服の必要量を分け合う。1つを作ると、ほかの作る枠が減る（`settleCalibratedProduction()`） | 同じ月 | [wool-cloth-stock](../analytics/wool-cloth-stock-20261229.md) |
-| T2 | 衣服の量か値段 | `Wool Blankets` | 衣服↑で毛布↓。同じ財布の5%の枠で、衣服が先 | 同じ月 | コード、[linen-rebalance](../analytics/linen-rebalance-20261229.md) §4 |
+| T2 | 衣服の量か値段 | `Wool Blankets` | 衣服↑で毛布↓。農家は財布の5%の枠で、衣服が先。町は食料と薪の後の残りを代金の比で分けるので、弱まった（2026-12-31） | 同じ月 | コード、[linen-rebalance](../analytics/linen-rebalance-20261229.md) §4 |
 | T3 | 布の在庫の上限 | 布の値段、`Linen` | 余りが消えると、同じ値でも値段が上がる。余っていた時に決めた値は決め直しになる | 1年 | [linen-rebalance](../analytics/linen-rebalance-20261229.md) |
 | T4 | 毛の布の使用 | `Woad`・`Madder` | ↑で↑。大青の使用は27〜120 → 805〜997袋になった | 1年 | [overstock-investigation-tasks](../plan/overstock-investigation-tasks.md) T17 |
 | T6 | 亜麻の衣服の必要量（`linenWardrobesPerAdultYear`、既定0.46） | `Flax`・`Linen`・`Linen Garments`、`Wool Blankets` | 庭の広さ（`gardenFibreSquareMetresPerPerson`、既定25）が足りる間は↑で↑、足りなくなると↓。蓄えがあるので**3年目に出る** | 3年 | [town-linen](../analytics/town-linen-20261230.md) |
-| T7 | 町に出る衣服の量 | `Wool Blankets` | ↑で、貧しい町の毛布↓。町の衣服が約25ポイント増え、毛布が11〜16ポイント減った | 同じ月 | [town-linen](../analytics/town-linen-20261230.md) §5 |
+| T7 | 町に出る衣服の量 | `Wool Blankets` | 2026-12-31 より前: ↑で、貧しい町の毛布↓。町の衣服が約25ポイント増え、毛布が11〜16ポイント減った | 同じ月 | [town-linen](../analytics/town-linen-20261230.md) §5 |
 | T8 | 町の衣服と毛布の届き | 寒さ（`coldExposure`）と町の老人・子供の死、`Wool Blankets`・衣服の町の需要 | 届き↓で、持っている割合（`householdTextiles`）が薄くなり、0.75を下回ると寒さ↑。お金が戻ると買い戻しで需要↑ | 衣服は約1年から、毛布は約3年から | [living-shortfall-p2](../analytics/living-shortfall-p2-20261230.md) |
 | T9 | 町の主食の届き | 体の蓄え（`bodyReserve`）と、寒さ・水・子供の病気の死 | 届き↓で蓄え↓、死↑。収穫7割の年の後、町の年の死亡が+7〜9% | 不足から約2か月で増え、消えた後も半年ほど残る | [living-shortfall-p3](../analytics/living-shortfall-p3-20261230.md) |
+| T10 | 町の食料・薪・布の値段 | 財布の薄い町が買う肉と建材 | ↑で↓。先に取り置くため | 同じ月 | [living-shortfall-p4](../analytics/living-shortfall-p4-20261230.md) §4 |
 | T5 | 農村の畑と干し草の仕事 | 農家が作る布 | ↑で↓。糸と布は余った日だけ | 同じ月 | コード |
 
 ### 食べ物と、お金

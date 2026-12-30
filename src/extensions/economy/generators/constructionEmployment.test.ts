@@ -46,6 +46,7 @@ function setUpWorld(
   options: { includeConcrete?: boolean; includeBrick?: boolean; populationRate?: number; cultureType?: string } = {}
 ): void {
   worldContext.populationRate = options.populationRate ?? 1000;
+  worldContext.grid = { cells: { temp: Int8Array.from([10]) } } as unknown as typeof worldContext.grid;
   worldContext.pack = {
     burgs: [
       { i: 0, removed: 1 },
@@ -73,7 +74,14 @@ function setUpWorld(
       }
     ],
     cultures: [null, { i: 1, name: "Test", type: options.cultureType ?? "Generic" }],
-    cells: { i: [0], p: [[0, 0]], h: Uint8Array.from([10]), r: Uint16Array.from([0]), routes: {} }
+    cells: {
+      i: [0],
+      g: Uint16Array.from([0]),
+      p: [[0, 0]],
+      h: Uint8Array.from([10]),
+      r: Uint16Array.from([0]),
+      routes: {}
+    }
   } as unknown as PackedGraph;
 
   const goods: Parameters<typeof setGoods>[0] = [
@@ -668,6 +676,7 @@ describe("ConstructionOperationsModule", () => {
     operation.carpenterWorkers = 100;
     operation.hasQuarryAccess = true;
 
+    creditHouseholdWealth(1, 1e6, "test");
     ConstructionOperations.produceMonth();
 
     // Concrete covers stone portion; brick is a separate channel.
