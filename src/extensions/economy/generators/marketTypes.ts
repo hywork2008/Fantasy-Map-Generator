@@ -245,7 +245,10 @@ export interface TextileLedger {
     buyers: {
       burgId: number | null;
       rural: boolean;
+      /** The steady replacement need of the month. */
       need: number;
+      /** What the buyer set out to buy: `need`, and for a town with a thin set the part it buys back (heldTextiles.ts). */
+      wanted: number;
       supplied: number;
       marketSupplied: number;
       marketPaid: number;

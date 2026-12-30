@@ -9,6 +9,7 @@ import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualHomeDemand } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
+import { getHeldTextileWant, type HeldTextileKind, settleHeldTextiles } from "./heldTextiles";
 import type { Market, TextileLedger } from "./marketTypes";
 import { setRuntimeOnly } from "./runtimeOnly";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
@@ -234,6 +235,8 @@ type TextileBuyer = {
   populationLots: number;
   budget: number;
   rural: boolean;
+  /** What the buyer wants this month over the steady need; above 1 for a town buying back a thin set. */
+  wants: Record<HeldTextileKind, number>;
   debit: (amount: number) => number;
 };
 
@@ -245,6 +248,7 @@ function getTextileBuyers(market: Market): TextileBuyer[] {
       populationLots: actualUrbanPopulation(burg) / PEOPLE_PER_TEXTILE_MARKET_LOT,
       budget: Math.floor(getHouseholdWealth(burg.i) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
       rural: false,
+      wants: { blankets: getHeldTextileWant(burg, "blankets"), clothes: getHeldTextileWant(burg, "clothes") },
       debit: amount => debitHouseholdWealth(burg.i, amount, "textile.householdBuy")
     }));
   buyers.push({
@@ -252,6 +256,7 @@ function getTextileBuyers(market: Market): TextileBuyer[] {
     populationLots: actualRuralPopulation(market.i) / PEOPLE_PER_TEXTILE_MARKET_LOT,
     budget: Math.floor(getRuralHouseholdWealth(market) * MONTHLY_HOUSEHOLD_TEXTILE_CASH_SHARE * 100) / 100,
     rural: true,
+    wants: { blankets: 1, clothes: 1 },
     debit: amount => debitRuralHouseholdWealth(market, amount, "textile.householdBuy")
   });
   return buyers.filter(buyer => buyer.populationLots > 0);
@@ -278,14 +283,20 @@ function affordableFinishedDemand(market: Market, blankets: boolean, home?: Rura
   const blanketPrice = textilePrice(market, BLANKET_NAMES);
   return getTextileBuyers(market).reduce((sum, buyer) => {
     const share = buyer.populationLots / wardrobe.populationLots;
-    const wardrobeNeed = Math.max(0, wardrobe.monthlyDemand * share - (buyer.rural ? (home?.garments ?? 0) : 0));
+    const wardrobeNeed = Math.max(
+      0,
+      wardrobe.monthlyDemand * share * buyer.wants.clothes - (buyer.rural ? (home?.garments ?? 0) : 0)
+    );
     const budget = Math.max(
       0,
       buyer.budget - (buyer.rural ? (home?.garmentSpending ?? 0) + (home?.blanketSpending ?? 0) : 0)
     );
     if (!blankets) return sum + Math.min(wardrobeNeed, budget / garmentPrice);
     const wardrobeReserve = Number.isFinite(garmentPrice) ? Math.min(budget, wardrobeNeed * garmentPrice) : 0;
-    const beddingNeed = Math.max(0, bedding!.monthlyDemand * share - (buyer.rural ? (home?.blankets ?? 0) : 0));
+    const beddingNeed = Math.max(
+      0,
+      bedding!.monthlyDemand * share * buyer.wants.blankets - (buyer.rural ? (home?.blankets ?? 0) : 0)
+    );
     return sum + Math.min(beddingNeed, Math.max(0, budget - wardrobeReserve) / blanketPrice);
   }, 0);
 }
@@ -329,8 +340,10 @@ function settleHouseholdTextiles(
         market.goods[good.i].price > 0
     )
     .sort((a, b) => market.goods[a.i].price - market.goods[b.i].price || a.i - b.i);
-  const needOf = (buyer: TextileBuyer) =>
+  const kind: HeldTextileKind = names === BLANKET_NAMES ? "blankets" : "clothes";
+  const steadyNeedOf = (buyer: TextileBuyer) =>
     profile.populationLots > 0 ? (profile.monthlyDemand * buyer.populationLots) / profile.populationLots : 0;
+  const needOf = (buyer: TextileBuyer) => steadyNeedOf(buyer) * buyer.wants[kind];
   // Linen wardrobes bought or made, by buyer; the rest of each buyer's wardrobes are the wool part.
   const linenByBuyer = new Map<TextileBuyer, number>();
   if (rural && fibre) linenByBuyer.set(rural, fibre.madeLinen);
@@ -412,13 +425,19 @@ function settleHouseholdTextiles(
       recordGoodFlow({ direction: "sink", category: "householdTextiles", goodId: good.i, units, marketId: market.i });
     }
   }
-  const unmetDemand = Math.max(0, profile.monthlyDemand - consumed);
+  // The steady need left unmet: what one town bought back beyond its own does not cover another's want.
+  const boughtBack = buyers.reduce(
+    (sum, buyer) =>
+      buyer.wants[kind] > 1 ? sum + Math.max(0, (consumptionByBuyer.get(buyer) ?? 0) - steadyNeedOf(buyer)) : sum,
+    0
+  );
+  const unmetDemand = Math.max(0, profile.monthlyDemand - (consumed - boughtBack));
   const settlementDiagnostics: NonNullable<TextileLedger["settlementDiagnostics"]> = {
     buyers: buyers.map(buyer => {
-      const need =
-        profile.populationLots > 0 ? (profile.monthlyDemand * buyer.populationLots) / profile.populationLots : 0;
+      const need = steadyNeedOf(buyer);
+      const wanted = needOf(buyer);
       const supplied = consumptionByBuyer.get(buyer) ?? 0;
-      const unmet = Math.max(0, need - supplied);
+      const unmet = Math.max(0, wanted - supplied);
       const held = buyer.priorityAllocatedBudget ?? 0;
       const priorityGap = referencePrice ? Math.min(unmet, held / referencePrice) : 0;
       const budgetGap = referencePrice
@@ -441,6 +460,7 @@ function settleHouseholdTextiles(
         burgId: buyer.burgId,
         rural: buyer.rural,
         need,
+        wanted,
         supplied,
         marketSupplied: marketUnitsByBuyer.get(buyer) ?? 0,
         marketPaid: paidByBuyer.get(buyer) ?? 0,
@@ -482,7 +502,9 @@ function textileSettlementRequest(market: Market) {
   const garmentPrice = textilePrice(market, HOUSEHOLD_GARMENT_NAMES);
   const beddingBudgets = buyers.map(buyer => {
     const wardrobeNeed =
-      wardrobe.populationLots > 0 ? (wardrobe.monthlyDemand * buyer.populationLots) / wardrobe.populationLots : 0;
+      wardrobe.populationLots > 0
+        ? ((wardrobe.monthlyDemand * buyer.populationLots) / wardrobe.populationLots) * buyer.wants.clothes
+        : 0;
     return getBeddingCashBudget(buyer.budget, wardrobeNeed, garmentPrice);
   });
   const bedding = getMarketBlanketDemandProfile(market.i);
@@ -501,10 +523,10 @@ function textileSettlementRequest(market: Market) {
   const beddingPerLot = wardrobe.populationLots > 0 ? bedding.monthlyDemand / wardrobe.populationLots : 0;
   const blanketPrice = textilePrice(market, BLANKET_NAMES);
   const wardrobeOrders = buyers.map(buyer =>
-    Math.min(wardrobePerLot * buyer.populationLots, buyer.budget / garmentPrice)
+    Math.min(wardrobePerLot * buyer.populationLots * buyer.wants.clothes, buyer.budget / garmentPrice)
   );
   const blanketOrders = buyers.map((buyer, index) =>
-    Math.min(beddingPerLot * buyer.populationLots, beddingBudgets[index] / blanketPrice)
+    Math.min(beddingPerLot * buyer.populationLots * buyer.wants.blankets, beddingBudgets[index] / blanketPrice)
   );
   const leftByTowns = (stock: number, orders: readonly number[]) =>
     Math.max(0, stock - orders.reduce((sum, units, index) => sum + (index === ruralIndex ? 0 : units), 0));
@@ -710,6 +732,23 @@ export function settleTextileHouseholdDemand(onCommissionLabor?: (burgId: number
       commission.blankets,
       commission.blanketSpending
     );
+    settleTownHeldTextiles(market);
+  }
+}
+
+/** Wears and refills what each town holds by the month just settled; a kind the catalogue lacks is left alone. */
+function settleTownHeldTextiles(market: Market): void {
+  const { burgs } = getWorldContext().pack;
+  const sold = (names: ReadonlySet<string>) => getGoods().some(good => names.has(good.name) && isGoodEnabled(good));
+  const rowsOf = (ledger: TextileLedger | undefined, names: ReadonlySet<string>) =>
+    new Map((sold(names) ? (ledger?.settlementDiagnostics?.buyers ?? []) : []).map(row => [row.burgId, row]));
+  const clothes = rowsOf(market.textileLedger, HOUSEHOLD_GARMENT_NAMES);
+  const blankets = rowsOf(market.blanketLedger, BLANKET_NAMES);
+  const month = (row: { need: number; supplied: number } | undefined) =>
+    row ? { need: row.need, bought: row.supplied } : undefined;
+  for (const burgId of new Set([...clothes.keys(), ...blankets.keys()])) {
+    const burg = burgId === null ? undefined : burgs[burgId];
+    if (burg) settleHeldTextiles(burg, { clothes: month(clothes.get(burgId)), blankets: month(blankets.get(burgId)) });
   }
 }
 
@@ -738,10 +777,7 @@ export function getGarmentProductionHeadroom(
 ): number {
   const garments = getGoods().filter(entry => HOUSEHOLD_GARMENT_NAMES.has(entry.name));
   if (!garments.length) return 0;
-  const orders = Math.min(
-    getMarketTextileDemandProfile(market.i).monthlyDemand,
-    getAffordableTextileDemand(market, false)
-  );
+  const orders = getAffordableTextileDemand(market, false);
   const linenName = linenGarmentsName();
   const woolPart = orders * (1 - marketLinenShare());
   let linen = 0;

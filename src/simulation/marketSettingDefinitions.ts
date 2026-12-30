@@ -488,6 +488,18 @@ export const MARKET_SETTING_DEFINITIONS = {
    * England (Lee 1981, by citation). docs/plan/living-shortfall-penalties.md §4, §7.1.
    */
   coldElderDeathRate: number(0.1, 0, 1, 0.01),
+  /** Months a town's households take to buy back missing bedding, on top of its wear. Model value (docs/plan/living-shortfall-penalties.md §3.2). */
+  blanketRestoreMonths: number(24, 1, 120, 1),
+  /** Months a set of clothes lasts, for what a town's households hold; the yearly need is set apart. Model value (§3.2). */
+  clothesLifetimeMonths: number(24, 1, 120, 1),
+  /** Months a town's households take to buy back missing clothes, on top of their wear. Model value (§3.2). */
+  clothesRestoreMonths: number(12, 1, 120, 1),
+  /** Share of the full set below which thin bedding or clothes make a town cold; 0 turns the harm off (§3.3). Poor households made do with straw and old clothes. */
+  heldTextileHarmShare: number(0.75, 0, 1, 0.05),
+  /** Share of a town's warmth lost with no bedding at all. Model value: no source measures bedding alone (§3.3, §4). */
+  blanketColdWeight: number(0.5, 0, 1, 0.05),
+  /** Share of a town's warmth lost with no clothes bought at all. Model value (§3.3, §4). */
+  clothesColdWeight: number(0.4, 0, 1, 0.05),
   byproductExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),
   /** `staple`: the port markets ship their Beeswax beyond their own use with the hides and tallow; `off`: they keep it. */
   beeswaxExport: mode(BYPRODUCT_EXPORT_MODES, "staple"),

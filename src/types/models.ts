@@ -466,12 +466,19 @@ export interface Burg {
    */
   foodSecurity?: number;
   /**
-   * Unheated share of the town's heating need this month (0..1), weighted by how cold the month
-   * is. Economy writes it when households cannot buy or find their fuel; host demography turns it
+   * How cold the town's people were this month (0..1): the unheated share of the heating need, joined with thin
+   * bedding and clothes (`householdTextiles`), weighted by how cold the month is. Economy writes it; host demography turns it
    * into deaths among the old and the young, and the urban health pressure into illness. Missing
    * on old saves and Economy-off maps — treat as 0. docs/plan/farm-labour-calibration.md §23.
    */
   coldExposure?: number;
+  /**
+   * The bedding and clothes the town's households hold, each a share (0..1) of the full set they need, and the
+   * population points the shares were last counted for. Economy wears and refills them each month; a thin set adds to
+   * `coldExposure`. Missing on old saves, new towns and Economy-off maps: treat the shares as 1.
+   * docs/plan/living-shortfall-penalties.md §3.2.
+   */
+  householdTextiles?: { blankets: number; clothes: number; population: number };
   /**
    * Civic discontent from 0 (quiet) to 100 (open unrest). Economy writes this each tax cycle
    * from food stress, effective tax, and war intensity, and drains it from treasury slack and

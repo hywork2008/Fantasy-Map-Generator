@@ -94,6 +94,23 @@ describe("household heating", () => {
     expect(coldWoodUse).toBeGreaterThan(warmWoodUse * 2);
   });
 
+  it("adds thin bedding and clothes to a town's cold, and nothing while enough is held", () => {
+    const coldWith = (blankets: number, clothes: number, wealth = 1_000_000) => {
+      installMarket(0, 100_000, 100_000, wealth);
+      const burg = worldContext.pack.burgs[1]!;
+      burg.householdTextiles = { blankets, clothes, population: 2 };
+      settleMonthlyHeating();
+      return burg.coldExposure;
+    };
+    expect(coldWith(1, 1)).toBe(0);
+    expect(coldWith(0.75, 0.75)).toBe(0);
+    expect(coldWith(0, 1)).toBeCloseTo(0.5, 4);
+    expect(coldWith(1, 0)).toBeCloseTo(0.4, 4);
+    expect(coldWith(0, 0)).toBeCloseTo(1 - 0.5 * 0.6, 4);
+    // No fuel at all is as cold as it gets, whatever is missing beside it.
+    expect(coldWith(0, 0, 0)).toBeCloseTo(coldWith(1, 1, 0)!, 4);
+  });
+
   it("burns rural households' own cut Wood before drawing on market stock", () => {
     installMarket(-10, 100_000, 100_000);
     settleMonthlyHeating();
