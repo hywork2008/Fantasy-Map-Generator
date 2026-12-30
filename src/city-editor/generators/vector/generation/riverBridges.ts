@@ -18,7 +18,8 @@ import { fortKeepsToItsBank } from "./castleChoice";
 import { isFerryRiver } from "./ferries";
 import { roadEndpoints } from "./roadPorts";
 import { vectorSettlementGroupOf } from "./settlementGroup";
-import { addTownDitch, isTownDitch, TOWN_MOAT_ID } from "./townMoat";
+import { addTownDitch, isTownDitch } from "./townMoat";
+import { isTownMoatId } from "./townMoatIds";
 import { TOWN_WALL_ID } from "./townWallOutlines";
 import { gateWall, wallCrossingsFit } from "./wallCrossings";
 
@@ -32,7 +33,7 @@ export function bridgeRivers(
 ): VectorCityDocument {
   const center = doc.site!.center;
   let bridgeNumber = 0;
-  for (const river of Object.values(doc.paths).filter(p => p.role === "river" && p.id !== TOWN_MOAT_ID)) {
+  for (const river of Object.values(doc.paths).filter(p => p.role === "river" && !isTownMoatId(p.id))) {
     // A bastioned town's routes bridge the river out beyond the works (P9h-4): the town still needs its own bridge.
     const fortress = !!Object.keys(doc.environment?.defenses ?? {}).length;
     if (

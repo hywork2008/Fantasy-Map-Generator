@@ -24,10 +24,10 @@ import {
   addTownMoat,
   MOAT_BERM_METERS,
   TOWN_DITCH_ID,
-  TOWN_MOAT_ID,
   TOWN_MOAT_WIDTH_METERS,
   townMoatHoldsWater
 } from "./townMoat";
+import { TOWN_MOAT_ID } from "./townMoatIds";
 import {
   INNER_WALL_ID,
   TOWN_WALL_ID,

@@ -1,3 +1,4 @@
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
@@ -12,11 +13,11 @@ import { vectorTerrainNow } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
+import { isTownMoatId, TOWN_MOAT_ID } from "./townMoatIds";
 
-export const TOWN_MOAT_ID = "auto-moat";
 /** Whether a river-role path is an artificial defensive moat (town or castle moat), not a natural river. */
 export const isMoatPath = (path: Pick<VectorPath, "id" | "role">): boolean =>
-  path.role === "river" && (path.id === TOWN_MOAT_ID || path.id.includes("moat"));
+  path.role === "river" && path.id.includes("moat");
 /** Natural river paths, excluding artificial town and castle moats. */
 export const isNaturalRiverPath = (path: Pick<VectorPath, "id" | "role">): boolean =>
   path.role === "river" && !isMoatPath(path);
@@ -26,7 +27,8 @@ export const TOWN_MOAT_WIDTH_METERS = 12,
 /**
  * A wet moat round the outer wall (P4c-2): a closed water course a berm outside the wall foot, with a straight
  * bridge wherever a road crosses it. The bridges keep to the shared skew policy through document validation; a
- * wall turned so that a road meets the moat obliquely is rejected and the next rotation tried.
+ * wall turned so that a road meets the moat obliquely is rejected and the next rotation tried. By the sea it is dug on
+ * the land side only, in a stretch from shore to shore (`landStretches`).
  */
 export function addTownMoat(
   doc: VectorCityDocument,
@@ -35,28 +37,117 @@ export function addTownMoat(
 ): VectorCityDocument {
   const { ring, offset } = moatCourse(doc, wallId),
     half = TOWN_MOAT_WIDTH_METERS / 2,
-    line = outerMoatLine(ring, offset);
-  doc.paths[TOWN_MOAT_ID] = {
-    id: TOWN_MOAT_ID,
-    revision: 0,
-    role: "river",
-    origin: "automatic",
-    editPolicy: "editable",
-    source: curveSource(line, "polyline", true),
-    width: { leftMeters: half, rightMeters: half, stations: [] }
-  };
+    line = outerMoatLine(ring, offset),
+    stretches = landStretches(line, townSea(doc), ring);
+  // The sea is all the moat there is room for.
+  if (stretches && !stretches.length) throw new Error("moat-in-sea");
+  for (const [k, points] of (stretches ?? [line]).entries()) {
+    const id = k ? `${TOWN_MOAT_ID}:${k}` : TOWN_MOAT_ID;
+    doc.paths[id] = {
+      id,
+      revision: 0,
+      role: "river",
+      origin: "automatic",
+      editPolicy: "editable",
+      source: curveSource(points, "polyline", !stretches),
+      width: { leftMeters: half, rightMeters: half, stations: [] }
+    };
+  }
   for (const road of Object.values(doc.paths).filter(p => p.role === "road"))
     bridgeTownMoat(doc, road.id, settings.wallMaterial === "wood" ? "timber" : "stone");
   return doc;
 }
 
+/** The sea and the lakes by the town: its water that is no river's. */
+const townSea = (doc: VectorCityDocument): VectorPolygon[] =>
+  (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
+const shoreDistance = (sea: VectorPolygon[], p: Point) => {
+  let best = { dist: Number.POSITIVE_INFINITY, point: p };
+  for (const polygon of sea)
+    for (const ring of [polygon.outer, ...polygon.holes]) {
+      const hit = nearestOnPolyline(p, [...ring, ring[0]]);
+      if (hit.dist < best.dist) best = hit;
+    }
+  return best;
+};
+/** The ground kept between a moat or ditch and the shore it runs beside; nearer than this, the sea does its work. */
+const SHORE_STRIP_METERS = 8,
+  /** How far the mouth of a moat reaches past the shore, so that its end lies in the water. */
+  MOUTH_METERS = 8,
+  /** A shorter piece of moat between two shores is not dug. */
+  LEAST_STRETCH_METERS = 40,
+  /** The farthest a moat is led from its line to the sea. */
+  OPENING_REACH_METERS = 40;
+/** Whether the moat's middle may run here: on land, a strip of ground clear of the shore. */
+const onLand = (sea: VectorPolygon[], p: Point): boolean =>
+  !containsRegion(sea, p) && shoreDistance(sea, p).dist >= TOWN_MOAT_WIDTH_METERS / 2 + SHORE_STRIP_METERS;
+
+/**
+ * The stretches of the moat's closed line that lie on land, each opened to the sea at both its ends by the shortest cut;
+ * undefined where the sea lies clear of all of it. `wall` is the ring the cuts keep off.
+ */
+function landStretches(line: Point[], sea: VectorPolygon[], wall: Point[]): Point[][] | undefined {
+  if (!sea.length) return undefined;
+  const corners = new Set(line),
+    walked = line.flatMap((a, i) => {
+      const steps = walkRing([a, line[(i + 1) % line.length]], 2);
+      // Out along the edge only: the walk of a two-point ring comes back.
+      return [a, ...steps.slice(1, steps.length / 2)];
+    }),
+    land = walked.map(p => onLand(sea, p)),
+    start = land.indexOf(false);
+  if (start < 0) return undefined;
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (let k = 1; k <= walked.length; k++) {
+    const i = (start + k) % walked.length;
+    if (land[i]) run.push(walked[i]);
+    else {
+      if (run.length) runs.push(run);
+      run = [];
+    }
+  }
+  const wallLine = [...wall, wall[0]];
+  /** The run from its first point that reaches the sea clear of the wall, with that mouth before it. */
+  const opened = (points: Point[]): Point[] | undefined => {
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i],
+        { point: shore, dist } = shoreDistance(sea, p),
+        way: Point = [(shore[0] - p[0]) / dist, (shore[1] - p[1]) / dist],
+        mouth: Point = [shore[0] + way[0] * MOUTH_METERS, shore[1] + way[1] * MOUTH_METERS];
+      if (dist > OPENING_REACH_METERS) return undefined;
+      const clear = [0, 0.25, 0.5, 0.75, 1].every(
+        t =>
+          nearestOnPolyline([p[0] + (mouth[0] - p[0]) * t, p[1] + (mouth[1] - p[1]) * t], wallLine).dist >
+          TOWN_MOAT_WIDTH_METERS / 2 + MOAT_BERM_METERS / 2
+      );
+      if (clear && containsRegion(sea, mouth)) return [mouth, ...points.slice(i)];
+    }
+    return undefined;
+  };
+  return runs.flatMap(points => {
+    const from = opened(points),
+      both = from && opened(from.slice(1).reverse());
+    if (!from || !both) return [];
+    const whole = [from[0], ...both.reverse()],
+      last = whole.length - 1,
+      // Its own corners and ends only: a bridge stands on one straight piece of road and moat.
+      kept = whole.filter(
+        (p, i) =>
+          i < 2 || i > last - 2 || (corners.has(p) && distance(p, whole[1]) > 1 && distance(p, whole[last - 1]) > 1)
+      ),
+      length = kept.slice(1).reduce((n, p, i) => n + distance(kept[i], p), 0);
+    return length < LEAST_STRETCH_METERS ? [] : [kept];
+  });
+}
+
 /** A straight bridge wherever the road crosses the town moat; throws where the road bends over it. */
 export function bridgeTownMoat(doc: VectorCityDocument, roadId: string, structure: "stone" | "timber"): void {
-  const moat = doc.paths[TOWN_MOAT_ID],
+  const moats = Object.values(doc.paths).filter(p => isTownMoatId(p.id)),
     road = doc.paths[roadId],
     half = TOWN_MOAT_WIDTH_METERS / 2;
   let number = 0;
-  for (const hit of pathIntersections(moat, road)) {
+  for (const { moat, hit } of moats.flatMap(moat => pathIntersections(moat, road).map(hit => ({ moat, hit })))) {
     const segment = road.source.kind === "curve" ? road.source.segments.find(s => s.id === hit.b.segmentId) : undefined;
     if (segment?.kind !== "line") throw new Error("moat-bridge");
     const tangent = unit(evaluateAnchor(moat, hit.a, true)),
@@ -113,17 +204,34 @@ function walkRing(ring: Point[], step: number): Point[] {
   });
 }
 
+/** The open line walked every `step` metres. */
+const walkLine = (line: Point[], step: number): Point[] =>
+  line.flatMap((b, i) => {
+    if (!i) return [b];
+    const a = line[i - 1],
+      n = Math.max(1, Math.ceil(distance(a, b) / step));
+    return Array.from(
+      { length: n },
+      (_, k): Point => [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]
+    );
+  });
+
 /** Whether the moat round `wallId` can hold water: its ground nearly level, and near the water of a river it meets. */
 export function townMoatHoldsWater(doc: VectorCityDocument, wallId: string): boolean {
   if (!doc.environment?.relief?.parts.length) return true;
   const { ring, offset } = moatCourse(doc, wallId),
-    line = walkRing(outerMoatLine(ring, offset), DRY_DITCH.stepMeters),
+    course = outerMoatLine(ring, offset),
+    line = (
+      landStretches(course, townSea(doc), ring)?.map(s => walkLine(s.slice(1, -1), DRY_DITCH.stepMeters)) ?? [
+        walkRing(course, DRY_DITCH.stepMeters)
+      ]
+    ).flat(),
     natural = reliefHeightFunction(doc.environment.relief),
     { waterAt } = vectorTerrainNow(doc),
     // The moat's water is cut to its line's lowest ground.
     grounds = line.map(natural),
     low = Math.min(...grounds);
-  if (Math.max(...grounds) - low > WET_MOAT_MAX_FALL_METERS) return false;
+  if (!line.length || Math.max(...grounds) - low > WET_MOAT_MAX_FALL_METERS) return false;
   return line.every(p => {
     const water = waterAt(p);
     return water === null || Math.abs(water - low) <= WET_MOAT_MAX_FALL_METERS;
@@ -146,10 +254,13 @@ export function addTownDitch(doc: VectorCityDocument, wallId: string): VectorCit
         clear:
           Math.max(p.width.leftMeters, p.width.rightMeters) + (p.role === "river" ? half : DRY_DITCH.causewayMeters)
       })),
-    sea = (doc.site?.water ?? []).flatMap(w => w.polygons),
+    // The rivers' courses are cleared above; the sea keeps a strip of ground before the ditch.
+    rivers = (doc.site?.water ?? []).filter(w => w.riverPathId).flatMap(w => w.polygons),
+    sea = townSea(doc),
     open = line.map(
       p =>
-        !containsRegion(sea, p) &&
+        !containsRegion(rivers, p) &&
+        onLand(sea, p) &&
         !courses.some(c => c.line.slice(1).some((b, i) => distanceToSegment(p, c.line[i], b) < c.clear))
     ),
     start = Math.max(0, open.indexOf(false)),

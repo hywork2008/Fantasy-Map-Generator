@@ -5,6 +5,7 @@ import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/genera
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
 import { waterGateWorks } from "@/city-editor/generators/vector/generation/riverDefence";
 import { ditchBand, isTownDitch } from "@/city-editor/generators/vector/generation/townMoat";
+import { isTownMoatId } from "@/city-editor/generators/vector/generation/townMoatIds";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { gateOpening, junctionSurface, unit } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
@@ -167,7 +168,14 @@ export function vectorRenderData(
               .map(g => ({ outer: gateOpening(doc, g), holes: [] })),
             "difference"
           )
-        : [pathSurface(p)];
+        : isTownMoatId(p.id)
+          ? // Its mouths reach into the sea, whose water at the same level is already drawn there.
+            regionBoolean(
+              [pathSurface(p)],
+              doc.site?.water.flatMap(w => (w.riverPathId ? [] : w.polygons)) ?? [],
+              "difference"
+            )
+          : [pathSurface(p)];
     add({
       id: p.id,
       kind: p.role,

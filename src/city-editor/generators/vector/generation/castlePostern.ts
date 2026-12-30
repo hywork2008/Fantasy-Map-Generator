@@ -19,7 +19,8 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { CASTLE_FEATURE_ID, CASTLE_POSTERN_ID } from "./castleIds";
-import { addTownDitch, bridgeTownMoat, isTownDitch, TOWN_MOAT_ID } from "./townMoat";
+import { addTownDitch, bridgeTownMoat, isTownDitch } from "./townMoat";
+import { isTownMoatId, TOWN_MOAT_ID } from "./townMoatIds";
 import { TOWN_WALL_ID } from "./townWallOutlines";
 import { gateWall } from "./wallCrossings";
 
@@ -95,7 +96,7 @@ export function raiseCastlePostern(
       ...allVectorWater({
         ...doc,
         paths: Object.fromEntries(
-          Object.entries(doc.paths).filter(([id]) => id !== TOWN_MOAT_ID && !feature.pathIds.includes(id))
+          Object.entries(doc.paths).filter(([id]) => !isTownMoatId(id) && !feature.pathIds.includes(id))
         )
       }),
       ...featureReservations({
