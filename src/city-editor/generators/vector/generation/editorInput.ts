@@ -334,19 +334,51 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // synthesized again on a larger frame until its dry land holds the CE perimeter lots it needs (P5a).
   if (descriptor && !settings.descriptor && settings.population && input.lotOccupancy !== undefined) {
     const dwellings = getUrbanDwellings(settings.population.targetPopulation),
+      // A walled town holds its works, its castle and its religious houses as well as its houses, as on the plain site
+      // and an FMG one (docs/plan/ce-meshless-walled-city-medieval-fixes.md D6): without their land its wall was
+      // drawn too tight, and its people spilled beyond it.
+      holdsAll = wall.wall !== "none" && !compound,
+      facilityM2 = holdsAll
+        ? (vectorFacilityLand(
+            housed(settings.population.targetPopulation),
+            period,
+            vectorFeature(settings, "port"),
+            settings.facilityLayout,
+            vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+            economyHorseMills(undefined),
+            mining
+          ).coreM2 /
+            wallShare()) *
+          burgageLandFactor(settings, "facility")
+        : 0,
+      religiousM2 = holdsAll
+        ? facilityMonasteryKinds(
+            monasteryKindsFor(undefined, period, true).slice(0, monasteryCountFor(dwellings, period)),
+            requestedFacilityCounts(settings)
+          ).filter(kind => kind !== "abbey").length *
+          MONASTERY_BLOCK_M2 *
+          CIVIC_LAND_FACTOR
+        : 0,
+      castleLand = (radius: number) => {
+        if (!holdsAll || !wall.castle) return 0;
+        const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
+          glacis = castleGlacisWidth(side, expectedBastionedCastle({ ...wall, seed }, period, undefined));
+        return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
+      },
       need =
         Math.PI *
-        fitBastions(
-          () =>
+        fitBastions(() => {
+          const housing =
             walledScale(dwellings) *
             meshlessCityRadius(
               dwellings,
               expectedVectorHouseStoreys(period, settings, undefined),
               input.lotOccupancy!,
-              civicM2(),
+              civicM2() + religiousM2,
               burgageLandFactor(settings)
-            )
-        ) **
+            );
+          return Math.sqrt(housing ** 2 + (facilityM2 + castleLand(housing)) / Math.PI);
+        }) **
           2;
     let scale = 1;
     for (let attempt = 0; attempt < 3; attempt++) {

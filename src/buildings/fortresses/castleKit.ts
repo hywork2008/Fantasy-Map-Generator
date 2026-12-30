@@ -87,6 +87,8 @@ export interface KitGate {
   /** Direction of the wall at the gate (radians in the ground plane). */
   wallAngle: number;
   widthMeters: number;
+  /** A low door in the wall alone, with no gatehouse over it. */
+  postern?: boolean;
   /** The wall's height and thickness there. */
   wallHeightMeters: number;
   wallThicknessMeters: number;
@@ -314,8 +316,10 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
     let from = 0;
     const pieces: [number, number][] = [];
     for (const { g, s } of cuts) {
-      pieces.push([from, s - g.widthMeters / 2]);
-      from = s + g.widthMeters / 2;
+      // Every stretch runs on half a thickness: a gatehouse's piers hide that, a postern's doorway must stay clear of it.
+      const half = g.widthMeters / 2 + (g.postern ? wall.thicknessMeters / 2 : 0);
+      pieces.push([from, s - half]);
+      from = s + half;
     }
     pieces.push([from, length]);
     for (const [s0, s1] of pieces) {
@@ -351,6 +355,7 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
 
 /** A gate tower over the passage: piers either side and the room over the arch, a storey above the wall. */
 function gatePart(kit: ModelKit, gate: KitGate) {
+  if (gate.postern) return posternPart(kit, gate);
   const surface = surfaceOf(gate.material),
     depth = gate.wallThicknessMeters + 3,
     pier = 2.2,
@@ -392,6 +397,28 @@ function gatePart(kit: ModelKit, gate: KitGate) {
         half = gate.widthMeters / 2 + pier;
       merlons(kit, [p[0] - ux * half, p[1] - uz * half], [p[0] + ux * half, p[1] + uz * half], 0, height, surface);
     }
+}
+
+const POSTERN_DOOR_METERS = 2.4;
+/** A postern: the wall closed again over a low doorway, its door set in the thickness, the parapet running on above. */
+function posternPart(kit: ModelKit, gate: KitGate) {
+  const surface = surfaceOf(gate.material),
+    ux = Math.cos(gate.wallAngle),
+    uz = Math.sin(gate.wallAngle),
+    end = (s: number): KitPoint => [gate.at[0] + ux * s, gate.at[1] + uz * s],
+    a = end(-gate.widthMeters / 2),
+    b = end(gate.widthMeters / 2),
+    // The parapet left out over the doorway and the stretches' ends beside it.
+    open = (gate.widthMeters + gate.wallThicknessMeters) / 2,
+    p = end(-open),
+    q = end(open),
+    rise = gate.wallHeightMeters - POSTERN_DOOR_METERS;
+  strip(kit, "postern-wall", a, b, gate.wallThicknessMeters, POSTERN_DOOR_METERS, rise, surface);
+  strip(kit, "postern-door", a, b, 0.2, 0, POSTERN_DOOR_METERS, "oak");
+  for (const side of [-1, 1]) {
+    const o = (side * (gate.wallThicknessMeters - MERLON.depth)) / 2;
+    merlons(kit, [p[0] - uz * o, p[1] + ux * o], [q[0] - uz * o, q[1] + ux * o], 0, gate.wallHeightMeters, surface);
+  }
 }
 
 function towerPart(kit: ModelKit, tower: KitTower) {

@@ -55,14 +55,14 @@ describe("castlePlacementMode and castle site terrain", () => {
     expect(counts["outer-wall"]).toBeGreaterThan(counts.straddling);
     expect(counts.straddling).toBeGreaterThan(counts.interior);
 
-    // A prominent natural hill outside the wall still takes priority on auto (castle overhaul C7 & §6.3).
+    // A prominent natural hill outside does not draw the castle away from a town wall.
     expect(
       resolveCastlePlacementMode(
         doc,
         { seed: "hill-walled", wall: "organic", castle: { position: "auto", size: "auto" } },
         { hasWall: true, hasNaturalDetachedHill: true }
       )
-    ).toBe("detached");
+    ).not.toBe("detached");
 
     // Unwalled towns with a natural hill still pick detached.
     expect(

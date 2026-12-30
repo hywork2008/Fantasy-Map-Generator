@@ -65,8 +65,12 @@ export function motteBridge(plan: FortressPlan): { from: Point; to: Point } | un
   };
 }
 
+const POSTERN_DOOR_WIDTH_METERS = 1.6;
+
 export interface CastleAssemblyOptions {
   id: string;
+  /** Where the castle's postern opens on the town wall's line. */
+  posternPoint?: Point;
   /** Plan point to the kit's ground plane. */
   toGround: (p: Point) => KitPoint;
   /** The castle's own curtain where it is not the whole ring (a castle on the town wall: its town side alone). */
@@ -427,6 +431,29 @@ export function castleAssemblyInput(
       ...(stretchSkirts[gateIndex] > 0 ? { skirtMeters: stretchSkirts[gateIndex] } : {})
     }
   ];
+  // The postern of a castle on the town wall, on its field side.
+  const postern = options.posternPoint;
+  if (postern) {
+    const near = line
+        .map((a, i) => {
+          const b = line[(i + 1) % line.length],
+            at = nearestOnSegment(postern, a, b);
+          return { i, at, d: distance(at, postern) };
+        })
+        .sort((p, q) => p.d - q.d)[0],
+      a = g(line[near.i]),
+      b = g(line[(near.i + 1) % line.length]);
+    gates.push({
+      at: g(near.at),
+      wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+      widthMeters: POSTERN_DOOR_WIDTH_METERS,
+      postern: true,
+      wallHeightMeters: curtainHeight,
+      wallThicknessMeters: thickness,
+      material,
+      ...(levelAt?.(near.at) ? { baseMeters: levelAt(near.at) } : {})
+    });
+  }
   // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
   const wardGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate;
   if (inner && wardGate) {

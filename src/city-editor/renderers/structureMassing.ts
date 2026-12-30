@@ -837,7 +837,14 @@ export function gateMassesAt(
   );
 }
 
-/** A water gate's two bank towers, overhead arch span, and lowered portcullis grate across a river opening. */
+/** A river cargo boat's height over the water, with a little to spare: the least headroom under a water gate's arch. */
+const WATER_GATE_HEADROOM_METERS = 4.2;
+const WATER_GATE_PIER_METERS = 1.6;
+
+/**
+ * A water gate: two bank towers, and between them an arch with a grate, on piers where the river is wide, or, over deep
+ * water, a floating chain alone (docs/plan/ce-meshless-walled-city-medieval-fixes.md D3).
+ */
 export function waterGateMassesAt(
   out: StructureMassing[],
   gate: {
@@ -851,54 +858,73 @@ export function waterGateMassesAt(
     wallWidth: number;
     wallHeight: number;
     opening: number;
+    /** The river's surface over the gate's floor. */
+    waterMeters: number;
+    works: { kind: "arch" | "chain"; raised: boolean };
+    /** The widest span between two piers. */
+    maxSpanMeters: number;
   }
 ): void {
-  const { material, wallHeight, opening } = gate;
+  const { material, wallHeight, opening, waterMeters: water, works } = gate;
   const side = gate.wallWidth * GATE_TOWER_SCALE;
   const along = gate.tangent;
   const across = gate.inward;
   const half = opening / 2;
-  const left: Point = [gate.point[0] - along[0] * half, gate.point[1] - along[1] * half];
-  const right: Point = [gate.point[0] + along[0] * half, gate.point[1] + along[1] * half];
-  for (const sign of [-1, 1]) {
-    const center: Point = [
-      gate.point[0] + along[0] * sign * (half + side / 2),
-      gate.point[1] + along[1] * sign * (half + side / 2)
-    ];
+  const at = (s: number): Point => [gate.point[0] + along[0] * s, gate.point[1] + along[1] * s];
+  const line = [at(-half), at(half)];
+  for (const sign of [-1, 1])
     pushFootprint(out, {
       id: `gate:${gate.gateId}:flank:${sign < 0 ? 0 : 1}`,
       kind: "gate",
       material,
-      ring: square(center, along, across, side),
+      ring: square(at(sign * (half + side / 2)), along, across, side),
       height: wallHeight + 2.5,
       roof: "pyramid"
     });
+  const span = (id: string, part: { material: StructureMaterial; width: number; height: number; base: number }) =>
+    out.push(
+      blank({
+        id: `gate:${gate.gateId}:${id}`,
+        kind: "gate",
+        material: part.material,
+        centerline: line,
+        widthMeters: part.width,
+        heightMeters: part.height,
+        baseElevationMeters: part.base,
+        roof: "none"
+      })
+    );
+  if (works.kind === "chain") {
+    span("chain", { material: "wood", width: 0.6, height: 0.5, base: water });
+    return;
   }
-  const clearance = Math.min(wallHeight * 0.45, 3.0);
-  out.push(
-    blank({
-      id: `gate:${gate.gateId}:lintel`,
-      kind: "gate",
-      material,
-      centerline: [left, right],
-      widthMeters: gate.wallWidth,
-      heightMeters: Math.max(1.2, wallHeight - clearance),
-      baseElevationMeters: clearance,
-      roof: "none"
-    })
-  );
-  out.push(
-    blank({
-      id: `gate:${gate.gateId}:grate`,
-      kind: "gate",
-      material: "wood",
-      centerline: [left, right],
-      widthMeters: Math.min(0.6, gate.wallWidth * 0.35),
-      heightMeters: Math.max(0.8, clearance - 0.2),
-      baseElevationMeters: 0.2,
-      roof: "none"
-    })
-  );
+  const arch = water + WATER_GATE_HEADROOM_METERS;
+  span("lintel", { material, width: gate.wallWidth, height: Math.max(1.5, wallHeight - arch), base: arch });
+  // Drawn up into the arch while boats pass to the quays within the walls, else let down to the water.
+  const grate = works.raised ? arch - 0.8 : water - 0.5;
+  span("grate", {
+    material: "wood",
+    width: Math.min(0.6, gate.wallWidth * 0.35),
+    height: arch - grate,
+    base: grate
+  });
+  const spans = Math.ceil(opening / gate.maxSpanMeters);
+  for (let i = 1; i < spans; i++)
+    out.push(
+      blank({
+        id: `gate:${gate.gateId}:pier:${i}`,
+        kind: "gate",
+        material,
+        centerline: [-1, 1].map((k): Point => {
+          const p = at(-half + (opening * i) / spans);
+          return [p[0] + (across[0] * k * gate.wallWidth) / 2, p[1] + (across[1] * k * gate.wallWidth) / 2];
+        }),
+        widthMeters: WATER_GATE_PIER_METERS,
+        heightMeters: arch - water + 2,
+        baseElevationMeters: water - 2,
+        roof: "none"
+      })
+    );
 }
 
 function addBridges(document: CityDocument, out: StructureMassing[]): void {

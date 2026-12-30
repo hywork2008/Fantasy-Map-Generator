@@ -92,6 +92,8 @@ export type CastlePlacementMode =
 
 ## 5. 自動選択（`auto`）の重みと条件分岐
 
+> 2026-12-30の変更: 市壁のある町では、自動で `detached` を選ばない（高所がある時も）。[ce-meshless-walled-city-medieval-fixes.md](ce-meshless-walled-city-medieval-fixes.md) D2。
+
 `placementMode === "auto"` のとき、以下の条件と重みで配置パターンを決定する（決定論的 PRNG `makeRng("${settings.seed}:castle:placementMode")` を使用）。
 
 ### 5.1 市壁が無い都市（`wall === "none"`）

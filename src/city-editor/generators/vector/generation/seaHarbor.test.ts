@@ -71,10 +71,9 @@ describe("generated sea harbour (feature parity P5b)", () => {
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 
-  // Late medieval and walled. c0-1: the furthest-downstream bank lies where the wall meets the river, out of the
-  // streets' reach, and the next reach up the river takes the quays. c0-3: the bank curves past the pier, and the
+  // Late medieval and walled. c0-7: the wall is open on the river, its quays on the town's own bank. c0-3: the bank curves past the pier, and the
   // barge moves out from it.
-  it.each(["c0-1", "c0-3"])("raises a river port with a barge floating under the land on a walled town (%s)", seed => {
+  it.each(["c0-7", "c0-3"])("raises a river port with a barge floating under the land on a walled town (%s)", seed => {
     const settings = {
       ...defaultGenerationSettings(),
       population: defaultPopulationSettings(5000),

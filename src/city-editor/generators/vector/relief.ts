@@ -392,6 +392,27 @@ export function heldRoadLevel(earthworks: readonly VectorEarthwork[], point: Poi
 
 const DITCH_BOUNDS = new WeakMap<object, [number, number, number, number]>();
 
+/** The distance to a ditch's line, and its floor's level at the nearest point of it. */
+function ditchFloorAt(e: Extract<VectorEarthwork, { kind: "ditch" }>, point: Point): { d: number; bed: number } {
+  const floors = e.floorsMeters;
+  if (!floors) return { d: distanceToLine(point, e.line, e.closed), bed: e.floorMeters };
+  let best = Infinity,
+    bed = e.floorMeters;
+  for (let i = 0; i < e.line.length - (e.closed ? 0 : 1); i++) {
+    const j = (i + 1) % e.line.length,
+      [ax, ay] = e.line[i],
+      dx = e.line[j][0] - ax,
+      dy = e.line[j][1] - ay,
+      lengthSq = dx * dx + dy * dy,
+      t = lengthSq ? Math.max(0, Math.min(1, ((point[0] - ax) * dx + (point[1] - ay) * dy) / lengthSq)) : 0,
+      d = Math.hypot(point[0] - ax - dx * t, point[1] - ay - dy * t);
+    if (d >= best) continue;
+    best = d;
+    bed = floors[i] + (floors[j] - floors[i]) * t;
+  }
+  return { d: best, bed };
+}
+
 /** A ditch's line's box grown by half its width. */
 function ditchBounds(e: Extract<VectorEarthwork, { kind: "ditch" }>): [number, number, number, number] {
   let box = DITCH_BOUNDS.get(e);
@@ -452,12 +473,11 @@ export function earthworkHeight(earthworks: readonly VectorEarthwork[], natural:
       // Past its lip's box the ditch leaves the ground alone (a castle's neck ditches are many and long).
       const box = ditchBounds(e);
       if (point[0] < box[0] || point[1] < box[1] || point[0] > box[2] || point[1] > box[3]) continue;
-      const d = distanceToLine(point, e.line, e.closed),
-        lip = e.widthMeters / 2,
-        floor = e.floorWidthMeters / 2;
+      const lip = e.widthMeters / 2,
+        floor = e.floorWidthMeters / 2,
+        { d, bed } = ditchFloorAt(e, point);
       if (d >= lip) continue;
-      const level =
-        d <= floor ? e.floorMeters : e.floorMeters + (height - e.floorMeters) * ((d - floor) / (lip - floor));
+      const level = d <= floor ? bed : bed + (height - bed) * ((d - floor) / (lip - floor));
       height = Math.min(height, level);
     }
   return height;

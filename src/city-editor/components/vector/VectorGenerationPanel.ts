@@ -18,6 +18,7 @@ import {
   DEFAULT_VECTOR_FRAME_LIMIT,
   type VectorEditorGenerationInput
 } from "@/city-editor/generators/vector/generation/editorInput";
+import { vectorGroupPlotFabric } from "@/city-editor/generators/vector/generation/handoffSettings";
 import {
   siteDisk,
   syntheticVectorInput,
@@ -672,7 +673,31 @@ export function createVectorGenerationPanel(
     }
   };
   showGroup(false);
-  for (const control of [plotFabric, settlementGroup]) scope.listen(control, "change", () => showGroup(true));
+  // Choosing City gives a walled medieval city its plots with yards, unless a pattern was picked by hand.
+  let pickedFabric = false,
+    fabricBefore: string | undefined;
+  scope.listen(plotFabric, "change", () => {
+    pickedFabric = true;
+    showGroup(true);
+  });
+  scope.listen(settlementGroup, "change", () => {
+    const own =
+      editorInput && !pickedFabric
+        ? vectorGroupPlotFabric({
+            ...editorInput.settings,
+            settlementGroup: settlementGroup.value as SettlementGroup
+          })
+        : undefined;
+    if (own) {
+      fabricBefore ??= plotFabric.value;
+      plotFabric.value = own;
+    } else if (fabricBefore !== undefined && !pickedFabric) {
+      plotFabric.value = fabricBefore;
+      fabricBefore = undefined;
+    }
+    showBlockScale();
+    showGroup(true);
+  });
   scope.listen(population, "change", () => showGroup(false));
   // Stage timings of the last generation, always kept: shown here and logged to the developer console.
   const timingBox = document.createElement("details"),

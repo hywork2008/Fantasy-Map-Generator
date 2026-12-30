@@ -26,6 +26,7 @@ import {
   isWallIntegratedPlacement,
   resolveCastlePlacementMode
 } from "./castlePlacementMode";
+import { raiseCastlePostern } from "./castlePostern";
 import { vectorCastleProfile } from "./castleProfile";
 import { castleSiteToAvoid, reserveVectorCastle } from "./castleSite";
 import { connectVectorCivicCentre } from "./civic";
@@ -274,7 +275,9 @@ function skeleton(
   let wallTown: Point[] | undefined;
   let deferredInner: DeferredInnerWall | undefined;
   const hasWall = settings.wall !== "none" || Object.values(doc.paths).some(p => p.role === "wall");
+  // Read only without a town wall: searching the hills round a walled town would be for nothing.
   const hasNaturalDetachedHill =
+    !hasWall &&
     !!settings.castle &&
     !!doc.environment?.relief &&
     !options.castleUnplaced &&
@@ -375,6 +378,8 @@ function skeleton(
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
   doc = clipVectorDomainToWall(doc, wallTown);
   let free = freeLand(doc);
+  /** The town's land before the castle's hill is taken from it. */
+  const beforeHill = free;
   // The streets keep off a castle's hill (F0) and a fort's gate approach ground (design doc 1 §4.1.1).
   const castleLandform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   for (const keepOut of [
@@ -404,6 +409,13 @@ function skeleton(
       ports.push(evaluateAnchor(road, port));
       bindings.push([port]);
       portRoads.push(road);
+    } else if (
+      doc.regions[CASTLE_SITE_ID] &&
+      endpoints.some(e => containsRegion(beforeHill, evaluateAnchor(road, e)))
+    ) {
+      // The castle's hill stands on the ground a gate's road comes in on: no street would reach that gate.
+      const { outer, holes } = doc.regions[CASTLE_SITE_ID];
+      throw new CastleBlockedError(castleSiteToAvoid(doc, settings, { outer, holes }));
     }
   }
   const required = ports.length;
@@ -601,6 +613,10 @@ function skeleton(
       );
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
+    // A castle on the town wall has a way out of its own.
+    const opened = raiseCastlePostern(doc, settings);
+    if (opened) doc = opened;
+    else diagnostics.push({ code: "castle-postern-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
   // A burial culture with nowhere to bury (a riverbank rite with no river, no room beside an approach road) leaves the
   // town without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).

@@ -19,7 +19,15 @@ import { isWallIntegratedPlacement } from "./castlePlacementMode";
 import { castleCurtainInset } from "./castleProfile";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
 import { type DeferredInnerWall, layInnerWall } from "./innerWall";
-import { addTownMoat, MOAT_BERM_METERS, TOWN_MOAT_ID, TOWN_MOAT_WIDTH_METERS } from "./townMoat";
+import {
+  addTownDitch,
+  addTownMoat,
+  MOAT_BERM_METERS,
+  TOWN_DITCH_ID,
+  TOWN_MOAT_ID,
+  TOWN_MOAT_WIDTH_METERS,
+  townMoatHoldsWater
+} from "./townMoat";
 import {
   INNER_WALL_ID,
   TOWN_WALL_ID,
@@ -76,7 +84,9 @@ export function placeTownWall(
   const plan = townWallOutlines(doc, settings, frame, extended),
     { attempts, resized, holdsCivic, wallPath, ringAt, outerSource, preset } = plan;
   const start = doc;
-  let failure: unknown;
+  let failure: unknown,
+    /** The wall that stands took a dry ditch: its ground slopes too much for a moat. */
+    dryDitch = false;
   // A town moat that no rotation can bridge squarely gives way to the wall alone, as the mesh editor's
   // fallback drops a moat it cannot fit.
   if (openCoast && settings.innerWall)
@@ -141,8 +151,10 @@ export function placeTownWall(
             throw new Error("road-crosses-castle");
         }
         if (curtainGates) assertCurtainGates(next, id, settings, frame, { rotation, scale: outerScale });
+        dryDitch = false;
         if (withMoat) {
-          next = addTownMoat(next, id, settings);
+          dryDitch = !townMoatHoldsWater(next, id);
+          next = dryDitch ? addTownDitch(next, id) : addTownMoat(next, id, settings);
           assertVectorDocument(next);
         }
         deferredInner = undefined;
@@ -177,6 +189,7 @@ export function placeTownWall(
     if (!failure) break;
   }
   if (failure) throw failure;
+  if (dryDitch) diagnostics.push({ code: "town-moat-dry", entityId: TOWN_DITCH_ID, severity: "warning" });
   return { document: doc, sides, deferredInner, castlePlacement: resolvedCastlePlacement, wallTown };
 }
 /** A castle integrated with the town wall (ce-meshless-castle-placement-variants.md §4.2):

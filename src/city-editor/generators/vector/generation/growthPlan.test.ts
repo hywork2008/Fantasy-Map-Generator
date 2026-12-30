@@ -86,8 +86,11 @@ describe("FMG walled towns spending their outside budget (ce:perf, docs/analytic
 
   it("builds the budget of each of two regions laid along the same road", () => {
     // Brapino: every lot of its eastern road joined the first of the two regions there; the second built nothing.
-    const growth = town(brapino).urban!.growth!;
-    expect(growth.regions.reduce((n, r) => n + r.placed, 0)).toBe(growth.outsideBudget);
+    const { growth, report } = town(brapino).urban!;
+    expect(growth!.regions.every(r => r.placed > 0)).toBe(true);
+    // The footway from the castle's postern may cross one lot of theirs; its people live inside the wall then.
+    expect(growth!.regions.reduce((n, r) => n + r.placed, 0)).toBeGreaterThanOrEqual(growth!.outsideBudget - 1);
+    expect(report.unplacedPopulation).toBe(0);
   });
 });
 

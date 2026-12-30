@@ -10,6 +10,7 @@ import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { CASTLE_POSTERN_ID } from "./castleIds";
 import { descriptorRoadIndex, OPEN_SEAM_METERS, openTownRing, wallBerm } from "./suburbs";
 
 /** Half the width of the faubourg either side of its approach road. */
@@ -55,7 +56,7 @@ export function raiseVectorShantyLand(
     descriptorRoads = site.descriptor?.roads ?? [],
     wallGap = (q: Point) => Math.min(...ring.map((a, i) => pointSegmentDistance(q, a, ring[(i + 1) % ring.length])));
   const approaches = Object.values(doc.paths)
-    .filter(p => p.role === "road" && !p.id.startsWith("auto-approach:"))
+    .filter(p => p.role === "road" && !p.id.startsWith("auto-approach:") && p.id !== CASTLE_POSTERN_ID)
     .map(p => {
       const i = descriptorRoadIndex(descriptorRoads, p.id);
       return { path: p, traffic: i >= 0 ? (descriptorRoads[i].traffic ?? 0) : 0 };

@@ -2,6 +2,7 @@
 
 import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -17,7 +18,7 @@ import {
   resolveFortGateWorks
 } from "./castleAssembly";
 import { footWall } from "./castleFooting";
-import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID } from "./castleIds";
+import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID, isCastlePostern } from "./castleIds";
 import { CASTLE_MAX_CUT_METERS, castleCourt, footingGround } from "./castleLevels";
 import { type LaidPlan, laidCastlePlan } from "./castlePlan";
 import { APPROACH_DITCH_ID, APPROACH_PLATFORM_ID, CASTLE_WALL_METERS, MOTTE_DITCH_METERS } from "./castleProfile";
@@ -139,6 +140,8 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
     wallJunctions =
       integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined,
     townWallWidthMeters = wallJunctions ? townWallWidthNear(doc, wallJunctions[0]) : undefined;
+  const postern = integrated ? Object.values(doc.connections.gates).find(d => isCastlePostern(doc, d)) : undefined,
+    posternPoint = postern && evaluateAnchor(doc.paths[postern.wallPathId], postern.anchor);
   const innerTerraceRing = multiWard
     ? (() => {
         try {
@@ -201,6 +204,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...approachOptions,
       ...(approachLine ? { approachLine } : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
+      ...(posternPoint ? { posternPoint } : {}),
       ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
       ...(multiWard
         ? {

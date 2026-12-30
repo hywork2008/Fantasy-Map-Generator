@@ -31,6 +31,7 @@ import {
 } from "./approachBands";
 import { vectorAnchorStrips, vectorGrowthBudget, vectorGrowthPlan, vectorGrowthRegionOf } from "./growthPlan";
 import { vectorHousingHeights } from "./housingHeights";
+import { townRivers } from "./riverDefence";
 import { isNaturalRiverPath } from "./townMoat";
 
 export { descriptorRoadIndex, openTownRing, type VectorGrowthBand, vectorApproachBands, vectorGrowthBands };
@@ -349,7 +350,7 @@ export function clipVectorDomainToWall(
     // A wall opened on a river bank (`riverBankWall`) holds its own bank: the land across the river is the town's
     // outskirts, not its interior (the user's decision 2026-12-05).
     if (!site.water.some(w => !w.riverPathId)) {
-      const river = site.water.filter(w => w.riverPathId).flatMap(w => w.polygons);
+      const river = townRivers(doc);
       if (river.length) {
         const across = regionBoolean(inside, river, "difference").filter(p => !containsRegion([p], site.center));
         if (across.length) inside = regionBoolean(inside, across, "difference");

@@ -731,6 +731,10 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
         !finite(w.widthMeters) ||
         !finite(w.floorWidthMeters) ||
         !finite(w.floorMeters) ||
+        (w.floorsMeters !== undefined &&
+          (!Array.isArray(w.floorsMeters) ||
+            w.floorsMeters.length !== w.line.length ||
+            !w.floorsMeters.every(finite))) ||
         !((w.widthMeters as number) > (w.floorWidthMeters as number)) ||
         (w.floorWidthMeters as number) < 0
       )

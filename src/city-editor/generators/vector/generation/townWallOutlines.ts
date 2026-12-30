@@ -12,10 +12,11 @@ import type { WallShape } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
-import { riverBankWall, riverBankWallScale } from "./riverBankWall";
+import { riverBankWall, riverBankWallScale, riverFrontWall } from "./riverBankWall";
+import { isDeepRiver, townRivers } from "./riverDefence";
 import { roadEndpoints } from "./roadPorts";
 import { seaWallLine } from "./seaWallLine";
-import { isNaturalRiverPath, TOWN_MOAT_ID } from "./townMoat";
+import { isNaturalRiverPath } from "./townMoat";
 import { minRiverCrossingSine, RIVER_WALL_CROSSING_SINE, wallCrossingsFit } from "./wallCrossings";
 import { isVectorWallShape, VECTOR_WALL_WIDTH_METERS, vectorBastionCount, vectorUnitWallRing } from "./wallShape";
 import { fitWallToGround, vectorWallGround } from "./wallTerrain";
@@ -161,15 +162,7 @@ export function townWallOutlines(
   // or a town moat, which keep their circuit, nor a share of the town.
   const riverWater =
       isVectorWallShape(shape) && shape !== "bastioned" && !openCoast && !inner && !settings.townMoat && wallScale === 1
-        ? (() => {
-            const represented = new Set(doc.site!.water.flatMap(w => (w.riverPathId ? [w.riverPathId] : [])));
-            return [
-              ...doc.site!.water.filter(w => w.riverPathId).flatMap(w => w.polygons),
-              ...Object.values(doc.paths)
-                .filter(p => p.role === "river" && p.id !== TOWN_MOAT_ID && !represented.has(p.id))
-                .map(pathSurface)
-            ];
-          })()
+        ? townRivers(doc)
         : [],
     halfWallWidth = settings.wallMaterial ? VECTOR_WALL_WIDTH_METERS[settings.wallMaterial] / 2 : 1,
     riverScales = new Map<number, number | undefined>();
@@ -183,13 +176,27 @@ export function townWallOutlines(
       );
     return riverScales.get(scale);
   };
-  /** The outline the outer wall follows: on a river bank, drawn in (`riverScale`). */
-  const outerRing = (rotation: number, scale = 1) => ringAt(rotation, scale * (riverScale(scale) ?? 1));
+  // Along a river shallow enough to wade the wall is closed on the bank too, where an outline of it fits
+  // (docs/plan/ce-meshless-walled-city-medieval-fixes.md D4); by a deep one, or at a river port's quays, the waterfront stays open.
+  let closedFront =
+    riverWater.length > 0 &&
+    !settings.port &&
+    !Object.values(doc.paths).some(p => isNaturalRiverPath(p) && isDeepRiver(doc, p));
+  const fronts = new Map<string, Point[] | undefined>();
+  const riverFront = (rotation: number, scale: number) => {
+    if (!closedFront || riverScale(scale) === undefined) return undefined;
+    const key = `${rotation}:${scale}`;
+    if (!fronts.has(key)) fronts.set(key, riverFrontWall(ringAt(rotation, scale), center, riverWater, halfWallWidth));
+    return fronts.get(key)?.map(p => [p[0], p[1]] as Point);
+  };
+  /** The outline the outer wall follows: on a river bank, drawn in (`riverScale`), and closed along a shallow one. */
+  const outerRing = (rotation: number, scale = 1) =>
+    riverFront(rotation, scale) ?? ringAt(rotation, scale * (riverScale(scale) ?? 1));
   /** The wall's line on that outline: opened on the sea side, or on the river bank. */
   const openLine = (ring: Point[], scale: number) =>
     openCoast
       ? opened(ring)
-      : riverScale(scale) !== undefined
+      : riverScale(scale) !== undefined && !closedFront
         ? riverBankWall(ring, center, riverWater, halfWallWidth)
         : undefined;
   /** The outer wall's line: the ring, or opened on the sea side or the river bank. */
@@ -251,12 +258,20 @@ export function townWallOutlines(
     const turns = (wallShareScales ?? [1, 0.94, 0.88]).flatMap(scale =>
         Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale }))
       ),
-      fits = turns.filter(
-        ({ rotation, scale }) =>
-          steepEnough(wallPath(outerSource(rotation, scale))) &&
-          (!inner ||
-            steepEnough(wallPath(curveSource(ringAt(rotation, innerScale * scale), "polyline", true), innerId)))
-      );
+      fitting = () =>
+        turns.filter(
+          ({ rotation, scale }) =>
+            // A turn whose land is too narrow for a front on the bank is no turn of a closed front.
+            (!closedFront || riverScale(scale) === undefined || !!riverFront(rotation, scale)) &&
+            steepEnough(wallPath(outerSource(rotation, scale))) &&
+            (!inner ||
+              steepEnough(wallPath(curveSource(ringAt(rotation, innerScale * scale), "polyline", true), innerId)))
+        );
+    let fits = fitting();
+    if (!fits.length && closedFront) {
+      closedFront = false;
+      fits = fitting();
+    }
     // The checks above are geometric; a rotation whose gates still fail validation gives way to the next one.
     // A river that grazes the outline (in and out within one stretch of wall) does so at every turn of a round
     // outline; drawn a little smaller, the wall stands clear of the bend. When falling back past `fits`, prefer

@@ -44,8 +44,13 @@ export function deleteVectorFeature(doc: VectorCityDocument, id: string): void {
   for (const p of feature.placementIds) delete doc.placements[p];
   for (const [key, b] of Object.entries(doc.connections.bridges))
     if (bridgeUsesPath(b, p => ids.has(p))) delete doc.connections.bridges[key];
+  // A gate of the town wall that only the feature's own way passes (a castle's postern) goes with it.
   for (const [key, g] of Object.entries(doc.connections.gates))
-    if (ids.has(g.wallPathId)) delete doc.connections.gates[key];
+    if (
+      ids.has(g.wallPathId) ||
+      doc.connections.nodes[g.nodeId]?.anchors.every(a => ids.has(a.pathId) || a.pathId === g.wallPathId)
+    )
+      delete doc.connections.gates[key];
   for (const [key, c] of Object.entries(doc.connections.circuits))
     if (ids.has(c.pathId)) delete doc.connections.circuits[key];
   for (const n of Object.values(doc.connections.nodes)) {

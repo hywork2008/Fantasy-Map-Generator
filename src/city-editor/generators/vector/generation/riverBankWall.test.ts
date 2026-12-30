@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { riverBankWall, riverBankWallScale } from "./riverBankWall";
+import { riverBankWall, riverBankWallScale, riverFrontWall } from "./riverBankWall";
 
 const circle = (r: number, n = 96): Point[] =>
   Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]);
@@ -35,6 +35,14 @@ describe("riverBankWall", () => {
     expect(line.slice(1, -1).every(p => p[1] <= 1e-6)).toBe(true);
     // Shorter than the closed ring: half the circle and two runs to the bank.
     expect(length(line)).toBeLessThan(2 * Math.PI * 100);
+  });
+
+  it("is closed along the bank of a river shallow enough to wade, back from the water", () => {
+    const front = riverFrontWall(circle(100), [0, 0], river, 1)!;
+    // The bank runs at y = 60; the wall stands 10 m and its half width back from it, and nowhere across.
+    expect(Math.max(...front.map(p => p[1]))).toBeCloseTo(49, 0);
+    expect(Math.min(...front.map(p => p[1]))).toBeCloseTo(-100, 0);
+    expect(riverFrontWall(circle(100), [0, 80], river, 1)).toBeUndefined();
   });
 
   it("is drawn in so it holds no more dry land than the closed outline", () => {

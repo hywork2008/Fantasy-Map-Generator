@@ -25,6 +25,8 @@
 
 ## 2. 利用者の決定（2026-12-05）
 
+> 2026-12-30の変更: 3の「川沿いは開けたままにする」は、深い川だけに残る。浅い川では岸に沿って市壁を閉じる。[ce-meshless-walled-city-medieval-fixes.md](ce-meshless-walled-city-medieval-fixes.md) D4。
+
 1. プレビューの建物の生成（Building generation）の既定を medieval-facilities にする。
 2. 川に掛かる壁は縮める（広げない）。
 3. 片岸の町の市壁は、川と平行な最大幅の両端から、川岸へ直角に真っ直ぐ下ろす。川沿いは開けたままにする。

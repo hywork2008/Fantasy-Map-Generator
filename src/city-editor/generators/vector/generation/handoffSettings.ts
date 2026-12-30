@@ -44,6 +44,24 @@ export function vectorHandoffSettings(
   return { ...plots, wallShape: "round" };
 }
 
+const MEDIEVAL_PERIODS: ReadonlySet<string> = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);
+/**
+ * The plot pattern a standalone city takes when City is chosen and no pattern was picked: a walled medieval city keeps
+ * yards behind its houses, as house-sized lots crowd two to four times the people of its time into the wall
+ * (docs/plan/ce-meshless-walled-city-medieval-fixes.md D6). Undefined leaves the pattern as it is; an FMG city keeps
+ * its handoff's (`vectorHandoffSettings`).
+ */
+export function vectorGroupPlotFabric(
+  settings: Pick<GenerationSettings, "settlementGroup" | "historicalPeriod" | "config" | "descriptor">
+): PlotFabric | undefined {
+  return !settings.descriptor &&
+    settings.settlementGroup === "city" &&
+    settings.config.features.walls &&
+    MEDIEVAL_PERIODS.has(settings.historicalPeriod ?? "")
+    ? "burgage"
+    : undefined;
+}
+
 /**
  * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with:
  * compact plots on medium blocks v2, the late medieval period, a citadel, an organic town wall,

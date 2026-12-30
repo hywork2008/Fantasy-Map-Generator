@@ -3,6 +3,8 @@ import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
+import { waterGateWorks } from "@/city-editor/generators/vector/generation/riverDefence";
+import { ditchBand, isTownDitch } from "@/city-editor/generators/vector/generation/townMoat";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { gateOpening, junctionSurface, unit } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
@@ -210,12 +212,14 @@ export function vectorRenderData(
         ]
       ];
     // 2D plan overlay for river water gates; 3D renders the towers, arch span and portcullis via structureMassing.
+    // A chain over deep water is a thin line between its towers.
+    const chain = waterGateWorks(doc, g).kind === "chain";
     add({
-      id: `water-gate:${g.id}:arch`,
+      id: `water-gate:${g.id}:${chain ? "chain" : "arch"}`,
       kind: "wall",
       pieceRole: "water-gate-2d",
-      polygons: [{ outer: rect(point, halfSpan, archHalf), holes: [] }],
-      color: "#7f766e",
+      polygons: [{ outer: rect(point, halfSpan, chain ? 0.5 : archHalf), holes: [] }],
+      color: chain ? "#3f3a36" : "#7f766e",
       heightMeters: 0,
       elevationMeters: 0.14
     });
@@ -235,6 +239,18 @@ export function vectorRenderData(
       });
     }
   }
+  // The town's dry ditch: the relief itself is cut, and the band laid on it shows its bare earth.
+  for (const work of doc.environment?.relief?.earthworks ?? [])
+    if (work.kind === "ditch" && isTownDitch(work))
+      add({
+        id: work.id,
+        kind: "region",
+        pieceRole: "town-ditch",
+        polygons: [ditchBand(work)],
+        color: "#b39b76",
+        heightMeters: 0,
+        elevationMeters: 0.06
+      });
   const waters = vectorWaterSurfaces(doc);
   for (const b of Object.values(doc.connections.bridges)) {
     if (hidden.has(b.roadPathId)) continue;

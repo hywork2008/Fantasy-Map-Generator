@@ -554,7 +554,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
         if (tree.search(box).some(q => q.id !== p.id && regionsOverlap([polygon], [q.polygon], 1e-5)))
           errors.push("urban-overlap");
         tree.insert({ ...box, id: p.id, polygon });
-        if (u.ownedPlacements.includes(p.id) && regionsExceed([polygon], u.domain, 1e-5)) errors.push("urban-domain");
+        // Ten square centimetres: a plot laid against the domain's edge may overrun it by rounding alone.
+        if (u.ownedPlacements.includes(p.id) && regionsExceed([polygon], u.domain, 1e-3)) errors.push("urban-domain");
       }
     for (const p of owned) {
       if (!p?.building) continue;

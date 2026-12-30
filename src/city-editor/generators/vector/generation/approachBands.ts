@@ -7,6 +7,7 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { CASTLE_POSTERN_ID } from "./castleIds";
 import { isCompoundSkeleton } from "./settlementGroup";
 import { vectorTownExtent } from "./townExtent";
 
@@ -63,7 +64,9 @@ export function vectorApproachBands(
     roads = doc.site?.descriptor?.roads ?? [],
     owned = new Set(doc.urban?.ownedPaths ?? []),
     chain = options.chain ?? (outer !== undefined && !!doc.generation?.settings.wallShare);
-  const roadsOut = Object.values(doc.paths).filter(p => p.role === "road" && !owned.has(p.id)),
+  const roadsOut = Object.values(doc.paths).filter(
+      p => p.role === "road" && !owned.has(p.id) && p.id !== CASTLE_POSTERN_ID
+    ),
     lines = new Map(roadsOut.map(p => [p.id, samplePath(p).map(s => s.point)])),
     candidates = roadsOut.filter(p => !pathIsClosed(p)),
     near = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5;
