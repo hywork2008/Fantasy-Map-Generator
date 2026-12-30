@@ -443,7 +443,10 @@ function ringWalls(
   const { plan, scale: s } = context;
   const ring = plan.buildings[index].polygon;
   const c = centroid(ring);
-  const others = hidden ? plan.buildings.filter((_, j) => j !== index).map(b => b.polygon) : [];
+  // Where two buildings overlap (two ranges at a corner), the earlier one keeps its walls through the overlap and the
+  // later one's walls give way there: if both gave way the corner would stand open. Towers and domes rise over the
+  // others and take no wall away.
+  const others = hidden ? plan.buildings.filter((b, j) => j < index && !TOWERS.has(b.role)).map(b => b.polygon) : [];
   for (let i = 0; i < ring.length; i++) {
     if (i === skipEdge) continue;
     const a = ring[i],
@@ -468,7 +471,15 @@ function ringWalls(
   }
 }
 
-/** A gable roof over a rectangle along its ridge, with its gable triangles; returns the ridge's height. */
+/** Roles that stand over the others' walls rather than beside them. */
+const TOWERS = new Set<PrecinctBuilding["role"]>(["crossing-tower", "bell-tower", "dome"]);
+
+/**
+ * A gable roof over a rectangle along its ridge, with its gable triangles; returns the ridge's height. An end that
+ * runs into another building (two ranges overlapping at a corner) is hipped at the same pitch instead of gabled: its
+ * hip lies in the other roof's slope, so the corner closes as a hipped corner and no gable stands up through the
+ * other's eaves.
+ */
 function gableRoof(m: Mason, context: MonasteryContext, index: number, eave: number, colour: RGB) {
   const { plan, scale: s, elevation } = context;
   const building = plan.buildings[index];
@@ -481,15 +492,35 @@ function gableRoof(m: Mason, context: MonasteryContext, index: number, eave: num
   const y = elevation + eave;
   const v3 = (p: Point, h: number) => new THREE.Vector3(p[0], h, -p[1]);
   const drop = over * PITCH;
-  const ridge0 = v3(f.point(f.a0 - end, mid), y + rise),
-    ridge1 = v3(f.point(f.a1 + end, mid), y + rise);
+  const others = plan.buildings.filter((b, j) => j !== index && !TOWERS.has(b.role));
+  const hipped = (x: number, inward: number) => {
+    const probe = f.point(x + inward * 0.5 * s, mid);
+    return others.some(b => inside(probe, b.polygon));
+  };
+  const hip0 = hipped(f.a0, 1),
+    hip1 = hipped(f.a1, -1);
+  // A hipped end's eaves run round it with the side's overhang, its ridge stops half the span short.
+  const e0x = hip0 ? f.a0 - over : f.a0 - end,
+    e1x = hip1 ? f.a1 + over : f.a1 + end;
+  const ridge0 = v3(f.point(hip0 ? f.a0 + half : f.a0 - end, mid), y + rise),
+    ridge1 = v3(f.point(hip1 ? f.a1 - half : f.a1 + end, mid), y + rise);
   for (const side of [f.c0 - over, f.c1 + over]) {
-    const e0 = v3(f.point(f.a0 - end, side), y - drop),
-      e1 = v3(f.point(f.a1 + end, side), y - drop);
+    const e0 = v3(f.point(e0x, side), y - drop),
+      e1 = v3(f.point(e1x, side), y - drop);
     m.roof(e0, e1, ridge1, ridge0, colour, s, 7919 * (index + 1) + (side > mid ? 1 : 0));
   }
+  for (const [hip, x, ridge] of [
+    [hip0, e0x, ridge0],
+    [hip1, e1x, ridge1]
+  ] as const) {
+    if (!hip) continue;
+    const a = v3(f.point(x, f.c0 - over), y - drop),
+      b = v3(f.point(x, f.c1 + over), y - drop);
+    m.tri(a, b, ridge, [scaled(colour, 0.8), scaled(colour, 0.8), colour], new THREE.Vector3(0, 1, 0));
+  }
   // The gables, in the wall's stone.
-  for (const x of [f.a0, f.a1]) {
+  for (const x of [hip0 ? NaN : f.a0, hip1 ? NaN : f.a1]) {
+    if (Number.isNaN(x)) continue;
     const out = new THREE.Vector3(f.r[0], 0, -f.r[1]).multiplyScalar(x === f.a0 ? -1 : 1);
     const p0 = v3(f.point(x, f.c0), y),
       p1 = v3(f.point(x, f.c1), y),

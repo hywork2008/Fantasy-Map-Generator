@@ -120,3 +120,59 @@ it("builds the Orthodox monastery's drum and onion dome, and every other faith's
     }
   }
 });
+
+it.each(["friary", "abbey"] as const)("closes the %s's walls where two ranges overlap at a corner", kind => {
+  const plan = monasteryPreviewPlan(kind);
+  const factories = monasteryPartFactories(plan, 0, 0, { architecture: "blender", architectureQuality: "high" });
+  const ranges = plan.buildings.flatMap((b, i) => (b.role === "range" ? [i] : []));
+  const box = (i: number) => {
+    const xs = plan.buildings[i].polygon.map(p => p[0]),
+      ys = plan.buildings[i].polygon.map(p => p[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  };
+  const inside = (p: Point) =>
+    plan.buildings.some(b => {
+      const [x0, x1, y0, y1] = [
+        Math.min(...b.polygon.map(q => q[0])),
+        Math.max(...b.polygon.map(q => q[0])),
+        Math.min(...b.polygon.map(q => q[1])),
+        Math.max(...b.polygon.map(q => q[1]))
+      ];
+      return p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
+    });
+  let checked = 0;
+  for (const i of ranges)
+    for (const j of ranges) {
+      if (j <= i) continue;
+      const a = box(i),
+        b = box(j);
+      const x0 = Math.max(a[0], b[0]),
+        x1 = Math.min(a[1], b[1]),
+        y0 = Math.max(a[2], b[2]),
+        y1 = Math.min(a[3], b[3]);
+      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      // The overlap's outer sides: a ray from outside the house towards its middle must meet a wall on the side.
+      const cx = (x0 + x1) / 2,
+        cy = (y0 + y1) / 2;
+      for (const [px, py, dx, dy, edge] of [
+        [x0 - 2, cy, 1, 0, x0],
+        [x1 + 2, cy, -1, 0, x1],
+        [cx, y0 - 2, 0, 1, y0],
+        [cx, y1 + 2, 0, -1, y1]
+      ] as const) {
+        if (inside([px, py])) continue;
+        const parts = factories
+          .filter(part => part.id.endsWith(`building:${i}`) || part.id.endsWith(`building:${j}`))
+          .map(part => part.create());
+        const ray = new THREE.Raycaster(new THREE.Vector3(px, 2, -py), new THREE.Vector3(dx, 0, -dy), 0, 2.2);
+        const hits = parts.flatMap(part => {
+          part.group.updateMatrixWorld(true);
+          return ray.intersectObjects(part.pickables);
+        });
+        expect(hits.length, `${kind} ranges ${i}/${j} at ${edge}`).toBeGreaterThan(0);
+        for (const part of parts) part.dispose();
+        checked++;
+      }
+    }
+  expect(checked).toBeGreaterThan(0);
+});
