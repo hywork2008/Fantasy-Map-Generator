@@ -1,5 +1,6 @@
 import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { createBarge } from "./barge";
+import { createBlenderShip } from "./blenderShips";
 import { createCaravel } from "./caravel";
 import { createCarrack } from "./carrack";
 import { createFerryNachenModel } from "./ferryNachen";
@@ -33,6 +34,18 @@ const codex = (family: string, create: ShipVariant["create"]): ShipVariant => ({
 
 /** Ship quality families; existing CE default identities remain unchanged. */
 export const SHIP_VARIANTS: readonly ShipVariant[] = [
+  // The caravel, sloop and river barge built in Blender (docs/plan/mv-blender-models.md §47), adopted by CE.
+  ...(["caravel", "sloop", "barge"] as const).map(
+    (kind): ShipVariant => ({
+      id: variantId(`ship.${kind}`, "default", "Claude Opus 5.5", "blender"),
+      family: `ship.${kind}`,
+      level: "default",
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: state => createBlenderShip(kind, state)
+    })
+  ),
   codex("ship.sloop", createSloop),
   { ...codex("ship.sloop", createSloop), id: variantId("ship.sloop", "low", "Codex GPT-6.1 Sol"), level: "low" },
   { ...codex("ship.sloop", createSloopHigh), id: variantId("ship.sloop", "high", "Codex GPT-6.1 Sol"), level: "high" },

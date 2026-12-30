@@ -132,10 +132,13 @@ it("registers explicit author tiers while preserving CE default adoption", () =>
   for (const kind of ["caravel", "carrack"] as const) {
     const family = `ship.${kind}`;
     expect(
-      SHIP_VARIANTS.filter(v => v.family === family)
+      SHIP_VARIANTS.filter(v => v.family === family && v.author === "Codex GPT-6.1 Sol")
         .map(v => v.level)
         .sort()
     ).toEqual(["default", "high", "low"]);
-    expect(adopt(SHIP_VARIANTS, family, "default").id).toBe(`${family}@default#codex-gpt-6.1-sol`);
+    // CE adopts the Blender caravel (docs/plan/mv-blender-models.md §47); the carrack keeps the Codex default.
+    expect(adopt(SHIP_VARIANTS, family, "default").id).toBe(
+      kind === "caravel" ? `${family}@default#claude-opus-5.5~blender` : `${family}@default#codex-gpt-6.1-sol`
+    );
   }
 });

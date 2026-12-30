@@ -19,12 +19,12 @@ const hex = (palette: BuildingPaletteId, shade: number) =>
   Number.parseInt(BUILDING_PALETTES[palette][shade].slice(1), 16);
 
 /** The shed in its street's materials: stone where the houses build in stone, else framed and plastered or boarded. */
-function shedSurface(l: OpusRearWorksLayout): Surface {
+export function shedSurface(l: OpusRearWorksLayout): Surface {
   const style = REGIONAL_HOUSE_STYLES[l.spec.culture];
   return style.boarding ? "wood" : style.frame ? "plaster" : "stone";
 }
 
-function colors(l: OpusRearWorksLayout): Partial<Record<Surface, number>> {
+export function rearWorksColors(l: OpusRearWorksLayout): Partial<Record<Surface, number>> {
   const style = REGIONAL_HOUSE_STYLES[l.spec.culture],
     s = l.spec.shade;
   return {
@@ -39,7 +39,7 @@ function colors(l: OpusRearWorksLayout): Partial<Record<Surface, number>> {
  * The shed across the back of the plot: back and end walls of `surface`, an open front on posts (or a closed front
  * with its door), a pitched roof with its ridge across the plot. Returns its ridge height.
  */
-function shed(k: TradeKit, l: OpusRearWorksLayout, surface: Surface, closed: boolean) {
+export function rearWorksShed(k: TradeKit, l: OpusRearWorksLayout, surface: Surface, closed: boolean) {
   const { x0, x1, z0, z1, eave } = l;
   k.box("shed-floor", [(x0 + x1) / 2, 0.03, (z0 + z1) / 2], [x1 - x0, 0.06, z1 - z0], "earth");
   k.wall("shed-back-wall", "x", x0, x1, z0 + WALL / 2, 0, eave, [], surface, WALL);
@@ -75,7 +75,7 @@ function shed(k: TradeKit, l: OpusRearWorksLayout, surface: Surface, closed: boo
 }
 
 /** The shed's inner room: walls' inner faces, the hearth side and the other. */
-function room(l: OpusRearWorksLayout) {
+export function rearWorksRoom(l: OpusRearWorksLayout) {
   const a = l.x0 + WALL + 0.05,
     b = l.x1 - WALL - 0.05,
     back = l.z0 + WALL + 0.05,
@@ -86,7 +86,7 @@ function room(l: OpusRearWorksLayout) {
 /** Bread ovens: domed brick ovens on a plinth at the back, 1.8–2.7 m across in a commercial bakery (Warrens Yards,
  * Bury St Edmunds), two in a wide bakehouse (Mill Cotton); a kneading trough and faggots for the firing. */
 function baking(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     span = r.b - r.a,
     depth = r.front - r.back,
     big = Math.max(1.2, Math.min(2.7, span - 0.5, depth - 1.4)),
@@ -125,7 +125,7 @@ function baking(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
 /** A cutler's forge and grinding: hearth, hood and stack, bellows, anvil and quench tub in the shed; the grindstone
  * in its trough in the yard. */
 function cutlery(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     hx = r.hearth - r.s * 0.6,
     hz = r.back + 0.5;
   k.box("forge-hearth", [hx, 0.4, hz], [1.1, 0.8, 0.9], "brick");
@@ -147,7 +147,7 @@ function cutlery(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
 /** Pewterer's and brazier's casting: a brick furnace with its crucible and bellows, stone moulds and ingots on a
  * bench, cast ware set out to cool; charcoal and a quench tub in the yard. */
 function metalwares(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     fx = r.hearth - r.s * 0.55,
     fz = r.back + 0.55;
   k.box("casting-furnace", [fx, 0.5, fz], [0.9, 1.0, 0.9], "brick");
@@ -173,7 +173,7 @@ function metalwares(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
 /** A glazier's shop: leaded panels laid out on a whitened table, came on a rack, a small stove for the lead; glass
  * crates and cullet in the yard (the glass itself came from the forest glasshouses). */
 function glazing(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     tw = Math.min(2.4, r.b - r.a - 0.6),
     tx = (r.a + r.b) / 2 - r.s * 0.2,
     tz = r.front - 0.8;
@@ -199,7 +199,7 @@ function glazing(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
 /** A tallow chandler's rendering shed: the copper on its hearth under hood and stack, a dipping frame with rows of
  * setting candles; tallow barrels in the yard. */
 function chandlery(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     hx = r.hearth - r.s * 0.6,
     hz = r.back + 0.5;
   k.box("rendering-hearth", [hx, 0.35, hz], [1.1, 0.7, 0.9], "brick");
@@ -237,7 +237,7 @@ function chandlery(k: TradeKit, l: OpusRearWorksLayout, ridge: number) {
 /** A fishmonger's curing shed behind a Fish Row shop: herring barrels stacked at the back, the salt bin, the gutting
  * table and a rack of stockfish; brine and water tubs in the yard. */
 function fishmongery(k: TradeKit, l: OpusRearWorksLayout) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     bz = r.back + 0.35;
   // Herring tuns laid on their sides along the back wall, a second tier on the first where the shed is wide.
   const tuns = Math.max(1, Math.min(k.high ? 4 : 3, Math.floor((r.b - r.a - 1.4) / 0.68)));
@@ -277,7 +277,7 @@ function fishmongery(k: TradeKit, l: OpusRearWorksLayout) {
 /** A butcher's slaughter shed behind a Butcher Row shop, as in York's Shambles: a beam and windlass with sides of beef
  * hung to dress, the chopping blocks, the scalding trough; offal tubs and the water tub in the yard. */
 function butchery(k: TradeKit, l: OpusRearWorksLayout) {
-  const r = room(l),
+  const r = rearWorksRoom(l),
     hz = r.back + 0.7,
     span = r.b - r.a;
   k.beam("hanging-beam", [r.a, 2.35, hz], [r.b, 2.35, hz], 0.16, "oak", true);
@@ -315,9 +315,9 @@ export function createOpusRearWorks(input: OpusRearWorksSpec, quality: TradeQual
 /** The model's kit parts before baking. */
 function buildOpusRearWorks(input: OpusRearWorksSpec, quality: TradeQuality): CityStructureMeshes {
   const l = opusRearWorksLayout(input),
-    k = new TradeKit(`opus-rear-works-${l.spec.trade}-${quality}`, quality === "high", colors(l));
+    k = new TradeKit(`opus-rear-works-${l.spec.trade}-${quality}`, quality === "high", rearWorksColors(l));
   // A bakehouse is closed against the weather and the fire risk; the other trades work in an open-fronted shed.
-  const ridge = shed(k, l, shedSurface(l), l.spec.trade === "baking");
+  const ridge = rearWorksShed(k, l, shedSurface(l), l.spec.trade === "baking");
   k.box("yard-ground", [0, 0.02, (l.z1 + l.yard) / 2], [l.x1 - l.x0 + 0.5, 0.04, l.yard - l.z1], "earth");
   FITTINGS[l.spec.trade](k, l, ridge);
   return k.finish();

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
+import type { BuildingAppearance } from "@/buildings/appearance/types";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { roofOutline } from "@/utils/roofOutline";
@@ -22,7 +23,7 @@ import type { RegionalHouseQuality } from "./regionalHouses";
  */
 export const KIT_HOUSES = {
   author: "Claude Opus 5.5",
-  note: "Kit house on the measured lot outline: level ridge with twisted slopes on skewed lots, eaves and covering thickness, jettied street front, recessed-looking doors and shuttered windows, close timber framing with braces, chimney stack."
+  note: "Kit house on the measured lot outline: level ridge with twisted slopes on skewed lots, eaves and covering thickness, jettied street front, recessed-looking doors and shuttered windows, close timber framing with braces, board-and-batten, coursed stone or limewash walls with dressed quoins, round-arched shop bays, shop rooms with Blender shelves, chimney stack."
 } as const;
 
 type RGB = readonly [number, number, number];
@@ -217,6 +218,31 @@ export function kitHouseSupported(spec: PolygonHouseSpec): boolean {
   return isConvex(ccw);
 }
 
+/**
+ * How the kit finishes a wall: a timber frame with plaster infill, vertical boards with battens over the joints, or
+ * coursed stone with dressed quoins and stone heads and sills to its openings, or limewashed plaster with the same
+ * dressings.
+ */
+export type KitWallFinish = "frame" | "boarding" | "stone" | "plaster";
+/**
+ * The appearance wall finishes the kit builds; any other stays with the regional house (regionalHouseSite) and the
+ * Opus shop-house's own walls (kitWorkhome). Taking a finish out of this table puts those houses back as they were.
+ */
+export const KIT_WALL_FINISHES: Readonly<Partial<Record<BuildingAppearance["wallFinish"], KitWallFinish>>> = {
+  "plaster-infill": "frame",
+  "timber-boarding": "boarding",
+  stone: "stone",
+  limewash: "plaster"
+};
+
+/**
+ * The finishes whose near-rectangular lots take the kit in place of the regional house (regionalHouseSite). The
+ * regional model's boarded and stone houses carry more of their own detail (relief, shutters, copings), so they keep
+ * it there; the kit builds those finishes on the lots the regional model cannot take. Adding a finish here moves its
+ * rectangular lots to the kit as well.
+ */
+export const KIT_RECTANGLE_FINISHES: ReadonlySet<BuildingAppearance["wallFinish"]> = new Set(["plaster-infill"]);
+
 /** What a street house built on the kit (the Opus shop-house, docs/plan/house-kit.md §12) fixes itself. */
 export interface KitHouseOptions {
   /** Eaves reach past the walls, so a house keeps its plot's margins. */
@@ -233,6 +259,12 @@ export interface KitHouseOptions {
   lean?: boolean;
   /** Fixes the house's random choices (windows, chimney) in place of its spec, e.g. whichever side walls are seen. */
   seed?: number;
+  /** The ground storey's own finish under the upper storeys' (a stone ground storey under a frame or plaster). */
+  groundFinish?: KitWallFinish;
+  /** The ground storey's wall colour when it has its own finish. */
+  groundWall?: keyof typeof BUILDING_PALETTES;
+  /** The street door and shops under round stone arches, the shops with a stone counter (the Midi's shop-house). */
+  arched?: boolean;
 }
 
 export function createKitHouseGeometry(
@@ -254,8 +286,20 @@ export function createKitHouseGeometry(
     rgb(id ? BUILDING_PALETTES[id][appearance.shadeBin] : fallback);
   const wall = palette(appearance.wallPaletteId, "#C5B697");
   const roof = palette(appearance.roofPaletteId, "#8F5442");
-  const frame = palette(appearance.framePaletteId, "#69513B");
-  const framed = appearance.wallFinish === "plaster-infill";
+  const finish = KIT_WALL_FINISHES[appearance.wallFinish];
+  // A storey's finish and colour: the ground storey may have its own (a stone ground storey).
+  const finishAt = (level: number) => (level === 0 && options.groundFinish) || finish;
+  const wallAt = (level: number) =>
+    level === 0 && options.groundFinish ? palette(options.groundWall, "#A79C84") : wall;
+  const framed = finish === "frame",
+    boarded = finish === "boarding",
+    stony = finish === "stone";
+  // A boarded house has no frame of its own: its door and window frames are of the boards' wood, a shade darker.
+  const frame = appearance.framePaletteId
+    ? palette(appearance.framePaletteId, "#69513B")
+    : boarded
+      ? scale(wall, 0.72)
+      : rgb("#69513B");
   const soup = new Soup();
 
   // The street front: the wall nearest the entrance.
@@ -263,7 +307,8 @@ export function createKitHouseGeometry(
     .map((a, i) => ({ i, d: distance(lerp2(a, ring[(i + 1) % n], 0.5), spec.entrance) }))
     .sort((a, b) => a.d - b.d)[0].i;
   // Upper floors overhang the street only (CE pushes every wall out, into the neighbours).
-  const jetty = isConvex(ring) && n === 4 ? Math.min(JETTY_CAP, massing.jettyMeters) : 0;
+  // A stone house carries no jetty: its upper floors stand on the walls below.
+  const jetty = !stony && isConvex(ring) && n === 4 ? Math.min(JETTY_CAP, massing.jettyMeters) : 0;
   const jettyLevels = options.jettyLevels ?? 2;
   const rings: Point[][] = massing.floors.map((_, level) => {
     if (!jetty || level === 0) return ring;
@@ -297,14 +342,37 @@ export function createKitHouseGeometry(
         length = distance(a, b);
       if (length < 0.05) continue;
       const u: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-      const steps = detailed && !options.lean ? Math.max(1, Math.round(length / 0.8)) : 1;
-      for (let s = 0; s < steps; s++) {
-        const p0 = lerp2(a, b, s / steps),
-          p1 = lerp2(a, b, (s + 1) / steps);
-        let c = scale(wall, 1 + 0.06 * noise(p0[0], y, p0[1], 0.7, seed));
-        if (level === 0) c = mix(c, rgb("#6B5A48"), 0.12);
-        soup.quad(v3(p0, y), v3(p1, y), v3(p1, y + h), v3(p0, y + h), c, [u[1], 0, u[0]]);
+      const out: V3 = [u[1], 0, u[0]];
+      const storeyFinish = finishAt(level),
+        storeyWall = wallAt(level),
+        top = level === massing.floors.length - 1;
+      // The open shops' rooms stand behind the street front: the wall is left open over them (shopRoom).
+      const rooms =
+        level === 0 && i === front && detailed && options.shopsOpen !== false
+          ? frontPlan(length, a, u, h, spec.entrance, massing.floors[0].use, options).shops.map(shopRoomOpening)
+          : [];
+      const paint = wallPainter(soup, a, u, y, out, rooms);
+      if (storeyFinish === "boarding")
+        boardedWall(paint, a, length, y, h, level, top, storeyWall, seed, detailed && !options.lean);
+      else if (storeyFinish === "stone" && detailed && !options.lean)
+        stoneWall(paint, length, h, level, top, storeyWall, seed + 97 * i);
+      else {
+        const steps = detailed && !options.lean ? Math.max(1, Math.round(length / 0.8)) : 1;
+        for (let s = 0; s < steps; s++) {
+          const p0 = lerp2(a, b, s / steps);
+          let c = scale(storeyWall, 1 + 0.06 * noise(p0[0], y, p0[1], 0.7, seed));
+          if (level === 0) c = mix(c, rgb("#6B5A48"), 0.12);
+          paint((s * length) / steps, ((s + 1) * length) / steps, 0, h, c, c);
+        }
       }
+      // A lean house's square shop already shows its Blender front: its room stands empty to keep Low's budget.
+      for (const room of rooms)
+        shopRoom(
+          { soup, a, u, n: [u[1], -u[0]], length, y, h },
+          room,
+          storeyWall,
+          !options.lean || room.arched === true
+        );
       // A party wall is blind: the neighbour stands against it.
       if (!party.has(i))
         // Each wall draws from its own stream, so its windows do not move when another wall gets more timbers.
@@ -318,8 +386,9 @@ export function createKitHouseGeometry(
           h,
           level,
           i === front,
-          framed,
+          storeyFinish ?? "plain",
           frame,
+          storeyWall,
           detailed,
           spec.entrance,
           massing.floors[0].use,
@@ -382,7 +451,9 @@ export function createKitHouseGeometry(
     options.reach
       ? ring.map((_, k) => options.reach?.[reversed ? (2 * n - 2 - k) % n : k] ?? 0)
       : (options.eaves ?? EAVES_OVERHANG),
-    options.lean === true
+    options.lean === true,
+    boarded ? wall : null,
+    stony ? wall : null
   );
 
   const geometry = new THREE.BufferGeometry();
@@ -411,7 +482,15 @@ const faceAt = (f: Face, s: number, z: number, out: number): V3 => [
 ];
 
 /** A convex outline in the wall's (s, z) plane standing out of the wall from `out0` to `out1`: a timber or board. */
-function slab(f: Face, poly: readonly (readonly [number, number])[], out0: number, out1: number, color: RGB) {
+function slab(
+  f: Face,
+  poly: readonly (readonly [number, number])[],
+  out0: number,
+  out1: number,
+  color: RGB,
+  /** Leave out the level edges' faces (a batten's ends, hidden under the drip board and the eaves). */
+  open = false
+) {
   if (poly.length < 3) return;
   const front = poly.map(([s, z]) => faceAt(f, s, z, out1));
   const back = poly.map(([s, z]) => faceAt(f, s, z, out0));
@@ -420,8 +499,9 @@ function slab(f: Face, poly: readonly (readonly [number, number])[], out0: numbe
   const cs = poly.reduce((m, p) => m + p[0], 0) / poly.length,
     cz = poly.reduce((m, p) => m + p[1], 0) / poly.length;
   for (let i = 0; i < poly.length; i++) {
-    const j = (i + 1) % poly.length,
-      side = faceAt(f, (poly[i][0] + poly[j][0]) / 2 - cs, (poly[i][1] + poly[j][1]) / 2 - cz, 0),
+    const j = (i + 1) % poly.length;
+    if (open && Math.abs(poly[i][1] - poly[j][1]) < 1e-9) continue;
+    const side = faceAt(f, (poly[i][0] + poly[j][0]) / 2 - cs, (poly[i][1] + poly[j][1]) / 2 - cz, 0),
       origin = faceAt(f, 0, 0, 0);
     f.soup.quad(back[i], back[j], front[j], front[i], scale(color, 0.82), [
       side[0] - origin[0],
@@ -487,12 +567,28 @@ const ROLE_COLOURS: Record<string, RGB | null> = {
   leaf: rgb("#5A3B26"),
   board: rgb("#6A5038"),
   dark: rgb("#1D1915"),
-  iron: rgb("#2B2724")
+  iron: rgb("#2B2724"),
+  // The shop room's back wall takes the colour it is given, as timber does.
+  plaster: null,
+  pot: rgb("#9A5C3E"),
+  cloth: rgb("#7C3F34"),
+  linen: rgb("#B9AE95")
 };
 
 /** Place a Blender part (assets-src/models/house_parts.py) on the face: its x along s from `s`, y up from `z`, z out
  * of the wall (stretched by `reach`). Timber takes the house's frame colour; every corner keeps its baked shade. */
-function placePart(f: Face, name: PartName, s: number, z: number, timber: RGB, reach = 1, wide = 1) {
+function placePart(
+  f: Face,
+  name: PartName,
+  s: number,
+  z: number,
+  timber: RGB,
+  reach = 1,
+  wide = 1,
+  /** Where the part's wall face stands, out from the wall (a shop room's back wall stands behind it). */
+  out0 = 0,
+  tall = 1
+) {
   const part = kitParts.parts[name];
   const p = part.positions,
     nrm = part.normals;
@@ -500,9 +596,9 @@ function placePart(f: Face, name: PartName, s: number, z: number, timber: RGB, r
     const role = kitParts.roles[part.roles[t]];
     const base = ROLE_COLOURS[role] ?? timber;
     const corner = (k: number): V3 =>
-      faceAt(f, s + p[9 * t + 3 * k] * wide, z + p[9 * t + 3 * k + 1], p[9 * t + 3 * k + 2] * reach);
+      faceAt(f, s + p[9 * t + 3 * k] * wide, z + p[9 * t + 3 * k + 1] * tall, out0 + p[9 * t + 3 * k + 2] * reach);
     const nx = nrm[9 * t] / wide,
-      ny = nrm[9 * t + 1],
+      ny = nrm[9 * t + 1] / tall,
       nz = nrm[9 * t + 2] / reach;
     const normal: V3 = [f.u[0] * nx + f.n[0] * nz, ny, -(f.u[1] * nx + f.n[1] * nz)];
     f.soup.shadedTriangle(
@@ -520,6 +616,8 @@ interface Opening {
   s1: number;
   z0: number;
   z1: number;
+  /** Under its own stone arch, which takes the place of a lintel. */
+  arched?: boolean;
 }
 
 /**
@@ -538,8 +636,9 @@ function wallDetails(
   h: number,
   level: number,
   isFront: boolean,
-  framed: boolean,
+  finish: KitWallFinish | "plain",
   frame: RGB,
+  wall: RGB,
   detailed: boolean,
   entrance: Point,
   groundUse: string,
@@ -553,15 +652,37 @@ function wallDetails(
   const openings: Opening[] = [];
   const free = (s0: number, s1: number) =>
     s0 >= 0.3 && s1 <= length - 0.3 && openings.every(o => s1 + 0.25 < o.s0 || s0 - 0.25 > o.s1);
-  // The door stands at CE's entrance, where the street or court path arrives.
-  if (isFront && level === 0 && length >= 1.7) {
-    const along = (entrance[0] - a[0]) * u[0] + (entrance[1] - a[1]) * u[1];
-    const edge = options.shops ? 0.66 : 0.78;
-    const s = Math.max(edge, Math.min(length - edge, along));
-    placePart(f, "door", s, 0, frame);
-    openings.push({ s0: s - 0.61, s1: s + 0.61, z0: 0, z1: 2.06 });
+  if (isFront && level === 0) {
+    const plan = frontPlan(length, a, u, h, entrance, groundUse, options);
+    if (plan.door !== undefined) {
+      const s = plan.door;
+      placePart(f, "door", s, 0, frame);
+      if (options.arched) {
+        // A round arch springs from the door frame's head, its tympanum walled in dressed stone.
+        // It spans the door's own opening, so its ring stays over the frame, clear of the shops' arches beside it.
+        const crown = stoneArch(
+          f,
+          s - 0.45,
+          s + 0.45,
+          2.06,
+          ARCH_RISE,
+          stoneOf(wall),
+          shades,
+          "tympanum",
+          options.lean,
+          0.16
+        );
+        openings.push({ s0: s - 0.61, s1: s + 0.61, z0: 0, z1: crown, arched: true });
+      } else openings.push({ s0: s - 0.61, s1: s + 0.61, z0: 0, z1: 2.06 });
+    }
     const shopWidth = kitParts.parts.shop.width;
-    for (const { a: s0, b: s1 } of options.shops ?? []) {
+    for (const shop of plan.shops) {
+      const { s0, s1 } = shop;
+      if (shop.arched) {
+        const crown = archedShop(f, s0, s1, options.shopsOpen !== false, stoneOf(wall), wall, shades, options.lean);
+        openings.push({ s0: s0 - 0.2, s1: s1 + 0.2, z0: 0.81, z1: crown, arched: true });
+        continue;
+      }
       // The shop part's 2.0 m opening, stretched to the given one.
       const c = (s0 + s1) / 2,
         w = s1 - s0 + 0.2;
@@ -573,21 +694,6 @@ function wallDetails(
         slab(f, rect(s0 - 0.1, 2.15, s1 + 0.1, 2.27), 0, 0.1, scale(frame, 0.92));
       } else placePart(f, "shop", c, 0, frame, 1, w / shopWidth);
       openings.push({ s0: c - w / 2, s1: c + w / 2, z0: 0.81, z1: 2.27 });
-    }
-    // A shop or workshop opens its front beside the door (Abbey Lawn Cottages), on the wider side, between the door
-    // post and the corner post; a narrow front takes a narrower shop (down to 1.5 m overall).
-    if (!options.shops && (groundUse === "retail" || groundUse === "craft") && h >= 2.5) {
-      const gap = 0.16,
-        corner = 0.22;
-      const rightRoom = length - corner - (s + 0.61 + gap),
-        leftRoom = s - 0.61 - gap - corner;
-      const room = Math.max(rightRoom, leftRoom);
-      if (room >= 1.5) {
-        const w = Math.min(shopWidth, room);
-        const c = rightRoom >= leftRoom ? s + 0.61 + gap + w / 2 : s - 0.61 - gap - w / 2;
-        placePart(f, "shop", c, 0, frame, 1, w / shopWidth);
-        openings.push({ s0: c - w / 2, s1: c + w / 2, z0: 0.81, z1: 2.27 });
-      }
     }
   }
   const sill = level === 0 ? 1.05 : 0.9;
@@ -612,8 +718,16 @@ function wallDetails(
     for (let k = 0; k < bays; k++)
       if (rng() < (isFront ? 0.9 : 0.55)) tryWindow("window2", ((k + 0.5) * length) / bays, 0.72, 0.91);
   }
+  if (finish === "boarding") {
+    wallBoards(f, openings, level, wall, shades, options.lean === true);
+    return;
+  }
+  if (finish === "stone" || finish === "plaster") {
+    if (!options.lean) stoneDressings(f, openings, stoneOf(wall, finish === "plaster"), shades);
+    return;
+  }
   // A lean house frames only its street front; its other walls keep their windows.
-  if (!framed || (options.lean && !isFront)) return;
+  if (finish !== "frame" || (options.lean && !isFront)) return;
 
   const post = 0.22,
     plate = 0.2,
@@ -721,6 +835,512 @@ function wallDetails(
       }
       if (z1 - lo > 0.15) member(s - 0.075, lo, s + 0.075, z1, 1, proud - 0.015);
     }
+  }
+}
+
+/** Board-and-batten (docs/plan/mv-blender-variable-kits.md V5): boards this wide, battens over their joints. */
+const BOARD = 0.32,
+  BATTEN = 0.065,
+  BATTEN_PROUD = 0.028,
+  /** The rubble footing a boarded house stands on, and the water-table board over it. */
+  FOOTING = 0.42;
+const RUBBLE: readonly RGB[] = BUILDING_PALETTES.rubble.map(rgb);
+
+/**
+ * The boards of one wall on one floor, each its own shade of weathered wood: darker where rain splashes at the foot
+ * of the ground floor and in the shadow under the eaves at the head of the top floor. CE bakes no occlusion for a
+ * kit house, so this is the shading it gets in its place. A lean wall is one quad with the same fall of shade.
+ */
+function boardedWall(
+  paint: Painter,
+  a: Point,
+  length: number,
+  y: number,
+  h: number,
+  level: number,
+  top: boolean,
+  wall: RGB,
+  seed: number,
+  detailed: boolean
+) {
+  const steps = detailed ? Math.max(1, Math.round(length / BOARD)) : 1;
+  // Shade bands up the wall: [height, factor].
+  const bands: [number, number][] = [[0, level === 0 ? 0.7 : 0.9]];
+  if (level === 0) bands.push([Math.min(h, 1.2), 1]);
+  if (top) bands.push([Math.max(0, h - 0.9), 1], [h, 0.66]);
+  else bands.push([h, level === 0 ? 1 : 0.96]);
+  for (let s = 0; s < steps; s++) {
+    const k = detailed ? 0.86 + 0.22 * ((Math.imul(seed ^ (s * 2654435761), 1597334677) >>> 0) / 4294967296) : 1;
+    const c = scale(wall, k * (1 + 0.05 * noise(a[0], y, a[1] + (s * length) / steps, 0.5, seed)));
+    for (let j = 0; j + 1 < bands.length; j++) {
+      const [z0, f0] = bands[j],
+        [z1, f1] = bands[j + 1];
+      if (z1 - z0 < 1e-3) continue;
+      paint((s * length) / steps, ((s + 1) * length) / steps, z0, z1, scale(c, f0), scale(c, f1));
+    }
+  }
+}
+
+/**
+ * The trim of a boarded wall: corner boards, battens over the board joints (broken by the openings, whose frames
+ * are the kit's parts), a drip board at each storey line and, on the ground floor, the rubble footing and the
+ * water-table board over it (the northern-wooded profile, regionalHouseStyles.ts).
+ */
+function wallBoards(
+  f: Face,
+  openings: readonly Opening[],
+  level: number,
+  wall: RGB,
+  shades: () => number,
+  lean: boolean
+) {
+  const { length, h } = f;
+  const tone = (k = 1) => scale(wall, k * (0.8 + 0.16 * shades()));
+  const base = level === 0 ? FOOTING : 0;
+  if (level === 0) {
+    // Rubble in two courses of stones of mixed lengths; none under the door, whose sill steps down to the street.
+    const door = openings.filter(o => o.z0 < 0.1);
+    const clear = (s0: number, s1: number) => door.every(o => s1 <= o.s0 || s0 >= o.s1);
+    const courses = lean
+      ? [[0, FOOTING]]
+      : [
+          [0, 0.2],
+          [0.2, FOOTING]
+        ];
+    // The stones' level faces are left out: the joints between the courses read as mortar, and the water-table
+    // board covers the top course.
+    courses.forEach(([z0, z1], c) => {
+      // The second course breaks joint with the first.
+      let s = 0,
+        w = lean ? length : c * 0.3;
+      while (s < length - 1e-3) {
+        if (w > 0 && clear(s, s + w)) {
+          const stone = scale(RUBBLE[Math.floor(shades() * 3)], 0.86 + 0.14 * shades());
+          slab(f, rect(s, z0, s + w - (lean ? 0 : 0.012), z1 - 0.012), 0, 0.06, stone, !lean);
+        }
+        s += w;
+        w = Math.min(length - s, 0.45 + 0.4 * shades());
+      }
+    });
+    // A lean house keeps the footing (it holds the wall's outline) but none of the trim.
+    if (lean) return;
+    for (const [s0, s1] of gaps(0, length, door))
+      slab(f, rect(s0, FOOTING - 0.012, s1, FOOTING + 0.09), 0, 0.068, tone(0.92));
+  } else if (!lean) slab(f, rect(0, 0, length, 0.12), 0, 0.05, tone(0.9));
+  if (lean) return;
+  // Corner boards, and battens over the joints between them: each split round the openings it meets.
+  const corner = 0.15;
+  for (const s of [0, length - corner])
+    slab(f, rect(s, base, s + corner, h), 0, BATTEN_PROUD + 0.008, tone(0.95), true);
+  const z0 = base + (level === 0 ? 0.09 : 0.12);
+  for (let s = BOARD; s < length - corner - BATTEN; s += BOARD) {
+    if (s < corner + 0.02) continue;
+    let lo = z0;
+    const hits = openings
+      .filter(o => s + BATTEN / 2 > o.s0 && s - BATTEN / 2 < o.s1 && o.z1 > z0 && o.z0 < h)
+      .sort((p, q) => p.z0 - q.z0);
+    for (const o of hits) {
+      if (o.z0 - lo > 0.12) slab(f, rect(s - BATTEN / 2, lo, s + BATTEN / 2, o.z0), 0, BATTEN_PROUD, tone(), true);
+      lo = Math.max(lo, o.z1);
+    }
+    if (h - lo > 0.12) slab(f, rect(s - BATTEN / 2, lo, s + BATTEN / 2, h), 0, BATTEN_PROUD, tone(), true);
+  }
+}
+
+/** Stone courses (docs/plan/mv-blender-variable-kits.md V5): about this high, the same on every wall of a floor. */
+const COURSE = 0.32;
+const courseHeights = (h: number) => {
+  const n = Math.max(1, Math.round(h / COURSE));
+  return Array.from({ length: n + 1 }, (_, k) => (h * k) / n);
+};
+
+/**
+ * Coursed rubble (the stone-upland profile's "coursed rubble", regionalHouseStyles.ts; Wood, The English Mediaeval
+ * House, 1965, ch. 21): each stone its own shade, the courses level round the house so the quoins (stoneDressings)
+ * bond with them. The foot of the ground floor and the head of the top floor are shaded, as on the boarded wall.
+ */
+function stoneWall(paint: Painter, length: number, h: number, level: number, top: boolean, wall: RGB, seed: number) {
+  const rows = courseHeights(h);
+  const rng = random(seed + 389 * (level + 1));
+  for (let k = 0; k + 1 < rows.length; k++) {
+    const z0 = rows[k],
+      z1 = rows[k + 1];
+    // Shade at the course's foot and head: splash at the ground, the eaves' shadow under the roof.
+    const fall = (z: number) =>
+      (level === 0 ? 0.78 + 0.22 * Math.min(1, z / 1.1) : 1) * (top ? 1 - 0.3 * Math.max(0, (z - (h - 0.8)) / 0.8) : 1);
+    let s = 0;
+    while (s < length - 1e-3) {
+      const w = Math.min(length - s, 0.45 + 0.55 * rng());
+      const left = length - s - w < 0.25 ? length - s : w;
+      const c = scale(wall, 0.84 + 0.22 * rng());
+      paint(s, s + left, z0, z1, scale(c, fall(z0)), scale(c, fall(z1)));
+      s += left;
+    }
+  }
+}
+
+/** Paints a patch of a wall, from `lo` at its foot to `hi` at its head: (s, z) in the wall's frame. */
+type Painter = (s0: number, s1: number, z0: number, z1: number, lo: RGB, hi: RGB) => void;
+
+/**
+ * A painter for one wall of one floor that leaves `holes` (the open shops, whose rooms stand behind them) unpainted:
+ * a patch across a hole is split round it, its shade carried on up the patch.
+ */
+function wallPainter(soup: Soup, a: Point, u: Point, y: number, out: V3, holes: readonly Opening[]): Painter {
+  const at = (s: number, z: number): V3 => [a[0] + u[0] * s, y + z, -(a[1] + u[1] * s)];
+  const paint: Painter = (s0, s1, z0, z1, lo, hi) => {
+    if (s1 - s0 < 1e-4 || z1 - z0 < 1e-4) return;
+    const hole = holes.find(o => o.s0 < s1 && o.s1 > s0 && o.z0 < z1 && o.z1 > z0);
+    if (hole) {
+      const shade = (z: number) => mix(lo, hi, (z - z0) / (z1 - z0));
+      const h0 = Math.max(z0, hole.z0),
+        h1 = Math.min(z1, hole.z1);
+      paint(s0, hole.s0, z0, z1, lo, hi);
+      paint(hole.s1, s1, z0, z1, lo, hi);
+      const m0 = Math.max(s0, hole.s0),
+        m1 = Math.min(s1, hole.s1);
+      paint(m0, m1, z0, h0, lo, shade(h0));
+      paint(m0, m1, h1, z1, shade(h1), hi);
+      return;
+    }
+    soup.shadedTriangle(at(s0, z0), at(s1, z0), at(s1, z1), [lo, lo, hi], out);
+    soup.shadedTriangle(at(s0, z0), at(s1, z1), at(s0, z1), [lo, hi, hi], out);
+  };
+  return paint;
+}
+
+/** A stone gable in courses, each stone clipped to the gable's triangle and shaded under the verges. */
+function gableStones(
+  soup: Soup,
+  rng: () => number,
+  a: Point,
+  b: Point,
+  q: Point,
+  y: number,
+  rise: number,
+  wall: RGB,
+  out: V3
+) {
+  const length = distance(a, b);
+  const u: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const apex = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1];
+  const gable: [number, number][] = [
+    [0, 0],
+    [length, 0],
+    [apex, rise]
+  ];
+  const at = (sz: readonly [number, number]): V3 => v3([a[0] + u[0] * sz[0], a[1] + u[1] * sz[0]], y + sz[1]);
+  const n = Math.max(1, Math.round(rise / COURSE));
+  for (let k = 0; k < n; k++) {
+    const z0 = (rise * k) / n,
+      z1 = (rise * (k + 1)) / n;
+    let s = 0;
+    while (s < length - 1e-3) {
+      const w = Math.min(length - s, 0.45 + 0.55 * rng());
+      const cut = clipConvex(rect(s, z0, s + w, z1), gable);
+      const c = scale(wall, (0.84 + 0.22 * rng()) * (0.95 - 0.12 * (z0 / rise)));
+      for (let i = 1; i + 1 < cut.length; i++) soup.triangle(at(cut[0]), at(cut[i]), at(cut[i + 1]), c, out);
+      s += w;
+    }
+  }
+}
+
+/**
+ * The dressed stone of a stone wall: quoins at both corners, long and short in turn on the courses, and a lintel
+ * over and a sill under each opening (a door or shop takes only the lintel).
+ */
+function stoneDressings(f: Face, openings: readonly Opening[], stone: RGB, shades: () => number) {
+  const { length, h } = f;
+  const dressed = (k = 1) => scale(stone, k * (0.92 + 0.12 * shades()));
+  const rows = courseHeights(h);
+  for (let k = 0; k + 1 < rows.length; k++) {
+    const z0 = rows[k] + 0.012,
+      z1 = rows[k + 1] - 0.012;
+    const long = k % 2 === 0;
+    slab(f, rect(0, z0, long ? 0.5 : 0.28, z1), 0, 0.03, dressed());
+    slab(f, rect(length - (long ? 0.28 : 0.5), z0, length, z1), 0, 0.03, dressed());
+  }
+  for (const o of openings) {
+    // A window's opening is under 1.2 m high with its frame; a door and a shop come down lower or stand taller.
+    const light = o.z0 > 0.5 && o.z1 - o.z0 < 1.2;
+    if (o.arched) continue;
+    if (o.z1 + 0.08 < h)
+      slab(f, rect(o.s0 - 0.12, o.z1, o.s1 + 0.12, Math.min(h - 0.02, o.z1 + 0.22)), 0, 0.04, dressed(0.97));
+    if (light) slab(f, rect(o.s0 - 0.06, o.z0 - 0.08, o.s1 + 0.06, o.z0), 0, 0.06, dressed(0.9));
+  }
+}
+
+/** The dressed stone of a wall: its own stone a shade lighter, or on a plastered wall a pale limestone. */
+const stoneOf = (wall: RGB, plastered = false): RGB =>
+  plastered ? rgb(BUILDING_PALETTES.limestone[1]) : mix(wall, rgb("#D8D0BC"), 0.3);
+
+/** The rise of a round-headed opening's arch (the Opus shop-house's, opusWorkhome.ts ARCH_RISE). */
+const ARCH_RISE = 0.5;
+
+/**
+ * A stone arch over the span [s0, s1] springing at `spring`: voussoirs round a segment of `rise` (a semicircle where
+ * the span allows), standing proud of the wall. `fill` is what shows under it: a walled tympanum, or the dark of an
+ * open bay. Returns the height of the ring's crown.
+ */
+function stoneArch(
+  f: Face,
+  s0: number,
+  s1: number,
+  spring: number,
+  rise: number,
+  stone: RGB,
+  shades: () => number,
+  /** A walled tympanum, or the colour of what shows under the arch (the shop room's shade, or dark). */
+  fill: "tympanum" | RGB,
+  /** Seen from afar (a lean house): three voussoirs. */
+  coarse = false,
+  ring = 0.2
+): number {
+  const half = (s1 - s0) / 2,
+    f0 = Math.min(rise, half),
+    radius = (half * half + f0 * f0) / (2 * f0),
+    cs = (s0 + s1) / 2,
+    cz = spring + f0 - radius,
+    sweep = Math.asin(Math.min(1, half / radius));
+  const n = coarse ? 3 : Math.max(5, Math.round(((2 * sweep * radius) / 0.22) | 1));
+  const at = (angle: number, r: number): [number, number] => [cs + r * Math.sin(angle), cz + r * Math.cos(angle)];
+  // The intrados as a fan, then each voussoir.
+  const intrados: [number, number][] = [];
+  for (let k = 0; k <= n; k++) intrados.push(at(-sweep + (2 * sweep * k) / n, radius));
+  const under: [number, number][] = [[s1, spring], [s0, spring], ...intrados];
+  if (fill === "tympanum") slab(f, under, 0, 0.01, scale(stone, 0.88));
+  else slab(f, under, 0, 0.004, fill);
+  for (let k = 0; k < n; k++) {
+    const a0 = -sweep + (2 * sweep * k) / n,
+      a1 = -sweep + (2 * sweep * (k + 1)) / n,
+      gap = 0.006 / radius;
+    slab(
+      f,
+      [at(a0 + gap, radius), at(a0 + gap, radius + ring), at(a1 - gap, radius + ring), at(a1 - gap, radius)].reverse(),
+      0,
+      0.05,
+      scale(stone, k === (n - 1) / 2 ? 1.04 : 0.9 + 0.12 * shades())
+    );
+  }
+  return cz + radius + ring;
+}
+
+/**
+ * A round-headed shop bay of the Midi (Garrigou Grandchamp 2002, the "maison polyvalente"): dressed jambs, a stone
+ * counter on which the goods stand, and the arch over the bay; open, the dark of the shop shows behind the counter,
+ * shut, boarded leaves fill the bay under the arch. Returns the crown of the arch's ring.
+ */
+function archedShop(
+  f: Face,
+  s0: number,
+  s1: number,
+  open: boolean,
+  stone: RGB,
+  wall: RGB,
+  shades: () => number,
+  coarse = false
+): number {
+  const rise = Math.min(ARCH_RISE, (s1 - s0) / 2);
+  // The crown stands where the square head's would (the shop head plus a little), as on the Opus shop-house.
+  const spring = 2.45 - rise;
+  for (const [a, b] of [
+    [s0 - 0.2, s0],
+    [s1, s1 + 0.2]
+  ])
+    slab(f, rect(a, 0, b, spring), 0, 0.04, scale(stone, 0.94 + 0.1 * shades()));
+  // Open, the shop room stands behind the bay (shopRoom); shut, boarded leaves fill it.
+  if (!open) {
+    slab(f, rect(s0, 0.95, s1, spring), 0, 0.004, ROLE_COLOURS.board!);
+    for (const z of [1.25, 1.95]) slab(f, rect(s0 + 0.05, z, s1 - 0.05, z + 0.1), 0.004, 0.05, ROLE_COLOURS.board!);
+  }
+  // The counter: a stone slab on the sill wall, its front a little proud.
+  slab(f, rect(s0 - 0.05, 0.81, s1 + 0.05, 0.95), 0, 0.42, scale(stone, 1.02));
+  // Open, the room's ceiling shows in the arch's head, in shade (shopRoomShade); shut, the dark behind the leaves.
+  return stoneArch(
+    f,
+    s0,
+    s1,
+    spring,
+    rise,
+    stone,
+    shades,
+    open ? shopRoomShade(wall).deep : ROLE_COLOURS.dark!,
+    coarse
+  );
+}
+
+/** A shop on the street front: its opening from s0 to s1 (inside the frame), square-headed or arched. */
+interface FrontShop {
+  s0: number;
+  s1: number;
+  arched: boolean;
+}
+
+/**
+ * Where the door and the shops of a ground floor's street front stand: the door at CE's entrance, where the street or
+ * court path arrives (kept clear of the corners), and the shops the layout gives or, for a shop or workshop, one
+ * beside the door (Abbey Lawn Cottages), on the wider side between the door post and the corner post; a narrow
+ * front takes a narrower shop (down to 1.5 m overall). The walls (the shop rooms) and their details share it.
+ */
+function frontPlan(
+  length: number,
+  a: Point,
+  u: Point,
+  h: number,
+  entrance: Point,
+  groundUse: string,
+  options: KitHouseOptions
+): { door?: number; shops: FrontShop[] } {
+  if (length < 1.7) return { shops: [] };
+  const along = (entrance[0] - a[0]) * u[0] + (entrance[1] - a[1]) * u[1];
+  const edge = options.shops ? 0.66 : 0.78;
+  const door = Math.max(Math.min(edge, length / 2), Math.min(length - edge, along));
+  if (options.shops)
+    return { door, shops: options.shops.map(o => ({ s0: o.a, s1: o.b, arched: options.arched === true })) };
+  const shops: FrontShop[] = [];
+  if ((groundUse === "retail" || groundUse === "craft") && h >= 2.5) {
+    const shopWidth = kitParts.parts.shop.width,
+      gap = 0.16,
+      corner = 0.22;
+    const rightRoom = length - corner - (door + 0.61 + gap),
+      leftRoom = door - 0.61 - gap - corner;
+    const room = Math.max(rightRoom, leftRoom);
+    if (room >= 1.5) {
+      const w = Math.min(shopWidth, room);
+      const c = rightRoom >= leftRoom ? door + 0.61 + gap + w / 2 : door - 0.61 - gap - w / 2;
+      shops.push({ s0: c - w / 2 + 0.1, s1: c + w / 2 - 0.1, arched: false });
+    }
+  }
+  return { door, shops };
+}
+
+/** How deep a shop room runs back from the street front. */
+const SHOP_ROOM = 0.9;
+
+/** The open bay of a shop, where the wall gives onto its room: above the counter, up to the head or the arch's spring. */
+function shopRoomOpening(shop: FrontShop): Opening {
+  if (shop.arched)
+    return {
+      s0: shop.s0,
+      s1: shop.s1,
+      z0: 0.95,
+      z1: 2.45 - Math.min(ARCH_RISE, (shop.s1 - shop.s0) / 2),
+      arched: true
+    };
+  // The square shop part's opening is 2.0 m of its 2.2 m, stretched to the shop.
+  const c = (shop.s0 + shop.s1) / 2,
+    half = ((shop.s1 - shop.s0 + 0.2) * (2.0 / 2.2)) / 2;
+  return { s0: c - half, s1: c + half, z0: 0.95, z1: 2.15 };
+}
+
+/** The shop room's walls in the house's wall colour, in shade: lit at the bay, darker the further in. */
+function shopRoomShade(wall: RGB): { inner: RGB; deep: RGB } {
+  // Linear colours: a third of the sunlit wall reads as a room in shade.
+  const inner = scale(mix(wall, rgb("#B8AA92"), 0.3), 0.34);
+  return { inner, deep: scale(inner, 0.5) };
+}
+
+/**
+ * The room behind an open shop (HY: an open front shows what is inside, never a dark board): its side walls and
+ * ceiling in the house's wall colour, a shade darker the further in, and the Blender shelves and goods on its back
+ * wall (assets-src/models/house_parts.py, shop-back), stretched to the bay.
+ */
+function shopRoom(f: Face, room: Opening, wall: RGB, shelves: boolean) {
+  const { inner, deep } = shopRoomShade(wall);
+  const p = (s: number, z: number, out: number) => faceAt(f, s, z, out);
+  const along: V3 = [f.u[0], 0, -f.u[1]];
+  const { s0, s1, z0, z1 } = room;
+  const d = -SHOP_ROOM;
+  // Sides, facing into the room.
+  f.soup.shadedTriangle(p(s0, z0, 0), p(s0, z0, d), p(s0, z1, d), [inner, deep, deep], along);
+  f.soup.shadedTriangle(p(s0, z0, 0), p(s0, z1, d), p(s0, z1, 0), [inner, deep, inner], along);
+  const back: V3 = [-along[0], 0, -along[2]];
+  f.soup.shadedTriangle(p(s1, z0, 0), p(s1, z0, d), p(s1, z1, d), [inner, deep, deep], back);
+  f.soup.shadedTriangle(p(s1, z0, 0), p(s1, z1, d), p(s1, z1, 0), [inner, deep, inner], back);
+  // Ceiling and the inner counter's top.
+  f.soup.shadedTriangle(p(s0, z1, 0), p(s1, z1, 0), p(s1, z1, d), [inner, inner, deep], [0, -1, 0]);
+  f.soup.shadedTriangle(p(s0, z1, 0), p(s1, z1, d), p(s0, z1, d), [inner, deep, deep], [0, -1, 0]);
+  f.soup.shadedTriangle(p(s0, z0, 0), p(s1, z0, 0), p(s1, z0, d), [inner, inner, deep], [0, 1, 0]);
+  f.soup.shadedTriangle(p(s0, z0, 0), p(s1, z0, d), p(s0, z0, d), [inner, deep, deep], [0, 1, 0]);
+  // The back wall with its shelves, clipped to the room's height.
+  const width = s1 - s0,
+    part = kitParts.parts["shop-back"];
+  if (shelves)
+    placePart(f, "shop-back", (s0 + s1) / 2, z0, inner, 1, width / part.width, d, Math.min(1, (z1 - z0) / part.height));
+}
+
+/** The stretches of [s0, s1] left between openings. */
+function gaps(s0: number, s1: number, openings: readonly Opening[]): [number, number][] {
+  const result: [number, number][] = [];
+  let at = s0;
+  for (const o of [...openings].sort((p, q) => p.s0 - q.s0)) {
+    if (o.s0 > at) result.push([at, Math.min(o.s0, s1)]);
+    at = Math.max(at, o.s1);
+  }
+  if (at < s1) result.push([at, s1]);
+  return result.filter(([a, b]) => b - a > 0.05);
+}
+
+/** Battens on a boarded gable, over the joints of its vertical boards, clipped to the gable's triangle. */
+function gableBoards(
+  soup: Soup,
+  rng: () => number,
+  a: Point,
+  b: Point,
+  q: Point,
+  y: number,
+  rise: number,
+  wall: RGB,
+  thick: number,
+  lean: boolean
+) {
+  const length = distance(a, b);
+  if (length < 1.5 || rise < 0.5) return;
+  const u: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const f: Face = { soup, a, u, n: [u[1], -u[0]], length, y, h: rise };
+  const apex = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1];
+  const gable: [number, number][] = [
+    [0, 0],
+    [length, 0],
+    [apex, rise]
+  ];
+  // Barge boards over the covering's edge, running on past the apex where they cross as gable horns (the
+  // northern-wooded profile's crossed horns, regionalHouseStyles.ts).
+  const horn = 0.45;
+  for (const [s0, z0] of gable.slice(0, 2)) {
+    const L = Math.hypot(apex - s0, rise - z0),
+      ds = (apex - s0) / L,
+      dz = (rise - z0) / L,
+      s1 = apex + ds * horn,
+      z1 = rise + dz * horn;
+    slab(
+      f,
+      ds > 0
+        ? [
+            [s0, z0 - 0.1],
+            [s1, z1 - 0.1],
+            [s1, z1 + thick + 0.06],
+            [s0, z0 + thick + 0.06]
+          ]
+        : [
+            [s1, z1 - 0.1],
+            [s0, z0 - 0.1],
+            [s0, z0 + thick + 0.06],
+            [s1, z1 + thick + 0.06]
+          ],
+      0.01,
+      0.06,
+      scale(wall, 0.7)
+    );
+  }
+  // A lean house keeps the barge boards and horns (they hold its height) but none of the trim.
+  if (lean) return;
+  // The drip board at the gable's foot, then the battens.
+  slab(f, rect(0, 0, length, 0.12), 0, 0.05, scale(wall, 0.78));
+  for (let s = BOARD; s < length - BATTEN; s += BOARD) {
+    const cut = clipConvex(rect(s - BATTEN / 2, 0.12, s + BATTEN / 2, rise), gable);
+    if (cut.length >= 3 && Math.max(...cut.map(p => p[1])) - 0.12 > 0.15)
+      slab(f, cut, 0, BATTEN_PROUD, scale(wall, 0.8 + 0.16 * rng()), true);
   }
 }
 
@@ -856,7 +1476,9 @@ function addRoof(
   party: ReadonlySet<number>,
   frame: RGB | null,
   eaves: number | readonly number[],
-  lean = false
+  lean = false,
+  boards: RGB | null = null,
+  stones: RGB | null = null
 ) {
   const { massing } = spec;
   const material = massing.roof.material;
@@ -1012,13 +1634,14 @@ function addRoof(
   }
   for (const { edge, a, b, q } of ends) {
     const m = lerp2(a, b, 0.5);
-    soup.triangle(v3(a, y), v3(b, y), v3(q, top), scale(wall, 0.96), [
-      m[0] - planCentre[0],
-      0,
-      -(m[1] - planCentre[1])
-    ]);
+    const outward: V3 = [m[0] - planCentre[0], 0, -(m[1] - planCentre[1])];
+    if (stones && detailed && !lean)
+      gableStones(soup, random(seed + 829 * (edge + 1)), a, b, q, y, rise, stones, outward);
+    else soup.triangle(v3(a, y), v3(b, y), v3(q, top), scale(wall, 0.96), outward);
     if (frame && detailed && !party.has(edge))
       gableFrame(soup, random(seed + 613 * (edge + 1)), a, b, q, y, rise, frame);
+    if (boards && detailed && !party.has(edge))
+      gableBoards(soup, random(seed + 613 * (edge + 1)), a, b, q, y, rise, boards, thick, lean);
   }
   if (!ridge || !detailed) return;
   const [r0, r1] = ridge,

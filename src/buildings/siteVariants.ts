@@ -1,8 +1,12 @@
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import churchyardWallBlender from "@/buildings/blender/models/cemetery.high_stone_wall.json";
 import cemeteryGalleryBlender from "@/buildings/blender/models/cemetery.mourning_cloister.json";
+import barrelBlender from "@/buildings/blender/models/container.barrel-closed.high.json";
+import crateBlender from "@/buildings/blender/models/container.crate-closed.high.json";
 import medievalWellBlender from "@/buildings/blender/models/well.medieval.json";
+import publicBasinBlender from "@/buildings/blender/models/well.publicBasin.high.json";
 import { DEFAULT_AUTHOR } from "./authors";
+import { blenderBridgeKit } from "./bridges/blenderBridge";
 import { createModularBridge, type ModularBridgeSpec } from "./bridges/modularBridge";
 import { createSuspensionBridge, SUSPENSION_BRIDGE, type SuspensionBridgeSpec } from "./bridges/suspensionBridge";
 import { createCitadelRavelin, createCourtyardLodging, createGarrisonBuilding } from "./facilities/siteFacilities";
@@ -10,6 +14,9 @@ import { tiers } from "./houses/houseVariants";
 import { CEMETERY_PROP_KINDS, createCemeteryProp } from "./landscape/cemeteryProps";
 import { CEMETERY_HIGH_DETAILS } from "./medieval/cemeteryHighDetails";
 import { assembleCivicHallParts } from "./medieval/civicHallParts";
+import { createBlenderWindmill } from "./mills/blenderMills";
+import { createBlenderWaterMill } from "./mills/blenderWaterMill";
+import { LOW_BANK_WATER_MILLS } from "./mills/waterMill";
 import { type ModelVariant, variantId } from "./modelVariants";
 import { createFriary, createMonastery, monasteryPreviewPlan } from "./monasteries/friary";
 import { PLACEABLE_OBJECTS } from "./placeableObjects";
@@ -45,6 +52,30 @@ function single<Args extends unknown[] = []>(
 /** Objects the editor places by hand; CE draws them at their BV meter scale. */
 export const OBJECT_VARIANTS = [
   ...PLACEABLE_OBJECTS.map(object => single(`object.${object.id}`, object.author, object.create)),
+  // The low-bank watermills built in Blender (docs/plan/mv-blender-models.md §48), adopted by CE.
+  ...LOW_BANK_WATER_MILLS.map(
+    (spec): ModelVariant => ({
+      id: variantId(`object.${spec.id}`, "default", "Claude Opus 5.5", "blender"),
+      family: `object.${spec.id}`,
+      level: "default",
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => createBlenderWaterMill(spec)
+    })
+  ),
+  // The post mill and tower mill built in Blender (docs/plan/mv-blender-models.md §46), adopted by CE.
+  ...(["post", "tower"] as const).map(
+    (kind): ModelVariant => ({
+      id: variantId(`object.${kind}Mill`, "default", "Claude Opus 5.5", "blender"),
+      family: `object.${kind}Mill`,
+      level: "default",
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => createBlenderWindmill(kind)
+    })
+  ),
   {
     id: variantId("object.trebuchet", "high", GROK_TREBUCHET.author),
     family: "object.trebuchet",
@@ -134,6 +165,23 @@ const BLENDER_WELL: ModelVariant = {
   create: () => blenderModelMeshes(medievalWellBlender as unknown as BlenderModelData)
 };
 
+/** The public fountain basin built in Blender (docs/plan/mv-blender-models.md §41), adopted by CE. */
+const BLENDER_BASIN: ModelVariant = {
+  id: variantId("well.publicBasin", "default", "Claude Opus 5.5", "blender"),
+  family: "well.publicBasin",
+  level: "default",
+  author: "Claude Opus 5.5",
+  edition: "blender",
+  credits: [
+    {
+      author: "Claude Opus 5.5",
+      date: "2026-12-30",
+      note: "Octagonal slab basin with iron clamps round a column with four bronze spouts, built in Blender 5.3.1 (assets-src/models/basin.py)"
+    }
+  ],
+  create: () => blenderModelMeshes(publicBasinBlender as unknown as BlenderModelData)
+};
+
 export const WELL_VARIANTS = [
   single("well.medieval", MEDIEVAL_WELL.author, createMedievalWellModel),
   {
@@ -144,6 +192,7 @@ export const WELL_VARIANTS = [
     create: createLowMedievalWellModel
   },
   BLENDER_WELL,
+  BLENDER_BASIN,
   ...WATER_BASIN_KINDS.map(kind =>
     single(`well.${kind}`, PUBLIC_WATER_BASINS[kind].author, () => createPublicWaterBasinModel(kind))
   )
@@ -154,13 +203,36 @@ export const YARD_VARIANTS = [
   single("siege.early-field-cannon", EARLY_FIELD_CANNON.author, createEarlyFieldCannonModel)
 ];
 
-export const CONTAINER_VARIANTS = CONTAINER_KINDS.flatMap(kind =>
-  CONTAINER_STATES.map(state =>
-    single(`container.${kind}-${state}`, MEDIEVAL_CONTAINERS[kind].author, () =>
-      createMedievalContainerModel(kind, state)
+export const CONTAINER_VARIANTS: ModelVariant[] = [
+  ...CONTAINER_KINDS.flatMap(kind =>
+    CONTAINER_STATES.map(state =>
+      single(`container.${kind}-${state}`, MEDIEVAL_CONTAINERS[kind].author, () =>
+        createMedievalContainerModel(kind, state)
+      )
     )
+  ),
+  // The quay's closed cask and crate built in Blender (docs/plan/mv-blender-models.md §44), adopted by CE.
+  ...(
+    [
+      ["container.barrel-closed", barrelBlender, "Headed and hooped puncheon"],
+      [
+        "container.crate-closed",
+        crateBlender,
+        "Nailed board crate with battened ends, rope handles and a merchant's mark"
+      ]
+    ] as const
+  ).map(
+    ([family, data, note]): ModelVariant => ({
+      id: variantId(family, "default", "Claude Opus 5.5", "blender"),
+      family,
+      level: "default",
+      author: "Claude Opus 5.5" as const,
+      edition: "blender",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: `${note}, built in Blender 5.3.1` }],
+      create: () => blenderModelMeshes(data as unknown as BlenderModelData)
+    })
   )
-);
+];
 
 /** The late medieval churchyard wall module built in Blender (docs/plan/mv-blender-models.md §9), adopted by CE. */
 const BLENDER_CHURCHYARD_WALL: ModelVariant = {
@@ -283,13 +355,29 @@ export const LODGING_VARIANTS = tiers("facility.courtyard-lodging", DEFAULT_AUTH
 export const RAVELIN_VARIANTS = tiers("facility.citadel-ravelin", DEFAULT_AUTHOR, createCitadelRavelin);
 
 /** River bridges built to each crossing's span, deck heights and movable opening. */
-export const BRIDGE_VARIANTS: ModelVariant<[ModularBridgeSpec]>[] = (["high", "low"] as const).map(level => ({
-  id: variantId("bridge.modular", level, DEFAULT_AUTHOR),
-  family: "bridge.modular",
-  level,
-  author: DEFAULT_AUTHOR,
-  create: spec => createModularBridge(spec, level)
-}));
+export const BRIDGE_VARIANTS: ModelVariant<[ModularBridgeSpec]>[] = [
+  ...(["high", "low"] as const).map(level => ({
+    id: variantId("bridge.modular", level, DEFAULT_AUTHOR),
+    family: "bridge.modular",
+    level,
+    author: DEFAULT_AUTHOR,
+    create: (spec: ModularBridgeSpec) => createModularBridge(spec, level)
+  })),
+  // The same layout from the Blender-built parts (docs/plan/mv-blender-models.md §49), adopted by CE.
+  ...(["high", "low"] as const).map(
+    (level): ModelVariant<[ModularBridgeSpec]> => ({
+      id: variantId("bridge.modular", level, "Claude Opus 5.5", "blender"),
+      family: "bridge.modular",
+      level,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      credits: [
+        { author: "Claude Opus 5.5", date: "2026-12-30", note: "Bridge parts built in Blender 5.3.1, laid out by CE" }
+      ],
+      create: spec => createModularBridge(spec, level, blenderBridgeKit(level))
+    })
+  )
+];
 
 /** Bank-supported rope bridges available for future CE clearance-based selection. */
 export const SUSPENSION_BRIDGE_VARIANTS: ModelVariant<[SuspensionBridgeSpec]>[] = (["low", "high"] as const).map(

@@ -104,7 +104,11 @@ def arcade(objects, high):
             add(sharp(box(f"floor-joint{k}", (x - 0.008, G, Z0 + 0.3), (x + 0.008, G + 0.004, Z1 - 0.3), ASHLAR)))
     # The floor of the hall: a beam on the arcade, joists and boards.
     add(box("hall-floor", (X0 - PIER / 2, UP - 0.32, Z0 - PIER / 2), (X1 + PIER / 2, UP, Z1 + PIER / 2), BOARD))
-    add(sharp(box("string-course", (X0 - PIER / 2 - 0.06, UP - 0.38, Z0 - PIER / 2 - 0.06), (X1 + PIER / 2 + 0.06, UP - 0.28, Z1 + PIER / 2 + 0.06), ASHLAR)))
+    # The string course round the arcade's head (four strips, not a slab).
+    xa, xb, za, zb, y0, y1 = X0 - PIER / 2 - 0.06, X1 + PIER / 2 + 0.06, Z0 - PIER / 2 - 0.06, Z1 + PIER / 2 + 0.06, UP - 0.38, UP - 0.28
+    for name, lo, hi in (("n", (xa, y0, za), (xb, y1, za + 0.1)), ("s", (xa, y0, zb - 0.1), (xb, y1, zb)),
+                         ("w", (xa, y0, za + 0.1), (xa + 0.1, y1, zb - 0.1)), ("e", (xb - 0.1, y0, za + 0.1), (xb, y1, zb - 0.1))):
+        add(sharp(box(f"string-course-{name}", lo, hi, ASHLAR)))
     if high:
         for k in range(1, 30):
             x = X0 + W * k / 30
@@ -123,13 +127,13 @@ def arcade(objects, high):
 
 def hall(objects, high):
     add = objects.append
-    windows = [(-6.4, -4.6, 4.2, 5.7), (-2.65, -0.85, 4.2, 5.7), (0.85, 2.65, 4.2, 5.7), (4.6, 6.4, 4.2, 5.7)]
+    windows = [(-6.4, -4.6, 4.2, 5.7, True), (-2.65, -0.85, 4.2, 5.7, True), (0.85, 2.65, 4.2, 5.7, True), (4.6, 6.4, 4.2, 5.7, True)]
     framed_wall("hall-front", "x", X0, X1, Z1, 1, UP, TOP, windows + [(-0.55, 0.55, UP, UP + 2.25, True)], objects, high)
     framed_wall("hall-back", "x", X0, X1, Z0, -1, UP, TOP, windows[:1] + windows[3:], objects, high)
-    framed_wall("hall-west", "z", Z0, Z1, X0, -1, UP, TOP, [(-0.9, 0.9, 4.2, 5.7)], objects, high)
-    framed_wall("hall-east", "z", Z0, Z1, X1, 1, UP, TOP, [(DOOR_Z - 0.55, DOOR_Z + 0.55, UP, UP + 2.25, True), (0.8, 2.4, 4.2, 5.7)], objects, high)
+    framed_wall("hall-west", "z", Z0, Z1, X0, -1, UP, TOP, [(-0.9, 0.9, 4.2, 5.7, True)], objects, high)
+    framed_wall("hall-east", "z", Z0, Z1, X1, 1, UP, TOP, [(DOOR_Z - 0.55, DOOR_Z + 0.55, UP, UP + 2.25, True), (0.8, 2.4, 4.2, 5.7, True)], objects, high)
     # Glazed mullioned windows set in the frame.
-    for i, (a, b, ya, yb) in enumerate(windows):
+    for i, (a, b, ya, yb, _) in enumerate(windows):
         for z, out in ((Z1, 1), (Z0, -1)):
             if out < 0 and i in (1, 2):
                 continue

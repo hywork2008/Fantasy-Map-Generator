@@ -1,6 +1,10 @@
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import canopiedHigh from "@/buildings/blender/models/market-cross-canopied.high.json";
 import canopiedLow from "@/buildings/blender/models/market-cross-canopied.low.json";
+import steppedHigh from "@/buildings/blender/models/market-cross-stepped.high.json";
+import steppedLow from "@/buildings/blender/models/market-cross-stepped.low.json";
+import pilloryHigh from "@/buildings/blender/models/pillory-and-stocks.high.json";
+import pilloryLow from "@/buildings/blender/models/pillory-and-stocks.low.json";
 import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import {
   createCanopiedMarketCross,
@@ -67,6 +71,31 @@ registerHighVariants(models, {
       label: quality === "low" ? "Blender Low" : "Blender High",
       credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
       create: () => blenderModelMeshes((quality === "low" ? canopiedLow : canopiedHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built stepped market cross and pillory with stocks (assets-src/models/marketstepped.py,
+// docs/plan/mv-blender-models.md §42): a tapering octagonal shaft in a broached socket on three square steps under a
+// lantern head and cross; the pillory on its stage with the stocks and bench beside it. Same plans and heights.
+const BLENDER_FURNITURE: Record<string, Record<"low" | "high", unknown>> = {
+  "market-cross-stepped": { low: steppedLow, high: steppedHigh },
+  "pillory-and-stocks": { low: pilloryLow, high: pilloryHigh }
+};
+for (const [id, data] of Object.entries(BLENDER_FURNITURE)) {
+  const model = models.find(entry => entry.id === id)!;
+  const family = `medieval.${id}`;
+  model.variants = [
+    ...(model.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes(data[quality] as BlenderModelData)
     }))
   ];
 }

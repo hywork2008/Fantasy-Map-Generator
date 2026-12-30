@@ -634,3 +634,172 @@ HY の依頼で、CE meshless の既定の都市で多く描かれる物から�
 - 数値: `low` 1,936、`high` 11,028 三角形。
 - 登録: `38-printing-modelsModels.ts` に `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。印刷組合の会館（`printers-guild-hall`）は変えていない。
 - 確認: `blenderPrinting.test.ts`（採用、保存した Low の平面、戸口の空き）、`printingHigh.test.ts`（変種の並びの期待を直した）。
+
+## 40. 市場町の教会（`medieval.town-church-parish`、2026-12-30）
+
+人口 1,000〜3,000 の町の教会（`housing.ts` の `POPULATION_CHURCH` の 2 段目。30 都市で 8）。
+
+- 史料: 小さな市場町の主な教会は、西塔・側廊の無い身廊・それより低く狭い内陣・正面の扉を覆う南の玄関からなる。サセックスの教会には、低い西塔に四角錐の瓦の帽子を載せた物が残る。East Chiltington（Historic England list entry 1043970、「内陣・身廊・四角錐の瓦屋根の小さな西塔」）、Newick（15 世紀初めの塔に四角錐の帽子）、Hamsey（14 世紀末の塔、16 世紀初めの胸壁の裏に四角錐の屋根）（Victoria County History, Sussex vol. 7）。
+- 形（`townparish.py`。開口・十字・隅石は村の礼拝堂の `chapel.py` の部品を使う）:
+  - 荒石の壁に切石の土台・隅石。身廊の4ベイの間に2段の控え壁、身廊の窓は2連の尖頭窓、内陣は両脇に1つずつと東の3連窓。
+  - 西塔: 塔の扉と上の窓、2段目の帯石、4面の鐘室に2連の羽板窓、軒の蛇腹、四角錐の瓦の帽子と風見の棒。西の隅に控え壁。
+  - 南の玄関: 側壁、尖頭アーチの入口、両脇の石の腰掛け、切妻の屋根、前の石段。中に身廊の南の扉（板戸）。
+  - 平瓦の屋根、身廊と内陣の東の妻に石の十字。
+- CE の約束（`MARKET_TOWN_PARISH_CHURCH`、`townChurchEntrances`）: 身廊・内陣・塔・玄関の寸法と位置、西の塔の扉と南の玄関の位置はそのまま。平面は前の Low（21.845 × 10.54 m、中心 0）にちょうど合わせた（塔の西の控え壁、内陣の東の控え壁、北の控え壁、玄関の石段で端を決めた）。高さは 13.7 m（`housing.ts` の 13.9 m の内）。
+- 数値: `low` 3,652、`high` 42,952 三角形。大きい町の教会（§33）と同じく街に 1 棟なので許した。
+- 登録: `14-town-churchesModels.ts` に `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。
+- 確認: `blenderParishChurch.test.ts`（採用、平面、高さ、西の扉と玄関の入口の空き）、`settlementGroupLooks.test.ts`、`blenderLevelsAgree.test.ts`。
+
+## 41. 町の水盤（`well.publicBasin`、2026-12-30）
+
+広場の水盤（30 都市で 6、ほとんど古典古代の町）。
+
+- 史料: ポンペイ（79 年以前）の街角の泉は、大きな石板 4 枚の水盤を上に埋めた鉄の留め金でつなぎ、注ぎ口を彫った立石を添える。水は水道から絶えず流れ、あふれた水は通りへ流れた。中世後期の中欧の町の泉（Röhrbrunnen）は、泉から管で引いた水を、中央の柱の金属の注ぎ口から多角形の石の水盤へ落とし、段の上に据えた。
+- 形（`basin.py`）: 前者の石板と留め金の作り、後者の中央の柱を合わせた。八角の段（High は目地のある石積み）、八角の水盤（石板 8 枚、縁、継ぎ目の鉄の留め金）、水面、礎盤と八角の柱と柱頭と玉の頂、青銅の注ぎ口 4 つと落ちる水。導水管と排水は地下で描かない。
+- CE の約束: 前の 3.4 m 四方・2.5 m に収まる（3.14 m・2.48 m）。`openSpaceMeshes.ts` が置く（`well.publicBasin` の `default`）。
+- 数値: `low` 588、`high` 992 三角形。登録は `siteVariants.ts` の `WELL_VARIANTS` に `default#claude-opus-5.5~blender`（High の形）、CE の採用を切り替えた。泉と洗い場（`spring`・`washhouse`）は変えていない。
+- 確認: `blenderBasin.test.ts`、`publicWaterBasin.test.ts`、`wellMeshes.test.ts`。
+
+## 42. 段の市の十字架と晒し台（`medieval.market-cross-stepped`、`medieval.pillory-and-stocks`、2026-12-30）
+
+市場町の市の十字架（30 都市で 6）と村の緑地の晒し台と足枷（1）。`civicFurniture.ts` が町の大きさで選ぶ。
+
+- 史料:
+  - 市の十字架: イングランドの市場町は市場に石の十字架を立て、取引をし布告を読んだ。段の上の受け石に高い柱を立てる。多くは段と受け石と柱の一部が残る（ドーセットの Stalbridge には 14 世紀の高さ約 30 ft の十字架が残る）。頭は十字架か、彫り物の面を持つ小さな切妻の「ランタン」。
+  - 晒し台と足枷: パンとエールの公定を持つ町は晒し台を備える義務があった（13 世紀後半の Judicium Pillorie）。1351 年の労働者規制法は、町と村ごとに足枷を置かせた。晒し台は、頭と両手を挟む蝶番の板の付いた柱を一段高い台に立てる。足枷は足首の穴のある 2 枚の板の低い枠で、後ろに腰掛け。
+- 形（`marketstepped.py`、モデル ID で切り替え）:
+  - 十字架: 3 段の四角い石段（High は目地）、四角の受け石から八角へ面取りした肩、細くなる八角の柱、繰形の首、4 面に壁龕と切妻を持つランタンの頭、石の十字。
+  - 晒し台と足枷: 段の付いた板の台、柱と蝶番の板（3 つの穴）、小さな屋根、台の隅柱（High）。脇に足枷（2 本柱、2 枚の板、4 つの穴、留め金）と腰掛け。人は描かない。
+- CE の約束: 平面は前の Low（十字架 3.6 m 四方、晒し台 4.6 × 2.8 m）。高さ 5.42 m・2.33 m。
+- 数値（Low / High）: 十字架 200 / 536、晒し台 304 / 1,028 三角形。
+- 登録: `59-market-square-furnitureModels.ts` に `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。
+- 確認: `blenderMarketFurniture.test.ts`、`civicFurniture.test.ts`、`market.test.ts`、`catalogueFacets.test.ts`。
+
+## 43. 陶工の工房（`medieval.potters-workshop`、2026-12-30）
+
+町の陶工（30 都市で 5、CE の採用は Codex の Low）。
+
+- 史料: Historic England の土器と瓦の生産の手引き（Introductions to Heritage Assets、§18 と同じ）。粘土は近くで掘って寝かせ、穴で水に浸して踏んで練った。器は仕事場の轆轤で挽き、乾かし、昇炎式の窯（1 本か 2 本の煙道の上の焼成室。焚き口の穴から焚き、上部は焼くたびに作り直す）で焼いた。周りに仕事場・粘土の穴・乾燥場・焼き損じ（waster）の山があった。中世の轆轤は足で蹴る蹴轆轤か、穴に据えて足や棒で回す物。挽いた器は板に並べて乾かしてから焼いた。
+- 形（`pottery.py`）: 木骨・板の妻の仕事場（7 × 5 m、平瓦）。窓と戸は開けた。中に蹴轆轤（下の重い円盤、軸、上の盤と挽きかけの壺、腰掛けの枠）、粘土を練る台、後ろの壁の 3 段の棚の素焼き前の壺。東に 2 本の煙道の丸い昇炎窯（焚き口の火、焚き場の灰、中に詰めた器と灰の覆い）、杭で留めた薪、焼き損じの山。前に粘土の山、水を張った練り穴、架台の板に乾かす壺、焼いた器と釉の器。
+- CE の約束: 前の戸（x = -2、幅 1.4 m、`populationFacilityRequests.ts`）。平面は前の Low（x -5.8..5.5、z -3.875..3.6）に 1 cm 以内。
+- 数値: `low` 3,536、`high` 19,124 三角形。
+- 登録: `34-pottery-workshopsModels.ts` に `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。
+- 確認: `blenderPottery.test.ts`（採用、平面、戸口の空き）、`burgagePlots.test.ts`。
+
+## 44. 波止場の樽と箱（`container.barrel-closed`、`container.crate-closed`、2026-12-30）
+
+港の荷の山（`craneMeshes.ts` の `createTownHarborCargo`。30 都市で樽 5・箱 2、大航海時代）。
+
+- 史料: 樽はこの時代の一般の船荷の容器で、ワイン・ビール・ニシン・粉・釘も、決まった大きさの鏡板を入れた側板の樽で運んだ（共通部品 `props.py` の樽、Kilby「The Cooper and His Trade」）。樽に入らない品は、両端に桟を打ち、運び手の綱の取っ手を付けた釘打ちの板の箱で運び、商人の印を付けた。
+- 形（`containers.py`）: 樽は共通部品の `cask` に「puncheon」（高さ 1.02 m、胴の半径 0.38 m）を足して使う（ほかの大きさは変えていない）。箱は板 3 段の側と端、蓋、端の桟と縦桟、蓋の桟 2 本、綱の取っ手、High は焼き印と釘。
+- CE の約束: 前の大きさ（樽 0.76 × 1.02 m、箱 0.92 × 0.68 × 0.72 m）。CE は荷の山の四角に合わせて伸ばすので、箱は 2 mm 内に収めた（`harborRendering.test.ts` の上限 2.4 m）。
+- 数値（Low / High）: 樽 316 / 1,704、箱 328 / 436 三角形。登録は `siteVariants.ts` の `CONTAINER_VARIANTS` に `default#claude-opus-5.5~blender`（High の形）、CE の採用を切り替えた。空と積んだ状態、袋と籠は変えていない。
+- 確認: `blenderContainers.test.ts`、`harborRendering.test.ts`。
+- 港のクレーン（踏み車とウインチ）は、腕の長さ・滑車と鉤の高さで CE が作り直す（`craneMeshes.ts`）ので、形が変わる物として [mv-blender-variable-kits.md](mv-blender-variable-kits.md) に足した。
+
+## 45. 囲いのギルド会館（`medieval.trade-hall.guild-enclosed.<業種>`、2026-12-30）
+
+食べ物の業種（パン・醸造・食料）の町の会館（`facilityMeshes.ts` の `enclosedHall`。30 都市で 8）と、施設の予約で置かれる会館。
+
+- 史料: 職人や商人のギルドは 2 階建ての会館を持った。上の階は宴と会合の大広間で木骨、下の階は石か煉瓦で、取引・倉・ギルドの施療に使った。ヨークの Merchant Adventurers' Hall（1357〜61 年）は煉瓦の下の階の上に木骨の大広間を残す。ラヴェナムの Corpus Christi ギルドホール（1529 年ごろ）は、細かく柱を立てた木骨に方立ての窓、平瓦の屋根。上の広間へは建物の中の階段で上がり、下の階には通りの戸と庭への裏口があった。
+- 形（`enclosedhall.py`）: 石の下の階（切石の枠とまぐさの戸口・方立ての窓、石敷きの床）、通りの戸と裏口（内へ開けた板戸、石段）、勘定の台・鉄の帯の箱・壁沿いの腰掛け。広間の床（板と根太、階段の上は開ける）、帯石。折り返しの階段（下の段は石、上は樫、踊り場は石、間に親柱の壁と手すり）。上の階は木骨の壁とガラスの方立ての窓（前 3・後ろ 2・両妻 1）、漆喰の妻、平瓦の屋根、広間の腰掛けと上座の台。業種の品物は §37 の `goods` を勘定の台に置いた別の小さなモデル（`guild-enclosed-goods.<業種>`）で、TS でまとめる。
+- CE の約束（`ENCLOSED_GUILD_HALL`、`enclosedGuildHall.test.ts` の検査をすべて通す）: 12 × 8 m の会館、壁 0.3 m、床 0.2 m と 3.4 m、軒 6.6 m・屋根 2.2 m、通りの戸（x 0）と裏口（x -4）、階段の穴と踏面の高さ・上の空き、踊り場 1.8 m、両方の階の通り道、`userData.placementSpec`、外形の上限。平面は前（x ±6.3、z ±4.36）に 1 cm 以内。
+- 数値: 会館 `low` 3,128、`high` 15,392 三角形。品物は 1 業種 100〜300。
+- 登録: `48-trade-guild-hallsModels.ts` の 10 のファミリーに `…@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた（`enclosedGuildHall.test.ts` の部品の数と採用の期待を Blender 版に合わせた）。ギルドの家（`guild-house.*`）は区画で形が変わるので、[mv-blender-variable-kits.md](mv-blender-variable-kits.md) で扱う。
+- 直し: 市場のギルド会館（§37）の帯石を、アーケードの頭を覆う1枚の板から周りの4本の帯にした（見た目は変わらない）。窓は方立てとガラスを入れているので、`framed_wall` の暗い奥の板を出さない「開いた窓」の指定にした（両方の会館）。
+- 確認: `blenderEnclosedHall.test.ts`、`enclosedGuildHall.test.ts`、`marketGuildHall.test.ts`、`blenderGuildhall.test.ts`、`facilityMeshes.test.ts`。
+
+## 46. 風車（`object.postMill`、`object.towerMill`、2026-12-30）
+
+町の外の風車（`facilityMeshes.ts`。30 都市で柱の風車 14・塔の風車 10）。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V1。
+
+- 史料: 柱の風車は 12 世紀末（ヨークシャーの Weedley、1185 年ごろ）から中世イングランドの風車で、中世を通じて普通の形だった。板張りの胴（buck）が石臼と風車軸を載せ、地面の交差した 2 本の横木と斜めの 4 本の支え（quarterbar）で立てた 1 本の柱の上で回る。粉屋は後ろの尾棒（tailpole）で胴を風に向け、後ろの梯子で戸に上がる。羽根は 4 枚の帆の羽根で、腕（whip）に桟の格子を付け、帆布を張って縮めた（Mills Archive「Medieval mills and milling」。1270〜80 年ごろの Windmill Psalter に描かれる）。塔の風車は 14 世紀から、石の塔の上の帽子だけが風車軸と羽根とともに尾棒で風に向いた。塔は上ですぼまり、戸と小窓がある。
+- 形（`windmill.py`、モデル ID で胴と羽根を作り分ける）:
+  - 柱の風車: 石の台 4、交差した横木、斜めの支え 4、柱、冠の梁、板張りの胴（High は板の重ね）と切妻の屋根、風車軸、後ろの戸と踊り場と梯子、尾棒と横棒。
+  - 塔の風車: すぼまる石の塔（High は段の目地）、2 つの戸と 4 つの小窓（塔の傾きに合わせた暗い奥）、塔頭の輪、とがった帽子と頂の鉄、風車軸と帽子の枠、尾棒と支え 2 本。
+  - 羽根: 中心の輪と鉄の帽子、4 本の腕と帆の格子（縦の桟 3・横の桟）、帆布、腕の鉄の帯。休んだ形は X 字。
+- CE の約束: CE は羽根を名前の付いた組 `sail-assembly` ごと、風車軸のまわりに町の風車の角度だけ回す。Blender 版も胴と羽根の 2 つの JSON にし、`blenderMills.ts` の `createBlenderWindmill` が羽根を `sail-assembly` に入れて軸の位置（高さ 8.1 / 12.2 m、`millDimensions.ts`、z 3.3 / 4.0 m）に置く。外形は前の 14 × 13 × 15 m・17 × 12 × 21 m の内、羽根の半径は 6.3 / 7.3 m のまま。CE は `default` だけを描くので、High の形だけを作った。
+- 数値（High）: 柱の風車の胴 2,144・羽根 1,000、塔の風車の胴 2,352・羽根 1,000 三角形。
+- 登録: `siteVariants.ts` の `OBJECT_VARIANTS` に `object.postMill`・`object.towerMill` の `default#claude-opus-5.5~blender`、CE の採用を切り替えた。
+- 確認: `blenderWindmills.test.ts`（採用、外形、羽根を回しても地面と胴に当たらない）、`postMill.test.ts`・`towerMill.test.ts`、`facilityMeshes.test.ts`。
+
+## 47. キャラベル・スループ・川の艀（`ship.caravel`、`ship.sloop`、`ship.barge`、2026-12-30）
+
+港の船（`shipMeshes.ts` の `createTownShips`。30 都市でキャラベル 7・艀 4・スループ 3）。CE は船の型を中（キャラベル）・小（スループ）・艀に当て、どの時代にも使う。
+
+- 史料:
+  - キャラベル: 15 世紀ポルトガルのキャラベラ・ラティーナ（アフリカ沿岸の航海の船）。20〜30 m の軽い平張りの船体、平らな船尾板、高い船尾の甲板（tolda）と低い船首、2〜3 本の帆柱に長い斜めの帆桁の三角帆（Wikipedia「Caravel」、Bartolomeu Dias のキャラベル、艤装を替える前のニーニャ号）。
+  - スループ: 1 本の帆柱の縦帆の小さな船で、ブーム付きのガフの主帆と、バウスプリットへ張る前帆（Wikipedia「Sloop」）。
+  - 川の艀: 川の平底の荷船。浅く、両端が水に乗り上げるように反り、岸から曳くか竿で押す。船尾に舵取りの輪の覆い、荷は中ほどの床に積む（Wikipedia「Barge」）。
+- 形（`ships.py`、モデル ID で船と部分を作り分ける）:
+  - 船体（`hull-topsides`）: 船体線を船尾から船首まで決めた断面で張った外板。キャラベルとスループは丸い船底、艀は平底と硬い角。
+  - 残り（帆を張る・畳む）: タール塗りの船底の帯、腰板（wale）、舷縁、甲板。キャラベルは船尾の高い甲板と隔壁と手すり、小さな船首楼、バウスプリット、舵と船尾材、主帆柱と後帆柱の三角帆（主帆にキリスト騎士団の十字、High）、シュラウド、支索。畳む時は帆桁を下ろして帆を巻く。スループは舵柄、船室の小屋、ブームとガフの主帆と前帆、畳む時は帆を巻いてブームに。艀は舵取りの輪と布の覆い、舵の櫂、曳き柱、竿、樽と袋と荷の山（帆は無い）。
+  - 艙口（hatch）: 囲いの縁と暗い口。艀は荷の床。
+- CE の約束: 船首は +x、水線は y = 0。CE は `hull-topsides` という名のメッシュの長さと中心に各船を合わせ、帆の状態ごとに作り直す。荷役（`cargoGeometry.ts` の `SHIP_CARGO_GEOMETRY`）は船体の長さと中心・艙口の中心（`accessX`）と縁の高さ（`deckY`）・帆柱の範囲（`rigging`）を前の値のまま使うので、Blender 版をそれに合わせた（スループの船体 11.8 m・中心 0.1・艙口 x 3.1・高さ 1.69、キャラベル 24 m・中心 0・艙口 x 2・2.775・帆柱 x 3.0 と -6.25、艀 19 m・荷の床 x 0）。そのため船は 3 つか 4 つの JSON（船体・帆を張った残り・畳んだ残り・艙口）に分け、`blenderShips.ts` の `createBlenderShip` が名前を付けてまとめる。CE は `default` だけを描くので、High の形だけを作った。
+- 数値（三角形）: キャラベル 船体 1,760・残り 2,432 / 2,016、スループ 1,020・1,732 / 1,396、艀 694・9,326（樽と袋）、艙口は数十。
+- 登録: `shipVariants.ts` の `SHIP_VARIANTS` に 3 つの船の `default#claude-opus-5.5~blender`、CE の採用を切り替えた。ガレオン船とキャラック船は変えていない。
+- 確認: `cargoGeometry.test.ts`（採用した船の船体と艙口が荷役の値と合う）、`shipMeshes.test.ts`（比べる相手を採用した船にした）、`merchantShipHigh.test.ts` と船の 3 つのテスト（採用の期待を Blender 版に直した）、`harborCargo.test.ts`、`harborRendering.test.ts`。
+
+## 48. 岸の低い水車（`object.waterMillLowBank*`、2026-12-30）
+
+川の水車（`facilityMeshes.ts`。30 都市で 40）。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V2。
+
+- 史料: 1086 年のドゥームズデイ・ブックはイングランドに約 6,000 の水車を数え、中世を通じて大半は水路の流れで回す下掛けの水車だった。水は水門で溜めて入れ、水車の軸は壁を抜けて中の歯車へ、そこから石臼を回した（Historic England, Introductions to Heritage Assets: Mills、Mills Archive「Medieval mills and milling」）。水車小屋は岸に建ち、湿気に強い石の下の階に、穀物と滑車の木骨の上の階、瓦の屋根。粉屋の戸は陸の側。
+- 形（`watermill.py`、モデル ID で部分を作り分ける）: 水車小屋（8.3 × 5.9 m、石の下の階と隅石、陸の側の戸と鎧戸の窓、川の側の軸の穴、木骨の上の階と荷揚げの戸・滑車の梁と鎖、漆喰の妻、平瓦の屋根）、土台、戸の板。CE が川に合わせる部分は単位の大きさで作った: 下掛けの水車（半径 1 m・幅 1 m、両側の輪と輻 8 本、羽根 16）、軸（長さ 1 m）、水路の壁（1 m 角の石積みと笠石）、水門（幅 1 m、柱・門扉・歯竿・ハンドル）。
+- CE の約束: CE は岸から水面までの落差、水車の半径・幅・位置、流れの向きを渡して作り直す。`blenderWaterMill.ts` の `createBlenderWaterMill` が、軸の高さ（半径 − 落差 − 0.35 m の浸かり）に水車を置き、軸を水車の外から小屋の壁まで伸ばし、水路の壁を両側に、水門を上流に、出口の案内を下流に置く。部分には前のモデルと同じ名前（`foundation`、`entrance-door-board`、`waterwheel-assembly`、`undershot-paddle`、`wheel-axle`、`low-sluice-gate`、`tailrace-guide`）を付け、`facilityMeshes.test.ts` の検査（土台が区画の中、戸の高さ、羽根の浸かり、水門は上流・出口は下流、水車の位置）をそのまま通す。`facilityMeshes.ts` は、採用が Blender 版なら `createBlenderWaterMill` で作る。
+- 数値（三角形）: 小屋 5,848、水車 1,252、ほかは 100 未満。
+- 登録: `siteVariants.ts` の `OBJECT_VARIANTS` に 4 つの `object.waterMillLowBank*` の `default#claude-opus-5.5~blender`、CE の採用を切り替えた。MV の水車と風車の研究に「Created by」Claude Opus 5.5 を足した（`mills.ts`）。岸の高い水車（`waterMill`、MV のみ）は変えていない。
+- 確認: `blenderWaterMill.test.ts`、`facilityMeshes.test.ts`、`waterMill.test.ts`、`physicalScale.test.ts`。MV で表示を見た。
+
+## 49. 町の橋（`bridge.modular`、2026-12-30）
+
+川の橋（`bridgeMeshes.ts`。30 都市で 26）。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V3。
+
+- 史料: 中世の町の石の橋は、流れに向けて尖った水切り（cutwater）を持つ橋脚の上の数連のアーチで、胸壁の間を道が通り、胸壁に笠石、アーチの輪は切石の迫石、スパンドレルは荒石の段積み（旧ロンドン橋 1176〜1209 年の 19 連のアーチと水切りの台、カオールのヴァラントレ橋 1308〜78 年）。木の橋は、川底に立てた架台（柱と頭の梁と斜めの筋かい）の上の縦の桁に板の床を張り、手すりを柱に付けた。石が高くつき渡りの短い所の普通の橋。
+- 作り方: CE は渡しごとに橋を組む（`modularBridge.ts` の `createModularBridge`。径間の数と長さ、アーチの高さ、橋脚の幅と高さ、床の幅、跳ね橋の開口、中央の盛り上がりが変わる）。この並べ方はそのまま使い、部品だけを差し替えられるようにした（`BridgeGeometryKit`。前の部品は `CODEX_BRIDGE_KIT`）。Blender の部品（`bridge.py`）は決まった大きさで作り、`blenderBridge.ts` の `blenderBridgeKit` が CE の大きさに伸ばす:
+  - 石の径間（長さ 12 m・床の幅 6 m）: 床の石と敷石の目地。胸壁（長さ 12 m、厚さ 0.3 m・高さ 0.95 m、笠石と目地）は別の部品にし、長さだけを伸ばして両端に置く（床の幅で厚さが変わらない）。
+  - アーチ（同じ径間、高さ 3 m）: 床の下面から下がる弓形のアーチとスパンドレル、両面の迫石と帯石。床の下面を軸に、CE のアーチの高さへ縦に伸ばす。
+  - 橋脚（幅 1.8 m・高さ 1 m）: 両端の尖った水切り、段の目地。CE が高さと幅に伸ばす。
+  - 木の径間（長さ 6 m）: 板 24 枚、桁 4 本、手すりと柱、High は筋かい。木の架台（2 m）と柱（1 m）。
+  - 跳ね橋の開口の装置は前のまま（CE の並べ方の中で作る）。
+- 数値（Low / High の三角形）: 石の径間 156 / 360、アーチ 680 / 968、胸壁 88 / 284、橋脚 28 / 52、木の径間 180 / 664、架台 52 / 84、柱 20 / 28。橋 1 本の描画は前と同じく部品ごとのインスタンス。
+- 登録: `siteVariants.ts` の `BRIDGE_VARIANTS` に `bridge.modular@low|high#claude-opus-5.5~blender`、CE の採用を切り替えた。吊り橋（`bridge.suspension`）は変えていない。
+- 確認: `blenderBridge.test.ts`（採用、石のアーチの下が開いて橋脚で塞がる、道の高さ、両端の位置、木の跳ね橋の開口と傾いた床の高さ）、`modularBridge.test.ts`（前の部品）、`bridgeMeshes.test.ts`。
+
+## 50. 裏の作業場の設備（`medieval.trade-workshop.rear-works.<業種>`、2026-12-30）
+
+町家の区画の奥の作業場（30 都市で 7 業種あわせて約 170）。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V4。
+
+- 作り方: 小屋（壁・屋根・前の柱）と庭は区画ごとに大きさが変わるので、今まで通り CE が通りの色で作る（`opusRearWorks.ts` の `rearWorksShed`）。業種の設備は Blender の部品（`rearparts.py`）にし、`blenderRearWorks.ts` の `createBlenderRearWorks` が今の配置（`opusRearWorks.ts` の各業種の置き方、`rearWorksRoom`）と同じ場所・大きさに置き、1 つのメッシュにまとめる。
+- 部品（33、決まった大きさで作り、CE が伸ばす物は注記）: パン窯（径 2 m、窯の大きさに伸ばす）、鍛冶の炉と煙受け、鋳造の炉と坩堝、獣脂の銅釜の炉と煙受け、鉛のかまど、煙突（1 m 角・高さ 1 m、高さと太さを伸ばす）、ふいご（向きは鏡で返す）、金床と台、桶、はらわたの桶、樽、横にした大樽、架台の作業台（長さ 1 m、伸ばす）、石の鋳型、錫の水差し、鉛の枠のガラス板、魚、砥石と水の槽、杭で留めた薪（長さ 1.6 m、伸ばす）、木炭の山、ガラス屑の山、ガラスの箱、鉛の棒の掛け台、捏ね鉢、パンの竿、浸し枠（長さ 1.8 m、伸ばす）、塩の箱、干し鱈の竿（2.4 m、伸ばす）、吊り梁（1 m、伸ばす）、牛の半身と吊り具、巻き上げ、肉切りの台と包丁、湯の槽（1.6 m、伸ばす）。樽・桶・薪は共通部品（`props.py`）。
+- 史料は各業種の前の配置と、同じ業種の Blender の工房（§4 パン焼き小屋、§10 金物、§11 鍛冶、§15 魚屋、§20 蝋燭屋、§23 肉屋、§24 刃物屋）による。
+- ファイル: 部品は 1 つの品質につき 1 つの JSON（`rear-works-parts.low|high.json`、`{部品: {positions, normals, colors}}`）にまとめた（`build.py` の `BUNDLES`）。High 約 1.9 MB、Low 約 0.45 MB。
+- CE の約束: 区画と入口、小屋は前と同じ。設備は前と同じ位置で、区画の外へ出ず地面より下に出ない（7 業種 × 文化 × 幅 3・5・8 m × 奥行き 5・10 m × 左右 × 2 段で確かめた）。
+- 登録: `58-rear-worksModels.ts` の 7 業種に `…@low|high#claude-opus-5.5~blender`（MV の Quality「Blender Low」「Blender High」、区画の設定もそのまま使える）、CE の採用を切り替えた。`placementModels.ts` の裏の作業場は、採用した版で作るようにした（前は 1 番目の版を直接作っていた）。
+- 確認: `blenderRearWorks.test.ts`、`opusRearWorks.test.ts`、`workhomeExteriors3d.test.ts`、`burgagePlots.test.ts` ほか。
+
+## 51. 住宅キットの壁の仕上げと店の奥（`house.polygon`・`medieval.trade-workhome`、2026-12-30）
+
+住宅キット（`kitHouses.ts` の `createKitHouseGeometry`）に、木骨のほかの壁の仕上げとアーチの店先、開いた店の奥の部屋を足した。[mv-blender-variable-kits.md](mv-blender-variable-kits.md) の V5。
+
+- 壁の仕上げ（`KitWallFinish`。見た目の `wallFinish` からの対応は `KIT_WALL_FINISHES`）:
+  - 板張り（`timber-boarding` → `boarding`）: 幅 0.32 m の縦板に目板、隅の板、各階の水切り板、割石の基礎（0.42 m、2 段）と水切りの板、破風の目板と、棟の上で交差する破風板の角。様式は `northern-wooded`（`regionalHouseStyles.ts`）による。
+  - 石積み（`stone` → `stone`）: 0.32 m の段の荒石。段は家の全部の壁でそろえ、隅石が長短交互に組む。窓には石のまぐさと窓台を付け、ドアと店にはまぐさだけを付ける。破風も段積みにする。張り出し（jetty）は付けない。様式は `stone-upland` の「coursed rubble」と Wood, *The English Mediaeval House*（1965）による。
+  - 漆喰（`limewash` → `plaster`）: 今の漆喰の壁に、石灰岩の隅石と窓の石の枠を付ける。
+  - 陰影: キットの家は区画ごとに陰影を焼けない。その代わりに、1 階の足元と最上階の軒下を暗くし、板と石を 1 枚ずつ違う色にする。
+- アーチの店先（`KitHouseOptions.arched`、1 階の仕上げは `groundFinish`・`groundWall`）: 地中海と高地の店の家（`OPUS_WORKHOME_FRONTS` の `arched`・`stoneGround`）。
+  - 1 階は石積み。店は切石の側柱、石のカウンター（奥行き 0.42 m）、迫石のアーチ（要石あり）。アーチの頂は四角い店先の頭と同じ 2.45 m にする（Opus の店の家と同じ）。
+  - ドアは扉の枠の上に半円のアーチを載せ、中を切石でふさぐ（tympanum）。閉めた店は、アーチの下を板の戸でふさぐ。
+  - 史料は Garrigou Grandchamp 2002 の南フランスの「maison polyvalente」（`opusWorkhomeProfiles.ts` と同じ）。
+- 店の奥（`shopRoom`）: 開いた店の後ろの壁を開け（`wallPainter` が店の開口を塗らずに残す）、奥行き 0.9 m の部屋を作る。
+  - 側の壁と天井は家の壁の色を日陰の明るさにし、奥ほど暗くする。奥の壁は Blender の部品 `shop-back` にする。
+  - `shop-back`（`house_parts.py`）: 漆喰の奥の壁、2 段の棚、下の棚に壺 3、上の棚にたたんだ布 3（2 色）。101 三角形。店の幅に伸ばす。
+  - 史料は Keene 2006 の中世の店（カウンターの奥の棚と箱に商品を置く）と、*Tacuinum sanitatis*（1390 年ごろ）の店の絵。
+  - 四角い店の Blender 部品 `shop` から奥の黒い板（`backing`）を外した。HY の「中が開いている所を黒い板でふさがない」方針による。
+  - Low の四角い店（Blender の店先がある）は、三角形の数を抑えるために棚を置かず、部屋だけにする。
+- 使う範囲:
+  - 店の家: 木骨・板張り・漆喰の壁と、アーチ・1 階が石の店の家をキットで作る（`opusWorkhome.ts` の `kitWorkhome`。アーチの家は `KIT_ARCHED_WORKHOMES` で戻せる）。
+  - 住宅: 長方形の区画で今までの家（`house.regional`）からキットに移すのは、木骨（`KIT_RECTANGLE_FINISHES`）だけ。今までの家の方が作り込みが多いので、板張り・石積み・漆喰は、今までの家が載らない斜めの区画（今まで飾りの無い壁だった）だけに使う。長方形の区画もキットにするかは HY の判断待ち。
+- 戻し方: `KIT_WALL_FINISHES` から 1 行を外すと、その仕上げは前の作りに戻る。
+- 数値: 店の家の三角形は、全ての文化・幅・階数で上限（Low 1,800・High 7,000、`opusWorkhome.test.ts`）に収めた。そのために、石の大きさを 0.45〜1.0 m にし、Low のアーチの迫石を 3 つにした。
+- 確認: `kitHouses.test.ts`、`opusWorkhome.test.ts`、`workhomeShell.test.ts`、`workhomeTrades.test.ts`、`regionalHouseMeshes.test.ts`、`placementFootprints.test.ts`、`structuralClearance.test.ts` ほか。CE の町（シード `18s0vtz`、`northern-wooded`・`stone-upland`・`mediterranean`）の 3D 画面と、店の家の並びを Blender で描いて目視した。

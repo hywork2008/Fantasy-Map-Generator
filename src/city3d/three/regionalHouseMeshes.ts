@@ -5,6 +5,7 @@ import {
   POLYGON_HOUSE_VARIANTS,
   REGIONAL_HOUSE_VARIANTS
 } from "@/buildings/houses/houseVariants";
+import { KIT_RECTANGLE_FINISHES } from "@/buildings/houses/kitHouses";
 import { type PolygonHouseSpec, polygonHouseSpecKey } from "@/buildings/houses/polygonHouses";
 import {
   REGIONAL_HOUSE_QUALITIES,
@@ -259,9 +260,10 @@ export function regionalHouseSite(
   if (
     !(width >= 3 && width <= 18 && depth >= 4 && depth <= 28) ||
     width * depth - area(outline) > RECTANGLE_SLIVER_METERS * (width + depth) ||
-    // A timber-framed house takes the kit (docs/plan/house-kit.md §12): its frame, doors, windows and jetty come
-    // from the reference jettied house, where the regional model jetties on all four sides into the neighbours.
-    appearance.wallFinish === "plaster-infill"
+    // A timber-framed house takes the kit (docs/plan/house-kit.md §12, KIT_RECTANGLE_FINISHES): its frame, doors,
+    // windows and jetty come from the reference jettied house, where the regional model jetties on all four sides
+    // into the neighbours.
+    KIT_RECTANGLE_FINISHES.has(appearance.wallFinish)
   )
     return polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage);
   const storeys = massing.storeys;

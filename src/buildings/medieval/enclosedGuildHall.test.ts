@@ -94,8 +94,11 @@ it.each(models.flatMap(model => model.variants!.map(variant => ({ model, variant
     }
     expect(box.min.y).toBeCloseTo(0);
     expect(model.group.userData.placementSpec).toEqual(profile);
-    expect(modelParts(model.group)).toHaveLength(5);
-    expect(adoptedVariant(variant.family, variant.level).id).toBe(variant.id);
+    // The Blender edition (docs/plan/mv-blender-models.md §45) is one baked mesh; CE adopts it at both levels.
+    expect(modelParts(model.group)).toHaveLength(variant.id.includes("~blender") ? 0 : 5);
+    expect(adoptedVariant(variant.family, variant.level).id).toBe(
+      `${variant.family}@${variant.level}#claude-opus-5.5~blender`
+    );
     const forward = new THREE.Vector3(0, 0, -1),
       up = new THREE.Vector3(0, 1, 0),
       down = new THREE.Vector3(0, -1, 0);

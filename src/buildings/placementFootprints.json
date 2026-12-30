@@ -231,18 +231,18 @@
   "groundY": 0
  },
  "market-cross-stepped:high": {
-  "halfX": 1.8049999475479126,
-  "halfZ": 1.8049999475479126,
+  "halfX": 1.8040000200271606,
+  "halfZ": 1.8040000200271606,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -5.9604645663569045e-9
+  "groundY": 0
  },
  "market-cross-stepped:low": {
-  "halfX": 1.8000000715255737,
-  "halfZ": 1.8000000715255737,
+  "halfX": 1.7999999523162842,
+  "halfZ": 1.7999999523162842,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -5.9604645663569045e-9
+  "groundY": 0
  },
  "market-fish-booth:high": {
   "halfX": 2.009999990463257,
@@ -343,18 +343,18 @@
   "groundY": 0
  },
  "potters-workshop:high": {
-  "halfX": 5.732499837875366,
-  "halfZ": 3.7049999237060547,
-  "centerX": -0.13249993324279785,
-  "centerZ": -0.1549999713897705,
-  "groundY": -1.4901161415892261e-9
+  "halfX": 5.650000095367432,
+  "halfZ": 3.7340999841690063,
+  "centerX": -0.15000009536743164,
+  "centerZ": -0.134100079536438,
+  "groundY": 0
  },
  "potters-workshop:low": {
   "halfX": 5.650000095367432,
-  "halfZ": 3.7374501553976947,
+  "halfZ": 3.737749934196472,
   "centerX": -0.15000009536743164,
-  "centerZ": -0.13745015539769478,
-  "groundY": -5.960464455334602e-9
+  "centerZ": -0.1377500295639038,
+  "groundY": 0
  },
  "town-brewery:high": {
   "halfX": 7.039999961853027,
@@ -399,11 +399,11 @@
   "groundY": 0
  },
  "town-church-parish:high": {
-  "halfX": 10.954999923706055,
-  "halfZ": 5.302499771118164,
+  "halfX": 10.922499656677246,
+  "halfZ": 5.269999980926514,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -0.03999999910593033
+  "groundY": 0
  },
  "town-church-parish:low": {
   "halfX": 10.922499656677246,
@@ -414,140 +414,140 @@
  },
  "trade-hall.guild-enclosed.baking:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.baking:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.book-trades:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.book-trades:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.brewing:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.brewing:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.glassware-pottery:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.glassware-pottery:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.leather:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.leather:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.masonry:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.masonry:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.metallurgy:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.metallurgy:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.textiles:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.textiles:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.victualling:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.victualling:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.woodworking:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.354400157928467,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
  "trade-hall.guild-enclosed.woodworking:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 4.360000133514404,
+  "halfZ": 4.360199928283691,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0

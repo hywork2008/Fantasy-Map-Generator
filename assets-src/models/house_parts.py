@@ -24,10 +24,10 @@ from mathutils import Vector, noise  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import common  # noqa: E402
-from kit import _link, box, mv, prism, prism_z  # noqa: E402
+from kit import _link, box, cylinder, mv, prism, prism_z  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "houses", "kitParts.json"))
-ROLES = ["timber", "leaf", "board", "dark", "iron"]
+ROLES = ["timber", "leaf", "board", "dark", "iron", "plaster", "pot", "cloth", "linen"]
 SEED = 1316
 
 
@@ -123,8 +123,8 @@ def shop():
     "hooked up to provide shelter" (buildinghistory.org, shops): hinged at the head and held 15 degrees below level, so
     rain off the jetty runs to the street and not back into the shop."""
     w, y0, y1 = 2.0, 0.95, 2.15
+    # No backing board: the kit cuts the wall behind an open shop and builds the shop room there (shop_back).
     objs = [
-        member("backing", (-w / 2, y0, 0.002), (w / 2, y1, 0.006), "dark"),
         member("sill", (-w / 2 - 0.1, y0 - 0.14, 0), (w / 2 + 0.1, y0, 0.1)),
         member("head", (-w / 2 - 0.1, y1, 0), (w / 2 + 0.1, y1 + 0.12, 0.1)),
     ]
@@ -146,6 +146,41 @@ def shop():
         objs.append(part(prop(f"hanger{side}", x, (y1 + 0.3, 0.015), (tip_y + 0.005, tip_z - 0.03), 0.009), "iron", 0.1))
         objs.append(member(f"staple{side}", (x - 0.03, y1 + 0.27, 0), (x + 0.03, y1 + 0.33, 0.025), "iron"))
     return objs, {"width": w + 0.2, "height": y1 + 0.12}
+
+
+def shop_back():
+    """The back of the shop room seen through an open shop (docs/plan/mv-blender-variable-kits.md V5): the limewashed
+    back wall, two shelves with jars and pots below and folded cloth above. The goods of a medieval shop stood on shelves and in chests behind the counter (Keene, "Sites of
+    desire: shops, selds and wardrobes in London and other English cities, 1100-1550", 2006; the shop interiors of
+    the Tacuinum sanitatis, c. 1390). z = 0 is the back wall's face; y = 0 the inner counter at the shop's sill
+    (0.95 m above the street), so the part stands 1.3 m tall. The kit stretches it across the shop's width."""
+    w = 2.0
+    # The back wall is a single face: nothing is seen of it but its front.
+    bm = bmesh.new()
+    bm.faces.new([bm.verts.new(mv(x, y, 0.0)) for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, 1.3), (-w / 2, 1.3))])
+    objs = [part(_link("back", bm, {}), "plaster", 0.04)]
+    shelves = (0.42, 0.86)
+    for i, y in enumerate(shelves):
+        objs.append(member(f"shelf{i}", (-w / 2 + 0.05, y - 0.03, 0), (w / 2 - 0.05, y, 0.3), "board"))
+    # Jars and pots on the lower shelf: prisms of five sides, alternately tall and squat.
+    for k in range(3):
+        x = -w / 2 + 0.35 + k * (w - 0.7) / 2
+        tall = k % 2 == 0
+        r, h = (0.09, 0.26) if tall else (0.12, 0.16)
+        pot = cylinder(f"pot{k}", (x, shelves[0], 0.15), r, h, {}, segments=5)
+        # Its foot stands on the shelf, unseen.
+        bm = bmesh.new()
+        bm.from_mesh(pot.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.9], context="FACES_ONLY")
+        bm.to_mesh(pot.data)
+        bm.free()
+        objs.append(part(pot, "pot", 0.06))
+    # Folded cloth on the upper shelf, in two colours.
+    for k in range(3):
+        x0 = -w / 2 + 0.15 + k * (w - 0.3) / 3
+        role = "cloth" if k % 2 == 0 else "linen"
+        objs.append(member(f"bolt{k}", (x0 + 0.04, shelves[1], 0.04), (x0 + (w - 0.3) / 3 - 0.04, shelves[1] + 0.2, 0.27), role))
+    return objs, {"width": w, "height": 1.3}
 
 
 def prop(name, x, a, b, r=0.022):
@@ -181,6 +216,7 @@ PARTS = {
     "window2": lambda: window(2, 0.72),
     "window4": lambda: window(4, 0.8),
     "shop": shop,
+    "shop-back": shop_back,
     "bracket": bracket,
 }
 

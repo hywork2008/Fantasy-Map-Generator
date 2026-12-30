@@ -1,4 +1,8 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import potteryHigh from "@/buildings/blender/models/potters-workshop.high.json";
+import potteryLow from "@/buildings/blender/models/potters-workshop.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { assemblePotteryParts, createHighPottery, potteryPartFactories } from "./potteryParts";
 import { registerHighVariants } from "./qualityVariants";
@@ -34,18 +38,43 @@ export const models: MedievalModel[] = [
 ];
 
 registerHighVariants(models, { "potters-workshop": createHighPottery });
+
+// The Blender-built pottery (assets-src/models/pottery.py, docs/plan/mv-blender-models.md §43): a framed shed with the
+// kick wheel, wedging bench and shelves of green pots, an updraught kiln with two flues and its stoke pit, fuel, a
+// waster heap, the clay heap and soaking pit, and pots drying on boards; same plan and door.
+{
+  const pottery = models[0];
+  const family = "medieval.potters-workshop";
+  pottery.variants = [
+    ...(pottery.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? potteryLow : potteryHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
 for (const model of models) {
   model.parts = variantId =>
-    model.variants?.find(v => v.id === variantId)?.level === "high"
-      ? potteryPartFactories()
-      : [
-          {
-            id: "pottery:legacy",
-            role: "legacy-assembly",
-            quality: "low",
-            author: DEFAULT_AUTHOR,
-            create: () => model.create()
-          }
-        ];
+    // The Blender edition is one baked mesh with no parts of its own to list.
+    variantId?.includes("~blender")
+      ? []
+      : model.variants?.find(v => v.id === variantId)?.level === "high"
+        ? potteryPartFactories()
+        : [
+            {
+              id: "pottery:legacy",
+              role: "legacy-assembly",
+              quality: "low",
+              author: DEFAULT_AUTHOR,
+              create: () => model.create()
+            }
+          ];
   model.assembleParts = parts => assemblePotteryParts(model.id, parts);
 }

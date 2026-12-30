@@ -54,6 +54,53 @@ MODELS = {
     "market-fish-booth": "marketfish",
     "guild-market-arcade": "guildhall",
     "early-printing-workshop": "printing",
+    "town-church-parish": "townparish",
+    "well.publicBasin": "basin",
+    "market-cross-stepped": "marketstepped",
+    "pillory-and-stocks": "marketstepped",
+    "potters-workshop": "pottery",
+    "container.barrel-closed": "containers",
+    "container.crate-closed": "containers",
+    "ship.caravel": "ships",
+    "ship.caravel-set": "ships",
+    "ship.caravel-furled": "ships",
+    "ship.sloop": "ships",
+    "ship.sloop-set": "ships",
+    "ship.sloop-furled": "ships",
+    "ship.barge": "ships",
+    "ship.barge-set": "ships",
+    "ship.caravel-hatch": "ships",
+    "ship.sloop-hatch": "ships",
+    "ship.barge-hatch": "ships",
+    "object.waterMill-house": "watermill",
+    "object.waterMill-wheel": "watermill",
+    "object.waterMill-shaft": "watermill",
+    "object.waterMill-block": "watermill",
+    "object.waterMill-sluice": "watermill",
+    "object.waterMill-door": "watermill",
+    "object.waterMill-plinth": "watermill",
+    "bridge.modular-stone-bay": "bridge",
+    "bridge.modular-stone-arch": "bridge",
+    "bridge.modular-stone-parapet": "bridge",
+    "bridge.modular-stone-pier": "bridge",
+    "bridge.modular-timber-bay": "bridge",
+    "bridge.modular-timber-bent": "bridge",
+    "bridge.modular-timber-post": "bridge",
+    "object.postMill": "windmill",
+    "object.postMill-sails": "windmill",
+    "object.towerMill": "windmill",
+    "object.towerMill-sails": "windmill",
+    "guild-enclosed": "enclosedhall",
+    "guild-enclosed-goods.textiles": "enclosedhall",
+    "guild-enclosed-goods.leather": "enclosedhall",
+    "guild-enclosed-goods.baking": "enclosedhall",
+    "guild-enclosed-goods.brewing": "enclosedhall",
+    "guild-enclosed-goods.victualling": "enclosedhall",
+    "guild-enclosed-goods.woodworking": "enclosedhall",
+    "guild-enclosed-goods.metallurgy": "enclosedhall",
+    "guild-enclosed-goods.glassware-pottery": "enclosedhall",
+    "guild-enclosed-goods.masonry": "enclosedhall",
+    "guild-enclosed-goods.book-trades": "enclosedhall",
     "guild-market-arcade-goods.textiles": "guildhall",
     "guild-market-arcade-goods.leather": "guildhall",
     "guild-market-arcade-goods.baking": "guildhall",
@@ -91,10 +138,25 @@ def build(model_id):
         print(f"[models] {model_id} {level}: {triangles} triangles in {time.time() - started:.1f}s -> {path}", flush=True)
 
 
+def build_bundle(module_name, prefix):
+    """Build every part of a parts module and gather them into one file per level (rearparts.py)."""
+    module = importlib.import_module(module_name)
+    for name in module.PARTS:
+        MODELS[f"{prefix}.{name}"] = module_name
+        build(f"{prefix}.{name}")
+    module.bundle(OUT_DIR)
+
+
+BUNDLES = {"rear-works-parts": ("rearparts", "rear-works-part")}
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    for model_id in argv or list(MODELS):
-        build(model_id)
+    for model_id in argv or [*MODELS, *BUNDLES]:
+        if model_id in BUNDLES:
+            build_bundle(*BUNDLES[model_id])
+        else:
+            build(model_id)
 
 
 if __name__ == "__main__":

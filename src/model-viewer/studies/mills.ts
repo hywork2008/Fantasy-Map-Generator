@@ -1,6 +1,10 @@
+import { createBlenderWindmill } from "@/buildings/mills/blenderMills";
+import { createBlenderWaterMill } from "@/buildings/mills/blenderWaterMill";
 import { createPostMill, POST_MILL } from "@/buildings/mills/postMill";
 import { createTowerMill, TOWER_MILL } from "@/buildings/mills/towerMill";
 import { createLowBankWaterMill, createWaterMill, LOW_BANK_WATER_MILLS, WATER_MILL } from "@/buildings/mills/waterMill";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
+import { fact } from "../page/facts";
 import { addModelStudy } from "./modelStudy";
 import type { Viewer } from "./studyView";
 
@@ -77,4 +81,45 @@ export function addMills(viewer: Viewer): void {
       ],
       wikipedia: "Watermill"
     });
+  // The Blender-built mills CE adopts (docs/plan/mv-blender-models.md §46, §48), as the Claude Opus 5.5 edition.
+  const blender = (id: string, title: string, create: () => CityStructureMeshes, note: string, aim: [number, number]) =>
+    viewer.authors.register(id, {
+      author: "Claude Opus 5.5",
+      show: () => {
+        viewer.view.begin({ titles: [`${title} elevation`, `${title} plan`] });
+        viewer.layout.roofHost.replaceChildren();
+        viewer.layout.levelHost.replaceChildren();
+        viewer.view.show(create(), true);
+        viewer.stage.frame([18, 14, aim[1] * 2]);
+        viewer.stage.aim([20, 13, 25], [0, aim[0], 0]);
+        viewer.view.appendFacts(
+          fact("Model", title),
+          fact("Structure", note),
+          fact("Built", "Blender 5.3.1, bpy scripts assets-src/models/windmill.py and watermill.py"),
+          fact("CE adoption", "Drawn by CE for its mills")
+        );
+      }
+    });
+  blender(
+    "postMill",
+    "Post mill",
+    () => createBlenderWindmill("post"),
+    "Weatherboarded buck on a post with crosstrees and quarterbars; tailpole and ladder; four common sails",
+    [6, 8]
+  );
+  blender(
+    "towerMill",
+    "Tower mill",
+    () => createBlenderWindmill("tower"),
+    "Tapering stone tower with a turning cap, tailpole and four common sails",
+    [9, 11]
+  );
+  for (const spec of LOW_BANK_WATER_MILLS)
+    blender(
+      spec.id,
+      spec.name,
+      () => createBlenderWaterMill(spec),
+      "Stone mill house with a framed upper floor; undershot wheel, shaft, race walls and sluice fitted to the bank",
+      [3, 5]
+    );
 }

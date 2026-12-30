@@ -19,6 +19,7 @@ import { models as printing } from "@/buildings/medieval/38-printing-modelsModel
 import { models as instruments } from "@/buildings/medieval/39-instrument-makers-hallsModels";
 import { models as sand } from "@/buildings/medieval/40-sand-yardsModels";
 import { MEDIEVAL_VARIANTS } from "@/buildings/medieval/medievalVariants";
+import { createBlenderWaterMill } from "@/buildings/mills/blenderWaterMill";
 import { WATERMILL_HOUSE_METERS } from "@/buildings/mills/millDimensions";
 import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "@/buildings/mills/waterMill";
 import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
@@ -340,15 +341,13 @@ export function createFacilityLayer(
     const immersion = 0.35;
     const model = definition(
       `watermill:${spec.id}:${bankDrop}:${immersion}:${wheelRadius}:${wheelWidth}:${wheelCenter.x}:${wheelCenter.z}`,
-      () =>
-        createLowBankWaterMill(spec, false, {
-          bankDrop,
-          immersion,
-          wheelRadius,
-          wheelWidth,
-          wheelCenter,
-          drawWater: false
-        }),
+      () => {
+        const options = { bankDrop, immersion, wheelRadius, wheelWidth, wheelCenter, drawWater: false };
+        // The adopted Blender mill is fitted from its parts; the earlier model builds itself to the same options.
+        return source.edition === "blender"
+          ? createBlenderWaterMill(spec, options)
+          : createLowBankWaterMill(spec, false, options);
+      },
       source.id
     );
     const matrix = placement(frame.center, base, angle).multiply(

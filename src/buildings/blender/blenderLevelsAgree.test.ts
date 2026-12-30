@@ -10,7 +10,8 @@ const pairs = Object.keys(files)
   .map(
     path => [path.replace(/^.*\/(.*)\.low\.json$/, "$1"), files[path], files[path.replace(".low.", ".high.")]] as const
   )
-  .filter(([, , high]) => high);
+  // A bundle of parts (rear-works-parts) is not one model; its parts are placed and stretched by the game.
+  .filter(([, low, high]) => high && low.bounds);
 
 describe("Blender models with one plan at both levels keep one height", () => {
   it("has level pairs to compare", () => expect(pairs.length).toBeGreaterThan(5));

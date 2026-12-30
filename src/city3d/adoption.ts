@@ -342,6 +342,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       )
     ])
   ),
+  "medieval.potters-workshop": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.potters-workshop@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-30",
+        note: "Blender-built pottery: framed shed with kick wheel and shelves of green pots, two-flued updraught kiln, fuel, wasters, clay heap and soaking pit, drying boards (docs/plan/mv-blender-models.md §43)"
+      }
+    ])
+  ),
   "medieval.early-printing-workshop": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,
@@ -350,6 +360,36 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         since: "2026-12-30",
         note: "Blender-built printing workshop: framed room with open windows, common press, ink block, compositors' frames, paper bank and drying lines (docs/plan/mv-blender-models.md §39)"
       }
+    ])
+  ),
+  ...Object.fromEntries(
+    ENCLOSED_GUILD_TRADES.map(({ id: role }) => [
+      `medieval.trade-hall.guild-enclosed.${role}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.trade-hall.guild-enclosed.${role}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built enclosed guildhall: stone ground storey with street and back doors, close-studded upper hall, return stair; same body, doors, stair and routes (docs/plan/mv-blender-models.md §45)"
+          }
+        ])
+      )
+    ])
+  ),
+  ...Object.fromEntries(
+    ["baking", "cutlery", "metalwares", "glazing", "chandlery", "fishmongery", "butchery"].map(trade => [
+      `medieval.trade-workshop.rear-works.${trade}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.trade-workshop.rear-works.${trade}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Rear works shed laid out by CE with the trade's furnace, oven, benches and stock built in Blender (docs/plan/mv-blender-models.md §50)"
+          }
+        ])
+      )
     ])
   ),
   "medieval.village-chapel": Object.fromEntries(
@@ -440,6 +480,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.town-church-parish": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.town-church-parish@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-30",
+        note: "Blender-built market-town church: four-bay nave, lower chancel, west tower with a pyramidal tiled cap, south porch; same plan and doors (docs/plan/mv-blender-models.md §40)"
+      }
+    ])
+  ),
   "medieval.town-church-large": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,
@@ -468,6 +518,21 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         since: "2026-12-29",
         note: "Blender-built cloth booth: striped ridged cover, folded and rolled cloths, an opened length with the measuring rod; Low and High share one 4.6 x 3.5 m pitch and look (docs/plan/mv-blender-models.md §31)"
       }
+    ])
+  ),
+  ...Object.fromEntries(
+    ["market-cross-stepped", "pillory-and-stocks"].map(id => [
+      `medieval.${id}`,
+      Object.fromEntries(
+        (["low", "high"] as const).map(level => [
+          level,
+          {
+            variant: `medieval.${id}@${level}#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built market-place furniture: stepped cross with a lantern head, or the pillory on its stage with stocks and bench (docs/plan/mv-blender-models.md §42)"
+          }
+        ])
+      )
     ])
   ),
   "medieval.market-cross-canopied": Object.fromEntries(
@@ -528,6 +593,73 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  ...Object.fromEntries(
+    ["container.barrel-closed", "container.crate-closed"].map(family => [
+      family,
+      {
+        default: {
+          variant: `${family}@default#claude-opus-5.5~blender`,
+          since: "2026-12-30",
+          note: "Blender-built quay cargo: a headed puncheon or a battened board crate (docs/plan/mv-blender-models.md §44)"
+        }
+      }
+    ])
+  ),
+  ...Object.fromEntries(
+    ["object.postMill", "object.towerMill"].map(family => [
+      family,
+      {
+        default: {
+          variant: `${family}@default#claude-opus-5.5~blender`,
+          since: "2026-12-30",
+          note: "Blender-built windmill: the turning body or cap with its four common sails in the sail-assembly group (docs/plan/mv-blender-models.md §46)"
+        }
+      }
+    ])
+  ),
+  ...Object.fromEntries(
+    ["ship.caravel", "ship.sloop", "ship.barge"].map(family => [
+      family,
+      {
+        default: {
+          variant: `${family}@default#claude-opus-5.5~blender`,
+          since: "2026-12-30",
+          note: "Blender-built ship: the hull named hull-topsides, which CE scales to, and the rest with sails set or furled (docs/plan/mv-blender-models.md §47)"
+        }
+      }
+    ])
+  ),
+  ...Object.fromEntries(
+    ["Shallow", "Deep"].flatMap(drop =>
+      ["Forward", "Reverse"].map(flow => [
+        `object.waterMillLowBank${drop}${flow}`,
+        {
+          default: {
+            variant: `object.waterMillLowBank${drop}${flow}@default#claude-opus-5.5~blender`,
+            since: "2026-12-30",
+            note: "Blender-built watermill: stone and timber mill house, undershot wheel, shaft, race walls and sluice fitted to the bank and wheel (docs/plan/mv-blender-models.md §48)"
+          }
+        }
+      ])
+    )
+  ),
+  "bridge.modular": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `bridge.modular@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-30",
+        note: "Blender-built bridge parts (arched stone bay, parapet and cutwater pier; timber bay, bent and post) laid out by CE to each crossing (docs/plan/mv-blender-models.md §49)"
+      }
+    ])
+  ),
+  "well.publicBasin": {
+    default: {
+      variant: "well.publicBasin@default#claude-opus-5.5~blender",
+      since: "2026-12-30",
+      note: "Blender-built public fountain: octagonal clamped slab basin on a step, central column with four bronze spouts (docs/plan/mv-blender-models.md §41)"
+    }
+  },
   "well.medieval": {
     default: {
       variant: "well.medieval@default#claude-opus-5.5~blender",

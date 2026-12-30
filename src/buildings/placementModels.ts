@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { adoptedDefinition } from "@/city3d/adoption";
+import { adopt, adoptedDefinition } from "@/city3d/adoption";
 import { catalogueMassing } from "@/city3d/core/catalogueMassing";
 import type { BvDefinition } from "@/city3d/three/bvInstances";
 import { createStructureMassing } from "@/city3d/three/structureMeshes";
@@ -36,6 +36,7 @@ import { models as churchyardFurniture } from "./medieval/60-churchyard-furnitur
 import { models as horseMills } from "./medieval/61-horse-millsModels";
 import { models as compoundCamp } from "./medieval/63-compound-campModels";
 import { models as miningWorks } from "./medieval/64-mining-worksModels";
+import { createBlenderRearWorks } from "./medieval/blenderRearWorks";
 import { isMarketPalette, type MarketPalette } from "./medieval/marketAppearance";
 import {
   isMarketModel,
@@ -392,8 +393,10 @@ function rearWorksDefinition(id: string, level: PlacementQuality, exterior: Stre
     key = `${id}:${quality}:${opusRearWorksSpecKey(spec)}`;
   let result = workhomeDefinitions.get(key);
   if (!result) {
-    const variant = model.variants!.find(v => v.level === quality)!;
-    result = { id: key, variant: variant.id, create: () => createOpusRearWorks(spec, quality) };
+    // The adopted edition: the Blender fittings (docs/plan/mv-blender-models.md §50) or the earlier Opus shed.
+    const variant = adopt(model.variants!, `medieval.${id}`, quality);
+    const create = variant.edition === "blender" ? createBlenderRearWorks : createOpusRearWorks;
+    result = { id: key, variant: variant.id, create: () => create(spec, quality) };
     workhomeDefinitions.set(key, result);
   }
   return result;

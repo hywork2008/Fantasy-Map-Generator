@@ -182,10 +182,39 @@ function timberPierGeometry() {
   return p.finish();
 }
 
+/**
+ * The repeated parts of a bridge, built to CE's sizes: a bay in its own frame (deck top at y = 0, centred on x), a
+ * stone pier and a timber post 1 m high (CE stretches them), a trestle bent under the deck. The default is the
+ * earlier model's; the Blender parts (blenderBridge.ts) are another kit.
+ */
+export interface BridgeGeometryKit {
+  bay(
+    material: BridgeStructure,
+    length: number,
+    width: number,
+    pierWidth: number,
+    rise: number,
+    quality: BridgeModelQuality
+  ): THREE.BufferGeometry;
+  pier(width: number, pierWidth: number, quality: BridgeModelQuality): THREE.BufferGeometry;
+  timberBent(width: number, drop: number, quality: BridgeModelQuality): THREE.BufferGeometry;
+  timberPier(): THREE.BufferGeometry;
+  /** A stone pier stacked from courses in the detailed form; false draws each pier as one stretched part. */
+  pierCourses: boolean;
+}
+export const CODEX_BRIDGE_KIT: BridgeGeometryKit = {
+  bay: bayGeometry,
+  pier: pierGeometry,
+  timberBent: timberBentGeometry,
+  timberPier: timberPierGeometry,
+  pierCourses: true
+};
+
 /** Few draw calls even across a kilometre: identical bay / pier buffers are instanced. */
 export function createModularBridge(
   spec: ModularBridgeSpec,
-  quality: BridgeModelQuality = "high"
+  quality: BridgeModelQuality = "high",
+  kit: BridgeGeometryKit = CODEX_BRIDGE_KIT
 ): CityStructureMeshes & { bayCount: number } {
   const end = spec.endDeckHeight ?? spec.deckHeight;
   if (
@@ -283,7 +312,7 @@ export function createModularBridge(
   for (const entry of groups.values()) {
     const available = entry.low - spec.waterHeight - MODULAR_BRIDGE.deckThicknessMeters - 0.5;
     const rise = Math.max(0.2, Math.min(entry.length * 0.24, available));
-    const geometry = bayGeometry(
+    const geometry = kit.bay(
       entry.lifting ? "timber" : spec.material,
       entry.length,
       spec.width,
@@ -300,13 +329,13 @@ export function createModularBridge(
     const x = endNode ? node + ((i === 0 ? 1 : -1) * pierWidth) / 4 : node;
     const top = deckAt(x) - MODULAR_BRIDGE.deckThicknessMeters;
     if (spec.material === "stone") {
-      const courses = quality === "high" ? Math.max(1, Math.ceil(top / 0.5)) : 1;
+      const courses = quality === "high" && kit.pierCourses ? Math.max(1, Math.ceil(top / 0.5)) : 1;
       for (let course = 0; course < courses; course++)
         supports.push(
           new THREE.Matrix4().compose(
             new THREE.Vector3(x, (top * course) / courses, 0),
             new THREE.Quaternion(),
-            new THREE.Vector3(endNode ? 0.5 : 1, top / courses - (quality === "high" ? 0.012 : 0), 1)
+            new THREE.Vector3(endNode ? 0.5 : 1, top / courses - (courses > 1 ? 0.012 : 0), 1)
           )
         );
     } else {
@@ -318,13 +347,13 @@ export function createModularBridge(
   }
   instance(
     "bridge-repeated-supports",
-    spec.material === "stone" ? pierGeometry(spec.width, pierWidth, quality) : timberPierGeometry(),
+    spec.material === "stone" ? kit.pier(spec.width, pierWidth, quality) : kit.timberPier(),
     supports
   );
   if (spec.material === "timber")
     instance(
       "bridge-repeated-trestles",
-      timberBentGeometry(spec.width, Math.min(2.5, Math.min(spec.deckHeight, end) - 1), quality),
+      kit.timberBent(spec.width, Math.min(2.5, Math.min(spec.deckHeight, end) - 1), quality),
       nodes.map(x => new THREE.Matrix4().makeTranslation(x, deckAt(x) - MODULAR_BRIDGE.deckThicknessMeters, 0))
     );
   if (opening > 0) {

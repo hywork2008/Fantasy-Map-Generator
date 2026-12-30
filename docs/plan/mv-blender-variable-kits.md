@@ -1,7 +1,7 @@
 # 区画や地形で形が変わる MV モデルの Blender 化
 
 作成: 2026-12-30
-状態: 設計（案）。着手前。作り方はコーディネーターが選んだ（下の §3）。
+状態: V1（風車、mv-blender-models.md §46）・V2（水車、§48）・V3（橋、§49）・V4（裏の作業場の設備、§50）を作った。作り方はコーディネーターが選んだ（下の §3）。
 
 ## 1. 目的
 
@@ -22,6 +22,7 @@ CE meshless の都市で描かれる MV モデルのうち、Blender 版でな�
 | 橋 | `bridge.modular` | 26 | 長さ・径間・高さ・可動部 | `bridgeMeshes.ts`（TS） |
 | 修道院 | `monastery.friary`・`abbey` | 17 | 区画の平面（教会・回廊・棟・塀の配置） | `friary.ts`・`monasteryComponents.ts`（TS） |
 | ギルドの家 | `medieval.trade-hall.guild-house.*` | 少数 | 区画 | 町家と同じ作り |
+| 港のクレーン | `medieval.harbor-treadwheel-crane`・`medieval.harbor-winch-crane` | 8 | 腕の長さ、滑車と鉤の高さ | `harborCraneParts.ts`（TS） |
 
 住宅キットの木骨の家（`house.polygon` と、木骨の `house.regional`）は、すでに Blender の部品（`kitParts.json`）を TS が組む形になっている（house-kit.md §11・§12）。
 
@@ -46,6 +47,11 @@ CE meshless の都市で描かれる MV モデルのうち、Blender 版でな�
 - Blender: 水車小屋（`WATERMILL_HOUSE_METERS` の 8.3 × 5.9 m）、水車の輪（径 1 m の単位で作り、TS が径と幅に伸ばす。輻の数は径で 2 段に）、樋と水門。
 - TS: 岸の落差に合わせた石の基礎と放水路の壁、輪の軸受け。輪は `wheelCenter` に置く。
 - 今の4種（浅い・深い × 流れの向き）は、落差と向きを TS の入力にして 1 つの作りにまとめる。
+
+### 4.2b 港のクレーン（中くらい）
+
+- Blender: 踏み車（径・幅は決まった形）、ウインチの胴とハンドル、柱と台、滑車、鉤。
+- TS: 腕（ジブ）を長さに合わせて伸ばし、滑車を先に、鉤の綱を高さに合わせる。
 
 ### 4.3 橋（中くらい）
 
@@ -85,13 +91,14 @@ CE meshless の都市で描かれる MV モデルのうち、Blender 版でな�
 | V2 | 水車 | 4 種の今の配置で平面と輪の位置が同じ |
 | V3 | 橋 | 長さ・径間の全種、通り道の空き |
 | V4 | 裏の作業場 | 6 業種 × 文化 × 左右、通り道 |
-| V5 | 住宅キットの壁の仕上げと石の部品 → 町家・店の家 → 木骨以外の住宅 | 平面の保持、三角形の数、遠景、`mv:rank` で Blender 化の割合 |
+| V5 | 住宅キットの壁の仕上げと石の部品 → 町家・店の家 → 木骨以外の住宅（済み。mv-blender-models.md §51。長方形の区画の住宅は今までの家のまま、HY の判断待ち） | 平面の保持、三角形の数、遠景、`mv:rank` で Blender 化の割合 |
 | V6 | 修道院 | 平面の保持 |
 
 各段の終わりに、`blenderLevelsAgree.test.ts` と平面の検査、MV と CE の 3D 画面での目視をする。
 
 ## 6. 戻しにくい選択と、HY に確かめたいこと
 
+- **`~kit` の ID と保存した都市（V5 で確かめた）**: 採用の指紋（`adoptedFingerprint`、`urbanState.ts` の `vectorUrbanFingerprint`）は、配置の `modelId`・見た目・区画などから作り、モデルの版の ID は含まない。ID に `~kit` を付けても保存した都市は変わらない。ただし `mv:rank` は今は版を数えないので、ID を変えても順位表は変わらない。そのため ID は今のままにした。
 - **「Blender 化」の数え方**: キットの物は、壁と屋根は TS が作り、部品だけが Blender 製になる。全体を Blender で焼いた物（AO を含む）にはならない。今の住宅キットの採用 ID（`house.polygon@high#claude-opus-5.5`）には edition が無く、`mv:rank` の上では Blender 版でない物と同じに見える。キットの物に edition `kit` を付け（`…#claude-opus-5.5~kit`）、`mv:rank` で「`~blender` か `~kit`」を Blender 化済みと数えるようにする案。ID を変えると、保存した都市が持つ採用の指紋（`adoptedFingerprint`）との関係を確かめる必要がある。
 - **陰影**: キットの家は区画ごとに AO を焼けないので、部品の陰影と TS の簡単な陰（軒下・腰）になる。固定形状の Blender 版より陰影は弱い。
 - **町家の旧モデルにあった店の奥**（棚・吊るした品）: 住宅キットの店は奥が暗いだけ（house-kit.md §12 の残した物）。キットに回すと、木骨以外の町家でも店の奥が見えなくなる。HY の「中が開いている所を黒い板でふさがない」方針と合わないので、V5 で店の奥の部品（棚と品物）を Blender で作って入れる。

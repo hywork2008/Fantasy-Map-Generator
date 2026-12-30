@@ -1,15 +1,21 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createBarge } from "@/buildings/ships/barge";
-import { createCaravel } from "@/buildings/ships/caravel";
 import { createGalleon } from "@/buildings/ships/galleon";
-import { createSloop } from "@/buildings/ships/sloop";
+import { SHIP_VARIANTS } from "@/buildings/ships/shipVariants";
 import type { ShipSite } from "@/city-editor/renderers/shipSites";
 import { getShipRotationHandlePoint } from "@/city-editor/renderers/shipSvg";
+import { adopt } from "@/city3d/adoption";
 import { createTownShips } from "./shipMeshes";
 
 it("places all four ship models at SVG centers with matching bow directions, hull lengths and waterlines", () => {
-  const factories = { small: createSloop, medium: createCaravel, large: createGalleon, barge: createBarge };
+  // The models CE adopts (the Blender sloop, caravel and barge, docs/plan/mv-blender-models.md §47, and the galleon).
+  const adopted = (family: string) => () => adopt(SHIP_VARIANTS, family, "default").create();
+  const factories = {
+    small: adopted("ship.sloop"),
+    medium: adopted("ship.caravel"),
+    large: adopted("ship.galleon"),
+    barge: adopted("ship.barge")
+  };
   const sites: ShipSite[] = [
     { id: "sloop", type: "small", point: [21, 42], rotation: 0, length: 20 },
     { id: "caravel", type: "medium", point: [-51, 12], rotation: Math.PI / 2, length: 28 },
@@ -24,9 +30,7 @@ it("places all four ship models at SVG centers with matching bow directions, hul
     expect(mesh).toBeDefined();
     mesh.getMatrixAt(mesh.userData.shipIds.indexOf(site.id), matrix);
     const reference = factories[site.type]();
-    const hull = reference.pickables.find(
-      mesh => mesh.name === (site.type === "barge" ? "hull-sides" : "hull-topsides")
-    )!;
+    const hull = reference.pickables.find(mesh => mesh.name === "hull-sides" || mesh.name === "hull-topsides")!;
     hull.geometry.computeBoundingBox();
     const bounds = hull.geometry.boundingBox!;
     const cx = (bounds.min.x + bounds.max.x) / 2;

@@ -1,7 +1,30 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
-import { variantId } from "@/buildings/modelVariants";
-import { assembleEnclosedGuildHall, enclosedGuildHallParts } from "./enclosedGuildHall";
-import { ENCLOSED_GUILD_TRADES } from "./enclosedGuildTrades";
+import { type BlenderModelData, blenderModelsMerged } from "@/buildings/blender/blenderModel";
+import enclosedHallHigh from "@/buildings/blender/models/guild-enclosed.high.json";
+import enclosedHallLow from "@/buildings/blender/models/guild-enclosed.low.json";
+import enclosedBakingHigh from "@/buildings/blender/models/guild-enclosed-goods.baking.high.json";
+import enclosedBakingLow from "@/buildings/blender/models/guild-enclosed-goods.baking.low.json";
+import enclosedBookTradesHigh from "@/buildings/blender/models/guild-enclosed-goods.book-trades.high.json";
+import enclosedBookTradesLow from "@/buildings/blender/models/guild-enclosed-goods.book-trades.low.json";
+import enclosedBrewingHigh from "@/buildings/blender/models/guild-enclosed-goods.brewing.high.json";
+import enclosedBrewingLow from "@/buildings/blender/models/guild-enclosed-goods.brewing.low.json";
+import enclosedGlasswarePotteryHigh from "@/buildings/blender/models/guild-enclosed-goods.glassware-pottery.high.json";
+import enclosedGlasswarePotteryLow from "@/buildings/blender/models/guild-enclosed-goods.glassware-pottery.low.json";
+import enclosedLeatherHigh from "@/buildings/blender/models/guild-enclosed-goods.leather.high.json";
+import enclosedLeatherLow from "@/buildings/blender/models/guild-enclosed-goods.leather.low.json";
+import enclosedMasonryHigh from "@/buildings/blender/models/guild-enclosed-goods.masonry.high.json";
+import enclosedMasonryLow from "@/buildings/blender/models/guild-enclosed-goods.masonry.low.json";
+import enclosedMetallurgyHigh from "@/buildings/blender/models/guild-enclosed-goods.metallurgy.high.json";
+import enclosedMetallurgyLow from "@/buildings/blender/models/guild-enclosed-goods.metallurgy.low.json";
+import enclosedTextilesHigh from "@/buildings/blender/models/guild-enclosed-goods.textiles.high.json";
+import enclosedTextilesLow from "@/buildings/blender/models/guild-enclosed-goods.textiles.low.json";
+import enclosedVictuallingHigh from "@/buildings/blender/models/guild-enclosed-goods.victualling.high.json";
+import enclosedVictuallingLow from "@/buildings/blender/models/guild-enclosed-goods.victualling.low.json";
+import enclosedWoodworkingHigh from "@/buildings/blender/models/guild-enclosed-goods.woodworking.high.json";
+import enclosedWoodworkingLow from "@/buildings/blender/models/guild-enclosed-goods.woodworking.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
+import { assembleEnclosedGuildHall, ENCLOSED_GUILD_HALL, enclosedGuildHallParts } from "./enclosedGuildHall";
+import { ENCLOSED_GUILD_TRADES, type EnclosedGuildRole } from "./enclosedGuildTrades";
 import type { MedievalModel } from "./modelKit";
 import {
   createOpusGuildHouse,
@@ -140,5 +163,49 @@ const guildHouses: MedievalModel[] = ENCLOSED_GUILD_TRADES.map(({ id: role, name
     }
   };
 });
+
+// The Blender-built enclosed guildhall (assets-src/models/enclosedhall.py, docs/plan/mv-blender-models.md §45): a
+// stone ground storey with the street and back doors, the counting table, chest and bench, under a close-studded
+// timber hall with mullioned windows, the return stair between them; one hall for every trade, with the trade's
+// goods on the table merged into it. Same body, doors, stair, routes and plan as the earlier model.
+const BLENDER_ENCLOSED_GOODS: Record<EnclosedGuildRole, Record<"low" | "high", unknown>> = {
+  textiles: { low: enclosedTextilesLow, high: enclosedTextilesHigh },
+  leather: { low: enclosedLeatherLow, high: enclosedLeatherHigh },
+  baking: { low: enclosedBakingLow, high: enclosedBakingHigh },
+  brewing: { low: enclosedBrewingLow, high: enclosedBrewingHigh },
+  victualling: { low: enclosedVictuallingLow, high: enclosedVictuallingHigh },
+  woodworking: { low: enclosedWoodworkingLow, high: enclosedWoodworkingHigh },
+  metallurgy: { low: enclosedMetallurgyLow, high: enclosedMetallurgyHigh },
+  "glassware-pottery": { low: enclosedGlasswarePotteryLow, high: enclosedGlasswarePotteryHigh },
+  masonry: { low: enclosedMasonryLow, high: enclosedMasonryHigh },
+  "book-trades": { low: enclosedBookTradesLow, high: enclosedBookTradesHigh }
+};
+for (const model of enclosedHalls) {
+  const role = model.id.slice("trade-hall.guild-enclosed.".length) as EnclosedGuildRole;
+  const family = `medieval.${model.id}`;
+  model.variants = [
+    ...(model.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-30", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => {
+        const output = blenderModelsMerged([
+          (quality === "low" ? enclosedHallLow : enclosedHallHigh) as unknown as BlenderModelData,
+          BLENDER_ENCLOSED_GOODS[role][quality] as BlenderModelData
+        ]);
+        output.group.userData.placementSpec = structuredClone(ENCLOSED_GUILD_HALL);
+        return output;
+      }
+    }))
+  ];
+  const parts = model.parts!;
+  // The Blender edition is one baked mesh with no parts of its own to list.
+  model.parts = (selected, preset) => (selected?.includes("~blender") ? [] : parts(selected, preset));
+}
 
 export const models: MedievalModel[] = [...enclosedHalls, ...guildHouses];

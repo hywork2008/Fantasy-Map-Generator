@@ -250,5 +250,5 @@ it("registers a BV-only high variant and leaves the CE galleon on Codex", () => 
   expect(variants[0]?.author).toBe("Grok 4.7");
   expect(adopt(SHIP_VARIANTS, "ship.galleon", "default").author).toBe("Codex GPT-6.1 Sol");
   expect(adopt(SHIP_VARIANTS, "ship.galleon", "high").author).toBe("Codex GPT-6.1 Sol");
-  expect(adopt(SHIP_VARIANTS, "ship.sloop", "default").author).toBe("Codex GPT-6.1 Sol");
+  expect(adopt(SHIP_VARIANTS, "ship.sloop", "default").author).toBe("Claude Opus 5.5"); // the Blender sloop (mv-blender-models.md §47)
 });

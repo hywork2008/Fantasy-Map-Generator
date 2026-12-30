@@ -9,7 +9,8 @@ it("keeps cargo coordinates tied to the hull and hatch of the model CE actually 
   const hatches = { small: "fore-hatch", medium: "cargo-hatch", large: "deck-hatch", barge: "cargo-deck" };
   for (const type of Object.keys(families) as (keyof typeof families)[]) {
     const definition = adopt(SHIP_VARIANTS, `ship.${families[type]}`, "default");
-    expect(definition.author).toBe("Codex GPT-6.1 Sol");
+    // The galleon is the Codex model; the sloop, caravel and barge the Blender ones (mv-blender-models.md §47).
+    expect(definition.author).toBe(type === "large" ? "Codex GPT-6.1 Sol" : "Claude Opus 5.5");
     const model = definition.create();
     const hull = model.pickables.find(m => ["hull-sides", "hull-topsides"].includes(m.name))!;
     const box = new THREE.Box3().setFromObject(hull);

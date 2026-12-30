@@ -1,7 +1,12 @@
 import * as THREE from "three";
 import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
 import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
-import { createKitHouseGeometry, hashString, type KitHouseOptions } from "@/buildings/houses/kitHouses";
+import {
+  createKitHouseGeometry,
+  hashString,
+  KIT_WALL_FINISHES,
+  type KitHouseOptions
+} from "@/buildings/houses/kitHouses";
 import type { PolygonHouseSpec } from "@/buildings/houses/polygonHouses";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
@@ -563,12 +568,25 @@ function buildOpusWorkhome(input: OpusWorkhomeSpec, quality: TradeQuality): City
   return k.finish();
 }
 
-/** A framed shop-house with a square-headed shop (Atlantic, northern urban) is built on the house kit (house-kit.md §12). */
-export const kitWorkhome = (l: OpusWorkhomeLayout) => l.finish === "frame" && !l.arched && !l.stoneGround;
+/**
+ * The shop-house is built on the house kit (house-kit.md §12, mv-blender-variable-kits.md V5): framed, boarded or
+ * limewashed walls, square-headed shops or round-arched ones over a stone ground storey.
+ */
+export const kitWorkhome = (l: OpusWorkhomeLayout) =>
+  KIT_WALL_FINISHES[kitWorkhomeFinish(l)] !== undefined && (KIT_ARCHED_WORKHOMES || (!l.arched && !l.stoneGround));
+/**
+ * The round-arched shop-houses with a stone ground storey (Mediterranean, stone upland) on the kit too
+ * (mv-blender-variable-kits.md V5); false puts them back on the workhome's own walls.
+ */
+const KIT_ARCHED_WORKHOMES = true;
+const kitWorkhomeFinish = (l: OpusWorkhomeLayout) =>
+  l.finish === "boarding" ? "timber-boarding" : l.finish === "frame" ? "plaster-infill" : "limewash";
 
 /** The kit's stall board: its top and its middle out from the wall (assets-src/models/house_parts.py, shop). */
 const KIT_BOARD_TOP = 0.95,
   KIT_BOARD_OUT = 0.36,
+  /** The middle of an arched bay's stone counter, out from the wall. */
+  KIT_COUNTER_OUT = 0.22,
   KIT_OPEN_SIDE = 0.1,
   /** What the roof slab's thickness takes past its eaves line. */
   KIT_EAVES_SPARE = 0.03;
@@ -582,13 +600,15 @@ function buildKitWorkhome(l: OpusWorkhomeLayout, quality: TradeQuality): CityStr
   const spec = l.spec,
     { z1 } = l;
   const { house, options } = kitWorkhomeHouse(l, quality);
+  // Goods stand on the stall board, or on an arched bay's stone counter (kitHouses.ts archedShop).
+  const out = l.arched ? KIT_COUNTER_OUT : KIT_BOARD_OUT;
   const geometry = createKitHouseGeometry(house, "high", options);
   const k = new TradeKit(`opus-kit-workhome-${spec.role}-${quality}`, quality === "high", streetHouseColors(l));
   // The trade shows by its goods on the stall board (bv-workhome-facade-variation.md §4.4).
   if (spec.shop === "open")
     for (const o of l.shops)
       slots(o.a + 0.1, o.b - 0.1, 0.55, k.high ? 3 : 2).forEach((x, i) => {
-        tradeGoods(k, spec.role, "counter", x, KIT_BOARD_TOP, z1 + KIT_BOARD_OUT, i);
+        tradeGoods(k, spec.role, "counter", x, KIT_BOARD_TOP, z1 + out, i);
       });
   sign(k, l);
   const parts = k.finish();
@@ -659,7 +679,7 @@ export function kitWorkhomeHouse(
         form: "gable",
         pitchDeg: l.pitch,
         ridgeAzimuth: l.ridge === "x" ? 0 : Math.PI / 2,
-        material: l.cover === "thatch" ? "thatch" : "tile",
+        material: l.cover === "thatch" ? "thatch" : l.cover === "stone" ? "slate" : "tile",
         partyWalls
       }
     },
@@ -670,7 +690,7 @@ export function kitWorkhomeHouse(
       roofPaletteId: l.colors.roof,
       framePaletteId: l.colors.frame,
       shadeBin: spec.shade,
-      wallFinish: "plaster-infill"
+      wallFinish: kitWorkhomeFinish(l)
     }
   } as PolygonHouseSpec;
   // Low keeps the doors, windows, shop and chimney (so it stands as tall as High) without the frame's infill.
@@ -684,7 +704,9 @@ export function kitWorkhomeHouse(
       // the trade: the trade shows by its goods and sign, not by the house.
       seed: hashString(opusWorkhomeSpecKey({ ...spec, sides: undefined, role: "tailoring" })),
       shops: l.shops.map(o => ({ a: o.a - x0, b: o.b - x0 })),
-      shopsOpen: spec.shop === "open"
+      shopsOpen: spec.shop === "open",
+      arched: l.arched,
+      ...(l.stoneGround ? { groundFinish: "stone" as const, groundWall: l.colors.plinth } : {})
     }
   };
 }

@@ -1,4 +1,5 @@
 import { variantId } from "@/buildings/modelVariants";
+import { createBlenderRearWorks } from "./blenderRearWorks";
 import type { MedievalModel } from "./modelKit";
 import {
   createOpusRearWorks,
@@ -64,14 +65,27 @@ export const models: MedievalModel[] = OPUS_REAR_TRADES.map(trade => {
     placementEnvelope: OPUS_REAR_WORKS_PRESET_ENVELOPE,
     note: `Opus rear works: ${NOTES[trade]} +Z faces the house; the house itself is the plot's shop-house. Low and High share every wall, opening and fitting.`,
     create: () => createOpusRearWorks(preset, "low"),
-    variants: (["low", "high"] as const).map(quality => ({
-      id: variantId(family, quality, OPUS),
-      family,
-      level: quality,
-      label: quality === "low" ? "Low" : "High",
-      author: OPUS,
-      create: () => createOpusRearWorks(preset, quality)
-    })),
+    variants: [
+      ...(["low", "high"] as const).map(quality => ({
+        id: variantId(family, quality, OPUS),
+        family,
+        level: quality,
+        label: quality === "low" ? "Low" : "High",
+        author: OPUS,
+        create: () => createOpusRearWorks(preset, quality)
+      })),
+      // The same shed with its fittings built in Blender (docs/plan/mv-blender-models.md §50), adopted by CE.
+      ...(["low", "high"] as const).map(quality => ({
+        id: variantId(family, quality, OPUS, "blender"),
+        family,
+        level: quality,
+        label: quality === "low" ? "Blender Low" : "Blender High",
+        author: OPUS,
+        edition: "blender",
+        credits: [{ author: OPUS, date: "2026-12-30", note: "Fittings built in Blender 5.3.1, laid out by CE" }],
+        create: () => createBlenderRearWorks(preset, quality)
+      }))
+    ],
     presentation: {
       fields: [
         {
@@ -103,7 +117,11 @@ export const models: MedievalModel[] = OPUS_REAR_TRADES.map(trade => {
         }
       ],
       applies: () => true,
-      create: (variant, values) => createOpusRearWorks(spec(values), variant.includes("@high#") ? "high" : "low")
+      create: (variant, values) =>
+        (variant.includes("~blender") ? createBlenderRearWorks : createOpusRearWorks)(
+          spec(values),
+          variant.includes("@high#") ? "high" : "low"
+        )
     }
   };
 });

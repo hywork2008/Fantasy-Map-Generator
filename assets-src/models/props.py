@@ -46,6 +46,7 @@ CASK_SIZES = {  # height, head radius, belly radius (m)
     "kilderkin": (0.6, 0.19, 0.23),
     "barrel": (0.76, 0.24, 0.29),
     "hogshead": (0.9, 0.28, 0.34),
+    "puncheon": (1.02, 0.32, 0.38),
 }
 
 
