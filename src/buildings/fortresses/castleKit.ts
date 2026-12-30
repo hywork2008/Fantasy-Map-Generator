@@ -99,6 +99,17 @@ export interface KitGate {
   baseMeters?: number;
   /** Foundation skirt depth extending downward below `y = 0` (Phase F3). */
   skirtMeters?: number;
+  /** The way its front looks (unit), where that is not away from the castle's inside. */
+  front?: KitPoint;
+  /** A Japanese castle's light outer gate, with no turret over it. */
+  light?: boolean;
+}
+/** The walled court inside a Japanese castle's gate: its walls, and its gates with the castle's own first. */
+export interface KitGateCourt {
+  walls: KitWall[];
+  gates: KitGate[];
+  /** A point in the court, which its walls face. */
+  centre: KitPoint;
 }
 export interface KitOutwork {
   kind: "barbican" | "ravelin";
@@ -138,6 +149,8 @@ export interface CastleKitInput {
   id: string;
   /** The tradition its walls, towers and gates are built in, where parts can load: `shiro` is a Japanese castle's. */
   works?: "shiro";
+  /** Drawn where parts can load; the kit's own solids leave it out. */
+  gateCourt?: KitGateCourt;
   /** A point inside the castle: battlements face away from it. */
   inside: KitPoint;
   walls: KitWall[];

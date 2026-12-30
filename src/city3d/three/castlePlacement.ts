@@ -32,6 +32,8 @@ export interface CastleCurtain {
   rampart?: boolean;
   /** A Japanese castle's dry-stone rampart and plastered wall (castleShiro.ts). */
   shiro?: boolean;
+  /** It looks in on `inside`, as a gate court's walls do on whoever has come in. */
+  facesIn?: boolean;
   /** Its gates are plain openings, with no gatehouse to run into. */
   open?: boolean;
 }
@@ -171,9 +173,10 @@ function gateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
 function shiroGateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
   const normal: KitPoint = [-Math.sin(gate.wallAngle), Math.cos(gate.wallAngle)],
     out = away(inside, gate.at),
-    front: KitPoint = normal[0] * out[0] + normal[1] * out[1] < 0 ? [-normal[0], -normal[1]] : normal,
+    front: KitPoint = gate.front ?? (normal[0] * out[0] + normal[1] * out[1] < 0 ? [-normal[0], -normal[1]] : normal),
     base = gate.baseMeters ?? 0,
     width = gate.widthMeters / SHIRO.gateWidth;
+  if (gate.light) return [placed("shiro.koraimon", gate.at, base, front, [width, 1, 1])];
   return [
     placed("shiro.gate-passage", gate.at, base, front, [width, gate.wallHeightMeters / SHIRO.gateWall, 1]),
     placed("shiro.gate-yagura", gate.at, base + gate.wallHeightMeters, front, [width, 1, 1])
@@ -309,8 +312,16 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
     works = { ...(rampart ? { rampart } : {}), ...(shiro ? { shiro } : {}) },
     gateOf = shiro ? shiroGateParts : gateParts,
     stoneBases: StoneBase[] = [];
-  for (const wall of input.walls) curtains.push({ wall, inside: input.inside, gates: input.gates, ...works });
-  for (const gate of input.gates) if (!gate.postern) parts.push(...gateOf(gate, input.inside));
+  // A gate court's light gate takes the place of the castle's own first gate.
+  const court = shiro ? input.gateCourt : undefined,
+    gates = court ? [court.gates[0], ...input.gates.slice(1)] : input.gates;
+  for (const wall of input.walls) curtains.push({ wall, inside: input.inside, gates, ...works });
+  for (const gate of gates) if (!gate.postern) parts.push(...gateOf(gate, input.inside));
+  if (court) {
+    const own = court.gates.slice(1);
+    for (const wall of court.walls) curtains.push({ wall, inside: court.centre, gates: own, facesIn: true, ...works });
+    for (const gate of own) parts.push(...gateOf(gate, court.centre));
+  }
   for (const outwork of input.outworks) {
     const { wall, gates, centre } = outworkWorks(outwork),
       baseMeters = outwork.baseMeters ?? 0,
@@ -348,8 +359,8 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
   const bridges: KitBridge[] = [];
   for (const bridge of input.bridges ?? []) {
     const run = Math.hypot(bridge.to[0] - bridge.from[0], bridge.to[1] - bridge.from[1]);
-    // A lowered drawbridge lies level; a sloping one is a timber bridge.
-    if (bridge.kind !== "drawbridge" || run < 1 || Math.abs(bridge.toMeters - bridge.fromMeters) > 0.3)
+    // A lowered drawbridge lies level; a sloping one is a timber bridge, as every one of a Japanese castle's.
+    if (bridge.kind !== "drawbridge" || shiro || run < 1 || Math.abs(bridge.toMeters - bridge.fromMeters) > 0.3)
       bridges.push(bridge.kind === "drawbridge" ? { ...bridge, material: "timber" } : bridge);
     else
       parts.push(

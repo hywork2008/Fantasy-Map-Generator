@@ -850,6 +850,75 @@ def gate_yagura(lod):
     return part
 
 
+def koraimon(lod):
+    """A light outer gate, 5.5 m wide and 5.4 m high: two great posts and a lintel under a tiled gable, and behind them
+    a lower roof over each open leaf (y = 0 at the road, the field at +z)."""
+    part = _part(lod)
+    wood, half = part.loose(TIMBER), 2.25
+    part.loose(ISHIGAKI).box(-half - 0.5, half + 0.5, -4.0, 0.03, -2.3, 1.5, WORN)
+    for sign in (-1, 1):
+        a, b = sorted((sign * half, sign * (half + 0.44)))
+        wood.box(a, b, -0.3, 4.05, 0.18, 0.62, POSTS)
+        # The post behind, tied to the great one by two rails.
+        c, d = sorted((sign * (half + 0.04), sign * (half + 0.3)))
+        wood.box(c, d, -0.3, 2.95, -1.95, -1.69, POSTS)
+        if lod < 2:
+            for y in (1.0, 2.55):
+                e, f = sorted((sign * (half + 0.1), sign * (half + 0.22)))
+                wood.box(e, f, y, y + 0.22, -1.75, 0.25, POSTS)
+            # The leaf, swung in beneath its roof.
+            e, f = sorted((sign * (half - 0.04), sign * (half - 0.17)))
+            wood.box(e, f, 0.12, 2.85, -2.0, 0.15, (0.4, 0.33, 0.27), upright=True)
+        if lod == 0:
+            for y in (0.45, 1.15, 1.85, 2.55):
+                wood.box(min(e, f) - 0.025, max(e, f) + 0.025, y - 0.05, y + 0.05, -2.0, 0.15, IRON)
+            wood.box(a - 0.02, b + 0.02, 0.0, 0.45, 0.16, 0.64, IRON)
+            wood.box(a - 0.02, b + 0.02, 3.2, 3.32, 0.16, 0.64, IRON)
+    wood.box(-half - 0.6, half + 0.6, 3.35, 3.95, 0.14, 0.66, POSTS)
+    if lod < 2:
+        for k in range(4 if lod == 0 else 2):
+            x = -2.1 + 4.2 * k / (3 if lod == 0 else 1)
+            wood.box(x - 0.11, x + 0.11, 3.8, 3.98, -0.75, 1.55, POSTS)
+        for z in (-0.72, 1.52):
+            wood.box(-half - 0.75, half + 0.75, 3.9, 4.06, z - 0.09, z + 0.09, POSTS)
+
+    def roof(x0, x1, z0, z1, eave, ridge, axis):
+        """A plain two-sided roof, its ridge along x or z."""
+        steps = (4, 2, 1)[lod]
+        middle = (z0 + z1) / 2 if axis == "x" else (x0 + x1) / 2
+        reach = (z1 - z0) / 2 if axis == "x" else (x1 - x0) / 2
+        for sign in (-1, 1):
+            rows, uvs = [], []
+            for k in range(steps + 1):
+                t = k / steps
+                y, off = eave + (ridge - eave) * _curve(t, 0.1), middle + sign * reach * (1 - t)
+                rows.append([(x, y, off) for x in (x0, x1)] if axis == "x" else [(off, y, z) for z in (z0, z1)])
+                lo, hi = (x0, x1) if axis == "x" else (z0, z1)
+                uvs.append([(lo, reach * 1.2 * t), (hi, reach * 1.2 * t)])
+            part.loose(KAWARA).sheet(rows, uvs)
+            if lod < 2:
+                part.loose(SHIKKUI).sheet([[(x, y - 0.13, z) for x, y, z in row] for row in rows], uvs, SOFFIT, up=False)
+                for end in (0, 1):
+                    for a, b in zip(rows, rows[1:]):
+                        p0, p1 = a[end], b[end]
+                        wood.beam((p0[0], p0[1] - 0.1, p0[2]), (p1[0], p1[1] - 0.1, p1[2]), 0.08, 0.2, POSTS,
+                                  side=(1.0, 0.0, 0.0) if axis == "x" else (0.0, 0.0, 1.0))
+        p = part.loose(KAWARA)
+        w, h = 0.13, 0.24
+        if axis == "x":
+            p.box(x0 - 0.02, x1 + 0.02, ridge - 0.08, ridge + h, middle - w, middle + w, RIDGE)
+            for x in (x0 - 0.02, x1 + 0.02):
+                p.box(x - 0.09, x + 0.09, ridge - 0.12, ridge + h + 0.16, middle - w - 0.07, middle + w + 0.07, (0.65, 0.65, 0.68))
+        else:
+            p.box(middle - w, middle + w, ridge - 0.08, ridge + h * 0.8, z0 - 0.02, z1 + 0.02, RIDGE)
+
+    roof(-half - 0.85, half + 0.85, -1.05, 1.85, 4.1, 5.15, "x")
+    for sign in (-1, 1):
+        x = sign * (half + 0.02)
+        roof(x - 0.75, x + 0.75, -2.35, -0.5, 2.95, 3.42, "z")
+    return part
+
+
 def loophole(lod, kind):
     """A loophole on a plastered wall's field face (z = 0), y = 0 at its foot."""
     part = _part(lod)
@@ -877,6 +946,7 @@ SHIRO_BUILDINGS = {
 SHIRO_WORKS = {
     "shiro.corner-yagura": corner_yagura,
     "shiro.gate-passage": gate_passage,
+    "shiro.koraimon": koraimon,
     "shiro.gate-yagura": gate_yagura,
     "shiro.loophole-square": lambda lod: loophole(lod, "square"),
     "shiro.loophole-triangle": lambda lod: loophole(lod, "triangle"),

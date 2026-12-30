@@ -27,11 +27,15 @@ const WALL = { thickness: 0.32, height: 1.75, edge: 0.3, eave: 0.52, roofRise: 0
 const LOOPHOLES = { every: 1.9, sill: 0.62, parts: ["square", "slot", "triangle", "slot"] };
 /** Metres of the rampart that run on inside a gate's abutments. */
 const GATE_EMBED_METERS = 1.4;
+/** Beside a light gate's posts the rampart simply ends. */
+const LIGHT_GATE_POST_METERS = 0.55;
+/** A gate court's walls stand steeper, to keep its ground wide. */
+const COURT_SPREAD = 0.45;
 const POSTERN_DOOR_METERS = 2.2;
 const POST_TINT = [0.42, 0.35, 0.29] as const;
 
-const outward = (height: number, share: number) =>
-  Math.min(BATTER.most, height * BATTER.share) * (1 - share) ** BATTER.power;
+const outward = (height: number, share: number, spread = 1) =>
+  Math.min(BATTER.most, height * BATTER.share) * spread * (1 - share) ** BATTER.power;
 
 type Row = readonly [offset: number, y: number];
 
@@ -131,20 +135,21 @@ export function addShiroWall(
   solids: CastleSolids,
   loops: CastlePartPlacement[],
   line: WallPath,
-  { wall, gates }: CastleCurtain,
+  { wall, gates, facesIn }: CastleCurtain,
   towers: readonly { at: KitPoint; radiusMeters: number }[]
 ): void {
   const base = wall.baseMeters ?? 0,
     height = wall.heightMeters,
     top = base + height,
     half = wall.thicknessMeters / 2,
+    spread = facesIn ? COURT_SPREAD : 1,
     skirtOf = (i: number) => wall.segmentSkirtMeters?.[i] ?? wall.skirtMeters ?? 0,
     opened = gates
       .filter(g => Math.abs((g.baseMeters ?? 0) - base) < 0.5)
       .map(gate => ({ gate, ...line.nearest(gate.at) }))
       .filter(({ off }) => off < wall.thicknessMeters),
     gaps = opened.map(({ gate, s }): Span => {
-      const reach = gate.widthMeters / 2 + (gate.postern ? 0 : GATE_EMBED_METERS);
+      const reach = gate.widthMeters / 2 + (gate.postern ? 0 : gate.light ? LIGHT_GATE_POST_METERS : GATE_EMBED_METERS);
       return [s - reach, s + reach];
     }),
     runs = without([[0, line.total]], gaps),
@@ -157,7 +162,7 @@ export function addShiroWall(
     rampart = (skirt: number, from = 0): Row[] => {
       const outer = Array.from({ length: BATTER.courses + 1 }, (_, k): Row => {
         const share = from + ((1 - from) * k) / BATTER.courses;
-        return [half + outward(height, share), base + height * share];
+        return [half + outward(height, share, spread), base + height * share];
       });
       return [
         ...(from ? [] : [[-half - INNER_BATTER_METERS, base - skirt] as Row]),
@@ -298,7 +303,7 @@ export function addShiroWall(
           [POST_TINT[0] * tone, POST_TINT[1] * tone, POST_TINT[2] * tone]
         );
     if (share < 1) sweep(solids, DRY_STONE, line, [s - w, s + w], rampart(0, share));
-    const face = half + outward(height, share);
+    const face = half + outward(height, share, spread);
     block(-w, w, 0.02, POSTERN_DOOR_METERS - 0.25, half - 0.5, half - 0.38, 0.9);
     block(-w - 0.1, w + 0.1, POSTERN_DOOR_METERS - 0.28, POSTERN_DOOR_METERS + 0.02, -half, face + 0.06, 1);
     for (const [a, b] of [

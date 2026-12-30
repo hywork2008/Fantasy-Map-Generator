@@ -10,6 +10,7 @@ import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder"
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import type { Point } from "@/city-editor/types/primitives";
+import type { CastleGateCourt } from "./castleMasugata";
 import { type CastleTierWorks, TIER_BREASTWORK, TIER_STAIR } from "./castleTierPlan";
 import type { FortApproachPlan } from "./fortApproach";
 import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFacilities";
@@ -96,6 +97,36 @@ const SHIRO_FACILITY_PARTS: Partial<Record<string, string>> = {
   "fort.guard-post": "shiro.bansho"
 };
 
+/** Masonry under a gate court's walls where the castle stands on a slope. */
+const GATE_COURT_SKIRT_METERS = 4;
+
+function kitGateCourt(
+  court: CastleGateCourt,
+  toGround: (p: Point) => KitPoint,
+  wall: Omit<CastleKitInput["walls"][number], "line" | "closed">
+): NonNullable<CastleKitInput["gateCourt"]> {
+  const origin = toGround([0, 0]);
+  return {
+    centre: toGround(polygonCentroid(court.outline)),
+    walls: court.walls.map(line => ({ ...wall, line: line.map(toGround), closed: false })),
+    gates: court.gates.map(({ kind, at, front, widthMeters }) => {
+      const [x, z] = toGround(front),
+        look: KitPoint = [x - origin[0], z - origin[1]];
+      return {
+        at: toGround(at),
+        front: look,
+        wallAngle: Math.atan2(-look[0], look[1]),
+        widthMeters,
+        wallHeightMeters: wall.heightMeters,
+        wallThicknessMeters: wall.thicknessMeters,
+        material: wall.material,
+        ...(wall.baseMeters ? { baseMeters: wall.baseMeters } : {}),
+        ...(kind === "yagura" ? {} : { light: true })
+      };
+    })
+  };
+}
+
 /** The motte's summit radius as a share of its foot's (the style builder's summit palisade). */
 export const MOTTE_SUMMIT_SHARE = 0.52;
 
@@ -165,6 +196,8 @@ export interface CastleAssemblyOptions {
   baseMeters?: number;
   /** Planned interior military facilities for forts (Phase F4). */
   fortFacilities?: FortFacilityLayoutResult;
+  /** The walled court inside a Japanese castle's gate (`layGateCourt`). */
+  gateCourt?: CastleGateCourt;
   /**
    * A stepped castle's tiers (docs/plan/ce-meshless-fort-stepped-castle.md §6.3, §7): the floor's level over the base
    * at a plan point, and each pair of touching tiers' meeting, where a breastwork runs along the upper tier's edge and a
@@ -543,6 +576,17 @@ export function castleAssemblyInput(
           : {})
     });
   }
+  const court = options.gateCourt,
+    gateCourt =
+      court && gates[0]
+        ? kitGateCourt(court, g, {
+            heightMeters: curtainHeight,
+            thicknessMeters: thickness,
+            material,
+            ...(gates[0].baseMeters ? { baseMeters: gates[0].baseMeters } : {}),
+            ...(options.wallSkirtMeters ? { skirtMeters: GATE_COURT_SKIRT_METERS } : {})
+          })
+        : undefined;
   // The works before the gate, as the 2D view draws them too (fort approach consistency §9).
   const gateWorks = resolveFortGateWorks(plan, ring, gatePoint, options);
   const outworks: KitOutwork[] = gateWorks.outworks.map(o => ({
@@ -616,6 +660,7 @@ export function castleAssemblyInput(
   return {
     id: options.id,
     ...(shiro ? { works: "shiro" as const } : {}),
+    ...(gateCourt ? { gateCourt } : {}),
     inside,
     walls,
     towers,

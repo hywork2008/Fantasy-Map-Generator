@@ -9,7 +9,12 @@ import {
 } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import { castleGateWorkSurfaces, castleOutpostSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
+import {
+  castleGateCourtSurfaces,
+  castleGateWorkSurfaces,
+  castleOutpostSurfaces,
+  isLegacyOutworkPiece
+} from "./castleGateWorks";
 import type { DrawnTerrain, FinishedGround } from "./finishedGround";
 import { STONE_COLOR } from "./reliefYards";
 import type { SurfacePlacer } from "./surfacePlacer";
@@ -49,6 +54,8 @@ export function placeCastleWorks({
       }
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
+    if (castle.gateCourt)
+      for (const item of castleGateCourtSurfaces(castle.gateCourt, castle.input.walls[0].thicknessMeters)) add(item);
     // A fort's buildings carry their own footings down to the ground: a plinth round them would hide their stonework.
     // So would one under the bridge up a motte, which stands on its own posts.
     const { buildings, bridges = [] } = castle.input,

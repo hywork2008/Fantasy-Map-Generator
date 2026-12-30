@@ -24,7 +24,7 @@ function neighbour(end: KitPoint, own: KitWall, walls: readonly KitWall[]): KitP
 
 /** The wall's line by length, with its mitred outward offsets. */
 export type WallPath = NonNullable<ReturnType<typeof wallPath>>;
-export function wallPath({ wall, inside }: CastleCurtain, walls: readonly KitWall[]) {
+export function wallPath({ wall, inside, facesIn }: CastleCurtain, walls: readonly KitWall[]) {
   const points = wall.line.filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-3);
   if (wall.closed) points.push(points[0]);
   if (points.length < 2) return undefined;
@@ -39,7 +39,7 @@ export function wallPath({ wall, inside }: CastleCurtain, walls: readonly KitWal
       mz = (points[i][1] + points[i + 1][1]) / 2 - inside[1];
     vote += Math.sign(-uz * mx + ux * mz) * (cum[i + 1] - cum[i]);
   });
-  const side = vote < 0 ? -1 : 1,
+  const side = vote < 0 !== !!facesIn ? -1 : 1,
     before = wall.closed ? dirs[n - 2] : neighbour(points[0], wall, walls)?.map(v => -v),
     after = wall.closed ? dirs[0] : neighbour(points[n - 1], wall, walls),
     offsets = points.map((_, i): KitPoint => {

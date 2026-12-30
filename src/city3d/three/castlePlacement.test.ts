@@ -328,6 +328,43 @@ describe("a Japanese castle", () => {
     expect(loops.length).toBeGreaterThan(80);
   });
 
+  it("lets a gate court's light gate take the place of the turret gate, which stands within", () => {
+    const { parts, curtains } = placeCastle({
+      ...input,
+      gateCourt: {
+        centre: [3, -23],
+        walls: [
+          {
+            line: [
+              [-6, -30],
+              [-6, -16.6],
+              [11, -16.6],
+              [11, -30]
+            ],
+            closed: false,
+            thicknessMeters: 2.9,
+            heightMeters: 5,
+            material: "stone"
+          }
+        ],
+        gates: [
+          { ...input.gates[0], front: [0, -1], light: true },
+          { ...input.gates[0], at: [11, -23], front: [-1, 0] }
+        ]
+      }
+    });
+    expect(parts.map(p => p.part).slice(0, 3)).toEqual(["shiro.koraimon", "shiro.gate-passage", "shiro.gate-yagura"]);
+    expect(front(parts[0]).z).toBeCloseTo(-1);
+    expect(front(parts[1]).x).toBeCloseTo(-1);
+    // Its walls' loopholes look in on the court.
+    const { loops } = castleCurtainGeometry(curtains.slice(1), []);
+    expect(loops.length).toBeGreaterThan(5);
+    for (const loop of loops) {
+      const p = new THREE.Vector3().setFromMatrixPosition(loop.matrix);
+      expect(front(loop).dot(new THREE.Vector3(3 - p.x, 0, -23 - p.z))).toBeGreaterThan(0);
+    }
+  });
+
   it("fills a barrack's plan with row houses, and turns a keep's door from its neighbours", () => {
     const rect = (x: number, z: number, w: number, d: number): KitPoint[] => [
         [x - w / 2, z - d / 2],

@@ -3621,6 +3621,90 @@
       "sha256": "d26770fd03800c5a9bf1eb5435685853922c2c291560cd0fa53da8b21c73241d"
     },
     {
+      "id": "shiro.koraimon",
+      "file": "shiro.koraimon.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1128,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.koraimon.lod0.ishigaki",
+              "triangles": 48
+            },
+            "kawara": {
+              "node": "shiro.koraimon.lod0.kawara",
+              "triangles": 108
+            },
+            "shikkui": {
+              "node": "shiro.koraimon.lod0.shikkui",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "shiro.koraimon.lod0.timber",
+              "triangles": 924
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 596,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.koraimon.lod1.ishigaki",
+              "triangles": 20
+            },
+            "kawara": {
+              "node": "shiro.koraimon.lod1.kawara",
+              "triangles": 84
+            },
+            "shikkui": {
+              "node": "shiro.koraimon.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "shiro.koraimon.lod1.timber",
+              "triangles": 468
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 144,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.koraimon.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.koraimon.lod2.kawara",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "shiro.koraimon.lod2.timber",
+              "triangles": 60
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.21,
+          -4,
+          -2.45
+        ],
+        "max": [
+          3.21,
+          5.55,
+          1.868
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 101040,
+      "sha256": "e7dc78532ea0e7b307970edbf97dcf392819b694b67f539b3a3887288eb29c44"
+    },
+    {
       "id": "shiro.kura",
       "file": "shiro.kura.glb",
       "size": [

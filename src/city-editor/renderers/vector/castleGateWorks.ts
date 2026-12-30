@@ -1,6 +1,7 @@
 import { shrinkPolygon } from "@/city-editor/generators/geom";
 import type { FortGateWorks } from "@/city-editor/generators/vector/generation/castleAssembly";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import type { CastleGateCourt } from "@/city-editor/generators/vector/generation/castleMasugata";
 import type { CastleOutpostWorks } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
@@ -92,6 +93,48 @@ export function castleGateWorkSurfaces(works: FortGateWorks): VectorRenderSurfac
       );
   }
   return out;
+}
+
+const RAMPART = "#706d66",
+  TILES = "#363a40";
+/** A gate's roof in the plan view, along its wall and across it. */
+const COURT_GATE_ROOFS = { koraimon: [5.4, 2.6], yagura: [11.6, 5.4], side: [4, 2.2] } as const;
+
+/** The court inside a Japanese castle's gate in the plan view: its ground, its walls and its gates' roofs. */
+export function castleGateCourtSurfaces(court: CastleGateCourt, wallMeters: number): VectorRenderSurface[] {
+  const id = `${CASTLE_FEATURE_ID}:gate-court`;
+  return [
+    surface(`${id}:ground`, [{ outer: court.outline, holes: [] }], COURT, 0.06, "gate-work-court"),
+    ...court.walls.flatMap((line, i) =>
+      line
+        .slice(1)
+        .map((p, k) =>
+          surface(
+            `${id}:wall:${i}:${k}`,
+            [{ outer: strip(line[k], p, wallMeters / 2, wallMeters / 2), holes: [] }],
+            RAMPART,
+            5,
+            "gate-work"
+          )
+        )
+    ),
+    ...court.gates.map(({ kind, at, front }, i) => {
+      const [along, across] = COURT_GATE_ROOFS[kind],
+        half: Point = [(-front[1] * along) / 2, (front[0] * along) / 2];
+      return surface(
+        `${id}:gate:${i}`,
+        [
+          {
+            outer: strip([at[0] - half[0], at[1] - half[1]], [at[0] + half[0], at[1] + half[1]], across / 2),
+            holes: []
+          }
+        ],
+        TILES,
+        6,
+        "gate-work"
+      );
+    })
+  ];
 }
 
 /** A gate's tower in the plan view: its passage and a pier either side, as the kit's (`gatePart`). */
