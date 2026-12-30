@@ -2,7 +2,7 @@ import { pointInPolygon } from "@/city-editor/generators/geom";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { bridgeGeometry, distance } from "@/city-editor/generators/vector/geometry/network";
-import { regionContains, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { containsRegion, regionContains, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { ringDistance } from "@/city-editor/generators/vector/geometry/rings";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
@@ -56,6 +56,8 @@ export interface TownWallOutlines {
   outerSource: (rotation: number, scale?: number) => VectorPath["source"];
   preset: (pathId: string, scale: number) => VectorPath;
 }
+/** The farthest out a wall is drawn, relative to its first outline. */
+const LARGEST_OUTLINE_SCALE = 1.6;
 export function townWallFrame(doc: VectorCityDocument, settings: VectorGenerationSettings): TownWallFrame {
   const ring = doc.site!.domain[0].outer,
     minX = Math.min(...ring.map(p => p[0])),
@@ -77,7 +79,16 @@ export function townWallFrame(doc: VectorCityDocument, settings: VectorGeneratio
     // unwalled, `opening` keeps the sea wall with one harbour gap; either leaves an open wall line ending at the
     // shore, which has no circuit, so no old-town wall or town moat rides on it.
     seaWater = doc.site!.water.some(w => !w.riverPathId),
-    openCoast = seaWater && (settings.wallCoast === "open" || settings.wallCoast === "opening"),
+    // Water no outline reaches opens nothing: another river's beyond the town would leave a town on a river bank a
+    // closed wall across its river and over FMG's bridge.
+    reach = Math.max(half, halfY) * LARGEST_OUTLINE_SCALE + SEA_WALL_QUAYSIDE_METERS,
+    openCoast =
+      (settings.wallCoast === "open" || settings.wallCoast === "opening") &&
+      doc.site!.water.some(
+        w =>
+          !w.riverPathId &&
+          (containsRegion(w.polygons, center) || w.polygons.some(g => ringDistance(center, g.outer) < reach))
+      ),
     inner = openCoast ? undefined : settings.innerWall,
     // The old town takes `share` of the walled area; outlines scale about the centre.
     innerScale = Math.sqrt(inner?.share ?? 1);
@@ -305,7 +316,7 @@ export function townWallOutlines(
     if (!wallShareScales) {
       let found: { rotation: number; scale: number }[] | undefined;
       resized = () =>
-        (found ??= [0.8, 0.72, 1.2, 1.45, 1.6].flatMap(scale =>
+        (found ??= [0.8, 0.72, 1.2, 1.45, LARGEST_OUTLINE_SCALE].flatMap(scale =>
           Array.from({ length: 48 }, (_, k) => ({ rotation: (k * Math.PI) / 24, scale })).filter(({ rotation }) =>
             steepEnough(wallPath(outerSource(rotation, scale)))
           )
