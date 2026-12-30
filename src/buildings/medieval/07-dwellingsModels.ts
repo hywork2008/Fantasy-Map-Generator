@@ -1,3 +1,7 @@
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import cottageHigh from "@/buildings/blender/models/stone-cottage.high.json";
+import cottageLow from "@/buildings/blender/models/stone-cottage.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { createHighDwelling } from "./dwellingDetails";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
@@ -65,3 +69,25 @@ registerHighVariants(models, {
   "stone-cottage": () => createHighDwelling("stone-cottage"),
   "plastered-small-house": () => createHighDwelling("plastered-small-house")
 });
+
+// The Blender-built churchyard keeper's cottage (assets-src/models/stonecottage.py, docs/plan/mv-blender-models.md §32):
+// one room in coursed rubble under a hipped thatch without a chimney, small shuttered openings under the eaves, digging
+// tools by the door, on a 6 x 5 m plot. CE's default draws its High form.
+{
+  const cottage = models.find(model => model.id === "stone-cottage")!;
+  const family = "medieval.stone-cottage";
+  const author = "Claude Opus 5.6" as const;
+  cottage.variants = [
+    ...(cottage.variants ?? []),
+    ...(["low", "high", "default"] as const).map((level): ModelVariant & { label: string } => ({
+      id: variantId(family, level, author, "blender"),
+      family,
+      author,
+      edition: "blender",
+      level,
+      label: level === "low" ? "Blender Low" : level === "high" ? "Blender High" : "Blender",
+      credits: [{ author, date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((level === "low" ? cottageLow : cottageHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}

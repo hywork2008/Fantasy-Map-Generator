@@ -257,3 +257,49 @@ it.each(Object.values(BURIAL_CULTURE_PRESETS))(
     expect(JSON.stringify(plan)).toBe(before);
   }
 );
+
+it("gives the keeper's cottage its real size in a large yard, its door to the yard, and none in a small one", () => {
+  const burialProfile = BURIAL_CULTURE_PRESETS.medieval_parish;
+  const cottageOf = (half: number) => {
+    const boundary = ring.map(([x, y]): Point => [(x / 45) * half, (y / 45) * half]);
+    const plan = layoutCemetery(city, {
+      ...cemetery(),
+      boundary,
+      courtyards: [boundary],
+      gatePoint: [0, -half],
+      burialProfile
+    })!;
+    return { plan, sites: collectOpenSpacePlan([], [plan]).sites.filter(s => s.model === "cottage") };
+  };
+  const { plan, sites } = cottageOf(20);
+  expect(sites).toHaveLength(1);
+  expect(sites[0].width).toBeCloseTo(6, 6);
+  expect(sites[0].depth).toBeCloseTo(5, 6);
+  // The door is on local +Z, which is plan (sin, -cos) of the angle: the yard's middle lies that way.
+  const { point, angle } = sites[0];
+  expect(Math.sin(angle) * (0 - point[0]) - Math.cos(angle) * (0 - point[1])).toBeGreaterThan(0);
+  // The central walk stays clear.
+  const part = plan.parts.find(p => p.kind === "caretaker_cottage")!;
+  for (const [x] of part.footprint) expect(Math.abs(x)).toBeGreaterThan(1.3);
+  expect(cottageOf(9).sites).toHaveLength(0);
+});
+
+it("draws no cottage on the 2.5 x 2 m plot of a city saved before", () => {
+  const plan = cemetery();
+  plan.parts = [
+    {
+      id: "old",
+      role: "ritual",
+      kind: "caretaker_cottage",
+      footprint: [
+        [0, 0],
+        [2.5, 0],
+        [2.5, 2],
+        [0, 2]
+      ],
+      entrances: [],
+      locked: false
+    }
+  ];
+  expect(collectOpenSpacePlan([], [plan]).sites.some(s => s.model === "cottage")).toBe(false);
+});

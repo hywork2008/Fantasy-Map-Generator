@@ -1,5 +1,6 @@
 import type { CemeteryPropKind } from "@/buildings/landscape/cemeteryProps";
 import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { KEEPER_COTTAGE } from "@/buildings/placementContract";
 import { cemeteryPlots } from "@/city-editor/generators/cemeteryPlots";
 import { cemeteryGroundColor } from "@/city-editor/generators/cultureCemeteryLayout";
 import type { ParkLawn } from "@/city-editor/generators/parkFabric";
@@ -63,6 +64,18 @@ function partSite(part: CemeteryPart, model: OpenSpaceModel): OpenSpaceSite {
     footprint: ring,
     holes: part.holes
   };
+}
+
+/**
+ * A dwelling at its real size in the middle of its plot. A city saved before the keeper's cottage had a plot of its own
+ * keeps one of 2.5 x 2 m, which no dwelling stands on: nothing is drawn there.
+ */
+function cottageSite(part: CemeteryPart): OpenSpaceSite | null {
+  const site = partSite(part, "cottage");
+  const { width, depth } = KEEPER_COTTAGE;
+  const fit = Math.min((site.width ?? width) / width, (site.depth ?? depth) / depth);
+  if (fit < 0.7) return null;
+  return fit < 1 ? site : { ...site, width, depth };
 }
 
 function pathSurfaces(points: Point[], width: number, color: string, offset: number, out: OpenSpaceSurface[]) {
@@ -169,7 +182,10 @@ export function collectOpenSpacePlan(
                             : "ossuary_charnel_house"));
       // Japanese temple-town cemeteries share this taxonomy entry, but not Christian architecture.
       if (kind === "chapel_basilica" && profile?.id === "edo_temple_town") sites.push(partSite(part, "ancestral_hall"));
-      else sites.push(partSite(part, model));
+      else if (model === "cottage") {
+        const cottage = cottageSite(part);
+        if (cottage) sites.push(cottage);
+      } else sites.push(partSite(part, model));
     }
     const boundary = profile?.boundary ?? "high_stone_wall";
     if (boundary === "high_stone_wall" || boundary === "low_curb_or_hedge" || boundary === "ditch_and_rampart") {

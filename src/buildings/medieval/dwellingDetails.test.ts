@@ -8,7 +8,8 @@ import { MEDIEVAL_VARIANTS } from "./medievalVariants";
 
 it.each([...dwellings, ...shops])("$id High fits, projects finite geometry and owns its resources", definition => {
   const high = definition.variants!.find(v => v.level === "high")!;
-  expect(adoptedVariant(high.family, "high").id).toBe(high.id);
+  // CE draws the Blender cottage; the Codex one stays in the viewer.
+  if (definition.id !== "stone-cottage") expect(adoptedVariant(high.family, "high").id).toBe(high.id);
   const model = high.create(),
     other = high.create();
   const bounds = new THREE.Box3().setFromObject(model.group, true),
@@ -131,12 +132,15 @@ it.each(shops)("$id shop aperture is open through the facade", definition => {
   model.dispose();
 });
 
-it.each(dwellings)("$id preserves its existing default CE factory and variant identity", definition => {
-  const variant = adopt(MEDIEVAL_VARIANTS, `medieval.${definition.id}`, "default");
-  expect(variant.id).toBe(`medieval.${definition.id}@default#codex-gpt-6.1-sol`);
-  expect(medievalDefinition(definition).variant).toBe(variant.id);
-  const old = variant.create();
-  expect(old.group.name).toBe(definition.id);
-  old.dispose();
-  expect(definition.variants!.map(v => v.level)).toEqual(["low", "high"]);
-});
+it.each(dwellings.filter(d => d.id !== "stone-cottage"))(
+  "$id preserves its existing default CE factory and variant identity",
+  definition => {
+    const variant = adopt(MEDIEVAL_VARIANTS, `medieval.${definition.id}`, "default");
+    expect(variant.id).toBe(`medieval.${definition.id}@default#codex-gpt-6.1-sol`);
+    expect(medievalDefinition(definition).variant).toBe(variant.id);
+    const old = variant.create();
+    expect(old.group.name).toBe(definition.id);
+    old.dispose();
+    expect(definition.variants!.map(v => v.level)).toEqual(["low", "high"]);
+  }
+);

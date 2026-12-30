@@ -43,6 +43,7 @@ MODELS = {
     "market-grain-table": "marketgrain",
     "market-cross-canopied": "marketcross",
     "market-goods-booth": "marketcloth",
+    "stone-cottage": "stonecottage",
 }
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 

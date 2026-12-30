@@ -30,6 +30,12 @@ export const BV_FRONT_AXES: Readonly<Record<string, BvFrontAxis>> = {
   "town-church-collegiate": "-x"
 };
 
+/**
+ * The churchyard keeper's cottage (`medieval.stone-cottage`, assets-src/models/stonecottage.py): its plot in metres,
+ * eaves and door step included, and the least size of the yard that takes one, in plots.
+ */
+export const KEEPER_COTTAGE = { width: 6, depth: 5, yardShare: 15 } as const;
+
 export function frontAxisOf(modelId: string): BvFrontAxis {
   return BV_FRONT_AXES[modelId] ?? (modelId.startsWith("basilica-temple") ? "-x" : DEFAULT_BV_FRONT_AXIS);
 }

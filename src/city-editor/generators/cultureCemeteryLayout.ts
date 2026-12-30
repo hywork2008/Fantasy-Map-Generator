@@ -1,7 +1,8 @@
+import { KEEPER_COTTAGE } from "@/buildings/placementContract";
 import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
 import type { BurialCultureProfile } from "@/data/burialCultures";
 import { polygonOverlaps, polylineInsideRing } from "./fortifications";
-import { nearestOnPolyline } from "./geom";
+import { nearestOnPolyline, polygonArea } from "./geom";
 import { landscapeHasTrees } from "./landscapeVegetation";
 import { makeRng } from "./prng";
 import { dryRuns, waterPolygons } from "./waterGeometry";
@@ -94,6 +95,41 @@ export function layoutCultureCemeteryOnSite<T extends Omit<CemeteryPlan, "faceId
     return true;
   };
 
+  /**
+   * The keeper's cottage is a dwelling, so it takes its real size or is left out: it stands only in a yard it takes no
+   * more than a fifteenth of, back to the edge, clear of the walks and of the gate where the lych-gate goes.
+   */
+  const placeKeeperCottage = () => {
+    const { width, depth, yardShare } = KEEPER_COTTAGE;
+    if (Math.abs(polygonArea(safe)) * yardShare < width * depth) return;
+    const edge = 0.3;
+    for (let v = minV + depth / 2 + edge; v <= maxV - depth / 2 - edge; v += 1)
+      for (let u = minU + width / 2 + edge; u <= maxU - width / 2 - edge; u += 1) {
+        const plot = rectangle(u, v, width, depth);
+        const outline = [...plot, plot[0]];
+        if (nearestOnPolyline(gate, outline).dist < 6) continue;
+        if (
+          accesses.some(a =>
+            a.points.some((point, i) => {
+              if (!i) return false;
+              const from = a.points[i - 1];
+              const steps = Math.max(1, Math.ceil(Math.hypot(point[0] - from[0], point[1] - from[1])));
+              return Array.from(
+                { length: steps + 1 },
+                (_, k): Point => [
+                  from[0] + ((point[0] - from[0]) * k) / steps,
+                  from[1] + ((point[1] - from[1]) * k) / steps
+                ]
+              ).some(p => nearestOnPolyline(p, outline).dist < a.widthMeters / 2 + 0.6);
+            })
+          )
+        )
+          continue;
+        // The ring starts at the far corner: its first edge is the model's X axis, and the door (+Z) then faces the yard.
+        if (add("ritual", "caretaker_cottage", [plot[2], plot[3], plot[0], plot[1]])) return;
+      }
+  };
+
   // Scale down only when a parcel cannot hold the normal footprint; never spill into roads/water.
   if (profile.sanctuary !== "none_flat_memorial") {
     for (const scale of [1, 0.8, 0.6, 0.4, 0.25]) {
@@ -173,6 +209,10 @@ export function layoutCultureCemeteryOnSite<T extends Omit<CemeteryPlan, "faceId
 
   // Ritual facilities occupy small perimeter plots, clear of the central building.
   for (const facility of profile.ritualFacilities) {
+    if (facility === "caretaker_cottage") {
+      placeKeeperCottage();
+      continue;
+    }
     let placed = false;
     for (let v = minV + 2; v < maxV - 2 && !placed; v += 3) {
       for (let u = minU + 2; u < maxU - 2 && !placed; u += 3) {

@@ -127,6 +127,21 @@ const specs: Spec[] = [
     )
   },
   {
+    id: "stone-cottage",
+    family: "medieval.stone-cottage",
+    levels: ["low", "high", "default"],
+    plan: [-3, -2.5, 3, 2.5],
+    height: 4.6,
+    triangles: { low: 1200, high: 14000, default: 14000 },
+    // Up to the door from the yard, under its 1.8 m lintel.
+    ways: [0.3, 1.0, 1.65].flatMap(y =>
+      [-0.3, 0, 0.3].map((x): [Vec, Vec] => [
+        [x, y, 2.6],
+        [x, y, 1.5]
+      ])
+    )
+  },
+  {
     id: "mourning-cloister",
     family: "cemetery.mourning_cloister",
     levels: ["default"],
@@ -154,7 +169,9 @@ describe.each(cases)("Blender $name", ({ spec, level }) => {
     const variant = adoptedVariant(spec.family, level);
     expect(variant.id).toBe(idOf(spec, level));
     expect(variant.author).toBe("Claude Opus 5.6");
-    if (level !== "default") expect(placementDefinition(spec.id, level as "low" | "high")?.variant).toBe(variant.id);
+    // The gallery and the cottage are drawn from the cemetery plan, not placed.
+    if (level !== "default" && spec.id !== "stone-cottage")
+      expect(placementDefinition(spec.id, level as "low" | "high")?.variant).toBe(variant.id);
   });
 
   it("fills its plot, stands on the ground and keeps its ways clear", () => {
