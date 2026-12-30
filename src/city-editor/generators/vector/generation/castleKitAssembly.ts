@@ -44,6 +44,8 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       gateWorks: FortGateWorks;
       /** The walled court inside a Japanese castle's gate, in plan coordinates. */
       gateCourt?: CastleGateCourt;
+      /** The curtain round the inner ward and its gate, in plan coordinates, where the castle has two. */
+      innerCurtain?: { ring: Point[]; gate?: Point };
       /**
        * The style's outworks as documents saved before 2026-12-13 hold them among the castle's pieces: the 2D view
        * leaves those pieces out and draws `gateWorks` instead.
@@ -194,6 +196,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
     baseMeters,
     gateWorks,
     ...(gateCourt ? { gateCourt } : {}),
+    ...(innerRing ? { innerCurtain: { ring: innerRing, ...(innerGate ? { gate: innerGate } : {}) } } : {}),
     legacyOutworkOutlines,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
     // A stepped castle's tiers are the ground's own platforms.

@@ -12,6 +12,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import {
   castleGateCourtSurfaces,
   castleGateWorkSurfaces,
+  castleInnerCurtainSurfaces,
   castleOutpostSurfaces,
   isLegacyOutworkPiece
 } from "./castleGateWorks";
@@ -54,6 +55,19 @@ export function placeCastleWorks({
       }
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
+    if (castle.innerCurtain) {
+      const width = doc.paths[castleCurtain]?.width,
+        before = surfaces.length;
+      for (const item of castleInnerCurtainSurfaces(
+        castle.innerCurtain,
+        width ? width.leftMeters + width.rightMeters : castle.input.walls[0].thicknessMeters,
+        castle.input.works === "shiro"
+      ))
+        add(item);
+      // Under the towers and buildings, which the document holds as the castle's pieces.
+      const first = surfaces.findIndex(s => s.featureKind === "castle" && s.pieceRole === "structure");
+      if (first >= 0 && first < before) surfaces.splice(first, 0, ...surfaces.splice(before));
+    }
     if (castle.gateCourt)
       for (const item of castleGateCourtSurfaces(castle.gateCourt, castle.input.walls[0].thicknessMeters)) add(item);
     // A fort's buildings carry their own footings down to the ground: a plinth round them would hide their stonework.
