@@ -23,6 +23,7 @@ TIMBER = "timber"
 TILES = "roof-tile"
 SLATES = "roof-slate"
 PLASTER = "lime-plaster"
+THATCH = "thatch"
 
 WHITE = (1.0, 1.0, 1.0)
 # Multipliers on the shared maps.
@@ -248,22 +249,23 @@ class Face:
     def arch(self, s, y, width, height, pointed=True, ring=0.2, depth=0.45, back=HOLLOW, hood=True):
         """An arched recess with a dressed ring of voussoirs."""
         lod = self.part.lod
-        steps = 5 if lod == 0 else 2
-        inner = self.arched(s, y, width, height, pointed, steps)
         if lod == 2:
-            self.prism(ASHLAR, inner, -0.05, 0.03, back)
+            self.box(ASHLAR, s - width / 2, s + width / 2, y, y + height * 0.85, -0.05, 0.03, back)
             return
-        if lod == 0:
-            self.cut(inner, depth, back)
-        else:
-            self.prism(ASHLAR, inner, -0.05, 0.06, back)
+        steps = 2 if lod or width < 0.65 else 5 if width > 0.9 else 3
+        inner = self.arched(s, y, width, height, pointed, steps)
+        if lod == 1:
+            self.prism(ASHLAR, self.arched(s, y, width + 2 * ring, height + ring, pointed, steps), -0.05, 0.05, DRESSED)
+            self.prism(ASHLAR, inner, 0.0, 0.07, back)
+            return
+        self.cut(inner, depth, back)
         outer = self.arched(s, y, width + 2 * ring, height + ring, pointed, steps)
         n = len(inner)
         for i in range(1, n):
             j = (i + 1) % n
             quad = [inner[i], outer[i], outer[j], inner[j]]
             self.prism(ASHLAR, quad, -0.05, 0.05, DRESSED if i % 2 else (1.08, 1.06, 1.02))
-        if hood and lod == 0:
+        if hood:
             over = self.arched(s, y, width + 2 * ring + 0.16, height + ring + 0.08, pointed, steps)
             for i in range(2, n - 1):
                 self.prism(ASHLAR, [outer[i], over[i], over[i + 1], outer[i + 1]], -0.05, 0.12, DRESSED)
@@ -289,7 +291,7 @@ class Face:
                 self.box(TIMBER, s - width * 0.46, s + width * 0.4, q - 0.05, q + 0.05, -0.2, -0.17, IRON)
             self.box(TIMBER, s + width * 0.28, s + width * 0.36, y + height * 0.42, y + height * 0.5, -0.2, -0.14, IRON)
         elif lod == 1:
-            self.prism(TIMBER, self.arched(s, y, width, height, pointed, 2), 0.02, 0.08, DOOR, upright=True)
+            self.prism(TIMBER, self.arched(s, y, width, height, pointed, 2), 0.02, 0.1, DOOR, upright=True)
         for k in range(steps):
             top = y - 0.17 * k
             self.box(ASHLAR, s - width / 2 - 0.35, s + width / 2 + 0.35, -1.0, top, -0.05, 0.3 * (k + 1), WORN)

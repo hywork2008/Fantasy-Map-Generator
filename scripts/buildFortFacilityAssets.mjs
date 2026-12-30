@@ -19,7 +19,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "temp/fort-facilities/raw");
 const OUT = path.join(ROOT, "public/models/fort-facilities");
 const MANIFEST = path.join(ROOT, "src/buildings/fortresses/fortFacilityManifest.json");
-const MATERIALS = { "roof-tile": 1, "roof-slate": 1, "lime-plaster": 1 };
+const MATERIALS = { "roof-tile": 1, "roof-slate": 1, "lime-plaster": 1, thatch: 1 };
 const TILE_METERS = 2;
 const args = process.argv.slice(2);
 const parts = args.flatMap((arg, i) => (arg === "--part" ? [args[i + 1]] : []));

@@ -76,6 +76,8 @@ export interface KitBuilding {
   baseMeters?: number;
   /** Fort interior facility catalog ID for Phase F5 drop-in replacement (Phase F4). */
   fortFacilityId?: string;
+  /** The Blender-built part that draws it where parts can load (`fortFacilityManifest.json`): a town castle's. */
+  modelPart?: string;
   /** Foundation skirt depth extending below `y = 0` (Phase F4, Design Doc 2 §4.2 & §5). */
   skirtMeters?: number;
   /** Optional fallback hex color strings for body and roof (Phase F4, Design Doc 2 §5). */

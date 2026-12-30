@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {
   type CastleKitInput,
   frame,
+  type KitBridge,
   type KitBuilding,
   type KitGate,
   type KitPoint,
@@ -13,20 +14,24 @@ import { fortFacilityPart } from "@/buildings/fortresses/fortFacilityManifest";
 
 /**
  * Where a castle's Blender-built parts stand (docs/plan/ce-meshless-fort-interior-facilities.md §7). Buildings are one
- * part each; towers and gates are stacked from a foot, storeys and a head, so they stand at any height; stone curtains
- * are swept along their line. What has no Blender part (timber castles, bastions, ramps) stays in `rest`, which the
- * castle kit draws.
+ * part each; towers and gates are stacked from a foot, storeys and a head, so they stand at any height; curtains are
+ * swept along their line, bastions and bridges built to their plan. What has no part of its own (the buildings of the
+ * Japanese, Islamic and Roman styles) stays in `rest`, which the castle kit draws.
  */
 export interface CastlePartPlacement {
   part: string;
   matrix: THREE.Matrix4;
 }
 
-/** A stone wall to sweep, with the gates that open it and the point its field side faces away from. */
+/** A wall to sweep, with the gates that open it and the point its field side faces away from. */
 export interface CastleCurtain {
   wall: KitWall;
   inside: KitPoint;
   gates: readonly KitGate[];
+  /** A gunpowder-age rampart: a cordon and gun embrasures for corbels and merlons. */
+  rampart?: boolean;
+  /** Its gates are plain openings, with no gatehouse to run into. */
+  open?: boolean;
 }
 
 export interface CastlePlacement {
@@ -34,6 +39,7 @@ export interface CastlePlacement {
   curtains: CastleCurtain[];
   /** Footings deeper than a building part's own: the plan and how far down they run. */
   footings: { outline: readonly KitPoint[]; topMeters: number; depthMeters: number }[];
+  bridges: KitBridge[];
   rest: CastleKitInput;
 }
 
@@ -45,6 +51,14 @@ const DRAWBRIDGE = { length: 5, width: 4 };
 const ROOFED_TOWER_METERS = 16;
 /** Building parts carry this much masonry below the ground. */
 const PART_FOOTING_METERS = 2;
+/** The town walls' timber works, as modelled (assets-src/fortifications/timber.py). */
+const WATCHTOWER = { part: "timber-towered.watchtower", height: 12 };
+const TIMBER_GATES = {
+  tower: { part: "timber-towered.gate-tower", width: 4.8, wall: 4.5 },
+  plain: { part: "timber-palisade.gate", width: 4.8, wall: 3.2 }
+};
+/** The kit's watchtower carries its roof this far over its stated height. */
+const WATCH_ROOF_METERS = 1.3;
 const CURTAIN_BARRACKS = { module: 8, threeStoreys: 10 };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -82,6 +96,10 @@ function away(from: KitPoint, to: KitPoint): KitPoint {
 }
 
 function towerParts(tower: KitTower, inside: KitPoint): CastlePartPlacement[] {
+  if (tower.kind === "watch") {
+    const scale = (tower.heightMeters + WATCH_ROOF_METERS) / WATCHTOWER.height;
+    return [placed(WATCHTOWER.part, tower.at, tower.baseMeters ?? 0, away(inside, tower.at), [scale, scale, scale])];
+  }
   const family = tower.kind === "square" ? "fort.square-tower" : "fort.drum-tower",
     base = tower.baseMeters ?? 0,
     top = base + tower.heightMeters,
@@ -103,9 +121,8 @@ function towerParts(tower: KitTower, inside: KitPoint): CastlePartPlacement[] {
   if (deep > 0) parts.push(put("foot", base - deep));
   for (let i = 0; i < count; i++)
     parts.push(put(i % 2 ? "storey-loops" : "storey", base + TOWER.foot + i * TOWER.storey * scale, scale));
-  const head =
-    tower.kind === "square" ? "head" : tower.heightMeters >= ROOFED_TOWER_METERS ? "head-roofed" : "head-open";
-  parts.push(put(head, top));
+  const round = tower.heightMeters >= ROOFED_TOWER_METERS ? "head-roofed" : "head-open";
+  parts.push(put({ square: "head", gun: "head-gun", drum: round }[tower.kind], top));
   return parts;
 }
 
@@ -114,8 +131,13 @@ function gateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
     out = away(inside, gate.at),
     front: KitPoint = normal[0] * out[0] + normal[1] * out[1] < 0 ? [-normal[0], -normal[1]] : normal,
     base = gate.baseMeters ?? 0,
-    height = gate.wallHeightMeters + GATE.aboveWall,
-    size = [gate.widthMeters / GATE.width, 1, Math.min(1, (gate.wallThicknessMeters + 3.5) / GATE.depth)] as const,
+    height = gate.wallHeightMeters + GATE.aboveWall;
+  if (gate.material === "timber") {
+    const { part, width, wall } = gate.wallHeightMeters < 3.6 ? TIMBER_GATES.plain : TIMBER_GATES.tower,
+      scale = gate.widthMeters / width;
+    return [placed(part, gate.at, base, front, [scale, Math.max(0.85, gate.wallHeightMeters / wall), scale])];
+  }
+  const size = [gate.widthMeters / GATE.width, 1, Math.min(1, (gate.wallThicknessMeters + 3.5) / GATE.depth)] as const,
     { count, scale } = storeys(height - GATE.passage - GATE.head, GATE.storey),
     put = (part: string, y: number, sy = 1) =>
       placed(`fort.gatehouse.${part}`, gate.at, y, front, [size[0], sy, size[2]]);
@@ -127,23 +149,32 @@ function gateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
 }
 
 /** A building's part, or undefined where the kit's own solid must do. */
-function buildingParts(building: KitBuilding): CastlePartPlacement[] | undefined {
-  const id = building.fortFacilityId;
-  if (!id || building.kind === "timber-keep" || building.outline.length !== 4) return undefined;
+function buildingParts(building: KitBuilding, inside: KitPoint): CastlePartPlacement[] | undefined {
+  if (building.outline.length !== 4) return undefined;
+  const styled = building.modelPart,
+    id = styled ?? (building.kind === "timber-keep" ? undefined : building.fortFacilityId);
+  if (!id) return undefined;
   const { centre, length, depth, angle } = frame(building.outline),
-    front: KitPoint = [-Math.sin(angle), Math.cos(angle)],
-    along: KitPoint = [Math.cos(angle), Math.sin(angle)],
     base = building.baseMeters ?? 0,
     range = id === "fort.curtain-barracks.module",
-    name = range && building.heightMeters >= CURTAIN_BARRACKS.threeStoreys ? `${id}-3` : id,
+    name = range && !styled && building.heightMeters >= CURTAIN_BARRACKS.threeStoreys ? `${id}-3` : id,
     size = fortFacilityPart(name)?.size;
   if (!size) return undefined;
+  let front: KitPoint = [-Math.sin(angle), Math.cos(angle)];
+  if (styled) {
+    // A fort's plan says which side its door is on; a style's building opens on the court, away from its curtain.
+    const [from, to] = building.highSide ? [building.highSide, centre] : [centre, inside];
+    if (front[0] * (to[0] - from[0]) + front[1] * (to[1] - from[1]) < 0) front = [-front[0], -front[1]];
+  }
   const count = range ? Math.max(1, Math.round(length / CURTAIN_BARRACKS.module)) : 1,
     bay = length / count,
-    scale = [bay / size[0], building.heightMeters / size[1], depth / size[2]] as const;
+    sx = bay / size[0],
+    sz = depth / size[2],
+    // A style's buildings shrink to fit a small court: their height follows their plan.
+    scale = [sx, styled ? Math.min(1.15, Math.sqrt(sx * sz)) : building.heightMeters / size[1], sz] as const;
   return Array.from({ length: count }, (_, i) => {
     const s = (i + 0.5) * bay - length / 2;
-    return placed(name, [centre[0] + along[0] * s, centre[1] + along[1] * s], base, front, scale);
+    return placed(name, [centre[0] + Math.cos(angle) * s, centre[1] + Math.sin(angle) * s], base, front, scale);
   });
 }
 
@@ -158,32 +189,29 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
       towers: [],
       buildings: [],
       outworks: [],
+      bastions: [],
       bridges: []
     };
-  // A gate opens the wall it stands in, so walls and gates change over together.
-  if (input.walls.some(w => w.material !== "stone") || input.gates.some(g => g.material !== "stone")) {
-    rest.walls = input.walls;
-    rest.gates = input.gates;
-  } else {
-    for (const wall of input.walls) curtains.push({ wall, inside: input.inside, gates: input.gates });
-    for (const gate of input.gates) if (!gate.postern) parts.push(...gateParts(gate, input.inside));
-  }
+  const rampart = input.bastions.length > 0;
+  for (const wall of input.walls)
+    curtains.push({ wall, inside: input.inside, gates: input.gates, ...(rampart ? { rampart } : {}) });
+  for (const gate of input.gates) if (!gate.postern) parts.push(...gateParts(gate, input.inside));
   for (const outwork of input.outworks) {
-    if (outwork.kind !== "barbican") {
-      rest.outworks.push(outwork);
-      continue;
-    }
     const { wall, gates, centre } = outworkWorks(outwork),
       baseMeters = outwork.baseMeters ?? 0,
-      raised = gates.map(gate => ({ ...gate, baseMeters }));
-    curtains.push({ wall: { ...wall, baseMeters }, inside: centre, gates: raised });
-    if (raised[1]) parts.push(...gateParts(raised[1], centre));
+      raised = gates.map(gate => ({ ...gate, baseMeters })),
+      ravelin = outwork.kind === "ravelin";
+    curtains.push({
+      wall: { ...wall, baseMeters },
+      inside: centre,
+      gates: raised,
+      ...(ravelin ? { rampart: true, open: true } : {})
+    });
+    if (!ravelin && raised[1]) parts.push(...gateParts(raised[1], centre));
   }
-  for (const tower of input.towers)
-    if (tower.kind === "drum" || tower.kind === "square") parts.push(...towerParts(tower, input.inside));
-    else rest.towers.push(tower);
+  for (const tower of input.towers) parts.push(...towerParts(tower, input.inside));
   for (const building of input.buildings) {
-    const own = buildingParts(building);
+    const own = buildingParts(building, input.inside);
     if (!own) {
       rest.buildings.push(building);
       continue;
@@ -196,11 +224,12 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
         depthMeters: building.skirtMeters! - PART_FOOTING_METERS + 0.4
       });
   }
+  const bridges: KitBridge[] = [];
   for (const bridge of input.bridges ?? []) {
     const run = Math.hypot(bridge.to[0] - bridge.from[0], bridge.to[1] - bridge.from[1]);
-    // A lowered drawbridge lies level; a sloping one stays the kit's.
+    // A lowered drawbridge lies level; a sloping one is a timber bridge.
     if (bridge.kind !== "drawbridge" || run < 1 || Math.abs(bridge.toMeters - bridge.fromMeters) > 0.3)
-      rest.bridges!.push(bridge);
+      bridges.push(bridge.kind === "drawbridge" ? { ...bridge, material: "timber" } : bridge);
     else
       parts.push(
         placed("fort.drawbridge-span", bridge.to, bridge.toMeters, away(bridge.to, bridge.from), [
@@ -210,5 +239,5 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
         ])
       );
   }
-  return { parts, curtains, footings, rest };
+  return { parts, curtains, footings, bridges, rest };
 }

@@ -43,6 +43,29 @@ const BUILDING_HEIGHT: Record<string, number> = {
   tamon_yagura: 9
 };
 const MOTTE_KEEP_HEIGHT_METERS = 12;
+const STONE_RANGE = "fort.curtain-barracks.module";
+
+/**
+ * The Blender-built part that draws a style's building (docs/plan/ce-meshless-fort-interior-facilities.md §8), by its
+ * kind, and its ranges along the curtain. The Japanese, Islamic, Roman and late Roman styles have none of their own and stay the castle kit's solids.
+ */
+const STYLE_PARTS: Partial<Record<FortressPlan["style"], Partial<Record<string, string>>>> = {
+  "norman-keep": {
+    main_keep: "castle.great-keep",
+    great_hall: "castle.great-hall",
+    chapel: "fort.chapel",
+    service: "castle.kitchen",
+    range: STONE_RANGE
+  },
+  concentric: { great_hall: "castle.great-hall", chapel: "fort.chapel", range: STONE_RANGE },
+  "bastion-citadel": { palace_wing: "castle.governors-house", barracks: "castle.barracks", range: STONE_RANGE },
+  "motte-bailey": {
+    range: "castle.timber-stables",
+    main_keep: "castle.timber-keep",
+    great_hall: "castle.timber-hall",
+    barracks: "castle.timber-stables"
+  }
+};
 
 /** The motte's summit radius as a share of its foot's (the style builder's summit palisade). */
 export const MOTTE_SUMMIT_SHARE = 0.52;
@@ -356,13 +379,15 @@ export function castleAssemblyInput(
           height = BUILDING_HEIGHT[b.kind] ?? 9,
           range = b.id.startsWith("curtain-range-"),
           onInnerWard = innerRise > 0 && inInner(polygonCentroid(b.polygon)),
-          baseObj = onInnerWard ? { baseMeters: innerRise } : {};
+          modelPart = STYLE_PARTS[plan.style]?.[range ? "range" : b.kind],
+          baseObj = { ...(onInnerWard ? { baseMeters: innerRise } : {}), ...(modelPart ? { modelPart } : {}) };
         if (b.kind === "main_keep" && plan.style === "motte-bailey")
           return {
             kind: "timber-keep",
             outline,
             heightMeters: MOTTE_KEEP_HEIGHT_METERS,
             roof: "timber-deck",
+            ...baseObj,
             ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
           };
         if (b.kind === "main_keep" || b.kind === "small_keep")

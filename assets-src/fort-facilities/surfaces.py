@@ -26,6 +26,11 @@ SURFACES = {
         "warm": (0.125, 0.125, 0.135), "cool": (0.075, 0.09, 0.115), "dark": (0.02, 0.02, 0.025),
         "stain": (0.16, 0.17, 0.12), "stain_amount": 0.35, "rough": (0.55, 0.8),
     },
+    # Weathered reed thatch: fine streaks down the slope, combed in broad bands.
+    "thatch": {
+        "rows": 0, "streaks": True, "warm": (0.33, 0.25, 0.14), "cool": (0.22, 0.19, 0.14), "dark": (0.06, 0.05, 0.035),
+        "stain": (0.13, 0.14, 0.07), "stain_amount": 0.5, "rough": (0.88, 0.98),
+    },
     # Limewash over a rubble wall: soft hollows, trowel marks, rain-washed patches.
     "lime-plaster": {
         "rows": 0, "warm": (0.62, 0.55, 0.43), "cool": (0.55, 0.52, 0.45), "dark": (0.4, 0.34, 0.25),
@@ -100,6 +105,16 @@ def bake(out_dir, seed, size, material):
     if spec["rows"]:
         height, tone, gap = _courses(rng, size, spec)
         height = height + 0.0025 * fine
+    elif spec.get("streaks"):
+        # A reed's width across (u), drawn out down the slope (v).
+        fx = np.abs(np.fft.fftfreq(size) * size)
+        spectrum = np.fft.fft2(rng.standard_normal((size, size)))
+        spectrum *= np.exp(-((fx[None, :] / (size / 6)) ** 2) - (fx[:, None] / 9) ** 2)
+        reeds = np.real(np.fft.ifft2(spectrum))
+        low, high = np.percentile(reeds, (1, 99))
+        reeds = np.clip((reeds - low) / (high - low), 0, 1)
+        height = 0.011 * reeds + 0.03 * broad
+        tone, gap = _noise(rng, size, 6) * 0.6 + reeds * 0.4, np.clip(0.3 - reeds, 0, 1) * 2.2
     else:
         soft = _noise(rng, size, 22)
         height = 0.012 * soft + 0.0035 * fine + 0.01 * broad

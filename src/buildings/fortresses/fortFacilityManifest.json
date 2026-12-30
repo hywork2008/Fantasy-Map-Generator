@@ -64,9 +64,854 @@
           "sha256": "1724d7ec75c911f19b5e15307f53558b3a5567aa1cde649a98a06a94eac4c81a"
         }
       }
+    },
+    "thatch": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/thatch-color.ktx2",
+          "bytes": 63340,
+          "sha256": "7a42130e831e3d9638367cf4a8ce98b68fac0b4fcafc6af8f3a2b35ea6747dbb"
+        },
+        "orm": {
+          "file": "textures/thatch-orm.ktx2",
+          "bytes": 53538,
+          "sha256": "feaec9d3d4a0841007d9486e74c79e0a3ea65a1b441e7cbb6b9a4f7eb54b6f38"
+        },
+        "normal": {
+          "file": "textures/thatch-normal.ktx2",
+          "bytes": 185820,
+          "sha256": "7e49484256a306a7e3492a64c54e94b942888f0d3ff33542b31c62efcc2195f5"
+        }
+      }
     }
   },
   "parts": [
+    {
+      "id": "castle.barracks",
+      "file": "castle.barracks.glb",
+      "size": [
+        18,
+        8.5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6320,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.barracks.lod0.high-medieval-rubble",
+              "triangles": 108
+            },
+            "lime-plaster": {
+              "node": "castle.barracks.lod0.lime-plaster",
+              "triangles": 942
+            },
+            "masonry": {
+              "node": "castle.barracks.lod0.masonry",
+              "triangles": 3246
+            },
+            "roof-tile": {
+              "node": "castle.barracks.lod0.roof-tile",
+              "triangles": 872
+            },
+            "timber": {
+              "node": "castle.barracks.lod0.timber",
+              "triangles": 1152
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1542,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.barracks.lod1.high-medieval-rubble",
+              "triangles": 56
+            },
+            "lime-plaster": {
+              "node": "castle.barracks.lod1.lime-plaster",
+              "triangles": 80
+            },
+            "masonry": {
+              "node": "castle.barracks.lod1.masonry",
+              "triangles": 1182
+            },
+            "roof-tile": {
+              "node": "castle.barracks.lod1.roof-tile",
+              "triangles": 80
+            },
+            "timber": {
+              "node": "castle.barracks.lod1.timber",
+              "triangles": 144
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 520,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.barracks.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "lime-plaster": {
+              "node": "castle.barracks.lod2.lime-plaster",
+              "triangles": 16
+            },
+            "masonry": {
+              "node": "castle.barracks.lod2.masonry",
+              "triangles": 468
+            },
+            "roof-tile": {
+              "node": "castle.barracks.lod2.roof-tile",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -9.29,
+          -2,
+          -3.864
+        ],
+        "max": [
+          9.29,
+          9.5,
+          3.864
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 354372,
+      "sha256": "0f757df703907e81174fb18fb6c17ce85ea22d3f824ae35c3a0b7cd0f109c121"
+    },
+    {
+      "id": "castle.cannon",
+      "file": "castle.cannon.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 838,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.cannon.lod0.lime-plaster",
+              "triangles": 370
+            },
+            "timber": {
+              "node": "castle.cannon.lod0.timber",
+              "triangles": 468
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 328,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.cannon.lod1.lime-plaster",
+              "triangles": 100
+            },
+            "timber": {
+              "node": "castle.cannon.lod1.timber",
+              "triangles": 228
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 40,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.cannon.lod2.lime-plaster",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.72,
+          -0.043,
+          -1.728
+        ],
+        "max": [
+          1.435,
+          1.083,
+          1.36
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 61620,
+      "sha256": "b5fcd3e08ee3e19fddc9cc195fc7238600f1f96589734a12b3b455b8416097ce"
+    },
+    {
+      "id": "castle.governors-house",
+      "file": "castle.governors-house.glb",
+      "size": [
+        16,
+        13,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6392,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.governors-house.lod0.lime-plaster",
+              "triangles": 1014
+            },
+            "masonry": {
+              "node": "castle.governors-house.lod0.masonry",
+              "triangles": 4360
+            },
+            "roof-slate": {
+              "node": "castle.governors-house.lod0.roof-slate",
+              "triangles": 454
+            },
+            "timber": {
+              "node": "castle.governors-house.lod0.timber",
+              "triangles": 564
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1756,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.governors-house.lod1.lime-plaster",
+              "triangles": 80
+            },
+            "masonry": {
+              "node": "castle.governors-house.lod1.masonry",
+              "triangles": 1544
+            },
+            "roof-slate": {
+              "node": "castle.governors-house.lod1.roof-slate",
+              "triangles": 108
+            },
+            "timber": {
+              "node": "castle.governors-house.lod1.timber",
+              "triangles": 24
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 740,
+          "meshes": {
+            "lime-plaster": {
+              "node": "castle.governors-house.lod2.lime-plaster",
+              "triangles": 12
+            },
+            "masonry": {
+              "node": "castle.governors-house.lod2.masonry",
+              "triangles": 648
+            },
+            "roof-slate": {
+              "node": "castle.governors-house.lod2.roof-slate",
+              "triangles": 80
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -8.28,
+          -2,
+          -4.78
+        ],
+        "max": [
+          8.28,
+          14.2,
+          4.5
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 367608,
+      "sha256": "4aa60afa3b2ca22e9d0c6a7e634885481a5ed0e01b5b8a12746a369e1ad0a29d"
+    },
+    {
+      "id": "castle.great-hall",
+      "file": "castle.great-hall.glb",
+      "size": [
+        24,
+        15,
+        11
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 10271,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-hall.lod0.high-medieval-rubble",
+              "triangles": 140
+            },
+            "masonry": {
+              "node": "castle.great-hall.lod0.masonry",
+              "triangles": 7576
+            },
+            "roof-tile": {
+              "node": "castle.great-hall.lod0.roof-tile",
+              "triangles": 1379
+            },
+            "timber": {
+              "node": "castle.great-hall.lod0.timber",
+              "triangles": 1176
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2011,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-hall.lod1.high-medieval-rubble",
+              "triangles": 68
+            },
+            "masonry": {
+              "node": "castle.great-hall.lod1.masonry",
+              "triangles": 1598
+            },
+            "roof-tile": {
+              "node": "castle.great-hall.lod1.roof-tile",
+              "triangles": 261
+            },
+            "timber": {
+              "node": "castle.great-hall.lod1.timber",
+              "triangles": 84
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 357,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-hall.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "masonry": {
+              "node": "castle.great-hall.lod2.masonry",
+              "triangles": 272
+            },
+            "roof-tile": {
+              "node": "castle.great-hall.lod2.roof-tile",
+              "triangles": 61
+            },
+            "timber": {
+              "node": "castle.great-hall.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -12.29,
+          -2,
+          -6.22
+        ],
+        "max": [
+          12.29,
+          17.33,
+          5.6
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 512416,
+      "sha256": "f9f9b8fa69b8978dbced1c94d1d6b8c7b10dbdb1e4750ed81c4716a60cf0f895"
+    },
+    {
+      "id": "castle.great-keep",
+      "file": "castle.great-keep.glb",
+      "size": [
+        20,
+        26,
+        16
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 16788,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-keep.lod0.high-medieval-rubble",
+              "triangles": 2278
+            },
+            "masonry": {
+              "node": "castle.great-keep.lod0.masonry",
+              "triangles": 13418
+            },
+            "roof-slate": {
+              "node": "castle.great-keep.lod0.roof-slate",
+              "triangles": 912
+            },
+            "timber": {
+              "node": "castle.great-keep.lod0.timber",
+              "triangles": 180
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 5154,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-keep.lod1.high-medieval-rubble",
+              "triangles": 188
+            },
+            "masonry": {
+              "node": "castle.great-keep.lod1.masonry",
+              "triangles": 4886
+            },
+            "roof-slate": {
+              "node": "castle.great-keep.lod1.roof-slate",
+              "triangles": 56
+            },
+            "timber": {
+              "node": "castle.great-keep.lod1.timber",
+              "triangles": 24
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 892,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.great-keep.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "masonry": {
+              "node": "castle.great-keep.lod2.masonry",
+              "triangles": 864
+            },
+            "roof-slate": {
+              "node": "castle.great-keep.lod2.roof-slate",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -10.06,
+          -2,
+          -8.06
+        ],
+        "max": [
+          10.06,
+          25.9,
+          8.03
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 846480,
+      "sha256": "3ea0072991f23e491f2b53c6b5552ca56301ea58cb7d2c30d4923d454f8aebfe"
+    },
+    {
+      "id": "castle.kitchen",
+      "file": "castle.kitchen.glb",
+      "size": [
+        8,
+        10,
+        10
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2680,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.kitchen.lod0.high-medieval-rubble",
+              "triangles": 380
+            },
+            "masonry": {
+              "node": "castle.kitchen.lod0.masonry",
+              "triangles": 1400
+            },
+            "roof-tile": {
+              "node": "castle.kitchen.lod0.roof-tile",
+              "triangles": 68
+            },
+            "timber": {
+              "node": "castle.kitchen.lod0.timber",
+              "triangles": 832
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 514,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.kitchen.lod1.high-medieval-rubble",
+              "triangles": 80
+            },
+            "masonry": {
+              "node": "castle.kitchen.lod1.masonry",
+              "triangles": 376
+            },
+            "roof-tile": {
+              "node": "castle.kitchen.lod1.roof-tile",
+              "triangles": 22
+            },
+            "timber": {
+              "node": "castle.kitchen.lod1.timber",
+              "triangles": 36
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.kitchen.lod2.high-medieval-rubble",
+              "triangles": 24
+            },
+            "masonry": {
+              "node": "castle.kitchen.lod2.masonry",
+              "triangles": 132
+            },
+            "roof-tile": {
+              "node": "castle.kitchen.lod2.roof-tile",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "castle.kitchen.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.23,
+          -2,
+          -5.13
+        ],
+        "max": [
+          4.23,
+          10,
+          5.042
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 151292,
+      "sha256": "08a3c7f2f1040891df4a8a773239afb8c5ba9bac7ce2ee2d9f1e77fd7c3ee0ec"
+    },
+    {
+      "id": "castle.sentry-box",
+      "file": "castle.sentry-box.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 444,
+          "meshes": {
+            "masonry": {
+              "node": "castle.sentry-box.lod0.masonry",
+              "triangles": 444
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 356,
+          "meshes": {
+            "masonry": {
+              "node": "castle.sentry-box.lod1.masonry",
+              "triangles": 356
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 216,
+          "meshes": {
+            "masonry": {
+              "node": "castle.sentry-box.lod2.masonry",
+              "triangles": 216
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.07,
+          -1.7,
+          -1.07
+        ],
+        "max": [
+          1.07,
+          3.74,
+          1.07
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 42036,
+      "sha256": "ac59b9b7bfe50619fe2aa1ec45bc127c476c37cf2703005b5526669f90ec81bc"
+    },
+    {
+      "id": "castle.timber-hall",
+      "file": "castle.timber-hall.glb",
+      "size": [
+        18,
+        8.5,
+        8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1542,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-hall.lod0.high-medieval-rubble",
+              "triangles": 108
+            },
+            "thatch": {
+              "node": "castle.timber-hall.lod0.thatch",
+              "triangles": 316
+            },
+            "timber": {
+              "node": "castle.timber-hall.lod0.timber",
+              "triangles": 1118
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 900,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-hall.lod1.high-medieval-rubble",
+              "triangles": 56
+            },
+            "thatch": {
+              "node": "castle.timber-hall.lod1.thatch",
+              "triangles": 152
+            },
+            "timber": {
+              "node": "castle.timber-hall.lod1.timber",
+              "triangles": 692
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 244,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-hall.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "castle.timber-hall.lod2.thatch",
+              "triangles": 60
+            },
+            "timber": {
+              "node": "castle.timber-hall.lod2.timber",
+              "triangles": 172
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -9.14,
+          -2,
+          -4.25
+        ],
+        "max": [
+          9.14,
+          9.609,
+          4.25
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 118560,
+      "sha256": "9a8bd3d0250b8f1fb2062336e5494080433888390d374a6677f1193d3fbcc723"
+    },
+    {
+      "id": "castle.timber-keep",
+      "file": "castle.timber-keep.glb",
+      "size": [
+        8,
+        14,
+        8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1894,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-keep.lod0.high-medieval-rubble",
+              "triangles": 60
+            },
+            "thatch": {
+              "node": "castle.timber-keep.lod0.thatch",
+              "triangles": 38
+            },
+            "timber": {
+              "node": "castle.timber-keep.lod0.timber",
+              "triangles": 1796
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 980,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-keep.lod1.high-medieval-rubble",
+              "triangles": 32
+            },
+            "thatch": {
+              "node": "castle.timber-keep.lod1.thatch",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "castle.timber-keep.lod1.timber",
+              "triangles": 932
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 390,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-keep.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "castle.timber-keep.lod2.thatch",
+              "triangles": 6
+            },
+            "timber": {
+              "node": "castle.timber-keep.lod2.timber",
+              "triangles": 372
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.23,
+          -2,
+          -4.23
+        ],
+        "max": [
+          4.23,
+          14,
+          4.23
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 145216,
+      "sha256": "bfeaa56661354bc252b771c0a46eff777b9c6f61cbe6141792ac191af62cc313"
+    },
+    {
+      "id": "castle.timber-stables",
+      "file": "castle.timber-stables.glb",
+      "size": [
+        15,
+        7,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1276,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-stables.lod0.high-medieval-rubble",
+              "triangles": 68
+            },
+            "lime-plaster": {
+              "node": "castle.timber-stables.lod0.lime-plaster",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "castle.timber-stables.lod0.thatch",
+              "triangles": 224
+            },
+            "timber": {
+              "node": "castle.timber-stables.lod0.timber",
+              "triangles": 972
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 704,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-stables.lod1.high-medieval-rubble",
+              "triangles": 44
+            },
+            "thatch": {
+              "node": "castle.timber-stables.lod1.thatch",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "castle.timber-stables.lod1.timber",
+              "triangles": 588
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 184,
+          "meshes": {
+            "high-medieval-rubble": {
+              "node": "castle.timber-stables.lod2.high-medieval-rubble",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "castle.timber-stables.lod2.thatch",
+              "triangles": 36
+            },
+            "timber": {
+              "node": "castle.timber-stables.lod2.timber",
+              "triangles": 136
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.64,
+          -2,
+          -3.737
+        ],
+        "max": [
+          7.64,
+          7.221,
+          3.737
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 100696,
+      "sha256": "724b6238d033191fe724c2b65e6bd4c8ccc236a92f6b756b25ebe531194ad8e3"
+    },
     {
       "id": "fort.armory-smithy",
       "file": "fort.armory-smithy.glb",
@@ -104,7 +949,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 770,
+          "triangles": 722,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.armory-smithy.lod1.high-medieval-rubble",
@@ -116,7 +961,7 @@
             },
             "masonry": {
               "node": "fort.armory-smithy.lod1.masonry",
-              "triangles": 362
+              "triangles": 314
             },
             "roof-slate": {
               "node": "fort.armory-smithy.lod1.roof-slate",
@@ -130,7 +975,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 228,
+          "triangles": 216,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.armory-smithy.lod2.high-medieval-rubble",
@@ -138,7 +983,7 @@
             },
             "masonry": {
               "node": "fort.armory-smithy.lod2.masonry",
-              "triangles": 96
+              "triangles": 84
             },
             "roof-slate": {
               "node": "fort.armory-smithy.lod2.roof-slate",
@@ -165,8 +1010,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 202336,
-      "sha256": "48b6ec2dc6a3d9cb7feea69d71ebe18bdc5f252ef85158e22933a7678c428399"
+      "bytes": 199648,
+      "sha256": "0d7086694c2cecea4abbb951b12e112ef8b30e3e3dbc9552367646cc53bb01dd"
     },
     {
       "id": "fort.barracks.large",
@@ -201,7 +1046,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 2782,
+          "triangles": 2638,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.large.lod1.high-medieval-rubble",
@@ -209,7 +1054,7 @@
             },
             "masonry": {
               "node": "fort.barracks.large.lod1.masonry",
-              "triangles": 2120
+              "triangles": 1976
             },
             "roof-slate": {
               "node": "fort.barracks.large.lod1.roof-slate",
@@ -223,7 +1068,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 892,
+          "triangles": 856,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.large.lod2.high-medieval-rubble",
@@ -231,7 +1076,7 @@
             },
             "masonry": {
               "node": "fort.barracks.large.lod2.masonry",
-              "triangles": 768
+              "triangles": 732
             },
             "roof-slate": {
               "node": "fort.barracks.large.lod2.roof-slate",
@@ -254,8 +1099,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 558024,
-      "sha256": "e17bdb80458488b6f3c1a3894811683e7e05a7077567877c9090e3337fac399a"
+      "bytes": 550156,
+      "sha256": "93fe4fb23d5f9667a70c653ef7aaa4f5b7d7d031bbe035994defcdb62811f875"
     },
     {
       "id": "fort.barracks.medium",
@@ -290,7 +1135,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 2248,
+          "triangles": 1864,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.medium.lod1.high-medieval-rubble",
@@ -298,7 +1143,7 @@
             },
             "masonry": {
               "node": "fort.barracks.medium.lod1.masonry",
-              "triangles": 1420
+              "triangles": 1036
             },
             "roof-slate": {
               "node": "fort.barracks.medium.lod1.roof-slate",
@@ -312,7 +1157,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 580,
+          "triangles": 484,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.medium.lod2.high-medieval-rubble",
@@ -320,7 +1165,7 @@
             },
             "masonry": {
               "node": "fort.barracks.medium.lod2.masonry",
-              "triangles": 432
+              "triangles": 336
             },
             "roof-slate": {
               "node": "fort.barracks.medium.lod2.roof-slate",
@@ -347,8 +1192,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 496064,
-      "sha256": "a63066f6bb653e77c7f08200ddfddee065a40c935c3a42e7df911cad84e4c5c8"
+      "bytes": 474912,
+      "sha256": "c87d277d962d66428c6a3847af69e89c9391f8ac8567bcf4c09337ab283f650e"
     },
     {
       "id": "fort.barracks.small",
@@ -383,7 +1228,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 1038,
+          "triangles": 942,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.small.lod1.high-medieval-rubble",
@@ -391,7 +1236,7 @@
             },
             "masonry": {
               "node": "fort.barracks.small.lod1.masonry",
-              "triangles": 722
+              "triangles": 626
             },
             "roof-tile": {
               "node": "fort.barracks.small.lod1.roof-tile",
@@ -405,7 +1250,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 328,
+          "triangles": 304,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.barracks.small.lod2.high-medieval-rubble",
@@ -413,7 +1258,7 @@
             },
             "masonry": {
               "node": "fort.barracks.small.lod2.masonry",
-              "triangles": 276
+              "triangles": 252
             },
             "roof-tile": {
               "node": "fort.barracks.small.lod2.roof-tile",
@@ -436,8 +1281,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 239580,
-      "sha256": "f851d04df5114a295db84a2ad338b9919e9f95292497745bca83669f36a7cf22"
+      "bytes": 233944,
+      "sha256": "83cb9d9d6adf9c725bae47845f924a0c6f83348460024d68255a76191e8d4c4f"
     },
     {
       "id": "fort.chapel",
@@ -450,7 +1295,7 @@
       "lods": [
         {
           "name": "lod0",
-          "triangles": 5975,
+          "triangles": 5631,
           "meshes": {
             "lime-plaster": {
               "node": "fort.chapel.lod0.lime-plaster",
@@ -458,7 +1303,7 @@
             },
             "masonry": {
               "node": "fort.chapel.lod0.masonry",
-              "triangles": 4950
+              "triangles": 4606
             },
             "roof-slate": {
               "node": "fort.chapel.lod0.roof-slate",
@@ -472,7 +1317,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 2133,
+          "triangles": 1557,
           "meshes": {
             "lime-plaster": {
               "node": "fort.chapel.lod1.lime-plaster",
@@ -480,7 +1325,7 @@
             },
             "masonry": {
               "node": "fort.chapel.lod1.masonry",
-              "triangles": 1852
+              "triangles": 1276
             },
             "roof-slate": {
               "node": "fort.chapel.lod1.roof-slate",
@@ -494,11 +1339,11 @@
         },
         {
           "name": "lod2",
-          "triangles": 465,
+          "triangles": 321,
           "meshes": {
             "masonry": {
               "node": "fort.chapel.lod2.masonry",
-              "triangles": 432
+              "triangles": 288
             },
             "roof-slate": {
               "node": "fort.chapel.lod2.roof-slate",
@@ -521,8 +1366,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 371824,
-      "sha256": "1c19f7f3e807597b0d3cca5c430efdae862aa7913cda606722ec12eae35bdf5c"
+      "bytes": 325152,
+      "sha256": "bb35acae0f1373bde0355d720715ee7923d404b18cdbb3e783ace4bf69c788b6"
     },
     {
       "id": "fort.curtain-barracks.module",
@@ -557,7 +1402,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 474,
+          "triangles": 426,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.curtain-barracks.module.lod1.high-medieval-rubble",
@@ -565,7 +1410,7 @@
             },
             "masonry": {
               "node": "fort.curtain-barracks.module.lod1.masonry",
-              "triangles": 338
+              "triangles": 290
             },
             "roof-tile": {
               "node": "fort.curtain-barracks.module.lod1.roof-tile",
@@ -579,7 +1424,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 144,
+          "triangles": 132,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.curtain-barracks.module.lod2.high-medieval-rubble",
@@ -587,7 +1432,7 @@
             },
             "masonry": {
               "node": "fort.curtain-barracks.module.lod2.masonry",
-              "triangles": 108
+              "triangles": 96
             },
             "roof-tile": {
               "node": "fort.curtain-barracks.module.lod2.roof-tile",
@@ -610,8 +1455,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 99680,
-      "sha256": "c2234afbb69ff5ead22b7b637a9c3a15366461056a2d8beaa09fc8d65c038785"
+      "bytes": 96872,
+      "sha256": "93e72a7d7b439b415488abee7535e9dea588e99936f3cef5b8b48267ba33311d"
     },
     {
       "id": "fort.curtain-barracks.module-3",
@@ -646,7 +1491,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 574,
+          "triangles": 526,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.curtain-barracks.module-3.lod1.high-medieval-rubble",
@@ -654,7 +1499,7 @@
             },
             "masonry": {
               "node": "fort.curtain-barracks.module-3.lod1.masonry",
-              "triangles": 422
+              "triangles": 374
             },
             "roof-tile": {
               "node": "fort.curtain-barracks.module-3.lod1.roof-tile",
@@ -668,7 +1513,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 180,
+          "triangles": 168,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.curtain-barracks.module-3.lod2.high-medieval-rubble",
@@ -676,7 +1521,7 @@
             },
             "masonry": {
               "node": "fort.curtain-barracks.module-3.lod2.masonry",
-              "triangles": 144
+              "triangles": 132
             },
             "roof-tile": {
               "node": "fort.curtain-barracks.module-3.lod2.roof-tile",
@@ -699,8 +1544,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 116108,
-      "sha256": "b888b4351c7873829eeefa2c1959123126ab4169d9c5fe1b49c1f24dbab2c180"
+      "bytes": 113348,
+      "sha256": "9d1e19e6fc577d6347f943b5dfb545108eaf35e6f24129379a3d606aefcfc612"
     },
     {
       "id": "fort.curtain-loop",
@@ -869,6 +1714,66 @@
       "seed": 1,
       "bytes": 39908,
       "sha256": "4104caa9e79598cecb43c4b1ce69e246a43ee4151a362f25eed0c9fd3d0fc64b"
+    },
+    {
+      "id": "fort.drum-tower.head-gun",
+      "file": "fort.drum-tower.head-gun.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5802,
+          "meshes": {
+            "lime-plaster": {
+              "node": "fort.drum-tower.head-gun.lod0.lime-plaster",
+              "triangles": 900
+            },
+            "masonry": {
+              "node": "fort.drum-tower.head-gun.lod0.masonry",
+              "triangles": 2526
+            },
+            "timber": {
+              "node": "fort.drum-tower.head-gun.lod0.timber",
+              "triangles": 2376
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1920,
+          "meshes": {
+            "masonry": {
+              "node": "fort.drum-tower.head-gun.lod1.masonry",
+              "triangles": 1920
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 232,
+          "meshes": {
+            "masonry": {
+              "node": "fort.drum-tower.head-gun.lod2.masonry",
+              "triangles": 232
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.57,
+          -4,
+          -4.57
+        ],
+        "max": [
+          4.57,
+          1.6,
+          4.57
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 285836,
+      "sha256": "ccd4664cafdd8b989fbcbef20aefefdd26b94f8015165a444ecc978d3f640f66"
     },
     {
       "id": "fort.drum-tower.head-open",
@@ -1420,7 +2325,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 354,
+          "triangles": 306,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.guard-post.lod1.high-medieval-rubble",
@@ -1428,7 +2333,7 @@
             },
             "masonry": {
               "node": "fort.guard-post.lod1.masonry",
-              "triangles": 254
+              "triangles": 206
             },
             "roof-tile": {
               "node": "fort.guard-post.lod1.roof-tile",
@@ -1442,7 +2347,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 140,
+          "triangles": 128,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.guard-post.lod2.high-medieval-rubble",
@@ -1450,7 +2355,7 @@
             },
             "masonry": {
               "node": "fort.guard-post.lod2.masonry",
-              "triangles": 72
+              "triangles": 60
             },
             "roof-tile": {
               "node": "fort.guard-post.lod2.roof-tile",
@@ -1477,8 +2382,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 94216,
-      "sha256": "e57c3d6a1f8f4c05657469ac7555a1c0ae83c7f57bfae98b81075834b4fc1529"
+      "bytes": 91360,
+      "sha256": "915a70c057de3070a65d2f48f8a9853cade0d364b47a1a7aa77165f6cd84baad"
     },
     {
       "id": "fort.infirmary",
@@ -1517,7 +2422,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 1148,
+          "triangles": 1100,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.infirmary.lod1.high-medieval-rubble",
@@ -1529,7 +2434,7 @@
             },
             "masonry": {
               "node": "fort.infirmary.lod1.masonry",
-              "triangles": 808
+              "triangles": 760
             },
             "roof-tile": {
               "node": "fort.infirmary.lod1.roof-tile",
@@ -1543,7 +2448,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 436,
+          "triangles": 424,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.infirmary.lod2.high-medieval-rubble",
@@ -1555,7 +2460,7 @@
             },
             "masonry": {
               "node": "fort.infirmary.lod2.masonry",
-              "triangles": 336
+              "triangles": 324
             },
             "roof-tile": {
               "node": "fort.infirmary.lod2.roof-tile",
@@ -1582,8 +2487,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 280088,
-      "sha256": "6caa36e41a66116f07af93a11ae1d8cae0fa848a8d8570b74e4008918f7909cb"
+      "bytes": 277120,
+      "sha256": "bb8e7ef83a85e92115f93c851626dcce2034fc1a182b069550bd91cdd8b1f1d0"
     },
     {
       "id": "fort.keep-tower.large",
@@ -1614,11 +2519,11 @@
         },
         {
           "name": "lod1",
-          "triangles": 4592,
+          "triangles": 4112,
           "meshes": {
             "masonry": {
               "node": "fort.keep-tower.large.lod1.masonry",
-              "triangles": 4498
+              "triangles": 4018
             },
             "roof-slate": {
               "node": "fort.keep-tower.large.lod1.roof-slate",
@@ -1632,11 +2537,11 @@
         },
         {
           "name": "lod2",
-          "triangles": 746,
+          "triangles": 626,
           "meshes": {
             "masonry": {
               "node": "fort.keep-tower.large.lod2.masonry",
-              "triangles": 732
+              "triangles": 612
             },
             "roof-slate": {
               "node": "fort.keep-tower.large.lod2.roof-slate",
@@ -1659,8 +2564,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 692208,
-      "sha256": "d12eb968d5d7ad9cefc146096308a528aea5fbbfe36ecca99c5a245f3dfa46eb"
+      "bytes": 665736,
+      "sha256": "12942114463369f495cd49ae39c98782a598cb1d24ef761c6e84957cc76771b9"
     },
     {
       "id": "fort.keep-tower.small",
@@ -1691,11 +2596,11 @@
         },
         {
           "name": "lod1",
-          "triangles": 1232,
+          "triangles": 1184,
           "meshes": {
             "masonry": {
               "node": "fort.keep-tower.small.lod1.masonry",
-              "triangles": 990
+              "triangles": 942
             },
             "roof-tile": {
               "node": "fort.keep-tower.small.lod1.roof-tile",
@@ -1709,11 +2614,11 @@
         },
         {
           "name": "lod2",
-          "triangles": 260,
+          "triangles": 248,
           "meshes": {
             "masonry": {
               "node": "fort.keep-tower.small.lod2.masonry",
-              "triangles": 204
+              "triangles": 192
             },
             "roof-tile": {
               "node": "fort.keep-tower.small.lod2.roof-tile",
@@ -1740,8 +2645,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 237156,
-      "sha256": "2bd728be0c8d3419c94eafcf1c35794bbb014059beeed78edbe65a2a1842ca65"
+      "bytes": 234344,
+      "sha256": "a15d6b4568c2c55d6b907e6e973f7a61f24352db9e83b40a47672d151e9065b9"
     },
     {
       "id": "fort.officers-hall",
@@ -1776,7 +2681,7 @@
         },
         {
           "name": "lod1",
-          "triangles": 1904,
+          "triangles": 1472,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.officers-hall.lod1.high-medieval-rubble",
@@ -1784,7 +2689,7 @@
             },
             "masonry": {
               "node": "fort.officers-hall.lod1.masonry",
-              "triangles": 1556
+              "triangles": 1124
             },
             "roof-tile": {
               "node": "fort.officers-hall.lod1.roof-tile",
@@ -1798,7 +2703,7 @@
         },
         {
           "name": "lod2",
-          "triangles": 468,
+          "triangles": 360,
           "meshes": {
             "high-medieval-rubble": {
               "node": "fort.officers-hall.lod2.high-medieval-rubble",
@@ -1806,7 +2711,7 @@
             },
             "masonry": {
               "node": "fort.officers-hall.lod2.masonry",
-              "triangles": 376
+              "triangles": 268
             },
             "roof-tile": {
               "node": "fort.officers-hall.lod2.roof-tile",
@@ -1833,8 +2738,8 @@
       },
       "blender": "5.3.1",
       "seed": 1,
-      "bytes": 407636,
-      "sha256": "7b1f3a280c21d59eee02606be199469365a7b0c75cdb142ae8d439d0842cdb9a"
+      "bytes": 383852,
+      "sha256": "32bc24181a36b18d48de0df0b353463f4f38722ce8398d8bc5834b29d2e30ef4"
     },
     {
       "id": "fort.square-tower.foot",

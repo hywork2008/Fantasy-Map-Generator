@@ -2,8 +2,11 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { CastleKitInput, KitPoint } from "@/buildings/fortresses/castleKit";
 import { fortFacilityPart } from "@/buildings/fortresses/fortFacilityManifest";
+import { pointInRing } from "@/buildings/geometry";
+import { addBastion } from "./castleBastions";
 import { castleCurtainGeometry } from "./castleCurtain";
 import { type CastlePartPlacement, placeCastle } from "./castlePlacement";
+import { addCastleBridge, CastleSolids } from "./castleSolids";
 
 const castle = (input: Partial<CastleKitInput>): CastleKitInput => ({
   id: "test",
@@ -46,6 +49,11 @@ describe("a castle's Blender-built parts", () => {
     const head = parts.at(-1)!;
     expect(new THREE.Vector3().setFromMatrixPosition(head.matrix).y).toBeCloseTo(3 + height);
     expect(front(head).x).toBeCloseTo(1);
+  });
+
+  it("gives an artillery tower its gun platform", () => {
+    const { parts } = placeCastle(castle({ towers: [{ kind: "gun", at: [30, 0], radiusMeters: 6, heightMeters: 9 }] }));
+    expect(parts.at(-1)!.part).toBe("fort.drum-tower.head-gun");
   });
 
   it("raises a gatehouse over its wall, its front to the field", () => {
@@ -104,25 +112,71 @@ describe("a castle's Blender-built parts", () => {
     expect(rest.buildings).toHaveLength(1);
   });
 
-  it("leaves a timber castle to the kit", () => {
-    const input = castle({
-      walls: [{ line: square(20), closed: true, thicknessMeters: 0.6, heightMeters: 4, material: "timber" }],
-      gates: [
-        {
-          at: [0, -20],
-          wallAngle: 0,
-          widthMeters: 4,
-          wallHeightMeters: 4,
-          wallThicknessMeters: 0.6,
-          material: "timber"
-        }
-      ],
-      towers: [{ kind: "watch", at: [20, 20], radiusMeters: 2, heightMeters: 10 }]
-    });
-    const { parts, curtains, rest } = placeCastle(input);
-    expect(parts).toEqual([]);
-    expect(curtains).toEqual([]);
-    expect([rest.walls, rest.gates, rest.towers]).toEqual([input.walls, input.gates, input.towers]);
+  it("turns a style's buildings to the court, and shrinks them whole", () => {
+    const { parts } = placeCastle(
+      castle({
+        buildings: [
+          {
+            kind: "hall",
+            modelPart: "castle.great-hall",
+            // 0.7 of the hall's plan, its first side toward the curtain or the court alike.
+            outline: [
+              [-8.4, 26.15],
+              [8.4, 26.15],
+              [8.4, 33.85],
+              [-8.4, 33.85]
+            ],
+            heightMeters: 12,
+            roof: "gable"
+          },
+          {
+            kind: "service",
+            modelPart: "fort.curtain-barracks.module",
+            outline: [
+              [-9, -40],
+              [9, -40],
+              [9, -34],
+              [-9, -34]
+            ],
+            heightMeters: 7,
+            roof: "lean-to",
+            highSide: [0, -42]
+          }
+        ]
+      })
+    );
+    expect(parts.map(p => p.part)).toEqual(["castle.great-hall", ...Array(2).fill("fort.curtain-barracks.module")]);
+    expect(front(parts[0]).z).toBeCloseTo(-1);
+    expect(
+      new THREE.Vector3()
+        .setFromMatrixScale(parts[0].matrix)
+        .toArray()
+        .map(v => Math.round(v * 100))
+    ).toEqual([70, 70, 70]);
+    for (const part of parts.slice(1)) expect(front(part).z).toBeCloseTo(1);
+  });
+
+  it("draws a timber castle in the town walls' timber works", () => {
+    const { parts, curtains, rest } = placeCastle(
+      castle({
+        walls: [{ line: square(20), closed: true, thicknessMeters: 0.6, heightMeters: 4, material: "timber" }],
+        gates: [
+          {
+            at: [0, -20],
+            wallAngle: 0,
+            widthMeters: 4,
+            wallHeightMeters: 4,
+            wallThicknessMeters: 0.6,
+            material: "timber"
+          }
+        ],
+        towers: [{ kind: "watch", at: [20, 20], radiusMeters: 2, heightMeters: 10 }]
+      })
+    );
+    expect(parts.map(p => p.part)).toEqual(["timber-towered.gate-tower", "timber-towered.watchtower"]);
+    expect(front(parts[0]).z).toBeCloseTo(-1);
+    expect(curtains).toHaveLength(1);
+    expect([rest.walls, rest.gates, rest.towers]).toEqual([[], [], []]);
   });
 });
 
@@ -143,11 +197,11 @@ describe("a castle's swept curtains", () => {
   };
 
   it("keeps the gate's passage open and carries the masonry down to the skirt", () => {
-    const { geometries, loops } = castleCurtainGeometry(
+    const { solids, loops } = castleCurtainGeometry(
       [{ wall: { ...wall, skirtMeters: 6 }, inside: [0, 0], gates: [gate] }],
-      [],
-      2
+      []
     );
+    const geometries = [...solids.byMaterial.values()].flat();
     expect(at(geometries, p => Math.abs(p.x) < 2.2 && p.y > 0.1 && p.z < -28)).toBe(false);
     expect(at(geometries, p => p.y < -5.9)).toBe(true);
     // Merlons stand on the field side.
@@ -160,13 +214,66 @@ describe("a castle's swept curtains", () => {
   });
 
   it("closes the wall again over a postern", () => {
-    const { geometries, doors } = castleCurtainGeometry(
+    const { solids } = castleCurtainGeometry(
       [{ wall, inside: [0, 0], gates: [{ ...gate, widthMeters: 2, postern: true }] }],
-      [],
-      2
+      []
     );
-    expect(doors).toHaveLength(1);
-    expect(at(geometries, p => Math.abs(p.x) < 0.9 && p.y < 2.3 && p.z < -28)).toBe(false);
+    const geometries = [...solids.byMaterial.values()].flat();
+    expect(at(solids.byMaterial.get("timber")!, p => Math.abs(p.x) <= 1.01 && p.y < 2.5)).toBe(true);
+    expect(at(solids.byMaterial.get("masonry")!, p => Math.abs(p.x) < 0.9 && p.y < 2.3 && p.z < -28)).toBe(false);
     expect(at(geometries, p => Math.abs(p.x) <= 1 && p.y > 7.9 && p.z < -28)).toBe(true);
+  });
+});
+
+describe("a castle's bastions and bridges", () => {
+  const heights = (geometries: THREE.BufferGeometry[]) => {
+    const box = new THREE.Box3();
+    for (const g of geometries)
+      box.union(new THREE.Box3().setFromBufferAttribute(g.getAttribute("position") as THREE.BufferAttribute));
+    return box;
+  };
+
+  it("raises a bastion's scarp round its plan, its guns on the terreplein looking out", () => {
+    const solids = new CastleSolids(),
+      parts: CastlePartPlacement[] = [],
+      outline: KitPoint[] = [
+        [0, 30],
+        [16, 14],
+        [9, 0],
+        [-9, 0],
+        [-16, 14]
+      ];
+    addBastion(solids, parts, { outline, heightMeters: 6, skirtMeters: 2 });
+    const box = heights([...solids.byMaterial.values()].flat());
+    expect(box.min.y).toBeCloseTo(-2);
+    expect(box.max.y).toBeGreaterThan(7);
+    expect(box.max.z).toBeLessThan(32.5);
+    const guns = parts.filter(p => p.part === "castle.cannon");
+    expect(guns.length).toBeGreaterThanOrEqual(4);
+    for (const gun of guns) {
+      const p = new THREE.Vector3().setFromMatrixPosition(gun.matrix);
+      expect(pointInRing([p.x, p.z], outline as [number, number][])).toBe(true);
+      expect(front(gun).dot(new THREE.Vector3(p.x, 0, p.z - 12))).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(["ramp", "stair", "viaduct", "stone-arch"] as const)("builds a %s from its foot to its head", kind => {
+    const solids = new CastleSolids();
+    addCastleBridge(solids, {
+      kind,
+      material: "stone",
+      from: [0, 0],
+      fromMeters: 0,
+      to: [20, 0],
+      toMeters: 5,
+      widthMeters: 4,
+      pierFloorMeters: -8
+    });
+    const geometries = [...solids.byMaterial.values()].flat(),
+      box = heights(geometries);
+    expect(box.max.y).toBeLessThan(6.5);
+    expect(box.max.y).toBeGreaterThan(5);
+    expect(box.min.y).toBeCloseTo(kind === "ramp" || kind === "stair" ? -0.5 : -8);
+    for (const g of geometries) expect(Array.from(g.getAttribute("position").array).every(Number.isFinite)).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { vectorStockadeAssembly } from "@/city-editor/generators/vector/compound/stockadeAssembly";
 import { STOCKADE_FEATURE_ID } from "@/city-editor/generators/vector/compound/tradingPostCompound";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
@@ -6,6 +7,7 @@ import {
   CASTLE_OUTPOST_WALL_SHARE,
   vectorCastleOutposts
 } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { castleGateWorkSurfaces, castleOutpostSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
 import type { DrawnTerrain, FinishedGround } from "./finishedGround";
@@ -48,10 +50,14 @@ export function placeCastleWorks({
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
     // A fort's buildings carry their own footings down to the ground: a plinth round them would hide their stonework.
-    if (castle.input.buildings.length && castle.input.buildings.every(b => b.skirtMeters)) {
-      const pieces = new Set(doc.environment?.features?.[CASTLE_FEATURE_ID]?.pieces.map(p => p.id));
-      for (let i = prisms.length - 1; i >= 0; i--) if (pieces.has(prisms[i].id)) prisms.splice(i, 1);
-    }
+    // So would one under the bridge up a motte, which stands on its own posts.
+    const { buildings, bridges = [] } = castle.input,
+      footed = buildings.length > 0 && buildings.every(b => b.skirtMeters),
+      pieces = new Set(doc.environment?.features?.[CASTLE_FEATURE_ID]?.pieces.map(p => p.id)),
+      bridged = (ring: Point[]) =>
+        bridges.some(({ from, to }) => pointInPolygon([(from[0] + to[0]) / 2, -(from[1] + to[1]) / 2], ring));
+    for (let i = prisms.length - 1; i >= 0; i--)
+      if (pieces.has(prisms[i].id) && (footed || bridged(prisms[i].ring))) prisms.splice(i, 1);
   }
   // The scattered castle's outposts (scattered castle §7): walls of the main castle's curtain's material and height.
   const curtainWall = castle?.input.walls[0],

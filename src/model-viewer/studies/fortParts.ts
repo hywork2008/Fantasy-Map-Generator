@@ -15,11 +15,11 @@ const LOD_LABELS = ["LOD0 · near", "LOD1 · standard distance", "LOD2 · far"];
 
 /** The fort's parts built in Blender (docs/plan/ce-meshless-fort-interior-facilities.md §7), each alone. */
 export function addFortParts(viewer: Viewer): void {
-  const category = viewer.catalogue.category("Fort parts (Blender)");
+  const category = viewer.catalogue.category("Fort and castle parts (Blender)");
   for (const info of FORT_FACILITY_MANIFEST.parts) {
     const id = `fort-part-${info.id}`,
-      name = info.id.replace(/^fort\./, "").replaceAll(/[.-]/g, " "),
-      button = viewer.catalogue.button(category, id, `Fort · ${name}`);
+      [family, ...rest] = info.id.split(/[.-]/),
+      button = viewer.catalogue.button(category, id, `${family === "castle" ? "Castle" : "Fort"} · ${rest.join(" ")}`);
     button.addEventListener("click", () => void showPart(viewer, info, button));
     viewer.authors.register(id, { author: FORT_PARTS_AUTHOR, primary: true, show: () => button.click() });
   }
@@ -66,7 +66,7 @@ async function showPart(viewer: Viewer, info: FortFacilityPart, button: HTMLButt
     fact(
       "Scope",
       info.size
-        ? "One building of a fort's ward at its catalogue size, its masonry carried two metres below the ground. Proportions are interpretive."
+        ? "One building of a fort's or a castle's ward at its planned size, its masonry carried two metres below the ground. Proportions are interpretive."
         : "A piece the City Editor stacks or repeats: towers and gatehouses are built from a foot, storeys and a head to any height. Proportions are interpretive."
     )
   );

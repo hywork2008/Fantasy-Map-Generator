@@ -127,6 +127,103 @@ def drum_head_roofed(lod):
     return part
 
 
+def drum_head_gun(lod):
+    """An artillery tower's head: guns under the platform, a thick low breastwork cut by splayed embrasures over it."""
+    part = Part(lod)
+    n, out = SEGMENTS[lod], RADIUS + 0.12
+    solid = part.solid(ASHLAR)
+    solid.tube(0, 0, [(-HEAD, RADIUS), (-2.6, RADIUS), (-1.3, RADIUS), (0.0, RADIUS)], n)
+    for degrees in (30, 90, 150):
+        face = _radial(part, solid, degrees, RADIUS)
+        # A gun port: a round throat in a wide-mouthed, dressed splay.
+        face.arch(0, -2.6, 1.3, 0.85, pointed=False, ring=0.22, depth=0.7, hood=False)
+        if lod == 0:
+            a = math.radians(degrees)
+            x, z = math.cos(a), math.sin(a)
+            part.loose(TIMBER).beam((x * (RADIUS - 0.6), -2.3, z * (RADIUS - 0.6)), (x * (RADIUS + 0.15), -2.3, z * (RADIUS + 0.15)), 0.26, color=IRON)
+    if lod < 2:
+        part.loose(ASHLAR).tube(0, 0, [(-0.4, RADIUS + 0.02), (-0.32, RADIUS + 0.17), (-0.12, RADIUS + 0.17), (0.0, out)], n, DRESSED)
+    _ring_wall(part, n, out - 1.2, out, 0.0, 0.7)
+    if lod < 2:
+        _ring_blocks(part, 8, out - 1.2, out, 0.7, 1.5, 0.74)
+        if lod == 0:
+            _ring_blocks(part, 8, out - 1.24, out + 0.05, 1.5, 1.6, 0.76, DRESSED)
+            for degrees in (0, 45, 90, 135, 180):
+                _gun(part, math.cos(math.radians(degrees)) * 2.3, math.sin(math.radians(degrees)) * 2.3, 90 - degrees)
+    return part
+
+
+def _gun(part, x, z, turn=0.0):
+    """A bronze gun on a two-wheeled carriage, its muzzle toward +z before `turn` (degrees about y)."""
+    wood, metal, lod = part.loose(TIMBER), part.loose(PLASTER), part.lod
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def at(p):
+        return (x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c)
+
+    bronze, sides = (0.3, 0.24, 0.13), 10 if lod == 0 else 6
+
+    def barrel(z0, r0, z1, r1):
+        def ring(q, r):
+            return [at((r * math.cos(2 * math.pi * k / sides), 0.78 + 0.03 * q + r * math.sin(2 * math.pi * k / sides), q)) for k in range(sides)]
+        metal.hull(ring(z0, r0), ring(z1, r1), bronze)
+
+    barrel(-0.75, 0.2, 0.1, 0.18)
+    barrel(0.1, 0.165, 1.25, 0.12)
+    if lod == 2:
+        return
+    barrel(1.25, 0.16, 1.36, 0.15)
+    barrel(-0.82, 0.215, -0.72, 0.215)
+    barrel(-0.98, 0.07, -0.82, 0.09)
+    for side in (-1, 1):
+        wood.beam(at((side * 0.24, 0.62, 0.45)), at((side * 0.18, 0.14, -1.7)), 0.1, 0.24, OAK, side=(0, 1, 0))
+        # Spoked wheels.
+        q, r, count = side * 0.62, 0.52, 12 if lod == 0 else 8
+        rim = [(q, 0.52 + r * math.sin(2 * math.pi * k / count), 0.2 + r * math.cos(2 * math.pi * k / count)) for k in range(count)]
+        for k in range(count):
+            wood.beam(at(rim[k]), at(rim[(k + 1) % count]), 0.09, 0.09, OLD_OAK, side=(0, 1, 0))
+            if lod == 0 and k % 2 == 0:
+                wood.beam(at((q, 0.52, 0.2)), at(rim[k]), 0.05, 0.05, OAK, side=(0, 1, 0))
+    wood.beam(at((-0.72, 0.52, 0.2)), at((0.72, 0.52, 0.2)), 0.11, color=IRON, side=(0, 1, 0))
+
+
+def cannon(lod):
+    part = Part(lod)
+    _gun(part, 0, 0)
+    if lod == 0:
+        # Shot piled beside the trail.
+        for x, y, z in ((1.15, 0.09, -0.6), (1.34, 0.09, -0.6), (1.15, 0.09, -0.41), (1.34, 0.09, -0.41), (1.245, 0.23, -0.505)):
+            part.loose(PLASTER).tube(x, z, [(y - 0.08, 0.04), (y, 0.095), (y + 0.08, 0.04)], 7, (0.1, 0.1, 0.11))
+    return part
+
+
+def sentry_box(lod):
+    """A stone sentry box corbelled off a bastion's salient, y = 0 at the rampart, its door to the rear."""
+    part = Part(lod)
+    n, r = (12, 8, 6)[lod], 0.95
+    stone = part.loose(ASHLAR)
+    stone.tube(0, 0, [(-1.7, 0.12), (-1.1, 0.5), (-0.5, 0.85), (0.0, r + 0.12), (0.16, r + 0.12)], n)
+    # Eight sides less the door's.
+    for k in range(8):
+        a0, a1 = math.pi / 4 * (k + 0.5), math.pi / 4 * (k + 1.5)
+        middle = (a0 + a1) / 2
+        if math.sin(middle) < -0.9:
+            low = 2.0
+        else:
+            low = 0.16
+        def quad(y, q0=r - 0.2, q1=r):
+            return [(q * math.cos(a), y, q * math.sin(a)) for q, a in ((q0, a0), (q1, a0), (q1, a1), (q0, a1))]
+        stone.hull(quad(low), quad(2.35))
+        if low < 1 and k % 2 and lod < 2:
+            face = part.face(None, r * 0.93 * math.cos(middle), r * 0.93 * math.sin(middle), math.cos(middle), math.sin(middle))
+            face.box(ASHLAR, -0.08, 0.08, 1.2, 1.75, -0.05, 0.03, HOLLOW)
+    stone.tube(0, 0, [(2.35, r + 0.12), (2.5, r + 0.12)], n, DRESSED)
+    stone.tube(0, 0, [(2.5, r + 0.05), (2.95, 0.72), (3.25, 0.32), (3.38, 0.1)], n)
+    if lod < 2:
+        stone.tube(0, 0, [(3.36, 0.08), (3.5, 0.17), (3.66, 0.12), (3.74, 0.03)], 8, DRESSED)
+    return part
+
+
 # Square towers ------------------------------------------------------------------------------------------------
 
 
@@ -381,6 +478,9 @@ WORKS = {
     "fort.drum-tower.storey-loops": lambda lod: drum_storey(lod, (30, 90, 150)),
     "fort.drum-tower.head-open": drum_head_open,
     "fort.drum-tower.head-roofed": drum_head_roofed,
+    "fort.drum-tower.head-gun": drum_head_gun,
+    "castle.cannon": cannon,
+    "castle.sentry-box": sentry_box,
     "fort.square-tower.foot": square_foot,
     "fort.square-tower.storey": lambda lod: square_storey(lod, False),
     "fort.square-tower.storey-loops": lambda lod: square_storey(lod, True),

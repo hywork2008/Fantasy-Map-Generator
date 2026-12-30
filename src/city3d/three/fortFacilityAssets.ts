@@ -1,21 +1,41 @@
 import * as THREE from "three";
 import { type FortFacilityPart, fortFacilityPart } from "@/buildings/fortresses/fortFacilityManifest";
 import { blenderAssetLoaders, floatGeometry } from "./blenderAssetLoaders";
-import { FORT_FACILITY_MODELS_URL, loadFortificationMaterial } from "./fortificationAssets";
+import { FORT_FACILITY_MODELS_URL, loadFortificationMaterial, loadFortificationPart } from "./fortificationAssets";
 
-/** Loads the fort's Blender-built parts; their materials are the shared fortification materials. */
-export interface LoadedFortFacilityPart {
-  info: FortFacilityPart;
+/** A castle's part: the fort's own, or a town wall's timber works. Its materials are the shared fortification materials. */
+export interface LoadedCastlePart {
   /** Per LOD, finest first, one geometry by material id. Shared by the page; never dispose them. */
   lods: ReadonlyMap<string, THREE.BufferGeometry>[];
   materials: ReadonlyMap<string, THREE.MeshStandardMaterial>;
 }
 
+export interface LoadedFortFacilityPart extends LoadedCastlePart {
+  info: FortFacilityPart;
+}
+
 const parts = new Map<string, Promise<LoadedFortFacilityPart>>();
-const loaded = new Map<string, LoadedFortFacilityPart>();
+const loaded = new Map<string, LoadedCastlePart>();
 
 /** A loaded part, or undefined while it is not loaded yet. */
-export const loadedFortFacilityPart = (id: string): LoadedFortFacilityPart | undefined => loaded.get(id);
+export const loadedCastlePart = (id: string): LoadedCastlePart | undefined => loaded.get(id);
+
+/** Loads one of the fort's parts, or a town wall part in the same form. */
+export async function loadCastlePart(id: string): Promise<LoadedCastlePart> {
+  if (fortFacilityPart(id)) return loadFortFacilityPart(id);
+  const known = loaded.get(id);
+  if (known) return known;
+  const { info, lods, material, trim } = await loadFortificationPart(id),
+    part: LoadedCastlePart = {
+      lods: lods.map(
+        (geometry, i) =>
+          new Map([[info.material, geometry], ...(trim ? [[info.trim!.material, trim.lods[i]] as const] : [])])
+      ),
+      materials: new Map([[info.material, material], ...(trim ? [[info.trim!.material, trim.material] as const] : [])])
+    };
+  loaded.set(id, part);
+  return part;
+}
 
 /** Loads a part once per page. */
 export function loadFortFacilityPart(id: string): Promise<LoadedFortFacilityPart> {

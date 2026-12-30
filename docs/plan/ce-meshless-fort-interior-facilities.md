@@ -202,16 +202,51 @@ HY の依頼で、CE meshless の既定の砦（`settlementGroup: "fort"`、人�
 - `castlePlacement.ts` の `placeCastle` が、城の入力（`CastleKitInput`）から部品の位置を決める。`castleCurtain.ts` が石の城壁を作り、`castleMeshes.ts` の `createCastle` がまとめて描く。描画の呼び出しは材質ごとに 1 回。
 - 部品を読み込むまでと、読み込めない所（テストなど）では、前の簡易モデル（`castleKit.ts`）を描く。
 - 配置・収容人数・保存データは変えていない。前に保存した砦も新しいモデルで描く。
-- 町の城（`citadel`）と散らばった城の出城も同じ仕組みで描くので、石の城壁・円塔・角塔・門楼が新しくなる。
+- 町の城（`citadel`）、散らばった城の出城、交易所の柵も同じ仕組みで描く。町の城だけの部品は §8。
 - 建物の床から下は 2 m まで部品が持ち、それより深い所は石積みの基礎を CE が足す。起伏の上の建物に付ける無地の台座は、砦の建物には描かない（石積みを隠すため。`castleSurfaces.ts`）。
 
 ### 7.3 残した物
 
-- 簡易モデルのまま: 町の城の主塔・大広間など（§3 の施設 ID を持たない、大きさが変わる物）、稜堡、砲塔、木の城、石の斜路・階段・高架橋、ラヴリン。
+- 簡易モデルのままの物は §8.3。
 - 時代差: 石の砦はどの時代も中世後期の形で描く。
 - §3 の `fort.gatehouse.small`・`twin`、`fort.viaduct-pier.module`、`fort.stone-bridge.module` は、配置側が出さないので作っていない。
 
 ### 7.4 確認
 
 - `fortFacilityManifest.test.ts`（ファイルの一致、材質、三角形の上限、§3 の寸法）、`castlePlacement.test.ts`（塔に隙間がない、門と建物の向き、通路の空き、木の城は前のまま）。
-- MV の「Fort parts (Blender)」で部品を 1 つずつ見られる。CE の 3D 画面で、シード `elbxny` などの砦を見た。
+- MV の「Fort and castle parts (Blender)」で部品を 1 つずつ見られる。CE の 3D 画面で、シード `elbxny` などの砦を見た。
+
+---
+
+## 8. 町の城の部品（2026-12-31）
+
+§7 で簡易モデルのまま残した、町の城（`citadel`）の建物と城壁まわりを Blender の部品に替えた。6 つの町（中世初期・盛期・後期、大航海時代）の城に出る物と大きさを数えてから作った。
+
+### 8.1 作った物
+
+| 城の様式（`FortressPlan["style"]`） | 部品 |
+| --- | --- |
+| `norman-keep` | 主塔 `castle.great-keep`（20 × 16 m）、大広間 `castle.great-hall`（24 × 11 m）、厨房 `castle.kitchen`（8 × 10 m）、礼拝堂 `fort.chapel` |
+| `concentric` | 大広間、礼拝堂 |
+| `bastion-citadel` | 司令官の館 `castle.governors-house`、兵舎 `castle.barracks`、稜堡と `castle.cannon`・`castle.sentry-box` |
+| `motte-bailey` | 木の塔 `castle.timber-keep`、長屋 `castle.timber-hall`、厩舎 `castle.timber-stables`（城壁沿いの棟にも使う） |
+| 石の様式の城壁沿いの棟 | `fort.curtain-barracks.module` |
+| 砲塔（`gun`） | `fort.drum-tower.head-gun` |
+
+- 様式と部品の対応は `castleAssembly.ts` の `STYLE_PARTS`。厨房は、`norman-keep` の前殿（`norman-forebuilding`）の敷地に置く。敷地が主塔から離れて置かれるため、前の階段は主塔の部品の中に作った。
+- 建物の正面は中庭へ向ける。城壁沿いの棟は城壁と反対側へ向ける。小さい城で敷地が縮む時は、高さも同じ割合で縮める。
+- 茅葺きの材質 `thatch` を足した。
+
+### 8.2 CE が計画に合わせて作る物
+
+- 稜堡（`castleBastions.ts`）: 傾いた石の壁、飾り帯、砲眼のある厚い胸壁、土の床。大砲は砲眼ごとに 1 門、先端に見張り台。稜堡のある城の城壁とラヴリンも同じ胸壁にする（銃眼と矢狭間を付けない）。
+- 木の城壁: 市壁の丸太の柵（`townPalisade.ts`）と、市壁の物見櫓・櫓門。3.6 m より低い柵は通路のない柵と門にする。
+- 橋・斜路・階段・高架橋（`castleSolids.ts` の `addCastleBridge`）: 石のアーチと橋脚、欄干。木の橋は板と桁と手すり。
+- 裏門（`postern`）: 石の枠と木の戸。
+- 丘の木橋の下に出ていた無地の台座は描かない（`castleSurfaces.ts`）。
+
+### 8.3 残した物
+
+- 日本・イスラーム・ローマの様式（`japanese-shiro`・`islamic-qalat`・`ancient-castra`・`late-roman-walled-town`）の建物は簡易モデルのまま。城壁・塔・門は中世後期の石の部品で描くので、様式に合わせた部品が要る。
+- 大主塔 `castle.great-keep` の LOD0 は 16,788 三角形で、部品の中で最も多い。1 つの城に 1 棟だけなので、上限（`FORT_FACILITY_TRIANGLE_BUDGETS`）を 17,000 にした。
+- 高架橋・石橋・斜路・階段は、既定の砦と 6 つの町には出なかった。形は単体で描いて確かめた。
