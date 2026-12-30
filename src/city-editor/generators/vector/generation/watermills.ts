@@ -9,6 +9,7 @@ import {
   regionsExceed
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
 import {
@@ -92,10 +93,17 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
         id: r.id,
         points: samplePath(r).map(s => s.point),
         widthMeters: courseWidth(r),
-        surveyed: surveyed.has(r.id),
+        // The bank is the water's drawn edge on every river: at a bend it lies off half the course's width, and a
+        // millhouse set out from the course alone stood with a corner in the water.
+        surveyed: true,
         ...(channel.has(r.id) ? { channelWidthMeters: channel.get(r.id) } : {})
       })),
-      water: surveyedWaterOf(site.water.flatMap(w => w.polygons.map(p => [p.outer, ...p.holes]))),
+      water: surveyedWaterOf(
+        [
+          ...site.water.flatMap(w => w.polygons),
+          ...rivers.filter(r => !surveyed.has(r.id)).map(r => pathSurface(r))
+        ].map(p => [p.outer, ...p.holes])
+      ),
       obstacles: {
         bridges: Object.values(doc.connections.bridges).flatMap(b => {
           try {
@@ -155,21 +163,32 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
             : "no-bank"
         : undefined;
   if (!plan.mills.length) return { document: doc, wanted, placed: 0, ...(reason ? { reason } : {}) };
-  const watermills: VectorWatermill[] = plan.mills.map(m => ({
-      ...m,
-      millhousePolygon: polygonArea(m.millhousePolygon) < 0 ? [...m.millhousePolygon].reverse() : m.millhousePolygon
-    })),
-    outside = watermills
-      .map((m): VectorPolygon => ({ outer: m.millhousePolygon, holes: [] }))
-      .filter(r => regionsExceed([r], site.domain, 1e-3));
-  const next: VectorCityDocument = {
-    ...doc,
-    site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
-    environment: { features: {}, hidden: [], ...doc.environment, watermills }
-  };
-  return validateVectorWatermills(next).length
+  const raised = (watermills: VectorWatermill[]): VectorCityDocument => {
+      const outside = watermills
+        .map((m): VectorPolygon => ({ outer: m.millhousePolygon, holes: [] }))
+        .filter(r => regionsExceed([r], site.domain, 1e-3));
+      return {
+        ...doc,
+        site: outside.length ? { ...site, domain: joinedLand(regionBoolean(site.domain, outside, "union")) } : site,
+        environment: { features: {}, hidden: [], ...doc.environment, watermills }
+      };
+    },
+    // One mill the document would refuse is left out, not the town's every mill with it.
+    watermills = plan.mills
+      .map(m => ({
+        ...m,
+        millhousePolygon: polygonArea(m.millhousePolygon) < 0 ? [...m.millhousePolygon].reverse() : m.millhousePolygon
+      }))
+      .filter(m => !validateVectorWatermills(raised([m])).length),
+    next = raised(watermills);
+  return !watermills.length || validateVectorWatermills(next).length
     ? { document: doc, wanted, placed: 0, reason: "invalid" }
-    : { document: next, wanted, placed: watermills.length, ...(reason ? { reason } : {}) };
+    : {
+        document: next,
+        wanted,
+        placed: watermills.length,
+        ...(watermills.length < wanted ? { reason: reason ?? "invalid" } : {})
+      };
 }
 
 /**
