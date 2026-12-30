@@ -37,10 +37,10 @@ export interface FortFacilityManifest {
 }
 
 /** Triangle limits per LOD: LOD0, LOD1, LOD2. */
-export const FORT_FACILITY_TRIANGLE_BUDGETS = [17000, 5500, 1000] as const;
+export const FORT_FACILITY_TRIANGLE_BUDGETS = [22000, 6000, 1800] as const;
 
 /** Upper limit for everything under public/models/fort-facilities. */
-export const FORT_FACILITY_FILES_LIMIT_BYTES = 14 * 1024 * 1024;
+export const FORT_FACILITY_FILES_LIMIT_BYTES = 22 * 1024 * 1024;
 
 export const FORT_FACILITY_MANIFEST = manifestJson as unknown as FortFacilityManifest;
 

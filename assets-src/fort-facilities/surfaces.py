@@ -31,6 +31,21 @@ SURFACES = {
         "rows": 0, "streaks": True, "warm": (0.33, 0.25, 0.14), "cool": (0.22, 0.19, 0.14), "dark": (0.06, 0.05, 0.035),
         "stain": (0.13, 0.14, 0.07), "stain_amount": 0.5, "rough": (0.88, 0.98),
     },
+    # Hongawara: round cover tiles over flat ones, in lines that run up the roof, their joints a hand's breadth apart.
+    "kawara": {
+        "rows": 8, "columns": 7, "pantile": True, "warm": (0.115, 0.118, 0.125), "cool": (0.075, 0.08, 0.09),
+        "dark": (0.015, 0.016, 0.018), "stain": (0.15, 0.155, 0.15), "stain_amount": 0.3, "rough": (0.5, 0.75),
+    },
+    # White lime plaster (shikkui), polished, faintly streaked by rain.
+    "shikkui": {
+        "rows": 0, "smooth": True, "warm": (0.80, 0.78, 0.73), "cool": (0.74, 0.74, 0.72), "dark": (0.6, 0.58, 0.54),
+        "stain": (0.56, 0.55, 0.51), "stain_amount": 0.3, "rough": (0.72, 0.85),
+    },
+    # Uchikomi-hagi stonework: roughly dressed boulders fitted without courses, small stones in the gaps.
+    "ishigaki": {
+        "rows": 0, "stones": 4, "warm": (0.33, 0.295, 0.235), "cool": (0.235, 0.24, 0.235), "dark": (0.035, 0.035, 0.03),
+        "stain": (0.15, 0.17, 0.10), "stain_amount": 0.45, "rough": (0.82, 0.95),
+    },
     # Limewash over a rubble wall: soft hollows, trowel marks, rain-washed patches.
     "lime-plaster": {
         "rows": 0, "warm": (0.62, 0.55, 0.43), "cool": (0.55, 0.52, 0.45), "dark": (0.4, 0.34, 0.25),
@@ -80,6 +95,56 @@ def _courses(rng, size, spec):
     return height, tone, gap
 
 
+def _pantiles(rng, size, spec):
+    """Lines of round tiles up the slope: a half cylinder over a shallow trough, each tile lapping the next."""
+    rows, columns = spec["rows"], spec["columns"]
+    u = (np.arange(size) + 0.5) / size * columns
+    v = (np.arange(size) + 0.5) / size * rows
+    across, along = u % 1.0, v % 1.0
+    x = (across - 0.5) / 0.24
+    cover = np.abs(x) < 1
+    round_ = np.where(cover, np.sqrt(np.clip(1 - x * x, 0, 1)) * 0.055, 0.0)
+    trough = np.where(cover, 0.0, 0.012 * np.cos((across - 0.0) * 2 * np.pi))
+    lap = 0.012 * (1 - along)
+    height = round_[None, :] + trough[None, :] + lap[:, None]
+    tone = rng.random((rows, columns * 2))[(v.astype(int) % rows)[:, None], ((u * 2 + 0.5).astype(int) % (columns * 2))[None, :]]
+    side = np.clip(1 - np.abs(np.abs(x) - 1.08) / 0.16, 0, 1)
+    joint = np.clip((along - 0.92) / 0.08, 0, 1)
+    gap = np.maximum(side[None, :] * 0.85, joint[:, None] * 0.7)
+    return height, tone, gap
+
+
+def _boulders(rng, size, spec):
+    """Irregular fitted stones: the cells of jittered points on a wrapping lattice, domed and pitted."""
+    n = spec["stones"]
+    points = []
+    for i in range(n):
+        for j in range(n):
+            points.append(((j + 0.5 * (i % 2) + rng.uniform(-0.3, 0.3) + 0.5) / n, (i + 0.5 + rng.uniform(-0.27, 0.27)) / n))
+    # Fillers between the great stones.
+    for i in range(n):
+        for j in range(n):
+            if rng.random() < 0.6:
+                points.append(((j + 0.5 * (i % 2) + rng.uniform(-0.1, 0.1)) / n, (i + rng.uniform(-0.1, 0.1)) / n))
+    grid = (np.arange(size) + 0.5) / size
+    first, second = np.full((size, size), 9.0), np.full((size, size), 9.0)
+    owner = np.zeros((size, size), dtype=int)
+    for index, (px, py) in enumerate(points):
+        weight = 0.0 if index < n * n else 0.055
+        dx = np.abs(grid - px % 1.0)
+        dy = np.abs(grid - py % 1.0)
+        dx, dy = np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy)
+        d = np.sqrt((dx[None, :] * 0.82) ** 2 + (dy[:, None] * 1.12) ** 2) + weight
+        closer = d < first
+        second = np.where(closer, first, np.minimum(second, d))
+        owner = np.where(closer, index, owner)
+        first = np.where(closer, d, first)
+    edge = np.clip((second - first) / 0.05, 0, 1)
+    proud = rng.uniform(-0.012, 0.012, len(points))[owner]
+    height = 0.075 * np.sqrt(edge) + proud + 0.012 * _noise(rng, size, 40)
+    return height, rng.random(len(points))[owner], np.clip(1 - edge * 3.2, 0, 1)
+
+
 def _save(path, pixels, data):
     size = pixels.shape[0]
     image = bpy.data.images.new(os.path.basename(path), size, size, alpha=False, float_buffer=False)
@@ -102,7 +167,16 @@ def bake(out_dir, seed, size, material):
     spec = SURFACES[material]
     rng = np.random.default_rng([seed, sum(map(ord, material))])
     fine, broad = _noise(rng, size, size / 7), _noise(rng, size, 5)
-    if spec["rows"]:
+    if spec.get("pantile"):
+        height, tone, gap = _pantiles(rng, size, spec)
+        height = height + 0.0012 * fine
+    elif spec.get("stones"):
+        height, tone, gap = _boulders(rng, size, spec)
+        height = height + 0.004 * fine
+    elif spec.get("smooth"):
+        height = 0.002 * _noise(rng, size, 20) + 0.0006 * fine
+        tone, gap = _noise(rng, size, 5), np.zeros((size, size))
+    elif spec["rows"]:
         height, tone, gap = _courses(rng, size, spec)
         height = height + 0.0025 * fine
     elif spec.get("streaks"):
@@ -128,7 +202,8 @@ def bake(out_dir, seed, size, material):
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     warm, cool, dark, stain = (np.array(spec[key]) for key in ("warm", "cool", "dark", "stain"))
     color = warm * (1 - tone[..., None]) + cool * tone[..., None]
-    color = color * (0.78 + 0.44 * fine[..., None])
+    grain = 0.12 if spec.get("smooth") else 0.44
+    color = color * (1 - grain / 2 + grain * fine[..., None])
     patches = np.clip(_noise(rng, size, 7) * 1.7 - 0.85, 0, 1)[..., None] * spec["stain_amount"]
     color = color * (1 - patches) + stain * patches
     color = color * (1 - gap[..., None]) + dark * gap[..., None]

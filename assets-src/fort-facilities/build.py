@@ -23,13 +23,15 @@ import common  # noqa: E402
 import surfaces  # noqa: E402
 from buildings import BUILDINGS as WARD_BUILDINGS  # noqa: E402
 from castles import CASTLE_BUILDINGS  # noqa: E402
-from works import WORKS  # noqa: E402
+from shiro import SHIRO_BUILDINGS, SHIRO_WORKS  # noqa: E402
+from works import WORKS as CASTLE_WORKS  # noqa: E402
 
-BUILDINGS = {**WARD_BUILDINGS, **CASTLE_BUILDINGS}
+BUILDINGS = {**WARD_BUILDINGS, **CASTLE_BUILDINGS, **SHIRO_BUILDINGS}
+WORKS = {**CASTLE_WORKS, **SHIRO_WORKS}
 SHARED = ("masonry", "high-medieval-rubble", "timber")
 MATERIALS = (*SHARED, *surfaces.SURFACES)
 SEED = 1
-SIZES = {"thatch": 512, "roof-tile": 1024, "roof-slate": 1024, "lime-plaster": 512}
+SIZES = {"thatch": 512, "kawara": 1024, "shikkui": 512, "ishigaki": 1024, "roof-tile": 1024, "roof-slate": 1024, "lime-plaster": 512}
 # Grid the large faces are cut to, metres, per LOD.
 EDGES = (3.2, 5.5, 0)
 # A head's corbels shade only the wall just under them.

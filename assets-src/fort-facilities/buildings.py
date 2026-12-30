@@ -655,7 +655,7 @@ def infirmary(lod):
     return part
 
 
-def well_cistern(lod):
+def well_cistern(lod, roof=TILES):
     """5 x 5 x 4.5 m: a draw well under a tiled roof on four posts, in a paved square that drains to a sink."""
     part = Part(lod)
     stone, wood = part.loose(ASHLAR), part.loose(TIMBER)
@@ -692,7 +692,7 @@ def well_cistern(lod):
     for q in (-1.75, 1.75):
         wood.box(-1.95, 1.95, 2.95, 3.12, q - 0.09, q + 0.09, OAK)
         wood.box(q - 0.09, q + 0.09, 2.95, 3.12, -1.95, 1.95, OAK)
-    part.hipped_roof(TILES, -1.95, 1.95, -1.95, 1.95, 3.1, 4.4, over=0.3)
+    part.hipped_roof(roof, -1.95, 1.95, -1.95, 1.95, 3.1, 4.4, over=0.3)
     if lod < 2:
         # Windlass, rope and bucket.
         for x in (-1.28, 1.28):

@@ -11,6 +11,7 @@ import type { Viewer } from "./studyView";
 
 /** The AI model that made the fort's parts (2026-12-31). */
 const FORT_PARTS_AUTHOR: Author = "Claude Opus 5.6";
+const FAMILY_LABELS: Readonly<Record<string, string>> = { fort: "Fort", castle: "Castle", shiro: "Japanese castle" };
 const LOD_LABELS = ["LOD0 · near", "LOD1 · standard distance", "LOD2 · far"];
 
 /** The fort's parts built in Blender (docs/plan/ce-meshless-fort-interior-facilities.md §7), each alone. */
@@ -19,7 +20,7 @@ export function addFortParts(viewer: Viewer): void {
   for (const info of FORT_FACILITY_MANIFEST.parts) {
     const id = `fort-part-${info.id}`,
       [family, ...rest] = info.id.split(/[.-]/),
-      button = viewer.catalogue.button(category, id, `${family === "castle" ? "Castle" : "Fort"} · ${rest.join(" ")}`);
+      button = viewer.catalogue.button(category, id, `${FAMILY_LABELS[family] ?? family} · ${rest.join(" ")}`);
     button.addEventListener("click", () => void showPart(viewer, info, button));
     viewer.authors.register(id, { author: FORT_PARTS_AUTHOR, primary: true, show: () => button.click() });
   }

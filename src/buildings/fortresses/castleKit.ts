@@ -136,6 +136,8 @@ export interface KitBridge {
 }
 export interface CastleKitInput {
   id: string;
+  /** The tradition its walls, towers and gates are built in, where parts can load: `shiro` is a Japanese castle's. */
+  works?: "shiro";
   /** A point inside the castle: battlements face away from it. */
   inside: KitPoint;
   walls: KitWall[];

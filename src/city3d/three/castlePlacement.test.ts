@@ -277,3 +277,89 @@ describe("a castle's bastions and bridges", () => {
     for (const g of geometries) expect(Array.from(g.getAttribute("position").array).every(Number.isFinite)).toBe(true);
   });
 });
+
+describe("a Japanese castle", () => {
+  const input = castle({
+    works: "shiro",
+    walls: [
+      { line: square(30), closed: true, thicknessMeters: 2.9, heightMeters: 5, material: "stone", skirtMeters: 2 }
+    ],
+    gates: [
+      { at: [0, -30], wallAngle: 0, widthMeters: 4.5, wallHeightMeters: 5, wallThicknessMeters: 2.9, material: "stone" }
+    ],
+    towers: [{ kind: "square", at: [30, 30], radiusMeters: 4.4, heightMeters: 14, skirtMeters: 3 }]
+  });
+
+  it("stands its turret and gate gallery on the wall's head", () => {
+    const { parts, stoneBases } = placeCastle(input),
+      foot = (id: string) => parts.find(p => p.part === id)!.matrix.elements[13];
+    expect(parts.map(p => p.part)).toEqual(["shiro.gate-passage", "shiro.gate-yagura", "shiro.corner-yagura"]);
+    expect(foot("shiro.gate-yagura")).toBeCloseTo(5);
+    expect(foot("shiro.corner-yagura")).toBeCloseTo(5);
+    expect(stoneBases).toMatchObject([{ baseMeters: 0, heightMeters: 5, skirtMeters: 3 }]);
+    // Square to the walls, with its front to the field.
+    const n = front(parts[2]);
+    expect(Math.max(n.x, n.z)).toBeCloseTo(1);
+  });
+
+  it("sweeps a rampart that spreads to its foot, under a tiled wall open at the gate", () => {
+    const { solids, loops } = castleCurtainGeometry(placeCastle(input).curtains, input.towers),
+      reach = (material: string) => {
+        const box = new THREE.Box3();
+        for (const g of solids.byMaterial.get(material)!)
+          box.union(new THREE.Box3().setFromBufferAttribute(g.getAttribute("position") as THREE.BufferAttribute));
+        return box;
+      },
+      stone = reach("ishigaki"),
+      tiles = reach("kawara");
+    expect(stone.min.y).toBeCloseTo(-2.05);
+    expect(stone.max.x).toBeGreaterThan(30 + 1.45 + 1.7);
+    expect(tiles.max.y).toBeGreaterThan(7);
+    expect(tiles.max.x).toBeLessThan(32);
+    for (const material of ["ishigaki", "shikkui", "kawara"])
+      for (const g of solids.byMaterial.get(material)!) {
+        const p = g.getAttribute("position");
+        for (let i = 0; i < p.count; i++) {
+          expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true);
+          // It ends inside the gate's abutments, which start 2.7 m from the middle of the road.
+          if (p.getZ(i) < -27) expect(Math.abs(p.getX(i))).toBeGreaterThan(2.7);
+        }
+      }
+    expect(loops.length).toBeGreaterThan(80);
+  });
+
+  it("fills a barrack's plan with row houses, and turns a keep's door from its neighbours", () => {
+    const rect = (x: number, z: number, w: number, d: number): KitPoint[] => [
+        [x - w / 2, z - d / 2],
+        [x + w / 2, z - d / 2],
+        [x + w / 2, z + d / 2],
+        [x - w / 2, z + d / 2]
+      ],
+      { parts } = placeCastle(
+        castle({
+          works: "shiro",
+          buildings: [
+            {
+              kind: "barracks",
+              fortFacilityId: "fort.barracks.large",
+              modelPart: "shiro.nagaya",
+              outline: rect(0, 60, 30, 11),
+              heightMeters: 13.5,
+              roof: "gable"
+            },
+            {
+              kind: "keep",
+              modelPart: "shiro.tenshu",
+              outline: rect(0, -30, 16, 16),
+              heightMeters: 24,
+              roof: "battlements"
+            },
+            { kind: "service", modelPart: "shiro.kura", outline: rect(0, -17, 6, 4.5), heightMeters: 9, roof: "gable" }
+          ]
+        })
+      );
+    expect(parts.filter(p => p.part === "shiro.nagaya")).toHaveLength(4);
+    // The storehouse stands on the side toward the castle's middle.
+    expect(front(parts.find(p => p.part === "shiro.tenshu")!).z).toBeLessThan(0.5);
+  });
+});

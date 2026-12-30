@@ -24,6 +24,9 @@ TILES = "roof-tile"
 SLATES = "roof-slate"
 PLASTER = "lime-plaster"
 THATCH = "thatch"
+KAWARA = "kawara"
+SHIKKUI = "shikkui"
+ISHIGAKI = "ishigaki"
 
 WHITE = (1.0, 1.0, 1.0)
 # Multipliers on the shared maps.
@@ -108,6 +111,24 @@ class Pieces:
         d = axis.cross(w).normalized() * depth / 2
         ring = [-w - d, w - d, w + d, -w + d]
         self.hull([tuple(a + r) for r in ring], [tuple(b + r) for r in ring], color)
+
+    def sheet(self, points, uvs, color=WHITE, up=True):
+        """A grid of quads through rows of MV points with given (metres) UVs, facing up or down."""
+        verts = [[self.bm.verts.new(blender(*p)) for p in row] for row in points]
+        for i in range(len(points) - 1):
+            for j in range(len(points[0]) - 1):
+                corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+                ring = [verts[a][b] for a, b in corners]
+                if (ring[0].co - ring[2].co).length < 1e-5:
+                    continue
+                face = self.bm.faces.new(ring)
+                face.normal_update()
+                if (face.normal.z > 0) != up:
+                    face.normal_flip()
+                for loop in face.loops:
+                    a, b = corners[ring.index(loop.vert)]
+                    loop[self.uv].uv = (uvs[a][b][0] / TILE_METERS, uvs[a][b][1] / TILE_METERS)
+                    loop[self.color] = (*color, 1.0)
 
     def tube(self, x, z, rows, segments, color=WHITE, phase=0.0, squash=1.0, top=True, bottom=True):
         """A closed round (or polygonal) solid from (height, radius) rows, bottom up."""

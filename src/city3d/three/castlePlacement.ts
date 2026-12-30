@@ -16,7 +16,7 @@ import { fortFacilityPart } from "@/buildings/fortresses/fortFacilityManifest";
  * Where a castle's Blender-built parts stand (docs/plan/ce-meshless-fort-interior-facilities.md §7). Buildings are one
  * part each; towers and gates are stacked from a foot, storeys and a head, so they stand at any height; curtains are
  * swept along their line, bastions and bridges built to their plan. What has no part of its own (the buildings of the
- * Japanese, Islamic and Roman styles) stays in `rest`, which the castle kit draws.
+ * Islamic and Roman styles) stays in `rest`, which the castle kit draws.
  */
 export interface CastlePartPlacement {
   part: string;
@@ -30,6 +30,8 @@ export interface CastleCurtain {
   gates: readonly KitGate[];
   /** A gunpowder-age rampart: a cordon and gun embrasures for corbels and merlons. */
   rampart?: boolean;
+  /** A Japanese castle's dry-stone rampart and plastered wall (castleShiro.ts). */
+  shiro?: boolean;
   /** Its gates are plain openings, with no gatehouse to run into. */
   open?: boolean;
 }
@@ -40,8 +42,25 @@ export interface CastlePlacement {
   /** Footings deeper than a building part's own: the plan and how far down they run. */
   footings: { outline: readonly KitPoint[]; topMeters: number; depthMeters: number }[];
   bridges: KitBridge[];
+  /** The dry-stone bases under a Japanese castle's corner turrets. */
+  stoneBases: StoneBase[];
   rest: CastleKitInput;
 }
+
+/** A battered block of dry stone, square to `front`: its half side at the head, and its head and foot. */
+export interface StoneBase {
+  at: KitPoint;
+  front: KitPoint;
+  halfMeters: number;
+  baseMeters: number;
+  heightMeters: number;
+  skirtMeters: number;
+}
+
+const SHIRO = { yaguraHalf: 4, gateWidth: 4.5, gateWall: 5 };
+/** Row houses and storehouses stand side by side to fill a larger plan. */
+const REPEATED_PARTS = new Set(["shiro.nagaya", "shiro.kura"]);
+const REPEAT_FILL = 0.93;
 
 /** The drum and square towers' radius as modelled (assets-src/fort-facilities/works.py). */
 const TOWER = { radius: 4.4, foot: 2, footDepth: 12, storey: 2, head: 4 };
@@ -59,7 +78,7 @@ const TIMBER_GATES = {
 };
 /** The kit's watchtower carries its roof this far over its stated height. */
 const WATCH_ROOF_METERS = 1.3;
-const CURTAIN_BARRACKS = { module: 8, threeStoreys: 10 };
+const CURTAIN_BARRACKS = { threeStoreys: 10 };
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -148,8 +167,90 @@ function gateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
   ];
 }
 
+/** A turret gate: its stone passage as high as the wall, its gallery over that. */
+function shiroGateParts(gate: KitGate, inside: KitPoint): CastlePartPlacement[] {
+  const normal: KitPoint = [-Math.sin(gate.wallAngle), Math.cos(gate.wallAngle)],
+    out = away(inside, gate.at),
+    front: KitPoint = normal[0] * out[0] + normal[1] * out[1] < 0 ? [-normal[0], -normal[1]] : normal,
+    base = gate.baseMeters ?? 0,
+    width = gate.widthMeters / SHIRO.gateWidth;
+  return [
+    placed("shiro.gate-passage", gate.at, base, front, [width, gate.wallHeightMeters / SHIRO.gateWall, 1]),
+    placed("shiro.gate-yagura", gate.at, base + gate.wallHeightMeters, front, [width, 1, 1])
+  ];
+}
+
+/** A corner turret on its stone base, square to the wall it stands on and as high as that wall. */
+function shiroTower(
+  tower: KitTower,
+  input: CastleKitInput
+): { base: StoneBase; part: CastlePartPlacement } | undefined {
+  let best: { wall: KitWall; normal: KitPoint; distance: number } | undefined;
+  for (const wall of input.walls) {
+    const n = wall.line.length;
+    for (let i = 0; i < (wall.closed ? n : n - 1); i++) {
+      const a = wall.line[i],
+        b = wall.line[(i + 1) % n],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        square = dx * dx + dz * dz || 1,
+        t = Math.max(0, Math.min(1, ((tower.at[0] - a[0]) * dx + (tower.at[1] - a[1]) * dz) / square)),
+        distance = Math.hypot(a[0] + dx * t - tower.at[0], a[1] + dz * t - tower.at[1]);
+      // Of the two sides at a corner the longer sets the turret square.
+      if (best && distance > best.distance - 1e-6) continue;
+      const length = Math.sqrt(square),
+        out = away(input.inside, tower.at),
+        side = (-dz * out[0] + dx * out[1]) / length < 0 ? -1 : 1;
+      best = { wall, normal: [(-dz / length) * side, (dx / length) * side], distance };
+    }
+  }
+  if (!best) return undefined;
+  const base = tower.baseMeters ?? best.wall.baseMeters ?? 0,
+    height = best.wall.heightMeters,
+    scale = tower.radiusMeters / SHIRO.yaguraHalf;
+  return {
+    base: {
+      at: tower.at,
+      front: best.normal,
+      halfMeters: tower.radiusMeters,
+      baseMeters: base,
+      heightMeters: height,
+      skirtMeters: tower.skirtMeters ?? 0
+    },
+    part: placed("shiro.corner-yagura", tower.at, base + height, best.normal, [scale, Math.min(1.1, scale), scale])
+  };
+}
+
+const facing = (sides: readonly KitPoint[], score: (side: KitPoint) => number): KitPoint =>
+  sides.reduce((best, side) => (score(side) > score(best) ? side : best));
+
+/** Room before a door for its approach to count as open. */
+const DOOR_ROOM_METERS = 12;
+
+/** The side a free-standing building opens on: a long one of an oblong plan, any of a square one's; the one with the
+ * most room before its door, and of equals the one toward the castle's middle. */
+function openSide(building: KitBuilding, { buildings, inside }: CastleKitInput): KitPoint {
+  const { centre, length, depth, angle } = frame(building.outline),
+    front: KitPoint = [-Math.sin(angle), Math.cos(angle)],
+    side: KitPoint = [Math.cos(angle), Math.sin(angle)],
+    sides = Math.abs(length - depth) < 0.03 * length ? [front, side] : [front],
+    others = buildings.filter(b => b !== building).map(b => frame(b.outline).centre),
+    toward = away(centre, inside);
+  return facing(
+    sides.flatMap(([x, z]): KitPoint[] => [
+      [x, z],
+      [-x, -z]
+    ]),
+    ([x, z]) => {
+      const reach = depth / 2 + 4,
+        room = others.map(([ox, oz]) => Math.hypot(centre[0] + x * reach - ox, centre[1] + z * reach - oz));
+      return Math.min(DOOR_ROOM_METERS, ...room) + x * toward[0] + z * toward[1];
+    }
+  );
+}
+
 /** A building's part, or undefined where the kit's own solid must do. */
-function buildingParts(building: KitBuilding, inside: KitPoint): CastlePartPlacement[] | undefined {
+function buildingParts(building: KitBuilding, input: CastleKitInput): CastlePartPlacement[] | undefined {
   if (building.outline.length !== 4) return undefined;
   const styled = building.modelPart,
     id = styled ?? (building.kind === "timber-keep" ? undefined : building.fortFacilityId);
@@ -161,20 +262,31 @@ function buildingParts(building: KitBuilding, inside: KitPoint): CastlePartPlace
     size = fortFacilityPart(name)?.size;
   if (!size) return undefined;
   let front: KitPoint = [-Math.sin(angle), Math.cos(angle)];
-  if (styled) {
+  if (styled && !building.fortFacilityId) {
     // A fort's plan says which side its door is on; a style's building opens on the court, away from its curtain.
-    const [from, to] = building.highSide ? [building.highSide, centre] : [centre, inside];
-    if (front[0] * (to[0] - from[0]) + front[1] * (to[1] - from[1]) < 0) front = [-front[0], -front[1]];
+    front = building.highSide
+      ? facing(
+          [front, [-front[0], -front[1]]],
+          n => n[0] * (centre[0] - building.highSide![0]) + n[1] * (centre[1] - building.highSide![1])
+        )
+      : openSide(building, input);
   }
-  const count = range ? Math.max(1, Math.round(length / CURTAIN_BARRACKS.module)) : 1,
+  const repeated = REPEATED_PARTS.has(id),
+    fill = repeated ? REPEAT_FILL : 1,
+    count = range || repeated ? Math.max(1, Math.round(length / size[0])) : 1,
+    rows = repeated ? Math.max(1, Math.round(depth / size[2])) : 1,
     bay = length / count,
-    sx = bay / size[0],
-    sz = depth / size[2],
+    row = depth / rows,
+    sx = (bay / size[0]) * (count > 1 ? fill : 1),
+    sz = (row / size[2]) * (rows > 1 ? fill : 1),
     // A style's buildings shrink to fit a small court: their height follows their plan.
-    scale = [sx, styled ? Math.min(1.15, Math.sqrt(sx * sz)) : building.heightMeters / size[1], sz] as const;
-  return Array.from({ length: count }, (_, i) => {
-    const s = (i + 0.5) * bay - length / 2;
-    return placed(name, [centre[0] + Math.cos(angle) * s, centre[1] + Math.sin(angle) * s], base, front, scale);
+    scale = [sx, styled ? Math.min(1.15, Math.sqrt(sx * sz)) : building.heightMeters / size[1], sz] as const,
+    along: KitPoint = [Math.cos(angle), Math.sin(angle)];
+  return Array.from({ length: count * rows }, (_, i) => {
+    const s = ((i % count) + 0.5) * bay - length / 2,
+      d = (Math.floor(i / count) + 0.5) * row - depth / 2,
+      at: KitPoint = [centre[0] + along[0] * s - along[1] * d, centre[1] + along[1] * s + along[0] * d];
+    return placed(name, at, base, front, scale);
   });
 }
 
@@ -192,10 +304,13 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
       bastions: [],
       bridges: []
     };
-  const rampart = input.bastions.length > 0;
-  for (const wall of input.walls)
-    curtains.push({ wall, inside: input.inside, gates: input.gates, ...(rampart ? { rampart } : {}) });
-  for (const gate of input.gates) if (!gate.postern) parts.push(...gateParts(gate, input.inside));
+  const rampart = input.bastions.length > 0,
+    shiro = input.works === "shiro",
+    works = { ...(rampart ? { rampart } : {}), ...(shiro ? { shiro } : {}) },
+    gateOf = shiro ? shiroGateParts : gateParts,
+    stoneBases: StoneBase[] = [];
+  for (const wall of input.walls) curtains.push({ wall, inside: input.inside, gates: input.gates, ...works });
+  for (const gate of input.gates) if (!gate.postern) parts.push(...gateOf(gate, input.inside));
   for (const outwork of input.outworks) {
     const { wall, gates, centre } = outworkWorks(outwork),
       baseMeters = outwork.baseMeters ?? 0,
@@ -205,13 +320,19 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
       wall: { ...wall, baseMeters },
       inside: centre,
       gates: raised,
-      ...(ravelin ? { rampart: true, open: true } : {})
+      ...(ravelin ? { rampart: true, open: true } : shiro ? { shiro } : {})
     });
-    if (!ravelin && raised[1]) parts.push(...gateParts(raised[1], centre));
+    if (!ravelin && raised[1]) parts.push(...gateOf(raised[1], centre));
   }
-  for (const tower of input.towers) parts.push(...towerParts(tower, input.inside));
+  for (const tower of input.towers) {
+    const turret = shiro ? shiroTower(tower, input) : undefined;
+    if (turret) {
+      stoneBases.push(turret.base);
+      parts.push(turret.part);
+    } else parts.push(...towerParts(tower, input.inside));
+  }
   for (const building of input.buildings) {
-    const own = buildingParts(building, input.inside);
+    const own = buildingParts(building, input);
     if (!own) {
       rest.buildings.push(building);
       continue;
@@ -239,5 +360,5 @@ export function placeCastle(input: CastleKitInput): CastlePlacement {
         ])
       );
   }
-  return { parts, curtains, footings, bridges, rest };
+  return { parts, curtains, footings, bridges, stoneBases, rest };
 }

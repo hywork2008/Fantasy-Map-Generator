@@ -11,6 +11,9 @@ export const RUBBLE = "high-medieval-rubble";
 export const TIMBER = "timber";
 export const EARTH = "lime-plaster";
 export const PALISADE = "palisade-log";
+export const DRY_STONE = "ishigaki";
+export const WHITEWASH = "shikkui";
+export const PANTILES = "kawara";
 /** Trodden earth, from the plaster map. */
 export const EARTH_TINT = [0.5, 0.42, 0.29] as const;
 

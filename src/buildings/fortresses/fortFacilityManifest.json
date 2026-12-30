@@ -85,6 +85,69 @@
           "sha256": "7e49484256a306a7e3492a64c54e94b942888f0d3ff33542b31c62efcc2195f5"
         }
       }
+    },
+    "kawara": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/kawara-color.ktx2",
+          "bytes": 182396,
+          "sha256": "903c9cde0f81aa3feebbd13bdde137fe5271a4c4a1b415acca0eaca591d4df7e"
+        },
+        "orm": {
+          "file": "textures/kawara-orm.ktx2",
+          "bytes": 205322,
+          "sha256": "ba32114403666cfeb670556cfc1ac8d9c966af038f444aab60c4e168346c57d2"
+        },
+        "normal": {
+          "file": "textures/kawara-normal.ktx2",
+          "bytes": 814662,
+          "sha256": "f6a9b7b349b160a772a28ae0e22bc11d5311d1c7c8f41bfb80e261bb7d813250"
+        }
+      }
+    },
+    "shikkui": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/shikkui-color.ktx2",
+          "bytes": 42014,
+          "sha256": "4ac1eae7d7111f143f056c59d2bb470610c37f38cfc7ab40f57c18f8a5f47bfb"
+        },
+        "orm": {
+          "file": "textures/shikkui-orm.ktx2",
+          "bytes": 52154,
+          "sha256": "6e7e69350768e60c609893e6778418d22338be1ced23c84af05057af1d3d7ee7"
+        },
+        "normal": {
+          "file": "textures/shikkui-normal.ktx2",
+          "bytes": 92516,
+          "sha256": "32ae62b1042afe541ff0f3bd324efa7e2f7a0d5d0aef0a14cf255140b57fa0da"
+        }
+      }
+    },
+    "ishigaki": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/ishigaki-color.ktx2",
+          "bytes": 198157,
+          "sha256": "5708129149f92b64c0c9dbf602e252d5b9b2828f02a7986ea34046084e68fcaa"
+        },
+        "orm": {
+          "file": "textures/ishigaki-orm.ktx2",
+          "bytes": 181163,
+          "sha256": "9e5d3456b8cc2afba46c088e2e0659741677576a48b34e651677a20495e6e1c5"
+        },
+        "normal": {
+          "file": "textures/ishigaki-normal.ktx2",
+          "bytes": 1187932,
+          "sha256": "49bd024c3a2db30f330256cf5b6c66cfb0dc5e4c499de66905a8c7bafbfd80fb"
+        }
+      }
     }
   },
   "parts": [
@@ -3142,6 +3205,1255 @@
       "seed": 1,
       "bytes": 114092,
       "sha256": "3f33fc113b55102c234ca1a6b5bbf2158c0da34a99c3a9cdcdfe7e38a65c1e3e"
+    },
+    {
+      "id": "shiro.bansho",
+      "file": "shiro.bansho.glb",
+      "size": [
+        5,
+        4.7,
+        5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1948,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.bansho.lod0.ishigaki",
+              "triangles": 32
+            },
+            "kawara": {
+              "node": "shiro.bansho.lod0.kawara",
+              "triangles": 640
+            },
+            "shikkui": {
+              "node": "shiro.bansho.lod0.shikkui",
+              "triangles": 716
+            },
+            "timber": {
+              "node": "shiro.bansho.lod0.timber",
+              "triangles": 560
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 696,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.bansho.lod1.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.bansho.lod1.kawara",
+              "triangles": 272
+            },
+            "shikkui": {
+              "node": "shiro.bansho.lod1.shikkui",
+              "triangles": 172
+            },
+            "timber": {
+              "node": "shiro.bansho.lod1.timber",
+              "triangles": 240
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 204,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.bansho.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.bansho.lod2.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "shiro.bansho.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "shiro.bansho.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.88,
+          -2,
+          -2.68
+        ],
+        "max": [
+          2.88,
+          5.4,
+          2.58
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 147244,
+      "sha256": "b62f0a291e43ecea1e04aa8418599a5d0128c68d2dd56e86d14fc1d35399f7df"
+    },
+    {
+      "id": "shiro.corner-yagura",
+      "file": "shiro.corner-yagura.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4528,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.corner-yagura.lod0.kawara",
+              "triangles": 1164
+            },
+            "lime-plaster": {
+              "node": "shiro.corner-yagura.lod0.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.corner-yagura.lod0.shikkui",
+              "triangles": 2336
+            },
+            "timber": {
+              "node": "shiro.corner-yagura.lod0.timber",
+              "triangles": 820
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1096,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.corner-yagura.lod1.kawara",
+              "triangles": 484
+            },
+            "shikkui": {
+              "node": "shiro.corner-yagura.lod1.shikkui",
+              "triangles": 384
+            },
+            "timber": {
+              "node": "shiro.corner-yagura.lod1.timber",
+              "triangles": 228
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 376,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.corner-yagura.lod2.kawara",
+              "triangles": 100
+            },
+            "shikkui": {
+              "node": "shiro.corner-yagura.lod2.shikkui",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "shiro.corner-yagura.lod2.timber",
+              "triangles": 228
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.93,
+          -0.3,
+          -4.93
+        ],
+        "max": [
+          4.93,
+          10.669,
+          4.93
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 277000,
+      "sha256": "2397aed537f9613f11088bec2429e56b6057478f772a2ae6096cebc6533dfd90"
+    },
+    {
+      "id": "shiro.gate-passage",
+      "file": "shiro.gate-passage.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 856,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.gate-passage.lod0.ishigaki",
+              "triangles": 472
+            },
+            "timber": {
+              "node": "shiro.gate-passage.lod0.timber",
+              "triangles": 384
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 284,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.gate-passage.lod1.ishigaki",
+              "triangles": 132
+            },
+            "timber": {
+              "node": "shiro.gate-passage.lod1.timber",
+              "triangles": 152
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.gate-passage.lod2.ishigaki",
+              "triangles": 60
+            },
+            "timber": {
+              "node": "shiro.gate-passage.lod2.timber",
+              "triangles": 120
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.6,
+          -6,
+          -2.7
+        ],
+        "max": [
+          5.6,
+          5,
+          3.335
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 56488,
+      "sha256": "14805f5b787b1cf2481afaf513b8da9c64b0763688aef6726d012d27a4aef2d0"
+    },
+    {
+      "id": "shiro.gate-yagura",
+      "file": "shiro.gate-yagura.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3032,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.gate-yagura.lod0.kawara",
+              "triangles": 648
+            },
+            "lime-plaster": {
+              "node": "shiro.gate-yagura.lod0.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.gate-yagura.lod0.shikkui",
+              "triangles": 1376
+            },
+            "timber": {
+              "node": "shiro.gate-yagura.lod0.timber",
+              "triangles": 800
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 888,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.gate-yagura.lod1.kawara",
+              "triangles": 272
+            },
+            "lime-plaster": {
+              "node": "shiro.gate-yagura.lod1.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.gate-yagura.lod1.shikkui",
+              "triangles": 196
+            },
+            "timber": {
+              "node": "shiro.gate-yagura.lod1.timber",
+              "triangles": 212
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 276,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.gate-yagura.lod2.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "shiro.gate-yagura.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "shiro.gate-yagura.lod2.timber",
+              "triangles": 168
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -6.78,
+          -0.18,
+          -3.63
+        ],
+        "max": [
+          6.78,
+          7.569,
+          3.63
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 186076,
+      "sha256": "f541442bb8e5a5d4ab6734207628bbe436908d61b961a41e69089e78e623e45c"
+    },
+    {
+      "id": "shiro.goten",
+      "file": "shiro.goten.glb",
+      "size": [
+        18,
+        9,
+        12
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5944,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.goten.lod0.ishigaki",
+              "triangles": 116
+            },
+            "kawara": {
+              "node": "shiro.goten.lod0.kawara",
+              "triangles": 712
+            },
+            "shikkui": {
+              "node": "shiro.goten.lod0.shikkui",
+              "triangles": 820
+            },
+            "timber": {
+              "node": "shiro.goten.lod0.timber",
+              "triangles": 4296
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1912,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.goten.lod1.ishigaki",
+              "triangles": 44
+            },
+            "kawara": {
+              "node": "shiro.goten.lod1.kawara",
+              "triangles": 308
+            },
+            "shikkui": {
+              "node": "shiro.goten.lod1.shikkui",
+              "triangles": 284
+            },
+            "timber": {
+              "node": "shiro.goten.lod1.timber",
+              "triangles": 1276
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 448,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.goten.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.goten.lod2.kawara",
+              "triangles": 84
+            },
+            "shikkui": {
+              "node": "shiro.goten.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "shiro.goten.lod2.timber",
+              "triangles": 324
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -9.48,
+          -2,
+          -6.48
+        ],
+        "max": [
+          9.48,
+          9.7,
+          6.55
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 345028,
+      "sha256": "d26770fd03800c5a9bf1eb5435685853922c2c291560cd0fa53da8b21c73241d"
+    },
+    {
+      "id": "shiro.kura",
+      "file": "shiro.kura.glb",
+      "size": [
+        6,
+        6,
+        4.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2040,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.kura.lod0.ishigaki",
+              "triangles": 44
+            },
+            "kawara": {
+              "node": "shiro.kura.lod0.kawara",
+              "triangles": 72
+            },
+            "shikkui": {
+              "node": "shiro.kura.lod0.shikkui",
+              "triangles": 1764
+            },
+            "timber": {
+              "node": "shiro.kura.lod0.timber",
+              "triangles": 160
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 372,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.kura.lod1.ishigaki",
+              "triangles": 32
+            },
+            "kawara": {
+              "node": "shiro.kura.lod1.kawara",
+              "triangles": 56
+            },
+            "shikkui": {
+              "node": "shiro.kura.lod1.shikkui",
+              "triangles": 176
+            },
+            "timber": {
+              "node": "shiro.kura.lod1.timber",
+              "triangles": 108
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 200,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.kura.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.kura.lod2.kawara",
+              "triangles": 56
+            },
+            "shikkui": {
+              "node": "shiro.kura.lod2.shikkui",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "shiro.kura.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.41,
+          -2,
+          -2.6
+        ],
+        "max": [
+          3.41,
+          6.58,
+          2.75
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 130528,
+      "sha256": "b9187dc19f9f04d9208e24e5b88a361af12390ef2510ef50fa96ab010eb2ff08"
+    },
+    {
+      "id": "shiro.loophole-slot",
+      "file": "shiro.loophole-slot.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 24,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-slot.lod0.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "shiro.loophole-slot.lod0.timber",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 24,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-slot.lod1.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "shiro.loophole-slot.lod1.timber",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "timber": {
+              "node": "shiro.loophole-slot.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.126,
+          -0.244,
+          -0.05
+        ],
+        "max": [
+          0.126,
+          0.624,
+          0.018
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 5788,
+      "sha256": "88fbc3003910af5e78493f79500880641d889a92fc7111c0d36811acce979ec3"
+    },
+    {
+      "id": "shiro.loophole-square",
+      "file": "shiro.loophole-square.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 24,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-square.lod0.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "shiro.loophole-square.lod0.timber",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 24,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-square.lod1.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "shiro.loophole-square.lod1.timber",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "timber": {
+              "node": "shiro.loophole-square.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.196,
+          -0.056,
+          -0.05
+        ],
+        "max": [
+          0.196,
+          0.336,
+          0.018
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 5800,
+      "sha256": "60d57cfa6f3ab6b6913aa66b3c1aba51154d854e5744fba49f7e8ceea63c6a45"
+    },
+    {
+      "id": "shiro.loophole-triangle",
+      "file": "shiro.loophole-triangle.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 16,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-triangle.lod0.shikkui",
+              "triangles": 8
+            },
+            "timber": {
+              "node": "shiro.loophole-triangle.lod0.timber",
+              "triangles": 8
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 16,
+          "meshes": {
+            "shikkui": {
+              "node": "shiro.loophole-triangle.lod1.shikkui",
+              "triangles": 8
+            },
+            "timber": {
+              "node": "shiro.loophole-triangle.lod1.timber",
+              "triangles": 8
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 8,
+          "meshes": {
+            "timber": {
+              "node": "shiro.loophole-triangle.lod2.timber",
+              "triangles": 8
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.28,
+          -0.045,
+          -0.05
+        ],
+        "max": [
+          0.28,
+          0.431,
+          0.018
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 5764,
+      "sha256": "efe5556bc0f6e920174fa4de9cc9d585fd438afcbc1ef5749a1ec97a297bbe81"
+    },
+    {
+      "id": "shiro.nagaya",
+      "file": "shiro.nagaya.glb",
+      "size": [
+        18,
+        6,
+        6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3582,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.nagaya.lod0.ishigaki",
+              "triangles": 128
+            },
+            "kawara": {
+              "node": "shiro.nagaya.lod0.kawara",
+              "triangles": 692
+            },
+            "shikkui": {
+              "node": "shiro.nagaya.lod0.shikkui",
+              "triangles": 1546
+            },
+            "timber": {
+              "node": "shiro.nagaya.lod0.timber",
+              "triangles": 1216
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1092,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.nagaya.lod1.ishigaki",
+              "triangles": 104
+            },
+            "kawara": {
+              "node": "shiro.nagaya.lod1.kawara",
+              "triangles": 276
+            },
+            "shikkui": {
+              "node": "shiro.nagaya.lod1.shikkui",
+              "triangles": 216
+            },
+            "timber": {
+              "node": "shiro.nagaya.lod1.timber",
+              "triangles": 496
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 336,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.nagaya.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.nagaya.lod2.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "shiro.nagaya.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "shiro.nagaya.lod2.timber",
+              "triangles": 216
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -9.58,
+          -2,
+          -3.53
+        ],
+        "max": [
+          9.58,
+          6.6,
+          3.7
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 223264,
+      "sha256": "c0d6bd5e2b6770776ef369094f9085281fbe23a79931834b841db259f99ccc0a"
+    },
+    {
+      "id": "shiro.small-tenshu",
+      "file": "shiro.small-tenshu.glb",
+      "size": [
+        9,
+        19,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8040,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.small-tenshu.lod0.ishigaki",
+              "triangles": 992
+            },
+            "kawara": {
+              "node": "shiro.small-tenshu.lod0.kawara",
+              "triangles": 1744
+            },
+            "lime-plaster": {
+              "node": "shiro.small-tenshu.lod0.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.small-tenshu.lod0.shikkui",
+              "triangles": 3420
+            },
+            "timber": {
+              "node": "shiro.small-tenshu.lod0.timber",
+              "triangles": 1676
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2432,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.small-tenshu.lod1.ishigaki",
+              "triangles": 248
+            },
+            "kawara": {
+              "node": "shiro.small-tenshu.lod1.kawara",
+              "triangles": 736
+            },
+            "lime-plaster": {
+              "node": "shiro.small-tenshu.lod1.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.small-tenshu.lod1.shikkui",
+              "triangles": 636
+            },
+            "timber": {
+              "node": "shiro.small-tenshu.lod1.timber",
+              "triangles": 604
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 852,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.small-tenshu.lod2.ishigaki",
+              "triangles": 36
+            },
+            "kawara": {
+              "node": "shiro.small-tenshu.lod2.kawara",
+              "triangles": 128
+            },
+            "shikkui": {
+              "node": "shiro.small-tenshu.lod2.shikkui",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "shiro.small-tenshu.lod2.timber",
+              "triangles": 604
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -6.25,
+          -2,
+          -6.25
+        ],
+        "max": [
+          6.25,
+          20.279,
+          6.25
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 473020,
+      "sha256": "e04381147538fe0bd8abe0cc2038a4fa663ae4f10dd08c327c1580fbd7cc971e"
+    },
+    {
+      "id": "shiro.tamon-yagura",
+      "file": "shiro.tamon-yagura.glb",
+      "size": [
+        20,
+        6.4,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3576,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tamon-yagura.lod0.ishigaki",
+              "triangles": 128
+            },
+            "kawara": {
+              "node": "shiro.tamon-yagura.lod0.kawara",
+              "triangles": 688
+            },
+            "shikkui": {
+              "node": "shiro.tamon-yagura.lod0.shikkui",
+              "triangles": 1732
+            },
+            "timber": {
+              "node": "shiro.tamon-yagura.lod0.timber",
+              "triangles": 1028
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 944,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tamon-yagura.lod1.ishigaki",
+              "triangles": 72
+            },
+            "kawara": {
+              "node": "shiro.tamon-yagura.lod1.kawara",
+              "triangles": 272
+            },
+            "shikkui": {
+              "node": "shiro.tamon-yagura.lod1.shikkui",
+              "triangles": 196
+            },
+            "timber": {
+              "node": "shiro.tamon-yagura.lod1.timber",
+              "triangles": 404
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 348,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tamon-yagura.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "shiro.tamon-yagura.lod2.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "shiro.tamon-yagura.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "shiro.tamon-yagura.lod2.timber",
+              "triangles": 228
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -10.53,
+          -2,
+          -2.68
+        ],
+        "max": [
+          10.53,
+          6.7,
+          2.68
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 216332,
+      "sha256": "653efe10d2ebb773a89dddaae853ad023149b7f393c9aca0ab3cefcc5546209e"
+    },
+    {
+      "id": "shiro.tenshu",
+      "file": "shiro.tenshu.glb",
+      "size": [
+        16,
+        33,
+        16
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 21370,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tenshu.lod0.ishigaki",
+              "triangles": 2276
+            },
+            "kawara": {
+              "node": "shiro.tenshu.lod0.kawara",
+              "triangles": 3624
+            },
+            "lime-plaster": {
+              "node": "shiro.tenshu.lod0.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.tenshu.lod0.shikkui",
+              "triangles": 8638
+            },
+            "timber": {
+              "node": "shiro.tenshu.lod0.timber",
+              "triangles": 6624
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 5848,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tenshu.lod1.ishigaki",
+              "triangles": 404
+            },
+            "kawara": {
+              "node": "shiro.tenshu.lod1.kawara",
+              "triangles": 1560
+            },
+            "lime-plaster": {
+              "node": "shiro.tenshu.lod1.lime-plaster",
+              "triangles": 208
+            },
+            "shikkui": {
+              "node": "shiro.tenshu.lod1.shikkui",
+              "triangles": 1732
+            },
+            "timber": {
+              "node": "shiro.tenshu.lod1.timber",
+              "triangles": 1944
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 1772,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.tenshu.lod2.ishigaki",
+              "triangles": 36
+            },
+            "kawara": {
+              "node": "shiro.tenshu.lod2.kawara",
+              "triangles": 272
+            },
+            "shikkui": {
+              "node": "shiro.tenshu.lod2.shikkui",
+              "triangles": 172
+            },
+            "timber": {
+              "node": "shiro.tenshu.lod2.timber",
+              "triangles": 1292
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -10.75,
+          -2,
+          -10.75
+        ],
+        "max": [
+          10.75,
+          33.669,
+          11.08
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 1134592,
+      "sha256": "c74946857e96279e66024082da90fa05dfe00ebcb8719afc9de1aef0b7c4df0b"
+    },
+    {
+      "id": "shiro.well",
+      "file": "shiro.well.glb",
+      "size": [
+        5,
+        4.5,
+        5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1442,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.well.lod0.kawara",
+              "triangles": 12
+            },
+            "masonry": {
+              "node": "shiro.well.lod0.masonry",
+              "triangles": 694
+            },
+            "timber": {
+              "node": "shiro.well.lod0.timber",
+              "triangles": 736
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 640,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.well.lod1.kawara",
+              "triangles": 6
+            },
+            "masonry": {
+              "node": "shiro.well.lod1.masonry",
+              "triangles": 294
+            },
+            "timber": {
+              "node": "shiro.well.lod1.timber",
+              "triangles": 340
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 252,
+          "meshes": {
+            "kawara": {
+              "node": "shiro.well.lod2.kawara",
+              "triangles": 6
+            },
+            "masonry": {
+              "node": "shiro.well.lod2.masonry",
+              "triangles": 150
+            },
+            "timber": {
+              "node": "shiro.well.lod2.timber",
+              "triangles": 96
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.45,
+          -2,
+          -2.45
+        ],
+        "max": [
+          2.45,
+          4.4,
+          2.45
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 113940,
+      "sha256": "ce33a6a26356bac47ea558db18042c5a272850b1d74796570caf9bc8ffa47ab7"
+    },
+    {
+      "id": "shiro.yashiro",
+      "file": "shiro.yashiro.glb",
+      "size": [
+        12,
+        6.5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1238,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.yashiro.lod0.ishigaki",
+              "triangles": 316
+            },
+            "shikkui": {
+              "node": "shiro.yashiro.lod0.shikkui",
+              "triangles": 20
+            },
+            "thatch": {
+              "node": "shiro.yashiro.lod0.thatch",
+              "triangles": 50
+            },
+            "timber": {
+              "node": "shiro.yashiro.lod0.timber",
+              "triangles": 852
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 888,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.yashiro.lod1.ishigaki",
+              "triangles": 292
+            },
+            "shikkui": {
+              "node": "shiro.yashiro.lod1.shikkui",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "shiro.yashiro.lod1.thatch",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "shiro.yashiro.lod1.timber",
+              "triangles": 568
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 780,
+          "meshes": {
+            "ishigaki": {
+              "node": "shiro.yashiro.lod2.ishigaki",
+              "triangles": 276
+            },
+            "shikkui": {
+              "node": "shiro.yashiro.lod2.shikkui",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "shiro.yashiro.lod2.thatch",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "shiro.yashiro.lod2.timber",
+              "triangles": 476
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.75,
+          -2,
+          -3.05
+        ],
+        "max": [
+          5,
+          6.628,
+          2.746
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 138524,
+      "sha256": "2cee2daa2eb94f4ed954c4b17eb01ba9bbdf783f01bf0b3c3a6758c2173762b6"
     }
   ]
 }

@@ -4,7 +4,8 @@ import { type CastleKitInput, createCastleAssembly } from "@/buildings/fortresse
 import { addBastion } from "./castleBastions";
 import { castleCurtainGeometry } from "./castleCurtain";
 import { type CastlePartPlacement, placeCastle } from "./castlePlacement";
-import { addCastleBridge, RUBBLE } from "./castleSolids";
+import { addStoneBase } from "./castleShiro";
+import { addCastleBridge, DRY_STONE, RUBBLE } from "./castleSolids";
 import { type LoadedCastlePart, loadCastlePart, loadedCastlePart } from "./fortFacilityAssets";
 import {
   fortificationPartsAvailable,
@@ -24,9 +25,10 @@ export function createCastle(input: CastleKitInput, onPartsLoaded?: () => void):
     { solids, loops } = castleCurtainGeometry(plan.curtains, input.towers, input.bastions),
     placements = [...plan.parts, ...loops];
   for (const bastion of input.bastions) addBastion(solids, placements, bastion);
+  for (const base of plan.stoneBases) addStoneBase(solids, base);
   for (const bridge of plan.bridges) addCastleBridge(solids, bridge);
   for (const { outline, topMeters, depthMeters } of plan.footings)
-    solids.prism(RUBBLE, outline, topMeters - depthMeters, topMeters);
+    solids.prism(input.works === "shiro" ? DRY_STONE : RUBBLE, outline, topMeters - depthMeters, topMeters);
   if (!placements.length && !solids.byMaterial.size) return createCastleAssembly(input);
   const partIds = [...new Set(placements.map(p => p.part))],
     materialIds = [...solids.byMaterial.keys()],
