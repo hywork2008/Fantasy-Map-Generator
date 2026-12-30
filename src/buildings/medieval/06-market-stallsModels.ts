@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import breadHigh from "@/buildings/blender/models/market-bread-stall.high.json";
 import breadLow from "@/buildings/blender/models/market-bread-stall.low.json";
+import clothHigh from "@/buildings/blender/models/market-goods-booth.high.json";
+import clothLow from "@/buildings/blender/models/market-goods-booth.low.json";
 import grainHigh from "@/buildings/blender/models/market-grain-table.high.json";
 import grainLow from "@/buildings/blender/models/market-grain-table.low.json";
 import produceHigh from "@/buildings/blender/models/market-produce-stall.high.json";
@@ -198,6 +200,27 @@ registerHighVariants(models, {
       tint: MARKET_CLOTH_COLORS[isMarketPalette(palette) ? palette : "ochre"]
     });
   };
+}
+
+// The Blender-built cloth booth (assets-src/models/marketcloth.py, docs/plan/mv-blender-models.md §31): a ridged, striped
+// cover over a trestle board of folded cloths, an opened length with the measuring rod, hung lengths, rolled cloths and
+// a chest behind. Low and High share one pitch, one height and one look.
+{
+  const booth = models.find(model => model.id === "market-goods-booth")!;
+  const family = "medieval.market-goods-booth";
+  booth.variants = [
+    ...(booth.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.6", "blender"),
+      family,
+      author: "Claude Opus 5.6",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? clothLow : clothHigh) as unknown as BlenderModelData)
+    }))
+  ];
 }
 
 for (const model of models)

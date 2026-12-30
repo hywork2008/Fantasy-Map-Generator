@@ -9,13 +9,14 @@ Designed from the record, not from any other MV model:
 - The arcade's size and mouldings are a modest parish version of the type, not a measured building.
 
 CE gives this model a plot of 2.5 x 2.0 m in the churchyard (cultureCemeteryLayout.ts), so it is one bay at life size,
-where the earlier 6 x 5.6 m walk was squeezed to fit. The walk opens to +z.
+where the earlier 6 x 5.6 m walk was squeezed to fit. CE sets it against the wall on the +z side of the yard, so the walk
+opens to -z, on the graves, with its back to the wall; the parts below are laid out facing +z and turned round at the end.
 """
 
 import random
 
 from kit import box, finish, log, prism_z, slab
-from masonry import arch_band, arch_wall, chamfered_square, ngon, sharp, stack
+from masonry import arch_band, arch_wall, chamfered_square, ngon, sharp, stack, turn
 
 MODEL_ID = "cemetery.mourning_cloister"
 SEED = 44
@@ -149,6 +150,8 @@ def build():
             c["bevel"] = False
             add(c)
     add(sharp(box("ridge", (-HX, RIDGE_Y + 0.06, -0.09), (HX, RIDGE_Y + 0.17, 0.09), RIDGE)))
+    for obj in objects:
+        turn(obj, 180)
     finish(objects, max_edge=0.6, bevel_width=0.008)
     from common import bake_ambient_occlusion, paint_of
     bake_ambient_occlusion(objects, rays=64, distance=AO_DISTANCE)

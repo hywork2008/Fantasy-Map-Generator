@@ -85,8 +85,8 @@ describe("market stall placement", () => {
   );
 
   it("uses the larger High footprint when changing quality and preserves the previous tier on rejection", () => {
-    // The goods booth is the stall whose High tier is wider than its Low one (the Blender produce stall keeps one size).
-    const modelId = "market-goods-booth";
+    // The ale brewhouse is wider at High than at Low; the market stalls keep one size at both.
+    const modelId = "ale-brewhouse";
     const draft = {
       id: "first",
       modelId,

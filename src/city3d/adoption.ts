@@ -384,6 +384,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.market-goods-booth": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.market-goods-booth@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built cloth booth: striped ridged cover, folded and rolled cloths, an opened length with the measuring rod; Low and High share one 4.6 x 3.5 m pitch and look (docs/plan/mv-blender-models.md §31)"
+      }
+    ])
+  ),
   "medieval.market-cross-canopied": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,

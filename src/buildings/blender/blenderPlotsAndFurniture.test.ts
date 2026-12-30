@@ -96,6 +96,19 @@ const specs: Spec[] = [
     ]
   },
   {
+    id: "market-goods-booth",
+    family: "medieval.market-goods-booth",
+    levels: LEVELS,
+    plan: [-2.3, -1.75, 2.3, 1.75],
+    height: 3,
+    triangles: { low: 1500, high: 4000 },
+    // The merchant's place between the board and the hung cloths.
+    ways: [0.3, 0.95].map((y): [Vec, Vec] => [
+      [-2.2, y, 0.05],
+      [2.2, y, 0.05]
+    ])
+  },
+  {
     id: "market-cross-canopied",
     family: "medieval.market-cross-canopied",
     levels: LEVELS,
@@ -120,12 +133,13 @@ const specs: Spec[] = [
     plan: [-1.25, -1, 1.25, 1],
     height: 4.6,
     triangles: { default: 5000 },
-    // In through the east arch and along the walk.
+    // In through one arch and along the walk.
     ways: [
-      ...passage(0.6, 0.35, 1.05, -0.2, 0.3),
+      // From the graves (-z): CE sets the bay with its back to the wall on the +z side of the yard.
+      ...passage(-0.6, 0.35, -1.05, 0.2, 0.3),
       [
-        [-1.3, 1.2, 0.2],
-        [1.3, 1.2, 0.2]
+        [-1.3, 1.2, -0.2],
+        [1.3, 1.2, -0.2]
       ]
     ]
   }

@@ -273,15 +273,15 @@
   "groundY": -1.2665986315330002e-10
  },
  "market-goods-booth:high": {
-  "halfX": 2.315000057220459,
-  "halfZ": 1.7586124539375305,
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
   "centerX": 0,
-  "centerZ": 0.0057176947593688965,
-  "groundY": -2.98023217215615e-10
+  "centerZ": 0,
+  "groundY": 0
  },
  "market-goods-booth:low": {
-  "halfX": 2.200000047683716,
-  "halfZ": 1.7708911917762178,
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
   "centerX": 0,
   "centerZ": 0,
   "groundY": 0

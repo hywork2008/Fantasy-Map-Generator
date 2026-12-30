@@ -5,9 +5,9 @@ import type { InteractionState } from "@/city-editor/state/editorSession";
 import type { CityDocument } from "@/city-editor/types/document";
 import { buildBuildingControls } from "./buildingControls";
 
-it("selects market tiers for the placement preview and restores the edited stall's tier", () => {
+it("selects model tiers for the placement preview and restores the edited building's tier", () => {
   const interaction = {
-    buildingModelId: "market-goods-booth",
+    buildingModelId: "ale-brewhouse",
     buildingQuality: "low",
     buildingHoverPoint: [0, 0],
     buildingFacingDegrees: 0,
@@ -19,7 +19,7 @@ it("selects market tiers for the placement preview and restores the edited stall
   const controls = buildBuildingControls(scope, interaction, () => {});
   root.append(controls.controls);
   try {
-    interaction.buildingModelId = "market-goods-booth";
+    interaction.buildingModelId = "ale-brewhouse";
     controls.syncFromInteraction();
     const selects = controls.controls.querySelectorAll("select");
     const quality = selects[2];
