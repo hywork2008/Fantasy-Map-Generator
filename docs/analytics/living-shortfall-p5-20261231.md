@@ -111,6 +111,7 @@
 | この計測（2年続けて-30%） | -30%・-30% | 町の人の約0.6〜0.8% |
 
 - 史料は、[DeWitte & Slavin 2013](https://sharondewitte.wordpress.com/wp-content/uploads/2014/03/dewitte-and-slavin-2013-between-famine-and-death.pdf)、[フランドルの大飢饉の論文](https://repository.uantwerpen.be/docman/irua/cce274/153929_2020_01_01.pdf)、[harvest-weather-variability.md](../plan/harvest-weather-variability.md) の凶作の表。どれも検索の要約か前の記録で、本文は読んでいない。
+- 訂正（2026-12-31）: 本文を読むと、イーペルの死者は約10%でなく、ブルッヘと合わせて人口の5〜10%だった。読めた史料の一覧と、農村を入れた計測は [great-famine-20261231.md](great-famine-20261231.md)。
 - 史料の不作のほうが重く、この計測には農村の死者が入っていないので、そのままは比べられない。それでも10倍以上違う。
 - 理由とみられるもの: P3 は、普通の不作の年（賃金が1割下がると死亡が数%増える）に合わせた。飢えきった町の飢えの死は年8%までで（`FAMINE_RATE_SCALE` 0.08）、しかも不足の2乗で効くので、ひどい飢饉でも大きくならない。
 - 輪（P5）を強めて合わせるべきではない。輪は、続く不作でも死者を4〜5%しか動かさない。

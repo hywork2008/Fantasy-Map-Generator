@@ -17,6 +17,7 @@ import { getSanitationDemographicMultipliers } from "./frontierGovernance";
 import { flushFuneralDemand, processFuneralDeaths } from "./funeralRites";
 import { applyWoundedReturn, isManpowerSimEnabled, scaleLandMilitary } from "./manpower";
 import { recordDeaths } from "./populationLossTracker";
+import { type RuralVitalReason, ruralVitalObserver } from "./ruralVitalObserver";
 import { getCellSubsistenceCapacity } from "./subsistenceCapacity";
 import { type TownVitalReason, townVitalObserver } from "./townVitalObserver";
 
@@ -152,6 +153,9 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       // nor natural increase (reproduction). Population remains static until disrupted by war.
       continue;
     }
+    const observeRural = (reason: RuralVitalReason, points: number) => {
+      if (ruralVitalObserver && points > 0) ruralVitalObserver(i, reason, points * populationRate);
+    };
     const capacity = getCellSubsistenceCapacity(pack.cells, i);
     let children = pack.cells.children[i];
     let maleAdults = pack.cells.maleAdults[i];
@@ -172,6 +176,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const childDeaths = children * (effectiveChildMortalityRate / CHILD_COHORT_YEARS) * deltaYears;
     addLoss(naturalPts, stateId, elderDeaths + childDeaths);
     processFuneralDeaths(i, (elderDeaths + childDeaths) * populationRate);
+    observeRural("age", elderDeaths);
+    observeRural("childhood", childDeaths);
 
     children = Math.max(0, children - childrenToAdults - childDeaths);
     maleAdults = Math.max(0, maleAdults + childrenToAdults / 2 - adultsToEldersMale);
@@ -183,13 +189,15 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     const roomForGrowth = capacity > 0 ? Math.max(-0.5, 1 - currentTotal / capacity) : 0;
 
     if (roomForGrowth >= 0) {
-      children += replacementAwareBirths({
+      const births = replacementAwareBirths({
         femaleAdults,
         baseGrowthRate: baseGrowthRate * growthRateMultiplier,
         deltaYears,
         roomForGrowth,
         naturalDeaths: elderDeaths + childDeaths
       });
+      children += births;
+      observeRural("birth", births);
     } else {
       // OVERPOPULATION -> Try to migrate!
       const excessTotal = currentTotal - capacity;
@@ -225,6 +233,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         const ratio = excessTotal / currentTotal;
         const { moved, remaining } = splitDemographicBuckets({ children, maleAdults, femaleAdults, elders }, ratio);
         ({ children, maleAdults, femaleAdults, elders } = remaining);
+        observeRural("moved", excessTotal);
 
         setCellDemographics(
           pack.cells,
@@ -241,6 +250,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
         elders *= 1 - starvationRate;
         addLoss(faminePts, stateId, before - (children + maleAdults + femaleAdults + elders));
         processFuneralDeaths(i, (before - (children + maleAdults + femaleAdults + elders)) * populationRate);
+        observeRural("crowding", before - (children + maleAdults + femaleAdults + elders));
       }
     }
 

@@ -46,6 +46,7 @@ import { roundMarketPrice } from "./priceElasticity";
 import { homeQuernShare } from "./quernRules";
 import { getTownRightOwner } from "./rightsOwnership";
 import { getRuralGrainDietShare } from "./ruralDiet";
+import { ruralFoodObserver } from "./ruralFoodObserver";
 import { debitRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { drawStapleCropFood } from "./stapleCropInventory";
 import { emptyFoodLedger, getStapleFoodGood } from "./stapleFood";
@@ -413,6 +414,7 @@ function drawRuralMonthlyNeed(
     const fromMarket = drawFromLedgerFifo(ledger, monthlyNeed - fromHousehold);
     satisfied += fromHousehold + fromMarket;
     boughtFromMarket += fromMarket;
+    ruralFoodObserver?.({ cellId, marketId, needed: monthlyNeed, fromHousehold, fromMarket });
   }
 
   return {
