@@ -40,11 +40,15 @@ for (const model of models) {
   model.assembleParts = parts => assembleCivicHallParts(model.id, parts);
 }
 
-// The Blender-built churchyard wall module (assets-src/models/churchyard_wall.py, docs/plan/mv-blender-models.md §9)
-// beside the Codex wall; MV opens the one CE adopts.
-{
-  const wall = models.find(model => model.id === "high-stone-wall")!;
-  wall.variants = CEMETERY_VARIANTS.filter(v => v.family === "cemetery.high_stone_wall" && v.level === "default").map(
-    v => ({ ...v, label: v.id.endsWith("~blender") ? "Blender" : "Codex" })
-  );
+// The Blender-built churchyard wall module and gallery bay (assets-src/models/churchyard_wall.py and
+// cemetery_gallery.py, docs/plan/mv-blender-models.md §9 and §25) beside the Codex ones; MV opens the one CE adopts.
+for (const [id, family] of [
+  ["high-stone-wall", "cemetery.high_stone_wall"],
+  ["mourning-cloister", "cemetery.mourning_cloister"]
+]) {
+  const model = models.find(entry => entry.id === id)!;
+  model.variants = CEMETERY_VARIANTS.filter(v => v.family === family && v.level === "default").map(v => ({
+    ...v,
+    label: v.id.endsWith("~blender") ? "Blender" : "Codex"
+  }));
 }

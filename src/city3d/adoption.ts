@@ -332,6 +332,75 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  // Override the Opus town-trade entries above: the Blender butcher's and cutler's plots (docs/plan/mv-blender-models.md
+  // §23-24).
+  "medieval.trade-workshop.dedicated-butchery": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-butchery@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built butcher's plot: jettied shop-house with two stall-boards and hook rails, framed slaughterhouse with open bays and windlass, scalding shed, wattled pen, hide store and a gutter out through the stock gate; same plot"
+      }
+    ])
+  ),
+  "medieval.trade-workshop.dedicated-cutlery": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-cutlery@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built cutler's plot: gable-fronted jettied shop-house with racked knives, stone forge, open shed with crank-turned grindstone and hafting bench, horn soaking and drying in the yard; same plot"
+      }
+    ])
+  ),
+  "medieval.lych-gate": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.lych-gate@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built two-bay crown-post lych-gate after Boughton Monchelsea, the way through open between a bench and a stone coffin rest; same footprint (docs/plan/mv-blender-models.md §26)"
+      }
+    ])
+  ),
+  "medieval.churchyard-cross": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.churchyard-cross@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built stepped churchyard cross: three octagonal steps, broached socket stone, tapering octagonal shaft, knop and cross; same 2.4 m footprint (docs/plan/mv-blender-models.md §27)"
+      }
+    ])
+  ),
+  "medieval.market-grain-table": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.market-grain-table@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built grain and cheese table: bins of wheat and rye, struck bushel and peck, cheeses, open sacks, a palette-dyed front cloth; same pitch (docs/plan/mv-blender-models.md §28)"
+      }
+    ])
+  ),
+  "medieval.market-cross-canopied": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.market-cross-canopied@${level}#claude-opus-5.6~blender`,
+        since: "2026-12-29",
+        note: "Blender-built canopied market cross: octagon of buttressed piers and flat pointed arches, battlemented parapet, middle column with bench, leaded roof and cross; same 5.8 m steps and height (docs/plan/mv-blender-models.md §29)"
+      }
+    ])
+  ),
+  "cemetery.mourning_cloister": {
+    default: {
+      variant: "cemetery.mourning_cloister@default#claude-opus-5.6~blender",
+      since: "2026-12-29",
+      note: "Blender-built bay of a churchyard gallery at life size on CE's 2.5 x 2 m plot; the earlier 6 x 5.6 m walk was squeezed into it (docs/plan/mv-blender-models.md §25)"
+    }
+  },
   // Overrides the Opus town-trade entry above: the Blender lime and tile works (docs/plan/mv-blender-models.md §18).
   "medieval.trade-workshop.dedicated-lime-tile-yard": Object.fromEntries(
     (["low", "high"] as const).map(level => [

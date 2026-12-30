@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import breadHigh from "@/buildings/blender/models/market-bread-stall.high.json";
 import breadLow from "@/buildings/blender/models/market-bread-stall.low.json";
+import grainHigh from "@/buildings/blender/models/market-grain-table.high.json";
+import grainLow from "@/buildings/blender/models/market-grain-table.low.json";
 import produceHigh from "@/buildings/blender/models/market-produce-stall.high.json";
 import produceLow from "@/buildings/blender/models/market-produce-stall.low.json";
 import { type ModelVariant, variantId } from "@/buildings/modelVariants";
@@ -154,6 +156,40 @@ registerHighVariants(models, {
     }))
   ];
   const appearances = bread.appearances!;
+  const paletted = appearances.create;
+  appearances.create = (id, palette) => {
+    const quality = ids.get(id);
+    if (!quality) return paletted(id, palette);
+    return blenderModelMeshes(data(quality), {
+      tint: MARKET_CLOTH_COLORS[isMarketPalette(palette) ? palette : "ochre"]
+    });
+  };
+}
+
+// The Blender-built grain and cheese table (assets-src/models/marketgrain.py, docs/plan/mv-blender-models.md §28): an
+// open trestle board with bins of wheat and rye, a struck bushel and a peck, wheels of cheese and open sacks behind. Its
+// front cloth takes the market palette.
+{
+  const grain = models.find(model => model.id === "market-grain-table")!;
+  const family = "medieval.market-grain-table";
+  const data = (quality: "low" | "high") => (quality === "low" ? grainLow : grainHigh) as unknown as BlenderModelData;
+  const ids = new Map(
+    (["low", "high"] as const).map(quality => [variantId(family, quality, "Claude Opus 5.6", "blender"), quality])
+  );
+  grain.variants = [
+    ...(grain.variants ?? []),
+    ...[...ids].map(([id, quality]): ModelVariant & { label: string } => ({
+      id,
+      family,
+      author: "Claude Opus 5.6",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes(data(quality))
+    }))
+  ];
+  const appearances = grain.appearances!;
   const paletted = appearances.create;
   appearances.create = (id, palette) => {
     const quality = ids.get(id);

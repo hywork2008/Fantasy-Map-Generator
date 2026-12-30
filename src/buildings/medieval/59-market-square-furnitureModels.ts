@@ -1,3 +1,7 @@
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import canopiedHigh from "@/buildings/blender/models/market-cross-canopied.high.json";
+import canopiedLow from "@/buildings/blender/models/market-cross-canopied.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import {
   createCanopiedMarketCross,
   createPilloryAndStocks,
@@ -45,3 +49,24 @@ registerHighVariants(models, {
   "market-cross-stepped": () => createSteppedMarketCross("high"),
   "market-cross-canopied": () => createCanopiedMarketCross("high")
 });
+
+// The Blender-built canopied cross (assets-src/models/marketcross.py, docs/plan/mv-blender-models.md §29): an octagon
+// of buttressed piers and flat pointed arches with a battlemented parapet, ribs from a middle column over a round
+// bench, and a leaded roof under a stone cross, on the same 5.8 m steps and 7.9 m high.
+{
+  const canopied = models.find(model => model.id === "market-cross-canopied")!;
+  const family = "medieval.market-cross-canopied";
+  canopied.variants = [
+    ...(canopied.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.6", "blender"),
+      family,
+      author: "Claude Opus 5.6",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? canopiedLow : canopiedHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}

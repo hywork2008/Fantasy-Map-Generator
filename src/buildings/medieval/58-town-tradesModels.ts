@@ -2,6 +2,8 @@ import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import chandleryHigh from "@/buildings/blender/models/trade-workshop.dedicated-chandlery.high.json";
 import chandleryLow from "@/buildings/blender/models/trade-workshop.dedicated-chandlery.low.json";
+import cutleryHigh from "@/buildings/blender/models/trade-workshop.dedicated-cutlery.high.json";
+import cutleryLow from "@/buildings/blender/models/trade-workshop.dedicated-cutlery.low.json";
 import fishmongeryHigh from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.high.json";
 import fishmongeryLow from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.low.json";
 import limeTileHigh from "@/buildings/blender/models/trade-workshop.dedicated-lime-tile-yard.high.json";
@@ -285,6 +287,28 @@ export const models: MedievalModel[] = definitions.map((d, index) => {
       credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
       create: () =>
         blenderModelMeshes((quality === "low" ? chandleryLow : chandleryHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built cutler's plot (assets-src/models/cutlery.py, docs/plan/mv-blender-models.md §24): a gable-fronted
+// jettied shop-house with knives racked on the stall-board, a stone forge with its hearth and bellows, an open shed
+// with the crank-turned grindstone and the hafting bench, and horn soaking and drying in the yard, on the same
+// 12 x 10 m plot and street door.
+{
+  const cutlery = models.find(model => model.id === "trade-workshop.dedicated-cutlery")!;
+  const family = "medieval.trade-workshop.dedicated-cutlery";
+  cutlery.variants = [
+    ...(cutlery.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.6", "blender"),
+      family,
+      author: "Claude Opus 5.6",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? cutleryLow : cutleryHigh) as unknown as BlenderModelData)
     }))
   ];
 }

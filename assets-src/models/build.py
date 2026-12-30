@@ -35,6 +35,13 @@ MODELS = {
     "trade-workshop.dedicated-lime-tile-yard": "limetile",
     "trade-workshop.dedicated-chandlery": "chandlery",
     "village-chapel": "chapel",
+    "trade-workshop.dedicated-butchery": "butchery",
+    "trade-workshop.dedicated-cutlery": "cutlery",
+    "cemetery.mourning_cloister": "cemetery_gallery",
+    "lych-gate": "lychgate",
+    "churchyard-cross": "churchyard_cross",
+    "market-grain-table": "marketgrain",
+    "market-cross-canopied": "marketcross",
 }
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 

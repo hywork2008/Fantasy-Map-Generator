@@ -1,5 +1,6 @@
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import churchyardWallBlender from "@/buildings/blender/models/cemetery.high_stone_wall.json";
+import cemeteryGalleryBlender from "@/buildings/blender/models/cemetery.mourning_cloister.json";
 import medievalWellBlender from "@/buildings/blender/models/well.medieval.json";
 import { DEFAULT_AUTHOR } from "./authors";
 import { createModularBridge, type ModularBridgeSpec } from "./bridges/modularBridge";
@@ -178,6 +179,23 @@ const BLENDER_CHURCHYARD_WALL: ModelVariant = {
   create: () => blenderModelMeshes(churchyardWallBlender as unknown as BlenderModelData)
 };
 
+/** One bay of a late medieval churchyard gallery built in Blender (docs/plan/mv-blender-models.md §25), adopted by CE. */
+const BLENDER_CEMETERY_GALLERY: ModelVariant = {
+  id: variantId("cemetery.mourning_cloister", "default", "Claude Opus 5.6", "blender"),
+  family: "cemetery.mourning_cloister",
+  level: "default",
+  author: "Claude Opus 5.6",
+  edition: "blender",
+  credits: [
+    {
+      author: "Claude Opus 5.6",
+      date: "2026-12-29",
+      note: "One 2.5 x 2 m bay of an arcaded churchyard walk under a timber loft, built in Blender 5.3.1 (assets-src/models/cemetery_gallery.py)"
+    }
+  ],
+  create: () => blenderModelMeshes(cemeteryGalleryBlender as unknown as BlenderModelData)
+};
+
 /** Cemetery and friary models record no author; every unattributed BV model was made with Codex. */
 export const CEMETERY_VARIANTS = CEMETERY_PROP_KINDS.flatMap(kind => {
   const detail = CEMETERY_HIGH_DETAILS[kind];
@@ -194,7 +212,8 @@ export const CEMETERY_VARIANTS = CEMETERY_PROP_KINDS.flatMap(kind => {
             level === "low" ? createCemeteryProp(kind) : assembleCivicHallParts(`${kind}-high`, detail.parts())
         }))
       : []),
-    ...(kind === "high_stone_wall" ? [BLENDER_CHURCHYARD_WALL] : [])
+    ...(kind === "high_stone_wall" ? [BLENDER_CHURCHYARD_WALL] : []),
+    ...(kind === "mourning_cloister" ? [BLENDER_CEMETERY_GALLERY] : [])
   ];
 });
 

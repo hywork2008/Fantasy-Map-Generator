@@ -1,5 +1,8 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
-import { variantId } from "@/buildings/modelVariants";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import butcheryHigh from "@/buildings/blender/models/trade-workshop.dedicated-butchery.high.json";
+import butcheryLow from "@/buildings/blender/models/trade-workshop.dedicated-butchery.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import { ModelKit } from "./modelKit";
 import { createOpusButchery, OPUS_BUTCHERY } from "./opusButchery";
@@ -61,3 +64,23 @@ export const models: MedievalModel[] = [
     ]
   }
 ];
+
+// The Blender-built butcher's plot (assets-src/models/butchery.py, docs/plan/mv-blender-models.md §23): a jettied
+// shop-house with meat on the stall-boards and the hook rail, a framed slaughterhouse with open bays and a windlass, a
+// scalding shed, a wattled pen and a gutter out through the gate, on the same 16 x 13 m plot, shop door and stock gate.
+{
+  const butchery = models[0];
+  butchery.variants = [
+    ...(butchery.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.6", "blender"),
+      family,
+      author: "Claude Opus 5.6",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.6", date: "2026-12-29", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? butcheryLow : butcheryHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}

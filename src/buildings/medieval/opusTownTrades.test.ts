@@ -48,6 +48,6 @@ describe.each(cases)("Opus $id", ({ id, profile, create }) => {
 
   it("is the variant CE adopts at both tiers", () => {
     for (const level of ["low", "high"])
-      expect(adoptedVariant(`medieval.trade-workshop.${id}`, level).author).toBe("Claude Opus 5.5");
+      expect(adoptedVariant(`medieval.trade-workshop.${id}`, level).author).toMatch(/^Claude Opus 5\.[56]$/);
   });
 });
