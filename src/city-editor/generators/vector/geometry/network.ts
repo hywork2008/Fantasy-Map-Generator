@@ -362,8 +362,24 @@ export function dryLandingExtent(
     if (insideSurface(p, water)) return false;
     const a: Point = [p[0] - normal[0] * halfWidth, p[1] - normal[1] * halfWidth],
       b: Point = [p[0] + normal[0] * halfWidth, p[1] + normal[1] * halfWidth];
+    // An edge whose box lies farther than the landing from the deck end's needs no measuring.
+    const reach = landing + 1e-6,
+      minX = Math.min(a[0], b[0]) - reach,
+      maxX = Math.max(a[0], b[0]) + reach,
+      minY = Math.min(a[1], b[1]) - reach,
+      maxY = Math.max(a[1], b[1]) + reach;
     return [water.outer, ...water.holes].every(r =>
-      r.every((q, i) => segmentDistance(a, b, q, r[(i + 1) % r.length]) >= landing)
+      r.every((q, i) => {
+        const next = r[(i + 1) % r.length];
+        if (
+          (q[0] < minX && next[0] < minX) ||
+          (q[0] > maxX && next[0] > maxX) ||
+          (q[1] < minY && next[1] < minY) ||
+          (q[1] > maxY && next[1] > maxY)
+        )
+          return true;
+        return segmentDistance(a, b, q, next) >= landing;
+      })
     );
   };
   let hi = initial;

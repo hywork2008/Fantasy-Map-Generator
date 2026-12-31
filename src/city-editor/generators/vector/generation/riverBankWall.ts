@@ -195,6 +195,24 @@ function forkWall(ring: Point[], center: Point, river: VectorPolygon[], halfWall
 /** How far a wall along a shallow river's bank stands back from the water: a bridge head's depth. */
 const RIVER_FRONT_SETBACK_METERS = 10;
 
+const fronts = new WeakMap<VectorPolygon[], Map<number, VectorPolygon[] | undefined>>();
+/** The river widened by a wall's setback, undefined where an outline cannot be: kept for the river, as `inRiver` is. */
+function widenedRiver(river: VectorPolygon[], halfWall: number): VectorPolygon[] | undefined {
+  let widths = fronts.get(river);
+  if (!widths) {
+    widths = new Map();
+    fronts.set(river, widths);
+  }
+  if (!widths.has(halfWall)) {
+    const widened = river.flatMap(w => {
+      const outer = offsetSimpleRing(w.outer, halfWall + RIVER_FRONT_SETBACK_METERS);
+      return outer ? [{ outer, holes: [] }] : [];
+    });
+    widths.set(halfWall, widened.length < river.length ? undefined : widened);
+  }
+  return widths.get(halfWall);
+}
+
 /**
  * The closed wall of a town on one bank of a river shallow enough to wade: its outline, cut along the near bank a little
  * back from the water, so no one comes in over the river (docs/plan/ce-meshless-walled-city-medieval-fixes.md D4).
@@ -207,11 +225,8 @@ export function riverFrontWall(
   halfWall: number
 ): Point[] | undefined {
   try {
-    const kept = river.flatMap(w => {
-      const outer = offsetSimpleRing(w.outer, halfWall + RIVER_FRONT_SETBACK_METERS);
-      return outer ? [{ outer, holes: [] }] : [];
-    });
-    if (kept.length < river.length) return undefined;
+    const kept = widenedRiver(river, halfWall);
+    if (!kept) return undefined;
     const front = regionBoolean([{ outer: ring, holes: [] }], kept, "difference").find(p =>
       containsRegion([p], center)
     );

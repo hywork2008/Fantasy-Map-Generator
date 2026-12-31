@@ -1,3 +1,4 @@
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { plotArea } from "@/city-editor/generators/parcelGeometry";
 import { boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import { restRectangle } from "@/city-editor/generators/vector/generation/perimeterPlan/lotFit";
@@ -19,6 +20,12 @@ import type { SiteTests } from "./siteTests";
 const COMPACT_LEFTOVER_SHARE = 0.35;
 /** Counted against a compact-v2 facility for each lot of an opposing street it reaches through to. */
 const BACK_ROW_AREA_M2 = 250;
+/**
+ * The most a lot can take from the waste again. The house left of it may be larger than the rest it stands on, which
+ * gives up vertices within 10 cm of their neighbours' line (`restRectangle`): each adds at most a triangle that high.
+ */
+const mostRegained = ({ polygon, box }: FacilityLot, site: VectorPolygon) =>
+  0.05 * Math.hypot(box.maxX - box.minX, box.maxY - box.minY) * (polygon.length + site.outer.length) + 0.01;
 
 /**
  * The land the building wastes: what it leaves of the lots under it that no rectangular house can take. A piece no
@@ -28,11 +35,29 @@ export function wastedLand(
   { lots, compactV2 }: { lots: FacilityLots; compactV2: boolean },
   { seed, inward }: SeedFrame,
   under: readonly FacilityLot[],
-  site: VectorPolygon
-): { area: number; leftovers: VectorPolygon[] } {
-  let area = 0;
+  site: VectorPolygon,
+  /** Undefined is returned as soon as the waste surely comes to this much. */
+  limit = Infinity
+): { area: number; leftovers: VectorPolygon[] } | undefined {
+  // On compact-v2, strongly prefer placements that stay within the seed's own street row without punching
+  // through to opposing-street lots behind it.
+  let backRowArea = 0;
+  if (compactV2 && under.length > 1) {
+    const backRow = under.filter(l => {
+      const front = l.i === seed.i ? undefined : lots.frontOf(l),
+        axes = front && frontAxes(front, l.polygon);
+      return !!axes && axes.inward[0] * inward[0] + axes.inward[1] * inward[1] < -0.3;
+    });
+    backRowArea = backRow.length * BACK_ROW_AREA_M2;
+  }
+  let area = 0,
+    regained = under.reduce((n, l) => n + mostRegained(l, site), 0);
   const leftovers: VectorPolygon[] = [];
   for (const l of under) {
+    if (area + backRowArea - regained >= limit) return undefined;
+    regained -= mostRegained(l, site);
+    // A lot wholly under the site, which is convex, leaves nothing.
+    if (l.polygon.every(p => pointInPolygon(p, site.outer))) continue;
     const rest = regionBoolean([{ outer: l.polygon, holes: [] }], [site], "difference").filter(
       r => regionArea(r) > 0.05
     );
@@ -44,17 +69,7 @@ export function wastedLand(
       leftovers.push(...(compactV2 ? rest.filter(r => regionArea(r) <= whole * COMPACT_LEFTOVER_SHARE) : rest));
     }
   }
-  // On compact-v2, strongly prefer placements that stay within the seed's own street row without punching
-  // through to opposing-street lots behind it.
-  if (compactV2 && under.length > 1) {
-    const backRow = under.filter(l => {
-      const front = l.i === seed.i ? undefined : lots.frontOf(l.polygon),
-        axes = front && frontAxes(front, l.polygon);
-      return !!axes && axes.inward[0] * inward[0] + axes.inward[1] * inward[1] < -0.3;
-    });
-    area += backRow.length * BACK_ROW_AREA_M2;
-  }
-  return { area, leftovers };
+  return { area: area + backRowArea, leftovers };
 }
 
 /** The outline joined with the leftovers of its lots, or undefined when the outline must stand alone. */

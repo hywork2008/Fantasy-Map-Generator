@@ -53,6 +53,16 @@ export function createLaneGround({ half, nearWall, search, wallKeepouts }: LaneO
     }
     return v;
   };
+  // The search tries every move from a cell in turn, so whether the last start lay in an obstacle is kept.
+  let start: Point | undefined,
+    startInside = false;
+  const inObstacle = (p: Point) => {
+    if (!start || p[0] !== start[0] || p[1] !== start[1]) {
+      start = p;
+      startInside = search(boxOf([p])).some(o => !o.road && probeOf(o.polygon).contains(p));
+    }
+    return startInside;
+  };
   /** Most moves keep well off every obstacle: with no obstacle's edge within its clearance of the move's box and its
    * start outside, no sample between can lie in it or near its edge, and none is tested. */
   const surelyClear = (a: Point, b: Point) => {
@@ -72,10 +82,10 @@ export function createLaneGround({ half, nearWall, search, wallKeepouts }: LaneO
       !nearAnyWallBox &&
       search({ minX: x0 - CLEARANCE, minY: y0 - CLEARANCE, maxX: x1 + CLEARANCE, maxY: y1 + CLEARANCE }).every(o => {
         if (o.road) return true;
-        const c = clearanceOf(o),
-          probe = probeOf(o.polygon);
-        return !probe.nearBox(x0 - c, y0 - c, x1 + c, y1 + c) && !probe.contains(a);
-      })
+        const c = clearanceOf(o);
+        return !probeOf(o.polygon).nearBox(x0 - c, y0 - c, x1 + c, y1 + c);
+      }) &&
+      !inObstacle(a)
     );
   };
   return {

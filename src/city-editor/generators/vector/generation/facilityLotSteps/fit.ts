@@ -3,7 +3,7 @@ import { facilityUseOf } from "@/city-editor/generators/facilityUses";
 import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
 import type { FacilityLines } from "@/city-editor/generators/vector/generation/facilityLines";
-import { boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
+import { type Box, boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import type { VectorPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeterPlan/types";
 import { waterDistance } from "@/city-editor/generators/vector/generation/urbanPacking";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
@@ -19,6 +19,16 @@ import type { SiteTests } from "./siteTests";
 
 /** A placement wasting less than this is as tight as the lots allow. */
 export const WASTE_GOOD_ENOUGH_M2 = 5;
+
+/** A lot sharing no more than this with a site is not under it. */
+const LEAST_SHARED_M2 = 0.5;
+
+/** Whether two boxes may share more than `area`: what lies in them shares no more than they do. */
+const boxesShare = (a: Box, b: Box, area: number) => {
+  const width = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX),
+    height = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+  return width > 0 && height > 0 && width * height > area * 0.99;
+};
 
 /** What the search for a facility's place reads. */
 export interface LotGround {
@@ -77,8 +87,15 @@ function fitAt(
     transform = (p: Point) => moved(rotate(p)),
     hull = frame.outline.map(moved);
   // The lots under the site, all of one street block and none taken.
-  const under = lots.within(boxOf(hull)).filter(l => Math.abs(plotArea(intersectConvex(hull, l.hull))) > 0.5);
-  if (!under.length || under.some(l => lots.used.has(l.i) || l.cellId !== seed.cellId)) return;
+  const under: FacilityLot[] = [],
+    box = boxOf(hull);
+  for (const l of lots.within(box)) {
+    if (!boxesShare(box, l.box, LEAST_SHARED_M2)) continue;
+    if (!(Math.abs(plotArea(intersectConvex(hull, l.hull))) > LEAST_SHARED_M2)) continue;
+    if (lots.used.has(l.i) || l.cellId !== seed.cellId) return;
+    under.push(l);
+  }
+  if (!under.length) return;
   if (!lots.cellAllows(seed.cellId, under.length, counted)) return;
   if (!tests.fitsBlock(hull, seed.cellId)) return;
   // The facility takes its own outline, not the lots under it: the houses of those lots keep what the building
@@ -94,9 +111,10 @@ function fitAt(
   if (riverbankMaxDistanceMeters !== undefined && waterDistance(doc, [outline]) > riverbankMaxDistanceMeters) return;
   const door = doorOnFront(ground, frame, transform(demand.entrance.point), hull);
   if (!door) return;
-  const { area, leftovers } = wastedLand(ground, frame, under, outline);
   // A slide that wastes no less than the best one is not taken, whatever its parcel would be.
-  if (bestArea !== undefined && area >= bestArea) return;
+  const waste = wastedLand(ground, frame, under, outline, bestArea);
+  if (!waste || (bestArea !== undefined && waste.area >= bestArea)) return;
+  const { area, leftovers } = waste;
   // On burgage plots the house fronts' leftovers stay yard: joined to the parcel they made slivers and spikes
   // and reached the streets the fronts lie on (B3 lays facilities on whole plots instead).
   const joined =

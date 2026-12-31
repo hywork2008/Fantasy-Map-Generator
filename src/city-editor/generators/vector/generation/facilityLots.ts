@@ -113,7 +113,7 @@ function leastWasteful(
   let chosen: { fit: FacilityFit; cellId: string } | undefined,
     taken = 0;
   for (const seed of seeds) {
-    const front = ground.lots.frontOf(seed.polygon),
+    const front = ground.lots.frontOf(seed),
       frame = front && seedFrame(demand.request.asset, demand.entrance, seed, front);
     if (!frame) continue;
     const fit = bestFit(ground, demand, frame);

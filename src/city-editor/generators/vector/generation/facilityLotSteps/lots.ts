@@ -63,7 +63,8 @@ export function createFacilityLots(
   const cellLotTotal = new Map<string, number>(),
     cellLotUsed = new Map<string, number>();
   if (compactV2) for (const l of lots) cellLotTotal.set(l.cellId, (cellLotTotal.get(l.cellId) ?? 0) + 1);
-  const water = new Map<number, number>();
+  const water = new Map<number, number>(),
+    fronts = new Map<number, LotFront | undefined>();
   return {
     lots,
     used,
@@ -90,7 +91,8 @@ export function createFacilityLots(
       return d;
     },
     /** The lot's front: the edge whose midpoint lies nearest a line. */
-    frontOf(polygon: Point[]): LotFront | undefined {
+    frontOf({ i, polygon }: FacilityLot): LotFront | undefined {
+      if (fronts.has(i)) return fronts.get(i);
       let best: (LotFront & { d: number }) | undefined;
       for (let e = 0; e < polygon.length; e++) {
         const a = polygon[e],
@@ -101,7 +103,9 @@ export function createFacilityLots(
           if (!best || hit.dist < best.d) best = { a, b, k: item.k, d: hit.dist };
         }
       }
-      return best && best.d <= FRONT_METERS ? best : undefined;
+      const front = best && best.d <= FRONT_METERS ? best : undefined;
+      fronts.set(i, front);
+      return front;
     }
   };
 }

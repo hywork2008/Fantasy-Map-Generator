@@ -1,8 +1,7 @@
-import RBush from "rbush";
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
 import { facilityUseOf } from "@/city-editor/generators/facilityUses";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
-import { type Box, boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
+import { boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPlacement } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -15,31 +14,29 @@ const SEEDS_PER_REQUEST = 300;
  * (docs/plan/ce-outskirts-workshop-sizes.md §8.14): no two of them this close. */
 export const ROADSIDE_APART_METERS = 40;
 
+/** A lot this close to a facility stands beside it. */
+const BESIDE_METERS = 1;
+
 /** Orders the lots a facility may start from, by its use and by the facilities already standing. */
 export function createSeedOrder(
-  { lots, used, cellAllows, waterOf }: FacilityLots,
+  { lots, used, within, cellAllows, waterOf }: FacilityLots,
   center: Point,
   /** Street blocks a facility stands in, kept by the caller. */
   facilityCells: ReadonlySet<string>,
   /** Land that takes what the core has no room for. */
   spill: ((p: Point) => boolean) | undefined
 ) {
-  const facilitySites = new RBush<Box & { polygon: VectorPolygon }>();
   // Smiths and chandlers among the houses along the roads, apart (§8.14).
   const roadside: Point[] = [];
   // Workshops close up into rows: a lot beside a facility comes first, then a lot of a street block holding one
   // (pre-acceptance U3; scattered one by one, each stood alone among empty lots).
-  const besideFacility = (l: FacilityLot) =>
-    facilitySites
-      .search({ minX: l.box.minX - 1, minY: l.box.minY - 1, maxX: l.box.maxX + 1, maxY: l.box.maxY + 1 })
-      .some(o => o.polygon.outer.some(p => nearestOnPolyline(p, [...l.polygon, l.polygon[0]]).dist < 1))
-      ? 0
-      : facilityCells.has(l.cellId)
-        ? 1
-        : 2;
+  const beside = new Set<number>();
+  const besideFacility = (l: FacilityLot) => (beside.has(l.i) ? 0 : facilityCells.has(l.cellId) ? 1 : 2);
   const besideRoadsideWorks = (l: FacilityLot) =>
     roadside.some(q => Math.hypot(q[0] - l.centroid[0], q[1] - l.centroid[1]) < ROADSIDE_APART_METERS) ? 1 : 0;
-  const fromCenter = (l: FacilityLot) => Math.hypot(l.centroid[0] - center[0], l.centroid[1] - center[1]);
+  const fromCenter = lots.map(l => Math.hypot(l.centroid[0] - center[0], l.centroid[1] - center[1])),
+    byCenter = [...lots].sort((a, b) => fromCenter[a.i] - fromCenter[b.i]),
+    byDraw = [...lots].sort((a, b) => a.draw - b.draw);
   return {
     /** Commerce takes the lots nearest the centre, a riverside works those nearest the water, the others the CE
      * occupancy draw. `failed` holds the lots that already took no site of this model. */
@@ -48,32 +45,36 @@ export function createSeedOrder(
         wantsWater = bank !== undefined,
         outskirts = request.zone === "outskirts",
         commerce = facilityUseOf(request) === "commerce";
-      return (
-        lots
-          .filter(
-            l =>
-              !used.has(l.i) &&
-              !failed.has(l.i) &&
-              (spilt ? !l.core && !!spill?.(l.centroid) : l.core !== outskirts) &&
-              cellAllows(l.cellId, 1, l.core || spilt)
-          )
-          .filter(l => !wantsWater || waterOf(l.i) <= bank + 30)
-          // Beyond the wall the lots clear of the other smiths and chandlers come first, then the rest.
-          .map(l => ({
-            l,
-            near: outskirts ? besideRoadsideWorks(l) : wantsWater || commerce ? 0 : besideFacility(l)
-          }))
-          .sort(
-            ({ l: a, near: na }, { l: b, near: nb }) =>
-              na - nb ||
-              (wantsWater ? waterOf(a.i) - waterOf(b.i) : commerce ? fromCenter(a) - fromCenter(b) : a.draw - b.draw)
-          )
+      const free = (l: FacilityLot) =>
+        !used.has(l.i) &&
+        !failed.has(l.i) &&
+        (spilt ? !l.core && !!spill?.(l.centroid) : l.core !== outskirts) &&
+        cellAllows(l.cellId, 1, l.core || spilt);
+      // Beyond the wall the lots clear of the other smiths and chandlers come first, then the rest.
+      if (wantsWater)
+        return lots
+          .filter(l => free(l) && waterOf(l.i) <= bank + 30)
+          .map(l => ({ l, near: outskirts ? besideRoadsideWorks(l) : 0 }))
+          .sort(({ l: a, near: na }, { l: b, near: nb }) => na - nb || waterOf(a.i) - waterOf(b.i))
           .map(({ l }) => l)
-          .slice(0, SEEDS_PER_REQUEST)
-      );
+          .slice(0, SEEDS_PER_REQUEST);
+      // Already in their order, the lots only part by what stands near them.
+      const ranks: FacilityLot[][] = [[], [], []];
+      for (const l of commerce ? byCenter : byDraw) {
+        if (!free(l)) continue;
+        const rank = ranks[outskirts ? besideRoadsideWorks(l) : commerce ? 0 : besideFacility(l)];
+        rank.push(l);
+        if (rank === ranks[0] && rank.length === SEEDS_PER_REQUEST) break;
+      }
+      return ranks.flat().slice(0, SEEDS_PER_REQUEST);
     },
     record(request: BVFacilityRequest, placement: VectorPlacement, site: VectorPolygon): void {
-      facilitySites.insert({ ...boxOf(site.outer), polygon: site });
+      for (const l of within(boxOf(site.outer, BESIDE_METERS * 1.01)))
+        if (
+          !beside.has(l.i) &&
+          site.outer.some(p => nearestOnPolyline(p, [...l.polygon, l.polygon[0]]).dist < BESIDE_METERS)
+        )
+          beside.add(l.i);
       if (request.zone === "outskirts") roadside.push(placement.position);
     }
   };

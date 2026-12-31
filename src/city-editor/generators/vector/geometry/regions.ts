@@ -54,6 +54,44 @@ export function indexedContains(polygons: VectorPolygon[]) {
 export function regionContains(polygon: VectorPolygon): (p: Point) => boolean {
   return regionProbe(polygon).contains;
 }
+/** Most bands of height a ring's edges are sorted into. */
+const RING_BANDS = 2048;
+/**
+ * pointInPolygon's test for one ring, edge by edge on the edges in the point's band of height alone. The crossings are
+ * counted the same, so their order does not matter.
+ */
+function ringContains(r: Point[]): (p: Point) => boolean {
+  let low = Infinity,
+    high = -Infinity;
+  for (const [, y] of r) {
+    if (y < low) low = y;
+    if (y > high) high = y;
+  }
+  const count = Math.min(RING_BANDS, r.length),
+    perMeter = high > low ? count / (high - low) : 0,
+    // The same rounding for edges and points: a point between an edge's ends falls in a band between theirs.
+    bandOf = (y: number) => Math.min(count - 1, Math.floor((y - low) * perMeter)),
+    bands: number[][] = Array.from({ length: count }, () => []);
+  for (let i = 0; i < r.length; i++) {
+    const yi = r[i][1],
+      yj = r[(i + r.length - 1) % r.length][1];
+    // A level edge is never crossed.
+    if (yi === yj) continue;
+    for (let k = bandOf(Math.min(yi, yj)); k <= bandOf(Math.max(yi, yj)); k++) bands[k].push(i);
+  }
+  return ([px, py]) => {
+    if (!(py >= low && py <= high)) return false;
+    let yes = false;
+    for (const i of bands[bandOf(py)]) {
+      const pi = r[i],
+        pj = r[i ? i - 1 : r.length - 1],
+        yi = pi[1],
+        yj = pj[1];
+      if (yi > py !== yj > py && px < ((pj[0] - pi[0]) * (py - yi)) / (yj - yi) + pi[0]) yes = !yes;
+    }
+    return yes;
+  };
+}
 /**
  * `regionContains`, and whether any edge's box comes within `d` of a point. With no edge that near, every point
  * within `d` (by either axis) is inside exactly when the point is: no edge can lie between them.
@@ -64,57 +102,30 @@ export function regionProbe(polygon: VectorPolygon): {
   /** Whether an edge's box meets the box. */
   nearBox: (minX: number, minY: number, maxX: number, maxY: number) => boolean;
 } {
-  type Edge = { minX: number; minY: number; maxX: number; maxY: number; i: number };
+  type Edge = { minX: number; minY: number; maxX: number; maxY: number };
   const rings = [polygon.outer, ...polygon.holes].map(r => {
-    const edges = r.map((pi, i) => {
-      const pj = r[(i + r.length - 1) % r.length];
-      return { pi, pj, i };
-    });
+    const edges = r.map((pi, i) => ({ pi, pj: r[(i + r.length - 1) % r.length] }));
     // By height alone for the crossing test; by box, built on first use, for nearness.
-    const tree = new RBush<Edge>();
-    tree.load(
-      edges.map(({ pi, pj, i }) => ({
-        minX: 0,
-        maxX: 0,
-        minY: Math.min(pi[1], pj[1]),
-        maxY: Math.max(pi[1], pj[1]),
-        i
-      }))
-    );
+    const contains = ringContains(r);
     let boxes: RBush<Edge> | undefined;
     const box = () => {
       if (!boxes) {
         boxes = new RBush<Edge>();
         boxes.load(
-          edges.map(({ pi, pj, i }) => ({
+          edges.map(({ pi, pj }) => ({
             minX: Math.min(pi[0], pj[0]),
             maxX: Math.max(pi[0], pj[0]),
             minY: Math.min(pi[1], pj[1]),
-            maxY: Math.max(pi[1], pj[1]),
-            i
+            maxY: Math.max(pi[1], pj[1])
           }))
         );
       }
       return boxes;
     };
-    return { r, tree, box };
+    return { contains, box };
   });
-  // pointInPolygon's test, edge by edge; the crossings are counted the same, so their order does not matter.
-  const inside = ({ r, tree }: (typeof rings)[number], p: Point) => {
-    let yes = false;
-    const px = p[0],
-      py = p[1];
-    for (const { i } of tree.search({ minX: 0, maxX: 0, minY: py, maxY: py })) {
-      const pi = r[i],
-        pj = r[(i + r.length - 1) % r.length],
-        yi = pi[1],
-        yj = pj[1];
-      if (yi > py !== yj > py && px < ((pj[0] - pi[0]) * (py - yi)) / (yj - yi) + pi[0]) yes = !yes;
-    }
-    return yes;
-  };
   return {
-    contains: p => inside(rings[0], p) && !rings.slice(1).some(h => inside(h, p)),
+    contains: p => rings[0].contains(p) && !rings.some((h, i) => i > 0 && h.contains(p)),
     near: (p, d) =>
       rings.some(({ box }) => box().collides({ minX: p[0] - d, maxX: p[0] + d, minY: p[1] - d, maxY: p[1] + d })),
     nearBox: (minX, minY, maxX, maxY) => rings.some(({ box }) => box().collides({ minX, minY, maxX, maxY }))

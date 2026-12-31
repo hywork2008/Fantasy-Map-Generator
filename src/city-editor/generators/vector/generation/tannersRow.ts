@@ -114,12 +114,15 @@ function chord(points: Point[], i: number, j: number, landSide: 1 | -1) {
   if (l < 1e-9) return undefined;
   const u: Point = [d[0] / l, d[1] / l],
     n: Point = [-u[1] * landSide, u[0] * landSide];
+  // Tried for every pair of bank points in reach, so it makes no point on the way.
+  const [x, y] = points[i],
+    [nx, ny] = n;
   let hi = -Infinity,
     lo = Infinity;
   for (let k = i; k <= j; k++) {
-    const o = dot(sub(points[k], points[i]), n);
-    hi = Math.max(hi, o);
-    lo = Math.min(lo, o);
+    const o = (points[k][0] - x) * nx + (points[k][1] - y) * ny;
+    if (o > hi) hi = o;
+    if (o < lo) lo = o;
   }
   return { u, n, shift: hi, apron: hi - lo, length: l };
 }
