@@ -57,13 +57,30 @@ export interface MassingSource {
   biome?: { key?: string; name?: string; tags?: readonly string[] } | null;
   civilization?: { faith?: FaithFamily | null; fortification?: FortificationFamily | null } | null;
   seed: string;
+  house?: HouseKind;
 }
+/** Walls and a roof every house of a town has, whatever its period, climate and tradition. */
+export interface HouseKind {
+  wall: WallMaterial;
+  roof: { material: RoofMaterial; pitchDeg: number; form: "gable" | "hip" };
+}
+/** Thatch on the farmhouses and boards on the town houses of a Japanese plot pattern: hypotheses for the fifteenth and
+ * sixteenth centuries (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1). */
+export const JAPANESE_FARMHOUSE: HouseKind = {
+  wall: "timber-frame",
+  roof: { material: "thatch", pitchDeg: 45, form: "hip" }
+};
+export const JAPANESE_TOWN_HOUSE: HouseKind = {
+  wall: "timber-frame",
+  roof: { material: "shingle", pitchDeg: 20, form: "gable" }
+};
 export interface MassingContext {
   period: string;
   climate: { arid: boolean; forest: boolean };
   tradition: { mediterranean: boolean; eastAsian: boolean };
   fortification?: FortificationFamily;
   seed: string;
+  house?: HouseKind;
 }
 export function massingContext(source: MassingSource): MassingContext {
   return {
@@ -71,7 +88,8 @@ export function massingContext(source: MassingSource): MassingContext {
     climate: climateOf(source.biome),
     tradition: traditionOf(source.civilization),
     fortification: source.civilization?.fortification ?? undefined,
-    seed: source.seed
+    seed: source.seed,
+    ...(source.house ? { house: source.house } : {})
   };
 }
 
@@ -226,16 +244,17 @@ export function lotMassing(
   tintKey: string
 ): BuildingMassing {
   const { period, climate, tradition, seed } = context;
-  const wall = wallMaterial(context.fortification, lot, period, climate, tradition);
+  const wall = context.house?.wall ?? wallMaterial(context.fortification, lot, period, climate, tradition);
   // The roof follows the outline without the grid's centimetre jogs (docs/plan/house-kit.md §5.1): a jog must not
   // turn a pitched house into a flat-roofed one.
   const outline = roofOutline(lot.polygon);
   const convex = isConvex(outline);
   const bounds = roofBounds(outline);
   const aspect = bounds.width > 0 ? bounds.length / bounds.width : 1;
-  const form = roofForm(lot, wall, period, storeys, convex, aspect);
-  const material = roofMaterial(wall, period, tradition);
-  const medievalTimber = wall === "timber-frame" && MEDIEVAL.has(period) && convex && form !== "flat";
+  const natural = roofForm(lot, wall, period, storeys, convex, aspect);
+  const form = context.house && natural !== "flat" && natural !== "lean-to" ? context.house.roof.form : natural;
+  const material = context.house?.roof.material ?? roofMaterial(wall, period, tradition);
+  const medievalTimber = !context.house && wall === "timber-frame" && MEDIEVAL.has(period) && convex && form !== "flat";
   const jetty = medievalTimber ? 0.4 : 0;
   // Ordinary roofs should not become monumental structures on oversized lots.
   // Include upper-floor offsets in the run used by the mesh builder.
@@ -247,7 +266,10 @@ export function lotMassing(
       ? 4
       : Math.max(0, maxHeightMeters - floors.reduce((sum, floor) => sum + floor.heightMeters, 0))
   );
-  const pitch = Math.min(ROOF_PITCH[material], (Math.atan2(roofRise, run) * 180) / Math.PI);
+  const pitch = Math.min(
+    context.house?.roof.pitchDeg ?? ROOF_PITCH[material],
+    (Math.atan2(roofRise, run) * 180) / Math.PI
+  );
   return {
     storeys,
     floors,

@@ -135,6 +135,8 @@ export interface VectorRenderData {
   /** A roadside village's region for its Opus village models: its houses, and the 3D shape of its workshops' street
    * houses (docs/plan/ce-meshless-roadside-burgage-village.md V7). */
   villageProfile?: VillageHouseProfile;
+  /** Workshops drawn as plain single-storey houses in place of the European street houses, by placement. */
+  japaneseWorkshops?: ReadonlyMap<string, { massing: BuildingMassing; appearance?: BuildingAppearance }>;
   /** Facility plans and religious houses drawn as the mesh editor's BV facilities in 3D (P2d-4). */
   facilities?: FacilityPlans;
   monasteries?: Monastery[];

@@ -119,7 +119,8 @@ export function regionalRoofMaterial(input: BuildingAppearanceInput, pitchDeg: n
   )
     return input.roof;
   const profile = buildingAppearanceProfile(input);
-  if (profile === "legacy" || pitchDeg < 10) return input.roof;
+  // A Japanese house's roof comes with its massing, thatch or boards at their own pitch.
+  if (profile === "legacy" || profile === "japanese" || pitchDeg < 10) return input.roof;
   const roll = growthRandom(`${input.seed}:building-appearance:${input.version}:lot:${input.stableLotId}:roof`);
   let roof: RoofMaterial = input.roof;
   if (profile === "mediterranean") roof = "tile";
@@ -149,6 +150,8 @@ export function resolveBuildingAppearance(input: BuildingAppearanceInput): Build
   const northern = profileId === "northern-wooded" || profileId === "northern-urban";
   const mediterranean = profileId === "mediterranean";
   const stone = profileId === "stone-upland";
+  // Clay walls between bare posts (a hypothesis, docs/plan/ce-meshless-japanese-plot-patterns.md §6.1).
+  const japanese = profileId === "japanese";
   const roofPalettes: Record<RoofMaterial, BuildingPaletteId> = {
     tile: mediterranean ? "terracotta" : northern ? "urban-tile" : "atlantic-tile",
     thatch: input.context.wetland || northern ? "reed" : "straw",
@@ -168,7 +171,7 @@ export function resolveBuildingAppearance(input: BuildingAppearanceInput): Build
     plaster: "limewash"
   };
   const walls: Record<WallMaterial, BuildingPaletteId> = {
-    "timber-frame": boarding ? "timber" : mediterranean ? "limewash" : "plaster",
+    "timber-frame": boarding ? "timber" : japanese ? "earth" : mediterranean ? "limewash" : "plaster",
     stone: stone ? "upland-stone" : mediterranean ? "limestone" : "rubble",
     brick: "brick",
     mudbrick: "earth",

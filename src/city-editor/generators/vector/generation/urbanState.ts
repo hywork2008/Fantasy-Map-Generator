@@ -69,6 +69,8 @@ export const VECTOR_URBAN_COMPOUND_ALGORITHM: VectorUrbanAlgorithm = "vector-urb
 
 /** A Japanese town of strip plots on a grid (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). */
 export const VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v77";
+/** A Japanese village of ditched homesteads along its roads (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1). */
+export const VECTOR_URBAN_JP_CLUSTERED_VILLAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v78";
 
 /** Each plot pattern's own revision. */
 const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
@@ -80,6 +82,7 @@ const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
   burgage: VECTOR_URBAN_BURGAGE_ALGORITHM,
   "burgage-dense": VECTOR_URBAN_DENSE_BURGAGE_ALGORITHM,
   "burgage-village": VECTOR_URBAN_VILLAGE_ALGORITHM,
+  "jp-clustered-village": VECTOR_URBAN_JP_CLUSTERED_VILLAGE_ALGORITHM,
   "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM
 };
 

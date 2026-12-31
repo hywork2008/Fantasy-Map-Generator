@@ -1,5 +1,9 @@
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { cellHouseCount, cellHouseRing, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import {
+  HOMESTEAD_DITCH_METERS,
+  HOMESTEAD_ENTRANCE_METERS
+} from "@/city-editor/generators/vector/generation/homestead";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
@@ -25,7 +29,9 @@ export function burgagePlotSurfaces(
   cell: VectorFabricCell,
   warnings: string[] = [],
   /** Facility sites: a facility's model brings its own yard and walls, so no plot wall runs through or along it. */
-  facilitySites: Point[][] = []
+  facilitySites: Point[][] = [],
+  /** What bounds the plots: walls, or the ditches of Japanese homesteads. */
+  enclosure: "wall" | "ditch" = "wall"
 ): VectorRenderSurface[] {
   const plots = cell.plots;
   if (!plots) return [];
@@ -80,11 +86,25 @@ export function burgagePlotSurfaces(
   const fronts = all
     .map((_, i) => unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2))
     .filter((_, i) => built[i]);
-  const key = (a: Point, b: Point) => {
-    const p = `${Math.round(a[0] * 10)},${Math.round(a[1] * 10)}`,
-      q = `${Math.round(b[0] * 10)},${Math.round(b[1] * 10)}`;
-    return p < q ? `${p}|${q}` : `${q}|${p}`;
-  };
+  if (enclosure === "ditch") {
+    try {
+      const ditches = homesteadDitches(rings, fronts, yards, facilitySites);
+      if (ditches.length)
+        out.push({
+          id: `${cell.id}~ditches`,
+          kind: "feature",
+          featureKind: "burgage",
+          pieceRole: "plot-ditch",
+          polygons: ditches,
+          color: "#7f8a72",
+          heightMeters: 0,
+          elevationMeters: 0.03
+        });
+    } catch {
+      warnings.push(`homestead-ditches:${cell.id}`);
+    }
+    return out;
+  }
   const seen = new Set<string>(),
     walls: VectorPolygon[] = [];
   const near = (r: Point[]) => r.some(p => Math.hypot(p[0] - cell.origin[0], p[1] - cell.origin[1]) < 400),
@@ -108,7 +128,7 @@ export function burgagePlotSurfaces(
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length];
       const onFront = [a, b].every(p => nearestOnPolyline(p, [fa, fb]).dist < 0.02);
-      const id = key(a, b),
+      const id = edgeKey(a, b),
         mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (onFront || seen.has(id) || Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.3) return;
       if (
@@ -177,6 +197,51 @@ export function burgagePlotSurfaces(
     elevationMeters: 0.02
   });
   return out;
+}
+
+/** The same for an edge drawn either way. */
+const edgeKey = (a: Point, b: Point) => {
+  const p = `${Math.round(a[0] * 10)},${Math.round(a[1] * 10)}`,
+    q = `${Math.round(b[0] * 10)},${Math.round(b[1] * 10)}`;
+  return p < q ? `${p}|${q}` : `${q}|${p}`;
+};
+
+/**
+ * The ditches round ditched homesteads (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1): neighbours share one
+ * between them, and any other lies within its own homestead, so none reaches a road or lane. Each homestead has a
+ * crossing in the middle of its front.
+ */
+function homesteadDitches(
+  rings: readonly Point[][],
+  fronts: readonly Point[][],
+  yards: VectorPolygon[],
+  facilitySites: readonly Point[][]
+): VectorPolygon[] {
+  const edges = new Map<string, { edge: Point[]; plots: number }>();
+  for (const ring of rings)
+    ring.forEach((a, k) => {
+      const b = ring[(k + 1) % ring.length],
+        id = edgeKey(a, b),
+        known = edges.get(id);
+      if (known) known.plots++;
+      else edges.set(id, { edge: [a, b], plots: 1 });
+    });
+  const cut = [...edges.values()].flatMap(({ edge, plots }) =>
+      strip(edge, HOMESTEAD_DITCH_METERS * (plots > 1 ? 1 : 2))
+    ),
+    crossings = fronts.flatMap(([a, b]) => {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        half = HOMESTEAD_ENTRANCE_METERS / 2 / length,
+        along = (k: number): Point => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      return strip([along(0.5 - half), along(0.5 + half)], HOMESTEAD_DITCH_METERS * 2 + 0.2);
+    }),
+    sites = facilitySites.map(outer => ({ outer, holes: [] }));
+  return regionBoolean(
+    regionBoolean(regionBoolean(cut, [], "union"), yards, "intersection"),
+    [...crossings, ...sites],
+    "difference",
+    false
+  );
 }
 
 /** Which of a street block's plots a house stands on (its front house or a rear one). */

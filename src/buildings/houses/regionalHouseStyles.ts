@@ -1,8 +1,8 @@
 import type { BuildingPaletteId } from "@/buildings/appearance/palette";
-import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { DetailedHouseProfile } from "@/buildings/appearance/types";
 
 /** Regional house styles, free of three.js so other generators (the Opus workhome, CE) can share them. */
-type RegionalHouseProfile = Exclude<BuildingAppearanceProfile, "legacy">;
+type RegionalHouseProfile = DetailedHouseProfile;
 
 export type RegionalCover = "coppi" | "thatch" | "tile" | "stone" | "slate" | "shingle" | "turf" | "lead";
 export interface HouseStyle {

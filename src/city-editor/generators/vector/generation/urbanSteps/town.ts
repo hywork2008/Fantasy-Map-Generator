@@ -5,6 +5,7 @@ import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/l
 import { vectorTownBounds } from "@/city-editor/generators/vector/generation/mapCrop";
 import { VILLAGE_CORE_SHARE, villageReachMeters } from "@/city-editor/generators/vector/generation/villagePlan";
 import { indexedContains } from "@/city-editor/generators/vector/geometry/regions";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFabricDetachedLine } from "@/city-editor/types/vector/fabric";
@@ -108,7 +109,7 @@ export function createUrbanTown(
 ): UrbanTown {
   const { doc } = source,
     { domain, expanded } = urbanDomain(source, programme, settings, continuation),
-    villageFabric = settings.plotFabric === "burgage-village",
+    villageFabric = isVillageFabric(settings.plotFabric),
     organicMode =
       settings.maxLanes > 0 &&
       (!continuation || continuation.fabricDraw !== undefined) &&

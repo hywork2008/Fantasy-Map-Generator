@@ -11,32 +11,48 @@ import type { Point } from "@/city-editor/types/geometry";
  * (docs/plan/ce-meshless-compact-block-improvements.md). `burgage-village` lays an unwalled village of tofts along
  * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md). `jp-strip-town` lays a Japanese
  * town of the later sixteenth century: a grid of oblong blocks, each two rows of deep strip plots back to back
- * (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4).
+ * (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). `jp-clustered-village` lays a Japanese village: homesteads of
+ * uneven size along its roads, each within its own ditch (§5.1 there).
  *
  * This table is the one list of the plot patterns: the panels, the saved documents' validation and the shared links
- * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region.
+ * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region. A `village` form is
+ * laid along the roads, unwalled, with no round site.
  */
-const PLOT_FABRIC_REGION = {
-  compact: "europe",
-  "compact-medium": "europe",
-  "compact-v2": "europe",
-  "compact-medium-v2": "europe",
-  subdivided: "europe",
-  burgage: "europe",
-  "burgage-dense": "europe",
-  "burgage-village": "europe",
-  "jp-strip-town": "japan"
-} as const satisfies Record<string, "europe" | "japan">;
-export type PlotFabric = keyof typeof PLOT_FABRIC_REGION;
-export const PLOT_FABRICS = Object.keys(PLOT_FABRIC_REGION) as readonly PlotFabric[];
+const PLOT_FABRIC_TRAITS = {
+  compact: { region: "europe", form: "town" },
+  "compact-medium": { region: "europe", form: "town" },
+  "compact-v2": { region: "europe", form: "town" },
+  "compact-medium-v2": { region: "europe", form: "town" },
+  subdivided: { region: "europe", form: "town" },
+  burgage: { region: "europe", form: "town" },
+  "burgage-dense": { region: "europe", form: "town" },
+  "burgage-village": { region: "europe", form: "village" },
+  "jp-clustered-village": { region: "japan", form: "village" },
+  "jp-strip-town": { region: "japan", form: "town" }
+} as const satisfies Record<string, { region: "europe" | "japan"; form: "town" | "village" }>;
+export type PlotFabric = keyof typeof PLOT_FABRIC_TRAITS;
+export const PLOT_FABRICS = Object.keys(PLOT_FABRIC_TRAITS) as readonly PlotFabric[];
 export const isPlotFabric = (value: unknown): value is PlotFabric =>
-  typeof value === "string" && Object.hasOwn(PLOT_FABRIC_REGION, value);
+  typeof value === "string" && Object.hasOwn(PLOT_FABRIC_TRAITS, value);
 
 /** The culture areas the plot patterns are grouped by. */
 export const PLOT_REGIONS = ["europe", "japan"] as const;
 export type PlotRegion = (typeof PLOT_REGIONS)[number];
 /** The culture area of a plot pattern; a city without one has the European compact lots. */
-export const plotRegionOf = (fabric: PlotFabric | undefined): PlotRegion => PLOT_FABRIC_REGION[fabric ?? "compact"];
+export const plotRegionOf = (fabric: PlotFabric | undefined): PlotRegion =>
+  PLOT_FABRIC_TRAITS[fabric ?? "compact"].region;
+
+/** The patterns laid along the roads as a village. */
+export type VillageFabric = {
+  [K in PlotFabric]: (typeof PLOT_FABRIC_TRAITS)[K]["form"] extends "village" ? K : never;
+}[PlotFabric];
+export const isVillageFabric = (fabric: PlotFabric | undefined): fabric is VillageFabric =>
+  !!fabric && PLOT_FABRIC_TRAITS[fabric].form === "village";
+/** The village pattern of a culture area. */
+export const VILLAGE_FABRIC: Readonly<Record<PlotRegion, VillageFabric>> = {
+  europe: "burgage-village",
+  japan: "jp-clustered-village"
+};
 
 /** Plot types of the burgage plot fabric (plan §2.3). */
 export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire" | "jp-strip";

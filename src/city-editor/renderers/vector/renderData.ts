@@ -43,6 +43,7 @@ import {
 import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
+import { japaneseWorkshops } from "./japaneseHouses";
 import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
@@ -370,6 +371,8 @@ export function vectorRenderData(
   if (roads) prisms.push(...outsideStairPrisms(roads, pendingStairs, groundAt));
   const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
   const baseGround = vectorBaseGround(doc);
+  const villageProfile = vectorVillageProfile(doc),
+    workshops = japaneseWorkshops(doc, surfaces);
   return {
     water,
     ...(baseGround ? { baseGround } : {}),
@@ -382,7 +385,8 @@ export function vectorRenderData(
     ...(outposts.length ? { castleOutposts: outposts.map(o => o.kit) } : {}),
     wallProfile: vectorWallProfile(doc),
     wallPeriod: doc.context.historicalPeriod,
-    ...(doc.urban?.settings.plotFabric === "burgage-village" ? { villageProfile: vectorVillageProfile(doc) } : {}),
+    ...(villageProfile ? { villageProfile } : {}),
+    ...(workshops ? { japaneseWorkshops: workshops } : {}),
     facilities: {
       aerial: {
         windmills: doc.environment?.landmarks?.windmills ?? [],

@@ -4,6 +4,7 @@ import { limitBuildingRoofColors } from "@/city-editor/generators/buildingAppear
 import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
 import {
   chosenWallFinish,
+  plotHousingCulture,
   vectorAppearanceContext,
   vectorHousingCulture
 } from "@/city-editor/generators/vector/generation/housingCulture";
@@ -24,6 +25,7 @@ function appearanceContext(doc: Pick<VectorCityDocument, "context" | "site">) {
 export function vectorHouseProfile(doc: Pick<VectorCityDocument, "context" | "recipe" | "site">) {
   return (
     vectorHousingCulture(doc) ??
+    plotHousingCulture(doc.context.requestedSettings) ??
     automaticHousingProfile(appearanceContext(doc), !!doc.site?.descriptor, doc.recipe.seed)
   );
 }

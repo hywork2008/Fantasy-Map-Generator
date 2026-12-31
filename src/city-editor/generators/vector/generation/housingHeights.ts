@@ -7,6 +7,7 @@ import {
   sampleStoreysFromWeights,
   supportsBuildingHeightVariation
 } from "@/city-editor/generators/buildingHeightPolicy";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { residentialStoreys } from "@/utils/urbanMorphology";
@@ -89,7 +90,7 @@ export function expectedVectorHouseStoreys(
   tradition?: string
 ): number {
   // One household to a single-storey house on its strip plot (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2).
-  if (requested?.plotFabric === "jp-strip-town") return 1;
+  if (plotRegionOf(requested?.plotFabric) === "japan") return 1;
   const weights = residentialHeightWeights(period, "ordinary"),
     mean =
       requested?.buildingHeightPolicy?.version === 1 && supportsBuildingHeightVariation(period, tradition)

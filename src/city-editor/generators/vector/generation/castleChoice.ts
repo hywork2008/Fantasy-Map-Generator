@@ -5,6 +5,7 @@ import type {
   ResolvedCastlePlacementMode,
   ResolvedFortApproachMode
 } from "@/city-editor/types/castle";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorGenerationSettings, VectorSite } from "@/city-editor/types/vector/generation";
 
@@ -91,7 +92,7 @@ export const FORT_MAX_POPULATION = 1000;
 export function vectorFortChoice(
   settings: Pick<GenerationSettings, "config" | "descriptor" | "population" | "plotFabric" | "settlementGroup">
 ): boolean {
-  if (settings.plotFabric === "burgage-village") return false;
+  if (isVillageFabric(settings.plotFabric)) return false;
   const chosen = chosenSettlementGroup(settings);
   if (chosen) return chosen === "fort";
   if (settings.descriptor) return settings.descriptor.burg.group === "fort";

@@ -5,7 +5,7 @@ import {
   usesCompoundEngine,
   vectorSettlementWallLess
 } from "@/city-editor/generators/vector/generation/settlementGroup";
-import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import { isVillageFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
@@ -125,7 +125,7 @@ function updateCastle(ui: SettingControls, { fort, naturalFort, citadel }: SiteS
 function updateWallsAndFeatures(roots: readonly HTMLElement[], { settings, fixedSite, group }: SiteState): void {
   // A roadside village, a fort and a group without a town wall are unwalled whatever their wall settings
   // (ce-meshless-roadside-burgage-village.md §4.3, plan §4.3 (2)).
-  const village = settings.plotFabric === "burgage-village",
+  const village = isVillageFabric(settings.plotFabric),
     japan = plotRegionOf(settings.plotFabric) === "japan",
     wallLess = vectorSettlementWallLess(settings),
     // A compound's own engine lays no plaza, parish church or shanty (plan §4.0 (4)).

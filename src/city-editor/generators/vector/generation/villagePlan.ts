@@ -1,5 +1,9 @@
 import { tidyRing } from "@/city-editor/generators/burgage/frame";
-import { VILLAGE_TOFT_PROFILE } from "@/city-editor/generators/burgage/profiles";
+import {
+  JP_HOMESTEAD_PROFILE,
+  VILLAGE_TOFT_PROFILE,
+  type VillageToftProfile
+} from "@/city-editor/generators/burgage/profiles";
 import { planRoadsideBlocks } from "@/city-editor/generators/burgage/roadsideBlocks";
 import {
   azimuthToVec,
@@ -17,13 +21,19 @@ import { containsRegion, regionArea } from "@/city-editor/generators/vector/geom
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import type { BurgagePlot, RoadsideArm, RoadsideVillagePlan } from "@/city-editor/types/contracts/burgage";
+import type {
+  BurgagePlot,
+  RoadsideArm,
+  RoadsideVillagePlan,
+  VillageFabric
+} from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorPark } from "@/city-editor/types/vector/urban";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { roadToFerryLanding } from "./ferries";
+import { homesteadBuildings } from "./homestead";
 import type { PerimeterDistrictResult } from "./perimeterPlan/types";
 
 /**
@@ -199,6 +209,8 @@ export function planVillagePerimeter(
     facilityPlots?: number;
     /** Ground the plan keeps off besides the document's own (the tanners' row). */
     protectedRegions?: VectorPolygon[];
+    /** The village's plot pattern. */
+    fabric?: VillageFabric;
     /** A hamlet (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): one row of tofts along its roads, no second
      * row, back lane, lane of its own or green. */
     hamlet?: boolean;
@@ -221,7 +233,9 @@ export function planVillagePerimeter(
   // Houses drawn at or above the occupancy stay unbuilt (CE lot occupancy), so the plan lays that many more.
   const occupancy = Math.min(1, Math.max(0.1, options.lotOccupancy)),
     need = Math.ceil((required * VILLAGE_NEED_MARGIN) / occupancy) + (options.facilityPlots ?? 0);
-  const green = options.hamlet ? undefined : villageGreen(doc.recipe.seed, arms),
+  const japan = options.fabric === "jp-clustered-village",
+    profile = japan ? JP_HOMESTEAD_PROFILE : VILLAGE_TOFT_PROFILE,
+    green = options.hamlet || japan ? undefined : villageGreen(doc.recipe.seed, arms),
     halfExtentMeters = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
     planOn = (on: readonly RoadsideArm[]) =>
       planRoadsideBlocks({
@@ -231,11 +245,14 @@ export function planVillagePerimeter(
         need,
         obstacles,
         halfExtentMeters,
+        profile,
         ...(options.hamlet ? { singleRow: true } : {})
       });
   let plan = planOn(arms);
   const lanes =
-    plan.shortfall && !options.hamlet ? layVillageLanes(doc, arms, obstacles, plan, planOn) : { arms: [], paths: [] };
+    !options.hamlet && (plan.shortfall || (japan && planReach(plan, arms) > profile.armMeters.first))
+      ? layVillageLanes(doc, arms, obstacles, plan, planOn, profile)
+      : { arms: [], paths: [] };
   if (lanes.arms.length) {
     arms = [...arms, ...lanes.arms];
     plan = planOn(arms);
@@ -278,7 +295,7 @@ export function planVillagePerimeter(
         .filter(x => simpleContour(x.outer, true) && x.areaMeters2 > 1e-6),
       // A toft's buildings share their house's draw, so an outbuilding stands where its house does.
       houses: b.plots.flatMap(p => {
-        const buildings = villageFarmstead(p, doc.recipe.seed),
+        const buildings = (japan ? homesteadBuildings : villageFarmstead)(p, doc.recipe.seed),
           draw = growthRandom(JSON.stringify(buildings[0].polygon));
         return buildings.map(x => ({
           cellId: b.id,
@@ -338,6 +355,16 @@ export function planVillagePerimeter(
   };
 }
 
+/** How far out along its road the farthest block of a plan ends. */
+const planReach = (plan: RoadsideVillagePlan, arms: readonly RoadsideArm[]): number =>
+  Math.max(
+    0,
+    ...plan.blocks.map(b => {
+      const centre = arms.find(a => a.id === b.armId)!.points[0];
+      return Math.max(...b.front.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])));
+    })
+  );
+
 const VILLAGE_LANE_PREFIX = "village-lane:";
 /** A village lane's width: narrower than an approach road (5 m), and still a road the tofts are laid along. */
 const VILLAGE_LANE_METERS = MAIN_ROAD_MIN_WIDTH_METERS;
@@ -368,7 +395,8 @@ function layVillageLanes(
   arms: readonly RoadsideArm[],
   obstacles: readonly Point[][],
   before: RoadsideVillagePlan,
-  planOn: (arms: readonly RoadsideArm[]) => RoadsideVillagePlan
+  planOn: (arms: readonly RoadsideArm[]) => RoadsideVillagePlan,
+  profile: VillageToftProfile
 ): { arms: RoadsideArm[]; paths: string[] } {
   const none = { arms: [], paths: [] };
   if (!arms.length) return none;
@@ -410,15 +438,17 @@ function layVillageLanes(
   /** How far a lane runs clear from `from` along `v`. */
   const run = (from: Point, v: Point) => {
     let reach = 0;
-    for (let d = VILLAGE_LANE_STEP_METERS; d <= VILLAGE_TOFT_PROFILE.armMeters.max; d += VILLAGE_LANE_STEP_METERS) {
+    for (let d = VILLAGE_LANE_STEP_METERS; d <= profile.armMeters.max; d += VILLAGE_LANE_STEP_METERS) {
       if (!clear([from[0] + v[0] * d, from[1] + v[1] * d], d)) break;
       reach = d;
     }
     return reach;
   };
-  const lanes: RoadsideArm[] = [];
+  const lanes: RoadsideArm[] = [],
+    spacing = profile.laneSpacingMeters,
+    branches = Math.min(spacing ? profile.armMeters.max : VILLAGE_LANE_BRANCH_METERS, mainLength);
   for (const side of [1, -1])
-    for (let s = 0; s <= Math.min(VILLAGE_LANE_BRANCH_METERS, mainLength); s += VILLAGE_LANE_STEP_METERS) {
+    for (let s = 0; s <= branches; s += VILLAGE_LANE_STEP_METERS) {
       const from = alongMain(s),
         ahead = alongMain(s + VILLAGE_LANE_HEADING_METERS),
         heading = Math.hypot(ahead[0] - from[0], ahead[1] - from[1]);
@@ -432,11 +462,13 @@ function layVillageLanes(
         lane: true,
         from: s
       });
-      break;
+      // A cluster's lanes leave the road at intervals; another village has one either way.
+      if (!spacing) break;
+      s += spacing - VILLAGE_LANE_STEP_METERS;
     }
   if (!lanes.length) return none;
   const after = planOn([...arms, ...lanes]);
-  if (after.dwellings <= before.dwellings) return none;
+  if (!spacing && after.dwellings <= before.dwellings) return none;
   // Each lane runs to the far end of the last block laid on it.
   const laid: RoadsideArm[] = [],
     paths: string[] = [];
@@ -542,6 +574,10 @@ function villageOutline(points: Point[]): Point[] {
 const VILLAGE_NEED_MARGIN = 1.05;
 /** A settlement larger than this is a town, not a village (plan §14.3). */
 export const VILLAGE_MAX_POPULATION = 2000;
+/** The most people of each village pattern. A Japanese village of 1,000 is about 220 homesteads, more than any read of in
+ * the sources: a hypothesis (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2). */
+export const villageMaxPopulation = (fabric: VillageFabric) =>
+  fabric === "jp-clustered-village" ? 1000 : VILLAGE_MAX_POPULATION;
 /** A convex ring moved out by `d` on every side (mitred corners). */
 function grown(ring: Point[], d: number): Point[] {
   const c = polygonCentroid(ring),

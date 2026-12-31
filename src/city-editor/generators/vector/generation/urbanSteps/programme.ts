@@ -8,6 +8,7 @@ import {
 import { vectorTownCulture, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { vectorMiningTown } from "@/city-editor/generators/vector/generation/miningGround";
 import { TOWN_GUILDHALL_ID } from "@/city-editor/generators/vector/generation/townGuildhall";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import type { UrbanSource } from "./source";
@@ -33,7 +34,7 @@ export function urbanProgramme({ doc, site }: UrbanSource, settings: VectorUrban
             period: doc.context.historicalPeriod,
             port: !!burg?.port,
             culture: vectorTownCulture(vectorTownProfile(doc)),
-            plots: isBurgageFabric(settings.plotFabric) || settings.plotFabric === "burgage-village",
+            plots: isBurgageFabric(settings.plotFabric) || isVillageFabric(settings.plotFabric),
             horseMills: economyHorseMills(site.descriptor?.economy),
             mining: vectorMiningTown(doc, settings.population)
           })

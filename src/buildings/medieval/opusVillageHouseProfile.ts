@@ -1,4 +1,4 @@
-import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { DetailedHouseProfile } from "@/buildings/appearance/types";
 import type { Author } from "@/buildings/authors";
 import type { Surface } from "./modelKit";
 
@@ -7,7 +7,7 @@ export const VILLAGE_HOUSE_AUTHOR: Author = "Claude Opus 5.5";
 
 export const VILLAGE_HOUSE_KINDS = ["longhouse", "cottage", "barn"] as const;
 export type VillageHouseKind = (typeof VILLAGE_HOUSE_KINDS)[number];
-export type VillageHouseProfile = Exclude<BuildingAppearanceProfile, "legacy">;
+export type VillageHouseProfile = DetailedHouseProfile;
 export const VILLAGE_HOUSE_PROFILES: readonly VillageHouseProfile[] = [
   "atlantic",
   "northern-wooded",

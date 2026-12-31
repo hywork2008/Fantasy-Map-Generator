@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { hasDetailedHouses } from "@/buildings/appearance/types";
 import { type EarthenHouseSpec, earthenHouseSpecKey } from "@/buildings/houses/earthenHouses";
 import {
   EARTHEN_HOUSE_VARIANTS,
@@ -222,7 +223,9 @@ export function regionalHouseSite(
 ): RegionalHouseSite | undefined {
   const massing = lot.massing;
   const appearance = lot.appearance;
-  if (!massing || !appearance || lot.landmark || appearance.profileId === "legacy") return;
+  if (!massing || !appearance || lot.landmark) return;
+  const profile = appearance.profileId;
+  if (!hasDetailedHouses(profile)) return;
   // Outbuildings and non-domestic premises need their own model families.
   if (lot.role && !["main", "wing", "workshop", "store"].includes(lot.role)) return;
   const groundUse = massing.floors[0]?.use;
@@ -275,7 +278,7 @@ export function regionalHouseSite(
   const material = massing.roof.material;
   const cover: RegionalCover =
     material === "tile"
-      ? appearance.profileId === "mediterranean"
+      ? profile === "mediterranean"
         ? "coppi"
         : "tile"
       : material === "slate" && appearance.roofPaletteId === "local-stone-roof"
@@ -313,7 +316,7 @@ export function regionalHouseSite(
   });
   const frontage: BuildingFrontage = resolveFrontage?.(lot, candidates) ?? { ...candidates[0], source: "unknown" };
   const spec: RegionalHouseSpec = {
-    profile: appearance.profileId,
+    profile,
     width,
     depth,
     floorHeights: massing.floors.map(floor => floor.heightMeters),

@@ -116,9 +116,15 @@ export const VILLAGE_PERCH_METERS = 5.4864;
  * laid out in perches, split nearest the centre when the roads cannot take the village (§5.6).
  */
 export interface VillageToftProfile {
-  id: "village-toft";
-  /** Frontages of an undivided toft, in perches. */
+  id: "village-toft" | "jp-homestead";
+  /** Frontages of an undivided toft, in perches; a profile with `frontageMeters` has none. */
   toftPerches: readonly number[];
+  /** Uneven frontages in both rows: a block is divided so that each stays within these bounds. */
+  frontageMeters?: Range;
+  /** A cluster rather than a row: lanes leave the road this far apart, and their plots are taken as the road's are. */
+  laneSpacingMeters?: number;
+  /** The back corners neighbouring plots share move sideways by up to this. */
+  backSkewMeters?: number;
   /** No split leaves a plot narrower than this (`english-burgage` frontage). */
   minFrontageMeters: number;
   /** Tier-2 plots start at a split toft's frontage. */
@@ -129,7 +135,8 @@ export interface VillageToftProfile {
   /** Between the plot fronts on either side of the road. */
   streetMeters: Range;
   backLaneMeters: Range;
-  crossLane: { spacingMeters: Range; widthMeters: Range };
+  /** `reachMeters`: the most a cross lane runs from the front to its road; without it, any distance. */
+  crossLane: { spacingMeters: Range; widthMeters: Range; reachMeters?: number };
   /** Reach of an arm laid first, and the most it reaches (§5.6). */
   armMeters: { first: number; max: number };
   /** A candidate costs `weight` × its road distance from the centre + `base` (§5.6, game adjustments). The bases put
@@ -165,6 +172,32 @@ export const VILLAGE_TOFT_PROFILE: VillageToftProfile = {
     "Sheppard, Agricultural History Review 22 (1974): the 18 ft perch in regular Yorkshire village plans",
     "Historic England list entry 1019026 (Wolfhampcote): main street 8-15 m",
     "Passini, Espacios urbanos a lo largo del Camino de Santiago: an initial burgo of 200-350 m along the road"
+  ]
+};
+
+/**
+ * Ditched homesteads of a Japanese village of the fifteenth and sixteenth centuries
+ * (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2). The widths are ditch spacings read off published plans; depths,
+ * lanes and the number of homesteads between them are hypotheses.
+ */
+export const JP_HOMESTEAD_PROFILE: VillageToftProfile = {
+  ...VILLAGE_TOFT_PROFILE,
+  id: "jp-homestead",
+  toftPerches: [],
+  frontageMeters: [20, 45],
+  backSkewMeters: 2.5,
+  // Two rows of homesteads on either side of each lane.
+  laneSpacingMeters: 190,
+  minFrontageMeters: 20,
+  tier2FrontageMeters: [20, 45],
+  depthMeters: { tier1: [25, 45], tier2: [25, 45] },
+  rowDepthStep: 0.4,
+  streetMeters: [6, 7],
+  backLaneMeters: [2, 3],
+  crossLane: { spacingMeters: [65, 160], widthMeters: [2, 3], reachMeters: 25 },
+  sources: [
+    "Aichi buried cultural property centre, Kenkyu kiyo 21 (2020), pp. 42-51: Nakamiya, Uchikatamae, Minami-toyama, ditches c. 12-55 m apart; Umahiki-yokote, frontages 12-33 m",
+    "Gojo site, Mikawa: 32 ditched homesteads along both sides of its roads, late fifteenth to early sixteenth century"
   ]
 };
 

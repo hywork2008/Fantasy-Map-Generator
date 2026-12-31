@@ -5,7 +5,7 @@
  */
 
 import type { BuildingPaletteId } from "@/buildings/appearance/palette";
-import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { DetailedHouseProfile } from "@/buildings/appearance/types";
 import { REGIONAL_HOUSE_STYLES } from "@/buildings/houses/regionalHouseStyles";
 import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import type { OpusRearTrade } from "./opusRearWorksProfiles";
@@ -16,7 +16,7 @@ import type { WorkhomeRole } from "./workhomeTradeProfiles";
  * their house (docs/plan/ce-town-trade-rear-works.md). */
 export type OpusShopRole = WorkhomeRole | OpusRearTrade;
 
-export type OpusWorkhomeCulture = Exclude<BuildingAppearanceProfile, "legacy">;
+export type OpusWorkhomeCulture = DetailedHouseProfile;
 
 export const OPUS_WORKHOME_CULTURES: readonly OpusWorkhomeCulture[] = [
   "atlantic",

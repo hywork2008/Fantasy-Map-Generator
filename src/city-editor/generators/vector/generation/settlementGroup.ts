@@ -1,4 +1,4 @@
-import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import { isVillageFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/types/generationSettings";
@@ -84,7 +84,7 @@ export function vectorSettlementGroupOf(
 /** Whether the city is laid out as a roadside village of tofts (docs/plan/ce-meshless-roadside-burgage-village.md):
  * the one test of the village plan for the site's input, so the settlement groups can take it over (plan §6.1 G0). */
 export const isRoadsideVillagePlan = (settings: Pick<GenerationSettings, "plotFabric">): boolean =>
-  settings.plotFabric === "burgage-village";
+  isVillageFabric(settings.plotFabric);
 
 const hasAnyBiomeTag = (descriptor: BurgSiteDescriptor, tags: readonly string[]) =>
   !!descriptor.biome?.tags?.some(tag => tags.includes(tag));

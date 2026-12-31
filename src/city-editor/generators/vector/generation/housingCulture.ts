@@ -6,7 +6,8 @@ import {
   BUILDING_WALL_FINISHES,
   type BuildingAppearanceClimate,
   type BuildingAppearanceProfile,
-  type BuildingWallFinish
+  type BuildingWallFinish,
+  hasDetailedHouses
 } from "@/buildings/appearance/types";
 import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
 import { type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
@@ -28,6 +29,11 @@ export function chosenHousingCulture(settings: object | undefined): BuildingAppe
     ? (value as BuildingAppearanceProfile)
     : undefined;
 }
+
+/** The culture the houses take where none was chosen: Japanese on a Japanese plot pattern, whatever the site's; else
+ * undefined, and the site and seed decide. */
+export const plotHousingCulture = (settings: object | undefined): BuildingAppearanceProfile | undefined =>
+  plotRegionOf((settings as { plotFabric?: PlotFabric } | undefined)?.plotFabric) === "japan" ? "japanese" : undefined;
 
 /** The housing climate the requested settings choose (P9j-3), if any. */
 export function chosenHousingClimate(settings: object | undefined): BuildingAppearanceClimate | undefined {
@@ -128,7 +134,7 @@ export function townProfileFor(
 ): BuildingAppearanceProfile {
   const context = vectorAppearanceContext(period, descriptor, settings);
   return buildingAppearanceProfile({
-    profile: chosen ?? automaticHousingProfile(context, !!descriptor, seed),
+    profile: chosen ?? plotHousingCulture(settings) ?? automaticHousingProfile(context, !!descriptor, seed),
     context,
     rural: false
   });
@@ -136,5 +142,5 @@ export function townProfileFor(
 
 /** The culture a town's shop-houses and guild halls are drawn in: its housing profile, English where it has none. */
 export function vectorTownCulture(profile: BuildingAppearanceProfile): OpusWorkhomeCulture {
-  return profile === "legacy" ? "atlantic" : profile;
+  return hasDetailedHouses(profile) ? profile : "atlantic";
 }

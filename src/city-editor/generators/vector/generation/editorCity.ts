@@ -1,7 +1,7 @@
 import { compactBlockScale, usesCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { resolveFortTerrainArchetype } from "@/city-editor/generators/vector/terrain/fortTerrainArchetypes";
-import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import { isVillageFabric, type PlotFabric, plotRegionOf, VILLAGE_FABRIC } from "@/city-editor/types/contracts/burgage";
 import type { ForestSettings } from "@/city-editor/types/contracts/forest";
 import type { SettlementGroup, TerrainGenerationSettings } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -16,7 +16,7 @@ import {
   vectorSettlementWallLess
 } from "./settlementGroup";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
-import { VILLAGE_MAX_POPULATION } from "./villagePlan";
+import { villageMaxPopulation } from "./villagePlan";
 import { vectorWallChoice } from "./wallShape";
 
 /** The choices of Generate city: the generation panel's fields, or their defaults for a city generated unseen. */
@@ -101,10 +101,11 @@ export function vectorCityRequest(
         })
       : settlementGroup,
     hamlet = resolved === "hamlet",
-    plotFabric: PlotFabric = hamlet ? "burgage-village" : choices.plotFabric,
-    villagePlots = plotFabric === "burgage-village";
+    plotFabric: PlotFabric = hamlet ? VILLAGE_FABRIC[plotRegionOf(choices.plotFabric)] : choices.plotFabric,
+    villagePlots = isVillageFabric(plotFabric);
   // A roadside village is a village; a larger settlement is a town (plan §14.3).
-  if (villagePlots && target > VILLAGE_MAX_POPULATION) throw new Error("urban-village-population");
+  if (isVillageFabric(plotFabric) && target > villageMaxPopulation(plotFabric))
+    throw new Error("urban-village-population");
   // The building generation chosen, not the one the editor opened with: it sizes the site for the facilities' land
   // and lays them out.
   // A mining town is its works: it is always built with its facilities (docs/plan/ce-meshless-mining-town.md §3).

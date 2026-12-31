@@ -89,6 +89,7 @@ interface Candidate {
 }
 
 const EPS = 1e-6;
+const ASIDE_METERS = 0.1;
 /** A green's lawn keeps this far off the road's edge; a path runs along the plot fronts across it, as tracks ran
  * along the homesteads on a green (Thorpe 1949: each homestead was entered directly off the green). */
 const GREEN_PATH_METERS = 2;
@@ -107,6 +108,29 @@ const quad = (f: Frame, s0: number, s1: number, t0: number, t1: number): Point[]
   const ring = [at(f, s0, t0), at(f, s1, t0), at(f, s1, t1), at(f, s0, t1)];
   return polygonArea(ring) < 0 ? ring.reverse() : ring;
 };
+
+/** A plot whose back corners lie `left` and `right` off square. */
+const skewed = (f: Frame, s0: number, s1: number, t0: number, t1: number, left: number, right: number): Point[] => {
+  const ring = [at(f, s0, t0), at(f, s1, t0), at(f, s1 + right, t1), at(f, s0 + left, t1)];
+  return polygonArea(ring) < 0 ? ring.reverse() : ring;
+};
+
+/** Uneven widths within bounds that fill `length` exactly; undefined where no number of plots does. */
+export function unevenWidths(length: number, [min, max]: readonly [number, number], rng: Rng) {
+  const fewest = Math.max(1, Math.ceil(length / max - EPS)),
+    most = Math.floor(length / min + EPS);
+  if (fewest > most) return undefined;
+  const count = rng.int(fewest, most + 1),
+    widths: { width: number }[] = [];
+  // Each is drawn between what the bounds allow it and what they leave to those after it.
+  for (let i = 0, left = length; i < count; i++) {
+    const after = count - 1 - i,
+      width = after ? rng.range(Math.max(min, left - after * max), Math.min(max, left - after * min)) : left;
+    widths.push({ width });
+    left -= width;
+  }
+  return widths;
+}
 
 function chordsOf(arm: RoadsideArm, profile: VillageToftProfile): Chord[] {
   const line = simplifyPolyline(arm.points as Point[], profile.easeToleranceMeters),
@@ -149,9 +173,9 @@ function pointSegment(p: Point, a: Point, b: Point): number {
 /**
  * Where the road crosses the frame's line `s = at`, nearest the front: a cross lane runs square to its block from
  * there, so it neither cuts a corner of a plot nor stops short of the road. The nearest point of the road when the
- * line misses it.
+ * line misses it, or meets only a leg of a winding road further than `farthest` from the front.
  */
-function roadAcross(f: Frame, at: number, front: number, road: readonly Point[]): Point {
+function roadAcross(f: Frame, at: number, front: number, road: readonly Point[], farthest = Infinity): Point {
   const local = road.map(p => {
     const x = p[0] - f.origin[0],
       y = p[1] - f.origin[1];
@@ -165,12 +189,19 @@ function roadAcross(f: Frame, at: number, front: number, road: readonly Point[])
     const t = t0 + ((t1 - t0) * (at - s0)) / (s1 - s0);
     if (best === undefined || Math.abs(front - t) < Math.abs(front - best)) best = t;
   }
-  return best === undefined
+  return best === undefined || Math.abs(front - best) > farthest
     ? nearestOnPolyline(
         [f.origin[0] + f.u[0] * at + f.v[0] * front, f.origin[1] + f.u[1] * at + f.v[1] * front],
         road as Point[]
       ).point
     : [f.origin[0] + f.u[0] * at + f.v[0] * best, f.origin[1] + f.u[1] * at + f.v[1] * best];
+}
+
+/** A cross lane from the road `from` to the back lane `to`. One that joins the road aside of its own line first runs
+ * before the plots' fronts to `corner`, not through them, where the profile asks it. */
+function crossLanePoints(from: Point, corner: Point, to: Point, f: Frame, around: boolean): Point[] {
+  const aside = Math.abs((from[0] - corner[0]) * f.u[0] + (from[1] - corner[1]) * f.u[1]);
+  return around && aside > ASIDE_METERS ? [from, corner, to] : [from, to];
 }
 
 /**
@@ -237,7 +268,8 @@ function polygonOverlap(convex: Point[], other: readonly Point[]): boolean {
 export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillagePlan {
   const profile = input.profile ?? VILLAGE_TOFT_PROFILE,
     perches = profile.toftPerches.map(n => n * VILLAGE_PERCH_METERS),
-    shortestToft = Math.min(...perches),
+    uneven = profile.frontageMeters,
+    shortestToft = uneven ? uneven[0] : Math.min(...perches),
     arms = input.arms.filter(a => a.points.length >= 2),
     half = new Map(
       arms.map(a => [a.id, drawIn(makeRng(`${input.seed}:roadside:${a.id}:street`), profile.streetMeters) / 2])
@@ -336,6 +368,10 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         stray = roadStray(f, c.arm.points as Point[], s0 - cross - reach, s1 + reach);
       const onGreen = input.green?.armId === c.arm.id && chord.along + s0 < input.green.lengthMeters,
         t0 = Math.max(half.get(c.arm.id)! + stray, onGreen ? input.green!.widthMeters / 2 : 0);
+      // Where a winding road leaves its eased line, a cross lane would run past other blocks to reach it.
+      const joinsWithin = profile.crossLane.reachMeters;
+      if (joinsWithin && nearestOnPolyline(at(f, s0 - cross / 2, t0), c.arm.points as Point[]).dist > joinsWithin)
+        continue;
       for (
         let depth = c.chordDepth;
         depth >= Math.max(dMin, c.chordDepth * (1 - profile.rowDepthStep)) - EPS;
@@ -343,11 +379,9 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       ) {
         const claim = quad(f, s0 - cross, s1, t0, t0 + depth + lane);
         if (!free(claim)) continue;
-        const widths = fillLength(
-          s1 - s0,
-          () => ({ width: perches[c.rng.int(0, perches.length)] }),
-          shortestToft * 0.8
-        );
+        const widths = uneven
+          ? unevenWidths(s1 - s0, uneven, c.rng)
+          : fillLength(s1 - s0, () => ({ width: perches[c.rng.int(0, perches.length)] }), shortestToft * 0.8);
         if (!widths) break;
         claims.push(claim);
         tier1.push({
@@ -396,11 +430,13 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
       for (let depth = drawIn(rng, [dMin, dMax]); depth >= dMin - EPS; depth -= DEPTH_STEP_METERS) {
         const claim = quad(p.frame, p.s0, p.s0 + length, front, front + depth);
         if (!free(claim)) continue;
-        const widths = fillLength(
-          length,
-          () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
-          profile.tier2FrontageMeters[0] * 0.8
-        );
+        const widths = uneven
+          ? unevenWidths(length, uneven, rng)
+          : fillLength(
+              length,
+              () => ({ width: drawIn(rng, profile.tier2FrontageMeters) }),
+              profile.tier2FrontageMeters[0] * 0.8
+            );
         if (!widths) break;
         claims.push(claim);
         tier2.push({
@@ -482,7 +518,9 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         });
     });
   }
-  candidates.sort((a, b) => Number(a.lane) - Number(b.lane) || a.cost - b.cost || a.order - b.order);
+  candidates.sort(
+    (a, b) => (profile.laneSpacingMeters ? 0 : Number(a.lane) - Number(b.lane)) || a.cost - b.cost || a.order - b.order
+  );
   /** Plots taken from the front of each potential, and each tier-1 plot's pieces. */
   const taken = new Map<Potential, number>(),
     pieces = new Map<string, number>();
@@ -519,16 +557,22 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
     if (!count) continue;
     const s1 = extent(p),
       f = p.frame,
-      plots: BurgagePlot[] = [];
-    let s = p.s0;
+      plots: BurgagePlot[] = [],
+      skewRng = makeRng(`${input.seed}:roadside:${p.id}:skew`),
+      skew = profile.backSkewMeters ?? 0;
+    let s = p.s0,
+      left = 0;
     for (let k = 0; k < count; k++) {
       const id = `${p.id}:p${k}`,
         n = pieces.get(`${p.id}:${k}`) ?? 1,
         w = p.widths[k] / n;
-      for (let i = 0; i < n; i++, s += w)
+      for (let i = 0; i < n; i++, s += w) {
+        // The block's own ends stay square to its lanes; the corners between plots move.
+        const last = k === count - 1 && i === n - 1,
+          right = skew && !last ? skewRng.range(-skew, skew) : 0;
         plots.push({
           id: n === 1 ? id : `${id}:${i}`,
-          ring: quad(f, s, s + w, p.t0, p.t0 + p.depth),
+          ring: skew ? skewed(f, s, s + w, p.t0, p.t0 + p.depth, left, right) : quad(f, s, s + w, p.t0, p.t0 + p.depth),
           front: [at(f, s, p.t0), at(f, s + w, p.t0)],
           frontageMeters: w,
           depthMeters: p.depth,
@@ -536,6 +580,8 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
           parent: id,
           undivided: n === 1
         });
+        left = right;
+      }
     }
     if (p.green) {
       if (p.green.to > p.green.from + 1) greens.push(quad(f, p.s0 - p.crossLane, s1, p.green.from, p.green.to));
@@ -561,7 +607,8 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
     });
     if (p.tier === 1) {
       const back = p.t0 + p.depth + p.backLane / 2,
-        crossAt = p.s0 - p.crossLane / 2;
+        crossAt = p.s0 - p.crossLane / 2,
+        armRoad = arms.find(a => a.id === p.armId)!.points as Point[];
       lanes.push({
         id: `${p.id}:cross`,
         armId: p.armId,
@@ -569,10 +616,13 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
         kind: "cross",
         widthMeters: p.crossLane - 2 * LANE_CLEARANCE_METERS,
         // From the road's centre line, where it joins the road, to the back lane's far side.
-        points: [
-          roadAcross(f, crossAt, p.t0, arms.find(a => a.id === p.armId)!.points as Point[]),
-          at(f, crossAt, p.t0 + p.depth + p.backLane)
-        ]
+        points: crossLanePoints(
+          roadAcross(f, crossAt, p.t0, armRoad, profile.crossLane.reachMeters),
+          at(f, crossAt, p.t0 - p.crossLane / 2),
+          at(f, crossAt, p.t0 + p.depth + p.backLane),
+          f,
+          !!profile.crossLane.reachMeters
+        )
       });
       // Behind the block and its cross lane: the back lanes of a row meet end to end. A hamlet's row has none.
       if (p.backLane > 0)

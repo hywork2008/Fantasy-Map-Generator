@@ -3,8 +3,10 @@ import type { VectorPolygon } from "./generation";
 /**
  * What the open land beyond the town is used for (pre-acceptance U5b). `wild` is woodland where trees grow. `clearance`
  * is the ground kept open before the walls, mown and grazed, and `trodden` what is worn bare on it.
+ * `paddy` is flooded rice land, in place of meadow and pasture round a Japanese town or village
+ * (docs/plan/ce-meshless-japanese-plot-patterns.md §6.2).
  */
-export const VECTOR_LAND_USE_KINDS = ["arable", "meadow", "pasture", "wild", "clearance", "trodden"] as const;
+export const VECTOR_LAND_USE_KINDS = ["arable", "paddy", "meadow", "pasture", "wild", "clearance", "trodden"] as const;
 export type VectorLandUseKind = (typeof VECTOR_LAND_USE_KINDS)[number];
 
 /** The farming the biome allows, which sets how far each use reaches. */
@@ -20,8 +22,9 @@ export interface VectorLandUse {
   furlongs?: VectorFurlong[];
 }
 
-/** This year's course of a great field: winter corn (wheat, rye), spring corn (barley, oats, pulse) or fallow. */
-export const VECTOR_FURLONG_COURSES = ["winter", "spring", "fallow"] as const;
+/** This year's course of a great field: winter corn (wheat, rye), spring corn (barley, oats, pulse) or fallow; `paddy`
+ * is under rice. */
+export const VECTOR_FURLONG_COURSES = ["winter", "spring", "fallow", "paddy"] as const;
 export type VectorFurlongCourse = (typeof VECTOR_FURLONG_COURSES)[number];
 
 /** A bundle of parallel ploughed strips (selions) sharing one direction, ending on its headlands. */

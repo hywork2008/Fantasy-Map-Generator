@@ -1,4 +1,4 @@
-import { BUILDING_APPEARANCE_PROFILES } from "@/buildings/appearance/types";
+import { DETAILED_HOUSE_PROFILES } from "@/buildings/appearance/types";
 import { createEarthenHouses, EARTHEN_HOUSES } from "@/buildings/houses/earthenHouses";
 import { createKitHouseSamples, KIT_HOUSES } from "@/buildings/houses/kitHouses";
 import { createPolygonHouses, POLYGON_HOUSES } from "@/buildings/houses/polygonHouses";
@@ -25,8 +25,7 @@ export function addRegionalHouses(viewer: Viewer): void {
   const houses = viewer.catalogue.category("CE regional houses");
   addEarthenHouses(viewer, houses);
   addPolygonHouses(viewer, houses);
-  for (const profile of BUILDING_APPEARANCE_PROFILES)
-    if (profile !== "legacy") addRegionalProfile(viewer, houses, profile);
+  for (const profile of DETAILED_HOUSE_PROFILES) addRegionalProfile(viewer, houses, profile);
 }
 
 function showRow({ stage, view }: Viewer, model: CityStructureMeshes, camera?: Point, target?: Point): void {

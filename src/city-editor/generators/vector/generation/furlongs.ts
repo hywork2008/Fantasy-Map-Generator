@@ -36,6 +36,68 @@ const MIN_STRIP_M2 = 150;
 /** Samples along each strip, enough for a smooth reversed S. */
 const STRIP_SAMPLES = 12;
 
+/** How a kind of ground is divided into fields. */
+export interface FieldStyle {
+  /** Of the bundles' ids. */
+  prefix: string;
+  spacingMeters: number;
+  headlandHalfMeters: number;
+  /** Each bundle's strips are this wide, and cut across into parcels this long. */
+  stripMeters: readonly [number, number];
+  parcelMeters: readonly [number, number];
+  /** Drawn for each bundle. */
+  courses: readonly VectorFurlongCourse[];
+}
+/**
+ * Small uneven fields of a Japanese village (docs/plan/ce-meshless-japanese-plot-patterns.md §6.2): sizes are
+ * hypotheses. The regular one-cho grid is left to the places that had one.
+ */
+const JP_FIELDS: Readonly<Record<"dry" | "paddy", FieldStyle>> = {
+  dry: {
+    prefix: "furlong",
+    spacingMeters: 75,
+    headlandHalfMeters: 1,
+    stripMeters: [7, 14],
+    parcelMeters: [20, 45],
+    // Barley or wheat, and millet, beans or buckwheat.
+    courses: ["winter", "spring"]
+  },
+  paddy: {
+    prefix: "paddy",
+    spacingMeters: 85,
+    headlandHalfMeters: 0.8,
+    stripMeters: [9, 17],
+    parcelMeters: [22, 55],
+    courses: ["paddy"]
+  }
+};
+/** The parcels a city's fields are sized for: a wide countryside has larger ones. The bundles' edges cut about half as
+ * many again, which stays well within what a document may hold (`MAX_STRIPS`). */
+const MAX_PARCELS = { dry: 1300, paddy: 2300 };
+const MAX_BUNDLES = { dry: 170, paddy: 300 };
+
+/** The dry fields or the paddies of a Japanese village or town. */
+export function vectorJapaneseFields(
+  kind: "dry" | "paddy",
+  regions: VectorPolygon[],
+  roads: Point[][],
+  seed: string,
+  centre: Point,
+  slope?: GroundSlope
+): VectorFurlong[] {
+  const style = JP_FIELDS[kind],
+    area = regions.reduce((n, r) => n + regionArea(r), 0),
+    mean = ([a, b]: readonly [number, number]) => (a + b) / 2,
+    parcel = Math.max(1, Math.sqrt(area / (MAX_PARCELS[kind] * mean(style.stripMeters) * mean(style.parcelMeters)))),
+    larger = ([a, b]: readonly [number, number]) => [a * parcel, b * parcel] as const;
+  return vectorFurlongs(regions, roads, `${seed}:${kind}`, centre, 3, slope, {
+    ...style,
+    spacingMeters: Math.max(style.spacingMeters, Math.sqrt(area / (0.87 * MAX_BUNDLES[kind]))),
+    stripMeters: larger(style.stripMeters),
+    parcelMeters: larger(style.parcelMeters)
+  });
+}
+
 /**
  * A convex ring moved in by `d` on every side (the Voronoi cells are convex), as the ring clipped by each side's
  * half-plane moved inward; undefined when it closes up.
@@ -114,6 +176,12 @@ const bundleSlope =
     const gs = points.map(slope);
     return { x: gs.reduce((n, g) => n + g.x, 0) / gs.length, y: gs.reduce((n, g) => n + g.y, 0) / gs.length };
   };
+/** Small fields are many: their corners are kept to the centimetre, which a document of a large town has room for.
+ * Rounded towards the middle of the map, never past its edge. */
+const centimetres = (r: VectorPolygon): VectorPolygon => {
+  const round = (ring: Point[]) => ring.map((p): Point => [Math.trunc(p[0] * 100) / 100, Math.trunc(p[1] * 100) / 100]);
+  return { outer: round(r.outer), holes: r.holes.map(round) };
+};
 const ok = (r: VectorPolygon) =>
   r.outer.length >= 3 && simpleContour(r.outer, true) && r.holes.every(h => simpleContour(h, true));
 
@@ -131,8 +199,14 @@ export function vectorFurlongs(
   /** 3: winter corn, spring corn, fallow; 2: corn and fallow (the dry south). */
   fields: 2 | 3 = 3,
   /** The ground's slope on natural relief: a sloping bundle's strips run along the contour (P8h). */
-  slope?: GroundSlope
+  slope?: GroundSlope,
+  /** Fields other than the open fields' long ploughed strips. */
+  style?: FieldStyle
 ): VectorFurlong[] {
+  const spacing = style?.spacingMeters ?? FURLONG_SPACING,
+    // A small field is a bundle of its own where a gore of the open field is left plain.
+    least = style ? MIN_FURLONG_M2 / 8 : MIN_FURLONG_M2,
+    leastStrip = style ? MIN_STRIP_M2 / 5 : MIN_STRIP_M2;
   if (!arable.length) return [];
   const rng = makeRng(`${seed}:furlongs`),
     // The great fields as sectors round the town, each in one course of the rotation this year.
@@ -154,9 +228,9 @@ export function vectorFurlongs(
       y1 = Math.max(y1, y);
     }
   const seeds: Point[] = [];
-  for (let y = y0 + FURLONG_SPACING / 2; y < y1; y += FURLONG_SPACING * 0.87)
-    for (let x = x0 + FURLONG_SPACING / 2; x < x1; x += FURLONG_SPACING) {
-      const p: Point = [x + rng.range(-0.35, 0.35) * FURLONG_SPACING, y + rng.range(-0.35, 0.35) * FURLONG_SPACING];
+  for (let y = y0 + spacing / 2; y < y1; y += spacing * 0.87)
+    for (let x = x0 + spacing / 2; x < x1; x += spacing) {
+      const p: Point = [x + rng.range(-0.35, 0.35) * spacing, y + rng.range(-0.35, 0.35) * spacing];
       if (containsRegion(arable, p)) seeds.push(p);
     }
   if (seeds.length < 2) return [];
@@ -167,7 +241,7 @@ export function vectorFurlongs(
     if (!cell) return;
     const ring = insetConvex(
       cell.slice(0, -1).map(([x, y]) => [x, y] as Point),
-      HEADLAND_HALF_METERS
+      style?.headlandHalfMeters ?? HEADLAND_HALF_METERS
     );
     if (!ring) return;
     // Most bundles lie wholly in the arable: their outline is the (convex) ring itself.
@@ -176,7 +250,7 @@ export function vectorFurlongs(
         whole
           ? [{ outer: polygonArea(ring) > 0 ? [...ring].reverse() : ring, holes: [] }]
           : regionBoolean([{ outer: ring, holes: [] }], arable, "intersection")
-      ).filter(r => ok(r) && regionArea(r) >= MIN_FURLONG_M2);
+      ).filter(r => ok(r) && regionArea(r) >= least);
     if (!outline.length) return;
     // A convex outline (the ring itself, or the ring cut by one straight edge of the arable) clips strips directly.
     const convexClip = whole
@@ -203,31 +277,42 @@ export function vectorFurlongs(
       v0 = Math.min(v0, v);
       v1 = Math.max(v1, v);
     }
-    const width = SELION_MIN_METERS + SELION_SPREAD_METERS * rng() ** 2,
-      bend = Math.min(7, (u1 - u0) * 0.035) * (rng() < 0.5 ? -1 : 1),
+    const width = style ? rng.range(...style.stripMeters) : SELION_MIN_METERS + SELION_SPREAD_METERS * rng() ** 2,
+      bend = style ? 0 : Math.min(7, (u1 - u0) * 0.035) * (rng() < 0.5 ? -1 : 1),
       // A reversed S: the plough swings out at the start of the strip and back at its end.
       shift = (u: number) => bend * Math.sin(Math.PI * ((u - u0) / (u1 - u0) - 0.5)),
       at = (u: number, v: number): Point => [s[0] + u * ux - v * uy, s[1] + u * uy + v * ux],
       strips: VectorPolygon[] = [];
     const pad = Math.abs(bend) + 1;
     for (let v = v0 - pad; v < v1 + pad; v += width) {
-      const us = Array.from({ length: STRIP_SAMPLES + 1 }, (_, k) => u0 + ((u1 - u0) * k) / STRIP_SAMPLES),
-        strip: Point[] = [...us.map(u => at(u, v + shift(u))), ...us.reverse().map(u => at(u, v + width + shift(u)))];
-      // Skip strips wholly off the bundle before clipping.
-      if (!strip.some(p => pointInPolygon(p, ring)) && !ring.some(p => pointInPolygon(p, strip))) continue;
-      // Within a convex outline a strip is clipped edge by edge; elsewhere, or in pieces, by the kernel.
-      const pieces =
-        (convexClip ? convexIntersection(strip, convexClip) : undefined) ??
-        regionBoolean([{ outer: strip, holes: [] }], outline, "intersection");
-      strips.push(...pieces.filter(r => ok(r) && regionArea(r) >= MIN_STRIP_M2));
+      const runs: Point[][] = [];
+      if (style)
+        for (let u = u0 - rng() * style.parcelMeters[0]; u < u1; ) {
+          const end = u + rng.range(...style.parcelMeters);
+          runs.push([at(u, v), at(end, v), at(end, v + width), at(u, v + width)]);
+          u = end;
+        }
+      else {
+        const us = Array.from({ length: STRIP_SAMPLES + 1 }, (_, k) => u0 + ((u1 - u0) * k) / STRIP_SAMPLES);
+        runs.push([...us.map(u => at(u, v + shift(u))), ...us.reverse().map(u => at(u, v + width + shift(u)))]);
+      }
+      for (const strip of runs) {
+        // Skip strips wholly off the bundle before clipping.
+        if (!strip.some(p => pointInPolygon(p, ring)) && !ring.some(p => pointInPolygon(p, strip))) continue;
+        // Within a convex outline a strip is clipped edge by edge; elsewhere, or in pieces, by the kernel.
+        const pieces =
+          (convexClip ? convexIntersection(strip, convexClip) : undefined) ??
+          regionBoolean([{ outer: strip, holes: [] }], outline, "intersection");
+        strips.push(...(style ? pieces.map(centimetres) : pieces).filter(r => ok(r) && regionArea(r) >= leastStrip));
+      }
     }
     if (strips.length >= 2) {
       const field = fieldOf(s);
       furlongs.push({
-        id: `furlong-${furlongs.length}`,
+        id: `${style?.prefix ?? "furlong"}-${furlongs.length}`,
         angle,
         field,
-        course: courses[field],
+        course: style ? style.courses[rng.int(0, style.courses.length)] : courses[field],
         outline,
         strips
       });

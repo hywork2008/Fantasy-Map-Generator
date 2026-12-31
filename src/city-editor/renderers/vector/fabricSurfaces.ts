@@ -23,6 +23,7 @@ import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { DrawnTerrain } from "./finishedGround";
 import { vectorHouseAppearance } from "./houseAppearance";
+import { vectorJapaneseHouse } from "./japaneseHouses";
 import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, treeCrowns } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
@@ -115,7 +116,9 @@ export function addFabricSurfaces({
   };
   // The mesh editor's massing rules read the period, climate and culture of the FMG burg.
   const descriptor = doc.site?.descriptor,
+    house = vectorJapaneseHouse(doc),
     massing = massingContext({
+      ...(house ? { house } : {}),
       period: doc.context.historicalPeriod,
       // A standalone town's chosen biome too (P9j-3), as the mesh editor's massing reads the city's biome.
       biome: descriptor?.biome ?? (vectorSiteBiome(descriptor, doc.context.requestedSettings) as BurgSiteBiome),
@@ -125,7 +128,7 @@ export function addFabricSurfaces({
     heights = vectorHousingHeights(doc),
     appearance = vectorHouseAppearance(doc),
     // A roadside village draws its single-storey buildings with the Opus village models (plan V4).
-    villageProfile = doc.urban?.settings.plotFabric === "burgage-village" ? vectorVillageProfile(doc) : undefined;
+    villageProfile = vectorVillageProfile(doc);
   for (const district of Object.values(doc.fabric.districts))
     lines(district.id, "s", district.streets, district.origin, district.detachedLines);
   const facilitySites = Object.values(doc.placements).flatMap(p =>
@@ -157,7 +160,12 @@ export function addFabricSurfaces({
     if (cell.plots && cellHouseCount(cell)) {
       // Yards and plot walls follow the natural relief without cutting the ground mesh, avoiding sawtooth cuts along
       // plot edges; buildings keep level floors and stone plinths (§5.1, §5.7).
-      const plotSurfaces = burgagePlotSurfaces(cell, warnings, facilitySites);
+      const plotSurfaces = burgagePlotSurfaces(
+        cell,
+        warnings,
+        facilitySites,
+        doc.urban?.settings.plotFabric === "jp-clustered-village" ? "ditch" : "wall"
+      );
       plotSurfaces.forEach(add);
       // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).
       const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),

@@ -23,9 +23,12 @@ export const ARABLE_ELEVATION_METERS = 0.005;
 export const FURLONG_ROLES: Readonly<Record<VectorFurlongCourse, string>> = {
   winter: "land-use-furlong-winter",
   spring: "land-use-furlong-spring",
-  fallow: "land-use-furlong-fallow"
+  fallow: "land-use-furlong-fallow",
+  paddy: "land-use-furlong-paddy"
 };
 export const ARABLE_ROLE = "land-use-arable";
+/** The banks between the paddies. */
+export const PADDY_ROLE = "land-use-paddy";
 /** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
 export const WILD_ROLE = "land-use-wild";
 /** Land painted on a relief rather than laid over it: its edges, unlike a field's, may run into one another. */
@@ -80,6 +83,7 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
   if (landUse) {
     const colors = {
       arable: "#d9c98c",
+      paddy: "#b9b98a",
       meadow: "#b0ca86",
       pasture: "#c3d394",
       wild: WILD_GROUND_COLORS[landUse.landClass],
@@ -101,7 +105,8 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
     const shades: Record<VectorFurlongCourse, string[]> = {
       winter: ["#cfb56a", "#d9c27a", "#e2cd8a", "#c6ab62"],
       spring: ["#bfc37a", "#c9cb86", "#d3d394", "#b6bb72"],
-      fallow: ["#b8bf94", "#c2c79f", "#aeb68a", "#c9c9a6"]
+      fallow: ["#b8bf94", "#c2c79f", "#aeb68a", "#c9c9a6"],
+      paddy: ["#9cc0a0", "#a8c9a5", "#93b8a0", "#b2cfa8"]
     };
     const buckets = new Map<string, VectorPolygon[]>();
     for (const f of landUse.furlongs ?? [])

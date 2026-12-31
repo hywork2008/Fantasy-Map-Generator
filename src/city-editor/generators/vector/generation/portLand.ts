@@ -22,6 +22,7 @@ import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geom
 import { vectorHarborWater, vectorPortWater } from "@/city-editor/generators/vector/harbor";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -149,7 +150,7 @@ function raise(
     hub = site.center,
     wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner")),
     // A village has no town ring (its tofts line its roads), but its harbour road and quays are laid as a town's.
-    village = doc.context.requestedSettings?.plotFabric === "burgage-village",
+    village = isVillageFabric(doc.context.requestedSettings?.plotFabric),
     // So is a town whose wall stops at the shore (its waterfront unwalled): its quays lie beside the wall, reached
     // from a road outside it.
     openWall = fallback && !wall && townWallPaths(doc).some(p => !pathIsClosed(p)),

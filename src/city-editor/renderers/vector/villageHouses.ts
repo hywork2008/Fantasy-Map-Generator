@@ -1,6 +1,8 @@
+import { hasDetailedHouses } from "@/buildings/appearance/types";
 import type { VillageHouseKind, VillageHouseProfile } from "@/buildings/medieval/opusVillageHouses";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
@@ -13,12 +15,15 @@ const LONGHOUSE_MIN_METERS = 11.5;
 /** Model sizes are kept to this step, so houses of nearly one size share one instanced model. */
 const SIZE_STEP_METERS = 0.25;
 
-/** The region whose walls and roofs the village models take: the town's housing culture, the old default English. */
+/** The region whose walls and roofs the village models take: the town's housing culture, the old default English.
+ * Undefined for a town, and for Japanese houses, which have no village models. */
 export function vectorVillageProfile(
-  doc: Pick<VectorCityDocument, "context" | "recipe" | "site">
-): VillageHouseProfile {
+  doc: Pick<VectorCityDocument, "context" | "recipe" | "site" | "urban">
+): VillageHouseProfile | undefined {
+  if (!isVillageFabric(doc.urban?.settings.plotFabric)) return undefined;
   const profile = vectorHouseProfile(doc);
-  return !profile || profile === "legacy" ? "atlantic" : profile;
+  if (profile === "japanese") return undefined;
+  return profile && hasDetailedHouses(profile) ? profile : "atlantic";
 }
 
 const step = (v: number) => Math.round(v / SIZE_STEP_METERS) * SIZE_STEP_METERS;

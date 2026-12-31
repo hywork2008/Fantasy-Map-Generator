@@ -41,7 +41,7 @@ import {
 } from "@/city-editor/generators/vector/generation/settlementGroup";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "@/city-editor/generators/vector/generation/urban";
 import { vectorWallShares } from "@/city-editor/generators/vector/generation/urbanCapacity";
-import { VILLAGE_MAX_POPULATION } from "@/city-editor/generators/vector/generation/villagePlan";
+import { villageMaxPopulation } from "@/city-editor/generators/vector/generation/villagePlan";
 import { VECTOR_WALL_SHAPES, vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
@@ -55,11 +55,13 @@ import {
 } from "@/city-editor/services/vectorGenerationWorkerClient";
 import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import {
+  isVillageFabric,
   PLOT_FABRICS,
   PLOT_REGIONS,
   type PlotFabric,
   type PlotRegion,
-  plotRegionOf
+  plotRegionOf,
+  type VillageFabric
 } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
@@ -88,7 +90,7 @@ const FRAME_SCALE_MAX = 8;
 const FRAME_LIMIT_MAX = 40;
 /** Default population chosen when switching to `fort` from a larger urban population. */
 const FORT_DEFAULT_POPULATION = 350;
-/** Default population chosen when switching to `burgage-village` from a larger urban population. */
+/** Default population chosen when switching to a village pattern from a larger urban population. */
 const VILLAGE_DEFAULT_POPULATION = 800;
 /** The plot pattern an area opens with when none of it was picked yet. */
 const PLOT_REGION_DEFAULTS: Record<PlotRegion, PlotFabric> = { europe: "compact-medium-v2", japan: "jp-strip-town" };
@@ -633,15 +635,19 @@ export function createVectorGenerationPanel(
   // has no multiplier. A compound is generated whole: it has no skeleton of its own (D7).
   const enforcePopulationCap = (autoAdjust: boolean) => {
     const isFort = settlementGroup.value === "fort",
-      isVillage = plotFabric.value === "burgage-village",
+      isVillage = isVillageFabric(plotFabric.value as PlotFabric),
       cap = isFort
         ? FORT_MAX_POPULATION
         : isVillage
-          ? VILLAGE_MAX_POPULATION
+          ? villageMaxPopulation(plotFabric.value as VillageFabric)
           : plotFabric.value === "jp-strip-town"
             ? STRIP_TOWN_MAX_POPULATION
             : undefined,
-      recommended = isFort ? FORT_DEFAULT_POPULATION : isVillage ? VILLAGE_DEFAULT_POPULATION : undefined;
+      recommended = isFort
+        ? FORT_DEFAULT_POPULATION
+        : isVillage
+          ? Math.min(VILLAGE_DEFAULT_POPULATION, cap!)
+          : undefined;
     if (cap !== undefined) {
       population.max = String(cap);
       const current = Number(population.value);
@@ -660,7 +666,7 @@ export function createVectorGenerationPanel(
   };
   const showGroup = (autoAdjustPopulation = false) => {
     enforcePopulationCap(autoAdjustPopulation);
-    const village = plotFabric.value === "burgage-village",
+    const village = isVillageFabric(plotFabric.value as PlotFabric),
       group = resolvedGroup(),
       settings = panelSettings(),
       wallLess = settings

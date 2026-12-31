@@ -1,6 +1,7 @@
 import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
 import { vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import type { UrbanProgramme } from "./programme";
@@ -19,7 +20,7 @@ export function urbanDomain(
   // A roadside village grows along its roads, not by widening a round site (ce-meshless-roadside-burgage-village.md).
   if (
     continuation ||
-    settings.plotFabric === "burgage-village" ||
+    isVillageFabric(settings.plotFabric) ||
     !settings.allowExpansion ||
     site.kind !== "synthetic" ||
     site.id !== "synthetic-site" ||

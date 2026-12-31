@@ -1,6 +1,7 @@
 import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
-import { VILLAGE_MAX_POPULATION } from "@/city-editor/generators/vector/generation/villagePlan";
+import { villageMaxPopulation } from "@/city-editor/generators/vector/generation/villagePlan";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorFabricDetachedLine } from "@/city-editor/types/vector/fabric";
 import type { VectorSite } from "@/city-editor/types/vector/generation";
@@ -35,7 +36,7 @@ export function assertUrbanInput(input: VectorCityDocument, settings: VectorUrba
   )
     throw new Error("invalid-urban-settings");
   // A roadside village is a village: a larger settlement is a town (ce-meshless-roadside-burgage-village.md §14.3).
-  if (settings.plotFabric === "burgage-village" && settings.population > VILLAGE_MAX_POPULATION)
+  if (isVillageFabric(settings.plotFabric) && settings.population > villageMaxPopulation(settings.plotFabric))
     throw new Error("urban-village-population");
 }
 

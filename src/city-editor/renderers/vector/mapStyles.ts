@@ -179,7 +179,13 @@ export function surfaceTone(surface: Readonly<VectorRenderSurface>): MapTone {
   }
   if (role === "land-use-trodden") return "ground";
   if (role === "land-use-furlong-spring" || role === "land-use-furlong-fallow") return "greenField";
-  if (role.startsWith("land-use-furlong") || role === "land-use-arable" || role === "farm-plot" || role === "farm-row")
+  if (
+    role.startsWith("land-use-furlong") ||
+    role === "land-use-arable" ||
+    role === "land-use-paddy" ||
+    role === "farm-plot" ||
+    role === "farm-row"
+  )
     return "field";
   const hue = toneByHue(surface.color);
   if (hue) return hue;

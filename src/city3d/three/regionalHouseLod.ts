@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { hasDetailedHouses } from "@/buildings/appearance/types";
 import type { ModelQuality } from "@/buildings/modelQuality";
 import type { BuildingFrontageResolver } from "@/city-editor/generators/buildingFrontage";
 import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
@@ -53,7 +54,7 @@ export function createTownRegionalHouseLod(
   const sourceKey = JSON.stringify([lots, quality, elevations]);
   const descriptors: { lot: BuildingLot; index: number; sphere: THREE.Sphere; site?: RegionalHouseSite | null }[] =
     lots.flatMap((lot, index) => {
-      if (!lot.massing || !lot.appearance || lot.landmark || lot.appearance.profileId === "legacy") return [];
+      if (!lot.massing || !lot.appearance || lot.landmark || !hasDetailedHouses(lot.appearance.profileId)) return [];
       const x = lot.polygon.reduce((n, p) => n + p[0], 0) / lot.polygon.length;
       const z = -lot.polygon.reduce((n, p) => n + p[1], 0) / lot.polygon.length;
       const height = lot.massing.eaveHeightMeters;

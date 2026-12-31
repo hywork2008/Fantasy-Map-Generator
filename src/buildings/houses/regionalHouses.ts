@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
-import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { DetailedHouseProfile } from "@/buildings/appearance/types";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createHipThatchRoof, hipRoofHeight } from "./hipThatchRoof";
 import { REGIONAL_HOUSE_STOREYS, REGIONAL_HOUSES } from "./regionalHouseDimensions";
 import { type RegionalCover, REGIONAL_HOUSE_STYLES as STYLES } from "./regionalHouseStyles";
 
-export type RegionalHouseProfile = Exclude<BuildingAppearanceProfile, "legacy">;
+export type RegionalHouseProfile = DetailedHouseProfile;
 
 export { REGIONAL_HOUSES } from "./regionalHouseDimensions";
 

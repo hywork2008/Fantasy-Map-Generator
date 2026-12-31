@@ -9,7 +9,8 @@ export function townWallRoofPalette(profile: BuildingAppearanceProfile): number[
     atlantic: "atlantic-tile",
     "northern-wooded": "shingle",
     "northern-urban": "urban-tile",
-    "stone-upland": "local-stone-roof"
+    "stone-upland": "local-stone-roof",
+    japanese: "shingle"
   };
   return BUILDING_PALETTES[palettes[profile]].map(color => Number.parseInt(color.slice(1), 16));
 }

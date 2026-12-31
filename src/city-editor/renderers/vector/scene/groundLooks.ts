@@ -4,7 +4,7 @@ import type { GroundCoverKind, GroundLook } from "@/city3d/three/groundCoverMate
 import { witheredColour } from "@/city3d/three/groundWinter";
 import type { RoadSurfaceId } from "@/utils/roadSurface";
 import { CASTLE_COURT_COLORS } from "../castleSurfaces";
-import { ARABLE_ROLE, FURLONG_ROLES, MEADOW_ROLE, TRODDEN_ROLE, WILD_ROLE } from "../groundUseSurfaces";
+import { ARABLE_ROLE, FURLONG_ROLES, MEADOW_ROLE, PADDY_ROLE, TRODDEN_ROLE, WILD_ROLE } from "../groundUseSurfaces";
 import { YARD_COLOR } from "../plotSurfaces";
 import type { VectorRenderSurface } from "../renderDataTypes";
 
@@ -109,12 +109,16 @@ export function groundLookOf(
         case TRODDEN_ROLE:
           return soil(0.2, 0.8);
         case ARABLE_ROLE:
+        case PADDY_ROLE:
           return soil(growth, 0.6);
         // The winter corn has come up by the frosts and stays low until the spring; the rest is stubble and plough.
         case FURLONG_ROLES.winter:
           return soil(0.1, 0.5, { grass: YOUNG_CORN, beds: 1, whole: true, crop: 0.5 });
         case FURLONG_ROLES.spring:
           return soil(0.12, 0.7, { beds: 1, whole: true, crop: 0.1 });
+        // Rice stands through the summer; the stubble lies wet in the winter.
+        case FURLONG_ROLES.paddy:
+          return soil(0.1, 0.4, { grass: YOUNG_CORN, beds: 1, whole: true, crop: 0.9 * (1 - winter) });
         case FURLONG_ROLES.fallow:
           return soil(0.3, 0.9);
         case "ground":
@@ -123,7 +127,13 @@ export function groundLookOf(
           return undefined;
       }
     case "burgage":
-      return role === "yard" ? garden() : role === "venelle" ? soil(0, 0.4) : undefined;
+      return role === "yard"
+        ? garden()
+        : role === "venelle"
+          ? soil(0, 0.4)
+          : role === "plot-ditch"
+            ? soil(0.25, 0.7)
+            : undefined;
     case "temple":
       // The precinct, and the churchyard on it.
       return role === "ground" ? (surface.id.endsWith(":yard") ? lawn() : court()) : undefined;

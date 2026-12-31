@@ -5,6 +5,7 @@ import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { CASTLE_POSTERN_ID } from "./castleIds";
@@ -24,7 +25,7 @@ export function openTownRing(doc: VectorCityDocument): Point[] | undefined {
   const site = doc.site;
   if (!site || townWallPaths(doc).some(p => !p.id.includes("inner"))) return undefined;
   if (doc.generation && isCompoundSkeleton(doc.generation.settings)) return undefined;
-  if (doc.context.requestedSettings?.plotFabric === "burgage-village") return undefined;
+  if (isVillageFabric(doc.context.requestedSettings?.plotFabric)) return undefined;
   const land = site.edge ?? site.domain,
     piece =
       land.find(p => pointInPolygon(site.center, p.outer)) ??

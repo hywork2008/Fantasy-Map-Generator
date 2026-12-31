@@ -1,5 +1,6 @@
 import type { BurgagePlanContext } from "@/city-editor/generators/burgage/perimeterCell";
 import type { OrganicStreetCell } from "@/city-editor/generators/organicBlocks";
+import type { VillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
 import type { Point } from "@/city-editor/types/document";
 import type { VectorFabricCell, VectorFabricDistrict } from "@/city-editor/types/vector/fabric";
@@ -47,7 +48,7 @@ export interface VectorPerimeterPlan {
   blocks: VectorBlock[];
   laneWidthMeters: number;
   /** Street blocks laid out as burgage plots (v19). */
-  plotFabric?: "burgage" | "burgage-dense" | "burgage-village" | "jp-strip-town";
+  plotFabric?: "burgage" | "burgage-dense" | VillageFabric | "jp-strip-town";
   /** Compact street blocks with larger lane-bounded blocks (v61), experimental v2 compact patterns (v67/v68),
    * or gapless line-subdivided blocks (v69). */
   compactFabric?: "compact-medium" | "compact-v2" | "compact-medium-v2" | "subdivided";

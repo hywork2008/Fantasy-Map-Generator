@@ -1,10 +1,10 @@
 import {
   BUILDING_APPEARANCE_CLIMATES,
-  BUILDING_APPEARANCE_PROFILES,
   BUILDING_WALL_FINISHES,
   type BuildingAppearanceClimate,
   type BuildingAppearanceProfile,
-  type BuildingWallFinish
+  type BuildingWallFinish,
+  DETAILED_HOUSE_PROFILES
 } from "@/buildings/appearance/types";
 import { MODEL_QUALITIES, type ModelQuality } from "@/buildings/modelQuality";
 import { documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
@@ -39,7 +39,8 @@ const PROFILE_LABELS: Record<BuildingAppearanceProfile, EditorMessageKey> = {
   atlantic: "cityEditor.messages.housingCultureAtlantic",
   "northern-wooded": "cityEditor.messages.housingCultureNorthernWooded",
   "northern-urban": "cityEditor.messages.housingCultureNorthernUrban",
-  "stone-upland": "cityEditor.messages.housingCultureStoneUpland"
+  "stone-upland": "cityEditor.messages.housingCultureStoneUpland",
+  japanese: "cityEditor.messages.housingCultureJapanese"
 };
 export const WALL_LABELS: Record<BuildingWallFinish, EditorMessageKey> = {
   limewash: "cityEditor.messages.housingWallsLimewash",
@@ -117,7 +118,7 @@ export function buildBuildingAppearanceControls(ctx: {
   quality.className = "ce-model-quality";
   quality.setAttribute("aria-label", editorText("cityEditor.messages.modelQuality"));
   for (const option of quality.options) option.textContent = editorText(QUALITY_LABELS[option.value as ModelQuality]);
-  const culture = ctx.select(["auto", ...BUILDING_APPEARANCE_PROFILES.filter(p => p !== "legacy"), "legacy"], "auto");
+  const culture = ctx.select(["auto", ...DETAILED_HOUSE_PROFILES, "legacy"], "auto");
   culture.className = "ce-housing-culture";
   culture.setAttribute("aria-label", editorText("cityEditor.messages.housingCulture"));
   const climate = ctx.select(["auto", ...BUILDING_APPEARANCE_CLIMATES], "auto");

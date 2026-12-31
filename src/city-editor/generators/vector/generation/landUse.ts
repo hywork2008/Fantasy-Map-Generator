@@ -7,6 +7,7 @@ import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -24,7 +25,7 @@ import {
   vectorLandscapeClimate,
   vectorTreesGrow
 } from "./forest";
-import { vectorFurlongs } from "./furlongs";
+import { vectorFurlongs, vectorJapaneseFields } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
 import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
 import { isNaturalRiverPath } from "./townMoat";
@@ -151,14 +152,24 @@ function reach(
   lines: { points: Point[]; closed?: boolean }[],
   r: number,
   within: Box,
-  base: VectorPolygon[] = []
+  base: VectorPolygon[] = [],
+  /** One disc to a step's square: a village's land is hundreds of pieces side by side, whose discs all but coincide. */
+  thinned = false
 ): VectorPolygon[] {
   if (r <= 0) return [];
   const step = Math.max(8, r / 2),
     near = ([x, y]: Point) => x >= within[0] - r && y >= within[1] - r && x <= within[2] + r && y <= within[3] + r,
+    taken = new Set<string>(),
+    fresh = ([x, y]: Point) => {
+      const key = `${Math.floor(x / step)},${Math.floor(y / step)}`;
+      if (!thinned) return true;
+      if (taken.has(key)) return false;
+      taken.add(key);
+      return true;
+    },
     discs = lines.flatMap(l =>
       along(l.points, step, l.closed)
-        .filter(near)
+        .filter(p => near(p) && fresh(p))
         .map(p => disc(p, r))
     );
   return discs.length || base.length ? regionBoolean([...base, ...discs], [], "union") : [];
@@ -184,6 +195,14 @@ function townCentre(doc: VectorCityDocument): Point {
   const land = doc.site!.domain.reduce((a, b) => (regionArea(b) > regionArea(a) ? b : a));
   return polygonCentroid(land.outer);
 }
+
+/** Share of a Japanese town's or village's fields that is dry, after `fieldCropping` of the `japanSengoku` economy: 38%
+ * where it is warm, 48% where it is cold (docs/plan/ce-meshless-japanese-plot-patterns.md §6.2). */
+const JP_DRY_SHARE = { warm: 0.38, cold: 0.48 };
+/** Halvings that find how far the dry fields reach, to a few metres. */
+const DRY_REACH_STEPS = 6;
+/** The dry fields reach at least this far from the houses, in metres. */
+const LEAST_DRY_REACH = 30;
 
 /** Pieces of the ground before the walls smaller than this are left out. */
 const MIN_WALL_GROUND_M2 = 4;
@@ -315,7 +334,11 @@ export function raiseVectorLandUse(
   // On natural relief the plough keeps off steep ground, and the beasts off the steepest (P8h).
   const slope = vectorGroundSlope(doc),
     [unploughed, ungrazed] = slope ? steepGround(slope, countryside, [ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE]) : [[], []],
-    steepFor: Partial<Record<VectorLandUseKind, VectorPolygon[]>> = { arable: unploughed, pasture: ungrazed };
+    steepFor: Partial<Record<VectorLandUseKind, VectorPolygon[]>> = {
+      arable: unploughed,
+      paddy: unploughed,
+      pasture: ungrazed
+    };
   let taken: VectorPolygon[] = [];
   const split = doc.context.townPlan?.vacant?.length ? mendedPieces : unpinched;
   const claim = (kind: VectorLandUseKind, ground: VectorPolygon[]) => {
@@ -330,15 +353,37 @@ export function raiseVectorLandUse(
     zones.set(kind, [...(zones.get(kind) ?? []), ...regions]);
     taken = regionBoolean([...taken, ...regions], [], "union");
   };
-  claim("meadow", reach(rivers, r.meadow, box));
-  claim("arable", [
-    ...reach(town, r.town, box, r.town > 0 ? townAll : []),
-    ...reach(roads, r.road, box),
-    ...reach(rivers, r.river, box)
-  ]);
-  // A wet land mows what it does not plough round the town.
-  claim("meadow", reach(town, r.meadowTown, box, townAll));
-  claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : reach(town, r.pasture, box, townAll));
+  const japan = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan",
+    round = (radius: number) => reach(town, radius, box, townAll, japan),
+    fields = () => [...(r.town > 0 ? round(r.town) : []), ...reach(roads, r.road, box), ...reach(rivers, r.river, box)];
+  if (japan) {
+    // Dry fields round the houses and paddies beyond them (a hypothesis), with no meadow or pasture. A wet land's
+    // meadows are paddies.
+    const farmed = [...fields(), ...round(r.meadowTown), ...reach(rivers, r.meadow, box)],
+      areaWithin = (ground: VectorPolygon[]) =>
+        ground.length
+          ? regionBoolean(regionBoolean(open, ground, "intersection"), unploughed, "difference").reduce(
+              (n, x) => n + regionArea(x),
+              0
+            )
+          : 0,
+      dry = areaWithin(farmed) * JP_DRY_SHARE[landClass === "boreal" || landClass === "cold" ? "cold" : "warm"];
+    let near = Math.min(LEAST_DRY_REACH, r.town),
+      far = r.town;
+    for (let i = 0; i < DRY_REACH_STEPS; i++) {
+      const mid = (near + far) / 2;
+      if (areaWithin(round(mid)) < dry) near = mid;
+      else far = mid;
+    }
+    claim("arable", round(near));
+    claim("paddy", farmed);
+  } else {
+    claim("meadow", reach(rivers, r.meadow, box));
+    claim("arable", fields());
+    // A wet land mows what it does not plough round the town.
+    claim("meadow", round(r.meadowTown));
+    claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : round(r.pasture));
+  }
   const left = regionBoolean(countryside, taken, "difference"),
     wild = clean(left, split);
   if (wild.length) zones.set("wild", wild);
@@ -359,18 +404,38 @@ export function raiseVectorLandUse(
       areaM2: regions.reduce((n, x) => n + regionArea(x), 0)
     }))
   };
-  const furlongs =
-    options.furlongs === false
-      ? []
-      : vectorFurlongs(
-          zones.get("arable") ?? [],
-          roads.map(r => r.points),
-          doc.recipe.seed,
-          townCentre(doc),
-          // The dry south kept the two-field course (corn and fallow); elsewhere three fields.
-          landClass === "steppe" || landClass === "desert" ? 2 : 3,
-          slope
-        );
+  const roadLines = roads.map(r => r.points),
+    furlongs =
+      options.furlongs === false
+        ? []
+        : japan
+          ? [
+              ...vectorJapaneseFields(
+                "dry",
+                zones.get("arable") ?? [],
+                roadLines,
+                doc.recipe.seed,
+                townCentre(doc),
+                slope
+              ),
+              ...vectorJapaneseFields(
+                "paddy",
+                zones.get("paddy") ?? [],
+                roadLines,
+                doc.recipe.seed,
+                townCentre(doc),
+                slope
+              )
+            ]
+          : vectorFurlongs(
+              zones.get("arable") ?? [],
+              roadLines,
+              doc.recipe.seed,
+              townCentre(doc),
+              // The dry south kept the two-field course (corn and fallow); elsewhere three fields.
+              landClass === "steppe" || landClass === "desert" ? 2 : 3,
+              slope
+            );
   if (furlongs.length) landUse.furlongs = furlongs;
   const next: VectorCityDocument = {
     ...doc,

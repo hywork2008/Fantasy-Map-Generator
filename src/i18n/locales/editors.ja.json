@@ -392,6 +392,7 @@
           "burgage": "裏庭つきの短冊形区画（村落〜小さな町）",
           "burgage-dense": "建て詰まった短冊形区画（大きな町）",
           "burgage-village": "街道沿いの村、2,000人まで（1階建ての屋敷地、市壁なし）",
+          "jp-clustered-village": "溝で囲む屋敷の村、1,000人まで（1階建て、市壁なし）",
           "jp-strip-town": "短冊型の町割、15,000人まで（長方形の街区の格子、市壁なし）"
         },
         "compactBlockScale": "街区の辺の長さの倍率（中型街区、1.1〜2.2）",
@@ -2379,6 +2380,7 @@
       "housingCultureNorthernWooded": "北方森林（板壁・植物系の屋根）",
       "housingCultureNorthernUrban": "北方都市（瓦・木骨）",
       "housingCultureStoneUpland": "石材地域・高地（石壁・石葺き）",
+      "housingCultureJapanese": "日本（農家は茅葺き、町屋は板葺き）",
       "housingWalls": "住宅の壁仕上げ",
       "housingWallsHelp": "屋根や建物の寸法を変えずに住宅の壁仕上げを変更します。",
       "housingWallsLimewash": "白い石灰塗り",

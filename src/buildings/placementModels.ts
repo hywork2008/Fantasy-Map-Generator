@@ -3,7 +3,7 @@ import { adopt, adoptedDefinition } from "@/city3d/adoption";
 import { catalogueMassing } from "@/city3d/core/catalogueMassing";
 import type { BvDefinition } from "@/city3d/three/bvInstances";
 import { createStructureMassing } from "@/city3d/three/structureMeshes";
-import { BUILDING_APPEARANCE_PROFILES } from "./appearance/types";
+import { DETAILED_HOUSE_PROFILES } from "./appearance/types";
 import {
   COLLEGIATE_CHURCH,
   LARGE_TOWN_PARISH_CHURCH,
@@ -125,11 +125,9 @@ function measured(definition: BvDefinition): FootprintBox {
   }
 }
 
-const houseProfiles = BUILDING_APPEARANCE_PROFILES.filter(profile => profile !== "legacy");
-
 const sources = new Map<string, PlacementSource>();
 
-for (const profile of houseProfiles) {
+for (const profile of DETAILED_HOUSE_PROFILES) {
   const id = `house:${profile}`;
   const definition: BvDefinition = {
     id,

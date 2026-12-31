@@ -1,8 +1,6 @@
 import { growthRandom } from "@/utils/urbanMorphology";
 import { buildingAppearanceProfile } from "./resolver";
-import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceContext, type BuildingAppearanceProfile } from "./types";
-
-const profiles = BUILDING_APPEARANCE_PROFILES.filter(profile => profile !== "legacy");
+import { type BuildingAppearanceContext, type BuildingAppearanceProfile, DETAILED_HOUSE_PROFILES } from "./types";
 
 /**
  * The automatic housing culture of a city without a chosen one. An FMG city keeps the culture of its tradition
@@ -15,7 +13,9 @@ export function automaticHousingProfile(
   seed: string
 ): BuildingAppearanceProfile | undefined {
   if (!fmgLinked || !context)
-    return profiles[Math.floor(growthRandom(`${seed}:standalone-housing-culture`) * profiles.length)];
+    return DETAILED_HOUSE_PROFILES[
+      Math.floor(growthRandom(`${seed}:standalone-housing-culture`) * DETAILED_HOUSE_PROFILES.length)
+    ];
   // Auto culture can be absent or unsupported in older FMG shares. High quality
   // still needs a detailed model family; choose one from the saved site conditions.
   if (buildingAppearanceProfile({ context, rural: false }) !== "legacy") return undefined;

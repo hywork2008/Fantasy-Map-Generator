@@ -21,6 +21,7 @@ import {
   VILLAGE_FACILITY_ROOM,
   type VillagePerimeter
 } from "@/city-editor/generators/vector/generation/villagePlan";
+import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import type { ReservedWorks } from "./reservedWorks";
 import type { UrbanSteps } from "./run";
@@ -39,10 +40,12 @@ function planVillage(
   { tanneryRow, ropewalks, edgeWorks }: ReservedWorks
 ): { perimeter: VectorPerimeterPlan; village: VillagePerimeter } {
   const { doc, settings, protectedRegions } = town,
-    { required, requests } = town.programme;
+    { required, requests } = town.programme,
+    fabric = isVillageFabric(settings.plotFabric) ? settings.plotFabric : "burgage-village";
   const village = planVillagePerimeter(doc, required, {
     lotOccupancy: settings.lotOccupancy ?? 1,
     protectedRegions,
+    fabric,
     hamlet: doc.context.settlementGroup === "hamlet",
     // Workshops take tofts of their own: one each, two for a large hall or inn (plan §5.5). No row gives them more
     // than half its tofts, so half as many again are laid for the rows to hold them.
@@ -64,7 +67,7 @@ function planVillage(
   // Kept as separate pieces: their union may touch itself where two blocks meet at a corner.
   town.domain.push(...structuredClone(village.land));
   return {
-    perimeter: { ...joinPerimeterPlan(doc, village.districts, settings), plotFabric: "burgage-village", village: true },
+    perimeter: { ...joinPerimeterPlan(doc, village.districts, settings), plotFabric: fabric, village: true },
     village
   };
 }
