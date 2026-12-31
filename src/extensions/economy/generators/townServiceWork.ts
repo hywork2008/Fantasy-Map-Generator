@@ -22,6 +22,49 @@ import { WOOD_KG_PER_LOT } from "./woodRecipeContracts";
 /** Kilograms a Coal unit holds (heating.ts `COAL_HEAT_PER_UNIT`: a unit is a tonne). */
 const COAL_KG_PER_UNIT = 1_000;
 
+/** People in a household where the servants were counted (docs/analytics/craft-needs-n3-20261217.md §3). */
+const SERVANT_HOUSEHOLD_PEOPLE = 4.5;
+/** Servants in a household that kept any: New Romney 1381, 135 in 87 households (per-person-needs.md §5.4). */
+const SERVANTS_PER_KEEPING_HOUSEHOLD = 1.55;
+/**
+ * Households with servants among those not poor: 22% of all in New Romney over the 40% who are not poor
+ * (labor-per-good.md §10.12).
+ */
+const SERVANT_KEEPING_SHARE = 0.55;
+/**
+ * Servants who do the household's own care: the maids among the servants of Paris 1292 (199 of 299,
+ * per-person-needs.md §5.4). Provisional: it takes every maid for a house servant and no man.
+ */
+const SERVANT_HOUSEHOLD_CARE_SHARE = 199 / 299;
+/** People in a parish and its clergy, England 1291 and 1377-81 (per-person-needs.md §5.4). */
+const PARISH_PEOPLE = 490;
+const CLERGY_PER_PARISH = 3;
+/** Monks, friars and nuns to a person, England c.1290 (per-person-needs.md §5.4). */
+const RELIGIOUS_PER_PERSON = 5.3 / 1000;
+
+/** The servants and clergy of a town, in population points. They live by the year, not by the visit. */
+export interface TownResidentService {
+  servants: number;
+  /** The servants who do household care in place of the household's own adults. */
+  servantsInCare: number;
+  clergy: number;
+}
+
+/**
+ * A town's servants and clergy (labor-per-good.md §11, L6). The servants are adults only: the poll tax of 1381 that
+ * counts them left out those under 15, the age at which the model's children become adults (CHILD_COHORT_YEARS).
+ */
+export function getTownResidentService(populationPoints: number): TownResidentService {
+  const people = Math.max(0, populationPoints);
+  const keepingHouseholds = (people / SERVANT_HOUSEHOLD_PEOPLE) * getTownAleTaxedShare() * SERVANT_KEEPING_SHARE;
+  const servants = keepingHouseholds * SERVANTS_PER_KEEPING_HOUSEHOLD;
+  return {
+    servants,
+    servantsInCare: servants * SERVANT_HOUSEHOLD_CARE_SHARE,
+    clergy: people * (CLERGY_PER_PARISH / PARISH_PEOPLE + RELIGIOUS_PER_PERSON)
+  };
+}
+
 /** A month's service work of a town, in labour points at the population rate. */
 export interface TownServiceWork {
   laundry: number;

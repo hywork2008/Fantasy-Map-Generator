@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -41,7 +42,10 @@ describe("getBurgEmploymentComposition", () => {
     } as unknown as PackedGraph;
   });
 
-  afterEach(() => clearEconomyContext());
+  afterEach(() => {
+    delete simulationContext.worldSettings;
+    clearEconomyContext();
+  });
 
   it("returns null for missing burgs", () => {
     expect(getBurgEmploymentComposition(99)).toBeNull();
@@ -108,9 +112,22 @@ describe("getBurgEmploymentComposition", () => {
     expect(composition.craftServices).toBe(10);
     const services = composition.townServices.total;
     expect(services).toBeGreaterThan(0);
-    expect(composition.assignedMarket).toBeCloseTo(10 + services, 2);
-    expect(composition.residual).toBeCloseTo(composition.marketLaborForce - 10 - services, 1);
+    const resident = composition.servants + composition.clergy;
+    expect(composition.assignedMarket).toBeCloseTo(10 + services + resident, 1);
+    expect(composition.residual).toBeCloseTo(composition.marketLaborForce - 10 - services - resident, 1);
     expect(composition.sourceEra).toBe("c1300");
+  });
+
+  it("takes the care the servants do off the household's own", () => {
+    const withServants = getBurgEmploymentComposition(1)!;
+    simulationContext.worldSettings = { "fmg-town-ale-taxed-share": "0" }; // no household can keep a servant
+    const without = getBurgEmploymentComposition(1)!;
+    expect(without.servants).toBe(0);
+    expect(withServants.servants).toBeGreaterThan(0);
+    const careMoved = without.householdCare - withServants.householdCare;
+    expect(careMoved).toBeGreaterThan(0);
+    expect(careMoved).toBeLessThan(withServants.servants);
+    expect(withServants.marketLaborForce - without.marketLaborForce).toBeCloseTo(careMoved, 1);
   });
 
   it("formats a short summary for the editor", () => {

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+/** Workers and adults are in people, not population points; `trade` and `strategicIndustry` are indices. */
 export interface StateEmploymentOverviewRow {
   stateId: number;
   stateName: string;

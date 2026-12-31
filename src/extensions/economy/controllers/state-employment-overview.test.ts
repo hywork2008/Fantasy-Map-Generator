@@ -85,9 +85,11 @@ describe("refreshStateEmploymentOverview", () => {
     refreshStateEmploymentOverview();
 
     const testland = getStateEmploymentOverviewState().rows.find(row => row.stateId === 1);
-    expect(testland?.administration).toBe(12);
-    expect(testland?.craft).toBe(4);
-    expect(testland?.urbanPopulation).toBeGreaterThan(0);
+    // The burg ledger is in population points; the row is in people (populationRate 10), like the rural side.
+    expect(testland?.administration).toBe(120);
+    expect(testland?.craft).toBe(40);
+    // All 40 adult points are either at home or in the market labour force.
+    expect((testland?.urbanPopulation ?? 0) + (testland?.householdCare ?? 0)).toBeCloseTo(400, 5);
     // Internal consistency: totals are exactly rural + urban, not recomputed independently.
     expect(testland?.totalLaborForce).toBeCloseTo(
       (testland?.ruralPopulation ?? 0) + (testland?.urbanPopulation ?? 0),

@@ -1,0 +1,92 @@
+{
+  "2101": {
+    "population": 1000.0,
+    "townServices": 21.5,
+    "withoutWork": 155.9,
+    "adults": 464.1,
+    "householdCare": 90.4,
+    "marketLaborForce": 373.8,
+    "administration": 12.4,
+    "mining": 9.3,
+    "smelting": 2.7,
+    "quarrying": 0.2,
+    "construction": 29.3,
+    "craft": 55.2,
+    "servants": 75.7,
+    "clergy": 11.5,
+    "craftServices": 69.1,
+    "residual": 155.8,
+    "share": {
+      "l6": 0.417,
+      "beforeL6": 0.596,
+      "noOverlap": 0.326
+    },
+    "towns10_50_90": [
+      0.235,
+      0.43,
+      0.542
+    ],
+    "negativeTowns": 0,
+    "states": {
+      "rural": 0.32,
+      "urban": 0.417,
+      "all": 0.33,
+      "allBeforeUnitFix": 0.32,
+      "urbanShareOfForce": 0.108
+    },
+    "months": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "region": "europe1300"
+  },
+  "2113": {
+    "population": 1000.0,
+    "townServices": 21.8,
+    "withoutWork": 146.4,
+    "adults": 459.9,
+    "householdCare": 90.3,
+    "marketLaborForce": 369.5,
+    "administration": 6.3,
+    "mining": 12.9,
+    "smelting": 3.1,
+    "quarrying": 1.4,
+    "construction": 31.6,
+    "craft": 58.8,
+    "servants": 75.7,
+    "clergy": 11.4,
+    "craftServices": 73.6,
+    "residual": 145.9,
+    "share": {
+      "l6": 0.395,
+      "beforeL6": 0.572,
+      "noOverlap": 0.299
+    },
+    "towns10_50_90": [
+      0.129,
+      0.376,
+      0.488
+    ],
+    "negativeTowns": 0,
+    "states": {
+      "rural": 0.353,
+      "urban": 0.396,
+      "all": 0.356,
+      "allBeforeUnitFix": 0.353,
+      "urbanShareOfForce": 0.078
+    },
+    "months": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "region": "europe1300"
+  }
+}

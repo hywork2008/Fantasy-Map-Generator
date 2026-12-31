@@ -129,18 +129,20 @@ export function refreshStateEmploymentOverview(): void {
     const composition = getBurgEmploymentComposition(burg.i, basicByBurg);
     if (!composition) continue;
     const accumulator = getAccumulator(burg.state);
-    accumulator.urbanPopulation += composition.marketLaborForce;
-    accumulator.householdCare += composition.householdCare;
-    accumulator.administration += composition.administration;
-    accumulator.mining += composition.mining;
-    accumulator.smelting += composition.smelting;
+    // The burg ledger counts population points; the rural ledger above counts people. Both must be people before they
+    // are added, or the towns all but vanish from the totals. Trade and strategic industry are indices, not workers.
+    accumulator.urbanPopulation += composition.marketLaborForce * populationRate;
+    accumulator.householdCare += composition.householdCare * populationRate;
+    accumulator.administration += composition.administration * populationRate;
+    accumulator.mining += composition.mining * populationRate;
+    accumulator.smelting += composition.smelting * populationRate;
     accumulator.trade += composition.trade;
     accumulator.strategicIndustry += composition.strategicIndustry;
-    accumulator.craft += composition.craft;
-    accumulator.construction += composition.construction;
+    accumulator.craft += composition.craft * populationRate;
+    accumulator.construction += composition.construction * populationRate;
     // Clamp per-Burg, matching Employment Overview's "sum of positive labor residual" total —
     // a negative residual means over-assigned/possible double-counting, not negative unemployment.
-    accumulator.urbanSurplus += Math.max(0, composition.residual);
+    accumulator.urbanSurplus += Math.max(0, composition.residual) * populationRate;
   }
 
   const rows: StateEmploymentOverviewRow[] = [];

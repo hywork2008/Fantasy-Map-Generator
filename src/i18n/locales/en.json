@@ -2234,7 +2234,7 @@
     "craftsHeading": "Crafts (Economy):",
     "craftsHeadingTip": "How many craftsmen a town needs for its size. Saved with the world.",
     "craftServiceRatio": "Service workers per craftsman",
-    "craftServiceRatioTip": "Workers in trade, carrying, day labour, service and the church that each craftsman at work supports. No author states the ratio; the 1379–81 English urban poll taxes (Clark 2010) give about 1 to 1.5. The towns' employment ledger (Burg Editor, Employment Overview) now counts the laundresses, barbers, water carriers and porters from the townspeople's use of them, and shows the craftsmen times this ratio only to compare.",
+    "craftServiceRatioTip": "Workers in trade, carrying, day labour, service and the church that each craftsman at work supports. No author states the ratio; the 1379–81 English urban poll taxes (Clark 2010) give about 1 to 1.5. The towns' employment ledger (Burg Editor, Employment Overview) now counts the laundresses, barbers, water carriers and porters from the townspeople's use of them and the servants and clergy from the households and parishes, and shows the craftsmen times this ratio only to compare.",
     "economySourceEra": "Years of the economic sources",
     "economySourceEraTip": "The years the towns' employment and poverty references describe, apart from the Historical period, which sets technology. The economic sources are mostly of about 1300 even on an Age of Exploration map. Before the Black Death a quarter to nearly half of town households were too poor to tax and day labourers found about 200 days of work a year; after it, a tenth to under a third, with 105–150 days.",
     "economySourceEra_c1300": "c. 1300 (before the Black Death)",
