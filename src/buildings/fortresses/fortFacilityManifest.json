@@ -148,6 +148,27 @@
           "sha256": "49bd024c3a2db30f330256cf5b6c66cfb0dc5e4c499de66905a8c7bafbfd80fb"
         }
       }
+    },
+    "limestone": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/limestone-color.ktx2",
+          "bytes": 168092,
+          "sha256": "4d03d928db75065dcd21051ed048d884f4b3b52f13101f180915a6d299c60f77"
+        },
+        "orm": {
+          "file": "textures/limestone-orm.ktx2",
+          "bytes": 150778,
+          "sha256": "de485c5b6e1fe964574e34ac201e75af55862dbbba96392dd3e526a02fa8206c"
+        },
+        "normal": {
+          "file": "textures/limestone-normal.ktx2",
+          "bytes": 591859,
+          "sha256": "1670a7be98edd793fc06fdd6f95d3e6864a982179f599ae39443420cd7517617"
+        }
+      }
     }
   },
   "parts": [
@@ -4538,6 +4559,474 @@
       "seed": 1,
       "bytes": 138524,
       "sha256": "2cee2daa2eb94f4ed954c4b17eb01ba9bbdf783f01bf0b3c3a6758c2173762b6"
+    },
+    {
+      "id": "show.bojnice",
+      "file": "show.bojnice.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 58145,
+          "meshes": {
+            "limestone": {
+              "node": "show.bojnice.lod0.limestone",
+              "triangles": 53840
+            },
+            "roof-slate": {
+              "node": "show.bojnice.lod0.roof-slate",
+              "triangles": 538
+            },
+            "roof-tile": {
+              "node": "show.bojnice.lod0.roof-tile",
+              "triangles": 675
+            },
+            "shikkui": {
+              "node": "show.bojnice.lod0.shikkui",
+              "triangles": 2540
+            },
+            "timber": {
+              "node": "show.bojnice.lod0.timber",
+              "triangles": 552
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 12962,
+          "meshes": {
+            "limestone": {
+              "node": "show.bojnice.lod1.limestone",
+              "triangles": 11299
+            },
+            "roof-slate": {
+              "node": "show.bojnice.lod1.roof-slate",
+              "triangles": 236
+            },
+            "roof-tile": {
+              "node": "show.bojnice.lod1.roof-tile",
+              "triangles": 217
+            },
+            "shikkui": {
+              "node": "show.bojnice.lod1.shikkui",
+              "triangles": 1114
+            },
+            "timber": {
+              "node": "show.bojnice.lod1.timber",
+              "triangles": 96
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 2184,
+          "meshes": {
+            "limestone": {
+              "node": "show.bojnice.lod2.limestone",
+              "triangles": 1929
+            },
+            "roof-slate": {
+              "node": "show.bojnice.lod2.roof-slate",
+              "triangles": 89
+            },
+            "roof-tile": {
+              "node": "show.bojnice.lod2.roof-tile",
+              "triangles": 20
+            },
+            "shikkui": {
+              "node": "show.bojnice.lod2.shikkui",
+              "triangles": 146
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -46.838,
+          -24,
+          -56.373
+        ],
+        "max": [
+          46.785,
+          48.8,
+          52.021
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 2319472,
+      "sha256": "78ef57571a3391baa0f84c8d7d51dd8b5a38c244be837c528279095ea6ce2fea"
+    },
+    {
+      "id": "show.chambord",
+      "file": "show.chambord.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 96588,
+          "meshes": {
+            "limestone": {
+              "node": "show.chambord.lod0.limestone",
+              "triangles": 87192
+            },
+            "roof-slate": {
+              "node": "show.chambord.lod0.roof-slate",
+              "triangles": 8624
+            },
+            "timber": {
+              "node": "show.chambord.lod0.timber",
+              "triangles": 772
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 20666,
+          "meshes": {
+            "limestone": {
+              "node": "show.chambord.lod1.limestone",
+              "triangles": 17252
+            },
+            "roof-slate": {
+              "node": "show.chambord.lod1.roof-slate",
+              "triangles": 3258
+            },
+            "timber": {
+              "node": "show.chambord.lod1.timber",
+              "triangles": 156
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 5012,
+          "meshes": {
+            "limestone": {
+              "node": "show.chambord.lod2.limestone",
+              "triangles": 4442
+            },
+            "roof-slate": {
+              "node": "show.chambord.lod2.roof-slate",
+              "triangles": 570
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -79.307,
+          -6,
+          -34.807
+        ],
+        "max": [
+          79.307,
+          53.2,
+          77.586
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 3701248,
+      "sha256": "da30f4cfaf5086790bc4eedff372a5522601b4327eecdd74591fbc41aa127ea3"
+    },
+    {
+      "id": "show.chenonceau",
+      "file": "show.chenonceau.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 27540,
+          "meshes": {
+            "limestone": {
+              "node": "show.chenonceau.lod0.limestone",
+              "triangles": 23982
+            },
+            "roof-slate": {
+              "node": "show.chenonceau.lod0.roof-slate",
+              "triangles": 3094
+            },
+            "timber": {
+              "node": "show.chenonceau.lod0.timber",
+              "triangles": 464
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 6032,
+          "meshes": {
+            "limestone": {
+              "node": "show.chenonceau.lod1.limestone",
+              "triangles": 4330
+            },
+            "roof-slate": {
+              "node": "show.chenonceau.lod1.roof-slate",
+              "triangles": 1618
+            },
+            "timber": {
+              "node": "show.chenonceau.lod1.timber",
+              "triangles": 84
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 2050,
+          "meshes": {
+            "limestone": {
+              "node": "show.chenonceau.lod2.limestone",
+              "triangles": 1645
+            },
+            "roof-slate": {
+              "node": "show.chenonceau.lod2.roof-slate",
+              "triangles": 405
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -19.155,
+          -8,
+          -73.76
+        ],
+        "max": [
+          19.329,
+          31.52,
+          49.877
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 1144808,
+      "sha256": "c6c5e1e388b25243e6539c778bc58ba02c8456c054c5153572c884f2971413d0"
+    },
+    {
+      "id": "show.culzean",
+      "file": "show.culzean.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 34422,
+          "meshes": {
+            "limestone": {
+              "node": "show.culzean.lod0.limestone",
+              "triangles": 33190
+            },
+            "roof-slate": {
+              "node": "show.culzean.lod0.roof-slate",
+              "triangles": 952
+            },
+            "timber": {
+              "node": "show.culzean.lod0.timber",
+              "triangles": 280
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 9589,
+          "meshes": {
+            "limestone": {
+              "node": "show.culzean.lod1.limestone",
+              "triangles": 9237
+            },
+            "roof-slate": {
+              "node": "show.culzean.lod1.roof-slate",
+              "triangles": 304
+            },
+            "timber": {
+              "node": "show.culzean.lod1.timber",
+              "triangles": 48
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 1659,
+          "meshes": {
+            "limestone": {
+              "node": "show.culzean.lod2.limestone",
+              "triangles": 1538
+            },
+            "roof-slate": {
+              "node": "show.culzean.lod2.roof-slate",
+              "triangles": 121
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -49.48,
+          -26,
+          -39.353
+        ],
+        "max": [
+          28.3,
+          26,
+          0.884
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 1501232,
+      "sha256": "7624bc807d7df7855e639bd284f833d29084092f7b06e5f59a19170c6ab916d1"
+    },
+    {
+      "id": "show.hohenzollern",
+      "file": "show.hohenzollern.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 46164,
+          "meshes": {
+            "limestone": {
+              "node": "show.hohenzollern.lod0.limestone",
+              "triangles": 42590
+            },
+            "roof-slate": {
+              "node": "show.hohenzollern.lod0.roof-slate",
+              "triangles": 2660
+            },
+            "shikkui": {
+              "node": "show.hohenzollern.lod0.shikkui",
+              "triangles": 54
+            },
+            "timber": {
+              "node": "show.hohenzollern.lod0.timber",
+              "triangles": 860
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 11656,
+          "meshes": {
+            "limestone": {
+              "node": "show.hohenzollern.lod1.limestone",
+              "triangles": 10362
+            },
+            "roof-slate": {
+              "node": "show.hohenzollern.lod1.roof-slate",
+              "triangles": 1094
+            },
+            "shikkui": {
+              "node": "show.hohenzollern.lod1.shikkui",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "show.hohenzollern.lod1.timber",
+              "triangles": 156
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 2620,
+          "meshes": {
+            "limestone": {
+              "node": "show.hohenzollern.lod2.limestone",
+              "triangles": 2292
+            },
+            "roof-slate": {
+              "node": "show.hohenzollern.lod2.roof-slate",
+              "triangles": 300
+            },
+            "shikkui": {
+              "node": "show.hohenzollern.lod2.shikkui",
+              "triangles": 28
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -25.678,
+          -20,
+          -48.178
+        ],
+        "max": [
+          30.678,
+          53,
+          56.063
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 1863700,
+      "sha256": "c6bbed2c6b24df36659322cb7d249184c2e7d4b465f2ea79680fd08df618bf6f"
+    },
+    {
+      "id": "show.neuschwanstein",
+      "file": "show.neuschwanstein.glb",
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 63897,
+          "meshes": {
+            "limestone": {
+              "node": "show.neuschwanstein.lod0.limestone",
+              "triangles": 60020
+            },
+            "roof-slate": {
+              "node": "show.neuschwanstein.lod0.roof-slate",
+              "triangles": 2989
+            },
+            "timber": {
+              "node": "show.neuschwanstein.lod0.timber",
+              "triangles": 888
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 14516,
+          "meshes": {
+            "limestone": {
+              "node": "show.neuschwanstein.lod1.limestone",
+              "triangles": 12861
+            },
+            "roof-slate": {
+              "node": "show.neuschwanstein.lod1.roof-slate",
+              "triangles": 1475
+            },
+            "timber": {
+              "node": "show.neuschwanstein.lod1.timber",
+              "triangles": 180
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 3080,
+          "meshes": {
+            "limestone": {
+              "node": "show.neuschwanstein.lod2.limestone",
+              "triangles": 2724
+            },
+            "roof-slate": {
+              "node": "show.neuschwanstein.lod2.roof-slate",
+              "triangles": 356
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -27.4,
+          -34,
+          -71.783
+        ],
+        "max": [
+          25.4,
+          61.9,
+          82.589
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 2438644,
+      "sha256": "3a6fed3d6a96f939788f5ebf883134d8f52e2bc4f248630ee0877ce2d5928518"
     }
   ]
 }

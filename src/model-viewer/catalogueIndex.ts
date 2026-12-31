@@ -97,6 +97,7 @@ const VIEWER_PREFIXES: [string, ModelFacets][] = [
     "fort-part-shiro.",
     f("structure", span("lateMedieval", "preIndustrialEra"), ["east-asian"], ["fortification", "military"])
   ],
+  ["fort-part-show.", f("structure", span("ageOfExploration", "steamEra"), EU, ["residence"])],
   ["fort-part-", f("structure", span("highMedieval", "ageOfExploration"), EU, ["fortification", "military"])],
   ["sign-", SIGN],
   ["container-", CONTAINER]

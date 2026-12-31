@@ -8,7 +8,8 @@ import {
   FORT_FACILITY_FILES_LIMIT_BYTES,
   FORT_FACILITY_MANIFEST,
   FORT_FACILITY_TRIANGLE_BUDGETS,
-  fortFacilityPart
+  fortFacilityPart,
+  SHOW_CASTLE_TRIANGLE_BUDGETS
 } from "./fortFacilityManifest";
 
 const MODELS = resolve(__dirname, "../../../public/models/fort-facilities");
@@ -30,9 +31,10 @@ describe("fort part manifest", () => {
 
   it("gives every part known materials and LODs within budget", () => {
     for (const part of parts) {
-      expect(part.lods).toHaveLength(FORT_FACILITY_TRIANGLE_BUDGETS.length);
+      const budgets = part.id.startsWith("show.") ? SHOW_CASTLE_TRIANGLE_BUDGETS : FORT_FACILITY_TRIANGLE_BUDGETS;
+      expect(part.lods).toHaveLength(budgets.length);
       part.lods.forEach((lod, i) => {
-        expect(lod.triangles, `${part.id} ${lod.name}`).toBeLessThanOrEqual(FORT_FACILITY_TRIANGLE_BUDGETS[i]);
+        expect(lod.triangles, `${part.id} ${lod.name}`).toBeLessThanOrEqual(budgets[i]);
         for (const [id, mesh] of Object.entries(lod.meshes)) {
           expect(materials[id] ?? FORTIFICATION_MANIFEST.materials[id], `${part.id} ${id}`).toBeDefined();
           expect(mesh.triangles, `${part.id} ${lod.name} ${id}`).toBeGreaterThan(0);

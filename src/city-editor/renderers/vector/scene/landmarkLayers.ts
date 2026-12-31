@@ -2,12 +2,16 @@ import * as THREE from "three";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import type { Point } from "@/city-editor/types/primitives";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
-import { createCastle } from "@/city3d/three/castleMeshes";
+import { createCastle, createWholeCastle } from "@/city3d/three/castleMeshes";
 import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
 import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
 import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
 import type { SceneContext } from "./sceneContext";
+import { shape } from "./sceneGeometry";
+
+/** The plain block shown while a show castle's model loads. */
+const STAND_IN_METERS = 12;
 
 /** Inns, guild halls and yards, windmills and gallows as the mesh editor's BV facilities (P2d-4). Their raised massing gives
  * way; ground pieces stay under the models. */
@@ -104,6 +108,38 @@ export function addCastleOutposts(ctx: SceneContext): void {
         bvKinds: ["castle"]
       };
     });
+}
+
+/** Show castles (docs/plan/ce-meshless-show-castles.md), one layer each, so each is picked as its own placement. */
+export function addShowCastles(ctx: SceneContext): void {
+  const { data, datum, onRelief, drawsOn, onPartsLoaded, material, layer } = ctx;
+  if (!drawsOn || !fortificationPartsAvailable()) return;
+  for (const castle of data.showCastles ?? []) {
+    const surface = data.surfaces.find(s => s.id === castle.id);
+    if (!surface) continue;
+    layer(`show-castle:${castle.id}`, [castle, onRelief ? data.revision : 0], () => {
+      const holder = new THREE.Group(),
+        matrix = new THREE.Matrix4().makeRotationY((castle.facingDegrees * Math.PI) / 180),
+        outline = new THREE.ExtrudeGeometry(
+          surface.polygons.map(polygon => shape(polygon, castle.position)),
+          { depth: STAND_IN_METERS, bevelEnabled: false }
+        );
+      outline.rotateX(-Math.PI / 2);
+      const model = createWholeCastle(
+        { part: castle.part, matrix },
+        new THREE.Mesh(outline, material(surface.color)),
+        onPartsLoaded
+      );
+      holder.position.set(
+        castle.position[0] - data.center[0],
+        castle.baseMeters - datum,
+        data.center[1] - castle.position[1]
+      );
+      holder.userData = { id: castle.id, kind: "building", representation: "show-castle" };
+      holder.add(model.group);
+      return { object: holder, dispose: () => model.dispose(), bvOwners: [castle.id] };
+    });
+  }
 }
 
 /** A trading post's palisaded court as the castle kit's timber parts (burg-group plan G5): its raised pieces give way. */

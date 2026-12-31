@@ -1,3 +1,4 @@
+import { showCastleOf } from "@/buildings/fortresses/showCastles";
 import { planAxes } from "@/buildings/placementContract";
 import { placementEntrances } from "@/buildings/placementModels";
 import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
@@ -11,6 +12,7 @@ import type { DrawnTerrain, FinishedGround } from "./finishedGround";
 import type { VectorStreetSurface } from "./reliefStreets";
 import { type ReliefPrism, STONE_COLOR } from "./reliefYards";
 import type { VectorRenderSurface } from "./renderDataTypes";
+import { showCastleBase } from "./showCastles";
 
 /** Adopted geometry only. The same clipped surfaces feed screen SVG, exports and 3D. */
 /** A building's access point further than this from its footprint is no street before its door (§5.1). */
@@ -99,7 +101,10 @@ export function createSurfacePlacer({
           roads.squareNotches.map(outer => ({ outer, holes: [] })),
           "difference"
         );
-      if (item.kind === "building" && terrain.relief) {
+      if (item.placement && showCastleOf(item.placement.modelId))
+        // It brings its own footings down the slope: its court stands on the ground at its origin.
+        item.elevationMeters += showCastleBase(terrain, item.placement.position) - 0.1;
+      else if (item.kind === "building" && terrain.relief) {
         // A building's floor meets its street or, when set back in a yard, its door's own ground; a plinth carries the
         // downhill side down to the ground without cutting the terrain mesh under closed buildings (§5.1).
         const ring = item.polygons[0].outer,

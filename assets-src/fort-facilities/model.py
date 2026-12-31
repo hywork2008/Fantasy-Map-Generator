@@ -9,10 +9,11 @@ vertices by the light that reaches them, so eaves, reveals and corners read with
 """
 
 import math
+from contextlib import contextmanager
 
 import bmesh
 import bpy
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 from common import TILE_METERS
@@ -27,6 +28,7 @@ THATCH = "thatch"
 KAWARA = "kawara"
 SHIKKUI = "shikkui"
 ISHIGAKI = "ishigaki"
+LIMESTONE = "limestone"
 
 WHITE = (1.0, 1.0, 1.0)
 # Multipliers on the shared maps.
@@ -39,8 +41,12 @@ IRON = (0.16, 0.17, 0.19)
 HOLLOW = (0.05, 0.047, 0.045)
 
 
+# The frame pieces are laid in (Blender axes): the last of `Part.placed`, or the model's own.
+_FRAMES = [Matrix.Identity(4)]
+
+
 def blender(x, y, z):
-    return Vector((x, -z, y))
+    return _FRAMES[-1] @ Vector((x, -z, y))
 
 
 class Pieces:
@@ -174,15 +180,25 @@ class Face:
 
     def __init__(self, part, solid, x, z, nx, nz):
         length = math.hypot(nx, nz)
-        self.part, self.solid = part, solid
+        self.part, self.solid, self.frame = part, solid, _FRAMES[-1]
         self.x, self.z, self.nx, self.nz = x, z, nx / length, nz / length
 
     def at(self, s, y, d=0.0):
         return (self.x + self.nz * s + self.nx * d, y, self.z - self.nx * s + self.nz * d)
 
+    @contextmanager
+    def local(self):
+        """Lay pieces in the frame this face was made in, wherever the caller stands."""
+        _FRAMES.append(self.frame)
+        try:
+            yield
+        finally:
+            _FRAMES.pop()
+
     def prism(self, material, outline, d0, d1, color=WHITE, upright=False):
-        self.part.loose(material).hull(
-            [self.at(s, y, d0) for s, y in outline], [self.at(s, y, d1) for s, y in outline], color, upright)
+        with self.local():
+            self.part.loose(material).hull(
+                [self.at(s, y, d0) for s, y in outline], [self.at(s, y, d1) for s, y in outline], color, upright)
 
     def box(self, material, s0, s1, y0, y1, d0, d1, color=WHITE, upright=False):
         self.prism(material, [(s0, y0), (s1, y0), (s1, y1), (s0, y1)], d0, d1, color, upright)
@@ -323,6 +339,15 @@ class Part:
         self.lod = lod
         self.solids = []
         self.pieces = {}
+
+    @contextmanager
+    def placed(self, x, y, z, degrees=0.0):
+        """Lay what follows in a frame of its own: moved to (x, y, z), turned counter-clockwise seen from above."""
+        _FRAMES.append(_FRAMES[-1] @ Matrix.Translation((x, -z, y)) @ Matrix.Rotation(math.radians(degrees), 4, "Z"))
+        try:
+            yield
+        finally:
+            _FRAMES.pop()
 
     def solid(self, material):
         pieces = Pieces(material)
@@ -576,9 +601,10 @@ def carve(obj, cuts, material, material_id):
     cutter = Pieces(material_id)
     for face, outline, depth, back in cuts:
         before = len(cutter.bm.faces)
-        cutter.hull([face.at(s, y, -depth) for s, y in outline], [face.at(s, y, 0.3) for s, y in outline], DRESSED)
+        with face.local():
+            cutter.hull([face.at(s, y, -depth) for s, y in outline], [face.at(s, y, 0.3) for s, y in outline], DRESSED)
         cutter.bm.faces.ensure_lookup_table()
-        out = blender(face.nx, 0, face.nz)
+        out = face.frame.to_3x3() @ Vector((face.nx, -face.nz, 0))
         for f in list(cutter.bm.faces)[before:]:
             if f.normal.dot(out) < -0.9:
                 for loop in f.loops:

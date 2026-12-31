@@ -89,63 +89,14 @@
       "depthMeters": 2
     }
   ],
-  "structures": [
-    {
-      "id": "logis",
-      "kind": "landmark",
-      "polygon": [
-        [
-          -33,
-          -3
-        ],
-        [
-          -12,
-          -1
-        ],
-        [
-          -10,
-          -18
-        ],
-        [
-          -31,
-          -20
-        ]
-      ]
-    },
-    {
-      "id": "gallery",
-      "kind": "landmark",
-      "polygon": [
-        [
-          -15.5,
-          -16.8
-        ],
-        [
-          13.5,
-          -75.8
-        ],
-        [
-          4.5,
-          -80.2
-        ],
-        [
-          -24.5,
-          -21.2
-        ]
-      ]
-    },
-    {
-      "id": "tour-des-marques",
-      "kind": "landmark",
-      "circle": {
-        "center": [
-          -53,
-          23
-        ],
-        "radiusMeters": 6
-      }
-    }
-  ],
+  "showCastle": {
+    "id": "chenonceau",
+    "position": [
+      -23,
+      -11.5
+    ],
+    "facingDegrees": 206
+  },
   "buildings": "planar-roofs",
   "buildingsWithin": [
     -360,

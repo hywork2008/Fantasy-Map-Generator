@@ -11,6 +11,7 @@ import {
   addCastleOutposts,
   addFacilities,
   addMonasteries,
+  addShowCastles,
   addStockade,
   addWells
 } from "./scene/landmarkLayers";
@@ -37,6 +38,7 @@ function buildScene(ctx: SceneContext) {
   addMonasteries(ctx);
   addCastle(ctx);
   addCastleOutposts(ctx);
+  addShowCastles(ctx);
   addStockade(ctx);
   addOpenSpaces(ctx);
   const setForestQuality = addForest(ctx, laid);

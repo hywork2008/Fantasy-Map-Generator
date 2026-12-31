@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { vectorLandmarkAssets } from "@/city-editor/generators/vector/placedLandmarks";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
@@ -175,5 +179,46 @@ describe("the Freeform ledger and landmark tools of the meshless editor (feature
     expect(removed.placements[placementId]).toBeUndefined();
     expect(Object.keys(removed.paths).some(id => id.startsWith(placementId))).toBe(false);
     expect(removed.environment!.placedLandmarks!.assets).toHaveLength(1);
+  });
+
+  it("places a show castle as its own model, standing on the ground without a plinth or massing", () => {
+    const doc = vectorFromFreeform(site()),
+      asset = vectorLandmarkAssets(doc).find(a => a.id === "show-castle:culzean")!,
+      { document, placementId } = placeVectorLandmark(doc, asset, { position: [-120, 60], rotationDegrees: 0 }),
+      data = vectorRenderData(document);
+    expect(document.placements[placementId].modelId).toBe("show-castle:culzean");
+    expect(data.showCastles).toEqual([
+      expect.objectContaining({ id: placementId, part: "show.culzean", position: [-120, 60], facingDegrees: 0 })
+    ]);
+    expect(data.structures?.some(s => s.owner === placementId)).toBe(false);
+    // Chenonceau stands in a river, which the tool keeps landmarks out of.
+    expect(vectorLandmarkAssets(doc).some(a => a.id === "show-castle:chenonceau")).toBe(false);
+  });
+
+  it("places a landmark beside a generated city, drawn with the finished city", () => {
+    const city = generateVectorUrban(
+        generateVectorSkeleton(syntheticVectorInput("m6", 100, false), { ...DEFAULT_VECTOR_GENERATION, branches: 4 })
+          .document,
+        { ...DEFAULT_VECTOR_URBAN, mode: "medieval", population: 200, maxLanes: 4 }
+      ),
+      asset = vectorLandmarkAssets(city).find(a => a.id === "show-castle:culzean")!,
+      reach = city.frame.extentMeters / 2;
+    let placed: ReturnType<typeof placeVectorLandmark> | undefined;
+    const errors = new Set<string>();
+    for (let radius = 60; radius < reach && !placed; radius += 40)
+      for (let k = 0; k < 48 && !placed; k++) {
+        const angle = (Math.floor(k / 4) * Math.PI) / 6;
+        try {
+          placed = placeVectorLandmark(city, asset, {
+            position: [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)],
+            rotationDegrees: (k % 4) * 90
+          });
+        } catch (error) {
+          errors.add((error as Error).message);
+        }
+      }
+    // Only the ground may refuse it, never the city's own ledger.
+    expect([...errors].filter(message => !message.startsWith("landmark-"))).toEqual([]);
+    expect(vectorRenderData(placed!.document).showCastles?.map(c => c.id)).toEqual([placed!.placementId]);
   });
 });

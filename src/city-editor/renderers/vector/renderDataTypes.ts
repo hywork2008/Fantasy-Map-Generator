@@ -148,6 +148,8 @@ export interface VectorRenderData {
   stockade?: { input: CastleKitInput; baseMeters: number };
   /** The scattered castle's outposts as the castle kit's parts, one kit each on its own floor (scattered castle §7.1). */
   castleOutposts?: { input: CastleKitInput; baseMeters: number }[];
+  /** Show castles (`showCastles.ts`), each one Blender-built part; until it has loaded its outline stands for it. */
+  showCastles?: { id: string; part: string; position: Point; facingDegrees: number; baseMeters: number }[];
   /** Cemeteries' graves, markers, chapels, walls and trees as the mesh editor's open-space models in 3D (P2d-5). */
   openSpaces?: OpenSpacePlan;
   /** Woodland drawn as the mesh editor's forest in 3D (P2d-6): its regions, density, seed and climate. */

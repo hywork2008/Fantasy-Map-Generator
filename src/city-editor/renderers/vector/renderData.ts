@@ -47,6 +47,7 @@ import type { VectorRenderData } from "./renderDataTypes";
 import { withRiverBanks } from "./riverBanks";
 import { vectorRiverShores } from "./riverShores";
 import { vectorRoadRibbons } from "./roadRibbons";
+import { placedShowCastles } from "./showCastles";
 import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
 import { vectorTerrainMesh } from "./terrainMesh";
@@ -70,9 +71,11 @@ export function vectorRenderData(
   const doc = cropVectorCityToMap(source);
   const urban = doc.urban?.inputRevision === doc.revision ? doc.urban : undefined,
     checkpoint = urban?.checkpoints.find(c => c.id === stage),
+    // What the object and landmark tools stood beside the finished city is in no stage's list.
+    byHand = (id: string) => stage === "housing" && id.startsWith("manual:"),
     hidden = new Set(
       checkpoint
-        ? Object.keys(doc.paths).filter(id => !checkpoint.pathIds.includes(id))
+        ? Object.keys(doc.paths).filter(id => !checkpoint.pathIds.includes(id) && !byHand(id))
         : stage === "inputs"
           ? Object.keys(doc.generation?.pathRevisions ?? {})
           : []
@@ -262,7 +265,12 @@ export function vectorRenderData(
       .filter(f => hiddenFeatures.has(f.id))
       .flatMap(f => f.placementIds)
   );
-  addPlacementSurfaces({ doc, add, hiddenPlacements, checkpointIds: checkpoint?.placementIds });
+  addPlacementSurfaces({
+    doc,
+    add,
+    hiddenPlacements,
+    checkpointIds: checkpoint && [...checkpoint.placementIds, ...Object.keys(doc.placements).filter(byHand)]
+  });
   // Generated districts: streets and lanes from the lane stage, houses with the housing stage.
   if (!urban || ["blocksAndLanes", "facilities", "housing"].includes(stage))
     addFabricSurfaces({
@@ -307,6 +315,7 @@ export function vectorRenderData(
     extent
   });
   settleSurfacesOnRelief({ doc, terrain, roads, groundAt, surfaces, prisms });
+  const showCastles = placedShowCastles(doc, terrain, surfaces);
   if (doc.urban && !urban) warnings.push("stale-stages");
   const drawn = new Set(
       surfaces
@@ -356,6 +365,7 @@ export function vectorRenderData(
     structures: structures.filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
     ...(stockade ? { stockade } : {}),
+    ...(showCastles.length ? { showCastles } : {}),
     ...(outposts.length ? { castleOutposts: outposts.map(o => o.kit) } : {}),
     wallProfile: vectorWallProfile(doc),
     wallPeriod: doc.context.historicalPeriod,

@@ -21,6 +21,8 @@ import { createRequire } from "node:module";
 import { createVectorGate, rebuildRoadGraph, setWallCircuit } from "../src/city-editor/generators/vector/editing/network";
 import { nearestRoadAnchor, validateGateGeometry } from "../src/city-editor/generators/vector/geometry/network";
 import { withDeferredValidation } from "../src/city-editor/generators/vector/validation/document";
+import { SHOW_CASTLES } from "../src/buildings/fortresses/showCastles";
+import { showCastlePlacement } from "../src/city-editor/generators/vector/showCastles";
 import type { HeightmapGrid } from "../src/city-editor/generators/vector/terrain/heightmapEngine";
 import { extractWaterPolygonsFromCellMask } from "../src/city-editor/generators/vector/terrain/heightmapHydrology";
 import type { Point } from "../src/city-editor/types/primitives";
@@ -94,6 +96,11 @@ export interface CastleParts {
     widthMeters: number;
     structure: "stone" | "timber";
   }[];
+  /**
+   * The castle as its Blender-built model (docs/plan/ce-meshless-show-castles.md), in place of `structures`: its origin
+   * in local metres, on its court's ground, and its front's turn from south.
+   */
+  showCastle?: { id: string; position: Point; facingDegrees: number };
   structures?: {
     id: string;
     kind: "landmark" | "facility";
@@ -525,6 +532,18 @@ function applyTerrainCuts(lattice: VectorReliefLatticePart, cuts: readonly Castl
   }
 }
 
+/** Stands a show castle on the document, and takes away the houses read from its own roofs. */
+export function layShowCastle(doc: VectorCityDocument, { id, position, facingDegrees }: NonNullable<CastleParts["showCastle"]>): VectorPlacement {
+  const castle = SHOW_CASTLES.find(c => c.id === id);
+  if (!castle) throw new Error(`No show castle ${id}`);
+  const placement = showCastlePlacement(castle, `reference:${id}`, position, facingDegrees, "manual"),
+    site = placement.site.outer;
+  for (const p of Object.values(doc.placements))
+    if (p.id.startsWith("reference:house:") && [p.position, ...p.site.outer].some(q => inside(site, q))) delete doc.placements[p.id];
+  doc.placements[placement.id] = placement;
+  return placement;
+}
+
 export function layCastleParts(
   doc: VectorCityDocument,
   parts: CastleParts,
@@ -650,6 +669,7 @@ export function layCastleParts(
     report.bridges++;
   }
   if (parts.dryBridges?.length) rebuildRoadGraph(next);
+  const structureRings = (parts.structures ?? []).map(s => s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters));
   for (const s of parts.structures ?? []) {
     const ring = s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters);
     const height =
@@ -666,6 +686,11 @@ export function layCastleParts(
       parts.structureNote ?? "Traced from LiDAR DSM − DTM; massing only."
     );
     next.placements[p.id] = p;
+    report.structures++;
+  }
+  if (parts.showCastle) {
+    const p = layShowCastle(next, parts.showCastle);
+    structureRings.push(p.site.outer);
     report.structures++;
   }
   for (const wall of parts.retainingWalls ?? [])
@@ -704,7 +729,6 @@ export function layCastleParts(
     });
   // A flat wall top or tower roof reads as a house roof; houses on the traced walls or structures would also block
   // their gates (`protected-land`).
-  const structureRings = (parts.structures ?? []).map(s => s.polygon ?? circle(s.circle!.center, s.circle!.radiusMeters));
   const onWallOrStructure = (q: Point) =>
     structureRings.some(ring => inside(ring, q)) ||
     (parts.walls ?? []).some(wall =>

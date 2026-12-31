@@ -4,6 +4,7 @@ import {
   townWallStyle,
   townWallTowerPart
 } from "@/buildings/fortifications/townWallStyle";
+import { showCastleOf } from "@/buildings/fortresses/showCastles";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
 import { CASTLE_FEATURE_ID, isCastlePostern } from "@/city-editor/generators/vector/generation/castleIds";
@@ -421,7 +422,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
   for (const instance of Object.values(placed?.instances ?? {})) {
     const p = doc.placements[instance.placementId],
       asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
-    if (!p?.display || asset?.bvModel) continue;
+    if (!p?.display || asset?.bvModel || showCastleOf(p.modelId)) continue;
     const parts = landmarkAssetStructures(`landmark:${p.id}`, asset?.name, p.display.footprint);
     if (terrain.hasRelief)
       for (const part of [...parts]) {

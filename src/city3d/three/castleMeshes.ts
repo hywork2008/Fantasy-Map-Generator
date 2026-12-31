@@ -70,6 +70,48 @@ export function createCastle(input: CastleKitInput, onPartsLoaded?: () => void):
   };
 }
 
+/** A castle built as one part (`showCastles.ts`), with `standIn` in its place until the part has loaded. */
+export function createWholeCastle(
+  placement: CastlePartPlacement,
+  standIn: THREE.Mesh,
+  onPartsLoaded?: () => void
+): CityStructureMeshes {
+  const group = new THREE.Group();
+  let disposed = false,
+    pickables: THREE.Mesh[] = [];
+  const show = () => {
+    pickables = partBatches([placement]);
+    group.add(...pickables);
+  };
+  if (loadedCastlePart(placement.part)) show();
+  else {
+    pickables = [standIn];
+    group.add(standIn);
+    loadCastlePart(placement.part).then(
+      () => {
+        if (disposed) return;
+        standIn.removeFromParent();
+        show();
+        onPartsLoaded?.();
+      },
+      error => console.warn("Castle parts:", error)
+    );
+  }
+  return {
+    group,
+    get pickables() {
+      return pickables;
+    },
+    dispose() {
+      disposed = true;
+      // The part's materials and geometry belong to the page; the stand-in's geometry is this castle's.
+      for (const mesh of pickables) if (mesh instanceof THREE.BatchedMesh) mesh.dispose();
+      standIn.geometry.dispose();
+      group.clear();
+    }
+  };
+}
+
 function detailedCastle(
   rest: CastleKitInput,
   placements: readonly CastlePartPlacement[],
@@ -97,6 +139,9 @@ function detailedCastle(
     }
   };
 }
+
+/** From this radius on a part's LOD goes by the distance to its edge: a show castle's, not a keep's. */
+const LARGE_PART_METERS = 30;
 
 /** One BatchedMesh, so one draw call, per material; each instance takes the LOD of its distance from the camera. */
 function partBatches(placements: readonly CastlePartPlacement[]): THREE.BatchedMesh[] {
@@ -130,6 +175,13 @@ function partBatches(placements: readonly CastlePartPlacement[]): THREE.BatchedM
         ])
       ),
       centres = list.map(({ matrix }) => new THREE.Vector3().setFromMatrixPosition(matrix)),
+      // A part tens of metres across is looked at from its walls, not from its middle.
+      reaches = list.map(({ part }) => {
+        const geometry = part.lods[0].get(material)!;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const { radius } = geometry.boundingSphere!;
+        return radius > LARGE_PART_METERS ? radius : 0;
+      }),
       shown = list.map(() => -1),
       first = (part: LoadedCastlePart) => ids.get(part)!.find(id => id !== undefined)!;
     list.forEach(({ part, matrix }) => {
@@ -142,7 +194,7 @@ function partBatches(placements: readonly CastlePartPlacement[]): THREE.BatchedM
       eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
       const [near, far] = FORTIFICATION_LOD_DISTANCES;
       centres.forEach((centre, i) => {
-        const distance = eye.distanceTo(centre),
+        const distance = eye.distanceTo(centre) - reaches[i],
           lod = distance < near ? 0 : distance < far ? 1 : 2;
         if (lod === shown[i]) return;
         shown[i] = lod;

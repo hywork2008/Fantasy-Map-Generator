@@ -46,6 +46,11 @@ SURFACES = {
         "rows": 0, "stones": 4, "warm": (0.33, 0.295, 0.235), "cool": (0.235, 0.24, 0.235), "dark": (0.035, 0.035, 0.03),
         "stain": (0.15, 0.17, 0.10), "stain_amount": 0.45, "rough": (0.82, 0.95),
     },
+    # Finely jointed pale limestone, sawn smooth: the show castles' walls, tinted per castle by the vertex colour.
+    "limestone": {
+        "rows": 5, "columns": 3, "ashlar": True, "warm": (0.80, 0.77, 0.70), "cool": (0.70, 0.70, 0.68),
+        "dark": (0.42, 0.40, 0.36), "stain": (0.52, 0.50, 0.45), "stain_amount": 0.28, "rough": (0.82, 0.93),
+    },
     # Limewash over a rubble wall: soft hollows, trowel marks, rain-washed patches.
     "lime-plaster": {
         "rows": 0, "warm": (0.62, 0.55, 0.43), "cool": (0.55, 0.52, 0.45), "dark": (0.4, 0.34, 0.25),
@@ -92,6 +97,27 @@ def _courses(rng, size, spec):
         tone[inside] = tones[None, :]
         shadow = np.clip((along - 0.88) / 0.12, 0, 1)[:, None]
         gap[inside] = np.maximum(joint[None, :] * 0.9, shadow * 0.75)
+    return height, tone, gap
+
+
+def _ashlar(rng, size, spec):
+    """Level courses of sawn blocks, breaking joint, with a fine recessed joint."""
+    rows, columns = spec["rows"], spec["columns"]
+    grid = (np.arange(size) + 0.5) / size
+    height, tone, gap = np.zeros((size, size)), np.zeros((size, size)), np.zeros((size, size))
+    joint = 0.011 / TILE_METERS
+    for row in range(rows):
+        inside = (grid * rows >= row) & (grid * rows < row + 1)
+        along = grid[inside] * rows - row
+        u = (grid * columns + (0.5 if row % 2 else 0.0) + rng.uniform(-0.1, 0.1)) % columns
+        index = u.astype(int)
+        across = u - index
+        side = np.minimum(across, 1 - across) / columns
+        bed = np.minimum(along, 1 - along) / rows
+        open_ = np.maximum(side[None, :] < joint, bed[:, None] < joint)
+        height[inside] = np.where(open_, -0.006, rng.uniform(-0.0015, 0.0015, columns)[index][None, :])
+        tone[inside] = rng.random(columns)[index][None, :]
+        gap[inside] = open_ * 0.8
     return height, tone, gap
 
 
@@ -173,6 +199,9 @@ def bake(out_dir, seed, size, material):
     elif spec.get("stones"):
         height, tone, gap = _boulders(rng, size, spec)
         height = height + 0.004 * fine
+    elif spec.get("ashlar"):
+        height, tone, gap = _ashlar(rng, size, spec)
+        height = height + 0.0008 * fine
     elif spec.get("smooth"):
         height = 0.002 * _noise(rng, size, 20) + 0.0006 * fine
         tone, gap = _noise(rng, size, 5), np.zeros((size, size))
@@ -202,7 +231,7 @@ def bake(out_dir, seed, size, material):
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     warm, cool, dark, stain = (np.array(spec[key]) for key in ("warm", "cool", "dark", "stain"))
     color = warm * (1 - tone[..., None]) + cool * tone[..., None]
-    grain = 0.12 if spec.get("smooth") else 0.44
+    grain = 0.12 if spec.get("smooth") else 0.2 if spec.get("ashlar") else 0.44
     color = color * (1 - grain / 2 + grain * fine[..., None])
     patches = np.clip(_noise(rng, size, 7) * 1.7 - 0.85, 0, 1)[..., None] * spec["stain_amount"]
     color = color * (1 - patches) + stain * patches

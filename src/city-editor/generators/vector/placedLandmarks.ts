@@ -1,5 +1,6 @@
 import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
 import { validateLandmarks } from "@/city-editor/generators/landmarks";
+import { showCastleAssets } from "@/city-editor/generators/vector/showCastles";
 import type { CityDocument, LandmarkAsset } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
@@ -26,11 +27,15 @@ export function landmarkAssetErrors(asset: LandmarkAsset): string[] {
   }
 }
 
-/** Assets offered by the landmark tool: those loaded into the document, then the bundled schematic studies. */
+/** Assets offered by the landmark tool: those loaded into the document, then the bundled schematic studies and the
+ * show castles. */
 export function vectorLandmarkAssets(doc: Readonly<VectorCityDocument>): LandmarkAsset[] {
   const loaded = doc.environment?.placedLandmarks?.assets ?? [],
     keys = new Set(loaded.map(landmarkAssetKey));
-  return [...loaded, ...historicLandmarkPrototypes.filter(a => !keys.has(landmarkAssetKey(a)))];
+  return [
+    ...loaded,
+    ...[...historicLandmarkPrototypes, ...showCastleAssets()].filter(a => !keys.has(landmarkAssetKey(a)))
+  ];
 }
 
 export function vectorLandmarkAsset(doc: Readonly<VectorCityDocument>, key: string): LandmarkAsset | undefined {

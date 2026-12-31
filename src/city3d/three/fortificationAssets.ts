@@ -41,6 +41,7 @@ const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   "roof-tile": [1.15, 1.1, 1.05],
   "roof-slate": [1.3, 1.3, 1.3],
   "lime-plaster": [1.2, 1.18, 1.12],
+  limestone: [1.12, 1.1, 1.06],
   thatch: [1.35, 1.3, 1.2],
   kawara: [1.35, 1.35, 1.35],
   shikkui: [1.15, 1.15, 1.13],
