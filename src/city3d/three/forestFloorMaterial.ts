@@ -36,7 +36,7 @@ import { type ForestDensity, standGrowth } from "@/city-editor/generators/forest
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import { type ForestFloorLook, MAX_TONES } from "./forestFloorLook";
 import { EDGE_REACH, type ForestEdgeMap, floorLight } from "./forestFloorPlan";
-import { type GroundCover, ROCK_RED } from "./forestGroundTexture";
+import { type GroundCover, ROCK_BLUE } from "./forestGroundTexture";
 import { shorePaint } from "./shorePaint";
 
 /** Linear multipliers: the pictures hold the shade between leaves as well. */
@@ -258,7 +258,7 @@ export function forestFloorMaterials(
         // The map is about the centre, as the ground's own vertices are.
         around = land && texture(land.map, vec2(ground.x, ground.z.negate()).div(land.extent).add(0.5));
       const covered = mix(
-        around ? mix(bare, around.rgb, around.a.mul(smoothstep(ROCK_RED.to, ROCK_RED.from, bare.r))) : bare,
+        around ? mix(bare, around.rgb, around.a.mul(smoothstep(ROCK_BLUE.to, ROCK_BLUE.from, bare.b))) : bare,
         colour,
         cover.mul(soft)
       );

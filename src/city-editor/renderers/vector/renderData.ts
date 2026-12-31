@@ -23,6 +23,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { vectorBaseGround } from "./baseGround";
 import { resolveBlockGroundStyle } from "./blockTextures";
 import { drawnBridge } from "./bridgeSpan";
 import { placeCastleWorks } from "./castleSurfaces";
@@ -368,8 +369,10 @@ export function vectorRenderData(
   if (roads) prisms.push(...roads.footways, ...roads.squareSteps);
   if (roads) prisms.push(...outsideStairPrisms(roads, pendingStairs, groundAt));
   const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
+  const baseGround = vectorBaseGround(doc);
   return {
     water,
+    ...(baseGround ? { baseGround } : {}),
     ...(shores ? { shores } : {}),
     // The castle kit draws the castle's own curtain and gate (C6).
     structures: structures.filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),

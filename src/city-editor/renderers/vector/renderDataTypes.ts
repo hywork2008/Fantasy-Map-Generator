@@ -19,6 +19,7 @@ import type { CropFurlong } from "@/city3d/three/cropStrips";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
 import type { RiverShores } from "@/city3d/three/shoreMap";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
+import type { BaseGround } from "./baseGround";
 import type { vectorFerryBoat } from "./ferry";
 import type { OpenFields } from "./groundUseSurfaces";
 import type { VectorStreetSurface } from "./reliefStreets";
@@ -101,6 +102,8 @@ export interface VectorRenderData {
   landscapeTrees?: (VectorLandscapeTree & { elevationMeters: number })[];
   /** Wells and public basins drawn as the mesh editor's BV waterworks in 3D. */
   wells?: { id: string; point: Point; kind: "well" | "publicBasin"; elevationMeters: number }[];
+  /** The ground under all else, for 3D; the 2D map draws its own (`baseGroundLayer`). */
+  baseGround?: BaseGround;
   terrain?: { points: [number, number, number][]; indices: number[]; colors?: number[] };
   /** Roads on relief (§5.2): their surface, the faces from their edges to the ground, and flights of steps. */
   reliefRoads?: {

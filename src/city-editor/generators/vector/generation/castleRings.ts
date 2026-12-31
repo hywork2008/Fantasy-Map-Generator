@@ -1,9 +1,10 @@
 /** Rings and lines the castle is laid out with. */
 
-import { polygonArea } from "@/city-editor/generators/geom";
+import { convexHull, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import type { Point } from "@/city-editor/types/primitives";
+import type { VectorFeature } from "@/city-editor/types/vector/environment";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 export const square = (center: Point, side: number, angle: number): VectorPolygon => {
@@ -152,4 +153,13 @@ export function splitRun(run: Point[], cut: (p: Point) => boolean): Point[][] {
     } else current.push(p);
   if (current.length >= 2) runs.push(current);
   return runs;
+}
+
+/** The ground within a castle's outer wall, whose towers stand at its corners; all its ground when it has none. */
+export function castleWithin({ pieces, boundary }: VectorFeature): VectorPolygon {
+  const corners = pieces.flatMap(({ role, polygon }) =>
+      role === "ground" ? polygon.outer : [polygonCentroid(polygon.outer)]
+    ),
+    outer = convexHull(corners);
+  return outer.length >= 3 ? { outer, holes: [] } : boundary;
 }

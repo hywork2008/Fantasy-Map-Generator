@@ -74,6 +74,35 @@ describe("forest cover on the existing terrain surface", () => {
     map.dispose();
   });
 
+  it("lays the base only where the land and what it runs on under left the map bare", () => {
+    const strip = (west: number, east: number) => ({
+        outer: [
+          [west, -9],
+          [east, -9],
+          [east, 9],
+          [west, 9]
+        ] as Point[],
+        holes: []
+      }),
+      { map } = createLandCover(
+        [{ regions: [strip(-40, -10)], color: "#ff0000" }],
+        128,
+        [strip(-10, 10)],
+        [
+          { regions: [strip(-40, 30)], color: "#00ff00" },
+          { regions: [strip(-64, 64)], color: "#0000ff" }
+        ]
+      ),
+      pixel = (x: number) => [...map.image.data!.slice((64 * 128 + x + 64) * 4, (64 * 128 + x + 64) * 4 + 4)];
+    expect([-20, 0, 20, 50].map(pixel)).toEqual([
+      [255, 0, 0, 255],
+      [255, 0, 0, 255],
+      [0, 255, 0, 255],
+      [0, 0, 255, 255]
+    ]);
+    map.dispose();
+  });
+
   it("covers land in one colour, with its share of each pixel on the edge", () => {
     // 128 pixels over 128 m, so the square's east edge crosses its pixels half-way.
     const { map, extent } = createLandCover(

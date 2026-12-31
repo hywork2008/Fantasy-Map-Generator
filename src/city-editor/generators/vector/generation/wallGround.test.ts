@@ -12,13 +12,14 @@ import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { vectorApproachBands } from "./suburbs";
 import { wallClearanceBand } from "./wallGround";
 
-const town = (biome: string, wall: "ellipse" | "polygon" = "ellipse") => {
+const town = (biome: string, wall: "ellipse" | "polygon" | "round" = "ellipse", castle = false) => {
   const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
   d.biome = { ...(d.biome ?? { id: 0, name: biome, color: "#000" }), key: biome };
   return generateVectorSkeleton(vectorInputFromDescriptor(d), {
     ...DEFAULT_VECTOR_GENERATION,
     seed: "w1",
-    wall
+    wall,
+    ...(castle ? { castle: { position: "auto", size: "auto", placement: "inner-wall" } as const } : {})
   }).document;
 };
 const areaOf = (regions: VectorPolygon[]) => regions.reduce((n, r) => n + regionArea(r), 0);
@@ -54,6 +55,21 @@ describe("the open ground before the walls", () => {
     const order = data.surfaces.map(s => (s.pieceRole?.startsWith("land-use") ? "land" : s.kind));
     expect(order.lastIndexOf("land")).toBeLessThan(order.indexOf("wall"));
     expect(data.grassland).toEqual({ meadow: meadow[0].polygons, trodden: zones.get("trodden") });
+  });
+
+  it("runs up to a castle on the wall, with no more worn earth at its foot than at the wall's", () => {
+    const doc = town("temperateDeciduousForest", "round", true),
+      castle = Object.values(doc.environment!.features).find(f => f.kind === "castle")!,
+      ring = samplePath(Object.values(doc.paths).find(p => p.id === "auto-wall")!).map(s => s.point),
+      zone = (kind: string) => doc.environment!.landUse!.zones.find(z => z.kind === kind)!.regions,
+      // The ground reserved for the castle, beyond the town wall that runs along its front.
+      front = regionBoolean([castle.boundary], [{ outer: ring, holes: [] }], "difference"),
+      wornFar = regionBoolean(zone("trodden"), front, "intersection")
+        .flatMap(r => r.outer)
+        .map(p => nearestOnPolyline(p, [...ring, ring[0]]).dist);
+    expect(areaOf(regionBoolean(zone("clearance"), front, "intersection"))).toBeGreaterThan(50);
+    expect(wornFar.length).toBeGreaterThan(0);
+    expect(Math.max(...wornFar)).toBeLessThan(6);
   });
 
   it("lies as barren as the land round it in a desert", () => {

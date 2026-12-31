@@ -14,7 +14,7 @@ import type { VectorRenderData } from "./renderDataTypes";
 export type BlockGroundStyle = "cobble" | "concrete" | "packed-earth" | "earth-weeds";
 export type BlockGroundBiome = "temperate" | "desert" | "steppe" | "wetland" | "boreal";
 
-interface BlockGroundPalette {
+export interface BlockGroundPalette {
   cobble: { base: string; stoneA: string; stoneB: string; mortar: string; speck: string };
   concrete: { base: string; panel: string; joint: string; aggregate: string };
   packedEarth: { base: string; patchA: string; patchB: string; pebble: string; weed: string };
@@ -22,7 +22,7 @@ interface BlockGroundPalette {
   tree: { fillA: string; fillB: string; stroke: string; highlight: string; density: number };
 }
 
-const BLOCK_GROUND_PALETTES: Record<BlockGroundBiome, BlockGroundPalette> = {
+export const BLOCK_GROUND_PALETTES: Record<BlockGroundBiome, BlockGroundPalette> = {
   temperate: {
     cobble: { base: "#cfc9bc", stoneA: "#dcd6c8", stoneB: "#c1bab0", mortar: "#9a9386", speck: "#7a8c62" },
     concrete: { base: "#c8c9c4", panel: "#d2d3ce", joint: "#9a9c96", aggregate: "#a8aaa4" },
@@ -273,7 +273,12 @@ function buildPackedEarthPattern(id: string, p: BlockGroundPalette["packedEarth"
   return pat;
 }
 
-function buildEarthWeedsPattern(id: string, p: BlockGroundPalette["earthWeeds"], biome: BlockGroundBiome): SVGElement {
+/** Ground with tufts and stones scattered over it: weedy earth, or turf in a turf's colours. */
+export function buildEarthWeedsPattern(
+  id: string,
+  p: BlockGroundPalette["earthWeeds"],
+  biome: BlockGroundBiome
+): SVGElement {
   const pat = element("pattern", { id, patternUnits: "userSpaceOnUse", width: "24", height: "24" });
   pat.append(element("rect", { width: "24", height: "24", fill: p.base }));
   pat.append(

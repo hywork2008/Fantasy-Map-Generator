@@ -10,6 +10,7 @@ import type {
 import { SPRING_CROPS, type SpringCrop } from "@/city3d/three/cropPeriod";
 import type { CropFurlong } from "@/city3d/three/cropStrips";
 import { springCropOf } from "@/city3d/three/springCrops";
+import { castleGrass } from "./castleGrass";
 import type { VectorRenderData, VectorRenderSurface } from "./renderDataTypes";
 
 /** A rainwater cistern's stone curb is this tall above the ground. */
@@ -46,13 +47,28 @@ const CLEARANCE_COVER: Readonly<Record<VectorLandUseClass, "meadow" | "pasture" 
   desert: "wild"
 };
 
-/** The zones as they are drawn: the ground before the walls is part of the cover it shares. */
-function drawnZones(landUse: VectorLandUse) {
+/** Open ground that nobody tills, mows or grazes, by the land the biome gives. */
+export const WILD_GROUND_COLORS: Readonly<Record<VectorLandUseClass, string>> = {
+  temperate: "#b9c48f",
+  boreal: "#b9c48f",
+  wetland: "#a9bfa0",
+  moor: "#b9c48f",
+  steppe: "#d6cf9a",
+  cold: "#c9cbbd",
+  desert: "#e3d3a4"
+};
+
+/** The zones as they are drawn: the ground before the walls, and what carries it on to the castle, is part of the cover
+ * it shares. */
+function drawnZones(doc: VectorCityDocument, landUse: VectorLandUse) {
   const drawn = new Map<Exclude<VectorLandUseKind, "clearance">, VectorPolygon[]>();
   for (const { kind, regions } of landUse.zones) {
     const as = kind === "clearance" ? CLEARANCE_COVER[landUse.landClass] : kind;
     drawn.set(as, [...(drawn.get(as) ?? []), ...regions]);
   }
+  const grass = castleGrass(doc),
+    as = CLEARANCE_COVER[landUse.landClass];
+  if (grass.length) drawn.set(as, [...(drawn.get(as) ?? []), ...grass]);
   return drawn;
 }
 
@@ -62,24 +78,14 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
   // Open land by use (U5b), under the woodland: tilled, mown, grazed, and wild ground in the biome's ground colour.
   const landUse = doc.environment?.landUse;
   if (landUse) {
-    const wildColor =
-      landUse.landClass === "desert"
-        ? "#e3d3a4"
-        : landUse.landClass === "steppe"
-          ? "#d6cf9a"
-          : landUse.landClass === "wetland"
-            ? "#a9bfa0"
-            : landUse.landClass === "cold"
-              ? "#c9cbbd"
-              : "#b9c48f";
     const colors = {
       arable: "#d9c98c",
       meadow: "#b0ca86",
       pasture: "#c3d394",
-      wild: wildColor,
+      wild: WILD_GROUND_COLORS[landUse.landClass],
       trodden: "#cbc199"
     } as const;
-    for (const [kind, polygons] of drawnZones(landUse))
+    for (const [kind, polygons] of drawnZones(doc, landUse))
       surfaces.push({
         id: `environment:land-use:${kind}`,
         kind: "feature",
@@ -144,7 +150,7 @@ const furlongsIn = (doc: VectorCityDocument, course: VectorFurlongCourse): CropF
 /** The meadow with the grass before the walls that is drawn as one with it, and the ground trodden bare there. */
 export function grassland(doc: VectorCityDocument): VectorRenderData["grassland"] {
   const landUse = doc.environment?.landUse,
-    drawn = landUse && drawnZones(landUse),
+    drawn = landUse && drawnZones(doc, landUse),
     [meadow, trodden] = [drawn?.get("meadow") ?? [], drawn?.get("trodden") ?? []];
   return meadow.length || trodden.length ? { meadow, trodden } : undefined;
 }

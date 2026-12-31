@@ -144,26 +144,31 @@ export interface LandLayer {
 export function createLandCover(
   layers: readonly LandLayer[],
   extent: number,
-  under: LandLayer["regions"] = []
+  under: LandLayer["regions"] = [],
+  /** What lies under all of it: laid last, where the land and what it runs on under have left the map bare. */
+  base: readonly LandLayer[] = []
 ): GroundCover {
   const size = mapSize(extent),
     data = new Uint8Array(size * size * 4),
-    colors = layers.map(({ color }) => new THREE.Color(color).toArray().map(v => v * 255)),
-    base = colors[0] ?? [0, 0, 0],
+    linear = ({ color }: LandLayer) => new THREE.Color(color).toArray().map(v => v * 255),
+    blank = layers.length + base.length ? linear(layers[0] ?? base[0]) : [0, 0, 0],
     total = new Float32Array(size * size),
     sums = new Float32Array(size * size * 3);
-  layers.forEach(({ regions }, k) => {
-    const share = shareOf(regions, size, extent);
+  const lay = (layer: LandLayer) => {
+    const share = shareOf(layer.regions, size, extent),
+      color = linear(layer);
     for (let i = 0; i < share.length; i++) {
       const own = Math.min(share[i], 1 - total[i]);
       if (own <= 0) continue;
       total[i] += own;
-      for (let c = 0; c < 3; c++) sums[i * 3 + c] += colors[k][c] * own;
+      for (let c = 0; c < 3; c++) sums[i * 3 + c] += color[c] * own;
     }
-  });
+  };
+  layers.forEach(lay);
   if (layers.length && under.length) spreadUnder(shareOf(under, size, extent), size, total, sums);
+  base.forEach(lay);
   for (let i = 0; i < total.length; i++) {
-    for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(total[i] > 0 ? sums[i * 3 + c] / total[i] : base[c]);
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.round(total[i] > 0 ? sums[i * 3 + c] / total[i] : blank[c]);
     data[i * 4 + 3] = Math.round(total[i] * 255);
   }
   return { map: coverTexture(data, size, "ce-land-cover"), extent };
@@ -199,18 +204,19 @@ export function createForestGroundTexture(
 }
 
 /**
- * Linear red of a relief's own vertex colours (`vectorTerrainMesh`) from which a land cover gives way, and at which bare
+ * Linear blue of a relief's own vertex colours (`vectorTerrainMesh`) from which a land cover gives way, and at which bare
  * rock is all there is: slopes of about 0.95 and 1.15. Unlike the slope of the drawn face, read from the difference
- * between pixels, it does not fail on faces seen edge-on, where specks of bare ground would show.
+ * between pixels, it does not fail on faces seen edge-on, where specks of bare ground would show. Blue, so that the
+ * earth face of a cut scarp stays bare as well.
  */
-export const ROCK_RED = { from: 0.5, to: 0.3 } as const;
+export const ROCK_BLUE = { from: 0.43, to: 0.27 } as const;
 
 /** Blend the cover into the terrain's existing Lambert material, before lighting and shadows. */
 export function applyForestGroundTexture(
   material: THREE.MeshLambertMaterial,
   texture: THREE.DataTexture,
   extent: number,
-  /** Where rock stays bare: by the slope of the drawn face, or by the ground's vertex colours (`ROCK_RED`). */
+  /** Where rock stays bare: by the slope of the drawn face, or by the ground's vertex colours (`ROCK_BLUE`). */
   rock: "face" | "colour" = "face",
   /** Rivers' shores laid over the cover; drawn by the node renderers only. */
   shore?: ShoreMap
@@ -218,7 +224,7 @@ export function applyForestGroundTexture(
   const soft =
     rock === "face"
       ? "1.0 - smoothstep(ceForestRockSlope.x, ceForestRockSlope.y, ceSlope)"
-      : `smoothstep(${ROCK_RED.to}, ${ROCK_RED.from}, diffuseColor.r)`;
+      : `smoothstep(${ROCK_BLUE.to}, ${ROCK_BLUE.from}, diffuseColor.b)`;
   material.onBeforeCompile = shader => {
     shader.uniforms.ceForestGround = { value: texture };
     shader.uniforms.ceForestExtent = { value: extent };
@@ -233,7 +239,7 @@ export function applyForestGroundTexture(
         `#include <color_fragment>\nvec4 ceCover = texture2D(ceForestGround, ceGroundPoint / ceForestExtent + 0.5);\n// Use the geometric surface normal, so smoothed vertex normals cannot green a cliff.\nvec3 ceSurfaceNormal = normalize(cross(dFdx(ceGroundPosition), dFdy(ceGroundPosition)));\nfloat ceSlope = length(ceSurfaceNormal.xz) / max(abs(ceSurfaceNormal.y), 0.0001);\nceCover.a *= ${soft};\ndiffuseColor.rgb = mix(diffuseColor.rgb, ceCover.rgb, ceCover.a);`
       );
   };
-  material.customProgramCacheKey = () => `ce-forest-ground-v3-${rock}${shore ? `-${shore.map.uuid}` : ""}`;
+  material.customProgramCacheKey = () => `ce-forest-ground-v4-${rock}${shore ? `-${shore.map.uuid}` : ""}`;
   // WebGPURenderer copies this method onto the node material. It runs after vertex colors,
   // matching the GLSL mix, which WebGL still applies through onBeforeCompile above.
   const coverMap = tslTexture(texture);
@@ -252,7 +258,7 @@ export function applyForestGroundTexture(
       const soft =
         rock === "face"
           ? float(1).sub(smoothstep(rockSlope.x, rockSlope.y, slope))
-          : smoothstep(ROCK_RED.to, ROCK_RED.from, diffuseColor.r);
+          : smoothstep(ROCK_BLUE.to, ROCK_BLUE.from, diffuseColor.b);
       const weight = sample.a.mul(soft);
       diffuseColor.rgb.assign(mix(diffuseColor.rgb, sample.rgb, weight));
       if (shore) diffuseColor.rgb.assign(shorePaint(diffuseColor.rgb, point, shore));

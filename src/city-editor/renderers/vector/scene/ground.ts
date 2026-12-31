@@ -14,11 +14,17 @@ import {
 } from "@/city3d/three/forestGroundTexture";
 import { createShoreMap } from "@/city3d/three/shoreMap";
 import { createTownWaterParts } from "@/city3d/three/waterMeshes";
+import { castleGreens } from "../castleGrass";
 import { ARABLE_ROLE, MEADOW_ROLE, PAINTED_ROLES, TRODDEN_ROLE } from "../groundUseSurfaces";
 import type { VectorRenderData } from "../renderDataTypes";
 import { woodlandSpecies } from "./forestScene";
 import type { SceneContext } from "./sceneContext";
 import { shape } from "./sceneGeometry";
+
+/** Level ground lies just under the plan's surfaces, the turf far enough under the town's earth to stay under it from
+ * afar. */
+const TOWN_EARTH_Y = -0.01;
+const TURF_Y = -0.03;
 
 /** Painted, the grass and the worn earth take the mean colours of the turf they are drawn as on level ground. */
 const PAINTED_TURF: Readonly<Record<string, string>> = { [MEADOW_ROLE]: "#9aa860", [TRODDEN_ROLE]: "#b39767" };
@@ -50,26 +56,43 @@ function flatWaterParts(data: VectorRenderData): TownWaterPart[] {
       );
 }
 
+/** The drawn square. */
+const sheet = ({ center: [x, y], extentMeters }: VectorRenderData): VectorPolygon => {
+  const half = extentMeters / 2;
+  return {
+    outer: [
+      [x - half, y - half],
+      [x + half, y - half],
+      [x + half, y + half],
+      [x - half, y + half]
+    ],
+    holes: []
+  };
+};
+
+/** The town's trodden earth on level ground, with `cutouts` left open; none when its outlines cannot be joined. */
+function flatTownEarth(data: VectorRenderData, cutouts: VectorPolygon[]): VectorPolygon[] {
+  const base = data.baseGround;
+  if (!base?.town.length) return [];
+  try {
+    return regionBoolean(
+      regionBoolean(base.town.flat(), [], "union", false),
+      [...castleGreens(base.castles), ...cutouts],
+      "difference",
+      false
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The flat land, with `cutouts` left open. */
 function flatGroundGeometry(data: VectorRenderData, cutouts: VectorPolygon[]): THREE.BufferGeometry {
   if (!cutouts.length) return new THREE.PlaneGeometry(data.extentMeters, data.extentMeters);
-  const half = data.extentMeters / 2,
-    [x, y] = data.center;
-  const polygons = regionBoolean(
-    [
-      {
-        outer: [
-          [x - half, y - half],
-          [x + half, y - half],
-          [x + half, y + half],
-          [x - half, y + half]
-        ],
-        holes: []
-      }
-    ],
-    cutouts,
-    "difference"
-  );
+  return levelGeometry(data, regionBoolean([sheet(data)], cutouts, "difference"));
+}
+
+function levelGeometry(data: VectorRenderData, polygons: VectorPolygon[]): THREE.BufferGeometry {
   const geometry = new THREE.ShapeGeometry(polygons.map(p => shape(p, data.center)));
   geometry.rotateX(-Math.PI / 2);
   return geometry;
@@ -121,8 +144,9 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
     regions = (polygons: readonly VectorPolygon[]) =>
       polygons.map(p => ({ outer: about(p.outer), holes: p.holes.map(about) })),
     forest = data.forest?.regions.length ? data.forest : undefined,
+    base = ctx.unpainted ? undefined : data.baseGround,
     land: GroundCover | undefined =
-      open.length || shore
+      open.length || shore || base
         ? {
             ...createLandCover(
               open.map(s => ({ regions: regions(s.polygons), color: PAINTED_TURF[s.pieceRole ?? ""] ?? s.color })),
@@ -130,7 +154,12 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
               regions([
                 ...(forest?.regions ?? []),
                 ...data.surfaces.flatMap(s => (s.pieceRole === ARABLE_ROLE ? s.polygons : []))
-              ])
+              ]),
+              base && [
+                { regions: regions(castleGreens(base.castles)), color: base.turf },
+                ...base.town.map(land => ({ regions: regions(land), color: base.earth })),
+                { regions: regions([sheet(data)]), color: base.turf }
+              ]
             ),
             shore
           }
@@ -194,14 +223,24 @@ export function layGround(ctx: SceneContext): GroundPaint & { hasWaterParts: boo
     : undefined;
   if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
   const paint = reliefMaterial ? paintGround(ctx, reliefMaterial) : { forestCover: false };
-  const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material("#ece6d9"));
+  const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material(data.baseGround?.turf ?? "#ece6d9"));
   ground.userData.hasReliefTerrain = Boolean(data.terrain);
   if (!data.terrain) {
     if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, -0.01, 0);
+    ground.position.set(0, data.baseGround ? TURF_Y : TOWN_EARTH_Y, 0);
   }
   group.add(ground);
   disposers.push(() => ground.geometry.dispose());
+  const earth = data.terrain ? [] : flatTownEarth(data, cutouts);
+  if (earth.length) {
+    const laid = new THREE.Mesh(levelGeometry(data, earth), material(data.baseGround!.earth));
+    laid.position.y = TOWN_EARTH_Y;
+    laid.name = "ce-town-earth";
+    // Not picked: the ground it lies on is.
+    laid.raycast = () => {};
+    group.add(laid);
+    disposers.push(() => laid.geometry.dispose());
+  }
   if (waterParts.length)
     layer("water", [waterParts], () => {
       const water = createTownWaterParts(waterParts),

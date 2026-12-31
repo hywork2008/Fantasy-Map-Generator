@@ -5,6 +5,7 @@ import { renderNormalizedLandmarkSvg } from "@/city-editor/renderers/landmarkSvg
 import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { baseGroundLayer } from "./baseGround";
 import { appendBlockGroundPatterns, type BlockGroundStyle, buildUrbanTreeLayer } from "./blockTextures";
 import { paperLayer, restyleDrawing, shoreLayer } from "./mapStyleSvg";
 import { type MapTone, mapStyleLook, styledColor, styledSurface, type VectorMapStyle } from "./mapStyles";
@@ -60,16 +61,14 @@ export function renderVectorDocument(
   }) as SVGSVGElement;
   const defs = element("defs", {});
   const groundPatterns = appendBlockGroundPatterns(defs, sceneId, document);
+  // One element under all else: the contours of a town without open land come right after it.
+  const base = baseGroundLayer(defs, sceneId, document, {
+    frame: { center: data.center, extent },
+    paper: look?.paper ?? "#ece6d9",
+    townGround: groundPatterns["earth-weeds"]
+  });
   if (look) for (const drawn of Array.from(defs.children)) restyleDrawing(drawn, look, "ground");
-  svg.append(
-    element("rect", {
-      x: String(centerX - extent / 2),
-      y: String(-centerY - extent / 2),
-      width: String(extent),
-      height: String(extent),
-      fill: look?.paper ?? "#ece6d9"
-    })
-  );
+  svg.append(base);
   // Contours over the fields and woods, under the streets and houses (natural relief §7.3).
   let lastGround: Element | undefined;
   const drawContours = () => {

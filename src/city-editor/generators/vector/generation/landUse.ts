@@ -12,6 +12,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandUse, VectorLandUseClass, VectorLandUseKind } from "@/city-editor/types/vector/landUse";
 import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "@/types/biome";
+import { castleWithin } from "./castleRings";
 import {
   countrysideTown,
   mendedPieces,
@@ -191,7 +192,7 @@ const MAX_TOWN_STRIP_M2 = 1500;
 
 /**
  * The ground kept open before the walls: grass (`clearance`), and earth trodden bare (`trodden`) at the walls' feet,
- * before the gates and round the works that stand on it.
+ * before the gates and round the works that stand on it. A castle's walls have no more bare earth than the town's.
  */
 function splitWallGround(
   doc: VectorCityDocument,
@@ -226,9 +227,18 @@ function splitWallGround(
       framed = regionBoolean(band, [frame], "intersection"),
       kept = [...allVectorWater(doc), ...roadCorridors(doc)],
       open = regionBoolean(framed, [...town, ...kept], "difference"),
-      features = featureReservations(doc),
-      bare = [...troddenWallGround(doc), ...features, ...sitesBeyondTown(doc, town)],
-      // A castle's margin and the strips by a water gate belong to the town's land, but lie bare beyond its wall too.
+      castles = Object.values(doc.environment?.features ?? {}).filter(f => f.kind === "castle"),
+      precincts = castles.map(f => f.boundary),
+      // Of a castle only what its walls hold is no grass: the wider ground reserved for it is open like the rest.
+      features = featureReservations(doc).filter(f => !precincts.includes(f)),
+      bare = [
+        ...troddenWallGround(doc),
+        ...features,
+        ...castles.map(castleWithin),
+        ...sitesBeyondTown(doc, town).filter(site => !precincts.includes(site))
+      ],
+      // The strips by a water gate belong to the town's land, but lie bare beyond its wall too, as a castle's ground lies
+      // in grass there.
       inTown = wall ? [{ outer: samplePath(wall).map(s => s.point), holes: [] }, ...kept] : [],
       strips = wall
         ? regionBoolean(
@@ -237,11 +247,14 @@ function splitWallGround(
             "difference"
           ).filter(r => regionArea(r) < MAX_TOWN_STRIP_M2)
         : [],
-      margins =
-        wall && features.length + strips.length
-          ? regionBoolean(regionBoolean(framed, [...features, ...strips], "intersection"), inTown, "difference")
+      beyondWall = (regions: VectorPolygon[]) =>
+        wall && regions.length
+          ? regionBoolean(regionBoolean(framed, regions, "intersection"), inTown, "difference")
           : [],
-      grass = regionBoolean(open, bare, "difference"),
+      castleGrass = regionBoolean(beyondWall(precincts), bare, "difference"),
+      margins = regionBoolean(beyondWall([...features, ...precincts, ...strips]), castleGrass, "difference"),
+      openGrass = regionBoolean(open, bare, "difference"),
+      grass = castleGrass.length ? regionBoolean([...openGrass, ...castleGrass], [], "union") : openGrass,
       beside = grass.map(regionProbe),
       slivers = left.filter(r => {
         if (regionArea(r) >= MIN_ZONE_M2) return false;
