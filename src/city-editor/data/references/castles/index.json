@@ -593,11 +593,11 @@
           "waterAreaMeters2": 0,
           "walls": 1,
           "gates": 1,
-          "structures": 3,
+          "structures": 1,
           "buildings": 2
         },
-        "documentBytes": 2101010,
-        "documentSha256": "ef769fec72521808d94d99c9da0871d3854accf31d0cbb15ed3c8cefacd59379",
+        "documentBytes": 2101321,
+        "documentSha256": "44407291da211b30c2f6892341e770f868d9a49cf59d46d0e9b26dd767c6cc1d",
         "sourceSha256": {
           "dsm.f32": "e785697e287acdea875c9f9e6a598420c9234aa8a6456bcf69074696ff8b04c2",
           "dtm.f32": "2c8895578bef7cb08f9b1935536c19bb80b62f2272798fa0c7a3b675dd36f33d",
@@ -695,13 +695,13 @@
         "parts": {
           "waterBodies": 0,
           "waterAreaMeters2": 0,
-          "walls": 2,
-          "gates": 2,
-          "structures": 7,
-          "buildings": 1
+          "walls": 1,
+          "gates": 1,
+          "structures": 1,
+          "buildings": 0
         },
-        "documentBytes": 941284,
-        "documentSha256": "570440370ef2dab6483879c7139a866de29479db151adfd2fd643519e2bdf827",
+        "documentBytes": 937292,
+        "documentSha256": "23d1aea4ddbdb73a79879a5db9fccf34213fc6dc93d5c47efaf74b0058f72ac2",
         "sourceSha256": {
           "dsm.f32": "2564b37d49fc63131d8d9eabe5516eb3d978e6c99bd4813a16e928d15d2d4b79",
           "dtm.f32": "d3c89407478ab670dc155d8078891c3b317331773f1140a4ae940889e07916e5"
@@ -848,11 +848,11 @@
           "waterAreaMeters2": 183750,
           "walls": 0,
           "gates": 0,
-          "structures": 3,
-          "buildings": 9
+          "structures": 1,
+          "buildings": 8
         },
-        "documentBytes": 772481,
-        "documentSha256": "902a68ea1034fe29ec61480acb132b9867c4cfe121b3946d866887a37d433830",
+        "documentBytes": 772721,
+        "documentSha256": "227f7d968d21a5fa69bca1d2719c816d437da396473fef81ee2029f7b3a03a51",
         "sourceSha256": {
           "dsm.f32": "67c217551935fd5ec8fd71f85e72f21ed264d4e26e277f75e1964604707831d9",
           "dtm.f32": "b577dc2c1290e42172df9723018a806eb129317e5d0134878a92a1b2ac812b2c"
@@ -892,11 +892,11 @@
           "waterAreaMeters2": 35682,
           "walls": 0,
           "gates": 0,
-          "structures": 16,
+          "structures": 1,
           "buildings": 14
         },
-        "documentBytes": 812441,
-        "documentSha256": "927edb75d35b0da468492d97e6d01e02b34aaf5599d293a36fcdcdad8d2fd5e8",
+        "documentBytes": 805115,
+        "documentSha256": "5f237b87a4f55a6536f5784db421626e3b0281016337a898a050cce715580077",
         "sourceSha256": {
           "mns.bil": "9756d4982905c5c626c9383643c82af53e64f9860ec401b0a7d4e05a1751fabd",
           "mnt.bil": "55d462c9cda5881d3198606947c00b892d5e94a29f88201da4f527b9be275c47"
@@ -936,11 +936,11 @@
           "waterAreaMeters2": 80917,
           "walls": 0,
           "gates": 0,
-          "structures": 3,
+          "structures": 1,
           "buildings": 58
         },
-        "documentBytes": 804714,
-        "documentSha256": "1559250fd392ad83bdc3712569114eead8f09524560625b6db98c208636c1e15",
+        "documentBytes": 804254,
+        "documentSha256": "23b60478dfef0920e5613977bd91bf5ed818ba6a123d6dde6f5ecd7b5ea0dbce",
         "sourceSha256": {
           "mns.bil": "c2b0a6dbd519c43ae6e8244df67a53950c3897138a6589c7bc1060fc7a352ff8",
           "mnt.bil": "c2e014e8e9699ef35fa7ddf48106886d4edc3323ffabf0971b0da7eb2b0cb66f"
@@ -1112,11 +1112,11 @@
           "waterAreaMeters2": 0,
           "walls": 0,
           "gates": 0,
-          "structures": 5,
+          "structures": 1,
           "buildings": 84
         },
-        "documentBytes": 2222428,
-        "documentSha256": "5f1bca0f7b22c094f5ec5924e1ab3efbb2ecce915e6aecf6298e7c3c938a916e",
+        "documentBytes": 2222665,
+        "documentSha256": "5b8283940eddfca820cbe83f538e4c0cc3b240b3db51c6239ea7a331ede911ef",
         "sourceSha256": {
           "dsm.f32": "1eeeb1ea9cdd81f3c2bd9f4884de46f024ef6832b6abfaf930c0e11122ab76b1",
           "dtm.f32": "2f1f60d583e95d14659e38984b94e1e7bde74a74dde37730bd88007e1f7cf87f"

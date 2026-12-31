@@ -76,6 +76,8 @@ export interface KitBuilding {
   baseMeters?: number;
   /** Fort interior facility catalog ID for Phase F5 drop-in replacement (Phase F4). */
   fortFacilityId?: string;
+  /** The Blender-built part that draws it where parts can load (`fortFacilityManifest.json`): a town castle's. */
+  modelPart?: string;
   /** Foundation skirt depth extending below `y = 0` (Phase F4, Design Doc 2 §4.2 & §5). */
   skirtMeters?: number;
   /** Optional fallback hex color strings for body and roof (Phase F4, Design Doc 2 §5). */
@@ -87,6 +89,8 @@ export interface KitGate {
   /** Direction of the wall at the gate (radians in the ground plane). */
   wallAngle: number;
   widthMeters: number;
+  /** A low door in the wall alone, with no gatehouse over it. */
+  postern?: boolean;
   /** The wall's height and thickness there. */
   wallHeightMeters: number;
   wallThicknessMeters: number;
@@ -95,6 +99,17 @@ export interface KitGate {
   baseMeters?: number;
   /** Foundation skirt depth extending downward below `y = 0` (Phase F3). */
   skirtMeters?: number;
+  /** The way its front looks (unit), where that is not away from the castle's inside. */
+  front?: KitPoint;
+  /** A Japanese castle's light outer gate, with no turret over it. */
+  light?: boolean;
+}
+/** The walled court inside a Japanese castle's gate: its walls, and its gates with the castle's own first. */
+export interface KitGateCourt {
+  walls: KitWall[];
+  gates: KitGate[];
+  /** A point in the court, which its walls face. */
+  centre: KitPoint;
 }
 export interface KitOutwork {
   kind: "barbican" | "ravelin";
@@ -132,6 +147,10 @@ export interface KitBridge {
 }
 export interface CastleKitInput {
   id: string;
+  /** The tradition its walls, towers and gates are built in, where parts can load: `shiro` is a Japanese castle's. */
+  works?: "shiro";
+  /** Drawn where parts can load; the kit's own solids leave it out. */
+  gateCourt?: KitGateCourt;
   /** A point inside the castle: battlements face away from it. */
   inside: KitPoint;
   walls: KitWall[];
@@ -314,8 +333,10 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
     let from = 0;
     const pieces: [number, number][] = [];
     for (const { g, s } of cuts) {
-      pieces.push([from, s - g.widthMeters / 2]);
-      from = s + g.widthMeters / 2;
+      // Every stretch runs on half a thickness: a gatehouse's piers hide that, a postern's doorway must stay clear of it.
+      const half = g.widthMeters / 2 + (g.postern ? wall.thicknessMeters / 2 : 0);
+      pieces.push([from, s - half]);
+      from = s + half;
     }
     pieces.push([from, length]);
     for (const [s0, s1] of pieces) {
@@ -351,6 +372,7 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
 
 /** A gate tower over the passage: piers either side and the room over the arch, a storey above the wall. */
 function gatePart(kit: ModelKit, gate: KitGate) {
+  if (gate.postern) return posternPart(kit, gate);
   const surface = surfaceOf(gate.material),
     depth = gate.wallThicknessMeters + 3,
     pier = 2.2,
@@ -392,6 +414,28 @@ function gatePart(kit: ModelKit, gate: KitGate) {
         half = gate.widthMeters / 2 + pier;
       merlons(kit, [p[0] - ux * half, p[1] - uz * half], [p[0] + ux * half, p[1] + uz * half], 0, height, surface);
     }
+}
+
+const POSTERN_DOOR_METERS = 2.4;
+/** A postern: the wall closed again over a low doorway, its door set in the thickness, the parapet running on above. */
+function posternPart(kit: ModelKit, gate: KitGate) {
+  const surface = surfaceOf(gate.material),
+    ux = Math.cos(gate.wallAngle),
+    uz = Math.sin(gate.wallAngle),
+    end = (s: number): KitPoint => [gate.at[0] + ux * s, gate.at[1] + uz * s],
+    a = end(-gate.widthMeters / 2),
+    b = end(gate.widthMeters / 2),
+    // The parapet left out over the doorway and the stretches' ends beside it.
+    open = (gate.widthMeters + gate.wallThicknessMeters) / 2,
+    p = end(-open),
+    q = end(open),
+    rise = gate.wallHeightMeters - POSTERN_DOOR_METERS;
+  strip(kit, "postern-wall", a, b, gate.wallThicknessMeters, POSTERN_DOOR_METERS, rise, surface);
+  strip(kit, "postern-door", a, b, 0.2, 0, POSTERN_DOOR_METERS, "oak");
+  for (const side of [-1, 1]) {
+    const o = (side * (gate.wallThicknessMeters - MERLON.depth)) / 2;
+    merlons(kit, [p[0] - uz * o, p[1] + ux * o], [q[0] - uz * o, q[1] + ux * o], 0, gate.wallHeightMeters, surface);
+  }
 }
 
 function towerPart(kit: ModelKit, tower: KitTower) {
@@ -543,7 +587,8 @@ const OUTWORK = {
   barbican: { thickness: 1.4, height: 6, material: "stone" as const },
   ravelin: { thickness: 3, height: 3.5, material: "stone" as const }
 };
-function outworkPart(kit: ModelKit, outwork: KitOutwork) {
+/** An outwork's wall and its passages as gates; only a barbican's outer passage (the second) has a gate tower. */
+export function outworkWorks(outwork: KitOutwork): { wall: KitWall; gates: KitGate[]; centre: KitPoint } {
   const style = OUTWORK[outwork.kind],
     o = outwork.outline,
     // Each passage opens across the side of the outline it stands on.
@@ -575,9 +620,8 @@ function outworkPart(kit: ModelKit, outwork: KitOutwork) {
       };
     });
   const centre: KitPoint = [o.reduce((n, p) => n + p[0], 0) / o.length, o.reduce((n, p) => n + p[1], 0) / o.length];
-  wallPart(
-    kit,
-    {
+  return {
+    wall: {
       line: o,
       closed: true,
       thicknessMeters: style.thickness,
@@ -585,15 +629,20 @@ function outworkPart(kit: ModelKit, outwork: KitOutwork) {
       material: style.material,
       ...(outwork.skirtMeters ? { skirtMeters: outwork.skirtMeters } : {})
     },
-    centre,
-    gates
-  );
+    gates,
+    centre
+  };
+}
+
+function outworkPart(kit: ModelKit, outwork: KitOutwork) {
+  const { wall, gates, centre } = outworkWorks(outwork);
+  wallPart(kit, wall, centre, gates);
   // The barbican's outer gate is a gate tower of its own; the inner passage is the castle's gate behind it.
   if (outwork.kind === "barbican" && gates[1]) gatePart(kit, gates[1]);
 }
 
 /** A rectangle's centre, length (along its first side), depth and direction. */
-function frame(outline: readonly KitPoint[]) {
+export function frame(outline: readonly KitPoint[]) {
   const [p0, p1, , p3] = outline,
     length = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]),
     depth = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]),

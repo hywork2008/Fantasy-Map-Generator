@@ -21,16 +21,20 @@ import { featureReservations } from "@/city-editor/generators/vector/environment
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { settingsRelief } from "@/city-editor/generators/vector/relief";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorCivicOptions } from "@/city-editor/types/vector/generation";
 import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { castleGlacisWidth } from "./castleGlacis";
 import { castleSizeArea, EXPECTED_CASTLE_QUARTERS, expectedBastionedCastle, garrisonCastleSize } from "./castleProfile";
-import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
+import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout, vectorCivicPlan } from "./civic";
+import { vectorCrossTown } from "./civicFurniture";
 import { curveSynthesizedRivers } from "./curvedRivers";
+import { ferriesWhereUnbridged } from "./ferries";
 import { fortTargetPrecinctArea } from "./fortCurtain";
 import { fortifyVectorInput } from "./fortress";
 import { vectorGrowthBudget } from "./growthPlan";
@@ -38,6 +42,7 @@ import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProf
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
 import { miningMapMeters } from "./miningGround";
+import { isParishTown, parishChurchCount, parishChurchPlot } from "./parishChurches";
 import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { isRoadsideVillagePlan, resolveVectorSettlementGroup, usesCompoundEngine } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
@@ -143,7 +148,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // The burial culture sites the cemetery: beside the church, outside the town or on a bank (P6a).
   const burial = vectorBurial(settings.burialProfile ?? settings.descriptor?.burialProfile, period),
     // An FMG city's plaza and temple are its own (the burg's flags, as the mesh editor's programme reads them).
-    civicOptions = {
+    civicOptions: VectorCivicOptions = {
       ...settings.config.features,
       ...(settings.descriptor
         ? { plaza: settings.descriptor.burg.plaza, temple: settings.descriptor.burg.temple }
@@ -237,6 +242,26 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     !settings.townFortification &&
     !!settings.population &&
     input.lotOccupancy !== undefined;
+  // A walled town's square, church and churchyard lie by a plan of its own, and it has more churches than one
+  // (docs/plan/ce-meshless-town-churches-and-squares.md).
+  const parishTown = isParishTown(group, wall.wall !== "none") && !settings.townFortification && !villagePlan;
+  if (parishTown) civicOptions.varied = wall.innerWall ? "compact" : true;
+  /** The housing land its lesser churches take. */
+  const parishM2 = (at: BurgSiteDescriptor | undefined) => {
+    const crossTown = vectorCrossTown({
+      context: { historicalPeriod: period, requestedSettings: settings },
+      site: at && { descriptor: at }
+    } as unknown as VectorCityDocument);
+    if (!parishTown || !settings.population || !civicOptions.temple || !crossTown) return 0;
+    const plot = parishChurchPlot(),
+      profile = townProfileFor(period, chosenHousingCulture(settings), at, seed, settings);
+    return (
+      parishChurchCount(settings.population.targetPopulation, profile, seed) *
+      plot.length *
+      plot.width *
+      CIVIC_LAND_FACTOR
+    );
+  };
   let sides = autoBastions ? vectorBastionCount(seed, 0) : wall.wallSides;
   const wallShare = () => (isVectorWallShape(wall.wall) ? vectorWallAreaShare(seed, wall.wall, sides) : 1),
     walledScale = (dwellings: number) =>
@@ -287,9 +312,17 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   /** The housing land the civic centre takes on a site laid without it, as on the native site (P9d). */
   const civicM2 = () =>
     settings.population
-      ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR
+      ? vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions).areaM2 * CIVIC_LAND_FACTOR +
+        parishM2(settings.descriptor)
       : 0;
-  let descriptor = native ? undefined : structuredClone(settings.descriptor ?? synthesize(frame));
+  let descriptor = native
+    ? undefined
+    : structuredClone(
+        // A fort keeps to its own bank, and what bridge its approach needs is its own planner's.
+        settings.descriptor && group !== "fort"
+          ? ferriesWhereUnbridged(settings.descriptor)
+          : (settings.descriptor ?? synthesize(frame))
+      );
   // An FMG roadside village is laid along its roads too (plan §5.1), but its map was the population window of a
   // round town (about 400 m): its tofts stopped short of half their need. Its map is widened as a standalone
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
@@ -334,19 +367,51 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // synthesized again on a larger frame until its dry land holds the CE perimeter lots it needs (P5a).
   if (descriptor && !settings.descriptor && settings.population && input.lotOccupancy !== undefined) {
     const dwellings = getUrbanDwellings(settings.population.targetPopulation),
+      // A walled town holds its works, its castle and its religious houses as well as its houses, as on the plain site
+      // and an FMG one (docs/plan/ce-meshless-walled-city-medieval-fixes.md D6): without their land its wall was
+      // drawn too tight, and its people spilled beyond it.
+      holdsAll = wall.wall !== "none" && !compound,
+      facilityM2 = holdsAll
+        ? (vectorFacilityLand(
+            housed(settings.population.targetPopulation),
+            period,
+            vectorFeature(settings, "port"),
+            settings.facilityLayout,
+            vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+            economyHorseMills(undefined),
+            mining
+          ).coreM2 /
+            wallShare()) *
+          burgageLandFactor(settings, "facility")
+        : 0,
+      religiousM2 = holdsAll
+        ? facilityMonasteryKinds(
+            monasteryKindsFor(undefined, period, true).slice(0, monasteryCountFor(dwellings, period)),
+            requestedFacilityCounts(settings)
+          ).filter(kind => kind !== "abbey").length *
+          MONASTERY_BLOCK_M2 *
+          CIVIC_LAND_FACTOR
+        : 0,
+      castleLand = (radius: number) => {
+        if (!holdsAll || !wall.castle) return 0;
+        const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
+          glacis = castleGlacisWidth(side, expectedBastionedCastle({ ...wall, seed }, period, undefined));
+        return (side + 2 * glacis) ** 2 * (wall.wall === "bastioned" ? 1 : CASTLE_LAND_INSIDE_SHARE);
+      },
       need =
         Math.PI *
-        fitBastions(
-          () =>
+        fitBastions(() => {
+          const housing =
             walledScale(dwellings) *
             meshlessCityRadius(
               dwellings,
               expectedVectorHouseStoreys(period, settings, undefined),
               input.lotOccupancy!,
-              civicM2(),
+              civicM2() + religiousM2,
               burgageLandFactor(settings)
-            )
-        ) **
+            );
+          return Math.sqrt(housing ** 2 + (facilityM2 + castleLand(housing)) / Math.PI);
+        }) **
           2;
     let scale = 1;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -694,7 +759,11 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     ...Object.values(first.regions).filter(r => r.kind === "reservation"),
     ...Object.values(first.placements).map(p => p.site)
   ].reduce((n, r) => n + regionArea({ outer: r.outer, holes: r.holes }), 0);
-  const civic = vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions);
+  const civic = vectorCivicLayout(
+    housed(settings.population.targetPopulation),
+    civicOptions,
+    vectorCivicPlan(first, civicOptions)?.plan
+  );
   // Population facilities inside the town take its land before any house (facility mode).
   const facilityM2 = facilityLand(
     vectorFacilityLand(
@@ -725,7 +794,11 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     fitBastions(() =>
       Math.max(
         size(
-          reserved + castleM2 + townCastleM2 + (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR,
+          reserved +
+            castleM2 +
+            townCastleM2 +
+            (civic.areaM2 + houses * MONASTERY_BLOCK_M2) * CIVIC_LAND_FACTOR +
+            parishM2(undefined),
           facilityM2
         ),
         civic.radiusMeters + MESHLESS_SITE_RIM_METERS,

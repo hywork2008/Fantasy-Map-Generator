@@ -18,8 +18,8 @@ export const lacksVectorLandUse = (doc: Readonly<VectorCityDocument>) => !!doc.u
 export function createVectorLandUseJobs(
   scope: EditorLifetime,
   history: Pick<VectorDocumentHistory, "peek" | "currentEntryKey" | "dress">,
-  /** The entry `key` was given its open land; called before waiting saves go on. */
-  onDressed: (key: object) => void,
+  /** The entry `key`, which held `source`, was given its open land; called before waiting saves go on. */
+  onDressed: (key: object, source: Readonly<VectorCityDocument>) => void,
   onState: (state: VectorLandUseState) => void,
   start = startVectorLandUse
 ) {
@@ -36,7 +36,7 @@ export function createVectorLandUseJobs(
     const done = started.result.then(
       landUse => {
         settled.add(key);
-        if (landUse && history.dress(key, withVectorLandUse(source, landUse))) onDressed(key);
+        if (landUse && history.dress(key, withVectorLandUse(source, landUse))) onDressed(key, source);
       },
       (error: unknown) => {
         if (error instanceof Error && error.message === "land-use-cancelled") return;

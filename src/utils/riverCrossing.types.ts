@@ -10,6 +10,9 @@ export interface NavigationVessel {
   draftMeters: number;
   beamMeters: number;
   airDraftMeters: number;
+  /** Its height with the mast struck: what a fixed bridge must clear where the period builds no movable span. Absent:
+   * its mast stands. */
+  loweredAirDraftMeters?: number;
 }
 
 export interface RiverCrossingPlan {
@@ -17,6 +20,8 @@ export interface RiverCrossingPlan {
   widthMeters: number;
   depthMeters: number | null;
   navigationRequired: boolean;
+  /** Boats pass this fixed bridge only with the mast struck (`loweredAirDraftMeters`). */
+  mastStruck?: true;
   clearanceMeters: number;
   openingMeters: number;
   reason:

@@ -141,7 +141,14 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
   });
 
   it("stands a stone castle apart on the slope above the town, reached by a cart road (castle overhaul C7)", () => {
-    const { urban } = city("k2", false, "highMedieval", { elevationPreset: "slope", elevationRelief: 3 }),
+    const { urban } = city(
+        "k2",
+        false,
+        "highMedieval",
+        { elevationPreset: "slope", elevationRelief: 3 },
+        // Asked for: beside a town wall a castle apart is never drawn.
+        { placementMode: "detached" }
+      ),
       castle = urban.environment!.features[CASTLE_FEATURE_ID],
       wall = samplePath(urban.paths["auto-wall"]).map(s => s.point),
       approach = samplePath(urban.paths[`${CASTLE_FEATURE_ID}:approach`]).map(s => s.point),
@@ -179,7 +186,14 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
   });
 
   it("sites a stone castle at the upper end of a slope", () => {
-    const { urban } = city("k2", false, "highMedieval", { elevationPreset: "slope", elevationRelief: 3 }),
+    const { urban } = city(
+        "k2",
+        false,
+        "highMedieval",
+        { elevationPreset: "slope", elevationRelief: 3 },
+        // Asked for: beside a town wall a castle apart is never drawn.
+        { placementMode: "detached" }
+      ),
       castle = urban.environment!.features[CASTLE_FEATURE_ID],
       ground = vectorTerrain(urban).heightAt,
       ring = castle.boundary.outer,
@@ -330,7 +344,8 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     const { urban } = city("k2"),
       data = vectorRenderData(urban);
     expect(data.castle?.input.walls.length).toBeGreaterThan(0);
-    expect(data.castle?.input.gates).toHaveLength(1);
+    // One gate to the town, besides the postern of a castle on the town wall.
+    expect(data.castle?.input.gates.filter(g => !g.postern)).toHaveLength(1);
     expect(data.castle?.input.buildings.length).toBeGreaterThan(0);
     // On the town wall the castle draws its whole curtain, and the town wall's stretch along its field side (with its
     // towers) gives way in 3D: one wall there, the castle's.

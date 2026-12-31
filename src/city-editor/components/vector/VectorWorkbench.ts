@@ -210,7 +210,28 @@ export function createVectorWorkbench(
     draw();
   });
   scope.listen(paths, "change", () => selectPath(paths.value));
+  /** The drawing left out of date while the 3D view covers the map; undefined when the map is up to date. */
+  let outdated: Element | null | undefined;
   function draw() {
+    drawMap();
+    onRender?.(peek() as VectorCityDocument);
+  }
+  /** Draws the current document again; a map hidden behind the 3D view is drawn when it is shown again. */
+  function redraw() {
+    if (!map.hidden) {
+      draw();
+      return;
+    }
+    outdated = map.querySelector("svg");
+    onRender?.(peek() as VectorCityDocument);
+  }
+  /** Catches up on a redraw put off while the map was hidden, unless another drawing took its place since. */
+  function flushRedraw() {
+    if (outdated !== undefined && outdated === map.querySelector("svg")) drawMap();
+    outdated = undefined;
+  }
+  function drawMap() {
+    outdated = undefined;
     const shown = peek() as VectorCityDocument;
     const svg = renderVectorDocument(
       landUseShown(shown),
@@ -223,7 +244,6 @@ export function createVectorWorkbench(
     svg.setAttribute("aria-label", editorText("cityEditor.vector.preview"));
     svg.style.cssText = "width:100%;height:100%;min-height:300px;touch-action:none";
     map.replaceChildren(svg);
-    onRender?.(shown);
     preview();
   }
   function preview(path?: VectorPath) {
@@ -724,7 +744,8 @@ export function createVectorWorkbench(
   return {
     refresh,
     /** Draws the current document again, keeping the path being drawn and the selection. */
-    redraw: draw,
+    redraw,
+    flushRedraw,
     cancel,
     select(id: string) {
       if (!Object.hasOwn(peek().paths, id)) return;

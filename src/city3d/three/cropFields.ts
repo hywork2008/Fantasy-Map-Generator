@@ -3,7 +3,7 @@ import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { type CropAssets, type GroundAssets, loadCropAssets, loadGroundAssets } from "./cropAssets";
-import { type CropPlan, type CropSurface, cropTileKey, cropTileRoom, planCrop } from "./cropFieldPlan";
+import { type CropPlan, type CropSurface, cropTileKey, cropTileRoom, planCropSteps } from "./cropFieldPlan";
 import { type CropHabit, type CropKind, cropHabit, FALLOW_HABIT, type FieldKind, HEADLAND_HABIT } from "./cropPeriod";
 import {
   CLUMP_ATTRIBUTES,
@@ -19,13 +19,15 @@ import {
 } from "./cropPlanSettings";
 import type { CropFurlong } from "./cropStrips";
 import { type CropWeeds, createCropWeeds, instanced, weedSpriteGeometry } from "./cropWeeds";
-import { insideAny, planHeadland } from "./headlandPlan";
+import { planHeadland } from "./headlandPlan";
 
 /** A tile's clumps reach this far over its sides, further where straw goes down, and over the crop's mean height. */
 const CLUMP_REACH = { standing: 1.2, lodged: 1.8 } as const;
 const CLUMP_RISE = 0.6;
 /** Tiles are made nearest first, for about this long a frame; the view asks for further frames until none is missing. */
 const TILE_BUDGET_MS = 1.5;
+/** The fields themselves are planned and laid bundle by bundle, for about this long a frame. */
+const BUILD_BUDGET_MS = 6;
 /** A tile that is not from the pool also costs the renderer its first drawing. */
 const NEW_TILES_PER_FRAME = 6;
 
@@ -112,10 +114,12 @@ export function createCropFields(
     weediness?: (strip: number) => number;
     /** The arable the headlands are part of; `furlongs` are then all the strips on it. */
     arable?: readonly VectorPolygon[];
-    /** Every strip of the arable, whatever it bears: a crop's soil ends at its stalks where none of them lies beyond. */
-    ploughed?: readonly VectorPolygon[];
+    /** Whether a plan point lies on any strip of the arable: a crop's soil ends at its stalks where none lies beyond. */
+    ploughed?: (x: number, y: number) => boolean;
     /** Depth offset units of the flat surfaces it takes the place of, when they are drawn with one. */
     groundOffset?: number;
+    /** The fields of one view still being laid, which share it: one is laid at a time, so a frame costs one budget. */
+    turns?: Set<object>;
     /** Asks for a frame once there is more to draw. */
     onLoaded?: () => void;
   }
@@ -140,7 +144,10 @@ export function createCropFields(
     floors: THREE.Mesh[] = [],
     /** The headlands' grass on the scene's own flat arable, whose geometry it borrows. */
     overlays: THREE.Mesh[] = [];
-  let state: "idle" | "loading" | "drawn" | "failed" | "disposed" = "idle",
+  const turns = options.turns ?? new Set<object>();
+  let state: "idle" | "loading" | "laying" | "drawn" | "failed" | "disposed" = "idle",
+    /** What is still to be laid, a bundle or so at a step. */
+    work: Generator<void, void> | undefined,
     flat: readonly THREE.Object3D[] = [],
     plan: CropPlan | undefined,
     turf: THREE.Material | undefined,
@@ -198,7 +205,37 @@ export function createCropFields(
     );
   };
 
-  const showCrop = (crop: CropKind, assets: CropAssets) => {
+  const lay = (steps: Generator<void, void>) => {
+    work = steps;
+    turns.add(steps);
+  };
+  /** Lays more of the fields when it is their turn; true while some are missing. */
+  const goOn = (): boolean => {
+    if (!work) return false;
+    if (turns.values().next().value !== work) return true;
+    const until = performance.now() + BUILD_BUDGET_MS;
+    try {
+      do {
+        if (!work.next().done) continue;
+        turns.delete(work);
+        work = undefined;
+        return false;
+      } while (performance.now() < until);
+      return true;
+    } catch (error) {
+      if (work) turns.delete(work);
+      work = undefined;
+      console.warn(`The ${kind} could not be laid.`, error);
+      if (state === "laying") {
+        // The flat fields still show.
+        state = "failed";
+        group.clear();
+      }
+      return false;
+    }
+  };
+
+  function* showCrop(crop: CropKind, assets: CropAssets): Generator<void, void> {
     use(assets);
     const { sunk: sinking, ...made } = assets.createMaterials(habit, options.groundOffset);
     sunk = sinking;
@@ -209,7 +246,8 @@ export function createCropFields(
     if (facts && made.weeds && made.weedModels && Object.values(habit.weeds).some(share => share > 0))
       // The picture from above lies at the height of the flowers.
       plantWeeds(assets, made.weeds, made.weedModels, weedSpriteGeometry(facts, facts.sprite.topMeters - 0.07));
-    plan = planCrop(furlongs, options.tintOf, options.heightAt, options.origin, options.datum, habit);
+    yield;
+    plan = yield* planCropSteps(furlongs, options.tintOf, options.heightAt, options.origin, options.datum, habit);
     for (const { canopy, sides } of plan.surfaces) {
       if (canopy.index.length) {
         const geometry = new THREE.BufferGeometry();
@@ -218,6 +256,7 @@ export function createCropFields(
         geometry.setAttribute("crop", float(canopy.crop, 4));
         geometry.setIndex(canopy.index);
         geometry.computeVertexNormals();
+        geometry.computeBoundingSphere();
         surfaces.push(geometry);
         const mesh = addMesh(geometry, made.canopy, `${kind}-canopy`);
         // First, so that the cards' lower parts fail the depth test instead of being shaded.
@@ -231,11 +270,13 @@ export function createCropFields(
         geometry.setAttribute("push", float(sides.push, 2));
         geometry.setAttribute("edge", float(sides.edge, 2));
         geometry.setIndex(sides.index);
+        geometry.computeBoundingSphere();
         surfaces.push(geometry);
         group.add(addMesh(geometry, made.sides, `${kind}-sides`));
       }
+      yield;
     }
-  };
+  }
 
   /** The ridges' soil under the canopy of a bundle, or bare: the canopy's facets, let down by the crop's height. */
   const soilOf = ({ furlong, canopy }: CropSurface, bare: boolean) => {
@@ -245,7 +286,7 @@ export function createCropFields(
       down = [...position],
       ways = [...push],
       strips = [...crop],
-      ploughed = bare || !options.ploughed ? () => true : insideAny(options.ploughed);
+      ploughed = (!bare && options.ploughed) || (() => true);
     for (let i = 0; i < push.length / 4; i++) {
       down[i * 3 + 1] += SOIL_LIFT - (bare ? 0 : push[i * 4 + 3]);
       // At an open edge the light comes in from the side.
@@ -275,11 +316,12 @@ export function createCropFields(
     return geometry;
   };
 
-  const showGround = (assets: GroundAssets) => {
+  function* showGround(assets: GroundAssets): Generator<void, void> {
     use(assets);
     const made = assets.createMaterials(options.groundOffset);
     materials.push(...(Object.values(made) as THREE.Material[]));
     plantWeeds(assets, made.weeds, made.weedModels, weedSpriteGeometry(CROP_ASSET_MANIFEST.ground.weeds, 0.12));
+    yield;
     if (kind === "headland") {
       turf = made.turf;
       const strips = furlongs.flatMap(f => f.strips);
@@ -287,7 +329,7 @@ export function createCropFields(
       return;
     }
     pieces.stand = { geometry: assets.clods.clone(), material: made.clods };
-    plan = planCrop(
+    plan = yield* planCropSteps(
       furlongs,
       options.tintOf,
       options.heightAt,
@@ -296,12 +338,14 @@ export function createCropFields(
       habit,
       options.weediness
     );
-    for (const surface of plan.surfaces)
+    for (const surface of plan.surfaces) {
       if (surface.canopy.index.length) group.add(addMesh(soilOf(surface, true), made.soil, "fallow-soil"));
-  };
+      yield;
+    }
+  }
 
   /** Soil at the feet of a crop that stands already. */
-  const showFloor = (assets: GroundAssets) => {
+  function* showFloor(assets: GroundAssets): Generator<void, void> {
     use(assets);
     const { floor, ...others } = assets.createMaterials(options.groundOffset);
     for (const material of Object.values(others) as THREE.Material[]) material.dispose();
@@ -314,8 +358,26 @@ export function createCropFields(
       mesh.renderOrder = 1;
       floors.push(mesh);
       group.add(mesh);
+      yield;
     }
-  };
+  }
+
+  /** The fields in place of the flat ones once all are laid, then the soil under a crop. */
+  function* showFields(loaded: CropAssets | GroundAssets): Generator<void, void> {
+    if (corn) yield* showCrop(corn, loaded as CropAssets);
+    else yield* showGround(loaded as GroundAssets);
+    state = "drawn";
+    hideFlat();
+    if (!corn) return;
+    loadGroundAssets()?.then(
+      ground => {
+        if (state !== "drawn") return;
+        lay(showFloor(ground));
+        options.onLoaded?.();
+      },
+      error => console.warn(`The soil under the ${kind} could not be loaded.`, error)
+    );
+  }
 
   const start = () => {
     const loading = corn ? loadCropAssets(corn) : loadGroundAssets();
@@ -324,21 +386,9 @@ export function createCropFields(
     loading.then(
       loaded => {
         if (state !== "loading") return;
-        if (corn) showCrop(corn, loaded as CropAssets);
-        else showGround(loaded as GroundAssets);
-        for (const geometry of surfaces) geometry.computeBoundingSphere();
-        state = "drawn";
-        hideFlat();
+        state = "laying";
+        lay(showFields(loaded));
         options.onLoaded?.();
-        if (!corn) return;
-        loadGroundAssets()?.then(
-          ground => {
-            if (state !== "drawn") return;
-            showFloor(ground);
-            options.onLoaded?.();
-          },
-          error => console.warn(`The soil under the ${kind} could not be loaded.`, error)
-        );
       },
       error => {
         if (state !== "loading") return;
@@ -418,13 +468,15 @@ export function createCropFields(
     },
     update(camera) {
       if (state === "idle") start();
-      if (state !== "drawn") return { changed: false, pending: false };
+      const laid = !!work,
+        laying = goOn();
+      if (state !== "drawn") return { changed: laid, pending: laying };
       group.updateWorldMatrix(true, false);
       group.worldToLocal(local.copy(camera.position));
       const missing: { layer: (typeof layers)[number]; distance: number; key: number; ix: number; iy: number }[] = [],
         px = local.x + options.origin[0],
         py = options.origin[1] - local.z;
-      let changed = false;
+      let changed = laid;
       if (sunk) {
         const here = plan!.standingAt(px, py),
           next = here ? cropSunk(habit.height, local.y - here.soil, here.inside) : 0;
@@ -459,7 +511,7 @@ export function createCropFields(
           }
       }
       const moveWeeds = (stale: boolean) => !!weeds?.update(layers[0].tiles.values(), local, stale);
-      if (!missing.length) return { changed: moveWeeds(changed) || changed, pending: false };
+      if (!missing.length) return { changed: moveWeeds(changed) || changed, pending: laying };
       missing.sort((a, b) => a.distance - b.distance);
       const started = performance.now();
       let next = 0,
@@ -470,11 +522,13 @@ export function createCropFields(
         fill(layer, key, ix, iy);
       } while (next < missing.length && fresh < NEW_TILES_PER_FRAME && performance.now() - started < TILE_BUDGET_MS);
       moveWeeds(true);
-      return { changed: true, pending: next < missing.length };
+      return { changed: true, pending: laying || next < missing.length };
     },
     dispose() {
       if (state === "disposed") return;
       state = "disposed";
+      if (work) turns.delete(work);
+      work = undefined;
       for (const { tiles, pool } of layers) {
         for (const { mesh } of [...tiles.values(), ...pool]) mesh?.geometry.dispose();
         tiles.clear();

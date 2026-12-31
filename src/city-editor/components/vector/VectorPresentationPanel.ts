@@ -82,7 +82,9 @@ export function createVectorPresentationPanel(
   /** Awaited before an export or a share: the town's open land being split (ce-meshless-deferred-land-use.md §4.2). */
   beforeExport: () => Promise<void> = async () => {},
   /** Optional full-viewport container for floating overlay widgets (Performance, Lighting & atmosphere). */
-  overlayHost?: HTMLElement
+  overlayHost?: HTMLElement,
+  /** Called before the 2D map is shown again after the 3D view, to finish a drawing put off while it was hidden. */
+  beforeMapShown?: () => void
 ) {
   const box = document.createElement("fieldset"),
     legend = document.createElement("legend"),
@@ -307,6 +309,7 @@ export function createVectorPresentationPanel(
       scope.invalidate("vector-3d");
       // Leaving a shown 3D view hands its target and scale to the 2D map, as in the mesh editor.
       const plan = !host.hidden ? scene?.getPlanView() : null;
+      beforeMapShown?.();
       if (plan) adoptPlanView(map, plan);
       host.hidden = true;
       map.hidden = false;
@@ -362,6 +365,7 @@ export function createVectorPresentationPanel(
       if (!latest) return;
       view.value = "2d";
       syncToggle();
+      beforeMapShown?.();
       host.hidden = true;
       map.hidden = false;
       status.textContent = text("unavailable");
@@ -508,6 +512,14 @@ export function createVectorPresentationPanel(
     rendered,
     refresh() {
       rendered(read());
+    },
+    /** Takes `next` over for the shown `previous` without drawing, when both draw the same: exports and shares then
+     * carry it. False when another document is shown. */
+    replaceUndrawn(previous: Readonly<VectorCityDocument>, next: Readonly<VectorCityDocument>) {
+      if (displayed !== previous) return false;
+      if (sceneDoc === previous) sceneDoc = next as VectorCityDocument;
+      displayed = next as VectorCityDocument;
+      return true;
     },
     /** Draws the 3D view of the shown document again, after a display choice changed (its open land shown). */
     redraw() {

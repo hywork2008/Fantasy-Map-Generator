@@ -46,6 +46,10 @@ export interface VectorCivicOptions {
   capital?: boolean;
   /** A capital without its castle: its palace or government hall on the plaza's far side from the church. */
   palace?: boolean;
+  /** The square, church and churchyard laid by a plan drawn on the seed and turned to the main road
+   * (docs/plan/ce-meshless-town-churches-and-squares.md §3). Absent: every town's the same.
+   * `compact`: only plans that reach no farther from the crossroads than that one, for an old town's inner wall to hold. */
+  varied?: boolean | "compact";
 }
 export interface VectorGenerationSettings {
   seed: string;

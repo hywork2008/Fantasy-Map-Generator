@@ -101,6 +101,27 @@ describe("vector presentation lifetime", () => {
       s.close();
     }
   });
+  it("takes over a document that draws the same without redrawing the 3D view", async () => {
+    const s = setup();
+    try {
+      const view = s.panel.querySelector<HTMLSelectElement>('[data-presentation-field="view"]')!,
+        show = (value: string) => {
+          view.value = value;
+          view.dispatchEvent(new Event("change"));
+        },
+        next = { ...s.doc };
+      show("3d");
+      await vi.waitFor(() => expect(mounted.calls).toHaveBeenCalledOnce());
+      expect(s.ui.replaceUndrawn({ ...s.doc }, next)).toBe(false);
+      expect(s.ui.replaceUndrawn(s.doc, next)).toBe(true);
+      show("2d");
+      show("3d");
+      s.ui.rendered(next, "regions");
+      expect(mounted.update).not.toHaveBeenCalled();
+    } finally {
+      s.close();
+    }
+  });
   it("sets the mesh editor's 3D display settings and the trees' month on the shown view (P9j-1)", async () => {
     const s = setup();
     try {

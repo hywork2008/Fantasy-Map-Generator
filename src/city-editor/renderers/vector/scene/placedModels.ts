@@ -92,16 +92,14 @@ function fillsFootprint(
   );
 }
 
-/** Model heights of a scene by definition, measured once; the measured model goes on to the prototype cache's bake. */
-export type ModelHeights = Map<string, number>;
-
-function measuredHeight(ctx: SceneContext, modelHeights: ModelHeights, definition: BvDefinition): number {
-  const known = modelHeights.get(definition.id);
+/** A model's height, measured once per view; the measured model goes on to the prototype cache's bake. */
+function measuredHeight(ctx: SceneContext, definition: BvDefinition): number {
+  const known = ctx.modelHeights.get(definition);
   if (known !== undefined) return known;
   const model = definition.create(),
     bounds = new THREE.Box3().setFromObject(model.group, true),
     height = bounds.max.y - bounds.min.y;
-  modelHeights.set(definition.id, height);
+  ctx.modelHeights.set(definition, height);
   // The objects layer bakes this same model rather than building it a second time.
   ctx.prototypes.offer(definition, model);
   return height;
@@ -117,7 +115,6 @@ export function placeBuildingModel(
   surface: VectorRenderSurface,
   p: Placement,
   buildings: SceneBuildings,
-  modelHeights: ModelHeights,
   sideNeighbours: SideNeighbours
 ): boolean {
   const { datum } = ctx;
@@ -129,7 +126,7 @@ export function placeBuildingModel(
   // at their position and facing even where the saved plot is the layout's, not the catalogue envelope (P2d-4).
   const laid = p.display?.provenance === "copied" && !p.building;
   if (!laid && !fillsFootprint(surface, p, angle, footprint)) return false;
-  const modelHeight = measuredHeight(ctx, modelHeights, definition);
+  const modelHeight = measuredHeight(ctx, definition);
   buildings.objectItems.push({
     id: p.id,
     kind: "object",

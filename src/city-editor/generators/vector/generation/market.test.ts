@@ -17,8 +17,8 @@ const frame = { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
 
 describe("market day on the civic plaza (feature parity P6b)", () => {
   it("lays the mesh editor's six stalls along the plaza's long sides, clear of the streets, in a walled river town", () => {
-    // Seeds m1 and m2 drew six stalls until the ring branch roads were dropped (§8.25); they draw five now.
-    const seed = "m0",
+    // The square's shape is drawn on the seed: m0's is narrow and takes four stalls.
+    const seed = "m1",
       settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };
     settings.config = {
       ...settings.config,

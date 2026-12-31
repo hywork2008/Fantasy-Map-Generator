@@ -10,6 +10,7 @@ import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves"
 import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 import {
   containsRegion,
+  offsetSimpleRing,
   regionArea,
   regionBoolean,
   regionsExceed,
@@ -27,6 +28,15 @@ import type { VectorBurialSite, VectorCivicOptions, VectorPolygon } from "@/city
 import { type BurialCultureProfile, getBurialCulturePreset } from "@/data/burialCultures";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { raiseVectorChurchyardFurniture } from "./civicFurniture";
+import {
+  type CivicPlan,
+  type CivicSide,
+  civicAngle,
+  civicPlans,
+  oppositeSide,
+  PLAIN_CIVIC_PLAN,
+  sideVector
+} from "./civicPlan";
 import { isNaturalRiverPath } from "./townMoat";
 import { MESHLESS_SITE_RIM_METERS } from "./urbanSizing";
 
@@ -73,67 +83,139 @@ const CIVIC_LANE_METERS = 2.4;
 const CHURCH_OFFSET_METERS = CIVIC_LANE_METERS + 2;
 /** The plaza lane is carried on to a street at most this far beyond the plaza (the plaza stands 8 m off the centre). */
 const CIVIC_LANE_REACH_METERS = 16;
+/** In a town whose centre lies by a plan of its own the plaza may turn its back on the streets: its lane goes this far. */
+const VARIED_LANE_REACH_METERS = 90;
 
-/** Plaza, church and churchyard around the site centre, from the target population alone. */
-export function vectorCivicLayout(population: number, options: CivicOptions) {
+/** Room across a square for its stocks or cross beside the ways over it. */
+const LEAST_SQUARE_WIDTH_METERS = 16;
+/** A church behind a row of houses stands this far from the square: a house and its yard deep, and the lane before it. */
+const CHURCH_APART_METERS = 30;
+
+interface CivicSpec {
+  id: string;
+  kind: VectorFeature["kind"];
+  boundary: VectorPolygon;
+  center: Point;
+  /** A churchyard's axes: along its gate's side, and away from the gate. */
+  axes?: [Point, Point];
+}
+
+/** Plaza, church and churchyard around the site centre, from the target population and the plan they are laid by. */
+export function vectorCivicLayout(population: number, options: CivicOptions, plan: CivicPlan = PLAIN_CIVIC_PLAN) {
   // Sized by the target population: the map window says nothing about how large the town is.
   const civic = civicSizeForPopulation(options.capital ? Math.max(population, CAPITAL_CIVIC_POPULATION) : population),
     side = civic.plazaSideMeters * (options.capital ? CAPITAL_PLAZA_SCALE : 1),
     church = civic.temple,
-    graveDepth = church.tier === 1 ? 20 : church.tier === 2 ? 30 : 40;
-  const plazaCenter: Point = [0, -side / 2 - 8],
-    churchCenter: Point = [-side / 2 - CHURCH_OFFSET_METERS - church.length / 2, plazaCenter[1]];
-  const specs: { id: string; kind: VectorFeature["kind"]; boundary: ReturnType<typeof box>; center: Point }[] = [];
-  if (options.plaza)
+    graveDepth = church.tier === 1 ? 20 : church.tier === 2 ? 30 : 40,
+    yardLength = Math.max(church.length, 20),
+    // The square's sides, of the same area whatever its shape; a village's small square cannot be drawn out long.
+    longest = Math.max(1, (side / LEAST_SQUARE_WIDTH_METERS) ** 2),
+    ratio = Math.min(longest, Math.max(1 / longest, plan.ratio)),
+    width = side * Math.sqrt(ratio),
+    depth = side / Math.sqrt(ratio),
+    toPlaza = sideVector(plan.plaza),
+    toChurch = sideVector(plan.church),
+    acrossSide = toChurch[0] !== 0,
+    /** Half the square, and half a box, along the way to the church; and across it. */
+    half = (w: number, d: number): [number, number] => (acrossSide ? [w / 2, d / 2] : [d / 2, w / 2]),
+    across: Point = acrossSide ? [0, 1] : [1, 0],
+    at = (origin: Point, along: number, over: number): Point => [
+      origin[0] + toChurch[0] * along + across[0] * over,
+      origin[1] + toChurch[1] * along + across[1] * over
+    ],
+    turn = (p: Point): Point =>
+      plan.angle
+        ? [
+            p[0] * Math.cos(plan.angle) - p[1] * Math.sin(plan.angle),
+            p[0] * Math.sin(plan.angle) + p[1] * Math.cos(plan.angle)
+          ]
+        : p,
+    turned = (region: VectorPolygon): VectorPolygon =>
+      plan.angle ? { outer: region.outer.map(turn), holes: [] } : region;
+  const plazaReach = (toPlaza[0] ? width : depth) / 2 + 8,
+    plaza: Point = [toPlaza[0] * plazaReach, toPlaza[1] * plazaReach],
+    [plazaHalf, plazaSpan] = half(width, depth),
+    [churchHalf, churchSpan] = half(church.length, church.width),
+    gap = CHURCH_OFFSET_METERS + (plan.apart ? CHURCH_APART_METERS : 0),
+    // The churchyard lies past the church's end along the square's side, in line with its front.
+    slide = plan.flush ? -plan.yard * Math.max(0, plazaSpan - churchSpan - 2) : 0,
+    churchAt = at(plaza, plazaHalf + gap + churchHalf, slide);
+  const specs: CivicSpec[] = [];
+  if (options.plaza) {
+    // Its side away from the church a little shorter, where the plan tapers it.
+    const far = plazaSpan * (1 - plan.taper),
+      outer = plan.taper
+        ? [
+            at(plaza, plazaHalf, -plazaSpan),
+            at(plaza, plazaHalf, plazaSpan),
+            at(plaza, -plazaHalf, far),
+            at(plaza, -plazaHalf, -far)
+          ]
+        : box(plaza, width, depth).outer;
     specs.push({
       id: "feature:civic-plaza",
       kind: "market",
-      boundary: box(plazaCenter, side, side),
-      center: plazaCenter
+      boundary: turned({ outer: polygonArea(outer) < 0 ? outer.reverse() : outer, holes: [] }),
+      center: turn(plaza)
     });
+  }
   if (options.temple)
     specs.push({
       id: "feature:civic-church",
       kind: "temple",
-      boundary: box(churchCenter, church.length + 4, church.width + 4),
-      center: churchCenter
+      boundary: turned(box(churchAt, church.length + 4, church.width + 4)),
+      center: turn(churchAt)
     });
   const hall = (options.palace && placementFootprint(CIVIC_PALACE_MODEL_ID, "low")) || undefined,
+    // Across the square from the church, or on its remaining side where the crossroads lie there.
+    palaceSide = oppositeSide(plan.church) !== oppositeSide(plan.plaza) ? oppositeSide(plan.church) : plan.plaza,
+    toPalace = sideVector(palaceSide),
     palace = hall && {
-      width: hall.halfX * 2 + 2 * PALACE_FORECOURT_METERS,
-      depth: hall.halfZ * 2 + 2 * PALACE_FORECOURT_METERS
+      along: hall.halfX * 2 + 2 * PALACE_FORECOURT_METERS,
+      over: hall.halfZ * 2 + 2 * PALACE_FORECOURT_METERS
     },
-    palaceCenter: Point | undefined = palace && [side / 2 + CHURCH_OFFSET_METERS + palace.width / 2, plazaCenter[1]];
-  if (palace && palaceCenter)
+    palaceReach = palace && (toPalace[0] ? width : depth) / 2 + CHURCH_OFFSET_METERS + palace.along / 2,
+    palaceAt: Point | undefined =
+      palaceReach === undefined
+        ? undefined
+        : [plaza[0] + toPalace[0] * palaceReach, plaza[1] + toPalace[1] * palaceReach],
+    // The hall faces west where it stands east of the square.
+    palaceAngle = plan.angle + Math.atan2(toPalace[1], toPalace[0]);
+  if (palace && palaceAt)
     specs.push({
       id: "feature:civic-palace",
       kind: "palace",
-      boundary: box(palaceCenter, palace.width, palace.depth),
-      center: palaceCenter
+      boundary: turned(
+        toPalace[0] ? box(palaceAt, palace.along, palace.over) : box(palaceAt, palace.over, palace.along)
+      ),
+      center: turn(palaceAt)
     });
   // Every town buries its dead, with or without a church (the mesh editor's `placeCemetery`). A churchyard is laid out
   // with the civic centre; a cemetery outside the town or on a bank is sited later.
   if ((options.burial ?? "churchyard") === "churchyard") {
-    // Below the church's place, its east side in line with the church precinct's, so one lane passes both on the plaza
-    // side.
+    // Beside the church, its front in line with the church precinct's, so one lane passes both on the plaza side.
     // A town without a church takes the church's place beside the plaza for it.
-    const length = Math.max(church.length, 20),
-      center: Point = [
-        churchCenter[0] + church.length / 2 + 2 - length / 2,
-        options.temple ? churchCenter[1] - church.width / 2 - CHURCH_OFFSET_METERS - graveDepth / 2 : churchCenter[1]
-      ];
+    const front = plazaHalf + gap - 2 + yardLength / 2,
+      center = options.temple
+        ? at(plaza, front, slide + plan.yard * (churchSpan + CHURCH_OFFSET_METERS + graveDepth / 2))
+        : at(plaza, front, 0),
+      [w, d] = acrossSide ? [yardLength, graveDepth] : [graveDepth, yardLength],
+      // From the church into the yard; without one, from the square.
+      into: Point = options.temple ? [across[0] * plan.yard, across[1] * plan.yard] : toChurch;
     specs.push({
       id: "feature:civic-cemetery",
       kind: "cemetery",
-      boundary: box(center, length, graveDepth),
-      center
+      boundary: turned(box(center, w, d)),
+      center: turn(center),
+      ...(plan === PLAIN_CIVIC_PLAN ? {} : { axes: [turn([into[1], -into[0]]), turn(into)] as [Point, Point] })
     });
   }
-  const cemetery = { lengthMeters: Math.max(church.length, 20), depthMeters: graveDepth };
+  const cemetery = { lengthMeters: yardLength, depthMeters: graveDepth };
   return {
     church,
-    churchCenter,
-    ...(palaceCenter ? { palaceCenter } : {}),
+    churchCenter: turn(churchAt),
+    churchAngle: plan.angle,
+    ...(palaceAt ? { palaceCenter: turn(palaceAt), palaceAngle } : {}),
     specs,
     cemetery,
     // The site sizing has always counted the church building on top of its precinct (the building is a reserved
@@ -151,6 +233,72 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
     /** Farthest civic corner from the site centre. */
     radiusMeters: Math.max(0, ...specs.flatMap(s => s.boundary.outer.map(p => Math.hypot(p[0], p[1]))))
   };
+}
+
+/** The direction of the widest road where it comes to the site's centre: the town's main street follows it in. */
+function mainRoadDirection(doc: VectorCityDocument): Point | undefined {
+  const centre = doc.site!.center;
+  let best: { width: number; near: number; direction: Point } | undefined;
+  for (const road of Object.values(doc.paths)) {
+    if (road.role !== "road") continue;
+    const line = samplePath(road).map(s => s.point),
+      hit = nearestOnPolyline(centre, line),
+      a = line[hit.segIndex],
+      b = line[hit.segIndex + 1],
+      width = road.width.leftMeters + road.width.rightMeters;
+    // An approach that stops short of the centre is carried on straight to it.
+    const direction: Point =
+      hit.dist > 8 ? [centre[0] - hit.point[0], centre[1] - hit.point[1]] : [b[0] - a[0], b[1] - a[1]];
+    if (Math.hypot(direction[0], direction[1]) < 1e-6) continue;
+    if (!best || width > best.width + 0.01 || (Math.abs(width - best.width) <= 0.01 && hit.dist < best.near - 0.01))
+      best = { width, near: hit.dist, direction };
+  }
+  return best?.direction;
+}
+
+/** The farthest a varied centre may stand from the meeting of the roads beyond where the plain one would. */
+const CIVIC_PLAN_DETOUR_METERS = 40;
+
+/**
+ * The plan of a town's civic centre and, on a site whose roads and water were not laid round it, its offset. A varied
+ * town (`options.varied`) takes the first plan of its seed that its ground holds, else the plain one; any other town
+ * has the plain one. Undefined: no room.
+ */
+export function vectorCivicPlan(
+  doc: VectorCityDocument,
+  options: CivicOptions
+): { plan: CivicPlan; offset: Point } | undefined {
+  const population = doc.context.targetPopulation ?? 0,
+    boundaries = (plan: CivicPlan) => vectorCivicLayout(population, options, plan).specs.map(s => s.boundary),
+    moved = doc.site!.kind === "fmg",
+    plain = boundaries(PLAIN_CIVIC_PLAN),
+    plainOffset = moved && plain.length ? vectorCivicOffset(doc, plain) : ([0, 0] as Point),
+    centre = doc.site!.center,
+    away = (p: Point) => Math.hypot(p[0] - centre[0], p[1] - centre[1]);
+  if (options.varied) {
+    const water = allVectorWater(doc);
+    const farthest = (ground: readonly VectorPolygon[]) =>
+        Math.max(0, ...ground.flatMap(g => g.outer.map(p => Math.hypot(p[0], p[1])))),
+      compact = options.varied === "compact";
+    for (const plan of civicPlans(doc.recipe.seed, mainRoadDirection(doc), compact ? 24 : 6)) {
+      const ground = boundaries(plan);
+      if (compact && farthest(ground) > farthest(plain)) continue;
+      if (moved) {
+        const offset = vectorCivicOffset(doc, ground, plan.angle);
+        if (offset && (!plainOffset || away(offset) <= away(plainOffset) + CIVIC_PLAN_DETOUR_METERS))
+          return { plan, offset };
+      } else if (
+        !regionsOverlap(
+          ground.map(b => ({ outer: offsetSimpleRing(b.outer, CIVIC_CLEARANCE_METERS) ?? b.outer, holes: [] })),
+          water,
+          1e-5
+        ) &&
+        !regionsExceed(ground, doc.site!.domain, 1e-5)
+      )
+        return { plan, offset: [0, 0] };
+    }
+  }
+  return plainOffset && { plan: PLAIN_CIVIC_PLAN, offset: plainOffset };
 }
 
 /** The civic land keeps this far off a road's surface, a fixed placement and the water on a site laid without it. */
@@ -232,17 +380,31 @@ function rasterCount(polygons: readonly VectorPolygon[], origin: Point, cells: n
  * town wall and quay stand along it). A 1 m raster screens the offsets; the one taken is checked on the exact
  * outlines. None: no room.
  */
-export function vectorCivicOffset(doc: VectorCityDocument, boundaries: readonly VectorPolygon[]): Point | undefined {
-  const site = doc.site;
-  if (!site || !boundaries.length) return undefined;
+export function vectorCivicOffset(
+  doc: VectorCityDocument,
+  turnedBoundaries: readonly VectorPolygon[],
+  /** The precincts are boxes turned by this much: the search runs on the site turned back by it. */
+  angle = 0
+): Point | undefined {
+  if (!doc.site || !turnedBoundaries.length) return undefined;
+  const turn = (by: number) => {
+      const c = Math.cos(by),
+        s = Math.sin(by);
+      return (p: Point): Point => (by ? [p[0] * c - p[1] * s, p[0] * s + p[1] * c] : p);
+    },
+    back = turn(-angle),
+    upright = (g: VectorPolygon): VectorPolygon =>
+      angle ? { outer: g.outer.map(back), holes: g.holes.map(h => h.map(back)) } : g,
+    boundaries = turnedBoundaries.map(upright),
+    site = { center: back(doc.site.center), domain: doc.site.domain.map(upright) };
   const centre = site.center,
     blocked = [
       ...Object.values(doc.paths)
         .filter(p => p.role === "road")
         .map(pathSurface),
       ...Object.values(doc.placements).map(p => p.site)
-    ],
-    water = allVectorWater(doc),
+    ].map(upright),
+    water = allVectorWater(doc).map(upright),
     reach = Math.max(...site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - centre[0], p[1] - centre[1])))),
     // The precincts round the layout's origin, kept clear of the obstacles (screened a raster cell wider, so a sliver
     // between cell centres is not missed), and clear of the site's rim, where no lot is laid.
@@ -279,7 +441,7 @@ export function vectorCivicOffset(doc: VectorCityDocument, boundaries: readonly 
       rimmed = clear.map(c => boxPolygon(moved(c.rimmed, offset)));
     if (regionsOverlap(grown, blocked, 1e-5) || regionsOverlap(rimmed, water, 1e-5)) continue;
     if (regionsExceed(rimmed, site.domain, 1e-5)) continue;
-    return offset;
+    return turn(angle)(offset);
   }
   return undefined;
 }
@@ -325,21 +487,15 @@ export function seedVectorCivicCentre(
 ): boolean {
   const road = Object.values(doc.paths).find(p => p.role === "road");
   if (!doc.site || !road) return false;
-  const laid = vectorCivicLayout(doc.context.targetPopulation ?? 0, options),
-    offset: Point | undefined = placed
-      ? [0, 0]
-      : doc.site.kind === "fmg" && laid.specs.length
-        ? vectorCivicOffset(
-            doc,
-            laid.specs.map(s => s.boundary)
-          )
-        : [0, 0];
-  if (!offset) return false;
+  const chosen = placed ? { plan: PLAIN_CIVIC_PLAN, offset: [0, 0] as Point } : vectorCivicPlan(doc, options);
+  if (!chosen) return false;
+  const { plan, offset } = chosen,
+    laid = vectorCivicLayout(doc.context.targetPopulation ?? 0, options, plan);
   const at = (p: Point): Point => [p[0] + offset[0], p[1] + offset[1]],
     layout = {
       ...laid,
       churchCenter: placed?.church?.center ?? at(laid.churchCenter),
-      palaceCenter: placed ? placed.palace?.center : laid.palaceCenter,
+      palaceCenter: placed ? placed.palace?.center : laid.palaceCenter && at(laid.palaceCenter),
       specs:
         placed?.specs ??
         laid.specs.map(s => ({
@@ -349,8 +505,8 @@ export function seedVectorCivicCentre(
         }))
     },
     { church, churchCenter } = layout,
-    churchAngle = placed?.church?.angle ?? 0,
-    palaceAngle = placed?.palace?.angle ?? 0,
+    churchAngle = placed ? (placed.church?.angle ?? 0) : laid.churchAngle,
+    palaceAngle = placed ? (placed.palace?.angle ?? 0) : (laid.palaceAngle ?? 0),
     specs: (Omit<(typeof layout.specs)[number], "boundary"> & { boundary: VectorPolygon; axes?: [Point, Point] })[] = [
       ...layout.specs
     ];
@@ -519,18 +675,20 @@ export function seedVectorCivicCentre(
 }
 
 /** Replace input-road witnesses with the completed, nearest public street. */
-export function connectVectorCivicCentre(doc: VectorCityDocument) {
+export function connectVectorCivicCentre(doc: VectorCityDocument, varied = false) {
   const features = Object.values(doc.environment?.features ?? {}).filter(f => f.id.startsWith("feature:civic-"));
   if (!features.length) return;
   // The lanes between the precincts first: a churchyard's gate opens onto the lane by the church. A town laid out in
   // uneven blocks has the streets round them instead.
-  const lanes = doc.context.townPlan ? [] : layCivicLanes(doc);
+  const lanes = doc.context.townPlan ? [] : layCivicLanes(doc, varied);
   const roads = Object.values(doc.paths).filter(p => p.role === "road");
   const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   for (const f of features) {
     const center = polygonCentroid(f.boundary.outer),
       others = features.filter(o => o !== f);
+    // The square is the way in to the lanes beside it: where they reach no street themselves, it opens onto one.
     const reach = roads
+        .filter(road => !varied || f.kind !== "market" || !lanes.includes(road.id))
         .map(road => {
           const access = nearestRoadAnchor(road, center),
             target = evaluateAnchor(road, access);
@@ -577,88 +735,207 @@ export function connectVectorCivicCentre(doc: VectorCityDocument) {
 
 /**
  * The lanes in the gaps `vectorCivicLayout` leaves: between the church (and its churchyard) and the plaza, and between
- * the church and the churchyard. Each fills its gap, so no street block lies in it. A town without a church has the
- * lane between its churchyard and the plaza; a cemetery sited elsewhere has none.
+ * the church and the churchyard. Each fills its gap, so no street block lies in it. A church behind a row of houses has
+ * its own lane before it, and an alley to the plaza's. A town without a church has the lane between its churchyard and
+ * the plaza; a cemetery sited elsewhere has none.
  */
-function layCivicLanes(doc: VectorCityDocument): string[] {
+function layCivicLanes(doc: VectorCityDocument, varied: boolean): string[] {
   const features = doc.environment?.features ?? {},
     church = features["feature:civic-church"],
     plaza = features["feature:civic-plaza"],
     cemetery = features["feature:civic-cemetery"],
     // Without a church, the churchyard stands in its place beside the plaza.
-    west = church ?? cemetery,
+    first = church ?? cemetery,
     yard = church ? cemetery : undefined;
-  if (!west) return [];
-  const bounds = (f: VectorFeature) => {
-      const xs = f.boundary.outer.map(p => p[0]),
-        ys = f.boundary.outer.map(p => p[1]);
-      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  if (!first) return [];
+  // The centre is read turned back to its own axes: a precinct's first side runs along one of them.
+  const [p0, p1] = first.boundary.outer,
+    angle = civicAngle([p1[0] - p0[0], p1[1] - p0[1]]),
+    turn = (by: number) => {
+      const c = Math.cos(by),
+        s = Math.sin(by);
+      return (p: Point): Point => (Math.abs(by) > 1e-9 ? [p[0] * c - p[1] * s, p[0] * s + p[1] * c] : [p[0], p[1]]);
     },
-    gap = (a: number, b: number) => Math.abs(b - a - CIVIC_LANE_METERS) < 0.01,
-    c = bounds(west),
-    lanes: [Point, Point][] = [];
-  let east: number | undefined;
-  if (plaza) {
-    const p = bounds(plaza);
-    if (gap(c.x1, p.x0)) {
-      east = c.x1 + CIVIC_LANE_METERS / 2;
-      lanes.push([
-        [east, p.y1],
-        [east, p.y0]
-      ]);
+    back = turn(-angle),
+    out = turn(angle),
+    bounds = (f: VectorFeature) => boundsOf({ outer: f.boundary.outer.map(back), holes: [] }),
+    near = (d: number, wanted: number) => Math.abs(d - wanted) < 0.01,
+    c = bounds(first);
+  /** The side of `box` the box `o` lies on, `wanted` metres away. */
+  const sideOf = (box: Bounds, o: Bounds, wanted: number): CivicSide | undefined =>
+    near(o.x0 - box.x1, wanted)
+      ? "east"
+      : near(box.x0 - o.x1, wanted)
+        ? "west"
+        : near(o.y0 - box.y1, wanted)
+          ? "north"
+          : near(box.y0 - o.y1, wanted)
+            ? "south"
+            : undefined;
+  /** The line down the middle of the lane on `side` of `box`, from `lo` to `hi` along it. */
+  const beside = (box: Bounds, side: CivicSide, lo: number, hi: number): [Point, Point] => {
+    const l = CIVIC_LANE_METERS / 2;
+    return side === "east" || side === "west"
+      ? [
+          [side === "east" ? box.x1 + l : box.x0 - l, hi],
+          [side === "east" ? box.x1 + l : box.x0 - l, lo]
+        ]
+      : [
+          [hi, side === "north" ? box.y1 + l : box.y0 - l],
+          [lo, side === "north" ? box.y1 + l : box.y0 - l]
+        ];
+  };
+  const upright = (side: CivicSide) => side === "east" || side === "west",
+    span = (box: Bounds, side: CivicSide): [number, number] => (upright(side) ? [box.y0, box.y1] : [box.x0, box.x1]),
+    lanes: { line: [Point, Point] /** The lanes it ends on, by index: its start, its end. */; on: number[] }[] = [];
+  const y = yard && bounds(yard),
+    p = plaza && bounds(plaza),
+    toYard = y && sideOf(c, y, CIVIC_LANE_METERS),
+    /** The lane between church and churchyard, where it crosses a lane along their fronts. */
+    middle = toYard && span(c, toYard);
+  /** Where that lane lies along the fronts. */
+  const crossing =
+    toYard &&
+    (toYard === "east" ? c.x1 + 1.2 : toYard === "west" ? c.x0 - 1.2 : toYard === "north" ? c.y1 + 1.2 : c.y0 - 1.2);
+  let front: number | undefined;
+  if (p) {
+    const close = sideOf(c, p, CIVIC_LANE_METERS),
+      far = close ? undefined : sideOf(c, p, CIVIC_LANE_METERS + CHURCH_APART_METERS),
+      side = close ?? far;
+    if (side) {
+      const [lo, hi] = span(p, side),
+        meets = close && crossing !== undefined && upright(side) !== upright(toYard!) ? [crossing] : [];
+      // Along the plaza's side, and on to the lane by the churchyard where that lies past the plaza's end.
+      lanes.push({ line: beside(p, oppositeSide(side), Math.min(lo, ...meets), Math.max(hi, ...meets)), on: [] });
+      front = 0;
+      if (far) {
+        const [c0, c1] = span(c, side),
+          [y0, y1] = y && toYard && upright(toYard) !== upright(side) ? span(y, side) : [c0, c1],
+          door = Math.max(lo + 2, Math.min(hi - 2, (c0 + c1) / 2)),
+          [churchFront] = beside(c, side, door, door),
+          [plazaSide] = beside(p, oppositeSide(side), door, door);
+        lanes.push({
+          line: beside(c, side, Math.min(c0, y0, door), Math.max(c1, y1, door)),
+          on: []
+        });
+        front = 1;
+        lanes.push({ line: [plazaSide, churchFront], on: [0, 1] });
+      }
     }
   }
-  if (yard) {
-    const y = bounds(yard);
-    if (gap(y.y1, c.y0)) {
-      const mid = c.y0 - CIVIC_LANE_METERS / 2;
-      lanes.push([
-        [Math.min(c.x0, y.x0), mid],
-        [east ?? Math.max(c.x1, y.x1), mid]
-      ]);
+  if (toYard && y && middle) {
+    const flat = !upright(toYard),
+      reach = span(y, flat ? "north" : "east"),
+      lo = Math.min(middle[0], reach[0]),
+      hi = Math.max(middle[1], reach[1]),
+      line = beside(c, toYard, lo, hi).reverse() as [Point, Point];
+    if (front === undefined) lanes.push({ line, on: [] });
+    else {
+      // It ends on the lane along the fronts.
+      const [f] = lanes[front].line,
+        k = flat ? 0 : 1,
+        at = f[k],
+        end = Math.abs(line[0][k] - at) < Math.abs(line[1][k] - at) ? 0 : 1;
+      line[end] = flat ? [at, line[end][1]] : [line[end][0], at];
+      if (end === 0) line.reverse();
+      lanes.push({ line, on: [front] });
     }
   }
   // The lane along the plaza runs on to the nearest street beyond the plaza's end, so it is part of the town's network.
   const streets = Object.values(doc.paths).filter(p => p.role === "road");
   let link: { anchor: CurveAnchor; target: Point } | undefined;
-  if (east !== undefined && lanes.length) {
-    const end = lanes[0][0],
-      best = streets
-        .map(road => {
-          const anchor = nearestRoadAnchor(road, end),
-            target = evaluateAnchor(road, anchor);
-          return { anchor, target, distance: Math.hypot(target[0] - end[0], target[1] - end[1]) };
-        })
-        .sort((a, b) => a.distance - b.distance)[0];
-    if (best && best.distance <= CIVIC_LANE_REACH_METERS) link = best;
+  /** The nearest street a lane carried on from one end of `line` reaches over open ground without doubling back. */
+  const farReach = (line: [Point, Point], others: readonly VectorPolygon[], fromEnd: boolean) => {
+    const [tail, end] = (fromEnd ? line : [line[1], line[0]]).map(out),
+      along: Point = [end[0] - tail[0], end[1] - tail[1]],
+      solid = [
+        ...others,
+        ...allVectorWater(doc),
+        ...Object.values(doc.regions).filter(r => r.kind === "reservation"),
+        ...Object.values(doc.placements).map(p => p.site)
+      ];
+    return streets
+      .map(road => {
+        const anchor = nearestRoadAnchor(road, end),
+          target = evaluateAnchor(road, anchor);
+        return { anchor, target, distance: Math.hypot(target[0] - end[0], target[1] - end[1]), fromEnd };
+      })
+      .sort((p, q) => p.distance - q.distance)
+      .find(r => {
+        if (r.distance > VARIED_LANE_REACH_METERS || r.distance < 1) return false;
+        const way: Point = [(r.target[0] - end[0]) / r.distance, (r.target[1] - end[1]) / r.distance];
+        if (way[0] * along[0] + way[1] * along[1] < 0) return false;
+        const l = CIVIC_LANE_METERS / 2 - 0.1,
+          side: Point = [-way[1] * l, way[0] * l],
+          strip: VectorPolygon = {
+            outer: [
+              [end[0] + way[0] + side[0], end[1] + way[1] + side[1]],
+              [end[0] + way[0] - side[0], end[1] + way[1] - side[1]],
+              [r.target[0] - side[0], r.target[1] - side[1]],
+              [r.target[0] + side[0], r.target[1] + side[1]]
+            ],
+            holes: []
+          };
+        return !regionsOverlap([strip], solid, 1e-3);
+      });
+  };
+  if (front !== undefined && lanes.length) {
+    const others = Object.values(features).map(f => f.boundary),
+      reachFrom = (end: Point) =>
+        streets
+          .map(road => {
+            const anchor = nearestRoadAnchor(road, end),
+              target = evaluateAnchor(road, anchor);
+            return { anchor, target, distance: Math.hypot(target[0] - end[0], target[1] - end[1]) };
+          })
+          .filter(r =>
+            Array.from(
+              { length: 9 },
+              (_, i): Point => [
+                end[0] + ((r.target[0] - end[0]) * (i + 1)) / 10,
+                end[1] + ((r.target[1] - end[1]) * (i + 1)) / 10
+              ]
+            ).every(q => !containsRegion(others, q))
+          )
+          .sort((a, b) => a.distance - b.distance)[0];
+    const [a, b] = lanes[0].line.map(out).map(reachFrom);
+    // From the end nearer a street; the start wins where both are within reach.
+    if (a && a.distance <= CIVIC_LANE_REACH_METERS) link = a;
+    else if (b && b.distance <= CIVIC_LANE_REACH_METERS) {
+      lanes[0].line.reverse();
+      link = b;
+    } else if (varied) {
+      const far = [farReach(lanes[0].line, others, false), farReach(lanes[0].line, others, true)]
+        .filter(r => r !== undefined)
+        .sort((p, q) => p.distance - q.distance)[0];
+      if (far?.fromEnd) lanes[0].line.reverse();
+      link = far;
+    }
   }
-  const ids = lanes.map((line, i) => {
-    const id = `${west.id}:lane:${i}`,
-      points: Point[] = i === 0 && link ? [link.target, ...line] : line;
+  const ids = lanes.map(({ line }, i) => {
+    const id = `${first.id}:lane:${i}`,
+      points = line.map(out);
     doc.paths[id] = {
       id,
       role: "road",
       revision: 0,
       origin: "automatic",
       editPolicy: "editable",
-      source: curveSource(points, "polyline", false),
+      source: curveSource(i === 0 && link ? [link.target, ...points] : points, "polyline", false),
       width: { leftMeters: CIVIC_LANE_METERS / 2, rightMeters: CIVIC_LANE_METERS / 2, stations: [] }
     };
-    west.pathIds.push(id);
+    first.pathIds.push(id);
     return id;
   });
   if (link) joinVectorGenerationAnchors(doc, [link.anchor, { pathId: ids[0], segmentId: "segment:0", t: 0 }]);
-  // The lane between church and churchyard ends on the one along the plaza.
-  if (lanes.length === 2 && east !== undefined) {
-    const vertical = doc.paths[`${west.id}:lane:0`],
-      [[, top], [, bottom]] = lanes[0],
-      mid = lanes[1][0][1];
-    if (mid < top && mid > bottom)
-      joinVectorGenerationAnchors(doc, [
-        nearestRoadAnchor(vertical, [east, mid]),
-        { pathId: `${west.id}:lane:1`, segmentId: "segment:0", t: 1 }
-      ]);
-  }
+  // A lane that ends on another is joined to it there: the alley at both its ends, the churchyard's at its last.
+  lanes.forEach(({ line, on }, i) => {
+    const ends = on.length === 2 ? [0, 1] : [1];
+    on.forEach((other, k) => {
+      const at = nearestRoadAnchor(doc.paths[ids[other]], out(line[ends[k]]));
+      joinVectorGenerationAnchors(doc, [at, { pathId: ids[i], segmentId: "segment:0", t: ends[k] }]);
+    });
+  });
   return ids;
 }
 

@@ -90,7 +90,8 @@ export function mountVector3d(
     simplification: view.simplification,
     forestQuality: forestQuality.effective,
     season: view.season,
-    onPartsLoaded: () => draw()
+    // Several parts often come at once: one frame shows them all.
+    onPartsLoaded: () => requestFrame()
   });
   // Layers survive redraws of this view, so an edit rebuilds only the layers whose inputs changed.
   const layers = new VectorSceneLayers();
@@ -292,7 +293,10 @@ export function mountVector3d(
   // frame, so the LOD and the render run once per display frame instead of once per event.
   const cameraMoved = () => {
     moving = true;
-    if (!frame)
+    requestFrame();
+  };
+  const requestFrame = () => {
+    if (!frame && !disposed)
       frame = requestAnimationFrame(() => {
         frame = 0;
         draw();

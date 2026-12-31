@@ -26,6 +26,7 @@ import {
   isWallIntegratedPlacement,
   resolveCastlePlacementMode
 } from "./castlePlacementMode";
+import { raiseCastlePostern } from "./castlePostern";
 import { vectorCastleProfile } from "./castleProfile";
 import { castleSiteToAvoid, reserveVectorCastle } from "./castleSite";
 import { connectVectorCivicCentre } from "./civic";
@@ -46,6 +47,7 @@ import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
 import { CIVIC_PLAZA_ID, HARBOR_MARKET_ID, raiseVectorPlazaMarket } from "./market";
 import { raiseVectorMonasteries } from "./monasteries";
+import { hasParishChurches, PARISH_CHURCH_PREFIX, raiseParishChurches } from "./parishChurches";
 import { raisePortHarbor } from "./portHarbor";
 import { assertRoadsBridged, bridgeRivers } from "./riverBridges";
 import { joinedRoads, portClearOfEdges, roadEndpoints } from "./roadPorts";
@@ -188,7 +190,8 @@ function skeleton(
   // lays them again.
   if (doc.environment?.commerce) delete doc.environment.commerce;
   if (doc.environment?.watermills) delete doc.environment.watermills;
-  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID]) {
+  const parishes = Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith(PARISH_CHURCH_PREFIX));
+  for (const id of [FAIR_FEATURE_ID, HARBOR_MARKET_ID, ...parishes]) {
     const feature = doc.environment?.features[id];
     if (!feature) continue;
     for (const placement of feature.placementIds) delete doc.placements[placement];
@@ -274,7 +277,9 @@ function skeleton(
   let wallTown: Point[] | undefined;
   let deferredInner: DeferredInnerWall | undefined;
   const hasWall = settings.wall !== "none" || Object.values(doc.paths).some(p => p.role === "wall");
+  // Read only without a town wall: searching the hills round a walled town would be for nothing.
   const hasNaturalDetachedHill =
+    !hasWall &&
     !!settings.castle &&
     !!doc.environment?.relief &&
     !options.castleUnplaced &&
@@ -375,6 +380,8 @@ function skeleton(
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
   doc = clipVectorDomainToWall(doc, wallTown);
   let free = freeLand(doc);
+  /** The town's land before the castle's hill is taken from it. */
+  const beforeHill = free;
   // The streets keep off a castle's hill (F0) and a fort's gate approach ground (design doc 1 §4.1.1).
   const castleLandform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   for (const keepOut of [
@@ -404,6 +411,13 @@ function skeleton(
       ports.push(evaluateAnchor(road, port));
       bindings.push([port]);
       portRoads.push(road);
+    } else if (
+      doc.regions[CASTLE_SITE_ID] &&
+      endpoints.some(e => containsRegion(beforeHill, evaluateAnchor(road, e)))
+    ) {
+      // The castle's hill stands on the ground a gate's road comes in on: no street would reach that gate.
+      const { outer, holes } = doc.regions[CASTLE_SITE_ID];
+      throw new CastleBlockedError(castleSiteToAvoid(doc, settings, { outer, holes }));
     }
   }
   const required = ports.length;
@@ -544,7 +558,7 @@ function skeleton(
   timed("connections-and-validation/road-joins");
   // The market street of a town with approach commerce, a step wider inside its gate (P9f-2).
   widenVectorMarketStreet(doc);
-  connectVectorCivicCentre(doc);
+  connectVectorCivicCentre(doc, !compound && hasParishChurches(doc, settings));
   // An English-style town's guildhall stands in its market place before the stalls set out round it (plan W5c). A
   // square too small for it keeps the hall among the town's facilities, as designed, so nothing is reported.
   const townHall = doc.environment?.features[CIVIC_PLAZA_ID] && townGuildhallRole(doc);
@@ -601,6 +615,10 @@ function skeleton(
       );
     if (!doc.environment?.features[CASTLE_FEATURE_ID])
       diagnostics.push({ code: "castle-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
+    // A castle on the town wall has a way out of its own.
+    const opened = raiseCastlePostern(doc, settings);
+    if (opened) doc = opened;
+    else diagnostics.push({ code: "castle-postern-unplaced", entityId: CASTLE_FEATURE_ID, severity: "warning" });
   }
   // A burial culture with nowhere to bury (a riverbank rite with no river, no room beside an approach road) leaves the
   // town without a cemetery, as the mesh editor's zoning does; it is said rather than moved into the town (P6a).
@@ -648,6 +666,17 @@ function skeleton(
         entityId: String(housed.wanted - founded),
         severity: "warning",
         ...(housed.reason ? { reason: housed.reason } : {})
+      });
+  }
+  // The lesser parish churches, once the religious houses have their blocks. Only a town laid with a varied centre
+  // (`VectorCivicOptions.varied`) keeps them; its site was sized for them.
+  if (!compound && hasParishChurches(doc, settings)) {
+    const parishes = raiseParishChurches(doc);
+    if (parishes.placed < parishes.wanted)
+      diagnostics.push({
+        code: "parish-church-unplaced",
+        entityId: String(parishes.wanted - parishes.placed),
+        severity: "warning"
       });
   }
   timed("connections-and-validation/monasteries");

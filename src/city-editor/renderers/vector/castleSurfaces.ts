@@ -1,3 +1,4 @@
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { vectorStockadeAssembly } from "@/city-editor/generators/vector/compound/stockadeAssembly";
 import { STOCKADE_FEATURE_ID } from "@/city-editor/generators/vector/compound/tradingPostCompound";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
@@ -6,8 +7,15 @@ import {
   CASTLE_OUTPOST_WALL_SHARE,
   vectorCastleOutposts
 } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import { castleGateWorkSurfaces, castleOutpostSurfaces, isLegacyOutworkPiece } from "./castleGateWorks";
+import {
+  castleGateCourtSurfaces,
+  castleGateWorkSurfaces,
+  castleInnerCurtainSurfaces,
+  castleOutpostSurfaces,
+  isLegacyOutworkPiece
+} from "./castleGateWorks";
 import type { DrawnTerrain, FinishedGround } from "./finishedGround";
 import { STONE_COLOR } from "./reliefYards";
 import type { SurfacePlacer } from "./surfacePlacer";
@@ -47,6 +55,30 @@ export function placeCastleWorks({
       }
     }
     for (const item of castleGateWorkSurfaces(castle.gateWorks)) add(item);
+    if (castle.innerCurtain) {
+      const width = doc.paths[castleCurtain]?.width,
+        before = surfaces.length;
+      for (const item of castleInnerCurtainSurfaces(
+        castle.innerCurtain,
+        width ? width.leftMeters + width.rightMeters : castle.input.walls[0].thicknessMeters,
+        castle.input.works === "shiro"
+      ))
+        add(item);
+      // Under the towers and buildings, which the document holds as the castle's pieces.
+      const first = surfaces.findIndex(s => s.featureKind === "castle" && s.pieceRole === "structure");
+      if (first >= 0 && first < before) surfaces.splice(first, 0, ...surfaces.splice(before));
+    }
+    if (castle.gateCourt)
+      for (const item of castleGateCourtSurfaces(castle.gateCourt, castle.input.walls[0].thicknessMeters)) add(item);
+    // A fort's buildings carry their own footings down to the ground: a plinth round them would hide their stonework.
+    // So would one under the bridge up a motte, which stands on its own posts.
+    const { buildings, bridges = [] } = castle.input,
+      footed = buildings.length > 0 && buildings.every(b => b.skirtMeters),
+      pieces = new Set(doc.environment?.features?.[CASTLE_FEATURE_ID]?.pieces.map(p => p.id)),
+      bridged = (ring: Point[]) =>
+        bridges.some(({ from, to }) => pointInPolygon([(from[0] + to[0]) / 2, -(from[1] + to[1]) / 2], ring));
+    for (let i = prisms.length - 1; i >= 0; i--)
+      if (pieces.has(prisms[i].id) && (footed || bridged(prisms[i].ring))) prisms.splice(i, 1);
   }
   // The scattered castle's outposts (scattered castle §7): walls of the main castle's curtain's material and height.
   const curtainWall = castle?.input.walls[0],

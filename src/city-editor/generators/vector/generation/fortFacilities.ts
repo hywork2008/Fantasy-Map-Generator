@@ -356,14 +356,6 @@ export const FORT_FACILITY_CATALOG: Readonly<Record<FortFacilityId, FortFacility
   }
 };
 
-/**
- * Drop-in hook for Phase F5 authored Blender `.glb` assets (`fortFacilityManifest.json`).
- * Returns false in Phase F4 so every placed fort facility renders via fallback massing boxes.
- */
-export function hasAuthoredFortFacilityModel(_id: FortFacilityId): boolean {
-  return false;
-}
-
 export interface FortCurtainEdgeSegment {
   from: Point;
   to: Point;

@@ -92,6 +92,7 @@ function structureModel(
           style: owner.timberStyle,
           wallIds: [owner.owner],
           gates: owner.gates ?? [],
+          waterGates: owner.waterGates,
           onPartsLoaded
         })
       : undefined;

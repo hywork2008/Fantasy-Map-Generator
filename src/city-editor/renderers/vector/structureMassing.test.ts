@@ -46,10 +46,28 @@ describe("meshless walls, gates and bridges as the mesh editor's structure massi
       for (const flank of flanks)
         for (const a of tower.footprint!)
           for (const b of flank.footprint!) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(20);
-    // Passage gates add two flanks and a lintel; water gates add two bank towers, a lintel and a grate.
-    expect(parts.filter(p => p.kind === "gate")).toHaveLength(passages.length * 3 + waterGates.length * 4);
+    // Passage gates add two flanks and a lintel; water gates add two bank towers, a lintel, a grate and the piers that
+    // keep each span within 8 m.
+    const piers = waterGates.reduce((n, g) => n + Math.ceil(g.widthMeters / 8) - 1, 0);
+    expect(piers).toBeGreaterThan(0);
+    expect(parts.filter(p => p.kind === "gate")).toHaveLength(passages.length * 3 + waterGates.length * 4 + piers);
     expect(bridges.length).toBe(Object.keys(city.connections.bridges).length);
     expect(bridges.length).toBeGreaterThan(0);
+  });
+
+  it("bars a deep river with a chain between the gate's towers instead of an arch", () => {
+    const deep = structuredClone(city);
+    // The town's bridge was laid for the narrow river.
+    deep.connections.bridges = {};
+    for (const path of Object.values(deep.paths))
+      if (path.role === "river") path.width = { ...path.width, leftMeters: 12, rightMeters: 12 };
+    const gate = Object.values(deep.connections.gates).find(g => g.kind === "water")!,
+      ids = vectorStructures(deep)
+        .flatMap(s => s.parts)
+        .map(p => p.id);
+    expect(ids).toContain(`gate:${gate.id}:chain`);
+    expect(ids).toContain(`gate:${gate.id}:flank:0`);
+    expect(ids).not.toContain(`gate:${gate.id}:lintel`);
   });
 
   it("rejects shallow river crossings below 45 degrees and allows steeper ones", () => {

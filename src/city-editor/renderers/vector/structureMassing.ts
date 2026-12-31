@@ -4,11 +4,13 @@ import {
   townWallStyle,
   townWallTowerPart
 } from "@/buildings/fortifications/townWallStyle";
+import { showCastleOf } from "@/buildings/fortresses/showCastles";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { CASTLE_FEATURE_ID, isCastlePostern } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castleKitAssembly";
 import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
+import { WATER_GATE_SPAN_METERS, waterGateWorks } from "@/city-editor/generators/vector/generation/riverDefence";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { isRiverBridge } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
@@ -31,6 +33,7 @@ import type { StructureMassing, StructureMaterial } from "@/city-editor/types/co
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { TownWallGate } from "@/city3d/three/townWallMeshes";
+import type { TownWaterGate } from "@/city3d/three/townWaterGates";
 import { drawnBridge } from "./bridgeSpan";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
@@ -85,6 +88,7 @@ export interface VectorStructureOwner {
   /** A timber wall's style (docs/plan/timber-town-walls.md); a stone wall's follows its towers or the period. */
   timberStyle?: TownWallStyle;
   gates?: TownWallGate[];
+  waterGates?: TownWaterGate[];
   bridgeSite?: BridgeSite;
   /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
   bridgeLevel?: number;
@@ -129,7 +133,7 @@ function standOnRelief(
   ground: (p: Point) => number
 ) {
   const floors = new Map(gates.map(g => [g.gate.id, gateFloor(ground, g.point)]));
-  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel|grate)$/.exec(part.id)?.[1];
+  const gateOf = (part: StructureMassing) => /^gate:(.*):(flank:[01]|lintel|grate|chain|pier:\d+)$/.exec(part.id)?.[1];
   const towers = parts.filter(p => p.kind === "tower" && p.footprint).map(p => polygonCentroid(p.footprint!));
   const out: StructureMassing[] = [];
   for (const part of parts) {
@@ -190,6 +194,12 @@ function standOnRelief(
     for (const flank of flanks) raise(flank, 1);
     const height = Math.max(...flanks.map(f => f.heightMeters));
     for (const flank of flanks) flank.heightMeters = height;
+    // Over a river lying low between its banks the arch is built up to the wall walk beside it.
+    const lintel = out.find(p => p.id === `gate:${gate}:lintel`);
+    if (lintel?.topElevationsMeters && flanks.length && out.some(p => p.id === `gate:${gate}:grate`)) {
+      const top = Math.min(...flanks.map(f => f.baseElevationMeters + f.heightMeters)) - 2.5;
+      lintel.topElevationsMeters = lintel.topElevationsMeters.map(t => Math.max(t, top));
+    }
   }
   parts.splice(0, parts.length, ...out);
 }
@@ -232,7 +242,8 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         ? (doc.site?.center ?? [0, 0])
         : polygonCentroid(points);
     const gates = Object.values(doc.connections.gates)
-      .filter(g => g.wallPathId === wall.id)
+      // A castle's postern is a door in the castle's own curtain (`vectorCastleAssembly`), with no gatehouse.
+      .filter(g => g.wallPathId === wall.id && !isCastlePostern(doc, g))
       .map(g => {
         const point = evaluateAnchor(wall, g.anchor),
           tangent = unit(evaluateAnchor(wall, g.anchor, true)),
@@ -284,6 +295,8 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         },
         parts
       );
+    // On level ground the river lies a metre under the land (`WATER_Y`).
+    const waterOver = (p: Point) => (terrain.hasRelief ? (terrain.waterAt(p) ?? ground(p)) - ground(p) : -1);
     for (const g of gates) {
       const frame = {
         gateId: g.gate.id,
@@ -296,7 +309,13 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         opening: g.gate.widthMeters
       };
       if (g.gate.kind === "passage") gateMassesAt(parts, frame);
-      else if (g.gate.kind === "water") waterGateMassesAt(parts, frame);
+      else if (g.gate.kind === "water")
+        waterGateMassesAt(parts, {
+          ...frame,
+          waterMeters: waterOver(g.point),
+          works: waterGateWorks(doc, g.gate),
+          maxSpanMeters: WATER_GATE_SPAN_METERS
+        });
     }
     wallRunsWithOpenings(
       {
@@ -341,7 +360,19 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       // Passage gates' crossings, for the mesh editor's BV gatehouse (P2d-2).
       gates: gates
         .filter(g => g.gate.kind === "passage")
-        .map(g => ({ id: g.gate.id, frame: { point: g.point, tangent: g.tangent, inward: g.inward } }))
+        .map(g => ({ id: g.gate.id, frame: { point: g.point, tangent: g.tangent, inward: g.inward } })),
+      waterGates: gates
+        .filter(g => g.gate.kind === "water")
+        .map(g => ({
+          id: g.gate.id,
+          frame: { point: g.point, tangent: g.tangent, inward: g.inward },
+          openingMeters: g.gate.widthMeters,
+          wallWidthMeters: widthMeters,
+          wallHeightMeters: height,
+          waterMeters: ground(g.point) + waterOver(g.point),
+          works: waterGateWorks(doc, g.gate),
+          maxSpanMeters: WATER_GATE_SPAN_METERS
+        }))
     });
   }
   for (const bridge of Object.values(doc.connections.bridges)) {
@@ -391,7 +422,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
   for (const instance of Object.values(placed?.instances ?? {})) {
     const p = doc.placements[instance.placementId],
       asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
-    if (!p?.display || asset?.bvModel) continue;
+    if (!p?.display || asset?.bvModel || showCastleOf(p.modelId)) continue;
     const parts = landmarkAssetStructures(`landmark:${p.id}`, asset?.name, p.display.footprint);
     if (terrain.hasRelief)
       for (const part of [...parts]) {
@@ -427,6 +458,8 @@ const WATER_FOUNDATION_STEP_METERS = 1;
  */
 function foundInWater(parts: StructureMassing[], wet: (p: Point) => boolean): void {
   for (const part of parts) {
+    // A water gate's arch, grate, piers and chain are laid at their own heights over the water.
+    if (part.kind === "gate" && part.centerline) continue;
     if (part.centerline && part.baseElevationsMeters) {
       const line = part.centerline,
         base = part.baseElevationMeters;

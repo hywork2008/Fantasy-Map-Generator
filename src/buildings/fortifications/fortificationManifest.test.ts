@@ -43,7 +43,7 @@ describe("fortification manifest", () => {
           .filter(socket => socket.kind === "curtain")
           .map(socket => socket.side)
           .sort()
-      ).toEqual(["left", "right"]);
+      ).toEqual(part.kind === "fixture" ? [] : ["left", "right"]);
       expect(part.footprint.length, part.id).toBeGreaterThanOrEqual(3);
       const budgets = FORTIFICATION_TRIANGLE_BUDGETS[part.kind];
       expect(part.lods.length, part.id).toBe(budgets.length);

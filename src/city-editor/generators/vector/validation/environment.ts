@@ -6,6 +6,7 @@ import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
 import { castleOutpostProblems } from "@/city-editor/generators/vector/generation/castleOutposts";
 import { castleTierProblems } from "@/city-editor/generators/vector/generation/castleTiers";
+import { isTownMoatId, TOWN_MOAT_ID } from "@/city-editor/generators/vector/generation/townMoatIds";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
@@ -307,20 +308,21 @@ export function validateVectorEnvironment(doc: VectorCityDocument): string[] {
         historicalPeriodIndex(doc.context.historicalPeriod) < historicalPeriodIndex("ageOfExploration")
       )
         throw Error();
-      // Kept in sync with TOWN_MOAT_ID in generation/townMoat.ts to avoid a validation/editing import cycle.
       const castleCurtain = f.kind === "castle" ? doc.paths[`${f.id}:curtain`] : undefined;
       const integratedCastle = !!castleCurtain && !pathIsClosed(castleCurtain);
       const foreignWater = allVectorWater({
         ...doc,
         paths: Object.fromEntries(
           Object.entries(doc.paths).filter(
-            ([pathId]) => !f.pathIds.includes(pathId) && !(integratedCastle && pathId === "auto-moat")
+            ([pathId]) => !f.pathIds.includes(pathId) && !(integratedCastle && isTownMoatId(pathId))
           )
         )
       });
       if (regionsOverlap([f.boundary], foreignWater, 1e-5)) throw Error();
-      if (integratedCastle && doc.paths["auto-moat"]) {
-        const townMoatWater = [pathSurface(doc.paths["auto-moat"])];
+      if (integratedCastle && doc.paths[TOWN_MOAT_ID]) {
+        const townMoatWater = Object.values(doc.paths)
+          .filter(p => isTownMoatId(p.id))
+          .map(pathSurface);
         if (regionsOverlap([pathSurface(castleCurtain)], townMoatWater, 1e-5)) throw Error();
         if (f.pieces.some(p => p.role !== "ground" && regionsOverlap([p.polygon], townMoatWater, 1e-5))) throw Error();
         if (f.placementIds.some(id => regionsOverlap([doc.placements[id].site], townMoatWater, 1e-5))) throw Error();
@@ -731,6 +733,10 @@ function validVectorRelief(r: unknown, stillWater: VectorPolygon[]): boolean {
         !finite(w.widthMeters) ||
         !finite(w.floorWidthMeters) ||
         !finite(w.floorMeters) ||
+        (w.floorsMeters !== undefined &&
+          (!Array.isArray(w.floorsMeters) ||
+            w.floorsMeters.length !== w.line.length ||
+            !w.floorsMeters.every(finite))) ||
         !((w.widthMeters as number) > (w.floorWidthMeters as number)) ||
         (w.floorWidthMeters as number) < 0
       )

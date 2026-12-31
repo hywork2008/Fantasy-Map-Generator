@@ -58,7 +58,7 @@ function drawWeighted<T extends string>(rng: ReturnType<typeof makeRng>, weights
 export interface CastlePlacementResolveOptions {
   /** Whether a closed or open town wall is present. */
   hasWall: boolean;
-  /** Whether existing relief already has a prominent hill outside the town. */
+  /** Whether existing relief already has a prominent hill outside the town. Read only in a town without a wall. */
   hasNaturalDetachedHill?: boolean;
   /** Whether the castle uses bastion-citadel style (age of exploration+ bastioned citadel). */
   bastionCitadel?: boolean;
@@ -106,16 +106,15 @@ export function resolveCastlePlacementMode(
 
   const allowLandform = allowsAutoCastleLandform(doc);
 
-  // Unwalled towns (§5.1).
+  // Unwalled towns (§5.1). A prominent natural height outside the town takes the castle (castle overhaul C7).
   if (!options.hasWall) {
+    if (options.hasNaturalDetachedHill) return "detached";
     return drawWeighted(rng, allowLandform ? { detached: 70, interior: 30 } : { detached: 50, interior: 50 });
   }
 
-  // Existing prominent natural height outside the town takes priority on auto (castle overhaul C7 & §6.3).
-  if (options.hasNaturalDetachedHill) return "detached";
-
-  // Walled towns (§5.2 + §5.3). On flat or gentle relief without a commanding outer hill, detached castles are
-  // excluded from automatic selection so a city wall cannot shield the town against a distant lord's castle.
+  // Walled towns (§5.2 + §5.3). A castle apart is never drawn, not even on a commanding hill outside: the town wall
+  // would shield the town against it (docs/plan/ce-meshless-walled-city-medieval-fixes.md D2). Only `placementMode`
+  // or the older settings ask for one.
   const weights: Record<ResolvedCastlePlacementMode, number> = { ...WALLED_BASE_WEIGHTS };
   if (!allowLandform) {
     weights["inner-wall"] *= 1.2;

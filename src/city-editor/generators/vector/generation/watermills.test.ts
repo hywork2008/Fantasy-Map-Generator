@@ -41,4 +41,34 @@ describe("watermills (feature parity P9g-4)", () => {
     // Drawn by the mesh editor's mill models in 3D.
     expect(vectorRenderData(doc).facilities?.watermills?.length).toBe(mills.length);
   });
+
+  it("stands them clear of the water at the bends of a standalone town's river", () => {
+    // A meander's bank lies off half its course's width: a millhouse corner in the water cost the town every mill.
+    const base = defaultGenerationSettings(),
+      settings = {
+        ...base,
+        historicalPeriod: "highMedieval" as const,
+        population: defaultPopulationSettings(6000),
+        config: {
+          ...base.config,
+          coast: "none" as const,
+          rivers: ["through" as const],
+          riverForms: ["greatBend" as const],
+          features: { ...base.config.features, walls: true, citadel: false, port: false }
+        }
+      },
+      frame = { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 };
+    for (const seed of ["bend-1", "bend-2", "bend-3"]) {
+      const doc = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+          ...DEFAULT_VECTOR_GENERATION,
+          seed,
+          ...vectorWallChoice(settings, seed, "highMedieval")
+        }).document,
+        mills = doc.environment?.watermills ?? [],
+        water = allVectorWater(doc);
+      expect(mills.length, seed).toBeGreaterThan(2);
+      for (const m of mills)
+        expect(regionsOverlap([{ outer: m.millhousePolygon, holes: [] }], water, 1e-3), seed).toBe(false);
+    }
+  });
 });

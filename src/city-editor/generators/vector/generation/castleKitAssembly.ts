@@ -2,6 +2,7 @@
 
 import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -17,8 +18,9 @@ import {
   resolveFortGateWorks
 } from "./castleAssembly";
 import { footWall } from "./castleFooting";
-import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID } from "./castleIds";
+import { CASTLE_FEATURE_ID, FORT_GATE_BRIDGE_ID, isCastlePostern } from "./castleIds";
 import { CASTLE_MAX_CUT_METERS, castleCourt, footingGround } from "./castleLevels";
+import { type CastleGateCourt, layGateCourt } from "./castleMasugata";
 import { type LaidPlan, laidCastlePlan } from "./castlePlan";
 import { APPROACH_DITCH_ID, APPROACH_PLATFORM_ID, CASTLE_WALL_METERS, MOTTE_DITCH_METERS } from "./castleProfile";
 import { ringDistance, ringOutside } from "./castleRings";
@@ -40,6 +42,10 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       innerTerrace?: { ring: Point[]; topMeters: number };
       /** The works before the gate in plan coordinates, as the kit raises them (fort approach consistency §9). */
       gateWorks: FortGateWorks;
+      /** The walled court inside a Japanese castle's gate, in plan coordinates. */
+      gateCourt?: CastleGateCourt;
+      /** The curtain round the inner ward and its gate, in plan coordinates, where the castle has two. */
+      innerCurtain?: { ring: Point[]; gate?: Point };
       /**
        * The style's outworks as documents saved before 2026-12-13 hold them among the castle's pieces: the 2D view
        * leaves those pieces out and draws `gateWorks` instead.
@@ -139,6 +145,8 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
     wallJunctions =
       integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined,
     townWallWidthMeters = wallJunctions ? townWallWidthNear(doc, wallJunctions[0]) : undefined;
+  const postern = integrated ? Object.values(doc.connections.gates).find(d => isCastlePostern(doc, d)) : undefined,
+    posternPoint = postern && evaluateAnchor(doc.paths[postern.wallPathId], postern.anchor);
   const innerTerraceRing = multiWard
     ? (() => {
         try {
@@ -164,9 +172,31 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...approachOptions,
       precinct: site
     }).outworks.map(o => o.outline);
+  const innerRing = plan.ramparts.find(r => r.kind === "inner_wall")?.polygon,
+    innerGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate,
+    gateCourt =
+      plan.style === "japanese-shiro"
+        ? layGateCourt({
+            ring,
+            gate: gatePoint,
+            ...(innerRing && innerGate ? { inner: { ring: innerRing, gate: innerGate } } : {}),
+            buildings: fortFacilities
+              ? fortFacilities.facilities.map(f => ({
+                  polygon: f.footprint,
+                  keep: f.fortFacilityId.startsWith("fort.keep-tower.")
+                }))
+              : plan.buildings.map(b => ({
+                  polygon: b.polygon,
+                  keep: b.kind === "main_keep" || b.kind === "small_keep"
+                })),
+            towers: plan.towers
+          })
+        : undefined;
   return {
     baseMeters,
     gateWorks,
+    ...(gateCourt ? { gateCourt } : {}),
+    ...(innerRing ? { innerCurtain: { ring: innerRing, ...(innerGate ? { gate: innerGate } : {}) } } : {}),
     legacyOutworkOutlines,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
     // A stepped castle's tiers are the ground's own platforms.
@@ -191,6 +221,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...(approachPlan ? { approachPlan } : {}),
       spanBuilt,
       ...(fortFacilities ? { fortFacilities } : {}),
+      ...(gateCourt ? { gateCourt } : {}),
       ...(footing
         ? { tiers: footing.kitTiers(terrain.heightAt) }
         : tiers.length
@@ -201,6 +232,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       ...approachOptions,
       ...(approachLine ? { approachLine } : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
+      ...(posternPoint ? { posternPoint } : {}),
       ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
       ...(multiWard
         ? {

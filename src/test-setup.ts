@@ -3,6 +3,9 @@ if (typeof window === "undefined") {
   (globalThis as Record<string, unknown>).window = globalThis;
 }
 
+// A developer's own `.env` may change the City Editor's defaults (`envDefaults.ts`); tests keep the code's.
+for (const key of Object.keys(import.meta.env)) if (key.startsWith("VITE_CE_")) delete import.meta.env[key];
+
 // Stub DOM Node so utils/index.ts can patch its prototype without crashing
 if (typeof Node === "undefined") {
   (globalThis as Record<string, unknown>).Node = {

@@ -1,10 +1,12 @@
 import {
   containsRegion,
+  offsetSimpleRing,
   regionArea,
   regionBoolean,
   regionContains,
   regionsOverlap
 } from "@/city-editor/generators/vector/geometry/regions";
+import { simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
@@ -188,6 +190,38 @@ function forkWall(ring: Point[], center: Point, river: VectorPolygon[], halfWall
     b = riverLeg(arc.at(-1)!, e.n, river, halfWall);
   if (!a || !b) return undefined;
   return openWallLine(a, arc, b);
+}
+
+/** How far a wall along a shallow river's bank stands back from the water: a bridge head's depth. */
+const RIVER_FRONT_SETBACK_METERS = 10;
+
+/**
+ * The closed wall of a town on one bank of a river shallow enough to wade: its outline, cut along the near bank a little
+ * back from the water, so no one comes in over the river (docs/plan/ce-meshless-walled-city-medieval-fixes.md D4).
+ * Undefined where the outline does not reach the river, or the cut leaves no plain outline round the centre.
+ */
+export function riverFrontWall(
+  ring: Point[],
+  center: Point,
+  river: VectorPolygon[],
+  halfWall: number
+): Point[] | undefined {
+  try {
+    const kept = river.flatMap(w => {
+      const outer = offsetSimpleRing(w.outer, halfWall + RIVER_FRONT_SETBACK_METERS);
+      return outer ? [{ outer, holes: [] }] : [];
+    });
+    if (kept.length < river.length) return undefined;
+    const front = regionBoolean([{ outer: ring, holes: [] }], kept, "difference").find(p =>
+      containsRegion([p], center)
+    );
+    if (!front || front.holes.length) return undefined;
+    // Eased by the wall's own thickness: a surveyed bank turns more finely than a wall does.
+    const eased = simplifyFreehand([...front.outer, front.outer[0]], Math.max(1, halfWall)).slice(0, -1);
+    return eased.length >= 4 ? eased : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

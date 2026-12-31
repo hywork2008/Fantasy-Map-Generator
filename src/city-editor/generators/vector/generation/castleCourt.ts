@@ -7,6 +7,7 @@ import {
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 import { clearInnerTowers, layInnerCurtain } from "./castleInnerWard";
+import { gateCourtReserve } from "./castleMasugata";
 import { type FortMultiWardPlan, fortInnerRampFootprints } from "./fortCurtain";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
@@ -108,18 +109,19 @@ export function fitVectorCastlePlan(
     spread = Math.min(MAX_SPREAD, Math.max(1, courtSide / TEMPLATE_COURT_METERS)),
     motte = plan.ramparts.find(r => r.kind === "motte_slope")?.polygon,
     // The way from the inner ward's gate into its court stays open: no building stands in it.
-    kept: Point[][] = [...(motte ? [motte] : []), ...(wardGate ? [wardGate.passage] : [])],
+    // So does the ground inside a Japanese castle's gate, for the gate's own court; a keep that finds no other room
+    // in a small castle takes it, short of the way in.
+    reserve = plan.style === "japanese-shiro" && !inner ? gateCourtReserve(ring, gatePoint) : undefined,
+    kept: Point[][] = [
+      ...(motte ? [motte] : []),
+      ...(wardGate ? [wardGate.passage] : []),
+      ...(reserve ? [reserve.court] : [])
+    ],
     fitted: BuildingGeometry[] = [];
-  for (const building of plan.buildings) {
-    // The motte's tower stands on its summit, which the style placed for it.
-    if (motte && building.kind === "main_keep") {
-      fitted.push(building);
-      continue;
-    }
-    const own = polygonCentroid(building.polygon),
-      spreadTo: Point = [centre[0] + (own[0] - centre[0]) * spread, centre[1] + (own[1] - centre[1]) * spread];
-    let placed: Point[] | undefined;
-    search: for (const scale of SHRINK)
+  /** The building near `spreadTo`: a smaller copy, or nearer the centre, where it does not fit as it is. */
+  function seat(building: BuildingGeometry, spreadTo: Point): Point[] | undefined {
+    const own = polygonCentroid(building.polygon);
+    for (const scale of SHRINK)
       for (const pull of PULL) {
         const at: Point = [
             spreadTo[0] + (centre[0] - spreadTo[0]) * pull,
@@ -128,11 +130,28 @@ export function fitVectorCastlePlan(
           polygon = building.polygon.map(
             p => [at[0] + (p[0] - own[0]) * scale, at[1] + (p[1] - own[1]) * scale] as Point
           );
-        if (polygon.every(p => pointInPolygon(p, court)) && !kept.some(k => convexOverlap(polygon, k))) {
-          placed = polygon;
-          break search;
-        }
+        if (polygon.every(p => pointInPolygon(p, court!)) && !kept.some(k => convexOverlap(polygon, k))) return polygon;
       }
+    return undefined;
+  }
+  // The keep of a castle with a gate court to leave room for has first choice of the rest.
+  const order = reserve
+    ? [...plan.buildings].sort((p, q) => Number(q.kind === "main_keep") - Number(p.kind === "main_keep"))
+    : plan.buildings;
+  for (const building of order) {
+    // The motte's tower stands on its summit, which the style placed for it.
+    if (motte && building.kind === "main_keep") {
+      fitted.push(building);
+      continue;
+    }
+    const own = polygonCentroid(building.polygon),
+      spreadTo: Point = [centre[0] + (own[0] - centre[0]) * spread, centre[1] + (own[1] - centre[1]) * spread];
+    let placed = seat(building, spreadTo);
+    if (!placed && reserve && kept.includes(reserve.court) && building.kind === "main_keep") {
+      kept[kept.indexOf(reserve.court)] = reserve.passage;
+      placed = seat(building, spreadTo);
+      if (!placed) kept[kept.indexOf(reserve.passage)] = reserve.court;
+    }
     if (!placed) continue;
     kept.push(placed);
     fitted.push({ ...building, polygon: placed });

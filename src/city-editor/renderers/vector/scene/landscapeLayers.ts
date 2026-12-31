@@ -9,6 +9,7 @@ import type { CropFurlong } from "@/city3d/three/cropStrips";
 import { createForestFloor } from "@/city3d/three/forestFloor";
 import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
+import { insideAny } from "@/city3d/three/headlandPlan";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { fallowGreenness } from "@/city3d/three/springCrops";
 import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
@@ -88,6 +89,12 @@ export function addOpenFields(ctx: SceneContext): () => void {
     covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [],
     fields = data.openFields,
     ploughed = [data.wheat ?? [], ...SPRING_CROPS.map(crop => fields?.spring[crop] ?? []), fields?.fallow ?? []].flat();
+  // Sorted out once for all the crops, and only when one of them is laid.
+  let sorted: ReturnType<typeof insideAny> | undefined;
+  const onPloughed = (x: number, y: number) => {
+    sorted ??= insideAny(ploughed.flatMap(f => f.strips));
+    return sorted(x, y);
+  };
   if (!drawsOn) return () => {};
   const add = (
     kind: FieldKind,
@@ -108,7 +115,8 @@ export function addOpenFields(ctx: SceneContext): () => void {
           habit,
           weediness: fallowGreenness,
           arable,
-          ploughed: ploughed.flatMap(f => f.strips),
+          ploughed: onPloughed,
+          turns: ctx.fieldTurns,
           onLoaded: onPartsLoaded
         });
         return {

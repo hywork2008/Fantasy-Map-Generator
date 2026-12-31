@@ -3,7 +3,7 @@ import type { ModelQuality } from "@/buildings/modelQuality";
 import { DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "@/city-editor/renderers/seasonControls";
 import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
 import type { Point } from "@/city-editor/types/primitives";
-import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import { type BvDefinition, createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
 import { treeSeason } from "@/city3d/treeSeason";
@@ -52,6 +52,10 @@ export function stampOf(...parts: unknown[]): string {
  */
 export class VectorSceneLayers {
   readonly cache = createBvPrototypeCache();
+  /** Heights of the authored models measured so far, so a redraw does not build them only to measure them again. */
+  readonly modelHeights = new WeakMap<BvDefinition, number>();
+  /** The view's fields still being laid, one at a time. */
+  readonly fieldTurns = new Set<object>();
   private layers = new Map<string, VectorSceneLayer>();
   private used = new Set<string>();
   /** Layers built (not reused) by the last scene, for tests and diagnostics. */
@@ -125,6 +129,8 @@ export interface SceneContext {
   disposers: (() => void)[];
   /** The prototypes of the BV models, shared by the layers. */
   prototypes: VectorSceneLayers["cache"];
+  modelHeights: VectorSceneLayers["modelHeights"];
+  fieldTurns: VectorSceneLayers["fieldTurns"];
   /** Ids and kinds whose plan surfaces the layers' models replace, and structure owners they draw. */
   bvOwners: Set<string>;
   bvKinds: Set<string>;
@@ -281,6 +287,8 @@ export function createSceneContext(
     warnings: [...data.warnings],
     disposers,
     prototypes: layers.cache,
+    modelHeights: layers.modelHeights,
+    fieldTurns: layers.fieldTurns,
     bvOwners,
     bvKinds,
     massed,

@@ -1,6 +1,8 @@
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { rebuildRoadGraph, setWallCircuit } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import type { Point } from "@/city-editor/types/primitives";
@@ -86,8 +88,17 @@ export function cutInnerWall(
     // A line clear of the civic sites is preferred; one through a precinct too large for the old town comes next.
     // A line whose gates still fail validation gives way to the next one.
     clear = candidates.filter(c => wallCrossingsFit(c, crossers, settings, blocked)),
+    // The square and the great church are the old town's own: a line that leaves either outside comes after.
+    civic = Object.values(doc.environment?.features ?? {})
+      .filter(f => f.id.startsWith("feature:civic-"))
+      .flatMap(f => f.boundary.outer),
+    holdsCentre = (line: VectorPath) => {
+      const ring = samplePath(line).map(s => s.point);
+      return civic.every(p => pointInPolygon(p, ring));
+    },
     ordered = [
-      ...clear,
+      ...clear.filter(holdsCentre),
+      ...clear.filter(c => !holdsCentre(c)),
       ...candidates.filter(c => !clear.includes(c) && wallCrossingsFit(c, crossers, settings, blocked, true))
     ];
   let placed = false;

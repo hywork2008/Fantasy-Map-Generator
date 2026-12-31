@@ -10,6 +10,7 @@ import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder"
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import type { Point } from "@/city-editor/types/primitives";
+import type { CastleGateCourt } from "./castleMasugata";
 import { type CastleTierWorks, TIER_BREASTWORK, TIER_STAIR } from "./castleTierPlan";
 import type { FortApproachPlan } from "./fortApproach";
 import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFacilities";
@@ -19,10 +20,13 @@ import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFaci
 const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {
   "bastion-citadel": 6,
   concentric: 8,
-  "motte-bailey": 4
+  "motte-bailey": 4,
+  // Dry-stone ramparts, which carry a plastered wall and turrets over this.
+  "japanese-shiro": 5
 };
 const CURTAIN_HEIGHT_METERS = 10;
 const INNER_WALL_RISE_METERS = 4;
+const HONMARU_WALL_RISE_METERS = 2;
 const TOWER_HEIGHT: Record<KitTower["kind"], number> = { drum: 14, square: 14, gun: 9, watch: 10 };
 /** The town wall's thickness where none is given: the parapet left out over it is this and a metre more. */
 const TOWN_WALL_METERS = 2.6;
@@ -43,6 +47,85 @@ const BUILDING_HEIGHT: Record<string, number> = {
   tamon_yagura: 9
 };
 const MOTTE_KEEP_HEIGHT_METERS = 12;
+const STONE_RANGE = "fort.curtain-barracks.module";
+
+/**
+ * The Blender-built part that draws a style's building (docs/plan/ce-meshless-fort-interior-facilities.md §8), by its
+ * kind, and its ranges along the curtain.
+ */
+const STYLE_PARTS: Partial<Record<FortressPlan["style"], Partial<Record<string, string>>>> = {
+  "norman-keep": {
+    main_keep: "castle.great-keep",
+    great_hall: "castle.great-hall",
+    chapel: "fort.chapel",
+    service: "castle.kitchen",
+    range: STONE_RANGE
+  },
+  concentric: { great_hall: "castle.great-hall", chapel: "fort.chapel", range: STONE_RANGE },
+  "bastion-citadel": { palace_wing: "castle.governors-house", barracks: "castle.barracks", range: STONE_RANGE },
+  "japanese-shiro": {
+    main_keep: "shiro.tenshu",
+    small_keep: "shiro.small-tenshu",
+    watari_yagura: "shiro.kura",
+    tamon_yagura: "shiro.tamon-yagura",
+    palace_wing: "shiro.goten",
+    range: "shiro.nagaya"
+  },
+  "motte-bailey": {
+    range: "castle.timber-stables",
+    main_keep: "castle.timber-keep",
+    great_hall: "castle.timber-hall",
+    barracks: "castle.timber-stables"
+  }
+};
+
+/** What a Japanese fort's facilities are drawn as (`FortFacilityId`), at their own plans. */
+const SHIRO_FACILITY_PARTS: Partial<Record<string, string>> = {
+  "fort.keep-tower.large": "shiro.tenshu",
+  "fort.keep-tower.small": "shiro.small-tenshu",
+  "fort.officers-hall": "shiro.goten",
+  "fort.barracks.small": "shiro.nagaya",
+  "fort.barracks.medium": "shiro.nagaya",
+  "fort.barracks.large": "shiro.nagaya",
+  "fort.curtain-barracks.module": "shiro.nagaya",
+  "fort.stables": "shiro.nagaya",
+  "fort.infirmary": "shiro.nagaya",
+  "fort.granary": "shiro.kura",
+  "fort.armory-smithy": "shiro.kura",
+  "fort.chapel": "shiro.yashiro",
+  "fort.well-cistern": "shiro.well",
+  "fort.guard-post": "shiro.bansho"
+};
+
+/** Masonry under a gate court's walls where the castle stands on a slope. */
+const GATE_COURT_SKIRT_METERS = 4;
+
+function kitGateCourt(
+  court: CastleGateCourt,
+  toGround: (p: Point) => KitPoint,
+  wall: Omit<CastleKitInput["walls"][number], "line" | "closed">
+): NonNullable<CastleKitInput["gateCourt"]> {
+  const origin = toGround([0, 0]);
+  return {
+    centre: toGround(polygonCentroid(court.outline)),
+    walls: court.walls.map(line => ({ ...wall, line: line.map(toGround), closed: false })),
+    gates: court.gates.map(({ kind, at, front, widthMeters }) => {
+      const [x, z] = toGround(front),
+        look: KitPoint = [x - origin[0], z - origin[1]];
+      return {
+        at: toGround(at),
+        front: look,
+        wallAngle: Math.atan2(-look[0], look[1]),
+        widthMeters,
+        wallHeightMeters: wall.heightMeters,
+        wallThicknessMeters: wall.thicknessMeters,
+        material: wall.material,
+        ...(wall.baseMeters ? { baseMeters: wall.baseMeters } : {}),
+        ...(kind === "yagura" ? {} : { light: true })
+      };
+    })
+  };
+}
 
 /** The motte's summit radius as a share of its foot's (the style builder's summit palisade). */
 export const MOTTE_SUMMIT_SHARE = 0.52;
@@ -65,8 +148,12 @@ export function motteBridge(plan: FortressPlan): { from: Point; to: Point } | un
   };
 }
 
+const POSTERN_DOOR_WIDTH_METERS = 1.6;
+
 export interface CastleAssemblyOptions {
   id: string;
+  /** Where the castle's postern opens on the town wall's line. */
+  posternPoint?: Point;
   /** Plan point to the kit's ground plane. */
   toGround: (p: Point) => KitPoint;
   /** The castle's own curtain where it is not the whole ring (a castle on the town wall: its town side alone). */
@@ -109,6 +196,8 @@ export interface CastleAssemblyOptions {
   baseMeters?: number;
   /** Planned interior military facilities for forts (Phase F4). */
   fortFacilities?: FortFacilityLayoutResult;
+  /** The walled court inside a Japanese castle's gate (`layGateCourt`). */
+  gateCourt?: CastleGateCourt;
   /**
    * A stepped castle's tiers (docs/plan/ce-meshless-fort-stepped-castle.md §6.3, §7): the floor's level over the base
    * at a plan point, and each pair of touching tiers' meeting, where a breastwork runs along the upper tier's edge and a
@@ -160,6 +249,8 @@ export function castleAssemblyInput(
     summit = options.motteSummitMeters ?? options.motteHeightMeters ?? 0,
     onMotte = (p: Point) =>
       !!motteCentre && Math.hypot(p[0] - motteCentre[0], p[1] - motteCentre[1]) < motteRadius * 0.6;
+  const shiro = plan.style === "japanese-shiro",
+    innerWallRise = shiro ? HONMARU_WALL_RISE_METERS : INNER_WALL_RISE_METERS;
   const innerRise = options.innerWardRiseMeters ?? 0;
   const inInner = (p: Point) =>
     !!inner && (pointInPolygon(p, inner) || inner.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5));
@@ -212,13 +303,13 @@ export function castleAssemblyInput(
     const course = splitAtTiers(inner, footing.innerLevelAt),
       runs = tierRuns(course, footing.innerLevelAt),
       skirtOf = (i: number) => options.wallSkirtMeters?.(course[i], course[(i + 1) % course.length]) ?? 0;
-    walls.push(...steppedWalls(course, runs, skirtOf, curtainHeight + INNER_WALL_RISE_METERS));
+    walls.push(...steppedWalls(course, runs, skirtOf, curtainHeight + innerWallRise));
   } else if (inner)
     walls.push({
       line: inner.map(g),
       closed: true,
       thicknessMeters: thickness,
-      heightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + INNER_WALL_RISE_METERS,
+      heightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + innerWallRise,
       material,
       ...(innerRise > 0 ? { baseMeters: innerRise } : {})
     });
@@ -342,6 +433,9 @@ export function castleAssemblyInput(
           ...(roof === "lean-to" && f.highSide ? { highSide: g(f.highSide) } : {}),
           ...(f.elevationMeters !== 0 ? { baseMeters: f.elevationMeters } : {}),
           fortFacilityId: f.fortFacilityId,
+          ...(shiro && SHIRO_FACILITY_PARTS[f.fortFacilityId]
+            ? { modelPart: SHIRO_FACILITY_PARTS[f.fortFacilityId] }
+            : {}),
           skirtMeters: f.foundationSkirtMeters,
           bodyColor: f.bodyColor,
           roofColor: f.roofColor
@@ -352,13 +446,15 @@ export function castleAssemblyInput(
           height = BUILDING_HEIGHT[b.kind] ?? 9,
           range = b.id.startsWith("curtain-range-"),
           onInnerWard = innerRise > 0 && inInner(polygonCentroid(b.polygon)),
-          baseObj = onInnerWard ? { baseMeters: innerRise } : {};
+          modelPart = STYLE_PARTS[plan.style]?.[range ? "range" : b.kind],
+          baseObj = { ...(onInnerWard ? { baseMeters: innerRise } : {}), ...(modelPart ? { modelPart } : {}) };
         if (b.kind === "main_keep" && plan.style === "motte-bailey")
           return {
             kind: "timber-keep",
             outline,
             heightMeters: MOTTE_KEEP_HEIGHT_METERS,
             roof: "timber-deck",
+            ...baseObj,
             ...(onMotte(polygonCentroid(b.polygon)) && summit ? { baseMeters: summit } : {})
           };
         if (b.kind === "main_keep" || b.kind === "small_keep")
@@ -427,6 +523,29 @@ export function castleAssemblyInput(
       ...(stretchSkirts[gateIndex] > 0 ? { skirtMeters: stretchSkirts[gateIndex] } : {})
     }
   ];
+  // The postern of a castle on the town wall, on its field side.
+  const postern = options.posternPoint;
+  if (postern) {
+    const near = line
+        .map((a, i) => {
+          const b = line[(i + 1) % line.length],
+            at = nearestOnSegment(postern, a, b);
+          return { i, at, d: distance(at, postern) };
+        })
+        .sort((p, q) => p.d - q.d)[0],
+      a = g(line[near.i]),
+      b = g(line[(near.i + 1) % line.length]);
+    gates.push({
+      at: g(near.at),
+      wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
+      widthMeters: POSTERN_DOOR_WIDTH_METERS,
+      postern: true,
+      wallHeightMeters: curtainHeight,
+      wallThicknessMeters: thickness,
+      material,
+      ...(levelAt?.(near.at) ? { baseMeters: levelAt(near.at) } : {})
+    });
+  }
   // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
   const wardGate = plan.defensiveGates.find(d => d.kind === "simple_gate" && d.innerGate)?.innerGate;
   if (inner && wardGate) {
@@ -447,7 +566,7 @@ export function castleAssemblyInput(
       at: g(wardGate),
       wallAngle: Math.atan2(b[1] - a[1], b[0] - a[0]),
       widthMeters: GATE_WIDTH_METERS,
-      wallHeightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + INNER_WALL_RISE_METERS,
+      wallHeightMeters: innerRise > 0 ? curtainHeight + 2 : curtainHeight + innerWallRise,
       wallThicknessMeters: thickness,
       material,
       ...(innerRise > 0
@@ -457,6 +576,17 @@ export function castleAssemblyInput(
           : {})
     });
   }
+  const court = options.gateCourt,
+    gateCourt =
+      court && gates[0]
+        ? kitGateCourt(court, g, {
+            heightMeters: curtainHeight,
+            thicknessMeters: thickness,
+            material,
+            ...(gates[0].baseMeters ? { baseMeters: gates[0].baseMeters } : {}),
+            ...(options.wallSkirtMeters ? { skirtMeters: GATE_COURT_SKIRT_METERS } : {})
+          })
+        : undefined;
   // The works before the gate, as the 2D view draws them too (fort approach consistency §9).
   const gateWorks = resolveFortGateWorks(plan, ring, gatePoint, options);
   const outworks: KitOutwork[] = gateWorks.outworks.map(o => ({
@@ -529,6 +659,8 @@ export function castleAssemblyInput(
     ];
   return {
     id: options.id,
+    ...(shiro ? { works: "shiro" as const } : {}),
+    ...(gateCourt ? { gateCourt } : {}),
     inside,
     walls,
     towers,

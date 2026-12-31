@@ -27,6 +27,7 @@ import type { VectorCommerceYard } from "@/city-editor/types/vector/commerce";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { descriptorRoadIndex, vectorApproachBands } from "./approachBands";
+import { isCastlePostern } from "./castleIds";
 import { vectorWorksSite } from "./guilds";
 import { joinedLand } from "./joinedLand";
 import { CIVIC_PLAZA_ID } from "./market";
@@ -49,7 +50,9 @@ export function vectorTownGates(doc: VectorCityDocument): VectorTownGate[] {
       const i = descriptorRoadIndex(roads, pathId);
       return i >= 0 ? { roadIndex: i } : {};
     },
-    walled = Object.values(doc.connections.gates).filter(g => g.kind === "passage" && doc.paths[g.wallPathId]);
+    walled = Object.values(doc.connections.gates).filter(
+      g => g.kind === "passage" && doc.paths[g.wallPathId] && !isCastlePostern(doc, g)
+    );
   if (walled.length)
     return walled.map(g => {
       const road = doc.connections.nodes[g.nodeId]?.anchors.find(a => doc.paths[a.pathId]?.role === "road");

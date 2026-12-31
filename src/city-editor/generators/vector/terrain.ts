@@ -7,7 +7,7 @@ import { sampleField } from "@/city-editor/generators/terrainField/sample";
 import { evaluateTerrainFeatures, resolveTerrainFeatures } from "@/city-editor/generators/terrainModel";
 import type { Point } from "@/city-editor/types/primitives";
 import type { TerrainFeature, TerrainRiverCorridor } from "@/city-editor/types/terrain";
-import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, type StandingWater, vectorCoast } from "./coast";
 import { evaluateAnchor, pathIsClosed } from "./geometry/curves";
@@ -192,6 +192,31 @@ function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalA
   return Number.isFinite(low) ? low : SEA_LEVEL_METERS + SHORE_FREEBOARD_METERS;
 }
 
+/** A straight reach of a river is laid on relief in steps no longer than this. */
+const RIVER_BED_STEP_METERS = 20;
+/** Another river's valley this far under a river's own ground draws it down; less is a bank they share. */
+const UNDERCUT_METERS = 1;
+function densifyRiver(samples: ReturnType<typeof samplePath>, widths: ReturnType<typeof sampledWidth>) {
+  const points: { point: Point }[] = [],
+    wide: { left: number; right: number }[] = [];
+  samples.forEach((b, i) => {
+    const a = samples[i - 1],
+      n = a ? Math.ceil(Math.hypot(b.point[0] - a.point[0], b.point[1] - a.point[1]) / RIVER_BED_STEP_METERS) : 1;
+    for (let k = 1; k < n; k++) {
+      const t = k / n;
+      points.push({
+        point: [a.point[0] + (b.point[0] - a.point[0]) * t, a.point[1] + (b.point[1] - a.point[1]) * t]
+      });
+      wide.push({
+        left: widths[i - 1].left + (widths[i].left - widths[i - 1].left) * t,
+        right: widths[i - 1].right + (widths[i].right - widths[i - 1].right) * t
+      });
+    }
+    points.push({ point: b.point });
+    wide.push(widths[i]);
+  });
+  return { samples: points, widths: wide };
+}
 /** How far past a river's water its gorge through a stronghold's rock reaches: the rock falls to the water in it. */
 const ROCK_GORGE_RUN_METERS = 6;
 
@@ -214,6 +239,10 @@ export function invalidateVectorTerrain(doc: VectorCityDocument): void {
  */
 export function vectorGroundNow(doc: VectorCityDocument): (p: Point) => number {
   return buildTerrain(doc).heightAt;
+}
+/** The whole terrain of a document still being built, as `vectorGroundNow`. */
+export function vectorTerrainNow(doc: VectorCityDocument): ReturnType<typeof buildTerrain> {
+  return buildTerrain(doc);
 }
 function buildTerrain(doc: VectorCityDocument) {
   const relief = doc.environment?.relief;
@@ -291,65 +320,81 @@ function buildTerrain(doc: VectorCityDocument) {
       }
     : undefined;
   const followHeightmap = relief?.channelMode === "follow-heightmap";
-  const rivers =
-    source || relief
-      ? Object.values(doc.paths)
-          .filter(p => p.role === "river")
-          .map(path => {
-            const saved = source?.rivers.find(r => `freeform:river:${r.id}` === path.id || r.sourceId === path.id),
-              samples = samplePath(path),
-              widths = sampledWidth(path, samples);
-            const natural = samples.map(sample => {
-              if (saved) {
-                const hit = nearestOnPolyline(sample.point, saved.centerline);
-                return (
-                  saved.bedMeters[hit.segIndex] +
-                  (saved.bedMeters[hit.segIndex + 1] - saved.bedMeters[hit.segIndex]) * hit.t
-                );
-              }
-              return bedGroundAt(sample.point) - 2;
-            });
-            const descend = (levels: number[]) => {
-              let prior = Infinity;
-              return levels.map(level => (prior = Math.min(prior, level)));
-            };
-            // A generated relief's river runs whichever way cuts the less ground: down the land, not up it.
-            // In `follow-heightmap` mode, upstream-to-downstream order is already given by the heightmap hydrology.
-            let bed = descend(natural);
-            if (relief && !saved && !followHeightmap) {
-              const reverse = descend(natural.slice().reverse()).reverse(),
-                cut = (levels: number[]) => levels.reduce((n, level, i) => n + natural[i] - level, 0);
-              if (cut(reverse) < cut(bed)) bed = reverse;
-            }
-            // Where the bed is cut deep, the valley sides lie back at 1:6, a broad valley rather than a gorge, however
-            // deep: a river through a high dome opens a wide valley across the town, not a canyon (P8f).
-            // In `follow-heightmap` mode, keep bank grading narrow (2..6 m) so cliffs and canyon walls stay intact.
-            const deepest = Math.max(0, ...bed.map((level, i) => natural[i] - level));
-            if (pathIsClosed(path)) {
-              const level = Math.min(...bed);
-              bed.fill(level);
-            }
-            return {
-              kind: "riverCorridor" as const,
-              id: `terrain:${path.id}`,
-              sourceId: path.id,
-              centerline: samples.map(s => s.point),
-              widthsMeters: widths.map(w => w.left + w.right),
-              bedMeters: bed,
-              depthMeters: saved?.depthMeters ?? 1,
-              bank: saved?.bank ?? {
-                kind: "slope" as const,
-                runMeters: followHeightmap
-                  ? Math.min(6, Math.max(2, Math.min(deepest, 4) * 1.5))
-                  : relief
-                    ? Math.min((doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2, Math.max(3, deepest * 6))
-                    : 3,
-                // On natural relief the bank starts a little above the water at its edge (P8i-1).
-                ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
-              }
-            };
-          })
-      : [];
+  /** A river's corridor; its bed follows `groundAt`. */
+  const riverCorridor = (path: VectorPath, groundAt: (p: Point) => number): TerrainRiverCorridor => {
+    const saved = source?.rivers.find(r => `freeform:river:${r.id}` === path.id || r.sourceId === path.id),
+      sampled = samplePath(path),
+      // A straight reach is sampled at its ends alone: on relief its bed would run straight between them, high
+      // over a hollow or deep under a rise.
+      { samples, widths } =
+        relief && !saved
+          ? densifyRiver(sampled, sampledWidth(path, sampled))
+          : { samples: sampled, widths: sampledWidth(path, sampled) };
+    const natural = samples.map(sample => {
+      if (saved) {
+        const hit = nearestOnPolyline(sample.point, saved.centerline);
+        return (
+          saved.bedMeters[hit.segIndex] + (saved.bedMeters[hit.segIndex + 1] - saved.bedMeters[hit.segIndex]) * hit.t
+        );
+      }
+      return groundAt(sample.point) - 2;
+    });
+    const descend = (levels: number[]) => {
+      let prior = Infinity;
+      return levels.map(level => (prior = Math.min(prior, level)));
+    };
+    // A generated relief's river runs whichever way cuts the less ground: down the land, not up it.
+    // In `follow-heightmap` mode, upstream-to-downstream order is already given by the heightmap hydrology.
+    let bed = descend(natural);
+    if (relief && !saved && !followHeightmap) {
+      const reverse = descend(natural.slice().reverse()).reverse(),
+        cut = (levels: number[]) => levels.reduce((n, level, i) => n + natural[i] - level, 0);
+      if (cut(reverse) < cut(bed)) bed = reverse;
+    }
+    // Where the bed is cut deep, the valley sides lie back at 1:6, a broad valley rather than a gorge, however
+    // deep: a river through a high dome opens a wide valley across the town, not a canyon (P8f).
+    // In `follow-heightmap` mode, keep bank grading narrow (2..6 m) so cliffs and canyon walls stay intact.
+    const deepest = Math.max(0, ...bed.map((level, i) => natural[i] - level));
+    if (pathIsClosed(path)) {
+      const level = Math.min(...bed);
+      bed.fill(level);
+    }
+    return {
+      kind: "riverCorridor" as const,
+      id: `terrain:${path.id}`,
+      sourceId: path.id,
+      centerline: samples.map(s => s.point),
+      widthsMeters: widths.map(w => w.left + w.right),
+      bedMeters: bed,
+      depthMeters: saved?.depthMeters ?? 1,
+      bank: saved?.bank ?? {
+        kind: "slope" as const,
+        runMeters: followHeightmap
+          ? Math.min(6, Math.max(2, Math.min(deepest, 4) * 1.5))
+          : relief
+            ? Math.min((doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2, Math.max(3, deepest * 6))
+            : 3,
+        // On natural relief the bank starts a little above the water at its edge (P8i-1).
+        ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
+      }
+    };
+  };
+  const riverPaths = source || relief ? Object.values(doc.paths).filter(p => p.role === "river") : [];
+  let rivers = riverPaths.map(path => riverCorridor(path, bedGroundAt));
+  // Where one river's valley runs under another's course, the higher river falls into it instead of standing over it on
+  // the ground it was laid on (docs/plan/ce-meshless-walled-city-medieval-fixes.md D1).
+  if (relief && !source && !followHeightmap && rivers.length > 1) {
+    const alone = rivers;
+    rivers = riverPaths.map((path, i) => {
+      const others = alone.filter((_, j) => j !== i && !pathIsClosed(riverPaths[j]));
+      if (pathIsClosed(path) || !others.length) return alone[i];
+      const undercut = (p: Point) =>
+        others.reduce((level, other) => Math.min(level, corridorGround(other, level, p) ?? level), bedGroundAt(p));
+      return alone[i].centerline.some(p => undercut(p) < bedGroundAt(p) - UNDERCUT_METERS)
+        ? riverCorridor(path, undercut)
+        : alone[i];
+    });
+  }
   // A river harbour's quays are level ground beside the water, as the sea's are on its shore (§5.6, P8i-3).
   const quays = standing?.quays ?? (relief && !source && rivers.length ? riverQuays(harborPads(doc), rivers) : []);
   const features: TerrainFeature[] = [

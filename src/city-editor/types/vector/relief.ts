@@ -179,8 +179,11 @@ export type VectorEarthwork =
       closed: boolean;
       /** Width at the lip. */
       widthMeters: number;
-      /** Absolute level of the floor. */
+      /** Absolute level of the floor; its lowest where `floorsMeters` gives it along the line. */
       floorMeters: number;
+      /** The floor's level at each point of `line`, straight between them: a dry ditch that follows sloping ground.
+       * Absent: level at `floorMeters`. */
+      floorsMeters?: number[];
       /** Width of the level floor. */
       floorWidthMeters: number;
     }

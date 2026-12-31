@@ -90,7 +90,17 @@ export interface CropPlan {
 
 export const cropTileKey = (ix: number, iy: number) => (ix + 32768) * 65536 + (iy + 32768);
 
-export function planCrop(
+/** The plan made at one go: see `planCropSteps`. */
+export function planCrop(...of: Parameters<typeof planCropSteps>): CropPlan {
+  const steps = planCropSteps(...of);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** Plans a crop in steps of a strip or a bundle each, so that a view can go on drawing while a large field is planned. */
+export function* planCropSteps(
   furlongs: readonly CropFurlong[],
   /** A tint per strip number, linear. */
   tintOf: (strip: number) => readonly [number, number, number],
@@ -100,8 +110,8 @@ export function planCrop(
   habit: CropHabit = wheatHabit(undefined),
   /** The share of its weeds a strip bears, 0..1. */
   weediness: (strip: number) => number = () => 1
-): CropPlan {
-  const strips = readStrips(furlongs),
+): Generator<void, CropPlan> {
+  const strips = yield* readStrips(furlongs),
     groundAt = heightAt ? latticeGround(heightAt) : () => datum;
   /** How far the crop has gone down, 0..1: a few patches some metres across, clear of the open edges. */
   const lodged = (x: number, y: number, open: number) => {
@@ -282,6 +292,7 @@ export function planCrop(
         if (list) list.push(strip);
         else tiles.set(key, [strip]);
       }
+    yield;
   }
 
   const tileGround = (ix: number, iy: number, meters: number) =>

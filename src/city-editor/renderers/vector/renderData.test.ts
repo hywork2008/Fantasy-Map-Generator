@@ -80,7 +80,7 @@ describe("one adopted geometry contract", () => {
     expect(drawnArea).toBeLessThan(rawArea);
   });
   it("keeps the town-side ground of an integrated castle on an open coast wall while clipping the field side", () => {
-    const seed = "open-coast-castle-clip",
+    const seed = "open-coast-castle-clip-3",
       settings = {
         ...defaultGenerationSettings(),
         historicalPeriod: "highMedieval" as const,

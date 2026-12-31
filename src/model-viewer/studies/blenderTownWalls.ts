@@ -11,8 +11,44 @@ import type { Viewer } from "./studyView";
 
 type FortificationPart = Awaited<ReturnType<typeof loadFortificationPart>>;
 
+/** The parts of docs/plan/ce-meshless-water-gates.md. */
+const isWaterGate = (info: FortificationPartInfo) => /(^|[.-])water-/.test(info.id);
+/** What a part of a water gate is, by the name after its style. */
+const WATER_GATE_CONSTRUCTION: readonly (readonly [RegExp, string])[] = [
+  [
+    /water-arch/,
+    "One bay of the water gate where a river passes through a town wall: an arch between two piers with cutwaters, " +
+      "grooves in the jambs for its grate and a string course on which the curtain and its walk run on. Heights are " +
+      "above the water; the piers go down to the bed. Proportions are interpretive."
+  ],
+  [
+    /water-tower/,
+    "The tower on each bank of a water gate, founded below the river, with openings low in its flanks onto the arches " +
+      "or the boom beside it. Proportions are interpretive."
+  ],
+  [
+    /grate/,
+    "The oak grate of one bay, shod with iron. It is let down to the bed to close the river and drawn up through the " +
+      "wall-walk to let boats pass. Proportions are interpretive."
+  ],
+  [
+    /winch/,
+    "The windlass that lifts a water gate's grate, on the wall-walk over its bay under a shingled roof: a drum on two " +
+      "trestles, turned with handspikes. Proportions are interpretive."
+  ],
+  [
+    /boom/,
+    "One float of the boom that bars a river too deep for a gate, as between the Boom Towers of Norwich: a spiked log " +
+      "bound with iron and chained to the next. Proportions are interpretive."
+  ],
+  [
+    /water-bay/,
+    "The bay of a timber wall over a river: braced piles carrying a boarded walk and a breastwork of pointed logs. " +
+      "Heights are above the water. Proportions are interpretive."
+  ]
+];
 const authorOf = (info: FortificationPartInfo): Author =>
-  info.style.startsWith("timber-") ? "Claude Opus 5.6" : "Claude Opus 5.5";
+  info.style.startsWith("timber-") || isWaterGate(info) ? "Claude Opus 5.6" : "Claude Opus 5.5";
 /** What each timber part is, and why it is built so (docs/plan/timber-town-walls.md). */
 const TIMBER_CONSTRUCTION: Readonly<Record<string, string>> = {
   "timber-palisade.gate":
@@ -159,6 +195,7 @@ function partFacts(info: FortificationPartInfo, part: FortificationPart, size: T
     fact(
       "Construction",
       TIMBER_CONSTRUCTION[info.id] ??
+        (isWaterGate(info) ? WATER_GATE_CONSTRUCTION.find(([name]) => name.test(info.id))?.[1] : undefined) ??
         "A D-shaped curtain tower of c. 1300–1450. The semicircular field face offers no corner to rams, miners or " +
           "missiles and leaves little dead ground; the straight flanks carry the curtain at an 8 m wall-walk. A " +
           "battered talus with a roll cordon thickens the foot, cross-shaped arrow loops pierce the drum in two " +

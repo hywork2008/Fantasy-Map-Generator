@@ -325,7 +325,8 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     const path = doc.paths[a.pathId];
     if (!path) return undefined;
     const k = kept.get(a.pathId);
-    if (!k) return a;
+    // A record may name a segment its path was re-laid without, on a path the cut left whole too: it goes.
+    if (!k) return path.source.kind !== "curve" || path.source.segments.some(s => s.id === a.segmentId) ? a : undefined;
     const part = k.get(a.segmentId);
     if (part && a.t >= part[0] - 1e-9 && a.t <= part[1] + 1e-9)
       return {

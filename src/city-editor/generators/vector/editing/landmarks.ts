@@ -8,6 +8,7 @@ import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { landmarkAssetErrors, landmarkAssetKey } from "@/city-editor/generators/vector/placedLandmarks";
+import { landmarkModelId } from "@/city-editor/generators/vector/showCastles";
 import type { LandmarkAsset, LandmarkPolygon } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -168,7 +169,7 @@ export function placeVectorLandmark(
     }
     doc.placements[placementId] = {
       id: placementId,
-      modelId: asset.bvModel?.id ?? `landmark:${asset.id}`,
+      modelId: landmarkModelId(asset),
       position: [...transform.position],
       facingDegrees: ((transform.rotationDegrees % 360) + 360) % 360,
       origin: "manual",
@@ -194,6 +195,8 @@ export function placeVectorLandmark(
     };
     placed.instances[placementId] = record;
     rebuildRoadGraph(doc);
+    // The joins below check the document as it stands: it is no longer the generated city its ledger vouches for.
+    doc.revision++;
     // Each way in joins its road.
     for (const [i, id] of accessPathIds.entries())
       doc = connectVectorAnchors(doc, { pathId: id, segmentId: "segment:0", t: 1 }, anchors[i]);

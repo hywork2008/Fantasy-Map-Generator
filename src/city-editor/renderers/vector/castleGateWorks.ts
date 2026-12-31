@@ -1,6 +1,7 @@
 import { shrinkPolygon } from "@/city-editor/generators/geom";
 import type { FortGateWorks } from "@/city-editor/generators/vector/generation/castleAssembly";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import type { CastleGateCourt } from "@/city-editor/generators/vector/generation/castleMasugata";
 import type { CastleOutpostWorks } from "@/city-editor/generators/vector/generation/castleOutpostWorks";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type { Point } from "@/city-editor/types/primitives";
@@ -92,6 +93,109 @@ export function castleGateWorkSurfaces(works: FortGateWorks): VectorRenderSurfac
       );
   }
   return out;
+}
+
+const RAMPART = "#706d66",
+  TILES = "#363a40";
+/** A gate's roof in the plan view, along its wall and across it. */
+const COURT_GATE_ROOFS = { koraimon: [5.4, 2.6], yagura: [11.6, 5.4], side: [4, 2.2] } as const;
+
+/** The court inside a Japanese castle's gate in the plan view: its ground, its walls and its gates' roofs. */
+export function castleGateCourtSurfaces(court: CastleGateCourt, wallMeters: number): VectorRenderSurface[] {
+  const id = `${CASTLE_FEATURE_ID}:gate-court`;
+  return [
+    surface(`${id}:ground`, [{ outer: court.outline, holes: [] }], COURT, 0.06, "gate-work-court"),
+    ...court.walls.flatMap((line, i) =>
+      line
+        .slice(1)
+        .map((p, k) =>
+          surface(
+            `${id}:wall:${i}:${k}`,
+            [{ outer: strip(line[k], p, wallMeters / 2, wallMeters / 2), holes: [] }],
+            RAMPART,
+            5,
+            "gate-work"
+          )
+        )
+    ),
+    ...court.gates.map(({ kind, at, front }, i) => {
+      const [along, across] = COURT_GATE_ROOFS[kind],
+        half: Point = [(-front[1] * along) / 2, (front[0] * along) / 2];
+      return surface(
+        `${id}:gate:${i}`,
+        [
+          {
+            outer: strip([at[0] - half[0], at[1] - half[1]], [at[0] + half[0], at[1] + half[1]], across / 2),
+            holes: []
+          }
+        ],
+        TILES,
+        6,
+        "gate-work"
+      );
+    })
+  ];
+}
+
+/** The curtain's colour, as `vectorRenderData` draws the outer one's path. */
+const CURTAIN = "#655b53",
+  GATEHOUSE = "#7f766d";
+/** A gatehouse on the inner curtain: along the wall, across it, and its passage. */
+const INNER_GATE = { along: 10.2, across: 6.4, passage: 4.5 };
+
+/**
+ * The curtain round the inner ward in the plan view, open at its gate between the gatehouse's piers (a Japanese
+ * castle's turret gate shows its roof). The outer curtain is a path of the document; this one is the plan's alone.
+ */
+export function castleInnerCurtainSurfaces(
+  { ring, gate }: { ring: readonly Point[]; gate?: Point },
+  wallMeters: number,
+  shiro: boolean
+): VectorRenderSurface[] {
+  const id = `${CASTLE_FEATURE_ID}:inner-curtain`,
+    sides = ring.map((a, i): [Point, Point] => [a, ring[(i + 1) % ring.length]]),
+    band = regionBoolean(
+      sides
+        .filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6)
+        .map(([a, b]) => ({ outer: strip(a, b, wallMeters / 2, wallMeters / 2), holes: [] })),
+      [],
+      "union"
+    );
+  if (!gate) return [surface(id, band, CURTAIN, 8, "inner-curtain")];
+  const side = sides.reduce((best, s) => (offLine(gate, s) < offLine(gate, best) ? s : best)),
+    length = Math.hypot(side[1][0] - side[0][0], side[1][1] - side[0][1]) || 1,
+    u: Point = [(side[1][0] - side[0][0]) / length, (side[1][1] - side[0][1]) / length],
+    along = (from: number, to: number, across: number): VectorPolygon => ({
+      outer: strip(
+        [gate[0] + u[0] * from, gate[1] + u[1] * from],
+        [gate[0] + u[0] * to, gate[1] + u[1] * to],
+        across / 2
+      ),
+      holes: []
+    }),
+    half = INNER_GATE.along / 2,
+    open = INNER_GATE.passage / 2,
+    walls = regionBoolean(band, [along(-open, open, INNER_GATE.across)], "difference"),
+    [roofAlong, roofAcross] = COURT_GATE_ROOFS.yagura;
+  return [
+    surface(id, walls, CURTAIN, 8, "inner-curtain"),
+    shiro
+      ? surface(`${id}:gate`, [along(-roofAlong / 2, roofAlong / 2, roofAcross)], TILES, 9, "gate-work")
+      : surface(
+          `${id}:gate`,
+          [along(-half, -open, INNER_GATE.across), along(open, half, INNER_GATE.across)],
+          GATEHOUSE,
+          12,
+          "gate-work"
+        )
+  ];
+}
+
+function offLine(p: Point, [a, b]: readonly [Point, Point]): number {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
 }
 
 /** A gate's tower in the plan view: its passage and a pier either side, as the kit's (`gatePart`). */

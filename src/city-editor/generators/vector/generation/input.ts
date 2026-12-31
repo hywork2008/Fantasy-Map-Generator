@@ -24,7 +24,7 @@ import {
   withinBridgeSkewLimit
 } from "@/utils/bridgeSkewPolicy";
 import { smoothCourse } from "./curvedRivers";
-import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
+import { descriptorRiverCrossing, riverBridgeStructure, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 
 const copy = (p: readonly number[]): Point => [p[0], p[1]];
 /** The road CE lays from a port's centre to the shore its sea route leaves from, when no land road reaches it. */
@@ -654,7 +654,12 @@ export function vectorInputFromDescriptor(
       [crossing.approachA, crossing.deckA, crossing.deckB, crossing.approachB].map(copy),
       fixed!.roadWidthMeters
     );
-    const structure = bridgeStructureForRouteGroup(d.roads.find(r => r.sharedCrossingId === crossing.id)?.group);
+    // FMG certified it at a stone or timber bridge's skew by its road; timber, all an early medieval river has, may
+    // stand at the wider of the two.
+    const structure =
+      riverBridgeStructure(doc) === "timber"
+        ? "timber"
+        : bridgeStructureForRouteGroup(d.roads.find(r => r.sharedCrossingId === crossing.id)?.group);
     if (
       !withinBridgeSkewLimit(
         bridgeSkewDegrees(crossing.normal, crossing.tangent),

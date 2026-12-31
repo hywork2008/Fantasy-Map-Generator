@@ -1,5 +1,10 @@
 import type { PackedGraph } from "@/types/PackedGraph";
-import { type NavigationVessel, RIVER_CARGO_VESSEL, vesselFitsRiver } from "@/utils/riverCrossing";
+import {
+  type NavigationVessel,
+  RIVER_CARGO_VESSEL,
+  vesselFitsRiver,
+  vesselPassesCrossing
+} from "@/utils/riverCrossing";
 import { MIN_NAVIGABLE_FLUX } from "./river-generator";
 
 export const DEFAULT_SHELTERED_WATER_MINIMUM_ENCLOSURE = 60;
@@ -99,14 +104,7 @@ export function buildRiverNavigationGraph(
           ...(crossingsByCell.get(`${river.i}:${fromCellId}`) ?? []),
           ...(crossingsByCell.get(`${river.i}:${toCellId}`) ?? [])
         ];
-        if (
-          crossings.some(
-            plan =>
-              (plan.kind === "fixedBridge" || plan.kind === "movableBridge") &&
-              (plan.clearanceMeters < vessel.airDraftMeters + 1 || plan.openingMeters < vessel.beamMeters + 2)
-          )
-        )
-          continue;
+        if (crossings.some(plan => !vesselPassesCrossing(plan, vessel))) continue;
       }
 
       const kind: RiverNavigationEdgeKind | null = isNavigableRiverCell(pack, toCellId, minNavigableFlux)

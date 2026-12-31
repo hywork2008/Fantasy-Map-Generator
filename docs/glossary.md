@@ -211,6 +211,8 @@
 | `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
 | `timber-palisade`（`TownWallStyle`） | 丸太の柵 | 木柵、パリセード | 人口 500 人未満の町の木の市壁。通路も塔も無い |
 | `timber-towered`（`TownWallStyle`） | 櫓つきの木の壁 | 木の市壁の発展型 | 人口 500 人以上の町の木の市壁。板の通路・物見櫓・櫓門を持つ |
+| `kind: "water"`（`VectorGate`） | 水門 | water gate | 川が市壁を通る所。浅い川はアーチと格子、深い川は塔と防材で閉じる（[ce-meshless-water-gates.md](plan/ce-meshless-water-gates.md)） |
+| `water-gate.boom` | 防材 | 鎖、boom | 深い川を閉じるため、岸の塔の間に浮かべる鎖つなぎの丸太 |
 | `mining-works.*`（`miningWorks.ts` の `reserveMiningWorks`） | 鉱山の作業場 | 作業場の区画 | CE meshless の鉱山の町が町の縁の外に置く、竪坑・選鉱場・製錬所・炭小屋（[ce-meshless-mining-town.md](plan/ce-meshless-mining-town.md)） |
 | `mine-lane:<n>` | 鉱山の小路 | — | 町から出る道と作業場をつなぐ幅 3 m の道 |
 | `feature:civic-palace`（`VectorFeature["kind"] === "palace"`） | 王宮・庁舎 | 首都の庁舎 | 城を持たない首都の広場に、教会の反対側に置く王宮または庁舎（モデル `medieval-town-hall`） |
@@ -243,6 +245,7 @@
 | `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
 | `vegetation` | 植生の地域 | 植生プリセット、地域の植生、vegetation region | メッシュなし CE の森・公園・墓地の木の組み合わせ。値なし（既定）は生物群系の木（[ce-japanese-seasonal-trees.md](plan/ce-japanese-seasonal-trees.md)） |
 | `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |
+| `show-castle:<id>`（`SHOW_CASTLES`） | 観光名所の城 | show castle、道楽の城 | 近世以降に住まいや見栄えのために建てられた実在の城を、1つの Blender 部品で描く配置（[ce-meshless-show-castles.md](plan/ce-meshless-show-castles.md)） |
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |
 | `bermMeters`（`kind: "scarp"`） | 犬走り | berm | 切岸のうち、城壁の線から平らに残す幅（城壁の厚さの半分を含む） |
 | `toeMeters`（`kind: "scarp"`） | 切岸の裾 | toe | 城壁の線の各点から、切岸が削る範囲の外端までの距離。元の地面と切岸の形が交わる所 |

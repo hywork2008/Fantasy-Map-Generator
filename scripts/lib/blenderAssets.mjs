@@ -33,6 +33,26 @@ export function ktxBinary() {
   }
 }
 
+/**
+ * Texture encodings (docs/plan/town-wall-period-variants.md §5.3): colour and ORM in ETC1S, the normal map in UASTC with RDO so zstd packs it tighter.
+ * The normal map keeps all three channels: `--normal-mode` drops Z, which three.js does not rebuild.
+ */
+export const MAP_ENCODINGS = {
+  color: ["--format", "R8G8B8_SRGB", "--assign-tf", "srgb", "--assign-primaries", "bt709", "--encode", "basis-lz", "--clevel", "4", "--qlevel", "200"],
+  orm: ["--format", "R8G8B8_UNORM", "--assign-tf", "linear", "--assign-primaries", "none", "--encode", "basis-lz", "--clevel", "4", "--qlevel", "200"],
+  normal: [
+    "--format", "R8G8B8_UNORM", "--assign-tf", "linear", "--assign-primaries", "none", "--encode", "uastc", "--uastc-quality", "2",
+    "--uastc-rdo", "--uastc-rdo-l", "1", "--zstd", "18"
+  ]
+};
+
+/** One map's PNG as KTX2 bytes, through a file in `work`. */
+export function encodeMap(ktx, key, input, work) {
+  const output = path.join(work, `${key}.ktx2`);
+  execFileSync(ktx, ["create", ...MAP_ENCODINGS[key], "--generate-mipmap", input, output], { stdio: "inherit" });
+  return fs.readFileSync(output);
+}
+
 export const sha256 = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 
 export async function createModelIo() {

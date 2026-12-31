@@ -60,11 +60,12 @@ it("adds the open land to the entry it was split for, in place, and saves wait f
   writeLandUseViewPreferences({ landUseMode: "background", visible: true });
   const history = fakeHistory(town("a")),
     { started, start } = fakeStart(),
-    dressed: object[] = [];
+    dressed: object[] = [],
+    source = history.peek();
   const jobs = createVectorLandUseJobs(
     new EditorLifetime(document.createElement("div")),
     history,
-    key => dressed.push(key),
+    (...dress) => dressed.push(dress),
     () => {},
     start
   );
@@ -79,7 +80,8 @@ it("adds the open land to the entry it was split for, in place, and saves wait f
   await save;
   expect(history.currentEntryKey).toBe(key);
   expect(history.peek().environment?.landUse).toBe(land);
-  expect(dressed).toEqual([key]);
+  expect(dressed).toEqual([[key, source]]);
+  expect((dressed[0] as object[])[1]).toBe(source);
   jobs.sync();
   expect(started).toHaveLength(1);
 });

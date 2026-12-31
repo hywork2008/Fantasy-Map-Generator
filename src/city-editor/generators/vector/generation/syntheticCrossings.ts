@@ -12,6 +12,7 @@ import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/ve
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { riverBridgeStructure } from "./ferries";
 import { vectorSkeletonInputs } from "./skeletonInputs";
 
 /**
@@ -328,7 +329,7 @@ export function placeSiteBridges(doc: VectorCityDocument, planned: PlannedSiteBr
         riverAnchor: nearestRoadAnchor(doc.paths[riverId], at),
         from: { ...anchor, t: anchor.t - dt },
         to: { ...anchor, t: anchor.t + dt },
-        structure: "stone" as const,
+        structure: riverBridgeStructure(doc),
         dryLandingMeters: 1,
         editPolicy: "fixed" as const
       };

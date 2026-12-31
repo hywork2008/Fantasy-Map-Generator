@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import incomingFixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import * as documentGenerator from "@/city-editor/generators/document";
 import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { VECTOR_STANDALONE_DEFAULTS } from "@/city-editor/generators/vector/generation/handoffSettings";
 import * as cityFiles from "@/city-editor/services/io/cityEditorFile";
 import { serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { encodeVectorShare } from "@/city-editor/services/io/vector/share";
@@ -166,7 +167,9 @@ describe("meshless editor boundary", () => {
     useMeshless();
     expect(root.dataset.documentFormat).toBe("fmg-vector-city");
     expect(root.querySelector<HTMLInputElement>('[data-generation-field="seed"]')!.value).toBe("preserved-mesh-seed");
-    expect(root.querySelector<HTMLInputElement>('[data-generation-field="population"]')!.value).toBe("800");
+    expect(root.querySelector<HTMLInputElement>('[data-generation-field="population"]')!.value).toBe(
+      String(VECTOR_STANDALONE_DEFAULTS.targetPopulation)
+    );
     expect(root.querySelector('[data-generation-action="city"]')).not.toBeNull();
     expect(grid).not.toHaveBeenCalled();
     click(".ce-vector-example");

@@ -17,7 +17,12 @@ import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccup
 import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import { populationWindowMeters } from "@/utils/requiredSiteBounds";
-import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
+import {
+  periodBridgesPass,
+  RIVER_CARGO_VESSEL,
+  riverBridgeTechnology,
+  SEA_SAILING_VESSEL
+} from "@/utils/riverCrossing";
 import { isRiverLane, isSeaLane } from "@/utils/routeVessel";
 import { bridgePassageFootprint } from "./bridgePassageGeometry";
 import {
@@ -28,6 +33,7 @@ import {
 } from "./coastalRouteApproach";
 import type { FixedBurgCrossings } from "./fixedBurgCrossingContract";
 import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "./fixedBurgCrossingContract";
+import { harbourModelEnabled } from "./harbourSiting";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { evaluateRiverAxis } from "./riverAxisSampling";
 import type { RiverPoint } from "./riverGeometry";
@@ -344,11 +350,20 @@ export function ensureConvergingWorldRiverRoads(
         const waterRoutes = world.pack.routes.filter(
           r => r.group === "searoutes" && (r.cells ?? r.points.map(p => p[2])).some(c => riverCells.includes(c))
         );
-        const vessel = waterRoutes.some(isSeaLane)
-          ? SEA_SAILING_VESSEL
-          : waterRoutes.length || world.pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
-            ? RIVER_CARGO_VESSEL
-            : undefined;
+        // On a harbour-model map no sea ship sails a river: where the period's bridges would shut one out, the town's
+        // bridge answers to the river's boats, as the route's own crossing does (`resolveRiverRouteCrossings`).
+        const shipsFirst =
+          !harbourModelEnabled(world) ||
+          periodBridgesPass(
+            SEA_SAILING_VESSEL,
+            riverBridgeTechnology(world.options.historicalPeriod, world.options.riverBridgeTechnology)
+          );
+        const vessel =
+          shipsFirst && waterRoutes.some(isSeaLane)
+            ? SEA_SAILING_VESSEL
+            : waterRoutes.length || world.pack.cells.fl[cellId] >= MIN_NAVIGABLE_FLUX
+              ? RIVER_CARGO_VESSEL
+              : undefined;
         // Try existing nearest sections first. Only expand along the real axis
         // if none can connect the road; common dry/supported cases keep their cost.
         const sortedArcs = arcs.sort((a, b) => a.distance - b.distance);

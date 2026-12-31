@@ -726,3 +726,8 @@ R0（2026-12-18）で規約を確かめ直し、取得を試した結果であ�
 
 - 押し出しの橋をやめ、堀・谷の橋の型（[ce-meshless-dry-bridge.md](ce-meshless-dry-bridge.md) §8）で架け直した。前庭の擁壁の上から城の壁の手前まで、長さ 18.4 m・幅 4 m・橋面 977 m の石の橋で、下にアーチの口が見える。前庭の側に短い道（`road:alcazar`）を足した。橋の位置と高さは、押し出しの時の推定のままである。
 - `castleReferenceParts.mts` に `dryBridges` を足した。ほかの城の保存データは変えていない。
+
+### 2026-12-31: 6城の押し出しを Blender のモデルに替えた
+
+- ノイシュヴァンシュタイン城・ホーエンツォレルン城・シャンボール城・シュノンソー城・カルザン城・ボイニツェ城の押し出しを、1城1部品のモデルに替えた。`<id>.parts.json` の `structures` の代わりに `showCastle` を書く。
+- 地形と水は変えていない。ボイニツェ城の内側の幕壁は外した。詳しくは [ce-meshless-show-castles.md](ce-meshless-show-castles.md)。

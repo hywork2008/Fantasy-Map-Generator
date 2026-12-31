@@ -33,6 +33,7 @@ import {
 } from "./fortificationAssets";
 import { PALISADE_PROFILES, PLAIN_PALISADE, palisadeGeometry } from "./townPalisade";
 import { CURTAIN_PROFILES, curtainGeometry } from "./townWallCurtain";
+import { placeWaterGate, type TownWaterGate } from "./townWaterGates";
 
 const part = (name: "wall" | "bare" | "tower" | "gate") =>
   adopt(TOWN_WALL_PART_VARIANTS, `town-wall-part.${name}`, "default");
@@ -357,6 +358,8 @@ export function createTownWallParts(
     style?: TownWallStyle;
     wallIds: readonly string[];
     gates: readonly TownWallGate[];
+    /** Rivers' crossings, drawn with the style's Blender-built water gate. */
+    waterGates?: readonly TownWaterGate[];
     /** Called when glTF parts that were still loading have been added to the layer's group. */
     onPartsLoaded?: () => void;
   }
@@ -536,6 +539,32 @@ export function createTownWallParts(
         })
       )
         replaced.add(part.id);
+    }
+    for (const gate of modern && style && (curtainProfile || palisade) ? (town.waterGates ?? []) : []) {
+      const placed = placeWaterGate(gate, style!, structures, walls);
+      if (!placed) continue;
+      for (const { part, index, matrix } of placed.parts) {
+        const list = towerPlacements.get(part) ?? [];
+        list.push({ index, matrix });
+        towerPlacements.set(part, list);
+      }
+      const path = placed.curtain && ribbon(placed.curtain);
+      if (path && curtainProfile) {
+        const geometry = curtainGeometry(
+          path,
+          gate.wallWidthMeters / 2,
+          // The batter is at the foot of the wall, not over an arch.
+          { ...curtainProfile, talus: 0, talusHeight: 0 },
+          FORTIFICATION_MANIFEST.materials[curtainProfile.material].tileMeters
+        );
+        const count = geometry.getAttribute("position").count;
+        geometry.setAttribute(
+          "buildingIndex",
+          new THREE.Float32BufferAttribute(new Float32Array(count).fill(placed.span), 1)
+        );
+        curtains.push(geometry);
+      }
+      for (const id of placed.replaced) replaced.add(id);
     }
     for (const gate of town.gates) {
       const own = structures.filter(

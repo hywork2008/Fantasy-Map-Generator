@@ -25,6 +25,7 @@
     "test": "vitest",
     "test:e2e": "playwright test",
     "assets:fortifications": "node scripts/buildFortificationAssets.mjs",
+    "assets:fort": "node scripts/buildFortFacilityAssets.mjs",
     "assets:trees": "node scripts/buildTreeAssets.mjs",
     "assets:crops": "node scripts/buildCropAssets.mjs",
     "assets:forest": "node scripts/buildForestAssets.mjs",
