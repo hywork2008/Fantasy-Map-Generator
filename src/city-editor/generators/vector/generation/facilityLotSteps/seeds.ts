@@ -17,12 +17,15 @@ export const ROADSIDE_APART_METERS = 40;
 /** A lot this close to a facility stands beside it. */
 const BESIDE_METERS = 1;
 
+/** How near a lot lies to a facility that stands: beside it, in its street block, or neither. */
+const BESIDE = 0,
+  SAME_BLOCK = 1,
+  APART = 2;
+
 /** Orders the lots a facility may start from, by its use and by the facilities already standing. */
 export function createSeedOrder(
   { lots, used, within, cellAllows, waterOf }: FacilityLots,
   center: Point,
-  /** Street blocks a facility stands in, kept by the caller. */
-  facilityCells: ReadonlySet<string>,
   /** Land that takes what the core has no room for. */
   spill: ((p: Point) => boolean) | undefined
 ) {
@@ -30,8 +33,7 @@ export function createSeedOrder(
   const roadside: Point[] = [];
   // Workshops close up into rows: a lot beside a facility comes first, then a lot of a street block holding one
   // (pre-acceptance U3; scattered one by one, each stood alone among empty lots).
-  const beside = new Set<number>();
-  const besideFacility = (l: FacilityLot) => (beside.has(l.i) ? 0 : facilityCells.has(l.cellId) ? 1 : 2);
+  const nearness = new Uint8Array(lots.length).fill(APART);
   const besideRoadsideWorks = (l: FacilityLot) =>
     roadside.some(q => Math.hypot(q[0] - l.centroid[0], q[1] - l.centroid[1]) < ROADSIDE_APART_METERS) ? 1 : 0;
   const fromCenter = lots.map(l => Math.hypot(l.centroid[0] - center[0], l.centroid[1] - center[1])),
@@ -39,10 +41,10 @@ export function createSeedOrder(
     byDraw = [...lots].sort((a, b) => a.draw - b.draw);
   return {
     /** Commerce takes the lots nearest the centre, a riverside works those nearest the water, the others the CE
-     * occupancy draw. `failed` holds the lots that already took no site of this model. */
-    seedsFor(request: BVFacilityRequest, spilt: boolean, failed: ReadonlySet<number>): FacilityLot[] {
+     * occupancy draw. `failed` holds the lots that already took no site of this model. The lots are found as they are
+     * asked for: a facility mostly takes one of the first few. */
+    *seedsFor(request: BVFacilityRequest, spilt: boolean, failed: ReadonlySet<number>): Generator<FacilityLot, void> {
       const bank = request.riverbankMaxDistanceMeters,
-        wantsWater = bank !== undefined,
         outskirts = request.zone === "outskirts",
         commerce = facilityUseOf(request) === "commerce";
       const free = (l: FacilityLot) =>
@@ -51,30 +53,33 @@ export function createSeedOrder(
         (spilt ? !l.core && !!spill?.(l.centroid) : l.core !== outskirts) &&
         cellAllows(l.cellId, 1, l.core || spilt);
       // Beyond the wall the lots clear of the other smiths and chandlers come first, then the rest.
-      if (wantsWater)
-        return lots
+      if (bank !== undefined) {
+        yield* lots
           .filter(l => free(l) && waterOf(l.i) <= bank + 30)
           .map(l => ({ l, near: outskirts ? besideRoadsideWorks(l) : 0 }))
           .sort(({ l: a, near: na }, { l: b, near: nb }) => na - nb || waterOf(a.i) - waterOf(b.i))
           .map(({ l }) => l)
           .slice(0, SEEDS_PER_REQUEST);
-      // Already in their order, the lots only part by what stands near them.
-      const ranks: FacilityLot[][] = [[], [], []];
-      for (const l of commerce ? byCenter : byDraw) {
-        if (!free(l)) continue;
-        const rank = ranks[outskirts ? besideRoadsideWorks(l) : commerce ? 0 : besideFacility(l)];
-        rank.push(l);
-        if (rank === ranks[0] && rank.length === SEEDS_PER_REQUEST) break;
+        return;
       }
-      return ranks.flat().slice(0, SEEDS_PER_REQUEST);
+      // Already in their order, the lots only part by what stands near them.
+      let left = SEEDS_PER_REQUEST;
+      for (const rank of outskirts ? [0, 1] : commerce ? [0] : [BESIDE, SAME_BLOCK, APART])
+        for (const l of commerce ? byCenter : byDraw) {
+          if (!commerce && (outskirts ? besideRoadsideWorks(l) : nearness[l.i]) !== rank) continue;
+          if (!free(l)) continue;
+          yield l;
+          if (!--left) return;
+        }
     },
-    record(request: BVFacilityRequest, placement: VectorPlacement, site: VectorPolygon): void {
+    record(request: BVFacilityRequest, placement: VectorPlacement, site: VectorPolygon, cellId: string): void {
+      for (const l of lots) if (l.cellId === cellId && nearness[l.i] === APART) nearness[l.i] = SAME_BLOCK;
       for (const l of within(boxOf(site.outer, BESIDE_METERS * 1.01)))
         if (
-          !beside.has(l.i) &&
+          nearness[l.i] !== BESIDE &&
           site.outer.some(p => nearestOnPolyline(p, [...l.polygon, l.polygon[0]]).dist < BESIDE_METERS)
         )
-          beside.add(l.i);
+          nearness[l.i] = BESIDE;
       if (request.zone === "outskirts") roadside.push(placement.position);
     }
   };

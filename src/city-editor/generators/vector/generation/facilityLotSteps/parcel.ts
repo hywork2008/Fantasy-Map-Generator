@@ -1,7 +1,11 @@
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { plotArea } from "@/city-editor/generators/parcelGeometry";
 import { boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
-import { restRectangle } from "@/city-editor/generators/vector/generation/perimeterPlan/lotFit";
+import {
+  FACILITY_CUT_KEEP,
+  FACILITY_CUT_MIN_M2,
+  restRectangle
+} from "@/city-editor/generators/vector/generation/perimeterPlan/lotFit";
 import {
   containsRegion,
   regionArea,
@@ -35,6 +39,8 @@ export function wastedLand(
   { lots, compactV2 }: { lots: FacilityLots; compactV2: boolean },
   { seed, inward }: SeedFrame,
   under: readonly FacilityLot[],
+  /** The area each of them shares with the site. */
+  shared: ReadonlyMap<FacilityLot, number>,
   site: VectorPolygon,
   /** Undefined is returned as soon as the waste surely comes to this much. */
   limit = Infinity
@@ -50,6 +56,8 @@ export function wastedLand(
     });
     backRowArea = backRow.length * BACK_ROW_AREA_M2;
   }
+  // Most slides that cannot win waste too much by their areas alone.
+  if (under.reduce((n, l) => n + leastWaste(l, shared.get(l)!, site), backRowArea) >= limit) return undefined;
   let area = 0,
     regained = under.reduce((n, l) => n + mostRegained(l, site), 0);
   const leftovers: VectorPolygon[] = [];
@@ -70,6 +78,18 @@ export function wastedLand(
     }
   }
   return { area: area + backRowArea, leftovers };
+}
+
+/** The least a lot can waste: all the site leaves of it, where that is too little for a house (`restRectangle`). */
+function leastWaste(l: FacilityLot, shared: number, site: VectorPolygon): number {
+  const regained = mostRegained(l, site);
+  if (!l.convex) return -regained;
+  const whole = Math.abs(plotArea(l.polygon)),
+    rest = whole - shared;
+  // Pieces of no more than 0.05 m² are not counted, at most one for each corner of the two.
+  return rest + regained < Math.max(FACILITY_CUT_MIN_M2, whole * FACILITY_CUT_KEEP)
+    ? Math.max(0, rest - 0.05 * (l.polygon.length + site.outer.length) - 0.01)
+    : -regained;
 }
 
 /** The outline joined with the leftovers of its lots, or undefined when the outline must stand alone. */

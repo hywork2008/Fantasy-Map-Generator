@@ -18,6 +18,7 @@ import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { type Box, boxesMeet, boxOf } from "./perimeterPlan/boxes";
 
 /** Shares of the drawn street fronts (provisional, plan §8): shutters open, a door left ajar, a signboard hung. */
 const OPEN_SHOP = 0.7;
@@ -27,20 +28,27 @@ const SIGNBOARD = 0.7;
 const TOUCH_METERS = 0.3;
 
 const ring = (outer: readonly [number, number][]) => [...outer, outer[0]];
+interface Dressed {
+  outer: [number, number][];
+  box: Box;
+  key: string;
+}
+/** The fronts of the dressed houses that share a party wall with a site. */
+function neighbouringFronts(dressed: readonly Dressed[], outer: [number, number][], box: Box): string[] {
+  const reach = {
+    minX: box.minX - TOUCH_METERS,
+    minY: box.minY - TOUCH_METERS,
+    maxX: box.maxX + TOUCH_METERS,
+    maxY: box.maxY + TOUCH_METERS
+  };
+  return dressed.filter(d => boxesMeet(d.box, reach) && touching(d.outer, outer)).map(d => d.key);
+}
 function touching(a: readonly [number, number][], b: readonly [number, number][]) {
-  const box = (r: readonly [number, number][]) => [
-    Math.min(...r.map(p => p[0])),
-    Math.min(...r.map(p => p[1])),
-    Math.max(...r.map(p => p[0])),
-    Math.max(...r.map(p => p[1]))
-  ];
-  const [ax0, ay0, ax1, ay1] = box(a),
-    [bx0, by0, bx1, by1] = box(b);
-  if (ax0 > bx1 + TOUCH_METERS || bx0 > ax1 + TOUCH_METERS || ay0 > by1 + TOUCH_METERS || by0 > ay1 + TOUCH_METERS)
-    return false;
+  const closedA = ring(a),
+    closedB = ring(b);
   return (
-    a.some(p => nearestOnPolyline(p, ring(b)).dist < TOUCH_METERS) ||
-    b.some(p => nearestOnPolyline(p, ring(a)).dist < TOUCH_METERS)
+    a.some(p => nearestOnPolyline(p, closedB).dist < TOUCH_METERS) ||
+    b.some(p => nearestOnPolyline(p, closedA).dist < TOUCH_METERS)
   );
 }
 
@@ -55,10 +63,11 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
   const culture = vectorTownCulture(vectorTownProfile(doc)),
     period = doc.context.historicalPeriod,
     faceFixed = OPUS_WORKHOME_FRONTS[culture].face,
-    dressed: { outer: [number, number][]; key: string }[] = [];
+    dressed: Dressed[] = [];
   for (const id of ids) {
     const p = doc.placements[id];
     if (p?.origin !== "automatic" || p.building?.kind !== "facility") continue;
+    const box = boxOf(p.site.outer);
     const r = (k: string) => growthRandom(`workhome-exterior:${id}:${k}`);
     // A guild house (W5b): the town's culture, its portal and shade from its own draw; never the front of a
     // neighbouring one.
@@ -75,11 +84,11 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
           shade: Math.min(2, Math.floor(r("shade") * 3)) as 0 | 1 | 2
         },
         keyOf = (e: OpusGuildHouseExterior) => opusGuildHouseSpecKey(opusGuildHouseSpecOf(p.modelId, e)!),
-        neighbours = dressed.filter(d => touching(d.outer, p.site.outer)).map(d => d.key);
+        neighbours = neighbouringFronts(dressed, p.site.outer, box);
       for (let step = 0; step < 3 && neighbours.includes(keyOf(exterior)); step++)
         exterior.shade = ((exterior.shade + 1) % 3) as 0 | 1 | 2;
       p.exterior = exterior;
-      dressed.push({ outer: p.site.outer, key: keyOf(exterior) });
+      dressed.push({ outer: p.site.outer, box, key: keyOf(exterior) });
       continue;
     }
     // A shop-house's rear works (docs/plan/ce-town-trade-rear-works.md R2): the town's walls, its own shade.
@@ -114,7 +123,7 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
     };
     for (const k of ["widthMeters", "depthMeters", "mirror"] as const)
       if (exterior[k] === undefined) delete exterior[k];
-    const neighbours = dressed.filter(d => touching(d.outer, p.site.outer)).map(d => d.key),
+    const neighbours = neighbouringFronts(dressed, p.site.outer, box),
       keyOf = (e: OpusWorkhomeExterior) => opusWorkhomeSpecKey(opusWorkhomeSpecOf(p.modelId, e)!);
     // The next front in a fixed order: the street face, then the shade, then the shutters.
     for (let step = 0; step < 6 && neighbours.includes(keyOf(exterior)); step++)
@@ -122,6 +131,6 @@ export function dressWorkhomes(doc: VectorCityDocument, ids: readonly string[]) 
       else if (step < 4) exterior.shade = ((exterior.shade + 1) % 3) as 0 | 1 | 2;
       else exterior.shop = exterior.shop === "open" ? "closed" : "open";
     p.exterior = exterior;
-    dressed.push({ outer: p.site.outer, key: keyOf(exterior) });
+    dressed.push({ outer: p.site.outer, box, key: keyOf(exterior) });
   }
 }

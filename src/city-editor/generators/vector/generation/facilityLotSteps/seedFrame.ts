@@ -1,5 +1,6 @@
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
 import { convexHull, pointInPolygon } from "@/city-editor/generators/geom";
+import { type Box, boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import type { Point } from "@/city-editor/types/primitives";
 import type { FacilityLot, LotFront } from "./lots";
 
@@ -35,6 +36,8 @@ export interface SeedFrame {
   least: number;
   width: number;
   back: number;
+  /** Whether the building stands wholly on its site, the same at every slide: set by the first that asks. */
+  holdsBuilding?: boolean;
 }
 
 export function seedFrame(
@@ -91,4 +94,11 @@ export function translationAt({ front, tangent, inward, least, back }: SeedFrame
     front.a[0] + tangent[0] * (offset - least) + inward[0] * (0.05 - back),
     front.a[1] + tangent[1] * (offset - least) + inward[1] * (0.05 - back)
   ];
+}
+
+/** A box round every place the slides of a frame put its outline: they start at most a width and a half before the
+ * front, and end as far beyond it. */
+export function slidesBox({ front, outline, width, inward, back }: SeedFrame): Box {
+  const depth = Math.max(...outline.map(p => p[0] * inward[0] + p[1] * inward[1])) - back;
+  return boxOf([front.a, front.b], 2 * width + depth + 1);
 }

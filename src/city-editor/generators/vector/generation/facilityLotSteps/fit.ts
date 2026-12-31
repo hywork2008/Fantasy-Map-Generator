@@ -1,7 +1,8 @@
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
 import { facilityUseOf } from "@/city-editor/generators/facilityUses";
-import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
-import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
+import { nearestOnPolyline, pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { clipHalfPlane } from "@/city-editor/generators/lotGeometry";
+import { plotArea } from "@/city-editor/generators/parcelGeometry";
 import type { FacilityLines } from "@/city-editor/generators/vector/generation/facilityLines";
 import { type Box, boxOf } from "@/city-editor/generators/vector/generation/perimeterPlan/boxes";
 import type { VectorPerimeterPlan } from "@/city-editor/generators/vector/generation/perimeterPlan/types";
@@ -14,7 +15,7 @@ import type { CurveAnchor, VectorCityDocument, VectorPlacement } from "@/city-ed
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { FacilityLot, FacilityLots } from "./lots";
 import { joinedParcel, wastedLand } from "./parcel";
-import { frontOffsets, type SeedFrame, translationAt } from "./seedFrame";
+import { frontOffsets, type SeedFrame, slidesBox, translationAt } from "./seedFrame";
 import type { SiteTests } from "./siteTests";
 
 /** A placement wasting less than this is as tight as the lots allow. */
@@ -29,6 +30,25 @@ const boxesShare = (a: Box, b: Box, area: number) => {
     height = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
   return width > 0 && height > 0 && width * height > area * 0.99;
 };
+
+/** The area a lot shares with a convex site. */
+function sharedArea(l: FacilityLot, hull: Point[]): number {
+  const way = Math.sign(polygonArea(hull));
+  let rest = l.hull;
+  for (let i = 0; i < hull.length; i++) {
+    const p = hull[i],
+      q = hull[(i + 1) % hull.length],
+      // The side's normal, out of the site.
+      n: Point = [-way * (q[1] - p[1]), way * (q[0] - p[0])],
+      offset = p[0] * n[0] + p[1] * n[1];
+    let beyond = 0;
+    for (const v of rest) if (v[0] * n[0] + v[1] * n[1] > offset) beyond++;
+    // Most lots near a site lie wholly beyond one of its sides, and most sides cut nothing of a lot.
+    if (beyond === rest.length) return 0;
+    if (beyond) rest = clipHalfPlane(rest, n, offset);
+  }
+  return plotArea(rest);
+}
 
 /** What the search for a facility's place reads. */
 export interface LotGround {
@@ -56,13 +76,25 @@ export interface FacilityFit {
   area: number;
 }
 
-/** The slide along the seed lot's front that wastes the least land. */
-export function bestFit(ground: LotGround, demand: FacilityDemand, frame: SeedFrame): FacilityFit | undefined {
+/**
+ * The slide along the seed lot's front that wastes the least land. With a `limit`, only a slide wasting less is sought
+ * once one fits at all: a fit wasting `limit` or more is then any that fits, not the best.
+ */
+export function bestFit(
+  ground: LotGround,
+  demand: FacilityDemand,
+  frame: SeedFrame,
+  limit = Infinity
+): FacilityFit | undefined {
   const { front, seed, width } = frame,
+    // Those that bar a site come first: one of them under it settles it.
+    reached = ground.lots.within(slidesBox(frame)),
+    bars = (l: FacilityLot) => ground.lots.used.has(l.i) || l.cellId !== seed.cellId,
+    near = [...reached.filter(bars), ...reached.filter(l => !bars(l))],
     row = ground.lots.within(boxOf([front.a, front.b], width)).filter(l => l.cellId === seed.cellId);
   let best: FacilityFit | undefined;
   for (const offset of frontOffsets(frame, row)) {
-    const fit = fitAt(ground, demand, frame, offset, best?.area);
+    const fit = fitAt(ground, demand, frame, near, offset, best && Math.min(best.area, limit));
     if (!fit) continue;
     best = fit;
     if (fit.area < WASTE_GOOD_ENOUGH_M2) break;
@@ -75,6 +107,8 @@ function fitAt(
   ground: LotGround,
   demand: FacilityDemand,
   frame: SeedFrame,
+  /** The lots its slides can reach. */
+  near: readonly FacilityLot[],
   offset: number,
   bestArea: number | undefined
 ): FacilityFit | undefined {
@@ -86,17 +120,18 @@ function fitAt(
     moved = (p: Point): Point => [p[0] + translation[0], p[1] + translation[1]],
     transform = (p: Point) => moved(rotate(p)),
     hull = frame.outline.map(moved);
-  // The lots under the site, all of one street block and none taken.
-  const under: FacilityLot[] = [],
+  // The lots under the site, all of one street block and none taken, no more than the block can spare.
+  const shared = new Map<FacilityLot, number>(),
     box = boxOf(hull);
-  for (const l of lots.within(box)) {
+  for (const l of near) {
     if (!boxesShare(box, l.box, LEAST_SHARED_M2)) continue;
-    if (!(Math.abs(plotArea(intersectConvex(hull, l.hull))) > LEAST_SHARED_M2)) continue;
+    const area = sharedArea(l, hull);
+    if (!(area > LEAST_SHARED_M2)) continue;
     if (lots.used.has(l.i) || l.cellId !== seed.cellId) return;
-    under.push(l);
+    shared.set(l, area);
+    if (!lots.cellAllows(seed.cellId, shared.size, counted)) return;
   }
-  if (!under.length) return;
-  if (!lots.cellAllows(seed.cellId, under.length, counted)) return;
+  if (!shared.size) return;
   if (!tests.fitsBlock(hull, seed.cellId)) return;
   // The facility takes its own outline, not the lots under it: the houses of those lots keep what the building
   // leaves of them, so the row runs on wall to wall (pre-acceptance U3). Its outline keeps off land taken.
@@ -107,12 +142,16 @@ function fitAt(
     holes: p.holes.map(h => h.map(transform))
   }));
   // The building stands wholly on its parcel (the samples can miss a corner across the block's edge).
-  if (!footprint.every(f => ringSurelyInside(f.outer, hull)) && regionsExceed(footprint, [outline], 1e-5)) return;
+  frame.holdsBuilding ??=
+    footprint.every(f => ringSurelyInside(f.outer, hull)) || !regionsExceed(footprint, [outline], 1e-5);
+  if (!frame.holdsBuilding) return;
   if (riverbankMaxDistanceMeters !== undefined && waterDistance(doc, [outline]) > riverbankMaxDistanceMeters) return;
   const door = doorOnFront(ground, frame, transform(demand.entrance.point), hull);
   if (!door) return;
+  // In the order the index gives them for the site itself: the parcel is joined in it.
+  const under = lots.within(box).filter(l => shared.has(l));
   // A slide that wastes no less than the best one is not taken, whatever its parcel would be.
-  const waste = wastedLand(ground, frame, under, outline, bestArea);
+  const waste = wastedLand(ground, frame, under, shared, outline, bestArea);
   if (!waste || (bestArea !== undefined && waste.area >= bestArea)) return;
   const { area, leftovers } = waste;
   // On burgage plots the house fronts' leftovers stay yard: joined to the parcel they made slivers and spikes
@@ -180,6 +219,13 @@ function doorOnFront(
   };
 }
 
+/** The placement id of a request, free in the document. */
+export function facilityId(doc: VectorCityDocument, request: BVFacilityRequest): string {
+  let id = `urban:${request.id}`;
+  while (doc.placements[id]) id += "x";
+  return id;
+}
+
 function facilityPlacement(
   doc: VectorCityDocument,
   { request, entrance }: FacilityDemand,
@@ -191,10 +237,8 @@ function facilityPlacement(
   door: FrontDoor
 ): VectorPlacement {
   const { asset } = request;
-  let id = `urban:${request.id}`;
-  while (doc.placements[id]) id += "x";
   return {
-    id,
+    id: facilityId(doc, request),
     modelId: asset.bvModel?.id ?? asset.id,
     position,
     facingDegrees: ((((angle * 180) / Math.PI) % 360) + 360) % 360,

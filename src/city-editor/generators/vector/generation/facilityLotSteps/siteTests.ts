@@ -82,7 +82,7 @@ export function createSiteTests(
     onTakenLand: (site: VectorPolygon) =>
       occupied
         .search(boxOf(site.outer))
-        .some(o => !ringSurelyApart(site.outer, o.polygon) && regionsOverlap([site], [o.polygon], 1e-5)),
+        .some(o => !apart(site.outer, o.polygon) && regionsOverlap([site], [o.polygon], 1e-5)),
     onProtectedLand: (site: VectorPolygon) =>
       protectedLand.search(boxOf(site.outer, 1e-6)).some(o => surfacesOverlap(site, o.polygon)),
     /** Whether a street or lane of the plan runs into a parcel (the CE lots keep off them; a site wider than its seed
@@ -91,9 +91,39 @@ export function createSiteTests(
       crossIndex.search(boxOf(site.outer, 4)).some(item => {
         if (!lines[item.k].fabric) return false;
         const surface = surfaceOf(item.k);
-        return !!surface && !ringSurelyApart(site.outer, surface) && regionsOverlap([site], [surface], 1e-6);
+        return !!surface && !apart(site.outer, surface) && regionsOverlap([site], [surface], 1e-6);
       })
   };
+}
+
+/** Whether two outlines surely share no land. A building set against a lot line touches what stands beyond it: one side
+ * of a convex outline then parts the two, which `ringSurelyApart` leaves open. */
+function apart(ring: Point[], polygon: VectorPolygon): boolean {
+  return (isConvex(ring) && beyondOneSide(ring, polygon.outer)) || ringSurelyApart(ring, polygon);
+}
+
+function isConvex(ring: Point[]): boolean {
+  const way = Math.sign(polygonArea(ring));
+  return ring.every((p, i) => {
+    const q = ring[(i + 1) % ring.length],
+      r = ring[(i + 2) % ring.length];
+    return way * ((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])) <= 0;
+  });
+}
+
+/** Whether all of `points` lies beyond the line of one side of a convex ring, to within a nanometre. */
+function beyondOneSide(ring: Point[], points: Point[]): boolean {
+  // Positive on the outer side.
+  const way = Math.sign(polygonArea(ring));
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i],
+      q = ring[(i + 1) % ring.length],
+      dx = q[0] - p[0],
+      dy = q[1] - p[1],
+      slack = 1e-9 * Math.hypot(dx, dy);
+    if (slack && points.every(v => way * (dx * (v[1] - p[1]) - dy * (v[0] - p[0])) >= -slack)) return true;
+  }
+  return false;
 }
 
 /** Whether everything within `reach` of the segment ab surely lies outside a convex ring: beyond one of its edges. */

@@ -2,13 +2,8 @@ import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacil
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { facilityLines } from "./facilityLines";
-import {
-  bestFit,
-  type FacilityDemand,
-  type FacilityFit,
-  type LotGround,
-  WASTE_GOOD_ENOUGH_M2
-} from "./facilityLotSteps/fit";
+import { type FacilityDemand, type FacilityFit, type LotGround, WASTE_GOOD_ENOUGH_M2 } from "./facilityLotSteps/fit";
+import { createKeptFits } from "./facilityLotSteps/keptFits";
 import { createFacilityLots, type FacilityLot } from "./facilityLotSteps/lots";
 import type { FacilityLotResult } from "./facilityLotSteps/result";
 import { seedFrame } from "./facilityLotSteps/seedFrame";
@@ -52,7 +47,7 @@ export function placeFacilitiesOnLots(
     lines = facilityLines(doc, plan),
     lots = createFacilityLots(doc, plan, lines, inside, barredCell, compactV2),
     ground: LotGround = { doc, plan, lines, lots, tests: createSiteTests(doc, plan, lines), compactV2 },
-    seedOrder = createSeedOrder(lots, doc.site.center, result.cells, options?.spill);
+    seedOrder = createSeedOrder(lots, doc.site.center, options?.spill);
   // The tanners' row was reserved on the bank before the street plan; each yard now opens onto the street, lane or
   // road before its door, or gives its bank back.
   const row = connectTanneryRow(doc, rowIds, lines);
@@ -62,6 +57,7 @@ export function placeFacilitiesOnLots(
    * seed never succeeds later for the same model. */
   const failed = new Map<string, Set<number>>();
   // Shops and workshops the core has no room for stand on the edge of an unwalled town after all the others.
+  const fits = createKeptFits(ground);
   const queue = requests.map(request => ({ request, spilt: false }));
   for (const { request, spilt } of queue) {
     // A wet tannery stands only in the tanners' row, reserved on the bank before the street plan. One the row did
@@ -79,13 +75,15 @@ export function placeFacilitiesOnLots(
     const failedHere = failed.get(asset.id) ?? new Set<number>();
     failed.set(asset.id, failedHere);
     const seeds = seedOrder.seedsFor(request, spilt, failedHere),
-      chosen = leastWasteful(ground, { request, entrance, spilt }, seeds, failedHere);
+      { chosen, tried } = leastWasteful(ground, fits, { request, entrance, spilt }, seeds, failedHere);
     if (chosen) {
       const { fit, cellId } = chosen;
       doc.placements[fit.placement.id] = fit.placement;
       lots.take(fit.under, cellId);
-      ground.tests.occupied.insert({ ...boxOf(fit.site.outer), polygon: fit.site });
-      seedOrder.record(request, fit.placement, fit.site);
+      const siteBox = boxOf(fit.site.outer);
+      ground.tests.occupied.insert({ ...siteBox, polygon: fit.site });
+      fits.taken(siteBox, cellId);
+      seedOrder.record(request, fit.placement, fit.site, cellId);
       result.cells.add(cellId);
       result.placed.push(fit.placement.id);
       continue;
@@ -96,7 +94,7 @@ export function placeFacilitiesOnLots(
     else
       result.unplaced.push({
         id: request.id,
-        reason: wantsWater && !seeds.length ? "river" : outskirts ? "district" : "space"
+        reason: wantsWater && !tried ? "river" : outskirts ? "district" : "space"
       });
   }
   return result;
@@ -106,17 +104,20 @@ export function placeFacilitiesOnLots(
  * joins `failed`. */
 function leastWasteful(
   ground: LotGround,
+  fits: ReturnType<typeof createKeptFits>,
   demand: FacilityDemand,
-  seeds: readonly FacilityLot[],
+  seeds: Iterable<FacilityLot>,
   failed: Set<number>
-): { fit: FacilityFit; cellId: string } | undefined {
+): { chosen?: { fit: FacilityFit; cellId: string }; tried: number } {
   let chosen: { fit: FacilityFit; cellId: string } | undefined,
-    taken = 0;
+    taken = 0,
+    tried = 0;
   for (const seed of seeds) {
+    tried++;
     const front = ground.lots.frontOf(seed),
       frame = front && seedFrame(demand.request.asset, demand.entrance, seed, front);
     if (!frame) continue;
-    const fit = bestFit(ground, demand, frame);
+    const fit = fits.fitOf(demand, frame, chosen?.fit.area ?? Infinity);
     if (!fit) {
       failed.add(seed.i);
       continue;
@@ -124,5 +125,5 @@ function leastWasteful(
     if (!chosen || fit.area < chosen.fit.area) chosen = { fit, cellId: seed.cellId };
     if (fit.area < WASTE_GOOD_ENOUGH_M2 || ++taken >= SEEDS_COMPARED) break;
   }
-  return chosen;
+  return { chosen, tried };
 }

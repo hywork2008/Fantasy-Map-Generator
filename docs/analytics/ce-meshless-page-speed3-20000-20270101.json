@@ -1,0 +1,243 @@
+{
+  "format": "ce-meshless-page-benchmark",
+  "version": 1,
+  "measuredAtUtc": "2026-12-31T18:42:46.127Z",
+  "revision": "098c8fc25173351a42d4a1b342c621fc4c23c037",
+  "changedSources": [
+    "M src/city-editor/generators/vector/generation/facilityLotSteps/fit.ts",
+    " M src/city-editor/generators/vector/generation/facilityLotSteps/parcel.ts",
+    " M src/city-editor/generators/vector/generation/facilityLotSteps/seedFrame.ts",
+    " M src/city-editor/generators/vector/generation/facilityLotSteps/seeds.ts",
+    " M src/city-editor/generators/vector/generation/facilityLotSteps/siteTests.ts",
+    " M src/city-editor/generators/vector/generation/facilityLots.ts",
+    " M src/city-editor/generators/vector/generation/workhomeExteriors.ts",
+    "?? src/city-editor/generators/vector/generation/facilityLotSteps/keptFits.ts"
+  ],
+  "environment": {
+    "node": "v26.15.0",
+    "cpu": "Apple M4",
+    "browser": "Playwright Chromium, dev server"
+  },
+  "settings": {
+    "settlementGroup": "city",
+    "plotFabric": "compact-medium-v2",
+    "population": "20000",
+    "view": "2d",
+    "farmland": "on"
+  },
+  "rows": [
+    {
+      "seed": "ms-0",
+      "totalMs": 5849.8,
+      "settledMs": 7813.7,
+      "stages": {
+        "skeleton/source-validation-and-clone": 8.8,
+        "skeleton/walls-gates-bridges": 89.8,
+        "skeleton/road-free-land-and-ports": 3.5,
+        "skeleton/road-search": 29.4,
+        "skeleton/road-materialization": 4.1,
+        "skeleton/connections-and-validation/road-joins": 0.3,
+        "skeleton/connections-and-validation/civic-centre": 9.6,
+        "skeleton/connections-and-validation/inner-wall": 0,
+        "skeleton/connections-and-validation/castle": 38.4,
+        "skeleton/connections-and-validation/ferries": 0.1,
+        "skeleton/connections-and-validation/harbor": 0,
+        "skeleton/connections-and-validation/monasteries": 176.2,
+        "skeleton/connections-and-validation/guilds": 5.5,
+        "skeleton/connections-and-validation/inns": 9.6,
+        "skeleton/connections-and-validation/shanty": 2.7,
+        "skeleton/connections-and-validation/ribbon": 71.1,
+        "skeleton/connections-and-validation/landmarks": 52.4,
+        "skeleton/connections-and-validation/land-use": 0.1,
+        "skeleton/connections-and-validation/forest": 0.1,
+        "skeleton/connections-and-validation/validation": 7.2,
+        "skeleton/land-blocks": 5.8,
+        "skeleton/ledger-validation-and-snapshots": 8.9,
+        "urban/source-validation-and-clone": 1.9,
+        "urban/programme-and-domain/facility-programme": 1.8,
+        "urban/programme-and-domain/domain-and-walls": 0.5,
+        "urban/programme-and-domain/tannery-row": 785.5,
+        "urban/programme-and-domain/ropewalks": 143.1,
+        "urban/programme-and-domain/edge-works": 278.1,
+        "urban/programme-and-domain/mining-works": 0.1,
+        "urban/programme-and-domain/reservation-margins": 0,
+        "urban/base-blocks": 7.6,
+        "urban/lane-candidates": 0,
+        "urban/ce-perimeter-plan-and-native-connections": 378.4,
+        "urban/road-graph": 0.4,
+        "urban/wards": 131.5,
+        "urban/districts-and-checkpoints": 0.1,
+        "urban/facilities": 1297.4,
+        "urban/housing-placement": 520.1,
+        "urban/parks": 1.9,
+        "urban/wells": 228.9,
+        "urban/population-allocation": 0.6,
+        "urban/residual-land": 58.8,
+        "urban/ledger-and-fingerprint": 12.2,
+        "urban/final-validation": 101.1,
+        "urban/map-crop": 111.7,
+        "urban/save-budget-check": 6.9,
+        "worker/other": 0.3,
+        "page/request-and-start": 941.6,
+        "page/result-transfer": 30.2,
+        "page/adopt-and-draw": 285.5
+      },
+      "blocked": [
+        {
+          "atMs": -0.1,
+          "ms": 93
+        },
+        {
+          "atMs": 5646.9,
+          "ms": 301
+        },
+        {
+          "atMs": 7464.7,
+          "ms": 349
+        }
+      ]
+    },
+    {
+      "seed": "ms-1",
+      "totalMs": 3773.2,
+      "settledMs": 5718.4,
+      "stages": {
+        "skeleton/source-validation-and-clone": 9.4,
+        "skeleton/walls-gates-bridges": 134,
+        "skeleton/road-free-land-and-ports": 1.8,
+        "skeleton/road-search": 3.8,
+        "skeleton/road-materialization": 0.7,
+        "skeleton/connections-and-validation/road-joins": 0.2,
+        "skeleton/connections-and-validation/civic-centre": 9.6,
+        "skeleton/connections-and-validation/inner-wall": 0,
+        "skeleton/connections-and-validation/castle": 24.8,
+        "skeleton/connections-and-validation/ferries": 0.1,
+        "skeleton/connections-and-validation/harbor": 0,
+        "skeleton/connections-and-validation/monasteries": 120.5,
+        "skeleton/connections-and-validation/guilds": 1.9,
+        "skeleton/connections-and-validation/inns": 3.3,
+        "skeleton/connections-and-validation/shanty": 1.7,
+        "skeleton/connections-and-validation/ribbon": 43.2,
+        "skeleton/connections-and-validation/landmarks": 31.6,
+        "skeleton/connections-and-validation/land-use": 0,
+        "skeleton/connections-and-validation/forest": 0,
+        "skeleton/connections-and-validation/validation": 4.8,
+        "skeleton/land-blocks": 2.3,
+        "skeleton/ledger-validation-and-snapshots": 5.7,
+        "urban/source-validation-and-clone": 1.6,
+        "urban/programme-and-domain/facility-programme": 1.9,
+        "urban/programme-and-domain/domain-and-walls": 0.3,
+        "urban/programme-and-domain/tannery-row": 484.2,
+        "urban/programme-and-domain/ropewalks": 115.3,
+        "urban/programme-and-domain/edge-works": 169.4,
+        "urban/programme-and-domain/mining-works": 0,
+        "urban/programme-and-domain/reservation-margins": 0.1,
+        "urban/base-blocks": 4.1,
+        "urban/lane-candidates": 0,
+        "urban/ce-perimeter-plan-and-native-connections": 126.7,
+        "urban/road-graph": 0.3,
+        "urban/wards": 78,
+        "urban/districts-and-checkpoints": 0.2,
+        "urban/facilities": 1264.7,
+        "urban/housing-placement": 386.6,
+        "urban/parks": 1.7,
+        "urban/wells": 182.1,
+        "urban/population-allocation": 0.7,
+        "urban/residual-land": 67.5,
+        "urban/ledger-and-fingerprint": 11.7,
+        "urban/final-validation": 91,
+        "urban/map-crop": 103.9,
+        "urban/save-budget-check": 6.6,
+        "worker/other": 0.4,
+        "page/request-and-start": 0.9,
+        "page/result-transfer": 27.8,
+        "page/adopt-and-draw": 246.1
+      },
+      "blocked": [
+        {
+          "atMs": -0.1,
+          "ms": 78
+        },
+        {
+          "atMs": 3596.2,
+          "ms": 260
+        },
+        {
+          "atMs": 5416.4,
+          "ms": 302
+        }
+      ]
+    },
+    {
+      "seed": "ms-2",
+      "totalMs": 4217.7,
+      "settledMs": 6281.1,
+      "stages": {
+        "skeleton/source-validation-and-clone": 9.7,
+        "skeleton/walls-gates-bridges": 258.8,
+        "skeleton/road-free-land-and-ports": 3.8,
+        "skeleton/road-search": 6.6,
+        "skeleton/road-materialization": 1.5,
+        "skeleton/connections-and-validation/road-joins": 0.3,
+        "skeleton/connections-and-validation/civic-centre": 17.2,
+        "skeleton/connections-and-validation/inner-wall": 0,
+        "skeleton/connections-and-validation/castle": 74.4,
+        "skeleton/connections-and-validation/ferries": 0.1,
+        "skeleton/connections-and-validation/harbor": 0,
+        "skeleton/connections-and-validation/monasteries": 200.5,
+        "skeleton/connections-and-validation/guilds": 3.3,
+        "skeleton/connections-and-validation/inns": 4.9,
+        "skeleton/connections-and-validation/shanty": 1.9,
+        "skeleton/connections-and-validation/ribbon": 42.8,
+        "skeleton/connections-and-validation/landmarks": 43.4,
+        "skeleton/connections-and-validation/land-use": 0.1,
+        "skeleton/connections-and-validation/forest": 0,
+        "skeleton/connections-and-validation/validation": 5.6,
+        "skeleton/land-blocks": 3,
+        "skeleton/ledger-validation-and-snapshots": 6.8,
+        "urban/source-validation-and-clone": 1.8,
+        "urban/programme-and-domain/facility-programme": 1.9,
+        "urban/programme-and-domain/domain-and-walls": 0.4,
+        "urban/programme-and-domain/tannery-row": 147,
+        "urban/programme-and-domain/ropewalks": 126.7,
+        "urban/programme-and-domain/edge-works": 244.1,
+        "urban/programme-and-domain/mining-works": 0,
+        "urban/programme-and-domain/reservation-margins": 0.2,
+        "urban/base-blocks": 6.8,
+        "urban/lane-candidates": 0.2,
+        "urban/ce-perimeter-plan-and-native-connections": 125,
+        "urban/road-graph": 0.3,
+        "urban/wards": 92.2,
+        "urban/districts-and-checkpoints": 0.1,
+        "urban/facilities": 1579.3,
+        "urban/housing-placement": 427.9,
+        "urban/parks": 1.9,
+        "urban/wells": 183.7,
+        "urban/population-allocation": 0.7,
+        "urban/residual-land": 58.4,
+        "urban/ledger-and-fingerprint": 11.7,
+        "urban/final-validation": 96.6,
+        "urban/map-crop": 106.7,
+        "urban/save-budget-check": 6.8,
+        "worker/other": 18.3,
+        "page/request-and-start": 0.6,
+        "page/result-transfer": 27.8,
+        "page/adopt-and-draw": 265.9
+      },
+      "blocked": [
+        {
+          "atMs": -0.1,
+          "ms": 80
+        },
+        {
+          "atMs": 4022.7,
+          "ms": 280
+        },
+        {
+          "atMs": 5956.1,
+          "ms": 325
+        }
+      ]
+    }
+  ]
+}
