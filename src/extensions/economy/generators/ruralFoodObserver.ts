@@ -7,7 +7,9 @@ export interface RuralFoodEvent {
   readonly marketId: number;
   readonly needed: number;
   readonly fromHousehold: number;
+  /** The parish's alms included. */
   readonly fromMarket: number;
+  readonly alms: number;
 }
 
 export type RuralFoodObserver = (event: RuralFoodEvent) => void;

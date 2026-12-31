@@ -192,6 +192,52 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(row.ruralFromHousehold).toBe(row.ruralNeed);
   });
 
+  it("sells the countryside only the grain its purse pays for", () => {
+    mockWorldContext.pack.cells = { i: [0], h: [25], pop: [200] };
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getRuralHouseholdFoodStock).mockReturnValue(new Float32Array([0]));
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const market = {
+      i: 1,
+      centerBurgId: 1,
+      color: "#fff",
+      goods: { 1: { stock: 0, price: 1 } },
+      foodLedger: makeLedger({ foodStockAge0: 100, ruralHouseholdWealth: 4 })
+    } as unknown as Market;
+    setMarket(market);
+
+    settleMonthlyFoodConsumption();
+
+    const row = market.foodLedger!.monthlyConsumption!;
+    expect(row.ruralFromMarket).toBeCloseTo(4, 2);
+    expect(row.ruralPaid).toBeCloseTo(4, 2);
+    expect(row.ruralBudgetGap).toBeCloseTo(ruralMonthlyNeed(200) - 4, 1);
+    expect(market.foodLedger!.foodStockAge0).toBeCloseTo(96, 2);
+  });
+
+  it("leaves in the larder the bread the land-poor cannot earn at a dear price", () => {
+    mockWorldContext.pack.cells = { i: [0], h: [25], pop: [200] };
+    vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([1]));
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const eatenAt = (price: number) => {
+      const larder = new Float32Array([100]);
+      vi.mocked(getRuralHouseholdFoodStock).mockReturnValue(larder);
+      setMarket({
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 1: { stock: 0, price } },
+        foodLedger: makeLedger({ ruralHouseholdWealth: 100 })
+      } as unknown as Market);
+      settleMonthlyFoodConsumption();
+      return 100 - larder[0];
+    };
+    const need = ruralMonthlyNeed(200);
+    expect(eatenAt(1.2)).toBeCloseTo(need, 1);
+    // Half the families buy 0.6 of their bread and bear 1.3 times the usual price: at 2.6 they get half of it.
+    expect(eatenAt(2.6)).toBeCloseTo(need * (1 - 0.5 * 0.6 * 0.5), 1);
+  });
+
   it("does not top up a burg's reserve that is already at or above its target", () => {
     const burg = { i: 1, market: 1, removed: false, population: 1000, foodReserve: 10_000 } as any;
     mockWorldContext.pack.burgs = [burg];

@@ -13,7 +13,7 @@
  *
  * The map's file name picks the harvests of years 2, 3 and 4 in every state (percent of normal), made with the debug
  * disaster pins; link the maps under these names: `world-famine-2101.fmg` 60, 40, 90; `world-mild-2101.fmg` 75, 53, 90;
- * `world-normal-2101.fmg` none. FMG_HARVESTS ("70,70") overrides them, FMG_SETTINGS gives market settings as JSON.
+ * `world-one-2101.fmg` 70 in year 2 alone; `world-normal-2101.fmg` none. FMG_HARVESTS ("70,70") overrides them, FMG_SETTINGS gives market settings as JSON.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -29,7 +29,7 @@ import { getStapleFoodGood } from "../../../src/extensions/economy/generators/st
 import { getBurgEmploymentComposition } from "../../../src/extensions/economy/generators/burgEmploymentComposition";
 import { getBasicWorkersBreakdownByBurg } from "../../../src/extensions/economy/generators/craftWorkforce";
 import { setBurgProductionEndObserver } from "../../../src/extensions/economy/generators/production/productionObservers";
-import { getHarvestWeatherFactor } from "../../../src/extensions/economy/context/agriculture";
+import { getHarvestWeatherFactor, getRuralBodyReserve, getRuralPoorBodyReserve } from "../../../src/extensions/economy/context/agriculture";
 import { HOUSEHOLD_GARMENT_NAMES } from "../../../src/extensions/economy/generators/textileRecipeContracts";
 import { getRuralHouseholdFoodStock } from "../../../src/extensions/economy/economyContext";
 import { getMobileAdultCohorts } from "../../../src/extensions/economy/context/population";
@@ -48,7 +48,7 @@ const simulation = host.simulation as unknown as { worldSettings?: Record<string
 simulation.worldSettings = { ...simulation.worldSettings, "fmg-caravan-raids": "off" };
 applyConflictAutonomyFromEnv();
 await host.prepare();
-const CASES: Record<string, number[]> = { normal: [], famine: [60, 40, 90], mild: [75, 53, 90] };
+const CASES: Record<string, number[]> = { normal: [], one: [70], famine: [60, 40, 90], mild: [75, 53, 90] };
 const [, name] = basename(input).match(/^world-([a-z]+)-/) ?? [];
 const harvests = process.env.FMG_HARVESTS ? process.env.FMG_HARVESTS.split(",").map(Number) : CASES[name];
 if (!harvests) throw new Error(`No harvests known for ${basename(input)}`);
@@ -120,8 +120,8 @@ const meanHarvest = () => {
 };
 
 const COLUMNS = ["id", "people", "children", "adults", "elders", "temperature", "purse", "treasury", "foodBill", "fuelBill", "clothesBill", "blanketBill", "foodNeed", "foodEaten", "foodSecurity", "coldExposure", "waterSecurity", "clothesNeed", "clothesGot", "blanketNeed", "blanketGot", "market", "fuelStock", "heldBlankets", "heldClothes", "coldness", "bodyReserve", "craftForce", "craftUsed", "labourForce", "idle"];
-const CELL_COLUMNS = ["id", "market", "state", "people", "children", "elders", "capacity", "needed", "fromLarder", "fromMarket", "larder", "age", "childhood", "crowding", "birth", "moved"];
-const MARKET_COLUMNS = ["id", "price", "basePrice", "granary", "ruralPurse", "ruralNeed", "ruralFromMarket", "ruralPaid", "urbanNeed", "urbanSupplied", "urbanBudgetGap", "urbanStockGap", "churchAlms", "townRelief"];
+const CELL_COLUMNS = ["id", "market", "state", "people", "children", "elders", "capacity", "needed", "fromLarder", "fromMarket", "larder", "age", "childhood", "crowding", "birth", "moved", "hunger", "childhoodWeak", "alms", "landedReserve", "poorReserve"];
+const MARKET_COLUMNS = ["id", "price", "basePrice", "granary", "ruralPurse", "ruralNeed", "ruralFromMarket", "ruralPaid", "urbanNeed", "urbanSupplied", "urbanBudgetGap", "urbanStockGap", "churchAlms", "townRelief", "ruralAlms", "ruralBudgetGap"];
 writeFileSync(output, `${JSON.stringify({ map: basename(input), columns: COLUMNS, cellColumns: CELL_COLUMNS, marketColumns: MARKET_COLUMNS, harvests, settings: getMarketSettings() })}\n`);
 
 const cheapest = (market: ReturnType<typeof getMarkets>[number], names: ReadonlySet<string>) => {
@@ -220,7 +220,8 @@ for (let month = 1; month <= Number(monthsArg); month++) {
       [
         id, food?.marketId ?? 0, cells.state[id], cells.pop[id] * rate, cells.children[id] * rate, cells.elders[id] * rate,
         getCellSubsistenceCapacity(cells, id) * rate, food?.needed ?? 0, food?.fromHousehold ?? 0, food?.fromMarket ?? 0,
-        larders[id] ?? 0, lost?.age ?? 0, lost?.childhood ?? 0, lost?.crowding ?? 0, lost?.birth ?? 0, lost?.moved ?? 0
+        larders[id] ?? 0, lost?.age ?? 0, lost?.childhood ?? 0, lost?.crowding ?? 0, lost?.birth ?? 0, lost?.moved ?? 0,
+        lost?.hunger ?? 0, lost?.childhoodWeak ?? 0, food?.alms ?? 0, getRuralBodyReserve()[id] ?? 1, getRuralPoorBodyReserve()[id] ?? 1
       ].map(round)
     );
   }
@@ -233,7 +234,7 @@ for (let month = 1; month <= Number(monthsArg); month++) {
       ledger ? ledger.foodStockAge0 + ledger.foodStockAge1 + ledger.foodStockAge2 + (ledger.foodStockAge3 ?? 0) : 0,
       getRuralHouseholdWealth(market), eaten?.ruralNeed ?? 0, eaten?.ruralFromMarket ?? 0, eaten?.ruralPaid ?? 0,
       eaten?.urbanNeed ?? 0, eaten?.urbanSupplied ?? 0, eaten?.urbanBudgetGap ?? 0, eaten?.urbanStockGap ?? 0,
-      eaten?.churchAlms ?? 0, eaten?.townRelief ?? 0
+      eaten?.churchAlms ?? 0, eaten?.townRelief ?? 0, eaten?.ruralAlms ?? 0, eaten?.ruralBudgetGap ?? 0
     ].map(round);
   });
   const adults = (cohorts: { maleAdults: number; femaleAdults: number }[]) =>

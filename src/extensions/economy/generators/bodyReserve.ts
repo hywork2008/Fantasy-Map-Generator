@@ -1,23 +1,40 @@
 /**
- * How well fed a town's people have been, `Burg.bodyReserve` from 1 (strong) to 0 (starved): it falls with each month
- * short of food and comes back over the months eaten in full (docs/plan/living-shortfall-penalties.md §3.4). Host
- * demography makes the weak die more of cold, bad water and the illnesses of childhood; the deaths of hunger itself
- * stay with `Burg.foodSecurity`.
+ * How well fed people have been, `Burg.bodyReserve` in towns and ruralHunger.ts in the countryside: from 1 (strong) to 0
+ * (the reserve is spent) it falls with each month short of food and comes back over the months eaten in full
+ * (docs/plan/living-shortfall-penalties.md §3.4). Host demography makes the weak die more of cold, bad water and the
+ * illnesses of childhood. Below 0 it counts the hunger that goes on after that, of which people die (hungerDeaths.ts,
+ * docs/plan/great-famine-mortality.md §4.4).
  */
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { HUNGER_RESERVE_FLOOR } from "@/generators/hungerDeaths";
 import { getMarketSettings } from "@/simulation/marketSettings";
 
 /** A month short by less than this counts as eaten in full: it is rounding, or a meal missed. */
 const FULL_MONTH_SHORTAGE = 0.01;
 
-/** Settles one month of the town's staple: what its people needed and what they got, lodgers left out. */
-export function settleBodyReserve(burg: Burg, needed: number, eaten: number): void {
-  if (!(needed > 0)) return;
+/**
+ * The reserve after a month in which people needed `needed` and got `eaten`. Below 0 a month eaten in full makes good a
+ * month without food; strength comes back slower than that. It falls below 0 only in a `dearth` (isDearth): where one
+ * town cannot pay among neighbours with bread to spare, its people beg, borrow or leave before they starve.
+ */
+export function getBodyReserveAfterMonth(reserve: number, needed: number, eaten: number, dearth: boolean): number {
+  if (!(needed > 0)) return reserve;
   const shortage = Math.max(0, Math.min(1, (needed - eaten) / needed));
   const { bodyReserveLoss, bodyReserveRecovery } = getMarketSettings();
-  const change = shortage < FULL_MONTH_SHORTAGE ? bodyReserveRecovery : -shortage * bodyReserveLoss;
-  burg.bodyReserve = rn(Math.max(0, Math.min(1, (burg.bodyReserve ?? 1) + change)), 4);
+  if (shortage >= FULL_MONTH_SHORTAGE)
+    return rn(Math.max(dearth ? HUNGER_RESERVE_FLOOR : Math.min(0, reserve), reserve - shortage * bodyReserveLoss), 4);
+  return rn(reserve < 0 ? Math.min(0, reserve + bodyReserveLoss) : Math.min(1, reserve + bodyReserveRecovery), 4);
+}
+
+/** Whether the market's staple costs more than a wage bears (`landPoorBearablePrice` times the usual price). */
+export function isDearth(price: number, usualPrice: number): boolean {
+  return usualPrice > 0 && price > usualPrice * getMarketSettings().landPoorBearablePrice;
+}
+
+/** Settles one month of the town's staple: what its people needed and what they got, lodgers left out. */
+export function settleBodyReserve(burg: Burg, needed: number, eaten: number, dearth: boolean): void {
+  if (needed > 0) burg.bodyReserve = getBodyReserveAfterMonth(burg.bodyReserve ?? 1, needed, eaten, dearth);
 }
 
 /**

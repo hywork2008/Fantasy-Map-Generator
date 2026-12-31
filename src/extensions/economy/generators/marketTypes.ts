@@ -557,6 +557,10 @@ export interface FoodLedger {
     ruralFromHousehold: number;
     ruralFromMarket: number;
     ruralPaid: number;
+    /** What the parish clergy paid from their alms for country people who could not buy their grain. */
+    ruralAlms?: number;
+    /** Units the countryside went without for want of money, alms taken off (great-famine-mortality.md §4.2). */
+    ruralBudgetGap?: number;
     urbanNeed: number;
     urbanSupplied: number;
     urbanPaid: number;

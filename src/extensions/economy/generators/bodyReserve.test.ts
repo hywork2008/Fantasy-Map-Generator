@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Burg } from "@/extensions/hostTypes";
 import { getTownWorkCapacity, settleBodyReserve } from "./bodyReserve";
 
-const reserveAfter = (months: number, eatenShare: number, bodyReserve?: number): number => {
+const reserveAfter = (months: number, eatenShare: number, bodyReserve?: number, dearth = true): number => {
   const burg = { i: 1, bodyReserve } as Burg;
-  for (let month = 0; month < months; month++) settleBodyReserve(burg, 10, 10 * eatenShare);
+  for (let month = 0; month < months; month++) settleBodyReserve(burg, 10, 10 * eatenShare, dearth);
   return burg.bodyReserve!;
 };
 
@@ -20,6 +20,19 @@ describe("body reserve", () => {
     expect(reserveAfter(2, 0)).toBe(0);
     expect(reserveAfter(2, 1, 0)).toBeCloseTo(0.3, 6);
     expect(reserveAfter(7, 1, 0)).toBe(1);
+  });
+
+  it("counts the hunger that goes on once it is spent, and makes that good a month for a month", () => {
+    expect(reserveAfter(5, 0)).toBeCloseTo(-1.5, 6);
+    expect(reserveAfter(24, 0)).toBe(-2.5);
+    expect(reserveAfter(3, 1, -1.5)).toBe(0);
+    expect(reserveAfter(4, 1, -1.5)).toBeCloseTo(0.15, 6);
+  });
+
+  it("stops at a spent reserve where the bread is not dear", () => {
+    expect(reserveAfter(24, 0, undefined, false)).toBe(0);
+    expect(reserveAfter(3, 0.5, -1, false)).toBe(-1);
+    expect(reserveAfter(1, 1, -1, false)).toBeCloseTo(-0.5, 6);
   });
 
   it("takes nothing from the work of a fed and warm town, and some from a hungry or cold one", () => {

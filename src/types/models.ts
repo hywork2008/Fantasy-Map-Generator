@@ -466,7 +466,7 @@ export interface Burg {
    */
   foodSecurity?: number;
   /**
-   * How well fed the town's people have been, from 0 (starved) to 1 (strong). Economy lowers it in a month short of
+   * How well fed the town's people have been, from 1 (strong) to 0 (the reserve is spent) and on to -2.5 (hungerDeaths.ts, where people die of hunger). Economy lowers it in a month short of
    * food and lets it recover in a full one; host demography multiplies the deaths of cold, bad water and childhood
    * by up to `weaknessDeathMultiple`. Missing on old saves, new towns and Economy-off maps: treat as 1.
    * docs/plan/living-shortfall-penalties.md §3.4.

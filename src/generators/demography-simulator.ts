@@ -15,6 +15,7 @@ import {
 import { replacementAwareBirths } from "./demographyBirths";
 import { getSanitationDemographicMultipliers } from "./frontierGovernance";
 import { flushFuneralDemand, processFuneralDeaths } from "./funeralRites";
+import { getHungerDeathRate, getHungerWeakness, getRuralHungerProvider } from "./hungerDeaths";
 import { applyWoundedReturn, isManpowerSimEnabled, scaleLandMilitary } from "./manpower";
 import { recordDeaths } from "./populationLossTracker";
 import { type RuralVitalReason, ruralVitalObserver } from "./ruralVitalObserver";
@@ -52,19 +53,6 @@ const EPIDEMIC_RATE_SCALE = 0.12;
  * docs/plan/economy-coupling-audit.md L3.
  */
 const FOOD_SECURE_THRESHOLD = 1;
-/**
- * Burg.foodSecurity at/above this carries no ledger-driven famine mortality — births may
- * already have been cut. Economy keeps foodSecurity in this band until two consecutive
- * severe-deficit quarters, so a single empty month cannot erase a city.
- * Keep in lockstep with URBAN_FOOD_FAMINE_DEATH_BAND in foodLedgerConsumption.ts.
- */
-const FOOD_FAMINE_DEATH_THRESHOLD = 0.85;
-/**
- * Slower ramp than epidemic (0.12 at waterSecurity 0). Full collapse (foodSecurity 0)
- * costs ~8%/year, so a megacity cut off from imports shrinks over several years rather
- * than vanishing after one bad harvest.
- */
-const FAMINE_RATE_SCALE = 0.08;
 /**
  * Cold kills a town's elders at the yearly rate `coldElderDeathRate` (market settings) at `Burg.coldExposure` 1 (no
  * heating in a month averaging 0 °C or colder), for as long as the exposure lasts. Children die at half that rate and
@@ -121,6 +109,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
   const demographicChildMortalityRate = mapSetting("demographicChildMortalityRate");
   const baseGrowthRate = demographicBirthRate;
   const { coldElderDeathRate, weaknessDeathMultiple } = getMarketSettings();
+  const ruralHunger = getRuralHungerProvider();
   const populationRate = worldContext.populationRate || 1;
   /** Batch natural/famine/epidemic point losses per state, convert once to people. */
   const naturalPts = new Map<number, number>();
@@ -179,7 +168,25 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     observeRural("age", elderDeaths);
     observeRural("childhood", childDeaths);
 
-    children = Math.max(0, children - childrenToAdults - childDeaths);
+    // The hungry, as in the towns below: more of the usual deaths of children, and deaths of long hunger
+    // (docs/plan/great-famine-mortality.md §4.3). Cold and bad water are not counted in the countryside.
+    let weakness = 0;
+    let hungerRate = 0;
+    for (const group of ruralHunger?.(i) ?? []) {
+      weakness += group.share * getHungerWeakness(group.bodyReserve);
+      hungerRate += group.share * getHungerDeathRate(group.bodyReserve);
+    }
+    const weakChildDeaths = Math.min(
+      children - childDeaths,
+      childDeaths * Math.max(0, weaknessDeathMultiple - 1) * weakness
+    );
+    if (weakChildDeaths > 0) {
+      addLoss(epidemicPts, stateId, weakChildDeaths);
+      processFuneralDeaths(i, weakChildDeaths * populationRate);
+      observeRural("childhoodWeak", weakChildDeaths);
+    }
+
+    children = Math.max(0, children - childrenToAdults - childDeaths - Math.max(0, weakChildDeaths));
     maleAdults = Math.max(0, maleAdults + childrenToAdults / 2 - adultsToEldersMale);
     femaleAdults = Math.max(0, femaleAdults + childrenToAdults / 2 - adultsToEldersFemale);
     elders = Math.max(0, elders + adultsToEldersMale + adultsToEldersFemale - elderDeaths);
@@ -254,6 +261,18 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       }
     }
 
+    if (hungerRate > 0) {
+      const dead = Math.min(0.99, hungerRate * deltaYears);
+      const hungerDeaths = (children + maleAdults + femaleAdults + elders) * dead;
+      children *= 1 - dead;
+      maleAdults *= 1 - dead;
+      femaleAdults *= 1 - dead;
+      elders *= 1 - dead;
+      addLoss(faminePts, stateId, hungerDeaths);
+      processFuneralDeaths(i, hungerDeaths * populationRate);
+      observeRural("hunger", hungerDeaths);
+    }
+
     const newPop = children + maleAdults + femaleAdults + elders;
 
     pack.cells.children[i] = children;
@@ -303,8 +322,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
 
     // The hungry die more of what kills anyway: a multiple of the usual deaths, not deaths added to them
     // (docs/plan/living-shortfall-penalties.md §3.4). Economy writes bodyReserve monthly; unset is strong.
-    const bodyReserve = typeof burg.bodyReserve === "number" ? Math.max(0, Math.min(1, burg.bodyReserve)) : 1;
-    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * (1 - bodyReserve);
+    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * getHungerWeakness(burg.bodyReserve);
     // Kept out of the natural deaths below, which births make up for.
     const weakChildDeaths = Math.max(0, Math.min(children - childDeaths, childDeaths * (weakness - 1)));
     if (weakChildDeaths > 0) {
@@ -371,13 +389,11 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       observeVital("crowding", before - (children + maleAdults + femaleAdults + elders));
     }
 
-    // Ledger-driven famine: independent of carrying-capacity starvation above. Economy
-    // only writes foodSecurity below FOOD_FAMINE_DEATH_THRESHOLD after two consecutive
-    // severe-deficit quarters, so a single empty month cannot erase a city. Rural cells
-    // are fed through subsistenceCapacity and are intentionally excluded.
-    if (foodSecurity < FOOD_FAMINE_DEATH_THRESHOLD) {
-      const pressure = (FOOD_FAMINE_DEATH_THRESHOLD - foodSecurity) / FOOD_FAMINE_DEATH_THRESHOLD;
-      const famineRate = Math.min(0.99, pressure * pressure * deltaYears * FAMINE_RATE_SCALE);
+    // Long hunger: independent of carrying-capacity starvation above. The body reserve must be spent first, so a
+    // single empty month cannot erase a city (docs/plan/great-famine-mortality.md §4.4).
+    const townHungerRate = getHungerDeathRate(burg.bodyReserve);
+    if (townHungerRate > 0) {
+      const famineRate = Math.min(0.99, townHungerRate * deltaYears);
       const beforeFamine = children + maleAdults + femaleAdults + elders;
       children *= 1 - famineRate;
       maleAdults *= 1 - famineRate;
@@ -392,7 +408,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
     }
 
     // Cold: a town that cannot buy or find its fuel loses its old and young first. Economy writes
-    // coldExposure monthly; rural households cut their own fuel and are excluded, like famine.
+    // coldExposure monthly; rural households cut their own fuel and are excluded.
     const coldExposure = typeof burg.coldExposure === "number" ? Math.max(0, Math.min(1, burg.coldExposure)) : 0;
     if (coldExposure > 0) {
       const elderRate = Math.min(0.99, coldExposure * coldElderDeathRate * weakness * deltaYears);

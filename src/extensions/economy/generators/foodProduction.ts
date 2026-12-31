@@ -1,4 +1,4 @@
-import { getSimulationMonth, getSimulationYear } from "@/extensions/economy/context/economyApi";
+import { getSimulationYear } from "@/extensions/economy/context/economyApi";
 import {
   getCropLaborCoverage,
   getCultivableArea,
@@ -10,6 +10,7 @@ import {
   getMarkets,
   getRuralFoodCapacity,
   getRuralHouseholdFoodStock,
+  getSimulationMonth,
   getWorldContext,
   setRuralHouseholdFoodStock
 } from "@/extensions/economy/economyContext";
@@ -21,6 +22,7 @@ import { getBrewersGrains } from "./brewedDrinks";
 import { getMainStapleGood } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { getFarmLarderTarget } from "./farmLarder";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { resolveFoodImportNetwork } from "./foodImportNetwork";
@@ -162,8 +164,6 @@ export function getStartHarvestBridge(
 }
 /** Days of a burg's own staple-food need kept on hand locally, independent of the Market pool. */
 export const BURG_TARGET_RESERVE_DAYS = 10;
-/** Rural households retain this many years of their own staple need before selling Grain. */
-export const RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS = 1;
 /**
  * Harvest the Market does not buy stays in the farmers' barns, up to this many years above the
  * reserve; the rest is fed to animals, brewed or lost (docs/plan/unsold-harvest-household-store.md).
@@ -347,15 +347,14 @@ export class FoodProductionModule {
     const populationRate = this.worldContext.populationRate ?? 1000;
     const ruralFoodCapacity = getRuralFoodCapacity();
     const stock = new Float32Array(cellCount);
+    const hasCrops = getGoods().some(good => good.crop);
+    const month = getSimulationMonth();
     const ruralNeedLots = getRuralNeedLots(getGrainRation());
     for (const cellId of cells.i) {
       if (cellId < 0 || cellId >= stock.length || cells.h[cellId] < 20) continue;
       const people = Math.max(0, cells.pop[cellId] ?? 0) * populationRate;
-      stock[cellId] =
-        people *
-        ruralNeedLots *
-        getRuralGrainDietShare(cells, cellId, ruralFoodCapacity) *
-        RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
+      const annualNeed = people * ruralNeedLots * getRuralGrainDietShare(cells, cellId, ruralFoodCapacity);
+      stock[cellId] = getFarmLarderTarget(hasCrops ? getCellHarvestWeights(cellId) : null, annualNeed, month);
     }
     setRuralHouseholdFoodStock(stock);
   }
@@ -408,8 +407,8 @@ export class FoodProductionModule {
     if (harvestProfiles) refreshAleHouseholdDemand();
     const startMonth = getSimulationMonth();
 
-    // A newly generated world gets one year of private rural provisions just
-    // like it gets its initial Market stock. Existing saves preserve this
+    // A newly generated world gets its private rural provisions, enough until the next harvest and the
+    // carry-over, just like it gets its initial Market stock. Existing saves preserve this
     // mutable stock; old saves without it are migrated once at this boundary.
     this.seedRuralHouseholdFoodStock(markets.every(market => !market.foodLedger));
 
@@ -812,7 +811,13 @@ export class FoodProductionModule {
           // Kept only for malformed legacy callers that have not gone through
           // the bootstrap migration. Normal maps always retain household stock.
         } else {
-          const householdTarget = ruralGrainEaters * ruralNeedLots * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
+          // This month's meals are eaten and its harvest is in: the larder is for the months after it.
+          const householdTarget = getFarmLarderTarget(
+            cropGoods.length ? getCellHarvestWeights(cellId) : null,
+            ruralGrainEaters * ruralNeedLots,
+            (months[months.length - 1] % 12) + 1,
+            harvestWeather.length === pack.cells.i.length ? harvestWeather[cellId] : 1
+          );
           const surplus = ruralHouseholdFoodStock[cellId] - householdTarget;
           if (surplus > 0) {
             const loss = (surplus * RURAL_HOUSEHOLD_SURPLUS_ANNUAL_LOSS * periodMonths) / 12;

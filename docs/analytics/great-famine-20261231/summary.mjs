@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 const [dir, seed, ...wanted] = process.argv.slice(2);
 const TOWN_REASONS = ["age", "childhood", "crowding", "hunger", "cold", "water", "childhoodWeak", "coldWeak", "waterWeak"];
-const RURAL_REASONS = ["age", "childhood", "crowding"];
+const RURAL_REASONS = ["age", "childhood", "crowding", "hunger", "childhoodWeak"];
 const fixed = (value, digits = 1) => (Number.isFinite(value) ? value.toFixed(digits) : "-");
 const pct = (part, whole, digits = 1) => `${fixed((part / whole) * 100, digits)}%`;
 const change = (value, base, digits = 1) => `${value >= base ? "+" : ""}${fixed((value / base - 1) * 100, digits)}%`;
@@ -24,7 +24,8 @@ const index = columns => Object.fromEntries(columns.map((column, i) => [column, 
 function digest(month, at) {
   const { town, cell, market } = at;
   const out = { month: month.month, harvest: month.harvest, queue: month.queue, reasons: {}, ruralReasons: {} };
-  const sum = (rows, i) => rows.reduce((total, row) => total + row[i], 0);
+  // A column an older run did not record counts as none.
+  const sum = (rows, i) => (i === undefined ? 0 : rows.reduce((total, row) => total + row[i], 0));
   out.town = sum(month.rows, town.people);
   out.townNeed = sum(month.rows, town.foodNeed);
   out.townEaten = sum(month.rows, town.foodEaten);

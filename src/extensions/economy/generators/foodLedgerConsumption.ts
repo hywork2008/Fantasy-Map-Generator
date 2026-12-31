@@ -14,7 +14,7 @@ import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
-import { settleBodyReserve } from "./bodyReserve";
+import { isDearth, settleBodyReserve } from "./bodyReserve";
 import { DAYS_PER_YEAR, dailyNeedPerPerson, getBurgDailyNeed } from "./burgFoodNeed";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
@@ -47,7 +47,8 @@ import { homeQuernShare } from "./quernRules";
 import { getTownRightOwner } from "./rightsOwnership";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { ruralFoodObserver } from "./ruralFoodObserver";
-import { debitRuralHouseholdWealth } from "./ruralHouseholdWealth";
+import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
+import { getLandPoorUnbought, openRuralReserves, type RuralReserveSettler } from "./ruralHunger";
 import { drawStapleCropFood } from "./stapleCropInventory";
 import { emptyFoodLedger, getStapleFoodGood } from "./stapleFood";
 import { setStock } from "./stockMoves";
@@ -59,12 +60,11 @@ const SEVERE_DEFICIT_THRESHOLD = 0.1;
 /**
  * Consecutive severe-deficit quarters before foodSecurity drops into the famine-death
  * band. One bad quarter only cuts births; two in a row can start killing.
- * Keep in lockstep with the 2-quarter gate described in economy-coupling-audit.md L3.
  */
 const SEVERE_DEFICIT_QUARTERS_BEFORE_DEATH = 2;
 /**
- * Host demography (`demography-simulator.ts` FOOD_FAMINE_DEATH_THRESHOLD) applies
- * famine deaths only below this foodSecurity. Keep the two constants in lockstep.
+ * Food security of a town at the edge of famine. Births and discontent read it; the deaths of hunger follow
+ * `Burg.bodyReserve` (hungerDeaths.ts, docs/plan/great-famine-mortality.md §4.4).
  */
 export const URBAN_FOOD_FAMINE_DEATH_BAND = 0.85;
 /** Months of demand kept back before the first full year of farmers' offers is known. */
@@ -375,52 +375,90 @@ function drawTemporaryLodgerMonthlyNeed(
 }
 
 /**
- * Rural residents consume their cell's aggregate household provisions first.
- * Only the part their larder cannot cover is drawn from the Market's common
- * food ledger, preserving that ledger as a fallback rather than a compulsory
- * intermediary for every farm family's harvest.
+ * Country families eat from their cell's larder first, the land-poor among them only as far as their wage buys it from
+ * their neighbours (ruralHunger.ts). What the larder lacks they buy from the market's granary at last month's price, as
+ * far as the granary and their purse go, shared alike by the cells that want it; the parish's `almsBudget` then buys for
+ * those still short. What nobody pays for is not eaten: it used to be supplied all the same, which hid the hunger of the
+ * poor (docs/plan/great-famine-mortality.md §4.2).
  */
 function drawRuralMonthlyNeed(
-  marketId: number,
+  market: Market,
   ledger: FoodLedger,
-  populationRate: number
-): { satisfied: number; needed: number; fromMarket: number } {
-  const worldContext = getWorldContext();
-  const { cells } = worldContext.pack;
+  populationRate: number,
+  reserves: RuralReserveSettler,
+  almsBudget: number
+): { satisfied: number; needed: number; fromMarket: number; paid: number; alms: number; budgetGap: number } {
+  const { cells } = getWorldContext().pack;
   const householdStock = getRuralHouseholdFoodStock();
   const marketCellColumn = getMarketCellColumn();
   const hasHouseholdStock = householdStock.length === cells.i.length;
   const ruralFoodCapacity = getRuralFoodCapacity();
-  let satisfied = 0;
-  let needed = 0;
-  let boughtFromMarket = 0;
   const ruralNeedLots = getRuralNeedLots(getGrainRation());
+  const staple = getStapleFoodGood();
+  const price = staple ? (market.goods[staple.i]?.price ?? 0) : 0;
+  const usual = ledger.staplePriceTerms?.base ?? staple?.value ?? 0;
+  const dearth = isDearth(price, usual);
+  const { landPoorFamilyShare } = getMarketSettings();
+  const unbought = landPoorFamilyShare * (price > 0 && usual > 0 ? getLandPoorUnbought(price / usual) : 0);
 
+  const meals: { cellId: number; need: number; fromHousehold: number; wanted: number }[] = [];
+  let needed = 0;
+  let wantedFromMarket = 0;
+  let fromHouseholds = 0;
   for (const cellId of cells.i) {
-    if (marketCellColumn[cellId] !== marketId || cells.h[cellId] < 20) continue;
+    if (marketCellColumn[cellId] !== market.i || cells.h[cellId] < 20) continue;
     // Grain only: fishing and herding households eat part of their own produce
     // (docs/plan/rural-food-labor-audit.md, problem A).
-    const monthlyNeed =
+    const need =
       (Math.max(0, cells.pop[cellId] ?? 0) *
         populationRate *
         ruralNeedLots *
         getRuralGrainDietShare(cells, cellId, ruralFoodCapacity)) /
       12;
-    needed += monthlyNeed;
-
-    const hasCellHouseholdStock = hasHouseholdStock && cellId >= 0 && cellId < householdStock.length;
-    const fromHousehold = hasCellHouseholdStock ? Math.min(Math.max(0, householdStock[cellId] ?? 0), monthlyNeed) : 0;
-    if (hasCellHouseholdStock) householdStock[cellId] = rn(Math.max(0, householdStock[cellId] - fromHousehold), 2);
-    const fromMarket = drawFromLedgerFifo(ledger, monthlyNeed - fromHousehold);
-    satisfied += fromHousehold + fromMarket;
-    boughtFromMarket += fromMarket;
-    ruralFoodObserver?.({ cellId, marketId, needed: monthlyNeed, fromHousehold, fromMarket });
+    const affordable = need * (1 - unbought);
+    const fromHousehold = hasHouseholdStock ? Math.min(Math.max(0, householdStock[cellId] ?? 0), affordable) : 0;
+    if (hasHouseholdStock) householdStock[cellId] = rn(Math.max(0, householdStock[cellId] - fromHousehold), 2);
+    const wanted = affordable - fromHousehold;
+    meals.push({ cellId, need, fromHousehold, wanted });
+    needed += need;
+    wantedFromMarket += wanted;
+    fromHouseholds += fromHousehold;
   }
 
+  const purse = getRuralHouseholdWealth(market);
+  const payable = price > 0 ? purse / price : wantedFromMarket;
+  const bought = drawFromLedgerFifo(ledger, Math.min(wantedFromMarket, payable));
+  const paid = debitRuralHouseholdWealth(market, rn(bought * price, 2), "food.ruralRetail");
+  const stillShort = Math.max(0, needed - fromHouseholds - bought);
+  const almsUnits = price > 0 ? drawFromLedgerFifo(ledger, Math.min(stillShort, almsBudget / price)) : 0;
+  const alms = spendParishAlms(market, rn(almsUnits * price, 2));
+
+  const boughtShare = wantedFromMarket > 0 ? bought / wantedFromMarket : 0;
+  const almsShare = stillShort > 0 ? almsUnits / stillShort : 0;
+  for (const { cellId, need, fromHousehold, wanted } of meals) {
+    const eaten = fromHousehold + wanted * boughtShare;
+    const given = (need - eaten) * almsShare;
+    reserves(cellId, need, eaten, given, dearth);
+    ruralFoodObserver?.({
+      cellId,
+      marketId: market.i,
+      needed: need,
+      fromHousehold,
+      fromMarket: eaten - fromHousehold + given,
+      alms: given
+    });
+  }
   return {
-    satisfied: rn(satisfied, 2),
+    satisfied: rn(Math.min(needed, fromHouseholds + bought + almsUnits), 2),
     needed: rn(needed, 2),
-    fromMarket: rn(boughtFromMarket, 2)
+    fromMarket: rn(bought + almsUnits, 2),
+    paid,
+    alms,
+    // Short for want of money: the bread the land-poor could not earn, and what the purse did not reach.
+    budgetGap: rn(
+      Math.max(0, needed * unbought + wantedFromMarket - Math.min(wantedFromMarket, payable) - almsUnits),
+      2
+    )
   };
 }
 
@@ -496,6 +534,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
   const temporaryLodgersByBurg = getTemporaryLodgerPopulationPointsByBurg();
   const stapleFoodGood = getStapleFoodGood();
   const isQuarterEnd = settlementMonth % 3 === 0;
+  const ruralReserves = openRuralReserves();
 
   for (const market of getMarkets()) {
     // A market founded between monthly cycles must settle its residents before production.
@@ -509,7 +548,18 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     const cropBreadShare = getCropBreadShare(ledger, getGoods());
     for (const burg of marketBurgs) topUpBurgFoodReserve(burg, ledger, populationRate, urbanization);
 
-    const ruralSettlement = drawRuralMonthlyNeed(market.i, ledger, populationRate);
+    rollParishAlms(market, settlementMonth);
+    // Town and country share the parish's alms by what each could not pay for last month.
+    const lastMonth = ledger.monthlyConsumption;
+    const ruralGap = lastMonth?.ruralBudgetGap ?? 0;
+    const allGaps = ruralGap + (lastMonth?.urbanBudgetGap ?? 0);
+    const ruralSettlement = drawRuralMonthlyNeed(
+      market,
+      ledger,
+      populationRate,
+      ruralReserves.settle,
+      allGaps > 0 ? (getParishAlms(market) * ruralGap) / allGaps : 0
+    );
     ledger.ruralMarketDraw = rn((ledger.ruralMarketDraw ?? 0) * (11 / 12) + ruralSettlement.fromMarket, 2);
     const ruralMonthlyNeed = ruralSettlement.needed;
     const ruralDrawn = ruralSettlement.satisfied;
@@ -531,7 +581,9 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       ruralSupplied: ruralDrawn,
       ruralFromHousehold: rn(ruralDrawn - ruralSettlement.fromMarket, 2),
       ruralFromMarket: ruralSettlement.fromMarket,
-      ruralPaid: 0,
+      ruralPaid: ruralSettlement.paid,
+      ruralAlms: ruralSettlement.alms,
+      ruralBudgetGap: ruralSettlement.budgetGap,
       urbanNeed: 0,
       urbanSupplied: 0,
       urbanPaid: 0,
@@ -555,7 +607,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
 
     settleFlourPrice(market, retailPrice);
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
-    rollParishAlms(market, settlementMonth);
+    const dearth = isDearth(retailPrice, ledger.staplePriceTerms?.base ?? stapleFoodGood?.value ?? 0);
     let almsLeft = getParishAlms(market);
     /** Each town's need this quarter, its lodgers' included, and what it got (§10.11). */
     ledger.townFoodThisQuarter ??= {};
@@ -638,20 +690,14 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
         needed: soFar.needed + needed + flourEaten + temporaryDraw.needed,
         satisfied: soFar.satisfied + satisfied + flourEaten + temporaryDraw.satisfied
       };
-      settleBodyReserve(burg, needed + flourEaten, satisfied + flourEaten);
+      settleBodyReserve(burg, needed + flourEaten, satisfied + flourEaten, dearth);
       observation.lodgerNeed += temporaryDraw.needed;
       observation.lodgerSupplied += temporaryDraw.satisfied;
       observation.lodgerPaid += lodgerPaid;
     }
-    // Farm families whose own larder ran out buy the rest from the market, as far as their purse
-    // allows (docs/plan/initial-wealth-calibration.md §5.2). What they cannot pay is still supplied,
-    // as before; only the paid part reaches the market and repays its farmgate debt.
-    observation.ruralPaid = debitRuralHouseholdWealth(
-      market,
-      rn(ruralSettlement.fromMarket * retailPrice, 2),
-      "food.ruralRetail"
-    );
-    urbanRevenue += observation.ruralPaid;
+    // What the farm families and the parish paid for theirs reaches the market with the towns' money and repays its
+    // farmgate debt.
+    urbanRevenue += observation.ruralPaid + observation.ruralAlms;
     const flourRevenue = rn(flourSale?.revenue ?? 0, 2);
     observation.urbanPaid += flourRevenue;
     ledger.monthlyConsumption = {
@@ -716,6 +762,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       syncStapleCropMarketRows(market, marketGood.price, stapleFoodGood.value);
     }
   }
+  ruralReserves.close();
 }
 
 /**

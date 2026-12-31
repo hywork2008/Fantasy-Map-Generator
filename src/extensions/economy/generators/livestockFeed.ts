@@ -19,8 +19,8 @@ import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
+import { getFarmLarderTarget } from "./farmLarder";
 import { getRuralNeedLots } from "./foodConstants";
-import { RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS } from "./foodProduction";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { type Good, isGoodEnabled } from "./goods-generator";
 import { recordAnnualCellStoreFlow } from "./goodsAnnualBalance";
@@ -52,6 +52,7 @@ import { observeMarketGoodMoney } from "./marketGoodMoney";
 import { getRawGoodTargetPrice } from "./marketPricing";
 import type { Market } from "./marketTypes";
 import { settlePayables } from "./payables";
+import { getCellHarvestWeights } from "./production-utils";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
 import { drawTradeableStapleCrop, getTradeableStapleCropUnits } from "./stapleCropInventory";
 import { getStapleFoodGood } from "./stapleFood";
@@ -529,7 +530,7 @@ function feedGrain(market: Market, entries: { cell: number; kg: number }[], budg
 
 /**
  * The farms' own grain first, as manor stock ate grain in the sheaf in winter (Morden): only what each cell holds
- * above a year's food for all its rural people (RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS), so no family goes short.
+ * above what all its rural people keep back (farmLarder.ts), so no family goes short.
  */
 function feedOwnGrain(
   table: Record<number, LivestockFeedLedger>,
@@ -543,8 +544,11 @@ function feedOwnGrain(
   const ruralNeedLots = getRuralNeedLots(getGrainRation());
   for (const entry of short) {
     if (!(entry.kg > 0) || entry.cell >= stock.length) continue;
-    const reserve =
-      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * ruralNeedLots * RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS;
+    const reserve = getFarmLarderTarget(
+      getCellHarvestWeights(entry.cell),
+      Math.max(0, cells.pop?.[entry.cell] ?? 0) * rate * ruralNeedLots,
+      livestockFeedMonth()
+    );
     const units = Math.min(Math.max(0, stock[entry.cell] - reserve), entry.kg / hayKgPerUnit);
     if (!(units > 0)) continue;
     stock[entry.cell] -= units;

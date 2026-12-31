@@ -130,7 +130,7 @@ describe("simulateDemographics cold mortality", () => {
     const burg = worldContext.pack.burgs[1]!;
     burg.foodSecurity = 0.4;
     burg.waterSecurity = 10;
-    burg.bodyReserve = 0.5;
+    burg.bodyReserve = -2;
     setTestSettings({ demographicBirthRate: 0, demographicChildMortalityRate: 0.2 });
     worldContext.populationRate = 500;
     const seen: Record<string, number> = {};
@@ -146,10 +146,10 @@ describe("simulateDemographics cold mortality", () => {
     expect(seen.hunger).toBeGreaterThan(0);
     expect(seen.cold).toBeGreaterThan(0);
     expect(seen.water).toBeGreaterThan(0);
-    // Half starved, at the default 2 for a starved town: half as many again of each.
-    expect(seen.coldWeak).toBeCloseTo(seen.cold / 2, 6);
-    expect(seen.waterWeak).toBeCloseTo(seen.water / 2, 6);
-    expect(seen.childhoodWeak).toBeCloseTo(seen.childhood / 2, 6);
+    // The reserve is spent, at the default 2 for a starved town: as many again of each.
+    expect(seen.coldWeak).toBeCloseTo(seen.cold, 6);
+    expect(seen.waterWeak).toBeCloseTo(seen.water, 6);
+    expect(seen.childhoodWeak).toBeCloseTo(seen.childhood, 6);
     const { birth = 0, birthForgone: _forgone, ...deaths } = seen;
     const died = Object.values(deaths).reduce((sum, people) => sum + people, 0);
     expect(died - birth).toBeCloseTo((1000 - burg.population!) * 500 * (worldContext.urbanization || 1), 3);

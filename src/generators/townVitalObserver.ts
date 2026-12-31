@@ -4,7 +4,7 @@
  * together under "disease"; this keeps them apart without changing the save format.
  *
  * Reasons: `age` and `childhood` are the natural rates; `crowding` is the loss above the town's carrying capacity;
- * `hunger` is the famine loss from `Burg.foodSecurity`; `cold` from `Burg.coldExposure`; `water` from
+ * `hunger` is the loss of long hunger (`Burg.bodyReserve` below 0); `cold` from `Burg.coldExposure`; `water` from
  * `Burg.waterSecurity`. `childhoodWeak`, `coldWeak` and `waterWeak` are the further deaths among people weakened by
  * hunger (`Burg.bodyReserve`), left out of the reasons above. `birth` counts the children born and `birthForgone` those not born for want of food.
  */

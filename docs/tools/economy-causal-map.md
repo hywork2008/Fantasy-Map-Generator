@@ -176,6 +176,8 @@ flowchart LR
 | T9 | 町の主食の届き | 体の蓄え（`bodyReserve`）と、寒さ・水・子供の病気の死 | 届き↓で蓄え↓、死↑。収穫7割の年の後、町の年の死亡が+7〜9% | 不足から約2か月で増え、消えた後も半年ほど残る | [living-shortfall-p3](../analytics/living-shortfall-p3-20261230.md) |
 | T10 | 町の食料・薪・布の値段 | 財布の薄い町が買う肉と建材 | ↑で↓。先に取り置くため | 同じ月 | [living-shortfall-p4](../analytics/living-shortfall-p4-20261230.md) §4 |
 | T11 | 町の体の蓄え（`bodyReserve`）と寒さ | 町の工房の仕事と、大工・石工の賃金 → 町の家の財布 → 食料 | 蓄え↓・寒さ↑で↓（輪になる）。飢えきった町で仕事 −30%。町の入りの約3分の1にしか効かないので、輪は弱い | 同じ月 | [living-shortfall-p5](../analytics/living-shortfall-p5-20261231.md) |
+| T12 | 主食の値段（平年比） | 土地の足りない農家の食べる量 → 農村の体の蓄え（`ruralPoorBodyReserve`）→ 農村の子供の死と、長い飢えの死 | 1.3倍を超えると↑で食べる量↓、死↑。食べなかった分は農家の蓄えに残る。収穫7割の年の後、農村の年の死亡が+10%前後 | 弱さは半年ほど、飢え死には2年続いた後 | [great-famine-calibration](../analytics/great-famine-calibration-20261231.md) |
+| T13 | 農家の持ち越し（`farmGrainCarryoverMonths`、既定3） | 不作が続く時の農村の不足、市場に出る穀物、冬の餌に回す穀物 | ↓で、不足が早く深くなる。平年の3年目の差は2%以内 | 2回目の凶作の後 | [great-famine-calibration](../analytics/great-famine-calibration-20261231.md) |
 | T5 | 農村の畑と干し草の仕事 | 農家が作る布 | ↑で↓。糸と布は余った日だけ | 同じ月 | コード |
 
 ### 食べ物と、お金

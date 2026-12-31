@@ -36,6 +36,8 @@ let _cultivatedAreaFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _floweringForageAreaFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _ruralHouseholdFoodStockFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _ruralBodyReserveFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _ruralPoorBodyReserveFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _farmLaborRequiredFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
@@ -165,6 +167,28 @@ export function getRuralHouseholdFoodStock(): Float32Array<ArrayBufferLike> {
 export function setRuralHouseholdFoodStock(value: Float32Array<ArrayBufferLike>): void {
   setSliceFloat32Column("ruralHouseholdFoodStock", value, next => {
     _ruralHouseholdFoodStockFallback = next;
+  });
+}
+
+/** Body reserve of each cell's families with enough land (ruralHunger.ts); empty before the first month: all strong. */
+export function getRuralBodyReserve(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralBodyReserve", _ruralBodyReserveFallback);
+}
+
+export function setRuralBodyReserve(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralBodyReserve", value, next => {
+    _ruralBodyReserveFallback = next;
+  });
+}
+
+/** The same for its families with too little land. */
+export function getRuralPoorBodyReserve(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralPoorBodyReserve", _ruralPoorBodyReserveFallback);
+}
+
+export function setRuralPoorBodyReserve(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralPoorBodyReserve", value, next => {
+    _ruralPoorBodyReserveFallback = next;
   });
 }
 
@@ -556,6 +580,8 @@ registerContextFallbackReset(() => {
   _cultivatedAreaFallback = new Float32Array();
   _floweringForageAreaFallback = new Float32Array();
   _ruralHouseholdFoodStockFallback = new Float32Array();
+  _ruralBodyReserveFallback = new Float32Array();
+  _ruralPoorBodyReserveFallback = new Float32Array();
   _farmLaborRequiredFallback = new Float32Array();
   _migratableAdultsFallback = new Float32Array();
   _ruralReleasePressureFallback = new Float32Array();

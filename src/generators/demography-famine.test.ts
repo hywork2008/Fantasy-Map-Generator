@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { worldContext } from "@/context/worldContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { setTestSettings } from "@/test-support/settings";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
+import { registerRuralHungerProvider, unregisterRuralHungerProvider } from "./hungerDeaths";
 import { getDeathsByState, resetPopulationLossTracker } from "./populationLossTracker";
+import { setRuralVitalObserver } from "./ruralVitalObserver";
 
 /**
- * Ledger-driven famine mortality/fertility from burg.foodSecurity — independent of
- * roomForGrowth / carrying-capacity starvation. Design: docs/plan/economy-coupling-audit.md L3.
+ * Deaths of long hunger from burg.bodyReserve below 0 and births cut by burg.foodSecurity — independent of
+ * roomForGrowth / carrying-capacity starvation. Design: docs/plan/great-famine-mortality.md §4.4.
  */
 function baseBurgDemographics() {
   return {
@@ -21,7 +24,7 @@ function baseBurgDemographics() {
   };
 }
 
-function makeWorld(foodSecurity: number | undefined): PackedGraph {
+function makeWorld(foodSecurity: number | undefined, bodyReserve?: number): PackedGraph {
   return {
     cells: {
       i: [],
@@ -49,6 +52,7 @@ function makeWorld(foodSecurity: number | undefined): PackedGraph {
         group: "town",
         state: 1,
         foodSecurity,
+        bodyReserve,
         demographics: baseBurgDemographics()
       }
     ],
@@ -84,21 +88,21 @@ describe("simulateDemographics food-security famine", () => {
     expect(worldContext.pack.burgs[1]!.population).toBeCloseTo(beforeFed, 5);
   });
 
-  it("does not record famine deaths when foodSecurity is at the famine-death band", () => {
-    worldContext.pack = makeWorld(0.85);
+  it("does not record famine deaths until the body reserve has been spent for a while", () => {
+    worldContext.pack = makeWorld(0.6, -0.7);
     simulateDemographics(1);
     expect(getDeathsByState("day").get(1)?.famine ?? 0).toBe(0);
   });
 
-  it("reduces population as foodSecurity drops below the famine-death band, worse famine costing more", () => {
-    worldContext.pack = makeWorld(0.6);
+  it("kills more the longer hunger goes on after the reserve is spent", () => {
+    worldContext.pack = makeWorld(0.6, -2);
     const beforeModerate = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
     const afterModerate = worldContext.pack.burgs[1]!.population!;
     expect(afterModerate).toBeLessThan(beforeModerate);
     const moderateLoss = beforeModerate - afterModerate;
 
-    worldContext.pack = makeWorld(0);
+    worldContext.pack = makeWorld(0, -3);
     const beforeCollapsed = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
     const afterCollapsed = worldContext.pack.burgs[1]!.population!;
@@ -108,7 +112,7 @@ describe("simulateDemographics food-security famine", () => {
   });
 
   it("records the loss under the 'famine' cause, not 'disease'", () => {
-    worldContext.pack = makeWorld(0);
+    worldContext.pack = makeWorld(0, -3);
     simulateDemographics(1);
 
     const totals = getDeathsByState("day").get(1);
@@ -118,7 +122,7 @@ describe("simulateDemographics food-security famine", () => {
 
   it("applies regardless of housing headroom — a well-housed, growing town still loses residents", () => {
     setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
-    worldContext.pack = makeWorld(0);
+    worldContext.pack = makeWorld(0, -3);
     const before = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
     expect(worldContext.pack.burgs[1]!.population).toBeLessThan(before);
@@ -147,7 +151,7 @@ describe("simulateDemographics food-security famine", () => {
     for (let year = 0; year < 5; year++) simulateDemographics(1);
     const fedAfter = worldContext.pack.burgs[1]!.population!;
 
-    worldContext.pack = makeWorld(0);
+    worldContext.pack = makeWorld(0, -3);
     resetPopulationLossTracker();
     const cutOffStart = worldContext.pack.burgs[1]!.population!;
     for (let year = 0; year < 5; year++) simulateDemographics(1);
@@ -156,5 +160,50 @@ describe("simulateDemographics food-security famine", () => {
     expect(fedAfter).toBeGreaterThan(fedStart);
     expect(cutOffAfter).toBeLessThan(cutOffStart);
     expect(cutOffAfter).toBeLessThan(cutOffStart * 0.75);
+  });
+
+  it("kills the hungry of the countryside by group, and none without a provider", () => {
+    const makeCell = () =>
+      ({
+        ...makeWorld(1),
+        cells: {
+          i: [0],
+          pop: [100],
+          children: [40],
+          maleAdults: [25],
+          femaleAdults: [25],
+          elders: [10],
+          capacity: [1000],
+          state: [1],
+          h: [25],
+          s: [1],
+          r: [0],
+          c: [[]]
+        }
+      }) as unknown as PackedGraph;
+    const left = () => {
+      worldContext.pack = makeCell();
+      simulateDemographics(1 / 12);
+      return worldContext.pack.cells.pop[0];
+    };
+    const fed = left();
+    const provider = () => [
+      { share: 0.5, bodyReserve: 1 },
+      { share: 0.5, bodyReserve: -3 }
+    ];
+    registerRuralHungerProvider(provider);
+    const seen: Record<string, number> = {};
+    setRuralVitalObserver((_cell, reason, people) => {
+      seen[reason] = (seen[reason] ?? 0) + people;
+    });
+    try {
+      // Half the people at the full yearly rate, for a month.
+      expect(left() / fed).toBeCloseTo(1 - (0.5 * getMarketSettings().hungerDeathRate) / 12, 6);
+      expect(seen.hunger).toBeCloseTo(fed - worldContext.pack.cells.pop[0], 6);
+    } finally {
+      unregisterRuralHungerProvider(provider);
+      setRuralVitalObserver(null);
+    }
+    expect(left()).toBe(fed);
   });
 });

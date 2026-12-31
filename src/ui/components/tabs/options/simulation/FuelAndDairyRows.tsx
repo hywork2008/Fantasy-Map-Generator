@@ -27,6 +27,7 @@ export const FuelAndDairyRows = () => (
     <MarketSliderRow setting="stateReserveYears" />
     <MarketSliderRow setting="townGrainDietShare" />
     <MarketSliderRow setting="stapleCarryoverMonths" />
+    <MarketSliderRow setting="farmGrainCarryoverMonths" />
     <MarketSliderRow setting="ruralGoodsStockMonths" />
   </>
 );

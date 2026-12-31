@@ -124,7 +124,13 @@
 | `homeWoolKeepMonths` | 取り置く月数 | `HOME_WOOL_KEEP_MONTHS`（前の定数） | 家が取り置く、家の羊毛の月の必要量（`woolNeedLots`）の月数。設定で、新しい地図での既定は6 |
 | `householdTextiles` | 持っている割合（毛布・衣服） | 持っている量、`h` | 町の家が持っている毛布と衣服が、要る数の何割か（町ごと、0〜1）。毎月の「届く割合」（買えた量 ÷ 月の必要量）と区別する |
 | `coldExposure` | 寒さ | — | 町の人がその月にどれだけ寒かったか（0〜1）。薪の不足・薄い毛布と衣服を合わせ、月の気温で重みを付ける |
-| `bodyReserve` | 体の蓄え、体力 | `n`、弱さの元 | 町の人がどれだけ食べてきたか（町ごと、0〜1）。足りない月に減り、足りた月に戻る。低いと、寒さ・悪い水・子供の病気の死が増える（`weaknessDeathMultiple`）。飢えそのものの死は `foodSecurity` による |
+| `bodyReserve` | 体の蓄え、体力 | `n`、弱さの元 | 町の人がどれだけ食べてきたか（町ごと、0〜1）。足りない月に減り、足りた月に戻る。低いと、寒さ・悪い水・子供の病気の死が増える（`weaknessDeathMultiple`）。尽きた後は0より下（-2.5まで）も数え、長い飢えの死を決める。農村は土地の足りる家（`ruralBodyReserve`）と足りない家（`ruralPoorBodyReserve`）で別に持つ |
+| `hungerDeathRate` | 長い飢えの死亡 | 飢え死に、`FAMINE_RATE_SCALE`（前の定数） | 飢えが一番深い時に1年で死ぬ割合。飢えが招く病気を含む。設定で、既定は0.65 |
+| `hungerDeathStartMonths` | 飢えて死に始めるまでの月数 | 死が始まる線 | 体の蓄えが尽きた後、食べられない月がさらに何か月続くと死に始めるか。設定で、既定は2.5 |
+| `landPoorFamilyShare` | 土地の足りない農家 | 貧しい農家、小作人の半分 | 自分の土地だけでは食べていけない農家の割合。先に飢える。設定で、既定は0.5 |
+| `landPoorBoughtShare` | 買うパンの割合 | — | 土地の足りない農家が、働いて得るパンの割合。設定で、既定は0.6 |
+| `landPoorBearablePrice` | 耐えられる値段 | 穀物の高い時（`isDearth()`） | 穀物の値段が平年の何倍まで、賃金でパンを買えるか。長い飢えが数えられるのも、これを超えた時だけ。設定で、既定は1.3 |
+| `farmGrainCarryoverMonths` | 農家の穀物の持ち越し | 農家の蓄え、`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`（前の定数） | 新しい収穫が入る時に農家に残す食べ物の月数。市場の持ち越し（`stapleCarryoverMonths`）と区別する。設定で、既定は3 |
 | `getTownWorkCapacity()` | できる仕事 | 働き手への効き | 弱ったり寒かったりする町の職人と大工が、普段の何割の仕事をできるか（1〜0）。人数ではない |
 | `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |
 

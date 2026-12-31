@@ -512,6 +512,20 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   weaknessDeathMultiple: number(2, 1, 8, 0.25),
   /**
+   * Share of the people a year who die at the deepest hunger, five months without food after their reserve was spent; less
+   * in proportion to a shorter hunger past `hungerDeathStartMonths` (hungerDeaths.ts). It covers the illness hunger
+   * brings. Set by the great famine of 1315-17 (docs/plan/great-famine-mortality.md §4.4).
+   */
+  hungerDeathRate: number(0.65, 0, 5, 0.05),
+  /** Months without food after the reserve is spent before anyone dies of hunger. Set so that one harvest of 70% adds 3.5-14% to a year's deaths (great-famine-mortality.md §4.4). */
+  hungerDeathStartMonths: number(2.5, 0, 5, 0.25),
+  /** Share of a cell's families with too little land to feed them: about half around 1300 (Titow 1969, great-famine-mortality.md §4.2). */
+  landPoorFamilyShare: number(0.5, 0, 1, 0.05),
+  /** Share of their bread these families work or pay for. Model value: they held from nothing to just short of enough land, half of it on average or somewhat less (great-famine-mortality.md §4.2). */
+  landPoorBoughtShare: number(0.6, 0, 1, 0.05),
+  /** Staple price, over the usual one, up to which their wage buys that bread, and past which there is a dearth: long hunger counts only then. Model value (great-famine-mortality.md §4.2). */
+  landPoorBearablePrice: number(1.3, 1, 5, 0.1),
+  /**
    * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
    * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
    * 1986). docs/plan/living-shortfall-penalties.md §3.5.
@@ -798,6 +812,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   stateReserveFloor: mode(STATE_RESERVE_FLOOR_MODES, "incomeOnly"),
   stateReserveYears: number(0.75, 0.25, 3, 0.25),
   stapleCarryoverMonths: number(1, 0, 6, 0.5),
+  /**
+   * Months of food farm families still hold when their new harvest comes in after a normal year; grain beyond it and the
+   * months to that harvest is sold. No source gives the amount (Campbell & Ó Gráda take it as negligible): 3 lets most
+   * families through one harvest of 70% and not through two (docs/plan/great-famine-mortality.md §4.1).
+   */
+  farmGrainCarryoverMonths: number(3, 0, 12, 0.5),
   /** Share of a town person's food taken as grain, ale not included (docs/plan/grain-ration-1300.md §3.1). */
   townGrainDietShare: number(0.75, 0.6, 0.8, 0.05),
   stapleSeasonalRisePerMonth: number(0.025, 0, 0.06, 0.005),
