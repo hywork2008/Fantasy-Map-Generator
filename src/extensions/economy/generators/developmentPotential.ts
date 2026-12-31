@@ -60,6 +60,7 @@ import {
   setIrrigationSalinity,
   setIrrigationWaterStress,
   setMigratableAdults,
+  setMilkingMonthlyWorkDays,
   setRestDayHayDays,
   setRiverResidualFlow,
   setRuralFoodCapacity,
@@ -411,6 +412,7 @@ export class DevelopmentPotentialModule {
     setHusbandryWorkers(new Float32Array());
     setHouseholdTextileWorkers(new Float32Array());
     setRuralOffFieldWorkDays(new Float32Array());
+    setMilkingMonthlyWorkDays(new Float32Array());
     setHusbandryRequiredWorkers(new Float32Array());
     setSettlementDevelopmentPotential(new Float32Array());
     clearAnnualGateYear(ANNUAL_GATE.settlementDevelopment);
@@ -559,6 +561,7 @@ export class DevelopmentPotentialModule {
     setViticultureRequiredWorkers(occupations.viticultureRequiredWorkers);
     setHusbandryWorkers(occupations.husbandryWorkers);
     setHusbandryMonthlyWorkDays(occupations.husbandryMonthlyWorkDays);
+    setMilkingMonthlyWorkDays(occupations.milkingMonthlyWorkDays ?? new Float32Array());
     setTownHarvestHelperDays(occupations.townHarvestHelperDays ?? new Float32Array());
     setHayCatchUpDays(occupations.hayCatchUpDays ?? new Float32Array());
     setRestDayHayDays(occupations.restDayHayDays ?? new Float32Array());

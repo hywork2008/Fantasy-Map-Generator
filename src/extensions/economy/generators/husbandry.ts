@@ -39,6 +39,7 @@ import {
   getHusbandryRequiredWorkers,
   getHusbandryWorkers,
   getMarketCellColumn,
+  getMilkingMonthlyWorkDays,
   getOrCreateFaunaStockTable,
   getSimulationContext,
   getWorldContext,
@@ -722,10 +723,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
       winteredHay && herd && good && isGoodEnabled(good) ? Math.max(careHeads, grazedCapacityOf(good)) : careHeads;
     hayFeedNeedKg += winteredHeads * (feedBySpecies[name] ?? 0);
     workersNoDogs += careHeads / profile.baselineHeadsPerHerder;
-    milkingDays +=
-      Math.max(0, herd?.breeding ?? 0) *
-      LACTATING_SHARE_OF_BREEDING_COHORT *
-      (MILKING_DAYS_PER_LACTATING_FEMALE[name] ?? 0);
+    milkingDays += getAnnualMilkingDays(name, herd?.breeding ?? 0);
     weightedValue += careHeads * (goodsByName.get(name)?.value ?? 0);
     perGoodDemand.push({ careHeads, profile });
   }
@@ -799,6 +797,7 @@ export function calculateHusbandryDemand(world: Readonly<WorldContext>, cellId: 
     hayMonthlyLaborWeights: hayPlan.harvestWeights,
     careWorkers,
     milkingWorkers,
+    milkingMonthlyLaborWeights: MILKING_MONTHLY_WEIGHTS,
     value: weightedValue / totalCareHeads,
     monthlyLaborWeights: normalizeMonthlyWeights(weightedMonthlyLabor)
   };
@@ -836,6 +835,28 @@ export function getHusbandryCareFactor(cellId: number): number {
   if (!calendar.length || calendar.length !== world.pack.cells.i.length * 12) return getHusbandryWorkerFactor(cellId);
   const labor = getHusbandryLaborBudget(cellId, livestockFeedMonth() - 1, calculateHusbandryDemand(world, cellId));
   return labor.careRequiredDays > 0 ? Math.min(1, labor.careDays / labor.careRequiredDays) : 0;
+}
+
+/**
+ * Share of the herd's milking that was done this period. Milking takes the hands the herding and the hay leave
+ * (docs/analytics/rural-slack-20270101.md §13), so a month short of hands loses milk, not the winter's feed.
+ */
+export function getMilkingFactor(cellId: number): number {
+  const calendar = getMilkingMonthlyWorkDays();
+  const month = livestockFeedMonth() - 1;
+  // Without the column (a world saved before it was kept) the milking counts as done.
+  if (!calendar.length || calendar.length !== getHusbandryMonthlyWorkDays().length) return 1;
+  const stock = getOrCreateFaunaStockTable();
+  const annualDays = Object.keys(MILKING_DAYS_PER_LACTATING_FEMALE).reduce(
+    (sum, name) => sum + getAnnualMilkingDays(name, stock?.[`${cellId}:${name}`]?.breeding ?? 0),
+    0
+  );
+  const requiredDays = annualDays * MILKING_MONTHLY_WEIGHTS[month];
+  return requiredDays > 0 ? Math.min(1, calendar[cellId * 12 + month] / requiredDays) : 1;
+}
+
+function getAnnualMilkingDays(name: string, breeding: number): number {
+  return Math.max(0, breeding) * LACTATING_SHARE_OF_BREEDING_COHORT * (MILKING_DAYS_PER_LACTATING_FEMALE[name] ?? 0);
 }
 
 /**

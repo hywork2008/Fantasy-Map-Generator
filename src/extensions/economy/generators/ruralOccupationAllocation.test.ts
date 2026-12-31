@@ -24,6 +24,7 @@ import {
   GAME_YIELD_PER_HUNTER_PER_MONTH,
   getFishingWorkerFactor,
   getHuntingGameOutput,
+  getSpareHelperDays,
   getUrbanHarvestHelpShare
 } from "./ruralOccupationAllocation";
 import { getViticultureWorkerFactor } from "./viticulture";
@@ -156,9 +157,12 @@ describe("ruralOccupationAllocation", () => {
     }
     // The hay the harvest month could not cut is carried to the next months' regrowth with the spare
     // adults (docs/plan/hay-catch-up.md); the legacy rule loses it.
-    // Care, milking included, has the first call on the days, so what is short is hay first.
-    const plannedDays = demand.requiredWorkers * WORKABLE_DAYS_PER_ADULT * demand.monthlyLaborWeights![6];
-    const missedHayDays = Math.min(hayDays, plannedDays - seasonal.husbandryMonthlyWorkDays[6]);
+    const missedHayDays = hayDays - (seasonal.husbandryMonthlyWorkDays[6] - careChildDays);
+    // Nobody is left to milk in the harvest, the children are reaping too; the other months of the lactation are milked in full.
+    const milkingDays = (demand.milkingWorkers! * WORKABLE_DAYS_PER_ADULT) / 8;
+    expect(seasonal.milkingMonthlyWorkDays![6]).toBe(0);
+    expect(seasonal.milkingMonthlyWorkDays![5]).toBeCloseTo(milkingDays, 4);
+    expect(seasonal.milkingMonthlyWorkDays![0]).toBe(0);
     const carried = Array.from(seasonal.hayCatchUpDays ?? []);
     expect(missedHayDays).toBeGreaterThan(0);
     expect(carried[7] + carried[8] + carried[9]).toBeCloseTo(missedHayDays, 3);
@@ -181,6 +185,14 @@ describe("ruralOccupationAllocation", () => {
   afterEach(() => {
     clearEconomyContext();
     simulationContext.extensions = {};
+  });
+
+  it("lends the milking only the children and elders the harvest does not take", () => {
+    const spare = { days: 40, harvestHelperDays: 80 };
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: -50 })).toBe(40);
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: 40 })).toBe(20);
+    expect(getSpareHelperDays({ ...spare, fieldShortageDays: 200 })).toBe(0);
+    expect(getSpareHelperDays({ days: 40, harvestHelperDays: 0, fieldShortageDays: 1 })).toBe(0);
   });
 
   it("reserves household textile work after farm work in every month and reduces migration surplus", () => {

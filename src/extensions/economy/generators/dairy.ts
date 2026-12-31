@@ -36,7 +36,7 @@ import {
   LACTATION_MONTHS
 } from "./dairyProductionPolicy";
 import { LITERS_PER_MILK_LOT } from "./foodLots";
-import { getHusbandryCareFactor } from "./husbandry";
+import { getHusbandryCareFactor, getMilkingFactor } from "./husbandry";
 import { getLeanMilkFactor, getLivestockFeedCoverage } from "./livestockFeedState";
 import { getSaltMilkFactor } from "./livestockSodium";
 
@@ -75,5 +75,6 @@ export function getMilkOutput(cellId: number): number {
       getSaltMilkFactor(cellId, species);
   }
   if (rawYield <= 0) return 0;
-  return rawYield * getHusbandryCareFactor(cellId) * getLivestockFeedCoverage(cellId) * getLeanMilkFactor(cellId);
+  const hands = Math.min(getHusbandryCareFactor(cellId), getMilkingFactor(cellId));
+  return rawYield * hands * getLivestockFeedCoverage(cellId) * getLeanMilkFactor(cellId);
 }

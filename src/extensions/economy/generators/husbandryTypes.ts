@@ -14,6 +14,7 @@ export interface HusbandryDemand {
   readonly careWorkers?: number;
   /** The milkers, in the same work years: adults' work, which children's herding does not cover. */
   readonly milkingWorkers?: number;
+  readonly milkingMonthlyLaborWeights?: readonly number[];
   /** Care-headcount-weighted average good.value, for the greedy allocator's value-ranking (§3.1). */
   readonly value: number;
   /** Normalized distribution of this cell's annual herding work, when the cell has a herd. */

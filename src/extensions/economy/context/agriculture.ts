@@ -81,6 +81,7 @@ let _viticultureWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Arra
 let _viticultureRequiredWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
 let _ruralOffFieldWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
+let _milkingMonthlyWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _householdTextileWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _villageMillerWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
@@ -445,6 +446,17 @@ export function setHouseholdTextileWorkers(value: Float32Array<ArrayBufferLike>)
   });
 }
 
+/** Milking days done, `cellId * 12 + month`, part of getHusbandryMonthlyWorkDays; empty in worlds saved before it. */
+export function getMilkingMonthlyWorkDays(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("milkingMonthlyWorkDays", _milkingMonthlyWorkDaysFallback);
+}
+
+export function setMilkingMonthlyWorkDays(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("milkingMonthlyWorkDays", value, next => {
+    _milkingMonthlyWorkDaysFallback = next;
+  });
+}
+
 /** Rural adults' days a year outside the field calendar, by cell; empty in worlds saved before it was kept. */
 export function getRuralOffFieldWorkDays(): Float32Array<ArrayBufferLike> {
   return getSliceFloat32Column("ruralOffFieldWorkDays", _ruralOffFieldWorkDaysFallback);
@@ -621,6 +633,7 @@ registerContextFallbackReset(() => {
   _hayCatchUpDaysFallback = new Float32Array();
   _restDayHayDaysFallback = new Float32Array();
   _ruralOffFieldWorkDaysFallback = new Float32Array();
+  _milkingMonthlyWorkDaysFallback = new Float32Array();
   _householdTextileWorkersFallback = new Float32Array();
   _villageMillerWorkersFallback = new Float32Array();
   _husbandryRequiredWorkersFallback = new Float32Array();
