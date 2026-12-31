@@ -4,7 +4,6 @@ import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { adoptedTree } from "@/city3d/adoption";
 import { TREE_ASSET_MANIFEST, type TreeAssetFile } from "./treeAssetManifest";
-import { createLandscapeTree } from "./trees";
 import { TREE_VARIANTS } from "./treeVariants";
 
 const MODELS = join(resolve(__dirname, "../../.."), "public/models/trees");

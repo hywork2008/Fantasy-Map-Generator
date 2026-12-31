@@ -42,13 +42,13 @@ CE meshless の `fort` 生成は、大きく **(A) 入力・地形・街道の�
 ```text
 vectorCityRequest(editorInput, choices)                         [editorCity.ts]
   └─ vectorInputFromEditor(editorInput)                         [editorInput.ts]
-       ├─ [1]  設定正規化・fort判定・城郭目標面積の算出          [editorInput.ts, settlementGroup.ts, wallShape.ts, fortCurtain.ts]
-       ├─ [2]  初期敷地・河川・外部街道の合成                    [editorInput.ts, input.ts, synthSite.ts, syntheticCrossings.ts]
-       └─ applyRelief(doc)                                      [editorInput.ts]
+       ├─ [1]  設定正規化・fort判定・城郭目標面積の算出          [editorSite/town.ts, editorSite/landNeeds.ts, settlementGroup.ts, wallShape.ts, fortCurtain.ts]
+       ├─ [2]  初期敷地・河川・外部街道の合成                    [editorSite/siteMaps.ts, siteInput/, synthSite.ts, syntheticCrossings.ts]
+       └─ applyRelief(doc)                                      [editorSite/buildSite.ts]
             ├─ [3]  要害設計図（StrongholdBlueprint）の決定      [strongholdBlueprint.ts]
             ├─ [4]  二層格子（軟質山塊）＋岩体（rock-mass）生成  [strongholdRelief.ts, relief.ts]
             └─ [5]  site.center移動・初期ドメイン縮小・山麓街道迂回・孤立道路整理
-                                                                [editorInput.ts, reliefRoutes.ts]
+                                                                [editorSite/buildSite.ts, reliefRoutes.ts]
 
   ※ [5]〜[12] の各所で地盤高を参照するたびに [6] の評価関数が走る:
        [6]  vectorTerrain(doc) / vectorGroundNow(doc)           [terrain.ts]
@@ -60,7 +60,7 @@ vectorCityRequest(editorInput, choices)                         [editorCity.ts]
 dispatchVectorGeneration(source, { kind: "city", ... })         [dispatch.ts]
   ├─ generateVectorSkeleton(source, settings)                   [pipeline.ts]
   │    ├─ [7]  城郭敷地の予約・段状の城（CastleTier）の計画      [castleSite.ts, castleTiers.ts, castleTierPlan.ts]
-  │    ├─ [8]  山麓ハブへの道路骨格（auto-road）接続             [pipeline.ts, routes.ts]
+  │    ├─ [8]  山麓ハブへの道路骨格（auto-road）接続             [skeletonSteps/roads.ts, routes.ts]
   │    └─ [9]  城郭建設・登城路探索・路盤土工・城門アプローチ・出丸配置・森林生成
   │         │                                                   [castle.ts, castleAscent.ts, castleWorks.ts, castleApproachGrading.ts, castleEarthworks.ts, castlePlan.ts, fortApproach.ts, castleOutposts.ts, forest.ts]
   │         ├─ buildForMode() ＋ ascentRoute()
@@ -87,7 +87,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [1] 設定正規化・`fort` 判定・城郭規模の算出
 
-- **場所**: `src/city-editor/generators/vector/generation/editorInput.ts`, `settlementGroup.ts`（`resolveVectorSettlementGroup`）, `wallShape.ts`, `fortCurtain.ts`
+- **場所**: `src/city-editor/generators/vector/generation/editorSite/town.ts`, `editorSite/landNeeds.ts`, `settlementGroup.ts`（`resolveVectorSettlementGroup`）, `wallShape.ts`, `fortCurtain.ts`
 - **処理内容**:
   - `resolveVectorSettlementGroup` と `vectorWallChoice`（`wall.settlement === "fort"`）で `fort` を確定する。
   - `garrison`（守備兵数）から城郭の目標面積 `fortPrecinctM2`（`fortTargetPrecinctArea`）と `castleRadiusMeters`（旧定数 `STRONGHOLD_CURTAIN_REACH` は削除済み）、`multiWard`（`supportsFortMultiWard`）の有無を算出する。
@@ -95,7 +95,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [2] 初期敷地・河川・外部街道の合成
 
-- **場所**: `src/city-editor/generators/vector/generation/editorInput.ts`, `input.ts`, `syntheticCrossings.ts`, `src/city-editor/generators/site/synthSite.ts`
+- **場所**: `src/city-editor/generators/vector/generation/editorSite/siteMaps.ts`, `siteInput/`, `syntheticCrossings.ts`, `src/city-editor/generators/site/synthSite.ts`
 - **処理内容**:
   - 河川・海岸なし（`native === true`）なら `plainSite`（`syntheticVectorInput`）、河川・海岸ありなら `synthSite` → `vectorInputFromDescriptor` → `bridgeSyntheticCrossings`（または `plainSite` で `input-river` を生成）を実行する。
   - **重要**: この時点ではまだ地形（標高）は存在せず、河川 `input-river` は**地形とは無関係に地図中央付近を通過する流路として先に固定**される。
@@ -130,7 +130,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [5] `site.center` 移動・初期ドメイン縮小・山麓街道の迂回再配線
 
-- **場所**: `src/city-editor/generators/vector/generation/editorInput.ts`, `reliefRoutes.ts`（`rerouteApproachesOnRelief`）
+- **場所**: `src/city-editor/generators/vector/generation/editorSite/buildSite.ts`, `reliefRoutes.ts`（`rerouteApproachesOnRelief`）
 - **処理内容**:
   - `doc.site.center` を `foothillHub` へ移し、`doc.site.domain` を「城郭領域＋登城回廊＋山麓ハブ」の最小連結ポリゴンへ置き換える。
   - `rerouteApproachesOnRelief` で外部街道（`input-road` / `fmg-road`）を `castlePoint` 周囲の `avoidZone` を避けて `foothillHub` へ迂回接続し、接続不能な対岸・スタブ道路を除去する。
@@ -152,7 +152,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [7] 城郭敷地の予約と段状の城（`CastleTier`）の計画
 
-- **場所**: `src/city-editor/generators/vector/generation/pipeline.ts`, `castleSite.ts`（`reserveVectorCastle`）, `castleTiers.ts`, `castleTierPlan.ts`
+- **場所**: `src/city-editor/generators/vector/generation/skeletonSteps/castle.ts`, `castleSite.ts`（`reserveVectorCastle`）, `castleTiers.ts`, `castleTierPlan.ts`
 - **処理内容**:
   - `rock.brow` の中心 `castlePoint` を最優先候補として城郭敷地 `CASTLE_SITE_ID` を予約する。
   - 旧 `steppedFortSites`（削除済み）が `court.heightAt`（=[6] の評価値）を用いて段状の城（`CastleTier`）の生成を試みる。最大 9 段（主軸 `main`＋側翼 `flank-1` / `flank-2`）、隣接段差 `2.5〜12 m`、城壁回廊（walled corridor）接続の比高差上限 `40 m`、城内総比高上限 `hill: 15 m / upland: 60 m / mountain: 120 m` の制約で各段を `platform` 土工（`feature:castle:tier:<n>:<role>`）として計画する。
@@ -160,7 +160,7 @@ vectorRenderData(doc)                                           [renderData.ts]
 
 ### [8] 山麓ハブへの道路骨格（`auto-road`）接続
 
-- **場所**: `src/city-editor/generators/vector/generation/pipeline.ts`（`skeletonRoutes`）, `routes.ts`
+- **場所**: `src/city-editor/generators/vector/generation/skeletonSteps/roads.ts`（`skeletonRoutes`）, `routes.ts`
 - **処理内容**:
   - `doc.site.center`（`foothillHub`）と、[5] で `foothillHub` 手前まで来た外部街道の端点を短い `auto-road` で接続し、道路グラフを再構築する。
 

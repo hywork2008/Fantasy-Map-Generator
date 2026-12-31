@@ -38,7 +38,7 @@ const STEP_METERS = 6;
 /**
  * Lays the kiln works (lime and tile yards, potters) beside the roads out of the gates, past the end of the houses
  * along them and apart from one another, as many as the map shows. The map of a walled town reaches two and a half
- * wall diameters across (`editorInput.ts`), so the length of road it shows beyond the houses, and so the number of
+ * wall diameters across (`editorSite/siteMaps.ts`), so the length of road it shows beyond the houses, and so the number of
  * works drawn, follows the town's size and the map's; the rest stand further out on the roads, beyond the map's
  * edge, and are reported so (`offMap`), not put on the town's lots. Laid before the street plan, as the ropewalks are.
  */
