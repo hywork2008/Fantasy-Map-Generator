@@ -701,6 +701,24 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   churchArtPiecesPerMillion: number(5.8, 0, 50, 0.1),
   /**
+   * Part of the market price an owner short of money gets for the jewels and plate, the tapestries, and the pictures
+   * and sculptures of a collection; the last where pictures have no market of their own yet, before 1460 in Europe
+   * (docs/plan/art-collections.md §4). Their order is in the sources, the shares are provisional.
+   */
+  jewelryResaleShare: number(0.8, 0, 1, 0.05),
+  tapestryResaleShare: number(0.6, 0, 1, 0.05),
+  pictureResaleShare: number(0.6, 0, 1, 0.05),
+  earlyPictureResaleShare: number(0.2, 0, 1, 0.05),
+  /** A person sells from their collection when their purse is under this many months of living; 0 = never (model). */
+  collectionSaleMonths: number(3, 0, 24, 1),
+  /**
+   * What a state pays its court painter a year (docs/plan/art-collections.md §5); a picture is due each time the pay
+   * reaches its price. 20 is about £10 (model value). 0 = no court painters.
+   */
+  courtPainterPay: number(20, 0, 200, 5),
+  /** How much more a dead painter's named works sell for from 1460; the first firm record is of Paris about 1750 (model). */
+  deadPainterResaleFactor: number(1.5, 1, 5, 0.1),
+  /**
    * Share of the rural households' cash income paid each month as rent and banalities to the lords
    * of their land (docs/plan/lords-share.md §2.2). 0.16: of the lords' third of rural income (Campbell
    * 2005), what is left after the demesne's profit and the tithe. 0 is the earlier rule: no rent.

@@ -98,9 +98,19 @@ describe("character luxury purchases", () => {
     setGoods([fine, ordinary]);
     Goods.sync();
     market.goods = { [fine.i]: { stock: 10, price: fine.value }, [ordinary.i]: { stock: 10, price: ordinary.value } };
-    expect(buyCharacterLuxuries(ruler, "guildMaster", 3)).toBeGreaterThan(0);
+    expect(buyCharacterLuxuries(ruler, "guildMaster", 3, 10)).toBeGreaterThan(0);
     expect(market.goods[fine.i].stock).toBeLessThan(10);
     expect(market.goods[ordinary.i].stock).toBe(10);
+  });
+
+  it("buys no art or jewels to keep for one left with under three months of living", () => {
+    ruler.wealth = 29;
+    expect(buyCharacterLuxuries(ruler, "ruler", 200, 10)).toBeGreaterThan(0);
+    expect([market.goods[JEWELRY].stock, market.goods[SCULPTURES].stock]).toEqual([100, 1000]);
+    expect(market.goods[SILK].stock).toBeLessThan(100);
+    ruler.wealth = 30;
+    buyCharacterLuxuries(ruler, "ruler", 200, 10);
+    expect(market.goods[JEWELRY].stock).toBeLessThan(100);
   });
 
   it("spends only cash in the town when the value demand is off", () => {

@@ -26,6 +26,7 @@ import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { goodInRole } from "@/simulation/regionGoodRoles";
 import { setLordPurseCash } from "./accounts";
+import { collectPurchase } from "./artCollections";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { recordUnfilledOrder, WORKS_OF_ART } from "./clothUse";
 import { isGoodEnabled } from "./goods-generator";
@@ -136,11 +137,14 @@ function spendingLines(): SpendingLine[] {
   ];
 }
 
+/** Who keeps the art and jewels a purchase brings home (artCollections.ts); none for a parish. */
+type Collector = { key: string; stateId: number } | undefined;
+
 /**
  * Buys up to `budget` of `goods` at the burg's market, the largest stock by value first. Returns the
  * amount spent.
  */
-function buyGoods(burg: Burg, goods: readonly Good[], budget: number): number {
+function buyGoods(burg: Burg, goods: readonly Good[], budget: number, collector?: Collector): number {
   const market = getMarkets().find(m => m.i === burg.market);
   if (!market || !(budget > 0.01)) return 0;
   let left = budget;
@@ -155,7 +159,10 @@ function buyGoods(burg: Burg, goods: readonly Good[], budget: number): number {
     const units = Math.floor((left / unitPrice) * 100) / 100;
     if (units < 0.01) continue;
     const deal = buyMarketGoods({ burg, good, units, budget: left, flow: { category: "lordHousehold" } });
-    if (deal) left -= rn(deal.units * deal.price, 2);
+    if (!deal) continue;
+    const cost = rn(deal.units * deal.price, 2);
+    left -= cost;
+    if (collector) collectPurchase(collector, good, deal.units, cost, market.i);
   }
   return rn(budget - Math.max(0, left), 2);
 }
@@ -190,20 +197,20 @@ function churchArtOrders(burg: Burg, people: number, limit: number): ArtOrders {
  * Buys the works of art ordered, and leaves what the market lacks of a kind as an order for its workshops. The money of
  * an unfilled order buys another kind on sale; the rest is not spent here.
  */
-function buyWorksOfArt(burg: Burg, orders: ArtOrders): number {
+function buyWorksOfArt(burg: Burg, orders: ArtOrders, collector?: Collector): number {
   const market = getMarkets().find(m => m.i === burg.market);
   const budget = orders.reduce((sum, order) => sum + order.budget, 0);
   if (!market || !(budget > 0.01)) return 0;
   let spent = 0;
   for (const order of orders) {
-    const paid = buyGoods(burg, [order.good], order.budget);
+    const paid = buyGoods(burg, [order.good], order.budget, collector);
     spent += paid;
     const price = workPrice(burg, order.good);
     // Under 0.01 of a piece cannot be bought and is no order.
     if (order.budget - paid > price * 0.01) recordUnfilledOrder(market, order.good.i, (order.budget - paid) / price);
   }
   const others = orders.map(order => order.good);
-  return rn(spent + buyGoods(burg, others, budget - spent), 2);
+  return rn(spent + buyGoods(burg, others, budget - spent, collector), 2);
 }
 
 /** The people of each market, town and country, whose churches its parish purse keeps. */
@@ -241,6 +248,7 @@ export function spendLordPurses(): LordSpendingResult {
     let onGoods = 0;
     const [kind, marketId] = key.split(":");
     const parish = kind === "parish";
+    const collector = parish ? undefined : { key, stateId: burg.state ?? 0 };
     if (parish) {
       peopleByMarket ??= getPeopleByMarket();
       const people = peopleByMarket.get(Number(marketId)) ?? 0;
@@ -248,8 +256,9 @@ export function spendLordPurses(): LordSpendingResult {
     }
     for (const line of lines) {
       const lineBudget = budget * line.share;
-      const onArt = line.artShare && !parish ? buyWorksOfArt(burg, lordArtOrders(lineBudget * line.artShare)) : 0;
-      onGoods += onArt + buyGoods(burg, line.goods, lineBudget - onArt);
+      const onArt =
+        line.artShare && !parish ? buyWorksOfArt(burg, lordArtOrders(lineBudget * line.artShare), collector) : 0;
+      onGoods += onArt + buyGoods(burg, line.goods, lineBudget - onArt, collector);
     }
     const cash = rn(Math.max(0, budget - onGoods), 2);
     creditHouseholdWealth(burg.i, cash, "lord.spending");

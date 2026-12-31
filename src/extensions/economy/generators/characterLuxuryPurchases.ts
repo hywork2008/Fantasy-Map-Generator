@@ -9,6 +9,8 @@ import { TASTE_GOOD_MATCH } from "@/extensions/characters/backstoryProfile";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { characterCollectionKey, collectPurchase, isCollectedGood } from "./artCollections";
 import type { LifestyleTier } from "./characterLifestyleTypes";
 import { luxuryGoodsByTier } from "./luxuryDemand";
 import { LUXURY_TIERS, type LuxuryTier } from "./luxuryTiers";
@@ -72,8 +74,16 @@ function likedGoodNames(character: Character): Set<string> {
 /**
  * Buys up to `budget` of luxuries at the character's home market. The caller has already taken
  * the money from the character; the market receives what is spent. Returns the amount spent.
+ *
+ * One whose purse is left with less than `collectionSaleMonths` of `monthlyLiving` buys no art or jewels to keep: they
+ * would sell them back at a loss the same month (collectionSales.ts).
  */
-export function buyCharacterLuxuries(character: Character, tier: LifestyleTier, budget: number): number {
+export function buyCharacterLuxuries(
+  character: Character,
+  tier: LifestyleTier,
+  budget: number,
+  monthlyLiving: number
+): number {
   const shares = CHARACTER_LUXURY_TIER_SHARES[tier];
   if (!shares || !(budget > 0.01) || !character.location) return 0;
   const burg = getWorldContext().pack.burgs?.[character.location];
@@ -81,6 +91,7 @@ export function buyCharacterLuxuries(character: Character, tier: LifestyleTier, 
   const market = getMarkets().find(market => market.i === burg.market);
   if (!market) return 0;
 
+  const collects = (character.wealth || 0) >= monthlyLiving * getMarketSettings().collectionSaleMonths;
   const liked = likedGoodNames(character);
   const byTier = luxuryGoodsByTier();
   let spent = 0;
@@ -90,7 +101,7 @@ export function buyCharacterLuxuries(character: Character, tier: LifestyleTier, 
     const candidates = byTier
       .get(priceTier)!
       .map(good => ({ good, row: market.goods[good.i] }))
-      .filter(entry => (entry.row?.stock ?? 0) > 0.01)
+      .filter(({ good, row }) => (row?.stock ?? 0) > 0.01 && (collects || !isCollectedGood(good.name)))
       .map(({ good, row }) => ({
         good,
         liked: liked.has(good.name.toLowerCase()),
@@ -107,6 +118,8 @@ export function buyCharacterLuxuries(character: Character, tier: LifestyleTier, 
       const cost = deal.units * deal.price;
       tierBudget -= cost;
       spent += cost;
+      const owner = { key: characterCollectionKey(character.i), stateId: character.state };
+      collectPurchase(owner, good, deal.units, cost, market.i);
     }
     carry = Math.max(0, tierBudget);
   }

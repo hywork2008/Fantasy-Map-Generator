@@ -239,7 +239,7 @@ export function applyCharacterLivingCosts(): LivingCostSummary {
     if (buysLuxuries) {
       const tier = resolveLifestyleTier(character);
       const budget = Math.min(paid, characterLuxuryBudget(tier, lifestyleCost, surplusSpend));
-      cash = rn(paid - buyCharacterLuxuries(character, tier, budget), 2);
+      cash = rn(paid - buyCharacterLuxuries(character, tier, budget, lifestyleCost), 2);
     }
     // Board, servants and clothes are bought in the town the character lives in.
     if (cash > 0 && !spendInBurg(character.location, cash) && character.state)

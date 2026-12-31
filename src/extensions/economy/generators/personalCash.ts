@@ -626,7 +626,8 @@ export function settleRosterCash(): void {
             buyCharacterLuxuries(
               person,
               best,
-              Math.min(spending.paid / 100, characterLuxuryBudget(best, spending.lifestyle, spending.surplus))
+              Math.min(spending.paid / 100, characterLuxuryBudget(best, spending.lifestyle, spending.surplus)),
+              spending.lifestyle
             )
           )
         : 0;

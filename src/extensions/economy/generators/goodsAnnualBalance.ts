@@ -81,6 +81,7 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   mineSupply: "harvested",
   hearthAsh: "harvested",
   vesselSalvage: "harvested",
+  collectionSale: "other",
   containerReturn: "harvested",
   farmReturn: "harvested",
   farmRetention: "usedAsIs",

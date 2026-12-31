@@ -98,6 +98,8 @@ export interface EconomyRegionData {
   readonly householdHoneyKg?: number;
   /** The first period in which its mints strike gold and silver coin (minting.ts). Absent = always. */
   readonly mintsFrom?: HistoricalPeriod;
+  /** The year from which pictures and sculptures sell again for a fair price (collectionSales.ts). Absent = always. */
+  readonly picturesResaleFrom?: number;
 }
 
 export interface RegionFirearms {
@@ -167,6 +169,8 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
   europe1300: {
     marketSettings: {},
     needs: {},
+    // Our Lady's Pand at Antwerp sold pictures all the year round from 1460 (docs/plan/artworks-patronage.md §2).
+    picturesResaleFrom: 1460,
     // 0.2 kg of iron a head at a yield of 0.8, from mines that dig about 0.78 of what they could: England about 1300
     // made 0.17-0.22 kg and imported more (docs/analytics/iron-price-europe-20261226.md §4, iron-price-2104-20261227.md §9).
     ironOreKgPerPerson: 0.32

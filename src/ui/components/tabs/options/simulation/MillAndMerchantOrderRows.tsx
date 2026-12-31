@@ -30,6 +30,13 @@ export const MillAndMerchantOrderRows = () => {
       <MarketSliderRow setting="lordPurseMonthlySpend" />
       <MarketSliderRow setting="lordArtShare" />
       <MarketSliderRow setting="churchArtPiecesPerMillion" />
+      <MarketSliderRow setting="jewelryResaleShare" />
+      <MarketSliderRow setting="tapestryResaleShare" />
+      <MarketSliderRow setting="pictureResaleShare" />
+      <MarketSliderRow setting="earlyPictureResaleShare" />
+      <MarketSliderRow setting="collectionSaleMonths" />
+      <MarketSliderRow setting="courtPainterPay" />
+      <MarketSliderRow setting="deadPainterResaleFactor" />
       <MarketSliderRow setting="lordsRentIncomeShare" />
       <MarketSliderRow setting="landTaxHarvestShare" />
       <MarketSelectRow setting="harvestTithe" modes={HARVEST_TITHE_MODES} />

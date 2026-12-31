@@ -184,6 +184,17 @@
 | `armsBuildUpYears` | 揃える年数 | 武具庫を揃える年数 | 武具庫の足りない分を、毎月 目標 ÷（年数 × 12）ずつ注文して揃える年数 |
 | `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
 
+## 美術品の財産と宮廷画家
+
+設計は [art-collections.md](plan/art-collections.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `artCollections` | 財産（美術品と宝飾の） | コレクション、蔵 | 国・人物・領主が買って持ち続けている美術品と宝飾。品ごとの点数と、買った時の代金 |
+| `namedArtworks` | 名のある作品 | — | 宮廷画家が描いた絵の記録。題・画家・年・持ち主の移り変わり |
+| `courtPainter`・`courtPainterPay` | 宮廷画家 | お抱え絵師 | 国に多くて1人の画家と、国庫から払う1年の手当 |
+| `recordUnfilledOrder()` | 注文（美術品の） | — | 領主や教会が頼んだが市場に無かった分。使用に足し、工房が見て作る |
+
 ## 鉱床と鉱山
 
 設計は [mineral-resource-system.md](plan/mineral-resource-system.md)、[mineral-earth-composition.md](plan/mineral-earth-composition.md)。

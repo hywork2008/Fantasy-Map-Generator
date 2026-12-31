@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { startTestWar } from "@/test-support/war";
+import { collectPurchase } from "./artCollections";
 import {
   applyFiscalEvents,
   COUNCIL_FAILURE_INCOME_SCALE,
@@ -14,6 +15,7 @@ import {
   TAX_FARM_RATE_BY_FORM,
   WAR_DEBT_ISSUE_AMOUNT
 } from "./fiscalEvents";
+import { Goods } from "./goods-generator";
 import type { Market } from "./marketTypes";
 
 function makeManager(greed: number, honor: number): Character {
@@ -218,6 +220,38 @@ describe("fiscalEvents (PR-7)", () => {
     expect(state.publicDebt).toBe(WAR_DEBT_ISSUE_AMOUNT);
     expect(state.treasury).toBe(WAR_DEBT_ISSUE_AMOUNT);
     expect(state.creditPoolBalance).toBe(100 - WAR_DEBT_ISSUE_AMOUNT);
+  });
+
+  it("sells the crown's jewels before it borrows at war", () => {
+    const state = {
+      i: 1,
+      form: "Republic",
+      capital: 1,
+      diplomacy: ["x", "x", "Enemy"],
+      warFooting: true,
+      treasury: 0,
+      publicDebt: 0,
+      creditPoolBalance: 1000,
+      budgetApprovals: { marshalcy: true, court: true, colonies: true, debtIssue: true }
+    } as unknown as State;
+    const burg = { i: 1, cell: 1, x: 0, y: 0, market: 1, population: 10, state: 1, capital: 1 } as unknown as Burg;
+    worldContext.pack = {
+      ...worldContext.pack,
+      states: [{ i: 0 }, state, { i: 2, diplomacy: ["x", "Enemy", "x"] }],
+      burgs: [undefined, burg]
+    } as unknown as PackedGraph;
+    initEconomyContext({ worldContext, simulationContext: { extensions: {}, currentYear: 1300 } } as never);
+    setGoods([{ i: 1, name: "Jewelry", tags: [], value: 50, unit: "piece" } as never]);
+    Goods.sync();
+    const market = { i: 1, goods: { 1: { stock: 0, price: 50 } }, marketTreasury: { balance: 1e6 } };
+    setMarkets([market as unknown as Market]);
+    startTestWar(1, 2);
+    collectPurchase({ key: "state:1", stateId: 1 }, { i: 1, name: "Jewelry" }, 1000, 50_000);
+
+    const result = applyFiscalEvents(state, 0);
+    expect(market.goods[1].stock).toBeGreaterThan(0);
+    expect(result.debtIssued).toBe(0);
+    expect(state.treasury).toBeGreaterThan(0);
   });
 
   it("does not issue war debt when the credit pool is empty", () => {

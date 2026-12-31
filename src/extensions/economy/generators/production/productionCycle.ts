@@ -18,12 +18,15 @@ import {
 import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import { yieldToHost } from "@/simulation/ports";
 import { settleArmsTheft } from "../armsTheft";
+import { settleCollectionHeirs } from "../artCollections";
 import { reviewExtractionCrews } from "../basicEmployment";
 import { syncBurgMarketLedgers } from "../burgMarketLedgers";
 import { reanchorBurgWorks } from "../burgWorksMarkets";
 import { settleByproductExport } from "../byproductExport";
 import { Caravans } from "../caravans";
+import { settleCharacterCollectionSales } from "../collectionSales";
 import { ConstructionOperations } from "../constructionEmployment";
+import { settleCourtPainters } from "../courtPainters";
 import { getBasicWorkersByBurg, getChildLabourEquivalent } from "../craftWorkforce";
 import { settleCropResiduePreparation } from "../cropResidueSettlement";
 import { ExportStaging } from "../exportStaging";
@@ -466,6 +469,20 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         moves: ["lordPurse", "urbanHousehold", "market", "goods", "granary"],
         tick: "production:lordHouseholds",
         run: () => withGrazingAllocationCache(() => spendLordPurses())
+      },
+      // The collections of the dead and of lost holdings pass on before anyone sells (docs/plan/art-collections.md §3).
+      { id: "settleCollectionHeirs", moves: [], tick: "production:collections", run: () => settleCollectionHeirs() },
+      {
+        id: "settleCourtPainters",
+        moves: ["state", "character"],
+        tick: "production:collections",
+        run: () => settleCourtPainters()
+      },
+      {
+        id: "settleCharacterCollectionSales",
+        moves: ["market", "character", "goods"],
+        tick: "production:collections",
+        run: () => settleCharacterCollectionSales()
       }
     ]
   },

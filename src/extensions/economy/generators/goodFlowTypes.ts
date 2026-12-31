@@ -46,6 +46,8 @@ export type GoodFlowCategory =
   | "forestGlass"
   /** Tar from the market's pine-forest kilns (forestTarKilns.ts). */
   | "forestTar"
+  /** Art and jewels an owner short of money sold back to a market (collectionSales.ts). */
+  | "collectionSale"
   /** Finished weapons stolen from an unsold market stock (armsTheft.ts). */
   | "theft"
   /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */
