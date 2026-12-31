@@ -12,7 +12,7 @@ import type { Point } from "@/city-editor/types/geometry";
  * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md). `jp-strip-town` lays a Japanese
  * town of the later sixteenth century: a grid of oblong blocks, each two rows of deep strip plots back to back
  * (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). `jp-clustered-village` lays a Japanese village: homesteads of
- * uneven size along its roads, each within its own ditch (§5.1 there).
+ * uneven size along its roads, each within its own ditch (§5.1 there). `jp-moated-village` lays one within a rectangular ring of water (§5.2 there).
  *
  * This table is the one list of the plot patterns: the panels, the saved documents' validation and the shared links
  * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region. A `village` form is
@@ -28,6 +28,7 @@ const PLOT_FABRIC_TRAITS = {
   "burgage-dense": { region: "europe", form: "town" },
   "burgage-village": { region: "europe", form: "village" },
   "jp-clustered-village": { region: "japan", form: "village" },
+  "jp-moated-village": { region: "japan", form: "village" },
   "jp-strip-town": { region: "japan", form: "town" }
 } as const satisfies Record<string, { region: "europe" | "japan"; form: "town" | "village" }>;
 export type PlotFabric = keyof typeof PLOT_FABRIC_TRAITS;

@@ -101,7 +101,11 @@ export function vectorCityRequest(
         })
       : settlementGroup,
     hamlet = resolved === "hamlet",
-    plotFabric: PlotFabric = hamlet ? VILLAGE_FABRIC[plotRegionOf(choices.plotFabric)] : choices.plotFabric,
+    plotFabric: PlotFabric = hamlet
+      ? isVillageFabric(choices.plotFabric)
+        ? choices.plotFabric
+        : VILLAGE_FABRIC[plotRegionOf(choices.plotFabric)]
+      : choices.plotFabric,
     villagePlots = isVillageFabric(plotFabric);
   // A roadside village is a village; a larger settlement is a town (plan §14.3).
   if (isVillageFabric(plotFabric) && target > villageMaxPopulation(plotFabric))

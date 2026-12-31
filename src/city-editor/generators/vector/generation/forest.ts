@@ -2,6 +2,7 @@ import { pointInPolygon } from "@/city-editor/generators/geom";
 import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { validateVectorForest } from "@/city-editor/generators/vector/forest";
+import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { regionArea, regionBoolean, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
@@ -169,7 +170,7 @@ export const roadCorridors = (doc: VectorCityDocument): VectorPolygon[] =>
 /** The town's land the countryside begins beyond. */
 export function countrysideTown(doc: VectorCityDocument, townLand: VectorPolygon[]): VectorPolygon[] {
   const vacant = doc.context.townPlan?.vacant ?? [],
-    land = [...(doc.site?.domain ?? []), ...townLand];
+    land = [...townSiteLand(doc), ...townLand];
   return vacant.length ? regionBoolean(land, vacant, "difference") : land;
 }
 

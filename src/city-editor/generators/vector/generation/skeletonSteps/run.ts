@@ -11,6 +11,9 @@ export interface VectorGenerationResult {
 export interface VectorSkeletonOptions {
   /** An urban pass follows at once (a whole city): work it redoes or drops is skipped. */
   urbanFollows?: boolean;
+  /** The share of its plots the town that follows builds on (`VectorUrbanSettings.lotOccupancy`): a moated village is
+   * dug wide enough for it. */
+  lotOccupancy?: number;
 }
 export interface SkeletonPass extends VectorSkeletonOptions {
   /** Castle sites that cut an approach off from the centre in an earlier pass: the next pass sites elsewhere. */

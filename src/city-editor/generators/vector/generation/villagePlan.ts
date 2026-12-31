@@ -21,11 +21,12 @@ import { containsRegion, regionArea } from "@/city-editor/generators/vector/geom
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import type {
-  BurgagePlot,
-  RoadsideArm,
-  RoadsideVillagePlan,
-  VillageFabric
+import {
+  type BurgagePlot,
+  plotRegionOf,
+  type RoadsideArm,
+  type RoadsideVillagePlan,
+  type VillageFabric
 } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
@@ -34,90 +35,15 @@ import type { VectorPark } from "@/city-editor/types/vector/urban";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { roadToFerryLanding } from "./ferries";
 import { homesteadBuildings } from "./homestead";
+import { planMoatedVillage } from "./moatedVillage";
 import type { PerimeterDistrictResult } from "./perimeterPlan/types";
+import { MAIN_ROAD_MIN_WIDTH_METERS, ROAD_JUNCTION_METERS, villageArms } from "./villageArms";
 
 /**
  * The village of `burgage-village` (docs/plan/ce-meshless-roadside-burgage-village.md V2): no round site is cut into
  * street blocks; the tofts are laid along the roads out of the centre (`planRoadsideBlocks`) and handed to the CE
  * perimeter plan's later steps as districts, one per roadside block with its lanes and the second-row block behind.
  */
-
-/** Main roads: the approaches and the roads the skeleton laid to the centre, not the civic centre's lanes. */
-const MAIN_ROAD_MIN_WIDTH_METERS = 4;
-/** Road ends this close are one junction. */
-const JUNCTION_METERS = 0.5;
-
-/**
- * The roads out of the centre: from the junction nearest the site's centre along the shortest run of main roads to
- * each road end that leads nowhere else (an approach at the map's edge).
- */
-export function villageArms(doc: VectorCityDocument): RoadsideArm[] {
-  const centre = doc.site?.center ?? [0, 0];
-  const roads = Object.values(doc.paths)
-    .filter(p => p.role === "road" && p.width.leftMeters + p.width.rightMeters >= MAIN_ROAD_MIN_WIDTH_METERS)
-    .map(p => ({ id: p.id, points: samplePath(p).map(s => s.point) }))
-    .filter(r => r.points.length >= 2);
-  const key = (p: Point) => `${Math.round(p[0] / JUNCTION_METERS)},${Math.round(p[1] / JUNCTION_METERS)}`;
-  const edges = new Map<string, { road: (typeof roads)[number]; reversed: boolean; to: string; length: number }[]>();
-  for (const road of roads) {
-    const a = key(road.points[0]),
-      b = key(road.points.at(-1)!),
-      length = road.points
-        .slice(1)
-        .reduce((n, p, i) => n + Math.hypot(p[0] - road.points[i][0], p[1] - road.points[i][1]), 0);
-    if (a === b) continue;
-    edges.set(a, [...(edges.get(a) ?? []), { road, reversed: false, to: b, length }]);
-    edges.set(b, [...(edges.get(b) ?? []), { road, reversed: true, to: a, length }]);
-  }
-  const nodes = [...edges.keys()];
-  if (!nodes.length) return [];
-  const position = (k: string): Point => {
-    const [x, y] = k.split(",").map(Number);
-    return [x * JUNCTION_METERS, y * JUNCTION_METERS];
-  };
-  const start = nodes.reduce((best, k) =>
-    Math.hypot(...(position(k).map((v, i) => v - centre[i]) as [number, number])) <
-    Math.hypot(...(position(best).map((v, i) => v - centre[i]) as [number, number]))
-      ? k
-      : best
-  );
-  // Dijkstra over the junctions; the graph is a few dozen roads.
-  const distance = new Map([[start, 0]]),
-    via = new Map<string, { from: string; road: (typeof roads)[number]; reversed: boolean }>(),
-    done = new Set<string>();
-  for (;;) {
-    let current: string | undefined;
-    for (const [k, d] of distance)
-      if (!done.has(k) && (current === undefined || d < distance.get(current)!)) current = k;
-    if (current === undefined) break;
-    done.add(current);
-    for (const e of edges.get(current) ?? []) {
-      const d = distance.get(current)! + e.length;
-      if (d < (distance.get(e.to) ?? Infinity)) {
-        distance.set(e.to, d);
-        via.set(e.to, { from: current, road: e.road, reversed: e.reversed });
-      }
-    }
-  }
-  const arms: RoadsideArm[] = [];
-  for (const leaf of nodes.filter(k => k !== start && edges.get(k)!.length === 1 && distance.has(k)).sort()) {
-    const runs: Point[][] = [];
-    for (let at = leaf; at !== start; ) {
-      const step = via.get(at)!;
-      // Each road as it runs from the centre's side to the leaf's; the runs are collected leaf first.
-      runs.push(step.reversed ? [...step.road.points].reverse() : step.road.points);
-      at = step.from;
-    }
-    const points: Point[] = [];
-    for (const run of runs.reverse())
-      for (const p of run) {
-        const last = points.at(-1);
-        if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 1e-6) points.push(p);
-      }
-    if (points.length >= 2) arms.push({ id: `arm:${via.get(leaf)!.road.id}`, points });
-  }
-  return arms;
-}
 
 /**
  * The buildings of a toft (plan §14.2): single storey, long side to the road (V-R15), a little back from it. A toft
@@ -230,10 +156,10 @@ export function planVillagePerimeter(
       .map(p => pathSurface(p).outer),
     ...(options.protectedRegions ?? []).map(r => r.outer)
   ];
-  // Houses drawn at or above the occupancy stay unbuilt (CE lot occupancy), so the plan lays that many more.
-  const occupancy = Math.min(1, Math.max(0.1, options.lotOccupancy)),
-    need = Math.ceil((required * VILLAGE_NEED_MARGIN) / occupancy) + (options.facilityPlots ?? 0);
-  const japan = options.fabric === "jp-clustered-village",
+  const need = villageNeed(required, options.lotOccupancy, options.facilityPlots);
+  const moated = options.fabric === "jp-moated-village" ? planMoatedVillage(doc, need) : undefined,
+    // A moated village without room for its ring is laid along its roads.
+    japan = plotRegionOf(options.fabric) === "japan",
     profile = japan ? JP_HOMESTEAD_PROFILE : VILLAGE_TOFT_PROFILE,
     green = options.hamlet || japan ? undefined : villageGreen(doc.recipe.seed, arms),
     halfExtentMeters = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
@@ -248,9 +174,10 @@ export function planVillagePerimeter(
         profile,
         ...(options.hamlet ? { singleRow: true } : {})
       });
-  let plan = planOn(arms);
+  let plan = moated?.plan ?? planOn(arms);
+  if (moated) arms = moated.arms;
   const lanes =
-    !options.hamlet && (plan.shortfall || (japan && planReach(plan, arms) > profile.armMeters.first))
+    !moated && !options.hamlet && (plan.shortfall || (japan && planReach(plan, arms) > profile.armMeters.first))
       ? layVillageLanes(doc, arms, obstacles, plan, planOn, profile)
       : { arms: [], paths: [] };
   if (lanes.arms.length) {
@@ -295,7 +222,9 @@ export function planVillagePerimeter(
         .filter(x => simpleContour(x.outer, true) && x.areaMeters2 > 1e-6),
       // A toft's buildings share their house's draw, so an outbuilding stands where its house does.
       houses: b.plots.flatMap(p => {
-        const buildings = (japan ? homesteadBuildings : villageFarmstead)(p, doc.recipe.seed),
+        const buildings = japan
+            ? homesteadBuildings(p, doc.recipe.seed, moated && MOATED_INSET_METERS)
+            : villageFarmstead(p, doc.recipe.seed),
           draw = growthRandom(JSON.stringify(buildings[0].polygon));
         return buildings.map(x => ({
           cellId: b.id,
@@ -330,6 +259,7 @@ export function planVillagePerimeter(
     plan,
     land: [
       ...districts.map(d => ({ outer: d.district.outline, holes: [] })),
+      ...(moated ? [{ outer: moated.within, holes: [] }] : []),
       // The blocks themselves as laid, widened a hair: the outlines are rounded to the centimetre and may shave a
       // plot's edge, and a plot rounded to the centimetre must stay within the town's land.
       ...plan.blocks.map(b => ({
@@ -518,7 +448,7 @@ function layVillageLanes(
         undefined
       );
     joinVectorGenerationAnchors(doc, [
-      ...(road && road.dist <= JUNCTION_METERS ? [nearestRoadAnchor(road.p, a)] : []),
+      ...(road && road.dist <= ROAD_JUNCTION_METERS ? [nearestRoadAnchor(road.p, a)] : []),
       { pathId: id, segmentId: "segment:0", t: 0 }
     ]);
     laid.push({ ...arm, points: [a, end] });
@@ -572,12 +502,21 @@ function villageOutline(points: Point[]): Point[] {
 
 /** Every toft houses one household (plan §14.2); a few more are laid for the lots a fit refuses. */
 const VILLAGE_NEED_MARGIN = 1.05;
+/** Plots a village lays: houses drawn at or above the occupancy stay unbuilt, so it lays that many more. */
+export const villageNeed = (required: number, lotOccupancy: number, facilityPlots = 0): number =>
+  Math.ceil((required * VILLAGE_NEED_MARGIN) / Math.min(1, Math.max(0.1, lotOccupancy))) + facilityPlots;
+/** Plots laid for workshops: one each, two for a large hall or inn (plan §5.5). No row gives them more than half its
+ * tofts, so half as many again are laid for the rows to hold them. */
+export const villageFacilityPlots = (requests: readonly { id: string }[]): number =>
+  requests.reduce((n, r) => n + (/:(guild|inn|hall)/.test(r.id) ? 2 : 1), 0) * VILLAGE_FACILITY_ROOM;
+/** Within a moat a homestead has a hedge, not a ditch: its buildings keep this far off it. */
+const MOATED_INSET_METERS = 1.2;
 /** A settlement larger than this is a town, not a village (plan §14.3). */
 export const VILLAGE_MAX_POPULATION = 2000;
 /** The most people of each village pattern. A Japanese village of 1,000 is about 220 homesteads, more than any read of in
  * the sources: a hypothesis (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2). */
 export const villageMaxPopulation = (fabric: VillageFabric) =>
-  fabric === "jp-clustered-village" ? 1000 : VILLAGE_MAX_POPULATION;
+  plotRegionOf(fabric) === "japan" ? 1000 : VILLAGE_MAX_POPULATION;
 /** A convex ring moved out by `d` on every side (mitred corners). */
 function grown(ring: Point[], d: number): Point[] {
   const c = polygonCentroid(ring),

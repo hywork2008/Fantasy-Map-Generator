@@ -1,5 +1,6 @@
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { regionArea, regionBoolean, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -322,7 +323,7 @@ export function raiseVectorLandUse(
     open = reachable ? regionBoolean(countryside, reachable, "intersection") : countryside,
     // Every reach is kept only where it meets the open land (`claim`).
     box = boxOf(open),
-    townAll = [...doc.site.domain, ...townLand],
+    townAll = [...townSiteLand(doc), ...townLand],
     town = townAll.map(d => ({ points: d.outer, closed: true })),
     roads = Object.values(doc.paths)
       .filter(p => p.role === "road")

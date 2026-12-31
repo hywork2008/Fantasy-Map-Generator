@@ -2,6 +2,7 @@ import { featureReservations } from "@/city-editor/generators/vector/environment
 import { CASTLE_POSTERN_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { castleWithin, roundedOffsetRing } from "@/city-editor/generators/vector/generation/castleRings";
 import { unpinched } from "@/city-editor/generators/vector/generation/forest";
+import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -60,7 +61,7 @@ export function castleGrass(doc: Readonly<VectorCityDocument>): VectorPolygon[] 
       const greens = castleGreens(castles.map(f => f.boundary)),
         verges = postern ? [widened(postern)] : [],
         precincts = new Set(castles.map(f => f.boundary)),
-        town = near([...doc.site.domain, ...(doc.urban?.domain ?? [])], greens),
+        town = near([...townSiteLand(doc), ...(doc.urban?.domain ?? [])], greens),
         ground = [...regionBoolean(greens, town, "intersection", false), ...verges],
         used = near(
           [

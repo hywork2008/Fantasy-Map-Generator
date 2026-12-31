@@ -88,7 +88,7 @@ export function dispatchVectorSkeleton(
       task.settings,
       run.skeletonTimings,
       undefined,
-      task.kind === "city" ? { urbanFollows: true } : undefined
+      task.kind === "city" ? { urbanFollows: true, lotOccupancy: task.urban.lotOccupancy } : undefined
     );
   const population = task.kind === "city" ? task.urban.population : source.context.targetPopulation;
   return generateVectorTerrain(

@@ -44,7 +44,7 @@ export interface RoadsideVillageInput {
 type Side = "left" | "right";
 
 /** `s` along a chord of an arm, `t` away from the road on one side of it. */
-interface Frame {
+export interface Frame {
   origin: Point;
   u: Point;
   v: Point;
@@ -99,12 +99,12 @@ const GREEN_FRONT_MARGIN_METERS = GREEN_PATH_METERS + 2 * LANE_CLEARANCE_METERS;
 const DEPTH_STEP_METERS = 2.5;
 const ADVANCE_STEP_METERS = 4;
 
-const at = (f: Frame, s: number, t: number): Point => [
+export const at = (f: Frame, s: number, t: number): Point => [
   f.origin[0] + f.u[0] * s + f.v[0] * t,
   f.origin[1] + f.u[1] * s + f.v[1] * t
 ];
 
-const quad = (f: Frame, s0: number, s1: number, t0: number, t1: number): Point[] => {
+export const quad = (f: Frame, s0: number, s1: number, t0: number, t1: number): Point[] => {
   const ring = [at(f, s0, t0), at(f, s1, t0), at(f, s1, t1), at(f, s0, t1)];
   return polygonArea(ring) < 0 ? ring.reverse() : ring;
 };
@@ -115,12 +115,13 @@ const skewed = (f: Frame, s0: number, s1: number, t0: number, t1: number, left: 
   return polygonArea(ring) < 0 ? ring.reverse() : ring;
 };
 
-/** Uneven widths within bounds that fill `length` exactly; undefined where no number of plots does. */
-export function unevenWidths(length: number, [min, max]: readonly [number, number], rng: Rng) {
+/** Uneven widths within bounds that fill `length` exactly, `wanted` of them where the bounds allow it; undefined where no
+ * number of plots does. */
+export function unevenWidths(length: number, [min, max]: readonly [number, number], rng: Rng, wanted?: number) {
   const fewest = Math.max(1, Math.ceil(length / max - EPS)),
     most = Math.floor(length / min + EPS);
   if (fewest > most) return undefined;
-  const count = rng.int(fewest, most + 1),
+  const count = wanted === undefined ? rng.int(fewest, most + 1) : Math.min(most, Math.max(fewest, wanted)),
     widths: { width: number }[] = [];
   // Each is drawn between what the bounds allow it and what they leave to those after it.
   for (let i = 0, left = length; i < count; i++) {
@@ -210,7 +211,7 @@ function crossLanePoints(from: Point, corner: Point, to: Point, f: Frame, around
  * few centimetres with no vertex in the stretch (a straight road with a gate point near the centre) still puts the
  * road that far into the block's front.
  */
-function roadStray(f: Frame, road: readonly Point[], from: number, to: number): number {
+export function roadStray(f: Frame, road: readonly Point[], from: number, to: number): number {
   const local = road.map(p => {
     const x = p[0] - f.origin[0],
       y = p[1] - f.origin[1];
@@ -234,7 +235,7 @@ function roadStray(f: Frame, road: readonly Point[], from: number, to: number): 
 const edges = (ring: Point[]) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]] as const);
 
 /** Distance from a segment to a convex ring: zero when it enters the ring. */
-function segmentRingDistance(a: Point, b: Point, ring: Point[]): number {
+export function segmentRingDistance(a: Point, b: Point, ring: Point[]): number {
   if (pointInPolygon(a, ring) || pointInPolygon(b, ring)) return 0;
   let best = Infinity;
   for (const [c, d] of edges(ring)) {
@@ -259,7 +260,7 @@ function convexOverlap(a: Point[], b: Point[]): boolean {
 }
 
 /** Overlap of a convex ring and any simple polygon. */
-function polygonOverlap(convex: Point[], other: readonly Point[]): boolean {
+export function polygonOverlap(convex: Point[], other: readonly Point[]): boolean {
   const ring = other as Point[];
   if (ring.some(p => pointInPolygon(p, convex)) || convex.some(p => pointInPolygon(p, ring))) return true;
   return edges(convex).some(([a, b]) => edges(ring).some(([c, d]) => crosses(a, b, c, d)));

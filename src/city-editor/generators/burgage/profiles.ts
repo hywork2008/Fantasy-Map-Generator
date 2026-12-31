@@ -202,6 +202,18 @@ export const JP_HOMESTEAD_PROFILE: VillageToftProfile = {
 };
 
 /**
+ * Homesteads within the ring of a moated village (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2). The surviving
+ * villages give the size and shape of the ring; the plots within it and the moat's width are hypotheses, the width
+ * between the moats of 3 m at Wakatsuki and 6.5 m at Shimogyo.
+ */
+export const JP_MOATED_PROFILE = {
+  frontageMeters: [15, 30],
+  meanFrontageMeters: 21,
+  depthMeters: [20, 33],
+  moatMeters: [3.5, 6]
+} as const;
+
+/**
  * Land a dwelling takes on these plots against the compact lots the meshless site size was fitted on (plan §6).
  * Measured 2026-11-18 on the walled synthetic inputs of 1,000–5,000 people (docs/plan/ce-burgage-plot-fabric.md §8.2),
  * and lowered in B5 (§8.5) once rear houses fill the yards before the town grows.

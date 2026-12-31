@@ -15,11 +15,12 @@ import {
   townOutskirts,
   withBackStreets
 } from "@/city-editor/generators/vector/generation/townOutskirts";
+import { villageMoatLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import {
   planVillagePerimeter,
   VILLAGE_CORE_SHARE,
-  VILLAGE_FACILITY_ROOM,
-  type VillagePerimeter
+  type VillagePerimeter,
+  villageFacilityPlots
 } from "@/city-editor/generators/vector/generation/villagePlan";
 import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
@@ -47,24 +48,33 @@ function planVillage(
     protectedRegions,
     fabric,
     hamlet: doc.context.settlementGroup === "hamlet",
-    // Workshops take tofts of their own: one each, two for a large hall or inn (plan §5.5). No row gives them more
-    // than half its tofts, so half as many again are laid for the rows to hold them.
-    facilityPlots:
-      requests
-        .filter(
-          r =>
-            !isWetTannery(r) &&
-            !tanneryRow.unplaced.some(u => u.id === r.id) &&
-            !ropewalks.placed.includes(`urban:${r.id}`) &&
-            !edgeWorks.placed.includes(`urban:${r.id}`) &&
-            !isMiningWorks(r)
-        )
-        .reduce((n, r) => n + (/:(guild|inn|hall)/.test(r.id) ? 2 : 1), 0) * VILLAGE_FACILITY_ROOM
+    facilityPlots: villageFacilityPlots(
+      requests.filter(
+        r =>
+          !isWetTannery(r) &&
+          !tanneryRow.unplaced.some(u => u.id === r.id) &&
+          !ropewalks.placed.includes(`urban:${r.id}`) &&
+          !edgeWorks.placed.includes(`urban:${r.id}`) &&
+          !isMiningWorks(r)
+      )
+    )
   });
   town.ownedPaths.push(...village.lanePaths);
   town.ground.villageCoreMeters = VILLAGE_CORE_SHARE * village.reach;
   // The town's land is the village's own: its workshops stand on its tofts, beyond the centre's small site.
   // Kept as separate pieces: their union may touch itself where two blocks meet at a corner.
+  // A village within a moat has none of the round site's but the works already laid on it, by the water.
+  if (villageMoatLand(doc))
+    town.domain.splice(
+      0,
+      town.domain.length,
+      ...[
+        ...new Set([...town.ownedPlacements, ...tanneryRow.placed, ...(town.continuation?.retainedPlacements ?? [])])
+      ].flatMap(id => {
+        const { building, site } = doc.placements[id];
+        return structuredClone(building?.reserved ?? [site]).map(p => ({ outer: p.outer, holes: p.holes }));
+      })
+    );
   town.domain.push(...structuredClone(village.land));
   return {
     perimeter: { ...joinPerimeterPlan(doc, village.districts, settings), plotFabric: fabric, village: true },

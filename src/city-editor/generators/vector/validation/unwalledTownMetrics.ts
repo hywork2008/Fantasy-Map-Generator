@@ -1,6 +1,6 @@
 import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { cellHouseCount, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
-import { villageArms } from "@/city-editor/generators/vector/generation/villagePlan";
+import { villageArms } from "@/city-editor/generators/vector/generation/villageArms";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";

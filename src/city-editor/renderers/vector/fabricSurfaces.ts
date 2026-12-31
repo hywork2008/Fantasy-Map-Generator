@@ -15,6 +15,7 @@ import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions"
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { EXPOSURE_MAX_METERS } from "@/city-editor/generators/vector/terrain";
 import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
@@ -31,6 +32,10 @@ import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
 
 /** Storey height of generated houses. */
 export const FABRIC_STOREY_METERS = 3.2;
+
+/** What bounds the plots: walls, the ditches of Japanese homesteads, or hedges within a village's moat. */
+const plotEnclosure = (fabric: PlotFabric | undefined) =>
+  fabric === "jp-clustered-village" ? "ditch" : fabric === "jp-moated-village" ? "hedge" : "wall";
 
 /** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
 export function addFabricSurfaces({
@@ -164,7 +169,7 @@ export function addFabricSurfaces({
         cell,
         warnings,
         facilitySites,
-        doc.urban?.settings.plotFabric === "jp-clustered-village" ? "ditch" : "wall"
+        plotEnclosure(doc.urban?.settings.plotFabric)
       );
       plotSurfaces.forEach(add);
       // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).

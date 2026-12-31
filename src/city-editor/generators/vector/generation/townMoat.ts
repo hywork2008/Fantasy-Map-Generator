@@ -144,8 +144,7 @@ function landStretches(line: Point[], sea: VectorPolygon[], wall: Point[]): Poin
 /** A straight bridge wherever the road crosses the town moat; throws where the road bends over it. */
 export function bridgeTownMoat(doc: VectorCityDocument, roadId: string, structure: "stone" | "timber"): void {
   const moats = Object.values(doc.paths).filter(p => isTownMoatId(p.id)),
-    road = doc.paths[roadId],
-    half = TOWN_MOAT_WIDTH_METERS / 2;
+    road = doc.paths[roadId];
   let number = 0;
   for (const { moat, hit } of moats.flatMap(moat => pathIntersections(moat, road).map(hit => ({ moat, hit })))) {
     const segment = road.source.kind === "curve" ? road.source.segments.find(s => s.id === hit.b.segmentId) : undefined;
@@ -154,6 +153,7 @@ export function bridgeTownMoat(doc: VectorCityDocument, roadId: string, structur
       axis = unit(evaluateAnchor(road, hit.b, true)),
       sine = Math.abs(tangent[0] * axis[1] - tangent[1] * axis[0]),
       width = widthAt(road, hit.b),
+      half = Math.max(moat.width.leftMeters, moat.width.rightMeters),
       // Water plus a dry landing each side, measured along the road, plus the deck's own half width.
       cosine = Math.sqrt(Math.max(0, 1 - sine * sine)),
       span =

@@ -19,7 +19,10 @@ export interface UrbanProgramme {
   requests: BVFacilityRequest[];
 }
 
-export function urbanProgramme({ doc, site }: UrbanSource, settings: VectorUrbanSettings): UrbanProgramme {
+export function urbanProgramme(
+  { doc, site }: Pick<UrbanSource, "doc" | "site">,
+  settings: Pick<VectorUrbanSettings, "population" | "mode" | "plotFabric">
+): UrbanProgramme {
   const burg = site.descriptor?.burg,
     required =
       settings.population === 0

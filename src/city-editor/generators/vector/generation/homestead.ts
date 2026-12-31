@@ -27,7 +27,12 @@ const SECOND_OUTBUILDING_SHARE = 0.4;
  * The buildings of a ditched homestead: the main house on the north side of its yard, its long side nearer east and west
  * (hypotheses), and one or two outbuildings beside the yard.
  */
-export function homesteadBuildings(plot: BurgagePlot, seed: string): VillageBuilding[] {
+export function homesteadBuildings(
+  plot: BurgagePlot,
+  seed: string,
+  /** Off the plot's edges: a ditch and a gap. */
+  inset = HOMESTEAD_DITCH_METERS + DITCH_GAP_METERS
+): VillageBuilding[] {
   const rng = makeRng(`${seed}:homestead:${plot.id}`),
     [a, b] = plot.front,
     f = plot.frontageMeters,
@@ -41,7 +46,6 @@ export function homesteadBuildings(plot: BurgagePlot, seed: string): VillageBuil
         y = p[1] - a[1];
       return [x * u[0] + y * u[1], x * v[0] + y * v[1]];
     }),
-    inset = HOMESTEAD_DITCH_METERS + DITCH_GAP_METERS,
     left = Math.max(...local.filter(p => p[0] < f / 2).map(p => p[0])) + inset,
     right = Math.min(...local.filter(p => p[0] >= f / 2).map(p => p[0])) - inset,
     near = inset,

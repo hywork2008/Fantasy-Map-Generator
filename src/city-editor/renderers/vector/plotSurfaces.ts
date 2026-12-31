@@ -30,8 +30,8 @@ export function burgagePlotSurfaces(
   warnings: string[] = [],
   /** Facility sites: a facility's model brings its own yard and walls, so no plot wall runs through or along it. */
   facilitySites: Point[][] = [],
-  /** What bounds the plots: walls, or the ditches of Japanese homesteads. */
-  enclosure: "wall" | "ditch" = "wall"
+  /** What bounds the plots: walls, the ditches of Japanese homesteads, or hedges. */
+  enclosure: "wall" | "ditch" | "hedge" = "wall"
 ): VectorRenderSurface[] {
   const plots = cell.plots;
   if (!plots) return [];
@@ -190,9 +190,9 @@ export function burgagePlotSurfaces(
     id: `${cell.id}~walls`,
     kind: "feature",
     featureKind: "burgage",
-    pieceRole: "plot-wall",
+    pieceRole: enclosure === "hedge" ? "plot-hedge" : "plot-wall",
     polygons: merged,
-    color: "#8f7d63",
+    color: enclosure === "hedge" ? "#6f8450" : "#8f7d63",
     heightMeters: PLOT_WALL_METERS.height,
     elevationMeters: 0.02
   });

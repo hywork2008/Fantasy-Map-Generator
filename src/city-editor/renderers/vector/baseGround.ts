@@ -1,4 +1,5 @@
 import { vectorLandUseClass } from "@/city-editor/generators/vector/generation/landUse";
+import { townSiteLand } from "@/city-editor/generators/vector/generation/villageMoatLand";
 import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -50,7 +51,7 @@ export function vectorBaseGround(doc: Readonly<VectorCityDocument>): BaseGround 
     landClass,
     turf: WILD_GROUND_COLORS[landClass],
     earth: BLOCK_GROUND_PALETTES[TURF_BIOME[landClass]].earthWeeds.base,
-    town: [doc.site.domain, doc.urban?.domain ?? []].filter(land => land.length),
+    town: [townSiteLand(doc), doc.urban?.domain ?? []].filter(land => land.length),
     castles: Object.values(doc.environment?.features ?? {})
       .filter(f => f.kind === "castle")
       .map(f => f.boundary)

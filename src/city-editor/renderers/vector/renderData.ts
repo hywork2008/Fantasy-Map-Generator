@@ -61,6 +61,7 @@ import { vectorStructures } from "./structureMassing";
 import { createSurfacePlacer } from "./surfacePlacer";
 import { vectorTerrainMesh } from "./terrainMesh";
 import { vectorVillageProfile } from "./villageHouses";
+import { villageMoatBank } from "./villageMoatBank";
 import { vectorWatermillSurfaces } from "./watermill";
 
 /** The parts of a water gate the plan shows; a grate and its windlass lie within their bay. */
@@ -213,6 +214,7 @@ export function vectorRenderData(
       elevationMeters: p.role === "wall" ? 0.1 : 0.08
     });
   }
+  for (const bank of villageMoatBank(doc)) add(bank);
   const structures = vectorStructures(doc);
   for (const g of Object.values(doc.connections.gates)) {
     if (g.kind !== "water" || hidden.has(g.wallPathId) || defenseWalls.has(g.wallPathId)) continue;
