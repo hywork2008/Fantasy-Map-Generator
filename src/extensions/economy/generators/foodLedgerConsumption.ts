@@ -18,6 +18,7 @@ import { isDearth, settleBodyReserve } from "./bodyReserve";
 import { DAYS_PER_YEAR, dailyNeedPerPerson, getBurgDailyNeed } from "./burgFoodNeed";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel } from "./currencySufficiency";
+import { openFamineRefugees } from "./famineRefugees";
 import { syncStapleCropMarketRows } from "./foodCoLoad";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS } from "./foodProduction";
@@ -537,6 +538,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
   const stapleFoodGood = getStapleFoodGood();
   const isQuarterEnd = settlementMonth % 3 === 0;
   const ruralReserves = openRuralReserves();
+  const refugees = openFamineRefugees();
 
   for (const market of getMarkets()) {
     // A market founded between monthly cycles must settle its residents before production.
@@ -707,6 +709,8 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     // What the farm families and the parish paid for theirs reaches the market with the towns' money and repays its
     // farmgate debt.
     urbanRevenue += observation.ruralPaid + observation.ruralAlms;
+    // After the town's own people have eaten.
+    urbanRevenue += refugees.settle(market, retailPrice, dearth, units => drawFromLedgerFifo(ledger, units));
     const flourRevenue = rn(flourSale?.revenue ?? 0, 2);
     observation.urbanPaid += flourRevenue;
     ledger.monthlyConsumption = {
@@ -772,6 +776,7 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
     }
   }
   ruralReserves.close();
+  refugees.close();
 }
 
 /**

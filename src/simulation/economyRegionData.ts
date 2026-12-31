@@ -193,7 +193,10 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       landTaxHarvestShare: 0.33,
       // The unskilled were 65 in 100 of Kyoto's builders, and Edo counted some 380,000 people living by the day in the
       // 1850s: half of a town, for 1550 (model value, docs/plan/famine-mortality-japan.md §4).
-      townPoorShare: 0.5
+      townPoorShare: 0.5,
+      // Famine drew the country people into Kyoto in 1461, and out of Hirosaki's lands in 1783-84: 20,000 or more of some
+      // 190,000 (model value, famine-mortality-japan.md §7).
+      hungerFlightRate: 0.2
     },
     needs: {
       staple: {

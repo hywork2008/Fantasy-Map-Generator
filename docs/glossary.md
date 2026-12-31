@@ -132,6 +132,10 @@
 | `landPoorBearablePrice` | 耐えられる値段 | 穀物の高い時（`isDearth()`） | 穀物の値段が平年の何倍まで、賃金でパンを買えるか。長い飢えが数えられるのも、これを超えた時だけ。設定で、既定は1.3 |
 | `townPoorShare` | 日銭で暮らす人 | 町の貧しい人、その日稼ぎ | 町の人のうち、蓄えが無く日々の稼ぎで食べる人の割合。主食が高いと買える量が減り、先に飢える。体の蓄えを別に持つ（`Burg.poorBodyReserve`）。設定で、既定はヨーロッパ0（分けない）・日本0.5 |
 | `townPoorBoughtShare` | 日銭で暮らす人が買う主食 | — | 日銭で暮らす人が自分のお金で買う主食の割合。残りは仕事に付く賄い。設定で、既定は0.6 |
+| `famineRefugees` | 流民 | 飢えて町へ逃げた人、避難民 | 飢えて村を離れ、町で施しを受ける農村の人（セルごとに1組）。町と農村のどちらの人口にも入らない。不満で離れる大人（逃散、`famineFlight.ts`）と区別する |
+| `hungerFlightRate` | 飢えて町へ逃げる割合 | — | 飢えが一番深い時に、土地の足りない農家の何割が1年で町へ逃げるか。設定で、既定はヨーロッパ0・日本0.2 |
+| `refugeeDeathRate` | 流民の死亡 | — | 流民のうち1年に死ぬ割合。小屋の病気を含む。設定で、既定は0.5 |
+| `refugeeMealShare` | 流民への施し | — | 町の家が流民に買って渡す主食の、普段の量に対する割合。教区の施し（`grainChurchAlms`）と区別する。設定で、既定は0.5 |
 | `farmGrainCarryoverMonths` | 農家の穀物の持ち越し | 農家の蓄え、`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`（前の定数） | 新しい収穫が入る時に農家に残す食べ物の月数。市場の持ち越し（`stapleCarryoverMonths`）と区別する。設定で、既定は3 |
 | `getTownWorkCapacity()` | できる仕事 | 働き手への効き | 弱ったり寒かったりする町の職人と大工が、普段の何割の仕事をできるか（1〜0）。人数ではない |
 | `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |

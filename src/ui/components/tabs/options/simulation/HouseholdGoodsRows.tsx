@@ -35,6 +35,9 @@ export const HouseholdGoodsRows = () => (
     <MarketSliderRow setting="landPoorBearablePrice" />
     <MarketSliderRow setting="townPoorShare" />
     <MarketSliderRow setting="townPoorBoughtShare" />
+    <MarketSliderRow setting="hungerFlightRate" />
+    <MarketSliderRow setting="refugeeDeathRate" />
+    <MarketSliderRow setting="refugeeMealShare" />
     <MarketSliderRow setting="hungerWorkLoss" />
     <MarketSliderRow setting="coldWorkLoss" />
     <MarketSliderRow setting="ruralSpendElasticityAbove" />

@@ -1,3 +1,4 @@
+import type { FamineRefugees } from "@/extensions/economy/generators/famineRefugeesTypes";
 import type {
   BanditCohort,
   MobileAdultCohort,
@@ -22,6 +23,15 @@ export function getMobileAdultCohorts(): MobileAdultCohort[] {
 
 export function setMobileAdultCohorts(value: readonly MobileAdultCohort[]): void {
   setSliceArray("mobileAdultCohorts", value);
+}
+
+/** The hungry of the countryside begging in the towns, one group a cell; they count in neither town nor cell. */
+export function getFamineRefugees(): FamineRefugees[] {
+  return getSliceArray<FamineRefugees>("famineRefugees");
+}
+
+export function setFamineRefugees(value: readonly FamineRefugees[]): void {
+  setSliceArray("famineRefugees", value);
 }
 
 /** Settlers awaiting a Frontier Expansion project; they remain population accounted for in the extension slice. */

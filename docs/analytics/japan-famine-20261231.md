@@ -72,7 +72,32 @@
 - 新しい設定2つを、ヨーロッパの設定の基準（`europe-market-settings.json`）に足した。
 - `npm run lint` は報告なし。
 
-## 5. 再現
+## 5. 町へ逃げる流民を入れた後
+
+[設計書](../plan/famine-mortality-japan.md) §7。§1〜§4 の後に足した。平年と1年だけの不作は36か月、ほかは60か月。
+
+| 地図 | 場面 | 合わせて | 町の住民 | 農村（流民を含む） | 逃げた人 | 町で死んだ流民 | 一番多い時、住民比 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `4102` | 70%が1年 | 0.20% | 0.24% | 0.20% | 7,493 | 1.2% | 0.5% |
+| | 75・53・90% | 12.87% | 6.94% | 13.36% | 598,218 | 12.6% | 46.9% |
+| | 60・40・90% | 24.93% | 20.63% | 25.30% | 1,057,435 | 20.9% | 85.7% |
+| `4103` | 70%が1年 | 0.19% | 0.22% | 0.19% | 9,060 | 1.3% | 0.7% |
+| | 75・53・90% | 13.00% | 7.34% | 13.46% | 620,671 | 12.7% | 47.7% |
+| `4104` | 70%が1年 | 0.20% | 0.23% | 0.20% | 3,902 | 1.0% | 0.3% |
+| | 75・53・90% | 12.40% | 7.15% | 12.87% | 561,572 | 12.3% | 41.1% |
+
+- 70%が1年の割合は36か月目までの値で、§3（60か月目まで）より少し小さく出る。
+- 流民は33か月目ごろから出て、44か月目に最も多くなり、45か月目にほぼ全員が帰る（75・53・90%）。
+- 60か月目の死亡は、平年より町+1〜2%・農村+4%（75・53・90%）。
+- 町の家が流民の食べ物に払った額は、60か月の合計で、町の食費の2.3〜3.0%。
+- `4102` の平年は、流民の列を除いて、入れる前と36か月の全ての記録が一致した。
+- 流民の死亡（`refugeeDeathRate`）が0.9の時、`4102` の60・40・90%は25.83%で、上限の25%を超えた。75・53・90%は13.21%だった（`japan-famine-flight/`）。0.5に決め直した。
+
+確かめ: 関係するテスト（流民・逃散・食料台帳・人口動態・月の決算・設定）17ファイル・115件と、golden（node）が通った。`npm run lint` と `npm run typecheck` は報告なし。
+
+再現: §6 の地図のリンクを使い、出力先を `japan-famine-flight2/` にした（`one` と `normal` は `--months 36`、`mild` と `famine` は `--months 60`）。まとめは `node docs/analytics/japan-famine-20261231/check.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-flight2 4102`。
+
+## 6. 再現（§1〜§3）
 
 ```sh
 O=docs/analytics/raw/measurement-maps-20261231-japan; mkdir -p $O
@@ -107,3 +132,13 @@ node docs/analytics/japan-famine-20261231/check.mjs $R $R 4102
 | `japan-famine-poor-0.35/one-4102.jsonl` | d4fc81b2b5cbbbc6828379ef2ebd580de59c00997023bb81103b12c692965156 |
 | `japan-famine-poor-0.65/mild-4102.jsonl` | 27d6eb1abcd5110ad417a1a42e0cab3791a774f30b890aef1f76a1aeb6d84ecc |
 | `japan-famine-poor-0.65/one-4102.jsonl` | 445013355fba5f757ed407032679a1f943a115398c91002aa18021d8d812d789 |
+| `japan-famine-flight/famine-4102.jsonl` | 56571c7cc9a1b14cbc40b86a31167d4ab6ac7144c0cc86cf6771ac95744bc239 |
+| `japan-famine-flight/mild-4102.jsonl` | de322949014c3f35f7ea019783c8bc1a6ca4ba4862b2081ceeea92e24ae4fd3c |
+| `japan-famine-flight2/famine-4102.jsonl` | b184bea1224f0d3ab7bd069ae9aac59eaac8fe4201405c58ceb710de56a2a458 |
+| `japan-famine-flight2/mild-4102.jsonl` | 0426e02ff2ad3488817b2ffab5c49a6bd8065df81315388e1f1102176fef8e6b |
+| `japan-famine-flight2/mild-4103.jsonl` | 36e2e13f6a5fb1b34c6a537a418303355ba0f878cf2a33e6889ec8f6a26d2774 |
+| `japan-famine-flight2/mild-4104.jsonl` | f2aa6fb59a4b76af9d542ec71512ff18f3de86739cbcbdfe8b3264485d307caf |
+| `japan-famine-flight2/normal-4102.jsonl` | 2cc99a19005110e31edaf404f35341991f73027774d6dc51b706ee57d246d7aa |
+| `japan-famine-flight2/one-4102.jsonl` | bf867d837b81f7e698979bf3035d305e05626fadd768379bd25c7a196683c074 |
+| `japan-famine-flight2/one-4103.jsonl` | 038212799d2e9450bd76f1ed76acd294b74a038f7d1561d2fd8eaaf163f6a281 |
+| `japan-famine-flight2/one-4104.jsonl` | 9bc5aceabea3b9eca09470247b1d00611b3113f03932ae788d2ab0b43929e604 |

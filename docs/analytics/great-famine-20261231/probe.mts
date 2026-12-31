@@ -6,7 +6,8 @@
  * - `cells`: every countryside cell (CELL_COLUMNS), its people, larder, staple needed and eaten, deaths by reason;
  * - `markets`: every market (MARKET_COLUMNS), its staple price, granary and what country and town paid;
  * - `states`: this year's fled, emigrated and immigrated adults, relief stage;
- * - `queue`: adults on the road, in neither town nor countryside.
+ * - `queue`: adults on the road, in neither town nor countryside;
+ * - `refugees`: the hungry who `left` for a town, `died` there and `returned` this month, and those `there` at its end.
  *
  *   FMG_CONFLICT_AUTONOMY=peace npm run measure:maps -- --probe docs/analytics/great-famine-20261231/probe.mts \
  *     --out <dir> --months 72 <maps>
@@ -28,11 +29,12 @@ import { getBurgAverageMonthlyFuelCost, setTownColdObserver, type TownColdEvent 
 import { getStapleFoodGood } from "../../../src/extensions/economy/generators/stapleFood";
 import { getBurgEmploymentComposition } from "../../../src/extensions/economy/generators/burgEmploymentComposition";
 import { getBasicWorkersBreakdownByBurg } from "../../../src/extensions/economy/generators/craftWorkforce";
+import { setFamineRefugeeObserver } from "../../../src/extensions/economy/generators/famineRefugees";
 import { setBurgProductionEndObserver } from "../../../src/extensions/economy/generators/production/productionObservers";
 import { getHarvestWeatherFactor, getRuralBodyReserve, getRuralPoorBodyReserve } from "../../../src/extensions/economy/context/agriculture";
 import { HOUSEHOLD_GARMENT_NAMES } from "../../../src/extensions/economy/generators/textileRecipeContracts";
 import { getRuralHouseholdFoodStock } from "../../../src/extensions/economy/economyContext";
-import { getMobileAdultCohorts } from "../../../src/extensions/economy/context/population";
+import { getFamineRefugees, getMobileAdultCohorts } from "../../../src/extensions/economy/context/population";
 import { type RuralFoodEvent, setRuralFoodObserver } from "../../../src/extensions/economy/generators/ruralFoodObserver";
 import { getRuralHouseholdWealth } from "../../../src/extensions/economy/generators/ruralHouseholdWealth";
 import { setRuralVitalObserver } from "../../../src/generators/ruralVitalObserver";
@@ -102,6 +104,10 @@ let ruralVital = new Map<number, Sums>();
 setRuralVitalObserver((cellId, reason, people) => add(ruralVital, cellId, reason, people));
 let ruralFood = new Map<number, RuralFoodEvent>();
 setRuralFoodObserver(event => ruralFood.set(event.cellId, event));
+
+/** This month's famine refugees by what became of them, headcounts. */
+let refugees: Sums = {};
+setFamineRefugeeObserver(({ event, people }) => (refugees[event] = (refugees[event] ?? 0) + people));
 
 const craft = new Map<number, [number, number]>();
 setBurgProductionEndObserver(({ burgId, workforce, used }) => craft.set(burgId, [workforce, used]));
@@ -253,6 +259,10 @@ for (let month = 1; month <= Number(monthsArg); month++) {
         ...(state.emigration ? { year: state.emigration.year, fled: round(state.emigration.fled * rate), out: round(state.emigration.out * rate), in: round(state.emigration.in * rate) } : {})
       })),
       queue: adults(getMobileAdultCohorts()),
+      refugees: {
+        ...rounded(refugees),
+        there: round(getFamineRefugees().reduce((sum, g) => sum + g.children + g.maleAdults + g.femaleAdults + g.elders, 0) * rate)
+      },
       vital: Object.fromEntries([...vital].map(([id, row]) => [id, rounded(row)])),
       money: Object.fromEntries([...money].map(([id, row]) => [id, rounded(row)])),
       townless: rounded(townless),
@@ -265,6 +275,7 @@ for (let month = 1; month <= Number(monthsArg); month++) {
   ruralFood = new Map();
   money = new Map();
   townless = {};
+  refugees = {};
   console.log(`month ${month}`);
 }
 process.exit(0);

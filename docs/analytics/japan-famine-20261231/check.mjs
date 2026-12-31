@@ -50,7 +50,10 @@ function read(path) {
       treasury: sum(month.rows, t.treasury),
       ruralPurse: sum(month.markets, m.ruralPurse),
       granary: sum(month.markets, m.granary),
-      price: price / weight
+      price: price / weight,
+      fled: month.refugees?.left ?? 0,
+      fledDeaths: month.refugees?.died ?? 0,
+      there: month.refugees?.there ?? 0
     };
   });
   return { harvests, months };
@@ -72,9 +75,13 @@ for (const name of cases) {
     return sum;
   };
   const base = normal[11];
-  const [town, rural] = [further("town"), further("rural")];
+  const all = key => months.reduce((sum, month) => sum + month[key], 0);
+  // Those who died in the towns' shelters are the countryside's dead.
+  const [town, rural] = [further("town"), further("rural") + all("fledDeaths")];
   console.log(`\n### ${seed} ${name}: ${harvests.join(", ") || "none"}\n`);
   console.log(`Both ${pct((town + rural) / (base.town + base.rural), 2)}, towns ${pct(town / base.town, 2)}, countryside ${pct(rural / base.rural, 2)}; towns over countryside ${(town / base.town / (rural / base.rural)).toFixed(2)}. Starved: towns ${pct(further("town", "Starved") / base.town, 2)}, countryside ${pct(further("rural", "Starved") / base.rural, 2)}.\n`);
+  if (all("fled"))
+    console.log(`Fled to the towns ${Math.round(all("fled"))} (${pct(all("fled") / base.rural, 2)} of the countryside), of whom ${pct(all("fledDeaths") / all("fled"))} died there; at most ${pct(Math.max(...months.map(month => month.there / month.town)))} of the townspeople at once, ${Math.round(months.at(-1).there)} left at the end. Dead in the towns, refugees included: ${pct((town + all("fledDeaths")) / base.town, 2)} of the townspeople.\n`);
   console.log("| year | price x base | town short | country short | larder, least months | reserve: town | town poor | country poor | town deaths | country deaths |");
   console.log(`|${" ---: |".repeat(10)}`);
   for (let y = 1; y <= months.length / 12; y++) {

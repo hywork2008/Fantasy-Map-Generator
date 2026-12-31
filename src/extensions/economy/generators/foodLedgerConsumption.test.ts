@@ -28,6 +28,10 @@ vi.mock("./townMills", async importActual => ({
   ...(await importActual<typeof import("./townMills")>()),
   getMillTownIds: () => millTowns
 }));
+vi.mock("@/extensions/economy/context/population", () => ({
+  getFamineRefugees: vi.fn(() => []),
+  setFamineRefugees: vi.fn()
+}));
 vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
 }));

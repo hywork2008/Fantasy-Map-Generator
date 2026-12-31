@@ -533,6 +533,18 @@ export const MARKET_SETTING_DEFINITIONS = {
   /** Share of their staple these people buy; the rest are the meals that come with their work. Model value (famine-mortality-japan.md §4). */
   townPoorBoughtShare: number(0.6, 0, 1, 0.05),
   /**
+   * Share of the land-poor who leave for a town in a year at the deepest hunger, less in proportion to a shorter one, in a
+   * dearth. 0: nobody does, as Europe was calibrated (docs/plan/famine-mortality-japan.md §7).
+   */
+  hungerFlightRate: number(0, 0, 2, 0.05),
+  /**
+   * Share of them who die there in a year. Between Kyoto's shelter of 1837-38, where 974 of some 1,480 died in fifteen
+   * months, and Kaga's of the 1690s, where 10-25% did (famine-mortality-japan.md §7).
+   */
+  refugeeDeathRate: number(0.5, 0, 5, 0.05),
+  /** Share of a country person's staple that the town's households buy for each of them: two bowls of gruel a day. Model value. */
+  refugeeMealShare: number(0.5, 0, 1, 0.05),
+  /**
    * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
    * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
    * 1986). docs/plan/living-shortfall-penalties.md §3.5.
