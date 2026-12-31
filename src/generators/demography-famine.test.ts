@@ -74,6 +74,21 @@ describe("simulateDemographics food-security famine", () => {
     setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
   });
 
+  it("spreads the refugees' sickness among the townspeople, twice as much among the starved", () => {
+    const lost = (refugeeCrowding: number, reserve: number) => {
+      const left = (crowding?: number) => {
+        worldContext.pack = makeWorld(1, reserve);
+        worldContext.pack.burgs[1]!.refugeeCrowding = crowding;
+        simulateDemographics(1 / 12);
+        return worldContext.pack.burgs[1]!.population!;
+      };
+      return 1 - left(refugeeCrowding) / left();
+    };
+    const { refugeeSicknessRate, weaknessDeathMultiple } = getMarketSettings();
+    expect(lost(0.5, 1)).toBeCloseTo((0.5 * refugeeSicknessRate) / 12, 6);
+    expect(lost(3, 0)).toBeCloseTo((weaknessDeathMultiple * refugeeSicknessRate) / 12, 6);
+  });
+
   it("starves only the townspeople who live by the day when the others are fed", () => {
     const left = (poorBodyReserve: number | undefined) => {
       worldContext.pack = makeWorld(1, 1);

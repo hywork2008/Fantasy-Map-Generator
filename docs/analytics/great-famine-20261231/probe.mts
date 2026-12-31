@@ -14,7 +14,8 @@
  *
  * The map's file name picks the harvests of years 2, 3 and 4 in every state (percent of normal), made with the debug
  * disaster pins; link the maps under these names: `world-famine-2101.fmg` 60, 40, 90; `world-mild-2101.fmg` 75, 53, 90;
- * `world-one-2101.fmg` 70 in year 2 alone; `world-normal-2101.fmg` none. FMG_HARVESTS ("70,70") overrides them, FMG_SETTINGS gives market settings as JSON.
+ * `world-one-2101.fmg` 70 in year 2 alone; `world-normal-2101.fmg` none. FMG_HARVESTS ("70,70") overrides them, FMG_SETTINGS gives market settings as JSON,
+ * FMG_STRUCK_NORTH_OF a latitude south of which harvests stay normal.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -128,7 +129,19 @@ const meanHarvest = () => {
 const COLUMNS = ["id", "people", "children", "adults", "elders", "temperature", "purse", "treasury", "foodBill", "fuelBill", "clothesBill", "blanketBill", "foodNeed", "foodEaten", "foodSecurity", "coldExposure", "waterSecurity", "clothesNeed", "clothesGot", "blanketNeed", "blanketGot", "market", "fuelStock", "heldBlankets", "heldClothes", "coldness", "bodyReserve", "craftForce", "craftUsed", "labourForce", "idle", "poorReserve"];
 const CELL_COLUMNS = ["id", "market", "state", "people", "children", "elders", "capacity", "needed", "fromLarder", "fromMarket", "larder", "age", "childhood", "crowding", "birth", "moved", "hunger", "childhoodWeak", "alms", "landedReserve", "poorReserve"];
 const MARKET_COLUMNS = ["id", "price", "basePrice", "granary", "ruralPurse", "ruralNeed", "ruralFromMarket", "ruralPaid", "urbanNeed", "urbanSupplied", "urbanBudgetGap", "urbanStockGap", "churchAlms", "townRelief", "ruralAlms", "ruralBudgetGap"];
-writeFileSync(output, `${JSON.stringify({ map: basename(input), columns: COLUMNS, cellColumns: CELL_COLUMNS, marketColumns: MARKET_COLUMNS, harvests, settings: getMarketSettings() })}\n`);
+/** With FMG_STRUCK_NORTH_OF (a latitude) only the States whose capital lies north of it have the bad harvests. */
+const struck = (() => {
+  const { pack, mapCoordinates, graphHeight } = getWorldContext();
+  const line = Number(process.env.FMG_STRUCK_NORTH_OF ?? -90);
+  const { latN = 0, latS = 0 } = mapCoordinates ?? {};
+  return pack.states
+    .filter(state => state?.i && !state.removed)
+    .filter(state => latN - ((pack.burgs[state.capital]?.y ?? graphHeight) / graphHeight) * (latN - latS) >= line)
+    .map(state => state.i);
+})();
+if (!struck.length) throw new Error("No State lies in the struck region");
+const struckTowns = getWorldContext().pack.burgs.filter(burg => burg?.i && !burg.removed && struck.includes(burg.state ?? 0)).map(burg => burg.i);
+writeFileSync(output, `${JSON.stringify({ map: basename(input), struck, struckTowns, columns: COLUMNS, cellColumns: CELL_COLUMNS, marketColumns: MARKET_COLUMNS, harvests, settings: getMarketSettings() })}\n`);
 
 const cheapest = (market: ReturnType<typeof getMarkets>[number], names: ReadonlySet<string>) => {
   const prices = getGoods()
@@ -144,7 +157,7 @@ for (let month = 1; month <= Number(monthsArg); month++) {
   if (harvest !== undefined)
     setDebugDisasterPins(
       getWorldContext()
-        .pack.states.filter(state => state?.i && !state.removed)
+        .pack.states.filter(state => struck.includes(state?.i) && !state.removed)
         // Without a stage the state's own rule sets it from the shortfall.
         .map(state => ({ stateId: state.i, kind: "wetHarvest", shortfall: 1 - harvest / 100, once: true }) as DebugDisasterPin)
     );

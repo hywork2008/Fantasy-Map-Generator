@@ -6,7 +6,8 @@
  * Reasons: `age` and `childhood` are the natural rates; `crowding` is the loss above the town's carrying capacity;
  * `hunger` is the loss of long hunger (`Burg.bodyReserve` below 0); `cold` from `Burg.coldExposure`; `water` from
  * `Burg.waterSecurity`. `childhoodWeak`, `coldWeak` and `waterWeak` are the further deaths among people weakened by
- * hunger (`Burg.bodyReserve`), left out of the reasons above. `birth` counts the children born and `birthForgone` those not born for want of food.
+ * hunger (`Burg.bodyReserve`), left out of the reasons above. `refugeeSickness` is what famine refugees brought
+ * (`Burg.refugeeCrowding`), the weak included. `birth` counts the children born and `birthForgone` those not born for want of food.
  */
 export type TownVitalReason =
   | "age"
@@ -18,6 +19,7 @@ export type TownVitalReason =
   | "childhoodWeak"
   | "coldWeak"
   | "waterWeak"
+  | "refugeeSickness"
   | "birth"
   | "birthForgone";
 

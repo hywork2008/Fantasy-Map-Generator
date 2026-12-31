@@ -108,7 +108,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
   const demographicBirthRate = mapSetting("demographicBirthRate");
   const demographicChildMortalityRate = mapSetting("demographicChildMortalityRate");
   const baseGrowthRate = demographicBirthRate;
-  const { coldElderDeathRate, weaknessDeathMultiple } = getMarketSettings();
+  const { coldElderDeathRate, weaknessDeathMultiple, refugeeSicknessRate } = getMarketSettings();
   const ruralHunger = getRuralHungerProvider();
   const populationRate = worldContext.populationRate || 1;
   /** Batch natural/famine/epidemic point losses per state, convert once to people. */
@@ -442,6 +442,21 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
       const waterDeaths = beforeEpidemic - (children + maleAdults + femaleAdults + elders);
       observeVital("water", waterDeaths / weakness);
       observeVital("waterWeak", waterDeaths - waterDeaths / weakness);
+    }
+
+    // The fevers and fluxes that famine refugees bring among the townspeople, the hungry first
+    // (docs/plan/famine-mortality-japan.md §8).
+    const crowding = Math.max(0, Math.min(1, burg.refugeeCrowding ?? 0));
+    if (crowding > 0 && refugeeSicknessRate > 0) {
+      const survive = 1 - Math.min(0.99, crowding * refugeeSicknessRate * weakness * deltaYears);
+      const sickDeaths = (children + maleAdults + femaleAdults + elders) * (1 - survive);
+      children *= survive;
+      maleAdults *= survive;
+      femaleAdults *= survive;
+      elders *= survive;
+      addLoss(epidemicPts, stateId, sickDeaths);
+      processFuneralDeaths(burg.cell, sickDeaths * urbanPopulationRate);
+      observeVital("refugeeSickness", sickDeaths);
     }
 
     const newPop = children + maleAdults + femaleAdults + elders;

@@ -161,6 +161,7 @@
     "hungerFlightRate": 0,
     "refugeeDeathRate": 0.5,
     "refugeeMealShare": 0.5,
+    "refugeeSicknessRate": 0.05,
     "hungerWorkLoss": 0.3,
     "coldWorkLoss": 0.1,
     "byproductExport": "staple",

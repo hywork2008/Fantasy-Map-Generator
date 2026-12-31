@@ -95,9 +95,44 @@
 
 確かめ: 関係するテスト（流民・逃散・食料台帳・人口動態・月の決算・設定）17ファイル・115件と、golden（node）が通った。`npm run lint` と `npm run typecheck` は報告なし。
 
-再現: §6 の地図のリンクを使い、出力先を `japan-famine-flight2/` にした（`one` と `normal` は `--months 36`、`mild` と `famine` は `--months 60`）。まとめは `node docs/analytics/japan-famine-20261231/check.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-flight2 4102`。
+再現: §8 の地図のリンクを使い、出力先を `japan-famine-flight2/` にした（`one` と `normal` は `--months 36`、`mild` と `famine` は `--months 60`）。まとめは `node docs/analytics/japan-famine-20261231/check.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-flight2 4102`。
 
-## 6. 再現（§1〜§3）
+## 6. 流民が運ぶ病気を入れた後
+
+[設計書](../plan/famine-mortality-japan.md) §8。住民の「病気」は、流民が運んだ病気で死んだ人（12か月目の住民に対する割合）。
+
+| 地図 | 場面 | 合わせて | 町の住民 | そのうち病気 | 農村（流民を含む） | 町÷農村 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `4102` | 70%が1年（36か月） | 0.20% | 0.24% | 0.01% | 0.20% | — |
+| | 75・53・90% | 12.95% | 8.02% | 1.14% | 13.36% | 0.60 |
+| | 60・40・90% | **25.11%** | 22.95% | 2.66% | 25.29% | 0.91 |
+| `4103` | 75・53・90% | 13.08% | 8.41% | 1.14% | 13.46% | 0.62 |
+| `4104` | 75・53・90% | 12.48% | 8.15% | 1.05% | 12.87% | 0.63 |
+
+- 60・40・90%は、その時の仮の上限25%を0.11ポイント超えた。値は直さず、日本の上限を30%に上げた（ユーザーの決定、2026-12-31）。
+- `4102` の平年は、36か月の全ての記録が前と一致した。golden（node）も通った。
+- 70%が1年は `4102` だけを測った。流民が住民の0.5%しか出ないため。
+- 出力先は `japan-famine-sickness/`。まとめ方は §5 と同じ。
+
+## 7. 東北だけの不作
+
+[設計書](../plan/famine-mortality-japan.md) §9。首都が北緯36.9度より北の国だけを不作にした（`FMG_STRUCK_NORTH_OF=36.9`）。`4102` は4か国・152万人、`4103` は7か国・266万人。
+
+| 地図 | 収穫（2年目から、%） | 東北の死者 | 町 | 農村 | 人口、45・60か月目 | 東北の値段、3・4年目（平年比） | 東北の農村の不足、3・4年目 | ほかの地方の死者 |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- | ---: |
+| `4102` | 75・53・90 | 0.11% | 0.03% | 0.11% | -0.1%・-0.1% | 1.14・1.16 | 0%・9% | 0.00% |
+| | 65・10・100・70 | 8.40% | 0.57% | 8.81% | -7.2%・-8.2% | 1.24・1.28 | 5%・28% | 0.03% |
+| `4103` | 75・53・90 | 6.37% | 5.17% | 6.44% | -5.5%・-6.2% | 1.69・1.76 | 5%・26% | 0.02% |
+| | 65・10・100・70 | 24.38% | 16.80% | 24.85% | -23.9%・-24.0% | 2.08・1.97 | 24%・50% | 0.09% |
+
+- 流民は元の土地ごとに記録していないので、上の死者に入れていない。町で死んだ流民は、東北の農村の人口の0.0〜1.2%。
+- `4103` の東北の市場（人の99%が東北）は、値段が3.0倍で止まる（`staplePriceCeiling`）。
+- 5年目の70%の影響は、60か月より後にも続くので、数えきれていない。
+- 天保8年の作柄は110%だが、100%とした。
+
+再現: `FMG_STRUCK_NORTH_OF=36.9` を付けて `mild` の地図を60か月走らせる。仙台藩の作柄は `FMG_HARVESTS=65,10,100,70`。まとめは `node docs/analytics/japan-famine-20261231/region.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-north-sendai 4103 mild`。
+
+## 8. 再現（§1〜§3）
 
 ```sh
 O=docs/analytics/raw/measurement-maps-20261231-japan; mkdir -p $O
@@ -142,3 +177,13 @@ node docs/analytics/japan-famine-20261231/check.mjs $R $R 4102
 | `japan-famine-flight2/one-4102.jsonl` | bf867d837b81f7e698979bf3035d305e05626fadd768379bd25c7a196683c074 |
 | `japan-famine-flight2/one-4103.jsonl` | 038212799d2e9450bd76f1ed76acd294b74a038f7d1561d2fd8eaaf163f6a281 |
 | `japan-famine-flight2/one-4104.jsonl` | 9bc5aceabea3b9eca09470247b1d00611b3113f03932ae788d2ab0b43929e604 |
+| `japan-famine-sickness/famine-4102.jsonl` | 43d041f232a53d47f741c9542147348226ae1d375721fde403a57a980729d5b6 |
+| `japan-famine-sickness/mild-4102.jsonl` | be184473a42b65395243a9441996d1efd6de3da9c044f579e93073305cc1db06 |
+| `japan-famine-sickness/mild-4103.jsonl` | 9223dd86850d518d3380eef692d8a8b65f744810918295d34bb65b45197316bb |
+| `japan-famine-sickness/mild-4104.jsonl` | cda94e07da745cd73d99631fad0f1ee33389b8cc6e5fec99495965715d57032d |
+| `japan-famine-sickness/normal-4102.jsonl` | c5c229c09c05770032c8392ee7c0c12703963e7ae8e39c56f06cb30db232df7f |
+| `japan-famine-sickness/one-4102.jsonl` | c2918b37de91607f606a28377ee30f5c8dd3d54525edc28c3c956d8246b93643 |
+| `japan-famine-north-mild/mild-4102.jsonl` | 7dd508ccdf075900593eb8ad943e90cc100e3225834b5645bd14df3f703b4b99 |
+| `japan-famine-north-mild/mild-4103.jsonl` | 522aafccfd392a1f7dab249959807681967f90685e1027b9e60dea0b031d2ae1 |
+| `japan-famine-north-sendai/mild-4102.jsonl` | e55aac90773ffa42d9954f3ab75b9f5ab0af115b3350ace9df5549865ba41f02 |
+| `japan-famine-north-sendai/mild-4103.jsonl` | 9170c5eebf208d8ba6fb23b938cc6cdeadef8385f427de27e9736947a03b7405 |

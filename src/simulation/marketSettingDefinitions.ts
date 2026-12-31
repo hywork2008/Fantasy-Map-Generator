@@ -545,6 +545,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   /** Share of a country person's staple that the town's households buy for each of them: two bowls of gruel a day. Model value. */
   refugeeMealShare: number(0.5, 0, 1, 0.05),
   /**
+   * Share of the townspeople who die in a year of the sickness that refugees as many as they bring, less in proportion to
+   * fewer; up to `weaknessDeathMultiple` times as many of the hungry. Model value: famines spread fevers with the people
+   * on the move, but no source counts the townspeople who caught them (famine-mortality-japan.md §8).
+   */
+  refugeeSicknessRate: number(0.05, 0, 1, 0.01),
+  /**
    * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
    * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
    * 1986). docs/plan/living-shortfall-penalties.md §3.5.

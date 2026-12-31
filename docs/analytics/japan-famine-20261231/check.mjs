@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [normalDir, dir, seed, ...wanted] = process.argv.slice(2);
-const TOWN = ["age", "childhood", "crowding", "hunger", "cold", "water", "childhoodWeak", "coldWeak", "waterWeak"];
+const TOWN = ["age", "childhood", "crowding", "hunger", "cold", "water", "childhoodWeak", "coldWeak", "waterWeak", "refugeeSickness"];
 const RURAL = ["age", "childhood", "crowding", "hunger", "childhoodWeak"];
 const index = columns => Object.fromEntries(columns.map((column, i) => [column, i]));
 
@@ -39,6 +39,7 @@ function read(path) {
       townDeaths: died(TOWN),
       ruralDeaths: RURAL.reduce((total, reason) => total + sum(month.cells, c[reason]), 0),
       townStarved: died(["hunger"]),
+      townSick: died(["refugeeSickness"]),
       ruralStarved: sum(month.cells, c.hunger),
       townShort: 1 - sum(month.rows, t.foodEaten) / sum(month.rows, t.foodNeed),
       ruralShort: 1 - (sum(month.cells, c.fromLarder) + sum(month.cells, c.fromMarket)) / sum(month.cells, c.needed),
@@ -81,7 +82,7 @@ for (const name of cases) {
   console.log(`\n### ${seed} ${name}: ${harvests.join(", ") || "none"}\n`);
   console.log(`Both ${pct((town + rural) / (base.town + base.rural), 2)}, towns ${pct(town / base.town, 2)}, countryside ${pct(rural / base.rural, 2)}; towns over countryside ${(town / base.town / (rural / base.rural)).toFixed(2)}. Starved: towns ${pct(further("town", "Starved") / base.town, 2)}, countryside ${pct(further("rural", "Starved") / base.rural, 2)}.\n`);
   if (all("fled"))
-    console.log(`Fled to the towns ${Math.round(all("fled"))} (${pct(all("fled") / base.rural, 2)} of the countryside), of whom ${pct(all("fledDeaths") / all("fled"))} died there; at most ${pct(Math.max(...months.map(month => month.there / month.town)))} of the townspeople at once, ${Math.round(months.at(-1).there)} left at the end. Dead in the towns, refugees included: ${pct((town + all("fledDeaths")) / base.town, 2)} of the townspeople.\n`);
+    console.log(`Fled to the towns ${Math.round(all("fled"))} (${pct(all("fled") / base.rural, 2)} of the countryside), of whom ${pct(all("fledDeaths") / all("fled"))} died there; at most ${pct(Math.max(...months.map(month => month.there / month.town)))} of the townspeople at once, ${Math.round(months.at(-1).there)} left at the end. Townspeople dead of their sickness: ${pct(all("townSick") / base.town, 2)}. Dead in the towns, refugees included: ${pct((town + all("fledDeaths")) / base.town, 2)} of the townspeople.\n`);
   console.log("| year | price x base | town short | country short | larder, least months | reserve: town | town poor | country poor | town deaths | country deaths |");
   console.log(`|${" ---: |".repeat(10)}`);
   for (let y = 1; y <= months.length / 12; y++) {

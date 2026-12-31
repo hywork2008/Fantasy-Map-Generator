@@ -2728,6 +2728,8 @@
     "refugeeDeathRateTip": "Share of the refugees in the towns who die in a year, the sickness of the shelters included. Between Kyoto's shelter of 1837-38, where about two in three died in fifteen months, and those of Kaga in the 1690s, where 10-25% did.",
     "refugeeMealShare": "Alms for refugees",
     "refugeeMealShareTip": "Share of a country person's usual staple that the households of the town buy for each refugee, as far as their purse and the market's stock go. Model value.",
+    "refugeeSicknessRate": "Sickness refugees bring",
+    "refugeeSicknessRateTip": "Share of the townspeople who die in a year of the sickness brought by refugees as many as themselves. Fewer refugees bring less, and the hungry die more of it. 0 turns it off. Model value.",
     "hungerWorkLoss": "Work lost to hunger",
     "hungerWorkLossTip": "Share of their work that the craftsmen and builders of a starved town lose. Less work means less pay, so a hungry town grows poorer. A fifth less food for three months costs about 9% at 0.3. 0 turns it off.",
     "coldWorkLoss": "Work lost to cold",

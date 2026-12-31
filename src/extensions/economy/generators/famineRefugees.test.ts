@@ -88,6 +88,15 @@ describe("famine refugees", () => {
     expect(cellPeople()).toBeCloseTo(20 - before * 0.1, 5);
   });
 
+  it("notes on the town how crowded it is with them, until they go", () => {
+    const town = worldContext.pack.burgs[1]!;
+    town.population = 5;
+    month(true);
+    expect(town.refugeeCrowding).toBeCloseTo(0.25 / 5, 4);
+    month(false);
+    expect(town.refugeeCrowding).toBeUndefined();
+  });
+
   it("gives no more than a poor town can pay for", () => {
     month(true);
     expect(month(true)).toEqual({ drawn: 0, paid: 0 });

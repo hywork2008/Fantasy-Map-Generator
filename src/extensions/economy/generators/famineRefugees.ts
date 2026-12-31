@@ -77,6 +77,18 @@ export interface RefugeeMonth {
   close: () => void;
 }
 
+/** Notes on each town how many refugees it holds over its own people, and clears it where they have gone. */
+function writeCrowding(before: Iterable<FamineRefugees>, now: Iterable<FamineRefugees>): void {
+  const { pack, urbanization = 1 } = getWorldContext();
+  for (const { burgId } of before) if (pack.burgs[burgId]) delete pack.burgs[burgId].refugeeCrowding;
+  const byTown = new Map<number, number>();
+  for (const group of now) byTown.set(group.burgId, (byTown.get(group.burgId) ?? 0) + countOf(group));
+  for (const [burgId, people] of byTown) {
+    const residents = (pack.burgs[burgId].population ?? 0) * urbanization;
+    if (residents > 0) pack.burgs[burgId].refugeeCrowding = rn(people / residents, 4);
+  }
+}
+
 /** Opens a month's settlement of all refugees; `close` stores them. */
 export function openFamineRefugees(): RefugeeMonth {
   const { pack, populationRate = 1000 } = getWorldContext();
@@ -166,7 +178,9 @@ export function openFamineRefugees(): RefugeeMonth {
       return paid;
     },
     close() {
-      if (before.length || groups.size) setFamineRefugees([...groups.values()]);
+      if (!before.length && !groups.size) return;
+      setFamineRefugees([...groups.values()]);
+      writeCrowding(before, groups.values());
     }
   };
 }
@@ -174,5 +188,6 @@ export function openFamineRefugees(): RefugeeMonth {
 /** Sends every refugee home, when the economy that would settle them ends. */
 export function dismissFamineRefugees(): void {
   for (const group of getFamineRefugees()) addToCell(group, 1);
+  writeCrowding(getFamineRefugees(), []);
   setFamineRefugees([]);
 }

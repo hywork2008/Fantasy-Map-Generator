@@ -136,6 +136,7 @@
 | `hungerFlightRate` | 飢えて町へ逃げる割合 | — | 飢えが一番深い時に、土地の足りない農家の何割が1年で町へ逃げるか。設定で、既定はヨーロッパ0・日本0.2 |
 | `refugeeDeathRate` | 流民の死亡 | — | 流民のうち1年に死ぬ割合。小屋の病気を含む。設定で、既定は0.5 |
 | `refugeeMealShare` | 流民への施し | — | 町の家が流民に買って渡す主食の、普段の量に対する割合。教区の施し（`grainChurchAlms`）と区別する。設定で、既定は0.5 |
+| `refugeeSicknessRate` | 流民が運ぶ病気 | 流民からうつる病気 | 流民が住民と同じ数いる時に、町の住民が1年に病気で死ぬ割合。流民の住民に対する比（`Burg.refugeeCrowding`）に比例する。設定で、既定は0.05 |
 | `farmGrainCarryoverMonths` | 農家の穀物の持ち越し | 農家の蓄え、`RURAL_HOUSEHOLD_FOOD_RESERVE_YEARS`（前の定数） | 新しい収穫が入る時に農家に残す食べ物の月数。市場の持ち越し（`stapleCarryoverMonths`）と区別する。設定で、既定は3 |
 | `getTownWorkCapacity()` | できる仕事 | 働き手への効き | 弱ったり寒かったりする町の職人と大工が、普段の何割の仕事をできるか（1〜0）。人数ではない |
 | `isClosedWoolMarket`、`getWoolOpenMarketIds` | 閉じた市場（羊毛） | 港でない市場 | 羊毛を地図の外へ出す港の市場（`getWoolExportPortIds`）でなく、そこへ羊毛を運べる取引の道も無い市場。2026-12-19 までは「港を持たない市場」だった（[labor-per-good.md](plan/labor-per-good.md) §10.23） |

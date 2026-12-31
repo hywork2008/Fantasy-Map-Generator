@@ -478,6 +478,12 @@ export interface Burg {
    */
   poorBodyReserve?: number;
   /**
+   * Famine refugees in the town over its own people (0..1 and more), while there are any. Economy writes it monthly
+   * (famineRefugees.ts); host demography turns it into the sickness the townspeople catch (`refugeeSicknessRate`).
+   * docs/plan/famine-mortality-japan.md §8.
+   */
+  refugeeCrowding?: number;
+  /**
    * How cold the town's people were this month (0..1): the unheated share of the heating need, joined with thin
    * bedding and clothes (`householdTextiles`), weighted by how cold the month is. Economy writes it; host demography turns it
    * into deaths among the old and the young, and the urban health pressure into illness. Missing
