@@ -16,6 +16,8 @@ beforeEach(() => {
   root = document.createElement("div");
   panel = document.createElement("aside");
   map = document.createElement("main");
+  // jsdom rejects the capture of a dispatched pointer, which is never an active one.
+  map.setPointerCapture = () => {};
   status = document.createElement("output");
   root.append(panel, map, status);
   document.body.append(root);

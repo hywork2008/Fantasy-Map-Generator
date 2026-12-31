@@ -86,6 +86,8 @@
     "map:server": "node scripts/mapServer.mjs",
     "ce:wall-lab": "node --import tsx scripts/wallRingLab.ts",
     "ce:standalone-perf": "node --import tsx --import ./scripts/lib/rawLoader.mts scripts/ceStandalonePerf.ts",
+    "ce:meshless-perf": "node --import tsx --import ./scripts/lib/rawLoader.mts scripts/benchmarkCeMeshless.mts",
+    "ce:meshless-page-perf": "node scripts/benchmarkCeMeshlessPage.mjs",
     "ce:terrain-perf": "node --import tsx scripts/ceTerrainPerf.ts",
     "ce:freeform-perf": "node --import tsx scripts/ceFreeformPerf.ts",
     "ce:freeform-frame": "node --import tsx scripts/ceFreeformFrame.mts",
