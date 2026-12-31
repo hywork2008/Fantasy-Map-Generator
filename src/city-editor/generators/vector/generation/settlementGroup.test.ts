@@ -134,4 +134,21 @@ describe("settlement group resolution (docs/plan/ce-meshless-burg-group-generati
     expect(vectorWallChoice(town, "s", "lateMedieval").wall).not.toBe("none");
     expect(vectorWallChoice({ ...town, settlementGroup: "fort" }, "s", "lateMedieval").settlement).toBe("fort");
   });
+
+  it("gives no wall to a Japanese settlement, whatever its plots or its burg's wall", () => {
+    const features = { walls: true, plaza: true, temple: true, citadel: true, port: false, shanty: true },
+      town = (extra: object) =>
+        ({
+          settlementGroup: "city",
+          config: { features },
+          population: { targetPopulation: 5000 },
+          ...extra
+        }) as unknown as GenerationSettings,
+      burg = (tradition: string) => ({
+        descriptor: { burg: { group: "city", walls: true }, civilization: { tradition } }
+      });
+    expect(vectorSettlementWallLess(town({ plotFabric: "jp-castle-town" }))).toBe(true);
+    expect(vectorSettlementWallLess(town({ plotFabric: "compact-medium", ...burg("japanese") }))).toBe(true);
+    expect(vectorSettlementWallLess(town({ plotFabric: "compact-medium", ...burg("sinitic") }))).toBe(false);
+  });
 });

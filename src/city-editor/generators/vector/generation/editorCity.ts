@@ -164,7 +164,9 @@ export function vectorCityRequest(
   if (group) source.context.settlementGroup = group;
   // A roadside village, a fort and a group chosen without a town wall are unwalled whatever wall was picked
   // (ce-meshless-roadside-burgage-village.md §4.3, plan §4.3 (2)).
-  const wallLess = editorSettings ? vectorSettlementWallLess(editorSettings) : villagePlots || isWallLess(group);
+  const wallLess = editorSettings
+    ? vectorSettlementWallLess(editorSettings)
+    : villagePlots || plotRegionOf(plotFabric) === "japan" || isWallLess(group);
   // The editor's wall settings decide the wall, resolved on this seed (P4a).
   const editorWall =
     editorInput && editorSettings && (!choices.wallPicked || wallLess)

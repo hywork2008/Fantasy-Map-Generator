@@ -9,8 +9,9 @@ import type { GenerationSettings, WallShapeChoice } from "@/city-editor/types/ge
 import type { SettlementGroup } from "@/city-editor/types/generationSettings";
 import { type EnvValues, envChoice, envFlag, envInteger, pageEnv } from "@/city-editor/utils/envDefaults";
 import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
-import { SETTLEMENT_GROUPS } from "./settlementGroup";
-import { VILLAGE_MAX_POPULATION } from "./villagePlan";
+import { STRIP_TOWN_MAX_POPULATION } from "./gridTown";
+import { isJapaneseBurg, SETTLEMENT_GROUPS } from "./settlementGroup";
+import { VILLAGE_MAX_POPULATION, villageMaxPopulation } from "./villagePlan";
 import { VECTOR_WALL_SHAPES } from "./wallShape";
 
 /** FMG burg groups opened as towns: compact plots on medium blocks. */
@@ -20,6 +21,23 @@ const VILLAGE_GROUPS = new Set(["village", "hamlet"]);
 const WALLED_VILLAGE_POPULATION = 1000;
 /** FMG burg groups the compound engine generates (docs/plan/ce-meshless-burg-group-generation.md §4.0). */
 const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_post"]);
+
+/**
+ * The plot pattern an FMG burg of a Japanese culture opens with (docs/plan/ce-meshless-japanese-plot-patterns.md §4.4):
+ * a village of ditched homesteads, moated where FMG gives it a wall; a castle town for a capital, a city or a town with
+ * a castle up to 1600, else a town of strip plots. Undefined for a compound, which lays no plots, and for a city too
+ * large for either town.
+ */
+function japanesePlotFabric({ burg, historicalPeriod, civilization }: BurgSiteDescriptor): PlotFabric | undefined {
+  const { group, population, walls, citadel } = burg;
+  if (COMPOUND_GROUPS.has(group)) return undefined;
+  if (VILLAGE_GROUPS.has(group) && population <= villageMaxPopulation("jp-clustered-village"))
+    return walls && group === "village" ? "jp-moated-village" : "jp-clustered-village";
+  if (population > STRIP_TOWN_MAX_POPULATION) return undefined;
+  const period = HISTORICAL_PERIODS.indexOf((historicalPeriod ?? civilization?.period) as HistoricalPeriod),
+    seat = group === "capital" || group === "city" || citadel;
+  return seat && period < HISTORICAL_PERIODS.indexOf("maritimeEra") ? "jp-castle-town" : "jp-strip-town";
+}
 
 /**
  * The settings an FMG city opens the meshless editor with (P9k-1, the user's decision 2026-11-30): the plot pattern
@@ -32,6 +50,7 @@ const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_p
  * - Monastery, caravanserai, trading post: the compound engine's religious house, hans or palisaded court (burg-group
  *   plan G3, G4), likewise.
  * A roadside village too large for its plan, and any other group, opens as a town.
+ * A burg of a Japanese culture takes the Japanese plots of its group instead (`japanesePlotFabric`).
  */
 export function vectorHandoffSettings(
   descriptor: BurgSiteDescriptor,
@@ -50,7 +69,8 @@ export function vectorHandoffSettings(
           ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
           : village
         : town;
-  return { ...plots, wallShape: "round" };
+  const japanese = isJapaneseBurg(descriptor) ? japanesePlotFabric(descriptor) : undefined;
+  return { ...plots, ...(japanese ? { plotFabric: japanese } : {}), wallShape: "round" };
 }
 
 const MEDIEVAL_PERIODS: ReadonlySet<string> = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);

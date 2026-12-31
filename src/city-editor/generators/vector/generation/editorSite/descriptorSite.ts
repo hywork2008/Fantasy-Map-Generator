@@ -191,6 +191,8 @@ function dateDescriptor(town: EditorTown, site: EditorSite) {
 }
 /** Side of a castle town's map in site radii, at least. */
 const CASTLE_TOWN_FMG_MAP_RADII = 4;
+/** The same for a town of strip plots with a castle. */
+const STRIP_CASTLE_FMG_MAP_RADII = 3;
 /** Resizes an FMG town's site to the land its people need. */
 function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
   const { settings, seed, compound, villagePlan, mining, input, period, wall } = town;
@@ -303,6 +305,12 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
       descriptor.frame.extentMeters = Math.max(
         descriptor.frame.extentMeters,
         Math.ceil(descriptor.frame.cityRadiusMeters * CASTLE_TOWN_FMG_MAP_RADII)
+      );
+    // A strip town's castle stands beyond its blocks: its way in stays on the map.
+    if (settings.plotFabric === "jp-strip-town" && wall.castle)
+      descriptor.frame.extentMeters = Math.max(
+        descriptor.frame.extentMeters,
+        Math.ceil(descriptor.frame.cityRadiusMeters * STRIP_CASTLE_FMG_MAP_RADII)
       );
   }
 }

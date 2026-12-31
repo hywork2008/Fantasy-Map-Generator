@@ -40,6 +40,18 @@ export const WALL_LESS_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> =
 export const isWallLess = (group: ResolvedSettlementGroup | undefined): boolean =>
   group !== undefined && WALL_LESS_SETTLEMENT_GROUPS.has(group);
 
+/** Whether an FMG burg is of a Japanese culture: its tradition, never the culture's name or its place on the map. */
+export const isJapaneseBurg = (descriptor: BurgSiteDescriptor | undefined): boolean =>
+  descriptor?.civilization?.tradition === "japanese";
+
+/**
+ * Whether a settlement is Japanese: by its plot pattern, or an FMG burg of a Japanese culture whatever its plots. It
+ * never has a town wall: none stood round the towns of the fifteenth to seventeenth centuries. What ringed some was a
+ * bank and moat (sogamae), which is not a wall and is to come (docs/plan/ce-meshless-japanese-plot-patterns.md §13).
+ */
+export const isJapaneseSettlement = (settings: Pick<GenerationSettings, "plotFabric" | "descriptor">): boolean =>
+  plotRegionOf(settings.plotFabric) === "japan" || isJapaneseBurg(settings.descriptor);
+
 /**
  * Whether the settings build no town wall, whatever their wall settings (plan §4.3 (2)): a roadside village, a fort
  * (an FMG burg of the fort group too), every compound, `auto` or chosen, and a hamlet chosen in the panels.
@@ -50,9 +62,7 @@ export function vectorSettlementWallLess(
   const chosen = chosenSettlementGroup(settings);
   return (
     isRoadsideVillagePlan(settings) ||
-    // A Japanese town has no wall of stone or palisade; its moat and bank are to come
-    // (docs/plan/ce-meshless-japanese-plot-patterns.md §4.2, J7).
-    plotRegionOf(settings.plotFabric) === "japan" ||
+    isJapaneseSettlement(settings) ||
     isWallLess(chosen) ||
     // A group the compound engine generates has an enclosure of its own, never a town wall, `auto` too.
     usesCompoundEngine(resolveVectorSettlementGroup(settings))

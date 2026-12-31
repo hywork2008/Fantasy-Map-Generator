@@ -538,6 +538,29 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(field("wall").disabled).toBe(false);
   });
 
+  it("offers no wall to an FMG burg of a Japanese culture, on European plots too", () => {
+    const descriptor = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+    for (const [tradition, off] of [
+      ["japanese", true],
+      ["latinWest", false]
+    ] as const) {
+      descriptor.civilization = { ...descriptor.civilization!, tradition };
+      mount(createVectorDocument(), descriptor, {
+        seed: "japanese-burg",
+        settings: {
+          ...defaultGenerationSettings(),
+          settlementGroup: "city",
+          plotFabric: "compact-medium",
+          population: defaultPopulationSettings(5000),
+          descriptor
+        },
+        frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+      });
+      expect(field("wall").disabled, tradition).toBe(off);
+      panel.replaceChildren();
+    }
+  });
+
   it("switches between Settlement and Terrain generation mode and generates a valid Terrain document (Phase T4)", async () => {
     const editorInput: VectorEditorGenerationInput = {
       seed: "ui-terrain-1",

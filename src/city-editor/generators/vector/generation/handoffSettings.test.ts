@@ -46,6 +46,34 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     expect(vectorHandoffSettings(burg("trading_post", 400, true), dense).plotFabric).toBe("compact-medium");
     expect(vectorHandoffSettings(burg("town", 3000, true), dense).plotFabric).toBe("compact-medium");
   });
+
+  it("opens a burg of a Japanese culture on Japanese plots by its group, size, castle and period", () => {
+    const japanese = (
+      group: string,
+      population: number,
+      { walls = false, citadel = false, historicalPeriod = "ageOfExploration", tradition = "japanese" } = {}
+    ) =>
+      vectorHandoffSettings({
+        burg: { group, population, walls, citadel },
+        historicalPeriod,
+        civilization: { tradition }
+      } as unknown as BurgSiteDescriptor).plotFabric;
+    for (const group of ["capital", "city"]) {
+      expect(japanese(group, 12000, { walls: true })).toBe("jp-castle-town");
+      expect(japanese(group, 12000, { historicalPeriod: "maritimeEra" })).toBe("jp-strip-town");
+    }
+    expect(japanese("town", 3000)).toBe("jp-strip-town");
+    expect(japanese("town", 3000, { citadel: true })).toBe("jp-castle-town");
+    expect(japanese("village", 1000)).toBe("jp-clustered-village");
+    expect(japanese("village", 1000, { walls: true })).toBe("jp-moated-village");
+    // Too many people for a village's plan: a town.
+    expect(japanese("village", 1500, { walls: true })).toBe("jp-strip-town");
+    expect(japanese("hamlet", 60, { walls: true })).toBe("jp-clustered-village");
+    // A compound lays no plots, and a city beyond the Japanese towns' limit has none that hold it.
+    expect(japanese("fort", 400, { citadel: true })).toBe("compact-medium");
+    expect(japanese("capital", 15001)).toBe("compact-medium");
+    expect(japanese("capital", 12000, { tradition: "sinitic" })).toBe("compact-medium");
+  });
 });
 
 describe("the settings a standalone city opens the meshless editor with", () => {

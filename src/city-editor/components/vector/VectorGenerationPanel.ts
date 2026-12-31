@@ -32,6 +32,7 @@ import {
 import { meshlessSettingGaps } from "@/city-editor/generators/vector/generation/settingSupport";
 import {
   fmgSettlementGroup,
+  isJapaneseSettlement,
   isWallLess,
   resolveVectorSettlementGroup,
   SETTLEMENT_GROUPS,
@@ -672,15 +673,17 @@ export function createVectorGenerationPanel(
       settings = panelSettings(),
       wallLess = settings
         ? vectorSettlementWallLess(settings)
-        : village || isWallLess(settlementGroup.value === "auto" ? undefined : group);
+        : village || plotRegion.value === "japan" || isWallLess(settlementGroup.value === "auto" ? undefined : group),
+      japanese = isJapaneseSettlement({
+        plotFabric: plotFabric.value as PlotFabric,
+        descriptor: settings?.descriptor ?? linked
+      });
     wall.disabled = wallLess;
     if (wallLess) wall.value = "none";
     wall.title = village
       ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey)
       : wallLess
-        ? editorText(
-            `cityEditor.vector.settings.${plotRegion.value === "japan" ? "japanUnwalled" : "groupUnwalled"}` as EditorMessageKey
-          )
+        ? editorText(`cityEditor.vector.settings.${japanese ? "japanUnwalled" : "groupUnwalled"}` as EditorMessageKey)
         : editorText("cityEditor.vector.settings.wallsHint" as EditorMessageKey);
     frameScale.disabled = frameLimit.disabled = village || !editorInput;
     frameScale.title = village ? text("frameVillage") : text("frameScaleTip");

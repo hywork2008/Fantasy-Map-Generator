@@ -1,7 +1,7 @@
 # CE meshless 日本（戦国〜近世初頭）の Plot pattern と、文化圏ごとの選択
 
 作成: 2027-01-01
-状態: §8 の判断は全て推す案で確定（2027-01-01、ユーザーの決定）。同日、J1・J2（§9）と J3（§10）、J4（§11）、J5（§12）を実装した。J0 は `jp-strip-town` と `jp-clustered-village` の寸法が済み。次は J6。
+状態: §8 の判断は全て推す案で確定（2027-01-01、ユーザーの決定）。同日、J1・J2（§9）と J3（§10）、J4（§11）、J5（§12）、J6（§13）を実装した。J0 は `jp-strip-town` と `jp-clustered-village` の寸法が済み。次は J7。
 対象: メッシュなし CE の区画の作り方（Plot pattern、`plotFabric`）。メッシュあり CE・砦・修道院などの複合施設エンジンは対象外。
 関連: [ce-burgage-plot-fabric.md](ce-burgage-plot-fabric.md)、[ce-meshless-roadside-burgage-village.md](ce-meshless-roadside-burgage-village.md)、[ce-meshless-fort-interior-facilities.md](ce-meshless-fort-interior-facilities.md) §9（日本の城）、[ce-japanese-seasonal-trees.md](ce-japanese-seasonal-trees.md)、[population-japan.md](population-japan.md)
 
@@ -153,7 +153,7 @@ export const PLOT_FABRIC_CATALOG = {
 
 ### 4.4 自動で選ぶ時
 
-FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。今の `vectorHandoffSettings`（[handoffSettings.ts](../../src/city-editor/generators/vector/generation/handoffSettings.ts)）はこれを見ない。文化の表示名や緯度では判断しない。
+FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。`vectorHandoffSettings`（[handoffSettings.ts](../../src/city-editor/generators/vector/generation/handoffSettings.ts)）がこれを見る（J6 で実施。§13）。文化の表示名や緯度では判断しない。
 
 | 集落群 | 〜1600年（`ageOfExploration` まで） | 1600年〜（`maritimeEra` から） |
 | --- | --- | --- |
@@ -230,7 +230,7 @@ FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。
 | J3（完了） | `jp-clustered-village`、水田、住宅の様式 `japanese`（簡易） | 100・400・1,000人で未収容 0。牧草地 0。屋敷の溝が道をふさがない |
 | J4（完了） | `jp-moated-village`（壁の無い濠の輪） | 家がすべて輪の内側。どの家からも橋を通って外へ出られる。橋の角度が規約内 |
 | J5（完了） | `jp-castle-town`、施設の置き換え | 武家と町屋が同じ幹道に面する。教会・ギルドホールが出ない |
-| J6 | FMG の日本文化の都市を自動で日本の区画で開く | 市壁のある FMG の都市の扱いを決めてから入れる。既に保存した都市は変わらない |
+| J6（完了） | FMG の日本文化の都市を自動で日本の区画で開く | 日本の都市には市壁を作らない（2027-01-01、ユーザーの決定）。既に保存した都市は変わらない |
 | J7 | 第2期の3パターンと惣構・土居 | 京都型は寸法が読めた時だけ |
 
 J2 を最初の実装にする理由: 根拠の寸法が一番そろい、区画の割り方は試算で動いた。画面の仕組みも最初に確かめられる。
@@ -406,4 +406,41 @@ J2 を最初の実装にする理由: 根拠の寸法が一番そろい、区画
 - 城は「城」の設定が切なら建たない。その時、武家屋敷は町全体に均等に混ざる。
 - 戦国前半の館と土塁の城は無い（§6.1）。
 
-次の作業: J6（FMG の日本文化の都市を、自動で日本の区画で開く）。
+## 13. J6 の記録（2027-01-01）
+
+### 13.1 市壁の史料
+
+ユーザーの決定: 日本の都市に市壁の史料が無ければ、市壁の設定を使えなくする。
+
+- 石や煉瓦の市壁で町を囲んだ例は、今回の調べでは見つからなかった。惣構の研究史をまとめた[関西大学の論文](https://kansai-u.repo.nii.ac.jp/record/24065/files/KU-1100-20220131-02.pdf)も、日本には都市の囲郭が無いと長く考えられていたと述べる【検索】。
+- 町を囲む**土塁と堀**（惣構）には史料がある。京都・堺・寺内町に始まり、畿内・東海・北陸の城下町に広がった（[科研費の報告](https://kaken.nii.ac.jp/file/KAKENHI-PROJECT-21652061/21652061seika.pdf)）。小田原の総構は全長約 9 km（[小田原市](https://www.city.odawara.kanagawa.jp/global-image/units/545479/1-20220804145014.pdf)）【検索】。
+- そこで市壁は使えなくし、惣構は市壁とは別の物として J7 で作る。
+
+### 13.2 作ったもの
+
+| ファイル | 内容 |
+| --- | --- |
+| [handoffSettings.ts](../../src/city-editor/generators/vector/generation/handoffSettings.ts) | `japanesePlotFabric`。`civilization.tradition` が `japanese` の都市を、§4.4 の表で日本の区画にする。FMG で市壁のある村は環濠の村にする |
+| [settlementGroup.ts](../../src/city-editor/generators/vector/generation/settlementGroup.ts) | `isJapaneseSettlement`。日本の区画か、日本文化の FMG の都市なら、市壁を作らない。後者は、手でヨーロッパの区画を選んでも同じ |
+| [VectorGenerationPanel.ts](../../src/city-editor/components/vector/VectorGenerationPanel.ts)・[settingAvailability.ts](../../src/city-editor/components/vector/citySettings/settingAvailability.ts) | 市壁の設定を無効にし、「日本の町には市壁がなかったため」と理由を出す |
+| [descriptorSite.ts](../../src/city-editor/generators/vector/generation/editorSite/descriptorSite.ts) | 城のある短冊型の町の地図を広げる。城門の道が地図の端で切れて生成に失敗する都市（§9.4 の `moury`）を直した |
+
+- 1,000人を超える村は、村の区画に入らないので町の区画で開く。
+- 15,000人を超える都市は、日本の区画では保存の上限（8 MB）を超えるおそれがあるので、今までどおり `compact-medium` で開く。市壁は作らない。
+- 砦・修道院・隊商宿・交易所は、今までどおり複合施設エンジンで作る。
+- 保存済みの都市は、開いただけでは変わらない。日本文化の都市を作り直すと、市壁が無くなる。
+
+### 13.3 確認
+
+- 日本文化の都市の保存例は無いので、FMG の既存の都市データ70件の文化を日本に差し替えて試した。`ageOfExploration` などの元の時代と `maritimeEra` のそれぞれで63件を生成でき、全て市壁なし・未収容 0・検証の誤り 0。
+- 生成できない7件は、中心が水の中（5件）か橋の角度（2件）の入力の問題で、区画によらない。
+- **既存の8パターンと砦**: 単独の都市13件、FMG の都市で、変更前と文書のハッシュが一致した。
+- 型検査（`src/city-editor`・`src/model-viewer` とその依存先）・lint・関連テストは成功。ブラウザーの画面と3D表示、実際の日本文化の FMG の地図では確かめていない。
+
+### 13.4 残ったこと
+
+- 15,000人を超える日本文化の都市は、ヨーロッパの区画のままで、教会なども今までどおり作る。
+- FMG 本体の都市の「市壁」の印は変えていない。CE の側で市壁を作らないだけである。
+- メッシュあり CE は対象外で、市壁の扱いは変えていない。
+
+次の作業: J7（第2期の3パターンと惣構・土居）。

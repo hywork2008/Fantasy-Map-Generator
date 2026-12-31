@@ -8,6 +8,7 @@ import { vectorBurial } from "@/city-editor/generators/vector/generation/civic";
 import { miningMapMeters } from "@/city-editor/generators/vector/generation/miningGround";
 import { isParishTown } from "@/city-editor/generators/vector/generation/parishChurches";
 import {
+  isJapaneseSettlement,
   isRoadsideVillagePlan,
   resolveVectorSettlementGroup,
   usesCompoundEngine
@@ -150,7 +151,8 @@ export function openEditorTown(request: VectorEditorGenerationInput) {
     wall.wall === "none" &&
     !compound &&
     !villagePlan &&
-    !settings.townFortification &&
+    // A bastioned trace kept in a Japanese town's settings is not built.
+    (isJapaneseSettlement(settings) || !settings.townFortification) &&
     !!settings.population &&
     input.lotOccupancy !== undefined;
   // A walled town's square, church and churchyard lie by a plan of its own, and it has more churches than one

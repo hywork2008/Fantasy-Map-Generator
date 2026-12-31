@@ -1111,7 +1111,7 @@
         "settlementGroup": "Settlement group",
         "wallsHint": "Without a wall the town grows along its main roads in uneven blocks, its houses thinning out at the edge. With one it fills the ground inside the wall. A city already open changes when it is generated again.",
         "groupUnwalled": "This settlement group has no town wall: these settings are not used.",
-        "japanUnwalled": "A Japanese plot pattern has no town wall yet: these settings are not used.",
+        "japanUnwalled": "Japanese towns had no town wall, so these settings are not used.",
         "japanUnused": "A Japanese plot pattern lays no plaza or church.",
         "compoundUnused": "This settlement group is generated as a compound, without a plaza, parish church or shanty.",
         "fortCastle": "A fort always has its castle.",

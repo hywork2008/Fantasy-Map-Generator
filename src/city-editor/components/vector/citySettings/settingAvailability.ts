@@ -1,6 +1,7 @@
 import { riverSettings } from "@/city-editor/generators/site/siteConfig";
 import { chosenSettlementGroup } from "@/city-editor/generators/vector/generation/castleChoice";
 import {
+  isJapaneseSettlement,
   resolveVectorSettlementGroup,
   usesCompoundEngine,
   vectorSettlementWallLess
@@ -134,7 +135,11 @@ function updateWallsAndFeatures(roots: readonly HTMLElement[], { settings, fixed
     if (WALL_SETTINGS.has(key)) {
       element.disabled = fixedSite && key === "walls";
       element.title = WALL_HINTS[key] ? text(WALL_HINTS[key]) : "";
-      if (wallLess) setUnused(element, text(village ? "villageUnwalled" : japan ? "japanUnwalled" : "groupUnwalled"));
+      if (wallLess)
+        setUnused(
+          element,
+          text(village ? "villageUnwalled" : isJapaneseSettlement(settings) ? "japanUnwalled" : "groupUnwalled")
+        );
     } else if (COMPOUND_UNUSED.has(key)) {
       element.title = "";
       if (compound) setUnused(element, text("compoundUnused"));
