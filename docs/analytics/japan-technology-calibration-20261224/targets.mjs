@@ -1,6 +1,6 @@
 // The standard's measures (docs/plan/economy-calibration-standard-japan.md §3.1) by map, from the staples and wages probes.
 // Usage: node targets.mjs [--year N] <dir>/<tag> ...   reads <dir>/<tag>-staples-<seed>.jsonl and <dir>/<tag>-wages-<seed>.jsonl
-// Hokkaido left out of the field and people rows; harvests net of seed, as brown rice (staple-crops-japan.md §4.3).
+// SEEDS=4103,4105 names other maps than the three of 2026-12-23. Hokkaido left out of the field and people rows; harvests net of seed, as brown rice (staple-crops-japan.md §4.3).
 import { existsSync, readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
@@ -13,7 +13,7 @@ const mean = values => sum(values) / values.length;
 const read = file => readFileSync(file, "utf8").trim().split("\n").map(line => JSON.parse(line));
 const columns = {};
 for (const prefix of args)
-  for (const seed of [4102, 4103, 4104]) {
+  for (const seed of (process.env.SEEDS ?? "4102,4103,4104").split(",")) {
     if (!existsSync(`${prefix}-staples-${seed}.jsonl`)) continue;
     const rows = read(`${prefix}-staples-${seed}.jsonl`);
     const m = rows.slice(year * 12 - 11, year * 12 + 1);

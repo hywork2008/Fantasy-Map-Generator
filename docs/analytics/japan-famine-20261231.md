@@ -95,7 +95,7 @@
 
 確かめ: 関係するテスト（流民・逃散・食料台帳・人口動態・月の決算・設定）17ファイル・115件と、golden（node）が通った。`npm run lint` と `npm run typecheck` は報告なし。
 
-再現: §8 の地図のリンクを使い、出力先を `japan-famine-flight2/` にした（`one` と `normal` は `--months 36`、`mild` と `famine` は `--months 60`）。まとめは `node docs/analytics/japan-famine-20261231/check.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-flight2 4102`。
+再現: §9 の地図のリンクを使い、出力先を `japan-famine-flight2/` にした（`one` と `normal` は `--months 36`、`mild` と `famine` は `--months 60`）。まとめは `node docs/analytics/japan-famine-20261231/check.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-flight2 4102`。
 
 ## 6. 流民が運ぶ病気を入れた後
 
@@ -132,7 +132,44 @@
 
 再現: `FMG_STRUCK_NORTH_OF=36.9` を付けて `mild` の地図を60か月走らせる。仙台藩の作柄は `FMG_HARVESTS=65,10,100,70`。まとめは `node docs/analytics/japan-famine-20261231/region.mjs docs/analytics/raw/japan-famine-r1 docs/analytics/raw/japan-famine-north-sendai 4103 mild`。
 
-## 8. 再現（§1〜§3）
+## 8. 日本の標準の地図を選ぶ
+
+[設計書](../plan/famine-mortality-japan.md) §9.1。東北の農村の人のうち、東北の人が過半の市場に売る人の割合（作った直後）:
+
+| シード | 4102 | 4103 | 4104 | 4105 | 4106 | 4107 | 4108 | 4109 | 4110 | 4111 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 割合 | 0% | **42%** | 0% | **99%** | **58%** | 0% | 27% | 0% | 12% | 0% |
+
+| 地図 | 場面 | 合わせて | 町の住民 | 農村（流民を含む） | 60か月目の人口（東北） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `4105` | 75・53・90%、全国 | 12.32% | 7.97% | 12.69% | — |
+| | 70%が1年、全国（36か月） | 0.19% | 0.22% | 0.19% | — |
+| | 65・10・100・70%、東北だけ | 27.58% | 5.68% | 28.43% | -26.9% |
+| `4106` | 75・53・90%、全国 | 13.81% | 9.25% | 14.20% | — |
+| | 70%が1年、全国（36か月） | 0.20% | 0.27% | 0.20% | — |
+| | 65・10・100・70%、東北だけ | 17.79% | 7.33% | 18.27% | -17.3% |
+
+東北だけの行は、流民の死者を含まない（§7と同じ）。
+
+校正の指標（3年目、平年。かっこは目標との比）:
+
+| 指標 | 目標 | `4103` | `4105` | `4106` |
+| --- | ---: | ---: | ---: | ---: |
+| 人口（万人） | 1,430 | 1,461（1.02） | 1,442（1.01） | 1,431（1.00） |
+| 1人あたりの耕地（ha） | 0.15 | 0.173（1.15） | 0.163（1.08） | 0.163（1.09） |
+| 耕地1 ha の収穫（玄米 kg） | 1,380 | 1,115（0.81） | 1,191（0.86） | 1,186（0.86） |
+| 1人の生産（玄米 kg） | 207 | 193（0.93） | 194（0.94） | 193（0.93） |
+| 1万人以上の町（%） | 5 | 5.1（1.02） | 5.6（1.12） | 5.4（1.08） |
+| 町の1日の賃金（玄米 kg） | 5.9 | 5.6（0.95） | 5.6（0.95） | 5.6（0.95） |
+| 米の値段（SP） | 1 | 1.00 | 1.00 | 1.00 |
+| 1人あたりの GDP（米 kg） | 343 | 305（0.89） | 304（0.89） | 302（0.88） |
+| 第1次産業（%） | 77 | 61（0.79） | 61（0.80） | 61（0.80） |
+
+町と農村の食料は、3枚とも100%届いた。塩・鉄・酒などの参考の指標は測っていない。
+
+再現: 指標は [staples.mts](japan-iron-20261225/staples.mts) と [賃金の probe.mts](japan-wages-20261224/probe.mts)（読み込み先を1行直した）を `--prefix std-staples-`・`--prefix std-wages-` で36か月走らせ、`SEEDS=4103,4105,4106 node docs/analytics/japan-technology-calibration-20261224/targets.mjs docs/analytics/raw/japan-famine-standard/std`。
+
+## 9. 再現（§1〜§3）
 
 ```sh
 O=docs/analytics/raw/measurement-maps-20261231-japan; mkdir -p $O
@@ -187,3 +224,19 @@ node docs/analytics/japan-famine-20261231/check.mjs $R $R 4102
 | `japan-famine-north-mild/mild-4103.jsonl` | 522aafccfd392a1f7dab249959807681967f90685e1027b9e60dea0b031d2ae1 |
 | `japan-famine-north-sendai/mild-4102.jsonl` | e55aac90773ffa42d9954f3ab75b9f5ab0af115b3350ace9df5549865ba41f02 |
 | `japan-famine-north-sendai/mild-4103.jsonl` | 9170c5eebf208d8ba6fb23b938cc6cdeadef8385f427de27e9736947a03b7405 |
+| `measurement-maps-20261231-japan-north/world-4105.fmg` | 358e1ee2e8d4749af7a3504fce9a78e224244ab5c5bfdf8029f7ad3f4ccf6196 |
+| `measurement-maps-20261231-japan-north/world-4106.fmg` | 8c5e085e463ecab110c43230062fff1680a7016e1fcd5ae366af65aa863cfc5e |
+| `japan-famine-standard/mild-4105.jsonl` | 88380336e519a3290f37d3181d6ccaa52c3c43c5d557d607f7b86552d82f4d1d |
+| `japan-famine-standard/mild-4106.jsonl` | b385ba260945bf8efb01403b59400cb35dc0043efb9a173142757ffbe698a3d2 |
+| `japan-famine-standard/normal-4105.jsonl` | df9fca8049edc361e9982b2f0ef316e1fc173d11027dd9096cbdb9d145471bc5 |
+| `japan-famine-standard/normal-4106.jsonl` | 4dcc7d99579aa26e25df2ed883059b2f22cce18c00f8a4543cc8a1ccdefb25cf |
+| `japan-famine-standard/one-4105.jsonl` | fa7b164b7806da88d172c0ca706aa00275deae92000e8e06856c258d1bfbd70d |
+| `japan-famine-standard/one-4106.jsonl` | 194627f8df9e1c007b777a6c600a33ca6f4e92dc476f7018c0eeca90eccd640f |
+| `japan-famine-standard/std-staples-4103.jsonl` | 9233b9538aa2fdde41116d28e92cdd3736ade21c7232bbc21233060b4a609788 |
+| `japan-famine-standard/std-staples-4105.jsonl` | 9abc16209767fb98c4d3b8f21a541a9af1e1e72d71dcc2e3072d35ff3576199d |
+| `japan-famine-standard/std-staples-4106.jsonl` | 7eb7d9e226a2e4952319f28826a24cd18e18d1d7eb7c1d7347cb00e39de98977 |
+| `japan-famine-standard/std-wages-4103.jsonl` | 34de767f24c1755cd41a3f93c82eaa9d0ad313e5611514927a6f19fffe4d2e13 |
+| `japan-famine-standard/std-wages-4105.jsonl` | 3ec15c2b182b13f694446b0332f8cd520410ad325e7bc4fb6fd56255a32cf221 |
+| `japan-famine-standard/std-wages-4106.jsonl` | dc3c80a36675845183c1f973c8c468e02094ab8c706524e175a78d07225f336d |
+| `japan-famine-standard/sendai/mild-4105.jsonl` | 2ce202eaaca9d9f3368852286c46fe728517226d3ec3ecf2e8eed38b2c084261 |
+| `japan-famine-standard/sendai/mild-4106.jsonl` | 7cd775182efa2f9d4a0f3eda41e6481469535a0249af3c2ca69be57cee9b68a1 |
