@@ -50,6 +50,9 @@ const HARVEST_YEAR_MONTHS = 12;
  */
 const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Woad", "Indigo", "Olives", "Chestnuts", "Dates"]);
 
+/** A crop gathered once a year, whose price follows a year of its need against its stock (HARVEST_YEAR_GOODS). */
+export const isHarvestYearGood = (good: { readonly name: string }): boolean => HARVEST_YEAR_GOODS.has(good.name);
+
 /**
  * Goods whose use is counted for a rule of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom)
  * and the towns' pottery, sold in the month it is fired (getPricedSupply).

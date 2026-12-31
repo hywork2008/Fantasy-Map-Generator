@@ -18,6 +18,12 @@ it("does not let a sale push the price of the towns' Brick, Clay and Stone", () 
   expect(isPricedByHouseholdDemand({ name: "Marble" })).toBe(false);
 });
 
+it("does not let a sale push the crops gathered once a year, priced from a year of their need", () => {
+  for (const name of ["Madder", "Woad", "Indigo", "Olives", "Chestnuts", "Dates"])
+    expect(isPricedByHouseholdDemand({ name })).toBe(true);
+  expect(isPricedByHouseholdDemand({ name: "Kermes" })).toBe(false);
+});
+
 it("does not let a sale push bar iron and charcoal in Japan, where their stock prices them, but does in Europe", () => {
   const options = worldContext.options;
   const pricedByStock = (economyRegionProfile: EconomyRegionProfile) => {

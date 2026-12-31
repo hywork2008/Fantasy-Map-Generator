@@ -5,6 +5,7 @@ import { ECONOMY_REGION_DATA } from "@/simulation/economyRegionData";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { goodInRole } from "@/simulation/regionGoodRoles";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
+import { isHarvestYearGood } from "./clothUse";
 import { getGoodDemandCalibration } from "./craftDemandCalibration";
 import { getMintPriceFloor } from "./currencySufficiency";
 import { GOODS_DATA, Goods } from "./goods-generator";
@@ -137,6 +138,9 @@ export function isPricedByHouseholdDemand(good: Pick<Good, "name">): boolean {
     isPricedByTownTargets(good) ||
     isPricedByStock(good) ||
     isGardenFibre(good) ||
+    // At 1% of the value a bag, the 78 bags of Indigo a market's painters drew in a month held it at 2.7 times its value
+    // on a year's stock (docs/analytics/indigo-price-20270101.md).
+    isHarvestYearGood(good) ||
     isTownMasonryDemandGood(good)
   );
 }

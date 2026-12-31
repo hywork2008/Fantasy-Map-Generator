@@ -13,7 +13,7 @@
 | 品 | 含む識別子 | 今の要点 | 最後の更新 |
 | --- | --- | --- | --- |
 | [亜麻布の衣服](goods/linen-garments.md) | `Linen Garments`・`Linen`・`Flax`（日本は `Ramie Garments`・`Ramie Cloth`・`Ramie`） | 量は庭の広さで決まる。必要量を変えたら、庭も出し直す | 2026-12-30 |
-| [大青と藍](goods/woad.md) | `Woad`・`Indigo` | 市場の間で取引されないので、畑は市場ごとの使用で決める | 2026-12-31 |
+| [大青と藍](goods/woad.md) | `Woad`・`Indigo` | 市場の間で取引されないので、畑は市場ごとの使用で決める | 2027-01-01 |
 
 ## 品をまたぐ知見
 
