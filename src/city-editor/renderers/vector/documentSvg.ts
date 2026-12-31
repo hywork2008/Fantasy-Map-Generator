@@ -6,6 +6,8 @@ import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import { appendBlockGroundPatterns, type BlockGroundStyle, buildUrbanTreeLayer } from "./blockTextures";
+import { paperLayer, restyleDrawing, shoreLayer } from "./mapStyleSvg";
+import { type MapTone, mapStyleLook, styledColor, styledSurface, type VectorMapStyle } from "./mapStyles";
 import { vectorRenderData } from "./renderData";
 
 let vectorSceneId = 0;
@@ -41,8 +43,12 @@ export function renderVectorDocument(
   selectedSegmentId?: string,
   stage: VectorStage = document.urban ? "housing" : "regions",
   selectedHouseId?: string,
-  selectedObjectId?: string
+  selectedObjectId?: string,
+  /** The look of the map; the selection keeps its own colours in every one. */
+  style: VectorMapStyle = "standard"
 ): SVGSVGElement {
+  const look = mapStyleLook(style),
+    paint = (tone: MapTone, color: string) => (look ? styledColor(look, tone, color) : color);
   const data = vectorRenderData(document, stage),
     extent = data.extentMeters,
     [centerX, centerY] = data.center,
@@ -54,13 +60,14 @@ export function renderVectorDocument(
   }) as SVGSVGElement;
   const defs = element("defs", {});
   const groundPatterns = appendBlockGroundPatterns(defs, sceneId, document);
+  if (look) for (const drawn of Array.from(defs.children)) restyleDrawing(drawn, look, "ground");
   svg.append(
     element("rect", {
       x: String(centerX - extent / 2),
       y: String(-centerY - extent / 2),
       width: String(extent),
       height: String(extent),
-      fill: "#ece6d9"
+      fill: look?.paper ?? "#ece6d9"
     })
   );
   // Contours over the fields and woods, under the streets and houses (natural relief §7.3).
@@ -76,7 +83,7 @@ export function renderVectorDocument(
         element("path", {
           d: `M${contour.points.map(p => `${p[0]} ${-p[1]}`).join(" L")}`,
           fill: "none",
-          stroke: isIndex ? "#6a5f50" : "#7d7262",
+          stroke: paint("line", isIndex ? "#6a5f50" : "#7d7262"),
           "stroke-opacity": isIndex ? ".75" : ".55",
           "stroke-width": isIndex ? "1.0" : ".6",
           "pointer-events": "none",
@@ -91,7 +98,7 @@ export function renderVectorDocument(
         element("path", {
           d: data.cliffHachures.map(([a, b]) => `M${a[0]} ${-a[1]} L${b[0]} ${-b[1]}`).join(" "),
           fill: "none",
-          stroke: "#5f5446",
+          stroke: paint("line", "#5f5446"),
           "stroke-opacity": ".8",
           "stroke-width": ".7",
           "stroke-linecap": "round",
@@ -114,6 +121,8 @@ export function renderVectorDocument(
     access: "data-vector-access",
     building: "data-vector-placement"
   };
+  // The waters the shore lines follow, and the last of them drawn.
+  const shoreWater = data.surfaces.filter(s => s.kind === "river" || s.pieceRole === "harbor-water");
   for (const surface of data.surfaces) {
     const isWaterGate2d = surface.kind === "wall" && surface.pieceRole === "water-gate-2d";
     const attrs: Record<string, string> = {
@@ -122,23 +131,23 @@ export function renderVectorDocument(
         .map(polygon)
         .join(" "),
       "fill-rule": "evenodd",
-      fill: surface.color,
+      fill: look ? styledSurface(look, surface) : surface.color,
       // A street block's generated houses share one path; the house is resolved from the click point.
       ...(isWaterGate2d
         ? { "data-vector-water-gate": surface.id, "pointer-events": "none" }
         : { [surface.houses ? "data-vector-fabric-cell" : attributes[surface.kind]]: surface.id })
     };
     if (surface.kind === "block" && surface.pieceRole?.startsWith("ground-")) {
-      const style = surface.pieceRole.slice("ground-".length) as BlockGroundStyle;
-      attrs.fill = groundPatterns[style] ?? surface.color;
-      attrs["data-vector-ground-style"] = style;
+      const groundStyle = surface.pieceRole.slice("ground-".length) as BlockGroundStyle;
+      attrs.fill = groundPatterns[groundStyle] ?? attrs.fill;
+      attrs["data-vector-ground-style"] = groundStyle;
     }
     if (!isWaterGate2d && ["road", "river", "wall"].includes(surface.kind)) attrs["data-vector-role"] = surface.kind;
     if (surface.kind === "river" && document.site?.water.some(w => w.id === surface.id))
       attrs["data-vector-surveyed-water"] = surface.id;
     if (surface.kind === "building") {
       attrs["data-vector-building-kind"] = surface.buildingKind ?? "manual";
-      attrs.stroke = "#66584a";
+      attrs.stroke = look?.ink ?? "#66584a";
       attrs["stroke-width"] = ".3";
       if (surface.provisional) attrs["stroke-dasharray"] = "1 1";
     }
@@ -148,6 +157,17 @@ export function renderVectorDocument(
     }
     const drawn = element("path", attrs);
     svg.append(drawn);
+    if (look && surface === shoreWater.at(-1)) {
+      const shore = shoreLayer(
+        defs,
+        sceneId,
+        look,
+        shoreWater.flatMap(s => s.polygons),
+        attrs.fill,
+        { center: data.center, extent }
+      );
+      if (shore) svg.append(shore);
+    }
     if (surface.kind === "feature" && ["farm", "forest", "landscape"].includes(surface.featureKind ?? ""))
       lastGround = drawn;
   }
@@ -160,8 +180,9 @@ export function renderVectorDocument(
     const p = document.placements[instance.placementId],
       asset = placed!.assets.find(a => a.id === instance.assetId && a.revision === instance.assetRevision);
     if (!p || !asset || !data.surfaces.some(s => s.id === p.id)) continue;
-    const art = renderNormalizedLandmarkSvg(asset.renderSvg),
-      c = Math.cos(instance.rotation) * instance.scale,
+    const art = renderNormalizedLandmarkSvg(asset.renderSvg);
+    if (look) restyleDrawing(art, look, "building");
+    const c = Math.cos(instance.rotation) * instance.scale,
       s = Math.sin(instance.rotation) * instance.scale;
     art.setAttribute("transform", `matrix(${c} ${-s} ${-s} ${-c} ${p.position[0]} ${-p.position[1]})`);
     art.setAttribute("data-vector-landmark-art", p.id);
@@ -172,7 +193,8 @@ export function renderVectorDocument(
       element("path", {
         d: vectorPathSvg(path),
         fill: "none",
-        stroke: path.role === "wall" ? "transparent" : "#6a6257",
+        // A river's and a wall's own surface shows where they run; their lines stay to be picked.
+        stroke: path.role !== "road" ? "transparent" : paint("line", "#6a6257"),
         "stroke-width": ".5",
         "vector-effect": "non-scaling-stroke",
         "data-vector-path": path.id
@@ -188,7 +210,10 @@ export function renderVectorDocument(
           "data-vector-gate": gate.id
         })
       );
+  const paper = look && paperLayer(defs, sceneId, look, { center: data.center, extent });
+  if (paper) svg.append(paper);
   svg.dataset.vectorExtent = String(extent);
+  svg.dataset.mapStyle = style;
   svg.append(
     vectorSelectionLayer(document, extent, selectedId, selectedSegmentId, selectedHouseId, selectedObjectId, svg)
   );

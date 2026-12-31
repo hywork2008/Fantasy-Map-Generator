@@ -7,17 +7,16 @@ import { clearFabricHouse, detachFabricHouse } from "@/city-editor/generators/ve
 import { detachFabricLine } from "@/city-editor/generators/vector/editing/fabricLines";
 import type { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
-import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import { beginEditorMount } from "@/city-editor/services/editorLifetime";
 import { exportCityMap, readCityMap } from "@/city-editor/services/io/cityEditorFile";
 import { restoreLegacyCopy } from "@/city-editor/services/io/vector/legacyCopy";
 import type { VectorRecipe } from "@/city-editor/services/io/vector/share";
 import {
   type LandUseMode,
-  landUseShown,
   readLandUseViewPreferences,
   writeLandUseViewPreferences
 } from "@/city-editor/services/landUseViewPreferences";
+import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import { createVectorPlanPreparation } from "@/city-editor/services/vectorPlanPreparation";
 import { VECTOR_RELEASE_CHANNEL } from "@/city-editor/services/vectorRelease";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
@@ -890,12 +889,7 @@ export function mountVectorCityEditor(
   }
   if (session.sharedStage) {
     presentation.rendered(session.history.document, session.sharedStage);
-    const sharedSvg = renderVectorDocument(
-      landUseShown(session.history.document),
-      undefined,
-      undefined,
-      session.sharedStage
-    );
+    const sharedSvg = drawVectorMap(session.history.document, session.sharedStage);
     sharedSvg.style.cssText = "width:100%;height:100%;min-height:300px";
     map.replaceChildren(sharedSvg);
     session.sharedStage = undefined;

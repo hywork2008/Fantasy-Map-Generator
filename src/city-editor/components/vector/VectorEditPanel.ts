@@ -1,9 +1,8 @@
 import type { VectorEditResult } from "@/city-editor/generators/vector/editing/dependencies";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
-import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
-import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
 import { startVectorEdit } from "@/city-editor/services/vectorEditWorkerClient";
+import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
@@ -66,7 +65,7 @@ export function createVectorEditPanel(
         invalidate();
         box.hidden = true;
         if (had) {
-          const svg = renderVectorDocument(landUseShown(read()));
+          const svg = drawVectorMap(read());
           svg.style.cssText = "width:100%;height:100%;min-height:300px";
           map.replaceChildren(svg);
         }
@@ -133,7 +132,7 @@ export function createVectorEditPanel(
                 return li;
               })
             );
-            const svg = renderVectorDocument(landUseShown(result.document));
+            const svg = drawVectorMap(result.document);
             svg.style.cssText = "width:100%;height:100%;min-height:300px";
             svg.dataset.dependencyPreview = "true";
             map.replaceChildren(svg);

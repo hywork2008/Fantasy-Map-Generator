@@ -508,6 +508,11 @@
         "title": "Scene, exports and sharing",
         "2d": "2D plan",
         "3d": "3D scene",
+        "mapStyle": "2D map style",
+        "mapStyles": {
+          "standard": "Standard",
+          "parchment": "Parchment"
+        },
         "loading": "Preparing saved geometry…",
         "ready": "Saved geometry ready.",
         "massing": "Footprint massing / unverified model notes",

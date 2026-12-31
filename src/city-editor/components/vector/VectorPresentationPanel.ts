@@ -13,7 +13,7 @@ import {
 } from "@/city-editor/renderers/seasonControls";
 import { createSunControls } from "@/city-editor/renderers/sunControls";
 import { readSunSettings, writeSunSettings } from "@/city-editor/renderers/sunLighting";
-import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { VECTOR_MAP_STYLES, type VectorMapStyle } from "@/city-editor/renderers/vector/mapStyles";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { VectorSculptBrushCursor } from "@/city-editor/renderers/vector/sculptPreview";
 import type {
@@ -33,6 +33,12 @@ import { readForestViewPreferences, writeForestViewPreferences } from "@/city-ed
 import { downloadVectorBlob, serializeVectorSvg, vectorGlb, vectorPng } from "@/city-editor/services/io/vector/exports";
 import { type VectorRecipe, vectorRecipe, vectorShareUrl } from "@/city-editor/services/io/vector/share";
 import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
+import {
+  drawVectorMap,
+  readVectorMapStyle,
+  restyledVectorMap,
+  writeVectorMapStyle
+} from "@/city-editor/services/vectorMapDrawing";
 import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 import type { SimplificationPreference } from "@/city-editor/types/contracts/simplification";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -108,7 +114,19 @@ export function createVectorPresentationPanel(
   link.hidden = true;
   status.setAttribute("aria-live", "polite");
   status.className = "ce-vector-presentation-status";
-  box.append(legend, view, stage);
+  // The 2D map's look, in the exported pictures too; the 3D view keeps its own materials.
+  const styleRow = document.createElement("label"),
+    mapStyle = document.createElement("select");
+  mapStyle.dataset.presentationField = "mapStyle";
+  for (const value of VECTOR_MAP_STYLES) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text(`mapStyles.${value}`);
+    mapStyle.append(option);
+  }
+  mapStyle.value = readVectorMapStyle();
+  styleRow.append(text("mapStyle"), mapStyle);
+  box.append(legend, view, stage, styleRow);
   parent.append(box);
   // The mesh editor's 3D display settings (P9j-1): model quality, simplification and forest quality are the editor's
   // shared preferences, the trees' month and a standalone town's latitude a preference of this view only.
@@ -301,6 +319,12 @@ export function createVectorPresentationPanel(
   const showStatus = () => {
     status.textContent = scene?.warnings.length ? `${text("massing")}: ${scene.warnings.length}` : text("ready");
   };
+  /** Brings the 2D map to the chosen style, unless it is in it already. */
+  const restyleMap = () => {
+    const shown = map.querySelector<SVGSVGElement>(".ce-vector-svg"),
+      next = shown && restyledVectorMap(shown, displayed, selected);
+    if (next) shown.replaceWith(next);
+  };
   const draw3d = async () => {
     syncToggle();
     // The month list follows the city shown: an FMG city's month and climate, else a standalone town's latitude.
@@ -310,6 +334,7 @@ export function createVectorPresentationPanel(
       // Leaving a shown 3D view hands its target and scale to the 2D map, as in the mesh editor.
       const plan = !host.hidden ? scene?.getPlanView() : null;
       beforeMapShown?.();
+      restyleMap();
       if (plan) adoptPlanView(map, plan);
       host.hidden = true;
       map.hidden = false;
@@ -366,6 +391,7 @@ export function createVectorPresentationPanel(
       view.value = "2d";
       syncToggle();
       beforeMapShown?.();
+      restyleMap();
       host.hidden = true;
       map.hidden = false;
       status.textContent = text("unavailable");
@@ -403,9 +429,14 @@ export function createVectorPresentationPanel(
     void draw3d();
   };
   scope.listen(view, "change", () => void draw3d());
+  scope.listen(mapStyle, "change", () => {
+    writeVectorMapStyle(mapStyle.value as VectorMapStyle);
+    // A map hidden behind the 3D view is drawn again when it is shown.
+    if (!map.hidden) restyleMap();
+  });
   scope.listen(stage, "change", () => {
     selected = stage.value as VectorStage;
-    const svg = renderVectorDocument(landUseShown(displayed), undefined, undefined, selected);
+    const svg = drawVectorMap(displayed, selected);
     svg.style.cssText = "width:100%;height:100%;min-height:300px";
     map.replaceChildren(svg);
     void draw3d();

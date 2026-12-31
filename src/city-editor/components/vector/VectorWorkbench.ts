@@ -21,9 +21,9 @@ import { vectorPathMeasurement } from "@/city-editor/generators/vector/geometry/
 import { presetArea, presetDimensionsForArea } from "@/city-editor/generators/vector/geometry/presets";
 import { clearVectorGeometryCache } from "@/city-editor/generators/vector/geometry/surfaces";
 import { element, line } from "@/city-editor/renderers/svgPrimitives";
-import { renderVectorDocument, updateVectorSelection, vectorPathSvg } from "@/city-editor/renderers/vector/documentSvg";
+import { updateVectorSelection, vectorPathSvg } from "@/city-editor/renderers/vector/documentSvg";
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
-import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
+import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import type { Point } from "@/city-editor/types/primitives";
 import type {
   VectorCityDocument,
@@ -70,6 +70,9 @@ export function createVectorWorkbench(
   let selectedSegmentId = "";
   let selectedHouse = "";
   let selectedObject = "";
+  /** Whether the map highlights the selected path: one the user chose or drew, not the one the inspector opens with. */
+  let pathShown = false,
+    shownSeed = "";
   let selectedId = "",
     points: Point[] = [],
     handles: (Point | undefined)[] = [],
@@ -173,6 +176,7 @@ export function createVectorWorkbench(
     );
     const next = replaceVectorPath(read(), path);
     selectedId = path.id;
+    pathShown = true;
     apply(next, "draw");
   };
   button(toolbar, "finish", finish);
@@ -200,6 +204,7 @@ export function createVectorWorkbench(
     };
     const path = newPath(source, automatic ? "automatic" : "manual");
     selectedId = path.id;
+    pathShown = true;
     apply(replaceVectorPath(current, path), automatic ? "automatic" : "addPreset");
   };
   button(toolbar, "addPreset", () => addPreset(false));
@@ -233,14 +238,12 @@ export function createVectorWorkbench(
   function drawMap() {
     outdated = undefined;
     const shown = peek() as VectorCityDocument;
-    const svg = renderVectorDocument(
-      landUseShown(shown),
-      selectedId,
-      selectedSegmentId || undefined,
-      undefined,
-      selectedHouse || undefined,
-      selectedObject || undefined
-    );
+    const svg = drawVectorMap(shown, undefined, {
+      pathId: pathShown ? selectedId : undefined,
+      segmentId: selectedSegmentId || undefined,
+      houseId: selectedHouse || undefined,
+      objectId: selectedObject || undefined
+    });
     svg.setAttribute("aria-label", editorText("cityEditor.vector.preview"));
     svg.style.cssText = "width:100%;height:100%;min-height:300px;touch-action:none";
     map.replaceChildren(svg);
@@ -291,7 +294,7 @@ export function createVectorWorkbench(
       !updateVectorSelection(
         svg,
         peek(),
-        selectedId,
+        pathShown ? selectedId : undefined,
         selectedSegmentId || undefined,
         selectedHouse || undefined,
         selectedObject || undefined
@@ -302,13 +305,19 @@ export function createVectorWorkbench(
   /** Highlights a generated house; the path inspector stays as it is. */
   function selectHouse(id: string) {
     selectedHouse = fabricHouseInfo(peek().fabric, id) ? id : "";
-    if (selectedHouse) selectedObject = "";
+    if (selectedHouse) {
+      selectedObject = "";
+      pathShown = false;
+    }
     showSelection();
   }
   /** Highlights a non-house map object (facility, plaza, church, monastery, park, etc.). */
   function selectObject(id: string) {
     selectedObject = id;
-    if (selectedObject) selectedHouse = "";
+    if (selectedObject) {
+      selectedHouse = "";
+      pathShown = false;
+    }
     showSelection();
   }
   function selectPath(id: string) {
@@ -332,6 +341,7 @@ export function createVectorWorkbench(
       onSelectObject?.(null);
     }
     selectedId = id;
+    pathShown = true;
     paths.value = id;
     scope.replaceChildren(inspector);
     buildInspector(path);
@@ -361,7 +371,10 @@ export function createVectorWorkbench(
     pointer = false;
     // Listing reads the snapshot; preparing an edit (`read`) copies the whole document twice.
     const current = peek();
+    // Another city may hold a path of the same id: that one was not chosen.
+    if (!current.paths[selectedId] || current.recipe.seed !== shownSeed) pathShown = false;
     if (!current.paths[selectedId]) selectedId = Object.keys(current.paths)[0] ?? "";
+    shownSeed = current.recipe.seed;
     if (selectedHouse && !fabricHouseInfo(peek().fabric, selectedHouse)) selectedHouse = "";
     paths.replaceChildren(
       ...Object.keys(current.paths).map(id => {
@@ -416,6 +429,7 @@ export function createVectorWorkbench(
     segment.value = selectedSegmentId;
     scope.listen(segment, "change", () => {
       selectedSegmentId = segment.value;
+      pathShown = true;
       showSelection();
     });
     const t = number(inspector, "parameter", 0.5),
@@ -722,6 +736,7 @@ export function createVectorWorkbench(
   scope.listen(rootForKeys(), "keydown", event => {
     if ((event.target as HTMLElement).matches("input,select,textarea")) return;
     if (event.key === "Escape") {
+      if (!drag && !points.length) pathShown = false;
       cancel();
       event.preventDefault();
     }

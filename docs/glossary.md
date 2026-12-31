@@ -244,6 +244,7 @@
 | `BankKind`: `shore` | 河原 | 川辺、砂州、river shore | 川の縁の、小石や小岩の見える自然の岸（[ce-meshless-river-shores.md](plan/ce-meshless-river-shores.md)） |
 | `BankKind`: `revetted` | 護岸 | 補強した岸、revetment | 橋・道・家のそばで、町が編み枝・石・コンクリートで補強した岸 |
 | `vegetation` | 植生の地域 | 植生プリセット、地域の植生、vegetation region | メッシュなし CE の森・公園・墓地の木の組み合わせ。値なし（既定）は生物群系の木（[ce-japanese-seasonal-trees.md](plan/ce-japanese-seasonal-trees.md)） |
+| `mapStyle` | 2D地図のスタイル | 地図のスタイル、色調のプリセット、map style | メッシュなし CE の2D地図の見た目。ブラウザーに保存し、都市の文書には入れない。既定は `standard`（`VITE_CE_MAP_STYLE` で変わる）（[ce-meshless-map-styles.md](plan/ce-meshless-map-styles.md)） |
 | `BankKind`: `levee` | 堤 | 堤防、levee、turcie | 水面より低い土地にある町を守る、川沿いの低い盛り土 |
 | `show-castle:<id>`（`SHOW_CASTLES`） | 観光名所の城 | show castle、道楽の城 | 近世以降に住まいや見栄えのために建てられた実在の城を、1つの Blender 部品で描く配置（[ce-meshless-show-castles.md](plan/ce-meshless-show-castles.md)） |
 | `kind: "scarp"`（`VectorEarthwork`、`feature:castle:scarp`） | 切岸 | scarp、エスカルプ | 砦の外周の城壁の外の地面を、城壁の足元の高さから犬走り・切岸の面・その下の斜面の形で削る土工。削るだけで盛らない（[ce-meshless-fort-castle-scarp.md](plan/ce-meshless-fort-castle-scarp.md)） |

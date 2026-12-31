@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
@@ -84,6 +84,29 @@ describe("redraw of a map hidden behind the 3D view", () => {
     map.hidden = false;
     workbench.redraw();
     expect(map.querySelector("svg")).not.toBe(other);
+  });
+});
+
+describe("highlight of the selected path", () => {
+  it("shows a path the user chose, not the one the inspector opens with, until Escape or another city", () => {
+    const shown = () => map.querySelector("[data-vector-selected-path]"),
+      open = (seed: string) => {
+        const city = createVectorExample();
+        city.recipe.seed = seed;
+        history.commit(city, "test");
+        workbench.refresh();
+      };
+    open("one");
+    const id = root.querySelector<HTMLSelectElement>(".ce-vector-paths")!.value;
+    expect(id).not.toBe("");
+    expect(shown()).toBeNull();
+    workbench.select(id);
+    expect(shown()).not.toBeNull();
+    map.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(shown()).toBeNull();
+    workbench.select(id);
+    open("two");
+    expect(shown()).toBeNull();
   });
 });
 

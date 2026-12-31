@@ -3,6 +3,7 @@ import { createVectorExample } from "@/city-editor/generators/vector/document";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION } from "@/city-editor/generators/vector/generation/pipeline";
 import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { drawVectorMap, writeVectorMapStyle } from "@/city-editor/services/vectorMapDrawing";
 import { createVectorPresentationPanel } from "./VectorPresentationPanel";
 
 const mounted = vi.hoisted(() => ({
@@ -98,6 +99,36 @@ describe("vector presentation lifetime", () => {
       s.scope.dispose();
       expect(mounted.dispose).toHaveBeenCalledOnce();
     } finally {
+      s.close();
+    }
+  });
+  it("draws the 2D map in the chosen style in its view, and one hidden behind the 3D view when it is shown", async () => {
+    const s = setup();
+    try {
+      const field = (name: string) => s.panel.querySelector<HTMLSelectElement>(`[data-presentation-field="${name}"]`)!,
+        choose = (name: string, value: string) => {
+          field(name).value = value;
+          field(name).dispatchEvent(new Event("change"));
+        },
+        svg = () => s.map.querySelector<SVGSVGElement>(".ce-vector-svg")!;
+      s.map.replaceChildren(drawVectorMap(s.doc, "regions"));
+      expect(svg().dataset.mapStyle).toBe("standard");
+      svg().setAttribute("viewBox", "1 2 30 30");
+      const draft = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      svg().append(draft);
+      choose("mapStyle", "parchment");
+      expect(svg().dataset.mapStyle).toBe("parchment");
+      expect(svg().getAttribute("viewBox")).toBe("1 2 30 30");
+      expect(draft.parentElement).toBe(svg());
+      choose("view", "3d");
+      await vi.waitFor(() => expect(mounted.calls).toHaveBeenCalledOnce());
+      choose("mapStyle", "standard");
+      expect(svg().dataset.mapStyle).toBe("parchment");
+      choose("view", "2d");
+      expect(svg().dataset.mapStyle).toBe("standard");
+      expect(mounted.update).not.toHaveBeenCalled();
+    } finally {
+      writeVectorMapStyle("standard");
       s.close();
     }
   });

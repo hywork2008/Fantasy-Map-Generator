@@ -44,16 +44,15 @@ import { VILLAGE_MAX_POPULATION } from "@/city-editor/generators/vector/generati
 import { VECTOR_WALL_SHAPES, vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
-import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
-import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
 import {
   prepareVectorGenerationWorker,
   startVectorGeneration,
   type VectorGenerationTask,
   type VectorGenerationTimings
 } from "@/city-editor/services/vectorGenerationWorkerClient";
+import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import { PLOT_FABRICS, type PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
@@ -284,7 +283,7 @@ export function createVectorGenerationPanel(
   updateStages(read());
   field("stage", stage);
   const draw = (doc: VectorCityDocument) => {
-    const svg = renderVectorDocument(landUseShown(doc), undefined, undefined, stage.value as VectorStage);
+    const svg = drawVectorMap(doc, stage.value as VectorStage);
     svg.style.cssText = "width:100%;height:100%;min-height:300px";
     svg.dataset.generationPreview = String(!!pending);
     map.replaceChildren(svg);

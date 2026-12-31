@@ -1,9 +1,9 @@
-import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 export function serializeVectorSvg(doc: VectorCityDocument, stage?: VectorStage): string {
-  const svg = renderVectorDocument(doc, undefined, undefined, stage);
+  const svg = drawVectorMap(doc, stage);
   svg.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg");
   svg.setAttribute("width", "1600");
   svg.setAttribute("height", "1600");
