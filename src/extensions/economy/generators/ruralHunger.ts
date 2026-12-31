@@ -21,21 +21,7 @@ import {
 } from "@/generators/hungerDeaths";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getBodyReserveAfterMonth } from "./bodyReserve";
-
-/** Share of their whole need the land-poor cannot get from their neighbours at `dearness` times the usual price. */
-export function getLandPoorUnbought(dearness: number): number {
-  const { landPoorBoughtShare, landPoorBearablePrice } = getMarketSettings();
-  if (!(dearness > landPoorBearablePrice)) return 0;
-  return landPoorBoughtShare * (1 - landPoorBearablePrice / dearness);
-}
-
-/** What a cell's families with land and without it ate: those with land come first, alms go to those without. */
-export function splitRuralMeals(need: number, eaten: number, alms: number): { landed: number; poor: number } {
-  const poorNeed = need * getMarketSettings().landPoorFamilyShare;
-  const landed = Math.min(need - poorNeed, eaten);
-  const poor = Math.min(poorNeed, eaten - landed + alms);
-  return { landed: Math.min(need - poorNeed, eaten + alms - poor), poor };
-}
+import { splitMeals } from "./poorMeals";
 
 /** Settles a month's meals of one cell into the reserves of its two groups. */
 export type RuralReserveSettler = (cellId: number, need: number, eaten: number, alms: number, dearth: boolean) => void;
@@ -50,8 +36,13 @@ export function openRuralReserves(): { settle: RuralReserveSettler; close: () =>
   return {
     settle(cellId, need, eaten, alms, dearth) {
       if (!(need > 0)) return;
-      const meals = splitRuralMeals(need, eaten, alms);
-      landed[cellId] = getBodyReserveAfterMonth(landed[cellId], need * (1 - landPoorFamilyShare), meals.landed, dearth);
+      const meals = splitMeals(need, eaten, alms, landPoorFamilyShare);
+      landed[cellId] = getBodyReserveAfterMonth(
+        landed[cellId],
+        need * (1 - landPoorFamilyShare),
+        meals.betterOff,
+        dearth
+      );
       poor[cellId] = getBodyReserveAfterMonth(poor[cellId], need * landPoorFamilyShare, meals.poor, dearth);
     },
     close() {

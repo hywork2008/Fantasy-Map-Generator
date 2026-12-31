@@ -15,7 +15,7 @@ import {
 import { replacementAwareBirths } from "./demographyBirths";
 import { getSanitationDemographicMultipliers } from "./frontierGovernance";
 import { flushFuneralDemand, processFuneralDeaths } from "./funeralRites";
-import { getHungerDeathRate, getHungerWeakness, getRuralHungerProvider } from "./hungerDeaths";
+import { getHungerToll, getRuralHungerProvider, getTownHungerGroups } from "./hungerDeaths";
 import { applyWoundedReturn, isManpowerSimEnabled, scaleLandMilitary } from "./manpower";
 import { recordDeaths } from "./populationLossTracker";
 import { type RuralVitalReason, ruralVitalObserver } from "./ruralVitalObserver";
@@ -170,12 +170,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
 
     // The hungry, as in the towns below: more of the usual deaths of children, and deaths of long hunger
     // (docs/plan/great-famine-mortality.md §4.3). Cold and bad water are not counted in the countryside.
-    let weakness = 0;
-    let hungerRate = 0;
-    for (const group of ruralHunger?.(i) ?? []) {
-      weakness += group.share * getHungerWeakness(group.bodyReserve);
-      hungerRate += group.share * getHungerDeathRate(group.bodyReserve);
-    }
+    const { weakness, deathRate: hungerRate } = getHungerToll(ruralHunger?.(i) ?? []);
     const weakChildDeaths = Math.min(
       children - childDeaths,
       childDeaths * Math.max(0, weaknessDeathMultiple - 1) * weakness
@@ -322,7 +317,8 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
 
     // The hungry die more of what kills anyway: a multiple of the usual deaths, not deaths added to them
     // (docs/plan/living-shortfall-penalties.md §3.4). Economy writes bodyReserve monthly; unset is strong.
-    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * getHungerWeakness(burg.bodyReserve);
+    const townHunger = getHungerToll(getTownHungerGroups(burg));
+    const weakness = 1 + Math.max(0, weaknessDeathMultiple - 1) * townHunger.weakness;
     // Kept out of the natural deaths below, which births make up for.
     const weakChildDeaths = Math.max(0, Math.min(children - childDeaths, childDeaths * (weakness - 1)));
     if (weakChildDeaths > 0) {
@@ -391,7 +387,7 @@ export function simulateDemographics(deltaYears: number): DemographicsSimulation
 
     // Long hunger: independent of carrying-capacity starvation above. The body reserve must be spent first, so a
     // single empty month cannot erase a city (docs/plan/great-famine-mortality.md §4.4).
-    const townHungerRate = getHungerDeathRate(burg.bodyReserve);
+    const townHungerRate = townHunger.deathRate;
     if (townHungerRate > 0) {
       const famineRate = Math.min(0.99, townHungerRate * deltaYears);
       const beforeFamine = children + maleAdults + femaleAdults + elders;

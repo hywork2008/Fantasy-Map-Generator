@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Burg } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getTownWorkCapacity, settleBodyReserve } from "./bodyReserve";
 
 const reserveAfter = (months: number, eatenShare: number, bodyReserve?: number, dearth = true): number => {
@@ -33,6 +34,19 @@ describe("body reserve", () => {
     expect(reserveAfter(24, 0, undefined, false)).toBe(0);
     expect(reserveAfter(3, 0.5, -1, false)).toBe(-1);
     expect(reserveAfter(1, 1, -1, false)).toBeCloseTo(-0.5, 6);
+  });
+
+  it("keeps a reserve of their own for those who live by the day, who go short first", () => {
+    setMarketSettings({ townPoorShare: 0.5 });
+    // A game saved before the two groups: both start from the town's.
+    const burg = { i: 1, bodyReserve: 0.8 } as Burg;
+    settleBodyReserve(burg, 10, 7.5, true);
+    const work = getTownWorkCapacity({ i: 1, bodyReserve: 1, poorBodyReserve: 0 } as Burg);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    expect(burg.poorBodyReserve).toBeCloseTo(0.55, 6);
+    expect(burg.bodyReserve).toBeCloseTo(0.95, 6);
+    expect(work).toBeCloseTo(0.85, 6);
   });
 
   it("takes nothing from the work of a fed and warm town, and some from a hungry or cold one", () => {

@@ -526,6 +526,13 @@ export const MARKET_SETTING_DEFINITIONS = {
   /** Staple price, over the usual one, up to which their wage buys that bread, and past which there is a dearth: long hunger counts only then. Model value (great-famine-mortality.md §4.2). */
   landPoorBearablePrice: number(1.3, 1, 5, 0.1),
   /**
+   * Share of a town's people who live by the day and buy less of a dear staple however full the town's purse is. 0: the
+   * whole town eats alike out of its purse, as Europe's towns do (docs/plan/famine-mortality-japan.md §4).
+   */
+  townPoorShare: number(0, 0, 1, 0.05),
+  /** Share of their staple these people buy; the rest are the meals that come with their work. Model value (famine-mortality-japan.md §4). */
+  townPoorBoughtShare: number(0.6, 0, 1, 0.05),
+  /**
    * Share of their work a starved town's craftsmen and builders lose (strength 0); 0 turns it off. 0.3: a fifth less
    * food for three months costs 9% of the work, against 3-5% less output for a tenth less food in Sierra Leone (Strauss
    * 1986). docs/plan/living-shortfall-penalties.md §3.5.

@@ -7,8 +7,9 @@
  */
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
-import { HUNGER_RESERVE_FLOOR } from "@/generators/hungerDeaths";
+import { getHungerToll, getTownHungerGroups, HUNGER_RESERVE_FLOOR } from "@/generators/hungerDeaths";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { splitMeals } from "./poorMeals";
 
 /** A month short by less than this counts as eaten in full: it is rounding, or a meal missed. */
 const FULL_MONTH_SHORTAGE = 0.01;
@@ -32,9 +33,27 @@ export function isDearth(price: number, usualPrice: number): boolean {
   return usualPrice > 0 && price > usualPrice * getMarketSettings().landPoorBearablePrice;
 }
 
-/** Settles one month of the town's staple: what its people needed and what they got, lodgers left out. */
+/**
+ * Settles one month of the town's staple: what its people needed and what they got, lodgers left out. With
+ * `townPoorShare` those who live by the day are the first to go short and have a reserve of their own.
+ */
 export function settleBodyReserve(burg: Burg, needed: number, eaten: number, dearth: boolean): void {
-  if (needed > 0) burg.bodyReserve = getBodyReserveAfterMonth(burg.bodyReserve ?? 1, needed, eaten, dearth);
+  if (!(needed > 0)) return;
+  const { townPoorShare } = getMarketSettings();
+  const before = burg.bodyReserve ?? 1;
+  if (!(townPoorShare > 0)) {
+    burg.bodyReserve = getBodyReserveAfterMonth(before, needed, eaten, dearth);
+    delete burg.poorBodyReserve;
+    return;
+  }
+  const meals = splitMeals(needed, eaten, 0, townPoorShare);
+  burg.poorBodyReserve = getBodyReserveAfterMonth(
+    burg.poorBodyReserve ?? before,
+    needed * townPoorShare,
+    meals.poor,
+    dearth
+  );
+  burg.bodyReserve = getBodyReserveAfterMonth(before, needed * (1 - townPoorShare), meals.betterOff, dearth);
 }
 
 /**
@@ -45,7 +64,7 @@ export function settleBodyReserve(burg: Burg, needed: number, eaten: number, dea
 export function getTownWorkCapacity(burg: Burg): number {
   const { hungerWorkLoss, coldWorkLoss } = getMarketSettings();
   const share = (value: number) => Math.max(0, Math.min(1, value));
-  const hunger = hungerWorkLoss * (1 - share(burg.bodyReserve ?? 1));
+  const hunger = hungerWorkLoss * getHungerToll(getTownHungerGroups(burg)).weakness;
   const cold = coldWorkLoss * share(burg.coldExposure ?? 0);
   return Math.max(0, 1 - hunger - cold);
 }

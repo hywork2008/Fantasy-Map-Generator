@@ -42,13 +42,14 @@ import { isMarketGoodMoneyObserved, observeMarketGoodMoney } from "./marketGoodM
 import type { FoodLedger, Market } from "./marketTypes";
 import { millersForSacks } from "./millCapacity";
 import { settlePayables } from "./payables";
+import { getPoorUnbought } from "./poorMeals";
 import { roundMarketPrice } from "./priceElasticity";
 import { homeQuernShare } from "./quernRules";
 import { getTownRightOwner } from "./rightsOwnership";
 import { getRuralGrainDietShare } from "./ruralDiet";
 import { ruralFoodObserver } from "./ruralFoodObserver";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
-import { getLandPoorUnbought, openRuralReserves, type RuralReserveSettler } from "./ruralHunger";
+import { openRuralReserves, type RuralReserveSettler } from "./ruralHunger";
 import { drawStapleCropFood } from "./stapleCropInventory";
 import { emptyFoodLedger, getStapleFoodGood } from "./stapleFood";
 import { setStock } from "./stockMoves";
@@ -398,8 +399,9 @@ function drawRuralMonthlyNeed(
   const price = staple ? (market.goods[staple.i]?.price ?? 0) : 0;
   const usual = ledger.staplePriceTerms?.base ?? staple?.value ?? 0;
   const dearth = isDearth(price, usual);
-  const { landPoorFamilyShare } = getMarketSettings();
-  const unbought = landPoorFamilyShare * (price > 0 && usual > 0 ? getLandPoorUnbought(price / usual) : 0);
+  const { landPoorFamilyShare, landPoorBoughtShare } = getMarketSettings();
+  const unbought =
+    landPoorFamilyShare * (price > 0 && usual > 0 ? getPoorUnbought(price / usual, landPoorBoughtShare) : 0);
 
   const meals: { cellId: number; need: number; fromHousehold: number; wanted: number }[] = [];
   let needed = 0;
@@ -607,7 +609,12 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
 
     settleFlourPrice(market, retailPrice);
     const reliefPrice = getTownReliefPrice(ledger, retailPrice);
-    const dearth = isDearth(retailPrice, ledger.staplePriceTerms?.base ?? stapleFoodGood?.value ?? 0);
+    const usualPrice = ledger.staplePriceTerms?.base ?? stapleFoodGood?.value ?? 0;
+    const dearth = isDearth(retailPrice, usualPrice);
+    // Those who live by the day buy less of a dear staple, however full the town's purse is.
+    const { townPoorShare, townPoorBoughtShare } = getMarketSettings();
+    const townUnbought =
+      townPoorShare * (usualPrice > 0 ? getPoorUnbought(retailPrice / usualPrice, townPoorBoughtShare) : 0);
     let almsLeft = getParishAlms(market);
     /** Each town's need this quarter, its lodgers' included, and what it got (§10.11). */
     ledger.townFoodThisQuarter ??= {};
@@ -641,8 +648,10 @@ export function settleMonthlyFoodConsumption(settlementMonth = getSimulationMont
       const wealth = getHouseholdWealth(burgId);
       const gap = reliefPrice < retailPrice ? retailPrice - reliefPrice : 0;
       const reliefUnits = gap > 0 ? Math.min(wealth / reliefPrice, Math.max(0, burg.treasury ?? 0) / gap) : 0;
-      const ownUnits =
+      const purseUnits =
         retailPrice > 0 ? reliefUnits + Math.max(0, wealth - reliefUnits * reliefPrice) / retailPrice : monthlyNeed;
+      const ownUnits =
+        townUnbought > 0 ? Math.min(purseUnits, Math.max(0, fullNeed * (1 - townUnbought) - flourEaten)) : purseUnits;
       const almsUnits = retailPrice > 0 ? Math.min(Math.max(0, monthlyNeed - ownUnits), almsLeft / retailPrice) : 0;
       const affordableUnits = ownUnits + almsUnits;
       const { satisfied, needed } = drawBurgMonthlyNeed(burg, ledger, monthlyNeed, affordableUnits);

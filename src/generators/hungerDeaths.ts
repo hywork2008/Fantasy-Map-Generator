@@ -27,8 +27,35 @@ export function getHungerWeakness(bodyReserve: number | undefined): number {
   return typeof bodyReserve === "number" ? 1 - Math.max(0, Math.min(1, bodyReserve)) : 0;
 }
 
-/** The people of one countryside cell in groups by how they fared: their share of the cell and their body reserve. */
-export type RuralHungerProvider = (cellId: number) => readonly { share: number; bodyReserve: number }[];
+/** Some of a place's people who fared alike: their share of them and their body reserve. */
+export type HungerGroup = { share: number; bodyReserve: number | undefined };
+
+/** What a place loses by the hunger of its groups: how weak its people are on the mean, and who starve in a year. */
+export function getHungerToll(groups: readonly HungerGroup[]): { weakness: number; deathRate: number } {
+  let weakness = 0;
+  let deathRate = 0;
+  for (const { share, bodyReserve } of groups) {
+    weakness += share * getHungerWeakness(bodyReserve);
+    deathRate += share * getHungerDeathRate(bodyReserve);
+  }
+  return { weakness, deathRate };
+}
+
+/**
+ * The people of a town by how they fared: one group, or with `townPoorShare` those with savings and those who live by
+ * the day (docs/plan/famine-mortality-japan.md §4).
+ */
+export function getTownHungerGroups(burg: { bodyReserve?: number; poorBodyReserve?: number }): HungerGroup[] {
+  const { townPoorShare } = getMarketSettings();
+  if (!(townPoorShare > 0)) return [{ share: 1, bodyReserve: burg.bodyReserve }];
+  return [
+    { share: 1 - townPoorShare, bodyReserve: burg.bodyReserve },
+    { share: townPoorShare, bodyReserve: burg.poorBodyReserve ?? burg.bodyReserve }
+  ];
+}
+
+/** The people of one countryside cell in groups by how they fared. */
+export type RuralHungerProvider = (cellId: number) => readonly HungerGroup[];
 
 let ruralHungerProvider: RuralHungerProvider | null = null;
 

@@ -119,7 +119,7 @@ const meanHarvest = () => {
   return sum / land;
 };
 
-const COLUMNS = ["id", "people", "children", "adults", "elders", "temperature", "purse", "treasury", "foodBill", "fuelBill", "clothesBill", "blanketBill", "foodNeed", "foodEaten", "foodSecurity", "coldExposure", "waterSecurity", "clothesNeed", "clothesGot", "blanketNeed", "blanketGot", "market", "fuelStock", "heldBlankets", "heldClothes", "coldness", "bodyReserve", "craftForce", "craftUsed", "labourForce", "idle"];
+const COLUMNS = ["id", "people", "children", "adults", "elders", "temperature", "purse", "treasury", "foodBill", "fuelBill", "clothesBill", "blanketBill", "foodNeed", "foodEaten", "foodSecurity", "coldExposure", "waterSecurity", "clothesNeed", "clothesGot", "blanketNeed", "blanketGot", "market", "fuelStock", "heldBlankets", "heldClothes", "coldness", "bodyReserve", "craftForce", "craftUsed", "labourForce", "idle", "poorReserve"];
 const CELL_COLUMNS = ["id", "market", "state", "people", "children", "elders", "capacity", "needed", "fromLarder", "fromMarket", "larder", "age", "childhood", "crowding", "birth", "moved", "hunger", "childhoodWeak", "alms", "landedReserve", "poorReserve"];
 const MARKET_COLUMNS = ["id", "price", "basePrice", "granary", "ruralPurse", "ruralNeed", "ruralFromMarket", "ruralPaid", "urbanNeed", "urbanSupplied", "urbanBudgetGap", "urbanStockGap", "churchAlms", "townRelief", "ruralAlms", "ruralBudgetGap"];
 writeFileSync(output, `${JSON.stringify({ map: basename(input), columns: COLUMNS, cellColumns: CELL_COLUMNS, marketColumns: MARKET_COLUMNS, harvests, settings: getMarketSettings() })}\n`);
@@ -203,7 +203,8 @@ for (let month = 1; month <= Number(monthsArg); month++) {
           burg.bodyReserve ?? 1,
           ...(craft.get(burg.i) ?? [0, 0]),
           work?.marketLaborForce ?? 0,
-          work?.residual ?? 0
+          work?.residual ?? 0,
+          burg.poorBodyReserve ?? burg.bodyReserve ?? 1
         ].map(round)
       );
     }

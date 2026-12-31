@@ -473,6 +473,11 @@ export interface Burg {
    */
   bodyReserve?: number;
   /**
+   * The same for the part of the town's people who live by the day (`townPoorShare`), who go short first; `bodyReserve`
+   * is then that of the rest. Missing where the share is 0. docs/plan/famine-mortality-japan.md §4.
+   */
+  poorBodyReserve?: number;
+  /**
    * How cold the town's people were this month (0..1): the unheated share of the heating need, joined with thin
    * bedding and clothes (`householdTextiles`), weighted by how cold the month is. Economy writes it; host demography turns it
    * into deaths among the old and the young, and the urban health pressure into illness. Missing

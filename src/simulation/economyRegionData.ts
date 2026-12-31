@@ -190,7 +190,10 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       // The land tax instead of a tithe: 5 to of rice a tan in Yamaguni (1504-62), 500 mon of the Hojo, of some 1.5
       // koku; what the villages' own rentiers took stays in the villages (docs/plan/money-nengu-japan.md §2.1).
       harvestTithe: "off",
-      landTaxHarvestShare: 0.33
+      landTaxHarvestShare: 0.33,
+      // The unskilled were 65 in 100 of Kyoto's builders, and Edo counted some 380,000 people living by the day in the
+      // 1850s: half of a town, for 1550 (model value, docs/plan/famine-mortality-japan.md §4).
+      townPoorShare: 0.5
     },
     needs: {
       staple: {

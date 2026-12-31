@@ -592,6 +592,38 @@ describe("settleMonthlyFoodConsumption", () => {
     expect(on.c.urbanPaid).toBeCloseTo(on.c.urbanSupplied * price, 0);
   });
 
+  it("lets those who live by the day go short of a dear staple in a town with money and grain to spare", () => {
+    vi.mocked(getGoods).mockReturnValue([{ i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any]);
+    const run = (townPoorShare: number, harvest: number) => {
+      setMarketSettings({ townPoorShare, townPoorBoughtShare: 0.6 });
+      const burg = { i: 1, market: 1, removed: false, population: 100, foodReserve: 0 } as any;
+      mockWorldContext.pack.burgs = [burg];
+      setBurgMarketLedgers([{ burgId: 1, householdWealth: 1_000_000 }] as BurgMarketLedger[]);
+      const foodLedger = makeLedger({
+        foodStockAge0: 1_000_000,
+        offeredIntakeByMonth: new Array(12).fill(1000),
+        harvestByMonth: new Array(12).fill(harvest),
+        normalHarvestByMonth: new Array(12).fill(100)
+      });
+      setMarket({ i: 1, centerBurgId: 1, color: "#fff", goods: {}, foodLedger } as Market);
+      settleMonthlyFoodConsumption(4);
+      const { urbanNeed, urbanSupplied, urbanBudgetGap } = foodLedger.monthlyConsumption!;
+      return { burg, short: 1 - urbanSupplied / urbanNeed, gap: urbanBudgetGap / urbanNeed };
+    };
+    const plenty = run(0.5, 100);
+    const dear = run(0.5, 60);
+    const alike = run(0, 60);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+
+    expect(plenty.short).toBeCloseTo(0, 3);
+    expect(dear.short).toBeGreaterThan(0.1);
+    expect(dear.gap).toBeCloseTo(dear.short, 3);
+    expect(dear.burg.bodyReserve).toBe(1);
+    expect(dear.burg.poorBodyReserve).toBeLessThan(0.9);
+    expect(alike.short).toBeCloseTo(0, 3);
+    expect(alike.burg.poorBodyReserve).toBeUndefined();
+  });
+
   it("buys the grain penniless townspeople cannot pay for with the parish's alms, as far as they go", () => {
     const stapleGood = { i: 1, name: "Grain", tags: ["food", "stapleFood"], value: 1 } as any;
     vi.mocked(getGoods).mockReturnValue([stapleGood]);

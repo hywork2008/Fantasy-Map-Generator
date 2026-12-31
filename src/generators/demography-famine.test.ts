@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { worldContext } from "@/context/worldContext";
-import { getMarketSettings } from "@/simulation/marketSettings";
+import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { setTestSettings } from "@/test-support/settings";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
@@ -72,6 +72,20 @@ describe("simulateDemographics food-security famine", () => {
 
   afterEach(() => {
     setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+  });
+
+  it("starves only the townspeople who live by the day when the others are fed", () => {
+    const left = (poorBodyReserve: number | undefined) => {
+      worldContext.pack = makeWorld(1, 1);
+      worldContext.pack.burgs[1]!.poorBodyReserve = poorBodyReserve;
+      simulateDemographics(1 / 12);
+      return worldContext.pack.burgs[1]!.population!;
+    };
+    const fed = left(undefined);
+    expect(left(-3)).toBe(fed);
+    setMarketSettings({ townPoorShare: 0.5 });
+    expect(left(-3) / fed).toBeCloseTo(1 - (0.5 * getMarketSettings().hungerDeathRate) / 12, 6);
+    setMarketSettings({ townPoorShare: 0 });
   });
 
   it("does not reduce population when foodSecurity is unset (Economy off)", () => {
