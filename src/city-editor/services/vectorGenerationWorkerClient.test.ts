@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { DEFAULT_VECTOR_GENERATION } from "@/city-editor/generators/vector/generation/pipeline";
 import {
+  prepareVectorGenerationWorker,
   startVectorGeneration,
+  takeVectorGenerationWorker,
   type VectorGenerationReply,
   type VectorGenerationRequest
 } from "./vectorGenerationWorkerClient";
@@ -19,6 +21,29 @@ class FakeWorker {
 }
 afterEach(() => vi.useRealTimers());
 describe("generation worker ownership", () => {
+  it("starts another worker when the one started ahead could not load its code", () => {
+    const started: FakeWorker[] = [];
+    vi.stubGlobal(
+      "Worker",
+      class extends FakeWorker {
+        constructor() {
+          super();
+          started.push(this);
+        }
+      }
+    );
+    try {
+      prepareVectorGenerationWorker();
+      started[0].onerror!(new Event("error") as ErrorEvent);
+      expect(started[0].terminate).toHaveBeenCalledOnce();
+      expect(takeVectorGenerationWorker()).toBe(started[1]);
+      prepareVectorGenerationWorker();
+      expect(takeVectorGenerationWorker()).toBe(started[2]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps a progressing city alive beyond one minute but times out a stalled phase", async () => {
     vi.useFakeTimers();
     const worker = new FakeWorker(),

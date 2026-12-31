@@ -80,7 +80,14 @@ let spare: Worker | undefined;
  * generation's time. Each generation still has a worker of its own.
  */
 export function prepareVectorGenerationWorker(): void {
-  if (typeof Worker !== "undefined") spare ??= newGenerationWorker();
+  if (typeof Worker === "undefined" || spare) return;
+  const worker = newGenerationWorker();
+  spare = worker;
+  // One whose code did not load would never answer: the generation then starts a worker of its own.
+  worker.onerror = () => {
+    worker.terminate();
+    if (spare === worker) spare = undefined;
+  };
 }
 /** The worker started ahead, or a new one; the next is started once this generation ends. */
 export function takeVectorGenerationWorker(): Worker {

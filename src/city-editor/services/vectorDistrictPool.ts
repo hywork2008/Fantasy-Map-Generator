@@ -47,7 +47,18 @@ export function createVectorDistrictPool(
     new Worker(new URL("./vectorDistrictWorker.ts", import.meta.url), { type: "module" }) as VectorDistrictWorker
 ) {
   // Started at once: loading the worker code then overlaps the skeleton and the steps before the plan.
-  const workers: VectorDistrictWorker[] = count > 1 ? Array.from({ length: count }, createWorker) : [];
+  const workers: VectorDistrictWorker[] = [];
+  const add = () => {
+    const worker = createWorker();
+    // One whose code did not load would never answer: it is dropped, and another is started when it is needed.
+    worker.onerror = () => {
+      worker.terminate();
+      const i = workers.indexOf(worker);
+      if (i >= 0) workers.splice(i, 1);
+    };
+    workers.push(worker);
+  };
+  if (count > 1) for (let i = 0; i < count; i++) add();
   let nextId = 0;
   const run = (worker: VectorDistrictWorker, request: VectorDistrictRequest) =>
     new Promise<Results>((resolve, reject) => {
@@ -63,7 +74,7 @@ export function createVectorDistrictPool(
     async plan(request: PerimeterRequest): Promise<Results> {
       const n = Math.min(count, request.jobs.length);
       if (n <= 1) return planPerimeterRequest(request);
-      while (workers.length < n) workers.push(createWorker());
+      while (workers.length < n) add();
       const groups = balancedGroups(request, n),
         parts = await Promise.all(
           groups.map((group, i) =>

@@ -41,7 +41,14 @@ try {
   }, farmland === "on");
   const page = await context.newPage();
   page.on("pageerror", error => console.log("PAGE ERROR", error.message));
+  // A source file changed meanwhile makes the dev server load the page again, and the generation is lost.
+  let loads = 0;
+  page.on("framenavigated", () => {
+    if (++loads > 1) console.log("The page was loaded again: run this once no source file changes.");
+  });
   await page.goto(url);
+  // After a source change the dev server serves the page slowly: the editor must be up before it is used.
+  await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);
   const meshless = page.getByRole("button", { name: "Meshless", exact: true }).first();
   if (!(await page.locator("[data-generation-action=city]").count())) await meshless.click();
