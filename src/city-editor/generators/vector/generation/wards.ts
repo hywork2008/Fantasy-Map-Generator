@@ -4,6 +4,7 @@ import { convexHull, nearestOnPolyline, polygonCentroid } from "@/city-editor/ge
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import { assignWardMix, pickGateSpots, pickShantySpots, type WardSpot } from "@/city-editor/generators/wards";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { GuildDomain } from "@/city-editor/types/contracts/burgSiteEconomy";
 import type { WardKind } from "@/city-editor/types/geometry";
 import type { Point } from "@/city-editor/types/primitives";
@@ -166,8 +167,11 @@ export function assignVectorWards(
         craftDomains.delete(j);
         if (domain) craftDomains.set(i, domain);
       }
-    for (const [i, ward] of wards) {
-      const craftDomain = craftDomains.get(i);
+    // A Japanese town kept no public lawns (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4).
+    const lawns = plotRegionOf(doc.context.requestedSettings?.plotFabric) !== "japan";
+    for (const [i, drawn] of wards) {
+      const ward = drawn === "park" && !lawns ? "craftsmen" : drawn,
+        craftDomain = craftDomains.get(i);
       out.set(town[i].id, craftDomain ? { ward, craftDomain } : { ward });
     }
   }

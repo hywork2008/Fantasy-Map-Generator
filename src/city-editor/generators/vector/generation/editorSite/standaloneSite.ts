@@ -9,7 +9,11 @@ import { vectorFeature } from "@/city-editor/generators/vector/generation/castle
 import { castleGlacisWidth } from "@/city-editor/generators/vector/generation/castleGlacis";
 import { castleSizeArea } from "@/city-editor/generators/vector/generation/castleProfile";
 import { vectorCivicLayout, vectorCivicPlan } from "@/city-editor/generators/vector/generation/civic";
-import { vectorTownCulture, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
+import {
+  vectorTownCulture,
+  vectorTownFaith,
+  vectorTownProfile
+} from "@/city-editor/generators/vector/generation/housingCulture";
 import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/generation/housingHeights";
 import { vectorFacilityLand } from "@/city-editor/generators/vector/generation/suburbs";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius } from "@/city-editor/generators/vector/generation/urbanSizing";
@@ -121,7 +125,7 @@ export function standaloneSite(
   // abbey stands outside the walls.
   const walled = wall.wall !== "none",
     houses = facilityMonasteryKinds(
-      monasteryKindsFor(settings.descriptor?.civilization?.faith, period, walled).slice(
+      monasteryKindsFor(vectorTownFaith(settings.descriptor, settings.plotFabric), period, walled).slice(
         0,
         monasteryCountFor(getUrbanDwellings(housed(population.targetPopulation)), period)
       ),

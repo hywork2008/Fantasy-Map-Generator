@@ -1,3 +1,4 @@
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorUrbanAlgorithm, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { usesCompoundEngine } from "./settlementGroup";
@@ -66,27 +67,29 @@ export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-u
  * caravanserai or trading post, apart from the towns' revisions. */
 export const VECTOR_URBAN_COMPOUND_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-compound-v1";
 
+/** A Japanese town of strip plots on a grid (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). */
+export const VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v77";
+
+/** Each plot pattern's own revision. */
+const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
+  compact: VECTOR_URBAN_ALGORITHM,
+  "compact-medium": VECTOR_URBAN_COMPACT_MEDIUM_ALGORITHM,
+  "compact-v2": VECTOR_URBAN_COMPACT_V2_ALGORITHM,
+  "compact-medium-v2": VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM,
+  subdivided: VECTOR_URBAN_SUBDIVIDED_ALGORITHM,
+  burgage: VECTOR_URBAN_BURGAGE_ALGORITHM,
+  "burgage-dense": VECTOR_URBAN_DENSE_BURGAGE_ALGORITHM,
+  "burgage-village": VECTOR_URBAN_VILLAGE_ALGORITHM,
+  "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM
+};
+
 /** The algorithm that generates with these settings: a compound's for a fort, monastery, caravanserai or trading
- * post (`usesCompoundEngine`). */
+ * post (`usesCompoundEngine`), else its plot pattern's. */
 export function vectorUrbanAlgorithm(
   settings: Pick<VectorUrbanSettings, "plotFabric" | "settlementGroup"> | undefined
 ): VectorUrbanAlgorithm {
   if (usesCompoundEngine(settings?.settlementGroup)) return VECTOR_URBAN_COMPOUND_ALGORITHM;
-  return settings?.plotFabric === "burgage"
-    ? VECTOR_URBAN_BURGAGE_ALGORITHM
-    : settings?.plotFabric === "burgage-dense"
-      ? VECTOR_URBAN_DENSE_BURGAGE_ALGORITHM
-      : settings?.plotFabric === "burgage-village"
-        ? VECTOR_URBAN_VILLAGE_ALGORITHM
-        : settings?.plotFabric === "compact-medium"
-          ? VECTOR_URBAN_COMPACT_MEDIUM_ALGORITHM
-          : settings?.plotFabric === "compact-v2"
-            ? VECTOR_URBAN_COMPACT_V2_ALGORITHM
-            : settings?.plotFabric === "compact-medium-v2"
-              ? VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM
-              : settings?.plotFabric === "subdivided"
-                ? VECTOR_URBAN_SUBDIVIDED_ALGORITHM
-                : VECTOR_URBAN_ALGORITHM;
+  return FABRIC_ALGORITHM[settings?.plotFabric ?? "compact"];
 }
 
 /** The requested settings without the housing culture, which changes how houses look, not what was generated: it

@@ -661,9 +661,15 @@ export function mountVectorCityEditor(
     const genField = target.dataset?.generationField ?? "";
     // The people too: `auto` resolves a small castle town to a fort.
     if (
-      ["plotFabric", "settlementGroup", "population", "generationMode", "terrainType", "terrainReliefClass"].includes(
-        genField
-      )
+      [
+        "plotRegion",
+        "plotFabric",
+        "settlementGroup",
+        "population",
+        "generationMode",
+        "terrainType",
+        "terrainReliefClass"
+      ].includes(genField)
     ) {
       citySettingsPanel?.refresh();
     }

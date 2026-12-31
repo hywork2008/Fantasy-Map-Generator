@@ -9,9 +9,11 @@ import {
   type BuildingWallFinish
 } from "@/buildings/appearance/types";
 import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
+import { type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteBiome, BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import type { FaithFamily } from "@/data/civilizationTraditions";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 
 /** The housing culture a meshless city was given, kept with its requested settings; absent means automatic. */
@@ -40,6 +42,14 @@ export function chosenWallFinish(settings: object | undefined): BuildingWallFini
   const value = (settings as { buildingWallFinish?: unknown } | undefined)?.buildingWallFinish;
   return (BUILDING_WALL_FINISHES as readonly unknown[]).includes(value) ? (value as BuildingWallFinish) : undefined;
 }
+
+/** The faith a town's religious houses are founded by: a Japanese plot pattern's own, whatever culture the site has
+ * (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1), else the FMG burg's. */
+export const vectorTownFaith = (
+  descriptor: BurgSiteDescriptor | undefined,
+  plotFabric: PlotFabric | undefined
+): FaithFamily | undefined =>
+  plotRegionOf(plotFabric) === "japan" ? "shintoBuddhist" : descriptor?.civilization?.faith;
 
 /** The standard biomes a standalone town may be given, as the mesh editor's biome control offers them. */
 export const VECTOR_BIOMES = STANDARD_BIOME_DEFINITIONS.map((definition, id) => ({ ...definition, id })).filter(

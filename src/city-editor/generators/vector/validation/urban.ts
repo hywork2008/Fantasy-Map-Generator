@@ -25,6 +25,7 @@ import {
 } from "@/city-editor/generators/vector/geometry/regions";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { isPlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import { residentialStoreys } from "@/utils/urbanMorphology";
@@ -257,6 +258,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       "vector-urban-v74",
       "vector-urban-v75",
       "vector-urban-v76",
+      "vector-urban-v77",
       "vector-urban-compound-v1"
     ].includes(u.algorithm) ||
     !nonnegative(u.inputRevision) ||
@@ -285,17 +287,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     (u.settings.lotOccupancy !== undefined &&
       (!Number.isFinite(u.settings.lotOccupancy) || u.settings.lotOccupancy < 0.1 || u.settings.lotOccupancy > 1)) ||
     (u.settings.tanneryBends !== undefined && !["continuous", "leat"].includes(u.settings.tanneryBends)) ||
-    (u.settings.plotFabric !== undefined &&
-      ![
-        "compact",
-        "compact-medium",
-        "compact-v2",
-        "compact-medium-v2",
-        "subdivided",
-        "burgage",
-        "burgage-dense",
-        "burgage-village"
-      ].includes(u.settings.plotFabric)) ||
+    (u.settings.plotFabric !== undefined && !isPlotFabric(u.settings.plotFabric)) ||
     (u.settings.compactBlockScale !== undefined && !validCompactBlockScale(u.settings.compactBlockScale)) ||
     !object(u.baseGeneration) ||
     !object(u.baseContext) ||

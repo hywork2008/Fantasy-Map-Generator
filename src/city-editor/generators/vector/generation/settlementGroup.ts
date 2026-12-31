@@ -1,3 +1,4 @@
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/types/generationSettings";
@@ -49,6 +50,9 @@ export function vectorSettlementWallLess(
   const chosen = chosenSettlementGroup(settings);
   return (
     isRoadsideVillagePlan(settings) ||
+    // A Japanese town has no wall of stone or palisade; its moat and bank are to come
+    // (docs/plan/ce-meshless-japanese-plot-patterns.md §4.2, J7).
+    plotRegionOf(settings.plotFabric) === "japan" ||
     isWallLess(chosen) ||
     // A group the compound engine generates has an enclosure of its own, never a town wall, `auto` too.
     usesCompoundEngine(resolveVectorSettlementGroup(settings))

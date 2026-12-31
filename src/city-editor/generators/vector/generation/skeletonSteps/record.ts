@@ -1,6 +1,7 @@
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { generationFingerprint } from "@/city-editor/generators/vector/generation/generationFingerprint";
 import { unavailableRoadBearings } from "@/city-editor/generators/vector/generation/input";
+import { joinedLand } from "@/city-editor/generators/vector/generation/joinedLand";
 import { deriveVectorBlocks } from "@/city-editor/generators/vector/generation/landBlocks";
 import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import type { SkeletonCastle, SkeletonTown, VectorGenerationResult } from "./run";
@@ -10,6 +11,8 @@ export function recordSkeleton(
   { doc, settings, before, stages, diagnostics, timed }: SkeletonTown,
   castle: SkeletonCastle
 ): VectorGenerationResult {
+  // Land the quays, the market or a mill took in may touch the town's own at a corner; land that does not stays as it is.
+  doc.site!.domain = joinedLand(doc.site!.domain);
   doc.revision++;
   assertVectorDocument(doc);
   timed("connections-and-validation/validation");

@@ -84,6 +84,7 @@ const ALGORITHMS = [
   "vector-urban-v74",
   "vector-urban-v75",
   "vector-urban-v76",
+  "vector-urban-v77",
   "vector-urban-compound-v1"
 ];
 type RecordValue = Record<string, unknown>;

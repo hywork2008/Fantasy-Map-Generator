@@ -18,6 +18,7 @@ import {
   DEFAULT_VECTOR_FRAME_LIMIT,
   type VectorEditorGenerationInput
 } from "@/city-editor/generators/vector/generation/editorInput";
+import { STRIP_TOWN_MAX_POPULATION } from "@/city-editor/generators/vector/generation/gridTown";
 import { vectorGroupPlotFabric } from "@/city-editor/generators/vector/generation/handoffSettings";
 import {
   siteDisk,
@@ -53,7 +54,13 @@ import {
   type VectorGenerationTimings
 } from "@/city-editor/services/vectorGenerationWorkerClient";
 import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
-import { PLOT_FABRICS, type PlotFabric } from "@/city-editor/types/contracts/burgage";
+import {
+  PLOT_FABRICS,
+  PLOT_REGIONS,
+  type PlotFabric,
+  type PlotRegion,
+  plotRegionOf
+} from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
@@ -83,6 +90,8 @@ const FRAME_LIMIT_MAX = 40;
 const FORT_DEFAULT_POPULATION = 350;
 /** Default population chosen when switching to `burgage-village` from a larger urban population. */
 const VILLAGE_DEFAULT_POPULATION = 800;
+/** The plot pattern an area opens with when none of it was picked yet. */
+const PLOT_REGION_DEFAULTS: Record<PlotRegion, PlotFabric> = { europe: "compact-medium-v2", japan: "jp-strip-town" };
 /** A typed number held to its field's bounds, or the fallback when it is not a number. */
 const clampNumber = (value: string, min: number, max: number, fallback: number) => {
   const n = Number(value);
@@ -451,15 +460,33 @@ export function createVectorGenerationPanel(
   field("tanneryBends", tanneryBends);
   // How street blocks are cut into plots (docs/plan/ce-burgage-plot-fabric.md). Burgage plots are the default while
   // they are developed, so Generate city shows their state.
-  const plotFabric = document.createElement("select");
+  const plotRegion = document.createElement("select"),
+    plotFabric = document.createElement("select");
   plotFabric.dataset.generationField = "plotFabric";
-  for (const value of PLOT_FABRICS) {
+  // The culture area whose plot patterns are offered (docs/plan/ce-meshless-japanese-plot-patterns.md §4.2): a view of
+  // the list, never a setting of its own, as the pattern names its area.
+  plotRegion.dataset.generationField = "plotRegion";
+  for (const value of PLOT_REGIONS) {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = text(`plotFabricOptions.${value}`);
-    plotFabric.append(option);
+    option.textContent = text(`plotRegionOptions.${value}`);
+    plotRegion.append(option);
   }
-  plotFabric.value = editorInput ? (editorInput.settings.plotFabric ?? "compact") : "burgage-dense";
+  /** Offers the patterns of an area alone, with this one of them picked. */
+  const showPlotFabric = (picked: PlotFabric) => {
+    plotRegion.value = plotRegionOf(picked);
+    plotFabric.replaceChildren(
+      ...PLOT_FABRICS.filter(value => plotRegionOf(value) === plotRegion.value).map(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text(`plotFabricOptions.${value}`);
+        return option;
+      })
+    );
+    plotFabric.value = picked;
+  };
+  showPlotFabric(editorInput ? (editorInput.settings.plotFabric ?? "compact") : "burgage-dense");
+  field("plotRegion", plotRegion);
   field("plotFabric", plotFabric);
   // Block edge multiplier of medium-block compact patterns (`compactBlockScale`): 1 would be plain compact.
   const blockScale = document.createElement("input");
@@ -472,6 +499,8 @@ export function createVectorGenerationPanel(
   field("compactBlockScale", blockScale);
   const showBlockScale = () => {
     blockScale.disabled = !usesCompactBlockScale(plotFabric.value as PlotFabric);
+    // No Japanese pattern has lane-bounded blocks to scale.
+    blockScale.parentElement!.hidden = plotRegion.value !== "europe";
   };
   showBlockScale();
   scope.listen(plotFabric, "change", showBlockScale);
@@ -605,7 +634,13 @@ export function createVectorGenerationPanel(
   const enforcePopulationCap = (autoAdjust: boolean) => {
     const isFort = settlementGroup.value === "fort",
       isVillage = plotFabric.value === "burgage-village",
-      cap = isFort ? FORT_MAX_POPULATION : isVillage ? VILLAGE_MAX_POPULATION : undefined,
+      cap = isFort
+        ? FORT_MAX_POPULATION
+        : isVillage
+          ? VILLAGE_MAX_POPULATION
+          : plotFabric.value === "jp-strip-town"
+            ? STRIP_TOWN_MAX_POPULATION
+            : undefined,
       recommended = isFort ? FORT_DEFAULT_POPULATION : isVillage ? VILLAGE_DEFAULT_POPULATION : undefined;
     if (cap !== undefined) {
       population.max = String(cap);
@@ -636,7 +671,9 @@ export function createVectorGenerationPanel(
     wall.title = village
       ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey)
       : wallLess
-        ? editorText("cityEditor.vector.settings.groupUnwalled" as EditorMessageKey)
+        ? editorText(
+            `cityEditor.vector.settings.${plotRegion.value === "japan" ? "japanUnwalled" : "groupUnwalled"}` as EditorMessageKey
+          )
         : editorText("cityEditor.vector.settings.wallsHint" as EditorMessageKey);
     frameScale.disabled = frameLimit.disabled = village || !editorInput;
     frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
@@ -670,9 +707,20 @@ export function createVectorGenerationPanel(
     pickedFabric = true;
     showGroup(true);
   });
+  // Each area keeps the pattern last picked in it while the panel is open.
+  const lastFabric: Partial<Record<PlotRegion, PlotFabric>> = {};
+  scope.listen(plotRegion, "change", () => {
+    const region = plotRegion.value as PlotRegion,
+      left = plotFabric.value as PlotFabric;
+    lastFabric[plotRegionOf(left)] = left;
+    pickedFabric = true;
+    showPlotFabric(lastFabric[region] ?? PLOT_REGION_DEFAULTS[region]);
+    showBlockScale();
+    showGroup(true);
+  });
   scope.listen(settlementGroup, "change", () => {
     const own =
-      editorInput && !pickedFabric
+      editorInput && !pickedFabric && plotRegion.value === "europe"
         ? vectorGroupPlotFabric({
             ...editorInput.settings,
             settlementGroup: settlementGroup.value as SettlementGroup
@@ -841,6 +889,7 @@ export function createVectorGenerationPanel(
     generateCity.dataset.generationMode = generationMode.value;
     settlementGroup.parentElement!.hidden = isTerrain;
     population.parentElement!.hidden = isTerrain;
+    plotRegion.parentElement!.hidden = isTerrain;
     plotFabric.parentElement!.hidden = isTerrain;
     terrainType.parentElement!.hidden = !isTerrain;
     terrainReliefClass.parentElement!.hidden = !isTerrain;
@@ -908,6 +957,7 @@ export function createVectorGenerationPanel(
     status,
     settlementGroup.parentElement!,
     population.parentElement!,
+    plotRegion.parentElement!,
     plotFabric.parentElement!,
     terrainType.parentElement!,
     terrainReliefClass.parentElement!,

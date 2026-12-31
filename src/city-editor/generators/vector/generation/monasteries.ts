@@ -29,6 +29,7 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { vectorTownFaith } from "./housingCulture";
 import { joinedLand } from "./joinedLand";
 
 /** The mesh editor's precinct rules (`aerialLandmarks.ts`): a block pulled back from its streets and big enough. */
@@ -109,10 +110,11 @@ export function raiseVectorMonasteries(
     kinds =
       options.kinds ??
       facilityMonasteryKinds(
-        monasteryKindsFor(site.descriptor?.civilization?.faith, period, walled).slice(
-          0,
-          monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)
-        ),
+        monasteryKindsFor(
+          vectorTownFaith(site.descriptor, doc.context.requestedSettings?.plotFabric),
+          period,
+          walled
+        ).slice(0, monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)),
         requestedFacilityCounts(doc.context.requestedSettings)
       );
   if (!kinds.length) return { document: doc, wanted: 0 };

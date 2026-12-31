@@ -13,6 +13,7 @@ import {
 import { vectorWallSettings } from "@/city-editor/generators/vector/generation/wallShape";
 import { vectorFortGround } from "@/city-editor/generators/vector/validation/generation";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
+import { isPlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings, VectorTerrainTaskSettings } from "@/city-editor/types/vector/generation";
 import type { VectorStage, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
@@ -153,17 +154,7 @@ function validateShare(value: unknown): VectorShare | null {
       typeof u.allowExpansion !== "boolean" ||
       (u.lotOccupancy !== undefined &&
         (!Number.isFinite(u.lotOccupancy) || u.lotOccupancy < 0.1 || u.lotOccupancy > 1)) ||
-      (u.plotFabric !== undefined &&
-        ![
-          "compact",
-          "compact-medium",
-          "compact-v2",
-          "compact-medium-v2",
-          "subdivided",
-          "burgage",
-          "burgage-dense",
-          "burgage-village"
-        ].includes(u.plotFabric)) ||
+      (u.plotFabric !== undefined && !isPlotFabric(u.plotFabric)) ||
       (u.compactBlockScale !== undefined && !validCompactBlockScale(u.compactBlockScale)) ||
       (u.tanneryBends !== undefined && !["continuous", "leat"].includes(u.tanneryBends)) ||
       (u.settlementGroup !== undefined && !isResolvedSettlementGroup(u.settlementGroup)) ||

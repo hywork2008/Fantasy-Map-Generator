@@ -14,6 +14,7 @@ import {
 } from "@/city-editor/generators/vector/generation/settlementGroup";
 import { villageHalfExtentMeters } from "@/city-editor/generators/vector/generation/villagePlan";
 import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCivicOptions } from "@/city-editor/types/vector/generation";
@@ -135,6 +136,13 @@ export function openEditorTown(request: VectorEditorGenerationInput) {
   if (compound) {
     civicOptions.plaza = false;
     civicOptions.temple = false;
+  }
+  // A Japanese town had no square, and a church is not its worship: its temples and shrines are to come
+  // (docs/plan/ce-meshless-japanese-plot-patterns.md J5).
+  if (!compound && plotRegionOf(settings.plotFabric) === "japan") {
+    civicOptions.plaza = false;
+    civicOptions.temple = false;
+    civicOptions.burial = "none";
   }
   /** An unwalled town is laid out along its main roads in uneven blocks, its centre after them: its site is only the
    * land it needs (docs/plan/ce-meshless-unwalled-irregular-town.md). */

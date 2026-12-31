@@ -47,12 +47,15 @@ export interface VectorPerimeterPlan {
   blocks: VectorBlock[];
   laneWidthMeters: number;
   /** Street blocks laid out as burgage plots (v19). */
-  plotFabric?: "burgage" | "burgage-dense" | "burgage-village";
+  plotFabric?: "burgage" | "burgage-dense" | "burgage-village" | "jp-strip-town";
   /** Compact street blocks with larger lane-bounded blocks (v61), experimental v2 compact patterns (v67/v68),
    * or gapless line-subdivided blocks (v69). */
   compactFabric?: "compact-medium" | "compact-v2" | "compact-medium-v2" | "subdivided";
   /** A village of single-storey houses, one household each (roadside village plan §14.2). */
   village?: true;
+  /** A town of single-storey houses, one household to a plot (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2, a
+   * game assumption). */
+  oneHousehold?: true;
 }
 /** Everything a district plan reads, in plain data: it crosses to a worker unchanged. */
 export interface PerimeterPlanContext {
@@ -67,6 +70,8 @@ export interface PerimeterPlanContext {
   classic?: boolean;
   /** Street blocks of burgage plots instead of compact lots (docs/plan/ce-burgage-plot-fabric.md). */
   burgage?: BurgagePlanContext;
+  /** The land between the roads is one street block already (a town on a grid): no street is laid within it. */
+  wholeBlocks?: boolean;
   /** Edge-length multiplier of compact lane-bounded blocks (`compactBlockScale`); absent means 1. */
   blockScale?: number;
   /** Experimental compact-v2 improvements (docs/plan/ce-meshless-compact-block-improvements.md). */

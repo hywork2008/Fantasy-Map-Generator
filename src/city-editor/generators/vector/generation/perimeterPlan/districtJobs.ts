@@ -12,6 +12,7 @@ import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
@@ -170,10 +171,11 @@ function outerWallRings(doc: VectorCityDocument): Point[][] {
 }
 
 /** The plot type from the housing culture, and the wall rings that tell intramural street blocks. */
-function burgagePlanContext(doc: VectorCityDocument, dense: boolean): BurgagePlanContext {
+function burgagePlanContext(doc: VectorCityDocument, fabric: PlotFabric | undefined): BurgagePlanContext {
+  if (fabric === "jp-strip-town") return { profile: "jp-strip", wallRings: outerWallRings(doc) };
   const culture = vectorHousingCulture(doc);
   return {
-    ...(dense ? { dense: true } : {}),
+    ...(fabric === "burgage-dense" ? { dense: true } : {}),
     profile: burgageProfileFor(culture),
     wallRings: outerWallRings(doc),
     ...(culture === "stone-upland" ? { shallow: true } : {})
@@ -229,7 +231,10 @@ export function perimeterJobs(
       ...(doc.generation?.settings.layout === "classic"
         ? { classic: true }
         : isBurgageFabric(settings.plotFabric)
-          ? { burgage: burgagePlanContext(doc, settings.plotFabric === "burgage-dense") }
+          ? {
+              burgage: burgagePlanContext(doc, settings.plotFabric),
+              ...(settings.plotFabric === "jp-strip-town" ? { wholeBlocks: true } : {})
+            }
           : {
               ...(compactBlockScale(settings) !== 1 ? { blockScale: compactBlockScale(settings) } : {}),
               ...(compactV2 ? { compactV2: { reach: blockReach } } : {}),

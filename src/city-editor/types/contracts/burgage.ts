@@ -9,22 +9,37 @@ import type { Point } from "@/city-editor/types/geometry";
  * burgage (`compactBlockScale`). `compact-v2` and `compact-medium-v2` are experimental clones of those two patterns
  * used to evaluate medieval block-structure improvements without changing the baseline patterns
  * (docs/plan/ce-meshless-compact-block-improvements.md). `burgage-village` lays an unwalled village of tofts along
- * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md).
+ * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md). `jp-strip-town` lays a Japanese
+ * town of the later sixteenth century: a grid of oblong blocks, each two rows of deep strip plots back to back
+ * (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4).
+ *
+ * This table is the one list of the plot patterns: the panels, the saved documents' validation and the shared links
+ * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region.
  */
-export const PLOT_FABRICS = [
-  "compact",
-  "compact-medium",
-  "compact-v2",
-  "compact-medium-v2",
-  "subdivided",
-  "burgage",
-  "burgage-dense",
-  "burgage-village"
-] as const;
-export type PlotFabric = (typeof PLOT_FABRICS)[number];
+const PLOT_FABRIC_REGION = {
+  compact: "europe",
+  "compact-medium": "europe",
+  "compact-v2": "europe",
+  "compact-medium-v2": "europe",
+  subdivided: "europe",
+  burgage: "europe",
+  "burgage-dense": "europe",
+  "burgage-village": "europe",
+  "jp-strip-town": "japan"
+} as const satisfies Record<string, "europe" | "japan">;
+export type PlotFabric = keyof typeof PLOT_FABRIC_REGION;
+export const PLOT_FABRICS = Object.keys(PLOT_FABRIC_REGION) as readonly PlotFabric[];
+export const isPlotFabric = (value: unknown): value is PlotFabric =>
+  typeof value === "string" && Object.hasOwn(PLOT_FABRIC_REGION, value);
+
+/** The culture areas the plot patterns are grouped by. */
+export const PLOT_REGIONS = ["europe", "japan"] as const;
+export type PlotRegion = (typeof PLOT_REGIONS)[number];
+/** The culture area of a plot pattern; a city without one has the European compact lots. */
+export const plotRegionOf = (fabric: PlotFabric | undefined): PlotRegion => PLOT_FABRIC_REGION[fabric ?? "compact"];
 
 /** Plot types of the burgage plot fabric (plan §2.3). */
-export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire";
+export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire" | "jp-strip";
 
 /** Where a block lies: inside the walls plots are shallower (plan §2.3, a game adjustment). */
 export type BurgageSetting = "intramural" | "extramural";

@@ -12,7 +12,8 @@ import { vectorGrowthBudget } from "@/city-editor/generators/vector/generation/g
 import {
   chosenHousingCulture,
   townProfileFor,
-  vectorTownCulture
+  vectorTownCulture,
+  vectorTownFaith
 } from "@/city-editor/generators/vector/generation/housingCulture";
 import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/generation/housingHeights";
 import { vectorInputFromDescriptor } from "@/city-editor/generators/vector/generation/input";
@@ -203,10 +204,11 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
     const dwellings = getUrbanDwellings(housed(settings.population.targetPopulation)),
       // The abbey of a walled town stands outside the walls.
       houses = facilityMonasteryKinds(
-        monasteryKindsFor(settings.descriptor.civilization?.faith, period, wall.wall !== "none").slice(
-          0,
-          monasteryCountFor(dwellings, period)
-        ),
+        monasteryKindsFor(
+          vectorTownFaith(settings.descriptor, settings.plotFabric),
+          period,
+          wall.wall !== "none"
+        ).slice(0, monasteryCountFor(dwellings, period)),
         requestedFacilityCounts(settings)
       ).filter(kind => kind !== "abbey" || wall.wall === "none").length,
       facilityM2 = facilityLand(

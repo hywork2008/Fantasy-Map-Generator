@@ -81,26 +81,28 @@ export function planPerimeterStreets(context: PerimeterPlanContext, job: Perimet
     known = keptStreetPlan(context, key);
   if (known) return known;
   // Classic keeps the district whole: the mesh editor fills each block by its own rows and lanes, with no
-  // organic streets between them.
+  // organic streets between them. A block of a town on a grid is whole too: its plots front the streets round it.
   const plan = context.classic
     ? { streets: [], cells: [{ id: `${districtId}:classic`, ring: outline, boundaries: fullBoundaries }] }
-    : planOrganicStreetCells(
-        districtFace(districtId),
-        outline,
-        fullBoundaries,
-        ceParameters(context),
-        context.seed,
-        context.burgage
-          ? {
-              ...ceContext(context),
-              // Burgage street blocks are two plot depths across (plan §5.3).
-              streetCellMeters: burgageStreetCellMeters(
-                context.burgage,
-                burgageSetting(context.burgage, polygonCentroid(outline))
-              )
-            }
-          : ceContext(context)
-      );
+    : context.wholeBlocks
+      ? { streets: [], cells: [{ id: `${districtId}:block`, ring: outline, boundaries: fullBoundaries }] }
+      : planOrganicStreetCells(
+          districtFace(districtId),
+          outline,
+          fullBoundaries,
+          ceParameters(context),
+          context.seed,
+          context.burgage
+            ? {
+                ...ceContext(context),
+                // Burgage street blocks are two plot depths across (plan §5.3).
+                streetCellMeters: burgageStreetCellMeters(
+                  context.burgage,
+                  burgageSetting(context.burgage, polygonCentroid(outline))
+                )
+              }
+            : ceContext(context)
+        );
   const result: PerimeterStreetPlan = {
     districtId,
     outline,

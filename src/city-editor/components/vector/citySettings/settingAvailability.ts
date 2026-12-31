@@ -5,6 +5,7 @@ import {
   usesCompoundEngine,
   vectorSettlementWallLess
 } from "@/city-editor/generators/vector/generation/settlementGroup";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
@@ -21,6 +22,9 @@ import { WALL_HINTS, WALL_SETTINGS } from "./wallSettings";
 const NATURAL_FORT_UNUSED = new Set(["castleSiteTerrain", "castleGround", "castleGroundRise"]);
 /** The features a compound's own engine never lays (docs/plan/ce-meshless-burg-group-generation.md §4.0 (4)). */
 const COMPOUND_UNUSED = new Set(["plaza", "temple", "shanty"]);
+
+/** The features a Japanese plot pattern lays none of (docs/plan/ce-meshless-japanese-plot-patterns.md J5). */
+const JAPAN_UNUSED = new Set(["plaza", "temple"]);
 
 /** The controls whose use depends on other settings. */
 export type SettingControls = ReturnType<typeof periodAndGroupFields> &
@@ -122,6 +126,7 @@ function updateWallsAndFeatures(roots: readonly HTMLElement[], { settings, fixed
   // A roadside village, a fort and a group without a town wall are unwalled whatever their wall settings
   // (ce-meshless-roadside-burgage-village.md §4.3, plan §4.3 (2)).
   const village = settings.plotFabric === "burgage-village",
+    japan = plotRegionOf(settings.plotFabric) === "japan",
     wallLess = vectorSettlementWallLess(settings),
     // A compound's own engine lays no plaza, parish church or shanty (plan §4.0 (4)).
     compound = usesCompoundEngine(group);
@@ -129,10 +134,11 @@ function updateWallsAndFeatures(roots: readonly HTMLElement[], { settings, fixed
     if (WALL_SETTINGS.has(key)) {
       element.disabled = fixedSite && key === "walls";
       element.title = WALL_HINTS[key] ? text(WALL_HINTS[key]) : "";
-      if (wallLess) setUnused(element, text(village ? "villageUnwalled" : "groupUnwalled"));
+      if (wallLess) setUnused(element, text(village ? "villageUnwalled" : japan ? "japanUnwalled" : "groupUnwalled"));
     } else if (COMPOUND_UNUSED.has(key)) {
       element.title = "";
       if (compound) setUnused(element, text("compoundUnused"));
+      else if (japan && JAPAN_UNUSED.has(key)) setUnused(element, text("japanUnused"));
     }
   }
 }

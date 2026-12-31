@@ -10,15 +10,17 @@ import {
 } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
-import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
+import { planGridTown } from "./gridTown";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";
 import { vectorGroundSlope } from "./steepLand";
-import { planTownPatches } from "./townPatches";
+import { planTownPatches, type TownPatchInput, type TownPatchPlan } from "./townPatches";
 import { placeTownCivicCentre } from "./townSites";
 
 /** A street between two of the town's blocks: narrower than a main road (`villageArms`' 4 m and up). */
@@ -63,6 +65,34 @@ const townBurial = (doc: VectorCityDocument) =>
     doc.context.historicalPeriod
   ).profile;
 
+/** Whether a road is one the skeleton laid (`layMainRoads`) on the centre's own bank; one beyond the river still takes
+ * an approach to its bridge. */
+function inTownWay(road: VectorPath, water: VectorPolygon[], centre: Point): boolean {
+  if (!road.id.startsWith("auto-road:")) return false;
+  const line = samplePath(road).map(s => s.point),
+    [a, b] = [line[0], line.at(-1)!],
+    mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    n = Math.max(1, Math.ceil(distance(mid, centre) / 2));
+  for (let i = 0; i <= n; i++)
+    if (containsRegion(water, [mid[0] + ((centre[0] - mid[0]) * i) / n, mid[1] + ((centre[1] - mid[1]) * i) / n]))
+      return false;
+  return true;
+}
+
+/** Takes roads out, and what the road graph holds of them. */
+function dropRoads(doc: VectorCityDocument, roads: readonly VectorPath[]): void {
+  if (!roads.length) return;
+  const dropped = new Set(roads.map(r => r.id));
+  const { nodes, edges } = doc.connections;
+  for (const id of dropped) delete doc.paths[id];
+  for (const [id, edge] of Object.entries(edges)) if (dropped.has(edge.pathId)) delete edges[id];
+  for (const [id, node] of Object.entries(nodes)) {
+    node.anchors = node.anchors.filter(a => !dropped.has(a.pathId));
+    if (!node.anchors.length) delete nodes[id];
+  }
+  rebuildRoadGraph(doc);
+}
+
 /**
  * The town laid out along its main roads (docs/plan/ce-meshless-unwalled-irregular-town.md §5): its land in whole
  * uneven blocks, the streets between them, and the square, church and churchyard in blocks of their own. The roads
@@ -84,12 +114,17 @@ export function layIrregularTown(
     castle = doc.regions[CASTLE_SITE_ID],
     reserved: VectorPolygon[] = [...(castle ? [{ outer: castle.outer, holes: castle.holes }] : []), ...keepOut],
     dry = regionBoolean(site.domain, [...water, ...reserved], "difference").reduce((n, p) => n + regionArea(p), 0),
-    roads = Object.values(doc.paths).filter(p => p.role === "road"),
-    lines = roads.map(r => samplePath(r).map(s => s.point)),
-    { patches, streets, roadside } = planTownPatches({
+    grid = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan";
+  // A town on a grid is reached by its streets: the straight ways the skeleton laid from the approaches to the centre
+  // would cut its blocks aslant. They stay only where the streets cannot take their place.
+  const allRoads = Object.values(doc.paths).filter(p => p.role === "road"),
+    spare = grid ? allRoads.filter(r => inTownWay(r, water, site.center)) : [],
+    kept = allRoads.filter(r => !spare.includes(r)),
+    lineOf = (r: VectorPath) => samplePath(r).map(s => s.point),
+    input: TownPatchInput = {
       seed: doc.recipe.seed,
       hub: site.center,
-      roads: lines,
+      roads: allRoads.map(lineOf),
       rivers: Object.values(doc.paths)
         .filter(p => p.role === "river")
         .map(p => ({
@@ -110,8 +145,17 @@ export function layIrregularTown(
       areaMeters2: dry * (PLOT_LAND_SHARE[doc.context.requestedSettings?.plotFabric ?? ""] ?? 1),
       halfExtentMeters: doc.frame.extentMeters / 2 - 20,
       ...(doc.frame.mapExtentMeters ? { shownHalfMeters: doc.frame.mapExtentMeters / 2 } : {})
-    }),
+    },
+    onStreets = grid ? planGridTown({ ...input, roads: kept.map(lineOf) }) : undefined,
+    laid: TownPatchPlan & { widths?: number[] } = !onStreets
+      ? planTownPatches(input)
+      : onStreets.cutOff
+        ? planGridTown(input)
+        : onStreets,
+    roads = onStreets && !onStreets.cutOff ? kept : allRoads,
+    { patches, streets, roadside } = laid,
     inCastle = !!castle && castle.outer.every(p => containsRegion([siteDisk(site.center, plan.radiusMeters)], p));
+  if (roads === kept) dropRoads(doc, spare);
   site.domain = joinedLand(
     regionBoolean(
       [...patches.flatMap(p => p.land), ...(inCastle && castle ? [{ outer: castle.outer, holes: castle.holes }] : [])],
@@ -131,7 +175,7 @@ export function layIrregularTown(
   // The streets join at their shared corners, and onto the main road they end on.
   const ends = new Map<string, { p: Point; anchors: CurveAnchor[] }>();
   let number = 0;
-  for (const [a, b] of streets) {
+  for (const [index, [a, b]] of streets.entries()) {
     let id = `${STREET_PREFIX}${number++}`;
     while (Object.hasOwn(doc.paths, id)) id = `${STREET_PREFIX}${number++}`;
     const line = [a, b].map((p): Point => {
@@ -149,6 +193,7 @@ export function layIrregularTown(
       return ends.get(key)!.p;
     });
     if (distance(line[0], line[1]) < 1) continue;
+    const half = (laid.widths?.[index] ?? PATCH_STREET_METERS) / 2;
     doc.paths[id] = {
       id,
       revision: 0,
@@ -156,7 +201,7 @@ export function layIrregularTown(
       origin: "automatic",
       editPolicy: "editable",
       source: curveSource(line, "polyline", false),
-      width: { leftMeters: PATCH_STREET_METERS / 2, rightMeters: PATCH_STREET_METERS / 2, stations: [] }
+      width: { leftMeters: half, rightMeters: half, stations: [] }
     };
     line.forEach((p, t) => {
       ends

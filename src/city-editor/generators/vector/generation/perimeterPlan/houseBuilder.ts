@@ -127,15 +127,16 @@ export function createHouseBuilder(
   // A village house is a single-storey home of one household; its barn houses no one (plan §14.2).
   // On compact-v2, rear outbuildings inside deep yards stay 1–2 storeys lower than the street houses.
   const storeysOf = (house: PlannedHouse, polygon: Point[], inside: boolean) => {
-    const base = plan.village
-      ? 1
-      : heights.storeys(
-          vectorHouseHeightKey(house.cellId, rank.get(house)!),
-          house.cellId,
-          // Behind the front row of an unwalled town's edge the houses are as low as beyond a wall.
-          inside && (outskirts?.depth(house.districtId, polygon) ?? 0) <= EDGE_FRONT_METERS,
-          heightKind(house.cellId)
-        );
+    const base =
+      plan.village || plan.oneHousehold
+        ? 1
+        : heights.storeys(
+            vectorHouseHeightKey(house.cellId, rank.get(house)!),
+            house.cellId,
+            // Behind the front row of an unwalled town's edge the houses are as low as beyond a wall.
+            inside && (outskirts?.depth(house.districtId, polygon) ?? 0) <= EDGE_FRONT_METERS,
+            heightKind(house.cellId)
+          );
     return house.rear && isCompactV2Fabric(plan.compactFabric) ? Math.max(1, Math.min(2, base - 1)) : base;
   };
 
@@ -184,7 +185,7 @@ export function createHouseBuilder(
     }
     const storeys = storeysOf(house, fit.polygon, inside),
       dwellingsOf = (area: number) =>
-        house.outbuilding ? 0 : plan.village ? 1 : perimeterHouseDwellings(area, storeys),
+        house.outbuilding ? 0 : plan.village || plan.oneHousehold ? 1 : perimeterHouseDwellings(area, storeys),
       // Squaring a lot changes no dwelling.
       dwellings = dwellingsOf(regionArea({ outer: fit.polygon, holes: [] })),
       { ring, polygon } = squaredFit(fit, origin, dwellingsOf),
@@ -206,7 +207,7 @@ export function createHouseBuilder(
     list.push(entry);
     adopted.set(house.cellId, list);
     // A house of the town that may rise under growth pressure (P9e-3): a front house of a town lot.
-    if (heights.pressureStoreys && !plan.village && !house.outbuilding && !house.rear && inside)
+    if (heights.pressureStoreys && !plan.village && !plan.oneHousehold && !house.outbuilding && !house.rear && inside)
       liftable.push({
         entry,
         key: vectorHouseHeightKey(house.cellId, draw),

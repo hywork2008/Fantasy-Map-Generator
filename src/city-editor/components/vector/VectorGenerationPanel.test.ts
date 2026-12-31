@@ -509,6 +509,35 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(editorInput.settings.population?.targetPopulation).toBe(2000);
   });
 
+  it("offers the plot patterns of the culture area picked, and takes back the last one of each", () => {
+    const editorInput: VectorEditorGenerationInput = {
+      seed: "plot-region",
+      settings: { ...defaultGenerationSettings(), plotFabric: "burgage", population: defaultPopulationSettings(20000) },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    };
+    mount(createVectorDocument(), undefined, editorInput);
+    const fabric = field("plotFabric") as unknown as HTMLSelectElement,
+      offered = () => [...fabric.options].map(o => o.value),
+      pick = (region: string) => {
+        field("plotRegion").value = region;
+        field("plotRegion").dispatchEvent(new Event("change", { bubbles: true }));
+      };
+    expect(field("plotRegion").value).toBe("europe");
+    expect(offered()).toHaveLength(8);
+    expect(offered().some(v => v.startsWith("jp-"))).toBe(false);
+
+    pick("japan");
+    expect(offered()).toEqual(["jp-strip-town"]);
+    expect(editorInput.settings.plotFabric).toBe("jp-strip-town");
+    expect(field("wall").disabled).toBe(true);
+    expect(field("population").value).toBe("15000");
+
+    pick("europe");
+    expect(fabric.value).toBe("burgage");
+    expect(editorInput.settings.plotFabric).toBe("burgage");
+    expect(field("wall").disabled).toBe(false);
+  });
+
   it("switches between Settlement and Terrain generation mode and generates a valid Terrain document (Phase T4)", async () => {
     const editorInput: VectorEditorGenerationInput = {
       seed: "ui-terrain-1",

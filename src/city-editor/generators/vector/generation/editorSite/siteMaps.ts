@@ -3,12 +3,19 @@ import { synthSite } from "@/city-editor/generators/site/synthSite";
 import { vectorCivicLayout } from "@/city-editor/generators/vector/generation/civic";
 import { curveSynthesizedRivers } from "@/city-editor/generators/vector/generation/curvedRivers";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { EditorTown } from "./town";
 
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
+/** Side of an open town's map in site radii. A town on a grid leaves the blocks a river or a castle bars and runs on
+ * along its streets, past the round land it was sized on (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). */
+const OPEN_MAP_RADII = 3;
+const GRID_TOWN_MAP_RADII = 4;
+const openMapRadii = ({ settings }: EditorTown) =>
+  plotRegionOf(settings.plotFabric) === "japan" ? GRID_TOWN_MAP_RADII : OPEN_MAP_RADII;
 /** The site as the steps settle it. */
 export interface EditorSite {
   /** The FMG city's or the synthesized site; none on the editor's own plain site. */
@@ -34,7 +41,7 @@ export function synthesizeSite(town: EditorTown, site: EditorSite, siteFrame: Ed
       : Math.max(
           input.frame.extentMeters,
           siteFrame.extentMeters,
-          siteFrame.cityRadiusMeters * 3,
+          siteFrame.cityRadiusMeters * openMapRadii(town),
           worksMap(siteFrame.cityRadiusMeters)
         ),
     { range } = generationSpan(town, site, townMap, siteFrame.cityRadiusMeters);
@@ -55,7 +62,7 @@ export function plainSite(town: EditorTown, site: EditorSite, radius: number, ci
   const plainForm = riverSettings(settings.config)[0]?.form === "gentle" ? "gentle" : "straight";
   const townMap = ownFrame
       ? Math.max(radius * 2 * WALLED_REACH, worksMap(radius))
-      : Math.max(radius * 3, input.frame.extentMeters, frame.extentMeters, worksMap(radius)),
+      : Math.max(radius * openMapRadii(town), input.frame.extentMeters, frame.extentMeters, worksMap(radius)),
     { range } = generationSpan(town, site, townMap, radius);
   const laid = syntheticVectorInput(
     seed,

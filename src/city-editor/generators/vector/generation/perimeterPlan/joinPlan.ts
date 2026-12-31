@@ -90,6 +90,7 @@ export function joinPerimeterPlan(
     blocks: districts.flatMap(d => d.blocks),
     laneWidthMeters: settings.laneWidthMeters,
     ...(isBurgageFabric(settings.plotFabric) ? { plotFabric: settings.plotFabric } : {}),
+    ...(settings.plotFabric === "jp-strip-town" ? { oneHousehold: true as const } : {}),
     ...(settings.plotFabric === "compact-medium" ||
     isCompactV2Fabric(settings.plotFabric) ||
     isSubdividedFabric(settings.plotFabric)

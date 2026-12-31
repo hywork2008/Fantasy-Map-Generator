@@ -85,9 +85,11 @@ export function vectorHousingHeights(
  * height-only limit is left to the margin of the sizing. */
 export function expectedVectorHouseStoreys(
   period: string,
-  requested: Pick<GenerationSettings, "buildingHeightPolicy" | "buildingHeightLimit"> | undefined,
+  requested: Pick<GenerationSettings, "buildingHeightPolicy" | "buildingHeightLimit" | "plotFabric"> | undefined,
   tradition?: string
 ): number {
+  // One household to a single-storey house on its strip plot (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2).
+  if (requested?.plotFabric === "jp-strip-town") return 1;
   const weights = residentialHeightWeights(period, "ordinary"),
     mean =
       requested?.buildingHeightPolicy?.version === 1 && supportsBuildingHeightVariation(period, tradition)

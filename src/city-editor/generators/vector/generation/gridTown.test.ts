@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
+import { dispatchVectorGeneration } from "./dispatch";
+import { defaultVectorCityChoices, vectorCityRequest } from "./editorCity";
+import { planGridTown } from "./gridTown";
+
+const length = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const plan = (extra: Partial<Parameters<typeof planGridTown>[0]> = {}) =>
+  planGridTown({
+    seed: "grid",
+    hub: [0, 0],
+    roads: [
+      [
+        [900, 240],
+        [300, 80]
+      ]
+    ],
+    rivers: [],
+    water: [],
+    reserved: [],
+    areaMeters2: 250000,
+    halfExtentMeters: 900,
+    ...extra
+  });
+
+function town(population: number, seed: string, river: boolean) {
+  const settings = {
+    ...defaultGenerationSettings(),
+    plotFabric: "jp-strip-town" as const,
+    historicalPeriod: "ageOfExploration" as const,
+    settlementGroup: "town" as const,
+    facilityLayout: "population" as const,
+    population: defaultPopulationSettings(population)
+  };
+  settings.config = {
+    ...settings.config,
+    features: { ...settings.config.features, walls: true, citadel: true, plaza: true, temple: true },
+    rivers: river ? [{ placement: "through", form: "gentle" }] : []
+  };
+  const input = { seed, settings, frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 } },
+    request = vectorCityRequest(input, defaultVectorCityChoices(input), () => {
+      throw new Error("unreachable");
+    });
+  return dispatchVectorGeneration(request.source, { ...request.task, landUse: false }).document;
+}
+
+describe("Japanese town of strip plots (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4)", () => {
+  it("lays whole blocks of two rows along the main road, with streets round them", () => {
+    const { patches, streets, cutOff } = plan();
+    expect(cutOff).toBe(false);
+    expect(patches.reduce((n, p) => n + p.areaMeters2, 0)).toBeGreaterThanOrEqual(250000);
+    // A block of 120 x 180 m with half the street on each side of it.
+    for (const { ring } of patches) {
+      expect(length(ring[0], ring[1])).toBeCloseTo(125.5, 2);
+      expect(length(ring[1], ring[2])).toBeCloseTo(183.6, 2);
+    }
+    const along = Math.atan2(240, 900);
+    expect(streets.some(([a, b]) => Math.abs(Math.sin(Math.atan2(b[1] - a[1], b[0] - a[0]) - along)) < 1e-6)).toBe(
+      true
+    );
+    // No street is laid over the main road, which runs in a street's place.
+    for (const [a, b] of streets)
+      expect([a, b].every(p => Math.abs(p[0] * 80 - p[1] * 300) < 1 && p[0] > 301)).toBe(false);
+  });
+
+  it("keeps clear of water and of the edge of the map shown", () => {
+    const water = [
+        {
+          outer: [
+            [-900, 60],
+            [900, 60],
+            [900, 90],
+            [-900, 90]
+          ] as Point[],
+          holes: []
+        }
+      ],
+      { patches } = plan({ water, roads: [], shownHalfMeters: 450 });
+    expect(patches.length).toBeGreaterThan(2);
+    for (const { ring } of patches) {
+      expect(regionsOverlap([{ outer: ring, holes: [] }], water, 1e-6)).toBe(false);
+      expect(Math.max(...ring.flat().map(Math.abs))).toBeLessThanOrEqual(450);
+    }
+  });
+
+  it.each([
+    [1000, "a", false],
+    [2500, "b", true]
+  ] as const)(
+    "houses %i people a household to a strip plot, without wall, plaza, church or abbey",
+    (population, seed, river) => {
+      const doc = town(population, seed, river);
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(doc.urban!.algorithm).toBe("vector-urban-v77");
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+      expect(doc.generation!.settings.wall).toBe("none");
+      expect(Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"))).toEqual([]);
+      expect(Object.keys(doc.environment?.monasteries ?? {})).toEqual([]);
+      const houses = Object.values(doc.fabric!.cells).map(c => c.houses);
+      expect(houses.every(h => h.storeys.every(s => s === 1) && h.dwellings.every(d => d === 1))).toBe(true);
+      // No street crosses the water.
+      const water = allVectorWater(doc);
+      for (const road of Object.values(doc.paths).filter(p => p.id.startsWith("auto-street:")))
+        expect(regionsOverlap([pathSurface(road)], water, 0.5)).toBe(false);
+      // As text: a saved -0 is read back as 0.
+      expect(JSON.stringify(parseVectorDocument(serializeVectorDocument(doc)))).toBe(JSON.stringify(doc));
+    },
+    60000
+  );
+});

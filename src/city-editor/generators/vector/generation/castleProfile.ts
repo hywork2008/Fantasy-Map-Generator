@@ -3,9 +3,11 @@
 import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "@/city-editor/generators/castlePatterns";
 import { makeRng } from "@/city-editor/generators/prng";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { BurgCivilization } from "@/data/civilizationTraditions";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 
 /** The mesh editor's castle moat (`circuits.ts`: 8 m). */
@@ -162,7 +164,12 @@ export function castleStyleOf(style: string | undefined, doc: VectorCityDocument
 }
 
 export function castle(style: string | undefined, doc: VectorCityDocument) {
-  const civilization = doc.site?.descriptor?.civilization;
+  // A town of a Japanese plot pattern takes a Japanese castle, unless a style is chosen
+  // (docs/plan/ce-meshless-japanese-plot-patterns.md §6.1).
+  const civilization =
+    plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan"
+      ? ({ fortification: "japanese" } as BurgCivilization)
+      : doc.site?.descriptor?.civilization;
   return resolveCastleStyle(
     { historicalPeriod: doc.context.historicalPeriod, civilization, burialProfile: undefined },
     style ? ({ castleStyle: style } as never) : null

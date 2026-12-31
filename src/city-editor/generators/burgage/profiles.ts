@@ -48,6 +48,7 @@ export const BURGAGE_PROFILES: {
   "english-burgage": StripPlotProfile;
   hofstatt: StripPlotProfile;
   binaire: BinairePlotProfile;
+  "jp-strip": StripPlotProfile;
 } = {
   "english-burgage": {
     kind: "strip",
@@ -90,6 +91,19 @@ export const BURGAGE_PROFILES: {
     sources: [
       "Séraphin, M.S.A.M.F. hors série 2008, p. 39: Figeac, blocks 11.5-12 x c. 50 m, venelle < 0.5 m, heads 6 x 12 m",
       "ibid. p. 44: Villefranche-de-Rouergue, blocks 14-17 m wide, lanes 2-3 m, heads 7.5 x 15-20 m, houses 4.5-7.5 x 7-7.5 m"
+    ]
+  },
+  // docs/plan/ce-meshless-japanese-plot-patterns.md §3.2: a block 120 m across holds two rows of them.
+  "jp-strip": {
+    kind: "strip",
+    id: "jp-strip",
+    frontageMeters: [6, 9],
+    undividedFrontageMeters: [12, 18],
+    undividedShare: 0,
+    depthMeters: { intramural: [55, 65], extramural: [55, 65] },
+    crossLane: CROSS_LANE,
+    sources: [
+      "Aichi buried cultural property centre, Kenkyu kiyo 21 (2020), p. 47: Kamimisono at Komaki (1563), blocks c. 120 x 180 m, plots 55-65 m deep, frontages 6-7 m or 7-9 m"
     ]
   }
 };
@@ -162,7 +176,8 @@ export const VILLAGE_TOFT_PROFILE: VillageToftProfile = {
 export const BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "english-burgage": 2,
   hofstatt: 2.5,
-  binaire: 1
+  binaire: 1,
+  "jp-strip": 3
 };
 
 /** Land a facility's site takes on these plots: the whole plots under it, yards with them, and the plots beside it
@@ -171,17 +186,18 @@ export const BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
 export const BURGAGE_FACILITY_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "english-burgage": 4.5,
   hofstatt: 4.5,
-  binaire: 1
+  binaire: 1,
+  "jp-strip": 4.5
 };
 
 /** The same for dense burgage (plan §8.7): yards built over inside the wall, so a dwelling takes about as much land as
  * on compact lots. Measured on the walled synthetic inputs (plan §8.7). */
-export const DENSE_BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
+export const DENSE_BURGAGE_LAND_FACTOR: Record<Exclude<BurgageProfileId, "jp-strip">, number> = {
   "english-burgage": 1.2,
   hofstatt: 1.2,
   binaire: 1
 };
-export const DENSE_BURGAGE_FACILITY_LAND_FACTOR: Record<BurgageProfileId, number> = {
+export const DENSE_BURGAGE_FACILITY_LAND_FACTOR: Record<Exclude<BurgageProfileId, "jp-strip">, number> = {
   "english-burgage": 2,
   hofstatt: 2,
   binaire: 1
@@ -192,6 +208,8 @@ export function burgageLandFactor(
   settings: { plotFabric?: string; buildingAppearanceProfile?: unknown },
   use: "housing" | "facility" = "housing"
 ): number {
+  if (settings.plotFabric === "jp-strip-town")
+    return (use === "facility" ? BURGAGE_FACILITY_LAND_FACTOR : BURGAGE_LAND_FACTOR)["jp-strip"];
   if (settings.plotFabric !== "burgage" && settings.plotFabric !== "burgage-dense") return 1;
   const profile = burgageProfileFor(settings.buildingAppearanceProfile as BuildingAppearanceProfile);
   const dense = settings.plotFabric === "burgage-dense";
@@ -207,12 +225,16 @@ export function burgageLandFactor(
 }
 
 /** The plot type of a housing culture (plan §5.1). */
-export function burgageProfileFor(appearance: BuildingAppearanceProfile | undefined): BurgageProfileId {
+export function burgageProfileFor(
+  appearance: BuildingAppearanceProfile | undefined
+): Exclude<BurgageProfileId, "jp-strip"> {
   if (appearance === "northern-urban") return "hofstatt";
   if (appearance === "mediterranean") return "binaire";
   return "english-burgage";
 }
 
-/** Burgage plots of either kind. */
-export const isBurgageFabric = (fabric: PlotFabric | undefined): fabric is "burgage" | "burgage-dense" =>
-  fabric === "burgage" || fabric === "burgage-dense";
+/** Town blocks laid out in burgage or other strip plots, houses at their fronts and yards behind. */
+export const isBurgageFabric = (
+  fabric: PlotFabric | undefined
+): fabric is "burgage" | "burgage-dense" | "jp-strip-town" =>
+  fabric === "burgage" || fabric === "burgage-dense" || fabric === "jp-strip-town";
