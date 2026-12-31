@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
@@ -31,10 +31,13 @@ describe("meshless 3D layers kept between redraws, as the mesh editor's view kee
     let scene = createVectorScene(vectorRenderData(city, "housing"), { layers });
     try {
       expect(layers.built).toContain("houses");
+      // Nor is any authored model built again only to measure its height.
+      const offered = vi.spyOn(layers.cache, "offer");
       const next = createVectorScene(vectorRenderData(structuredClone(city), "housing"), { layers });
       scene.dispose();
       scene = next;
       expect(layers.built).toEqual([]);
+      expect(offered).not.toHaveBeenCalled();
       // A look-only edit: the houses (and the stone walls' towers, which follow the culture) are rebuilt, the rest kept.
       const restyled = structuredClone(city);
       restyled.context.requestedSettings = {

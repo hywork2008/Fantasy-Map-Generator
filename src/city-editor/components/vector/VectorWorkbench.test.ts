@@ -65,6 +65,28 @@ const tap = (x: number, y: number) => {
   pointer("pointerup", x, y);
 };
 
+describe("redraw of a map hidden behind the 3D view", () => {
+  it("is put off until the map is shown, and dropped when another drawing took its place", () => {
+    const before = map.querySelector("svg");
+    map.hidden = true;
+    workbench.redraw();
+    expect(map.querySelector("svg")).toBe(before);
+    workbench.flushRedraw();
+    const after = map.querySelector("svg");
+    expect(after).not.toBe(before);
+    workbench.flushRedraw();
+    expect(map.querySelector("svg")).toBe(after);
+    workbench.redraw();
+    const other = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    map.replaceChildren(other);
+    workbench.flushRedraw();
+    expect(map.querySelector("svg")).toBe(other);
+    map.hidden = false;
+    workbench.redraw();
+    expect(map.querySelector("svg")).not.toBe(other);
+  });
+});
+
 describe("M2 workbench gestures", () => {
   it("draws and cancels polylines, then confirms a single undoable transaction with native round trip", () => {
     change("tool", "polyline");

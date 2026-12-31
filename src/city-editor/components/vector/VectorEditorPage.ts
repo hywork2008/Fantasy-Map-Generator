@@ -372,11 +372,14 @@ export function mountVectorCityEditor(
   const landUse = createVectorLandUseJobs(
     scope,
     session.history,
-    key => {
+    (key, source) => {
       if (key !== session.history.currentEntryKey) return;
-      // Drawn in place: no step is added, and what is being drawn or selected is kept.
       environmentPanel?.refresh();
-      workbench?.redraw();
+      // Hidden open land changes no drawing: the views only take the dressed document over.
+      const unchanged =
+        !readLandUseViewPreferences().visible && presentation.replaceUndrawn(source, session.history.peek());
+      // Drawn in place: no step is added, and what is being drawn or selected is kept.
+      if (!unchanged) workbench?.redraw();
       syncLandUse();
     },
     state => {
@@ -455,7 +458,8 @@ export function mountVectorCityEditor(
       }
     },
     () => landUse.whenLandUseReady(),
-    layout
+    layout,
+    () => workbench?.flushRedraw()
   );
   documentWindow.content.append(landUseBox);
   referenceOverlayPanel = createVectorReferenceOverlayPanel(scope, documentWindow.content, map, () =>

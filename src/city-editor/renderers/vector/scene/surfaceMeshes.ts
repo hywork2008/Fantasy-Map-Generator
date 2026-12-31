@@ -11,7 +11,7 @@ import { streetHouseSideNeighbours } from "../streetHouseSides";
 import { surfaceTiles } from "../surfaceTiles";
 import { projectTerrainGeometry } from "../terrainGeometry";
 import { villageWorkshop3d } from "../villageHouses";
-import { type ModelHeights, placeBuildingModel, type SideNeighbours } from "./placedModels";
+import { placeBuildingModel, type SideNeighbours } from "./placedModels";
 import { createSceneBuildings, type SceneBuildings } from "./sceneBuildings";
 import { RELIEF_LIFT_METERS, type SceneContext } from "./sceneContext";
 import { appendHousePrism, elevatedGeometry, shape } from "./sceneGeometry";
@@ -256,7 +256,6 @@ export function drawSurfaces(
 ): SceneBuildings {
   const { data, warnings } = ctx;
   const buildings = createSceneBuildings();
-  const modelHeights: ModelHeights = new Map();
   const sideNeighbours: SideNeighbours = data.villageProfile ? [] : streetHouseSideNeighbours(data.surfaces);
   for (const surface of data.surfaces) {
     if (isDrawnElsewhere(ctx, surface) || (landPainted && PAINTED_ROLES.includes(surface.pieceRole ?? ""))) continue;
@@ -265,7 +264,7 @@ export function drawSurfaces(
     if (collectVillageWorkshop(ctx, surface, buildings)) continue;
     const p = surface.placement;
     if (p && surface.kind === "building" && !surface.provisional)
-      if (placeBuildingModel(ctx, surface, p, buildings, modelHeights, sideNeighbours)) continue;
+      if (placeBuildingModel(ctx, surface, p, buildings, sideNeighbours)) continue;
     if (p && (surface.kind === "building" || surface.provisional)) warnings.push(`massing:${p.id}`);
     const hidden =
       (roadsDrawn && surface.kind === "road") || (waterDrawn && surface.kind === "river") || !!surface.hidden3d;
