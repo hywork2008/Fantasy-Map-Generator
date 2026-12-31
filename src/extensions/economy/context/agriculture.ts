@@ -80,6 +80,7 @@ let _viticultureWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Arra
 
 let _viticultureRequiredWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
+let _ruralOffFieldWorkDaysFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _householdTextileWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 let _villageMillerWorkersFallback: Float32Array<ArrayBufferLike> = new Float32Array();
 
@@ -444,6 +445,17 @@ export function setHouseholdTextileWorkers(value: Float32Array<ArrayBufferLike>)
   });
 }
 
+/** Rural adults' days a year outside the field calendar, by cell; empty in worlds saved before it was kept. */
+export function getRuralOffFieldWorkDays(): Float32Array<ArrayBufferLike> {
+  return getSliceFloat32Column("ruralOffFieldWorkDays", _ruralOffFieldWorkDaysFallback);
+}
+
+export function setRuralOffFieldWorkDays(value: Float32Array<ArrayBufferLike>): void {
+  setSliceFloat32Column("ruralOffFieldWorkDays", value, next => {
+    _ruralOffFieldWorkDaysFallback = next;
+  });
+}
+
 /** Village millers at work by farm cell, real headcount (docs/plan/grain-milling-methods.md §19). */
 export function getVillageMillerWorkers(): Float32Array<ArrayBufferLike> {
   return getSliceFloat32Column("villageMillerWorkers", _villageMillerWorkersFallback);
@@ -608,6 +620,7 @@ registerContextFallbackReset(() => {
   _townHarvestHelperDaysFallback = new Float32Array();
   _hayCatchUpDaysFallback = new Float32Array();
   _restDayHayDaysFallback = new Float32Array();
+  _ruralOffFieldWorkDaysFallback = new Float32Array();
   _householdTextileWorkersFallback = new Float32Array();
   _villageMillerWorkersFallback = new Float32Array();
   _husbandryRequiredWorkersFallback = new Float32Array();

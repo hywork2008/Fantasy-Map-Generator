@@ -25,6 +25,8 @@ export interface StateEmploymentOverviewRow {
    * Megacity: hinterland labour-export pool (~32%) plus land-constrained leftover.
    */
   ruralSurplus: number;
+  /** Days a year a rural adult works, in the fields and outside them (housework is not counted). */
+  ruralWorkDaysPerAdult: number;
   /** Urban market labor force (adults after household-care band is excluded). */
   urbanPopulation: number;
   /** Urban non-market household-care band (informational; excluded from urbanPopulation/labor force). */

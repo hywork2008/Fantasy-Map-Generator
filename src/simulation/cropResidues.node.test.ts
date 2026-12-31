@@ -49,7 +49,7 @@ it("credits actual crop harvests and preserves collected/consumed residues witho
     workers[cell] = 100;
     setHusbandryWorkers(workers);
     const calendar = new Float32Array(host.world.pack.cells.i.length * 12);
-    calendar[cell * 12 + (period % 12)] = 1000;
+    calendar[cell * 12 + (period % 12)] = 10_000; // care comes first: enough for it and the residues
     setHusbandryMonthlyWorkDays(calendar);
     getOrCreateFaunaStockTable()![`${cell}:Sheep`] = { young: 0, breeding: 1000, old: 0 };
     expect(calculateHusbandryDemand(host.world, cell).residueWorkers).toBeGreaterThan(0);

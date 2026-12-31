@@ -156,7 +156,9 @@ describe("ruralOccupationAllocation", () => {
     }
     // The hay the harvest month could not cut is carried to the next months' regrowth with the spare
     // adults (docs/plan/hay-catch-up.md); the legacy rule loses it.
-    const missedHayDays = hayDays - (seasonal.husbandryMonthlyWorkDays[6] - careChildDays);
+    // Care, milking included, has the first call on the days, so what is short is hay first.
+    const plannedDays = demand.requiredWorkers * WORKABLE_DAYS_PER_ADULT * demand.monthlyLaborWeights![6];
+    const missedHayDays = Math.min(hayDays, plannedDays - seasonal.husbandryMonthlyWorkDays[6]);
     const carried = Array.from(seasonal.hayCatchUpDays ?? []);
     expect(missedHayDays).toBeGreaterThan(0);
     expect(carried[7] + carried[8] + carried[9]).toBeCloseTo(missedHayDays, 3);
@@ -232,6 +234,8 @@ describe("ruralOccupationAllocation", () => {
     expect(offField.householdTextileWorkers[0]).toBeCloseTo(withTextiles.householdTextileWorkers[0], 4);
     expect(offField.farmLaborRequired[0]).toBeCloseTo(without.farmLaborRequired[0], 4);
     expect(offField.migratableAdults[0]).toBeCloseTo(without.migratableAdults[0], 4);
+    // Those days are counted apart, for the days a rural adult works.
+    expect(offField.offFieldWorkDays![0]).toBeCloseTo(offField.householdTextileWorkers[0] * WORKABLE_DAYS_PER_ADULT, 2);
   });
 
   it("takes the village millers from the farm workforce first and in full (grain-milling-methods.md §19)", () => {

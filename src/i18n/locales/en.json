@@ -1821,6 +1821,8 @@
         "millingTip": "Village millers at the watermills and windmills (of which, rural employed). Counted from the flour the market's village mills grind, 1.15 per pair of stones, and shared among the farm cells they grind for by their bread. Taken from the farm work every month.",
         "ruralSurplus": "Rural surplus",
         "ruralSurplusTip": "Unassigned rural adults after food-first planting. Independent growth: reserved child→adult outflow. Megacity: the hinterland labour-export pool (~32%) plus any land-constrained leftover.",
+        "ruralWorkDaysPerAdult": "Rural work days",
+        "ruralWorkDaysPerAdultTip": "Days a year a rural adult works: the fields, and herding, milking, hay and home textiles; not housework. An English farm family of about 1300 worked about 309 days, about 140 for each adult (Allen 2005). On a map saved before this was kept, work outside the fields is missing until the next year begins.",
         "urbanPopulation": "Urban pop.",
         "urbanPopulationTip": "Urban market labor force (adults after household-care band is excluded)",
         "administration": "Admin",

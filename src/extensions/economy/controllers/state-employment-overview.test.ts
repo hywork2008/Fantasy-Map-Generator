@@ -6,7 +6,8 @@ import {
   setCraftEmploymentRecords,
   setFarmLaborRequired,
   setHuntingWorkers,
-  setMigratableAdults
+  setMigratableAdults,
+  setRuralOffFieldWorkDays
 } from "@/extensions/economy/economyContext";
 import { getStateEmploymentOverviewState } from "@/extensions/economy/store/stateEmploymentOverviewState";
 import { worldContext } from "@/extensions/hostCore";
@@ -49,6 +50,7 @@ describe("refreshStateEmploymentOverview", () => {
     // Population points: farmLaborRequired/migratableAdults per cell.
     setFarmLaborRequired(new Float32Array([5, 2, 3]));
     setMigratableAdults(new Float32Array([2, 1, 1]));
+    setRuralOffFieldWorkDays(new Float32Array([0, 0, 1600]));
     setHuntingWorkers(new Float32Array([1, 0, 0])); // real headcount, not scaled by populationRate
 
     refreshStateEmploymentOverview();
@@ -61,6 +63,7 @@ describe("refreshStateEmploymentOverview", () => {
       ruralPopulation: 160, // (8 + 8) * 10
       ruralEmployed: 30, // 3 * 10
       ruralSurplus: 10, // 1 * 10
+      ruralWorkDaysPerAdult: 36, // (30 workers * 140 days + 1600 days outside the fields) / 160 adults
       urbanPopulation: 0,
       administration: 0
     });

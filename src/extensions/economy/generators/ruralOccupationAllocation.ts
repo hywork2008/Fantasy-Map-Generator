@@ -152,6 +152,8 @@ export interface RuralOccupationAllocation {
   readonly hayCatchUpDays?: Float32Array;
   /** Off-field days left on rest days only, cell * 12 + month (docs/plan/livestock-feed-shortfall.md §9). */
   readonly restDayHayDays?: Float32Array;
+  /** Adults' days a year outside the field calendar: herding, milking, hay, home textiles. Real days by cell. */
+  readonly offFieldWorkDays?: Float32Array;
 }
 
 type RuralLaborPlan = Pick<
@@ -756,6 +758,9 @@ function allocateRuralOccupationsFromCalendar(
     hayCatchUpDays,
     restDayHayDays: Float32Array.from(offField.cap, (_, index) =>
       Math.max(0, getOffFieldLeft(offField, index, false) - getOffFieldLeft(offField, index))
+    ),
+    offFieldWorkDays: Float32Array.from({ length: count }, (_, cellId) =>
+      offField.used.subarray(cellId * 12, cellId * 12 + 12).reduce((sum, days) => sum + days, 0)
     )
   };
 }
