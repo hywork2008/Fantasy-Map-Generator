@@ -19,6 +19,7 @@ export const TextileAndLivestockRows = () => {
       <MarketSliderRow setting="childWardrobeFactor" />
       <MarketSliderRow setting="poorWardrobeFactor" />
       <MarketSliderRow setting="undyedWoolWardrobeShare" />
+      <MarketSliderRow setting="dyedLinenWardrobeShare" />
       <MarketSliderRow setting="sheepPerRuralPerson" />
       <MarketSelectRow setting="sheepTargetRange" modes={SHEEP_TARGET_RANGE_MODES} />
       <MarketSelectRow setting="woolHerdBalance" modes={WOOL_HERD_BALANCE_MODES} />

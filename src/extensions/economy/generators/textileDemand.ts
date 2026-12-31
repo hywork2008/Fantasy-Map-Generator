@@ -10,6 +10,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualHomeDemand } from "./goodsAnnualBalance";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHeldTextileWant, type HeldTextileKind, settleHeldTextiles } from "./heldTextiles";
+import { dyeLinenGarments } from "./linenDyeing";
 import type { Market, TextileLedger } from "./marketTypes";
 import { setRuntimeOnly } from "./runtimeOnly";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./ruralHouseholdWealth";
@@ -398,6 +399,8 @@ function settleHouseholdTextiles(
   // Linen wardrobes bought or made, by buyer; the rest of each buyer's wardrobes are the wool part.
   const linenByBuyer = new Map<TextileBuyer, number>();
   if (rural && fibre) linenByBuyer.set(rural, fibre.madeLinen);
+  // All the linen wardrobes of each buyer, those standing in for wool too: what may go to the dyer.
+  const linenToDye = new Map(linenByBuyer);
   // Undyed wool wardrobes bought or made, by buyer: they count to the poorer households' undyed part
   // of the wool wardrobes (docs/plan/dyes-lead-pewter-1300.md §2.3).
   const undyedByBuyer = new Map<TextileBuyer, number>();
@@ -459,6 +462,7 @@ function settleHouseholdTextiles(
         linenByBuyer.set(buyer, (linenByBuyer.get(buyer) ?? 0) + units);
       if (fibre && !substitute && good.name === UNDYED_WOOL_GARMENTS)
         undyedByBuyer.set(buyer, (undyedByBuyer.get(buyer) ?? 0) + units);
+      if (fibre && good.name === linenGarmentsName()) linenToDye.set(buyer, (linenToDye.get(buyer) ?? 0) + units);
       setStock(row, good.i, Math.max(0, row.stock - units), "textile.householdPurchase");
       market.marketTreasury ??= { balance: 0 };
       const treasury = market.marketTreasury;
@@ -476,6 +480,10 @@ function settleHouseholdTextiles(
       recordGoodFlow({ direction: "sink", category: "householdTextiles", goodId: good.i, units, marketId: market.i });
     }
   }
+  dyeLinenGarments(
+    market,
+    [...linenToDye].map(([buyer, garments]) => ({ buyer, garments }))
+  );
   // The steady need left unmet: what one town bought back beyond its own does not cover another's want.
   const boughtBack = buyers.reduce(
     (sum, buyer) =>

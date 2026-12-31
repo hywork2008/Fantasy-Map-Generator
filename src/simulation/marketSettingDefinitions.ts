@@ -907,6 +907,12 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   undyedWoolWardrobeShare: number(0.45, 0, 1, 0.05),
   /**
+   * The part of the linen clothes (ramie in Japan) the households have dyed with woad (indigo in Japan) after making or
+   * buying them. Europe's shirts and underclothes were worn white; Japan's ramie was the outer dress
+   * (docs/plan/clothing-light-sake-japan.md §4.1.1).
+   */
+  dyedLinenWardrobeShare: number(0, 0, 1, 0.05),
+  /**
    * Sheep (goats included where they browse) a farming household keeps per rural inhabitant
    * (docs/plan/sheep-target-setting.md). 3.5, within England's 3.4-4.8 a head of c.1300 (Broadberry et al. 2010
    * Table 4, Allen 2005 Table 2), carries the homes' clothes of per-person-needs.md §7.2 without export

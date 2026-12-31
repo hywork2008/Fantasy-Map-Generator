@@ -184,6 +184,11 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       // Every farm its hemp or ramie plot: 30 kg of fibre from 1,000 m2 (Showa-mura), 0.84 kg a person.
       gardenFibreSquareMetresPerPerson: 28,
       gardenFibreKgPerSquareMetre: 0.03,
+      // Half the ramie clothes dyed with indigo. Dyers' guilds are known from Nagato and Kai, but no source gives the
+      // share (model value, docs/plan/clothing-light-sake-japan.md §4.1.1).
+      dyedLinenWardrobeShare: 0.5,
+      // The fields for that much dye in each market (docs/analytics/ramie-dyeing-20270101.md).
+      woadHectaresPerThousandPeople: 0.1,
       // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
       spinningLaborDaysPerKg: 3,
       // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).

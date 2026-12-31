@@ -256,6 +256,7 @@
     "childWardrobeFactor": 0.45,
     "poorWardrobeFactor": 0.4,
     "undyedWoolWardrobeShare": 0.45,
+    "dyedLinenWardrobeShare": 0,
     "sheepPerRuralPerson": 3.5,
     "sheepTargetRange": "province",
     "woolHerdBalance": "marketPrice",

@@ -225,6 +225,37 @@ describe("textile household demand", () => {
     expect(100 - market.goods[10].stock).toBeCloseTo(demand, 2);
   });
 
+  it("dyes the set share of the linen clothes from the buyers' money, and leaves them undyed without dye", () => {
+    const garments = getGoods()[5];
+    setGoods([
+      ...getGoods(),
+      { ...garments, i: 6, name: "Linen Garments" },
+      { ...garments, i: 7, name: "Woad", value: 4, tags: ["dye"], unit: "bag", demandCoverage: {} }
+    ]);
+    setMarketSettings({ ...FOUR_YEAR_WARDROBES, linenWardrobesPerAdultYear: 0.25, dyedLinenWardrobeShare: 0.5 });
+    const market = getMarkets()[0];
+    market.goods[5] = { stock: 0, price: 20 };
+    market.goods[6] = { stock: 100, price: 10 };
+    market.goods[7] = { stock: 100, price: 4 };
+    market.clothUse = { 7: { month: 0, past: [] } };
+    const wealth = () => getHouseholdWealth(1) + getRuralHouseholdWealth(market);
+    const before = wealth();
+    settleTextileHouseholdDemand();
+    const worn = 100 - market.goods[6].stock;
+    const used = 100 - market.goods[7].stock;
+    expect(worn).toBeGreaterThan(0);
+    // A tenth of the 2.4 t of cloth in a lot, 4 bags of 60 kg, for half the lots.
+    expect(used / worn).toBeCloseTo(2, 2);
+    expect(before - wealth()).toBeCloseTo(worn * 10 + used * 4, 6);
+    // No dye on the shelf: the same clothes, and the want stands as the market's use of the month.
+    market.goods[6].stock = 100;
+    market.goods[7].stock = 0;
+    const counted = market.clothUse[7].month;
+    settleTextileHouseholdDemand();
+    expect(100 - market.goods[6].stock).toBeCloseTo(worn, 1);
+    expect(market.clothUse[7].month - counted).toBeGreaterThan(worn);
+  });
+
   it("uses independent bedding ownership and cold-climate additions", () => {
     expect(getMarketBlanketDemandProfile(1).annualDemand).toBe(100);
     worldContext.grid.cells.temp[0] = 5;
