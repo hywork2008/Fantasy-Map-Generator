@@ -145,6 +145,8 @@ export function createBvPrototypeCache() {
       if (entries.has(key) || offers.has(key)) model.dispose();
       else offers.set(key, model);
     },
+    /** Whether a model is baked already. */
+    has: (definition: BvDefinition) => entries.has(definition.cacheKey ?? definition),
     dropOffers() {
       for (const model of offers.values()) model.dispose();
       offers.clear();

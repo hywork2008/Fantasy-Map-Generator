@@ -88,15 +88,19 @@ export function createVectorScene(data: VectorRenderData, options: VectorSceneOp
       updateCamera(camera: THREE.PerspectiveCamera, viewportHeight: number) {
         let changed = false,
           pending = false,
+          laid: THREE.Object3D[] = [],
           detailedHouses = 0;
         for (const update of cameraUpdates) {
           const r = update(camera, viewportHeight);
           changed ||= r.changed;
           pending ||= r.pending;
+          if (r.laid) laid.push(r.laid);
           detailedHouses += r.detailedHouses ?? 0;
         }
-        return { changed, pending, detailedHouses };
+        return { changed, pending, detailedHouses, laid };
       },
+      /** Lays at once the models left for later frames; what holds them. */
+      finishModels: () => layers.finish(),
       /** Switch the forest's detail in place; true when it changed (the view then redraws). */
       setForestQuality(next: Forest3dQuality) {
         return setForestQuality?.(next) ?? false;

@@ -149,8 +149,24 @@ export function mountVector3d(
   /** The sun on the town's current scene: the mesh editor's sun when set, else this view's own light. */
   const relight = () => {
     const box = new THREE.Box3();
-    model.group.updateMatrixWorld(true);
-    model.group.traverse(object => {
+    castShadows(model.group);
+    box.setFromObject(model.group);
+    fitLight(box);
+  };
+  /** Lights models laid after the rest of the scene; the sun and the sky stay as they are where they reach round them. */
+  const lightLaid = (laid: readonly THREE.Object3D[]) => {
+    if (!laid.length) return;
+    const box = lit.clone();
+    for (const object of laid) {
+      castShadows(object);
+      box.expandByObject(object);
+    }
+    if (!box.equals(lit)) fitLight(box);
+  };
+  const lit = new THREE.Box3();
+  const castShadows = (group: THREE.Object3D) => {
+    group.updateWorldMatrix(true, true);
+    group.traverse(object => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.receiveShadow = true;
@@ -163,7 +179,9 @@ export function mountVector3d(
         extent.max.y - extent.min.y >= FLAT_RISE_METERS &&
         materials.some(m => !m.transparent || m.opacity >= 1);
     });
-    box.setFromObject(model.group);
+  };
+  const fitLight = (box: THREE.Box3) => {
+    lit.copy(box);
     sky.fitBounds(box.isEmpty() ? bounds : box);
     if (lighting.sun.enabled) updateSun(light, box.isEmpty() ? bounds : box, lighting.sun);
     else {
@@ -237,6 +255,7 @@ export function mountVector3d(
       // Houses near the camera take their detailed models and façades before the frame is drawn.
       const lod = model.updateCamera(camera, renderer.domElement.clientHeight);
       renderer.domElement.dataset.vectorDetailedHouses = String(lod.detailedHouses);
+      lightLaid(lod.laid);
       // The fog's onset follows the camera's focus, as in the mesh editor's view; its colour is the sky's horizon.
       const focus = camera.position.distanceTo(controls.target);
       atmosphere.near = (focus * lighting.fog.startPercent) / 100;
@@ -585,7 +604,8 @@ export function mountVector3d(
     update(next: VectorRenderData) {
       if (disposed) return;
       current = next;
-      const replacement = createVectorScene(next, sceneOptions());
+      // The town is shown at once, its costliest models in the frames after it.
+      const replacement = createVectorScene(next, { ...sceneOptions(), modelsLater: true });
       clearSelection();
       sculptOverlay.clearFlatLivePreview();
       renderer.domElement.dataset.vectorStage = next.stage;
@@ -657,6 +677,7 @@ export function mountVector3d(
       ready.then(
         () =>
           new Promise<Blob>((resolve, reject) => {
+            lightLaid(model.finishModels());
             draw();
             renderer.domElement.toBlob(b => (b ? resolve(b) : reject(new Error("vector-png"))), "image/png");
           })

@@ -389,7 +389,7 @@ export function createVectorWorkbench(
     const path = current.paths[selectedId];
     if (path) buildInspector(structuredClone(path));
     networkPanel.refresh();
-    draw();
+    redraw();
   }
   function buildInspector(path: VectorPath) {
     const measured = vectorPathMeasurement(path),

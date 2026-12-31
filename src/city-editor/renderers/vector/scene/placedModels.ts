@@ -2,16 +2,20 @@ import * as THREE from "three";
 import { opusWorkhomeModel } from "@/buildings/medieval/opusWorkhomeProfiles";
 import { type StreetHouseExterior, streetHouseEnvelope } from "@/buildings/medieval/streetHouses";
 import { placeableObject } from "@/buildings/placeableObjects";
-import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
+import { placementDefinition, placementFootprint, placementHeight } from "@/buildings/placementModels";
 import { vectorTownCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import type { CityElement } from "@/city-editor/types/document";
 import type { BvDefinition } from "@/city3d/three/bvInstances";
-import { createTownObjects } from "@/city3d/three/objectMeshes";
+import { createTownObjects, townObjectModels } from "@/city3d/three/objectMeshes";
 import type { VectorRenderSurface } from "../renderDataTypes";
 import { placedStreetHouseSides, type streetHouseSideNeighbours } from "../streetHouseSides";
+import { layLater } from "./laterModels";
 import type { ObjectMarker, SceneBuildings } from "./sceneBuildings";
 import type { SceneContext } from "./sceneContext";
+
+/** Stands for the height of a model until it is built, where the catalogue does not know it. */
+const UNMEASURED_METERS = 6;
 
 type Placement = NonNullable<VectorRenderSurface["placement"]>;
 
@@ -92,10 +96,13 @@ function fillsFootprint(
   );
 }
 
-/** A model's height, measured once per view; the measured model goes on to the prototype cache's bake. */
-function measuredHeight(ctx: SceneContext, definition: BvDefinition): number {
+/** A model's height, measured once per view; the measured model goes on to the prototype cache's bake. Undefined while
+ * the model is left for a later frame. */
+function measuredHeight(ctx: SceneContext, definition: BvDefinition, modelId: string): number | undefined {
   const known = ctx.modelHeights.get(definition);
   if (known !== undefined) return known;
+  // A placeable object is measured on its own model, not on the edition the objects layer bakes.
+  if (ctx.modelsLater && !placeableObject(modelId)) return undefined;
   const model = definition.create(),
     bounds = new THREE.Box3().setFromObject(model.group, true),
     height = bounds.max.y - bounds.min.y;
@@ -126,7 +133,7 @@ export function placeBuildingModel(
   // at their position and facing even where the saved plot is the layout's, not the catalogue envelope (P2d-4).
   const laid = p.display?.provenance === "copied" && !p.building;
   if (!laid && !fillsFootprint(surface, p, angle, footprint)) return false;
-  const modelHeight = measuredHeight(ctx, definition);
+  const modelHeight = measuredHeight(ctx, definition, p.modelId);
   buildings.objectItems.push({
     id: p.id,
     kind: "object",
@@ -149,9 +156,36 @@ export function placeBuildingModel(
     elevation: surface.elevationMeters - datum,
     width: footprint.halfX * 2,
     depth: footprint.halfZ * 2,
-    height: modelHeight
+    height: modelHeight ?? placementHeight(p.modelId, level) ?? UNMEASURED_METERS,
+    ...(modelHeight === undefined ? { unmeasured: definition } : {})
   });
   return true;
+}
+
+/** Bakes the objects' models one by one, then has them placed together. */
+function bakeAhead(ctx: SceneContext, items: readonly CityElement[], holder: THREE.Object3D, place: () => void) {
+  const { prototypes, modelHeights, lateHeights } = ctx,
+    models = townObjectModels(items, { lod: true }),
+    leases: { release(): void }[] = [];
+  const bake = ({ definition, plain }: (typeof models)[number]) => {
+    const prototype = prototypes.acquire(definition);
+    if (!prototype) return;
+    leases.push(prototype);
+    if (!modelHeights.has(plain)) lateHeights.setHeight(plain, prototype.bounds.max.y - prototype.bounds.min.y);
+  };
+  // The models the town before had are held at once, before its layer lets them go.
+  const missing = models.filter(model => !prototypes.has(model.definition));
+  for (const model of models) if (!missing.includes(model)) bake(model);
+  const steps = function* () {
+    for (const model of missing) {
+      bake(model);
+      yield;
+    }
+    place();
+  };
+  return layLater(ctx.fieldTurns, holder, steps(), () => {
+    for (const lease of leases) lease.release();
+  });
 }
 
 /** The catalogue placements, instanced by model, market stalls by the camera. */
@@ -160,30 +194,44 @@ export function addObjects(ctx: SceneContext, { objectItems, objectHeights }: Sc
   if (objectItems.length)
     layer("objects", [objectItems, [...objectHeights]], () => {
       const heights = new Map(objectItems.map(item => [item.point!.join(","), objectHeights.get(item.id)! - datum])),
-        objects = createTownObjects(objectItems, point => heights.get(point.join(",")) ?? 0, prototypes, {
-          lod: true
-        }),
         holder = new THREE.Group(),
         modelOf = new Map(objectItems.map(item => [item.id, item.objectType!]));
       holder.position.set(-data.center[0], 0, data.center[1]);
-      holder.add(objects.group);
-      // Each instanced batch is one model: keep the catalogue id on it for the scene's readers.
-      for (const mesh of objects.pickables) {
-        const site = objects.resolve({ object: mesh, instanceId: 0 });
-        mesh.userData = {
-          ...mesh.userData,
-          representation: "bv-instances",
-          modelId: site && modelOf.get(site.id)
-        };
-      }
+      let objects: ReturnType<typeof createTownObjects> | undefined;
+      const place = () => {
+        objects = createTownObjects(objectItems, point => heights.get(point.join(",")) ?? 0, prototypes, {
+          lod: true
+        });
+        holder.add(objects.group);
+        // Each instanced batch is one model: keep the catalogue id on it for the scene's readers.
+        for (const mesh of objects.pickables) {
+          const site = objects.resolve({ object: mesh, instanceId: 0 });
+          mesh.userData = {
+            ...mesh.userData,
+            representation: "bv-instances",
+            modelId: site && modelOf.get(site.id)
+          };
+        }
+      };
+      let later: ReturnType<typeof layLater> | undefined;
+      if (ctx.modelsLater) later = bakeAhead(ctx, objectItems, holder, place);
+      else place();
       return {
         object: holder,
-        dispose: () => objects.dispose(),
-        cameraUpdate: (camera, height) => ({
-          changed: objects.update(camera, height),
-          pending: false
-        }),
-        resolve: hit => objects.resolve(hit)?.id
+        dispose: () => {
+          later?.cancel();
+          objects?.dispose();
+        },
+        cameraUpdate: (camera, height) => {
+          const laying = later?.cameraUpdate(camera, height);
+          return {
+            ...laying,
+            changed: !!objects?.update(camera, height) || !!laying?.changed,
+            pending: !!laying?.pending
+          };
+        },
+        finish: () => later?.finish(),
+        resolve: hit => objects?.resolve(hit)?.id
       };
     });
 }
@@ -192,7 +240,8 @@ export function addObjects(ctx: SceneContext, { objectItems, objectHeights }: Sc
  * Each placement keeps an owner node with its id: an invisible envelope that the pick ray and the selection outline
  * find, while the instanced models draw it.
  */
-export function addObjectMarkers({ data, group, disposers }: SceneContext, objectMarkers: ObjectMarker[]): void {
+export function addObjectMarkers(ctx: SceneContext, objectMarkers: ObjectMarker[]): void {
+  const { data, group, disposers } = ctx;
   if (!objectMarkers.length) return;
   const box = new THREE.BoxGeometry(1, 1, 1),
     hidden = new THREE.MeshBasicMaterial();
@@ -203,8 +252,13 @@ export function addObjectMarkers({ data, group, disposers }: SceneContext, objec
   for (const m of objectMarkers) {
     const owner = new THREE.Group(),
       envelope = new THREE.Mesh(box, hidden);
-    envelope.scale.set(m.width, m.height, m.depth);
-    envelope.position.y = m.height / 2;
+    const rise = (height: number) => {
+      envelope.scale.set(m.width, height, m.depth);
+      envelope.position.y = height / 2;
+    };
+    // The model may have been held for this scene since its height was asked for.
+    rise((m.unmeasured && ctx.modelHeights.get(m.unmeasured)) ?? m.height);
+    if (m.unmeasured && !ctx.modelHeights.has(m.unmeasured)) ctx.lateHeights.onHeight(m.unmeasured, rise);
     envelope.visible = false;
     owner.add(envelope);
     owner.position.set(m.position[0] - data.center[0], m.elevation, -m.position[1] + data.center[1]);

@@ -54,13 +54,9 @@ function mirrored(definition: BvDefinition): BvDefinition {
   return result;
 }
 
-export function createTownObjects(
-  elements: readonly CityElement[],
-  heightAt?: (point: Point) => number,
-  cache?: BvPrototypeCache,
-  options?: { lod?: boolean }
-) {
-  const sites = elements.flatMap(item => {
+/** Where the objects stand, each with the model it draws; `plain` is that model before mirroring. */
+function townObjectSites(elements: readonly CityElement[], heightAt?: (point: Point) => number) {
+  return elements.flatMap(item => {
     if (item.kind !== "object" || !item.point || !item.objectType) return [];
     const placeable = placeableObject(item.objectType);
     if (placeable) {
@@ -74,7 +70,8 @@ export function createTownObjects(
           new THREE.Vector3(scale, scale, scale)
         )
         .multiply(new THREE.Matrix4().makeTranslation(-center.x, -bounds.min.y, -center.z));
-      return [{ id: item.id, definition: objectDefinition(placeable.id), matrix }];
+      const definition = objectDefinition(placeable.id);
+      return [{ id: item.id, definition, plain: definition, matrix }];
     }
     const plain = placementDefinition(item.objectType, item.objectQuality, item.objectPalette, {
       activity: item.objectMarketActivity,
@@ -95,12 +92,17 @@ export function createTownObjects(
       .multiply(
         new THREE.Matrix4().makeTranslation(pose.preTranslation[0], pose.preTranslation[1], pose.preTranslation[2])
       );
-    return [{ id: item.id, definition, matrix }];
+    return [{ id: item.id, definition, plain, matrix }];
   });
-  const layer = createBvInstances(sites, cache);
-  layer.group.name = "ce-objects";
-  const byId = new Map(elements.map(e => [e.id, e]));
-  const farSites = options?.lod
+}
+
+/** The same sites with the distant model of those that have one. */
+function distantSites(
+  sites: ReturnType<typeof townObjectSites>,
+  byId: ReadonlyMap<string, CityElement>,
+  lod?: boolean
+) {
+  return lod
     ? sites.flatMap(site => {
         const item = byId.get(site.id)!;
         if (!item.objectType || !isMarketModel(item.objectType)) return [];
@@ -108,9 +110,31 @@ export function createTownObjects(
           activity: item.objectMarketActivity,
           detail: "distant"
         });
-        return definition ? [{ ...site, definition }] : [];
+        return definition ? [{ ...site, definition, plain: definition }] : [];
       })
     : [];
+}
+
+/** Every model `createTownObjects` draws for these elements, for a caller that bakes them ahead one by one. */
+export function townObjectModels(elements: readonly CityElement[], options?: { lod?: boolean }) {
+  const sites = townObjectSites(elements),
+    far = distantSites(sites, new Map(elements.map(e => [e.id, e])), options?.lod),
+    models = new Map<BvDefinition, BvDefinition>();
+  for (const { definition, plain } of [...sites, ...far]) models.set(definition, plain);
+  return [...models].map(([definition, plain]) => ({ definition, plain }));
+}
+
+export function createTownObjects(
+  elements: readonly CityElement[],
+  heightAt?: (point: Point) => number,
+  cache?: BvPrototypeCache,
+  options?: { lod?: boolean }
+) {
+  const sites = townObjectSites(elements, heightAt);
+  const layer = createBvInstances(sites, cache);
+  layer.group.name = "ce-objects";
+  const byId = new Map(elements.map(e => [e.id, e]));
+  const farSites = distantSites(sites, byId, options?.lod);
   const far = createBvInstances(farSites, cache);
   if (farSites.length) layer.group.add(far.group);
   far.setVisible(() => false);

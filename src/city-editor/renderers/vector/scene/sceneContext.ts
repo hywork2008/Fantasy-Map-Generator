@@ -16,13 +16,21 @@ import { GROUND_TONES, seasonedTones } from "./groundLooks";
 export type CameraUpdate = (
   camera: THREE.PerspectiveCamera,
   height: number
-) => { changed: boolean; pending: boolean; detailedHouses?: number };
+) => {
+  changed: boolean;
+  pending: boolean;
+  detailedHouses?: number;
+  /** What now holds models new to the scene, which the view has not lit yet. */
+  laid?: THREE.Object3D;
+};
 export interface VectorSceneLayer {
   stamp: string;
   object: THREE.Object3D;
   dispose(): void;
   cameraUpdate?: CameraUpdate;
   resolve?: (hit: THREE.Intersection) => string | undefined;
+  /** Lays at once what the layer left for later frames; what holds it, when some was missing. */
+  finish?: () => THREE.Object3D | undefined;
   /** Ids and kinds whose plan surfaces the layer's models replace, and structure owners it draws. */
   bvOwners?: readonly string[];
   bvKinds?: readonly string[];
@@ -66,21 +74,40 @@ export class VectorSceneLayers {
   readonly groundCovers = createGroundCovers();
   private layers = new Map<string, VectorSceneLayer>();
   private used = new Set<string>();
+  /** What the present scene does with the height of a model that is still to be built. */
+  private heightWaiters = new Map<BvDefinition, ((height: number) => void)[]>();
   /** Layers built (not reused) by the last scene, for tests and diagnostics. */
   built: string[] = [];
   begin() {
     this.used.clear();
+    this.heightWaiters.clear();
     this.built = [];
   }
   take(key: string, stamp: string, build: () => Omit<VectorSceneLayer, "stamp">): VectorSceneLayer {
     this.used.add(key);
     const kept = this.layers.get(key);
     if (kept?.stamp === stamp) return kept;
-    kept?.dispose();
+    // Built before the kept one goes, so the models both have are not baked again.
     const layer = { ...build(), stamp };
+    kept?.dispose();
     this.layers.set(key, layer);
     this.built.push(key);
     return layer;
+  }
+  /** Runs `use` once the model's height is known. */
+  onHeight(definition: BvDefinition, use: (height: number) => void) {
+    const waiting = this.heightWaiters.get(definition) ?? [];
+    waiting.push(use);
+    this.heightWaiters.set(definition, waiting);
+  }
+  setHeight(definition: BvDefinition, height: number) {
+    this.modelHeights.set(definition, height);
+    for (const use of this.heightWaiters.get(definition) ?? []) use(height);
+    this.heightWaiters.delete(definition);
+  }
+  /** Lays at once what the layers left for later frames; what holds it, for the layers that missed some. */
+  finish(): THREE.Object3D[] {
+    return [...this.layers.values()].flatMap(layer => layer.finish?.() ?? []);
   }
   /** Releases the layers the last scene did not use. */
   end() {
@@ -109,6 +136,9 @@ export interface VectorSceneOptions {
   season?: SeasonSettings;
   /** Draws all land as surfaces of its own, for a file that cannot hold what the view paints on the ground. */
   unpainted?: boolean;
+  /** Leaves the costliest models (the catalogue buildings, the religious houses) for the frames after the scene is
+   * shown, a few milliseconds each (`updateCamera`), so that the view does not stand still meanwhile. */
+  modelsLater?: boolean;
   /** Called when Blender-built wall parts that were still loading join the scene, so the view redraws. */
   onPartsLoaded?: () => void;
 }
@@ -140,6 +170,9 @@ export interface SceneContext {
   prototypes: VectorSceneLayers["cache"];
   modelHeights: VectorSceneLayers["modelHeights"];
   fieldTurns: VectorSceneLayers["fieldTurns"];
+  modelsLater: boolean;
+  /** Heights of models that are still to be built. */
+  lateHeights: Pick<VectorSceneLayers, "onHeight" | "setHeight">;
   /** Ids and kinds whose plan surfaces the layers' models replace, and structure owners they draw. */
   bvOwners: Set<string>;
   bvKinds: Set<string>;
@@ -312,6 +345,8 @@ export function createSceneContext(
     prototypes: layers.cache,
     modelHeights: layers.modelHeights,
     fieldTurns: layers.fieldTurns,
+    modelsLater: !!options.modelsLater,
+    lateHeights: layers,
     bvOwners,
     bvKinds,
     massed,

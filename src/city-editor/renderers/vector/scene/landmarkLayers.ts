@@ -6,9 +6,11 @@ import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
 import { createCastle, createWholeCastle } from "@/city3d/three/castleMeshes";
 import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
 import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
-import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
+import { townMonasterySteps } from "@/city3d/three/friaryMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
 import type { VectorRenderSurface } from "../renderDataTypes";
+import { layLater } from "./laterModels";
 import type { SceneContext, VectorSceneLayer } from "./sceneContext";
 import { shape } from "./sceneGeometry";
 
@@ -50,18 +52,28 @@ export function addMonasteries(ctx: SceneContext): void {
   const { data, datum, quality, onRelief, drawsOn, layer } = ctx;
   if (data.monasteries?.length && drawsOn)
     layer("monasteries", [data.monasteries, onRelief ? data.revision : 0], () => {
-      const houses = createTownMonasteries(data.monasteries!, onRelief, quality),
-        holder = new THREE.Group();
+      const holder = new THREE.Group();
+      let houses: CityStructureMeshes | undefined;
+      const lay = function* () {
+        houses = yield* townMonasterySteps(data.monasteries!, onRelief, quality);
+        holder.add(houses.group);
+      };
       holder.position.set(-data.center[0], -datum, data.center[1]);
       holder.userData = {
         kind: "feature",
         featureKind: "monastery",
         representation: "bv-monastery"
       };
-      holder.add(houses.group);
+      const later = ctx.modelsLater ? layLater(ctx.fieldTurns, holder, lay()) : undefined;
+      if (!later) for (const _step of lay());
       return {
         object: holder,
-        dispose: () => houses.dispose(),
+        dispose: () => {
+          later?.cancel();
+          houses?.dispose();
+        },
+        cameraUpdate: later?.cameraUpdate,
+        finish: later?.finish,
         bvKinds: ["monastery"]
       };
     });

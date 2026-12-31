@@ -9,11 +9,19 @@ import { adopt, markVariant } from "@/city3d/adoption";
 import type { CityStructureMeshes } from "./structureMeshes";
 
 /** Merge solid-color BV parts into one vertex-colored city mesh, retaining the fitted CE geometry. */
-export function createTownMonasteries(
+export function createTownMonasteries(...town: Parameters<typeof townMonasterySteps>): CityStructureMeshes {
+  const steps = townMonasterySteps(...town);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** `createTownMonasteries` one house at a time, for a caller that spreads the work. */
+export function* townMonasterySteps(
   monasteries: readonly Monastery[],
   terrain?: Pick<CityTerrain, "foundationAt" | "heightAt">,
   quality: ModelQuality = "standard"
-): CityStructureMeshes {
+): Generator<void, CityStructureMeshes> {
   const group = new THREE.Group();
   group.name = "ce-monasteries";
   const parts: THREE.BufferGeometry[] = [];
@@ -55,6 +63,7 @@ export function createTownMonasteries(
       vertexOffset += count;
     }
     model.dispose();
+    yield;
   }
   const pickables: THREE.Mesh[] = [];
   if (parts.length) {

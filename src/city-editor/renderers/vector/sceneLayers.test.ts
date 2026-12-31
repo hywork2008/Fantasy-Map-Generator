@@ -93,4 +93,55 @@ describe("meshless 3D layers kept between redraws, as the mesh editor's view kee
       layers.dispose();
     }
   });
+
+  it("leaves the catalogue models for later frames, then draws the same scene, and frees what it held", () => {
+    const settings = {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(1500),
+        historicalPeriod: "lateMedieval" as const
+      },
+      city = generateVectorUrban(
+        generateVectorSkeleton(
+          vectorInputFromEditor({
+            settings,
+            seed: "later",
+            frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+            lotOccupancy: 1
+          }),
+          { ...DEFAULT_VECTOR_GENERATION, seed: "later", wall: "ellipse" }
+        ).document,
+        { ...DEFAULT_VECTOR_URBAN, mode: "medieval-facilities", population: 1500, lotOccupancy: 1 }
+      ),
+      data = vectorRenderData(city, "housing"),
+      drawn = (scene: ReturnType<typeof createVectorScene>) => {
+        const models: string[] = [];
+        scene.group.traverse(o => {
+          if (o.userData.representation === "bv-instances") models.push(`${o.userData.modelId}:${o.name}`);
+        });
+        return models.sort();
+      },
+      heights = (scene: ReturnType<typeof createVectorScene>) =>
+        scene.group.children.flatMap(o => (o.userData.representation === "bv" ? [o.children[0].scale.y] : [])),
+      whole = createVectorScene(data),
+      layers = new VectorSceneLayers(),
+      later = createVectorScene(data, { layers, modelsLater: true });
+    expect(drawn(whole).length).toBeGreaterThan(0);
+    expect(drawn(later)).toEqual([]);
+    expect(later.finishModels().length).toBeGreaterThan(0);
+    expect(drawn(later)).toEqual(drawn(whole));
+    heights(later).forEach((height, i) => {
+      expect(height).toBeCloseTo(heights(whole)[i], 3);
+    });
+    expect(later.finishModels()).toEqual([]);
+    whole.dispose();
+    later.dispose();
+    layers.dispose();
+    expect(layers.cache.size).toBe(0);
+    // A town replaced before its models were laid holds none of them either.
+    const dropped = new VectorSceneLayers(),
+      unfinished = createVectorScene(data, { layers: dropped, modelsLater: true });
+    unfinished.dispose();
+    dropped.dispose();
+    expect(dropped.cache.size).toBe(0);
+  }, 60000);
 });

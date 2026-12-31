@@ -2,6 +2,7 @@ import type { BuildingAppearance } from "@/buildings/appearance/types";
 import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
 import type { CityElement } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
+import type { BvDefinition } from "@/city3d/three/bvInstances";
 import type { VillageHouseSite } from "@/city3d/three/villageHouseMeshes";
 import type { HouseBatch } from "./sceneGeometry";
 
@@ -15,6 +16,8 @@ export interface ObjectMarker {
   width: number;
   depth: number;
   height: number;
+  /** The model whose height is not known yet: `height` stands for it. */
+  unmeasured?: BvDefinition;
 }
 
 /** A house drawn as walls and roof from its massing. */
