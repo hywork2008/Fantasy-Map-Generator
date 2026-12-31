@@ -5,6 +5,7 @@ import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { getContainerReuseCost } from "@/simulation/containerReuseSettings";
 import { laborPointsForLots } from "../craftDemandCalibration";
+import { orderByDyeTurn } from "../dyeColours";
 import { hasViableFoodProcessingMargin } from "../foodProcessingEconomics";
 import { ensureContainerCirculation } from "../foodProcessingLedger";
 import { hasForestTarKilns } from "../forestTarKilns";
@@ -215,7 +216,12 @@ export function planGoodAction(
 
   let bestPlan: GoalActionPlan | null = null;
 
-  for (const recipe of recipeList) {
+  const { ordered, preferred } = orderByDyeTurn(state.market, recipeList, recipe =>
+    recipe.ingredients.flatMap(ingredient => Goods.get(ingredient.goodId) ?? [])
+  );
+  for (const [recipeIndex, recipe] of ordered.entries()) {
+    // The other dye only where no cloth of the colour whose turn it is can be made.
+    if (recipeIndex >= preferred && bestPlan) break;
     if (
       recipe.requiredTechnology &&
       !isTechnologyStageAtLeast(getTechnologyStage(recipe.requiredTechnology, state.burg.state || 0), "adopted")

@@ -264,6 +264,8 @@
     "closedWoolHerdMargin": 1.1,
     "closedWoolHerdFactorMin": 0.3,
     "woadHectaresPerThousandPeople": 0.03,
+    "madderHectaresPerThousandPeople": 0.02,
+    "madderDyeShare": 0.15,
     "livestockEraScaling": "hybrid",
     "livestockEraFloor": "byPeriod",
     "grazingDryMatterIntakeShare": 0.025,

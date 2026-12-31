@@ -2718,7 +2718,7 @@
         "alluvial"
       ],
       "maximumLandShare": 0.04,
-      "areaHectaresPerPerson": 0.0001,
+      "areaHectaresPerPerson": 0.00002,
       "laborDaysPerHectare": 60,
       "yieldLotsPerHectarePerMonth": 0.625,
       "calendar": {

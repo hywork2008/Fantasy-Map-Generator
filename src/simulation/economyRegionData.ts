@@ -189,6 +189,9 @@ export const ECONOMY_REGION_DATA: Readonly<Record<EconomyRegionProfile, EconomyR
       dyedLinenWardrobeShare: 0.5,
       // The fields for that much dye in each market (docs/analytics/ramie-dyeing-20270101.md).
       woadHectaresPerThousandPeople: 0.1,
+      // Dyeing with madder died out in the Muromachi period (docs/plan/dyes-lead-pewter-1300.md §10).
+      madderHectaresPerThousandPeople: 0,
+      madderDyeShare: 0,
       // Twisted by hand, not spun: the setting's most, and still well under the sources (§2.1).
       spinningLaborDaysPerKg: 3,
       // One need for every market, near the mean of what the start purses gave three maps (11, 16 and 34 kg).

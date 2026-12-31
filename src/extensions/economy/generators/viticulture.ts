@@ -110,11 +110,13 @@ function getPerennialCandidates(world: Readonly<WorldContext>, cellId: number): 
     const suitability = getPerennialCropSuitability(profile, temperature, precipitation, soil, irrigationSupplement);
     if (suitability <= 0.1) continue;
     const ceiling = unclaimedArea * terrainShare * profile.maximumLandShare * suitability;
-    // Woad's area follows the dyers' use, from Simulation settings (docs/plan/dyes-lead-pewter-1300.md §9).
+    // The dyes' areas follow the dyers' use, from Simulation settings (docs/plan/dyes-lead-pewter-1300.md §9).
     const areaPerPerson =
       good.name === goodInRole("Woad")
         ? getMarketSettings().woadHectaresPerThousandPeople / 1000
-        : profile.areaHectaresPerPerson;
+        : good.name === "Madder"
+          ? getMarketSettings().madderHectaresPerThousandPeople / 1000
+          : profile.areaHectaresPerPerson;
     const desired = Math.min(ceiling, realPopulation * areaPerPerson);
     if (desired > 0) {
       const effectivePrecipitation = precipitation + Math.max(0, irrigationSupplement);

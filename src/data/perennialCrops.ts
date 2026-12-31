@@ -148,7 +148,8 @@ export const DYE_CROP_PROFILES = {
     precipitation: { min: 3, idealMin: 5, idealMax: 9, max: 14 },
     soils: ["loam", "sandy", "alluvial"],
     maximumLandShare: 0.04,
-    areaHectaresPerPerson: 0.0001,
+    // The madderHectaresPerThousandPeople setting (default 0.02 ha) sets the area; this is its default.
+    areaHectaresPerPerson: 0.00002,
     laborDaysPerHectare: 60,
     // About 0.45 t of dried root a hectare a year over the two or three years: 7.5 bags.
     yieldLotsPerHectarePerMonth: 7.5 / 12,

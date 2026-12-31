@@ -949,6 +949,14 @@ export const MARKET_SETTING_DEFINITIONS = {
    * European maps, not their mean (docs/analytics/woad-fields-20261231.md).
    */
   woadHectaresPerThousandPeople: number(0.03, 0, 1, 0.01),
+  /** Hectares of madder per thousand people where it grows rather than woad: for the red share of the dyers' use there. */
+  madderHectaresPerThousandPeople: number(0.02, 0, 1, 0.01),
+  /**
+   * The part of the dyers' bags that is madder, the red of ordinary cloth, where a market has it; the rest is woad
+   * (Indigo in Japan). One merchant sent 52 balets of woad, some 26 bales, and 5 bales of madder from Southampton to
+   * Salisbury in 1439-40 (model value, docs/plan/dyes-lead-pewter-1300.md §10). 0 = the cheaper dye alone.
+   */
+  madderDyeShare: number(0.15, 0, 1, 0.05),
   /** Hybrid era-floor + technology progression scaling for livestock body size, yields and pasture, or fixed baseline settings. */
   livestockEraScaling: mode(LIVESTOCK_ERA_SCALING_MODES, "hybrid"),
   /** Starting era floor for hybrid livestock scaling: map HistoricalPeriod or an explicit raised tier floor. */

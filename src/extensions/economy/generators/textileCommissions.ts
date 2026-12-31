@@ -11,6 +11,7 @@ import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { laborPointsForLots } from "./craftDemandCalibration";
+import { putDyeTurnFirst } from "./dyeColours";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";
@@ -79,6 +80,7 @@ function runTextileCommissions(
       Number(b.product.name !== "Wool Blankets") - Number(a.product.name !== "Wool Blankets") ||
       materialCost(a) - materialCost(b)
   );
+  putDyeTurnFirst(market, chains);
   const previewStocks = new Map<number, { stock: number; price: number }>();
   const stockRow = (goodId: number) => {
     const row = market.goods[goodId];

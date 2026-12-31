@@ -27,6 +27,8 @@ export const TextileAndLivestockRows = () => {
       <MarketSliderRow setting="closedWoolHerdMargin" />
       <MarketSliderRow setting="closedWoolHerdFactorMin" />
       <MarketSliderRow setting="woadHectaresPerThousandPeople" />
+      <MarketSliderRow setting="madderHectaresPerThousandPeople" />
+      <MarketSliderRow setting="madderDyeShare" />
       <MarketSelectRow setting="livestockEraScaling" modes={LIVESTOCK_ERA_SCALING_MODES} />
       <MarketSelectRow
         setting="livestockEraFloor"

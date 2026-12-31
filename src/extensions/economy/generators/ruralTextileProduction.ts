@@ -10,6 +10,7 @@ import {
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { goodInRole } from "@/simulation/regionGoodRoles";
+import { putDyeTurnFirst } from "./dyeColours";
 import { getMonthlyGardenFlaxLots } from "./gardenFlax";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualGranaryFlow } from "./goodsAnnualBalance";
@@ -178,6 +179,7 @@ function runRuralTextileProduction(
       inputCost(a) - inputCost(b) ||
       a.laborPerProduct - b.laborPerProduct
   );
+  putDyeTurnFirst(market, chains);
   if (shareLabor && chains.some(chain => chain.product.name === "Wool Blankets")) {
     // Plan clothes first without committing purchases. Only feasible bedding can reserve work.
     const clothing = runRuralTextileProduction(
