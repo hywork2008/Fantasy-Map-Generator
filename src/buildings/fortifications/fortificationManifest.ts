@@ -47,7 +47,8 @@ export interface FortificationLodInfo {
 export interface FortificationPartInfo extends FortificationFile {
   id: string;
   style: string;
-  kind: "tower" | "gate";
+  /** `water-gate`: a bay over a river, its heights from the water; `fixture`: a grate, windlass or boom of one. */
+  kind: "tower" | "gate" | "water-gate" | "fixture";
   /** Key of `FortificationManifest.materials`. */
   material: string;
   /** Finest first. `node` is the glTF node name. */
@@ -82,7 +83,9 @@ export interface FortificationManifest {
 /** Triangle budgets per LOD (§5.5, fixed after the P0 measurement): LOD0, LOD1, LOD2. */
 export const FORTIFICATION_TRIANGLE_BUDGETS: Record<FortificationPartInfo["kind"], readonly number[]> = {
   tower: [8000, 2500, 300],
-  gate: [15000, 5000, 600]
+  gate: [15000, 5000, 600],
+  "water-gate": [3000, 1000, 200],
+  fixture: [1500, 500, 150]
 };
 
 /** Upper limit for everything under public/models/fortifications (§4.3); past it, consider Git LFS. */

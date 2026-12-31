@@ -32,6 +32,7 @@ import material  # noqa: E402
 import roman  # noqa: E402
 import timber  # noqa: E402
 import towers  # noqa: E402
+import water_gate  # noqa: E402
 
 PART_CLASSES = (
     towers.DTower,
@@ -50,6 +51,7 @@ PART_CLASSES = (
     timber.PalisadeGate,
     timber.Watchtower,
     timber.TimberGateTower,
+    *water_gate.PART_CLASSES,
 )
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
@@ -98,7 +100,7 @@ STYLE_SOURCES = {
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers, roman, late_roman, high_medieval, artillery, timber):
+    for module in (common, masonry, material, towers, roman, late_roman, high_medieval, artillery, timber, water_gate):
         importlib.reload(module)
     PARTS.clear()
     PARTS.update({
@@ -120,6 +122,7 @@ def reload():
             timber.PalisadeGate,
             timber.Watchtower,
             timber.TimberGateTower,
+            *water_gate.PART_CLASSES,
         )
     })
 
@@ -213,7 +216,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "textures": {key: os.path.basename(path) for key, path in paths.items()},
         "blender": bpy.app.version_string,
         "seed": seed,
-        "sources": STYLE_SOURCES.get(part.STYLE, SOURCES),
+        "sources": getattr(part, "SOURCES", None) or STYLE_SOURCES.get(part.STYLE, SOURCES),
         "seconds": {
             "masonry": round(bake_seconds, 1),
             "maps": timings,

@@ -211,6 +211,8 @@
 | `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
 | `timber-palisade`（`TownWallStyle`） | 丸太の柵 | 木柵、パリセード | 人口 500 人未満の町の木の市壁。通路も塔も無い |
 | `timber-towered`（`TownWallStyle`） | 櫓つきの木の壁 | 木の市壁の発展型 | 人口 500 人以上の町の木の市壁。板の通路・物見櫓・櫓門を持つ |
+| `kind: "water"`（`VectorGate`） | 水門 | water gate | 川が市壁を通る所。浅い川はアーチと格子、深い川は塔と防材で閉じる（[ce-meshless-water-gates.md](plan/ce-meshless-water-gates.md)） |
+| `water-gate.boom` | 防材 | 鎖、boom | 深い川を閉じるため、岸の塔の間に浮かべる鎖つなぎの丸太 |
 | `mining-works.*`（`miningWorks.ts` の `reserveMiningWorks`） | 鉱山の作業場 | 作業場の区画 | CE meshless の鉱山の町が町の縁の外に置く、竪坑・選鉱場・製錬所・炭小屋（[ce-meshless-mining-town.md](plan/ce-meshless-mining-town.md)） |
 | `mine-lane:<n>` | 鉱山の小路 | — | 町から出る道と作業場をつなぐ幅 3 m の道 |
 | `feature:civic-palace`（`VectorFeature["kind"] === "palace"`） | 王宮・庁舎 | 首都の庁舎 | 城を持たない首都の広場に、教会の反対側に置く王宮または庁舎（モデル `medieval-town-hall`） |

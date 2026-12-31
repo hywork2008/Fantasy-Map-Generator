@@ -1,13 +1,18 @@
 import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { townWallStyle } from "@/buildings/fortifications/townWallStyle";
+import {
+  type WaterGatePlacement,
+  waterGateFootprint,
+  waterGateLayout
+} from "@/buildings/fortifications/waterGateLayout";
 import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import { vectorAppearanceContext, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
-import { waterGateWorks } from "@/city-editor/generators/vector/generation/riverDefence";
 import { ditchBand, isTownDitch } from "@/city-editor/generators/vector/generation/townMoat";
 import { isTownMoatId } from "@/city-editor/generators/vector/generation/townMoatIds";
-import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
-import { gateOpening, junctionSurface, unit } from "@/city-editor/generators/vector/geometry/network";
+
+import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
@@ -47,6 +52,13 @@ import { createSurfacePlacer } from "./surfacePlacer";
 import { vectorTerrainMesh } from "./terrainMesh";
 import { vectorVillageProfile } from "./villageHouses";
 import { vectorWatermillSurfaces } from "./watermill";
+
+/** The parts of a water gate the plan shows; a grate and its windlass lie within their bay. */
+const WATER_GATE_PLAN: Partial<Record<WaterGatePlacement["role"], { color: string; elevation: number }>> = {
+  bay: { color: "#7f766e", elevation: 0.14 },
+  boom: { color: "#3f3a36", elevation: 0.14 },
+  tower: { color: "#504740", elevation: 0.16 }
+};
 
 export function vectorRenderData(
   source: VectorCityDocument,
@@ -189,61 +201,30 @@ export function vectorRenderData(
       elevationMeters: p.role === "wall" ? 0.1 : 0.08
     });
   }
+  const structures = vectorStructures(doc);
   for (const g of Object.values(doc.connections.gates)) {
     if (g.kind !== "water" || hidden.has(g.wallPathId) || defenseWalls.has(g.wallPathId)) continue;
-    const wall = doc.paths[g.wallPathId];
-    if (!wall) continue;
-    const point = evaluateAnchor(wall, g.anchor),
-      tangent = unit(evaluateAnchor(wall, g.anchor, true)),
-      normal: Point = [-tangent[1], tangent[0]],
-      wallW = wall.width.leftMeters + wall.width.rightMeters,
-      halfSpan = g.widthMeters / 2,
-      archHalf = Math.max(1.2, wallW * 0.85) / 2,
-      towerSide = Math.max(3.6, wallW * 2.2),
-      towerHalf = towerSide / 2,
-      rect = (center: Point, halfAlong: number, halfAcross: number): Point[] => [
-        [
-          center[0] - tangent[0] * halfAlong - normal[0] * halfAcross,
-          center[1] - tangent[1] * halfAlong - normal[1] * halfAcross
-        ],
-        [
-          center[0] + tangent[0] * halfAlong - normal[0] * halfAcross,
-          center[1] + tangent[1] * halfAlong - normal[1] * halfAcross
-        ],
-        [
-          center[0] + tangent[0] * halfAlong + normal[0] * halfAcross,
-          center[1] + tangent[1] * halfAlong + normal[1] * halfAcross
-        ],
-        [
-          center[0] - tangent[0] * halfAlong + normal[0] * halfAcross,
-          center[1] - tangent[1] * halfAlong + normal[1] * halfAcross
-        ]
-      ];
-    // 2D plan overlay for river water gates; 3D renders the towers, arch span and portcullis via structureMassing.
-    // A chain over deep water is a thin line between its towers.
-    const chain = waterGateWorks(doc, g).kind === "chain";
-    add({
-      id: `water-gate:${g.id}:${chain ? "chain" : "arch"}`,
-      kind: "wall",
-      pieceRole: "water-gate-2d",
-      polygons: [{ outer: rect(point, halfSpan, chain ? 0.5 : archHalf), holes: [] }],
-      color: chain ? "#3f3a36" : "#7f766e",
-      heightMeters: 0,
-      elevationMeters: 0.14
-    });
-    for (const sign of [-1, 1] as const) {
-      const center: Point = [
-        point[0] + tangent[0] * sign * (halfSpan + towerHalf),
-        point[1] + tangent[1] * sign * (halfSpan + towerHalf)
-      ];
+    const structure = structures.find(s => s.owner === g.wallPathId),
+      gate = structure?.waterGates?.find(w => w.id === g.id),
+      style =
+        structure?.timberStyle ??
+        townWallStyle(doc.context.historicalPeriod, doc.recipe?.seed ?? "") ??
+        "late-medieval";
+    if (!gate) continue;
+    // 2D plan of the river's water gate: the outlines of the parts the 3D view stands there.
+    const { point, inward } = gate.frame,
+      layout = waterGateLayout({ ...gate, style, walkMeters: [gate.wallHeightMeters, gate.wallHeightMeters] });
+    for (const [i, placement] of (layout?.placements ?? []).entries()) {
+      const look = WATER_GATE_PLAN[placement.role];
+      if (!look) continue;
       add({
-        id: `water-gate:${g.id}:tower:${sign < 0 ? 0 : 1}`,
+        id: `water-gate:${g.id}:${placement.role}:${i}`,
         kind: "wall",
         pieceRole: "water-gate-2d",
-        polygons: [{ outer: rect(center, towerHalf, towerHalf), holes: [] }],
-        color: "#504740",
+        polygons: [{ outer: waterGateFootprint(placement, point, [-inward[0], -inward[1]]), holes: [] }],
+        color: look.color,
         heightMeters: 0,
-        elevationMeters: 0.16
+        elevationMeters: look.elevation
       });
     }
   }
@@ -372,7 +353,7 @@ export function vectorRenderData(
     water,
     ...(shores ? { shores } : {}),
     // The castle kit draws the castle's own curtain and gate (C6).
-    structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
+    structures: structures.filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
     ...(stockade ? { stockade } : {}),
     ...(outposts.length ? { castleOutposts: outposts.map(o => o.kit) } : {}),

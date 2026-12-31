@@ -32,6 +32,7 @@ import type { StructureMassing, StructureMaterial } from "@/city-editor/types/co
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { TownWallGate } from "@/city3d/three/townWallMeshes";
+import type { TownWaterGate } from "@/city3d/three/townWaterGates";
 import { drawnBridge } from "./bridgeSpan";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
@@ -86,6 +87,7 @@ export interface VectorStructureOwner {
   /** A timber wall's style (docs/plan/timber-town-walls.md); a stone wall's follows its towers or the period. */
   timberStyle?: TownWallStyle;
   gates?: TownWallGate[];
+  waterGates?: TownWaterGate[];
   bridgeSite?: BridgeSite;
   /** On relief, the level the bridge's road meets its heads at: the modular bridge's banks stand there (P9j-4). */
   bridgeLevel?: number;
@@ -292,6 +294,8 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         },
         parts
       );
+    // On level ground the river lies a metre under the land (`WATER_Y`).
+    const waterOver = (p: Point) => (terrain.hasRelief ? (terrain.waterAt(p) ?? ground(p)) - ground(p) : -1);
     for (const g of gates) {
       const frame = {
         gateId: g.gate.id,
@@ -307,8 +311,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       else if (g.gate.kind === "water")
         waterGateMassesAt(parts, {
           ...frame,
-          // On level ground the river lies a metre under the land (`WATER_Y`).
-          waterMeters: terrain.hasRelief ? (terrain.waterAt(g.point) ?? ground(g.point)) - ground(g.point) : -1,
+          waterMeters: waterOver(g.point),
           works: waterGateWorks(doc, g.gate),
           maxSpanMeters: WATER_GATE_SPAN_METERS
         });
@@ -356,7 +359,19 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       // Passage gates' crossings, for the mesh editor's BV gatehouse (P2d-2).
       gates: gates
         .filter(g => g.gate.kind === "passage")
-        .map(g => ({ id: g.gate.id, frame: { point: g.point, tangent: g.tangent, inward: g.inward } }))
+        .map(g => ({ id: g.gate.id, frame: { point: g.point, tangent: g.tangent, inward: g.inward } })),
+      waterGates: gates
+        .filter(g => g.gate.kind === "water")
+        .map(g => ({
+          id: g.gate.id,
+          frame: { point: g.point, tangent: g.tangent, inward: g.inward },
+          openingMeters: g.gate.widthMeters,
+          wallWidthMeters: widthMeters,
+          wallHeightMeters: height,
+          waterMeters: ground(g.point) + waterOver(g.point),
+          works: waterGateWorks(doc, g.gate),
+          maxSpanMeters: WATER_GATE_SPAN_METERS
+        }))
     });
   }
   for (const bridge of Object.values(doc.connections.bridges)) {

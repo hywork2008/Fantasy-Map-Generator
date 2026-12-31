@@ -754,6 +754,457 @@
       "sha256": "396704c4f64b72cd5315a64a5eefa2f681982bae1eab0f1e3c727fbd00b19cec"
     },
     {
+      "id": "artillery.water-arch-narrow",
+      "style": "artillery",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "artillery.water-arch-narrow.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "artillery.water-arch-narrow.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "artillery.water-arch-narrow.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "rusticated-sandstone",
+      "bounds": {
+        "min": [
+          -2.9,
+          -4,
+          -3.55
+        ],
+        "max": [
+          2.9,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.6,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          2.9,
+          -2.25
+        ],
+        [
+          2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "artillery/artillery.water-arch-narrow.glb",
+      "bytes": 50440,
+      "sha256": "2eab5976d9f6287f31dc523af094c9b441ffd05f2f60918b54270e4d0400007f"
+    },
+    {
+      "id": "artillery.water-arch-wide",
+      "style": "artillery",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "artillery.water-arch-wide.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "artillery.water-arch-wide.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "artillery.water-arch-wide.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "rusticated-sandstone",
+      "bounds": {
+        "min": [
+          -3.65,
+          -4,
+          -3.55
+        ],
+        "max": [
+          3.65,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 6.1,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          3.65,
+          -2.25
+        ],
+        [
+          3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "artillery/artillery.water-arch-wide.glb",
+      "bytes": 50520,
+      "sha256": "e4bbdc131dd2d95dbc92fda66f3ddc2202aebedfa078087fea4bc4a7947d88af"
+    },
+    {
+      "id": "artillery.water-tower",
+      "style": "artillery",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "artillery.water-tower.lod0",
+          "triangles": 1616,
+          "vertices": 885
+        },
+        {
+          "name": "lod1",
+          "node": "artillery.water-tower.lod1",
+          "triangles": 642,
+          "vertices": 368
+        },
+        {
+          "name": "lod2",
+          "node": "artillery.water-tower.lod2",
+          "triangles": 234,
+          "vertices": 128
+        }
+      ],
+      "material": "rusticated-sandstone",
+      "bounds": {
+        "min": [
+          -4.87,
+          -6,
+          -4.07
+        ],
+        "max": [
+          4.87,
+          10.55,
+          5.67
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -4.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            4.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -3.95
+        ],
+        [
+          0.927,
+          -3.859
+        ],
+        [
+          1.818,
+          -3.588
+        ],
+        [
+          2.639,
+          -3.149
+        ],
+        [
+          3.359,
+          -2.559
+        ],
+        [
+          3.949,
+          -1.839
+        ],
+        [
+          4.388,
+          -1.018
+        ],
+        [
+          4.659,
+          -0.127
+        ],
+        [
+          4.75,
+          0.8
+        ],
+        [
+          4.659,
+          1.727
+        ],
+        [
+          4.388,
+          2.618
+        ],
+        [
+          3.949,
+          3.439
+        ],
+        [
+          3.359,
+          4.159
+        ],
+        [
+          2.639,
+          4.749
+        ],
+        [
+          1.818,
+          5.188
+        ],
+        [
+          0.927,
+          5.459
+        ],
+        [
+          0,
+          5.55
+        ],
+        [
+          -0.927,
+          5.459
+        ],
+        [
+          -1.818,
+          5.188
+        ],
+        [
+          -2.639,
+          4.749
+        ],
+        [
+          -3.359,
+          4.159
+        ],
+        [
+          -3.949,
+          3.439
+        ],
+        [
+          -4.388,
+          2.618
+        ],
+        [
+          -4.659,
+          1.727
+        ],
+        [
+          -4.75,
+          0.8
+        ],
+        [
+          -4.659,
+          -0.127
+        ],
+        [
+          -4.388,
+          -1.018
+        ],
+        [
+          -3.949,
+          -1.839
+        ],
+        [
+          -3.359,
+          -2.559
+        ],
+        [
+          -2.639,
+          -3.149
+        ],
+        [
+          -1.818,
+          -3.588
+        ],
+        [
+          -0.927,
+          -3.859
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "artillery/artillery.water-tower.glb",
+      "bytes": 43876,
+      "sha256": "01f6b329f149e5fc81ae6a467c26710c4c6ce5fc1da3d53caa2b588ce491a1e4"
+    },
+    {
       "id": "high-medieval.gate-tower",
       "style": "high-medieval-square",
       "kind": "gate",
@@ -1626,6 +2077,612 @@
       "sha256": "b53699a14a9123f2364f64c6d9fe5f7caee9204a265bf462219c90b631a24d97"
     },
     {
+      "id": "high-medieval.water-arch-narrow",
+      "style": "high-medieval-square",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.water-arch-narrow.lod0",
+          "triangles": 764,
+          "vertices": 540
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.water-arch-narrow.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.water-arch-narrow.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "bounds": {
+        "min": [
+          -2.9,
+          -4,
+          -3.55
+        ],
+        "max": [
+          2.9,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.6,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          2.9,
+          -2.25
+        ],
+        [
+          2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "high-medieval-square/high-medieval.water-arch-narrow.glb",
+      "bytes": 47296,
+      "sha256": "f07d94c039ed9114cf1bf53d079c2534776c31a8f522cdaef2fe076f14ea5079"
+    },
+    {
+      "id": "high-medieval.water-arch-wide",
+      "style": "high-medieval-square",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.water-arch-wide.lod0",
+          "triangles": 764,
+          "vertices": 540
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.water-arch-wide.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.water-arch-wide.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "bounds": {
+        "min": [
+          -3.65,
+          -4,
+          -3.55
+        ],
+        "max": [
+          3.65,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 6.1,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          3.65,
+          -2.25
+        ],
+        [
+          3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "high-medieval-square/high-medieval.water-arch-wide.glb",
+      "bytes": 47480,
+      "sha256": "e57443f34f036233ee8c41eafb2a391865741f2dbec39a527783eba271e407e9"
+    },
+    {
+      "id": "high-medieval.water-tower-round",
+      "style": "high-medieval-round",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.water-tower-round.lod0",
+          "triangles": 626,
+          "vertices": 338
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.water-tower-round.lod1",
+          "triangles": 306,
+          "vertices": 188
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.water-tower-round.lod2",
+          "triangles": 96,
+          "vertices": 58
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.water-tower-round.lod0-trim",
+            "triangles": 800,
+            "vertices": 520
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.water-tower-round.lod1-trim",
+            "triangles": 160,
+            "vertices": 100
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.water-tower-round.lod2-trim",
+            "triangles": 80,
+            "vertices": 50
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -4.85,
+          -6,
+          -4.05
+        ],
+        "max": [
+          4.85,
+          17.8,
+          5.65
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.8,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.8,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -3.3
+        ],
+        [
+          0.8,
+          -3.221
+        ],
+        [
+          1.569,
+          -2.988
+        ],
+        [
+          2.278,
+          -2.609
+        ],
+        [
+          2.899,
+          -2.099
+        ],
+        [
+          3.409,
+          -1.478
+        ],
+        [
+          3.788,
+          -0.769
+        ],
+        [
+          4.021,
+          0
+        ],
+        [
+          4.1,
+          0.8
+        ],
+        [
+          4.021,
+          1.6
+        ],
+        [
+          3.788,
+          2.369
+        ],
+        [
+          3.409,
+          3.078
+        ],
+        [
+          2.899,
+          3.699
+        ],
+        [
+          2.278,
+          4.209
+        ],
+        [
+          1.569,
+          4.588
+        ],
+        [
+          0.8,
+          4.821
+        ],
+        [
+          0,
+          4.9
+        ],
+        [
+          -0.8,
+          4.821
+        ],
+        [
+          -1.569,
+          4.588
+        ],
+        [
+          -2.278,
+          4.209
+        ],
+        [
+          -2.899,
+          3.699
+        ],
+        [
+          -3.409,
+          3.078
+        ],
+        [
+          -3.788,
+          2.369
+        ],
+        [
+          -4.021,
+          1.6
+        ],
+        [
+          -4.1,
+          0.8
+        ],
+        [
+          -4.021,
+          0
+        ],
+        [
+          -3.788,
+          -0.769
+        ],
+        [
+          -3.409,
+          -1.478
+        ],
+        [
+          -2.899,
+          -2.099
+        ],
+        [
+          -2.278,
+          -2.609
+        ],
+        [
+          -1.569,
+          -2.988
+        ],
+        [
+          -0.8,
+          -3.221
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "high-medieval-round/high-medieval.water-tower-round.glb",
+      "bytes": 58892,
+      "sha256": "36e99d5b0fb4e40d37cf1db0671d9d59b538a42926605ac727552625618956ed"
+    },
+    {
+      "id": "high-medieval.water-tower-square",
+      "style": "high-medieval-square",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.water-tower-square.lod0",
+          "triangles": 399,
+          "vertices": 205
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.water-tower-square.lod1",
+          "triangles": 197,
+          "vertices": 132
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.water-tower-square.lod2",
+          "triangles": 29,
+          "vertices": 20
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.water-tower-square.lod0-trim",
+            "triangles": 619,
+            "vertices": 409
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.water-tower-square.lod1-trim",
+            "triangles": 43,
+            "vertices": 25
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.water-tower-square.lod2-trim",
+            "triangles": 43,
+            "vertices": 25
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -4.4,
+          -6,
+          -3.6
+        ],
+        "max": [
+          4.4,
+          16.8,
+          5.6
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.6
+        ],
+        [
+          3.4,
+          -2.6
+        ],
+        [
+          3.4,
+          4.6
+        ],
+        [
+          -3.4,
+          4.6
+        ],
+        [
+          -3.4,
+          -2.6
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "high-medieval-square/high-medieval.water-tower-square.glb",
+      "bytes": 43716,
+      "sha256": "bac86e2a7c6ac48753158d9311af375fed1df1c96410dbd5a1ba6527fbfe883d"
+    },
+    {
       "id": "late-medieval.d-tower",
       "style": "late-medieval",
       "kind": "tower",
@@ -2405,6 +3462,349 @@
       "sha256": "7b6b499b0eb224426e979a4f5076ceabd95a330da816dd49a2f731dd89373ab9"
     },
     {
+      "id": "late-medieval.water-arch-narrow",
+      "style": "late-medieval",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-medieval.water-arch-narrow.lod0",
+          "triangles": 764,
+          "vertices": 540
+        },
+        {
+          "name": "lod1",
+          "node": "late-medieval.water-arch-narrow.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "late-medieval.water-arch-narrow.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "masonry",
+      "bounds": {
+        "min": [
+          -2.9,
+          -4,
+          -3.55
+        ],
+        "max": [
+          2.9,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.6,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          2.9,
+          -2.25
+        ],
+        [
+          2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-medieval/late-medieval.water-arch-narrow.glb",
+      "bytes": 47692,
+      "sha256": "b16c93515acad7750eb0e21a2d1d4f35d4717fee81f2d754a941eb09d782c358"
+    },
+    {
+      "id": "late-medieval.water-arch-wide",
+      "style": "late-medieval",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-medieval.water-arch-wide.lod0",
+          "triangles": 764,
+          "vertices": 540
+        },
+        {
+          "name": "lod1",
+          "node": "late-medieval.water-arch-wide.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "late-medieval.water-arch-wide.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "masonry",
+      "bounds": {
+        "min": [
+          -3.65,
+          -4,
+          -3.55
+        ],
+        "max": [
+          3.65,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 6.1,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          3.65,
+          -2.25
+        ],
+        [
+          3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-medieval/late-medieval.water-arch-wide.glb",
+      "bytes": 47984,
+      "sha256": "1c4dae0ce8c723d9d439d3d4c9d946571ebae0435a4e185617740626f4f35e32"
+    },
+    {
+      "id": "late-medieval.water-tower",
+      "style": "late-medieval",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-medieval.water-tower.lod0",
+          "triangles": 1553,
+          "vertices": 962
+        },
+        {
+          "name": "lod1",
+          "node": "late-medieval.water-tower.lod1",
+          "triangles": 493,
+          "vertices": 316
+        },
+        {
+          "name": "lod2",
+          "node": "late-medieval.water-tower.lod2",
+          "triangles": 79,
+          "vertices": 45
+        }
+      ],
+      "material": "masonry",
+      "bounds": {
+        "min": [
+          -4.05,
+          -6,
+          -3.05
+        ],
+        "max": [
+          4.05,
+          15.7,
+          5.25
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.6,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.6,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.85
+        ],
+        [
+          3.85,
+          -2.85
+        ],
+        [
+          3.85,
+          5.05
+        ],
+        [
+          -3.85,
+          5.05
+        ],
+        [
+          -3.85,
+          -2.85
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-medieval/late-medieval.water-tower.glb",
+      "bytes": 59852,
+      "sha256": "124e2364b107ea14ac1bb50cd0d7ced51bb00c19bd3dad2e91fbb1940cd20999"
+    },
+    {
       "id": "late-roman.gate",
       "style": "late-roman",
       "kind": "gate",
@@ -2793,6 +4193,349 @@
       "file": "late-roman/late-roman.u-tower.glb",
       "bytes": 51232,
       "sha256": "5d97f5cb2d86534656d31f33a8b5ba0478f2e2f59e77621cc59f8b6f5d361f7a"
+    },
+    {
+      "id": "late-roman.water-arch-narrow",
+      "style": "late-roman",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-roman.water-arch-narrow.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "late-roman.water-arch-narrow.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "late-roman.water-arch-narrow.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "late-roman-mixtum",
+      "bounds": {
+        "min": [
+          -2.9,
+          -4,
+          -3.55
+        ],
+        "max": [
+          2.9,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.6,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          2.9,
+          -2.25
+        ],
+        [
+          2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-roman/late-roman.water-arch-narrow.glb",
+      "bytes": 50400,
+      "sha256": "c2d262be3895eac7b60b882e7ff73384855983ceef995948b3a365f13792b83d"
+    },
+    {
+      "id": "late-roman.water-arch-wide",
+      "style": "late-roman",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-roman.water-arch-wide.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "late-roman.water-arch-wide.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "late-roman.water-arch-wide.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "late-roman-mixtum",
+      "bounds": {
+        "min": [
+          -3.65,
+          -4,
+          -3.55
+        ],
+        "max": [
+          3.65,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 6.1,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          3.65,
+          -2.25
+        ],
+        [
+          3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-roman/late-roman.water-arch-wide.glb",
+      "bytes": 50528,
+      "sha256": "2443b7f9caa9fcb6f9305b29cae95510e5c32d15ce5b836334f932f80a36b591"
+    },
+    {
+      "id": "late-roman.water-tower",
+      "style": "late-roman",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-roman.water-tower.lod0",
+          "triangles": 521,
+          "vertices": 298
+        },
+        {
+          "name": "lod1",
+          "node": "late-roman.water-tower.lod1",
+          "triangles": 425,
+          "vertices": 274
+        },
+        {
+          "name": "lod2",
+          "node": "late-roman.water-tower.lod2",
+          "triangles": 89,
+          "vertices": 50
+        }
+      ],
+      "material": "late-roman-mixtum",
+      "bounds": {
+        "min": [
+          -3.92,
+          -6,
+          -2.92
+        ],
+        "max": [
+          3.92,
+          14.7,
+          5.12
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.6,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.6,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.8
+        ],
+        [
+          3.8,
+          -2.8
+        ],
+        [
+          3.8,
+          5
+        ],
+        [
+          -3.8,
+          5
+        ],
+        [
+          -3.8,
+          -2.8
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "late-roman/late-roman.water-tower.glb",
+      "bytes": 31036,
+      "sha256": "5af81fd805e591d898e37a96b27e2a35e1cdfc03e9bbff3116706f4b312a474a"
     },
     {
       "id": "roman.gate",
@@ -3270,6 +5013,349 @@
       "sha256": "dc9bdb2cbbb13f60bad0bf754e8714708dff8f6f84ba5abb41b75d04efe7bed0"
     },
     {
+      "id": "roman.water-arch-narrow",
+      "style": "roman",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "roman.water-arch-narrow.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "roman.water-arch-narrow.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "roman.water-arch-narrow.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "roman-ashlar",
+      "bounds": {
+        "min": [
+          -2.9,
+          -4,
+          -3.55
+        ],
+        "max": [
+          2.9,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            2.9,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.6,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          2.9,
+          -2.25
+        ],
+        [
+          2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          2.25
+        ],
+        [
+          -2.9,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "roman/roman.water-arch-narrow.glb",
+      "bytes": 50276,
+      "sha256": "075ffe45dff2a8c2639882830d681ba465e2bb6c67254425bb90f858f657eb0e"
+    },
+    {
+      "id": "roman.water-arch-wide",
+      "style": "roman",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "roman.water-arch-wide.lod0",
+          "triangles": 844,
+          "vertices": 716
+        },
+        {
+          "name": "lod1",
+          "node": "roman.water-arch-wide.lod1",
+          "triangles": 452,
+          "vertices": 332
+        },
+        {
+          "name": "lod2",
+          "node": "roman.water-arch-wide.lod2",
+          "triangles": 116,
+          "vertices": 108
+        }
+      ],
+      "material": "roman-ashlar",
+      "bounds": {
+        "min": [
+          -3.65,
+          -4,
+          -3.55
+        ],
+        "max": [
+          3.65,
+          5.9,
+          3.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.65,
+            5.9,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 5.9
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 6.1,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          3.65,
+          -2.25
+        ],
+        [
+          3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          2.25
+        ],
+        [
+          -3.65,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "roman/roman.water-arch-wide.glb",
+      "bytes": 50448,
+      "sha256": "c5b1cd761d2b3cb5194533559654a7de78fd1237958568ddcc5bb1847144cbc0"
+    },
+    {
+      "id": "roman.water-tower",
+      "style": "roman",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "roman.water-tower.lod0",
+          "triangles": 291,
+          "vertices": 151
+        },
+        {
+          "name": "lod1",
+          "node": "roman.water-tower.lod1",
+          "triangles": 195,
+          "vertices": 127
+        },
+        {
+          "name": "lod2",
+          "node": "roman.water-tower.lod2",
+          "triangles": 51,
+          "vertices": 31
+        }
+      ],
+      "material": "roman-ashlar",
+      "bounds": {
+        "min": [
+          -3.77,
+          -6,
+          -2.97
+        ],
+        "max": [
+          3.77,
+          14.6,
+          4.57
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.4,
+            8,
+            0
+          ],
+          "curtainWidth": 4.5,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.85
+        ],
+        [
+          3.65,
+          -2.85
+        ],
+        [
+          3.65,
+          4.45
+        ],
+        [
+          -3.65,
+          4.45
+        ],
+        [
+          -3.65,
+          -2.85
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "roman/roman.water-tower.glb",
+      "bytes": 19332,
+      "sha256": "06b14e012a791091ea163c672c67a98ae726ce8546cc08c5f677a1b980b5498f"
+    },
+    {
       "id": "timber-palisade.gate",
       "style": "timber-palisade",
       "kind": "gate",
@@ -3676,6 +5762,489 @@
       "file": "timber-towered/timber-towered.watchtower.glb",
       "bytes": 86352,
       "sha256": "4cc7c642f5af4f515066e4164a7caf61e53eac1dbd0491c15ef4b25186728aa8"
+    },
+    {
+      "id": "timber.water-bay",
+      "style": "timber-towered",
+      "kind": "water-gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "timber.water-bay.lod0",
+          "triangles": 1340,
+          "vertices": 742
+        },
+        {
+          "name": "lod1",
+          "node": "timber.water-bay.lod1",
+          "triangles": 764,
+          "vertices": 454
+        },
+        {
+          "name": "lod2",
+          "node": "timber.water-bay.lod2",
+          "triangles": 108,
+          "vertices": 72
+        }
+      ],
+      "material": "palisade-log",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "timber.water-bay.lod0-trim",
+            "triangles": 12,
+            "vertices": 8
+          },
+          {
+            "name": "lod1",
+            "node": "timber.water-bay.lod1-trim",
+            "triangles": 12,
+            "vertices": 8
+          },
+          {
+            "name": "lod2",
+            "node": "timber.water-bay.lod2-trim",
+            "triangles": 12,
+            "vertices": 8
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -3.254,
+          -4,
+          -1.95
+        ],
+        "max": [
+          3.263,
+          6.896,
+          1.378
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.25,
+            5.5,
+            0
+          ],
+          "curtainWidth": 2.7,
+          "walkHeight": 5.5
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.25,
+            5.5,
+            0
+          ],
+          "curtainWidth": 2.7,
+          "walkHeight": 5.5
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 5.6,
+          "clearHeight": 4.1
+        }
+      ],
+      "footprint": [
+        [
+          3.25,
+          -1.7
+        ],
+        [
+          3.25,
+          1.2
+        ],
+        [
+          -3.25,
+          1.2
+        ],
+        [
+          -3.25,
+          -1.7
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "timber-towered/timber.water-bay.glb",
+      "bytes": 66880,
+      "sha256": "774e94e5f63069e5f5af4ab4fb463d6df82f2f8a896890586a71c7d57c0661e9"
+    },
+    {
+      "id": "water-gate.boom",
+      "style": "water-gate",
+      "kind": "fixture",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "water-gate.boom.lod0",
+          "triangles": 300,
+          "vertices": 248
+        },
+        {
+          "name": "lod1",
+          "node": "water-gate.boom.lod1",
+          "triangles": 48,
+          "vertices": 30
+        },
+        {
+          "name": "lod2",
+          "node": "water-gate.boom.lod2",
+          "triangles": 12,
+          "vertices": 8
+        }
+      ],
+      "material": "palisade-log",
+      "bounds": {
+        "min": [
+          -2.785,
+          -0.4,
+          -0.46
+        ],
+        "max": [
+          2.785,
+          0.85,
+          0.46
+        ]
+      },
+      "sockets": [],
+      "footprint": [
+        [
+          2.5,
+          -0.35
+        ],
+        [
+          2.5,
+          0.35
+        ],
+        [
+          -2.5,
+          0.35
+        ],
+        [
+          -2.5,
+          -0.35
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "water-gate/water-gate.boom.glb",
+      "bytes": 16236,
+      "sha256": "eaad4b6a3fc8114ee07de9bfd769ed8b5c405ca9cef63788f7992f47eb4d6cbd"
+    },
+    {
+      "id": "water-gate.grate-narrow",
+      "style": "water-gate",
+      "kind": "fixture",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "water-gate.grate-narrow.lod0",
+          "triangles": 312,
+          "vertices": 320
+        },
+        {
+          "name": "lod1",
+          "node": "water-gate.grate-narrow.lod1",
+          "triangles": 240,
+          "vertices": 244
+        },
+        {
+          "name": "lod2",
+          "node": "water-gate.grate-narrow.lod2",
+          "triangles": 108,
+          "vertices": 72
+        }
+      ],
+      "material": "timber",
+      "bounds": {
+        "min": [
+          -2.357,
+          0,
+          -0.1
+        ],
+        "max": [
+          2.357,
+          5.6,
+          0.1
+        ]
+      },
+      "sockets": [],
+      "footprint": [
+        [
+          2.3499999999999996,
+          -0.1
+        ],
+        [
+          2.3499999999999996,
+          0.1
+        ],
+        [
+          -2.3499999999999996,
+          0.1
+        ],
+        [
+          -2.3499999999999996,
+          -0.1
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "water-gate/water-gate.grate-narrow.glb",
+      "bytes": 25972,
+      "sha256": "b52870751bbe3671c474ded0f55ce0b39b2e57dceaf58e513407143b1a4d2be2"
+    },
+    {
+      "id": "water-gate.grate-wide",
+      "style": "water-gate",
+      "kind": "fixture",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "water-gate.grate-wide.lod0",
+          "triangles": 376,
+          "vertices": 400
+        },
+        {
+          "name": "lod1",
+          "node": "water-gate.grate-wide.lod1",
+          "triangles": 272,
+          "vertices": 284
+        },
+        {
+          "name": "lod2",
+          "node": "water-gate.grate-wide.lod2",
+          "triangles": 120,
+          "vertices": 80
+        }
+      ],
+      "material": "timber",
+      "bounds": {
+        "min": [
+          -3.107,
+          0,
+          -0.1
+        ],
+        "max": [
+          3.107,
+          5.6,
+          0.1
+        ]
+      },
+      "sockets": [],
+      "footprint": [
+        [
+          3.0999999999999996,
+          -0.1
+        ],
+        [
+          3.0999999999999996,
+          0.1
+        ],
+        [
+          -3.0999999999999996,
+          0.1
+        ],
+        [
+          -3.0999999999999996,
+          -0.1
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "water-gate/water-gate.grate-wide.glb",
+      "bytes": 29728,
+      "sha256": "734f7b05de7ac09afbe552c57864c1fdf10c8c9240e1daea7e4ba36129596451"
+    },
+    {
+      "id": "water-gate.winch",
+      "style": "water-gate",
+      "kind": "fixture",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "water-gate.winch.lod0",
+          "triangles": 752,
+          "vertices": 432
+        },
+        {
+          "name": "lod1",
+          "node": "water-gate.winch.lod1",
+          "triangles": 224,
+          "vertices": 140
+        },
+        {
+          "name": "lod2",
+          "node": "water-gate.winch.lod2",
+          "triangles": 72,
+          "vertices": 48
+        }
+      ],
+      "material": "palisade-log",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "water-gate.winch.lod0-trim",
+            "triangles": 64,
+            "vertices": 42
+          },
+          {
+            "name": "lod1",
+            "node": "water-gate.winch.lod1-trim",
+            "triangles": 64,
+            "vertices": 42
+          },
+          {
+            "name": "lod2",
+            "node": "water-gate.winch.lod2-trim",
+            "triangles": 16,
+            "vertices": 10
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -2.45,
+          -0.101,
+          -1.95
+        ],
+        "max": [
+          2.45,
+          4.55,
+          1.95
+        ]
+      },
+      "sockets": [],
+      "footprint": [
+        [
+          2,
+          -1.5
+        ],
+        [
+          2,
+          1.5
+        ],
+        [
+          -2,
+          1.5
+        ],
+        [
+          -2,
+          -1.5
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Structurae · Pont des Trous, Tournai",
+          "url": "https://structurae.net/fr/ouvrages/pont-des-trous"
+        },
+        {
+          "title": "RTBF · Le Pont des Trous (sliding grilles)",
+          "url": "https://www.rtbf.be/article/le-pont-des-trous-a-tournai-l-origine-de-son-nom-n-est-pas-celle-que-vous-croyez-11761158"
+        },
+        {
+          "title": "Wikipedia · Koppelpoort, Amersfoort",
+          "url": "https://en.wikipedia.org/wiki/Koppelpoort"
+        },
+        {
+          "title": "Norwich City Walls Survey · Boom Towers",
+          "url": "https://www.norwich.gov.uk/site/custom_scripts/citywalls/36/report.php"
+        }
+      ],
+      "file": "water-gate/water-gate.winch.glb",
+      "bytes": 42040,
+      "sha256": "910587a09469a0adc0b1137243a19b685fb22e2056bf3a2ead4dcb65ec096bfe"
     }
   ]
 }
