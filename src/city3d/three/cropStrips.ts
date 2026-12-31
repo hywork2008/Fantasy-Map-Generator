@@ -75,9 +75,10 @@ function columnsOf(rings: readonly (readonly Point[])[], cos: number, sin: numbe
   return columns;
 }
 
-export function readStrips(furlongs: readonly CropFurlong[]): Strip[] {
+/** The strips, read bundle by bundle: a step each. */
+export function* readStrips(furlongs: readonly CropFurlong[]): Generator<void, Strip[]> {
   const strips: Strip[] = [];
-  furlongs.forEach((furlong, f) => {
+  for (const [f, furlong] of furlongs.entries()) {
     const cos = Math.cos(furlong.angle),
       sin = Math.sin(furlong.angle),
       bundle = furlong.strips
@@ -124,7 +125,8 @@ export function readStrips(furlongs: readonly CropFurlong[]): Strip[] {
         });
     }
     strips.push(...bundle);
-  });
+    yield;
+  }
   return strips;
 }
 

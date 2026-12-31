@@ -101,6 +101,9 @@ it("keeps the flat fields until its files are there, then hides them and asks fo
   load.resolve(assets);
   await load.promise;
   expect(redraw).toHaveBeenCalledTimes(1);
+  // They show until every field is laid.
+  expect(under.every(o => o.visible)).toBe(true);
+  settle(fields, at);
   expect(under.some(o => o.visible)).toBe(false);
   // A redraw of the scene brings new flat surfaces under the kept layer.
   const next = flat();
@@ -108,6 +111,33 @@ it("keeps the flat fields until its files are there, then hides them and asks fo
   expect(next.some(o => o.visible)).toBe(false);
   fields.dispose();
   expect(next.every(o => o.visible)).toBe(true);
+});
+
+it("lays the fields of a view one after another over several frames, and passes the turn on when one is closed", async () => {
+  // Every step takes a frame's whole budget.
+  let now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => (now += 10));
+  const turns = new Set<object>(),
+    strips = [
+      { id: "a", angle: 0, strips: [square(-20, 20)] },
+      { id: "b", angle: 0, strips: [square(30, 60)] }
+    ],
+    options = { tintOf: () => [1, 1, 1] as const, origin: [0, 0] as const, datum: 0, turns },
+    [first, second, third] = [0, 1, 2].map(() => createCropFields("fallow", strips, options)),
+    at = camera(0, 900, 0);
+  for (const fields of [first, second, third]) fields.update(at);
+  await Promise.resolve();
+  expect(first.update(at).pending).toBe(true);
+  expect(second.update(at).pending).toBe(true);
+  expect([first.drawn, second.drawn, second.group.children.length]).toEqual([false, false, 0]);
+  settle(first, at);
+  expect(first.drawn).toBe(true);
+  second.dispose();
+  settle(third, at);
+  expect(third.drawn).toBe(true);
+  expect(turns.size).toBe(0);
+  first.dispose();
+  third.dispose();
 });
 
 it("keeps the flat fields when the files cannot be loaded, and does not ask for them in every frame", async () => {
@@ -190,7 +220,10 @@ it("lays soil under a crop only while the camera is near it, and lets go of it",
   fields.update(camera(0, 1.7, 0));
   load.resolve(assets);
   await load.promise;
-  await vi.waitFor(() => expect(ground.users).toBe(1));
+  settle(fields, camera(0, 1.7, 0));
+  await Promise.resolve();
+  settle(fields, camera(0, 1.7, 0));
+  expect(ground.users).toBe(1);
   const floor = () => fields.group.children.filter(child => child.name === "wheat-floor");
   settle(fields, camera(0, 1.7, 0));
   expect(floor().map(mesh => mesh.visible)).toEqual([true]);
@@ -211,8 +244,9 @@ it("draws the fallow and the headlands' grass in place of their flat surfaces, a
   headland.cover([flatArable]);
   for (const fields of [fallow, headland]) fields.update(camera(0, 1.7, 0));
   expect(flatArable.visible).toBe(true);
-  await vi.waitFor(() => expect(ground.users).toBe(2));
+  await Promise.resolve();
   for (const fields of [fallow, headland]) settle(fields, camera(0, 1.7, 0));
+  expect(ground.users).toBe(2);
   const names = (fields: typeof fallow) => new Set(fields.group.children.map(child => child.name));
   expect(names(fallow)).toEqual(new Set(["fallow-soil", "fallow-stand", "fallow-weeds", "fallow-weedmodels"]));
   // No bare strip's worth of models: the headland begins 20 m from the camera.
