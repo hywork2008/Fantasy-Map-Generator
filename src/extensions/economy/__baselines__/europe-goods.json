@@ -2645,7 +2645,7 @@
         "humus"
       ],
       "maximumLandShare": 0.05,
-      "areaHectaresPerPerson": 0.0001,
+      "areaHectaresPerPerson": 0.00003,
       "laborDaysPerHectare": 80,
       "yieldLotsPerHectarePerMonth": 0.8333333333333334,
       "calendar": {

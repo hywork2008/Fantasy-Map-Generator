@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。
 
 ## 1. 調べ方と前提
 
@@ -47,7 +47,12 @@
 
 - [x] **T16. 火山灰の上限が、使う所を縮めていないか**: 縮めていた。備えを3か月分から12か月分にし、ローマン・コンクリートの3年目の生産は上限なしの時の −22〜−25% から −4〜−15% に戻った（2026-12-28、[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md) §4.1）。
   - 残り: `world-2103` の −15% の原因。4年目以降に出荷が落ち着くか。気になる時に、コンクリートの工房の需要を足して数える案を試す。
-- [ ] **T17. 大青の畑が広すぎないか**: 農家が作った分の98%以上が売れ残る。`woadHectaresPerThousandPeople`（新しい地図での既定0.1）を、染めに使う量に合わせて出し直す。毛の布があまり織られていないこと（T7）が元の原因かもしれないので、T7 の後に行う。T7 の後、大青の使用は27〜120 → 805〜997袋に増え、値段は値の1.8〜2.6倍に上がった。この数で出し直す。T23 の後、使用は522〜684袋に減ったので、T27 が決まってから出す。
+- [x] **T17. 大青の畑が広すぎないか**: 農家が作った分の98%以上が売れ残る。`woadHectaresPerThousandPeople`（新しい地図での既定0.1）を、染めに使う量に合わせて出し直す。毛の布があまり織られていないこと（T7）が元の原因かもしれないので、T7 の後に行う。T7 の後、大青の使用は27〜120 → 805〜997袋に増え、値段は値の1.8〜2.6倍に上がった。この数で出し直す。T23 の後、使用は522〜684袋に減ったので、T27 が決まってから出す。
+  - 調べた結果（2026-12-31、[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）: 畑は使用の約8〜12倍あった。値段も値の約2倍に上がったままで、下げる処理が無かった（T4・T5 と同じ形）。
+  - 直し: 値段と買い取りを1年分の要る量と在庫で決め、畑を0.1 → 0.03にした（日本の藍にも効く）。3年目の値段は値の2.0〜2.2 → 1.1〜1.2倍、使用は+7〜+44%、収穫は使用の2.1〜2.8倍になった。校正の行の判定は変わらない。
+  - 残り: T28・T29。
+- [ ] **T28. 藍（`Indigo`）の値段**: T17 の後も、在庫が1年分あるのに値の1.9〜2.2倍のまま。使われるたびに1%上がる分が、毎月の値付けを上回っているのかを確かめる。大青は同じ決まりで1.1〜1.2倍に収まっている。
+- [ ] **T29. 茜（`Madder`）の畑**: 収穫は年80〜869、使用は0〜9袋。広さは設定に無い（`DYE_CROP_PROFILES` の値）。畑を減らすか、赤い布の染めに使われるようにするかを決める。
 - [ ] **T18. 堤と堰の材料の不足**: `world-2101` で57か所のうち32〜33か所が不足のまま。在庫の上限の前からある。石と木材のどちらが足りないか、市場に無いのか払えないのかを分ける。
 
 ### 優先度 高: 毎年大きく増える品

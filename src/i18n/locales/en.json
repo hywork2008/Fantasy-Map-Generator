@@ -2967,7 +2967,7 @@
     "closedWoolHerdFactorMin": "Closed market sheep factor floor",
     "closedWoolHerdFactorMinTip": "The lowest factor on a closed market's sheep target: the sheep kept for meat, milk and dung however little wool is wanted. Markets with a port keep 0.5.",
     "woadHectaresPerThousandPeople": "Woad fields (ha per thousand people)",
-    "woadHectaresPerThousandPeopleTip": "Hectares of woad per thousand people where woad grows. A hectare gives about 10 bags (60 kg) a year. What the map lacks comes in as return goods (England c.1300 imported most of its woad from Picardy and Toulouse).",
+    "woadHectaresPerThousandPeopleTip": "Hectares of woad (indigo in Japan) per thousand people where it grows. A hectare gives about 10 bags (60 kg) a year. The default 0.03 covers nearly all the dyers use in each market; more only leaves the farms with unsold woad. What the map lacks comes in as return goods (England c.1300 imported most of its woad from Picardy and Toulouse).",
     "livestockEraScaling": "Livestock era & tech scaling",
     "livestockEraScalingTip": "Controls how livestock weights, carcass yields, tallow share and pasture yields scale with era and technology. Hybrid: uses the starting era as a floor and advances smoothly with four-course rotation, selective breeding and real market fertilizer stocks (footwear and candle demand follow the era floor only). Fixed: keeps the baseline values below unchanged.",
     "livestockEraScaling_hybrid": "Hybrid (era + tech)",

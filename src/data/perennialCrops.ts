@@ -135,8 +135,8 @@ export const DYE_CROP_PROFILES = {
     precipitation: { min: 4, idealMin: 6, idealMax: 10, max: 16 },
     soils: ["loam", "alluvial", "clay", "humus"],
     maximumLandShare: 0.05,
-    // The woadHectaresPerThousandPeople setting (default 0.1 ha) sets the area; this is its default.
-    areaHectaresPerPerson: 0.0001,
+    // The woadHectaresPerThousandPeople setting (default 0.03 ha) sets the area; this is its default.
+    areaHectaresPerPerson: 0.00003,
     laborDaysPerHectare: 80,
     // About 0.6 t of couched woad a hectare a year: 10 bags of 60 kg.
     yieldLotsPerHectarePerMonth: 10 / 12,

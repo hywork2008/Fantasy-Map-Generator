@@ -20,7 +20,7 @@ const CLOTH_USE_MONTHS = 12;
  * - Wool Cloth, Undyed Wool Cloth: the same floor, the cloth of every wardrobe in wool, kept its three months on the
  *   shelves while the tailors used next to none (docs/analytics/wool-cloth-stock-20261229.md). Their least use is
  *   Linen's bale of 200 kg, in lots of 4 t.
- * - Timber, Woad, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
+ * - Timber, Volcanic Ash: nothing looked at the stock (docs/plan/overstock-investigation-tasks.md §2). A levee
  *   takes three beams at once and a dam two, hence Timber's larger least use.
  * - Honey: over its value the market bought every lot, and the towns pay for a fraction of what they would eat
  *   (docs/plan/wine-buyers.md §8).
@@ -33,7 +33,6 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; read
   ["Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Undyed Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
-  ["Woad", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
   ["Volcanic Ash", { leastUse: 1, months: 12 }]
 ]);
@@ -46,9 +45,10 @@ const HARVEST_YEAR_MONTHS = 12;
  * (docs/analytics/field-crop-stock-20261228.md). Every lot the presses drew raised their price and nothing brought it
  * down, so olives stood at three times their value on ten years of stock, and the markets bought all or nearly none of
  * the crop as the price level sat under or over 1. They are priced and bought in against a year of their need.
- * Indigo, Japan's woad, stood at the ceiling on thirty years of the dyers' use (docs/analytics/indigo-stock-20261229.md).
+ * Indigo, Japan's woad, stood at the ceiling on thirty years of the dyers' use (docs/analytics/indigo-stock-20261229.md),
+ * and woad at twice its value on some months of theirs, with a crop seven times their use (docs/analytics/woad-fields-20261231.md).
  */
-const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Indigo", "Olives", "Chestnuts", "Dates"]);
+const HARVEST_YEAR_GOODS: ReadonlySet<string> = new Set(["Madder", "Woad", "Indigo", "Olives", "Chestnuts", "Dates"]);
 
 /**
  * Goods whose use is counted for a rule of their own: the drinks pressed in the cells (getFoodProcessingProductionHeadroom)

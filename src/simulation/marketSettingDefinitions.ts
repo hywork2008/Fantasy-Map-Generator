@@ -908,10 +908,11 @@ export const MARKET_SETTING_DEFINITIONS = {
   /** The lowest herd factor of a closed market (an open market keeps 0.5): the sheep kept for meat, milk and dung. */
   closedWoolHerdFactorMin: number(0.3, 0.05, 0.5, 0.05),
   /**
-   * Hectares of woad per thousand people where woad grows (docs/plan/dyes-lead-pewter-1300.md §9). 0.1
-   * gives about the dyers' use at 4 sheep a rural person on the Britain maps; England imported most of its woad.
+   * Hectares of woad (Indigo in Japan) per thousand people where it grows (docs/plan/dyes-lead-pewter-1300.md §9).
+   * Markets do not trade it, so the area is the least that covers nearly all the dyers use in each market of four
+   * European maps, not their mean (docs/analytics/woad-fields-20261231.md).
    */
-  woadHectaresPerThousandPeople: number(0.1, 0, 1, 0.01),
+  woadHectaresPerThousandPeople: number(0.03, 0, 1, 0.01),
   /** Hybrid era-floor + technology progression scaling for livestock body size, yields and pasture, or fixed baseline settings. */
   livestockEraScaling: mode(LIVESTOCK_ERA_SCALING_MODES, "hybrid"),
   /** Starting era floor for hybrid livestock scaling: map HistoricalPeriod or an explicit raised tier floor. */

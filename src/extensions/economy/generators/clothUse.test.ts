@@ -59,17 +59,17 @@ describe("clothUse", () => {
     expect(getStockRoom(market([6], 500), { i: 1, name: "Ramie Cloth" }, 0)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("bounds woad, timber and volcanic ash by their use, what other markets take of them included", () => {
-    const WOAD = { i: 1, name: "Woad" };
-    expect(isCountedUse("Woad", flow({ category: "exportDeparture" }))).toBe(true);
-    expect(isCountedUse("Woad", flow({ category: "navyExport" }))).toBe(false);
+  it("bounds honey, timber and volcanic ash by their use, what other markets take of them included", () => {
+    const HONEY = { i: 1, name: "Honey" };
+    expect(isCountedUse("Honey", flow({ category: "exportDeparture" }))).toBe(true);
+    expect(isCountedUse("Honey", flow({ category: "navyExport" }))).toBe(false);
     expect(isCountedUse("Barilla", flow({}))).toBe(false);
     const market = { i: 1, goods: { 1: { stock: 4 } } } as unknown as Market;
-    closeStockLimitedUse(market, [WOAD, { i: 2, name: "Barilla" }]);
-    expect(getStockRoom(market, WOAD, 0)).toBe(Number.POSITIVE_INFINITY);
+    closeStockLimitedUse(market, [HONEY, { i: 2, name: "Barilla" }]);
+    expect(getStockRoom(market, HONEY, 0)).toBe(Number.POSITIVE_INFINITY);
     recordClothUse(market, flow({}));
-    closeStockLimitedUse(market, [WOAD, { i: 2, name: "Barilla" }]);
-    expect(getStockRoom(market, WOAD, 0)).toBe(14);
+    closeStockLimitedUse(market, [HONEY, { i: 2, name: "Barilla" }]);
+    expect(getStockRoom(market, HONEY, 0)).toBe(14);
     expect(market.clothUse?.[2]).toBeUndefined();
     expect(getStockRoom({ ...market, clothUse: { 1: { month: 0, past: [0] } } }, { i: 1, name: "Timber" }, 0)).toBe(8);
   });
@@ -82,7 +82,7 @@ describe("clothUse", () => {
         rawGoodDemand: { 1: demand },
         clothUse: { 1: { month: 0, past } }
       }) as unknown as Market;
-    for (const name of ["Madder", "Indigo", "Olives", "Chestnuts", "Dates"]) {
+    for (const name of ["Madder", "Woad", "Indigo", "Olives", "Chestnuts", "Dates"]) {
       expect(getHarvestYearRoom(market([6, 2], 5, 1), { i: 1, name })).toBe(43);
       expect(getHarvestYearRoom(market([], 0, 3), { i: 1, name })).toBe(36);
       expect(getHarvestYearRoom(market([0], 700, 0), { i: 1, name })).toBe(0);
