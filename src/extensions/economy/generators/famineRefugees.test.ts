@@ -5,8 +5,9 @@ import { clearEconomyContext, initEconomyContext, setMarketCellColumn } from "@/
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { DAYS_PER_YEAR, getBurgDailyNeed } from "./burgFoodNeed";
 import { clearBurgHinterlands } from "./burgHinterlands";
-import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
+import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { dismissFamineRefugees, openFamineRefugees } from "./famineRefugees";
 import type { Market } from "./marketTypes";
 
@@ -77,7 +78,7 @@ describe("famine refugees", () => {
     creditHouseholdWealth(1, 1_000_000, "test");
     month(true);
     const [before, purse] = [refugeePeople(), getHouseholdWealth(1)];
-    setRuralPoorBodyReserve(Float32Array.of(1, 1));
+    setMarketSettings({ hungerFlightRate: 0 });
     const { drawn, paid } = month(true);
     expect(drawn).toBeGreaterThan(0);
     expect(paid).toBeCloseTo(drawn * 2, 1);
@@ -86,6 +87,14 @@ describe("famine refugees", () => {
     month(false);
     expect(refugeePeople()).toBe(0);
     expect(cellPeople()).toBeCloseTo(20 - before * 0.1, 5);
+  });
+
+  it("sends them home once the poor of their village eat again, dear as the grain still is", () => {
+    month(true);
+    setRuralPoorBodyReserve(Float32Array.of(1, 0));
+    month(true);
+    expect(refugeePeople()).toBe(0);
+    expect(cellPeople()).toBeCloseTo(20, 5);
   });
 
   it("notes on the town how crowded it is with them, until they go", () => {
@@ -97,9 +106,16 @@ describe("famine refugees", () => {
     expect(town.refugeeCrowding).toBeUndefined();
   });
 
-  it("gives no more than a poor town can pay for", () => {
+  it("gives nothing out of what the town needs for its own next month", () => {
+    worldContext.pack.burgs[1]!.population = 10;
     month(true);
-    expect(month(true)).toEqual({ drawn: 0, paid: 0 });
+    const price = 2;
+    const ownFood = getBurgDailyNeed(worldContext.pack.burgs[1]!, 1000, 1) * (DAYS_PER_YEAR / 12) * price;
+    debitHouseholdWealth(1, getHouseholdWealth(1), "test");
+    creditHouseholdWealth(1, ownFood, "test");
+    expect(month(true).paid).toBeLessThan(0.02);
+    creditHouseholdWealth(1, 1, "test");
+    expect(month(true).paid).toBeCloseTo(1, 1);
   });
 
   it("sends them home when their town or the economy is gone", () => {

@@ -2,8 +2,8 @@
  * The hungry who leave the countryside to beg in the towns (docs/plan/famine-mortality-japan.md §7). Not the flight of
  * aggrieved adults to new work, once a year (famineFlight.ts): these are whole families of the poor whose reserve is
  * spent. They go to the town nearest to them in their State, live on the gruel its households buy for them, and die
- * there at `refugeeDeathRate`, most of them of the sickness of the crowded shelters. The living go home once the staple
- * is no longer dear. They belong to neither town nor countryside meanwhile, and take no work in the town.
+ * there at `refugeeDeathRate`, most of them of the sickness of the crowded shelters. The living go home once the poor of
+ * their village eat again or the staple is no longer dear. They belong to neither town nor countryside meanwhile, and take no work in the town.
  */
 import { getRuralPoorBodyReserve } from "@/extensions/economy/context/agriculture";
 import { getFamineRefugees, setFamineRefugees } from "@/extensions/economy/context/population";
@@ -14,6 +14,7 @@ import { processFuneralDeaths } from "@/generators/funeralRites";
 import { getGrainRation } from "@/generators/grainRation";
 import { HUNGER_RESERVE_FLOOR } from "@/generators/hungerDeaths";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { DAYS_PER_YEAR, getBurgDailyNeed } from "./burgFoodNeed";
 import { getHinterlandBurg } from "./burgHinterlands";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import type { FamineRefugees } from "./famineRefugeesTypes";
@@ -91,8 +92,8 @@ function writeCrowding(before: Iterable<FamineRefugees>, now: Iterable<FamineRef
 
 /** Opens a month's settlement of all refugees; `close` stores them. */
 export function openFamineRefugees(): RefugeeMonth {
-  const { pack, populationRate = 1000 } = getWorldContext();
-  const { hungerFlightRate, refugeeDeathRate, refugeeMealShare } = getMarketSettings();
+  const { pack, populationRate = 1000, urbanization = 1 } = getWorldContext();
+  const { hungerFlightRate, refugeeDeathRate, refugeeMealShare, refugeeAlmsKeepMonths } = getMarketSettings();
   const before = getFamineRefugees();
   const groups = new Map<number, FamineRefugees>();
   const report = (group: FamineRefugees, event: FamineRefugeeEvent["event"]) =>
@@ -113,7 +114,10 @@ export function openFamineRefugees(): RefugeeMonth {
     if (!marketOfTown(group.burgId)) goHome(group);
   }
 
-  /** The households of each town buy its refugees gruel, as far as the granary and their purse go. */
+  /**
+   * The households of each town buy its refugees gruel, as far as the granary goes and what is left of their purse beyond
+   * `refugeeAlmsKeepMonths` of their own food: alms never starve the givers (docs/plan/settled-questions.md).
+   */
   const feed = (market: Market, price: number, draw: (units: number) => number): number => {
     const needByTown = new Map<number, number>();
     const need = (getRuralNeedLots(getGrainRation()) / 12) * populationRate * refugeeMealShare;
@@ -122,7 +126,9 @@ export function openFamineRefugees(): RefugeeMonth {
         needByTown.set(group.burgId, (needByTown.get(group.burgId) ?? 0) + countOf(group) * need);
     let paid = 0;
     for (const [burgId, units] of needByTown) {
-      const given = draw(price > 0 ? Math.min(units, getHouseholdWealth(burgId) / price) : units);
+      const ownFood = getBurgDailyNeed(pack.burgs[burgId], populationRate, urbanization) * (DAYS_PER_YEAR / 12);
+      const spare = price > 0 ? getHouseholdWealth(burgId) / price - ownFood * refugeeAlmsKeepMonths : units;
+      const given = draw(Math.max(0, Math.min(units, spare)));
       paid += debitHouseholdWealth(burgId, rn(given * price, 2), "food.refugees");
     }
     return paid;
@@ -168,10 +174,10 @@ export function openFamineRefugees(): RefugeeMonth {
 
   return {
     settle(market, price, dearth, draw) {
-      if (!dearth) {
-        for (const group of [...groups.values()]) if (marketOfTown(group.burgId) === market.i) goHome(group);
-        return 0;
-      }
+      const reserves = getRuralPoorBodyReserve();
+      for (const group of [...groups.values()])
+        if (marketOfTown(group.burgId) === market.i && (!dearth || reserves[group.originCell] >= 0)) goHome(group);
+      if (!dearth) return 0;
       const paid = groups.size ? feed(market, price, draw) : 0;
       if (groups.size) bury(market);
       if (hungerFlightRate > 0) sendOut(market);

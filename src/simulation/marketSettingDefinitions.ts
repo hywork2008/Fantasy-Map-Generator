@@ -514,9 +514,10 @@ export const MARKET_SETTING_DEFINITIONS = {
   /**
    * Share of the people a year who die at the deepest hunger, five months without food after their reserve was spent; less
    * in proportion to a shorter hunger past `hungerDeathStartMonths` (hungerDeaths.ts). It covers the illness hunger
-   * brings. Set by the great famine of 1315-17 (docs/plan/great-famine-mortality.md §4.4).
+   * brings at home; refugees and those they infect are counted apart. Set by the great famine of 1315-17
+   * (docs/plan/great-famine-mortality.md §4.4, §11.1).
    */
-  hungerDeathRate: number(0.65, 0, 5, 0.05),
+  hungerDeathRate: number(0.6, 0, 5, 0.05),
   /** Months without food after the reserve is spent before anyone dies of hunger. Set so that one harvest of 70% adds 3.5-14% to a year's deaths (great-famine-mortality.md §4.4). */
   hungerDeathStartMonths: number(2.5, 0, 5, 0.25),
   /** Share of a cell's families with too little land to feed them: about half around 1300 (Titow 1969, great-famine-mortality.md §4.2). */
@@ -534,9 +535,10 @@ export const MARKET_SETTING_DEFINITIONS = {
   townPoorBoughtShare: number(0.6, 0, 1, 0.05),
   /**
    * Share of the land-poor who leave for a town in a year at the deepest hunger, less in proportion to a shorter one, in a
-   * dearth. 0: nobody does, as Europe was calibrated (docs/plan/famine-mortality-japan.md §7).
+   * dearth. Model value for 20,000 or more of some 190,000 who left Hirosaki's lands in 1783-84; the country people who
+   * begged at Europe's towns in 1316 were not counted (docs/plan/famine-mortality-japan.md §7, great-famine-mortality.md §11.1).
    */
-  hungerFlightRate: number(0, 0, 2, 0.05),
+  hungerFlightRate: number(0.2, 0, 2, 0.05),
   /**
    * Share of them who die there in a year. Between Kyoto's shelter of 1837-38, where 974 of some 1,480 died in fifteen
    * months, and Kaga's of the 1690s, where 10-25% did (famine-mortality-japan.md §7).
@@ -544,6 +546,8 @@ export const MARKET_SETTING_DEFINITIONS = {
   refugeeDeathRate: number(0.5, 0, 5, 0.05),
   /** Share of a country person's staple that the town's households buy for each of them: two bowls of gruel a day. Model value. */
   refugeeMealShare: number(0.5, 0, 1, 0.05),
+  /** Months of their own food the town's households keep back before they give to refugees. Model value. */
+  refugeeAlmsKeepMonths: number(1, 0, 12, 0.5),
   /**
    * Share of the townspeople who die in a year of the sickness that refugees as many as they bring, less in proportion to
    * fewer; up to `weaknessDeathMultiple` times as many of the hungry. Model value: famines spread fevers with the people
