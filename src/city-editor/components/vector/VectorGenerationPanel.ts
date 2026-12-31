@@ -54,7 +54,7 @@ import {
   type VectorGenerationTask,
   type VectorGenerationTimings
 } from "@/city-editor/services/vectorGenerationWorkerClient";
-import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import { PLOT_FABRICS, type PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
@@ -454,16 +454,7 @@ export function createVectorGenerationPanel(
   // they are developed, so Generate city shows their state.
   const plotFabric = document.createElement("select");
   plotFabric.dataset.generationField = "plotFabric";
-  for (const value of [
-    "compact",
-    "compact-medium",
-    "compact-v2",
-    "compact-medium-v2",
-    "subdivided",
-    "burgage",
-    "burgage-dense",
-    "burgage-village"
-  ] as const) {
+  for (const value of PLOT_FABRICS) {
     const option = document.createElement("option");
     option.value = value;
     option.textContent = text(`plotFabricOptions.${value}`);

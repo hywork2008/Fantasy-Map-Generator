@@ -11,15 +11,17 @@ import type { Point } from "@/city-editor/types/geometry";
  * (docs/plan/ce-meshless-compact-block-improvements.md). `burgage-village` lays an unwalled village of tofts along
  * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md).
  */
-export type PlotFabric =
-  | "compact"
-  | "compact-medium"
-  | "compact-v2"
-  | "compact-medium-v2"
-  | "subdivided"
-  | "burgage"
-  | "burgage-dense"
-  | "burgage-village";
+export const PLOT_FABRICS = [
+  "compact",
+  "compact-medium",
+  "compact-v2",
+  "compact-medium-v2",
+  "subdivided",
+  "burgage",
+  "burgage-dense",
+  "burgage-village"
+] as const;
+export type PlotFabric = (typeof PLOT_FABRICS)[number];
 
 /** Plot types of the burgage plot fabric (plan §2.3). */
 export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire";

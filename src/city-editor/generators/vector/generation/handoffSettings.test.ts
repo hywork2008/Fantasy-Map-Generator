@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
-import { vectorHandoffSettings, vectorStandaloneSettings } from "./handoffSettings";
+import {
+  VECTOR_STANDALONE_DEFAULTS,
+  vectorHandoffSettings,
+  vectorStandaloneDefaults,
+  vectorStandaloneSettings
+} from "./handoffSettings";
 
 const burg = (group: string, population: number, walls: boolean) =>
   ({ burg: { group, population, walls } }) as unknown as BurgSiteDescriptor;
@@ -44,21 +49,55 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
 });
 
 describe("the settings a standalone city opens the meshless editor with", () => {
-  it("takes compact medium blocks v2, the late medieval period, a citadel, an organic wall, fort group and 800 population", () => {
+  it("takes the defaults it is given, and leaves the settings it was given alone", () => {
     const settings = defaultGenerationSettings(),
-      opened = vectorStandaloneSettings(settings);
+      opened = vectorStandaloneSettings(settings, undefined, {
+        plotFabric: "burgage",
+        historicalPeriod: "highMedieval",
+        wallShape: "square",
+        settlementGroup: "town",
+        targetPopulation: 3210,
+        citadel: true
+      });
     expect(opened).toMatchObject({
-      plotFabric: "compact-medium-v2",
-      historicalPeriod: "lateMedieval",
-      wallShape: "organic",
-      settlementGroup: "fort",
-      population: { targetPopulation: 800 }
+      plotFabric: "burgage",
+      historicalPeriod: "highMedieval",
+      wallShape: "square",
+      settlementGroup: "town",
+      population: { targetPopulation: 3210 }
     });
     expect(opened.config?.features.citadel).toBe(true);
-    // The other features are kept, and the settings it was given are left alone.
     expect(opened.config?.features.walls).toBe(settings.config.features.walls);
     expect(settings.config.features.citadel).toBe(false);
     expect(settings.population).toBeUndefined();
+  });
+
+  it("reads the defaults from the env variables, and keeps the code's for unset and unusable values", () => {
+    expect(
+      vectorStandaloneDefaults({
+        VITE_CE_PLOT_FABRIC: "burgage-dense",
+        VITE_CE_HISTORICAL_PERIOD: "earlyMedieval",
+        VITE_CE_WALL_SHAPE: "auto",
+        VITE_CE_SETTLEMENT_GROUP: "fort",
+        VITE_CE_POPULATION: "812",
+        VITE_CE_CITADEL: "false"
+      })
+    ).toEqual({
+      plotFabric: "burgage-dense",
+      historicalPeriod: "earlyMedieval",
+      wallShape: "auto",
+      settlementGroup: "fort",
+      targetPopulation: 812,
+      citadel: false
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(vectorStandaloneDefaults({ VITE_CE_WALL_SHAPE: "" })).toEqual(VECTOR_STANDALONE_DEFAULTS);
+    expect(warn).not.toHaveBeenCalled();
+    expect(
+      vectorStandaloneDefaults({ VITE_CE_SETTLEMENT_GROUP: "castle", VITE_CE_POPULATION: "0", VITE_CE_CITADEL: "yes" })
+    ).toEqual(VECTOR_STANDALONE_DEFAULTS);
+    expect(warn).toHaveBeenCalledTimes(3);
+    warn.mockRestore();
   });
 
   it("keeps the meshless settings the user had before switching to the mesh editor and back", () => {

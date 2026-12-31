@@ -1,8 +1,17 @@
-import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
-import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import {
+  DEFAULT_CITY_POPULATION,
+  defaultPopulationSettings,
+  MAX_CITY_POPULATION
+} from "@/city-editor/generators/populationPlan";
+import { PLOT_FABRICS, type PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
-import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { GenerationSettings, WallShapeChoice } from "@/city-editor/types/generation";
+import type { SettlementGroup } from "@/city-editor/types/generationSettings";
+import { type EnvValues, envChoice, envFlag, envInteger, pageEnv } from "@/city-editor/utils/envDefaults";
+import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
+import { SETTLEMENT_GROUPS } from "./settlementGroup";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
+import { VECTOR_WALL_SHAPES } from "./wallShape";
 
 /** FMG burg groups opened as towns: compact plots on medium blocks. */
 const TOWN_GROUPS = new Set(["capital", "city", "town", "mining_town"]);
@@ -62,30 +71,62 @@ export function vectorGroupPlotFabric(
     : undefined;
 }
 
+export interface VectorStandaloneDefaults {
+  plotFabric: PlotFabric;
+  historicalPeriod: HistoricalPeriod;
+  wallShape: WallShapeChoice;
+  settlementGroup: SettlementGroup;
+  targetPopulation: number;
+  citadel: boolean;
+}
+
+/** The defaults of a standalone meshless city without env variables. */
+export const VECTOR_STANDALONE_DEFAULTS: Readonly<VectorStandaloneDefaults> = {
+  plotFabric: "compact-medium-v2",
+  historicalPeriod: "lateMedieval",
+  wallShape: "organic",
+  settlementGroup: "city",
+  targetPopulation: DEFAULT_CITY_POPULATION,
+  citadel: true
+};
+
+/** `VECTOR_STANDALONE_DEFAULTS` with the values of the `VITE_CE_*` variables that are set (`.env.sample`). */
+export function vectorStandaloneDefaults(env: EnvValues = pageEnv()): VectorStandaloneDefaults {
+  const base = VECTOR_STANDALONE_DEFAULTS;
+  return {
+    plotFabric: envChoice(env, "VITE_CE_PLOT_FABRIC", PLOT_FABRICS, base.plotFabric),
+    historicalPeriod: envChoice(env, "VITE_CE_HISTORICAL_PERIOD", HISTORICAL_PERIODS, base.historicalPeriod),
+    wallShape: envChoice<WallShapeChoice>(env, "VITE_CE_WALL_SHAPE", ["auto", ...VECTOR_WALL_SHAPES], base.wallShape),
+    settlementGroup: envChoice(env, "VITE_CE_SETTLEMENT_GROUP", SETTLEMENT_GROUPS, base.settlementGroup),
+    targetPopulation: envInteger(env, "VITE_CE_POPULATION", 1, MAX_CITY_POPULATION, base.targetPopulation),
+    citadel: envFlag(env, "VITE_CE_CITADEL", base.citadel)
+  };
+}
+
 /**
- * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with:
- * compact plots on medium blocks v2, the late medieval period, a citadel, an organic town wall,
- * the `fort` settlement group, and a target population of 800.
+ * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with
+ * (`vectorStandaloneDefaults`).
  * `previous`: the meshless settings of the same city before a switch to the mesh editor, whose values are kept.
  */
 export function vectorStandaloneSettings(
   settings: GenerationSettings,
-  previous?: GenerationSettings
+  previous?: GenerationSettings,
+  defaults: VectorStandaloneDefaults = vectorStandaloneDefaults()
 ): Pick<
   GenerationSettings,
   "plotFabric" | "historicalPeriod" | "wallShape" | "settlementGroup" | "population" | "config"
 > {
-  const citadel = previous ? previous.config.features.citadel : true;
+  const citadel = previous ? previous.config.features.citadel : defaults.citadel;
   return {
-    plotFabric: previous ? previous.plotFabric : "compact-medium-v2",
-    historicalPeriod: previous ? previous.historicalPeriod : "lateMedieval",
-    wallShape: previous ? previous.wallShape : "organic",
-    settlementGroup: previous ? previous.settlementGroup : "fort",
+    plotFabric: previous ? previous.plotFabric : defaults.plotFabric,
+    historicalPeriod: previous ? previous.historicalPeriod : defaults.historicalPeriod,
+    wallShape: previous ? previous.wallShape : defaults.wallShape,
+    settlementGroup: previous ? previous.settlementGroup : defaults.settlementGroup,
     population: previous
       ? previous.population
         ? { ...previous.population }
         : undefined
-      : { ...(settings.population ?? defaultPopulationSettings(800)), targetPopulation: 800 },
+      : { ...(settings.population ?? defaultPopulationSettings()), targetPopulation: defaults.targetPopulation },
     config: { ...settings.config, features: { ...settings.config.features, citadel } }
   };
 }
