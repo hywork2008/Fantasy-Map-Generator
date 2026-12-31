@@ -70,7 +70,12 @@ export interface TownServiceWork {
   laundry: number;
   barbering: number;
   waterCarrying: number;
+  /** Carrying the grain and the fuel. */
   portage: number;
+  /** Carrying the trade goods and the building materials. */
+  freight: number;
+  /** Selling wine, cider, perry and mead. */
+  drinkSelling: number;
   total: number;
 }
 
@@ -92,13 +97,18 @@ export function getFuelKgPerResidentMonth(ledger: HeatingLedger | undefined): nu
  *   `laundryLaborDaysPerPiece`;
  * - barbering: the adults' bleedings and shaves × `barberLaborDaysPerVisit`;
  * - water carrying: `waterCarriedLitersPerPersonDay` × `waterCarryingLaborDaysPer1000L`;
- * - portage: the grain the town ate (`diet`) and the fuel it burned × `portageLaborDaysPerTonne`.
+ * - portage: the grain the town ate (`diet`) and the fuel it burned × `portageLaborDaysPerTonne`;
+ * - freight: the town's part of its market's trade goods and building materials × the same;
+ * - drink selling: its part of the wine, cider, perry and mead drunk × `aleSellingLaborDaysPer1000L`, as the ale.
  */
 export function getTownServiceWorkPoints(args: {
   populationPoints: number;
   populationRate: number;
   diet?: TownDietForms;
   fuelKgPerPersonMonth?: number;
+  /** Trade goods and building materials of a month, kilograms (townHaulageLedger.ts). */
+  freightKg?: number;
+  drinkLiters?: number;
 }): TownServiceWork {
   const settings = getMarketSettings();
   const rate = args.populationRate;
@@ -119,5 +129,11 @@ export function getTownServiceWorkPoints(args: {
   const fuelKg = people * Math.max(0, args.fuelKgPerPersonMonth ?? 0);
   const portage = laborPointsForPersonDays(((grainKg + fuelKg) / 1000) * settings.portageLaborDaysPerTonne, rate);
 
-  return { laundry, barbering, waterCarrying, portage, total: laundry + barbering + waterCarrying + portage };
+  const freightTonnes = Math.max(0, args.freightKg ?? 0) / 1000;
+  const freight = laborPointsForPersonDays(freightTonnes * settings.portageLaborDaysPerTonne, rate);
+  const soldDrink = Math.max(0, args.drinkLiters ?? 0) / 1000;
+  const drinkSelling = laborPointsForPersonDays(soldDrink * settings.aleSellingLaborDaysPer1000L, rate);
+
+  const total = laundry + barbering + waterCarrying + portage + freight + drinkSelling;
+  return { laundry, barbering, waterCarrying, portage, freight, drinkSelling, total };
 }

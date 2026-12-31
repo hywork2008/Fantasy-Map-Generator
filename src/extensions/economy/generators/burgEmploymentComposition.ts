@@ -18,6 +18,7 @@ import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "./basi
 import { getHousingBacklog, getRequiredDwellings, normalizeConstructionOperation } from "./constructionEmployment";
 import { countNamedSeats } from "./constructionHire";
 import { type BasicWorkersBreakdown, getBasicWorkersBreakdownByBurg } from "./craftWorkforce";
+import { getMeanTownHaulage } from "./townHaulageLedger";
 import {
   getFuelKgPerResidentMonth,
   getTownResidentService,
@@ -148,7 +149,17 @@ export function getBurgEmploymentComposition(
   const craftServices = craft * getCraftServiceRatio();
   const rate = Math.max(1, populationRate || 1);
   const market = burg.market ? getMarketById(burg.market) : undefined;
+  // The market's freight and drink fall on its towns by their people.
+  const haulage = getMeanTownHaulage(market);
+  const marketTownPoints = pack.burgs.reduce(
+    (sum, town) =>
+      sum + (town?.i && !town.removed && town.market === burg.market ? Math.max(0, town.population ?? 0) : 0),
+    0
+  );
+  const townShare = market && marketTownPoints > 0 ? popPoints / marketTownPoints : 0;
   const townServices = getTownServiceWorkPoints({
+    freightKg: (haulage.tradeKg + haulage.buildingKg) * townShare,
+    drinkLiters: haulage.drinkLiters * townShare,
     populationPoints: popPoints,
     populationRate: rate,
     diet: market?.foodLedger?.monthlyConsumption?.dietByBurg?.[burgId],
@@ -201,6 +212,8 @@ export function getBurgEmploymentComposition(
       barbering: rn(townServices.barbering, 2),
       waterCarrying: rn(townServices.waterCarrying, 2),
       portage: rn(townServices.portage, 2),
+      freight: rn(townServices.freight, 2),
+      drinkSelling: rn(townServices.drinkSelling, 2),
       total: rn(townServices.total, 2)
     },
     servants: rn(servants, 2),
