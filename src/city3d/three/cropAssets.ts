@@ -6,7 +6,7 @@ import {
 } from "@/buildings/landscape/cropAssetManifest";
 import { type BlenderAssetLoaders, blenderAssetLoaders, floatGeometry } from "./blenderAssetLoaders";
 import type { CropMaterials } from "./cropMaterials";
-import type { CropHabit, CropKind } from "./cropPeriod";
+import type { CropHabit, CropKind, TurfKind } from "./cropPeriod";
 import type { GroundMaterials } from "./groundMaterials";
 
 /** Files loaded once per page and kept in memory. */
@@ -29,7 +29,7 @@ export interface CropAssets extends Shared<"cards" | "edge" | "canopy"> {
 export interface GroundAssets extends Shared<"plants" | "soil" | "turf"> {
   clods: THREE.BufferGeometry;
   weeds: THREE.BufferGeometry[];
-  createMaterials(groundOffset?: number): GroundMaterials;
+  createMaterials(groundOffset?: number, cover?: TurfKind): GroundMaterials;
 }
 
 /** Once per page: a new renderer drops the old one's transcoder, so an unfinished load starts again with the new one's. */
@@ -125,7 +125,7 @@ export const loadGroundAssets: () => Promise<GroundAssets> | null = sharedAssets
     clods: piece(pieces.clods),
     weeds: weeds.plants.map(piece),
     textures,
-    createMaterials: groundOffset => groundMaterials(textures, loaders.alphaToCoverage, groundOffset),
+    createMaterials: (groundOffset, cover) => groundMaterials(textures, loaders.alphaToCoverage, groundOffset, cover),
     users: 0
   };
 });

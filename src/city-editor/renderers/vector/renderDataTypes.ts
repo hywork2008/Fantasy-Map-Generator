@@ -166,6 +166,8 @@ export interface VectorRenderData {
   wheat?: CropFurlong[];
   /** The spring crops, the fallow and the headlands, drawn in 3D over their flat surfaces in the same way. */
   openFields?: OpenFields;
+  /** The meadow and the open ground before the walls, drawn as grass and worn earth in 3D over their flat surfaces in the same way. */
+  grassland?: { meadow: VectorPolygon[]; trodden: VectorPolygon[] };
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */
   piers?: { id: string; deck: Point[]; depth: number }[];
   /** Ferry boats moored at their town jetties (P9g-3), for 3D on a flat site. */

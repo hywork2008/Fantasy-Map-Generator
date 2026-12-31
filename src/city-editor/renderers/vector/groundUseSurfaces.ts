@@ -1,11 +1,16 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
+import type {
+  VectorFurlongCourse,
+  VectorLandUse,
+  VectorLandUseClass,
+  VectorLandUseKind
+} from "@/city-editor/types/vector/landUse";
 import { SPRING_CROPS, type SpringCrop } from "@/city3d/three/cropPeriod";
 import type { CropFurlong } from "@/city3d/three/cropStrips";
 import { springCropOf } from "@/city3d/three/springCrops";
-import type { VectorRenderSurface } from "./renderDataTypes";
+import type { VectorRenderData, VectorRenderSurface } from "./renderDataTypes";
 
 /** A rainwater cistern's stone curb is this tall above the ground. */
 const CISTERN_CURB_METERS = 0.6;
@@ -23,7 +28,33 @@ export const ARABLE_ROLE = "land-use-arable";
 /** Land neither tilled, mown nor grazed. On relief the 3D view paints it on the ground. */
 export const WILD_ROLE = "land-use-wild";
 /** Land painted on a relief rather than laid over it: its edges, unlike a field's, may run into one another. */
-export const PAINTED_ROLES: readonly string[] = [WILD_ROLE, "land-use-meadow", "land-use-pasture"];
+export const PAINTED_ROLES: readonly string[] = [WILD_ROLE, "land-use-meadow", "land-use-pasture", "land-use-trodden"];
+export const MEADOW_ROLE = "land-use-meadow";
+export const TRODDEN_ROLE = "land-use-trodden";
+
+/**
+ * What the grass before the walls is drawn as: one with the hay meadow along the rivers, which often runs up to it, and
+ * where the land grows no meadow as the open ground round it.
+ */
+const CLEARANCE_COVER: Readonly<Record<VectorLandUseClass, "meadow" | "pasture" | "wild">> = {
+  temperate: "meadow",
+  boreal: "meadow",
+  wetland: "meadow",
+  moor: "meadow",
+  steppe: "pasture",
+  cold: "pasture",
+  desert: "wild"
+};
+
+/** The zones as they are drawn: the ground before the walls is part of the cover it shares. */
+function drawnZones(landUse: VectorLandUse) {
+  const drawn = new Map<Exclude<VectorLandUseKind, "clearance">, VectorPolygon[]>();
+  for (const { kind, regions } of landUse.zones) {
+    const as = kind === "clearance" ? CLEARANCE_COVER[landUse.landClass] : kind;
+    drawn.set(as, [...(drawn.get(as) ?? []), ...regions]);
+  }
+  return drawn;
+}
 
 /** The open land by its use, and the woodland over it. */
 export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] {
@@ -41,15 +72,21 @@ export function landUseSurfaces(doc: VectorCityDocument): VectorRenderSurface[] 
             : landUse.landClass === "cold"
               ? "#c9cbbd"
               : "#b9c48f";
-    const colors = { arable: "#d9c98c", meadow: "#a8cc7e", pasture: "#c3d394", wild: wildColor } as const;
-    for (const zone of landUse.zones)
+    const colors = {
+      arable: "#d9c98c",
+      meadow: "#b0ca86",
+      pasture: "#c3d394",
+      wild: wildColor,
+      trodden: "#cbc199"
+    } as const;
+    for (const [kind, polygons] of drawnZones(landUse))
       surfaces.push({
-        id: `environment:land-use:${zone.kind}`,
+        id: `environment:land-use:${kind}`,
         kind: "feature",
         featureKind: "farm",
-        pieceRole: `land-use-${zone.kind}`,
-        polygons: zone.regions,
-        color: colors[zone.kind],
+        pieceRole: `land-use-${kind}`,
+        polygons,
+        color: colors[kind],
         elevationMeters: ARABLE_ELEVATION_METERS,
         heightMeters: 0
       });
@@ -103,6 +140,14 @@ const furlongsIn = (doc: VectorCityDocument, course: VectorFurlongCourse): CropF
   (doc.environment?.landUse?.furlongs ?? [])
     .filter(f => f.course === course)
     .map(({ id, angle, strips }) => ({ id, angle, strips }));
+
+/** The meadow with the grass before the walls that is drawn as one with it, and the ground trodden bare there. */
+export function grassland(doc: VectorCityDocument): VectorRenderData["grassland"] {
+  const landUse = doc.environment?.landUse,
+    drawn = landUse && drawnZones(landUse),
+    [meadow, trodden] = [drawn?.get("meadow") ?? [], drawn?.get("trodden") ?? []];
+  return meadow.length || trodden.length ? { meadow, trodden } : undefined;
+}
 
 /** The rest of the arable as the 3D view draws it; the plan and the city's data know only the courses. */
 export interface OpenFields {

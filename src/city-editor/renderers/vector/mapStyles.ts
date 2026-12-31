@@ -177,6 +177,7 @@ export function surfaceTone(surface: Readonly<VectorRenderSurface>): MapTone {
     case "access":
       return toneByHue(surface.color) === "water" ? "water" : "road";
   }
+  if (role === "land-use-trodden") return "ground";
   if (role === "land-use-furlong-spring" || role === "land-use-furlong-fallow") return "greenField";
   if (role.startsWith("land-use-furlong") || role === "land-use-arable" || role === "farm-plot" || role === "farm-row")
     return "field";

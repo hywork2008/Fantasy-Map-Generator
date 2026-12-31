@@ -14,11 +14,14 @@ import {
 } from "@/city3d/three/forestGroundTexture";
 import { createShoreMap } from "@/city3d/three/shoreMap";
 import { createTownWaterParts } from "@/city3d/three/waterMeshes";
-import { ARABLE_ROLE, PAINTED_ROLES } from "../groundUseSurfaces";
+import { ARABLE_ROLE, MEADOW_ROLE, PAINTED_ROLES, TRODDEN_ROLE } from "../groundUseSurfaces";
 import type { VectorRenderData } from "../renderDataTypes";
 import { woodlandSpecies } from "./forestScene";
 import type { SceneContext } from "./sceneContext";
 import { shape } from "./sceneGeometry";
+
+/** Painted, the grass and the worn earth take the mean colours of the turf they are drawn as on level ground. */
+const PAINTED_TURF: Readonly<Record<string, string>> = { [MEADOW_ROLE]: "#9aa860", [TRODDEN_ROLE]: "#b39767" };
 
 /** The drawn water of a flat site as the mesh editor's water parts; relief keeps its own water surfaces. */
 function flatWaterParts(data: VectorRenderData): TownWaterPart[] {
@@ -122,7 +125,7 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
       open.length || shore
         ? {
             ...createLandCover(
-              open.map(s => ({ regions: regions(s.polygons), color: s.color })),
+              open.map(s => ({ regions: regions(s.polygons), color: PAINTED_TURF[s.pieceRole ?? ""] ?? s.color })),
               extent,
               regions([
                 ...(forest?.regions ?? []),

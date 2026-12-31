@@ -12,7 +12,14 @@ import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMes
 import { insideAny } from "@/city3d/three/headlandPlan";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { fallowGreenness } from "@/city3d/three/springCrops";
-import { ARABLE_ELEVATION_METERS, ARABLE_ROLE, FURLONG_ELEVATION_METERS, FURLONG_ROLES } from "../groundUseSurfaces";
+import {
+  ARABLE_ELEVATION_METERS,
+  ARABLE_ROLE,
+  FURLONG_ELEVATION_METERS,
+  FURLONG_ROLES,
+  MEADOW_ROLE,
+  TRODDEN_ROLE
+} from "../groundUseSurfaces";
 import { createVectorLandscapeTrees } from "../landscapeTrees";
 import type { VectorRenderData } from "../renderDataTypes";
 import { forestSceneDocument, woodlandSpecies } from "./forestScene";
@@ -77,7 +84,9 @@ const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
     [1.08, 1.05, 1.0],
     [1.02, 1.05, 1.1]
   ],
-  headland: [[1, 1, 1]]
+  headland: [[1, 1, 1]],
+  meadow: [[1, 1, 1]],
+  trodden: [[1, 1, 1]]
 };
 
 /**
@@ -135,6 +144,11 @@ export function addOpenFields(ctx: SceneContext): () => void {
       if (spring[crop]) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
     if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
     add("headland", ploughed, [ARABLE_ROLE], undefined, arable);
+  }
+  if (data.grassland) {
+    const { meadow, trodden } = data.grassland;
+    if (meadow.length) add("meadow", [], [MEADOW_ROLE], undefined, meadow);
+    if (trodden.length) add("trodden", [], [TRODDEN_ROLE], undefined, trodden);
   }
   return () => {
     for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));

@@ -22,6 +22,7 @@ import {
 } from "three/tsl";
 import { MeshLambertNodeMaterial, type Node } from "three/webgpu";
 import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
+import type { TurfKind } from "./cropPeriod";
 import { STAND_FADE } from "./cropPlanSettings";
 import { weedMaterial } from "./cropWeedMaterials";
 
@@ -39,6 +40,9 @@ const AIRY = { start: 50, end: 500, tint: [1.22, 1.24, 1.3] } as const;
 /** Trodden soil shows through the headland's grass where the coarse patches are thinnest. */
 const BARE = { from: 0.2, to: 0.36, most: 0.55 } as const;
 
+/** Ground trodden bare: its grass by the thickness of the turf. */
+const TRODDEN = { from: 0.45, to: 0.75, most: 0.88 } as const;
+
 export interface GroundMaterials {
   /** The ploughed ridges of the fallow, weedy in patches. */
   soil: THREE.Material;
@@ -55,7 +59,9 @@ export function groundMaterials(
   maps: Record<"plants" | "soil" | "turf", THREE.Texture>,
   alphaToCoverage: boolean,
   /** The depth offset of the flat surfaces these lie on or take the place of. */
-  groundOffset = 0
+  groundOffset = 0,
+  /** What the turf covers: the meadow is so wide that even a larger copy of its picture would be seen to repeat. */
+  cover: TurfKind = "headland"
 ): GroundMaterials {
   const info = CROP_ASSET_MANIFEST.ground,
     soilMeters = info.textures.soil.meters[0],
@@ -99,6 +105,10 @@ export function groundMaterials(
   /** Where a second, turned and larger copy of the turf is read. */
   const turnedTurf = (p: Node<"vec2">) =>
     vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(turfMeters * 2.7);
+
+  /** A third copy, larger again and turned the other way. */
+  const wideTurf = (p: Node<"vec2">) =>
+    vec2(p.x.mul(0.38).add(p.y.mul(0.925)), p.y.mul(0.38).sub(p.x.mul(0.925))).div(turfMeters * 6.1);
 
   // `crop`: tint and the strip's number with, as its fraction, how green it is. `push`: the strip's direction, and how far
   // across to the ridge's crown (0 furrow).
@@ -155,16 +165,32 @@ export function groundMaterials(
       fine = texture(maps.turf, at),
       broad = texture(maps.turf, turnedTurf(p)),
       patches = patchesAt(p),
-      soil = texture(maps.soil, p.div(soilMeters * 1.3)),
+      ridged = texture(maps.soil, p.div(soilMeters * 1.3)).rgb,
+      // Feet level the plough's ridges: two crossing copies and the mean leave the clods without the rows.
+      soil =
+        cover === "trodden"
+          ? ridged
+              .add(texture(maps.soil, vec2(p.y, p.x.negate()).div(soilMeters * 2.9)).rgb)
+              .mul(0.25)
+              .add(soilMean.mul(0.5))
+          : ridged,
       bare = smoothstep(BARE.from, BARE.to, patches.add(thick(fine.a).sub(0.43).mul(0.2)))
         .oneMinus()
-        .mul(BARE.most),
+        .mul(BARE.most)
+        // Feet leave little of the grass, in tufts where it is thickest.
+        .max(
+          cover === "trodden" ? smoothstep(TRODDEN.from, TRODDEN.to, thick(fine.a)).oneMinus().mul(TRODDEN.most) : 0
+        ),
       // Late summer has bleached the thin grass.
       sere = mix(vec3(1.16, 1.02, 1), vec3(0.96, 1, 1), smoothstep(0.38, 0.5, patches)),
-      grass = mix(fine.rgb, broad.rgb, smoothstep(8, 50, away()).mul(0.45).add(0.25))
+      near = mix(fine.rgb, broad.rgb, smoothstep(8, 50, away()).mul(0.45).add(0.25)),
+      // The three together even out the marks of each.
+      grass = (
+        cover === "meadow" ? mix(near, texture(maps.turf, wideTurf(p)).rgb, smoothstep(5, 60, away()).mul(0.55)) : near
+      )
         .mul(patches.mul(0.8).add(0.65))
         .mul(sere);
-    turf.colorNode = mix(grass.mul(GAIN.turf), soil.rgb.mul(GAIN.soil * 1.08), bare).mul(airy());
+    turf.colorNode = mix(grass.mul(GAIN.turf), soil.mul(GAIN.soil * 1.08), bare).mul(airy());
     turf.normalNode = tilted(maps.turf, at, vec2(1, 0), turfMeters, RELIEF.turf);
   }
 

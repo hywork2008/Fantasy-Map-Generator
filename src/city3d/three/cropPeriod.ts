@@ -4,8 +4,10 @@ import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "@
 export const SPRING_CROPS = ["barley", "oats", "beans"] as const;
 export type SpringCrop = (typeof SPRING_CROPS)[number];
 export type CropKind = "wheat" | SpringCrop;
-/** Everything the layers draw: the crops, the ploughed fallow, and the headlands between the bundles of strips. */
-export type FieldKind = CropKind | "fallow" | "headland";
+/** Grass over a flat surface of the scene: the headlands between the bundles of strips, the meadow, and worn ground. */
+export type TurfKind = "headland" | "meadow" | "trodden";
+/** Everything the layers draw: the crops, the ploughed fallow and the grass. */
+export type FieldKind = CropKind | "fallow" | TurfKind;
 
 /** Flowers among the corn, in the order of their plants in the manifest. */
 export const WEED_KINDS = ["poppy", "cornflower", "corncockle"] as const;
@@ -98,3 +100,11 @@ export const HEADLAND_HABIT: CropHabit = {
   lodges: false,
   weeds: { grass: 5, mayweed: 0.25, dock: 0.05, thistle: 0.07 }
 };
+/** Meadow and the open ground before the walls: grass kept short by scythe and beasts, with coarse weeds in patches. */
+export const MEADOW_HABIT: CropHabit = {
+  height: 0,
+  lodges: false,
+  weeds: { grass: 6, mayweed: 0.12, dock: 0.16, thistle: 0.12 }
+};
+/** Ground trodden bare at the walls' feet and before the gates. */
+export const TRODDEN_HABIT: CropHabit = { height: 0, lodges: false, weeds: { grass: 0.8, dock: 0.04, thistle: 0.03 } };

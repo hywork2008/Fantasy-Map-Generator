@@ -1,4 +1,3 @@
-import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { treeBiomeForClimate } from "@/city-editor/generators/landscapeVegetation";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
@@ -19,7 +18,7 @@ import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { isVegetationRegion } from "@/data/vegetationRegions";
 import { castleApproachExclusion } from "./castleApproach";
 import { vectorSiteBiome } from "./housingCulture";
-import { vectorApproachBands } from "./suburbs";
+import { wallClearanceBand } from "./wallGround";
 
 /** Pieces smaller than this are slivers between clearances, not woodland. */
 const MIN_REGION_M2 = 400;
@@ -156,16 +155,44 @@ const boxOf = (ring: Point[]) => {
   }
   return { minX, minY, maxX, maxY };
 };
-/** Regular 16-gon disc for extra clearance in front of a gate whose approach requires a wider glacis. */
-function glacisDisc(center: Point, radius: number): VectorPolygon {
-  const sides = 16;
-  return {
-    outer: Array.from({ length: sides }, (_, i): Point => {
-      const a = (i / sides) * Math.PI * 2;
-      return [center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius];
-    }),
-    holes: []
-  };
+/** The roads with 2 m of verge on each side. */
+export const roadCorridors = (doc: VectorCityDocument): VectorPolygon[] =>
+  Object.values(doc.paths).flatMap(p =>
+    p.role === "road"
+      ? corridor(
+          samplePath(p).map(s => s.point),
+          p.width.leftMeters + p.width.rightMeters + 4
+        )
+      : []
+  );
+
+/** The town's land the countryside begins beyond. */
+export function countrysideTown(doc: VectorCityDocument, townLand: VectorPolygon[]): VectorPolygon[] {
+  const vacant = doc.context.townPlan?.vacant ?? [],
+    land = [...(doc.site?.domain ?? []), ...townLand];
+  return vacant.length ? regionBoolean(land, vacant, "difference") : land;
+}
+
+/**
+ * The reserved sites that reach beyond the town's land: the others are cut with it already, and only these go to the
+ * kernel (most are houses). A site lies within a piece of the town when the piece holds its vertices and no edge of the
+ * piece reaches the site's box.
+ */
+export function sitesBeyondTown(doc: VectorCityDocument, townGround: VectorPolygon[]): VectorPolygon[] {
+  const town = townGround.map(polygon => ({ box: boxOf(polygon.outer), probe: regionProbe(polygon) })),
+    within = (site: VectorPolygon) => {
+      const b = boxOf(site.outer);
+      return town.some(
+        ({ box, probe }) =>
+          b.minX >= box.minX &&
+          b.maxX <= box.maxX &&
+          b.minY >= box.minY &&
+          b.maxY <= box.maxY &&
+          !probe.nearBox(b.minX, b.minY, b.maxX, b.maxY) &&
+          site.outer.every(probe.contains)
+      );
+    };
+  return vectorOccupiedSites(doc, "reserved").filter(site => !within(site));
 }
 
 /**
@@ -185,63 +212,17 @@ export function vectorCountryside(doc: VectorCityDocument, townLand: VectorPolyg
       ],
       holes: []
     },
-    { bands } = vectorApproachBands(doc),
-    baseGlacis = standardGlacisMeters(doc.context.historicalPeriod, doc.recipe.seed),
-    normalClearances = bands.filter(b => b.profile !== "frontier").map(b => b.clearance),
-    wallGlacis = normalClearances.length
-      ? Math.min(...normalClearances)
-      : bands.length
-        ? Math.min(...bands.map(b => b.clearance))
-        : baseGlacis,
-    gateDiscs = bands
-      .filter(b => b.clearance > wallGlacis + 0.5 && b.points.length > 0)
-      .map(b => glacisDisc(b.points[0], b.clearance)),
     // What an unwalled town's edge gave back to the fields is no longer town (§5.6 of the irregular town's plan).
     vacant = doc.context.townPlan?.vacant ?? [],
-    townGround = vacant.length
-      ? regionBoolean([...doc.site.domain, ...townLand], vacant, "difference")
-      : [...doc.site.domain, ...townLand],
+    townGround = countrysideTown(doc, townLand),
     keepOut: VectorPolygon[] = [
       ...townGround,
       ...allVectorWater(doc),
       ...featureReservations(doc),
       ...castleApproachExclusion(doc)
     ],
-    corridors: VectorPolygon[] = [
-      ...Object.values(doc.paths).flatMap(p =>
-        p.role === "road"
-          ? corridor(
-              samplePath(p).map(s => s.point),
-              p.width.leftMeters + p.width.rightMeters + 4
-            )
-          : p.role === "wall"
-            ? corridor(
-                samplePath(p).map(s => s.point),
-                wallGlacis * 2
-              )
-            : []
-      ),
-      ...gateDiscs
-    ];
-  // Sites within the town's land are cut with it already: only the others go to the kernel (most are houses). A site
-  // lies within a piece of it when the piece holds its vertices and no edge of the piece reaches the site's box.
-  const town = townGround.map(polygon => ({
-      box: boxOf(polygon.outer),
-      probe: regionProbe(polygon)
-    })),
-    within = (site: VectorPolygon) => {
-      const b = boxOf(site.outer);
-      return town.some(
-        ({ box, probe }) =>
-          b.minX >= box.minX &&
-          b.maxX <= box.maxX &&
-          b.minY >= box.minY &&
-          b.maxY <= box.maxY &&
-          !probe.nearBox(b.minX, b.minY, b.maxX, b.maxY) &&
-          site.outer.every(probe.contains)
-      );
-    },
-    occupied = vectorOccupiedSites(doc, "reserved").filter(site => !within(site));
+    corridors: VectorPolygon[] = [...roadCorridors(doc), ...wallClearanceBand(doc)];
+  const occupied = sitesBeyondTown(doc, townGround);
   const land = (cut: VectorPolygon[]) =>
     // A piece pinched where pieces of town meet at a corner is split there, not dropped (roadside village V6).
     regionBoolean([frame], cut, "difference")

@@ -1,8 +1,10 @@
-import { polygonCentroid } from "@/city-editor/generators/geom";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
-import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { regionArea, regionBoolean, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
@@ -11,7 +13,10 @@ import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandUse, VectorLandUseClass, VectorLandUseKind } from "@/city-editor/types/vector/landUse";
 import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "@/types/biome";
 import {
+  countrysideTown,
   mendedPieces,
+  roadCorridors,
+  sitesBeyondTown,
   unpinched,
   vectorCountryside,
   vectorForestSettings,
@@ -22,6 +27,7 @@ import { vectorFurlongs } from "./furlongs";
 import { vectorReachableLand } from "./reachability";
 import { ARABLE_MAX_SLOPE, PASTURE_MAX_SLOPE, steepGround, vectorGroundSlope } from "./steepLand";
 import { isNaturalRiverPath } from "./townMoat";
+import { troddenWallGround, wallClearanceBand } from "./wallGround";
 
 /** Pieces smaller than this are slivers between the zones, left to the wild ground. */
 const MIN_ZONE_M2 = 400;
@@ -178,6 +184,81 @@ function townCentre(doc: VectorCityDocument): Point {
   return polygonCentroid(land.outer);
 }
 
+/** Pieces of the ground before the walls smaller than this are left out. */
+const MIN_WALL_GROUND_M2 = 4;
+/** A piece of the town's land beyond its wall larger than this is a suburb. */
+const MAX_TOWN_STRIP_M2 = 1500;
+
+/**
+ * The ground kept open before the walls: grass (`clearance`), and earth trodden bare (`trodden`) at the walls' feet,
+ * before the gates and round the works that stand on it.
+ */
+function splitWallGround(
+  doc: VectorCityDocument,
+  townLand: VectorPolygon[],
+  /** What no other use has claimed: its slivers along the open ground are given back as `slivers`. */
+  left: VectorPolygon[]
+): Record<"clearance" | "trodden" | "slivers", VectorPolygon[]> {
+  const band = wallClearanceBand(doc);
+  if (!band.length) return { clearance: [], trodden: [], slivers: [] };
+  const half = doc.frame.extentMeters / 2,
+    simple = (regions: VectorPolygon[]) =>
+      regions
+        .flatMap(unpinched)
+        .filter(
+          r =>
+            regionArea(r) >= MIN_WALL_GROUND_M2 &&
+            simpleContour(r.outer, true) &&
+            r.holes.every(h => simpleContour(h, true))
+        );
+  const frame: VectorPolygon = {
+      outer: [
+        [-half, -half],
+        [half, -half],
+        [half, half],
+        [-half, half]
+      ],
+      holes: []
+    },
+    wall = townWallPaths(doc).find(p => pathIsClosed(p) && !p.id.includes("inner"));
+  try {
+    const town = countrysideTown(doc, townLand),
+      framed = regionBoolean(band, [frame], "intersection"),
+      kept = [...allVectorWater(doc), ...roadCorridors(doc)],
+      open = regionBoolean(framed, [...town, ...kept], "difference"),
+      features = featureReservations(doc),
+      bare = [...troddenWallGround(doc), ...features, ...sitesBeyondTown(doc, town)],
+      // A castle's margin and the strips by a water gate belong to the town's land, but lie bare beyond its wall too.
+      inTown = wall ? [{ outer: samplePath(wall).map(s => s.point), holes: [] }, ...kept] : [],
+      strips = wall
+        ? regionBoolean(
+            doc.site!.domain.filter(r => pointInPolygon(townCentre(doc), r.outer)),
+            inTown,
+            "difference"
+          ).filter(r => regionArea(r) < MAX_TOWN_STRIP_M2)
+        : [],
+      margins =
+        wall && features.length + strips.length
+          ? regionBoolean(regionBoolean(framed, [...features, ...strips], "intersection"), inTown, "difference")
+          : [],
+      grass = regionBoolean(open, bare, "difference"),
+      beside = grass.map(regionProbe),
+      slivers = left.filter(r => {
+        if (regionArea(r) >= MIN_ZONE_M2) return false;
+        const [x0, y0, x1, y1] = boxOf([r]);
+        return beside.some(probe => probe.nearBox(x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1));
+      });
+    return {
+      clearance: simple(grass),
+      slivers: simple(slivers),
+      trodden: simple(regionBoolean([...regionBoolean(open, bare, "intersection"), ...margins], [], "union"))
+    };
+  } catch {
+    // As for the countryside, the kernel can fail on many small sites; the ground then stays without a use.
+    return { clearance: [], trodden: [], slivers: [] };
+  }
+}
+
 /**
  * The open land beyond the town split by use (pre-acceptance U5b): hay meadow on the river's flood plain, arable
  * round the town and out along its roads, pasture beyond, and wild ground past that, each as far as the town's biome
@@ -245,8 +326,14 @@ export function raiseVectorLandUse(
   // A wet land mows what it does not plough round the town.
   claim("meadow", reach(town, r.meadowTown, box, townAll));
   claim("pasture", r.pasture === Number.POSITIVE_INFINITY ? open : reach(town, r.pasture, box, townAll));
-  const wild = clean(regionBoolean(countryside, taken, "difference"), split);
+  const left = regionBoolean(countryside, taken, "difference"),
+    wild = clean(left, split);
   if (wild.length) zones.set("wild", wild);
+  const wallGround = splitWallGround(doc, townLand, left);
+  for (const kind of ["clearance", "trodden"] as const) if (wallGround[kind].length) zones.set(kind, wallGround[kind]);
+  // Corners too steep or too small for a field lie as headland beside it, or as grass where nothing is ploughed.
+  const beside = zones.has("arable") ? "arable" : "clearance";
+  if (wallGround.slivers.length) zones.set(beside, [...(zones.get(beside) ?? []), ...wallGround.slivers]);
   if (!zones.size) return doc;
   const half = doc.frame.extentMeters / 2;
   for (const [kind, regions] of zones) zones.set(kind, inFrame(regions, half));

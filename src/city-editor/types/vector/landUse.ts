@@ -1,7 +1,10 @@
 import type { VectorPolygon } from "./generation";
 
-/** What the open land beyond the town is used for (pre-acceptance U5b). `wild` is woodland where trees grow. */
-export const VECTOR_LAND_USE_KINDS = ["arable", "meadow", "pasture", "wild"] as const;
+/**
+ * What the open land beyond the town is used for (pre-acceptance U5b). `wild` is woodland where trees grow. `clearance`
+ * is the ground kept open before the walls, mown and grazed, and `trodden` what is worn bare on it.
+ */
+export const VECTOR_LAND_USE_KINDS = ["arable", "meadow", "pasture", "wild", "clearance", "trodden"] as const;
 export type VectorLandUseKind = (typeof VECTOR_LAND_USE_KINDS)[number];
 
 /** The farming the biome allows, which sets how far each use reaches. */

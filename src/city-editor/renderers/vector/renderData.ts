@@ -31,7 +31,14 @@ import { vectorDefenseSurfaces } from "./defense";
 import { addFabricSurfaces } from "./fabricSurfaces";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
 import { createFinishedGround, vectorReliefStreets } from "./finishedGround";
-import { landUseSurfaces, openFields, parkSurfaces, waterPointSurfaces, wheatFurlongs } from "./groundUseSurfaces";
+import {
+  grassland,
+  landUseSurfaces,
+  openFields,
+  parkSurfaces,
+  waterPointSurfaces,
+  wheatFurlongs
+} from "./groundUseSurfaces";
 import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
@@ -302,7 +309,9 @@ export function vectorRenderData(
   if (doc.environment?.commerce) surfaces.push(...vectorCommerceSurfaces(doc.environment.commerce));
   if (doc.environment?.watermills) surfaces.push(...vectorWatermillSurfaces(doc.environment.watermills));
   if (doc.environment?.landmarks) surfaces.push(...vectorOpenLandmarkSurfaces(doc.environment.landmarks));
-  surfaces.push(...landUseSurfaces(doc), ...waterPointSurfaces(doc), ...parkSurfaces(doc));
+  // The open land lies under all else: the ground before a wall runs on under its towers and works.
+  surfaces.unshift(...landUseSurfaces(doc));
+  surfaces.push(...waterPointSurfaces(doc), ...parkSurfaces(doc));
   if (doc.environment?.landscape)
     for (const surface of vectorLandscapeSurfaces(doc.environment.landscape)) add(surface);
   addFacilityPlinths(doc, terrain, plinth);
@@ -327,7 +336,8 @@ export function vectorRenderData(
     // Fabric lines are drawn per record (`<record>~l`), or per line (`<record>~l3`) when the union fails.
     roadOwners = new Set(surfaces.filter(s => s.kind === "road").map(s => s.id.replace(/(~[sl])\d+$/, "$1")));
   const wheat = wheatFurlongs(doc),
-    fields = openFields(doc);
+    fields = openFields(doc),
+    grass = grassland(doc);
   const siteWater = new Map((doc.site?.water ?? []).map(w => [w.id, w]));
   // On level ground the water lies a metre under the land, as in the mesh editor, a harbour's too: its quays stand
   // over it and its ships float on it. A harbour's site water has no surface of its own (its plane stands for it).
@@ -390,6 +400,7 @@ export function vectorRenderData(
     seasonDescriptor: doc.site?.descriptor,
     ...(wheat.length ? { wheat } : {}),
     ...(fields ? { openFields: fields } : {}),
+    ...(grass ? { grassland: grass } : {}),
     ...(doc.environment?.forest
       ? {
           forest: {

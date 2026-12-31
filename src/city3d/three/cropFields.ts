@@ -4,7 +4,17 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { type CropAssets, type GroundAssets, loadCropAssets, loadGroundAssets } from "./cropAssets";
 import { type CropPlan, type CropSurface, cropTileKey, cropTileRoom, planCropSteps } from "./cropFieldPlan";
-import { type CropHabit, type CropKind, cropHabit, FALLOW_HABIT, type FieldKind, HEADLAND_HABIT } from "./cropPeriod";
+import {
+  type CropHabit,
+  type CropKind,
+  cropHabit,
+  FALLOW_HABIT,
+  type FieldKind,
+  HEADLAND_HABIT,
+  MEADOW_HABIT,
+  TRODDEN_HABIT,
+  type TurfKind
+} from "./cropPeriod";
 import {
   CLUMP_ATTRIBUTES,
   CLUMP_FLOATS,
@@ -93,6 +103,14 @@ export interface CropFields {
 }
 
 const noPick = () => {};
+const GROUND_HABITS = {
+  fallow: FALLOW_HABIT,
+  headland: HEADLAND_HABIT,
+  meadow: MEADOW_HABIT,
+  trodden: TRODDEN_HABIT
+} as const;
+/** Grass on the scene's own flat surfaces has no strips of its own. */
+const isTurf = (kind: FieldKind): kind is TurfKind => kind === "headland" || kind === "meadow" || kind === "trodden";
 
 /**
  * One crop on its strips, the ploughed fallow, or the grass of the headlands (docs/plan/ce-meshless-crop-fields.md). Until
@@ -112,7 +130,7 @@ export function createCropFields(
     habit?: CropHabit;
     /** How green a strip of the fallow is, 0..1: the share of its weeds. */
     weediness?: (strip: number) => number;
-    /** The arable the headlands are part of; `furlongs` are then all the strips on it. */
+    /** The arable the headlands are part of, `furlongs` then being all the strips on it, or the meadow. */
     arable?: readonly VectorPolygon[];
     /** Whether a plan point lies on any strip of the arable: a crop's soil ends at its stalks where none lies beyond. */
     ploughed?: (x: number, y: number) => boolean;
@@ -126,8 +144,9 @@ export function createCropFields(
 ): CropFields {
   const group = new THREE.Group();
   group.name = `ce-${kind}`;
-  const corn = kind === "fallow" || kind === "headland" ? undefined : kind,
-    habit = options.habit ?? (corn ? cropHabit(corn, undefined) : kind === "fallow" ? FALLOW_HABIT : HEADLAND_HABIT),
+  const turfed = isTurf(kind) ? kind : undefined,
+    corn = kind === "fallow" || isTurf(kind) ? undefined : kind,
+    habit = options.habit ?? (corn ? cropHabit(corn, undefined) : GROUND_HABITS[kind as keyof typeof GROUND_HABITS]),
     reach = habit.lodges ? CLUMP_REACH.lodged : CLUMP_REACH.standing,
     top = habit.height + CLUMP_RISE;
   const layers = (Object.keys(PIECES) as PieceName[]).map(piece => ({
@@ -142,7 +161,7 @@ export function createCropFields(
     surfaces: THREE.BufferGeometry[] = [],
     materials: THREE.Material[] = [],
     floors: THREE.Mesh[] = [],
-    /** The headlands' grass on the scene's own flat arable, whose geometry it borrows. */
+    /** Grass on the scene's own flat surfaces, whose geometry it borrows. */
     overlays: THREE.Mesh[] = [];
   const turns = options.turns ?? new Set<object>();
   let state: "idle" | "loading" | "laying" | "drawn" | "failed" | "disposed" = "idle",
@@ -178,7 +197,7 @@ export function createCropFields(
     group.updateWorldMatrix(true, false);
     for (const object of flat) {
       if (!(object instanceof THREE.Mesh)) continue;
-      const mesh = addMesh(object.geometry as THREE.BufferGeometry, turf, "headland-turf");
+      const mesh = addMesh(object.geometry as THREE.BufferGeometry, turf, `${kind}-turf`);
       mesh.position.copy(object.position);
       overlays.push(mesh);
       group.add(mesh);
@@ -186,7 +205,7 @@ export function createCropFields(
   };
   const hideFlat = () => {
     for (const object of flat) object.visible = false;
-    if (kind === "headland") layTurf();
+    if (turfed) layTurf();
   };
 
   const plantWeeds = (
@@ -318,11 +337,11 @@ export function createCropFields(
 
   function* showGround(assets: GroundAssets): Generator<void, void> {
     use(assets);
-    const made = assets.createMaterials(options.groundOffset);
+    const made = assets.createMaterials(options.groundOffset, turfed);
     materials.push(...(Object.values(made) as THREE.Material[]));
     plantWeeds(assets, made.weeds, made.weedModels, weedSpriteGeometry(CROP_ASSET_MANIFEST.ground.weeds, 0.12));
     yield;
-    if (kind === "headland") {
+    if (turfed) {
       turf = made.turf;
       const strips = furlongs.flatMap(f => f.strips);
       plan = planHeadland(options.arable ?? [], strips, options.heightAt, options.datum, habit);
