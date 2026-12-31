@@ -5,7 +5,7 @@ import {
   buildPopulationFacilityRequests,
   economyHorseMills
 } from "@/city-editor/generators/populationFacilityRequests";
-import { vectorTownCulture, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
+import { vectorFacilityCulture, vectorTownProfile } from "@/city-editor/generators/vector/generation/housingCulture";
 import { vectorMiningTown } from "@/city-editor/generators/vector/generation/miningGround";
 import { TOWN_GUILDHALL_ID } from "@/city-editor/generators/vector/generation/townGuildhall";
 import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
@@ -36,7 +36,7 @@ export function urbanProgramme(
           buildPopulationFacilityRequests(settings.population, {
             period: doc.context.historicalPeriod,
             port: !!burg?.port,
-            culture: vectorTownCulture(vectorTownProfile(doc)),
+            culture: vectorFacilityCulture(vectorTownProfile(doc), doc.context.requestedSettings),
             plots: isBurgageFabric(settings.plotFabric) || isVillageFabric(settings.plotFabric),
             horseMills: economyHorseMills(site.descriptor?.economy),
             mining: vectorMiningTown(doc, settings.population)

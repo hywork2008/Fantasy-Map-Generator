@@ -10,6 +10,7 @@ import {
   hasDetailedHouses
 } from "@/buildings/appearance/types";
 import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
+import type { FacilityCulture } from "@/city-editor/generators/populationFacilityRequests";
 import { type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteBiome, BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -144,3 +145,9 @@ export function townProfileFor(
 export function vectorTownCulture(profile: BuildingAppearanceProfile): OpusWorkhomeCulture {
   return hasDetailedHouses(profile) ? profile : "atlantic";
 }
+
+/** Whose facilities the town has: a Japanese plot pattern's own, else those of its housing profile. */
+export const vectorFacilityCulture = (
+  profile: BuildingAppearanceProfile,
+  settings: object | undefined
+): FacilityCulture => (plotHousingCulture(settings) === "japanese" ? "japanese" : vectorTownCulture(profile));

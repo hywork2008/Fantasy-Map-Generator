@@ -10,6 +10,7 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
@@ -69,12 +70,17 @@ export function raiseVectorOpenLandmarks(
     rivers = Object.values(doc.paths).some(isNaturalRiverPath),
     // An isolated fort has no rural village or judicial town around it: skip windmills and permanent gallows unless
     // explicitly requested in settings.
-    count = isIsolatedFort
-      ? 0
-      : windmillCountFor(buildings, doc.context.historicalPeriod, rivers, descriptor?.economy?.mills?.wind),
+    // No windmill turned in Japan, and the town's gallows is a European one.
+    japan = plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan",
+    count =
+      isIsolatedFort || japan
+        ? 0
+        : windmillCountFor(buildings, doc.context.historicalPeriod, rivers, descriptor?.economy?.mills?.wind),
     // A gallows count set in the city settings (0 or 1) overrides the size rule, as in the mesh editor (P9i-2).
     gallowsSet = requestedFacilityCounts(doc.context.requestedSettings).gallows,
-    gallowsWanted = resite ? 0 : (gallowsSet ?? (!isIsolatedFort && buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0)),
+    gallowsWanted = resite
+      ? 0
+      : (gallowsSet ?? (!isIsolatedFort && !japan && buildings >= GALLOWS_MIN_BUILDINGS ? 1 : 0)),
     keptGallows = resite ? (doc.environment?.landmarks?.gallows ?? []) : [];
   if (resite && doc.environment?.landmarks)
     doc = { ...doc, environment: { ...doc.environment, landmarks: { windmills: [], gallows: keptGallows } } };

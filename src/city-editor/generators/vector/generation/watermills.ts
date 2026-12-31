@@ -18,6 +18,7 @@ import {
   surveyedWaterOf,
   watermillStreamCapacity
 } from "@/city-editor/generators/watermillFabric";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -49,7 +50,9 @@ export function raiseVectorWatermills(doc: VectorCityDocument): {
     rivers = Object.values(doc.paths).filter(
       p => p.role === "river" && !p.id.includes("moat") && p.editPolicy === "fixed"
     );
-  if (!site || !rivers.length) return { document: doc, wanted: 0, placed: 0 };
+  // A milling trade of its own is European: rice was hulled and pounded by hand.
+  if (!site || !rivers.length || plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan")
+    return { document: doc, wanted: 0, placed: 0 };
   const half = doc.frame.extentMeters / 2,
     surveyed = new Set(site.water.flatMap(w => (w.riverPathId ? [w.riverPathId] : []))),
     // The water's own width within the map, by which a river's mills are counted and their wheels sized: FMG's course

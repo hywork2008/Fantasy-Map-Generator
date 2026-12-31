@@ -12,7 +12,8 @@ import type { Point } from "@/city-editor/types/geometry";
  * its roads, with no round site (docs/plan/ce-meshless-roadside-burgage-village.md). `jp-strip-town` lays a Japanese
  * town of the later sixteenth century: a grid of oblong blocks, each two rows of deep strip plots back to back
  * (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). `jp-clustered-village` lays a Japanese village: homesteads of
- * uneven size along its roads, each within its own ditch (§5.1 there). `jp-moated-village` lays one within a rectangular ring of water (§5.2 there).
+ * uneven size along its roads, each within its own ditch (§5.1 there). `jp-moated-village` lays one within a rectangular ring of water (§5.2 there). `jp-castle-town` mixes the compounds of a lord's men and small town
+ * houses on the same streets (§5.3 there).
  *
  * This table is the one list of the plot patterns: the panels, the saved documents' validation and the shared links
  * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region. A `village` form is
@@ -29,6 +30,7 @@ const PLOT_FABRIC_TRAITS = {
   "burgage-village": { region: "europe", form: "village" },
   "jp-clustered-village": { region: "japan", form: "village" },
   "jp-moated-village": { region: "japan", form: "village" },
+  "jp-castle-town": { region: "japan", form: "town" },
   "jp-strip-town": { region: "japan", form: "town" }
 } as const satisfies Record<string, { region: "europe" | "japan"; form: "town" | "village" }>;
 export type PlotFabric = keyof typeof PLOT_FABRIC_TRAITS;
@@ -43,6 +45,13 @@ export type PlotRegion = (typeof PLOT_REGIONS)[number];
 export const plotRegionOf = (fabric: PlotFabric | undefined): PlotRegion =>
   PLOT_FABRIC_TRAITS[fabric ?? "compact"].region;
 
+/** The Japanese towns, laid on a grid, one household to a plot. */
+export type JapaneseTownFabric = {
+  [K in PlotFabric]: (typeof PLOT_FABRIC_TRAITS)[K] extends { region: "japan"; form: "town" } ? K : never;
+}[PlotFabric];
+export const isJapaneseTown = (fabric: PlotFabric | undefined): fabric is JapaneseTownFabric =>
+  !!fabric && PLOT_FABRIC_TRAITS[fabric].region === "japan" && PLOT_FABRIC_TRAITS[fabric].form === "town";
+
 /** The patterns laid along the roads as a village. */
 export type VillageFabric = {
   [K in PlotFabric]: (typeof PLOT_FABRIC_TRAITS)[K]["form"] extends "village" ? K : never;
@@ -56,7 +65,7 @@ export const VILLAGE_FABRIC: Readonly<Record<PlotRegion, VillageFabric>> = {
 };
 
 /** Plot types of the burgage plot fabric (plan §2.3). */
-export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire" | "jp-strip";
+export type BurgageProfileId = "english-burgage" | "hofstatt" | "binaire" | "jp-strip" | "jp-castle";
 
 /** Where a block lies: inside the walls plots are shallower (plan §2.3, a game adjustment). */
 export type BurgageSetting = "intramural" | "extramural";

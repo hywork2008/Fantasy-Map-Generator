@@ -67,6 +67,9 @@ export function perimeterCellJobs(context: PerimeterPlanContext, plans: Perimete
   });
 }
 
+/** The draws of a castle town's compounds lie below this. */
+const COMPOUND_DRAW = 0.02;
+
 /** One street block of burgage plots: its lanes, plots and house fronts (plan §5). */
 function computeBurgageCell(
   context: PerimeterPlanContext,
@@ -128,7 +131,20 @@ function computeBurgageCell(
         polygon,
         draw: 0.5 + 0.5 * growthRandom(JSON.stringify(polygon)),
         rear: true as const
-      }))
+      })),
+      // A compound's outbuildings stand with its main house, as a farmstead's do.
+      ...(local.compounds ?? []).flatMap(({ id, buildings }) => {
+        // They stand before the townspeople's houses fill up: the lord's men hold the town.
+        const draw = COMPOUND_DRAW * growthRandom(JSON.stringify(buildings[0]));
+        return buildings.map((polygon, i) => ({
+          cellId: cell.id,
+          districtId,
+          polygon,
+          draw,
+          farmstead: id,
+          ...(i ? { outbuilding: true as const } : {})
+        }));
+      })
     ]
   };
 }

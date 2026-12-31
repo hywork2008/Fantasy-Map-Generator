@@ -33,9 +33,14 @@ import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
 /** Storey height of generated houses. */
 export const FABRIC_STOREY_METERS = 3.2;
 
-/** What bounds the plots: walls, the ditches of Japanese homesteads, or hedges within a village's moat. */
-const plotEnclosure = (fabric: PlotFabric | undefined) =>
-  fabric === "jp-clustered-village" ? "ditch" : fabric === "jp-moated-village" ? "hedge" : "wall";
+/** What bounds the plots: walls, the ditches of Japanese homesteads, hedges within a village's moat, or the earth walls
+ * of a castle town's compounds. */
+const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork">> = {
+  "jp-clustered-village": "ditch",
+  "jp-moated-village": "hedge",
+  "jp-castle-town": "earthwork"
+};
+const plotEnclosure = (fabric: PlotFabric | undefined) => (fabric && PLOT_ENCLOSURES[fabric]) ?? "wall";
 
 /** The generated districts: streets and lanes, plots with their yard trees, and the houses of each street block. */
 export function addFabricSurfaces({

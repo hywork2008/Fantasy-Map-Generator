@@ -4,7 +4,7 @@ import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGeneration, VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { FAIR_FEATURE_ID, raiseVectorFair, vectorGrowthPlan } from "./growthPlan";
-import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { vectorFacilityCulture, vectorTownProfile } from "./housingCulture";
 import { vectorHousingHeights } from "./housingHeights";
 import { raiseVectorMarketDay } from "./market";
 import { vectorMiningTown } from "./miningGround";
@@ -48,7 +48,7 @@ export function raiseExtramuralLand(
         period,
         !!doc.site?.descriptor?.burg.port,
         doc.context.requestedSettings?.facilityLayout,
-        vectorTownCulture(vectorTownProfile(doc)),
+        vectorFacilityCulture(vectorTownProfile(doc), doc.context.requestedSettings),
         economyHorseMills(doc.site?.descriptor?.economy),
         vectorMiningTown(doc)
       ),

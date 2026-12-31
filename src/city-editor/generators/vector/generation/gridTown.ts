@@ -57,6 +57,9 @@ export interface GridTownPlan extends TownPatchPlan {
   cutOff: boolean;
 }
 
+/** A town that finds less than this share of its land from its first block tries another. */
+const SHUT_IN_SHARE = 0.75;
+
 /** The direction of the longest road leaving the town, for the streets the plots front. */
 function mainBearing(hub: Point, roads: readonly Point[][]): number {
   let best = { length: 0, angle: 0 };
@@ -71,7 +74,12 @@ function mainBearing(hub: Point, roads: readonly Point[][]): number {
   return best.angle;
 }
 
-export function planGridTown(input: TownPatchInput): GridTownPlan {
+export function planGridTown(
+  input: TownPatchInput & {
+    /** Ground across the main road counts as this many times farther than ground along it: a town strung out on it. */
+    acrossCost?: number;
+  }
+): GridTownPlan {
   const { hub, roads } = input,
     angle = mainBearing(hub, roads),
     // `v` runs along the streets the plots front, `u` across the blocks.
@@ -143,7 +151,10 @@ export function planGridTown(input: TownPatchInput): GridTownPlan {
           area: regionArea({ outer: ring, holes: [] }),
           crossed,
           cost:
-            distance(centre, hub) *
+            Math.hypot(
+              ((centre[0] - hub[0]) * u[0] + (centre[1] - hub[1]) * u[1]) * (input.acrossCost ?? 1),
+              (centre[0] - hub[0]) * v[0] + (centre[1] - hub[1]) * v[1]
+            ) *
             (1 + (2 * noise - 1) * EDGE_NOISE) *
             // The four blocks round the centre always stand: a road ends in their middle.
             (crossed && Math.max(Math.abs(i + 0.5), Math.abs(k + 0.5)) > 1 ? CROSSED_PENALTY : 1)
@@ -163,36 +174,57 @@ export function planGridTown(input: TownPatchInput): GridTownPlan {
     };
 
   // The nearest block beside the town, until it holds its land.
-  const taken: Block[] = [],
-    lines = new Map<string, number>(),
-    frontier = new Map<string, Block>(),
-    offer = (i: number, k: number) => {
-      const b = blockAt(i, k);
-      if (b && !taken.includes(b)) frontier.set(keyOf(i, k), b);
-    };
-  for (const i of [-1, 0]) for (const k of [-1, 0]) offer(i, k);
-  // A centre on the shore or under the castle: the town starts from the nearest ground a block stands on.
-  for (let reach = 2; !frontier.size && reach <= 8; reach++)
-    for (let i = -reach; i < reach; i++) for (let k = -reach; k < reach; k++) offer(i, k);
-  let held = 0;
-  while (frontier.size && held < input.areaMeters2) {
-    const next = [...frontier.values()]
-      // Streets join the town's: a block shares a side with it.
-      .filter(b => !taken.length || sides(b).some(s => lines.has(s)))
-      .reduce<Block | undefined>((a, b) => (!a || b.cost < a.cost ? b : a), undefined);
-    if (!next) break;
-    frontier.delete(keyOf(next.i, next.k));
-    for (const s of sides(next)) lines.set(s, (lines.get(s) ?? 0) + 1);
-    taken.push(next);
-    held += next.area;
-    for (const [i, k] of [
-      [next.i - 1, next.k],
-      [next.i + 1, next.k],
-      [next.i, next.k - 1],
-      [next.i, next.k + 1]
-    ])
-      offer(i, k);
+  const grow = (first?: Block) => {
+    const taken: Block[] = [],
+      lines = new Map<string, number>(),
+      frontier = new Map<string, Block>(),
+      offer = (i: number, k: number) => {
+        const b = blockAt(i, k);
+        if (b && !taken.includes(b)) frontier.set(keyOf(i, k), b);
+      };
+    if (first) offer(first.i, first.k);
+    else {
+      for (const i of [-1, 0]) for (const k of [-1, 0]) offer(i, k);
+      // A centre on the shore or under the castle: the town starts from the nearest ground a block stands on.
+      for (let reach = 2; !frontier.size && reach <= 8; reach++)
+        for (let i = -reach; i < reach; i++) for (let k = -reach; k < reach; k++) offer(i, k);
+    }
+    let held = 0;
+    while (frontier.size && held < input.areaMeters2) {
+      const next = [...frontier.values()]
+        // Streets join the town's: a block shares a side with it.
+        .filter(b => !taken.length || sides(b).some(s => lines.has(s)))
+        .reduce<Block | undefined>((a, b) => (!a || b.cost < a.cost ? b : a), undefined);
+      if (!next) break;
+      frontier.delete(keyOf(next.i, next.k));
+      for (const s of sides(next)) lines.set(s, (lines.get(s) ?? 0) + 1);
+      taken.push(next);
+      held += next.area;
+      for (const [i, k] of [
+        [next.i - 1, next.k],
+        [next.i + 1, next.k],
+        [next.i, next.k - 1],
+        [next.i, next.k + 1]
+      ])
+        offer(i, k);
+    }
+    return { taken, lines, held };
+  };
+  let town = grow();
+  // Its first block shut in by water or the castle, the town has no room to grow: it starts from the nearest one
+  // beside it that has.
+  if (town.held < input.areaMeters2 * SHUT_IN_SHARE) {
+    const tried = new Set(town.taken),
+      starts = [-2, -1, 0, 1].flatMap(i => [-2, -1, 0, 1].flatMap(k => blockAt(i, k) ?? []));
+    for (const first of starts.sort((a, b) => a.cost - b.cost)) {
+      if (tried.has(first)) continue;
+      const other = grow(first);
+      for (const b of other.taken) tried.add(b);
+      if (other.held > town.held) town = other;
+      if (town.held >= input.areaMeters2 * SHUT_IN_SHARE) break;
+    }
   }
+  const { taken, lines } = town;
   if (!taken.length) throw new Error("town-patches");
 
   // A street on every side of a block, one stretch from crossing to crossing.

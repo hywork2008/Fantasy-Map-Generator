@@ -14,8 +14,14 @@ const WALLED_REACH = 2.5;
  * along its streets, past the round land it was sized on (docs/plan/ce-meshless-japanese-plot-patterns.md §5.4). */
 const OPEN_MAP_RADII = 3;
 const GRID_TOWN_MAP_RADII = 4;
+/** A castle town is strung out along its road on less land. */
+const CASTLE_TOWN_MAP_RADII = 6.5;
 const openMapRadii = ({ settings }: EditorTown) =>
-  plotRegionOf(settings.plotFabric) === "japan" ? GRID_TOWN_MAP_RADII : OPEN_MAP_RADII;
+  settings.plotFabric === "jp-castle-town"
+    ? CASTLE_TOWN_MAP_RADII
+    : plotRegionOf(settings.plotFabric) === "japan"
+      ? GRID_TOWN_MAP_RADII
+      : OPEN_MAP_RADII;
 /** The site as the steps settle it. */
 export interface EditorSite {
   /** The FMG city's or the synthesized site; none on the editor's own plain site. */

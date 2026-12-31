@@ -191,6 +191,7 @@ export type VectorUrbanAlgorithm =
   | "vector-urban-v77"
   | "vector-urban-v78"
   | "vector-urban-v79"
+  | "vector-urban-v80"
   | "vector-urban-compound-v1";
 /** What an FMG burg's growth plan gave the land beyond the town (feature parity P9e-2, `planUrbanGrowth`). */
 export interface VectorGrowthRecord {

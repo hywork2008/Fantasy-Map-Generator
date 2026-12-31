@@ -10,6 +10,7 @@ import {
   convexHull,
   nearestOnPolyline,
   pointInPolygon,
+  polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
@@ -34,7 +35,7 @@ import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/gene
 import type { VectorPark } from "@/city-editor/types/vector/urban";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { roadToFerryLanding } from "./ferries";
-import { homesteadBuildings } from "./homestead";
+import { HEADMAN_FRONTAGE_METERS, homesteadBuildings } from "./homestead";
 import { planMoatedVillage } from "./moatedVillage";
 import type { PerimeterDistrictResult } from "./perimeterPlan/types";
 import { MAIN_ROAD_MIN_WIDTH_METERS, ROAD_JUNCTION_METERS, villageArms } from "./villageArms";
@@ -156,7 +157,9 @@ export function planVillagePerimeter(
       .map(p => pathSurface(p).outer),
     ...(options.protectedRegions ?? []).map(r => r.outer)
   ];
-  const need = villageNeed(required, options.lotOccupancy, options.facilityPlots);
+  const need =
+    villageNeed(required, options.lotOccupancy, options.facilityPlots) +
+    (plotRegionOf(options.fabric) === "japan" ? 1 : 0);
   const moated = options.fabric === "jp-moated-village" ? planMoatedVillage(doc, need) : undefined,
     // A moated village without room for its ring is laid along its roads.
     japan = plotRegionOf(options.fabric) === "japan",
@@ -184,6 +187,7 @@ export function planVillagePerimeter(
     arms = [...arms, ...lanes.arms];
     plan = planOn(arms);
   }
+  if (japan && !moated && !options.hamlet) plan = withHeadman(plan, doc.site?.center ?? [0, 0]);
   const parcel = (ring: Point[], id: string): VectorBlock => {
     const outer = ring.map((p): Point => [Math.round(p[0] * 100) / 100 || 0, Math.round(p[1] * 100) / 100 || 0]);
     return { id, outer, holes: [], areaMeters2: regionArea({ outer, holes: [] }), frontage: [], reachable: true };
@@ -499,6 +503,45 @@ function villageOutline(points: Point[]): Point[] {
     })
   );
 }
+
+/**
+ * The village with its leading man's homestead: two neighbouring plots near the centre joined into one, wider than any
+ * other (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1). The plan as it is where no two make one of that width.
+ */
+function withHeadman(plan: RoadsideVillagePlan, centre: Point): RoadsideVillagePlan {
+  const away = (p: BurgagePlot) => {
+      const c = polygonCentroid(p.ring);
+      return Math.hypot(c[0] - centre[0], c[1] - centre[1]);
+    },
+    pairs = plan.blocks
+      .filter(b => b.tier === 1)
+      .flatMap(block => block.plots.slice(1).map((b, k) => ({ block, k, a: block.plots[k], b })))
+      .filter(({ a, b }) => {
+        const width = a.frontageMeters + b.frontageMeters;
+        return width > HEADMAN_FRONTAGE_METERS && width <= HEADMAN_MAX_METERS;
+      })
+      .sort((x, y) => away(x.a) + away(x.b) - away(y.a) - away(y.b)),
+    pair = pairs[0];
+  if (!pair) return plan;
+  const { block, k, a, b } = pair,
+    // Both rings run the same way round: the outer corners of the two.
+    ring = convexHull([...a.ring, ...b.ring]),
+    joined: BurgagePlot = {
+      ...a,
+      ring: polygonArea(ring) * polygonArea(a.ring) < 0 ? ring.reverse() : ring,
+      front: [a.front[0], b.front[1]],
+      frontageMeters: a.frontageMeters + b.frontageMeters
+    };
+  return {
+    ...plan,
+    plots: plan.plots - 1,
+    blocks: plan.blocks.map(x =>
+      x === block ? { ...x, plots: [...x.plots.slice(0, k), joined, ...x.plots.slice(k + 2)] } : x
+    )
+  };
+}
+/** The widest homestead: a moated one of about 50 m a side at Wakatsuki, 51 x 41 m at Hashie-nakayashiki. */
+const HEADMAN_MAX_METERS = 62;
 
 /** Every toft houses one household (plan §14.2); a few more are laid for the lots a fit refuses. */
 const VILLAGE_NEED_MARGIN = 1.05;

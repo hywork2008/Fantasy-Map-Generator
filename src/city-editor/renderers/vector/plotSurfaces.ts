@@ -1,6 +1,7 @@
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { cellHouseCount, cellHouseRing, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import {
+  COMPOUND_WALL_METERS,
   HOMESTEAD_DITCH_METERS,
   HOMESTEAD_ENTRANCE_METERS
 } from "@/city-editor/generators/vector/generation/homestead";
@@ -12,6 +13,10 @@ import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import { growthRandom } from "@/utils/urbanMorphology";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
+/** A castle town's plot at least this wide is a compound; its gate and its wall's height are hypotheses. */
+const COMPOUND_LEAST_METERS = 12;
+const COMPOUND_GATE_METERS = 3.5;
+const COMPOUND_WALL_HEIGHT_METERS = 1.4;
 /** A plot wall this close to a facility's site belongs to the facility's own enclosure, and is left out. */
 const FACILITY_WALL_GAP_METERS = 0.3;
 
@@ -30,8 +35,9 @@ export function burgagePlotSurfaces(
   warnings: string[] = [],
   /** Facility sites: a facility's model brings its own yard and walls, so no plot wall runs through or along it. */
   facilitySites: Point[][] = [],
-  /** What bounds the plots: walls, the ditches of Japanese homesteads, or hedges. */
-  enclosure: "wall" | "ditch" | "hedge" = "wall"
+  /** What bounds the plots: walls, the ditches of Japanese homesteads, hedges, or the earth walls of a
+   * castle town's compounds, whose small plots have none. */
+  enclosure: "wall" | "ditch" | "hedge" | "earthwork" = "wall"
 ): VectorRenderSurface[] {
   const plots = cell.plots;
   if (!plots) return [];
@@ -86,9 +92,48 @@ export function burgagePlotSurfaces(
   const fronts = all
     .map((_, i) => unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2))
     .filter((_, i) => built[i]);
+  if (enclosure === "earthwork") {
+    try {
+      const wide = fronts.flatMap(([a, b], i) =>
+          Math.hypot(b[0] - a[0], b[1] - a[1]) >= COMPOUND_LEAST_METERS ? [i] : []
+        ),
+        compounds = wide.map(i => rings[i]),
+        walls = compounds.length
+          ? enclosureBands(
+              compounds,
+              wide.map(i => fronts[i]),
+              compounds.map(outer => ({ outer, holes: [] })),
+              facilitySites,
+              COMPOUND_WALL_METERS,
+              COMPOUND_GATE_METERS
+            )
+          : [];
+      if (walls.length)
+        out.push({
+          id: `${cell.id}~earthworks`,
+          kind: "feature",
+          featureKind: "burgage",
+          pieceRole: "plot-earthwork",
+          polygons: walls,
+          color: "#8f9365",
+          heightMeters: COMPOUND_WALL_HEIGHT_METERS,
+          elevationMeters: 0.02
+        });
+    } catch {
+      warnings.push(`compound-walls:${cell.id}`);
+    }
+    return out;
+  }
   if (enclosure === "ditch") {
     try {
-      const ditches = homesteadDitches(rings, fronts, yards, facilitySites);
+      const ditches = enclosureBands(
+        rings,
+        fronts,
+        yards,
+        facilitySites,
+        HOMESTEAD_DITCH_METERS,
+        HOMESTEAD_ENTRANCE_METERS
+      );
       if (ditches.length)
         out.push({
           id: `${cell.id}~ditches`,
@@ -207,15 +252,18 @@ const edgeKey = (a: Point, b: Point) => {
 };
 
 /**
- * The ditches round ditched homesteads (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1): neighbours share one
+ * The ditches round ditched homesteads (docs/plan/ce-meshless-japanese-plot-patterns.md §5.1), or the earth walls round
+ * compounds: neighbours share one
  * between them, and any other lies within its own homestead, so none reaches a road or lane. Each homestead has a
  * crossing in the middle of its front.
  */
-function homesteadDitches(
+function enclosureBands(
   rings: readonly Point[][],
   fronts: readonly Point[][],
   yards: VectorPolygon[],
-  facilitySites: readonly Point[][]
+  facilitySites: readonly Point[][],
+  widthMeters: number,
+  entranceMeters: number
 ): VectorPolygon[] {
   const edges = new Map<string, { edge: Point[]; plots: number }>();
   for (const ring of rings)
@@ -226,14 +274,12 @@ function homesteadDitches(
       if (known) known.plots++;
       else edges.set(id, { edge: [a, b], plots: 1 });
     });
-  const cut = [...edges.values()].flatMap(({ edge, plots }) =>
-      strip(edge, HOMESTEAD_DITCH_METERS * (plots > 1 ? 1 : 2))
-    ),
+  const cut = [...edges.values()].flatMap(({ edge, plots }) => strip(edge, widthMeters * (plots > 1 ? 1 : 2))),
     crossings = fronts.flatMap(([a, b]) => {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        half = HOMESTEAD_ENTRANCE_METERS / 2 / length,
+        half = entranceMeters / 2 / length,
         along = (k: number): Point => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-      return strip([along(0.5 - half), along(0.5 + half)], HOMESTEAD_DITCH_METERS * 2 + 0.2);
+      return strip([along(0.5 - half), along(0.5 + half)], widthMeters * 2 + 0.2);
     }),
     sites = facilitySites.map(outer => ({ outer, holes: [] }));
   return regionBoolean(

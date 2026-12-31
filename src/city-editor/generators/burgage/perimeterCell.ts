@@ -8,6 +8,7 @@ import {
 import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
 import { makeRng } from "@/city-editor/generators/prng";
 import type { BlockBoundary } from "@/city-editor/generators/streetBlockGeometry";
+import { compoundBuildings } from "@/city-editor/generators/vector/generation/homestead";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type {
   BurgageCellPlan,
@@ -17,8 +18,9 @@ import type {
 } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/geometry";
 import { planBinaireCell } from "./binaireCell";
+import { type CastleTownCell, planCastleTownCell } from "./castleTownCell";
 import { clipToBox } from "./frame";
-import { BURGAGE_PROFILES } from "./profiles";
+import { BURGAGE_PROFILES, JP_CASTLE_TOWN_PROFILE } from "./profiles";
 import { planBurgageCell } from "./stripCell";
 
 /** What a CE street plan needs to lay burgage plots (docs/plan/ce-burgage-plot-fabric.md §5): plain data, so it
@@ -31,6 +33,10 @@ export interface BurgagePlanContext {
   shallow?: boolean;
   /** Dense burgage (plan §8.7): inside the wall the plots are halved and their yards built over as the town needs. */
   dense?: boolean;
+  /** A castle town's castle: its men's compounds lie thickest by it. `reachMeters`: to the town's farthest land. */
+  castle?: { at: Point; reachMeters: number };
+  /** A castle town short of land gives the compounds this share of what they would hold. */
+  compoundScale?: number;
 }
 
 /** Street-block size of the CE street plan for this plot type: two plot depths, or a binaire block's length. */
@@ -63,6 +69,8 @@ export interface BurgagePerimeterCell {
   houses: Point[][];
   /** Rear houses of deep strip plots, behind a yard (plan §5.4, B5). */
   rearHouses: Point[][];
+  /** Buildings of a castle town's compounds: the main house of each, then its outbuildings. */
+  compounds?: { id: string; buildings: Point[][] }[];
 }
 
 /**
@@ -100,6 +108,7 @@ export function burgagePerimeterCell(
   const setting = burgageSetting(burgage, polygonCentroid(ring)),
     // Dense burgage packs the plots inside the wall; beyond it they keep their yards (plan §8.7).
     packed = !!burgage.dense && setting === "intramural" && !burgage.shallow;
+  const castleCells: CastleTownCell[] = [];
   const planPieces = (pieces: ReturnType<typeof convexPieces>) =>
     pieces.flatMap((piece, k) => {
       if (piece.open)
@@ -121,6 +130,15 @@ export function burgagePerimeterCell(
       });
       if (!fronts.length) return [{ profile: burgage.profile, plots: [], lanes: [], open: [block] } as BurgageCellPlan];
       const pieceSeed = `${cellSeed}:${k}`;
+      if (burgage.profile === "jp-castle") {
+        const laid = planCastleTownCell(block, {
+          seed: pieceSeed,
+          fronts,
+          compoundShare: compoundShare(burgage, polygonCentroid(ring))
+        });
+        castleCells.push(laid);
+        return [{ profile: burgage.profile, plots: laid.plots, lanes: laid.lanes, open: laid.open }];
+      }
       return [
         profile.kind === "binaire"
           ? planBinaireCell(block, profile, { seed: pieceSeed, fronts })
@@ -136,10 +154,14 @@ export function burgagePerimeterCell(
   // whichever lays more ground in well-shaped plots.
   const cut = convexPieces(ring, sides, "open"),
     kept = convexPieces(ring, sides, "refuse");
-  let plans = planPieces(cut);
+  let plans = planPieces(cut),
+    castle = castleCells.splice(0);
   if (cut.some(p => p.open)) {
     const other = planPieces(kept);
-    if (plotGround(other) > plotGround(plans)) plans = other;
+    if (plotGround(other) > plotGround(plans)) {
+      plans = other;
+      castle = castleCells;
+    }
   }
   // The binaire venelle is a drain between house backs, not a lane a door opens on (plan §5.7).
   for (const lane of plans.flatMap(p => p.lanes))
@@ -148,6 +170,7 @@ export function burgagePerimeterCell(
   const rng = makeRng(`${cellSeed}:burgage-houses-v1`);
   for (const plot of plans.flatMap(p => p.plots)) {
     result.plots.push({ ring: plot.ring, front: plot.front, kind: plot.kind });
+    if (burgage.profile === "jp-castle") continue;
     if (plot.kind !== "plot") {
       result.houses.push(plot.ring);
       continue;
@@ -166,8 +189,27 @@ export function burgagePerimeterCell(
       if (rear) result.rearHouses.push(rear);
     }
   }
+  if (castle.length) {
+    result.houses.push(...castle.flatMap(c => c.houses));
+    result.compounds = castle.flatMap(c =>
+      c.compounds.flatMap(plot => {
+        // A compound cut by a slanting side keeps the buildings that stand clear of it.
+        const [main, ...rest] = compoundBuildings(plot, seed).map(b => b.polygon),
+          within = (house: Point[]) => house.every(p => pointInPolygon(p, plot.ring));
+        return within(main) ? [{ id: plot.id, buildings: [main, ...rest.filter(within)] }] : [];
+      })
+    );
+  }
   result.open.push(...plans.flatMap(p => p.open));
   return result;
+}
+
+/** The share of a castle town block's land its lord's men hold: most by the castle, least at the far end of town. */
+function compoundShare({ castle, compoundScale = 1 }: BurgagePlanContext, at: Point): number {
+  const { near, far, even } = JP_CASTLE_TOWN_PROFILE.compoundShare;
+  if (!castle) return even * compoundScale;
+  const away = Math.min(1, Math.hypot(at[0] - castle.at[0], at[1] - castle.at[1]) / castle.reachMeters);
+  return (near + (far - near) * away) * compoundScale;
 }
 
 /** Dense burgage plots are halved down to this frontage (plan §8.7): York's Coppergate tenements were about 5.5 m,

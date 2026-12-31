@@ -74,6 +74,11 @@ export const JAPANESE_TOWN_HOUSE: HouseKind = {
   wall: "timber-frame",
   roof: { material: "shingle", pitchDeg: 20, form: "gable" }
 };
+/** The hall of a temple or shrine: a high shingled hip roof (a hypothesis, as above). */
+export const JAPANESE_TEMPLE: HouseKind = {
+  wall: "timber-frame",
+  roof: { material: "shingle", pitchDeg: 34, form: "hip" }
+};
 export interface MassingContext {
   period: string;
   climate: { arid: boolean; forest: boolean };

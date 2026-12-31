@@ -12,7 +12,7 @@ import { vectorGrowthBudget } from "@/city-editor/generators/vector/generation/g
 import {
   chosenHousingCulture,
   townProfileFor,
-  vectorTownCulture,
+  vectorFacilityCulture,
   vectorTownFaith
 } from "@/city-editor/generators/vector/generation/housingCulture";
 import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/generation/housingHeights";
@@ -113,7 +113,10 @@ function fitSynthesizedSite(town: EditorTown, needs: LandNeeds, site: EditorSite
             period,
             vectorFeature(settings, "port"),
             settings.facilityLayout,
-            vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+            vectorFacilityCulture(
+              townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings),
+              settings
+            ),
             economyHorseMills(undefined),
             mining
           ).coreM2 /
@@ -186,6 +189,8 @@ function dateDescriptor(town: EditorTown, site: EditorSite) {
     }
   }
 }
+/** Side of a castle town's map in site radii, at least. */
+const CASTLE_TOWN_FMG_MAP_RADII = 4;
 /** Resizes an FMG town's site to the land its people need. */
 function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
   const { settings, seed, compound, villagePlan, mining, input, period, wall } = town;
@@ -217,7 +222,10 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
           period,
           !!descriptor.burg.port,
           settings.facilityLayout,
-          vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+          vectorFacilityCulture(
+            townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings),
+            settings
+          ),
           economyHorseMills(descriptor.economy),
           mining
         ).coreM2
@@ -288,6 +296,13 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
       descriptor.frame.extentMeters = Math.max(
         descriptor.frame.extentMeters,
         Math.ceil(descriptor.frame.cityRadiusMeters * 2 * WALLED_BURGAGE_REACH)
+      );
+    // A castle town sits on less land than its whole blocks can be fitted to, round its castle and water: it runs on
+    // along its road.
+    if (settings.plotFabric === "jp-castle-town")
+      descriptor.frame.extentMeters = Math.max(
+        descriptor.frame.extentMeters,
+        Math.ceil(descriptor.frame.cityRadiusMeters * CASTLE_TOWN_FMG_MAP_RADII)
       );
   }
 }

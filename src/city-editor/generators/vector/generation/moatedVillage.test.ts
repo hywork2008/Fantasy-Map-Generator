@@ -103,7 +103,7 @@ describe("Japanese moated village (docs/plan/ce-meshless-japanese-plot-patterns.
   });
 
   it("keeps its moat, lanes and houses when a road beside it is edited", () => {
-    const doc = village(360, "b", true),
+    const doc = village(360, "b", false),
       id = Object.keys(doc.paths).find(
         k => doc.paths[k].role === "road" && !k.startsWith("moated-") && doc.paths[k].editPolicy === "editable"
       )!,

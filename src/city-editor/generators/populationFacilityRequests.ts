@@ -32,6 +32,7 @@ import type { BVFacilityRequest } from "./allocateBVFacilities";
 import { bvFacilityAsset } from "./bvFacilityAsset";
 import type { FacilityUse } from "./facilityUses";
 import { guildHallPlan, type PlannedGuildHall } from "./guildHallPlan";
+import { japaneseFacilityRequests } from "./japaneseFacilities";
 import { medievalTradeDemand, type TradeReferenceRow } from "./medievalTradeDemand";
 import {
   MINING_GUILD_DOMAIN,
@@ -41,6 +42,9 @@ import {
   miningTradeFactor,
   miningWorkCounts
 } from "./miningTownProgramme";
+
+/** Whose facilities a town has. */
+export type FacilityCulture = OpusWorkhomeCulture | "japanese";
 
 const PREFIX = "population-facility:";
 /** Practitioners (masters, journeymen, apprentices) one facility of a pool holds where it is not a one-family
@@ -104,7 +108,8 @@ export function buildPopulationFacilityRequests(
   options: {
     period: string;
     port: boolean;
-    culture?: OpusWorkhomeCulture;
+    /** `japanese`: a Japanese plot pattern, with temples and trades of its own (`japaneseFacilityRequests`). */
+    culture?: FacilityCulture;
     /** The town lays burgage plots: each butcher keeps his own shop in the Butcher Row, his slaughter shed behind it
      * (docs/plan/ce-town-trade-rear-works.md R3, §10.8), rather than a butchers' hall for several. */
     plots?: boolean;
@@ -119,6 +124,8 @@ export function buildPopulationFacilityRequests(
     period: options.period,
     port: options.port
   });
+  if (options.culture === "japanese" && !options.mining)
+    return { demand, requests: japaneseFacilityRequests(population, options) };
   const requests: BVFacilityRequest[] = [];
   const assets = new Map<string, LandmarkAsset>();
   const cached = (key: string, build: () => LandmarkAsset) => {
@@ -126,9 +133,10 @@ export function buildPopulationFacilityRequests(
     return assets.get(key)!;
   };
   const chapters = demand.domains.filter(d => d.inferredHalls && (!options.mining || d.domain === MINING_GUILD_DOMAIN)),
-    halls: PlannedGuildHall[] = options.culture
-      ? guildHallPlan(options.culture, population, chapters)
-      : chapters.map(d => ({ kind: "craft", domains: [d.domain] }));
+    halls: PlannedGuildHall[] =
+      options.culture && options.culture !== "japanese"
+        ? guildHallPlan(options.culture, population, chapters)
+        : chapters.map(d => ({ kind: "craft", domains: [d.domain] }));
   for (const hall of halls) {
     const domain = hall.domains[0] ?? "textiles",
       role = domain === "glassware" ? "glassware-pottery" : domain === "printing" ? "book-trades" : domain;

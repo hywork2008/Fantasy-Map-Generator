@@ -1,9 +1,11 @@
-import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
 import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
 import { standardGlacisMeters } from "@/city-editor/generators/defenseClearance";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import type { MiningTownProgramme } from "@/city-editor/generators/miningTownProgramme";
-import { buildPopulationFacilityRequests } from "@/city-editor/generators/populationFacilityRequests";
+import {
+  buildPopulationFacilityRequests,
+  type FacilityCulture
+} from "@/city-editor/generators/populationFacilityRequests";
 import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "@/city-editor/generators/suburbanLanduse";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
@@ -491,7 +493,7 @@ export function vectorFacilityLand(
   period: string,
   port: boolean,
   facilityLayout: string | undefined,
-  culture: OpusWorkhomeCulture,
+  culture: FacilityCulture,
   horseMills?: number,
   /** A mining town's crews: its trades are its own; its works stand on ground of their own, not counted here. */
   mining?: MiningTownProgramme

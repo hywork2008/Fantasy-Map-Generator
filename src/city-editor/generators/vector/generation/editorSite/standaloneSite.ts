@@ -10,7 +10,7 @@ import { castleGlacisWidth } from "@/city-editor/generators/vector/generation/ca
 import { castleSizeArea } from "@/city-editor/generators/vector/generation/castleProfile";
 import { vectorCivicLayout, vectorCivicPlan } from "@/city-editor/generators/vector/generation/civic";
 import {
-  vectorTownCulture,
+  vectorFacilityCulture,
   vectorTownFaith,
   vectorTownProfile
 } from "@/city-editor/generators/vector/generation/housingCulture";
@@ -116,7 +116,7 @@ export function standaloneSite(
       period,
       vectorFeature(settings, "port"),
       settings.facilityLayout,
-      vectorTownCulture(vectorTownProfile(first)),
+      vectorFacilityCulture(vectorTownProfile(first), settings),
       economyHorseMills(settings.descriptor?.economy),
       mining
     ).coreM2

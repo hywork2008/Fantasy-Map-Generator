@@ -527,7 +527,7 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(offered().some(v => v.startsWith("jp-"))).toBe(false);
 
     pick("japan");
-    expect(offered()).toEqual(["jp-clustered-village", "jp-moated-village", "jp-strip-town"]);
+    expect(offered()).toEqual(["jp-clustered-village", "jp-moated-village", "jp-castle-town", "jp-strip-town"]);
     expect(editorInput.settings.plotFabric).toBe("jp-strip-town");
     expect(field("wall").disabled).toBe(true);
     expect(field("population").value).toBe("15000");

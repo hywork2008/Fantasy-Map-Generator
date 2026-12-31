@@ -1,4 +1,5 @@
 import { packedMarketPitch } from "@/buildings/medieval/marketPresentation";
+import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { castleCurtainInset } from "@/city-editor/generators/vector/generation/castleProfile";
 import { tanneryWaterWorks } from "@/city-editor/generators/vector/generation/tanneryWaterWorks";
@@ -83,7 +84,9 @@ export function addPlacementSurfaces({
       heightMeters: placedWallHeight(p),
       elevationMeters: 0.1,
       placement: p,
-      provisional: b?.provenance === "provisional" || display?.provenance === "massing",
+      // A Japanese facility has no detailed model to come: its plain shape is its own.
+      provisional:
+        (b?.provenance === "provisional" && !japaneseFacilityKind(p.modelId)) || display?.provenance === "massing",
       buildingKind: b?.kind ?? display?.kind ?? "manual"
     });
   }

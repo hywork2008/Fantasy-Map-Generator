@@ -55,6 +55,7 @@ import {
 } from "@/city-editor/services/vectorGenerationWorkerClient";
 import { drawVectorMap } from "@/city-editor/services/vectorMapDrawing";
 import {
+  isJapaneseTown,
   isVillageFabric,
   PLOT_FABRICS,
   PLOT_REGIONS,
@@ -640,7 +641,7 @@ export function createVectorGenerationPanel(
         ? FORT_MAX_POPULATION
         : isVillage
           ? villageMaxPopulation(plotFabric.value as VillageFabric)
-          : plotFabric.value === "jp-strip-town"
+          : isJapaneseTown(plotFabric.value as PlotFabric)
             ? STRIP_TOWN_MAX_POPULATION
             : undefined,
       recommended = isFort

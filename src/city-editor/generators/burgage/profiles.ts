@@ -1,7 +1,14 @@
 import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
-import type { BurgageProfileId, BurgageSetting, PlotFabric } from "@/city-editor/types/contracts/burgage";
+import {
+  type BurgageProfileId,
+  type BurgageSetting,
+  isJapaneseTown,
+  type JapaneseTownFabric,
+  type PlotFabric
+} from "@/city-editor/types/contracts/burgage";
 
 type Range = readonly [number, number];
+type EuropeanBurgageId = Exclude<BurgageProfileId, "jp-strip" | "jp-castle">;
 
 /**
  * Narrow-and-deep strip plots fronting a street (docs/plan/ce-burgage-plot-fabric.md §2.3). Values are the
@@ -49,6 +56,7 @@ export const BURGAGE_PROFILES: {
   hofstatt: StripPlotProfile;
   binaire: BinairePlotProfile;
   "jp-strip": StripPlotProfile;
+  "jp-castle": StripPlotProfile;
 } = {
   "english-burgage": {
     kind: "strip",
@@ -105,8 +113,38 @@ export const BURGAGE_PROFILES: {
     sources: [
       "Aichi buried cultural property centre, Kenkyu kiyo 21 (2020), p. 47: Kamimisono at Komaki (1563), blocks c. 120 x 180 m, plots 55-65 m deep, frontages 6-7 m or 7-9 m"
     ]
+  },
+  // The blocks' own depth; `JP_CASTLE_TOWN_PROFILE` divides them.
+  "jp-castle": {
+    kind: "strip",
+    id: "jp-castle",
+    frontageMeters: [27, 30],
+    undividedFrontageMeters: [27, 30],
+    undividedShare: 0,
+    depthMeters: { intramural: [55, 66], extramural: [55, 66] },
+    crossLane: CROSS_LANE,
+    sources: ["Ichijodani, 29th excavation report: compounds 27.5-30 m along the street, 500-550 tsubo"]
   }
 };
+
+/**
+ * The plots of a castle town (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2), after Ichijodani: compounds of
+ * 27.5-30 m on the street and 500-550 tsubo, so 55-66 m deep, some smaller (one is about 17 m square); town plots of
+ * about 20 tsubo with one house of 2 x 3 bays; alleys of about 2.7 m. The town plots' frontage and the share of the
+ * land the compounds take are hypotheses.
+ */
+export const JP_CASTLE_TOWN_PROFILE = {
+  compoundMeters: [27, 30],
+  compoundDepth: [55, 66],
+  townPlotMeters: [4.4, 6],
+  townPlotDepth: [11, 17],
+  townHouseDepth: [6, 8.5],
+  alleyMeters: 2.7,
+  /** A row shallower than this is not split off. */
+  leastRowMeters: 28,
+  /** Of a block's land: nearest the castle, farthest from it, and in a town without one. */
+  compoundShare: { near: 0.6, far: 0.2, even: 0.4 }
+} as const;
 
 /** The 18 ft perch of the planned villages of northern England (Sheppard 1974). */
 export const VILLAGE_PERCH_METERS = 5.4864;
@@ -222,7 +260,8 @@ export const BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "english-burgage": 2,
   hofstatt: 2.5,
   binaire: 1,
-  "jp-strip": 3
+  "jp-strip": 3,
+  "jp-castle": 1
 };
 
 /** Land a facility's site takes on these plots: the whole plots under it, yards with them, and the plots beside it
@@ -232,20 +271,27 @@ export const BURGAGE_FACILITY_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "english-burgage": 4.5,
   hofstatt: 4.5,
   binaire: 1,
-  "jp-strip": 4.5
+  "jp-strip": 4.5,
+  "jp-castle": 1.6
 };
 
 /** The same for dense burgage (plan §8.7): yards built over inside the wall, so a dwelling takes about as much land as
  * on compact lots. Measured on the walled synthetic inputs (plan §8.7). */
-export const DENSE_BURGAGE_LAND_FACTOR: Record<Exclude<BurgageProfileId, "jp-strip">, number> = {
+export const DENSE_BURGAGE_LAND_FACTOR: Record<EuropeanBurgageId, number> = {
   "english-burgage": 1.2,
   hofstatt: 1.2,
   binaire: 1
 };
-export const DENSE_BURGAGE_FACILITY_LAND_FACTOR: Record<Exclude<BurgageProfileId, "jp-strip">, number> = {
+export const DENSE_BURGAGE_FACILITY_LAND_FACTOR: Record<EuropeanBurgageId, number> = {
   "english-burgage": 2,
   hofstatt: 2,
   binaire: 1
+};
+
+/** The plot type of each Japanese town. */
+export const JAPANESE_TOWN_PROFILE: Readonly<Record<JapaneseTownFabric, "jp-strip" | "jp-castle">> = {
+  "jp-strip-town": "jp-strip",
+  "jp-castle-town": "jp-castle"
 };
 
 /** The land factor of generation settings for houses or facilities: 1 for compact lots. */
@@ -253,8 +299,8 @@ export function burgageLandFactor(
   settings: { plotFabric?: string; buildingAppearanceProfile?: unknown },
   use: "housing" | "facility" = "housing"
 ): number {
-  if (settings.plotFabric === "jp-strip-town")
-    return (use === "facility" ? BURGAGE_FACILITY_LAND_FACTOR : BURGAGE_LAND_FACTOR)["jp-strip"];
+  const japanese = JAPANESE_TOWN_PROFILE[settings.plotFabric as JapaneseTownFabric];
+  if (japanese) return (use === "facility" ? BURGAGE_FACILITY_LAND_FACTOR : BURGAGE_LAND_FACTOR)[japanese];
   if (settings.plotFabric !== "burgage" && settings.plotFabric !== "burgage-dense") return 1;
   const profile = burgageProfileFor(settings.buildingAppearanceProfile as BuildingAppearanceProfile);
   const dense = settings.plotFabric === "burgage-dense";
@@ -270,9 +316,7 @@ export function burgageLandFactor(
 }
 
 /** The plot type of a housing culture (plan §5.1). */
-export function burgageProfileFor(
-  appearance: BuildingAppearanceProfile | undefined
-): Exclude<BurgageProfileId, "jp-strip"> {
+export function burgageProfileFor(appearance: BuildingAppearanceProfile | undefined): EuropeanBurgageId {
   if (appearance === "northern-urban") return "hofstatt";
   if (appearance === "mediterranean") return "binaire";
   return "english-burgage";
@@ -281,5 +325,5 @@ export function burgageProfileFor(
 /** Town blocks laid out in burgage or other strip plots, houses at their fronts and yards behind. */
 export const isBurgageFabric = (
   fabric: PlotFabric | undefined
-): fabric is "burgage" | "burgage-dense" | "jp-strip-town" =>
-  fabric === "burgage" || fabric === "burgage-dense" || fabric === "jp-strip-town";
+): fabric is "burgage" | "burgage-dense" | JapaneseTownFabric =>
+  fabric === "burgage" || fabric === "burgage-dense" || isJapaneseTown(fabric);

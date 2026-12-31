@@ -22,6 +22,7 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorGuilds } from "@/city-editor/generators/vector/guild";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import { plotRegionOf } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
@@ -184,7 +185,9 @@ export function raiseVectorGuilds(
       requestedFacilityCounts(doc.context.requestedSettings)
     ),
     wanted = plan.reduce((n, f) => n + (f.hall ? 1 : 0) + f.ancillary.filter(k => k !== "tannery").length, 0);
-  if (!wanted) return { document: doc, wanted: 0, placed: 0 };
+  // European halls and yards: a Japanese town has its own trades (`japaneseFacilityRequests`).
+  if (!wanted || plotRegionOf(doc.context.requestedSettings?.plotFabric) === "japan")
+    return { document: doc, wanted: 0, placed: 0 };
   const { view } = vectorWorksSite(doc, blocks);
   const works = placeGuildWorks(view, plan, economy?.year ?? 0, bulkGate);
   const placed = works.halls.length + works.yards.length;

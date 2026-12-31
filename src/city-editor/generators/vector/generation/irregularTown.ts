@@ -146,11 +146,17 @@ export function layIrregularTown(
       halfExtentMeters: doc.frame.extentMeters / 2 - 20,
       ...(doc.frame.mapExtentMeters ? { shownHalfMeters: doc.frame.mapExtentMeters / 2 } : {})
     },
-    onStreets = grid ? planGridTown({ ...input, roads: kept.map(lineOf) }) : undefined,
+    // Ichijodani lay some 2 km along its road and 500 m across. The land the water or the castle takes from a castle
+    // town, which has little to spare, it finds farther along its streets.
+    strung =
+      doc.context.requestedSettings?.plotFabric === "jp-castle-town"
+        ? { acrossCost: 1.8, areaMeters2: Math.max(input.areaMeters2, Math.PI * plan.radiusMeters ** 2 * 0.8) }
+        : {},
+    onStreets = grid ? planGridTown({ ...input, ...strung, roads: kept.map(lineOf) }) : undefined,
     laid: TownPatchPlan & { widths?: number[] } = !onStreets
       ? planTownPatches(input)
       : onStreets.cutOff
-        ? planGridTown(input)
+        ? planGridTown({ ...input, ...strung })
         : onStreets,
     roads = onStreets && !onStreets.cutOff ? kept : allRoads,
     { patches, streets, roadside } = laid,

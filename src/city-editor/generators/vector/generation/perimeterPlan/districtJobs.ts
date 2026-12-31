@@ -1,22 +1,30 @@
 import RBush from "rbush";
 import type { BurgagePlanContext } from "@/city-editor/generators/burgage/perimeterCell";
-import { burgageProfileFor, isBurgageFabric } from "@/city-editor/generators/burgage/profiles";
+import {
+  burgageProfileFor,
+  isBurgageFabric,
+  JAPANESE_TOWN_PROFILE,
+  JP_CASTLE_TOWN_PROFILE
+} from "@/city-editor/generators/burgage/profiles";
 import { compactBlockScale, isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { withoutHolesNatural } from "@/city-editor/generators/compactV2";
-import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
 import { plannedRoads } from "@/city-editor/generators/vector/fabric/lines";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorDistrictId } from "@/city-editor/generators/vector/generation/districtId";
 import { vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { vectorTownExtent } from "@/city-editor/generators/vector/generation/townExtent";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
-import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import { isJapaneseTown } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { boxOf } from "./boxes";
 import { centimetreOutline, pinchedPieces, withoutHoles } from "./districtOutlines";
 import { groundGrid } from "./ground";
@@ -170,9 +178,46 @@ function outerWallRings(doc: VectorCityDocument): Point[][] {
   return shore ? [samplePath(shore).map(q => q.point)] : [];
 }
 
+/** Ground a household of townspeople takes, its share of an alley with it, and the ground a compound takes. */
+const TOWN_PLOT_M2 = 70;
+const COMPOUND_M2 = 1750;
+/** The town's land that is plots, not streets; and the plots laid for each household and its workshops. */
+const PLOT_LAND_SHARE = 0.8;
+const PLOTS_PER_DWELLING = 1.25;
+
+/** How much of their usual land a castle town's compounds hold, so that its townspeople still find room. */
+function compoundScale(doc: VectorCityDocument, population: number): number {
+  const land = doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) * PLOT_LAND_SHARE,
+    plots = getUrbanDwellings(population) * PLOTS_PER_DWELLING,
+    share = (land / TOWN_PLOT_M2 - plots) / (land / TOWN_PLOT_M2 - land / COMPOUND_M2);
+  return Math.max(0, Math.min(1, share / JP_CASTLE_TOWN_PROFILE.compoundShare.even));
+}
+
 /** The plot type from the housing culture, and the wall rings that tell intramural street blocks. */
-function burgagePlanContext(doc: VectorCityDocument, fabric: PlotFabric | undefined): BurgagePlanContext {
-  if (fabric === "jp-strip-town") return { profile: "jp-strip", wallRings: outerWallRings(doc) };
+function burgagePlanContext(
+  doc: VectorCityDocument,
+  { plotFabric: fabric, population }: Pick<VectorUrbanSettings, "plotFabric" | "population">
+): BurgagePlanContext {
+  if (isJapaneseTown(fabric)) {
+    const castle = fabric === "jp-castle-town" ? doc.environment?.features[CASTLE_FEATURE_ID] : undefined,
+      at = castle && polygonCentroid(castle.boundary.outer);
+    return {
+      profile: JAPANESE_TOWN_PROFILE[fabric],
+      wallRings: outerWallRings(doc),
+      ...(fabric === "jp-castle-town" ? { compoundScale: compoundScale(doc, population) } : {}),
+      ...(at
+        ? {
+            castle: {
+              at,
+              reachMeters: Math.max(
+                1,
+                ...doc.site!.domain.flatMap(p => p.outer.map(q => Math.hypot(q[0] - at[0], q[1] - at[1])))
+              )
+            }
+          }
+        : {})
+    };
+  }
   const culture = vectorHousingCulture(doc);
   return {
     ...(fabric === "burgage-dense" ? { dense: true } : {}),
@@ -232,8 +277,8 @@ export function perimeterJobs(
         ? { classic: true }
         : isBurgageFabric(settings.plotFabric)
           ? {
-              burgage: burgagePlanContext(doc, settings.plotFabric),
-              ...(settings.plotFabric === "jp-strip-town" ? { wholeBlocks: true } : {})
+              burgage: burgagePlanContext(doc, settings),
+              ...(isJapaneseTown(settings.plotFabric) ? { wholeBlocks: true } : {})
             }
           : {
               ...(compactBlockScale(settings) !== 1 ? { blockScale: compactBlockScale(settings) } : {}),

@@ -8,7 +8,7 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
-import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
+import { vectorFacilityCulture, vectorTownProfile } from "./housingCulture";
 import { CIVIC_PLAZA_ID } from "./market";
 import { vectorMiningTown } from "./miningGround";
 
@@ -143,7 +143,7 @@ export function townGuildhallRole(doc: VectorCityDocument): EnclosedGuildRole | 
   const town = buildPopulationFacilityRequests(population, {
     period: doc.context.historicalPeriod,
     port: !!doc.site?.descriptor?.burg.port,
-    culture: vectorTownCulture(vectorTownProfile(doc)),
+    culture: vectorFacilityCulture(vectorTownProfile(doc), doc.context.requestedSettings),
     mining: vectorMiningTown(doc)
   }).requests.find(r => r.id.endsWith(":guild:town"));
   return /^trade-hall\.guild-enclosed\.([a-z-]+)$/.exec(town?.asset.bvModel?.id ?? "")?.[1] as

@@ -73,6 +73,8 @@ export const VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vecto
 export const VECTOR_URBAN_JP_CLUSTERED_VILLAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v78";
 /** A Japanese village within a moat (docs/plan/ce-meshless-japanese-plot-patterns.md §5.2). */
 export const VECTOR_URBAN_JP_MOATED_VILLAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v79";
+/** A Japanese castle town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.3). */
+export const VECTOR_URBAN_JP_CASTLE_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v80";
 
 /** Each plot pattern's own revision. */
 const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
@@ -86,6 +88,7 @@ const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
   "burgage-village": VECTOR_URBAN_VILLAGE_ALGORITHM,
   "jp-clustered-village": VECTOR_URBAN_JP_CLUSTERED_VILLAGE_ALGORITHM,
   "jp-moated-village": VECTOR_URBAN_JP_MOATED_VILLAGE_ALGORITHM,
+  "jp-castle-town": VECTOR_URBAN_JP_CASTLE_TOWN_ALGORITHM,
   "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM
 };
 

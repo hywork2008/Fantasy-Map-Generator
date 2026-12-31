@@ -1,6 +1,7 @@
 import RBush from "rbush";
 import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
+import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
 import { FABRIC_ENTRANCE_TOLERANCE_METERS } from "@/city-editor/generators/vector/fabric/houses";
 import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
 import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
@@ -157,7 +158,11 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
                 b.floorFootprintMeters2 !== VECTOR_HOUSE_FLOOR_AREA ||
                 b.residentialShare !== VECTOR_HOUSE_SHARE ||
                 b.dwellings !== vectorHouseDwellings())) ||
-        (b.kind === "facility" && (b.dwellings > 1 || (b.dwellings > 0 && !p.modelId.startsWith("trade-workhome.")))) ||
+        (b.kind === "facility" &&
+          (b.dwellings > 1 ||
+            (b.dwellings > 0 &&
+              !p.modelId.startsWith("trade-workhome.") &&
+              japaneseFacilityKind(p.modelId) !== "shop"))) ||
         (b.annexOf !== undefined &&
           (b.kind !== "facility" ||
             b.dwellings !== 0 ||
@@ -261,6 +266,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       "vector-urban-v77",
       "vector-urban-v78",
       "vector-urban-v79",
+      "vector-urban-v80",
       "vector-urban-compound-v1"
     ].includes(u.algorithm) ||
     !nonnegative(u.inputRevision) ||

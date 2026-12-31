@@ -11,6 +11,7 @@ import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { isJapaneseTown } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
@@ -90,7 +91,7 @@ export function joinPerimeterPlan(
     blocks: districts.flatMap(d => d.blocks),
     laneWidthMeters: settings.laneWidthMeters,
     ...(isBurgageFabric(settings.plotFabric) ? { plotFabric: settings.plotFabric } : {}),
-    ...(settings.plotFabric === "jp-strip-town" ? { oneHousehold: true as const } : {}),
+    ...(isJapaneseTown(settings.plotFabric) ? { oneHousehold: true as const } : {}),
     ...(settings.plotFabric === "compact-medium" ||
     isCompactV2Fabric(settings.plotFabric) ||
     isSubdividedFabric(settings.plotFabric)

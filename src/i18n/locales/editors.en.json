@@ -395,6 +395,7 @@
           "burgage-village": "Roadside village, up to 2,000 people (single-storey tofts, unwalled)",
           "jp-clustered-village": "Village of ditched homesteads, up to 1,000 people (single-storey, unwalled)",
           "jp-moated-village": "Moated village, up to 1,000 people (within a ring of water, single-storey)",
+          "jp-castle-town": "Castle town, up to 15,000 people (walled compounds and small town houses on the same streets)",
           "jp-strip-town": "Strip-plot castle town, up to 15,000 people (grid of oblong blocks, unwalled)"
         },
         "compactBlockScale": "Block edge multiplier (medium blocks, 1.1–2.2)",
