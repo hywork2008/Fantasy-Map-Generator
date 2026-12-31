@@ -256,13 +256,15 @@ export function forestFloorMaterials(
         soft = smoothstep(ROCK_SLOPE * 0.9, ROCK_SLOPE * 1.1, slope).oneMinus(),
         bare = attribute<"vec3">("color", "vec3"),
         // The map is about the centre, as the ground's own vertices are.
-        around = land && texture(land.map, vec2(ground.x, ground.z.negate()).div(land.extent).add(0.5));
+        point = vec2(ground.x, ground.z.negate()),
+        around = land && texture(land.map, point.div(land.extent).add(0.5)),
+        laid = around && (land.detail ? land.detail.paint(around.rgb, point) : around.rgb);
       const covered = mix(
-        around ? mix(bare, around.rgb, around.a.mul(smoothstep(ROCK_BLUE.to, ROCK_BLUE.from, bare.b))) : bare,
+        around && laid ? mix(bare, laid, around.a.mul(smoothstep(ROCK_BLUE.to, ROCK_BLUE.from, bare.b))) : bare,
         colour,
         cover.mul(soft)
       );
-      material.colorNode = land?.shore ? shorePaint(covered, vec2(ground.x, ground.z.negate()), land.shore) : covered;
+      material.colorNode = land?.shore ? shorePaint(covered, point, land.shore) : covered;
       return material;
     },
     pieces: pieceMaterial()

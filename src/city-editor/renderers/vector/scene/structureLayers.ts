@@ -6,7 +6,10 @@ import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets"
 import { createTownRoads } from "@/city3d/three/roadMeshes";
 import { createStructureMassing } from "@/city3d/three/structureMeshes";
 import { createTownWallParts } from "@/city3d/three/townWallMeshes";
+import { ROAD_SURFACE_IDS } from "@/utils/roadSurface";
 import type { VectorRenderData } from "../renderDataTypes";
+import { markCover, type SceneGround } from "./groundCovers";
+import { roadLook } from "./groundLooks";
 import type { SceneContext, VectorSceneLayer } from "./sceneContext";
 
 // The mesh editor's land lies at LAND_Y and its water at WATER_Y; here the land is at the datum.
@@ -117,23 +120,56 @@ function structureModel(
   };
 }
 
+const ROAD_NAME = "ce-road-",
+  /** The pictures are lighter to the eye than the plain colour they are the mean of. */
+  ROAD_WEAR = 0.8;
+
+/** Gives the wearing courses the pictures of the ground, in their own mean colours. Returns what takes them off again. */
+function dressRoads(roads: THREE.Object3D, ground: SceneGround): () => void {
+  const plain = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  for (const mesh of roads.children) {
+    const surface = ROAD_SURFACE_IDS.find(id => mesh.name === ROAD_NAME + id);
+    if (!(mesh instanceof THREE.Mesh) || !surface) continue;
+    const colors = mesh.geometry.getAttribute("color") as THREE.BufferAttribute,
+      mean = [0, 0, 0];
+    for (let i = 0; i < colors.count; i++)
+      for (let c = 0; c < 3; c++) mean[c] += colors.getComponent(i, c) / colors.count;
+    const color = `#${new THREE.Color(mean[0], mean[1], mean[2]).multiplyScalar(ROAD_WEAR).getHexString()}`,
+      dressed = roadLook(surface, color, ground.land, ground.winter);
+    if (!dressed) continue;
+    markCover(mesh.geometry, ground.index(dressed.look));
+    plain.set(mesh, mesh.material);
+    mesh.material = ground.material(dressed.kind, { factor: -1, units: -1 });
+  }
+  return () => {
+    for (const [mesh, material] of plain) mesh.material = material;
+  };
+}
+
 /**
  * Roads use the mesh editor's wearing-course meshes. Their outlines stay as hidden pick targets, so a road or fabric line
  * is still selected by its own id. Returns whether there are any.
  */
-export function addRoads({ data, datum, layer }: SceneContext): boolean {
+export function addRoads({ data, datum, ground, layer }: SceneContext): boolean {
   if (!data.roads?.ribbons.length) return false;
   const heightAt = data.surfaces.find(s => s.kind === "road" && s.heightAt)?.heightAt;
   // A relief's height function is not data: such roads are rebuilt every time (key by the document revision).
   // On relief each road rides its own profile, level across; its edges' faces and steps are drawn apart (P8d).
   const surfaceAt = data.reliefRoads?.surfaceAt ?? heightAt;
-  layer("roads", [data.roads, surfaceAt ? data.revision : 0], () => {
+  layer("roads", [data.roads, surfaceAt ? data.revision : 0, ground?.land, ground?.winter], () => {
     const roads = createTownRoads(data.roads!.ribbons, data.roads!.water, surfaceAt),
       holder = new THREE.Group();
     // The mesh editor's land lies at LAND_Y and its roads just above; here the land is at the datum.
     holder.position.set(-data.center[0], -datum - LAND_Y, data.center[1]);
     holder.add(roads.parent);
-    return { object: holder, dispose: () => roads.dispose() };
+    const undress = ground ? dressRoads(roads.parent, ground) : () => {};
+    return {
+      object: holder,
+      dispose: () => {
+        undress();
+        roads.dispose();
+      }
+    };
   });
   return true;
 }

@@ -43,11 +43,13 @@ export interface WeedLook {
   alphaToCoverage: boolean;
   /** Height of the corn they stand in; without it they stand whole on open ground, scaled, and thin out sooner. */
   among?: number;
+  /** What the season makes of their colours. */
+  wither?: (colour: Node<"vec3">) => Node<"vec3">;
 }
 
 /** The weeds' pictures, or their models beside the camera: the same place, height and bend, one or the other at any distance. */
 export function weedMaterial(model: boolean, look: WeedLook): THREE.Material {
-  const { facts, colourScale, map, cells, alphaToCoverage, among } = look;
+  const { facts, colourScale, map, cells, alphaToCoverage, among, wither = colour => colour } = look;
   const place = attribute<"vec4">("weedPlace", "vec4"),
     shape = attribute<"vec4">("weedShape", "vec4"),
     c = cos(place.w),
@@ -90,7 +92,7 @@ export function weedMaterial(model: boolean, look: WeedLook): THREE.Material {
   );
   material.normalNode = normalize(varying(transformNormalToView(turn(normalGeometry))));
   if (model) {
-    material.colorNode = attribute<"vec3">("color", "vec3").div(colourScale).mul(shade).mul(GAIN.models);
+    material.colorNode = wither(attribute<"vec3">("color", "vec3").div(colourScale).mul(shade).mul(GAIN.models));
     return material;
   }
   // `uv` spans one picture.
@@ -121,7 +123,7 @@ export function weedMaterial(model: boolean, look: WeedLook): THREE.Material {
       )
     )
   );
-  material.colorNode = vec4(texel.rgb.mul(shade).mul(GAIN.sprites), 1);
+  material.colorNode = vec4(wither(texel.rgb.mul(shade).mul(GAIN.sprites)), 1);
   material.opacityNode = texel.a;
   return material;
 }

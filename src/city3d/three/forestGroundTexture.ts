@@ -16,6 +16,7 @@ import {
   uniform,
   vec2
 } from "three/tsl";
+import type { Node } from "three/webgpu";
 import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
 import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import type { CityDocument, Point } from "@/city-editor/types/document";
@@ -29,6 +30,14 @@ export interface GroundCover {
   extent: number;
   /** The rivers' shores, laid over the cover. */
   shore?: ShoreMap;
+  /** Gives its colours the pictures of grass and earth; drawn by the node renderers only. */
+  detail?: GroundDetail;
+}
+/** What a painted colour looks like at a place about the plan's centre. */
+export interface GroundDetail {
+  paint(colour: Node<"vec3">, point: Node<"vec2">): Node<"vec3">;
+  /** Another once its pictures are there: only then does the renderer look for them in a material that is not a node's. */
+  key(): string;
 }
 
 const mapSize = (extent: number) => Math.min(1024, Math.max(128, 2 ** Math.ceil(Math.log2(extent / 2))));
@@ -219,7 +228,8 @@ export function applyForestGroundTexture(
   /** Where rock stays bare: by the slope of the drawn face, or by the ground's vertex colours (`ROCK_BLUE`). */
   rock: "face" | "colour" = "face",
   /** Rivers' shores laid over the cover; drawn by the node renderers only. */
-  shore?: ShoreMap
+  shore?: ShoreMap,
+  detail?: GroundDetail
 ): void {
   const soft =
     rock === "face"
@@ -239,7 +249,8 @@ export function applyForestGroundTexture(
         `#include <color_fragment>\nvec4 ceCover = texture2D(ceForestGround, ceGroundPoint / ceForestExtent + 0.5);\n// Use the geometric surface normal, so smoothed vertex normals cannot green a cliff.\nvec3 ceSurfaceNormal = normalize(cross(dFdx(ceGroundPosition), dFdy(ceGroundPosition)));\nfloat ceSlope = length(ceSurfaceNormal.xz) / max(abs(ceSurfaceNormal.y), 0.0001);\nceCover.a *= ${soft};\ndiffuseColor.rgb = mix(diffuseColor.rgb, ceCover.rgb, ceCover.a);`
       );
   };
-  material.customProgramCacheKey = () => `ce-forest-ground-v4-${rock}${shore ? `-${shore.map.uuid}` : ""}`;
+  material.customProgramCacheKey = () =>
+    `ce-forest-ground-v4-${rock}${shore ? `-${shore.map.uuid}` : ""}${detail ? `-${detail.key()}` : ""}`;
   // WebGPURenderer copies this method onto the node material. It runs after vertex colors,
   // matching the GLSL mix, which WebGL still applies through onBeforeCompile above.
   const coverMap = tslTexture(texture);
@@ -260,7 +271,7 @@ export function applyForestGroundTexture(
           ? float(1).sub(smoothstep(rockSlope.x, rockSlope.y, slope))
           : smoothstep(ROCK_BLUE.to, ROCK_BLUE.from, diffuseColor.b);
       const weight = sample.a.mul(soft);
-      diffuseColor.rgb.assign(mix(diffuseColor.rgb, sample.rgb, weight));
+      diffuseColor.rgb.assign(mix(diffuseColor.rgb, detail ? detail.paint(sample.rgb, point) : sample.rgb, weight));
       if (shore) diffuseColor.rgb.assign(shorePaint(diffuseColor.rgb, point, shore));
     };
 }

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { monasteryContext } from "@/buildings/monasteries/monasteryComponents";
 import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import type { Point } from "@/city-editor/types/primitives";
 import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
@@ -7,7 +8,8 @@ import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
 import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
 import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
-import type { SceneContext } from "./sceneContext";
+import type { VectorRenderSurface } from "../renderDataTypes";
+import type { SceneContext, VectorSceneLayer } from "./sceneContext";
 import { shape } from "./sceneGeometry";
 
 /** The plain block shown while a show castle's model loads. */
@@ -63,6 +65,52 @@ export function addMonasteries(ctx: SceneContext): void {
         bvKinds: ["monastery"]
       };
     });
+}
+
+/** Metres over the tops of the plain slabs a monastery's model lays (`monasteryPartFactories`). */
+const OVER_MODEL_METERS = 0.012;
+
+/** The precinct, the courts and the beds of the religious houses, over the plain slabs their models lay there. */
+export function addMonasteryGround(ctx: SceneContext): void {
+  const { data, datum, ground, onRelief, drawsOn, layer } = ctx;
+  if (!ground || !data.monasteries?.length || !drawsOn) return;
+  layer(
+    "monastery-ground",
+    [data.monasteries, ground.land, ground.winter, onRelief ? data.revision : 0],
+    (): Omit<VectorSceneLayer, "stamp"> => {
+      const holder = new THREE.Group();
+      for (const house of data.monasteries!) {
+        const { scale } = monasteryContext(house, 0, 0),
+          floor = (onRelief?.foundationAt(house.precinct) ?? 0) - datum,
+          lay = (id: string, pieceRole: string, ring: Point[], top: number) => {
+            const surface: VectorRenderSurface = {
+              id: `${house.id}:${id}`,
+              kind: "feature",
+              featureKind: "monastery",
+              pieceRole,
+              polygons: [{ outer: ring, holes: [] }],
+              color: "",
+              elevationMeters: 0,
+              heightMeters: 0
+            };
+            const geometry = new THREE.ShapeGeometry(shape(surface.polygons[0], data.center)).rotateX(-Math.PI / 2);
+            ground.add(surface, ring, geometry, floor + top + OVER_MODEL_METERS);
+          };
+        // On level ground the plan's own surface shows the precinct.
+        if (onRelief) lay("precinct", "ground", house.precinct, 0);
+        for (const [i, court] of house.courts.entries()) lay(`court:${i}`, court.kind, court.polygon, 0.04);
+        for (const [i, bed] of house.beds.entries()) lay(`bed:${i}`, "garden", bed, 0.04 + 0.15 * scale);
+      }
+      const meshes = ground.meshes();
+      holder.add(...meshes);
+      return {
+        object: holder,
+        dispose: () => {
+          for (const mesh of meshes) mesh.geometry.dispose();
+        }
+      };
+    }
+  );
 }
 
 /** The generated castle as the castle kit's parts (castle overhaul C6): its raised pieces give way; its court stays. */

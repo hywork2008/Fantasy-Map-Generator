@@ -6,8 +6,12 @@ import type { Point } from "@/city-editor/types/primitives";
 import { type BvDefinition, createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import type { GroundCover } from "@/city3d/three/forestGroundTexture";
 import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
+import { createGroundCovers } from "@/city3d/three/groundCoverMaterials";
+import { groundWinter } from "@/city3d/three/groundWinter";
 import { treeSeason } from "@/city3d/treeSeason";
 import type { VectorRenderData } from "../renderDataTypes";
+import { SceneGround } from "./groundCovers";
+import { GROUND_TONES, seasonedTones } from "./groundLooks";
 
 export type CameraUpdate = (
   camera: THREE.PerspectiveCamera,
@@ -27,6 +31,8 @@ export interface VectorSceneLayer {
   setQuality?: (quality: Forest3dQuality) => boolean;
   /** Shows another month without building the layer again. */
   setSeason?: (season: ReturnType<typeof treeSeason>) => void;
+  /** Shows how far the open ground has withered, 0..1, without building the layer again. */
+  setWinter?: (share: number) => void;
   /** Takes the scene's flat surfaces the layer stands on, new in every scene. */
   cover?: (flat: readonly THREE.Object3D[], land?: GroundCover) => void;
 }
@@ -56,6 +62,8 @@ export class VectorSceneLayers {
   readonly modelHeights = new WeakMap<BvDefinition, number>();
   /** The view's fields still being laid, one at a time. */
   readonly fieldTurns = new Set<object>();
+  /** The materials of the ground, kept so that a redraw compiles none again. */
+  readonly groundCovers = createGroundCovers();
   private layers = new Map<string, VectorSceneLayer>();
   private used = new Set<string>();
   /** Layers built (not reused) by the last scene, for tests and diagnostics. */
@@ -86,6 +94,7 @@ export class VectorSceneLayers {
   dispose() {
     for (const layer of this.layers.values()) layer.dispose();
     this.layers.clear();
+    this.groundCovers.dispose();
   }
 }
 
@@ -140,6 +149,11 @@ export interface SceneContext {
   material: (color: string) => THREE.MeshStandardMaterial;
   groundMaterial: (color: string, order: number) => THREE.MeshStandardMaterial;
   waterMaterial: (color: string) => THREE.MeshStandardMaterial;
+  /** The ground with its pictures; none for a file, which cannot hold them. */
+  ground: SceneGround | undefined;
+  covers: VectorSceneLayers["groundCovers"];
+  /** How wintry the ground is, 0..1. */
+  winter: number;
   /** A kept or rebuilt layer, placed in this scene. */
   layer: (key: string, inputs: unknown[], build: () => Omit<VectorSceneLayer, "stamp">) => VectorSceneLayer;
 }
@@ -267,6 +281,15 @@ export function createSceneContext(
       latitude: shown.latitude,
       month: shown.standaloneMonth
     });
+  const winter = groundWinter(season),
+    land = data.baseGround?.landClass ?? "temperate",
+    covers = layers.groundCovers;
+  covers.setLand(GROUND_TONES[land], seasonedTones(land, winter));
+  if (!options.unpainted)
+    cameraUpdates.push(() => {
+      covers.load(options.onPartsLoaded);
+      return { changed: false, pending: false };
+    });
   const onRelief = data.ground
     ? { relief: true as const, heightAt: data.ground.heightAt, foundationAt: data.ground.foundationAt }
     : undefined;
@@ -297,6 +320,9 @@ export function createSceneContext(
     material,
     groundMaterial,
     waterMaterial,
+    covers,
+    ground: options.unpainted ? undefined : new SceneGround(covers, land, winter),
+    winter,
     layer
   };
   return { ctx, layers, dispose };

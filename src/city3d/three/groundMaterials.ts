@@ -15,6 +15,7 @@ import {
   smoothstep,
   texture,
   transformNormalToView,
+  uniform,
   varying,
   vec2,
   vec3,
@@ -25,6 +26,7 @@ import { CROP_ASSET_MANIFEST } from "@/buildings/landscape/cropAssetManifest";
 import type { TurfKind } from "./cropPeriod";
 import { STAND_FADE } from "./cropPlanSettings";
 import { weedMaterial } from "./cropWeedMaterials";
+import { witheredGrass } from "./groundWinter";
 
 /** The relief a picture's alpha stands for, metres, a little more than it was made with: the light is soft. */
 const RELIEF = { soil: 0.16, turf: 0.1 } as const;
@@ -36,7 +38,10 @@ const UNDER_CORN = { deep: 0.5, edge: 0.8 } as const;
 const FLOOR_LIFT = { share: 0.01, most: 0.3 } as const;
 /** What the soil's mean colour is multiplied by among standing corn. */
 export const SOIL_UNDER_CORN = GAIN.soil * UNDER_CORN.deep;
-const AIRY = { start: 50, end: 500, tint: [1.22, 1.24, 1.3] } as const;
+/** Far away the ground nears the pale colours the plan gives it: metres, and a linear tint. */
+export const AIRY = { start: 50, end: 500, tint: [1.22, 1.24, 1.3] } as const;
+/** The mean the turf's thickness is brought to. */
+export const TURF_MEAN_THICKNESS = 0.43;
 /** Trodden soil shows through the headland's grass where the coarse patches are thinnest. */
 const BARE = { from: 0.2, to: 0.36, most: 0.55 } as const;
 
@@ -53,6 +58,8 @@ export interface GroundMaterials {
   clods: THREE.Material;
   weeds: THREE.Material;
   weedModels: THREE.Material;
+  /** How far the grass and the weeds have withered, 0..1. */
+  winter: { value: number };
 }
 
 export function groundMaterials(
@@ -64,6 +71,8 @@ export function groundMaterials(
   cover: TurfKind = "headland"
 ): GroundMaterials {
   const info = CROP_ASSET_MANIFEST.ground,
+    winter = uniform(0),
+    wither = (colour: Node<"vec3">) => mix(colour, witheredGrass(colour), winter),
     soilMeters = info.textures.soil.meters[0],
     turfMeters = info.textures.turf.meters[0],
     soilMean = vec3(...(info.textures.soil.meanColour as [number, number, number])),
@@ -89,10 +98,9 @@ export function groundMaterials(
     return normalize(transformNormalToView(normalize(vec3(up.x.sub(flat.x), up.y, up.z.sub(flat.y)))));
   };
   const away = () => length(cameraPosition.sub(positionWorld));
-  /** Far away the ground nears the pale colours the plan gives it. */
   const airy = () => mix(vec3(1, 1, 1), vec3(...AIRY.tint), smoothstep(AIRY.start, AIRY.end, away()));
-  /** The turf's thickness, brought to 0.43 on the average. */
-  const thick = (height: Node<"float">) => height.mul(0.43 / info.textures.turf.meanHeight!);
+  /** The turf's thickness, brought to its mean. */
+  const thick = (height: Node<"float">) => height.mul(TURF_MEAN_THICKNESS / info.textures.turf.meanHeight!);
   /** The turf picture read coarsely: thick and thin patches some metres and some tens of metres across. */
   const patchesAt = (p: Node<"vec2">) =>
     thick(
@@ -153,7 +161,7 @@ export function groundMaterials(
         .mul(mix(vec3(1, 1, 1), broad, 0.55))
         .mul(varying(crop.xyz))
         .mul(crown.mul(0.55).add(0.58));
-    material.colorNode = mix(earth.mul(GAIN.soil), grass.mul(GAIN.turf), weedy.mul(0.85)).mul(airy());
+    material.colorNode = mix(earth.mul(GAIN.soil), wither(grass.mul(GAIN.turf)), weedy.mul(0.85)).mul(airy());
     material.normalNode = tilted(maps.soil, at, along, soilMeters, RELIEF.soil);
     return material;
   };
@@ -174,7 +182,7 @@ export function groundMaterials(
               .mul(0.25)
               .add(soilMean.mul(0.5))
           : ridged,
-      bare = smoothstep(BARE.from, BARE.to, patches.add(thick(fine.a).sub(0.43).mul(0.2)))
+      bare = smoothstep(BARE.from, BARE.to, patches.add(thick(fine.a).sub(TURF_MEAN_THICKNESS).mul(0.2)))
         .oneMinus()
         .mul(BARE.most)
         // Feet leave little of the grass, in tufts where it is thickest.
@@ -190,7 +198,7 @@ export function groundMaterials(
       )
         .mul(patches.mul(0.8).add(0.65))
         .mul(sere);
-    turf.colorNode = mix(grass.mul(GAIN.turf), soil.mul(GAIN.soil * 1.08), bare).mul(airy());
+    turf.colorNode = mix(wither(grass.mul(GAIN.turf)), soil.mul(GAIN.soil * 1.08), bare).mul(airy());
     turf.normalNode = tilted(maps.turf, at, vec2(1, 0), turfMeters, RELIEF.turf);
   }
 
@@ -216,7 +224,16 @@ export function groundMaterials(
       colourScale: info.colourScale,
       map: maps.plants,
       cells: 1,
+      wither,
       alphaToCoverage
     });
-  return { soil: ploughed(false), floor: ploughed(true), turf, clods, weeds: weed(false), weedModels: weed(true) };
+  return {
+    soil: ploughed(false),
+    floor: ploughed(true),
+    turf,
+    clods,
+    weeds: weed(false),
+    weedModels: weed(true),
+    winter
+  };
 }

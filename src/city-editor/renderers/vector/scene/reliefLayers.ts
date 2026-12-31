@@ -4,15 +4,19 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { CityTerrain } from "@/city-editor/types/terrain";
 import { createStructureMassing } from "@/city3d/three/structureMeshes";
 import { STONE_COLOR } from "../reliefYards";
+import { longestSide, markCover } from "./groundCovers";
+import { capLookOf } from "./groundLooks";
 import type { SceneContext } from "./sceneContext";
 
 /** Level ground on relief (P8c): plinths, yard terraces and their walls, batched by colour, sides and tops apart. */
 export function addReliefPrisms(ctx: SceneContext): void {
-  const { data, datum, material, layer } = ctx;
+  const { data, datum, material, ground, layer } = ctx;
   if (data.prisms?.length)
-    layer("prisms", [data.prisms], () => {
+    layer("prisms", [data.prisms, ground?.land, ground?.winter], () => {
       const sides = new Map<string, number[]>(),
-        caps = new Map<string, number[]>();
+        caps = new Map<string, number[]>(),
+        /** The direction of a garden's beds at each corner of its caps. */
+        turns = new Map<string, number[]>();
       const x = (p: Point) => p[0] - data.center[0],
         z = (p: Point) => -p[1] + data.center[1];
       for (const prism of data.prisms!) {
@@ -32,21 +36,32 @@ export function addReliefPrisms(ctx: SceneContext): void {
         if (!prism.capColor) continue;
         const cap = caps.get(prism.capColor) ?? [];
         caps.set(prism.capColor, cap);
+        const turn = turns.get(prism.capColor) ?? [],
+          angle = longestSide(ring);
+        turns.set(prism.capColor, turn);
         // Flush with the side walls' top: cut ground below the prism sits far enough down to clear ground surfaces.
         for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(
           ring.map(p => new THREE.Vector2(...p)),
           []
         ))
-          for (const k of [a, b, c]) cap.push(x(ring[k]), top[k] - datum, z(ring[k]));
+          for (const k of [a, b, c]) {
+            cap.push(x(ring[k]), top[k] - datum, z(ring[k]));
+            turn.push(angle);
+          }
       }
       const holder = new THREE.Group(),
         geometries: THREE.BufferGeometry[] = [];
-      for (const [color, positions] of [...sides, ...caps]) {
+      for (const [batch, color, positions] of [
+        ...[...sides].map(([color, positions]) => [sides, color, positions] as const),
+        ...[...caps].map(([color, positions]) => [caps, color, positions] as const)
+      ]) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
         geometry.computeVertexNormals();
         geometries.push(geometry);
-        holder.add(new THREE.Mesh(geometry, material(color)));
+        const covered = batch === caps && ground ? capLookOf(color, ground.land, ground.winter) : undefined;
+        if (covered && ground) markCover(geometry, ground.index(covered.look), turns.get(color));
+        holder.add(new THREE.Mesh(geometry, covered && ground ? ground.material(covered.kind) : material(color)));
       }
       holder.userData = { kind: "relief-prisms" };
       return {

@@ -20,6 +20,9 @@ import type { DrawnTerrain, FinishedGround } from "./finishedGround";
 import { STONE_COLOR } from "./reliefYards";
 import type { SurfacePlacer } from "./surfacePlacer";
 
+/** The courts of a castle on a slope, on their terraces. */
+export const CASTLE_COURT_COLORS = { outer: "#cfc3a8", inner: "#dfd5bc" } as const;
+
 /**
  * The castle and the stockade as the kits build them, with the castle's gate works, outposts and terraces. Its court
  * cuts the finished ground, so the terrain mesh comes after it.
@@ -101,7 +104,7 @@ export function placeCastleWorks({
       bottom: grounds.map(g => Math.min(g, surface) - 0.3),
       top: castle.terrace.map(() => surface),
       sideColor: STONE_COLOR,
-      capColor: "#cfc3a8"
+      capColor: CASTLE_COURT_COLORS.outer
     });
     finished.addCut({ ring: castle.terrace, level: castle.baseMeters });
   }
@@ -114,7 +117,7 @@ export function placeCastleWorks({
       bottom: castle.innerTerrace.ring.map(() => bottom),
       top: castle.innerTerrace.ring.map(() => top),
       sideColor: STONE_COLOR,
-      capColor: "#dfd5bc"
+      capColor: CASTLE_COURT_COLORS.inner
     });
   }
   return { castle, castleCurtain, stockade, outposts };

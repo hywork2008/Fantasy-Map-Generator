@@ -4,6 +4,7 @@ import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geome
 import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorLandUseClass } from "@/city-editor/types/vector/landUse";
 import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { forestFloorLook, forestFloorPlain } from "@/city3d/three/forestFloorLook";
 import {
@@ -18,6 +19,8 @@ import { castleGreens } from "../castleGrass";
 import { ARABLE_ROLE, MEADOW_ROLE, PAINTED_ROLES, TRODDEN_ROLE } from "../groundUseSurfaces";
 import type { VectorRenderData } from "../renderDataTypes";
 import { woodlandSpecies } from "./forestScene";
+import { markCover } from "./groundCovers";
+import { GROUND_TONES, townEarthLook, turfLook } from "./groundLooks";
 import type { SceneContext } from "./sceneContext";
 import { shape } from "./sceneGeometry";
 
@@ -26,8 +29,12 @@ import { shape } from "./sceneGeometry";
 const TOWN_EARTH_Y = -0.01;
 const TURF_Y = -0.03;
 
-/** Painted, the grass and the worn earth take the mean colours of the turf they are drawn as on level ground. */
-const PAINTED_TURF: Readonly<Record<string, string>> = { [MEADOW_ROLE]: "#9aa860", [TRODDEN_ROLE]: "#b39767" };
+/** The land painted on a relief, as mixtures of its summer grass and its earth: pictures and season come over them. */
+function paintedTones(land: VectorLandUseClass) {
+  const { grass, earth, growth } = GROUND_TONES[land],
+    grown = (share: number) => `#${new THREE.Color(earth).lerp(new THREE.Color(grass), share).getHexString()}`;
+  return { grass, trodden: earth, open: grown(growth), town: grown(0.45 * growth) };
+}
 
 /** The drawn water of a flat site as the mesh editor's water parts; relief keeps its own water surfaces. */
 function flatWaterParts(data: VectorRenderData): TownWaterPart[] {
@@ -145,23 +152,27 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
       polygons.map(p => ({ outer: about(p.outer), holes: p.holes.map(about) })),
     forest = data.forest?.regions.length ? data.forest : undefined,
     base = ctx.unpainted ? undefined : data.baseGround,
+    tones = paintedTones(data.baseGround?.landClass ?? "temperate"),
+    toneOf = (role: string | undefined) =>
+      role === MEADOW_ROLE ? tones.grass : role === TRODDEN_ROLE ? tones.trodden : tones.open,
     land: GroundCover | undefined =
       open.length || shore || base
         ? {
             ...createLandCover(
-              open.map(s => ({ regions: regions(s.polygons), color: PAINTED_TURF[s.pieceRole ?? ""] ?? s.color })),
+              open.map(s => ({ regions: regions(s.polygons), color: toneOf(s.pieceRole) })),
               extent,
               regions([
                 ...(forest?.regions ?? []),
                 ...data.surfaces.flatMap(s => (s.pieceRole === ARABLE_ROLE ? s.polygons : []))
               ]),
               base && [
-                { regions: regions(castleGreens(base.castles)), color: base.turf },
-                ...base.town.map(land => ({ regions: regions(land), color: base.earth })),
-                { regions: regions([sheet(data)]), color: base.turf }
+                { regions: regions(castleGreens(base.castles)), color: tones.grass },
+                ...base.town.map(land => ({ regions: regions(land), color: tones.town })),
+                { regions: regions([sheet(data)]), color: tones.open }
               ]
             ),
-            shore
+            shore,
+            detail: ctx.covers.detail
           }
         : undefined;
   let cover = land?.map;
@@ -190,7 +201,15 @@ function paintGround(ctx: SceneContext, reliefMaterial: THREE.MeshStandardMateri
     );
   }
   if (cover)
-    applyForestGroundTexture(reliefMaterial as unknown as THREE.MeshLambertMaterial, cover, extent, "colour", shore);
+    applyForestGroundTexture(
+      reliefMaterial as unknown as THREE.MeshLambertMaterial,
+      cover,
+      extent,
+      "colour",
+      shore,
+      land?.detail
+    );
+  if (land) ctx.covers.shownBy(reliefMaterial);
   disposers.push(() => {
     cover?.dispose();
     land?.map.dispose();
@@ -223,17 +242,26 @@ export function layGround(ctx: SceneContext): GroundPaint & { hasWaterParts: boo
     : undefined;
   if (reliefMaterial) disposers.push(() => reliefMaterial.dispose());
   const paint = reliefMaterial ? paintGround(ctx, reliefMaterial) : { forestCover: false };
-  const ground = new THREE.Mesh(groundGeometry, reliefMaterial ?? material(data.baseGround?.turf ?? "#ece6d9"));
+  // Level ground lies flat from the start, so that its vertices are plan metres to the pictures.
+  if (!data.terrain && !cutouts.length) groundGeometry.rotateX(-Math.PI / 2);
+  const covers = data.terrain || !data.baseGround ? undefined : ctx.ground,
+    ground = new THREE.Mesh(
+      covers ? markCover(groundGeometry, covers.index(turfLook(covers.land, covers.winter))) : groundGeometry,
+      reliefMaterial ?? covers?.material("soil") ?? material(data.baseGround?.turf ?? "#ece6d9")
+    );
   ground.userData.hasReliefTerrain = Boolean(data.terrain);
   if (!data.terrain) {
-    if (!cutouts.length) ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, data.baseGround ? TURF_Y : TOWN_EARTH_Y, 0);
   }
   group.add(ground);
   disposers.push(() => ground.geometry.dispose());
   const earth = data.terrain ? [] : flatTownEarth(data, cutouts);
   if (earth.length) {
-    const laid = new THREE.Mesh(levelGeometry(data, earth), material(data.baseGround!.earth));
+    const geometry = levelGeometry(data, earth),
+      laid = new THREE.Mesh(
+        covers ? markCover(geometry, covers.index(townEarthLook(covers.land, covers.winter))) : geometry,
+        covers?.material("soil") ?? material(data.baseGround!.earth)
+      );
     laid.position.y = TOWN_EARTH_Y;
     laid.name = "ce-town-earth";
     // Not picked: the ground it lies on is.

@@ -96,6 +96,8 @@ export interface CropFields {
   update(camera: THREE.PerspectiveCamera): { changed: boolean; pending: boolean };
   /** The flat fields it is drawn in place of, hidden from then on. They stay pick targets. */
   cover(flat: readonly THREE.Object3D[]): void;
+  /** How far the grass and the weeds of open ground have withered, 0..1. */
+  setWinter(share: number): void;
   readonly drawn: boolean;
   /** Tiles in place, tiles ever made and clumps in place; flowers in place and how many of them are models. */
   readonly stats: Record<PieceName, { tiles: number; made: number; clumps: number }> & { weeds: CropWeeds["stats"] };
@@ -172,7 +174,9 @@ export function createCropFields(
     turf: THREE.Material | undefined,
     weedPieces: THREE.BufferGeometry[] = [],
     weeds: CropWeeds | undefined,
-    sunk: { value: number } | undefined;
+    sunk: { value: number } | undefined,
+    withered: { value: number } | undefined,
+    winter = 0;
   const pieces: Partial<Record<PieceName, { geometry: THREE.BufferGeometry; material: THREE.Material }>> = {},
     used: { textures: Record<string, THREE.Texture>; users: number }[] = [];
   const use = (assets: (typeof used)[number]) => {
@@ -337,7 +341,9 @@ export function createCropFields(
 
   function* showGround(assets: GroundAssets): Generator<void, void> {
     use(assets);
-    const made = assets.createMaterials(options.groundOffset, turfed);
+    const { winter: share, ...made } = assets.createMaterials(options.groundOffset, turfed);
+    withered = share;
+    withered.value = winter;
     materials.push(...(Object.values(made) as THREE.Material[]));
     plantWeeds(assets, made.weeds, made.weedModels, weedSpriteGeometry(CROP_ASSET_MANIFEST.ground.weeds, 0.12));
     yield;
@@ -366,7 +372,7 @@ export function createCropFields(
   /** Soil at the feet of a crop that stands already. */
   function* showFloor(assets: GroundAssets): Generator<void, void> {
     use(assets);
-    const { floor, ...others } = assets.createMaterials(options.groundOffset);
+    const { floor, winter: _, ...others } = assets.createMaterials(options.groundOffset);
     for (const material of Object.values(others) as THREE.Material[]) material.dispose();
     materials.push(floor);
     for (const surface of plan!.surfaces) {
@@ -484,6 +490,10 @@ export function createCropFields(
     cover(next) {
       flat = next;
       if (state === "drawn") hideFlat();
+    },
+    setWinter(share) {
+      winter = share;
+      if (withered) withered.value = share;
     },
     update(camera) {
       if (state === "idle") start();

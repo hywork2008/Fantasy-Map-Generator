@@ -11,6 +11,7 @@ import {
   addCastleOutposts,
   addFacilities,
   addMonasteries,
+  addMonasteryGround,
   addShowCastles,
   addStockade,
   addWells
@@ -36,19 +37,25 @@ function buildScene(ctx: SceneContext) {
   addFerryBoats(ctx);
   addFacilities(ctx);
   addMonasteries(ctx);
+  addMonasteryGround(ctx);
   addCastle(ctx);
   addCastleOutposts(ctx);
   addShowCastles(ctx);
   addStockade(ctx);
   addOpenSpaces(ctx);
   const setForestQuality = addForest(ctx, laid);
-  const coverFields = addOpenFields(ctx);
+  const fields = addOpenFields(ctx);
   addShores(ctx);
   addWells(ctx);
   addStructures(ctx);
   const roadsDrawn = addRoads(ctx);
-  const buildings = drawSurfaces(ctx, { roadsDrawn, waterDrawn: hasWaterParts, landPainted: !!land });
-  coverFields();
+  const buildings = drawSurfaces(ctx, {
+    roadsDrawn,
+    waterDrawn: hasWaterParts,
+    landPainted: !!land,
+    cropped: fields.roles
+  });
+  fields.cover();
   addObjects(ctx, buildings);
   addObjectMarkers(ctx, buildings.objectMarkers);
   addVillageHouses(ctx, buildings);

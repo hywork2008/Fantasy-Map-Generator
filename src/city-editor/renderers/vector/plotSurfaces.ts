@@ -11,6 +11,8 @@ import type { VectorRenderSurface } from "./renderDataTypes";
 /** A plot wall this close to a facility's site belongs to the facility's own enclosure, and is left out. */
 const FACILITY_WALL_GAP_METERS = 0.3;
 
+/** The ground behind the houses of a burgage street block. */
+export const YARD_COLOR = "#b5b27f";
 /** Yard ground and boundary walls of a burgage street block are this tall; walls this wide. */
 const PLOT_WALL_METERS = { height: 1.1, width: 0.25 };
 
@@ -70,7 +72,7 @@ export function burgagePlotSurfaces(
     featureKind: "burgage",
     pieceRole: "yard",
     polygons: yards,
-    color: "#b5b27f",
+    color: YARD_COLOR,
     heightMeters: 0,
     elevationMeters: 0.02
   });

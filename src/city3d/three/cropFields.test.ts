@@ -11,6 +11,7 @@ let load: PromiseWithResolvers<CropAssets>;
 let assets: CropAssets;
 let ground: GroundAssets;
 let sunk: { value: number };
+const withered = { value: 0 };
 beforeEach(() => {
   sunk = { value: 0 };
   load = Promise.withResolvers<CropAssets>();
@@ -46,10 +47,12 @@ beforeEach(() => {
       turf: material(),
       clods: material(),
       weeds: material(),
-      weedModels: material()
+      weedModels: material(),
+      winter: withered
     }),
     users: 0
   };
+  withered.value = 0;
   loadGroundAssets.mockReset().mockImplementation(() => Promise.resolve(ground));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -242,6 +245,7 @@ it("draws the fallow and the headlands' grass in place of their flat surfaces, a
     headland = createCropFields("headland", strips, { ...options, arable: [square(-60, 60)] });
   flatArable.geometry.addEventListener("dispose", freed);
   headland.cover([flatArable]);
+  headland.setWinter(1);
   for (const fields of [fallow, headland]) fields.update(camera(0, 1.7, 0));
   expect(flatArable.visible).toBe(true);
   await Promise.resolve();
@@ -249,6 +253,8 @@ it("draws the fallow and the headlands' grass in place of their flat surfaces, a
   expect(ground.users).toBe(2);
   const names = (fields: typeof fallow) => new Set(fields.group.children.map(child => child.name));
   expect(names(fallow)).toEqual(new Set(["fallow-soil", "fallow-stand", "fallow-weeds", "fallow-weedmodels"]));
+  // The month was set before the pictures came.
+  expect(withered.value).toBe(1);
   // No bare strip's worth of models: the headland begins 20 m from the camera.
   expect(names(headland)).toEqual(new Set(["headland-turf", "headland-weeds"]));
   expect(flatArable.visible).toBe(false);

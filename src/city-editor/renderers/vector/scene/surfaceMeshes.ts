@@ -13,7 +13,7 @@ import { projectTerrainGeometry } from "../terrainGeometry";
 import { villageWorkshop3d } from "../villageHouses";
 import { placeBuildingModel, type SideNeighbours } from "./placedModels";
 import { createSceneBuildings, type SceneBuildings } from "./sceneBuildings";
-import { RELIEF_LIFT_METERS, type SceneContext } from "./sceneContext";
+import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext } from "./sceneContext";
 import { appendHousePrism, elevatedGeometry, shape } from "./sceneGeometry";
 
 /** House prisms are batched by tile, so a pick ray rejects most houses by bounding sphere. */
@@ -174,7 +174,13 @@ function collectVillageWorkshop(ctx: SceneContext, surface: VectorRenderSurface,
 }
 
 /** Draws the surface itself, on its own level or over the ground. A `hidden` one is only a pick target. */
-function addSurfaceMeshes(ctx: SceneContext, surface: VectorRenderSurface, hidden: boolean): void {
+function addSurfaceMeshes(
+  ctx: SceneContext,
+  surface: VectorRenderSurface,
+  hidden: boolean,
+  /** Whether the open fields are drawn in its place: it stays a mesh of its own, for them to hide. */
+  cropped: boolean
+): void {
   const { data, datum, group, disposers, material, groundMaterial, waterMaterial } = ctx;
   for (const [polygonIndex, polygon] of surface.polygons.entries()) {
     if (Math.abs(polygonArea(polygon.outer)) < 1e-8) continue;
@@ -184,6 +190,17 @@ function addSurfaceMeshes(ctx: SceneContext, surface: VectorRenderSurface, hidde
       // Water lies on its own level over its bed, not on the ground: the ground's large depth offset, which grows
       // with distance and at low angles, would draw it over the bridges above it and the buildings before it.
       water = surface.kind === "river" || surface.pieceRole === "harbor-water";
+    const lift = surface.elevations
+        ? 0
+        : surface.elevationMeters -
+          (surface.heightAt ? 0 : datum) +
+          (surface.heightAt && data.ground ? RELIEF_LIFT_METERS : 0),
+      units = groundOffsetUnits(surface.elevationMeters),
+      // Ground of the same kind is drawn together; the surface's own mesh is then only a pick target.
+      covered =
+        !hidden &&
+        !cropped &&
+        !!ctx.ground?.add(surface, polygon.outer, geometry, lift, onGround ? { factor: units / 2, units } : undefined);
     const mesh = new THREE.Mesh(
       geometry,
       water && onGround
@@ -193,12 +210,8 @@ function addSurfaceMeshes(ctx: SceneContext, surface: VectorRenderSurface, hidde
           : material(surface.color)
     );
     // Hidden meshes are not drawn or exported, but the pick ray still finds them.
-    if (hidden) mesh.visible = false;
-    mesh.position.y = surface.elevations
-      ? 0
-      : surface.elevationMeters -
-        (surface.heightAt ? 0 : datum) +
-        (surface.heightAt && data.ground ? RELIEF_LIFT_METERS : 0);
+    if (hidden || covered) mesh.visible = false;
+    mesh.position.y = lift;
     mesh.userData = {
       id: surface.id,
       kind: surface.kind,
@@ -248,11 +261,16 @@ function surfaceGeometry(
 /**
  * Draws the plan surfaces that no layer draws, and gathers their buildings. The roads and the flat site's water have
  * meshes of their own when `roadsDrawn` and `waterDrawn`; their outlines stay as hidden pick targets. Open land that is
- * `landPainted` on the ground has none.
+ * `landPainted` on the ground has none. The fields' own layers draw the `cropped` roles.
  */
 export function drawSurfaces(
   ctx: SceneContext,
-  { roadsDrawn, waterDrawn, landPainted }: { roadsDrawn: boolean; waterDrawn: boolean; landPainted: boolean }
+  {
+    roadsDrawn,
+    waterDrawn,
+    landPainted,
+    cropped
+  }: { roadsDrawn: boolean; waterDrawn: boolean; landPainted: boolean; cropped: ReadonlySet<string> }
 ): SceneBuildings {
   const { data, warnings } = ctx;
   const buildings = createSceneBuildings();
@@ -268,7 +286,11 @@ export function drawSurfaces(
     if (p && (surface.kind === "building" || surface.provisional)) warnings.push(`massing:${p.id}`);
     const hidden =
       (roadsDrawn && surface.kind === "road") || (waterDrawn && surface.kind === "river") || !!surface.hidden3d;
-    addSurfaceMeshes(ctx, surface, hidden);
+    addSurfaceMeshes(ctx, surface, hidden, cropped.has(surface.pieceRole ?? ""));
+  }
+  for (const mesh of ctx.ground?.meshes() ?? []) {
+    ctx.group.add(mesh);
+    ctx.disposers.push(() => mesh.geometry.dispose());
   }
   return buildings;
 }

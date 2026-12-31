@@ -91,9 +91,10 @@ const TINTS: Readonly<Record<FieldKind, readonly Tint[]>> = {
 
 /**
  * The open fields in 3D (docs/plan/ce-meshless-crop-fields.md): wheat, each spring crop, the fallow and the headlands' grass,
- * one layer each. Returns what hides the flat surfaces under those that are drawn.
+ * one layer each. In the winter no corn stands: its strips are ground like any other (`groundLooks.ts`). Returns the roles
+ * of the flat surfaces it takes the place of, and what hides them under those that are drawn.
  */
-export function addOpenFields(ctx: SceneContext): () => void {
+export function addOpenFields(ctx: SceneContext): { roles: ReadonlySet<string>; cover: () => void } {
   const { data, datum, group, onRelief, onPartsLoaded, drawsOn, layer } = ctx,
     covers: { roles: string[]; cover: NonNullable<VectorSceneLayer["cover"]> }[] = [],
     fields = data.openFields,
@@ -104,7 +105,8 @@ export function addOpenFields(ctx: SceneContext): () => void {
     sorted ??= insideAny(ploughed.flatMap(f => f.strips));
     return sorted(x, y);
   };
-  if (!drawsOn) return () => {};
+  if (!drawsOn) return { roles: new Set(), cover: () => {} };
+  const standing = ctx.unpainted || ctx.winter < 1;
   const add = (
     kind: FieldKind,
     furlongs: readonly CropFurlong[],
@@ -113,7 +115,7 @@ export function addOpenFields(ctx: SceneContext): () => void {
     arable?: readonly VectorPolygon[]
   ) => {
     const tints = TINTS[kind],
-      { cover } = layer(kind, [furlongs, habit, arable, fields, onRelief ? data.revision : 0], () => {
+      { cover, setWinter } = layer(kind, [furlongs, habit, arable, fields, onRelief ? data.revision : 0], () => {
         const made = createCropFields(kind, furlongs, {
           tintOf: strip => tints[(strip * 7 + ((strip * strip) % 5)) % tints.length],
           // On the ground surfaces it stands among, which would cover its soil otherwise.
@@ -132,16 +134,19 @@ export function addOpenFields(ctx: SceneContext): () => void {
           object: made.group,
           dispose: () => made.dispose(),
           cameraUpdate: camera => made.update(camera),
-          cover: flat => made.cover(flat)
+          cover: flat => made.cover(flat),
+          setWinter: share => made.setWinter(share)
         };
       });
+    setWinter?.(ctx.winter);
     if (cover) covers.push({ roles, cover });
   };
-  if (data.wheat?.length) add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
+  if (data.wheat?.length && standing)
+    add("wheat", data.wheat, [FURLONG_ROLES.winter], cropHabit("wheat", data.wallPeriod));
   if (fields) {
     const { spring, fallow, arable } = fields;
     for (const crop of SPRING_CROPS)
-      if (spring[crop]) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
+      if (spring[crop] && standing) add(crop, spring[crop], [FURLONG_ROLES.spring], cropHabit(crop, data.wallPeriod));
     if (fallow.length) add("fallow", fallow, [FURLONG_ROLES.fallow]);
     add("headland", ploughed, [ARABLE_ROLE], undefined, arable);
   }
@@ -150,8 +155,11 @@ export function addOpenFields(ctx: SceneContext): () => void {
     if (meadow.length) add("meadow", [], [MEADOW_ROLE], undefined, meadow);
     if (trodden.length) add("trodden", [], [TRODDEN_ROLE], undefined, trodden);
   }
-  return () => {
-    for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));
+  return {
+    roles: new Set(covers.flatMap(({ roles }) => roles)),
+    cover: () => {
+      for (const { roles, cover } of covers) cover(group.children.filter(c => roles.includes(c.userData.pieceRole)));
+    }
   };
 }
 
