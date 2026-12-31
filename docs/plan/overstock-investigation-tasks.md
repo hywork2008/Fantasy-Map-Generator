@@ -2,7 +2,7 @@
 
 2026-12-28 作成。在庫が余った時に作る量・買い取る量を減らす仕組みが無い品と、仕組みはあるが基準が大きすぎる品を調べた。直した品は §2、残りは §3 のタスクとする。
 
-状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。
+状態: §2 は実装・計測済み（[overstock-limits-20261228.md](../analytics/overstock-limits-20261228.md)）。§3 は T0 と T16 が終わった。T1〜T3（[wine-buyers.md](wine-buyers.md)）と T4（[field-crop-stock-20261228.md](../analytics/field-crop-stock-20261228.md)）も終わった。T5 も終わった（[indigo-stock-20261229.md](../analytics/indigo-stock-20261229.md)）。T6 も終わった（[ceramics-buyers-20261229.md](../analytics/ceramics-buyers-20261229.md)）。T7 も終わった（[wool-cloth-stock-20261229.md](../analytics/wool-cloth-stock-20261229.md)）。T24 も終わった（[town-blankets-20261229.md](../analytics/town-blankets-20261229.md)）。T25 も終わった（[weaver-craft-cap-20261229.md](../analytics/weaver-craft-cap-20261229.md)）。T23 も終わり、T21 も同じ直しで解けた（[town-linen-20261230.md](../analytics/town-linen-20261230.md)）。T27 も終わった（[living-shortfall-p4-20261230.md](../analytics/living-shortfall-p4-20261230.md)）。T17 も終わった（[woad-fields-20261231.md](../analytics/woad-fields-20261231.md)）。T28 も終わった（[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）。T11 も終わった（[art-stock-20270101.md](../analytics/art-stock-20270101.md)）。
 
 ## 1. 調べ方と前提
 
@@ -54,6 +54,7 @@
 - [x] **T28. 藍（`Indigo`）の値段**: T17 の後も、在庫が1年分あるのに値の1.9〜2.2倍のまま。使われるたびに1%上がる分が、毎月の値付けを上回っているのかを確かめる。大青は同じ決まりで1.1〜1.2倍に収まっている。
   - 調べた結果（2027-01-01、[indigo-price-20270101.md](../analytics/indigo-price-20270101.md)）: そのとおりだった。値段は在庫ではなく、市場で使われる袋数で決まっていた。
   - 直し: 年1回採れる品（茜・大青・藍・オリーブ・栗・ナツメヤシ）の値段を、売り買いでは動かさない。藍は値の0.94〜1.06倍、大青は1.02〜1.10倍になった。校正の行の判定は変わらない。
+- [ ] **T30. 日本の藍の使い道**: T11 の後、使用は年39〜83袋、収穫は約3,500袋（2027-01-01、[art-stock-20270101.md](../analytics/art-stock-20270101.md) §4）。麻の衣服（`Ramie Garments`）の作り方に染料が無い。染めた衣服を入れるか、日本の畑の広さを分けて減らすかを決める。
 - [ ] **T29. 茜（`Madder`）の畑**: 収穫は年80〜869、使用は0〜9袋。広さは設定に無い（`DYE_CROP_PROFILES` の値）。畑を減らすか、赤い布の染めに使われるようにするかを決める。
 - [ ] **T18. 堤と堰の材料の不足**: `world-2101` で57か所のうち32〜33か所が不足のまま。在庫の上限の前からある。石と木材のどちらが足りないか、市場に無いのか払えないのかを分ける。
 
@@ -121,9 +122,14 @@
 
 ### 優先度 低: 量か金額が小さい品
 
-- [ ] **T11. 校正の行の無い、残りの加工品**: 使用がほぼ0か、使用より多く残る品は `Spinning Wheel`・`Egg`・`Bread`・`Slaked Lime`・`Vinegar`・`Smoked Cheese`・`Instruments`・`Artworks`・`Tapestries`・`Relics`・`Pomace Wine`・`Raisins`。
+- [x] **T11. 校正の行の無い、残りの加工品**: 使用がほぼ0か、使用より多く残る品は `Spinning Wheel`・`Egg`・`Bread`・`Slaked Lime`・`Vinegar`・`Smoked Cheese`・`Instruments`・`Artworks`・`Tapestries`・`Relics`・`Pomace Wine`・`Raisins`。
   - 調べる: 使用0の品（`Bread`・`Slaked Lime`・`Egg`・`Spinning Wheel`）に買い手を付けるか、町の仕事から外すか。パンは家が穀物から焼くので、二重に数えていないか。
   - 美術品（`Artworks`）は日本で大きい。3年目に年875〜1,756点を作り、使用は126〜342点、在庫は約2,300〜4,100点（2027-01-01、[indigo-price-20270101.md](../analytics/indigo-price-20270101.md) §3）。藍の使用のほとんどがこの材料なので、先に見る。
+  - 調べた結果（2027-01-01、[art-stock-20270101.md](../analytics/art-stock-20270101.md)）: 美術品は、材料費の高い所では売れなくても値段が下がらず、止まらなかった。領主は在庫の多い品から買うので、「使用」も余りを映していた。
+  - 直し: 領主が奢侈品のお金の半分（`lordArtShare`、新しい地図での既定0.5、仮の値）で絵・彫刻・タペストリーを注文し、工房は使用と注文の3か月分までを持つ。パン・卵・消石灰・糸車・酢も使用の3か月分で止めた。7枚とも作る量と使う量が釣り合い、日本の布の値段も597 → 150などに戻った。校正の行の判定は変わらない。
+  - 直さない品: `Instruments`・`Relics`・`Smoked Cheese`・`Pomace Wine`（使用が作る量以上か、余りが小さい）、`Raisins`（横ばい）。
+  - 同日、教区の注文を教会の数から出す形に直した（[church-art-20270101.md](../analytics/church-art-20270101.md)）。
+  - 残り: 名のある画家と財産としての美術品、前払い（[artworks-patronage.md](artworks-patronage.md) §5）、T30。
 - [ ] **T12. 後の時代の加工品**: 鋼・機械・鉄道・化学品・薬品など。止める仕組みは値段だけで、材料費の割合が高い品が多い（鋼0.87、機関車0.90など）。蒸気の時代より後の小さい地図を作り、余るかを確かめる。
 - [ ] **T13. 延べ棒（`Copper Ingot`・`Tin Ingot`・`Silicon Ingot`）**: 銅は60〜183か月分。人手を25%より減らさない決まりの効きを見る。鉱脈が再開に困らない下限かどうかも見る。
 - [ ] **T14. 火山の作業場の人手**: §2 で灰を掘る量は減るが、人手（`volcanicWorkers`）はそのまま残る。採石場（`getQuarryHiringShare()`）と同じく人手も減らすか、硫黄と黒曜石に要る分だけ残すかを決める。黒曜石・軽石（`Obsidian`・`Pumice`）も使用より在庫が多い。

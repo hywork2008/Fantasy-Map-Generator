@@ -12,6 +12,9 @@ import type { Market } from "./marketTypes";
 
 const CLOTH_USE_MONTHS = 12;
 
+/** What the lords' households order from the painters, carvers and weavers (lordHouseholds.ts). */
+export const WORKS_OF_ART = ["Artworks", "Sculptures", "Tapestries"] as const;
+
 /**
  * Goods made or bought in only up to `months` of the market's use, with the units a month a market is taken to use at
  * the least, so that the work can start again where the shelves were bare. Each had piled up for years:
@@ -27,6 +30,12 @@ const CLOTH_USE_MONTHS = 12;
  * - Volcanic Ash keeps a year: a few markets supply all the others, and on three months the ash they sent out, their own
  *   use and so their digging shrank together, a quarter of the Roman Concrete with them
  *   (docs/analytics/overstock-limits-20261228.md §4).
+ * - The works of art: made as long as they paid, and a price of cost plus markup never fell to the half of the value
+ *   that stops the workshops where the cloth or paper was dear: Japan's towns made up to ten times the pictures its
+ *   lords took. Painters worked to a patron's order and kept few pieces for sale, so the orders the lords' households
+ *   could not fill count as use (recordUnfilledOrder; docs/plan/artworks-patronage.md §2).
+ * - Bread, Egg, Slaked Lime, Spinning Wheel, Vinegar: little or no use from a market. The towns' baking is paid as a
+ *   service (tradeServiceWork.ts), the rest wait for buyers the model lacks before its later periods.
  */
 const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; readonly months: number }> = new Map([
   ["Linen", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
@@ -34,7 +43,11 @@ const STOCK_LIMITED_GOODS: ReadonlyMap<string, { readonly leastUse: number; read
   ["Undyed Wool Cloth", { leastUse: 0.05, months: CALIBRATED_RESERVE_MONTHS }],
   ["Timber", { leastUse: 4, months: CALIBRATED_RESERVE_MONTHS }],
   ["Honey", { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }],
-  ["Volcanic Ash", { leastUse: 1, months: 12 }]
+  ["Volcanic Ash", { leastUse: 1, months: 12 }],
+  ...WORKS_OF_ART.map(name => [name, { leastUse: 0.1, months: CALIBRATED_RESERVE_MONTHS }] as const),
+  ...["Bread", "Egg", "Slaked Lime", "Spinning Wheel", "Vinegar"].map(
+    name => [name, { leastUse: 1, months: CALIBRATED_RESERVE_MONTHS }] as const
+  )
 ]);
 
 /** Months from one harvest to the next: what a market lays in of a crop gathered once a year. */
@@ -80,6 +93,12 @@ export function isCountedUse(goodName: string, flow: GoodFlowRecord): boolean {
 export function recordClothUse(market: Market, flow: GoodFlowRecord): void {
   const use = market.clothUse?.[flow.goodId];
   if (use) use.month += flow.units;
+}
+
+/** Counts what a buyer ordered and the market did not have as the month's use, so that the workshops make it. */
+export function recordUnfilledOrder(market: Market, goodId: number, units: number): void {
+  const use = market.clothUse?.[goodId];
+  if (use && units > 0) use.month += units;
 }
 
 /** Closes the month of a good's use and returns the months kept; undefined in a market's first pricing. */

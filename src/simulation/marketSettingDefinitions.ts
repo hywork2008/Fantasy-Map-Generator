@@ -689,6 +689,18 @@ export const MARKET_SETTING_DEFINITIONS = {
    */
   lordPurseMonthlySpend: number(0.25, 0, 1, 0.05),
   /**
+   * Share of a lord's household money for luxuries (3% of its spending) that orders works of art: pictures, sculptures
+   * and tapestries (docs/plan/artworks-patronage.md §3). No source gives it; half is provisional.
+   */
+  lordArtShare: number(0.5, 0, 1, 0.05),
+  /**
+   * Works of art, in pieces of about £16, the churches of a million people order a year, paid by the parish out of its
+   * tithe (docs/plan/artworks-patronage.md §4). 5.8: 1,850 parishes with the two images the Exeter statutes of 1287
+   * asked for, at some 31s each (3.5 pieces), and 230 religious houses with an altarpiece each (2.3), all replaced once
+   * in a hundred years. The years and the image's price are model values.
+   */
+  churchArtPiecesPerMillion: number(5.8, 0, 50, 0.1),
+  /**
    * Share of the rural households' cash income paid each month as rent and banalities to the lords
    * of their land (docs/plan/lords-share.md §2.2). 0.16: of the lords' third of rural income (Campbell
    * 2005), what is left after the demesne's profit and the tithe. 0 is the earlier rule: no rent.

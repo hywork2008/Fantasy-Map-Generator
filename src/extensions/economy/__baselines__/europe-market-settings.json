@@ -189,6 +189,8 @@
     "flourStockDemandMonths": 1,
     "windmillMinMeanUtilization": 0.4,
     "lordPurseMonthlySpend": 0.25,
+    "lordArtShare": 0.5,
+    "churchArtPiecesPerMillion": 5.8,
     "lordsRentIncomeShare": 0.16,
     "harvestTithe": "on",
     "harvestTithePayment": "kind",
