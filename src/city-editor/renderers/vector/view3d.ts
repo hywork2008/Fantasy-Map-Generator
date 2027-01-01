@@ -63,6 +63,15 @@ function houseBounds(mesh: THREE.Object3D, range: { firstTriangle: number; endTr
   mesh.updateWorldMatrix(true, false);
   return box.applyMatrix4(mesh.matrixWorld);
 }
+/** The box of the one instance a hit on an instanced mesh found; undefined for any other hit. */
+function instanceBounds({ object, instanceId }: THREE.Intersection): THREE.Box3 | undefined {
+  if (!(object instanceof THREE.InstancedMesh) || instanceId === undefined) return;
+  const matrix = new THREE.Matrix4();
+  object.getMatrixAt(instanceId, matrix);
+  if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+  object.updateWorldMatrix(true, false);
+  return object.geometry.boundingBox!.clone().applyMatrix4(matrix.premultiply(object.matrixWorld));
+}
 export function mountVector3d(
   container: HTMLElement,
   data: VectorRenderData,
@@ -502,7 +511,7 @@ export function mountVector3d(
         selection.applyMatrix4(owner.matrixWorld);
       } else
         selection = new THREE.Box3Helper(
-          house ? houseBounds(hit.object, house) : new THREE.Box3().setFromObject(owner, true),
+          house ? houseBounds(hit.object, house) : (instanceBounds(hit) ?? new THREE.Box3().setFromObject(owner, true)),
           0xe48b32
         );
       for (const material of Array.isArray(selection.material) ? selection.material : [selection.material])

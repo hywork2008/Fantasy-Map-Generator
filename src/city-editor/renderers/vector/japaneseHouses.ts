@@ -13,8 +13,10 @@ import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilitie
 import { vectorAppearanceContext } from "@/city-editor/generators/vector/generation/housingCulture";
 import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
 import { isVillageFabric } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorHouseProfile } from "./houseAppearance";
+import { type JapaneseModel, japaneseFacilityModels, japaneseModelFabric } from "./japaneseModels";
 import type { VectorRenderSurface } from "./renderDataTypes";
 
 /** A workshop of one storey is this tall at its eaves. */
@@ -32,20 +34,36 @@ export function vectorJapaneseHouse(
   return isVillageFabric(fabric) && fabric !== "jp-road-town" ? JAPANESE_FARMHOUSE : JAPANESE_TOWN_HOUSE;
 }
 
+/** A facility of a town in the Japanese style: its plain shape, and its Blender-built model with what stands in its
+ * precinct, each piece on its own ground. */
+export interface JapaneseWorkshop {
+  massing: BuildingMassing;
+  appearance?: BuildingAppearance;
+  model?: JapaneseModel;
+  precinct?: { model: JapaneseModel; elevationMeters: number }[];
+}
+
 /**
  * The facilities of a town in the Japanese style, by placement: single-storey houses like the rest, and halls of temples
- * and shrines, since the detailed models are all European. Undefined in any other style.
+ * and shrines. Undefined in any other style.
  */
 export function japaneseWorkshops(
   doc: VectorCityDocument,
-  surfaces: readonly VectorRenderSurface[]
-): Map<string, { massing: BuildingMassing; appearance?: BuildingAppearance }> | undefined {
+  surfaces: readonly VectorRenderSurface[],
+  groundAt: (point: Point) => number
+): Map<string, JapaneseWorkshop> | undefined {
   const house = vectorJapaneseHouse(doc);
   if (!house) return undefined;
   const period = doc.context.historicalPeriod ?? "lateMedieval",
     houseContext = massingContext({ period, seed: doc.recipe.seed, house }),
+    modelled = !!japaneseModelFabric(doc),
     sacredContext = massingContext({ period, seed: doc.recipe.seed, house: JAPANESE_TEMPLE }),
     appearanceContext = vectorAppearanceContext(period, doc.site?.descriptor, doc.context.requestedSettings);
+  const precinctOf = new Map(
+    Object.values(doc.environment?.features ?? {}).flatMap(f =>
+      f.kind === "temple" ? f.placementIds.map(id => [id, f.boundary.outer] as const) : []
+    )
+  );
   return new Map(
     surfaces.flatMap(({ kind, placement, polygons }) => {
       if (kind !== "building" || !placement || !polygons.length) return [];
@@ -53,11 +71,18 @@ export function japaneseWorkshops(
       if (!facility && !streetHouseKind(placement.modelId)) return [];
       const { id } = placement,
         sacred = !!facility && SACRED.has(facility),
-        context = sacred ? sacredContext : houseContext;
+        context = sacred ? sacredContext : houseContext,
+        models = modelled ? japaneseFacilityModels(placement, polygons[0].outer, precinctOf.get(id)) : undefined;
       return [
         [
           id,
           {
+            ...(models
+              ? {
+                  model: models.building,
+                  precinct: models.precinct.map(model => ({ model, elevationMeters: groundAt(model.center) }))
+                }
+              : {}),
             massing: lotMassing(
               context,
               { polygon: polygons[0].outer, role: "main" },

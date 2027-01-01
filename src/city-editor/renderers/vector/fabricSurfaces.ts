@@ -25,6 +25,7 @@ import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 import type { DrawnTerrain } from "./finishedGround";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
+import { japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
 import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, treeCrowns } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
@@ -138,7 +139,8 @@ export function addFabricSurfaces({
     heights = vectorHousingHeights(doc),
     appearance = vectorHouseAppearance(doc),
     // A roadside village draws its single-storey buildings with the Opus village models (plan V4).
-    villageProfile = vectorVillageProfile(doc);
+    villageProfile = vectorVillageProfile(doc),
+    japaneseFabric = japaneseModelFabric(doc);
   for (const district of Object.values(doc.fabric.districts))
     lines(district.id, "s", district.streets, district.origin, district.detachedLines);
   const facilitySites = Object.values(doc.placements).flatMap(p =>
@@ -195,7 +197,7 @@ export function addFabricSurfaces({
         appearance: [],
         doors: []
       },
-      plain: { id: string; massing: BuildingMassing }[] = [],
+      plain: { id: string; massing: BuildingMassing; dwellings: number }[] = [],
       plainRings: Point[][] = [];
     if (villageProfile) houses.village = [];
     for (let i = 0; i < cellHouseCount(cell); i++) {
@@ -223,6 +225,7 @@ export function addFabricSurfaces({
         plainRings.push(part.outer);
         plain.push({
           id,
+          dwellings: cell.houses.dwellings[i],
           massing: lotMassing(
             massing,
             { polygon: part.outer, role: "main" },
@@ -245,6 +248,16 @@ export function addFabricSurfaces({
       houses.massing!.push(styled.massing);
       houses.appearance!.push(styled.appearance);
     }
+    if (japaneseFabric)
+      houses.japanese = plain.map(({ id, massing, dwellings }, k) =>
+        japaneseHouseModel(japaneseFabric, {
+          id,
+          ring: plainRings[k],
+          door: houses.doors![k][0],
+          dwellings,
+          partyWalls: !!massing.roof.partyWalls?.length
+        })
+      );
     if (polygons.length)
       surfaces.push({
         id: cell.id,

@@ -10,6 +10,7 @@ import { townMonasterySteps } from "@/city3d/three/friaryMeshes";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createTownWells } from "@/city3d/three/wellMeshes";
 import type { VectorRenderSurface } from "../renderDataTypes";
+import { addJapaneseWells } from "./japaneseLayers";
 import { layLater } from "./laterModels";
 import type { SceneContext, VectorSceneLayer } from "./sceneContext";
 import { shape } from "./sceneGeometry";
@@ -220,7 +221,8 @@ export function addStockade(ctx: SceneContext): void {
 /** Wells and public basins. */
 export function addWells(ctx: SceneContext): void {
   const { data, datum, prototypes, layer } = ctx;
-  if (data.wells?.length)
+  if (data.japaneseModels && data.wells?.length && fortificationPartsAvailable()) addJapaneseWells(ctx, data.wells);
+  else if (data.wells?.length)
     layer("wells", [data.wells], () => {
       const local = data.wells!.map(w => ({
           id: w.id,

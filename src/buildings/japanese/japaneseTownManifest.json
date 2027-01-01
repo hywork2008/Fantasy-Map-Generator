@@ -1,0 +1,6677 @@
+{
+  "version": 1,
+  "ktx": "ktx version: v4.4.2",
+  "materials": {
+    "itabuki": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/itabuki-color.ktx2",
+          "bytes": 186123,
+          "sha256": "8825291b576f43668d4a28f84f69ae89f4f432ed7ea6471979f1a4a2a7280364"
+        },
+        "orm": {
+          "file": "textures/itabuki-orm.ktx2",
+          "bytes": 170166,
+          "sha256": "4bd5ee7a4b8dd7910f194f4c4983eaa556bbf6aa3f837c48ebe12a3f95399794"
+        },
+        "normal": {
+          "file": "textures/itabuki-normal.ktx2",
+          "bytes": 743728,
+          "sha256": "3017c7e87b3917048567d0ebeab0d9e6a99712802cce770e63da278d3a214ca3"
+        }
+      }
+    },
+    "itakabe": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/itakabe-color.ktx2",
+          "bytes": 183655,
+          "sha256": "31055d4420026f0e736384da96193671cddd25b50bbf01ca5870315b584d5d77"
+        },
+        "orm": {
+          "file": "textures/itakabe-orm.ktx2",
+          "bytes": 177666,
+          "sha256": "46dfce0c9153a39d97fa74b8a30ef00c8c579bff8846b9d51cfa2f4ad0ec05fe"
+        },
+        "normal": {
+          "file": "textures/itakabe-normal.ktx2",
+          "bytes": 742011,
+          "sha256": "a3b0277d75bcc7914be5bfd7b49706704106ea1b6d68713f0ce8d8371c167063"
+        }
+      }
+    },
+    "tsuchikabe": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/tsuchikabe-color.ktx2",
+          "bytes": 171354,
+          "sha256": "5f1df8c1a76d4e4b2f659e4599c0cfa2c9ee5fd4fab24ef7c6494ca18d0fbafa"
+        },
+        "orm": {
+          "file": "textures/tsuchikabe-orm.ktx2",
+          "bytes": 154741,
+          "sha256": "be12116f964b5031b3d95bfe967e38cf84c60ff92a367273d184b86123410ad4"
+        },
+        "normal": {
+          "file": "textures/tsuchikabe-normal.ktx2",
+          "bytes": 1089152,
+          "sha256": "e061dbb072c076f770ee794aa8188e8d9153b73a951a4229e2c9e10e1b28c849"
+        }
+      }
+    },
+    "hiwada": {
+      "tileMeters": 2,
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/hiwada-color.ktx2",
+          "bytes": 59461,
+          "sha256": "c83616f5a4fb1f1fa38ae694b8b64f3c9f0ec4bb95d2f1c2848ce044c82b27ca"
+        },
+        "orm": {
+          "file": "textures/hiwada-orm.ktx2",
+          "bytes": 40682,
+          "sha256": "bdaf2852e9a763fc55594f6e571068cb47c0f374972ca05b40ef97e9ab35733d"
+        },
+        "normal": {
+          "file": "textures/hiwada-normal.ktx2",
+          "bytes": 153219,
+          "sha256": "89471e29d2ea12da7cbdd857b73418a3880b8c6da8522935e45cf6d06b64fab9"
+        }
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "jp.belfry",
+      "file": "jp.belfry.glb",
+      "kind": "belfry",
+      "size": [
+        4.3,
+        6.1,
+        4.3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1416,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.belfry.lod0.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.belfry.lod0.itakabe",
+              "triangles": 72
+            },
+            "kawara": {
+              "node": "jp.belfry.lod0.kawara",
+              "triangles": 504
+            },
+            "timber": {
+              "node": "jp.belfry.lod0.timber",
+              "triangles": 780
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 740,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.belfry.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.belfry.lod1.itakabe",
+              "triangles": 32
+            },
+            "kawara": {
+              "node": "jp.belfry.lod1.kawara",
+              "triangles": 272
+            },
+            "timber": {
+              "node": "jp.belfry.lod1.timber",
+              "triangles": 424
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 178,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.belfry.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.belfry.lod2.itakabe",
+              "triangles": 32
+            },
+            "kawara": {
+              "node": "jp.belfry.lod2.kawara",
+              "triangles": 40
+            },
+            "timber": {
+              "node": "jp.belfry.lod2.timber",
+              "triangles": 94
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.531,
+          -0.8,
+          -2.522
+        ],
+        "max": [
+          2.531,
+          6.23,
+          2.522
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 123584,
+      "sha256": "a4efc3758009cc9b5fd0360d3b77033c64583f4467be88972e343ce5c78bde05"
+    },
+    {
+      "id": "jp.brewery",
+      "file": "jp.brewery.glb",
+      "kind": "brewery",
+      "size": [
+        8,
+        6,
+        11
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 7791,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.brewery.lod0.ishigaki",
+              "triangles": 3201
+            },
+            "itabuki": {
+              "node": "jp.brewery.lod0.itabuki",
+              "triangles": 400
+            },
+            "itakabe": {
+              "node": "jp.brewery.lod0.itakabe",
+              "triangles": 220
+            },
+            "shikkui": {
+              "node": "jp.brewery.lod0.shikkui",
+              "triangles": 166
+            },
+            "thatch": {
+              "node": "jp.brewery.lod0.thatch",
+              "triangles": 600
+            },
+            "timber": {
+              "node": "jp.brewery.lod0.timber",
+              "triangles": 2806
+            },
+            "tsuchikabe": {
+              "node": "jp.brewery.lod0.tsuchikabe",
+              "triangles": 398
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2528,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.brewery.lod1.ishigaki",
+              "triangles": 594
+            },
+            "itabuki": {
+              "node": "jp.brewery.lod1.itabuki",
+              "triangles": 100
+            },
+            "itakabe": {
+              "node": "jp.brewery.lod1.itakabe",
+              "triangles": 192
+            },
+            "shikkui": {
+              "node": "jp.brewery.lod1.shikkui",
+              "triangles": 24
+            },
+            "thatch": {
+              "node": "jp.brewery.lod1.thatch",
+              "triangles": 240
+            },
+            "timber": {
+              "node": "jp.brewery.lod1.timber",
+              "triangles": 1308
+            },
+            "tsuchikabe": {
+              "node": "jp.brewery.lod1.tsuchikabe",
+              "triangles": 70
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 156,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.brewery.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.brewery.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.brewery.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.brewery.lod2.timber",
+              "triangles": 84
+            },
+            "tsuchikabe": {
+              "node": "jp.brewery.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.37,
+          -0.6,
+          -6.109
+        ],
+        "max": [
+          4.37,
+          6.334,
+          6.773
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 447500,
+      "sha256": "13532ccc6a0420aabed5b1ab9815acd420b7dae805d45d092729fc0b4a1f33ac"
+    },
+    {
+      "id": "jp.farmhouse.w72-d42-a",
+      "file": "jp.farmhouse.w72-d42-a.glb",
+      "kind": "farmhouse",
+      "size": [
+        7.2,
+        5.4,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2245,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.hiwada",
+              "triangles": 28
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.ishigaki",
+              "triangles": 99
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.itakabe",
+              "triangles": 60
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.thatch",
+              "triangles": 520
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.timber",
+              "triangles": 1332
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod0.tsuchikabe",
+              "triangles": 206
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 934,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.ishigaki",
+              "triangles": 42
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.itakabe",
+              "triangles": 60
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.thatch",
+              "triangles": 196
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.timber",
+              "triangles": 600
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod2.itakabe",
+              "triangles": 60
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-a.lod2.thatch",
+              "triangles": 20
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-a.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-a.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.45,
+          -0.6,
+          -2.95
+        ],
+        "max": [
+          4.45,
+          5.906,
+          3.16
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 145648,
+      "sha256": "d6ef39b42dad974ea90282a804ed1a2b9ca7df9403fcc1494adbe24992283915"
+    },
+    {
+      "id": "jp.farmhouse.w72-d42-b",
+      "file": "jp.farmhouse.w72-d42-b.glb",
+      "kind": "farmhouse",
+      "size": [
+        7.2,
+        5.3,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2539,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.hiwada",
+              "triangles": 24
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.ishigaki",
+              "triangles": 99
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.itakabe",
+              "triangles": 124
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.thatch",
+              "triangles": 536
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.timber",
+              "triangles": 1568
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod0.tsuchikabe",
+              "triangles": 188
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1046,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.ishigaki",
+              "triangles": 42
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.itakabe",
+              "triangles": 92
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.thatch",
+              "triangles": 228
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.timber",
+              "triangles": 648
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod2.itakabe",
+              "triangles": 92
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w72-d42-b.lod2.thatch",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.farmhouse.w72-d42-b.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w72-d42-b.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.45,
+          -0.6,
+          -2.95
+        ],
+        "max": [
+          4.45,
+          5.806,
+          3.143
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 167524,
+      "sha256": "56ae5fe4016890a0e7400ba0fbf44de9b31c58e0c73f6a0a916bb2249fc35efa"
+    },
+    {
+      "id": "jp.farmhouse.w88-d46-a",
+      "file": "jp.farmhouse.w88-d46-a.glb",
+      "kind": "farmhouse",
+      "size": [
+        8.8,
+        5.8,
+        4.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2525,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.hiwada",
+              "triangles": 38
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.ishigaki",
+              "triangles": 139
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.itakabe",
+              "triangles": 84
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.thatch",
+              "triangles": 520
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.timber",
+              "triangles": 1536
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod0.tsuchikabe",
+              "triangles": 208
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1018,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.ishigaki",
+              "triangles": 54
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.itakabe",
+              "triangles": 84
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.thatch",
+              "triangles": 196
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.timber",
+              "triangles": 636
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 164,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod2.itakabe",
+              "triangles": 84
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-a.lod2.thatch",
+              "triangles": 20
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-a.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-a.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.25,
+          -0.6,
+          -3.15
+        ],
+        "max": [
+          5.25,
+          6.306,
+          3.35
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 158484,
+      "sha256": "f217216e81b765fe7fc72b0521f48fd9e34e6cd88afb242c0eaae7c4f5fb666d"
+    },
+    {
+      "id": "jp.farmhouse.w88-d46-b",
+      "file": "jp.farmhouse.w88-d46-b.glb",
+      "kind": "farmhouse",
+      "size": [
+        8.8,
+        5.7,
+        4.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2835,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.hiwada",
+              "triangles": 28
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.ishigaki",
+              "triangles": 139
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.itakabe",
+              "triangles": 148
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.thatch",
+              "triangles": 536
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.timber",
+              "triangles": 1760
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod0.tsuchikabe",
+              "triangles": 224
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1130,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.ishigaki",
+              "triangles": 54
+            },
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.itakabe",
+              "triangles": 116
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.thatch",
+              "triangles": 228
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.timber",
+              "triangles": 684
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 204,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod2.itakabe",
+              "triangles": 116
+            },
+            "thatch": {
+              "node": "jp.farmhouse.w88-d46-b.lod2.thatch",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.farmhouse.w88-d46-b.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.farmhouse.w88-d46-b.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.25,
+          -0.6,
+          -3.15
+        ],
+        "max": [
+          5.25,
+          6.206,
+          3.351
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 181012,
+      "sha256": "15bce69119fe983387e48d18f75c616b8d21ef052c019c3405f072885f9038bf"
+    },
+    {
+      "id": "jp.forge",
+      "file": "jp.forge.glb",
+      "kind": "forge",
+      "size": [
+        5.4,
+        4.8,
+        8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4196,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.forge.lod0.ishigaki",
+              "triangles": 1748
+            },
+            "itabuki": {
+              "node": "jp.forge.lod0.itabuki",
+              "triangles": 244
+            },
+            "itakabe": {
+              "node": "jp.forge.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.forge.lod0.shikkui",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "jp.forge.lod0.thatch",
+              "triangles": 252
+            },
+            "timber": {
+              "node": "jp.forge.lod0.timber",
+              "triangles": 1492
+            },
+            "tsuchikabe": {
+              "node": "jp.forge.lod0.tsuchikabe",
+              "triangles": 316
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1688,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.forge.lod1.ishigaki",
+              "triangles": 332
+            },
+            "itabuki": {
+              "node": "jp.forge.lod1.itabuki",
+              "triangles": 80
+            },
+            "itakabe": {
+              "node": "jp.forge.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.forge.lod1.shikkui",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "jp.forge.lod1.thatch",
+              "triangles": 144
+            },
+            "timber": {
+              "node": "jp.forge.lod1.timber",
+              "triangles": 888
+            },
+            "tsuchikabe": {
+              "node": "jp.forge.lod1.tsuchikabe",
+              "triangles": 100
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 108,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.forge.lod2.itabuki",
+              "triangles": 8
+            },
+            "timber": {
+              "node": "jp.forge.lod2.timber",
+              "triangles": 36
+            },
+            "tsuchikabe": {
+              "node": "jp.forge.lod2.tsuchikabe",
+              "triangles": 64
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.109,
+          -0.6,
+          -4.42
+        ],
+        "max": [
+          3.109,
+          4.83,
+          5.24
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 255516,
+      "sha256": "5d4baf264f2b4964df4ece3f6a8810fd33a2e7b2c7a3c9f9b5aaea43ff951469"
+    },
+    {
+      "id": "jp.gate",
+      "file": "jp.gate.glb",
+      "kind": "gate",
+      "size": [
+        5.2,
+        4.8,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 564,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.gate.lod0.ishigaki",
+              "triangles": 44
+            },
+            "kawara": {
+              "node": "jp.gate.lod0.kawara",
+              "triangles": 176
+            },
+            "timber": {
+              "node": "jp.gate.lod0.timber",
+              "triangles": 344
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 324,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.gate.lod1.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.gate.lod1.kawara",
+              "triangles": 88
+            },
+            "timber": {
+              "node": "jp.gate.lod1.timber",
+              "triangles": 224
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 52,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.gate.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.gate.lod2.kawara",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.gate.lod2.timber",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.62,
+          -0.8,
+          -2.1
+        ],
+        "max": [
+          2.62,
+          4.92,
+          2.1
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 49548,
+      "sha256": "cdeda507ed0ec3f5c6a8a8c3f870d24f63c55da45007eed336f08906c874d7ff"
+    },
+    {
+      "id": "jp.head-temple",
+      "file": "jp.head-temple.glb",
+      "kind": "head-temple",
+      "size": [
+        19,
+        14,
+        19
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 16636,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.head-temple.lod0.ishigaki",
+              "triangles": 596
+            },
+            "itakabe": {
+              "node": "jp.head-temple.lod0.itakabe",
+              "triangles": 656
+            },
+            "kawara": {
+              "node": "jp.head-temple.lod0.kawara",
+              "triangles": 1948
+            },
+            "shikkui": {
+              "node": "jp.head-temple.lod0.shikkui",
+              "triangles": 1124
+            },
+            "timber": {
+              "node": "jp.head-temple.lod0.timber",
+              "triangles": 12312
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 3824,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.head-temple.lod1.ishigaki",
+              "triangles": 164
+            },
+            "itakabe": {
+              "node": "jp.head-temple.lod1.itakabe",
+              "triangles": 368
+            },
+            "kawara": {
+              "node": "jp.head-temple.lod1.kawara",
+              "triangles": 436
+            },
+            "shikkui": {
+              "node": "jp.head-temple.lod1.shikkui",
+              "triangles": 488
+            },
+            "timber": {
+              "node": "jp.head-temple.lod1.timber",
+              "triangles": 2368
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 716,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.head-temple.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.head-temple.lod2.itakabe",
+              "triangles": 360
+            },
+            "kawara": {
+              "node": "jp.head-temple.lod2.kawara",
+              "triangles": 44
+            },
+            "shikkui": {
+              "node": "jp.head-temple.lod2.shikkui",
+              "triangles": 300
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -11.123,
+          -0.8,
+          -11.08
+        ],
+        "max": [
+          11.123,
+          14.75,
+          12.25
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 781552,
+      "sha256": "be1e4051fbad1ab354efbc6c3fe8858092d71e6dcdfcca54541c745b61f119ba"
+    },
+    {
+      "id": "jp.headman-house.a",
+      "file": "jp.headman-house.a.glb",
+      "kind": "headman-house",
+      "size": [
+        11.5,
+        7.1,
+        6.7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3569,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.headman-house.a.lod0.hiwada",
+              "triangles": 38
+            },
+            "ishigaki": {
+              "node": "jp.headman-house.a.lod0.ishigaki",
+              "triangles": 211
+            },
+            "itakabe": {
+              "node": "jp.headman-house.a.lod0.itakabe",
+              "triangles": 188
+            },
+            "shikkui": {
+              "node": "jp.headman-house.a.lod0.shikkui",
+              "triangles": 48
+            },
+            "thatch": {
+              "node": "jp.headman-house.a.lod0.thatch",
+              "triangles": 700
+            },
+            "timber": {
+              "node": "jp.headman-house.a.lod0.timber",
+              "triangles": 2084
+            },
+            "tsuchikabe": {
+              "node": "jp.headman-house.a.lod0.tsuchikabe",
+              "triangles": 300
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1382,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.headman-house.a.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.headman-house.a.lod1.ishigaki",
+              "triangles": 54
+            },
+            "itakabe": {
+              "node": "jp.headman-house.a.lod1.itakabe",
+              "triangles": 140
+            },
+            "shikkui": {
+              "node": "jp.headman-house.a.lod1.shikkui",
+              "triangles": 48
+            },
+            "thatch": {
+              "node": "jp.headman-house.a.lod1.thatch",
+              "triangles": 228
+            },
+            "timber": {
+              "node": "jp.headman-house.a.lod1.timber",
+              "triangles": 852
+            },
+            "tsuchikabe": {
+              "node": "jp.headman-house.a.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 228,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.headman-house.a.lod2.itakabe",
+              "triangles": 92
+            },
+            "shikkui": {
+              "node": "jp.headman-house.a.lod2.shikkui",
+              "triangles": 48
+            },
+            "thatch": {
+              "node": "jp.headman-house.a.lod2.thatch",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.headman-house.a.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.headman-house.a.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7,
+          -0.6,
+          -4.6
+        ],
+        "max": [
+          7,
+          7.606,
+          4.844
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 216308,
+      "sha256": "9444aacbabfac56847d3fcd7591a68c303890dc90d33357d44a6ef6cfd934611"
+    },
+    {
+      "id": "jp.inn",
+      "file": "jp.inn.glb",
+      "kind": "inn",
+      "size": [
+        7.6,
+        6,
+        13
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8497,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.inn.lod0.ishigaki",
+              "triangles": 3455
+            },
+            "itabuki": {
+              "node": "jp.inn.lod0.itabuki",
+              "triangles": 418
+            },
+            "itakabe": {
+              "node": "jp.inn.lod0.itakabe",
+              "triangles": 192
+            },
+            "shikkui": {
+              "node": "jp.inn.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.inn.lod0.timber",
+              "triangles": 3888
+            },
+            "tsuchikabe": {
+              "node": "jp.inn.lod0.tsuchikabe",
+              "triangles": 492
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2782,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.inn.lod1.ishigaki",
+              "triangles": 656
+            },
+            "itabuki": {
+              "node": "jp.inn.lod1.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.inn.lod1.itakabe",
+              "triangles": 180
+            },
+            "shikkui": {
+              "node": "jp.inn.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.inn.lod1.timber",
+              "triangles": 1740
+            },
+            "tsuchikabe": {
+              "node": "jp.inn.lod1.tsuchikabe",
+              "triangles": 70
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 204,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.inn.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.inn.lod2.itakabe",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.inn.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.inn.lod2.timber",
+              "triangles": 156
+            },
+            "tsuchikabe": {
+              "node": "jp.inn.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.17,
+          -0.6,
+          -7.109
+        ],
+        "max": [
+          4.17,
+          6.89,
+          7.85
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 474112,
+      "sha256": "201e900e4388df5c1170961c9a9963bbdcfa480215d286ea2f0bf49b06f8d7b7"
+    },
+    {
+      "id": "jp.lantern",
+      "file": "jp.lantern.glb",
+      "kind": "lantern",
+      "size": [
+        0.9,
+        1.9,
+        0.9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 144,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.lantern.lod0.ishigaki",
+              "triangles": 144
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 144,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.lantern.lod1.ishigaki",
+              "triangles": 144
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.lantern.lod2.ishigaki",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -0.46,
+          -0.4,
+          -0.398
+        ],
+        "max": [
+          0.46,
+          1.9,
+          0.398
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 10700,
+      "sha256": "4a932da84da71d45ea1b94dbf1c1253259789936d18ce98fbb0293abf22e1768"
+    },
+    {
+      "id": "jp.lodgings",
+      "file": "jp.lodgings.glb",
+      "kind": "town-shed",
+      "size": [
+        7.4,
+        3.5,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3192,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.lodgings.lod0.ishigaki",
+              "triangles": 1012
+            },
+            "itabuki": {
+              "node": "jp.lodgings.lod0.itabuki",
+              "triangles": 152
+            },
+            "itakabe": {
+              "node": "jp.lodgings.lod0.itakabe",
+              "triangles": 168
+            },
+            "timber": {
+              "node": "jp.lodgings.lod0.timber",
+              "triangles": 1684
+            },
+            "tsuchikabe": {
+              "node": "jp.lodgings.lod0.tsuchikabe",
+              "triangles": 176
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1298,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.lodgings.lod1.ishigaki",
+              "triangles": 232
+            },
+            "itabuki": {
+              "node": "jp.lodgings.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.lodgings.lod1.itakabe",
+              "triangles": 168
+            },
+            "timber": {
+              "node": "jp.lodgings.lod1.timber",
+              "triangles": 832
+            },
+            "tsuchikabe": {
+              "node": "jp.lodgings.lod1.tsuchikabe",
+              "triangles": 26
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.lodgings.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.lodgings.lod2.itakabe",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.lodgings.lod2.timber",
+              "triangles": 36
+            },
+            "tsuchikabe": {
+              "node": "jp.lodgings.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.07,
+          -0.6,
+          -2.609
+        ],
+        "max": [
+          4.222,
+          3.633,
+          2.909
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 206324,
+      "sha256": "8b4ccc29f4c38adbcfa64484f4ea97ca815ad766719a4b424e3f23a017cd17d5"
+    },
+    {
+      "id": "jp.manor.a",
+      "file": "jp.manor.a.glb",
+      "kind": "manor",
+      "size": [
+        13,
+        7.5,
+        8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6426,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.manor.a.lod0.hiwada",
+              "triangles": 120
+            },
+            "ishigaki": {
+              "node": "jp.manor.a.lod0.ishigaki",
+              "triangles": 188
+            },
+            "itabuki": {
+              "node": "jp.manor.a.lod0.itabuki",
+              "triangles": 562
+            },
+            "itakabe": {
+              "node": "jp.manor.a.lod0.itakabe",
+              "triangles": 576
+            },
+            "shikkui": {
+              "node": "jp.manor.a.lod0.shikkui",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.manor.a.lod0.timber",
+              "triangles": 4634
+            },
+            "tsuchikabe": {
+              "node": "jp.manor.a.lod0.tsuchikabe",
+              "triangles": 262
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2016,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.manor.a.lod1.hiwada",
+              "triangles": 24
+            },
+            "ishigaki": {
+              "node": "jp.manor.a.lod1.ishigaki",
+              "triangles": 44
+            },
+            "itabuki": {
+              "node": "jp.manor.a.lod1.itabuki",
+              "triangles": 156
+            },
+            "itakabe": {
+              "node": "jp.manor.a.lod1.itakabe",
+              "triangles": 472
+            },
+            "shikkui": {
+              "node": "jp.manor.a.lod1.shikkui",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.manor.a.lod1.timber",
+              "triangles": 1192
+            },
+            "tsuchikabe": {
+              "node": "jp.manor.a.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 544,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.manor.a.lod2.hiwada",
+              "triangles": 12
+            },
+            "ishigaki": {
+              "node": "jp.manor.a.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.manor.a.lod2.itabuki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.manor.a.lod2.itakabe",
+              "triangles": 380
+            },
+            "shikkui": {
+              "node": "jp.manor.a.lod2.shikkui",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.manor.a.lod2.timber",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.manor.a.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.932,
+          -0.6,
+          -5.408
+        ],
+        "max": [
+          7.932,
+          7.136,
+          6.75
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 376068,
+      "sha256": "e5c151ca828b4c050da10802ca5160bb7e31eaa0891a09cbd8bc46e70fced297"
+    },
+    {
+      "id": "jp.meeting-hall",
+      "file": "jp.meeting-hall.glb",
+      "kind": "meeting-hall",
+      "size": [
+        7.6,
+        6.8,
+        11.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3614,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.meeting-hall.lod0.hiwada",
+              "triangles": 104
+            },
+            "ishigaki": {
+              "node": "jp.meeting-hall.lod0.ishigaki",
+              "triangles": 164
+            },
+            "itabuki": {
+              "node": "jp.meeting-hall.lod0.itabuki",
+              "triangles": 378
+            },
+            "itakabe": {
+              "node": "jp.meeting-hall.lod0.itakabe",
+              "triangles": 308
+            },
+            "shikkui": {
+              "node": "jp.meeting-hall.lod0.shikkui",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "jp.meeting-hall.lod0.timber",
+              "triangles": 2414
+            },
+            "tsuchikabe": {
+              "node": "jp.meeting-hall.lod0.tsuchikabe",
+              "triangles": 202
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1428,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.meeting-hall.lod1.hiwada",
+              "triangles": 24
+            },
+            "ishigaki": {
+              "node": "jp.meeting-hall.lod1.ishigaki",
+              "triangles": 44
+            },
+            "itabuki": {
+              "node": "jp.meeting-hall.lod1.itabuki",
+              "triangles": 116
+            },
+            "itakabe": {
+              "node": "jp.meeting-hall.lod1.itakabe",
+              "triangles": 212
+            },
+            "shikkui": {
+              "node": "jp.meeting-hall.lod1.shikkui",
+              "triangles": 36
+            },
+            "timber": {
+              "node": "jp.meeting-hall.lod1.timber",
+              "triangles": 952
+            },
+            "tsuchikabe": {
+              "node": "jp.meeting-hall.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 240,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.meeting-hall.lod2.hiwada",
+              "triangles": 12
+            },
+            "ishigaki": {
+              "node": "jp.meeting-hall.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.meeting-hall.lod2.itabuki",
+              "triangles": 28
+            },
+            "itakabe": {
+              "node": "jp.meeting-hall.lod2.itakabe",
+              "triangles": 128
+            },
+            "shikkui": {
+              "node": "jp.meeting-hall.lod2.shikkui",
+              "triangles": 36
+            },
+            "timber": {
+              "node": "jp.meeting-hall.lod2.timber",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.meeting-hall.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.599,
+          -0.6,
+          -6.629
+        ],
+        "max": [
+          4.599,
+          7,
+          6.629
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 239424,
+      "sha256": "8589b2454f5fd51dda1949fd92776fbaf5992ec36c6f9ac921467007695376de"
+    },
+    {
+      "id": "jp.precinct-wall",
+      "file": "jp.precinct-wall.glb",
+      "kind": "precinct-wall",
+      "size": [
+        2,
+        2.3,
+        1.3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 288,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.precinct-wall.lod0.ishigaki",
+              "triangles": 20
+            },
+            "kawara": {
+              "node": "jp.precinct-wall.lod0.kawara",
+              "triangles": 104
+            },
+            "shikkui": {
+              "node": "jp.precinct-wall.lod0.shikkui",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.precinct-wall.lod0.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.precinct-wall.lod0.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 92,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.precinct-wall.lod1.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.precinct-wall.lod1.kawara",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.precinct-wall.lod1.timber",
+              "triangles": 16
+            },
+            "tsuchikabe": {
+              "node": "jp.precinct-wall.lod1.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 28,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.precinct-wall.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.precinct-wall.lod2.kawara",
+              "triangles": 4
+            },
+            "tsuchikabe": {
+              "node": "jp.precinct-wall.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.055,
+          -1.2,
+          -0.62
+        ],
+        "max": [
+          1,
+          2.24,
+          0.62
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 32344,
+      "sha256": "e1a4ade4980f2ba5e550ea31d20833b404e41f811368533966cabf89ff072609"
+    },
+    {
+      "id": "jp.row-house.w112-d104-a",
+      "file": "jp.row-house.w112-d104-a.glb",
+      "kind": "row-house",
+      "size": [
+        11.2,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8016,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w112-d104-a.lod0.ishigaki",
+              "triangles": 3734
+            },
+            "itabuki": {
+              "node": "jp.row-house.w112-d104-a.lod0.itabuki",
+              "triangles": 404
+            },
+            "itakabe": {
+              "node": "jp.row-house.w112-d104-a.lod0.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w112-d104-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w112-d104-a.lod0.timber",
+              "triangles": 3300
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w112-d104-a.lod0.tsuchikabe",
+              "triangles": 466
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2500,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w112-d104-a.lod1.ishigaki",
+              "triangles": 760
+            },
+            "itabuki": {
+              "node": "jp.row-house.w112-d104-a.lod1.itabuki",
+              "triangles": 108
+            },
+            "itakabe": {
+              "node": "jp.row-house.w112-d104-a.lod1.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w112-d104-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w112-d104-a.lod1.timber",
+              "triangles": 1476
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w112-d104-a.lod1.tsuchikabe",
+              "triangles": 84
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w112-d104-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.row-house.w112-d104-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w112-d104-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w112-d104-a.lod2.timber",
+              "triangles": 108
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w112-d104-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -5.66,
+          -0.6,
+          -5.8
+        ],
+        "max": [
+          5.66,
+          5.781,
+          6.15
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 453220,
+      "sha256": "af7d0a379684bde4ff220cc4060a7146e8d452871c73b64d89ef43d9cb36dc64"
+    },
+    {
+      "id": "jp.row-house.w44-d90-a",
+      "file": "jp.row-house.w44-d90-a.glb",
+      "kind": "row-house",
+      "size": [
+        4.4,
+        5,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3354,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w44-d90-a.lod0.ishigaki",
+              "triangles": 1350
+            },
+            "itabuki": {
+              "node": "jp.row-house.w44-d90-a.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.row-house.w44-d90-a.lod0.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w44-d90-a.lod0.shikkui",
+              "triangles": 60
+            },
+            "timber": {
+              "node": "jp.row-house.w44-d90-a.lod0.timber",
+              "triangles": 1524
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w44-d90-a.lod0.tsuchikabe",
+              "triangles": 280
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1230,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w44-d90-a.lod1.ishigaki",
+              "triangles": 298
+            },
+            "itabuki": {
+              "node": "jp.row-house.w44-d90-a.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.row-house.w44-d90-a.lod1.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w44-d90-a.lod1.shikkui",
+              "triangles": 32
+            },
+            "timber": {
+              "node": "jp.row-house.w44-d90-a.lod1.timber",
+              "triangles": 760
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w44-d90-a.lod1.tsuchikabe",
+              "triangles": 64
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 104,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w44-d90-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w44-d90-a.lod2.itakabe",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.row-house.w44-d90-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w44-d90-a.lod2.timber",
+              "triangles": 36
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w44-d90-a.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.26,
+          -0.6,
+          -5.1
+        ],
+        "max": [
+          2.26,
+          5.019,
+          5.35
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 220940,
+      "sha256": "599724ccedd722a7b2bd16a5eb557ce7f635a5d650fadc771464e357e5414a52"
+    },
+    {
+      "id": "jp.row-house.w55-d104-a",
+      "file": "jp.row-house.w55-d104-a.glb",
+      "kind": "row-house",
+      "size": [
+        5.5,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4390,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d104-a.lod0.ishigaki",
+              "triangles": 1718
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-a.lod0.itabuki",
+              "triangles": 238
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-a.lod0.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-a.lod0.timber",
+              "triangles": 1994
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-a.lod0.tsuchikabe",
+              "triangles": 328
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1582,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d104-a.lod1.ishigaki",
+              "triangles": 344
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-a.lod1.itabuki",
+              "triangles": 80
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-a.lod1.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-a.lod1.timber",
+              "triangles": 1004
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-a.lod1.tsuchikabe",
+              "triangles": 82
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 144,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-a.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-a.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.81,
+          -0.6,
+          -5.8
+        ],
+        "max": [
+          2.81,
+          5.431,
+          6.05
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 272988,
+      "sha256": "2914db7afc80ee85ccd77960b895d6a16826b142661046c72d1702774477699f"
+    },
+    {
+      "id": "jp.row-house.w55-d104-b",
+      "file": "jp.row-house.w55-d104-b.glb",
+      "kind": "row-house",
+      "size": [
+        5.5,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4527,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d104-b.lod0.ishigaki",
+              "triangles": 1879
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-b.lod0.itabuki",
+              "triangles": 174
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-b.lod0.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-b.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-b.lod0.timber",
+              "triangles": 2082
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-b.lod0.tsuchikabe",
+              "triangles": 292
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1514,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d104-b.lod1.ishigaki",
+              "triangles": 344
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-b.lod1.itabuki",
+              "triangles": 52
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-b.lod1.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-b.lod1.timber",
+              "triangles": 992
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-b.lod1.tsuchikabe",
+              "triangles": 66
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w55-d104-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d104-b.lod2.itakabe",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d104-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d104-b.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d104-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.81,
+          -0.6,
+          -5.8
+        ],
+        "max": [
+          2.81,
+          5.181,
+          6.15
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 277300,
+      "sha256": "13177cbfc7c8dc49d3c58e9272a93a2176064ae03176ab487bd5e3a163d00e16"
+    },
+    {
+      "id": "jp.row-house.w55-d76-a",
+      "file": "jp.row-house.w55-d76-a.glb",
+      "kind": "row-house",
+      "size": [
+        5.5,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3576,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d76-a.lod0.ishigaki",
+              "triangles": 1380
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-a.lod0.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-a.lod0.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-a.lod0.timber",
+              "triangles": 1768
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-a.lod0.tsuchikabe",
+              "triangles": 216
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1284,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d76-a.lod1.ishigaki",
+              "triangles": 272
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-a.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-a.lod1.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-a.lod1.timber",
+              "triangles": 880
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-a.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-a.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.81,
+          -0.6,
+          -4.4
+        ],
+        "max": [
+          2.81,
+          4.348,
+          4.65
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 229160,
+      "sha256": "5051a7b5063b3fa0fcd6a68dc4c22c29ed21c0b2b11a03c99ad93eb1e47c53b0"
+    },
+    {
+      "id": "jp.row-house.w55-d76-b",
+      "file": "jp.row-house.w55-d76-b.glb",
+      "kind": "row-house",
+      "size": [
+        5.5,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3626,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d76-b.lod0.ishigaki",
+              "triangles": 1380
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-b.lod0.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-b.lod0.itakabe",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-b.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-b.lod0.timber",
+              "triangles": 1736
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-b.lod0.tsuchikabe",
+              "triangles": 294
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1244,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w55-d76-b.lod1.ishigaki",
+              "triangles": 272
+            },
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-b.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-b.lod1.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-b.lod1.timber",
+              "triangles": 776
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-b.lod1.tsuchikabe",
+              "triangles": 72
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w55-d76-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w55-d76-b.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w55-d76-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w55-d76-b.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w55-d76-b.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.81,
+          -0.6,
+          -4.4
+        ],
+        "max": [
+          2.81,
+          4.778,
+          4.66
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 232120,
+      "sha256": "948b0619b324a167863bff5cbb00af389c6316f34e091810bf261ad4a38c2221"
+    },
+    {
+      "id": "jp.row-house.w70-d104-a",
+      "file": "jp.row-house.w70-d104-a.glb",
+      "kind": "row-house",
+      "size": [
+        7,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5553,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d104-a.lod0.ishigaki",
+              "triangles": 2413
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-a.lod0.itabuki",
+              "triangles": 302
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-a.lod0.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-a.lod0.timber",
+              "triangles": 2420
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-a.lod0.tsuchikabe",
+              "triangles": 330
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1834,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d104-a.lod1.ishigaki",
+              "triangles": 444
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-a.lod1.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-a.lod1.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-a.lod1.timber",
+              "triangles": 1184
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-a.lod1.tsuchikabe",
+              "triangles": 66
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 132,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-a.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.56,
+          -0.6,
+          -5.8
+        ],
+        "max": [
+          3.56,
+          5.781,
+          6.15
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 327964,
+      "sha256": "7f6ee99db0829de433a3bba902460e513fb6d2f3d3d6c863a315344e92d982af"
+    },
+    {
+      "id": "jp.row-house.w70-d104-b",
+      "file": "jp.row-house.w70-d104-b.glb",
+      "kind": "row-house",
+      "size": [
+        7,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4894,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d104-b.lod0.ishigaki",
+              "triangles": 2206
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-b.lod0.itabuki",
+              "triangles": 174
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-b.lod0.itakabe",
+              "triangles": 92
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-b.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-b.lod0.timber",
+              "triangles": 2018
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-b.lod0.tsuchikabe",
+              "triangles": 380
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1626,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d104-b.lod1.ishigaki",
+              "triangles": 444
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-b.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-b.lod1.itakabe",
+              "triangles": 72
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-b.lod1.timber",
+              "triangles": 964
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-b.lod1.tsuchikabe",
+              "triangles": 82
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 152,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w70-d104-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d104-b.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d104-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d104-b.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d104-b.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.56,
+          -0.6,
+          -5.8
+        ],
+        "max": [
+          3.56,
+          5.261,
+          6.06
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 295680,
+      "sha256": "d67c602d08d518fa3b0af7fdedd80f94b70b2a7e569f77d18a6c62aac74a07e3"
+    },
+    {
+      "id": "jp.row-house.w70-d76-a",
+      "file": "jp.row-house.w70-d76-a.glb",
+      "kind": "row-house",
+      "size": [
+        7,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4666,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d76-a.lod0.ishigaki",
+              "triangles": 1772
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-a.lod0.itabuki",
+              "triangles": 132
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-a.lod0.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-a.lod0.timber",
+              "triangles": 2292
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-a.lod0.tsuchikabe",
+              "triangles": 358
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1506,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d76-a.lod1.ishigaki",
+              "triangles": 352
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-a.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-a.lod1.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-a.lod1.timber",
+              "triangles": 968
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-a.lod1.tsuchikabe",
+              "triangles": 74
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-a.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-a.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.56,
+          -0.6,
+          -4.4
+        ],
+        "max": [
+          3.56,
+          4.778,
+          4.65
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 284556,
+      "sha256": "b38ecbbe4d1c34a6238ef8ad803cb440fa82327b99ed7721584a7661e79632bc"
+    },
+    {
+      "id": "jp.row-house.w70-d76-b",
+      "file": "jp.row-house.w70-d76-b.glb",
+      "kind": "row-house",
+      "size": [
+        7,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4679,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d76-b.lod0.ishigaki",
+              "triangles": 1979
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-b.lod0.itabuki",
+              "triangles": 168
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-b.lod0.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-b.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-b.lod0.timber",
+              "triangles": 2132
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-b.lod0.tsuchikabe",
+              "triangles": 288
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1568,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w70-d76-b.lod1.ishigaki",
+              "triangles": 352
+            },
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-b.lod1.itabuki",
+              "triangles": 52
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-b.lod1.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-b.lod1.timber",
+              "triangles": 1060
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-b.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w70-d76-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w70-d76-b.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w70-d76-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w70-d76-b.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w70-d76-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.56,
+          -0.6,
+          -4.4
+        ],
+        "max": [
+          3.56,
+          4.698,
+          4.75
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 290768,
+      "sha256": "6f69462609fef37bed803d28f611f7c5f92064493f7e3e3542ee017801644f39"
+    },
+    {
+      "id": "jp.row-house.w90-d90-a",
+      "file": "jp.row-house.w90-d90-a.glb",
+      "kind": "row-house",
+      "size": [
+        9,
+        5,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6220,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w90-d90-a.lod0.ishigaki",
+              "triangles": 2648
+            },
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-a.lod0.itabuki",
+              "triangles": 244
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-a.lod0.itakabe",
+              "triangles": 72
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-a.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-a.lod0.timber",
+              "triangles": 2792
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-a.lod0.tsuchikabe",
+              "triangles": 412
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1942,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w90-d90-a.lod1.ishigaki",
+              "triangles": 494
+            },
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-a.lod1.itabuki",
+              "triangles": 96
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-a.lod1.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-a.lod1.timber",
+              "triangles": 1168
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-a.lod1.tsuchikabe",
+              "triangles": 100
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-a.lod2.timber",
+              "triangles": 84
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-a.lod2.tsuchikabe",
+              "triangles": 40
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.56,
+          -0.6,
+          -5.1
+        ],
+        "max": [
+          4.56,
+          5.189,
+          5.35
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 358060,
+      "sha256": "6297161a46e8a61e25c37a53aef81f96d482db78304740650c7f3837b0f063af"
+    },
+    {
+      "id": "jp.row-house.w90-d90-b",
+      "file": "jp.row-house.w90-d90-b.glb",
+      "kind": "row-house",
+      "size": [
+        9,
+        5,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6147,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w90-d90-b.lod0.ishigaki",
+              "triangles": 2901
+            },
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-b.lod0.itabuki",
+              "triangles": 196
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-b.lod0.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-b.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-b.lod0.timber",
+              "triangles": 2548
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-b.lod0.tsuchikabe",
+              "triangles": 390
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1918,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.row-house.w90-d90-b.lod1.ishigaki",
+              "triangles": 494
+            },
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-b.lod1.itabuki",
+              "triangles": 68
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-b.lod1.itakabe",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-b.lod1.timber",
+              "triangles": 1208
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-b.lod1.tsuchikabe",
+              "triangles": 76
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 152,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.row-house.w90-d90-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.row-house.w90-d90-b.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.row-house.w90-d90-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.row-house.w90-d90-b.lod2.timber",
+              "triangles": 96
+            },
+            "tsuchikabe": {
+              "node": "jp.row-house.w90-d90-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.56,
+          -0.6,
+          -5.1
+        ],
+        "max": [
+          4.56,
+          4.939,
+          5.45
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 358400,
+      "sha256": "03e801647e649e10d3b99d9bc8dee5879615b04bd57822d6efb45351eeb1ecc7"
+    },
+    {
+      "id": "jp.shed.boarded",
+      "file": "jp.shed.boarded.glb",
+      "kind": "farm-shed",
+      "size": [
+        4.5,
+        3.1,
+        3.1
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2184,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shed.boarded.lod0.ishigaki",
+              "triangles": 552
+            },
+            "itabuki": {
+              "node": "jp.shed.boarded.lod0.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.shed.boarded.lod0.itakabe",
+              "triangles": 164
+            },
+            "thatch": {
+              "node": "jp.shed.boarded.lod0.thatch",
+              "triangles": 252
+            },
+            "timber": {
+              "node": "jp.shed.boarded.lod0.timber",
+              "triangles": 1104
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 816,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shed.boarded.lod1.ishigaki",
+              "triangles": 120
+            },
+            "itabuki": {
+              "node": "jp.shed.boarded.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shed.boarded.lod1.itakabe",
+              "triangles": 76
+            },
+            "thatch": {
+              "node": "jp.shed.boarded.lod1.thatch",
+              "triangles": 144
+            },
+            "timber": {
+              "node": "jp.shed.boarded.lod1.timber",
+              "triangles": 436
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 92,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shed.boarded.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shed.boarded.lod2.itakabe",
+              "triangles": 76
+            },
+            "timber": {
+              "node": "jp.shed.boarded.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.57,
+          -0.02,
+          -1.912
+        ],
+        "max": [
+          2.57,
+          3.2,
+          2.162
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 152080,
+      "sha256": "e14fc1e0ff79847426b1d6a34f2590b0f58d48fec68cee18b3639dccf428f697"
+    },
+    {
+      "id": "jp.shed.thatched",
+      "file": "jp.shed.thatched.glb",
+      "kind": "farm-shed",
+      "size": [
+        4.5,
+        3.9,
+        3.1
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1632,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.shed.thatched.lod0.hiwada",
+              "triangles": 28
+            },
+            "itakabe": {
+              "node": "jp.shed.thatched.lod0.itakabe",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "jp.shed.thatched.lod0.thatch",
+              "triangles": 428
+            },
+            "timber": {
+              "node": "jp.shed.thatched.lod0.timber",
+              "triangles": 1004
+            },
+            "tsuchikabe": {
+              "node": "jp.shed.thatched.lod0.tsuchikabe",
+              "triangles": 160
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 616,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.shed.thatched.lod1.hiwada",
+              "triangles": 16
+            },
+            "itakabe": {
+              "node": "jp.shed.thatched.lod1.itakabe",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "jp.shed.thatched.lod1.thatch",
+              "triangles": 200
+            },
+            "timber": {
+              "node": "jp.shed.thatched.lod1.timber",
+              "triangles": 324
+            },
+            "tsuchikabe": {
+              "node": "jp.shed.thatched.lod1.tsuchikabe",
+              "triangles": 64
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 92,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.shed.thatched.lod2.itakabe",
+              "triangles": 12
+            },
+            "thatch": {
+              "node": "jp.shed.thatched.lod2.thatch",
+              "triangles": 4
+            },
+            "timber": {
+              "node": "jp.shed.thatched.lod2.timber",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.shed.thatched.lod2.tsuchikabe",
+              "triangles": 64
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.68,
+          -0.02,
+          -2.05
+        ],
+        "max": [
+          2.68,
+          4.326,
+          2.15
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 118872,
+      "sha256": "5ead16909b0c00edbed09d17f8b4652f99b251cc09b9f1d98de4fff33d81ec51"
+    },
+    {
+      "id": "jp.shop.bentwood",
+      "file": "jp.shop.bentwood.glb",
+      "kind": "shop",
+      "use": "bentwood",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4376,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.bentwood.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.bentwood.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.bentwood.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.shop.bentwood.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.shop.bentwood.lod0.timber",
+              "triangles": 2660
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.bentwood.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1368,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.bentwood.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.bentwood.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.bentwood.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.bentwood.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.bentwood.lod1.timber",
+              "triangles": 892
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.bentwood.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.bentwood.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.bentwood.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.bentwood.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.bentwood.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.bentwood.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.995
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 266944,
+      "sha256": "0bb6cb52acd25fba3c773c1af205c3183273253298f74e88c0b3d993c8e05c0d"
+    },
+    {
+      "id": "jp.shop.dyeing",
+      "file": "jp.shop.dyeing.glb",
+      "kind": "shop",
+      "use": "dyeing",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3452,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.dyeing.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.dyeing.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.dyeing.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.dyeing.lod0.shikkui",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.shop.dyeing.lod0.timber",
+              "triangles": 1728
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.dyeing.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1428,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.dyeing.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.dyeing.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.dyeing.lod1.itakabe",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.shop.dyeing.lod1.shikkui",
+              "triangles": 72
+            },
+            "timber": {
+              "node": "jp.shop.dyeing.lod1.timber",
+              "triangles": 916
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.dyeing.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.dyeing.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.dyeing.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.dyeing.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.dyeing.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.dyeing.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.82
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 237864,
+      "sha256": "b595f740e2d01427ca7fd0d02bd416805bac29ea8132c3ed52f6685091c1916d"
+    },
+    {
+      "id": "jp.shop.fishmongery",
+      "file": "jp.shop.fishmongery.glb",
+      "kind": "shop",
+      "use": "fishmongery",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3964,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.fishmongery.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.fishmongery.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.fishmongery.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.shop.fishmongery.lod0.shikkui",
+              "triangles": 268
+            },
+            "timber": {
+              "node": "jp.shop.fishmongery.lod0.timber",
+              "triangles": 2032
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.fishmongery.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1368,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.fishmongery.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.fishmongery.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.fishmongery.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.fishmongery.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.fishmongery.lod1.timber",
+              "triangles": 892
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.fishmongery.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.fishmongery.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.fishmongery.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.fishmongery.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.fishmongery.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.fishmongery.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.995
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 253984,
+      "sha256": "09e9f337bff1971c2b519fa4234d12cbddac786f5f4c03e284f6968e487eaf3a"
+    },
+    {
+      "id": "jp.shop.lacquering",
+      "file": "jp.shop.lacquering.glb",
+      "kind": "shop",
+      "use": "lacquering",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3542,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.lacquering.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.lacquering.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.lacquering.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.shop.lacquering.lod0.shikkui",
+              "triangles": 318
+            },
+            "timber": {
+              "node": "jp.shop.lacquering.lod0.timber",
+              "triangles": 1560
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.lacquering.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1320,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.lacquering.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.lacquering.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.lacquering.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.lacquering.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.lacquering.lod1.timber",
+              "triangles": 844
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.lacquering.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.lacquering.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.lacquering.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.lacquering.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.lacquering.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.lacquering.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.659
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 234764,
+      "sha256": "259d2499ad21625c434ccad44f5ceabf5bcf2b60025a1d0e2812a06811ae4777"
+    },
+    {
+      "id": "jp.shop.shop",
+      "file": "jp.shop.shop.glb",
+      "kind": "shop",
+      "use": "shop",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3446,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.shop.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.shop.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.shop.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.shop.shop.lod0.shikkui",
+              "triangles": 138
+            },
+            "thatch": {
+              "node": "jp.shop.shop.lod0.thatch",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.shop.shop.lod0.timber",
+              "triangles": 1560
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.shop.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1320,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.shop.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.shop.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.shop.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.shop.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.shop.lod1.timber",
+              "triangles": 844
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.shop.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.shop.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.shop.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.shop.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.shop.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.shop.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.659
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 233740,
+      "sha256": "faa499823cd01c375c4577ec6459ce5f0d559999a559d99df2df87fb09721864"
+    },
+    {
+      "id": "jp.shop.swordPolishing",
+      "file": "jp.shop.swordPolishing.glb",
+      "kind": "shop",
+      "use": "swordPolishing",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3592,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.swordPolishing.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.swordPolishing.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.swordPolishing.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.swordPolishing.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.swordPolishing.lod0.timber",
+              "triangles": 1900
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.swordPolishing.lod0.tsuchikabe",
+              "triangles": 248
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1372,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.swordPolishing.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.swordPolishing.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.swordPolishing.lod1.itakabe",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.shop.swordPolishing.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.swordPolishing.lod1.timber",
+              "triangles": 908
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.swordPolishing.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.swordPolishing.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.swordPolishing.lod2.itakabe",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.shop.swordPolishing.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.swordPolishing.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.swordPolishing.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.66
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 238308,
+      "sha256": "66c28f9dbb4d93bef9578fc4300d1193c064180ff2dabeb98023155b1a2737f2"
+    },
+    {
+      "id": "jp.shop.weaving",
+      "file": "jp.shop.weaving.glb",
+      "kind": "shop",
+      "use": "weaving",
+      "size": [
+        4,
+        5,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3348,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.weaving.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.shop.weaving.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.shop.weaving.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.shop.weaving.lod0.shikkui",
+              "triangles": 124
+            },
+            "timber": {
+              "node": "jp.shop.weaving.lod0.timber",
+              "triangles": 1560
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.weaving.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1320,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.shop.weaving.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.shop.weaving.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.shop.weaving.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.shop.weaving.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.shop.weaving.lod1.timber",
+              "triangles": 844
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.weaving.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.shop.weaving.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.shop.weaving.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.shop.weaving.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.shop.weaving.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.shop.weaving.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.37,
+          -0.6,
+          -4.409
+        ],
+        "max": [
+          2.37,
+          4.348,
+          4.659
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 227296,
+      "sha256": "fd8508317a17dcbc40ade495d00004d422234790cfed72a39850e063a2a7c509"
+    },
+    {
+      "id": "jp.shrine",
+      "file": "jp.shrine.glb",
+      "kind": "shrine",
+      "size": [
+        4.8,
+        6.2,
+        4.8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1566,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.shrine.lod0.hiwada",
+              "triangles": 152
+            },
+            "ishigaki": {
+              "node": "jp.shrine.lod0.ishigaki",
+              "triangles": 60
+            },
+            "itakabe": {
+              "node": "jp.shrine.lod0.itakabe",
+              "triangles": 118
+            },
+            "timber": {
+              "node": "jp.shrine.lod0.timber",
+              "triangles": 1236
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 916,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.shrine.lod1.hiwada",
+              "triangles": 80
+            },
+            "ishigaki": {
+              "node": "jp.shrine.lod1.ishigaki",
+              "triangles": 20
+            },
+            "itakabe": {
+              "node": "jp.shrine.lod1.itakabe",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.shrine.lod1.timber",
+              "triangles": 764
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 180,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.shrine.lod2.hiwada",
+              "triangles": 32
+            },
+            "ishigaki": {
+              "node": "jp.shrine.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.shrine.lod2.itakabe",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.shrine.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.416,
+          -0.8,
+          -2.562
+        ],
+        "max": [
+          2.416,
+          6.274,
+          2.509
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 128164,
+      "sha256": "e7a867e64f4c72be410c1e16d289e18b2e65be56ba218944fff6dbeca86b138c"
+    },
+    {
+      "id": "jp.shrine-fence",
+      "file": "jp.shrine-fence.glb",
+      "kind": "shrine-fence",
+      "size": [
+        2,
+        1.3,
+        0.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 144,
+          "meshes": {
+            "timber": {
+              "node": "jp.shrine-fence.lod0.timber",
+              "triangles": 144
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 96,
+          "meshes": {
+            "timber": {
+              "node": "jp.shrine-fence.lod1.timber",
+              "triangles": 96
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "timber": {
+              "node": "jp.shrine-fence.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.06,
+          -0.6,
+          -0.06
+        ],
+        "max": [
+          1,
+          1.35,
+          0.07
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 14592,
+      "sha256": "bbd128d592fe12a250f98bcd00922e969f3c4bfbe261fcbe980ee3e5d4eb9140"
+    },
+    {
+      "id": "jp.stable",
+      "file": "jp.stable.glb",
+      "kind": "town-shed",
+      "size": [
+        6,
+        3.5,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2396,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.stable.lod0.ishigaki",
+              "triangles": 904
+            },
+            "itabuki": {
+              "node": "jp.stable.lod0.itabuki",
+              "triangles": 132
+            },
+            "itakabe": {
+              "node": "jp.stable.lod0.itakabe",
+              "triangles": 108
+            },
+            "thatch": {
+              "node": "jp.stable.lod0.thatch",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.stable.lod0.timber",
+              "triangles": 992
+            },
+            "tsuchikabe": {
+              "node": "jp.stable.lod0.tsuchikabe",
+              "triangles": 176
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1082,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.stable.lod1.ishigaki",
+              "triangles": 192
+            },
+            "itabuki": {
+              "node": "jp.stable.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.stable.lod1.itakabe",
+              "triangles": 108
+            },
+            "thatch": {
+              "node": "jp.stable.lod1.thatch",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "jp.stable.lod1.timber",
+              "triangles": 668
+            },
+            "tsuchikabe": {
+              "node": "jp.stable.lod1.tsuchikabe",
+              "triangles": 26
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 68,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.stable.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.stable.lod2.itakabe",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.stable.lod2.timber",
+              "triangles": 24
+            },
+            "tsuchikabe": {
+              "node": "jp.stable.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.77,
+          -0.6,
+          -2.609
+        ],
+        "max": [
+          3.42,
+          3.633,
+          3.009
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 165528,
+      "sha256": "b194e0131238fbc5d147b2ad55e717dafc6e69cb86fd78006b99c0e051858306"
+    },
+    {
+      "id": "jp.store.boarded",
+      "file": "jp.store.boarded.glb",
+      "kind": "farm-shed",
+      "size": [
+        4.2,
+        4.7,
+        3.1
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1218,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.store.boarded.lod0.hiwada",
+              "triangles": 28
+            },
+            "ishigaki": {
+              "node": "jp.store.boarded.lod0.ishigaki",
+              "triangles": 150
+            },
+            "itakabe": {
+              "node": "jp.store.boarded.lod0.itakabe",
+              "triangles": 108
+            },
+            "thatch": {
+              "node": "jp.store.boarded.lod0.thatch",
+              "triangles": 176
+            },
+            "timber": {
+              "node": "jp.store.boarded.lod0.timber",
+              "triangles": 756
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 460,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.store.boarded.lod1.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.store.boarded.lod1.ishigaki",
+              "triangles": 72
+            },
+            "itakabe": {
+              "node": "jp.store.boarded.lod1.itakabe",
+              "triangles": 40
+            },
+            "thatch": {
+              "node": "jp.store.boarded.lod1.thatch",
+              "triangles": 56
+            },
+            "timber": {
+              "node": "jp.store.boarded.lod1.timber",
+              "triangles": 276
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 44,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.store.boarded.lod2.itakabe",
+              "triangles": 40
+            },
+            "thatch": {
+              "node": "jp.store.boarded.lod2.thatch",
+              "triangles": 4
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.73,
+          -0.1,
+          -2.2
+        ],
+        "max": [
+          2.73,
+          5.216,
+          2.3
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 89496,
+      "sha256": "91f0adb17e2c94af7904b6e70cd46f4c2a44cd84ca496c1b94727f4ef80171a2"
+    },
+    {
+      "id": "jp.store.earthen",
+      "file": "jp.store.earthen.glb",
+      "kind": "town-shed",
+      "size": [
+        4.4,
+        5,
+        4.2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 1780,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen.lod0.ishigaki",
+              "triangles": 716
+            },
+            "itabuki": {
+              "node": "jp.store.earthen.lod0.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.store.earthen.lod0.itakabe",
+              "triangles": 108
+            },
+            "shikkui": {
+              "node": "jp.store.earthen.lod0.shikkui",
+              "triangles": 240
+            },
+            "timber": {
+              "node": "jp.store.earthen.lod0.timber",
+              "triangles": 604
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 652,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen.lod1.ishigaki",
+              "triangles": 152
+            },
+            "itabuki": {
+              "node": "jp.store.earthen.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.store.earthen.lod1.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.store.earthen.lod1.shikkui",
+              "triangles": 84
+            },
+            "timber": {
+              "node": "jp.store.earthen.lod1.timber",
+              "triangles": 316
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.store.earthen.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.store.earthen.lod2.itakabe",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.store.earthen.lod2.shikkui",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.store.earthen.lod2.timber",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.67,
+          -0.6,
+          -2.614
+        ],
+        "max": [
+          2.67,
+          5.12,
+          2.714
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 123384,
+      "sha256": "b8c0f0dfd81ab875af737ab6d8cfa7abc00285e1a529fec0a4e7481ccf89f434"
+    },
+    {
+      "id": "jp.store.earthen-long",
+      "file": "jp.store.earthen-long.glb",
+      "kind": "town-shed",
+      "size": [
+        6.4,
+        5,
+        4.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 2070,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen-long.lod0.ishigaki",
+              "triangles": 916
+            },
+            "itabuki": {
+              "node": "jp.store.earthen-long.lod0.itabuki",
+              "triangles": 132
+            },
+            "itakabe": {
+              "node": "jp.store.earthen-long.lod0.itakabe",
+              "triangles": 132
+            },
+            "timber": {
+              "node": "jp.store.earthen-long.lod0.timber",
+              "triangles": 620
+            },
+            "tsuchikabe": {
+              "node": "jp.store.earthen-long.lod0.tsuchikabe",
+              "triangles": 270
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 716,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen-long.lod1.ishigaki",
+              "triangles": 204
+            },
+            "itabuki": {
+              "node": "jp.store.earthen-long.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.store.earthen-long.lod1.itakabe",
+              "triangles": 60
+            },
+            "timber": {
+              "node": "jp.store.earthen-long.lod1.timber",
+              "triangles": 316
+            },
+            "tsuchikabe": {
+              "node": "jp.store.earthen-long.lod1.tsuchikabe",
+              "triangles": 96
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.store.earthen-long.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.store.earthen-long.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.store.earthen-long.lod2.itakabe",
+              "triangles": 60
+            },
+            "timber": {
+              "node": "jp.store.earthen-long.lod2.timber",
+              "triangles": 24
+            },
+            "tsuchikabe": {
+              "node": "jp.store.earthen-long.lod2.tsuchikabe",
+              "triangles": 28
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.67,
+          -0.6,
+          -2.713
+        ],
+        "max": [
+          3.67,
+          5.12,
+          2.813
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 135096,
+      "sha256": "0bb9079ce498cbf371f026edbd78b26eef45a985210e9900372f3320bbf8b211"
+    },
+    {
+      "id": "jp.tannery",
+      "file": "jp.tannery.glb",
+      "kind": "tannery",
+      "size": [
+        6,
+        4.5,
+        9
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4438,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tannery.lod0.ishigaki",
+              "triangles": 1930
+            },
+            "itabuki": {
+              "node": "jp.tannery.lod0.itabuki",
+              "triangles": 172
+            },
+            "itakabe": {
+              "node": "jp.tannery.lod0.itakabe",
+              "triangles": 176
+            },
+            "shikkui": {
+              "node": "jp.tannery.lod0.shikkui",
+              "triangles": 148
+            },
+            "timber": {
+              "node": "jp.tannery.lod0.timber",
+              "triangles": 1764
+            },
+            "tsuchikabe": {
+              "node": "jp.tannery.lod0.tsuchikabe",
+              "triangles": 248
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1736,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.tannery.lod1.ishigaki",
+              "triangles": 404
+            },
+            "itabuki": {
+              "node": "jp.tannery.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.tannery.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.tannery.lod1.shikkui",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.tannery.lod1.timber",
+              "triangles": 996
+            },
+            "tsuchikabe": {
+              "node": "jp.tannery.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.tannery.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.tannery.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.tannery.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.tannery.lod2.timber",
+              "triangles": 48
+            },
+            "tsuchikabe": {
+              "node": "jp.tannery.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.409,
+          -0.6,
+          -4.92
+        ],
+        "max": [
+          4.02,
+          4.073,
+          5.83
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 279900,
+      "sha256": "fb9c72f06940fd5319e3867b96bf122abfafbcf591d3eaf27f56acd335b3c69d"
+    },
+    {
+      "id": "jp.temple",
+      "file": "jp.temple.glb",
+      "kind": "temple",
+      "size": [
+        11.4,
+        9.5,
+        11.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 10456,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.temple.lod0.hiwada",
+              "triangles": 990
+            },
+            "ishigaki": {
+              "node": "jp.temple.lod0.ishigaki",
+              "triangles": 276
+            },
+            "itakabe": {
+              "node": "jp.temple.lod0.itakabe",
+              "triangles": 560
+            },
+            "shikkui": {
+              "node": "jp.temple.lod0.shikkui",
+              "triangles": 348
+            },
+            "timber": {
+              "node": "jp.temple.lod0.timber",
+              "triangles": 8282
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2488,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.temple.lod1.hiwada",
+              "triangles": 300
+            },
+            "ishigaki": {
+              "node": "jp.temple.lod1.ishigaki",
+              "triangles": 100
+            },
+            "itakabe": {
+              "node": "jp.temple.lod1.itakabe",
+              "triangles": 392
+            },
+            "shikkui": {
+              "node": "jp.temple.lod1.shikkui",
+              "triangles": 188
+            },
+            "timber": {
+              "node": "jp.temple.lod1.timber",
+              "triangles": 1508
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 564,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.temple.lod2.hiwada",
+              "triangles": 44
+            },
+            "ishigaki": {
+              "node": "jp.temple.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.temple.lod2.itakabe",
+              "triangles": 368
+            },
+            "shikkui": {
+              "node": "jp.temple.lod2.shikkui",
+              "triangles": 140
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.313,
+          -0.8,
+          -7.29
+        ],
+        "max": [
+          7.313,
+          10.586,
+          8.45
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 558960,
+      "sha256": "aa719ad7ab45b5486cfb185aa6a530986ce9b3414d1dd5d3751fe2d6413c7f5f"
+    },
+    {
+      "id": "jp.torii",
+      "file": "jp.torii.glb",
+      "kind": "torii",
+      "size": [
+        5.2,
+        4.5,
+        0.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 248,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.torii.lod0.ishigaki",
+              "triangles": 88
+            },
+            "shikkui": {
+              "node": "jp.torii.lod0.shikkui",
+              "triangles": 160
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 168,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.torii.lod1.ishigaki",
+              "triangles": 48
+            },
+            "shikkui": {
+              "node": "jp.torii.lod1.shikkui",
+              "triangles": 120
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 84,
+          "meshes": {
+            "shikkui": {
+              "node": "jp.torii.lod2.shikkui",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.68,
+          -0.6,
+          -0.34
+        ],
+        "max": [
+          2.68,
+          4.44,
+          0.34
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 28624,
+      "sha256": "36fb2f46524c5c379b859cda6ea0ed389bcb7ac9cfeef05e3aed3102cee3ac73"
+    },
+    {
+      "id": "jp.town-house.w38-d70-a",
+      "file": "jp.town-house.w38-d70-a.glb",
+      "kind": "town-house",
+      "size": [
+        3.8,
+        5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3528,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w38-d70-a.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-a.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-a.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-a.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-a.lod0.timber",
+              "triangles": 1876
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-a.lod0.tsuchikabe",
+              "triangles": 208
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1360,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w38-d70-a.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-a.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-a.lod1.itakabe",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-a.lod1.timber",
+              "triangles": 896
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-a.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-a.lod2.timber",
+              "triangles": 60
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.27,
+          -0.6,
+          -4.109
+        ],
+        "max": [
+          2.27,
+          4.245,
+          4.359
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 235252,
+      "sha256": "ae381c53bebb179d82e3c0daeda4179ee7363cecf806dae70248de7aa5fad410"
+    },
+    {
+      "id": "jp.town-house.w38-d70-b",
+      "file": "jp.town-house.w38-d70-b.glb",
+      "kind": "town-house",
+      "size": [
+        3.8,
+        5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3940,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w38-d70-b.lod0.ishigaki",
+              "triangles": 1196
+            },
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-b.lod0.itabuki",
+              "triangles": 92
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-b.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-b.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-b.lod0.timber",
+              "triangles": 2252
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-b.lod0.tsuchikabe",
+              "triangles": 216
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1344,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w38-d70-b.lod1.ishigaki",
+              "triangles": 260
+            },
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-b.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-b.lod1.itakabe",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-b.lod1.timber",
+              "triangles": 880
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-b.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 116,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w38-d70-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w38-d70-b.lod2.itakabe",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.town-house.w38-d70-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w38-d70-b.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w38-d70-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.27,
+          -0.6,
+          -4.109
+        ],
+        "max": [
+          2.27,
+          4.245,
+          4.36
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 258516,
+      "sha256": "d1e857599c328b15c575162a74cc85eb022e2c2eabc3dae6ab6f388745303acb"
+    },
+    {
+      "id": "jp.town-house.w47-d70-a",
+      "file": "jp.town-house.w47-d70-a.glb",
+      "kind": "town-house",
+      "size": [
+        4.7,
+        5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4478,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d70-a.lod0.ishigaki",
+              "triangles": 1380
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-a.lod0.itabuki",
+              "triangles": 112
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-a.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-a.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-a.lod0.timber",
+              "triangles": 2556
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-a.lod0.tsuchikabe",
+              "triangles": 262
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1512,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d70-a.lod1.ishigaki",
+              "triangles": 272
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-a.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-a.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-a.lod1.timber",
+              "triangles": 1012
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-a.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-a.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.72,
+          -0.6,
+          -4.109
+        ],
+        "max": [
+          2.72,
+          4.245,
+          4.359
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 286732,
+      "sha256": "7bd1e368e82fde81cb9ed733f29e77dec5f9113adbc42061cdd0a058945f2128"
+    },
+    {
+      "id": "jp.town-house.w47-d70-b",
+      "file": "jp.town-house.w47-d70-b.glb",
+      "kind": "town-house",
+      "size": [
+        4.7,
+        5,
+        7
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3912,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d70-b.lod0.ishigaki",
+              "triangles": 1380
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-b.lod0.itabuki",
+              "triangles": 204
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-b.lod0.itakabe",
+              "triangles": 160
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-b.lod0.shikkui",
+              "triangles": 52
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-b.lod0.timber",
+              "triangles": 1864
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-b.lod0.tsuchikabe",
+              "triangles": 252
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1496,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d70-b.lod1.ishigaki",
+              "triangles": 272
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-b.lod1.itabuki",
+              "triangles": 80
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-b.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-b.lod1.timber",
+              "triangles": 956
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-b.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 144,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w47-d70-b.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d70-b.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d70-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d70-b.lod2.timber",
+              "triangles": 84
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d70-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.72,
+          -0.6,
+          -4.109
+        ],
+        "max": [
+          2.72,
+          4.845,
+          4.36
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 253228,
+      "sha256": "6fa1ad6ff71b56732403c356fa5c679853561e4e6411d631ca1601bb8813c005"
+    },
+    {
+      "id": "jp.town-house.w47-d74-gable",
+      "file": "jp.town-house.w47-d74-gable.glb",
+      "kind": "town-house",
+      "size": [
+        4.7,
+        5,
+        7.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 3468,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d74-gable.lod0.ishigaki",
+              "triangles": 1104
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d74-gable.lod0.itabuki",
+              "triangles": 152
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d74-gable.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d74-gable.lod0.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d74-gable.lod0.timber",
+              "triangles": 1820
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d74-gable.lod0.tsuchikabe",
+              "triangles": 232
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1360,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w47-d74-gable.lod1.ishigaki",
+              "triangles": 232
+            },
+            "itabuki": {
+              "node": "jp.town-house.w47-d74-gable.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d74-gable.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d74-gable.lod1.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d74-gable.lod1.timber",
+              "triangles": 908
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d74-gable.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w47-d74-gable.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w47-d74-gable.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.town-house.w47-d74-gable.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w47-d74-gable.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w47-d74-gable.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.759,
+          -0.6,
+          -4.12
+        ],
+        "max": [
+          2.759,
+          3.849,
+          4.37
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 228524,
+      "sha256": "a15ec263838497e2302c54bd66268709224552c5dc213352b988565acc26d9b7"
+    },
+    {
+      "id": "jp.town-house.w48-d100-a",
+      "file": "jp.town-house.w48-d100-a.glb",
+      "kind": "town-house",
+      "size": [
+        4.8,
+        5,
+        10
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4790,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w48-d100-a.lod0.ishigaki",
+              "triangles": 1718
+            },
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-a.lod0.itabuki",
+              "triangles": 204
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-a.lod0.itakabe",
+              "triangles": 156
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-a.lod0.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-a.lod0.timber",
+              "triangles": 2372
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-a.lod0.tsuchikabe",
+              "triangles": 324
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1798,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w48-d100-a.lod1.ishigaki",
+              "triangles": 344
+            },
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-a.lod1.itabuki",
+              "triangles": 80
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-a.lod1.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-a.lod1.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-a.lod1.timber",
+              "triangles": 1164
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-a.lod1.tsuchikabe",
+              "triangles": 50
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 144,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-a.lod2.timber",
+              "triangles": 84
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.77,
+          -0.6,
+          -5.609
+        ],
+        "max": [
+          2.77,
+          5.362,
+          5.859
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 297852,
+      "sha256": "63b021bdb80bb0208ca2be6242cc664f095864d0eff1a19993114c69627e754f"
+    },
+    {
+      "id": "jp.town-house.w48-d100-gable",
+      "file": "jp.town-house.w48-d100-gable.glb",
+      "kind": "town-house",
+      "size": [
+        4.8,
+        5,
+        10
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4394,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w48-d100-gable.lod0.ishigaki",
+              "triangles": 1396
+            },
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-gable.lod0.itabuki",
+              "triangles": 192
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-gable.lod0.itakabe",
+              "triangles": 168
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-gable.lod0.shikkui",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-gable.lod0.timber",
+              "triangles": 2292
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-gable.lod0.tsuchikabe",
+              "triangles": 302
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1480,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w48-d100-gable.lod1.ishigaki",
+              "triangles": 284
+            },
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-gable.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-gable.lod1.itakabe",
+              "triangles": 156
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-gable.lod1.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-gable.lod1.timber",
+              "triangles": 940
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-gable.lod1.tsuchikabe",
+              "triangles": 44
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w48-d100-gable.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w48-d100-gable.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.town-house.w48-d100-gable.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w48-d100-gable.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w48-d100-gable.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.809,
+          -0.6,
+          -5.46
+        ],
+        "max": [
+          2.809,
+          3.866,
+          5.67
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 273284,
+      "sha256": "3f621f38101139ab91c9730c8f0fb550f265915b048ceda5b21a315019382533"
+    },
+    {
+      "id": "jp.town-house.w60-d74-a",
+      "file": "jp.town-house.w60-d74-a.glb",
+      "kind": "town-house",
+      "size": [
+        6,
+        5,
+        7.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 4623,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w60-d74-a.lod0.ishigaki",
+              "triangles": 1749
+            },
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-a.lod0.itabuki",
+              "triangles": 168
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-a.lod0.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-a.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-a.lod0.timber",
+              "triangles": 2252
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-a.lod0.tsuchikabe",
+              "triangles": 298
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1724,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w60-d74-a.lod1.ishigaki",
+              "triangles": 352
+            },
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-a.lod1.itabuki",
+              "triangles": 52
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-a.lod1.itakabe",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-a.lod1.timber",
+              "triangles": 1144
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-a.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 128,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-a.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-a.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-a.lod2.timber",
+              "triangles": 72
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.37,
+          -0.6,
+          -4.309
+        ],
+        "max": [
+          3.37,
+          4.664,
+          4.65
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 294692,
+      "sha256": "9e47ff49acb5f0082be76290200c08578931e4591573c7a150cf77cf5a2bc029"
+    },
+    {
+      "id": "jp.town-house.w60-d74-b",
+      "file": "jp.town-house.w60-d74-b.glb",
+      "kind": "town-house",
+      "size": [
+        6,
+        5,
+        7.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5050,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w60-d74-b.lod0.ishigaki",
+              "triangles": 1588
+            },
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-b.lod0.itabuki",
+              "triangles": 132
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-b.lod0.itakabe",
+              "triangles": 144
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-b.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-b.lod0.timber",
+              "triangles": 2864
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-b.lod0.tsuchikabe",
+              "triangles": 298
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1608,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w60-d74-b.lod1.ishigaki",
+              "triangles": 352
+            },
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-b.lod1.itabuki",
+              "triangles": 40
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-b.lod1.itakabe",
+              "triangles": 132
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-b.lod1.timber",
+              "triangles": 1028
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-b.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 140,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w60-d74-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w60-d74-b.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w60-d74-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w60-d74-b.lod2.timber",
+              "triangles": 84
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w60-d74-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.37,
+          -0.6,
+          -4.309
+        ],
+        "max": [
+          3.37,
+          4.314,
+          4.56
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 312032,
+      "sha256": "85004f412e257cbf0919792a5f1e3d4d3a6d646f836bb506d2714177452311b4"
+    },
+    {
+      "id": "jp.town-house.w66-d104-a",
+      "file": "jp.town-house.w66-d104-a.glb",
+      "kind": "town-house",
+      "size": [
+        6.6,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 6368,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w66-d104-a.lod0.ishigaki",
+              "triangles": 2206
+            },
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-a.lod0.itabuki",
+              "triangles": 308
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-a.lod0.itakabe",
+              "triangles": 168
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-a.lod0.shikkui",
+              "triangles": 44
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-a.lod0.timber",
+              "triangles": 3256
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-a.lod0.tsuchikabe",
+              "triangles": 386
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2058,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w66-d104-a.lod1.ishigaki",
+              "triangles": 444
+            },
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-a.lod1.itabuki",
+              "triangles": 80
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-a.lod1.itakabe",
+              "triangles": 156
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-a.lod1.shikkui",
+              "triangles": 16
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-a.lod1.timber",
+              "triangles": 1304
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-a.lod1.tsuchikabe",
+              "triangles": 58
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 168,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-a.lod2.timber",
+              "triangles": 96
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.67,
+          -0.6,
+          -5.809
+        ],
+        "max": [
+          3.67,
+          5.431,
+          6.059
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 376340,
+      "sha256": "f36e089f47f6d9612dd93a9289e7d67d3de798319139b07ebc10812c291116f3"
+    },
+    {
+      "id": "jp.town-house.w66-d104-b",
+      "file": "jp.town-house.w66-d104-b.glb",
+      "kind": "town-house",
+      "size": [
+        6.6,
+        5,
+        10.4
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5918,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w66-d104-b.lod0.ishigaki",
+              "triangles": 2390
+            },
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-b.lod0.itabuki",
+              "triangles": 252
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-b.lod0.itakabe",
+              "triangles": 168
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-b.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-b.lod0.timber",
+              "triangles": 2700
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-b.lod0.tsuchikabe",
+              "triangles": 384
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1974,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w66-d104-b.lod1.ishigaki",
+              "triangles": 444
+            },
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-b.lod1.itabuki",
+              "triangles": 52
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-b.lod1.itakabe",
+              "triangles": 156
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-b.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-b.lod1.timber",
+              "triangles": 1232
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-b.lod1.tsuchikabe",
+              "triangles": 66
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 152,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w66-d104-b.lod2.itabuki",
+              "triangles": 4
+            },
+            "itakabe": {
+              "node": "jp.town-house.w66-d104-b.lod2.itakabe",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.town-house.w66-d104-b.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w66-d104-b.lod2.timber",
+              "triangles": 96
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w66-d104-b.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.67,
+          -0.6,
+          -5.809
+        ],
+        "max": [
+          3.67,
+          5.181,
+          6.15
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 352188,
+      "sha256": "954dcfa6d6dfa73b0b1cfe517dca7d429883a460dea4164b3d9e60d2671f7a32"
+    },
+    {
+      "id": "jp.town-house.w92-d110-a",
+      "file": "jp.town-house.w92-d110-a.glb",
+      "kind": "town-house",
+      "size": [
+        9.2,
+        5,
+        11
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 8894,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w92-d110-a.lod0.ishigaki",
+              "triangles": 3762
+            },
+            "itabuki": {
+              "node": "jp.town-house.w92-d110-a.lod0.itabuki",
+              "triangles": 438
+            },
+            "itakabe": {
+              "node": "jp.town-house.w92-d110-a.lod0.itakabe",
+              "triangles": 204
+            },
+            "shikkui": {
+              "node": "jp.town-house.w92-d110-a.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w92-d110-a.lod0.timber",
+              "triangles": 4016
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w92-d110-a.lod0.tsuchikabe",
+              "triangles": 450
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2644,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-house.w92-d110-a.lod1.ishigaki",
+              "triangles": 720
+            },
+            "itabuki": {
+              "node": "jp.town-house.w92-d110-a.lod1.itabuki",
+              "triangles": 108
+            },
+            "itakabe": {
+              "node": "jp.town-house.w92-d110-a.lod1.itakabe",
+              "triangles": 192
+            },
+            "shikkui": {
+              "node": "jp.town-house.w92-d110-a.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.town-house.w92-d110-a.lod1.timber",
+              "triangles": 1516
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w92-d110-a.lod1.tsuchikabe",
+              "triangles": 84
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 192,
+          "meshes": {
+            "itabuki": {
+              "node": "jp.town-house.w92-d110-a.lod2.itabuki",
+              "triangles": 8
+            },
+            "itakabe": {
+              "node": "jp.town-house.w92-d110-a.lod2.itakabe",
+              "triangles": 36
+            },
+            "shikkui": {
+              "node": "jp.town-house.w92-d110-a.lod2.shikkui",
+              "triangles": 12
+            },
+            "timber": {
+              "node": "jp.town-house.w92-d110-a.lod2.timber",
+              "triangles": 120
+            },
+            "tsuchikabe": {
+              "node": "jp.town-house.w92-d110-a.lod2.tsuchikabe",
+              "triangles": 16
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.97,
+          -0.6,
+          -6.109
+        ],
+        "max": [
+          4.97,
+          5.884,
+          6.45
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 496252,
+      "sha256": "e277a990e918bad626653d8aab4480ec3f2b39cb5c4369c874f875a5b4ef1071"
+    },
+    {
+      "id": "jp.town-temple",
+      "file": "jp.town-temple.glb",
+      "kind": "town-temple",
+      "size": [
+        11.4,
+        9,
+        9.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 9004,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-temple.lod0.ishigaki",
+              "triangles": 244
+            },
+            "itakabe": {
+              "node": "jp.town-temple.lod0.itakabe",
+              "triangles": 360
+            },
+            "kawara": {
+              "node": "jp.town-temple.lod0.kawara",
+              "triangles": 898
+            },
+            "shikkui": {
+              "node": "jp.town-temple.lod0.shikkui",
+              "triangles": 476
+            },
+            "timber": {
+              "node": "jp.town-temple.lod0.timber",
+              "triangles": 7026
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 2292,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-temple.lod1.ishigaki",
+              "triangles": 84
+            },
+            "itakabe": {
+              "node": "jp.town-temple.lod1.itakabe",
+              "triangles": 248
+            },
+            "kawara": {
+              "node": "jp.town-temple.lod1.kawara",
+              "triangles": 312
+            },
+            "shikkui": {
+              "node": "jp.town-temple.lod1.shikkui",
+              "triangles": 220
+            },
+            "timber": {
+              "node": "jp.town-temple.lod1.timber",
+              "triangles": 1428
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 468,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.town-temple.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.town-temple.lod2.itakabe",
+              "triangles": 240
+            },
+            "kawara": {
+              "node": "jp.town-temple.lod2.kawara",
+              "triangles": 44
+            },
+            "shikkui": {
+              "node": "jp.town-temple.lod2.shikkui",
+              "triangles": 172
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -7.307,
+          -0.8,
+          -6.343
+        ],
+        "max": [
+          7.307,
+          9.845,
+          7.5
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 496756,
+      "sha256": "f5992b32f8fd4c243b8b626c850ed1f633cb9b1634f445f5f29efe9e89467601"
+    },
+    {
+      "id": "jp.village-temple",
+      "file": "jp.village-temple.glb",
+      "kind": "village-temple",
+      "size": [
+        7.6,
+        7.3,
+        7.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 5264,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.village-temple.lod0.ishigaki",
+              "triangles": 140
+            },
+            "itakabe": {
+              "node": "jp.village-temple.lod0.itakabe",
+              "triangles": 300
+            },
+            "thatch": {
+              "node": "jp.village-temple.lod0.thatch",
+              "triangles": 636
+            },
+            "timber": {
+              "node": "jp.village-temple.lod0.timber",
+              "triangles": 4060
+            },
+            "tsuchikabe": {
+              "node": "jp.village-temple.lod0.tsuchikabe",
+              "triangles": 128
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 1228,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.village-temple.lod1.ishigaki",
+              "triangles": 32
+            },
+            "itakabe": {
+              "node": "jp.village-temple.lod1.itakabe",
+              "triangles": 180
+            },
+            "thatch": {
+              "node": "jp.village-temple.lod1.thatch",
+              "triangles": 236
+            },
+            "timber": {
+              "node": "jp.village-temple.lod1.timber",
+              "triangles": 748
+            },
+            "tsuchikabe": {
+              "node": "jp.village-temple.lod1.tsuchikabe",
+              "triangles": 32
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 236,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.village-temple.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.village-temple.lod2.itakabe",
+              "triangles": 180
+            },
+            "thatch": {
+              "node": "jp.village-temple.lod2.thatch",
+              "triangles": 32
+            },
+            "tsuchikabe": {
+              "node": "jp.village-temple.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -4.75,
+          -0.8,
+          -4.75
+        ],
+        "max": [
+          4.75,
+          9.2,
+          5.04
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 276112,
+      "sha256": "1f7a204ede9d51beb5f7442775d994f9810445fbaa9ee5f6ce007a02c2ca9dce"
+    },
+    {
+      "id": "jp.well",
+      "file": "jp.well.glb",
+      "kind": "well",
+      "size": [
+        2.7,
+        3.1,
+        2.5
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 748,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.well.lod0.ishigaki",
+              "triangles": 32
+            },
+            "itabuki": {
+              "node": "jp.well.lod0.itabuki",
+              "triangles": 92
+            },
+            "timber": {
+              "node": "jp.well.lod0.timber",
+              "triangles": 624
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 364,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.well.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.well.lod1.itabuki",
+              "triangles": 40
+            },
+            "timber": {
+              "node": "jp.well.lod1.timber",
+              "triangles": 312
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 100,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.well.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.well.lod2.itabuki",
+              "triangles": 4
+            },
+            "timber": {
+              "node": "jp.well.lod2.timber",
+              "triangles": 84
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.37,
+          -0.5,
+          -1.25
+        ],
+        "max": [
+          1.37,
+          3.05,
+          1.25
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 61312,
+      "sha256": "acb6771735e46f7c9781e2460f1d24de716cd6ce61aeb83fcba5a47b9c99caff"
+    }
+  ]
+}

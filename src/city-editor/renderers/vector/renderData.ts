@@ -44,6 +44,7 @@ import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
 import { japaneseWorkshops } from "./japaneseHouses";
+import { japaneseModelFabric } from "./japaneseModels";
 import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
@@ -374,7 +375,7 @@ export function vectorRenderData(
   const shores = vectorRiverShores({ doc, terrain, groundAt, roads: drawnRoads.ribbons, surfaces, frame });
   const baseGround = vectorBaseGround(doc);
   const villageProfile = vectorVillageProfile(doc),
-    workshops = japaneseWorkshops(doc, surfaces);
+    workshops = japaneseWorkshops(doc, surfaces, groundAt);
   return {
     water,
     ...(baseGround ? { baseGround } : {}),
@@ -389,6 +390,7 @@ export function vectorRenderData(
     wallPeriod: doc.context.historicalPeriod,
     ...(villageProfile ? { villageProfile } : {}),
     ...(workshops ? { japaneseWorkshops: workshops } : {}),
+    ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
     facilities: {
       aerial: {
         windmills: doc.environment?.landmarks?.windmills ?? [],

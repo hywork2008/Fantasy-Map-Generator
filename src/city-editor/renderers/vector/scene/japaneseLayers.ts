@@ -1,0 +1,101 @@
+import * as THREE from "three";
+import {
+  createJapaneseTownModels,
+  type JapaneseTownModels,
+  type JapaneseTownSite,
+  japaneseTownPartsLoaded,
+  loadJapaneseTownParts
+} from "@/city3d/three/japaneseTownMeshes";
+import type { VectorRenderData } from "../renderDataTypes";
+import type { MassingHouse } from "./sceneBuildings";
+import { RELIEF_LIFT_METERS, type SceneContext, type VectorSceneLayer } from "./sceneContext";
+
+type Layer = Omit<VectorSceneLayer, "stamp">;
+
+/** The buildings of a Japanese town as their Blender-built models (docs/plan/ce-japanese-town-models.md); their massing
+ * stands for them until the models have loaded. */
+export function addJapaneseHouses(ctx: SceneContext, houses: readonly MassingHouse[], massing: () => Layer): void {
+  ctx.layer("japanese-houses", [houses, ctx.urbanLod], () =>
+    townModels(
+      ctx,
+      houses.flatMap(house => house.models ?? []),
+      { kind: "building", buildingKind: "housing", representation: "japanese-town" },
+      massing
+    )
+  );
+}
+
+/** The street wells of a Japanese town, each under its little roof. */
+export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRenderData["wells"]>): void {
+  ctx.layer("japanese-wells", [wells, ctx.urbanLod], () => {
+    const { resolve: _, ...layer } = townModels(
+      ctx,
+      wells.map(({ id, point, elevationMeters }) => ({
+        id,
+        part: "jp.well",
+        center: point,
+        angle: 0,
+        scale: [1, 1, 1],
+        elevation: elevationMeters - ctx.datum,
+        shade: 1
+      })),
+      { kind: "feature", featureKind: "well", representation: "japanese-well" }
+    );
+    return layer;
+  });
+}
+
+function townModels(
+  { data, quality, urbanLod, onRelief, onPartsLoaded }: SceneContext,
+  sites: readonly JapaneseTownSite[],
+  userData: Record<string, string>,
+  standInFor?: () => Layer
+): Layer {
+  const holder = new THREE.Group();
+  let models: JapaneseTownModels | undefined,
+    standIn: Layer | undefined,
+    disposed = false,
+    /** Whether the models came after the scene was lit. */
+    late = false;
+  const show = () => {
+    models = createJapaneseTownModels(sites, { simplify: urbanLod, finest: quality === "low" ? 1 : 0 });
+    // On relief the ground surfaces ride over the ground: the floors rise with them.
+    models.group.position.set(-data.center[0], onRelief ? RELIEF_LIFT_METERS : 0, data.center[1]);
+    for (const mesh of models.pickables) mesh.userData = userData;
+    holder.add(models.group);
+  };
+  if (japaneseTownPartsLoaded(sites)) show();
+  else {
+    standIn = standInFor?.();
+    if (standIn) holder.add(standIn.object);
+    loadJapaneseTownParts(sites).then(
+      () => {
+        if (disposed) return;
+        standIn?.object.removeFromParent();
+        standIn?.dispose();
+        standIn = undefined;
+        show();
+        late = true;
+        onPartsLoaded?.();
+      },
+      error => console.warn("Japanese town parts:", error)
+    );
+  }
+  return {
+    object: holder,
+    dispose: () => {
+      disposed = true;
+      standIn?.dispose();
+      models?.dispose();
+      holder.clear();
+    },
+    cameraUpdate: (camera, height) => {
+      if (!models) return standIn?.cameraUpdate?.(camera, height) ?? { changed: false, pending: false };
+      const changed = models.update(camera),
+        laid = late ? holder : undefined;
+      late = false;
+      return { changed: changed || !!laid, pending: false, detailedHouses: models.detailed, laid };
+    },
+    resolve: hit => models?.resolve(hit)?.id ?? standIn?.resolve?.(hit)
+  };
+}

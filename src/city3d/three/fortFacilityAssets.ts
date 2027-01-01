@@ -41,37 +41,44 @@ export async function loadCastlePart(id: string): Promise<LoadedCastlePart> {
 export function loadFortFacilityPart(id: string): Promise<LoadedFortFacilityPart> {
   const known = parts.get(id);
   if (known) return known;
-  const loaders = blenderAssetLoaders(),
-    info = fortFacilityPart(id);
-  if (!loaders) return Promise.reject(new Error("No renderer for fort parts"));
+  const info = fortFacilityPart(id);
   if (!info) return Promise.reject(new Error(`Fort part ${id} is not in the manifest`));
-  const promise = (async () => {
-    const ids = [...new Set(info.lods.flatMap(lod => Object.keys(lod.meshes)))],
-      [model, ...shared] = await Promise.all([
-        loaders.gltf.loadAsync(`${FORT_FACILITY_MODELS_URL}${info.file}`),
-        ...ids.map(material => loadFortificationMaterial(material))
-      ]);
-    model.scene.updateMatrixWorld(true);
-    const lods = info.lods.map(
-      lod =>
-        new Map(
-          Object.entries(lod.meshes).map(([material, { node }]) => {
-            const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(node));
-            if (!(mesh instanceof THREE.Mesh)) throw new Error(`Fort part ${id}: no mesh ${node}`);
-            return [material, floatGeometry(mesh.geometry, mesh.matrixWorld)] as const;
-          })
-        )
-    );
-    model.scene.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      (object.material as THREE.Material).dispose();
-    });
-    const part = { info, lods, materials: new Map(ids.map((material, i) => [material, shared[i]])) };
+  const promise = loadPartFile(info, FORT_FACILITY_MODELS_URL).then(part => {
     loaded.set(id, part);
     return part;
-  })();
+  });
   parts.set(id, promise);
   promise.catch(() => parts.delete(id));
   return promise;
+}
+
+/** Reads a part's file in `folder`: its geometry by LOD and material, and the shared materials. */
+export async function loadPartFile<T extends FortFacilityPart>(
+  info: T,
+  folder: string
+): Promise<LoadedCastlePart & { info: T }> {
+  const loaders = blenderAssetLoaders();
+  if (!loaders) throw new Error("No renderer for Blender-built parts");
+  const ids = [...new Set(info.lods.flatMap(lod => Object.keys(lod.meshes)))],
+    [model, ...shared] = await Promise.all([
+      loaders.gltf.loadAsync(`${folder}${info.file}`),
+      ...ids.map(material => loadFortificationMaterial(material))
+    ]);
+  model.scene.updateMatrixWorld(true);
+  const lods = info.lods.map(
+    lod =>
+      new Map(
+        Object.entries(lod.meshes).map(([material, { node }]) => {
+          const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(node));
+          if (!(mesh instanceof THREE.Mesh)) throw new Error(`Part ${info.id}: no mesh ${node}`);
+          return [material, floatGeometry(mesh.geometry, mesh.matrixWorld)] as const;
+        })
+      )
+  );
+  model.scene.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.geometry.dispose();
+    (object.material as THREE.Material).dispose();
+  });
+  return { info, lods, materials: new Map(ids.map((material, i) => [material, shared[i]])) };
 }

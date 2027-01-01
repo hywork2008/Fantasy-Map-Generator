@@ -70,7 +70,7 @@ function collectHouses(ctx: SceneContext, surface: VectorRenderSurface, building
     return true;
   }
   if (surface.houses.massing && surface.houses.massing.length === surface.houses.ids.length) {
-    const { ids, elevationsMeters, massing, appearance, doors } = surface.houses;
+    const { ids, elevationsMeters, massing, appearance, doors, japanese } = surface.houses;
     surface.polygons.forEach((polygon, i) => {
       if (Math.abs(polygonArea(polygon.outer)) < 1e-8) return;
       buildings.massingHouses.push({
@@ -81,7 +81,8 @@ function collectHouses(ctx: SceneContext, surface: VectorRenderSurface, building
           appearance: appearance?.[i]
         },
         elevation: elevationsMeters[i] - datum,
-        door: doors?.[i]
+        door: doors?.[i],
+        models: japanese?.[i] && [{ ...japanese[i], id: ids[i], elevation: elevationsMeters[i] - datum }]
       });
     });
     return true;
@@ -173,16 +174,22 @@ function collectVillageWorkshop(ctx: SceneContext, surface: VectorRenderSurface,
   return true;
 }
 
-/** Takes a workshop of a town in the Japanese style: a plain house among the others, not a European street house. */
+/** Takes a workshop, temple or shrine of a town in the Japanese style: one of its houses, not a European model. */
 function collectJapaneseWorkshop(ctx: SceneContext, surface: VectorRenderSurface, buildings: SceneBuildings): boolean {
   const p = surface.placement,
     house = p && surface.kind === "building" ? ctx.data.japaneseWorkshops?.get(p.id) : undefined;
   if (!p || !house || !surface.polygons.length) return false;
+  const { model, precinct = [], massing, appearance } = house,
+    elevation = surface.elevationMeters - ctx.datum;
   buildings.massingHouses.push({
     id: p.id,
-    lot: { polygon: surface.polygons[0].outer.map(q => [q[0], q[1]] as Point), ...house },
-    elevation: surface.elevationMeters - ctx.datum,
-    door: undefined
+    lot: { polygon: surface.polygons[0].outer.map(q => [q[0], q[1]] as Point), massing, appearance },
+    elevation,
+    door: undefined,
+    models: model && [
+      { ...model, id: p.id, elevation },
+      ...precinct.map(piece => ({ ...piece.model, id: p.id, elevation: piece.elevationMeters - ctx.datum }))
+    ]
   });
   return true;
 }

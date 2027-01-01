@@ -1,0 +1,259 @@
+import {
+  fittedJapanesePart,
+  type JapaneseTownKind,
+  type JapaneseTownPart
+} from "@/buildings/japanese/japaneseTownManifest";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
+import { isVillageFabric, type PlotFabric, plotRegionOf } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { JapaneseTownSite } from "@/city3d/three/japaneseTownMeshes";
+import { roofOutline } from "@/utils/roofOutline";
+import { growthRandom } from "@/utils/urbanMorphology";
+import { vectorHouseProfile } from "./houseAppearance";
+
+/**
+ * Which Blender-built model stands for each building of a Japanese town, and how it lies on its ground
+ * (docs/plan/ce-japanese-town-models.md). A model is stretched to the walls of its plot's house.
+ */
+export type JapaneseModel = Omit<JapaneseTownSite, "id" | "elevation" | "center"> & { center: Point };
+
+/** The plot pattern of a town whose buildings take the Japanese models: one of the Japanese patterns, in the Japanese
+ * style. */
+export function japaneseModelFabric(
+  doc: Pick<VectorCityDocument, "context" | "recipe" | "site" | "urban">
+): PlotFabric | undefined {
+  const fabric = doc.urban?.settings.plotFabric;
+  return plotRegionOf(fabric) === "japan" && vectorHouseProfile(doc) === "japanese" ? fabric : undefined;
+}
+
+interface Lot {
+  center: Point;
+  /** Out of the front, a unit vector. */
+  front: Point;
+  width: number;
+  depth: number;
+}
+
+/** A lot that fills less of its rectangle than this is no rectangle a model could stand on. */
+const LEAST_FILL = 0.86;
+
+/** The rectangle a ring fills, its front the side nearest `door`. */
+function lotOf(ring: readonly Point[], door: Point): Lot | undefined {
+  const outline = roofOutline([...ring]);
+  if (outline.length < 3) return;
+  let front: Point | undefined,
+    gap = Infinity;
+  const middle = polygonCentroid(outline);
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length],
+      length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      distance = Math.hypot((a[0] + b[0]) / 2 - door[0], (a[1] + b[1]) / 2 - door[1]);
+    if (length < 1 || distance >= gap) return;
+    gap = distance;
+    // Out of the ring, whichever way round it is given.
+    const normal: Point = [(b[1] - a[1]) / length, (a[0] - b[0]) / length],
+      out = (a[0] - middle[0]) * normal[0] + (a[1] - middle[1]) * normal[1] < 0 ? -1 : 1;
+    front = [normal[0] * out, normal[1] * out];
+  });
+  if (!front) return;
+  const [fx, fy] = front,
+    across = outline.map(p => -p[0] * fy + p[1] * fx),
+    out = outline.map(p => p[0] * fx + p[1] * fy),
+    [s0, s1, t0, t1] = [Math.min(...across), Math.max(...across), Math.min(...out), Math.max(...out)],
+    fill = Math.abs(polygonArea(outline)) / ((s1 - s0) * (t1 - t0)),
+    s = (s0 + s1) / 2,
+    t = (t0 + t1) / 2;
+  if (!(fill >= LEAST_FILL)) return;
+  // A lot a little out of square keeps its area, so that the model does not stand over its neighbours'.
+  const shrink = Math.sqrt(fill);
+  return {
+    center: [-fy * s + fx * t, fx * s + fy * t],
+    front,
+    width: (s1 - s0) * shrink,
+    depth: (t1 - t0) * shrink
+  };
+}
+
+/** The same lot with its front on a long side: of the two, the one turned more to where the front was, else south. */
+function longFronted(lot: Lot): Lot {
+  if (lot.width >= lot.depth) return lot;
+  const [x, y] = lot.front,
+    side: Point = x > 0 ? [y, -x] : [-y, x];
+  return { center: lot.center, front: side, width: lot.depth, depth: lot.width };
+}
+
+/** What turns a model's front (+z, so (sin, -cos) in the plan) to `front`. */
+const angleTo = ([x, y]: Point) => Math.atan2(x, -y);
+
+/** A part on a lot, its height and shade its own. */
+function standOn(part: JapaneseTownPart, { center, front, width, depth }: Lot, key: string): JapaneseModel {
+  const x = width / part.size[0],
+    z = depth / part.size[2],
+    height = Math.min(1.12, Math.max(0.88, (x * z) ** 0.25)) * (0.95 + 0.1 * growthRandom(`${key}:height`));
+  return {
+    part: part.id,
+    center,
+    angle: angleTo(front),
+    scale: [x, height, z],
+    shade: 0.84 + 0.3 * growthRandom(`${key}:shade`)
+  };
+}
+
+/** A house at least this long, in a village or on a castle town's streets, is its headman's or a lord's man's. */
+const HEADMAN_LENGTH_METERS = 9.8;
+const MANOR_METERS = { length: 10.5, width: 6.5 };
+
+/** The model of a generated house: by its plot pattern, whether anyone lives in it, its size and its neighbours. */
+export function japaneseHouseModel(
+  fabric: PlotFabric,
+  house: { id: string; ring: readonly Point[]; door: Point; dwellings: number; partyWalls: boolean }
+): JapaneseModel | undefined {
+  const lot = lotOf(house.ring, house.door);
+  if (!lot) return;
+  const long = Math.max(lot.width, lot.depth),
+    short = Math.min(lot.width, lot.depth),
+    village = isVillageFabric(fabric) && fabric !== "jp-road-town",
+    kind: JapaneseTownKind = !house.dwellings
+      ? village
+        ? "farm-shed"
+        : "town-shed"
+      : village
+        ? long >= HEADMAN_LENGTH_METERS
+          ? "headman-house"
+          : "farmhouse"
+        : fabric === "jp-castle-town" && long >= MANOR_METERS.length && short >= MANOR_METERS.width
+          ? "manor"
+          : house.partyWalls
+            ? "row-house"
+            : "town-house",
+    // A town house turns its door to the street, whatever its shape; any other building its long side to its yard.
+    placed = kind === "town-house" || kind === "row-house" ? lot : longFronted(lot);
+  return standOn(fittedJapanesePart(kind, placed.width, placed.depth, house.id), placed, house.id);
+}
+
+/** Farther than any building is deep: the side nearest a point this far off is the front. */
+const FAR_METERS = 1000;
+
+/** Trades that work in another's shop. */
+const SHARED_SHOPS: Readonly<Record<string, string>> = { cooperage: "bentwood", armourLeather: "swordPolishing" };
+/** Temples with a wall and a gate round their precinct. */
+const WALLED: ReadonlySet<string> = new Set(["temple", "town-temple", "head-temple"]);
+
+/** The model of a Japanese facility on its footprint, and the pieces that stand in its precinct. */
+export function japaneseFacilityModels(
+  placement: VectorPlacement,
+  footprint: readonly Point[],
+  /** The ground its precinct fills, where that is more than the placement's own site. */
+  ground: readonly Point[] = placement.site.outer
+): { building: JapaneseModel; precinct: JapaneseModel[] } | undefined {
+  const facility = japaneseFacilityKind(placement.modelId),
+    entrance = placement.building?.entrances[0],
+    facing = (placement.facingDegrees * Math.PI) / 180,
+    // With no entrance of its own, its front is the plan's: +Y at 0 degrees.
+    door = entrance?.point ?? [
+      placement.position[0] - Math.sin(facing) * FAR_METERS,
+      placement.position[1] + Math.cos(facing) * FAR_METERS
+    ],
+    lot = lotOf(footprint, door);
+  if (!lot) return;
+  const trade = /workshop:(\w+)/.exec(placement.id)?.[1] ?? "",
+    kind: JapaneseTownKind = facility ?? "town-house",
+    part = fittedJapanesePart(kind, lot.width, lot.depth, placement.id, SHARED_SHOPS[trade] ?? trade),
+    building = standOn(part, lot, placement.id),
+    sacred = facility && (WALLED.has(facility) || facility === "village-temple" || facility === "shrine");
+  return {
+    building,
+    precinct: sacred ? precinct(placement.id, ground, facility, lot, entrance?.connector.at(-1)) : []
+  };
+}
+
+/** The line a precinct's wall or fence follows, within the site's edge. */
+const ENCLOSURE_INSET_METERS = 0.75;
+const PIECE_METERS = 2;
+const GATE_METERS = 5;
+const TORII_METERS = 4.6;
+/** The belfry's ground, and what it keeps clear of the wall and of the hall's eaves. */
+const BELFRY_METERS = 4.6;
+const BELFRY_CLEAR_METERS = 1.2;
+const EAVES_METERS = 2.2;
+
+/** The gate, wall, belfry, lanterns and torii of a temple or shrine, laid in the site round its building. */
+function precinct(
+  id: string,
+  ring: readonly Point[],
+  facility: string,
+  { center, front: [fx, fy], width, depth }: Lot,
+  wayOut: Point | undefined
+): JapaneseModel[] {
+  // In the building's frame: `s` along its front, `t` out of it.
+  const local = ring.map(([x, y]): Point => {
+      const dx = x - center[0],
+        dy = y - center[1];
+      return [-dx * fy + dy * fx, dx * fx + dy * fy];
+    }),
+    left = Math.max(...local.filter(p => p[0] < 0).map(p => p[0])) + ENCLOSURE_INSET_METERS,
+    right = Math.min(...local.filter(p => p[0] >= 0).map(p => p[0])) - ENCLOSURE_INSET_METERS,
+    back = Math.max(...local.filter(p => p[1] < 0).map(p => p[1])) + ENCLOSURE_INSET_METERS,
+    near = Math.min(...local.filter(p => p[1] >= 0).map(p => p[1])) - ENCLOSURE_INSET_METERS,
+    at = (s: number, t: number): Point => [center[0] - fy * s + fx * t, center[1] + fx * s + fy * t],
+    pieces: JapaneseModel[] = [],
+    walled = WALLED.has(facility),
+    shrine = facility === "shrine",
+    opening = walled ? GATE_METERS : TORII_METERS;
+  // The way in is where the site's path leaves it, or straight ahead of the door.
+  const exit = wayOut ? -(wayOut[0] - center[0]) * fy + (wayOut[1] - center[1]) * fx : 0,
+    way = Math.max(left + opening / 2, Math.min(right - opening / 2, Math.abs(exit) < width / 2 ? exit : 0));
+  if (
+    !(
+      right - left > opening + 2 &&
+      near > depth / 2 + 2 &&
+      left < -width / 2 &&
+      right > width / 2 &&
+      back < -depth / 2
+    ) ||
+    ![at(left, back), at(right, back), at(right, near), at(left, near)].every(p => pointInPolygon(p, [...ring]))
+  )
+    return [];
+  /** A piece with its front along (ds, dt) of the frame. */
+  const lay = (part: string, s: number, t: number, [ds, dt]: Point = [0, 1], along = 1) => {
+    pieces.push({
+      part,
+      center: at(s, t),
+      angle: angleTo([-fy * ds + fx * dt, fx * ds + fy * dt]),
+      scale: [along, 1, 1],
+      shade: 0.92 + 0.14 * growthRandom(`${id}:${pieces.length}`)
+    });
+  };
+  const run = (part: string, [s0, t0]: Point, [s1, t1]: Point, out: Point) => {
+    const length = Math.hypot(s1 - s0, t1 - t0),
+      count = Math.max(1, Math.round(length / PIECE_METERS));
+    if (length < 0.4) return;
+    for (let k = 0; k < count; k++) {
+      const share = (k + 0.5) / count;
+      lay(part, s0 + (s1 - s0) * share, t0 + (t1 - t0) * share, out, length / count / PIECE_METERS);
+    }
+  };
+  if (walled || shrine) {
+    const piece = walled ? "jp.precinct-wall" : "jp.shrine-fence";
+    run(piece, [left, back], [right, back], [0, -1]);
+    run(piece, [left, back], [left, near], [-1, 0]);
+    run(piece, [right, back], [right, near], [1, 0]);
+    run(piece, [left, near], [way - opening / 2, near], [0, 1]);
+    run(piece, [way + opening / 2, near], [right, near], [0, 1]);
+  }
+  if (walled) {
+    lay("jp.gate", way, near);
+    // The belfry stands beside the way, in the front court if it has room there, else beside the hall.
+    const reach = BELFRY_METERS / 2 + BELFRY_CLEAR_METERS,
+      s = way <= 0 ? right - reach : left + reach,
+      court = near - depth / 2 - EAVES_METERS >= BELFRY_METERS + BELFRY_CLEAR_METERS,
+      beside = Math.abs(s) - BELFRY_METERS / 2 >= width / 2 + EAVES_METERS;
+    if ((court && Math.abs(s - way) > opening) || beside) lay("jp.belfry", s, court ? near - reach : 0);
+  }
+  if (shrine) lay("jp.torii", way, near);
+  const step = Math.min(depth / 2 + 3.4, (depth / 2 + near) / 2 + 0.5);
+  for (const side of [-1, 1]) lay("jp.lantern", side * Math.min(2.6, right - 1), step);
+  return pieces;
+}

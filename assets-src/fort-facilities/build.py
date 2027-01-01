@@ -11,7 +11,6 @@ import argparse
 import math
 import os
 import sys
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "fortifications")]
@@ -23,6 +22,7 @@ import common  # noqa: E402
 import surfaces  # noqa: E402
 from buildings import BUILDINGS as WARD_BUILDINGS  # noqa: E402
 from castles import CASTLE_BUILDINGS  # noqa: E402
+from part_export import bounds, write_part  # noqa: E402
 from shiro import SHIRO_BUILDINGS, SHIRO_WORKS  # noqa: E402
 from show_castles import SHOW_CASTLES  # noqa: E402
 from works import WORKS as CASTLE_WORKS  # noqa: E402
@@ -56,20 +56,8 @@ def plain_materials():
     return {name: bpy.data.materials.new(name) for name in MATERIALS}
 
 
-def bounds(objects):
-    low, high = [math.inf] * 3, [-math.inf] * 3
-    for obj in objects:
-        for vertex in obj.data.vertices:
-            p = (vertex.co.x, vertex.co.z, -vertex.co.y)
-            low = [min(a, b) for a, b in zip(low, p)]
-            high = [max(a, b) for a, b in zip(high, p)]
-    return {"min": [round(v, 3) for v in low], "max": [round(v, 3) for v in high]}
-
-
 def build(part_id, out):
-    started = time.time()
     common.reset_scene()
-    materials = plain_materials()
     if part_id in SHOW_CASTLES:
         make, size, ground = SHOW_CASTLES[part_id], None, False
     elif part_id in BUILDINGS:
@@ -78,32 +66,7 @@ def build(part_id, out):
     else:
         make, size, ground = WORKS[part_id], None, part_id.endswith((".foot", ".passage"))
     edges = SHOW_EDGES if part_id in SHOW_CASTLES else HEAD_EDGES if ".head" in part_id else EDGES
-    exported, lods, extent, plan = [], [], None, None
-    for lod in range(3):
-        part = make(lod)
-        plan = plan or getattr(part, "plan", None)
-        objects = part.finish(f"{part_id}.lod{lod}", materials, edges[lod], ground)
-        extent = extent or bounds(objects)
-        meshes = {}
-        for obj in objects:
-            obj.data.calc_loop_triangles()
-            meshes[obj.name.split(f".lod{lod}.")[1]] = {"node": obj.name, "triangles": len(obj.data.loop_triangles)}
-        lods.append({"name": f"lod{lod}", "triangles": sum(m["triangles"] for m in meshes.values()), "meshes": meshes})
-        exported += objects
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in exported:
-        obj.select_set(True)
-    os.makedirs(out, exist_ok=True)
-    glb = os.path.join(out, f"{part_id}.glb")
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
-                              export_normals=True, export_tangents=False, export_texcoords=True,
-                              export_materials="PLACEHOLDER", export_vertex_color="ACTIVE", export_animations=False)
-    common.write_json(os.path.join(out, f"{part_id}.json"), {
-        "id": part_id, "file": f"{part_id}.glb", **({"size": list(size)} if size else {}), "lods": lods, "bounds": extent,
-        **({"plan": plan} if plan else {}),
-        "blender": bpy.app.version_string, "seed": SEED})
-    print(f"{part_id}: {[lod['triangles'] for lod in lods]} {extent} {time.time() - started:.1f} s", flush=True)
-    return exported
+    return write_part(part_id, make, edges, ground, out, plain_materials(), SEED, size)
 
 
 def preview(part_id, objects, folder, maps):

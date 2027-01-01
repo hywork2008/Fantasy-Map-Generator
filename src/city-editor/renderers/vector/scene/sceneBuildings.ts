@@ -3,6 +3,7 @@ import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMass
 import type { CityElement } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { BvDefinition } from "@/city3d/three/bvInstances";
+import type { JapaneseTownSite } from "@/city3d/three/japaneseTownMeshes";
 import type { VillageHouseSite } from "@/city3d/three/villageHouseMeshes";
 import type { HouseBatch } from "./sceneGeometry";
 
@@ -26,6 +27,8 @@ export interface MassingHouse {
   lot: { polygon: Point[]; massing: BuildingMassing; appearance?: BuildingAppearance };
   elevation: number;
   door: [Point, Point] | undefined;
+  /** Its Blender-built models, if it has any: the building, and what stands in its precinct. */
+  models?: JapaneseTownSite[];
 }
 
 /** The buildings the surfaces ask for, drawn together once every surface was read. */

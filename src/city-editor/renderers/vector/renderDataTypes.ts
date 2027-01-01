@@ -22,6 +22,8 @@ import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import type { BaseGround } from "./baseGround";
 import type { vectorFerryBoat } from "./ferry";
 import type { OpenFields } from "./groundUseSurfaces";
+import type { JapaneseWorkshop } from "./japaneseHouses";
+import type { JapaneseModel } from "./japaneseModels";
 import type { VectorStreetSurface } from "./reliefStreets";
 import type { ReliefPrism } from "./reliefYards";
 import type { vectorRoadRibbons } from "./roadRibbons";
@@ -73,6 +75,9 @@ export interface VectorRenderSurface {
     /** A roadside village's buildings, parallel to `ids` in place of `massing`: the Opus village model each one takes
      * (docs/plan/ce-meshless-roadside-burgage-village.md V4). */
     village?: VillageHouse3d[];
+    /** A Japanese town's Blender-built models, parallel to `massing`, which stands for the houses none of them fits and
+     * for them all until the models have loaded (docs/plan/ce-japanese-town-models.md). */
+    japanese?: (JapaneseModel | undefined)[];
   };
 }
 
@@ -102,6 +107,8 @@ export interface VectorRenderData {
   landscapeTrees?: (VectorLandscapeTree & { elevationMeters: number })[];
   /** Wells and public basins drawn as the mesh editor's BV waterworks in 3D. */
   wells?: { id: string; point: Point; kind: "well" | "publicBasin"; elevationMeters: number }[];
+  /** Whether the town's buildings take the Japanese models: its wells do too. */
+  japaneseModels?: true;
   /** The ground under all else, for 3D; the 2D map draws its own (`baseGroundLayer`). */
   baseGround?: BaseGround;
   terrain?: { points: [number, number, number][]; indices: number[]; colors?: number[] };
@@ -136,7 +143,7 @@ export interface VectorRenderData {
    * houses (docs/plan/ce-meshless-roadside-burgage-village.md V7). */
   villageProfile?: VillageHouseProfile;
   /** Workshops drawn as plain single-storey houses in place of the European street houses, by placement. */
-  japaneseWorkshops?: ReadonlyMap<string, { massing: BuildingMassing; appearance?: BuildingAppearance }>;
+  japaneseWorkshops?: ReadonlyMap<string, JapaneseWorkshop>;
   /** Facility plans and religious houses drawn as the mesh editor's BV facilities in 3D (P2d-4). */
   facilities?: FacilityPlans;
   monasteries?: Monastery[];

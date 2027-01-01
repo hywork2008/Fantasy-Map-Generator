@@ -235,7 +235,7 @@ FMG で市壁のある町は、市壁の代わりに惣構を持つ（§5.8）�
 
 | 物 | 今の状態 | 第1期で行うこと |
 | --- | --- | --- |
-| 住宅の様式 | 日本の様式が無い（[types.ts](../../src/buildings/appearance/types.ts) の6種）。伝統 `japanese` も対応表に無く、気候から `atlantic` などが選ばれる | `japanese` を足す。屋根は農家が茅、町屋が板。壁は土壁・板【仮定。要調査】。まず簡易形状と配色だけにし、詳しいモデルは別の設計書 |
+| 住宅の様式 | 日本の様式が無い（[types.ts](../../src/buildings/appearance/types.ts) の6種）。伝統 `japanese` も対応表に無く、気候から `atlantic` などが選ばれる | `japanese` を足す。屋根は農家が茅、町屋が板。壁は土壁・板【仮定。要調査】。まず簡易形状と配色だけにし、詳しいモデルは別の設計書（[ce-japanese-town-models.md](ce-japanese-town-models.md)、実施済み） |
 | 町家・店 | 店の様式（`OpusWorkhomeCulture`）も西洋だけ | 日本の様式では店の詳しいモデルを使わず、簡易形状に戻す |
 | 城 | `japanese-shiro` があるが、1600年前後の形（石垣・天守）。単独の都市では、文化が無いため自動では選ばれない | 日本の区画で城の様式が `auto` の時は `japanese-shiro` にする。土塁と館だけの戦国前半の城は別の設計 |
 | 施設 | 人口から決まる施設（`buildPopulationFacilityRequests`）は西洋の町の職種 | 教会→寺社、ギルドホール→会所の置き換えと、置かない職種の表を作る（J5 で実施。§12） |
