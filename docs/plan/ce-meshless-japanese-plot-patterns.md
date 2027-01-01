@@ -161,9 +161,9 @@ FMG の都市は `descriptor.civilization.tradition === "japanese"` を持つ。
 
 | 集落群 | 〜1600年（`ageOfExploration` まで） | 1600年〜（`maritimeEra` から） |
 | --- | --- | --- |
-| `capital`・`city` | 城あり `jp-castle-town`。城なしで市壁あり `jp-enclosed-town`。どちらも無ければ `jp-castle-town` | `jp-strip-town` |
-| `town` | 城あり `jp-castle-town`。城なしで市壁と寺院あり `jp-temple-town`、市壁だけあり `jp-enclosed-town`。どちらも無ければ、1,000人まで `jp-road-town`、それより多いと `jp-strip-town` | 城も市壁も無く1,000人まで `jp-road-town`、ほかは `jp-strip-town` |
-| `mining_town`・1,000人を超える村 | `town` と同じ。ただし `jp-road-town` は使わない | `jp-strip-town` |
+| `capital`・`city` | 城あり `jp-castle-town`。城なしで市壁あり `jp-enclosed-town`。どちらも無ければ `jp-castle-town` | 城あり `jp-castle-town`（2027-01-01 に変更。[ce-meshless-japanese-town-composition.md](ce-meshless-japanese-town-composition.md)）。ほかは `jp-strip-town` |
+| `town` | 城あり `jp-castle-town`。城なしで市壁と寺院あり `jp-temple-town`、市壁だけあり `jp-enclosed-town`。どちらも無ければ、1,000人まで `jp-road-town`、それより多いと `jp-strip-town` | 城あり `jp-castle-town`。城も市壁も無く1,000人まで `jp-road-town`、ほかは `jp-strip-town` |
+| `mining_town`・1,000人を超える村 | `town` と同じ。ただし `jp-road-town` は使わない | 城あり `jp-castle-town`、ほかは `jp-strip-town` |
 | `village`（1,000人まで） | 市壁あり `jp-moated-village`、なし `jp-clustered-village` | 同左 |
 | `hamlet` | `jp-clustered-village` の少ない屋敷 | 同左 |
 | 砦・修道院など | 今のまま（区画を使わない） | 同左 |

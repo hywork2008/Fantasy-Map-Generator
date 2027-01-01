@@ -61,7 +61,7 @@ export function planCapitalTownCell(
     draw: number;
   }
 ): CastleTownCell {
-  const out: CastleTownCell = { plots: [], lanes: [], open: [], houses: [], compounds: [] },
+  const out: CastleTownCell = { plots: [], lanes: [], open: [], houses: [], tenements: [], compounds: [] },
     rng = makeRng(`${options.seed}:capital-town`),
     block = withoutTeeth(ground),
     sides = options.fronts.map((k): [Point, Point] => [ground[k], ground[(k + 1) % ground.length]]),

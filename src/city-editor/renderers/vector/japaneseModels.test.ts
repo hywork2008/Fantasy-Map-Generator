@@ -56,6 +56,7 @@ describe("the Japanese models' places (docs/plan/ce-japanese-town-models.md)", (
     expect(kind("jp-clustered-village", 12, 7)).toBe("headman-house");
     expect(kind("jp-moated-village", 4, 3, 0)).toBe("farm-shed");
     expect(kind("jp-road-town", 6, 10)).toBe("town-house");
+    expect(kind("jp-strip-town", 4.2, 10.8, 4)).toBe("long-house");
   });
 
   it("turns a farmhouse's long side to its yard, and leaves an odd shape to its massing", () => {

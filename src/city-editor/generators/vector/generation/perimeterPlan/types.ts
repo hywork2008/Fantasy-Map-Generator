@@ -43,6 +43,8 @@ export interface VectorPerimeterPlan {
     rear?: true;
     farmstead?: string;
     outbuilding?: true;
+    /** Homes of a long house, where the town's other houses have one (`oneHousehold`). */
+    households?: number;
   }[];
   /** Parcels of every street block, for district classification and residual land. */
   blocks: VectorBlock[];

@@ -140,9 +140,11 @@ export function japaneseHouseModel(
           ? "mansion-hall"
           : (house.mansion || fabric === "jp-castle-town") && hall
             ? "manor"
-            : house.partyWalls
-              ? "row-house"
-              : "town-house",
+            : house.dwellings > 1
+              ? "long-house"
+              : house.partyWalls
+                ? "row-house"
+                : "town-house",
     // A town house turns its door to the street, whatever its shape; any other building its long side to its yard.
     placed = kind === "town-house" || kind === "row-house" ? lot : longFronted(lot);
   return standOn(fittedJapanesePart(kind, placed.width, placed.depth, house.id), placed, house.id);

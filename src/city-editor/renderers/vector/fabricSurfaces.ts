@@ -27,7 +27,7 @@ import type { DrawnTerrain } from "./finishedGround";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
 import { type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
-import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, treeCrowns } from "./plotSurfaces";
+import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, tenementDoorOf, treeCrowns } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
 import { vectorVillageProfile, villageHouse3d } from "./villageHouses";
@@ -157,11 +157,13 @@ export function addFabricSurfaces({
     // Burgage plots (docs/plan/ce-burgage-plot-fabric.md B4): yards and their boundary walls, under the houses.
     // On relief each house's floor is levelled first: its yard's terraces start from it (natural relief §5.7).
     const plotDoor = plotDoorOf(cell),
+      tenementDoor = japaneseFabric ? tenementDoorOf(cell) : undefined,
+      doorOf = (i: number, ring: Point[]) => (cell.houses.dwellings[i] > 1 && tenementDoor?.(ring)) || plotDoor(ring),
       floors = new Map<number, { floor: number; low: number; high: number }>();
     if (terrain.relief)
       for (let i = 0; i < cellHouseCount(cell); i++) {
         const ring = cellHouseRing(cell, i),
-          [door, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
+          [door, access] = doorOf(i, ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
           // A front house takes the street's level; a rear house set back in its yard levels its floor to its own
           // doorway's ground so its door meets the yard naturally (§5.1).
           nearStreet = nearestOnPolyline(access, [...ring, ring[0]]).dist <= STREET_REACH_METERS,
@@ -220,7 +222,7 @@ export function addFabricSurfaces({
         parts = withinFrame(ring)
           ? [{ outer: ring, holes: [] }]
           : regionBoolean([{ outer: ring, holes: [] }], [frame], "intersection"),
-        [door, access] = plotDoor(ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
+        [door, access] = doorOf(i, ring) ?? unpackPoints(cell.houses.entrances, cell.origin, 2 * i, 2 * i + 2),
         level = terrain.relief ? (floors.get(i) ?? terrain.floorAt(ring, access)) : undefined,
         elevation = level ? level.floor : 0.1 + (terrain.hasRelief ? terrain.foundationAt(id, ring) : 0);
       if (level) plinth(id, ring, level);

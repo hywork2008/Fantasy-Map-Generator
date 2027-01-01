@@ -25,6 +25,7 @@ import { planEnclosedTownCell } from "./enclosedTownCell";
 import { clipToBox } from "./frame";
 import { BURGAGE_PROFILES, JP_CAPITAL_TOWN_PROFILE, JP_CASTLE_TOWN_PROFILE } from "./profiles";
 import { planBurgageCell } from "./stripCell";
+import { type Tenement, tenementsBehind } from "./tenements";
 
 /** What a CE street plan needs to lay burgage plots (docs/plan/ce-burgage-plot-fabric.md §5): plain data, so it
  * crosses to a worker unchanged. */
@@ -40,6 +41,11 @@ export interface BurgagePlanContext {
   castle?: { at: Point; reachMeters: number };
   /** A castle town or a capital short of land gives the compounds this share of what they would hold. */
   compoundScale?: number;
+  /** How far from the castle its lord's men live in quarters of their own, on all the land but a few shops'; they are
+   * spread over the town's blocks when it is missing. */
+  quarterMeters?: number;
+  /** Share of the townspeople's households that rent homes in long houses (tenements.ts). */
+  tenants?: number;
 }
 
 /** Street-block size of the CE street plan for this plot type: two plot depths, or a binaire block's length. */
@@ -72,6 +78,8 @@ export interface BurgagePerimeterCell {
   houses: Point[][];
   /** Rear houses of deep strip plots, behind a yard (plan §5.4, B5). */
   rearHouses: Point[][];
+  /** Long houses of tenants, behind the street houses or on the alleys of a Japanese town. */
+  tenements: Tenement[];
   /** Buildings of a castle town's or a capital's compounds: the main house of each, then its outbuildings. */
   compounds?: { id: string; buildings: Point[][] }[];
 }
@@ -89,7 +97,15 @@ export function burgagePerimeterCell(
   /** District streets near the block: an edge on one keeps off its surface. */
   streets: readonly { points: Point[]; widthMeters: number }[] = []
 ): BurgagePerimeterCell {
-  const result: BurgagePerimeterCell = { lanes: [], plots: [], open: [], houses: [], rearHouses: [], drains: [] };
+  const result: BurgagePerimeterCell = {
+    lanes: [],
+    plots: [],
+    open: [],
+    houses: [],
+    rearHouses: [],
+    tenements: [],
+    drains: []
+  };
   const ring = cell.ring;
   const sides: Side[] = ring.map((a, i) => {
     const b = ring[(i + 1) % ring.length],
@@ -137,11 +153,16 @@ export function burgagePerimeterCell(
         const castleTown = burgage.profile === "jp-castle",
           share = compoundShare(
             burgage,
-            polygonCentroid(ring),
+            ring,
             castleTown ? JP_CASTLE_TOWN_PROFILE.compoundShare : JP_CAPITAL_TOWN_PROFILE.mansionShare
           ),
           laid = castleTown
-            ? planCastleTownCell(block, { seed: pieceSeed, fronts, compoundShare: share })
+            ? planCastleTownCell(block, {
+                seed: pieceSeed,
+                fronts,
+                compoundShare: share,
+                tenants: burgage.tenants
+              })
             : planCapitalTownCell(block, {
                 seed: pieceSeed,
                 fronts,
@@ -198,6 +219,17 @@ export function burgagePerimeterCell(
     // The burgage cycle (plan R6, B5): a deep plot can take a rear house across its back yard. The town adopts it only
     // when its front houses fall short, nearest the centre first. Dense burgage builds the whole yard over, range
     // behind range to the plot's tail, where it meets the next row's (plan §8.7).
+    const share = burgage.tenants ?? 0;
+    if (share > 0) {
+      // As many plots hold long houses as make up the share, by the homes this one has room for.
+      const own = makeRng(`${cellSeed}:tenements:${plot.id}`),
+        long = tenementsBehind(plot.ring, plot.front, house, own),
+        homes = long.reduce((n, t) => n + t.households, 0);
+      if (homes && own() < share / (1 - share) / homes) {
+        result.tenements.push(...long);
+        continue;
+      }
+    }
     if (packed) result.rearHouses.push(...rearRanges(plot.ring, plot.front, depth, rng));
     else {
       const rear = rearHouse(plot.ring, plot.front, depth, rng);
@@ -206,6 +238,7 @@ export function burgagePerimeterCell(
   }
   if (castle.length) {
     result.houses.push(...castle.flatMap(c => c.houses));
+    result.tenements.push(...castle.flatMap(c => c.tenements));
     result.compounds = castle.flatMap(c =>
       c.compounds.flatMap(plot => {
         // A compound cut by a slanting side keeps the buildings that stand clear of it.
@@ -227,13 +260,36 @@ export function burgagePerimeterCell(
 
 /** The share of a block's land its lord's men hold: most by the castle, least at the far end of town. */
 function compoundShare(
-  { castle, compoundScale = 1 }: BurgagePlanContext,
-  at: Point,
+  { castle, compoundScale = 1, quarterMeters }: BurgagePlanContext,
+  ring: Point[],
   { near, far, even }: { near: number; far: number; even: number }
 ): number {
   if (!castle) return even * compoundScale;
-  const away = Math.min(1, Math.hypot(at[0] - castle.at[0], at[1] - castle.at[1]) / castle.reachMeters);
-  return (near + (far - near) * away) * compoundScale;
+  const from = (p: Point) => Math.hypot(p[0] - castle.at[0], p[1] - castle.at[1]);
+  if (quarterMeters !== undefined) {
+    const { within, beyond } = JP_CASTLE_TOWN_PROFILE.quarterShare;
+    // A block on the quarters' edge is shared as its ground is.
+    return beyond + (within - beyond) * groundWithin(ring, p => from(p) <= quarterMeters);
+  }
+  const away = Math.min(1, from(polygonCentroid(ring)) / castle.reachMeters);
+  return Math.min(1, (near + (far - near) * away) * compoundScale);
+}
+
+/** The share of a ring's ground that `test` holds for, from a grid of points over it. */
+function groundWithin(ring: Point[], test: (p: Point) => boolean): number {
+  const xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]),
+    [x0, y0] = [Math.min(...xs), Math.min(...ys)],
+    step = Math.max(1, Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) / 16);
+  let all = 0,
+    held = 0;
+  for (let x = x0 + step / 2; x < Math.max(...xs); x += step)
+    for (let y = y0 + step / 2; y < Math.max(...ys); y += step) {
+      if (!pointInPolygon([x, y], ring)) continue;
+      all++;
+      if (test([x, y])) held++;
+    }
+  return all ? held / all : 0;
 }
 
 /** Dense burgage plots are halved down to this frontage (plan §8.7): York's Coppergate tenements were about 5.5 m,

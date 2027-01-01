@@ -10,6 +10,7 @@ import manifestJson from "./japaneseTownManifest.json";
 export const JAPANESE_TOWN_KINDS = [
   "town-house",
   "row-house",
+  "long-house",
   "farmhouse",
   "headman-house",
   "manor",
@@ -72,8 +73,9 @@ export const JAPANESE_TOWN_MANIFEST = manifestJson as unknown as JapaneseTownMan
 export const JAPANESE_TOWN_TRIANGLE_BUDGETS = [9000, 3000, 250] as const;
 export const JAPANESE_HALL_TRIANGLE_BUDGETS = [18000, 4500, 800] as const;
 /** Upper limit for everything under public/models/japanese-town; a town loads only the parts it draws. Raised from 20 MB,
- * which the 73 parts before them filled, for a town's guardian shrine and its worship hall. */
-export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 21 * 1024 * 1024;
+ * which the 73 parts before them filled, for a town's guardian shrine and its worship hall, and from 21 MB for the long
+ * houses of its tenants. */
+export const JAPANESE_TOWN_FILES_LIMIT_BYTES = 22 * 1024 * 1024;
 
 const PARTS = new Map(JAPANESE_TOWN_MANIFEST.parts.map(part => [part.id, part])),
   BY_KIND = new Map(

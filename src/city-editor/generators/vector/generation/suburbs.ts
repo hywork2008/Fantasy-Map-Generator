@@ -453,7 +453,7 @@ export function vectorRibbonShortfall(
     // Burgage plots take their yards with them: the interior holds that many times fewer houses (`burgageLandFactor`).
     interiorAt = (perStorey: number) =>
       (Math.max(0, interiorFreeM2 - facilities.coreM2) * perStorey * 0.9) /
-      burgageLandFactor(doc.context.requestedSettings ?? {});
+      burgageLandFactor({ ...doc.context.requestedSettings, historicalPeriod: doc.context.historicalPeriod });
   if (profile) {
     // A town that grows by its growth plan (P9e-2) builds its outside budget beyond its land first, then fills its
     // interior, raising its houses under growth pressure (P9e-3) before it builds beyond the budget
@@ -720,7 +720,7 @@ export function raiseVectorRibbonLand(
         // Burgage plots take their yards with them (`burgageLandFactor`).
         need =
           ((held * GROWTH_RIBBON_MARGIN + yards * (WORKS_RIBBON_MARGIN - GROWTH_RIBBON_MARGIN)) *
-            burgageLandFactor(doc.context.requestedSettings ?? {})) /
+            burgageLandFactor({ ...doc.context.requestedSettings, historicalPeriod: doc.context.historicalPeriod })) /
           INTERIOR_DWELLINGS_PER_M2,
         tail = k >= 0 && shortfall > 0 ? slack : 0;
       let lo = Math.max(
@@ -733,7 +733,10 @@ export function raiseVectorRibbonLand(
       const whole = usableM2(run.slice(0, hi + 1));
       landShort = Math.max(
         0,
-        (held * burgageLandFactor(doc.context.requestedSettings ?? {})) / INTERIOR_DWELLINGS_PER_M2 - whole
+        (held *
+          burgageLandFactor({ ...doc.context.requestedSettings, historicalPeriod: doc.context.historicalPeriod })) /
+          INTERIOR_DWELLINGS_PER_M2 -
+          whole
       );
       if (whole >= need) {
         // The shortest strip, at least the faubourg, whose land holds them.

@@ -9,6 +9,7 @@
 - docs/plan/ce-meshless-japanese-capital-town.md - メッシュなしCEの日本の Plot pattern に、京都のような碁盤目の都（`jp-capital-town`）を足す設計と記録。1町（約120 m）四方の街区と街路の史料、屋敷と町家の割り方、屋敷の建物、街区を長く囲む築地塀と門・町家の裏の塀の並べ方、Blender で作った塀・門・主屋のモデル11個、確認の結果、残る点
 - docs/plan/ce-meshless-japanese-plot-patterns.md - メッシュなしCEの区画の作り方（Plot pattern）に日本の戦国〜近世初頭の村と町を足す調査・設計。一乗谷・小牧・郷上・大和の環濠集落などの史料と確かさ、日本用のパターン（第1期4つ・第2期3つ）と寸法、「区画の文化圏」で一覧を入れ替える画面、今の区画エンジンでの試算、住宅の様式・水田などの不足、段階と判断、短冊型の町割（`jp-strip-town`）と、溝で囲む屋敷の村（`jp-clustered-village`）・環濠の村（`jp-moated-village`）・城下町（`jp-castle-town`）・街道の町（`jp-road-town`）・寺内町（`jp-temple-town`）・構のある町（`jp-enclosed-town`）・惣構・日本の施設・水田・住宅の様式 `japanese` の実装の記録
 - docs/plan/ce-meshless-japanese-shrines.md - メッシュなしCEの日本の町の神社の調査・設計・記録。1500年代の町の神社の史料と確かさ、2Dの鳥居の印と社殿の屋根、松を主にした境内の木立、町に1社の総鎮守（`main-shrine`）と拝殿のモデル、高い所・山際・水辺を選ぶ置き方、確認の結果、残る小社と寺の鎮守社
+- docs/plan/ce-meshless-japanese-town-composition.md - メッシュなしCEの日本の町に武家地と裏長屋を増やす設計と記録。城下町の武家地と借家の割合の史料、海洋時代以降も城のある町を城下町型で開くこと、城の周りの武家地、約30 m 四方の屋敷、時代ごとの長屋の割合、長屋のモデル4個、258件の確認
 
 2026-12-31
 

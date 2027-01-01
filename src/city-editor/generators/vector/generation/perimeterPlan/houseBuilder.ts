@@ -185,7 +185,14 @@ export function createHouseBuilder(
     }
     const storeys = storeysOf(house, fit.polygon, inside),
       dwellingsOf = (area: number) =>
-        house.outbuilding ? 0 : plan.village || plan.oneHousehold ? 1 : perimeterHouseDwellings(area, storeys),
+        house.outbuilding
+          ? 0
+          : house.households
+            ? // What a facility leaves of a long house holds as many homes as still fit.
+              Math.max(1, Math.round((house.households * area) / regionArea({ outer: house.polygon, holes: [] })))
+            : plan.village || plan.oneHousehold
+              ? 1
+              : perimeterHouseDwellings(area, storeys),
       // Squaring a lot changes no dwelling.
       dwellings = dwellingsOf(regionArea({ outer: fit.polygon, holes: [] })),
       { ring, polygon } = squaredFit(fit, origin, dwellingsOf),

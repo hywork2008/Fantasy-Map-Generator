@@ -11,6 +11,7 @@ import {
   polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
+import { japaneseLesserHall } from "@/city-editor/generators/japaneseFacilities";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
@@ -401,6 +402,8 @@ export function placeFacilitiesOnPlots(
       result.placed.push(placement.id, ...(rear ? [rear.id] : []));
     } else if (options?.spill && !spilt && !outskirts && !wantsWater) {
       queue.push({ request, spilt: true });
+    } else if (japaneseLesserHall(asset.id)) {
+      queue.push({ request: { ...request, asset: japaneseLesserHall(asset.id)! }, spilt: false });
     } else
       result.unplaced.push({
         id: request.id,

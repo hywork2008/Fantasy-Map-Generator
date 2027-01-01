@@ -122,7 +122,7 @@ function fitSynthesizedSite(town: EditorTown, needs: LandNeeds, site: EditorSite
             mining
           ).coreM2 /
             wallShare()) *
-          burgageLandFactor(settings, "facility")
+          burgageLandFactor({ ...settings, historicalPeriod: period }, "facility")
         : 0,
       religiousM2 = holdsAll
         ? facilityMonasteryKinds(
@@ -148,7 +148,7 @@ function fitSynthesizedSite(town: EditorTown, needs: LandNeeds, site: EditorSite
               expectedVectorHouseStoreys(period, settings, undefined),
               input.lotOccupancy!,
               civicM2() + religiousM2,
-              burgageLandFactor(settings)
+              burgageLandFactor({ ...settings, historicalPeriod: period })
             );
           return Math.sqrt(housing ** 2 + (facilityM2 + castleLand(housing)) / Math.PI);
         }) **
@@ -268,12 +268,14 @@ function fitFmgSite(town: EditorTown, needs: LandNeeds, site: EditorSite) {
             expectedVectorHouseStoreys(period, settings, settings.descriptor!.civilization?.tradition),
             input.lotOccupancy!,
             houses * MONASTERY_BLOCK_M2 * CIVIC_LAND_FACTOR + civicM2(),
-            burgageLandFactor(settings)
+            burgageLandFactor({ ...settings, historicalPeriod: period })
           );
         return Math.max(
           Math.sqrt(
             housing ** 2 +
-              ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
+              ((facilityM2 / wallShare()) * burgageLandFactor({ ...settings, historicalPeriod: period }, "facility") +
+                castleLandM2(housing)) /
+                Math.PI
           ),
           compound ? castleReach : 0
         );

@@ -132,6 +132,14 @@ function computeBurgageCell(
         draw: 0.5 + 0.5 * growthRandom(JSON.stringify(polygon)),
         rear: true as const
       })),
+      // Long houses stand with the street house before them, in its turn.
+      ...local.tenements.map(({ ring, households, behind }) => ({
+        cellId: cell.id,
+        districtId,
+        polygon: ring,
+        draw: growthRandom(JSON.stringify(behind ?? ring)),
+        households
+      })),
       // A compound's outbuildings stand with its main house, as a farmstead's do.
       ...(local.compounds ?? []).flatMap(({ id, buildings }) => {
         // They stand before the townspeople's houses fill up: the lord's men hold the town.

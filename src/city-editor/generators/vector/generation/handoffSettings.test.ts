@@ -77,6 +77,8 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     expect(japanese("town", 3000, { walls: true, temple: true })).toBe("jp-temple-town");
     expect(japanese("town", 3000, { walls: true })).toBe("jp-enclosed-town");
     expect(japanese("town", 3000, { citadel: true })).toBe("jp-castle-town");
+    // A castle keeps its town of the lord's men in the Edo period too.
+    expect(japanese("city", 12000, { citadel: true, historicalPeriod: "maritimeEra" })).toBe("jp-castle-town");
     expect(japanese("village", 1000)).toBe("jp-clustered-village");
     expect(japanese("village", 1000, { walls: true })).toBe("jp-moated-village");
     // Too many people for a village's plan: a town.

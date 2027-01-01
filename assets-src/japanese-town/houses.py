@@ -718,3 +718,36 @@ def long_house(lod, width=7.4, depth=4.2, seed=1):
     part.board_roof(-hx - 0.3, hx + 0.3, -hz - 0.5, hz + 0.8, head + 0.14 - SLOPE * 0.65, peak + 0.16)
     part.firewood(hx + 0.08, hx + 0.5, -0.9, 0.9, 1.4)
     return part
+
+
+def tenement(lod, width, depth, homes, seed=1, cloth=INDIGO):
+    """A long house of the town's tenants (ura-nagaya): `homes` of one room side by side, each with its door, its window
+    and the earthen wall between it and the next, under one low boarded roof."""
+    part = Build(lod, seed)
+    hx, hz, head = width / 2, depth / 2, 2.35
+    peak = head + SLOPE * hz
+    part.sill_stones(hx, hz)
+    front, rear, right, left = earthen(part, -hx, hx, -hz, hz, head, peak)
+    home = width / homes
+    kinds, weights = [], []
+    for k in range(homes):
+        pair = [("door" if (k + seed) % 3 == 0 else "closed", 0.9), (("window", "boards", "shutters")[(k * 2 + seed) % 3], 1.3)]
+        # Two neighbours' doors stand side by side.
+        for kind, weight in pair if k % 2 else reversed(pair):
+            kinds.append(kind)
+            weights.append(weight)
+    street_front(part, front, hx, head, kinds, cloth, weights)
+    framed(part, rear, hx, head, homes * 2, boards=0.95, window=1)
+    for face in (right, left):
+        framed(part, face, hz, head, 2, boards=0.95)
+        gable_timbers(part, face, hz, head, peak)
+    part.board_roof(-hx - 0.18, hx + 0.18, -hz - 0.35, hz + 0.7, head + 0.14 - SLOPE * 0.55, peak + 0.16)
+    if lod < 2:
+        # What a home keeps at its door: a water tub, firewood under the eaves.
+        for k in range(homes):
+            x = -hx + home * (k + 0.5)
+            if (k + seed) % 2:
+                part.tub(x, 0.02, hz + 0.34, 0.24, 0.5)
+            else:
+                part.firewood(x - 0.3, x + 0.3, hz + 0.1, 0.55, 0.3)
+    return part

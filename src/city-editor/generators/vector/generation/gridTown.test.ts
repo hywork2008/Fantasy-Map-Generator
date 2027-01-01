@@ -94,7 +94,7 @@ describe("Japanese town of strip plots (docs/plan/ce-meshless-japanese-plot-patt
     [1000, "a", false],
     [2500, "b", true]
   ] as const)(
-    "houses %i people a household to a strip plot, without wall, plaza, church or abbey",
+    "houses %i people on strip plots, without wall, plaza, church or abbey",
     (population, seed, river) => {
       const doc = town(population, seed, river);
       expect(validateVectorDocument(doc)).toEqual([]);
@@ -104,7 +104,10 @@ describe("Japanese town of strip plots (docs/plan/ce-meshless-japanese-plot-patt
       expect(Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"))).toEqual([]);
       expect(Object.keys(doc.environment?.monasteries ?? {})).toEqual([]);
       const houses = Object.values(doc.fabric!.cells).map(c => c.houses);
-      expect(houses.every(h => h.storeys.every(s => s === 1) && h.dwellings.every(d => d === 1))).toBe(true);
+      // One household to a house, or three or four to a long house behind it.
+      expect(
+        houses.every(h => h.storeys.every(s => s === 1) && h.dwellings.every(d => d === 1 || d === 3 || d === 4))
+      ).toBe(true);
       // No street crosses the water.
       const water = allVectorWater(doc);
       for (const road of Object.values(doc.paths).filter(p => p.id.startsWith("auto-street:")))

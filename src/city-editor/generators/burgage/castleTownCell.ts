@@ -13,12 +13,14 @@ import {
   toWorld
 } from "./frame";
 import { JP_CASTLE_TOWN_PROFILE as PROFILE } from "./profiles";
+import { alleyTenementChance, alleyTenements, type Tenement } from "./tenements";
 
 /**
  * A street block of a castle town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.3): the walled compounds of the
  * lord's men and the small houses of townspeople on the same street, as at Ichijodani. A row of the block is cut along
  * its street into stretches: a compound as deep as the row, or a neighbourhood of small plots, some on the street and
- * the rest on an alley that runs in from it.
+ * the rest on an alley that runs in from it, whose sides may be long houses of tenants instead
+ * (docs/plan/ce-meshless-japanese-town-composition.md).
  */
 export interface CastleTownCell {
   plots: BurgagePlot[];
@@ -26,6 +28,8 @@ export interface CastleTownCell {
   open: Point[][];
   /** The small houses, each on its own plot. */
   houses: Point[][];
+  /** The long houses on the alleys, each on its own plot. */
+  tenements: Tenement[];
   /** The compounds, for their buildings. */
   compounds: BurgagePlot[];
 }
@@ -36,9 +40,9 @@ const HOUSE_SIDE_GAP_METERS = 0.35;
 
 export function planCastleTownCell(
   block: Point[],
-  options: { seed: string; fronts: readonly number[]; compoundShare: number }
+  options: { seed: string; fronts: readonly number[]; compoundShare: number; tenants?: number }
 ): CastleTownCell {
-  const out: CastleTownCell = { plots: [], lanes: [], open: [], houses: [], compounds: [] },
+  const out: CastleTownCell = { plots: [], lanes: [], open: [], houses: [], tenements: [], compounds: [] },
     lengthOf = (k: number) => {
       const a = block[k],
         b = block[(k + 1) % block.length];
@@ -61,7 +65,7 @@ export function planCastleTownCell(
         ? [rowOf(half(-Infinity, deep / 2), frame), rowOf(half(deep / 2, Infinity), edgeFrame(block, opposite))]
         : [rowOf(block, frame)];
   rows.forEach((row, i) => {
-    layRow(out, row.ground, row, `${options.seed}:row${i}`, options.compoundShare);
+    layRow(out, row.ground, row, `${options.seed}:row${i}`, options.compoundShare, options.tenants ?? 0);
   });
   return out;
 }
@@ -71,20 +75,27 @@ function layRow(
   block: Point[],
   { frame, depth }: { frame: PlotFrame; depth: number },
   seed: string,
-  share: number
+  share: number,
+  tenants: number
 ): void {
   const rng = makeRng(`${seed}:castle-town`),
     { s0, s1 } = extent(frame, clipToBox(block, frame, -Infinity, Infinity, 0, depth)),
     town = (PROFILE.townPlotDepth[0] + PROFILE.townPlotDepth[1]) / 1 + PROFILE.alleyMeters,
-    compound = (PROFILE.compoundMeters[0] + PROFILE.compoundMeters[1]) / 2,
+    middle = ([least, most]: readonly [number, number]) => (least + most) / 2,
+    // Four square compounds on a lane need the whole depth of two.
+    courts = depth >= 2 * PROFILE.squareMeters[0] ? PROFILE.courtShare : 0,
+    court = 2 * middle(PROFILE.squareMeters) + PROFILE.courtLaneMeters,
+    compound = courts * court + (1 - courts) * middle(PROFILE.compoundMeters),
     // By land, not by number: a neighbourhood is wider than a compound.
     chance = share / compound / (share / compound + (1 - share) / town),
     stretches = fillLength(
       s1 - s0,
       () =>
-        rng() < chance
-          ? { width: drawIn(rng, PROFILE.compoundMeters), compound: true }
-          : { width: 2 * drawIn(rng, PROFILE.townPlotDepth) + PROFILE.alleyMeters, compound: false },
+        rng() >= chance
+          ? { width: 2 * drawIn(rng, PROFILE.townPlotDepth) + PROFILE.alleyMeters, compound: false }
+          : rng() < courts
+            ? { width: 2 * drawIn(rng, PROFILE.squareMeters) + PROFILE.courtLaneMeters, compound: true, court: true }
+            : { width: drawIn(rng, PROFILE.compoundMeters), compound: true },
       PROFILE.townPlotDepth[0]
     );
   if (!stretches) return;
@@ -92,14 +103,48 @@ function layRow(
   stretches.forEach((x, i) => {
     const id = `${seed}:s${i}`,
       to = s + x.width;
-    if (x.compound || x.width < 2 * PROFILE.townPlotDepth[0]) {
+    if (x.court && x.width >= 2 * PROFILE.leastSquareMeters + PROFILE.courtLaneMeters)
+      layCourt(out, block, frame, id, [s, to, 0, depth]);
+    else if (x.compound || x.width < 2 * PROFILE.townPlotDepth[0]) {
       const back = Math.min(depth, drawIn(rng, PROFILE.compoundDepth));
       // Little ground is left behind a compound: it takes the whole row.
       const plot = addPlot(out, block, frame, id, [s, to, 0, depth - back < PROFILE.townPlotDepth[0] ? depth : back]);
       if (plot) out.compounds.push(plot);
-    } else layNeighbourhood(out, block, frame, id, [s, to, 0, depth], rng);
+    } else layNeighbourhood(out, block, frame, id, [s, to, 0, depth], rng, tenants);
     s = to;
   });
+}
+
+/** Compounds about as wide as deep on both sides of a lane that runs in from the street. */
+function layCourt(
+  out: CastleTownCell,
+  block: Point[],
+  f: PlotFrame,
+  id: string,
+  [s0, s1, t0, t1]: readonly [number, number, number, number]
+): void {
+  const middle = (s0 + s1) / 2,
+    half = PROFILE.courtLaneMeters / 2,
+    off = half + LANE_CLEARANCE_METERS,
+    wanted = (PROFILE.squareMeters[0] + PROFILE.squareMeters[1]) / 2,
+    count = Math.max(1, Math.round((t1 - t0) / wanted)),
+    length = (t1 - t0) / count,
+    before = out.compounds.length;
+  for (let i = 0; i < count; i++)
+    for (const [side, from, to] of [
+      ["left", s0, middle - off],
+      ["right", middle + off, s1]
+    ] as const) {
+      const box = [from, to, t0 + i * length, t0 + (i + 1) * length] as const,
+        plot = addPlot(out, block, f, `${id}:${side}${i}`, box, side);
+      if (plot) out.compounds.push(plot);
+    }
+  if (out.compounds.length > before)
+    out.lanes.push({
+      kind: "cross",
+      widthMeters: PROFILE.courtLaneMeters,
+      points: [toWorld(f, middle, t0), toWorld(f, middle, t1 - half)]
+    });
 }
 
 /** Small plots on the street, then on both sides of the alley behind them. */
@@ -109,7 +154,8 @@ function layNeighbourhood(
   f: PlotFrame,
   id: string,
   [s0, s1, t0, t1]: readonly [number, number, number, number],
-  rng: Rng
+  rng: Rng,
+  tenants: number
 ): void {
   const middle = (s0 + s1) / 2,
     half = PROFILE.alleyMeters / 2,
@@ -129,6 +175,20 @@ function layNeighbourhood(
     });
     // On the alley, turned a quarter: the plots' depth runs away from it.
     let t = t0 + frontDepth;
+    const plotMeters = (PROFILE.townPlotMeters[0] + PROFILE.townPlotMeters[1]) / 2;
+    if (tenants > 0 && rng() < alleyTenementChance(tenants, t1 - t, plotMeters, (to - from) / plotMeters)) {
+      alleyTenements(rng, t, t1).forEach(({ plot, walls, households, depth }, i) => {
+        if (!addPlot(out, block, f, `${id}:${side}:long${i}`, [from, to, ...plot], side)) return;
+        const ring =
+          side === "left"
+            ? clipToBox(block, f, to - depth, to, ...walls)
+            : clipToBox(block, f, from, from + depth, ...walls);
+        if (ring.length < 3 || Math.abs(polygonArea(ring)) < 0.97 * depth * (walls[1] - walls[0])) return;
+        out.tenements.push({ ring, households });
+        reach = Math.max(reach, plot[1]);
+      });
+      continue;
+    }
     widths(t1 - t).forEach(({ width }, i) => {
       if (addTownPlot(out, block, f, `${id}:${side}:alley${i}`, [from, to, t, t + width], side, rng))
         reach = Math.max(reach, t + width);

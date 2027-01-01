@@ -31,7 +31,11 @@ export function urbanDomain(
     needed =
       required *
         95 *
-        burgageLandFactor({ plotFabric: settings.plotFabric, buildingAppearanceProfile: vectorHousingCulture(doc) }) +
+        burgageLandFactor({
+          plotFabric: settings.plotFabric,
+          buildingAppearanceProfile: vectorHousingCulture(doc),
+          historicalPeriod: doc.context.historicalPeriod
+        }) +
       requests.reduce(
         (n, r) => n + r.asset.minimumSite.reduce((n, p) => n + regionArea({ outer: p.outer, holes: [] }), 0) * 1.5,
         0

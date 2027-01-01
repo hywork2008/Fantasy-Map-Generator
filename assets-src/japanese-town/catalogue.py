@@ -78,6 +78,12 @@ add("store.earthen-long", "town-shed", (6.4, 5, 4.4), partial(h.earthen_store, w
 add("stable", "town-shed", (6, 3.5, 4.2), partial(h.stable, width=6, depth=4.2, seed=42))
 add("lodgings", "town-shed", (7.4, 3.5, 4.2), partial(h.long_house, width=7.4, depth=4.2, seed=43))
 
+# Long houses of tenants, three or four homes of 9 shaku by 2 ken in each.
+for homes, width in ((3, 8.0), (4, 10.7)):
+    for key, seed in (("a", 44), ("b", 46)):
+        add(f"long-house.h{homes}-{key}", "long-house", (width, 3.6, 4.15),
+            partial(h.tenement, width=width, depth=4.15, homes=homes, seed=seed + homes))
+
 # Facilities at the sizes of src/city-editor/generators/japaneseFacilities.ts.
 add("temple", "temple", (11.4, 9.5, 11.4), partial(halls.temple, width=11.4, depth=11.4, seed=51))
 add("town-temple", "town-temple", (11.4, 9, 9.5), partial(halls.temple, width=11.4, depth=9.5, seed=52, roof="tiles", side_bays=3))

@@ -1,4 +1,4 @@
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
 import { cellHouseCount, cellHouseRing, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import {
   COMPOUND_WALL_METERS,
@@ -334,6 +334,51 @@ export function plotDoorOf(cell: VectorFabricCell): (ring: Point[]) => [Point, P
     });
     const out: Point = [(mid[0] - centre[0]) / length, (mid[1] - centre[1]) / length];
     return [door, [door[0] + out[0] * 3, door[1] + out[1] * 3]];
+  };
+}
+
+/** A long house this near its plot's front opens onto it, metres. */
+const TENEMENT_FRONT_METERS = 1;
+
+/**
+ * The homes' side of a long house (docs/plan/ce-meshless-japanese-town-composition.md): the long side on the alley its
+ * plot fronts, else the one with more ground before it, where the passage runs. Its middle, and a point out from it.
+ */
+export function tenementDoorOf(cell: VectorFabricCell): (ring: Point[]) => [Point, Point] | undefined {
+  const plots = cell.plots;
+  if (!plots) return () => undefined;
+  const rings = plots.offsets.map((start, i) =>
+    unpackPoints(plots.coords, cell.origin, start, plots.offsets[i + 1] ?? plots.coords.length / 2)
+  );
+  return ring => {
+    const centre = polygonCentroid(ring),
+      k = rings.findIndex(r => pointInPolygon(centre, r));
+    if (k < 0) return undefined;
+    const front = unpackPoints(plots.fronts, cell.origin, k * 2, k * 2 + 2),
+      bounds = rings[k],
+      sides = ring
+        .map((a, i) => {
+          const b = ring[(i + 1) % ring.length],
+            length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+            middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+            normal: Point = [(b[1] - a[1]) / length, (a[0] - b[0]) / length],
+            out = (middle[0] - centre[0]) * normal[0] + (middle[1] - centre[1]) * normal[1] < 0 ? -1 : 1,
+            far: Point = [middle[0] + normal[0] * out * 50, middle[1] + normal[1] * out * 50],
+            clear = Math.min(
+              1,
+              ...bounds.map((p, n) => segmentSegmentHit(middle, far, p, bounds[(n + 1) % bounds.length])?.t ?? 1)
+            );
+          return {
+            length,
+            middle,
+            out: [middle[0] + normal[0] * out * 3, middle[1] + normal[1] * out * 3] as Point,
+            room: nearestOnPolyline(middle, front).dist <= TENEMENT_FRONT_METERS ? Infinity : clear
+          };
+        })
+        .sort((a, b) => b.length - a.length)
+        .slice(0, 2)
+        .sort((a, b) => b.room - a.room);
+    return sides[0] && [sides[0].middle, sides[0].out];
   };
 }
 

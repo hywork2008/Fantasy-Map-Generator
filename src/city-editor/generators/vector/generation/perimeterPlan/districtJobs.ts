@@ -2,14 +2,16 @@ import RBush from "rbush";
 import type { BurgagePlanContext } from "@/city-editor/generators/burgage/perimeterCell";
 import {
   burgageProfileFor,
+  hasWarriorQuarter,
   isBurgageFabric,
   JAPANESE_TOWN_PROFILE,
   JP_CAPITAL_TOWN_PROFILE,
   JP_CASTLE_TOWN_PROFILE
 } from "@/city-editor/generators/burgage/profiles";
+import { tenantShare } from "@/city-editor/generators/burgage/tenements";
 import { compactBlockScale, isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { withoutHolesNatural } from "@/city-editor/generators/compactV2";
-import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { plannedRoads } from "@/city-editor/generators/vector/fabric/lines";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorDistrictId } from "@/city-editor/generators/vector/generation/districtId";
@@ -23,7 +25,7 @@ import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/tow
 import { isJapaneseTown } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
-import type { VectorBlock } from "@/city-editor/types/vector/generation";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { boxOf } from "./boxes";
@@ -179,23 +181,87 @@ function outerWallRings(doc: VectorCityDocument): Point[][] {
   return shore ? [samplePath(shore).map(q => q.point)] : [];
 }
 
-/** Ground a household of townspeople takes, its share of an alley with it, and the ground a compound takes. */
+/** Ground a household of townspeople takes, its share of an alley with it; a tenant's, his share of a long house and its
+ * yard; and the ground a compound takes. */
 const COMPOUND_LAND = {
-  "jp-castle-town": { townPlot: 70, compound: 1750, even: JP_CASTLE_TOWN_PROFILE.compoundShare.even },
+  "jp-castle-town": { townPlot: 78, tenantPlot: 48 },
   // A town house with its share of the open ground within the block.
   "jp-capital-town": { townPlot: 200, compound: 2600, even: JP_CAPITAL_TOWN_PROFILE.mansionShare.even }
 } as const;
 /** The town's land that is plots, not streets; and the plots laid for each household and its workshops. */
 const PLOT_LAND_SHARE = 0.8;
 const PLOTS_PER_DWELLING = 1.25;
+/** A stretch of a castle town's street, which goes to the lord's men or to townspeople by one draw. */
+const CASTLE_DRAW_M2 = 2700;
+/** Points a castle town's ground is sampled at, to find how much of it lies how far from the castle. */
+const GROUND_SAMPLES = 1500;
 
-/** How much of their usual land a town's compounds hold, so that its townspeople still find room. */
-function compoundScale(doc: VectorCityDocument, population: number): number {
-  const { townPlot, compound, even } = COMPOUND_LAND["jp-castle-town"];
-  const land = doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) * PLOT_LAND_SHARE,
-    plots = getUrbanDwellings(population) * PLOTS_PER_DWELLING,
-    share = (land / townPlot - plots) / (land / townPlot - land / compound);
-  return Math.max(0, Math.min(1, share / even));
+/** The town's land without its castle's, in square metres. */
+function groundM2(doc: VectorCityDocument): number {
+  const castle = doc.regions[CASTLE_SITE_ID];
+  return Math.max(
+    1,
+    doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) -
+      (castle ? regionArea({ outer: castle.outer, holes: castle.holes }) : 0)
+  );
+}
+
+/** How far from the castle each of some evenly spread points of the town's ground lies, nearest first. */
+function groundDistances(doc: VectorCityDocument, [x, y]: Point): number[] {
+  const castle = doc.regions[CASTLE_SITE_ID],
+    step = Math.sqrt(groundM2(doc) / GROUND_SAMPLES),
+    within = (p: Point, { outer, holes }: VectorPolygon) =>
+      pointInPolygon(p, outer) && !holes.some(h => pointInPolygon(p, h)),
+    points = new Map<string, number>();
+  for (const part of doc.site!.domain) {
+    const box = boxOf(part.outer);
+    for (let i = Math.ceil(box.minX / step); i * step <= box.maxX; i++)
+      for (let j = Math.ceil(box.minY / step); j * step <= box.maxY; j++) {
+        const p: Point = [i * step, j * step];
+        if (within(p, part) && !(castle && within(p, { outer: castle.outer, holes: castle.holes })))
+          points.set(`${i},${j}`, Math.hypot(p[0] - x, p[1] - y));
+      }
+  }
+  return [...points.values()].sort((a, b) => a - b);
+}
+
+/**
+ * How a castle town's land is shared (docs/plan/ce-meshless-japanese-town-composition.md): the lord's men hold the
+ * share its period gives them, or what its townspeople leave. Before 1600 they live among the townspeople, more of them
+ * near the castle; from then on in quarters round it.
+ */
+function warriorLand(
+  doc: VectorCityDocument,
+  population: number,
+  castle: { at: Point; reachMeters: number } | undefined
+): Pick<BurgagePlanContext, "compoundScale" | "quarterMeters"> {
+  const period = doc.context.historicalPeriod,
+    { townPlot, tenantPlot } = COMPOUND_LAND["jp-castle-town"],
+    { warriorShare, compoundShare, quarterShare } = JP_CASTLE_TOWN_PROFILE,
+    tenants = tenantShare(period),
+    // The workshops stand on the street's plots, however many rent a home behind them.
+    household = tenants * tenantPlot + (1 - tenants) * townPlot + (PLOTS_PER_DWELLING - 1) * townPlot,
+    land = groundM2(doc) * PLOT_LAND_SHARE,
+    room = 1 - (getUrbanDwellings(population) * household) / land,
+    quarter = hasWarriorQuarter(period),
+    wanted = Math.max(0, Math.min(room, quarter ? warriorShare.earlyModern : warriorShare.medieval)),
+    // A small town's few stretches of street may all fall to the lord's men: theirs is held below what there is room for.
+    spread = Math.sqrt((wanted * (1 - wanted)) / Math.max(1, land / CASTLE_DRAW_M2)),
+    share = Math.max(0, Math.min(wanted, room - spread));
+  if (!castle) return { compoundScale: share };
+  const distances = groundDistances(doc, castle.at);
+  if (!distances.length) return { compoundScale: share };
+  if (quarter) {
+    const { within, beyond } = quarterShare,
+      held = Math.max(0, (share - beyond) / (within - beyond));
+    return {
+      quarterMeters: held > 0 ? distances[Math.min(distances.length - 1, Math.floor(held * distances.length))] : 0
+    };
+  }
+  const { near, far } = compoundShare,
+    mean =
+      distances.reduce((n, d) => n + near + (far - near) * Math.min(1, d / castle.reachMeters), 0) / distances.length;
+  return { compoundScale: share / mean };
 }
 
 /** Half a block of a capital, which goes to mansions or to town houses by one draw (`planCapitalTownCell`). */
@@ -207,10 +273,7 @@ const CAPITAL_MARGIN = 1;
 /** The same for a capital, whose few large draws may all fall to the mansions. */
 function mansionScale(doc: VectorCityDocument, population: number): number {
   const { townPlot, compound, even } = COMPOUND_LAND["jp-capital-town"],
-    castle = doc.regions[CASTLE_SITE_ID],
-    ground =
-      doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) -
-      (castle ? regionArea({ outer: castle.outer, holes: castle.holes }) : 0),
+    ground = groundM2(doc),
     land = Math.max(1, ground * PLOT_LAND_SHARE),
     room = (land / townPlot - getUrbanDwellings(population) * PLOTS_PER_DWELLING) / (land / townPlot - land / compound),
     draws = Math.max(1, ground / CAPITAL_DRAW_M2);
@@ -228,26 +291,24 @@ function burgagePlanContext(
     const capital = fabric === "jp-capital-town",
       castle = (capital || fabric === "jp-castle-town") && doc.environment?.features[CASTLE_FEATURE_ID],
       // A capital without a castle has its great houses in the middle.
-      at = castle ? polygonCentroid(castle.boundary.outer) : capital ? doc.site!.center : undefined;
+      at = castle ? polygonCentroid(castle.boundary.outer) : capital ? doc.site!.center : undefined,
+      from = at && {
+        at,
+        reachMeters: Math.max(
+          1,
+          ...doc.site!.domain.flatMap(p => p.outer.map(q => Math.hypot(q[0] - at[0], q[1] - at[1])))
+        )
+      };
     return {
       profile: JAPANESE_TOWN_PROFILE[fabric],
       wallRings: outerWallRings(doc),
+      tenants: tenantShare(doc.context.historicalPeriod),
       ...(fabric === "jp-castle-town"
-        ? { compoundScale: compoundScale(doc, population) }
+        ? warriorLand(doc, population, from)
         : capital
           ? { compoundScale: mansionScale(doc, population) }
           : {}),
-      ...(at
-        ? {
-            castle: {
-              at,
-              reachMeters: Math.max(
-                1,
-                ...doc.site!.domain.flatMap(p => p.outer.map(q => Math.hypot(q[0] - at[0], q[1] - at[1])))
-              )
-            }
-          }
-        : {})
+      ...(from ? { castle: from } : {})
     };
   }
   const culture = vectorHousingCulture(doc);

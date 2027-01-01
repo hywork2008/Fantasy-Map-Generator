@@ -108,6 +108,12 @@ export function japaneseFacilityKind(modelId: string): Building | undefined {
   return Object.hasOwn(BUILDINGS, kind) ? (kind as Building) : undefined;
 }
 
+/** The hall on shallower ground that stands where no plots take a temple's or the guardian shrine's deep precinct. */
+export function japaneseLesserHall(modelId: string): LandmarkAsset | undefined {
+  const kind = japaneseFacilityKind(modelId);
+  return kind === "temple" ? asset("town-temple") : kind === "main-shrine" ? asset("town-shrine") : undefined;
+}
+
 /** The temple in the middle of a temple town, and the ground it needs. */
 export const japaneseHeadTemple = () => ({
   id: `${ASSET_PREFIX}head-temple`,

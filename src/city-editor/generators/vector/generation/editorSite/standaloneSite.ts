@@ -56,7 +56,7 @@ export function standaloneSite(
         expectedVectorHouseStoreys(period, settings, settings.descriptor?.civilization?.tradition),
         input.lotOccupancy,
         reservedM2,
-        burgageLandFactor(settings)
+        burgageLandFactor({ ...settings, historicalPeriod: period })
       );
     // The facilities' parcels are measured land, not an estimate the fill correction trims: they are added whole,
     // widened by the wall shape as the rest is.
@@ -64,7 +64,10 @@ export function standaloneSite(
     // On burgage plots a facility takes whole plots, its yard with it (plan §6).
     return Math.max(
       30,
-      Math.sqrt(radius ** 2 + (facilityLandM2 * shape * burgageLandFactor(settings, "facility")) / Math.PI)
+      Math.sqrt(
+        radius ** 2 +
+          (facilityLandM2 * shape * burgageLandFactor({ ...settings, historicalPeriod: period }, "facility")) / Math.PI
+      )
     );
   };
   // The village's site is its centre: the church, the plaza and the junction of its roads. It is sized for them

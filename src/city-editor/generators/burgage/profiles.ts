@@ -6,6 +6,8 @@ import {
   type JapaneseTownFabric,
   type PlotFabric
 } from "@/city-editor/types/contracts/burgage";
+import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
+import { tenantShare } from "./tenements";
 
 type Range = readonly [number, number];
 type EuropeanBurgageId = Exclude<
@@ -211,9 +213,29 @@ export const JP_CASTLE_TOWN_PROFILE = {
   alleyMeters: 2.7,
   /** A row shallower than this is not split off. */
   leastRowMeters: 28,
-  /** Of a block's land: nearest the castle, farthest from it, and in a town without one. */
-  compoundShare: { near: 0.6, far: 0.2, even: 0.4 }
+  /** A lesser compound, about as wide as deep (Ichijodani: 100 shaku, some 30 m, a side), and the lane four share; the
+   * lane and the share of the compounds' ground that goes to them are hypotheses. A temple or the guardian shrine needs
+   * the ground of a deep one. */
+  squareMeters: [27, 31],
+  leastSquareMeters: 22,
+  courtLaneMeters: 4,
+  courtShare: 0.35,
+  /**
+   * Of the plots' land, the lord's men's. The castle towns measured on maps of the 1640s and after gave them 45–87 % of
+   * their own and the townspeople's land, some 70 % on average. None was measured before 1600; Kuroiwa in Tosa, about 1590, had
+   * 30 of the lord's men beside some 40 plots of its market (docs/plan/ce-meshless-japanese-town-composition.md).
+   */
+  warriorShare: { medieval: 0.55, earlyModern: 0.65 },
+  /** Of a block's land before 1600, against the town's share: most nearest the castle, least farthest from it. */
+  compoundShare: { near: 1.45, far: 0.55, even: 1 },
+  /** From 1600 the lord's men live apart, round the castle: their share of a block there, and beyond, where
+   * the temples of the town's edge take such plots. */
+  quarterShare: { within: 0.97, beyond: 0.2 }
 } as const;
+
+/** Whether a town's lord's men live in quarters of their own, as from about 1600 on. */
+export const hasWarriorQuarter = (period: HistoricalPeriod | undefined): boolean =>
+  !!period && HISTORICAL_PERIODS.indexOf(period) >= HISTORICAL_PERIODS.indexOf("maritimeEra");
 
 /**
  * The strips of a post town (docs/plan/ce-meshless-japanese-plot-patterns.md §5.5): one row on either side of its road.
@@ -396,11 +418,18 @@ export const JAPANESE_TOWN_PROFILE: Readonly<Record<JapaneseTownFabric, BurgageP
 
 /** The land factor of generation settings for houses or facilities: 1 for compact lots. */
 export function burgageLandFactor(
-  settings: { plotFabric?: string; buildingAppearanceProfile?: unknown },
+  settings: { plotFabric?: string; buildingAppearanceProfile?: unknown; historicalPeriod?: HistoricalPeriod },
   use: "housing" | "facility" = "housing"
 ): number {
   const japanese = JAPANESE_TOWN_PROFILE[settings.plotFabric as JapaneseTownFabric];
-  if (japanese) return (use === "facility" ? BURGAGE_FACILITY_LAND_FACTOR : BURGAGE_LAND_FACTOR)[japanese];
+  if (japanese) {
+    if (use === "facility") return BURGAGE_FACILITY_LAND_FACTOR[japanese];
+    const factor = BURGAGE_LAND_FACTOR[japanese];
+    if (japanese === "jp-castle") return factor * (hasWarriorQuarter(settings.historicalPeriod) ? 1.5 : 1.25);
+    // Tenants live behind the houses of the street, on no land of their own; a capital's mansions keep theirs.
+    const spared = (japanese === "jp-capital" ? 0.3 : 0.9) * tenantShare(settings.historicalPeriod);
+    return factor * (1 - spared);
+  }
   if (settings.plotFabric !== "burgage" && settings.plotFabric !== "burgage-dense") return 1;
   const profile = burgageProfileFor(settings.buildingAppearanceProfile as BuildingAppearanceProfile);
   const dense = settings.plotFabric === "burgage-dense";

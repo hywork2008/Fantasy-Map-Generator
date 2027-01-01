@@ -25,9 +25,9 @@ const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_p
 /**
  * The plot pattern an FMG burg of a Japanese culture opens with (docs/plan/ce-meshless-japanese-plot-patterns.md §4.4):
  * a village of ditched homesteads, moated where FMG gives it a wall; a small open town without a castle along its road.
- * Up to 1600 a castle town where it has a castle; without one, a walled burg is a temple town where it has a temple and
- * an enclosed town otherwise, and an open capital or city a castle town. Any other is a town of strip plots. Undefined for a compound, which lays no plots, and for a city too
- * large for either town.
+ * A castle town where it has a castle, whatever its period; without one and up to 1600, a walled burg is a temple town
+ * where it has a temple and an enclosed town otherwise, and an open capital or city a castle town. Any other is a town
+ * of strip plots. Undefined for a compound, which lays no plots, and for a city too large for either town.
  */
 function japanesePlotFabric({ burg, historicalPeriod, civilization }: BurgSiteDescriptor): PlotFabric | undefined {
   const { group, population, walls, citadel, temple } = burg;
@@ -39,8 +39,8 @@ function japanesePlotFabric({ burg, historicalPeriod, civilization }: BurgSiteDe
     seat = group === "capital" || group === "city";
   if (group === "town" && !citadel && !walls && population <= villageMaxPopulation("jp-road-town"))
     return "jp-road-town";
-  if (period >= HISTORICAL_PERIODS.indexOf("maritimeEra")) return "jp-strip-town";
   if (citadel) return "jp-castle-town";
+  if (period >= HISTORICAL_PERIODS.indexOf("maritimeEra")) return "jp-strip-town";
   // A town FMG walls that has no castle was one that kept its own bank and moat.
   if (walls)
     return temple && !seat && population <= japaneseTownMaxPopulation("jp-temple-town")

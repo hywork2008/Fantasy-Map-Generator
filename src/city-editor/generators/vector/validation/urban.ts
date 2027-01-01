@@ -1,4 +1,5 @@
 import RBush from "rbush";
+import { TENEMENT_MOST_HOMES } from "@/city-editor/generators/burgage/tenements";
 import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
 import { japaneseFacilityKind } from "@/city-editor/generators/japaneseFacilities";
@@ -26,7 +27,7 @@ import {
 } from "@/city-editor/generators/vector/geometry/regions";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
-import { isPlotFabric } from "@/city-editor/types/contracts/burgage";
+import { isJapaneseTown, isPlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import { residentialStoreys } from "@/utils/urbanMorphology";
@@ -153,7 +154,13 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
                 b.storeys < 1 ||
                 b.storeys > residentialStoreys(doc.context.historicalPeriod).maximum ||
                 Math.abs(b.floorFootprintMeters2 - b.footprint.reduce((n, p) => n + regionArea(p), 0)) > 1e-5 ||
-                b.dwellings !== perimeterHouseDwellings(b.floorFootprintMeters2, b.storeys, b.residentialShare)
+                // A Japanese town's house is one household's, or a long house of several homes.
+                (!(
+                  isJapaneseTown(doc.urban?.settings.plotFabric) &&
+                  b.dwellings >= 0 &&
+                  b.dwellings <= TENEMENT_MOST_HOMES
+                ) &&
+                  b.dwellings !== perimeterHouseDwellings(b.floorFootprintMeters2, b.storeys, b.residentialShare))
               : b.storeys !== VECTOR_HOUSE_STOREYS ||
                 b.floorFootprintMeters2 !== VECTOR_HOUSE_FLOOR_AREA ||
                 b.residentialShare !== VECTOR_HOUSE_SHARE ||
