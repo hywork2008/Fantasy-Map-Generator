@@ -33,7 +33,12 @@ export const JAPANESE_TOWN_KINDS = [
   "precinct-wall",
   "shrine-fence",
   "well",
-  "rice-rack"
+  "rice-rack",
+  "street-wall",
+  "street-wall-corner",
+  "plot-fence",
+  "mansion-gate",
+  "mansion-hall"
 ] as const;
 export type JapaneseTownKind = (typeof JAPANESE_TOWN_KINDS)[number];
 
@@ -61,7 +66,7 @@ export interface JapaneseTownManifest {
 
 export const JAPANESE_TOWN_MANIFEST = manifestJson as unknown as JapaneseTownManifest;
 
-/** Triangle limits per LOD; the halls of temples, a handful in a town, have the limits of a fort's buildings. */
+/** Triangle limits per LOD; the halls of temples and mansions, a handful in a town, have the limits of a fort's buildings. */
 export const JAPANESE_TOWN_TRIANGLE_BUDGETS = [9000, 3000, 250] as const;
 export const JAPANESE_HALL_TRIANGLE_BUDGETS = [18000, 4500, 800] as const;
 /** Upper limit for everything under public/models/japanese-town; a town loads only the parts it draws. */

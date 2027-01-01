@@ -4,13 +4,14 @@ import {
   burgageProfileFor,
   isBurgageFabric,
   JAPANESE_TOWN_PROFILE,
+  JP_CAPITAL_TOWN_PROFILE,
   JP_CASTLE_TOWN_PROFILE
 } from "@/city-editor/generators/burgage/profiles";
 import { compactBlockScale, isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { withoutHolesNatural } from "@/city-editor/generators/compactV2";
 import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
 import { plannedRoads } from "@/city-editor/generators/vector/fabric/lines";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castleIds";
+import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "@/city-editor/generators/vector/generation/castleIds";
 import { vectorDistrictId } from "@/city-editor/generators/vector/generation/districtId";
 import { vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import { vectorTownExtent } from "@/city-editor/generators/vector/generation/townExtent";
@@ -179,18 +180,43 @@ function outerWallRings(doc: VectorCityDocument): Point[][] {
 }
 
 /** Ground a household of townspeople takes, its share of an alley with it, and the ground a compound takes. */
-const TOWN_PLOT_M2 = 70;
-const COMPOUND_M2 = 1750;
+const COMPOUND_LAND = {
+  "jp-castle-town": { townPlot: 70, compound: 1750, even: JP_CASTLE_TOWN_PROFILE.compoundShare.even },
+  // A town house with its share of the open ground within the block.
+  "jp-capital-town": { townPlot: 200, compound: 2600, even: JP_CAPITAL_TOWN_PROFILE.mansionShare.even }
+} as const;
 /** The town's land that is plots, not streets; and the plots laid for each household and its workshops. */
 const PLOT_LAND_SHARE = 0.8;
 const PLOTS_PER_DWELLING = 1.25;
 
-/** How much of their usual land a castle town's compounds hold, so that its townspeople still find room. */
+/** How much of their usual land a town's compounds hold, so that its townspeople still find room. */
 function compoundScale(doc: VectorCityDocument, population: number): number {
+  const { townPlot, compound, even } = COMPOUND_LAND["jp-castle-town"];
   const land = doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) * PLOT_LAND_SHARE,
     plots = getUrbanDwellings(population) * PLOTS_PER_DWELLING,
-    share = (land / TOWN_PLOT_M2 - plots) / (land / TOWN_PLOT_M2 - land / COMPOUND_M2);
-  return Math.max(0, Math.min(1, share / JP_CASTLE_TOWN_PROFILE.compoundShare.even));
+    share = (land / townPlot - plots) / (land / townPlot - land / compound);
+  return Math.max(0, Math.min(1, share / even));
+}
+
+/** Half a block of a capital, which goes to mansions or to town houses by one draw (`planCapitalTownCell`). */
+const CAPITAL_DRAW_M2 = 7500;
+/** Of ten small towns drawn with the share itself, several would have more mansions than they have room for: theirs is
+ * held this many standard deviations below it. */
+const CAPITAL_MARGIN = 1;
+
+/** The same for a capital, whose few large draws may all fall to the mansions. */
+function mansionScale(doc: VectorCityDocument, population: number): number {
+  const { townPlot, compound, even } = COMPOUND_LAND["jp-capital-town"],
+    castle = doc.regions[CASTLE_SITE_ID],
+    ground =
+      doc.site!.domain.reduce((n, p) => n + regionArea(p), 0) -
+      (castle ? regionArea({ outer: castle.outer, holes: castle.holes }) : 0),
+    land = Math.max(1, ground * PLOT_LAND_SHARE),
+    room = (land / townPlot - getUrbanDwellings(population) * PLOTS_PER_DWELLING) / (land / townPlot - land / compound),
+    draws = Math.max(1, ground / CAPITAL_DRAW_M2);
+  let share = even;
+  while (share > 0 && share + CAPITAL_MARGIN * Math.sqrt((share * (1 - share)) / draws) > room) share -= 0.01;
+  return Math.max(0, share / even);
 }
 
 /** The plot type from the housing culture, and the wall rings that tell intramural street blocks. */
@@ -199,12 +225,18 @@ function burgagePlanContext(
   { plotFabric: fabric, population }: Pick<VectorUrbanSettings, "plotFabric" | "population">
 ): BurgagePlanContext {
   if (isJapaneseTown(fabric)) {
-    const castle = fabric === "jp-castle-town" ? doc.environment?.features[CASTLE_FEATURE_ID] : undefined,
-      at = castle && polygonCentroid(castle.boundary.outer);
+    const capital = fabric === "jp-capital-town",
+      castle = (capital || fabric === "jp-castle-town") && doc.environment?.features[CASTLE_FEATURE_ID],
+      // A capital without a castle has its great houses in the middle.
+      at = castle ? polygonCentroid(castle.boundary.outer) : capital ? doc.site!.center : undefined;
     return {
       profile: JAPANESE_TOWN_PROFILE[fabric],
       wallRings: outerWallRings(doc),
-      ...(fabric === "jp-castle-town" ? { compoundScale: compoundScale(doc, population) } : {}),
+      ...(fabric === "jp-castle-town"
+        ? { compoundScale: compoundScale(doc, population) }
+        : capital
+          ? { compoundScale: mansionScale(doc, population) }
+          : {}),
       ...(at
         ? {
             castle: {

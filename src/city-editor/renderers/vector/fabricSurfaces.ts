@@ -22,10 +22,11 @@ import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/
 import type { VectorFabricLines } from "@/city-editor/types/vector/fabric";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
+import { capitalWalls, mansionGardenTrees, mansionGround } from "./capitalWalls";
 import type { DrawnTerrain } from "./finishedGround";
 import { vectorHouseAppearance } from "./houseAppearance";
 import { vectorJapaneseHouse } from "./japaneseHouses";
-import { japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
+import { type JapaneseModel, japaneseHouseModel, japaneseModelFabric } from "./japaneseModels";
 import { burgagePlotSurfaces, burgageYardTrees, plotDoorOf, treeCrowns } from "./plotSurfaces";
 import type { VectorRenderSurface } from "./renderDataTypes";
 import { STREET_REACH_METERS, type SurfacePlacer } from "./surfacePlacer";
@@ -36,10 +37,12 @@ export const FABRIC_STOREY_METERS = 3.2;
 
 /** What bounds the plots: walls, the ditches of Japanese homesteads, hedges within a village's moat, or the earth walls
  * of a castle town's compounds. */
-const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork">> = {
+const PLOT_ENCLOSURES: Partial<Record<PlotFabric, "ditch" | "hedge" | "earthwork" | "none">> = {
   "jp-clustered-village": "ditch",
   "jp-moated-village": "hedge",
-  "jp-castle-town": "earthwork"
+  "jp-castle-town": "earthwork",
+  // `capitalWalls` lays them.
+  "jp-capital-town": "none"
 };
 const plotEnclosure = (fabric: PlotFabric | undefined) => (fabric && PLOT_ENCLOSURES[fabric]) ?? "wall";
 
@@ -53,7 +56,8 @@ export function addFabricSurfaces({
   extent,
   houses: drawHouses,
   warnings,
-  yardTrees
+  yardTrees,
+  streetWalls
 }: {
   doc: VectorCityDocument;
   terrain: DrawnTerrain;
@@ -65,6 +69,8 @@ export function addFabricSurfaces({
   houses: boolean;
   warnings: string[];
   yardTrees: VectorLandscapeTree[];
+  /** Takes the pieces of the walls of a capital's blocks. */
+  streetWalls: JapaneseModel[];
 }): void {
   if (!doc.fabric) return;
   const withinFrame = (ring: Point[]) =>
@@ -169,6 +175,7 @@ export function addFabricSurfaces({
         floors.set(i, level);
         entrances.push({ id: fabricHouseId(cell.id, i), floor: level.floor, level: entry ?? null });
       }
+    const inMansion = doc.urban?.settings.plotFabric === "jp-capital-town" ? mansionGround(cell) : () => false;
     if (cell.plots && cellHouseCount(cell)) {
       // Yards and plot walls follow the natural relief without cutting the ground mesh, avoiding sawtooth cuts along
       // plot edges; buildings keep level floors and stone plinths (§5.1, §5.7).
@@ -179,9 +186,15 @@ export function addFabricSurfaces({
         plotEnclosure(doc.urban?.settings.plotFabric)
       );
       plotSurfaces.forEach(add);
+      const capital = doc.urban?.settings.plotFabric === "jp-capital-town";
+      if (capital) {
+        const walls = capitalWalls(cell, facilitySites);
+        walls.surfaces.forEach(add);
+        streetWalls.push(...walls.models);
+      }
       // Fruit trees in the yards' back halves, clear of every house and of every facility's whole site (B5).
       const houseRings = Array.from({ length: cellHouseCount(cell) }, (_, i) => cellHouseRing(cell, i)),
-        trees = burgageYardTrees(cell, [...houseRings, ...facilitySites]);
+        trees = (capital ? mansionGardenTrees : burgageYardTrees)(cell, [...houseRings, ...facilitySites]);
       yardTrees.push(...trees);
       if (trees.length) add(treeCrowns(`${cell.id}~trees`, trees));
     }
@@ -255,7 +268,8 @@ export function addFabricSurfaces({
           ring: plainRings[k],
           door: houses.doors![k][0],
           dwellings,
-          partyWalls: !!massing.roof.partyWalls?.length
+          partyWalls: !!massing.roof.partyWalls?.length,
+          mansion: inMansion(plainRings[k])
         })
       );
     if (polygons.length)

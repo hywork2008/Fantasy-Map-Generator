@@ -140,8 +140,10 @@ export function resolveBlockGroundStyle(
       (isRocketry && district.ward === "craftsmen");
     style = paved ? "concrete" : "cobble";
   } else {
-    const paved = (district.ward && CORE_PAVED_WARDS.has(district.ward)) || district.use === "commerce";
-    style = paved ? "cobble" : "packed-earth";
+    const paved = (district.ward && CORE_PAVED_WARDS.has(district.ward)) || district.use === "commerce",
+      // The ground within a capital's blocks is the householders' open yard.
+      capital = doc.urban?.settings.plotFabric === "jp-capital-town";
+    style = paved && !capital ? "cobble" : "packed-earth";
   }
 
   const fallbackColor =

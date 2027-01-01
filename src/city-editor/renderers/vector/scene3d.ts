@@ -14,6 +14,7 @@ import {
   addMonasteryGround,
   addShowCastles,
   addStockade,
+  addStreetWalls,
   addWells
 } from "./scene/landmarkLayers";
 import { addForest, addLandscapeTrees, addOpenFields, addOpenSpaces } from "./scene/landscapeLayers";
@@ -46,6 +47,7 @@ function buildScene(ctx: SceneContext) {
   const setForestQuality = addForest(ctx, laid);
   const fields = addOpenFields(ctx);
   addShores(ctx);
+  addStreetWalls(ctx);
   addWells(ctx);
   addStructures(ctx);
   const roadsDrawn = addRoads(ctx);

@@ -2,6 +2,7 @@ import RBush from "rbush";
 import { opusRearWorksLayout, opusRearWorksPreset } from "@/buildings/medieval/opusRearWorksProfiles";
 import { streetHouseKind } from "@/buildings/medieval/streetHouses";
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
+import { JP_CAPITAL_TOWN_PROFILE } from "@/city-editor/generators/burgage/profiles";
 import { facilityUseOf } from "@/city-editor/generators/facilityUses";
 import {
   convexHull,
@@ -146,7 +147,8 @@ export function placeFacilitiesOnPlots(
   // a walled town's crafts streets were: a row keeps at least one house plot, and a street block a third of its plots,
   // so no facility, nor any group of them, takes a street block whole.
   // Binaire blocks are dense already; dense burgage changes only the strip plots.
-  const dense = plan.plotFabric === "burgage-dense",
+  const capital = plan.plotFabric === "jp-capital-town",
+    dense = plan.plotFabric === "burgage-dense",
     binaireCells = new Set(plots.filter(p => p.kind !== "plot").map(p => p.cellId));
   const rowRoom = (row: Plot[]) => {
     const heads = row.every(p => p.kind === "head"),
@@ -232,11 +234,17 @@ export function placeFacilitiesOnPlots(
       market = !!marketRing && MARKET_TRADES.has(pairedRearTrade(request.asset.bvModel?.id) ?? ""),
       // Dense burgage halves the plots, so a facility may join twice as many; runs are tried fewest plots first, so it
       // never takes more than its building needs.
+      // A capital's mansions give way to temples and shrines alone.
+      granted = (p: Plot) =>
+        !capital ||
+        p.frontage < JP_CAPITAL_TOWN_PROFILE.mansionFrontageMeters ||
+        /:hall:(temple|shrine)/.test(request.id),
       limit = (isLarge(request) ? MAX_PLOTS_LARGE : MAX_PLOTS) * (dense ? 2 : 1);
     const seeds = plots
       .filter(
         p =>
           !used.has(p.i) &&
+          granted(p) &&
           (spilt ? !p.core && !!options?.spill?.(p.centroid) : p.core !== outskirts) &&
           p.kind !== "row"
       )

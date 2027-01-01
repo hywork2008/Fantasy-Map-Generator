@@ -15,7 +15,9 @@ import type { Point } from "@/city-editor/types/geometry";
  * uneven size along its roads, each within its own ditch (§5.1 there). `jp-moated-village` lays one within a rectangular ring of water (§5.2 there). `jp-castle-town` mixes the compounds of a lord's men and small town
  * houses on the same streets (§5.3 there). `jp-road-town` lines one road with strips, a post town (§5.5 there).
  * `jp-temple-town` sets a temple amid small blocks whose crossings are staggered (§5.6), and `jp-enclosed-town` lays rows
- * on all four sides of square blocks with open ground within (§5.7).
+ * on all four sides of square blocks with open ground within (§5.7). `jp-capital-town` lays the chequerboard of a capital
+ * such as Kyoto, its square blocks shared between walled mansions and rows of town houses
+ * (docs/plan/ce-meshless-japanese-capital-town.md).
  *
  * This table is the one list of the plot patterns: the panels, the saved documents' validation and the shared links
  * read it. `region` groups them in the panel; a city keeps its pattern alone, which names its region. A `village` form is
@@ -36,7 +38,8 @@ const PLOT_FABRIC_TRAITS = {
   "jp-castle-town": { region: "japan", form: "town" },
   "jp-strip-town": { region: "japan", form: "town" },
   "jp-temple-town": { region: "japan", form: "town" },
-  "jp-enclosed-town": { region: "japan", form: "town" }
+  "jp-enclosed-town": { region: "japan", form: "town" },
+  "jp-capital-town": { region: "japan", form: "town" }
 } as const satisfies Record<string, { region: "europe" | "japan"; form: "town" | "village" }>;
 export type PlotFabric = keyof typeof PLOT_FABRIC_TRAITS;
 export const PLOT_FABRICS = Object.keys(PLOT_FABRIC_TRAITS) as readonly PlotFabric[];
@@ -77,7 +80,8 @@ export type BurgageProfileId =
   | "jp-strip"
   | "jp-castle"
   | "jp-temple"
-  | "jp-enclosed";
+  | "jp-enclosed"
+  | "jp-capital";
 
 /** Where a block lies: inside the walls plots are shallower (plan §2.3, a game adjustment). */
 export type BurgageSetting = "intramural" | "extramural";

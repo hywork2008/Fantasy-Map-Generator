@@ -8,7 +8,10 @@ import {
 } from "@/city-editor/types/contracts/burgage";
 
 type Range = readonly [number, number];
-type EuropeanBurgageId = Exclude<BurgageProfileId, "jp-strip" | "jp-castle" | "jp-temple" | "jp-enclosed">;
+type EuropeanBurgageId = Exclude<
+  BurgageProfileId,
+  "jp-strip" | "jp-castle" | "jp-temple" | "jp-enclosed" | "jp-capital"
+>;
 
 /**
  * Narrow-and-deep strip plots fronting a street (docs/plan/ce-burgage-plot-fabric.md §2.3). Values are the
@@ -59,6 +62,7 @@ export const BURGAGE_PROFILES: {
   "jp-castle": StripPlotProfile;
   "jp-temple": StripPlotProfile;
   "jp-enclosed": StripPlotProfile;
+  "jp-capital": StripPlotProfile;
 } = {
   "english-burgage": {
     kind: "strip",
@@ -152,8 +156,45 @@ export const BURGAGE_PROFILES: {
     sources: [
       "Kyoto City Archaeological Research Institute, Kenkyu kiyo 8 (Uemura): Hachijo-in-cho, frontages 5.0-11.5 m, depths 20-25 m and about 29 m, late Kamakura to early Muromachi"
     ]
+  },
+  // Its town houses' plots are `jp-enclosed`'s; `JP_CAPITAL_TOWN_PROFILE` divides the rest. The depth is half a block's.
+  "jp-capital": {
+    kind: "strip",
+    id: "jp-capital",
+    frontageMeters: [5, 11.5],
+    undividedFrontageMeters: [10, 20],
+    undividedShare: 0,
+    depthMeters: { intramural: [57, 63], extramural: [57, 63] },
+    crossLane: CROSS_LANE,
+    sources: [
+      "Kyoto City Archaeological Research Institute, leaflets 17 and 319: blocks of 40 jo, streets of 4 jo (about 12 m), each block of 32 henushi"
+    ]
   }
 };
+
+/**
+ * The blocks of a capital such as Kyoto (docs/plan/ce-meshless-japanese-capital-town.md §3): mansions of a whole block,
+ * half, a quarter or an eighth of one, as the ranks of its first plan were granted, beside rows of town houses. The shares
+ * are hypotheses.
+ */
+export const JP_CAPITAL_TOWN_PROFILE = {
+  /** Of the town's land: nearest its centre, and farthest from it. */
+  mansionShare: { near: 0.8, far: 0.45, even: 0.6 },
+  /** Of the blocks that would be mansions on both sides, those of one alone. */
+  wholeBlockShare: 0.25,
+  /** How many mansions half a block holds, each for draws below the bound: 20, 45 and 35 % of them. */
+  division: [
+    [1, 0.2],
+    [2, 0.65],
+    [4, 1]
+  ],
+  /** A block less deep than this is not split into two rows. */
+  leastSplitMeters: 80,
+  /** No mansion is narrower. */
+  leastFrontageMeters: 24,
+  /** A plot this wide on the street is a mansion's: a town house's is 11.5 m at most, and little more when stretched. */
+  mansionFrontageMeters: 18
+} as const;
 
 /**
  * The plots of a castle town (docs/plan/ce-meshless-japanese-plot-patterns.md §3.2), after Ichijodani: compounds of
@@ -313,7 +354,8 @@ export const BURGAGE_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "jp-strip": 3,
   "jp-castle": 1,
   "jp-temple": 1.3,
-  "jp-enclosed": 2.6
+  "jp-enclosed": 2.6,
+  "jp-capital": 4.2
 };
 
 /** Land a facility's site takes on these plots: the whole plots under it, yards with them, and the plots beside it
@@ -326,7 +368,8 @@ export const BURGAGE_FACILITY_LAND_FACTOR: Record<BurgageProfileId, number> = {
   "jp-strip": 4.5,
   "jp-castle": 1.6,
   "jp-temple": 2,
-  "jp-enclosed": 3
+  "jp-enclosed": 3,
+  "jp-capital": 4.2
 };
 
 /** The same for dense burgage (plan §8.7): yards built over inside the wall, so a dwelling takes about as much land as
@@ -347,7 +390,8 @@ export const JAPANESE_TOWN_PROFILE: Readonly<Record<JapaneseTownFabric, BurgageP
   "jp-strip-town": "jp-strip",
   "jp-castle-town": "jp-castle",
   "jp-temple-town": "jp-temple",
-  "jp-enclosed-town": "jp-enclosed"
+  "jp-enclosed-town": "jp-enclosed",
+  "jp-capital-town": "jp-capital"
 };
 
 /** The land factor of generation settings for houses or facilities: 1 for compact lots. */

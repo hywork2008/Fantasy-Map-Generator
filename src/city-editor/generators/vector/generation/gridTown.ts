@@ -32,6 +32,8 @@ export interface GridSpec {
   along: number;
   frontStreet: number;
   crossStreet: number;
+  /** The street through the centre along the main road, where it is wider than the rest. */
+  avenue?: number;
   /** Cross streets are set off from the next column's by about this much, so that no sight runs through the town. */
   stagger?: number;
 }
@@ -46,6 +48,11 @@ const STRIP_GRID: GridSpec = {
 export const TEMPLE_TOWN_GRID: GridSpec = { across: 45.5, along: 75, frontStreet: 4.5, crossStreet: 3.6, stagger: 3.5 };
 /** Kyoto: square blocks of one cho, about 120 m, its medieval streets built in from their first 12 m (a hypothesis). */
 export const ENCLOSED_TOWN_GRID: GridSpec = { across: 120, along: 120, frontStreet: 6.5, crossStreet: 6.5 };
+/**
+ * Kyoto as it was first laid out: blocks of one cho (40 jo, about 120 m) between the middles of their walls and streets
+ * of 4 jo (12 m) or 8 jo (24 m), again between the walls. The walls stand `CAPITAL_VERGE_METERS` within the blocks.
+ */
+export const CAPITAL_TOWN_GRID: GridSpec = { across: 123, along: 123, frontStreet: 9, crossStreet: 9, avenue: 21 };
 /** A block keeps this far off water and reserved ground: its street and a verge. */
 const CLEARANCE_METERS = 6;
 /** A block's outer street and its verge stay on the map. */
@@ -307,7 +314,7 @@ export function planGridTown(
         ? [corner(fixed, ends[0]), corner(fixed, ends[1])]
         : [corner(ends[0], fixed, column), corner(ends[1], fixed, column)]
     );
-    widths.push(along ? spec.frontStreet : spec.crossStreet);
+    widths.push(along ? (fixed === 0 && spec.avenue) || spec.frontStreet : spec.crossStreet);
   }
   // The main road lies along the grid: where it runs in a street's place, no street is laid over it.
   for (const road of roads)

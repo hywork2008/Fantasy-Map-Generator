@@ -11,6 +11,7 @@ import { streetHouseSideNeighbours } from "../streetHouseSides";
 import { surfaceTiles } from "../surfaceTiles";
 import { projectTerrainGeometry } from "../terrainGeometry";
 import { villageWorkshop3d } from "../villageHouses";
+import { drawsStreetWalls, STREET_WALL_ROLES } from "./japaneseLayers";
 import { placeBuildingModel, type SideNeighbours } from "./placedModels";
 import { createSceneBuildings, type SceneBuildings } from "./sceneBuildings";
 import { groundOffsetUnits, RELIEF_LIFT_METERS, type SceneContext } from "./sceneContext";
@@ -42,6 +43,7 @@ function isDrawnElsewhere(ctx: SceneContext, surface: VectorRenderSurface): bool
   if (isReplacedByModel(ctx, surface)) return true;
   if (surface.pieceRole === "pier" && data.piers?.some(p => p.id === surface.id) && !data.terrain) return true;
   if (surface.pieceRole === "landscape-tree" || (surface.pieceRole === "bv-well" && data.wells?.length)) return true;
+  if (surface.pieceRole && STREET_WALL_ROLES.has(surface.pieceRole) && drawsStreetWalls(data)) return true;
   if (surface.kind === "wall" && surface.pieceRole === "water-gate-2d") return true;
   if ((surface.kind === "wall" || surface.kind === "bridge") && massed.has(surface.id)) return true;
   // A show castle is a model of its own.

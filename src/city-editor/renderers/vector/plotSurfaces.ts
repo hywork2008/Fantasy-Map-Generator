@@ -36,8 +36,8 @@ export function burgagePlotSurfaces(
   /** Facility sites: a facility's model brings its own yard and walls, so no plot wall runs through or along it. */
   facilitySites: Point[][] = [],
   /** What bounds the plots: walls, the ditches of Japanese homesteads, hedges, or the earth walls of a
-   * castle town's compounds, whose small plots have none. */
-  enclosure: "wall" | "ditch" | "hedge" | "earthwork" = "wall"
+   * castle town's compounds, whose small plots have none. `none`: the caller lays them. */
+  enclosure: "wall" | "ditch" | "hedge" | "earthwork" | "none" = "wall"
 ): VectorRenderSurface[] {
   const plots = cell.plots;
   if (!plots) return [];
@@ -88,6 +88,7 @@ export function burgagePlotSurfaces(
     heightMeters: 0,
     elevationMeters: 0.02
   });
+  if (enclosure === "none") return out;
   // Each edge once: the sides plots share, their backs, and the corners' sides; never a plot's front.
   const fronts = all
     .map((_, i) => unpackPoints(plots.fronts, cell.origin, i * 2, i * 2 + 2))

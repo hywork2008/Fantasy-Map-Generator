@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
 import {
   createJapaneseTownModels,
   type JapaneseTownModels,
@@ -41,6 +42,27 @@ export function addJapaneseWells(ctx: SceneContext, wells: NonNullable<VectorRen
         shade: 1
       })),
       { kind: "feature", featureKind: "well", representation: "japanese-well" }
+    );
+    return layer;
+  });
+}
+
+/** The plans of a capital's walls, fences and gates, which their models stand for (`capitalWalls`). */
+export const STREET_WALL_ROLES: ReadonlySet<string> = new Set(["street-wall", "street-gate", "plot-fence"]);
+export const drawsStreetWalls = (data: VectorRenderData): boolean =>
+  !!data.streetWalls?.length && fortificationPartsAvailable();
+
+/** The walls, fences and gates of a capital's blocks. */
+export function addJapaneseWalls(ctx: SceneContext, walls: NonNullable<VectorRenderData["streetWalls"]>): void {
+  ctx.layer("japanese-walls", [walls, ctx.urbanLod], () => {
+    const { resolve: _, ...layer } = townModels(
+      ctx,
+      walls.map(({ model, elevationMeters }, i) => ({
+        ...model,
+        id: `street-wall:${i}`,
+        elevation: elevationMeters - ctx.datum
+      })),
+      { kind: "feature", featureKind: "burgage", representation: "japanese-street-wall" }
     );
     return layer;
   });

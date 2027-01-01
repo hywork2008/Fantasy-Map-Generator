@@ -9,6 +9,7 @@ import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
 import { makeRng } from "@/city-editor/generators/prng";
 import type { BlockBoundary } from "@/city-editor/generators/streetBlockGeometry";
 import { compoundBuildings } from "@/city-editor/generators/vector/generation/homestead";
+import { MANSION_CLEARANCE_METERS, mansionBuildings } from "@/city-editor/generators/vector/generation/mansion";
 import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import type {
   BurgageCellPlan,
@@ -18,10 +19,11 @@ import type {
 } from "@/city-editor/types/contracts/burgage";
 import type { Point } from "@/city-editor/types/geometry";
 import { planBinaireCell } from "./binaireCell";
+import { blockDraw, planCapitalTownCell } from "./capitalTownCell";
 import { type CastleTownCell, planCastleTownCell } from "./castleTownCell";
 import { planEnclosedTownCell } from "./enclosedTownCell";
 import { clipToBox } from "./frame";
-import { BURGAGE_PROFILES, JP_CASTLE_TOWN_PROFILE } from "./profiles";
+import { BURGAGE_PROFILES, JP_CAPITAL_TOWN_PROFILE, JP_CASTLE_TOWN_PROFILE } from "./profiles";
 import { planBurgageCell } from "./stripCell";
 
 /** What a CE street plan needs to lay burgage plots (docs/plan/ce-burgage-plot-fabric.md §5): plain data, so it
@@ -34,9 +36,9 @@ export interface BurgagePlanContext {
   shallow?: boolean;
   /** Dense burgage (plan §8.7): inside the wall the plots are halved and their yards built over as the town needs. */
   dense?: boolean;
-  /** A castle town's castle: its men's compounds lie thickest by it. `reachMeters`: to the town's farthest land. */
+  /** A castle town's castle, or the middle of a capital: its men's compounds lie thickest by it. `reachMeters`: to the town's farthest land. */
   castle?: { at: Point; reachMeters: number };
-  /** A castle town short of land gives the compounds this share of what they would hold. */
+  /** A castle town or a capital short of land gives the compounds this share of what they would hold. */
   compoundScale?: number;
 }
 
@@ -70,7 +72,7 @@ export interface BurgagePerimeterCell {
   houses: Point[][];
   /** Rear houses of deep strip plots, behind a yard (plan §5.4, B5). */
   rearHouses: Point[][];
-  /** Buildings of a castle town's compounds: the main house of each, then its outbuildings. */
+  /** Buildings of a castle town's or a capital's compounds: the main house of each, then its outbuildings. */
   compounds?: { id: string; buildings: Point[][] }[];
 }
 
@@ -131,12 +133,21 @@ export function burgagePerimeterCell(
       });
       if (!fronts.length) return [{ profile: burgage.profile, plots: [], lanes: [], open: [block] } as BurgageCellPlan];
       const pieceSeed = `${cellSeed}:${k}`;
-      if (burgage.profile === "jp-castle") {
-        const laid = planCastleTownCell(block, {
-          seed: pieceSeed,
-          fronts,
-          compoundShare: compoundShare(burgage, polygonCentroid(ring))
-        });
+      if (burgage.profile === "jp-castle" || burgage.profile === "jp-capital") {
+        const castleTown = burgage.profile === "jp-castle",
+          share = compoundShare(
+            burgage,
+            polygonCentroid(ring),
+            castleTown ? JP_CASTLE_TOWN_PROFILE.compoundShare : JP_CAPITAL_TOWN_PROFILE.mansionShare
+          ),
+          laid = castleTown
+            ? planCastleTownCell(block, { seed: pieceSeed, fronts, compoundShare: share })
+            : planCapitalTownCell(block, {
+                seed: pieceSeed,
+                fronts,
+                mansionShare: share,
+                draw: blockDraw(block, polygonCentroid(ring), burgage.castle?.at ?? [0, 0], seed)
+              });
         castleCells.push(laid);
         return [{ profile: burgage.profile, plots: laid.plots, lanes: laid.lanes, open: laid.open }];
       }
@@ -170,10 +181,11 @@ export function burgagePerimeterCell(
   for (const lane of plans.flatMap(p => p.lanes))
     if (lane.kind === "venelle") result.drains.push({ points: lane.points, widthMeters: lane.widthMeters });
     else result.lanes.push({ points: reachRing(lane.points, ring), widthMeters: lane.widthMeters });
-  const rng = makeRng(`${cellSeed}:burgage-houses-v1`);
+  const rng = makeRng(`${cellSeed}:burgage-houses-v1`),
+    compounds = new Set(castle.flatMap(c => c.compounds.map(p => p.id)));
   for (const plot of plans.flatMap(p => p.plots)) {
     result.plots.push({ ring: plot.ring, front: plot.front, kind: plot.kind });
-    if (burgage.profile === "jp-castle") continue;
+    if (burgage.profile === "jp-castle" || compounds.has(plot.id)) continue;
     if (plot.kind !== "plot") {
       result.houses.push(plot.ring);
       continue;
@@ -197,8 +209,14 @@ export function burgagePerimeterCell(
     result.compounds = castle.flatMap(c =>
       c.compounds.flatMap(plot => {
         // A compound cut by a slanting side keeps the buildings that stand clear of it.
-        const [main, ...rest] = compoundBuildings(plot, seed).map(b => b.polygon),
-          within = (house: Point[]) => house.every(p => pointInPolygon(p, plot.ring));
+        const [main, ...rest] = (burgage.profile === "jp-capital" ? mansionBuildings : compoundBuildings)(
+            plot,
+            seed
+          ).map(b => b.polygon),
+          edge = [...plot.ring, plot.ring[0]],
+          clearance = burgage.profile === "jp-capital" ? MANSION_CLEARANCE_METERS : 0,
+          within = (house: Point[]) =>
+            house.every(p => pointInPolygon(p, plot.ring) && nearestOnPolyline(p, edge).dist >= clearance);
         return within(main) ? [{ id: plot.id, buildings: [main, ...rest.filter(within)] }] : [];
       })
     );
@@ -207,9 +225,12 @@ export function burgagePerimeterCell(
   return result;
 }
 
-/** The share of a castle town block's land its lord's men hold: most by the castle, least at the far end of town. */
-function compoundShare({ castle, compoundScale = 1 }: BurgagePlanContext, at: Point): number {
-  const { near, far, even } = JP_CASTLE_TOWN_PROFILE.compoundShare;
+/** The share of a block's land its lord's men hold: most by the castle, least at the far end of town. */
+function compoundShare(
+  { castle, compoundScale = 1 }: BurgagePlanContext,
+  at: Point,
+  { near, far, even }: { near: number; far: number; even: number }
+): number {
   if (!castle) return even * compoundScale;
   const away = Math.min(1, Math.hypot(at[0] - castle.at[0], at[1] - castle.at[1]) / castle.reachMeters);
   return (near + (far - near) * away) * compoundScale;

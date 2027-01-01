@@ -1569,6 +1569,320 @@
       "sha256": "e5c151ca828b4c050da10802ca5160bb7e31eaa0891a09cbd8bc46e70fced297"
     },
     {
+      "id": "jp.mansion-gate.muna",
+      "file": "jp.mansion-gate.muna.glb",
+      "kind": "mansion-gate",
+      "size": [
+        3.6,
+        3.8,
+        1.6
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 428,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-gate.muna.lod0.hiwada",
+              "triangles": 116
+            },
+            "ishigaki": {
+              "node": "jp.mansion-gate.muna.lod0.ishigaki",
+              "triangles": 20
+            },
+            "itakabe": {
+              "node": "jp.mansion-gate.muna.lod0.itakabe",
+              "triangles": 64
+            },
+            "timber": {
+              "node": "jp.mansion-gate.muna.lod0.timber",
+              "triangles": 228
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 248,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-gate.muna.lod1.hiwada",
+              "triangles": 64
+            },
+            "ishigaki": {
+              "node": "jp.mansion-gate.muna.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.mansion-gate.muna.lod1.itakabe",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "jp.mansion-gate.muna.lod1.timber",
+              "triangles": 124
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 88,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-gate.muna.lod2.hiwada",
+              "triangles": 16
+            },
+            "ishigaki": {
+              "node": "jp.mansion-gate.muna.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.mansion-gate.muna.lod2.itakabe",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.mansion-gate.muna.lod2.timber",
+              "triangles": 36
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -2.12,
+          -1,
+          -1.2
+        ],
+        "max": [
+          2.12,
+          4,
+          1.2
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 49780,
+      "sha256": "35561c5a387c3f974438a7daff8d1d2b9c3fdff4dc401f252852e4579661d64e"
+    },
+    {
+      "id": "jp.mansion-gate.yakui",
+      "file": "jp.mansion-gate.yakui.glb",
+      "kind": "mansion-gate",
+      "size": [
+        5.5,
+        5.1,
+        3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 788,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.mansion-gate.yakui.lod0.ishigaki",
+              "triangles": 44
+            },
+            "itakabe": {
+              "node": "jp.mansion-gate.yakui.lod0.itakabe",
+              "triangles": 40
+            },
+            "kawara": {
+              "node": "jp.mansion-gate.yakui.lod0.kawara",
+              "triangles": 184
+            },
+            "shikkui": {
+              "node": "jp.mansion-gate.yakui.lod0.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.mansion-gate.yakui.lod0.timber",
+              "triangles": 496
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 316,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.mansion-gate.yakui.lod1.ishigaki",
+              "triangles": 20
+            },
+            "itakabe": {
+              "node": "jp.mansion-gate.yakui.lod1.itakabe",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.mansion-gate.yakui.lod1.kawara",
+              "triangles": 88
+            },
+            "shikkui": {
+              "node": "jp.mansion-gate.yakui.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.mansion-gate.yakui.lod1.timber",
+              "triangles": 160
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 88,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.mansion-gate.yakui.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.mansion-gate.yakui.lod2.kawara",
+              "triangles": 16
+            },
+            "shikkui": {
+              "node": "jp.mansion-gate.yakui.lod2.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.mansion-gate.yakui.lod2.timber",
+              "triangles": 36
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.02,
+          -1,
+          -2.4
+        ],
+        "max": [
+          3.02,
+          5.26,
+          2
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 69816,
+      "sha256": "1b13da450904c08b815eb494274963e1d25178f61b3ee5de8961bcbc20207df2"
+    },
+    {
+      "id": "jp.mansion-hall",
+      "file": "jp.mansion-hall.glb",
+      "kind": "mansion-hall",
+      "size": [
+        17,
+        10.2,
+        11
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 12690,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-hall.lod0.hiwada",
+              "triangles": 1198
+            },
+            "ishigaki": {
+              "node": "jp.mansion-hall.lod0.ishigaki",
+              "triangles": 304
+            },
+            "itakabe": {
+              "node": "jp.mansion-hall.lod0.itakabe",
+              "triangles": 800
+            },
+            "shikkui": {
+              "node": "jp.mansion-hall.lod0.shikkui",
+              "triangles": 200
+            },
+            "timber": {
+              "node": "jp.mansion-hall.lod0.timber",
+              "triangles": 9532
+            },
+            "tsuchikabe": {
+              "node": "jp.mansion-hall.lod0.tsuchikabe",
+              "triangles": 656
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 3196,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-hall.lod1.hiwada",
+              "triangles": 286
+            },
+            "ishigaki": {
+              "node": "jp.mansion-hall.lod1.ishigaki",
+              "triangles": 76
+            },
+            "itakabe": {
+              "node": "jp.mansion-hall.lod1.itakabe",
+              "triangles": 512
+            },
+            "shikkui": {
+              "node": "jp.mansion-hall.lod1.shikkui",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.mansion-hall.lod1.timber",
+              "triangles": 2126
+            },
+            "tsuchikabe": {
+              "node": "jp.mansion-hall.lod1.tsuchikabe",
+              "triangles": 76
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 660,
+          "meshes": {
+            "hiwada": {
+              "node": "jp.mansion-hall.lod2.hiwada",
+              "triangles": 40
+            },
+            "ishigaki": {
+              "node": "jp.mansion-hall.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itakabe": {
+              "node": "jp.mansion-hall.lod2.itakabe",
+              "triangles": 344
+            },
+            "shikkui": {
+              "node": "jp.mansion-hall.lod2.shikkui",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.mansion-hall.lod2.timber",
+              "triangles": 132
+            },
+            "tsuchikabe": {
+              "node": "jp.mansion-hall.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -10.585,
+          -0.8,
+          -7.558
+        ],
+        "max": [
+          10.585,
+          10.07,
+          8.2
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 603772,
+      "sha256": "6bd862bc7f14d6c91cbdc324244ff71b3a4de779857d023ef654b647f4dc58cb"
+    },
+    {
       "id": "jp.meeting-hall",
       "file": "jp.meeting-hall.glb",
       "kind": "meeting-hall",
@@ -1697,6 +2011,158 @@
       "seed": 1,
       "bytes": 239424,
       "sha256": "8589b2454f5fd51dda1949fd92776fbaf5992ec36c6f9ac921467007695376de"
+    },
+    {
+      "id": "jp.plot-fence.boards",
+      "file": "jp.plot-fence.boards.glb",
+      "kind": "plot-fence",
+      "size": [
+        6,
+        1.86,
+        0.22
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 392,
+          "meshes": {
+            "timber": {
+              "node": "jp.plot-fence.boards.lod0.timber",
+              "triangles": 392
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 152,
+          "meshes": {
+            "itakabe": {
+              "node": "jp.plot-fence.boards.lod1.itakabe",
+              "triangles": 48
+            },
+            "timber": {
+              "node": "jp.plot-fence.boards.lod1.timber",
+              "triangles": 104
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 12,
+          "meshes": {
+            "timber": {
+              "node": "jp.plot-fence.boards.lod2.timber",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3.06,
+          -0.8,
+          -0.11
+        ],
+        "max": [
+          3,
+          1.86,
+          0.11
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 29540,
+      "sha256": "1022da57597fec2813dab698b06be480d533c4b39da0967a32131314975065b6"
+    },
+    {
+      "id": "jp.plot-fence.earth",
+      "file": "jp.plot-fence.earth.glb",
+      "kind": "plot-fence",
+      "size": [
+        6,
+        2,
+        0.84
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 308,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.plot-fence.earth.lod0.ishigaki",
+              "triangles": 36
+            },
+            "itabuki": {
+              "node": "jp.plot-fence.earth.lod0.itabuki",
+              "triangles": 112
+            },
+            "timber": {
+              "node": "jp.plot-fence.earth.lod0.timber",
+              "triangles": 124
+            },
+            "tsuchikabe": {
+              "node": "jp.plot-fence.earth.lod0.tsuchikabe",
+              "triangles": 36
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 140,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.plot-fence.earth.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.plot-fence.earth.lod1.itabuki",
+              "triangles": 40
+            },
+            "timber": {
+              "node": "jp.plot-fence.earth.lod1.timber",
+              "triangles": 76
+            },
+            "tsuchikabe": {
+              "node": "jp.plot-fence.earth.lod1.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 28,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.plot-fence.earth.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.plot-fence.earth.lod2.itabuki",
+              "triangles": 4
+            },
+            "tsuchikabe": {
+              "node": "jp.plot-fence.earth.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3,
+          -1,
+          -0.42
+        ],
+        "max": [
+          3,
+          2,
+          0.42
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 30564,
+      "sha256": "3c85c4b8c3d6c00a297569afc67504a07fba3aaf8542ed67c3bc839aaf1f1b70"
     },
     {
       "id": "jp.precinct-wall",
@@ -4802,6 +5268,562 @@
       "seed": 1,
       "bytes": 135096,
       "sha256": "0bb9079ce498cbf371f026edbd78b26eef45a985210e9900372f3320bbf8b211"
+    },
+    {
+      "id": "jp.street-wall-corner.earth",
+      "file": "jp.street-wall-corner.earth.glb",
+      "kind": "street-wall-corner",
+      "size": [
+        3,
+        3.15,
+        3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 304,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.earth.lod0.ishigaki",
+              "triangles": 48
+            },
+            "itabuki": {
+              "node": "jp.street-wall-corner.earth.lod0.itabuki",
+              "triangles": 80
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.earth.lod0.timber",
+              "triangles": 120
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.earth.lod0.tsuchikabe",
+              "triangles": 56
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 192,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.earth.lod1.ishigaki",
+              "triangles": 24
+            },
+            "itabuki": {
+              "node": "jp.street-wall-corner.earth.lod1.itabuki",
+              "triangles": 56
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.earth.lod1.timber",
+              "triangles": 88
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.earth.lod1.tsuchikabe",
+              "triangles": 24
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 72,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.earth.lod2.ishigaki",
+              "triangles": 24
+            },
+            "itabuki": {
+              "node": "jp.street-wall-corner.earth.lod2.itabuki",
+              "triangles": 24
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.earth.lod2.tsuchikabe",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.5,
+          -1.3,
+          -1.5
+        ],
+        "max": [
+          0.82,
+          3.15,
+          0.82
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 41560,
+      "sha256": "299362fa82fa3aefe3354156d789b6a6c44436cf4cb384d53caf6db0fea78176"
+    },
+    {
+      "id": "jp.street-wall-corner.lined",
+      "file": "jp.street-wall-corner.lined.glb",
+      "kind": "street-wall-corner",
+      "size": [
+        3,
+        3.83,
+        3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 586,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.lined.lod0.ishigaki",
+              "triangles": 48
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.lined.lod0.kawara",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.street-wall-corner.lined.lod0.shikkui",
+              "triangles": 240
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.lined.lod0.timber",
+              "triangles": 102
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.lined.lod0.tsuchikabe",
+              "triangles": 76
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 432,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.lined.lod1.ishigaki",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.lined.lod1.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "jp.street-wall-corner.lined.lod1.shikkui",
+              "triangles": 240
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.lined.lod1.timber",
+              "triangles": 64
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.lined.lod1.tsuchikabe",
+              "triangles": 24
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 72,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.lined.lod2.ishigaki",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.lined.lod2.kawara",
+              "triangles": 24
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall-corner.lined.lod2.tsuchikabe",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.5,
+          -1.3,
+          -1.5
+        ],
+        "max": [
+          1,
+          3.83,
+          1
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 58424,
+      "sha256": "735f133f29343899e3c1fdeadeba39382bd572ef781d90231024c9fbcb0aa21c"
+    },
+    {
+      "id": "jp.street-wall-corner.white",
+      "file": "jp.street-wall-corner.white.glb",
+      "kind": "street-wall-corner",
+      "size": [
+        3,
+        3.5,
+        3
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 330,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.white.lod0.ishigaki",
+              "triangles": 48
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.white.lod0.kawara",
+              "triangles": 120
+            },
+            "shikkui": {
+              "node": "jp.street-wall-corner.white.lod0.shikkui",
+              "triangles": 66
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.white.lod0.timber",
+              "triangles": 96
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 192,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.white.lod1.ishigaki",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.white.lod1.kawara",
+              "triangles": 80
+            },
+            "shikkui": {
+              "node": "jp.street-wall-corner.white.lod1.shikkui",
+              "triangles": 24
+            },
+            "timber": {
+              "node": "jp.street-wall-corner.white.lod1.timber",
+              "triangles": 64
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 72,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall-corner.white.lod2.ishigaki",
+              "triangles": 24
+            },
+            "kawara": {
+              "node": "jp.street-wall-corner.white.lod2.kawara",
+              "triangles": 24
+            },
+            "shikkui": {
+              "node": "jp.street-wall-corner.white.lod2.shikkui",
+              "triangles": 24
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -1.5,
+          -1.3,
+          -1.5
+        ],
+        "max": [
+          0.9,
+          3.51,
+          0.9
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 42620,
+      "sha256": "add6ef5a43270504e354ea11e302052198bcd30f85c4efd3796d4d281711a74d"
+    },
+    {
+      "id": "jp.street-wall.earth",
+      "file": "jp.street-wall.earth.glb",
+      "kind": "street-wall",
+      "size": [
+        6,
+        3.15,
+        1.64
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 278,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.earth.lod0.ishigaki",
+              "triangles": 36
+            },
+            "itabuki": {
+              "node": "jp.street-wall.earth.lod0.itabuki",
+              "triangles": 40
+            },
+            "timber": {
+              "node": "jp.street-wall.earth.lod0.timber",
+              "triangles": 146
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.earth.lod0.tsuchikabe",
+              "triangles": 56
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 152,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.earth.lod1.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.street-wall.earth.lod1.itabuki",
+              "triangles": 28
+            },
+            "timber": {
+              "node": "jp.street-wall.earth.lod1.timber",
+              "triangles": 92
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.earth.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 36,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.earth.lod2.ishigaki",
+              "triangles": 12
+            },
+            "itabuki": {
+              "node": "jp.street-wall.earth.lod2.itabuki",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.earth.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3,
+          -1.3,
+          -0.82
+        ],
+        "max": [
+          3,
+          3.15,
+          0.82
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 36644,
+      "sha256": "68b44b44c79d9993b8938a6b1a4785d0ba8c0ad5a869540879899f3fd53ce13f"
+    },
+    {
+      "id": "jp.street-wall.lined",
+      "file": "jp.street-wall.lined.glb",
+      "kind": "street-wall",
+      "size": [
+        6,
+        3.83,
+        2
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 406,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.lined.lod0.ishigaki",
+              "triangles": 36
+            },
+            "kawara": {
+              "node": "jp.street-wall.lined.lod0.kawara",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.street-wall.lined.lod0.shikkui",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.street-wall.lined.lod0.timber",
+              "triangles": 134
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.lined.lod0.tsuchikabe",
+              "triangles": 56
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 272,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.lined.lod1.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.street-wall.lined.lod1.kawara",
+              "triangles": 40
+            },
+            "shikkui": {
+              "node": "jp.street-wall.lined.lod1.shikkui",
+              "triangles": 120
+            },
+            "timber": {
+              "node": "jp.street-wall.lined.lod1.timber",
+              "triangles": 80
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.lined.lod1.tsuchikabe",
+              "triangles": 20
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 36,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.lined.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.street-wall.lined.lod2.kawara",
+              "triangles": 12
+            },
+            "tsuchikabe": {
+              "node": "jp.street-wall.lined.lod2.tsuchikabe",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3,
+          -1.3,
+          -1
+        ],
+        "max": [
+          3,
+          3.83,
+          1
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 44892,
+      "sha256": "0db1969de10d20b93989316d063f2156819c57c3438da1de7b4a0d82f0f5f8e5"
+    },
+    {
+      "id": "jp.street-wall.white",
+      "file": "jp.street-wall.white.glb",
+      "kind": "street-wall",
+      "size": [
+        6,
+        3.5,
+        1.8
+      ],
+      "lods": [
+        {
+          "name": "lod0",
+          "triangles": 286,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.white.lod0.ishigaki",
+              "triangles": 36
+            },
+            "kawara": {
+              "node": "jp.street-wall.white.lod0.kawara",
+              "triangles": 60
+            },
+            "shikkui": {
+              "node": "jp.street-wall.white.lod0.shikkui",
+              "triangles": 56
+            },
+            "timber": {
+              "node": "jp.street-wall.white.lod0.timber",
+              "triangles": 134
+            }
+          }
+        },
+        {
+          "name": "lod1",
+          "triangles": 152,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.white.lod1.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.street-wall.white.lod1.kawara",
+              "triangles": 40
+            },
+            "shikkui": {
+              "node": "jp.street-wall.white.lod1.shikkui",
+              "triangles": 20
+            },
+            "timber": {
+              "node": "jp.street-wall.white.lod1.timber",
+              "triangles": 80
+            }
+          }
+        },
+        {
+          "name": "lod2",
+          "triangles": 36,
+          "meshes": {
+            "ishigaki": {
+              "node": "jp.street-wall.white.lod2.ishigaki",
+              "triangles": 12
+            },
+            "kawara": {
+              "node": "jp.street-wall.white.lod2.kawara",
+              "triangles": 12
+            },
+            "shikkui": {
+              "node": "jp.street-wall.white.lod2.shikkui",
+              "triangles": 12
+            }
+          }
+        }
+      ],
+      "bounds": {
+        "min": [
+          -3,
+          -1.3,
+          -0.9
+        ],
+        "max": [
+          3,
+          3.51,
+          0.9
+        ]
+      },
+      "blender": "5.3.1",
+      "seed": 1,
+      "bytes": 36864,
+      "sha256": "40668d638e40ffb130b2831668e4b999e2dbfdc0cb662adf027490ffeef1798b"
     },
     {
       "id": "jp.tannery",

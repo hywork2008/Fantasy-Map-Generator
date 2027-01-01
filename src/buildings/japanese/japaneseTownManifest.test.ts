@@ -34,7 +34,7 @@ describe("Japanese town manifest", () => {
 
   it("gives every part known materials, LODs within budget and a plan its walls keep to", () => {
     for (const part of parts) {
-      const budgets = /temple$|^manor$/.test(part.kind)
+      const budgets = /temple$|^manor$|^mansion-hall$/.test(part.kind)
         ? JAPANESE_HALL_TRIANGLE_BUDGETS
         : JAPANESE_TOWN_TRIANGLE_BUDGETS;
       part.lods.forEach((lod, i) => {

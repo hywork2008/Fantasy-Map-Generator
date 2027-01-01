@@ -400,7 +400,8 @@
           "jp-strip-town": "Strip-plot castle town, up to 15,000 people (grid of oblong blocks, unwalled)",
           "jp-road-town": "Post town, up to 1,000 people (strips on both sides of one road)",
           "jp-temple-town": "Temple town, up to 10,000 people (temple amid small blocks, staggered crossings)",
-          "jp-enclosed-town": "Enclosed town, up to 15,000 people (houses on all four sides, open ground within)"
+          "jp-enclosed-town": "Enclosed town, up to 15,000 people (houses on all four sides, open ground within)",
+          "jp-capital-town": "Chequerboard capital, up to 15,000 people (square blocks of mansions behind long earthen walls, and town houses)"
         },
         "compactBlockScale": "Block edge multiplier (medium blocks, 1.1–2.2)",
         "develop": "Preview lanes, facilities and housing",

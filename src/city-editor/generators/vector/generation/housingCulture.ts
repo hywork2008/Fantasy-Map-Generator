@@ -155,7 +155,7 @@ export const vectorFacilityCulture = (
   const { plotFabric } = settings as { plotFabric?: PlotFabric };
   return plotFabric === "jp-road-town"
     ? "japanese-road"
-    : plotFabric === "jp-temple-town" || plotFabric === "jp-enclosed-town"
+    : plotFabric === "jp-temple-town" || plotFabric === "jp-enclosed-town" || plotFabric === "jp-capital-town"
       ? "japanese-shallow"
       : "japanese";
 };

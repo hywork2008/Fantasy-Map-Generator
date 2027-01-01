@@ -4,6 +4,7 @@ shops of the trades."""
 
 from functools import partial
 
+import enclosures
 import fields
 import halls
 import houses as h
@@ -99,6 +100,16 @@ add("belfry", "belfry", (4.3, 6.1, 4.3), halls.belfry)
 add("precinct-wall", "precinct-wall", (2, 2.3, 1.3), halls.precinct_wall)
 add("shrine-fence", "shrine-fence", (2, 1.3, 0.2), halls.shrine_fence)
 add("well", "well", (2.7, 3.1, 2.5), halls.well)
+
+# The walls of a capital's blocks (enclosures.py), in runs of 6 m, and their gates.
+for style, top, thick in (("earth", 3.15, 1.64), ("white", 3.5, 1.8), ("lined", 3.83, 2.0)):
+    add(f"street-wall.{style}", "street-wall", (enclosures.RUN, top, thick), partial(enclosures.tsuiji, style=style))
+    add(f"street-wall-corner.{style}", "street-wall-corner", (2 * enclosures.ARM, top, 2 * enclosures.ARM), partial(enclosures.tsuiji, style=style, corner=True))
+add("plot-fence.earth", "plot-fence", (enclosures.RUN, 2, 0.84), enclosures.earth_fence)
+add("plot-fence.boards", "plot-fence", (enclosures.RUN, 1.86, 0.22), enclosures.board_fence)
+add("mansion-gate.yakui", "mansion-gate", (5.5, 5.1, 3), enclosures.physician_gate)
+add("mansion-gate.muna", "mansion-gate", (3.6, 3.8, 1.6), enclosures.ridge_gate)
+add("mansion-hall", "mansion-hall", (17, 10.2, 11), partial(h.mansion_hall, width=17, depth=11, seed=44))
 
 # What stands in the fields.
 add("rice-rack", "rice-rack", (5, 1.42, 0.7), fields.rice_rack)

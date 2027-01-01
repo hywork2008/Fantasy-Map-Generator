@@ -17,7 +17,7 @@ import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/
 import type { VectorBlock } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 import { seedVectorCivicCentre, vectorBurial } from "./civic";
-import { ENCLOSED_TOWN_GRID, planGridTown, TEMPLE_TOWN_GRID } from "./gridTown";
+import { CAPITAL_TOWN_GRID, ENCLOSED_TOWN_GRID, planGridTown, TEMPLE_TOWN_GRID } from "./gridTown";
 import { raiseHeadTemple } from "./headTemple";
 import { siteDisk } from "./input";
 import { joinedLand } from "./joinedLand";
@@ -96,6 +96,8 @@ function dropRoads(doc: VectorCityDocument, roads: readonly VectorPath[]): void 
   rebuildRoadGraph(doc);
 }
 
+/** Land a capital takes besides: in one of a few blocks, a mansion or two more than usual would crowd out its people. */
+const CAPITAL_SPARE_LAND_M2 = 15000;
 /** Land a castle town within a bank and moat takes, of an open one's. */
 const RINGED_LAND = 1.2;
 /** A block a hair wider: blocks set off from their neighbours meet along part of a side, where rounding would leave
@@ -181,7 +183,9 @@ export function layIrregularTown(
           ? { grid: TEMPLE_TOWN_GRID }
           : fabric === "jp-enclosed-town"
             ? { grid: ENCLOSED_TOWN_GRID }
-            : {},
+            : fabric === "jp-capital-town"
+              ? { grid: CAPITAL_TOWN_GRID, areaMeters2: input.areaMeters2 + CAPITAL_SPARE_LAND_M2 }
+              : {},
     onStreets = grid ? planGridTown({ ...input, ...strung, roads: kept.map(lineOf) }) : undefined,
     laid: TownPatchPlan & { widths?: number[] } = !onStreets
       ? planTownPatches(input)

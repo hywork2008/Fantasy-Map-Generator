@@ -534,7 +534,8 @@ describe("settings meshless does not generate (feature parity P1)", () => {
       "jp-castle-town",
       "jp-strip-town",
       "jp-temple-town",
-      "jp-enclosed-town"
+      "jp-enclosed-town",
+      "jp-capital-town"
     ]);
     expect(editorInput.settings.plotFabric).toBe("jp-strip-town");
     expect(field("wall").disabled).toBe(true);

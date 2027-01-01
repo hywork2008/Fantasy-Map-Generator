@@ -82,6 +82,8 @@ export const VECTOR_URBAN_JP_ROAD_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector
 export const VECTOR_URBAN_JP_TEMPLE_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v82";
 /** A Japanese town of square blocks within a bank and moat (docs/plan/ce-meshless-japanese-plot-patterns.md §5.7). */
 export const VECTOR_URBAN_JP_ENCLOSED_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v83";
+/** A Japanese capital of walled mansions on a chequerboard (docs/plan/ce-meshless-japanese-capital-town.md). */
+export const VECTOR_URBAN_JP_CAPITAL_TOWN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v84";
 
 /** Each plot pattern's own revision. */
 const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
@@ -99,7 +101,8 @@ const FABRIC_ALGORITHM: Readonly<Record<PlotFabric, VectorUrbanAlgorithm>> = {
   "jp-strip-town": VECTOR_URBAN_JP_STRIP_TOWN_ALGORITHM,
   "jp-road-town": VECTOR_URBAN_JP_ROAD_TOWN_ALGORITHM,
   "jp-temple-town": VECTOR_URBAN_JP_TEMPLE_TOWN_ALGORITHM,
-  "jp-enclosed-town": VECTOR_URBAN_JP_ENCLOSED_TOWN_ALGORITHM
+  "jp-enclosed-town": VECTOR_URBAN_JP_ENCLOSED_TOWN_ALGORITHM,
+  "jp-capital-town": VECTOR_URBAN_JP_CAPITAL_TOWN_ALGORITHM
 };
 
 /** The algorithm that generates with these settings: a compound's for a fort, monastery, caravanserai or trading

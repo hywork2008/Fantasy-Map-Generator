@@ -485,6 +485,72 @@ def manor(lod, width, depth, seed=1):
     return part
 
 
+def mansion_hall(lod, width, depth, seed=1):
+    """The main hall of a great house of the capital (shinden): latticed shutters, their upper halves swung up, and paper
+    screens behind round posts, a railed veranda on every side and a wide stair, under a hipped-and-gabled roof of bark."""
+    part = Build(lod, seed)
+    hx, hz, floor, head, v = width / 2, depth / 2, 0.9, 3.95, 1.5
+    wood = part.loose(TIMBER)
+    part.loose(ISHIGAKI).box(-hx - 0.15, hx + 0.15, -0.8, 0.08, -hz - 0.15, hz + 0.15, STONE)
+    solid = part.solid(EARTH)
+    solid.box(-hx, hx, 0.0, head + 0.25, -hz, hz, (1.2, 1.18, 1.12))
+    for i, (face, half) in enumerate(zip(part.faces(solid, -hx, hx, -hz, hz), (hx, hx, hz, hz))):
+        bays = max(3, round(half * 2 / 2.4))
+        spots = [-half + 0.1] + [-half + 2 * half * k / bays for k in range(1, bays)] + [half - 0.1]
+        for k, (a, b) in enumerate(zip(spots, spots[1:])):
+            a, b, sill, top = a + 0.1, b - 0.1, floor + 0.05, floor + 2.3
+            if i == 0 and k == bays // 2:
+                part.opening(face, a, b, floor, top, 0.9)
+            elif i == 1 or k in (0, bays - 1):
+                part.leaf(face, a, (a + b) / 2 + 0.03, sill, top, out=0.0)
+                part.leaf(face, (a + b) / 2, b, sill, top, out=0.04, color=BEAM)
+            else:
+                mid = floor + 1.0
+                part.paper(face, a, b, mid, top, foot=0.0)
+                part.slats(face, a, b, sill, mid, pitch=0.24, width=0.05, rails=(0.35, 0.68))
+                if lod == 0:
+                    # The upper shutter, hooked up under the eaves.
+                    with face.local():
+                        for j in range(7):
+                            q = a + (b - a) * j / 6
+                            wood.beam(face.at(q, top + 0.02, 0.05), face.at(q, top + 0.32, 1.15), 0.05, color=part.tone(PLANK))
+                        for t in (0.0, 0.33, 0.66, 1.0):
+                            wood.beam(face.at(a, top + 0.02 + 0.3 * t, 0.05 + 1.1 * t), face.at(b, top + 0.02 + 0.3 * t, 0.05 + 1.1 * t), 0.05, color=part.tone(PLANK), side=(0, 1, 0))
+        part.posts(face, spots, 0.0, head, 0.22, 0.1)
+        for y, size in ((floor + 2.4, 0.17), (head - 0.12, 0.22), (floor - 0.1, 0.18)):
+            part.rail(face, -half, half, y, size, 0.085)
+    out_x, out_z, stair = hx + v, hz + v, 2.1
+    if lod < 2:
+        boards = 4 if lod == 0 else 1
+        for k in range(boards):
+            d0, d1 = 0.05 + (v - 0.05) * k / boards, 0.05 + (v - 0.05) * (k + 1) / boards - 0.01
+            for s in (-1, 1):
+                a, b = sorted((s * (hz + d0), s * (hz + d1)))
+                wood.box(-hx - d1, hx + d1, floor - 0.09, floor, a, b, part.tone(PLANK))
+                a, b = sorted((s * (hx + d0), s * (hx + d1)))
+                wood.box(a, b, floor - 0.09, floor, -hz - d0, hz + d0, part.tone(PLANK))
+        for reach, half, along_x in ((out_z, out_x, True), (out_x, out_z, False)):
+            count = round(half / 1.3)
+            for s in (-1, 1):
+                for k in range(count + 1):
+                    q = (-half + 2 * half * k / count) * (1 - 0.06 / half)
+                    x, z = (q, s * (reach - 0.08)) if along_x else (s * (reach - 0.08), q)
+                    gap = along_x and s > 0 and abs(q) < stair
+                    wood.box(x - 0.06, x + 0.06, -0.2, floor - 0.09 if gap else floor + 0.62, z - 0.06, z + 0.06, part.tone(POST), upright=True)
+                for y in (floor + 0.3, floor + 0.6):
+                    for a, b in (((-half, -stair), (stair, half)) if along_x and s > 0 else ((-half, half),)):
+                        p, q = ((a, y, s * (reach - 0.08)), (b, y, s * (reach - 0.08))) if along_x else ((s * (reach - 0.08), y, a), (s * (reach - 0.08), y, b))
+                        wood.beam(p, q, 0.07, color=part.tone(BEAM), side=(0, 1, 0))
+        for k in range(4):
+            wood.box(-stair, stair, -0.1, floor * (1 - (k + 1) / 5), out_z + 0.3 * k, out_z + 0.3 * (k + 1), part.tone(PLANK))
+    top, eave, out = head + 0.1 + (hz + 2.0) * 0.72, head - 0.05, 2.0
+    style = {**BARKED, "sag": 0.15}
+    part.hipped(hx, hz, eave, top, out, style, 0.48, lift=0.28)
+    part.hips(hx, hz, eave, top, out, style, 0.48, lift=0.28, size=0.17, material=BARK, color=(1.1, 1.05, 1.0))
+    _ridge_box(part, hx + 0.2, top, BARK, height=0.42, width=0.26)
+    return part
+
+
 def _ridge_box(part, half, y, material, axis="x", height=0.3, width=0.2, x=0.0, z=0.0, color=WHITE, ends=(0.3, 0.3, 0.32)):
     """A box ridge with capping boards and end boards."""
     def box(a0, a1, y0, y1, w, tint, pieces):

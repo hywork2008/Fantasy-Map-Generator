@@ -85,7 +85,7 @@ function longFronted(lot: Lot): Lot {
 }
 
 /** What turns a model's front (+z, so (sin, -cos) in the plan) to `front`. */
-const angleTo = ([x, y]: Point) => Math.atan2(x, -y);
+export const angleTo = ([x, y]: Point) => Math.atan2(x, -y);
 
 /** A part on a lot, its height and shade its own. */
 function standOn(part: JapaneseTownPart, { center, front, width, depth }: Lot, key: string): JapaneseModel {
@@ -104,30 +104,45 @@ function standOn(part: JapaneseTownPart, { center, front, width, depth }: Lot, k
 /** A house at least this long, in a village or on a castle town's streets, is its headman's or a lord's man's. */
 const HEADMAN_LENGTH_METERS = 9.8;
 const MANOR_METERS = { length: 10.5, width: 6.5 };
+/** The main hall of a capital's mansion, and its other halls, which house no one of their own. */
+const MANSION_HALL_LENGTH_METERS = 15;
 
 /** The model of a generated house: by its plot pattern, whether anyone lives in it, its size and its neighbours. */
 export function japaneseHouseModel(
   fabric: PlotFabric,
-  house: { id: string; ring: readonly Point[]; door: Point; dwellings: number; partyWalls: boolean }
+  house: {
+    id: string;
+    ring: readonly Point[];
+    door: Point;
+    dwellings: number;
+    partyWalls: boolean;
+    /** Whether it stands in a mansion of a capital. */
+    mansion?: boolean;
+  }
 ): JapaneseModel | undefined {
   const lot = lotOf(house.ring, house.door);
   if (!lot) return;
   const long = Math.max(lot.width, lot.depth),
     short = Math.min(lot.width, lot.depth),
+    hall = long >= MANOR_METERS.length && short >= MANOR_METERS.width,
     village = isVillageFabric(fabric) && fabric !== "jp-road-town",
     kind: JapaneseTownKind = !house.dwellings
       ? village
         ? "farm-shed"
-        : "town-shed"
+        : house.mansion && hall
+          ? "manor"
+          : "town-shed"
       : village
         ? long >= HEADMAN_LENGTH_METERS
           ? "headman-house"
           : "farmhouse"
-        : fabric === "jp-castle-town" && long >= MANOR_METERS.length && short >= MANOR_METERS.width
-          ? "manor"
-          : house.partyWalls
-            ? "row-house"
-            : "town-house",
+        : house.mansion && hall && long >= MANSION_HALL_LENGTH_METERS
+          ? "mansion-hall"
+          : (house.mansion || fabric === "jp-castle-town") && hall
+            ? "manor"
+            : house.partyWalls
+              ? "row-house"
+              : "town-house",
     // A town house turns its door to the street, whatever its shape; any other building its long side to its yard.
     placed = kind === "town-house" || kind === "row-house" ? lot : longFronted(lot);
   return standOn(fittedJapanesePart(kind, placed.width, placed.depth, house.id), placed, house.id);

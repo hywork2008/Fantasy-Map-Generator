@@ -45,7 +45,7 @@ import { vectorGuildSurfaces } from "./guild";
 import { vectorHarborSurfaces } from "./harbor";
 import { vectorInnSurfaces } from "./inn";
 import { japaneseWorkshops } from "./japaneseHouses";
-import { japaneseModelFabric } from "./japaneseModels";
+import { type JapaneseModel, japaneseModelFabric } from "./japaneseModels";
 import { vectorOpenLandmarkSurfaces } from "./landmark";
 import { vectorLandscapeSurfaces } from "./landscape";
 import { vectorMonasterySurfaces } from "./monastery";
@@ -106,6 +106,7 @@ export function vectorRenderData(
     warnings: string[] = [];
   /** Yard trees of burgage plots (B5): derived from the plots when drawn, never saved. */
   const yardTrees: VectorLandscapeTree[] = [];
+  const streetWalls: JapaneseModel[] = [];
   const terrain = withRiverBanks(vectorTerrain(doc));
   const hiddenFeatures = new Set(doc.environment?.hidden ?? []);
   const hiddenPaths = new Set(
@@ -295,7 +296,8 @@ export function vectorRenderData(
       extent,
       houses: !urban || stage === "housing",
       warnings,
-      yardTrees
+      yardTrees,
+      streetWalls
     });
   addFeatureSurfaces({ doc, terrain, placer, frame, hiddenFeatures });
   // Ground reservations precede roads and walls in the plan view; details remain above them.
@@ -393,6 +395,9 @@ export function vectorRenderData(
     ...(villageProfile ? { villageProfile } : {}),
     ...(workshops ? { japaneseWorkshops: workshops } : {}),
     ...(japaneseModelFabric(doc) ? { japaneseModels: true as const } : {}),
+    ...(streetWalls.length && japaneseModelFabric(doc)
+      ? { streetWalls: streetWalls.map(model => ({ model, elevationMeters: groundAt(model.center) })) }
+      : {}),
     facilities: {
       aerial: {
         windmills: doc.environment?.landmarks?.windmills ?? [],
