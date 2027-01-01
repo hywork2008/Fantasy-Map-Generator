@@ -12,7 +12,7 @@ import numpy as np
 
 import broadleaf
 from atlas import to_linear
-from broadleaf import Skeleton, Twigs
+from broadleaf import Skeleton, Twigs, foot
 from foliage import STRIP_H, Drawing, V, hsl, unit
 
 ID = "pedunculate-oak"
@@ -22,7 +22,7 @@ BUD = to_linear(np.array([0x7C, 0x52, 0x34]) / 255)
 LEAF_CELLS, TWIG_CELLS = 4, 2
 # Crown radius and height of the tree the placements were made for.
 EXTENT = {"radius": 7.7034, "height": 17.4141}
-ROOTS = (8, 0.80, 1.55)
+BOLE = foot(top=3.0, count=7, stand=0.1, spread=0.3, dies=0.38, turn=0.04, toes=0.22, seed=1)
 # Cards in the crown, their width in metres and how far they scatter in a cluster.
 LEAFY = {"near": (2480, 0.98, 0.95), "mid": (820, 1.52, 0.85), "far": (180, 2.9, 0.65)}
 BARE = {"near": 7, "mid": 3, "far": 2}
@@ -194,13 +194,10 @@ def skeleton():
 
 
 def shape_trunk(b, first):
-    """Buttresses run up the bole and fade into it; moss sits low on the shaded side."""
+    """Moss sits low on the shaded side."""
     for i in range(first, len(b.points)):
         p, n = b.points[i], b.normals[i]
-        angle = math.atan2(n[2], n[0])
-        swell = 0.10 * math.exp(-max(0, p[1]) / 2.4) + 0.035
-        b.points[i] = p + n * swell * math.cos(angle * 5 + math.sin(p[1] * 0.5)) * 0.55
-        t = float(np.clip(1 - p[1] / 2.6, 0, 1)) * (0.6 + 0.4 * math.cos(angle - 2.0))
+        t = float(np.clip(1 - p[1] / 2.6, 0, 1)) * (0.6 + 0.4 * math.cos(math.atan2(n[2], n[0]) - 2.0))
         b.colours[i] = tuple(np.array(b.colours[i]) * (1 - 0.32 * t, 1 - 0.08 * t, 1 - 0.42 * t))
 
 

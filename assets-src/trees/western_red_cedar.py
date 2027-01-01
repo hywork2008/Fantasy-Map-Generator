@@ -4,13 +4,13 @@ After Wikipedia (flat sprays of scale leaves, grey-brown bark fissured into upri
 swells at its base). Links: docs/plan/ce-biome-blender-trees.md.
 """
 
-import math
 import sys
 
 import numpy as np
 
 import broadleaf
 from atlas import to_linear
+from broadleaf import foot
 from foliage import V, bark_strip, hsl
 from needles import Cone, fringed, limb
 
@@ -19,7 +19,7 @@ BARK = to_linear(np.array([0x86, 0x66, 0x50]) / 255)
 SHOOT = to_linear(np.array([0x72, 0x5A, 0x38]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 4.9, "height": 18.5}
-ROOTS = (8, 0.66, 1.35)
+BOLE = foot(top=3.0, count=8, stand=0.13, spread=0.3, dies=0.55, seed=6)
 LEAFY = {"near": (2000, 0.98, 1.0), "mid": (660, 1.50, 0.95), "far": (155, 2.95, 0.8)}
 SIZED = True
 LIE, DROOP, ALONG, STRAY, HANG = 0.75, 0.30, 0.95, 0.40, 0.95
@@ -58,12 +58,8 @@ def skeleton():
 
 
 def shape_trunk(b, first):
-    """The base swells into flutes that die out some metres up."""
     for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        swell = 0.16 * math.exp(-max(0, p[1]) / 1.5)
-        b.points[i] = p + n * swell * math.cos(math.atan2(n[2], n[0]) * 5 + 0.7)
-        t = float(np.clip(1 - p[1] / 2.6, 0, 1))
+        t = float(np.clip(1 - b.points[i][1] / 2.6, 0, 1))
         b.colours[i] = tuple(np.array(b.colours[i]) * (1 - 0.32 * t, 1 - 0.20 * t, 1 - 0.36 * t))
 
 

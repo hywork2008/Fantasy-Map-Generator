@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, blade, bough, lay, new_drawing, on_trunk, polygon, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "edo-higan-cherry"
@@ -25,7 +25,7 @@ HEART = to_linear(np.array([0xEC, 0xA0, 0xB8]) / 255)
 CALYX = to_linear(np.array([0xB0, 0x62, 0x72]) / 255)
 LEAF_CELLS, TWIG_CELLS, BLOOM_CELLS = 2, 2, 2
 EXTENT = {"radius": 5.8, "height": 11.0}
-ROOTS = (7, 0.55, 1.2)
+BOLE = foot(top=2.0, count=6, stand=0.045, spread=0.2, dies=0.24, turn=0.05, toes=0.25, seed=8)
 LEAFY = {"near": (1900, 0.94, 1.0), "mid": (620, 1.40, 0.92), "far": (140, 2.7, 0.75)}
 BLOOM = {"near": (1700, 0.92, 1.0), "mid": (600, 1.36, 0.92), "far": (140, 2.6, 0.75)}
 BARE = {"near": 6, "mid": 3, "far": 2}

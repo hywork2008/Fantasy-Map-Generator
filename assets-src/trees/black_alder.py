@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, blade, bough, lay, new_drawing, on_trunk, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 
 ID = "black-alder"
@@ -23,7 +23,7 @@ CONE = to_linear(np.array([0x2E, 0x25, 0x1D]) / 255)
 CATKIN = to_linear(np.array([0x7C, 0x4C, 0x3A]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 4.1, "height": 13.1}
-ROOTS = (9, 0.52, 1.25)
+BOLE = foot(top=1.4, count=6, stand=0.03, spread=0.14, dies=0.2, toes=0.2, seed=9)
 LEAFY = {"near": (1950, 0.76, 1.0), "mid": (640, 1.16, 0.92), "far": (150, 2.25, 0.75)}
 BARE = {"near": 4, "mid": 2, "far": 1}
 SIZED = True
@@ -76,8 +76,8 @@ def skeleton():
     k = Skeleton([(V(0, -0.35, 0), 0.48), (V(0, 0.2, 0), 0.34), (V(0.10, 0.9, 0.05), 0.20), (V(0.30, 3, 0.12), 0.165), (V(0.38, 6.5, 0.05), 0.115), (V(0.20, 9.8, 0.05), 0.055), (V(0.15, 12.2, 0), 0.012)])
     stems = [
         k.trunk,
-        [(V(-0.12, 0.15, 0.10), 0.20), (V(-0.55, 1.2, 0.42), 0.165), (V(-1.00, 3.6, 0.85), 0.130), (V(-1.10, 6.8, 1.05), 0.080), (V(-0.95, 10.6, 0.95), 0.014)],
-        [(V(0.05, 0.15, -0.14), 0.19), (V(0.12, 1.2, -0.70), 0.150), (V(0.30, 3.5, -1.30), 0.115), (V(0.15, 6.4, -1.55), 0.070), (V(0.05, 9.6, -1.45), 0.013)],
+        [(V(-0.10, -0.30, 0.08), 0.22), (V(-0.55, 1.2, 0.42), 0.165), (V(-1.00, 3.6, 0.85), 0.130), (V(-1.10, 6.8, 1.05), 0.080), (V(-0.95, 10.6, 0.95), 0.014)],
+        [(V(0.04, -0.30, -0.12), 0.21), (V(0.12, 1.2, -0.70), 0.150), (V(0.30, 3.5, -1.30), 0.115), (V(0.15, 6.4, -1.55), 0.070), (V(0.05, 9.6, -1.45), 0.013)],
     ]
     k.limbs += stems[1:]
 

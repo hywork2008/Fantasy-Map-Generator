@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import bough, on_trunk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 from needles import fringed
 
@@ -21,7 +21,7 @@ BARK = to_linear(np.array([0xB4, 0x78, 0x50]) / 255)
 SHOOT = to_linear(np.array([0x8A, 0x66, 0x40]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 5.2, "height": 21.0}
-ROOTS = (6, 0.46, 1.0)
+BOLE = foot(top=1.8, count=6, stand=0.025, spread=0.12, dies=0.22, seed=13)
 LEAFY = {"near": (1950, 0.88, 1.0), "mid": (650, 1.34, 0.92), "far": (150, 2.6, 0.75)}
 SIZED = True
 LIE, DROOP, STRAY = 0.30, 0.45, 0.45
@@ -54,10 +54,6 @@ def skeleton():
         a, foot = i * 2.5 + 0.6, on_trunk(k, 6.4 + i * 0.75)
         k.limbs.append([(foot, 0.040), (foot + V(math.cos(a) * 0.5, 0.05, math.sin(a) * 0.5), 0.028), (foot + V(math.cos(a), -0.02, math.sin(a)) * (0.8 + 0.1 * i), 0.012)])
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def shape_wood(b, first):

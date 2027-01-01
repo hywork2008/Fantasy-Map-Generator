@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import ahead, bough, lay, new_drawing, on_trunk, polygon, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "japanese-maple"
@@ -22,7 +22,7 @@ SHOOT = to_linear(np.array([0x7C, 0x50, 0x42]) / 255)
 BUD = to_linear(np.array([0x94, 0x3E, 0x36]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 4.6, "height": 8.4}
-ROOTS = (6, 0.36, 0.85)
+BOLE = foot(top=1.3, count=6, stand=0.03, spread=0.12, dies=0.18, turn=0.1, toes=0.16, seed=17)
 LEAFY = {"near": (1900, 0.80, 1.0), "mid": (600, 1.22, 0.94), "far": (135, 2.35, 0.8)}
 BARE = {"near": 6, "mid": 3, "far": 2}
 LIE, DROOP = 1.5, 0.25

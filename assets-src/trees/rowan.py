@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, bough, lay, new_drawing, on_trunk, polygon, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "rowan"
@@ -24,7 +24,7 @@ BERRY = to_linear(np.array([0xD8, 0x3A, 0x18]) / 255)
 CREAM = to_linear(np.array([0xF2, 0xEC, 0xD6]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 3.8, "height": 9.5}
-ROOTS = (6, 0.24, 0.55)
+BOLE = foot(top=1.0, count=5, stand=0.01, spread=0.06, dies=0.14, seed=25)
 LEAFY = {"near": (1750, 0.68, 1.0), "mid": (580, 1.03, 0.92), "far": (140, 2.0, 0.75)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 SIZED = True
@@ -107,10 +107,6 @@ def skeleton():
         bough(rng, k, on_trunk(k, low), i * 2.39996 + rng.random() * 0.5, reach, low + reach * (0.70 + 0.2 * level) + 0.3, 0.062 - 0.034 * level, 1.3, 0.18, (0.45, 0.68, 0.92) if reach > 1.5 else (0.6, 0.95), 0.80, (0.66, 0.42), 0.5)
     k.clusters.append((on_trunk(k, 7.9), V(0.05, 9.0, 0), 0.50, 0.42))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

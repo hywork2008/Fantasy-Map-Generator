@@ -4,7 +4,6 @@ After Wikipedia (a shrub or small tree of 2-8 m, current shoots green and nearly
 Links: docs/plan/ce-biome-blender-trees.md.
 """
 
-import math
 import sys
 
 import numpy as np
@@ -12,7 +11,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, bough, on_trunk, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import Drawing, V, bark_strip, hsl
 
 ID = "saxaul"
@@ -20,7 +19,7 @@ BARK = to_linear(np.array([0xA2, 0x96, 0x84]) / 255)
 SHOOT = to_linear(np.array([0x9A, 0x92, 0x78]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 2.9, "height": 4.2}
-ROOTS = (7, 0.32, 0.75)
+BOLE = foot(top=0.9, count=5, stand=0.04, spread=0.08, dies=0.16, turn=0.8, seed=21)
 LEAFY = {"near": (1200, 0.52, 1.1), "mid": (430, 0.76, 1.05), "far": (140, 1.25, 0.95)}
 SIZED = True
 LIE, DROOP, HANG = 0.10, 0.40, 0.55
@@ -61,12 +60,6 @@ def skeleton():
         bough(rng, k, on_trunk(k, low), i * 2.39996 + rng.random() * 0.6, reach, min(3.7, high), 0.075 if i < 6 else 0.055, 1.25, 0.34, (0.42, 0.62, 0.80, 0.97), 0.55, (0.42, 0.36), 0.5)
     k.clusters.append((V(0.2, 3.1, 0), V(0.25, 3.7, 0.05), 0.42, 0.32))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        b.points[i] = p + n * 0.030 * math.cos(math.atan2(n[2], n[0]) * 5 + p[1] * 3.0)
 
 
 def build(folder, export):

@@ -23,7 +23,6 @@ CREAM = to_linear(np.array([0xEA, 0xDC, 0xA6]) / 255)
 # One cell holds a frond, the other a second frond or what hangs under the crown.
 LEAF_CELLS = 2
 EXTENT = {"radius": 5.2, "height": 12.0}
-ROOTS = (9, 0.34, 0.62)
 FRONDS = {"near": (54, 5), "mid": (40, 3), "far": (24, 2)}
 BUNCHES = 8
 
@@ -138,7 +137,7 @@ def ribbon(b, foot, yaw, rise, length, wide, segments, cell, bow, tone, fold):
 
 def leafy(skeleton, tier, spec, look="leafy"):
     b = builder(skeleton, LEAF_CELLS, {"near": 11, "mid": 12, "far": 13}[tier], spec)
-    wood(b, tier, "leafy", ROOTS, shape_trunk)
+    wood(b, tier, "leafy", shape_trunk)
     timber, rng = len(b.faces), np.random.default_rng(1753)
     count, segments = FRONDS[tier]
     plain = look == "leafy"

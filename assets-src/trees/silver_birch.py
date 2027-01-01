@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import blade, bough, lay, new_drawing, on_trunk, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "silver-birch"
@@ -22,7 +22,7 @@ SHOOT = to_linear(np.array([0x5E, 0x40, 0x38]) / 255)
 BUD = to_linear(np.array([0x54, 0x3E, 0x2C]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 3.1, "height": 11.0}
-ROOTS = (6, 0.25, 0.55)
+BOLE = foot(top=1.1, count=6, stand=0.012, spread=0.08, dies=0.16, seed=24)
 LEAFY = {"near": (1500, 0.60, 1.05), "mid": (520, 0.90, 0.98), "far": (135, 1.65, 0.85)}
 BARE = {"near": 4, "mid": 2, "far": 1}
 SIZED = True
@@ -62,10 +62,6 @@ def skeleton():
         bough(rng, k, on_trunk(k, low), i * 2.39996 + rng.random() * 0.5, reach, high, 0.048 - 0.028 * level, 1.45, 0.12, stations, 0.60, (0.44, 0.66), -0.45)
     k.clusters.append((on_trunk(k, 9.6), V(0.12, 10.4, 0), 0.40, 0.50))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def shape_wood(b, first):

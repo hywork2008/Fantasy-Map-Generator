@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, bough, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 from needles import fringed
 
@@ -23,7 +23,7 @@ SHOOT = to_linear(np.array([0x84, 0x4C, 0x3C]) / 255)
 PINK = to_linear(np.array([0xE6, 0xA6, 0xB4]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 3.8, "height": 4.9}
-ROOTS = (7, 0.28, 0.70)
+BOLE = foot(top=0.7, count=5, stand=0.018, spread=0.06, dies=0.12, seed=22)
 LEAFY = {"near": (1750, 0.60, 1.0), "mid": (580, 0.92, 0.95), "far": (145, 1.75, 0.8)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 SIZED = True
@@ -79,10 +79,6 @@ def skeleton():
         bough(rng, k, foot, a, reach, high, 0.058 if outer else 0.046, 2.3, 0.20, (0.40, 0.58, 0.76, 0.95), 0.70, (0.58, 0.44), 0.25)
     k.clusters.append((V(0.15, 3.5, 0.05), V(0.2, 4.2, 0), 0.55, 0.42))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

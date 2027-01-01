@@ -4,7 +4,6 @@ After Wikipedia (fluted, often crooked stem, smooth greenish-grey bark, pleated 
 of 4-9 cm, buds pressed to the twig). Links: docs/plan/ce-biome-blender-trees.md.
 """
 
-import math
 import sys
 
 import numpy as np
@@ -12,7 +11,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import blade, bough, lay, new_drawing, on_trunk, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "european-hornbeam"
@@ -22,7 +21,7 @@ SHOOT = to_linear(np.array([0x6C, 0x5C, 0x4C]) / 255)
 BUD = to_linear(np.array([0x7C, 0x5E, 0x40]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 5.0, "height": 16.5}
-ROOTS = (7, 0.48, 1.05)
+BOLE = foot(top=2.8, count=6, stand=0.085, spread=0.15, dies=0.3, turn=0.1, seed=11)
 LEAFY = {"near": (2350, 0.84, 1.0), "mid": (770, 1.27, 0.92), "far": (168, 2.5, 0.75)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 SIZED = True
@@ -64,13 +63,10 @@ def skeleton():
 
 
 def shape_trunk(b, first):
-    """Muscular flutes twist up the bole."""
+    """Damp bark near the ground carries a green film."""
     for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        fold = math.cos(math.atan2(n[2], n[0]) * 5 + p[1] * 0.28)
-        b.points[i] = p + n * (0.10 * math.exp(-max(0, p[1]) / 2.4) + 0.028) * fold
-        t = float(np.clip(1 - p[1] / 2.0, 0, 1))
-        b.colours[i] = tuple(np.array(b.colours[i]) * (0.90 + 0.10 * fold) * (1 - 0.28 * t, 1 - 0.12 * t, 1 - 0.34 * t))
+        t = float(np.clip(1 - b.points[i][1] / 2.0, 0, 1))
+        b.colours[i] = tuple(np.array(b.colours[i]) * (1 - 0.28 * t, 1 - 0.12 * t, 1 - 0.34 * t))
 
 
 def build(folder, export):

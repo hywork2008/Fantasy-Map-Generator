@@ -12,6 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import smooth_bark
+from broadleaf import foot
 from foliage import V, hsl
 from needles import Cone, fringed, limb
 
@@ -21,7 +22,7 @@ MARK = to_linear(np.array([0x6C, 0x68, 0x60]) / 255)
 SHOOT = to_linear(np.array([0x7B, 0x68, 0x50]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 4.6, "height": 19.5}
-ROOTS = (7, 0.42, 0.95)
+BOLE = foot(top=1.8, count=6, stand=0.025, spread=0.13, dies=0.25, seed=14)
 LEAFY = {"near": (2000, 0.92, 1.0), "mid": (660, 1.42, 0.95), "far": (155, 2.8, 0.8)}
 SIZED = True
 LIE, DROOP, ALONG, STRAY = 1.7, 0.20, 1.5, 0.35

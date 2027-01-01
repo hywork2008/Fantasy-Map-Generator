@@ -12,7 +12,7 @@ import numpy as np
 
 import broadleaf
 from atlas import to_linear
-from broadleaf import Skeleton, Twigs
+from broadleaf import Skeleton, Twigs, foot
 from foliage import STRIP_H, Drawing, V, hsl
 
 ID = "european-beech"
@@ -22,7 +22,7 @@ BUD = to_linear(np.array([0x8A, 0x62, 0x48]) / 255)
 LEAF_CELLS, TWIG_CELLS = 4, 2
 # Crown radius and height of the tree the placements were made for.
 EXTENT = {"radius": 6.3644, "height": 20.2037}
-ROOTS = (7, 0.60, 1.25)
+BOLE = foot(top=2.4, count=7, stand=0.035, spread=0.26, dies=0.28, toes=0.4, seed=3)
 # Cards in the crown, their width in metres and how far they scatter in a cluster.
 LEAFY = {"near": (2500, 0.92, 1.0), "mid": (810, 1.36, 0.92), "far": (170, 2.75, 0.75)}
 BARE = {"near": 5, "mid": 2, "far": 1}

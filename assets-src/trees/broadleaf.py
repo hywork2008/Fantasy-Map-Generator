@@ -7,7 +7,8 @@ A module may also give what most trees do without:
   LIMBS                per tier (every n-th limb, rings kept), for trees with many limbs hidden in their foliage
   SIZED                cards grow and shrink with the clusters they fill
   FAR_THIN             the far tier leaves clusters out where it has fewer cards than there are clusters
-  BOLE                 the foot of the trunk as one skin with the ribs of `Builder.bole`, in place of ROOTS and shape_trunk
+  BOLE                 the foot of the trunk as one skin with the ribs of `Builder.bole`
+  shape_trunk(b, first) colours or bends the trunk and its foot in the near and mid tiers
   shape_wood(b, first) colours or bends all the wood of every tier
   leafy(...)           foliage that is no scatter of cards, in place of the function here
 """
@@ -144,28 +145,40 @@ BOLE_LEVELS = {"near": (0, 0.03, 0.07, 0.14, 0.24, 0.40, 0.65, 1), "mid": (0, 0.
 BOLE_SIDES = {"near": 32, "mid": 16}
 
 
-def bole(b, tier, trunk):
-    """The ribbed foot up to `BOLE["top"]`, and the plain trunk from there on."""
-    top = b.bole_form["top"]
-    b.bole(trunk, b.bole_form["ribs"], [trunk[0][0][1], *(top * t for t in BOLE_LEVELS[tier])], BOLE_SIDES[tier])
+def foot(top, count, stand, spread, dies, turn=0.0, toes=0.0, seed=0):
+    """A `BOLE` of `count` uneven ribs, in metres: see `Builder.bole`. `toes`: how far the back of a root shows beyond every
+    other rib, no higher than a hand, before it goes under."""
+    rng, ribs = np.random.default_rng(900 + seed), []
+    step = 2 * math.pi / count
+    for i in range(count):
+        towards, size = (i + (rng.random() - 0.5) * 0.45) * step, 0.65 + rng.random() * 0.7
+        wide = step * (0.30 + rng.random() * 0.10)
+        ribs.append((towards, wide, stand * size, spread * size, dies * (0.85 + rng.random() * 0.3), turn))
+        if toes and i % 2 == 0:
+            ribs.append((towards, wide * 0.55, 0, toes * (0.6 + rng.random() * 0.6), 0.07, turn))
+    return {"top": top, "ribs": ribs}
+
+
+def bole(b, tier, trunk, form, shaded=True):
+    """The ribbed foot up to `form["top"]`, and the plain trunk from there on."""
+    top = form["top"]
+    along = b.bole(trunk, form["ribs"], [trunk[0][0][1], *(top * t for t in BOLE_LEVELS[tier])], BOLE_SIDES[tier])
     ys = [p[1] for p, _ in trunk]
-    start = (V(*[np.interp(top - 0.05, ys, [p[c] for p, _ in trunk]) for c in range(3)]), np.interp(top - 0.05, ys, [r for _, r in trunk]))
-    b.tube([start, *(ring for ring in trunk if ring[0][1] > top + 0.1)], 10 if tier == "near" else 7)
+    start = (V(*[np.interp(top, ys, [p[c] for p, _ in trunk]) for c in range(3)]), np.interp(top, ys, [r for _, r in trunk]))
+    b.tube([start, *(ring for ring in trunk if ring[0][1] > top + 0.1)], BOLE_SIDES[tier] // 2, shaded, along)
 
 
-def wood(b, tier, look, roots, shape):
+def wood(b, tier, look, shape):
     # A tree in blossom shows its winter wood.
     k, bare = b.skeleton, look != "leafy"
     near, far = tier == "near", tier == "far"
     first = len(b.points)
     if b.bole_form and not far:
-        bole(b, tier, k.trunk)
+        bole(b, tier, k.trunk, b.bole_form, not bare)
     else:
         b.tube(thin(k.trunk, 4) if far else k.trunk, 5 if far else 16 if near else 9, not bare)
     if shape and not far:
         shape(b, first)
-    if roots and not far:
-        b.roots(*roots)
     every, keep = getattr(b, "limbs", {}).get(tier, (1, None))
     for rings in k.limbs[::every]:
         rings = [(p, max(r, 0.035)) for p, r in rings] if far else rings
@@ -194,7 +207,7 @@ def leafy(skeleton, tier, spec, look="leafy"):
     """Cards fill each cluster; they lie as flat as `spec.lie` says and darken towards its underside."""
     cells, cards = (spec.BLOOM_CELLS, spec.BLOOM) if look == "bloom" else (spec.LEAF_CELLS, spec.LEAFY)
     b = builder(skeleton, cells, {"near": 11, "mid": 12, "far": 13}[tier], spec)
-    wood(b, tier, "bloom" if look == "bloom" else "leafy", getattr(spec, "ROOTS", None), getattr(spec, "shape_trunk", None))
+    wood(b, tier, "bloom" if look == "bloom" else "leafy", getattr(spec, "shape_trunk", None))
     along, stray, hang = getattr(spec, "ALONG", 0.7), getattr(spec, "STRAY", 0.45), V(0, getattr(spec, "HANG", 0), 0)
     timber, rng = len(b.faces), b.rng
     total, size, spread = cards[tier]
@@ -235,7 +248,7 @@ def bloom(skeleton, tier, spec):
 def bare(skeleton, tier, spec):
     """Twig cards fan out from each branch end to where the leaves were, so both looks share one outline."""
     b = builder(skeleton, spec.TWIG_CELLS, {"near": 21, "mid": 22, "far": 23}[tier], spec)
-    wood(b, tier, "bare", getattr(spec, "ROOTS", None), getattr(spec, "shape_trunk", None))
+    wood(b, tier, "bare", getattr(spec, "shape_trunk", None))
     timber, rng = len(b.faces), b.rng
     far, per = tier == "far", spec.BARE[tier]
     for base, tip, rh, rv in skeleton.clusters:

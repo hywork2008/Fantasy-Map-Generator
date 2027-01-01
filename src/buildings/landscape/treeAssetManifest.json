@@ -8,8 +8,8 @@
       "looks": {
         "leafy": {
           "file": "black-alder/leafy.glb",
-          "bytes": 362824,
-          "sha256": "1bfb7f11d36dfcbd7c41f7d26e3c0824614286179575c2b80b87d9aa59761326",
+          "bytes": 367624,
+          "sha256": "af4430abbe3eacf561285ac88554f4fdfe188c3eedfc162baa606e606f2e3c7c",
           "extent": {
             "radius": 4.1,
             "height": 13.1
@@ -17,14 +17,14 @@
           "tiers": {
             "near": {
               "node": "black-alder-leafy-near",
-              "triangles": 7176,
-              "vertices": 10419,
+              "triangles": 7552,
+              "vertices": 10592,
               "cards": 1950
             },
             "mid": {
               "node": "black-alder-leafy-mid",
-              "triangles": 2004,
-              "vertices": 3230,
+              "triangles": 2048,
+              "vertices": 3217,
               "cards": 640
             },
             "far": {
@@ -55,8 +55,8 @@
         },
         "bare": {
           "file": "black-alder/bare.glb",
-          "bytes": 170220,
-          "sha256": "d38e98d8f39b87c11b2956e989285e06626e63c42a192625aadaa35865246281",
+          "bytes": 175004,
+          "sha256": "908972d6be17bc5005516a614336f93196f3da63c63f54332dfead31a3bf365c",
           "extent": {
             "radius": 4.1,
             "height": 13.1
@@ -64,14 +64,14 @@
           "tiers": {
             "near": {
               "node": "black-alder-bare-near",
-              "triangles": 4220,
-              "vertices": 4507,
+              "triangles": 4596,
+              "vertices": 4680,
               "cards": 472
             },
             "mid": {
               "node": "black-alder-bare-mid",
-              "triangles": 1694,
-              "vertices": 2278,
+              "triangles": 1738,
+              "vertices": 2265,
               "cards": 236
             },
             "far": {
@@ -108,8 +108,8 @@
       "looks": {
         "leafy": {
           "file": "canary-pine/leafy.glb",
-          "bytes": 364848,
-          "sha256": "0bd4cda4813f1411d3befee9207f88c135c68a22a7e8a67a080d883d9896966f",
+          "bytes": 370208,
+          "sha256": "b03741e7fc7bc5fbab128c5df336acc962161754a9b0194cb25e861f3876945b",
           "extent": {
             "radius": 4.9,
             "height": 15.5
@@ -117,14 +117,14 @@
           "tiers": {
             "near": {
               "node": "canary-pine-leafy-near",
-              "triangles": 7044,
-              "vertices": 10445,
+              "triangles": 7436,
+              "vertices": 10638,
               "cards": 2000
             },
             "mid": {
               "node": "canary-pine-leafy-mid",
-              "triangles": 1972,
-              "vertices": 3246,
+              "triangles": 2032,
+              "vertices": 3253,
               "cards": 664
             },
             "far": {
@@ -161,8 +161,8 @@
       "looks": {
         "leafy": {
           "file": "date-palm/leafy.glb",
-          "bytes": 56684,
-          "sha256": "9c2e19bfe23acbe4da0b5f76b48abb2674ee1b42892653557faa6f23a711fc94",
+          "bytes": 53324,
+          "sha256": "d30c7f870d0ba767bddbdd7b73a1ef3fed23865f87de3d97c8e175cfa1727396",
           "extent": {
             "radius": 5.2,
             "height": 12
@@ -170,14 +170,14 @@
           "tiers": {
             "near": {
               "node": "date-palm-leafy-near",
-              "triangles": 1476,
-              "vertices": 1313,
+              "triangles": 1404,
+              "vertices": 1223,
               "cards": 606
             },
             "mid": {
               "node": "date-palm-leafy-mid",
-              "triangles": 708,
-              "vertices": 704,
+              "triangles": 636,
+              "vertices": 614,
               "cards": 264
             },
             "far": {
@@ -208,8 +208,8 @@
         },
         "bloom": {
           "file": "date-palm/bloom.glb",
-          "bytes": 59564,
-          "sha256": "e84459c1a4f155b849e60954233b71ded8e6e07bb3622a5ddae2a546ed6083ba",
+          "bytes": 56168,
+          "sha256": "06cc66ef2755ddffa1cbfff3f382e64342fd6cd20f833625630076367b043c80",
           "extent": {
             "radius": 5.2,
             "height": 12
@@ -217,14 +217,14 @@
           "tiers": {
             "near": {
               "node": "date-palm-bloom-near",
-              "triangles": 1508,
-              "vertices": 1377,
+              "triangles": 1436,
+              "vertices": 1287,
               "cards": 622
             },
             "mid": {
               "node": "date-palm-bloom-mid",
-              "triangles": 724,
-              "vertices": 736,
+              "triangles": 652,
+              "vertices": 646,
               "cards": 272
             },
             "far": {
@@ -255,8 +255,8 @@
         },
         "fruit": {
           "file": "date-palm/fruit.glb",
-          "bytes": 59564,
-          "sha256": "9991cccda49ad08baf7f7c77c4942739d64e81bb223cda037fb5e3ae07d633e6",
+          "bytes": 56160,
+          "sha256": "974651f7feb9c1cf3da9f3717cdfd5da4a7b7b43d2e3c62e7c440eebdf0ffb38",
           "extent": {
             "radius": 5.2,
             "height": 12
@@ -264,14 +264,14 @@
           "tiers": {
             "near": {
               "node": "date-palm-fruit-near",
-              "triangles": 1508,
-              "vertices": 1377,
+              "triangles": 1436,
+              "vertices": 1287,
               "cards": 622
             },
             "mid": {
               "node": "date-palm-fruit-mid",
-              "triangles": 724,
-              "vertices": 736,
+              "triangles": 652,
+              "vertices": 646,
               "cards": 272
             },
             "far": {
@@ -308,8 +308,8 @@
       "looks": {
         "leafy": {
           "file": "domestic-apple/leafy.glb",
-          "bytes": 309732,
-          "sha256": "5f676f9b1336ac7fec26e1d08f451906eb52c1dd30d996fecb180b423f18a1d7",
+          "bytes": 315036,
+          "sha256": "1256153c505b83ceb9beeb2048194210a75372698092febf514c8f514f360d88",
           "extent": {
             "radius": 3.8,
             "height": 6.1
@@ -317,14 +317,14 @@
           "tiers": {
             "near": {
               "node": "domestic-apple-leafy-near",
-              "triangles": 5704,
-              "vertices": 8906,
+              "triangles": 6096,
+              "vertices": 9099,
               "cards": 1800
             },
             "mid": {
               "node": "domestic-apple-leafy-mid",
-              "triangles": 1670,
-              "vertices": 2820,
+              "triangles": 1728,
+              "vertices": 2826,
               "cards": 600
             },
             "far": {
@@ -355,8 +355,8 @@
         },
         "bare": {
           "file": "domestic-apple/bare.glb",
-          "bytes": 124388,
-          "sha256": "ebf602b814c079b63cb44ba2f55ec1ae9f30950621cffa2c64c734b4ef2ee794",
+          "bytes": 129836,
+          "sha256": "b66218df67ea0634b210f5ad5e7a15307de72dc07f71f20eac82e4b3cf466d96",
           "extent": {
             "radius": 3.8,
             "height": 6.1
@@ -364,14 +364,14 @@
           "tiers": {
             "near": {
               "node": "domestic-apple-bare-near",
-              "triangles": 2914,
-              "vertices": 3326,
+              "triangles": 3306,
+              "vertices": 3519,
               "cards": 405
             },
             "mid": {
               "node": "domestic-apple-bare-mid",
-              "triangles": 1166,
-              "vertices": 1564,
+              "triangles": 1224,
+              "vertices": 1570,
               "cards": 162
             },
             "far": {
@@ -402,8 +402,8 @@
         },
         "bloom": {
           "file": "domestic-apple/bloom.glb",
-          "bytes": 309732,
-          "sha256": "a7d12d7bc81325851140447248b7c0a04fb1d0410c94f1a7deb110a5a6340c20",
+          "bytes": 315036,
+          "sha256": "0504c611b940f57e16d225a7b96cef35654a836b45385386541fab57e787d53a",
           "extent": {
             "radius": 3.8,
             "height": 6.1
@@ -411,14 +411,14 @@
           "tiers": {
             "near": {
               "node": "domestic-apple-bloom-near",
-              "triangles": 5704,
-              "vertices": 8906,
+              "triangles": 6096,
+              "vertices": 9099,
               "cards": 1800
             },
             "mid": {
               "node": "domestic-apple-bloom-mid",
-              "triangles": 1670,
-              "vertices": 2820,
+              "triangles": 1728,
+              "vertices": 2826,
               "cards": 600
             },
             "far": {
@@ -449,8 +449,8 @@
         },
         "fruit": {
           "file": "domestic-apple/fruit.glb",
-          "bytes": 309732,
-          "sha256": "8d5ebfbf151b2d9a75e89161117f0405290cbaa62065afc94306494f882e5369",
+          "bytes": 315036,
+          "sha256": "96afed715c21bc5c83b7c0a22a7aade10a758d41ec0714703b21bb7af426fb95",
           "extent": {
             "radius": 3.8,
             "height": 6.1
@@ -458,14 +458,14 @@
           "tiers": {
             "near": {
               "node": "domestic-apple-fruit-near",
-              "triangles": 5704,
-              "vertices": 8906,
+              "triangles": 6096,
+              "vertices": 9099,
               "cards": 1800
             },
             "mid": {
               "node": "domestic-apple-fruit-mid",
-              "triangles": 1670,
-              "vertices": 2820,
+              "triangles": 1728,
+              "vertices": 2826,
               "cards": 600
             },
             "far": {
@@ -502,8 +502,8 @@
       "looks": {
         "leafy": {
           "file": "edo-higan-cherry/leafy.glb",
-          "bytes": 320900,
-          "sha256": "71ab19e59ad42d6f3833e23c8861783f41aa853c2768b099ee6c58c9d9176f6a",
+          "bytes": 326124,
+          "sha256": "85b2fb852ea7eeb2ef6b23bd206e907498ea5b540c47509311b2c8b9fe75754d",
           "extent": {
             "radius": 5.8,
             "height": 11
@@ -511,14 +511,14 @@
           "tiers": {
             "near": {
               "node": "edo-higan-cherry-leafy-near",
-              "triangles": 5784,
-              "vertices": 9240,
+              "triangles": 6176,
+              "vertices": 9433,
               "cards": 1900
             },
             "mid": {
               "node": "edo-higan-cherry-leafy-mid",
-              "triangles": 1662,
-              "vertices": 2855,
+              "triangles": 1720,
+              "vertices": 2861,
               "cards": 620
             },
             "far": {
@@ -549,8 +549,8 @@
         },
         "bare": {
           "file": "edo-higan-cherry/bare.glb",
-          "bytes": 149332,
-          "sha256": "2f0c05879cc433a76d2bb05c4b87374531e9e2771ebb99d437226a51c020c8d0",
+          "bytes": 154372,
+          "sha256": "e4d0673fcfd3b360363040ba5dd31f7163c90c1201f511816578e6dc4102ad3e",
           "extent": {
             "radius": 5.8,
             "height": 11
@@ -558,14 +558,14 @@
           "tiers": {
             "near": {
               "node": "edo-higan-cherry-bare-near",
-              "triangles": 2980,
-              "vertices": 3632,
+              "triangles": 3372,
+              "vertices": 3825,
               "cards": 498
             },
             "mid": {
               "node": "edo-higan-cherry-bare-mid",
-              "triangles": 1322,
-              "vertices": 1907,
+              "triangles": 1380,
+              "vertices": 1913,
               "cards": 249
             },
             "far": {
@@ -596,8 +596,8 @@
         },
         "bloom": {
           "file": "edo-higan-cherry/bloom.glb",
-          "bytes": 298904,
-          "sha256": "839725116322879794c07f9c3925952bc6d859180d390ea2bcfe6089940de986",
+          "bytes": 303948,
+          "sha256": "d291fc9532f80fb3e4ccc793d7cee35da127ccc6816943141652f9a1ac016ab3",
           "extent": {
             "radius": 5.8,
             "height": 11
@@ -605,14 +605,14 @@
           "tiers": {
             "near": {
               "node": "edo-higan-cherry-bloom-near",
-              "triangles": 5384,
-              "vertices": 8440,
+              "triangles": 5776,
+              "vertices": 8633,
               "cards": 1700
             },
             "mid": {
               "node": "edo-higan-cherry-bloom-mid",
-              "triangles": 2024,
-              "vertices": 3311,
+              "triangles": 2082,
+              "vertices": 3317,
               "cards": 600
             },
             "far": {
@@ -649,8 +649,8 @@
       "looks": {
         "leafy": {
           "file": "european-beech/leafy.glb",
-          "bytes": 420152,
-          "sha256": "e958e3bed0075dceaf19ae695f69b20c569023f2f253a6521055e02f56661e17",
+          "bytes": 425576,
+          "sha256": "ac319fe708d758f38ff0c695a67e6570a60539169681ff8c6988ef93b6553275",
           "extent": {
             "radius": 6.3644,
             "height": 20.2037
@@ -658,14 +658,14 @@
           "tiers": {
             "near": {
               "node": "european-beech-leafy-near",
-              "triangles": 7664,
-              "vertices": 12250,
+              "triangles": 8056,
+              "vertices": 12443,
               "cards": 2500
             },
             "mid": {
               "node": "european-beech-leafy-mid",
-              "triangles": 2220,
-              "vertices": 3775,
+              "triangles": 2276,
+              "vertices": 3780,
               "cards": 810
             },
             "far": {
@@ -696,8 +696,8 @@
         },
         "bare": {
           "file": "european-beech/bare.glb",
-          "bytes": 176320,
-          "sha256": "cb36fa6cbf607cec601e9b64b8b5e30ac8ecd808a8ab38d7862f2ed587c2df86",
+          "bytes": 181260,
+          "sha256": "0acc6c2d81368e5866699c64e93261a3152945dcba918ed95d834398bc431d81",
           "extent": {
             "radius": 6.3644,
             "height": 20.2037
@@ -705,14 +705,14 @@
           "tiers": {
             "near": {
               "node": "european-beech-bare-near",
-              "triangles": 3884,
-              "vertices": 4690,
+              "triangles": 4276,
+              "vertices": 4883,
               "cards": 610
             },
             "mid": {
               "node": "european-beech-bare-mid",
-              "triangles": 1664,
-              "vertices": 2279,
+              "triangles": 1720,
+              "vertices": 2284,
               "cards": 244
             },
             "far": {
@@ -749,8 +749,8 @@
       "looks": {
         "leafy": {
           "file": "european-hornbeam/leafy.glb",
-          "bytes": 405932,
-          "sha256": "71a94354bf53dd901055d0e6ccd9f5e1a843f4f633c080f001d6ad996ea57cc8",
+          "bytes": 411232,
+          "sha256": "6d8d75d248aa8e0e5b00e236db06f53e50d48855e4018e3b177a2075b81a9b7f",
           "extent": {
             "radius": 5,
             "height": 16.5
@@ -758,14 +758,14 @@
           "tiers": {
             "near": {
               "node": "european-hornbeam-leafy-near",
-              "triangles": 7608,
-              "vertices": 11784,
+              "triangles": 8000,
+              "vertices": 11977,
               "cards": 2350
             },
             "mid": {
               "node": "european-hornbeam-leafy-mid",
-              "triangles": 2122,
-              "vertices": 3605,
+              "triangles": 2180,
+              "vertices": 3611,
               "cards": 770
             },
             "far": {
@@ -796,8 +796,8 @@
         },
         "bare": {
           "file": "european-hornbeam/bare.glb",
-          "bytes": 177120,
-          "sha256": "87101a059d4d4fb4dbb59bc2ddffb3e0e6c11108f37af0a2c561a1e8eced4e0a",
+          "bytes": 181752,
+          "sha256": "109d39cbd6f2067e8b3e0f8d59c5fe9e380c43bbc8f9875197f941b5dbbf5b46",
           "extent": {
             "radius": 5,
             "height": 16.5
@@ -805,14 +805,14 @@
           "tiers": {
             "near": {
               "node": "european-hornbeam-bare-near",
-              "triangles": 4108,
-              "vertices": 4784,
+              "triangles": 4500,
+              "vertices": 4977,
               "cards": 600
             },
             "mid": {
               "node": "european-hornbeam-bare-mid",
-              "triangles": 1626,
-              "vertices": 2237,
+              "triangles": 1684,
+              "vertices": 2243,
               "cards": 240
             },
             "far": {
@@ -849,8 +849,8 @@
       "looks": {
         "leafy": {
           "file": "european-pear/leafy.glb",
-          "bytes": 334256,
-          "sha256": "c7f5509a0b96b9b46198a01f98d1c4171a4f67d95e6542996c0943d9108fb933",
+          "bytes": 339972,
+          "sha256": "45e1d341f258a3b7d5eaa989c6a91c9b7a0202c3ddab659e41ac5337a4cff679",
           "extent": {
             "radius": 3,
             "height": 8.8
@@ -858,14 +858,14 @@
           "tiers": {
             "near": {
               "node": "european-pear-leafy-near",
-              "triangles": 6220,
-              "vertices": 9530,
+              "triangles": 6620,
+              "vertices": 9733,
               "cards": 1900
             },
             "mid": {
               "node": "european-pear-leafy-mid",
-              "triangles": 1802,
-              "vertices": 3005,
+              "triangles": 1868,
+              "vertices": 3021,
               "cards": 630
             },
             "far": {
@@ -896,8 +896,8 @@
         },
         "bare": {
           "file": "european-pear/bare.glb",
-          "bytes": 136852,
-          "sha256": "72eac14db12cb7e1d5e43ff9c0bed43c8235e69aee6a291d97c8ce1db671e121",
+          "bytes": 142740,
+          "sha256": "538f7804e920f27638c2233ff7fd523bd23fc9c8b3dd105141a8f98c7d5f5cb4",
           "extent": {
             "radius": 3,
             "height": 8.8
@@ -905,14 +905,14 @@
           "tiers": {
             "near": {
               "node": "european-pear-bare-near",
-              "triangles": 3300,
-              "vertices": 3690,
+              "triangles": 3700,
+              "vertices": 3893,
               "cards": 440
             },
             "mid": {
               "node": "european-pear-bare-mid",
-              "triangles": 1278,
-              "vertices": 1701,
+              "triangles": 1344,
+              "vertices": 1717,
               "cards": 176
             },
             "far": {
@@ -943,8 +943,8 @@
         },
         "bloom": {
           "file": "european-pear/bloom.glb",
-          "bytes": 309140,
-          "sha256": "f4aae40e1886391b6b5fa301539dd93b962cebeb6cb1b75375d2a53ac185ef7c",
+          "bytes": 315012,
+          "sha256": "e221dc1b17411ac8d976ab762e207f90c4c52c0b13af6f1ff150a1736f4c0e96",
           "extent": {
             "radius": 3,
             "height": 8.8
@@ -952,14 +952,14 @@
           "tiers": {
             "near": {
               "node": "european-pear-bloom-near",
-              "triangles": 5820,
-              "vertices": 8730,
+              "triangles": 6220,
+              "vertices": 8933,
               "cards": 1700
             },
             "mid": {
               "node": "european-pear-bloom-mid",
-              "triangles": 2126,
-              "vertices": 3397,
+              "triangles": 2192,
+              "vertices": 3413,
               "cards": 600
             },
             "far": {
@@ -990,8 +990,8 @@
         },
         "fruit": {
           "file": "european-pear/fruit.glb",
-          "bytes": 334256,
-          "sha256": "2ea930b92917cb8ef88b33fc02b00094fac1b038ac32b1332751b096bafb1651",
+          "bytes": 339972,
+          "sha256": "f3c2b5112ee1492f775f4d1c193e3c79979f262aeabc265f6934df37fbc47b4f",
           "extent": {
             "radius": 3,
             "height": 8.8
@@ -999,14 +999,14 @@
           "tiers": {
             "near": {
               "node": "european-pear-fruit-near",
-              "triangles": 6220,
-              "vertices": 9530,
+              "triangles": 6620,
+              "vertices": 9733,
               "cards": 1900
             },
             "mid": {
               "node": "european-pear-fruit-mid",
-              "triangles": 1802,
-              "vertices": 3005,
+              "triangles": 1868,
+              "vertices": 3021,
               "cards": 630
             },
             "far": {
@@ -1043,8 +1043,8 @@
       "looks": {
         "leafy": {
           "file": "european-plum/leafy.glb",
-          "bytes": 285980,
-          "sha256": "d4730b3dd9a53048e20a0bda957ad125a7eab365e7ba8b1fb97f870e0a71eb77",
+          "bytes": 291588,
+          "sha256": "550b576742691c284a7eb1d6b8ad57f769e0ce2576d0842d5424c848adb36706",
           "extent": {
             "radius": 2.8,
             "height": 6
@@ -1052,14 +1052,14 @@
           "tiers": {
             "near": {
               "node": "european-plum-leafy-near",
-              "triangles": 5204,
-              "vertices": 8140,
+              "triangles": 5604,
+              "vertices": 8343,
               "cards": 1650
             },
             "mid": {
               "node": "european-plum-leafy-mid",
-              "triangles": 1530,
-              "vertices": 2580,
+              "triangles": 1596,
+              "vertices": 2596,
               "cards": 550
             },
             "far": {
@@ -1090,8 +1090,8 @@
         },
         "bare": {
           "file": "european-plum/bare.glb",
-          "bytes": 112828,
-          "sha256": "b5e596affd4c749b6d3c4e6ca96df0a15e403aa38552e65567a8eb431833cf08",
+          "bytes": 118744,
+          "sha256": "10b3000d247ac2138b1c9a9d34cb19b1127c0d71827191e39743bd992c7a3467",
           "extent": {
             "radius": 2.8,
             "height": 6
@@ -1099,14 +1099,14 @@
           "tiers": {
             "near": {
               "node": "european-plum-bare-near",
-              "triangles": 2634,
-              "vertices": 3000,
+              "triangles": 3034,
+              "vertices": 3203,
               "cards": 365
             },
             "mid": {
               "node": "european-plum-bare-mid",
-              "triangles": 1058,
-              "vertices": 1412,
+              "triangles": 1124,
+              "vertices": 1428,
               "cards": 146
             },
             "far": {
@@ -1137,8 +1137,8 @@
         },
         "bloom": {
           "file": "european-plum/bloom.glb",
-          "bytes": 269032,
-          "sha256": "97cb845e29bb19df8c52e6048b6f81911eb6e9e7d7360ac2ca5f0869d63c1f2d",
+          "bytes": 274776,
+          "sha256": "dbbe208acd0aa325ce086cdd3d92b88658911b7da8987785d704688713c3f103",
           "extent": {
             "radius": 2.8,
             "height": 6
@@ -1146,14 +1146,14 @@
           "tiers": {
             "near": {
               "node": "european-plum-bloom-near",
-              "triangles": 4904,
-              "vertices": 7540,
+              "triangles": 5304,
+              "vertices": 7743,
               "cards": 1500
             },
             "mid": {
               "node": "european-plum-bloom-mid",
-              "triangles": 1826,
-              "vertices": 2948,
+              "triangles": 1892,
+              "vertices": 2964,
               "cards": 530
             },
             "far": {
@@ -1184,8 +1184,8 @@
         },
         "fruit": {
           "file": "european-plum/fruit.glb",
-          "bytes": 285980,
-          "sha256": "a95a931e749e4e5bd6a2070a6d6ca46e984bb71e47a96c6bfb819638d39a3d30",
+          "bytes": 291588,
+          "sha256": "2b7173889b54e1135b18c0508d43d84de48be5df8951db9557a28662661e6d48",
           "extent": {
             "radius": 2.8,
             "height": 6
@@ -1193,14 +1193,14 @@
           "tiers": {
             "near": {
               "node": "european-plum-fruit-near",
-              "triangles": 5204,
-              "vertices": 8140,
+              "triangles": 5604,
+              "vertices": 8343,
               "cards": 1650
             },
             "mid": {
               "node": "european-plum-fruit-mid",
-              "triangles": 1530,
-              "vertices": 2580,
+              "triangles": 1596,
+              "vertices": 2596,
               "cards": 550
             },
             "far": {
@@ -1237,8 +1237,8 @@
       "looks": {
         "leafy": {
           "file": "european-yew/leafy.glb",
-          "bytes": 434320,
-          "sha256": "a59e2c168782ee0236269d2c41587afaea66c6639c8d94abd3b68ea9a2fc7196",
+          "bytes": 434800,
+          "sha256": "80a1a20d7d0ea8e28eef9f141cd2f4701eac364d84b02fb636e2bf69961b5c3b",
           "extent": {
             "radius": 5.6,
             "height": 7.8
@@ -1246,14 +1246,14 @@
           "tiers": {
             "near": {
               "node": "european-yew-leafy-near",
-              "triangles": 8260,
-              "vertices": 12561,
+              "triangles": 8296,
+              "vertices": 12585,
               "cards": 2500
             },
             "mid": {
               "node": "european-yew-leafy-mid",
-              "triangles": 2258,
-              "vertices": 3804,
+              "triangles": 2264,
+              "vertices": 3808,
               "cards": 820
             },
             "far": {
@@ -1290,8 +1290,8 @@
       "looks": {
         "leafy": {
           "file": "ginkgo/leafy.glb",
-          "bytes": 389496,
-          "sha256": "2ccec9002741853e2f82e6b5671bffd43daa98006ebc0271154a41882612ecb0",
+          "bytes": 394676,
+          "sha256": "7f43710e5556803c060b832eb3ed34d1e9350bcf8b8793f759219b3897a71978",
           "extent": {
             "radius": 5.2,
             "height": 20
@@ -1299,14 +1299,14 @@
           "tiers": {
             "near": {
               "node": "ginkgo-leafy-near",
-              "triangles": 7300,
-              "vertices": 11294,
+              "triangles": 7692,
+              "vertices": 11487,
               "cards": 2250
             },
             "mid": {
               "node": "ginkgo-leafy-mid",
-              "triangles": 2046,
-              "vertices": 3470,
+              "triangles": 2104,
+              "vertices": 3476,
               "cards": 740
             },
             "far": {
@@ -1337,8 +1337,8 @@
         },
         "bare": {
           "file": "ginkgo/bare.glb",
-          "bytes": 169444,
-          "sha256": "106bc5099453b1e7cb43830672993170b14ce0efda67524427b593cf201ae205",
+          "bytes": 174260,
+          "sha256": "ba6f3982a3560c0338365c7dd003c1ec08618857ef8f96b8a99fcdee07bd3016",
           "extent": {
             "radius": 5.2,
             "height": 20
@@ -1346,14 +1346,14 @@
           "tiers": {
             "near": {
               "node": "ginkgo-bare-near",
-              "triangles": 3950,
-              "vertices": 4594,
+              "triangles": 4342,
+              "vertices": 4787,
               "cards": 575
             },
             "mid": {
               "node": "ginkgo-bare-mid",
-              "triangles": 1566,
-              "vertices": 2150,
+              "triangles": 1624,
+              "vertices": 2156,
               "cards": 230
             },
             "far": {
@@ -1390,8 +1390,8 @@
       "looks": {
         "leafy": {
           "file": "italian-cypress/leafy.glb",
-          "bytes": 317856,
-          "sha256": "f2f635966ad892b77b6de64b2efceb0969f755ecccbf50e13aa7eccc2773cf17",
+          "bytes": 324152,
+          "sha256": "50e5f008e7971eaf87608f926354083c208b41669d79739510e1146b06c8636a",
           "extent": {
             "radius": 1.163,
             "height": 14.4
@@ -1399,14 +1399,14 @@
           "tiers": {
             "near": {
               "node": "italian-cypress-leafy-near",
-              "triangles": 4760,
-              "vertices": 8806,
+              "triangles": 5192,
+              "vertices": 9026,
               "cards": 2000
             },
             "mid": {
               "node": "italian-cypress-leafy-mid",
-              "triangles": 1684,
-              "vertices": 3074,
+              "triangles": 1770,
+              "vertices": 3101,
               "cards": 681
             },
             "far": {
@@ -1443,8 +1443,8 @@
       "looks": {
         "leafy": {
           "file": "japanese-maple/leafy.glb",
-          "bytes": 314352,
-          "sha256": "6f01e51d5676b6f5b67e9f5bb2204cc07ff24c4f070e30897aecfb104c8f83b2",
+          "bytes": 320256,
+          "sha256": "a60bc243893d3ae49085ee4ed44bcde29d0258e6f4900ecd43356bbe62e61d4e",
           "extent": {
             "radius": 4.6,
             "height": 8.4
@@ -1452,14 +1452,14 @@
           "tiers": {
             "near": {
               "node": "japanese-maple-leafy-near",
-              "triangles": 5680,
-              "vertices": 9152,
+              "triangles": 6080,
+              "vertices": 9355,
               "cards": 1900
             },
             "mid": {
               "node": "japanese-maple-leafy-mid",
-              "triangles": 1598,
-              "vertices": 2750,
+              "triangles": 1664,
+              "vertices": 2766,
               "cards": 600
             },
             "far": {
@@ -1490,8 +1490,8 @@
         },
         "bare": {
           "file": "japanese-maple/bare.glb",
-          "bytes": 141796,
-          "sha256": "c9adf8f23f3d3d5fba156b8bd08c3213f502c14d37a2106d6a52b14b66a3ad96",
+          "bytes": 147720,
+          "sha256": "2483b3846e8dc844f471cae72ec530a42cc45364d6153d0fdece9d96751beea1",
           "extent": {
             "radius": 4.6,
             "height": 8.4
@@ -1499,14 +1499,14 @@
           "tiers": {
             "near": {
               "node": "japanese-maple-bare-near",
-              "triangles": 2828,
-              "vertices": 3448,
+              "triangles": 3228,
+              "vertices": 3651,
               "cards": 474
             },
             "mid": {
               "node": "japanese-maple-bare-mid",
-              "triangles": 1256,
-              "vertices": 1810,
+              "triangles": 1322,
+              "vertices": 1826,
               "cards": 237
             },
             "far": {
@@ -1543,8 +1543,8 @@
       "looks": {
         "leafy": {
           "file": "japanese-zelkova/leafy.glb",
-          "bytes": 411384,
-          "sha256": "8dcdfc61a5700ebf51602d59b5c9bbdc39584024754d8a25effc782fc8f71d58",
+          "bytes": 416332,
+          "sha256": "9e63e37b89afc49253861a7d7c5140962a346c72a1d486fd9d9488f47c791d87",
           "extent": {
             "radius": 7.4,
             "height": 19
@@ -1552,14 +1552,14 @@
           "tiers": {
             "near": {
               "node": "japanese-zelkova-leafy-near",
-              "triangles": 7596,
-              "vertices": 12085,
+              "triangles": 7980,
+              "vertices": 12268,
               "cards": 2450
             },
             "mid": {
               "node": "japanese-zelkova-leafy-mid",
-              "triangles": 2096,
-              "vertices": 3640,
+              "triangles": 2144,
+              "vertices": 3635,
               "cards": 800
             },
             "far": {
@@ -1590,8 +1590,8 @@
         },
         "bare": {
           "file": "japanese-zelkova/bare.glb",
-          "bytes": 179060,
-          "sha256": "3d79a18aed04d23126c16e12c1f7ed03ef12b86cc764dfc0f61db3d6c04f7d33",
+          "bytes": 183640,
+          "sha256": "29d0498c7e789dec5d2fb742500bc4ca92ffa1d673153823d4b92f4c9fe0625e",
           "extent": {
             "radius": 7.4,
             "height": 19
@@ -1599,14 +1599,14 @@
           "tiers": {
             "near": {
               "node": "japanese-zelkova-bare-near",
-              "triangles": 3966,
-              "vertices": 4825,
+              "triangles": 4350,
+              "vertices": 5008,
               "cards": 635
             },
             "mid": {
               "node": "japanese-zelkova-bare-mid",
-              "triangles": 1652,
-              "vertices": 2320,
+              "triangles": 1700,
+              "vertices": 2315,
               "cards": 254
             },
             "far": {
@@ -1743,8 +1743,8 @@
       "looks": {
         "leafy": {
           "file": "norway-spruce/leafy.glb",
-          "bytes": 398292,
-          "sha256": "86e901d6484a0233db1e32cfd8a0073e7b0203e88837d1bae20e22ddd6a7df48",
+          "bytes": 404912,
+          "sha256": "3f1935d8fad7d326d4698175974d92459914624a669a80c396d05eca1deff090",
           "extent": {
             "radius": 3.2,
             "height": 12
@@ -1752,14 +1752,14 @@
           "tiers": {
             "near": {
               "node": "norway-spruce-leafy-near",
-              "triangles": 7040,
-              "vertices": 11315,
+              "triangles": 7472,
+              "vertices": 11535,
               "cards": 2300
             },
             "mid": {
               "node": "norway-spruce-leafy-mid",
-              "triangles": 2172,
-              "vertices": 3630,
+              "triangles": 2258,
+              "vertices": 3657,
               "cards": 645
             },
             "far": {
@@ -1796,8 +1796,8 @@
       "looks": {
         "leafy": {
           "file": "olive/leafy.glb",
-          "bytes": 348320,
-          "sha256": "83861d69fa5562d14969fe3061c03906a9c62c33fd74678a83cbefb2256b861b",
+          "bytes": 348892,
+          "sha256": "ae401f5a737d20f9d72a03ebc7c00665fbd5a681a8e978f04dc88253f562b18f",
           "extent": {
             "radius": 5,
             "height": 6.2
@@ -1805,14 +1805,14 @@
           "tiers": {
             "near": {
               "node": "olive-leafy-near",
-              "triangles": 6128,
-              "vertices": 9972,
+              "triangles": 6176,
+              "vertices": 10002,
               "cards": 2150
             },
             "mid": {
               "node": "olive-leafy-mid",
-              "triangles": 1828,
-              "vertices": 3162,
+              "triangles": 1836,
+              "vertices": 3167,
               "cards": 710
             },
             "far": {
@@ -1843,8 +1843,8 @@
         },
         "fruit": {
           "file": "olive/fruit.glb",
-          "bytes": 348320,
-          "sha256": "eaf82e1283b48bfb7a7e02678c84f0c7e4f9f9041f25cf56cd853fcb517b3027",
+          "bytes": 348892,
+          "sha256": "27c6cf0e7e1469f7e35b26e49c6c9e3d9ab020443d29bc9963d4764c9788c3a1",
           "extent": {
             "radius": 5,
             "height": 6.2
@@ -1852,14 +1852,14 @@
           "tiers": {
             "near": {
               "node": "olive-fruit-near",
-              "triangles": 6128,
-              "vertices": 9972,
+              "triangles": 6176,
+              "vertices": 10002,
               "cards": 2150
             },
             "mid": {
               "node": "olive-fruit-mid",
-              "triangles": 1828,
-              "vertices": 3162,
+              "triangles": 1836,
+              "vertices": 3167,
               "cards": 710
             },
             "far": {
@@ -1896,8 +1896,8 @@
       "looks": {
         "leafy": {
           "file": "oriental-arborvitae/leafy.glb",
-          "bytes": 360988,
-          "sha256": "a1999955cd1f94290dbc2210dbea9b703b500f85bbc800f5cfe1bba03d812b5f",
+          "bytes": 365672,
+          "sha256": "384f3439bbbeafa632b855ed79f84fdfc951bc03bb319773db8d40a7680b9067",
           "extent": {
             "radius": 2.784,
             "height": 9.6
@@ -1905,14 +1905,14 @@
           "tiers": {
             "near": {
               "node": "oriental-arborvitae-leafy-near",
-              "triangles": 7260,
-              "vertices": 10276,
+              "triangles": 7620,
+              "vertices": 10452,
               "cards": 1900
             },
             "mid": {
               "node": "oriental-arborvitae-leafy-mid",
-              "triangles": 2082,
-              "vertices": 3270,
+              "triangles": 2124,
+              "vertices": 3267,
               "cards": 630
             },
             "far": {
@@ -1949,8 +1949,8 @@
       "looks": {
         "leafy": {
           "file": "pedunculate-oak/leafy.glb",
-          "bytes": 397328,
-          "sha256": "1440e90f1575aa1eb2b075723ebadf059a263c168de0e7e4070748b7fce157bc",
+          "bytes": 402544,
+          "sha256": "e37746f8dc29cdf8a0008b11905543d319866fd724c6dfd8acccd3d3ce046939",
           "extent": {
             "radius": 7.7034,
             "height": 17.4141
@@ -1958,14 +1958,14 @@
           "tiers": {
             "near": {
               "node": "pedunculate-oak-leafy-near",
-              "triangles": 6864,
-              "vertices": 11539,
+              "triangles": 7248,
+              "vertices": 11722,
               "cards": 2480
             },
             "mid": {
               "node": "pedunculate-oak-leafy-mid",
-              "triangles": 2024,
-              "vertices": 3615,
+              "triangles": 2072,
+              "vertices": 3610,
               "cards": 820
             },
             "far": {
@@ -1996,8 +1996,8 @@
         },
         "bare": {
           "file": "pedunculate-oak/bare.glb",
-          "bytes": 163744,
-          "sha256": "09ca93d3a86554bae137b68de9b6eb8a50707836920becaccfdf59f1cad0e907",
+          "bytes": 168344,
+          "sha256": "0825186372128b0502c5e6212d8468672e7f980b4b207fedd8ceedf747f96024",
           "extent": {
             "radius": 7.7034,
             "height": 17.4141
@@ -2005,14 +2005,14 @@
           "tiers": {
             "near": {
               "node": "pedunculate-oak-bare-near",
-              "triangles": 3150,
-              "vertices": 4111,
+              "triangles": 3534,
+              "vertices": 4294,
               "cards": 623
             },
             "mid": {
               "node": "pedunculate-oak-bare-mid",
-              "triangles": 1380,
-              "vertices": 2019,
+              "triangles": 1428,
+              "vertices": 2014,
               "cards": 267
             },
             "far": {
@@ -2102,8 +2102,8 @@
       "looks": {
         "leafy": {
           "file": "rowan/leafy.glb",
-          "bytes": 310000,
-          "sha256": "3ce1515e7f0ceaff5ae3e4ab7f13c7473288836d4e8ef1b41631d68c4dd2ee35",
+          "bytes": 316304,
+          "sha256": "98e4ea31cd4d3a74407ff3580c584a4402555b6cacc1d4a17b979a6800eea468",
           "extent": {
             "radius": 3.8,
             "height": 9.5
@@ -2111,14 +2111,14 @@
           "tiers": {
             "near": {
               "node": "rowan-leafy-near",
-              "triangles": 5756,
-              "vertices": 8809,
+              "triangles": 6188,
+              "vertices": 9029,
               "cards": 1750
             },
             "mid": {
               "node": "rowan-leafy-mid",
-              "triangles": 1668,
-              "vertices": 2780,
+              "triangles": 1752,
+              "vertices": 2806,
               "cards": 580
             },
             "far": {
@@ -2149,8 +2149,8 @@
         },
         "bare": {
           "file": "rowan/bare.glb",
-          "bytes": 129128,
-          "sha256": "0612b5c672987abc148691770cf3a080fbd14c1edca35100cf69f6cadd3e5050",
+          "bytes": 135428,
+          "sha256": "6fd2464d439cdc14df5271a4099a26922a95ddb95c20389d92c723d2a0d132b8",
           "extent": {
             "radius": 3.8,
             "height": 9.5
@@ -2158,14 +2158,14 @@
           "tiers": {
             "near": {
               "node": "rowan-bare-near",
-              "triangles": 3086,
-              "vertices": 3469,
+              "triangles": 3518,
+              "vertices": 3689,
               "cards": 415
             },
             "mid": {
               "node": "rowan-bare-mid",
-              "triangles": 1200,
-              "vertices": 1604,
+              "triangles": 1284,
+              "vertices": 1630,
               "cards": 166
             },
             "far": {
@@ -2196,8 +2196,8 @@
         },
         "bloom": {
           "file": "rowan/bloom.glb",
-          "bytes": 310000,
-          "sha256": "ee8aa3ec2e2ca4c2a1245656a85278c49ecdf6ba2069be539d2b0b618d462dc2",
+          "bytes": 316304,
+          "sha256": "f299cdeba5395ffb05e660a6bb8175d55d2f1cd3832bc859324d186c5a021847",
           "extent": {
             "radius": 3.8,
             "height": 9.5
@@ -2205,14 +2205,14 @@
           "tiers": {
             "near": {
               "node": "rowan-bloom-near",
-              "triangles": 5756,
-              "vertices": 8809,
+              "triangles": 6188,
+              "vertices": 9029,
               "cards": 1750
             },
             "mid": {
               "node": "rowan-bloom-mid",
-              "triangles": 1668,
-              "vertices": 2780,
+              "triangles": 1752,
+              "vertices": 2806,
               "cards": 580
             },
             "far": {
@@ -2243,8 +2243,8 @@
         },
         "fruit": {
           "file": "rowan/fruit.glb",
-          "bytes": 310000,
-          "sha256": "12c9dbe60492c526c90eed3b35306519c6afd98d8b5b54c56c4a5ea79781e2c3",
+          "bytes": 316304,
+          "sha256": "8e2391406b67d67aea4424a2571f689ec8889483151a3f5e2ad788b683c36840",
           "extent": {
             "radius": 3.8,
             "height": 9.5
@@ -2252,14 +2252,14 @@
           "tiers": {
             "near": {
               "node": "rowan-fruit-near",
-              "triangles": 5756,
-              "vertices": 8809,
+              "triangles": 6188,
+              "vertices": 9029,
               "cards": 1750
             },
             "mid": {
               "node": "rowan-fruit-mid",
-              "triangles": 1668,
-              "vertices": 2780,
+              "triangles": 1752,
+              "vertices": 2806,
               "cards": 580
             },
             "far": {
@@ -2296,8 +2296,8 @@
       "looks": {
         "leafy": {
           "file": "sacred-fig/leafy.glb",
-          "bytes": 449892,
-          "sha256": "0e28cb7941faf96e62b653a961d98ecb581046f0a09188c9fb58367da3dd9e3f",
+          "bytes": 452996,
+          "sha256": "09c0a7f06b47c8ade055ac1bfa8cc596fdba2de3154c23baa2d440d72d738d1a",
           "extent": {
             "radius": 8.387,
             "height": 10.4
@@ -2305,14 +2305,14 @@
           "tiers": {
             "near": {
               "node": "sacred-fig-leafy-near",
-              "triangles": 8152,
-              "vertices": 13097,
+              "triangles": 8456,
+              "vertices": 13226,
               "cards": 2700
             },
             "mid": {
               "node": "sacred-fig-leafy-mid",
-              "triangles": 2350,
-              "vertices": 4060,
+              "triangles": 2352,
+              "vertices": 4018,
               "cards": 880
             },
             "far": {
@@ -2343,8 +2343,8 @@
         },
         "bare": {
           "file": "sacred-fig/bare.glb",
-          "bytes": 171232,
-          "sha256": "b2f58cd5047facb99702035c9ac9ce72c95fcdfd53834c786901c32103e8118f",
+          "bytes": 173972,
+          "sha256": "0be727901565bdef7a6996ac2e148952382c04f3ab0b717a1429b17d152d9483",
           "extent": {
             "radius": 8.387,
             "height": 10.4
@@ -2352,14 +2352,14 @@
           "tiers": {
             "near": {
               "node": "sacred-fig-bare-near",
-              "triangles": 3902,
-              "vertices": 4597,
+              "triangles": 4206,
+              "vertices": 4726,
               "cards": 575
             },
             "mid": {
               "node": "sacred-fig-bare-mid",
-              "triangles": 1608,
-              "vertices": 2204,
+              "triangles": 1610,
+              "vertices": 2162,
               "cards": 230
             },
             "far": {
@@ -2396,8 +2396,8 @@
       "looks": {
         "leafy": {
           "file": "saxaul/leafy.glb",
-          "bytes": 217256,
-          "sha256": "736e4f103909ec5d5ef691f1d5c00464a3a4721522356edaecc614b2c1dbd7d9",
+          "bytes": 222652,
+          "sha256": "7dfe4685da2bfe667e8dde4cb30962e87847ea84245b44d29018b779d1e3551a",
           "extent": {
             "radius": 2.9,
             "height": 4.2
@@ -2405,14 +2405,14 @@
           "tiers": {
             "near": {
               "node": "saxaul-leafy-near",
-              "triangles": 3944,
-              "vertices": 6069,
+              "triangles": 4336,
+              "vertices": 6262,
               "cards": 1200
             },
             "mid": {
               "node": "saxaul-leafy-mid",
-              "triangles": 1216,
-              "vertices": 2040,
+              "triangles": 1276,
+              "vertices": 2047,
               "cards": 430
             },
             "far": {
@@ -2449,8 +2449,8 @@
       "looks": {
         "leafy": {
           "file": "scots-pine/leafy.glb",
-          "bytes": 334608,
-          "sha256": "7e18792df35b1c68d251d72e852de2d0fbcbb178356ccdb6ff4d2a8989953d38",
+          "bytes": 340672,
+          "sha256": "3db426e739dd6dccb1d1b014691fb47ea14a768ef75761a5eb9ed4af185f0b72",
           "extent": {
             "radius": 5.2,
             "height": 21
@@ -2458,14 +2458,14 @@
           "tiers": {
             "near": {
               "node": "scots-pine-leafy-near",
-              "triangles": 6144,
-              "vertices": 9581,
+              "triangles": 6576,
+              "vertices": 9801,
               "cards": 1950
             },
             "mid": {
               "node": "scots-pine-leafy-mid",
-              "triangles": 1894,
-              "vertices": 3120,
+              "triangles": 1972,
+              "vertices": 3143,
               "cards": 650
             },
             "far": {
@@ -2502,8 +2502,8 @@
       "looks": {
         "leafy": {
           "file": "silver-birch/leafy.glb",
-          "bytes": 289268,
-          "sha256": "b704016bbe8fb6737f0f5bfb3de6e1fffd23cabe758837f8f6ce7056e9acc598",
+          "bytes": 294376,
+          "sha256": "55738810736a60ffea83678be110448a981734ff2fc91c900603cbcc205e4eae",
           "extent": {
             "radius": 3.1,
             "height": 11
@@ -2511,14 +2511,14 @@
           "tiers": {
             "near": {
               "node": "silver-birch-leafy-near",
-              "triangles": 5588,
-              "vertices": 8062,
+              "triangles": 5988,
+              "vertices": 8265,
               "cards": 1500
             },
             "mid": {
               "node": "silver-birch-leafy-mid",
-              "triangles": 1614,
-              "vertices": 2595,
+              "triangles": 1680,
+              "vertices": 2611,
               "cards": 520
             },
             "far": {
@@ -2549,8 +2549,8 @@
         },
         "bare": {
           "file": "silver-birch/bare.glb",
-          "bytes": 152640,
-          "sha256": "d4971a49491bec6908117d8b2c5265938ea740ac1e95d763421ff60eca08b419",
+          "bytes": 157840,
+          "sha256": "12d2a5779959f7a0b1319746086abfbc104b2d0745b9703dd3ce47911351be30",
           "extent": {
             "radius": 3.1,
             "height": 11
@@ -2558,14 +2558,14 @@
           "tiers": {
             "near": {
               "node": "silver-birch-bare-near",
-              "triangles": 3340,
-              "vertices": 3566,
+              "triangles": 3740,
+              "vertices": 3769,
               "cards": 376
             },
             "mid": {
               "node": "silver-birch-bare-mid",
-              "triangles": 1358,
-              "vertices": 1811,
+              "triangles": 1424,
+              "vertices": 1827,
               "cards": 188
             },
             "far": {
@@ -2602,8 +2602,8 @@
       "looks": {
         "leafy": {
           "file": "silver-fir/leafy.glb",
-          "bytes": 371896,
-          "sha256": "e7b0e30a0cf40dfc13f4600ab9f16f52f976cd276c9bac54a3fb8460547eb04c",
+          "bytes": 377956,
+          "sha256": "607bc9cd90544c63a1cb8beb22d5a47a9d93e807d63e7e7e32c861089900d74e",
           "extent": {
             "radius": 4.6,
             "height": 19.5
@@ -2611,14 +2611,14 @@
           "tiers": {
             "near": {
               "node": "silver-fir-leafy-near",
-              "triangles": 6424,
-              "vertices": 10104,
+              "triangles": 6848,
+              "vertices": 10314,
               "cards": 2000
             },
             "mid": {
               "node": "silver-fir-leafy-mid",
-              "triangles": 2214,
-              "vertices": 3714,
+              "triangles": 2292,
+              "vertices": 3731,
               "cards": 666
             },
             "far": {
@@ -2655,8 +2655,8 @@
       "looks": {
         "leafy": {
           "file": "small-leaved-lime/leafy.glb",
-          "bytes": 444260,
-          "sha256": "44c7297f99d895f7c033196bbc3d4f8840f11e6116cd7c82e6b93bae0e83d6dd",
+          "bytes": 450960,
+          "sha256": "03c07fbb8999c2e6acfdad57a66d9751990d392b16590b39687958bf34c7cebb",
           "extent": {
             "radius": 5.6785,
             "height": 11.2436
@@ -2664,14 +2664,14 @@
           "tiers": {
             "near": {
               "node": "small-leaved-lime-leafy-near",
-              "triangles": 7154,
-              "vertices": 13197,
+              "triangles": 7594,
+              "vertices": 13418,
               "cards": 2880
             },
             "mid": {
               "node": "small-leaved-lime-leafy-mid",
-              "triangles": 2114,
-              "vertices": 3864,
+              "triangles": 2202,
+              "vertices": 3898,
               "cards": 845
             },
             "far": {
@@ -2702,8 +2702,8 @@
         },
         "bare": {
           "file": "small-leaved-lime/bare.glb",
-          "bytes": 209744,
-          "sha256": "dc79fb79e650ae643b58fee3990a00756065f18d6be5eb7f0ad488c916c24138",
+          "bytes": 216360,
+          "sha256": "0d77c92777a580ac1a4ce3b0f1bcbebe7f262fbff875266346b892d0e88cf2ac",
           "extent": {
             "radius": 5.4722,
             "height": 10.9293
@@ -2711,14 +2711,14 @@
           "tiers": {
             "near": {
               "node": "small-leaved-lime-bare-near",
-              "triangles": 3274,
-              "vertices": 5437,
+              "triangles": 3714,
+              "vertices": 5658,
               "cards": 940
             },
             "mid": {
               "node": "small-leaved-lime-bare-mid",
-              "triangles": 1898,
-              "vertices": 2917,
+              "triangles": 1986,
+              "vertices": 2951,
               "cards": 360
             },
             "far": {
@@ -2755,8 +2755,8 @@
       "looks": {
         "leafy": {
           "file": "tamarisk/leafy.glb",
-          "bytes": 294748,
-          "sha256": "acdf28ad09aa2f352c6aeaca62193b5279fb0d8ad07ffe40165d7bdd029e5e2b",
+          "bytes": 300632,
+          "sha256": "53e8640d0db560f98422d04891dc67bbcdf4d1f0bc117154d1bd9416f8995fa1",
           "extent": {
             "radius": 3.8,
             "height": 4.9
@@ -2764,14 +2764,14 @@
           "tiers": {
             "near": {
               "node": "tamarisk-leafy-near",
-              "triangles": 5336,
-              "vertices": 8522,
+              "triangles": 5760,
+              "vertices": 8732,
               "cards": 1750
             },
             "mid": {
               "node": "tamarisk-leafy-mid",
-              "triangles": 1546,
-              "vertices": 2675,
+              "triangles": 1624,
+              "vertices": 2692,
               "cards": 580
             },
             "far": {
@@ -2802,8 +2802,8 @@
         },
         "bare": {
           "file": "tamarisk/bare.glb",
-          "bytes": 115148,
-          "sha256": "35a06778db73d863a6d9b009446c4c1fae6c7dc7cf54895e5bd5b77362b435de",
+          "bytes": 121120,
+          "sha256": "00f2b313db11d38a4fef5328c86ac29464c348d1b0f691d4f8052d58ee72537b",
           "extent": {
             "radius": 3.8,
             "height": 4.9
@@ -2811,14 +2811,14 @@
           "tiers": {
             "near": {
               "node": "tamarisk-bare-near",
-              "triangles": 2596,
-              "vertices": 3042,
+              "triangles": 3020,
+              "vertices": 3252,
               "cards": 380
             },
             "mid": {
               "node": "tamarisk-bare-mid",
-              "triangles": 1050,
-              "vertices": 1443,
+              "triangles": 1128,
+              "vertices": 1460,
               "cards": 152
             },
             "far": {
@@ -2849,8 +2849,8 @@
         },
         "bloom": {
           "file": "tamarisk/bloom.glb",
-          "bytes": 294748,
-          "sha256": "8a61b1c8224145bdff85c996f2de8baa5fdef19b75dacf530d1ba463d43d7758",
+          "bytes": 300632,
+          "sha256": "648b97bd0128ea6bda5e88b563644b7a8bbdc753b638b5dcc702bbe2ad9d7cb7",
           "extent": {
             "radius": 3.8,
             "height": 4.9
@@ -2858,14 +2858,14 @@
           "tiers": {
             "near": {
               "node": "tamarisk-bloom-near",
-              "triangles": 5336,
-              "vertices": 8522,
+              "triangles": 5760,
+              "vertices": 8732,
               "cards": 1750
             },
             "mid": {
               "node": "tamarisk-bloom-mid",
-              "triangles": 1546,
-              "vertices": 2675,
+              "triangles": 1624,
+              "vertices": 2692,
               "cards": 580
             },
             "far": {
@@ -2902,8 +2902,8 @@
       "looks": {
         "leafy": {
           "file": "umbrella-thorn/leafy.glb",
-          "bytes": 341776,
-          "sha256": "6bba5f9c89d1d7e1ac9ef51c7853d9176a10d56aac886212c641a159b3ecf5af",
+          "bytes": 347568,
+          "sha256": "ccea5cdda878e341121dde63dca6e4ea5194868549f3165800b458c0a02c7792",
           "extent": {
             "radius": 6.2,
             "height": 7.8
@@ -2911,14 +2911,14 @@
           "tiers": {
             "near": {
               "node": "umbrella-thorn-leafy-near",
-              "triangles": 5916,
-              "vertices": 9839,
+              "triangles": 6316,
+              "vertices": 10042,
               "cards": 2100
             },
             "mid": {
               "node": "umbrella-thorn-leafy-mid",
-              "triangles": 1748,
-              "vertices": 3110,
+              "triangles": 1816,
+              "vertices": 3127,
               "cards": 700
             },
             "far": {
@@ -2955,8 +2955,8 @@
       "looks": {
         "leafy": {
           "file": "weeping-willow/leafy.glb",
-          "bytes": 365960,
-          "sha256": "0f56006e837f699c6a5278bc9da7d052eba923c39772fbc0dd911e9ef487a67f",
+          "bytes": 369960,
+          "sha256": "b00a2e6d252996e6af772b77875921565b60378affc02886186e92612cc5aedf",
           "extent": {
             "radius": 6.82,
             "height": 9.4
@@ -2964,14 +2964,14 @@
           "tiers": {
             "near": {
               "node": "weeping-willow-leafy-near",
-              "triangles": 6756,
-              "vertices": 10506,
+              "triangles": 7108,
+              "vertices": 10672,
               "cards": 2100
             },
             "mid": {
               "node": "weeping-willow-leafy-mid",
-              "triangles": 1926,
-              "vertices": 3275,
+              "triangles": 1960,
+              "vertices": 3262,
               "cards": 700
             },
             "far": {
@@ -3002,8 +3002,8 @@
         },
         "bare": {
           "file": "weeping-willow/bare.glb",
-          "bytes": 286656,
-          "sha256": "9d4da47a18b8edd0b7bf0f47552ef1eece4f7865fc23be255a938f5aa7afe9fd",
+          "bytes": 289748,
+          "sha256": "3ede0afd1f8415070188be680e4d028d8d078ef1ff14b0fb4c8b03ff6a32dff1",
           "extent": {
             "radius": 6.82,
             "height": 9.4
@@ -3011,14 +3011,14 @@
           "tiers": {
             "near": {
               "node": "weeping-willow-bare-near",
-              "triangles": 5060,
-              "vertices": 7114,
+              "triangles": 5412,
+              "vertices": 7280,
               "cards": 1252
             },
             "mid": {
               "node": "weeping-willow-bare-mid",
-              "triangles": 2282,
-              "vertices": 3651,
+              "triangles": 2316,
+              "vertices": 3638,
               "cards": 626
             },
             "far": {
@@ -3055,8 +3055,8 @@
       "looks": {
         "leafy": {
           "file": "western-red-cedar/leafy.glb",
-          "bytes": 395496,
-          "sha256": "645490e2e5e32e53082ab6449bd6820534d84677c83b2ce103075a6fd115c38e",
+          "bytes": 400588,
+          "sha256": "e7af7d7ad4cde72bb077d2cbc63bf4e1d5241b1137e4244ce17995e2924e16b5",
           "extent": {
             "radius": 4.9,
             "height": 18.5
@@ -3064,14 +3064,14 @@
           "tiers": {
             "near": {
               "node": "western-red-cedar-leafy-near",
-              "triangles": 7384,
-              "vertices": 10624,
+              "triangles": 7768,
+              "vertices": 10807,
               "cards": 2000
             },
             "mid": {
               "node": "western-red-cedar-leafy-mid",
-              "triangles": 2894,
-              "vertices": 4106,
+              "triangles": 2944,
+              "vertices": 4102,
               "cards": 664
             },
             "far": {

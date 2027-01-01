@@ -14,20 +14,20 @@
 
 | 識別子（`TreeSpecies`） | 木 | 主な生物群系 | 三角形 | 別の姿 |
 | --- | --- | --- | --- | --- |
-| `norway_spruce` | ヨーロッパトウヒ | `taiga`、`borealPeatland` | 7,040・2,172・460 | |
-| `silver_birch` | シラカバ | 同上 | 5,588・1,614・450 | 冬 |
-| `european_hornbeam` | ヨーロッパシデ | `centralEuropeanGreatForest` | 7,608・2,122・516 | 冬 |
-| `scots_pine` | ヨーロッパアカマツ | `centralEuropeanGreatForest` | 6,144・1,894・474 | |
-| `silver_fir` | ヨーロッパモミ | `montaneForest` | 6,424・2,214・474 | |
-| `western_red_cedar` | ベイスギ | `temperateRainforest`、`temperateConiferousForest` | 7,384・2,894・488 | |
-| `black_alder` | ハンノキ | `wetland`、`floodedForest` | 7,176・2,004・538 | 冬 |
-| `rowan` | ナナカマド | `alpineTundra`、`heathMoorland` | 5,756・1,668・442 | 冬・花・実 |
-| `canary_pine` | カナリアマツ | `volcanicSoil`、`volcanicBarrens` | 7,044・1,972・524 | |
-| `olive` | オリーブ | `mediterraneanWoodlandScrub` | 6,128・1,828・422 | 実 |
-| `date_palm` | ナツメヤシ | `hotDesert`、`savanna` ほか | 1,476・708・146 | 花・実 |
-| `umbrella_thorn` | アンブレラソーン | `savanna`、`tropicalSeasonalForest`、`tropicalDryForest` | 5,916・1,748・422 | |
-| `saxaul` | サクサウール | `coldDesert`、`coldSteppe` | 3,944・1,216・382 | |
-| `tamarisk` | ギョリュウ | `xericShrubland` | 5,336・1,546・410 | 冬・花 |
+| `norway_spruce` | ヨーロッパトウヒ | `taiga`、`borealPeatland` | 7,472・2,258・460 | |
+| `silver_birch` | シラカバ | 同上 | 5,988・1,680・450 | 冬 |
+| `european_hornbeam` | ヨーロッパシデ | `centralEuropeanGreatForest` | 8,000・2,180・516 | 冬 |
+| `scots_pine` | ヨーロッパアカマツ | `centralEuropeanGreatForest` | 6,576・1,972・474 | |
+| `silver_fir` | ヨーロッパモミ | `montaneForest` | 6,848・2,292・474 | |
+| `western_red_cedar` | ベイスギ | `temperateRainforest`、`temperateConiferousForest` | 7,768・2,944・488 | |
+| `black_alder` | ハンノキ | `wetland`、`floodedForest` | 7,552・2,048・538 | 冬 |
+| `rowan` | ナナカマド | `alpineTundra`、`heathMoorland` | 6,188・1,752・442 | 冬・花・実 |
+| `canary_pine` | カナリアマツ | `volcanicSoil`、`volcanicBarrens` | 7,436・2,032・524 | |
+| `olive` | オリーブ | `mediterraneanWoodlandScrub` | 6,176・1,836・422 | 実 |
+| `date_palm` | ナツメヤシ | `hotDesert`、`savanna` ほか | 1,404・636・146 | 花・実 |
+| `umbrella_thorn` | アンブレラソーン | `savanna`、`tropicalSeasonalForest`、`tropicalDryForest` | 6,316・1,816・422 | |
+| `saxaul` | サクサウール | `coldDesert`、`coldSteppe` | 4,336・1,276・382 | |
+| `tamarisk` | ギョリュウ | `xericShrubland` | 5,760・1,624・410 | 冬・花 |
 | `kapok` | カポック | `tropicalRainforest`、`cloudForest`、`floodedForest` | 7,976・2,462・598 | 乾季の落葉 |
 | `red_mangrove` | オオバヒルギ | `mangrove` | 6,508・1,994・564 | |
 
@@ -35,19 +35,19 @@
 
 | 識別子（`TreeSpecies`） | 木 | モデル | 三角形 | 別の姿 |
 | --- | --- | --- | --- | --- |
-| `sacred_yew` | ヨーロッパイチイ | `european-yew` | 8,260・2,258・656 | |
-| `mediterranean_cypress` | イトスギ | `italian-cypress` | 4,760・1,684・344 | |
-| `oriental_evergreen` | コノテガシワ | `oriental-arborvitae` | 7,260・2,082・564 | |
-| `sacred_bodhi_and_fig` | インドボダイジュ | `sacred-fig` | 8,152・2,350・544 | 乾季の落葉 |
-| `peaceful_willow` | シダレヤナギ | `weeping-willow` | 6,756・1,926・518 | 冬 |
+| `sacred_yew` | ヨーロッパイチイ | `european-yew` | 8,296・2,264・656 | |
+| `mediterranean_cypress` | イトスギ | `italian-cypress` | 5,192・1,770・344 | |
+| `oriental_evergreen` | コノテガシワ | `oriental-arborvitae` | 7,620・2,124・564 | |
+| `sacred_bodhi_and_fig` | インドボダイジュ | `sacred-fig` | 8,456・2,352・544 | 乾季の落葉 |
+| `peaceful_willow` | シダレヤナギ | `weeping-willow` | 7,108・1,960・518 | 冬 |
 
 果樹（同日に追加）。CE に出るのは町家の裏庭（`burgageYardTrees`）のリンゴとナシで、プラムは MV だけ。
 
 | 識別子（`TreeSpecies`） | 木 | モデル | 三角形 | 別の姿 |
 | --- | --- | --- | --- | --- |
-| `domestic_apple` | リンゴ | `domestic-apple` | 5,704・1,670・428 | 冬・花・実 |
-| `european_pear` | セイヨウナシ | `european-pear` | 6,220・1,802・458 | 冬・花・実 |
-| `european_plum` | プラム | `european-plum` | 5,204・1,530・406 | 冬・花・実 |
+| `domestic_apple` | リンゴ | `domestic-apple` | 6,096・1,728・428 | 冬・花・実 |
+| `european_pear` | セイヨウナシ | `european-pear` | 6,620・1,868・458 | 冬・花・実 |
+| `european_plum` | プラム | `european-plum` | 5,604・1,596・406 | 冬・花・実 |
 
 ## 3. 作り方
 

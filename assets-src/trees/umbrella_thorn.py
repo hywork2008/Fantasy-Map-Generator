@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, bough, lay, new_drawing, on_trunk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 
 ID = "umbrella-thorn"
@@ -21,7 +21,7 @@ SHOOT = to_linear(np.array([0x80, 0x68, 0x50]) / 255)
 THORN = to_linear(np.array([0xD6, 0xCE, 0xBA]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 6.2, "height": 7.8}
-ROOTS = (6, 0.42, 0.95)
+BOLE = foot(top=1.5, count=6, stand=0.04, spread=0.11, dies=0.2, turn=0.15, seed=15)
 LEAFY = {"near": (2100, 0.84, 1.0), "mid": (700, 1.26, 0.95), "far": (160, 2.45, 0.85)}
 SIZED = True
 LIE, DROOP = 1.35, 0.20
@@ -65,10 +65,6 @@ def skeleton():
             bough(rng, k, on_trunk(k, low + rng.random() * 0.5), turn + i * 2 * math.pi / count + (rng.random() - 0.5) * 0.35, far, high + (rng.random() - 0.5) * 0.35, thick, 2.6, 0.50, (0.52, 0.64, 0.74, 0.83, 0.91, 0.99) if reach > 3 else (0.60, 0.78, 0.96), 1.45, (1.02, 0.17), 0.08)
     k.clusters.append((V(0.1, 6.6, 0), V(0, 7.3, 0), 1.1, 0.18))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

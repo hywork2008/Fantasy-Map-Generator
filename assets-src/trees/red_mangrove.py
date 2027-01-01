@@ -22,7 +22,6 @@ SHOOT = to_linear(np.array([0x7E, 0x60, 0x4C]) / 255)
 POD = to_linear(np.array([0x6E, 0x66, 0x34]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 4.7, "height": 7.8}
-ROOTS = None
 LEAFY = {"near": (1950, 0.80, 1.0), "mid": (640, 1.22, 0.92), "far": (150, 2.35, 0.78)}
 SIZED = True
 LIE, DROOP = 0.55, 0.35
@@ -74,10 +73,6 @@ def skeleton():
         k.limbs.append([(p, 0.030), (p * V(1.03, 0.5, 1.03), 0.026), (p * V(1.04, 0, 1.04) - V(0, 0.30, 0), 0.022)])
     k.clusters.append((on_trunk(k, 6.2), V(0, 7.2, 0), 0.80, 0.42))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def shape_wood(b, first):

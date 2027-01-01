@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, bough, on_trunk, polygon, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 from needles import fringed
 
@@ -22,7 +22,7 @@ SHOOT = to_linear(np.array([0x78, 0x60, 0x3C]) / 255)
 CONE = to_linear(np.array([0x8C, 0x98, 0x90]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 2.784, "height": 9.6}
-ROOTS = (7, 0.38, 0.80)
+BOLE = foot(top=1.6, count=6, stand=0.05, spread=0.11, dies=0.24, turn=0.35, seed=16)
 LEAFY = {"near": (1900, 0.56, 1.0), "mid": (630, 0.86, 0.93), "far": (145, 1.65, 0.78)}
 SIZED = True
 LIE, DROOP, STRAY, HANG = 0.0, 0.30, 0.32, -1.15
@@ -69,15 +69,6 @@ def skeleton():
             bough(rng, k, on_trunk(Stem(rings), low), i * 2.39996 + s * 1.3, reach, low + reach * 0.95 + 0.25, 0.055 - 0.030 * level, 0.8, 0.10, (0.50, 0.92) if reach > 0.9 else (0.85,), 0.50, (0.48, 0.52), 1.0)
         k.clusters.append((on_trunk(Stem(rings), top - 0.9), rings[-1][0] + V(0, 0.1, 0), 0.32, 0.45))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    """The grain twists round the stem."""
-    for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        fold = math.cos(math.atan2(n[2], n[0]) * 5 + p[1] * 1.3)
-        b.points[i] = p + n * 0.032 * float(np.clip(1.3 - p[1] * 0.3, 0, 1)) * fold
-        b.colours[i] = tuple(np.array(b.colours[i]) * (0.92 + 0.10 * fold))
 
 
 def build(folder, export):

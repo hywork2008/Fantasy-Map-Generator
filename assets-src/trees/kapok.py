@@ -22,7 +22,6 @@ SHOOT = to_linear(np.array([0x7C, 0x74, 0x58]) / 255)
 BUD = to_linear(np.array([0x6A, 0x5C, 0x3E]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 9.8, "height": 18.2}
-ROOTS = None
 LEAFY = {"near": (2700, 1.30, 1.0), "mid": (880, 1.98, 0.93), "far": (230, 2.9, 0.95)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 SIZED = True

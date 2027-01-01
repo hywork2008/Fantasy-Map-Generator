@@ -11,6 +11,7 @@ import numpy as np
 
 import broadleaf
 from atlas import to_linear
+from broadleaf import foot
 from foliage import V, bark_strip, hsl
 from needles import Cone, fringed, limb
 
@@ -19,7 +20,7 @@ BARK = to_linear(np.array([0x77, 0x63, 0x52]) / 255)
 SHOOT = to_linear(np.array([0x86, 0x5A, 0x36]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 3.2, "height": 12.0}
-ROOTS = (6, 0.26, 0.62)
+BOLE = foot(top=1.2, count=6, stand=0.012, spread=0.1, dies=0.18, toes=0.14, seed=23)
 LEAFY = {"near": (2300, 0.62, 1.0), "mid": (640, 0.98, 0.95), "far": (150, 2.0, 0.8)}
 SIZED = True
 LIE, DROOP, ALONG, STRAY, HANG = 1.0, 0.28, 1.5, 0.3, 0.38
@@ -53,10 +54,6 @@ def skeleton():
             limb(rng, k, V(0, y + (rng.random() - 0.5) * 0.28, 0), i * 0.83 + j * 2 * math.pi / count + rng.random() * 0.3, reach, line, 0.040 * (1 - 0.6 * level), stations, 0.24 + 0.17 * reach, 0.15)
     k.clusters.append((V(0, 10.6, 0), V(0, 11.35, 0), 0.16, 0.45))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

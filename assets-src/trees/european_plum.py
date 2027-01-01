@@ -11,7 +11,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import blade, bough, lay, new_drawing, on_trunk, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 from orchard import flowers, fruit
 
@@ -26,7 +26,7 @@ HEART = to_linear(np.array([0xC6, 0xC4, 0x74]) / 255)
 STALK = to_linear(np.array([0x8A, 0x96, 0x54]) / 255)
 LEAF_CELLS, TWIG_CELLS, BLOOM_CELLS = 2, 2, 2
 EXTENT = {"radius": 2.8, "height": 6.0}
-ROOTS = (6, 0.27, 0.60)
+BOLE = foot(top=0.9, count=5, stand=0.018, spread=0.06, dies=0.14, turn=0.1, seed=20)
 LEAFY = {"near": (1650, 0.58, 1.0), "mid": (550, 0.88, 0.92), "far": (140, 1.70, 0.76)}
 BLOOM = {"near": (1500, 0.58, 1.0), "mid": (530, 0.87, 0.92), "far": (140, 1.65, 0.76)}
 BARE = {"near": 5, "mid": 2, "far": 1}
@@ -89,10 +89,6 @@ def skeleton():
             bough(rng, k, on_trunk(k, low + rng.random() * 0.35), turn + i * 6.2832 / count + (rng.random() - 0.5) * 0.45, far, high + (rng.random() - 0.5) * 0.6, thick, 1.25, 0.20, (0.42, 0.60, 0.78, 0.96) if reach > 1.5 else (0.5, 0.92), 0.65, (0.54, 0.42), 0.5)
     k.clusters.append((on_trunk(k, 4.6), V(0.02, 5.6, 0), 0.48, 0.36))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, polygon, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 from needles import fringed
 
@@ -22,7 +22,7 @@ SHOOT = to_linear(np.array([0x60, 0x5C, 0x38]) / 255)
 CONE = to_linear(np.array([0x86, 0x74, 0x5E]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 1.163, "height": 14.4}
-ROOTS = (6, 0.24, 0.50)
+BOLE = foot(top=1.0, count=5, stand=0.015, spread=0.06, dies=0.16, seed=26)
 LEAFY = {"near": (2000, 0.42, 1.0), "mid": (680, 0.64, 0.95), "far": (130, 1.05, 0.62)}
 FAR_THIN = True
 # A negative HANG: the sprays stand up along the column.
@@ -67,10 +67,6 @@ def skeleton():
 
 
 LIMBS = {"near": (2, 2), "mid": (4, 2), "far": (30, 2)}
-
-
-def shape_trunk(b, first):
-    pass
 
 
 def build(folder, export):

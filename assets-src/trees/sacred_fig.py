@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import ahead, blade, bough, lay, new_drawing, on_trunk, smooth_bark, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, hsl
 
 ID = "sacred-fig"
@@ -22,7 +22,7 @@ SHOOT = to_linear(np.array([0x8C, 0x82, 0x68]) / 255)
 BUD = to_linear(np.array([0x8E, 0x62, 0x4A]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 8.387, "height": 10.4}
-ROOTS = (10, 0.95, 1.95)
+BOLE = foot(top=3.2, count=9, stand=0.14, spread=0.34, dies=0.4, turn=0.05, toes=0.35, seed=2)
 LEAFY = {"near": (2700, 1.05, 1.0), "mid": (880, 1.60, 0.92), "far": (185, 3.1, 0.80)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 SIZED = True
@@ -67,16 +67,6 @@ def skeleton():
         p = k.limbs[i][2][0]
         k.limbs.append([(p, 0.035), (p * V(1.01, 0.5, 1.01), 0.028), (p * V(1.02, 0, 1.02) + V(0, -0.3 if i != 2 else p[1] * 0.35, 0), 0.018)])
     return k.finish()
-
-
-def shape_trunk(b, first):
-    """Roots that ran down the stem have grown into it as ribs."""
-    for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        fold = math.cos(math.atan2(n[2], n[0]) * 6 + 0.6 * math.sin(p[1])) + 0.5 * math.cos(math.atan2(n[2], n[0]) * 11 + p[1] * 0.4)
-        size = float(np.clip(1.25 - p[1] * 0.26, 0, 1))
-        b.points[i] = p + n * 0.095 * size * fold
-        b.colours[i] = tuple(np.array(b.colours[i]) * (0.88 + 0.14 * fold * size))
 
 
 def build(folder, export):

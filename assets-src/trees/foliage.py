@@ -162,15 +162,18 @@ class Builder:
         self.colours.append(colour)
         return len(self.points) - 1
 
-    def tube(self, rings, sides, shaded=True):
-        """rings: [(centre, radius)]; u runs along the wood, v once round it."""
-        along, rows = 0.0, []
+    def tube(self, rings, sides, shaded=True, along=None):
+        """rings: [(centre, radius)]; u runs along the wood, v once round it. `along`: where u starts on a trunk that goes
+        on from its `bole`; its rings then lie level and start from the same side, so the bark runs on."""
+        level, along, rows = along is not None, along or 0.0, []
         metres = 4 * self.cells * CELL_W / 2048
         for k, (p, r) in enumerate(rings):
             a, b = rings[max(0, k - 1)][0], rings[min(len(rings) - 1, k + 1)][0]
             d = unit(b - a)
             side = unit(np.cross(d, V(0, 0, 1) if abs(d[2]) < 0.9 else V(1, 0, 0)))
             up = np.cross(d, side)
+            if level:
+                side, up = V(1, 0, 0), V(0, 0, 1)
             if k:
                 along += np.linalg.norm(p - rings[k - 1][0]) / metres
             row = []
@@ -205,7 +208,7 @@ class Builder:
 
         `trunk`: rings (centre, radius) that climb. `ribs`: (direction, half width in radians, how far it stands out of the
         bole, how far its foot spreads at the ground, height over which that spread dies away, turn per metre of height).
-        `heights`: levels of the skin from below the ground up; the ribs have died away at the last."""
+        `heights`: levels of the skin from below the ground up; the ribs have died away at the last. Returns the u it ends at."""
         ys, top = [p[1] for p, _ in trunk], heights[-1]
         grid, relief = np.zeros((len(heights), sides, 3)), np.zeros((len(heights), sides))
         for i, y in enumerate(heights):
@@ -229,18 +232,14 @@ class Builder:
             row = []
             for s in range(sides + 1):
                 k = s % sides
-                tone = float(np.clip(0.94 + hollow[k] * 2.2, 0.62, 1.1)) * (0.80 if heights[i] <= 0 else 1)
+                fade = float(np.clip((top - heights[i]) / (0.6 * top), 0, 1))
+                tone = float(np.clip(1 - 0.06 * fade + hollow[k] * 2.2, 0.62, 1.1)) * (0.80 if heights[i] <= 0 else 1)
                 row.append(self.add(grid[i, k], unit(np.cross(up[k], round_[k])), (along, (CELL_H + 4 + 248 * s / sides) / ATLAS_H), (tone,) * 3))
             rows.append(row)
         for r0, r1 in zip(rows, rows[1:]):
             for s in range(sides):
                 self.faces += [(r0[s], r1[s + 1], r0[s + 1]), (r0[s], r1[s], r1[s + 1])]
-
-    def roots(self, count, radius, reach):
-        for i in range(count):
-            angle = i * 2.39996
-            d = V(math.cos(angle), 0, math.sin(angle))
-            self.tube([(d * radius * 0.55 + V(0, 0.42, 0), radius * 0.42), (d * reach + V(0, -0.16, 0), 0.05)], 4)
+        return along
 
     def mesh(self, name):
         """z-up Blender mesh object; the exporter turns it back to y-up."""

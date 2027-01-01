@@ -12,7 +12,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import SIDE, TOP, ahead, blade, bough, lay, on_trunk
-from broadleaf import Skeleton, Twigs
+from broadleaf import Skeleton, Twigs, foot
 from foliage import Drawing, V, bark_strip, hsl
 
 ID = "weeping-willow"
@@ -20,7 +20,7 @@ BARK = to_linear(np.array([0x7A, 0x6C, 0x5A]) / 255)
 SHOOT = to_linear(np.array([0x9C, 0x86, 0x44]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 6.82, "height": 9.4}
-ROOTS = (8, 0.70, 1.45)
+BOLE = foot(top=2.8, count=7, stand=0.09, spread=0.22, dies=0.3, turn=0.1, seed=5)
 LEAFY = {"near": (2100, 0.98, 1.0), "mid": (700, 1.48, 0.95), "far": (170, 2.45, 0.85)}
 BARE = {"near": 4, "mid": 2, "far": 1}
 LIE, DROOP, ALONG, STRAY, HANG = 0.0, 0.10, 0.10, 0.12, 2.6
@@ -87,14 +87,6 @@ def skeleton():
 
 
 FAR_THIN = True
-
-
-def shape_trunk(b, first):
-    for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        fold = math.cos(math.atan2(n[2], n[0]) * 6 + p[1] * 0.6)
-        b.points[i] = p + n * 0.055 * float(np.clip(1.2 - p[1] * 0.3, 0, 1)) * fold
-        b.colours[i] = tuple(np.array(b.colours[i]) * (0.90 + 0.12 * fold))
 
 
 def build(folder, export):

@@ -11,7 +11,7 @@ import numpy as np
 import broadleaf
 from atlas import to_linear
 from boughs import ahead, bough, lay, new_drawing, on_trunk, polygon, twigs_of, walk
-from broadleaf import Skeleton
+from broadleaf import Skeleton, foot
 from foliage import V, bark_strip, hsl
 
 ID = "ginkgo"
@@ -20,7 +20,7 @@ SHOOT = to_linear(np.array([0x8E, 0x80, 0x6B]) / 255)
 BUD = to_linear(np.array([0x7E, 0x5C, 0x40]) / 255)
 LEAF_CELLS, TWIG_CELLS = 2, 2
 EXTENT = {"radius": 5.2, "height": 20.0}
-ROOTS = (7, 0.62, 1.3)
+BOLE = foot(top=2.8, count=7, stand=0.07, spread=0.2, dies=0.32, seed=7)
 LEAFY = {"near": (2250, 0.92, 1.0), "mid": (740, 1.38, 0.92), "far": (165, 2.7, 0.75)}
 BARE = {"near": 5, "mid": 2, "far": 1}
 LIE, DROOP = 0.35, 0.6
@@ -77,12 +77,8 @@ def skeleton():
 
 
 def shape_trunk(b, first):
-    """Shallow flutes run up the bole."""
     for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        swell = 0.09 * math.exp(-max(0, p[1]) / 2.0) + 0.02
-        b.points[i] = p + n * swell * math.cos(math.atan2(n[2], n[0]) * 6 + 0.4)
-        t = float(np.clip(1 - p[1] / 2.0, 0, 1))
+        t = float(np.clip(1 - b.points[i][1] / 2.0, 0, 1))
         b.colours[i] = tuple(np.array(b.colours[i]) * (1 - 0.22 * t, 1 - 0.12 * t, 1 - 0.28 * t))
 
 

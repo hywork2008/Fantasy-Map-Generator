@@ -11,6 +11,7 @@ import os
 import numpy as np
 
 from atlas import to_linear
+from broadleaf import bole, foot
 from foliage import CELL_W, COLOUR_SCALE, Builder, Drawing, V, bark_strip, finish_texture, hsl, render_cells, unit
 
 ID = "small-leaved-lime"
@@ -21,6 +22,7 @@ LEAF_CELLS, TWIG_CELLS = 4, 2
 # The visible size of the tree each look stands beside (its measured vertices). Card corners are transparent and reach
 # further, so the bounding box is not the crown.
 EXTENT = {"leafy": {"radius": 5.6785, "height": 11.2436}, "bare": {"radius": 5.4722, "height": 10.9293}}
+BOLE = foot(top=1.9, count=7, stand=0.035, spread=0.17, dies=0.25, seed=12)
 
 
 # Half outline of a cordate leaf: notch at the petiole, drawn-out tip; length 1 along +y.
@@ -197,8 +199,7 @@ def wood(b, tier, look):
     k = b.skeleton
     trunk = [(V(0, -0.35, 0), 0.52), (V(0.01, 0.35, 0.01), 0.40), (V(0.04, 1.4, 0.06), 0.31), (k.fork, 0.25), (V(-0.06, 5.7, 0.03), 0.15), (k.leader, 0.05)]
     near, bare = tier == "near", look == "bare"
-    b.tube(trunk + ([(k.top, 0.012)] if near or bare else []), 12 if near else 8, not bare)
-    b.roots(7 if near else 5, 0.46, 0.9)
+    bole(b, tier, trunk + ([(k.top, 0.012)] if near or bare else []), BOLE, not bare)
     for a, c, r0, r1 in k.limbs:
         b.tube([(a, r0), (c, r1)], 6 if near else 4, not bare)
     if near or bare:
