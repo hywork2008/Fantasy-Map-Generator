@@ -269,7 +269,7 @@ Cliopatria（`Name`, `FromYear`, `ToYear`, `Wikipedia`, `Type` 等）や Wikidat
 | 項目 | 規則 |
 | :--- | :--- |
 | 保存 | `SimulationContext` に任意の項目 `scheduledChronicle` を足し、まだ起きていない出来事を日付順に持つ。国と町は取り込み時に番号へ直す。`.fmg` に保存し、`worldArchive.ts` の検証と `dataFieldOwnership.ts` に加える。項目が無い古い保存は「予定なし」と読む |
-| 実行 | `SimulationSystem` を 1 つ登録する（`id: "scheduled-chronicle.tick"`、`phase: "politics"`、`writes: ["map.politics", "simulation.states"]`、`cadence: { every: 1 }`）。先頭の日付だけを見るので、予定が無い日は何もしない |
+| 実行 | `SimulationSystem` を 1 つ登録し、予定がある時だけ動かす（動いたシステムは乱数の記録を地図に残すため、予定の無い地図は以前と 1 ビットも変わらないようにする）（`id: "scheduled-chronicle.tick"`、`phase: "politics"`、`writes: ["map.politics", "simulation.states"]`、`cadence: { every: 1 }`）。先頭の日付だけを見るので、予定が無い日は何もしない |
 | 判定 | 「日付が今日と同じ」ではなく「今日以前」を全て起こす。歴史モードは 1 か月単位で進むことがあり、等号では飛ばしてしまう。月をまたぐ歩幅では年代記に入るのが数日遅れるが、書かれる年月日は史実の日のままにする |
 | `yearsAgo` | 現在の年 − 出来事の年。`timeEngine.ts` の年送りは全システムより先に済むので、起きた日に 0 から始まる |
 | 日付が月までのもの | その月の 1 日に起こす |
@@ -477,7 +477,19 @@ $$\text{実人口（人）} = \text{Burg.population} \times \text{worldContext.p
   - 単体テスト：年の換算、未来の出来事の除外、解決できないキーの警告、`campaigns` が局面ごとに 1 件であること。
   - 画面の確認：`europe`、時代 `lateMedieval`、開始年 1454 年の地図で、48 件の行、矢印、保存の検証を確かめた。
   - H2（済、2027-01-02）：予定の出来事（§4.5）。単体テストは、史実の日に 1 回だけ起こること、1 か月単位で進めても飛ばさないこと、保存して読み直しても続くこと、滅びた国の出来事を除くこと。画面では 1337-05-23 から 1 日進め、没収の行と `Enemy` への変化を確かめた（`europe`、1337 年 1 月 1 日開始、町 353）。保存して開き直しても、残り 47 件の予定が続く。
-- **Phase G2：`WorldRuntime` コマンドと適用パイプライン**
+- **Phase G2：`WorldRuntime` コマンドと適用パイプライン**（済、2027-01-02。`replace` だけ。`merge` は未実装）
+  - 構成：適用の本体は `src/generators/geoJsonApply.ts`（都市は `geoJsonApplyTowns.ts`、国・関係・州は `geoJsonApplyStates.ts`）。コマンドの型と登録は `src/runtime/worldCommands/geoJsonImport.ts`。拡張の作り直しと巻き戻しを含む入口は `src/simulation/geoJsonImport.ts` の `importGeoJsonIntoWorld()` で、G3 の画面はこれを呼ぶ。
+  - 実装で決めた点：
+    - **既存の都市は既定で残す**（`existingTowns: "keep"`）。史実のファイルは国の数より都市が少ないことが多い（1337 年は 96 国に 42 都市）ため。同じセルにある都市は、番号と場所の歴史を残して史実の都市になる。`"remove"` を選ぶと、ファイルの都市だけを残す。
+    - **全ての国に首都を置く**。ファイルの指定、自国で最大の都市、国の中心に新しく建てる都市、の順に選ぶ。
+    - **古い国と都市の番号は再利用しない**。`removed` の記録として残し、新しい国には続きの番号を付ける。§6.1 の「残骸を残さない」から変えた。番号を詰めると、拡張が番号で持つ古い値が、同じ番号の新しい国や都市に付いてしまい、保存の検証にも失敗したため。
+    - ファイルに州が無い土地は、既存の州生成で分ける。ファイルの州は一時的に `lock` して守る。
+    - 国ごとの記録（技術、諜報、戦略目標、辺境、兵の名簿など）は初めからにする。技術は開始年の状態を入れ直す。
+    - `cultureKey`・`religionKey` は、地図にある同じ名前の文化・宗教に当て、その国の土地に塗る。無い名前は報告する。
+    - 人物は常に作り直す。生成した地図が持つ人物の候補の一覧（`extensions.characters.referenceGeneration`）も消す。中の国の番号が元の地図のもので、残すと、もう無い国の宮廷と州が名簿に戻り、保存の検証に失敗する。Tools の States・Settlement Pattern の作り直しは同じ一覧を消していない（国の番号を使い回すので検証は通るが、元の国の人物が同じ番号の別の国に付きうる）。この計画では直さない。
+    - 控えは外側で 1 回だけ取る。適用の後に `assertValidWorldDocument()` で全体を検証し、失敗したら元へ戻す。
+  - 確認：`europe`・1337 年の地図（最小の密度、拡張は全て有効）に Cliopatria の国境と 42 都市を適用した。89 国が置かれ、2 か月の進行、保存と読み直し、途中で失敗した時の復元で、首都・州・都市・セルの食い違いは 0 件だった。適用そのものは約 3 秒、経済の作り直しを含めると約 45 秒。
+  - 進行の速さ：国が 15 から 89 に増えると、31 日の進行が 23 秒から 200 秒になった。Nobility の諜報（`espionage-generator.ts`）が、国の組ごとに人物 1 人を見るたびに君主を探し直していたためで、国ごとに 1 回にまとめて 49 秒にした（結果は同じ。計測はプロファイラー込み）。残りの約半分は、経済の交易路の鍵の計算（`tradeRouteCache.ts` の `getTradeRouteCacheKey()`）で、この計画では直さない。
   - `world.importGeoJson` コマンド、`BurgModule.specifyImported()`、`States` / `Provinces` / `Burgs` / `Diplomacy` / 参照整合（`languageWorld`, `notes`, `harbours`）統合を実装。
   - Node headless 統合テスト：`EUROPE_REGION` で地図を生成し、テスト用小規模ヨーロッパ GeoJSON（英仏＋ガスコーニュ＋ブルゴーニュ＋海峡跨ぎ都市）を取り込み、不変条件（0 番要素、首都整合、`cells.state === province.state`、`.fmg` 保存検証 `assertValidWorldDocument()`・再読込ラウンドトリップ、30 日時間進行の無エラー完走）を確認。
 - **Phase G3：UI ダイアログ・i18n・Encyclopedia**

@@ -69,6 +69,8 @@ export function clearVoyageIntel(): void {
   for (const key of Object.keys(table)) delete table[key];
 }
 
+const SPYMASTER_TITLES = new Set(["Spymaster", "Director of Intelligence", "Minister of Intelligence"]);
+
 export class EspionageGenerator {
   generate() {
     const { pack } = getWorldContext();
@@ -78,21 +80,23 @@ export class EspionageGenerator {
     // Reset intelligence
     simulationContext.intelligence = simulationContext.intelligence || {};
 
+    // Once for each State: every State looks at every other, every day.
+    const courts = new Map(
+      states.map(state => {
+        const rulerId = getRulerId(state);
+        const ruler = rulerId === undefined ? undefined : characters.find(c => c.i === rulerId);
+        const spymaster = characters.find(
+          c => c.state === state.i && c.titles.some(t => SPYMASTER_TITLES.has(t.title))
+        );
+        return [state.i, { ruler, spymaster }];
+      })
+    );
+
     for (const observer of states) {
       if (!simulationContext.intelligence[observer.i]) {
         simulationContext.intelligence[observer.i] = {};
       }
-      const observerRuler = characters.find(c => c.i === getRulerId(observer));
-      const observerSpymaster = characters.find(
-        c =>
-          c.state === observer.i &&
-          c.titles.some(
-            t =>
-              t.title === "Spymaster" ||
-              t.title === "Director of Intelligence" ||
-              t.title === "Minister of Intelligence"
-          )
-      );
+      const { ruler: observerRuler, spymaster: observerSpymaster } = courts.get(observer.i) ?? {};
 
       // PR-17d: a neglected Spymastery blunts intrigue-gathering rather than blacking it out
       // entirely (SPYMASTERY_EFFECTIVENESS_FLOOR) — the office still runs on old contacts.
@@ -114,17 +118,7 @@ export class EspionageGenerator {
           }
         }
 
-        const targetRuler = characters.find(c => c.i === getRulerId(target));
-        const targetSpymaster = characters.find(
-          c =>
-            c.state === target.i &&
-            c.titles.some(
-              t =>
-                t.title === "Spymaster" ||
-                t.title === "Director of Intelligence" ||
-                t.title === "Minister of Intelligence"
-            )
-        );
+        const { ruler: targetRuler, spymaster: targetSpymaster } = courts.get(target.i) ?? {};
 
         const targetIntrigue =
           (targetSpymaster ? specializationScore(targetSpymaster, "intrigue.counterintelligence") : 5) * 1.5 +

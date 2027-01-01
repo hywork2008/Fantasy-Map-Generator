@@ -17,6 +17,7 @@ import type { LegacyMutationOutcome, WorldCommit } from "./worldCommands/commit"
 import type { RemoveEntityRequest, RemoveEntityResult } from "./worldCommands/entityRemoval";
 import type { ExtensionCommandRequest } from "./worldCommands/extensionCommands";
 import type { FeaturePatchRequest, MoveFeatureVertexRequest } from "./worldCommands/features";
+import type { GeoJsonImportHandler } from "./worldCommands/geoJsonImport";
 import type { FinalizeHeightmapRequest, HeightmapFinalizeHandler } from "./worldCommands/heightmapCommands";
 import type { MapOptionsPatch } from "./worldCommands/mapOptions";
 import type {
@@ -105,6 +106,7 @@ export type {
   MoveFeatureVertexRequest,
   PatchFeatureCommand
 } from "./worldCommands/features";
+export type { GeoJsonImportHandler, ImportGeoJsonCommand } from "./worldCommands/geoJsonImport";
 export type {
   FinalizeHeightmapCommand,
   FinalizeHeightmapRequest,
@@ -265,6 +267,11 @@ export function advanceSimulation(request: AdvanceSimulationRequest): WorldCommi
 
 export function registerHeightmapFinalizeHandler(handler: HeightmapFinalizeHandler): () => void {
   return worldRuntime.registerHeightmapFinalizeHandler(handler);
+}
+
+/** Registers the generators' side of `world.importGeoJson`. */
+export function registerGeoJsonImportHandler(handler: GeoJsonImportHandler): () => void {
+  return worldRuntime.registerGeoJsonImportHandler(handler);
 }
 
 export function finalizeHeightmap(request: FinalizeHeightmapRequest): WorldCommit<readonly number[]> | null {

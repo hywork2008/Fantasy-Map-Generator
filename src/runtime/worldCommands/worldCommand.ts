@@ -5,6 +5,7 @@ import type { LegacyMutationCommand } from "./commit";
 import type { RemoveEntityCommand } from "./entityRemoval";
 import type { ExtensionCommand } from "./extensionCommands";
 import type { MoveFeatureVertexCommand, PatchFeatureCommand } from "./features";
+import type { ImportGeoJsonCommand } from "./geoJsonImport";
 import type { FinalizeHeightmapCommand } from "./heightmapCommands";
 import type { PatchMapOptionsCommand } from "./mapOptions";
 import type {
@@ -56,6 +57,7 @@ export type WorldCommand<T> =
   | AdvanceSimulationCommand
   | StepDayCommand
   | FinalizeHeightmapCommand
+  | ImportGeoJsonCommand
   | PositionCommand
   | AssignCellsCommand
   | RemoveStateCommand
@@ -87,6 +89,7 @@ export type EditCommand = Exclude<
   | AdvanceSimulationCommand
   | StepDayCommand
   | FinalizeHeightmapCommand
+  | ImportGeoJsonCommand
   | ReplaceWorldCommand
   | GenerateWorldCommand
 >;

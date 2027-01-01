@@ -45,6 +45,7 @@ import { enforceGiantWaterSourceSovereignty } from "./giantWaterSourceSovereignt
 import { populateAllIndependentBurgs } from "./independentBurgGovernance";
 import { assignInitialPolities, clearUnclaimedOikoumenePopulation } from "./initialPolities";
 import { Names } from "./names-generator";
+import { addMissingStateLanguages } from "./stateLanguages";
 import { generateWarCasusBelli } from "./warCasusBelli";
 import {
   areStatesSeaConnected,
@@ -163,23 +164,8 @@ class StatesModule {
     this.findNeighbors();
     this.assignColors(this.worldContext, this.viewContext, this.appServices);
     if (!pack.languageWorld) pack.languageWorld = generateWorldLanguages(pack.cultures, pack.states);
-    else {
-      // State regeneration preserves language identities and policies already chosen by the editor.
-      for (const state of pack.states) {
-        if (!state.i || state.removed || pack.languageWorld.states.some(policy => policy.stateId === state.i)) continue;
-        const ids =
-          pack.languageWorld.cultures
-            .find(profile => profile.cultureId === state.culture)
-            ?.languages.map(entry => entry.languageId) ?? [];
-        pack.languageWorld.states.push({
-          stateId: state.i,
-          administrativeLanguageIds: [...ids],
-          courtLanguageIds: [...ids],
-          diplomaticLanguageIds: [...ids],
-          recognizedLanguageIds: [...ids]
-        });
-      }
-    }
+    // State regeneration preserves language identities and policies already chosen by the editor.
+    else addMissingStateLanguages(pack);
     this.generateCampaigns();
     this.generateDiplomacy();
     populateAllIndependentBurgs(this.worldContext);

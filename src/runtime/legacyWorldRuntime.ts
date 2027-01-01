@@ -26,6 +26,7 @@ import { applyEditCommand } from "./worldCommands/applyEditCommand";
 import type { CommandTarget, CoreRemoval, CoreRemovalHandler } from "./worldCommands/commandTarget";
 import type { LegacyMutationOutcome, WorldCommit } from "./worldCommands/commit";
 import type { ExtensionCommandDefinition, ExtensionCommandRequest } from "./worldCommands/extensionCommands";
+import type { GeoJsonImportHandler } from "./worldCommands/geoJsonImport";
 import type { HeightmapFinalizeHandler } from "./worldCommands/heightmapCommands";
 import type {
   AdvanceSimulationRequest,
@@ -84,6 +85,8 @@ export interface WorldRuntime {
   registerSimulationStepDayHandler(handler: SimulationStepDayHandler): () => void;
   /** Register the synchronous generator adapter behind `heightmap.finalize`. */
   registerHeightmapFinalizeHandler(handler: HeightmapFinalizeHandler): () => void;
+  /** Register the synchronous generator adapter behind `world.importGeoJson`. */
+  registerGeoJsonImportHandler(handler: GeoJsonImportHandler): () => void;
   /**
    * Register the async map-generation pipeline behind `world.generate`.
    * Only one handler may be registered (host main.ts).
@@ -113,6 +116,7 @@ export class LegacyWorldRuntime implements WorldRuntime {
   private simulationAdvanceHandler: SimulationAdvanceHandler | null = null;
   private simulationStepDayHandler: SimulationStepDayHandler | null = null;
   private heightmapFinalizeHandler: HeightmapFinalizeHandler | null = null;
+  private geoJsonImportHandler: GeoJsonImportHandler | null = null;
   private worldGenerateHandler: WorldGenerateHandler | null = null;
   private opaqueExtensionChunks: readonly OpaqueExtensionChunk[] = [];
   private committing = false;
@@ -251,6 +255,16 @@ export class LegacyWorldRuntime implements WorldRuntime {
     this.heightmapFinalizeHandler = handler;
     return () => {
       if (this.heightmapFinalizeHandler === handler) this.heightmapFinalizeHandler = null;
+    };
+  }
+
+  registerGeoJsonImportHandler(handler: GeoJsonImportHandler): () => void {
+    if (this.geoJsonImportHandler) {
+      throw new Error("The world.importGeoJson handler is already registered");
+    }
+    this.geoJsonImportHandler = handler;
+    return () => {
+      if (this.geoJsonImportHandler === handler) this.geoJsonImportHandler = null;
     };
   }
 
@@ -466,6 +480,11 @@ export class LegacyWorldRuntime implements WorldRuntime {
     if (command.type === "heightmap.finalize") {
       if (!this.heightmapFinalizeHandler) throw new Error("heightmap.finalize has no registered handler");
       return this.heightmapFinalizeHandler(command.payload) as LegacyMutationOutcome<T>;
+    }
+
+    if (command.type === "world.importGeoJson") {
+      if (!this.geoJsonImportHandler) throw new Error("world.importGeoJson has no registered handler");
+      return this.geoJsonImportHandler(command.payload) as LegacyMutationOutcome<T>;
     }
 
     return applyEditCommand(this.commandTarget, command) as LegacyMutationOutcome<T>;

@@ -101,10 +101,17 @@ export type TimeTickHook = (
   deltaDays: number
 ) => readonly DataTopic[] | undefined;
 const timeTickSystems = createSimulationSystemRegistry();
+const SCHEDULED_CHRONICLE_SYSTEM_ID = "scheduled-chronicle.tick";
 // History mode masks whole subsystems off for the duration of a run — see
 // docs/plan/advance-time-history-mode.md §5.1. Outside a history-mode run
 // isSystemDisabledByHistoryMode() is always false, so this filter is a no-op.
-timeTickSystems.setFilter(system => !isSystemDisabledByHistoryMode(system.id));
+// A system that runs leaves its random stream in the world, so one with nothing to do is not run: most worlds have
+// no imported events to wait for.
+timeTickSystems.setFilter(
+  system =>
+    !isSystemDisabledByHistoryMode(system.id) &&
+    (system.id !== SCHEDULED_CHRONICLE_SYSTEM_ID || Boolean(simulationContext.scheduledChronicle))
+);
 
 /**
  * Calendar days from the live clock to the 1st of the next month (1 when already on the 1st of a
@@ -533,10 +540,9 @@ registerSimulationSystem({
   }
 });
 
-// Imported historical events whose day has come (docs/plan/geojson-importer.md §4.5). Cheap: it compares dates
-// unless one is due.
+// Imported historical events whose day has come (docs/plan/geojson-importer.md §4.5). Runs only while some wait.
 registerSimulationSystem({
-  id: "scheduled-chronicle.tick",
+  id: SCHEDULED_CHRONICLE_SYSTEM_ID,
   phase: "politics",
   reads: ["simulation.clock", "map.politics", "map.settlements", "simulation.states"],
   writes: ["map.politics", "simulation.states"],
