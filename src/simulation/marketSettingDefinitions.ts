@@ -376,8 +376,11 @@ export const MARKET_SETTING_DEFINITIONS = {
    * no fewer smiths' goods (H43, H44; price-followups-20261221.md §13). Before H40 it only moved the ingots (§7).
    */
   landedCostFloorMargin: number(0.1, 0, 1, 0.01),
-  /** Tailor-days a wool wardrobe takes: London 1350, a coat 14-18d at 6d a day (labor-per-good.md §3.1, §8). */
-  tailorLaborDaysPerWardrobe: number(2.3, 0.5, 10, 0.1),
+  /**
+   * Tailor-days a wool wardrobe of tunic, hood and hose takes: the middle of 2-7.5 days read from 14th-century making
+   * prices (docs/analytics/craft-gap-20270101.md §5). It was 2.3, a coat's alone.
+   */
+  tailorLaborDaysPerWardrobe: number(4.75, 0.5, 10, 0.05),
   /** Shoemaker-days a pair of shoes takes: Bristol 1364 piece rates (labor-per-good.md §4, §8). */
   bootsLaborDaysPerPair: number(0.25, 0.1, 2, 0.05),
   /**
@@ -399,10 +402,10 @@ export const MARKET_SETTING_DEFINITIONS = {
   barrelSellingLaborDaysPerBarrel: number(0.25, 0, 2, 0.05),
   /**
    * Person-days of the old-clothes dealers' and menders' work on each wool wardrobe the town's people wear out
-   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 2.3 days times Paris 1292's old-clothes dealers to
+   * (labor-per-good.md §8 item 2). Provisional: the tailoring's 4.75 days times Paris 1292's old-clothes dealers to
    * tailors and seamstresses (121 to 227).
    */
-  clothesMendingLaborDaysPerWardrobe: number(1.2, 0, 5, 0.1),
+  clothesMendingLaborDaysPerWardrobe: number(2.5, 0, 5, 0.1),
   /**
    * Person-days of the cobblers' mending on each pair the town's people wear out (labor-per-good.md §8 item 2).
    * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
