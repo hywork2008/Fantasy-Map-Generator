@@ -408,9 +408,16 @@ export const MARKET_SETTING_DEFINITIONS = {
   clothesMendingLaborDaysPerWardrobe: number(2.5, 0, 5, 0.1),
   /**
    * Person-days of the cobblers' mending on each pair the town's people wear out (labor-per-good.md §8 item 2).
-   * Provisional: the shoemaking's 0.25 days times Paris 1292's cobblers to shoemakers (140 to 226).
+   * Provisional: a shoemaker's day a pair, the making and the shop, times Paris 1292's cobblers to shoemakers (140 to
+   * 226).
    */
-  shoeMendingLaborDaysPerPair: number(0.15, 0, 1, 0.01),
+  shoeMendingLaborDaysPerPair: number(0.62, 0, 2, 0.01),
+  /**
+   * Person-days a pair takes a shoemaker's shop besides the making: buying the leather, minding the shop and selling
+   * (docs/analytics/shoe-shop-20270101.md). Provisional: with the making's 0.25, a day a pair; England's shoemakers of
+   * 1379-81 come to 1.8 days a pair, the mending included.
+   */
+  shoeShopLaborDaysPerPair: number(0.75, 0, 2, 0.05),
   /**
    * Share of the linen of the town's ordinary (not poor) households washed by paid laundresses (labor-per-good.md §6.3,
    * §10 L5). Provisional: fitted to Paris 1292's laundresses against its shoemakers.
@@ -448,8 +455,12 @@ export const MARKET_SETTING_DEFINITIONS = {
   waxKeepMonths: number(12, 0, 60, 1),
   /** Share of the wax beyond `waxKeepMonths` paid to the church each month. */
   waxTitheRate: number(0.1, 0, 0.5, 0.01),
-  /** Village shoemakers for each 1,000 farm people, counted in their market's towns; used with `everyone`. */
-  ruralShoemakersPerThousand: number(2, 0, 10, 0.5),
+  /**
+   * Village shoemakers for each 1,000 farm people, counted in their market's towns; used with `everyone`. The farm
+   * families' pair a year takes about 3.4 of them, the shop's days included, and 2 left a quarter of the shoes unmade;
+   * England's countryside of 1379-81 had about 6 (docs/analytics/shoe-shop-20270101.md).
+   */
+  ruralShoemakersPerThousand: number(4, 0, 10, 0.5),
   /**
    * Weight of a rural person against a town person in the wages a market pays from its surplus:
    * carters, threshers and hay hands in its countryside as well as dealers and porters in its towns.

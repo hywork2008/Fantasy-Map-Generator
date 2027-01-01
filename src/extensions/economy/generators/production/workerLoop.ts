@@ -29,6 +29,7 @@ import {
 import { recordProductionDiagnostic } from "../productionDiagnostics";
 import { getStrategicLaborAllocationWeight } from "../strategicProductionDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "../textileRecipeContracts";
+import { getShoeMakingShare } from "../tradeServiceWork";
 import { TransportAssetOrders } from "../transportAssetOrders";
 import { SMITH_REPAIR_SHARE } from "./burgProductionState";
 import { beginRankingPhase } from "./productionObservers";
@@ -561,10 +562,10 @@ export function getVillageShoemakerLots(state: BurgProductionState, good: Good):
   return Math.max(0, getLocalCalibratedLots(state, good.i) * ruralShare);
 }
 
-/** The village shoemakers counted in a town (`ruralShoemakersPerThousand`), in labour points. */
+/** The village shoemakers' making counted in a town (`ruralShoemakersPerThousand`), less their shop time, in labour points. */
 export function getVillageShoemakerPoints(state: BurgProductionState, populationRate: number): number {
   const people = getRuralShoemakerPeople(laborPeople(state.population, populationRate), state.market);
-  return peopleToPoints(people, populationRate);
+  return peopleToPoints(people * getShoeMakingShare(), populationRate);
 }
 
 /** A good's calibrated lots left this cycle for the town's own use, net of the orders on top of it. */

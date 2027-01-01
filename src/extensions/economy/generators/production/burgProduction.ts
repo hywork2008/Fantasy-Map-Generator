@@ -30,7 +30,12 @@ import type { SlaughterResult } from "../slaughter";
 import { isSmithingWorkshopProductGood } from "../smithingProductProgram";
 import { SmithingWorkshopAccounting } from "../smithingWorkshopLedger";
 import { hasPhysicalTextileRecipe } from "../textileRecipeContracts";
-import { getDrinkSellingWorkPoints, getTownBreadWorkPoints, getTownMendingWorkPoints } from "../tradeServiceWork";
+import {
+  getDrinkSellingWorkPoints,
+  getShoeShopWorkPoints,
+  getTownBreadWorkPoints,
+  getTownMendingWorkPoints
+} from "../tradeServiceWork";
 import { recordUrbanCraftCapacity } from "../urbanCraftCapacity";
 import { advanceViticultureAllocationShares } from "../viticultureAllocation";
 import { hasPhysicalWoodRecipe } from "../woodRecipeContracts";
@@ -186,7 +191,7 @@ export function recordServiceEmployment(
  * selling and mending that make no Good (docs/plan/labor-per-good.md §10 L4). The butchers dress
  * and sell the Meat the town bought; the tanners work the hides its market took in, shared by the
  * market's towns by people; the bakers bake the bread the town ate and sell that of the mills'
- * flour; the alewives and coopers sell the ale and casks the town made; the old-clothes dealers,
+ * flour; the alewives and coopers sell the ale and casks the town made; the shoemakers keep shop; the old-clothes dealers,
  * menders and cobblers work on what the townspeople wear out (tradeServiceWork.ts).
  * @internal A step of PRODUCTION_CYCLE_STEPS.
  */
@@ -225,6 +230,7 @@ export function recordCarcassAndBreadWork(
     const mending = getTownMendingWorkPoints(rn(burg.population || 0, 2), rate);
     recordServiceEmployment(cycle, burg.i, "textiles", mending.textiles);
     recordServiceEmployment(cycle, burg.i, "leather", mending.leather);
+    recordServiceEmployment(cycle, burg.i, "leather", getShoeShopWorkPoints(rn(burg.population || 0, 2), rate));
     // The millers work what the town's mills ground this month; their guild is the bakers'
     // (occupationalCalibration.ts `milling`, grain-milling-methods.md §4.6).
     const milling = market?.foodLedger?.monthlyMilling;

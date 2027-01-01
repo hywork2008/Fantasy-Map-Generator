@@ -845,7 +845,8 @@ L3 の後の羊毛の不足は輸出のためではなく、羊の目標が前�
 
 - 町の職人が史料の約4割しかいない理由を調べた（[craft-gap-20270101.md](../analytics/craft-gap-20270101.md)）。道具の倍率と働く日数は理由ではなく、1つ作る手間の少なさ、農村の客、品の無い職業による。
 - L1 の仕立ての2.3人日は上着1着の値で、一揃い（上着・頭巾・脚衣）の手間として使うのは誤りだった。`tailorLaborDaysPerWardrobe` を4.75、古着・繕い（`clothesMendingLaborDaysPerWardrobe`）を同じ比で2.5にした。町の職人は1,000人あたり51.4 → 57.0人（`2101`）になり、衣服の届きは変わらない（[tailoring-days-20270101.md](../analytics/tailoring-days-20270101.md)）。
-- 残り: 靴の裁断・仕入れ・売りの手間、鍛冶の修理・研ぎ・打ち替え、品の無い職業（毛皮・指物など）。
+- 靴は、作る手間（0.25人日）と別に、仕入れ・店番・売りの手間（`shoeShopLaborDaysPerPair` 0.75）を足し、靴の繕い（`shoeMendingLaborDaysPerPair`）を同じ比で0.62、村の靴屋（`ruralShoemakersPerThousand`）を4人にした。町の職人は57.0 → 61.3人になり、靴の届く量は変わらない（[shoe-shop-20270101.md](../analytics/shoe-shop-20270101.md)）。
+- 残り: 鍛冶の修理・研ぎ・打ち替え、品の無い職業（毛皮・指物など）。
 
 ## 11. 次に進める作業
 
