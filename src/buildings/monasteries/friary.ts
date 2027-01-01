@@ -58,8 +58,8 @@ export interface MonasteryRenderOptions {
   architectureQuality?: "low" | "high";
   /** Omitted means all parts; an empty array intentionally creates an empty assembly. */
   partIds?: readonly string[];
-  /** Vegetation has its own budget; never inherit the standalone tree's Ultra default. */
-  vegetationQuality?: TreeQuality;
+  /** Vegetation has its own budget; never inherit the standalone tree's Ultra default. "none": the caller draws the plan's trees. */
+  vegetationQuality?: TreeQuality | "none";
   /** Keep the original standalone well available without coupling it to the building tier. */
   wellQuality?: "low" | "default";
   /**
@@ -177,8 +177,9 @@ export function monasteryPartFactories(
         () => (high ? createHighFriaryWall(context) : createMonasteryWall(context)),
         high ? "high" : "low"
       );
-  for (const [index] of plan.trees.entries()) {
-    const quality = options.vegetationQuality ?? "low";
+  const vegetation = options.vegetationQuality ?? "low";
+  for (const [index] of vegetation === "none" ? [] : plan.trees.entries()) {
+    const quality = vegetation as TreeQuality;
     add(`tree:${index}`, "vegetation", () => createMonasteryTree(context, index, quality), quality, [
       variantId("tree.garden-parkland", quality, DEFAULT_AUTHOR)
     ]);

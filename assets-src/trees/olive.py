@@ -22,7 +22,16 @@ DRUPE = to_linear(np.array([0x38, 0x2A, 0x3C]) / 255)
 GREEN = to_linear(np.array([0x7C, 0x86, 0x40]) / 255)
 LEAF_CELLS = 2
 EXTENT = {"radius": 5.0, "height": 6.2}
-ROOTS = (9, 0.72, 1.35)
+# An old olive stands on a broad foot that is part of the trunk (docs/plan/ce-tree-trunk-feet.md): folds wind down the bole
+# and run out into the ground, without roots lying about it.
+BOLE = {
+    "top": 2.1,
+    "ribs": [
+        (0.3, 0.34, 0.150, 0.30, 0.36, 0.60), (1.2, 0.22, 0.090, 0.14, 0.24, 0.50), (2.0, 0.38, 0.170, 0.36, 0.42, 0.68),
+        (3.0, 0.24, 0.085, 0.16, 0.26, 0.46), (3.8, 0.32, 0.155, 0.30, 0.38, 0.62), (4.7, 0.22, 0.095, 0.16, 0.24, 0.54),
+        (5.45, 0.28, 0.130, 0.24, 0.30, 0.58),
+    ],
+}
 LEAFY = {"near": (2150, 0.76, 1.0), "mid": (710, 1.15, 0.92), "far": (160, 2.25, 0.75)}
 SIZED = True
 LIE, DROOP, HANG = 0.35, 0.45, 0.22
@@ -63,7 +72,7 @@ def bark(rng, width):
 
 def skeleton():
     rng = np.random.default_rng(1753)
-    k = Skeleton([(V(0, -0.35, 0), 0.82), (V(0, 0.2, 0), 0.62), (V(0.10, 0.8, 0.04), 0.50), (V(0.02, 1.5, 0.12), 0.42), (V(-0.25, 2.3, 0.25), 0.26), (V(-0.15, 3.4, 0.10), 0.15), (V(0.1, 4.6, 0), 0.06), (V(0, 5.3, 0), 0.02)])
+    k = Skeleton([(V(0, -0.35, 0), 0.45), (V(0, 0.2, 0), 0.40), (V(0.10, 0.8, 0.04), 0.35), (V(0.02, 1.5, 0.12), 0.31), (V(-0.25, 2.3, 0.25), 0.26), (V(-0.15, 3.4, 0.10), 0.15), (V(0.1, 4.6, 0), 0.06), (V(0, 5.3, 0), 0.02)])
     # Stems wind out of the bole, each with its own head of foliage.
     for i in range(12):
         ring = i < 7
@@ -71,19 +80,9 @@ def skeleton():
         reach = (3.9 if ring else 2.1) * (0.82 + rng.random() * 0.26)
         foot = on_trunk(k, 1.15 + rng.random() * 0.5 if ring else 1.9 + rng.random() * 0.9)
         high = (3.7 if ring else 5.0) + (rng.random() - 0.5) * 0.7
-        bough(rng, k, foot, a, reach, high, 0.20 if ring else 0.13, 1.7, 0.42, (0.42, 0.60, 0.78, 0.96) if ring else (0.5, 0.75, 0.96), 1.05, (0.86, 0.46), 0.45)
+        bough(rng, k, foot, a, reach, high, 0.155 if ring else 0.105, 1.7, 0.42, (0.42, 0.60, 0.78, 0.96) if ring else (0.5, 0.75, 0.96), 1.05, (0.86, 0.46), 0.45)
     k.clusters.append((on_trunk(k, 4.5), V(0, 5.6, 0), 0.9, 0.45))
     return k.finish()
-
-
-def shape_trunk(b, first):
-    """Deep folds spiral round the bole."""
-    for i in range(first, len(b.points)):
-        p, n = b.points[i], b.normals[i]
-        fold = math.cos(math.atan2(n[2], n[0]) * 4 + p[1] * 1.7) + 0.5 * math.cos(math.atan2(n[2], n[0]) * 7 - p[1] * 1.1)
-        size = float(np.clip(1.25 - p[1] * 0.38, 0, 1))
-        b.points[i] = p + n * 0.095 * size * fold
-        b.colours[i] = tuple(np.array(b.colours[i]) * (0.86 + 0.16 * fold * size))
 
 
 def build(folder, export):

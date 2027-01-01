@@ -733,7 +733,7 @@ const BLENDER_EDITIONS: Partial<Record<TreeSpecies, BlenderEdition>> = {
       medium: "The ultra edition with a few wide cards on a trunk and plain limbs, cut from the same atlas",
       high: "The ultra edition with a third of the cards, each larger, and no twig wood",
       ultra:
-        "Blender-built churchyard yew: a thick bole of grown-together flutes in thin red-brown bark, low spreading limbs and a broad dark dome of two-ranked needle sprays; evergreen, without arils"
+        "Blender-built churchyard yew: a fluted red-brown bole that widens into the ground without roots on the grass, low spreading limbs and a broad dark dome of two-ranked needle sprays; evergreen, without arils"
     }
   },
   mediterranean_cypress: {

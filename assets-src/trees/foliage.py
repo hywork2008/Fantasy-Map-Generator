@@ -200,6 +200,42 @@ class Builder:
             ids.append(self.add(p, n, (u, v), tuple(np.array(tint) * sky)))
         self.faces += [(ids[0], ids[1], ids[2]), (ids[0], ids[2], ids[3])]
 
+    def bole(self, trunk, ribs, heights, sides):
+        """The foot of a trunk as one skin: it widens into the ground in uneven ribs, and no root lies on the grass.
+
+        `trunk`: rings (centre, radius) that climb. `ribs`: (direction, half width in radians, how far it stands out of the
+        bole, how far its foot spreads at the ground, height over which that spread dies away, turn per metre of height).
+        `heights`: levels of the skin from below the ground up; the ribs have died away at the last."""
+        ys, top = [p[1] for p, _ in trunk], heights[-1]
+        grid, relief = np.zeros((len(heights), sides, 3)), np.zeros((len(heights), sides))
+        for i, y in enumerate(heights):
+            centre = V(np.interp(y, ys, [p[0] for p, _ in trunk]), y, np.interp(y, ys, [p[2] for p, _ in trunk]))
+            radius, above = np.interp(y, ys, [r for _, r in trunk]), max(0.0, y)
+            fade = float(np.clip((top - y) / (0.6 * top), 0, 1))
+            for s in range(sides):
+                angle, out = 2 * math.pi * s / sides, 0.0
+                for towards, wide, stand, spread, dies, turn in ribs:
+                    off = (angle - towards - turn * y + math.pi) % (2 * math.pi) - math.pi
+                    out += math.exp(-((off / wide) ** 2)) * (stand * fade + spread * math.exp(-above / dies) * fade)
+                relief[i, s] = out
+                grid[i, s] = centre + V(math.cos(angle), 0, math.sin(angle)) * (radius + out)
+        metres, along, rows = 4 * self.cells * CELL_W / 2048, 0.0, []
+        for i in range(len(heights)):
+            if i:
+                along += np.linalg.norm((grid[i] - grid[i - 1]).mean(0)) / metres
+            up = grid[min(i + 1, len(heights) - 1)] - grid[max(i - 1, 0)]
+            round_ = np.roll(grid[i], -1, 0) - np.roll(grid[i], 1, 0)
+            hollow = relief[i] - relief[i].mean()
+            row = []
+            for s in range(sides + 1):
+                k = s % sides
+                tone = float(np.clip(0.94 + hollow[k] * 2.2, 0.62, 1.1)) * (0.80 if heights[i] <= 0 else 1)
+                row.append(self.add(grid[i, k], unit(np.cross(up[k], round_[k])), (along, (CELL_H + 4 + 248 * s / sides) / ATLAS_H), (tone,) * 3))
+            rows.append(row)
+        for r0, r1 in zip(rows, rows[1:]):
+            for s in range(sides):
+                self.faces += [(r0[s], r1[s + 1], r0[s + 1]), (r0[s], r1[s], r1[s + 1])]
+
     def roots(self, count, radius, reach):
         for i in range(count):
             angle = i * 2.39996

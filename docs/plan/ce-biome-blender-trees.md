@@ -23,7 +23,7 @@
 | `black_alder` | ハンノキ | `wetland`、`floodedForest` | 7,176・2,004・538 | 冬 |
 | `rowan` | ナナカマド | `alpineTundra`、`heathMoorland` | 5,756・1,668・442 | 冬・花・実 |
 | `canary_pine` | カナリアマツ | `volcanicSoil`、`volcanicBarrens` | 7,044・1,972・524 | |
-| `olive` | オリーブ | `mediterraneanWoodlandScrub` | 5,832・1,810・422 | 実 |
+| `olive` | オリーブ | `mediterraneanWoodlandScrub` | 6,128・1,828・422 | 実 |
 | `date_palm` | ナツメヤシ | `hotDesert`、`savanna` ほか | 1,476・708・146 | 花・実 |
 | `umbrella_thorn` | アンブレラソーン | `savanna`、`tropicalSeasonalForest`、`tropicalDryForest` | 5,916・1,748・422 | |
 | `saxaul` | サクサウール | `coldDesert`、`coldSteppe` | 3,944・1,216・382 | |
@@ -35,7 +35,7 @@
 
 | 識別子（`TreeSpecies`） | 木 | モデル | 三角形 | 別の姿 |
 | --- | --- | --- | --- | --- |
-| `sacred_yew` | ヨーロッパイチイ | `european-yew` | 7,984・2,254・656 | |
+| `sacred_yew` | ヨーロッパイチイ | `european-yew` | 8,260・2,258・656 | |
 | `mediterranean_cypress` | イトスギ | `italian-cypress` | 4,760・1,684・344 | |
 | `oriental_evergreen` | コノテガシワ | `oriental-arborvitae` | 7,260・2,082・564 | |
 | `sacred_bodhi_and_fig` | インドボダイジュ | `sacred-fig` | 8,152・2,350・544 | 乾季の落葉 |
@@ -106,7 +106,7 @@ CE の設定欄のバイオーム（`biomeKey`）は次に都市を生成する�
 
 1. 果樹園の木9種：イチジク、レモン、クリ、カカオ、コーヒー、果樹園のオリーブ、ナツメヤシ3種。どれも CE のどこにも置かれず、MV で見られるだけなので、作るのは CE に果樹園を置く時でよい。
 
-修道院の中庭の木（`createMonasteryTree`）は建物モデルの部品で、従来のシナノキのまま。
+修道院の木は、メッシュなし CE では Blender 版の果樹にした（[ce-meshless-town-trees.md](ce-meshless-town-trees.md) §4.4）。CE mesh-first と MV では建物モデルの部品（`createMonasteryTree`）で、従来のシナノキのまま。幹の根元の作り直しは [ce-tree-trunk-feet.md](ce-tree-trunk-feet.md)。
 
 ## 7. 遠景の作り直し（2026-12-28）
 

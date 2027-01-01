@@ -15,6 +15,10 @@ import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 export interface TownFlora {
   /** A tree of a house's garden; `roll`: 0..1. */
   garden(point: Point, roll: number): TreeSpecies | undefined;
+  /** A fruit tree of a tended orchard, or the biome's own tree where none is grown; `roll`: 0..1. */
+  orchard(point: Point, roll: number): TreeSpecies | undefined;
+  /** The tree of a churchyard: a yew, a cypress by the Mediterranean, or what stands for them in the biome. */
+  churchyard(point: Point): TreeSpecies | undefined;
   /** A tree on ground nobody has built on. */
   open(point: Point): TreeSpecies | undefined;
 }
@@ -66,10 +70,14 @@ export function townFlora(doc: VectorCityDocument): TownFlora | undefined {
         : ORCHARD_ZONES.has(zone) && (climate.temperatureC ?? 10) > ORCHARD_COLDEST_C
           ? ORCHARD
           : [];
+  const garden = (point: Point, roll: number) =>
+    planted.find(([, share]) => roll < share)?.[0] ??
+    treeSpeciesForClimate("garden_parkland", climate, point, climate.vegetation ? "planting" : "woodland");
   return {
-    garden: (point, roll) =>
-      planted.find(([, share]) => roll < share)?.[0] ??
-      treeSpeciesForClimate("garden_parkland", climate, point, climate.vegetation ? "planting" : "woodland"),
+    garden,
+    orchard: (point, roll) => garden(point, roll * (planted.at(-1)?.[1] ?? 1)),
+    churchyard: point =>
+      treeSpeciesForClimate(zone === "olive" ? "mediterranean_cypress" : "sacred_yew", climate, point),
     open: point => treeSpeciesForClimate("garden_parkland", climate, point, "woodland")
   };
 }

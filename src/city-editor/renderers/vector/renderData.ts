@@ -54,6 +54,7 @@ import { openGroundTrees } from "./openGroundTrees";
 import { vectorOpenSpaces } from "./openSpaces";
 import { outsideStairPrisms } from "./outsideStairs";
 import { addFacilityPlinths, addFeatureSurfaces, addPlacementSurfaces } from "./placementSurfaces";
+import { churchyardTrees, monasteryTrees } from "./precinctTrees";
 import { settleSurfacesOnRelief } from "./reliefHeights";
 import { ringCover } from "./reliefStreets";
 import type { VectorRenderData } from "./renderDataTypes";
@@ -391,7 +392,13 @@ export function vectorRenderData(
       flora && stage === "housing"
         ? shopGardenTrees(doc, new Set(surfaces.flatMap(s => (s.kind === "building" ? [s.id] : []))), flora)
         : [],
-    gardens = [...yardTrees, ...shopTrees],
+    precinctTrees = flora ? monasteryTrees(doc, flora) : [],
+    gardens = [
+      ...yardTrees,
+      ...shopTrees,
+      ...precinctTrees,
+      ...(flora && stage === "housing" ? churchyardTrees(doc, flora) : [])
+    ],
     // The houses must stand before what they leave open is known.
     openTrees =
       flora && urban && stage === "housing"
@@ -405,6 +412,12 @@ export function vectorRenderData(
           })
         : [],
     townTrees = [...gardens, ...openTrees];
+  // A religious house stands on one level floor, which its trees share.
+  const floors = new Map(
+    terrain.hasRelief
+      ? Object.values(doc.environment?.monasteries ?? {}).map(m => [m.id, terrain.foundationAt("", m.precinct)])
+      : []
+  );
   return {
     water,
     ...(baseGround ? { baseGround } : {}),
@@ -494,7 +507,7 @@ export function vectorRenderData(
     landscapeTrees: [...(doc.environment?.landscape?.trees ?? []), ...townTrees, ...shrines.flatMap(s => s.trees)].map(
       tree => ({
         ...tree,
-        elevationMeters: groundAt(tree.point)
+        elevationMeters: floors.get(tree.ownerId) ?? groundAt(tree.point)
       })
     ),
     ...(townTrees.length ? { townTrees } : {}),

@@ -1237,8 +1237,8 @@
       "looks": {
         "leafy": {
           "file": "european-yew/leafy.glb",
-          "bytes": 431228,
-          "sha256": "3a9ca9764fec36099502edd9c526769a960acacf1642672b924743f1343e4df2",
+          "bytes": 434320,
+          "sha256": "a59e2c168782ee0236269d2c41587afaea66c6639c8d94abd3b68ea9a2fc7196",
           "extent": {
             "radius": 5.6,
             "height": 7.8
@@ -1246,14 +1246,14 @@
           "tiers": {
             "near": {
               "node": "european-yew-leafy-near",
-              "triangles": 7984,
-              "vertices": 12446,
+              "triangles": 8260,
+              "vertices": 12561,
               "cards": 2500
             },
             "mid": {
               "node": "european-yew-leafy-mid",
-              "triangles": 2254,
-              "vertices": 3840,
+              "triangles": 2258,
+              "vertices": 3804,
               "cards": 820
             },
             "far": {
@@ -1796,8 +1796,8 @@
       "looks": {
         "leafy": {
           "file": "olive/leafy.glb",
-          "bytes": 344948,
-          "sha256": "ce19fc40a6e7ad173025ee8f293b446e61692ccde66a1adb06154713938cc3dd",
+          "bytes": 348320,
+          "sha256": "83861d69fa5562d14969fe3061c03906a9c62c33fd74678a83cbefb2256b861b",
           "extent": {
             "radius": 5,
             "height": 6.2
@@ -1805,14 +1805,14 @@
           "tiers": {
             "near": {
               "node": "olive-leafy-near",
-              "triangles": 5832,
-              "vertices": 9846,
+              "triangles": 6128,
+              "vertices": 9972,
               "cards": 2150
             },
             "mid": {
               "node": "olive-leafy-mid",
-              "triangles": 1810,
-              "vertices": 3190,
+              "triangles": 1828,
+              "vertices": 3162,
               "cards": 710
             },
             "far": {
@@ -1843,8 +1843,8 @@
         },
         "fruit": {
           "file": "olive/fruit.glb",
-          "bytes": 344948,
-          "sha256": "3054c69b74c652b68ef3516cd81aa3b32b44e724550d32eecaae9ace89b64362",
+          "bytes": 348320,
+          "sha256": "eaf82e1283b48bfb7a7e02678c84f0c7e4f9f9041f25cf56cd853fcb517b3027",
           "extent": {
             "radius": 5,
             "height": 6.2
@@ -1852,14 +1852,14 @@
           "tiers": {
             "near": {
               "node": "olive-fruit-near",
-              "triangles": 5832,
-              "vertices": 9846,
+              "triangles": 6128,
+              "vertices": 9972,
               "cards": 2150
             },
             "mid": {
               "node": "olive-fruit-mid",
-              "triangles": 1810,
-              "vertices": 3190,
+              "triangles": 1828,
+              "vertices": 3162,
               "cards": 710
             },
             "far": {

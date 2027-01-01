@@ -20,7 +20,9 @@ export function createTownMonasteries(...town: Parameters<typeof townMonasterySt
 export function* townMonasterySteps(
   monasteries: readonly Monastery[],
   terrain?: Pick<CityTerrain, "foundationAt" | "heightAt">,
-  quality: ModelQuality = "standard"
+  quality: ModelQuality = "standard",
+  /** False where the caller draws the houses' trees itself. */
+  trees = true
 ): Generator<void, CityStructureMeshes> {
   const group = new THREE.Group();
   group.name = "ce-monasteries";
@@ -35,7 +37,7 @@ export function* townMonasterySteps(
     const elevation = terrain?.foundationAt(monastery.precinct) ?? 0;
     const low = terrain ? Math.min(...monastery.precinct.map(terrain.heightAt)) : elevation;
     const model = friary.create(monastery, elevation, low < elevation - 0.1 ? low - 0.2 : elevation, {
-      vegetationQuality: quality === "standard" ? "medium" : quality,
+      vegetationQuality: !trees ? "none" : quality === "standard" ? "medium" : quality,
       wellQuality: quality === "high" ? "default" : "low"
     });
     const assemblyParts = modelParts(model.group);

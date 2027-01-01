@@ -49,6 +49,9 @@ it.each(["friary", "abbey", "orthodoxMonastery"] as const)(
 it("selects a subset before generation and rejects unknown or repeated part ids", () => {
   const plan = monasteryPreviewPlan();
   const parts = monasteryPartFactories(plan);
+  expect(monasteryPartFactories(plan, 0, 0, { vegetationQuality: "none" }).map(part => part.id)).toEqual(
+    parts.filter(part => part.role !== "vegetation").map(part => part.id)
+  );
   const ids = parts.filter(part => ["church", "cloister"].includes(part.role)).map(part => part.id);
   const spy = vi.spyOn(trees, "createLandscapeTree");
   const subset = createMonastery(plan, 0, 0, { partIds: ids, vegetationQuality: "ultra" });

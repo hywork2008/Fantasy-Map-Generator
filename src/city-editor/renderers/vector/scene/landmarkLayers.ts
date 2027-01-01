@@ -48,7 +48,7 @@ export function addFacilities(ctx: SceneContext): void {
     });
 }
 
-/** Religious houses as the mesh editor's fitted friary assemblies (P2d-4). */
+/** Religious houses as the mesh editor's fitted friary assemblies (P2d-4). Their trees are among the landscape's. */
 export function addMonasteries(ctx: SceneContext): void {
   const { data, datum, quality, onRelief, drawsOn, layer } = ctx;
   if (data.monasteries?.length && drawsOn)
@@ -56,7 +56,7 @@ export function addMonasteries(ctx: SceneContext): void {
       const holder = new THREE.Group();
       let houses: CityStructureMeshes | undefined;
       const lay = function* () {
-        houses = yield* townMonasterySteps(data.monasteries!, onRelief, quality);
+        houses = yield* townMonasterySteps(data.monasteries!, onRelief, quality, false);
         holder.add(houses.group);
       };
       holder.position.set(-data.center[0], -datum, data.center[1]);
